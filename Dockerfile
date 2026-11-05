@@ -1,0 +1,43 @@
+# ---------------------------------------------------------------
+# Bauanleitung für den App-Container (Next.js-Webseite)
+# Wird von "docker compose build" bzw. scripts/deploy.sh benutzt.
+# ---------------------------------------------------------------
+
+# 1) Abhängigkeiten installieren
+FROM node:22-bookworm-slim AS abhaengigkeiten
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+
+# 2) Webseite bauen
+FROM abhaengigkeiten AS bauen
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY . .
+# Beim Bauen gibt es noch keine .env. Der Platzhalter gilt nur für diesen Befehl
+# und landet nicht im fertigen Container (der echte Wert kommt aus der .env).
+RUN BETTER_AUTH_SECRET=nur-zum-bauen-kein-echtes-geheimnis-0000000000 npm run build \
+ && npm prune --omit=dev \
+ && chmod -R a+rX inhalte   # Inhalte müssen für den Benutzer "node" lesbar sein
+
+# 3) Fertiger Container zum Ausführen
+FROM node:22-bookworm-slim AS laufen
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+
+COPY --from=bauen /app/package.json /app/package-lock.json /app/next.config.ts /app/tsconfig.json ./
+COPY --from=bauen /app/node_modules ./node_modules
+COPY --from=bauen /app/.next ./.next
+# Inhalte, Migrationen und Skripte (für Migrationen und create-admin)
+COPY --from=bauen /app/inhalte ./inhalte
+COPY --from=bauen /app/drizzle ./drizzle
+COPY --from=bauen /app/scripts ./scripts
+COPY --from=bauen /app/lib ./lib
+
+# Nicht als root laufen (den Benutzer "node" gibt es im Node-Image schon)
+USER node
+EXPOSE 3000
+CMD ["node_modules/.bin/next", "start"]

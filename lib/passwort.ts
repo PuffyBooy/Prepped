@@ -1,0 +1,26 @@
+/**
+ * Regeln für Benutzernamen und Passwörter + Passwort-Hashing.
+ * (Ohne "server-only", damit auch das Skript scripts/create-admin.ts es benutzen kann.)
+ */
+import { hash, verify } from "@node-rs/argon2";
+
+/** Benutzernamen: 3–30 Zeichen, nur Buchstaben a–z, Ziffern, Punkt, Unterstrich, Bindestrich. */
+export const BENUTZERNAME_MUSTER = /^[a-z0-9._-]{3,30}$/;
+export const MIN_PASSWORT_LAENGE = 8;
+
+/** Aus dem Benutzernamen wird eine Platzhalter-Adresse (".invalid" ist eine reservierte Endung, die es nie gibt). */
+export function platzhalterEmail(benutzername: string) {
+  return `${benutzername.toLowerCase()}@nutzer.sacrelernen.invalid`;
+}
+
+// argon2id-Einstellungen nach OWASP-Empfehlung (19 MiB Speicher, 2 Durchläufe).
+// algorithm 2 = Argon2id (ist auch der Standard der Bibliothek).
+const ARGON_OPTIONEN = { algorithm: 2, memoryCost: 19456, timeCost: 2, parallelism: 1 } as const;
+
+export function passwortHashen(passwort: string): Promise<string> {
+  return hash(passwort, ARGON_OPTIONEN);
+}
+
+export function passwortPruefen(gespeicherterHash: string, passwort: string): Promise<boolean> {
+  return verify(gespeicherterHash, passwort);
+}

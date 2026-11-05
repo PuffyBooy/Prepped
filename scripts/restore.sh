@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# =====================================================================
+# restore.sh – spielt ein Backup aus backups/ wieder ein.
+#
+#   bash scripts/restore.sh backups/sacrelernen-2026-11-05_0300.dump
+#
+# ACHTUNG: Der aktuelle Inhalt der Datenbank wird dabei durch das Backup
+# ERSETZT (Accounts, Einstellungen, Statistik). Vorher wird zur Sicherheit
+# automatisch noch ein Backup vom jetzigen Stand gemacht.
+# =====================================================================
+set -euo pipefail
+
+PROJEKT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$PROJEKT"
+
+if [[ $# -ne 1 || ! -f "$1" ]]; then
+  echo "Benutzung: bash scripts/restore.sh backups/<datei>.dump"
+  echo
+  echo "Vorhandene Backups:"
+  ls -1t backups/*.dump 2>/dev/null || echo "  (keine)"
+  exit 1
+fi
+BACKUP="$1"
+
+POSTGRES_USER="$(grep -E '^POSTGRES_USER=' .env | cut -d= -f2- || true)"
+POSTGRES_DB="$(grep -E '^POSTGRES_DB=' .env | cut -d= -f2- || true)"
+POSTGRES_USER="${POSTGRES_USER:-sacrelernen}"
+POSTGRES_DB="${POSTGRES_DB:-sacrelernen}"
+
+echo "Backup einspielen: $BACKUP"
+read -r -p "Der jetzige Datenbank-Inhalt wird ersetzt. Wirklich? Tippe JA: " antwort
+if [[ "$antwort" != "JA" ]]; then
+  echo "Abgebrochen."
+  exit 1
+fi
+
+echo "==> Sicherheits-Backup vom jetzigen Stand"
+bash scripts/backup.sh
+
+echo "==> Webseite kurz anhalten"
+docker compose stop app
+
+echo "==> Backup einspielen"
+# --clean --if-exists: vorhandene Tabellen vorher entfernen; --no-owner: Besitzer nicht ändern
+docker compose exec -T db pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner < "$BACKUP"
+
+echo "==> Webseite wieder starten"
+docker compose start app
+
+echo "Fertig. Das Backup $BACKUP ist eingespielt."

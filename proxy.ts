@@ -1,0 +1,28 @@
+/**
+ * Läuft vor jeder Anfrage: Wer kein Login-Cookie hat, wird zur Login-Seite geschickt.
+ *
+ * Das ist nur eine schnelle Vorprüfung. Die echte Prüfung (ist die Session gültig,
+ * ist der Account gesperrt, ist man Admin?) passiert in jeder Seite und Route selbst
+ * über lib/session.ts.
+ */
+import { getSessionCookie } from "better-auth/cookies";
+import { NextResponse, type NextRequest } from "next/server";
+
+const OEFFENTLICH = ["/login", "/registrieren"];
+
+export function proxy(anfrage: NextRequest) {
+  const { pathname } = anfrage.nextUrl;
+  if (OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/")) return NextResponse.next();
+
+  if (!getSessionCookie(anfrage)) {
+    if (pathname.startsWith("/api/")) return new NextResponse("Nicht eingeloggt", { status: 401 });
+    const ziel = new URL("/login", anfrage.url);
+    return NextResponse.redirect(ziel);
+  }
+  return NextResponse.next();
+}
+
+export const config = {
+  // Nicht für Next.js-eigene Dateien (JavaScript, Bilder, Schriften) und das Favicon
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt).*)"],
+};

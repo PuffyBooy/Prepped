@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import RegistrierenFormular from "./RegistrierenFormular";
+import { nutzerLesen } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Registrieren" };
+
+export default async function RegistrierenSeite() {
+  if (await nutzerLesen()) redirect("/");
+  return (
+    <main className="zentriert">
+      <div className="karte-schmal stapel">
+        <div className="stapel" style={{ gap: 6 }}>
+          <span className="tag">Neu hier?</span>
+          <h1>Registrieren</h1>
+          <p className="leise">
+            Du brauchst den Klassen-Code. Den bekommst du in der Klasse.{" "}
+            <Link href="/login">Schon registriert? Zum Login</Link>
+          </p>
+        </div>
+        <RegistrierenFormular />
+      </div>
+    </main>
+  );
+}

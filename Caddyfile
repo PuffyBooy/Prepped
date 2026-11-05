@@ -1,0 +1,20 @@
+# Caddy: Webserver mit automatischem HTTPS.
+# {$DOMAIN} kommt aus der .env (z. B. lernen.example.at).
+# Caddy holt sich das Zertifikat selbst bei Let's Encrypt und erneuert es automatisch.
+{$DOMAIN} {
+	# Komprimieren spart Datenvolumen – aber nicht beim Tutor,
+	# sonst kämen die gestreamten Antworten nur stockend an.
+	@komprimieren not path /api/tutor
+	encode @komprimieren zstd gzip
+
+	header {
+		# Browser sollen die Seite immer nur über HTTPS aufrufen
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy app:3000 {
+		# Antworten sofort weiterreichen (wichtig für das Streaming des Tutors)
+		flush_interval -1
+	}
+}

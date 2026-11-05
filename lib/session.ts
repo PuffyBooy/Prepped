@@ -1,0 +1,43 @@
+import "server-only";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { auth } from "@/lib/auth";
+
+/**
+ * "Data Access Layer": an EINER Stelle wird geprüft, wer eingeloggt ist.
+ * Jede geschützte Seite, Route und Server-Funktion ruft eine dieser Funktionen auf.
+ */
+
+export type AktuellerNutzer = {
+  id: string;
+  benutzername: string;
+  rolle: "admin" | "mitglied";
+};
+
+/** Liefert den eingeloggten Nutzer oder null. (cache = pro Anfrage nur einmal nachschauen) */
+export const nutzerLesen = cache(async (): Promise<AktuellerNutzer | null> => {
+  const sitzung = await auth.api.getSession({ headers: await headers() });
+  if (!sitzung) return null;
+  const u = sitzung.user;
+  if (u.banned) return null;
+  return {
+    id: u.id,
+    benutzername: u.displayUsername || u.username || u.name,
+    rolle: u.role === "admin" ? "admin" : "mitglied",
+  };
+});
+
+/** Für Seiten: wer nicht eingeloggt ist, landet beim Login. */
+export async function nutzerPflicht(): Promise<AktuellerNutzer> {
+  const nutzer = await nutzerLesen();
+  if (!nutzer) redirect("/login");
+  return nutzer;
+}
+
+/** Für Admin-Seiten: nur der Admin kommt rein, alle anderen landen auf der Startseite. */
+export async function adminPflicht(): Promise<AktuellerNutzer> {
+  const nutzer = await nutzerPflicht();
+  if (nutzer.rolle !== "admin") redirect("/");
+  return nutzer;
+}

@@ -1,0 +1,17 @@
+# Nur für die Entwicklung auf deinem eigenen Computer:
+# startet eine PostgreSQL-Datenbank auf localhost:5432.
+#   docker compose -f docker-compose.dev.yml up -d
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: sacrelernen
+      POSTGRES_PASSWORD: devpass
+      POSTGRES_DB: sacrelernen
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - dev-db-daten:/var/lib/postgresql/data
+
+volumes:
+  dev-db-daten:
