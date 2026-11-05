@@ -1,0 +1,178 @@
+/**
+ * Datenbank-Tabellen (Drizzle ORM).
+ *
+ * Teil 1: Tabellen, die die Login-Bibliothek "Better Auth" braucht
+ *         (user, session, account, verification, rate_limit).
+ * Teil 2: Unsere eigenen Tabellen für Einstellungen und Statistik.
+ *
+ * Wenn du hier etwas änderst: `npm run db:generate` erzeugt daraus eine neue
+ * Migration im Ordner drizzle/. Die wird beim Deploy automatisch ausgeführt.
+ */
+import {
+  bigint,
+  boolean,
+  date,
+  index,
+  integer,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+
+const zeit = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+
+/* ------------------------------------------------------------------ */
+/* Teil 1: Better Auth                                                 */
+/* ------------------------------------------------------------------ */
+
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  // Wir verwenden keine echten E-Mail-Adressen. Better Auth braucht aber eine,
+  // daher wird automatisch "<benutzername>@nutzer.sacrelernen.invalid" eingetragen.
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  createdAt: zeit("created_at").notNull().defaultNow(),
+  updatedAt: zeit("updated_at").notNull().defaultNow(),
+  // username-Plugin
+  username: text("username").unique(),
+  displayUsername: text("display_username"),
+  // admin-Plugin
+  role: text("role").notNull().default("mitglied"),
+  banned: boolean("banned").default(false),
+  banReason: text("ban_reason"),
+  banExpires: zeit("ban_expires"),
+  // eigenes Feld: wann zuletzt eingeloggt
+  lastLoginAt: zeit("last_login_at"),
+});
+
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: zeit("expires_at").notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: zeit("created_at").notNull().defaultNow(),
+    updatedAt: zeit("updated_at").notNull().defaultNow(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    impersonatedBy: text("impersonated_by"),
+  },
+  (t) => [index("session_user_id_idx").on(t.userId)],
+);
+
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: zeit("access_token_expires_at"),
+    refreshTokenExpiresAt: zeit("refresh_token_expires_at"),
+    scope: text("scope"),
+    // Passwort-Hash (argon2id), niemals das Passwort selbst
+    password: text("password"),
+    createdAt: zeit("created_at").notNull().defaultNow(),
+    updatedAt: zeit("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("account_user_id_idx").on(t.userId)],
+);
+
+export const verification = pgTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: zeit("expires_at").notNull(),
+    createdAt: zeit("created_at").notNull().defaultNow(),
+    updatedAt: zeit("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("verification_identifier_idx").on(t.identifier)],
+);
+
+/** Zähler für das Login-Limit (wie oft eine IP-Adresse es versucht hat). */
+export const rateLimit = pgTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
+
+/* ------------------------------------------------------------------ */
+/* Teil 2: eigene Tabellen                                             */
+/* ------------------------------------------------------------------ */
+
+/** Einfache Schlüssel/Wert-Einstellungen, z. B. Klassen-Code und Tageslimit. */
+export const einstellung = pgTable("einstellung", {
+  schluessel: text("schluessel").primaryKey(),
+  wert: text("wert").notNull(),
+  aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+});
+
+/**
+ * Admin-Schalter für die Sichtbarkeit eines Themas.
+ * Gibt es hier keinen Eintrag, gilt "sichtbar" aus der meta.json.
+ * thema_id hat die Form "fach/thema", z. B. "chemie/kohlenwasserstoffe-uebungen".
+ */
+export const themaSichtbarkeit = pgTable("thema_sichtbarkeit", {
+  themaId: text("thema_id").primaryKey(),
+  sichtbar: boolean("sichtbar").notNull(),
+  aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+});
+
+/** Ein Eintrag pro geöffneter Themen-Seite (für die Statistik). */
+export const seitenaufruf = pgTable(
+  "seitenaufruf",
+  {
+    id: serial("id").primaryKey(),
+    // "set null": wird ein Nutzer gelöscht, bleiben die Zahlen pro Thema erhalten.
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    themaId: text("thema_id").notNull(),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [
+    index("seitenaufruf_user_idx").on(t.userId),
+    index("seitenaufruf_thema_idx").on(t.themaId),
+  ],
+);
+
+/** Ein Eintrag pro Frage an den KI-Tutor (für Tageslimit und Statistik). */
+export const tutorFrage = pgTable(
+  "tutor_frage",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    themaId: text("thema_id").notNull(),
+    // Kalendertag in österreichischer Zeit (Europe/Vienna)
+    tag: date("tag", { mode: "string" }).notNull(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("tutor_frage_user_tag_idx").on(t.userId, t.tag)],
+);
+
+/** Fehlgeschlagene Logins pro Benutzername (zusätzlicher Schutz gegen Passwort-Raten). */
+export const loginFehlversuch = pgTable(
+  "login_fehlversuch",
+  {
+    id: serial("id").primaryKey(),
+    benutzername: text("benutzername").notNull(),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("login_fehlversuch_name_idx").on(t.benutzername, t.erstelltAm)],
+);
+
+export const authSchema = { user, session, account, verification, rateLimit };
