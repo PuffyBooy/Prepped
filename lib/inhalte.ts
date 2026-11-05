@@ -24,6 +24,9 @@ export const INHALTE_ORDNER = path.join(process.cwd(), "inhalte");
 // dass jemand über die Adresse mit "../" aus dem Ordner ausbricht.
 export const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 
+// Diese Adressen gehören der Seite selbst und können kein Fach sein.
+const RESERVIERT = new Set(["admin", "api", "konto", "login", "registrieren"]);
+
 const fachSchema = z.object({
   name: z.string().min(1),
   symbol: z.string().optional(),
@@ -148,7 +151,7 @@ export async function themenLesen(fach: string, { auchUnsichtbare = false }: Opt
 
 /** Alle Fächer, jeweils mit ihren Themen. Fächer ohne (sichtbare) Themen werden ausgeblendet. */
 export async function faecherLesen(optionen: Optionen = {}): Promise<(Fach & { themen: Thema[] })[]> {
-  const slugs = await unterordner(INHALTE_ORDNER);
+  const slugs = (await unterordner(INHALTE_ORDNER)).filter((s) => !RESERVIERT.has(s));
   const faecher = await Promise.all(
     slugs.map(async (slug) => ({ ...(await fachAusOrdner(slug)), themen: await themenLesen(slug, optionen) })),
   );
@@ -158,7 +161,7 @@ export async function faecherLesen(optionen: Optionen = {}): Promise<(Fach & { t
 }
 
 export async function fachLesen(slug: string): Promise<Fach | null> {
-  if (!SLUG.test(slug)) return null;
+  if (!SLUG.test(slug) || RESERVIERT.has(slug)) return null;
   try {
     const info = await fs.stat(path.join(INHALTE_ORDNER, slug));
     if (!info.isDirectory()) return null;

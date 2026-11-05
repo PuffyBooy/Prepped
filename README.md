@@ -1,0 +1,344 @@
+# SacreLernen
+
+Eine selbst gehostete Lernseite für unsere Klasse. Pro Fach gibt es Themen-Seiten
+(fertige, interaktive HTML-Seiten mit Erklärungen und Übungen), dazu einen KI-Tutor,
+der bei Fragen zum aktuellen Thema hilft.
+
+- Ohne Login sieht man nur **Login** und **Registrierung**.
+- Registrieren geht nur mit dem **Klassen-Code**, den der Admin festlegt.
+- **Neue Themen** = Ordner in `inhalte/` anlegen, committen, `deploy.sh` → [NEUES-THEMA.md](NEUES-THEMA.md)
+
+---
+
+## Inhalt
+
+1. [Was wo liegt](#was-wo-liegt)
+2. [Vom leeren Server zur laufenden Seite](#vom-leeren-server-zur-laufenden-seite)
+3. [Alltag: Updates, Logs, Passwort vergessen](#alltag)
+4. [Backup und Wiederherstellen](#backup-und-wiederherstellen)
+5. [Lokal entwickeln](#lokal-entwickeln)
+6. [Warum es so gebaut ist (kurz erklärt)](#warum-es-so-gebaut-ist)
+7. [Datenschutz und Sicherheit](#datenschutz-und-sicherheit)
+
+---
+
+## Was wo liegt
+
+```
+SacreLernen/
+├── inhalte/              ← DIE LERNINHALTE: ein Ordner pro Fach, darin ein Ordner pro Thema
+├── vorlagen/             ← Original-Vorlagen für neue Themen-Seiten (Design-Beispiel)
+├── app/                  ← die Seiten der Webseite (Next.js)
+│   ├── login/ registrieren/ konto/
+│   ├── [fach]/[thema]/   ← Themen-Seite mit Kopfzeile und Tutor
+│   ├── admin/            ← Admin-Bereich (Statistik, Nutzer, Themen, Klassen-Code)
+│   └── api/              ← Server-Routen: Login, Themen-Dateien, KI-Tutor
+├── components/           ← Bausteine: Kopfzeile, Tutor-Chat, Hell/Dunkel-Knopf …
+├── lib/                  ← Logik: Datenbank, Login, Inhalte einlesen, Tutor
+├── drizzle/              ← Datenbank-Migrationen (werden beim Deploy ausgeführt)
+├── scripts/              ← install.sh, deploy.sh, create-admin.sh, backup.sh, restore.sh
+├── docker-compose.yml    ← App + PostgreSQL + Caddy (HTTPS)
+├── Caddyfile             ← Webserver-Einstellungen
+├── .env.example          ← Vorlage für die Einstellungen (mit Erklärungen)
+└── NEUES-THEMA.md        ← Anleitung: neues Thema hinzufügen
+```
+
+### Datenbank-Tabellen
+
+| Tabelle | Inhalt |
+|---|---|
+| `user`, `session`, `account` | Accounts, Logins (Session-Cookies), Passwort-Hashes. Verwaltet von der Login-Bibliothek. |
+| `rate_limit`, `login_fehlversuch` | Zähler für das Login-Limit (gegen Passwort-Raten) |
+| `einstellung` | Klassen-Code und Tutor-Tageslimit |
+| `thema_sichtbarkeit` | Dein Admin-Schalter „sichtbar/unsichtbar“ pro Thema |
+| `seitenaufruf` | Wer hat wann welches Thema geöffnet (Statistik) |
+| `tutor_frage` | Eine Zeile pro KI-Frage: wer, wann, welches Thema, wie viele Tokens (für Limit und Statistik). **Der Text der Fragen wird nicht gespeichert.** |
+
+---
+
+## Vom leeren Server zur laufenden Seite
+
+### Was du brauchst
+
+- Einen **Ubuntu-Server** (22.04 oder 24.04) mit öffentlicher IP-Adresse und SSH-Zugang.
+  1 CPU und 1–2 GB RAM reichen. Beim Bauen braucht Docker kurz etwas mehr Speicher;
+  bei nur 1 GB RAM richtest du am besten eine Swap-Datei ein (siehe unten).
+- Eine **Domain** (oder Subdomain), z. B. `lernen.example.at`.
+- Optional einen **Anthropic-API-Key** für den KI-Tutor (siehe Schritt 7).
+
+### Schritt 1: Domain auf die Server-IP zeigen lassen
+
+Im Verwaltungsbereich deines Domain-Anbieters (dort, wo du die Domain gekauft hast) unter
+„DNS“ bzw. „DNS-Einträge“:
+
+| Typ | Name | Wert |
+|---|---|---|
+| `A` | `lernen` (für `lernen.example.at`), oder `@` für die Hauptdomain | die **IPv4-Adresse** deines Servers |
+| `AAAA` (nur falls dein Server IPv6 hat) | wie oben | die **IPv6-Adresse** deines Servers |
+
+Es kann ein paar Minuten bis Stunden dauern, bis das überall bekannt ist. Prüfen (auf dem
+Server oder deinem Computer):
+
+```bash
+getent hosts lernen.example.at
+```
+
+Es muss die IP deines Servers herauskommen. **Erst dann** weitermachen, sonst bekommt
+Caddy kein HTTPS-Zertifikat.
+
+### Schritt 2: Auf den Server und Projekt holen
+
+```bash
+ssh deinname@DEINE-SERVER-IP
+```
+
+```bash
+git clone https://github.com/PuffyBooy/SacreLernen.git ~/SacreLernen
+```
+
+```bash
+cd ~/SacreLernen
+```
+
+> **Ist das Repository privat?** Dann braucht der Server eine Leseberechtigung. Am einfachsten
+> mit einem *Deploy Key*: auf dem Server `ssh-keygen -t ed25519` (alles mit Enter bestätigen),
+> dann den Inhalt von `~/.ssh/id_ed25519.pub` auf GitHub unter
+> *Repository → Settings → Deploy keys → Add deploy key* eintragen (ohne Schreibrecht).
+> Danach mit `git clone git@github.com:PuffyBooy/SacreLernen.git ~/SacreLernen` klonen.
+
+### Schritt 3: Server einrichten
+
+```bash
+sudo bash scripts/install.sh
+```
+
+Das Skript installiert Docker, stellt die Firewall ein (nur Port 22, 80 und 443 offen)
+und fragt dich nach:
+- der **Domain** (z. B. `lernen.example.at`, ohne `https://`)
+- dem **Anthropic-API-Key** (darf leer bleiben, dann ist der Tutor aus)
+- dem **KI-Modell** (Enter = `claude-haiku-5-5`)
+
+Datenbank-Passwort und Login-Geheimnis werden automatisch zufällig erzeugt und in `.env`
+gespeichert. Die Datei ist nur für dich lesbar und kommt **nie** ins Git.
+
+Danach **einmal ab- und wieder anmelden** (`exit`, dann wieder `ssh …`), damit du
+`docker` ohne `sudo` benutzen darfst.
+
+### Schritt 4: Seite starten
+
+```bash
+cd ~/SacreLernen && bash scripts/deploy.sh
+```
+
+Beim ersten Mal dauert das einige Minuten. Am Ende steht „Fertig! Die Seite läuft unter: https://…“.
+
+### Schritt 5: Deinen Admin-Account anlegen
+
+```bash
+bash scripts/create-admin.sh
+```
+
+Benutzername und Passwort eingeben (das Passwort wird beim Tippen nicht angezeigt).
+
+### Schritt 6: Klassen-Code festlegen
+
+1. `https://deine-domain` öffnen und mit dem Admin-Account einloggen.
+2. Oben rechts auf deinen Namen → **Admin-Bereich** → **Klassen-Code & Tutor**.
+3. Einen Klassen-Code festlegen (z. B. `chemie-6b-2026`) und speichern.
+4. Den Code der Klasse sagen. Damit kann sich jetzt jeder unter „Registrieren“ einen Account machen.
+
+Solange kein Code festgelegt ist, ist die Registrierung geschlossen. Wenn du den Code
+änderst, bleiben bestehende Accounts gültig, nur neue Registrierungen brauchen den neuen Code.
+
+### Schritt 7: KI-Tutor einrichten (optional)
+
+1. Auf <https://console.anthropic.com> einen Account anlegen und Guthaben aufladen.
+2. Unter **API Keys** einen Key erstellen (beginnt mit `sk-ant-`).
+3. **Unbedingt** unter *Limits* ein monatliches Ausgabenlimit setzen, z. B. 5 $.
+4. Key in die `.env` auf dem Server eintragen (falls nicht schon bei `install.sh` geschehen):
+   `nano .env` → Zeile `ANTHROPIC_API_KEY=sk-ant-…` → speichern mit Strg+O, Enter, Strg+X.
+5. `bash scripts/deploy.sh`
+
+**Kosten grob:** Eine Tutor-Frage mit Claude Haiku 5.5 kostet etwa 0,05 bis 0,1 Cent (je nachdem,
+wie lang die Themen-Seite ist). Selbst wenn 25 Personen jeden Tag alle 20 Fragen stellen, sind das
+grob 30–40 Cent am Tag; in Wirklichkeit fragen die meisten viel weniger. Was tatsächlich verbraucht
+wurde, siehst du im Admin-Bereich (Tokens) und in der Anthropic-Konsole unter *Usage*. Das
+Tageslimit pro Person stellst du im Admin-Bereich ein (Standard 20).
+
+### Schritt 8: Tägliches Backup einrichten
+
+Siehe [Backup und Wiederherstellen](#backup-und-wiederherstellen), da steht der cron-Job.
+
+### Nur 1 GB RAM? Swap-Datei anlegen
+
+Falls `deploy.sh` beim Bauen abbricht („killed“ oder „out of memory“):
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+```
+
+```bash
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+---
+
+## Alltag
+
+| Was | Befehl (im Ordner `~/SacreLernen`) |
+|---|---|
+| Neues Thema / Änderungen online stellen | `bash scripts/deploy.sh` |
+| Läuft alles? | `docker compose ps` |
+| Logs der Webseite ansehen (Strg+C zum Beenden) | `docker compose logs -f app` |
+| Logs von Caddy (HTTPS-Probleme) | `docker compose logs caddy` |
+| Alles neu starten | `docker compose restart` |
+| Alles stoppen | `docker compose down` (Daten bleiben erhalten) |
+| Admin-Passwort vergessen | `bash scripts/create-admin.sh` mit deinem Benutzernamen, setzt ein neues Passwort |
+| Mitschüler hat Passwort vergessen | Admin-Bereich → Nutzer → „Passwort zurücksetzen“, das neue Passwort persönlich weitergeben |
+| Einstellungen ändern (Modell, API-Key …) | `nano .env`, danach `bash scripts/deploy.sh` |
+| Server-Updates | `sudo apt update && sudo apt upgrade -y`, ab und zu `sudo reboot` |
+
+Die Container starten nach einem Neustart des Servers automatisch wieder.
+
+---
+
+## Backup und Wiederherstellen
+
+**Backup jetzt machen:**
+
+```bash
+bash scripts/backup.sh
+```
+
+Das speichert die Datenbank (Accounts, Einstellungen, Statistik) als Datei in `backups/`.
+Backups, die älter als 14 Tage sind, werden dabei automatisch gelöscht. Die Lerninhalte
+brauchen kein Backup, die liegen ja im Git.
+
+**Täglich automatisch um 3 Uhr nachts (cron):**
+
+1. `crontab -e` eingeben. Beim ersten Mal fragt es nach einem Editor: `1` für nano.
+2. Ganz unten diese Zeile einfügen (`deinname` durch deinen Benutzernamen ersetzen):
+
+   ```
+   0 3 * * * cd /home/deinname/SacreLernen && bash scripts/backup.sh >> backups/backup.log 2>&1
+   ```
+
+3. Speichern (Strg+O, Enter, Strg+X). Prüfen mit `crontab -l`.
+
+Ob es läuft, siehst du am nächsten Tag mit `ls -l backups/` und `cat backups/backup.log`.
+
+> **Tipp:** Kopiere ab und zu ein Backup auf deinen eigenen Computer. Wenn der Server kaputtgeht,
+> sind sonst auch die Backups weg. Auf deinem Computer:
+> `scp deinname@DEINE-SERVER-IP:SacreLernen/backups/DATEINAME.dump .`
+
+**Wiederherstellen:**
+
+```bash
+bash scripts/restore.sh backups/sacrelernen-2026-11-05_0300.dump
+```
+
+Ohne Dateiname zeigt das Skript alle vorhandenen Backups an. Vor dem Einspielen macht es zur
+Sicherheit noch ein Backup vom jetzigen Stand.
+
+---
+
+## Lokal entwickeln
+
+Damit kannst du die Seite auf deinem eigenen Computer ausprobieren und ändern.
+
+**Du brauchst:** [Node.js 22](https://nodejs.org) (oder neuer), [Docker Desktop](https://www.docker.com/products/docker-desktop/) und Git.
+
+1. Projekt holen und Pakete installieren:
+
+   ```bash
+   git clone https://github.com/PuffyBooy/SacreLernen.git
+   ```
+
+   ```bash
+   cd SacreLernen && npm install
+   ```
+
+2. Datenbank für die Entwicklung starten (läuft in Docker, nur auf deinem Computer):
+
+   ```bash
+   docker compose -f docker-compose.dev.yml up -d
+   ```
+
+3. Eine Datei `.env.local` im Projektordner anlegen mit diesem Inhalt:
+
+   ```
+   DATABASE_URL=postgres://sacrelernen:devpass@localhost:5432/sacrelernen
+   BETTER_AUTH_SECRET=irgendein-langer-text-nur-fuer-lokal-1234567890
+   BETTER_AUTH_URL=http://localhost:3000
+   # optional, für den Tutor:
+   # ANTHROPIC_API_KEY=sk-ant-...
+   ```
+
+4. Tabellen anlegen und einen Admin erstellen. Die Skripte lesen `.env.local` nicht von selbst,
+   deshalb steht `DATABASE_URL` hier direkt vor dem Befehl:
+
+   ```bash
+   DATABASE_URL=postgres://sacrelernen:devpass@localhost:5432/sacrelernen npm run db:migrate
+   ```
+
+   ```bash
+   DATABASE_URL=postgres://sacrelernen:devpass@localhost:5432/sacrelernen ADMIN_BENUTZERNAME=admin ADMIN_PASSWORT=admin12345 npm run admin:erstellen
+   ```
+
+5. Entwicklungs-Server starten:
+
+   ```bash
+   npm run dev
+   ```
+
+   Dann <http://localhost:3000> öffnen. Änderungen am Code sind sofort sichtbar.
+
+**Nützliche Befehle:**
+
+| Befehl | Was er macht |
+|---|---|
+| `npm run typecheck` | TypeScript auf Fehler prüfen |
+| `npm run lint` | Code-Stil prüfen |
+| `npm run build` | Produktions-Build testen |
+| `npm run db:generate` | Nach einer Änderung in `lib/db/schema.ts`: neue Migration erzeugen (dann committen) |
+
+---
+
+## Warum es so gebaut ist
+
+- **Next.js (TypeScript):** Seiten und Server-Routen in einem Projekt. Alles, was geheim
+  bleiben muss (API-Key, Datenbank), läuft nur auf dem Server.
+- **PostgreSQL + Drizzle ORM:** eine eigene, normale Datenbank. Drizzle beschreibt die Tabellen
+  in TypeScript (`lib/db/schema.ts`), und die Migrationen in `drizzle/` sind lesbares SQL.
+- **Better Auth (Login):** eine etablierte, gepflegte Bibliothek statt selbst geschriebenem Login.
+  Passwörter werden mit **argon2id** gehasht. Sessions liegen in der Datenbank, der Browser
+  bekommt nur ein `httpOnly`-`Secure`-Cookie, an das JavaScript nicht herankommt.
+- **Login-Limit doppelt:** pro IP-Adresse (großzügig, weil im Schul-WLAN alle dieselbe IP haben)
+  und pro Benutzername (nach 5 falschen Passwörtern 15 Minuten Pause).
+- **Login mit Benutzername statt E-Mail:** Es werden weniger persönliche Daten gespeichert.
+  Passwörter setzt der Admin zurück, also braucht es keine E-Mails.
+- **Themen-Seiten im iframe:** Jede Themen-Seite bringt eigene Styles und Skripte mit. Im iframe
+  können die die restliche Seite nicht stören, und die Seite funktioniert genau wie als einzelne
+  Datei. Die HTML-Dateien werden nur an eingeloggte Nutzer ausgeliefert
+  (`app/api/inhalt/…`).
+- **KI-Tutor über eine Server-Route:** Der Browser spricht nur mit `/api/tutor`. Erst der Server
+  fragt Anthropic, der API-Key kommt also nie in den Browser. Der Text der Themen-Seite wird
+  automatisch aus der HTML-Datei ausgelesen und mitgeschickt. Mit „Prompt-Caching“ wird er bei
+  Anthropic zwischengespeichert, das spart Kosten.
+- **Caddy:** holt automatisch HTTPS-Zertifikate von Let's Encrypt und erneuert sie.
+
+---
+
+## Datenschutz und Sicherheit
+
+- **Gespeichert wird:** Benutzername, Passwort-Hash, Zeitpunkt der Registrierung und des letzten
+  Logins, welche Themen wann geöffnet wurden, wie viele Tutor-Fragen pro Tag (ohne Inhalt).
+  Darauf weist die Registrierung hin.
+- **Tutor-Fragen** gehen an Anthropic (USA). Im Chat steht deshalb der Hinweis, keine persönlichen
+  Daten einzugeben. Laut Anthropic werden API-Daten nicht zum Training verwendet.
+- **Geheimnisse** stehen nur in `.env` auf dem Server (Rechte 600), nie im Git.
+- **Firewall:** nur 22 (SSH), 80 und 443 sind offen. Die Datenbank ist von außen nicht erreichbar
+  (kein Port in `docker-compose.yml` freigegeben). Achtung: Docker umgeht ufw für Ports, die in
+  `docker-compose.yml` unter `ports:` stehen. Gib dort also nie weitere Ports frei.
+- **Account löschen:** Admin-Bereich → Nutzer → Löschen. Die Statistik pro Thema bleibt erhalten,
+  ist dann aber keinem Namen mehr zugeordnet.

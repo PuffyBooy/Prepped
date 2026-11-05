@@ -3,7 +3,30 @@ import { useState } from "react";
 
 type Modus = "light" | "dark" | "auto";
 const REIHENFOLGE: Modus[] = ["auto", "light", "dark"];
-const SYMBOL: Record<Modus, string> = { auto: "◐", light: "☀", dark: "☾" };
+
+/** Kleine Symbole: halb gefüllter Kreis (automatisch), Sonne (hell), Mond (dunkel). */
+function Symbol({ modus }: { modus: Modus }) {
+  const gemeinsam = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  if (modus === "light")
+    return (
+      <svg {...gemeinsam}>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+      </svg>
+    );
+  if (modus === "dark")
+    return (
+      <svg {...gemeinsam}>
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+      </svg>
+    );
+  return (
+    <svg {...gemeinsam}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+    </svg>
+  );
+}
 const NAME: Record<Modus, string> = { auto: "wie am Gerät", light: "hell", dark: "dunkel" };
 
 /** Setzt data-theme auf der Seite UND in der geöffneten Themen-Seite (iframe). */
@@ -38,7 +61,7 @@ export default function FarbmodusKnopf({ start }: { start: Modus }) {
       title={`Farben: ${NAME[modus]} (klicken zum Wechseln)`}
       aria-label={`Farbmodus: ${NAME[modus]}. Klicken zum Wechseln.`}
     >
-      {SYMBOL[modus]}
+      <Symbol modus={modus} />
     </button>
   );
 }

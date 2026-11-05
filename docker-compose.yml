@@ -1,0 +1,63 @@
+# ---------------------------------------------------------------
+# Alles, was auf dem Server läuft:
+#   db    = PostgreSQL-Datenbank (nur intern erreichbar, kein offener Port)
+#   app   = die Webseite (Next.js), nur intern erreichbar
+#   caddy = Webserver davor: holt automatisch HTTPS-Zertifikate (Let's Encrypt)
+#           und ist als einziger von außen erreichbar (Port 80 und 443)
+#
+# Alle Werte kommen aus der Datei .env (siehe .env.example).
+# ---------------------------------------------------------------
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sacrelernen}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-sacrelernen}
+    volumes:
+      - db-daten:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    image: sacrelernen-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-sacrelernen}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-sacrelernen}
+      BETTER_AUTH_URL: https://${DOMAIN:?DOMAIN fehlt in .env}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET fehlt in .env}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
+      TUTOR_MAX_TOKENS: ${TUTOR_MAX_TOKENS:-1500}
+      TUTOR_EFFORT: ${TUTOR_EFFORT:-low}
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-daten:/data
+      - caddy-config:/config
+
+volumes:
+  db-daten:
+  caddy-daten:
+  caddy-config:

@@ -10,7 +10,8 @@ const zahl = (n: number) => n.toLocaleString("de-AT");
 function letzteTage(anzahl: number): string[] {
   const tage: string[] = [];
   const jetzt = Date.now();
-  for (let i = anzahl - 1; i >= 0; i--) tage.push(heuteInWien(new Date(jetzt - i * 86_400_000)));
+  // heute zuerst, dann rückwärts
+  for (let i = 0; i < anzahl; i++) tage.push(heuteInWien(new Date(jetzt - i * 86_400_000)));
   return [...new Set(tage)];
 }
 
@@ -48,7 +49,7 @@ export default async function StatistikSeite() {
       .select({ name: nutzerName, tag: tutorFrage.tag, fragen: sql<number>`count(*)::int` })
       .from(tutorFrage)
       .leftJoin(user, sql`${user.id} = ${tutorFrage.userId}`)
-      .where(gte(tutorFrage.tag, tage[0]))
+      .where(gte(tutorFrage.tag, tage[tage.length - 1]))
       .groupBy(nutzerName, tutorFrage.tag),
     db
       .select({
@@ -171,7 +172,7 @@ export default async function StatistikSeite() {
 
       <section className="panel">
         <h2>KI-Fragen pro Nutzer und Tag</h2>
-        <p className="leise klein">Die letzten {TAGE} Tage. Heute ganz rechts.</p>
+        <p className="leise klein">Die letzten {TAGE} Tage, heute ganz links.</p>
         {matrixZeilen.length === 0 ? (
           <p className="leise">In den letzten {TAGE} Tagen keine Fragen.</p>
         ) : (
@@ -180,9 +181,9 @@ export default async function StatistikSeite() {
               <thead>
                 <tr>
                   <th>Nutzer</th>
-                  {tage.map((t) => (
+                  {tage.map((t, i) => (
                     <th key={t} className="zahl">
-                      {tagKurz(t)}
+                      {i === 0 ? "heute" : tagKurz(t)}
                     </th>
                   ))}
                 </tr>

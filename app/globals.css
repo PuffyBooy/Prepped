@@ -417,7 +417,8 @@ input.eingabe:focus-visible, textarea.eingabe:focus-visible, select.eingabe:focu
     border-radius: 16px 16px 0 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  .kopf .ausblenden-mobil { display: none; }
+  .ausblenden-mobil { display: none; }
+  .tutor-knopf { padding: 9px 14px; }
 }
 
 /* ---------- Tabellen (Admin) ---------- */

@@ -123,7 +123,7 @@ export default function Tutor({ themaId, themaTitel, uebrigStart, limit, eingeri
   if (!offen) {
     return (
       <button type="button" className="knopf tutor-knopf" onClick={oeffnen} aria-haspopup="dialog">
-        💬 Frag den Tutor
+        💬 <span className="ausblenden-mobil">Frag den </span>Tutor
       </button>
     );
   }
