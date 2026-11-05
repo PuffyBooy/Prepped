@@ -250,6 +250,19 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 
 Die Container starten nach einem Neustart des Servers automatisch wieder.
 
+### Fehlermeldung `password authentication failed for user "sacrelernen"`
+
+Die Datenbank hat ein anderes Passwort als die `.env`. PostgreSQL übernimmt das Passwort nur
+beim allerersten Start; wurde die `.env` danach neu erzeugt, passt es nicht mehr. Reparieren,
+ohne Daten zu verlieren (setzt das Passwort aus der `.env` in der Datenbank):
+
+```bash
+PW="$(grep -E '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)" && docker compose exec -T db psql -U sacrelernen -d sacrelernen -c "ALTER USER sacrelernen PASSWORD '$PW';"
+```
+
+Danach `bash scripts/deploy.sh`. (Neuere Versionen von `install.sh` behalten das alte Passwort,
+wenn sie die `.env` neu anlegen.)
+
 ---
 
 ## Backup und Wiederherstellen

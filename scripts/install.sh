@@ -108,8 +108,15 @@ fi
 
 # ---------------------------------------------------------------------
 schritt "4/4 Konfiguration (.env) anlegen"
+alter_wert() { grep -E "^$1=" .env 2>/dev/null | cut -d= -f2- || true; }
+ALT_DB_PASSWORT=""; ALT_AUTH_SECRET=""; ALT_APP_PORT=""
 if [[ -f .env ]]; then
-  read -r -p ".env gibt es schon. Neu anlegen? Die alten Werte gehen verloren! [j/N] " antwort
+  # Diese Werte werden beim Neu-Anlegen übernommen: Die Datenbank kennt nur ihr erstes
+  # Passwort, und ein neues Login-Geheimnis würde alle abmelden.
+  ALT_DB_PASSWORT="$(alter_wert POSTGRES_PASSWORD)"
+  ALT_AUTH_SECRET="$(alter_wert BETTER_AUTH_SECRET)"
+  ALT_APP_PORT="$(alter_wert APP_PORT)"
+  read -r -p ".env gibt es schon. Neu anlegen? (Datenbank-Passwort, Login-Geheimnis und Port bleiben erhalten) [j/N] " antwort
   if [[ ! "$antwort" =~ ^[jJyY]$ ]]; then
     echo ".env bleibt unverändert."
     SKIP_ENV=1
@@ -122,10 +129,14 @@ if [[ -z "${SKIP_ENV:-}" ]]; then
     read -r -p "Bitte nur die Domain eingeben, z. B. lernen.example.at: " DOMAIN
   done
 
-  # Interner Port der App (nur auf 127.0.0.1). Einen freien suchen, Standard 3010.
-  APP_PORT=3010
-  while port_belegt "$APP_PORT"; do APP_PORT=$((APP_PORT + 1)); done
-  if [[ "$MODUS" == "hinter-webserver" ]]; then
+  # Interner Port der App (nur auf 127.0.0.1). Bisheriger Port, sonst einen freien ab 3010 suchen.
+  if [[ "$ALT_APP_PORT" =~ ^[0-9]+$ ]]; then
+    APP_PORT="$ALT_APP_PORT"
+  else
+    APP_PORT=3010
+    while port_belegt "$APP_PORT"; do APP_PORT=$((APP_PORT + 1)); done
+  fi
+  if [[ "$MODUS" == "hinter-webserver" && -z "$ALT_APP_PORT" ]]; then
     read -r -p "Interner Port für die App (nur auf diesem Server erreichbar) [$APP_PORT]: " EINGABE
     if [[ -n "$EINGABE" ]]; then
       if [[ ! "$EINGABE" =~ ^[0-9]+$ ]] || port_belegt "$EINGABE"; then
@@ -146,9 +157,9 @@ if [[ -z "${SKIP_ENV:-}" ]]; then
 
   if [[ "$MODUS" == "caddy" ]]; then PROFILE="caddy"; else PROFILE=""; fi
 
-  # Zufällige Geheimnisse erzeugen
-  DB_PASSWORT="$(openssl rand -hex 24)"
-  AUTH_SECRET="$(openssl rand -hex 32)"
+  # Zufällige Geheimnisse erzeugen – oder die bisherigen behalten
+  DB_PASSWORT="${ALT_DB_PASSWORT:-$(openssl rand -hex 24)}"
+  AUTH_SECRET="${ALT_AUTH_SECRET:-$(openssl rand -hex 32)}"
 
   umask 077   # .env nur für den Besitzer lesbar
   cat > .env <<ENV
