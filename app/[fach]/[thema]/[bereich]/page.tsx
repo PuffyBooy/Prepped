@@ -1,0 +1,59 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import ThemenRahmen from "@/components/ThemenRahmen";
+import Tutor from "@/components/Tutor";
+import { tageslimitLesen } from "@/lib/einstellungen";
+import { bereichLesen, fachLesen } from "@/lib/inhalte";
+import { nutzerPflicht } from "@/lib/session";
+import { fragenHeute, tutorEinstellungen } from "@/lib/tutor";
+
+type Props = { params: Promise<{ fach: string; thema: string; bereich: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { fach, thema, bereich } = await params;
+  const g = await bereichLesen(fach, thema, bereich, { auchUnsichtbare: true });
+  return { title: g ? `${g.bereich.titel} · ${g.thema.titel}` : "Bereich" };
+}
+
+/**
+ * Ein Bereich (z. B. Lernkarten): oben die Leiste mit Zurück-Knopf zum Thema,
+ * darunter die HTML-Datei, rechts unten der KI-Tutor.
+ */
+export default async function BereichSeite({ params }: Props) {
+  const nutzer = await nutzerPflicht();
+  const { fach: fachSlug, thema: themaSlug, bereich: bereichSlug } = await params;
+  const fach = await fachLesen(fachSlug);
+  const gefunden = fach ? await bereichLesen(fach.slug, themaSlug, bereichSlug, { auchUnsichtbare: nutzer.rolle === "admin" }) : null;
+  if (!fach || !gefunden) notFound();
+  const { thema, bereich } = gefunden;
+
+  const [limit, gestellt] = await Promise.all([tageslimitLesen(), fragenHeute(nutzer.id)]);
+  const unsichtbar = !thema.sichtbar || !bereich.sichtbar;
+
+  return (
+    <main className="thema-layout">
+      <div className="thema-leiste">
+        <Link href={`/${fach.slug}/${thema.slug}`} className="knopf geist klein zurueck" aria-label={`Zurück zu ${thema.titel}`}>
+          ← <span className="ausblenden-mobil">{thema.titel}</span>
+          <span className="nur-mobil">Zurück</span>
+        </Link>
+        <div className="titel">
+          <b>{bereich.titel}</b>
+          <span>
+            {fach.name} · {thema.titel}
+            {unsichtbar && " · unsichtbar (nur Admin)"}
+          </span>
+        </div>
+      </div>
+      <ThemenRahmen src={`/api/inhalt/${fach.slug}/${thema.slug}/${bereich.slug}/index.html`} titel={bereich.titel} />
+      <Tutor
+        bereichId={bereich.id}
+        titel={thema.titel}
+        uebrigStart={Math.max(0, limit - gestellt)}
+        limit={limit}
+        eingerichtet={tutorEinstellungen.apiKeyVorhanden}
+      />
+    </main>
+  );
+}

@@ -37,3 +37,8 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Am Handy: DEMO-Abzeichen weglassen, damit die Kopfzeile nicht zu breit wird */
+@media (max-width: 560px) {
+  .demo-abzeichen { display: none; }
+}

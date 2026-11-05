@@ -1,8 +1,8 @@
 # SacreLernen
 
-Eine selbst gehostete Lernseite für unsere Klasse. Pro Fach gibt es Themen-Seiten
-(fertige, interaktive HTML-Seiten mit Erklärungen und Übungen), dazu einen KI-Tutor,
-der bei Fragen zum aktuellen Thema hilft.
+Eine selbst gehostete Lernseite für unsere Klasse. Aufbau: **Fach → Thema (z. B. eine
+Schularbeit) → Bereiche** wie „Kompletter Stoff“, „Lernkarten“ oder „Übungen“. Jeder Bereich ist
+eine fertige, interaktive HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
 
 - Ohne Login sieht man nur **Login** und **Registrierung**.
 - Registrieren geht nur mit dem **Klassen-Code**, den der Admin festlegt.
@@ -32,7 +32,9 @@ SacreLernen/
 ├── demo/                 ← Klick-Demo für GitHub Pages (Nachbau zum Anschauen, ohne Server)
 ├── app/                  ← die Seiten der Webseite (Next.js)
 │   ├── login/ registrieren/ konto/
-│   ├── [fach]/[thema]/   ← Themen-Seite mit Kopfzeile und Tutor
+│   ├── [fach]/           ← Themen eines Fachs (aktuelle Schularbeit oben)
+│   ├── [fach]/[thema]/   ← Bereiche eines Themas als Kacheln
+│   ├── [fach]/[thema]/[bereich]/ ← die Seite eines Bereichs mit Kopfzeile und Tutor
 │   ├── admin/            ← Admin-Bereich (Statistik, Nutzer, Themen, Klassen-Code)
 │   └── api/              ← Server-Routen: Login, Themen-Dateien, KI-Tutor
 ├── components/           ← Bausteine: Kopfzeile, Tutor-Chat, Hell/Dunkel-Knopf …
@@ -209,9 +211,11 @@ Solange kein Code festgelegt ist, ist die Registrierung geschlossen. Wenn du den
    `nano .env` → Zeile `ANTHROPIC_API_KEY=sk-ant-…` → speichern mit Strg+O, Enter, Strg+X.
 5. `bash scripts/deploy.sh`
 
-**Kosten grob:** Eine Tutor-Frage mit Claude Haiku 5.5 kostet etwa 0,05 bis 0,1 Cent (je nachdem,
-wie lang die Themen-Seite ist). Selbst wenn 25 Personen jeden Tag alle 20 Fragen stellen, sind das
-grob 30–40 Cent am Tag; in Wirklichkeit fragen die meisten viel weniger. Was tatsächlich verbraucht
+**Kosten grob:** Der Tutor bekommt bei jeder Frage den Text des ganzen Themas mit (bei den
+Kohlenwasserstoffen etwa 14 000 Tokens). Mit Claude Haiku 5.5 kostet eine Frage dadurch etwa
+0,05 bis 0,2 Cent; wenn kurz vorher schon jemand zum selben Thema gefragt hat, ist es durch das
+Zwischenspeichern deutlich billiger. Selbst wenn 25 Personen jeden Tag alle 20 Fragen stellen, sind
+das grob 25 Cent bis 1 $ am Tag; in Wirklichkeit fragen die meisten viel weniger. Was tatsächlich verbraucht
 wurde, siehst du im Admin-Bereich (Tokens) und in der Anthropic-Konsole unter *Usage*. Das
 Tageslimit pro Person stellst du im Admin-Bereich ein (Standard 20).
 
@@ -379,7 +383,7 @@ Ausprobieren, der ohne Server auf GitHub Pages läuft.
   **festen Beispieltexten, nicht mit echter KI** (ein API-Key darf nie auf eine öffentliche Seite).
 - **Die Demo ist öffentlich.** Deshalb sind dort standardmäßig **keine echten Themen** drin, nur
   das erfundene Beispiel `demo/inhalte/mathe/prozentrechnung/`. Ein echtes Thema kommt nur
-  in die Demo, wenn in seiner `meta.json` `"demo": true` steht.
+  in die Demo, wenn in seiner `thema.json` `"demo": true` steht.
 - Sie wird bei jedem Push auf `main` automatisch neu gebaut (`.github/workflows/demo.yml`).
   Adresse danach: **<https://puffybooy.github.io/SacreLernen/>**
 
@@ -428,14 +432,14 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   und pro Benutzername (nach 5 falschen Passwörtern 15 Minuten Pause).
 - **Login mit Benutzername statt E-Mail:** Es werden weniger persönliche Daten gespeichert.
   Passwörter setzt der Admin zurück, also braucht es keine E-Mails.
-- **Themen-Seiten im iframe:** Jede Themen-Seite bringt eigene Styles und Skripte mit. Im iframe
+- **Bereich-Seiten im iframe:** Jede Seite bringt eigene Styles und Skripte mit. Im iframe
   können die die restliche Seite nicht stören, und die Seite funktioniert genau wie als einzelne
   Datei. Die HTML-Dateien werden nur an eingeloggte Nutzer ausgeliefert
   (`app/api/inhalt/…`).
 - **KI-Tutor über eine Server-Route:** Der Browser spricht nur mit `/api/tutor`. Erst der Server
-  fragt Anthropic, der API-Key kommt also nie in den Browser. Der Text der Themen-Seite wird
-  automatisch aus der HTML-Datei ausgelesen und mitgeschickt. Mit „Prompt-Caching“ wird er bei
-  Anthropic zwischengespeichert, das spart Kosten.
+  fragt Anthropic, der API-Key kommt also nie in den Browser. Der Text aller Bereiche des Themas
+  wird automatisch aus den HTML-Dateien ausgelesen und mitgeschickt, so kennt der Tutor überall
+  den ganzen Stoff. Mit „Prompt-Caching“ wird das bei Anthropic zwischengespeichert, das spart Kosten.
 - **Caddy:** holt automatisch HTTPS-Zertifikate von Let's Encrypt und erneuert sie.
 
 ---

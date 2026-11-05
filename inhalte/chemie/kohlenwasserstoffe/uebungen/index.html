@@ -85,7 +85,7 @@ footer{margin-top:44px;color:var(--muted);font-size:14px}
   <p class="lead">Rechne auf Papier mit, dann prüfen. Die ersten zwei Abschnitte erfinden bei jedem Klick ein neues Beispiel, du kannst also so lange üben, wie du willst.</p>
 </header>
 <nav class="toc" aria-label="Abschnitte">
-  <a href="#formel">Summenformeln</a><a href="#verbrennung">Verbrennung</a><a href="#benennen">Benennen</a><a href="#zeichnen">Zeichnen</a><a href="#reaktionen">Reaktionen</a><a href="#schnell">Schnellfragen</a>
+  <a href="#formel">Summenformeln</a><a href="#verbrennung">Verbrennung</a><a href="#benennen">Benennen</a><a href="#zeichnen">Zeichnen</a><a href="#reaktionen">Reaktionen</a><a href="#schnell">Schnellfragen</a><a href="#arbeitsblatt">Arbeitsblätter</a>
 </nav>
 
 <section id="formel">
@@ -164,7 +164,14 @@ footer{margin-top:44px;color:var(--muted);font-size:14px}
   <div class="row"><button type="button" class="ghost" id="mReset">Alle zurücksetzen</button></div>
 </section>
 
-<footer>Passend zu deinem Lernzettel und der Lernseite „Kohlenwasserstoffe von Null“.</footer>
+<section id="arbeitsblatt">
+  <div class="head"><span class="tag">G</span><h2>Aus den Arbeitsblättern</h2><span class="score" id="gScore">0 / 0 richtig</span></div>
+  <p class="expl">Die Aufgaben aus deinen Arbeitsblättern zum Durchklicken: Reaktionen, Verbrennung ausgleichen und „Ist der Name richtig?“.</p>
+  <div class="grid" id="gGrid"></div>
+  <div class="row"><button type="button" class="ghost" id="gReset">Alle zurücksetzen</button></div>
+</section>
+
+<footer>Passend dazu: „Kompletter Stoff“ zum Nachschlagen, „Einfach erklärt“ mit Bildern und die „Lernkarten“.</footer>
 </div>
 
 <script>
@@ -290,5 +297,36 @@ function mcBuild(){$('mcGrid').innerHTML='';mR=0;mT=0;$('mScore').textContent='0
         e.innerHTML=(k===ci?'Richtig. ':'Leider nein. ')+ex;e.hidden=false;});o.appendChild(b);});
     $('mcGrid').appendChild(box);});}
 $('mReset').addEventListener('click',mcBuild);mcBuild();
+
+/* G: Aufgaben aus den Arbeitsblättern (gleiche Bedienung wie die Schnellfragen) */
+const ab=[
+  ['Ethan + Cl<sub>2</sub> → ?',['1-Chlorethan + HCl','1,2-Dichlorethan','Ethen + HCl'],0,'Substitution: Ein H wird gegen Cl getauscht, das H nimmt das zweite Cl mit (HCl).'],
+  ['Butan + F<sub>2</sub> → ?',['1,2-Difluorbutan','1-Fluorbutan + HF','Buten + HF'],1,'Alkane reagieren durch Substitution. HF heißt Fluorwasserstoff, in Wasser gelöst Flusssäure.'],
+  ['Pent-2-en + F<sub>2</sub> → ?',['2,3-Difluorpentan','2-Fluorpentan + HF','2,3-Difluorpent-2-en'],0,'Addition: Die Doppelbindung zwischen C2 und C3 geht auf, an beide C kommt ein F. Kein Nebenprodukt.'],
+  ['Hept-3-en + I<sub>2</sub> → ?',['3-Iodheptan + HI','3,4-Diiodheptan','3,4-Diiodhept-3-en'],1,'Addition an der Doppelbindung C3=C4.'],
+  ['But-2-en + H<sub>2</sub> → ?',['But-1-en','keine Reaktion','Butan'],2,'Hydrierung: Aus dem Alken wird das Alkan.'],
+  ['Pent-2-in + F<sub>2</sub> (1 Molekül) → ?',['2,3-Difluorpent-2-en','2,3-Difluorpentan','2-Fluorpent-2-en + HF'],0,'Aus der Dreifach- wird eine Doppelbindung, die Endung wird -en.'],
+  ['Hept-3-in + I<sub>2</sub> (1 Molekül) → ?',['3,4-Diiodheptan','3,4-Diiodhept-3-en','3-Iodhept-3-en + HI'],1,'Ein I<sub>2</sub> öffnet nur eine der beiden π-Bindungen.'],
+  ['2 C<sub>3</sub>H<sub>6</sub> + ? O<sub>2</sub> → 6 CO<sub>2</sub> + 6 H<sub>2</sub>O',['8','9','12'],1,'Rechts: 6 · 2 + 6 · 1 = 18 O → 9 O<sub>2</sub>.'],
+  ['2 C<sub>4</sub>H<sub>6</sub> + ? O<sub>2</sub> → 8 CO<sub>2</sub> + 6 H<sub>2</sub>O',['11','10','14'],0,'Rechts: 8 · 2 + 6 · 1 = 22 O → 11 O<sub>2</sub>.'],
+  ['C<sub>11</sub>H<sub>24</sub> (4-Propyloctan) + ? O<sub>2</sub> → 11 CO<sub>2</sub> + 12 H<sub>2</sub>O',['16','23','17'],2,'Rechts: 11 · 2 + 12 · 1 = 34 O → 17 O<sub>2</sub>.'],
+  ['Ist „2,2-Dimethyl-4-ethylheptan“ richtig benannt?',['Ja','Nein'],1,'Die Reste stehen alphabetisch, Ethyl vor Methyl: 4-Ethyl-2,2-dimethylheptan.'],
+  ['Ist „2-Ethyl-6,6,7-trimethyldecan“ richtig benannt?',['Ja','Nein'],1,'Der Ethyl-Ast am C2 verlängert die längste Kette auf 11 C: 3,7,7,8-Tetramethylundecan.'],
+  ['2,2,4-Trimethylpentan ist isomer zu …',['Pentan','n-Heptan','3-Methylheptan','2,3-Dimethylheptan'],2,'2,2,4-Trimethylpentan hat 8 C, genau wie 3-Methylheptan.'],
+  ['Welcher Name ist richtig geordnet?',['4-(1-Methylethyl)-3-methylheptan','3-Methyl-4-(1-methylethyl)heptan'],1,'Alphabetisch: „Methyl“ kommt vor „Methylethyl“. Früher hieß der Rest iso-Propyl.'],
+  ['Was braucht Hexan + Br<sub>2</sub>, damit es reagiert?',['UV-Licht oder Wärme','den Katalysator FeCl<sub>3</sub>','nichts, es reagiert sofort'],0,'Substitution bei Alkanen läuft mit UV-Licht oder Wärme, Nebenprodukt HBr.'],
+  ['Was braucht Benzol + Br<sub>2</sub>, damit es reagiert?',['UV-Licht','einen Katalysator wie FeCl<sub>3</sub>','nichts, es reagiert sofort'],1,'Benzol braucht immer einen Katalysator, sonst keine Reaktion.']
+];
+let gR=0,gT=0;
+function gBuild(){$('gGrid').innerHTML='';gR=0;gT=0;$('gScore').textContent='0 / 0 richtig';
+  ab.forEach(([q,opts,ci,ex],i)=>{const box=document.createElement('div');box.className='panel mc';
+    box.innerHTML=`<span class="no-tag">G${i+1}</span><p><b>${q}</b></p><div class="opts"></div><p class="expl" hidden></p>`;
+    const o=box.querySelector('.opts'),e=box.querySelector('.expl');
+    opts.forEach((t,k)=>{const b=document.createElement('button');b.type='button';b.innerHTML=t;
+      b.addEventListener('click',()=>{gT++;if(k===ci)gR++;$('gScore').textContent=gR+' / '+gT+' richtig';
+        [...o.children].forEach((bb,kk)=>{bb.disabled=true;if(kk===ci)bb.classList.add('right');else if(kk===k)bb.classList.add('wrong');});
+        e.innerHTML=(k===ci?'Richtig. ':'Leider nein. ')+ex;e.hidden=false;});o.appendChild(b);});
+    $('gGrid').appendChild(box);});}
+$('gReset').addEventListener('click',gBuild);gBuild();
 })();
 </script>

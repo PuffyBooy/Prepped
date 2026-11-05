@@ -14,7 +14,7 @@ const jetbrains = JetBrains_Mono({ subsets: ["latin"], weight: ["500", "700"], v
 
 export const metadata: Metadata = {
   title: { default: "SacreLernen", template: "%s · SacreLernen" },
-  description: "Lernmaterial für unsere Klasse",
+  description: "Lernmaterial zum Wiederholen und Üben",
   robots: { index: false, follow: false },
 };
 

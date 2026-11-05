@@ -107,10 +107,11 @@ export async function tageslimitSpeichern(_vorher: Ergebnis | null, formular: Fo
   return { ok: true, text: `Tageslimit ist jetzt ${geprueft.data} Fragen pro Person.` };
 }
 
-/** sichtbar = true/false setzt den Schalter, null löscht ihn (dann gilt wieder meta.json). */
+/** Schalter für ein Thema oder einen Bereich. true/false setzt ihn, null löscht ihn (dann gilt wieder die Datei). */
 export async function themaSichtbarSetzen(themaId: string, sichtbar: boolean | null): Promise<void> {
   await adminPflicht();
-  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(themaId)) return;
+  // "fach/thema" oder "fach/thema/bereich"
+  if (!/^[a-z0-9-]+\/[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(themaId)) return;
   if (sichtbar === null) {
     await db.delete(themaSichtbarkeit).where(eq(themaSichtbarkeit.themaId, themaId));
   } else {

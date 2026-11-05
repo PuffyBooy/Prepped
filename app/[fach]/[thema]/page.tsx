@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import ThemenRahmen from "@/components/ThemenRahmen";
-import Tutor from "@/components/Tutor";
-import { tageslimitLesen } from "@/lib/einstellungen";
 import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { nutzerPflicht } from "@/lib/session";
-import { fragenHeute, tutorEinstellungen } from "@/lib/tutor";
+import { datumKurz } from "@/lib/zeit";
 
 type Props = { params: Promise<{ fach: string; thema: string }> };
 
@@ -16,10 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: t?.titel ?? "Thema" };
 }
 
-/**
- * Eine Themen-Seite: oben die Leiste mit Fach und Zurück-Knopf,
- * darunter die HTML-Datei des Themas, rechts unten der KI-Tutor.
- */
+/** Ein Thema (z. B. eine Schularbeit) mit seinen Bereichen als Kacheln. */
 export default async function ThemaSeite({ params }: Props) {
   const nutzer = await nutzerPflicht();
   const { fach: fachSlug, thema: themaSlug } = await params;
@@ -27,30 +21,37 @@ export default async function ThemaSeite({ params }: Props) {
   const thema = fach ? await themaLesen(fach.slug, themaSlug, { auchUnsichtbare: nutzer.rolle === "admin" }) : null;
   if (!fach || !thema) notFound();
 
-  const [limit, gestellt] = await Promise.all([tageslimitLesen(), fragenHeute(nutzer.id)]);
-
   return (
-    <main className="thema-layout">
-      <div className="thema-leiste">
-        <Link href={`/${fach.slug}`} className="knopf geist klein zurueck" aria-label={`Zurück zu ${fach.name}`}>
+    <main className="seite">
+      <header className="stapel" style={{ gap: 8 }}>
+        <Link href={`/${fach.slug}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
           ← {fach.name}
         </Link>
-        <div className="titel">
-          <b>{thema.titel}</b>
-          <span>
-            {fach.name}
-            {!thema.sichtbar && " · unsichtbar (nur Admin)"}
-          </span>
+        <div className="reihe" style={{ gap: 8 }}>
+          {thema.aktuelleSchularbeit && <span className="abzeichen">Aktuelle Schularbeit</span>}
+          {!thema.sichtbar && <span className="abzeichen grau">unsichtbar (nur Admin)</span>}
+          <span className="leise klein mono">{datumKurz(thema.datum)}</span>
         </div>
-      </div>
-      <ThemenRahmen src={`/api/inhalt/${fach.slug}/${thema.slug}/index.html`} titel={thema.titel} />
-      <Tutor
-        themaId={thema.id}
-        themaTitel={thema.titel}
-        uebrigStart={Math.max(0, limit - gestellt)}
-        limit={limit}
-        eingerichtet={tutorEinstellungen.apiKeyVorhanden}
-      />
+        <h1>{thema.titel}</h1>
+        {thema.beschreibung && <p className="lead">{thema.beschreibung}</p>}
+      </header>
+
+      {thema.bereiche.length === 0 ? (
+        <p className="panel leise">In diesem Thema gibt es noch keine Bereiche.</p>
+      ) : (
+        <div className="kacheln">
+          {thema.bereiche.map((b) => (
+            <Link key={b.id} href={`/${fach.slug}/${thema.slug}/${b.slug}`} className="kachel">
+              <span className="symbol" aria-hidden>
+                {b.symbol ?? b.titel.charAt(0)}
+              </span>
+              <h2>{b.titel}</h2>
+              {b.beschreibung && <span className="leise klein">{b.beschreibung}</span>}
+              {!b.sichtbar && <span className="abzeichen grau">unsichtbar (nur Admin)</span>}
+            </Link>
+          ))}
+        </div>
+      )}
     </main>
   );
 }

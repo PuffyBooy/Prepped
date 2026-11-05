@@ -5,7 +5,7 @@
  *
  * In die Demo kommen:
  *   - die erfundenen Beispiel-Themen aus demo/inhalte/
- *   - echte Themen aus inhalte/ NUR, wenn in ihrer meta.json  "demo": true  steht
+ *   - echte Themen aus inhalte/ NUR, wenn in ihrer thema.json  "demo": true  steht
  *     (die Demo ist öffentlich – echte Inhalte sind sonst nur für eingeloggte Nutzer!)
  *
  * Braucht keine zusätzlichen Pakete (nur Node.js).
@@ -35,24 +35,55 @@ async function ordnerIn(ordner) {
   }
 }
 
-/** Sammelt die Themen aus einem Inhalte-Ordner. nurDemo = nur Themen mit "demo": true */
+/** Sammelt die Themen (mit ihren Bereichen) aus einem Inhalte-Ordner. nurDemo = nur Themen mit "demo": true */
 async function sammeln(basis, nurDemo, faecher) {
   for (const fachSlug of await ordnerIn(basis)) {
     if (RESERVIERT.has(fachSlug)) continue;
     const fachInfo = (await jsonLesen(path.join(basis, fachSlug, "fach.json"))) ?? {};
     for (const themaSlug of await ordnerIn(path.join(basis, fachSlug))) {
-      const quelle = path.join(basis, fachSlug, themaSlug);
-      const meta = await jsonLesen(path.join(quelle, "meta.json"));
-      try {
-        await stat(path.join(quelle, "index.html"));
-      } catch {
+      const themaOrdner = path.join(basis, fachSlug, themaSlug);
+      const thema = await jsonLesen(path.join(themaOrdner, "thema.json"));
+      if (!thema) continue; // kein Thema
+      if (typeof thema.titel !== "string") {
+        console.warn(`! ${fachSlug}/${themaSlug}: thema.json ist fehlerhaft – übersprungen`);
         continue;
       }
-      if (!meta || typeof meta.titel !== "string") {
-        console.warn(`! ${fachSlug}/${themaSlug}: meta.json fehlt oder ist fehlerhaft – übersprungen`);
-        continue;
+      if (nurDemo && thema.demo !== true) continue;
+
+      // Bereiche einsammeln und kopieren (ohne meta.json und versteckte Dateien)
+      const bereiche = [];
+      for (const bereichSlug of await ordnerIn(themaOrdner)) {
+        const quelle = path.join(themaOrdner, bereichSlug);
+        const meta = await jsonLesen(path.join(quelle, "meta.json"));
+        try {
+          await stat(path.join(quelle, "index.html"));
+        } catch {
+          continue;
+        }
+        if (!meta || typeof meta.titel !== "string") {
+          console.warn(`! ${fachSlug}/${themaSlug}/${bereichSlug}: meta.json fehlt oder ist fehlerhaft – übersprungen`);
+          continue;
+        }
+        await cp(quelle, path.join(ZIEL, "inhalte", fachSlug, themaSlug, bereichSlug), {
+          recursive: true,
+          filter: (q) => {
+            const name = path.basename(q);
+            return name !== "meta.json" && !name.startsWith(".");
+          },
+        });
+        bereiche.push({
+          id: `${fachSlug}/${themaSlug}/${bereichSlug}`,
+          slug: bereichSlug,
+          titel: meta.titel,
+          beschreibung: typeof meta.beschreibung === "string" ? meta.beschreibung : "",
+          symbol: typeof meta.symbol === "string" ? meta.symbol : null,
+          reihenfolge: typeof meta.reihenfolge === "number" ? meta.reihenfolge : 100,
+          sichtbar: meta.sichtbar !== false,
+          pfad: `inhalte/${fachSlug}/${themaSlug}/${bereichSlug}/index.html`,
+        });
       }
-      if (nurDemo && meta.demo !== true) continue;
+      if (!bereiche.length) continue;
+      bereiche.sort((a, b) => a.reihenfolge - b.reihenfolge || a.titel.localeCompare(b.titel, "de"));
 
       if (!faecher.has(fachSlug)) {
         faecher.set(fachSlug, {
@@ -65,27 +96,17 @@ async function sammeln(basis, nurDemo, faecher) {
       }
       const fach = faecher.get(fachSlug);
       if (fach.themen.some((t) => t.slug === themaSlug)) continue;
-
-      // Themen-Ordner kopieren (ohne meta.json und versteckte Dateien)
-      const zielOrdner = path.join(ZIEL, "inhalte", fachSlug, themaSlug);
-      await cp(quelle, zielOrdner, {
-        recursive: true,
-        filter: (q) => {
-          const name = path.basename(q);
-          return name !== "meta.json" && !name.startsWith(".");
-        },
-      });
       fach.themen.push({
         id: `${fachSlug}/${themaSlug}`,
         slug: themaSlug,
-        titel: meta.titel,
-        datum: typeof meta.datum === "string" ? meta.datum : "1970-01-01",
-        beschreibung: typeof meta.beschreibung === "string" ? meta.beschreibung : "",
-        sichtbar: meta.sichtbar !== false,
-        aktuelleSchularbeit: meta.aktuelleSchularbeit === true,
-        pfad: `inhalte/${fachSlug}/${themaSlug}/index.html`,
+        titel: thema.titel,
+        datum: typeof thema.datum === "string" ? thema.datum : "1970-01-01",
+        beschreibung: typeof thema.beschreibung === "string" ? thema.beschreibung : "",
+        sichtbar: thema.sichtbar !== false,
+        aktuelleSchularbeit: thema.aktuelleSchularbeit === true,
+        bereiche,
       });
-      console.log(`+ ${fachSlug}/${themaSlug}${nurDemo ? "  (echtes Thema mit \"demo\": true)" : "  (Beispiel-Thema)"}`);
+      console.log(`+ ${fachSlug}/${themaSlug} (${bereiche.length} Bereiche)${nurDemo ? "  echtes Thema mit \"demo\": true" : "  Beispiel-Thema"}`);
     }
   }
 }

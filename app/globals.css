@@ -151,7 +151,10 @@ a { color: var(--accent); }
   white-space: nowrap;
 }
 .logo span { color: var(--accent); }
-.kopf-abstand { flex: 1; }
+.kopf-abstand { flex: 1; min-width: 4px; }
+.konto-name { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
+.konto-symbol { display: none; }
+.nur-mobil { display: none; }
 
 /* Aufklapp-Menüs (Fächer, Konto) – funktionieren auch ohne JavaScript */
 .menue { position: relative; }
@@ -336,9 +339,37 @@ input.eingabe:focus-visible, textarea.eingabe:focus-visible, select.eingabe:focu
 }
 .abzeichen.grau { background: var(--line); color: var(--muted); }
 
+/* Themen-Karten im Fach (Thema mit Bereichen) */
+.thema-karte {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: grid;
+  overflow: hidden;
+}
+.thema-karte.gross { border: 1.5px solid var(--pi); box-shadow: 0 0 0 4px var(--pi-soft); }
+.thema-karte-kopf { padding: 16px 18px; display: grid; gap: 6px; text-decoration: none; color: var(--ink); }
+.thema-karte-kopf:hover h2, .thema-karte-kopf:hover h3, .thema-karte-kopf:focus-visible h2, .thema-karte-kopf:focus-visible h3 { color: var(--accent); }
+.thema-karte-kopf:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: -3px; }
+.thema-karte h3 { font-size: 20px; }
+.bereich-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 16px; }
+.bereich-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 15px;
+}
+.bereich-chip:hover, .bereich-chip:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+
 /* ---------- Themen-Seite (HTML im Rahmen) ---------- */
 .thema-layout {
-  height: calc(100dvh - var(--kopf-hoehe) - env(safe-area-inset-top, 0px));
+  height: calc(100dvh - var(--kopf-hoehe) - 1px - env(safe-area-inset-top, 0px));
   display: flex;
   flex-direction: column;
 }
@@ -354,7 +385,7 @@ input.eingabe:focus-visible, textarea.eingabe:focus-visible, select.eingabe:focu
 .thema-leiste .zurueck { flex: none; }
 .thema-leiste .titel { min-width: 0; display: grid; line-height: 1.2; }
 .thema-leiste .titel b { font-family: var(--f-display); font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.thema-leiste .titel span { font-size: 13px; color: var(--muted); }
+.thema-leiste .titel span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .thema-rahmen { flex: 1; width: 100%; border: 0; display: block; background: var(--paper); }
 
 /* ---------- KI-Tutor ---------- */
@@ -418,7 +449,22 @@ input.eingabe:focus-visible, textarea.eingabe:focus-visible, select.eingabe:focu
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .ausblenden-mobil { display: none; }
-  .tutor-knopf { padding: 9px 14px; }
+  .nur-mobil { display: inline; }
+  /* Tutor-Knopf am Handy oben in der Leiste statt unten über dem Inhalt */
+  button.tutor-knopf {
+    top: calc(var(--kopf-hoehe) + 1px + env(safe-area-inset-top, 0px) + 8px);
+    bottom: auto;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    padding: 5px 12px;
+    font-size: 13px;
+    box-shadow: none;
+  }
+  .thema-leiste { padding-right: 96px; }
+  .konto-name { display: none; }
+  .konto-symbol { display: inline-block; }
+  .logo { font-size: 18px; margin-right: 2px; }
+  .menue > summary { padding: 7px 9px; }
+  .thema-leiste .titel b { font-size: 16px; }
 }
 
 /* ---------- Tabellen (Admin) ---------- */

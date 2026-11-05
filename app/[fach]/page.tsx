@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { fachLesen, themenLesen } from "@/lib/inhalte";
+import { fachLesen, themenLesen, type Thema } from "@/lib/inhalte";
 import { nutzerPflicht } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 
@@ -12,7 +12,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: fach?.name ?? "Fach" };
 }
 
-/** Alle Themen eines Fachs. "Aktuelle Schularbeit" oben, dann die neuesten. */
+/**
+ * Ein Fach: die aktuelle(n) Schularbeit(en) groß oben, darunter ältere Themen.
+ * Jedes Thema hat Bereiche (Kompletter Stoff, Lernkarten, Übungen …).
+ */
 export default async function FachSeite({ params }: Props) {
   const nutzer = await nutzerPflicht();
   const { fach: fachSlug } = await params;
@@ -20,6 +23,9 @@ export default async function FachSeite({ params }: Props) {
   if (!fach) notFound();
   const themen = await themenLesen(fach.slug, { auchUnsichtbare: nutzer.rolle === "admin" });
   if (themen.length === 0 && nutzer.rolle !== "admin") notFound();
+
+  const aktuell = themen.filter((t) => t.aktuelleSchularbeit);
+  const weitere = themen.filter((t) => !t.aktuelleSchularbeit);
 
   return (
     <main className="seite">
@@ -30,19 +36,47 @@ export default async function FachSeite({ params }: Props) {
         <h1>{fach.name}</h1>
       </header>
 
-      <div className="themen">
-        {themen.map((t) => (
-          <Link key={t.id} href={`/${fach.slug}/${t.slug}`} className="thema-eintrag">
-            <div className="reihe" style={{ gap: 8 }}>
-              {t.aktuelleSchularbeit && <span className="abzeichen">Aktuelle Schularbeit</span>}
-              {!t.sichtbar && <span className="abzeichen grau">unsichtbar (nur Admin)</span>}
-              <span className="leise klein mono">{datumKurz(t.datum)}</span>
-            </div>
-            <h3>{t.titel}</h3>
-            {t.beschreibung && <p className="leise">{t.beschreibung}</p>}
-          </Link>
-        ))}
-      </div>
+      {aktuell.map((t) => (
+        <ThemaKarte key={t.id} fach={fach.slug} thema={t} gross />
+      ))}
+
+      {weitere.length > 0 && (
+        <section className="stapel">
+          <h2>{aktuell.length > 0 ? "Frühere Themen" : "Themen"}</h2>
+          <div className="themen">
+            {weitere.map((t) => (
+              <ThemaKarte key={t.id} fach={fach.slug} thema={t} />
+            ))}
+          </div>
+        </section>
+      )}
     </main>
+  );
+}
+
+/** Ein Thema als Karte. Die Bereiche sind direkt anklickbar. */
+function ThemaKarte({ fach, thema, gross = false }: { fach: string; thema: Thema; gross?: boolean }) {
+  return (
+    <section className={`thema-karte${gross ? " gross" : ""}`}>
+      <Link href={`/${fach}/${thema.slug}`} className="thema-karte-kopf">
+        <div className="reihe" style={{ gap: 8 }}>
+          {thema.aktuelleSchularbeit && <span className="abzeichen">Aktuelle Schularbeit</span>}
+          {!thema.sichtbar && <span className="abzeichen grau">unsichtbar (nur Admin)</span>}
+          <span className="leise klein mono">{datumKurz(thema.datum)}</span>
+        </div>
+        {gross ? <h2>{thema.titel}</h2> : <h3>{thema.titel}</h3>}
+        {thema.beschreibung && <p className="leise">{thema.beschreibung}</p>}
+      </Link>
+      {thema.bereiche.length > 0 && (
+        <nav className="bereich-chips" aria-label={`Bereiche von ${thema.titel}`}>
+          {thema.bereiche.map((b) => (
+            <Link key={b.id} href={`/${fach}/${thema.slug}/${b.slug}`} className="bereich-chip">
+              {b.symbol && <span aria-hidden>{b.symbol}</span>}
+              {b.titel}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </section>
   );
 }
