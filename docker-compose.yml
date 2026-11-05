@@ -1,9 +1,14 @@
 # ---------------------------------------------------------------
 # Alles, was auf dem Server läuft:
 #   db    = PostgreSQL-Datenbank (nur intern erreichbar, kein offener Port)
-#   app   = die Webseite (Next.js), nur intern erreichbar
-#   caddy = Webserver davor: holt automatisch HTTPS-Zertifikate (Let's Encrypt)
-#           und ist als einziger von außen erreichbar (Port 80 und 443)
+#   app   = die Webseite (Next.js). Lauscht nur auf 127.0.0.1:APP_PORT (Standard 3010),
+#           ist also nur vom Server selbst erreichbar, nicht aus dem Internet.
+#   caddy = OPTIONAL: eigener Webserver mit automatischem HTTPS auf Port 80/443.
+#           Nur für einen Server OHNE anderen Webserver. Eingeschaltet wird er
+#           mit  COMPOSE_PROFILES=caddy  in der .env.
+#
+# Läuft auf dem Server schon nginx (z. B. für andere Seiten), bleibt Caddy aus
+# und nginx leitet die Domain an 127.0.0.1:APP_PORT weiter (scripts/nginx-einrichten.sh).
 #
 # Alle Werte kommen aus der Datei .env (siehe .env.example).
 # ---------------------------------------------------------------
@@ -38,11 +43,14 @@ services:
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
       TUTOR_MAX_TOKENS: ${TUTOR_MAX_TOKENS:-1500}
       TUTOR_EFFORT: ${TUTOR_EFFORT:-low}
-    expose:
-      - "3000"
+    ports:
+      # nur auf 127.0.0.1: von außen nicht erreichbar, nur für nginx/Caddy auf dem Server
+      - "127.0.0.1:${APP_PORT:-3010}:3000"
 
   caddy:
     image: caddy:2-alpine
+    # startet nur mit COMPOSE_PROFILES=caddy in der .env
+    profiles: ["caddy"]
     restart: unless-stopped
     depends_on:
       - app

@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# =====================================================================
+# nginx-einrichten.sh – hängt SacreLernen hinter einen vorhandenen nginx.
+#
+# Für Server, auf denen nginx schon Port 80/443 benutzt (z. B. für andere Seiten).
+# Deine anderen Seiten werden dabei NICHT verändert: Es kommt nur eine neue,
+# eigene Datei für die SacreLernen-Domain dazu.
+#
+#   sudo bash scripts/nginx-einrichten.sh
+#
+# Was das Skript macht:
+#   1. liest DOMAIN und APP_PORT aus der .env
+#   2. schreibt die Datei /etc/nginx/sites-available/sacrelernen.conf
+#      (bzw. /etc/nginx/conf.d/sacrelernen.conf, falls es sites-available nicht gibt)
+#   3. prüft die nginx-Konfiguration (nginx -t) und lädt nginx neu
+#   4. holt auf Wunsch mit certbot ein HTTPS-Zertifikat für die Domain
+# =====================================================================
+set -euo pipefail
+
+PROJEKT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$PROJEKT"
+
+if [[ $EUID -ne 0 ]]; then
+  echo "Bitte mit sudo starten:  sudo bash scripts/nginx-einrichten.sh"
+  exit 1
+fi
+if ! command -v nginx >/dev/null 2>&1; then
+  echo "nginx ist auf diesem Server nicht installiert. Dann brauchst du dieses Skript nicht"
+  echo "(stattdessen in der .env  COMPOSE_PROFILES=caddy  setzen, siehe README)."
+  exit 1
+fi
+if [[ ! -f .env ]]; then
+  echo "Es gibt noch keine .env. Zuerst: sudo bash scripts/install.sh"
+  exit 1
+fi
+
+DOMAIN="$(grep -E '^DOMAIN=' .env | cut -d= -f2- | tr -d '[:space:]' || true)"
+APP_PORT="$(grep -E '^APP_PORT=' .env | cut -d= -f2- | tr -d '[:space:]' || true)"
+APP_PORT="${APP_PORT:-3010}"
+if [[ -z "$DOMAIN" ]]; then
+  echo "In der .env fehlt DOMAIN=…"
+  exit 1
+fi
+if [[ ! "$APP_PORT" =~ ^[0-9]+$ ]]; then
+  echo "APP_PORT in der .env muss eine Zahl sein (z. B. 3010)."
+  exit 1
+fi
+
+if [[ -d /etc/nginx/sites-available && -d /etc/nginx/sites-enabled ]]; then
+  DATEI=/etc/nginx/sites-available/sacrelernen.conf
+  LINK=/etc/nginx/sites-enabled/sacrelernen.conf
+else
+  DATEI=/etc/nginx/conf.d/sacrelernen.conf
+  LINK=""
+fi
+
+# Gibt es die Domain schon in einer anderen nginx-Datei? Dann lieber nicht doppelt anlegen.
+ANDERE="$(grep -rlsE "server_name[^;]*[[:space:]]${DOMAIN//./\\.}[[:space:];]" /etc/nginx/ 2>/dev/null | grep -v "sacrelernen.conf" || true)"
+if [[ -n "$ANDERE" ]]; then
+  echo "Achtung: Die Domain $DOMAIN steht schon in dieser nginx-Datei:"
+  echo "$ANDERE"
+  echo "Bitte dort entfernen oder eine andere (Sub-)Domain für SacreLernen nehmen. Nichts geändert."
+  exit 1
+fi
+
+if [[ -f "$DATEI" ]]; then
+  read -r -p "$DATEI gibt es schon. Überschreiben? [j/N] " antwort
+  [[ "$antwort" =~ ^[jJyY]$ ]] || { echo "Nichts geändert."; exit 0; }
+  cp "$DATEI" "$DATEI.bak-$(date +%Y%m%d%H%M%S)"
+fi
+
+# IPv6 nur, wenn deine anderen nginx-Seiten auch auf IPv6 lauschen (sonst Fehler auf Servern ohne IPv6)
+IPV6=""
+if grep -rqsE 'listen[[:space:]]+\[::\]' /etc/nginx/sites-enabled /etc/nginx/conf.d --exclude=sacrelernen.conf; then
+  IPV6="    listen [::]:80;"
+fi
+
+echo "==> Schreibe $DATEI (Domain: $DOMAIN → 127.0.0.1:$APP_PORT)"
+cat > "$DATEI" <<NGINX
+# SacreLernen – erzeugt von scripts/nginx-einrichten.sh
+# Leitet ${DOMAIN} an die App (Docker) auf 127.0.0.1:${APP_PORT} weiter.
+# Den HTTPS-Teil (listen 443, Zertifikate) trägt certbot automatisch hier ein.
+server {
+    listen 80;
+${IPV6}
+    server_name ${DOMAIN};
+
+    # Gemeinsame Einstellungen für die Weiterleitung an die App
+    proxy_http_version 1.1;
+    proxy_set_header Host \$host;
+    # Die echte IP des Besuchers (für das Login-Limit). Bewusst \$remote_addr statt
+    # \$proxy_add_x_forwarded_for, damit niemand eine falsche IP mitschicken kann.
+    proxy_set_header X-Forwarded-For \$remote_addr;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-Proto \$scheme;
+    proxy_set_header X-Forwarded-Host \$host;
+    proxy_set_header Connection "";
+
+    location / {
+        proxy_pass http://127.0.0.1:${APP_PORT};
+    }
+
+    # KI-Tutor: Antworten sofort weiterreichen (Streaming), nicht zwischenspeichern
+    location /api/tutor {
+        proxy_pass http://127.0.0.1:${APP_PORT};
+        proxy_buffering off;
+        proxy_cache off;
+        gzip off;
+        proxy_read_timeout 120s;
+    }
+}
+NGINX
+
+if [[ -n "$LINK" ]]; then
+  ln -sfn "$DATEI" "$LINK"
+fi
+
+echo "==> nginx-Konfiguration prüfen"
+if ! nginx -t; then
+  echo "nginx meldet einen Fehler. Die neue Datei wird wieder deaktiviert, damit deine anderen Seiten weiterlaufen."
+  [[ -n "$LINK" ]] && rm -f "$LINK"
+  [[ -z "$LINK" ]] && mv "$DATEI" "$DATEI.fehlerhaft"
+  exit 1
+fi
+systemctl reload nginx
+echo "nginx neu geladen. http://$DOMAIN zeigt jetzt auf SacreLernen."
+
+echo
+read -r -p "HTTPS-Zertifikat jetzt mit certbot holen (empfohlen)? [J/n] " antwort
+if [[ "$antwort" =~ ^[nN]$ ]]; then
+  echo "Übersprungen. Später nachholen mit:  sudo certbot --nginx -d $DOMAIN"
+  exit 0
+fi
+if ! command -v certbot >/dev/null 2>&1; then
+  echo "==> certbot installieren"
+  apt-get update
+  apt-get install -y certbot python3-certbot-nginx
+fi
+# --redirect: http:// wird automatisch auf https:// umgeleitet
+certbot --nginx -d "$DOMAIN" --redirect
+echo
+echo "Fertig! SacreLernen läuft unter https://$DOMAIN"
