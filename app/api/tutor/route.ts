@@ -145,6 +145,8 @@ export async function POST(anfrage: Request) {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "no-store",
+      // sagt nginx, dass die Antwort sofort weitergereicht werden soll (Streaming)
+      "X-Accel-Buffering": "no",
       "X-Fragen-Uebrig": String(Math.max(0, limit - ergebnis.bisher)),
       "X-Fragen-Limit": String(limit),
     },

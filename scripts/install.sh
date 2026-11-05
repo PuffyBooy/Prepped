@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
 # =====================================================================
-# install.sh – richtet einen frischen Ubuntu-Server für SacreLernen ein.
+# install.sh – richtet einen Ubuntu-Server für SacreLernen ein.
 #
-# Was das Skript macht:
-#   1. System-Updates und ein paar Grundprogramme (git, curl, ufw, openssl)
-#   2. Docker + Docker Compose aus der offiziellen Docker-Paketquelle
-#   3. Firewall (ufw): nur SSH (22), HTTP (80) und HTTPS (443) sind offen
-#   4. Die Datei .env anlegen: fragt Domain und API-Key ab, erzeugt Passwörter
+# Es gibt zwei Fälle, die das Skript selbst erkennt:
 #
-# Aufruf (im Projektordner, als root bzw. mit sudo):
+#   A) Auf dem Server läuft schon ein Webserver (z. B. nginx für andere Seiten)
+#      → Firewall und Ports 80/443 bleiben UNVERÄNDERT. Die App lauscht nur auf
+#        127.0.0.1:APP_PORT, und dein nginx leitet die Domain dorthin weiter
+#        (danach: sudo bash scripts/nginx-einrichten.sh).
+#
+#   B) Frischer Server ohne Webserver
+#      → System-Updates, Firewall (ufw: nur 22, 80, 443 offen) und der eingebaute
+#        Webserver Caddy mit automatischem HTTPS.
+#
+# In beiden Fällen: Docker installieren (falls noch nicht da) und die Datei .env
+# anlegen (fragt Domain und API-Key ab, erzeugt Passwörter).
+#
+# Aufruf (im Projektordner):
 #   sudo bash scripts/install.sh
 #
 # Man kann es gefahrlos mehrmals ausführen.
@@ -25,13 +33,36 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 schritt() { echo; echo "==> $*"; }
+port_belegt() { ss -tlnH "( sport = :$1 )" 2>/dev/null | grep -q .; }
 
 # ---------------------------------------------------------------------
-schritt "1/4 System aktualisieren und Grundprogramme installieren"
+# Läuft schon ein Webserver auf Port 80 oder 443?
+VORHANDEN=""
+if port_belegt 80 || port_belegt 443; then
+  VORHANDEN="$(ss -tlnpH '( sport = :80 or sport = :443 )' 2>/dev/null | grep -oE '"[^"]+"' | head -1 | tr -d '"' || true)"
+  VORHANDEN="${VORHANDEN:-ein anderes Programm}"
+fi
+
+if [[ -n "$VORHANDEN" ]]; then
+  echo "Auf diesem Server belegt schon \"$VORHANDEN\" Port 80/443 (z. B. für andere Seiten)."
+  echo "→ SacreLernen wird HINTER diesen Webserver gehängt. Firewall und deine anderen Seiten"
+  echo "  werden nicht angefasst, und es gibt kein automatisches System-Upgrade."
+  MODUS="hinter-webserver"
+else
+  echo "Auf Port 80/443 läuft noch nichts → SacreLernen bringt seinen eigenen Webserver (Caddy) mit."
+  MODUS="caddy"
+fi
+read -r -p "Weiter? [J/n] " antwort
+[[ "$antwort" =~ ^[nN]$ ]] && { echo "Abgebrochen."; exit 1; }
+
+# ---------------------------------------------------------------------
+schritt "1/4 Grundprogramme installieren"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get upgrade -y
-apt-get install -y ca-certificates curl git ufw openssl
+if [[ "$MODUS" == "caddy" ]]; then
+  apt-get upgrade -y
+fi
+apt-get install -y ca-certificates curl git openssl
 
 # ---------------------------------------------------------------------
 schritt "2/4 Docker installieren"
@@ -59,15 +90,21 @@ if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != "root" ]]; then
 fi
 
 # ---------------------------------------------------------------------
-schritt "3/4 Firewall einrichten (nur 22, 80, 443)"
-ufw default deny incoming
-ufw default allow outgoing
-ufw allow 22/tcp    # SSH – damit du dich nicht selbst aussperrst!
-ufw allow 80/tcp    # HTTP (Caddy leitet auf HTTPS um, Let's Encrypt braucht ihn)
-ufw allow 443/tcp   # HTTPS
-ufw allow 443/udp   # HTTPS über HTTP/3
-ufw --force enable
-ufw status verbose
+if [[ "$MODUS" == "caddy" ]]; then
+  schritt "3/4 Firewall einrichten (nur 22, 80, 443)"
+  apt-get install -y ufw
+  ufw default deny incoming
+  ufw default allow outgoing
+  ufw allow 22/tcp    # SSH – damit du dich nicht selbst aussperrst!
+  ufw allow 80/tcp    # HTTP (Caddy leitet auf HTTPS um, Let's Encrypt braucht ihn)
+  ufw allow 443/tcp   # HTTPS
+  ufw allow 443/udp   # HTTPS über HTTP/3
+  ufw --force enable
+  ufw status verbose
+else
+  schritt "3/4 Firewall: bleibt unverändert"
+  echo "Die App ist nur über 127.0.0.1 erreichbar, dafür muss an der Firewall nichts geändert werden."
+fi
 
 # ---------------------------------------------------------------------
 schritt "4/4 Konfiguration (.env) anlegen"
@@ -85,6 +122,20 @@ if [[ -z "${SKIP_ENV:-}" ]]; then
     read -r -p "Bitte nur die Domain eingeben, z. B. lernen.example.at: " DOMAIN
   done
 
+  # Interner Port der App (nur auf 127.0.0.1). Einen freien suchen, Standard 3010.
+  APP_PORT=3010
+  while port_belegt "$APP_PORT"; do APP_PORT=$((APP_PORT + 1)); done
+  if [[ "$MODUS" == "hinter-webserver" ]]; then
+    read -r -p "Interner Port für die App (nur auf diesem Server erreichbar) [$APP_PORT]: " EINGABE
+    if [[ -n "$EINGABE" ]]; then
+      if [[ ! "$EINGABE" =~ ^[0-9]+$ ]] || port_belegt "$EINGABE"; then
+        echo "Port $EINGABE ist ungültig oder schon belegt, nehme $APP_PORT."
+      else
+        APP_PORT="$EINGABE"
+      fi
+    fi
+  fi
+
   echo "Anthropic-API-Key für den KI-Tutor (beginnt mit sk-ant-)."
   echo "Leer lassen, wenn du noch keinen hast (Tutor ist dann aus, später in .env nachtragen)."
   read -r -s -p "API-Key (Eingabe wird nicht angezeigt): " API_KEY
@@ -92,6 +143,8 @@ if [[ -z "${SKIP_ENV:-}" ]]; then
 
   read -r -p "KI-Modell [claude-haiku-5-5]: " MODELL
   MODELL="${MODELL:-claude-haiku-5-5}"
+
+  if [[ "$MODUS" == "caddy" ]]; then PROFILE="caddy"; else PROFILE=""; fi
 
   # Zufällige Geheimnisse erzeugen
   DB_PASSWORT="$(openssl rand -hex 24)"
@@ -101,6 +154,9 @@ if [[ -z "${SKIP_ENV:-}" ]]; then
   cat > .env <<ENV
 # Erzeugt von scripts/install.sh am $(date '+%Y-%m-%d %H:%M'). Erklärungen: siehe .env.example
 DOMAIN=${DOMAIN}
+# caddy = eigener Webserver auf Port 80/443. Leer = hinter vorhandenem nginx.
+COMPOSE_PROFILES=${PROFILE}
+APP_PORT=${APP_PORT}
 POSTGRES_USER=sacrelernen
 POSTGRES_DB=sacrelernen
 POSTGRES_PASSWORD=${DB_PASSWORT}
@@ -118,10 +174,14 @@ fi
 echo
 echo "Fertig! Nächste Schritte:"
 echo "  1. Prüfen, dass die Domain auf die IP dieses Servers zeigt:  getent hosts <deine-domain>"
-echo "  2. Seite starten:            bash scripts/deploy.sh"
-echo "  3. Admin-Account anlegen:    bash scripts/create-admin.sh"
-echo "  4. Tägliches Backup einrichten (siehe README.md, Abschnitt Backup)"
-if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != "root" ]]; then
-  echo
-  echo "Hinweis: Melde dich einmal ab und wieder an, damit du docker ohne sudo verwenden kannst."
+if [[ "$MODUS" == "hinter-webserver" ]]; then
+  echo "  2. Ab- und wieder anmelden (damit docker ohne sudo geht)"
+  echo "  3. Seite starten:            bash scripts/deploy.sh"
+  echo "  4. nginx einrichten:         sudo bash scripts/nginx-einrichten.sh"
+  echo "  5. Admin-Account anlegen:    bash scripts/create-admin.sh"
+else
+  echo "  2. Ab- und wieder anmelden (damit docker ohne sudo geht)"
+  echo "  3. Seite starten:            bash scripts/deploy.sh"
+  echo "  4. Admin-Account anlegen:    bash scripts/create-admin.sh"
 fi
+echo "  Danach: tägliches Backup einrichten (README, Abschnitt Backup)"

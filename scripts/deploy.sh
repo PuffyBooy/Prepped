@@ -47,4 +47,11 @@ docker image prune -f >/dev/null
 echo
 docker compose ps
 echo
-echo "Fertig! Die Seite läuft unter: https://$(grep -E '^DOMAIN=' .env | cut -d= -f2-)"
+DOMAIN="$(grep -E '^DOMAIN=' .env | cut -d= -f2-)"
+if grep -qE '^COMPOSE_PROFILES=.*caddy' .env; then
+  echo "Fertig! Die Seite läuft unter: https://$DOMAIN"
+else
+  APP_PORT="$(grep -E '^APP_PORT=' .env | cut -d= -f2- || true)"
+  echo "Fertig! Die App läuft intern auf 127.0.0.1:${APP_PORT:-3010}."
+  echo "Erreichbar unter https://$DOMAIN, sobald nginx eingerichtet ist (einmalig: sudo bash scripts/nginx-einrichten.sh)."
+fi

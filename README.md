@@ -65,8 +65,33 @@ SacreLernen/
 - Einen **Ubuntu-Server** (22.04 oder 24.04) mit öffentlicher IP-Adresse und SSH-Zugang.
   1 CPU und 1–2 GB RAM reichen. Beim Bauen braucht Docker kurz etwas mehr Speicher;
   bei nur 1 GB RAM richtest du am besten eine Swap-Datei ein (siehe unten).
-- Eine **Domain** (oder Subdomain), z. B. `lernen.example.at`.
+- Eine **Domain** (oder Subdomain), z. B. `lernen.example.at`. **Keine Domain?** Siehe
+  [unten](#keine-domain-kostenlose-subdomain): Eine kostenlose Subdomain reicht völlig.
 - Optional einen **Anthropic-API-Key** für den KI-Tutor (siehe Schritt 7).
+
+> **Läuft auf deinem Server schon nginx** (z. B. für andere Seiten)? Kein Problem: `install.sh`
+> erkennt das. SacreLernen belegt dann **nicht** Port 80/443, sondern lauscht nur intern auf
+> `127.0.0.1:3010`, und dein nginx leitet die Domain dorthin weiter (Schritt 4b). Deine anderen
+> Seiten und deine Firewall bleiben unverändert.
+
+#### Warum eine Domain nötig ist
+
+Ohne Domain gibt es kein richtiges HTTPS. Ohne HTTPS gehen beim Login Benutzername und
+Passwort **unverschlüsselt** durchs Netz, im Schul-WLAN könnte sie also jemand mitlesen.
+Außerdem funktionieren die sicheren Login-Cookies nur über HTTPS. Deshalb läuft SacreLernen
+absichtlich nur mit Domain und HTTPS.
+
+#### Keine Domain? Kostenlose Subdomain
+
+Bei [DuckDNS](https://www.duckdns.org) bekommst du kostenlos eine Adresse wie
+`sacrelernen.duckdns.org`:
+
+1. Auf duckdns.org mit GitHub oder Google anmelden.
+2. Einen Namen eintragen (z. B. `sacrelernen`) und auf **add domain** klicken.
+3. Bei **current ip** die IP-Adresse deines Servers eintragen und **update ip** klicken.
+
+Fertig, die Domain zeigt jetzt auf deinen Server. Du kannst Schritt 1 überspringen.
+Bei `install.sh` gibst du dann `sacrelernen.duckdns.org` als Domain an.
 
 ### Schritt 1: Domain auf die Server-IP zeigen lassen
 
@@ -85,8 +110,8 @@ Server oder deinem Computer):
 getent hosts lernen.example.at
 ```
 
-Es muss die IP deines Servers herauskommen. **Erst dann** weitermachen, sonst bekommt
-Caddy kein HTTPS-Zertifikat.
+Es muss die IP deines Servers herauskommen. **Erst dann** weitermachen, sonst gibt es
+kein HTTPS-Zertifikat.
 
 ### Schritt 2: Auf den Server und Projekt holen
 
@@ -95,7 +120,7 @@ ssh deinname@DEINE-SERVER-IP
 ```
 
 ```bash
-git clone https://github.com/PuffyBooy/SacreLernen.git ~/SacreLernen
+git clone -b main https://github.com/PuffyBooy/SacreLernen.git ~/SacreLernen
 ```
 
 ```bash
@@ -106,7 +131,7 @@ cd ~/SacreLernen
 > mit einem *Deploy Key*: auf dem Server `ssh-keygen -t ed25519` (alles mit Enter bestätigen),
 > dann den Inhalt von `~/.ssh/id_ed25519.pub` auf GitHub unter
 > *Repository → Settings → Deploy keys → Add deploy key* eintragen (ohne Schreibrecht).
-> Danach mit `git clone git@github.com:PuffyBooy/SacreLernen.git ~/SacreLernen` klonen.
+> Danach mit `git clone -b main git@github.com:PuffyBooy/SacreLernen.git ~/SacreLernen` klonen.
 
 ### Schritt 3: Server einrichten
 
@@ -114,9 +139,16 @@ cd ~/SacreLernen
 sudo bash scripts/install.sh
 ```
 
-Das Skript installiert Docker, stellt die Firewall ein (nur Port 22, 80 und 443 offen)
-und fragt dich nach:
+Das Skript schaut zuerst, ob auf Port 80/443 schon ein Webserver läuft:
+
+- **Ja (z. B. nginx für andere Seiten):** Es installiert nur Docker (falls nötig). Firewall,
+  Ports und deine anderen Seiten bleiben unverändert. Weiter geht es dann mit Schritt 4b.
+- **Nein (frischer Server):** Es macht System-Updates, installiert Docker, stellt die Firewall
+  ein (nur Port 22, 80 und 443 offen) und schaltet den mitgelieferten Webserver Caddy ein.
+
+Danach fragt es dich nach:
 - der **Domain** (z. B. `lernen.example.at`, ohne `https://`)
+- bei vorhandenem nginx: dem **internen Port** der App (Enter = 3010, nur auf dem Server selbst erreichbar)
 - dem **Anthropic-API-Key** (darf leer bleiben, dann ist der Tutor aus)
 - dem **KI-Modell** (Enter = `claude-haiku-5-5`)
 
@@ -132,7 +164,23 @@ Danach **einmal ab- und wieder anmelden** (`exit`, dann wieder `ssh …`), damit
 cd ~/SacreLernen && bash scripts/deploy.sh
 ```
 
-Beim ersten Mal dauert das einige Minuten. Am Ende steht „Fertig! Die Seite läuft unter: https://…“.
+Beim ersten Mal dauert das einige Minuten. Am Ende steht „Fertig! …“.
+
+### Schritt 4b: nginx einrichten (nur wenn schon nginx läuft)
+
+```bash
+sudo bash scripts/nginx-einrichten.sh
+```
+
+Das Skript legt eine **eigene, neue** nginx-Datei nur für deine SacreLernen-Domain an
+(`/etc/nginx/sites-available/sacrelernen.conf`) und leitet sie an die App weiter. Deine anderen
+Seiten werden nicht verändert. Meldet nginx einen Fehler, wird die neue Datei sofort wieder
+deaktiviert. Zum Schluss fragt es, ob es mit **certbot** ein HTTPS-Zertifikat holen soll:
+Ja, das ist empfohlen. Dafür muss die Domain schon auf deinen Server zeigen.
+
+> **Apache statt nginx?** Dann leite die Domain selbst an `http://127.0.0.1:3010` weiter
+> (Modul `proxy_http`, `ProxyPass / http://127.0.0.1:3010/`) und setze den Header
+> `X-Forwarded-For` auf die echte Besucher-IP.
 
 ### Schritt 5: Deinen Admin-Account anlegen
 
