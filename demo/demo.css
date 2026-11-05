@@ -1,0 +1,39 @@
+/* Ergänzungen nur für die Demo. Das eigentliche Aussehen kommt aus globals.css (wie in der echten Seite). */
+
+/* In der echten Seite setzt Next.js diese Schrift-Variablen. Hier kommen die Schriften direkt von Google Fonts. */
+:root {
+  --font-bricolage: "Bricolage Grotesque";
+  --font-atkinson: "Atkinson Hyperlegible";
+  --font-jetbrains: "JetBrains Mono";
+}
+
+.demo-abzeichen {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--pi-soft);
+  color: var(--pi);
+  white-space: nowrap;
+}
+.demo-hinweis {
+  border: 1.5px dashed var(--pi);
+  background: var(--pi-soft);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+  display: grid;
+  gap: 4px;
+}
+.demo-hinweis b { color: var(--pi); }
+.link-knopf {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}

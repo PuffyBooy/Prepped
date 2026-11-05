@@ -1,0 +1,52 @@
+# Baut die Klick-Demo (demo/) und stellt sie auf GitHub Pages.
+#
+# - Bei jedem Push auf main: Demo bauen und veröffentlichen
+# - Bei Pull Requests: nur bauen (prüft, dass nichts kaputt ist), nicht veröffentlichen
+# - Von Hand: GitHub → Actions → "Demo-Seite" → "Run workflow"
+#
+# Einmalig nötig: GitHub → Settings → Pages → "Source: GitHub Actions" (siehe README, Abschnitt Demo).
+name: Demo-Seite
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Demo bauen
+        run: node scripts/demo-bauen.mjs
+      - name: Für GitHub Pages verpacken
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: demo-dist
+
+  veroeffentlichen:
+    if: github.event_name != 'pull_request'
+    needs: bauen
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Auf GitHub Pages veröffentlichen
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -39,6 +39,8 @@ const metaSchema = z.object({
   beschreibung: z.string().default(""),
   sichtbar: z.boolean().default(true),
   aktuelleSchularbeit: z.boolean().default(false),
+  // true = Thema erscheint auch in der öffentlichen Klick-Demo (GitHub Pages)
+  demo: z.boolean().default(false),
 });
 
 export type Fach = {

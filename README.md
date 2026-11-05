@@ -17,8 +17,9 @@ der bei Fragen zum aktuellen Thema hilft.
 3. [Alltag: Updates, Logs, Passwort vergessen](#alltag)
 4. [Backup und Wiederherstellen](#backup-und-wiederherstellen)
 5. [Lokal entwickeln](#lokal-entwickeln)
-6. [Warum es so gebaut ist (kurz erklärt)](#warum-es-so-gebaut-ist)
-7. [Datenschutz und Sicherheit](#datenschutz-und-sicherheit)
+6. [Klick-Demo auf GitHub Pages](#klick-demo-auf-github-pages)
+7. [Warum es so gebaut ist (kurz erklärt)](#warum-es-so-gebaut-ist)
+8. [Datenschutz und Sicherheit](#datenschutz-und-sicherheit)
 
 ---
 
@@ -28,6 +29,7 @@ der bei Fragen zum aktuellen Thema hilft.
 SacreLernen/
 ├── inhalte/              ← DIE LERNINHALTE: ein Ordner pro Fach, darin ein Ordner pro Thema
 ├── vorlagen/             ← Original-Vorlagen für neue Themen-Seiten (Design-Beispiel)
+├── demo/                 ← Klick-Demo für GitHub Pages (Nachbau zum Anschauen, ohne Server)
 ├── app/                  ← die Seiten der Webseite (Next.js)
 │   ├── login/ registrieren/ konto/
 │   ├── [fach]/[thema]/   ← Themen-Seite mit Kopfzeile und Tutor
@@ -301,6 +303,54 @@ Damit kannst du die Seite auf deinem eigenen Computer ausprobieren und ändern.
 | `npm run lint` | Code-Stil prüfen |
 | `npm run build` | Produktions-Build testen |
 | `npm run db:generate` | Nach einer Änderung in `lib/db/schema.ts`: neue Migration erzeugen (dann committen) |
+
+---
+
+## Klick-Demo auf GitHub Pages
+
+Zusätzlich zur echten Seite gibt es eine **Klick-Demo**: einen Nachbau zum Anschauen und
+Ausprobieren, der ohne Server auf GitHub Pages läuft.
+
+- Gleicher Look (dieselbe `app/globals.css`), gleiche Seiten: Login, Registrieren, Fächer,
+  Themen mit Übungen, Tutor-Chat, Konto, Admin-Bereich mit Statistik.
+- **Alles nur zum Schein:** Login mit beliebigem Namen (mit `admin` sieht man den Admin-Bereich),
+  Klassen-Code `demo`, alle Daten liegen nur im eigenen Browser. Der Tutor antwortet mit
+  **festen Beispieltexten, nicht mit echter KI** (ein API-Key darf nie auf eine öffentliche Seite).
+- **Die Demo ist öffentlich.** Deshalb sind dort standardmäßig **keine echten Themen** drin, nur
+  das erfundene Beispiel `demo/inhalte/mathe/prozentrechnung/`. Ein echtes Thema kommt nur
+  in die Demo, wenn in seiner `meta.json` `"demo": true` steht.
+- Sie wird bei jedem Push auf `main` automatisch neu gebaut (`.github/workflows/demo.yml`).
+  Adresse danach: **<https://puffybooy.github.io/SacreLernen/>**
+
+### Einmalig einrichten
+
+1. **Pull Request zusammenführen** (die Demo wird nur von `main` veröffentlicht).
+2. GitHub → *Settings* → *General* → **Default branch** auf `main` stellen.
+   (GitHub Pages veröffentlicht standardmäßig nur vom Standard-Branch.)
+3. GitHub → *Settings* → *Pages* → *Build and deployment* → **Source: GitHub Actions**.
+   - Bei einem **privaten** Repository geht das nur mit einem bezahlten Konto (GitHub Pro).
+     Ohne das zeigt GitHub hier einen Hinweis zum Upgrade. Die Alternative wäre, das Repository
+     öffentlich zu machen.
+   - Auch mit GitHub Pro ist die Pages-Seite für alle im Internet sichtbar.
+4. GitHub → *Actions* → **Demo-Seite** → *Run workflow* (oder einfach den nächsten Push abwarten).
+
+### Lokal anschauen
+
+```bash
+node scripts/demo-bauen.mjs
+```
+
+```bash
+cd demo-dist && python3 -m http.server 8000
+```
+
+Dann <http://localhost:8000> öffnen.
+
+### Wichtig beim Weiterbauen
+
+Die Demo ist ein **eigener Nachbau** (`demo/demo.js`). Wenn sich an der echten Seite etwas
+Sichtbares ändert (neue Seite, neuer Knopf), wird die Demo nicht automatisch mitgeändert.
+Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach.“
 
 ---
 

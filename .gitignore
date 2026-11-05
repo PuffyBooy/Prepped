@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Server-Backups (nie ins Git!)
 /backups/
+
+# Gebaute Demo (wird von GitHub Actions erzeugt)
+/demo-dist/

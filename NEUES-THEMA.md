@@ -44,7 +44,8 @@ Regeln für Ordnernamen (Fach und Thema):
   "datum": "2026-11-20",
   "beschreibung": "Ethanol & Co.: Aufbau, Namen und Eigenschaften.",
   "sichtbar": true,
-  "aktuelleSchularbeit": true
+  "aktuelleSchularbeit": true,
+  "demo": false
 }
 ```
 
@@ -55,6 +56,7 @@ Regeln für Ordnernamen (Fach und Thema):
 | `beschreibung` | Ein, zwei Sätze für die Themenliste (darf leer sein: `""`). |
 | `sichtbar` | `false` = nur du als Admin siehst es (gut für Entwürfe). Im Admin-Bereich umschaltbar. |
 | `aktuelleSchularbeit` | `true` = steht ganz oben mit dem orangen Hinweis „Aktuelle Schularbeit“. Nach der Schularbeit auf `false` setzen. |
+| `demo` | *(optional)* `true` = das Thema erscheint auch in der **öffentlichen** Klick-Demo auf GitHub Pages, die jeder im Internet sehen kann. Weglassen oder `false` = nur auf der echten Seite mit Login. |
 
 Ist die `meta.json` fehlerhaft (z. B. Komma vergessen), wird das Thema einfach nicht angezeigt.
 In den Logs steht dann, was nicht stimmt: `docker compose logs app | grep inhalte`

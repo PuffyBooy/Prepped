@@ -1,0 +1,121 @@
+<meta charset="utf-8">
+<title>Prozentrechnung (Demo-Thema)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Erfundenes Beispiel-Thema NUR für die Demo – gleicher Stil wie die Vorlagen */
+:root{
+  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
+  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10);
+  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10);
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+.wrap{max-width:820px;margin:0 auto;padding:28px 16px 64px;display:grid;gap:22px}
+h1,h2{font-family:var(--f-display);line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,6vw,50px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(22px,4vw,28px);font-weight:700}
+p{margin:0;max-width:65ch}
+.lead{color:var(--muted);font-size:18px;margin-top:8px}
+.tag{font-family:var(--f-mono);font-weight:700;color:var(--accent);font-size:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+.merke{border:1.5px solid var(--accent);background:var(--accent-soft);border-radius:12px;padding:14px 16px;display:grid;gap:6px}
+.formel{font-family:var(--f-mono);font-weight:700;font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input{font:inherit;font-family:var(--f-mono);width:110px;padding:7px 9px;border-radius:9px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+button{font:inherit;font-size:15px;border-radius:999px;padding:7px 15px;cursor:pointer;border:1.5px solid var(--accent);background:var(--accent);color:var(--card)}
+button.ghost{background:transparent;color:var(--accent)}
+.opts button{background:transparent;color:var(--ink);border-color:var(--line)}
+.opts button.right{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.opts button.wrong{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.fb{font-weight:700;padding:6px 12px;border-radius:999px}
+.fb.ok{background:var(--good-soft);color:var(--good)}
+.fb.no{background:var(--warn-soft);color:var(--warn)}
+.leise{color:var(--muted);font-size:15px}
+.aufgabe{font-family:var(--f-display);font-size:24px;font-weight:700}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="tag">Beispiel-Thema für die Demo</span>
+  <h1>Prozentrechnung</h1>
+  <p class="lead">Dieses Thema ist erfunden und nur in der Demo zu sehen. Es zeigt, wie eine Themen-Seite mit Erklärung und Übung aussieht.</p>
+</header>
+
+<section class="panel">
+  <h2>Die drei Größen</h2>
+  <p><b>Grundwert G</b> ist das Ganze (100 %). <b>Prozentsatz p</b> sagt, wie viele Hundertstel. <b>Prozentwert W</b> ist der Teil, der herauskommt.</p>
+  <div class="merke">
+    <span class="tag">MERKE</span>
+    <span class="formel">W = G · p / 100</span>
+    <span class="leise">Beispiel: 20 % von 80 € = 80 · 20 / 100 = 16 €</span>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Üben: Wie viel ist das?</h2>
+  <div class="aufgabe" id="aufgabe">…</div>
+  <div class="row">
+    <input id="antwort" type="number" inputmode="decimal" aria-label="Deine Antwort">
+    <button type="button" id="pruefen">Prüfen</button>
+    <button type="button" class="ghost" id="neu">Neues Beispiel</button>
+    <span id="fb" aria-live="polite"></span>
+  </div>
+  <p class="leise" id="weg" hidden></p>
+</section>
+
+<section class="panel">
+  <h2>Schnellfrage</h2>
+  <p><b>Ein Pullover kostet 50 € und wird um 10 % billiger. Was kostet er jetzt?</b></p>
+  <div class="row opts" id="mc">
+    <button type="button" data-richtig="nein">40 €</button>
+    <button type="button" data-richtig="ja">45 €</button>
+    <button type="button" data-richtig="nein">49 €</button>
+  </div>
+  <p class="leise" id="mcText" hidden>10 % von 50 € sind 5 €. 50 € − 5 € = 45 €.</p>
+</section>
+</div>
+
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+  const saetze = [5, 10, 15, 20, 25, 30, 40, 50, 75];
+  let G, p;
+  function neu(){
+    p = saetze[Math.floor(Math.random() * saetze.length)];
+    G = (Math.floor(Math.random() * 19) + 2) * 20;
+    $("aufgabe").textContent = p + " % von " + G + " €";
+    $("antwort").value = ""; $("fb").textContent = ""; $("fb").className = ""; $("weg").hidden = true;
+  }
+  function pruefen(){
+    const W = G * p / 100;
+    const ok = Math.abs(Number($("antwort").value.replace(",", ".")) - W) < 0.001;
+    $("fb").textContent = ok ? "Richtig" : "Noch nicht";
+    $("fb").className = "fb " + (ok ? "ok" : "no");
+    $("weg").textContent = G + " · " + p + " / 100 = " + String(W).replace(".", ",") + " €";
+    $("weg").hidden = false;
+  }
+  $("neu").addEventListener("click", neu);
+  $("pruefen").addEventListener("click", pruefen);
+  $("antwort").addEventListener("keydown", (e) => { if (e.key === "Enter") pruefen(); });
+  neu();
+  document.querySelectorAll("#mc button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("#mc button").forEach((x) => { x.disabled = true; if (x.dataset.richtig === "ja") x.classList.add("right"); });
+    if (b.dataset.richtig !== "ja") b.classList.add("wrong");
+    $("mcText").hidden = false;
+  }));
+})();
+</script>
