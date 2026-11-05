@@ -6,14 +6,19 @@ import { db } from "@/lib/db";
 import { themaSichtbarkeit } from "@/lib/db/schema";
 
 /**
- * Liest die Lerninhalte aus dem Ordner inhalte/.
+ * Liest die Lerninhalte aus dem Ordner inhalte/. Drei Ebenen:
  *
  *   inhalte/
- *     chemie/                     ← ein Fach (Ordnername = Adresse, z. B. /chemie)
- *       fach.json                 ← Anzeigename des Fachs (optional)
- *       kohlenwasserstoffe/       ← ein Thema (Ordnername = Adresse, z. B. /chemie/kohlenwasserstoffe)
- *         index.html              ← die fertige HTML-Seite
- *         meta.json               ← Titel, Datum, Beschreibung, sichtbar ja/nein
+ *     chemie/                         ← FACH (Adresse /chemie)
+ *       fach.json                     ← Name des Fachs (optional)
+ *       kohlenwasserstoffe/           ← THEMA, z. B. eine Schularbeit (Adresse /chemie/kohlenwasserstoffe)
+ *         thema.json                  ← Titel, Datum, Beschreibung, sichtbar, aktuelle Schularbeit
+ *         stoff/                      ← BEREICH (Adresse /chemie/kohlenwasserstoffe/stoff)
+ *           index.html                ← die fertige HTML-Seite
+ *           meta.json                 ← Titel, Beschreibung, Reihenfolge, sichtbar
+ *         lernkarten/
+ *           index.html
+ *           meta.json
  *
  * Es gibt keine Datenbank für Inhalte: Ordner anlegen + deployen reicht.
  */
@@ -33,7 +38,7 @@ const fachSchema = z.object({
   reihenfolge: z.number().optional(),
 });
 
-const metaSchema = z.object({
+const themaSchema = z.object({
   titel: z.string().min(1),
   datum: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum bitte als JJJJ-MM-TT"),
   beschreibung: z.string().default(""),
@@ -43,6 +48,14 @@ const metaSchema = z.object({
   demo: z.boolean().default(false),
 });
 
+const bereichSchema = z.object({
+  titel: z.string().min(1),
+  beschreibung: z.string().default(""),
+  symbol: z.string().optional(),
+  reihenfolge: z.number().default(100),
+  sichtbar: z.boolean().default(true),
+});
+
 export type Fach = {
   slug: string;
   name: string;
@@ -50,8 +63,29 @@ export type Fach = {
   reihenfolge: number;
 };
 
-export type Thema = {
-  /** "fach/thema" – so heißt das Thema in der Datenbank (Statistik, Sichtbarkeit) */
+type Sichtbarkeit = {
+  /** Wert aus thema.json / meta.json */
+  sichtbarDatei: boolean;
+  /** Admin-Schalter aus der Datenbank (null = nicht gesetzt, dann gilt die Datei) */
+  sichtbarAdmin: boolean | null;
+  /** Was am Ende gilt */
+  sichtbar: boolean;
+};
+
+export type Bereich = Sichtbarkeit & {
+  /** "fach/thema/bereich" – so heißt der Bereich in der Datenbank (Statistik, Sichtbarkeit) */
+  id: string;
+  fach: string;
+  thema: string;
+  slug: string;
+  titel: string;
+  beschreibung: string;
+  symbol: string | null;
+  reihenfolge: number;
+};
+
+export type Thema = Sichtbarkeit & {
+  /** "fach/thema" */
   id: string;
   fach: string;
   slug: string;
@@ -59,13 +93,11 @@ export type Thema = {
   datum: string;
   beschreibung: string;
   aktuelleSchularbeit: boolean;
-  /** Wert aus meta.json */
-  sichtbarDatei: boolean;
-  /** Admin-Schalter aus der Datenbank (null = nicht gesetzt, dann gilt meta.json) */
-  sichtbarAdmin: boolean | null;
-  /** Was am Ende gilt */
-  sichtbar: boolean;
+  /** Die Bereiche (bei Mitgliedern nur die sichtbaren), sortiert */
+  bereiche: Bereich[];
 };
+
+type Optionen = { auchUnsichtbare?: boolean };
 
 async function jsonLesen(datei: string): Promise<unknown | null> {
   try {
@@ -89,8 +121,7 @@ function ersterBuchstabeGross(text: string) {
 }
 
 async function fachAusOrdner(slug: string): Promise<Fach> {
-  const roh = await jsonLesen(path.join(INHALTE_ORDNER, slug, "fach.json"));
-  const geprueft = fachSchema.safeParse(roh);
+  const geprueft = fachSchema.safeParse(await jsonLesen(path.join(INHALTE_ORDNER, slug, "fach.json")));
   return {
     slug,
     name: geprueft.success ? geprueft.data.name : ersterBuchstabeGross(slug),
@@ -104,33 +135,63 @@ async function adminSchalter(): Promise<Map<string, boolean>> {
   return new Map(zeilen.map((z) => [z.themaId, z.sichtbar]));
 }
 
-async function themaAusOrdner(fach: string, slug: string, schalter: Map<string, boolean>): Promise<Thema | null> {
-  const ordner = path.join(INHALTE_ORDNER, fach, slug);
+function sichtbarkeit(id: string, ausDatei: boolean, schalter: Map<string, boolean>): Sichtbarkeit {
+  const sichtbarAdmin = schalter.has(id) ? schalter.get(id)! : null;
+  return { sichtbarDatei: ausDatei, sichtbarAdmin, sichtbar: sichtbarAdmin ?? ausDatei };
+}
+
+async function bereichAusOrdner(fach: string, thema: string, slug: string, schalter: Map<string, boolean>): Promise<Bereich | null> {
+  const ordner = path.join(INHALTE_ORDNER, fach, thema, slug);
   try {
     await fs.access(path.join(ordner, "index.html"));
   } catch {
-    return null; // ohne index.html ist es kein Thema
+    return null; // ohne index.html ist es kein Bereich
   }
-  const roh = await jsonLesen(path.join(ordner, "meta.json"));
-  const geprueft = metaSchema.safeParse(roh);
+  const geprueft = bereichSchema.safeParse(await jsonLesen(path.join(ordner, "meta.json")));
   if (!geprueft.success) {
-    console.warn(`[inhalte] ${fach}/${slug}/meta.json fehlt oder ist fehlerhaft:`, geprueft.error?.issues);
+    console.warn(`[inhalte] ${fach}/${thema}/${slug}/meta.json fehlt oder ist fehlerhaft:`, geprueft.error?.issues);
     return null;
   }
-  const meta = geprueft.data;
+  const m = geprueft.data;
+  const id = `${fach}/${thema}/${slug}`;
+  return {
+    id,
+    fach,
+    thema,
+    slug,
+    titel: m.titel,
+    beschreibung: m.beschreibung,
+    symbol: m.symbol ?? null,
+    reihenfolge: m.reihenfolge,
+    ...sichtbarkeit(id, m.sichtbar, schalter),
+  };
+}
+
+async function themaAusOrdner(fach: string, slug: string, schalter: Map<string, boolean>, { auchUnsichtbare = false }: Optionen): Promise<Thema | null> {
+  const ordner = path.join(INHALTE_ORDNER, fach, slug);
+  const roh = await jsonLesen(path.join(ordner, "thema.json"));
+  if (roh === null) return null; // ohne thema.json ist es kein Thema
+  const geprueft = themaSchema.safeParse(roh);
+  if (!geprueft.success) {
+    console.warn(`[inhalte] ${fach}/${slug}/thema.json ist fehlerhaft:`, geprueft.error.issues);
+    return null;
+  }
+  const m = geprueft.data;
   const id = `${fach}/${slug}`;
-  const sichtbarAdmin = schalter.has(id) ? schalter.get(id)! : null;
+  const alle = await Promise.all((await unterordner(ordner)).map((b) => bereichAusOrdner(fach, slug, b, schalter)));
+  const bereiche = alle
+    .filter((b): b is Bereich => b !== null && (auchUnsichtbare || b.sichtbar))
+    .sort((a, b) => a.reihenfolge - b.reihenfolge || a.titel.localeCompare(b.titel, "de"));
   return {
     id,
     fach,
     slug,
-    titel: meta.titel,
-    datum: meta.datum,
-    beschreibung: meta.beschreibung,
-    aktuelleSchularbeit: meta.aktuelleSchularbeit,
-    sichtbarDatei: meta.sichtbar,
-    sichtbarAdmin,
-    sichtbar: sichtbarAdmin ?? meta.sichtbar,
+    titel: m.titel,
+    datum: m.datum,
+    beschreibung: m.beschreibung,
+    aktuelleSchularbeit: m.aktuelleSchularbeit,
+    bereiche,
+    ...sichtbarkeit(id, m.sichtbar, schalter),
   };
 }
 
@@ -141,22 +202,25 @@ function themenSortieren(a: Thema, b: Thema) {
   return a.titel.localeCompare(b.titel, "de");
 }
 
-type Optionen = { auchUnsichtbare?: boolean };
+/** Ein Thema zählt für Mitglieder nur, wenn es sichtbar ist und mindestens einen sichtbaren Bereich hat. */
+function fuerNutzerDa(t: Thema, auchUnsichtbare: boolean) {
+  return auchUnsichtbare || (t.sichtbar && t.bereiche.length > 0);
+}
 
 /** Alle Themen eines Fachs. Unsichtbare nur, wenn auchUnsichtbare (für den Admin). */
-export async function themenLesen(fach: string, { auchUnsichtbare = false }: Optionen = {}): Promise<Thema[]> {
-  if (!SLUG.test(fach)) return [];
+export async function themenLesen(fach: string, optionen: Optionen = {}): Promise<Thema[]> {
+  if (!SLUG.test(fach) || RESERVIERT.has(fach)) return [];
   const schalter = await adminSchalter();
-  const themen = await Promise.all((await unterordner(path.join(INHALTE_ORDNER, fach))).map((t) => themaAusOrdner(fach, t, schalter)));
-  return themen.filter((t): t is Thema => t !== null && (auchUnsichtbare || t.sichtbar)).sort(themenSortieren);
+  const themen = await Promise.all(
+    (await unterordner(path.join(INHALTE_ORDNER, fach))).map((t) => themaAusOrdner(fach, t, schalter, optionen)),
+  );
+  return themen.filter((t): t is Thema => t !== null && fuerNutzerDa(t, optionen.auchUnsichtbare ?? false)).sort(themenSortieren);
 }
 
 /** Alle Fächer, jeweils mit ihren Themen. Fächer ohne (sichtbare) Themen werden ausgeblendet. */
 export async function faecherLesen(optionen: Optionen = {}): Promise<(Fach & { themen: Thema[] })[]> {
   const slugs = (await unterordner(INHALTE_ORDNER)).filter((s) => !RESERVIERT.has(s));
-  const faecher = await Promise.all(
-    slugs.map(async (slug) => ({ ...(await fachAusOrdner(slug)), themen: await themenLesen(slug, optionen) })),
-  );
+  const faecher = await Promise.all(slugs.map(async (slug) => ({ ...(await fachAusOrdner(slug)), themen: await themenLesen(slug, optionen) })));
   return faecher
     .filter((f) => f.themen.length > 0)
     .sort((a, b) => a.reihenfolge - b.reihenfolge || a.name.localeCompare(b.name, "de"));
@@ -173,22 +237,40 @@ export async function fachLesen(slug: string): Promise<Fach | null> {
   return fachAusOrdner(slug);
 }
 
-/** Ein einzelnes Thema, oder null wenn es das nicht gibt (oder es unsichtbar ist). */
-export async function themaLesen(fach: string, slug: string, { auchUnsichtbare = false }: Optionen = {}): Promise<Thema | null> {
-  if (!SLUG.test(fach) || !SLUG.test(slug)) return null;
-  const thema = await themaAusOrdner(fach, slug, await adminSchalter());
-  if (!thema || (!thema.sichtbar && !auchUnsichtbare)) return null;
+/** Ein einzelnes Thema mit seinen Bereichen, oder null wenn es das nicht gibt (oder es unsichtbar ist). */
+export async function themaLesen(fach: string, slug: string, optionen: Optionen = {}): Promise<Thema | null> {
+  if (!SLUG.test(fach) || !SLUG.test(slug) || RESERVIERT.has(fach)) return null;
+  const thema = await themaAusOrdner(fach, slug, await adminSchalter(), optionen);
+  if (!thema || !fuerNutzerDa(thema, optionen.auchUnsichtbare ?? false)) return null;
   return thema;
 }
 
-/** Pfad zu einer Datei im Themen-Ordner – mit Schutz gegen "../"-Tricks. */
-export function themaDateiPfad(fach: string, slug: string, datei: string[]): string | null {
-  if (!SLUG.test(fach) || !SLUG.test(slug)) return null;
-  const basis = path.join(INHALTE_ORDNER, fach, slug);
+/** Ein Bereich samt Thema, oder null wenn es ihn nicht gibt (oder Thema/Bereich unsichtbar sind). */
+export async function bereichLesen(
+  fach: string,
+  thema: string,
+  bereich: string,
+  optionen: Optionen = {},
+): Promise<{ thema: Thema; bereich: Bereich } | null> {
+  if (!SLUG.test(bereich)) return null;
+  const t = await themaLesen(fach, thema, optionen);
+  const b = t?.bereiche.find((x) => x.slug === bereich);
+  return t && b ? { thema: t, bereich: b } : null;
+}
+
+/** Pfad zu einer Datei in einem Bereichs-Ordner – mit Schutz gegen "../"-Tricks. */
+export function bereichDateiPfad(fach: string, thema: string, bereich: string, datei: string[]): string | null {
+  if (![fach, thema, bereich].every((s) => SLUG.test(s))) return null;
+  const basis = path.join(INHALTE_ORDNER, fach, thema, bereich);
   const ziel = path.normalize(path.join(basis, ...datei));
   if (!ziel.startsWith(basis + path.sep)) return null;
   // meta.json und versteckte Dateien werden nie ausgeliefert
   const name = path.basename(ziel);
   if (name === "meta.json" || name.startsWith(".")) return null;
   return ziel;
+}
+
+/** Pfad zur index.html eines Bereichs (für den Tutor). */
+export function bereichIndexPfad(b: Bereich): string {
+  return path.join(INHALTE_ORDNER, b.fach, b.thema, b.slug, "index.html");
 }

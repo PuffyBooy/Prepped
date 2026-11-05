@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 type Nachricht = { rolle: "user" | "assistant"; text: string };
 
 type Props = {
-  themaId: string;
-  themaTitel: string;
+  /** "fach/thema/bereich" */
+  bereichId: string;
+  /** Titel des Themas, z. B. "Kohlenwasserstoffe" */
+  titel: string;
   uebrigStart: number;
   limit: number;
   eingerichtet: boolean;
@@ -18,8 +20,8 @@ const MAX_LAENGE = 2000;
  * Die Fragen gehen an unsere Server-Route /api/tutor, die Antwort kommt Stück für Stück zurück.
  * Das Gespräch bleibt nur in diesem Browser-Tab, bis man es schließt.
  */
-export default function Tutor({ themaId, themaTitel, uebrigStart, limit, eingerichtet }: Props) {
-  const speicherSchluessel = `tutor:${themaId}`;
+export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet }: Props) {
+  const speicherSchluessel = `tutor:${bereichId}`;
   const [offen, setOffen] = useState(false);
   const [verlauf, setVerlauf] = useState<Nachricht[]>([]);
   const [eingabe, setEingabe] = useState("");
@@ -79,7 +81,7 @@ export default function Tutor({ themaId, themaTitel, uebrigStart, limit, eingeri
       const antwort = await fetch("/api/tutor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ thema: themaId, verlauf: neuerVerlauf }),
+        body: JSON.stringify({ bereich: bereichId, verlauf: neuerVerlauf }),
         signal: abbruch.signal,
       });
 
@@ -134,7 +136,7 @@ export default function Tutor({ themaId, themaTitel, uebrigStart, limit, eingeri
         <div style={{ flex: 1, minWidth: 0, display: "grid" }}>
           <b>KI-Tutor</b>
           <span className="leise" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {themaTitel}
+            {titel}
           </span>
         </div>
         {verlauf.length > 0 && (
@@ -154,7 +156,7 @@ export default function Tutor({ themaId, themaTitel, uebrigStart, limit, eingeri
         </div>
         {verlauf.length === 0 && (
           <div className="blase assistant">
-            Hallo! Ich helfe dir bei „{themaTitel}“. Frag mich, was du nicht verstehst, oder schick mir eine Aufgabe, bei der
+            Hallo! Ich helfe dir bei „{titel}“. Frag mich, was du nicht verstehst, oder schick mir eine Aufgabe, bei der
             du festhängst. Ich gebe dir dann zuerst einen Tipp.
           </div>
         )}

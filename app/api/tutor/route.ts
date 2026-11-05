@@ -12,13 +12,14 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { tutorFrage } from "@/lib/db/schema";
 import { tageslimitLesen } from "@/lib/einstellungen";
-import { themaLesen } from "@/lib/inhalte";
+import { bereichLesen } from "@/lib/inhalte";
 import { nutzerLesen } from "@/lib/session";
-import { MAX_FRAGE_LAENGE, MAX_NACHRICHTEN, systemPrompt, themaTextLesen, tutorEinstellungen } from "@/lib/tutor";
+import { bereichHinweis, MAX_FRAGE_LAENGE, MAX_NACHRICHTEN, systemPrompt, themaMaterialLesen, tutorEinstellungen } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
 
 const anfrageSchema = z.object({
-  thema: z.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/),
+  // "fach/thema/bereich"
+  bereich: z.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/),
   verlauf: z
     .array(
       z.object({
@@ -44,9 +45,10 @@ export async function POST(anfrage: Request) {
   const geprueft = anfrageSchema.safeParse(await anfrage.json().catch(() => null));
   if (!geprueft.success) return fehler(400, "Ungültige Anfrage.");
 
-  const [fachSlug, themaSlug] = geprueft.data.thema.split("/");
-  const thema = await themaLesen(fachSlug, themaSlug, { auchUnsichtbare: nutzer.rolle === "admin" });
-  if (!thema) return fehler(404, "Dieses Thema gibt es nicht.");
+  const [fachSlug, themaSlug, bereichSlug] = geprueft.data.bereich.split("/");
+  const gefunden = await bereichLesen(fachSlug, themaSlug, bereichSlug, { auchUnsichtbare: nutzer.rolle === "admin" });
+  if (!gefunden) return fehler(404, "Diesen Bereich gibt es nicht.");
+  const { thema, bereich } = gefunden;
 
   // Nur die letzten Nachrichten mitschicken, und das Gespräch muss mit einer Frage beginnen und enden.
   let verlauf = geprueft.data.verlauf.slice(-MAX_NACHRICHTEN);
@@ -71,7 +73,7 @@ export async function POST(anfrage: Request) {
     if (bisher >= limit) return { erlaubt: false as const, bisher };
     const [neu] = await tx
       .insert(tutorFrage)
-      .values({ userId: nutzer.id, themaId: thema.id, tag })
+      .values({ userId: nutzer.id, themaId: bereich.id, tag })
       .returning({ id: tutorFrage.id });
     return { erlaubt: true as const, bisher: bisher + 1, id: neu.id };
   });
@@ -83,7 +85,7 @@ export async function POST(anfrage: Request) {
     });
   }
 
-  const system = systemPrompt(thema, await themaTextLesen(thema));
+  const system = systemPrompt(thema, await themaMaterialLesen(thema));
   const client = new Anthropic(); // liest ANTHROPIC_API_KEY aus der Umgebung
   const encoder = new TextEncoder();
   const frageId = ergebnis.id;
@@ -99,7 +101,10 @@ export async function POST(anfrage: Request) {
             output_config: { effort: tutorEinstellungen.effort },
             // Der Systemprompt mit dem Seitentext ist bei jeder Frage zum selben Thema gleich.
             // cache_control lässt Anthropic ihn zwischenspeichern: das spart Kosten und Zeit.
-            system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+            system: [
+              { type: "text", text: system, cache_control: { type: "ephemeral" } },
+              { type: "text", text: bereichHinweis(bereich) },
+            ],
             messages: verlauf.map((n) => ({ role: n.rolle, content: n.text })),
           },
           { signal: anfrage.signal },

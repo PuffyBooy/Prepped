@@ -35,7 +35,7 @@
   let speicherOk = true;
   let zustand;
 
-  function beispielDaten(themen) {
+  function beispielDaten(bereiche) {
     // Ein paar erfundene Mitschüler und Aufrufe, damit Admin und Statistik nicht leer aussehen
     const namen = ["mitschueler1", "mitschueler2", "mitschueler3", "mitschueler4"];
     const jetzt = Date.now();
@@ -53,9 +53,9 @@
     const fragen = [];
     for (let tag = 0; tag < 10; tag++) {
       for (const n of namen) {
-        if (Math.random() < 0.45 && themen.length) {
+        if (Math.random() < 0.45 && bereiche.length) {
           const zeit = jetzt - tag * 864e5 - zufall(8) * 36e5;
-          aufrufe.push({ thema: themen[zufall(themen.length)].id, nutzer: n, zeit });
+          aufrufe.push({ thema: bereiche[zufall(bereiche.length)].id, nutzer: n, zeit });
           const anzahl = zufall(4);
           for (let k = 0; k < anzahl; k++) fragen.push({ nutzer: n, tag: heute(new Date(zeit)), tokens: 900 + zufall(900) });
         }
@@ -73,14 +73,14 @@
     };
   }
 
-  function laden(themen) {
+  function laden(bereiche) {
     try {
       const roh = localStorage.getItem(SPEICHER);
       if (roh) return JSON.parse(roh);
     } catch {
       speicherOk = false;
     }
-    return beispielDaten(themen);
+    return beispielDaten(bereiche);
   }
 
   function speichern() {
@@ -96,7 +96,7 @@
     try {
       localStorage.removeItem(SPEICHER);
     } catch {}
-    zustand = beispielDaten(alleThemen());
+    zustand = beispielDaten(alleBereiche());
     speichern();
     location.hash = "#/login";
     zeichnen();
@@ -106,14 +106,17 @@
 
   let faecher = []; // aus inhalte.json
 
-  const alleThemen = () => faecher.flatMap((f) => f.themen);
+  const alleBereiche = () => faecher.flatMap((f) => f.themen.flatMap((t) => t.bereiche));
   const istAdmin = () => zustand.angemeldet?.rolle === "admin";
-  function themaSichtbar(t) {
-    return zustand.sichtbar[t.id] ?? t.sichtbar;
+  /** Gilt für Themen und Bereiche: Admin-Schalter, sonst Wert aus der Datei */
+  function themaSichtbar(x) {
+    return zustand.sichtbar[x.id] ?? x.sichtbar;
   }
+  /** Themen eines Fachs, jeweils mit "liste" = den (sichtbaren) Bereichen */
   function themenVon(fach, { auchUnsichtbare = false } = {}) {
     return fach.themen
-      .filter((t) => auchUnsichtbare || themaSichtbar(t))
+      .map((t) => ({ ...t, liste: t.bereiche.filter((b) => auchUnsichtbare || themaSichtbar(b)) }))
+      .filter((t) => auchUnsichtbare || (themaSichtbar(t) && t.liste.length > 0))
       .sort((a, b) =>
         a.aktuelleSchularbeit !== b.aktuelleSchularbeit
           ? a.aktuelleSchularbeit
@@ -182,9 +185,9 @@
       </details>
       <div class="kopf-abstand"></div>
       <button type="button" class="rund" id="farbmodus" title="Farben: ${MODUS_NAME[farbmodus()]} (klicken zum Wechseln)" aria-label="Farbmodus wechseln">${symbol(farbmodus())}</button>
-      <details class="menue"><summary><span class="mono">${esc(n.name)}</span></summary>
+      <details class="menue"><summary aria-label="Konto: ${esc(n.name)}"><span class="mono konto-name">${esc(n.name)}</span>${PERSON}</summary>
         <div class="menue-liste rechts">
-          <span class="menue-titel">${n.rolle === "admin" ? "Admin" : "Mitglied"}</span>
+          <span class="menue-titel">${esc(n.name)} · ${n.rolle === "admin" ? "Admin" : "Mitglied"}</span>
           <a href="#/konto">Passwort ändern</a>
           ${n.rolle === "admin" ? '<a href="#/admin">Admin-Bereich</a>' : ""}
           <div class="menue-trenner"></div>
@@ -195,13 +198,16 @@
     </div></header>`;
   }
 
+  const PERSON =
+    '<svg class="konto-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
+
   const demoHinweis = (text) => `<div class="demo-hinweis"><b>Demo</b><span>${text}</span></div>`;
 
   /* ---------------- Seiten ---------------- */
 
   function seiteLogin(fehler = "") {
     return `<main class="zentriert"><div class="karte-schmal stapel">
-      <div class="stapel" style="gap:6px"><span class="tag">Lernseite unserer Klasse</span>
+      <div class="stapel" style="gap:6px">
         <h1>Sacre<span style="color:var(--accent)">Lernen</span></h1></div>
       ${demoHinweis("Gib irgendeinen Benutzernamen und irgendein Passwort ein. Mit dem Namen <b class='mono'>admin</b> siehst du auch den Admin-Bereich. Alles bleibt nur in deinem Browser.")}
       <form class="panel" id="loginFormular">
@@ -220,7 +226,7 @@
   function seiteRegistrieren(fehler = "", name = "") {
     return `<main class="zentriert"><div class="karte-schmal stapel">
       <div class="stapel" style="gap:6px"><span class="tag">Neu hier?</span><h1>Registrieren</h1>
-        <p class="leise">Du brauchst den Klassen-Code. Den bekommst du in der Klasse. <a href="#/login">Schon registriert? Zum Login</a></p></div>
+        <p class="leise">Du brauchst einen Klassen-Code. Den bekommst du vom Admin. <a href="#/login">Schon registriert? Zum Login</a></p></div>
       ${demoHinweis(`In der Demo lautet der Klassen-Code <b class="mono">${esc(zustand.klassenCode)}</b> (im Admin-Bereich änderbar).`)}
       <form class="panel" id="registrierFormular">
         <div class="feld"><label for="benutzername">Benutzername</label>
@@ -244,37 +250,66 @@
     const liste = sichtbareFaecher();
     const kacheln = liste
       .map((f) => {
-        const aktuell = f.liste.filter((t) => t.aktuelleSchularbeit && themaSichtbar(t)).length;
+        const aktuell = f.liste.filter((t) => t.aktuelleSchularbeit && themaSichtbar(t));
         return `<a href="#/${esc(f.slug)}" class="kachel">
           <span class="symbol" aria-hidden="true">${esc(f.symbol || f.name.charAt(0))}</span>
           <h2>${esc(f.name)}</h2>
           <span class="leise klein">${f.liste.length} ${f.liste.length === 1 ? "Thema" : "Themen"}</span>
-          ${aktuell ? `<span class="abzeichen">Schularbeit: ${aktuell}</span>` : ""}</a>`;
+          ${aktuell.map((t) => `<span class="abzeichen">Schularbeit: ${esc(t.titel)}</span>`).join("")}</a>`;
       })
       .join("");
     return `<main class="seite">
-      <header><span class="tag">Hallo ${esc(zustand.angemeldet.name)}</span><h1>Was lernen wir heute?</h1>
-        <p class="lead">Wähle ein Fach. Die Themen für die aktuelle Schularbeit stehen jeweils ganz oben.</p></header>
+      <header><h1>Was lernen wir heute?</h1>
+        <p class="lead">Wähle ein Fach. Die aktuelle Schularbeit steht jeweils ganz oben.</p></header>
       ${liste.length ? `<div class="kacheln">${kacheln}</div>` : '<p class="panel leise">Hier gibt es noch keine Themen.</p>'}
       ${demoHinweis("Das ist eine Klick-Demo. In der echten Seite brauchst du einen Account mit Klassen-Code, und der Tutor antwortet mit echter KI.")}
     </main>`;
   }
 
-  function seiteFach(fach) {
-    const themen = themenVon(fach, { auchUnsichtbare: istAdmin() });
-    const eintraege = themen
-      .map(
-        (t) => `<a href="#/${esc(fach.slug)}/${esc(t.slug)}" class="thema-eintrag">
+  function themaKarte(fach, t, gross) {
+    const chips = t.liste
+      .map((b) => `<a href="#/${esc(fach.slug)}/${esc(t.slug)}/${esc(b.slug)}" class="bereich-chip">${b.symbol ? `<span aria-hidden="true">${esc(b.symbol)}</span>` : ""}${esc(b.titel)}</a>`)
+      .join("");
+    return `<section class="thema-karte${gross ? " gross" : ""}">
+      <a href="#/${esc(fach.slug)}/${esc(t.slug)}" class="thema-karte-kopf">
         <div class="reihe" style="gap:8px">
           ${t.aktuelleSchularbeit ? '<span class="abzeichen">Aktuelle Schularbeit</span>' : ""}
           ${!themaSichtbar(t) ? '<span class="abzeichen grau">unsichtbar (nur Admin)</span>' : ""}
           <span class="leise klein mono">${datumKurz(t.datum)}</span></div>
-        <h3>${esc(t.titel)}</h3>${t.beschreibung ? `<p class="leise">${esc(t.beschreibung)}</p>` : ""}</a>`,
+        ${gross ? `<h2>${esc(t.titel)}</h2>` : `<h3>${esc(t.titel)}</h3>`}
+        ${t.beschreibung ? `<p class="leise">${esc(t.beschreibung)}</p>` : ""}
+      </a>
+      ${chips ? `<nav class="bereich-chips">${chips}</nav>` : ""}
+    </section>`;
+  }
+
+  function seiteFach(fach) {
+    const themen = fach.liste;
+    const aktuell = themen.filter((t) => t.aktuelleSchularbeit);
+    const weitere = themen.filter((t) => !t.aktuelleSchularbeit);
+    return `<main class="seite">
+      <header class="stapel" style="gap:6px"><a href="#/" class="knopf geist klein" style="justify-self:start">← Alle Fächer</a><h1>${esc(fach.name)}</h1></header>
+      ${aktuell.map((t) => themaKarte(fach, t, true)).join("")}
+      ${weitere.length ? `<section class="stapel"><h2>${aktuell.length ? "Frühere Themen" : "Themen"}</h2><div class="themen">${weitere.map((t) => themaKarte(fach, t, false)).join("")}</div></section>` : ""}
+    </main>`;
+  }
+
+  function seiteThemaUebersicht(fach, t) {
+    const kacheln = t.liste
+      .map(
+        (b) => `<a href="#/${esc(fach.slug)}/${esc(t.slug)}/${esc(b.slug)}" class="kachel">
+          <span class="symbol" aria-hidden="true">${esc(b.symbol || b.titel.charAt(0))}</span>
+          <h2>${esc(b.titel)}</h2>
+          ${b.beschreibung ? `<span class="leise klein">${esc(b.beschreibung)}</span>` : ""}
+          ${!themaSichtbar(b) ? '<span class="abzeichen grau">unsichtbar (nur Admin)</span>' : ""}</a>`,
       )
       .join("");
     return `<main class="seite">
-      <header class="stapel" style="gap:6px"><a href="#/" class="knopf geist klein" style="justify-self:start">← Alle Fächer</a><h1>${esc(fach.name)}</h1></header>
-      <div class="themen">${eintraege}</div></main>`;
+      <header class="stapel" style="gap:8px"><a href="#/${esc(fach.slug)}" class="knopf geist klein" style="justify-self:start">← ${esc(fach.name)}</a>
+        <div class="reihe" style="gap:8px">${t.aktuelleSchularbeit ? '<span class="abzeichen">Aktuelle Schularbeit</span>' : ""}<span class="leise klein mono">${datumKurz(t.datum)}</span></div>
+        <h1>${esc(t.titel)}</h1>${t.beschreibung ? `<p class="lead">${esc(t.beschreibung)}</p>` : ""}</header>
+      ${kacheln ? `<div class="kacheln">${kacheln}</div>` : '<p class="panel leise">In diesem Thema gibt es noch keine Bereiche.</p>'}
+    </main>`;
   }
 
   function fragenHeute() {
@@ -282,13 +317,14 @@
     return zustand.fragen.filter((f) => f.nutzer === name && f.tag === heute()).length;
   }
 
-  function seiteThema(fach, thema) {
+  function seiteBereich(fach, thema, bereich) {
+    const unsichtbar = !themaSichtbar(thema) || !themaSichtbar(bereich);
     return `<main class="thema-layout">
       <div class="thema-leiste">
-        <a href="#/${esc(fach.slug)}" class="knopf geist klein zurueck">← ${esc(fach.name)}</a>
-        <div class="titel"><b>${esc(thema.titel)}</b><span>${esc(fach.name)}${!themaSichtbar(thema) ? " · unsichtbar (nur Admin)" : ""}</span></div>
+        <a href="#/${esc(fach.slug)}/${esc(thema.slug)}" class="knopf geist klein zurueck">← <span class="ausblenden-mobil">${esc(thema.titel)}</span><span class="nur-mobil">Zurück</span></a>
+        <div class="titel"><b>${esc(bereich.titel)}</b><span>${esc(fach.name)} · ${esc(thema.titel)}${unsichtbar ? " · unsichtbar (nur Admin)" : ""}</span></div>
       </div>
-      <iframe class="thema-rahmen" src="${esc(thema.pfad)}" title="${esc(thema.titel)}"></iframe>
+      <iframe class="thema-rahmen" src="${esc(bereich.pfad)}" title="${esc(bereich.titel)}"></iframe>
       <div id="tutor"></div>
     </main>`;
   }
@@ -329,7 +365,7 @@
   }
 
   function seiteAdminStatistik() {
-    const titel = new Map(faecher.flatMap((f) => f.themen.map((t) => [t.id, `${f.name}: ${t.titel}`])));
+    const titel = new Map(faecher.flatMap((f) => f.themen.flatMap((t) => t.bereiche.map((b) => [b.id, `${f.name}: ${t.titel} – ${b.titel}`]))));
     const proThema = new Map();
     const proNutzer = new Map();
     for (const a of zustand.aufrufe) {
@@ -366,8 +402,8 @@
         <div class="zahl-kachel"><b>${zahl(zustand.fragen.length)}</b><span>KI-Fragen gesamt</span></div>
         <div class="zahl-kachel"><b>${zahl(tokensGesamt)}</b><span>Tokens gesamt (geschätzt)</span></div>
       </div>
-      <section class="panel"><h2>Seitenaufrufe pro Thema</h2>${tabelle(
-        ['<th>Thema</th>', '<th class="zahl">Aufrufe</th>', '<th class="zahl">Personen</th>', '<th style="width:30%"></th>'],
+      <section class="panel"><h2>Seitenaufrufe pro Bereich</h2>${tabelle(
+        ['<th>Bereich</th>', '<th class="zahl">Aufrufe</th>', '<th class="zahl">Personen</th>', '<th style="width:30%"></th>'],
         [...proThema.entries()]
           .sort((a, b) => b[1].aufrufe - a[1].aufrufe)
           .map(
@@ -437,20 +473,27 @@
     );
   }
 
+  function schalterZelle(x) {
+    const s = themaSichtbar(x);
+    return `<div class="reihe" style="gap:6px;flex-wrap:nowrap"><span class="abzeichen ${s ? "" : "grau"}">${s ? "sichtbar" : "unsichtbar"}</span>
+      <button type="button" class="knopf geist klein" data-aktion="sichtbar" data-thema="${esc(x.id)}" data-wert="${s ? "nein" : "ja"}">${s ? "Verstecken" : "Anzeigen"}</button>
+      ${x.id in zustand.sichtbar ? `<button type="button" class="knopf geist klein" data-aktion="sichtbar" data-thema="${esc(x.id)}" data-wert="datei">wie Datei</button>` : ""}
+    </div>`;
+  }
+
   function seiteAdminThemen() {
     const bloecke = faecher
       .map(
         (f) => `<div class="stapel" style="gap:8px"><h3>${esc(f.name)}</h3>${tabelle(
-          ["<th>Thema</th>", "<th>Datum</th>", "<th>meta.json</th>", "<th>Status</th>"],
-          themenVon(f, { auchUnsichtbare: true }).map((t) => {
-            const s = themaSichtbar(t);
-            return `<tr><td><b>${esc(t.titel)}</b><div class="leise klein mono">${esc(t.id)}</div></td>
-              <td class="klein">${datumKurz(t.datum)}</td><td class="klein">${t.sichtbar ? "sichtbar" : "unsichtbar"}</td>
-              <td><div class="reihe" style="gap:6px;flex-wrap:nowrap"><span class="abzeichen ${s ? "" : "grau"}">${s ? "sichtbar" : "unsichtbar"}</span>
-                <button type="button" class="knopf geist klein" data-aktion="sichtbar" data-thema="${esc(t.id)}" data-wert="${s ? "nein" : "ja"}">${s ? "Verstecken" : "Anzeigen"}</button>
-                ${t.id in zustand.sichtbar ? `<button type="button" class="knopf geist klein" data-aktion="sichtbar" data-thema="${esc(t.id)}" data-wert="datei">wie meta.json</button>` : ""}
-              </div></td></tr>`;
-          }),
+          ["<th>Thema / Bereich</th>", "<th>Datum</th>", "<th>Datei</th>", "<th>Status</th>"],
+          themenVon(f, { auchUnsichtbare: true }).flatMap((t) => [
+            `<tr><td><b>${esc(t.titel)}</b>${t.aktuelleSchularbeit ? ' <span class="abzeichen">aktuell</span>' : ""}<div class="leise klein mono">${esc(t.id)}</div></td>
+              <td class="klein">${datumKurz(t.datum)}</td><td class="klein">${t.sichtbar ? "sichtbar" : "unsichtbar"}</td><td>${schalterZelle(t)}</td></tr>`,
+            ...t.bereiche.map(
+              (b) => `<tr><td style="padding-left:28px"><span aria-hidden="true">↳ </span>${b.symbol ? esc(b.symbol) + " " : ""}${esc(b.titel)}<div class="leise klein mono">${esc(b.id)}</div></td>
+                <td></td><td class="klein">${b.sichtbar ? "sichtbar" : "unsichtbar"}</td><td>${schalterZelle(b)}</td></tr>`,
+            ),
+          ]),
           "Keine Themen.",
         )}</div>`,
       )
@@ -458,7 +501,7 @@
     return adminRahmen(
       "#/admin/themen",
       `<section class="panel"><h2>Themen sichtbar / unsichtbar</h2>
-      <p class="leise klein">Unsichtbare Themen sehen nur Admins. Ohne Schalter gilt der Wert „sichtbar“ aus der meta.json des Themas.</p>${bloecke}</section>`,
+      <p class="leise klein">Unsichtbare Themen und Bereiche sehen nur Admins. Ohne Schalter gilt der Wert „sichtbar“ aus der thema.json bzw. meta.json.</p>${bloecke}</section>`,
     );
   }
 
@@ -623,7 +666,8 @@
 
     let inhalt;
     let titel = "SacreLernen Demo";
-    let thema = null;
+    let bereich = null;
+    let bereichThema = null;
     if (teile[0] === "konto") inhalt = seiteKonto(m);
     else if (teile[0] === "admin") {
       if (!istAdmin()) {
@@ -645,11 +689,18 @@
       if (fach && teile.length === 1) {
         inhalt = seiteFach(fach);
         titel = `${fach.name} · SacreLernen Demo`;
-      } else if (fach && teile.length === 2) {
-        thema = fach.liste.find((t) => t.slug === teile[1]) ?? null;
-        if (thema) {
-          inhalt = seiteThema(fach, thema);
+      } else if (fach && teile.length >= 2) {
+        const thema = fach.liste.find((t) => t.slug === teile[1]) ?? null;
+        if (thema && teile.length === 2) {
+          inhalt = seiteThemaUebersicht(fach, thema);
           titel = `${thema.titel} · SacreLernen Demo`;
+        } else if (thema && teile.length === 3) {
+          bereich = thema.liste.find((b) => b.slug === teile[2]) ?? null;
+          if (bereich) {
+            bereichThema = thema;
+            inhalt = seiteBereich(fach, thema, bereich);
+            titel = `${bereich.titel} · ${thema.titel} · SacreLernen Demo`;
+          }
         }
       }
       if (!inhalt)
@@ -659,9 +710,9 @@
     document.title = titel;
     window.scrollTo(0, 0);
 
-    if (thema) {
-      // Seitenaufruf zählen und Farbmodus an die Themen-Seite weitergeben
-      zustand.aufrufe.push({ thema: thema.id, nutzer: n.name, zeit: Date.now() });
+    if (bereich) {
+      // Seitenaufruf zählen und Farbmodus an die Seite im Rahmen weitergeben
+      zustand.aufrufe.push({ thema: bereich.id, nutzer: n.name, zeit: Date.now() });
       speichern();
       const rahmen = app.querySelector("iframe.thema-rahmen");
       rahmen.addEventListener("load", () => {
@@ -669,7 +720,7 @@
           farbmodusAnwenden(rahmen.contentDocument, farbmodus());
         } catch {}
       });
-      tutorEinbauen(thema);
+      tutorEinbauen({ id: bereich.id, titel: bereichThema.titel });
     }
   }
 
@@ -805,7 +856,7 @@
     .then((r) => r.json())
     .then((daten) => {
       faecher = daten.faecher;
-      zustand = laden(alleThemen());
+      zustand = laden(alleBereiche());
       speichern();
       zeichnen();
     })

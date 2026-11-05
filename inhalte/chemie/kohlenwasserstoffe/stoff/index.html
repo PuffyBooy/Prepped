@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kohlenwasserstoffe – Kompletter Stoff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Kompletter Stoff: die ganze Mitschrift als Nachschlagewerk – gleicher Look wie die Vorlagen (Heftpapier, blaue Tinte) */
+:root{
+  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
+  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e; --pi-soft:rgba(224,138,30,.16);
+  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10);
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.18);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.18);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.6;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+.wrap{max-width:860px;margin:0 auto;padding:28px 16px 72px;display:grid;gap:8px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(32px,6vw,50px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,4vw,31px);font-weight:700}
+h3{font-size:19px;font-weight:700;margin-top:6px}
+p{margin:0;max-width:68ch}
+ul,ol{margin:0;padding-left:22px;display:grid;gap:4px}
+sub,sup{font-size:.7em}
+.mono,code{font-family:var(--f-mono);font-size:.92em}
+.lead{color:var(--muted);font-size:18px;margin-top:10px}
+.leise{color:var(--muted);font-size:15px}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);margin-top:16px;padding-block:8px;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
+nav.toc a{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;padding:4px 10px;border-radius:999px}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+section.ch{display:grid;gap:14px;padding-block:40px 6px;scroll-margin-top:52px}
+.ch-head{display:flex;gap:12px;align-items:baseline}
+.ch-no{font-family:var(--f-mono);font-weight:700;color:var(--accent);font-size:15px;white-space:nowrap}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:10px;min-width:0}
+.merke{border:1.5px solid var(--accent);background:var(--accent-soft);border-radius:12px;padding:12px 16px;display:grid;gap:6px}
+.merke>b:first-child,.korr>b:first-child,.bsp>b:first-child{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.merke>b:first-child{color:var(--accent)}
+.korr{border:1.5px dashed var(--warn);background:var(--warn-soft);border-radius:12px;padding:12px 16px;display:grid;gap:4px;font-size:15.5px}
+.korr>b:first-child{color:var(--warn)}
+.bsp{border-left:4px solid var(--pi);background:var(--pi-soft);border-radius:0 12px 12px 0;padding:10px 14px;display:grid;gap:4px}
+.bsp>b:first-child{color:var(--pi)}
+.gl{font-family:var(--f-mono);font-weight:700;font-size:16px;overflow-x:auto;white-space:nowrap;padding:2px 0}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-display);font-weight:700;font-size:14px;color:var(--muted);white-space:nowrap}
+td.mono{white-space:nowrap}
+/* Kästchenschema für Elektronen */
+.kaestchen{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.orb{display:grid;gap:2px;justify-items:center}
+.orb .k{display:flex}
+.orb .k span{width:34px;height:34px;border:1.5px solid var(--ink);display:grid;place-items:center;font-family:var(--f-mono);font-weight:700;font-size:16px;margin-left:-1.5px;background:var(--card)}
+.orb .k span:first-child{margin-left:0}
+.orb .k span.pi{color:var(--pi);border-color:var(--pi)}
+.orb small{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+/* Baumdiagramm Einteilung */
+.baum ul{list-style:none;padding-left:18px;border-left:2px solid var(--line);margin-left:6px}
+.baum>ul{border-left:0;padding-left:0;margin-left:0}
+.baum li{position:relative;padding:3px 0}
+.baum ul ul li::before{content:"";position:absolute;left:-18px;top:16px;width:14px;border-top:2px solid var(--line)}
+.baum b{font-family:var(--f-display)}
+/* Skelettformeln */
+svg.sk{width:100%;max-width:300px;height:auto;display:block}
+.skel{stroke:var(--ink);stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.skel.m{stroke:var(--pi)}
+.num{font-family:var(--f-mono);font-size:13px;fill:var(--muted)}
+.formeln{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.formeln figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px}
+.formeln figcaption{font-weight:700;font-size:15px}
+.formeln figcaption span{display:block;font-weight:400;color:var(--muted);font-size:14px}
+details.loes{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+details.loes summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:12px}
+details.loes summary::-webkit-details-marker{display:none}
+details.loes summary::after{content:"Lösung zeigen";font-weight:400;font-size:13px;color:var(--accent);white-space:nowrap}
+details.loes[open] summary::after{content:"Lösung";color:var(--muted)}
+details.loes .ans{margin-top:8px;display:grid;gap:4px}
+details.loes .ans b{color:var(--good)}
+.aufgaben{display:grid;gap:8px}
+footer{margin-top:40px;color:var(--muted);font-size:14px}
+@media print{nav.toc{display:none}body{background:none}details.loes{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Kohlenwasserstoffe: der komplette Stoff</h1>
+  <p class="lead">Die ganze Mitschrift mit allen Arbeitsblättern zum Nachschlagen. Wo in der Mitschrift etwas nicht ganz stimmt, steht hier die richtige Fassung, in einem roten Kasten siehst du, was anders war.</p>
+</header>
+
+<nav class="toc" aria-label="Kapitel">
+  <a href="#einleitung">Einleitung</a><a href="#hybrid">Hybridisierung</a><a href="#einteilung">Einteilung</a><a href="#alkane">Alkane</a><a href="#verzweigt">Verzweigte KW</a><a href="#alkene">Alkene</a><a href="#alkine">Alkine</a><a href="#reaktionen">Reaktionen</a><a href="#arbeitsblatt">Arbeitsblatt Reaktionen</a><a href="#aromaten">Aromaten</a><a href="#korrekturen">Korrekturen</a>
+</nav>
+
+<!-- ============================================================ -->
+<section class="ch" id="einleitung">
+  <div class="ch-head"><span class="ch-no">1</span><h2>Organische Chemie</h2></div>
+  <div class="panel">
+    <ul>
+      <li><b>Früher:</b> Chemie des Lebens (Stoffe, die nur Lebewesen herstellen können).</li>
+      <li><b>Heute:</b> Chemie der <b>Kohlenstoffverbindungen</b>. Die einfachsten davon sind die <b>Kohlenwasserstoffe</b> (KW): Sie bestehen nur aus C und H.</li>
+      <li>C steht in der <b>4. Hauptgruppe</b> (4 Außenelektronen → 4 Bindungen) und hat einen <b>kleinen Atomradius</b>. Darum kann er viele stabile Bindungen eingehen, auch lange Ketten und Ringe aus C-Atomen.</li>
+      <li>1775: <b>Lavoisier</b> erkennt Kohlenstoff als chemisches Element (bekannt ist Kohle schon seit der Antike).</li>
+      <li>Um Graphit in Diamant umzuwandeln, braucht man etwa <b>3000 °C</b> und <b>20 000 bar</b>.</li>
+    </ul>
+    <div class="korr"><b>Korrigiert</b><span>In der Mitschrift steht „heute: Chemie der Kohlenwasserstoffe“. Genauer: Chemie der <b>Kohlenstoffverbindungen</b>, die Kohlenwasserstoffe sind ein Teil davon. Und „1775 entdeckt Lavoisier den C“: Kohle kennt man seit der Antike, Lavoisier hat erkannt, dass Kohlenstoff ein Element ist.</span></div>
+  </div>
+
+  <h3>Kohlenstoff-Modifikationen</h3>
+  <div class="panel">
+    <ul>
+      <li><b>Graphit</b> und <b>Diamant</b>: natürliche Formen von reinem Kohlenstoff.</li>
+      <li><b>Fullerene</b>: künstlich hergestellte Kohlenstoffmodifikationen, kugelförmig. Das bekannteste, C<sub>60</sub>, besteht aus <b>12 Fünfecken</b> (und 20 Sechsecken). Verwendung z. B. in Solarzellen.</li>
+      <li><b>Graphen</b>: künstlich hergestellte Modifikation, eine einzige Schicht aus Sechsecken, alle C-Atome in einer Ebene (Doppelbindungen in einer Ebene, rechnerisch 1 Doppelbindung pro Sechseck). Extrem stark und reißfest (z. B. für Seile).</li>
+    </ul>
+  </div>
+
+  <h3>Der organische C</h3>
+  <div class="panel">
+    <p>Elektronenkonfiguration: <span class="mono"><b>C: 1s² 2s² 2p²</b></span></p>
+    <div class="kaestchen" aria-label="Kästchenschema Kohlenstoff Grundzustand">
+      <div class="orb"><div class="k"><span>↑↓</span></div><small>1s</small></div>
+      <div class="orb"><div class="k"><span>↑↓</span></div><small>2s</small></div>
+      <div class="orb"><div class="k"><span>↑</span><span>↑</span><span></span></div><small>2p<sub>x</sub> 2p<sub>y</sub> 2p<sub>z</sub></small></div>
+    </div>
+    <div class="merke"><b>Merke</b><span>Eine chemische Bindung kommt zustande, wenn sich <b>2 einfach besetzte Orbitale überlagern</b> und damit eine doppelte (vollständige) Besetzung vortäuschen.</span></div>
+    <p>Im Grundzustand hat C nur <b>2</b> einfach besetzte Orbitale, er bildet aber <b>4</b> Bindungen. Das erklärt die Hybridisierung.</p>
+  </div>
+
+  <h3>Hybridisierung</h3>
+  <div class="panel">
+    <p><b>Hybridisierung</b> ist eine modellhafte Linearkombination (Mischung) der bekannten Orbitale zu neuen „Aufenthaltsräumen“ für Elektronen, den <b>Hybridorbitalen</b>.</p>
+    <div class="korr"><b>Korrigiert</b><span>In der Mitschrift steht „nur in der 4. Hauptgruppe“. In der Schule verwenden wir das Modell meist nur bei Kohlenstoff, es gibt Hybridisierung aber auch bei anderen Elementen (z. B. N in Ammoniak, O in Wasser).</span></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="ch" id="hybrid">
+  <div class="ch-head"><span class="ch-no">2</span><h2>sp³, sp² und sp</h2></div>
+
+  <h3>sp³-Hybridisierung (Einfachbindungen)</h3>
+  <div class="panel">
+    <p>Ein s- und <b>drei</b> p-Orbitale werden kombiniert zu <b>4 neuen sp³-Orbitalen</b>.</p>
+    <div class="kaestchen">
+      <div class="orb"><div class="k"><span>↑↓</span></div><small>1s</small></div>
+      <div class="orb"><div class="k"><span>↑</span><span>↑</span><span>↑</span><span>↑</span></div><small>(2sp³)⁴</small></div>
+    </div>
+    <p>→ 4 einfach besetzte Orbitale → <b>4 σ-Bindungen</b> (Sigma-Bindungen).</p>
+    <div class="merke"><b>Merke</b><span>Hat ein C-Atom nur Einfachbindungen, ist es immer <b>sp³</b>-hybridisiert. Diese Einfachbindung heißt <b>σ-Bindung</b>. Beispiel: Methan CH<sub>4</sub>, Ethan C<sub>2</sub>H<sub>6</sub>.</span></div>
+  </div>
+
+  <h3>sp²-Hybridisierung (Doppelbindung)</h3>
+  <div class="panel">
+    <p>Kombiniert man nur <b>2</b> p-Orbitale mit dem s-Orbital, erhält man <b>3 sp²-Hybridorbitale</b>. Ein p-Orbital (p<sub>z</sub>) bleibt übrig.</p>
+    <div class="kaestchen">
+      <div class="orb"><div class="k"><span>↑↓</span></div><small>1s</small></div>
+      <div class="orb"><div class="k"><span>↑</span><span>↑</span><span>↑</span></div><small>(2sp²)³ → σ-e⁻</small></div>
+      <div class="orb"><div class="k"><span class="pi">↑</span></div><small>p<sub>z</sub> → π-e⁻</small></div>
+    </div>
+    <p>Beispiel <b>Ethen</b> <span class="mono">H<sub>2</sub>C=CH<sub>2</sub></span>: Jedes C bildet mit seinen sp²-Orbitalen 3 σ-Bindungen (2× zu H, 1× zum anderen C). Die beiden übrigen p<sub>z</sub>-Orbitale überlappen seitlich zur <b>π-Bindung</b>.</p>
+    <div class="merke"><b>Merke</b><span>Eine <b>Doppelbindung</b> besteht aus <b>einer σ-Bindung</b> und <b>einer π-Bindung</b>.</span></div>
+    <div class="korr"><b>Korrigiert</b><span>In der Mitschrift steht „π-Bindung springt wegen Instabilität hin und her (von oben nach unten)“. Die π-Bindung springt nicht: Ihre Elektronendichte liegt <b>gleichzeitig ober- und unterhalb</b> der Bindungsachse.</span></div>
+  </div>
+
+  <h3>sp-Hybridisierung (Dreifachbindung)</h3>
+  <div class="panel">
+    <p>Wird das s-Orbital mit nur <b>einem</b> p-Orbital kombiniert, erhält man <b>2 sp-Orbitale</b>. Die beiden anderen p-Orbitale (p<sub>y</sub>, p<sub>z</sub>) bleiben erhalten.</p>
+    <div class="kaestchen">
+      <div class="orb"><div class="k"><span>↑↓</span></div><small>1s</small></div>
+      <div class="orb"><div class="k"><span>↑</span><span>↑</span></div><small>(2sp)² → σ-e⁻</small></div>
+      <div class="orb"><div class="k"><span class="pi">↑</span><span class="pi">↑</span></div><small>p<sub>y</sub> p<sub>z</sub> → π-e⁻</small></div>
+    </div>
+    <p>Beispiel <b>Ethin</b> <span class="mono">H–C≡C–H</span>: Für eine Dreifachbindung sind die C-Atome durch <b>eine σ-Bindung und zwei π-Bindungen</b> verbunden. Rund um die Dreifachbindung ist das Molekül gerade (linear).</p>
+  </div>
+
+  <div class="tbl panel"><table>
+    <thead><tr><th>Bindung am C</th><th>Hybridisierung</th><th>σ-Bindungen</th><th>π-Bindungen</th><th>Beispiel</th></tr></thead>
+    <tbody>
+      <tr><td>nur Einfachbindungen</td><td class="mono">sp³</td><td>4</td><td>0</td><td>Ethan</td></tr>
+      <tr><td>eine Doppelbindung</td><td class="mono">sp²</td><td>3</td><td>1</td><td>Ethen</td></tr>
+      <tr><td>eine Dreifachbindung</td><td class="mono">sp</td><td>2</td><td>2</td><td>Ethin</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================================================ -->
+<section class="ch" id="einteilung">
+  <div class="ch-head"><span class="ch-no">3</span><h2>Einteilung der Kohlenwasserstoffe</h2></div>
+  <div class="panel baum">
+    <ul>
+      <li><b>Kohlenwasserstoffe</b>
+        <ul>
+          <li><b>kettenförmig</b> (linear, „n-“), unverzweigt oder verzweigt
+            <ul>
+              <li><b>gesättigt → Alkane</b>: jedes C erfüllt seine 4 Bindungen nur mit Einfachbindungen. Beispiel: Methan CH<sub>4</sub></li>
+              <li><b>ungesättigt</b>: zu wenige Bindungspartner → Doppel- oder Dreifachbindung
+                <ul>
+                  <li><b>Alkene</b>: Doppelbindung, z. B. H<sub>2</sub>C=CH<sub>2</sub></li>
+                  <li><b>Alkine</b>: Dreifachbindung, z. B. HC≡CH</li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+          <li><b>zyklisch</b> (ringförmig)
+            <ul>
+              <li><b>alizyklisch</b>
+                <ul>
+                  <li><b>Cycloalkane</b>: Ring mit Einfachbindungen (z. B. Cyclohexan)</li>
+                  <li><b>Cycloalkene</b>: Ring mit einer Doppelbindung (z. B. Cyclohexen)</li>
+                </ul>
+              </li>
+              <li><b>aromatisch</b>: Ring mit abwechselnden Doppelbindungen (z. B. Benzol)</li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="ch" id="alkane">
+  <div class="ch-head"><span class="ch-no">4</span><h2>Alkane C<sub>n</sub>H<sub>2n+2</sub></h2></div>
+  <div class="tbl panel"><table>
+    <thead><tr><th>Name</th><th>Summenformel</th><th>Halbstrukturformel</th><th>Skelett</th></tr></thead>
+    <tbody>
+      <tr><td>Methan</td><td class="mono">CH<sub>4</sub></td><td class="mono">CH<sub>4</sub></td><td>keine</td></tr>
+      <tr><td>Ethan</td><td class="mono">C<sub>2</sub>H<sub>6</sub></td><td class="mono">CH<sub>3</sub>–CH<sub>3</sub></td><td>ein Strich</td></tr>
+      <tr><td>Propan</td><td class="mono">C<sub>3</sub>H<sub>8</sub></td><td class="mono">CH<sub>3</sub>–CH<sub>2</sub>–CH<sub>3</sub></td><td>Zickzack, 3 C</td></tr>
+      <tr><td>Butan</td><td class="mono">C<sub>4</sub>H<sub>10</sub></td><td class="mono">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>2</sub>–CH<sub>3</sub></td><td>Zickzack, 4 C</td></tr>
+      <tr><td>Pentan</td><td class="mono">C<sub>5</sub>H<sub>12</sub></td><td class="mono">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>3</sub>–CH<sub>3</sub></td><td>Zickzack, 5 C</td></tr>
+      <tr><td>Hexan</td><td class="mono">C<sub>6</sub>H<sub>14</sub></td><td class="mono">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>4</sub>–CH<sub>3</sub></td><td>Zickzack, 6 C</td></tr>
+      <tr><td>Heptan</td><td class="mono">C<sub>7</sub>H<sub>16</sub></td><td class="mono">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>5</sub>–CH<sub>3</sub></td><td>Zickzack, 7 C</td></tr>
+      <tr><td>Octan</td><td class="mono">C<sub>8</sub>H<sub>18</sub></td><td class="mono">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>6</sub>–CH<sub>3</sub></td><td>Zickzack, 8 C</td></tr>
+      <tr><td>Nonan</td><td class="mono">C<sub>9</sub>H<sub>20</sub></td><td class="mono">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>7</sub>–CH<sub>3</sub></td><td>Zickzack, 9 C</td></tr>
+      <tr><td>Decan</td><td class="mono">C<sub>10</sub>H<sub>22</sub></td><td class="mono">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>8</sub>–CH<sub>3</sub></td><td>Zickzack, 10 C</td></tr>
+      <tr><td>Undecan</td><td class="mono">C<sub>11</sub>H<sub>24</sub></td><td class="mono">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>9</sub>–CH<sub>3</sub></td><td>Zickzack, 11 C</td></tr>
+      <tr><td>Dodecan</td><td class="mono">C<sub>12</sub>H<sub>26</sub></td><td class="mono">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>10</sub>–CH<sub>3</sub></td><td>Zickzack, 12 C</td></tr>
+    </tbody>
+  </table></div>
+  <p class="leise">Schreibweisen: Summenformel (nur zählen), Vollschreibweise (alle Atome und Striche), Kurzschreibweise (Halbstrukturformel wie CH<sub>3</sub>–CH<sub>2</sub>–CH<sub>3</sub>) und Skelettschreibweise (nur Zickzack-Linie, jede Ecke und jedes Ende ist ein C, die H werden weggelassen).</p>
+
+  <h3>Eigenschaften von Alkanen</h3>
+  <div class="panel">
+    <ul>
+      <li><b>Schmelz- und Siedepunkte steigen</b> mit der Anzahl der C-Atome.
+        <ul>
+          <li>C<sub>1</sub>–C<sub>4</sub>: gasförmig</li>
+          <li>C<sub>5</sub> bis etwa C<sub>16</sub>/C<sub>17</sub>: flüssig</li>
+          <li>ab etwa C<sub>17</sub>: fest</li>
+        </ul>
+      </li>
+      <li><b>Iso-Alkane</b> (verzweigt) haben einen <b>niedrigeren Siedepunkt</b> (Kp, „Kochpunkt“) als n-Alkane mit gleicher C-Anzahl, weil verzweigte Moleküle eine <b>kleinere Oberfläche</b> haben und die <b>Van-der-Waals-Kräfte</b> dadurch schwächer sind.</li>
+      <li><b>apolar</b> (unpolar), dadurch wasserabweisend (hydrophob).</li>
+    </ul>
+    <div class="korr"><b>Korrigiert</b><span>In der Mitschrift steht beim niedrigeren Siedepunkt „wegen Atomradien“. Der Grund ist die <b>kleinere Oberfläche</b> verzweigter Moleküle (schwächere Van-der-Waals-Kräfte). Die Grenzen „C<sub>5</sub>–C<sub>17</sub> flüssig“ und „ab ca. C<sub>17</sub> fest“ überschneiden sich: Es sind ungefähre Werte, die Grenze liegt um C<sub>17</sub>.</span></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="ch" id="verzweigt">
+  <div class="ch-head"><span class="ch-no">5</span><h2>Verzweigte Kohlenwasserstoffe benennen</h2></div>
+  <div class="panel">
+    <ol>
+      <li>Suche die <b>längste zusammenhängende C-Kette</b> → Stammname (z. B. Pentan).</li>
+      <li>Nummeriere die Kette so, dass die <b>Verzweigungen möglichst kleine Nummern</b> bekommen, und schreib die Position vor den Namen (z. B. 3-).</li>
+      <li>Bestimme den <b>Alkylrest</b> (Ast) und seine C-Anzahl: Methyl (1 C), Ethyl (2 C), Propyl (3 C), Butyl (4 C).</li>
+      <li>Gleiche Reste zusammenfassen mit <b>di-, tri-, tetra-</b> und jede Position einzeln angeben (z. B. 2,2-Dimethyl).</li>
+      <li>Verschiedene Reste <b>alphabetisch</b> ordnen (Ethyl vor Methyl). Die Vorsilben di-, tri- zählen dabei nicht.</li>
+    </ol>
+    <div class="bsp"><b>Beispiel</b><span>Kette aus 5 C, am 3. C ein Ast mit 1 C → längste Kette: <b>Pentan</b>, Position: <b>3-</b>, Ast: <b>Methyl</b> → <b>3-Methylpentan</b>.</span></div>
+    <div class="merke"><b>Merke</b><span>Verzweigte KW sind <b>Isomere</b> der unverzweigten mit gleicher C-Anzahl: gleiche Summenformel, andere Struktur. 2-Methylpentan (C<sub>6</sub>H<sub>14</sub>) ist ein Isomer zu Hexan.</span></div>
+  </div>
+
+  <h3>Beispiele aus der Mitschrift</h3>
+  <div class="formeln" id="skelette"></div>
+
+  <h3>Übungsblatt: Verzweigte Kohlenwasserstoffe</h3>
+  <p class="leise">Die Strukturen waren auf dem Blatt gezeichnet, hier stehen die Lösungen. Erst selbst überlegen, dann aufklappen.</p>
+  <div class="aufgaben">
+    <details class="loes"><summary>1. Abgewinkelt gezeichnete Kette mit 8 C</summary><div class="ans"><b>n-Octan</b></div></details>
+    <details class="loes"><summary>2. Struktur 2</summary><div class="ans"><b>4-Propyloctan</b><span>8er-Kette, am C4 ein Ast mit 3 C.</span></div></details>
+    <details class="loes"><summary>3. Struktur mit Methyl- und Ethyl-Ästen</summary><div class="ans"><b>5-Ethyl-2,3,3-trimethylheptan</b></div></details>
+    <details class="loes"><summary>4. Struktur 4</summary><div class="ans"><b>4-Ethyl-3,3-dimethyloctan</b></div></details>
+    <details class="loes"><summary>5. Struktur 5</summary><div class="ans"><b>3,3,5-Triethyl-5-methylheptan</b></div></details>
+    <details class="loes"><summary>6. Struktur 6 (Ast mit 3 C, über das mittlere C gebunden)</summary><div class="ans"><b>3-Methyl-4-(1-methylethyl)heptan</b><span>Früher hieß der Rest „iso-Propyl“, also auch: 4-Isopropyl-3-methylheptan.</span>
+      <div class="korr"><b>Korrigiert</b><span>In der Mitschrift steht „4-(1-Methyl-Ethyl)-3-Methyl-Heptan“. Die Reste müssen aber alphabetisch geordnet sein: „Methyl“ kommt vor „Methylethyl“.</span></div></div></details>
+    <details class="loes"><summary>7. Struktur 7</summary><div class="ans"><b>6-Butyltetradecan</b></div></details>
+    <details class="loes"><summary>8. 2,2,4-Trimethylpentan ist isomer zu: Pentan, 3-Methylheptan, n-Heptan, 2,3-Dimethylheptan oder 2,2,3-Trimethylhexan?</summary><div class="ans"><b>3-Methylheptan</b><span>2,2,4-Trimethylpentan hat 5 + 3 = 8 C. Pentan hat 5 C, n-Heptan 7 C, 3-Methylheptan 8 C, 2,3-Dimethylheptan und 2,2,3-Trimethylhexan je 9 C.</span></div></details>
+    <details class="loes"><summary>9. Zeichne „2,2-Dimethyl-4-ethylheptan“. Ist der Name richtig?</summary><div class="ans"><b>Nein.</b><span>Die Reste müssen alphabetisch geordnet sein, Ethyl vor Methyl: <b>4-Ethyl-2,2-dimethylheptan</b>.</span></div></details>
+    <details class="loes"><summary>10. Zeichne „2-Ethyl-6,6,7-trimethyldecan“. Ist der Name richtig?</summary><div class="ans"><b>Nein.</b><span>Die Ethylgruppe am C2 verlängert die längste Kette auf 11 C. Richtig ist <b>3,7,7,8-Tetramethylundecan</b>.</span>
+      <div class="korr"><b>Korrigiert</b><span>In der Mitschrift steht als Antwort „Ja“. Das stimmt nicht: Ein Ethyl-Ast am C2 ist immer ein Hinweis, dass die Kette länger ist.</span></div></div></details>
+  </div>
+
+  <h3>Arbeitsblatt IUPAC-Nomenklatur</h3>
+  <div class="aufgaben">
+    <details class="loes"><summary>Benenne: 5er-Kette, Ast am C3</summary><div class="ans"><b>3-Methylpentan</b></div></details>
+    <details class="loes"><summary>Benenne: Kette mit 7 C, Äste am C3 und C4</summary><div class="ans"><b>4-Ethyl-3-methylheptan</b></div></details>
+    <details class="loes"><summary>Benenne: drei Striche von einem Punkt aus</summary><div class="ans"><b>2-Methylpropan</b><span>Isomer zu Butan (C<sub>4</sub>H<sub>10</sub>).</span></div></details>
+    <details class="loes"><summary>Benenne: Kette mit zwei Ästen (5er-Kette, Äste an C2 und C3)</summary><div class="ans"><b>2,3-Dimethylpentan</b></div></details>
+    <details class="loes"><summary>Zeichne: 3-Ethyl-2,4-dimethyloctan, 2-Methylpropan, 3,8-Dimethyl-5-propyldecan, 4-Ethyl-2-methylheptan</summary><div class="ans"><span>Vorgehen: zuerst die Hauptkette (Octan = 8 C, Propan = 3 C, Decan = 10 C, Heptan = 7 C) als Zickzack zeichnen, durchnummerieren, dann die Äste an die genannten C-Atome hängen. Übung dazu mit Lösungen: Bereich <b>Übungen</b>, Abschnitt „Name → Skelettformel“.</span></div></details>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="ch" id="alkene">
+  <div class="ch-head"><span class="ch-no">6</span><h2>Alkene C<sub>n</sub>H<sub>2n</sub></h2></div>
+  <div class="tbl panel"><table>
+    <thead><tr><th>Name</th><th>Summenformel</th><th>Halbstrukturformel</th></tr></thead>
+    <tbody>
+      <tr><td>Ethen</td><td class="mono">C<sub>2</sub>H<sub>4</sub></td><td class="mono">CH<sub>2</sub>=CH<sub>2</sub></td></tr>
+      <tr><td>Propen</td><td class="mono">C<sub>3</sub>H<sub>6</sub></td><td class="mono">CH<sub>2</sub>=CH–CH<sub>3</sub></td></tr>
+      <tr><td>But-1-en</td><td class="mono" rowspan="2">C<sub>4</sub>H<sub>8</sub> (Isomere)</td><td class="mono">CH<sub>2</sub>=CH–CH<sub>2</sub>–CH<sub>3</sub></td></tr>
+      <tr><td>But-2-en</td><td class="mono">CH<sub>3</sub>–CH=CH–CH<sub>3</sub></td></tr>
+      <tr><td>Pent-1-en</td><td class="mono" rowspan="2">C<sub>5</sub>H<sub>10</sub> (Isomere)</td><td class="mono">CH<sub>2</sub>=CH–CH<sub>2</sub>–CH<sub>2</sub>–CH<sub>3</sub></td></tr>
+      <tr><td>Pent-2-en</td><td class="mono">CH<sub>3</sub>–CH=CH–CH<sub>2</sub>–CH<sub>3</sub></td></tr>
+      <tr><td>Hex-1-en</td><td class="mono" rowspan="3">C<sub>6</sub>H<sub>12</sub> (Isomere)</td><td class="mono">CH<sub>2</sub>=CH–(CH<sub>2</sub>)<sub>3</sub>–CH<sub>3</sub></td></tr>
+      <tr><td>Hex-2-en</td><td class="mono">CH<sub>3</sub>–CH=CH–(CH<sub>2</sub>)<sub>2</sub>–CH<sub>3</sub></td></tr>
+      <tr><td>Hex-3-en</td><td class="mono">CH<sub>3</sub>–CH<sub>2</sub>–CH=CH–CH<sub>2</sub>–CH<sub>3</sub></td></tr>
+    </tbody>
+  </table></div>
+  <div class="merke"><b>Merke</b><span>Die Zahl im Namen (z. B. But-<b>2</b>-en) gibt an, bei welchem C die Doppelbindung beginnt. Nummeriert wird so, dass die Doppelbindung die kleinste Nummer bekommt. Die Summenformel ändert sich dadurch nicht.</span></div>
+
+  <h3>Eigenschaften von Alkenen</h3>
+  <div class="panel">
+    <ul>
+      <li>Ethen, Propen und Buten sind gasförmig, Penten bis C<sub>15</sub> flüssig, ab C<sub>16</sub> fest.</li>
+      <li><b>hydrophob</b>: Mit Wasser bildet sich eine Phasengrenze, weil Alkene <b>apolar</b> sind (EN-Differenz zwischen C und H kleiner als 0,4).</li>
+      <li>Sie verbrennen wie alle KW zu CO<sub>2</sub> und H<sub>2</sub>O.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="ch" id="alkine">
+  <div class="ch-head"><span class="ch-no">7</span><h2>Alkine C<sub>n</sub>H<sub>2n−2</sub></h2></div>
+  <div class="tbl panel"><table>
+    <thead><tr><th>Name</th><th>Summenformel</th><th>Halbstrukturformel</th></tr></thead>
+    <tbody>
+      <tr><td>Ethin</td><td class="mono">C<sub>2</sub>H<sub>2</sub></td><td class="mono">HC≡CH</td></tr>
+      <tr><td>Propin</td><td class="mono">C<sub>3</sub>H<sub>4</sub></td><td class="mono">HC≡C–CH<sub>3</sub></td></tr>
+      <tr><td>But-1-in</td><td class="mono" rowspan="2">C<sub>4</sub>H<sub>6</sub></td><td class="mono">HC≡C–CH<sub>2</sub>–CH<sub>3</sub></td></tr>
+      <tr><td>But-2-in</td><td class="mono">CH<sub>3</sub>–C≡C–CH<sub>3</sub></td></tr>
+      <tr><td>Oct-1-in</td><td class="mono" rowspan="4">C<sub>8</sub>H<sub>14</sub></td><td class="mono">HC≡C–(CH<sub>2</sub>)<sub>5</sub>–CH<sub>3</sub></td></tr>
+      <tr><td>Oct-2-in</td><td class="mono">CH<sub>3</sub>–C≡C–(CH<sub>2</sub>)<sub>4</sub>–CH<sub>3</sub></td></tr>
+      <tr><td>Oct-3-in</td><td class="mono">CH<sub>3</sub>–CH<sub>2</sub>–C≡C–(CH<sub>2</sub>)<sub>3</sub>–CH<sub>3</sub></td></tr>
+      <tr><td>Oct-4-in</td><td class="mono">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>2</sub>–C≡C–(CH<sub>2</sub>)<sub>2</sub>–CH<sub>3</sub></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Eigenschaften von Alkinen</h3>
+  <div class="panel">
+    <ul>
+      <li><b>hydrophob</b> (apolar).</li>
+      <li>Gasförmig sind Ethin, Propin und auch But-1-in (Siedepunkt etwa 8 °C); bis etwa C<sub>14</sub> flüssig, ab C<sub>15</sub> fest.</li>
+      <li>Gasförmige Alkine wirken <b>betäubend</b> (narkotisch).</li>
+    </ul>
+    <div class="korr"><b>Korrigiert</b><span>In der Mitschrift steht „Butin bis C<sub>14</sub> flüssig“: But-1-in ist bei Raumtemperatur aber noch ein Gas. Und statt „alkoholisierende Wirkung“ ist eine <b>betäubende (narkotische)</b> Wirkung gemeint.</span></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="ch" id="reaktionen">
+  <div class="ch-head"><span class="ch-no">8</span><h2>Reaktionen von Kohlenwasserstoffen</h2></div>
+  <div class="tbl panel"><table>
+    <thead><tr><th>Reaktionstyp</th><th>Was passiert?</th><th>Bei</th></tr></thead>
+    <tbody>
+      <tr><td><b>Addition</b></td><td>etwas kommt dazu, die Mehrfachbindung geht auf</td><td>Alkenen und Alkinen</td></tr>
+      <tr><td><b>Substitution</b></td><td>etwas wird ausgetauscht (H gegen Halogen)</td><td>bei allen, vor allem Alkanen (und Benzol)</td></tr>
+      <tr><td><b>Eliminierung</b></td><td>etwas wird abgespalten („rausgeschmissen“), es entsteht eine Mehrfachbindung</td><td>Alkanen und Alkenen</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Reaktionen von Alkinen</h3>
+  <div class="panel">
+    <p><b>Additionsreaktionen</b>, aber weniger reaktionsfreudig als Doppelbindungen.</p>
+    <p class="gl">H–C≡C–H + H<sub>2</sub> → H<sub>2</sub>C=CH<sub>2</sub></p>
+  </div>
+
+  <h3>Reaktionen von Alkenen</h3>
+  <div class="panel">
+    <p>Viel <b>reaktionsfähiger als Alkane</b>, wegen der Doppelbindung.</p>
+    <p><b>Addition mit Halogenen</b> (elektrophile Addition, läuft spontan, <b>ohne</b> Bildung von HBr):</p>
+    <p class="gl">H<sub>2</sub>C=CH<sub>2</sub> (Ethen) + Br<sub>2</sub> (Brom) → H<sub>2</sub>CBr–CH<sub>2</sub>Br (1,2-Dibromethan)</p>
+    <p class="gl">CH<sub>2</sub>=CH–CH<sub>2</sub>–CH<sub>3</sub> + Cl<sub>2</sub> → CH<sub>2</sub>Cl–CHCl–CH<sub>2</sub>–CH<sub>3</sub> (1,2-Dichlorbutan)</p>
+    <p><b>Addition von Wasserstoff = Hydrierung</b> (mit Katalysator), z. B. bei der Fetthärtung für Margarine:</p>
+    <p class="gl">H<sub>2</sub>C=CH<sub>2</sub> + H<sub>2</sub> —Kat.→ H<sub>3</sub>C–CH<sub>3</sub></p>
+    <p><b>Polymerisation</b>: Viele kleine Moleküle hängen sich zu langen Ketten zusammen → Kunststoffe, z. B. Ethen → Polyethen.</p>
+    <div class="merke"><b>Test</b><span>Ein Alken entfärbt Bromwasser sofort (Addition). Ein Alkan nicht, und Benzol ohne Katalysator auch nicht.</span></div>
+  </div>
+
+  <h3>Substitution von Alkanen mit Halogenen</h3>
+  <div class="panel">
+    <p>Nur mit <b>UV-Licht oder Wärme</b>; dabei entsteht ein Halogenwasserstoff (hier HBr).</p>
+    <p class="gl">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>4</sub>–CH<sub>3</sub> (Hexan) + Br<sub>2</sub> —UV/Wärme→ CH<sub>3</sub>–(CH<sub>2</sub>)<sub>4</sub>–CH<sub>2</sub>Br (1-Bromhexan) + HBr</p>
+  </div>
+
+  <h3>Reaktionen von Alkanen</h3>
+  <div class="panel">
+    <p>Bei niedrigen Temperaturen sind Alkane äußerst reaktionsträge, daher der alte Name <b>Paraffine</b> (lat. <i>parum affinis</i> = wenig reaktionsfreudig).</p>
+    <p><b>Verbrennung</b> bei höheren Temperaturen zu CO<sub>2</sub> und H<sub>2</sub>O. Schwarzer Rauch (Ruß) zeigt, dass zu wenig Sauerstoff da ist.</p>
+    <p class="gl">CH<sub>4</sub> + 2 O<sub>2</sub> → CO<sub>2</sub> + 2 H<sub>2</sub>O</p>
+    <p class="gl">C<sub>5</sub>H<sub>12</sub> + 8 O<sub>2</sub> → 5 CO<sub>2</sub> + 6 H<sub>2</sub>O</p>
+  </div>
+
+  <h3>Technische Verfahren</h3>
+  <div class="panel">
+    <ul>
+      <li><b>Cracken</b>: Beim Erhitzen auf über 800 °C werden lange Moleküle in kleine Bruchstücke gespalten. Hauptprodukt ist Ethen.</li>
+      <li><b>Reformen</b>: Aus unverzweigten KW werden verzweigte KW und Aromaten gemacht. Das ergibt Benzin mit besserer Oktanzahl (OZ).</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="ch" id="arbeitsblatt">
+  <div class="ch-head"><span class="ch-no">9</span><h2>Arbeitsblatt: Reaktionen von KW</h2></div>
+
+  <h3>1. Verbrennung</h3>
+  <p class="leise">Alle Kohlenwasserstoffe verbrennen zu CO<sub>2</sub> und H<sub>2</sub>O. Vorgehen: C ausgleichen → H ausgleichen → O zählen; kommt eine halbe Zahl heraus, alles mal 2.</p>
+  <div class="aufgaben">
+    <details class="loes"><summary>C<sub>2</sub>H<sub>6</sub> (Ethan) + O<sub>2</sub> → CO<sub>2</sub> + H<sub>2</sub>O</summary><div class="ans"><p class="gl">2 C<sub>2</sub>H<sub>6</sub> + 7 O<sub>2</sub> → 4 CO<sub>2</sub> + 6 H<sub>2</sub>O</p></div></details>
+    <details class="loes"><summary>C<sub>3</sub>H<sub>6</sub> (Propen) + O<sub>2</sub> → CO<sub>2</sub> + H<sub>2</sub>O</summary><div class="ans"><p class="gl">2 C<sub>3</sub>H<sub>6</sub> + 9 O<sub>2</sub> → 6 CO<sub>2</sub> + 6 H<sub>2</sub>O</p></div></details>
+    <details class="loes"><summary>C<sub>4</sub>H<sub>6</sub> (Butin) + O<sub>2</sub> → CO<sub>2</sub> + H<sub>2</sub>O</summary><div class="ans"><p class="gl">2 C<sub>4</sub>H<sub>6</sub> + 11 O<sub>2</sub> → 8 CO<sub>2</sub> + 6 H<sub>2</sub>O</p></div></details>
+    <details class="loes"><summary>Abgewinkelte Kette mit 8 C + O<sub>2</sub> → CO<sub>2</sub> + H<sub>2</sub>O</summary><div class="ans"><span>n-Octan, C<sub>8</sub>H<sub>18</sub></span><p class="gl">2 C<sub>8</sub>H<sub>18</sub> + 25 O<sub>2</sub> → 16 CO<sub>2</sub> + 18 H<sub>2</sub>O</p></div></details>
+    <details class="loes"><summary>8er-Kette mit 3er-Ast am C4 + O<sub>2</sub> → CO<sub>2</sub> + H<sub>2</sub>O</summary><div class="ans"><span>4-Propyloctan, C<sub>11</sub>H<sub>24</sub></span><p class="gl">C<sub>11</sub>H<sub>24</sub> + 17 O<sub>2</sub> → 11 CO<sub>2</sub> + 12 H<sub>2</sub>O</p></div></details>
+  </div>
+
+  <h3>2. Substitution</h3>
+  <p class="leise">Ein Kohlenwasserstoff reagiert mit einem Halogen: Ein Halogenatom bindet anstelle eines Wasserstoffs. Als Nebenprodukt entsteht ein Halogenwasserstoff.</p>
+  <div class="aufgaben">
+    <details class="loes"><summary>C<sub>2</sub>H<sub>6</sub> (Ethan) + Cl<sub>2</sub> →</summary><div class="ans"><p class="gl">C<sub>2</sub>H<sub>5</sub>Cl (1-Chlorethan) + HCl</p><span>HCl heißt Chlorwasserstoff, in Wasser gelöst Salzsäure.</span></div></details>
+    <details class="loes"><summary>C<sub>3</sub>H<sub>8</sub> (Propan) + Br<sub>2</sub> →</summary><div class="ans"><p class="gl">C<sub>3</sub>H<sub>7</sub>Br (1-Brompropan) + HBr</p></div></details>
+    <details class="loes"><summary>C<sub>4</sub>H<sub>10</sub> (Butan) + F<sub>2</sub> →</summary><div class="ans"><p class="gl">C<sub>4</sub>H<sub>9</sub>F (1-Fluorbutan) + HF</p><span>HF heißt Fluorwasserstoff, in Wasser gelöst Flusssäure.</span></div></details>
+    <details class="loes"><summary>Octan + I<sub>2</sub> →</summary><div class="ans"><p class="gl">1-Iodoctan + HI</p><span>Das I sitzt am Kettenende (C1).</span></div></details>
+    <details class="loes"><summary>4-Propyloctan + Cl<sub>2</sub> →</summary><div class="ans"><p class="gl">1-Chlor-4-propyloctan + HCl</p><span>Das Cl sitzt am C1.</span></div></details>
+  </div>
+
+  <h3>3. Addition bei Alkenen</h3>
+  <p class="leise">Ein Alken reagiert mit einem Halogen oder Wasserstoff (= Hydrierung): Die Doppelbindung geht auf, und an die frei gewordenen Bindungsstellen hängen sich die Halogen- bzw. Wasserstoffatome.</p>
+  <div class="bsp"><b>Beispiel vom Blatt</b><p class="gl">CH<sub>2</sub>=CH–CH<sub>2</sub>–CH<sub>2</sub>–CH<sub>3</sub> + Cl<sub>2</sub> → CH<sub>2</sub>Cl–CHCl–CH<sub>2</sub>–CH<sub>2</sub>–CH<sub>3</sub></p></div>
+  <div class="aufgaben">
+    <details class="loes"><summary>Pent-2-en + F<sub>2</sub> →</summary><div class="ans"><b>2,3-Difluorpentan</b><span>Die F sitzen an C2 und C3, dort wo die Doppelbindung war.</span></div></details>
+    <details class="loes"><summary>But-1-en + Br<sub>2</sub> →</summary><div class="ans"><b>1,2-Dibrombutan</b></div></details>
+    <details class="loes"><summary>Hept-3-en + I<sub>2</sub> →</summary><div class="ans"><b>3,4-Diiodheptan</b></div></details>
+    <details class="loes"><summary>But-2-en + H<sub>2</sub> →</summary><div class="ans"><b>Butan</b><span>Hydrierung: Aus dem Alken wird das Alkan.</span></div></details>
+  </div>
+
+  <h3>4. Addition bei Alkinen</h3>
+  <p class="leise">Ein Alkin reagiert mit einem Halogen oder Wasserstoff (1 Molekül) zu einem (Halogen-)Alken: Aus der Dreifach- wird eine Doppelbindung, die Endung wird -en.</p>
+  <div class="bsp"><b>Beispiel vom Blatt</b><p class="gl">HC≡C–CH<sub>2</sub>–CH<sub>2</sub>–CH<sub>3</sub> + H<sub>2</sub> → CH<sub>2</sub>=CH–CH<sub>2</sub>–CH<sub>2</sub>–CH<sub>3</sub></p><span>Pent-1-in + H<sub>2</sub> → Pent-1-en</span></div>
+  <div class="korr"><b>Korrigiert</b><span>Auf dem Arbeitsblatt steht im Produkt am Kettenende „C–I“. Das ist ein Druckfehler, richtig ist „C–H“.</span></div>
+  <div class="aufgaben">
+    <details class="loes"><summary>Pent-2-in + F<sub>2</sub> →</summary><div class="ans"><b>2,3-Difluorpent-2-en</b></div></details>
+    <details class="loes"><summary>But-1-in + Br<sub>2</sub> →</summary><div class="ans"><b>1,2-Dibrombut-1-en</b></div></details>
+    <details class="loes"><summary>Hept-3-in + I<sub>2</sub> →</summary><div class="ans"><b>3,4-Diiodhept-3-en</b></div></details>
+    <details class="loes"><summary>But-2-in + H<sub>2</sub> →</summary><div class="ans"><b>But-2-en</b><span>Mit einem zweiten H<sub>2</sub> würde Butan entstehen.</span></div></details>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="ch" id="aromaten">
+  <div class="ch-head"><span class="ch-no">10</span><h2>Aromatische Kohlenwasserstoffe</h2></div>
+  <div class="panel">
+    <p><b>Benzol</b> (C<sub>6</sub>H<sub>6</sub>, heute auch <b>Benzen</b>) ist ein Sechserring. Man zeichnet ihn mit drei abwechselnden Doppelbindungen (Kekulé-Formeln, <b>Kekulé 1865</b>) oder als Sechseck mit Kreis.</p>
+    <ul>
+      <li>Sehr enges System, in dem es wegen der π-Bindungen leicht zu Abstoßungen kommen kann.</li>
+      <li><b>Mesomerie</b>: Die 6 π-Elektronen sind <b>delokalisiert</b>, sie gehören dem ganzen Ring. Die beiden Kekulé-Formeln (verbunden mit ↔) sind nur Grenzformeln: Die Art der Bindung ändert sich nicht, nur die gezeichnete Position der delokalisierten Elektronen.</li>
+    </ul>
+  </div>
+
+  <h3>Hückel-Regel</h3>
+  <div class="panel">
+    <div class="merke"><b>Merke</b><span>Ein ringförmiges System ist <b>aromatisch</b>, wenn die Anzahl x der delokalisierten π-Elektronen die Gleichung <span class="mono"><b>4n + 2 = x</b></span> mit einer <b>ganzen Zahl n</b> erfüllt.</span></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Molekül</th><th>π-Elektronen</th><th>Rechnung</th><th>Ergebnis</th></tr></thead>
+      <tbody>
+        <tr><td>Benzol</td><td>6</td><td class="mono">4n + 2 = 6 → 4n = 4 → n = 1</td><td><b>aromatisch</b></td></tr>
+        <tr><td>Viererring mit 2 Doppelbindungen (Cyclobutadien)</td><td>4</td><td class="mono">4n + 2 = 4 → 4n = 2 → n = 0,5</td><td><b>nicht aromatisch</b></td></tr>
+        <tr><td>Anthracen (drei verbundene Sechsringe)</td><td>14</td><td class="mono">4n + 2 = 14 → 4n = 12 → n = 3</td><td><b>aromatisch</b></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <h3>Reaktionen von Benzol</h3>
+  <div class="panel">
+    <p>Benzol reagiert durch <b>Substitution</b> (der Ring bleibt erhalten) und braucht dafür immer einen <b>Katalysator</b>. Ohne Katalysator: keine Reaktion.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Reaktion</th><th>Gleichung</th><th>Katalysator</th></tr></thead>
+      <tbody>
+        <tr><td><b>Halogenierung</b></td><td>Benzol + Br<sub>2</sub> → Brombenzol + HBr</td><td class="mono">FeCl<sub>3</sub> (oder FeBr<sub>3</sub>)</td></tr>
+        <tr><td><b>Nitrierung</b></td><td>Benzol + HNO<sub>3</sub> → Nitrobenzol (Ring mit NO<sub>2</sub>) + H<sub>2</sub>O</td><td class="mono">H<sub>2</sub>SO<sub>4</sub></td></tr>
+        <tr><td><b>Friedel-Crafts-Alkylierung</b></td><td>Benzol + CH<sub>3</sub>Cl → Methylbenzol (Toluol) + HCl</td><td class="mono">AlCl<sub>3</sub></td></tr>
+      </tbody>
+    </table></div>
+    <p class="leise">Das HBr bei der Halogenierung ist eine Säure, die als Nebenprodukt entsteht.</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="ch" id="korrekturen">
+  <div class="ch-head"><span class="ch-no">11</span><h2>Was in der Mitschrift anders steht</h2></div>
+  <p class="leise">Alle Korrekturen auf einen Blick. Auf dieser Seite und in den anderen Bereichen ist jeweils die richtige Fassung verwendet.</p>
+  <div class="panel"><ol>
+    <li><b>Organische Chemie heute</b>: Chemie der Kohlenstoffverbindungen, nicht nur der Kohlenwasserstoffe.</li>
+    <li><b>Lavoisier 1775</b>: Kohle ist seit der Antike bekannt; Lavoisier hat Kohlenstoff als chemisches Element erkannt.</li>
+    <li><b>Hybridisierung „nur in der 4. Hauptgruppe“</b>: Sie kommt auch bei anderen Elementen vor (z. B. N in Ammoniak, O in Wasser).</li>
+    <li><b>π-Bindung</b>: Sie „springt“ nicht hin und her, ihre Elektronendichte liegt gleichzeitig ober- und unterhalb der Bindungsachse.</li>
+    <li><b>Siedepunkt der Iso-Alkane</b>: niedriger wegen der kleineren Oberfläche (schwächere Van-der-Waals-Kräfte), nicht wegen der Atomradien.</li>
+    <li><b>Aggregatzustände</b>: ungefähre Grenzen (bei Alkanen um C<sub>17</sub>); But-1-in ist bei Raumtemperatur ein Gas (Siedepunkt etwa 8 °C).</li>
+    <li><b>„Alkoholisierende Wirkung“</b> der Alkine: gemeint ist eine betäubende (narkotische) Wirkung.</li>
+    <li><b>Dibromethan</b>: vollständiger Name 1,2-Dibromethan.</li>
+    <li><b>Übungsblatt Aufgabe 6</b>: Reste alphabetisch, also 3-Methyl-4-(1-methylethyl)heptan.</li>
+    <li><b>Übungsblatt Aufgabe 10</b>: „2-Ethyl-6,6,7-trimethyldecan“ ist falsch benannt, richtig ist 3,7,7,8-Tetramethylundecan.</li>
+    <li><b>Arbeitsblatt Reaktionen, Teil 4</b>: Druckfehler „C–I“ im Produkt, richtig ist „C–H“ (Pent-1-in + H<sub>2</sub> → Pent-1-en).</li>
+    <li><b>HCl und HF</b>: Als Gas heißen sie Chlorwasserstoff und Fluorwasserstoff; Salzsäure und Flusssäure sind ihre Lösungen in Wasser.</li>
+    <li><b>Paraffine</b>: von lat. <i>parum affinis</i> = wenig reaktionsfreudig.</li>
+  </ol></div>
+</section>
+
+<footer>Passend dazu: „Einfach erklärt“ (mit Bildern), „Lernkarten“ zum Wiederholen und „Übungen“ zum Rechnen und Benennen.</footer>
+</div>
+
+<script>
+/* Skelettformeln der Beispiele aus der Mitschrift zeichnen.
+   kette(n) = Zickzack mit n C; ast(i, laenge, richtung) hängt an C_i einen Ast an. */
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  // Alle Formeln im gleichen Maßstab: feste Breite, Kette in der Mitte
+  const DX = 40, OBEN = 60, UNTEN = 90, BREITE = 300;
+  function kette(n) {
+    const start = (BREITE - (n - 1) * DX) / 2;
+    const p = [];
+    for (let i = 0; i < n; i++) p.push([start + i * DX, i % 2 ? OBEN : UNTEN]);
+    return p;
+  }
+  function zeichnen(f) {
+    const p = kette(f.n);
+    const s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", `0 0 ${BREITE} 150`);
+    s.setAttribute("class", "sk");
+    s.setAttribute("role", "img");
+    s.setAttribute("aria-label", `Skelettformel ${f.name}`);
+    const add = (tag, at, text) => {
+      const e = document.createElementNS(NS, tag);
+      for (const k in at) e.setAttribute(k, at[k]);
+      if (text) e.textContent = text;
+      s.appendChild(e);
+    };
+    add("polyline", { points: p.map((q) => q.join(",")).join(" "), class: "skel" });
+    // Äste: [Position (1-basiert), Länge in C, seitliche Verschiebung]
+    (f.aeste || []).forEach(([pos, laenge, seite = 0]) => {
+      const [x, y] = p[pos - 1];
+      const hoch = y === OBEN; // an oberen Ecken nach oben, an unteren nach unten
+      const r = hoch ? -1 : 1;
+      let punkte = [[x, y], [x + seite * 22, y + r * 34]];
+      for (let k = 1; k < laenge; k++) {
+        const [lx, ly] = punkte[punkte.length - 1];
+        punkte.push([lx + (k % 2 ? 30 : -30) * (seite || 1), ly + r * 18]);
+      }
+      add("polyline", { points: punkte.map((q) => q.join(",")).join(" "), class: "skel" });
+    });
+    // Nummern innen im Zickzack (Äste zeigen nach außen, so überdeckt nichts)
+    p.forEach(([x, y], i) => add("text", { x, y: y === OBEN ? y + 24 : y - 12, class: "num", "text-anchor": "middle" }, String(i + 1)));
+    return s;
+  }
+  const beispiele = [
+    { name: "3-Methylpentan", info: "C₆H₁₄ · Ast am C3", n: 5, aeste: [[3, 1]] },
+    { name: "2-Methylpentan", info: "C₆H₁₄ · Isomer zu Hexan", n: 5, aeste: [[2, 1]] },
+    { name: "2,4-Dimethylpentan", info: "Äste an C2 und C4", n: 5, aeste: [[2, 1], [4, 1]] },
+    { name: "2,2-Dimethylpentan", info: "zwei Äste am selben C2", n: 5, aeste: [[2, 1, -1], [2, 1, 1]] },
+    { name: "3-Ethylpentan", info: "Ethyl-Ast am C3", n: 5, aeste: [[3, 2]] },
+    { name: "n-Hexan", info: "gerade 6er-Kette", n: 6, aeste: [] },
+    { name: "3-Methylhexan", info: "Ast am C3", n: 6, aeste: [[3, 1]] },
+    { name: "2-Methylpropan", info: "C₄H₁₀ · Isomer zu Butan", n: 3, aeste: [[2, 1]] },
+    { name: "2,3-Dimethylpentan", info: "Äste an C2 und C3", n: 5, aeste: [[2, 1], [3, 1]] },
+    { name: "4-Ethyl-3-methylheptan", info: "Ethyl an C4, Methyl an C3", n: 7, aeste: [[4, 2], [3, 1]] },
+  ];
+  const ziel = document.getElementById("skelette");
+  beispiele.forEach((b) => {
+    const fig = document.createElement("figure");
+    fig.appendChild(zeichnen(b));
+    const cap = document.createElement("figcaption");
+    cap.textContent = b.name;
+    const info = document.createElement("span");
+    info.textContent = b.info;
+    cap.appendChild(info);
+    fig.appendChild(cap);
+    ziel.appendChild(fig);
+  });
+})();
+</script>
+</body>
+</html>

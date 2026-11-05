@@ -11,7 +11,6 @@ export default async function LoginSeite() {
     <main className="zentriert">
       <div className="karte-schmal stapel">
         <div className="stapel" style={{ gap: 6 }}>
-          <span className="tag">Lernseite unserer Klasse</span>
           <h1>
             Sacre<span style={{ color: "var(--accent)" }}>Lernen</span>
           </h1>

@@ -20,7 +20,7 @@ export default function ThemaSchalter({ themaId, sichtbar, ueberschrieben }: { t
       </button>
       {ueberschrieben && (
         <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => setzen(null)} title="Admin-Schalter entfernen">
-          wie meta.json
+          wie Datei
         </button>
       )}
     </div>

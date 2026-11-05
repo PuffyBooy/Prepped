@@ -1,11 +1,10 @@
 import "server-only";
 import { promises as fs } from "node:fs";
-import path from "node:path";
 import { parse } from "node-html-parser";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { tutorFrage } from "@/lib/db/schema";
-import { INHALTE_ORDNER, type Thema } from "@/lib/inhalte";
+import { bereichIndexPfad, type Bereich, type Thema } from "@/lib/inhalte";
 import { heuteInWien } from "@/lib/zeit";
 
 /** Einstellungen für den KI-Tutor aus der .env (mit sinnvollen Standardwerten). */
@@ -21,17 +20,17 @@ export const tutorEinstellungen = {
 /** Wie viel Gesprächsverlauf mitgeschickt wird (ältere Nachrichten fallen weg). */
 export const MAX_NACHRICHTEN = 12;
 export const MAX_FRAGE_LAENGE = 2000;
-const MAX_KONTEXT_ZEICHEN = 60_000;
+const MAX_KONTEXT_ZEICHEN = 100_000;
 
 // Ausgelesener Text pro Datei, damit nicht bei jeder Frage neu geparst wird.
 const textSpeicher = new Map<string, { geaendert: number; text: string }>();
 
 /**
- * Holt den lesbaren Text aus der index.html eines Themas
+ * Holt den lesbaren Text aus der index.html eines Bereichs
  * (ohne Skripte, Styles und HTML-Tags).
  */
-export async function themaTextLesen(thema: Thema): Promise<string> {
-  const datei = path.join(INHALTE_ORDNER, thema.fach, thema.slug, "index.html");
+async function bereichTextLesen(bereich: Bereich): Promise<string> {
+  const datei = bereichIndexPfad(bereich);
   const info = await fs.stat(datei);
   const gemerkt = textSpeicher.get(datei);
   if (gemerkt && gemerkt.geaendert === info.mtimeMs) return gemerkt.text;
@@ -42,35 +41,57 @@ export async function themaTextLesen(thema: Thema): Promise<string> {
     .split("\n")
     .map((zeile) => zeile.replace(/\s+/g, " ").trim())
     .filter(Boolean)
-    .join("\n")
-    .slice(0, MAX_KONTEXT_ZEICHEN);
+    .join("\n");
 
   textSpeicher.set(datei, { geaendert: info.mtimeMs, text });
   return text;
 }
 
-/** Der Systemprompt: so soll sich der Tutor verhalten. */
-export function systemPrompt(thema: Thema, seitenText: string): string {
-  return `Du bist ein geduldiger Nachhilfelehrer auf der Lernseite einer österreichischen Schulklasse. Die Schülerinnen und Schüler bereiten sich auf eine Schularbeit vor und stellen dir Fragen zur Lernseite, die sie gerade offen haben.
+/**
+ * Das ganze Lernmaterial eines Themas: der Text aller Bereiche (Stoff, Lernkarten, Übungen …),
+ * damit der Tutor überall alles weiß. Feste Reihenfolge, damit Anthropic es zwischenspeichern kann.
+ */
+export async function themaMaterialLesen(thema: Thema): Promise<string> {
+  const teile: string[] = [];
+  let laenge = 0;
+  for (const b of thema.bereiche) {
+    const text = await bereichTextLesen(b);
+    const block = `<bereich titel="${b.titel}">\n${text}\n</bereich>`;
+    if (laenge + block.length > MAX_KONTEXT_ZEICHEN) break;
+    teile.push(block);
+    laenge += block.length;
+  }
+  return teile.join("\n\n");
+}
+
+/** Der Systemprompt: so soll sich der Tutor verhalten (gleich für alle Bereiche eines Themas). */
+export function systemPrompt(thema: Thema, material: string): string {
+  return `Du bist ein geduldiger Nachhilfelehrer auf einer Lernseite für Schülerinnen und Schüler in Österreich. Sie bereiten sich auf eine Schularbeit vor und stellen dir Fragen zum Lernmaterial.
 
 So arbeitest du:
 - Antworte immer auf Deutsch, freundlich und ermutigend.
 - Erkläre einfach und Schritt für Schritt, mit kurzen Sätzen und Alltagsbeispielen. Fachbegriffe erklärst du, wenn du sie verwendest.
 - Halte dich kurz: meistens 3 bis 8 Sätze. Lieber am Ende fragen, ob du etwas genauer erklären sollst.
-- Bleib beim Thema der Lernseite und beim Schulstoff dazu. Wenn jemand etwas ganz anderes fragt, sag freundlich, dass du hier nur bei diesem Thema hilfst.
+- Bleib beim Thema und beim Schulstoff dazu. Wenn jemand etwas ganz anderes fragt, sag freundlich, dass du hier nur bei diesem Thema hilfst.
+- Halte dich an das Lernmaterial unten. Wenn dort eine Korrektur oder ein Hinweis zu einer Aussage steht, gilt die korrigierte Fassung.
 - Bei Übungsaufgaben verrätst du nicht gleich die Lösung. Gib zuerst einen Tipp oder stell eine Gegenfrage, die zum nächsten Schritt führt. Die vollständige Lösung zeigst du erst, wenn die Person es selbst versucht hat oder nach einem Tipp ausdrücklich nochmal nach der Lösung fragt. Dann erklärst du den Lösungsweg.
 - Wenn jemand eine eigene Lösung schickt, sag genau, was stimmt und wo der Fehler steckt.
-- Viele Übungen auf der Seite erzeugen zufällige Beispiele. Wenn du nicht weißt, welche Aufgabe gemeint ist, frag nach der genauen Angabe.
+- Viele Übungen erzeugen zufällige Beispiele. Wenn du nicht weißt, welche Aufgabe gemeint ist, frag nach der genauen Angabe.
 - Wenn du dir bei etwas nicht sicher bist, sag das ehrlich, statt zu raten.
 - Frag nie nach persönlichen Daten (Name, Adresse, Schule, Telefonnummer). Wenn jemand welche schreibt, geh nicht darauf ein.
 
 Format: Du schreibst in ein kleines Chatfenster, das nur reinen Text anzeigt. Verwende kein Markdown, also keine Sternchen, keine #-Überschriften und keine Tabellen. Für Aufzählungen beginnst du einfache Zeilen mit „–“ oder „1.“. Chemische Formeln schreibst du mit tiefgestellten Unicode-Ziffern, z. B. CH₄, C₂H₆, H₂O, und Reaktionspfeile als →.
 
-Hier ist der Text der Lernseite „${thema.titel}“, auf der die Person gerade ist. Interaktive Teile (Zeichnungen, Zufallsaufgaben, Knöpfe) sind darin nur als Text zu sehen:
+Hier ist das Lernmaterial zum Thema „${thema.titel}“, aufgeteilt in Bereiche. Interaktive Teile (Zeichnungen, Zufallsaufgaben, Knöpfe) sind darin nur als Text zu sehen:
 
-<lernseite>
-${seitenText}
-</lernseite>`;
+<lernmaterial>
+${material}
+</lernmaterial>`;
+}
+
+/** Kurzer Zusatz: wo die Person gerade ist (ändert sich je Bereich, darum nicht im zwischengespeicherten Teil). */
+export function bereichHinweis(bereich: Bereich): string {
+  return `Die Person ist gerade im Bereich „${bereich.titel}“.`;
 }
 
 /** Wie viele Fragen hat diese Person heute (Wiener Zeit) schon gestellt? */

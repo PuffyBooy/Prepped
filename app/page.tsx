@@ -10,9 +10,8 @@ export default async function Startseite() {
   return (
     <main className="seite">
       <header>
-        <span className="tag">Hallo {nutzer.benutzername}</span>
         <h1>Was lernen wir heute?</h1>
-        <p className="lead">Wähle ein Fach. Die Themen für die aktuelle Schularbeit stehen jeweils ganz oben.</p>
+        <p className="lead">Wähle ein Fach. Die aktuelle Schularbeit steht jeweils ganz oben.</p>
       </header>
 
       {faecher.length === 0 ? (
@@ -20,7 +19,7 @@ export default async function Startseite() {
       ) : (
         <div className="kacheln">
           {faecher.map((fach) => {
-            const aktuell = fach.themen.filter((t) => t.aktuelleSchularbeit && t.sichtbar).length;
+            const aktuell = fach.themen.filter((t) => t.aktuelleSchularbeit && t.sichtbar);
             return (
               <Link key={fach.slug} href={`/${fach.slug}`} className="kachel">
                 <span className="symbol" aria-hidden>
@@ -30,7 +29,11 @@ export default async function Startseite() {
                 <span className="leise klein">
                   {fach.themen.length} {fach.themen.length === 1 ? "Thema" : "Themen"}
                 </span>
-                {aktuell > 0 && <span className="abzeichen">Schularbeit: {aktuell}</span>}
+                {aktuell.map((t) => (
+                  <span key={t.id} className="abzeichen">
+                    Schularbeit: {t.titel}
+                  </span>
+                ))}
               </Link>
             );
           })}

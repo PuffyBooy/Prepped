@@ -65,7 +65,10 @@ export default async function StatistikSeite() {
   ]);
 
   const s = summen[0];
-  const titel = new Map(faecher.flatMap((f) => f.themen.map((t) => [t.id, `${f.name}: ${t.titel}`] as const)));
+  // Bereich-ID → lesbarer Name, z. B. "Chemie: Kohlenwasserstoffe – Lernkarten"
+  const titel = new Map(
+    faecher.flatMap((f) => f.themen.flatMap((t) => t.bereiche.map((b) => [b.id, `${f.name}: ${t.titel} – ${b.titel}`] as const))),
+  );
   const maxAufrufe = Math.max(1, ...proThema.map((t) => t.aufrufe));
 
   // Tabelle Nutzer × Tag aufbauen
@@ -106,7 +109,7 @@ export default async function StatistikSeite() {
       </div>
 
       <section className="panel">
-        <h2>Seitenaufrufe pro Thema</h2>
+        <h2>Seitenaufrufe pro Bereich</h2>
         {proThema.length === 0 ? (
           <p className="leise">Noch keine Aufrufe.</p>
         ) : (
@@ -114,7 +117,7 @@ export default async function StatistikSeite() {
             <table>
               <thead>
                 <tr>
-                  <th>Thema</th>
+                  <th>Bereich</th>
                   <th className="zahl">Aufrufe</th>
                   <th className="zahl">Personen</th>
                   <th style={{ width: "30%" }} />
