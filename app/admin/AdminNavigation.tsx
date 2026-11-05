@@ -1,0 +1,23 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const SEITEN = [
+  { href: "/admin", name: "Statistik" },
+  { href: "/admin/nutzer", name: "Nutzer" },
+  { href: "/admin/themen", name: "Themen" },
+  { href: "/admin/einstellungen", name: "Klassen-Code & Tutor" },
+];
+
+export default function AdminNavigation() {
+  const pfad = usePathname();
+  return (
+    <nav className="admin-nav" aria-label="Admin-Bereich">
+      {SEITEN.map((s) => (
+        <Link key={s.href} href={s.href} className={pfad === s.href ? "aktiv" : undefined}>
+          {s.name}
+        </Link>
+      ))}
+    </nav>
+  );
+}

@@ -1,0 +1,123 @@
+"use server";
+/**
+ * Server-Funktionen für den Admin-Bereich.
+ * JEDE Funktion prüft zuerst mit adminPflicht(), dass wirklich der Admin sie aufruft.
+ */
+import { randomInt } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { z } from "zod";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { themaSichtbarkeit } from "@/lib/db/schema";
+import { klassenCodeSetzen, tageslimitSetzen } from "@/lib/einstellungen";
+import { adminPflicht } from "@/lib/session";
+
+export type Ergebnis = { ok: boolean; text: string; passwort?: string };
+
+async function nichtIchSelbst(userId: string) {
+  const ich = await adminPflicht();
+  if (ich.id === userId) throw new Error("Das geht nicht mit deinem eigenen Account.");
+}
+
+function fehlerText(e: unknown) {
+  return e instanceof Error ? e.message : "Unbekannter Fehler";
+}
+
+export async function nutzerSperren(userId: string): Promise<Ergebnis> {
+  try {
+    await nichtIchSelbst(userId);
+    // banUser meldet den Nutzer auch sofort auf allen Geräten ab
+    await auth.api.banUser({ body: { userId, banReason: "vom Admin gesperrt" }, headers: await headers() });
+    revalidatePath("/admin/nutzer");
+    return { ok: true, text: "Gesperrt." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
+export async function nutzerEntsperren(userId: string): Promise<Ergebnis> {
+  try {
+    await adminPflicht();
+    await auth.api.unbanUser({ body: { userId }, headers: await headers() });
+    revalidatePath("/admin/nutzer");
+    return { ok: true, text: "Entsperrt." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
+export async function nutzerLoeschen(userId: string): Promise<Ergebnis> {
+  try {
+    await nichtIchSelbst(userId);
+    // Seitenaufrufe und Tutor-Fragen bleiben (ohne Namen) für die Gesamtstatistik erhalten.
+    await auth.api.removeUser({ body: { userId }, headers: await headers() });
+    revalidatePath("/admin/nutzer");
+    return { ok: true, text: "Gelöscht." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
+/** Ein gut abtippbares Zufallspasswort, z. B. "kemo-tafu-rila-47". */
+function neuesPasswort() {
+  const k = "bdfghkmnprstvz";
+  const v = "aeiou";
+  const silbe = () => k[randomInt(k.length)] + v[randomInt(v.length)];
+  const wort = () => silbe() + silbe();
+  return `${wort()}-${wort()}-${wort()}-${randomInt(10, 100)}`;
+}
+
+export async function passwortZuruecksetzen(userId: string): Promise<Ergebnis> {
+  try {
+    await adminPflicht();
+    const passwort = neuesPasswort();
+    const h = await headers();
+    await auth.api.setUserPassword({ body: { userId, newPassword: passwort }, headers: h });
+    // alte Sessions beenden, damit sich wirklich nur noch mit dem neuen Passwort einloggen lässt
+    await auth.api.revokeUserSessions({ body: { userId }, headers: h });
+    return { ok: true, text: "Neues Passwort (nur jetzt sichtbar!):", passwort };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
+const codeSchema = z
+  .string()
+  .trim()
+  .min(4, "Der Klassen-Code braucht mindestens 4 Zeichen.")
+  .max(64, "Höchstens 64 Zeichen.");
+
+export async function klassenCodeSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await adminPflicht();
+  const geprueft = codeSchema.safeParse(formular.get("klassenCode"));
+  if (!geprueft.success) return { ok: false, text: geprueft.error.issues[0].message };
+  await klassenCodeSetzen(geprueft.data);
+  revalidatePath("/admin/einstellungen");
+  return { ok: true, text: "Klassen-Code gespeichert. Ab jetzt gilt nur noch der neue Code." };
+}
+
+export async function tageslimitSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await adminPflicht();
+  const geprueft = z.coerce.number().int().min(0).max(1000).safeParse(formular.get("tageslimit"));
+  if (!geprueft.success) return { ok: false, text: "Bitte eine ganze Zahl von 0 bis 1000 eingeben." };
+  await tageslimitSetzen(geprueft.data);
+  revalidatePath("/admin/einstellungen");
+  return { ok: true, text: `Tageslimit ist jetzt ${geprueft.data} Fragen pro Person.` };
+}
+
+/** sichtbar = true/false setzt den Schalter, null löscht ihn (dann gilt wieder meta.json). */
+export async function themaSichtbarSetzen(themaId: string, sichtbar: boolean | null): Promise<void> {
+  await adminPflicht();
+  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(themaId)) return;
+  if (sichtbar === null) {
+    await db.delete(themaSichtbarkeit).where(eq(themaSichtbarkeit.themaId, themaId));
+  } else {
+    await db
+      .insert(themaSichtbarkeit)
+      .values({ themaId, sichtbar })
+      .onConflictDoUpdate({ target: themaSichtbarkeit.themaId, set: { sichtbar, aktualisiertAm: new Date() } });
+  }
+  revalidatePath("/", "layout");
+}

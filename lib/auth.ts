@@ -9,7 +9,6 @@
  * - Login-Limit gegen Brute Force: pro IP-Adresse UND pro Benutzername
  */
 import "server-only";
-import { hash as argonHash, verify as argonVerify } from "@node-rs/argon2";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
@@ -19,23 +18,13 @@ import { adminAc, userAc } from "better-auth/plugins/admin/access";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { authSchema, loginFehlversuch, user } from "@/lib/db/schema";
+import { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, passwortHashen, passwortPruefen } from "@/lib/passwort";
 
-/** Benutzernamen: 3–30 Zeichen, nur Buchstaben a–z, Ziffern, Punkt, Unterstrich, Bindestrich. */
-export const BENUTZERNAME_MUSTER = /^[a-z0-9._-]{3,30}$/;
-export const MIN_PASSWORT_LAENGE = 8;
-
-/** Aus dem Benutzernamen wird eine Platzhalter-Adresse (".invalid" ist eine reservierte Endung, die es nie gibt). */
-export function platzhalterEmail(benutzername: string) {
-  return `${benutzername.toLowerCase()}@nutzer.sacrelernen.invalid`;
-}
+export { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, platzhalterEmail } from "@/lib/passwort";
 
 // Login-Sperre pro Benutzername: nach 5 Fehlversuchen in 15 Minuten ist 15 Minuten Pause.
 const MAX_FEHLVERSUCHE = 5;
 const SPERRZEIT_MINUTEN = 15;
-
-// argon2id-Einstellungen nach OWASP-Empfehlung (19 MiB Speicher, 2 Durchläufe).
-// algorithm 2 = Argon2id (ist auch der Standard der Bibliothek).
-const ARGON_OPTIONEN = { algorithm: 2, memoryCost: 19456, timeCost: 2, parallelism: 1 } as const;
 
 const basisUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 
@@ -66,8 +55,8 @@ export const auth = betterAuth({
     maxPasswordLength: 128,
     autoSignIn: true,
     password: {
-      hash: (passwort) => argonHash(passwort, ARGON_OPTIONEN),
-      verify: ({ hash, password }) => argonVerify(hash, password),
+      hash: passwortHashen,
+      verify: ({ hash, password }) => passwortPruefen(hash, password),
     },
   },
 

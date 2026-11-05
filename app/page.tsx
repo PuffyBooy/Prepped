@@ -1,69 +1,41 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import Link from "next/link";
+import { faecherLesen } from "@/lib/inhalte";
+import { nutzerPflicht } from "@/lib/session";
 
-export default function Home() {
+/** Startseite nach dem Login: eine Kachel pro Fach. */
+export default async function Startseite() {
+  const nutzer = await nutzerPflicht();
+  const faecher = await faecherLesen({ auchUnsichtbare: nutzer.rolle === "admin" });
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="seite">
+      <header>
+        <span className="tag">Hallo {nutzer.benutzername}</span>
+        <h1>Was lernen wir heute?</h1>
+        <p className="lead">Wähle ein Fach. Die Themen für die aktuelle Schularbeit stehen jeweils ganz oben.</p>
+      </header>
+
+      {faecher.length === 0 ? (
+        <p className="panel leise">Hier gibt es noch keine Themen.</p>
+      ) : (
+        <div className="kacheln">
+          {faecher.map((fach) => {
+            const aktuell = fach.themen.filter((t) => t.aktuelleSchularbeit && t.sichtbar).length;
+            return (
+              <Link key={fach.slug} href={`/${fach.slug}`} className="kachel">
+                <span className="symbol" aria-hidden>
+                  {fach.symbol ?? fach.name.charAt(0)}
+                </span>
+                <h2>{fach.name}</h2>
+                <span className="leise klein">
+                  {fach.themen.length} {fach.themen.length === 1 ? "Thema" : "Themen"}
+                </span>
+                {aktuell > 0 && <span className="abzeichen">Schularbeit: {aktuell}</span>}
+              </Link>
+            );
+          })}
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      )}
+    </main>
   );
 }
