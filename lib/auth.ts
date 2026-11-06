@@ -29,7 +29,7 @@ const SPERRZEIT_MINUTEN = 15;
 const basisUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 
 export const auth = betterAuth({
-  appName: "SacreLernen",
+  appName: "Ace It",
   baseURL: basisUrl,
   secret: process.env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "pg", schema: authSchema }),

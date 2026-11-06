@@ -1,5 +1,5 @@
 /*
- * SacreLernen – KLICK-DEMO für GitHub Pages
+ * Ace It – KLICK-DEMO für GitHub Pages
  * ------------------------------------------
  * Ein Nachbau der echten Seite NUR zum Anschauen und Ausprobieren:
  * - kein echter Login (beliebiger Name, mit "admin" sieht man den Admin-Bereich)
@@ -178,7 +178,7 @@
       .join("");
     return `
     <header class="kopf"><div class="kopf-innen">
-      <a href="#/" class="logo" aria-label="Zur Startseite">Sacre<span>Lernen</span></a>
+      <a href="#/" class="logo" aria-label="Zur Startseite">Ace <span>It</span></a>
       <span class="demo-abzeichen" title="Nur zum Anschauen: kein echter Login, Daten nur in deinem Browser, Tutor ohne echte KI">DEMO</span>
       <details class="menue"><summary>Fächer</summary>
         <div class="menue-liste"><a href="#/">Alle Fächer</a><div class="menue-trenner"></div>${fachLinks || '<span class="menue-titel">Noch keine Fächer</span>'}</div>
@@ -208,7 +208,7 @@
   function seiteLogin(fehler = "") {
     return `<main class="zentriert"><div class="karte-schmal stapel">
       <div class="stapel" style="gap:6px">
-        <h1>Sacre<span style="color:var(--accent)">Lernen</span></h1></div>
+        <h1>Ace <span style="color:var(--accent)">It</span></h1></div>
       ${demoHinweis("Gib irgendeinen Benutzernamen und irgendein Passwort ein. Mit dem Namen <b class='mono'>admin</b> siehst du auch den Admin-Bereich. Alles bleibt nur in deinem Browser.")}
       <form class="panel" id="loginFormular">
         <h2>Anmelden</h2>
@@ -656,7 +656,7 @@
         if (teile[0] !== "login") history.replaceState(null, "", "#/login");
         app.innerHTML = seiteLogin(m?.fehler);
       }
-      document.title = "Anmelden · SacreLernen Demo";
+      document.title = "Anmelden · Ace It Demo";
       return;
     }
     if (teile[0] === "login" || teile[0] === "registrieren") {
@@ -665,7 +665,7 @@
     }
 
     let inhalt;
-    let titel = "SacreLernen Demo";
+    let titel = "Ace It Demo";
     let bereich = null;
     let bereichThema = null;
     if (teile[0] === "konto") inhalt = seiteKonto(m);
@@ -674,7 +674,7 @@
         history.replaceState(null, "", "#/");
         return zeichnen();
       }
-      titel = "Admin · SacreLernen Demo";
+      titel = "Admin · Ace It Demo";
       inhalt =
         teile[1] === "nutzer"
           ? seiteAdminNutzer(m)
@@ -688,18 +688,18 @@
       const fach = sichtbareFaecher().find((f) => f.slug === teile[0]);
       if (fach && teile.length === 1) {
         inhalt = seiteFach(fach);
-        titel = `${fach.name} · SacreLernen Demo`;
+        titel = `${fach.name} · Ace It Demo`;
       } else if (fach && teile.length >= 2) {
         const thema = fach.liste.find((t) => t.slug === teile[1]) ?? null;
         if (thema && teile.length === 2) {
           inhalt = seiteThemaUebersicht(fach, thema);
-          titel = `${thema.titel} · SacreLernen Demo`;
+          titel = `${thema.titel} · Ace It Demo`;
         } else if (thema && teile.length === 3) {
           bereich = thema.liste.find((b) => b.slug === teile[2]) ?? null;
           if (bereich) {
             bereichThema = thema;
             inhalt = seiteBereich(fach, thema, bereich);
-            titel = `${bereich.titel} · ${thema.titel} · SacreLernen Demo`;
+            titel = `${bereich.titel} · ${thema.titel} · Ace It Demo`;
           }
         }
       }

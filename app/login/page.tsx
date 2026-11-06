@@ -12,7 +12,7 @@ export default async function LoginSeite() {
       <div className="karte-schmal stapel">
         <div className="stapel" style={{ gap: 6 }}>
           <h1>
-            Sacre<span style={{ color: "var(--accent)" }}>Lernen</span>
+            Ace <span style={{ color: "var(--accent)" }}>It</span>
           </h1>
         </div>
         <LoginFormular />
