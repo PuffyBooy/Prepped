@@ -1,0 +1,64 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { abstandText, pruefungLesen } from "@/lib/pruefungen";
+import { nutzerPflicht } from "@/lib/session";
+import { datumKurz } from "@/lib/zeit";
+
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const p = await pruefungLesen((await params).id, { auchUnsichtbare: true });
+  return { title: p ? `${p.titel} · ${p.fachName}` : "Prüfung" };
+}
+
+/** Eine Prüfung: alle Themen, die drankommen, jeweils mit ihren Bereichen (Stoff, Lernkarten, Übungen …). */
+export default async function PruefungSeite({ params }: Props) {
+  const nutzer = await nutzerPflicht();
+  const p = await pruefungLesen((await params).id, { auchUnsichtbare: nutzer.rolle === "admin" });
+  if (!p) notFound();
+
+  return (
+    <main className="seite">
+      <header className="stapel" style={{ gap: 8 }}>
+        <Link href="/pruefungen" className="knopf geist klein" style={{ justifySelf: "start" }}>
+          ← Alle Prüfungen
+        </Link>
+        <div className="reihe" style={{ gap: 8 }}>
+          <span className="abzeichen">{p.art}</span>
+          <Link href={`/${p.fach}`} className="leise klein">
+            {p.fachName}
+          </Link>
+        </div>
+        <h1>{p.titel}</h1>
+        <p className="lead">
+          {datumKurz(p.datum)} · {abstandText(p.datum)}
+        </p>
+        {p.notiz && <p className="hinweis">{p.notiz}</p>}
+      </header>
+
+      <section className="stapel">
+        <h2>Das kommt dran</h2>
+        {p.themen.length === 0 && <p className="panel leise">Für diese Prüfung sind noch keine Themen ausgewählt.</p>}
+        {p.themen.map((t) => (
+          <section key={t.id} className="thema-karte">
+            <Link href={`/${t.fach}/${t.slug}`} className="thema-karte-kopf">
+              <h3>{t.titel}</h3>
+              {t.beschreibung && <p className="leise">{t.beschreibung}</p>}
+            </Link>
+            {t.bereiche.length > 0 && (
+              <nav className="bereich-chips" aria-label={`Bereiche von ${t.titel}`}>
+                {t.bereiche.map((b) => (
+                  <Link key={b.id} href={`/${t.fach}/${t.slug}/${b.slug}`} className="bereich-chip">
+                    {b.symbol && <span aria-hidden>{b.symbol}</span>}
+                    {b.titel}
+                  </Link>
+                ))}
+              </nav>
+            )}
+          </section>
+        ))}
+      </section>
+    </main>
+  );
+}

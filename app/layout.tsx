@@ -3,7 +3,9 @@ import { Atkinson_Hyperlegible, Bricolage_Grotesque, JetBrains_Mono } from "next
 import { cookies } from "next/headers";
 import Kopfzeile from "@/components/Kopfzeile";
 import { faecherLesen } from "@/lib/inhalte";
+import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerLesen } from "@/lib/session";
+import { datumKurz } from "@/lib/zeit";
 import "./globals.css";
 
 // Die drei Schriften der Vorlagen. Next.js lädt sie beim Bauen herunter und liefert
@@ -34,7 +36,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const dataTheme = thema === "light" || thema === "dark" ? thema : undefined;
 
   const nutzer = await nutzerLesen();
-  const faecher = nutzer ? await faecherLesen({ auchUnsichtbare: nutzer.rolle === "admin" }) : [];
+  const optionen = { auchUnsichtbare: nutzer?.rolle === "admin" };
+  const [faecher, pruefungen] = nutzer ? await Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]) : [[], []];
+  const kommend = aufteilen(pruefungen).kommend.slice(0, 6);
 
   return (
     <html lang="de" data-theme={dataTheme} className={`${bricolage.variable} ${atkinson.variable} ${jetbrains.variable}`}>
@@ -42,7 +46,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {nutzer && (
           <Kopfzeile
             nutzer={nutzer}
-            faecher={faecher.map((f) => ({ slug: f.slug, name: f.name, symbol: f.symbol }))}
+            faecher={faecher.map((f) => ({
+              slug: f.slug,
+              name: f.name,
+              symbol: f.symbol,
+              themen: f.themen.map((t) => ({ slug: t.slug, titel: t.titel })),
+            }))}
+            pruefungen={kommend.map((p) => ({
+              id: p.id,
+              titel: p.titel,
+              artKurz: ART_KURZ[p.art],
+              fachName: p.fachName,
+              datumKurz: datumKurz(p.datum),
+            }))}
             farbmodus={dataTheme ?? "auto"}
           />
         )}

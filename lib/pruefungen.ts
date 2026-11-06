@@ -1,0 +1,165 @@
+import "server-only";
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { asc } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { pruefung } from "@/lib/db/schema";
+import { faecherLesen, INHALTE_ORDNER, type Thema } from "@/lib/inhalte";
+import { heuteInWien } from "@/lib/zeit";
+
+/**
+ * Prüfungen: Schularbeiten, Tests, Stundenwiederholungen …
+ *
+ * Sie kommen aus zwei Quellen, die zusammengeführt werden:
+ *   1. Admin-Bereich → Tabelle "pruefung" in der Datenbank (per Klick anlegen, ohne Deploy)
+ *   2. Datei inhalte/<fach>/pruefungen.json (im Git, wird mit deploy.sh aktualisiert)
+ *
+ * Beispiel pruefungen.json:
+ *   [
+ *     { "art": "Schularbeit", "titel": "1. Schularbeit", "datum": "2026-12-10",
+ *       "themen": ["kohlenwasserstoffe"], "notiz": "Taschenrechner mitnehmen" }
+ *   ]
+ */
+
+export const ARTEN = ["Schularbeit", "Test", "Stundenwiederholung", "Mündliche Prüfung", "Sonstiges"] as const;
+export type Art = (typeof ARTEN)[number];
+
+/** Kurzform für knappe Stellen (Menü, Abzeichen) */
+export const ART_KURZ: Record<Art, string> = {
+  Schularbeit: "SA",
+  Test: "Test",
+  Stundenwiederholung: "SWH",
+  "Mündliche Prüfung": "Mündlich",
+  Sonstiges: "Termin",
+};
+
+export const pruefungSchema = z.object({
+  art: z.enum(ARTEN),
+  titel: z.string().trim().min(1).max(80),
+  datum: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum bitte als JJJJ-MM-TT"),
+  themen: z.array(z.string()).default([]),
+  notiz: z.string().max(500).default(""),
+});
+
+export type Pruefung = {
+  /** "12" für Prüfungen aus dem Admin-Bereich, "d-chemie-0" für Prüfungen aus der Datei */
+  id: string;
+  quelle: "admin" | "datei";
+  /** Datenbank-ID (nur bei quelle = "admin") */
+  dbId: number | null;
+  fach: string;
+  fachName: string;
+  art: Art;
+  titel: string;
+  datum: string;
+  notiz: string;
+  /** Ordnernamen der Themen, wie gespeichert */
+  themenSlugs: string[];
+  /** Die Themen, die es gibt und die der Nutzer sehen darf, in der Reihenfolge des Fachs */
+  themen: Thema[];
+};
+
+type Optionen = { auchUnsichtbare?: boolean };
+
+async function dateiLesen(fach: string): Promise<z.infer<typeof pruefungSchema>[]> {
+  let roh: unknown;
+  try {
+    roh = JSON.parse(await fs.readFile(path.join(INHALTE_ORDNER, fach, "pruefungen.json"), "utf8"));
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") console.warn(`[pruefungen] ${fach}/pruefungen.json ist fehlerhaft:`, e);
+    return [];
+  }
+  if (!Array.isArray(roh)) {
+    console.warn(`[pruefungen] ${fach}/pruefungen.json muss eine Liste [ … ] sein`);
+    return [];
+  }
+  return roh.flatMap((eintrag, i) => {
+    const g = pruefungSchema.safeParse(eintrag);
+    if (!g.success) {
+      console.warn(`[pruefungen] ${fach}/pruefungen.json, Eintrag ${i + 1} ist fehlerhaft:`, g.error.issues);
+      return [];
+    }
+    return [g.data];
+  });
+}
+
+/** Alle Prüfungen aller Fächer (Datei + Admin), nach Datum sortiert (nächste zuerst). */
+export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung[]> {
+  // Alle Fächer mit allen Themen (für Admin) bzw. nur den sichtbaren (für Mitglieder)
+  const faecher = await faecherLesen(optionen);
+  const fachMap = new Map(faecher.map((f) => [f.slug, f]));
+
+  function aufloesen(fach: string, slugs: string[]): Thema[] {
+    const f = fachMap.get(fach);
+    if (!f) return [];
+    const gewaehlt = new Set(slugs);
+    return f.themen.filter((t) => gewaehlt.has(t.slug)); // Reihenfolge wie im Fach
+  }
+
+  const liste: Pruefung[] = [];
+
+  for (const f of faecher) {
+    (await dateiLesen(f.slug)).forEach((p, i) =>
+      liste.push({
+        id: `d-${f.slug}-${i}`,
+        quelle: "datei",
+        dbId: null,
+        fach: f.slug,
+        fachName: f.name,
+        art: p.art,
+        titel: p.titel,
+        datum: p.datum,
+        notiz: p.notiz,
+        themenSlugs: p.themen,
+        themen: aufloesen(f.slug, p.themen),
+      }),
+    );
+  }
+
+  const zeilen = await db.select().from(pruefung).orderBy(asc(pruefung.datum));
+  for (const z of zeilen) {
+    const f = fachMap.get(z.fach);
+    if (!f && !optionen.auchUnsichtbare) continue; // Fach gibt es (für Mitglieder) nicht
+    const art = (ARTEN as readonly string[]).includes(z.art) ? (z.art as Art) : "Sonstiges";
+    liste.push({
+      id: String(z.id),
+      quelle: "admin",
+      dbId: z.id,
+      fach: z.fach,
+      fachName: f?.name ?? z.fach,
+      art,
+      titel: z.titel,
+      datum: z.datum,
+      notiz: z.notiz,
+      themenSlugs: z.themen,
+      themen: aufloesen(z.fach, z.themen),
+    });
+  }
+
+  return liste.sort((a, b) => (a.datum !== b.datum ? (a.datum < b.datum ? -1 : 1) : a.titel.localeCompare(b.titel, "de")));
+}
+
+/** Teilt in kommende (ab heute, nächste zuerst) und frühere (neueste zuerst). */
+export function aufteilen(liste: Pruefung[]): { kommend: Pruefung[]; frueher: Pruefung[] } {
+  const heute = heuteInWien();
+  return {
+    kommend: liste.filter((p) => p.datum >= heute),
+    frueher: liste.filter((p) => p.datum < heute).reverse(),
+  };
+}
+
+export async function pruefungLesen(id: string, optionen: Optionen = {}): Promise<Pruefung | null> {
+  return (await pruefungenLesen(optionen)).find((p) => p.id === id) ?? null;
+}
+
+/** "heute", "morgen", "in 5 Tagen", "vor 3 Tagen" */
+export function abstandText(datum: string): string {
+  const heute = new Date(heuteInWien() + "T00:00:00Z").getTime();
+  const tag = new Date(datum + "T00:00:00Z").getTime();
+  const tage = Math.round((tag - heute) / 86_400_000);
+  if (tage === 0) return "heute";
+  if (tage === 1) return "morgen";
+  if (tage === -1) return "gestern";
+  return tage > 0 ? `in ${tage} Tagen` : `vor ${-tage} Tagen`;
+}

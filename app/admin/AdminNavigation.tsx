@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 const SEITEN = [
   { href: "/admin", name: "Statistik" },
   { href: "/admin/nutzer", name: "Nutzer" },
+  { href: "/admin/pruefungen", name: "Prüfungen" },
   { href: "/admin/themen", name: "Themen" },
   { href: "/admin/einstellungen", name: "Klassen-Code & Tutor" },
 ];

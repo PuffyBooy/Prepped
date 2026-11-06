@@ -10,8 +10,10 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { themaSichtbarkeit } from "@/lib/db/schema";
+import { pruefung, themaSichtbarkeit } from "@/lib/db/schema";
 import { klassenCodeSetzen, tageslimitSetzen } from "@/lib/einstellungen";
+import { faecherLesen } from "@/lib/inhalte";
+import { pruefungSchema } from "@/lib/pruefungen";
 import { adminPflicht } from "@/lib/session";
 
 export type Ergebnis = { ok: boolean; text: string; passwort?: string };
@@ -121,4 +123,54 @@ export async function themaSichtbarSetzen(themaId: string, sichtbar: boolean | n
       .onConflictDoUpdate({ target: themaSichtbarkeit.themaId, set: { sichtbar, aktualisiertAm: new Date() } });
   }
   revalidatePath("/", "layout");
+}
+
+/**
+ * Prüfung anlegen oder ändern (Formular im Admin-Bereich).
+ * Mit Feld "id" wird eine bestehende Prüfung geändert, sonst eine neue angelegt.
+ */
+export async function pruefungSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await adminPflicht();
+  const fach = String(formular.get("fach") ?? "");
+  const geprueft = pruefungSchema.safeParse({
+    art: formular.get("art"),
+    titel: formular.get("titel"),
+    datum: formular.get("datum"),
+    themen: formular.getAll("themen").map(String),
+    notiz: String(formular.get("notiz") ?? "").trim(),
+  });
+  if (!geprueft.success) {
+    const feld = geprueft.error.issues[0]?.path[0];
+    const texte: Record<string, string> = {
+      art: "Bitte eine Art auswählen.",
+      titel: "Bitte einen Titel eingeben (höchstens 80 Zeichen).",
+      datum: "Bitte ein gültiges Datum wählen.",
+      notiz: "Die Notiz ist zu lang (höchstens 500 Zeichen).",
+    };
+    return { ok: false, text: texte[String(feld)] ?? "Bitte prüfe deine Eingaben." };
+  }
+  // Fach und Themen müssen es wirklich geben
+  const f = (await faecherLesen({ auchUnsichtbare: true })).find((x) => x.slug === fach);
+  if (!f) return { ok: false, text: "Bitte ein Fach auswählen." };
+  const erlaubt = new Set(f.themen.map((t) => t.slug));
+  const themen = [...new Set(geprueft.data.themen)].filter((t) => erlaubt.has(t));
+  const werte = { fach, art: geprueft.data.art, titel: geprueft.data.titel, datum: geprueft.data.datum, notiz: geprueft.data.notiz, themen };
+
+  const id = Number.parseInt(String(formular.get("id") ?? ""), 10);
+  if (Number.isInteger(id) && id > 0) {
+    const geaendert = await db.update(pruefung).set(werte).where(eq(pruefung.id, id)).returning({ id: pruefung.id });
+    if (geaendert.length === 0) return { ok: false, text: "Diese Prüfung gibt es nicht mehr." };
+  } else {
+    await db.insert(pruefung).values(werte);
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, text: `Gespeichert: ${werte.titel} (${f.name}) mit ${themen.length} ${themen.length === 1 ? "Thema" : "Themen"}.` };
+}
+
+export async function pruefungLoeschen(id: number): Promise<Ergebnis> {
+  await adminPflicht();
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, text: "Ungültige Prüfung." };
+  await db.delete(pruefung).where(eq(pruefung.id, id));
+  revalidatePath("/", "layout");
+  return { ok: true, text: "Gelöscht." };
 }

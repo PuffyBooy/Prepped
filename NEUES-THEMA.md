@@ -6,8 +6,9 @@ Die Inhalte haben drei Ebenen. Am Code musst du nichts ändern, nur Ordner anleg
 inhalte/
 └── chemie/                         ← FACH
     ├── fach.json                   ← Name des Fachs (nur einmal pro Fach)
-    └── kohlenwasserstoffe/         ← THEMA, z. B. eine Schularbeit
-        ├── thema.json              ← Titel, Datum, „aktuelle Schularbeit“ …
+    ├── pruefungen.json             ← (optional) Schularbeiten, Tests … – siehe unten
+    └── kohlenwasserstoffe/         ← THEMA, z. B. ein Kapitel
+        ├── thema.json              ← Titel, Datum (= Reihenfolge), Beschreibung …
         ├── stoff/                  ← BEREICH
         │   ├── index.html          ← die fertige HTML-Seite
         │   └── meta.json           ← Titel, Beschreibung, Reihenfolge
@@ -20,7 +21,8 @@ inhalte/
 ```
 
 Auf der Seite sieht das so aus: **Chemie → Kohlenwasserstoffe → Lernkarten**.
-Die aktuelle Schularbeit steht im Fach groß oben, darunter die früheren Themen.
+Im Fach stehen die Themen nach Datum sortiert, so wie sie im Unterricht kommen. Welche Themen zu
+welcher Schularbeit oder welchem Test gehören, legst du als **Prüfung** fest (siehe [Prüfungen](#prüfungen-schularbeit-test-stundenwiederholung-)).
 
 ## Schritt für Schritt
 
@@ -46,7 +48,7 @@ Regeln für **alle** Ordnernamen (Fach, Thema, Bereich):
 - nur **Kleinbuchstaben a–z, Ziffern und Bindestriche**: `alkohole`, `lineare-funktionen`, `stoff`
 - **keine** Umlaute, Leerzeichen oder Großbuchstaben (statt `Übungen` → `uebungen`)
 - Diese Namen sind für die Seite selbst reserviert und gehen **nicht** als Fach:
-  `admin`, `api`, `konto`, `login`, `registrieren`
+  `admin`, `api`, `konto`, `login`, `registrieren`, `pruefungen`, `suche`
 
 ### 3. `thema.json` ins Thema-Ordner
 
@@ -56,7 +58,6 @@ Regeln für **alle** Ordnernamen (Fach, Thema, Bereich):
   "datum": "2026-12-01",
   "beschreibung": "Ethanol & Co.: Aufbau, Namen und Eigenschaften.",
   "sichtbar": true,
-  "aktuelleSchularbeit": true,
   "demo": false
 }
 ```
@@ -64,10 +65,9 @@ Regeln für **alle** Ordnernamen (Fach, Thema, Bereich):
 | Feld | Bedeutung |
 |---|---|
 | `titel` | Name des Themas, z. B. der Stoff der Schularbeit. |
-| `datum` | Format `JJJJ-MM-TT`. Neuere Themen stehen weiter oben. |
+| `datum` | Format `JJJJ-MM-TT`, am besten der Tag, an dem ihr das Thema angefangen habt. Die Themen werden danach sortiert: **so wie sie im Unterricht kommen** (ältestes zuerst, nummeriert 1, 2, 3 …). |
 | `beschreibung` | Ein, zwei Sätze (darf leer sein: `""`). |
 | `sichtbar` | `false` = nur du als Admin siehst es (gut für Entwürfe). Im Admin-Bereich umschaltbar. |
-| `aktuelleSchularbeit` | `true` = steht im Fach ganz oben, groß und orange markiert. Nach der Schularbeit auf `false` setzen, dann rutscht es zu „Frühere Themen“. |
 | `demo` | *(optional)* `true` = das Thema erscheint auch in der **öffentlichen** Klick-Demo auf GitHub Pages, die jeder im Internet sehen kann. Weglassen oder `false` = nur auf der echten Seite mit Login. |
 
 ### 4. `meta.json` in jeden Bereich-Ordner
@@ -133,6 +133,54 @@ Dann auf dem Server:
 cd ~/SacreLernen && bash scripts/deploy.sh
 ```
 
+## Prüfungen (Schularbeit, Test, Stundenwiederholung …)
+
+Welche Themen zu einer Prüfung kommen, legst du **nicht** in `thema.json` fest, sondern als
+eigene Prüfung. Die erscheint dann oben im Menü „Prüfungen“, auf der Startseite und im Fach,
+mit Countdown („in 5 Tagen“) und Links zu allen Themen, die drankommen.
+
+**Weg 1 – im Admin-Bereich (am einfachsten, kein Deploy nötig):**
+Admin → **Prüfungen** → Fach, Art, Titel und Datum wählen, Themen anhaken, speichern.
+Bearbeiten und Löschen gehen dort auch.
+
+**Weg 2 – als Datei im Git:** `inhalte/<fach>/pruefungen.json`, z. B. `inhalte/chemie/pruefungen.json`:
+
+```json
+[
+  {
+    "art": "Schularbeit",
+    "titel": "1. Schularbeit",
+    "datum": "2026-12-10",
+    "themen": ["kohlenwasserstoffe", "alkohole"],
+    "notiz": "Taschenrechner mitnehmen"
+  },
+  {
+    "art": "Test",
+    "titel": "Test Alkane",
+    "datum": "2026-11-20",
+    "themen": ["kohlenwasserstoffe"]
+  }
+]
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `art` | Eine von: `Schularbeit`, `Test`, `Stundenwiederholung`, `Mündliche Prüfung`, `Sonstiges`. |
+| `titel` | Name, max. 80 Zeichen. |
+| `datum` | `JJJJ-MM-TT`. Ab dem Tag danach steht sie unter „Frühere Prüfungen“. |
+| `themen` | Ordnernamen der Themen in diesem Fach (optional). Unbekannte Namen werden ignoriert. |
+| `notiz` | *(optional)* Kurzer Hinweis, max. 500 Zeichen. |
+
+Prüfungen aus der Datei siehst du im Admin mit dem Abzeichen „aus Datei“; geändert werden sie in
+der Datei (danach `deploy.sh`). Ein Tippfehler in der Datei? Dann steht in
+`docker compose logs app | grep pruefungen`, welcher Eintrag nicht passt.
+
+## Suche
+
+Die Suche oben (am Handy: Lupe) durchsucht Fächer, Themen, Bereiche, Prüfungen **und den Text
+aller Bereiche**. Groß/klein und Umlaute sind egal („huckel“ findet „Hückel“). Bei mehreren
+Wörtern müssen alle vorkommen. Neue Themen sind nach `deploy.sh` sofort suchbar.
+
 ## Der KI-Tutor
 
 Der Tutor kennt auf jeder Seite das **ganze Thema**: den Text aller Bereiche (Stoff, Lernkarten,
@@ -141,6 +189,6 @@ sieht er nicht. Darum ist es gut, wenn der Stoff auch als normaler Text in einer
 
 ## Ändern oder entfernen
 
-- **Ändern:** `index.html`, `thema.json` oder `meta.json` bearbeiten, committen, `deploy.sh`.
+- **Ändern:** `index.html`, `thema.json`, `meta.json` oder `pruefungen.json` bearbeiten, committen, `deploy.sh`.
 - **Kurz verstecken:** im Admin-Bereich unter „Themen“ (geht für ganze Themen und einzelne Bereiche, kein Deploy nötig).
 - **Ganz entfernen:** Ordner löschen, committen, `deploy.sh`. Die alten Aufrufe bleiben in der Statistik.

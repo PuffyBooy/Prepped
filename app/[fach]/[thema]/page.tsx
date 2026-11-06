@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fachLesen, themaLesen } from "@/lib/inhalte";
+import { abstandText, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 
@@ -13,13 +14,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: t?.titel ?? "Thema" };
 }
 
-/** Ein Thema (z. B. eine Schularbeit) mit seinen Bereichen als Kacheln. */
+/** Ein Thema mit seinen Bereichen als Kacheln und den Prüfungen, in denen es drankommt. */
 export default async function ThemaSeite({ params }: Props) {
   const nutzer = await nutzerPflicht();
   const { fach: fachSlug, thema: themaSlug } = await params;
   const fach = await fachLesen(fachSlug);
   const thema = fach ? await themaLesen(fach.slug, themaSlug, { auchUnsichtbare: nutzer.rolle === "admin" }) : null;
   if (!fach || !thema) notFound();
+  const { kommend } = aufteilen(
+    (await pruefungenLesen({ auchUnsichtbare: nutzer.rolle === "admin" })).filter((p) => p.themen.some((t) => t.id === thema.id)),
+  );
 
   return (
     <main className="seite">
@@ -28,7 +32,11 @@ export default async function ThemaSeite({ params }: Props) {
           ← {fach.name}
         </Link>
         <div className="reihe" style={{ gap: 8 }}>
-          {thema.aktuelleSchularbeit && <span className="abzeichen">Aktuelle Schularbeit</span>}
+          {kommend.map((p) => (
+            <Link key={p.id} href={`/pruefungen/${p.id}`} className="abzeichen" style={{ textDecoration: "none" }}>
+              {p.titel}: {datumKurz(p.datum)} ({abstandText(p.datum)})
+            </Link>
+          ))}
           {!thema.sichtbar && <span className="abzeichen grau">unsichtbar (nur Admin)</span>}
           <span className="leise klein mono">{datumKurz(thema.datum)}</span>
         </div>
