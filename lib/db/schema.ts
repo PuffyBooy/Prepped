@@ -14,6 +14,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   serial,
   text,
@@ -173,6 +174,26 @@ export const loginFehlversuch = pgTable(
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
   (t) => [index("login_fehlversuch_name_idx").on(t.benutzername, t.erstelltAm)],
+);
+
+/**
+ * Prüfungen (Schularbeit, Test, Stundenwiederholung …), die der Admin im Admin-Bereich anlegt.
+ * Zusätzlich können Prüfungen auch in inhalte/<fach>/pruefungen.json stehen (siehe lib/pruefungen.ts).
+ * "themen" sind die Ordnernamen der Themen im Fach, z. B. ["kohlenwasserstoffe"].
+ */
+export const pruefung = pgTable(
+  "pruefung",
+  {
+    id: serial("id").primaryKey(),
+    fach: text("fach").notNull(),
+    art: text("art").notNull(),
+    titel: text("titel").notNull(),
+    datum: date("datum", { mode: "string" }).notNull(),
+    themen: jsonb("themen").$type<string[]>().notNull().default([]),
+    notiz: text("notiz").notNull().default(""),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("pruefung_datum_idx").on(t.datum)],
 );
 
 export const authSchema = { user, session, account, verification, rateLimit };

@@ -67,16 +67,30 @@
       fragen,
       sichtbar: {},
       klassenCode: "demo",
+      pruefungen: beispielPruefungen(),
       tageslimit: 20,
       angemeldet: null,
       chats: {},
     };
   }
 
+  /** Zwei Beispiel-Prüfungen relativ zu heute, damit sie immer "kommend" sind */
+  function beispielPruefungen() {
+    const inTagen = (n) => heute(new Date(Date.now() + n * 864e5));
+    return [
+      { id: "b1", fach: "mathe", art: "Test", titel: "Test Prozente", datum: inTagen(5), themen: ["prozentrechnung"], notiz: "" },
+      { id: "b2", fach: "mathe", art: "Schularbeit", titel: "1. Schularbeit", datum: inTagen(14), themen: ["prozentrechnung"], notiz: "Taschenrechner mitnehmen" },
+    ];
+  }
+
   function laden(bereiche) {
     try {
       const roh = localStorage.getItem(SPEICHER);
-      if (roh) return JSON.parse(roh);
+      if (roh) {
+        const z = JSON.parse(roh);
+        if (!Array.isArray(z.pruefungen)) z.pruefungen = beispielPruefungen(); // ältere gespeicherte Demo-Daten
+        return z;
+      }
     } catch {
       speicherOk = false;
     }
@@ -117,22 +131,45 @@
     return fach.themen
       .map((t) => ({ ...t, liste: t.bereiche.filter((b) => auchUnsichtbare || themaSichtbar(b)) }))
       .filter((t) => auchUnsichtbare || (themaSichtbar(t) && t.liste.length > 0))
-      .sort((a, b) =>
-        a.aktuelleSchularbeit !== b.aktuelleSchularbeit
-          ? a.aktuelleSchularbeit
-            ? -1
-            : 1
-          : a.datum !== b.datum
-            ? a.datum < b.datum
-              ? 1
-              : -1
-            : a.titel.localeCompare(b.titel, "de"),
-      );
+      .sort((a, b) => (a.datum !== b.datum ? (a.datum < b.datum ? -1 : 1) : a.titel.localeCompare(b.titel, "de")));
   }
   function sichtbareFaecher() {
     return faecher
       .map((f) => ({ ...f, liste: themenVon(f, { auchUnsichtbare: istAdmin() }) }))
       .filter((f) => f.liste.length > 0);
+  }
+
+  /* ---------------- Prüfungen ---------------- */
+
+  const ARTEN = ["Schularbeit", "Test", "Stundenwiederholung", "Mündliche Prüfung", "Sonstiges"];
+  const ART_KURZ = { Schularbeit: "SA", Test: "Test", Stundenwiederholung: "SWH", "Mündliche Prüfung": "Mündlich", Sonstiges: "Termin" };
+  /** Prüfungen mit aufgelösten (sichtbaren) Themen, nach Datum sortiert */
+  function pruefungenAlle() {
+    const faecherMap = new Map(sichtbareFaecher().map((f) => [f.slug, f]));
+    return zustand.pruefungen
+      .map((p) => {
+        const f = faecherMap.get(p.fach);
+        return { ...p, fachName: f?.name ?? p.fach, themenListe: f ? f.liste.filter((t) => p.themen.includes(t.slug)) : [] };
+      })
+      .sort((a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0));
+  }
+  const kommendePruefungen = () => pruefungenAlle().filter((p) => p.datum >= heute());
+  const fruehere = () => pruefungenAlle().filter((p) => p.datum < heute()).reverse();
+  function abstand(datum) {
+    const t = Math.round((new Date(datum + "T00:00:00Z") - new Date(heute() + "T00:00:00Z")) / 864e5);
+    return t === 0 ? "heute" : t === 1 ? "morgen" : t === -1 ? "gestern" : t > 0 ? `in ${t} Tagen` : `vor ${-t} Tagen`;
+  }
+  function pruefungKarte(p, { mitFach = false, vorbei = false } = {}) {
+    const chips = p.themenListe.map((t) => `<a href="#/${esc(p.fach)}/${esc(t.slug)}" class="bereich-chip">${esc(t.titel)}</a>`).join("");
+    return `<section class="pruefung-karte${vorbei ? " vorbei" : ""}">
+      <a href="#/pruefungen/${esc(p.id)}" class="pruefung-kopf">
+        <div class="reihe" style="gap:8px"><span class="abzeichen art-${p.art === "Schularbeit" ? "sa" : "test"}">${esc(p.art)}</span>
+          <span class="mono klein">${datumKurz(p.datum)} · ${abstand(p.datum)}</span></div>
+        <h3>${mitFach ? `<span class="leise">${esc(p.fachName)}: </span>` : ""}${esc(p.titel)}</h3>
+        ${p.notiz ? `<p class="leise klein">${esc(p.notiz)}</p>` : ""}
+      </a>
+      ${chips ? `<nav class="bereich-chips">${chips}</nav>` : '<p class="leise klein" style="padding:0 18px 14px">Noch keine Themen ausgewählt.</p>'}
+    </section>`;
   }
 
   /* ---------------- Hell / Dunkel ---------------- */
@@ -171,19 +208,41 @@
 
   /* ---------------- Bausteine ---------------- */
 
+  const SUCHE_SVG =
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
+
   function kopfzeile() {
     const n = zustand.angemeldet;
-    const fachLinks = sichtbareFaecher()
-      .map((f) => `<a href="#/${esc(f.slug)}">${f.symbol ? esc(f.symbol) + "  " : ""}${esc(f.name)}</a>`)
+    const kommend = kommendePruefungen().slice(0, 6);
+    const pListe =
+      (kommend.length ? "" : '<span class="menue-titel">Keine Prüfung in Sicht</span>') +
+      kommend
+        .map((p) => `<a href="#/pruefungen/${esc(p.id)}" class="menue-zweizeilig"><span>${esc(p.fachName)}: ${esc(p.titel)}</span><small>${ART_KURZ[p.art] || p.art} · ${datumKurz(p.datum)}</small></a>`)
+        .join("") +
+      '<a href="#/pruefungen" class="menue-mehr">Alle Prüfungen →</a>';
+    const fListe = sichtbareFaecher()
+      .map(
+        (f) => `<div class="menue-gruppe"><a href="#/${esc(f.slug)}" class="menue-fach">${f.symbol ? esc(f.symbol) + "  " : ""}${esc(f.name)}</a>${f.liste
+          .map((t) => `<a href="#/${esc(f.slug)}/${esc(t.slug)}" class="menue-thema">${esc(t.titel)}</a>`)
+          .join("")}</div>`,
+      )
       .join("");
     return `
     <header class="kopf"><div class="kopf-innen">
       <a href="#/" class="logo" aria-label="Zur Startseite">Ace <span>It</span></a>
       <span class="demo-abzeichen" title="Nur zum Anschauen: kein echter Login, Daten nur in deinem Browser, Tutor ohne echte KI">DEMO</span>
-      <details class="menue"><summary>Fächer</summary>
-        <div class="menue-liste"><a href="#/">Alle Fächer</a><div class="menue-trenner"></div>${fachLinks || '<span class="menue-titel">Noch keine Fächer</span>'}</div>
-      </details>
+      <nav class="kopf-nav nur-breit" aria-label="Hauptmenü">
+        <details class="menue"><summary>Prüfungen</summary><div class="menue-liste breit">${pListe}</div></details>
+        <details class="menue"><summary>Fächer</summary><div class="menue-liste breit"><a href="#/">Alle Fächer</a><div class="menue-trenner"></div>${fListe || '<span class="menue-titel">Noch keine Fächer</span>'}</div></details>
+      </nav>
+      <div class="nur-schmal">
+        <details class="menue"><summary aria-label="Menü: Prüfungen und Fächer">Menü</summary><div class="menue-liste breit">
+          <span class="menue-titel">Nächste Prüfungen</span>${pListe}<div class="menue-trenner"></div><span class="menue-titel">Fächer und Themen</span>${fListe}
+        </div></details>
+      </div>
       <div class="kopf-abstand"></div>
+      <form id="suchFormular" role="search" class="kopf-suche nur-breit">${SUCHE_SVG}<input type="search" name="q" placeholder="Suchen …" aria-label="Suchen"></form>
+      <a href="#/suche" class="rund nur-schmal" aria-label="Suchen" title="Suchen">${SUCHE_SVG}</a>
       <button type="button" class="rund" id="farbmodus" title="Farben: ${MODUS_NAME[farbmodus()]} (klicken zum Wechseln)" aria-label="Farbmodus wechseln">${symbol(farbmodus())}</button>
       <details class="menue"><summary aria-label="Konto: ${esc(n.name)}"><span class="mono konto-name">${esc(n.name)}</span>${PERSON}</summary>
         <div class="menue-liste rechts">
@@ -248,49 +307,97 @@
 
   function seiteStart() {
     const liste = sichtbareFaecher();
+    const kommend = kommendePruefungen();
     const kacheln = liste
       .map((f) => {
-        const aktuell = f.liste.filter((t) => t.aktuelleSchularbeit && themaSichtbar(t));
+        const naechste = kommend.find((p) => p.fach === f.slug);
         return `<a href="#/${esc(f.slug)}" class="kachel">
           <span class="symbol" aria-hidden="true">${esc(f.symbol || f.name.charAt(0))}</span>
           <h2>${esc(f.name)}</h2>
           <span class="leise klein">${f.liste.length} ${f.liste.length === 1 ? "Thema" : "Themen"}</span>
-          ${aktuell.map((t) => `<span class="abzeichen">Schularbeit: ${esc(t.titel)}</span>`).join("")}</a>`;
+          ${naechste ? `<span class="abzeichen">${ART_KURZ[naechste.art] || naechste.art}: ${datumKurz(naechste.datum)}</span>` : ""}</a>`;
       })
       .join("");
     return `<main class="seite">
       <header><h1>Was lernen wir heute?</h1>
-        <p class="lead">Wähle ein Fach. Die aktuelle Schularbeit steht jeweils ganz oben.</p></header>
-      ${liste.length ? `<div class="kacheln">${kacheln}</div>` : '<p class="panel leise">Hier gibt es noch keine Themen.</p>'}
+        <p class="lead">Die nächsten Prüfungen stehen oben, darunter alle Fächer.</p></header>
+      ${
+        kommend.length
+          ? `<section class="stapel"><div class="reihe" style="justify-content:space-between"><h2>Nächste Prüfungen</h2><a href="#/pruefungen" class="knopf geist klein">Alle Prüfungen</a></div>${kommend
+              .slice(0, 3)
+              .map((p) => pruefungKarte(p, { mitFach: true }))
+              .join("")}</section>`
+          : ""
+      }
+      <section class="stapel"><h2>Fächer</h2>
+      ${liste.length ? `<div class="kacheln">${kacheln}</div>` : '<p class="panel leise">Hier gibt es noch keine Themen.</p>'}</section>
       ${demoHinweis("Das ist eine Klick-Demo. In der echten Seite brauchst du einen Account mit Klassen-Code, und der Tutor antwortet mit echter KI.")}
     </main>`;
   }
 
-  function themaKarte(fach, t, gross) {
-    const chips = t.liste
-      .map((b) => `<a href="#/${esc(fach.slug)}/${esc(t.slug)}/${esc(b.slug)}" class="bereich-chip">${b.symbol ? `<span aria-hidden="true">${esc(b.symbol)}</span>` : ""}${esc(b.titel)}</a>`)
-      .join("");
-    return `<section class="thema-karte${gross ? " gross" : ""}">
-      <a href="#/${esc(fach.slug)}/${esc(t.slug)}" class="thema-karte-kopf">
-        <div class="reihe" style="gap:8px">
-          ${t.aktuelleSchularbeit ? '<span class="abzeichen">Aktuelle Schularbeit</span>' : ""}
-          ${!themaSichtbar(t) ? '<span class="abzeichen grau">unsichtbar (nur Admin)</span>' : ""}
-          <span class="leise klein mono">${datumKurz(t.datum)}</span></div>
-        ${gross ? `<h2>${esc(t.titel)}</h2>` : `<h3>${esc(t.titel)}</h3>`}
-        ${t.beschreibung ? `<p class="leise">${esc(t.beschreibung)}</p>` : ""}
-      </a>
-      ${chips ? `<nav class="bereich-chips">${chips}</nav>` : ""}
-    </section>`;
-  }
-
   function seiteFach(fach) {
-    const themen = fach.liste;
-    const aktuell = themen.filter((t) => t.aktuelleSchularbeit);
-    const weitere = themen.filter((t) => !t.aktuelleSchularbeit);
+    const kommend = kommendePruefungen().filter((p) => p.fach === fach.slug);
+    const zeilen = fach.liste
+      .map((t, i) => {
+        const bei = kommend.filter((p) => p.themen.includes(t.slug)).slice(0, 2);
+        return `<li><a href="#/${esc(fach.slug)}/${esc(t.slug)}" class="themen-zeile">
+          <span class="nr mono">${i + 1}</span>
+          <span class="inhalt"><b>${esc(t.titel)}</b>${t.beschreibung ? `<span class="leise klein">${esc(t.beschreibung)}</span>` : ""}</span>
+          <span class="rechts">${!themaSichtbar(t) ? '<span class="abzeichen grau">unsichtbar</span>' : ""}${bei
+            .map((p) => `<span class="abzeichen">${esc(p.titel)}</span>`)
+            .join("")}<span class="mono klein leise">${datumKurz(t.datum)}</span></span></a></li>`;
+      })
+      .join("");
     return `<main class="seite">
       <header class="stapel" style="gap:6px"><a href="#/" class="knopf geist klein" style="justify-self:start">← Alle Fächer</a><h1>${esc(fach.name)}</h1></header>
-      ${aktuell.map((t) => themaKarte(fach, t, true)).join("")}
-      ${weitere.length ? `<section class="stapel"><h2>${aktuell.length ? "Frühere Themen" : "Themen"}</h2><div class="themen">${weitere.map((t) => themaKarte(fach, t, false)).join("")}</div></section>` : ""}
+      ${kommend.length ? `<section class="stapel"><h2>Nächste Prüfungen</h2>${kommend.map((p) => pruefungKarte(p)).join("")}</section>` : ""}
+      <section class="stapel"><h2>Alle Themen</h2><p class="leise klein">In der Reihenfolge, in der ihr sie durchnehmt.</p><ol class="themen-liste">${zeilen}</ol></section>
+    </main>`;
+  }
+
+  function seitePruefungen() {
+    const k = kommendePruefungen();
+    const f = fruehere();
+    return `<main class="seite"><header><h1>Prüfungen</h1><p class="lead">Schularbeiten, Tests und Wiederholungen mit den Themen, die drankommen.</p></header>
+      <section class="stapel"><h2>Kommende</h2>${k.length ? k.map((p) => pruefungKarte(p, { mitFach: true })).join("") : '<p class="panel leise">Gerade steht keine Prüfung an.</p>'}</section>
+      ${f.length ? `<section class="stapel"><h2>Frühere</h2>${f.map((p) => pruefungKarte(p, { mitFach: true, vorbei: true })).join("")}</section>` : ""}
+    </main>`;
+  }
+
+  function seitePruefung(p) {
+    const themen = p.themenListe
+      .map(
+        (t) => `<section class="thema-karte"><a href="#/${esc(p.fach)}/${esc(t.slug)}" class="thema-karte-kopf"><h3>${esc(t.titel)}</h3>${t.beschreibung ? `<p class="leise">${esc(t.beschreibung)}</p>` : ""}</a>
+          <nav class="bereich-chips">${t.liste.map((b) => `<a href="#/${esc(p.fach)}/${esc(t.slug)}/${esc(b.slug)}" class="bereich-chip">${b.symbol ? `<span aria-hidden="true">${esc(b.symbol)}</span>` : ""}${esc(b.titel)}</a>`).join("")}</nav></section>`,
+      )
+      .join("");
+    return `<main class="seite"><header class="stapel" style="gap:8px"><a href="#/pruefungen" class="knopf geist klein" style="justify-self:start">← Alle Prüfungen</a>
+      <div class="reihe" style="gap:8px"><span class="abzeichen">${esc(p.art)}</span><a href="#/${esc(p.fach)}" class="leise klein">${esc(p.fachName)}</a></div>
+      <h1>${esc(p.titel)}</h1><p class="lead">${datumKurz(p.datum)} · ${abstand(p.datum)}</p>${p.notiz ? `<p class="hinweis">${esc(p.notiz)}</p>` : ""}</header>
+      <section class="stapel"><h2>Das kommt dran</h2>${themen || '<p class="panel leise">Für diese Prüfung sind noch keine Themen ausgewählt.</p>'}</section></main>`;
+  }
+
+  /** Suche (in der Demo nur über Titel und Beschreibungen, nicht über den Text der Seiten) */
+  function seiteSuche(q) {
+    const norm = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss");
+    const begriffe = [...new Set(norm(q).split(/\s+/).filter((w) => w.length >= 2))];
+    const passt = (t) => begriffe.every((b) => norm(t).includes(b));
+    const treffer = [];
+    if (begriffe.length) {
+      for (const f of sichtbareFaecher()) {
+        if (passt(f.name)) treffer.push(["Fach", f.name, `${f.liste.length} Themen`, `#/${f.slug}`]);
+        for (const t of f.liste) {
+          if (passt(`${t.titel} ${t.beschreibung} ${f.name}`)) treffer.push(["Thema", t.titel, f.name, `#/${f.slug}/${t.slug}`]);
+          for (const b of t.liste) if (passt(`${b.titel} ${b.beschreibung} ${t.titel}`)) treffer.push(["Bereich", b.titel, `${f.name} · ${t.titel}`, `#/${f.slug}/${t.slug}/${b.slug}`]);
+        }
+      }
+      for (const p of pruefungenAlle()) if (passt(`${p.titel} ${p.art} ${p.fachName} ${p.notiz}`)) treffer.push(["Prüfung", p.titel, `${p.fachName} · ${p.art} · ${datumKurz(p.datum)}`, `#/pruefungen/${p.id}`]);
+    }
+    return `<main class="seite" style="max-width:820px"><header class="stapel" style="gap:12px"><h1>Suche</h1>
+      <form id="suchFormular" class="suchform" role="search"><input class="eingabe" type="search" name="q" value="${esc(q)}" placeholder="z. B. Prozent, Schularbeit …" aria-label="Suchbegriff"><button class="knopf" type="submit">Suchen</button></form></header>
+      ${begriffe.length && !treffer.length ? `<p class="panel leise">Nichts gefunden für „${esc(q)}“.</p>` : ""}
+      ${treffer.length ? `<ul class="such-liste">${treffer.map(([art, t, u, h]) => `<li><a href="${esc(h)}"><span class="abzeichen grau">${art}</span><b>${esc(t)}</b><span class="leise klein">${esc(u)}</span></a></li>`).join("")}</ul>` : ""}
+      ${demoHinweis("In der Demo durchsucht die Suche nur Titel und Beschreibungen. Auf der echten Seite findet sie auch Wörter im Text der Lernseiten.")}
     </main>`;
   }
 
@@ -306,7 +413,10 @@
       .join("");
     return `<main class="seite">
       <header class="stapel" style="gap:8px"><a href="#/${esc(fach.slug)}" class="knopf geist klein" style="justify-self:start">← ${esc(fach.name)}</a>
-        <div class="reihe" style="gap:8px">${t.aktuelleSchularbeit ? '<span class="abzeichen">Aktuelle Schularbeit</span>' : ""}<span class="leise klein mono">${datumKurz(t.datum)}</span></div>
+        <div class="reihe" style="gap:8px">${kommendePruefungen()
+          .filter((p) => p.fach === fach.slug && p.themen.includes(t.slug))
+          .map((p) => `<a href="#/pruefungen/${esc(p.id)}" class="abzeichen" style="text-decoration:none">${esc(p.titel)}: ${datumKurz(p.datum)} (${abstand(p.datum)})</a>`)
+          .join("")}<span class="leise klein mono">${datumKurz(t.datum)}</span></div>
         <h1>${esc(t.titel)}</h1>${t.beschreibung ? `<p class="lead">${esc(t.beschreibung)}</p>` : ""}</header>
       ${kacheln ? `<div class="kacheln">${kacheln}</div>` : '<p class="panel leise">In diesem Thema gibt es noch keine Bereiche.</p>'}
     </main>`;
@@ -349,6 +459,7 @@
     const seiten = [
       ["#/admin", "Statistik"],
       ["#/admin/nutzer", "Nutzer"],
+      ["#/admin/pruefungen", "Prüfungen"],
       ["#/admin/themen", "Themen"],
       ["#/admin/einstellungen", "Klassen-Code & Tutor"],
     ];
@@ -487,7 +598,7 @@
         (f) => `<div class="stapel" style="gap:8px"><h3>${esc(f.name)}</h3>${tabelle(
           ["<th>Thema / Bereich</th>", "<th>Datum</th>", "<th>Datei</th>", "<th>Status</th>"],
           themenVon(f, { auchUnsichtbare: true }).flatMap((t) => [
-            `<tr><td><b>${esc(t.titel)}</b>${t.aktuelleSchularbeit ? ' <span class="abzeichen">aktuell</span>' : ""}<div class="leise klein mono">${esc(t.id)}</div></td>
+            `<tr><td><b>${esc(t.titel)}</b><div class="leise klein mono">${esc(t.id)}</div></td>
               <td class="klein">${datumKurz(t.datum)}</td><td class="klein">${t.sichtbar ? "sichtbar" : "unsichtbar"}</td><td>${schalterZelle(t)}</td></tr>`,
             ...t.bereiche.map(
               (b) => `<tr><td style="padding-left:28px"><span aria-hidden="true">↳ </span>${b.symbol ? esc(b.symbol) + " " : ""}${esc(b.titel)}<div class="leise klein mono">${esc(b.id)}</div></td>
@@ -502,6 +613,45 @@
       "#/admin/themen",
       `<section class="panel"><h2>Themen sichtbar / unsichtbar</h2>
       <p class="leise klein">Unsichtbare Themen und Bereiche sehen nur Admins. Ohne Schalter gilt der Wert „sichtbar“ aus der thema.json bzw. meta.json.</p>${bloecke}</section>`,
+    );
+  }
+
+  function themenHaken(fachSlug, gewaehlt = []) {
+    const f = faecher.find((x) => x.slug === fachSlug);
+    const themen = f ? themenVon(f, { auchUnsichtbare: true }) : [];
+    if (!themen.length) return '<p class="leise klein">Dieses Fach hat noch keine Themen.</p>';
+    return themen
+      .map((t) => `<label class="haken"><input type="checkbox" name="themen" value="${esc(t.slug)}" ${gewaehlt.includes(t.slug) ? "checked" : ""}><span>${esc(t.titel)}</span></label>`)
+      .join("");
+  }
+
+  function seiteAdminPruefungen(meldung, bearbeiten) {
+    const v = zustand.pruefungen.find((p) => p.id === bearbeiten) || null;
+    const fach = v?.fach ?? faecher[0]?.slug ?? "";
+    const zeile = (p, vorbei) => `<tr${vorbei ? ' style="opacity:.7"' : ""}><td class="klein mono">${datumKurz(p.datum)}</td>
+      <td><b>${esc(p.titel)}</b><div class="leise klein">${esc(p.fachName)} · ${esc(p.art)}</div></td>
+      <td class="klein">${p.themenListe.map((t) => esc(t.titel)).join(", ") || '<span class="leise">keine</span>'}</td>
+      <td><div class="reihe" style="gap:6px;flex-wrap:nowrap"><a href="#/admin/pruefungen/${esc(p.id)}" class="knopf geist klein">Bearbeiten</a>
+        <button type="button" class="knopf warn klein" data-aktion="pruefungLoeschen" data-id="${esc(p.id)}">Löschen</button></div></td></tr>`;
+    const k = kommendePruefungen();
+    const f = fruehere();
+    return adminRahmen(
+      "#/admin/pruefungen",
+      `<form class="panel" id="pruefungFormular"><h2>${v ? "Prüfung bearbeiten" : "Neue Prüfung"}</h2>
+        <input type="hidden" name="pid" value="${esc(v?.id ?? "")}">
+        <div class="formular-raster">
+          <div class="feld"><label for="pf-fach">Fach</label><select class="eingabe" id="pf-fach" name="fach">${faecher.map((x) => `<option value="${esc(x.slug)}" ${x.slug === fach ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+          <div class="feld"><label for="pf-art">Art</label><select class="eingabe" id="pf-art" name="art">${ARTEN.map((a) => `<option ${a === (v?.art ?? "Schularbeit") ? "selected" : ""}>${a}</option>`).join("")}</select></div>
+          <div class="feld"><label for="pf-titel">Titel</label><input class="eingabe" id="pf-titel" name="titel" value="${esc(v?.titel ?? "")}" placeholder="z. B. 1. Schularbeit" maxlength="80" required></div>
+          <div class="feld"><label for="pf-datum">Datum</label><input class="eingabe" id="pf-datum" name="datum" type="date" value="${esc(v?.datum ?? "")}" required></div>
+        </div>
+        <fieldset class="themen-auswahl" id="pf-themen"><legend>Diese Themen kommen dran</legend>${themenHaken(fach, v?.themen ?? [])}</fieldset>
+        <div class="feld"><label for="pf-notiz">Notiz (optional)</label><input class="eingabe" id="pf-notiz" name="notiz" value="${esc(v?.notiz ?? "")}" maxlength="500" placeholder="z. B. Taschenrechner mitnehmen"></div>
+        ${meldung ? `<p class="meldung ${meldung.ok ? "ok" : "fehler"}" role="status">${esc(meldung.text)}</p>` : ""}
+        <div class="reihe"><button class="knopf" type="submit">${v ? "Änderungen speichern" : "Prüfung anlegen"}</button>${v ? '<a href="#/admin/pruefungen" class="knopf geist">Abbrechen / neue Prüfung</a>' : ""}</div>
+      </form>
+      <section class="panel"><h2>Kommende Prüfungen</h2>${tabelle(["<th>Datum</th>", "<th>Prüfung</th>", "<th>Themen</th>", "<th></th>"], k.map((p) => zeile(p, false)), "Keine.")}</section>
+      ${f.length ? `<section class="panel"><h2>Frühere Prüfungen</h2>${tabelle(["<th>Datum</th>", "<th>Prüfung</th>", "<th>Themen</th>", "<th></th>"], f.map((p) => zeile(p, true)), "")}</section>` : ""}`,
     );
   }
 
@@ -643,7 +793,7 @@
   let seitenMeldung = null; // einmalige Meldung für die nächste Anzeige
 
   function zeichnen() {
-    const pfad = location.hash.replace(/^#/, "") || "/";
+    const [pfad, abfrage = ""] = (location.hash.replace(/^#/, "") || "/").split("?");
     const teile = pfad.split("/").filter(Boolean);
     const n = zustand.angemeldet;
     const m = seitenMeldung;
@@ -678,12 +828,23 @@
       inhalt =
         teile[1] === "nutzer"
           ? seiteAdminNutzer(m)
+          : teile[1] === "pruefungen"
+            ? seiteAdminPruefungen(m, teile[2])
           : teile[1] === "themen"
             ? seiteAdminThemen()
             : teile[1] === "einstellungen"
               ? seiteAdminEinstellungen(m)
               : seiteAdminStatistik();
     } else if (teile.length === 0) inhalt = seiteStart();
+    else if (teile[0] === "suche") {
+      inhalt = seiteSuche(new URLSearchParams(abfrage).get("q") || "");
+      titel = "Suche · Ace It Demo";
+    } else if (teile[0] === "pruefungen") {
+      const p = teile[1] ? pruefungenAlle().find((x) => x.id === teile[1]) : null;
+      if (teile[1] && !p) inhalt = `<main class="seite"><h1>Nicht gefunden</h1><a class="knopf" href="#/pruefungen" style="justify-self:start">Alle Prüfungen</a></main>`;
+      else inhalt = p ? seitePruefung(p) : seitePruefungen();
+      titel = `${p ? p.titel : "Prüfungen"} · Ace It Demo`;
+    }
     else {
       const fach = sichtbareFaecher().find((f) => f.slug === teile[0]);
       if (fach && teile.length === 1) {
@@ -770,6 +931,13 @@
       zustand.nutzer = zustand.nutzer.filter((x) => x.name !== name);
       speichern();
       zeichnen();
+    } else if (aktion === "pruefungLoeschen") {
+      const p = zustand.pruefungen.find((x) => x.id === ziel.dataset.id);
+      if (!p || !confirm(`„${p.titel}“ wirklich löschen?`)) return;
+      zustand.pruefungen = zustand.pruefungen.filter((x) => x.id !== p.id);
+      speichern();
+      location.hash = "#/admin/pruefungen";
+      zeichnen();
     } else if (aktion === "sichtbar") {
       const id = ziel.dataset.thema;
       if (ziel.dataset.wert === "datei") delete zustand.sichtbar[id];
@@ -782,10 +950,41 @@
   // Formulare
   document.addEventListener("submit", (e) => {
     const f = e.target;
-    if (!["loginFormular", "registrierFormular", "passwortFormular", "codeFormular", "limitFormular"].includes(f.id)) return;
+    if (!["loginFormular", "registrierFormular", "passwortFormular", "codeFormular", "limitFormular", "suchFormular", "pruefungFormular"].includes(f.id)) return;
     e.preventDefault();
     const wert = (id) => (f.querySelector("#" + id)?.value ?? "").trim();
 
+    if (f.id === "suchFormular") {
+      const q = (f.querySelector("input[name=q]")?.value ?? "").trim();
+      location.hash = "#/suche?q=" + encodeURIComponent(q);
+      return;
+    }
+    if (f.id === "pruefungFormular") {
+      const d = new FormData(f);
+      const fach = String(d.get("fach") || "");
+      const fachObj = faecher.find((x) => x.slug === fach);
+      const erlaubt = new Set(fachObj ? fachObj.themen.map((t) => t.slug) : []);
+      const eintrag = {
+        id: String(d.get("pid") || "") || "p" + Date.now().toString(36),
+        fach,
+        art: ARTEN.includes(String(d.get("art"))) ? String(d.get("art")) : "Sonstiges",
+        titel: String(d.get("titel") || "").trim().slice(0, 80),
+        datum: String(d.get("datum") || ""),
+        themen: d.getAll("themen").map(String).filter((t) => erlaubt.has(t)),
+        notiz: String(d.get("notiz") || "").trim().slice(0, 500),
+      };
+      if (!fachObj || !eintrag.titel || !/^\d{4}-\d{2}-\d{2}$/.test(eintrag.datum)) {
+        seitenMeldung = { ok: false, text: "Bitte Fach, Titel und Datum ausfüllen." };
+        return zeichnen();
+      }
+      const i = zustand.pruefungen.findIndex((x) => x.id === eintrag.id);
+      if (i >= 0) zustand.pruefungen[i] = eintrag;
+      else zustand.pruefungen.push(eintrag);
+      speichern();
+      seitenMeldung = { ok: true, text: `Gespeichert: ${eintrag.titel} (${fachObj.name}) mit ${eintrag.themen.length} ${eintrag.themen.length === 1 ? "Thema" : "Themen"}.` };
+      location.hash = "#/admin/pruefungen";
+      return zeichnen();
+    }
     if (f.id === "loginFormular") {
       const name = wert("benutzername").toLowerCase();
       let person = zustand.nutzer.find((x) => x.name === name);
@@ -842,6 +1041,13 @@
       }
       speichern();
       zeichnen();
+    }
+  });
+
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "pf-fach") {
+      const ziel = document.getElementById("pf-themen");
+      ziel.innerHTML = "<legend>Diese Themen kommen dran</legend>" + themenHaken(e.target.value);
     }
   });
 

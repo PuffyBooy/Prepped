@@ -11,8 +11,9 @@ import { themaSichtbarkeit } from "@/lib/db/schema";
  *   inhalte/
  *     chemie/                         ← FACH (Adresse /chemie)
  *       fach.json                     ← Name des Fachs (optional)
- *       kohlenwasserstoffe/           ← THEMA, z. B. eine Schularbeit (Adresse /chemie/kohlenwasserstoffe)
- *         thema.json                  ← Titel, Datum, Beschreibung, sichtbar, aktuelle Schularbeit
+ *       pruefungen.json               ← Schularbeiten, Tests … mit ihren Themen (optional, siehe lib/pruefungen.ts)
+ *       kohlenwasserstoffe/           ← THEMA (Adresse /chemie/kohlenwasserstoffe)
+ *         thema.json                  ← Titel, Datum (wann es drankommt), Beschreibung, sichtbar
  *         stoff/                      ← BEREICH (Adresse /chemie/kohlenwasserstoffe/stoff)
  *           index.html                ← die fertige HTML-Seite
  *           meta.json                 ← Titel, Beschreibung, Reihenfolge, sichtbar
@@ -30,7 +31,7 @@ export const INHALTE_ORDNER = path.join(process.cwd(), "inhalte");
 export const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 
 // Diese Adressen gehören der Seite selbst und können kein Fach sein.
-const RESERVIERT = new Set(["admin", "api", "konto", "login", "registrieren"]);
+export const RESERVIERT = new Set(["admin", "api", "konto", "login", "registrieren", "pruefungen", "suche"]);
 
 const fachSchema = z.object({
   name: z.string().min(1),
@@ -43,7 +44,8 @@ const themaSchema = z.object({
   datum: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum bitte als JJJJ-MM-TT"),
   beschreibung: z.string().default(""),
   sichtbar: z.boolean().default(true),
-  aktuelleSchularbeit: z.boolean().default(false),
+  // früher: "aktuelle Schularbeit" am Thema. Wird ignoriert, Prüfungen stehen jetzt in pruefungen.json/Admin.
+  aktuelleSchularbeit: z.boolean().optional(),
   // true = Thema erscheint auch in der öffentlichen Klick-Demo (GitHub Pages)
   demo: z.boolean().default(false),
 });
@@ -90,9 +92,9 @@ export type Thema = Sichtbarkeit & {
   fach: string;
   slug: string;
   titel: string;
+  /** wann das Thema drankommt – danach wird sortiert */
   datum: string;
   beschreibung: string;
-  aktuelleSchularbeit: boolean;
   /** Die Bereiche (bei Mitgliedern nur die sichtbaren), sortiert */
   bereiche: Bereich[];
 };
@@ -189,16 +191,14 @@ async function themaAusOrdner(fach: string, slug: string, schalter: Map<string, 
     titel: m.titel,
     datum: m.datum,
     beschreibung: m.beschreibung,
-    aktuelleSchularbeit: m.aktuelleSchularbeit,
     bereiche,
     ...sichtbarkeit(id, m.sichtbar, schalter),
   };
 }
 
-/** Sortierung: "aktuelle Schularbeit" zuerst, dann das neueste Datum oben. */
+/** Sortierung: so wie die Themen drankommen, also nach Datum (ältestes zuerst), dann nach Titel. */
 function themenSortieren(a: Thema, b: Thema) {
-  if (a.aktuelleSchularbeit !== b.aktuelleSchularbeit) return a.aktuelleSchularbeit ? -1 : 1;
-  if (a.datum !== b.datum) return a.datum < b.datum ? 1 : -1;
+  if (a.datum !== b.datum) return a.datum < b.datum ? -1 : 1;
   return a.titel.localeCompare(b.titel, "de");
 }
 

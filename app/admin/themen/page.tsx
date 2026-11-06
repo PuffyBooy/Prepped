@@ -31,11 +31,6 @@ export default async function ThemenSeite() {
                   <tr key={t.id}>
                     <td>
                       <b>{t.titel}</b>
-                      {t.aktuelleSchularbeit && (
-                        <span className="abzeichen" style={{ marginLeft: 6 }}>
-                          aktuell
-                        </span>
-                      )}
                       <div className="leise klein mono">{t.id}</div>
                     </td>
                     <td className="klein">{datumKurz(t.datum)}</td>

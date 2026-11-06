@@ -3,9 +3,15 @@
 > Das Projekt hieß früher „SacreLernen“. Repository, Ordner (`~/SacreLernen`), Datenbank und Container
 > heißen technisch weiterhin so; nur der sichtbare Name der Seite ist „Ace It“.
 
-Eine selbst gehostete Lernseite für unsere Klasse. Aufbau: **Fach → Thema (z. B. eine
-Schularbeit) → Bereiche** wie „Kompletter Stoff“, „Lernkarten“ oder „Übungen“. Jeder Bereich ist
-eine fertige, interaktive HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
+Eine selbst gehostete Lernseite für unsere Klasse. Aufbau: **Fach → Thema → Bereiche** wie
+„Kompletter Stoff“, „Lernkarten“ oder „Übungen“. Jeder Bereich ist eine fertige, interaktive
+HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
+
+- **Navigation oben:** „Prüfungen“ (die nächsten Schularbeiten, Tests, Stundenwiederholungen …),
+  „Fächer“ (mit allen Themen, nach Datum sortiert) und eine **Suche** über alle Inhalte.
+  Am Handy steckt alles im Knopf „Menü“, die Suche hinter der Lupe.
+- **Prüfungen** legt der Admin unter Admin → Prüfungen an und hakt die Themen an, die drankommen
+  (oder per Datei `inhalte/<fach>/pruefungen.json`, siehe [NEUES-THEMA.md](NEUES-THEMA.md)).
 
 - Ohne Login sieht man nur **Login** und **Registrierung**.
 - Registrieren geht nur mit dem **Klassen-Code**, den der Admin festlegt.
@@ -35,10 +41,12 @@ SacreLernen/
 ├── demo/                 ← Klick-Demo für GitHub Pages (Nachbau zum Anschauen, ohne Server)
 ├── app/                  ← die Seiten der Webseite (Next.js)
 │   ├── login/ registrieren/ konto/
-│   ├── [fach]/           ← Themen eines Fachs (aktuelle Schularbeit oben)
+│   ├── [fach]/           ← ein Fach: nächste Prüfungen + alle Themen (nach Datum)
+│   ├── pruefungen/       ← alle Prüfungen und die Seite einer Prüfung („Das kommt dran“)
+│   ├── suche/            ← Suche über Fächer, Themen, Prüfungen und Seitentexte
 │   ├── [fach]/[thema]/   ← Bereiche eines Themas als Kacheln
 │   ├── [fach]/[thema]/[bereich]/ ← die Seite eines Bereichs mit Kopfzeile und Tutor
-│   ├── admin/            ← Admin-Bereich (Statistik, Nutzer, Themen, Klassen-Code)
+│   ├── admin/            ← Admin-Bereich (Statistik, Nutzer, Themen, Prüfungen, Klassen-Code)
 │   └── api/              ← Server-Routen: Login, Themen-Dateien, KI-Tutor
 ├── components/           ← Bausteine: Kopfzeile, Tutor-Chat, Hell/Dunkel-Knopf …
 ├── lib/                  ← Logik: Datenbank, Login, Inhalte einlesen, Tutor
@@ -58,6 +66,7 @@ SacreLernen/
 | `rate_limit`, `login_fehlversuch` | Zähler für das Login-Limit (gegen Passwort-Raten) |
 | `einstellung` | Klassen-Code und Tutor-Tageslimit |
 | `thema_sichtbarkeit` | Dein Admin-Schalter „sichtbar/unsichtbar“ pro Thema |
+| `pruefung` | Im Admin angelegte Prüfungen: Fach, Art, Titel, Datum, Themen, Notiz |
 | `seitenaufruf` | Wer hat wann welches Thema geöffnet (Statistik) |
 | `tutor_frage` | Eine Zeile pro KI-Frage: wer, wann, welches Thema, wie viele Tokens (für Limit und Statistik). **Der Text der Fragen wird nicht gespeichert.** |
 

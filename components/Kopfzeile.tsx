@@ -4,14 +4,85 @@ import FarbmodusKnopf from "@/components/FarbmodusKnopf";
 import Menue from "@/components/Menue";
 import type { AktuellerNutzer } from "@/lib/session";
 
+export type NavFach = { slug: string; name: string; symbol: string | null; themen: { slug: string; titel: string }[] };
+export type NavPruefung = { id: string; titel: string; artKurz: string; fachName: string; datumKurz: string };
+
 type Props = {
   nutzer: AktuellerNutzer;
-  faecher: { slug: string; name: string; symbol: string | null }[];
+  faecher: NavFach[];
+  pruefungen: NavPruefung[];
   farbmodus: "light" | "dark" | "auto";
 };
 
-/** Die Leiste ganz oben: Logo, Fächer-Auswahl, Hell/Dunkel und das Konto-Menü. */
-export default function Kopfzeile({ nutzer, faecher, farbmodus }: Props) {
+/** Liste der kommenden Prüfungen fürs Menü */
+function PruefungenListe({ pruefungen }: { pruefungen: NavPruefung[] }) {
+  return (
+    <>
+      {pruefungen.length === 0 && <span className="menue-titel">Keine Prüfung in Sicht</span>}
+      {pruefungen.map((p) => (
+        <Link key={p.id} href={`/pruefungen/${p.id}`} className="menue-zweizeilig">
+          <span>
+            {p.fachName}: {p.titel}
+          </span>
+          <small>
+            {p.artKurz} · {p.datumKurz}
+          </small>
+        </Link>
+      ))}
+      <Link href="/pruefungen" className="menue-mehr">
+        Alle Prüfungen →
+      </Link>
+    </>
+  );
+}
+
+/** Fächer mit ihren Themen (in der Reihenfolge, in der sie drankommen) */
+function FaecherListe({ faecher }: { faecher: NavFach[] }) {
+  return (
+    <>
+      {faecher.length === 0 && <span className="menue-titel">Noch keine Fächer</span>}
+      {faecher.map((f) => (
+        <div key={f.slug} className="menue-gruppe">
+          <Link href={`/${f.slug}`} className="menue-fach">
+            {f.symbol ? `${f.symbol}  ` : ""}
+            {f.name}
+          </Link>
+          {f.themen.map((t) => (
+            <Link key={t.slug} href={`/${f.slug}/${t.slug}`} className="menue-thema">
+              {t.titel}
+            </Link>
+          ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function SuchSymbol() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-4-4" />
+    </svg>
+  );
+}
+
+/** Personen-Symbol: wird am Handy statt des Benutzernamens angezeigt (Platz sparen). */
+function PersonSymbol() {
+  return (
+    <svg className="konto-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+    </svg>
+  );
+}
+
+/**
+ * Die Leiste ganz oben.
+ * Breit: Logo · Prüfungen ▾ · Fächer ▾ · Suchfeld · Hell/Dunkel · Konto
+ * Handy: Logo · Menü ▾ (Prüfungen + Fächer) · Suche · Hell/Dunkel · Konto
+ */
+export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Props) {
   return (
     <header className="kopf">
       <div className="kopf-innen">
@@ -19,21 +90,42 @@ export default function Kopfzeile({ nutzer, faecher, farbmodus }: Props) {
           Ace <span>It</span>
         </Link>
 
-        <Menue titel="Fächer">
-          <div className="menue-liste">
-            <Link href="/">Alle Fächer</Link>
-            <div className="menue-trenner" />
-            {faecher.length === 0 && <span className="menue-titel">Noch keine Fächer</span>}
-            {faecher.map((f) => (
-              <Link key={f.slug} href={`/${f.slug}`}>
-                {f.symbol ? `${f.symbol}  ` : ""}
-                {f.name}
-              </Link>
-            ))}
-          </div>
-        </Menue>
+        <nav className="kopf-nav nur-breit" aria-label="Hauptmenü">
+          <Menue titel="Prüfungen">
+            <div className="menue-liste breit">
+              <PruefungenListe pruefungen={pruefungen} />
+            </div>
+          </Menue>
+          <Menue titel="Fächer">
+            <div className="menue-liste breit">
+              <Link href="/">Alle Fächer</Link>
+              <div className="menue-trenner" />
+              <FaecherListe faecher={faecher} />
+            </div>
+          </Menue>
+        </nav>
+
+        <div className="nur-schmal">
+          <Menue titel="Menü" label="Menü: Prüfungen und Fächer">
+            <div className="menue-liste breit">
+              <span className="menue-titel">Nächste Prüfungen</span>
+              <PruefungenListe pruefungen={pruefungen} />
+              <div className="menue-trenner" />
+              <span className="menue-titel">Fächer und Themen</span>
+              <FaecherListe faecher={faecher} />
+            </div>
+          </Menue>
+        </div>
 
         <div className="kopf-abstand" />
+
+        <form action="/suche" role="search" className="kopf-suche nur-breit">
+          <SuchSymbol />
+          <input type="search" name="q" placeholder="Suchen …" aria-label="Suchen" />
+        </form>
+        <Link href="/suche" className="rund nur-schmal" aria-label="Suchen" title="Suchen">
+          <SuchSymbol />
+        </Link>
 
         <FarbmodusKnopf start={farbmodus} />
 
@@ -58,15 +150,5 @@ export default function Kopfzeile({ nutzer, faecher, farbmodus }: Props) {
         </Menue>
       </div>
     </header>
-  );
-}
-
-/** Personen-Symbol: wird am Handy statt des Benutzernamens angezeigt (Platz sparen). */
-function PersonSymbol() {
-  return (
-    <svg className="konto-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
-    </svg>
   );
 }

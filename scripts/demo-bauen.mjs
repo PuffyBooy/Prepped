@@ -103,7 +103,6 @@ async function sammeln(basis, nurDemo, faecher) {
         datum: typeof thema.datum === "string" ? thema.datum : "1970-01-01",
         beschreibung: typeof thema.beschreibung === "string" ? thema.beschreibung : "",
         sichtbar: thema.sichtbar !== false,
-        aktuelleSchularbeit: thema.aktuelleSchularbeit === true,
         bereiche,
       });
       console.log(`+ ${fachSlug}/${themaSlug} (${bereiche.length} Bereiche)${nurDemo ? "  echtes Thema mit \"demo\": true" : "  Beispiel-Thema"}`);
