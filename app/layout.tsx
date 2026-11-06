@@ -13,7 +13,7 @@ const atkinson = Atkinson_Hyperlegible({ subsets: ["latin"], weight: ["400", "70
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-jetbrains" });
 
 export const metadata: Metadata = {
-  title: { default: "SacreLernen", template: "%s · SacreLernen" },
+  title: { default: "Ace It", template: "%s · Ace It" },
   description: "Lernmaterial zum Wiederholen und Üben",
   robots: { index: false, follow: false },
 };

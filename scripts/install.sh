@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-# install.sh – richtet einen Ubuntu-Server für SacreLernen ein.
+# install.sh – richtet einen Ubuntu-Server für Ace It ein.
 #
 # Es gibt zwei Fälle, die das Skript selbst erkennt:
 #
@@ -45,11 +45,11 @@ fi
 
 if [[ -n "$VORHANDEN" ]]; then
   echo "Auf diesem Server belegt schon \"$VORHANDEN\" Port 80/443 (z. B. für andere Seiten)."
-  echo "→ SacreLernen wird HINTER diesen Webserver gehängt. Firewall und deine anderen Seiten"
+  echo "→ Ace It wird HINTER diesen Webserver gehängt. Firewall und deine anderen Seiten"
   echo "  werden nicht angefasst, und es gibt kein automatisches System-Upgrade."
   MODUS="hinter-webserver"
 else
-  echo "Auf Port 80/443 läuft noch nichts → SacreLernen bringt seinen eigenen Webserver (Caddy) mit."
+  echo "Auf Port 80/443 läuft noch nichts → Ace It bringt seinen eigenen Webserver (Caddy) mit."
   MODUS="caddy"
 fi
 read -r -p "Weiter? [J/n] " antwort

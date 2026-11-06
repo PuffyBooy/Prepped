@@ -54,6 +54,8 @@ button:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
 .sol{border-top:1px dashed var(--line);padding-top:10px;color:var(--ink)}
 .score{font-family:var(--f-mono);font-size:14px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.grid.gen{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.gen .task{font-size:21px}
 .grid>*{min-width:0}
 details.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:block}
 details.card summary{cursor:pointer;list-style:none;display:grid;gap:8px}
@@ -85,7 +87,7 @@ footer{margin-top:44px;color:var(--muted);font-size:14px}
   <p class="lead">Rechne auf Papier mit, dann prüfen. Die ersten zwei Abschnitte erfinden bei jedem Klick ein neues Beispiel, du kannst also so lange üben, wie du willst.</p>
 </header>
 <nav class="toc" aria-label="Abschnitte">
-  <a href="#formel">Summenformeln</a><a href="#verbrennung">Verbrennung</a><a href="#benennen">Benennen</a><a href="#zeichnen">Zeichnen</a><a href="#reaktionen">Reaktionen</a><a href="#schnell">Schnellfragen</a><a href="#arbeitsblatt">Arbeitsblätter</a>
+  <a href="#formel">Summenformeln</a><a href="#verbrennung">Verbrennung</a><a href="#benennen">Benennen</a><a href="#zeichnen">Zeichnen</a><a href="#reaktionen">Reaktionen</a><a href="#schnell">Schnellfragen</a><a href="#arbeitsblatt">Arbeitsblätter</a><a href="#ueben">Reaktionen üben</a><a href="#alltag">Im Alltag</a>
 </nav>
 
 <section id="formel">
@@ -169,6 +171,19 @@ footer{margin-top:44px;color:var(--muted);font-size:14px}
   <p class="expl">Die Aufgaben aus deinen Arbeitsblättern zum Durchklicken: Reaktionen, Verbrennung ausgleichen und „Ist der Name richtig?“.</p>
   <div class="grid" id="gGrid"></div>
   <div class="row"><button type="button" class="ghost" id="gReset">Alle zurücksetzen</button></div>
+</section>
+
+<section id="ueben">
+  <div class="head"><span class="tag">H</span><h2>Reaktionen üben: immer neue Beispiele</h2><span class="score" id="hScore">0 / 0 richtig</span></div>
+  <p class="expl">Wie auf dem Arbeitsblatt, nur mit unbegrenzt vielen Beispielen. Frag dich zuerst: Gibt es eine Doppel- oder Dreifachbindung? Dann ist es eine Addition. Wenn nicht, eine Substitution.</p>
+  <div class="grid gen" id="hGrid"></div>
+</section>
+
+<section id="alltag">
+  <div class="head"><span class="tag">I</span><h2>Chemie im Alltag</h2><span class="score" id="iScore">0 / 0 richtig</span></div>
+  <p class="expl">Wo begegnen dir Kohlenwasserstoffe und ihre Reaktionen im echten Leben?</p>
+  <div class="grid" id="iGrid"></div>
+  <div class="row"><button type="button" class="ghost" id="iReset">Alle zurücksetzen</button></div>
 </section>
 
 <footer>Passend dazu: „Kompletter Stoff“ zum Nachschlagen, „Einfach erklärt“ mit Bildern und die „Lernkarten“.</footer>
@@ -328,5 +343,129 @@ function gBuild(){$('gGrid').innerHTML='';gR=0;gT=0;$('gScore').textContent='0 /
         e.innerHTML=(k===ci?'Richtig. ':'Leider nein. ')+ex;e.hidden=false;});o.appendChild(b);});
     $('gGrid').appendChild(box);});}
 $('gReset').addEventListener('click',gBuild);gBuild();
+
+/* H: Reaktionen üben – jeder Klick auf "Neues Beispiel" erzeugt eine neue Aufgabe */
+const ST=['Meth','Eth','Prop','But','Pent','Hex','Hept','Oct'];
+const HAL=[{x:'F',n:'Fluor',h:'HF'},{x:'Cl',n:'Chlor',h:'HCl'},{x:'Br',n:'Brom',h:'HBr'},{x:'I',n:'Iod',h:'HI'}];
+const klein=t=>t.charAt(0).toLowerCase()+t.slice(1);
+const alkanName=n=>ST[n-1]+'an';
+const mischen=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=rnd(0,i);[b[i],b[j]]=[b[j],b[i]];}return b;};
+/* Alken/Alkin mit zufälliger Lage der Mehrfachbindung (kleinste Nummer, darum höchstens n/2) */
+function mehrfach(n,endung){const p=n<4?1:rnd(1,Math.floor(n/2));return{p,name:n<4?ST[n-1]+endung:ST[n-1]+'-'+p+'-'+endung};}
+/* Alken-Stamm für Namen mit Halogenen, z. B. "pent-2-en", "prop-1-en", "ethen" */
+function enStamm(n,p){return n===2?'ethen':n===3?'prop-1-en':klein(ST[n-1])+'-'+p+'-en';}
+
+function aufgSubstitution(){
+  const n=rnd(1,8),h=HAL[rnd(0,3)],a=alkanName(n);
+  const prod=n===1?h.n+'methan':'1-'+h.n+klein(a);
+  const falsch=[prod+' + H<sub>2</sub>'];
+  if(n>=2){falsch.push('1,2-Di'+klein(h.n)+klein(a));falsch.push((n===2?'Ethen':ST[n-1]+(n===3?'en':'-1-en'))+' + '+h.h);}
+  else falsch.push('Di'+klein(h.n)+'methan + H<sub>2</sub>');
+  return{art:'Alkan + Halogen',aufgabe:`${a} (${fml(n,2*n+2)}) + ${h.x}<sub>2</sub> <span class="no-tag">UV-Licht</span> → ?`,
+    richtig:prod+' + '+h.h,falsch,
+    erkl:`Substitution: Ein H-Atom wird gegen ein ${h.n}-Atom getauscht. ${fml(n,2*n+2)} + ${h.x}<sub>2</sub> → C${sub(n)}H${sub(2*n+1)}${h.x} + ${h.h}. Das abgespaltene H nimmt das zweite ${h.n}-Atom mit.`};
+}
+
+function aufgAlken(){
+  const n=rnd(2,8),m=mehrfach(n,'en'),p=m.p,a=alkanName(n);
+  if(Math.random()<0.25){
+    const alkin=n<4?ST[n-1]+'in':ST[n-1]+'-'+p+'-in';
+    return{art:'Alken + H₂',aufgabe:`${m.name} (${fml(n,2*n)}) + H<sub>2</sub> <span class="no-tag">Katalysator</span> → ?`,
+      richtig:a,falsch:[alkin,'keine Reaktion'],
+      erkl:`Hydrierung (Addition von H<sub>2</sub>): Die Doppelbindung geht auf, aus dem Alken ${fml(n,2*n)} wird das Alkan ${a} ${fml(n,2*n+2)}.`};
+  }
+  const h=HAL[rnd(0,3)],di='Di'+klein(h.n);
+  const falsch=[p+'-'+h.n+klein(a)+' + '+h.h, p+','+(p+1)+'-'+di+klein(m.name)];
+  if(n>=4)falsch.push((p===1?'2,3-':'1,2-')+di+klein(a));
+  return{art:'Alken + Halogen',aufgabe:`${m.name} (${fml(n,2*n)}) + ${h.x}<sub>2</sub> → ?`,
+    richtig:p+','+(p+1)+'-'+di+klein(a),falsch,
+    erkl:`Addition: Die Doppelbindung zwischen C${p} und C${p+1} geht auf, an beide C kommt ein ${h.n}-Atom. Es gibt kein Nebenprodukt.`};
+}
+
+function aufgAlkin(){
+  const n=rnd(2,8),m=mehrfach(n,'in'),p=m.p,a=alkanName(n);
+  if(Math.random()<0.25){
+    const alken=n===2?'Ethen':n===3?'Propen':ST[n-1]+'-'+p+'-en';
+    return{art:'Alkin + H₂ (1 Molekül)',aufgabe:`${m.name} (${fml(n,2*n-2)}) + H<sub>2</sub> <span class="no-tag">1 Molekül</span> → ?`,
+      richtig:alken,falsch:[a,'keine Reaktion'],
+      erkl:`Ein H<sub>2</sub> öffnet nur eine der beiden π-Bindungen: Aus dem Alkin wird das Alken ${alken}. Mit einem zweiten H<sub>2</sub> entstünde ${a}.`};
+  }
+  const h=HAL[rnd(0,3)],di='Di'+klein(h.n);
+  const vier=p+','+p+','+(p+1)+','+(p+1)+'-Tetra'+klein(h.n)+klein(a);
+  return{art:'Alkin + Halogen (1 Molekül)',aufgabe:`${m.name} (${fml(n,2*n-2)}) + ${h.x}<sub>2</sub> <span class="no-tag">1 Molekül</span> → ?`,
+    richtig:p+','+(p+1)+'-'+di+enStamm(n,p),falsch:[p+','+(p+1)+'-'+di+klein(a),vier],
+    erkl:`Addition von 1 Molekül ${h.x}<sub>2</sub>: Eine der beiden π-Bindungen geht auf. Aus der Dreifach- wird eine Doppelbindung, die Endung wird -en. Mit einem zweiten ${h.x}<sub>2</sub> würde ${vier} entstehen.`};
+}
+
+const TYPEN=['Addition','Substitution','Eliminierung','keine Reaktion'];
+function aufgTyp(){
+  const n=rnd(2,8),h=HAL[rnd(1,2)],mE=mehrfach(n,'en'),mI=mehrfach(n,'in'),a=alkanName(n);
+  const faelle=[
+    [`${mE.name} + ${h.x}<sub>2</sub>`,0,'Es gibt eine Doppelbindung, sie geht auf und das Halogen wird angehängt.'],
+    [`${mI.name} + ${h.x}<sub>2</sub>`,0,'Es gibt eine Dreifachbindung, an sie wird das Halogen angehängt.'],
+    [`${mE.name} + H<sub>2</sub> (Katalysator)`,0,'Hydrierung: Wasserstoff wird an die Doppelbindung angehängt.'],
+    [`${a} + ${h.x}<sub>2</sub> (UV-Licht)`,1,'Alkane haben nur Einfachbindungen. Mit UV-Licht wird ein H gegen ein Halogen getauscht, dabei entsteht H'+h.x+'.'],
+    [`Benzol + ${h.x}<sub>2</sub> (FeCl<sub>3</sub>)`,1,'Benzol reagiert mit Katalysator durch Substitution, der Ring bleibt erhalten.'],
+    ['Benzol + HNO<sub>3</sub> (H<sub>2</sub>SO<sub>4</sub>)',1,'Nitrierung: Am Ring wird ein H gegen NO<sub>2</sub> getauscht.'],
+    [`${a} → ${n===2?'Ethen':n===3?'Propen':ST[n-1]+'-1-en'} + H<sub>2</sub>`,2,'H<sub>2</sub> wird abgespalten, dafür entsteht eine Doppelbindung.'],
+    [`Benzol + ${h.x}<sub>2</sub> (ohne Katalysator)`,3,'Benzol braucht immer einen Katalysator, sonst passiert nichts.'],
+    [`${a} + ${h.x}<sub>2</sub> (im Dunkeln, kalt)`,3,'Alkane sind reaktionsträge: Ohne UV-Licht oder Wärme passiert nichts.']
+  ];
+  const [aufgabe,ri,erkl]=faelle[rnd(0,faelle.length-1)];
+  return{art:'Welcher Reaktionstyp?',aufgabe,richtig:TYPEN[ri],falsch:TYPEN.filter((_,i)=>i!==ri),erkl,festeReihenfolge:true};
+}
+
+let hR=0,hT=0;
+function generator(nr,bauen){
+  const box=document.createElement('div');box.className='panel mc';
+  box.innerHTML=`<span class="no-tag"></span><div class="task"></div><div class="opts"></div><p class="expl" hidden></p><div class="row"><button type="button" class="ghost">Neues Beispiel</button></div>`;
+  const tag=box.querySelector('.no-tag'),task=box.querySelector('.task'),o=box.querySelector('.opts'),e=box.querySelector('.expl');
+  function neu(){
+    const a=bauen();
+    tag.textContent='H'+nr+' · '+a.art;task.innerHTML=a.aufgabe;e.hidden=true;o.innerHTML='';
+    const alle=[a.richtig,...a.falsch];
+    const reihe=a.festeReihenfolge?TYPEN.slice():mischen(alle);
+    reihe.forEach(t=>{const b=document.createElement('button');b.type='button';b.innerHTML=t;if(t===a.richtig)b.dataset.r='1';
+      b.addEventListener('click',()=>{hT++;const ok=t===a.richtig;if(ok)hR++;$('hScore').textContent=hR+' / '+hT+' richtig';
+        [...o.children].forEach(bb=>{bb.disabled=true;if(bb.dataset.r)bb.classList.add('right');else if(bb===b)bb.classList.add('wrong');});
+        e.innerHTML=(ok?'Richtig. ':'Leider nein. ')+a.erkl;e.hidden=false;});
+      o.appendChild(b);});
+  }
+  box.querySelector('.row button').addEventListener('click',neu);
+  neu();
+  $('hGrid').appendChild(box);
+}
+generator(1,aufgSubstitution);generator(2,aufgAlken);generator(3,aufgAlkin);generator(4,aufgTyp);
+
+/* I: Chemie im Alltag */
+const alltag=[
+  ['Was ist der Hauptbestandteil von Erdgas?',['Methan','Propan','Ethen'],0,'Erdgas besteht großteils aus Methan (CH<sub>4</sub>). Es verbrennt zu CO<sub>2</sub> und Wasser.'],
+  ['Welche Gase sind in Feuerzeugen und Campinggas-Kartuschen?',['Methan','Propan und Butan','Octan'],1,'Propan und Butan lassen sich unter Druck leicht verflüssigen (Flüssiggas) und brennen gut.'],
+  ['Woraus bestehen Kerzen aus Paraffin?',['aus langen Alkanen (fest)','aus Alkenen','aus Benzol'],0,'Paraffin ist ein Gemisch aus langen Alkanen, etwa ab C<sub>20</sub>. Darum ist es bei Raumtemperatur fest.'],
+  ['Warum schwimmt ausgelaufenes Öl auf dem Wasser und mischt sich nicht?',['es ist polar und schwerer als Wasser','es ist apolar und leichter als Wasser','es reagiert mit dem Wasser'],1,'Kohlenwasserstoffe sind apolar (hydrophob) und haben eine kleinere Dichte als Wasser. Darum bildet sich ein Ölfilm, z. B. bei einer Ölpest.'],
+  ['Welches Gas wird beim Autogen-Schweißen mit Sauerstoff verbrannt?',['Methan','Ethen','Ethin (Acetylen)'],2,'Ethin brennt mit Sauerstoff sehr heiß (etwa 3000 °C), heiß genug, um Stahl zu schmelzen.'],
+  ['Wie wird aus flüssigem Pflanzenöl die festere Margarine (Fetthärtung)?',['durch Hydrierung','durch Substitution','durch Cracken'],0,'Bei der Hydrierung wird mit Katalysator H<sub>2</sub> an die Doppelbindungen im Öl addiert. Mit weniger Doppelbindungen wird das Fett fester.'],
+  ['Wie entsteht der Kunststoff für ein Plastiksackerl aus Polyethen?',['Verbrennung von Ethan','Polymerisation von Ethen','Substitution von Methan'],1,'Viele Ethen-Moleküle hängen sich über ihre Doppelbindungen zu langen Ketten zusammen.'],
+  ['Woraus wird PVC (z. B. für Rohre) hergestellt?',['Polymerisation von Chlorethen','Cracken von Benzin','Hydrierung von Ethin'],0,'Chlorethen (Vinylchlorid) hat eine Doppelbindung und wird wie Ethen zu langen Ketten verknüpft.'],
+  ['Mit welchem Verfahren macht eine Raffinerie aus schwerem Öl mehr Benzin und Ethen?',['Reformen','Cracken','Hydrierung'],1,'Beim Cracken werden lange Moleküle bei über 800 °C in kleine Bruchstücke gespalten. Hauptprodukt ist Ethen.'],
+  ['Was verbessert das Reformen beim Benzin?',['die Oktanzahl: das Benzin wird klopffester','die Farbe','es entsteht weniger CO<sub>2</sub>'],0,'Aus unverzweigten KW werden verzweigte KW und Aromaten. Das ergibt eine höhere Oktanzahl.'],
+  ['Eine Kerze oder ein Ofen bekommt zu wenig Sauerstoff. Was entsteht zusätzlich?',['nur mehr Wasser','Ruß und giftiges Kohlenmonoxid','Wasserstoff'],1,'Bei unvollständiger Verbrennung entstehen Ruß (C) und das giftige Gas Kohlenmonoxid (CO).'],
+  ['Welches Gas bringen Bananen und Tomaten selbst hervor, damit sie reifen?',['Ethen','Methan','Butan'],0,'Ethen ist ein Pflanzenhormon. Reife Früchte geben es ab, darum reift Obst in der Nähe schneller.'],
+  ['FCKW waren früher in Spraydosen und Kühlschränken und haben die Ozonschicht geschädigt. Was sind das chemisch?',['Alkene','Aromaten','Halogenalkane'],2,'Fluorchlorkohlenwasserstoffe sind Alkane, bei denen H-Atome durch F- und Cl-Atome ersetzt sind.'],
+  ['Warum ist das Verbrennen von Benzin, Diesel und Erdgas ein Problem für das Klima?',['es entsteht CO<sub>2</sub>','es entsteht Wasser','es verbraucht Wasserstoff'],0,'Jede Verbrennung von Kohlenwasserstoffen setzt CO<sub>2</sub> frei, ein Treibhausgas.'],
+  ['Wie unterscheidest du im Labor Hexan von Hex-1-en?',['am Geruch','mit Bromwasser','an der Farbe'],1,'Hex-1-en entfärbt Bromwasser sofort (Addition an die Doppelbindung). Hexan nicht.'],
+  ['Warum ist in Benzin vor allem Pentan bis Dodecan drin und nicht Methan?',['Methan ist bei Raumtemperatur ein Gas','Methan brennt nicht','Methan ist ein Aromat'],0,'C<sub>1</sub> bis C<sub>4</sub> sind Gase. Für einen Tank braucht man eine Flüssigkeit, also etwa C<sub>5</sub> bis C<sub>12</sub>.']
+];
+let iR=0,iT=0;
+function iBuild(){$('iGrid').innerHTML='';iR=0;iT=0;$('iScore').textContent='0 / 0 richtig';
+  alltag.forEach(([q,opts,ci,ex],i)=>{const box=document.createElement('div');box.className='panel mc';
+    box.innerHTML=`<span class="no-tag">I${i+1}</span><p><b>${q}</b></p><div class="opts"></div><p class="expl" hidden></p>`;
+    const o=box.querySelector('.opts'),e=box.querySelector('.expl');
+    opts.forEach((t,k)=>{const b=document.createElement('button');b.type='button';b.innerHTML=t;
+      b.addEventListener('click',()=>{iT++;if(k===ci)iR++;$('iScore').textContent=iR+' / '+iT+' richtig';
+        [...o.children].forEach((bb,kk)=>{bb.disabled=true;if(kk===ci)bb.classList.add('right');else if(kk===k)bb.classList.add('wrong');});
+        e.innerHTML=(k===ci?'Richtig. ':'Leider nein. ')+ex;e.hidden=false;});o.appendChild(b);});
+    $('iGrid').appendChild(box);});}
+$('iReset').addEventListener('click',iBuild);iBuild();
 })();
 </script>

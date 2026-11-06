@@ -16,7 +16,7 @@ export default function Kopfzeile({ nutzer, faecher, farbmodus }: Props) {
     <header className="kopf">
       <div className="kopf-innen">
         <Link href="/" className="logo" aria-label="Zur Startseite">
-          Sacre<span>Lernen</span>
+          Ace <span>It</span>
         </Link>
 
         <Menue titel="Fächer">

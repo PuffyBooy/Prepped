@@ -1,4 +1,7 @@
-# SacreLernen
+# Ace It
+
+> Das Projekt hieß früher „SacreLernen“. Repository, Ordner (`~/SacreLernen`), Datenbank und Container
+> heißen technisch weiterhin so; nur der sichtbare Name der Seite ist „Ace It“.
 
 Eine selbst gehostete Lernseite für unsere Klasse. Aufbau: **Fach → Thema (z. B. eine
 Schularbeit) → Bereiche** wie „Kompletter Stoff“, „Lernkarten“ oder „Übungen“. Jeder Bereich ist
@@ -72,7 +75,7 @@ SacreLernen/
 - Optional einen **Anthropic-API-Key** für den KI-Tutor (siehe Schritt 7).
 
 > **Läuft auf deinem Server schon nginx** (z. B. für andere Seiten)? Kein Problem: `install.sh`
-> erkennt das. SacreLernen belegt dann **nicht** Port 80/443, sondern lauscht nur intern auf
+> erkennt das. Ace It belegt dann **nicht** Port 80/443, sondern lauscht nur intern auf
 > `127.0.0.1:3010`, und dein nginx leitet die Domain dorthin weiter (Schritt 4b). Deine anderen
 > Seiten und deine Firewall bleiben unverändert.
 
@@ -80,7 +83,7 @@ SacreLernen/
 
 Ohne Domain gibt es kein richtiges HTTPS. Ohne HTTPS gehen beim Login Benutzername und
 Passwort **unverschlüsselt** durchs Netz, im Schul-WLAN könnte sie also jemand mitlesen.
-Außerdem funktionieren die sicheren Login-Cookies nur über HTTPS. Deshalb läuft SacreLernen
+Außerdem funktionieren die sicheren Login-Cookies nur über HTTPS. Deshalb läuft Ace It
 absichtlich nur mit Domain und HTTPS.
 
 #### Keine Domain? Kostenlose Subdomain
@@ -174,7 +177,7 @@ Beim ersten Mal dauert das einige Minuten. Am Ende steht „Fertig! …“.
 sudo bash scripts/nginx-einrichten.sh
 ```
 
-Das Skript legt eine **eigene, neue** nginx-Datei nur für deine SacreLernen-Domain an
+Das Skript legt eine **eigene, neue** nginx-Datei nur für deine Ace-It-Domain an
 (`/etc/nginx/sites-available/sacrelernen.conf`) und leitet sie an die App weiter. Deine anderen
 Seiten werden nicht verändert. Meldet nginx einen Fehler, wird die neue Datei sofort wieder
 deaktiviert. Zum Schluss fragt es, ob es mit **certbot** ein HTTPS-Zertifikat holen soll:
