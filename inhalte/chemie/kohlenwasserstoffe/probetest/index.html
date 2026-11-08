@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kohlenwasserstoffe – Probetest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Wie ein Schularbeitsbogen auf kariertem Papier: nummerierte Aufgaben mit Punkten, oben Zeit und Abgabe */
+:root{
+  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
+  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e; --pi-soft:rgba(224,138,30,.13);
+  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10);
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+.wrap{max-width:860px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px));display:grid;gap:22px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(32px,6vw,50px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(22px,4vw,28px);font-weight:700}
+h3{font-size:18px;font-weight:700}
+p{margin:0;max-width:65ch}
+sub,sup{font-size:.7em}
+.mono{font-family:var(--f-mono);font-size:.93em}
+.lead{color:var(--muted);font-size:18px;margin-top:10px}
+.leise{color:var(--muted)}
+.klein{font-size:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;font-size:15px;border-radius:999px;padding:8px 16px;cursor:pointer;border:1.5px solid var(--accent);background:var(--accent);color:var(--card);font-weight:700}
+button.ghost{background:transparent;color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+/* Einstellungen */
+.wahl{display:flex;flex-wrap:wrap;gap:8px}
+.wahl label{display:inline-flex;gap:8px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;background:var(--paper)}
+.wahl label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.wahl small{color:var(--muted);font-family:var(--f-mono);font-size:12px}
+.haken{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+/* Leiste oben während des Tests */
+.leiste{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+.uhr{font-family:var(--f-mono);font-weight:700;font-size:20px}
+.uhr.knapp{color:var(--warn)}
+.fortschritt{font-family:var(--f-mono);font-size:14px;color:var(--muted)}
+/* Aufgaben */
+.aufgabe{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px;min-width:0}
+.aufgabe .kopf{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.nr{font-family:var(--f-mono);font-weight:700;color:var(--accent);font-size:14px}
+.pkt{font-family:var(--f-mono);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--pi-soft);color:var(--pi)}
+.kat{font-size:13px;color:var(--muted)}
+.frage{font-weight:700;overflow-wrap:anywhere}
+.formel{font-family:var(--f-mono);font-size:18px;font-weight:700;overflow-wrap:anywhere}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:8px;min-width:0}
+fieldset label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;background:var(--paper)}
+fieldset label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+fieldset label input{margin-top:5px;flex:none}
+input.text{font:inherit;width:100%;max-width:420px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+input.n{font:inherit;font-family:var(--f-mono);width:62px;padding:7px 8px;border-radius:9px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);text-align:center}
+.gleichung{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-family:var(--f-mono);font-weight:700}
+/* Auswertung */
+.aufgabe.richtig{border-color:var(--good)}
+.aufgabe.halb{border-color:var(--pi)}
+.aufgabe.falsch{border-color:var(--warn)}
+.ergebnis-zeile{font-weight:700;padding:6px 12px;border-radius:10px}
+.richtig .ergebnis-zeile{background:var(--good-soft);color:var(--good)}
+.halb .ergebnis-zeile{background:var(--pi-soft);color:var(--pi)}
+.falsch .ergebnis-zeile{background:var(--warn-soft);color:var(--warn)}
+.loesung{border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:4px}
+.loesung b{color:var(--good)}
+fieldset label.ist-richtig{border-color:var(--good);background:var(--good-soft)}
+fieldset label.ist-falsch{border-color:var(--warn);background:var(--warn-soft)}
+.zusammenfassung{display:grid;gap:14px}
+.gross{font-family:var(--f-display);font-size:clamp(40px,9vw,64px);font-weight:800;line-height:1}
+.balken{height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.balken > span{display:block;height:100%;background:var(--good)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--muted);font-weight:700}
+.tabelle{overflow-x:auto}
+footer{color:var(--muted);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Probetest Kohlenwasserstoffe</h1>
+  <p class="lead">Wie eine kleine Schularbeit: Aufgaben aus dem ganzen Stoff, bei jedem Versuch andere. Zuerst alles beantworten, dann abgeben. Danach siehst du Punkte, eine ungefähre Note und alle Lösungen.</p>
+</header>
+
+<!-- 1. Start -->
+<section id="start" class="panel">
+  <h2>Los geht's</h2>
+  <div>
+    <h3 style="margin-bottom:8px">Wie lang?</h3>
+    <div class="wahl" role="radiogroup" aria-label="Länge">
+      <label><input type="radio" name="laenge" value="kurz"> Kurz <small>8 Aufgaben · 15 min</small></label>
+      <label><input type="radio" name="laenge" value="normal" checked> Normal <small>12 Aufgaben · 25 min</small></label>
+      <label><input type="radio" name="laenge" value="lang"> Lang <small>18 Aufgaben · 40 min</small></label>
+    </div>
+  </div>
+  <label class="haken"><input type="checkbox" id="mitZeit" checked> Mit Zeitlimit (wie bei der Schularbeit: wenn die Zeit um ist, wird abgegeben)</label>
+  <p class="leise klein">Themen: Hybridisierung, Summenformeln und Namen, verzweigte Alkane benennen, Verbrennung ausgleichen, Reaktionen (Addition, Substitution), Eigenschaften und Aromaten. Taschenrechner brauchst du keinen, Papier für Nebenrechnungen schon.</p>
+  <div class="row"><button type="button" id="los">Probetest starten</button></div>
+  <div id="verlauf" hidden>
+    <h3 style="margin-bottom:6px">Deine letzten Versuche</h3>
+    <div class="tabelle"><table><thead><tr><th>Wann</th><th>Länge</th><th>Punkte</th><th>Note</th></tr></thead><tbody id="verlaufListe"></tbody></table></div>
+    <p class="leise klein" style="margin-top:6px">Nur in diesem Browser gespeichert, niemand sonst sieht das.</p>
+  </div>
+</section>
+
+<!-- 2. Test -->
+<section id="test" hidden style="display:grid;gap:14px">
+  <div class="leiste">
+    <span class="uhr" id="uhr" aria-live="off">–</span>
+    <span class="fortschritt" id="fortschritt">0 / 0 beantwortet</span>
+    <button type="button" id="abgeben">Abgeben</button>
+  </div>
+  <div id="aufgaben" style="display:grid;gap:14px"></div>
+  <div class="row"><button type="button" id="abgeben2">Abgeben</button></div>
+</section>
+
+<!-- 3. Ergebnis -->
+<section id="ergebnis" hidden class="panel zusammenfassung" aria-live="polite">
+  <h2 id="ergebnisTitel">Ergebnis</h2>
+  <div class="row" style="gap:24px;align-items:flex-end">
+    <div><div class="gross" id="ergNote">–</div><div class="leise klein">ungefähre Note</div></div>
+    <div><div class="gross mono" style="font-size:clamp(28px,6vw,40px)" id="ergPunkte">–</div><div class="leise klein" id="ergProzent">–</div></div>
+  </div>
+  <div class="balken" aria-hidden="true"><span id="ergBalken" style="width:0"></span></div>
+  <p class="leise klein">Notengrenzen hier: ab 88 % Sehr gut, ab 75 % Gut, ab 63 % Befriedigend, ab 50 % Genügend, darunter Nicht genügend. Deine Lehrerin oder dein Lehrer kann andere Grenzen haben.</p>
+  <div class="tabelle"><table><thead><tr><th>Bereich</th><th>Punkte</th><th></th></tr></thead><tbody id="ergKategorien"></tbody></table></div>
+  <p id="ergTipp"></p>
+  <div class="row"><button type="button" id="nochmal">Neuer Probetest</button><button type="button" class="ghost" id="zuDenLoesungen">Zu den Lösungen ↓</button></div>
+</section>
+
+<footer>Passend dazu: „Kompletter Stoff“ zum Nachschlagen, „Übungen“ mit immer neuen Beispielen und die „Lernkarten“. Gespeichert wird auf dem Server nichts.</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- Hilfen ---------------- */
+  const $ = (id) => document.getElementById(id);
+  const zufall = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const eins = (liste) => liste[Math.floor(Math.random() * liste.length)];
+  const mischen = (liste) => {
+    const l = liste.slice();
+    for (let i = l.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [l[i], l[j]] = [l[j], l[i]];
+    }
+    return l;
+  };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  /** Zahlen in Formeln tiefstellen: C2H6 → C<sub>2</sub>H<sub>6</sub> */
+  const f = (s) => esc(s).replace(/([A-Za-z\)])(\d+)/g, "$1<sub>$2</sub>");
+  /** Antworten vergleichbar machen: klein, ohne Leer- und Bindestriche, alte Namen erlaubt */
+  const norm = (s) =>
+    String(s || "")
+      .normalize("NFKC")
+      .toLowerCase()
+      .trim()
+      .replace(/^n[-–]\s*/, "")
+      .replace(/[\s\-–—_]/g, "")
+      .replace(/jod/g, "iod")
+      .replace(/benzol/g, "benzen")
+      .replace(/toluol/g, "methylbenzen");
+  const ggt = (a, b) => (b ? ggt(b, a % b) : a);
+
+  const STAMM = ["", "Meth", "Eth", "Prop", "But", "Pent", "Hex", "Hept", "Oct", "Non", "Dec"];
+  const HALOGEN = [
+    { x: "F", name: "Fluor", hx: "HF" },
+    { x: "Cl", name: "Chlor", hx: "HCl" },
+    { x: "Br", name: "Brom", hx: "HBr" },
+    { x: "I", name: "Iod", hx: "HI" },
+  ];
+  const klein = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  const gross = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const alkan = (n) => STAMM[n] + "an";
+  const alken = (n, k) => (n <= 3 ? STAMM[n] + "en" : `${STAMM[n]}-${k}-en`);
+  const alkin = (n, k) => (n <= 3 ? STAMM[n] + "in" : `${STAMM[n]}-${k}-in`);
+
+  /* ---------------- Aufgaben-Bausteine ----------------
+   * Jede Aufgabe: { kat, punkte, typ: "mc"|"text"|"koeff", frage (HTML), formel?,
+   *   optionen + richtig (mc) | antworten (text) | koeff (Zahlen), loesung (HTML), erklaerung (HTML) }
+   */
+  const mc = (kat, frage, richtig, falsche, erklaerung, punkte = 1) => ({
+    kat, punkte, typ: "mc", frage, optionen: mischen([richtig, ...falsche]), richtig, loesung: richtig, erklaerung,
+  });
+  const text = (kat, frage, antworten, loesung, erklaerung, punkte = 1, formel = "") => ({
+    kat, punkte, typ: "text", frage, formel, antworten: antworten.map(norm), loesung, erklaerung,
+  });
+
+  const KAT = {
+    grund: "Hybridisierung & Grundlagen",
+    formel: "Summenformeln & Namen",
+    benennen: "Verzweigte Alkane benennen",
+    verbrennung: "Verbrennung ausgleichen",
+    reaktion: "Reaktionen",
+    eigenschaft: "Eigenschaften & Technik",
+    aromat: "Aromaten (Benzen)",
+  };
+  const UEBEN = {
+    grund: "Kapitel 1–2 im „Kompletten Stoff“ und „Einfach erklärt“",
+    formel: "Abschnitt A in den „Übungen“",
+    benennen: "Abschnitt C in den „Übungen“ und Kapitel 5 im Stoff",
+    verbrennung: "Abschnitt B in den „Übungen“",
+    reaktion: "„Reaktionen üben“ in den „Übungen“ und Kapitel 8–9 im Stoff",
+    eigenschaft: "Kapitel 4, 6, 7 und 8 im Stoff",
+    aromat: "Kapitel 10 im Stoff",
+  };
+
+  /* --- Hybridisierung & Grundlagen (feste Fragen) --- */
+  const GRUND = [
+    () => mc("grund", "Welche Hybridisierung hat ein C-Atom, das nur Einfachbindungen hat?", "sp³", ["sp²", "sp", "gar keine"], "Nur Einfachbindungen → 4 σ-Bindungen → sp³ (z. B. Methan, Ethan)."),
+    () => mc("grund", "Woraus besteht eine Doppelbindung?", "1 σ-Bindung und 1 π-Bindung", ["2 σ-Bindungen", "2 π-Bindungen", "1 σ-Bindung und 2 π-Bindungen"], "Doppelbindung = σ + π. Die π-Bindung entsteht durch seitliche Überlappung der p<sub>z</sub>-Orbitale."),
+    () => mc("grund", "Wie viele π-Bindungen hat eine Dreifachbindung?", "2", ["1", "3", "0"], "Dreifachbindung = 1 σ + 2 π (die C-Atome sind sp-hybridisiert)."),
+    () => mc("grund", "Welche Hybridisierung haben die C-Atome in Ethin (HC≡CH)?", "sp", ["sp²", "sp³", "sp³d"], "Dreifachbindung → sp. Rund um die Dreifachbindung ist das Molekül gerade (linear)."),
+    () => mc("grund", "Welche Hybridisierung haben die C-Atome in Ethen (H₂C=CH₂)?", "sp²", ["sp", "sp³", "keine"], "Doppelbindung → sp²: 3 sp²-Orbitale für σ-Bindungen, das p<sub>z</sub>-Orbital bleibt für die π-Bindung."),
+    () => mc("grund", "Wie lautet die Elektronenkonfiguration von Kohlenstoff im Grundzustand?", "1s² 2s² 2p²", ["1s² 2s² 2p⁴", "1s² 2s¹ 2p³", "1s² 2s² 2p⁶"], "C hat 6 Elektronen: 1s² 2s² 2p². Im Grundzustand nur 2 einfach besetzte Orbitale – darum braucht man das Hybridisierungs-Modell für 4 Bindungen."),
+    () => mc("grund", "Wie viele Hybridorbitale entstehen, wenn ein s-Orbital mit zwei p-Orbitalen gemischt wird?", "3 (sp²)", ["2 (sp)", "4 (sp³)", "1"], "s + 2 p = 3 sp²-Hybridorbitale, ein p-Orbital bleibt übrig."),
+    () => mc("grund", "Was stimmt für die π-Bindung?", "Ihre Elektronendichte liegt gleichzeitig ober- und unterhalb der Bindungsachse.", ["Sie springt dauernd von oben nach unten.", "Sie liegt genau auf der Bindungsachse.", "Sie entsteht aus zwei sp³-Orbitalen."], "Die π-Bindung „springt“ nicht – das war in der Mitschrift falsch."),
+    () => mc("grund", "Wie viele Außenelektronen (Valenzelektronen) hat Kohlenstoff?", "4", ["2", "6", "8"], "C steht in der 4. Hauptgruppe → 4 Außenelektronen → 4 Bindungen."),
+    () => mc("grund", "Welche Kohlenstoff-Modifikation ist eine einzige Schicht aus Sechsecken?", "Graphen", ["Diamant", "Fulleren C<sub>60</sub>", "Graphit"], "Graphen = eine Schicht. Graphit besteht aus vielen Schichten, Fullerene sind kugelförmig."),
+    () => mc("grund", "Was heißt „organische Chemie“ heute?", "Chemie der Kohlenstoffverbindungen", ["Chemie, die nur Lebewesen machen können", "Chemie der Kohlenwasserstoffe", "Chemie ohne Kohlenstoff"], "Früher: Chemie des Lebens. Heute: Chemie der Kohlenstoffverbindungen – die Kohlenwasserstoffe sind nur ein Teil davon."),
+    () => {
+      const [art, sigma, pi] = eins([["nur Einfachbindungen (z. B. in Ethan)", 4, 0], ["eine Doppelbindung (z. B. in Ethen)", 3, 1], ["eine Dreifachbindung (z. B. in Ethin)", 2, 2]]);
+      return mc("grund", `Ein C-Atom hat ${art}. Wie viele σ- und π-Bindungen bildet es?`, `${sigma} σ und ${pi} π`, mischen(["4 σ und 0 π", "3 σ und 1 π", "2 σ und 2 π", "1 σ und 3 π"].filter((x) => x !== `${sigma} σ und ${pi} π`)).slice(0, 3), "sp³: 4 σ · sp²: 3 σ + 1 π · sp: 2 σ + 2 π");
+    },
+  ];
+
+  /* --- Summenformeln & Namen (Generatoren) --- */
+  const FORMEL = [
+    () => {
+      const klasse = eins(["Alkan", "Alken", "Alkin"]);
+      const n = klasse === "Alkan" ? zufall(1, 10) : zufall(2, 8);
+      const k = n <= 3 ? 1 : zufall(1, Math.floor(n / 2));
+      const name = klasse === "Alkan" ? alkan(n) : klasse === "Alken" ? alken(n, k) : alkin(n, k);
+      const h = klasse === "Alkan" ? 2 * n + 2 : klasse === "Alken" ? 2 * n : 2 * n - 2;
+      const formel = `C${n === 1 ? "" : n}H${h}`;
+      return text("formel", `Wie lautet die Summenformel von <b>${name}</b>?`, [formel], f(formel), `${klasse}e: C<sub>n</sub>H<sub>${klasse === "Alkan" ? "2n+2" : klasse === "Alken" ? "2n" : "2n−2"}</sub>, hier n = ${n}. Die Zahl im Namen (Lage der Mehrfachbindung) ändert die Summenformel nicht.`);
+    },
+    () => {
+      const n = zufall(3, 10);
+      const formel = `C${n}H${2 * n + 2}`;
+      return text("formel", "Wie heißt das unverzweigte Alkan mit dieser Summenformel?", [alkan(n)], alkan(n), `C<sub>n</sub>H<sub>2n+2</sub> mit n = ${n} → ${alkan(n)}.`, 1, formel);
+    },
+    () => {
+      const [klasse, h] = eins([["Alkene", (n) => 2 * n], ["Alkine", (n) => 2 * n - 2], ["Alkane", (n) => 2 * n + 2]]);
+      const n = zufall(3, 9);
+      const formel = `C${n}H${h(n)}`;
+      return mc("formel", `Zu welcher Gruppe gehört ein kettenförmiger Kohlenwasserstoff mit der Formel <span class="mono">${f(formel)}</span>?`, klasse, ["Alkane", "Alkene", "Alkine", "Aromaten"].filter((x) => x !== klasse).slice(0, 3), `Alkane C<sub>n</sub>H<sub>2n+2</sub>, Alkene C<sub>n</sub>H<sub>2n</sub>, Alkine C<sub>n</sub>H<sub>2n−2</sub>. Hier n = ${n}, H = ${h(n)}.`);
+    },
+    () => {
+      const [klasse, richtig] = eins([["Alkine", "C<sub>n</sub>H<sub>2n−2</sub>"], ["Alkene", "C<sub>n</sub>H<sub>2n</sub>"], ["Alkane", "C<sub>n</sub>H<sub>2n+2</sub>"]]);
+      const alle = ["C<sub>n</sub>H<sub>2n+2</sub>", "C<sub>n</sub>H<sub>2n</sub>", "C<sub>n</sub>H<sub>2n−2</sub>", "C<sub>n</sub>H<sub>n</sub>"];
+      return mc("formel", `Welche allgemeine Summenformel haben die ${klasse}?`, richtig, alle.filter((x) => x !== richtig), "Jede Mehrfachbindung „kostet“ 2 H: Alkane 2n+2, Alkene 2n, Alkine 2n−2.");
+    },
+    () => {
+      const n = zufall(4, 8);
+      const k = zufall(1, Math.floor(n / 2));
+      const art = eins(["en", "in"]);
+      const name = art === "en" ? alken(n, k) : alkin(n, k);
+      return mc("formel", `Was gibt die Zahl in <b>${name}</b> an?`, `bei welchem C-Atom die ${art === "en" ? "Doppel" : "Dreifach"}bindung beginnt`, ["wie viele Mehrfachbindungen es gibt", "wie viele Äste das Molekül hat", "wie viele H-Atome fehlen"], `Nummeriert wird so, dass die Mehrfachbindung die kleinste Nummer bekommt. Hier beginnt sie am C${k}.`);
+    },
+  ];
+
+  /* --- Verzweigte Alkane benennen (Generator mit Halbstrukturformel) --- */
+  function verzweigtesAlkan() {
+    for (;;) {
+      const n = zufall(5, 8);
+      const anzahl = eins([1, 1, 2, 2, 2, 3]);
+      const aeste = [];
+      let ok = true;
+      for (let i = 0; i < anzahl; i++) {
+        // Ethyl nur, wenn auf beiden Seiten mindestens 3 C sind – sonst wäre die Kette länger
+        const len = n >= 7 && Math.random() < 0.35 ? 2 : 1;
+        const pos = len === 1 ? zufall(2, n - 1) : zufall(4, n - 3);
+        if (aeste.filter((a) => a.pos === pos).length >= 2) { ok = false; break; }
+        aeste.push({ pos, len });
+      }
+      if (!ok) continue;
+      return { n, aeste, name: alkanName(n, aeste), formel: halbstruktur(n, aeste) };
+    }
+  }
+  function alkanName(n, aeste) {
+    const RESTE = { 1: "methyl", 2: "ethyl" };
+    const variante = (umgekehrt) => aeste.map((a) => ({ pos: umgekehrt ? n + 1 - a.pos : a.pos, rest: RESTE[a.len] }));
+    const lok = (v) => v.map((a) => a.pos).sort((x, y) => x - y);
+    const vergleich = (a, b) => {
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
+      return 0;
+    };
+    const A = variante(false), B = variante(true);
+    let c = vergleich(lok(A), lok(B));
+    if (c === 0) {
+      // Gleichstand: der alphabetisch erste Rest bekommt die kleinere Nummer
+      const alpha = (v) => v.slice().sort((x, y) => x.rest.localeCompare(y.rest) || x.pos - y.pos).map((x) => x.pos);
+      c = vergleich(alpha(A), alpha(B));
+    }
+    const wahl = c <= 0 ? A : B;
+    const gruppen = {};
+    wahl.forEach((a) => (gruppen[a.rest] = gruppen[a.rest] || []).push(a.pos));
+    const ZAHL = ["", "", "di", "tri", "tetra"];
+    const teile = Object.keys(gruppen)
+      .sort()
+      .map((rest) => {
+        const p = gruppen[rest].sort((x, y) => x - y);
+        return `${p.join(",")}-${ZAHL[p.length]}${rest}`;
+      });
+    const s = teile.join("-") + klein(alkan(n));
+    return s.replace(/^([\d,]+-)([a-z])/, (_, a, b) => a + b.toUpperCase());
+  }
+  function halbstruktur(n, aeste) {
+    const teile = [];
+    for (let i = 1; i <= n; i++) {
+      const hier = aeste.filter((a) => a.pos === i).map((a) => a.len).sort();
+      const h = (i === 1 || i === n ? 3 : 2) - hier.length;
+      let s = "C" + (h > 0 ? "H" + (h > 1 ? h : "") : "");
+      if (hier.length === 2 && hier[0] === hier[1]) s += hier[0] === 1 ? "(CH3)2" : "(C2H5)2";
+      else s += hier.map((l) => (l === 1 ? "(CH3)" : "(C2H5)")).join("");
+      teile.push(s);
+    }
+    return teile.join("–");
+  }
+  const BENENNEN = [
+    () => {
+      const a = verzweigtesAlkan();
+      const kette = a.n;
+      return {
+        ...text("benennen", "Benenne diesen Kohlenwasserstoff nach IUPAC.", [a.name], a.name,
+          `Längste Kette: ${kette} C → ${alkan(kette)}. Äste möglichst kleine Nummern geben, gleiche Äste mit di-/tri- zusammenfassen, verschiedene alphabetisch (Ethyl vor Methyl).`, 2, a.formel),
+      };
+    },
+    () => {
+      const a = verzweigtesAlkan();
+      const c = a.n + a.aeste.reduce((s, x) => s + x.len, 0);
+      return text("benennen", `Wie lautet die Summenformel von <b>${a.name}</b>?`, [`C${c}H${2 * c + 2}`], f(`C${c}H${2 * c + 2}`), `Alle C zählen: Hauptkette ${a.n} + Äste ${c - a.n} = ${c} C. Verzweigte Alkane sind auch C<sub>n</sub>H<sub>2n+2</sub>.`);
+    },
+    () => eins([
+      () => mc("benennen", "Ist der Name „2,2-Dimethyl-4-ethylheptan“ richtig?", "Nein, richtig ist 4-Ethyl-2,2-dimethylheptan", ["Ja", "Nein, richtig ist 2,2-Dimethyl-4-ethyloctan", "Nein, richtig ist 4-Ethyl-2,2-dimethylhexan"], "Verschiedene Reste alphabetisch ordnen: Ethyl vor Methyl. Die Vorsilbe di- zählt dabei nicht."),
+      () => mc("benennen", "Ist der Name „2-Ethylpentan“ richtig?", "Nein, die Kette ist länger: 3-Methylhexan", ["Ja", "Nein, richtig ist 2-Methylpentan", "Nein, richtig ist 4-Ethylpentan"], "Ein Ethyl-Ast am C2 verlängert die längste Kette um 1 C. Das gibt 6 C mit einem Methyl-Ast am C3."),
+      () => mc("benennen", "Ist der Name „1-Methylbutan“ richtig?", "Nein, das ist einfach Pentan", ["Ja", "Nein, richtig ist 2-Methylbutan", "Nein, richtig ist 1-Methylpentan"], "Ein Methyl am Kettenende verlängert die Kette: 5 C in einer Reihe = Pentan."),
+      () => mc("benennen", "Ist der Name „4-Methylpentan“ richtig?", "Nein, von der anderen Seite zählen: 2-Methylpentan", ["Ja", "Nein, richtig ist 4-Methylhexan", "Nein, richtig ist 3-Methylpentan"], "So nummerieren, dass die Äste die kleinsten Nummern bekommen."),
+    ])(),
+    () => eins([
+      () => mc("benennen", "Welcher Stoff ist ein Isomer von Hexan?", "2-Methylpentan", ["2-Methylhexan", "Pentan", "Hex-1-en"], "Isomere: gleiche Summenformel (C<sub>6</sub>H<sub>14</sub>), andere Struktur. 2-Methylpentan hat 5 + 1 = 6 C."),
+      () => mc("benennen", "2,2,4-Trimethylpentan ist isomer zu …", "3-Methylheptan", ["n-Heptan", "2,3-Dimethylheptan", "Pentan"], "2,2,4-Trimethylpentan hat 5 + 3 = 8 C, 3-Methylheptan auch (7 + 1). Die anderen haben 7, 9 oder 5 C."),
+      () => mc("benennen", "Welcher Stoff ist ein Isomer von Butan?", "2-Methylpropan", ["Propan", "2-Methylbutan", "But-1-en"], "2-Methylpropan hat 3 + 1 = 4 C und ist wie Butan C<sub>4</sub>H<sub>10</sub>."),
+    ])(),
+  ];
+
+  /* --- Verbrennung ausgleichen --- */
+  function verbrennung() {
+    const klasse = eins(["Alkan", "Alkan", "Alken", "Alkin"]);
+    const n = klasse === "Alkan" ? zufall(1, 8) : zufall(2, 6);
+    const h = klasse === "Alkan" ? 2 * n + 2 : klasse === "Alken" ? 2 * n : 2 * n - 2;
+    const name = klasse === "Alkan" ? alkan(n) : klasse === "Alken" ? alken(n, 1) : alkin(n, 1);
+    let k = [4, 4 * n + h, 4 * n, 2 * h];
+    const t = k.reduce(ggt);
+    k = k.map((x) => x / t);
+    const formel = `C${n === 1 ? "" : n}H${h}`;
+    return {
+      kat: "verbrennung", punkte: 2, typ: "koeff", frage: `Gleiche die vollständige Verbrennung von <b>${name}</b> aus (kleinste ganze Zahlen, eine 1 darfst du weglassen).`,
+      formelHtml: f(formel), koeff: k,
+      loesung: `${k[0] === 1 ? "" : k[0] + " "}${f(formel)} + ${k[1]} O<sub>2</sub> → ${k[2]} CO<sub>2</sub> + ${k[3]} H<sub>2</sub>O`,
+      erklaerung: "C ausgleichen → H ausgleichen → O zählen. Kommt beim O<sub>2</sub> eine halbe Zahl heraus, alles mal 2.",
+    };
+  }
+
+  /* --- Reaktionen --- */
+  const REAKTION = [
+    // Addition an Alken
+    () => {
+      const n = zufall(2, 7), k = n <= 3 ? 1 : zufall(1, Math.floor(n / 2));
+      const x = eins([...HALOGEN, { x: "H", name: "", hx: "" }]);
+      if (x.x === "H") {
+        return text("reaktion", `Was entsteht? <b>${alken(n, k)}</b> + H<sub>2</sub> (Katalysator) →`, [alkan(n)], alkan(n), "Hydrierung = Addition von Wasserstoff: Aus dem Alken wird das Alkan.");
+      }
+      const p = `${k},${k + 1}-Di${klein(x.name)}${klein(alkan(n))}`;
+      return text("reaktion", `Benenne das Produkt: <b>${alken(n, k)}</b> + ${f(x.x + "2")} →`, [p, p.replace("Di", "di")], gross(p),
+        `Addition: Die Doppelbindung geht auf, an C${k} und C${k + 1} hängt je ein ${x.name}-Atom. Es entsteht kein ${x.hx}.`, 2);
+    },
+    // Addition an Alkin (1 Molekül)
+    () => {
+      const n = zufall(2, 7), k = n <= 3 ? 1 : zufall(1, Math.floor(n / 2));
+      const x = eins([...HALOGEN, { x: "H", name: "" }]);
+      if (x.x === "H") {
+        return text("reaktion", `Was entsteht mit <i>einem</i> Molekül H<sub>2</sub>? <b>${alkin(n, k)}</b> + H<sub>2</sub> →`, [alken(n, k)], alken(n, k), "Aus der Dreifach- wird eine Doppelbindung, die Endung wird -en. Mit einem zweiten H<sub>2</sub> entstünde das Alkan.");
+      }
+      const stamm = n <= 3 ? klein(STAMM[n]) + (n === 2 ? "en" : "-1-en") : `${klein(STAMM[n])}-${k}-en`;
+      const p = `${k},${k + 1}-Di${klein(x.name)}${stamm}`;
+      const extra = n === 3 ? [`1,2-Di${klein(x.name)}propen`] : [];
+      return text("reaktion", `Benenne das Produkt (1 Molekül Halogen): <b>${alkin(n, k)}</b> + ${f(x.x + "2")} →`, [p, ...extra], gross(p),
+        "Aus der Dreifach- wird eine Doppelbindung (Endung -en), die zwei Halogenatome sitzen dort, wo die Dreifachbindung war.", 2);
+    },
+    // Substitution am Alkan
+    () => {
+      const n = zufall(1, 6), x = eins(HALOGEN);
+      const p = n === 1 ? `${x.name}methan` : `1-${x.name}${klein(alkan(n))}`;
+      if (Math.random() < 0.5) {
+        return text("reaktion", `Welches Nebenprodukt entsteht? <b>${alkan(n)}</b> + ${f(x.x + "2")} (UV-Licht) → ${p} + ?`, [x.hx], f(x.hx),
+          `Substitution: Ein H wird gegen ein ${x.name}-Atom getauscht, das H bildet mit dem zweiten Halogenatom ${f(x.hx)}.`);
+      }
+      const alle = n === 1 ? [p, `1-${x.name}methan`] : n === 2 ? [p, `${x.name}ethan`] : [p];
+      return text("reaktion", `Benenne das Hauptprodukt (das Halogen sitzt am Kettenende): <b>${alkan(n)}</b> + ${f(x.x + "2")} (UV-Licht) →`, alle, p,
+        `Substitution: H gegen ${x.name} getauscht, Nebenprodukt ${f(x.hx)}.`);
+    },
+    // Reaktionstyp erkennen
+    () => {
+      const fall = eins([
+        ["Ethen + Br<sub>2</sub> → 1,2-Dibromethan", "Addition", "Die Doppelbindung geht auf, Brom kommt dazu."],
+        ["Ethin + H<sub>2</sub> → Ethen", "Addition", "H<sub>2</sub> kommt dazu, aus der Dreifach- wird eine Doppelbindung."],
+        ["Propan + Cl<sub>2</sub> → 1-Chlorpropan + HCl", "Substitution", "Ein H wird gegen Cl getauscht, HCl entsteht."],
+        ["Benzen + Br<sub>2</sub> (FeCl<sub>3</sub>) → Brombenzen + HBr", "Substitution", "Benzen substituiert, der Ring bleibt erhalten."],
+        ["Ethan → Ethen + H<sub>2</sub>", "Eliminierung", "Etwas wird abgespalten, es entsteht eine Mehrfachbindung."],
+        ["But-2-en + H<sub>2</sub> → Butan", "Addition", "Hydrierung ist eine Addition."],
+        ["Hexan + Br<sub>2</sub> (UV) → 1-Bromhexan + HBr", "Substitution", "Alkane reagieren mit Halogenen durch Substitution (mit UV-Licht oder Wärme)."],
+      ]);
+      return mc("reaktion", `Welcher Reaktionstyp ist das?<br><span class="mono">${fall[0]}</span>`, fall[1], ["Addition", "Substitution", "Eliminierung", "Polymerisation"].filter((x) => x !== fall[1]).slice(0, 3), fall[2]);
+    },
+    () => mc("reaktion", "Was braucht die Substitution von Alkanen mit Halogenen?", "UV-Licht oder Wärme", ["einen Katalysator wie FeCl<sub>3</sub>", "nichts, sie läuft sofort ab", "Wasser"], "Alkane sind reaktionsträge. Mit Halogenen reagieren sie nur mit UV-Licht oder Wärme."),
+    () => mc("reaktion", "Bromwasser wird zu einem unbekannten Kohlenwasserstoff gegeben und sofort entfärbt. Was ist es?", "ein Alken (Addition an die Doppelbindung)", ["ein Alkan", "Benzen", "Das kann man so nicht sagen, alle KW entfärben Bromwasser."], "Alkene entfärben Bromwasser sofort. Alkane nicht und Benzen ohne Katalysator auch nicht."),
+    () => mc("reaktion", "Was entsteht bei der Polymerisation von Ethen?", "Polyethen (ein Kunststoff)", ["Ethan", "Benzen", "Ethin"], "Viele kleine Ethen-Moleküle hängen sich zu langen Ketten zusammen."),
+    () => mc("reaktion", "Wozu braucht man die Hydrierung von Alkenen zum Beispiel?", "Fetthärtung (Margarine)", ["Benzin mit besserer Oktanzahl", "Herstellung von Ethin", "Bromwasser-Test"], "Hydrierung = H<sub>2</sub> an die Doppelbindung addieren, mit Katalysator."),
+  ];
+
+  /* --- Eigenschaften & Technik --- */
+  const EIGENSCHAFT = [
+    () => mc("eigenschaft", "Welche unverzweigten Alkane sind bei Raumtemperatur gasförmig?", "C<sub>1</sub> bis C<sub>4</sub> (Methan bis Butan)", ["nur Methan", "C<sub>1</sub> bis C<sub>10</sub>", "keines"], "C1–C4 gasförmig, C5 bis etwa C16/C17 flüssig, ab etwa C17 fest."),
+    () => mc("eigenschaft", "Ab etwa welcher Kettenlänge sind Alkane bei Raumtemperatur fest?", "ab etwa C<sub>17</sub>", ["ab C<sub>5</sub>", "ab C<sub>10</sub>", "ab C<sub>40</sub>"], "Die Siedepunkte steigen mit der Kettenlänge. Die Grenze liegt ungefähr bei C17."),
+    () => mc("eigenschaft", "Warum hat 2-Methylpentan einen niedrigeren Siedepunkt als Hexan?", "Verzweigte Moleküle haben eine kleinere Oberfläche, die Van-der-Waals-Kräfte sind schwächer.", ["Wegen der kleineren Atomradien", "Es hat weniger H-Atome.", "Es ist polar."], "Beide haben C<sub>6</sub>H<sub>14</sub>. Entscheidend ist die Oberfläche (nicht die Atomradien – das war in der Mitschrift falsch)."),
+    () => mc("eigenschaft", "Warum mischen sich Kohlenwasserstoffe nicht mit Wasser?", "Sie sind apolar (hydrophob).", ["Sie sind zu schwer.", "Sie sind polar.", "Sie reagieren mit Wasser."], "Die EN-Differenz zwischen C und H ist kleiner als 0,4 → apolar → wasserabweisend, es bildet sich eine Phasengrenze."),
+    () => mc("eigenschaft", "Was bedeutet der alte Name „Paraffine“ für Alkane?", "wenig reaktionsfreudig", ["sehr explosiv", "aus Erdöl gewonnen", "wasserlöslich"], "lat. parum affinis = wenig reaktionsfreudig."),
+    () => mc("eigenschaft", "Eine Kerze rußt (schwarzer Rauch). Was bedeutet das?", "Es ist zu wenig Sauerstoff da (unvollständige Verbrennung).", ["Es ist zu viel Sauerstoff da.", "Die Kerze besteht aus Alkenen.", "Es entsteht besonders viel CO<sub>2</sub>."], "Bei vollständiger Verbrennung entstehen nur CO<sub>2</sub> und H<sub>2</sub>O."),
+    () => mc("eigenschaft", "Was passiert beim Cracken?", "Lange Moleküle werden bei über 800 °C in kleine gespalten, Hauptprodukt Ethen.", ["Aus unverzweigten KW werden verzweigte KW und Aromaten.", "Alkene werden hydriert.", "Benzen wird nitriert."], "Das zweite ist das Reformen (Benzin mit besserer Oktanzahl)."),
+    () => mc("eigenschaft", "Wozu dient das Reformen?", "Benzin mit besserer Oktanzahl herstellen", ["Ethen herstellen", "Margarine härten", "Kunststoffe herstellen"], "Beim Reformen werden aus unverzweigten KW verzweigte KW und Aromaten."),
+    () => mc("eigenschaft", "Ist But-1-in bei Raumtemperatur gasförmig?", "Ja, Siedepunkt etwa 8 °C", ["Nein, flüssig", "Nein, fest", "Das hängt vom Katalysator ab."], "Gasförmig sind Ethin, Propin und But-1-in. Gasförmige Alkine wirken betäubend (narkotisch)."),
+  ];
+
+  /* --- Aromaten --- */
+  const AROMAT = [
+    () => {
+      const x = eins([4, 6, 8, 10, 12, 14, 18]);
+      const n = (x - 2) / 4;
+      const ja = Number.isInteger(n);
+      return mc("aromat", `Ein ringförmiges, durchgehend konjugiertes System hat <b>${x}</b> delokalisierte π-Elektronen. Ist es nach der Hückel-Regel aromatisch?`,
+        ja ? `Ja, 4n + 2 = ${x} gibt n = ${n}` : `Nein, 4n + 2 = ${x} gibt n = ${String(n).replace(".", ",")}`,
+        ja ? [`Nein, ${x} ist keine durch 4 teilbare Zahl`, "Nein, aromatisch sind nur Ringe mit 6 π-Elektronen", "Das kann man ohne Formel nicht sagen"] : [`Ja, ${x} ist gerade`, "Ja, alle Ringe mit Doppelbindungen sind aromatisch", "Das kann man ohne Formel nicht sagen"],
+        "Hückel: aromatisch, wenn 4n + 2 = Anzahl der π-Elektronen mit einer ganzen Zahl n (Benzen 6 → n = 1, Anthracen 14 → n = 3, Cyclobutadien 4 → n = 0,5).");
+    },
+    () => {
+      const r = eins([
+        ["Nitrierung (Benzen + HNO<sub>3</sub>)", "H<sub>2</sub>SO<sub>4</sub>"],
+        ["Halogenierung (Benzen + Br<sub>2</sub>)", "FeCl<sub>3</sub> (oder FeBr<sub>3</sub>)"],
+        ["Friedel-Crafts-Alkylierung (Benzen + CH<sub>3</sub>Cl)", "AlCl<sub>3</sub>"],
+      ]);
+      return mc("aromat", `Welcher Katalysator gehört zur ${r[0]}?`, r[1], ["H<sub>2</sub>SO<sub>4</sub>", "FeCl<sub>3</sub> (oder FeBr<sub>3</sub>)", "AlCl<sub>3</sub>", "UV-Licht"].filter((x) => x !== r[1]).slice(0, 3), "Halogenierung: FeCl<sub>3</sub>/FeBr<sub>3</sub> · Nitrierung: H<sub>2</sub>SO<sub>4</sub> · Friedel-Crafts: AlCl<sub>3</sub>");
+    },
+    () => {
+      const r = eins([
+        ["HNO<sub>3</sub> (H<sub>2</sub>SO<sub>4</sub>)", ["Nitrobenzen"], "Nitrobenzen", "Nitrierung: Eine NO<sub>2</sub>-Gruppe ersetzt ein H, dazu entsteht H<sub>2</sub>O."],
+        ["Br<sub>2</sub> (FeBr<sub>3</sub>)", ["Brombenzen"], "Brombenzen", "Halogenierung: Ein Br ersetzt ein H, dazu entsteht HBr."],
+        ["Cl<sub>2</sub> (FeCl<sub>3</sub>)", ["Chlorbenzen"], "Chlorbenzen", "Halogenierung: Ein Cl ersetzt ein H, dazu entsteht HCl."],
+        ["CH<sub>3</sub>Cl (AlCl<sub>3</sub>)", ["Methylbenzen", "Toluol"], "Methylbenzen (Toluol)", "Friedel-Crafts-Alkylierung: Eine CH<sub>3</sub>-Gruppe ersetzt ein H, dazu entsteht HCl."],
+      ]);
+      return text("aromat", `Benenne das organische Produkt: Benzen + ${r[0]} →`, r[1], r[2], r[3]);
+    },
+    () => mc("aromat", "Benzen und Brom werden ohne Katalysator gemischt. Was passiert?", "keine Reaktion", ["Addition, das Bromwasser wird entfärbt", "Substitution zu Brombenzen", "Der Ring bricht auf."], "Benzen braucht für seine Substitutionen immer einen Katalysator."),
+    () => mc("aromat", "Wie reagiert Benzen typischerweise?", "durch Substitution, der Ring bleibt erhalten", ["durch Addition an die Doppelbindungen", "durch Eliminierung", "gar nicht, auch nicht mit Katalysator"], "Die delokalisierten π-Elektronen machen den Ring stabil, darum Substitution statt Addition."),
+    () => mc("aromat", "Was bedeutet Mesomerie beim Benzen?", "Die 6 π-Elektronen sind über den ganzen Ring verteilt (delokalisiert), die Kekulé-Formeln sind nur Grenzformeln.", ["Die Doppelbindungen springen schnell hin und her.", "Benzen hat abwechselnd lange und kurze Bindungen.", "Benzen hat drei echte Doppelbindungen und reagiert darum wie ein Alken."], "Die Bindungen ändern sich nicht, nur die gezeichnete Position der delokalisierten Elektronen."),
+    () => text("aromat", "Wie viele delokalisierte π-Elektronen hat Benzen?", ["6"], "6", "3 Doppelbindungen in den Kekulé-Formeln = 6 π-Elektronen → 4n + 2 = 6 → n = 1 → aromatisch."),
+    () => mc("aromat", "Wer hat 1865 die Ringformel für Benzen vorgeschlagen?", "Kekulé", ["Hückel", "Lavoisier", "Friedel und Crafts"], "August Kekulé, 1865. Hückel stammt die 4n+2-Regel."),
+  ];
+
+  /* ---------------- Test zusammenstellen ---------------- */
+  const PLAN = {
+    kurz: { min: 15, teile: { grund: 1, formel: 1, benennen: 1, verbrennung: 1, reaktion: 2, eigenschaft: 1, aromat: 1 } },
+    normal: { min: 25, teile: { grund: 2, formel: 2, benennen: 2, verbrennung: 1, reaktion: 3, eigenschaft: 1, aromat: 1 } },
+    lang: { min: 40, teile: { grund: 3, formel: 3, benennen: 3, verbrennung: 2, reaktion: 4, eigenschaft: 1, aromat: 2 } },
+  };
+  const QUELLEN = { grund: GRUND, formel: FORMEL, benennen: BENENNEN, verbrennung: [verbrennung], reaktion: REAKTION, eigenschaft: EIGENSCHAFT, aromat: AROMAT };
+
+  function zusammenstellen(laenge) {
+    const liste = [];
+    for (const [kat, anzahl] of Object.entries(PLAN[laenge].teile)) {
+      // möglichst verschiedene Bausteine; Generatoren dürfen sich wiederholen, die Fragen sind dann trotzdem andere
+      let topf = mischen(QUELLEN[kat]);
+      const gesehen = new Set();
+      for (let i = 0; i < anzahl; i++) {
+        if (!topf.length) topf = mischen(QUELLEN[kat]);
+        let a, versuch = 0;
+        do { a = topf[0](); versuch++; } while (gesehen.has(a.frage + (a.formel || "")) && versuch < 10);
+        topf.shift();
+        gesehen.add(a.frage + (a.formel || ""));
+        liste.push(a);
+      }
+    }
+    // Reihenfolge wie auf einem Test: zuerst Grundlagen, dann Rechnen und Benennen, zum Schluss Reaktionen und Aromaten
+    const ORDNUNG = ["grund", "formel", "eigenschaft", "benennen", "verbrennung", "reaktion", "aromat"];
+    return liste.sort((a, b) => ORDNUNG.indexOf(a.kat) - ORDNUNG.indexOf(b.kat));
+  }
+
+  /* ---------------- Anzeigen ---------------- */
+  let test = null; // { aufgaben, laenge, ende (ms) | null, abgegeben }
+  let uhrTimer = null;
+
+  function aufgabeHtml(a, i) {
+    const id = "a" + i;
+    let feld = "";
+    if (a.typ === "mc") {
+      feld = `<fieldset><legend class="leise klein">Eine Antwort ist richtig.</legend>${a.optionen
+        .map((o, j) => `<label><input type="radio" name="${id}" value="${j}"><span>${o}</span></label>`)
+        .join("")}</fieldset>`;
+    } else if (a.typ === "text") {
+      feld = `${a.formel ? `<div class="formel">${f(a.formel)}</div>` : ""}<input class="text" id="${id}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Antwort zu Aufgabe ${i + 1}" placeholder="Antwort">`;
+    } else if (a.typ === "koeff") {
+      const box = (k, lab) => `<input class="n" id="${id}-${k}" type="number" min="1" inputmode="numeric" aria-label="${lab}">`;
+      feld = `<div class="gleichung">${box(0, "Zahl vor dem Kohlenwasserstoff")}<span>${a.formelHtml}</span><span>+</span>${box(1, "Zahl vor O2")}<span>O<sub>2</sub></span><span>→</span>${box(2, "Zahl vor CO2")}<span>CO<sub>2</sub></span><span>+</span>${box(3, "Zahl vor H2O")}<span>H<sub>2</sub>O</span></div>`;
+    }
+    return `<article class="aufgabe" id="auf-${i}">
+      <div class="kopf"><span class="nr">Aufgabe ${i + 1}</span><span class="pkt">${a.punkte} P.</span><span class="kat">${KAT[a.kat]}</span></div>
+      <p class="frage">${a.frage}</p>${feld}<div class="auswertung" hidden></div></article>`;
+  }
+
+  function beantwortet(a, i) {
+    const id = "a" + i;
+    if (a.typ === "mc") return !!document.querySelector(`input[name="${id}"]:checked`);
+    if (a.typ === "text") return $(id).value.trim() !== "";
+    return [0, 1, 2, 3].some((k) => $(`${id}-${k}`).value.trim() !== "");
+  }
+
+  function fortschritt() {
+    if (!test) return;
+    const n = test.aufgaben.filter((a, i) => beantwortet(a, i)).length;
+    $("fortschritt").textContent = `${n} / ${test.aufgaben.length} beantwortet`;
+  }
+
+  function uhr() {
+    if (!test || test.abgegeben) return;
+    if (!test.ende) {
+      $("uhr").textContent = "ohne Zeitlimit";
+      return;
+    }
+    const rest = Math.max(0, Math.round((test.ende - Date.now()) / 1000));
+    const m = Math.floor(rest / 60), s = rest % 60;
+    $("uhr").textContent = `⏱ ${m}:${String(s).padStart(2, "0")}`;
+    $("uhr").classList.toggle("knapp", rest <= 120);
+    if (rest === 0) abgeben(true);
+  }
+
+  function starten() {
+    const laenge = document.querySelector('input[name="laenge"]:checked').value;
+    const mitZeit = $("mitZeit").checked;
+    test = { aufgaben: zusammenstellen(laenge), laenge, ende: mitZeit ? Date.now() + PLAN[laenge].min * 60000 : null, abgegeben: false };
+    $("aufgaben").innerHTML = test.aufgaben.map(aufgabeHtml).join("");
+    $("start").hidden = true;
+    $("ergebnis").hidden = true;
+    $("test").hidden = false;
+    $("abgeben").disabled = $("abgeben2").disabled = false;
+    fortschritt();
+    uhr();
+    clearInterval(uhrTimer);
+    uhrTimer = setInterval(uhr, 1000);
+    window.scrollTo({ top: 0 });
+  }
+
+  /* ---------------- Auswerten ---------------- */
+  function bewerten(a, i) {
+    const id = "a" + i;
+    if (a.typ === "mc") {
+      const gew = document.querySelector(`input[name="${id}"]:checked`);
+      const wahl = gew ? a.optionen[Number(gew.value)] : null;
+      return { punkte: wahl === a.richtig ? a.punkte : 0, deine: wahl };
+    }
+    if (a.typ === "text") {
+      const roh = $(id).value;
+      return { punkte: a.antworten.includes(norm(roh)) ? a.punkte : 0, deine: roh.trim() ? esc(roh.trim()) : null };
+    }
+    // Koeffizienten: leeres Feld = 1
+    const z = [0, 1, 2, 3].map((k) => {
+      const v = $(`${id}-${k}`).value.trim();
+      return v === "" ? 1 : Number(v);
+    });
+    const leer = [0, 1, 2, 3].every((k) => $(`${id}-${k}`).value.trim() === "");
+    if (leer) return { punkte: 0, deine: null };
+    const gleich = z.every((x, k) => x === a.koeff[k]);
+    const faktor = z[0] / a.koeff[0];
+    const vielfaches = !gleich && Number.isInteger(faktor) && faktor > 1 && z.every((x, k) => x === a.koeff[k] * faktor);
+    return {
+      punkte: gleich ? a.punkte : vielfaches ? a.punkte - 1 : 0,
+      deine: z.join(" · "),
+      hinweis: vielfaches ? "Richtig ausgeglichen, aber nicht gekürzt (kleinste ganze Zahlen)." : "",
+    };
+  }
+
+  function note(prozent) {
+    if (prozent >= 88) return ["1", "Sehr gut"];
+    if (prozent >= 75) return ["2", "Gut"];
+    if (prozent >= 63) return ["3", "Befriedigend"];
+    if (prozent >= 50) return ["4", "Genügend"];
+    return ["5", "Nicht genügend"];
+  }
+
+  function abgeben(zeitUm) {
+    if (!test || test.abgegeben) return;
+    if (!zeitUm) {
+      const offen = test.aufgaben.filter((a, i) => !beantwortet(a, i)).length;
+      if (offen && !window.confirm(`${offen} ${offen === 1 ? "Aufgabe ist" : "Aufgaben sind"} noch leer. Trotzdem abgeben?`)) return;
+    }
+    test.abgegeben = true;
+    clearInterval(uhrTimer);
+    $("abgeben").disabled = $("abgeben2").disabled = true;
+    $("uhr").textContent = zeitUm ? "⏱ Zeit ist um!" : "abgegeben";
+
+    let summe = 0, max = 0;
+    const proKat = {};
+    test.aufgaben.forEach((a, i) => {
+      const e = bewerten(a, i);
+      summe += e.punkte;
+      max += a.punkte;
+      const k = (proKat[a.kat] = proKat[a.kat] || { p: 0, m: 0 });
+      k.p += e.punkte;
+      k.m += a.punkte;
+      const art = e.punkte === a.punkte ? "richtig" : e.punkte > 0 ? "halb" : "falsch";
+      const el = $("auf-" + i);
+      el.classList.add(art);
+      el.querySelectorAll("input").forEach((x) => (x.disabled = true));
+      if (a.typ === "mc") {
+        el.querySelectorAll("fieldset label").forEach((lab) => {
+          const o = a.optionen[Number(lab.querySelector("input").value)];
+          if (o === a.richtig) lab.classList.add("ist-richtig");
+          else if (lab.querySelector("input").checked) lab.classList.add("ist-falsch");
+        });
+      }
+      const box = el.querySelector(".auswertung");
+      box.hidden = false;
+      box.innerHTML = `<div class="ergebnis-zeile">${art === "richtig" ? "✓ Richtig" : art === "halb" ? "½ Teilweise richtig" : e.deine === null ? "✗ Nicht beantwortet" : "✗ Leider falsch"} · ${e.punkte} / ${a.punkte} P.</div>
+        <div class="loesung">${a.typ !== "mc" && e.deine !== null && art !== "richtig" ? `<span class="leise">Deine Antwort: ${e.deine}</span>` : ""}
+        ${e.hinweis ? `<span>${e.hinweis}</span>` : ""}
+        ${a.typ !== "mc" || art !== "richtig" ? `<span>Lösung: <b>${a.loesung}</b></span>` : ""}
+        <span class="leise klein">${a.erklaerung}</span></div>`;
+    });
+
+    const prozent = Math.round((summe / max) * 100);
+    const [n, wort] = note(prozent);
+    $("ergNote").textContent = n;
+    $("ergebnisTitel").textContent = `${zeitUm ? "Zeit ist um! " : ""}Ergebnis: ${wort}`;
+    $("ergPunkte").textContent = `${summe} / ${max}`;
+    $("ergProzent").textContent = `${prozent} % der Punkte`;
+    $("ergBalken").style.width = prozent + "%";
+    $("ergKategorien").innerHTML = Object.entries(proKat)
+      .map(([k, v]) => `<tr><td>${KAT[k]}</td><td class="mono">${v.p} / ${v.m}</td><td>${v.p === v.m ? "✓" : v.p / v.m >= 0.6 ? "fast" : "nochmal üben"}</td></tr>`)
+      .join("");
+    const schwach = Object.entries(proKat).filter(([, v]) => v.p / v.m < 0.6).map(([k]) => k);
+    $("ergTipp").innerHTML = schwach.length
+      ? "<b>Tipp:</b> Schau dir noch an: " + schwach.map((k) => `${KAT[k]} (${UEBEN[k]})`).join("; ") + "."
+      : "<b>Stark!</b> Überall mehr als die Hälfte. Mach zur Sicherheit noch einen langen Probetest.";
+    $("ergebnis").hidden = false;
+    $("test").before($("ergebnis"));
+    verlaufSpeichern({ wann: new Date().toISOString(), laenge: test.laenge, summe, max, note: n });
+    $("ergebnis").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  /* ---------------- Verlauf (nur im Browser) ---------------- */
+  const SCHLUESSEL = "ace-it-probetest-kohlenwasserstoffe";
+  function verlaufLesen() {
+    try {
+      const v = JSON.parse(localStorage.getItem(SCHLUESSEL) || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
+  }
+  function verlaufSpeichern(eintrag) {
+    try {
+      localStorage.setItem(SCHLUESSEL, JSON.stringify([eintrag, ...verlaufLesen()].slice(0, 5)));
+    } catch {
+      /* privates Fenster o. Ä.: dann eben ohne Verlauf */
+    }
+  }
+  function verlaufZeigen() {
+    const v = verlaufLesen();
+    $("verlauf").hidden = v.length === 0;
+    $("verlaufListe").innerHTML = v
+      .map((e) => `<tr><td>${esc(new Date(e.wann).toLocaleString("de-AT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</td><td>${esc(e.laenge)}</td><td class="mono">${Number(e.summe)} / ${Number(e.max)}</td><td>${esc(e.note)}</td></tr>`)
+      .join("");
+  }
+
+  /* ---------------- Knöpfe ---------------- */
+  $("los").addEventListener("click", starten);
+  $("abgeben").addEventListener("click", () => abgeben(false));
+  $("abgeben2").addEventListener("click", () => abgeben(false));
+  $("aufgaben").addEventListener("input", fortschritt);
+  $("aufgaben").addEventListener("change", fortschritt);
+  $("nochmal").addEventListener("click", () => {
+    test = null;
+    $("test").hidden = true;
+    $("ergebnis").hidden = true;
+    $("start").hidden = false;
+    verlaufZeigen();
+    window.scrollTo({ top: 0 });
+  });
+  $("zuDenLoesungen").addEventListener("click", () => $("aufgaben").scrollIntoView({ behavior: "smooth" }));
+  // Enter in einem Textfeld soll nicht versehentlich etwas abschicken
+  $("aufgaben").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") e.preventDefault();
+  });
+  verlaufZeigen();
+
+  // Für automatische Tests: Zugriff auf die Bausteine
+  window.__probetest = { alkanName, halbstruktur, verzweigtesAlkan, verbrennung, norm, zusammenstellen, QUELLEN, aktuell: () => test };
+})();
+</script>
+</body>
+</html>

@@ -16,6 +16,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -194,6 +195,42 @@ export const pruefung = pgTable(
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
   (t) => [index("pruefung_datum_idx").on(t.datum)],
+);
+
+/**
+ * Stoff-Wünsche: Mitglieder schreiben rein, was noch fehlt („Bitte mehr Übungen zu Alkenen“).
+ * fach/thema sind optional (null = allgemeiner Wunsch). status: "offen" oder "erledigt".
+ * Wird ein Nutzer gelöscht, bleibt sein Wunsch ohne Namen erhalten.
+ */
+export const wunsch = pgTable(
+  "wunsch",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    fach: text("fach"),
+    thema: text("thema"),
+    text: text("text").notNull(),
+    status: text("status").notNull().default("offen"),
+    antwort: text("antwort").notNull().default(""),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    erledigtAm: zeit("erledigt_am"),
+  },
+  (t) => [index("wunsch_status_idx").on(t.status), index("wunsch_user_idx").on(t.userId, t.erstelltAm)],
+);
+
+/** „Ich auch“-Stimmen zu einem Wunsch: pro Person und Wunsch höchstens eine. */
+export const wunschStimme = pgTable(
+  "wunsch_stimme",
+  {
+    wunschId: integer("wunsch_id")
+      .notNull()
+      .references(() => wunsch.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.wunschId, t.userId] })],
 );
 
 export const authSchema = { user, session, account, verification, rateLimit };

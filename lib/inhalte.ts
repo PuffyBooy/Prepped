@@ -31,7 +31,7 @@ export const INHALTE_ORDNER = path.join(process.cwd(), "inhalte");
 export const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 
 // Diese Adressen gehören der Seite selbst und können kein Fach sein.
-export const RESERVIERT = new Set(["admin", "api", "konto", "login", "registrieren", "pruefungen", "suche"]);
+export const RESERVIERT = new Set(["admin", "api", "konto", "login", "registrieren", "pruefungen", "suche", "wuensche"]);
 
 const fachSchema = z.object({
   name: z.string().min(1),

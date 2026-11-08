@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import WunschFormular from "@/components/WunschFormular";
 import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { abstandText, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
@@ -60,6 +61,14 @@ export default async function ThemaSeite({ params }: Props) {
           ))}
         </div>
       )}
+
+      <details className="panel wunsch-box">
+        <summary>💡 Fehlt dir hier was? Stoff wünschen</summary>
+        <WunschFormular fest={{ wert: `${fach.slug}/${thema.slug}`, name: thema.titel }} kompakt />
+        <Link href="/wuensche" className="klein" style={{ justifySelf: "start" }}>
+          Alle Wünsche ansehen →
+        </Link>
+      </details>
     </main>
   );
 }

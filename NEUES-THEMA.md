@@ -48,7 +48,7 @@ Regeln für **alle** Ordnernamen (Fach, Thema, Bereich):
 - nur **Kleinbuchstaben a–z, Ziffern und Bindestriche**: `alkohole`, `lineare-funktionen`, `stoff`
 - **keine** Umlaute, Leerzeichen oder Großbuchstaben (statt `Übungen` → `uebungen`)
 - Diese Namen sind für die Seite selbst reserviert und gehen **nicht** als Fach:
-  `admin`, `api`, `konto`, `login`, `registrieren`, `pruefungen`, `suche`
+  `admin`, `api`, `konto`, `login`, `registrieren`, `pruefungen`, `suche`, `wuensche`
 
 ### 3. `thema.json` ins Thema-Ordner
 
@@ -174,6 +174,30 @@ Bearbeiten und Löschen gehen dort auch.
 Prüfungen aus der Datei siehst du im Admin mit dem Abzeichen „aus Datei“; geändert werden sie in
 der Datei (danach `deploy.sh`). Ein Tippfehler in der Datei? Dann steht in
 `docker compose logs app | grep pruefungen`, welcher Eintrag nicht passt.
+
+## Probetest für ein Thema
+
+Ein Probetest ist einfach ein weiterer **Bereich** mit dem Ordnernamen `probetest`, z. B.
+`inhalte/chemie/alkohole/probetest/` (mit `index.html` und `meta.json` wie oben). Heißt der Ordner
+genau so, bekommt jede Prüfung mit diesem Thema oben den Knopf **„📝 Probetest machen“**.
+
+Vorlage ist `inhalte/chemie/kohlenwasserstoffe/probetest/index.html`. Gib sie Claude mit und
+schreib dazu, z. B.:
+
+> Bau mir nach dieser Vorlage einen Probetest für das Thema „Alkohole“. Nimm als Stoff die
+> Seite im Anhang. Gleiche Bedienung (Länge wählen, Zeitlimit, Abgeben, Punkte, Note, Lösungen),
+> aber andere Aufgaben und Kategorien. Die Antworten müssen fachlich stimmen.
+
+Der Probetest läuft komplett im Browser: Punkte und Note werden **nicht** an den Server
+geschickt, nur die letzten 5 Ergebnisse merkt sich der Browser selbst.
+
+## Wunsch-Box
+
+Unter **Wünsche** (oben in der Leiste, am Handy im Menü) und unten auf jeder Thema-Seite kann
+jede und jeder reinschreiben, was noch fehlt. Andere drücken „👍 Ich auch“. Du siehst alles
+im Admin-Bereich unter **Wünsche**, mit Namen und sortiert nach Stimmen. Wenn du etwas
+umgesetzt hast: kurze Antwort eintippen („Ist jetzt bei Übungen drin“) und **Erledigt**
+drücken. Die Klasse sieht dann den Wunsch mit deiner Antwort unter „Erledigt“.
 
 ## Suche
 

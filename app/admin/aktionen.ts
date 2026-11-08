@@ -10,7 +10,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { pruefung, themaSichtbarkeit } from "@/lib/db/schema";
+import { pruefung, themaSichtbarkeit, wunsch } from "@/lib/db/schema";
 import { klassenCodeSetzen, tageslimitSetzen } from "@/lib/einstellungen";
 import { faecherLesen } from "@/lib/inhalte";
 import { pruefungSchema } from "@/lib/pruefungen";
@@ -165,6 +165,35 @@ export async function pruefungSpeichern(_vorher: Ergebnis | null, formular: Form
   }
   revalidatePath("/", "layout");
   return { ok: true, text: `Gespeichert: ${werte.titel} (${f.name}) mit ${themen.length} ${themen.length === 1 ? "Thema" : "Themen"}.` };
+}
+
+/** Wunsch als erledigt markieren, optional mit kurzer Antwort („Ist jetzt bei Übungen drin“). */
+export async function wunschErledigen(id: number, antwort: string): Promise<Ergebnis> {
+  await adminPflicht();
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, text: "Ungültiger Wunsch." };
+  const text = String(antwort ?? "").trim().slice(0, 300);
+  await db.update(wunsch).set({ status: "erledigt", antwort: text, erledigtAm: new Date() }).where(eq(wunsch.id, id));
+  revalidatePath("/wuensche");
+  revalidatePath("/admin/wuensche");
+  return { ok: true, text: "Erledigt." };
+}
+
+export async function wunschWiederOeffnen(id: number): Promise<Ergebnis> {
+  await adminPflicht();
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, text: "Ungültiger Wunsch." };
+  await db.update(wunsch).set({ status: "offen", erledigtAm: null }).where(eq(wunsch.id, id));
+  revalidatePath("/wuensche");
+  revalidatePath("/admin/wuensche");
+  return { ok: true, text: "Wieder offen." };
+}
+
+export async function wunschLoeschen(id: number): Promise<Ergebnis> {
+  await adminPflicht();
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, text: "Ungültiger Wunsch." };
+  await db.delete(wunsch).where(eq(wunsch.id, id));
+  revalidatePath("/wuensche");
+  revalidatePath("/admin/wuensche");
+  return { ok: true, text: "Gelöscht." };
 }
 
 export async function pruefungLoeschen(id: number): Promise<Ergebnis> {

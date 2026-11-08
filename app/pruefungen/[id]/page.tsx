@@ -17,6 +17,8 @@ export default async function PruefungSeite({ params }: Props) {
   const nutzer = await nutzerPflicht();
   const p = await pruefungLesen((await params).id, { auchUnsichtbare: nutzer.rolle === "admin" });
   if (!p) notFound();
+  // Hat ein Thema einen Bereich „probetest“, gibt es oben einen eigenen Knopf dafür
+  const probetests = p.themen.flatMap((thema) => thema.bereiche.filter((b) => b.slug === "probetest").map((bereich) => ({ thema, bereich })));
 
   return (
     <main className="seite">
@@ -35,6 +37,15 @@ export default async function PruefungSeite({ params }: Props) {
           {datumKurz(p.datum)} · {abstandText(p.datum)}
         </p>
         {p.notiz && <p className="hinweis">{p.notiz}</p>}
+        {probetests.length > 0 && (
+          <div className="reihe" style={{ gap: 8 }}>
+            {probetests.map(({ thema, bereich }) => (
+              <Link key={bereich.id} href={`/${thema.fach}/${thema.slug}/${bereich.slug}`} className="knopf">
+                📝 Probetest{probetests.length > 1 ? `: ${thema.titel}` : " machen"}
+              </Link>
+            ))}
+          </div>
+        )}
       </header>
 
       <section className="stapel">
