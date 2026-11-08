@@ -1,0 +1,77 @@
+"use client";
+import { useActionState, useEffect, useRef } from "react";
+import { wunschAbschicken, type WunschErgebnis } from "@/app/wuensche/aktionen";
+
+type Ziel = { wert: string; name: string; themen: { wert: string; name: string }[] };
+
+/**
+ * Wunsch-Box: „Was fehlt dir noch?“ Mit "ziele" kann man wählen, wofür der Wunsch ist;
+ * mit "fest" ist das Fach/Thema schon vorgegeben (z. B. unten auf einer Thema-Seite).
+ */
+export default function WunschFormular({
+  ziele,
+  start = "",
+  fest,
+  kompakt = false,
+}: {
+  ziele?: Ziel[];
+  start?: string;
+  fest?: { wert: string; name: string };
+  kompakt?: boolean;
+}) {
+  const [ergebnis, aktion, laeuft] = useActionState<WunschErgebnis | null, FormData>(wunschAbschicken, null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+
+  // Nach dem Abschicken das Feld leeren
+  useEffect(() => {
+    if (ergebnis?.ok && textRef.current) textRef.current.value = "";
+  }, [ergebnis]);
+
+  return (
+    <form action={aktion} className="stapel wunsch-formular" style={{ gap: 12 }}>
+      {fest ? (
+        <input type="hidden" name="fuer" value={fest.wert} />
+      ) : (
+        <div className="feld">
+          <label htmlFor="wunsch-fuer">Wofür?</label>
+          <select className="eingabe" id="wunsch-fuer" name="fuer" defaultValue={start}>
+            <option value="">Allgemein / ganz neues Thema</option>
+            {(ziele ?? []).map((f) => (
+              <optgroup key={f.wert} label={f.name}>
+                <option value={f.wert}>{f.name} allgemein</option>
+                {f.themen.map((t) => (
+                  <option key={t.wert} value={t.wert}>
+                    {t.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="feld">
+        <label htmlFor={fest ? `wunsch-text-${fest.wert}` : "wunsch-text"}>Was soll es noch geben?</label>
+        <textarea
+          ref={textRef}
+          className="eingabe"
+          id={fest ? `wunsch-text-${fest.wert}` : "wunsch-text"}
+          name="text"
+          rows={kompakt ? 2 : 3}
+          minLength={5}
+          maxLength={500}
+          required
+          placeholder="z. B. mehr Übungen zum Benennen, Lernkarten zu Alkinen, ein Video zur Addition …"
+        />
+        <span className="hilfe">Bitte keine persönlichen Daten. Der Admin sieht, von wem der Wunsch ist, die anderen nicht.</span>
+      </div>
+      {ergebnis && (
+        <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"}`} role="status">
+          {ergebnis.text}
+        </p>
+      )}
+      <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
+        {laeuft ? "Wird geschickt …" : "Wunsch abschicken"}
+      </button>
+    </form>
+  );
+}

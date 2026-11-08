@@ -74,6 +74,9 @@ export default async function FachSeite({ params }: Props) {
             </li>
           ))}
         </ol>
+        <Link href={`/wuensche?fuer=${fach.slug}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
+          💡 Fehlt ein Thema? Wünsch es dir
+        </Link>
       </section>
     </main>
   );

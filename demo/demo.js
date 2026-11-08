@@ -68,6 +68,7 @@
       sichtbar: {},
       klassenCode: "demo",
       pruefungen: beispielPruefungen(),
+      wuensche: beispielWuensche(),
       tageslimit: 20,
       angemeldet: null,
       chats: {},
@@ -83,12 +84,22 @@
     ];
   }
 
+  /** Zwei Beispiel-Wünsche von erfundenen Mitschülern */
+  function beispielWuensche() {
+    const jetzt = Date.now();
+    return [
+      { id: "w1", nutzer: "mitschueler2", fach: "mathe", thema: "prozentrechnung", text: "Mehr Textaufgaben mit Rabatt und Mehrwertsteuer bitte", status: "offen", antwort: "", zeit: jetzt - 2 * 864e5, erledigt: null, stimmen: ["mitschueler2", "mitschueler3", "mitschueler4"] },
+      { id: "w2", nutzer: "mitschueler1", fach: null, thema: null, text: "Ein Thema zu Bruchrechnen wäre super", status: "erledigt", antwort: "Kommt nächste Woche dazu", zeit: jetzt - 6 * 864e5, erledigt: jetzt - 864e5, stimmen: ["mitschueler1"] },
+    ];
+  }
+
   function laden(bereiche) {
     try {
       const roh = localStorage.getItem(SPEICHER);
       if (roh) {
         const z = JSON.parse(roh);
         if (!Array.isArray(z.pruefungen)) z.pruefungen = beispielPruefungen(); // ältere gespeicherte Demo-Daten
+        if (!Array.isArray(z.wuensche)) z.wuensche = beispielWuensche();
         return z;
       }
     } catch {
@@ -234,10 +245,11 @@
       <nav class="kopf-nav nur-breit" aria-label="Hauptmenü">
         <details class="menue"><summary>Prüfungen</summary><div class="menue-liste breit">${pListe}</div></details>
         <details class="menue"><summary>Fächer</summary><div class="menue-liste breit"><a href="#/">Alle Fächer</a><div class="menue-trenner"></div>${fListe || '<span class="menue-titel">Noch keine Fächer</span>'}</div></details>
+        <a href="#/wuensche" class="kopf-link" title="Fehlt dir Stoff? Wünsch ihn dir.">Wünsche</a>
       </nav>
       <div class="nur-schmal">
         <details class="menue"><summary aria-label="Menü: Prüfungen und Fächer">Menü</summary><div class="menue-liste breit">
-          <span class="menue-titel">Nächste Prüfungen</span>${pListe}<div class="menue-trenner"></div><span class="menue-titel">Fächer und Themen</span>${fListe}
+          <span class="menue-titel">Nächste Prüfungen</span>${pListe}<div class="menue-trenner"></div><span class="menue-titel">Fächer und Themen</span>${fListe}<div class="menue-trenner"></div><a href="#/wuensche">💡 Stoff wünschen</a>
         </div></details>
       </div>
       <div class="kopf-abstand"></div>
@@ -351,7 +363,8 @@
     return `<main class="seite">
       <header class="stapel" style="gap:6px"><a href="#/" class="knopf geist klein" style="justify-self:start">← Alle Fächer</a><h1>${esc(fach.name)}</h1></header>
       ${kommend.length ? `<section class="stapel"><h2>Nächste Prüfungen</h2>${kommend.map((p) => pruefungKarte(p)).join("")}</section>` : ""}
-      <section class="stapel"><h2>Alle Themen</h2><p class="leise klein">In der Reihenfolge, in der ihr sie durchnehmt.</p><ol class="themen-liste">${zeilen}</ol></section>
+      <section class="stapel"><h2>Alle Themen</h2><p class="leise klein">In der Reihenfolge, in der ihr sie durchnehmt.</p><ol class="themen-liste">${zeilen}</ol>
+        <a href="#/wuensche?fuer=${esc(fach.slug)}" class="knopf geist klein" style="justify-self:start">💡 Fehlt ein Thema? Wünsch es dir</a></section>
     </main>`;
   }
 
@@ -401,7 +414,7 @@
     </main>`;
   }
 
-  function seiteThemaUebersicht(fach, t) {
+  function seiteThemaUebersicht(fach, t, meldung) {
     const kacheln = t.liste
       .map(
         (b) => `<a href="#/${esc(fach.slug)}/${esc(t.slug)}/${esc(b.slug)}" class="kachel">
@@ -419,7 +432,96 @@
           .join("")}<span class="leise klein mono">${datumKurz(t.datum)}</span></div>
         <h1>${esc(t.titel)}</h1>${t.beschreibung ? `<p class="lead">${esc(t.beschreibung)}</p>` : ""}</header>
       ${kacheln ? `<div class="kacheln">${kacheln}</div>` : '<p class="panel leise">In diesem Thema gibt es noch keine Bereiche.</p>'}
+      <details class="panel wunsch-box"${meldung ? " open" : ""}><summary>💡 Fehlt dir hier was? Stoff wünschen</summary>
+        ${wunschFormular({ fest: `${fach.slug}/${t.slug}`, meldung })}
+        <a href="#/wuensche" class="klein" style="justify-self:start">Alle Wünsche ansehen →</a></details>
     </main>`;
+  }
+
+  /* ---------------- Wunsch-Box ---------------- */
+
+  function wunschWofuer(w) {
+    if (!w.fach) return { text: "Allgemein", link: null };
+    const f = faecher.find((x) => x.slug === w.fach);
+    const t = w.thema ? f?.themen.find((x) => x.slug === w.thema) : null;
+    if (!w.thema) return { text: f?.name ?? w.fach, link: f ? `#/${w.fach}` : null };
+    return { text: `${f?.name ?? w.fach} · ${t?.titel ?? w.thema}`, link: t ? `#/${w.fach}/${w.thema}` : null };
+  }
+
+  function wunschFormular({ fest = "", start = "", meldung = null } = {}) {
+    const auswahl = fest
+      ? `<input type="hidden" name="fuer" value="${esc(fest)}">`
+      : `<div class="feld"><label for="wunsch-fuer">Wofür?</label><select class="eingabe" id="wunsch-fuer" name="fuer">
+          <option value="">Allgemein / ganz neues Thema</option>${sichtbareFaecher()
+            .map((f) => `<optgroup label="${esc(f.name)}"><option value="${esc(f.slug)}" ${start === f.slug ? "selected" : ""}>${esc(f.name)} allgemein</option>${f.liste
+              .map((t) => `<option value="${esc(f.slug)}/${esc(t.slug)}" ${start === f.slug + "/" + t.slug ? "selected" : ""}>${esc(t.titel)}</option>`)
+              .join("")}</optgroup>`)
+            .join("")}</select></div>`;
+    return `<form class="stapel wunsch-formular" id="wunschFormular" style="gap:12px">${auswahl}
+      <div class="feld"><label for="wunsch-text">Was soll es noch geben?</label>
+        <textarea class="eingabe" id="wunsch-text" name="text" rows="${fest ? 2 : 3}" minlength="5" maxlength="500" required placeholder="z. B. mehr Übungen, Lernkarten zu …, ein neues Thema …"></textarea>
+        <span class="hilfe">Bitte keine persönlichen Daten. Der Admin sieht, von wem der Wunsch ist, die anderen nicht.</span></div>
+      ${meldung ? `<p class="meldung ${meldung.ok ? "ok" : "fehler"}" role="status">${esc(meldung.text)}</p>` : ""}
+      <button class="knopf" type="submit" style="justify-self:start">Wunsch abschicken</button></form>`;
+  }
+
+  function wunschKopf(w, mitErledigt = false) {
+    const wo = wunschWofuer(w);
+    return `<div class="wunsch-kopf">${mitErledigt ? '<span class="abzeichen gruen">✓ erledigt</span>' : ""}${
+      wo.link ? `<a href="${wo.link}" class="abzeichen" style="text-decoration:none">${esc(wo.text)}</a>` : `<span class="abzeichen grau">${esc(wo.text)}</span>`
+    }<span class="leise klein mono">${datumKurz(new Date(mitErledigt ? w.erledigt : w.zeit))}</span></div>`;
+  }
+
+  function wuenscheSortiert() {
+    return zustand.wuensche.slice().sort((a, b) => b.stimmen.length - a.stimmen.length || b.zeit - a.zeit);
+  }
+
+  function seiteWuensche(start, meldung) {
+    const ich = zustand.angemeldet.name;
+    const offen = wuenscheSortiert().filter((w) => w.status === "offen");
+    const erledigt = zustand.wuensche.filter((w) => w.status === "erledigt").sort((a, b) => b.erledigt - a.erledigt).slice(0, 20);
+    const knopf = (w) =>
+      w.nutzer === ich
+        ? `<div class="reihe" style="gap:6px"><span class="abzeichen grau">👍 ${w.stimmen.length}</span><button type="button" class="knopf geist klein" data-aktion="wunschZurueck" data-id="${esc(w.id)}">Zurückziehen</button></div>`
+        : `<button type="button" class="knopf klein ${w.stimmen.includes(ich) ? "" : "geist"}" aria-pressed="${w.stimmen.includes(ich)}" data-aktion="wunschStimme" data-id="${esc(w.id)}">👍 Ich auch · ${w.stimmen.length}</button>`;
+    return `<main class="seite">
+      <header class="stapel" style="gap:6px"><h1>Stoff wünschen</h1><p class="lead">Fehlt dir etwas? Mehr Übungen, Lernkarten, ein neues Thema? Schreib es rein. Was sich viele wünschen, kommt zuerst dran.</p></header>
+      <section class="panel">${wunschFormular({ start, meldung })}</section>
+      <section class="stapel"><h2>Offene Wünsche</h2>${
+        offen.length
+          ? `<ul class="wunsch-liste">${offen
+              .map((w) => `<li class="wunsch">${wunschKopf(w).replace("</div>", w.nutzer === ich ? '<span class="abzeichen art-test">von dir</span></div>' : "</div>")}<p class="wunsch-text">${esc(w.text)}</p>${knopf(w)}</li>`)
+              .join("")}</ul>`
+          : '<p class="leise">Noch keine. Sei die oder der Erste!</p>'
+      }</section>
+      ${erledigt.length ? `<section class="stapel"><h2>Erledigt</h2><ul class="wunsch-liste">${erledigt
+        .map((w) => `<li class="wunsch erledigt">${wunschKopf(w, true)}<p class="wunsch-text">${esc(w.text)}</p>${w.antwort ? `<p class="wunsch-antwort">💬 ${esc(w.antwort)}</p>` : ""}</li>`)
+        .join("")}</ul></section>` : ""}
+    </main>`;
+  }
+
+  function seiteAdminWuensche() {
+    const alle = wuenscheSortiert();
+    const eintrag = (w) => `<li class="wunsch${w.status === "erledigt" ? " erledigt" : ""}">
+      <div class="wunsch-kopf"><span class="abzeichen">👍 ${w.stimmen.length}</span>${(() => {
+        const wo = wunschWofuer(w);
+        return `<span class="abzeichen grau">${esc(wo.text)}</span>`;
+      })()}<span class="leise klein">von <b class="mono">${esc(w.nutzer)}</b> · ${datumKurz(new Date(w.zeit))}</span></div>
+      <p class="wunsch-text">${esc(w.text)}</p>${w.antwort ? `<p class="wunsch-antwort">💬 ${esc(w.antwort)}</p>` : ""}
+      <div class="reihe" style="gap:6px">${
+        w.status === "erledigt"
+          ? `<button type="button" class="knopf geist klein" data-aktion="wunschOeffnen" data-id="${esc(w.id)}">Wieder öffnen</button>`
+          : `<input class="eingabe klein-eingabe" id="antwort-${esc(w.id)}" maxlength="300" placeholder="Antwort (optional), z. B. „Ist jetzt bei Übungen drin“" aria-label="Antwort an die Klasse"><button type="button" class="knopf klein" data-aktion="wunschErledigen" data-id="${esc(w.id)}">Erledigt</button>`
+      }<button type="button" class="knopf warn klein" data-aktion="wunschLoeschen" data-id="${esc(w.id)}">Löschen</button></div></li>`;
+    const offen = alle.filter((w) => w.status === "offen");
+    const erledigt = alle.filter((w) => w.status === "erledigt");
+    return adminRahmen(
+      "#/admin/wuensche",
+      `<section class="panel"><h2>Offene Wünsche (${offen.length})</h2>
+        <p class="leise klein">Die meistgewünschten stehen oben. „Erledigt“ zeigt den Wunsch (mit deiner Antwort) bei allen unter „Erledigt“ an. Die Klasse sieht nicht, wer etwas gewünscht hat, nur du.</p>
+        ${offen.length ? `<ul class="wunsch-liste">${offen.map(eintrag).join("")}</ul>` : '<p class="leise">Keine offenen Wünsche.</p>'}</section>
+      ${erledigt.length ? `<section class="panel"><h2>Erledigt (${erledigt.length})</h2><ul class="wunsch-liste">${erledigt.map(eintrag).join("")}</ul></section>` : ""}`,
+    );
   }
 
   function fragenHeute() {
@@ -460,6 +562,7 @@
       ["#/admin", "Statistik"],
       ["#/admin/nutzer", "Nutzer"],
       ["#/admin/pruefungen", "Prüfungen"],
+      ["#/admin/wuensche", "Wünsche"],
       ["#/admin/themen", "Themen"],
       ["#/admin/einstellungen", "Klassen-Code & Tutor"],
     ];
@@ -830,12 +933,18 @@
           ? seiteAdminNutzer(m)
           : teile[1] === "pruefungen"
             ? seiteAdminPruefungen(m, teile[2])
+          : teile[1] === "wuensche"
+            ? seiteAdminWuensche()
           : teile[1] === "themen"
             ? seiteAdminThemen()
             : teile[1] === "einstellungen"
               ? seiteAdminEinstellungen(m)
               : seiteAdminStatistik();
     } else if (teile.length === 0) inhalt = seiteStart();
+    else if (teile[0] === "wuensche") {
+      inhalt = seiteWuensche(new URLSearchParams(abfrage).get("fuer") || "", m);
+      titel = "Stoff wünschen · Ace It Demo";
+    }
     else if (teile[0] === "suche") {
       inhalt = seiteSuche(new URLSearchParams(abfrage).get("q") || "");
       titel = "Suche · Ace It Demo";
@@ -853,7 +962,7 @@
       } else if (fach && teile.length >= 2) {
         const thema = fach.liste.find((t) => t.slug === teile[1]) ?? null;
         if (thema && teile.length === 2) {
-          inhalt = seiteThemaUebersicht(fach, thema);
+          inhalt = seiteThemaUebersicht(fach, thema, m);
           titel = `${thema.titel} · Ace It Demo`;
         } else if (thema && teile.length === 3) {
           bereich = thema.liste.find((b) => b.slug === teile[2]) ?? null;
@@ -938,6 +1047,28 @@
       speichern();
       location.hash = "#/admin/pruefungen";
       zeichnen();
+    } else if (aktion.startsWith("wunsch")) {
+      const w = zustand.wuensche.find((x) => x.id === ziel.dataset.id);
+      if (!w) return;
+      const ich = zustand.angemeldet.name;
+      if (aktion === "wunschStimme" && w.status === "offen" && w.nutzer !== ich) {
+        w.stimmen = w.stimmen.includes(ich) ? w.stimmen.filter((x) => x !== ich) : [...w.stimmen, ich];
+      } else if (aktion === "wunschZurueck" && w.nutzer === ich && w.status === "offen") {
+        if (!confirm("Deinen Wunsch wirklich zurückziehen?")) return;
+        zustand.wuensche = zustand.wuensche.filter((x) => x !== w);
+      } else if (aktion === "wunschErledigen" && istAdmin()) {
+        w.status = "erledigt";
+        w.antwort = (document.getElementById("antwort-" + w.id)?.value ?? "").trim().slice(0, 300);
+        w.erledigt = Date.now();
+      } else if (aktion === "wunschOeffnen" && istAdmin()) {
+        w.status = "offen";
+        w.erledigt = null;
+      } else if (aktion === "wunschLoeschen" && istAdmin()) {
+        if (!confirm("Diesen Wunsch löschen?")) return;
+        zustand.wuensche = zustand.wuensche.filter((x) => x !== w);
+      } else return;
+      speichern();
+      zeichnen();
     } else if (aktion === "sichtbar") {
       const id = ziel.dataset.thema;
       if (ziel.dataset.wert === "datei") delete zustand.sichtbar[id];
@@ -950,7 +1081,7 @@
   // Formulare
   document.addEventListener("submit", (e) => {
     const f = e.target;
-    if (!["loginFormular", "registrierFormular", "passwortFormular", "codeFormular", "limitFormular", "suchFormular", "pruefungFormular"].includes(f.id)) return;
+    if (!["loginFormular", "registrierFormular", "passwortFormular", "codeFormular", "limitFormular", "suchFormular", "pruefungFormular", "wunschFormular"].includes(f.id)) return;
     e.preventDefault();
     const wert = (id) => (f.querySelector("#" + id)?.value ?? "").trim();
 
@@ -958,6 +1089,22 @@
       const q = (f.querySelector("input[name=q]")?.value ?? "").trim();
       location.hash = "#/suche?q=" + encodeURIComponent(q);
       return;
+    }
+    if (f.id === "wunschFormular") {
+      const d = new FormData(f);
+      const text = String(d.get("text") || "").trim();
+      const fuer = String(d.get("fuer") || "");
+      const [fach = null, thema = null] = fuer ? fuer.split("/") : [];
+      const ich = zustand.angemeldet.name;
+      const heute24 = zustand.wuensche.filter((w) => w.nutzer === ich && Date.now() - w.zeit < 864e5).length;
+      if (text.length < 5) seitenMeldung = { ok: false, text: "Schreib bitte etwas mehr (mindestens 5 Zeichen)." };
+      else if (heute24 >= 5) seitenMeldung = { ok: false, text: "Du hast heute schon 5 Wünsche geschickt. Morgen geht's wieder." };
+      else {
+        zustand.wuensche.push({ id: "w" + Date.now().toString(36), nutzer: ich, fach, thema, text: text.slice(0, 500), status: "offen", antwort: "", zeit: Date.now(), erledigt: null, stimmen: [ich] });
+        speichern();
+        seitenMeldung = { ok: true, text: "Danke! Dein Wunsch ist angekommen." };
+      }
+      return zeichnen();
     }
     if (f.id === "pruefungFormular") {
       const d = new FormData(f);

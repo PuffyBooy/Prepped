@@ -12,6 +12,10 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
   Am Handy steckt alles im Knopf „Menü“, die Suche hinter der Lupe.
 - **Prüfungen** legt der Admin unter Admin → Prüfungen an und hakt die Themen an, die drankommen
   (oder per Datei `inhalte/<fach>/pruefungen.json`, siehe [NEUES-THEMA.md](NEUES-THEMA.md)).
+- **Probetest:** ein Bereich `probetest` im Thema (z. B. bei den Kohlenwasserstoffen), wie eine
+  kleine Schularbeit mit Zeitlimit, Punkten, ungefährer Note und Lösungen. Läuft nur im Browser.
+- **Wunsch-Box:** Unter „Wünsche“ schreibt die Klasse rein, welcher Stoff noch fehlt, und drückt
+  „Ich auch“ bei anderen Wünschen. Der Admin sieht alles unter Admin → Wünsche.
 
 - Ohne Login sieht man nur **Login** und **Registrierung**.
 - Registrieren geht nur mit dem **Klassen-Code**, den der Admin festlegt.
@@ -44,9 +48,10 @@ SacreLernen/
 │   ├── [fach]/           ← ein Fach: nächste Prüfungen + alle Themen (nach Datum)
 │   ├── pruefungen/       ← alle Prüfungen und die Seite einer Prüfung („Das kommt dran“)
 │   ├── suche/            ← Suche über Fächer, Themen, Prüfungen und Seitentexte
+│   ├── wuensche/         ← Wunsch-Box: Stoff wünschen, „Ich auch“, erledigte Wünsche
 │   ├── [fach]/[thema]/   ← Bereiche eines Themas als Kacheln
 │   ├── [fach]/[thema]/[bereich]/ ← die Seite eines Bereichs mit Kopfzeile und Tutor
-│   ├── admin/            ← Admin-Bereich (Statistik, Nutzer, Themen, Prüfungen, Klassen-Code)
+│   ├── admin/            ← Admin-Bereich (Statistik, Nutzer, Prüfungen, Wünsche, Themen, Klassen-Code)
 │   └── api/              ← Server-Routen: Login, Themen-Dateien, KI-Tutor
 ├── components/           ← Bausteine: Kopfzeile, Tutor-Chat, Hell/Dunkel-Knopf …
 ├── lib/                  ← Logik: Datenbank, Login, Inhalte einlesen, Tutor
@@ -67,6 +72,7 @@ SacreLernen/
 | `einstellung` | Klassen-Code und Tutor-Tageslimit |
 | `thema_sichtbarkeit` | Dein Admin-Schalter „sichtbar/unsichtbar“ pro Thema |
 | `pruefung` | Im Admin angelegte Prüfungen: Fach, Art, Titel, Datum, Themen, Notiz |
+| `wunsch`, `wunsch_stimme` | Stoff-Wünsche (Text, wofür, von wem, Status, Antwort des Admins) und die „Ich auch“-Stimmen |
 | `seitenaufruf` | Wer hat wann welches Thema geöffnet (Statistik) |
 | `tutor_frage` | Eine Zeile pro KI-Frage: wer, wann, welches Thema, wie viele Tokens (für Limit und Statistik). **Der Text der Fragen wird nicht gespeichert.** |
 
@@ -460,7 +466,9 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
 
 - **Gespeichert wird:** Benutzername, Passwort-Hash, Zeitpunkt der Registrierung und des letzten
   Logins, welche Themen wann geöffnet wurden, wie viele Tutor-Fragen pro Tag (ohne Inhalt).
-  Darauf weist die Registrierung hin.
+  Darauf weist die Registrierung hin. Dazu die Texte aus der **Wunsch-Box**: Der Admin sieht, von
+  wem ein Wunsch ist, die anderen nur den Text. Wird ein Account gelöscht, bleibt sein Wunsch ohne
+  Namen stehen. Ergebnisse von **Probetests** bleiben nur im Browser und kommen nie zum Server.
 - **Tutor-Fragen** gehen an Anthropic (USA). Im Chat steht deshalb der Hinweis, keine persönlichen
   Daten einzugeben. Laut Anthropic werden API-Daten nicht zum Training verwendet.
 - **Geheimnisse** stehen nur in `.env` auf dem Server (Rechte 600), nie im Git.

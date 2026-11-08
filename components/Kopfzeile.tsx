@@ -79,8 +79,8 @@ function PersonSymbol() {
 
 /**
  * Die Leiste ganz oben.
- * Breit: Logo · Prüfungen ▾ · Fächer ▾ · Suchfeld · Hell/Dunkel · Konto
- * Handy: Logo · Menü ▾ (Prüfungen + Fächer) · Suche · Hell/Dunkel · Konto
+ * Breit: Logo · Prüfungen ▾ · Fächer ▾ · Wünsche · Suchfeld · Hell/Dunkel · Konto
+ * Handy: Logo · Menü ▾ (Prüfungen + Fächer + Wünsche) · Suche · Hell/Dunkel · Konto
  */
 export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Props) {
   return (
@@ -103,6 +103,9 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Pr
               <FaecherListe faecher={faecher} />
             </div>
           </Menue>
+          <Link href="/wuensche" className="kopf-link" title="Fehlt dir Stoff? Wünsch ihn dir.">
+            Wünsche
+          </Link>
         </nav>
 
         <div className="nur-schmal">
@@ -113,6 +116,8 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Pr
               <div className="menue-trenner" />
               <span className="menue-titel">Fächer und Themen</span>
               <FaecherListe faecher={faecher} />
+              <div className="menue-trenner" />
+              <Link href="/wuensche">💡 Stoff wünschen</Link>
             </div>
           </Menue>
         </div>
