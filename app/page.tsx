@@ -48,7 +48,7 @@ export default async function Startseite() {
                   </span>
                   <h2>{fach.name}</h2>
                   <span className="leise klein">
-                    {fach.themen.length} {fach.themen.length === 1 ? "Thema" : "Themen"}
+                    {fach.themen.filter((t) => !t.nachschlagen).length} {fach.themen.filter((t) => !t.nachschlagen).length === 1 ? "Thema" : "Themen"}
                   </span>
                   {naechste && (
                     <span className="abzeichen">

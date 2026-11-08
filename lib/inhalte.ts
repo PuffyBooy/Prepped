@@ -31,7 +31,7 @@ export const INHALTE_ORDNER = path.join(process.cwd(), "inhalte");
 export const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 
 // Diese Adressen gehören der Seite selbst und können kein Fach sein.
-export const RESERVIERT = new Set(["admin", "api", "konto", "login", "registrieren", "pruefungen", "suche", "wuensche"]);
+export const RESERVIERT = new Set(["admin", "api", "konto", "login", "registrieren", "pruefungen", "suche", "wuensche", "chats", "fragen", "mitschriften", "merkzettel"]);
 
 const fachSchema = z.object({
   name: z.string().min(1),
@@ -48,6 +48,8 @@ const themaSchema = z.object({
   aktuelleSchularbeit: z.boolean().optional(),
   // true = Thema erscheint auch in der öffentlichen Klick-Demo (GitHub Pages)
   demo: z.boolean().default(false),
+  // true = Nachschlage-Seite (z. B. Formelsammlung): steht im Fach oben als Knopf, nicht in der nummerierten Themenliste
+  nachschlagen: z.boolean().default(false),
 });
 
 const bereichSchema = z.object({
@@ -95,6 +97,8 @@ export type Thema = Sichtbarkeit & {
   /** wann das Thema drankommt – danach wird sortiert */
   datum: string;
   beschreibung: string;
+  /** Nachschlage-Seite wie die Formelsammlung (nicht in der nummerierten Themenliste) */
+  nachschlagen: boolean;
   /** Die Bereiche (bei Mitgliedern nur die sichtbaren), sortiert */
   bereiche: Bereich[];
 };
@@ -190,6 +194,7 @@ async function themaAusOrdner(fach: string, slug: string, schalter: Map<string, 
     slug,
     titel: m.titel,
     datum: m.datum,
+    nachschlagen: m.nachschlagen,
     beschreibung: m.beschreibung,
     bereiche,
     ...sichtbarkeit(id, m.sichtbar, schalter),

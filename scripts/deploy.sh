@@ -54,4 +54,12 @@ else
   APP_PORT="$(grep -E '^APP_PORT=' .env | cut -d= -f2- || true)"
   echo "Fertig! Die App läuft intern auf 127.0.0.1:${APP_PORT:-3010}."
   echo "Erreichbar unter https://$DOMAIN, sobald nginx eingerichtet ist (einmalig: sudo bash scripts/nginx-einrichten.sh)."
+  # Ältere nginx-Einrichtung ohne Upload-Grenze? Dann scheitern größere Mitschriften.
+  for f in /etc/nginx/sites-available/sacrelernen.conf /etc/nginx/conf.d/sacrelernen.conf; do
+    if [[ -r "$f" ]] && ! grep -q 'client_max_body_size' "$f"; then
+      echo
+      echo "Hinweis: Damit Mitschriften bis 25 MB hochgeladen werden können, einmalig ausführen:"
+      echo "  sudo bash scripts/nginx-upload-groesse.sh"
+    fi
+  done
 fi

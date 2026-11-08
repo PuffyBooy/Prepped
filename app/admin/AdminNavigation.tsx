@@ -7,6 +7,7 @@ const SEITEN = [
   { href: "/admin/nutzer", name: "Nutzer" },
   { href: "/admin/pruefungen", name: "Prüfungen" },
   { href: "/admin/wuensche", name: "Wünsche" },
+  { href: "/admin/mitschriften", name: "Mitschriften" },
   { href: "/admin/themen", name: "Themen" },
   { href: "/admin/einstellungen", name: "Klassen-Code & Tutor" },
 ];

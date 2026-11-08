@@ -5,10 +5,14 @@
  * So bleibt der API-Key auf dem Server und wir können das Tageslimit prüfen.
  * Die Antwort wird Stück für Stück zurückgeschickt (Streaming), damit man
  * sie schon lesen kann, während sie noch entsteht.
+ *
+ * Das Gespräch wird gespeichert (nur für die Person selbst sichtbar, siehe lib/chats.ts).
+ * Ein Foto geht nur an Anthropic und wird nirgends gespeichert.
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { chatAnlegen, eigenerChat, nachrichtenSpeichern } from "@/lib/chats";
 import { db } from "@/lib/db";
 import { tutorFrage } from "@/lib/db/schema";
 import { tageslimitLesen } from "@/lib/einstellungen";
@@ -28,7 +32,19 @@ const anfrageSchema = z.object({
       }),
     )
     .min(1),
+  // gespeichertes Gespräch, das weitergeführt wird (sonst wird ein neues angelegt)
+  chatId: z.number().int().positive().nullish(),
+  // Foto zur letzten Frage: im Browser schon verkleinert, als base64 (höchstens ~3 MB)
+  bild: z
+    .object({
+      typ: z.enum(["image/jpeg", "image/png", "image/webp"]),
+      daten: z.string().max(4_000_000).regex(/^[A-Za-z0-9+/=]+$/),
+    })
+    .nullish(),
 });
+
+/** Text, wenn jemand nur ein Foto ohne Frage schickt */
+const NUR_FOTO = "Schau dir bitte mein Foto an und hilf mir dabei.";
 
 function fehler(status: number, nachricht: string, extra: Record<string, unknown> = {}) {
   return Response.json({ fehler: nachricht, ...extra }, { status });
@@ -58,6 +74,10 @@ export async function POST(anfrage: Request) {
   if (letzte.text.length > MAX_FRAGE_LAENGE) {
     return fehler(400, `Deine Frage ist zu lang (höchstens ${MAX_FRAGE_LAENGE} Zeichen).`);
   }
+  const bild = geprueft.data.bild ?? null;
+
+  // Gespräch: weiterführen (nur das eigene!) oder neu anlegen
+  let chatId = geprueft.data.chatId ? await eigenerChat(nutzer.id, geprueft.data.chatId) : null;
 
   // Tageslimit prüfen und die Frage gleich eintragen. Die Sperre (advisory lock)
   // sorgt dafür, dass zwei gleichzeitige Fragen das Limit nicht austricksen können.
@@ -85,7 +105,22 @@ export async function POST(anfrage: Request) {
     });
   }
 
+  if (!chatId) chatId = await chatAnlegen(nutzer.id, bereich.id, letzte.text);
+  const gespraech = chatId;
+
   const system = systemPrompt(thema, await themaMaterialLesen(thema));
+  // Die letzte Frage bekommt das Foto (falls eins dabei ist) vor den Text
+  const nachrichten: Anthropic.MessageParam[] = verlauf.map((n, i) =>
+    i === verlauf.length - 1 && bild
+      ? {
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: bild.typ, data: bild.daten } },
+            { type: "text", text: n.text || NUR_FOTO },
+          ],
+        }
+      : { role: n.rolle, content: n.text },
+  );
   const client = new Anthropic(); // liest ANTHROPIC_API_KEY aus der Umgebung
   const encoder = new TextEncoder();
   const frageId = ergebnis.id;
@@ -93,6 +128,7 @@ export async function POST(anfrage: Request) {
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       let etwasGesendet = false;
+      let antwortText = "";
       try {
         const antwort = client.messages.stream(
           {
@@ -105,13 +141,14 @@ export async function POST(anfrage: Request) {
               { type: "text", text: system, cache_control: { type: "ephemeral" } },
               { type: "text", text: bereichHinweis(bereich) },
             ],
-            messages: verlauf.map((n) => ({ role: n.rolle, content: n.text })),
+            messages: nachrichten,
           },
           { signal: anfrage.signal },
         );
 
         antwort.on("text", (stueck) => {
           etwasGesendet = true;
+          antwortText += stueck;
           controller.enqueue(encoder.encode(stueck));
         });
 
@@ -125,10 +162,12 @@ export async function POST(anfrage: Request) {
           })
           .where(eq(tutorFrage.id, frageId));
 
-        if (fertig.stop_reason === "max_tokens") {
-          controller.enqueue(encoder.encode("\n\n(Die Antwort war zu lang und wurde abgeschnitten. Frag gern nach dem Rest.)"));
-        } else if (fertig.stop_reason === "refusal") {
-          controller.enqueue(encoder.encode("\n\n(Darauf kann ich leider nicht antworten. Stell die Frage bitte anders.)"));
+        let zusatz = "";
+        if (fertig.stop_reason === "max_tokens") zusatz = "\n\n(Die Antwort war zu lang und wurde abgeschnitten. Frag gern nach dem Rest.)";
+        else if (fertig.stop_reason === "refusal") zusatz = "\n\n(Darauf kann ich leider nicht antworten. Stell die Frage bitte anders.)";
+        if (zusatz) {
+          antwortText += zusatz;
+          controller.enqueue(encoder.encode(zusatz));
         }
       } catch (e) {
         // Fehlgeschlagene Fragen zählen nicht zum Tageslimit.
@@ -141,6 +180,13 @@ export async function POST(anfrage: Request) {
           controller.enqueue(encoder.encode(`${etwasGesendet ? "\n\n" : ""}⚠ ${text}`));
         }
       } finally {
+        // Frage und (auch eine abgebrochene) Antwort ins gespeicherte Gespräch schreiben
+        if (etwasGesendet) {
+          await nachrichtenSpeichern(gespraech, [
+            { rolle: "user", text: letzte.text || NUR_FOTO, mitFoto: Boolean(bild) },
+            { rolle: "assistant", text: antwortText, mitFoto: false },
+          ]).catch((e) => console.error("[tutor] Gespräch konnte nicht gespeichert werden:", e));
+        }
         controller.close();
       }
     },
@@ -154,6 +200,7 @@ export async function POST(anfrage: Request) {
       "X-Accel-Buffering": "no",
       "X-Fragen-Uebrig": String(Math.max(0, limit - ergebnis.bisher)),
       "X-Fragen-Limit": String(limit),
+      "X-Chat-Id": String(gespraech),
     },
   });
 }

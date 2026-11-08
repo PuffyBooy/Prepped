@@ -233,4 +233,82 @@ export const wunschStimme = pgTable(
   (t) => [primaryKey({ columns: [t.wunschId, t.userId] })],
 );
 
+/**
+ * Gespeicherte Tutor-Gespräche. Jede Person sieht nur ihre eigenen (auch der Admin sieht fremde nicht).
+ * Werden nach 6 Monaten ohne neue Nachricht automatisch gelöscht, und mit dem Account sowieso.
+ * bereich = "fach/thema/bereich", wo das Gespräch begonnen hat.
+ */
+export const tutorChat = pgTable(
+  "tutor_chat",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    bereich: text("bereich").notNull(),
+    titel: text("titel").notNull(),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+  },
+  (t) => [index("tutor_chat_user_idx").on(t.userId, t.aktualisiertAm)],
+);
+
+/** Die Nachrichten eines Gesprächs. Fotos werden NICHT gespeichert, nur der Vermerk mitFoto. */
+export const tutorNachricht = pgTable(
+  "tutor_nachricht",
+  {
+    id: serial("id").primaryKey(),
+    chatId: integer("chat_id")
+      .notNull()
+      .references(() => tutorChat.id, { onDelete: "cascade" }),
+    rolle: text("rolle").notNull(), // "user" | "assistant"
+    text: text("text").notNull(),
+    mitFoto: boolean("mit_foto").notNull().default(false),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("tutor_nachricht_chat_idx").on(t.chatId, t.id)],
+);
+
+/**
+ * „Fragen für den Lehrer“: was jemand nicht versteht und in der nächsten Stunde fragen will.
+ * Die Klasse sieht die Fragen ohne Namen, der Admin mit Namen. status: "offen" | "geklaert".
+ */
+export const lehrerFrage = pgTable(
+  "lehrer_frage",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    fach: text("fach"),
+    thema: text("thema"),
+    text: text("text").notNull(),
+    status: text("status").notNull().default("offen"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    geklaertAm: zeit("geklaert_am"),
+  },
+  (t) => [index("lehrer_frage_status_idx").on(t.status), index("lehrer_frage_user_idx").on(t.userId, t.erstelltAm)],
+);
+
+/**
+ * Hochgeladene Mitschriften (Fotos, PDF, Word, GoodNotes). Nur der Admin sieht und lädt sie herunter.
+ * Die Datei selbst liegt im Upload-Ordner (Docker-Volume) unter dem Namen "datei".
+ * status: "neu" | "verarbeitet".
+ */
+export const mitschrift = pgTable(
+  "mitschrift",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    fach: text("fach"),
+    thema: text("thema"),
+    notiz: text("notiz").notNull().default(""),
+    dateiname: text("dateiname").notNull(),
+    datei: text("datei").notNull().unique(),
+    groesse: integer("groesse").notNull(),
+    typ: text("typ").notNull(),
+    status: text("status").notNull().default("neu"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("mitschrift_user_idx").on(t.userId, t.erstelltAm), index("mitschrift_status_idx").on(t.status)],
+);
+
 export const authSchema = { user, session, account, verification, rateLimit };

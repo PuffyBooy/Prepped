@@ -82,6 +82,7 @@ input.n{font:inherit;font-family:var(--f-mono);width:62px;padding:7px 8px;border
 .falsch .ergebnis-zeile{background:var(--warn-soft);color:var(--warn)}
 .loesung{border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:4px}
 .loesung b{color:var(--good)}
+button.erklaer{justify-self:start;font-size:14px;padding:6px 14px}
 fieldset label.ist-richtig{border-color:var(--good);background:var(--good-soft)}
 fieldset label.ist-falsch{border-color:var(--warn);background:var(--warn-soft)}
 .zusammenfassung{display:grid;gap:14px}
@@ -658,7 +659,9 @@ footer{color:var(--muted);font-size:14px}
         <div class="loesung">${a.typ !== "mc" && e.deine !== null && art !== "richtig" ? `<span class="leise">Deine Antwort: ${e.deine}</span>` : ""}
         ${e.hinweis ? `<span>${e.hinweis}</span>` : ""}
         ${a.typ !== "mc" || art !== "richtig" ? `<span>Lösung: <b>${a.loesung}</b></span>` : ""}
-        <span class="leise klein">${a.erklaerung}</span></div>`;
+        <span class="leise klein">${a.erklaerung}</span></div>
+        ${art !== "richtig" && imRahmen ? `<button type="button" class="ghost erklaer" data-i="${i}">🤖 Erklär mir den Fehler</button>` : ""}`;
+      fehlerInfo[i] = { a, deine: e.deine };
     });
 
     const prozent = Math.round((summe / max) * 100);
@@ -680,6 +683,32 @@ footer{color:var(--muted);font-size:14px}
     verlaufSpeichern({ wann: new Date().toISOString(), laenge: test.laenge, summe, max, note: n });
     $("ergebnis").scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  /* ---------------- „Erklär mir den Fehler“: fragt den KI-Tutor der Seite ----------------
+   * Der Probetest läuft in der App in einem Rahmen (iframe). Der Tutor sitzt außen herum;
+   * per postMessage bekommt er die Aufgabe, die eigene Antwort und die Lösung. */
+  const imRahmen = window.parent !== window && location.origin !== "null";
+  const fehlerInfo = {};
+  const ohneHtml = (h) => {
+    const d = document.createElement("div");
+    d.innerHTML = String(h ?? "");
+    return d.textContent.replace(/\s+/g, " ").trim();
+  };
+  function fehlerErklaeren(i) {
+    const info = fehlerInfo[i];
+    if (!info) return;
+    const { a, deine } = info;
+    const text =
+      `Probetest Kohlenwasserstoffe, Aufgabe ${i + 1}: ${ohneHtml(a.frage)}${a.formel ? " " + a.formel : ""}${a.formelHtml ? " " + ohneHtml(a.formelHtml) : ""}\n` +
+      `Meine Antwort: ${deine === null ? "(nichts)" : ohneHtml(deine)}\n` +
+      `Richtig ist: ${ohneHtml(a.loesung)}\n` +
+      "Erklär mir bitte, wo mein Fehler liegt und wie man draufkommt.";
+    window.parent.postMessage({ typ: "ace-it-tutor", text }, location.origin);
+  }
+  document.addEventListener("click", (e) => {
+    const k = e.target.closest("button.erklaer");
+    if (k) fehlerErklaeren(Number(k.dataset.i));
+  });
 
   /* ---------------- Verlauf (nur im Browser) ---------------- */
   const SCHLUESSEL = "ace-it-probetest-kohlenwasserstoffe";

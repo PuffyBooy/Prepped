@@ -24,8 +24,11 @@ export default async function FachSeite({ params }: Props) {
   const fach = await fachLesen(fachSlug);
   if (!fach) notFound();
   const optionen = { auchUnsichtbare: nutzer.rolle === "admin" };
-  const themen = await themenLesen(fach.slug, optionen);
-  if (themen.length === 0 && nutzer.rolle !== "admin") notFound();
+  const alle = await themenLesen(fach.slug, optionen);
+  if (alle.length === 0 && nutzer.rolle !== "admin") notFound();
+  // Nachschlage-Seiten (Formelsammlung …) oben als Knöpfe, der Rest nummeriert nach Datum
+  const nachschlagen = alle.filter((t) => t.nachschlagen);
+  const themen = alle.filter((t) => !t.nachschlagen);
   const { kommend } = aufteilen((await pruefungenLesen(optionen)).filter((p) => p.fach === fach.slug));
 
   return (
@@ -35,6 +38,19 @@ export default async function FachSeite({ params }: Props) {
           ← Alle Fächer
         </Link>
         <h1>{fach.name}</h1>
+        {nachschlagen.length > 0 && (
+          <div className="reihe" style={{ gap: 8 }}>
+            {nachschlagen.map((t) => (
+              <Link
+                key={t.id}
+                href={t.bereiche.length === 1 ? `/${fach.slug}/${t.slug}/${t.bereiche[0].slug}` : `/${fach.slug}/${t.slug}`}
+                className="knopf geist"
+              >
+                📐 {t.titel}
+              </Link>
+            ))}
+          </div>
+        )}
       </header>
 
       {kommend.length > 0 && (

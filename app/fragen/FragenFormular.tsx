@@ -1,0 +1,58 @@
+"use client";
+import { useActionState, useEffect, useRef } from "react";
+import { lehrerFrageAbschicken, type FragenErgebnis } from "./aktionen";
+
+type Ziel = { wert: string; name: string; themen: { wert: string; name: string }[] };
+
+/** Formular: Frage für den Lehrer aufschreiben (optional zu einem Fach oder Thema). */
+export default function FragenFormular({ ziele, start = "" }: { ziele: Ziel[]; start?: string }) {
+  const [ergebnis, aktion, laeuft] = useActionState<FragenErgebnis | null, FormData>(lehrerFrageAbschicken, null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (ergebnis?.ok && textRef.current) textRef.current.value = "";
+  }, [ergebnis]);
+
+  return (
+    <form action={aktion} className="stapel" style={{ gap: 12 }}>
+      <div className="feld">
+        <label htmlFor="frage-fuer">Fach / Thema</label>
+        <select className="eingabe" id="frage-fuer" name="fuer" defaultValue={start}>
+          <option value="">Allgemein</option>
+          {ziele.map((f) => (
+            <optgroup key={f.wert} label={f.name}>
+              <option value={f.wert}>{f.name} allgemein</option>
+              {f.themen.map((t) => (
+                <option key={t.wert} value={t.wert}>
+                  {t.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+      <div className="feld">
+        <label htmlFor="frage-text">Was verstehst du nicht?</label>
+        <textarea
+          ref={textRef}
+          className="eingabe"
+          id="frage-text"
+          name="text"
+          rows={3}
+          minLength={5}
+          maxLength={1000}
+          required
+          placeholder="z. B. Warum ist Benzen so stabil, obwohl es Doppelbindungen hat?"
+        />
+        <span className="hilfe">Die Klasse sieht nicht, von wem die Frage ist. Du kannst sie später als „geklärt“ abhaken.</span>
+      </div>
+      {ergebnis && (
+        <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"}`} role="status">
+          {ergebnis.text}
+        </p>
+      )}
+      <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
+        Auf die Liste setzen
+      </button>
+    </form>
+  );
+}

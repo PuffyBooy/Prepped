@@ -43,6 +43,10 @@ services:
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
       TUTOR_MAX_TOKENS: ${TUTOR_MAX_TOKENS:-1500}
       TUTOR_EFFORT: ${TUTOR_EFFORT:-low}
+      UPLOAD_ORDNER: /app/uploads
+    volumes:
+      # hochgeladene Mitschriften (bleiben bei Updates erhalten, backup.sh sichert sie mit)
+      - mitschriften:/app/uploads
     ports:
       # nur auf 127.0.0.1: von außen nicht erreichbar, nur für nginx/Caddy auf dem Server
       - "127.0.0.1:${APP_PORT:-3010}:3000"
@@ -67,5 +71,6 @@ services:
 
 volumes:
   db-daten:
+  mitschriften:
   caddy-daten:
   caddy-config:

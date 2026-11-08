@@ -2,10 +2,11 @@
 # =====================================================================
 # restore.sh – spielt ein Backup aus backups/ wieder ein.
 #
-#   bash scripts/restore.sh backups/sacrelernen-2026-11-05_0300.dump
+#   bash scripts/restore.sh backups/sacrelernen-2026-11-05_030000.dump
 #
 # ACHTUNG: Der aktuelle Inhalt der Datenbank wird dabei durch das Backup
-# ERSETZT (Accounts, Einstellungen, Statistik). Vorher wird zur Sicherheit
+# ERSETZT (Accounts, Einstellungen, Statistik …), ebenso die hochgeladenen
+# Mitschriften, wenn es eine passende mitschriften-*.tar.gz gibt. Vorher wird zur Sicherheit
 # automatisch noch ein Backup vom jetzigen Stand gemacht.
 # =====================================================================
 set -euo pipefail
@@ -46,5 +47,14 @@ docker compose exec -T db pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --cle
 
 echo "==> Webseite wieder starten"
 docker compose start app
+
+# Passende Mitschriften dazu (gleicher Zeitstempel), falls vorhanden
+UPLOADS="$(dirname "$BACKUP")/$(basename "$BACKUP" .dump | sed 's/^sacrelernen-/mitschriften-/').tar.gz"
+if [[ -f "$UPLOADS" ]]; then
+  echo "==> Mitschriften einspielen: $UPLOADS"
+  docker compose exec -T app sh -c 'find /app/uploads -mindepth 1 -delete && tar -C /app/uploads -xzf -' < "$UPLOADS"
+else
+  echo "(Keine passende Mitschriften-Sicherung gefunden, die hochgeladenen Dateien bleiben wie sie sind.)"
+fi
 
 echo "Fertig. Das Backup $BACKUP ist eingespielt."
