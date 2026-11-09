@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kohlenwasserstoffe – Alte Tests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+/* Layout: Testblatt auf kariertem Papier; je Aufgabe eine Karte mit Lösung zum Aufklappen und Selbstbewertung, Punkterechner pro Test */
+:root{
+  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
+  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e;
+  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10); --red:#c8402b;
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649;
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); --red:#f07a65; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649;
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); --red:#f07a65; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(32px,6vw,48px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,4vw,30px);font-weight:700}
+h3{font-size:18px;font-weight:700}
+p{margin:0;max-width:65ch}
+sub{font-size:.7em}
+.mono{font-family:var(--f-mono);font-size:.92em}
+.lead{color:var(--muted);font-size:18px;margin-top:10px}
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--line);margin-top:18px;padding-block:8px;overflow-x:auto;white-space:nowrap;display:flex;gap:6px;align-items:center}
+nav.toc a{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;padding:4px 10px;border-radius:999px}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+nav.toc .tot{margin-left:auto;font-family:var(--f-mono);font-size:13px;color:var(--muted);padding-left:10px}
+section.test{display:grid;gap:14px;padding-block:40px 4px;scroll-margin-top:56px}
+.test-head{display:grid;gap:6px}
+.meta{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;min-width:0}
+.q-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pts{font-family:var(--f-mono);font-size:13px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:999px;white-space:nowrap}
+ol.sub{margin:0;padding-left:22px;display:grid;gap:2px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.fig{border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:4px;justify-items:center;min-width:0}
+.fig svg{width:100%;max-width:220px;height:auto}
+.fig .cap{font-size:13px;color:var(--muted);text-align:center}
+.skel{stroke:var(--ink);stroke-width:3.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
+.opt input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+.opt.right{border-color:var(--good);background:var(--good-soft)}
+.opt.wrong{border-color:var(--warn);background:var(--warn-soft)}
+.opt.missed{border-color:var(--good);border-style:dashed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;font-size:15px;border-radius:999px;padding:7px 15px;cursor:pointer;border:1.5px solid var(--accent);background:var(--accent);color:var(--card)}
+button.ghost{background:transparent;color:var(--accent)}
+button:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+.fb{font-size:15px;font-weight:700}
+.fb.ok{color:var(--good)}.fb.no{color:var(--warn)}
+details.sol{border-top:1px dashed var(--line);padding-top:10px}
+details.sol summary{cursor:pointer;color:var(--accent);font-weight:700;list-style:none}
+details.sol summary::-webkit-details-marker{display:none}
+details.sol summary::before{content:"▸ ";display:inline-block;transition:transform .15s}
+details.sol[open] summary::before{content:"▾ "}
+details.sol summary:focus-visible{outline:3px solid var(--accent-soft);border-radius:6px}
+.sol-body{display:grid;gap:8px;margin-top:10px}
+.eq{font-family:var(--f-mono);font-weight:700;font-size:16px;overflow-x:auto;white-space:nowrap;padding:8px 10px;background:var(--accent-soft);border-radius:8px}
+.note{border-left:3px solid var(--warn);padding:6px 12px;background:var(--warn-soft);border-radius:0 8px 8px 0;font-size:15px}
+.tip{border-left:3px solid var(--accent);padding:6px 12px;background:var(--accent-soft);border-radius:0 8px 8px 0;font-size:15px}
+.self{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.self input{font:inherit;font-family:var(--f-mono);width:64px;padding:5px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);text-align:center}
+.self input:focus-visible{outline:3px solid var(--accent-soft);border-color:var(--accent)}
+.score{background:var(--card);border:1.5px solid var(--accent);border-radius:14px;padding:16px 18px;display:grid;gap:10px}
+.score-line{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}
+.score-big{font-family:var(--f-display);font-weight:800;font-size:30px}
+.grade{font-weight:700;padding:4px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.scale{font-size:13px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-display);font-size:14px;color:var(--muted)}
+footer{margin-top:44px;color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <h1>Alte Tests vom letzten Jahr</h1>
+  <p class="lead">Zwei echte Chemietests vom letzten Jahr zum Thema Kohlenwasserstoffe. Löse zuerst alles auf Papier, dann Lösung aufklappen, deine Punkte eintragen und die Note ablesen.</p>
+</header>
+<nav class="toc" aria-label="Tests">
+  <a href="#test1">Test 1 · 8A</a><a href="#test2">Test 2 · 8CE</a><a href="#extra">Neuer Stoff</a>
+</nav>
+
+<!-- ============ TEST 1 ============ -->
+<section class="test" id="test1" data-test="1">
+  <div class="test-head">
+    <h2>Test 1</h2>
+    <span class="meta">1. Chemietest der 8A · 13.11.2025 · 37 Punkte</span>
+  </div>
+
+  <article class="q" data-max="8">
+    <div class="q-top"><h3>Aufgabe 1</h3><span class="pts">8 P</span></div>
+    <p>Gegeben sind folgende Strukturen:</p>
+    <div class="figs">
+      <div class="fig"><svg viewBox="0 0 200 140" role="img" aria-label="Struktur 1"><polyline class="skel" points="20,75 50,95 80,75 110,95 140,75 170,95"/><polyline class="skel" points="80,75 80,40 108,24"/><polyline class="skel" points="110,95 110,130"/></svg><span class="cap">Struktur 1</span></div>
+      <div class="fig"><svg viewBox="0 0 200 140" role="img" aria-label="Struktur 2"><polyline class="skel" points="40,15 70,35 70,70 100,90 100,125 130,135"/><polyline class="skel" points="70,70 35,85"/><polyline class="skel" points="100,90 135,75 135,40"/></svg><span class="cap">Struktur 2</span></div>
+    </div>
+    <ol class="sub" type="a">
+      <li>Handelt es sich bei den Verbindungen um Isomere?</li>
+      <li>Falls ja, sind es Gerüst-, Stellungs- oder Funktionsisomere?</li>
+      <li>Gib die Namen dieser Verbindungen an!</li>
+      <li>Finde ein weiteres Isomer und benenne es!</li>
+    </ol>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>a)</b> Nein. Es ist zweimal <b>dasselbe Molekül</b>, nur anders gedreht gezeichnet. Darum fällt b) weg.</p>
+      <p><b>c)</b> Längste Kette 6 C (Hexan), Ethyl an C3, Methyl an C4, alphabetisch Ethyl zuerst: <b>3-Ethyl-4-methylhexan</b>, Summenformel <b class="mono">C<sub>9</sub>H<sub>20</sub></b> (6 + 2 + 1 = 9 C; 2 · 9 + 2 = 20 H).</p>
+      <p><b>d)</b> Jedes andere Alkan mit 9 C, z. B. <b>3-Methyloctan</b> oder <b>n-Nonan</b>.</p>
+      <div class="note">Achtung: Auf dem Original-Blatt steht C<sub>9</sub>H<sub>16</sub>. Das ist falsch, ein Alkan mit 9 C hat 20 H.</div>
+      <div class="tip">Trick: Zwei Bilder sind dasselbe Molekül, wenn Name und Summenformel gleich sind. Isomere haben gleiche Summenformel, aber einen anderen Namen.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="8" step="0.5" inputmode="decimal"> / 8</label>
+  </article>
+
+  <article class="q" data-max="2">
+    <div class="q-top"><h3>Aufgabe 2</h3><span class="pts">2 P</span></div>
+    <p>Welche der angegebenen Kohlenwasserstoffe sind <b>flüssig</b>?</p>
+    <div class="opts mc" data-correct="1,3">
+      <label class="opt"><input type="checkbox"><span class="mono">C<sub>2</sub>H<sub>2</sub></span></label>
+      <label class="opt"><input type="checkbox"><span class="mono">C<sub>8</sub>H<sub>16</sub></span></label>
+      <label class="opt"><input type="checkbox"><span class="mono">C<sub>2</sub>H<sub>4</sub></span></label>
+      <label class="opt"><input type="checkbox"><span class="mono">C<sub>5</sub>H<sub>10</sub></span></label>
+    </div>
+    <div class="row"><button type="button" class="check">Prüfen</button><span class="fb" aria-live="polite"></span></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>C<sub>8</sub>H<sub>16</sub></b> (Octen) und <b>C<sub>5</sub>H<sub>10</sub></b> (Penten) sind flüssig. C<sub>2</sub>H<sub>2</sub> (Ethin) und C<sub>2</sub>H<sub>4</sub> (Ethen) haben nur 2 C und sind gasförmig.</p>
+      <div class="tip">Faustregel: bis 4 C gasförmig, ab 5 C flüssig.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="2" step="0.5" inputmode="decimal"> / 2</label>
+  </article>
+
+  <article class="q" data-max="4">
+    <div class="q-top"><h3>Aufgabe 3</h3><span class="pts">4 P</span></div>
+    <p>Welche der Aussagen zur Hybridisierung ist richtig?</p>
+    <div class="opts mc" data-correct="3">
+      <label class="opt"><input type="checkbox"><span>Der Kohlenstoff kann maximal fünfmal binden.</span></label>
+      <label class="opt"><input type="checkbox"><span>Eine Dreifachbindung besteht aus 2 Sigma- und 2 Pibindungen.</span></label>
+      <label class="opt"><input type="checkbox"><span>Das Methen hat 3 Sigma- und eine Pibindung.</span></label>
+      <label class="opt"><input type="checkbox"><span>Das Hybridorbital besteht aus s- und p-Orbitalen.</span></label>
+    </div>
+    <div class="row"><button type="button" class="check">Prüfen</button><span class="fb" aria-live="polite"></span></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p>Nur die <b>letzte Aussage</b> stimmt: Hybridorbitale entstehen durch Mischen von s- und p-Orbitalen.</p>
+      <ul>
+        <li>C bindet maximal <b>viermal</b>.</li>
+        <li>Dreifachbindung = <b>1 σ + 2 π</b>.</li>
+        <li>„Methen“ gibt es nicht: Eine Doppelbindung braucht 2 C. Ethen hat 5 σ (4 C–H + 1 C–C) und 1 π.</li>
+      </ul>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="4" step="0.5" inputmode="decimal"> / 4</label>
+  </article>
+
+  <article class="q" data-max="8">
+    <div class="q-top"><h3>Aufgabe 4</h3><span class="pts">8 P</span></div>
+    <p>Sind die Verbindungen richtig benannt? Zeichne sie in der Halbstruktur-/Kurzschreibweise und benenne sie gegebenenfalls richtig.</p>
+    <ul><li class="mono">1-Ethyl-2,4-Dimethyl-Heptan</li><li class="mono">5-Propyl-4-Methyl-Nonan</li></ul>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>1-Ethyl-2,4-dimethylheptan ist falsch.</b> Ein Ethyl an C1 verlängert die Kette: Die längste Kette hat 2 + 7 = 9 C. Neu nummeriert sitzen die Methylgruppen auf 4 und 6.</p>
+      <p>Richtig: <b>4,6-Dimethylnonan</b></p>
+      <div class="eq">CH<sub>3</sub>–CH<sub>2</sub>–CH<sub>2</sub>–CH(CH<sub>3</sub>)–CH<sub>2</sub>–CH(CH<sub>3</sub>)–CH<sub>2</sub>–CH<sub>2</sub>–CH<sub>3</sub></div>
+      <div class="figs"><div class="fig"><svg viewBox="0 0 200 100" role="img" aria-label="4,6-Dimethylnonan"><polyline class="skel" points="15,80 36,60 57,80 78,60 99,80 120,60 141,80 162,60 183,80"/><polyline class="skel" points="78,60 78,25"/><polyline class="skel" points="120,60 120,25"/></svg><span class="cap">4,6-Dimethylnonan</span></div></div>
+      <p><b>5-Propyl-4-methylnonan ist falsch</b>, weil die Reste alphabetisch geordnet werden (M vor P). Richtig: <b>4-Methyl-5-propylnonan</b></p>
+      <div class="eq">CH<sub>3</sub>–CH<sub>2</sub>–CH<sub>2</sub>–CH(CH<sub>3</sub>)–CH(C<sub>3</sub>H<sub>7</sub>)–CH<sub>2</sub>–CH<sub>2</sub>–CH<sub>2</sub>–CH<sub>3</sub></div>
+      <div class="figs"><div class="fig"><svg viewBox="0 0 200 160" role="img" aria-label="4-Methyl-5-propylnonan"><polyline class="skel" points="15,80 36,60 57,80 78,60 99,80 120,60 141,80 162,60 183,80"/><polyline class="skel" points="78,60 78,25"/><polyline class="skel" points="99,80 99,110 123,125 123,155"/></svg><span class="cap">4-Methyl-5-propylnonan</span></div></div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="8" step="0.5" inputmode="decimal"> / 8</label>
+  </article>
+
+  <article class="q" data-max="6">
+    <div class="q-top"><h3>Aufgabe 5</h3><span class="pts">6 P</span></div>
+    <p>Welche der folgenden Strukturen sind <b>funktionsisomer</b>? Kreise diese ein!</p>
+    <div class="opts mc" data-correct="0,2">
+      <label class="opt"><input type="checkbox"><span class="mono">① CH<sub>3</sub>–CH<sub>2</sub>–CHO</span></label>
+      <label class="opt"><input type="checkbox"><span class="mono">② CH<sub>3</sub>–CH<sub>2</sub>–O–CH<sub>3</sub></span></label>
+      <label class="opt"><input type="checkbox"><span class="mono">③ CH<sub>3</sub>–CO–CH<sub>3</sub></span></label>
+    </div>
+    <div class="row"><button type="button" class="check">Prüfen</button><span class="fb" aria-live="polite"></span></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>① und ③.</b> Beide sind C<sub>3</sub>H<sub>6</sub>O, haben aber eine andere funktionelle Gruppe: ① ist ein Aldehyd (Propanal, C=O am Kettenende), ③ ein Keton (Propanon/Aceton, C=O in der Mitte).</p>
+      <p>② ist ein Ether mit der Summenformel C<sub>3</sub>H<sub>8</sub>O. Andere Summenformel, also kein Isomer.</p>
+      <div class="tip">Funktionsisomere = gleiche Summenformel, andere funktionelle Gruppe. Immer zuerst die Atome zählen.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="6" step="0.5" inputmode="decimal"> / 6</label>
+  </article>
+
+  <article class="q" data-max="4">
+    <div class="q-top"><h3>Aufgabe 6</h3><span class="pts">4 P</span></div>
+    <p>Bilde die Verbrennungsprodukte und benenne das/die Reaktionsedukte und -produkt(e).</p>
+    <p class="mono">a) C<sub>16</sub>H<sub>32</sub></p>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <div class="eq">C<sub>16</sub>H<sub>32</sub> + 24 O<sub>2</sub> → 16 CO<sub>2</sub> + 16 H<sub>2</sub>O</div>
+      <p>Hexadecen + Sauerstoff → Kohlenstoffdioxid + Wasser</p>
+      <p>Rechenweg: 16 C → 16 CO<sub>2</sub>. 32 H → 16 H<sub>2</sub>O. O rechts: 16 · 2 + 16 = 48 → 24 O<sub>2</sub>.</p>
+      <div class="tip">C<sub>16</sub>H<sub>32</sub> passt zu C<sub>n</sub>H<sub>2n</sub>, also ein Alken: Hexadecen.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="4" step="0.5" inputmode="decimal"> / 4</label>
+  </article>
+
+  <article class="q" data-max="5">
+    <div class="q-top"><h3>Aufgabe 7</h3><span class="pts">5 P</span></div>
+    <p>Handelt es sich hierbei um Gerüstisomere? Unterstreiche jene Verbindungen, die die gleiche Summenformel haben, und zeichne zwei der Verbindungen in der Vollschreibweise.</p>
+    <div class="figs">
+      <div class="fig"><svg viewBox="0 0 200 100" role="img" aria-label="n-Pentan"><polyline class="skel" points="30,75 65,55 100,75 135,55 170,75"/></svg><span class="cap">n-Pentan</span></div>
+      <div class="fig"><svg viewBox="0 0 200 100" role="img" aria-label="2-Methylbutan"><polyline class="skel" points="40,75 80,55 120,75 160,55"/><polyline class="skel" points="80,55 80,18"/></svg><span class="cap">2-Methylbutan</span></div>
+      <div class="fig"><svg viewBox="0 0 200 100" role="img" aria-label="2,2-Dimethylpropan"><polyline class="skel" points="60,55 140,55"/><polyline class="skel" points="100,15 100,95"/></svg><span class="cap">2,2-Dimethylpropan</span></div>
+    </div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>Ja, alle drei sind Gerüstisomere.</b> Alle haben die Summenformel <b class="mono">C<sub>5</sub>H<sub>12</sub></b>, aber ein anderes Kohlenstoffgerüst.</p>
+      <p>Vollschreibweise, z. B. für 2-Methylbutan (jedes C hat 4 Striche):</p>
+      <div class="eq">CH<sub>3</sub>–CH(CH<sub>3</sub>)–CH<sub>2</sub>–CH<sub>3</sub></div>
+      <p>und für 2,2-Dimethylpropan: ein C in der Mitte mit vier CH<sub>3</sub>-Gruppen, also C(CH<sub>3</sub>)<sub>4</sub>.</p>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="5" step="0.5" inputmode="decimal"> / 5</label>
+  </article>
+
+  <div class="score" data-for="1">
+    <div class="score-line"><span class="score-big"><span class="sum">0</span> / 37 P</span><span class="grade">noch keine Punkte</span></div>
+    <p class="scale">Sehr gut 37–32,5 · Gut 32–28 · Befriedigend 27,5–23 · Genügend 22,5–18,5 · Nicht genügend unter 18</p>
+    <div class="row"><button type="button" class="ghost reset">Test 1 zurücksetzen</button></div>
+  </div>
+</section>
+
+<!-- ============ TEST 2 ============ -->
+<section class="test" id="test2" data-test="2">
+  <div class="test-head">
+    <h2>Test 2</h2>
+    <span class="meta">1. Chemietest der 8CE · 12.11.2025 · 37 Punkte</span>
+  </div>
+
+  <article class="q" data-max="8">
+    <div class="q-top"><h3>Aufgabe 1</h3><span class="pts">8 P</span></div>
+    <p>Gegeben ist die Summenformel <span class="mono">C<sub>6</sub>H<sub>6</sub></span>.</p>
+    <ol class="sub" type="a">
+      <li>Gib eine mögliche Strukturformel dieser Summenformel an!</li>
+      <li>Bestimme unter Hinzuziehung einer bestimmten Regel, ob die Verbindung aromatisch ist!</li>
+      <li>Gib zwei unterschiedliche Namen dieser Verbindung an (einer muss IUPAC-konform sein)!</li>
+      <li>Zeige die Mesomerie dieser Verbindung!</li>
+    </ol>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>a)</b> Sechsring aus 6 C, abwechselnd Einfach- und Doppelbindungen, an jedem C ein H.</p>
+      <div class="figs"><div class="fig"><svg viewBox="0 0 200 130" role="img" aria-label="Benzol"><polygon class="skel" points="100,15 145,40 145,90 100,115 55,90 55,40"/><line class="skel" x1="106" y1="28" x2="136" y2="45" style="stroke:var(--pi)"/><line class="skel" x1="134" y1="84" x2="104" y2="101" style="stroke:var(--pi)"/><line class="skel" x1="66" y1="85" x2="66" y2="45" style="stroke:var(--pi)"/></svg><span class="cap">Benzol (Kekulé-Formel)</span></div></div>
+      <p><b>b)</b> Hückel-Regel: 6 π-Elektronen. 4n + 2 = 6 → 4n = 4 → n = 1. n ist eine ganze Zahl → <b>aromatisch</b>.</p>
+      <p><b>c)</b> <b>Benzen</b> (IUPAC) und <b>Benzol</b>. Auch möglich: Cyclohexa-1,3,5-trien.</p>
+      <p><b>d)</b> Zwei Kekulé-Formeln, bei denen die Doppelbindungen um eine Position verschoben sind, verbunden mit dem Mesomeriepfeil ↔ (Doppelpfeil, kein Gleichgewichtspfeil).</p>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="8" step="0.5" inputmode="decimal"> / 8</label>
+  </article>
+
+  <article class="q" data-max="2">
+    <div class="q-top"><h3>Aufgabe 2</h3><span class="pts">2 P</span></div>
+    <p>Welche der angegebenen Kohlenwasserstoffe sind <b>gasförmig</b>?</p>
+    <div class="opts mc" data-correct="0,2">
+      <label class="opt"><input type="checkbox"><span class="mono">C<sub>2</sub>H<sub>2</sub></span></label>
+      <label class="opt"><input type="checkbox"><span class="mono">C<sub>8</sub>H<sub>16</sub></span></label>
+      <label class="opt"><input type="checkbox"><span class="mono">C<sub>2</sub>H<sub>4</sub></span></label>
+      <label class="opt"><input type="checkbox"><span class="mono">C<sub>5</sub>H<sub>10</sub></span></label>
+    </div>
+    <div class="row"><button type="button" class="check">Prüfen</button><span class="fb" aria-live="polite"></span></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>C<sub>2</sub>H<sub>2</sub></b> (Ethin) und <b>C<sub>2</sub>H<sub>4</sub></b> (Ethen). Mit 8 bzw. 5 C sind die anderen flüssig.</p>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="2" step="0.5" inputmode="decimal"> / 2</label>
+  </article>
+
+  <article class="q" data-max="4">
+    <div class="q-top"><h3>Aufgabe 3</h3><span class="pts">4 P</span></div>
+    <p>Welche der Aussagen zu Kohlenwasserstoffen ist richtig?</p>
+    <div class="opts mc" data-correct="1,2,3">
+      <label class="opt"><input type="checkbox"><span>Alkane und Alkene sind gesättigte Kohlenwasserstoffe.</span></label>
+      <label class="opt"><input type="checkbox"><span>Alkene und Cycloalkane sind isomer zueinander.</span></label>
+      <label class="opt"><input type="checkbox"><span>Kohlenwasserstoffe bestehen aus Kohlenstoffen und Wasserstoffen.</span></label>
+      <label class="opt"><input type="checkbox"><span>Kohlenwasserstoffe mit 2 Kohlenstoffen sind immer gasförmig, auch wenn sie Doppel- oder Dreifachbindungen aufweisen.</span></label>
+    </div>
+    <div class="row"><button type="button" class="check">Prüfen</button><span class="fb" aria-live="polite"></span></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p>Richtig sind die <b>letzten drei</b>.</p>
+      <ul>
+        <li>Falsch: Alkene haben eine Doppelbindung und sind <b>ungesättigt</b>.</li>
+        <li>Richtig: Alken und Cycloalkan mit gleicher C-Zahl haben beide C<sub>n</sub>H<sub>2n</sub> (z. B. Hexen und Cyclohexan, beide C<sub>6</sub>H<sub>12</sub>). Ein Ring „kostet“ 2 H wie eine Doppelbindung.</li>
+        <li>Richtig: nur C und H.</li>
+        <li>Richtig: Ethan, Ethen und Ethin sind alle Gase.</li>
+      </ul>
+      <div class="tip">Diese Aufgabe war im Original die mit den meisten Punktverlusten. Lies jede Aussage Wort für Wort.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="4" step="0.5" inputmode="decimal"> / 4</label>
+  </article>
+
+  <article class="q" data-max="4">
+    <div class="q-top"><h3>Aufgabe 4</h3><span class="pts">4 P</span></div>
+    <p>Zeichne folgende Verbindungen in der Halbstrukturform/Kurzschreibweise.</p>
+    <ul><li class="mono">3-Ethyl-2,4-Dimethyl-Oktan</li><li class="mono">4-Methyl-5-propyl-nonan</li></ul>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>3-Ethyl-2,4-dimethyloctan:</b> 8er-Kette, Methyl an C2 und C4, Ethyl an C3.</p>
+      <div class="eq">CH<sub>3</sub>–CH(CH<sub>3</sub>)–CH(C<sub>2</sub>H<sub>5</sub>)–CH(CH<sub>3</sub>)–CH<sub>2</sub>–CH<sub>2</sub>–CH<sub>2</sub>–CH<sub>3</sub></div>
+      <div class="figs"><div class="fig"><svg viewBox="0 0 200 140" role="img" aria-label="3-Ethyl-2,4-dimethyloctan"><polyline class="skel" points="20,80 43,60 66,80 89,60 112,80 135,60 158,80 181,60"/><polyline class="skel" points="43,60 43,25"/><polyline class="skel" points="89,60 89,25"/><polyline class="skel" points="66,80 66,108 90,124"/></svg><span class="cap">3-Ethyl-2,4-dimethyloctan</span></div></div>
+      <p><b>4-Methyl-5-propylnonan:</b> 9er-Kette, Methyl an C4, Propyl (3 C) an C5.</p>
+      <div class="eq">CH<sub>3</sub>–CH<sub>2</sub>–CH<sub>2</sub>–CH(CH<sub>3</sub>)–CH(C<sub>3</sub>H<sub>7</sub>)–CH<sub>2</sub>–CH<sub>2</sub>–CH<sub>2</sub>–CH<sub>3</sub></div>
+      <div class="figs"><div class="fig"><svg viewBox="0 0 200 160" role="img" aria-label="4-Methyl-5-propylnonan"><polyline class="skel" points="15,80 36,60 57,80 78,60 99,80 120,60 141,80 162,60 183,80"/><polyline class="skel" points="78,60 78,25"/><polyline class="skel" points="99,80 99,110 123,125 123,155"/></svg><span class="cap">4-Methyl-5-propylnonan</span></div></div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="4" step="0.5" inputmode="decimal"> / 4</label>
+  </article>
+
+  <article class="q" data-max="8">
+    <div class="q-top"><h3>Aufgabe 5</h3><span class="pts">8 P</span></div>
+    <p>Welche der folgenden Strukturen sind <b>stellungsisomer</b>? Kreise die Stellungsisomere ein!</p>
+    <div class="opts mc" data-correct="0,1,3">
+      <label class="opt"><input type="checkbox"><span class="mono">① CH<sub>3</sub>–CH(CH<sub>3</sub>)–CH<sub>2</sub>–CH<sub>2</sub>–OH</span></label>
+      <label class="opt"><input type="checkbox"><span class="mono">② CH<sub>3</sub>–C(OH)(CH<sub>3</sub>)–CH<sub>2</sub>–CH<sub>3</sub></span></label>
+      <label class="opt"><input type="checkbox"><span class="mono">③ CH<sub>3</sub>–C(CH<sub>3</sub>)<sub>2</sub>–CH<sub>2</sub>–OH</span></label>
+      <label class="opt"><input type="checkbox"><span class="mono">④ CH<sub>3</sub>–CH(CH<sub>3</sub>)–CH(OH)–CH<sub>3</sub></span></label>
+    </div>
+    <div class="row"><button type="button" class="check">Prüfen</button><span class="fb" aria-live="polite"></span></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>①, ② und ④.</b> Alle drei haben dasselbe Kohlenstoffgerüst (2-Methylbutan), nur die OH-Gruppe sitzt an einer anderen Stelle. Genau das sind Stellungsisomere.</p>
+      <p>③ hat zwar dieselbe Summenformel (C<sub>5</sub>H<sub>12</sub>O), aber ein anderes Gerüst: ein C mit zwei Methylgruppen (2,2-Dimethylpropan). Das ist ein Gerüstisomer.</p>
+      <div class="tip">Zuerst das Gerüst ohne OH vergleichen. Gleiches Gerüst und OH woanders = Stellungsisomer.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="8" step="0.5" inputmode="decimal"> / 8</label>
+  </article>
+
+  <article class="q" data-max="6">
+    <div class="q-top"><h3>Aufgabe 6</h3><span class="pts">6 P</span></div>
+    <p>Bilde die Verbrennungsprodukte und benenne das/die Reaktionsedukte und -produkt(e).</p>
+    <p class="mono">a) C<sub>8</sub>H<sub>18</sub></p>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <div class="eq">2 C<sub>8</sub>H<sub>18</sub> + 25 O<sub>2</sub> → 16 CO<sub>2</sub> + 18 H<sub>2</sub>O</div>
+      <p>Octan (Hauptbestandteil von Benzin) + Sauerstoff → Kohlenstoffdioxid + Wasser</p>
+      <p>Rechenweg: 8 CO<sub>2</sub> und 9 H<sub>2</sub>O → rechts 16 + 9 = 25 O → 12,5 O<sub>2</sub>. Halbe Zahl, also alles mal 2.</p>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="6" step="0.5" inputmode="decimal"> / 6</label>
+  </article>
+
+  <article class="q" data-max="5">
+    <div class="q-top"><h3>Aufgabe 7</h3><span class="pts">5 P</span></div>
+    <p>Handelt es sich hierbei um Gerüstisomere? Kreise jene Verbindungen ein, die die gleiche <b>Summenformel</b> haben, und benenne zwei der Verbindungen korrekt nach IUPAC.</p>
+    <div class="figs">
+      <div class="fig"><svg viewBox="0 0 200 120" role="img" aria-label="Struktur A"><polyline class="skel" points="20,75 52,55 84,75 116,55 148,75 180,55"/></svg><span class="cap">A</span></div>
+      <div class="fig"><svg viewBox="0 0 200 120" role="img" aria-label="Struktur B"><polyline class="skel" points="30,75 65,55 100,75 135,55 170,75"/><polyline class="skel" points="65,55 65,18"/></svg><span class="cap">B</span></div>
+      <div class="fig"><svg viewBox="0 0 200 120" role="img" aria-label="Struktur C"><polyline class="skel" points="30,60 65,40 100,60 135,40 170,60"/><polyline class="skel" points="100,60 100,100"/></svg><span class="cap">C</span></div>
+      <div class="fig"><svg viewBox="0 0 200 120" role="img" aria-label="Struktur D"><polyline class="skel" points="40,75 80,55 120,75 160,55"/><polyline class="skel" points="80,55 80,18"/><polyline class="skel" points="120,75 120,112"/></svg><span class="cap">D</span></div>
+      <div class="fig"><svg viewBox="0 0 200 120" role="img" aria-label="Struktur E"><polyline class="skel" points="45,60 125,60 155,85"/><polyline class="skel" points="85,20 85,100"/></svg><span class="cap">E</span></div>
+    </div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>Ja, alle fünf sind Gerüstisomere.</b> Jede Struktur hat 6 C, also alle <b class="mono">C<sub>6</sub>H<sub>14</sub></b>. Das sind genau die fünf möglichen Isomere von Hexan:</p>
+      <div class="tbl"><table><thead><tr><th></th><th>Name</th></tr></thead><tbody>
+        <tr><td>A</td><td>n-Hexan</td></tr><tr><td>B</td><td>2-Methylpentan</td></tr><tr><td>C</td><td>3-Methylpentan</td></tr>
+        <tr><td>D</td><td>2,3-Dimethylbutan</td></tr><tr><td>E</td><td>2,2-Dimethylbutan</td></tr>
+      </tbody></table></div>
+      <div class="note">Typischer Fehler: nur die Hauptkette zählen und dann C<sub>5</sub>H<sub>12</sub> oder C<sub>4</sub>H<sub>10</sub> schreiben. Für die Summenformel zählst du <b>alle</b> Ecken und Enden, auch die der Äste. Und „2,4-Dimethylbutan“ gibt es nicht: Ein Methyl an C4 verlängert die Kette.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="5" step="0.5" inputmode="decimal"> / 5</label>
+  </article>
+
+  <div class="score" data-for="2">
+    <div class="score-line"><span class="score-big"><span class="sum">0</span> / 37 P</span><span class="grade">noch keine Punkte</span></div>
+    <p class="scale">Sehr gut 37–32,5 · Gut 32–28 · Befriedigend 27,5–23 · Genügend 22,5–18,5 · Nicht genügend unter 18</p>
+    <div class="row"><button type="button" class="ghost reset">Test 2 zurücksetzen</button></div>
+  </div>
+</section>
+
+<section class="test" id="extra">
+  <div class="test-head"><h2>Neuer Stoff in diesen Tests</h2><span class="meta">steht noch nicht in der Mitschrift</span></div>
+  <div class="q">
+    <p>In beiden Tests kommen <b>Isomerie-Arten</b> und Moleküle mit Sauerstoff vor. Das solltest du dir dazu merken:</p>
+    <div class="tbl"><table><thead><tr><th>Isomerie</th><th>Was gleich ist</th><th>Was sich ändert</th><th>Beispiel</th></tr></thead><tbody>
+      <tr><td><b>Gerüstisomere</b></td><td>Summenformel</td><td>Kohlenstoffgerüst (Kette, Äste)</td><td>n-Pentan / 2-Methylbutan</td></tr>
+      <tr><td><b>Stellungsisomere</b></td><td>Summenformel und Gerüst</td><td>Position der Mehrfachbindung oder Gruppe</td><td>But-1-en / But-2-en</td></tr>
+      <tr><td><b>Funktionsisomere</b></td><td>Summenformel</td><td>funktionelle Gruppe</td><td>Propanal / Propanon</td></tr>
+    </tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>Gruppe</th><th>So sieht sie aus</th><th>Endung</th></tr></thead><tbody>
+      <tr><td>Alkohol (Hydroxygruppe)</td><td class="mono">–OH</td><td>-ol (Butan-2-ol)</td></tr>
+      <tr><td>Aldehyd</td><td class="mono">–CHO, C=O am Ende</td><td>-al (Propanal)</td></tr>
+      <tr><td>Keton</td><td class="mono">C=O in der Kette</td><td>-on (Propanon)</td></tr>
+      <tr><td>Ether</td><td class="mono">C–O–C</td><td>-ether (Methoxyethan)</td></tr>
+    </tbody></table></div>
+    <p>Wenn ihr dazu Mitschriften habt, ladet sie unter <b>Mitschriften</b> hoch, dann kommt eine eigene Seite dazu.</p>
+  </div>
+</section>
+
+<footer>Die Aufgaben sind von den Original-Tests abgeschrieben, die Lösungen sind geprüft und korrigiert.</footer>
+</div>
+
+<script>
+(function(){
+  document.querySelectorAll('.q').forEach(q=>{
+    const mc=q.querySelector('.mc'),btn=q.querySelector('.check'),fb=q.querySelector('.fb');
+    if(!mc||!btn)return;
+    const correct=mc.dataset.correct.split(',').map(Number);
+    const opts=[...mc.querySelectorAll('.opt')];
+    opts.forEach(o=>o.querySelector('input').addEventListener('change',()=>{opts.forEach(x=>x.classList.remove('right','wrong','missed'));fb.textContent='';fb.className='fb';}));
+    btn.addEventListener('click',()=>{
+      const picked=opts.map(o=>o.querySelector('input').checked);
+      if(!picked.some(Boolean)){fb.textContent='Wähle zuerst eine Antwort.';fb.className='fb no';return;}
+      let ok=true;
+      opts.forEach((o,i)=>{const c=correct.includes(i);o.classList.remove('right','wrong','missed');
+        if(picked[i]&&c)o.classList.add('right');else if(picked[i]&&!c){o.classList.add('wrong');ok=false;}else if(!picked[i]&&c){o.classList.add('missed');ok=false;}});
+      fb.textContent=ok?'Alles richtig':'Noch nicht ganz: grün gestrichelt fehlt, rot ist falsch';fb.className='fb '+(ok?'ok':'no');
+    });
+  });
+  function grade(p){if(p>=32.5)return'Sehr gut';if(p>28)return'Gut';if(p>=23)return'Befriedigend';if(p>=18.5)return'Genügend';return'Nicht genügend';}
+  document.querySelectorAll('section.test[data-test]').forEach(sec=>{
+    const box=sec.querySelector('.score'),inputs=[...sec.querySelectorAll('.self input')];
+    const sumEl=box.querySelector('.sum'),gEl=box.querySelector('.grade');
+    function upd(){let s=0,any=false;inputs.forEach(i=>{let v=parseFloat(String(i.value).replace(',','.'));const m=Number(i.max);
+        if(Number.isFinite(v)){any=true;v=Math.max(0,Math.min(m,v));s+=v;}});
+      sumEl.textContent=String(s).replace('.',',');gEl.textContent=any?grade(s):'noch keine Punkte';}
+    inputs.forEach(i=>i.addEventListener('input',upd));
+    box.querySelector('.reset').addEventListener('click',()=>{inputs.forEach(i=>i.value='');
+      sec.querySelectorAll('.mc input').forEach(c=>c.checked=false);sec.querySelectorAll('.opt').forEach(o=>o.classList.remove('right','wrong','missed'));
+      sec.querySelectorAll('.fb').forEach(f=>{f.textContent='';f.className='fb';});sec.querySelectorAll('details.sol').forEach(d=>d.open=false);upd();});
+    upd();
+  });
+})();
+</script>
+
+</body>
+</html>
