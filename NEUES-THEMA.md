@@ -48,7 +48,8 @@ Regeln für **alle** Ordnernamen (Fach, Thema, Bereich):
 - nur **Kleinbuchstaben a–z, Ziffern und Bindestriche**: `alkohole`, `lineare-funktionen`, `stoff`
 - **keine** Umlaute, Leerzeichen oder Großbuchstaben (statt `Übungen` → `uebungen`)
 - Diese Namen sind für die Seite selbst reserviert und gehen **nicht** als Fach:
-  `admin`, `api`, `konto`, `login`, `registrieren`, `pruefungen`, `suche`, `wuensche`
+  `admin`, `api`, `konto`, `login`, `registrieren`, `pruefungen`, `suche`, `wuensche`,
+  `fragen`, `mitschriften`, `chats`, `merkzettel`
 
 ### 3. `thema.json` ins Thema-Ordner
 
@@ -174,6 +175,34 @@ Bearbeiten und Löschen gehen dort auch.
 Prüfungen aus der Datei siehst du im Admin mit dem Abzeichen „aus Datei“; geändert werden sie in
 der Datei (danach `deploy.sh`). Ein Tippfehler in der Datei? Dann steht in
 `docker compose logs app | grep pruefungen`, welcher Eintrag nicht passt.
+
+## Formelsammlung und andere Nachschlage-Seiten
+
+Eine Formelsammlung ist ein Thema mit `"nachschlagen": true` in der `thema.json`, z. B.
+`inhalte/chemie/formelsammlung/thema.json` mit einem Bereich `formeln/`. So ein Thema steht
+**nicht** in der nummerierten Themenliste, sondern im Fach oben als Knopf **📐 Formelsammlung**
+(und im Menü „Fächer“ ganz oben). Hat es nur einen Bereich, führt der Knopf direkt dorthin.
+
+```json
+{
+  "titel": "Formelsammlung",
+  "datum": "2026-09-01",
+  "beschreibung": "Alle wichtigen Formeln zum Nachschlagen.",
+  "nachschlagen": true
+}
+```
+
+Neue Formeln? Einfach `inhalte/<fach>/formelsammlung/formeln/index.html` erweitern lassen
+(Claude die Datei und den neuen Stoff geben).
+
+## Aus hochgeladenen Mitschriften Seiten machen
+
+1. Admin-Bereich → **Mitschriften** → Datei herunterladen (bei GoodNotes am besten als PDF).
+2. Claude die Datei geben, dazu eine bestehende Seite als Vorlage, z. B.:
+   > Mach aus dieser Mitschrift eine Seite „Kompletter Stoff“ im Stil der Vorlage. Korrigier
+   > fachliche Fehler und markier sie. Dazu Lernkarten und Übungen mit Beispielen.
+3. Ordner anlegen wie oben (Schritt 2 bis 4), committen, `deploy.sh`.
+4. Zurück im Admin bei der Datei auf **Verarbeitet** drücken. Die Person sieht das dann.
 
 ## Probetest für ein Thema
 

@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formelsammlung Chemie</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: Formelsammlung auf kariertem Papier; blaue Tinte = Akzent, orange = Mehrfachbindung / Faustregel */
+:root{
+  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
+  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e; --pi-soft:rgba(224,138,30,.13);
+  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10);
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(32px,6vw,50px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,4vw,30px);font-weight:700}
+h3{font-size:18px;font-weight:700}
+p{margin:0;max-width:65ch}
+sub,sup{font-size:.7em;line-height:0}
+.mono{font-family:var(--f-mono);font-size:.93em}
+.lead{color:var(--muted);font-size:18px;margin-top:10px}
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--line);margin-top:12px;padding-block:8px;overflow-x:auto;white-space:nowrap}
+nav.toc a{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;padding:4px 10px;border-radius:999px}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+nav.toc a.part{color:var(--accent);font-weight:700}
+.search{margin-top:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search input{flex:1 1 220px;min-width:0;font:inherit;padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.search input:focus-visible{outline:3px solid var(--accent-soft);border-color:var(--accent)}
+.search input::placeholder{color:var(--muted)}
+button{font:inherit;font-size:15px;border-radius:999px;padding:7px 15px;cursor:pointer;border:1.5px solid var(--accent);background:transparent;color:var(--accent)}
+button:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+.hits{font-family:var(--f-mono);font-size:13px;color:var(--muted);width:100%}
+.part-h{margin-top:44px;padding-bottom:6px;border-bottom:2px solid var(--accent);font-size:clamp(26px,5vw,36px);font-weight:800}
+section{display:grid;gap:14px;padding-block:34px 4px;scroll-margin-top:56px}
+.head{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tag{font-family:var(--f-mono);font-weight:700;color:var(--accent);font-size:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px;min-width:0}
+.panel>h3{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.grid>*{min-width:0}
+.f{font-family:var(--f-mono);font-weight:700;font-size:20px;color:var(--accent);overflow-wrap:anywhere}
+.f.big{font-size:22px}
+.small{font-size:15px;color:var(--muted)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-display);font-weight:700;font-size:14.5px;color:var(--muted);white-space:nowrap}
+td.m,.m{font-family:var(--f-mono);font-size:.93em}
+td.nw{white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+ul.l,ol.l{margin:0;padding-left:22px;display:grid;gap:6px}
+.box{border-radius:10px;padding:10px 14px;font-size:15.5px}
+.box b:first-child{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-right:8px}
+.box.merke{background:var(--accent-soft)}.box.merke b:first-child{color:var(--accent)}
+.box.faust{background:var(--pi-soft)}.box.faust b:first-child{color:var(--pi)}
+.box.test{background:var(--good-soft)}.box.test b:first-child{color:var(--good)}
+.fr{display:inline-block;font-family:var(--f-mono);font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--pi);border:1.5px solid var(--pi);border-radius:999px;padding:0 7px;margin-left:4px;vertical-align:2px}
+.eq{font-family:var(--f-mono);font-size:15px;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:8px 12px;overflow-x:auto;white-space:nowrap}
+.pi{color:var(--pi)}
+mark{background:var(--pi-soft);color:inherit;border-radius:3px;padding:0 1px}
+.none{display:none;margin-top:24px}
+.is-hidden{display:none!important}
+footer{margin-top:44px;color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+  :root,:root[data-theme="dark"]{--paper:#fff;--grid:transparent;--ink:#000;--muted:#333;--card:#fff;--line:#bbb;--accent:#1d4fb8;--accent-soft:#eef2fb;--pi:#9a5600;--pi-soft:#fbf1e3;--good:#176b39;--good-soft:#e8f4ec;color-scheme:light}
+  body{background:#fff;font-size:12pt}
+  body::before,nav.toc,.search,.none{display:none!important}
+  .wrap{max-width:none;padding:0}
+  section{padding-block:16px 0}
+  .panel,.box,tr{break-inside:avoid}
+  .part-h{break-before:page}
+  .part-h:first-of-type{break-before:auto}
+  .tw,.eq{overflow:visible;white-space:normal}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Formelsammlung Chemie</h1>
+  <p class="lead">Alles Wichtige zum schnellen Nachschlagen: Kohlenwasserstoffe und allgemeine Grundlagen. Tipp ins Suchfeld, dann siehst du nur, was passt.</p>
+</header>
+
+<div class="search" role="search">
+  <input id="q" type="search" placeholder="Suchen, z. B. Alkin, Dichte, sp², Katalysator …" aria-label="Formelsammlung durchsuchen" autocomplete="off">
+  <button type="button" id="qClear" hidden>Leeren</button>
+  <span class="hits" id="hits" aria-live="polite"></span>
+</div>
+
+<nav class="toc" aria-label="Abschnitte">
+  <a class="part" href="#teil-kw">Kohlenwasserstoffe</a><a href="#summen">Summenformeln</a><a href="#stamm">Stammnamen</a><a href="#reste">Alkylreste</a><a href="#benennen">Benennen</a><a href="#hybrid">Hybridisierung</a><a href="#zustand">Aggregatzustände</a><a href="#reaktionen">Reaktionstypen</a><a href="#verbrennung">Verbrennung</a><a href="#brom">Bromwasser</a><a href="#aromaten">Benzen</a><a href="#technik">Cracken &amp; Reformen</a><a class="part" href="#teil-ac">Grundlagen</a><a href="#stoffmenge">Stoffmenge</a><a href="#gase">Gase</a><a href="#loesungen">Lösungen</a><a href="#dichte">Dichte</a><a href="#bindung">Bindungsart</a><a href="#oktett">Oktettregel</a><a href="#einheiten">Einheiten</a>
+</nav>
+
+<p class="none panel" id="none">Nichts gefunden. Probier ein anderes Wort, z. B. „Alkan“, „Mol“ oder „Katalysator“.</p>
+
+<!-- ============ TEIL 1 ============ -->
+<h2 class="part-h" id="teil-kw" data-part>Kohlenwasserstoffe</h2>
+
+<section id="summen" data-s>
+  <div class="head"><span class="tag">1.1</span><h2>Allgemeine Summenformeln</h2></div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Alkane</h3><div class="f">C<sub>n</sub>H<sub>2n+2</sub></div><p class="small">nur Einfachbindungen, gesättigt · z. B. Propan C<sub>3</sub>H<sub>8</sub></p></div>
+    <div class="panel" data-i><h3>Alkene</h3><div class="f">C<sub>n</sub>H<sub>2n</sub></div><p class="small">eine C=C-Doppelbindung · z. B. Propen C<sub>3</sub>H<sub>6</sub></p></div>
+    <div class="panel" data-i><h3>Alkine</h3><div class="f">C<sub>n</sub>H<sub>2n−2</sub></div><p class="small">eine C≡C-Dreifachbindung · z. B. Propin C<sub>3</sub>H<sub>4</sub></p></div>
+    <div class="panel" data-i><h3>Cycloalkane</h3><div class="f">C<sub>n</sub>H<sub>2n</sub></div><p class="small">Ring mit nur Einfachbindungen · z. B. Cyclohexan C<sub>6</sub>H<sub>12</sub> (gleiche Formel wie Hexen → Isomere)</p></div>
+  </div>
+  <div class="box merke" data-i><b>Merke</b>Jede zusätzliche Bindung (Doppelbindung oder Ring) kostet 2 H-Atome. Benzen C<sub>6</sub>H<sub>6</sub> ist ein Ring mit 3 Doppelbindungen.</div>
+</section>
+
+<section id="stamm" data-s>
+  <div class="head"><span class="tag">1.2</span><h2>Stammnamen C<sub>1</sub>–C<sub>12</sub></h2></div>
+  <div class="panel">
+    <div class="tw"><table>
+      <thead><tr><th>C</th><th>Stamm</th><th>Alkan</th><th>Summenformel</th><th>Halbstrukturformel</th></tr></thead>
+      <tbody>
+        <tr data-i><td class="m">1</td><td>Meth-</td><td>Methan</td><td class="m nw">CH<sub>4</sub></td><td class="m nw">CH<sub>4</sub></td></tr>
+        <tr data-i><td class="m">2</td><td>Eth-</td><td>Ethan</td><td class="m nw">C<sub>2</sub>H<sub>6</sub></td><td class="m nw">CH<sub>3</sub>–CH<sub>3</sub></td></tr>
+        <tr data-i><td class="m">3</td><td>Prop-</td><td>Propan</td><td class="m nw">C<sub>3</sub>H<sub>8</sub></td><td class="m nw">CH<sub>3</sub>–CH<sub>2</sub>–CH<sub>3</sub></td></tr>
+        <tr data-i><td class="m">4</td><td>But-</td><td>Butan</td><td class="m nw">C<sub>4</sub>H<sub>10</sub></td><td class="m nw">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>2</sub>–CH<sub>3</sub></td></tr>
+        <tr data-i><td class="m">5</td><td>Pent-</td><td>Pentan</td><td class="m nw">C<sub>5</sub>H<sub>12</sub></td><td class="m nw">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>3</sub>–CH<sub>3</sub></td></tr>
+        <tr data-i><td class="m">6</td><td>Hex-</td><td>Hexan</td><td class="m nw">C<sub>6</sub>H<sub>14</sub></td><td class="m nw">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>4</sub>–CH<sub>3</sub></td></tr>
+        <tr data-i><td class="m">7</td><td>Hept-</td><td>Heptan</td><td class="m nw">C<sub>7</sub>H<sub>16</sub></td><td class="m nw">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>5</sub>–CH<sub>3</sub></td></tr>
+        <tr data-i><td class="m">8</td><td>Oct-</td><td>Octan</td><td class="m nw">C<sub>8</sub>H<sub>18</sub></td><td class="m nw">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>6</sub>–CH<sub>3</sub></td></tr>
+        <tr data-i><td class="m">9</td><td>Non-</td><td>Nonan</td><td class="m nw">C<sub>9</sub>H<sub>20</sub></td><td class="m nw">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>7</sub>–CH<sub>3</sub></td></tr>
+        <tr data-i><td class="m">10</td><td>Dec-</td><td>Decan</td><td class="m nw">C<sub>10</sub>H<sub>22</sub></td><td class="m nw">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>8</sub>–CH<sub>3</sub></td></tr>
+        <tr data-i><td class="m">11</td><td>Undec-</td><td>Undecan</td><td class="m nw">C<sub>11</sub>H<sub>24</sub></td><td class="m nw">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>9</sub>–CH<sub>3</sub></td></tr>
+        <tr data-i><td class="m">12</td><td>Dodec-</td><td>Dodecan</td><td class="m nw">C<sub>12</sub>H<sub>26</sub></td><td class="m nw">CH<sub>3</sub>–(CH<sub>2</sub>)<sub>10</sub>–CH<sub>3</sub></td></tr>
+      </tbody>
+    </table></div>
+    <p class="small" data-i>Endungen: <b>-an</b> = Alkan, <b>-en</b> = Alken (z. B. Propen), <b>-in</b> = Alkin (z. B. Propin). Ring: Vorsilbe <b>Cyclo-</b> (z. B. Cyclohexan).</p>
+  </div>
+</section>
+
+<section id="reste" data-s>
+  <div class="head"><span class="tag">1.3</span><h2>Alkylreste (Äste)</h2></div>
+  <div class="panel">
+    <p class="small">Ein Alkylrest ist ein Alkan, dem ein H fehlt: allgemein <span class="m">C<sub>n</sub>H<sub>2n+1</sub>–</span>. Endung <b>-yl</b>.</p>
+    <div class="tw"><table>
+      <thead><tr><th>C</th><th>Rest</th><th>Formel</th></tr></thead>
+      <tbody>
+        <tr data-i><td class="m">1</td><td>Methyl</td><td class="m nw">–CH<sub>3</sub></td></tr>
+        <tr data-i><td class="m">2</td><td>Ethyl</td><td class="m nw">–C<sub>2</sub>H<sub>5</sub> (–CH<sub>2</sub>–CH<sub>3</sub>)</td></tr>
+        <tr data-i><td class="m">3</td><td>Propyl</td><td class="m nw">–C<sub>3</sub>H<sub>7</sub> (–CH<sub>2</sub>–CH<sub>2</sub>–CH<sub>3</sub>)</td></tr>
+        <tr data-i><td class="m">3</td><td>1-Methylethyl (früher iso-Propyl)</td><td class="m nw">–CH(CH<sub>3</sub>)<sub>2</sub>, über das mittlere C gebunden</td></tr>
+        <tr data-i><td class="m">4</td><td>Butyl</td><td class="m nw">–C<sub>4</sub>H<sub>9</sub></td></tr>
+      </tbody>
+    </table></div>
+    <p class="small" data-i>Zahlwörter für gleiche Reste: di- (2), tri- (3), tetra- (4).</p>
+  </div>
+</section>
+
+<section id="benennen" data-s>
+  <div class="head"><span class="tag">1.4</span><h2>Benennen nach IUPAC</h2></div>
+  <div class="panel">
+    <ol class="l">
+      <li data-i><b>Längste Kette</b> suchen → Stammname (z. B. Pentan). Achtung: Ein Ethyl-Ast am C2 heißt fast immer, dass die Kette in Wahrheit länger ist.</li>
+      <li data-i><b>Nummerieren</b>, sodass die Äste möglichst kleine Nummern bekommen. Bei Alkenen/Alkinen bekommt die Mehrfachbindung die kleinste Nummer.</li>
+      <li data-i><b>Äste bestimmen</b>: Methyl, Ethyl, Propyl, Butyl … mit Position davor (z. B. 3-Methyl).</li>
+      <li data-i><b>Gleiche Äste zusammenfassen</b> mit di-, tri-, tetra-, jede Position einzeln angeben: 2,2-Dimethyl.</li>
+      <li data-i><b>Alphabetisch ordnen</b> (Ethyl vor Methyl). di-, tri- … zählen dabei nicht.</li>
+      <li data-i><b>Mehrfachbindung</b>: Position vor die Endung schreiben: But-2-en, Pent-1-in.</li>
+    </ol>
+    <div class="eq" data-i>Beispiele: 3-Methylpentan · 4-Ethyl-2,2-dimethylheptan · But-2-en</div>
+    <div class="box merke" data-i><b>Merke</b>Isomere haben die gleiche Summenformel, aber eine andere Struktur. 2-Methylpentan und Hexan sind beide C<sub>6</sub>H<sub>14</sub>.</div>
+  </div>
+</section>
+
+<section id="hybrid" data-s>
+  <div class="head"><span class="tag">1.5</span><h2>Hybridisierung am C-Atom</h2></div>
+  <div class="panel">
+    <div class="tw"><table>
+      <thead><tr><th>Bindung am C</th><th>Hybrid</th><th>σ</th><th>π</th><th>Form</th><th>Beispiel</th></tr></thead>
+      <tbody>
+        <tr data-i><td>nur Einfachbindungen</td><td class="m">sp³</td><td class="m">4</td><td class="m">0</td><td>tetraedrisch, 109,5°</td><td>Methan CH<sub>4</sub>, Ethan</td></tr>
+        <tr data-i><td>eine Doppelbindung</td><td class="m">sp²</td><td class="m">3</td><td class="m">1</td><td>eben, 120°</td><td>Ethen H<sub>2</sub>C=CH<sub>2</sub></td></tr>
+        <tr data-i><td>eine Dreifachbindung</td><td class="m">sp</td><td class="m">2</td><td class="m">2</td><td>linear, 180°</td><td>Ethin HC≡CH</td></tr>
+      </tbody>
+    </table></div>
+    <ul class="l">
+      <li data-i>Einfachbindung = 1 σ · Doppelbindung = 1 σ + 1 π · Dreifachbindung = 1 σ + 2 π.</li>
+      <li data-i>sp³: 1 s + 3 p → 4 sp³-Orbitale. sp²: 1 s + 2 p → 3 sp², ein p<sub>z</sub> bleibt (→ π). sp: 1 s + 1 p → 2 sp, p<sub>y</sub> und p<sub>z</sub> bleiben (→ 2 π).</li>
+      <li data-i>Die π-Bindung „springt“ nicht: Ihre Elektronendichte liegt gleichzeitig ober- und unterhalb der Bindungsachse.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="zustand" data-s>
+  <div class="head"><span class="tag">1.6</span><h2>Aggregatzustände nach Kettenlänge</h2></div>
+  <div class="panel">
+    <p class="small">Bei Raumtemperatur. Je länger die Kette, desto höher Schmelz- und Siedepunkt. Die Grenzen sind ungefähr <span class="fr">Faustregel</span></p>
+    <div class="tw"><table>
+      <thead><tr><th></th><th>gasförmig</th><th>flüssig</th><th>fest</th></tr></thead>
+      <tbody>
+        <tr data-i><td><b>Alkane</b></td><td class="nw">C<sub>1</sub>–C<sub>4</sub></td><td class="nw">C<sub>5</sub> bis ca. C<sub>16</sub></td><td class="nw">ab ca. C<sub>17</sub></td></tr>
+        <tr data-i><td><b>Alkene</b></td><td class="nw">C<sub>2</sub>–C<sub>4</sub> (Ethen, Propen, Buten)</td><td class="nw">C<sub>5</sub>–C<sub>15</sub></td><td class="nw">ab C<sub>16</sub></td></tr>
+        <tr data-i><td><b>Alkine</b></td><td class="nw">C<sub>2</sub>–C<sub>4</sub> (auch But-1-in, Sdp. ca. 8 °C)</td><td class="nw">bis ca. C<sub>14</sub></td><td class="nw">ab C<sub>15</sub></td></tr>
+      </tbody>
+    </table></div>
+    <ul class="l">
+      <li data-i>Verzweigte (iso-)Alkane sieden niedriger als n-Alkane mit gleicher C-Anzahl: kleinere Oberfläche → schwächere Van-der-Waals-Kräfte.</li>
+      <li data-i>Alle KW sind apolar → hydrophob (mischen sich nicht mit Wasser).</li>
+    </ul>
+  </div>
+</section>
+
+<section id="reaktionen" data-s>
+  <div class="head"><span class="tag">1.7</span><h2>Reaktionstypen</h2></div>
+  <div class="panel">
+    <div class="tw"><table>
+      <thead><tr><th>Typ</th><th>Was passiert?</th><th>Bei</th><th>Bedingung</th></tr></thead>
+      <tbody>
+        <tr data-i><td><b>Addition</b></td><td>etwas kommt dazu, die Mehrfachbindung geht auf</td><td>Alkenen, Alkinen</td><td>Halogen an Alken: spontan · H<sub>2</sub> (Hydrierung): mit Katalysator</td></tr>
+        <tr data-i><td><b>Substitution</b></td><td>H wird gegen Halogen getauscht, Nebenprodukt Halogenwasserstoff (HCl, HBr …)</td><td>Alkanen (und Benzen)</td><td>Alkane: UV-Licht oder Wärme · Benzen: Katalysator</td></tr>
+        <tr data-i><td><b>Eliminierung</b></td><td>etwas wird abgespalten, es entsteht eine Mehrfachbindung (Gegenteil der Addition), z. B. C<sub>2</sub>H<sub>6</sub> → C<sub>2</sub>H<sub>4</sub> + H<sub>2</sub></td><td>Alkanen, Alkenen</td><td>Erhitzen, meist mit Katalysator</td></tr>
+      </tbody>
+    </table></div>
+    <div class="eq" data-i>Addition: H<sub>2</sub>C=CH<sub>2</sub> + Br<sub>2</sub> → H<sub>2</sub>CBr–CH<sub>2</sub>Br (1,2-Dibromethan)</div>
+    <div class="eq" data-i>Hydrierung: H<sub>2</sub>C=CH<sub>2</sub> + H<sub>2</sub> —Kat.→ H<sub>3</sub>C–CH<sub>3</sub></div>
+    <div class="eq" data-i>Alkin + H<sub>2</sub>: HC≡CH + H<sub>2</sub> → H<sub>2</sub>C=CH<sub>2</sub> (aus -in wird -en)</div>
+    <div class="eq" data-i>Substitution: C<sub>2</sub>H<sub>6</sub> + Cl<sub>2</sub> —UV/Wärme→ C<sub>2</sub>H<sub>5</sub>Cl + HCl</div>
+    <ul class="l">
+      <li data-i>Alkene sind reaktionsfreudiger als Alkine bei der Addition; Alkane sind sehr reaktionsträge (alter Name Paraffine, lat. parum affinis).</li>
+      <li data-i><b>Polymerisation</b>: viele kleine Alken-Moleküle → lange Ketten, z. B. Ethen → Polyethen (Kunststoff).</li>
+      <li data-i>HCl-Gas heißt Chlorwasserstoff, in Wasser gelöst Salzsäure; HF: Fluorwasserstoff / Flusssäure.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="verbrennung" data-s>
+  <div class="head"><span class="tag">1.8</span><h2>Verbrennung ausgleichen</h2></div>
+  <div class="panel">
+    <div class="f big" data-i>C<sub>x</sub>H<sub>y</sub> + (x + y/4) O<sub>2</sub> → x CO<sub>2</sub> + y/2 H<sub>2</sub>O</div>
+    <ol class="l">
+      <li data-i><b>C ausgleichen</b>: so viele CO<sub>2</sub> wie C-Atome.</li>
+      <li data-i><b>H ausgleichen</b>: halb so viele H<sub>2</sub>O wie H-Atome.</li>
+      <li data-i><b>O zählen</b> (rechts) und durch 2 teilen → Zahl vor O<sub>2</sub>.</li>
+      <li data-i>Kommt eine <b>halbe Zahl</b> heraus: alles mal 2.</li>
+    </ol>
+    <div class="eq" data-i>CH<sub>4</sub> + 2 O<sub>2</sub> → CO<sub>2</sub> + 2 H<sub>2</sub>O</div>
+    <div class="eq" data-i>C<sub>3</sub>H<sub>8</sub> + 5 O<sub>2</sub> → 3 CO<sub>2</sub> + 4 H<sub>2</sub>O</div>
+    <div class="eq" data-i>2 C<sub>2</sub>H<sub>6</sub> + 7 O<sub>2</sub> → 4 CO<sub>2</sub> + 6 H<sub>2</sub>O &nbsp;(3,5 O<sub>2</sub> → mal 2)</div>
+    <p class="small" data-i>Schwarzer Rauch (Ruß) heißt: zu wenig Sauerstoff, unvollständige Verbrennung.</p>
+  </div>
+</section>
+
+<section id="brom" data-s>
+  <div class="head"><span class="tag">1.9</span><h2>Bromwasser-Test</h2></div>
+  <div class="panel">
+    <div class="tw"><table>
+      <thead><tr><th>Stoff</th><th>Bromwasser (braun)</th><th>Warum</th></tr></thead>
+      <tbody>
+        <tr data-i><td>Alken (auch Alkin)</td><td><b>wird sofort entfärbt</b></td><td>Addition an die Mehrfachbindung</td></tr>
+        <tr data-i><td>Alkan</td><td>bleibt braun</td><td>keine Mehrfachbindung, Substitution nur mit UV-Licht/Wärme</td></tr>
+        <tr data-i><td>Benzen</td><td>bleibt braun</td><td>ohne Katalysator keine Reaktion</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box test" data-i><b>Test</b>Damit unterscheidest du gesättigte von ungesättigten Kohlenwasserstoffen.</div>
+  </div>
+</section>
+
+<section id="aromaten" data-s>
+  <div class="head"><span class="tag">1.10</span><h2>Benzen und Aromaten</h2></div>
+  <div class="panel">
+    <p data-i>Benzen (früher Benzol) C<sub>6</sub>H<sub>6</sub>: Sechserring, die 6 π-Elektronen sind delokalisiert (Mesomerie). Die Kekulé-Formeln mit ↔ sind nur Grenzformeln.</p>
+    <div class="f" data-i>Hückel-Regel: 4n + 2 = x</div>
+    <p class="small" data-i>x = Anzahl der delokalisierten π-Elektronen im Ring. Ist n eine ganze Zahl (0, 1, 2 …), ist der Ring aromatisch.</p>
+    <div class="tw"><table>
+      <thead><tr><th>Molekül</th><th>π-e⁻</th><th>Rechnung</th><th>aromatisch?</th></tr></thead>
+      <tbody>
+        <tr data-i><td>Benzen</td><td class="m">6</td><td class="m nw">4n = 4 → n = 1</td><td>ja</td></tr>
+        <tr data-i><td>Cyclobutadien</td><td class="m">4</td><td class="m nw">4n = 2 → n = 0,5</td><td>nein</td></tr>
+        <tr data-i><td>Anthracen</td><td class="m">14</td><td class="m nw">4n = 12 → n = 3</td><td>ja</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Reaktionen von Benzen</h3>
+    <p class="small" data-i>Immer Substitution (der Ring bleibt erhalten), immer mit Katalysator.</p>
+    <div class="tw"><table>
+      <thead><tr><th>Reaktion</th><th>Gleichung</th><th>Katalysator</th></tr></thead>
+      <tbody>
+        <tr data-i><td>Halogenierung</td><td>Benzen + Br<sub>2</sub> → Brombenzen + HBr</td><td class="m nw">FeCl<sub>3</sub> / FeBr<sub>3</sub></td></tr>
+        <tr data-i><td>Nitrierung</td><td>Benzen + HNO<sub>3</sub> → Nitrobenzen + H<sub>2</sub>O</td><td class="m nw">H<sub>2</sub>SO<sub>4</sub></td></tr>
+        <tr data-i><td>Friedel-Crafts-Alkylierung</td><td>Benzen + CH<sub>3</sub>Cl → Methylbenzen (Toluol) + HCl</td><td class="m nw">AlCl<sub>3</sub></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="technik" data-s>
+  <div class="head"><span class="tag">1.11</span><h2>Cracken und Reformen</h2></div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Cracken</h3><p>Erhitzen auf über 800 °C: lange Moleküle zerbrechen in kleine Bruchstücke. Hauptprodukt: <b>Ethen</b>.</p></div>
+    <div class="panel" data-i><h3>Reformen</h3><p>Aus unverzweigten KW werden <b>verzweigte KW und Aromaten</b>. Ergibt Benzin mit höherer Oktanzahl (OZ).</p></div>
+  </div>
+</section>
+
+<!-- ============ TEIL 2 ============ -->
+<h2 class="part-h" id="teil-ac" data-part>Allgemeine Chemie (Grundlagen)</h2>
+
+<section id="stoffmenge" data-s>
+  <div class="head"><span class="tag">2.1</span><h2>Stoffmenge, Masse, Teilchenzahl</h2></div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Stoffmenge</h3><div class="f">n = m / M</div><p class="small">n in mol, m in g, M (molare Masse) in g/mol. Umgestellt: m = n · M</p></div>
+    <div class="panel" data-i><h3>Teilchenzahl</h3><div class="f">N = n · N<sub>A</sub></div><p class="small">N<sub>A</sub> = 6,022 · 10<sup>23</sup> mol<sup>−1</sup> (Avogadro-Konstante). 1 mol = 6,022 · 10<sup>23</sup> Teilchen.</p></div>
+    <div class="panel" data-i><h3>Molare Masse</h3><div class="f">M = Summe der Atommassen</div><p class="small">Atommassen aus dem Periodensystem, z. B. M(CH<sub>4</sub>) = 12,01 + 4 · 1,008 ≈ 16,04 g/mol</p></div>
+  </div>
+</section>
+
+<section id="gase" data-s>
+  <div class="head"><span class="tag">2.2</span><h2>Ideale Gase</h2></div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Molares Volumen</h3><div class="f">V = n · V<sub>m</sub></div><p class="small">V<sub>m</sub> ≈ 22,4 L/mol bei 0 °C und 1013 hPa · V<sub>m</sub> ≈ 24,5 L/mol bei 25 °C und 1013 hPa. Gilt für jedes ideale Gas, egal welches.</p></div>
+    <div class="panel" data-i><h3>Allgemeine Gasgleichung</h3><div class="f">p · V = n · R · T</div><p class="small">R = 8,314 J/(mol·K); p in Pa, V in m³, T in K.</p></div>
+  </div>
+</section>
+
+<section id="loesungen" data-s>
+  <div class="head"><span class="tag">2.3</span><h2>Konzentration und Anteile</h2></div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Stoffmengenkonzentration</h3><div class="f">c = n / V</div><p class="small">c in mol/L, V = Volumen der Lösung in L.</p></div>
+    <div class="panel" data-i><h3>Massenanteil</h3><div class="f">w = m(Stoff) / m(gesamt)</div><p class="small">ohne Einheit; mal 100 ergibt Prozent. 5 g Salz in 100 g Lösung → w = 0,05 = 5 %.</p></div>
+    <div class="panel" data-i><h3>Verdünnen</h3><div class="f">c<sub>1</sub> · V<sub>1</sub> = c<sub>2</sub> · V<sub>2</sub></div><p class="small">Beim Verdünnen bleibt die Stoffmenge n gleich, nur das Volumen wird größer.</p></div>
+  </div>
+</section>
+
+<section id="dichte" data-s>
+  <div class="head"><span class="tag">2.4</span><h2>Dichte</h2></div>
+  <div class="panel" data-i><div class="f">ρ = m / V</div><p class="small">ρ (rho) z. B. in g/cm³ oder kg/L. Wasser: ca. 1 g/cm³. Umgestellt: m = ρ · V, V = m / ρ.</p></div>
+</section>
+
+<section id="bindung" data-s>
+  <div class="head"><span class="tag">2.5</span><h2>Elektronegativität und Bindungsart</h2></div>
+  <div class="panel">
+    <p class="small">ΔEN = Differenz der Elektronegativitäten (Pauling-Skala) der beiden Bindungspartner. Die Grenzen sind fließend <span class="fr">Faustregel</span></p>
+    <div class="tw"><table>
+      <thead><tr><th>ΔEN</th><th>Bindungsart</th><th>Beispiel</th></tr></thead>
+      <tbody>
+        <tr data-i><td class="m nw">unter ca. 0,4</td><td>unpolare Elektronenpaarbindung</td><td>C–H (ΔEN ≈ 0,35), H–H, Cl–Cl</td></tr>
+        <tr data-i><td class="m nw">ca. 0,4 – 1,7</td><td>polare Elektronenpaarbindung</td><td>O–H in Wasser (ΔEN ≈ 1,24)</td></tr>
+        <tr data-i><td class="m nw">über ca. 1,7</td><td>Ionenbindung</td><td>Na–Cl in Kochsalz (ΔEN ≈ 2,23)</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small" data-i>EN-Werte (Pauling): H 2,20 · C 2,55 · N 3,04 · O 3,44 · F 3,98 · Cl 3,16 · Na 0,93. Fluor hat die höchste EN.</p>
+    <div class="box faust" data-i><b>Faustregel</b>Nichtmetall + Nichtmetall → Elektronenpaarbindung, Metall + Nichtmetall → Ionenbindung, Metall + Metall → Metallbindung.</div>
+  </div>
+</section>
+
+<section id="oktett" data-s>
+  <div class="head"><span class="tag">2.6</span><h2>Oktettregel</h2></div>
+  <div class="panel">
+    <p data-i>Atome erreichen in Verbindungen meist <b>8 Außenelektronen</b> (Edelgaskonfiguration), durch Elektronenpaarbindungen oder durch Abgeben/Aufnehmen von Elektronen (Ionen). Wasserstoff braucht nur 2 (Duett, wie Helium).</p>
+    <div class="tw"><table>
+      <thead><tr><th>Atom</th><th>Außenelektronen</th><th>übliche Bindungen</th></tr></thead>
+      <tbody>
+        <tr data-i><td>H</td><td class="m">1</td><td class="m">1</td></tr>
+        <tr data-i><td>C</td><td class="m">4</td><td class="m">4</td></tr>
+        <tr data-i><td>N</td><td class="m">5</td><td class="m">3</td></tr>
+        <tr data-i><td>O</td><td class="m">6</td><td class="m">2</td></tr>
+        <tr data-i><td>F, Cl, Br, I (Halogene)</td><td class="m">7</td><td class="m">1</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small" data-i>Die Zahl der Außenelektronen = Hauptgruppennummer. Bindungen = 8 − Außenelektronen (bei H: 2 − 1).</p>
+  </div>
+</section>
+
+<section id="einheiten" data-s>
+  <div class="head"><span class="tag">2.7</span><h2>Einheiten umrechnen</h2></div>
+  <div class="panel">
+    <div class="tw"><table>
+      <thead><tr><th>Größe</th><th>Umrechnung</th></tr></thead>
+      <tbody>
+        <tr data-i><td>Volumen</td><td class="m">1 L = 1 dm³ = 1000 mL · 1 mL = 1 cm³ · 1 m³ = 1000 L</td></tr>
+        <tr data-i><td>Masse</td><td class="m">1 kg = 1000 g · 1 g = 1000 mg · 1 t = 1000 kg</td></tr>
+        <tr data-i><td>Stoffmenge</td><td class="m">1 mol = 1000 mmol</td></tr>
+        <tr data-i><td>Konzentration</td><td class="m">1 mol/L = 1 mmol/mL</td></tr>
+        <tr data-i><td>Dichte</td><td class="m">1 g/cm³ = 1 g/mL = 1 kg/L = 1000 kg/m³</td></tr>
+        <tr data-i><td>Temperatur</td><td class="m">T in K = ϑ in °C + 273,15 · 0 °C = 273,15 K</td></tr>
+        <tr data-i><td>Druck</td><td class="m">1 bar = 1000 hPa = 10<sup>5</sup> Pa · Normdruck 1013 hPa = 1,013 bar</td></tr>
+        <tr data-i><td>Zehnerpotenzen</td><td class="m">k = 10<sup>3</sup> · m = 10<sup>−3</sup> · µ = 10<sup>−6</sup> · n = 10<sup>−9</sup></td></tr>
+      </tbody>
+    </table></div>
+    <div class="box merke" data-i><b>Merke</b>Rechne immer mit Einheiten. Passen sie am Ende zusammen (z. B. g : g/mol = mol), stimmt meistens auch der Rechenweg.</div>
+  </div>
+</section>
+
+<footer>Formelsammlung zum Nachschlagen. Ausführlich erklärt ist alles im Stoff, üben kannst du in den Übungen.</footer>
+</div>
+
+<script>
+(function(){
+  var q=document.getElementById('q'),clear=document.getElementById('qClear'),hits=document.getElementById('hits'),none=document.getElementById('none');
+  var sections=[].slice.call(document.querySelectorAll('[data-s]'));
+  var parts=[].slice.call(document.querySelectorAll('[data-part]'));
+  function norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')
+    .replace(/[²]/g,'2').replace(/[³]/g,'3').replace(/[−–—]/g,'-').replace(/\s+/g,' ').trim();}
+  // Text einmal vorbereiten
+  var data=sections.map(function(s){
+    var h=s.querySelector('.head');
+    return {el:s,head:norm(h?h.textContent:''),items:[].slice.call(s.querySelectorAll('[data-i]')).map(function(i){return {el:i,t:norm(i.textContent)};})};
+  });
+  function show(el,on){el.classList.toggle('is-hidden',!on);}
+  function run(){
+    var words=norm(q.value).split(' ').filter(Boolean);
+    clear.hidden=!words.length;
+    var total=0,secs=0;
+    data.forEach(function(d){
+      if(!words.length){show(d.el,true);d.items.forEach(function(i){show(i.el,true);});return;}
+      var headHit=words.every(function(w){return d.head.indexOf(w)>-1;});
+      var n=0;
+      d.items.forEach(function(i){
+        var ok=headHit||words.every(function(w){return i.t.indexOf(w)>-1||d.head.indexOf(w)>-1;});
+        // Treffer nur zählen, wenn mindestens ein Wort im Eintrag selbst vorkommt (oder Überschrift passt)
+        ok=ok&&(headHit||words.some(function(w){return i.t.indexOf(w)>-1;}));
+        show(i.el,ok);if(ok)n++;
+      });
+      var vis=headHit||n>0;show(d.el,vis);
+      if(vis){secs++;total+=headHit?d.items.length:n;}
+    });
+    // Teil-Überschriften ausblenden, wenn kein Abschnitt darunter sichtbar ist
+    parts.forEach(function(p,k){
+      var next=parts[k+1],anyVis=false;
+      data.forEach(function(d){
+        var after=p.compareDocumentPosition(d.el)&Node.DOCUMENT_POSITION_FOLLOWING;
+        var before=!next||(next.compareDocumentPosition(d.el)&Node.DOCUMENT_POSITION_PRECEDING);
+        if(after&&before&&!d.el.classList.contains('is-hidden'))anyVis=true;
+      });
+      show(p,!words.length||anyVis);
+    });
+    none.style.display=(words.length&&!secs)?'block':'none';
+    hits.textContent=words.length?(secs?total+(total===1?' Eintrag in ':' Einträge in ')+secs+(secs===1?' Abschnitt':' Abschnitten'):'0 Treffer'):'';
+  }
+  q.addEventListener('input',run);
+  q.addEventListener('keydown',function(e){if(e.key==='Escape'){q.value='';run();}});
+  clear.addEventListener('click',function(){q.value='';run();q.focus();});
+  run();
+})();
+</script>
+</body>
+</html>

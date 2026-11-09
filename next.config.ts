@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   // Native Bibliothek für Passwort-Hashing nicht in den Bundle packen
   serverExternalPackages: ["@node-rs/argon2"],
   poweredByHeader: false,
+  experimental: {
+    // Mitschriften dürfen bis 25 MB groß sein. proxy.ts liest bei jeder Anfrage mit und
+    // würde größere Uploads sonst stillschweigend abschneiden (Standard: 10 MB).
+    proxyClientMaxBodySize: "30mb",
+  },
   async headers() {
     return [
       {

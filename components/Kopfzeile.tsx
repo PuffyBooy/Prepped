@@ -4,7 +4,12 @@ import FarbmodusKnopf from "@/components/FarbmodusKnopf";
 import Menue from "@/components/Menue";
 import type { AktuellerNutzer } from "@/lib/session";
 
-export type NavFach = { slug: string; name: string; symbol: string | null; themen: { slug: string; titel: string }[] };
+export type NavFach = {
+  slug: string;
+  name: string;
+  symbol: string | null;
+  themen: { slug: string; titel: string; href: string; nachschlagen: boolean }[];
+};
 export type NavPruefung = { id: string; titel: string; artKurz: string; fachName: string; datumKurz: string };
 
 type Props = {
@@ -47,13 +52,34 @@ function FaecherListe({ faecher }: { faecher: NavFach[] }) {
             {f.symbol ? `${f.symbol}  ` : ""}
             {f.name}
           </Link>
-          {f.themen.map((t) => (
-            <Link key={t.slug} href={`/${f.slug}/${t.slug}`} className="menue-thema">
-              {t.titel}
+          {/* Nachschlage-Seiten (Formelsammlung) zuerst, dann die Themen nach Datum */}
+          {[...f.themen.filter((t) => t.nachschlagen), ...f.themen.filter((t) => !t.nachschlagen)].map((t) => (
+            <Link key={t.slug} href={t.href} className="menue-thema">
+              {t.nachschlagen ? `📐 ${t.titel}` : t.titel}
             </Link>
           ))}
         </div>
       ))}
+    </>
+  );
+}
+
+/** Was die ganze Klasse betrifft: Wünsche, Fragen für den Lehrer, Mitschriften */
+function KlassenListe() {
+  return (
+    <>
+      <Link href="/wuensche" className="menue-zweizeilig">
+        <span>💡 Stoff wünschen</span>
+        <small>Was soll es noch geben?</small>
+      </Link>
+      <Link href="/fragen" className="menue-zweizeilig">
+        <span>🧑‍🏫 Fragen für den Lehrer</span>
+        <small>Sammeln und in der Stunde herzeigen</small>
+      </Link>
+      <Link href="/mitschriften" className="menue-zweizeilig">
+        <span>📤 Mitschrift hochladen</span>
+        <small>Fotos, PDF, Word, GoodNotes</small>
+      </Link>
     </>
   );
 }
@@ -79,8 +105,8 @@ function PersonSymbol() {
 
 /**
  * Die Leiste ganz oben.
- * Breit: Logo · Prüfungen ▾ · Fächer ▾ · Wünsche · Suchfeld · Hell/Dunkel · Konto
- * Handy: Logo · Menü ▾ (Prüfungen + Fächer + Wünsche) · Suche · Hell/Dunkel · Konto
+ * Breit: Logo · Prüfungen ▾ · Fächer ▾ · Klasse ▾ · Suchfeld · Hell/Dunkel · Konto ▾ (Merkzettel, Chats …)
+ * Handy: Logo · Menü ▾ (Prüfungen + Fächer + Klasse) · Suche · Hell/Dunkel · Konto ▾
  */
 export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Props) {
   return (
@@ -103,9 +129,11 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Pr
               <FaecherListe faecher={faecher} />
             </div>
           </Menue>
-          <Link href="/wuensche" className="kopf-link" title="Fehlt dir Stoff? Wünsch ihn dir.">
-            Wünsche
-          </Link>
+          <Menue titel="Klasse">
+            <div className="menue-liste breit">
+              <KlassenListe />
+            </div>
+          </Menue>
         </nav>
 
         <div className="nur-schmal">
@@ -117,7 +145,8 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Pr
               <span className="menue-titel">Fächer und Themen</span>
               <FaecherListe faecher={faecher} />
               <div className="menue-trenner" />
-              <Link href="/wuensche">💡 Stoff wünschen</Link>
+              <span className="menue-titel">Klasse</span>
+              <KlassenListe />
             </div>
           </Menue>
         </div>
@@ -147,6 +176,8 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Pr
             <span className="menue-titel">
               {nutzer.benutzername} · {nutzer.rolle === "admin" ? "Admin" : "Mitglied"}
             </span>
+            <Link href="/merkzettel">⭐ Merkzettel</Link>
+            <Link href="/chats">💬 Meine Tutor-Chats</Link>
             <Link href="/konto">Passwort ändern</Link>
             {nutzer.rolle === "admin" && <Link href="/admin">Admin-Bereich</Link>}
             <div className="menue-trenner" />

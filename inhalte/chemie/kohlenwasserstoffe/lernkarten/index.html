@@ -58,17 +58,33 @@ sub,sup{font-size:.7em}
 .seite.vorne .text{font-family:var(--f-display);font-weight:700;font-size:24px}
 .seite .tipp{align-self:end;font-size:13px;color:var(--muted)}
 .karte:focus-visible .seite{outline:3px solid var(--accent-soft);outline-offset:3px}
-.knoepfe{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.knoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 button.gross{font:inherit;font-size:17px;font-weight:700;border-radius:14px;padding:13px 10px;cursor:pointer;border:1.5px solid}
 button.nochmal{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
 button.gewusst{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+button.wackelig{background:var(--pi-soft);border-color:var(--pi);color:var(--ink)}
 button.gross:disabled{opacity:.45;cursor:default}
+button.einfach:disabled{opacity:.45;cursor:default}
+/* Karteikasten (Leitner) */
+.kasten{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;gap:10px}
+.kasten h2{font-size:20px}
+.faecher{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}
+.fach{border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:10px;padding:5px 2px 4px;text-align:center;background:var(--paper);min-width:0}
+.fach b{display:block;font-family:var(--f-display);font-size:22px;line-height:1.1}
+.fach span{display:block;font-family:var(--f-mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.fach[data-fach="1"]{border-top-color:var(--warn)} .fach[data-fach="2"]{border-top-color:var(--pi)} .fach[data-fach="5"]{border-top-color:var(--good)}
+.kasten .zeile{gap:8px}
+.kasten .knopfzeile{display:flex;flex-wrap:wrap;gap:8px}
+.faellig{font-family:var(--f-mono);font-size:14px;color:var(--muted)}
+.faellig b{color:var(--ink)}
+.fachinfo{font-size:14px;color:var(--muted);min-height:1.55em;margin-top:8px}
+.warnhinweis{font-size:14px;color:var(--warn)}
 button.einfach{font:inherit;font-size:15px;border-radius:999px;padding:8px 16px;cursor:pointer;border:1.5px solid var(--accent);background:var(--accent);color:var(--card)}
 button.einfach.geist{background:transparent;color:var(--accent)}
 button:focus-visible,.chip:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
 .ende{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;gap:12px;text-align:center;justify-items:center}
-.ende .zahlen{display:flex;gap:24px;font-family:var(--f-display);font-size:30px;font-weight:800}
-.ende .zahlen .g{color:var(--good)} .ende .zahlen .n{color:var(--warn)}
+.ende .zahlen{display:flex;flex-wrap:wrap;justify-content:center;gap:20px;font-family:var(--f-display);font-size:30px;font-weight:800}
+.ende .zahlen .g{color:var(--good)} .ende .zahlen .n{color:var(--warn)} .ende .zahlen .w{color:var(--pi)}
 .ende .zahlen small{display:block;font-family:var(--f-body);font-size:14px;font-weight:400;color:var(--muted)}
 .tasten{font-size:13px;color:var(--muted)}
 kbd{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--card)}
@@ -81,7 +97,9 @@ details.alle>summary{cursor:pointer;font-weight:700}
 #liste dt{font-weight:700}
 #liste dd{margin:0;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.karte,.fortschritt>i{transition:none}}
-@media (max-width:480px){.seite .text{font-size:19px}.seite.vorne .text{font-size:21px}.karte,.seite{min-height:230px}
+@media (max-width:480px){.seite .text{font-size:19px}
+  button.gross{font-size:15px;padding:11px 6px;line-height:1.25}
+  .knoepfe{gap:8px}.seite.vorne .text{font-size:21px}.karte,.seite{min-height:230px}
   /* Themen-Knöpfe am Handy in einer wischbaren Zeile, damit die Karte weiter oben steht */
   .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}
   .chip{flex:none}
@@ -92,8 +110,22 @@ details.alle>summary{cursor:pointer;font-weight:700}
 <div class="wrap">
 <header>
   <h1>Lernkarten</h1>
-  <p class="leise" style="margin-top:6px">Frage lesen, Antwort im Kopf überlegen, Karte umdrehen. Dann ehrlich sein: gewusst oder nochmal? Am Ende kannst du nur die Wackelkarten wiederholen. Es wird nichts gespeichert.</p>
+  <p class="leise" style="margin-top:6px">Frage lesen, Antwort im Kopf überlegen, Karte umdrehen. Dann ehrlich sein: gewusst, wackelig oder nicht gewusst? Am Ende kannst du nur die Wackelkarten wiederholen. Dein Stand wird nur hier in deinem Browser gespeichert.</p>
 </header>
+
+<section class="kasten" aria-labelledby="kastenTitel">
+  <h2 id="kastenTitel">Dein Karteikasten</h2>
+  <p class="leise">So funktioniert der Karteikasten: Jede Karte wohnt in einem von 5 Fächern. Wusstest du sie, rutscht sie ein Fach weiter und kommt erst später wieder (Fach 2 nach 1 Tag, Fach 3 nach 3, Fach 4 nach 7, Fach 5 nach 14 Tagen). Wusstest du sie nicht, muss sie zurück in Fach 1 und kommt heute nochmal dran.</p>
+  <ul class="faecher" id="faecher" aria-label="Karten pro Fach"></ul>
+  <div class="zeile">
+    <span class="faellig" id="faelligText" aria-live="polite"></span>
+    <div class="knopfzeile">
+      <button type="button" class="einfach" id="heuteKnopf">Heute wiederholen</button>
+      <button type="button" class="einfach geist" id="zuruecksetzen">Fortschritt zurücksetzen</button>
+    </div>
+  </div>
+  <p class="warnhinweis" id="speicherHinweis" hidden>In diesem Fenster kann nichts gespeichert werden. Dein Stand gilt nur, bis du die Seite neu lädst.</p>
+</section>
 
 <div class="chips" id="filter" role="group" aria-label="Themen auswählen"></div>
 <div class="zeile">
@@ -110,15 +142,18 @@ details.alle>summary{cursor:pointer;font-weight:700}
     </button>
   </div>
   <div class="knoepfe" style="margin-top:14px">
-    <button type="button" class="gross nochmal" id="nochmal" disabled>↺ Nochmal</button>
-    <button type="button" class="gross gewusst" id="gewusst" disabled>✓ Gewusst</button>
+    <button type="button" class="gross nochmal" id="nochmal" disabled>✗ Wusste ich nicht</button>
+    <button type="button" class="gross wackelig" id="wackelig" disabled>~ Wackelig</button>
+    <button type="button" class="gross gewusst" id="gewusst" disabled>✓ Wusste ich</button>
   </div>
-  <p class="tasten" style="margin-top:10px">Tastatur: <kbd>Leertaste</kbd> umdrehen · <kbd>1</kbd> nochmal · <kbd>2</kbd> gewusst</p>
+  <p class="fachinfo" id="fachInfo" aria-live="polite"></p>
+  <p class="tasten" style="margin-top:6px">Tastatur: <kbd>Leertaste</kbd> umdrehen · <kbd>1</kbd> wusste ich nicht · <kbd>2</kbd> wackelig · <kbd>3</kbd> wusste ich</p>
 </div>
 
 <div class="ende" id="ende" hidden>
-  <h2>Runde geschafft!</h2>
-  <div class="zahlen"><div class="g"><span id="anzGewusst">0</span><small>gewusst</small></div><div class="n"><span id="anzNochmal">0</span><small>nochmal</small></div></div>
+  <h2 id="endeTitel">Runde geschafft!</h2>
+  <p class="leise" id="endeText" hidden></p>
+  <div class="zahlen" id="endeZahlen"><div class="g"><span id="anzGewusst">0</span><small>gewusst</small></div><div class="w"><span id="anzWackelig">0</span><small>wackelig</small></div><div class="n"><span id="anzNochmal">0</span><small>nicht gewusst</small></div></div>
   <div class="zeile" style="justify-content:center">
     <button type="button" class="einfach" id="wackel">Nur die Wackelkarten üben</button>
     <button type="button" class="einfach geist" id="neustart">Alle nochmal</button>
@@ -244,21 +279,111 @@ details.alle>summary{cursor:pointer;font-weight:700}
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
+
+  // ---------- Karteikasten (Leitner), nur im Browser gespeichert ----------
+  const SPEICHER_KEY = "ace-it-lernkarten-chemie-kohlenwasserstoffe";
+  const ABSTAND = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 }; // Tage bis zur nächsten Wiederholung je Fach
+
+  // Stabile ID aus dem Fragetext (FNV-1a)
+  function hash(s) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return "k" + (h >>> 0).toString(36);
+  }
+
+  // Kalendertage in Ortszeit als "JJJJ-MM-TT"
+  const zwei = (n) => String(n).padStart(2, "0");
+  const tagText = (d) => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
+  const heute = () => tagText(new Date());
+  function plusTage(n) { const d = new Date(); return tagText(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); }
+  function tageBis(tag) {
+    const [y, m, t] = tag.split("-").map(Number), d = new Date();
+    return Math.round((new Date(y, m - 1, t) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+  }
+  function wannText(tag) {
+    const n = tageBis(tag);
+    return n <= 0 ? "heute" : n === 1 ? "morgen" : `in ${n} Tagen`;
+  }
+
+  let speicherOk = true;
+  function speicherTest() {
+    try { const t = SPEICHER_KEY + "-test"; localStorage.setItem(t, "1"); localStorage.removeItem(t); }
+    catch (e) { speicherOk = false; }
+  }
+  function laden() {
+    try {
+      const roh = localStorage.getItem(SPEICHER_KEY);
+      if (!roh) return {};
+      const d = JSON.parse(roh), aus = {};
+      if (!d || typeof d !== "object" || !d.karten || typeof d.karten !== "object") return {};
+      Object.keys(d.karten).forEach((id) => {
+        const e = d.karten[id], f = Math.round(Number(e && e.fach));
+        if (f >= 1 && f <= 5 && typeof e.faellig === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.faellig)) aus[id] = { fach: f, faellig: e.faellig };
+      });
+      return aus;
+    } catch (e) { return {}; }
+  }
+  function sichern() {
+    if (!speicherOk) return;
+    try { localStorage.setItem(SPEICHER_KEY, JSON.stringify({ v: 1, karten: kasten })); }
+    catch (e) { speicherOk = false; $("speicherHinweis").hidden = false; }
+  }
+  function loeschen() {
+    try { localStorage.removeItem(SPEICHER_KEY); } catch (e) { /* egal */ }
+  }
+
   // Alle Karten aus der Liste unten einlesen (so steht jede Karte nur an einer Stelle)
-  const ALLE = [];
+  const ALLE = [], IDS = new Set();
   document.querySelectorAll("#liste section").forEach((sek) => {
     const kat = sek.dataset.kat;
-    sek.querySelectorAll(".k").forEach((k) => ALLE.push({ kat, frage: k.querySelector("dt").innerHTML, antwort: k.querySelector("dd").innerHTML }));
+    sek.querySelectorAll(".k").forEach((k) => {
+      const dt = k.querySelector("dt");
+      let id = hash(dt.textContent.replace(/\s+/g, " ").trim()), basis = id, n = 2;
+      while (IDS.has(id)) id = basis + "-" + n++;
+      IDS.add(id);
+      ALLE.push({ id, kat, frage: dt.innerHTML, antwort: k.querySelector("dd").innerHTML });
+    });
   });
   const KATS = [...new Set(ALLE.map((k) => k.kat))];
 
+  speicherTest();
+  let kasten = speicherOk ? laden() : {};
+  $("speicherHinweis").hidden = speicherOk;
+
+  const fachVon = (k) => (kasten[k.id] ? kasten[k.id].fach : 0); // 0 = neu
+  const istFaellig = (k) => !kasten[k.id] || kasten[k.id].faellig <= heute();
+
   let gewaehlt = new Set(KATS); // ausgewählte Themen
-  let stapel = [], pos = 0, gewusst = 0, nochmalListe = [], umgedreht = false;
+  let modus = "alle";           // "alle" | "heute" | "wackel"
+  let wackelQuelle = [];
+  let stapel = [], pos = 0, gewusst = 0, wackelig = 0, nichtGewusst = 0, nochmalListe = [], umgedreht = false;
 
   function mischen(a) {
     const b = a.slice();
     for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
     return b;
+  }
+
+  const imFilter = () => ALLE.filter((k) => gewaehlt.has(k.kat));
+
+  function uebersicht() {
+    const karten = imFilter(), zahl = [0, 0, 0, 0, 0, 0];
+    karten.forEach((k) => zahl[fachVon(k)]++);
+    const ul = $("faecher");
+    ul.innerHTML = "";
+    for (let f = 1; f <= 5; f++) {
+      const li = document.createElement("li");
+      li.className = "fach"; li.dataset.fach = f;
+      li.innerHTML = `<b>${zahl[f]}</b><span>Fach ${f}</span>`;
+      li.setAttribute("aria-label", `Fach ${f}: ${zahl[f]} Karten`);
+      ul.appendChild(li);
+    }
+    const faellig = karten.filter(istFaellig).length;
+    const teil = gewaehlt.size < KATS.length ? " (gewählte Themen)" : "";
+    $("faelligText").innerHTML = `Heute fällig: <b>${faellig}</b> · neu: ${zahl[0]}${teil}`;
+    const k = $("heuteKnopf");
+    if (modus === "heute") { k.textContent = "Zurück zu allen Karten"; k.disabled = false; }
+    else { k.textContent = `Heute wiederholen (${faellig} fällig)`; k.disabled = faellig === 0; }
   }
 
   function filterZeichnen() {
@@ -268,7 +393,7 @@ details.alle>summary{cursor:pointer;font-weight:700}
     alle.type = "button"; alle.className = "chip";
     alle.setAttribute("aria-pressed", String(gewaehlt.size === KATS.length));
     alle.innerHTML = `Alle <small>${ALLE.length}</small>`;
-    alle.onclick = () => { gewaehlt = new Set(KATS); start(); };
+    alle.onclick = () => { gewaehlt = new Set(KATS); neuStarten(); };
     f.appendChild(alle);
     KATS.forEach((kat) => {
       const b = document.createElement("button");
@@ -281,18 +406,26 @@ details.alle>summary{cursor:pointer;font-weight:700}
         else if (gewaehlt.has(kat)) gewaehlt.delete(kat);
         else gewaehlt.add(kat);
         if (gewaehlt.size === 0) gewaehlt = new Set(KATS);
-        start();
+        neuStarten();
       };
       f.appendChild(b);
     });
   }
 
-  function start(liste) {
-    const quelle = liste || ALLE.filter((k) => gewaehlt.has(k.kat));
+  // Filter/Mischen ändern: im Wiederholen-Modus bleiben, sonst alle Karten
+  const neuStarten = () => start(modus === "heute" ? "heute" : "alle");
+
+  function start(neuerModus) {
+    if (neuerModus) modus = neuerModus;
+    let quelle;
+    if (modus === "wackel") quelle = wackelQuelle;
+    else { quelle = imFilter(); if (modus === "heute") quelle = quelle.filter(istFaellig); }
     stapel = $("mischen").checked ? mischen(quelle) : quelle.slice();
-    pos = 0; gewusst = 0; nochmalListe = [];
+    pos = 0; gewusst = 0; wackelig = 0; nichtGewusst = 0; nochmalListe = [];
     $("lernen").hidden = false; $("ende").hidden = true;
+    $("fachInfo").textContent = "";
     filterZeichnen();
+    uebersicht();
     zeigen();
   }
 
@@ -301,16 +434,19 @@ details.alle>summary{cursor:pointer;font-weight:700}
     const k = stapel[pos];
     umgedreht = false;
     $("karte").classList.remove("umgedreht");
-    $("katVorne").textContent = `${k.kat} · ${pos + 1}/${stapel.length}`;
+    $("karte").setAttribute("aria-label", "Karte umdrehen");
+    const f = fachVon(k);
+    $("katVorne").textContent = `${k.kat} · ${pos + 1}/${stapel.length} · ${f ? "Fach " + f : "neu"}`;
     $("frage").innerHTML = k.frage;
     $("antwort").innerHTML = k.antwort;
     $("frageKlein").innerHTML = k.frage;
-    $("nochmal").disabled = true; $("gewusst").disabled = true;
+    $("nochmal").disabled = true; $("wackelig").disabled = true; $("gewusst").disabled = true;
     stand();
   }
 
   function stand() {
-    $("stand").textContent = `${Math.min(pos + 1, stapel.length)} / ${stapel.length} · ✓ ${gewusst} · ↺ ${nochmalListe.length}`;
+    const vor = modus === "heute" ? "Wiederholen · " : modus === "wackel" ? "Wackelkarten · " : "";
+    $("stand").textContent = `${vor}${Math.min(pos + 1, stapel.length)} / ${stapel.length} · ✓ ${gewusst} · ~ ${wackelig} · ✗ ${nichtGewusst}`;
     $("balken").style.width = `${(pos / Math.max(1, stapel.length)) * 100}%`;
   }
 
@@ -319,38 +455,74 @@ details.alle>summary{cursor:pointer;font-weight:700}
     umgedreht = !umgedreht;
     $("karte").classList.toggle("umgedreht", umgedreht);
     $("karte").setAttribute("aria-label", umgedreht ? "Antwort: " + $("antwort").textContent : "Karte umdrehen");
-    $("nochmal").disabled = false; $("gewusst").disabled = false;
+    $("nochmal").disabled = false; $("wackelig").disabled = false; $("gewusst").disabled = false;
   }
 
-  function werten(ok) {
+  // stufe: 0 = wusste ich nicht, 1 = wackelig, 2 = wusste ich
+  function werten(stufe) {
     if (pos >= stapel.length) return;
-    if (ok) gewusst++; else nochmalListe.push(stapel[pos]);
+    const k = stapel[pos], alt = fachVon(k) || 1, warNeu = !kasten[k.id], faellig = istFaellig(k);
+    let info;
+    if (stufe === 2 && !faellig) {
+      // Noch nicht fällig: Karte bleibt, wo sie ist (kein Vorspringen durch mehrfaches Üben am selben Tag)
+      info = `Noch nicht fällig: bleibt in Fach ${alt}, wieder dran ${wannText(kasten[k.id].faellig)}.`;
+    } else {
+      const neu = stufe === 0 ? 1 : stufe === 1 ? Math.min(alt, 2) : Math.min(5, alt + 1);
+      kasten[k.id] = { fach: neu, faellig: plusTage(ABSTAND[neu]) };
+      sichern();
+      const von = warNeu ? "Neue Karte" : `Fach ${alt}`;
+      info = `${von} → Fach ${neu}, wieder dran ${wannText(kasten[k.id].faellig)}.`;
+    }
+    $("fachInfo").textContent = "Letzte Karte: " + info;
+    if (stufe === 2) gewusst++;
+    else { if (stufe === 1) wackelig++; else nichtGewusst++; nochmalListe.push(k); }
     pos++;
+    uebersicht();
     zeigen();
   }
 
   function ende() {
     $("lernen").hidden = true; $("ende").hidden = false;
     $("anzGewusst").textContent = gewusst;
-    $("anzNochmal").textContent = nochmalListe.length;
+    $("anzWackelig").textContent = wackelig;
+    $("anzNochmal").textContent = nichtGewusst;
     $("wackel").hidden = nochmalListe.length === 0;
     $("balken").style.width = "100%";
-    $("stand").textContent = `fertig · ✓ ${gewusst} · ↺ ${nochmalListe.length}`;
+    const leer = stapel.length === 0, rest = imFilter().filter(istFaellig).length;
+    $("endeZahlen").hidden = leer;
+    $("endeTitel").textContent = leer && modus === "heute" ? "Heute ist nichts fällig!" : modus === "heute" && rest === 0 ? "Für heute geschafft!" : "Runde geschafft!";
+    const t = $("endeText");
+    if (modus === "heute") {
+      t.hidden = false;
+      t.textContent = rest === 0 ? "Super! Komm morgen wieder, dann warten neue Karten auf dich." : `Noch ${rest} Karten sind heute fällig (die aus Fach 1). Übe sie gleich nochmal.`;
+    } else t.hidden = true;
+    $("stand").textContent = `fertig · ✓ ${gewusst} · ~ ${wackelig} · ✗ ${nichtGewusst}`;
+    uebersicht();
   }
 
   $("karte").addEventListener("click", umdrehen);
-  $("nochmal").addEventListener("click", () => werten(false));
-  $("gewusst").addEventListener("click", () => werten(true));
-  $("wackel").addEventListener("click", () => start(nochmalListe));
-  $("neustart").addEventListener("click", () => start());
-  $("mischen").addEventListener("change", () => start());
+  $("nochmal").addEventListener("click", () => werten(0));
+  $("wackelig").addEventListener("click", () => werten(1));
+  $("gewusst").addEventListener("click", () => werten(2));
+  $("wackel").addEventListener("click", () => { wackelQuelle = nochmalListe.slice(); start("wackel"); });
+  $("neustart").addEventListener("click", () => start("alle"));
+  $("mischen").addEventListener("change", neuStarten);
+  $("heuteKnopf").addEventListener("click", () => start(modus === "heute" ? "alle" : "heute"));
+  $("zuruecksetzen").addEventListener("click", () => {
+    if (!confirm("Willst du deinen ganzen Fortschritt löschen? Alle Karten kommen dann wieder als neue Karten.")) return;
+    kasten = {};
+    loeschen();
+    start("alle");
+  });
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, summary")) return;
     if (!$("lernen").hidden) {
       // Leertaste/Enter nur abfangen, wenn kein anderer Knopf den Fokus hat (die Karte selbst reagiert von allein)
       if ((e.key === " " || e.key === "Enter") && !e.target.closest("button, a")) { e.preventDefault(); umdrehen(); }
-      else if ((e.key === "1" || e.key === "ArrowLeft") && umgedreht) werten(false);
-      else if ((e.key === "2" || e.key === "ArrowRight") && umgedreht) werten(true);
+      else if (!umgedreht) return;
+      else if (e.key === "1" || e.key === "ArrowLeft") werten(0);
+      else if (e.key === "2" || e.key === "ArrowDown") { e.preventDefault(); werten(1); }
+      else if (e.key === "3" || e.key === "ArrowRight") werten(2);
     }
   });
   start();

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import MerkStern from "@/components/MerkStern";
 import WunschFormular from "@/components/WunschFormular";
 import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { abstandText, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
@@ -41,7 +42,10 @@ export default async function ThemaSeite({ params }: Props) {
           {!thema.sichtbar && <span className="abzeichen grau">unsichtbar (nur Admin)</span>}
           <span className="leise klein mono">{datumKurz(thema.datum)}</span>
         </div>
-        <h1>{thema.titel}</h1>
+        <div className="reihe" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+          <h1>{thema.titel}</h1>
+          <MerkStern eintrag={{ id: thema.id, titel: thema.titel, unter: fach.name, href: `/${fach.slug}/${thema.slug}` }} />
+        </div>
         {thema.beschreibung && <p className="lead">{thema.beschreibung}</p>}
       </header>
 

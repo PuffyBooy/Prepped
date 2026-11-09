@@ -17,7 +17,7 @@ export default async function AdminPruefungenSeite({ searchParams }: Props) {
   const faecherFuerFormular = faecher.map((f) => ({
     slug: f.slug,
     name: f.name,
-    themen: f.themen.map((t) => ({ slug: t.slug, titel: t.titel, datum: t.datum })),
+    themen: f.themen.filter((t) => !t.nachschlagen).map((t) => ({ slug: t.slug, titel: t.titel, datum: t.datum })),
   }));
 
   function Zeile({ p }: { p: Pruefung }) {

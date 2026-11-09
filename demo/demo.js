@@ -69,6 +69,9 @@
       klassenCode: "demo",
       pruefungen: beispielPruefungen(),
       wuensche: beispielWuensche(),
+      lehrerFragen: [{ id: "f1", nutzer: "mitschueler3", fach: "mathe", thema: "prozentrechnung", text: "Wann rechne ich mit dem vermehrten Grundwert?", status: "offen", zeit: Date.now() - 864e5 }],
+      mitschriften: [],
+      merkzettel: {},
       tageslimit: 20,
       angemeldet: null,
       chats: {},
@@ -100,6 +103,9 @@
         const z = JSON.parse(roh);
         if (!Array.isArray(z.pruefungen)) z.pruefungen = beispielPruefungen(); // ältere gespeicherte Demo-Daten
         if (!Array.isArray(z.wuensche)) z.wuensche = beispielWuensche();
+        if (!Array.isArray(z.lehrerFragen)) z.lehrerFragen = [];
+        if (!Array.isArray(z.mitschriften)) z.mitschriften = [];
+        if (!z.merkzettel || typeof z.merkzettel !== "object") z.merkzettel = {};
         return z;
       }
     } catch {
@@ -245,11 +251,11 @@
       <nav class="kopf-nav nur-breit" aria-label="Hauptmenü">
         <details class="menue"><summary>Prüfungen</summary><div class="menue-liste breit">${pListe}</div></details>
         <details class="menue"><summary>Fächer</summary><div class="menue-liste breit"><a href="#/">Alle Fächer</a><div class="menue-trenner"></div>${fListe || '<span class="menue-titel">Noch keine Fächer</span>'}</div></details>
-        <a href="#/wuensche" class="kopf-link" title="Fehlt dir Stoff? Wünsch ihn dir.">Wünsche</a>
+        <details class="menue"><summary>Klasse</summary><div class="menue-liste breit">${KLASSE_LISTE}</div></details>
       </nav>
       <div class="nur-schmal">
         <details class="menue"><summary aria-label="Menü: Prüfungen und Fächer">Menü</summary><div class="menue-liste breit">
-          <span class="menue-titel">Nächste Prüfungen</span>${pListe}<div class="menue-trenner"></div><span class="menue-titel">Fächer und Themen</span>${fListe}<div class="menue-trenner"></div><a href="#/wuensche">💡 Stoff wünschen</a>
+          <span class="menue-titel">Nächste Prüfungen</span>${pListe}<div class="menue-trenner"></div><span class="menue-titel">Fächer und Themen</span>${fListe}<div class="menue-trenner"></div><span class="menue-titel">Klasse</span>${KLASSE_LISTE}
         </div></details>
       </div>
       <div class="kopf-abstand"></div>
@@ -259,6 +265,8 @@
       <details class="menue"><summary aria-label="Konto: ${esc(n.name)}"><span class="mono konto-name">${esc(n.name)}</span>${PERSON}</summary>
         <div class="menue-liste rechts">
           <span class="menue-titel">${esc(n.name)} · ${n.rolle === "admin" ? "Admin" : "Mitglied"}</span>
+          <a href="#/merkzettel">⭐ Merkzettel</a>
+          <a href="#/chats">💬 Meine Tutor-Chats</a>
           <a href="#/konto">Passwort ändern</a>
           ${n.rolle === "admin" ? '<a href="#/admin">Admin-Bereich</a>' : ""}
           <div class="menue-trenner"></div>
@@ -268,6 +276,11 @@
       </details>
     </div></header>`;
   }
+
+  const KLASSE_LISTE =
+    '<a href="#/wuensche" class="menue-zweizeilig"><span>💡 Stoff wünschen</span><small>Was soll es noch geben?</small></a>' +
+    '<a href="#/fragen" class="menue-zweizeilig"><span>🧑‍🏫 Fragen für den Lehrer</span><small>Sammeln und in der Stunde herzeigen</small></a>' +
+    '<a href="#/mitschriften" class="menue-zweizeilig"><span>📤 Mitschrift hochladen</span><small>Fotos, PDF, Word, GoodNotes</small></a>';
 
   const PERSON =
     '<svg class="konto-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
@@ -430,7 +443,7 @@
           .filter((p) => p.fach === fach.slug && p.themen.includes(t.slug))
           .map((p) => `<a href="#/pruefungen/${esc(p.id)}" class="abzeichen" style="text-decoration:none">${esc(p.titel)}: ${datumKurz(p.datum)} (${abstand(p.datum)})</a>`)
           .join("")}<span class="leise klein mono">${datumKurz(t.datum)}</span></div>
-        <h1>${esc(t.titel)}</h1>${t.beschreibung ? `<p class="lead">${esc(t.beschreibung)}</p>` : ""}</header>
+        <div class="reihe" style="justify-content:space-between;align-items:flex-start"><h1>${esc(t.titel)}</h1>${merkStern({ id: `${fach.slug}/${t.slug}`, titel: t.titel, unter: fach.name, href: `#/${fach.slug}/${t.slug}` })}</div>${t.beschreibung ? `<p class="lead">${esc(t.beschreibung)}</p>` : ""}</header>
       ${kacheln ? `<div class="kacheln">${kacheln}</div>` : '<p class="panel leise">In diesem Thema gibt es noch keine Bereiche.</p>'}
       <details class="panel wunsch-box"${meldung ? " open" : ""}><summary>💡 Fehlt dir hier was? Stoff wünschen</summary>
         ${wunschFormular({ fest: `${fach.slug}/${t.slug}`, meldung })}
@@ -524,6 +537,94 @@
     );
   }
 
+  /* ---------------- Merkzettel, Lehrer-Fragen, Mitschriften, Chats ---------------- */
+
+  function meinMerkzettel() {
+    const n = zustand.angemeldet.name;
+    return (zustand.merkzettel[n] = zustand.merkzettel[n] || []);
+  }
+  function merkStern(e, klein = false) {
+    const an = meinMerkzettel().some((x) => x.id === e.id);
+    return `<button type="button" class="merk-stern${klein ? " klein" : ""}${an ? " an" : ""}" aria-pressed="${an}" data-aktion="merken" data-merk="${esc(JSON.stringify(e))}" title="${an ? "Vom Merkzettel nehmen" : "Auf den Merkzettel"}">${an ? "★" : "☆"}<span class="ausblenden-mobil">${an ? " Gemerkt" : " Merken"}</span></button>`;
+  }
+  function seiteMerkzettel() {
+    const liste = meinMerkzettel();
+    return `<main class="seite"><header class="stapel" style="gap:6px"><h1>Merkzettel</h1><p class="lead">Themen und Bereiche, die du mit ☆ markiert hast. Der Merkzettel liegt nur in diesem Browser.</p></header>
+      ${liste.length ? `<ul class="wunsch-liste">${liste.map((e) => `<li class="wunsch"><div class="wunsch-kopf"><span class="abzeichen grau">${esc(e.unter)}</span></div>
+        <a href="${esc(e.href)}" class="wunsch-text" style="font-weight:700">★ ${esc(e.titel)}</a>
+        <input class="eingabe klein-eingabe" data-merknotiz="${esc(e.id)}" value="${esc(e.notiz || "")}" maxlength="300" placeholder="Notiz, z. B. „Seite 3 nochmal anschauen“" aria-label="Notiz">
+        <div class="reihe" style="gap:6px"><a href="${esc(e.href)}" class="knopf geist klein">Öffnen</a><button type="button" class="knopf warn klein" data-aktion="merkWeg" data-id="${esc(e.id)}">Entfernen</button></div></li>`).join("")}</ul>`
+        : '<p class="panel leise">Noch nichts gemerkt. Drück bei einem Thema oder Bereich auf <b>☆ Merken</b>.</p>'}</main>`;
+  }
+
+  function zielAuswahl(id, start, ohne = "Allgemein") {
+    return `<select class="eingabe" id="${id}" name="fuer"><option value="">${ohne}</option>${sichtbareFaecher()
+      .map((f) => `<optgroup label="${esc(f.name)}"><option value="${esc(f.slug)}" ${start === f.slug ? "selected" : ""}>${esc(f.name)} allgemein</option>${f.liste
+        .map((t) => `<option value="${esc(f.slug)}/${esc(t.slug)}" ${start === f.slug + "/" + t.slug ? "selected" : ""}>${esc(t.titel)}</option>`)
+        .join("")}</optgroup>`)
+      .join("")}</select>`;
+  }
+
+  function seiteFragen(zeigen, meldung) {
+    const ich = zustand.angemeldet.name;
+    const admin = istAdmin();
+    const offen = zustand.lehrerFragen.filter((f) => f.status === "offen").sort((a, b) => a.zeit - b.zeit);
+    const geklaert = zustand.lehrerFragen.filter((f) => f.status === "geklaert");
+    const wo = (f) => wunschWofuer(f).text;
+    if (zeigen) {
+      return `<main class="seite herzeigen"><div class="reihe"><a href="#/fragen" class="knopf geist klein">← Zurück</a></div><h1>Unsere Fragen</h1>
+        ${offen.length ? `<ol class="herzeigen-liste">${offen.map((f) => `<li><p>${esc(f.text)}</p><small>${esc(wo(f))}</small></li>`).join("")}</ol>` : '<p class="lead">Keine offenen Fragen. 🎉</p>'}</main>`;
+    }
+    const zeile = (f, erledigt) => `<li class="wunsch${erledigt ? " erledigt" : ""}"><div class="wunsch-kopf">${erledigt ? '<span class="abzeichen gruen">✓ geklärt</span>' : ""}<span class="abzeichen grau">${esc(wo(f))}</span>${f.nutzer === ich ? '<span class="abzeichen art-test">von dir</span>' : ""}${admin ? `<span class="leise klein">von <b class="mono">${esc(f.nutzer)}</b></span>` : ""}</div>
+      <p class="wunsch-text">${esc(f.text)}</p>${f.nutzer === ich || admin ? `<div class="reihe" style="gap:6px"><button type="button" class="knopf klein ${erledigt ? "geist" : ""}" data-aktion="frageGeklaert" data-id="${esc(f.id)}">${erledigt ? "Wieder offen" : "✓ Geklärt"}</button><button type="button" class="knopf warn klein" data-aktion="frageWeg" data-id="${esc(f.id)}">Löschen</button></div>` : ""}</li>`;
+    return `<main class="seite"><header class="stapel" style="gap:6px"><h1>Fragen für den Lehrer</h1><p class="lead">Etwas nicht verstanden? Schreib die Frage hier auf (oder drück im Tutor-Chat auf „Für den Lehrer merken“). In der nächsten Stunde zeigt ihr die Liste her.</p></header>
+      <section class="panel"><form id="frageFormular" class="stapel" style="gap:12px"><div class="feld"><label for="frage-fuer">Fach / Thema</label>${zielAuswahl("frage-fuer", "")}</div>
+        <div class="feld"><label for="frage-text">Was verstehst du nicht?</label><textarea class="eingabe" id="frage-text" name="text" rows="3" minlength="5" maxlength="1000" required placeholder="z. B. Wann rechne ich mit dem verminderten Grundwert?"></textarea><span class="hilfe">Die Klasse sieht nicht, von wem die Frage ist.</span></div>
+        ${meldung ? `<p class="meldung ${meldung.ok ? "ok" : "fehler"}" role="status">${esc(meldung.text)}</p>` : ""}
+        <button class="knopf" type="submit" style="justify-self:start">Auf die Liste setzen</button></form></section>
+      <section class="stapel"><div class="reihe" style="justify-content:space-between"><h2>Offene Fragen (${offen.length})</h2>${offen.length ? '<a href="#/fragen?zeigen=alle" class="knopf">🖥 Herzeigen</a>' : ""}</div>
+        ${offen.length ? `<ul class="wunsch-liste">${offen.map((f) => zeile(f, false)).join("")}</ul>` : '<p class="leise">Gerade keine. Gut so!</p>'}</section>
+      ${geklaert.length ? `<details class="panel"><summary style="cursor:pointer;font-weight:700">Schon geklärt (${geklaert.length})</summary><ul class="wunsch-liste" style="margin-top:12px">${geklaert.map((f) => zeile(f, true)).join("")}</ul></details>` : ""}</main>`;
+  }
+
+  function mbText(b) {
+    return b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1).replace(".", ",")} MB`;
+  }
+  function seiteMitschriften(meldung) {
+    const ich = zustand.angemeldet.name;
+    const meine = zustand.mitschriften.filter((m) => m.nutzer === ich);
+    return `<main class="seite"><header class="stapel" style="gap:6px"><h1>Mitschrift hochladen</h1><p class="lead">Hast du eine gute Mitschrift, ein Arbeitsblatt oder Notizen aus GoodNotes? Lad sie hoch. Daraus werden neue Seiten mit Zusammenfassung, Lernkarten und Beispielen.</p>
+        <p class="hinweis">Nur der Admin sieht deine Dateien, die Klasse nicht.</p></header>
+      ${demoHinweis("In der Demo wird nichts hochgeladen, es wird nur der Dateiname gemerkt.")}
+      <section class="panel"><form id="mitschriftFormular" class="stapel" style="gap:12px"><div class="formular-raster"><div class="feld"><label for="ms-fuer">Fach / Thema</label>${zielAuswahl("ms-fuer", "", "Allgemein / neues Thema")}</div>
+        <div class="feld"><label for="ms-notiz">Notiz (optional)</label><input class="eingabe" id="ms-notiz" name="notiz" maxlength="500" placeholder="z. B. Mitschrift vom 12.11."></div></div>
+        <div class="feld"><label for="ms-datei">Dateien</label><input class="eingabe" id="ms-datei" name="datei" type="file" multiple required accept=".jpg,.jpeg,.png,.heic,.webp,.pdf,.doc,.docx,.odt,.pptx,.goodnotes,.txt"><span class="hilfe">Fotos (JPG, PNG, HEIC), PDF, Word, GoodNotes, höchstens 25 MB pro Datei.</span></div>
+        ${meldung ? `<p class="meldung ${meldung.ok ? "ok" : "fehler"}" role="status">${esc(meldung.text)}</p>` : ""}
+        <button class="knopf" type="submit" style="justify-self:start">Hochladen</button></form></section>
+      <section class="stapel"><h2>Deine Dateien</h2>${meine.length ? `<ul class="wunsch-liste">${meine.map((m) => `<li class="wunsch"><div class="wunsch-kopf"><span class="abzeichen ${m.status === "neu" ? "" : "gruen"}">${m.status === "neu" ? "neu" : "✓ verarbeitet"}</span><span class="abzeichen grau">${esc(wunschWofuer(m).text)}</span><span class="leise klein mono">${mbText(m.groesse)}</span></div><p class="wunsch-text mono">${esc(m.dateiname)}</p></li>`).join("")}</ul>` : '<p class="leise">Noch nichts hochgeladen.</p>'}</section></main>`;
+  }
+  function seiteAdminMitschriften() {
+    const alle = zustand.mitschriften.slice().sort((a, b) => (a.status === b.status ? b.zeit - a.zeit : a.status === "neu" ? -1 : 1));
+    return adminRahmen("#/admin/mitschriften", `<section class="panel"><h2>Mitschriften (${alle.length})</h2>
+      <p class="leise klein">In der echten Seite lädst du sie hier herunter, lässt sie mit Claude zusammenfassen und baust daraus Seiten. Die Klasse sieht die Dateien nicht.</p>
+      ${alle.length ? `<ul class="wunsch-liste">${alle.map((m) => `<li class="wunsch${m.status === "verarbeitet" ? " erledigt" : ""}"><div class="wunsch-kopf"><span class="abzeichen grau">${esc(wunschWofuer(m).text)}</span><span class="leise klein">von <b class="mono">${esc(m.nutzer)}</b> · ${mbText(m.groesse)}</span></div>
+        <p class="wunsch-text mono">${esc(m.dateiname)}</p>${m.notiz ? `<p class="wunsch-antwort">📝 ${esc(m.notiz)}</p>` : ""}
+        <div class="reihe" style="gap:6px"><button type="button" class="knopf geist klein" data-aktion="mitschriftStatus" data-id="${esc(m.id)}">${m.status === "neu" ? "✓ Verarbeitet" : "Wieder auf neu"}</button><button type="button" class="knopf warn klein" data-aktion="mitschriftWeg" data-id="${esc(m.id)}">Löschen</button></div></li>`).join("")}</ul>` : '<p class="leise">Noch nichts hochgeladen.</p>'}</section>`);
+  }
+
+  function seiteChats() {
+    const ich = zustand.angemeldet.name;
+    const meine = Object.entries(zustand.chats).filter(([k, v]) => k.startsWith(ich + ":") && v.length);
+    return `<main class="seite"><header class="stapel" style="gap:6px"><h1>Meine Tutor-Chats</h1><p class="lead">Deine Gespräche mit dem KI-Tutor. Nur du siehst sie. Nach 6 Monaten ohne neue Nachricht werden sie gelöscht.</p></header>
+      ${meine.length ? `<ul class="wunsch-liste">${meine.map(([k, v]) => {
+        const bereichId = k.slice(ich.length + 1);
+        return `<li class="wunsch"><div class="wunsch-kopf"><span class="abzeichen grau">${esc(bereichId)}</span><span class="leise klein">${v.length} Nachrichten</span></div>
+          <details><summary class="wunsch-text" style="cursor:pointer;font-weight:700">${esc((v.find((n) => n.rolle === "user") || { text: "Gespräch" }).text.slice(0, 70))}</summary>
+          <div class="chat-nachlesen" style="margin-top:10px">${v.map((n) => `<div class="blase ${n.rolle}">${esc(n.text)}</div>`).join("")}</div></details>
+          <div class="reihe" style="gap:6px"><a href="#/${esc(bereichId)}" class="knopf geist klein">Weiterchatten</a><button type="button" class="knopf warn klein" data-aktion="chatWeg" data-id="${esc(k)}">Löschen</button></div></li>`;
+      }).join("")}</ul>` : '<p class="panel leise">Noch keine Gespräche. Öffne ein Thema und klick rechts unten auf „Frag den Tutor“.</p>'}</main>`;
+  }
+
   function fragenHeute() {
     const name = zustand.angemeldet.name;
     return zustand.fragen.filter((f) => f.nutzer === name && f.tag === heute()).length;
@@ -535,6 +636,7 @@
       <div class="thema-leiste">
         <a href="#/${esc(fach.slug)}/${esc(thema.slug)}" class="knopf geist klein zurueck">← <span class="ausblenden-mobil">${esc(thema.titel)}</span><span class="nur-mobil">Zurück</span></a>
         <div class="titel"><b>${esc(bereich.titel)}</b><span>${esc(fach.name)} · ${esc(thema.titel)}${unsichtbar ? " · unsichtbar (nur Admin)" : ""}</span></div>
+        ${merkStern({ id: bereich.id, titel: `${bereich.titel}: ${thema.titel}`, unter: fach.name, href: `#/${fach.slug}/${thema.slug}/${bereich.slug}` }, true)}
       </div>
       <iframe class="thema-rahmen" src="${esc(bereich.pfad)}" title="${esc(bereich.titel)}"></iframe>
       <div id="tutor"></div>
@@ -563,6 +665,7 @@
       ["#/admin/nutzer", "Nutzer"],
       ["#/admin/pruefungen", "Prüfungen"],
       ["#/admin/wuensche", "Wünsche"],
+      ["#/admin/mitschriften", "Mitschriften"],
       ["#/admin/themen", "Themen"],
       ["#/admin/einstellungen", "Klassen-Code & Tutor"],
     ];
@@ -798,6 +901,7 @@
     const schluessel = `${name}:${thema.id}`;
     let offen = false;
     let laeuft = false;
+    let foto = null; // in der Demo nur der Dateiname
     const verlauf = zustand.chats[schluessel] ?? [];
 
     function zeichneTutor() {
@@ -812,13 +916,21 @@
         return;
       }
       const blasen = verlauf
-        .map((n, i) => `<div class="blase ${n.rolle}">${esc(n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : ""))}</div>`)
+        .map(
+          (n, i) =>
+            `<div class="blase ${n.rolle}">${n.mitFoto ? '<span class="leise klein">📷 mit Foto · </span>' : ""}${esc(n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : ""))}${
+              n.rolle === "user" && n.text && !n.text.startsWith("Stell mir bitte 5 Übungsfragen")
+                ? `<div class="tutor-merken">${n.gemerkt ? "<small>✓ für den Lehrer gemerkt</small>" : `<button type="button" data-merkfrage="${i}">🧑‍🏫 Für den Lehrer merken</button>`}</div>`
+                : ""
+            }</div>`,
+        )
         .join("");
       const eingabe =
         uebrig <= 0
           ? `<p class="meldung fehler">Du hast heute alle ${limit} Fragen verbraucht. Morgen geht es weiter!</p>`
           : `<textarea class="eingabe" id="tutorFrage" rows="2" placeholder="Deine Frage …" aria-label="Deine Frage an den Tutor" maxlength="2000" ${laeuft ? "disabled" : ""}></textarea>
-             <div class="tutor-fuss"><span>Noch ${uebrig} von ${limit} Fragen heute</span><button type="submit" class="knopf klein" ${laeuft ? "disabled" : ""}>${laeuft ? "…" : "Senden"}</button></div>`;
+             ${foto ? `<div class="tutor-foto-vorschau"><span class="klein leise">📷 ${esc(foto)} wird mit der nächsten Frage geschickt.</span><button type="button" class="rund" id="tutorFotoWeg" aria-label="Foto entfernen">✕</button></div>` : ""}
+             <div class="tutor-fuss"><span>Noch ${uebrig} von ${limit} Fragen heute</span><span class="reihe" style="gap:6px;flex-wrap:nowrap"><input type="file" accept="image/*" hidden id="tutorFotoDatei"><button type="button" class="rund" id="tutorFoto" aria-label="Foto anhängen" title="Foto vom Heft anhängen" ${laeuft ? "disabled" : ""}>📷</button><button type="submit" class="knopf klein" ${laeuft ? "disabled" : ""}>${laeuft ? "…" : "Senden"}</button></span></div>`;
       ort.innerHTML = `<section class="tutor-fenster" role="dialog" aria-label="KI-Tutor">
         <div class="tutor-kopf"><div style="flex:1;min-width:0;display:grid"><b>KI-Tutor</b>
           <span class="leise" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(thema.titel)}</span></div>
@@ -827,7 +939,7 @@
         <div class="tutor-verlauf" aria-live="polite">
           <div class="hinweis blase system"><b>Bitte keine persönlichen Daten eingeben</b> (Name, Adresse, Telefonnummer …). Deine Fragen werden an einen KI-Anbieter (Anthropic) geschickt. Die KI kann Fehler machen, prüf wichtige Dinge im Lernmaterial nach.</div>
           <div class="demo-hinweis blase system"><b>Demo</b><span>Hier antwortet keine echte KI, sondern feste Beispieltexte. Es wird nichts verschickt.</span></div>
-          ${verlauf.length ? "" : `<div class="blase assistant">Hallo! Ich helfe dir bei „${esc(thema.titel)}“. Frag mich, was du nicht verstehst, oder schick mir eine Aufgabe, bei der du festhängst. Ich gebe dir dann zuerst einen Tipp.</div>`}
+          ${verlauf.length ? "" : `<div class="blase assistant">Hallo! Ich helfe dir bei „${esc(thema.titel)}“. Frag mich, was du nicht verstehst, schick ein Foto von deiner Rechnung oder lass dir Übungsfragen stellen.<div class="tutor-schnell"><button type="button" class="knopf geist klein" id="tutorUebung">🎯 Übungsfragen stellen</button></div></div>`}
           ${blasen}</div>
         <form class="tutor-eingabe" id="tutorFormular">${eingabe}</form></section>`;
       const liste = ort.querySelector(".tutor-verlauf");
@@ -836,6 +948,33 @@
         offen = false;
         zeichneTutor();
       };
+      const uebung = ort.querySelector("#tutorUebung");
+      if (uebung) uebung.onclick = () => senden("Stell mir bitte 5 Übungsfragen zu diesem Thema, ohne die Lösungen.");
+      const fotoKnopf = ort.querySelector("#tutorFoto");
+      if (fotoKnopf) {
+        const datei = ort.querySelector("#tutorFotoDatei");
+        fotoKnopf.onclick = () => datei.click();
+        datei.onchange = () => {
+          if (datei.files[0]) foto = datei.files[0].name;
+          zeichneTutor();
+        };
+      }
+      const fotoWeg = ort.querySelector("#tutorFotoWeg");
+      if (fotoWeg)
+        fotoWeg.onclick = () => {
+          foto = null;
+          zeichneTutor();
+        };
+      ort.querySelectorAll("[data-merkfrage]").forEach((k) => {
+        k.onclick = () => {
+          const n = verlauf[Number(k.dataset.merkfrage)];
+          const [fach, th] = thema.id.split("/");
+          zustand.lehrerFragen.push({ id: "f" + Date.now().toString(36), nutzer: name, fach, thema: th, text: n.text.slice(0, 1000), status: "offen", zeit: Date.now() });
+          n.gemerkt = true;
+          speichern();
+          zeichneTutor();
+        };
+      });
       const neuKnopf = ort.querySelector("#tutorNeu");
       if (neuKnopf)
         neuKnopf.onclick = () => {
@@ -860,18 +999,25 @@
       };
     }
 
-    function senden() {
+    function senden(vorgabe) {
       const feld = ort.querySelector("#tutorFrage");
-      const frage = feld?.value.trim();
+      const mitFoto = !vorgabe && foto;
+      const frage = vorgabe || feld?.value.trim() || (mitFoto ? "Schau dir bitte mein Foto an und hilf mir dabei." : "");
       if (!frage || laeuft || fragenHeute() >= zustand.tageslimit) return;
       zustand.fragen.push({ nutzer: name, tag: heute(), tokens: 900 + zufall(900) });
-      verlauf.push({ rolle: "user", text: frage }, { rolle: "assistant", text: "" });
+      verlauf.push({ rolle: "user", text: frage, mitFoto: Boolean(mitFoto) }, { rolle: "assistant", text: "" });
+      if (mitFoto) foto = null;
       zustand.chats[schluessel] = verlauf;
       laeuft = true;
       speichern();
       zeichneTutor();
       // Antwort Wort für Wort "streamen", wie in der echten Seite
-      const woerter = tutorAntwort(frage, thema.titel).split(/(\s+)/);
+      const woerter = (frage.startsWith("Stell mir bitte 5 Übungsfragen")
+        ? `Gern! Hier sind 5 Übungsfragen zu „${thema.titel}“:\n1. …\n2. …\n3. …\n4. …\n5. …\n\n(Demo: In der echten Seite stellt Claude hier echte Fragen zum Stoff und korrigiert deine Antworten.)`
+        : mitFoto
+          ? "Danke für das Foto! In der echten Seite schaut sich Claude deine Rechnung an und sagt dir, wo es hakt.\n\n(Demo-Antwort, das Foto wurde nirgends hingeschickt.)"
+          : tutorAntwort(frage, thema.titel)
+      ).split(/(\s+)/);
       let i = 0;
       const takt = setInterval(() => {
         if (i >= woerter.length) {
@@ -935,13 +1081,27 @@
             ? seiteAdminPruefungen(m, teile[2])
           : teile[1] === "wuensche"
             ? seiteAdminWuensche()
+          : teile[1] === "mitschriften"
+            ? seiteAdminMitschriften()
           : teile[1] === "themen"
             ? seiteAdminThemen()
             : teile[1] === "einstellungen"
               ? seiteAdminEinstellungen(m)
               : seiteAdminStatistik();
     } else if (teile.length === 0) inhalt = seiteStart();
-    else if (teile[0] === "wuensche") {
+    else if (teile[0] === "fragen") {
+      inhalt = seiteFragen(new URLSearchParams(abfrage).get("zeigen"), m);
+      titel = "Fragen für den Lehrer · Ace It Demo";
+    } else if (teile[0] === "mitschriften") {
+      inhalt = seiteMitschriften(m);
+      titel = "Mitschrift hochladen · Ace It Demo";
+    } else if (teile[0] === "merkzettel") {
+      inhalt = seiteMerkzettel();
+      titel = "Merkzettel · Ace It Demo";
+    } else if (teile[0] === "chats") {
+      inhalt = seiteChats();
+      titel = "Meine Tutor-Chats · Ace It Demo";
+    } else if (teile[0] === "wuensche") {
       inhalt = seiteWuensche(new URLSearchParams(abfrage).get("fuer") || "", m);
       titel = "Stoff wünschen · Ace It Demo";
     }
@@ -1047,6 +1207,41 @@
       speichern();
       location.hash = "#/admin/pruefungen";
       zeichnen();
+    } else if (aktion === "merken") {
+      const e2 = JSON.parse(ziel.dataset.merk);
+      const liste = meinMerkzettel();
+      const i = liste.findIndex((x) => x.id === e2.id);
+      if (i >= 0) liste.splice(i, 1);
+      else liste.unshift({ ...e2, zeit: Date.now() });
+      speichern();
+      ziel.outerHTML = merkStern(e2, ziel.classList.contains("klein"));
+    } else if (aktion === "merkWeg") {
+      zustand.merkzettel[zustand.angemeldet.name] = meinMerkzettel().filter((x) => x.id !== ziel.dataset.id);
+      speichern();
+      zeichnen();
+    } else if (aktion === "frageGeklaert" || aktion === "frageWeg") {
+      const f = zustand.lehrerFragen.find((x) => x.id === ziel.dataset.id);
+      if (!f || (f.nutzer !== zustand.angemeldet.name && !istAdmin())) return;
+      if (aktion === "frageWeg") {
+        if (!confirm("Diese Frage löschen?")) return;
+        zustand.lehrerFragen = zustand.lehrerFragen.filter((x) => x !== f);
+      } else f.status = f.status === "offen" ? "geklaert" : "offen";
+      speichern();
+      zeichnen();
+    } else if ((aktion === "mitschriftStatus" || aktion === "mitschriftWeg") && istAdmin()) {
+      const mm = zustand.mitschriften.find((x) => x.id === ziel.dataset.id);
+      if (!mm) return;
+      if (aktion === "mitschriftWeg") {
+        if (!confirm("Diese Datei löschen?")) return;
+        zustand.mitschriften = zustand.mitschriften.filter((x) => x !== mm);
+      } else mm.status = mm.status === "neu" ? "verarbeitet" : "neu";
+      speichern();
+      zeichnen();
+    } else if (aktion === "chatWeg") {
+      if (!ziel.dataset.id.startsWith(zustand.angemeldet.name + ":") || !confirm("Dieses Gespräch löschen?")) return;
+      delete zustand.chats[ziel.dataset.id];
+      speichern();
+      zeichnen();
     } else if (aktion.startsWith("wunsch")) {
       const w = zustand.wuensche.find((x) => x.id === ziel.dataset.id);
       if (!w) return;
@@ -1081,7 +1276,7 @@
   // Formulare
   document.addEventListener("submit", (e) => {
     const f = e.target;
-    if (!["loginFormular", "registrierFormular", "passwortFormular", "codeFormular", "limitFormular", "suchFormular", "pruefungFormular", "wunschFormular"].includes(f.id)) return;
+    if (!["loginFormular", "registrierFormular", "passwortFormular", "codeFormular", "limitFormular", "suchFormular", "pruefungFormular", "wunschFormular", "frageFormular", "mitschriftFormular"].includes(f.id)) return;
     e.preventDefault();
     const wert = (id) => (f.querySelector("#" + id)?.value ?? "").trim();
 
@@ -1089,6 +1284,31 @@
       const q = (f.querySelector("input[name=q]")?.value ?? "").trim();
       location.hash = "#/suche?q=" + encodeURIComponent(q);
       return;
+    }
+    if (f.id === "frageFormular") {
+      const d = new FormData(f);
+      const text = String(d.get("text") || "").trim();
+      const fuer = String(d.get("fuer") || "");
+      const [fach = null, thema = null] = fuer ? fuer.split("/") : [];
+      if (text.length < 5) seitenMeldung = { ok: false, text: "Schreib bitte etwas mehr (mindestens 5 Zeichen)." };
+      else {
+        zustand.lehrerFragen.push({ id: "f" + Date.now().toString(36), nutzer: zustand.angemeldet.name, fach, thema, text: text.slice(0, 1000), status: "offen", zeit: Date.now() });
+        speichern();
+        seitenMeldung = { ok: true, text: "Gemerkt! Die Frage steht jetzt auf der Liste für den Lehrer." };
+      }
+      return zeichnen();
+    }
+    if (f.id === "mitschriftFormular") {
+      const d = new FormData(f);
+      const dateien = [...(f.querySelector("#ms-datei")?.files || [])];
+      const fuer = String(d.get("fuer") || "");
+      const [fach = null, thema = null] = fuer ? fuer.split("/") : [];
+      const erlaubt = /\.(jpe?g|png|heic|heif|webp|pdf|docx?|odt|pptx|goodnotes|txt)$/i;
+      const gut = dateien.filter((x) => erlaubt.test(x.name) && x.size <= 25 * 1048576);
+      for (const x of gut) zustand.mitschriften.push({ id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), nutzer: zustand.angemeldet.name, fach, thema, notiz: String(d.get("notiz") || "").trim().slice(0, 500), dateiname: x.name, groesse: x.size, status: "neu", zeit: Date.now() });
+      speichern();
+      seitenMeldung = gut.length === dateien.length ? { ok: true, text: `${gut.length} ${gut.length === 1 ? "Datei ist" : "Dateien sind"} angekommen. Danke!` } : { ok: false, text: `${dateien.length - gut.length} Datei(en) abgelehnt (falsche Art oder größer als 25 MB).` };
+      return zeichnen();
     }
     if (f.id === "wunschFormular") {
       const d = new FormData(f);
@@ -1192,6 +1412,14 @@
   });
 
   document.addEventListener("change", (e) => {
+    if (e.target.dataset && e.target.dataset.merknotiz) {
+      const eintrag = meinMerkzettel().find((x) => x.id === e.target.dataset.merknotiz);
+      if (eintrag) {
+        eintrag.notiz = e.target.value.trim().slice(0, 300);
+        speichern();
+      }
+      return;
+    }
     if (e.target.id === "pf-fach") {
       const ziel = document.getElementById("pf-themen");
       ziel.innerHTML = "<legend>Diese Themen kommen dran</legend>" + themenHaken(e.target.value);

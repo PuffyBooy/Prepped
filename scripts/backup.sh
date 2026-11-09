@@ -4,11 +4,12 @@
 #
 #   bash scripts/backup.sh
 #
-# - Erstellt eine Datei wie backups/sacrelernen-2026-11-05_0300.dump (pg_dump, komprimiert)
+# - Erstellt eine Datei wie backups/sacrelernen-2026-11-05_030000.dump (pg_dump, komprimiert)
+# - und dazu backups/mitschriften-2026-11-05_030000.tar.gz (hochgeladene Mitschriften)
 # - Löscht Backups, die älter als 14 Tage sind
 #
-# Gesichert wird nur die Datenbank (Accounts, Einstellungen, Statistik).
-# Die Lerninhalte liegen ja im Git und brauchen kein Backup hier.
+# Gesichert werden die Datenbank (Accounts, Einstellungen, Statistik, Wünsche, Chats …)
+# und die hochgeladenen Mitschriften. Die Lerninhalte liegen ja im Git.
 #
 # TÄGLICH AUTOMATISCH (cron), z. B. jede Nacht um 3:00 Uhr:
 #   1. crontab -e
@@ -36,7 +37,8 @@ POSTGRES_DB="$(grep -E '^POSTGRES_DB=' .env | cut -d= -f2- || true)"
 POSTGRES_USER="${POSTGRES_USER:-sacrelernen}"
 POSTGRES_DB="${POSTGRES_DB:-sacrelernen}"
 
-DATEI="$ORDNER/sacrelernen-$(date '+%Y-%m-%d_%H%M').dump"
+STEMPEL="$(date '+%Y-%m-%d_%H%M%S')"
+DATEI="$ORDNER/sacrelernen-$STEMPEL.dump"
 TEMP="$DATEI.unfertig"
 
 echo "[$(date '+%F %T')] Backup startet → $DATEI"
@@ -46,5 +48,14 @@ mv "$TEMP" "$DATEI"
 chmod 600 "$DATEI"
 echo "[$(date '+%F %T')] Fertig ($(du -h "$DATEI" | cut -f1))"
 
+# Hochgeladene Mitschriften (Ordner /app/uploads im App-Container)
+UPLOADS="$ORDNER/mitschriften-$STEMPEL.tar.gz"
+if docker compose exec -T app sh -c 'test -d /app/uploads' 2>/dev/null; then
+  docker compose exec -T app tar -C /app/uploads -czf - . > "$UPLOADS.unfertig"
+  mv "$UPLOADS.unfertig" "$UPLOADS"
+  chmod 600 "$UPLOADS"
+  echo "[$(date '+%F %T')] Mitschriften gesichert → $UPLOADS ($(du -h "$UPLOADS" | cut -f1))"
+fi
+
 # Alte Backups löschen
-find "$ORDNER" -name 'sacrelernen-*.dump' -type f -mtime +"$AUFBEWAHRUNG_TAGE" -print -delete | sed 's/^/Gelöscht (älter als 14 Tage): /'
+find "$ORDNER" \( -name 'sacrelernen-*.dump' -o -name 'mitschriften-*.tar.gz' \) -type f -mtime +"$AUFBEWAHRUNG_TAGE" -print -delete | sed 's/^/Gelöscht (älter als 14 Tage): /'

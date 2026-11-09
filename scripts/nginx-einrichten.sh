@@ -96,6 +96,9 @@ ${IPV6}
     proxy_set_header X-Forwarded-Host \$host;
     proxy_set_header Connection "";
 
+    # Mitschriften hochladen: bis 25 MB pro Datei (nginx erlaubt sonst nur 1 MB)
+    client_max_body_size 30m;
+
     location / {
         proxy_pass http://127.0.0.1:${APP_PORT};
     }

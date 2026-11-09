@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import MerkStern from "@/components/MerkStern";
 import ThemenRahmen from "@/components/ThemenRahmen";
 import Tutor from "@/components/Tutor";
 import { tageslimitLesen } from "@/lib/einstellungen";
@@ -8,7 +9,10 @@ import { bereichLesen, fachLesen } from "@/lib/inhalte";
 import { nutzerPflicht } from "@/lib/session";
 import { fragenHeute, tutorEinstellungen } from "@/lib/tutor";
 
-type Props = { params: Promise<{ fach: string; thema: string; bereich: string }> };
+type Props = {
+  params: Promise<{ fach: string; thema: string; bereich: string }>;
+  searchParams: Promise<{ chat?: string }>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { fach, thema, bereich } = await params;
@@ -20,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * Ein Bereich (z. B. Lernkarten): oben die Leiste mit Zurück-Knopf zum Thema,
  * darunter die HTML-Datei, rechts unten der KI-Tutor.
  */
-export default async function BereichSeite({ params }: Props) {
+export default async function BereichSeite({ params, searchParams }: Props) {
   const nutzer = await nutzerPflicht();
   const { fach: fachSlug, thema: themaSlug, bereich: bereichSlug } = await params;
   const fach = await fachLesen(fachSlug);
@@ -30,6 +34,8 @@ export default async function BereichSeite({ params }: Props) {
 
   const [limit, gestellt] = await Promise.all([tageslimitLesen(), fragenHeute(nutzer.id)]);
   const unsichtbar = !thema.sichtbar || !bereich.sichtbar;
+  // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
+  const startChat = Number.parseInt((await searchParams).chat ?? "", 10) || null;
 
   return (
     <main className="thema-layout">
@@ -45,6 +51,10 @@ export default async function BereichSeite({ params }: Props) {
             {unsichtbar && " · unsichtbar (nur Admin)"}
           </span>
         </div>
+        <MerkStern
+          klein
+          eintrag={{ id: bereich.id, titel: `${bereich.titel}: ${thema.titel}`, unter: fach.name, href: `/${fach.slug}/${thema.slug}/${bereich.slug}` }}
+        />
       </div>
       <ThemenRahmen src={`/api/inhalt/${fach.slug}/${thema.slug}/${bereich.slug}/index.html`} titel={bereich.titel} />
       <Tutor
@@ -53,6 +63,7 @@ export default async function BereichSeite({ params }: Props) {
         uebrigStart={Math.max(0, limit - gestellt)}
         limit={limit}
         eingerichtet={tutorEinstellungen.apiKeyVorhanden}
+        startChat={startChat}
       />
     </main>
   );

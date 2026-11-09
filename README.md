@@ -14,8 +14,17 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
   (oder per Datei `inhalte/<fach>/pruefungen.json`, siehe [NEUES-THEMA.md](NEUES-THEMA.md)).
 - **Probetest:** ein Bereich `probetest` im Thema (z. B. bei den Kohlenwasserstoffen), wie eine
   kleine Schularbeit mit Zeitlimit, Punkten, ungefährer Note und Lösungen. Läuft nur im Browser.
-- **Wunsch-Box:** Unter „Wünsche“ schreibt die Klasse rein, welcher Stoff noch fehlt, und drückt
-  „Ich auch“ bei anderen Wünschen. Der Admin sieht alles unter Admin → Wünsche.
+- **Klasse ▾** (oben in der Leiste):
+  - **Wünsche:** Die Klasse schreibt rein, welcher Stoff noch fehlt, und drückt „Ich auch“.
+  - **Fragen für den Lehrer:** sammeln, was man nicht versteht (auch direkt aus dem Tutor-Chat),
+    und in der nächsten Stunde mit „Herzeigen“ groß anzeigen. Danach als „geklärt“ abhaken.
+  - **Mitschrift hochladen:** Fotos, PDF, Word oder GoodNotes. Nur der Admin sieht sie
+    (Admin → Mitschriften), lädt sie herunter und baut daraus neue Seiten.
+- **KI-Tutor:** Gespräche werden gespeichert (nur für dich, Konto-Menü → „Meine Tutor-Chats“),
+  man kann ein **Foto vom Heft** mitschicken, sich **Übungsfragen** stellen lassen und im
+  Probetest bei falschen Antworten „**Erklär mir den Fehler**“ drücken.
+- **Formelsammlung** pro Fach (oben im Fach als Knopf 📐), **Lernkarten mit Karteikasten**
+  (falsche Karten kommen öfter dran) und ein **Merkzettel ⭐** für Themen und Bereiche.
 
 - Ohne Login sieht man nur **Login** und **Registrierung**.
 - Registrieren geht nur mit dem **Klassen-Code**, den der Admin festlegt.
@@ -49,10 +58,14 @@ SacreLernen/
 │   ├── pruefungen/       ← alle Prüfungen und die Seite einer Prüfung („Das kommt dran“)
 │   ├── suche/            ← Suche über Fächer, Themen, Prüfungen und Seitentexte
 │   ├── wuensche/         ← Wunsch-Box: Stoff wünschen, „Ich auch“, erledigte Wünsche
+│   ├── fragen/           ← Fragen für den Lehrer (mit großer „Herzeigen“-Ansicht)
+│   ├── mitschriften/     ← Mitschriften hochladen (nur der Admin sieht sie)
+│   ├── chats/            ← Meine Tutor-Chats (gespeicherte Gespräche, nur die eigenen)
+│   ├── merkzettel/       ← Merkzettel (liegt nur im Browser)
 │   ├── [fach]/[thema]/   ← Bereiche eines Themas als Kacheln
 │   ├── [fach]/[thema]/[bereich]/ ← die Seite eines Bereichs mit Kopfzeile und Tutor
-│   ├── admin/            ← Admin-Bereich (Statistik, Nutzer, Prüfungen, Wünsche, Themen, Klassen-Code)
-│   └── api/              ← Server-Routen: Login, Themen-Dateien, KI-Tutor
+│   ├── admin/            ← Admin-Bereich (Statistik, Nutzer, Prüfungen, Wünsche, Mitschriften, Themen, Klassen-Code)
+│   └── api/              ← Server-Routen: Login, Themen-Dateien, KI-Tutor, Mitschriften (Upload/Download)
 ├── components/           ← Bausteine: Kopfzeile, Tutor-Chat, Hell/Dunkel-Knopf …
 ├── lib/                  ← Logik: Datenbank, Login, Inhalte einlesen, Tutor
 ├── drizzle/              ← Datenbank-Migrationen (werden beim Deploy ausgeführt)
@@ -74,7 +87,10 @@ SacreLernen/
 | `pruefung` | Im Admin angelegte Prüfungen: Fach, Art, Titel, Datum, Themen, Notiz |
 | `wunsch`, `wunsch_stimme` | Stoff-Wünsche (Text, wofür, von wem, Status, Antwort des Admins) und die „Ich auch“-Stimmen |
 | `seitenaufruf` | Wer hat wann welches Thema geöffnet (Statistik) |
-| `tutor_frage` | Eine Zeile pro KI-Frage: wer, wann, welches Thema, wie viele Tokens (für Limit und Statistik). **Der Text der Fragen wird nicht gespeichert.** |
+| `tutor_frage` | Eine Zeile pro KI-Frage: wer, wann, welches Thema, wie viele Tokens (für Limit und Statistik), ohne Text. |
+| `tutor_chat`, `tutor_nachricht` | Gespeicherte Tutor-Gespräche. **Nur die Person selbst sieht sie** (nicht im Admin-Bereich), löschbar, nach 6 Monaten automatisch gelöscht. Fotos werden nie gespeichert. |
+| `lehrer_frage` | „Fragen für den Lehrer“: Text, Fach/Thema, offen/geklärt, von wem (nur Admin sieht Namen) |
+| `mitschrift` | Hochgeladene Mitschriften: Dateiname, Größe, Fach/Thema, Notiz, von wem, Status. Die Dateien selbst liegen im Docker-Volume `mitschriften`. |
 
 ---
 
@@ -269,6 +285,8 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 | Mitschüler hat Passwort vergessen | Admin-Bereich → Nutzer → „Passwort zurücksetzen“, das neue Passwort persönlich weitergeben |
 | Einstellungen ändern (Modell, API-Key …) | `nano .env`, danach `bash scripts/deploy.sh` |
 | Server-Updates | `sudo apt update && sudo apt upgrade -y`, ab und zu `sudo reboot` |
+| Mitschriften-Upload scheitert bei größeren Dateien („413“) | einmalig `sudo bash scripts/nginx-upload-groesse.sh` (nur bei nginx, das vor diesem Update eingerichtet wurde) |
+| Hochgeladene Mitschriften | Admin-Bereich → Mitschriften (herunterladen, „verarbeitet“ abhaken). Am Server liegen sie im Docker-Volume `mitschriften` |
 
 Die Container starten nach einem Neustart des Servers automatisch wieder.
 
@@ -295,7 +313,8 @@ wenn sie die `.env` neu anlegen.)
 bash scripts/backup.sh
 ```
 
-Das speichert die Datenbank (Accounts, Einstellungen, Statistik) als Datei in `backups/`.
+Das speichert die Datenbank (Accounts, Einstellungen, Statistik, Wünsche, Chats …) als Datei in
+`backups/` und die hochgeladenen Mitschriften als `backups/mitschriften-….tar.gz`.
 Backups, die älter als 14 Tage sind, werden dabei automatisch gelöscht. Die Lerninhalte
 brauchen kein Backup, die liegen ja im Git.
 
@@ -319,11 +338,12 @@ Ob es läuft, siehst du am nächsten Tag mit `ls -l backups/` und `cat backups/b
 **Wiederherstellen:**
 
 ```bash
-bash scripts/restore.sh backups/sacrelernen-2026-11-05_0300.dump
+bash scripts/restore.sh backups/sacrelernen-2026-11-05_030000.dump
 ```
 
 Ohne Dateiname zeigt das Skript alle vorhandenen Backups an. Vor dem Einspielen macht es zur
-Sicherheit noch ein Backup vom jetzigen Stand.
+Sicherheit noch ein Backup vom jetzigen Stand. Gibt es eine Mitschriften-Sicherung mit demselben
+Zeitstempel, wird die gleich mit eingespielt.
 
 ---
 
@@ -465,8 +485,18 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
 ## Datenschutz und Sicherheit
 
 - **Gespeichert wird:** Benutzername, Passwort-Hash, Zeitpunkt der Registrierung und des letzten
-  Logins, welche Themen wann geöffnet wurden, wie viele Tutor-Fragen pro Tag (ohne Inhalt).
-  Darauf weist die Registrierung hin. Dazu die Texte aus der **Wunsch-Box**: Der Admin sieht, von
+  Logins, welche Themen wann geöffnet wurden, wie viele Tutor-Fragen pro Tag.
+  Darauf weist die Registrierung hin.
+- **Tutor-Gespräche** werden gespeichert, damit man sie später nachlesen kann (Konto-Menü →
+  „Meine Tutor-Chats“). Sie sind nur für die Person selbst sichtbar, auch im Admin-Bereich
+  nicht. Jede und jeder kann sie löschen, nach 6 Monaten ohne neue Nachricht werden sie
+  automatisch gelöscht, und mit dem Account sowieso. Fotos gehen nur an Anthropic und werden
+  nirgends gespeichert. (Technisch kann jemand mit Zugriff auf die Datenbank sie lesen; das
+  ist nur der Server-Betreiber.)
+- **Fragen für den Lehrer** und **Mitschriften:** Die Klasse sieht bei Fragen keine Namen, der
+  Admin schon. Hochgeladene Mitschriften sieht nur der Admin. Ein gelöschter Account lässt
+  seine Fragen und Dateien ohne Namen zurück.
+- **Merkzettel und Lernkarten-Fortschritt** liegen nur im Browser (localStorage), nicht am Server. Dazu die Texte aus der **Wunsch-Box**: Der Admin sieht, von
   wem ein Wunsch ist, die anderen nur den Text. Wird ein Account gelöscht, bleibt sein Wunsch ohne
   Namen stehen. Ergebnisse von **Probetests** bleiben nur im Browser und kommen nie zum Server.
 - **Tutor-Fragen** gehen an Anthropic (USA). Im Chat steht deshalb der Hinweis, keine persönlichen

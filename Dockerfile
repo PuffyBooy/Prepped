@@ -37,6 +37,9 @@ COPY --from=bauen /app/drizzle ./drizzle
 COPY --from=bauen /app/scripts ./scripts
 COPY --from=bauen /app/lib ./lib
 
+# Ordner für hochgeladene Mitschriften (wird als Volume eingehängt und gehört "node")
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
+
 # Nicht als root laufen (den Benutzer "node" gibt es im Node-Image schon)
 USER node
 EXPOSE 3000

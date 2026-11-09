@@ -50,7 +50,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               slug: f.slug,
               name: f.name,
               symbol: f.symbol,
-              themen: f.themen.map((t) => ({ slug: t.slug, titel: t.titel })),
+              themen: f.themen.map((t) => ({
+                slug: t.slug,
+                titel: t.titel,
+                // Nachschlage-Seite mit nur einem Bereich: gleich dorthin
+                href: t.nachschlagen && t.bereiche.length === 1 ? `/${f.slug}/${t.slug}/${t.bereiche[0].slug}` : `/${f.slug}/${t.slug}`,
+                nachschlagen: t.nachschlagen,
+              })),
             }))}
             pruefungen={kommend.map((p) => ({
               id: p.id,
