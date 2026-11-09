@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genetik – Grundlagen und alte Tests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+/* Layout: Heftpapier wie bei Chemie; oben Grundlagen + Code-Sonnen-Werkzeug, darunter alle Blätter und Tests als Aufgabenkarten mit Lösungen */
+:root{
+  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
+  --accent:#1f7a68; --accent-soft:rgba(31,122,104,.11); --acc2:#e08a1e; --acc2-soft:rgba(224,138,30,.16);
+  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10);
+  --bA:#2a63d4; --bU:#c8402b; --bG:#21894b; --bC:#e08a1e;
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#4cc2a6; --accent-soft:rgba(76,194,166,.14); --acc2:#f2a649; --acc2-soft:rgba(242,166,73,.18);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13);
+  --bA:#78a6ff; --bU:#f07a65; --bG:#4cc283; --bC:#f2a649; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#4cc2a6; --accent-soft:rgba(76,194,166,.14); --acc2:#f2a649; --acc2-soft:rgba(242,166,73,.18);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13);
+  --bA:#78a6ff; --bU:#f07a65; --bG:#4cc283; --bC:#f2a649; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.wrap{max-width:880px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(32px,6vw,50px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,4vw,30px);font-weight:700}
+h3{font-size:18px;font-weight:700}
+p{margin:0;max-width:68ch}
+ul,ol{margin:0;padding-left:22px}
+.mono{font-family:var(--f-mono);font-size:.92em}
+.lead{color:var(--muted);font-size:18px;margin-top:10px}
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--line);margin-top:18px;padding-block:8px;overflow-x:auto;white-space:nowrap}
+nav.toc a{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;padding:4px 10px;border-radius:999px}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+section{display:grid;gap:14px;padding-block:40px 4px;scroll-margin-top:56px}
+.head{display:grid;gap:4px}
+.meta{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.card,.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;min-width:0}
+.q-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pts{font-family:var(--f-mono);font-size:13px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.cols>*{min-width:0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+.tbl{overflow-x:auto}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-display);font-size:14px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.flow .st{border:1.5px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:6px 10px;font-weight:700;font-size:15px}
+.flow .ar{color:var(--muted);font-size:13px;display:grid;justify-items:center;line-height:1.2}
+.flow .ar b{font-size:18px;color:var(--ink)}
+.figure{overflow-x:auto}
+.figure svg{display:block;width:100%;min-width:560px;height:auto}
+.svg-t{font-family:var(--f-body);font-size:13px;fill:var(--muted)}
+.svg-b{font-family:var(--f-display);font-weight:700;font-size:14px;fill:var(--ink)}
+.dna{stroke:var(--ink);stroke-width:3;fill:none}
+.box{fill:var(--card);stroke:var(--ink);stroke-width:1.5}
+.box.op{fill:var(--acc2-soft);stroke:var(--acc2)}
+.box.sg{fill:var(--accent-soft);stroke:var(--accent)}
+.rep{fill:var(--warn-soft);stroke:var(--warn);stroke-width:2}
+.lac{fill:var(--acc2);stroke:none}
+.pol{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+.arw{stroke:var(--muted);stroke-width:1.5;fill:none}
+.merke{border:1.5px solid var(--accent);background:var(--accent-soft);border-radius:12px;padding:12px 16px;display:grid;gap:6px}
+.note{border-left:3px solid var(--warn);padding:6px 12px;background:var(--warn-soft);border-radius:0 8px 8px 0;font-size:15px}
+.tip{border-left:3px solid var(--accent);padding:6px 12px;background:var(--accent-soft);border-radius:0 8px 8px 0;font-size:15px}
+details.sol{border-top:1px dashed var(--line);padding-top:10px}
+details.sol summary{cursor:pointer;color:var(--accent);font-weight:700;list-style:none}
+details.sol summary::-webkit-details-marker{display:none}
+details.sol summary::before{content:"▸ "}
+details.sol[open] summary::before{content:"▾ "}
+details.sol summary:focus-visible{outline:3px solid var(--accent-soft);border-radius:6px}
+.sol-body{display:grid;gap:8px;margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;font-size:15px;border-radius:999px;padding:7px 15px;cursor:pointer;border:1.5px solid var(--accent);background:var(--accent);color:var(--card)}
+button.ghost{background:transparent;color:var(--accent)}
+button:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+.fb{font-size:15px;font-weight:700}.fb.ok{color:var(--good)}.fb.no{color:var(--warn)}
+select,input.txt{font:inherit;font-size:15px;padding:6px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);max-width:100%}
+select:focus-visible,input.txt:focus-visible{outline:3px solid var(--accent-soft);border-color:var(--accent)}
+.match td select.right,.match td.right{background:var(--good-soft)}
+.match select.wrong{border-color:var(--warn);background:var(--warn-soft)}
+.match select.right{border-color:var(--good)}
+.kmtab input{accent-color:var(--accent);width:18px;height:18px}
+.kmtab td.c{text-align:center}
+.kmtab tr.right td{background:var(--good-soft)}
+.kmtab tr.wrong td{background:var(--warn-soft)}
+.self{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.self input{font:inherit;font-family:var(--f-mono);width:64px;padding:5px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);text-align:center}
+.sumbox{font-family:var(--f-display);font-weight:800;font-size:22px}
+.seq{font-family:var(--f-mono);font-size:15px;width:100%;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);resize:vertical;min-height:60px}
+.seq:focus-visible{outline:3px solid var(--accent-soft);border-color:var(--accent)}
+.codons{display:flex;flex-wrap:wrap;gap:6px}
+.cod{display:grid;justify-items:center;border:1.5px solid var(--line);border-radius:8px;padding:4px 6px;min-width:52px;font-family:var(--f-mono)}
+.cod .b{font-size:15px;font-weight:700;letter-spacing:.04em}
+.cod .a{font-size:13px;color:var(--muted)}
+.cod.start{border-color:var(--good);background:var(--good-soft)}
+.cod.stop{border-color:var(--warn);background:var(--warn-soft)}
+.cod.out{opacity:.45}
+.bA{color:var(--bA)}.bU{color:var(--bU)}.bG{color:var(--bG)}.bC{color:var(--bC)}
+.err{color:var(--warn);font-size:14px}
+footer{margin-top:44px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <h1>Biologie Genetik</h1>
+  <p class="lead">Alles aus den Wiederholungsblättern und alten Tests der 8E zu Genetik, Proteinbiosynthese, Mutationen und Epigenetik. Oben das Wichtigste kompakt, darunter jede Aufgabe mit geprüfter Lösung.</p>
+</header>
+<nav class="toc" aria-label="Abschnitte">
+  <a href="#grundlagen">Grundlagen</a><a href="#code">Code-Sonne</a><a href="#wh-genetik">Wiederholung Genetik</a><a href="#wh-mutationen">Wiederholung Mutationen</a><a href="#test23">Test 2023</a><a href="#test24">Test 2024</a><a href="#extra">Weitere Testaufgaben</a>
+</nav>
+
+<!-- ================= GRUNDLAGEN ================= -->
+<section id="grundlagen">
+  <div class="head"><h2>Grundlagen kompakt</h2></div>
+
+  <div class="card">
+    <h3>Vom Gen zum Protein</h3>
+    <div class="flow">
+      <span class="st">DNA (Gen)</span><span class="ar"><b>→</b>Transkription<br>RNA-Polymerase</span>
+      <span class="st">prä-mRNA</span><span class="ar"><b>→</b>Processing<br>Capping, Poly-A, Splicing</span>
+      <span class="st">reife mRNA</span><span class="ar"><b>→</b>Translation<br>Ribosom + tRNA</span>
+      <span class="st">Protein</span>
+    </div>
+    <p>Im Zellkern wird ein Gen in mRNA umgeschrieben, die mRNA wird „fertig gemacht“ und wandert ins Zytoplasma. Dort liest das Ribosom immer 3 Basen (ein <b>Codon</b>) und hängt die passende Aminosäure an. Start ist immer <b class="mono">AUG</b> (Met), Stopp ist <b class="mono">UAA, UAG oder UGA</b>.</p>
+  </div>
+
+  <div class="card">
+    <h3>Drei Arten von Mutationen</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Art</th><th>Was ist verändert?</th><th>Beispiele aus den Tests</th></tr></thead>
+      <tbody>
+        <tr><td><b>Genmutation</b></td><td>ein einzelnes Gen, oft nur eine Base (Punktmutation)</td><td>Sichelzellanämie, Mukoviszidose</td></tr>
+        <tr><td><b>Chromosomenmutation</b></td><td>Bau eines Chromosoms (Stück fehlt, verdoppelt, gedreht, versetzt)</td><td>Katzenschrei-Syndrom (Stück von Chromosom 5 fehlt)</td></tr>
+        <tr><td><b>Genommutation</b></td><td>Anzahl der Chromosomen</td><td>Trisomie 21, Trisomie 13, Klinefelter (XXY), Turner (X0)</td></tr>
+      </tbody>
+    </table></div>
+    <div class="tip">Merksatz vom Kleinen zum Großen: Gen (Buchstabe) → Chromosom (Seite) → Genom (Anzahl der Seiten).</div>
+  </div>
+
+  <div class="card">
+    <h3>Punktmutationen: was mit dem Protein passiert</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Name</th><th>Was passiert</th><th>Beispiel (mRNA)</th><th>Folge</th></tr></thead>
+      <tbody>
+        <tr><td><b>stumm / neutral</b></td><td>Base getauscht, gleiche Aminosäure</td><td class="mono">AAG → AAA (Lys → Lys)</td><td>keine</td></tr>
+        <tr><td><b>Missense</b></td><td>Base getauscht, andere Aminosäure</td><td class="mono">AAG → AGG (Lys → Arg)</td><td>Protein verändert, z. B. Sichelzellanämie</td></tr>
+        <tr><td><b>Nonsense</b></td><td>Base getauscht, Stopp-Codon entsteht</td><td class="mono">AAG → UAG (Lys → Stopp)</td><td>Protein zu kurz</td></tr>
+        <tr><td><b>Frameshift</b></td><td>Base eingefügt oder gelöscht, Leseraster verschoben</td><td class="mono">AUG AAG UUU → AUG AAU UU…</td><td>ab dort alles falsch</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="cols">
+    <div class="card"><h3>Somatisch oder Keimbahn?</h3>
+      <p><b>Somatische Mutation:</b> in einer Körperzelle. Wird bei jeder Zellteilung an die Tochterzellen weitergegeben, aber nicht an die Kinder. Beispiel: Hautkrebs durch UV.</p>
+      <p><b>Keimbahnmutation:</b> in Ei- oder Spermienzellen. Betrifft meist nicht die Person selbst, sondern zeigt sich erst bei den Nachkommen. Wichtig für die Evolution.</p></div>
+    <div class="card"><h3>Epigenetik</h3>
+      <p>Die DNA-Sequenz bleibt gleich, aber Gene werden <b>an- oder abgeschaltet</b>. Wichtigster Schalter: <b>Methylierung</b>. Methylgruppen auf der DNA schalten ein Gen ab. Ernährung, Stress, Sport oder Gifte wie BPA verändern dieses Muster, und manches davon kann an Nachkommen weitergegeben werden.</p></div>
+  </div>
+
+  <div class="card">
+    <h3>Lac-Operon: wie Bakterien Laktose „bemerken“</h3>
+    <div class="figure"><svg viewBox="0 0 760 290" role="img" aria-label="Lac-Operon ohne und mit Laktose">
+      <text class="svg-b" x="20" y="22">Ohne Laktose: Gene AUS</text>
+      <line class="dna" x1="20" y1="80" x2="740" y2="80"/>
+      <rect class="box" x="30" y="64" width="110" height="32" rx="6"/><text class="svg-b" x="85" y="85" text-anchor="middle">Regulatorgen</text>
+      <rect class="box" x="230" y="64" width="90" height="32" rx="6"/><text class="svg-b" x="275" y="85" text-anchor="middle">Promotor</text>
+      <rect class="box op" x="325" y="64" width="90" height="32" rx="6"/><text class="svg-b" x="370" y="85" text-anchor="middle">Operator</text>
+      <rect class="box sg" x="420" y="64" width="310" height="32" rx="6"/><text class="svg-b" x="575" y="85" text-anchor="middle">Strukturgene (lacZ, lacY, lacA)</text>
+      <path class="arw" d="M85 98 V120"/><path class="rep" d="M345 112 h50 l-6 20 h-38 z"/><text class="svg-t" x="370" y="152" text-anchor="middle">Repressor sitzt auf dem Operator</text>
+      <ellipse class="pol" cx="200" cy="80" rx="26" ry="20"/><text class="svg-t" x="200" y="120" text-anchor="middle">RNA-Polymerase</text><text class="svg-t" x="200" y="134" text-anchor="middle">kommt nicht vorbei</text>
+      <text class="svg-t" x="85" y="136" text-anchor="middle">bildet Repressor</text>
+      <text class="svg-b" x="20" y="186">Mit Laktose: Gene AN</text>
+      <line class="dna" x1="20" y1="230" x2="740" y2="230"/>
+      <rect class="box" x="30" y="214" width="110" height="32" rx="6"/><text class="svg-b" x="85" y="235" text-anchor="middle">Regulatorgen</text>
+      <rect class="box" x="230" y="214" width="90" height="32" rx="6"/><text class="svg-b" x="275" y="235" text-anchor="middle">Promotor</text>
+      <rect class="box op" x="325" y="214" width="90" height="32" rx="6"/><text class="svg-b" x="370" y="235" text-anchor="middle">Operator</text>
+      <rect class="box sg" x="420" y="214" width="310" height="32" rx="6"/><text class="svg-b" x="575" y="235" text-anchor="middle">Strukturgene werden abgelesen</text>
+      <path class="rep" d="M250 256 h50 l-6 20 h-38 z"/><circle class="lac" cx="275" cy="262" r="6"/><text class="svg-t" x="160" y="280" text-anchor="middle">Laktose hält Repressor fest</text>
+      <ellipse class="pol" cx="470" cy="190" rx="26" ry="16"/><path class="arw" d="M500 190 H600"/><text class="svg-t" x="610" y="194">mRNA → Enzyme</text>
+    </svg></div>
+    <ol>
+      <li><b>Ohne Laktose:</b> Das Regulatorgen bildet den Repressor. Er setzt sich auf den Operator, die RNA-Polymerase kommt nicht durch, die Strukturgene bleiben aus.</li>
+      <li><b>Mit Laktose:</b> Laktose bindet an den Repressor und verändert seine Form. Er löst sich vom Operator, die Strukturgene werden abgelesen.</li>
+      <li>Die Enzyme (v. a. <b>β-Galactosidase</b>) spalten Laktose in Glucose und Galactose. Ist die Laktose verbraucht, setzt sich der Repressor wieder drauf.</li>
+    </ol>
+    <div class="tip">Das heißt <b>Substratinduktion</b>: Das Substrat (Laktose) schaltet die Gene für seinen eigenen Abbau ein.</div>
+  </div>
+</section>
+
+<!-- ================= CODE-SONNE ================= -->
+<section id="code">
+  <div class="head"><h2>Code-Sonnen-Werkzeug</h2><span class="meta">zum Nachprüfen deiner Translation</span></div>
+  <div class="card">
+    <p>Gib eine mRNA ein. Das Werkzeug sucht das erste <b class="mono">AUG</b> und übersetzt bis zum Stopp-Codon. Löse die Aufgabe zuerst selbst mit der Code-Sonne (von innen nach außen lesen), dann vergleichen.</p>
+    <label for="seq" class="meta">mRNA (A, U, G, C)</label>
+    <textarea id="seq" class="seq" spellcheck="false">UUUCCAUGCCGGAAUCCUGGAACAGAUGUUCCUUUUGAUUUCGA</textarea>
+    <div class="row"><button type="button" id="tr">Übersetzen</button><button type="button" class="ghost" id="tr23">Beispiel Test 2023</button><span class="err" id="trErr" aria-live="polite"></span></div>
+    <div class="codons" id="codons"></div>
+    <p class="mono" id="protein"></p>
+  </div>
+</section>
+
+<!-- ================= WIEDERHOLUNG GENETIK ================= -->
+<section id="wh-genetik">
+  <div class="head"><h2>Wiederholung Genetik</h2><span class="meta">Arbeitsblatt</span></div>
+
+  <article class="q">
+    <div class="q-top"><h3>1) Nenne den passenden Begriff!</h3></div>
+    <div class="tbl"><table class="match">
+      <tbody>
+        <tr><td>Variation eines Gens</td><td><input class="txt" data-ans="allel" aria-label="Begriff"></td></tr>
+        <tr><td>Die Basenpaare in der DNA sind zueinander …</td><td><input class="txt" data-ans="komplementär|komplementaer" aria-label="Begriff"></td></tr>
+        <tr><td>Inaktives X-Chromosom der Frau</td><td><input class="txt" data-ans="barr|barrkörperchen|barr-körperchen" aria-label="Begriff"></td></tr>
+        <tr><td>Geordnete Darstellung aller Chromosomen einer Zelle</td><td><input class="txt" data-ans="karyogramm" aria-label="Begriff"></td></tr>
+      </tbody>
+    </table></div>
+    <div class="row"><button type="button" class="chk-txt">Prüfen</button><span class="fb" aria-live="polite"></span></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>Allel</b> · <b>komplementär</b> (A–T, G–C) · <b>Barr-Körperchen</b> · <b>Karyogramm</b></p>
+      <div class="note">Auf dem ausgefüllten Blatt steht bei „Variation eines Gens“ DNA. Das ist falsch: Ein Allel ist eine Version desselben Gens, z. B. für Blutgruppe A oder B.</div>
+    </div></details>
+  </article>
+
+  <article class="q">
+    <div class="q-top"><h3>2) Unterscheide folgende Begriffe</h3></div>
+    <p>Homozygot und heterozygot · Plastid und Plasmid · Centromer und Telomer</p>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <div class="tbl"><table><tbody>
+        <tr><td><b>homozygot</b></td><td>reinerbig: zwei gleiche Allele (AA oder aa)</td></tr>
+        <tr><td><b>heterozygot</b></td><td>mischerbig: zwei verschiedene Allele (Aa)</td></tr>
+        <tr><td><b>Plastid</b></td><td>Zellorganell bei Pflanzen mit eigener DNA, z. B. Chloroplast</td></tr>
+        <tr><td><b>Plasmid</b></td><td>kleiner, ringförmiger DNA-Ring in Bakterien, z. B. mit Antibiotika-Resistenz; Werkzeug in der Gentechnik</td></tr>
+        <tr><td><b>Centromer</b></td><td>Einschnürung des Chromosoms, hält die beiden Schwesterchromatiden zusammen, hier setzen die Spindelfasern an</td></tr>
+        <tr><td><b>Telomer</b></td><td>Enden der Chromosomen, Schutzkappen; werden bei jeder Zellteilung kürzer</td></tr>
+      </tbody></table></div>
+      <div class="tip">Eselsbrücke: Plas<b>t</b>id = Pflanze mit Chloroplas<b>t</b>, Plas<b>m</b>id = Mikrobe.</div>
+    </div></details>
+  </article>
+
+  <article class="q">
+    <div class="q-top"><h3>3) Nenne 2 Proteine deines Körpers, erkläre die Funktion und nenne die passende Struktur</h3></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <div class="tbl"><table><thead><tr><th>Protein</th><th>Funktion</th><th>Struktur</th></tr></thead><tbody>
+        <tr><td>Hämoglobin</td><td>transportiert Sauerstoff im Blut</td><td>Quartärstruktur aus 4 Untereinheiten</td></tr>
+        <tr><td>Kollagen</td><td>Festigkeit von Haut, Sehnen, Knochen</td><td>Faserprotein, drei Ketten zur Tripelhelix verdreht</td></tr>
+        <tr><td>Keratin</td><td>Haare, Nägel</td><td>Faserprotein mit α-Helix (Sekundärstruktur)</td></tr>
+        <tr><td>Enzyme, z. B. Amylase</td><td>baut Stärke ab</td><td>Tertiärstruktur mit aktivem Zentrum (Schlüssel-Schloss)</td></tr>
+        <tr><td>Antikörper</td><td>erkennen Krankheitserreger</td><td>Quartärstruktur, Y-Form aus 4 Ketten</td></tr>
+      </tbody></table></div>
+      <p>Zwei davon mit Funktion und Struktur reichen.</p>
+    </div></details>
+  </article>
+
+  <article class="q">
+    <div class="q-top"><h3>4) Film: Epigenetik</h3></div>
+    <p>Unsere Gene sind nicht starr. Durch Ernährung, Verhalten, Stress oder Sport können Gene ein- oder ausgeschaltet werden. Erkläre das Experiment im Film, wie Sport die Genaktivität verändert. „Erworbene Eigenschaften können an die nächste Generation weitergegeben werden.“ Erkläre diese Kernaussage an einem Beispiel.</p>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>Sport:</b> Bei Sport werden Methylgruppen an bestimmten Genen im Muskel entfernt oder angehängt. Gene für Energiestoffwechsel und Muskelaufbau werden dadurch aktiver. Bekanntes Experiment dazu: Versuchspersonen trainieren drei Monate lang nur <b>ein Bein</b>, das andere bleibt untrainiert. Danach vergleicht man Muskelproben beider Beine derselben Person. Im trainierten Bein hat sich das Methylierungsmuster vieler Gene verändert, die DNA-Sequenz aber nicht.</p>
+      <div class="note">Den Film kenne ich nicht. Wenn darin ein anderes Experiment gezeigt wurde, beschreib das. Der Kern bleibt gleich: gleiche DNA, andere Methylierung, andere Genaktivität.</div>
+      <p><b>Weitergabe an Nachkommen</b>, zwei gute Beispiele:</p>
+      <ul>
+        <li><b>Agouti-Mäuse:</b> Was die Mutter in der Schwangerschaft frisst, bestimmt die Methylierung des Agouti-Gens bei den Jungen. Methylreiches Futter → Gen aus → braune, schlanke Junge. Ohne genug Methylgruppen (oder mit BPA) → Gen an → gelbe, dicke, krankheitsanfällige Junge.</li>
+        <li><b>Niederländischer Hungerwinter 1944/45:</b> Kinder von Müttern, die in der Schwangerschaft gehungert hatten, hatten später öfter Übergewicht und Diabetes. Die Ursache sind veränderte Methylierungsmuster.</li>
+      </ul>
+      <div class="note">„Die dicke gelbe Maus hat auch dicke Kinder bekommen“ reicht als Antwort nicht. Es fehlt das Wort Methylierung und dass die DNA-Sequenz gleich bleibt.</div>
+    </div></details>
+  </article>
+</section>
+
+<!-- ================= WIEDERHOLUNG MUTATIONEN ================= -->
+<section id="wh-mutationen">
+  <div class="head"><h2>Mutationen – Wiederholung</h2><span class="meta">Arbeitsblatt</span></div>
+
+  <article class="q">
+    <div class="q-top"><h3>1) Erkläre den Unterschied zwischen Apoptose und Nekrose!</h3></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>Apoptose</b> = programmierter, kontrollierter Zelltod. Die Zelle baut sich geordnet selbst ab, ohne Entzündung. Passiert z. B., wenn der Kontrollmechanismus zu große DNA-Schäden feststellt, damit sich die kaputte Zelle nicht mehr teilt.</p>
+      <p><b>Nekrose</b> = unkontrolliertes Absterben durch äußere Schäden (Verletzung, Gift, Sauerstoffmangel). Die Zelle platzt, es entsteht eine Entzündung.</p>
+    </div></details>
+  </article>
+
+  <article class="q">
+    <div class="q-top"><h3>2) Nenne je zwei Beispiele für chemische, physikalische und biologische Mutagene</h3></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <div class="tbl"><table><tbody>
+        <tr><td><b>chemisch</b></td><td>Senfgas, salpetrige Säure, Benzpyren (Tabakrauch), manche Pestizide</td></tr>
+        <tr><td><b>physikalisch</b></td><td>UV-Strahlung, Röntgenstrahlung, radioaktive Strahlung</td></tr>
+        <tr><td><b>biologisch</b></td><td>Viren (HPV, Epstein-Barr-Virus), Bakterien (Helicobacter pylori)</td></tr>
+      </tbody></table></div>
+    </div></details>
+  </article>
+
+  <article class="q">
+    <div class="q-top"><h3>3) Nenne die Ursache für Genommutationen</h3></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>Non-Disjunction</b> = Fehlverteilung der Chromosomen bei der Meiose. Homologe Chromosomen (Meiose I) oder Schwesterchromatiden (Meiose II) trennen sich nicht. Eine Keimzelle bekommt dann 24, die andere 22 Chromosomen. Nach der Befruchtung entstehen <b>47</b> (Trisomie) oder <b>45</b> Chromosomen (Monosomie).</p>
+    </div></details>
+  </article>
+
+  <article class="q">
+    <div class="q-top"><h3>4) Analysiere die Karyogramme</h3></div>
+    <p>Links: Karyogramm mit X und Y und einem dreifachen Chromosom 13. Rechts: Karyogramm mit nur einem X und keinem Y.</p>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>Links:</b> Trisomie 13 (Pätau-Syndrom), männlich (XY), 47 Chromosomen.</p>
+      <p><b>Rechts:</b> Monosomie X = <b>Turner-Syndrom</b> (45, X0), weiblich. Ein „Y0“ ohne X wäre nicht lebensfähig, weil auf dem X lebenswichtige Gene liegen.</p>
+      <div class="tip">So gehst du vor: Paare durchzählen, auffällige Nummer suchen, dann Geschlechtschromosomen anschauen und die Gesamtzahl angeben.</div>
+    </div></details>
+  </article>
+
+  <article class="q">
+    <div class="q-top"><h3>5) Nenne die Form der Genmutation (Nummer 1 ist das Original)</h3></div>
+    <div class="tbl"><table class="match">
+      <thead><tr><th></th><th>DNA</th><th>mRNA</th><th>Protein</th><th>Form</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td class="mono">TTC</td><td class="mono">AAG</td><td>Lys</td><td>Original</td></tr>
+        <tr><td>2</td><td class="mono">TTT</td><td class="mono">AAA</td><td>Lys</td><td><select data-ans="stumm" aria-label="Form 2"><option value="">wählen</option><option value="stumm">stumm/neutral</option><option value="missense">Missense</option><option value="nonsense">Nonsense</option><option value="frameshift">Frameshift</option></select></td></tr>
+        <tr><td>3</td><td class="mono">ATC</td><td class="mono">UAG</td><td>STOP</td><td><select data-ans="nonsense" aria-label="Form 3"><option value="">wählen</option><option value="stumm">stumm/neutral</option><option value="missense">Missense</option><option value="nonsense">Nonsense</option><option value="frameshift">Frameshift</option></select></td></tr>
+        <tr><td>4</td><td class="mono">TCC</td><td class="mono">AGG</td><td>Arg</td><td><select data-ans="missense" aria-label="Form 4"><option value="">wählen</option><option value="stumm">stumm/neutral</option><option value="missense">Missense</option><option value="nonsense">Nonsense</option><option value="frameshift">Frameshift</option></select></td></tr>
+      </tbody>
+    </table></div>
+    <div class="row"><button type="button" class="chk-sel">Prüfen</button><span class="fb" aria-live="polite"></span></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p>2 = <b>stumme (neutrale) Mutation</b>: Base geändert, Aminosäure bleibt Lys. 3 = <b>Nonsense</b>: Stopp-Codon. 4 = <b>Missense</b>: andere Aminosäure (Arg statt Lys), so wie bei der Sichelzellanämie.</p>
+    </div></details>
+  </article>
+</section>
+
+<!-- ================= TEST 2023 ================= -->
+<section id="test23" data-sum>
+  <div class="head"><h2>Biologietest 8E</h2><span class="meta">21.12.2023 · 10 Punkte</span></div>
+
+  <article class="q">
+    <div class="q-top"><h3>1) Zu welchem Mutationstyp gehören folgende Krankheiten?</h3><span class="pts">3 P</span></div>
+    <div class="tbl"><table class="match"><tbody>
+      <tr><td>Trisomie 21</td><td><select data-ans="genom" aria-label="Trisomie 21"><option value="">wählen</option><option value="gen">Genmutation</option><option value="chrom">Chromosomenmutation</option><option value="genom">Genommutation</option></select></td></tr>
+      <tr><td>Mukoviszidose</td><td><select data-ans="gen" aria-label="Mukoviszidose"><option value="">wählen</option><option value="gen">Genmutation</option><option value="chrom">Chromosomenmutation</option><option value="genom">Genommutation</option></select></td></tr>
+      <tr><td>Katzenschrei-Syndrom</td><td><select data-ans="chrom" aria-label="Katzenschrei-Syndrom"><option value="">wählen</option><option value="gen">Genmutation</option><option value="chrom">Chromosomenmutation</option><option value="genom">Genommutation</option></select></td></tr>
+      <tr><td>Klinefelter-Syndrom</td><td><select data-ans="genom" aria-label="Klinefelter-Syndrom"><option value="">wählen</option><option value="gen">Genmutation</option><option value="chrom">Chromosomenmutation</option><option value="genom">Genommutation</option></select></td></tr>
+      <tr><td>Sichelzellenkrankheit</td><td><select data-ans="gen" aria-label="Sichelzellenkrankheit"><option value="">wählen</option><option value="gen">Genmutation</option><option value="chrom">Chromosomenmutation</option><option value="genom">Genommutation</option></select></td></tr>
+      <tr><td>Turner-Syndrom</td><td><select data-ans="genom" aria-label="Turner-Syndrom"><option value="">wählen</option><option value="gen">Genmutation</option><option value="chrom">Chromosomenmutation</option><option value="genom">Genommutation</option></select></td></tr>
+    </tbody></table></div>
+    <div class="row"><button type="button" class="chk-sel">Prüfen</button><span class="fb" aria-live="polite"></span></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p>Genommutation: Trisomie 21, Klinefelter (XXY), Turner (X0). Genmutation: Mukoviszidose, Sichelzellenkrankheit. Chromosomenmutation: Katzenschrei-Syndrom (Stück von Chromosom 5 fehlt).</p>
+      <div class="note">Im Original wurden hier Punkte verloren: Mukoviszidose ist <b>keine</b> Genommutation, und Klinefelter ist <b>keine</b> Chromosomenmutation. Bei falscher Chromosomen<b>anzahl</b> ist es immer eine Genommutation.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="3" step="0.5" inputmode="decimal"> / 3</label>
+  </article>
+
+  <article class="q">
+    <div class="q-top"><h3>2) Wandle die mRNA-Basensequenz um</h3><span class="pts">3 P</span></div>
+    <p>Die ursprüngliche Basensequenz einer mRNA lautet: <b class="mono">… AUG AAG UUU GGC …</b> (Met – Lys – Phe – Gly). Wandle sie um in eine Substitution mit einer Nonsense-Mutation, eine Substitution mit einer neutralen Mutation und eine Deletion mit einer Frameshift-Mutation.</p>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <div class="tbl"><table><tbody>
+        <tr><td>Nonsense</td><td class="mono">AUG <b>U</b>AG UUU GGC</td><td>Met – Stopp</td></tr>
+        <tr><td>neutral</td><td class="mono">AUG AAG UU<b>C</b> GGC</td><td>Met – Lys – Phe – Gly (UUC ist auch Phe)</td></tr>
+        <tr><td>Frameshift (Deletion)</td><td class="mono">AUG AAU UUG GC…</td><td>Met – Asn – Leu … (G gelöscht)</td></tr>
+      </tbody></table></div>
+      <div class="tip">Für neutral eignet sich fast immer die 3. Base eines Codons, weil die Code-Sonne dort am häufigsten dieselbe Aminosäure hat. Mit dem Werkzeug oben kannst du deine Varianten prüfen.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="3" step="0.5" inputmode="decimal"> / 3</label>
+  </article>
+
+  <article class="q">
+    <div class="q-top"><h3>3) Laktoseintoleranz und Genregulation</h3><span class="pts">4 P</span></div>
+    <p>Im Darm eines Menschen mit Laktoseintoleranz soll Laktose verwertet werden. Nenne die Bakterien, die an diesem Prozess beteiligt sind. Beschreibe den Prozess der Genregulation mit Hilfe einer Skizze.</p>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>Bakterien:</b> Darmbakterien, vor allem <b>Escherichia coli</b>. Weil der Mensch zu wenig Laktase hat, gelangt die Laktose in den Dickdarm. Dort bauen die Bakterien sie ab, dabei entstehen Gase und Beschwerden.</p>
+      <p><b>Genregulation:</b> das <b>Lac-Operon</b>, siehe die Skizze in den Grundlagen. Die Skizze braucht: Regulatorgen, Repressor, Promotor, Operator, Strukturgene, RNA-Polymerase und Laktose. Dazu die zwei Fälle ohne und mit Laktose beschreiben.</p>
+      <div class="note">Typischer Fehler aus dem Original: „Es wird keine Laktase produziert.“ Laktase ist das Enzym des <b>Menschen</b>. Das Bakterium bildet beim Lac-Operon <b>β-Galactosidase</b>. Und die Antwort muss erklären, was die Laktose mit dem Repressor macht.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="4" step="0.5" inputmode="decimal"> / 4</label>
+  </article>
+  <p class="sumbox">Summe: <span class="sum">0</span> / 10 P</p>
+</section>
+
+<!-- ================= TEST 2024 ================= -->
+<section id="test24" data-sum>
+  <div class="head"><h2>Biologietest 8E</h2><span class="meta">10.12.2024 · 7 Punkte</span></div>
+
+  <article class="q">
+    <div class="q-top"><h3>1) Nenne und beschreibe die Vorgänge bei der RNA-Reifung (RNA-Processing)</h3><span class="pts">4 P</span></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <ul>
+        <li><b>Capping:</b> Am 5'-Ende wird eine „Kappe“ aus einem veränderten (methylierten) Guanin-Nukleotid angehängt.</li>
+        <li><b>Polyadenylierung:</b> Am 3'-Ende wird ein Poly-A-Schwanz aus vielen Adenin-Nukleotiden angehängt.</li>
+        <li>Kappe und Schwanz schützen die mRNA im Zytoplasma vor dem Abbau durch Enzyme und helfen beim Start der Translation.</li>
+        <li><b>Splicing:</b> Die <b>Introns</b> (nicht codierende Abschnitte) werden herausgeschnitten, die <b>Exons</b> (codierende Abschnitte) werden zusammengefügt.</li>
+      </ul>
+      <div class="note">Achtung bei den Begriffen: Es heißt Exons, nicht „Extrons“. Und nicht die Exons werden herausgeschnitten, sondern die Introns. Merkhilfe: <b>In</b>trons bleiben <b>in</b> der Zelle zurück, <b>Ex</b>ons werden <b>ex</b>primiert.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="4" step="0.5" inputmode="decimal"> / 4</label>
+  </article>
+
+  <article class="q">
+    <div class="q-top"><h3>2) Nenne die Aufgabe dieser Enzyme bei der Proteinbiosynthese</h3><span class="pts">2 P</span></div>
+    <p>RNA-Polymerase · Aminoacyl-tRNA-Synthetase</p>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>RNA-Polymerase:</b> baut bei der Transkription die mRNA komplementär zum codogenen Strang der DNA auf.</p>
+      <p><b>Aminoacyl-tRNA-Synthetase:</b> „belädt“ jede tRNA mit der passenden Aminosäure, also die, die zu ihrem Anticodon gehört.</p>
+      <div class="note">Sie verbindet die tRNA mit der Aminosäure, nicht „ein Nukleotid der tRNA“.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="2" step="0.5" inputmode="decimal"> / 2</label>
+  </article>
+
+  <article class="q">
+    <div class="q-top"><h3>3) Suche Start- und Stoppcodon und translatiere die mRNA</h3><span class="pts">1 P</span></div>
+    <p class="mono" style="overflow-wrap:anywhere">UUUCCAUGCCGGAAUCCUGGAACAGAUGUUCCUUUUGAUUUCGA</p>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p class="mono" style="overflow-wrap:anywhere">UUUCC <b>AUG</b> CCG GAA UCC UGG AAC AGA UGU UCC UUU <b>UGA</b> UUUCGA</p>
+      <p><b>Met – Pro – Glu – Ser – Trp – Asn – Arg – Cys – Ser – Phe – Stopp</b></p>
+      <div class="tip">Vor dem AUG wird nichts übersetzt. Nach dem ersten AUG immer in Dreiergruppen weiterlesen, bis ein Stopp kommt (UAA, UAG, UGA).</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="1" step="0.5" inputmode="decimal"> / 1</label>
+  </article>
+  <p class="sumbox">Summe: <span class="sum">0</span> / 7 P</p>
+</section>
+
+<!-- ================= WEITERE AUFGABEN ================= -->
+<section id="extra" data-sum>
+  <div class="head"><h2>Weitere Testaufgaben</h2><span class="meta">Biologietest 8E, Seite 2 · 13 Punkte</span></div>
+
+  <article class="q">
+    <div class="q-top"><h3>4) Erkläre die Begriffe und nenne je ein Beispiel</h3><span class="pts">6 P</span></div>
+    <p>Monogenie · Polygenie · Trisomie · Triploidie</p>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <div class="tbl"><table><tbody>
+        <tr><td><b>Monogenie</b></td><td>1 Gen bestimmt 1 Merkmal</td><td>Blutgruppe, angewachsene oder freie Ohrläppchen</td></tr>
+        <tr><td><b>Polygenie</b></td><td>mehrere Gene bestimmen 1 Merkmal</td><td>Hautfarbe, Körpergröße, Augenfarbe (additiv); Genwirkkette, z. B. Melaninbildung (komplementär)</td></tr>
+        <tr><td><b>Trisomie</b></td><td>ein Chromosom ist dreimal statt zweimal vorhanden</td><td>Trisomie 21 (Down-Syndrom)</td></tr>
+        <tr><td><b>Triploidie</b></td><td>der ganze Chromosomensatz ist dreifach (3n)</td><td>Bananen, kernlose Wassermelonen</td></tr>
+      </tbody></table></div>
+      <div class="note">„Weizen“ als Beispiel für Triploidie ist falsch: Brotweizen ist <b>hexaploid</b> (6n). Und Phenylketonurie entsteht durch ein einziges defektes Gen; sie passt nur über die Genwirkkette zur Polygenie.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="6" step="0.5" inputmode="decimal"> / 6</label>
+  </article>
+
+  <article class="q">
+    <div class="q-top"><h3>5) Agouti-Mäuse und Epigenetik</h3><span class="pts">4 P</span></div>
+    <p>Die Mäuse sind genetisch ident, doch phänotypisch verschieden (Maus 1: gelb und dick, Maus 2: braun und schlank). Begründe, wie sich hier die Epigenetik auswirkt. Diskutiere die Rolle von BPA (Plastik) und den möglichen Einfluss auf die Mäuse.</p>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>Maus 1 (gelb, dick):</b> Das Agouti-Gen ist <b>unmethyliert</b> und damit aktiv. Folge: gelbes Fell, Fettleibigkeit, höheres Risiko für Diabetes und Krebs.</p>
+      <p><b>Maus 2 (braun, schlank):</b> Das Agouti-Gen ist <b>methyliert</b> und damit abgeschaltet. Die Maus ist gesund.</p>
+      <p><b>BPA:</b> Der Plastik-Inhaltsstoff Bisphenol A im Futter der <b>Mutter</b> während der Schwangerschaft senkt die Methylierung, dadurch gibt es mehr gelbe, dicke Junge. Bekommt die Mutter zusätzlich methylreiches Futter (Folsäure, Vitamin B12), wird der BPA-Effekt ausgeglichen und die Jungen bleiben braun und gesund.</p>
+      <div class="tip">Kernaussage: gleiche DNA, aber anderes Methylierungsmuster, deshalb anderer Phänotyp. Die Umwelt der Mutter wirkt auf die Gene der Kinder.</div>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="4" step="0.5" inputmode="decimal"> / 4</label>
+  </article>
+
+  <article class="q">
+    <div class="q-top"><h3>6) Somatische Mutation (SM) oder Keimbahnmutation (KM)?</h3><span class="pts">3 P</span></div>
+    <div class="tbl"><table class="kmtab"><thead><tr><th>Aussage</th><th>SM</th><th>KM</th></tr></thead><tbody>
+      <tr data-ans="km"><td>Solche Mutationen sind für die Evolution äußerst wichtig.</td><td class="c"><input type="radio" name="km1" value="sm" aria-label="SM"></td><td class="c"><input type="radio" name="km1" value="km" aria-label="KM"></td></tr>
+      <tr data-ans="km"><td>Bei dieser Mutation sind Zellen betroffen, die für die Fortpflanzung wichtig sind.</td><td class="c"><input type="radio" name="km2" value="sm" aria-label="SM"></td><td class="c"><input type="radio" name="km2" value="km" aria-label="KM"></td></tr>
+      <tr data-ans="km"><td>Diese Mutationen haben zumeist keine Auswirkungen auf den Organismus, in dem sie entstanden sind.</td><td class="c"><input type="radio" name="km3" value="sm" aria-label="SM"></td><td class="c"><input type="radio" name="km3" value="km" aria-label="KM"></td></tr>
+      <tr data-ans="sm"><td>Hautkrebs</td><td class="c"><input type="radio" name="km4" value="sm" aria-label="SM"></td><td class="c"><input type="radio" name="km4" value="km" aria-label="KM"></td></tr>
+      <tr data-ans="km"><td>Die Auswirkungen zeigen sich erst in der nächsten Generation.</td><td class="c"><input type="radio" name="km5" value="sm" aria-label="SM"></td><td class="c"><input type="radio" name="km5" value="km" aria-label="KM"></td></tr>
+      <tr data-ans="sm"><td>Eine Mutation betrifft anfangs nur eine Zelle, sie wird jedoch bei jeder Zellteilung an die folgenden Zellgenerationen weitergegeben.</td><td class="c"><input type="radio" name="km6" value="sm" aria-label="SM"></td><td class="c"><input type="radio" name="km6" value="km" aria-label="KM"></td></tr>
+    </tbody></table></div>
+    <div class="row"><button type="button" class="chk-km">Prüfen</button><span class="fb" aria-live="polite"></span></div>
+    <details class="sol"><summary>Lösung zeigen</summary><div class="sol-body">
+      <p><b>KM:</b> Evolution, Fortpflanzungszellen, keine Auswirkung auf den eigenen Organismus, zeigt sich erst in der nächsten Generation. <b>SM:</b> Hautkrebs, Weitergabe bei jeder Zellteilung.</p>
+    </div></details>
+    <label class="self">Meine Punkte <input type="number" min="0" max="3" step="0.5" inputmode="decimal"> / 3</label>
+  </article>
+  <p class="sumbox">Summe: <span class="sum">0</span> / 13 P</p>
+</section>
+
+<footer>Abgeschrieben von den Wiederholungsblättern und Biologietests der 8E (2023 und 2024). Lösungen geprüft und korrigiert.</footer>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  function setFb(fb,ok,msg){fb.textContent=msg;fb.className='fb '+(ok?'ok':'no');}
+
+  // Freitext-Begriffe
+  document.querySelectorAll('.chk-txt').forEach(btn=>{
+    const q=btn.closest('.q'),fb=q.querySelector('.fb');
+    btn.addEventListener('click',()=>{
+      const ins=[...q.querySelectorAll('input.txt')];
+      if(ins.every(i=>!i.value.trim())){setFb(fb,false,'Trag zuerst etwas ein.');return;}
+      let n=0;ins.forEach(i=>{const v=i.value.trim().toLowerCase().replace(/\s+/g,'');const ok=i.dataset.ans.split('|').some(a=>v===a.replace(/\s+/g,''));
+        i.classList.toggle('right',ok);i.classList.toggle('wrong',!ok);i.style.borderColor=ok?'var(--good)':'var(--warn)';if(ok)n++;});
+      setFb(fb,n===ins.length,n+' von '+ins.length+' richtig');
+    });
+  });
+
+  // Auswahlfelder
+  document.querySelectorAll('.chk-sel').forEach(btn=>{
+    const q=btn.closest('.q'),fb=q.querySelector('.fb');
+    q.querySelectorAll('select[data-ans]').forEach(s=>s.addEventListener('change',()=>{s.classList.remove('right','wrong');fb.textContent='';}));
+    btn.addEventListener('click',()=>{
+      const sels=[...q.querySelectorAll('select[data-ans]')];
+      if(sels.every(s=>!s.value)){setFb(fb,false,'Wähle zuerst etwas aus.');return;}
+      let n=0;sels.forEach(s=>{const ok=s.value===s.dataset.ans;s.classList.toggle('right',ok);s.classList.toggle('wrong',!ok);if(ok)n++;});
+      setFb(fb,n===sels.length,n+' von '+sels.length+' richtig');
+    });
+  });
+
+  // SM/KM
+  document.querySelectorAll('.chk-km').forEach(btn=>{
+    const q=btn.closest('.q'),fb=q.querySelector('.fb');
+    btn.addEventListener('click',()=>{
+      const rows=[...q.querySelectorAll('tr[data-ans]')];let n=0,any=false;
+      rows.forEach(r=>{const c=r.querySelector('input:checked');r.classList.remove('right','wrong');if(!c)return;any=true;const ok=c.value===r.dataset.ans;r.classList.add(ok?'right':'wrong');if(ok)n++;});
+      if(!any){setFb(fb,false,'Kreuze zuerst etwas an.');return;}
+      setFb(fb,n===rows.length,n+' von '+rows.length+' richtig');
+    });
+  });
+
+  // Punktesummen
+  document.querySelectorAll('section[data-sum]').forEach(sec=>{
+    const ins=[...sec.querySelectorAll('.self input')],out=sec.querySelector('.sum');
+    function upd(){let s=0;ins.forEach(i=>{const v=parseFloat(String(i.value).replace(',','.'));if(Number.isFinite(v))s+=Math.max(0,Math.min(Number(i.max),v));});out.textContent=String(s).replace('.',',');}
+    ins.forEach(i=>i.addEventListener('input',upd));upd();
+  });
+
+  // Code-Sonne
+  const B='UCAG',AA='FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG';
+  const N={F:'Phe',L:'Leu',S:'Ser',Y:'Tyr',C:'Cys',W:'Trp',P:'Pro',H:'His',Q:'Gln',R:'Arg',I:'Ile',M:'Met',T:'Thr',N:'Asn',K:'Lys',V:'Val',A:'Ala',D:'Asp',E:'Glu',G:'Gly','*':'Stopp'};
+  const T={};for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)T[B[i]+B[j]+B[k]]=AA[16*i+4*j+k];
+  function color(c){return [...c].map(b=>`<span class="b${b}">${b}</span>`).join('');}
+  function translate(){
+    const raw=$('seq').value.toUpperCase().replace(/[^A-Z]/g,'').replace(/T/g,'U');const box=$('codons');box.innerHTML='';$('protein').textContent='';
+    if(/[^AUGC]/.test(raw)){$('trErr').textContent='Nur die Basen A, U, G und C sind erlaubt.';return;}
+    if(!raw){$('trErr').textContent='Gib zuerst eine Sequenz ein.';return;}
+    const st=raw.indexOf('AUG');if(st<0){$('trErr').textContent='Kein Startcodon AUG gefunden.';return;}
+    $('trErr').textContent='';
+    if(st>0){const d=document.createElement('div');d.className='cod out';d.innerHTML=`<span class="b">${color(raw.slice(0,st))}</span><span class="a">davor</span>`;box.appendChild(d);}
+    const prot=[];let stopped=false,p=st;
+    for(;p+3<=raw.length;p+=3){const c=raw.slice(p,p+3),a=T[c];const d=document.createElement('div');
+      d.className='cod'+(p===st?' start':'')+(a==='*'?' stop':'');d.innerHTML=`<span class="b">${color(c)}</span><span class="a">${N[a]}</span>`;box.appendChild(d);
+      if(a==='*'){stopped=true;p+=3;break;}prot.push(N[a]);}
+    if(p<raw.length){const d=document.createElement('div');d.className='cod out';d.innerHTML=`<span class="b">${color(raw.slice(p))}</span><span class="a">danach</span>`;box.appendChild(d);}
+    $('protein').textContent=prot.join(' – ')+(stopped?' – Stopp':' (kein Stopp-Codon gefunden)');
+  }
+  $('tr').addEventListener('click',translate);
+  $('tr23').addEventListener('click',()=>{$('seq').value='AUGAAGUUUGGC';translate();});
+  $('seq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();translate();}});
+  translate();
+})();
+</script>
+
+</body>
+</html>
