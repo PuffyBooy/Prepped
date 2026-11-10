@@ -1,9 +1,11 @@
-import { desc, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import NutzerAktionen from "./NutzerAktionen";
+import TutorFreischalten from "./TutorFreischalten";
 import { db } from "@/lib/db";
-import { seitenaufruf, tutorFrage, user } from "@/lib/db/schema";
+import { seitenaufruf, tutorFrage, tutorFreischaltung, user } from "@/lib/db/schema";
+import { tageslimitLesen } from "@/lib/einstellungen";
 import { adminPflicht } from "@/lib/session";
-import { datumKurz, datumMitZeit } from "@/lib/zeit";
+import { datumKurz, datumMitZeit, heuteInWien } from "@/lib/zeit";
 
 export default async function NutzerSeite() {
   const ich = await adminPflicht();
@@ -19,6 +21,14 @@ export default async function NutzerSeite() {
     .from(tutorFrage)
     .groupBy(tutorFrage.userId)
     .as("f");
+  const heute = heuteInWien();
+  const fragenHeute = db
+    .select({ userId: tutorFrage.userId, anzahl: sql<number>`count(*)::int`.as("anzahl_heute") })
+    .from(tutorFrage)
+    .where(eq(tutorFrage.tag, heute))
+    .groupBy(tutorFrage.userId)
+    .as("h");
+  const standardLimit = await tageslimitLesen();
 
   const nutzer = await db
     .select({
@@ -31,10 +41,16 @@ export default async function NutzerSeite() {
       letzterLogin: user.lastLoginAt,
       aufrufe: sql<number>`coalesce(${aufrufe.anzahl}, 0)`,
       fragen: sql<number>`coalesce(${fragen.anzahl}, 0)`,
+      heute: sql<number>`coalesce(${fragenHeute.anzahl}, 0)`,
+      eigenesLimit: tutorFreischaltung.eigenesLimit,
+      bonus: tutorFreischaltung.bonus,
+      bonusTag: tutorFreischaltung.bonusTag,
     })
     .from(user)
     .leftJoin(aufrufe, sql`${aufrufe.userId} = ${user.id}`)
     .leftJoin(fragen, sql`${fragen.userId} = ${user.id}`)
+    .leftJoin(fragenHeute, sql`${fragenHeute.userId} = ${user.id}`)
+    .leftJoin(tutorFreischaltung, eq(tutorFreischaltung.userId, user.id))
     .orderBy(desc(user.lastLoginAt), user.username);
 
   return (
@@ -42,7 +58,9 @@ export default async function NutzerSeite() {
       <h2>Nutzer ({nutzer.length})</h2>
       <p className="leise klein">
         Sperren meldet sofort ab und verhindert neue Logins. Löschen entfernt den Account; die Statistik pro Thema bleibt
-        erhalten. „Passwort zurücksetzen“ erzeugt ein neues Passwort, das du der Person persönlich gibst.
+        erhalten. „Passwort zurücksetzen“ erzeugt ein neues Passwort, das du der Person persönlich gibst. Unter „Tutor heute“
+        schaltest du einzelnen Personen mehr KI-Fragen frei: „+10 heute“ gilt nur bis Mitternacht, „eigenes Limit“ dauerhaft
+        statt des Klassen-Standards ({standardLimit} pro Tag, änderbar unter Einstellungen).
       </p>
       <div className="tabelle-wrap">
         <table>
@@ -54,6 +72,7 @@ export default async function NutzerSeite() {
               <th>Letzter Login</th>
               <th className="zahl">Aufrufe</th>
               <th className="zahl">KI-Fragen</th>
+              <th>Tutor heute</th>
               <th>Aktionen</th>
             </tr>
           </thead>
@@ -69,6 +88,15 @@ export default async function NutzerSeite() {
                 <td className="klein">{datumMitZeit(n.letzterLogin)}</td>
                 <td className="zahl">{n.aufrufe}</td>
                 <td className="zahl">{n.fragen}</td>
+                <td>
+                  <TutorFreischalten
+                    userId={n.id}
+                    heute={n.heute}
+                    standardLimit={standardLimit}
+                    eigenesLimit={n.eigenesLimit ?? null}
+                    bonusHeute={n.bonusTag === heute ? (n.bonus ?? 0) : 0}
+                  />
+                </td>
                 <td>
                   <NutzerAktionen userId={n.id} name={n.name || n.username || ""} gesperrt={Boolean(n.gesperrt)} istIch={n.id === ich.id} />
                 </td>

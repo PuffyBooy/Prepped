@@ -1,7 +1,8 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { einstellung } from "@/lib/db/schema";
+import { einstellung, tutorFreischaltung } from "@/lib/db/schema";
+import { heuteInWien } from "@/lib/zeit";
 
 /**
  * Einstellungen, die du im Admin-Bereich änderst. Sie liegen in der Datenbank,
@@ -44,4 +45,43 @@ export async function tageslimitLesen(): Promise<number> {
 
 export async function tageslimitSetzen(limit: number) {
   await schreiben(SCHLUESSEL.tutorTageslimit, String(limit));
+}
+
+/* ---------- Mehr Fragen für einzelne Personen ---------- */
+
+export type Freischaltung = { eigenesLimit: number | null; bonusHeute: number };
+
+/** Was für diese Person freigeschaltet ist (Bonus zählt nur am eingetragenen Tag). */
+export async function freischaltungLesen(userId: string): Promise<Freischaltung> {
+  const z = await db.query.tutorFreischaltung.findFirst({ where: eq(tutorFreischaltung.userId, userId) });
+  return {
+    eigenesLimit: z?.eigenesLimit ?? null,
+    bonusHeute: z && z.bonusTag === heuteInWien() ? z.bonus : 0,
+  };
+}
+
+/** Das Tageslimit, das heute für diese Person gilt: eigenes Limit (oder Klassen-Standard) plus Bonus für heute. */
+export async function tageslimitFuer(userId: string): Promise<number> {
+  const [standard, f] = await Promise.all([tageslimitLesen(), freischaltungLesen(userId)]);
+  return (f.eigenesLimit ?? standard) + f.bonusHeute;
+}
+
+/** Eigenes Tageslimit setzen (null = wieder Klassen-Standard). */
+export async function eigenesLimitSetzen(userId: string, limit: number | null) {
+  await db
+    .insert(tutorFreischaltung)
+    .values({ userId, eigenesLimit: limit })
+    .onConflictDoUpdate({ target: tutorFreischaltung.userId, set: { eigenesLimit: limit, aktualisiertAm: new Date() } });
+}
+
+/** Extra-Fragen nur für heute dazugeben (mehrmals drücken zählt zusammen). 0 = Bonus von heute zurücknehmen. */
+export async function bonusHeuteGeben(userId: string, anzahl: number) {
+  const heute = heuteInWien();
+  const f = await freischaltungLesen(userId);
+  const neu = anzahl === 0 ? 0 : Math.min(f.bonusHeute + anzahl, 1000);
+  await db
+    .insert(tutorFreischaltung)
+    .values({ userId, bonus: neu, bonusTag: heute })
+    .onConflictDoUpdate({ target: tutorFreischaltung.userId, set: { bonus: neu, bonusTag: heute, aktualisiertAm: new Date() } });
+  return neu;
 }
