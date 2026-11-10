@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vokabeln – Rom: Mirabilia urbis Romae</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<style>
+/* Vokabel-Karteikasten: Wörter kommen aus den Textdaten des Übersetzungs-Trainers */
+:root{
+  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
+  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e; --pi-soft:rgba(224,138,30,.13);
+  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10);
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --f-latein:"Literata",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+.wrap{max-width:760px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px));display:grid;gap:18px}
+h1,h2{font-family:var(--f-display);line-height:1.15;margin:0}
+h1{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.02em}
+p{margin:0;max-width:65ch}
+.lead{color:var(--muted);font-size:18px;margin-top:8px}
+.leise{color:var(--muted)} .klein{font-size:14px} .mono{font-family:var(--f-mono)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px;min-width:0}
+.reihe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-size:15px;border-radius:999px;padding:8px 16px;cursor:pointer;border:1.5px solid var(--accent);background:var(--accent);color:var(--card);font-weight:700}
+button.geist{background:transparent;color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+[hidden]{display:none!important}
+.wahl{display:flex;flex-wrap:wrap;gap:8px}
+.wahl label{display:inline-flex;gap:6px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;cursor:pointer;background:var(--paper);font-size:15px}
+.wahl label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.faecher{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}
+.faecher div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 2px;font-size:13px}
+.faecher b{display:block;font-family:var(--f-mono);font-size:18px}
+.karte{min-height:200px;display:grid;place-items:center;text-align:center;gap:8px;border-radius:18px;border:1.5px solid var(--line);background:var(--card);padding:22px;cursor:pointer;user-select:none}
+.karte .vorne{font-family:var(--f-latein);font-size:clamp(24px,6vw,34px);font-weight:600}
+.karte .vorne.de{font-family:var(--f-body)}
+.karte .hinten{display:grid;gap:6px}
+.karte .hinten .gross{font-size:22px;font-weight:700}
+.karte .hinten .la{font-family:var(--f-latein);font-style:italic;font-size:20px}
+.beispiel{font-family:var(--f-latein);font-size:15px;color:var(--muted)}
+.beispiel mark{background:var(--pi-soft);color:inherit;border-radius:4px;padding:0 2px}
+input.tippen{font:inherit;width:100%;max-width:420px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+.urteil button{flex:1;min-width:120px}
+.urteil .nein{background:var(--warn);border-color:var(--warn)}
+.urteil .wackel{background:var(--pi);border-color:var(--pi)}
+.urteil .ja{background:var(--good);border-color:var(--good)}
+.meldung{font-weight:700;padding:6px 12px;border-radius:10px}
+.meldung.ok{background:var(--good-soft);color:var(--good)} .meldung.fehler{background:var(--warn-soft);color:var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.la{font-family:var(--f-latein)}
+.tabelle{overflow-x:auto}
+footer{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Vokabeln</h1>
+  <p class="lead">Alle Wörter aus den Rom-Texten (Gregorius, Petrarca, Engelsburg), als Karteikasten: Was du nicht weißt, kommt öfter dran. Dein Stand bleibt in diesem Browser.</p>
+</header>
+
+<section class="panel">
+  <div class="wahl" role="radiogroup" aria-label="Welche Wörter?">
+    <label><input type="radio" name="menge" value="angaben" checked> Nur Wortangaben (★ im Buch)</label>
+    <label><input type="radio" name="menge" value="alle"> Alle Wörter</label>
+  </div>
+  <div class="wahl" role="radiogroup" aria-label="Richtung">
+    <label><input type="radio" name="richtung" value="la" checked> Latein → Deutsch</label>
+    <label><input type="radio" name="richtung" value="de"> Deutsch → Latein</label>
+  </div>
+  <div class="wahl" id="textwahl" aria-label="Texte"></div>
+  <div class="faecher" id="faecher" aria-label="Karteikasten"></div>
+  <p class="klein leise">Karteikasten: Fach 1 kommt heute dran, Fach 2 nach 1 Tag, Fach 3 nach 3, Fach 4 nach 7, Fach 5 nach 14 Tagen. „Gewusst“ schiebt die Karte ein Fach weiter, „nicht gewusst“ zurück in Fach 1.</p>
+  <div class="reihe">
+    <button type="button" id="faellig">Heute wiederholen</button>
+    <button type="button" class="geist" id="alleUeben">Alle der Auswahl üben</button>
+    <button type="button" class="geist" id="liste">Wortliste</button>
+    <button type="button" class="geist" id="zuruecksetzen">Fortschritt zurücksetzen</button>
+  </div>
+</section>
+
+<section id="lernen" class="panel" hidden>
+  <div class="reihe" style="justify-content:space-between"><b id="zaehler"></b><button type="button" class="geist" id="beenden">Beenden</button></div>
+  <div class="karte" id="karte" tabindex="0" role="button" aria-label="Karte umdrehen"></div>
+  <input class="tippen" id="tippen" type="text" placeholder="Optional: Antwort eintippen, dann umdrehen" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Antwort eintippen">
+  <p id="tippErgebnis" class="meldung" hidden></p>
+  <div class="reihe urteil" id="urteil" hidden>
+    <button type="button" class="nein" data-urteil="0">✗ Nicht gewusst</button>
+    <button type="button" class="wackel" data-urteil="1">~ Wackelig</button>
+    <button type="button" class="ja" data-urteil="2">✓ Gewusst</button>
+  </div>
+  <p class="klein leise">Tasten: Leertaste = umdrehen, dann 1 / 2 / 3.</p>
+</section>
+
+<section id="fertig" class="panel" hidden>
+  <h2>Runde geschafft!</h2>
+  <p id="fertigText"></p>
+  <div class="reihe"><button type="button" id="nochmal">Weiter üben</button></div>
+</section>
+
+<section id="wortliste" class="panel" hidden>
+  <div class="reihe" style="justify-content:space-between"><h2>Wortliste</h2><button type="button" class="geist" id="listeZu">Schließen</button></div>
+  <div class="tabelle"><table><thead><tr><th>Latein</th><th>Deutsch</th><th>Fach</th></tr></thead><tbody id="listeKoerper"></tbody></table></div>
+</section>
+
+<footer>Wörter und Bedeutungen aus den Texten und Wortangaben der Arbeitsblätter zum Thema Rom. Die Bedeutungen sind die im jeweiligen Text passenden.</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const SATZZEICHEN = /^[.,;:!?„“"–\-()…]+$/;
+  // sehr häufige Wörter, die bei „alle Wörter“ trotzdem nicht abgefragt werden
+  const ZU_LEICHT = new Set(["et", "in", "non", "sed", "ad", "aut", "atque", "ac", "ne", "si", "quod", "cum", "ut", "ex", "de", "a", "ab", "per", "enim", "autem", "tamen", "etiam", "quoque", "vel", "-que", "esse", "sum", "ego", "tu", "is", "qui"]);
+  const ABSTAND_TAGE = [0, 0, 1, 3, 7, 14];
+  const SCHLUESSEL = "ace-it-latein-vokabeln-rom";
+
+  let texte = [];
+  let karten = []; // {id, lemma, bedeutungen[], beispiele[{text, satz, wort}], textIds:Set, angabe}
+  let stand = {};
+  try { stand = JSON.parse(localStorage.getItem(SCHLUESSEL) || "{}") || {}; } catch { stand = {}; }
+  const sichern = () => { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(stand)); } catch {} };
+  const heute = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+
+  function abstand(vorher, t) {
+    if (!vorher) return "";
+    if (/^[.,;:!?“)…]/.test(t)) return "";
+    if (/[„(]$/.test(vorher)) return "";
+    return " ";
+  }
+
+  function kartenBauen() {
+    const m = new Map();
+    for (const t of texte) {
+      t.saetze.forEach((s, si) => {
+        const alle = s.zeilen.flatMap((z) => z.w);
+        alle.forEach((w, wi) => {
+          if (SATZZEICHEN.test(w.t) || !w.l) return;
+          const lemma = w.l.trim();
+          const schluessel = lemma.toLowerCase();
+          if (!m.has(schluessel)) m.set(schluessel, { id: schluessel, lemma, bedeutungen: [], beispiele: [], textIds: new Set(), angabe: false });
+          const k = m.get(schluessel);
+          if (!k.bedeutungen.includes(w.b)) k.bedeutungen.push(w.b);
+          k.textIds.add(t.id);
+          if (w.g) k.angabe = true;
+          if (k.beispiele.length < 2) {
+            // kurzer Ausschnitt rund ums Wort
+            const von = Math.max(0, wi - 4), bis = Math.min(alle.length, wi + 5);
+            let s2 = "", vor = "";
+            for (let i = von; i < bis; i++) {
+              const x = alle[i];
+              s2 += abstand(vor, x.t) + (i === wi ? `<mark>${esc(x.t)}</mark>` : esc(x.t));
+              vor = x.t;
+            }
+            k.beispiele.push({ text: `${t.kapitel} ${t.titel}`, html: (von > 0 ? "… " : "") + s2 + (bis < alle.length ? " …" : "") });
+          }
+        });
+      });
+    }
+    karten = [...m.values()].sort((a, b) => a.lemma.localeCompare(b.lemma, "de"));
+  }
+
+  const kurzLemma = (k) => k.lemma.split(",")[0].trim().toLowerCase();
+  function auswahl() {
+    const menge = document.querySelector("input[name=menge]:checked").value;
+    const gewaehlt = new Set([...document.querySelectorAll("#textwahl input:checked")].map((x) => x.value));
+    return karten.filter((k) => [...k.textIds].some((id) => gewaehlt.has(id)) && (menge === "alle" ? !ZU_LEICHT.has(kurzLemma(k)) : k.angabe));
+  }
+  const fach = (k) => (stand[k.id] && stand[k.id].fach) || 0; // 0 = neu
+  const faellig = (k) => !stand[k.id] || stand[k.id].faellig <= heute();
+
+  function uebersicht() {
+    const a = auswahl();
+    const z = [0, 0, 0, 0, 0, 0];
+    a.forEach((k) => z[fach(k)]++);
+    $("faecher").innerHTML = [1, 2, 3, 4, 5].map((f) => `<div><b>${f === 1 ? z[0] + z[1] : z[f]}</b>Fach ${f}${f === 1 ? `<br><span class="klein leise">(${z[0]} neu)</span>` : ""}</div>`).join("");
+    const n = a.filter(faellig).length;
+    $("faellig").textContent = `Heute wiederholen (${n})`;
+    $("faellig").disabled = n === 0;
+    $("alleUeben").textContent = `Alle ${a.length} üben`;
+  }
+
+  /* ---------- Lernen ---------- */
+  let runde = [], pos = 0, umgedreht = false, ergebnis = [0, 0, 0];
+  function starten(liste) {
+    runde = liste.sort(() => Math.random() - 0.5);
+    pos = 0; ergebnis = [0, 0, 0];
+    $("lernen").hidden = false; $("fertig").hidden = true; $("wortliste").hidden = true;
+    zeigen();
+    $("lernen").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function zeigen() {
+    if (pos >= runde.length) return fertig();
+    const k = runde[pos];
+    const la = document.querySelector("input[name=richtung]:checked").value === "la";
+    umgedreht = false;
+    $("zaehler").textContent = `Karte ${pos + 1} von ${runde.length}`;
+    $("karte").innerHTML = la ? `<span class="vorne" lang="la">${esc(k.lemma)}</span><span class="klein leise">Was heißt das?</span>` : `<span class="vorne de">${esc(k.bedeutungen.join(" / "))}</span><span class="klein leise">Wie heißt das auf Latein?</span>`;
+    $("tippen").value = "";
+    $("tippen").placeholder = la ? "Optional: Bedeutung eintippen, dann umdrehen" : "Optional: lateinisches Wort eintippen, dann umdrehen";
+    $("tippErgebnis").hidden = true;
+    $("urteil").hidden = true;
+  }
+  const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[„“"'()…]/g, "").replace(/\s+/g, " ").trim();
+  function umdrehen() {
+    if (umgedreht || pos >= runde.length) return;
+    umgedreht = true;
+    const k = runde[pos];
+    const la = document.querySelector("input[name=richtung]:checked").value === "la";
+    $("karte").innerHTML = `<div class="hinten"><span class="la" lang="la">${esc(k.lemma)}</span><span class="gross">${esc(k.bedeutungen.join(" / "))}</span>
+      ${k.beispiele.map((b) => `<span class="beispiel" lang="la">${b.html} <span class="klein">(${esc(b.text)})</span></span>`).join("")}</div>`;
+    const getippt = norm($("tippen").value);
+    if (getippt) {
+      const ziele = la ? k.bedeutungen.flatMap((b) => b.split(/[\/,;]| oder /)).map(norm).filter(Boolean) : [norm(k.lemma.split(",")[0])];
+      const treffer = ziele.some((z) => z === getippt || (z.length > 3 && (z.includes(getippt) && getippt.length >= 4)) || getippt.includes(z));
+      $("tippErgebnis").hidden = false;
+      $("tippErgebnis").className = "meldung " + (treffer ? "ok" : "fehler");
+      $("tippErgebnis").textContent = treffer ? "✓ Passt!" : "✗ Vergleich selbst: Stimmt deine Antwort im Sinn?";
+    }
+    $("urteil").hidden = false;
+  }
+  function urteilen(u) {
+    if (!umgedreht) return;
+    const k = runde[pos];
+    const alt = fach(k);
+    const neu = u === 2 ? Math.min(5, Math.max(alt, 1) + 1) : u === 1 ? (alt <= 1 ? 1 : 2) : 1;
+    stand[k.id] = { fach: neu, faellig: heute() + ABSTAND_TAGE[neu] * 864e5 };
+    sichern();
+    ergebnis[u]++;
+    pos++;
+    zeigen();
+  }
+  function fertig() {
+    $("lernen").hidden = true;
+    $("fertig").hidden = false;
+    $("fertigText").textContent = `${ergebnis[2]} gewusst, ${ergebnis[1]} wackelig, ${ergebnis[0]} nicht gewusst.`;
+    uebersicht();
+  }
+
+  function wortliste() {
+    const a = auswahl();
+    $("listeKoerper").innerHTML = a.map((k) => `<tr><td class="la" lang="la">${esc(k.lemma)}</td><td>${esc(k.bedeutungen.join(" / "))}</td><td class="mono">${fach(k) || "neu"}</td></tr>`).join("");
+    $("wortliste").hidden = false;
+    $("lernen").hidden = true;
+    $("fertig").hidden = true;
+    $("wortliste").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  /* ---------- Ereignisse ---------- */
+  $("karte").addEventListener("click", umdrehen);
+  $("urteil").addEventListener("click", (e) => { const b = e.target.closest("[data-urteil]"); if (b) urteilen(+b.dataset.urteil); });
+  $("faellig").addEventListener("click", () => starten(auswahl().filter(faellig)));
+  $("alleUeben").addEventListener("click", () => starten(auswahl()));
+  $("nochmal").addEventListener("click", () => { const f = auswahl().filter(faellig); starten(f.length ? f : auswahl()); });
+  $("beenden").addEventListener("click", fertig);
+  $("liste").addEventListener("click", wortliste);
+  $("listeZu").addEventListener("click", () => ($("wortliste").hidden = true));
+  $("zuruecksetzen").addEventListener("click", () => {
+    if (!confirm("Deinen ganzen Vokabel-Fortschritt löschen?")) return;
+    stand = {}; sichern(); uebersicht();
+  });
+  document.addEventListener("change", (e) => { if (e.target.matches("input[name=menge], #textwahl input")) uebersicht(); });
+  $("tippen").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); umdrehen(); } });
+  document.addEventListener("keydown", (e) => {
+    if ($("lernen").hidden || e.target === $("tippen")) return;
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); umdrehen(); }
+    else if (["1", "2", "3"].includes(e.key)) urteilen(+e.key - 1);
+  });
+
+  fetch("../uebersetzen/texte.json")
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((d) => {
+      texte = d;
+      $("textwahl").innerHTML = texte.map((t) => `<label><input type="checkbox" value="${esc(t.id)}" checked> ${esc(t.kapitel)} ${esc(t.titel)}</label>`).join("");
+      kartenBauen();
+      uebersicht();
+    })
+    .catch(() => { $("faecher").outerHTML = '<p class="meldung fehler">Die Wörter konnten nicht geladen werden. Bitte neu laden.</p>'; });
+
+  window.__vokabeln = { karten: () => karten, auswahl };
+})();
+</script>
+</body>
+</html>

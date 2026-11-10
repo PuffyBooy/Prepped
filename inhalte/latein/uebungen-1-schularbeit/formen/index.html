@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verbformen &amp; Partizipien – Übungen für die 1. Schularbeit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<style>
+:root{
+  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
+  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e; --pi-soft:rgba(224,138,30,.13);
+  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10);
+  --lila:#7a4fc9; --lila-soft:rgba(122,79,201,.12);
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --f-latein:"Literata",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13);
+  --lila:#b391ff; --lila-soft:rgba(179,145,255,.15); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13);
+  --lila:#b391ff; --lila-soft:rgba(179,145,255,.15); color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+.wrap{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 72px max(16px,env(safe-area-inset-left,0px));display:grid;gap:22px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(22px,4vw,28px)}
+h3{font-size:18px}
+p{margin:0;max-width:68ch}
+.lead{color:var(--muted);font-size:18px;margin-top:8px}
+.leise{color:var(--muted)} .klein{font-size:14px}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding-block:6px;display:flex;gap:8px;align-items:center}
+nav.toc .links{overflow-x:auto;white-space:nowrap;flex:1;min-width:0}
+nav.toc a{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;padding:4px 10px;border-radius:999px}
+nav.toc a:hover{background:var(--accent-soft);color:var(--accent)}
+.punkte{font-family:var(--f-mono);font-size:13px;font-weight:700;color:var(--good);background:var(--good-soft);padding:4px 10px;border-radius:999px;white-space:nowrap}
+section{display:grid;gap:14px;scroll-margin-top:52px;min-width:0}
+.panel,.aufgabe{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px;min-width:0}
+.blatt{font-family:var(--f-mono);font-size:12px;font-weight:700;color:var(--accent)}
+.extra-marke{font-family:var(--f-mono);font-size:12px;font-weight:700;color:var(--lila);background:var(--lila-soft);padding:2px 8px;border-radius:999px;justify-self:start}
+section.extra .aufgabe,section.extra .karte{border-style:dashed;border-color:var(--lila)}
+ul,ol{margin:0;padding-left:1.3em;display:grid;gap:4px}
+.la,[lang=la]{font-family:var(--f-latein)}
+.merke{border-left:4px solid var(--pi);background:var(--pi-soft);border-radius:10px;padding:10px 14px;display:grid;gap:6px}
+.merke b:first-child{font-family:var(--f-display)}
+.hinweis{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:10px 14px}
+button{font:inherit;font-size:15px;border-radius:999px;padding:7px 14px;cursor:pointer;border:1.5px solid var(--accent);background:var(--accent);color:var(--card);font-weight:700}
+button.geist{background:transparent;color:var(--accent)}
+button.klein{font-size:13px;padding:4px 10px}
+button:disabled{opacity:.5;cursor:default}
+.reihe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+[hidden]{display:none!important}
+input[type=text],select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:7px 10px;min-width:0;max-width:100%}
+input[type=text]{width:100%}
+textarea{width:100%;min-height:60px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+.ok-feld{border-color:var(--good)!important;background:var(--good-soft)!important}
+.falsch-feld{border-color:var(--warn)!important;background:var(--warn-soft)!important}
+.soll{font-size:14px;color:var(--good);font-weight:700}
+.rueck{font-size:15px;font-weight:700}
+.rueck.gut{color:var(--good)} .rueck.mittel{color:var(--pi)}
+label.f{display:grid;gap:3px;font-size:13px;color:var(--muted);min-width:0}
+details.loesung{border-top:1px dashed var(--line);padding-top:8px}
+details.loesung>summary{cursor:pointer;font-weight:700;color:var(--accent)}
+details.loesung>div{display:grid;gap:8px;margin-top:8px}
+details.loesung table{border-collapse:collapse;width:100%;font-size:15px}
+details.loesung th,details.loesung td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tabelle{overflow-x:auto;max-width:100%}
+.karte{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:10px;min-width:0}
+.karte .nr{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.satz-la{font-family:var(--f-latein);font-size:19px;line-height:1.6;overflow-wrap:anywhere}
+.wahl{display:flex;flex-wrap:wrap;gap:6px;border:1.5px solid var(--line);border-radius:10px;padding:5px 8px;align-items:center;justify-self:start}
+.wahl label{display:inline-flex;gap:4px;align-items:center;font-family:var(--f-mono);font-size:14px;font-weight:700;cursor:pointer;padding:2px 6px}
+.wahl input{width:18px;height:18px;accent-color:var(--accent)}
+.tipps{margin:0}
+.tipps li{color:var(--ink)}
+.raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.zelle{display:grid;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}
+.zelle .kopf{font-family:var(--f-mono);font-size:12px;font-weight:700;color:var(--muted)}
+.zelle .gegeben{font-family:var(--f-latein);font-size:18px;font-weight:600;color:var(--accent);padding:4px 2px}
+.bestimm{display:flex;flex-wrap:wrap;gap:6px}
+.bestimm select{font-size:15px;padding:5px 6px}
+.form-la{font-family:var(--f-latein);font-size:21px;font-weight:600}
+.schlange{font-family:var(--f-mono);font-size:16px;overflow-wrap:anywhere;word-break:break-all;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;letter-spacing:.02em}
+footer{color:var(--muted);font-size:14px}
+@media print{nav.toc,button,textarea{display:none!important}body{background:#fff}details.loesung{display:block}}
+</style>
+</head>
+<body data-schluessel="ace-it-latein-uebungen-formen">
+<div class="wrap">
+<header>
+  <h1>Verbformen &amp; Partizipien</h1>
+  <p class="lead">Formen bestimmen, Zeitenreihen ergänzen, Partizipien bilden und die Wörter-Schlange: Aufgaben 1 bis 4 vom Übungsblatt „Exercitationes für die 1. SA“, mit Prüfen-Knopf und Lösungen.</p>
+</header>
+<nav class="toc" aria-label="Abschnitte"><div class="links"><a href="#a1">1. Formen</a><a href="#a2">2. Zeiten</a><a href="#a3">3. Partizipien</a><a href="#a4">4. Schlange</a><a href="#mehr">Mehr zum Üben</a><a href="#spick">Kurz wiederholt</a></div><span class="punkte" id="punkte">★ 0 richtig</span><button type="button" class="geist klein" id="alles-loeschen" title="Alle Eingaben löschen">↺</button></nav>
+<section id="ueberblick"><div class="panel">
+  <p>Diese Seite enthält die Aufgaben 1 bis 4 vom Übungsblatt <b>„8AB Exercitationes für die 1. SA“</b> zum Ausfüllen. Aufgabe 5 („Übersetze!“) findest du im Bereich <b>Übersetzungsübungen</b>.</p>
+  <p class="leise klein">So funktioniert's: Eintippen, auf <b>Prüfen</b> drücken. Groß- und Kleinschreibung, Längenzeichen (ā) und Satzzeichen sind egal. Bei Übersetzungen gelten mehrere Lösungen; du kannst auch zwei Varianten mit „;“ trennen. Deine Eingaben und der Punktestand bleiben in deinem Browser gespeichert. In der dritten Person darfst du er, sie oder es schreiben.</p>
+</div></section>
+<section id="spick"><h2>Kurz wiederholt: Woran erkenne ich die Form?</h2>
+<div class="panel">
+  <div class="merke"><b>Tempuszeichen</b>
+    <ul>
+      <li><b>Imperfekt</b>: -ba- (laudabam, audiebant). <b>Futur I</b>: a-/e-Konj. -b- (laudabo, videbis), 3./4. Konj. -a-/-e- (mittam, mittes, veniet).</li>
+      <li><b>Perfekt</b>: eigener Perfektstamm + -i, -isti, -it, -imus, -istis, -erunt. <b>Plusquamperfekt</b>: Perfektstamm + -eram … <b>Futur II</b>: Perfektstamm + -ero, -eris …</li>
+      <li><b>Passiv Perfekt / Plusquamperfekt</b>: PPP + sum / eram (interrogatus eram).</li>
+    </ul></div>
+  <div class="merke"><b>Konjunktiv</b>
+    <ul>
+      <li><b>Präsens</b>: a-Konj. -e- (laudet), sonst -a- (moneat, mittat, audiat). Im Hauptsatz: Wunsch oder Aufforderung („er soll …“, „möge …“, „lasst uns …“).</li>
+      <li><b>Imperfekt</b>: Infinitiv Präsens + Endung (laudare-t, esse-nt). Im Hauptsatz: Irrealis der Gegenwart („er würde …“).</li>
+      <li><b>Perfekt</b>: Perfektstamm + -eri- (laudaverit). Mit ne: verneinter Befehl (Ne accusaveris! „Klag nicht an!“).</li>
+      <li><b>Plusquamperfekt</b>: Infinitiv Perfekt + Endung (laudavisse-t). Im Hauptsatz: Irrealis der Vergangenheit („er hätte …“).</li>
+    </ul></div>
+  <div class="merke"><b>Deponentien</b>
+    <p>Passive Formen, aktive Bedeutung: <span lang="la">sequor</span> „ich folge“, <span lang="la">secutus sum</span> „ich bin gefolgt“. Der Imperativ Sg. sieht aus wie ein Infinitiv Aktiv: <span lang="la">sequere!</span> „folge!“, <span lang="la">miserere!</span> „erbarme dich!“</p></div>
+  <div class="merke"><b>Die drei Partizipien</b>
+    <ul>
+      <li><b>PPA</b> (Partizip Präsens Aktiv): -ns, -ntis, gleichzeitig, aktiv: <span lang="la">laudans</span> „lobend; einer, der lobt“.</li>
+      <li><b>PPP</b> (Partizip Perfekt Passiv): 4. Stammform, -us, -a, -um, vorzeitig, passiv: <span lang="la">laudatus</span> „gelobt“.</li>
+      <li><b>PFA</b> (Partizip Futur Aktiv): PPP-Stamm + -urus, -a, -um, nachzeitig, aktiv: <span lang="la">laudaturus</span> „einer, der loben wird“.</li>
+    </ul></div>
+</div></section>
+<section id="a1"><h2>1. Verbformen bestimmen und übersetzen</h2>
+<p><span class="blatt">Blatt „Exercitationes“, Aufgabe 1</span><br>Wiederhole alle Zeiten (Aktiv, Passiv, Deponentien, Indikativ, Konjunktiv) und übersetze die Verbformen. Den Konjunktiv übersetzt du so, wie er im Hauptsatz stehen würde.</p>
+<div class="raster" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))"><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">moveatis</span><span class="nr">1</span></div>
+  <div class="gruppe bestimm" data-feld="a1-0-b"><select data-loesung="2." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Pl." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Präsens" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Konjunktiv" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-0-u" data-loesung="ihr sollt bewegen|ihr möget bewegen|ihr mögt bewegen|möget ihr bewegen|mögt ihr bewegen|ihr sollt euch bewegen|bewegt|ihr möchtet bewegen" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von moveatis"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">moveatis</b>: 2. Pl. Präsens Konjunktiv Aktiv</p>
+    <p>Übersetzung: ihr sollt bewegen / ihr möget bewegen / ihr mögt bewegen / möget ihr bewegen / mögt ihr bewegen / ihr sollt euch bewegen / bewegt / ihr möchtet bewegen</p>
+    <p class="leise klein">movere, moveo, movi, motum: Konj. Präs. (-ea-) im HS = Wunsch oder Aufforderung.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">vidit</span><span class="nr">2</span></div>
+  <div class="gruppe bestimm" data-feld="a1-1-b"><select data-loesung="3." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Sg." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Perfekt" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-1-u" data-loesung="er hat gesehen|er sah" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von vidit"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">vidit</b>: 3. Sg. Perfekt Indikativ Aktiv</p>
+    <p>Übersetzung: er hat gesehen / er sah</p>
+    <p class="leise klein">videre, video, vidi, visum: Perfektstamm vid-.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">videberis</span><span class="nr">3</span></div>
+  <div class="gruppe bestimm" data-feld="a1-2-b"><select data-loesung="2." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Sg." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Futur I" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Passiv|Deponens" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-2-u" data-loesung="du wirst gesehen werden|du wirst scheinen" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von videberis"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">videberis</b>: 2. Sg. Futur I Indikativ Passiv</p>
+    <p>Übersetzung: du wirst gesehen werden / du wirst scheinen</p>
+    <p class="leise klein">videre: Futur I Passiv (-beris). Achtung: videri heißt auch „scheinen“.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">canetis</span><span class="nr">4</span></div>
+  <div class="gruppe bestimm" data-feld="a1-3-b"><select data-loesung="2." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Pl." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Futur I" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-3-u" data-loesung="ihr werdet singen|ihr werdet besingen" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von canetis"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">canetis</b>: 2. Pl. Futur I Indikativ Aktiv</p>
+    <p>Übersetzung: ihr werdet singen / ihr werdet besingen</p>
+    <p class="leise klein">canere, cano, cecini, cantatum (3. Konj.): Futur mit -e- (canes, canet, canetis).</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">faceremus</span><span class="nr">5</span></div>
+  <div class="gruppe bestimm" data-feld="a1-4-b"><select data-loesung="1." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Pl." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Imperfekt" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Konjunktiv" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-4-u" data-loesung="wir würden machen|wir würden tun|wir machten|wir täten" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von faceremus"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">faceremus</b>: 1. Pl. Imperfekt Konjunktiv Aktiv</p>
+    <p>Übersetzung: wir würden machen / wir würden tun / wir machten / wir täten</p>
+    <p class="leise klein">facere, facio, feci, factum: Konj. Impf. = Infinitiv + Endung (facere-mus); im HS: Irrealis der Gegenwart „wir würden machen“.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">venient</span><span class="nr">6</span></div>
+  <div class="gruppe bestimm" data-feld="a1-5-b"><select data-loesung="3." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Pl." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Futur I" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-5-u" data-loesung="sie werden kommen" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von venient"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">venient</b>: 3. Pl. Futur I Indikativ Aktiv</p>
+    <p>Übersetzung: sie werden kommen</p>
+    <p class="leise klein">venire, venio, veni, ventum (4. Konj.): Futur mit -ie-/-e- (veniam, venies, veniet, … venient).</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">reddet</span><span class="nr">7</span></div>
+  <div class="gruppe bestimm" data-feld="a1-6-b"><select data-loesung="3." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Sg." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Futur I" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-6-u" data-loesung="er wird zurückgeben|er wird geben|er wird wiedergeben|er wird machen" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von reddet"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">reddet</b>: 3. Sg. Futur I Indikativ Aktiv</p>
+    <p>Übersetzung: er wird zurückgeben / er wird geben / er wird wiedergeben / er wird machen</p>
+    <p class="leise klein">reddere, reddo, reddidi, redditum (3. Konj.): Futur -et. Nicht verwechseln mit reddit (Präsens)!</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">audiremini</span><span class="nr">8</span></div>
+  <div class="gruppe bestimm" data-feld="a1-7-b"><select data-loesung="2." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Pl." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Imperfekt" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Konjunktiv" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Passiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-7-u" data-loesung="ihr würdet gehört werden|ihr würdet angehört werden" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von audiremini"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">audiremini</b>: 2. Pl. Imperfekt Konjunktiv Passiv</p>
+    <p>Übersetzung: ihr würdet gehört werden / ihr würdet angehört werden</p>
+    <p class="leise klein">audire: Konj. Impf. Passiv = audire + -mini.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">miserere</span><span class="nr">9</span></div>
+  <div class="gruppe bestimm" data-feld="a1-8-b"><select data-loesung="2." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Sg." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Präsens" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Imperativ|Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Deponens|Passiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-8-u" data-loesung="erbarme dich|hab erbarmen|du erbarmst dich" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von miserere"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">miserere</b>: 2. Sg. Imperativ Präsens (Deponens); auch möglich: 2. Sg. Ind. Präs.</p>
+    <p>Übersetzung: erbarme dich / hab erbarmen / du erbarmst dich</p>
+    <p class="leise klein">misereri, misereor, miseritus sum (Deponens, 2. Konj.): Imperativ Sg. = Form wie der Infinitiv Aktiv: miserere! „Erbarme dich!“ (Die Form kann auch 2. Sg. Ind. Präs. sein, Nebenform zu misereris.)</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">dic</span><span class="nr">10</span></div>
+  <div class="gruppe bestimm" data-feld="a1-9-b"><select data-loesung="2." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Sg." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Präsens" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Imperativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-9-u" data-loesung="sag|sage|sprich" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von dic"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">dic</b>: 2. Sg. Imperativ Präsens Aktiv</p>
+    <p>Übersetzung: sag / sage / sprich</p>
+    <p class="leise klein">dicere: Kurz-Imperativ wie duc!, fac!, fer!</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">interrogatus eram</span><span class="nr">11</span></div>
+  <div class="gruppe bestimm" data-feld="a1-10-b"><select data-loesung="1." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Sg." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Plusquamperfekt" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Passiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-10-u" data-loesung="ich war gefragt worden|ich war befragt worden" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von interrogatus eram"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">interrogatus eram</b>: 1. Sg. Plusquamperfekt Indikativ Passiv</p>
+    <p>Übersetzung: ich war gefragt worden / ich war befragt worden</p>
+    <p class="leise klein">interrogare: PPP + eram = Plusquamperfekt Passiv.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">stabamus</span><span class="nr">12</span></div>
+  <div class="gruppe bestimm" data-feld="a1-11-b"><select data-loesung="1." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Pl." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Imperfekt" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-11-u" data-loesung="wir standen" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von stabamus"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">stabamus</b>: 1. Pl. Imperfekt Indikativ Aktiv</p>
+    <p>Übersetzung: wir standen</p>
+    <p class="leise klein">stare, sto, steti, statum: Imperfekt mit -ba-.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">exirent</span><span class="nr">13</span></div>
+  <div class="gruppe bestimm" data-feld="a1-12-b"><select data-loesung="3." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Pl." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Imperfekt" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Konjunktiv" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-12-u" data-loesung="sie würden hinausgehen|sie würden herausgehen|sie würden weggehen|sie gingen hinaus|sie würden ausziehen" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von exirent"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">exirent</b>: 3. Pl. Imperfekt Konjunktiv Aktiv</p>
+    <p>Übersetzung: sie würden hinausgehen / sie würden herausgehen / sie würden weggehen / sie gingen hinaus / sie würden ausziehen</p>
+    <p class="leise klein">exire (ex + ire): Konj. Impf. = exire + -nt; im HS: Irrealis „sie würden hinausgehen“.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">secutus sum</span><span class="nr">14</span></div>
+  <div class="gruppe bestimm" data-feld="a1-13-b"><select data-loesung="1." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Sg." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Perfekt" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Deponens|Passiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-13-u" data-loesung="ich bin gefolgt|ich folgte|ich habe befolgt|ich befolgte" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von secutus sum"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">secutus sum</b>: 1. Sg. Perfekt Indikativ Deponens</p>
+    <p>Übersetzung: ich bin gefolgt / ich folgte / ich habe befolgt / ich befolgte</p>
+    <p class="leise klein">sequi, sequor, secutus sum (Deponens): passive Form, aktive Bedeutung.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">confessus erat</span><span class="nr">15</span></div>
+  <div class="gruppe bestimm" data-feld="a1-14-b"><select data-loesung="3." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Sg." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Plusquamperfekt" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Deponens|Passiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-14-u" data-loesung="er hatte gestanden|er hatte bekannt|er hatte zugegeben" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von confessus erat"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">confessus erat</b>: 3. Sg. Plusquamperfekt Indikativ Deponens</p>
+    <p>Übersetzung: er hatte gestanden / er hatte bekannt / er hatte zugegeben</p>
+    <p class="leise klein">confiteri, confiteor, confessus sum (Deponens).</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">respondistis</span><span class="nr">16</span></div>
+  <div class="gruppe bestimm" data-feld="a1-15-b"><select data-loesung="2." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Pl." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Perfekt" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-15-u" data-loesung="ihr habt geantwortet|ihr antwortetet" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von respondistis"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">respondistis</b>: 2. Pl. Perfekt Indikativ Aktiv</p>
+    <p>Übersetzung: ihr habt geantwortet / ihr antwortetet</p>
+    <p class="leise klein">respondere, respondeo, respondi, responsum: Perfektendung -istis.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">mittat</span><span class="nr">17</span></div>
+  <div class="gruppe bestimm" data-feld="a1-16-b"><select data-loesung="3." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Sg." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Präsens" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Konjunktiv" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-16-u" data-loesung="er soll schicken|er möge schicken|er schicke|er soll senden|er möge senden|er soll lassen" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von mittat"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">mittat</b>: 3. Sg. Präsens Konjunktiv Aktiv</p>
+    <p>Übersetzung: er soll schicken / er möge schicken / er schicke / er soll senden / er möge senden / er soll lassen</p>
+    <p class="leise klein">mittere (3. Konj.): Konj. Präs. mit -a- (mittam, mittas, mittat); im HS = Aufforderung oder Wunsch.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">fiat</span><span class="nr">18</span></div>
+  <div class="gruppe bestimm" data-feld="a1-17-b"><select data-loesung="3." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Sg." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Präsens" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Konjunktiv" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv|Passiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="a1-17-u" data-loesung="es soll geschehen|es möge geschehen|es geschehe|es soll werden|es werde|es möge werden|es soll gemacht werden" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von fiat"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">fiat</b>: 3. Sg. Präsens Konjunktiv Aktiv</p>
+    <p>Übersetzung: es soll geschehen / es möge geschehen / es geschehe / es soll werden / es werde / es möge werden / es soll gemacht werden</p>
+    <p class="leise klein">fieri, fio, factus sum: Konj. Präs. (fiam, fias, fiat). fieri ist das Passiv zu facere, hat im Präsensstamm aber aktive Endungen. Bekannt: Fiat lux! „Es werde Licht!“</p>
+  </div></details>
+</div></div>
+</section>
+<section id="a2"><h2>2. Das Verb in die fehlenden Zeiten setzen</h2>
+<p><span class="blatt">Blatt „Exercitationes“, Aufgabe 2 (Vorder- und Rückseite)</span><br>Setze das Verb in die fehlenden Zeiten und übersetze! Person und Numerus bleiben gleich.</p>
+<div class="karte">
+  <h3>ferre <span class="leise klein">(1. Pl.), gegeben: <span lang="la">ferebamus</span></span></h3>
+  <div class="raster"><div class="zelle"><span class="kopf">Präsens</span><input type="text" data-feld="a2-0-0-la" data-loesung="ferimus" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ferre (1. Pl.): Präsens lateinisch"><input type="text" data-feld="a2-0-0-de" data-loesung="wir tragen|wir bringen|wir ertragen" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ferre (1. Pl.): Präsens deutsch"></div><div class="zelle"><span class="kopf">Imperfekt</span><span class="gegeben" lang="la">ferebamus</span><input type="text" data-feld="a2-0-1-de" data-loesung="wir trugen|wir brachten|wir ertrugen" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ferre (1. Pl.): Imperfekt deutsch"></div><div class="zelle"><span class="kopf">Perfekt</span><input type="text" data-feld="a2-0-2-la" data-loesung="tulimus" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ferre (1. Pl.): Perfekt lateinisch"><input type="text" data-feld="a2-0-2-de" data-loesung="wir haben getragen|wir haben gebracht|wir haben ertragen|wir trugen" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ferre (1. Pl.): Perfekt deutsch"></div><div class="zelle"><span class="kopf">Plusquamperfekt</span><input type="text" data-feld="a2-0-3-la" data-loesung="tuleramus" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ferre (1. Pl.): Plusquamperfekt lateinisch"><input type="text" data-feld="a2-0-3-de" data-loesung="wir hatten getragen|wir hatten gebracht|wir hatten ertragen" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ferre (1. Pl.): Plusquamperfekt deutsch"></div><div class="zelle"><span class="kopf">Futur</span><input type="text" data-feld="a2-0-4-la" data-loesung="feremus" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ferre (1. Pl.): Futur lateinisch"><input type="text" data-feld="a2-0-4-de" data-loesung="wir werden tragen|wir werden bringen|wir werden ertragen" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ferre (1. Pl.): Futur deutsch"></div></div>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <div class="tabelle"><table><thead><tr><th>Zeit</th><th>Latein</th><th>Übersetzung</th></tr></thead><tbody><tr><td>Präsens</td><td lang='la'><b>ferimus</b></td><td>wir tragen / wir bringen / wir ertragen</td></tr><tr><td>Imperfekt</td><td lang='la'><b>ferebamus</b></td><td>wir trugen / wir brachten / wir ertrugen</td></tr><tr><td>Perfekt</td><td lang='la'><b>tulimus</b></td><td>wir haben getragen / wir haben gebracht / wir haben ertragen</td></tr><tr><td>Plusquamperfekt</td><td lang='la'><b>tuleramus</b></td><td>wir hatten getragen / wir hatten gebracht / wir hatten ertragen</td></tr><tr><td>Futur</td><td lang='la'><b>feremus</b></td><td>wir werden tragen / wir werden bringen / wir werden ertragen</td></tr></tbody></table></div>
+    <p class="leise klein">ferre, fero, tuli, latum: unregelmäßig! Präsens ohne Bindevokal (fers, fert, fertis), Perfektstamm tul-.</p>
+  </div></details>
+</div><div class="karte">
+  <h3>superare <span class="leise klein">(1. Sg.), gegeben: <span lang="la">superavi</span></span></h3>
+  <div class="raster"><div class="zelle"><span class="kopf">Präsens</span><input type="text" data-feld="a2-1-0-la" data-loesung="supero" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="superare (1. Sg.): Präsens lateinisch"><input type="text" data-feld="a2-1-0-de" data-loesung="ich besiege|ich übertreffe|ich überwinde|ich überrage" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="superare (1. Sg.): Präsens deutsch"></div><div class="zelle"><span class="kopf">Imperfekt</span><input type="text" data-feld="a2-1-1-la" data-loesung="superabam" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="superare (1. Sg.): Imperfekt lateinisch"><input type="text" data-feld="a2-1-1-de" data-loesung="ich besiegte|ich übertraf|ich überwand|ich überragte" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="superare (1. Sg.): Imperfekt deutsch"></div><div class="zelle"><span class="kopf">Perfekt</span><span class="gegeben" lang="la">superavi</span><input type="text" data-feld="a2-1-2-de" data-loesung="ich habe besiegt|ich habe übertroffen|ich habe überwunden|ich besiegte" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="superare (1. Sg.): Perfekt deutsch"></div><div class="zelle"><span class="kopf">Plusquamperfekt</span><input type="text" data-feld="a2-1-3-la" data-loesung="superaveram" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="superare (1. Sg.): Plusquamperfekt lateinisch"><input type="text" data-feld="a2-1-3-de" data-loesung="ich hatte besiegt|ich hatte übertroffen|ich hatte überwunden" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="superare (1. Sg.): Plusquamperfekt deutsch"></div><div class="zelle"><span class="kopf">Futur</span><input type="text" data-feld="a2-1-4-la" data-loesung="superabo" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="superare (1. Sg.): Futur lateinisch"><input type="text" data-feld="a2-1-4-de" data-loesung="ich werde besiegen|ich werde übertreffen|ich werde überwinden" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="superare (1. Sg.): Futur deutsch"></div></div>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <div class="tabelle"><table><thead><tr><th>Zeit</th><th>Latein</th><th>Übersetzung</th></tr></thead><tbody><tr><td>Präsens</td><td lang='la'><b>supero</b></td><td>ich besiege / ich übertreffe / ich überwinde</td></tr><tr><td>Imperfekt</td><td lang='la'><b>superabam</b></td><td>ich besiegte / ich übertraf / ich überwand</td></tr><tr><td>Perfekt</td><td lang='la'><b>superavi</b></td><td>ich habe besiegt / ich habe übertroffen / ich habe überwunden</td></tr><tr><td>Plusquamperfekt</td><td lang='la'><b>superaveram</b></td><td>ich hatte besiegt / ich hatte übertroffen / ich hatte überwunden</td></tr><tr><td>Futur</td><td lang='la'><b>superabo</b></td><td>ich werde besiegen / ich werde übertreffen / ich werde überwinden</td></tr></tbody></table></div>
+    <p class="leise klein">superare, supero, superavi, superatum (a-Konjugation): Futur mit -bo.</p>
+  </div></details>
+</div><div class="karte">
+  <h3>apparere <span class="leise klein">(2. Sg.), gegeben: <span lang="la">appares</span></span></h3>
+  <div class="raster"><div class="zelle"><span class="kopf">Präsens</span><span class="gegeben" lang="la">appares</span><input type="text" data-feld="a2-2-0-de" data-loesung="du erscheinst|du zeigst dich" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="apparere (2. Sg.): Präsens deutsch"></div><div class="zelle"><span class="kopf">Imperfekt</span><input type="text" data-feld="a2-2-1-la" data-loesung="apparebas" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="apparere (2. Sg.): Imperfekt lateinisch"><input type="text" data-feld="a2-2-1-de" data-loesung="du erschienst|du erschienest|du zeigtest dich" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="apparere (2. Sg.): Imperfekt deutsch"></div><div class="zelle"><span class="kopf">Perfekt</span><input type="text" data-feld="a2-2-2-la" data-loesung="apparuisti" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="apparere (2. Sg.): Perfekt lateinisch"><input type="text" data-feld="a2-2-2-de" data-loesung="du bist erschienen|du erschienst|du hast dich gezeigt" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="apparere (2. Sg.): Perfekt deutsch"></div><div class="zelle"><span class="kopf">Plusquamperfekt</span><input type="text" data-feld="a2-2-3-la" data-loesung="apparueras" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="apparere (2. Sg.): Plusquamperfekt lateinisch"><input type="text" data-feld="a2-2-3-de" data-loesung="du warst erschienen|du hattest dich gezeigt" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="apparere (2. Sg.): Plusquamperfekt deutsch"></div><div class="zelle"><span class="kopf">Futur</span><input type="text" data-feld="a2-2-4-la" data-loesung="apparebis" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="apparere (2. Sg.): Futur lateinisch"><input type="text" data-feld="a2-2-4-de" data-loesung="du wirst erscheinen|du wirst dich zeigen" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="apparere (2. Sg.): Futur deutsch"></div></div>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <div class="tabelle"><table><thead><tr><th>Zeit</th><th>Latein</th><th>Übersetzung</th></tr></thead><tbody><tr><td>Präsens</td><td lang='la'><b>appares</b></td><td>du erscheinst / du zeigst dich</td></tr><tr><td>Imperfekt</td><td lang='la'><b>apparebas</b></td><td>du erschienst / du erschienest / du zeigtest dich</td></tr><tr><td>Perfekt</td><td lang='la'><b>apparuisti</b></td><td>du bist erschienen / du erschienst / du hast dich gezeigt</td></tr><tr><td>Plusquamperfekt</td><td lang='la'><b>apparueras</b></td><td>du warst erschienen / du hattest dich gezeigt</td></tr><tr><td>Futur</td><td lang='la'><b>apparebis</b></td><td>du wirst erscheinen / du wirst dich zeigen</td></tr></tbody></table></div>
+    <p class="leise klein">apparere, appareo, apparui (e-Konjugation): Perfekt mit -u-, Futur mit -bi-.</p>
+  </div></details>
+</div><div class="karte">
+  <h3>accipere <span class="leise klein">(3. Pl.), gegeben: <span lang="la">acceperant</span></span></h3>
+  <div class="raster"><div class="zelle"><span class="kopf">Präsens</span><input type="text" data-feld="a2-3-0-la" data-loesung="accipiunt" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="accipere (3. Pl.): Präsens lateinisch"><input type="text" data-feld="a2-3-0-de" data-loesung="sie nehmen an|sie empfangen|sie erhalten|sie nehmen auf|sie bekommen" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="accipere (3. Pl.): Präsens deutsch"></div><div class="zelle"><span class="kopf">Imperfekt</span><input type="text" data-feld="a2-3-1-la" data-loesung="accipiebant" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="accipere (3. Pl.): Imperfekt lateinisch"><input type="text" data-feld="a2-3-1-de" data-loesung="sie nahmen an|sie empfingen|sie erhielten|sie nahmen auf|sie bekamen" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="accipere (3. Pl.): Imperfekt deutsch"></div><div class="zelle"><span class="kopf">Perfekt</span><input type="text" data-feld="a2-3-2-la" data-loesung="acceperunt" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="accipere (3. Pl.): Perfekt lateinisch"><input type="text" data-feld="a2-3-2-de" data-loesung="sie haben angenommen|sie haben empfangen|sie haben erhalten|sie haben aufgenommen|sie haben bekommen|sie nahmen an" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="accipere (3. Pl.): Perfekt deutsch"></div><div class="zelle"><span class="kopf">Plusquamperfekt</span><span class="gegeben" lang="la">acceperant</span><input type="text" data-feld="a2-3-3-de" data-loesung="sie hatten angenommen|sie hatten empfangen|sie hatten erhalten|sie hatten aufgenommen|sie hatten bekommen" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="accipere (3. Pl.): Plusquamperfekt deutsch"></div><div class="zelle"><span class="kopf">Futur</span><input type="text" data-feld="a2-3-4-la" data-loesung="accipient" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="accipere (3. Pl.): Futur lateinisch"><input type="text" data-feld="a2-3-4-de" data-loesung="sie werden annehmen|sie werden empfangen|sie werden erhalten|sie werden aufnehmen|sie werden bekommen" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="accipere (3. Pl.): Futur deutsch"></div></div>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <div class="tabelle"><table><thead><tr><th>Zeit</th><th>Latein</th><th>Übersetzung</th></tr></thead><tbody><tr><td>Präsens</td><td lang='la'><b>accipiunt</b></td><td>sie nehmen an / sie empfangen / sie erhalten</td></tr><tr><td>Imperfekt</td><td lang='la'><b>accipiebant</b></td><td>sie nahmen an / sie empfingen / sie erhielten</td></tr><tr><td>Perfekt</td><td lang='la'><b>acceperunt</b></td><td>sie haben angenommen / sie haben empfangen / sie haben erhalten</td></tr><tr><td>Plusquamperfekt</td><td lang='la'><b>acceperant</b></td><td>sie hatten angenommen / sie hatten empfangen / sie hatten erhalten</td></tr><tr><td>Futur</td><td lang='la'><b>accipient</b></td><td>sie werden annehmen / sie werden empfangen / sie werden erhalten</td></tr></tbody></table></div>
+    <p class="leise klein">accipere, accipio, accepi, acceptum (gemischte Konjugation, i-Stamm): accipiunt, accipiebant, accipient. Perfektstamm accep-.</p>
+  </div></details>
+</div><div class="karte">
+  <h3>trahere <span class="leise klein">(2. Pl.), gegeben: <span lang="la">trahetis</span></span></h3>
+  <div class="raster"><div class="zelle"><span class="kopf">Präsens</span><input type="text" data-feld="a2-4-0-la" data-loesung="trahitis" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="trahere (2. Pl.): Präsens lateinisch"><input type="text" data-feld="a2-4-0-de" data-loesung="ihr zieht|ihr schleppt" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="trahere (2. Pl.): Präsens deutsch"></div><div class="zelle"><span class="kopf">Imperfekt</span><input type="text" data-feld="a2-4-1-la" data-loesung="trahebatis" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="trahere (2. Pl.): Imperfekt lateinisch"><input type="text" data-feld="a2-4-1-de" data-loesung="ihr zogt|ihr schlepptet" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="trahere (2. Pl.): Imperfekt deutsch"></div><div class="zelle"><span class="kopf">Perfekt</span><input type="text" data-feld="a2-4-2-la" data-loesung="traxistis" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="trahere (2. Pl.): Perfekt lateinisch"><input type="text" data-feld="a2-4-2-de" data-loesung="ihr habt gezogen|ihr habt geschleppt|ihr zogt" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="trahere (2. Pl.): Perfekt deutsch"></div><div class="zelle"><span class="kopf">Plusquamperfekt</span><input type="text" data-feld="a2-4-3-la" data-loesung="traxeratis" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="trahere (2. Pl.): Plusquamperfekt lateinisch"><input type="text" data-feld="a2-4-3-de" data-loesung="ihr hattet gezogen|ihr hattet geschleppt" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="trahere (2. Pl.): Plusquamperfekt deutsch"></div><div class="zelle"><span class="kopf">Futur</span><span class="gegeben" lang="la">trahetis</span><input type="text" data-feld="a2-4-4-de" data-loesung="ihr werdet ziehen|ihr werdet schleppen" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="trahere (2. Pl.): Futur deutsch"></div></div>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <div class="tabelle"><table><thead><tr><th>Zeit</th><th>Latein</th><th>Übersetzung</th></tr></thead><tbody><tr><td>Präsens</td><td lang='la'><b>trahitis</b></td><td>ihr zieht / ihr schleppt</td></tr><tr><td>Imperfekt</td><td lang='la'><b>trahebatis</b></td><td>ihr zogt / ihr schlepptet</td></tr><tr><td>Perfekt</td><td lang='la'><b>traxistis</b></td><td>ihr habt gezogen / ihr habt geschleppt / ihr zogt</td></tr><tr><td>Plusquamperfekt</td><td lang='la'><b>traxeratis</b></td><td>ihr hattet gezogen / ihr hattet geschleppt</td></tr><tr><td>Futur</td><td lang='la'><b>trahetis</b></td><td>ihr werdet ziehen / ihr werdet schleppen</td></tr></tbody></table></div>
+    <p class="leise klein">trahere, traho, traxi, tractum (3. Konj.): Perfekt mit -x- (h + s = x), Futur mit -e-.</p>
+  </div></details>
+</div>
+</section>
+<section id="a3"><h2>3. Partizipien bilden</h2>
+<p><span class="blatt">Blatt „Exercitationes“, Aufgabe 3</span><br>Bilde das Partizip und übersetze es wörtlich! Es reicht der Nominativ Sg. m. (z. B. <span lang="la">laudans</span>, <span lang="la">laudatus</span>, <span lang="la">laudaturus</span>).</p>
+<div class="hinweis klein">Beispiel vom Blatt: <span lang="la">laudare</span>: <span lang="la">laudans</span>, lobend; einer, der lobt // <span lang="la">laudatus 3</span>: gelobt // <span lang="la">laudaturus</span>: einer, der loben wird</div>
+<div class="karte">
+  <h3 lang="la">dicere</h3>
+  <div class="raster"><div class="zelle"><span class="kopf">PPA</span><input type="text" data-feld="a3-0-0-la" data-loesung="dicens" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="dicere: PPA"><input type="text" data-feld="a3-0-0-de" data-loesung="sagend|einer der sagt|jemand der sagt|sprechend|einer der spricht" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="dicere: PPA übersetzt"></div><div class="zelle"><span class="kopf">PPP</span><input type="text" data-feld="a3-0-1-la" data-loesung="dictus" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="dicere: PPP"><input type="text" data-feld="a3-0-1-de" data-loesung="gesagt|gesprochen|genannt" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="dicere: PPP übersetzt"></div><div class="zelle"><span class="kopf">PFA</span><input type="text" data-feld="a3-0-2-la" data-loesung="dicturus" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="dicere: PFA"><input type="text" data-feld="a3-0-2-de" data-loesung="einer der sagen wird|jemand der sagen wird|einer der sprechen wird|im begriff zu sagen" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="dicere: PFA übersetzt"></div></div>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p lang="la"><b>dicens, -entis · dictus, -a, -um · dicturus, -a, -um</b></p>
+    <p>PPA: sagend; einer, der sagt · PPP: gesagt · PFA: einer, der sagen wird</p>
+  </div></details>
+</div><div class="karte">
+  <h3 lang="la">facere</h3>
+  <div class="raster"><div class="zelle"><span class="kopf">PPA</span><input type="text" data-feld="a3-1-0-la" data-loesung="faciens" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="facere: PPA"><input type="text" data-feld="a3-1-0-de" data-loesung="machend|tuend|einer der macht|einer der tut|jemand der macht" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="facere: PPA übersetzt"></div><div class="zelle"><span class="kopf">PPP</span><input type="text" data-feld="a3-1-1-la" data-loesung="factus" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="facere: PPP"><input type="text" data-feld="a3-1-1-de" data-loesung="gemacht|getan" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="facere: PPP übersetzt"></div><div class="zelle"><span class="kopf">PFA</span><input type="text" data-feld="a3-1-2-la" data-loesung="facturus" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="facere: PFA"><input type="text" data-feld="a3-1-2-de" data-loesung="einer der machen wird|einer der tun wird|jemand der machen wird|im begriff zu machen" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="facere: PFA übersetzt"></div></div>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p lang="la"><b>faciens, -entis · factus, -a, -um · facturus, -a, -um</b></p>
+    <p>PPA: machend; tuend · PPP: gemacht · PFA: einer, der machen wird</p>
+  </div></details>
+</div><div class="karte">
+  <h3 lang="la">iudicare</h3>
+  <div class="raster"><div class="zelle"><span class="kopf">PPA</span><input type="text" data-feld="a3-2-0-la" data-loesung="iudicans" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="iudicare: PPA"><input type="text" data-feld="a3-2-0-de" data-loesung="urteilend|richtend|einer der urteilt|einer der richtet|beurteilend|einer der beurteilt" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="iudicare: PPA übersetzt"></div><div class="zelle"><span class="kopf">PPP</span><input type="text" data-feld="a3-2-1-la" data-loesung="iudicatus" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="iudicare: PPP"><input type="text" data-feld="a3-2-1-de" data-loesung="beurteilt|verurteilt|gerichtet|geurteilt" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="iudicare: PPP übersetzt"></div><div class="zelle"><span class="kopf">PFA</span><input type="text" data-feld="a3-2-2-la" data-loesung="iudicaturus" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="iudicare: PFA"><input type="text" data-feld="a3-2-2-de" data-loesung="einer der urteilen wird|einer der richten wird|einer der beurteilen wird|im begriff zu urteilen" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="iudicare: PFA übersetzt"></div></div>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p lang="la"><b>iudicans, -antis · iudicatus, -a, -um · iudicaturus, -a, -um</b></p>
+    <p>PPA: urteilend; richtend · PPP: beurteilt · PFA: einer, der urteilen wird</p>
+  </div></details>
+</div><div class="karte">
+  <h3 lang="la">aperire</h3>
+  <div class="raster"><div class="zelle"><span class="kopf">PPA</span><input type="text" data-feld="a3-3-0-la" data-loesung="aperiens" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="aperire: PPA"><input type="text" data-feld="a3-3-0-de" data-loesung="öffnend|einer der öffnet|jemand der öffnet|aufdeckend" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="aperire: PPA übersetzt"></div><div class="zelle"><span class="kopf">PPP</span><input type="text" data-feld="a3-3-1-la" data-loesung="apertus" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="aperire: PPP"><input type="text" data-feld="a3-3-1-de" data-loesung="geöffnet|aufgedeckt|offen" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="aperire: PPP übersetzt"></div><div class="zelle"><span class="kopf">PFA</span><input type="text" data-feld="a3-3-2-la" data-loesung="aperturus" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="aperire: PFA"><input type="text" data-feld="a3-3-2-de" data-loesung="einer der öffnen wird|jemand der öffnen wird|im begriff zu öffnen" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="aperire: PFA übersetzt"></div></div>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p lang="la"><b>aperiens, -entis · apertus, -a, -um · aperturus, -a, -um</b></p>
+    <p>PPA: öffnend; einer, der öffnet · PPP: geöffnet · PFA: einer, der öffnen wird</p>
+  </div></details>
+</div>
+</section>
+<section id="a4"><h2>4. Kleine Wörter-Schlange 🐍</h2>
+<div class="aufgabe" id="schlange-aufgabe">
+  <p><span class="blatt">Blatt „Exercitationes“, Aufgabe 4</span><br>Schreib die „kleinen Wörter“ heraus und übersetze sie!</p>
+  <div class="schlange" lang="la">Amstatimelmwantelwesuperlsempernmwiampervetiapraekwmsubitornuncnosineeiwenimjweradmtuncnproquondammnonwerquoniammxnigituriweapudmx</div>
+  <label class="f">Gefundene Wörter (mit Leerzeichen oder Komma getrennt, gern mit Übersetzung)
+    <textarea data-frei="schlange" placeholder="statim = sofort, …"></textarea></label>
+  <div class="reihe"><button type="button" data-schlange>Prüfen</button><span class="rueck schlange-rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung (20 Wörter)</summary><div>
+    <ol><li><b lang='la'>statim</b>: sofort</li><li><b lang='la'>ante</b>: vor; vorher</li><li><b lang='la'>super</b>: über, oberhalb</li><li><b lang='la'>semper</b>: immer</li><li><b lang='la'>iam</b>: schon, bereits</li><li><b lang='la'>per</b>: durch</li><li><b lang='la'>et</b>: und, auch</li><li><b lang='la'>prae</b>: vor</li><li><b lang='la'>subito</b>: plötzlich</li><li><b lang='la'>nunc</b>: jetzt</li><li><b lang='la'>sine</b>: ohne</li><li><b lang='la'>enim</b>: denn, nämlich</li><li><b lang='la'>ad</b>: zu, an, bei</li><li><b lang='la'>tunc</b>: dann, damals</li><li><b lang='la'>pro</b>: für, vor, anstelle von</li><li><b lang='la'>quondam</b>: einst, einmal</li><li><b lang='la'>non</b>: nicht</li><li><b lang='la'>quoniam</b>: da ja, weil</li><li><b lang='la'>igitur</b>: also, daher</li><li><b lang='la'>apud</b>: bei</li></ol>
+    <p class="leise klein">Die übrigen Buchstaben (w, m, l, n, k, j, x …) sind Füllbuchstaben. Zufällig stecken auch <span lang="la">nos</span> (wir), <span lang="la">ei</span>, <span lang="la">si</span> und <span lang="la">ne</span> drin; das ist kein Fehler.</p>
+  </div></details>
+</div>
+</section>
+<section id="mehr" class="extra"><h2>Mehr zum Üben</h2>
+<span class="extra-marke">zusätzlich, nicht vom Blatt</span>
+<p>Gleiche Aufgabentypen mit neuen Verben, damit du sicher wirst.</p>
+<h3>Formen bestimmen und übersetzen</h3>
+<div class="raster" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))"><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">ducebantur</span><span class="nr">1</span></div>
+  <div class="gruppe bestimm" data-feld="m1-0-b"><select data-loesung="3." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Pl." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Imperfekt" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Passiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="m1-0-u" data-loesung="sie wurden geführt|sie wurden geleitet" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von ducebantur"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">ducebantur</b>: 3. Pl. Imperfekt Indikativ Passiv</p>
+    <p>Übersetzung: sie wurden geführt / sie wurden geleitet</p>
+    <p class="leise klein">ducere: Imperfekt (-eba-) + Passivendung -ntur.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">hortemur</span><span class="nr">2</span></div>
+  <div class="gruppe bestimm" data-feld="m1-1-b"><select data-loesung="1." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Pl." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Präsens" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Konjunktiv" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Deponens|Passiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="m1-1-u" data-loesung="lasst uns ermahnen|wir wollen ermahnen|lasst uns ermuntern|wir wollen ermuntern|lasst uns auffordern|wir wollen auffordern" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von hortemur"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">hortemur</b>: 1. Pl. Präsens Konjunktiv Deponens</p>
+    <p>Übersetzung: lasst uns ermahnen / wir wollen ermahnen / lasst uns ermuntern / wir wollen ermuntern / lasst uns auffordern / wir wollen auffordern</p>
+    <p class="leise klein">hortari (Deponens, a-Konj.): Konj. Präs. mit -e-; 1. Pl. im HS = Aufforderung an sich selbst (wie Christum veneremur!).</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">audivisset</span><span class="nr">3</span></div>
+  <div class="gruppe bestimm" data-feld="m1-2-b"><select data-loesung="3." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Sg." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Plusquamperfekt" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Konjunktiv" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="m1-2-u" data-loesung="er hätte gehört" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von audivisset"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">audivisset</b>: 3. Sg. Plusquamperfekt Konjunktiv Aktiv</p>
+    <p>Übersetzung: er hätte gehört</p>
+    <p class="leise klein">audire: Infinitiv Perfekt audivisse + -t; im HS: Irrealis der Vergangenheit.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">capientur</span><span class="nr">4</span></div>
+  <div class="gruppe bestimm" data-feld="m1-3-b"><select data-loesung="3." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Pl." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Futur I" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Passiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="m1-3-u" data-loesung="sie werden gefangen werden|sie werden ergriffen werden|sie werden genommen werden|sie werden erobert werden" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von capientur"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">capientur</b>: 3. Pl. Futur I Indikativ Passiv</p>
+    <p>Übersetzung: sie werden gefangen werden / sie werden ergriffen werden / sie werden genommen werden / sie werden erobert werden</p>
+    <p class="leise klein">capere (i-Stamm): Futur capiam, capies … capient → Passiv capientur.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">veneramur</span><span class="nr">5</span></div>
+  <div class="gruppe bestimm" data-feld="m1-4-b"><select data-loesung="1." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Pl." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Präsens" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Deponens|Passiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="m1-4-u" data-loesung="wir verehren" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von veneramur"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">veneramur</b>: 1. Pl. Präsens Indikativ Deponens</p>
+    <p>Übersetzung: wir verehren</p>
+    <p class="leise klein">venerari (Deponens): passive Endung -mur, aktive Bedeutung.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">dicebaris</span><span class="nr">6</span></div>
+  <div class="gruppe bestimm" data-feld="m1-5-b"><select data-loesung="2." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Sg." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Imperfekt" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Passiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="m1-5-u" data-loesung="du wurdest genannt|du wurdest gesagt" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von dicebaris"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">dicebaris</b>: 2. Sg. Imperfekt Indikativ Passiv</p>
+    <p>Übersetzung: du wurdest genannt / du wurdest gesagt</p>
+    <p class="leise klein">dicere: Imperfekt + Passivendung -ris.</p>
+  </div></details>
+</div><div class="karte">
+  <div class="reihe" style="justify-content:space-between"><span class="form-la" lang="la">timueritis</span><span class="nr">7</span></div>
+  <div class="gruppe bestimm" data-feld="m1-6-b"><select data-loesung="2." aria-label="Person"><option value="">Person</option><option value="1.">1.</option><option value="2.">2.</option><option value="3.">3.</option></select><select data-loesung="Pl." aria-label="Numerus"><option value="">Numerus</option><option value="Sg.">Sg.</option><option value="Pl.">Pl.</option></select><select data-loesung="Perfekt|Futur II" aria-label="Tempus"><option value="">Tempus</option><option value="Präsens">Präsens</option><option value="Imperfekt">Imperfekt</option><option value="Perfekt">Perfekt</option><option value="Plusquamperfekt">Plusquamperfekt</option><option value="Futur I">Futur I</option><option value="Futur II">Futur II</option></select><select data-loesung="Konjunktiv|Indikativ" aria-label="Modus"><option value="">Modus</option><option value="Indikativ">Indikativ</option><option value="Konjunktiv">Konjunktiv</option><option value="Imperativ">Imperativ</option></select><select data-loesung="Aktiv" aria-label="Genus verbi"><option value="">Genus verbi</option><option value="Aktiv">Aktiv</option><option value="Passiv">Passiv</option><option value="Deponens">Deponens</option></select></div>
+  <label class="f">Übersetzung<input type="text" data-feld="m1-6-u" data-loesung="fürchtet nicht|fürchtet euch nicht|ihr werdet gefürchtet haben|ihr habt gefürchtet" data-modus="de" placeholder="deutsch …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Übersetzung von timueritis"></label>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p><b lang="la">timueritis</b>: 2. Pl. Perfekt|Futur II Konjunktiv Aktiv</p>
+    <p>Übersetzung: fürchtet nicht / fürchtet euch nicht / ihr werdet gefürchtet haben / ihr habt gefürchtet</p>
+    <p class="leise klein">timere, timeo, timui: Perfektstamm + -eritis. Das kann Konj. Perfekt oder Futur II sein. Mit ne davor (ne timueritis!) ist es ein verneinter Befehl: „Fürchtet euch nicht!“</p>
+  </div></details>
+</div></div>
+<h3>Zeitenreihen</h3>
+<div class="karte">
+  <h3>capere <span class="leise klein">(2. Sg.), gegeben: <span lang="la">capis</span></span></h3>
+  <div class="raster"><div class="zelle"><span class="kopf">Präsens</span><span class="gegeben" lang="la">capis</span><input type="text" data-feld="m2-0-0-de" data-loesung="du fängst|du nimmst|du ergreifst|du eroberst" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="capere (2. Sg.): Präsens deutsch"></div><div class="zelle"><span class="kopf">Imperfekt</span><input type="text" data-feld="m2-0-1-la" data-loesung="capiebas" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="capere (2. Sg.): Imperfekt lateinisch"><input type="text" data-feld="m2-0-1-de" data-loesung="du fingst|du nahmst|du ergriffst|du erobertest" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="capere (2. Sg.): Imperfekt deutsch"></div><div class="zelle"><span class="kopf">Perfekt</span><input type="text" data-feld="m2-0-2-la" data-loesung="cepisti" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="capere (2. Sg.): Perfekt lateinisch"><input type="text" data-feld="m2-0-2-de" data-loesung="du hast gefangen|du hast genommen|du hast ergriffen|du hast erobert" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="capere (2. Sg.): Perfekt deutsch"></div><div class="zelle"><span class="kopf">Plusquamperfekt</span><input type="text" data-feld="m2-0-3-la" data-loesung="ceperas" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="capere (2. Sg.): Plusquamperfekt lateinisch"><input type="text" data-feld="m2-0-3-de" data-loesung="du hattest gefangen|du hattest genommen|du hattest ergriffen|du hattest erobert" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="capere (2. Sg.): Plusquamperfekt deutsch"></div><div class="zelle"><span class="kopf">Futur</span><input type="text" data-feld="m2-0-4-la" data-loesung="capies" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="capere (2. Sg.): Futur lateinisch"><input type="text" data-feld="m2-0-4-de" data-loesung="du wirst fangen|du wirst nehmen|du wirst ergreifen|du wirst erobern" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="capere (2. Sg.): Futur deutsch"></div></div>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <div class="tabelle"><table><thead><tr><th>Zeit</th><th>Latein</th><th>Übersetzung</th></tr></thead><tbody><tr><td>Präsens</td><td lang='la'><b>capis</b></td><td>du fängst / du nimmst / du ergreifst</td></tr><tr><td>Imperfekt</td><td lang='la'><b>capiebas</b></td><td>du fingst / du nahmst / du ergriffst</td></tr><tr><td>Perfekt</td><td lang='la'><b>cepisti</b></td><td>du hast gefangen / du hast genommen / du hast ergriffen</td></tr><tr><td>Plusquamperfekt</td><td lang='la'><b>ceperas</b></td><td>du hattest gefangen / du hattest genommen / du hattest ergriffen</td></tr><tr><td>Futur</td><td lang='la'><b>capies</b></td><td>du wirst fangen / du wirst nehmen / du wirst ergreifen</td></tr></tbody></table></div>
+    <p class="leise klein">capere, capio, cepi, captum (i-Stamm): capis, capiebas, capies; Perfektstamm cep-.</p>
+  </div></details>
+</div><div class="karte">
+  <h3>hortari <span class="leise klein">(3. Sg.), gegeben: <span lang="la">hortabatur</span></span></h3>
+  <div class="raster"><div class="zelle"><span class="kopf">Präsens</span><input type="text" data-feld="m2-1-0-la" data-loesung="hortatur" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="hortari (3. Sg.): Präsens lateinisch"><input type="text" data-feld="m2-1-0-de" data-loesung="er ermahnt|er ermuntert|er fordert auf" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="hortari (3. Sg.): Präsens deutsch"></div><div class="zelle"><span class="kopf">Imperfekt</span><span class="gegeben" lang="la">hortabatur</span><input type="text" data-feld="m2-1-1-de" data-loesung="er ermahnte|er ermunterte|er forderte auf" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="hortari (3. Sg.): Imperfekt deutsch"></div><div class="zelle"><span class="kopf">Perfekt</span><input type="text" data-feld="m2-1-2-la" data-loesung="hortatus est" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="hortari (3. Sg.): Perfekt lateinisch"><input type="text" data-feld="m2-1-2-de" data-loesung="er hat ermahnt|er hat ermuntert|er hat aufgefordert|er ermahnte" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="hortari (3. Sg.): Perfekt deutsch"></div><div class="zelle"><span class="kopf">Plusquamperfekt</span><input type="text" data-feld="m2-1-3-la" data-loesung="hortatus erat" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="hortari (3. Sg.): Plusquamperfekt lateinisch"><input type="text" data-feld="m2-1-3-de" data-loesung="er hatte ermahnt|er hatte ermuntert|er hatte aufgefordert" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="hortari (3. Sg.): Plusquamperfekt deutsch"></div><div class="zelle"><span class="kopf">Futur</span><input type="text" data-feld="m2-1-4-la" data-loesung="hortabitur" data-modus="la" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="hortari (3. Sg.): Futur lateinisch"><input type="text" data-feld="m2-1-4-de" data-loesung="er wird ermahnen|er wird ermuntern|er wird auffordern" data-modus="de" placeholder="Ü: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="hortari (3. Sg.): Futur deutsch"></div></div>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <div class="tabelle"><table><thead><tr><th>Zeit</th><th>Latein</th><th>Übersetzung</th></tr></thead><tbody><tr><td>Präsens</td><td lang='la'><b>hortatur</b></td><td>er ermahnt / er ermuntert / er fordert auf</td></tr><tr><td>Imperfekt</td><td lang='la'><b>hortabatur</b></td><td>er ermahnte / er ermunterte / er forderte auf</td></tr><tr><td>Perfekt</td><td lang='la'><b>hortatus est</b></td><td>er hat ermahnt / er hat ermuntert / er hat aufgefordert</td></tr><tr><td>Plusquamperfekt</td><td lang='la'><b>hortatus erat</b></td><td>er hatte ermahnt / er hatte ermuntert / er hatte aufgefordert</td></tr><tr><td>Futur</td><td lang='la'><b>hortabitur</b></td><td>er wird ermahnen / er wird ermuntern / er wird auffordern</td></tr></tbody></table></div>
+    <p class="leise klein">hortari, hortor, hortatus sum (Deponens): alle Formen passiv, Bedeutung aktiv.</p>
+  </div></details>
+</div>
+<h3>Partizipien</h3>
+<div class="karte">
+  <h3 lang="la">mittere</h3>
+  <div class="raster"><div class="zelle"><span class="kopf">PPA</span><input type="text" data-feld="m3-0-0-la" data-loesung="mittens" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="mittere: PPA"><input type="text" data-feld="m3-0-0-de" data-loesung="schickend|einer der schickt|sendend|einer der sendet" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="mittere: PPA übersetzt"></div><div class="zelle"><span class="kopf">PPP</span><input type="text" data-feld="m3-0-1-la" data-loesung="missus" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="mittere: PPP"><input type="text" data-feld="m3-0-1-de" data-loesung="geschickt|gesandt|gesendet|losgelassen" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="mittere: PPP übersetzt"></div><div class="zelle"><span class="kopf">PFA</span><input type="text" data-feld="m3-0-2-la" data-loesung="missurus" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="mittere: PFA"><input type="text" data-feld="m3-0-2-de" data-loesung="einer der schicken wird|einer der senden wird|im begriff zu schicken" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="mittere: PFA übersetzt"></div></div>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p lang="la"><b>mittens, -entis · missus, -a, -um · missurus, -a, -um</b></p>
+    <p>PPA: schickend; einer, der schickt · PPP: geschickt · PFA: einer, der schicken wird</p>
+  </div></details>
+</div><div class="karte">
+  <h3 lang="la">vincere</h3>
+  <div class="raster"><div class="zelle"><span class="kopf">PPA</span><input type="text" data-feld="m3-1-0-la" data-loesung="vincens" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="vincere: PPA"><input type="text" data-feld="m3-1-0-de" data-loesung="siegend|besiegend|einer der siegt|einer der besiegt" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="vincere: PPA übersetzt"></div><div class="zelle"><span class="kopf">PPP</span><input type="text" data-feld="m3-1-1-la" data-loesung="victus" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="vincere: PPP"><input type="text" data-feld="m3-1-1-de" data-loesung="besiegt" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="vincere: PPP übersetzt"></div><div class="zelle"><span class="kopf">PFA</span><input type="text" data-feld="m3-1-2-la" data-loesung="victurus" data-modus="erstes" placeholder="lateinisch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="vincere: PFA"><input type="text" data-feld="m3-1-2-de" data-loesung="einer der siegen wird|einer der besiegen wird|im begriff zu siegen" data-modus="de" placeholder="wörtlich: …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="vincere: PFA übersetzt"></div></div>
+  <div class="reihe"><button type="button" data-pruefen>Prüfen</button><button type="button" class="geist" data-zeigen>Lösung zeigen</button><span class="rueck" aria-live="polite"></span></div>
+  <details class="loesung"><summary>Lösung</summary><div>
+    <p lang="la"><b>vincens, -entis · victus, -a, -um · victurus, -a, -um (Achtung: victurus kann auch von vivere kommen!)</b></p>
+    <p>PPA: siegend; besiegend · PPP: besiegt · PFA: einer, der siegen wird</p>
+  </div></details>
+</div>
+</section>
+<footer>Aufgaben nach dem Übungsblatt der Lehrerin; Lösungen und Erklärungen selbst erarbeitet.</footer>
+</div>
+<script>
+(function () {
+  "use strict";
+  const SCHLUESSEL = document.body.dataset.schluessel;
+  const imRahmen = window.parent !== window && location.origin !== "null";
+  let stand = { f: {}, t: {}, tipp: {} };
+  try {
+    const s = JSON.parse(localStorage.getItem(SCHLUESSEL) || "null");
+    if (s && typeof s === "object") stand = Object.assign(stand, s);
+  } catch (e) { /* kein Speicher */ }
+  function speichern() { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(stand)); } catch (e) { /* privates Fenster */ } }
+
+  /* ---------- Vergleich: tolerant bei Groß/Klein, Leerzeichen, Längenzeichen, Satzzeichen ---------- */
+  const LAENGE = /[̀-̄̆]/g;
+  function norm(s, modus) {
+    s = String(s || "").normalize("NFD").replace(LAENGE, "").normalize("NFC").toLowerCase().replace(/ß/g, "ss");
+    s = s.replace(/[.,;:!?„“”"‚‘’'()\[\]…–—\-\/=*]/g, " ").replace(/\s+/g, " ").trim();
+    if (modus === "la" || modus === "erstes") {
+      s = s.replace(/j/g, "i");
+      if (modus === "erstes") s = s.split(" ")[0] || "";
+    } else {
+      s = s.replace(/^(sie|es) /, "er ");
+    }
+    return s;
+  }
+  function alts(el) { return (el.dataset.loesung || "").split("|"); }
+  function passtText(wert, el) {
+    const modus = el.dataset.modus || "de";
+    const A = alts(el).map((a) => norm(a, modus));
+    if (modus !== "de") return A.includes(norm(wert, modus));
+    const teile = String(wert).split(/;|\/|\boder\b/).map((t) => norm(t, modus)).filter(Boolean);
+    return teile.length > 0 && teile.every((t) => A.includes(t));
+  }
+  function wahlWert(el) { return [...el.querySelectorAll("input:checked")].map((i) => i.value).sort().join(","); }
+  function wahlPasst(el) {
+    const w = wahlWert(el);
+    return alts(el).some((a) => a.split(",").map((x) => x.trim()).sort().join(",") === w);
+  }
+  /* Wert eines Feldes lesen / setzen */
+  function lesen(el) {
+    if (el.classList.contains("wahl")) return wahlWert(el);
+    if (el.classList.contains("gruppe")) return [...el.querySelectorAll("select")].map((s) => s.value);
+    return el.value;
+  }
+  function leer(el, v) { return Array.isArray(v) ? v.every((x) => !x) : !String(v).trim(); }
+  function setzen(el, v) {
+    if (el.classList.contains("wahl")) {
+      const set = String(v || "").split(",");
+      el.querySelectorAll("input").forEach((i) => { i.checked = set.includes(i.value); });
+    } else if (el.classList.contains("gruppe")) {
+      el.querySelectorAll("select").forEach((s, k) => { s.value = (v && v[k]) || ""; });
+    } else el.value = v || "";
+  }
+  function markieren(el, ok) {
+    const ziele = el.classList.contains("gruppe") ? [el, ...el.querySelectorAll("select")] : [el];
+    ziele.forEach((z) => z.classList.remove("ok-feld", "falsch-feld"));
+    if (ok === true) el.classList.add("ok-feld");
+    if (ok === false) {
+      el.classList.add("falsch-feld");
+      if (el.classList.contains("gruppe")) el.querySelectorAll("select").forEach((s) => {
+        if (s.value && !(s.dataset.loesung || "").split("|").includes(s.value)) s.classList.add("falsch-feld");
+      });
+    }
+  }
+  function pruefeFeld(el) {
+    const v = lesen(el);
+    if (leer(el, v)) return null;
+    if (el.classList.contains("wahl")) return wahlPasst(el);
+    if (el.classList.contains("gruppe")) return [...el.querySelectorAll("select")].every((s) => (s.dataset.loesung || "").split("|").includes(s.value));
+    if (el.tagName === "SELECT") return alts(el).includes(el.value);
+    return passtText(v, el);
+  }
+
+  const felder = [...document.querySelectorAll("[data-feld]")];
+  function punkte() {
+    const n = felder.length;
+    const r = felder.filter((el) => (stand.f[el.dataset.feld] || {}).ok === true).length;
+    const p = document.getElementById("punkte");
+    if (p) p.textContent = `★ ${r} / ${n} richtig`;
+  }
+
+  /* gespeicherte Eingaben wiederherstellen */
+  felder.forEach((el) => {
+    const s = stand.f[el.dataset.feld];
+    if (s) { setzen(el, s.v); markieren(el, s.ok); }
+    const merken = () => {
+      stand.f[el.dataset.feld] = { v: lesen(el), ok: null };
+      markieren(el, null);
+      speichern(); punkte();
+    };
+    el.addEventListener("input", merken);
+    el.addEventListener("change", merken);
+  });
+  document.querySelectorAll("textarea[data-frei]").forEach((t) => {
+    t.value = stand.t[t.dataset.frei] || "";
+    t.addEventListener("input", () => { stand.t[t.dataset.frei] = t.value; speichern(); });
+  });
+  document.querySelectorAll("[data-tipps]").forEach((ol) => {
+    const n = stand.tipp[ol.dataset.tipps] || 0;
+    [...ol.children].forEach((li, k) => { li.hidden = k >= n; });
+    ol.hidden = n === 0;
+    const knopf = ol.closest(".karte, .aufgabe").querySelector("[data-tipp]");
+    if (knopf && n >= ol.children.length) knopf.disabled = true;
+  });
+  if (imRahmen) document.querySelectorAll("[data-tutor]").forEach((b) => { b.hidden = false; });
+
+  function block(btn) { return btn.closest(".karte, .aufgabe"); }
+  function felderIn(b) {
+    // nur die Felder dieses Blocks, nicht die von verschachtelten Karten
+    return [...b.querySelectorAll("[data-feld]")].filter((el) => el.closest(".karte, .aufgabe") === b);
+  }
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const b = block(btn);
+    if (btn.hasAttribute("data-pruefen")) {
+      let r = 0, f = 0, l = 0;
+      felderIn(b).forEach((el) => {
+        const ok = pruefeFeld(el);
+        if (ok === null) { l++; markieren(el, null); return; }
+        ok ? r++ : f++;
+        stand.f[el.dataset.feld] = { v: lesen(el), ok };
+        markieren(el, ok);
+      });
+      speichern(); punkte();
+      const out = b.querySelector(".rueck");
+      if (out) {
+        out.className = "rueck " + (f === 0 && r > 0 ? "gut" : "mittel");
+        out.textContent = r + f === 0 ? "Füll zuerst etwas aus." :
+          `${r} von ${r + f} richtig` + (l ? `, ${l} noch leer` : "") + (f === 0 && !l ? ". Super!" : ".");
+      }
+    } else if (btn.hasAttribute("data-zeigen")) {
+      felderIn(b).forEach((el) => {
+        let soll = el.nextElementSibling && el.nextElementSibling.classList.contains("soll") ? el.nextElementSibling : null;
+        if (!soll) { soll = document.createElement("span"); soll.className = "soll"; el.after(soll); }
+        let t;
+        if (el.classList.contains("gruppe")) t = [...el.querySelectorAll("select")].map((s) => s.dataset.loesung.split("|")[0]).join(" · ");
+        else t = alts(el)[0].replace(/,/g, " + ");
+        soll.textContent = "✓ " + t;
+      });
+      const d = b.querySelector("details.loesung");
+      if (d) d.open = true;
+    } else if (btn.hasAttribute("data-tipp")) {
+      const ol = b.querySelector("[data-tipps]");
+      const id = ol.dataset.tipps;
+      const n = Math.min((stand.tipp[id] || 0) + 1, ol.children.length);
+      stand.tipp[id] = n; speichern();
+      ol.hidden = false;
+      [...ol.children].forEach((li, k) => { li.hidden = k >= n; });
+      if (n >= ol.children.length) btn.disabled = true;
+    } else if (btn.hasAttribute("data-tutor")) {
+      const la = btn.dataset.la || "";
+      const t = b.querySelector("textarea[data-frei]");
+      const mein = t ? t.value.trim() : "";
+      const kontext = btn.dataset.kontext || "Übungsblatt für die 1. Schularbeit";
+      const text = mein
+        ? `Bitte prüf meine Lateinübersetzung (${kontext}).\nLatein: ${la}\nMeine Übersetzung: ${mein}\nSag mir, was stimmt und wo Fehler sind (Wortbedeutung, Kasus, Zeit, Konstruktionen). Verrat mir nicht gleich die ganze Lösung.`
+        : `Hilf mir bitte beim Übersetzen (${kontext}), ohne mir gleich die Lösung zu sagen. Wie gehe ich an diesen Satz heran?\nLatein: ${la}`;
+      window.parent.postMessage({ typ: "ace-it-tutor", text: text.slice(0, 1990) }, location.origin);
+    } else if (btn.id === "alles-loeschen") {
+      if (!confirm("Alle Eingaben auf dieser Seite löschen?")) return;
+      stand = { f: {}, t: {}, tipp: {} };
+      speichern();
+      location.reload();
+    }
+  });
+  punkte();
+  window.__uebungen = { norm, stand: () => stand };
+})();
+</script>
+
+<script>
+(function () {
+  "use strict";
+  const LISTE = ['statim', 'ante', 'super', 'semper', 'iam', 'per', 'et', 'prae', 'subito', 'nunc', 'sine', 'enim', 'ad', 'tunc', 'pro', 'quondam', 'non', 'quoniam', 'igitur', 'apud'], EXTRA = ['nos', 'ei', 'e', 'si', 'ne', 'quo'];
+  const b = document.getElementById("schlange-aufgabe");
+  b.querySelector("[data-schlange]").addEventListener("click", () => {
+    const t = b.querySelector("textarea").value;
+    const tok = window.__uebungen.norm(t, "la").split(" ");
+    const gef = LISTE.filter((w) => tok.includes(w));
+    const ext = EXTRA.filter((w) => tok.includes(w));
+    const out = b.querySelector(".schlange-rueck");
+    out.className = "rueck schlange-rueck " + (gef.length === LISTE.length ? "gut" : "mittel");
+    out.textContent = `${gef.length} von ${LISTE.length} Wörtern gefunden` + (ext.length ? ` (dazu zufällig entstanden und auch lateinisch: ${ext.join(", ")})` : "") +
+      (gef.length === LISTE.length ? ". Alle! 🐍" : `. Es fehlen noch ${LISTE.length - gef.length}.`);
+  });
+})();
+</script>
+</body>
+</html>
