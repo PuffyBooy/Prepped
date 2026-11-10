@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Übersetzen – Christen im Römischen Reich</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<style>
+/* Übersetzungs-Trainer: Lateintext wie im Heft, jedes Wort antippbar, darunter die eigene Übersetzung */
+:root{
+  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
+  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e; --pi-soft:rgba(224,138,30,.13);
+  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10);
+  --lila:#7a4fc9; --lila-soft:rgba(122,79,201,.12); --tuerkis:#0f8a8a; --tuerkis-soft:rgba(15,138,138,.12);
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --f-latein:"Literata",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13);
+  --lila:#b391ff; --lila-soft:rgba(179,145,255,.15); --tuerkis:#4fd1d1; --tuerkis-soft:rgba(79,209,209,.13); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13);
+  --lila:#b391ff; --lila-soft:rgba(179,145,255,.15); --tuerkis:#4fd1d1; --tuerkis-soft:rgba(79,209,209,.13); color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+.wrap{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 80px max(16px,env(safe-area-inset-left,0px));display:grid;gap:20px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(22px,4vw,28px);font-weight:700}
+h3{font-size:18px}
+p{margin:0;max-width:68ch}
+.lead{color:var(--muted);font-size:18px;margin-top:8px}
+.leise{color:var(--muted)} .klein{font-size:14px} .mono{font-family:var(--f-mono)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px;min-width:0}
+button{font:inherit;font-size:15px;border-radius:999px;padding:7px 14px;cursor:pointer;border:1.5px solid var(--accent);background:var(--accent);color:var(--card);font-weight:700}
+button.geist{background:transparent;color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+.reihe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+[hidden]{display:none!important}
+
+/* Textauswahl */
+.auswahl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+.auswahl button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;text-align:left;display:grid;gap:4px;padding:12px 14px;font-weight:400}
+.auswahl button.aktiv{border-color:var(--accent);background:var(--accent-soft)}
+.auswahl .kap{font-family:var(--f-mono);font-size:12px;font-weight:700;color:var(--accent)}
+.auswahl b{font-family:var(--f-display);font-size:17px}
+.balken{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.balken span{display:block;height:100%;background:var(--good)}
+
+/* Werkzeugleiste */
+.leiste{position:sticky;top:0;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;box-shadow:0 6px 16px rgba(0,0,0,.05)}
+.schalter{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;white-space:nowrap}
+.schalter input{accent-color:var(--accent);width:16px;height:16px}
+select{font:inherit;font-size:14px;padding:4px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+.legende{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.legende span{padding:1px 8px;border-radius:999px;font-weight:700}
+
+/* Satzkarten */
+.satz{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:12px;min-width:0;scroll-margin-top:70px}
+.satz.ok{border-left:5px solid var(--good)} .satz.fast{border-left:5px solid var(--pi)} .satz.nein{border-left:5px solid var(--warn)}
+.satz-kopf{display:flex;justify-content:space-between;gap:8px;align-items:center;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.latein{font-family:var(--f-latein);font-size:20px;line-height:1.9;overflow-wrap:anywhere}
+.latein .zeile{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+.latein .zeile .woerter{min-width:0}
+.latein .typ{flex:none;font-family:var(--f-mono);font-size:11px;color:var(--muted);white-space:nowrap;padding:0 6px;border-radius:6px;background:var(--paper);line-height:1.6}
+.latein.fluss .zeile{display:inline} .latein.fluss .zeile .woerter{display:inline} .latein.fluss .typ{display:none}
+.latein.fluss .zeile::after{content:" "}
+.w{font:inherit;color:inherit;background:none;border:0;padding:0 1px;margin:0;border-radius:4px;cursor:pointer;font-weight:400;line-height:inherit}
+.w:hover{background:var(--accent-soft)}
+.w.g{text-decoration:underline dotted var(--muted);text-underline-offset:4px}
+.w.offen{background:var(--accent-soft);outline:2px solid var(--accent)}
+.farben .w.r-P{background:var(--warn-soft);color:var(--warn);font-weight:600}
+.farben .w.r-S{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.farben .w.r-O{background:var(--good-soft);color:var(--good)}
+.farben .w.r-A{background:var(--pi-soft);color:var(--pi)}
+.farben .w.r-At{color:var(--lila)}
+.farben .w.r-PN{background:var(--tuerkis-soft);color:var(--tuerkis)}
+.farben .w.r-K{color:var(--muted);font-style:italic}
+.quiz .w{cursor:crosshair}
+.w.gewaehlt{outline:2px dashed var(--accent);background:var(--accent-soft)}
+.w.q-richtig{outline:2px solid var(--good);background:var(--good-soft)}
+.w.q-falsch{outline:2px solid var(--warn);background:var(--warn-soft);text-decoration:line-through}
+.w.q-fehlt{outline:2px dashed var(--pi);background:var(--pi-soft)}
+textarea{font:inherit;font-size:16px;width:100%;min-height:64px;resize:vertical;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+.knoepfe button{font-size:14px;padding:6px 12px}
+.aufgedeckt{border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:8px}
+.aufgedeckt ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.loesung{background:var(--good-soft);border-radius:10px;padding:10px 12px}
+.loesung b{color:var(--good)}
+.k-liste li b{font-family:var(--f-mono);font-size:13px;color:var(--lila)}
+.k-liste i{font-family:var(--f-latein)}
+.bewerten button{font-size:14px;padding:5px 12px;background:transparent;color:var(--ink);border-color:var(--line)}
+.bewerten button.an{border-color:var(--accent);background:var(--accent-soft)}
+.quiz-zeile{font-size:14px}
+
+/* Wort-Popover */
+#pop{position:absolute;z-index:20;max-width:min(320px,calc(100vw - 24px));background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 12px;box-shadow:0 10px 26px rgba(0,0,0,.18);display:grid;gap:4px;font-size:15px}
+#pop .t{font-family:var(--f-latein);font-size:20px;font-weight:600}
+#pop .l{font-family:var(--f-latein);font-style:italic}
+#pop .zeile2{display:flex;flex-wrap:wrap;gap:6px}
+#pop .chip{font-family:var(--f-mono);font-size:12px;padding:1px 8px;border-radius:999px;background:var(--paper);border:1px solid var(--line)}
+@media (max-width:560px){
+  #pop{position:fixed;left:8px!important;right:8px;top:auto!important;bottom:8px;max-width:none}
+  .latein{font-size:18px}
+  .latein .zeile{flex-direction:column;gap:0}
+  .latein .typ{align-self:flex-start}
+}
+
+/* Alle Texte am Stück (auch für den KI-Tutor und die Suche) */
+details.gesamt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+details.gesamt summary{cursor:pointer;font-weight:700}
+.gesamt h3{margin-top:16px}
+.gesamt .la{font-family:var(--f-latein);font-size:17px;margin-top:6px}
+.gesamt .de{margin-top:6px;color:var(--muted)}
+footer{color:var(--muted);font-size:14px}
+@media print{.leiste,.auswahl,.knoepfe,textarea,.bewerten,footer{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Übersetzen</h1>
+  <p class="lead">Medias in res! Kapitel 5 und 6. Tipp ein Wort an, dann siehst du Grundform, Bedeutung und Form. Schreib deine Übersetzung, hol dir Tipps und vergleich mit der Musterübersetzung. Dein Fortschritt bleibt in diesem Browser.</p>
+</header>
+
+<nav class="auswahl" id="auswahl" aria-label="Text wählen"></nav>
+
+<section id="text" hidden style="display:grid;gap:14px">
+  <div class="panel">
+    <div class="reihe" style="justify-content:space-between">
+      <h2 id="titel"></h2>
+      <span class="mono klein leise" id="quelle"></span>
+    </div>
+    <p id="einleitung" class="leise"></p>
+  </div>
+
+  <div class="leiste" role="toolbar" aria-label="Ansicht">
+    <label class="schalter"><input type="checkbox" id="einrueck" checked> Einrückmethode</label>
+    <label class="schalter"><input type="checkbox" id="farben"> Satzglieder färben</label>
+    <label class="schalter">🎯 Quiz:
+      <select id="quiz" aria-label="Satzglied-Quiz">
+        <option value="">aus</option>
+        <option value="P">Prädikate finden</option>
+        <option value="S">Subjekte finden</option>
+        <option value="O">Objekte finden</option>
+      </select>
+    </label>
+    <span class="klein leise" id="fortschritt"></span>
+  </div>
+  <div class="legende" id="legende" hidden>
+    <span style="background:var(--warn-soft);color:var(--warn)">Prädikat</span>
+    <span style="background:var(--accent-soft);color:var(--accent)">Subjekt</span>
+    <span style="background:var(--good-soft);color:var(--good)">Objekt</span>
+    <span style="background:var(--pi-soft);color:var(--pi)">Adverbiale</span>
+    <span style="color:var(--lila)">Attribut</span>
+    <span style="background:var(--tuerkis-soft);color:var(--tuerkis)">Prädikatsnomen</span>
+    <span style="color:var(--muted);font-style:italic">Konjunktion</span>
+  </div>
+  <p class="klein leise" id="quiz-hilfe" hidden>Klick in jedem Satz alle Wörter an, die dazugehören, dann „Prüfen“. Grün = richtig, rot = falsch, orange gestrichelt = übersehen.</p>
+
+  <div id="saetze" style="display:grid;gap:14px"></div>
+</section>
+
+<details class="gesamt">
+  <summary>Alle Texte am Stück, mit Musterübersetzung (zum Lesen und Ausdrucken)</summary>
+<!-- LESETEXT:ANFANG (wird von scripts/uebersetzung-bauen.mjs erzeugt) -->
+  <h3>5 A · Der Brand Roms <span class="klein leise">(Tacitus, Annales 15,38 (gekürzt), S. 160)</span></h3>
+  <p class="la" lang="la">Sequitur clades, forte an dolo principis incertum (est) – nam utrumque auctores prodidere –, sed omnibus, quae huic urbi per violentiam ignium acciderunt, gravior atque atrocior. Initium in ea parte circi ortum (est), quae Palatino Caelioque montibus contigua est. Impetu pervagatum (est) incendium plana primum, deinde in edita adsurgens et rursus inferiora populando anteiit remedia velocitate mali. Ad hoc lamenta paventium feminarum, fessā aetate aut rudis pueritiae aetas, quique sibi quique aliis consulebant, dum trahunt invalidos aut opperiuntur, pars morā, pars festinans, cuncta impediebant. Postremo – quid vitarent, quid peterent, ambigui –, complere vias, sterni per agros. Quidam amissis omnibus fortunis, diurni quoque victus, alii caritate suorum, quos eripere nequiverant, quamvis patente effugio interiere.</p>
+  <p class="de">Es folgt eine Katastrophe – ob durch Zufall oder durch eine List des Kaisers, ist ungewiss, denn beides haben die Geschichtsschreiber überliefert –, aber [eine,] die schwerer und schrecklicher war als alle, die dieser Stadt durch die Gewalt des Feuers zugestoßen sind. Der Anfang [des Brandes] entstand in dem Teil des Circus, der dem Palatin- und dem Caelius-Hügel benachbart ist. Mit gewaltiger Kraft durchzog der Brand zuerst die Ebenen; dann kam er, indem er zu den höher gelegenen Gebieten aufstieg und wiederum die tiefer gelegenen verwüstete, durch die Schnelligkeit des Unheils den Gegenmaßnahmen zuvor. Dazu behinderten die Wehklagen verängstigter Frauen, alte Menschen oder kleine Kinder und [die], die sich um sich selbst, und [die], die sich um andere kümmerten, während sie Gebrechliche mit sich schleppten oder warteten, – die einen durch ihr Zögern, die anderen in ihrer Eile – alles. Schließlich füllten sie – unschlüssig, was sie meiden, was sie aufsuchen sollten – die Straßen, ließen sich auf den Feldern nieder. Einige kamen um, weil sie ihr ganzes Vermögen, auch [die Mittel] für den täglichen Lebensunterhalt, verloren hatten, andere aus Liebe zu ihren Angehörigen, die sie nicht hatten retten können – auch wenn ein Fluchtweg offenstand.</p>
+  <h3>5 B · Christen als Sündenböcke <span class="klein leise">(Tacitus, Annales 15,44 (gekürzt), S. 160)</span></h3>
+  <p class="la" lang="la">Ergo abolendo rumori Nero subdidit reos et quaesitissimis poenis adfecit (eos), quos – per flagitia invisos – vulgus „Chrestianos“ appellabat. Auctor nominis eius Christus Tiberio imperitante per procuratorem Pontium Pilatum supplicio adfectus erat. Repressaque in praesens exitiabilis superstitio rursum erumpebat, non modo per Iudaeam, originem eius mali, sed per urbem etiam, quo cuncta undique atrocia aut pudenda confluunt celebranturque. Igitur primum correpti (sunt), qui fatebantur, deinde indicio eorum multitudo ingens; haud proinde in crimine incendii quam odio humani generis convicti sunt. Et pereuntibus addita (sunt) ludibria, ut ferarum tergis contecti laniatu canum interirent aut crucibus adfixi atque flammati, ubi defecisset dies, in usum nocturni luminis urerentur. Hortos suos ei spectaculo Nero obtulerat et circense ludicrum edebat, habitu aurigae permixtus plebi vel curriculo insistens. Unde – quamquam adversus sontes et novissima exempla meritos – miseratio oriebatur, tamquam non utilitate publicā, sed in saevitiam unius absumerentur.</p>
+  <p class="de">Um das Gerücht zu zerstreuen, schob Nero daher Schuldige vor und bestrafte mit den ausgesuchtesten Strafen [diejenigen], die – wegen ihrer Schandtaten verhasst – das Volk „Chrestianer“ nannte. Der Urheber dieses Namens, Christus, war unter der Herrschaft des Tiberius durch den Prokurator Pontius Pilatus hingerichtet worden. Und der für kurze Zeit unterdrückte unheilvolle Aberglaube brach wieder aus, nicht nur in Judäa, dem Ursprung dieses Übels, sondern auch in der Stadt [Rom], wohin von überall her alles Schreckliche oder Schändliche zusammenströmt und gefeiert wird. Also wurden zuerst [diejenigen] verhaftet, die sich zum Christentum bekannten, dann aufgrund ihrer Aussage eine riesige Menge; Sie wurden nicht so sehr des Verbrechens der Brandstiftung als vielmehr des Hasses auf das Menschengeschlecht überführt. Und den Sterbenden wurden [noch] Verhöhnungen hinzugefügt, sodass sie, mit Fellen wilder Tiere bedeckt, durch den Biss von Hunden umkamen oder, an Kreuze geschlagen und angezündet, sobald der Tag zu Ende gegangen war, zur nächtlichen Beleuchtung verbrannt wurden. Nero hatte seine Gärten für dieses Schauspiel zur Verfügung gestellt und veranstaltete ein Zirkusspiel, wobei er im Aufzug eines Wagenlenkers unter das Volk gemischt war oder auf einem Rennwagen stand. Daher entstand – obwohl gegenüber Schuldigen und [Menschen], die härteste Strafen verdienten – Mitleid, als ob sie nicht für das öffentliche Wohl, sondern wegen der Grausamkeit eines Einzigen vernichtet würden.</p>
+  <h3>6 C · Ein Märtyrerprozess <span class="klein leise">(Acta Sancti Maximiliani 1 f. (gekürzt), S. 164)</span></h3>
+  <p class="la" lang="la">Dion dixit: „Milita, ne pereas!“ Maximilianus respondit: „Non milito. Caput mihi praecide; non milito saeculo, sed milito deo meo.“ Dion proconsul dixit: „Quis tibi hoc persuasit?“ Maximilianus respondit: „Animus meus et is, qui me vocavit.“ Dion ad Maximilianum: „Milita et accipe signaculum!“ Respondit: „Non accipio signaculum saeculi; et si signaveris, rumpo illud, quia nihil valet. Ego Christianus sum, non licet mihi plumbum collo portare.“ Dion dixit: „Milita et accipe signaculum, ne miser pereas!“ Maximilianus respondit: „Non pereo. Nomen meum iam ad dominum meum est. Non possum militare.“ Dion dixit: „Attende iuventutem tuam et milita! Hoc enim decet iuvenem.“ Maximilianus respondit: „Militia mea ad dominum meum est. Non possum saeculo militare. Iam dixi, Christianus sum.“ Dixit Dion proconsul: „In sacro comitatu dominorum nostrorum Diocletiani et Maximiani, Constantii et Maximi milites Christiani sunt et militant.“ Maximilianus respondit: „Ipsi sciunt, quod ipsis expediat. Ego tamen Christianus sum et non possum mala facere.“ Dion dixit: „Milita, ne contemptā militiā incipias male interire!“ Maximilianus respondit: „Ego non pereo; et si de saeculo exiero, vivit anima mea cum Christo domino meo.“ Dion dixit: „Sterne nomen eius!“ Cumque stratum fuisset, Dion dixit: „Quia indevoto animo militiam recusasti, congruentem accipies sententiam ad ceterorum exemplum.“ Et decretum ex tabella recitavit: „Maximilianum, eo quod indevoto animo sacramentum militiae recusaverit, gladio animadverti placuit.“</p>
+  <p class="de">Dion sagte: „Diene als Soldat, damit du nicht stirbst!“ Maximilianus antwortete: „Ich diene nicht als Soldat. Schlag mir den Kopf ab; ich diene nicht dem Diesseits als Soldat, sondern ich diene meinem Gott als Soldat.“ Der Prokonsul Dion sagte: „Wer hat dir das eingeredet?“ Maximilianus antwortete: „Mein Geist und der, der mich berufen hat.“ Dion [sagte] zu Maximilianus: „Diene als Soldat und nimm das Erkennungszeichen an!“ Er antwortete: „Ich nehme das Erkennungszeichen des Diesseits nicht an; und wenn du mir das Erkennungszeichen gibst, zerbreche ich es, weil es nichts wert ist. Ich bin Christ, es ist mir nicht erlaubt, eine Bleimarke um den Hals zu tragen.“ Dion sagte: „Diene als Soldat und nimm das Erkennungszeichen an, damit du nicht elend stirbst!“ Maximilianus antwortete: „Ich sterbe nicht. Mein Name ist schon bei meinem Herrn. Ich kann nicht als Soldat dienen.“ Dion sagte: „Berücksichtige deine Jugend und diene als Soldat! Das gehört sich nämlich für einen jungen Mann.“ Maximilianus antwortete: „Mein Kriegsdienst ist bei meinem Herrn. Ich kann nicht dem Diesseits als Soldat dienen. Ich habe es schon gesagt: Ich bin Christ.“ Der Prokonsul Dion sagte: „In der kaiserlichen Leibgarde unserer Herren Diokletian und Maximian, Constantius und Maximus gibt es christliche Soldaten und sie dienen als Soldaten.“ Maximilianus antwortete: „Sie selbst wissen, was ihnen nützt. Ich jedoch bin Christ und kann nichts Böses tun.“ Dion sagte: „Diene als Soldat, damit du nicht, weil du den Kriegsdienst verweigert hast, anfängst, elend zugrunde zu gehen!“ Maximilianus antwortete: „Ich sterbe nicht; und wenn ich aus dem Diesseits geschieden bin, lebt meine Seele mit Christus, meinem Herrn.“ Dion sagte: „Streiche seinen Namen!“ Und als [sein Name] gestrichen worden war, sagte Dion: „Weil du mit starrsinniger Gesinnung den Kriegsdienst verweigert hast, wirst du ein entsprechendes Urteil erhalten, als Beispiel für die Übrigen.“ Und er las den Beschluss aus dem Protokoll vor: „Es wurde beschlossen, dass Maximilianus, deswegen weil er mit starrsinniger Gesinnung den Militäreid verweigert habe, mit dem Schwert hingerichtet wird.“</p>
+<!-- LESETEXT:ENDE -->
+</details>
+
+<footer>Die Musterübersetzungen sind ein Vorschlag. Eure Übersetzung aus dem Unterricht kann anders formuliert und trotzdem richtig sein. Lateinische Texte und Wortangaben aus „Medias in res!“.</footer>
+</div>
+
+<div id="pop" role="dialog" aria-live="polite" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const ROLLEN = { P: "Prädikat", PN: "Prädikatsnomen", S: "Subjekt", O: "Objekt", A: "Adverbiale", At: "Attribut", K: "Konjunktion / Satzeinleiter" };
+  const SATZZEICHEN = /^[.,;:!?„“"–\-()…]+$/;
+  const imRahmen = window.parent !== window && location.origin !== "null";
+
+  let texte = [];
+  let aktiv = null;
+
+  /* ---------- Speicher (nur im Browser) ---------- */
+  const SCHLUESSEL = "ace-it-latein-uebersetzen-christen";
+  let stand = {};
+  try {
+    stand = JSON.parse(localStorage.getItem(SCHLUESSEL) || "{}") || {};
+  } catch { stand = {}; }
+  function sichern() {
+    try { localStorage.setItem(SCHLUESSEL, JSON.stringify(stand)); } catch { /* privates Fenster */ }
+  }
+  const satzStand = (tid, i) => ((stand[tid] = stand[tid] || {})[i] = stand[tid][i] || {});
+  try {
+    const e = JSON.parse(localStorage.getItem(SCHLUESSEL + "-ansicht") || "{}");
+    if (typeof e.einrueck === "boolean") $("einrueck").checked = e.einrueck;
+    if (typeof e.farben === "boolean") $("farben").checked = e.farben;
+  } catch {}
+  function ansichtSichern() {
+    try { localStorage.setItem(SCHLUESSEL + "-ansicht", JSON.stringify({ einrueck: $("einrueck").checked, farben: $("farben").checked })); } catch {}
+  }
+
+  /* ---------- Text aus Tokens bauen ---------- */
+  function abstand(vorher, t) {
+    if (!vorher) return "";
+    if (/^[.,;:!?“)…]/.test(t)) return "";
+    if (/[„(]$/.test(vorher)) return "";
+    return " ";
+  }
+  function zeileText(w) {
+    let s = "", vor = "";
+    for (const t of w) { s += abstand(vor, t.t) + t.t; vor = t.t; }
+    return s;
+  }
+  const satzText = (satz) => satz.zeilen.map((z) => zeileText(z.w)).join(" ").replace(/\s+([.,;:!?“])/g, "$1");
+
+  function zeileHtml(z, si, zi) {
+    let s = "", vor = "";
+    z.w.forEach((t, wi) => {
+      s += abstand(vor, t.t);
+      vor = t.t;
+      if (SATZZEICHEN.test(t.t) || !t.l) s += `<span class="pz">${esc(t.t)}</span>`;
+      else s += `<button type="button" class="w r-${esc(t.r || "")}${t.g ? " g" : ""}" data-s="${si}" data-z="${zi}" data-w="${wi}">${esc(t.t)}</button>`;
+    });
+    return `<div class="zeile" style="padding-left:${z.e * 1.7}em"><span class="woerter">${s}</span><span class="typ">${esc(z.typ || "")}</span></div>`;
+  }
+
+  /* ---------- Auswahl ---------- */
+  function fortschritt(t) {
+    const st = stand[t.id] || {};
+    const fertig = t.saetze.filter((_, i) => st[i] && st[i].bewertung).length;
+    return { fertig, gesamt: t.saetze.length };
+  }
+  function auswahlZeichnen() {
+    $("auswahl").innerHTML = texte
+      .map((t) => {
+        const f = fortschritt(t);
+        return `<button type="button" data-text="${esc(t.id)}" class="${aktiv && aktiv.id === t.id ? "aktiv" : ""}" aria-pressed="${aktiv && aktiv.id === t.id}">
+          <span class="kap">Kap. ${esc(t.kapitel)} · S. ${esc(t.seite)}</span><b>${esc(t.titel)}</b>
+          <span class="klein leise">${f.fertig} / ${f.gesamt} Sätzen geübt</span>
+          <span class="balken"><span style="width:${(f.fertig / f.gesamt) * 100}%"></span></span></button>`;
+      })
+      .join("");
+  }
+
+  /* ---------- Text anzeigen ---------- */
+  function textZeigen(id, scroll) {
+    aktiv = texte.find((t) => t.id === id) || texte[0];
+    if (!aktiv) return;
+    try { history.replaceState(null, "", "#" + aktiv.id); } catch {}
+    $("text").hidden = false;
+    $("titel").textContent = `${aktiv.kapitel} · ${aktiv.titel}`;
+    $("quelle").textContent = `${aktiv.quelle} · S. ${aktiv.seite}`;
+    $("einleitung").textContent = aktiv.einleitung;
+    $("saetze").innerHTML = aktiv.saetze.map(satzHtml).join("");
+    ansichtAnwenden();
+    auswahlZeichnen();
+    fortschrittZeigen();
+    if (scroll) $("text").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function satzHtml(satz, i) {
+    const st = satzStand(aktiv.id, i);
+    return `<article class="satz ${st.bewertung || ""}" id="satz-${i}" data-s="${i}">
+      <div class="satz-kopf"><span>Satz ${i + 1} von ${aktiv.saetze.length}</span><span>${st.bewertung ? { ok: "✓ konnte ich", fast: "~ fast", nein: "✗ nochmal üben" }[st.bewertung] : ""}</span></div>
+      <div class="latein" lang="la">${satz.zeilen.map((z, zi) => zeileHtml(z, i, zi)).join("")}</div>
+      <div class="quiz-zeile reihe" hidden><button type="button" class="geist" data-aktion="quiz-pruefen">Prüfen</button><span class="quiz-ergebnis klein"></span></div>
+      <textarea data-aktion="meine" placeholder="Deine Übersetzung …" aria-label="Deine Übersetzung von Satz ${i + 1}">${esc(st.mein || "")}</textarea>
+      <div class="reihe knoepfe">
+        <button type="button" class="geist" data-aktion="tipp">💡 Tipp</button>
+        ${satz.k && satz.k.length ? '<button type="button" class="geist" data-aktion="konstruktionen">🧩 Konstruktionen</button>' : ""}
+        <button type="button" data-aktion="loesung">Musterübersetzung</button>
+        ${imRahmen ? '<button type="button" class="geist" data-aktion="tutor">🤖 Tutor: prüf meine Übersetzung</button>' : ""}
+      </div>
+      <div class="aufgedeckt tipps" hidden><b>Tipps</b><ul></ul></div>
+      <div class="aufgedeckt kons" hidden><b>Konstruktionen</b><ul class="k-liste">${(satz.k || [])
+        .map((k) => `<li><b>${esc(k.art)}</b>: <i>${esc(k.text)}</i> – ${esc(k.hinweis)}</li>`)
+        .join("")}</ul></div>
+      <div class="aufgedeckt loes" hidden>
+        <div class="loesung"><b>Musterübersetzung:</b> ${esc(satz.de)}</div>
+        <div class="reihe bewerten"><span class="klein leise">Wie war deine Übersetzung?</span>
+          <button type="button" data-bewertung="ok" class="${st.bewertung === "ok" ? "an" : ""}">✓ passt</button>
+          <button type="button" data-bewertung="fast" class="${st.bewertung === "fast" ? "an" : ""}">~ fast</button>
+          <button type="button" data-bewertung="nein" class="${st.bewertung === "nein" ? "an" : ""}">✗ nochmal üben</button></div>
+      </div>
+    </article>`;
+  }
+
+  function ansichtAnwenden() {
+    const einrueck = $("einrueck").checked;
+    const farben = $("farben").checked;
+    const quiz = $("quiz").value;
+    document.querySelectorAll(".latein").forEach((el) => el.classList.toggle("fluss", !einrueck));
+    $("saetze").classList.toggle("farben", farben && !quiz);
+    $("saetze").classList.toggle("quiz", Boolean(quiz));
+    $("legende").hidden = !farben || Boolean(quiz);
+    $("quiz-hilfe").hidden = !quiz;
+    document.querySelectorAll(".quiz-zeile").forEach((el) => (el.hidden = !quiz));
+    document.querySelectorAll(".w").forEach((w) => w.classList.remove("gewaehlt", "q-richtig", "q-falsch", "q-fehlt"));
+    document.querySelectorAll(".quiz-ergebnis").forEach((el) => (el.textContent = ""));
+  }
+
+  function fortschrittZeigen() {
+    const f = fortschritt(aktiv);
+    $("fortschritt").textContent = `${f.fertig} / ${f.gesamt} Sätze geübt`;
+  }
+
+  /* ---------- Wort-Popover ---------- */
+  const pop = $("pop");
+  let popWort = null;
+  function popZeigen(knopf) {
+    const satz = aktiv.saetze[+knopf.dataset.s];
+    const t = satz.zeilen[+knopf.dataset.z].w[+knopf.dataset.w];
+    pop.innerHTML = `<span class="t" lang="la">${esc(t.t)}</span>
+      <span class="l" lang="la">${esc(t.l)}</span>
+      <span>„${esc(t.b)}“</span>
+      <span class="zeile2"><span class="chip">${esc(t.f)}</span>${t.r ? `<span class="chip">${esc(ROLLEN[t.r] || t.r)}</span>` : ""}${t.g ? '<span class="chip" title="Im Buch neben dem Text angegeben">Wortangabe</span>' : ""}</span>`;
+    pop.hidden = false;
+    if (popWort) popWort.classList.remove("offen");
+    popWort = knopf;
+    knopf.classList.add("offen");
+    const r = knopf.getBoundingClientRect();
+    const breit = pop.offsetWidth;
+    pop.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - breit - 8)) + "px";
+    pop.style.top = window.scrollY + r.bottom + 8 + "px";
+  }
+  function popZu() {
+    pop.hidden = true;
+    if (popWort) popWort.classList.remove("offen");
+    popWort = null;
+  }
+
+  /* ---------- Tutor ---------- */
+  function tutorFragen(i) {
+    const satz = aktiv.saetze[i];
+    const mein = (satzStand(aktiv.id, i).mein || "").trim();
+    const text = mein
+      ? `Bitte prüf meine Lateinübersetzung (Medias in res!, Kap. ${aktiv.kapitel} „${aktiv.titel}“, Satz ${i + 1}).\nLatein: ${satzText(satz)}\nMeine Übersetzung: ${mein}\nSag mir, was stimmt und wo Fehler sind (Wortbedeutung, Kasus, Zeit, Konstruktionen). Verrat mir nicht gleich die ganze Lösung.`
+      : `Hilf mir bitte beim Übersetzen (Medias in res!, Kap. ${aktiv.kapitel} „${aktiv.titel}“, Satz ${i + 1}), ohne mir gleich die Lösung zu sagen. Wie gehe ich an diesen Satz heran?\nLatein: ${satzText(satz)}`;
+    window.parent.postMessage({ typ: "ace-it-tutor", text: text.slice(0, 1990) }, location.origin);
+  }
+
+  /* ---------- Quiz ---------- */
+  function quizPruefen(karte) {
+    const ziel = $("quiz").value;
+    const i = +karte.dataset.s;
+    let richtig = 0, falsch = 0, fehlt = 0;
+    karte.querySelectorAll(".w").forEach((w) => {
+      const t = aktiv.saetze[i].zeilen[+w.dataset.z].w[+w.dataset.w];
+      const soll = t.r === ziel;
+      const ist = w.classList.contains("gewaehlt");
+      w.classList.remove("q-richtig", "q-falsch", "q-fehlt");
+      if (soll && ist) { w.classList.add("q-richtig"); richtig++; }
+      else if (!soll && ist) { w.classList.add("q-falsch"); falsch++; }
+      else if (soll && !ist) { w.classList.add("q-fehlt"); fehlt++; }
+    });
+    karte.querySelector(".quiz-ergebnis").textContent =
+      falsch === 0 && fehlt === 0 ? `✓ Alles richtig (${richtig})!` : `${richtig} richtig, ${falsch} falsch, ${fehlt} übersehen`;
+  }
+
+  /* ---------- Ereignisse ---------- */
+  document.addEventListener("click", (e) => {
+    const textKnopf = e.target.closest("[data-text]");
+    if (textKnopf) return textZeigen(textKnopf.dataset.text, true);
+    const w = e.target.closest(".w");
+    if (w) {
+      e.stopPropagation();
+      if ($("quiz").value) {
+        w.classList.toggle("gewaehlt");
+        w.classList.remove("q-richtig", "q-falsch", "q-fehlt");
+        return;
+      }
+      return popWort === w ? popZu() : popZeigen(w);
+    }
+    if (!e.target.closest("#pop")) popZu();
+    const karte = e.target.closest(".satz");
+    if (!karte) return;
+    const i = +karte.dataset.s;
+    const satz = aktiv.saetze[i];
+    const a = e.target.closest("[data-aktion]")?.dataset.aktion;
+    const b = e.target.closest("[data-bewertung]")?.dataset.bewertung;
+    if (a === "tipp") {
+      const box = karte.querySelector(".tipps");
+      const liste = box.querySelector("ul");
+      const n = liste.children.length;
+      if (n < satz.tipps.length) liste.insertAdjacentHTML("beforeend", `<li>${esc(satz.tipps[n])}</li>`);
+      box.hidden = false;
+      if (n + 1 >= satz.tipps.length) e.target.closest("button").disabled = true;
+    } else if (a === "konstruktionen") {
+      const box = karte.querySelector(".kons");
+      box.hidden = !box.hidden;
+    } else if (a === "loesung") {
+      karte.querySelector(".loes").hidden = false;
+    } else if (a === "tutor") {
+      tutorFragen(i);
+    } else if (a === "quiz-pruefen") {
+      quizPruefen(karte);
+    } else if (b) {
+      const st = satzStand(aktiv.id, i);
+      st.bewertung = st.bewertung === b ? undefined : b;
+      sichern();
+      karte.classList.remove("ok", "fast", "nein");
+      if (st.bewertung) karte.classList.add(st.bewertung);
+      karte.querySelectorAll("[data-bewertung]").forEach((k) => k.classList.toggle("an", k.dataset.bewertung === st.bewertung));
+      karte.querySelector(".satz-kopf span:last-child").textContent = st.bewertung ? { ok: "✓ konnte ich", fast: "~ fast", nein: "✗ nochmal üben" }[st.bewertung] : "";
+      fortschrittZeigen();
+      auswahlZeichnen();
+    }
+  });
+  document.addEventListener("input", (e) => {
+    if (e.target.dataset.aktion !== "meine") return;
+    const i = +e.target.closest(".satz").dataset.s;
+    satzStand(aktiv.id, i).mein = e.target.value.slice(0, 1500);
+    sichern();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") popZu();
+  });
+  ["einrueck", "farben"].forEach((id) => $(id).addEventListener("change", () => { ansichtSichern(); ansichtAnwenden(); }));
+  $("quiz").addEventListener("change", () => { popZu(); ansichtAnwenden(); });
+  window.addEventListener("resize", popZu);
+
+  /* ---------- Laden ---------- */
+  fetch("texte.json")
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((daten) => {
+      texte = daten;
+      auswahlZeichnen();
+      const wunsch = location.hash.slice(1);
+      textZeigen(texte.some((t) => t.id === wunsch) ? wunsch : texte[0].id, false);
+    })
+    .catch(() => {
+      $("auswahl").innerHTML = '<p class="panel">Die Texte konnten nicht geladen werden. Bitte die Seite neu laden.</p>';
+    });
+
+  // für automatische Tests
+  window.__uebersetzen = { satzText, aktiv: () => aktiv, texte: () => texte };
+})();
+</script>
+</body>
+</html>

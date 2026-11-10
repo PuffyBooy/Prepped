@@ -204,6 +204,33 @@ Neue Formeln? Einfach `inhalte/<fach>/formelsammlung/formeln/index.html` erweite
 3. Ordner anlegen wie oben (Schritt 2 bis 4), committen, `deploy.sh`.
 4. Zurück im Admin bei der Datei auf **Verarbeitet** drücken. Die Person sieht das dann.
 
+## Übersetzungs-Trainer (Latein und andere Sprachen)
+
+Vorbild: `inhalte/latein/christen-im-roemischen-reich/uebersetzen/`. Jeder Text ist eine
+JSON-Datei in `uebersetzen/texte/` mit allen Sätzen, und zu jedem Wort stehen dort
+Grundform, Bedeutung, Form und Satzglied. Pro Satz gibt es die Zeilen nach der
+Einrückmethode, die Musterübersetzung, Tipps und Konstruktionen. Das genaue Format steht in
+`docs/uebersetzung-format.md`.
+
+So kommt ein neuer Text dazu:
+
+1. Fotos oder Scans der Buchseiten und die Wortangaben an Claude geben, dazu
+   `docs/uebersetzung-format.md` und eine bestehende Textdatei als Beispiel:
+   > Erstell nach diesem Format die Datei für den Text auf S. 166. Jedes Wort bestimmen,
+   > Einrückmethode, Musterübersetzung, Tipps. Wortangaben aus dem Buch verwenden.
+2. Die Datei nach `uebersetzen/texte/<name>.json` legen.
+3. Bauen (fasst alles zu `texte.json` zusammen und schreibt die Texte am Stück in die Seite,
+   damit Tutor und Suche sie kennen):
+
+   ```bash
+   node scripts/uebersetzung-bauen.mjs inhalte/latein/<thema>/uebersetzen
+   ```
+
+4. Committen, `deploy.sh`. Die Vokabeln-Seite nimmt die neuen Wörter automatisch mit.
+
+Für ein neues Lateinthema einfach den ganzen Ordner `christen-im-roemischen-reich` kopieren,
+`thema.json` anpassen, die alten Dateien in `texte/` löschen und die neuen hineinlegen.
+
 ## Probetest für ein Thema
 
 Ein Probetest ist einfach ein weiterer **Bereich** mit dem Ordnernamen `probetest`, z. B.
