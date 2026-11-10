@@ -30,7 +30,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
   background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
-.wrap{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 72px max(16px,env(safe-area-inset-left,0px));display:grid;gap:22px}
+.wrap{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 72px max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.wrap>*{min-width:0}
 h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
 h1{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.02em}
 h2{font-size:clamp(22px,4vw,28px)}
@@ -101,7 +102,7 @@ footer{color:var(--muted);font-size:14px}
   <h1>Verbformen &amp; Partizipien</h1>
   <p class="lead">Formen bestimmen, Zeitenreihen ergänzen, Partizipien bilden und die Wörter-Schlange: Aufgaben 1 bis 4 vom Übungsblatt „Exercitationes für die 1. SA“, mit Prüfen-Knopf und Lösungen.</p>
 </header>
-<nav class="toc" aria-label="Abschnitte"><div class="links"><a href="#a1">1. Formen</a><a href="#a2">2. Zeiten</a><a href="#a3">3. Partizipien</a><a href="#a4">4. Schlange</a><a href="#mehr">Mehr zum Üben</a><a href="#spick">Kurz wiederholt</a></div><span class="punkte" id="punkte">★ 0 richtig</span><button type="button" class="geist klein" id="alles-loeschen" title="Alle Eingaben löschen">↺</button></nav>
+<nav class="toc" aria-label="Abschnitte"><div class="links"><a href="#spick">Kurz wiederholt</a><a href="#a1">1. Formen</a><a href="#a2">2. Zeiten</a><a href="#a3">3. Partizipien</a><a href="#a4">4. Schlange</a><a href="#mehr">Mehr zum Üben</a></div><span class="punkte" id="punkte">★ 0 richtig</span><button type="button" class="geist klein" id="alles-loeschen" title="Alle Eingaben löschen">↺</button></nav>
 <section id="ueberblick"><div class="panel">
   <p>Diese Seite enthält die Aufgaben 1 bis 4 vom Übungsblatt <b>„8AB Exercitationes für die 1. SA“</b> zum Ausfüllen. Aufgabe 5 („Übersetze!“) findest du im Bereich <b>Übersetzungsübungen</b>.</p>
   <p class="leise klein">So funktioniert's: Eintippen, auf <b>Prüfen</b> drücken. Groß- und Kleinschreibung, Längenzeichen (ā) und Satzzeichen sind egal. Bei Übersetzungen gelten mehrere Lösungen; du kannst auch zwei Varianten mit „;“ trennen. Deine Eingaben und der Punktestand bleiben in deinem Browser gespeichert. In der dritten Person darfst du er, sie oder es schreiben.</p>
@@ -600,7 +601,7 @@ footer{color:var(--muted);font-size:14px}
     const n = felder.length;
     const r = felder.filter((el) => (stand.f[el.dataset.feld] || {}).ok === true).length;
     const p = document.getElementById("punkte");
-    if (p) p.textContent = `★ ${r} / ${n} richtig`;
+    if (p) { p.hidden = n === 0; p.textContent = `★ ${r} / ${n} richtig`; }
   }
 
   /* gespeicherte Eingaben wiederherstellen */
