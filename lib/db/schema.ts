@@ -166,6 +166,21 @@ export const tutorFrage = pgTable(
   (t) => [index("tutor_frage_user_tag_idx").on(t.userId, t.tag)],
 );
 
+/**
+ * Mehr Tutor-Fragen für einzelne Personen (vom Admin freigeschaltet).
+ * eigenes_limit: dauerhaft eigenes Tageslimit statt des Klassen-Standards (null = Standard).
+ * bonus + bonus_tag: zusätzliche Fragen nur an diesem einen Tag.
+ */
+export const tutorFreischaltung = pgTable("tutor_freischaltung", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  eigenesLimit: integer("eigenes_limit"),
+  bonus: integer("bonus").notNull().default(0),
+  bonusTag: date("bonus_tag", { mode: "string" }),
+  aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+});
+
 /** Fehlgeschlagene Logins pro Benutzername (zusätzlicher Schutz gegen Passwort-Raten). */
 export const loginFehlversuch = pgTable(
   "login_fehlversuch",

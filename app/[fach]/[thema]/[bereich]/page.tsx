@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import MerkStern from "@/components/MerkStern";
 import ThemenRahmen from "@/components/ThemenRahmen";
 import Tutor from "@/components/Tutor";
-import { tageslimitLesen } from "@/lib/einstellungen";
+import { tageslimitFuer } from "@/lib/einstellungen";
 import { bereichLesen, fachLesen } from "@/lib/inhalte";
 import { nutzerPflicht } from "@/lib/session";
 import { fragenHeute, tutorEinstellungen } from "@/lib/tutor";
@@ -32,7 +32,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   if (!fach || !gefunden) notFound();
   const { thema, bereich } = gefunden;
 
-  const [limit, gestellt] = await Promise.all([tageslimitLesen(), fragenHeute(nutzer.id)]);
+  const [limit, gestellt] = await Promise.all([tageslimitFuer(nutzer.id), fragenHeute(nutzer.id)]);
   const unsichtbar = !thema.sichtbar || !bereich.sichtbar;
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt((await searchParams).chat ?? "", 10) || null;

@@ -15,7 +15,7 @@ import { z } from "zod";
 import { chatAnlegen, eigenerChat, nachrichtenSpeichern } from "@/lib/chats";
 import { db } from "@/lib/db";
 import { tutorFrage } from "@/lib/db/schema";
-import { tageslimitLesen } from "@/lib/einstellungen";
+import { tageslimitFuer } from "@/lib/einstellungen";
 import { bereichLesen } from "@/lib/inhalte";
 import { nutzerLesen } from "@/lib/session";
 import { bereichHinweis, MAX_FRAGE_LAENGE, MAX_NACHRICHTEN, systemPrompt, themaMaterialLesen, tutorEinstellungen } from "@/lib/tutor";
@@ -81,7 +81,7 @@ export async function POST(anfrage: Request) {
 
   // Tageslimit prüfen und die Frage gleich eintragen. Die Sperre (advisory lock)
   // sorgt dafür, dass zwei gleichzeitige Fragen das Limit nicht austricksen können.
-  const limit = await tageslimitLesen();
+  const limit = await tageslimitFuer(nutzer.id);
   const tag = heuteInWien();
   const ergebnis = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${nutzer.id}))`);

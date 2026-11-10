@@ -29,6 +29,13 @@
       "when": 1794176716871,
       "tag": "0003_chats_fragen_mitschriften",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794351498151,
+      "tag": "0004_tutor_freischaltung",
+      "breakpoints": true
     }
   ]
 }

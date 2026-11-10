@@ -11,7 +11,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { pruefung, themaSichtbarkeit, wunsch } from "@/lib/db/schema";
-import { klassenCodeSetzen, tageslimitSetzen } from "@/lib/einstellungen";
+import { bonusHeuteGeben, eigenesLimitSetzen, klassenCodeSetzen, tageslimitSetzen } from "@/lib/einstellungen";
 import { faecherLesen } from "@/lib/inhalte";
 import { pruefungSchema } from "@/lib/pruefungen";
 import { adminPflicht } from "@/lib/session";
@@ -107,6 +107,26 @@ export async function tageslimitSpeichern(_vorher: Ergebnis | null, formular: Fo
   await tageslimitSetzen(geprueft.data);
   revalidatePath("/admin/einstellungen");
   return { ok: true, text: `Tageslimit ist jetzt ${geprueft.data} Fragen pro Person.` };
+}
+
+/** Eigenes Tutor-Tageslimit für eine Person (null = Klassen-Standard). */
+export async function eigenesLimitSpeichern(userId: string, limit: number | null): Promise<Ergebnis> {
+  await adminPflicht();
+  const geprueft = z.number().int().min(0).max(1000).nullable().safeParse(limit);
+  if (!geprueft.success) return { ok: false, text: "Bitte eine ganze Zahl von 0 bis 1000 eingeben." };
+  await eigenesLimitSetzen(userId, geprueft.data);
+  revalidatePath("/admin/nutzer");
+  return { ok: true, text: geprueft.data === null ? "Gilt wieder der Klassen-Standard." : `Eigenes Limit: ${geprueft.data} Fragen pro Tag.` };
+}
+
+/** Extra-Fragen nur für heute (0 = Bonus von heute zurücknehmen). */
+export async function bonusGeben(userId: string, anzahl: number): Promise<Ergebnis> {
+  await adminPflicht();
+  const geprueft = z.number().int().min(0).max(1000).safeParse(anzahl);
+  if (!geprueft.success) return { ok: false, text: "Ungültige Anzahl." };
+  const neu = await bonusHeuteGeben(userId, geprueft.data);
+  revalidatePath("/admin/nutzer");
+  return { ok: true, text: neu === 0 ? "Extra-Fragen für heute zurückgenommen." : `Heute ${neu} Extra-Fragen.` };
 }
 
 /** Schalter für ein Thema oder einen Bereich. true/false setzt ihn, null löscht ihn (dann gilt wieder die Datei). */

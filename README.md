@@ -89,6 +89,7 @@ SacreLernen/
 | `user`, `session`, `account` | Accounts, Logins (Session-Cookies), Passwort-Hashes. Verwaltet von der Login-Bibliothek. |
 | `rate_limit`, `login_fehlversuch` | Zähler für das Login-Limit (gegen Passwort-Raten) |
 | `einstellung` | Klassen-Code und Tutor-Tageslimit |
+| `tutor_freischaltung` | Mehr Tutor-Fragen für einzelne Personen: eigenes Tageslimit und Extra-Fragen für heute |
 | `thema_sichtbarkeit` | Dein Admin-Schalter „sichtbar/unsichtbar“ pro Thema |
 | `pruefung` | Im Admin angelegte Prüfungen: Fach, Art, Titel, Datum, Themen, Notiz |
 | `wunsch`, `wunsch_stimme` | Stoff-Wünsche (Text, wofür, von wem, Status, Antwort des Admins) und die „Ich auch“-Stimmen |
@@ -257,7 +258,8 @@ Kohlenwasserstoffen etwa 14 000 Tokens). Mit Claude Haiku 5.5 kostet eine Frage 
 Zwischenspeichern deutlich billiger. Selbst wenn 25 Personen jeden Tag alle 20 Fragen stellen, sind
 das grob 25 Cent bis 1 $ am Tag; in Wirklichkeit fragen die meisten viel weniger. Was tatsächlich verbraucht
 wurde, siehst du im Admin-Bereich (Tokens) und in der Anthropic-Konsole unter *Usage*. Das
-Tageslimit pro Person stellst du im Admin-Bereich ein (Standard 20).
+Tageslimit pro Person stellst du im Admin-Bereich ein (Standard 20). Einzelnen Personen schaltest du
+unter Admin → Nutzer mehr Fragen frei: „+10 heute“ gilt nur bis Mitternacht, ein eigenes Limit dauerhaft.
 
 ### Schritt 8: Tägliches Backup einrichten
 
