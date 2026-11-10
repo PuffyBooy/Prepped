@@ -1,0 +1,859 @@
+{
+ "id": "engelsburg-1",
+ "kapitel": "T11 A",
+ "titel": "Die Engelsburg",
+ "seite": 28,
+ "quelle": "Mirabilia urbis Romae",
+ "einleitung": "Die Engelsburg am Tiber war ursprünglich das Grabmal des Kaisers Hadrian (2. Jh. n. Chr.). Im Mittelalter wurde sie zur Festung umgebaut. Der Text stammt aus einem mittelalterlichen Romführer, den „Mirabilia urbis Romae“, und beschreibt, wie das Bauwerk früher ausgesehen haben soll.",
+ "saetze": [
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Est",
+       "l": "esse, sum, fui",
+       "b": "es gibt",
+       "f": "3. Sg. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "et",
+       "l": "et",
+       "b": "auch",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "castellum",
+       "l": "castellum, -i n.",
+       "b": "Burg, Kastell",
+       "f": "Nom. Sg. n.",
+       "r": "S",
+       "g": 1
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "quod",
+       "l": "qui, quae, quod",
+       "b": "die",
+       "f": "Nom. Sg. n. (bezieht sich auf castellum)",
+       "r": "S"
+      },
+      {
+       "t": "fuit",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "3. Sg. Perf. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "templum",
+       "l": "templum, -i n.",
+       "b": "Tempel",
+       "f": "Nom. Sg. n.",
+       "r": "PN"
+      },
+      {
+       "t": "Hadriani",
+       "l": "Hadrianus, -i m.",
+       "b": "Hadrian",
+       "f": "Gen. Sg. m.",
+       "r": "At"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (sicut-Satz, Vergleich)",
+     "w": [
+      {
+       "t": "sicut",
+       "l": "sicut",
+       "b": "wie",
+       "f": "Subjunktion",
+       "r": "K"
+      },
+      {
+       "t": "legimus",
+       "l": "legere, lego, legi, lectum",
+       "b": "lesen",
+       "f": "1. Pl. Präs. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "in",
+       "l": "in",
+       "b": "in",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "libro",
+       "l": "liber festivitatis",
+       "b": "Heiligenkalender zum Festtag des …",
+       "f": "Abl. Sg. m. (liber, -bri m.: Buch)",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "festivitatis",
+       "l": "liber festivitatis",
+       "b": "Heiligenkalender zum Festtag des …",
+       "f": "Gen. Sg. f. (festivitas, -atis f.: Fest)",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": "sancti",
+       "l": "sanctus, -a, -um",
+       "b": "heilig",
+       "f": "Gen. Sg. m.",
+       "r": "At"
+      },
+      {
+       "t": "Petri",
+       "l": "Petrus, -i m.",
+       "b": "Petrus",
+       "f": "Gen. Sg. m.",
+       "r": "At"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "GS (Relativsatz mit ubi)",
+     "w": [
+      {
+       "t": "ubi",
+       "l": "ubi",
+       "b": "wo",
+       "f": "Relativadverb",
+       "r": "A"
+      },
+      {
+       "t": "scriptum",
+       "l": "scribere, scribo, scripsi, scriptum",
+       "b": "schreiben",
+       "f": "PPP, Nom. Sg. n. (mit est: 3. Sg. Perf. Ind. Pass.)",
+       "r": "P"
+      },
+      {
+       "t": "est",
+       "l": "esse, sum, fui",
+       "b": "(Hilfsverb)",
+       "f": "3. Sg. Präs. Ind. (Hilfsverb)",
+       "r": "P"
+      },
+      {
+       "t": ":"
+      }
+     ]
+    },
+    {
+     "e": 3,
+     "typ": "HS (Zitat, ergänze: est)",
+     "w": [
+      {
+       "t": "„"
+      },
+      {
+       "t": "Memoria",
+       "l": "memoria, -ae f.",
+       "b": "Gedenkstätte, Grabmal",
+       "f": "Nom. Sg. f.",
+       "r": "S"
+      },
+      {
+       "t": "Hadriani",
+       "l": "Hadrianus, -i m.",
+       "b": "Hadrian",
+       "f": "Gen. Sg. m.",
+       "r": "At"
+      },
+      {
+       "t": "imperatoris",
+       "l": "imperator, -oris m.",
+       "b": "Kaiser",
+       "f": "Gen. Sg. m. (Apposition zu Hadriani)",
+       "r": "At"
+      },
+      {
+       "t": "mirae",
+       "l": "mirus, -a, -um",
+       "b": "wunderbar, erstaunlich",
+       "f": "Gen. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "magnitudinis",
+       "l": "magnitudo, -inis f.",
+       "b": "Größe",
+       "f": "Gen. Sg. f. (Gen. der Beschaffenheit)",
+       "r": "At"
+      },
+      {
+       "t": "templum",
+       "l": "templum, -i n.",
+       "b": "Tempel",
+       "f": "Nom. Sg. n.",
+       "r": "PN"
+      },
+      {
+       "t": "exstructum",
+       "l": "exstruere, exstruo, exstruxi, exstructum",
+       "b": "errichten",
+       "f": "PPP, Nom. Sg. n.",
+       "r": "At"
+      },
+      {
+       "t": "“"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "quod",
+       "l": "qui, quae, quod",
+       "b": "der",
+       "f": "Nom. Sg. n. (bezieht sich auf templum)",
+       "r": "S"
+      },
+      {
+       "t": "totum",
+       "l": "totus, -a, -um",
+       "b": "ganz",
+       "f": "Nom. Sg. n. (prädikativ: ganz)",
+       "r": "A"
+      },
+      {
+       "t": "lapidibus",
+       "l": "lapis, -idis m.",
+       "b": "Stein",
+       "f": "Abl. Pl. m. (Abl. des Mittels)",
+       "r": "A"
+      },
+      {
+       "t": "coopertum",
+       "l": "cooperire, cooperio, cooperui, coopertum",
+       "b": "bedecken",
+       "f": "PPP, Nom. Sg. n. (ergänze: est)",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": "et",
+       "l": "et",
+       "b": "und",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "variis",
+       "l": "varius, -a, -um",
+       "b": "verschieden, bunt",
+       "f": "Abl. Pl. f.",
+       "r": "At"
+      },
+      {
+       "t": "historiis",
+       "l": "historia, -ae f.",
+       "b": "Geschichte, Anekdote",
+       "f": "Abl. Pl. f. (Abl. des Mittels)",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "est",
+       "l": "esse, sum, fui",
+       "b": "(Hilfsverb)",
+       "f": "3. Sg. Präs. Ind. (Hilfsverb)",
+       "r": "P"
+      },
+      {
+       "t": "per-ornatum",
+       "l": "perornare, perorno, perornavi, perornatum",
+       "b": "reich schmücken",
+       "f": "PPP, Nom. Sg. n. (mit est: 3. Sg. Perf. Ind. Pass.)",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Es gibt auch eine Burg, die [früher] der Tempel Hadrians war, wie wir im Heiligenkalender zum Festtag des heiligen Petrus lesen, wo geschrieben steht: „Das Grabmal des Kaisers Hadrian [ist] ein errichteter Tempel von erstaunlicher Größe“, der ganz mit Steinen bedeckt und mit verschiedenen Geschichten (Bildern) reich geschmückt ist.",
+   "tipps": [
+    "Est am Satzanfang heißt hier „es gibt“.",
+    "Im Zitat fehlt das Prädikat: Ergänze est. mirae magnitudinis beschreibt, wie der Tempel beschaffen ist.",
+    "per-ornatum kannst du von ornare (schmücken) ableiten: per- verstärkt („sehr, reich“)."
+   ],
+   "k": [
+    {
+     "art": "Gen. der Beschaffenheit",
+     "text": "mirae magnitudinis templum",
+     "hinweis": "„ein Tempel von erstaunlicher Größe“"
+    },
+    {
+     "art": "Abl. des Mittels",
+     "text": "lapidibus … variis historiis",
+     "hinweis": "„mit Steinen … mit verschiedenen Geschichten“"
+    },
+    {
+     "art": "Relativsatz",
+     "text": "quod fuit templum Hadriani",
+     "hinweis": "quod bezieht sich auf castellum (Nom. Sg. n.)"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS (elliptisch, ergänze: est)",
+     "w": [
+      {
+       "t": "In",
+       "l": "in",
+       "b": "in",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "circuitu",
+       "l": "circuitus, -us m.",
+       "b": "oberer Umgang",
+       "f": "Abl. Sg. m.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "vero",
+       "l": "vero",
+       "b": "aber",
+       "f": "Konjunktion (Adverb)",
+       "r": "K"
+      },
+      {
+       "t": "cancellis",
+       "l": "cancelli, -orum m. (Pl.)",
+       "b": "Gitter, Schranken",
+       "f": "Abl. Pl. m. (Abl. des Mittels)",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "aereis",
+       "l": "aereus, -a, -um",
+       "b": "ehern, aus Bronze",
+       "f": "Abl. Pl. m.",
+       "r": "At"
+      },
+      {
+       "t": "circumdatum",
+       "l": "circumdare, circumdo, circumdedi, circumdatum",
+       "b": "umgeben",
+       "f": "PPP, Nom. Sg. n. (ergänze: est)",
+       "r": "P"
+      },
+      {
+       "t": "cum",
+       "l": "cum",
+       "b": "mit",
+       "f": "Präposition (+ Abl.)",
+       "r": "At"
+      },
+      {
+       "t": "pavonibus",
+       "l": "pavo, -onis m.",
+       "b": "Pfau",
+       "f": "Abl. Pl. m.",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": "aureis",
+       "l": "aureus, -a, -um",
+       "b": "golden",
+       "f": "Abl. Pl. m.",
+       "r": "At"
+      },
+      {
+       "t": "et",
+       "l": "et",
+       "b": "und",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "tauro",
+       "l": "taurus, -i m.",
+       "b": "Stier",
+       "f": "Abl. Sg. m.",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": ";"
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (relativer Satzanschluss)",
+     "w": [
+      {
+       "t": "ex",
+       "l": "e/ex",
+       "b": "von, aus",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "quibus",
+       "l": "qui, quae, quod",
+       "b": "diese (relativer Satzanschluss)",
+       "f": "Abl. Pl. m. (bezieht sich auf pavonibus)",
+       "r": "A"
+      },
+      {
+       "t": "fuerunt",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "3. Pl. Perf. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "duo",
+       "l": "duo, duae, duo",
+       "b": "zwei",
+       "f": "Nom. Pl. m.",
+       "r": "S"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "qui",
+       "l": "qui, quae, quod",
+       "b": "die",
+       "f": "Nom. Pl. m. (bezieht sich auf duo)",
+       "r": "S"
+      },
+      {
+       "t": "sunt",
+       "l": "esse, sum, fui",
+       "b": "sein, sich befinden",
+       "f": "3. Pl. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "in",
+       "l": "in",
+       "b": "in",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "paradiso",
+       "l": "paradisus basilicae Vaticanae",
+       "b": "Vorhof der Vatikan-Basilika",
+       "f": "Abl. Sg. m. (paradisus, -i m.)",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "basilicae",
+       "l": "paradisus basilicae Vaticanae",
+       "b": "Vorhof der Vatikan-Basilika",
+       "f": "Gen. Sg. f. (basilica, -ae f.)",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": "Vaticanae",
+       "l": "paradisus basilicae Vaticanae",
+       "b": "Vorhof der Vatikan-Basilika",
+       "f": "Gen. Sg. f. (Vaticanus, -a, -um)",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Im oberen Umgang aber [ist es] mit bronzenen Gittern umgeben, mit goldenen Pfauen und einem Stier; von diesen [Pfauen] sind zwei die, die [heute] im Vorhof der Vatikan-Basilika stehen.",
+   "tipps": [
+    "Auch hier fehlt ein est: circumdatum (est). Subjekt ist weiterhin das Bauwerk.",
+    "aereus kannst du von aes, aeris (Bronze, Erz) ableiten.",
+    "ex quibus ist ein relativer Satzanschluss: „von diesen“."
+   ],
+   "k": [
+    {
+     "art": "Abl. des Mittels",
+     "text": "cancellis aereis circumdatum",
+     "hinweis": "„mit bronzenen Gittern umgeben“"
+    },
+    {
+     "art": "relativer Satzanschluss",
+     "text": "ex quibus",
+     "hinweis": "= ex eis: „von diesen“"
+    },
+    {
+     "art": "Relativsatz",
+     "text": "qui sunt in paradiso …",
+     "hinweis": "qui bezieht sich auf duo"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "In",
+       "l": "in",
+       "b": "an, in",
+       "f": "Präposition (hier + Akk. auf die Frage „wo?“)",
+       "r": "A"
+      },
+      {
+       "t": "quattuor",
+       "l": "quattuor",
+       "b": "vier",
+       "f": "indeklinabel (Akk. Pl. f.)",
+       "r": "At"
+      },
+      {
+       "t": "partes",
+       "l": "pars, partis f.",
+       "b": "Teil, Seite",
+       "f": "Akk. Pl. f.",
+       "r": "A"
+      },
+      {
+       "t": "templi",
+       "l": "templum, -i n.",
+       "b": "Tempel",
+       "f": "Gen. Sg. n.",
+       "r": "At"
+      },
+      {
+       "t": "fuerunt",
+       "l": "esse, sum, fui",
+       "b": "sein, stehen",
+       "f": "3. Pl. Perf. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "quattuor",
+       "l": "quattuor",
+       "b": "vier",
+       "f": "indeklinabel (Nom. Pl. m.)",
+       "r": "At"
+      },
+      {
+       "t": "caballi",
+       "l": "caballus, -i m.",
+       "b": "Pferd",
+       "f": "Nom. Pl. m.",
+       "r": "S"
+      },
+      {
+       "t": "deaurati",
+       "l": "deauratus, -a, -um",
+       "b": "vergoldet",
+       "f": "Nom. Pl. m.",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (elliptisch, ergänze: fuerunt)",
+     "w": [
+      {
+       "t": "in",
+       "l": "in",
+       "b": "an",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "unaquaque",
+       "l": "unusquisque, unaquaeque, unumquodque",
+       "b": "jeder (einzelne)",
+       "f": "Abl. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "fronte",
+       "l": "frons, frontis f.",
+       "b": "Vorderseite, Front",
+       "f": "Abl. Sg. f.",
+       "r": "A"
+      },
+      {
+       "t": "portae",
+       "l": "porta, -ae f.",
+       "b": "Tor",
+       "f": "Nom. Pl. f.",
+       "r": "S"
+      },
+      {
+       "t": "aereae",
+       "l": "aereus, -a, -um",
+       "b": "ehern, aus Bronze",
+       "f": "Nom. Pl. f.",
+       "r": "At"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "An den vier Seiten des Tempels standen vier vergoldete Pferde, an jeder Vorderseite [waren] bronzene Tore.",
+   "tipps": [
+    "In quattuor partes steht im Akkusativ, obwohl es auf die Frage „wo?“ antwortet. Das ist mittelalterliches Latein.",
+    "Im zweiten Teil fehlt das Prädikat: Ergänze fuerunt. portae ist hier Nom. Pl."
+   ],
+   "k": [
+    {
+     "art": "in + Akk. statt in + Abl.",
+     "text": "In quattuor partes templi",
+     "hinweis": "mittellateinisch auf die Frage „wo?“: „an den vier Seiten des Tempels“"
+    },
+    {
+     "art": "in + Abl.",
+     "text": "in unaquaque fronte",
+     "hinweis": "Frage „wo?“: „an jeder Vorderseite“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS (elliptisch, ergänze: erat)",
+     "w": [
+      {
+       "t": "In",
+       "l": "in",
+       "b": "in",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "medio",
+       "l": "medius, -a, -um",
+       "b": "der mittlere, in der Mitte",
+       "f": "Abl. Sg. n.",
+       "r": "At"
+      },
+      {
+       "t": "castello",
+       "l": "castellum, -i n.",
+       "b": "Burg, Kastell",
+       "f": "Abl. Sg. n.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "sepulcrum",
+       "l": "sepulcrum, -i n.",
+       "b": "Grab, Sarkophag",
+       "f": "Nom. Sg. n.",
+       "r": "S"
+      },
+      {
+       "t": "Hadriani",
+       "l": "Hadrianus, -i m.",
+       "b": "Hadrian",
+       "f": "Gen. Sg. m.",
+       "r": "At"
+      },
+      {
+       "t": "porphyreticum",
+       "l": "porphyreticus, -a, -um",
+       "b": "aus Porphyr",
+       "f": "Nom. Sg. n.",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "quod",
+       "l": "qui, quae, quod",
+       "b": "der",
+       "f": "Nom. Sg. n. (bezieht sich auf sepulcrum)",
+       "r": "S"
+      },
+      {
+       "t": "nunc",
+       "l": "nunc",
+       "b": "jetzt",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "est",
+       "l": "esse, sum, fui",
+       "b": "sein, sich befinden",
+       "f": "3. Sg. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "Lateranis",
+       "l": "Laterani, -orum m.",
+       "b": "Lateran (Palast und Kirche in Rom)",
+       "f": "Abl. Pl. (Ortsangabe: im Lateran)",
+       "r": "A"
+      },
+      {
+       "t": ";"
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "inferius",
+       "l": "inferius",
+       "b": "unten",
+       "f": "Adverb",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "autem",
+       "l": "autem",
+       "b": "aber",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "sunt",
+       "l": "esse, sum, fui",
+       "b": "sein, sich befinden",
+       "f": "3. Pl. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "portae",
+       "l": "porta, -ae f.",
+       "b": "Tor",
+       "f": "Nom. Pl. f.",
+       "r": "S"
+      },
+      {
+       "t": "aereae",
+       "l": "aereus, -a, -um",
+       "b": "ehern, aus Bronze",
+       "f": "Nom. Pl. f.",
+       "r": "At"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (sicut-Satz, Vergleich)",
+     "w": [
+      {
+       "t": "sicut",
+       "l": "sicut",
+       "b": "wie",
+       "f": "Subjunktion",
+       "r": "K"
+      },
+      {
+       "t": "nunc",
+       "l": "nunc",
+       "b": "jetzt",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "apparent",
+       "l": "apparere, appareo, apparui",
+       "b": "sichtbar sein, erscheinen",
+       "f": "3. Pl. Präs. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Mitten in der Burg [war] der Porphyr-Sarkophag Hadrians, der sich jetzt im Lateran befindet; unten aber sind bronzene Tore, wie sie jetzt [noch] zu sehen sind.",
+   "tipps": [
+    "In medio castello: medius heißt „der mittlere“, also „in der Mitte der Burg“.",
+    "Im ersten Teil fehlt das Prädikat: Ergänze erat.",
+    "Lateranis ist eine Ortsangabe ohne Präposition: „im Lateran“."
+   ],
+   "k": [
+    {
+     "art": "Relativsatz",
+     "text": "quod nunc est Lateranis",
+     "hinweis": "quod bezieht sich auf sepulcrum: „der sich jetzt im Lateran befindet“"
+    },
+    {
+     "art": "Ablativ des Ortes",
+     "text": "In medio castello … Lateranis",
+     "hinweis": "Frage „wo?“: „mitten in der Burg … im Lateran“"
+    }
+   ]
+  }
+ ]
+}

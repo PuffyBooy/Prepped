@@ -19,7 +19,8 @@ export const tutorEinstellungen = {
 /** Wie viel Gesprächsverlauf mitgeschickt wird (ältere Nachrichten fallen weg). */
 export const MAX_NACHRICHTEN = 12;
 export const MAX_FRAGE_LAENGE = 2000;
-const MAX_KONTEXT_ZEICHEN = 100_000;
+// ca. 160 000 Zeichen ≈ 45 000 Tokens; wird von Anthropic zwischengespeichert, kostet also wenig.
+const MAX_KONTEXT_ZEICHEN = 160_000;
 
 /**
  * Das ganze Lernmaterial eines Themas: der Text aller Bereiche (Stoff, Lernkarten, Übungen …),

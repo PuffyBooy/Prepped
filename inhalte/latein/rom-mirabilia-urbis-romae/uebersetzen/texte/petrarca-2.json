@@ -1,0 +1,932 @@
+{
+ "id": "petrarca-2",
+ "kapitel": "T2 B",
+ "titel": "Gedanken bei einem Spaziergang durch Rom (Teil 2)",
+ "seite": 9,
+ "quelle": "Francesco Petrarca, Epistulae familiares 6,2 (Z. 15–24)",
+ "einleitung": "Petrarca erzählt weiter: Nach den langen Wegen durch die riesige Stadt ruhten er und sein Freund sich gern an besonderen Orten aus. Zwischen den Ruinen des antiken Rom kamen sie dabei ins Gespräch über Geschichte, Philosophie und Kunst.",
+ "saetze": [
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Solebamus",
+       "l": "solere, soleo, solitus sum",
+       "b": "pflegen, gewohnt sein",
+       "f": "1. Pl. Impf. Ind. (Semideponens)",
+       "r": "P"
+      },
+      {
+       "t": "ergo",
+       "l": "ergo",
+       "b": "also",
+       "f": "Konjunktion (Adverb)",
+       "r": "K"
+      },
+      {
+       "t": "post",
+       "l": "post",
+       "b": "nach",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "fatigationem",
+       "l": "fatigatio, -onis f.",
+       "b": "Erschöpfung",
+       "f": "Akk. Sg. f.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz mit PC)",
+     "w": [
+      {
+       "t": "quam",
+       "l": "qui, quae, quod",
+       "b": "die",
+       "f": "Akk. Sg. f. (bezieht sich auf fatigationem)",
+       "r": "O"
+      },
+      {
+       "t": "nobis",
+       "l": "nos, nostri",
+       "b": "wir",
+       "f": "Dat. Pl.",
+       "r": "O"
+      },
+      {
+       "t": "immensa",
+       "l": "immensus, -a, -um",
+       "b": "riesig, unermesslich",
+       "f": "Nom. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "urbs",
+       "l": "urbs, urbis f.",
+       "b": "Stadt",
+       "f": "Nom. Sg. f.",
+       "r": "S"
+      },
+      {
+       "t": "ambita",
+       "l": "ambire, ambio, ambivi (ambii), ambitum",
+       "b": "herumgehen (in)",
+       "f": "PPP, Nom. Sg. f. (PC zu urbs)",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": "pepererat",
+       "l": "parere, pario, peperi, partum",
+       "b": "bereiten, hervorbringen",
+       "f": "3. Sg. Plusqu. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Forts.)",
+     "w": [
+      {
+       "t": "saepe",
+       "l": "saepe",
+       "b": "oft",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "ad",
+       "l": "ad",
+       "b": "bei",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "Thermas",
+       "l": "thermae, -arum f.",
+       "b": "Thermen (Badeanlage)",
+       "f": "Akk. Pl. f.",
+       "r": "A"
+      },
+      {
+       "t": "Diocletianas",
+       "l": "Diocletianus, -a, -um",
+       "b": "des Diokletian, Diokletians-",
+       "f": "Akk. Pl. f.",
+       "r": "At"
+      },
+      {
+       "t": "subsistere",
+       "l": "subsistere, subsisto, substiti",
+       "b": "bleiben, verweilen",
+       "f": "Inf. Präs. Akt.",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Forts.)",
+     "w": [
+      {
+       "t": "nonnumquam",
+       "l": "nonnumquam",
+       "b": "manchmal",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "vero",
+       "l": "vero",
+       "b": "aber",
+       "f": "Konjunktion (Adverb)",
+       "r": "K"
+      },
+      {
+       "t": "super",
+       "l": "super",
+       "b": "auf (… hinauf)",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "testudinem",
+       "l": "testudo, -inis f.",
+       "b": "Kuppel, Gewölbe",
+       "f": "Akk. Sg. f.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "illius",
+       "l": "ille, illa, illud",
+       "b": "jener",
+       "f": "Gen. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "clarissimae",
+       "l": "clarus, -a, -um",
+       "b": "berühmt",
+       "f": "Superlativ, Gen. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "quondam",
+       "l": "quondam",
+       "b": "einst",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "domus",
+       "l": "domus, -us f.",
+       "b": "Haus",
+       "f": "Gen. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "ascendere",
+       "l": "ascendere, ascendo, ascendi, ascensum",
+       "b": "hinaufsteigen",
+       "f": "Inf. Präs. Akt.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (quod-Satz, kausal)",
+     "w": [
+      {
+       "t": "quod",
+       "l": "quod",
+       "b": "weil",
+       "f": "Subjunktion",
+       "r": "K"
+      },
+      {
+       "t": "et",
+       "l": "et … et",
+       "b": "sowohl … als auch",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "aer",
+       "l": "aer, aeris m.",
+       "b": "Luft",
+       "f": "Nom. Sg. m.",
+       "r": "S"
+      },
+      {
+       "t": "salutaris",
+       "l": "salutaris, -e",
+       "b": "gesund",
+       "f": "Nom. Sg. m.",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": "et",
+       "l": "et … et",
+       "b": "sowohl … als auch",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "prospectus",
+       "l": "prospectus, -us m.",
+       "b": "Ausblick, Panorama",
+       "f": "Nom. Sg. m.",
+       "r": "S",
+       "g": 1
+      },
+      {
+       "t": "liber",
+       "l": "liber, libera, liberum",
+       "b": "frei",
+       "f": "Nom. Sg. m.",
+       "r": "At"
+      },
+      {
+       "t": "et",
+       "l": "et",
+       "b": "und",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "silentium",
+       "l": "silentium, -i n.",
+       "b": "Stille",
+       "f": "Nom. Sg. n.",
+       "r": "S"
+      },
+      {
+       "t": "ac",
+       "l": "ac",
+       "b": "und",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "iucunda",
+       "l": "iucundus, -a, -um",
+       "b": "angenehm",
+       "f": "Nom. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "solitudo",
+       "l": "solitudo, -inis f.",
+       "b": "Einsamkeit",
+       "f": "Nom. Sg. f.",
+       "r": "S",
+       "g": 1
+      },
+      {
+       "t": "nusquam",
+       "l": "nusquam",
+       "b": "nirgends",
+       "f": "Adverb",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "magis",
+       "l": "magis",
+       "b": "mehr",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "erant",
+       "l": "esse, sum, fui",
+       "b": "sein, vorhanden sein",
+       "f": "3. Pl. Impf. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Wir pflegten also nach der Erschöpfung, die uns das Herumgehen in der riesigen Stadt bereitet hatte (wörtlich: die die riesige, durchwanderte Stadt uns bereitet hatte), oft bei den Diokletiansthermen zu verweilen, manchmal aber auf die Kuppel jenes einst hochberühmten Hauses hinaufzusteigen, weil es nirgends mehr sowohl gesunde Luft als auch freien Ausblick, Stille und angenehme Einsamkeit gab.",
+   "tipps": [
+    "Solebamus braucht Infinitive: Such subsistere und ascendere.",
+    "Im Relativsatz ist urbs das Subjekt. ambita ist ein Partizip (PPP), das zu urbs gehört.",
+    "Der quod-Satz hat vier Subjekte, aber nur ein Prädikat: erant."
+   ],
+   "k": [
+    {
+     "art": "Relativsatz",
+     "text": "quam nobis immensa urbs ambita pepererat",
+     "hinweis": "quam bezieht sich auf fatigationem; Plusquamperfekt → vorzeitig: „die … bereitet hatte“"
+    },
+    {
+     "art": "PC",
+     "text": "urbs ambita",
+     "hinweis": "PPP → vorzeitig, passiv: „die durchwanderte Stadt“, frei: „das Herumgehen in der Stadt“"
+    },
+    {
+     "art": "Superlativ (Elativ)",
+     "text": "clarissimae quondam domus",
+     "hinweis": "„jenes einst hochberühmten Hauses“ (gemeint ist das Pantheon)"
+    },
+    {
+     "art": "quod-Satz",
+     "text": "quod … erant",
+     "hinweis": "quod + Ind., kausal: „weil“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Et",
+       "l": "et",
+       "b": "und",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "nobis",
+       "l": "nos, nostri",
+       "b": "wir",
+       "f": "Dat. Pl. (Dativ des Besitzers)",
+       "r": "O"
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "sK (PC)",
+     "w": [
+      {
+       "t": "euntibus",
+       "l": "ire, eo, ii, itum",
+       "b": "gehen",
+       "f": "PPA (Partizip Präsens), Dat. Pl. m.",
+       "r": "P"
+      },
+      {
+       "t": "per",
+       "l": "per",
+       "b": "über, durch",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "moenia",
+       "l": "moenia, -ium n.",
+       "b": "(Stadt-)Mauern",
+       "f": "Akk. Pl. n.",
+       "r": "A"
+      },
+      {
+       "t": "fractae",
+       "l": "frangere, frango, fregi, fractum",
+       "b": "zerbrechen",
+       "f": "PPP, Gen. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "urbis",
+       "l": "urbs, urbis f.",
+       "b": "Stadt",
+       "f": "Gen. Sg. f.",
+       "r": "At"
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "sK (PC, Forts.)",
+     "w": [
+      {
+       "t": "et",
+       "l": "et",
+       "b": "und",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "ibi",
+       "l": "ibi",
+       "b": "dort",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "sedentibus",
+       "l": "sedere, sedeo, sedi, sessum",
+       "b": "sitzen",
+       "f": "PPA (Partizip Präsens), Dat. Pl. m.",
+       "r": "P"
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Forts.)",
+     "w": [
+      {
+       "t": "ruinarum",
+       "l": "ruina, -ae f.",
+       "b": "Ruine",
+       "f": "Gen. Pl. f.",
+       "r": "At"
+      },
+      {
+       "t": "fragmenta",
+       "l": "fragmentum, -i n.",
+       "b": "Bruchstück",
+       "f": "Nom. Pl. n.",
+       "r": "S"
+      },
+      {
+       "t": "sub",
+       "l": "sub",
+       "b": "unter",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "oculis",
+       "l": "oculus, -i m.",
+       "b": "Auge",
+       "f": "Abl. Pl. m.",
+       "r": "A"
+      },
+      {
+       "t": "erant",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "3. Pl. Impf. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Und während wir über die Mauern der zerbrochenen Stadt gingen und dort saßen, hatten wir die Bruchstücke der Ruinen vor Augen.",
+   "tipps": [
+    "Das Subjekt des Hauptsatzes ist fragmenta, das Prädikat erant. nobis gehört dazu: „uns waren … vor Augen“.",
+    "euntibus und sedentibus sind Partizipien im Dativ und beziehen sich auf nobis.",
+    "fragmentum kannst du von frangere (zerbrechen) ableiten, ruina kennst du aus dem Deutschen."
+   ],
+   "k": [
+    {
+     "art": "PC",
+     "text": "nobis euntibus … et ibi sedentibus",
+     "hinweis": "PPA → gleichzeitig, temporal: „während wir … gingen und … saßen“"
+    },
+    {
+     "art": "Dativ des Besitzers",
+     "text": "nobis … sub oculis erant",
+     "hinweis": "„uns waren … unter den Augen“ → „wir hatten … vor Augen“"
+    },
+    {
+     "art": "Partizip als Attribut",
+     "text": "fractae urbis",
+     "hinweis": "PPP: „der zerbrochenen Stadt“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS (elliptisch)",
+     "w": [
+      {
+       "t": "Quid",
+       "l": "quis, quid",
+       "b": "was",
+       "f": "Nom. Sg. n. (Fragepronomen)",
+       "r": "S"
+      },
+      {
+       "t": "ergo",
+       "l": "ergo",
+       "b": "also",
+       "f": "Konjunktion (Adverb)",
+       "r": "K"
+      },
+      {
+       "t": "?"
+      }
+     ]
+    }
+   ],
+   "de": "Was also [geschah]?",
+   "tipps": [
+    "Hier fehlt das Prädikat. Petrarca fragt sich selbst, wie es weiterging."
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Multi",
+       "l": "multi, -ae, -a",
+       "b": "viele",
+       "f": "Nom. Pl. m.",
+       "r": "At"
+      },
+      {
+       "t": "nobis",
+       "l": "nos, nostri",
+       "b": "wir",
+       "f": "Dat. Pl. (Dativ des Besitzers)",
+       "r": "O"
+      },
+      {
+       "t": "de",
+       "l": "de",
+       "b": "über",
+       "f": "Präposition (+ Abl.)",
+       "r": "At"
+      },
+      {
+       "t": "historiis",
+       "l": "historia, -ae f.",
+       "b": "Geschichte",
+       "f": "Abl. Pl. f.",
+       "r": "At"
+      },
+      {
+       "t": "sermones",
+       "l": "sermo, -onis m.",
+       "b": "Gespräch",
+       "f": "Nom. Pl. m.",
+       "r": "S"
+      },
+      {
+       "t": "erant",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "3. Pl. Impf. Ind.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz mit NcI)",
+     "w": [
+      {
+       "t": "qui",
+       "l": "qui, quae, quod",
+       "b": "die",
+       "f": "Nom. Pl. m. (bezieht sich auf sermones)",
+       "r": "S"
+      },
+      {
+       "t": "ita",
+       "l": "ita",
+       "b": "so",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "partiti",
+       "l": "partitus, -a, -um",
+       "b": "aufgeteilt",
+       "f": "Nom. Pl. m.",
+       "r": "PN",
+       "g": 1
+      },
+      {
+       "t": "videbantur",
+       "l": "videri, videor, visus sum",
+       "b": "scheinen",
+       "f": "3. Pl. Impf. Ind. Pass.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "GS (ut-Satz, konsekutiv)",
+     "w": [
+      {
+       "t": "ut",
+       "l": "ut",
+       "b": "dass",
+       "f": "Subjunktion (+ Konj.)",
+       "r": "K"
+      },
+      {
+       "t": "in",
+       "l": "in",
+       "b": "in",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "novis",
+       "l": "novus, -a, -um",
+       "b": "neu",
+       "f": "Abl. Pl. f.",
+       "r": "At"
+      },
+      {
+       "t": "rebus",
+       "l": "res, rei f.",
+       "b": "Ding, Sache",
+       "f": "Abl. Pl. f.",
+       "r": "A"
+      },
+      {
+       "t": "tu",
+       "l": "tu, tui",
+       "b": "du",
+       "f": "Nom. Sg.",
+       "r": "S"
+      },
+      {
+       "t": ","
+      },
+      {
+       "t": "in",
+       "l": "in",
+       "b": "in",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "antiquis",
+       "l": "antiquus, -a, -um",
+       "b": "alt",
+       "f": "Abl. Pl. f. (ergänze: rebus)",
+       "r": "A"
+      },
+      {
+       "t": "ego",
+       "l": "ego, mei",
+       "b": "ich",
+       "f": "Nom. Sg.",
+       "r": "S"
+      },
+      {
+       "t": "viderer",
+       "l": "videri, videor, visus sum",
+       "b": "scheinen",
+       "f": "1. Sg. Impf. Konj. Pass.",
+       "r": "P"
+      },
+      {
+       "t": "expertior",
+       "l": "expertus, -a, -um",
+       "b": "kundig, erfahren",
+       "f": "Komparativ, Nom. Sg. m.",
+       "r": "PN",
+       "g": 1
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Wir hatten viele Gespräche über Geschichte, die so aufgeteilt schienen, dass du in den neuen Dingen, ich in den alten kundiger zu sein schien.",
+   "tipps": [
+    "Multi nobis … sermones erant: Wer hat hier etwas? Denk an den Dativ des Besitzers.",
+    "ita im Relativsatz kündigt einen ut-Satz an: „so …, dass …“.",
+    "Im ut-Satz gibt es zwei Teile: tu (ergänze: viderere) und ego viderer. expertior gilt für beide."
+   ],
+   "k": [
+    {
+     "art": "Dativ des Besitzers",
+     "text": "Multi nobis … sermones erant",
+     "hinweis": "„uns waren viele Gespräche“ → „wir hatten viele Gespräche“"
+    },
+    {
+     "art": "NcI",
+     "text": "qui ita partiti videbantur",
+     "hinweis": "videri + Nom.: „die so aufgeteilt [zu sein] schienen“"
+    },
+    {
+     "art": "ut-Satz (konsekutiv)",
+     "text": "ita …, ut … viderer expertior",
+     "hinweis": "„so …, dass ich … kundiger schien“"
+    },
+    {
+     "art": "Relativsatz",
+     "text": "qui … videbantur",
+     "hinweis": "qui bezieht sich auf sermones (Nom. Pl. m.)"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Multi",
+       "l": "multi, -ae, -a",
+       "b": "viele",
+       "f": "Nom. Pl. m. (ergänze: sermones)",
+       "r": "S"
+      },
+      {
+       "t": "quoque",
+       "l": "quoque",
+       "b": "auch",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "erant",
+       "l": "esse, sum, fui",
+       "b": "sein, geben",
+       "f": "3. Pl. Impf. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "de",
+       "l": "de",
+       "b": "über",
+       "f": "Präposition (+ Abl.)",
+       "r": "At"
+      },
+      {
+       "t": "ea",
+       "l": "is, ea, id",
+       "b": "dieser, jener",
+       "f": "Abl. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "parte",
+       "l": "pars, partis f.",
+       "b": "Teil",
+       "f": "Abl. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "philosophiae",
+       "l": "philosophia, -ae f.",
+       "b": "Philosophie",
+       "f": "Gen. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "quae",
+       "l": "qui, quae, quod",
+       "b": "der",
+       "f": "Nom. Sg. f. (bezieht sich auf parte)",
+       "r": "S"
+      },
+      {
+       "t": "mores",
+       "l": "mos, moris m.",
+       "b": "Sitte; Pl.: Charakter, Sitten",
+       "f": "Akk. Pl. m.",
+       "r": "O"
+      },
+      {
+       "t": "instituit",
+       "l": "instituere, instituo, institui, institutum",
+       "b": "unterweisen, lehren",
+       "f": "3. Sg. Präs. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Forts.)",
+     "w": [
+      {
+       "t": "interdum",
+       "l": "interdum",
+       "b": "manchmal",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "vero",
+       "l": "vero",
+       "b": "aber",
+       "f": "Konjunktion (Adverb)",
+       "r": "K"
+      },
+      {
+       "t": "de",
+       "l": "de",
+       "b": "über",
+       "f": "Präposition (+ Abl.)",
+       "r": "At"
+      },
+      {
+       "t": "artibus",
+       "l": "ars, artis f.",
+       "b": "Kunst",
+       "f": "Abl. Pl. f.",
+       "r": "At"
+      },
+      {
+       "t": "et",
+       "l": "et",
+       "b": "und",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "de",
+       "l": "de",
+       "b": "über",
+       "f": "Präposition (+ Abl.)",
+       "r": "At"
+      },
+      {
+       "t": "earum",
+       "l": "is, ea, id",
+       "b": "deren",
+       "f": "Gen. Pl. f.",
+       "r": "At"
+      },
+      {
+       "t": "auctoribus",
+       "l": "auctor, -oris m.",
+       "b": "Urheber, Schöpfer",
+       "f": "Abl. Pl. m.",
+       "r": "At"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Viele [Gespräche] gab es auch über jenen Teil der Philosophie, der die Sitten lehrt, manchmal aber über die Künste und über deren Urheber.",
+   "tipps": [
+    "Zu Multi musst du sermones aus dem vorigen Satz ergänzen.",
+    "quae (Nom. Sg. f.) könnte zu parte oder zu philosophiae passen. Inhaltlich gehört es zu parte: der Teil der Philosophie, der die Sitten lehrt.",
+    "earum bezieht sich auf artibus: „ihre / deren Urheber“."
+   ],
+   "k": [
+    {
+     "art": "Relativsatz",
+     "text": "quae mores instituit",
+     "hinweis": "quae bezieht sich auf parte: „der (Teil), der die Sitten lehrt“ = die Ethik"
+    }
+   ]
+  }
+ ]
+}

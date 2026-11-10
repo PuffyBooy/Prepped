@@ -1,0 +1,794 @@
+{
+ "id": "antwort-trajans",
+ "kapitel": "6 B Zusatz",
+ "titel": "Die Antwort Trajans",
+ "seite": "Arbeitsblatt",
+ "quelle": "Plinius Minor, Epistula 10,97",
+ "einleitung": "Kaiser Trajan antwortet Plinius kurz und sachlich auf seinen „Christenbrief“: Er lobt dessen Vorgehen, legt aber fest, dass man nach Christen nicht suchen darf, dass Reue durch ein Opfer zur Begnadigung führt und dass anonyme Anzeigen nicht zählen. Der Text stammt vom Arbeitsblatt „Antwort Trajans“ (Z. 1–13, 71 Wörter). Ein Satz des Originals steht dort nur auf Deutsch und wird hier nicht geübt: „Es kann nämlich im Allgemeinen nichts festgelegt werden, was eine bestimmte Form hat.“ (nach Z. 3)",
+ "saetze": [
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Actum",
+       "l": "actus, -us m.",
+       "b": "Vorgehensweise",
+       "f": "Akk. Sg. m.",
+       "r": "O",
+       "g": 1
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "quem",
+       "l": "qui, quae, quod",
+       "b": "die (Vorgehensweise)",
+       "f": "Akk. Sg. m.",
+       "r": "O"
+      },
+      {
+       "t": "debuisti",
+       "l": "debere, debeo, debui, debitum",
+       "b": "müssen (ergänze: befolgen)",
+       "f": "2. Sg. Perf. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Forts.)",
+     "w": [
+      {
+       "t": "mi",
+       "l": "meus, -a, -um",
+       "b": "mein",
+       "f": "Vok. Sg. m.",
+       "r": "At"
+      },
+      {
+       "t": "Secunde",
+       "l": "Secundus, -i m.",
+       "b": "Secundus (Beiname des Plinius)",
+       "f": "Vok. Sg. m. (Anrede, kein Satzglied)"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "sK (nd-Form)",
+     "w": [
+      {
+       "t": "in",
+       "l": "in (+ Abl.)",
+       "b": "bei",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "excutiendis",
+       "l": "excutere, excutio, excussi, excussum",
+       "b": "untersuchen",
+       "f": "Gerundiv, Abl. Pl. f.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "causis",
+       "l": "causa, -ae f.",
+       "b": "Fall, Rechtssache",
+       "f": "Abl. Pl. f.",
+       "r": "A"
+      },
+      {
+       "t": "eorum",
+       "l": "is, ea, id",
+       "b": "derer, von denen",
+       "f": "Gen. Pl. m.",
+       "r": "At"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "qui",
+       "l": "qui, quae, quod",
+       "b": "die",
+       "f": "Nom. Pl. m.",
+       "r": "S"
+      },
+      {
+       "t": "Christiani",
+       "l": "Christianus, -i m.",
+       "b": "Christ",
+       "f": "Nom. Pl. m. (prädikativ: als Christen)",
+       "r": "A"
+      },
+      {
+       "t": "ad",
+       "l": "ad (+ Akk.)",
+       "b": "bei",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "te",
+       "l": "tu",
+       "b": "dir",
+       "f": "Akk. Sg.",
+       "r": "A"
+      },
+      {
+       "t": "delati",
+       "l": "deferre, defero, detuli, delatum",
+       "b": "anzeigen (bei); hier: angezeigt",
+       "f": "PPP, Nom. Pl. m. – mit fuerant: 3. Pl. Plusqpf. Ind. Pass.",
+       "r": "P"
+      },
+      {
+       "t": "fuerant",
+       "l": "esse, sum, fui",
+       "b": "(Hilfsverb) waren",
+       "f": "3. Pl. Plusqpf. Ind.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Forts.)",
+     "w": [
+      {
+       "t": "secutus",
+       "l": "sequi, sequor, secutus sum",
+       "b": "folgen, befolgen",
+       "f": "Part. Perf. (Deponens), Nom. Sg. m. – mit es: 2. Sg. Perf. Ind. (Deponens)",
+       "r": "P"
+      },
+      {
+       "t": "es",
+       "l": "esse, sum, fui",
+       "b": "(Hilfsverb) bist",
+       "f": "2. Sg. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Du hast, mein Secundus, bei der Untersuchung der Fälle derer, die bei dir als Christen angezeigt worden waren, die Vorgehensweise befolgt, die du befolgen musstest.",
+   "tipps": [
+    "Das Prädikat des Hauptsatzes steht ganz am Ende: secutus es (Deponens). Das Objekt dazu steht ganz am Anfang: Actum.",
+    "mi Secunde ist eine Anrede (Vokativ): Trajan spricht Plinius mit seinem Beinamen an.",
+    "in excutiendis causis ist eine nd-Form: Gerundiv + Nomen, übersetzt am besten mit einem Substantiv: „bei der Untersuchung der Fälle“."
+   ],
+   "k": [
+    {
+     "art": "Relativsatz",
+     "text": "quem debuisti",
+     "hinweis": "bezieht sich auf Actum; ergänze sequi: „die du befolgen musstest“"
+    },
+    {
+     "art": "nd-Form (Gerundiv)",
+     "text": "in excutiendis causis eorum",
+     "hinweis": "attributives Gerundiv, wie ein Substantiv übersetzen: „bei der Untersuchung der Fälle derer …“"
+    },
+    {
+     "art": "Relativsatz",
+     "text": "qui Christiani ad te delati fuerant",
+     "hinweis": "bezieht sich auf eorum; Plusquamperfekt Passiv → vorzeitig: „die als Christen bei dir angezeigt worden waren“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Conquirendi",
+       "l": "conquirere, conquiro, conquisivi, conquisitum",
+       "b": "ausforschen",
+       "f": "Gerundiv, Nom. Pl. m.",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": "non",
+       "l": "non",
+       "b": "nicht",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "sunt",
+       "l": "esse, sum, fui",
+       "b": "(mit Gerundiv:) müssen; verneint: dürfen nicht",
+       "f": "3. Pl. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Sie dürfen nicht ausgeforscht werden.",
+   "tipps": [
+    "Gerundiv + esse drückt eine Notwendigkeit aus: „müssen“.",
+    "Verneint wird daraus „nicht dürfen“. Das Subjekt „sie“ (die Christen) steckt in sunt."
+   ],
+   "k": [
+    {
+     "art": "Gerundiv mit esse",
+     "text": "Conquirendi non sunt",
+     "hinweis": "Notwendigkeit, verneint: „sie dürfen nicht ausgeforscht werden“ (nicht: „müssen nicht“)"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 1,
+     "typ": "GS (si-Satz, konditional)",
+     "w": [
+      {
+       "t": "Si",
+       "l": "si",
+       "b": "wenn, falls",
+       "f": "Subjunktion",
+       "r": "K"
+      },
+      {
+       "t": "deferantur",
+       "l": "deferre, defero, detuli, delatum",
+       "b": "anzeigen; hier: angezeigt werden",
+       "f": "3. Pl. Präs. Konj. Pass.",
+       "r": "P"
+      },
+      {
+       "t": "et",
+       "l": "et",
+       "b": "und",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "arguantur",
+       "l": "arguere, arguo, argui, argutum",
+       "b": "überführen; hier: überführt werden",
+       "f": "3. Pl. Präs. Konj. Pass.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "puniendi",
+       "l": "punire, punio, punivi, punitum",
+       "b": "bestrafen",
+       "f": "Gerundiv, Nom. Pl. m.",
+       "r": "P"
+      },
+      {
+       "t": "sunt",
+       "l": "esse, sum, fui",
+       "b": "(mit Gerundiv:) müssen",
+       "f": "3. Pl. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      },
+      {
+       "t": "ita",
+       "l": "ita",
+       "b": "so",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "tamen",
+       "l": "tamen",
+       "b": "jedoch",
+       "f": "Adverb",
+       "r": "A"
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (ut-Satz, konsekutiv)",
+     "w": [
+      {
+       "t": "ut",
+       "l": "ut",
+       "b": "dass",
+       "f": "Subjunktion (+ Konj.)",
+       "r": "K"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "qui",
+       "l": "qui, quae, quod",
+       "b": "(derjenige,) der",
+       "f": "Nom. Sg. m.",
+       "r": "S"
+      },
+      {
+       "t": "negaverit",
+       "l": "negare, nego, negavi, negatum",
+       "b": "leugnen, bestreiten",
+       "f": "3. Sg. Perf. Konj. Akt.",
+       "r": "P"
+      }
+     ]
+    },
+    {
+     "e": 3,
+     "typ": "sK (AcI)",
+     "w": [
+      {
+       "t": "se",
+       "l": "sui, sibi, se",
+       "b": "er (selbst)",
+       "f": "Akk. Sg. (reflexiv)",
+       "r": "S"
+      },
+      {
+       "t": "Christianum",
+       "l": "Christianus, -i m.",
+       "b": "Christ",
+       "f": "Akk. Sg. m.",
+       "r": "PN"
+      },
+      {
+       "t": "esse",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "Inf. Präs.",
+       "r": "P"
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "GS (Relativsatz, Forts.)",
+     "w": [
+      {
+       "t": "idque",
+       "l": "is, ea, id + -que",
+       "b": "und dies",
+       "f": "Akk. Sg. n. + Konjunktion -que",
+       "r": "O"
+      },
+      {
+       "t": "re",
+       "l": "res, rei f.",
+       "b": "(re ipsa:) durch die Tat selbst",
+       "f": "Abl. Sg. f.",
+       "r": "A"
+      },
+      {
+       "t": "ipsa",
+       "l": "ipse, ipsa, ipsum",
+       "b": "selbst",
+       "f": "Abl. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "manifestum",
+       "l": "manifestus, -a, -um",
+       "b": "(manifestum facere:) beweisen",
+       "f": "Akk. Sg. n. (prädikativ zu id)",
+       "r": "PN",
+       "g": 1
+      },
+      {
+       "t": "fecerit",
+       "l": "facere, facio, feci, factum",
+       "b": "(manifestum facere:) beweisen",
+       "f": "3. Sg. Perf. Konj. Akt.",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 3,
+     "typ": "sK (Gerundium, mit id est angeschlossen)",
+     "w": [
+      {
+       "t": "id",
+       "l": "is, ea, id",
+       "b": "(id est:) das heißt",
+       "f": "Nom. Sg. n.",
+       "r": "S"
+      },
+      {
+       "t": "est",
+       "l": "esse, sum, fui",
+       "b": "(id est:) das heißt",
+       "f": "3. Sg. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "supplicando",
+       "l": "supplicare, supplico, supplicavi, supplicatum",
+       "b": "opfern",
+       "f": "Gerundium, Abl.",
+       "r": "A"
+      },
+      {
+       "t": "dis",
+       "l": "deus, -i m.",
+       "b": "Gott",
+       "f": "Dat. Pl. m.",
+       "r": "O"
+      },
+      {
+       "t": "nostris",
+       "l": "noster, nostra, nostrum",
+       "b": "unser",
+       "f": "Dat. Pl. m.",
+       "r": "At"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 3,
+     "typ": "GS (quamvis, konzessiv, verkürzt)",
+     "w": [
+      {
+       "t": "quamvis",
+       "l": "quamvis",
+       "b": "wenn auch noch so",
+       "f": "Subjunktion (hier ohne Verb; ergänze fuerit)",
+       "r": "K",
+       "g": 1
+      },
+      {
+       "t": "suspectus",
+       "l": "suspectus, -a, -um",
+       "b": "verdächtig",
+       "f": "Nom. Sg. m.",
+       "r": "PN"
+      },
+      {
+       "t": "in",
+       "l": "in (+ Akk.)",
+       "b": "(in praeteritum:) in der Vergangenheit",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "praeteritum",
+       "l": "praeteritum, -i n.",
+       "b": "Vergangenheit",
+       "f": "Akk. Sg. n.",
+       "r": "A"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (ut-Satz, Forts.)",
+     "w": [
+      {
+       "t": "veniam",
+       "l": "venia, -ae f.",
+       "b": "Verzeihung, Gnade",
+       "f": "Akk. Sg. f.",
+       "r": "O"
+      },
+      {
+       "t": "ex",
+       "l": "ex (+ Abl.)",
+       "b": "aufgrund",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "paenitentia",
+       "l": "paenitentia, -ae f.",
+       "b": "Reue",
+       "f": "Abl. Sg. f.",
+       "r": "A"
+      },
+      {
+       "t": "impetret",
+       "l": "impetrare, impetro, impetravi, impetratum",
+       "b": "erlangen",
+       "f": "3. Sg. Präs. Konj. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Wenn sie angezeigt und überführt werden, müssen sie bestraft werden, jedoch so, dass derjenige, der leugnet, Christ zu sein, und dies durch die Tat selbst beweist, das heißt durch Opfern für unsere Götter, aufgrund seiner Reue Verzeihung erlangt, wenn er auch in der Vergangenheit noch so verdächtig war.",
+   "tipps": [
+    "Beginne beim Hauptsatz puniendi sunt (Gerundiv + esse = „müssen“). Davor steht ein si-Satz, danach folgt ita tamen ut …",
+    "Das Subjekt des ut-Satzes ist der ganze Relativsatz qui negaverit … fecerit („derjenige, der …“); das Prädikat dazu steht ganz am Ende: impetret.",
+    "quamvis steht hier ohne eigenes Verb: Ergänze „war“. Die Wortangabe hilft: „wenn auch noch so“."
+   ],
+   "k": [
+    {
+     "art": "Gerundiv mit esse",
+     "text": "puniendi sunt",
+     "hinweis": "Notwendigkeit: „sie müssen bestraft werden“"
+    },
+    {
+     "art": "ut-Satz (konsekutiv)",
+     "text": "ita tamen ut … veniam ex paenitentia impetret",
+     "hinweis": "ita … ut = „so, dass“; Konj. Präs. → gleichzeitig: „dass er … erlangt“"
+    },
+    {
+     "art": "Relativsatz (als Subjekt)",
+     "text": "qui negaverit … idque re ipsa manifestum fecerit",
+     "hinweis": "ohne Bezugswort: „derjenige, der …“; Konj. Perf. (vorzeitig) wegen der Abhängigkeit vom ut-Satz, im Deutschen Präsens: „der leugnet … und beweist“"
+    },
+    {
+     "art": "AcI",
+     "text": "(negaverit) se Christianum esse",
+     "hinweis": "gleichzeitig: „leugnet, dass er Christ ist“ bzw. „leugnet, Christ zu sein“"
+    },
+    {
+     "art": "Gerundium",
+     "text": "supplicando dis nostris",
+     "hinweis": "Abl. instrumentalis: „durch Opfern für unsere Götter“"
+    },
+    {
+     "art": "quamvis (konzessiv)",
+     "text": "quamvis suspectus in praeteritum",
+     "hinweis": "verkürzter Gliedsatz, ergänze fuerit: „wenn er auch in der Vergangenheit noch so verdächtig war“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Sine",
+       "l": "sine (+ Abl.)",
+       "b": "ohne",
+       "f": "Präposition (+ Abl.)",
+       "r": "At"
+      },
+      {
+       "t": "auctore",
+       "l": "auctor, -oris m.",
+       "b": "Verfasser",
+       "f": "Abl. Sg. m.",
+       "r": "At"
+      },
+      {
+       "t": "vero",
+       "l": "vero",
+       "b": "aber",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "propositi",
+       "l": "proponere, propono, proposui, propositum",
+       "b": "vorlegen, (öffentlich) aushängen",
+       "f": "PPP, Nom. Pl. m.",
+       "r": "At"
+      },
+      {
+       "t": "libelli",
+       "l": "libellus, -i m.",
+       "b": "Anklageschrift",
+       "f": "Nom. Pl. m.",
+       "r": "S",
+       "g": 1
+      },
+      {
+       "t": "in",
+       "l": "in (+ Abl.)",
+       "b": "bei",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "nullo",
+       "l": "nullus, -a, -um",
+       "b": "kein",
+       "f": "Abl. Sg. n.",
+       "r": "A"
+      },
+      {
+       "t": "crimine",
+       "l": "crimen, -inis n.",
+       "b": "Anklage, Vorwurf",
+       "f": "Abl. Sg. n.",
+       "r": "A"
+      },
+      {
+       "t": "locum",
+       "l": "locus, -i m.",
+       "b": "(locum habere:) Berücksichtigung finden",
+       "f": "Akk. Sg. m.",
+       "r": "O",
+       "g": 1
+      },
+      {
+       "t": "habere",
+       "l": "habere, habeo, habui, habitum",
+       "b": "(locum habere:) Berücksichtigung finden",
+       "f": "Inf. Präs. Akt.",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": "debent",
+       "l": "debere, debeo, debui, debitum",
+       "b": "müssen; verneint: dürfen (nicht)",
+       "f": "3. Pl. Präs. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Anklageschriften aber, die ohne Verfasser vorgelegt worden sind, dürfen bei keiner Anklage Berücksichtigung finden.",
+   "tipps": [
+    "Subjekt ist libelli (Nom. Pl.), das Prädikat steht am Ende: locum habere debent.",
+    "sine auctore propositi libelli gehört zusammen: „ohne Verfasser vorgelegte Anklageschriften“ = anonyme Anzeigen.",
+    "in nullo crimine verneint den ganzen Satz: debere wird dann zu „nicht dürfen“."
+   ],
+   "k": [
+    {
+     "art": "PC (attributiv)",
+     "text": "sine auctore … propositi libelli",
+     "hinweis": "PPP → vorzeitig, passiv: „Anklageschriften, die ohne Verfasser vorgelegt worden sind“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Nam",
+       "l": "nam",
+       "b": "denn",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "et",
+       "l": "et",
+       "b": "(et … nec:) sowohl … als auch nicht",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "pessimi",
+       "l": "malus, -a, -um",
+       "b": "schlecht",
+       "f": "Superlativ, Gen. Sg. n.",
+       "r": "At"
+      },
+      {
+       "t": "exempli",
+       "l": "exemplum, -i n.",
+       "b": "Beispiel",
+       "f": "Gen. Sg. n.",
+       "r": "PN"
+      },
+      {
+       "t": "nec",
+       "l": "nec",
+       "b": "und nicht",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "nostri",
+       "l": "noster, nostra, nostrum",
+       "b": "unser",
+       "f": "Gen. Sg. n.",
+       "r": "At"
+      },
+      {
+       "t": "saeculi",
+       "l": "saeculum, -i n.",
+       "b": "Zeit, Zeitalter",
+       "f": "Gen. Sg. n.",
+       "r": "PN"
+      },
+      {
+       "t": "est",
+       "l": "esse, sum, fui",
+       "b": "sein; (mit Genitiv:) entsprechen",
+       "f": "3. Sg. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Denn das ist ein ganz schlechtes Beispiel und entspricht nicht unserer Zeit.",
+   "tipps": [
+    "Das Subjekt „das“ (gemeint: anonyme Anzeigen zu beachten) musst du ergänzen.",
+    "pessimi exempli und nostri saeculi sind Genitive als Prädikatsnomen: „ist von schlechtestem Beispiel“, „gehört (nicht) zu unserer Zeit“."
+   ],
+   "k": [
+    {
+     "art": "Gen. qualitatis",
+     "text": "pessimi exempli … est",
+     "hinweis": "Genitiv der Eigenschaft: wörtlich „ist von schlechtestem Beispiel“ → „ist ein ganz schlechtes Beispiel“"
+    },
+    {
+     "art": "Gen. possessivus (prädikativ)",
+     "text": "nec nostri saeculi est",
+     "hinweis": "„gehört nicht zu unserer Zeit“ → „entspricht nicht unserer Zeit“"
+    }
+   ]
+  }
+ ]
+}

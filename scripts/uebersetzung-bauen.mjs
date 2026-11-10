@@ -57,7 +57,7 @@ await writeFile(path.join(ordner, "texte.json"), JSON.stringify(texte));
 
 const lesetext = texte
   .map(
-    (t) => `  <h3>${esc(t.kapitel)} · ${esc(t.titel)} <span class="klein leise">(${esc(t.quelle)}, S. ${esc(t.seite)})</span></h3>
+    (t) => `  <h3>${esc(t.kapitel)} · ${esc(t.titel)} <span class="klein leise">(${esc(t.quelle)}, ${/^\d/.test(String(t.seite)) ? "S. " : ""}${esc(t.seite)})</span></h3>
   <p class="la" lang="la">${esc(t.saetze.map(satzText).join(" "))}</p>
   <p class="de">${esc(t.saetze.map((s) => s.de).join(" "))}</p>`,
   )

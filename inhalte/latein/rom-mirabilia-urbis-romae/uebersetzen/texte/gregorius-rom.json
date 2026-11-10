@@ -1,0 +1,930 @@
+{
+ "id": "gregorius-rom",
+ "kapitel": "T1",
+ "titel": "Rom – eine unvergleichliche Stadt",
+ "seite": 7,
+ "quelle": "Magister Gregorius, Narracio de mirabilibus urbis Romae",
+ "einleitung": "Ein englischer Gelehrter namens Gregorius besuchte um 1200 Rom und schrieb danach auf, was ihn dort am meisten beeindruckt hatte. Solche Rombeschreibungen hießen „Mirabilia urbis Romae“, also „die Wunder der Stadt Rom“. Gregorius staunt über die vielen Türme und Paläste und zitiert am Ende zwei berühmte Verse über die Ruinenstadt.",
+ "saetze": [
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Incipit",
+       "l": "incipere, incipio, incepi, inceptum",
+       "b": "beginnen",
+       "f": "3. Sg. Präs. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "narratio",
+       "l": "narratio, -onis f.",
+       "b": "Erzählung",
+       "f": "Nom. Sg. f.",
+       "r": "S"
+      },
+      {
+       "t": "de",
+       "l": "de",
+       "b": "über",
+       "f": "Präposition (+ Abl.)",
+       "r": "At"
+      },
+      {
+       "t": "mirabilibus",
+       "l": "mirabilia, -ium n.",
+       "b": "Wunder(dinge)",
+       "f": "Abl. Pl. n.",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": "urbis",
+       "l": "urbs, urbis f.",
+       "b": "Stadt",
+       "f": "Gen. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "Romae",
+       "l": "Roma, -ae f.",
+       "b": "Rom",
+       "f": "Gen. Sg. f. (Name der Stadt: „der Stadt Rom“)",
+       "r": "At"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "quae",
+       "l": "qui, quae, quod",
+       "b": "die",
+       "f": "Nom. Pl. n. (bezieht sich auf mirabilibus)",
+       "r": "S"
+      },
+      {
+       "t": "vel",
+       "l": "vel … vel",
+       "b": "entweder … oder",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "arte",
+       "l": "ars, artis f.",
+       "b": "Kunst",
+       "f": "Abl. Sg. f. (Abl. des Mittels)",
+       "r": "A"
+      },
+      {
+       "t": "magica",
+       "l": "magicus, -a, -um",
+       "b": "magisch, Zauber-",
+       "f": "Abl. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "vel",
+       "l": "vel … vel",
+       "b": "entweder … oder",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "humano",
+       "l": "humanus, -a, -um",
+       "b": "menschlich",
+       "f": "Abl. Sg. m.",
+       "r": "At"
+      },
+      {
+       "t": "labore",
+       "l": "labor, -oris m.",
+       "b": "Arbeit",
+       "f": "Abl. Sg. m. (Abl. des Mittels)",
+       "r": "A"
+      },
+      {
+       "t": "sunt",
+       "l": "esse, sum, fui",
+       "b": "(Hilfsverb)",
+       "f": "3. Pl. Präs. Ind. (Hilfsverb zu condita)",
+       "r": "P"
+      },
+      {
+       "t": "condita",
+       "l": "condere, condo, condidi, conditum",
+       "b": "erbauen, gründen",
+       "f": "PPP, Nom. Pl. n. (mit sunt: 3. Pl. Perf. Ind. Pass.)",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Es beginnt die Erzählung über die Wunderdinge der Stadt Rom, die entweder durch Zauberkunst oder durch menschliche Arbeit erbaut worden sind.",
+   "tipps": [
+    "Das Prädikat steht ganz vorne: Incipit. Wer oder was beginnt?",
+    "narratio kannst du von narrare (erzählen) ableiten, magicus kennst du aus dem Deutschen.",
+    "arte magica und humano labore antworten auf die Frage „wodurch?“."
+   ],
+   "k": [
+    {
+     "art": "Abl. des Mittels",
+     "text": "vel arte magica vel humano labore",
+     "hinweis": "Frage „womit? wodurch?“: „durch Zauberkunst oder durch menschliche Arbeit“"
+    },
+    {
+     "art": "Relativsatz",
+     "text": "quae … sunt condita",
+     "hinweis": "quae ist Nom. Pl. n. und bezieht sich auf mirabilibus (nicht auf urbis!); Perf. Pass. → „die erbaut worden sind“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 1,
+     "typ": "sK (AcI)",
+     "w": [
+      {
+       "t": "Vehementius",
+       "l": "vehementer",
+       "b": "heftig, sehr",
+       "f": "Adverb, Komparativ (ohne Vergleich: „ziemlich / ganz besonders“)",
+       "r": "A"
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "igitur",
+       "l": "igitur",
+       "b": "also, daher",
+       "f": "Konjunktion (Adverb)",
+       "r": "K"
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "sK (AcI, Forts.)",
+     "w": [
+      {
+       "t": "admirandum",
+       "l": "admirari, admiror, admiratus sum",
+       "b": "bewundern",
+       "f": "Gerundiv, Akk. Sg. m. (mit esse: „muss bewundert werden“)",
+       "r": "P"
+      },
+      {
+       "t": "esse",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "Inf. Präs.",
+       "r": "P"
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Forts.)",
+     "w": [
+      {
+       "t": "censeo",
+       "l": "censere, censeo, censui, censum",
+       "b": "meinen, der Ansicht sein",
+       "f": "1. Sg. Präs. Ind. Akt.",
+       "r": "P"
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "sK (AcI, Forts.)",
+     "w": [
+      {
+       "t": "totius",
+       "l": "totus, -a, -um",
+       "b": "ganz",
+       "f": "Gen. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "urbis",
+       "l": "urbs, urbis f.",
+       "b": "Stadt",
+       "f": "Gen. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "aspectum",
+       "l": "aspectus, -us m.",
+       "b": "Anblick",
+       "f": "Akk. Sg. m. (Subjektsakkusativ)",
+       "r": "S"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "GS (Relativsatz mit ubi, ergänze: est / sunt)",
+     "w": [
+      {
+       "t": "ubi",
+       "l": "ubi",
+       "b": "wo",
+       "f": "Subjunktion",
+       "r": "K",
+       "g": 1
+      },
+      {
+       "t": "tanta",
+       "l": "tantus, -a, -um",
+       "b": "so groß",
+       "f": "Nom. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "copia",
+       "l": "copia, -ae f.",
+       "b": "Menge",
+       "f": "Nom. Sg. f.",
+       "r": "S"
+      },
+      {
+       "t": "turrium",
+       "l": "turris, -is f.",
+       "b": "Turm",
+       "f": "Gen. Pl. f.",
+       "r": "At"
+      },
+      {
+       "t": ","
+      },
+      {
+       "t": "tot",
+       "l": "tot",
+       "b": "so viele",
+       "f": "indeklinabel (Nom. Pl. n.)",
+       "r": "At"
+      },
+      {
+       "t": "aedificia",
+       "l": "aedificium, -i n.",
+       "b": "Gebäude",
+       "f": "Nom. Pl. n.",
+       "r": "S"
+      },
+      {
+       "t": "palatiorum",
+       "l": "palatium, -i n.",
+       "b": "Palast",
+       "f": "Gen. Pl. n.",
+       "r": "At"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 3,
+     "typ": "GS (Relativsatz, Vergleich: tot … quot)",
+     "w": [
+      {
+       "t": "quot",
+       "l": "quot",
+       "b": "wie viele",
+       "f": "indeklinabel (Akk. Pl. n., Objekt zu e-numerare)",
+       "r": "O"
+      },
+      {
+       "t": "nulli",
+       "l": "nullus, -a, -um",
+       "b": "kein",
+       "f": "Dat. Sg. m.",
+       "r": "O"
+      },
+      {
+       "t": "hominum",
+       "l": "homo, -inis m.",
+       "b": "Mensch",
+       "f": "Gen. Pl. m. (Gen. partitivus)",
+       "r": "At"
+      },
+      {
+       "t": "contigit",
+       "l": "contingere, contingo, contigi, contactum",
+       "b": "gelingen",
+       "f": "3. Sg. Perf. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "e-numerare",
+       "l": "enumerare, enumero, enumeravi, enumeratum",
+       "b": "aufzählen",
+       "f": "Inf. Präs. Akt. (Subjekt zu contigit)",
+       "r": "S"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Daher bin ich der Ansicht, dass der Anblick der ganzen Stadt ganz besonders bewundert werden muss, wo es eine so große Menge an Türmen [und] so viele Palastgebäude [gibt], wie sie noch keinem Menschen aufzuzählen gelungen ist.",
+   "tipps": [
+    "Das Prädikat des Hauptsatzes ist censeo. Was meint der Sprecher? Such den AcI: aspectum ist der Subjektsakkusativ, admirandum esse der Infinitiv.",
+    "admirandum esse ist ein Gerundiv mit esse: Es drückt aus, was geschehen muss.",
+    "tot … quot gehören zusammen: „so viele …, wie …“. e-numerare ist ein Kompositum von numerare (zählen)."
+   ],
+   "k": [
+    {
+     "art": "AcI",
+     "text": "Vehementius … admirandum esse … totius urbis aspectum (censeo)",
+     "hinweis": "abhängig von censeo: „ich meine, dass der Anblick … bewundert werden muss“"
+    },
+    {
+     "art": "Gerundiv mit esse",
+     "text": "admirandum esse",
+     "hinweis": "Notwendigkeit, passiv: „muss bewundert werden“"
+    },
+    {
+     "art": "Komparativ ohne Vergleich",
+     "text": "Vehementius",
+     "hinweis": "„ziemlich / ganz besonders heftig“ (sehr leidenschaftlich)"
+    },
+    {
+     "art": "tot … quot",
+     "text": "tot aedificia …, quot nulli hominum contigit e-numerare",
+     "hinweis": "„so viele …, wie keinem Menschen aufzuzählen gelungen ist“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 1,
+     "typ": "sK (PC, relativer Satzanschluss)",
+     "w": [
+      {
+       "t": "Cuius",
+       "l": "qui, quae, quod",
+       "b": "dieser (relativer Satzanschluss)",
+       "f": "Gen. Sg. f. (bezieht sich auf urbis)",
+       "r": "At"
+      },
+      {
+       "t": "urbis",
+       "l": "urbs, urbis f.",
+       "b": "Stadt",
+       "f": "Gen. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "incomprehensibilem",
+       "l": "incomprehensibilis, -e",
+       "b": "unfassbar, unbegreiflich",
+       "f": "Akk. Sg. m.",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": "decorem",
+       "l": "decor, -oris m.",
+       "b": "Schönheit, Zierde",
+       "f": "Akk. Sg. m. (spätlateinisch, klassisch: decus, -oris n.)",
+       "r": "O"
+      },
+      {
+       "t": "diu",
+       "l": "diu",
+       "b": "lange",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "admirans",
+       "l": "admirari, admiror, admiratus sum",
+       "b": "bewundern",
+       "f": "PPA (Partizip Präsens), Nom. Sg. m. (Deponens)",
+       "r": "P"
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "deo",
+       "l": "deus, -i m.",
+       "b": "Gott",
+       "f": "Dat. Sg. m.",
+       "r": "O"
+      },
+      {
+       "t": "apud",
+       "l": "apud",
+       "b": "bei",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "me",
+       "l": "ego, mei",
+       "b": "ich",
+       "f": "Akk. Sg.",
+       "r": "A"
+      },
+      {
+       "t": "gratias",
+       "l": "gratia, -ae f.",
+       "b": "Dank",
+       "f": "Akk. Pl. f. (gratias agere: danken)",
+       "r": "O"
+      },
+      {
+       "t": "egi",
+       "l": "agere, ago, egi, actum",
+       "b": "(Dank) sagen",
+       "f": "1. Sg. Perf. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "qui",
+       "l": "qui, quae, quod",
+       "b": "der",
+       "f": "Nom. Sg. m. (bezieht sich auf deo)",
+       "r": "S"
+      },
+      {
+       "t": "magnus",
+       "l": "magnus, -a, -um",
+       "b": "groß",
+       "f": "Nom. Sg. m. (gehört zu qui)",
+       "r": "At"
+      },
+      {
+       "t": "in",
+       "l": "in",
+       "b": "in, auf",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "universa",
+       "l": "universus, -a, -um",
+       "b": "ganz",
+       "f": "Abl. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "terra",
+       "l": "terra, -ae f.",
+       "b": "Erde, Welt",
+       "f": "Abl. Sg. f. (Abl. des Ortes)",
+       "r": "A"
+      },
+      {
+       "t": "ibi",
+       "l": "ibi",
+       "b": "dort",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "opera",
+       "l": "opus, operis n.",
+       "b": "Werk",
+       "f": "Akk. Pl. n.",
+       "r": "O"
+      },
+      {
+       "t": "hominum",
+       "l": "homo, -inis m.",
+       "b": "Mensch",
+       "f": "Gen. Pl. m.",
+       "r": "At"
+      },
+      {
+       "t": "inaestimabili",
+       "l": "inaestimabilis, -e",
+       "b": "unschätzbar, unvergleichlich",
+       "f": "Abl. Sg. m.",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": "decore",
+       "l": "decor, -oris m.",
+       "b": "Schönheit, Zierde",
+       "f": "Abl. Sg. m. (Abl. des Mittels)",
+       "r": "A"
+      },
+      {
+       "t": "mirificavit",
+       "l": "mirificare, mirifico, mirificavi, mirificatum",
+       "b": "rühmen, berühmt machen",
+       "f": "3. Sg. Perf. Ind. Akt.",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Während ich die unbegreifliche Schönheit dieser Stadt lange bewunderte, dankte ich bei mir Gott, der in seiner Größe auf der ganzen Welt gerade dort die Werke der Menschen durch unvergleichliche Schönheit berühmt gemacht hat.",
+   "tipps": [
+    "Cuius urbis am Satzanfang ist ein relativer Satzanschluss: Übersetze es wie „dieser Stadt“.",
+    "admirans ist ein Partizip Präsens und hängt am Subjekt „ich“ (egi). Gleichzeitig: „während ich … bewunderte“.",
+    "gratias egi kannst du mit einem Wort übersetzen. Und: Zu welchem Wort passt magnus in Kasus, Numerus und Genus?"
+   ],
+   "k": [
+    {
+     "art": "relativer Satzanschluss",
+     "text": "Cuius urbis",
+     "hinweis": "= Huius urbis: „dieser Stadt“"
+    },
+    {
+     "art": "PC",
+     "text": "Cuius urbis incomprehensibilem decorem diu admirans",
+     "hinweis": "PPA → gleichzeitig: „während ich … bewunderte“"
+    },
+    {
+     "art": "Abl. des Ortes",
+     "text": "in universa terra",
+     "hinweis": "Frage „wo?“: „auf der ganzen Welt“"
+    },
+    {
+     "art": "Abl. des Mittels",
+     "text": "inaestimabili decore",
+     "hinweis": "Frage „wodurch?“: „durch unvergleichliche Schönheit“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Nam",
+       "l": "nam",
+       "b": "denn",
+       "f": "Konjunktion",
+       "r": "K"
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (licet ut, konzessiv)",
+     "w": [
+      {
+       "t": "licet",
+       "l": "licet ut",
+       "b": "selbst wenn",
+       "f": "(licet ut + Konj.: Subjunktion, konzessiv)",
+       "r": "K",
+       "g": 1
+      },
+      {
+       "t": "ut",
+       "l": "licet ut",
+       "b": "selbst wenn",
+       "f": "Subjunktion (+ Konj.)",
+       "r": "K",
+       "g": 1
+      },
+      {
+       "t": "tota",
+       "l": "totus, -a, -um",
+       "b": "ganz",
+       "f": "Nom. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "Roma",
+       "l": "Roma, -ae f.",
+       "b": "Rom",
+       "f": "Nom. Sg. f.",
+       "r": "S"
+      },
+      {
+       "t": "deleatur",
+       "l": "delere, deleo, delevi, deletum",
+       "b": "zerstören",
+       "f": "3. Sg. Präs. Konj. Pass.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Forts.)",
+     "w": [
+      {
+       "t": "nihil",
+       "l": "nihil",
+       "b": "nichts",
+       "f": "Nom. Sg. n.",
+       "r": "S"
+      },
+      {
+       "t": "tamen",
+       "l": "tamen",
+       "b": "dennoch, trotzdem",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "sibi",
+       "l": "sui, sibi, se",
+       "b": "ihm (= Rom)",
+       "f": "Dat. Sg. (reflexiv, bezieht sich auf Roma)",
+       "r": "O"
+      },
+      {
+       "t": "aequiperari",
+       "l": "aequiperare, aequipero, aequiperavi, aequiperatum",
+       "b": "gleichkommen",
+       "f": "Inf. Präs. Pass. (Blatt: aequiperari = gleichkommen)",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": "potest",
+       "l": "posse, possum, potui",
+       "b": "können",
+       "f": "3. Sg. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": ";"
+      }
+     ]
+    }
+   ],
+   "de": "Denn selbst wenn ganz Rom zerstört würde, kann ihm dennoch nichts gleichkommen;",
+   "tipps": [
+    "licet ut steht hier wie eine Subjunktion mit Konjunktiv: „selbst wenn“.",
+    "tamen im Hauptsatz antwortet auf licet ut: „selbst wenn …, dennoch …“.",
+    "sibi bezieht sich auf Rom, also: „ihm (Rom)“."
+   ],
+   "k": [
+    {
+     "art": "konzessiver Gliedsatz",
+     "text": "licet ut tota Roma deleatur",
+     "hinweis": "licet ut + Konj. Präs.: „selbst wenn ganz Rom zerstört würde“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS (Redeeinleitung)",
+     "w": [
+      {
+       "t": "itaque",
+       "l": "itaque",
+       "b": "deshalb",
+       "f": "Konjunktion (Adverb)",
+       "r": "K"
+      },
+      {
+       "t": "quidam",
+       "l": "quidam, quaedam, quoddam",
+       "b": "jemand, ein gewisser",
+       "f": "Nom. Sg. m.",
+       "r": "S"
+      },
+      {
+       "t": "sic",
+       "l": "sic",
+       "b": "so",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "ait",
+       "l": "aio",
+       "b": "sagen",
+       "f": "3. Sg. Präs. Ind. (defektives Verb)",
+       "r": "P"
+      },
+      {
+       "t": ":"
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Vers 1, ergänze: est)",
+     "w": [
+      {
+       "t": "Par",
+       "l": "par, paris",
+       "b": "gleich, ebenbürtig",
+       "f": "Nom. Sg. n. (zu nihil)",
+       "r": "PN"
+      },
+      {
+       "t": "tibi",
+       "l": "tu, tui",
+       "b": "du",
+       "f": "Dat. Sg.",
+       "r": "O"
+      },
+      {
+       "t": ","
+      },
+      {
+       "t": "Roma",
+       "l": "Roma, -ae f.",
+       "b": "Rom",
+       "f": "Vok. Sg. f. (Anrede, kein Satzglied)"
+      },
+      {
+       "t": ","
+      },
+      {
+       "t": "nihil",
+       "l": "nihil",
+       "b": "nichts",
+       "f": "Nom. Sg. n. (Blatt: ergänze est)",
+       "r": "S",
+       "g": 1
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (cum-Satz, konzessiv)",
+     "w": [
+      {
+       "t": "cum",
+       "l": "cum",
+       "b": "obwohl",
+       "f": "Subjunktion (+ Konj.)",
+       "r": "K"
+      },
+      {
+       "t": "sis",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "2. Sg. Präs. Konj.",
+       "r": "P"
+      },
+      {
+       "t": "prope",
+       "l": "prope",
+       "b": "fast, beinahe",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "tota",
+       "l": "totus, -a, -um",
+       "b": "ganz",
+       "f": "Nom. Sg. f. (prädikativ zu „du“)",
+       "r": "A"
+      },
+      {
+       "t": "ruina",
+       "l": "ruina, -ae f.",
+       "b": "Ruine, Trümmerhaufen",
+       "f": "Nom. Sg. f.",
+       "r": "PN"
+      },
+      {
+       "t": ":"
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Vers 2)",
+     "w": [
+      {
+       "t": "Fracta",
+       "l": "frangere, frango, fregi, fractum",
+       "b": "zerbrechen",
+       "f": "PPP, Nom. Sg. f. (prädikativ zu „du“ = Rom)",
+       "r": "A"
+      },
+      {
+       "t": "docere",
+       "l": "docere, doceo, docui, doctum",
+       "b": "lehren, zeigen",
+       "f": "Inf. Präs. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "potes",
+       "l": "posse, possum, potui",
+       "b": "können",
+       "f": "2. Sg. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (indirekte Frage)",
+     "w": [
+      {
+       "t": "integra",
+       "l": "integer, -gra, -grum",
+       "b": "ganz, unversehrt",
+       "f": "Nom. Sg. f. (prädikativ zu „du“)",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "quanta",
+       "l": "quantus, -a, -um",
+       "b": "wie groß",
+       "f": "Nom. Sg. f. (Fragewort)",
+       "r": "PN"
+      },
+      {
+       "t": "fores",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "2. Sg. Konj. Impf. (Nebenform von esses; Blatt: fores = fueris)",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Deshalb sagt jemand so: Nichts ist dir gleich, Rom, obwohl du beinahe ganz eine Ruine bist: Zerbrochen kannst du zeigen, wie groß du unversehrt warst.",
+   "tipps": [
+    "In Vers 1 fehlt das Prädikat: Ergänze est zu nihil. Roma ist eine Anrede.",
+    "cum mit Konjunktiv: Hier passt „obwohl“.",
+    "Fracta und integra beziehen sich beide auf Rom („du“): einmal zerbrochen (heute), einmal unversehrt (früher). quanta fores ist eine indirekte Frage."
+   ],
+   "k": [
+    {
+     "art": "cum-Satz",
+     "text": "cum sis prope tota ruina",
+     "hinweis": "cum + Konj. Präs., konzessiv: „obwohl du beinahe ganz eine Ruine bist“"
+    },
+    {
+     "art": "PC (prädikativ)",
+     "text": "Fracta … integra",
+     "hinweis": "beide auf „du“ (Rom) bezogen: „als zerbrochene [Stadt]“ / „als unversehrte [Stadt]“"
+    },
+    {
+     "art": "indirekte Frage",
+     "text": "integra quanta fores",
+     "hinweis": "Konj. wegen indirekter Frage: „wie groß du unversehrt warst“"
+    }
+   ]
+  }
+ ]
+}
