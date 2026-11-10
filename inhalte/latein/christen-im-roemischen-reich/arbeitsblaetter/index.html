@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbeitsblätter – Christen im Römischen Reich</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<style>
+:root{
+  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
+  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e; --pi-soft:rgba(224,138,30,.13);
+  --good:#21894b; --good-soft:rgba(33,137,75,.12); --bad:#c0392b; --bad-soft:rgba(192,57,43,.11);
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --f-latein:"Literata",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --bad:#ff8a7a; --bad-soft:rgba(255,138,122,.13); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --bad:#ff8a7a; --bad-soft:rgba(255,138,122,.13); color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.6;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+.wrap{max-width:860px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px));display:grid;gap:22px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(22px,4vw,28px)}
+h3{font-size:19px;display:flex;gap:10px;align-items:baseline}
+p{margin:0;max-width:68ch}
+.lead{color:var(--muted);font-size:18px;margin-top:8px}
+.leise{color:var(--muted)}
+.klein{font-size:14px}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding-block:8px;overflow-x:auto;white-space:nowrap}
+nav.toc a{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;padding:4px 10px;border-radius:999px}
+nav.toc a:hover{background:var(--accent-soft);color:var(--accent)}
+section{display:grid;gap:14px;scroll-margin-top:52px;min-width:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:10px;min-width:0}
+.kap{font-family:var(--f-mono);font-size:13px;font-weight:700;color:var(--accent)}
+ul,ol{margin:0;padding-left:1.3em;display:grid;gap:4px}
+i[lang=la],.la{font-family:var(--f-latein)}
+.merke{border-left:4px solid var(--pi);background:var(--pi-soft);border-radius:10px;padding:10px 14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted)}
+.tabelle{overflow-x:auto;min-width:0}
+/* Interpretationstext mit Zeilennummern */
+.it{display:grid;gap:2px;font-family:var(--f-latein);font-size:17px;line-height:1.55}
+.it .z{display:grid;grid-template-columns:2.2em 1fr;gap:6px;min-width:0}
+.it .nr{font-family:var(--f-mono);font-size:12px;color:var(--muted);text-align:right;padding-top:4px}
+.it .e1{padding-left:1.2em}.it .e2{padding-left:2.4em}.it .e3{padding-left:3.6em}
+.it .de{font-family:var(--f-body);font-style:italic;font-weight:700}
+.it sup{font-family:var(--f-mono);font-size:10px;color:var(--accent)}
+.wa{font-size:14px;color:var(--muted)}
+.wa b{color:var(--ink)}
+/* Aufgaben */
+article.aufgabe{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:10px;min-width:0;scroll-margin-top:52px}
+.buchst{font-family:var(--f-mono);font-size:14px;font-weight:700;color:var(--card);background:var(--accent);border-radius:8px;padding:1px 8px;flex:none}
+.angabe{font-weight:700}
+.reihe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-size:15px;border-radius:999px;padding:7px 14px;cursor:pointer;border:1.5px solid var(--accent);background:var(--accent);color:var(--card);font-weight:700}
+button.geist{background:transparent;color:var(--accent)}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+textarea{font:inherit;font-size:16px;width:100%;min-height:64px;resize:vertical;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+input[type=text],select{font:inherit;font-size:16px;width:100%;min-width:0;padding:6px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+input[type=text]{font-family:var(--f-latein)}
+td.feld{width:52%}
+tr.ok td{background:var(--good-soft)}
+tr.falsch td{background:var(--bad-soft)}
+.ergebnis{font-weight:700}
+.ergebnis.gut{color:var(--good)}
+.rf{display:flex;gap:6px;flex-wrap:wrap}
+.rf button{font-size:14px;padding:4px 10px;background:transparent;color:var(--accent)}
+.rf button.an{background:var(--accent);color:var(--card)}
+details.loesung{border-top:1px dashed var(--line);padding-top:8px}
+details.loesung summary{cursor:pointer;font-weight:700;color:var(--accent)}
+details.loesung > div{margin-top:8px;display:grid;gap:8px}
+.zitat{font-family:var(--f-latein);font-style:italic}
+footer{color:var(--muted);font-size:14px}
+@media (max-width:480px){
+  body{font-size:16px}
+  th,td{padding:5px 4px;font-size:14px}
+  article.aufgabe,.panel{padding:12px}
+  .it{font-size:16px}
+  .it .e3{padding-left:2.4em}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Arbeitsblätter</h1>
+  <p class="lead">Die zwei Arbeitsblätter zum Christenbrief des Plinius, so wie in der Schularbeit: Interpretationstext lesen, Aufgaben A bis H lösen. Erst selbst probieren, dann den Lösungsvorschlag aufklappen.</p>
+</header>
+<nav class="toc" aria-label="Abschnitte"><a href="#verhandlungen">1 · Verhandlungen gegen die Christen</a><a href="#cb-a">A–H</a><a href="#trajan">2 · Antwort Trajans</a><a href="#tr-a">A–H</a></nav>
+
+<!-- ===================================================== Blatt 1 ===================================================== -->
+<section id="verhandlungen" data-blatt="Verhandlungen gegen die Christen">
+  <h2>1 · Verhandlungen gegen die Christen <span class="kap">S. 162 · Text A · Z. 21–32</span></h2>
+  <div class="panel">
+    <p class="leise klein">Interpretationstext (IT): der Schluss von Text 6 A, Plinius, Epistula 10,96. Plinius berichtet dem Kaiser, was frühere Christen bei der Verhandlung ausgesagt haben.</p>
+    <div class="it" lang="la">
+      <div class="z"><span class="nr">21</span><span>Alii ab indice<sup>*</sup> nominati esse se Christianos dixerunt et mox negaverunt;</span></div>
+      <div class="z"><span class="nr">22</span><span>(dixerunt se) fuisse quidem sed desi(i)sse – quidam ante triennium<sup>*</sup>, quidam</span></div>
+      <div class="z"><span class="nr">23</span><span>ante plures annos, non nemo etiam ante viginti. Hi quoque omnes et</span></div>
+      <div class="z"><span class="nr">24</span><span>imaginem tuam deorumque simulacra<sup>*</sup> venerati sunt et Christo maledixerunt<sup>*</sup>.</span></div>
+      <div class="z"><span class="nr">25</span><span>Affirmabant autem</span></div>
+      <div class="z"><span class="nr">26</span><span class="e1">hanc fuisse summam<sup>*</sup> vel culpae suae vel erroris,</span></div>
+      <div class="z"><span class="nr">27</span><span class="e2">quod essent soliti stato<sup>*</sup> die ante lucem convenire</span></div>
+      <div class="z"><span class="nr">28</span><span class="e2">carmen<sup>*</sup>que Christo quasi deo dicere secum invicem<sup>*</sup></span></div>
+      <div class="z"><span class="nr">29</span><span class="e2">seque sacramento<sup>*</sup> non in scelus aliquod obstringere<sup>*</sup>,</span></div>
+      <div class="z"><span class="nr">30</span><span class="e3">sed ne furta<sup>*</sup>, ne latrocinia<sup>*</sup>, ne adulteria committerent,</span></div>
+      <div class="z"><span class="nr">31</span><span class="e3">ne fidem fallerent<sup>*</sup>,</span></div>
+      <div class="z"><span class="nr">32</span><span class="e3">ne depositum<sup>*</sup> appellati<sup>*</sup> abnegarent.</span></div>
+    </div>
+    <p class="wa"><b>Wortangaben (Buch):</b> index: Anzeiger, Denunziant · triennium: drei Jahre · simulacrum: Bild · maledicere (+ Dat.): verfluchen · summa: das Ganze · status, -a, -um: festgelegt · carmen dicere: ein Lied singen · secum invicem: abwechselnd · sacramentum: Eid · obstringere (in): verpflichten (zu) · furtum: Diebstahl · latrocinium: Raub · fidem fallere: das Wort brechen · depositum abnegare: die Rückgabe eines anvertrauten Gutes verweigern · appellati: wenn sie dazu aufgefordert worden sind</p>
+  </div>
+
+  <article class="aufgabe" id="cb-a" data-titel="A Fremd- und Lehnwörter">
+    <h3><span class="buchst">A</span>Fremd- und Lehnwörter</h3>
+    <p class="angabe">Finde im IT zu jedem Fremd- bzw. Lehnwort ein sprachlich verwandtes lateinisches Wort und zitiere es.</p>
+    <div class="tabelle"><table class="pruef-tabelle">
+      <thead><tr><th>Fremd-/Lehnwort</th><th>lateinisches Textzitat</th></tr></thead>
+      <tbody>
+        <tr><td><i>z. B. Summe</i></td><td class="la"><i>summam</i></td></tr>
+        <tr data-ok="appellati"><td>appellieren</td><td class="feld"><input type="text" aria-label="Textzitat zu appellieren" autocomplete="off" autocapitalize="off" spellcheck="false"></td></tr>
+        <tr data-ok="committerent"><td>Kommission</td><td class="feld"><input type="text" aria-label="Textzitat zu Kommission" autocomplete="off" autocapitalize="off" spellcheck="false"></td></tr>
+        <tr data-ok="convenire"><td>Konvent</td><td class="feld"><input type="text" aria-label="Textzitat zu Konvent" autocomplete="off" autocapitalize="off" spellcheck="false"></td></tr>
+        <tr data-ok="nominati"><td>nominieren</td><td class="feld"><input type="text" aria-label="Textzitat zu nominieren" autocomplete="off" autocapitalize="off" spellcheck="false"></td></tr>
+        <tr data-ok="omnes"><td>Omnibus</td><td class="feld"><input type="text" aria-label="Textzitat zu Omnibus" autocomplete="off" autocapitalize="off" spellcheck="false"></td></tr>
+        <tr data-ok="plures"><td>Plural</td><td class="feld"><input type="text" aria-label="Textzitat zu Plural" autocomplete="off" autocapitalize="off" spellcheck="false"></td></tr>
+      </tbody></table></div>
+    <div class="reihe"><button type="button" data-aktion="pruefen">Prüfen</button><span class="ergebnis" aria-live="polite"></span></div>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <ul>
+        <li>appellieren → <i lang="la">appellati</i> (Z. 32; appellare: ansprechen, auffordern)</li>
+        <li>Kommission → <i lang="la">committerent</i> (Z. 30; committere: zusammenbringen, begehen)</li>
+        <li>Konvent → <i lang="la">convenire</i> (Z. 27; zusammenkommen)</li>
+        <li>nominieren → <i lang="la">nominati</i> (Z. 21; nominare: nennen)</li>
+        <li>Omnibus → <i lang="la">omnes</i> (Z. 23; omnis: jeder, alle; „omnibus“ = „für alle“)</li>
+        <li>Plural → <i lang="la">plures</i> (Z. 23; plures: mehr, mehrere)</li>
+      </ul></div></details>
+  </article>
+
+  <article class="aufgabe" id="cb-b" data-titel="B Wortfeld „sich äußern“">
+    <h3><span class="buchst">B</span>Wortfeld „sich äußern“</h3>
+    <p class="angabe">Liste vier verschiedene lateinische Begriffe/Wendungen aus dem Wortfeld „sich äußern“ auf, die im IT vorkommen und nicht als Vokabel angegeben sind.</p>
+    <textarea data-notiz aria-label="Deine Lösung zu Aufgabe B" placeholder="1. … 2. … 3. … 4. …"></textarea>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <ol>
+        <li><i lang="la">dixerunt</i> (Z. 21; dicere: sagen)</li>
+        <li><i lang="la">negaverunt</i> (Z. 21; negare: leugnen, verneinen)</li>
+        <li><i lang="la">affirmabant</i> (Z. 25; affirmare: versichern, behaupten)</li>
+        <li><i lang="la">nominati</i> (Z. 21; nominare: nennen)</li>
+      </ol>
+      <p class="leise klein">Nicht zählen: <i lang="la">maledixerunt</i>, <i lang="la">carmen dicere</i> und <i lang="la">appellati</i>, weil sie im Buch als Vokabel angegeben sind (Sternchen).</p></div></details>
+  </article>
+
+  <article class="aufgabe" id="cb-c" data-titel="C Stilmittel">
+    <h3><span class="buchst">C</span>Stilmittel</h3>
+    <p class="angabe">Finde im IT je ein Beispiel für Alliteration, Anapher, Hyperbaton und Trikolon und zitiere es.</p>
+    <textarea data-notiz aria-label="Deine Lösung zu Aufgabe C" placeholder="Alliteration: … · Anapher: … · Hyperbaton: … · Trikolon: …"></textarea>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <div class="tabelle"><table>
+        <thead><tr><th>Stilmittel</th><th>Beispiel (lateinisches Textzitat)</th></tr></thead>
+        <tbody>
+          <tr><td>Alliteration<br><span class="leise klein">gleicher Anlaut</span></td><td class="zitat" lang="la">ne fidem fallerent (Z. 31)<br>seque sacramento (Z. 29)</td></tr>
+          <tr><td>Anapher<br><span class="leise klein">gleicher Anfang</span></td><td class="zitat" lang="la">ne furta, ne latrocinia, ne adulteria … ne fidem … ne depositum (Z. 30–32)<br>quidam ante …, quidam ante … (Z. 22 f.)</td></tr>
+          <tr><td>Hyperbaton<br><span class="leise klein">Zusammengehöriges getrennt</span></td><td class="zitat" lang="la">hanc fuisse summam (Z. 26)</td></tr>
+          <tr><td>Trikolon<br><span class="leise klein">drei gleich gebaute Glieder</span></td><td class="zitat" lang="la">quidam ante triennium, quidam ante plures annos, non nemo etiam ante viginti (Z. 22 f.)<br>ne furta, ne latrocinia, ne adulteria (Z. 30)</td></tr>
+        </tbody></table></div></div></details>
+  </article>
+
+  <article class="aufgabe" id="cb-d" data-titel="D Satz gliedern (HS, GS, sK)">
+    <h3><span class="buchst">D</span>Satz gliedern (HS, GS, sK)</h3>
+    <p class="angabe">Gliedere den Satz in Hauptsatz (HS), Gliedsätze (GS) und satzwertige Konstruktionen (sK) und zitiere die jeweilige lateinische Passage.</p>
+    <p class="la" lang="la">Alii ab indice nominati esse se Christianos dixerunt et mox negaverunt. (Z. 21)</p>
+    <p class="leise klein">Zum Üben: Wähle für jede Passage aus, was sie ist.</p>
+    <div class="tabelle"><table class="pruef-tabelle">
+      <thead><tr><th>HS/GS/sK</th><th>lateinisches Textzitat</th></tr></thead>
+      <tbody>
+        <tr data-ok="HS"><td><select aria-label="Art von: Alii … dixerunt"><option value="">?</option><option>HS</option><option>GS</option><option>sK</option></select></td><td class="la" lang="la">Alii … dixerunt</td></tr>
+        <tr data-ok="sK"><td><select aria-label="Art von: ab indice nominati"><option value="">?</option><option>HS</option><option>GS</option><option>sK</option></select></td><td class="la" lang="la">ab indice nominati</td></tr>
+        <tr data-ok="sK"><td><select aria-label="Art von: esse se Christianos"><option value="">?</option><option>HS</option><option>GS</option><option>sK</option></select></td><td class="la" lang="la">esse se Christianos</td></tr>
+        <tr data-ok="HS"><td><select aria-label="Art von: et mox negaverunt"><option value="">?</option><option>HS</option><option>GS</option><option>sK</option></select></td><td class="la" lang="la">et mox negaverunt</td></tr>
+      </tbody></table></div>
+    <div class="reihe"><button type="button" data-aktion="pruefen">Prüfen</button><span class="ergebnis" aria-live="polite"></span></div>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <div class="tabelle"><table>
+        <thead><tr><th>HS/GS/sK</th><th>lateinisches Textzitat</th></tr></thead>
+        <tbody>
+          <tr><td>HS</td><td class="la" lang="la">Alii … dixerunt</td></tr>
+          <tr><td>sK (PC)</td><td class="la" lang="la">ab indice nominati</td></tr>
+          <tr><td>sK (AcI)</td><td class="la" lang="la">esse se Christianos</td></tr>
+          <tr><td>HS</td><td class="la" lang="la">et mox negaverunt</td></tr>
+        </tbody></table></div>
+      <p>Es gibt keinen Gliedsatz: Kein Wort leitet einen eigenen Satz mit Prädikat ein. <i lang="la">nominati</i> ist ein Partizip (PPP), das zu <i lang="la">Alii</i> gehört, und <i lang="la">esse se Christianos</i> ist ein AcI, der von <i lang="la">dixerunt</i> abhängt.</p>
+      <p><b>Übersetzung:</b> Andere, die von einem Denunzianten genannt worden waren, sagten, sie seien Christen, und leugneten es bald darauf.</p></div></details>
+  </article>
+
+  <article class="aufgabe" id="cb-e" data-titel="E Gliederung in drei Abschnitte">
+    <h3><span class="buchst">E</span>Gliederung in drei Abschnitte</h3>
+    <p class="angabe">Gliedere den IT in 3 Abschnitte. Zitiere das erste und letzte Wort jedes Abschnitts und gib den wesentlichen Inhalt an (Stichworte oder Überschrift).</p>
+    <textarea data-notiz aria-label="Deine Lösung zu Aufgabe E" placeholder="Abschnitt 1: von … bis … – Inhalt …"></textarea>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <div class="tabelle"><table>
+        <thead><tr><th>Textabschnitt</th><th>wesentlicher Inhalt</th></tr></thead>
+        <tbody>
+          <tr><td>1: von <i lang="la">Alii</i> bis <i lang="la">maledixerunt</i> (Z. 21–24)</td><td>Ehemalige Christen: Sie sind schon vor Jahren abgefallen, haben vor dem Bild des Kaisers und den Götterbildern geopfert und Christus verflucht.</td></tr>
+          <tr><td>2: von <i lang="la">Affirmabant</i> bis <i lang="la">invicem</i> (Z. 25–28)</td><td>Ihre Aussage über den Gottesdienst: Treffen an einem festgelegten Tag vor Sonnenaufgang, Lied im Wechselgesang für Christus wie für einen Gott.</td></tr>
+          <tr><td>3: von <i lang="la">seque</i> bis <i lang="la">abnegarent</i> (Z. 29–32)</td><td>Der Eid der Christen: keine Verbrechen (Diebstahl, Raub, Ehebruch, Wortbruch, Unterschlagung).</td></tr>
+        </tbody></table></div>
+      <p class="leise klein">Auch möglich: Abschnitt 2 nur Z. 25–26 („Was sie als ihre ganze Schuld bezeichnen“) und Abschnitt 3 Z. 27–32 („Ablauf ihrer Treffen und ihr Eid“). Wichtig ist, dass erstes und letztes Wort und Inhalt zusammenpassen.</p></div></details>
+  </article>
+
+  <article class="aufgabe" id="cb-f" data-titel="F Richtig oder falsch?">
+    <h3><span class="buchst">F</span>Richtig oder falsch?</h3>
+    <p class="angabe">Überprüfe die Aussagen anhand des IT. Kreuze „richtig“ an, wenn die Aussage dem IT zu entnehmen ist, sonst „falsch“, und stelle falsche Aussagen auf Deutsch richtig.</p>
+    <div class="tabelle"><table class="pruef-tabelle">
+      <thead><tr><th>Aussage</th><th>richtig / falsch</th></tr></thead>
+      <tbody>
+        <tr data-ok="r"><td>Manche Angezeigte sagten, dass sie schon lange keine Christen mehr seien.</td><td><div class="rf"><button type="button" data-rf="r">richtig</button><button type="button" data-rf="f">falsch</button></div></td></tr>
+        <tr data-ok="f"><td>Sie weigerten sich, Christus zu verfluchen.</td><td><div class="rf"><button type="button" data-rf="r">richtig</button><button type="button" data-rf="f">falsch</button></div></td></tr>
+        <tr data-ok="f"><td>Sie trafen sich gewöhnlich jeden Tag vor Tagesanbruch.</td><td><div class="rf"><button type="button" data-rf="r">richtig</button><button type="button" data-rf="f">falsch</button></div></td></tr>
+        <tr data-ok="r"><td>Durch einen Eid verpflichteten sie sich, keine Verbrechen zu begehen.</td><td><div class="rf"><button type="button" data-rf="r">richtig</button><button type="button" data-rf="f">falsch</button></div></td></tr>
+      </tbody></table></div>
+    <div class="reihe"><button type="button" data-aktion="pruefen">Auswerten</button><span class="ergebnis" aria-live="polite"></span></div>
+    <textarea data-notiz aria-label="Deine Richtigstellungen zu Aufgabe F" placeholder="Richtigstellung der falschen Aussagen …"></textarea>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <ul>
+        <li><b>richtig:</b> Manche hatten schon vor drei Jahren, vor mehreren Jahren, einer sogar vor zwanzig Jahren aufgehört (<i lang="la">quidam ante triennium … non nemo etiam ante viginti</i>, Z. 22 f.).</li>
+        <li><b>falsch:</b> Sie haben Christus verflucht (<i lang="la">Christo maledixerunt</i>, Z. 24).</li>
+        <li><b>falsch:</b> Sie trafen sich an einem bestimmten, festgelegten Tag vor Sonnenaufgang, nicht jeden Tag (<i lang="la">stato die ante lucem</i>, Z. 27).</li>
+        <li><b>richtig:</b> <i lang="la">seque sacramento non in scelus aliquod obstringere</i> (Z. 29).</li>
+      </ul></div></details>
+  </article>
+
+  <article class="aufgabe" id="cb-g" data-titel="G Parallelen zum Dekalog">
+    <h3><span class="buchst">G</span>Parallelen zum Dekalog (10 Gebote)</h3>
+    <p class="angabe">Ordne fünf Abschnitten aus dem Dekalog Parallelen aus dem IT (Z. 25–32) zu.</p>
+    <p class="leise klein">Zum Üben: Wähle zu jedem Gebot die passende Stelle oder „keine Parallele“.</p>
+    <div class="tabelle"><table class="pruef-tabelle">
+      <thead><tr><th>Gebot</th><th>Parallele aus dem IT</th></tr></thead>
+      <tbody>
+        <tr data-ok="carmen"><td>1. Du sollst an einen Gott glauben.</td><td class="feld"><select aria-label="Parallele zu Gebot 1"></select></td></tr>
+        <tr data-ok="keine"><td>2. Du sollst den Namen Gottes nicht verunehren.</td><td class="feld"><select aria-label="Parallele zu Gebot 2"></select></td></tr>
+        <tr data-ok="stato"><td>3. Du sollst den Tag des Herrn heiligen.</td><td class="feld"><select aria-label="Parallele zu Gebot 3"></select></td></tr>
+        <tr data-ok="keine"><td>4. Du sollst Vater und Mutter ehren.</td><td class="feld"><select aria-label="Parallele zu Gebot 4"></select></td></tr>
+        <tr data-ok="keine"><td>5. Du sollst nicht töten.</td><td class="feld"><select aria-label="Parallele zu Gebot 5"></select></td></tr>
+        <tr data-ok="adulteria"><td>6. Du sollst nicht Unkeuschheit treiben.</td><td class="feld"><select aria-label="Parallele zu Gebot 6"></select></td></tr>
+        <tr data-ok="furta|depositum"><td>7. Du sollst nicht stehlen.</td><td class="feld"><select aria-label="Parallele zu Gebot 7"></select></td></tr>
+        <tr data-ok="fidem"><td>8. Du sollst kein falsches Zeugnis geben.</td><td class="feld"><select aria-label="Parallele zu Gebot 8"></select></td></tr>
+        <tr data-ok="adulteria|keine"><td>9. Du sollst nicht begehren deines Nächsten Frau.</td><td class="feld"><select aria-label="Parallele zu Gebot 9"></select></td></tr>
+        <tr data-ok="depositum|furta"><td>10. Du sollst nicht begehren deines Nächsten Gut.</td><td class="feld"><select aria-label="Parallele zu Gebot 10"></select></td></tr>
+      </tbody></table></div>
+    <div class="reihe"><button type="button" data-aktion="pruefen">Prüfen</button><span class="ergebnis" aria-live="polite"></span></div>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <ul>
+        <li>1. Gebot (ein Gott): <i lang="la">carmen Christo quasi deo dicere</i> (Z. 28)</li>
+        <li>3. Gebot (Tag des Herrn): <i lang="la">stato die ante lucem convenire</i> (Z. 27)</li>
+        <li>6. Gebot (Unkeuschheit): <i lang="la">ne adulteria committerent</i> (Z. 30)</li>
+        <li>7. Gebot (nicht stehlen): <i lang="la">ne furta, ne latrocinia</i> (Z. 30)</li>
+        <li>8. Gebot (falsches Zeugnis): <i lang="la">ne fidem fallerent</i> (Z. 31)</li>
+        <li>10. Gebot (Gut des Nächsten): <i lang="la">ne depositum appellati abnegarent</i> (Z. 32)</li>
+      </ul>
+      <p class="leise klein">Fünf davon genügen. Zum 9. Gebot kann man auch <i lang="la">ne adulteria</i> nennen, zum 7. auch <i lang="la">ne depositum … abnegarent</i>.</p></div></details>
+  </article>
+
+  <article class="aufgabe" id="cb-h" data-titel="H Brief an die Ehefrau">
+    <h3><span class="buchst">H</span>Brief an die Ehefrau</h3>
+    <p class="angabe">Verfasse einen Brief, den einer der Befragten seiner Frau schreibt, und gehe darin auf drei Inhalte des IT ein. Ganze Sätze, insgesamt max. 50 Wörter.</p>
+    <textarea data-notiz data-woerter aria-label="Dein Brief zu Aufgabe H" placeholder="Liebe …"></textarea>
+    <p class="leise klein" data-zaehler></p>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <p><b>Beispiel (48 Wörter):</b> Liebe Livia, heute stand ich vor dem Statthalter, weil mich ein Denunziant als Christ angezeigt hatte. Ich erklärte, dass ich schon vor drei Jahren damit aufgehört habe. Zum Beweis opferte ich vor dem Bild des Kaisers und verfluchte Christus. Danach ließ man mich frei. Bis bald! Dein Gaius</p>
+      <p class="leise klein">Drei Inhalte: Anzeige durch einen Denunzianten, Abfall vom Glauben vor drei Jahren, Opfer vor dem Kaiserbild und Verfluchen Christi. Auch möglich: was die Christen über ihre Treffen und ihren Eid erzählten.</p></div></details>
+  </article>
+</section>
+
+<!-- ===================================================== Blatt 2 ===================================================== -->
+<section id="trajan" data-blatt="Antwort Trajans">
+  <h2>2 · Antwort Trajans <span class="kap">Plinius, Epistula 10,97</span></h2>
+  <div class="panel">
+    <p class="leise klein">Interpretationstext (IT): Die Antwort Trajans auf den „Christenbrief“ des Plinius (71 Wörter). Einen Satz gibt das Arbeitsblatt nur auf Deutsch an (fett gedruckt). Satz für Satz üben kannst du den Text im Bereich „Übersetzen“.</p>
+    <div class="it" lang="la">
+      <div class="z"><span class="nr">1</span><span>Actum<sup>1</sup>, quem debuisti, mi Secunde, in</span></div>
+      <div class="z"><span class="nr">2</span><span>excutiendis<sup>2</sup> causis eorum, qui Christiani ad te</span></div>
+      <div class="z"><span class="nr">3</span><span>delati fuerant, secutus es. <span class="de" lang="de">Es kann nämlich im</span></span></div>
+      <div class="z"><span class="nr">4</span><span><span class="de" lang="de">Allgemeinen nichts festgelegt werden, was</span></span></div>
+      <div class="z"><span class="nr">5</span><span><span class="de" lang="de">eine bestimmte Form hat.</span> Conquirendi<sup>3</sup> non</span></div>
+      <div class="z"><span class="nr">6</span><span>sunt. Si deferantur et arguantur, puniendi sunt,</span></div>
+      <div class="z"><span class="nr">7</span><span>ita tamen ut, qui negaverit se Christianum esse</span></div>
+      <div class="z"><span class="nr">8</span><span>idque re ipsa manifestum fecerit<sup>4</sup>, id est</span></div>
+      <div class="z"><span class="nr">9</span><span>supplicando dis nostris, quamvis<sup>5</sup> suspectus in</span></div>
+      <div class="z"><span class="nr">10</span><span>praeteritum, veniam ex paenitentia impetret.</span></div>
+      <div class="z"><span class="nr">11</span><span>Sine auctore vero propositi libelli<sup>6</sup> in nullo</span></div>
+      <div class="z"><span class="nr">12</span><span>crimine locum habere<sup>7</sup> debent. Nam et pessimi</span></div>
+      <div class="z"><span class="nr">13</span><span>exempli nec nostri saeculi est.</span></div>
+    </div>
+    <p class="wa"><b>Wortangaben:</b> 1 actus, -us m.: Vorgehensweise · 2 excutere, excutio, excussi, excussum: untersuchen · 3 conquirere, conquiro, conquisivi, conquisitum: ausforschen · 4 manifestum facere: beweisen · 5 quamvis: wenn auch noch so · 6 libellus, -i m.: Anklageschrift · 7 locum habere: Berücksichtigung finden</p>
+    <details class="loesung"><summary>Übersetzung (Vorschlag)</summary><div>
+      <p>Du hast, mein Secundus, bei der Untersuchung der Fälle derer, die bei dir als Christen angezeigt worden waren, die Vorgehensweise befolgt, die du befolgen musstest. Es kann nämlich im Allgemeinen nichts festgelegt werden, was eine bestimmte Form hat. Sie dürfen nicht ausgeforscht werden. Wenn sie angezeigt und überführt werden, müssen sie bestraft werden, jedoch so, dass derjenige, der leugnet, Christ zu sein, und dies durch die Tat selbst beweist, das heißt durch Opfern für unsere Götter, aufgrund seiner Reue Verzeihung erlangt, wenn er auch in der Vergangenheit noch so verdächtig war. Anklageschriften aber, die ohne Verfasser vorgelegt worden sind, dürfen bei keiner Anklage Berücksichtigung finden. Denn das ist ein ganz schlechtes Beispiel und entspricht nicht unserer Zeit.</p></div></details>
+  </div>
+
+  <article class="aufgabe" id="tr-a" data-titel="A Wortbildung">
+    <h3><span class="buchst">A</span>Wortbildung</h3>
+    <p class="angabe">Trenne die Wörter in Präfix/Suffix und Grundwort und gib die im Kontext passende deutsche Bedeutung der einzelnen Elemente in Klammern an (Nominalsuffixe im Nom. Sg.; Grundwort: Verben im Infinitiv, Substantive und Adjektive im Nom. Sg.).</p>
+    <div class="tabelle"><table>
+      <thead><tr><th>Wort</th><th>Präfix/Suffix (Bedeutung) + Grundwort (Bedeutung)</th></tr></thead>
+      <tbody>
+        <tr><td><i>z. B. adeunt</i></td><td><i>Präfix ad- (hin zu) + ire (gehen)</i></td></tr>
+        <tr><td><i>z. B. libertati</i></td><td><i>liber (frei) + Suffix -tas (Eigenschaft)</i></td></tr>
+        <tr><td class="la">delati (Z. 3)</td><td>?</td></tr>
+        <tr><td class="la">libellus (Z. 11)</td><td>?</td></tr>
+        <tr><td class="la">praeteritum (Z. 10)</td><td>?</td></tr>
+      </tbody></table></div>
+    <textarea data-notiz aria-label="Deine Lösung zu Aufgabe A" placeholder="delati: … · libellus: … · praeteritum: …"></textarea>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <ul>
+        <li><i lang="la">delati</i>: Präfix de- (von … weg, hin) + ferre (bringen, tragen) → deferre „(eine Sache beim Statthalter) vorbringen“, „anzeigen“</li>
+        <li><i lang="la">libellus</i>: liber (Buch, Schrift) + Suffix -ellus (Verkleinerung: „klein“) → „kleine Schrift“, hier „Anklageschrift“</li>
+        <li><i lang="la">praeteritum</i>: Präfix praeter- (vorbei) + ire (gehen) → praeterire „vorbeigehen“; praeteritum „das Vorbeigegangene“ = „Vergangenheit“</li>
+      </ul></div></details>
+  </article>
+
+  <article class="aufgabe" id="tr-b" data-titel="B Fremd- und Lehnwörter">
+    <h3><span class="buchst">B</span>Fremd- und Lehnwörter</h3>
+    <p class="angabe">Finde im IT zu jedem Fremd- bzw. Lehnwort ein sprachlich verwandtes lateinisches Wort und zitiere es.</p>
+    <div class="tabelle"><table class="pruef-tabelle">
+      <thead><tr><th>Fremd-/Lehnwort</th><th>lateinisches Textzitat</th></tr></thead>
+      <tbody>
+        <tr><td><i>z. B. Lokal</i></td><td class="la"><i>locum</i></td></tr>
+        <tr data-ok="auctore"><td>Autor</td><td class="feld"><input type="text" aria-label="Textzitat zu Autor" autocomplete="off" autocapitalize="off" spellcheck="false"></td></tr>
+        <tr data-ok="crimine"><td>crime</td><td class="feld"><input type="text" aria-label="Textzitat zu crime" autocomplete="off" autocapitalize="off" spellcheck="false"></td></tr>
+        <tr data-ok="excutiendis"><td>exekutieren</td><td class="feld"><input type="text" aria-label="Textzitat zu exekutieren" autocomplete="off" autocapitalize="off" spellcheck="false"></td></tr>
+        <tr data-ok="negaverit"><td>negieren</td><td class="feld"><input type="text" aria-label="Textzitat zu negieren" autocomplete="off" autocapitalize="off" spellcheck="false"></td></tr>
+        <tr data-ok="secutus"><td>Sequenz</td><td class="feld"><input type="text" aria-label="Textzitat zu Sequenz" autocomplete="off" autocapitalize="off" spellcheck="false"></td></tr>
+        <tr data-ok="suspectus"><td>suspect</td><td class="feld"><input type="text" aria-label="Textzitat zu suspect" autocomplete="off" autocapitalize="off" spellcheck="false"></td></tr>
+      </tbody></table></div>
+    <div class="reihe"><button type="button" data-aktion="pruefen">Prüfen</button><span class="ergebnis" aria-live="polite"></span></div>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <ul>
+        <li>Autor → <i lang="la">auctore</i> (Z. 11)</li>
+        <li>crime → <i lang="la">crimine</i> (Z. 12)</li>
+        <li>exekutieren → <i lang="la">excutiendis</i> (Z. 2)</li>
+        <li>negieren → <i lang="la">negaverit</i> (Z. 7)</li>
+        <li>Sequenz → <i lang="la">secutus</i> (Z. 3)</li>
+        <li>suspect → <i lang="la">suspectus</i> (Z. 9)</li>
+      </ul>
+      <p class="leise klein">Zu „exekutieren“ ist auf dem Blatt wohl <i lang="la">excutiendis</i> gemeint (ex- + Stamm). Genau genommen kommt „exekutieren“ von <i lang="la">exsequi</i> („ausführen“, ex + sequi) und ist damit auch mit <i lang="la">secutus</i> verwandt.</p></div></details>
+  </article>
+
+  <article class="aufgabe" id="tr-c" data-titel="C Sachfeld „Gericht“">
+    <h3><span class="buchst">C</span>Sachfeld „Gericht“</h3>
+    <p class="angabe">Liste vier verschiedene lateinische Begriffe/Wendungen aus dem Sachfeld „Gericht“ auf, die im IT vorkommen und nicht als Vokabel angegeben sind.</p>
+    <textarea data-notiz aria-label="Deine Lösung zu Aufgabe C" placeholder="1. … 2. … 3. … 4. …"></textarea>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <ol>
+        <li><i lang="la">causis</i> (Z. 2; causa: Fall, Rechtssache, Prozess)</li>
+        <li><i lang="la">delati fuerant</i> / <i lang="la">deferantur</i> (Z. 3 / 6; deferre: anzeigen)</li>
+        <li><i lang="la">arguantur</i> (Z. 6; arguere: überführen, anklagen)</li>
+        <li><i lang="la">puniendi sunt</i> (Z. 6; punire: bestrafen)</li>
+      </ol>
+      <p class="leise klein">Ebenfalls richtig: <i lang="la">crimine</i> (Z. 12; Anklage, Verbrechen), <i lang="la">veniam</i> (Z. 10; Verzeihung, Begnadigung), <i lang="la">suspectus</i> (Z. 9; verdächtig). Nicht zählen: <i lang="la">excutiendis, conquirendi, libelli, locum habere</i> (Wortangaben).</p></div></details>
+  </article>
+
+  <article class="aufgabe" id="tr-d" data-titel="D Satz Z. 1–3 gliedern (HS, GS, sK)">
+    <h3><span class="buchst">D</span>Satz Z. 1–3 gliedern (HS, GS, sK)</h3>
+    <p class="angabe">Gliedere den Satz in Hauptsatz (HS), Gliedsätze (GS) und satzwertige Konstruktionen (sK) und zitiere die jeweilige lateinische Passage.</p>
+    <p class="la" lang="la">Actum, quem debuisti, … in excutiendis causis eorum, qui Christiani ad te delati fuerant, secutus es. (Z. 1–3)</p>
+    <p class="leise klein">Zum Üben: Wähle für jede Passage aus, was sie ist.</p>
+    <div class="tabelle"><table class="pruef-tabelle">
+      <thead><tr><th>HS/GS/sK</th><th>lateinisches Textzitat</th></tr></thead>
+      <tbody>
+        <tr data-ok="HS"><td><select aria-label="Art von: Actum … secutus es"><option value="">?</option><option>HS</option><option>GS</option><option>sK</option></select></td><td class="la" lang="la">Actum … secutus es</td></tr>
+        <tr data-ok="GS"><td><select aria-label="Art von: quem debuisti"><option value="">?</option><option>HS</option><option>GS</option><option>sK</option></select></td><td class="la" lang="la">quem debuisti</td></tr>
+        <tr data-ok="sK"><td><select aria-label="Art von: in excutiendis causis eorum"><option value="">?</option><option>HS</option><option>GS</option><option>sK</option></select></td><td class="la" lang="la">in excutiendis causis eorum</td></tr>
+        <tr data-ok="GS"><td><select aria-label="Art von: qui Christiani ad te delati fuerant"><option value="">?</option><option>HS</option><option>GS</option><option>sK</option></select></td><td class="la" lang="la">qui Christiani ad te delati fuerant</td></tr>
+      </tbody></table></div>
+    <div class="reihe"><button type="button" data-aktion="pruefen">Prüfen</button><span class="ergebnis" aria-live="polite"></span></div>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <div class="tabelle"><table>
+        <thead><tr><th>HS/GS/sK</th><th>lateinisches Textzitat</th></tr></thead>
+        <tbody>
+          <tr><td>HS</td><td class="la" lang="la">Actum … secutus es</td></tr>
+          <tr><td>GS (Relativsatz)</td><td class="la" lang="la">quem debuisti</td></tr>
+          <tr><td>sK (nd-Form: Gerundiv)</td><td class="la" lang="la">in excutiendis causis eorum</td></tr>
+          <tr><td>GS (Relativsatz)</td><td class="la" lang="la">qui Christiani ad te delati fuerant</td></tr>
+        </tbody></table></div>
+      <p><b>Übersetzung:</b> Du hast bei der Untersuchung der Fälle derer, die bei dir als Christen angezeigt worden waren, die Vorgehensweise befolgt, die du befolgen musstest.</p></div></details>
+  </article>
+
+  <article class="aufgabe" id="tr-e" data-titel="E Inhaltsangaben ordnen">
+    <h3><span class="buchst">E</span>Inhaltsangaben ordnen</h3>
+    <p class="angabe">Bringe die Inhaltsangaben in die Reihenfolge, die dem IT entspricht (1 bis 4).</p>
+    <div class="tabelle"><table class="pruef-tabelle">
+      <thead><tr><th>Inhaltsangabe</th><th>Reihung</th></tr></thead>
+      <tbody>
+        <tr data-ok="2"><td>Christen dürfen nicht ausgeforscht werden.</td><td><select aria-label="Reihung: nicht ausforschen"><option value="">?</option><option>1</option><option>2</option><option>3</option><option>4</option></select></td></tr>
+        <tr data-ok="4"><td>Anonymen Anzeigen ist nicht nachzugehen.</td><td><select aria-label="Reihung: anonyme Anzeigen"><option value="">?</option><option>1</option><option>2</option><option>3</option><option>4</option></select></td></tr>
+        <tr data-ok="3"><td>Wenn ein Christ bereut und den Göttern opfert, soll er begnadigt werden.</td><td><select aria-label="Reihung: Reue und Opfer"><option value="">?</option><option>1</option><option>2</option><option>3</option><option>4</option></select></td></tr>
+        <tr data-ok="1"><td>Deine bisherige Vorgehensweise ist in Ordnung.</td><td><select aria-label="Reihung: bisherige Vorgehensweise"><option value="">?</option><option>1</option><option>2</option><option>3</option><option>4</option></select></td></tr>
+      </tbody></table></div>
+    <div class="reihe"><button type="button" data-aktion="pruefen">Prüfen</button><span class="ergebnis" aria-live="polite"></span></div>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <ol>
+        <li>Deine bisherige Vorgehensweise ist in Ordnung. <i lang="la">(Actum, quem debuisti, … secutus es.)</i></li>
+        <li>Christen dürfen nicht ausgeforscht werden. <i lang="la">(Conquirendi non sunt.)</i></li>
+        <li>Wenn ein Christ bereut und den Göttern opfert, soll er begnadigt werden. <i lang="la">(… veniam ex paenitentia impetret.)</i></li>
+        <li>Anonymen Anzeigen ist nicht nachzugehen. <i lang="la">(Sine auctore … locum habere debent.)</i></li>
+      </ol></div></details>
+  </article>
+
+  <article class="aufgabe" id="tr-f" data-titel="F Aussagen belegen">
+    <h3><span class="buchst">F</span>Aussagen mit Zitaten belegen</h3>
+    <p class="angabe">Belege die Aussagen mit jeweils einem passenden Zitat aus dem IT.</p>
+    <div class="tabelle"><table>
+      <thead><tr><th>Aussage</th><th>Beleg (lateinisches Textzitat)</th></tr></thead>
+      <tbody>
+        <tr><td>Man muss die Christen bestrafen, wenn sie beschuldigt werden.</td><td>?</td></tr>
+        <tr><td>Als Beweis, kein Christ zu sein, reicht es, den Staatsgöttern zu opfern.</td><td>?</td></tr>
+        <tr><td>Anonyme Anzeigen sind ein sehr schlechtes Beispiel und nicht zeitgemäß.</td><td>?</td></tr>
+      </tbody></table></div>
+    <textarea data-notiz aria-label="Deine Belege zu Aufgabe F" placeholder="1. … 2. … 3. …"></textarea>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <ol>
+        <li><i lang="la">Si deferantur et arguantur, puniendi sunt</i> (Z. 6)</li>
+        <li><i lang="la">idque re ipsa manifestum fecerit, id est supplicando dis nostris</i> (Z. 8 f.)</li>
+        <li><i lang="la">Nam et pessimi exempli nec nostri saeculi est.</i> (Z. 12 f.)</li>
+      </ol></div></details>
+  </article>
+
+  <article class="aufgabe" id="tr-g" data-titel="G Stellungnahme">
+    <h3><span class="buchst">G</span>Stellungnahme</h3>
+    <p class="angabe">Nimm ausgehend von den Leitfragen persönlich Stellung zum IT und begründe deine Meinung. Ganze Sätze, insgesamt max. 80 Wörter.</p>
+    <ol>
+      <li>Welche Anweisungen gibt Trajan bezüglich der Vorgehensweise gegen die Christen?</li>
+      <li>Geht er auf die Fragen des Plinius ein?</li>
+      <li>Von welcher Haltung zeugen seine Ratschläge?</li>
+      <li>Welches Ziel verfolgt er mit diesem Antwortschreiben?</li>
+    </ol>
+    <textarea data-notiz data-woerter aria-label="Deine Stellungnahme zu Aufgabe G" placeholder="Trajan ordnet an, …" style="min-height:120px"></textarea>
+    <p class="leise klein" data-zaehler></p>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <p><b>Beispiel (76 Wörter):</b> Trajan ordnet an, dass man Christen nicht ausforschen darf. Wer aber angezeigt und überführt wird, muss bestraft werden; wer leugnet und unseren Göttern opfert, wird begnadigt. Anonyme Anzeigen zählen nicht. Damit bestätigt er Plinius und beantwortet dessen Frage nach der Reue, eine feste Regel gibt er aber nicht. Er wirkt pragmatisch und maßvoll: Er will Ruhe in der Provinz, aber keine Hetzjagd. Ich finde das widersprüchlich: Wenn Christsein strafbar ist, warum sucht man dann nicht danach?</p>
+      <div class="merke"><b>Stichworte zu den Leitfragen</b>
+        <ul>
+          <li><b>Anweisungen:</b> nicht ausforschen; Angezeigte und Überführte bestrafen; Reue + Opfer = Begnadigung; anonyme Anzeigen nicht berücksichtigen.</li>
+          <li><b>Fragen des Plinius:</b> Er lobt das Vorgehen und klärt die Frage nach der Reue. Eine allgemeine Regel will er ausdrücklich nicht geben. Im ganzen Brief (nicht im Buchausschnitt) fragt Plinius auch, ob das Alter eine Rolle spielt; darauf geht Trajan nicht ein.</li>
+          <li><b>Haltung:</b> pragmatisch, maßvoll, rechtlich korrekt; keine aktive Verfolgung, aber der Staatskult hat Vorrang; Denunziantentum lehnt er ab.</li>
+          <li><b>Ziel:</b> Ruhe und Ordnung in der Provinz, Rechtssicherheit für Plinius, keine Massenprozesse, Ansehen als gerechter Kaiser.</li>
+        </ul></div>
+      <p class="leise klein">Deine eigene Meinung zählt: Du kannst Trajan auch als vergleichsweise tolerant loben. Wichtig ist, dass du sie mit dem Text begründest.</p></div></details>
+  </article>
+
+  <article class="aufgabe" id="tr-h" data-titel="H Umfeldfragen">
+    <h3><span class="buchst">H</span>Umfeldfragen</h3>
+    <ol>
+      <li>Wo sollen nach dem Brand Roms im Jahre 64 n. Chr. erste Hinrichtungen von Christen stattgefunden haben?</li>
+      <li>Nenne mindestens drei Gründe für den massiven Widerstand Roms gegenüber dem christlichen Glauben!</li>
+      <li>Wie beurteilt Plinius die christliche Religion? Was bereitet ihm besondere Sorgen?</li>
+    </ol>
+    <textarea data-notiz aria-label="Deine Antworten zu Aufgabe H" placeholder="1. … 2. … 3. …"></textarea>
+    <div class="reihe"><button type="button" class="geist" data-aktion="tutor" hidden>🤖 Frag den Tutor zu dieser Aufgabe</button></div>
+    <details class="loesung"><summary>Lösungsvorschlag</summary><div>
+      <ol>
+        <li>In den Gärten Neros (auf dem Vatikanischen Hügel), die er für dieses Schauspiel zur Verfügung stellte, zusammen mit Zirkusspielen (Tacitus, Annalen 15,44; Text 5 B).</li>
+        <li>Gründe, zum Beispiel:
+          <ul>
+            <li>Die Christen glaubten nur an einen Gott und verweigerten das Opfer für die Staatsgötter und vor dem Kaiserbild. Das galt als Angriff auf den Staat und gefährdete den Frieden mit den Göttern.</li>
+            <li>Sie trafen sich heimlich und früh am Morgen. Daraus entstanden Gerüchte über Schandtaten (Kannibalismus, Orgien) und der Verdacht einer Verschwörung; politische Vereine waren verboten.</li>
+            <li>Sie hielten sich von Festen, Spielen und teilweise vom Kriegsdienst fern. Man warf ihnen „Hass auf das Menschengeschlecht“ vor.</li>
+            <li>Ihre Lehre war neu und kam aus dem Osten; dass vor Gott alle gleich sind, auch Sklaven, wirkte auf viele bedrohlich.</li>
+          </ul></li>
+        <li>Für Plinius ist das Christentum ein „verkehrter, maßloser Aberglaube“ (<i lang="la">superstitio prava et immodica</i>). Verbrechen findet er keine. Sorgen machen ihm der Starrsinn gegenüber der Staatsgewalt (<i lang="la">pertinacia, inflexibilis obstinatio</i>) und vor allem die große Zahl der Angeklagten jeden Alters, Standes und beider Geschlechter: Der „Aberglaube“ hat sich auch auf Dörfer und das Land ausgebreitet.</li>
+      </ol></div></details>
+  </article>
+</section>
+
+<footer>Interpretationstexte und Aufgabenstellungen nach den Arbeitsblättern aus dem Unterricht (gekürzt), lateinischer Text S. 162 nach „Medias in res!“. Lösungsvorschläge selbst erarbeitet; eure Lösungen aus dem Unterricht können anders formuliert sein.</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const imRahmen = window.parent !== window && location.origin !== "null";
+  const SCHLUESSEL = "ace-it-latein-arbeitsblaetter-christen";
+  let stand = {};
+  try { stand = JSON.parse(localStorage.getItem(SCHLUESSEL) || "{}") || {}; } catch { stand = {}; }
+  function sichern() { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(stand)); } catch { /* privates Fenster */ } }
+
+  const DEKALOG = [
+    ["", "?"],
+    ["carmen", "carmen Christo quasi deo dicere"],
+    ["stato", "stato die ante lucem convenire"],
+    ["adulteria", "ne adulteria committerent"],
+    ["furta", "ne furta, ne latrocinia"],
+    ["fidem", "ne fidem fallerent"],
+    ["depositum", "ne depositum appellati abnegarent"],
+    ["keine", "– keine Parallele –"],
+  ];
+  document.querySelectorAll("#cb-g select").forEach((s) => {
+    s.innerHTML = DEKALOG.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+  });
+
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z]/g, "");
+  const woerter = (s) => (String(s || "").trim().match(/\S+/g) || []).length;
+
+  document.querySelectorAll("article.aufgabe").forEach((art) => {
+    const id = art.id;
+    const st = (stand[id] = stand[id] || {});
+    const felder = art.querySelectorAll("tr[data-ok] input, tr[data-ok] select");
+    felder.forEach((f, i) => {
+      if (st.f && st.f[i] != null) f.value = st.f[i];
+      f.addEventListener("input", () => { (st.f = st.f || [])[i] = f.value; sichern(); f.closest("tr").classList.remove("ok", "falsch"); });
+      f.addEventListener("change", () => { (st.f = st.f || [])[i] = f.value; sichern(); });
+    });
+    art.querySelectorAll("tr[data-ok] .rf").forEach((rf, i) => {
+      const setze = (wert) => rf.querySelectorAll("button").forEach((b) => { b.classList.toggle("an", b.dataset.rf === wert); b.setAttribute("aria-pressed", b.dataset.rf === wert); });
+      if (st.rf && st.rf[i]) setze(st.rf[i]);
+      rf.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-rf]");
+        if (!b) return;
+        (st.rf = st.rf || [])[i] = b.dataset.rf; sichern(); setze(b.dataset.rf);
+        rf.closest("tr").classList.remove("ok", "falsch");
+      });
+    });
+    const notiz = art.querySelector("textarea[data-notiz]");
+    const zaehler = art.querySelector("[data-zaehler]");
+    const zaehlen = () => { if (zaehler && notiz) zaehler.textContent = notiz.value.trim() ? `${woerter(notiz.value)} Wörter` : ""; };
+    if (notiz) {
+      notiz.value = st.notiz || "";
+      zaehlen();
+      notiz.addEventListener("input", () => { st.notiz = notiz.value; sichern(); zaehlen(); });
+    }
+    art.querySelectorAll("[data-aktion=tutor]").forEach((b) => { if (imRahmen) b.hidden = false; });
+
+    art.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-aktion]");
+      if (!b) return;
+      if (b.dataset.aktion === "pruefen") pruefen(art);
+      else if (b.dataset.aktion === "tutor") tutor(art);
+    });
+  });
+
+  function pruefen(art) {
+    let richtig = 0, gesamt = 0, leer = 0;
+    art.querySelectorAll("tr[data-ok]").forEach((tr) => {
+      const ok = tr.dataset.ok.split("|");
+      const f = tr.querySelector("input, select");
+      const an = tr.querySelector(".rf button.an");
+      const wert = f ? (f.tagName === "INPUT" ? norm(f.value) : f.value) : an ? an.dataset.rf : "";
+      gesamt++;
+      tr.classList.remove("ok", "falsch");
+      if (!wert) { leer++; return; }
+      const passt = ok.some((o) => (f && f.tagName === "INPUT" ? norm(o) === wert : o === wert));
+      if (passt) richtig++;
+      tr.classList.add(passt ? "ok" : "falsch");
+    });
+    const erg = art.querySelector(".ergebnis");
+    erg.textContent = `${richtig} von ${gesamt} richtig` + (leer ? ` (${leer} noch offen)` : "") + (richtig === gesamt ? " – sehr gut!" : "");
+    erg.classList.toggle("gut", richtig === gesamt);
+  }
+
+  function antwortText(art) {
+    const teile = [];
+    art.querySelectorAll("tr[data-ok]").forEach((tr) => {
+      const f = tr.querySelector("input, select");
+      const an = tr.querySelector(".rf button.an");
+      const links = (tr.querySelector("td:not(.feld)") || tr.cells[0]).textContent.trim();
+      let wert = "";
+      if (f && f.tagName === "INPUT") wert = f.value.trim();
+      else if (f) wert = f.selectedOptions[0] && f.value ? f.selectedOptions[0].textContent : "";
+      else if (an) wert = an.textContent;
+      const zitat = tr.cells[1] && !tr.cells[1].querySelector("input,select,.rf") ? tr.cells[1].textContent.trim() : "";
+      if (wert) teile.push(`${zitat ? zitat + ": " : links + ": "}${wert}`);
+    });
+    const n = art.querySelector("textarea[data-notiz]");
+    if (n && n.value.trim()) teile.push(n.value.trim());
+    return teile.join("\n");
+  }
+
+  function tutor(art) {
+    const sek = art.closest("section");
+    const blatt = sek ? sek.dataset.blatt : "";
+    const angabe = (art.querySelector(".angabe") || art.querySelector("ol") || {}).textContent || "";
+    const mein = antwortText(art);
+    const text = `Ich übe das Latein-Arbeitsblatt „${blatt}“ (Christen im Römischen Reich), Aufgabe ${art.dataset.titel}.\nAngabe: ${angabe.trim().replace(/\s+/g, " ")}\n` +
+      (mein ? `Meine Antwort:\n${mein}\nBitte prüf meine Antwort und sag mir, was stimmt und was noch fehlt. Verrat mir nicht gleich die ganze Lösung.` : `Hilf mir bitte, wie ich an diese Aufgabe herangehe, ohne mir gleich die Lösung zu verraten.`);
+    window.parent.postMessage({ typ: "ace-it-tutor", text: text.slice(0, 1990) }, location.origin);
+  }
+})();
+</script>
+</body>
+</html>
