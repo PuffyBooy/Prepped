@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hintergrund – Christen im Römischen Reich</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<style>
+:root{
+  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
+  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e; --pi-soft:rgba(224,138,30,.13);
+  --good:#21894b; --good-soft:rgba(33,137,75,.12);
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --f-latein:"Literata",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.6;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+.wrap{max-width:860px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px));display:grid;gap:22px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(22px,4vw,28px)}
+h3{font-size:18px}
+p{margin:0;max-width:68ch}
+.lead{color:var(--muted);font-size:18px;margin-top:8px}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding-block:8px;overflow-x:auto;white-space:nowrap}
+nav.toc a{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;padding:4px 10px;border-radius:999px}
+nav.toc a:hover{background:var(--accent-soft);color:var(--accent)}
+section{display:grid;gap:12px;scroll-margin-top:52px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:10px;min-width:0}
+.kap{font-family:var(--f-mono);font-size:13px;font-weight:700;color:var(--accent)}
+ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+i[lang=la],.la{font-family:var(--f-latein)}
+.merke{border-left:4px solid var(--pi);background:var(--pi-soft);border-radius:10px;padding:10px 14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted)}
+.tabelle{overflow-x:auto}
+details.aufgabe{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+details.aufgabe summary{cursor:pointer;font-weight:700}
+details.aufgabe summary .seite{font-family:var(--f-mono);font-size:12px;color:var(--accent);margin-right:6px}
+details.aufgabe .loesung{margin-top:10px;display:grid;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
+footer{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Christen im Römischen Reich</h1>
+  <p class="lead">Worum es in den fünf Texten geht, wer sie geschrieben hat und was du für die Schularbeit über den Hintergrund wissen solltest.</p>
+</header>
+<nav class="toc" aria-label="Abschnitte"><a href="#ueberblick">Überblick</a><a href="#nero">Nero &amp; Tacitus</a><a href="#plinius">Plinius &amp; Trajan</a><a href="#maximilian">Maximilian</a><a href="#zeittafel">Zeittafel</a><a href="#aufgaben">Aufgaben aus dem Buch</a></nav>
+
+<section id="ueberblick">
+  <h2>Überblick</h2>
+  <div class="panel">
+    <p>Die Römer waren fremden Religionen gegenüber meist tolerant und nahmen sogar fremde Götter in ihre Kulte auf. Mit den Christen hatten sie trotzdem ein Problem: Diese glaubten nur an einen Gott und weigerten sich, beim Staatskult mitzumachen und dem Bild des Kaisers zu opfern. Das galt als Gefahr für den Staat. Weil sich die Christen außerdem heimlich trafen, entstanden wilde Gerüchte über sie.</p>
+    <p>Die fünf Texte zeigen drei Momente dieser Geschichte: die erste Verfolgung unter Nero (64 n. Chr.), den Umgang eines Statthalters mit Christen um 111 n. Chr. und den Prozess gegen einen jungen Christen, der 295 n. Chr. den Kriegsdienst verweigert.</p>
+  </div>
+</section>
+
+<section id="nero">
+  <h2>Nero und der Brand Roms <span class="kap">Kap. 5 A/B · Tacitus</span></h2>
+  <div class="panel">
+    <p><b>Der Autor:</b> Tacitus (ca. 58 bis 120 n. Chr.) war Senator und Geschichtsschreiber. In seinen <i>Annalen</i> beschreibt er die Kaiserzeit nach Augustus, oft sehr kritisch gegenüber den Kaisern. Sein Stil ist knapp und voller Andeutungen.</p>
+    <p><b>Der Brand (Text A):</b> Im Sommer 64 n. Chr. brach am Circus Maximus, der großen Pferderennbahn zwischen Palatin und Caelius, ein Feuer aus. Zwischen den hölzernen Verkaufsständen breitete es sich rasend schnell aus und wütete mehrere Tage. Große Teile Roms brannten nieder. Tacitus lässt offen, ob es Zufall war oder Absicht des Kaisers (<i lang="la">forte an dolo principis</i>), denn die Quellen sind sich nicht einig. Rom hatte seit Augustus eine Feuerwehr, die Löschmaßnahmen kamen aber gegen das Feuer nicht an.</p>
+    <p><b>Die Sündenböcke (Text B):</b> Nero half den Obdachlosen und ließ die Stadt wieder aufbauen, aber das Gerücht, er habe den Brand selbst gelegt, hielt sich. Um davon abzulenken, beschuldigte er die Christen. Sie wurden auf grausame Weise hingerichtet: in Tierfelle gesteckt und von Hunden zerrissen, gekreuzigt oder nachts als lebende Fackeln verbrannt, als Schauspiel in Neros Gärten. Am Ende hatte sogar das Volk Mitleid, weil es merkte, dass die Christen der Grausamkeit eines Einzelnen zum Opfer fielen und nicht dem Gemeinwohl.</p>
+    <div class="merke">
+      <b>Gut zu wissen</b>
+      <ul>
+        <li><i lang="la">Chrestiani</i> statt <i lang="la">Christiani</i>: So sagte das Volk. Im Griechischen klangen die Buchstaben e (Eta) und i (Iota) damals gleich, und „Chrestus“ war ein häufiger Sklavenname.</li>
+        <li>Tacitus erwähnt Christus und Pontius Pilatus. Das ist eine der ganz wenigen Stellen über Jesus bei einem römischen Historiker. Pilatus war übrigens <i lang="la">praefectus</i>, nicht <i lang="la">procurator</i>, wie Tacitus schreibt.</li>
+        <li><i lang="la">per flagitia invisos</i>: Man warf den Christen Schandtaten vor, etwa Kannibalismus, weil man „Leib Christi“ beim Abendmahl falsch verstand.</li>
+        <li><i lang="la">odio humani generis</i>: Christen blieben Festen und Spielen fern, die mit der römischen Religion zu tun hatten. Das legte man ihnen als Hass auf alle Menschen aus.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="plinius">
+  <h2>Plinius fragt Kaiser Trajan <span class="kap">Kap. 6 A/B · Plinius</span></h2>
+  <div class="panel">
+    <p><b>Der Autor:</b> Plinius der Jüngere (ca. 62 bis 113 n. Chr.) ist für seine Briefe bekannt. Um 111 n. Chr. schickte ihn Kaiser Trajan als Statthalter in die Provinz Bithynien-Pontus (heute Nordtürkei). Bei schwierigen Fragen schrieb er dem Kaiser, so auch zu den Christen.</p>
+    <p><b>Sein Vorgehen (Text A):</b> Er fragte Angezeigte, ob sie Christen seien, und wiederholte die Frage bis zu dreimal unter Androhung der Todesstrafe. So hatten sie Zeit, es sich zu überlegen. Wer dabei blieb, wurde hingerichtet. Für Plinius war nicht der Glaube selbst das Schlimmste, sondern die Sturheit gegenüber der Staatsgewalt (<i lang="la">pertinacia, obstinatio</i>). Römische Bürger schickte er nach Rom, weil sie das Recht auf einen Prozess dort hatten. Als eine anonyme Anzeigeschrift mit vielen Namen auftauchte, ließ er alle, die es abstritten, vor dem Bild des Kaisers und den Götterbildern opfern und Christus verfluchen. Wer das tat, kam frei, denn echte Christen tun das nicht.</p>
+    <p><b>Was er herausfand (Text A und B):</b> Die Christen trafen sich an einem bestimmten Tag (Sonntag) vor Sonnenaufgang, weil sie tagsüber arbeiten mussten, sangen abwechselnd ein Lied auf Christus und verpflichteten sich mit einem Eid, keine Verbrechen zu begehen. Später kamen sie zu einem gewöhnlichen, harmlosen Mahl zusammen (der Agape). Selbst unter der Folter zweier Dienerinnen (<i lang="la">ministrae</i>, griechisch: Diakonissen) fand er nur einen „verkehrten, maßlosen Aberglauben“. Weil so viele Menschen jeden Alters und Standes betroffen waren, auch auf dem Land, unterbrach er die Verfahren und fragte den Kaiser.</p>
+    <div class="merke">
+      <b>Trajans Antwort (Brief 10,97, sinngemäß)</b>
+      <ul>
+        <li>Plinius sei richtig vorgegangen, eine allgemeine Regel gebe es aber nicht.</li>
+        <li>Nach Christen soll man nicht suchen. Wer angezeigt und überführt wird, muss bestraft werden.</li>
+        <li>Wer leugnet, Christ zu sein, und das durch ein Opfer an die Götter beweist, wird begnadigt, auch wenn er früher verdächtig war.</li>
+        <li>Anonyme Anzeigen dürfen nie berücksichtigt werden: Das wäre ein schlechtes Beispiel und passe nicht in diese Zeit.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="maximilian">
+  <h2>Ein Märtyrerprozess <span class="kap">Kap. 6 C · Acta Maximiliani</span></h2>
+  <div class="panel">
+    <p><b>Die Quelle:</b> Märtyrerakten sind Gerichtsprotokolle, die von Christen überarbeitet wurden. Sie sollten zeigen, wie standhaft die Märtyrer waren, und waren Vorbild für die Gläubigen.</p>
+    <p><b>Der Fall:</b> Im Jahr 295 n. Chr., unter Kaiser Diokletian, sollte der junge Maximilian in Theveste (Nordafrika, heute Algerien) Soldat werden. Vor dem Prokonsul Dion weigerte er sich: Er diene Gott und nicht dem Diesseits (<i lang="la">saeculum</i>). Das Erkennungszeichen der Soldaten, eine Bleimarke um den Hals (<i lang="la">signaculum</i>), lehnte er ab. Dion versuchte ihn umzustimmen und wies darauf hin, dass auch in der kaiserlichen Leibgarde Christen dienten. Maximilian blieb dabei und wurde mit dem Schwert hingerichtet.</p>
+    <div class="merke">
+      <b>Gut zu wissen</b>
+      <ul>
+        <li>Christen nannten sich selbst <i lang="la">milites Christi</i>, „Soldaten Christi“. Darauf spielt Maximilian an (<i lang="la">milito deo meo</i>).</li>
+        <li>Viele christliche Schriftsteller hielten den Kriegsdienst für unvereinbar mit dem Glauben. Trotzdem dienten viele Christen im römischen Heer.</li>
+        <li>Tetrarchie („Viererherrschaft“): Diokletian teilte die Macht. Zwei Augusti (Diokletian im Osten, Maximian im Westen) hatten je einen Caesar als Stellvertreter (Galerius, im Text „Maximus“, und Constantius).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="zeittafel">
+  <h2>Zeittafel: Das Christentum im Römischen Reich</h2>
+  <div class="panel tabelle">
+    <table>
+      <thead><tr><th>Jahr</th><th>Kaiser</th><th>Was geschah</th></tr></thead>
+      <tbody>
+        <tr><td>um 30</td><td>Tiberius</td><td>Kreuzigung Jesu unter dem Statthalter Pontius Pilatus</td></tr>
+        <tr><td>64</td><td>Nero</td><td>Erste Christenverfolgung, um vom Verdacht der Brandstiftung abzulenken</td></tr>
+        <tr><td>um 111–113</td><td>Trajan</td><td>Christentum gilt als <i lang="la">superstitio</i> (Aberglaube); wer dabei bleibt, wird hingerichtet (Plinius-Brief)</td></tr>
+        <tr><td>249–251</td><td>Decius</td><td>Alle römischen Bürger müssen vor einer Kommission ein heidnisches Opfer bringen</td></tr>
+        <tr><td>253–260</td><td>Valerian</td><td>Systematische, staatlich angeordnete Verfolgung</td></tr>
+        <tr><td>284–305</td><td>Diokletian</td><td>Neuordnung des Reiches (Tetrarchie); blutige Verfolgung, um das Christentum auszurotten</td></tr>
+        <tr><td>311</td><td>Galerius</td><td>Der heidnische Kaiser erlaubt den Christen ihre Religion und beendet die Verfolgungen</td></tr>
+        <tr><td>313</td><td>Konstantin</td><td>„Mailänder Vereinbarung“ mit Licinius: Religionsfreiheit im ganzen Reich</td></tr>
+        <tr><td>um 391</td><td>Theodosius</td><td>Das Christentum wird alleinige Staatsreligion</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="aufgaben">
+  <h2>Aufgaben aus dem Buch, mit Lösungsvorschlag</h2>
+  <p class="leise">Erst selbst probieren, dann aufklappen. Die Lösungen sind Vorschläge, eure aus dem Unterricht können anders formuliert sein.</p>
+
+  <details class="aufgabe"><summary><span class="seite">S. 161 A1</span>Gegenbegriffe zu edita, sibi, vitarent</summary>
+    <div class="loesung"><p>Gesucht ist jeweils ein Wort derselben Wortart aus dem Text, das das Gegenteil bedeutet:</p>
+      <ul><li><i lang="la">edita</i> (höher gelegene Gebiete) ↔ <i lang="la">plana</i> (Ebenen), Z. 5</li>
+        <li><i lang="la">sibi</i> (sich selbst) ↔ <i lang="la">aliis</i> (den anderen), Z. 9</li>
+        <li><i lang="la">vitarent</i> (sie sollten meiden) ↔ <i lang="la">peterent</i> (sie sollten aufsuchen), Z. 13</li></ul></div></details>
+
+  <details class="aufgabe"><summary><span class="seite">S. 161 A2</span>Letzten Satz gliedern (HS, GS, sK)</summary>
+    <div class="loesung"><p class="la" lang="la" style="white-space:pre-line">HS: Quidam … diurni quoque victus, alii caritate suorum … interiere.
+  sK (Abl. abs.): amissis omnibus fortunis
+    GS (Relativsatz): quos eripere nequiverant
+  sK (Abl. abs. mit quamvis): quamvis patente effugio</p>
+      <p>Übersetzung: Einige kamen um, weil sie ihr ganzes Vermögen, auch das für den täglichen Lebensunterhalt, verloren hatten, andere aus Liebe zu ihren Angehörigen, die sie nicht hatten retten können, obwohl ein Fluchtweg offenstand.</p></div></details>
+
+  <details class="aufgabe"><summary><span class="seite">S. 161 B1</span>Wörter zerlegen: imperitante, confluunt, adfixi, utilitate</summary>
+    <div class="loesung"><ul>
+      <li><i lang="la">imperitante</i>: in- (hinein, an) + parare (bereiten) → imperare (befehlen) + Suffix -itare (wiederholt, dauernd) → „herrschen“; hier: „als Tiberius herrschte“</li>
+      <li><i lang="la">confluunt</i>: con- (zusammen) + fluere (fließen) → „zusammenströmen“</li>
+      <li><i lang="la">adfixi</i>: ad- (an) + figere (heften) → „angeheftet“, „ans Kreuz genagelt“</li>
+      <li><i lang="la">utilitate</i>: uti (gebrauchen) + -ilis (-bar, -lich) + -tas (-keit) → „Nützlichkeit“, „Nutzen“</li></ul></div></details>
+
+  <details class="aufgabe"><summary><span class="seite">S. 161 B2</span>Überschriften für die sechs Absätze von Text B</summary>
+    <div class="loesung"><ol style="margin:0;padding-left:1.4em">
+      <li>Nero schiebt die Schuld auf die Christen</li>
+      <li>Woher die Christen kommen</li>
+      <li>Verhaftung und Verurteilung</li>
+      <li>Grausame Hinrichtungen</li>
+      <li>Nero macht daraus ein Schauspiel</li>
+      <li>Das Volk bekommt Mitleid</li></ol></div></details>
+
+  <details class="aufgabe"><summary><span class="seite">S. 165 A/B 1</span>Wörter zerlegen: libellus, afferri, dimittendos, coeundi</summary>
+    <div class="loesung"><ul>
+      <li><i lang="la">libellus</i>: liber (Buch, Schrift) + -ellus (Verkleinerung) → „kleine Schrift“, hier „Anklageschrift“</li>
+      <li><i lang="la">afferri</i>: ad- (herbei) + ferre (bringen) → „herbeigebracht werden“</li>
+      <li><i lang="la">dimittendos</i>: dis-/di- (auseinander, weg) + mittere (schicken) → „entlassen“, „freilassen“</li>
+      <li><i lang="la">coeundi</i>: co(n)- (zusammen) + ire (gehen) → „zusammenkommen“</li></ul></div></details>
+
+  <details class="aufgabe"><summary><span class="seite">S. 165 A/B 2</span>Die Treffen der Christen in die richtige Reihenfolge bringen</summary>
+    <div class="loesung"><ol style="margin:0;padding-left:1.4em">
+      <li>Sie treffen sich vor Sonnenaufgang. <i lang="la">(stato die ante lucem convenire)</i></li>
+      <li>Sie singen ein Lied für Christus. <i lang="la">(carmen Christo … dicere)</i></li>
+      <li>Sie leisten einen Eid, keine Verbrechen zu begehen. <i lang="la">(sacramento … obstringere)</i></li>
+      <li>Sie gehen auseinander. <i lang="la">(morem … discedendi)</i></li>
+      <li>Sie treffen sich wieder. <i lang="la">(rursusque coeundi)</i></li>
+      <li>Sie nehmen ein gemeinsames Mahl ein. <i lang="la">(ad capiendum cibum)</i></li></ol></div></details>
+
+  <details class="aufgabe"><summary><span class="seite">S. 165 A/B 3</span>Richtig oder falsch? (Trajans Antwort)</summary>
+    <div class="loesung"><ul>
+      <li>a) Trajan ist mit Plinius' Vorgehen völlig einverstanden: <b>richtig</b>, er sagt ausdrücklich, Plinius sei richtig vorgegangen. (Achtung: Die anonyme Anzeigeschrift, die Plinius verwendet hat, lehnt Trajan aber ab. Wer genau liest, kann deshalb auch „nicht völlig“ begründen.)</li>
+      <li>b) Verhaftete Christen sollen durch ein Götteropfer freikommen können: <b>richtig</b>.</li>
+      <li>c) Anonyme Anzeigen sind verboten: <b>richtig</b>, sie dürfen in keinem Fall berücksichtigt werden.</li></ul></div></details>
+
+  <details class="aufgabe"><summary><span class="seite">S. 165 C1</span>Zeitungsbericht über den Prozess (max. 100 Wörter)</summary>
+    <div class="loesung"><p><b>Beispiel:</b> <i>Theveste, 295 n. Chr.</i> Heute stand der junge Maximilian vor Prokonsul Dion. Er weigerte sich, Soldat zu werden, und sagte: „Ich diene meinem Gott, nicht dieser Welt.“ Das Erkennungszeichen aus Blei wollte er nicht um den Hals tragen; er würde es sofort zerbrechen. Dion versuchte ihn umzustimmen: Auch in der Leibgarde der Kaiser dienten Christen. Doch Maximilian blieb standhaft, selbst als ihm der Tod drohte. Daraufhin wurde sein Name aus der Liste gestrichen und das Urteil verlesen: Hinrichtung durch das Schwert. (88 Wörter)</p>
+      <p class="leise">Drei Inhalte: Verweigerung des Kriegsdienstes, Ablehnung des Erkennungszeichens, Urteil.</p></div></details>
+</section>
+
+<footer>Sachinformationen in eigenen Worten nach dem Kommentar in „Medias in res!“ (S. 161–165).</footer>
+</div>
+</body>
+</html>

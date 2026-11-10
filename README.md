@@ -23,6 +23,10 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
 - **KI-Tutor:** Gespräche werden gespeichert (nur für dich, Konto-Menü → „Meine Tutor-Chats“),
   man kann ein **Foto vom Heft** mitschicken, sich **Übungsfragen** stellen lassen und im
   Probetest bei falschen Antworten „**Erklär mir den Fehler**“ drücken.
+- **Latein: Übersetzungs-Trainer:** Jedes Wort lässt sich antippen und zeigt Grundform, Bedeutung,
+  Form und Satzglied. Dazu kommen die Einrückmethode, farbige Satzglieder, die eigene Übersetzung,
+  Tipps, Musterübersetzung, „Tutor: prüf meine Übersetzung“ und ein Satzglied-Quiz. Die Vokabeln
+  der Texte stehen im Karteikasten. Neue Texte: siehe NEUES-THEMA.md.
 - **Formelsammlung** pro Fach (oben im Fach als Knopf 📐), **Lernkarten mit Karteikasten**
   (falsche Karten kommen öfter dran) und ein **Merkzettel ⭐** für Themen und Bereiche.
 

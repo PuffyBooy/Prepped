@@ -1,0 +1,2214 @@
+{
+ "id": "angezeigt-1",
+ "kapitel": "6 A",
+ "titel": "Christen werden angezeigt (1)",
+ "seite": 162,
+ "quelle": "Plinius Minor, Epistula 10,96,2–7",
+ "einleitung": "Um 111/112 n. Chr. verwaltete Plinius der Jüngere als Statthalter im Auftrag Kaiser Trajans die Provinz Bithynien-Pontus an der Südküste des Schwarzen Meeres. Dort wurden ihm Menschen als Christen angezeigt, und er wusste nicht recht, wie er mit ihnen umgehen sollte. In einem Brief an den Kaiser schildert er deshalb genau, wie er bei den Verhören vorgegangen ist – der Brief gehört zu den ältesten nichtchristlichen Berichten über das frühe Christentum.",
+ "saetze": [
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "In",
+       "l": "in (+ Abl.)",
+       "b": "bei, im Fall von",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "iis",
+       "l": "is, ea, id",
+       "b": "denjenigen",
+       "f": "Abl. Pl. m.",
+       "r": "A"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "qui",
+       "l": "qui, quae, quod",
+       "b": "die",
+       "f": "Nom. Pl. m.",
+       "r": "S"
+      },
+      {
+       "t": "ad",
+       "l": "ad (+ Akk.)",
+       "b": "bei",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "me",
+       "l": "ego",
+       "b": "mir",
+       "f": "Akk. Sg.",
+       "r": "A"
+      },
+      {
+       "t": "tamquam",
+       "l": "tamquam",
+       "b": "als",
+       "f": "Adverb (Vergleichspartikel)",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "Christiani",
+       "l": "Christianus, -i m.",
+       "b": "Christ",
+       "f": "Nom. Pl. m. (prädikativ)",
+       "r": "A"
+      },
+      {
+       "t": "deferebantur",
+       "l": "deferre, defero, detuli, delatum",
+       "b": "anzeigen (bei); hier: angezeigt werden",
+       "f": "3. Pl. Impf. Ind. Pass.",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Forts.)",
+     "w": [
+      {
+       "t": "hunc",
+       "l": "hic, haec, hoc",
+       "b": "diese(n), folgende(n)",
+       "f": "Akk. Sg. m.",
+       "r": "At"
+      },
+      {
+       "t": "sum",
+       "l": "esse, sum, fui",
+       "b": "(Hilfsverb zu secutus)",
+       "f": "1. Sg. Präs. Ind. – mit secutus: 1. Sg. Perf. Ind. (Deponens)",
+       "r": "P"
+      },
+      {
+       "t": "secutus",
+       "l": "sequi, sequor, secutus sum",
+       "b": "folgen; hier: befolgen",
+       "f": "Partizip Perf. (Deponens), Nom. Sg. m. – mit sum: 1. Sg. Perf. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "modum",
+       "l": "modus, -i m.",
+       "b": "Vorgangsweise",
+       "f": "Akk. Sg. m.",
+       "r": "O",
+       "g": 1
+      },
+      {
+       "t": ":"
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Interrogavi",
+       "l": "interrogare, interrogo, interrogavi, interrogatum",
+       "b": "fragen, befragen",
+       "f": "1. Sg. Perf. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "ipsos",
+       "l": "ipse, ipsa, ipsum",
+       "b": "sie selbst",
+       "f": "Akk. Pl. m.",
+       "r": "O"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (indirekte Frage)",
+     "w": [
+      {
+       "t": "an",
+       "l": "an",
+       "b": "ob",
+       "f": "Fragepartikel / Subjunktion (+ Konj.)",
+       "r": "K"
+      },
+      {
+       "t": "essent",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "3. Pl. Impf. Konj.",
+       "r": "P"
+      },
+      {
+       "t": "Christiani",
+       "l": "Christianus, -i m.",
+       "b": "Christ",
+       "f": "Nom. Pl. m.",
+       "r": "PN"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Bei denen, die bei mir als Christen angezeigt wurden, habe ich folgende Vorgangsweise befolgt: Ich habe sie selbst gefragt, ob sie Christen seien.",
+   "tipps": [
+    "Der Satz beginnt mit einer Präpositionalangabe (In iis), die durch einen Relativsatz erklärt wird.",
+    "hunc … modum gehört zusammen; sum secutus ist ein Deponens im Perfekt.",
+    "an leitet hier eine indirekte Frage ein – achte auf den Konjunktiv essent."
+   ],
+   "k": [
+    {
+     "art": "Relativsatz",
+     "text": "qui ad me tamquam Christiani deferebantur",
+     "hinweis": "bezieht sich auf iis: „bei denen, die …“"
+    },
+    {
+     "art": "indirekte Frage",
+     "text": "an essent Christiani",
+     "hinweis": "an = „ob“; Konj. Impf. → gleichzeitig zur Vergangenheit: „ob sie Christen seien“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Confitentes",
+       "l": "confiteri, confiteor, confessus sum",
+       "b": "gestehen; hier: die Geständigen",
+       "f": "PPA (Partizip Präsens), Akk. Pl. m. (Deponens)",
+       "r": "O"
+      },
+      {
+       "t": "iterum",
+       "l": "iterum",
+       "b": "wieder, ein zweites Mal",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "ac",
+       "l": "atque / ac",
+       "b": "und",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "tertio",
+       "l": "tertio",
+       "b": "ein drittes Mal",
+       "f": "Adverb",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "interrogavi",
+       "l": "interrogare, interrogo, interrogavi, interrogatum",
+       "b": "fragen, befragen",
+       "f": "1. Sg. Perf. Ind. Akt.",
+       "r": "P"
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "sK (PC)",
+     "w": [
+      {
+       "t": "supplicium",
+       "l": "supplicium, -i n.",
+       "b": "Todesstrafe (supplicium minatus: unter Androhung der Todesstrafe)",
+       "f": "Akk. Sg. n.",
+       "r": "O",
+       "g": 1
+      },
+      {
+       "t": "minatus",
+       "l": "minari, minor, minatus sum",
+       "b": "androhen",
+       "f": "Partizip Perf. (Deponens), Nom. Sg. m.",
+       "r": "P"
+      },
+      {
+       "t": ";"
+      }
+     ]
+    }
+   ],
+   "de": "Die Geständigen fragte ich ein zweites und ein drittes Mal unter Androhung der Todesstrafe;",
+   "tipps": [
+    "Confitentes ist ein substantiviertes Partizip: Wer ist damit gemeint?",
+    "minatus ist ein Partizip eines Deponens – es bezieht sich auf das Subjekt „ich“.",
+    "Die Buchangabe hilft: supplicium minatus = „unter Androhung der Todesstrafe“."
+   ],
+   "k": [
+    {
+     "art": "PC (substantiviert)",
+     "text": "Confitentes",
+     "hinweis": "PPA, gleichzeitig: „die (es) Gestehenden“ = „die Geständigen“"
+    },
+    {
+     "art": "PC",
+     "text": "supplicium minatus",
+     "hinweis": "Partizip Perf. eines Deponens, hier gleichzeitig, modal: „indem ich … androhte“ → „unter Androhung der Todesstrafe“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 1,
+     "typ": "sK (AcI)",
+     "w": [
+      {
+       "t": "perseverantes",
+       "l": "perseverans, -antis (zu perseverare)",
+       "b": "hartnäckig; hier: die Hartnäckigen",
+       "f": "PPA (Partizip Präsens), Akk. Pl. m.",
+       "r": "S",
+       "g": 1
+      },
+      {
+       "t": "duci",
+       "l": "ducere, duco, duxi, ductum",
+       "b": "zur Hinrichtung führen",
+       "f": "Inf. Präs. Pass.",
+       "r": "P",
+       "g": 1
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "iussi",
+       "l": "iubere, iubeo, iussi, iussum",
+       "b": "befehlen; lassen",
+       "f": "1. Sg. Perf. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Die Hartnäckigen ließ ich zur Hinrichtung führen.",
+   "tipps": [
+    "iubere steht mit AcI: Wer soll was tun bzw. was soll mit wem geschehen?",
+    "duci ist ein Infinitiv Passiv; iubere + Inf. Pass. übersetzt man gern mit „lassen“."
+   ],
+   "k": [
+    {
+     "art": "AcI",
+     "text": "perseverantes duci (iussi)",
+     "hinweis": "Inf. Präs. Pass. → gleichzeitig: „ich befahl, dass die Hartnäckigen zur Hinrichtung geführt werden“ → „ich ließ … führen“"
+    },
+    {
+     "art": "PC (substantiviert)",
+     "text": "perseverantes",
+     "hinweis": "PPA als Subjektsakkusativ: „die Hartnäckigen“ (= die, die bei ihrem Bekenntnis blieben)"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Neque",
+       "l": "neque",
+       "b": "und nicht; hier: nicht",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "enim",
+       "l": "enim",
+       "b": "denn",
+       "f": "Konjunktion (nachgestellt)",
+       "r": "K"
+      },
+      {
+       "t": "dubitabam",
+       "l": "dubitare, dubito, dubitavi, dubitatum",
+       "b": "zweifeln",
+       "f": "1. Sg. Impf. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "GS (verallgemeinernder Relativsatz, konzessiv)",
+     "w": [
+      {
+       "t": "qualecumque",
+       "l": "qualiscumque, qualecumque",
+       "b": "wie auch immer beschaffen",
+       "f": "Nom. Sg. n.",
+       "r": "PN"
+      },
+      {
+       "t": "esset",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "3. Sg. Impf. Konj.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 3,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "quod",
+       "l": "qui, quae, quod",
+       "b": "was",
+       "f": "Akk. Sg. n.",
+       "r": "O"
+      },
+      {
+       "t": "faterentur",
+       "l": "fateri, fateor, fassus sum",
+       "b": "gestehen",
+       "f": "3. Pl. Impf. Konj. (Deponens)",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "sK (AcI)",
+     "w": [
+      {
+       "t": "pertinaciam",
+       "l": "pertinacia, -ae f.",
+       "b": "Hartnäckigkeit",
+       "f": "Akk. Sg. f.",
+       "r": "S",
+       "g": 1
+      },
+      {
+       "t": "certe",
+       "l": "certe",
+       "b": "sicherlich, jedenfalls",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "et",
+       "l": "et",
+       "b": "und",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "inflexibilem",
+       "l": "inflexibilis, -e",
+       "b": "unbeugsam",
+       "f": "Akk. Sg. f.",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": "obstinationem",
+       "l": "obstinatio, -onis f.",
+       "b": "Starrsinn",
+       "f": "Akk. Sg. f.",
+       "r": "S",
+       "g": 1
+      },
+      {
+       "t": "debere",
+       "l": "debere, debeo, debui, debitum",
+       "b": "müssen",
+       "f": "Inf. Präs. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "puniri",
+       "l": "punire, punio, punivi, punitum",
+       "b": "bestrafen; hier: bestraft werden",
+       "f": "Inf. Präs. Pass.",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Denn ich zweifelte nicht daran, dass – wie auch immer das beschaffen sein mochte, was sie gestanden – jedenfalls die Hartnäckigkeit und der unbeugsame Starrsinn bestraft werden müssten.",
+   "tipps": [
+    "Von dubitabam hängt ein AcI ab: Suche die Akkusative und die Infinitive (debere puniri).",
+    "qualecumque esset, quod faterentur ist ein Einschub: „wie auch immer das war, was …“.",
+    "Die Konjunktive esset und faterentur stehen, weil die Gliedsätze von einem AcI abhängen (indirekte Rede)."
+   ],
+   "k": [
+    {
+     "art": "AcI",
+     "text": "pertinaciam … et inflexibilem obstinationem debere puniri",
+     "hinweis": "abhängig von (non) dubitabam; gleichzeitig: „dass die Hartnäckigkeit … bestraft werden müsse“"
+    },
+    {
+     "art": "verallgemeinernder Relativsatz",
+     "text": "qualecumque esset",
+     "hinweis": "konzessiv: „wie auch immer es beschaffen war“"
+    },
+    {
+     "art": "Relativsatz",
+     "text": "quod faterentur",
+     "hinweis": "Konj. wegen innerer Abhängigkeit (oratio obliqua): „was sie gestanden“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Fuerunt",
+       "l": "esse, sum, fui",
+       "b": "sein; hier: es gab",
+       "f": "3. Pl. Perf. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "alii",
+       "l": "alius, alia, aliud",
+       "b": "andere",
+       "f": "Nom. Pl. m.",
+       "r": "S"
+      },
+      {
+       "t": "similis",
+       "l": "similis, -e",
+       "b": "ähnlich",
+       "f": "Gen. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "amentiae",
+       "l": "amentia, -ae f.",
+       "b": "Wahnsinn, Verblendung",
+       "f": "Gen. Sg. f.",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "quos",
+       "l": "qui, quae, quod",
+       "b": "die",
+       "f": "Akk. Pl. m.",
+       "r": "O"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "GS (quia-Satz, kausal)",
+     "w": [
+      {
+       "t": "quia",
+       "l": "quia",
+       "b": "weil",
+       "f": "Subjunktion (+ Ind.)",
+       "r": "K"
+      },
+      {
+       "t": "cives",
+       "l": "civis, -is m.",
+       "b": "Bürger",
+       "f": "Nom. Pl. m.",
+       "r": "PN"
+      },
+      {
+       "t": "Romani",
+       "l": "Romanus, -a, -um",
+       "b": "römisch",
+       "f": "Nom. Pl. m.",
+       "r": "At"
+      },
+      {
+       "t": "erant",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "3. Pl. Impf. Ind.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz, Forts.)",
+     "w": [
+      {
+       "t": "adnotavi",
+       "l": "adnotare, adnoto, adnotavi, adnotatum",
+       "b": "vormerken",
+       "f": "1. Sg. Perf. Ind. Akt.",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": "in",
+       "l": "in (+ Akk.)",
+       "b": "nach",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "urbem",
+       "l": "urbs, urbis f.",
+       "b": "Stadt (hier: Rom)",
+       "f": "Akk. Sg. f.",
+       "r": "A"
+      },
+      {
+       "t": "remittendos",
+       "l": "remittere, remitto, remisi, remissum",
+       "b": "zur Überstellung",
+       "f": "Gerundiv, Akk. Pl. m. (prädikativ zu quos)",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Es gab andere von ähnlicher Verblendung; diese habe ich, weil sie römische Bürger waren, zur Überstellung nach Rom vorgemerkt.",
+   "tipps": [
+    "similis amentiae ist ein Genitiv der Eigenschaft: „von …“.",
+    "Der Relativsatz quos … adnotavi wird durch einen quia-Satz unterbrochen.",
+    "remittendos bezieht sich auf quos; das Buch übersetzt es mit „zur Überstellung“."
+   ],
+   "k": [
+    {
+     "art": "Gen. qualitatis",
+     "text": "similis amentiae",
+     "hinweis": "Genitiv der Eigenschaft: „von ähnlicher Verblendung“"
+    },
+    {
+     "art": "nd-Form (Gerundiv, prädikativ)",
+     "text": "quos … adnotavi in urbem remittendos",
+     "hinweis": "Gerundiv drückt Zweck/Notwendigkeit aus: „die ich vormerkte, damit sie nach Rom überstellt würden“ → „zur Überstellung nach Rom“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Mox",
+       "l": "mox",
+       "b": "bald",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "ipso",
+       "l": "ipse, ipsa, ipsum",
+       "b": "selbst, gerade",
+       "f": "Abl. Sg. m.",
+       "r": "At"
+      },
+      {
+       "t": "tractatu",
+       "l": "tractatus, -us m.",
+       "b": "Verhandlung",
+       "f": "Abl. Sg. m.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (ut-Satz, vergleichend)",
+     "w": [
+      {
+       "t": "ut",
+       "l": "ut",
+       "b": "wie",
+       "f": "Subjunktion (+ Ind.)",
+       "r": "K"
+      },
+      {
+       "t": "fieri",
+       "l": "fieri, fio, factus sum",
+       "b": "geschehen",
+       "f": "Inf. Präs.",
+       "r": "P"
+      },
+      {
+       "t": "solet",
+       "l": "solere, soleo, solitus sum",
+       "b": "pflegen",
+       "f": "3. Sg. Präs. Ind. (Halbdeponens)",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "sK (Abl. abs.)",
+     "w": [
+      {
+       "t": "diffundente",
+       "l": "diffundere, diffundo, diffudi, diffusum",
+       "b": "se diffundere: sich ausweiten",
+       "f": "PPA (Partizip Präsens), Abl. Sg. n.",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": "se",
+       "l": "sui, sibi, se",
+       "b": "sich",
+       "f": "Akk. Sg. (reflexiv)",
+       "r": "O"
+      },
+      {
+       "t": "crimine",
+       "l": "crimen, -inis n.",
+       "b": "Anklage",
+       "f": "Abl. Sg. n.",
+       "r": "S",
+       "g": 1
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Forts.)",
+     "w": [
+      {
+       "t": "plures",
+       "l": "plures, plura (Komparativ zu multi)",
+       "b": "mehr, mehrere",
+       "f": "Komparativ, Nom. Pl. f.",
+       "r": "At"
+      },
+      {
+       "t": "species",
+       "l": "species, -ei f.",
+       "b": "Fall",
+       "f": "Nom. Pl. f.",
+       "r": "S",
+       "g": 1
+      },
+      {
+       "t": "inciderunt",
+       "l": "incidere, incido, incidi",
+       "b": "zum Vorschein kommen",
+       "f": "3. Pl. Perf. Ind. Akt.",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Bald kamen gerade durch die Verhandlung, wie es zu geschehen pflegt, mehrere Fälle zum Vorschein, weil sich die Anklage ausweitete.",
+   "tipps": [
+    "Suche Subjekt und Prädikat am Satzende: plures species inciderunt.",
+    "diffundente se crimine ist ein Ablativus absolutus mit Partizip Präsens.",
+    "ut + Indikativ heißt hier „wie“."
+   ],
+   "k": [
+    {
+     "art": "Abl. abs.",
+     "text": "diffundente se crimine",
+     "hinweis": "PPA → gleichzeitig, kausal: „weil sich die Anklage ausweitete“ (auch: „indem/während sich … ausweitete“)"
+    },
+    {
+     "art": "ut-Satz (Vergleich)",
+     "text": "ut fieri solet",
+     "hinweis": "ut + Ind.: „wie es zu geschehen pflegt“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Propositus",
+       "l": "proponere, propono, proposui, propositum",
+       "b": "vorlegen, (öffentlich) aushängen",
+       "f": "PPP, Nom. Sg. m. – mit est: 3. Sg. Perf. Ind. Pass.",
+       "r": "P"
+      },
+      {
+       "t": "est",
+       "l": "esse, sum, fui",
+       "b": "(Hilfsverb)",
+       "f": "3. Sg. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "libellus",
+       "l": "libellus, -i m.",
+       "b": "(libellus sine auctore:) anonyme Anklageschrift",
+       "f": "Nom. Sg. m.",
+       "r": "S",
+       "g": 1
+      },
+      {
+       "t": "sine",
+       "l": "sine (+ Abl.)",
+       "b": "ohne",
+       "f": "Präposition (+ Abl.)",
+       "r": "At"
+      },
+      {
+       "t": "auctore",
+       "l": "auctor, -oris m.",
+       "b": "Verfasser",
+       "f": "Abl. Sg. m.",
+       "r": "At"
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "sK (PC)",
+     "w": [
+      {
+       "t": "multorum",
+       "l": "multi, -ae, -a",
+       "b": "viele",
+       "f": "Gen. Pl. m.",
+       "r": "At"
+      },
+      {
+       "t": "nomina",
+       "l": "nomen, -inis n.",
+       "b": "Name",
+       "f": "Akk. Pl. n.",
+       "r": "O"
+      },
+      {
+       "t": "continens",
+       "l": "continere, contineo, continui, contentum",
+       "b": "enthalten",
+       "f": "PPA (Partizip Präsens), Nom. Sg. m.",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Es wurde eine anonyme Anklageschrift vorgelegt, die die Namen vieler [Personen] enthielt.",
+   "tipps": [
+    "Propositus est ist Perfekt Passiv; das Subjekt ist libellus.",
+    "continens gehört zu libellus – am besten mit einem Relativsatz übersetzen."
+   ],
+   "k": [
+    {
+     "art": "PC",
+     "text": "libellus … multorum nomina continens",
+     "hinweis": "PPA → gleichzeitig, attributiv: „die … enthielt“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS (Beginn: Subjektsakkusativ des AcI)",
+     "w": [
+      {
+       "t": "(Eos)",
+       "l": "is, ea, id",
+       "b": "diejenigen",
+       "f": "Akk. Pl. m.",
+       "r": "S"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "qui",
+       "l": "qui, quae, quod",
+       "b": "die",
+       "f": "Nom. Pl. m.",
+       "r": "S"
+      },
+      {
+       "t": "negabant",
+       "l": "negare, nego, negavi, negatum",
+       "b": "leugnen, bestreiten",
+       "f": "3. Pl. Impf. Ind. Akt.",
+       "r": "P"
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "sK (AcI)",
+     "w": [
+      {
+       "t": "esse",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "Inf. Präs.",
+       "r": "P"
+      },
+      {
+       "t": "se",
+       "l": "sui, sibi, se",
+       "b": "sie (selbst)",
+       "f": "Akk. Pl. (reflexiv)",
+       "r": "S"
+      },
+      {
+       "t": "Christianos",
+       "l": "Christianus, -i m.",
+       "b": "Christ",
+       "f": "Akk. Pl. m.",
+       "r": "PN"
+      },
+      {
+       "t": "aut",
+       "l": "aut",
+       "b": "oder",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "fuisse",
+       "l": "esse, sum, fui",
+       "b": "gewesen sein",
+       "f": "Inf. Perf.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (cum-Satz, kausal)",
+     "w": [
+      {
+       "t": "cum",
+       "l": "cum",
+       "b": "da",
+       "f": "Subjunktion (+ Konj.)",
+       "r": "K"
+      },
+      {
+       "t": "praeeunte",
+       "l": "praeire, praeeo, praeii, praeitum",
+       "b": "(praeeunte me:) nach meinem Beispiel",
+       "f": "PPA (Partizip Präsens), Abl. Sg. m.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "me",
+       "l": "ego",
+       "b": "(praeeunte me:) nach meinem Beispiel",
+       "f": "Abl. Sg.",
+       "r": "A"
+      },
+      {
+       "t": "deos",
+       "l": "deus, -i m.",
+       "b": "Gott",
+       "f": "Akk. Pl. m.",
+       "r": "O"
+      },
+      {
+       "t": "appellarent",
+       "l": "appellare, appello, appellavi, appellatum",
+       "b": "anrufen",
+       "f": "3. Pl. Impf. Konj. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "et",
+       "l": "et",
+       "b": "und",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "imagini",
+       "l": "imago, -inis f.",
+       "b": "Bild, Bildnis",
+       "f": "Dat. Sg. f.",
+       "r": "O"
+      },
+      {
+       "t": "tuae",
+       "l": "tuus, -a, -um",
+       "b": "dein",
+       "f": "Dat. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "GS (Relativsatz, verschränkt mit AcI)",
+     "w": [
+      {
+       "t": "quam",
+       "l": "qui, quae, quod",
+       "b": "das",
+       "f": "Akk. Sg. f. (Subjektsakkusativ zu afferri)",
+       "r": "S"
+      },
+      {
+       "t": "propter",
+       "l": "propter (+ Akk.)",
+       "b": "wegen",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "hoc",
+       "l": "hic, haec, hoc",
+       "b": "dies; propter hoc: zu diesem Zweck",
+       "f": "Akk. Sg. n.",
+       "r": "A"
+      },
+      {
+       "t": "iusseram",
+       "l": "iubere, iubeo, iussi, iussum",
+       "b": "befehlen; lassen",
+       "f": "1. Sg. Plusqpf. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "cum",
+       "l": "cum (+ Abl.)",
+       "b": "mit, zusammen mit",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "simulacris",
+       "l": "simulacrum, -i n.",
+       "b": "(simulacrum numinum:) Götterbild",
+       "f": "Abl. Pl. n.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "numinum",
+       "l": "numen, -inis n.",
+       "b": "Gottheit",
+       "f": "Gen. Pl. n.",
+       "r": "At"
+      },
+      {
+       "t": "afferri",
+       "l": "afferre, affero, attuli, allatum",
+       "b": "herbeibringen; hier: herbeigebracht werden",
+       "f": "Inf. Präs. Pass.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (cum-Satz, Forts.)",
+     "w": [
+      {
+       "t": "ture",
+       "l": "tus, turis n.",
+       "b": "(ture ac vino supplicare:) Weihrauch und Wein opfern",
+       "f": "Abl. Sg. n.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "ac",
+       "l": "atque / ac",
+       "b": "und",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "vino",
+       "l": "vinum, -i n.",
+       "b": "Wein",
+       "f": "Abl. Sg. n.",
+       "r": "A"
+      },
+      {
+       "t": "supplicarent",
+       "l": "supplicare, supplico, supplicavi, supplicatum",
+       "b": "(ture ac vino supplicare:) Weihrauch und Wein opfern",
+       "f": "3. Pl. Impf. Konj. Akt.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "GS (cum-Satz, Forts.)",
+     "w": [
+      {
+       "t": "praeterea",
+       "l": "praeterea",
+       "b": "außerdem",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "maledicerent",
+       "l": "maledicere, maledico, maledixi, maledictum (+ Dat.)",
+       "b": "verfluchen",
+       "f": "3. Pl. Impf. Konj. Akt.",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": "Christo",
+       "l": "Christus, -i m.",
+       "b": "Christus",
+       "f": "Dat. Sg. m.",
+       "r": "O"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "GS (Relativsatz mit NcI)",
+     "w": [
+      {
+       "t": "quorum",
+       "l": "qui, quae, quod",
+       "b": "(quorum – dicuntur:) wozu angeblich … nicht gezwungen werden können",
+       "f": "Gen. Pl. n. (Gen. partitivus zu nihil)",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": "nihil",
+       "l": "nihil (indekl.)",
+       "b": "nichts",
+       "f": "Akk. Sg. n. (bleibt beim Passiv cogi)",
+       "r": "O"
+      },
+      {
+       "t": "cogi",
+       "l": "cogere, cogo, coegi, coactum",
+       "b": "zwingen; hier: gezwungen werden",
+       "f": "Inf. Präs. Pass.",
+       "r": "P"
+      },
+      {
+       "t": "posse",
+       "l": "posse, possum, potui",
+       "b": "können",
+       "f": "Inf. Präs.",
+       "r": "P"
+      },
+      {
+       "t": "dicuntur",
+       "l": "dicere, dico, dixi, dictum",
+       "b": "sagen; hier: angeblich (+ NcI)",
+       "f": "3. Pl. Präs. Ind. Pass.",
+       "r": "P"
+      },
+      {
+       "t": "(ii)",
+       "l": "is, ea, id",
+       "b": "diejenigen",
+       "f": "Nom. Pl. m.",
+       "r": "S"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 3,
+     "typ": "GS (Relativsatz)",
+     "w": [
+      {
+       "t": "qui",
+       "l": "qui, quae, quod",
+       "b": "die",
+       "f": "Nom. Pl. m.",
+       "r": "S"
+      },
+      {
+       "t": "sunt",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "3. Pl. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "re",
+       "l": "res, rei f.",
+       "b": "(re vera:) tatsächlich",
+       "f": "Abl. Sg. f.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "vera",
+       "l": "verus, -a, -um",
+       "b": "(re vera:) tatsächlich",
+       "f": "Abl. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "Christiani",
+       "l": "Christianus, -i m.",
+       "b": "Christ",
+       "f": "Nom. Pl. m.",
+       "r": "PN"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Forts.)",
+     "w": [
+      {
+       "t": "dimittendos",
+       "l": "dimittere, dimitto, dimisi, dimissum",
+       "b": "freilassen, entlassen",
+       "f": "Gerundiv, Akk. Pl. m.",
+       "r": "P"
+      },
+      {
+       "t": "esse",
+       "l": "esse, sum, fui",
+       "b": "(mit Gerundiv: müssen)",
+       "f": "Inf. Präs.",
+       "r": "P"
+      },
+      {
+       "t": "putavi",
+       "l": "putare, puto, putavi, putatum",
+       "b": "glauben, meinen",
+       "f": "1. Sg. Perf. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Diejenigen, die leugneten, Christen zu sein oder gewesen zu sein, glaubte ich freilassen zu müssen, da sie nach meinem Beispiel die Götter anriefen und deinem Bild, das ich zu diesem Zweck zusammen mit den Götterbildern hatte herbeibringen lassen, Weihrauch und Wein opferten und außerdem Christus verfluchten – wozu angeblich diejenigen, die tatsächlich Christen sind, nicht gezwungen werden können.",
+   "tipps": [
+    "Lies zuerst den Rahmen: (Eos) … dimittendos esse putavi – dazwischen steht alles andere.",
+    "Der cum-Satz hat drei Prädikate: appellarent, supplicarent, maledicerent.",
+    "quorum … dicuntur: dicuntur mit NcI heißt „angeblich“; quorum bezieht sich auf all diese Handlungen."
+   ],
+   "k": [
+    {
+     "art": "AcI + Gerundiv mit esse",
+     "text": "(Eos) … dimittendos esse (putavi)",
+     "hinweis": "„ich glaubte, dass diese freizulassen seien“ → „glaubte ich freilassen zu müssen“"
+    },
+    {
+     "art": "AcI",
+     "text": "esse se Christianos aut fuisse (negabant)",
+     "hinweis": "se → Subjekt des Relativsatzes; Inf. Präs. gleichzeitig, Inf. Perf. vorzeitig: „leugneten, Christen zu sein oder gewesen zu sein“"
+    },
+    {
+     "art": "cum-Satz",
+     "text": "cum … appellarent … supplicarent … maledicerent",
+     "hinweis": "cum + Konj. Impf. → gleichzeitig, kausal: „da sie … anriefen …“"
+    },
+    {
+     "art": "Abl. abs.",
+     "text": "praeeunte me",
+     "hinweis": "PPA → gleichzeitig; laut Buch: „nach meinem Beispiel“ (wörtlich: „während ich voranging“)"
+    },
+    {
+     "art": "verschränkter Relativsatz",
+     "text": "quam … iusseram … afferri",
+     "hinweis": "Relativpronomen ist Subjektsakkusativ eines AcI: „das ich … hatte herbeibringen lassen“"
+    },
+    {
+     "art": "NcI",
+     "text": "quorum nihil cogi posse dicuntur (ii)",
+     "hinweis": "dicuntur + NcI → „angeblich“: „wozu angeblich diejenigen … nicht gezwungen werden können“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Alii",
+       "l": "alius, alia, aliud",
+       "b": "andere",
+       "f": "Nom. Pl. m.",
+       "r": "S"
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "sK (PC)",
+     "w": [
+      {
+       "t": "ab",
+       "l": "a / ab (+ Abl.)",
+       "b": "von",
+       "f": "Präposition (+ Abl.)",
+       "r": "A"
+      },
+      {
+       "t": "indice",
+       "l": "index, -icis m.",
+       "b": "Anzeiger, Denunziant",
+       "f": "Abl. Sg. m.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "nominati",
+       "l": "nominare, nomino, nominavi, nominatum",
+       "b": "nennen",
+       "f": "PPP, Nom. Pl. m.",
+       "r": "P"
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "sK (AcI)",
+     "w": [
+      {
+       "t": "esse",
+       "l": "esse, sum, fui",
+       "b": "sein",
+       "f": "Inf. Präs.",
+       "r": "P"
+      },
+      {
+       "t": "se",
+       "l": "sui, sibi, se",
+       "b": "sie (selbst)",
+       "f": "Akk. Pl. (reflexiv)",
+       "r": "S"
+      },
+      {
+       "t": "Christianos",
+       "l": "Christianus, -i m.",
+       "b": "Christ",
+       "f": "Akk. Pl. m.",
+       "r": "PN"
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (Forts.)",
+     "w": [
+      {
+       "t": "dixerunt",
+       "l": "dicere, dico, dixi, dictum",
+       "b": "sagen",
+       "f": "3. Pl. Perf. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "et",
+       "l": "et",
+       "b": "und",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "mox",
+       "l": "mox",
+       "b": "bald (darauf)",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "negaverunt",
+       "l": "negare, nego, negavi, negatum",
+       "b": "leugnen, bestreiten",
+       "f": "3. Pl. Perf. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": ";"
+      }
+     ]
+    }
+   ],
+   "de": "Andere, die vom Denunzianten genannt worden waren, sagten, sie seien Christen, und leugneten es bald darauf wieder;",
+   "tipps": [
+    "nominati ist ein PPP, das zu Alii gehört.",
+    "Von dixerunt hängt ein AcI ab; se bezieht sich auf das Subjekt Alii."
+   ],
+   "k": [
+    {
+     "art": "PC",
+     "text": "Alii ab indice nominati",
+     "hinweis": "PPP → vorzeitig, passiv: „die vom Denunzianten genannt worden waren“"
+    },
+    {
+     "art": "AcI",
+     "text": "esse se Christianos (dixerunt)",
+     "hinweis": "Inf. Präs. → gleichzeitig: „sie sagten, dass sie Christen seien“"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "(dixerunt",
+       "l": "dicere, dico, dixi, dictum",
+       "b": "sagen",
+       "f": "3. Pl. Perf. Ind. Akt. (ergänzt)",
+       "r": "P"
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "sK (AcI)",
+     "w": [
+      {
+       "t": "se)",
+       "l": "sui, sibi, se",
+       "b": "sie (selbst)",
+       "f": "Akk. Pl. (reflexiv, ergänzt)",
+       "r": "S"
+      },
+      {
+       "t": "fuisse",
+       "l": "esse, sum, fui",
+       "b": "gewesen sein",
+       "f": "Inf. Perf.",
+       "r": "P"
+      },
+      {
+       "t": "quidem",
+       "l": "quidem",
+       "b": "zwar",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "sed",
+       "l": "sed",
+       "b": "aber",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "desi(i)sse",
+       "l": "desinere, desino, desii, desitum",
+       "b": "aufhören",
+       "f": "Inf. Perf. Akt. (verkürzt aus desiisse)",
+       "r": "P"
+      },
+      {
+       "t": "–"
+      }
+     ]
+    },
+    {
+     "e": 0,
+     "typ": "HS (elliptisch, ergänze: desierant)",
+     "w": [
+      {
+       "t": "quidam",
+       "l": "quidam, quaedam, quiddam",
+       "b": "einige",
+       "f": "Nom. Pl. m.",
+       "r": "S"
+      },
+      {
+       "t": "ante",
+       "l": "ante (+ Akk.)",
+       "b": "vor",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "triennium",
+       "l": "triennium, -i n.",
+       "b": "drei Jahre",
+       "f": "Akk. Sg. n.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": ","
+      },
+      {
+       "t": "quidam",
+       "l": "quidam, quaedam, quiddam",
+       "b": "einige",
+       "f": "Nom. Pl. m.",
+       "r": "S"
+      },
+      {
+       "t": "ante",
+       "l": "ante (+ Akk.)",
+       "b": "vor",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "plures",
+       "l": "plures, plura (Komparativ zu multi)",
+       "b": "mehrere",
+       "f": "Komparativ, Akk. Pl. m.",
+       "r": "At"
+      },
+      {
+       "t": "annos",
+       "l": "annus, -i m.",
+       "b": "Jahr",
+       "f": "Akk. Pl. m.",
+       "r": "A"
+      },
+      {
+       "t": ","
+      },
+      {
+       "t": "non",
+       "l": "non",
+       "b": "(non nemo:) so mancher",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "nemo",
+       "l": "nemo, neminis m.",
+       "b": "(non nemo:) so mancher",
+       "f": "Nom. Sg. m.",
+       "r": "S"
+      },
+      {
+       "t": "etiam",
+       "l": "etiam",
+       "b": "sogar",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "ante",
+       "l": "ante (+ Akk.)",
+       "b": "vor",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "viginti",
+       "l": "viginti (indekl.)",
+       "b": "zwanzig [Jahren]",
+       "f": "Zahlwort, Akk. Pl. m.",
+       "r": "A"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Sie sagten, sie seien es zwar gewesen, hätten aber aufgehört – einige vor drei Jahren, einige vor mehreren Jahren, so mancher sogar vor zwanzig [Jahren].",
+   "tipps": [
+    "Ergänze aus dem Satz davor: dixerunt se (Christianos) fuisse.",
+    "desi(i)sse ist eine verkürzte Form: Von welchem Verb kommt das Perfekt desii?",
+    "Nach dem Gedankenstrich musst du das Prädikat sinngemäß ergänzen („hatten aufgehört“)."
+   ],
+   "k": [
+    {
+     "art": "AcI",
+     "text": "(dixerunt se) fuisse quidem sed desi(i)sse",
+     "hinweis": "Inf. Perf. → vorzeitig: „sie seien es zwar gewesen, hätten aber aufgehört“"
+    },
+    {
+     "art": "verkürzte Form",
+     "text": "desi(i)sse",
+     "hinweis": "= desiisse, Inf. Perf. von desinere (desino, desii, desitum)"
+    },
+    {
+     "art": "Ellipse",
+     "text": "quidam ante triennium …",
+     "hinweis": "Prädikat fehlt; sinngemäß „hatten aufgehört“ ergänzen; non nemo = „so mancher“ (doppelte Verneinung)"
+    }
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Hi",
+       "l": "hic, haec, hoc",
+       "b": "diese",
+       "f": "Nom. Pl. m.",
+       "r": "S"
+      },
+      {
+       "t": "quoque",
+       "l": "quoque",
+       "b": "auch",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "omnes",
+       "l": "omnis, -e",
+       "b": "alle",
+       "f": "Nom. Pl. m.",
+       "r": "At"
+      },
+      {
+       "t": "et",
+       "l": "et … et",
+       "b": "sowohl … als auch",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "imaginem",
+       "l": "imago, -inis f.",
+       "b": "Bild, Bildnis",
+       "f": "Akk. Sg. f.",
+       "r": "O"
+      },
+      {
+       "t": "tuam",
+       "l": "tuus, -a, -um",
+       "b": "dein",
+       "f": "Akk. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "deorumque",
+       "l": "deus, -i m. + -que",
+       "b": "Gott; -que: und",
+       "f": "Gen. Pl. m.",
+       "r": "At"
+      },
+      {
+       "t": "simulacra",
+       "l": "simulacrum, -i n.",
+       "b": "Bild",
+       "f": "Akk. Pl. n.",
+       "r": "O",
+       "g": 1
+      },
+      {
+       "t": "venerati",
+       "l": "venerari, veneror, veneratus sum",
+       "b": "verehren",
+       "f": "Partizip Perf. (Deponens), Nom. Pl. m. – mit sunt: 3. Pl. Perf. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "sunt",
+       "l": "esse, sum, fui",
+       "b": "(Hilfsverb)",
+       "f": "3. Pl. Präs. Ind.",
+       "r": "P"
+      },
+      {
+       "t": "et",
+       "l": "et … et",
+       "b": "sowohl … als auch",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "Christo",
+       "l": "Christus, -i m.",
+       "b": "Christus",
+       "f": "Dat. Sg. m.",
+       "r": "O"
+      },
+      {
+       "t": "maledixerunt",
+       "l": "maledicere, maledico, maledixi, maledictum (+ Dat.)",
+       "b": "verfluchen",
+       "f": "3. Pl. Perf. Ind. Akt.",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Auch diese alle haben sowohl dein Bild und die Bilder der Götter verehrt als auch Christus verflucht.",
+   "tipps": [
+    "et … et heißt „sowohl … als auch“.",
+    "venerati sunt ist ein Deponens: passive Form, aktive Bedeutung.",
+    "maledicere steht mit Dativ: Christo."
+   ]
+  },
+  {
+   "zeilen": [
+    {
+     "e": 0,
+     "typ": "HS",
+     "w": [
+      {
+       "t": "Affirmabant",
+       "l": "affirmare, affirmo, affirmavi, affirmatum",
+       "b": "versichern, behaupten",
+       "f": "3. Pl. Impf. Ind. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "autem",
+       "l": "autem",
+       "b": "aber",
+       "f": "Konjunktion (nachgestellt)",
+       "r": "K"
+      }
+     ]
+    },
+    {
+     "e": 1,
+     "typ": "sK (AcI)",
+     "w": [
+      {
+       "t": "hanc",
+       "l": "hic, haec, hoc",
+       "b": "dies",
+       "f": "Akk. Sg. f.",
+       "r": "S"
+      },
+      {
+       "t": "fuisse",
+       "l": "esse, sum, fui",
+       "b": "gewesen sein",
+       "f": "Inf. Perf.",
+       "r": "P"
+      },
+      {
+       "t": "summam",
+       "l": "summa, -ae f.",
+       "b": "die Gesamtheit, das Ganze",
+       "f": "Akk. Sg. f.",
+       "r": "PN",
+       "g": 1
+      },
+      {
+       "t": "vel",
+       "l": "vel … vel",
+       "b": "entweder … oder",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "culpae",
+       "l": "culpa, -ae f.",
+       "b": "Schuld",
+       "f": "Gen. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "suae",
+       "l": "suus, -a, -um",
+       "b": "ihr (eigen)",
+       "f": "Gen. Sg. f.",
+       "r": "At"
+      },
+      {
+       "t": "vel",
+       "l": "vel … vel",
+       "b": "entweder … oder",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "erroris",
+       "l": "error, -oris m.",
+       "b": "Irrtum",
+       "f": "Gen. Sg. m.",
+       "r": "At"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "GS (quod-Satz, erklärend)",
+     "w": [
+      {
+       "t": "quod",
+       "l": "quod",
+       "b": "dass",
+       "f": "Subjunktion (hier + Konj. der indirekten Rede)",
+       "r": "K"
+      },
+      {
+       "t": "essent",
+       "l": "esse, sum, fui",
+       "b": "(Hilfsverb zu soliti)",
+       "f": "3. Pl. Impf. Konj. – mit soliti: 3. Pl. Plusqpf. Konj. (Halbdeponens)",
+       "r": "P"
+      },
+      {
+       "t": "soliti",
+       "l": "solere, soleo, solitus sum",
+       "b": "gewohnt sein, pflegen",
+       "f": "Partizip Perf. (Halbdeponens), Nom. Pl. m.",
+       "r": "P"
+      },
+      {
+       "t": "stato",
+       "l": "status, -a, -um",
+       "b": "festgelegt",
+       "f": "Abl. Sg. m.",
+       "r": "At",
+       "g": 1
+      },
+      {
+       "t": "die",
+       "l": "dies, diei m.",
+       "b": "Tag",
+       "f": "Abl. Sg. m.",
+       "r": "A"
+      },
+      {
+       "t": "ante",
+       "l": "ante (+ Akk.)",
+       "b": "vor",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "lucem",
+       "l": "lux, lucis f.",
+       "b": "Licht; ante lucem: vor Tagesanbruch",
+       "f": "Akk. Sg. f.",
+       "r": "A"
+      },
+      {
+       "t": "convenire",
+       "l": "convenire, convenio, conveni, conventum",
+       "b": "zusammenkommen",
+       "f": "Inf. Präs. Akt.",
+       "r": "P"
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "GS (quod-Satz, Forts.)",
+     "w": [
+      {
+       "t": "carmenque",
+       "l": "carmen, -inis n. + -que",
+       "b": "(carmen dicere:) ein Lied singen; -que: und",
+       "f": "Akk. Sg. n.",
+       "r": "O",
+       "g": 1
+      },
+      {
+       "t": "Christo",
+       "l": "Christus, -i m.",
+       "b": "Christus",
+       "f": "Dat. Sg. m.",
+       "r": "O"
+      },
+      {
+       "t": "quasi",
+       "l": "quasi",
+       "b": "wie",
+       "f": "Adverb (Vergleichspartikel)",
+       "r": "A"
+      },
+      {
+       "t": "deo",
+       "l": "deus, -i m.",
+       "b": "Gott",
+       "f": "Dat. Sg. m.",
+       "r": "A"
+      },
+      {
+       "t": "dicere",
+       "l": "dicere, dico, dixi, dictum",
+       "b": "(carmen dicere:) ein Lied singen",
+       "f": "Inf. Präs. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "secum",
+       "l": "secum (= cum se)",
+       "b": "(secum invicem:) abwechselnd",
+       "f": "Präposition cum (+ Abl.) mit angehängtem se",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "invicem",
+       "l": "invicem",
+       "b": "(secum invicem:) abwechselnd",
+       "f": "Adverb",
+       "r": "A"
+      }
+     ]
+    },
+    {
+     "e": 2,
+     "typ": "GS (quod-Satz, Forts.)",
+     "w": [
+      {
+       "t": "seque",
+       "l": "sui, sibi, se + -que",
+       "b": "sich; -que: und",
+       "f": "Akk. Pl. (reflexiv)",
+       "r": "O"
+      },
+      {
+       "t": "sacramento",
+       "l": "sacramentum, -i n.",
+       "b": "Eid",
+       "f": "Abl. Sg. n.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "non",
+       "l": "non",
+       "b": "nicht",
+       "f": "Adverb",
+       "r": "A"
+      },
+      {
+       "t": "in",
+       "l": "in (+ Akk.)",
+       "b": "zu",
+       "f": "Präposition (+ Akk.)",
+       "r": "A"
+      },
+      {
+       "t": "scelus",
+       "l": "scelus, -eris n.",
+       "b": "Verbrechen",
+       "f": "Akk. Sg. n.",
+       "r": "A"
+      },
+      {
+       "t": "aliquod",
+       "l": "aliqui, aliqua, aliquod",
+       "b": "irgendein",
+       "f": "Akk. Sg. n.",
+       "r": "At"
+      },
+      {
+       "t": "obstringere",
+       "l": "obstringere, obstringo, obstrinxi, obstrictum",
+       "b": "(obstringere in:) verpflichten (zu)",
+       "f": "Inf. Präs. Akt.",
+       "r": "P",
+       "g": 1
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 3,
+     "typ": "GS (ne-Satz, Begehrsatz)",
+     "w": [
+      {
+       "t": "sed",
+       "l": "sed",
+       "b": "sondern",
+       "f": "Konjunktion",
+       "r": "K"
+      },
+      {
+       "t": "ne",
+       "l": "ne",
+       "b": "dass nicht",
+       "f": "Subjunktion (+ Konj.)",
+       "r": "K"
+      },
+      {
+       "t": "furta",
+       "l": "furtum, -i n.",
+       "b": "Diebstahl",
+       "f": "Akk. Pl. n.",
+       "r": "O",
+       "g": 1
+      },
+      {
+       "t": ","
+      },
+      {
+       "t": "ne",
+       "l": "ne",
+       "b": "dass nicht",
+       "f": "Subjunktion (+ Konj.)",
+       "r": "K"
+      },
+      {
+       "t": "latrocinia",
+       "l": "latrocinium, -i n.",
+       "b": "Raub",
+       "f": "Akk. Pl. n.",
+       "r": "O",
+       "g": 1
+      },
+      {
+       "t": ","
+      },
+      {
+       "t": "ne",
+       "l": "ne",
+       "b": "dass nicht",
+       "f": "Subjunktion (+ Konj.)",
+       "r": "K"
+      },
+      {
+       "t": "adulteria",
+       "l": "adulterium, -i n.",
+       "b": "Ehebruch",
+       "f": "Akk. Pl. n.",
+       "r": "O"
+      },
+      {
+       "t": "committerent",
+       "l": "committere, committo, commisi, commissum",
+       "b": "begehen",
+       "f": "3. Pl. Impf. Konj. Akt.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 3,
+     "typ": "GS (ne-Satz, Forts.)",
+     "w": [
+      {
+       "t": "ne",
+       "l": "ne",
+       "b": "dass nicht",
+       "f": "Subjunktion (+ Konj.)",
+       "r": "K"
+      },
+      {
+       "t": "fidem",
+       "l": "fides, -ei f.",
+       "b": "(fidem fallere:) das Wort brechen",
+       "f": "Akk. Sg. f.",
+       "r": "O",
+       "g": 1
+      },
+      {
+       "t": "fallerent",
+       "l": "fallere, fallo, fefelli",
+       "b": "(fidem fallere:) das Wort brechen",
+       "f": "3. Pl. Impf. Konj. Akt.",
+       "r": "P"
+      },
+      {
+       "t": ","
+      }
+     ]
+    },
+    {
+     "e": 3,
+     "typ": "GS (ne-Satz, Forts.) mit PC",
+     "w": [
+      {
+       "t": "ne",
+       "l": "ne",
+       "b": "dass nicht",
+       "f": "Subjunktion (+ Konj.)",
+       "r": "K"
+      },
+      {
+       "t": "depositum",
+       "l": "depositum, -i n.",
+       "b": "(depositum abnegare:) die Rückgabe eines anvertrauten Gutes verweigern",
+       "f": "Akk. Sg. n.",
+       "r": "O",
+       "g": 1
+      },
+      {
+       "t": "appellati",
+       "l": "appellare, appello, appellavi, appellatum",
+       "b": "wenn sie dazu aufgefordert worden sind",
+       "f": "PPP, Nom. Pl. m.",
+       "r": "A",
+       "g": 1
+      },
+      {
+       "t": "abnegarent",
+       "l": "abnegare, abnego, abnegavi, abnegatum",
+       "b": "(depositum abnegare:) die Rückgabe eines anvertrauten Gutes verweigern",
+       "f": "3. Pl. Impf. Konj. Akt.",
+       "r": "P"
+      },
+      {
+       "t": "."
+      }
+     ]
+    }
+   ],
+   "de": "Sie versicherten aber, das Ganze ihrer Schuld oder ihres Irrtums sei gewesen, dass sie gewohnt gewesen seien, sich an einem festgelegten Tag vor Tagesanbruch zu versammeln, Christus wie einem Gott abwechselnd ein Lied zu singen und sich durch einen Eid nicht zu irgendeinem Verbrechen zu verpflichten, sondern dazu, keinen Diebstahl, keinen Raub, keinen Ehebruch zu begehen, nicht das Wort zu brechen und nicht die Rückgabe eines anvertrauten Gutes zu verweigern, wenn sie dazu aufgefordert worden seien.",
+   "tipps": [
+    "Von Affirmabant hängt ein AcI ab: hanc fuisse summam …; der quod-Satz erklärt, was mit hanc gemeint ist.",
+    "Von essent soliti hängen drei Infinitive ab: convenire, dicere, obstringere.",
+    "Die ne-Sätze geben den Inhalt des Eides an: „dass sie nicht …“ bzw. „nicht … zu …“."
+   ],
+   "k": [
+    {
+     "art": "AcI",
+     "text": "hanc fuisse summam vel culpae suae vel erroris (affirmabant)",
+     "hinweis": "Inf. Perf. → vorzeitig: „dies sei das Ganze … gewesen“"
+    },
+    {
+     "art": "quod-Satz (faktisch/erklärend)",
+     "text": "quod essent soliti … convenire … dicere … obstringere",
+     "hinweis": "erläutert hanc: „dass sie gewohnt gewesen seien …“; Konj. wegen indirekter Rede"
+    },
+    {
+     "art": "ne-Sätze (Begehrsätze)",
+     "text": "ne furta … committerent, ne fidem fallerent, ne depositum … abnegarent",
+     "hinweis": "abhängig von obstringere: „sich verpflichten, nicht … zu begehen / zu brechen / zu verweigern“"
+    },
+    {
+     "art": "PC",
+     "text": "appellati",
+     "hinweis": "PPP → vorzeitig, konditional: „wenn sie dazu aufgefordert worden waren“"
+    },
+    {
+     "art": "Abl. temporis",
+     "text": "stato die",
+     "hinweis": "„an einem festgelegten Tag“"
+    }
+   ]
+  }
+ ]
+}
