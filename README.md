@@ -27,6 +27,8 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
   Form und Satzglied. Dazu kommen die Einrückmethode, farbige Satzglieder, die eigene Übersetzung,
   Tipps, Musterübersetzung, „Tutor: prüf meine Übersetzung“ und ein Satzglied-Quiz. Die Vokabeln
   der Texte stehen im Karteikasten. Neue Texte: siehe NEUES-THEMA.md.
+- **Mathematik:** Stoff, Lernkarten, Übungen mit Zufallsaufgaben (Eingabe von Termen, Lösungsweg
+  Schritt für Schritt) und Probetest; Formeln werden mit KaTeX gesetzt (von cdn.jsdelivr.net geladen).
 - **Latein: Übungen zur Schularbeit:** Arbeitsblätter mit Lösungen, Syntax-Training (HS/GS/sK),
   Verbformen und Partizipien zum Ausfüllen mit Prüfen-Knopf und ein Probetest im Schularbeits-Stil.
 - **Formelsammlung** pro Fach (oben im Fach als Knopf 📐), **Lernkarten mit Karteikasten**

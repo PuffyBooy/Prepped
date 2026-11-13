@@ -263,7 +263,7 @@ footer{margin-top:44px;color:var(--muted);font-size:14px;display:grid;gap:10px}
         <p><b>4 Streifen</b> (\(\Delta x = 1\)): \(U = \big(f(1)+f(2)+f(3)+f(4)\big)\cdot 1 = 5 + \frac{10}{3} + 2{,}5 + 2 = \frac{77}{6} \approx 12{,}83\)<br>
         \(O = \big(f(0)+f(1)+f(2)+f(3)\big)\cdot 1 = 10 + 5 + \frac{10}{3} + 2{,}5 = \frac{125}{6} \approx 20{,}83\)</p>
         <p><b>8 Streifen</b> (\(\Delta x = 0{,}5\)): \(U = 0{,}5\cdot\big(f(0{,}5) + f(1) + \dots + f(4)\big) \approx 14{,}29\), \(O = 0{,}5\cdot\big(f(0) + f(0{,}5) + \dots + f(3{,}5)\big) \approx 18{,}29\)</p>
-        <p><b class="erg">\(14{,}28 \le A \le 18{,}29\)</b>. Je mehr Streifen, desto enger wird die Schranke. (Zum Vergleich, mit dem Hauptsatz: \(A = 10\ln 5 \approx 16{,}09\).)</p>
+        <p><b class="erg">\(14{,}28 \le A \le 18{,}29\)</b> (untere Schranke abgerundet, obere aufgerundet). Je mehr Streifen, desto enger wird die Schranke. (Zum Vergleich, mit dem Hauptsatz: \(A = 10\ln 5 \approx 16{,}09\).)</p>
         <div class="buchplot" data-plot="j5"></div>
         <button type="button" class="ghost" data-tutor-buch hidden>🤖 Erklär mir das genauer</button>
       </div></details>
@@ -442,8 +442,10 @@ const istRund = (v, n = 2) => Math.abs(Math.round(v * 10 ** n) / 10 ** n - v) < 
 const qd = (q) => (q.q !== 1 && istRund(q.v, 3) ? dezX(q.v, 3) : q.tex());
 /* Ergebnis: exakter Wert und, falls nötig, gerundet */
 const wertTex = (q) => (q.q === 1 ? String(q.p) : q.tex() + (istRund(q.v) ? " = " : R` \approx `) + dezX(q.v));
-const pyTex = (v) => (istRund(v) ? " = " : R` \approx `) + dezX(v);
+const pyTex = (v) => (Number.isInteger(Math.round(v * 1e9) / 1e9) && Math.abs(v - Math.round(v)) < 1e-9 ? "" : (istRund(v) ? " = " : R` \approx `) + dezX(v));
 const klammer = (q) => (q.p < 0 || q.q !== 1 ? R`\left(${qd(q)}\right)` : qd(q));
+/* Zwischenergebnisse: Brüche, Klammer nur bei negativen Zahlen */
+const klammerW = (q) => (q.p < 0 ? R`\left(${q.tex()}\right)` : q.tex());
 
 /* Summe aus Teilen {k: Bruch, b: TeX-Körper}; mal = Malpunkt zwischen Zahl und Körper erzwingen */
 function summeTex(teile, mal = false) {
@@ -812,7 +814,7 @@ function genBestimmt() {
       R`Stammfunktion: \(F(x) = ${polyTex(C)}\)`,
       R`\(F(${b}) = ${polySubsTex(C, b)} = ${Fb.tex()}\)`,
       R`\(F(${a}) = ${polySubsTex(C, a)} = ${Fa.tex()}\)`,
-      R`\(\displaystyle\int_{${a}}^{${b}} \left(${fTex}\right)dx = F(${b}) - F(${a}) = ${Fb.tex()} - ${klammer(Fa)} = ${wertTex(I)}\)`,
+      R`\(\displaystyle\int_{${a}}^{${b}} \left(${fTex}\right)dx = F(${b}) - F(${a}) = ${Fb.tex()} - ${klammerW(Fa)} = ${wertTex(I)}\)`,
     ],
     kontrolle: [{ soll: I.v, f: (x) => polyEval(c, x), a, b }],
   };
@@ -918,8 +920,8 @@ function genFlaeche() {
   const weg = [...nsWeg,
     innen.length ? R`Im Intervall \([${a};\,${b}]\) ${innen.length === 1 ? "liegt die Nullstelle" : "liegen die Nullstellen"} \(${innen.join(R`;\ `)}\). Also ${teile.length} Teilintervalle: ${teile.map((t) => R`\([${t.von};\,${t.bis}]\)`).join(", ")}.` : R`Im Inneren von \([${a};\,${b}]\) liegt keine Nullstelle, die Fläche ist ein Stück.`,
     R`Stammfunktion: \(F(x) = ${polyTex(C)}\)`,
-    ...teile.map((t, i) => R`\(I_{${i + 1}} = \displaystyle\int_{${t.von}}^{${t.bis}} f(x)\,dx = F(${t.bis}) - F(${t.von}) = ${polyEvalQ(C, t.bis).tex()} - ${klammer(polyEvalQ(C, t.von))} = ${t.I.tex()}\)` + (t.I.v < 0 ? " (unter der x-Achse)" : " (über der x-Achse)")),
-    R`Integral (Bilanz): \(I = ${teile.map((t) => klammer(t.I)).join(" + ")} = ${wertTex(I)}\)`,
+    ...teile.map((t, i) => R`\(I_{${i + 1}} = \displaystyle\int_{${t.von}}^{${t.bis}} f(x)\,dx = F(${t.bis}) - F(${t.von}) = ${polyEvalQ(C, t.bis).tex()} - ${klammerW(polyEvalQ(C, t.von))} = ${t.I.tex()}\)` + (t.I.v < 0 ? " (unter der x-Achse)" : " (über der x-Achse)")),
+    R`Integral (Bilanz): \(I = ${teile.map((t) => klammerW(t.I)).join(" + ")} = ${wertTex(I)}\)`,
     R`Fläche: \(A = ${teile.map((t) => R`\left|${t.I.tex()}\right|`).join(" + ")} = ${wertTex(A)}\)`,
   ];
   return {
@@ -970,7 +972,7 @@ function genZwei() {
       quadratLoesen(norm[1], norm[0]) + R` → \(x_1 = ${x1}\), \(x_2 = ${x2}\)`,
       R`Wer liegt oben? Probe bei \(x = ${dezX(mid)}\): \(f(${dezX(mid)}) = ${dezX(fn(mid), 3)}\), \(g(${dezX(mid)}) = ${dezX(gn(mid), 3)}\). Also liegt \(${oben}\) oben.`,
       R`\(${oben === "f" ? "f(x) - g(x)" : "g(x) - f(x)"} = ${polyTex(D)}\), Stammfunktion \(${polyTex(DI)}\)`,
-      R`\(A = \displaystyle\int_{${x1}}^{${x2}} \left(${polyTex(D)}\right)dx = ${polyEvalQ(DI, x2).tex()} - ${klammer(polyEvalQ(DI, x1))} = ${wertTex(A)}\)`,
+      R`\(A = \displaystyle\int_{${x1}}^{${x2}} \left(${polyTex(D)}\right)dx = ${polyEvalQ(DI, x2).tex()} - ${klammerW(polyEvalQ(DI, x1))} = ${wertTex(A)}\)`,
     ],
     kontrolle: [{ typ: "nullstelle", soll: x1, f: (x) => fn(x) - gn(x) }, { typ: "nullstelle", soll: x2, f: (x) => fn(x) - gn(x) }, { soll: A.v, f: (x) => fn(x) - gn(x), a: x1, b: x2, betrag: true }],
   };
@@ -1012,7 +1014,7 @@ function genVolumen() {
     weg = [
       R`\(\big(f(x)\big)^{2} = ${polyTex(f2)}\)`,
       R`\(V = \pi\displaystyle\int_{${a}}^{${b}} \left(${polyTex(f2)}\right)dx = \pi\cdot\left(${polyTex(F2)}\right)\Big|_{${a}}^{${b}}\)`,
-      R`\(= \pi\cdot\left(${Fb.tex()} - ${klammer(Fa)}\right) = ${summeTex([{ k: V, b: R`\pi` }])}\approx ${dezX(V.v * Math.PI)}\)`,
+      R`\(= \pi\cdot\left(${Fb.tex()} - ${klammerW(Fa)}\right) = ${summeTex([{ k: V, b: R`\pi` }])}\approx ${dezX(V.v * Math.PI)}\)`,
     ];
   } else {
     V = new Q(1).sub(new Q(1, b));
@@ -1072,7 +1074,7 @@ function genZufluss() {
     tipp: R`Die Rate gibt an, wie schnell sich die Menge ändert. Die Gesamtänderung ist \(\int_0^{${T}} r(t)\,dt\).${V0 ? " Den Anfangswert dazuzählen." : ""}`,
     weg: [
       R`Zugeflossene Menge: \(\displaystyle\int_0^{${T}} \left(${polyTex(c, "t")}\right)dt = \left(${polyTex(C, "t")}\right)\Big|_0^{${T}} = ${polySubsTex(C, T).replace(/\\left\(|\\right\)/g, "")} = ${wertTex(I)}\) Liter`,
-      ...(V0 ? [R`Mit dem Anfangswert: \(${V0} + ${klammer(I)} = ${wertTex(soll)}\) Liter`] : []),
+      ...(V0 ? [R`Mit dem Anfangswert: \(${V0} + ${klammerW(I)} = ${wertTex(soll)}\) Liter`] : []),
     ],
     kontrolle: [{ soll: soll.v, f: (t) => polyEval(c, t), a: 0, b: T, plus: V0 }],
   };
@@ -1088,7 +1090,7 @@ function genTemperatur() {
     tipp: R`\(T(${te}) = T(0) + \int_0^{${te}} T'(t)\,dt\). Die Rate kann auch negativ werden, dann kühlt es ab.`,
     weg: [
       R`Temperaturänderung: \(\displaystyle\int_0^{${te}} \left(${polyTex(c, "t")}\right)dt = \left(${polyTex(C, "t")}\right)\Big|_0^{${te}} = ${wertTex(dT)}\) °C`,
-      R`\(T(${te}) = ${T0} + ${klammer(dT)} = ${wertTex(soll)}\) °C`,
+      R`\(T(${te}) = ${T0} + ${klammerW(dT)} = ${wertTex(soll)}\) °C`,
     ],
     kontrolle: [{ soll: soll.v, f: (t) => polyEval(c, t), a: 0, b: te, plus: T0 }],
   };
@@ -1101,7 +1103,7 @@ function genWeg() {
     art: "Weg", text, tutor: text.replace(/\\\(|\\\)/g, ""),
     felder: [zahlFeld("w", R`\(w =\)`, w.v, wertTex(w) + R`\ \text{m}`, w.asc())],
     tipp: R`Weglänge = Integral der Geschwindigkeit nach der Zeit: \(w = \int_{${t1}}^{${t2}} v(t)\,dt\).`,
-    weg: [R`\(w = \displaystyle\int_{${t1}}^{${t2}} \left(${polyTex(c, "t")}\right)dt = \left(${polyTex(C, "t")}\right)\Big|_{${t1}}^{${t2}} = ${polyEvalQ(C, t2).tex()} - ${klammer(polyEvalQ(C, t1))} = ${wertTex(w)}\) m`],
+    weg: [R`\(w = \displaystyle\int_{${t1}}^{${t2}} \left(${polyTex(c, "t")}\right)dt = \left(${polyTex(C, "t")}\right)\Big|_{${t1}}^{${t2}} = ${polyEvalQ(C, t2).tex()} - ${klammerW(polyEvalQ(C, t1))} = ${wertTex(w)}\) m`],
     kontrolle: [{ soll: w.v, f: (t) => polyEval(c, t), a: t1, b: t2 }],
   };
 }
@@ -1381,7 +1383,7 @@ const api = {};
 function start() {
   /* Texte der Buchaufgaben für den Tutor merken, solange noch TeX drinsteht */
   const buchTexte = new Map();
-  document.querySelectorAll("#buch details.card").forEach((d) => { buchTexte.set(d, d.textContent.replace(/Erklär mir das genauer/g, "").replace(/\s+/g, " ").trim()); });
+  document.querySelectorAll("#buch details.card").forEach((d) => { buchTexte.set(d, [...d.querySelectorAll("summary > span, .ans > p")].map((x) => x.textContent.trim()).join("\n").replace(/[ \t]+/g, " ")); });
   document.querySelectorAll(".buchplot").forEach((el) => { const g = BUCHPLOTS[el.dataset.plot]; if (g) el.innerHTML = g(); });
   mathe(document.body);
   document.querySelectorAll(".uebung").forEach((h) => { api[h.dataset.art] = baue(h); });
