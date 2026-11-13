@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formelsammlung Mathematik</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+/* Layout: Formelsammlung auf kariertem Papier; blaue Tinte = Akzent, orange = Achtung / Faustregel */
+:root{
+  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
+  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e; --pi-soft:rgba(224,138,30,.13);
+  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10);
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
+  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
+  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(32px,6vw,50px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,4vw,30px);font-weight:700}
+h3{font-size:18px;font-weight:700}
+p{margin:0;max-width:65ch}
+sub,sup{font-size:.7em;line-height:0}
+.lead{color:var(--muted);font-size:18px;margin-top:10px}
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--line);margin-top:12px;padding-block:8px;overflow-x:auto;white-space:nowrap}
+nav.toc a{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;padding:4px 10px;border-radius:999px}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+nav.toc a.part{color:var(--accent);font-weight:700}
+.search{margin-top:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search input{flex:1 1 220px;min-width:0;font:inherit;padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.search input:focus-visible{outline:3px solid var(--accent-soft);border-color:var(--accent)}
+.search input::placeholder{color:var(--muted)}
+button{font:inherit;font-size:15px;border-radius:999px;padding:7px 15px;cursor:pointer;border:1.5px solid var(--accent);background:transparent;color:var(--accent)}
+button:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+.hits{font-family:var(--f-mono);font-size:13px;color:var(--muted);width:100%}
+.part-h{margin-top:44px;padding-bottom:6px;border-bottom:2px solid var(--accent);font-size:clamp(26px,5vw,36px);font-weight:800}
+section{display:grid;gap:14px;padding-block:34px 4px;scroll-margin-top:56px;grid-template-columns:minmax(0,1fr)}
+.head{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tag{font-family:var(--f-mono);font-weight:700;color:var(--accent);font-size:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.panel>h3{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.grid>*{min-width:0}
+/* Formelzeile: KaTeX in Tintenblau; zu lange Formeln scrollen in sich, die Seite bleibt schmal */
+.f{color:var(--accent);font-size:19px;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:2px 0 4px;-webkit-overflow-scrolling:touch}
+.f.big{font-size:21px}
+.f .katex{color:inherit}
+.katex{font-size:1.06em}
+.katex-display{overflow-x:auto;overflow-y:hidden;margin:.3em 0;padding:2px 0}
+.small{font-size:15px;color:var(--muted)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+/* position:relative hält KaTeX’ unsichtbaren MathML-Teil im Scroll-Container (sonst wird die Seite am Handy breiter) */
+.tw,.f,.eq,.katex-display{position:relative}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-family:var(--f-display);font-weight:700;font-size:14.5px;color:var(--muted);white-space:nowrap}
+td.nw{white-space:nowrap}
+td.m .katex{font-size:1.1em}
+tbody tr:last-child td{border-bottom:0}
+ul.l,ol.l{margin:0;padding-left:22px;display:grid;gap:6px}
+ul.l>li,ol.l>li{min-width:0}
+.box{border-radius:10px;padding:10px 14px;font-size:15.5px;min-width:0}
+.box b:first-child{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-right:8px}
+.box.merke{background:var(--accent-soft)}.box.merke b:first-child{color:var(--accent)}
+.box.faust{background:var(--pi-soft)}.box.faust b:first-child{color:var(--pi)}
+.box.test{background:var(--good-soft)}.box.test b:first-child{color:var(--good)}
+.box.achtung{background:var(--warn-soft)}.box.achtung b:first-child{color:var(--warn)}
+.eq{font-size:15px;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:8px 12px;overflow-x:auto;overflow-y:hidden}
+.bild{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.bild svg{flex:0 0 auto;width:min(100%,260px);height:auto}
+.bild>div{flex:1 1 220px;min-width:0;display:grid;gap:8px}
+svg .achse{stroke:var(--muted);stroke-width:1.2;fill:none}
+svg .kurve{stroke:var(--ink);stroke-width:2.2;fill:none}
+svg .kurve2{stroke:var(--pi);stroke-width:2.2;fill:none}
+svg .plus{fill:var(--accent-soft);stroke:none}
+svg .minus{fill:var(--warn-soft);stroke:none}
+svg text{font-family:var(--f-mono);font-size:12px;fill:var(--muted)}
+svg text.gross{font-size:16px;font-weight:700}
+svg text.blau{fill:var(--accent)} svg text.rot{fill:var(--warn)} svg text.or{fill:var(--pi)}
+.none{display:none;margin-top:24px}
+.is-hidden{display:none!important}
+footer{margin-top:44px;color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:480px){.f{font-size:17px}.f.big{font-size:18px}.panel{padding:14px}th,td{padding:6px 7px}}
+@media print{
+  :root,:root[data-theme="dark"]{--paper:#fff;--grid:transparent;--ink:#000;--muted:#333;--card:#fff;--line:#bbb;--accent:#1d4fb8;--accent-soft:#eef2fb;--pi:#9a5600;--pi-soft:#fbf1e3;--good:#176b39;--good-soft:#e8f4ec;--warn:#a3301f;--warn-soft:#fbeae7;color-scheme:light}
+  body{background:#fff;font-size:12pt}
+  body::before,nav.toc,.search,.none{display:none!important}
+  .wrap{max-width:none;padding:0}
+  section{padding-block:16px 0}
+  .panel,.box,tr{break-inside:avoid}
+  .part-h{break-before:page}
+  .part-h:first-of-type{break-before:auto}
+  .tw,.eq,.f{overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Formelsammlung Mathematik</h1>
+  <p class="lead">Alles Wichtige zum schnellen Nachschlagen: Integralrechnung und die Ableitungsregeln, die du zum Integrieren brauchst. Tipp ins Suchfeld, dann siehst du nur, was passt.</p>
+</header>
+
+<div class="search" role="search">
+  <input id="q" type="search" placeholder="Suchen, z. B. Fläche, Rotation, sin, Kettenregel …" aria-label="Formelsammlung durchsuchen" autocomplete="off">
+  <button type="button" id="qClear" hidden>Leeren</button>
+  <span class="hits" id="hits" aria-live="polite"></span>
+</div>
+
+<!-- Das Inhaltsverzeichnis baut das Skript unten selbst aus den Teil-Überschriften (data-part) und Abschnitten (data-s, Kurzname in data-kurz). -->
+<nav class="toc" id="toc" aria-label="Abschnitte"></nav>
+
+<p class="none panel" id="none">Nichts gefunden. Probier ein anderes Wort, z. B. „Fläche“, „Volumen“ oder „Produktregel“.</p>
+
+<!--
+  SO KOMMT EIN NEUES KAPITEL DAZU (z. B. Wahrscheinlichkeitsrechnung):
+  1. Eine Teil-Überschrift:  <h2 class="part-h" id="teil-xyz" data-part data-kurz="Kurzname">Titel</h2>
+  2. Darunter Abschnitte:    <section id="abc" data-s data-kurz="Kurzname"> … </section>
+     mit <div class="head"><span class="tag">3.1</span><h2>Überschrift</h2></div>
+  3. Alles, was die Suche einzeln finden soll, bekommt data-i (Panel, Tabellenzeile, Listenpunkt, Box).
+  4. Formeln als \( … \) (im Text) oder \[ … \] (eigene Zeile). Das Inhaltsverzeichnis entsteht automatisch.
+-->
+
+<!-- ============ TEIL 1: INTEGRALRECHNUNG ============ -->
+<h2 class="part-h" id="teil-int" data-part data-kurz="Integralrechnung">Integralrechnung</h2>
+
+<section id="stammfunktion" data-s data-kurz="Stammfunktion">
+  <div class="head"><span class="tag">1.1</span><h2>Stammfunktion und unbestimmtes Integral</h2></div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Stammfunktion</h3><div class="f">\(F'(x)=f(x)\)</div><p class="small">\(F\) heißt Stammfunktion von \(f\), wenn die Ableitung von \(F\) wieder \(f\) ergibt (gleiche Definitionsmenge). Probe: \(F\) ableiten.</p></div>
+    <div class="panel" data-i><h3>Alle Stammfunktionen</h3><div class="f">\(F(x)=F_0(x)+c,\ c\in\mathbb{R}\)</div><p class="small">Auf einem Intervall unterscheiden sich zwei Stammfunktionen nur um eine Konstante. Die Graphen sind in Richtung der 2. Achse verschoben.</p></div>
+    <div class="panel" data-i><h3>Unbestimmtes Integral</h3><div class="f">\(\displaystyle\int f(x)\,dx=F(x)+c\)</div><p class="small">Integral ohne Grenzen = die ganze Schar der Stammfunktionen. Z. B. \(\int x^3\,dx=\frac{x^4}{4}+c\).</p></div>
+  </div>
+  <div class="box merke" data-i><b>Merke</b>Ist \(f'(x)=0\) für alle \(x\) in einem Intervall, dann ist \(f\) dort konstant. Darum unterscheiden sich Stammfunktionen nur um eine Konstante \(c\).</div>
+</section>
+
+<section id="grund" data-s data-kurz="Grund-Stammfunktionen">
+  <div class="head"><span class="tag">1.2</span><h2>Stammfunktionen der Grundfunktionen</h2></div>
+  <div class="panel">
+    <div class="tw"><table>
+      <thead><tr><th>Funktion \(f(x)\)</th><th>eine Stammfunktion \(F(x)\)</th><th>Hinweis</th></tr></thead>
+      <tbody>
+        <tr data-i><td class="m nw">\(k\)</td><td class="m nw">\(k\cdot x\)</td><td>Konstante, \(k\in\mathbb{R}\)</td></tr>
+        <tr data-i><td class="m nw">\(x^r\)</td><td class="m nw">\(\dfrac{x^{r+1}}{r+1}\)</td><td>Potenzregel, für \(r\neq-1\)</td></tr>
+        <tr data-i><td class="m nw">\(x\)</td><td class="m nw">\(\dfrac{x^2}{2}\)</td><td>Potenzregel mit \(r=1\)</td></tr>
+        <tr data-i><td class="m nw">\(x^2\)</td><td class="m nw">\(\dfrac{x^3}{3}\)</td><td>Potenzregel mit \(r=2\)</td></tr>
+        <tr data-i><td class="m nw">\(\sqrt{x}=x^{1/2}\)</td><td class="m nw">\(\frac23\,x^{3/2}=\frac23\,x\sqrt{x}\)</td><td>Wurzel als Potenz schreiben</td></tr>
+        <tr data-i><td class="m nw">\(\dfrac{1}{x^2}=x^{-2}\)</td><td class="m nw">\(-\dfrac{1}{x}\)</td><td>Bruch als Potenz schreiben</td></tr>
+        <tr data-i><td class="m nw">\(\dfrac{1}{x}\)</td><td class="m nw">\(\ln(x)\)</td><td>für \(x\gt 0\) (Ausnahme \(r=-1\)); für \(x\neq0\) allgemein \(\ln\lvert x\rvert\)</td></tr>
+        <tr data-i><td class="m nw">\(e^x\)</td><td class="m nw">\(e^x\)</td><td>bleibt gleich</td></tr>
+        <tr data-i><td class="m nw">\(a^x\)</td><td class="m nw">\(\dfrac{a^x}{\ln a}\)</td><td>\(a\gt 0,\ a\neq1\)</td></tr>
+        <tr data-i><td class="m nw">\(\sin x\)</td><td class="m nw">\(-\cos x\)</td><td>Minus nicht vergessen!</td></tr>
+        <tr data-i><td class="m nw">\(\cos x\)</td><td class="m nw">\(\sin x\)</td><td></td></tr>
+        <tr data-i><td class="m nw">\(e^{kx}\)</td><td class="m nw">\(\frac1k\,e^{kx}\)</td><td>innere Funktion \(kx\), \(k\neq0\)</td></tr>
+        <tr data-i><td class="m nw">\(\sin(kx)\)</td><td class="m nw">\(-\frac1k\cos(kx)\)</td><td>\(k\neq0\)</td></tr>
+        <tr data-i><td class="m nw">\(\cos(kx)\)</td><td class="m nw">\(\frac1k\sin(kx)\)</td><td>\(k\neq0\)</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small">Zu jeder Stammfunktion darf man \(+\,c\) dazuschreiben. Winkel immer im Bogenmaß.</p>
+  </div>
+</section>
+
+<section id="regeln-stamm" data-s data-kurz="Regeln Stammfunktion">
+  <div class="head"><span class="tag">1.3</span><h2>Rechenregeln für Stammfunktionen</h2></div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Summe und Differenz</h3><div class="f">\(f\pm g\ \to\ F\pm G\)</div><p class="small">Jeden Summanden einzeln integrieren.</p></div>
+    <div class="panel" data-i><h3>Konstanter Faktor</h3><div class="f">\(k\cdot f\ \to\ k\cdot F\)</div><p class="small">Der Faktor bleibt stehen, \(k\in\mathbb{R}\).</p></div>
+    <div class="panel" data-i><h3>Innere Funktion \(k\cdot x\)</h3><div class="f">\(f(k x)\ \to\ \frac1k\,F(k x)\)</div><p class="small">für \(k\neq0\). Z. B. \(\int\cos(3x)\,dx=\frac13\sin(3x)+c\).</p></div>
+  </div>
+  <div class="panel" data-i>
+    <h3>Polynomfunktionen</h3>
+    <div class="f">\(\displaystyle f(x)=a_nx^n+\dots+a_1x+a_0\ \to\ F(x)=\frac{a_n}{n+1}x^{n+1}+\dots+\frac{a_1}{2}x^2+a_0x\)</div>
+    <p class="small">Beispiel: \(f(x)=6x^2-4x+5\ \to\ F(x)=2x^3-2x^2+5x\).</p>
+  </div>
+  <div class="box faust" data-i><b>Faustregel</b>Für Brüche gibt es keine allgemeine Regel. Oft hilft Umformen in Potenzen: \(\frac{x^2-1}{x^2}=1-x^{-2}\ \to\ F(x)=x+\frac1x\).</div>
+</section>
+
+<section id="bestimmt" data-s data-kurz="Bestimmtes Integral">
+  <div class="head"><span class="tag">1.4</span><h2>Bestimmtes Integral, Unter- und Obersumme</h2></div>
+  <div class="panel">
+    <ul class="l">
+      <li data-i><b>Zerlegung</b> von \([a;b]\): \(a=x_0\lt x_1\lt\dots\lt x_n=b\), Teilintervalle mit den Längen \(\Delta x_1,\dots,\Delta x_n\). Bei gleich langen Teilen: \(\Delta x=\frac{b-a}{n}\).</li>
+      <li data-i><b>Untersumme</b> (Rechtecke mit dem kleinsten Funktionswert \(f(m_i)\) im Teilintervall): \(\displaystyle U=\sum_{i=1}^{n} f(m_i)\cdot\Delta x_i\)</li>
+      <li data-i><b>Obersumme</b> (Rechtecke mit dem größten Funktionswert \(f(M_i)\)): \(\displaystyle O=\sum_{i=1}^{n} f(M_i)\cdot\Delta x_i\)</li>
+      <li data-i><b>Zwischensumme</b> (beliebige Stelle \(\bar x_i\) im Teilintervall): \(\displaystyle S=\sum_{i=1}^{n} f(\bar x_i)\cdot\Delta x_i\), es gilt \(U\le S\le O\).</li>
+    </ul>
+  </div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Definition (bestimmtes Integral)</h3><div class="f">\(\displaystyle U\le\int_a^b f(x)\,dx\le O\)</div><p class="small">Das Integral ist die eindeutige Zahl, die zwischen allen Unter- und Obersummen liegt (\(f\) stetig). Mit feinerer Zerlegung wird \(O-U\) beliebig klein.</p></div>
+    <div class="panel" data-i><h3>Idee nach Leibniz</h3><div class="f">\(\displaystyle\int_a^b f(x)\,dx\approx\sum f(x)\cdot\Delta x\)</div><p class="small">Summe sehr vieler, sehr schmaler Streifen. \(\int\) = langgezogenes S für „Summe“, \(dx\) = sehr kleines \(\Delta x\).</p></div>
+  </div>
+  <div class="panel" data-i>
+    <h3>Bezeichnungen</h3>
+    <div class="f">\(\displaystyle\int_a^b f(x)\,dx\)</div>
+    <p class="small">\(a\) untere Grenze · \(b\) obere Grenze · \(f(x)\) Integrand · \(x\) Integrationsvariable (der Name ist egal: \(\int_a^b f(x)\,dx=\int_a^b f(t)\,dt\)). Das Berechnen heißt Integrieren.</p>
+  </div>
+</section>
+
+<section id="regeln-int" data-s data-kurz="Regeln Integral">
+  <div class="head"><span class="tag">1.5</span><h2>Rechenregeln für bestimmte Integrale</h2></div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Konstanter Faktor</h3><div class="f">\(\displaystyle\int_a^b c\cdot f(x)\,dx=c\cdot\int_a^b f(x)\,dx\)</div></div>
+    <div class="panel" data-i><h3>Summe</h3><div class="f">\(\displaystyle\int_a^b (f+g)=\int_a^b f+\int_a^b g\)</div></div>
+    <div class="panel" data-i><h3>Intervalle zusammensetzen</h3><div class="f">\(\displaystyle\int_a^b f+\int_b^c f=\int_a^c f\)</div></div>
+    <div class="panel" data-i><h3>Gleiche Grenzen, Grenzen vertauschen</h3><div class="f">\(\displaystyle\int_a^a f=0,\quad \int_b^a f=-\int_a^b f\)</div></div>
+  </div>
+</section>
+
+<section id="hauptsatz" data-s data-kurz="Hauptsatz">
+  <div class="head"><span class="tag">1.6</span><h2>Hauptsatz der Differential- und Integralrechnung</h2></div>
+  <div class="panel" data-i>
+    <h3>Integral mit Stammfunktion berechnen</h3>
+    <div class="f big">\(\displaystyle\int_a^b f(x)\,dx=F(x)\Big|_a^b=F(b)-F(a)\)</div>
+    <p class="small">\(F\) ist irgendeine Stammfunktion von \(f\), die Konstante \(c\) fällt weg. Beispiel: \(\int_1^3 x^2\,dx=\frac{x^3}{3}\Big|_1^3=\frac{27}{3}-\frac13=\frac{26}{3}\).</p>
+  </div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Integralfunktion</h3><div class="f">\(\displaystyle I_a(x)=\int_a^x f\)</div><p class="small">Die obere Grenze ist variabel. Für \(f\ge0\) und \(x\gt a\): Fläche von \(a\) bis \(x\).</p></div>
+    <div class="panel" data-i><h3>Integralfunktion ist Stammfunktion</h3><div class="f">\(I_a'(x)=f(x)\)</div><p class="small">Ist \(f\) stetig, dann ist \(I_a\) eine Stammfunktion von \(f\). Jede stetige Funktion besitzt also eine Stammfunktion.</p></div>
+    <div class="panel" data-i><h3>Integral einer Änderungsrate</h3><div class="f">\(\displaystyle\int_a^b f'(x)\,dx=f(b)-f(a)\)</div><p class="small">Gesamte Änderung von \(f\) in \([a;b]\). Z. B. \(\int_0^5 T'(t)\,dt=T(5)-T(0)\) = Temperaturzunahme.</p></div>
+  </div>
+  <div class="box merke" data-i><b>Merke</b>\(\left(\int f(x)\,dx\right)'=f(x)\) und \(\int f'(x)\,dx=f(x)+c\). Differenzieren ist die Umkehrung des Integrierens, Integrieren die Umkehrung des Differenzierens (bis auf eine Konstante).</div>
+</section>
+
+<section id="flaeche" data-s data-kurz="Flächen">
+  <div class="head"><span class="tag">1.7</span><h2>Flächeninhalte</h2></div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Über der x-Achse (\(f\ge0\))</h3><div class="f">\(\displaystyle A=\int_a^b f(x)\,dx\)</div></div>
+    <div class="panel" data-i><h3>Unter der x-Achse (\(f\le0\))</h3><div class="f">\(\displaystyle A=-\int_a^b f(x)\,dx\)</div><p class="small">Das Integral ist negativ, die Fläche positiv.</p></div>
+    <div class="panel" data-i><h3>Zwischen zwei Graphen (\(f\ge g\))</h3><div class="f">\(\displaystyle A=\int_a^b\big(f(x)-g(x)\big)\,dx\)</div><p class="small">„Obere minus untere Funktion“. Liegt auch unter der x-Achse richtig.</p></div>
+  </div>
+  <div class="panel">
+    <div class="bild">
+      <svg viewBox="0 0 260 150" role="img" aria-label="Skizze: Teilfläche über der x-Achse zählt positiv, Teilfläche unter der x-Achse negativ">
+        <path class="plus" d="M30,75 C55,10 95,10 130,75 Z"/>
+        <path class="minus" d="M130,75 C160,135 200,135 230,75 Z"/>
+        <line class="achse" x1="10" y1="75" x2="250" y2="75"/>
+        <path class="kurve" d="M30,75 C55,10 95,10 130,75 C160,135 200,135 230,75"/>
+        <text x="72" y="58" class="gross blau">+</text>
+        <text x="174" y="104" class="gross rot">−</text>
+        <text x="24" y="90">a</text><text x="124" y="68">n</text><text x="226" y="68">b</text>
+      </svg>
+      <div>
+        <p data-i><b>Vorzeichenwechsel:</b> Nullstellen bestimmen und jede Teilfläche einzeln berechnen, dann die Beträge addieren:</p>
+        <div class="f" data-i>\(\displaystyle A=\left|\int_a^n f\right|+\left|\int_n^b f\right|\)</div>
+      </div>
+    </div>
+    <div class="box achtung" data-i><b>Achtung</b>\(\int_a^b f\) ohne Aufteilen ist nur „Fläche oben minus Fläche unten“. Beispiel: \(\int_{-1}^1 x^3\,dx=0\), die Fläche ist aber \(\frac12\).</div>
+  </div>
+  <div class="panel">
+    <h3>Rezept: Fläche berechnen</h3>
+    <ol class="l">
+      <li data-i>Skizze machen. Nullstellen (bzw. Schnittstellen bei zwei Graphen: \(f(x)=g(x)\)) berechnen.</li>
+      <li data-i>Für jedes Teilstück klären: Liegt \(f\) über oder unter der x-Achse (bzw. welcher Graph oben)?</li>
+      <li data-i>Stammfunktion bilden und \(F(b)-F(a)\) für jedes Teilstück rechnen.</li>
+      <li data-i>Beträge der Teilflächen addieren.</li>
+    </ol>
+    <div class="eq" data-i>Beispiel: \(f(x)=x^3-9x^2+18x\), Nullstellen \(0;\,3;\,6\): \(\ \int_0^3 f=20{,}25,\ \int_3^6 f=-20{,}25\ \Rightarrow\ A=40{,}5\)</div>
+  </div>
+</section>
+
+<section id="volumen" data-s data-kurz="Volumen">
+  <div class="head"><span class="tag">1.8</span><h2>Volumen</h2></div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Über die Querschnittsfläche</h3><div class="f">\(\displaystyle V=\int_a^b A(z)\,dz\)</div><p class="small">\(A(z)\) = Inhalt der Querschnittsfläche in der Höhe \(z\).</p></div>
+    <div class="panel" data-i><h3>Rotationskörper: Drehung um die x-Achse</h3><div class="f">\(\displaystyle V=\pi\int_a^b y^2\,dx\)</div><p class="small">mit \(y=f(x)\); Grenzen sind x-Werte.</p></div>
+    <div class="panel" data-i><h3>Rotationskörper: Drehung um die y-Achse</h3><div class="f">\(\displaystyle V=\pi\int_c^d x^2\,dy\)</div><p class="small">\(y=f(x)\) nach \(x^2\) auflösen; Grenzen sind y-Werte.</p></div>
+  </div>
+  <div class="panel">
+    <h3>Bekannte Körper (mit Integralrechnung herleitbar)</h3>
+    <div class="tw"><table>
+      <thead><tr><th>Körper</th><th>Volumen</th><th>So entsteht er</th></tr></thead>
+      <tbody>
+        <tr data-i><td>Pyramide, Kegel</td><td class="m nw">\(V=\dfrac{G\cdot h}{3}\)</td><td>\(A(z)=G\cdot\frac{(h-z)^2}{h^2}\), von \(0\) bis \(h\) integrieren</td></tr>
+        <tr data-i><td>Kegel (Drehkörper)</td><td class="m nw">\(V=\dfrac{r^2\pi h}{3}\)</td><td>\(y=\frac rh\,x\) um die x-Achse, \(0\le x\le h\)</td></tr>
+        <tr data-i><td>Kugel</td><td class="m nw">\(V=\dfrac43 r^3\pi\)</td><td>\(y^2=r^2-x^2\) um die x-Achse, \(-r\le x\le r\)</td></tr>
+        <tr data-i><td>Drehellipsoid um die x-Achse</td><td class="m nw">\(V=\dfrac{4\pi}{3}ab^2\)</td><td>Ellipse \(b^2x^2+a^2y^2=a^2b^2\)</td></tr>
+        <tr data-i><td>Drehellipsoid um die y-Achse</td><td class="m nw">\(V=\dfrac{4\pi}{3}a^2b\)</td><td>dieselbe Ellipse</td></tr>
+      </tbody>
+    </table></div>
+    <div class="eq" data-i>Beispiel: \(y=x^2\), \(0\le y\le4\), um die y-Achse: \(\ V=\pi\int_0^4 y\,dy=8\pi\approx25{,}13\)</div>
+  </div>
+</section>
+
+<section id="physik" data-s data-kurz="Weg &amp; Arbeit">
+  <div class="head"><span class="tag">1.9</span><h2>Weg, Geschwindigkeit, Arbeit, Leistung</h2></div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Weg aus Geschwindigkeit</h3><div class="f">\(\displaystyle s=\int_a^b v(t)\,dt\)</div><p class="small">für \(v\ge0\). Es gilt \(s'=v\) und \(v'=a\) (Beschleunigung): \(s\) ist Stammfunktion von \(v\), \(v\) ist Stammfunktion von \(a\).</p></div>
+    <div class="panel" data-i><h3>Arbeit aus Kraft</h3><div class="f">\(\displaystyle W=\int_a^b F(x)\,dx\)</div><p class="small">Integral der Kraft nach dem Weg. Konstante Kraft: \(W=F\cdot(b-a)\).</p></div>
+    <div class="panel" data-i><h3>Arbeit aus Leistung</h3><div class="f">\(\displaystyle W=\int_a^b P(t)\,dt\)</div><p class="small">Integral der Leistung nach der Zeit. Konstante Leistung: \(W=P\cdot(b-a)\).</p></div>
+    <div class="panel" data-i><h3>Feder</h3><div class="f">\(\displaystyle F=k\cdot x,\quad W=\int_0^s k x\,dx=\frac{k}{2}s^2\)</div><p class="small">\(k\) Federkonstante (N/m). Z. B. \(k=400\), \(s=0{,}05\): \(W=0{,}5\) J.</p></div>
+  </div>
+  <p class="small" data-i>Einheiten: Kraft in N, Weg in m, Arbeit in J = N·m; Leistung in W = J/s.</p>
+</section>
+
+<section id="substitution" data-s data-kurz="Substitution">
+  <div class="head"><span class="tag">1.10</span><h2>Substitution</h2></div>
+  <div class="panel" data-i>
+    <h3>Substitutionsregel</h3>
+    <div class="f big">\(\displaystyle\int_a^b f(x)\,dx=\int_c^d f\big(g(t)\big)\cdot g'(t)\,dt\)</div>
+    <p class="small">mit \(x=g(t)\), \(a=g(c)\), \(b=g(d)\). Gegenstück zur Kettenregel.</p>
+  </div>
+  <div class="panel">
+    <h3>So gehst du vor</h3>
+    <ol class="l">
+      <li data-i>Einen „störenden“ Teil durch \(t\) ersetzen, z. B. \(t=4x+3\) oder \(t=\sqrt{x+1}\).</li>
+      <li data-i>\(dx\) umrechnen: \(\frac{dx}{dt}=\dots\Rightarrow dx=\dots\,dt\) (praktische Kurzschreibweise).</li>
+      <li data-i><b>Grenzen umrechnen</b> (\(x\)-Grenzen in \(t\)-Grenzen) oder am Ende zurück einsetzen.</li>
+      <li data-i>Neues Integral in \(t\) berechnen.</li>
+    </ol>
+    <div class="eq" data-i>\(\displaystyle\int_0^1\frac{dx}{4x+3}\): \(t=4x+3,\ dx=\tfrac14dt,\ t\in[3;7]\ \Rightarrow\ \tfrac14\int_3^7\tfrac1t\,dt=\tfrac14(\ln7-\ln3)\approx0{,}212\)</div>
+    <div class="eq" data-i>\(\displaystyle\int_0^3\sqrt{x+1}\,dx\): \(x=t^2-1,\ dx=2t\,dt,\ t\in[1;2]\ \Rightarrow\ \int_1^2 2t^2\,dt=\tfrac23t^3\Big|_1^2=\tfrac{14}{3}\)</div>
+  </div>
+  <div class="box faust" data-i><b>Faustregel</b>Lineare innere Funktion: \(\int f(kx+d)\,dx=\frac1k\,F(kx+d)+c\) (\(k\neq0\)), z. B. \(\int e^{2x+1}\,dx=\frac12e^{2x+1}+c\).</div>
+</section>
+
+<section id="partiell" data-s data-kurz="Partielle Integration">
+  <div class="head"><span class="tag">1.11</span><h2>Partielle Integration</h2></div>
+  <div class="panel" data-i>
+    <h3>Regel</h3>
+    <div class="f big">\(\displaystyle\int_a^b f(x)\,g(x)\,dx=F(x)\,g(x)\Big|_a^b-\int_a^b F(x)\,g'(x)\,dx\)</div>
+    <p class="small">\(F\) ist Stammfunktion von \(f\). Gegenstück zur Produktregel. Oft auch so geschrieben: \(\int u'\,v=u\,v-\int u\,v'\).</p>
+  </div>
+  <div class="panel">
+    <ul class="l">
+      <li data-i>Als \(g\) (wird abgeleitet) den Faktor nehmen, der dadurch einfacher wird: \(x\), \(x^2\), \(\ln x\). Als \(f\) (wird integriert) den, der leicht zu integrieren ist: \(\sin x\), \(\cos x\), \(e^x\), \(x^n\).</li>
+      <li data-i>Wird es schwieriger statt einfacher: Faktoren tauschen.</li>
+      <li data-i>Manchmal kommt das gesuchte Integral wieder vor: dann nach ihm auflösen (z. B. \(\int_0^{\pi/2}\cos^2x\,dx=\frac{\pi}{4}\)).</li>
+    </ul>
+    <div class="eq" data-i>\(\displaystyle\int_0^{\pi/2}x\sin x\,dx=-x\cos x\Big|_0^{\pi/2}+\int_0^{\pi/2}\cos x\,dx=0+1=1\)</div>
+    <div class="eq" data-i>\(\displaystyle\int_1^e x\ln x\,dx=\frac{x^2}{2}\ln x\Big|_1^e-\int_1^e\frac x2\,dx=\frac{e^2}{2}-\frac{e^2-1}{4}=\frac{e^2+1}{4}\)</div>
+  </div>
+</section>
+
+<!-- ============ TEIL 2: ABLEITUNGSREGELN ============ -->
+<h2 class="part-h" id="teil-diff" data-part data-kurz="Ableiten">Ableitungsregeln (zum Integrieren nötig)</h2>
+
+<section id="ableitungen" data-s data-kurz="Ableitungen">
+  <div class="head"><span class="tag">2.1</span><h2>Ableitungen der Grundfunktionen</h2></div>
+  <div class="panel">
+    <div class="tw"><table>
+      <thead><tr><th>Funktion \(f(x)\)</th><th>Ableitung \(f'(x)\)</th><th>Hinweis</th></tr></thead>
+      <tbody>
+        <tr data-i><td class="m nw">\(c\)</td><td class="m nw">\(0\)</td><td>Konstante fällt weg</td></tr>
+        <tr data-i><td class="m nw">\(x^r\)</td><td class="m nw">\(r\cdot x^{r-1}\)</td><td>Potenzregel, \(r\in\mathbb{R}\)</td></tr>
+        <tr data-i><td class="m nw">\(\sqrt{x}\)</td><td class="m nw">\(\dfrac{1}{2\sqrt{x}}\)</td><td>\(x\gt0\)</td></tr>
+        <tr data-i><td class="m nw">\(\dfrac1x\)</td><td class="m nw">\(-\dfrac{1}{x^2}\)</td><td>\(x\neq0\)</td></tr>
+        <tr data-i><td class="m nw">\(e^x\)</td><td class="m nw">\(e^x\)</td><td></td></tr>
+        <tr data-i><td class="m nw">\(a^x\)</td><td class="m nw">\(a^x\cdot\ln a\)</td><td>\(a\gt0\)</td></tr>
+        <tr data-i><td class="m nw">\(\ln x\)</td><td class="m nw">\(\dfrac1x\)</td><td>\(x\gt0\)</td></tr>
+        <tr data-i><td class="m nw">\(\sin x\)</td><td class="m nw">\(\cos x\)</td><td>Bogenmaß</td></tr>
+        <tr data-i><td class="m nw">\(\cos x\)</td><td class="m nw">\(-\sin x\)</td><td>Bogenmaß</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="regeln-abl" data-s data-kurz="Ableitungsregeln">
+  <div class="head"><span class="tag">2.2</span><h2>Ableitungsregeln</h2></div>
+  <div class="grid">
+    <div class="panel" data-i><h3>Summenregel</h3><div class="f">\((f\pm g)'=f'\pm g'\)</div></div>
+    <div class="panel" data-i><h3>Faktorregel</h3><div class="f">\((k\cdot f)'=k\cdot f'\)</div></div>
+    <div class="panel" data-i><h3>Potenzregel</h3><div class="f">\((x^r)'=r\cdot x^{r-1}\)</div><p class="small">z. B. \((x^5)'=5x^4\), \((x^{-2})'=-2x^{-3}\)</p></div>
+    <div class="panel" data-i><h3>Produktregel</h3><div class="f">\((u\cdot v)'=u'\cdot v+u\cdot v'\)</div><p class="small">z. B. \((x\cdot e^x)'=e^x+x\,e^x\)</p></div>
+    <div class="panel" data-i><h3>Quotientenregel</h3><div class="f">\(\displaystyle\left(\frac uv\right)'=\frac{u'\cdot v-u\cdot v'}{v^2}\)</div><p class="small">für \(v(x)\neq0\)</p></div>
+    <div class="panel" data-i><h3>Kettenregel</h3><div class="f">\(\big(f(g(x))\big)'=f'\big(g(x)\big)\cdot g'(x)\)</div><p class="small">„äußere Ableitung mal innere Ableitung“, z. B. \(\big(\sin(3x)\big)'=3\cos(3x)\), \(\big(e^{x^2}\big)'=2x\,e^{x^2}\)</p></div>
+  </div>
+</section>
+
+<section id="gegenstuecke" data-s data-kurz="Ableiten ↔ Integrieren">
+  <div class="head"><span class="tag">2.3</span><h2>Ableiten und Integrieren: die Gegenstücke</h2></div>
+  <div class="panel">
+    <div class="tw"><table>
+      <thead><tr><th>Ableitungsregel</th><th>passende Integrationsregel</th></tr></thead>
+      <tbody>
+        <tr data-i><td>Potenzregel \((x^{r+1})'=(r+1)\,x^r\)</td><td>\(\int x^r\,dx=\frac{x^{r+1}}{r+1}+c\) (\(r\neq-1\))</td></tr>
+        <tr data-i><td>Summen- und Faktorregel</td><td>summandenweise integrieren, Faktor bleibt stehen</td></tr>
+        <tr data-i><td>Kettenregel</td><td>Substitution; einfacher Fall \(\int f(kx)\,dx=\frac1kF(kx)+c\)</td></tr>
+        <tr data-i><td>Produktregel</td><td>partielle Integration</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box test" data-i><b>Probe</b>Jede Stammfunktion kannst du durch Ableiten kontrollieren: \(F'(x)\) muss wieder \(f(x)\) sein.</div>
+  </div>
+</section>
+
+<footer>Formelsammlung zum Nachschlagen. Ausführlich erklärt ist alles im Stoff, üben kannst du in den Übungen und mit den Lernkarten.</footer>
+</div>
+
+<script>
+(function(){
+  var q=document.getElementById('q'),clear=document.getElementById('qClear'),hits=document.getElementById('hits'),none=document.getElementById('none');
+  var sections=[].slice.call(document.querySelectorAll('[data-s]'));
+  var parts=[].slice.call(document.querySelectorAll('[data-part]'));
+
+  // Inhaltsverzeichnis aus der Gliederung bauen (neue Kapitel erscheinen automatisch)
+  var toc=document.getElementById('toc');
+  [].slice.call(document.querySelectorAll('[data-part],[data-s]')).forEach(function(el){
+    if(!el.id)return;
+    var a=document.createElement('a');a.href='#'+el.id;
+    var h=el.hasAttribute('data-part')?el:el.querySelector('.head h2');
+    a.textContent=el.getAttribute('data-kurz')||(h?h.textContent:el.id);
+    if(el.hasAttribute('data-part'))a.className='part';
+    toc.appendChild(a);
+  });
+
+  // Suchtext: Kleinbuchstaben, ohne Akzente; TeX-Befehle wie \sin → sin, \int → int
+  function norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')
+    .replace(/[²]/g,'2').replace(/[³]/g,'3').replace(/[−–—]/g,'-').replace(/\\[()[\]]/g,' ').replace(/\\/g,' ')
+    .replace(/\s+/g,' ').trim();}
+  // Text einmal vorbereiten (vor KaTeX: dann steht noch der TeX-Text im Element)
+  var data=sections.map(function(s){
+    var h=s.querySelector('.head');
+    return {el:s,head:norm(h?h.textContent:''),items:[].slice.call(s.querySelectorAll('[data-i]')).map(function(i){return {el:i,t:norm(i.textContent)};})};
+  });
+  function show(el,on){el.classList.toggle('is-hidden',!on);}
+  function run(){
+    var words=norm(q.value).split(' ').filter(Boolean);
+    clear.hidden=!words.length;
+    var total=0,secs=0;
+    data.forEach(function(d){
+      if(!words.length){show(d.el,true);d.items.forEach(function(i){show(i.el,true);});return;}
+      var headHit=words.every(function(w){return d.head.indexOf(w)>-1;});
+      var n=0;
+      d.items.forEach(function(i){
+        var ok=headHit||words.every(function(w){return i.t.indexOf(w)>-1||d.head.indexOf(w)>-1;});
+        // Treffer nur zählen, wenn mindestens ein Wort im Eintrag selbst vorkommt (oder Überschrift passt)
+        ok=ok&&(headHit||words.some(function(w){return i.t.indexOf(w)>-1;}));
+        show(i.el,ok);if(ok)n++;
+      });
+      var vis=headHit||n>0;show(d.el,vis);
+      if(vis){secs++;total+=headHit?d.items.length:n;}
+    });
+    // Teil-Überschriften ausblenden, wenn kein Abschnitt darunter sichtbar ist
+    parts.forEach(function(p,k){
+      var next=parts[k+1],anyVis=false;
+      data.forEach(function(d){
+        var after=p.compareDocumentPosition(d.el)&Node.DOCUMENT_POSITION_FOLLOWING;
+        var before=!next||(next.compareDocumentPosition(d.el)&Node.DOCUMENT_POSITION_PRECEDING);
+        if(after&&before&&!d.el.classList.contains('is-hidden'))anyVis=true;
+      });
+      show(p,!words.length||anyVis);
+    });
+    none.style.display=(words.length&&!secs)?'block':'none';
+    hits.textContent=words.length?(secs?total+(total===1?' Eintrag in ':' Einträge in ')+secs+(secs===1?' Abschnitt':' Abschnitten'):'0 Treffer'):'';
+  }
+  q.addEventListener('input',run);
+  q.addEventListener('keydown',function(e){if(e.key==='Escape'){q.value='';run();}});
+  clear.addEventListener('click',function(){q.value='';run();q.focus();});
+  run();
+
+  // Formeln setzen, sobald KaTeX (defer) geladen ist; lädt es nicht, bleibt der TeX-Text lesbar
+  function formeln(){
+    if(typeof window.renderMathInElement!=='function')return;
+    try{window.renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,ignoredTags:['script','noscript','style','textarea','pre','code','option','input']});}catch(e){}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',formeln);else formeln();
+})();
+</script>
+</body>
+</html>
