@@ -165,8 +165,12 @@ Bei `install.sh` gibst du dann `sacrelernen.duckdns.org` als Domain an.
 > **Oracle Cloud (Gratis-Server):** Ubuntu und Oracle Linux gehen beide; `install.sh` und `haerten.sh` erkennen das
 > System selbst (apt/ufw bzw. dnf/firewalld/dnf-automatic, fail2ban aus EPEL). Zusätzlich in der Oracle-Konsole unter
 > *Networking → Virtual Cloud Networks → Security Lists* TCP 80 und 443 freigeben. Benutzer zum Einloggen:
-> `ubuntu` (Ubuntu) bzw. `opc` (Oracle Linux). Nur auf Ubuntu-Images von Oracle zusätzlich die internen iptables-Regeln öffnen:
-> `sudo iptables -I INPUT 6 -p tcp -m multiport --dports 80,443 -j ACCEPT && sudo netfilter-persistent save`
+> `ubuntu` (Ubuntu) bzw. `opc` (Oracle Linux). Die internen iptables-Regeln der Oracle-Ubuntu-Images öffnet `install.sh`
+> selbst; von Hand ginge das so: `sudo iptables -I INPUT 1 -p tcp -m multiport --dports 80,443 -j ACCEPT && sudo netfilter-persistent save`
+>
+> **Seite lädt nicht, Browser wartet ewig („Zeitüberschreitung“)?** Dann kommt nichts beim Server an: fast immer fehlt die
+> Freigabe für 80/443 in der Security List oder in iptables (siehe oben). Am Server prüfen: `curl -I http://localhost`
+> (antwortet Caddy, läuft die Seite und es liegt nur an der Firewall) und `docker compose ps`.
 
 ### Schritt 1: Domain auf die Server-IP zeigen lassen
 

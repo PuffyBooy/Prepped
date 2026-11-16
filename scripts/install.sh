@@ -122,6 +122,19 @@ if [[ "$MODUS" == "caddy" && "$FAMILIE" == "apt" ]]; then
   ufw allow 443/udp   # HTTPS über HTTP/3
   ufw --force enable
   ufw status verbose
+  # Oracle-Cloud-Ubuntu: Dort steht in iptables schon eine eigene Regel "alles außer SSH ablehnen"
+  # (REJECT ... icmp-host-prohibited). Die greift VOR ufw, dann bleiben 80/443 trotz ufw zu.
+  # Deshalb 80/443 direkt davor freigeben und dauerhaft speichern.
+  if iptables -S INPUT 2>/dev/null | grep -q "icmp-host-prohibited"; then
+    echo "→ Oracle-Firewallregel gefunden: gebe 80 und 443 direkt in iptables frei."
+    for port in 80 443; do
+      iptables -C INPUT -p tcp --dport "$port" -m state --state NEW -j ACCEPT 2>/dev/null ||
+        iptables -I INPUT 1 -p tcp --dport "$port" -m state --state NEW -j ACCEPT
+    done
+    iptables -C INPUT -p udp --dport 443 -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -p udp --dport 443 -j ACCEPT
+    if command -v netfilter-persistent >/dev/null; then netfilter-persistent save; fi
+  fi
+  echo "Oracle Cloud: zusätzlich in der Oracle-Konsole die Ports 80 und 443 in der Security List freigeben (siehe README)."
 elif [[ "$MODUS" == "caddy" ]]; then
   schritt "3/4 Firewall einrichten (firewalld: nur SSH, 80, 443)"
   dnf install -y firewalld
