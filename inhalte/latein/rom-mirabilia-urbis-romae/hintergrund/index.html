@@ -4,66 +4,120 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hintergrund – Rom: Mirabilia urbis Romae</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
+/* „Prepped“-Grundlage (docs/inhalt-design.md) */
 :root{
-  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
-  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e; --pi-soft:rgba(224,138,30,.13);
-  --good:#21894b; --good-soft:rgba(33,137,75,.12);
-  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
-  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --paper:#f2f2ec; --grid:transparent; --ink:#111111; --muted:#55554f; --card:#ffffff; --line:#e4e4de;
+  --accent:#111111; --accent-soft:rgba(198,244,50,.55); --lime:#c6f432;
+  --pi:#d9431f; --pi-soft:rgba(255,90,54,.14); --pi-ink:#b2351a;
+  --good:#1e7a3c; --good-soft:rgba(30,122,60,.12); --warn:#c8341b; --warn-soft:rgba(200,52,27,.10);
+  --bad:var(--warn); --bad-soft:var(--warn-soft);
+  --lila:#6a3fbd; --lila-soft:rgba(106,63,189,.11); --tuerkis:#0b6f6f; --tuerkis-soft:rgba(11,111,111,.11);
+  --f-display:"Inter Tight","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
   --f-latein:"Literata",Georgia,"Times New Roman",serif;
+  --radius:20px; --radius-s:12px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
-  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
-  --good:#4cc283; --good-soft:rgba(76,194,131,.14); color-scheme:dark}}
+  --paper:#121211; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --pi-ink:#ff8a6b; --good:#6fd08c; --good-soft:rgba(111,208,140,.14);
+  --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14);
+  --lila:#bba0ff; --lila-soft:rgba(187,160,255,.15); --tuerkis:#5fd4d4; --tuerkis-soft:rgba(95,212,212,.13); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
-  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
-  --good:#4cc283; --good-soft:rgba(76,194,131,.14); color-scheme:dark}
+  --paper:#121211; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --pi-ink:#ff8a6b; --good:#6fd08c; --good-soft:rgba(111,208,140,.14);
+  --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14);
+  --lila:#bba0ff; --lila-soft:rgba(187,160,255,.15); --tuerkis:#5fd4d4; --tuerkis-soft:rgba(95,212,212,.13); color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.6;
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
-.wrap{max-width:860px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px));display:grid;gap:22px}
-h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
-h1{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.02em}
-h2{font-size:clamp(22px,4vw,28px)}
-h3{font-size:18px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:920px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-right,0px)) 80px max(16px,env(safe-area-inset-left,0px));display:grid;gap:24px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;color:var(--ink)}
+h1{font-size:clamp(34px,6vw,54px);font-weight:800;letter-spacing:-.04em;line-height:1.04}
+h2{font-size:clamp(24px,4vw,30px);font-weight:700;letter-spacing:-.02em;line-height:1.15}
+h3{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
 p{margin:0;max-width:68ch}
-.lead{color:var(--muted);font-size:18px;margin-top:8px}
-nav.toc{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding-block:8px;overflow-x:auto;white-space:nowrap}
-nav.toc a{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;padding:4px 10px;border-radius:999px}
-nav.toc a:hover{background:var(--accent-soft);color:var(--accent)}
-section{display:grid;gap:12px;scroll-margin-top:52px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:10px;min-width:0}
-.kap{font-family:var(--f-mono);font-size:13px;font-weight:700;color:var(--accent)}
-ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
-i[lang=la],.la{font-family:var(--f-latein)}
-.merke{border-left:4px solid var(--pi);background:var(--pi-soft);border-radius:10px;padding:10px 14px}
+b,strong{font-weight:600}
+header{display:grid;gap:12px}
+.kicker{margin:0;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);line-height:1.4}
+.lead{color:var(--muted);font-size:18px;line-height:1.55;max-width:60ch}
+.leise{color:var(--muted)} .klein{font-size:14px} .mono{font-family:var(--f-mono)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;display:grid;gap:12px;min-width:0}
+.reihe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+[hidden]{display:none!important}
+a{color:var(--ink);text-underline-offset:3px}
+/* Knöpfe: Primär = Tinte, .geist = Zweitknopf */
+button{font:inherit;font-size:15px;font-weight:600;line-height:1.25;border-radius:var(--radius-s);padding:10px 18px;min-height:44px;cursor:pointer;
+  border:1px solid var(--ink);background:var(--ink);color:var(--card);transition:background-color .15s,border-color .15s,color .15s,opacity .15s}
+button:hover{opacity:.86}
+button.geist{background:transparent;color:var(--ink);border-color:var(--line)}
+button.geist:hover{border-color:var(--ink);opacity:1}
+button:disabled,button:disabled:hover{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+/* Eingabefelder */
+textarea,input[type=text],select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-s);padding:10px 12px}
+textarea:focus,input[type=text]:focus,select:focus{outline:3px solid var(--accent-soft);outline-offset:0;border-color:var(--ink)}
+::placeholder{color:var(--muted);opacity:1}
+/* Tabellen */
 table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:13px;color:var(--muted)}
-.tabelle{overflow-x:auto}
-details.aufgabe{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-details.aufgabe summary{cursor:pointer;font-weight:700}
-details.aufgabe summary .seite{font-family:var(--f-mono);font-size:12px;color:var(--accent);margin-right:6px}
-details.aufgabe .loesung{margin-top:10px;display:grid;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
+th,td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-display);font-weight:700;font-size:14px;color:var(--muted)}
+tbody tr:last-child td{border-bottom:0}
+.tabelle{overflow-x:auto;min-width:0}
+footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
+/* Erklärseite: Inhaltsverzeichnis, Abschnitte, Merke-Kästen, Aufgaben mit Lösung */
+.wrap{max-width:900px}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);display:flex;gap:20px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding:0 2px}
+nav.toc::-webkit-scrollbar{display:none}
+nav.toc a{flex:none;display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:500;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav.toc a:hover,nav.toc a:focus-visible,nav.toc a.aktiv{color:var(--ink);border-bottom-color:var(--ink)}
+section{display:grid;gap:14px;scroll-margin-top:60px;min-width:0}
+.kap{display:inline-block;vertical-align:middle;background:var(--lime);color:#111;border-radius:999px;padding:4px 10px;font-family:var(--f-body);font-size:13px;font-weight:700;letter-spacing:0;line-height:1.3}
+h2 .kap{margin-left:6px;position:relative;top:-3px}
+ul,ol{margin:0;padding-left:1.3em;display:grid;gap:6px}
+li::marker{color:var(--muted)}
+i[lang=la],.la{font-family:var(--f-latein)}
+.merke{background:var(--accent-soft);border-radius:var(--radius-s);padding:16px 18px;display:grid;gap:8px}
+.merke > b:first-child{font-family:var(--f-display);font-weight:700;font-size:17px;letter-spacing:-.01em}
+.panel > p > b:first-child{font-family:var(--f-display);font-weight:700}
+.zitat{font-family:var(--f-latein);background:var(--paper);border-radius:var(--radius-s);padding:12px 16px;margin:0}
+.zitat small{font-family:var(--f-body);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.steckbrief{display:grid;grid-template-columns:max-content 1fr;gap:0 18px;margin:0}
+.steckbrief dt{font-family:var(--f-display);font-weight:700;padding:10px 0;border-bottom:1px solid var(--line)}
+.steckbrief dd{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
+.steckbrief dt:last-of-type,.steckbrief dd:last-of-type{border-bottom:0}
+@media (max-width:520px){.steckbrief{grid-template-columns:1fr}.steckbrief dt{border-bottom:0;padding-bottom:0}.steckbrief dd{padding-top:2px}.steckbrief dt:last-of-type{border-bottom:0}}
+/* Aufgabe mit aufklappbarer Lösung */
+details.aufgabe{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:0 22px}
+details.aufgabe summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:12px;align-items:center;padding:16px 0;min-height:44px}
+details.aufgabe summary::-webkit-details-marker{display:none}
+details.aufgabe summary::after{content:"+";margin-left:auto;font-family:var(--f-display);font-size:24px;font-weight:600;line-height:1;flex:none}
+details.aufgabe[open] summary::after{content:"−"}
+details.aufgabe[open]{padding-bottom:20px}
+details.aufgabe summary .seite{flex:none;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-right:0}
+details.aufgabe .loesung{margin-top:0;display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:520px){
+  .panel{padding:16px}
+  .merke{padding:14px}
+  details.aufgabe{padding:0 16px}
+  details.aufgabe summary{align-items:flex-start;flex-wrap:wrap;gap:4px 12px}
+  details.aufgabe summary .seite{width:100%}
+  details.aufgabe summary::after{position:absolute;right:16px}
+  details.aufgabe summary{position:relative;padding-right:28px}
+}
+.wrap{counter-reset:abschnitt}
+section > h2::before{counter-increment:abschnitt;content:counter(abschnitt) " · "}
 .leise{color:var(--muted);font-size:15px}
-.zitat{font-family:var(--f-latein);background:var(--accent-soft);border-radius:10px;padding:10px 14px;margin:0}
-.zitat small{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
-.steckbrief{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
-.steckbrief dt{font-weight:700}
-.steckbrief dd{margin:0}
-@media (max-width:520px){.steckbrief{grid-template-columns:1fr}.steckbrief dd{margin-bottom:6px}}
-footer{color:var(--muted);font-size:14px}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
+  <p class="kicker">Latein · Hintergrundwissen · Mirabilia</p>
   <h1>Rom: Mirabilia urbis Romae</h1>
   <p class="lead">Wer über die „Wunder der Stadt Rom“ geschrieben hat, was Pantheon und Engelsburg so besonders macht und die Aufgaben zu T1 (Gregorius), T2 (Petrarca) und T11 (Engelsburg) mit Lösungsvorschlägen.</p>
 </header>

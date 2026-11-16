@@ -181,6 +181,40 @@ export const tutorFreischaltung = pgTable("tutor_freischaltung", {
   aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
 });
 
+/**
+ * Einwilligung in den KI-Tutor (Übermittlung der Fragen an den KI-Anbieter, derzeit in den USA).
+ * Ohne Eintrag (oder mit älterer Version) fragt der Tutor vor der ersten Frage nach.
+ * Widerruf = Eintrag löschen (unter „Mein Konto“).
+ */
+export const kiEinwilligung = pgTable("ki_einwilligung", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  version: text("version").notNull(),
+  erteiltAm: zeit("erteilt_am").notNull().defaultNow(),
+});
+
+/**
+ * Anfragen von der öffentlichen Startseite („Als Schule anfragen“).
+ * Werden 12 Monate nach dem Eingang automatisch gelöscht (lib/aufraeumen.ts).
+ */
+export const schulAnfrage = pgTable(
+  "schul_anfrage",
+  {
+    id: serial("id").primaryKey(),
+    schule: text("schule").notNull(),
+    ort: text("ort").notNull().default(""),
+    name: text("name").notNull(),
+    rolle: text("rolle").notNull(),
+    email: text("email").notNull(),
+    nachricht: text("nachricht").notNull().default(""),
+    // "neu" | "in Kontakt" | "erledigt"
+    status: text("status").notNull().default("neu"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("schul_anfrage_erstellt_idx").on(t.erstelltAm)],
+);
+
 /** Fehlgeschlagene Logins pro Benutzername (zusätzlicher Schutz gegen Passwort-Raten). */
 export const loginFehlversuch = pgTable(
   "login_fehlversuch",
@@ -250,7 +284,7 @@ export const wunschStimme = pgTable(
 
 /**
  * Gespeicherte Tutor-Gespräche. Jede Person sieht nur ihre eigenen (auch der Admin sieht fremde nicht).
- * Werden nach 6 Monaten ohne neue Nachricht automatisch gelöscht, und mit dem Account sowieso.
+ * Werden nach der im Admin eingestellten Frist ohne neue Nachricht automatisch gelöscht (lib/aufraeumen.ts), und mit dem Account sowieso.
  * bereich = "fach/thema/bereich", wo das Gespräch begonnen hat.
  */
 export const tutorChat = pgTable(

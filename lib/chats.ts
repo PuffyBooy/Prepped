@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, like, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, like, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { tutorChat, tutorNachricht } from "@/lib/db/schema";
 
@@ -8,8 +8,6 @@ import { tutorChat, tutorNachricht } from "@/lib/db/schema";
  * nur Gespräche dieser Person. Fotos werden nie gespeichert, nur der Vermerk „mit Foto“.
  */
 
-/** Nach so vielen Tagen ohne neue Nachricht wird ein Gespräch gelöscht. */
-export const CHAT_AUFBEWAHRUNG_TAGE = 180;
 
 export type ChatKurz = { id: number; bereich: string; titel: string; aktualisiertAm: Date; anzahl: number };
 export type ChatNachricht = { rolle: "user" | "assistant"; text: string; mitFoto: boolean };
@@ -30,8 +28,7 @@ export async function eigenerChat(userId: string, chatId: number): Promise<numbe
 }
 
 export async function chatAnlegen(userId: string, bereich: string, ersteFrage: string): Promise<number> {
-  // Bei der Gelegenheit alte Gespräche aller Personen aufräumen (schnell dank Index)
-  await db.delete(tutorChat).where(lt(tutorChat.aktualisiertAm, sql`now() - make_interval(days => ${CHAT_AUFBEWAHRUNG_TAGE})`));
+  // Alte Gespräche löscht lib/aufraeumen.ts (Frist im Admin einstellbar)
   const [neu] = await db.insert(tutorChat).values({ userId, bereich, titel: chatTitel(ersteFrage) }).returning({ id: tutorChat.id });
   return neu.id;
 }

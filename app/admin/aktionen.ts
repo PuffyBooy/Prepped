@@ -11,7 +11,18 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { pruefung, themaSichtbarkeit, wunsch } from "@/lib/db/schema";
-import { bonusHeuteGeben, eigenesLimitSetzen, klassenCodeSetzen, tageslimitSetzen } from "@/lib/einstellungen";
+import { ANFRAGE_STATUS, anfrageLoeschen, anfrageStatusSetzen } from "@/lib/anfragen";
+import { datenAufraeumen } from "@/lib/aufraeumen";
+import { betreiberSpeichern } from "@/lib/rechtliches";
+import {
+  bonusHeuteGeben,
+  CHAT_AUFBEWAHRUNG_MAX,
+  CHAT_AUFBEWAHRUNG_MIN,
+  chatAufbewahrungSetzen,
+  eigenesLimitSetzen,
+  klassenCodeSetzen,
+  tageslimitSetzen,
+} from "@/lib/einstellungen";
 import { faecherLesen } from "@/lib/inhalte";
 import { pruefungSchema } from "@/lib/pruefungen";
 import { adminPflicht } from "@/lib/session";
@@ -107,6 +118,17 @@ export async function tageslimitSpeichern(_vorher: Ergebnis | null, formular: Fo
   await tageslimitSetzen(geprueft.data);
   revalidatePath("/admin/einstellungen");
   return { ok: true, text: `Tageslimit ist jetzt ${geprueft.data} Fragen pro Person.` };
+}
+
+/** Löschfrist der Tutor-Chats; alte Gespräche werden gleich danach gelöscht. */
+export async function chatAufbewahrungSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await adminPflicht();
+  const geprueft = z.coerce.number().int().min(CHAT_AUFBEWAHRUNG_MIN).max(CHAT_AUFBEWAHRUNG_MAX).safeParse(formular.get("chattage"));
+  if (!geprueft.success) return { ok: false, text: `Bitte eine ganze Zahl von ${CHAT_AUFBEWAHRUNG_MIN} bis ${CHAT_AUFBEWAHRUNG_MAX} eingeben.` };
+  await chatAufbewahrungSetzen(geprueft.data);
+  await datenAufraeumen();
+  revalidatePath("/admin/einstellungen");
+  return { ok: true, text: `Tutor-Chats werden jetzt ${geprueft.data} Tage nach der letzten Nachricht gelöscht.` };
 }
 
 /** Eigenes Tutor-Tageslimit für eine Person (null = Klassen-Standard). */
@@ -222,4 +244,57 @@ export async function pruefungLoeschen(id: number): Promise<Ergebnis> {
   await db.delete(pruefung).where(eq(pruefung.id, id));
   revalidatePath("/", "layout");
   return { ok: true, text: "Gelöscht." };
+}
+
+/* ---------- Anfragen von Schulen ---------- */
+
+export async function anfrageStatusAendern(id: number, status: (typeof ANFRAGE_STATUS)[number]): Promise<void> {
+  await adminPflicht();
+  if (!Number.isInteger(id) || !ANFRAGE_STATUS.includes(status)) return;
+  await anfrageStatusSetzen(id, status);
+  revalidatePath("/admin/anfragen");
+}
+
+export async function anfrageEntfernen(id: number): Promise<void> {
+  await adminPflicht();
+  if (!Number.isInteger(id)) return;
+  await anfrageLoeschen(id);
+  revalidatePath("/admin/anfragen");
+}
+
+/* ---------- Impressum & Datenschutz ---------- */
+
+const rechtlichesSchema = z.object({
+  name: z.string().trim().max(160),
+  adresse: z.string().trim().max(300),
+  email: z.union([z.literal(""), z.string().trim().max(200).email()]),
+  beschreibung: z.string().trim().max(300),
+  hosting: z.string().trim().max(300),
+  kiRegion: z.enum(["", "eu"]),
+});
+
+export async function rechtlichesSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await adminPflicht();
+  const geprueft = rechtlichesSchema.safeParse({
+    name: formular.get("name") ?? "",
+    adresse: formular.get("adresse") ?? "",
+    email: String(formular.get("email") ?? "").trim(),
+    beschreibung: formular.get("beschreibung") ?? "",
+    hosting: formular.get("hosting") ?? "",
+    kiRegion: formular.get("kiRegion") ?? "",
+  });
+  if (!geprueft.success) return { ok: false, text: "Bitte prüfe die Angaben (z. B. die E-Mail-Adresse)." };
+  const d = geprueft.data;
+  await betreiberSpeichern({
+    name: d.name || null,
+    adresse: d.adresse || null,
+    email: d.email || null,
+    beschreibung: d.beschreibung || null,
+    hosting: d.hosting || null,
+    kiRegion: d.kiRegion || null,
+  });
+  revalidatePath("/admin/einstellungen");
+  revalidatePath("/impressum");
+  revalidatePath("/datenschutz");
+  return { ok: true, text: "Gespeichert. Impressum und Datenschutzerklärung zeigen jetzt diese Angaben." };
 }

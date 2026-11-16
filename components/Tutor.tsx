@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chatOeffnen, chatsZumThema } from "@/app/chats/aktionen";
+import { kiEinwilligen } from "@/app/konto/aktionen";
 import { lehrerFrageAusChat } from "@/app/fragen/aktionen";
 
 type Nachricht = { rolle: "user" | "assistant"; text: string; mitFoto?: boolean; vorschau?: string };
@@ -18,6 +19,12 @@ type Props = {
   eingerichtet: boolean;
   /** Gespräch, das gleich geöffnet werden soll (von der Seite „Meine Tutor-Chats“) */
   startChat?: number | null;
+  /** Hat die Person der Übermittlung an den KI-Anbieter zugestimmt? Sonst erst den Hinweis zeigen. */
+  einwilligung: boolean;
+  /** z. B. „Anthropic PBC, San Francisco, USA …“ (aus lib/rechtliches) */
+  kiAnbieter: string;
+  /** Nach so vielen Tagen werden Gespräche gelöscht */
+  chatTage: number;
 };
 
 const MAX_LAENGE = 2000;
@@ -50,7 +57,7 @@ async function fotoVerkleinern(datei: File): Promise<Foto> {
  * Gespräche werden am Server gespeichert (nur für dich sichtbar) und lassen sich später weiterführen.
  * Seiten im Rahmen (z. B. der Probetest) können per postMessage eine Frage schicken („Erklär mir den Fehler“).
  */
-export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null }: Props) {
+export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null, einwilligung, kiAnbieter, chatTage }: Props) {
   const themaId = bereichId.split("/").slice(0, 2).join("/");
   const sitzungsSchluessel = `tutor-chat:${bereichId}`;
   const [offen, setOffen] = useState(false);
@@ -63,15 +70,20 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   const [fehler, setFehler] = useState<string | null>(null);
   const [liste, setListe] = useState<ChatEintrag[] | null>(null);
   const [gemerkt, setGemerkt] = useState<Record<number, string>>({});
+  const [zugestimmt, setZugestimmt] = useState(einwilligung);
+  const [alterBestaetigt, setAlterBestaetigt] = useState(false);
+  const [stimmeZu, setStimmeZu] = useState(false);
+  // Frage, die vor der Zustimmung kam (z. B. „Erklär mir den Fehler“ aus dem Probetest) – wird danach gestellt
+  const ausstehendRef = useRef<string | null>(null);
   const verlaufRef = useRef<HTMLDivElement>(null);
   const eingabeRef = useRef<HTMLTextAreaElement>(null);
   const dateiRef = useRef<HTMLInputElement>(null);
   const abbruchRef = useRef<AbortController | null>(null);
   const geladenRef = useRef(false);
   // aktuelle Werte für den postMessage-Empfänger
-  const zustandRef = useRef({ verlauf, chatId, laeuft, uebrig });
+  const zustandRef = useRef({ verlauf, chatId, laeuft, uebrig, zugestimmt });
   useEffect(() => {
-    zustandRef.current = { verlauf, chatId, laeuft, uebrig };
+    zustandRef.current = { verlauf, chatId, laeuft, uebrig, zugestimmt };
   });
 
   const chatLaden = useCallback(
@@ -123,8 +135,13 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
 
   const fragen = useCallback(
     async (text?: string) => {
-      const { verlauf: v, chatId: id, laeuft: l, uebrig: u } = zustandRef.current;
+      const { verlauf: v, chatId: id, laeuft: l, uebrig: u, zugestimmt: ok } = zustandRef.current;
       const frage = (text ?? eingabe).trim() || (foto && text === undefined ? NUR_FOTO : "");
+      if (!ok) {
+        // Erst zustimmen; eine Frage von der Lernseite merken wir uns so lange
+        if (text !== undefined && frage) ausstehendRef.current = frage;
+        return;
+      }
       if (!frage || l || u <= 0) return;
       const mitFoto = text === undefined ? foto : null;
 
@@ -254,7 +271,23 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
     );
   }
 
-  const kannFragen = eingerichtet && uebrig > 0;
+  const kannFragen = eingerichtet && uebrig > 0 && zugestimmt;
+
+  async function zustimmen() {
+    setStimmeZu(true);
+    try {
+      await kiEinwilligen();
+      zustandRef.current = { ...zustandRef.current, zugestimmt: true };
+      setZugestimmt(true);
+      const offen = ausstehendRef.current;
+      ausstehendRef.current = null;
+      if (offen) void fragen(offen);
+    } catch {
+      setFehler("Das hat nicht geklappt. Bitte versuch es nochmal.");
+    } finally {
+      setStimmeZu(false);
+    }
+  }
 
   return (
     <section className="tutor-fenster" role="dialog" aria-label="KI-Tutor">
@@ -298,9 +331,9 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         ) : (
           <>
             <div className="hinweis blase system">
-              <b>Bitte keine persönlichen Daten eingeben</b> (Name, Adresse, Telefonnummer …), auch nicht auf Fotos. Deine Fragen gehen an
-              einen KI-Anbieter (Anthropic). Das Gespräch wird für dich gespeichert (nur du siehst es, nach 6 Monaten wird es gelöscht).
-              Die KI kann Fehler machen.
+              <b>Du schreibst mit einer KI, nicht mit einem Menschen.</b> Sie kann Fehler machen. Bitte keine persönlichen Daten eingeben
+              (Name, Adresse, Telefonnummer …), auch nicht auf Fotos. Das Gespräch wird für dich gespeichert (nur du siehst es) und nach{" "}
+              {chatTage} Tagen ohne neue Nachricht gelöscht.
             </div>
             {verlauf.length === 0 && (
               <div className="blase assistant">
@@ -354,6 +387,28 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
       >
         {!eingerichtet ? (
           <p className="meldung fehler">Der Tutor ist noch nicht eingerichtet.</p>
+        ) : !zugestimmt ? (
+          <div className="tutor-einwilligung">
+            <b>Bevor du loslegst</b>
+            <p className="klein">
+              Deine Fragen, der Gesprächsverlauf, mitgeschickte Fotos und der Text dieser Lernseite gehen an <b>{kiAnbieter}</b>, damit die KI
+              antworten kann. Dein Name wird nicht mitgeschickt.
+              {kiAnbieter.includes("USA")
+                ? " Die Daten werden in den USA verarbeitet, wo der Datenschutz nicht so streng ist wie in der EU (abgesichert mit EU-Standardvertragsklauseln). Laut Anbieter werden sie nicht zum Trainieren verwendet und nach spätestens 30 Tagen gelöscht."
+                : ""}{" "}
+              Du kannst die Zustimmung jederzeit unter „Mein Konto“ widerrufen.{" "}
+              <a href="/datenschutz" target="_blank" rel="noopener">
+                Mehr in der Datenschutzerklärung
+              </a>
+            </p>
+            <label className="haken klein">
+              <input type="checkbox" checked={alterBestaetigt} onChange={(e) => setAlterBestaetigt(e.target.checked)} />
+              Ich bin mindestens 14 Jahre alt, oder meine Eltern sind einverstanden.
+            </label>
+            <button type="button" className="knopf" disabled={!alterBestaetigt || stimmeZu} onClick={zustimmen}>
+              {stimmeZu ? "…" : "Einverstanden, Tutor nutzen"}
+            </button>
+          </div>
         ) : uebrig <= 0 ? (
           <p className="meldung fehler">Du hast heute alle {limit} Fragen verbraucht. Morgen geht es weiter!</p>
         ) : (

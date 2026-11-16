@@ -8,8 +8,7 @@
 	encode @komprimieren zstd gzip
 
 	header {
-		# Browser sollen die Seite immer nur über HTTPS aufrufen
-		Strict-Transport-Security "max-age=31536000"
+		# Sicherheits-Header (HSTS, CSP …) setzt die App selbst (next.config.ts), hier nur den Server-Namen entfernen
 		-Server
 	}
 

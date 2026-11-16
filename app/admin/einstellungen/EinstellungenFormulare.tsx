@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { klassenCodeSpeichern, tageslimitSpeichern, type Ergebnis } from "../aktionen";
+import { chatAufbewahrungSpeichern, klassenCodeSpeichern, tageslimitSpeichern, type Ergebnis } from "../aktionen";
 
 function Meldung({ e }: { e: Ergebnis | null }) {
   if (!e) return null;
@@ -11,9 +11,20 @@ function Meldung({ e }: { e: Ergebnis | null }) {
   );
 }
 
-export default function EinstellungenFormulare({ code, limit, standardLimit }: { code: string; limit: number; standardLimit: number }) {
+export default function EinstellungenFormulare({
+  code,
+  limit,
+  standardLimit,
+  chatTage,
+}: {
+  code: string;
+  limit: number;
+  standardLimit: number;
+  chatTage: number;
+}) {
   const [codeErgebnis, codeAktion, codeLaeuft] = useActionState(klassenCodeSpeichern, null);
   const [limitErgebnis, limitAktion, limitLaeuft] = useActionState(tageslimitSpeichern, null);
+  const [chatErgebnis, chatAktion, chatLaeuft] = useActionState(chatAufbewahrungSpeichern, null);
 
   return (
     <>
@@ -47,6 +58,22 @@ export default function EinstellungenFormulare({ code, limit, standardLimit }: {
         <Meldung e={limitErgebnis} />
         <button className="knopf" type="submit" disabled={limitLaeuft} style={{ justifySelf: "start" }}>
           Limit speichern
+        </button>
+      </form>
+
+      <form className="panel" action={chatAktion}>
+        <h2>Löschfrist für Tutor-Chats</h2>
+        <p className="leise">
+          Gespräche mit dem KI-Tutor werden so viele Tage nach der letzten Nachricht automatisch gelöscht. Kürzer ist datensparsamer. Die Zahl
+          steht auch in der Datenschutzerklärung und im Tutor-Fenster.
+        </p>
+        <div className="feld" style={{ maxWidth: 200 }}>
+          <label htmlFor="chattage">Tage</label>
+          <input className="eingabe mono" id="chattage" name="chattage" type="number" min={1} max={365} defaultValue={chatTage} required />
+        </div>
+        <Meldung e={chatErgebnis} />
+        <button className="knopf" type="submit" disabled={chatLaeuft} style={{ justifySelf: "start" }}>
+          Frist speichern
         </button>
       </form>
     </>

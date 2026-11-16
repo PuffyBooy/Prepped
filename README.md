@@ -3,6 +3,15 @@
 > Das Projekt hieß früher „SacreLernen“ und danach „Prepped“. Repository, Ordner (`~/SacreLernen`), Datenbank
 > und Container heißen technisch weiterhin so; nur der sichtbare Name der Seite ist „Prepped“.
 >
+> **Öffentliche Startseite:** Ohne Login zeigt `/` eine Startseite (was Prepped ist, Funktionen, Datenschutz, Fragen) mit
+> dem Formular „Als Schule anfragen“; Anfragen landen unter *Admin → Anfragen* und werden nach 12 Monaten gelöscht.
+>
+> **Datenschutz & Sicherheit:** Datenschutzerklärung (`/datenschutz`) und Impressum (`/impressum`) mit Angaben aus der
+> `.env` (`BETREIBER_*`, `HOSTING_ANBIETER`), Einwilligung vor dem ersten Tutor-Chat (Übermittlung an Anthropic, USA),
+> „Meine Daten herunterladen“ und „Konto löschen“ unter *Mein Konto*, einstellbare Löschfrist für Chats, Statistik nach
+> 30 Tagen ohne Personenbezug, keine externen Schriften/CDNs, strenge Sicherheits-Header (CSP). Server: `scripts/haerten.sh`
+> (automatische Sicherheitsupdates, fail2ban), Backups vom Heimserver abholen: `scripts/backup-abholen.sh`.
+>
 > **Aussehen:** Design „Prepped 1 · Checkliste“: Schwarz auf hellem Grau, Limettengrün als Markierung,
 > Schriften Inter Tight und Inter. Die Startseite zeigt die nächste Prüfung als Checkliste zum Abhaken
 > (gespeichert nur im Browser). Die Inhaltsseiten bekommen die Farben automatisch über
@@ -33,7 +42,7 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
   Tipps, Musterübersetzung, „Tutor: prüf meine Übersetzung“ und ein Satzglied-Quiz. Die Vokabeln
   der Texte stehen im Karteikasten. Neue Texte: siehe NEUES-THEMA.md.
 - **Mathematik:** Stoff, Lernkarten, Übungen mit Zufallsaufgaben (Eingabe von Termen, Lösungsweg
-  Schritt für Schritt) und Probetest; Formeln werden mit KaTeX gesetzt (von cdn.jsdelivr.net geladen).
+  Schritt für Schritt) und Probetest; Formeln werden mit KaTeX gesetzt (selbst ausgeliefert, kein CDN).
 - **Latein: Übungen zur Schularbeit:** Arbeitsblätter mit Lösungen, Syntax-Training (HS/GS/sK),
   Verbformen und Partizipien zum Ausfüllen mit Prüfen-Knopf und ein Probetest im Schularbeits-Stil.
 - **Formelsammlung** pro Fach (oben im Fach als Knopf 📐), **Lernkarten mit Karteikasten**
@@ -142,6 +151,12 @@ Bei [DuckDNS](https://www.duckdns.org) bekommst du kostenlos eine Adresse wie
 
 Fertig, die Domain zeigt jetzt auf deinen Server. Du kannst Schritt 1 überspringen.
 Bei `install.sh` gibst du dann `sacrelernen.duckdns.org` als Domain an.
+
+> **Oracle Cloud (Gratis-Server):** Ubuntu und Oracle Linux gehen beide; `install.sh` und `haerten.sh` erkennen das
+> System selbst (apt/ufw bzw. dnf/firewalld/dnf-automatic, fail2ban aus EPEL). Zusätzlich in der Oracle-Konsole unter
+> *Networking → Virtual Cloud Networks → Security Lists* TCP 80 und 443 freigeben. Benutzer zum Einloggen:
+> `ubuntu` (Ubuntu) bzw. `opc` (Oracle Linux). Nur auf Ubuntu-Images von Oracle zusätzlich die internen iptables-Regeln öffnen:
+> `sudo iptables -I INPUT 6 -p tcp -m multiport --dports 80,443 -j ACCEPT && sudo netfilter-persistent save`
 
 ### Schritt 1: Domain auf die Server-IP zeigen lassen
 

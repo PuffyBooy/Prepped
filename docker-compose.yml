@@ -65,7 +65,8 @@ services:
     environment:
       DOMAIN: ${DOMAIN}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # ",z" ist für Oracle Linux/RHEL mit SELinux nötig (sonst darf Caddy die Datei nicht lesen); auf Ubuntu ohne Wirkung
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
       - caddy-daten:/data
       - caddy-config:/config
 

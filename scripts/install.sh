@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # =====================================================================
-# install.sh – richtet einen Ubuntu-Server für Prepped ein.
+# install.sh – richtet einen Server für Prepped ein.
+# Läuft auf Ubuntu/Debian (apt) und auf Oracle Linux / RHEL / Rocky / Alma (dnf).
 #
 # Es gibt zwei Fälle, die das Skript selbst erkennt:
 #
@@ -10,7 +11,7 @@
 #        (danach: sudo bash scripts/nginx-einrichten.sh).
 #
 #   B) Frischer Server ohne Webserver
-#      → System-Updates, Firewall (ufw: nur 22, 80, 443 offen) und der eingebaute
+#      → System-Updates, Firewall (ufw bzw. firewalld: nur 22, 80, 443 offen) und der eingebaute
 #        Webserver Caddy mit automatischem HTTPS.
 #
 # In beiden Fällen: Docker installieren (falls noch nicht da) und die Datei .env
@@ -33,6 +34,16 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 schritt() { echo; echo "==> $*"; }
+
+# Welches Linux? apt (Ubuntu/Debian) oder dnf (Oracle Linux, RHEL, Rocky, Alma, Fedora)
+# shellcheck disable=SC1091
+. /etc/os-release
+case " ${ID:-} ${ID_LIKE:-} " in
+  *" ubuntu "*|*" debian "*) FAMILIE="apt" ;;
+  *" ol "*|*" rhel "*|*" fedora "*|*" centos "*|*" rocky "*|*" almalinux "*) FAMILIE="dnf" ;;
+  *) echo "Dieses Linux (${PRETTY_NAME:-unbekannt}) wird nicht unterstützt. Bitte Ubuntu oder Oracle Linux verwenden."; exit 1 ;;
+esac
+echo "System: ${PRETTY_NAME:-$ID} (Paketverwaltung: $FAMILIE)"
 port_belegt() { ss -tlnH "( sport = :$1 )" 2>/dev/null | grep -q .; }
 
 # ---------------------------------------------------------------------
@@ -57,28 +68,38 @@ read -r -p "Weiter? [J/n] " antwort
 
 # ---------------------------------------------------------------------
 schritt "1/4 Grundprogramme installieren"
-export DEBIAN_FRONTEND=noninteractive
-apt-get update
-if [[ "$MODUS" == "caddy" ]]; then
-  apt-get upgrade -y
+if [[ "$FAMILIE" == "apt" ]]; then
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update
+  if [[ "$MODUS" == "caddy" ]]; then
+    apt-get upgrade -y
+  fi
+  apt-get install -y ca-certificates curl git openssl
+else
+  if [[ "$MODUS" == "caddy" ]]; then
+    dnf upgrade -y
+  fi
+  dnf install -y ca-certificates curl git openssl dnf-plugins-core
 fi
-apt-get install -y ca-certificates curl git openssl
 
 # ---------------------------------------------------------------------
 schritt "2/4 Docker installieren"
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
   echo "Docker ist schon installiert: $(docker --version)"
-else
+elif [[ "$FAMILIE" == "apt" ]]; then
   # Offizielle Anleitung: https://docs.docker.com/engine/install/ubuntu/
   install -m 0755 -d /etc/apt/keyrings
   curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
   chmod a+r /etc/apt/keyrings/docker.asc
-  # shellcheck disable=SC1091
-  . /etc/os-release
   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${UBUNTU_CODENAME:-$VERSION_CODENAME} stable" \
     > /etc/apt/sources.list.d/docker.list
   apt-get update
   apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+else
+  # Oracle Linux/RHEL: das offizielle Docker-Repository für RHEL-artige Systeme.
+  # Podman/Buildah bringt Oracle Linux schon mit – die stören Docker, darum --allowerasing.
+  dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+  dnf install -y --allowerasing docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 fi
 systemctl enable --now docker
 
@@ -90,7 +111,7 @@ if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != "root" ]]; then
 fi
 
 # ---------------------------------------------------------------------
-if [[ "$MODUS" == "caddy" ]]; then
+if [[ "$MODUS" == "caddy" && "$FAMILIE" == "apt" ]]; then
   schritt "3/4 Firewall einrichten (nur 22, 80, 443)"
   apt-get install -y ufw
   ufw default deny incoming
@@ -101,6 +122,16 @@ if [[ "$MODUS" == "caddy" ]]; then
   ufw allow 443/udp   # HTTPS über HTTP/3
   ufw --force enable
   ufw status verbose
+elif [[ "$MODUS" == "caddy" ]]; then
+  schritt "3/4 Firewall einrichten (firewalld: nur SSH, 80, 443)"
+  dnf install -y firewalld
+  systemctl enable --now firewalld
+  firewall-cmd --permanent --add-service=ssh
+  firewall-cmd --permanent --add-service=http
+  firewall-cmd --permanent --add-service=https
+  firewall-cmd --permanent --add-port=443/udp
+  firewall-cmd --reload
+  firewall-cmd --list-all
 else
   schritt "3/4 Firewall: bleibt unverändert"
   echo "Die App ist nur über 127.0.0.1 erreichbar, dafür muss an der Firewall nichts geändert werden."
@@ -182,6 +213,11 @@ ENV
   echo ".env wurde angelegt (nur für dich lesbar)."
 fi
 
+# ---------------------------------------------------------------------
+echo
+echo "==> Server absichern (Sicherheitsupdates, fail2ban)"
+bash "$PROJEKT/scripts/haerten.sh"
+
 echo
 echo "Fertig! Nächste Schritte:"
 echo "  1. Prüfen, dass die Domain auf die IP dieses Servers zeigt:  getent hosts <deine-domain>"
@@ -195,4 +231,5 @@ else
   echo "  3. Seite starten:            bash scripts/deploy.sh"
   echo "  4. Admin-Account anlegen:    bash scripts/create-admin.sh"
 fi
-echo "  Danach: tägliches Backup einrichten (README, Abschnitt Backup)"
+echo "  Danach: tägliches Backup einrichten und vom Heimserver abholen lassen (README, Abschnitt Backup)"
+echo "  Und: BETREIBER_NAME, BETREIBER_ADRESSE, BETREIBER_EMAIL, HOSTING_ANBIETER in die .env (Impressum/Datenschutz)"

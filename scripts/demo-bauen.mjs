@@ -75,8 +75,10 @@ async function sammeln(basis, nurDemo, faecher) {
         const htmlPfad = path.join(ZIEL, "inhalte", fachSlug, themaSlug, bereichSlug, "index.html");
         const html = await readFile(htmlPfad, "utf8");
         const link = '<link rel="stylesheet" href="../../../../prepped-inhalt.css">';
-        const ende = html.search(/<\/head\s*>/i);
-        await writeFile(htmlPfad, ende >= 0 ? html.slice(0, ende) + link + html.slice(ende) : link + html);
+        // Selbst ausgelieferte Schriften und KaTeX: in der App unter /fonts und /katex, in der Demo relativ
+        const relativ = html.replaceAll('"/fonts/', '"../../../../fonts/').replaceAll('"/katex/', '"../../../../katex/');
+        const ende = relativ.search(/<\/head\s*>/i);
+        await writeFile(htmlPfad, ende >= 0 ? relativ.slice(0, ende) + link + relativ.slice(ende) : link + relativ);
         bereiche.push({
           id: `${fachSlug}/${themaSlug}/${bereichSlug}`,
           slug: bereichSlug,
@@ -131,6 +133,8 @@ async function main() {
   for (const datei of ["index.html", "demo.js", "demo.css"]) await cp(path.join(PROJEKT, "demo", datei), path.join(ZIEL, datei));
   await cp(path.join(PROJEKT, "app", "globals.css"), path.join(ZIEL, "globals.css"));
   await cp(path.join(PROJEKT, "public", "prepped-inhalt.css"), path.join(ZIEL, "prepped-inhalt.css"));
+  await cp(path.join(PROJEKT, "public", "fonts"), path.join(ZIEL, "fonts"), { recursive: true });
+  await cp(path.join(PROJEKT, "public", "katex"), path.join(ZIEL, "katex"), { recursive: true });
   // GitHub Pages: keine Jekyll-Verarbeitung
   await writeFile(path.join(ZIEL, ".nojekyll"), "");
 
