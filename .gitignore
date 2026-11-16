@@ -46,3 +46,6 @@ next-env.d.ts
 
 # Gebaute Demo (wird von GitHub Actions erzeugt)
 /demo-dist/
+
+# Automatisches Update am Server (Sperre, zuletzt fehlgeschlagener Stand)
+/.auto-update*
