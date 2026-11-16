@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // gebaute Klick-Demo
     "demo-dist/**",
+    // fertig gebaute Fremd-Bibliothek (KaTeX), nicht unser Code
+    "public/katex/**",
   ]),
 ]);
 

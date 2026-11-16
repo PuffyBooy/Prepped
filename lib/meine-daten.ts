@@ -4,7 +4,13 @@ import path from "node:path";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
+  abgabe,
+  abgabeFrage,
+  abgabeKommentar,
+  aufgabenblatt,
   kiEinwilligung,
+  klasse,
+  klassenMitglied,
   lehrerFrage,
   mitschrift,
   seitenaufruf,
@@ -71,6 +77,26 @@ export async function meineDatenSammeln(userId: string) {
     wuensche: await db.select().from(wunsch).where(eq(wunsch.userId, userId)),
     wunschStimmen: await db.select().from(wunschStimme).where(eq(wunschStimme.userId, userId)),
     fragenAnLehrkraft: await db.select().from(lehrerFrage).where(eq(lehrerFrage.userId, userId)),
+    klassen: await db
+      .select({ klasse: klasse.name, schuljahr: klasse.schuljahr, rolle: klassenMitglied.rolle, seit: klassenMitglied.erstelltAm })
+      .from(klassenMitglied)
+      .innerJoin(klasse, eq(klasse.id, klassenMitglied.klasseId))
+      .where(eq(klassenMitglied.userId, userId)),
+    abgaben: await db
+      .select({ blatt: aufgabenblatt.titel, beispiel: abgabe.beispiel, verspaetet: abgabe.verspaetet, erledigtAm: abgabe.erledigtAm })
+      .from(abgabe)
+      .innerJoin(aufgabenblatt, eq(aufgabenblatt.id, abgabe.blattId))
+      .where(eq(abgabe.userId, userId)),
+    abgabeFragen: await db
+      .select({ blatt: aufgabenblatt.titel, beispiel: abgabeFrage.beispiel, text: abgabeFrage.text, beantwortet: abgabeFrage.beantwortet })
+      .from(abgabeFrage)
+      .innerJoin(aufgabenblatt, eq(aufgabenblatt.id, abgabeFrage.blattId))
+      .where(eq(abgabeFrage.userId, userId)),
+    abgabeKommentare: await db
+      .select({ blatt: aufgabenblatt.titel, text: abgabeKommentar.text, aktualisiertAm: abgabeKommentar.aktualisiertAm })
+      .from(abgabeKommentar)
+      .innerJoin(aufgabenblatt, eq(aufgabenblatt.id, abgabeKommentar.blattId))
+      .where(eq(abgabeKommentar.userId, userId)),
     mitschriften: (await db.select().from(mitschrift).where(eq(mitschrift.userId, userId))).map((m) => ({
       dateiname: m.dateiname,
       fach: m.fach,
@@ -84,7 +110,7 @@ export async function meineDatenSammeln(userId: string) {
 
 /**
  * Konto vollständig löschen (Art. 17 DSGVO): eigene Wünsche, Fragen und Mitschriften (samt Dateien) weg,
- * dann der Account selbst – Sitzungen, Chats, Stimmen usw. gehen per „cascade“ mit.
+ * dann der Account selbst – Sitzungen, Chats, Stimmen, Klassen-Mitgliedschaften und Abgaben gehen per „cascade“ mit.
  * Seitenaufrufe und gezählte Tutor-Fragen bleiben nur ohne Personenbezug für die Statistik.
  */
 export async function kontoLoeschen(userId: string) {

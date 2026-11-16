@@ -109,6 +109,18 @@ export default async function DatenschutzSeite() {
                 <td>bis sie erledigt und gelöscht werden oder du dein Konto löschst</td>
               </tr>
               <tr>
+                <td>Klassen: in welcher Klasse du bist (Schüler oder Lehrkraft), ob die Lehrkraft deinen Account angelegt hat</td>
+                <td>Aufgabenblätter der richtigen Klasse zeigen</td>
+                <td>Art. 6 Abs. 1 lit. b DSGVO, an Schulen lit. e i. V. m. dem Schulrecht</td>
+                <td>bis du aus der Klasse genommen wirst, die Klasse gelöscht wird oder du dein Konto löschst</td>
+              </tr>
+              <tr>
+                <td>Abgaben: welche Beispiele eines Aufgabenblatts du abgehakt hast (mit Zeitpunkt, „verspätet“), deine Fragen und Kommentare dazu</td>
+                <td>Überblick für dich und deine Lehrkraft, wer welche Beispiele hat und wo es Fragen gibt</td>
+                <td>Art. 6 Abs. 1 lit. b DSGVO, an Schulen lit. e i. V. m. dem Schulrecht</td>
+                <td>bis das Blatt oder die Klasse gelöscht wird, du aus der Klasse genommen wirst oder dein Konto löschst</td>
+              </tr>
+              <tr>
                 <td>Einwilligung in den KI-Tutor (Zeitpunkt, Fassung)</td>
                 <td>nachweisen, dass du eingewilligt hast</td>
                 <td>Art. 6 Abs. 1 lit. c DSGVO i. V. m. Art. 7 Abs. 1 DSGVO</td>
@@ -131,7 +143,9 @@ export default async function DatenschutzSeite() {
         </div>
         <p className="leise klein">
           Wer was sieht: Deine Tutor-Gespräche siehst nur du, auch der Admin nicht. Der Admin sieht Benutzernamen, Login-Zeitpunkte, die Zahl der
-          Seitenaufrufe und Tutor-Fragen, Wünsche, Fragen an die Lehrkraft und hochgeladene Mitschriften.
+          Seitenaufrufe und Tutor-Fragen, Wünsche, Fragen an die Lehrkraft und hochgeladene Mitschriften. Deine Lehrkraft sieht in ihren
+          Klassen deinen Benutzernamen, den letzten Login und deine Abgaben, Fragen und Kommentare zu ihren Aufgabenblättern, aber nicht
+          deine Tutor-Gespräche.
         </p>
       </section>
 

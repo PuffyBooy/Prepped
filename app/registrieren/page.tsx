@@ -15,7 +15,7 @@ export default async function RegistrierenSeite() {
           <span className="tag">Neu hier?</span>
           <h1>Registrieren</h1>
           <p className="leise">
-            Du brauchst einen Klassen-Code. Den bekommst du vom Admin.{" "}
+            Du brauchst einen Klassen-Code. Den bekommst du von deiner Lehrkraft oder vom Admin.{" "}
             <Link href="/login">Schon registriert? Zum Login</Link>
           </p>
         </div>

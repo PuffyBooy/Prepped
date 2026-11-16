@@ -29,3 +29,25 @@ export function datumMitZeit(wert: Date | string | null | undefined): string {
     minute: "2-digit",
   });
 }
+
+/** Versatz der Wiener Zeit gegenüber UTC zu einem Zeitpunkt (in ms, z. B. +1 h im Winter). */
+function wienVersatz(ms: number) {
+  const s = new Date(ms).toLocaleString("sv-SE", { timeZone: ZEITZONE }).replace(" ", "T");
+  return Date.parse(`${s}Z`) - ms;
+}
+
+/** Eingabe aus <input type="datetime-local"> ("2026-11-20T23:59", gemeint in Wien) → Date. */
+export function wienZuDate(lokal: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(lokal);
+  if (!m) return null;
+  const alsUtc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  // zweimal, damit es auch an den Tagen der Zeitumstellung stimmt
+  const t = alsUtc - wienVersatz(alsUtc - wienVersatz(alsUtc));
+  return Number.isNaN(t) ? null : new Date(t);
+}
+
+/** Date → Wert für <input type="datetime-local"> in Wiener Zeit. */
+export function dateZuWienEingabe(d: Date | null | undefined): string {
+  if (!d) return "";
+  return d.toLocaleString("sv-SE", { timeZone: ZEITZONE }).replace(" ", "T").slice(0, 16);
+}

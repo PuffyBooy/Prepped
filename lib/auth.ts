@@ -5,7 +5,7 @@
  * - Login mit Benutzername + Passwort (username-Plugin)
  * - Passwörter werden mit argon2id gehasht (nie im Klartext gespeichert)
  * - Sessions liegen in der Datenbank, der Browser bekommt nur ein httpOnly-Cookie
- * - Rollen "mitglied" und "admin", Sperren von Nutzern (admin-Plugin)
+ * - Rollen "mitglied", "lehrkraft" und "admin", Sperren von Nutzern (admin-Plugin)
  * - Login-Limit gegen Brute Force: pro IP-Adresse UND pro Benutzername
  */
 import "server-only";
@@ -143,7 +143,7 @@ export const auth = betterAuth({
     admin({
       defaultRole: "mitglied",
       adminRoles: ["admin"],
-      roles: { admin: adminAc, mitglied: userAc },
+      roles: { admin: adminAc, lehrkraft: userAc, mitglied: userAc },
       bannedUserMessage: "Dein Account ist gesperrt. Wende dich an den Admin.",
     }),
     // muss das letzte Plugin sein: setzt Cookies auch aus Server-Funktionen

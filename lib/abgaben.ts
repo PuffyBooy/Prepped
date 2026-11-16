@@ -1,0 +1,288 @@
+import "server-only";
+import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { abgabe, abgabeFrage, abgabeKommentar, aufgabenblatt, klasse, klassenMitglied, user } from "@/lib/db/schema";
+import { aufgabenZerlegen, noetigeAnzahl, type Beispiel } from "@/lib/aufgaben-parser";
+
+/**
+ * Aufgabenblätter und Abgaben ("Hausübung abhaken").
+ * Schüler haken ab, welche Beispiele sie gerechnet haben, und können zu einem Beispiel eine Frage stellen.
+ * Die Lehrkraft der Klasse sieht, wer wie viel hat, und die Fragen gesammelt.
+ * Rechte werden in den Server-Funktionen geprüft (darfKlasse bzw. istSchuelerDerKlasse).
+ */
+
+export type Blatt = typeof aufgabenblatt.$inferSelect;
+export type BlattDaten = { titel: string; eingabe: string; frist: Date | null; nachFrist: "verspaetet" | "sperren"; schwelle: number };
+export type Stand = { erledigt: number; noetig: number; gesamt: number; erfuellt: boolean };
+
+export const MAX_FRAGE = 500;
+export const MAX_KOMMENTAR = 1000;
+
+export function standBerechnen(erledigt: number, gesamt: number, schwelle: number): Stand {
+  const noetig = noetigeAnzahl(gesamt, schwelle);
+  return { erledigt, noetig, gesamt, erfuellt: erledigt >= noetig };
+}
+
+/** Ist die Frist vorbei? */
+export function fristVorbei(blatt: Pick<Blatt, "frist">, jetzt = new Date()) {
+  return Boolean(blatt.frist && jetzt > blatt.frist);
+}
+
+/** Darf man (noch) abhaken? Nach der Frist nur, wenn die Lehrkraft "verspätet erlauben" gewählt hat. */
+export function abhakenErlaubt(blatt: Pick<Blatt, "frist" | "nachFrist">, jetzt = new Date()) {
+  return !fristVorbei(blatt, jetzt) || blatt.nachFrist !== "sperren";
+}
+
+function beispieleAus(eingabe: string): { beispiele: Beispiel[]; fehler?: string } {
+  const z = aufgabenZerlegen(eingabe);
+  if (!z.beispiele.length) return { beispiele: [], fehler: "In der Eingabe wurde kein Beispiel erkannt (z. B. „2.16a-d 2.18 3.1-3.4“)." };
+  if (z.unbekannt.length) return { beispiele: [], fehler: `Nicht verstanden: „${z.unbekannt.slice(0, 5).join("“, „")}“.` };
+  return { beispiele: z.beispiele };
+}
+
+export async function blattAnlegen(klasseId: number, von: string, d: BlattDaten): Promise<{ ok: true; id: number } | { ok: false; text: string }> {
+  const { beispiele, fehler } = beispieleAus(d.eingabe);
+  if (fehler) return { ok: false, text: fehler };
+  const [neu] = await db
+    .insert(aufgabenblatt)
+    .values({ klasseId, titel: d.titel, eingabe: d.eingabe, beispiele, frist: d.frist, nachFrist: d.nachFrist, schwelle: d.schwelle, erstelltVon: von })
+    .returning({ id: aufgabenblatt.id });
+  return { ok: true, id: neu.id };
+}
+
+/** Blatt ändern. Abgehakte Beispiele, die es danach nicht mehr gibt, werden entfernt. */
+export async function blattAendern(blattId: number, d: BlattDaten): Promise<{ ok: boolean; text: string }> {
+  const { beispiele, fehler } = beispieleAus(d.eingabe);
+  if (fehler) return { ok: false, text: fehler };
+  const ids = beispiele.map((b) => b.id);
+  await db.transaction(async (tx) => {
+    await tx
+      .update(aufgabenblatt)
+      .set({ titel: d.titel, eingabe: d.eingabe, beispiele, frist: d.frist, nachFrist: d.nachFrist, schwelle: d.schwelle })
+      .where(eq(aufgabenblatt.id, blattId));
+    await tx.delete(abgabe).where(and(eq(abgabe.blattId, blattId), notInArray(abgabe.beispiel, ids)));
+    await tx.delete(abgabeFrage).where(and(eq(abgabeFrage.blattId, blattId), notInArray(abgabeFrage.beispiel, ids)));
+  });
+  return { ok: true, text: "Gespeichert." };
+}
+
+export async function blattLoeschen(blattId: number) {
+  await db.delete(aufgabenblatt).where(eq(aufgabenblatt.id, blattId));
+}
+
+export async function blattLesen(blattId: number): Promise<Blatt | null> {
+  const [b] = await db.select().from(aufgabenblatt).where(eq(aufgabenblatt.id, blattId));
+  return b ?? null;
+}
+
+export async function blaetterDerKlasse(klasseId: number): Promise<Blatt[]> {
+  return db
+    .select()
+    .from(aufgabenblatt)
+    .where(eq(aufgabenblatt.klasseId, klasseId))
+    .orderBy(sql`${aufgabenblatt.frist} desc nulls first`, desc(aufgabenblatt.erstelltAm));
+}
+
+async function schuelerDerKlasse(klasseId: number) {
+  return db
+    .select({ userId: user.id, name: sql<string>`coalesce(${user.displayUsername}, ${user.username}, ${user.name})` })
+    .from(klassenMitglied)
+    .innerJoin(user, eq(user.id, klassenMitglied.userId))
+    .where(and(eq(klassenMitglied.klasseId, klasseId), eq(klassenMitglied.rolle, "schueler")))
+    .orderBy(asc(user.username));
+}
+
+export async function istSchuelerDerKlasse(userId: string, klasseId: number) {
+  const [m] = await db
+    .select({ rolle: klassenMitglied.rolle })
+    .from(klassenMitglied)
+    .where(and(eq(klassenMitglied.klasseId, klasseId), eq(klassenMitglied.userId, userId)));
+  return m?.rolle === "schueler";
+}
+
+/* ---------------------------- Lehrkraft ---------------------------- */
+
+export type SchuelerZeile = {
+  userId: string;
+  name: string;
+  erledigt: Map<string, { verspaetet: boolean }>;
+  fragen: Map<string, { text: string; beantwortet: boolean }>;
+  kommentar: string | null;
+  stand: Stand;
+};
+
+/** Ein Blatt aus Sicht der Lehrkraft: alle Schüler mit ihren Häkchen, Fragen und Kommentaren. */
+export async function blattUebersicht(blatt: Blatt) {
+  const schueler = await schuelerDerKlasse(blatt.klasseId);
+  const [haken, fragen, kommentare] = await Promise.all([
+    db.select().from(abgabe).where(eq(abgabe.blattId, blatt.id)),
+    db.select().from(abgabeFrage).where(eq(abgabeFrage.blattId, blatt.id)),
+    db.select().from(abgabeKommentar).where(eq(abgabeKommentar.blattId, blatt.id)),
+  ]);
+  const gueltig = new Set(blatt.beispiele.map((b) => b.id));
+  const zeilen: SchuelerZeile[] = schueler.map((s) => {
+    const erledigt = new Map(
+      haken.filter((h) => h.userId === s.userId && gueltig.has(h.beispiel)).map((h) => [h.beispiel, { verspaetet: h.verspaetet }]),
+    );
+    return {
+      userId: s.userId,
+      name: s.name,
+      erledigt,
+      fragen: new Map(fragen.filter((f) => f.userId === s.userId).map((f) => [f.beispiel, { text: f.text, beantwortet: f.beantwortet }])),
+      kommentar: kommentare.find((k) => k.userId === s.userId)?.text ?? null,
+      stand: standBerechnen(erledigt.size, blatt.beispiele.length, blatt.schwelle),
+    };
+  });
+
+  // Fragen nach Beispiel gruppiert, die meistgefragten zuerst
+  const namen = new Map(schueler.map((s) => [s.userId, s.name]));
+  const gruppen = new Map<string, { userId: string; name: string; text: string; beantwortet: boolean }[]>();
+  for (const f of fragen) {
+    if (!namen.has(f.userId) || !gueltig.has(f.beispiel)) continue;
+    gruppen.set(f.beispiel, [...(gruppen.get(f.beispiel) ?? []), { userId: f.userId, name: namen.get(f.userId)!, text: f.text, beantwortet: f.beantwortet }]);
+  }
+  const reihenfolge = new Map(blatt.beispiele.map((b, i) => [b.id, i]));
+  const fragenNachBeispiel = [...gruppen.entries()]
+    .map(([beispiel, liste]) => ({ beispiel, liste, offen: liste.filter((x) => !x.beantwortet).length }))
+    .sort((a, b) => b.offen - a.offen || b.liste.length - a.liste.length || reihenfolge.get(a.beispiel)! - reihenfolge.get(b.beispiel)!);
+
+  // wie viele haben welches Beispiel
+  const proBeispiel = new Map(blatt.beispiele.map((b) => [b.id, zeilen.filter((z) => z.erledigt.has(b.id)).length]));
+
+  return { zeilen, fragenNachBeispiel, proBeispiel };
+}
+
+/** Ganze Klasse: Schüler × Blätter mit dem Stand. */
+export async function klassenUebersicht(klasseId: number) {
+  const [schueler, blaetter] = await Promise.all([schuelerDerKlasse(klasseId), blaetterDerKlasse(klasseId)]);
+  const zaehler = blaetter.length
+    ? await db
+        .select({ blattId: abgabe.blattId, userId: abgabe.userId, beispiel: abgabe.beispiel })
+        .from(abgabe)
+        .where(inArray(abgabe.blattId, blaetter.map((b) => b.id)))
+    : [];
+  const zellen = new Map<string, number>();
+  for (const b of blaetter) {
+    const gueltig = new Set(b.beispiele.map((x) => x.id));
+    for (const z of zaehler) if (z.blattId === b.id && gueltig.has(z.beispiel)) zellen.set(`${b.id}:${z.userId}`, (zellen.get(`${b.id}:${z.userId}`) ?? 0) + 1);
+  }
+  return {
+    schueler,
+    blaetter,
+    stand: (blattId: number, userId: string) => {
+      const b = blaetter.find((x) => x.id === blattId)!;
+      return standBerechnen(zellen.get(`${blattId}:${userId}`) ?? 0, b.beispiele.length, b.schwelle);
+    },
+  };
+}
+
+export async function frageBeantwortetSetzen(blattId: number, userId: string, beispiel: string, wert: boolean) {
+  await db
+    .update(abgabeFrage)
+    .set({ beantwortet: wert })
+    .where(and(eq(abgabeFrage.blattId, blattId), eq(abgabeFrage.userId, userId), eq(abgabeFrage.beispiel, beispiel)));
+}
+
+/** CSV für Excel (Strichpunkt, weil Excel auf Deutsch das erwartet). */
+export async function blattCsv(blatt: Blatt) {
+  const { zeilen } = await blattUebersicht(blatt);
+  const zelle = (s: string) => (/[;"\n\r]/.test(s) || /^[=+\-@]/.test(s) ? `"${s.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"` : s);
+  const kopf = ["Schüler", ...blatt.beispiele.map((b) => b.id), "Erledigt", "Nötig", "Erfüllt", "Kommentar"];
+  const daten = zeilen.map((z) => [
+    z.name,
+    ...blatt.beispiele.map((b) => (z.erledigt.has(b.id) ? (z.erledigt.get(b.id)!.verspaetet ? "x (verspätet)" : "x") : "")),
+    String(z.stand.erledigt),
+    String(z.stand.noetig),
+    z.stand.erfuellt ? "ja" : "nein",
+    z.kommentar ?? "",
+  ]);
+  return "﻿" + [kopf, ...daten].map((r) => r.map(zelle).join(";")).join("\r\n");
+}
+
+/* ----------------------------- Schüler ----------------------------- */
+
+/** Alle Blätter aus den Klassen, in denen ich Schüler bin, mit meinem Stand. */
+export async function meineBlaetter(userId: string) {
+  const blaetter = await db
+    .select({ blatt: aufgabenblatt, klasseName: klasse.name })
+    .from(aufgabenblatt)
+    .innerJoin(klasse, eq(klasse.id, aufgabenblatt.klasseId))
+    .innerJoin(klassenMitglied, and(eq(klassenMitglied.klasseId, aufgabenblatt.klasseId), eq(klassenMitglied.userId, userId)))
+    .where(eq(klassenMitglied.rolle, "schueler"))
+    .orderBy(sql`${aufgabenblatt.frist} asc nulls last`, desc(aufgabenblatt.erstelltAm));
+  const haken = blaetter.length
+    ? await db
+        .select({ blattId: abgabe.blattId, beispiel: abgabe.beispiel })
+        .from(abgabe)
+        .where(and(eq(abgabe.userId, userId), inArray(abgabe.blattId, blaetter.map((b) => b.blatt.id))))
+    : [];
+  return blaetter.map(({ blatt, klasseName }) => {
+    const gueltig = new Set(blatt.beispiele.map((b) => b.id));
+    const erledigt = haken.filter((h) => h.blattId === blatt.id && gueltig.has(h.beispiel)).length;
+    return { blatt, klasseName, stand: standBerechnen(erledigt, blatt.beispiele.length, blatt.schwelle) };
+  });
+}
+
+/** Mein Stand bei einem Blatt (oder null, wenn ich nicht in der Klasse bin). */
+export async function meinBlatt(userId: string, blattId: number) {
+  const blatt = await blattLesen(blattId);
+  if (!blatt || !(await istSchuelerDerKlasse(userId, blatt.klasseId))) return null;
+  const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, blatt.klasseId));
+  const [haken, fragen, kommentar] = await Promise.all([
+    db.select().from(abgabe).where(and(eq(abgabe.blattId, blattId), eq(abgabe.userId, userId))),
+    db.select().from(abgabeFrage).where(and(eq(abgabeFrage.blattId, blattId), eq(abgabeFrage.userId, userId))),
+    db.select().from(abgabeKommentar).where(and(eq(abgabeKommentar.blattId, blattId), eq(abgabeKommentar.userId, userId))),
+  ]);
+  return {
+    blatt,
+    klasseName: k?.name ?? "",
+    erledigt: Object.fromEntries(haken.map((h) => [h.beispiel, { verspaetet: h.verspaetet }])) as Record<string, { verspaetet: boolean }>,
+    fragen: Object.fromEntries(fragen.map((f) => [f.beispiel, { text: f.text, beantwortet: f.beantwortet }])) as Record<
+      string,
+      { text: string; beantwortet: boolean }
+    >,
+    kommentar: kommentar[0]?.text ?? "",
+  };
+}
+
+/** Beispiel abhaken oder den Haken wieder entfernen. */
+export async function abgabeSetzen(userId: string, blatt: Blatt, beispiel: string, erledigt: boolean): Promise<{ ok: boolean; text?: string; verspaetet?: boolean }> {
+  if (!blatt.beispiele.some((b) => b.id === beispiel)) return { ok: false, text: "Dieses Beispiel gibt es auf dem Blatt nicht." };
+  if (!abhakenErlaubt(blatt)) return { ok: false, text: "Die Frist ist vorbei, das Blatt ist gesperrt." };
+  if (erledigt) {
+    const verspaetet = fristVorbei(blatt);
+    await db.insert(abgabe).values({ blattId: blatt.id, userId, beispiel, verspaetet }).onConflictDoNothing();
+    return { ok: true, verspaetet };
+  }
+  await db.delete(abgabe).where(and(eq(abgabe.blattId, blatt.id), eq(abgabe.userId, userId), eq(abgabe.beispiel, beispiel)));
+  return { ok: true };
+}
+
+/** Frage zu einem Beispiel setzen (leerer Text = Frage zurückziehen). */
+export async function frageSetzen(userId: string, blatt: Blatt, beispiel: string, text: string | null) {
+  if (!blatt.beispiele.some((b) => b.id === beispiel)) return;
+  if (text === null) {
+    await db.delete(abgabeFrage).where(and(eq(abgabeFrage.blattId, blatt.id), eq(abgabeFrage.userId, userId), eq(abgabeFrage.beispiel, beispiel)));
+    return;
+  }
+  const t = text.trim().slice(0, MAX_FRAGE);
+  await db
+    .insert(abgabeFrage)
+    .values({ blattId: blatt.id, userId, beispiel, text: t })
+    .onConflictDoUpdate({
+      target: [abgabeFrage.blattId, abgabeFrage.userId, abgabeFrage.beispiel],
+      set: { text: t, beantwortet: false, aktualisiertAm: new Date() },
+    });
+}
+
+export async function kommentarSetzen(userId: string, blattId: number, text: string) {
+  const t = text.trim().slice(0, MAX_KOMMENTAR);
+  if (!t) {
+    await db.delete(abgabeKommentar).where(and(eq(abgabeKommentar.blattId, blattId), eq(abgabeKommentar.userId, userId)));
+    return;
+  }
+  await db
+    .insert(abgabeKommentar)
+    .values({ blattId, userId, text: t })
+    .onConflictDoUpdate({ target: [abgabeKommentar.blattId, abgabeKommentar.userId], set: { text: t, aktualisiertAm: new Date() } });
+}

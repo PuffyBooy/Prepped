@@ -12,6 +12,12 @@
 > 30 Tagen ohne Personenbezug, keine externen Schriften/CDNs, strenge Sicherheits-Header (CSP). Server: `scripts/haerten.sh`
 > (automatische Sicherheitsupdates, fail2ban), Backups vom Heimserver abholen: `scripts/backup-abholen.sh`.
 >
+> **Klassen und Abgaben:** Der Admin macht Personen unter *Admin → Nutzer* zur **Lehrkraft**. Lehrkräfte legen unter
+> *Klasse ▾ → Unterricht* Klassen an (jede hat einen eigenen Klassen-Code), legen Schüler-Accounts an oder lassen sie mit dem
+> Code selbst beitreten, und erstellen **Aufgabenblätter** („2.16a-d 2.18 3.1-3.4“, mit Frist und 80-%-Regel wie in
+> Abgabemathe). Schüler haken unter *Abgaben* ab, was sie gerechnet haben, und stellen Fragen zu einzelnen Beispielen. Die
+> Lehrkraft sieht pro Blatt, wer was hat, die Fragen gesammelt (meistgefragte zuerst) und kann alles als CSV exportieren.
+>
 > **Aussehen:** Design „Prepped 1 · Checkliste“: Schwarz auf hellem Grau, Limettengrün als Markierung,
 > Schriften Inter Tight und Inter. Die Startseite zeigt die nächste Prüfung als Checkliste zum Abhaken
 > (gespeichert nur im Browser). Die Inhaltsseiten bekommen die Farben automatisch über
@@ -49,7 +55,8 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
   (falsche Karten kommen öfter dran) und ein **Merkzettel ⭐** für Themen und Bereiche.
 
 - Ohne Login sieht man nur **Login** und **Registrierung**.
-- Registrieren geht nur mit dem **Klassen-Code**, den der Admin festlegt.
+- Registrieren geht nur mit dem **Klassen-Code**, den der Admin festlegt, oder mit dem Code einer Klasse
+  (dann ist man gleich in dieser Klasse).
 - **Neue Themen** = Ordner in `inhalte/` anlegen, committen, `deploy.sh` → [NEUES-THEMA.md](NEUES-THEMA.md)
 
 ---
@@ -112,6 +119,9 @@ SacreLernen/
 | `seitenaufruf` | Wer hat wann welches Thema geöffnet (Statistik) |
 | `tutor_frage` | Eine Zeile pro KI-Frage: wer, wann, welches Thema, wie viele Tokens (für Limit und Statistik), ohne Text. |
 | `tutor_chat`, `tutor_nachricht` | Gespeicherte Tutor-Gespräche. **Nur die Person selbst sieht sie** (nicht im Admin-Bereich), löschbar, nach 6 Monaten automatisch gelöscht. Fotos werden nie gespeichert. |
+| `klasse`, `klassen_mitglied` | Klassen (Name, Schuljahr, Code) und wer darin Schüler bzw. Lehrkraft ist |
+| `aufgabenblatt` | Aufgabenblätter einer Klasse: Titel, Eingabe, erkannte Beispiele, Frist, was nach der Frist gilt, Schwelle in % |
+| `abgabe`, `abgabe_frage`, `abgabe_kommentar` | Abgehakte Beispiele (mit „verspätet“), Fragen zu einzelnen Beispielen und Kommentare zum Blatt |
 | `lehrer_frage` | „Fragen für den Lehrer“: Text, Fach/Thema, offen/geklärt, von wem (nur Admin sieht Namen) |
 | `mitschrift` | Hochgeladene Mitschriften: Dateiname, Größe, Fach/Thema, Notiz, von wem, Status. Die Dateien selbst liegen im Docker-Volume `mitschriften`. |
 
@@ -312,7 +322,7 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 | Alles neu starten | `docker compose restart` |
 | Alles stoppen | `docker compose down` (Daten bleiben erhalten) |
 | Admin-Passwort vergessen | `bash scripts/create-admin.sh` mit deinem Benutzernamen, setzt ein neues Passwort |
-| Mitschüler hat Passwort vergessen | Admin-Bereich → Nutzer → „Passwort zurücksetzen“, das neue Passwort persönlich weitergeben |
+| Mitschüler hat Passwort vergessen | Admin-Bereich → Nutzer → „Passwort zurücksetzen“, das neue Passwort persönlich weitergeben. Lehrkräfte können das in ihrer Klasse für Accounts, die sie selbst angelegt haben. |
 | Einstellungen ändern (Modell, API-Key …) | `nano .env`, danach `bash scripts/deploy.sh` |
 | Server-Updates | `sudo apt update && sudo apt upgrade -y`, ab und zu `sudo reboot` |
 | Mitschriften-Upload scheitert bei größeren Dateien („413“) | einmalig `sudo bash scripts/nginx-upload-groesse.sh` (nur bei nginx, das vor diesem Update eingerichtet wurde) |

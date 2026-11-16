@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import Abhaken from "../Abhaken";
+import { abhakenErlaubt, meinBlatt } from "@/lib/abgaben";
+import { nutzerPflicht } from "@/lib/session";
+import { datumMitZeit } from "@/lib/zeit";
+
+export const metadata: Metadata = { title: "Aufgabenblatt" };
+
+type Props = { params: Promise<{ blattId: string }> };
+
+export default async function MeinBlattSeite({ params }: Props) {
+  const ich = await nutzerPflicht();
+  const id = Number.parseInt((await params).blattId, 10);
+  const d = Number.isInteger(id) && id > 0 ? await meinBlatt(ich.id, id) : null;
+  if (!d) notFound();
+  const { blatt } = d;
+
+  return (
+    <main className="seite">
+      <header className="stapel" style={{ gap: 8 }}>
+        <Link href="/abgaben" className="knopf geist klein" style={{ justifySelf: "start" }}>
+          ← Abgaben
+        </Link>
+        <h1>{blatt.titel}</h1>
+        <p className="leise">
+          {d.klasseName} · {blatt.frist ? `Frist ${datumMitZeit(blatt.frist)}` : "ohne Frist"}
+        </p>
+      </header>
+      <Abhaken
+        blattId={blatt.id}
+        beispiele={blatt.beispiele}
+        schwelle={blatt.schwelle}
+        frist={blatt.frist?.toISOString() ?? null}
+        nachFrist={blatt.nachFrist}
+        gesperrt={!abhakenErlaubt(blatt)}
+        startErledigt={d.erledigt}
+        startFragen={d.fragen}
+        startKommentar={d.kommentar}
+      />
+    </main>
+  );
+}

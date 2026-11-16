@@ -1,0 +1,243 @@
+import "server-only";
+import { randomInt, randomUUID } from "node:crypto";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { abgabe, abgabeFrage, abgabeKommentar, account, aufgabenblatt, klasse, klassenMitglied, session, user } from "@/lib/db/schema";
+import { BENUTZERNAME_MUSTER, lesbaresPasswort, passwortHashen, platzhalterEmail } from "@/lib/passwort";
+import type { AktuellerNutzer } from "@/lib/session";
+
+/**
+ * Klassen: Lehrkräfte legen Klassen an, Schüler treten mit dem Klassen-Code bei
+ * (oder die Lehrkraft legt ihnen gleich einen Account an).
+ * Jede Funktion, die etwas an einer Klasse ändert, wird nur nach darfKlasse() aufgerufen.
+ */
+
+export type KlasseKurz = { id: number; name: string; schuljahr: string; schueler: number; blaetter: number };
+export type Mitglied = {
+  userId: string;
+  benutzername: string;
+  rolle: "schueler" | "lehrkraft";
+  vonLehrkraftAngelegt: boolean;
+  letzterLogin: Date | null;
+};
+
+// ohne 0/O und 1/I/L, damit man den Code gut von der Tafel abschreiben kann
+const CODE_ZEICHEN = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+function neuerCode() {
+  const teil = () => Array.from({ length: 4 }, () => CODE_ZEICHEN[randomInt(CODE_ZEICHEN.length)]).join("");
+  return `${teil()}-${teil()}`;
+}
+
+/** "abcd efgh" → "ABCD-EFGH" (so wie gespeichert) */
+export function codeNormalisieren(code: string) {
+  const roh = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return roh.length === 8 ? `${roh.slice(0, 4)}-${roh.slice(4)}` : roh;
+}
+
+/** Darf diese Person die Klasse verwalten? Der Admin immer, eine Lehrkraft nur ihre eigenen Klassen. */
+export async function darfKlasse(nutzer: AktuellerNutzer, klasseId: number) {
+  if (nutzer.rolle === "admin") return true;
+  if (nutzer.rolle !== "lehrkraft") return false;
+  const [m] = await db
+    .select({ rolle: klassenMitglied.rolle })
+    .from(klassenMitglied)
+    .where(and(eq(klassenMitglied.klasseId, klasseId), eq(klassenMitglied.userId, nutzer.id)));
+  return m?.rolle === "lehrkraft";
+}
+
+const anzahlSchueler = sql<number>`(select count(*)::int from "klassen_mitglied" m where m."klasse_id" = "klasse"."id" and m."rolle" = 'schueler')`;
+const anzahlBlaetter = sql<number>`(select count(*)::int from "aufgabenblatt" b where b."klasse_id" = "klasse"."id")`;
+
+/** Klassen, die diese Person unterrichtet (der Admin sieht alle). */
+export async function klassenDerLehrkraft(nutzer: AktuellerNutzer): Promise<KlasseKurz[]> {
+  const felder = { id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr, schueler: anzahlSchueler, blaetter: anzahlBlaetter };
+  if (nutzer.rolle === "admin") return db.select(felder).from(klasse).orderBy(asc(klasse.name));
+  return db
+    .select(felder)
+    .from(klasse)
+    .innerJoin(klassenMitglied, eq(klassenMitglied.klasseId, klasse.id))
+    .where(and(eq(klassenMitglied.userId, nutzer.id), eq(klassenMitglied.rolle, "lehrkraft")))
+    .orderBy(asc(klasse.name));
+}
+
+/** Klassen, in denen diese Person Schüler ist. */
+export async function klassenDesSchuelers(userId: string) {
+  return db
+    .select({ id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr })
+    .from(klasse)
+    .innerJoin(klassenMitglied, eq(klassenMitglied.klasseId, klasse.id))
+    .where(and(eq(klassenMitglied.userId, userId), eq(klassenMitglied.rolle, "schueler")))
+    .orderBy(asc(klasse.name));
+}
+
+export async function klasseAnlegen(nutzer: AktuellerNutzer, name: string, schuljahr: string) {
+  for (let versuch = 0; versuch < 5; versuch++) {
+    try {
+      return await db.transaction(async (tx) => {
+        const [neu] = await tx.insert(klasse).values({ name, schuljahr, code: neuerCode() }).returning({ id: klasse.id });
+        await tx.insert(klassenMitglied).values({ klasseId: neu.id, userId: nutzer.id, rolle: "lehrkraft" });
+        return neu.id;
+      });
+    } catch (e) {
+      // sehr selten: Code gibt es schon → neuer Versuch
+      if (versuch === 4) throw e;
+    }
+  }
+  throw new Error("Klasse konnte nicht angelegt werden.");
+}
+
+export async function klasseLesen(klasseId: number) {
+  const [k] = await db.select().from(klasse).where(eq(klasse.id, klasseId));
+  if (!k) return null;
+  const mitglieder = await db
+    .select({
+      userId: klassenMitglied.userId,
+      benutzername: sql<string>`coalesce(${user.displayUsername}, ${user.username}, ${user.name})`,
+      rolle: klassenMitglied.rolle,
+      vonLehrkraftAngelegt: klassenMitglied.vonLehrkraftAngelegt,
+      letzterLogin: user.lastLoginAt,
+    })
+    .from(klassenMitglied)
+    .innerJoin(user, eq(user.id, klassenMitglied.userId))
+    .where(eq(klassenMitglied.klasseId, klasseId))
+    .orderBy(asc(user.username));
+  return { ...k, mitglieder: mitglieder as Mitglied[] };
+}
+
+export async function klasseAendern(klasseId: number, name: string, schuljahr: string) {
+  await db.update(klasse).set({ name, schuljahr }).where(eq(klasse.id, klasseId));
+}
+
+export async function klasseLoeschen(klasseId: number) {
+  await db.delete(klasse).where(eq(klasse.id, klasseId));
+}
+
+/** Neuer Code: der alte gilt ab sofort nicht mehr (wer schon drin ist, bleibt drin). */
+export async function codeErneuern(klasseId: number) {
+  for (let versuch = 0; versuch < 5; versuch++) {
+    try {
+      await db.update(klasse).set({ code: neuerCode() }).where(eq(klasse.id, klasseId));
+      return;
+    } catch (e) {
+      if (versuch === 4) throw e;
+    }
+  }
+}
+
+/** Klasse zu einem Code (oder null). */
+export async function klasseZuCode(code: string) {
+  const c = codeNormalisieren(code);
+  if (c.length !== 9) return null;
+  const [k] = await db.select({ id: klasse.id, name: klasse.name }).from(klasse).where(eq(klasse.code, c));
+  return k ?? null;
+}
+
+/** Mit dem Klassen-Code beitreten. Gibt die Klasse zurück oder null, wenn der Code nicht stimmt. */
+export async function beitreten(userId: string, code: string) {
+  const k = await klasseZuCode(code);
+  if (!k) return null;
+  await db.insert(klassenMitglied).values({ klasseId: k.id, userId, rolle: "schueler" }).onConflictDoNothing();
+  return k;
+}
+
+/**
+ * Die Lehrkraft legt einem Schüler einen Account an (ohne dass der sich selbst registrieren muss).
+ * Wie bei scripts/create-admin.ts direkt in die Datenbank, damit die Lehrkraft dabei nicht
+ * selbst als Schüler eingeloggt wird. Das Passwort wird nur dieses eine Mal angezeigt.
+ */
+export async function schuelerAnlegen(klasseId: number, benutzernameRoh: string): Promise<{ ok: true; passwort: string } | { ok: false; text: string }> {
+  const benutzername = benutzernameRoh.trim().toLowerCase();
+  if (!BENUTZERNAME_MUSTER.test(benutzername)) {
+    return { ok: false, text: "Benutzername: 3–30 Zeichen, nur a–z, 0–9, Punkt, Unterstrich oder Bindestrich." };
+  }
+  const [vorhanden] = await db.select({ id: user.id }).from(user).where(eq(user.username, benutzername));
+  if (vorhanden) {
+    return {
+      ok: false,
+      text: "Diesen Benutzernamen gibt es schon. Wenn die Person schon einen Account hat, soll sie mit dem Klassen-Code beitreten.",
+    };
+  }
+  const passwort = lesbaresPasswort();
+  const hash = await passwortHashen(passwort);
+  const id = randomUUID();
+  await db.transaction(async (tx) => {
+    await tx.insert(user).values({
+      id,
+      name: benutzername,
+      email: platzhalterEmail(benutzername),
+      emailVerified: false,
+      username: benutzername,
+      displayUsername: benutzername,
+      role: "mitglied",
+    });
+    await tx.insert(account).values({ id: randomUUID(), accountId: id, providerId: "credential", userId: id, password: hash });
+    await tx.insert(klassenMitglied).values({ klasseId, userId: id, rolle: "schueler", vonLehrkraftAngelegt: true });
+  });
+  return { ok: true, passwort };
+}
+
+/** Eine weitere Lehrkraft (Rolle "lehrkraft" oder Admin) zur Klasse dazunehmen. */
+export async function lehrkraftHinzufuegen(klasseId: number, benutzername: string): Promise<{ ok: boolean; text: string }> {
+  const [u] = await db
+    .select({ id: user.id, rolle: user.role })
+    .from(user)
+    .where(eq(user.username, benutzername.trim().toLowerCase()));
+  if (!u) return { ok: false, text: "Diesen Benutzernamen gibt es nicht." };
+  if (u.rolle !== "lehrkraft" && u.rolle !== "admin") {
+    return { ok: false, text: "Diese Person ist keine Lehrkraft. Der Admin kann die Rolle unter Admin → Nutzer ändern." };
+  }
+  await db
+    .insert(klassenMitglied)
+    .values({ klasseId, userId: u.id, rolle: "lehrkraft" })
+    .onConflictDoUpdate({ target: [klassenMitglied.klasseId, klassenMitglied.userId], set: { rolle: "lehrkraft" } });
+  return { ok: true, text: "Hinzugefügt." };
+}
+
+/** Aus der Klasse nehmen. Der Account bleibt bestehen; Abgaben zu Blättern dieser Klasse werden gelöscht. */
+export async function mitgliedEntfernen(klasseId: number, userId: string) {
+  await db.transaction(async (tx) => {
+    await tx.delete(klassenMitglied).where(and(eq(klassenMitglied.klasseId, klasseId), eq(klassenMitglied.userId, userId)));
+    const blaetter = await tx.select({ id: aufgabenblatt.id }).from(aufgabenblatt).where(eq(aufgabenblatt.klasseId, klasseId));
+    if (blaetter.length) {
+      const ids = blaetter.map((b) => b.id);
+      await tx.delete(abgabe).where(and(eq(abgabe.userId, userId), inArray(abgabe.blattId, ids)));
+      await tx.delete(abgabeFrage).where(and(eq(abgabeFrage.userId, userId), inArray(abgabeFrage.blattId, ids)));
+      await tx.delete(abgabeKommentar).where(and(eq(abgabeKommentar.userId, userId), inArray(abgabeKommentar.blattId, ids)));
+    }
+  });
+}
+
+/**
+ * Neues Passwort für einen Schüler. Nur für Accounts, die die Lehrkraft in DIESER Klasse selbst angelegt hat
+ * und die keine Lehrkraft/Admin sind – sonst könnte man fremde Accounts übernehmen.
+ */
+export async function schuelerPasswortNeu(klasseId: number, userId: string): Promise<{ ok: true; passwort: string } | { ok: false; text: string }> {
+  const [m] = await db
+    .select({ angelegt: klassenMitglied.vonLehrkraftAngelegt, rolle: klassenMitglied.rolle, kontoRolle: user.role })
+    .from(klassenMitglied)
+    .innerJoin(user, eq(user.id, klassenMitglied.userId))
+    .where(and(eq(klassenMitglied.klasseId, klasseId), eq(klassenMitglied.userId, userId)));
+  if (!m || m.rolle !== "schueler" || m.kontoRolle !== "mitglied") return { ok: false, text: "Das geht nur bei Schülern dieser Klasse." };
+  if (!m.angelegt) {
+    return { ok: false, text: "Dieser Account wurde nicht von dir angelegt. Ein neues Passwort kann nur der Admin vergeben." };
+  }
+  const passwort = lesbaresPasswort();
+  const hash = await passwortHashen(passwort);
+  await db.transaction(async (tx) => {
+    await tx.update(account).set({ password: hash, updatedAt: new Date() }).where(and(eq(account.userId, userId), eq(account.providerId, "credential")));
+    // auf allen Geräten abmelden
+    await tx.delete(session).where(eq(session.userId, userId));
+  });
+  return { ok: true, passwort };
+}
+
+/** Benutzernamen zu ids (für Übersichten) */
+export async function namenZu(ids: string[]) {
+  if (!ids.length) return new Map<string, string>();
+  const zeilen = await db
+    .select({ id: user.id, name: sql<string>`coalesce(${user.displayUsername}, ${user.username}, ${user.name})` })
+    .from(user)
+    .where(inArray(user.id, ids));
+  return new Map(zeilen.map((z) => [z.id, z.name]));
+}

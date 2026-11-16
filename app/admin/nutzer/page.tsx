@@ -1,5 +1,6 @@
 import { desc, eq, sql } from "drizzle-orm";
 import NutzerAktionen from "./NutzerAktionen";
+import RolleWaehlen from "./RolleWaehlen";
 import TutorFreischalten from "./TutorFreischalten";
 import { db } from "@/lib/db";
 import { seitenaufruf, tutorFrage, tutorFreischaltung, user } from "@/lib/db/schema";
@@ -58,7 +59,7 @@ export default async function NutzerSeite() {
       <h2>Nutzer ({nutzer.length})</h2>
       <p className="leise klein">
         Sperren meldet sofort ab und verhindert neue Logins. Löschen entfernt den Account; die Statistik pro Thema bleibt
-        erhalten. „Passwort zurücksetzen“ erzeugt ein neues Passwort, das du der Person persönlich gibst. Unter „Tutor heute“
+        erhalten. Als „Lehrkraft“ kann jemand Klassen anlegen und Aufgabenblätter verwalten (unter „Unterricht“). „Passwort zurücksetzen“ erzeugt ein neues Passwort, das du der Person persönlich gibst. Unter „Tutor heute“
         schaltest du einzelnen Personen mehr KI-Fragen frei: „+10 heute“ gilt nur bis Mitternacht, „eigenes Limit“ dauerhaft
         statt des Klassen-Standards ({standardLimit} pro Tag, änderbar unter Einstellungen).
       </p>
@@ -83,7 +84,9 @@ export default async function NutzerSeite() {
                   {n.name || n.username}
                   {n.gesperrt && <span className="abzeichen grau" style={{ marginLeft: 6 }}>gesperrt</span>}
                 </td>
-                <td>{n.rolle}</td>
+                <td>
+                  <RolleWaehlen userId={n.id} rolle={n.rolle} istIch={n.id === ich.id} />
+                </td>
                 <td className="klein">{datumKurz(n.registriert)}</td>
                 <td className="klein">{datumMitZeit(n.letzterLogin)}</td>
                 <td className="zahl">{n.aufrufe}</td>

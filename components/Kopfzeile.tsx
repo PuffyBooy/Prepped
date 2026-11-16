@@ -65,10 +65,20 @@ function FaecherListe({ faecher }: { faecher: NavFach[] }) {
   );
 }
 
-/** Was die ganze Klasse betrifft: Wünsche, Fragen für den Lehrer, Mitschriften */
-function KlassenListe() {
+/** Was die ganze Klasse betrifft: Abgaben, Unterricht (Lehrkräfte), Wünsche, Fragen für den Lehrer, Mitschriften */
+function KlassenListe({ lehrkraft }: { lehrkraft: boolean }) {
   return (
     <>
+      {lehrkraft && (
+        <Link href="/unterricht" className="menue-zweizeilig">
+          <span>🏫 Unterricht</span>
+          <small>Klassen, Aufgabenblätter, wer hat was</small>
+        </Link>
+      )}
+      <Link href="/abgaben" className="menue-zweizeilig">
+        <span>✅ Abgaben</span>
+        <small>Gerechnete Beispiele abhaken</small>
+      </Link>
       <Link href="/wuensche" className="menue-zweizeilig">
         <span>💡 Stoff wünschen</span>
         <small>Was soll es noch geben?</small>
@@ -110,6 +120,7 @@ function PersonSymbol() {
  * Handy: Logo · Menü ▾ (Prüfungen + Fächer + Klasse) · Suche · Hell/Dunkel · Konto ▾
  */
 export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Props) {
+  const lehrkraft = nutzer.rolle === "admin" || nutzer.rolle === "lehrkraft";
   return (
     <header className="kopf">
       <div className="kopf-innen">
@@ -132,7 +143,7 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Pr
           </Menue>
           <Menue titel="Klasse">
             <div className="menue-liste breit">
-              <KlassenListe />
+              <KlassenListe lehrkraft={lehrkraft} />
             </div>
           </Menue>
         </nav>
@@ -147,7 +158,7 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Pr
               <FaecherListe faecher={faecher} />
               <div className="menue-trenner" />
               <span className="menue-titel">Klasse</span>
-              <KlassenListe />
+              <KlassenListe lehrkraft={lehrkraft} />
             </div>
           </Menue>
         </div>
@@ -175,8 +186,10 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Pr
         >
           <div className="menue-liste rechts">
             <span className="menue-titel">
-              {nutzer.benutzername} · {nutzer.rolle === "admin" ? "Admin" : "Mitglied"}
+              {nutzer.benutzername} · {nutzer.rolle === "admin" ? "Admin" : nutzer.rolle === "lehrkraft" ? "Lehrkraft" : "Mitglied"}
             </span>
+            {lehrkraft && <Link href="/unterricht">🏫 Unterricht</Link>}
+            <Link href="/abgaben">✅ Abgaben</Link>
             <Link href="/merkzettel">⭐ Merkzettel</Link>
             <Link href="/chats">💬 Meine Tutor-Chats</Link>
             <Link href="/konto">Passwort ändern</Link>

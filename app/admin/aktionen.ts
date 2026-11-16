@@ -3,7 +3,6 @@
  * Server-Funktionen für den Admin-Bereich.
  * JEDE Funktion prüft zuerst mit adminPflicht(), dass wirklich der Admin sie aufruft.
  */
-import { randomInt } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -25,6 +24,7 @@ import {
 } from "@/lib/einstellungen";
 import { faecherLesen } from "@/lib/inhalte";
 import { pruefungSchema } from "@/lib/pruefungen";
+import { lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht } from "@/lib/session";
 
 export type Ergebnis = { ok: boolean; text: string; passwort?: string };
@@ -73,19 +73,23 @@ export async function nutzerLoeschen(userId: string): Promise<Ergebnis> {
   }
 }
 
-/** Ein gut abtippbares Zufallspasswort, z. B. "kemo-tafu-rila-47". */
-function neuesPasswort() {
-  const k = "bdfghkmnprstvz";
-  const v = "aeiou";
-  const silbe = () => k[randomInt(k.length)] + v[randomInt(v.length)];
-  const wort = () => silbe() + silbe();
-  return `${wort()}-${wort()}-${wort()}-${randomInt(10, 100)}`;
+/** Rolle ändern: mitglied (Schüler), lehrkraft (darf Klassen und Abgaben verwalten) oder admin. */
+export async function rolleSetzen(userId: string, rolle: string): Promise<Ergebnis> {
+  try {
+    await nichtIchSelbst(userId);
+    const r = z.enum(["mitglied", "lehrkraft", "admin"]).parse(rolle);
+    await auth.api.setRole({ body: { userId, role: r }, headers: await headers() });
+    revalidatePath("/admin/nutzer");
+    return { ok: true, text: "Rolle geändert." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
 }
 
 export async function passwortZuruecksetzen(userId: string): Promise<Ergebnis> {
   try {
     await adminPflicht();
-    const passwort = neuesPasswort();
+    const passwort = lesbaresPasswort();
     const h = await headers();
     await auth.api.setUserPassword({ body: { userId, newPassword: passwort }, headers: h });
     // alte Sessions beenden, damit sich wirklich nur noch mit dem neuen Passwort einloggen lässt

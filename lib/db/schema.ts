@@ -360,4 +360,113 @@ export const mitschrift = pgTable(
   (t) => [index("mitschrift_user_idx").on(t.userId, t.erstelltAm), index("mitschrift_status_idx").on(t.status)],
 );
 
+/* ------------------------------------------------------------------ */
+/* Klassen und Abgaben (Phase 2)                                       */
+/* ------------------------------------------------------------------ */
+
+/** Eine Klasse (z. B. "7B", Schuljahr "2026/27"). Mit dem Code treten Schüler selbst bei. */
+export const klasse = pgTable("klasse", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  schuljahr: text("schuljahr").notNull().default(""),
+  code: text("code").notNull().unique(),
+  erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+});
+
+/** Wer in welcher Klasse ist. rolle: "schueler" | "lehrkraft". */
+export const klassenMitglied = pgTable(
+  "klassen_mitglied",
+  {
+    klasseId: integer("klasse_id")
+      .notNull()
+      .references(() => klasse.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    rolle: text("rolle").notNull(),
+    // true, wenn die Lehrkraft den Account selbst angelegt hat (nur dann darf sie das Passwort zurücksetzen)
+    vonLehrkraftAngelegt: boolean("von_lehrkraft_angelegt").notNull().default(false),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.klasseId, t.userId] }), index("klassen_mitglied_user_idx").on(t.userId)],
+);
+
+/** Ein Beispiel auf einem Aufgabenblatt: Nummer und (optional) Unterpunkte, z. B. { id: "2.16", teile: ["a", "b"] }. */
+export type Beispiel = { id: string; teile: string[] };
+
+/**
+ * Ein Aufgabenblatt ("Hausübung bis Freitag: 2.16a-d 2.18 3.1-3.4").
+ * nachFrist: "verspaetet" (abhaken geht noch, wird markiert) oder "sperren".
+ * schwelle: wie viel Prozent der Beispiele gemacht sein müssen (Standard 80).
+ */
+export const aufgabenblatt = pgTable(
+  "aufgabenblatt",
+  {
+    id: serial("id").primaryKey(),
+    klasseId: integer("klasse_id")
+      .notNull()
+      .references(() => klasse.id, { onDelete: "cascade" }),
+    titel: text("titel").notNull(),
+    eingabe: text("eingabe").notNull(),
+    beispiele: jsonb("beispiele").$type<Beispiel[]>().notNull(),
+    frist: zeit("frist"),
+    nachFrist: text("nach_frist").notNull().default("verspaetet"),
+    schwelle: integer("schwelle").notNull().default(80),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("aufgabenblatt_klasse_idx").on(t.klasseId)],
+);
+
+/** Ein abgehaktes Beispiel. */
+export const abgabe = pgTable(
+  "abgabe",
+  {
+    blattId: integer("blatt_id")
+      .notNull()
+      .references(() => aufgabenblatt.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    beispiel: text("beispiel").notNull(),
+    verspaetet: boolean("verspaetet").notNull().default(false),
+    erledigtAm: zeit("erledigt_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.blattId, t.userId, t.beispiel] })],
+);
+
+/** "Bei diesem Beispiel habe ich eine Frage" – sieht nur die Lehrkraft der Klasse. */
+export const abgabeFrage = pgTable(
+  "abgabe_frage",
+  {
+    blattId: integer("blatt_id")
+      .notNull()
+      .references(() => aufgabenblatt.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    beispiel: text("beispiel").notNull(),
+    text: text("text").notNull().default(""),
+    beantwortet: boolean("beantwortet").notNull().default(false),
+    aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.blattId, t.userId, t.beispiel] })],
+);
+
+/** Ein Kommentar zum ganzen Blatt (z. B. "war krank am Mittwoch"). */
+export const abgabeKommentar = pgTable(
+  "abgabe_kommentar",
+  {
+    blattId: integer("blatt_id")
+      .notNull()
+      .references(() => aufgabenblatt.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.blattId, t.userId] })],
+);
+
 export const authSchema = { user, session, account, verification, rateLimit };
