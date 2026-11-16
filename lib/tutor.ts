@@ -4,17 +4,59 @@ import { db } from "@/lib/db";
 import { tutorFrage } from "@/lib/db/schema";
 import { type Bereich, type Thema } from "@/lib/inhalte";
 import { bereichTextLesen } from "@/lib/inhalt-text";
+import { lesen, schreiben } from "@/lib/einstellungen";
+import { entschluesseln, verschluesseln } from "@/lib/geheim";
 import { heuteInWien } from "@/lib/zeit";
 
-/** Einstellungen für den KI-Tutor aus der .env (mit sinnvollen Standardwerten). */
-export const tutorEinstellungen = {
-  modell: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
-  // Höchstzahl an Tokens pro Antwort (begrenzt Länge und Kosten). Etwa 1 Token ≈ ¾ Wort.
-  maxTokens: Number.parseInt(process.env.TUTOR_MAX_TOKENS || "1500", 10),
-  // Wie gründlich das Modell nachdenkt: low ist schnell und günstig, reicht für Nachhilfe.
-  effort: (process.env.TUTOR_EFFORT || "low") as "low" | "medium" | "high",
-  apiKeyVorhanden: Boolean(process.env.ANTHROPIC_API_KEY),
-};
+/**
+ * Einstellungen für den KI-Tutor – im Admin-Panel (Admin → Einstellungen → KI). Der API-Key liegt verschlüsselt
+ * in der Datenbank. Werte aus der .env gelten nur noch als Ersatz für ältere Installationen.
+ */
+export const KI_MODELLE = [
+  { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", hilfe: "schnell und sehr günstig – reicht für Nachhilfe" },
+  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", hilfe: "erklärt besser, kostet etwa 3–5-mal so viel" },
+  { id: "claude-opus-5-5", name: "Claude Opus 5.5", hilfe: "das stärkste Modell, am teuersten" },
+] as const;
+export const EFFORTS = ["low", "medium", "high"] as const;
+export type Effort = (typeof EFFORTS)[number];
+
+export type KiEinstellungen = { apiKeyVorhanden: boolean; modell: string; maxTokens: number; effort: Effort };
+const KI = { key: "ki_api_key", konfig: "ki_konfig" };
+
+let kiCache: { zeit: number; e: KiEinstellungen; key: string } | null = null;
+
+async function kiLaden() {
+  if (kiCache && Date.now() - kiCache.zeit < 30_000) return kiCache;
+  const [kRoh, cRoh] = await Promise.all([lesen(KI.key), lesen(KI.konfig)]);
+  let c: Partial<KiEinstellungen> = {};
+  try {
+    c = cRoh ? (JSON.parse(cRoh) as Partial<KiEinstellungen>) : {};
+  } catch {}
+  const key = entschluesseln(kRoh) ?? (kRoh ? "" : process.env.ANTHROPIC_API_KEY || "");
+  const e: KiEinstellungen = {
+    apiKeyVorhanden: Boolean(key),
+    modell: c.modell || process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
+    maxTokens: c.maxTokens || Number.parseInt(process.env.TUTOR_MAX_TOKENS || "1500", 10),
+    effort: (c.effort || process.env.TUTOR_EFFORT || "low") as Effort,
+  };
+  kiCache = { zeit: Date.now(), e, key };
+  return kiCache;
+}
+
+export async function tutorEinstellungenLesen(): Promise<KiEinstellungen> {
+  return (await kiLaden()).e;
+}
+
+/** Der API-Key (nur am Server benutzen, nie an den Browser geben) */
+export async function kiApiKey() {
+  return (await kiLaden()).key;
+}
+
+export async function kiEinstellungenSpeichern(e: Omit<KiEinstellungen, "apiKeyVorhanden">, neuerKey: string | null) {
+  await schreiben(KI.konfig, JSON.stringify(e));
+  if (neuerKey !== null) await schreiben(KI.key, neuerKey ? verschluesseln(neuerKey) : "");
+  kiCache = null;
+}
 
 /** Wie viel Gesprächsverlauf mitgeschickt wird (ältere Nachrichten fallen weg). */
 export const MAX_NACHRICHTEN = 12;

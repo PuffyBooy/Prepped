@@ -973,3 +973,6 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 }
 .farbwahl { justify-self: start; width: fit-content; }
 .farbwahl svg { width: 17px; height: 17px; }
+.protokoll tr.stufe-warnung .abzeichen { background: #fff1c2; color: #7a5a00; }
+.protokoll tr.stufe-fehler .abzeichen { background: var(--warn-soft); color: var(--warn); }
+.protokoll tr.stufe-fehler td:nth-child(4) { color: var(--warn); }

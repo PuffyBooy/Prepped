@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import MeineDaten from "./MeineDaten";
+import EmailFormular from "./EmailFormular";
 import PasswortAendern from "./PasswortAendern";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
@@ -64,8 +65,9 @@ export default async function KontoSeite() {
         </div>
       </section>
 
+      <EmailFormular email={nutzer.email} bestaetigt={nutzer.emailBestaetigt} />
       <PasswortAendern />
-      <p className="leise klein">Passwort vergessen? Dann kann der Admin (oder die Lehrkraft, die deinen Account angelegt hat) dir ein neues setzen.</p>
+      <p className="leise klein">Passwort vergessen? Über „Passwort vergessen“ beim Login bekommst du einen Link an deine E-Mail-Adresse.</p>
       <MeineDaten kiErteiltAm={ki.erteilt && ki.am ? ki.am.toISOString() : null} istAdmin={nutzer.rolle === "admin"} benutzername={nutzer.benutzername} />
       <p className="leise klein">
         Mehr dazu in der <Link href="/datenschutz">Datenschutzerklärung</Link>.

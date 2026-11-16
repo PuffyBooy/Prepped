@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/lib/auth";
+import { istPlatzhalterEmail } from "@/lib/passwort";
 
 /**
  * "Data Access Layer": an EINER Stelle wird geprüft, wer eingeloggt ist.
@@ -16,6 +17,9 @@ export type AktuellerNutzer = {
   id: string;
   benutzername: string;
   rolle: Rolle;
+  /** echte E-Mail-Adresse oder null (ältere Accounts hatten nur eine Platzhalter-Adresse) */
+  email: string | null;
+  emailBestaetigt: boolean;
 };
 
 /** Liefert den eingeloggten Nutzer oder null. (cache = pro Anfrage nur einmal nachschauen) */
@@ -28,6 +32,8 @@ export const nutzerLesen = cache(async (): Promise<AktuellerNutzer | null> => {
     id: u.id,
     benutzername: u.displayUsername || u.username || u.name,
     rolle: u.role === "admin" || u.role === "lehrkraft" ? u.role : "mitglied",
+    email: istPlatzhalterEmail(u.email) ? null : u.email,
+    emailBestaetigt: Boolean(u.emailVerified),
   };
 });
 

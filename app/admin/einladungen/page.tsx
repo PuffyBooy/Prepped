@@ -5,11 +5,12 @@ import KopierKnopf from "./KopierKnopf";
 import { db } from "@/lib/db";
 import { klasse } from "@/lib/db/schema";
 import { EINLADUNG_ROLLEN, type EinladungRolle, einladungenLesen, einladungPfad, einladungStatus, STATUS_TEXT } from "@/lib/einladungen";
-import { mailEingerichtet, seitenUrl } from "@/lib/mail";
+import { mailBereit, seitenUrl } from "@/lib/mail";
 import { datumKurz, datumMitZeit } from "@/lib/zeit";
 
 export default async function EinladungenSeite() {
   const [liste, klassen] = await Promise.all([einladungenLesen(), db.select({ id: klasse.id, name: klasse.name }).from(klasse).orderBy(asc(klasse.name))]);
+  const [basis, mailAn] = await Promise.all([seitenUrl(), mailBereit()]);
   const jetzt = new Date();
   return (
     <div className="stapel">
@@ -22,7 +23,7 @@ export default async function EinladungenSeite() {
         </p>
       </section>
 
-      <EinladungFormular klassen={klassen} mailAn={mailEingerichtet()} />
+      <EinladungFormular klassen={klassen} mailAn={mailAn} />
 
       <section className="panel">
         <h2>Bisherige Einladungen ({liste.length})</h2>
@@ -62,7 +63,7 @@ export default async function EinladungenSeite() {
                       </td>
                       <td>
                         <span className="reihe" style={{ gap: 6, flexWrap: "nowrap" }}>
-                          {st === "gueltig" && <KopierKnopf text={seitenUrl(einladungPfad(e.token))} />}
+                          {st === "gueltig" && <KopierKnopf text={basis + einladungPfad(e.token)} />}
                           <EinladungAktionen id={e.id} gueltig={st === "gueltig"} />
                         </span>
                       </td>

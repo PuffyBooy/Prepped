@@ -1,11 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { nutzerEntsperren, nutzerLoeschen, nutzerSperren, passwortZuruecksetzen, type Ergebnis } from "../aktionen";
+import { nutzerEntsperren, nutzerLoeschen, nutzerSperren, passwortZuruecksetzen, resetLinkSchicken, type Ergebnis } from "../aktionen";
 
-type Props = { userId: string; name: string; gesperrt: boolean; istIch: boolean };
+type Props = { userId: string; name: string; gesperrt: boolean; istIch: boolean; hatEmail: boolean };
 
-export default function NutzerAktionen({ userId, name, gesperrt, istIch }: Props) {
+export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmail }: Props) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
@@ -22,13 +22,18 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch }: Props
   return (
     <div className="stapel" style={{ gap: 6 }}>
       <div className="reihe" style={{ gap: 6, flexWrap: "nowrap" }}>
+        {hatEmail && (
+          <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => ausfuehren(() => resetLinkSchicken(userId), `${name} einen Link zum Passwort-Festlegen schicken?`)}>
+            Passwort-Link mailen
+          </button>
+        )}
         <button
           type="button"
           className="knopf geist klein"
           disabled={laeuft}
           onClick={() => ausfuehren(() => passwortZuruecksetzen(userId), `Neues Passwort für ${name} erzeugen? Das alte gilt dann nicht mehr.`)}
         >
-          Passwort zurücksetzen
+          Passwort erzeugen
         </button>
         {!istIch &&
           (gesperrt ? (

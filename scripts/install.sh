@@ -191,13 +191,7 @@ if [[ -z "${SKIP_ENV:-}" ]]; then
     fi
   fi
 
-  echo "Anthropic-API-Key für den KI-Tutor (beginnt mit sk-ant-)."
-  echo "Leer lassen, wenn du noch keinen hast (Tutor ist dann aus, später in .env nachtragen)."
-  read -r -s -p "API-Key (Eingabe wird nicht angezeigt): " API_KEY
-  echo
-
-  read -r -p "KI-Modell [claude-haiku-5-5]: " MODELL
-  MODELL="${MODELL:-claude-haiku-5-5}"
+  # KI-Key, E-Mail, Impressum usw. trägst du später im Admin-Panel ein – nicht hier.
 
   if [[ "$MODUS" == "caddy" ]]; then PROFILE="caddy"; else PROFILE=""; fi
 
@@ -216,10 +210,7 @@ POSTGRES_USER=sacrelernen
 POSTGRES_DB=sacrelernen
 POSTGRES_PASSWORD=${DB_PASSWORT}
 BETTER_AUTH_SECRET=${AUTH_SECRET}
-ANTHROPIC_API_KEY=${API_KEY}
-ANTHROPIC_MODEL=${MODELL}
-TUTOR_MAX_TOKENS=1500
-TUTOR_EFFORT=low
+# Alles Weitere (KI-Key, E-Mail, Impressum, Klassen-Code) im Admin-Panel unter Einstellungen.
 ENV
   if [[ -n "${SUDO_USER:-}" ]]; then chown "$SUDO_USER":"$SUDO_USER" .env; fi
   chmod 600 .env
@@ -244,5 +235,5 @@ else
   echo "  3. Seite starten:            bash scripts/deploy.sh"
   echo "  4. Admin-Account anlegen:    bash scripts/create-admin.sh"
 fi
-echo "  Danach: tägliches Backup einrichten und vom Heimserver abholen lassen (README, Abschnitt Backup)"
-echo "  Und: BETREIBER_NAME, BETREIBER_ADRESSE, BETREIBER_EMAIL, HOSTING_ANBIETER in die .env (Impressum/Datenschutz)"
+echo "  Danach im Browser: Admin → Einstellungen (E-Mail, KI-Key, Impressum, Klassen-Code)."
+echo "  Und: automatisches Update (sudo bash scripts/auto-update-einrichten.sh) und Backup (README)."

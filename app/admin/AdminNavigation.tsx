@@ -11,6 +11,7 @@ const SEITEN = [
   { href: "/admin/wuensche", name: "Wünsche" },
   { href: "/admin/mitschriften", name: "Mitschriften" },
   { href: "/admin/themen", name: "Themen" },
+  { href: "/admin/protokoll", name: "Protokoll" },
   { href: "/admin/einstellungen", name: "Einstellungen" },
 ];
 

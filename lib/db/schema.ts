@@ -494,4 +494,46 @@ export const einladung = pgTable(
   (t) => [index("einladung_erstellt_idx").on(t.erstelltAm)],
 );
 
+/**
+ * Protokoll für den Admin: was passiert (Anmeldungen, Einladungen, Rollen, Passwörter, Einstellungen, E-Mails, Fehler).
+ * stufe: "info" | "warnung" | "fehler". Wird 1 Jahr aufgehoben, IP-Adressen nur gekürzt.
+ */
+export const protokoll = pgTable(
+  "protokoll",
+  {
+    id: serial("id").primaryKey(),
+    zeit: zeit("zeit").notNull().defaultNow(),
+    stufe: text("stufe").notNull(),
+    bereich: text("bereich").notNull(),
+    text: text("text").notNull(),
+    werId: text("wer_id").references(() => user.id, { onDelete: "set null" }),
+    wer: text("wer").notNull().default(""),
+    ip: text("ip").notNull().default(""),
+  },
+  (t) => [index("protokoll_zeit_idx").on(t.zeit), index("protokoll_bereich_idx").on(t.bereich, t.zeit)],
+);
+
+/**
+ * Ausgehende E-Mails (Warteschlange). Was nicht gleich klappt, wird später erneut versucht
+ * (bis zu 5-mal, nach 5, 10, 20 … Minuten). Verschickte Mails werden nach 30 Tagen gelöscht.
+ */
+export const mailAusgang = pgTable(
+  "mail_ausgang",
+  {
+    id: serial("id").primaryKey(),
+    an: text("an").notNull(),
+    betreff: text("betreff").notNull(),
+    html: text("html").notNull(),
+    text: text("text").notNull(),
+    art: text("art").notNull().default(""),
+    antwortAn: text("antwort_an"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    gesendetAm: zeit("gesendet_am"),
+    versuche: integer("versuche").notNull().default(0),
+    fehler: text("fehler").notNull().default(""),
+    gesperrtBis: zeit("gesperrt_bis").notNull().defaultNow(),
+  },
+  (t) => [index("mail_ausgang_offen_idx").on(t.gesendetAm, t.gesperrtBis)],
+);
+
 export const authSchema = { user, session, account, verification, rateLimit };

@@ -1,95 +1,227 @@
 import "server-only";
+import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { after } from "next/server";
 import nodemailer, { type Transporter } from "nodemailer";
+import { db } from "@/lib/db";
+import { mailAusgang } from "@/lib/db/schema";
 import { lesen, schreiben } from "@/lib/einstellungen";
+import { entschluesseln, verschluesseln } from "@/lib/geheim";
+import type { MailInhalt } from "@/lib/mail-vorlagen";
+import { protokollieren } from "@/lib/protokoll";
 
 /**
- * E-Mails verschicken (über das Postfach deines Mail-Anbieters, z. B. World4You).
- *
- * Die Zugangsdaten stehen in der .env (SMTP_HOST, SMTP_USER, SMTP_PASS …), NICHT in der Datenbank.
- * Wer Benachrichtigungen bekommt und wofür, stellst du im Admin-Bereich ein.
- * Ohne SMTP-Daten ist alles aus: es wird nichts verschickt, die Seite funktioniert trotzdem.
- * Ein Fehler beim Versand bricht nie eine Registrierung o. Ä. ab, er landet nur im Log.
+ * E-Mails verschicken – eingerichtet komplett im Admin-Panel (Admin → Einstellungen → E-Mail), wie im Campus-Projekt:
+ * - Zugang zum Postfach (SMTP) liegt in der Datenbank, das Passwort verschlüsselt (lib/geheim.ts).
+ * - Mails kommen zuerst in eine Warteschlange (Tabelle mail_ausgang) und werden gleich nach der Antwort an den
+ *   Browser verschickt. Was nicht klappt, wird später erneut versucht (bis zu 5-mal: nach 5, 10, 20, 40 Minuten).
+ * - Ein Fehler beim Versand bricht nie eine Registrierung o. Ä. ab; er landet im Protokoll.
  */
 
-export const mailKonfig = {
-  host: process.env.SMTP_HOST?.trim() || "",
-  port: Number.parseInt(process.env.SMTP_PORT || "587", 10),
-  // 465 = gleich verschlüsselt (SSL/TLS); 587 = STARTTLS (wird dann verschlüsselt)
-  secure: (process.env.SMTP_SECURE || "").toLowerCase() === "true" || process.env.SMTP_PORT === "465",
-  user: process.env.SMTP_USER?.trim() || "",
-  pass: process.env.SMTP_PASS || "",
-  absender: process.env.MAIL_ABSENDER?.trim() || process.env.SMTP_USER?.trim() || "",
-  antwortAn: process.env.MAIL_ANTWORT_AN?.trim() || "",
-  // Empfänger für Benachrichtigungen, falls im Admin-Bereich nichts eingetragen ist
-  adminStandard: process.env.MAIL_ADMIN?.trim() || "",
+export type MailKonfig = {
+  aktiv: boolean;
+  host: string;
+  port: number;
+  verschluesselung: "starttls" | "ssl" | "keine";
+  benutzer: string;
+  absender: string;
+  absenderName: string;
+  antwortAn: string;
+  /** Adresse der Seite für Links in Mails, z. B. https://prepped.at */
+  adresse: string;
 };
 
-export function mailEingerichtet() {
-  return Boolean(mailKonfig.host && mailKonfig.user && mailKonfig.pass && mailKonfig.absender);
+const STANDARD: MailKonfig = {
+  aktiv: false,
+  host: "smtp.world4you.com",
+  port: 587,
+  verschluesselung: "starttls",
+  benutzer: "",
+  absender: "",
+  absenderName: "Prepped",
+  antwortAn: "",
+  adresse: "",
+};
+
+const SCHLUESSEL = { konfig: "mail_konfig", passwort: "mail_passwort" };
+const MAX_VERSUCHE = 5;
+
+/** Ersatz für Installationen, die den Zugang noch in der .env haben (wird beim ersten Speichern im Admin übernommen). */
+function ausEnv(): Partial<MailKonfig> & { passwort?: string } {
+  if (!process.env.SMTP_HOST) return {};
+  return {
+    aktiv: true,
+    host: process.env.SMTP_HOST,
+    port: Number.parseInt(process.env.SMTP_PORT || "587", 10),
+    verschluesselung: process.env.SMTP_SECURE === "true" || process.env.SMTP_PORT === "465" ? "ssl" : "starttls",
+    benutzer: process.env.SMTP_USER || "",
+    absender: (process.env.MAIL_ABSENDER || process.env.SMTP_USER || "").replace(/^.*<([^>]+)>.*$/, "$1"),
+    antwortAn: process.env.MAIL_ANTWORT_AN || "",
+    passwort: process.env.SMTP_PASS || "",
+  };
 }
 
-/** Basis-Adresse der Seite für Links in Mails, z. B. https://prepped.at */
-export function seitenUrl(pfad = "") {
-  const basis = (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/+$/, "");
-  return basis + pfad;
+// kleiner Zwischenspeicher, damit nicht jede Mail die Einstellungen neu liest
+let cache: { zeit: number; konfig: MailKonfig; passwort: string } | null = null;
+
+export async function mailKonfigLesen(): Promise<MailKonfig & { passwortGesetzt: boolean }> {
+  const { konfig, passwort } = await mitPasswort();
+  return { ...konfig, passwortGesetzt: passwort !== "" };
 }
 
-const globalFuerMail = globalThis as unknown as { mailTransport?: Transporter };
-function transport() {
-  if (!globalFuerMail.mailTransport) {
-    globalFuerMail.mailTransport = nodemailer.createTransport({
-      host: mailKonfig.host,
-      port: mailKonfig.port,
-      secure: mailKonfig.secure,
-      // ohne Verschlüsselung nur zum lokalen Testen (localhost); sonst immer TLS
-      requireTLS: !mailKonfig.secure && !["localhost", "127.0.0.1"].includes(mailKonfig.host),
-      ignoreTLS: ["localhost", "127.0.0.1"].includes(mailKonfig.host),
-      auth: { user: mailKonfig.user, pass: mailKonfig.pass },
-      connectionTimeout: 15_000,
-      greetingTimeout: 15_000,
-      socketTimeout: 30_000,
-    });
-  }
-  return globalFuerMail.mailTransport;
-}
-
-function html(text: string, knopf?: { text: string; url: string }) {
-  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const absaetze = text
-    .split(/\n{2,}/)
-    .map((a) => `<p style="margin:0 0 14px">${esc(a).replace(/\n/g, "<br>")}</p>`)
-    .join("");
-  const k = knopf
-    ? `<p style="margin:22px 0"><a href="${esc(knopf.url)}" style="background:#111;color:#c6f432;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px;display:inline-block">${esc(knopf.text)}</a></p>`
-    : "";
-  return `<!doctype html><html lang="de"><body style="margin:0;background:#f2f2ec;font-family:Inter,Segoe UI,Arial,sans-serif;color:#111">
-<div style="max-width:560px;margin:0 auto;padding:28px 18px">
-<p style="font-weight:800;font-size:22px;letter-spacing:-0.02em;margin:0 0 18px"><span style="display:inline-block;background:#c6f432;border:2px solid #111;border-radius:6px;width:20px;height:20px;line-height:18px;text-align:center;font-size:15px;vertical-align:-3px">✓</span> prepped</p>
-<div style="background:#fff;border:1px solid #e4e4de;border-radius:18px;padding:22px;font-size:16px;line-height:1.5">${absaetze}${k}</div>
-<p style="color:#55554f;font-size:12px;margin:16px 4px">Automatische Nachricht von ${esc(seitenUrl())}</p>
-</div></body></html>`;
-}
-
-export type MailErgebnis = { ok: true } | { ok: false; fehler: string };
-
-/** Eine Mail verschicken. Wirft nie, sondern gibt { ok: false } zurück. */
-export async function mailSenden(m: { an: string; betreff: string; text: string; knopf?: { text: string; url: string }; antwortAn?: string }): Promise<MailErgebnis> {
-  if (!mailEingerichtet()) return { ok: false, fehler: "E-Mail ist nicht eingerichtet (SMTP-Angaben in der .env fehlen)." };
+async function mitPasswort(): Promise<{ konfig: MailKonfig; passwort: string }> {
+  if (cache && Date.now() - cache.zeit < 30_000) return cache;
+  const [roh, pw] = await Promise.all([lesen(SCHLUESSEL.konfig), lesen(SCHLUESSEL.passwort)]);
+  let gespeichert: Partial<MailKonfig> = {};
   try {
-    await transport().sendMail({
-      from: mailKonfig.absender,
-      to: m.an,
-      replyTo: m.antwortAn || mailKonfig.antwortAn || undefined,
-      subject: m.betreff,
-      text: m.knopf ? `${m.text}\n\n${m.knopf.text}: ${m.knopf.url}` : m.text,
-      html: html(m.text, m.knopf),
-    });
-    return { ok: true };
-  } catch (e) {
-    const fehler = e instanceof Error ? e.message : String(e);
-    console.error("[mail] Versand fehlgeschlagen:", fehler);
-    return { ok: false, fehler };
+    gespeichert = roh ? (JSON.parse(roh) as Partial<MailKonfig>) : {};
+  } catch {}
+  const env = roh ? {} : ausEnv();
+  const konfig: MailKonfig = { ...STANDARD, ...env, ...gespeichert };
+  if (!konfig.adresse) konfig.adresse = (process.env.BETTER_AUTH_URL || "").replace(/\/+$/, "");
+  const passwort = entschluesseln(pw) ?? (roh ? "" : (env.passwort ?? ""));
+  cache = { zeit: Date.now(), konfig, passwort };
+  return cache;
+}
+
+export async function mailKonfigSpeichern(neu: MailKonfig, neuesPasswort: string | null) {
+  await schreiben(SCHLUESSEL.konfig, JSON.stringify(neu));
+  if (neuesPasswort !== null) await schreiben(SCHLUESSEL.passwort, neuesPasswort ? verschluesseln(neuesPasswort) : "");
+  cache = null;
+  transportCache = null;
+}
+
+export async function mailBereit() {
+  const { konfig } = await mitPasswort();
+  return konfig.aktiv && Boolean(konfig.host && konfig.absender);
+}
+
+/** Basis-Adresse der Seite für Links, z. B. https://prepped.at/einladung/… */
+export async function seitenUrl(pfad = "") {
+  const { konfig } = await mitPasswort();
+  return (konfig.adresse || "http://localhost:3000").replace(/\/+$/, "") + pfad;
+}
+
+let transportCache: { schluessel: string; t: Transporter } | null = null;
+function transport(k: MailKonfig, passwort: string) {
+  const lokal = ["localhost", "127.0.0.1"].includes(k.host);
+  const schluessel = JSON.stringify([k.host, k.port, k.verschluesselung, k.benutzer, passwort]);
+  if (transportCache?.schluessel !== schluessel) {
+    transportCache = {
+      schluessel,
+      t: nodemailer.createTransport({
+        host: k.host,
+        port: k.port,
+        secure: k.verschluesselung === "ssl",
+        requireTLS: k.verschluesselung === "starttls" && !lokal,
+        ignoreTLS: k.verschluesselung === "keine",
+        auth: k.benutzer || passwort ? { user: k.benutzer || k.absender, pass: passwort } : undefined,
+        connectionTimeout: 15_000,
+        greetingTimeout: 15_000,
+        socketTimeout: 30_000,
+      }),
+    };
   }
+  return transportCache.t;
+}
+
+function absenderZeile(k: MailKonfig) {
+  return k.absenderName ? { name: k.absenderName, address: k.absender } : k.absender;
+}
+
+/** Mail sofort schicken (Test-Mail). Wirft bei Fehlern mit der Meldung des Mailservers. */
+export async function mailSofort(an: string, m: MailInhalt) {
+  const { konfig, passwort } = await mitPasswort();
+  if (!konfig.host || !konfig.absender) throw new Error("Bitte zuerst SMTP-Server und Absender eintragen.");
+  await transport(konfig, passwort).sendMail({
+    from: absenderZeile(konfig),
+    to: an,
+    replyTo: konfig.antwortAn || undefined,
+    subject: m.betreff,
+    html: m.html,
+    text: m.text,
+  });
+}
+
+/**
+ * Mail in die Warteschlange legen und gleich nach der Antwort verschicken.
+ * Ohne eingeschalteten Versand passiert nichts (gibt false zurück).
+ */
+export async function mailEinreihen(an: string, m: MailInhalt, art: string, antwortAn?: string): Promise<boolean> {
+  try {
+    if (!(await mailBereit()) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(an)) return false;
+    await db.insert(mailAusgang).values({ an, betreff: m.betreff, html: m.html, text: m.text, art, antwortAn: antwortAn ?? null });
+    try {
+      after(() => mailsVerschicken());
+    } catch {
+      void mailsVerschicken(); // außerhalb einer Anfrage
+    }
+    return true;
+  } catch (e) {
+    console.error("[mail] einreihen fehlgeschlagen:", e);
+    return false;
+  }
+}
+
+/** Offene Mails verschicken (nach jeder neuen Mail und regelmäßig beim Aufräumen). */
+export async function mailsVerschicken(max = 20) {
+  if (!(await mailBereit())) return 0;
+  const { konfig, passwort } = await mitPasswort();
+  const offen = await db
+    .select()
+    .from(mailAusgang)
+    .where(and(isNull(mailAusgang.gesendetAm), lt(mailAusgang.versuche, MAX_VERSUCHE), lt(mailAusgang.gesperrtBis, sql`now()`)))
+    .orderBy(mailAusgang.erstelltAm)
+    .limit(max);
+  let gesendet = 0;
+  for (const m of offen) {
+    // sperren, damit eine gleichzeitige Anfrage dieselbe Mail nicht auch schickt
+    const [frei] = await db
+      .update(mailAusgang)
+      .set({ gesperrtBis: sql`now() + interval '5 minutes'` })
+      .where(and(eq(mailAusgang.id, m.id), isNull(mailAusgang.gesendetAm), lt(mailAusgang.gesperrtBis, sql`now()`)))
+      .returning({ id: mailAusgang.id });
+    if (!frei) continue;
+    try {
+      await transport(konfig, passwort).sendMail({
+        from: absenderZeile(konfig),
+        to: m.an,
+        replyTo: m.antwortAn || konfig.antwortAn || undefined,
+        subject: m.betreff,
+        html: m.html,
+        text: m.text,
+      });
+      await db.update(mailAusgang).set({ gesendetAm: new Date(), fehler: "" }).where(eq(mailAusgang.id, m.id));
+      gesendet++;
+    } catch (e) {
+      const fehler = (e instanceof Error ? e.message : String(e)).slice(0, 500);
+      const versuch = m.versuche + 1;
+      await db
+        .update(mailAusgang)
+        .set({ versuche: versuch, fehler, gesperrtBis: sql`now() + make_interval(mins => ${5 * 2 ** m.versuche})` })
+        .where(eq(mailAusgang.id, m.id));
+      const letzter = versuch >= MAX_VERSUCHE;
+      await protokollieren(
+        letzter ? "fehler" : "warnung",
+        "mail",
+        `E-Mail „${m.betreff}“ an ${m.an} nicht verschickt${letzter ? " (aufgegeben nach 5 Versuchen)" : ` (Versuch ${versuch} von ${MAX_VERSUCHE})`}: ${fehler}`,
+      );
+    }
+  }
+  return gesendet;
+}
+
+export async function letzteMails(anzahl = 30) {
+  return db.select().from(mailAusgang).orderBy(desc(mailAusgang.erstelltAm)).limit(anzahl);
+}
+
+/** Fehlgeschlagene Mail nochmal versuchen (Admin) */
+export async function mailErneut(id: number) {
+  await db.update(mailAusgang).set({ versuche: 0, gesperrtBis: sql`now()` }).where(and(eq(mailAusgang.id, id), isNull(mailAusgang.gesendetAm)));
+  await mailsVerschicken();
+}
+
+export async function mailsAufraeumen() {
+  await db.delete(mailAusgang).where(sql`${mailAusgang.erstelltAm} < now() - interval '30 days'`);
 }
 
 /* ---------- Benachrichtigungen an dich (Admin) ---------- */
@@ -102,9 +234,7 @@ export const EREIGNISSE = {
   mitschrift: { schluessel: "mail_bei_mitschrift", name: "Neue Mitschrift", hilfe: "Jemand lädt eine Mitschrift hoch." },
 } as const;
 export type Ereignis = keyof typeof EREIGNISSE;
-// standardmäßig an: alles, was neue Leute oder Anfragen betrifft
 const STANDARD_AN: Ereignis[] = ["registrierung", "anfrage", "einladung"];
-
 const EMPFAENGER_SCHLUESSEL = "mail_admin_empfaenger";
 
 export type MailEinstellungen = { empfaenger: string; ereignisse: Record<Ereignis, boolean> };
@@ -113,7 +243,7 @@ export async function mailEinstellungenLesen(): Promise<MailEinstellungen> {
   const namen = Object.keys(EREIGNISSE) as Ereignis[];
   const [empf, ...werte] = await Promise.all([lesen(EMPFAENGER_SCHLUESSEL), ...namen.map((n) => lesen(EREIGNISSE[n].schluessel))]);
   return {
-    empfaenger: empf?.trim() || mailKonfig.adminStandard,
+    empfaenger: empf?.trim() || process.env.MAIL_ADMIN?.trim() || "",
     ereignisse: Object.fromEntries(namen.map((n, i) => [n, werte[i] === null ? STANDARD_AN.includes(n) : werte[i] === "ja"])) as Record<Ereignis, boolean>,
   };
 }
@@ -126,17 +256,21 @@ export async function mailEinstellungenSpeichern(e: MailEinstellungen) {
 /** Benachrichtigung an den Admin, wenn für dieses Ereignis eingeschaltet. Fehler werden nur geloggt. */
 export async function adminBenachrichtigen(ereignis: Ereignis, betreff: string, text: string, link?: { text: string; pfad: string }, antwortAn?: string) {
   try {
-    if (!mailEingerichtet()) return;
     const e = await mailEinstellungenLesen();
     if (!e.empfaenger || !e.ereignisse[ereignis]) return;
-    await mailSenden({
-      an: e.empfaenger,
-      betreff: `[Prepped] ${betreff}`,
-      text,
-      knopf: link ? { text: link.text, url: seitenUrl(link.pfad) } : undefined,
+    const { mailBauen } = await import("@/lib/mail-vorlagen");
+    await mailEinreihen(
+      e.empfaenger,
+      mailBauen({
+        betreff: `[Prepped] ${betreff}`,
+        titel: betreff,
+        absaetze: text.split(/\n{2,}/),
+        knopf: link ? [link.text, await seitenUrl(link.pfad)] : undefined,
+      }),
+      `admin:${ereignis}`,
       antwortAn,
-    });
-  } catch (e) {
-    console.error("[mail] Benachrichtigung fehlgeschlagen:", e);
+    );
+  } catch (err) {
+    console.error("[mail] Benachrichtigung fehlgeschlagen:", err);
   }
 }

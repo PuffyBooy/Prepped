@@ -1,0 +1,95 @@
+import "server-only";
+import { and, desc, eq, gte, lt, sql, type SQL } from "drizzle-orm";
+import { headers } from "next/headers";
+import { db } from "@/lib/db";
+import { protokoll } from "@/lib/db/schema";
+
+/**
+ * Protokoll für den Admin: was im Hintergrund passiert. Ein Eintrag darf nie die eigentliche Aktion stören,
+ * deshalb fängt protokollieren() alle Fehler ab. IP-Adressen nur gekürzt (Datenschutz). Aufbewahrung 1 Jahr.
+ */
+
+export const STUFEN = ["info", "warnung", "fehler"] as const;
+export type Stufe = (typeof STUFEN)[number];
+
+export const BEREICHE = {
+  anmeldung: "Anmeldung",
+  konten: "Konten",
+  einladungen: "Einladungen",
+  klassen: "Klassen",
+  stoff: "Stoff",
+  einstellungen: "Einstellungen",
+  mail: "E-Mail",
+  ki: "KI",
+  system: "System",
+} as const;
+export type Bereich = keyof typeof BEREICHE;
+
+export const PROTOKOLL_TAGE = 365;
+
+/** 203.0.113.57 → 203.0.113.0, IPv6 nur die ersten 3 Blöcke */
+export function ipGekuerzt(ip: string) {
+  const v4 = /^(\d+\.\d+\.\d+)\.\d+$/.exec(ip);
+  if (v4) return `${v4[1]}.0`;
+  if (ip.includes(":")) return `${ip.split(":").slice(0, 3).join(":")}::`;
+  return "";
+}
+
+async function ipAusAnfrage() {
+  try {
+    const h = await headers();
+    return ipGekuerzt((h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "");
+  } catch {
+    return ""; // außerhalb einer Anfrage (z. B. Hintergrund)
+  }
+}
+
+/** Eintrag schreiben. `wer`: { id, name } der handelnden Person (oder null für System). */
+export async function protokollieren(stufe: Stufe, bereich: Bereich, text: string, wer?: { id: string; name: string } | null) {
+  try {
+    await db.insert(protokoll).values({
+      stufe,
+      bereich,
+      text: text.slice(0, 1000),
+      werId: wer?.id ?? null,
+      wer: (wer?.name ?? "").slice(0, 120),
+      ip: await ipAusAnfrage(),
+    });
+  } catch (e) {
+    console.error("[protokoll]", e);
+  }
+}
+
+export type Eintrag = typeof protokoll.$inferSelect;
+
+export async function protokollLesen({ stufe, bereich, suche, seite = 0 }: { stufe?: string; bereich?: string; suche?: string; seite?: number }) {
+  const bed: SQL[] = [];
+  if (stufe && (STUFEN as readonly string[]).includes(stufe)) bed.push(eq(protokoll.stufe, stufe));
+  if (bereich && bereich in BEREICHE) bed.push(eq(protokoll.bereich, bereich));
+  if (suche?.trim()) {
+    const muster = `%${suche.trim().replace(/[%_\\]/g, "")}%`;
+    bed.push(sql`(${protokoll.text} ilike ${muster} or ${protokoll.wer} ilike ${muster})`);
+  }
+  const PRO_SEITE = 100;
+  const zeilen = await db
+    .select()
+    .from(protokoll)
+    .where(bed.length ? and(...bed) : undefined)
+    .orderBy(desc(protokoll.zeit), desc(protokoll.id))
+    .limit(PRO_SEITE + 1)
+    .offset(seite * PRO_SEITE);
+  return { eintraege: zeilen.slice(0, PRO_SEITE), mehr: zeilen.length > PRO_SEITE };
+}
+
+/** Wie viele Warnungen/Fehler in den letzten 7 Tagen (für die Admin-Übersicht) */
+export async function problemeLetzteWoche() {
+  const [z] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(protokoll)
+    .where(and(sql`${protokoll.stufe} in ('warnung','fehler')`, gte(protokoll.zeit, sql`now() - interval '7 days'`)));
+  return z?.n ?? 0;
+}
+
+export async function protokollAufraeumen() {
+  await db.delete(protokoll).where(lt(protokoll.zeit, sql`now() - make_interval(days => ${PROTOKOLL_TAGE})`));
+}

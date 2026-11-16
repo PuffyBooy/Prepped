@@ -3,7 +3,8 @@ import { eq, gte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { lehrerFrage, mitschrift, schulAnfrage, user, wunsch } from "@/lib/db/schema";
 import { gueltigeEinladungen } from "@/lib/einladungen";
-import { mailEingerichtet, mailEinstellungenLesen } from "@/lib/mail";
+import { mailBereit, mailEinstellungenLesen } from "@/lib/mail";
+import { problemeLetzteWoche } from "@/lib/protokoll";
 import { fehlendeAngaben } from "@/lib/rechtliches";
 
 const anzahl = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
@@ -11,7 +12,7 @@ const n = sql<number>`count(*)::int`;
 
 /** Oben im Admin-Bereich: was gerade Aufmerksamkeit braucht, mit Link dorthin. */
 export default async function ZuTun() {
-  const [anfragen, wuensche, mitschriften, fragen, neueNutzer, einladungen, fehlt, mail] = await Promise.all([
+  const [anfragen, wuensche, mitschriften, fragen, neueNutzer, einladungen, fehlt, mail, mailAn, probleme] = await Promise.all([
     anzahl(db.select({ n }).from(schulAnfrage).where(eq(schulAnfrage.status, "neu"))),
     anzahl(db.select({ n }).from(wunsch).where(eq(wunsch.status, "offen"))),
     anzahl(db.select({ n }).from(mitschrift).where(eq(mitschrift.status, "neu"))),
@@ -20,6 +21,8 @@ export default async function ZuTun() {
     gueltigeEinladungen(),
     fehlendeAngaben(),
     mailEinstellungenLesen(),
+    mailBereit(),
+    problemeLetzteWoche(),
   ]);
 
   const punkte = [
@@ -32,8 +35,9 @@ export default async function ZuTun() {
   ];
   const hinweise = [
     fehlt.length > 0 && { text: `Impressum unvollständig: ${fehlt.join(", ")}`, href: "/admin/einstellungen#rechtliches" },
-    !mailEingerichtet() && { text: "E-Mail ist nicht eingerichtet: du bekommst keine Benachrichtigungen", href: "/admin/einstellungen#email" },
-    mailEingerichtet() && !mail.empfaenger && { text: "Kein Empfänger für Benachrichtigungen eingetragen", href: "/admin/einstellungen#email" },
+    !mailAn && { text: "E-Mail ist nicht eingerichtet: Willkommens-Mails, „Passwort vergessen“ und Einladungen gehen nicht raus", href: "/admin/einstellungen#email" },
+    probleme > 0 && { text: `${probleme} Warnungen oder Fehler im Protokoll (letzte 7 Tage)`, href: "/admin/protokoll?stufe=fehler" },
+    mailAn && !mail.empfaenger && { text: "Kein Empfänger für Benachrichtigungen eingetragen", href: "/admin/einstellungen#email" },
   ].filter(Boolean) as { text: string; href: string }[];
 
   return (

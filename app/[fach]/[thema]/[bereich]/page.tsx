@@ -9,7 +9,7 @@ import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { kiAnbieterLesen } from "@/lib/rechtliches";
 import { bereichLesen, fachLesen } from "@/lib/inhalte";
 import { nutzerPflicht } from "@/lib/session";
-import { fragenHeute, tutorEinstellungen } from "@/lib/tutor";
+import { fragenHeute, tutorEinstellungenLesen } from "@/lib/tutor";
 
 type Props = {
   params: Promise<{ fach: string; thema: string; bereich: string }>;
@@ -69,7 +69,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         titel={thema.titel}
         uebrigStart={Math.max(0, limit - gestellt)}
         limit={limit}
-        eingerichtet={tutorEinstellungen.apiKeyVorhanden}
+        eingerichtet={(await tutorEinstellungenLesen()).apiKeyVorhanden}
         startChat={startChat}
         einwilligung={einwilligung.erteilt}
         kiAnbieter={(await kiAnbieterLesen()).name}

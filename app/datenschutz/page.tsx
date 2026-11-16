@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { mailEingerichtet, mailKonfig } from "@/lib/mail";
+import { mailBereit, mailKonfigLesen } from "@/lib/mail";
 import Link from "next/link";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
 import { betreiberLesen, DATENSCHUTZ_STAND, kiAnbieterLesen, PLATZHALTER } from "@/lib/rechtliches";
@@ -12,7 +12,8 @@ export const metadata: Metadata = { title: "Datenschutz" };
  * Werte wie Löschfristen kommen direkt aus der Konfiguration, damit Text und Wirklichkeit gleich bleiben.
  */
 export default async function DatenschutzSeite() {
-  const [b, ki] = await Promise.all([betreiberLesen(), kiAnbieterLesen()]);
+  const [b, ki, mailAn, mk] = await Promise.all([betreiberLesen(), kiAnbieterLesen(), mailBereit(), mailKonfigLesen()]);
+  const mailHost = mk.host;
   const chatTage = await chatAufbewahrungLesen();
 
   return (
@@ -68,7 +69,7 @@ export default async function DatenschutzSeite() {
             </thead>
             <tbody>
               <tr>
-                <td>Konto: Benutzername, Anzeigename, Passwort (nur als sicherer Hash), Rolle, Zeitpunkt der Registrierung und des letzten Logins</td>
+                <td>Konto: Benutzername, E-Mail-Adresse (und ob sie bestätigt ist), Passwort (nur als sicherer Hash), Rolle, Zeitpunkt der Registrierung und des letzten Logins</td>
                 <td>Anmelden, Lernseite nutzen</td>
                 <td>Art. 6 Abs. 1 lit. b DSGVO (Nutzung der Lernseite)</td>
                 <td>bis du das Konto löschst oder es gelöscht wird</td>
@@ -140,6 +141,18 @@ export default async function DatenschutzSeite() {
                 <td>bis die Anfrage erledigt ist, höchstens 12 Monate</td>
               </tr>
               <tr>
+                <td>E-Mails, die Prepped an dich schickt (Empfänger, Betreff, Inhalt, Zeitpunkt, ob zugestellt)</td>
+                <td>Willkommen, Bestätigung, Passwort vergessen, Hinweise zu deinem Account, Einladungen</td>
+                <td>Art. 6 Abs. 1 lit. b DSGVO</td>
+                <td>30 Tage</td>
+              </tr>
+              <tr>
+                <td>Protokoll: wichtige Vorgänge (z. B. Anmeldung, Passwort- oder Rollenänderung, Einladungen) mit Zeitpunkt, Benutzername und gekürzter IP-Adresse</td>
+                <td>Sicherheit, Fehlersuche, nachvollziehen, wer was geändert hat</td>
+                <td>Art. 6 Abs. 1 lit. f DSGVO</td>
+                <td>1 Jahr</td>
+              </tr>
+              <tr>
                 <td>Sicherungskopien (Backups) aller oben genannten Daten</td>
                 <td>Wiederherstellung nach einem Fehler</td>
                 <td>Art. 6 Abs. 1 lit. f DSGVO</td>
@@ -207,10 +220,10 @@ export default async function DatenschutzSeite() {
           <li>
             <b>KI-Tutor:</b> {ki.name}
           </li>
-          {mailEingerichtet() && (
+          {mailAn && (
             <li>
               <b>E-Mail-Versand</b> (Benachrichtigungen an den Admin, Einladungen): über den Mailserver{" "}
-              <span className="mono">{mailKonfig.host}</span> unseres E-Mail-Anbieters
+              <span className="mono">{mailHost}</span> unseres E-Mail-Anbieters
             </li>
           )}
         </ul>

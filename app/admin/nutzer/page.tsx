@@ -5,6 +5,7 @@ import TutorFreischalten from "./TutorFreischalten";
 import { db } from "@/lib/db";
 import { seitenaufruf, tutorFrage, tutorFreischaltung, user } from "@/lib/db/schema";
 import { tageslimitLesen } from "@/lib/einstellungen";
+import { istPlatzhalterEmail } from "@/lib/passwort";
 import { adminPflicht } from "@/lib/session";
 import { datumKurz, datumMitZeit, heuteInWien } from "@/lib/zeit";
 
@@ -36,6 +37,8 @@ export default async function NutzerSeite() {
       id: user.id,
       name: user.displayUsername,
       username: user.username,
+      email: user.email,
+      emailBestaetigt: user.emailVerified,
       rolle: user.role,
       gesperrt: user.banned,
       registriert: user.createdAt,
@@ -68,6 +71,7 @@ export default async function NutzerSeite() {
           <thead>
             <tr>
               <th>Benutzername</th>
+              <th>E-Mail</th>
               <th>Rolle</th>
               <th>Registriert</th>
               <th>Letzter Login</th>
@@ -83,6 +87,16 @@ export default async function NutzerSeite() {
                 <td className="mono">
                   {n.name || n.username}
                   {n.gesperrt && <span className="abzeichen grau" style={{ marginLeft: 6 }}>gesperrt</span>}
+                </td>
+                <td className="klein">
+                  {istPlatzhalterEmail(n.email) ? (
+                    <span className="leise">– noch keine –</span>
+                  ) : (
+                    <>
+                      <span className="mono">{n.email}</span>
+                      {n.emailBestaetigt ? " ✓" : <span className="leise"> (unbestätigt)</span>}
+                    </>
+                  )}
                 </td>
                 <td>
                   <RolleWaehlen userId={n.id} rolle={n.rolle} istIch={n.id === ich.id} />
@@ -101,7 +115,7 @@ export default async function NutzerSeite() {
                   />
                 </td>
                 <td>
-                  <NutzerAktionen userId={n.id} name={n.name || n.username || ""} gesperrt={Boolean(n.gesperrt)} istIch={n.id === ich.id} />
+                  <NutzerAktionen userId={n.id} name={n.name || n.username || ""} gesperrt={Boolean(n.gesperrt)} istIch={n.id === ich.id} hatEmail={!istPlatzhalterEmail(n.email)} />
                 </td>
               </tr>
             ))}

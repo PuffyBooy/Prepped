@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
-export default function LoginFormular() {
+export default function LoginFormular({ meldung }: { meldung?: string }) {
   const router = useRouter();
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(false);
@@ -14,15 +14,15 @@ export default function LoginFormular() {
     const daten = new FormData(e.currentTarget);
     setFehler(null);
     setLaedt(true);
-    const { error } = await authClient.signIn.username({
-      username: String(daten.get("benutzername") ?? "").trim().toLowerCase(),
-      password: String(daten.get("passwort") ?? ""),
-    });
+    const wer = String(daten.get("benutzername") ?? "").trim().toLowerCase();
+    const password = String(daten.get("passwort") ?? "");
+    // mit @ = E-Mail-Adresse, sonst Benutzername
+    const { error } = wer.includes("@") ? await authClient.signIn.email({ email: wer, password }) : await authClient.signIn.username({ username: wer, password });
     setLaedt(false);
     if (error) {
       if (error.status === 429) setFehler(error.message || "Zu viele Versuche. Bitte warte ein paar Minuten.");
       else if (error.status === 403) setFehler(error.message || "Dein Account ist gesperrt.");
-      else setFehler("Benutzername oder Passwort stimmt nicht.");
+      else setFehler("Benutzername/E-Mail oder Passwort stimmt nicht.");
       return;
     }
     router.push("/");
@@ -32,8 +32,9 @@ export default function LoginFormular() {
   return (
     <form className="panel" onSubmit={absenden}>
       <h2>Anmelden</h2>
+      {meldung && <p className="meldung ok">{meldung}</p>}
       <div className="feld">
-        <label htmlFor="benutzername">Benutzername</label>
+        <label htmlFor="benutzername">Benutzername oder E-Mail</label>
         <input className="eingabe" id="benutzername" name="benutzername" autoComplete="username" autoCapitalize="none" required />
       </div>
       <div className="feld">
@@ -51,7 +52,7 @@ export default function LoginFormular() {
       <p className="leise klein">
         Noch kein Account? <Link href="/registrieren">Mit Klassen-Code registrieren</Link>
         <br />
-        Passwort vergessen? Sag dem Admin Bescheid, der setzt es zurück.
+        <Link href="/passwort-vergessen">Passwort vergessen?</Link>
       </p>
     </form>
   );

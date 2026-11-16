@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import { cookies } from "next/headers";
+import EmailFormular from "@/app/konto/EmailFormular";
 import Fusszeile from "@/components/Fusszeile";
 import Kopfzeile from "@/components/Kopfzeile";
 import { faecherLesen } from "@/lib/inhalte";
@@ -69,7 +70,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             farbmodus={dataTheme ?? "auto"}
           />
         )}
-        {children}
+        {nutzer && !nutzer.email ? (
+          // Ältere Accounts ohne E-Mail-Adresse: zuerst nachtragen, dann geht es weiter
+          <main className="seite" style={{ maxWidth: 560 }}>
+            <EmailFormular email={null} bestaetigt={false} pflicht />
+          </main>
+        ) : (
+          children
+        )}
         <Fusszeile />
       </body>
     </html>

@@ -8,7 +8,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
-const OEFFENTLICH = ["/", "/login", "/registrieren", "/datenschutz", "/impressum"];
+const OEFFENTLICH = ["/", "/login", "/registrieren", "/datenschutz", "/impressum", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen"];
 
 export function proxy(anfrage: NextRequest) {
   const { pathname } = anfrage.nextUrl;

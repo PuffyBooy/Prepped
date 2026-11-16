@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { einladung, schulAnfrage, seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
 import { ANFRAGE_AUFBEWAHRUNG_MONATE } from "@/lib/anfragen";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
+import { mailsAufraeumen, mailsVerschicken } from "@/lib/mail";
+import { protokollAufraeumen } from "@/lib/protokoll";
 
 /**
  * Datensparsamkeit: löscht bzw. anonymisiert alte Daten.
@@ -12,6 +14,7 @@ import { chatAufbewahrungLesen } from "@/lib/einstellungen";
  * - abgelaufene Login-Sitzungen (mit IP-Adresse und Browser-Kennung) werden gelöscht
  * - Schul-Anfragen von der Startseite nach 12 Monaten
  * - Einladungen (mit der E-Mail-Adresse der eingeladenen Person) 30 Tage nach Ablauf
+ * - verschickte Mails nach 30 Tagen, Protokoll nach 1 Jahr
  * Läuft höchstens einmal pro Stunde, ausgelöst von normalen Seitenaufrufen.
  */
 export const STATISTIK_TAGE = 30;
@@ -32,11 +35,20 @@ export async function datenAufraeumen() {
   await db.delete(session).where(lt(session.expiresAt, new Date()));
   await db.delete(schulAnfrage).where(lt(schulAnfrage.erstelltAm, sql`now() - make_interval(months => ${ANFRAGE_AUFBEWAHRUNG_MONATE})`));
   await db.delete(einladung).where(lt(einladung.gueltigBis, sql`now() - interval '30 days'`));
+  await mailsAufraeumen();
+  await protokollAufraeumen();
 }
+
+let mailZuletzt = 0;
 
 /** Für Seitenaufrufe: räumt auf, wenn die letzte Runde über eine Stunde her ist. Fehler stören die Seite nicht. */
 export function aufraeumenWennFaellig() {
   const jetzt = Date.now();
+  // wartende Mails (Wiederholungen) alle 5 Minuten anstoßen
+  if (jetzt - mailZuletzt > 5 * 60 * 1000) {
+    mailZuletzt = jetzt;
+    mailsVerschicken().catch((e) => console.warn("[mail] Wiederholung fehlgeschlagen:", e));
+  }
   if (jetzt - zuletzt < ABSTAND_MS) return;
   zuletzt = jetzt;
   datenAufraeumen().catch((e) => console.warn("[aufraeumen] fehlgeschlagen:", e));

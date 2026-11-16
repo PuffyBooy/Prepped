@@ -5,16 +5,18 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { adminBenachrichtigen } from "@/lib/mail";
+import { protokollieren } from "@/lib/protokoll";
 import { z } from "zod";
-import { auth, BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, platzhalterEmail } from "@/lib/auth";
+import { eq } from "drizzle-orm";
+import { auth, BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { klassenMitglied } from "@/lib/db/schema";
+import { klassenMitglied, user } from "@/lib/db/schema";
 import { klassenCodeLesen } from "@/lib/einstellungen";
 import { EINLADUNG_ROLLEN, type Einladung, einladungAnwenden, type EinladungRolle, nutzungReservieren, nutzungZurueckgeben } from "@/lib/einladungen";
 import { klasseZuCode } from "@/lib/klassen";
 import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
 
-export type RegistrierenStatus = { fehler?: string; benutzername?: string };
+export type RegistrierenStatus = { fehler?: string; benutzername?: string; email?: string };
 
 const eingabeSchema = z
   .object({
@@ -23,6 +25,7 @@ const eingabeSchema = z
       .trim()
       .toLowerCase()
       .regex(BENUTZERNAME_MUSTER, "Benutzername: 3–30 Zeichen, nur a–z, 0–9, Punkt, Unterstrich oder Bindestrich."),
+    email: z.string().trim().toLowerCase().email("Bitte eine gültige E-Mail-Adresse angeben.").max(200),
     passwort: z.string().min(MIN_PASSWORT_LAENGE, `Das Passwort braucht mindestens ${MIN_PASSWORT_LAENGE} Zeichen.`).max(128),
     passwort2: z.string(),
     klassenCode: z.string().trim().min(1, "Bitte gib den Klassen-Code ein."),
@@ -52,6 +55,7 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
 
   const geprueft = eingabeSchema.safeParse({
     benutzername: benutzernameRoh,
+    email: formular.get("email") ?? "",
     passwort: formular.get("passwort"),
     passwort2: formular.get("passwort2"),
     // mit Einladung braucht es keinen Code
@@ -59,23 +63,26 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
     hinweisGelesen: formular.get("hinweisGelesen"),
   });
   if (!geprueft.success) {
-    return { fehler: geprueft.error.issues[0]?.message ?? "Bitte prüfe deine Eingaben.", benutzername: benutzernameRoh };
+    return { fehler: geprueft.error.issues[0]?.message ?? "Bitte prüfe deine Eingaben.", benutzername: benutzernameRoh, email: String(formular.get("email") ?? "") };
   }
   const d = geprueft.data;
+  const zurueck = { benutzername: d.benutzername, email: d.email };
+  const [schonDa] = await db.select({ id: user.id }).from(user).where(eq(user.email, d.email));
+  if (schonDa) return { fehler: "Mit dieser E-Mail-Adresse gibt es schon einen Account. Passwort vergessen? Dann über „Passwort vergessen“ ein neues festlegen.", ...zurueck };
 
   let einl: Einladung | null = null;
   let klassenTreffer: { id: number; name: string } | null = null;
   if (token) {
     // Nutzung gleich reservieren (scheitert das Anlegen, wird sie unten zurückgegeben)
     einl = await nutzungReservieren(token);
-    if (!einl) return { fehler: "Dieser Einladungslink ist nicht mehr gültig. Bitte frag nach einem neuen.", benutzername: d.benutzername };
+    if (!einl) return { fehler: "Dieser Einladungslink ist nicht mehr gültig. Bitte frag nach einem neuen.", ...zurueck };
   } else {
     // Gültig ist der allgemeine Code (Admin → Einstellungen) oder der Code einer Klasse (dann gleich beitreten).
     const richtigerCode = await klassenCodeLesen();
     const allgemeinOk = Boolean(richtigerCode) && gleich(d.klassenCode, richtigerCode!);
     klassenTreffer = allgemeinOk ? null : await klasseZuCode(d.klassenCode);
     if (!allgemeinOk && !klassenTreffer) {
-      return { fehler: "Der Klassen-Code stimmt nicht.", benutzername: d.benutzername };
+      return { fehler: "Der Klassen-Code stimmt nicht.", ...zurueck };
     }
   }
 
@@ -83,7 +90,7 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
     // Legt den Account an und meldet gleich an (setzt das Session-Cookie).
     const neu = await auth.api.signUpEmail({
       body: {
-        email: platzhalterEmail(d.benutzername),
+        email: d.email,
         name: d.benutzername,
         username: d.benutzername,
         displayUsername: d.benutzername,
@@ -101,12 +108,12 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
     if (e instanceof APIError) {
       const code = (e.body as { code?: string } | undefined)?.code ?? "";
       if (code.includes("USERNAME") || code.includes("USER_ALREADY_EXISTS")) {
-        return { fehler: "Diesen Benutzernamen gibt es schon. Nimm bitte einen anderen.", benutzername: d.benutzername };
+        return { fehler: "Diesen Benutzernamen gibt es schon. Nimm bitte einen anderen.", ...zurueck };
       }
-      if (code.includes("PASSWORD")) return { fehler: "Das Passwort ist zu kurz oder zu lang.", benutzername: d.benutzername };
+      if (code.includes("PASSWORD")) return { fehler: "Das Passwort ist zu kurz oder zu lang.", ...zurueck };
     }
     console.error("[registrieren]", e);
-    return { fehler: "Das hat nicht geklappt. Versuch es bitte nochmal.", benutzername: d.benutzername };
+    return { fehler: "Das hat nicht geklappt. Versuch es bitte nochmal.", ...zurueck };
   }
 
   const wie = einl
@@ -114,6 +121,7 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
     : klassenTreffer
       ? `mit dem Code der Klasse ${klassenTreffer.name}`
       : "mit dem allgemeinen Klassen-Code";
+  await protokollieren("info", einl ? "einladungen" : "konten", `${d.benutzername} hat sich ${wie} registriert`);
   after(() =>
     adminBenachrichtigen(
       einl ? "einladung" : "registrierung",

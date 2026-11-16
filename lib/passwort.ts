@@ -34,3 +34,8 @@ export function lesbaresPasswort() {
   const wort = () => silbe() + silbe();
   return `${wort()}-${wort()}-${wort()}-${randomInt(10, 100)}`;
 }
+
+/** Hat der Account nur die Platzhalter-Adresse (also noch keine echte E-Mail)? */
+export function istPlatzhalterEmail(email: string | null | undefined) {
+  return !email || email.endsWith("@nutzer.sacrelernen.invalid");
+}
