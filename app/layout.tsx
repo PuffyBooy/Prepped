@@ -7,7 +7,9 @@ import Kopfzeile from "@/components/Kopfzeile";
 import { faecherLesen } from "@/lib/inhalte";
 import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import Hinweisleisten from "@/components/Hinweisleisten";
+import { offeneBlaetterAnzahl } from "@/lib/abgaben";
 import { bannerLesen } from "@/lib/banner";
+import { befehleLesen } from "@/lib/befehle";
 import { nutzerLesen } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 import "./globals.css";
@@ -43,8 +45,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const nutzer = await nutzerLesen();
   const optionen = await inhaltOptionen(nutzer);
   const [faecher, pruefungen] = nutzer ? await Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]) : [[], []];
-  const kommend = aufteilen(pruefungen).kommend.slice(0, 6);
+  const alleKommend = aufteilen(pruefungen).kommend;
+  const kommend = alleKommend.slice(0, 6);
   const banner = await bannerLesen();
+  const [offeneAbgaben, befehle] = nutzer
+    ? await Promise.all([
+        nutzer.rolle === "mitglied" ? offeneBlaetterAnzahl(nutzer.id) : Promise.resolve(0),
+        befehleLesen(nutzer, faecher, alleKommend.slice(0, 20), new Map(faecher.map((f) => [f.slug, f.name]))),
+      ])
+    : [0, []];
 
   return (
     <html lang="de" data-theme={dataTheme} className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}>
@@ -76,6 +85,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               datumKurz: datumKurz(p.datum),
             }))}
             farbmodus={dataTheme ?? "auto"}
+            offeneAbgaben={offeneAbgaben}
+            befehle={befehle}
           />
         )}
         {nutzer && !nutzer.email ? (

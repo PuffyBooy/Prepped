@@ -76,29 +76,42 @@ export async function offeneEinreichungen(ich: AktuellerNutzer) {
   return z?.n ?? 0;
 }
 
-/** Mail an die Lehrkräfte eines Kurses: neue Einreichung */
-export async function lehrkraefteBenachrichtigen(kursId: number, von: string, dateiname: string, notiz: string) {
+/** Mail an alle Lehrkräfte eines Kurses (mit echter E-Mail-Adresse) */
+export async function anKursLehrkraefte(
+  kursId: number,
+  m: { betreff: (kurs: string) => string; titel: string; absaetze: (kurs: string) => string[]; knopf: string; pfad: string; art: string },
+) {
   const k = await kursLesen(kursId);
+  const kursName = k?.anzeige ?? "deinem Kurs";
   const lk = await db
     .select({ email: user.email, name: nameSql })
     .from(kursLehrkraft)
     .innerJoin(user, eq(user.id, kursLehrkraft.userId))
     .where(eq(kursLehrkraft.kursId, kursId));
-  const link = await seitenUrl("/unterricht/einreichungen");
+  const link = await seitenUrl(m.pfad);
   for (const l of lk) {
     if (!l.email || istPlatzhalterEmail(l.email)) continue;
     await mailEinreihen(
       l.email,
-      mailBauen({
-        betreff: `Neue Einreichung in ${k?.anzeige ?? "deinem Kurs"}`,
-        vorschau: `${von} hat „${dateiname}“ hochgeladen.`,
-        titel: "Neue Einreichung",
-        absaetze: [`Hallo ${l.name},`, `${von} hat in ${k?.anzeige ?? "deinem Kurs"} „${dateiname}“ hochgeladen.${notiz ? `\n\nNotiz: ${notiz}` : ""}`, "Du kannst die Datei ansehen und annehmen (sie kommt dann in deine Material-Bibliothek) oder ablehnen."],
-        knopf: ["Einreichungen ansehen", link],
-      }),
-      "einreichung",
+      mailBauen({ betreff: m.betreff(kursName), vorschau: m.absaetze(kursName)[0], titel: m.titel, absaetze: [`Hallo ${l.name},`, ...m.absaetze(kursName)], knopf: [m.knopf, link] }),
+      m.art,
     );
   }
+}
+
+/** Mail an die Lehrkräfte eines Kurses: neue Einreichung */
+export async function lehrkraefteBenachrichtigen(kursId: number, von: string, dateiname: string, notiz: string) {
+  await anKursLehrkraefte(kursId, {
+    betreff: (kurs) => `Neue Einreichung in ${kurs}`,
+    titel: "Neue Einreichung",
+    absaetze: (kurs) => [
+      `${von} hat in ${kurs} „${dateiname}“ hochgeladen.${notiz ? `\n\nNotiz: ${notiz}` : ""}`,
+      "Du kannst die Datei ansehen und annehmen (sie kommt dann in deine Material-Bibliothek) oder ablehnen.",
+    ],
+    knopf: "Einreichungen ansehen",
+    pfad: "/unterricht/einreichungen",
+    art: "einreichung",
+  });
 }
 
 /** Annehmen: Datei als Material übernehmen (Kopie), Status setzen, Person benachrichtigen */

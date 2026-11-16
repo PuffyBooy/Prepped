@@ -67,7 +67,13 @@ die Vorschläge gelten:
 - „Als Nutzer ansehen“: nur lesen (Proxy + Server-Funktionen gesperrt), 30 Minuten, protokolliert.
 - Leistung: Lerninhalte aus inhalte/ im Betrieb im Speicher.
 
-## Etappe 2 – Navigation neu
+## Block 5 – Navigation, Wünsche, Tutor, KI-Einstellungen ✅ (gebaut)
+- Leiste: Heute · Kurse · Abgaben · Prüfungen · Fächer · Unterricht · Admin · Mehr; am Handy unten; Strg+K-Schnellsuche.
+- Wünsche und Fragen pro Kurs an die Lehrkraft (Seite „Wünsche & Fragen“, Mail bei Wünschen), Admin sieht alle.
+- Tutor breit/Vollbild, Antworten mit Markdown und Formeln.
+- KI im Admin: Modelle und Aufwand pro Zweck, Kontext (Stoffmenge), Verlauf, Budget.
+
+## Etappe 2 – Navigation neu (älterer Plan, jetzt Block 5)
 - Obere Leiste: Heute · Meine Fächer (Kurse) · Abgaben · Prüfungen · Tutor; für Lehrkräfte „Unterricht“, für den Admin „Admin“.
 - Kurs-Seiten mit Unterleiste (Stoff · Abgaben · Prüfungen · Fragen), am Handy Leiste unten.
 

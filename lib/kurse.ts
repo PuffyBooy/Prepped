@@ -205,3 +205,24 @@ export async function lehrkraefteLesen() {
 export async function alleKlassen() {
   return db.select({ id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr }).from(klasse).orderBy(asc(klasse.name));
 }
+
+/** Für Wünsche und Fragen: der Kurs eines Schülers in diesem Fach (null, wenn keiner oder kein Fach) */
+export async function kursFuerFach(userId: string, fach: string | null): Promise<number | null> {
+  if (!fach) return null;
+  const [z] = await db
+    .select({ id: kurs.id })
+    .from(kurs)
+    .innerJoin(kursKlasse, eq(kursKlasse.kursId, kurs.id))
+    .innerJoin(klassenMitglied, and(eq(klassenMitglied.klasseId, kursKlasse.klasseId), eq(klassenMitglied.rolle, "schueler")))
+    .where(and(eq(klassenMitglied.userId, userId), eq(kurs.fach, fach)))
+    .orderBy(asc(kurs.id))
+    .limit(1);
+  return z?.id ?? null;
+}
+
+/** Welche Kurse jemand „sieht“: Schüler ihre Kurse, Lehrkräfte die eigenen, Admin alle (null). */
+export async function sichtbareKursIds(nutzer: AktuellerNutzer): Promise<number[] | null> {
+  if (nutzer.rolle === "admin") return null;
+  if (nutzer.rolle === "lehrkraft") return (await db.select({ id: kursLehrkraft.kursId }).from(kursLehrkraft).where(eq(kursLehrkraft.userId, nutzer.id))).map((z) => z.id);
+  return kursIdsDesSchuelers(nutzer.id);
+}

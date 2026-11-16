@@ -276,7 +276,8 @@ export async function blattCsv(blatt: Blatt) {
 /* ----------------------------- Schüler ----------------------------- */
 
 /** Alle (nicht archivierten) Blätter aus meinen Kursen und Klassen, mit meinem Stand. */
-export async function meineBlaetter(userId: string) {
+/** Blätter dieser Person mit ihrem Stand (ohne Kurs-/Klassennamen) */
+async function meineBlaetterRoh(userId: string) {
   const [kursIds, klassen] = await Promise.all([
     kursIdsDesSchuelers(userId),
     db
@@ -289,7 +290,7 @@ export async function meineBlaetter(userId: string) {
     kursIds.length ? inArray(aufgabenblatt.kursId, kursIds) : undefined,
     klassenIds.length ? and(isNull(aufgabenblatt.kursId), inArray(aufgabenblatt.klasseId, klassenIds)) : undefined,
   ].filter(Boolean);
-  if (!bed.length) return [];
+  if (!bed.length) return [] as { blatt: Blatt; stand: Stand }[];
   const blaetter = await db
     .select()
     .from(aufgabenblatt)
@@ -301,16 +302,26 @@ export async function meineBlaetter(userId: string) {
         .from(abgabe)
         .where(and(eq(abgabe.userId, userId), inArray(abgabe.blattId, blaetter.map((b) => b.id))))
     : [];
-  const orte = new Map<string, string>();
-  for (const b of blaetter) {
-    const schl = `${b.kursId}:${b.klasseId}`;
-    if (!orte.has(schl)) orte.set(schl, await blattOrt(b));
-  }
   return blaetter.map((blatt) => {
     const gueltig = new Set(blatt.beispiele.map((b) => b.id));
     const erledigt = haken.filter((h) => h.blattId === blatt.id && gueltig.has(h.beispiel)).length;
-    return { blatt, klasseName: orte.get(`${blatt.kursId}:${blatt.klasseId}`) ?? "", stand: standBerechnen(erledigt, blatt.beispiele.length, blatt.schwelle) };
+    return { blatt, stand: standBerechnen(erledigt, blatt.beispiele.length, blatt.schwelle) };
   });
+}
+
+export async function meineBlaetter(userId: string) {
+  const liste = await meineBlaetterRoh(userId);
+  const orte = new Map<string, string>();
+  for (const { blatt: b } of liste) {
+    const schl = `${b.kursId}:${b.klasseId}`;
+    if (!orte.has(schl)) orte.set(schl, await blattOrt(b));
+  }
+  return liste.map((x) => ({ ...x, klasseName: orte.get(`${x.blatt.kursId}:${x.blatt.klasseId}`) ?? "" }));
+}
+
+/** Für die Zahl in der Leiste: Blätter, bei denen noch etwas fehlt und abhaken noch geht */
+export async function offeneBlaetterAnzahl(userId: string) {
+  return (await meineBlaetterRoh(userId)).filter((x) => !x.stand.erfuellt && abhakenErlaubt(x.blatt)).length;
 }
 
 /** Mein Stand bei einem Blatt (oder null, wenn ich nicht in der Klasse bin). */

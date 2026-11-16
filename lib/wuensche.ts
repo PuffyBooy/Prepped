@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, gt, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { user, wunsch, wunschStimme } from "@/lib/db/schema";
@@ -7,8 +7,9 @@ import { faecherLesen } from "@/lib/inhalte";
 
 /**
  * Stoff-Wünsche: Mitglieder schreiben rein, was auf der Seite noch fehlt.
- * Andere können mit „Ich auch“ zustimmen. Der Admin sieht, von wem ein Wunsch ist,
- * die anderen Mitglieder sehen nur den Text.
+ * Andere können mit „Ich auch“ zustimmen. Ein Wunsch zu einem Fach geht an den Kurs des Schülers in diesem Fach:
+ * die Lehrkräfte des Kurses sehen und beantworten ihn (mit Namen), der Admin sieht alle.
+ * Schüler sehen nur Wünsche ihrer Kurse und allgemeine Wünsche, ohne Namen.
  */
 
 export const WUNSCH_MAX_PRO_TAG = 5;
@@ -34,6 +35,7 @@ export type Wunsch = {
   text: string;
   status: "offen" | "erledigt";
   antwort: string;
+  kursId: number | null;
   erstelltAm: Date;
   erledigtAm: Date | null;
   stimmen: number;
@@ -73,7 +75,19 @@ export async function wuenscheHeute(userId: string) {
 }
 
 /** Alle Wünsche, offene zuerst nach Stimmen sortiert. Mit mitAutor (nur Admin) steht der Name dabei. */
-export async function wuenscheLesen(ichId: string, { mitAutor = false } = {}): Promise<Wunsch[]> {
+export async function wuenscheLesen(
+  ichId: string,
+  { mitAutor = false, kursIds = null, nurKurse = false }: { mitAutor?: boolean; kursIds?: number[] | null; nurKurse?: boolean } = {},
+): Promise<Wunsch[]> {
+  // kursIds = null: alle; sonst Wünsche dieser Kurse, allgemeine (ohne Kurs) und eigene. nurKurse: nur diese Kurse.
+  const filter =
+    kursIds === null
+      ? undefined
+      : nurKurse
+        ? kursIds.length
+          ? inArray(wunsch.kursId, kursIds)
+          : sql`false`
+        : or(isNull(wunsch.kursId), eq(wunsch.userId, ichId), ...(kursIds.length ? [inArray(wunsch.kursId, kursIds)] : []));
   const stimmen = db
     .select({ wunschId: wunschStimme.wunschId, n: count().as("n") })
     .from(wunschStimme)
@@ -96,6 +110,7 @@ export async function wuenscheLesen(ichId: string, { mitAutor = false } = {}): P
     .leftJoin(stimmen, eq(stimmen.wunschId, wunsch.id))
     .leftJoin(meine, eq(meine.wunschId, wunsch.id))
     .leftJoin(user, eq(user.id, wunsch.userId))
+    .where(filter)
     .orderBy(desc(sql`coalesce(${stimmen.n}, 0)`), desc(wunsch.erstelltAm));
 
   // Namen von Fach/Thema aus den Inhalten holen (auch unsichtbare, damit nichts „verschwindet“)
@@ -117,6 +132,7 @@ export async function wuenscheLesen(ichId: string, { mitAutor = false } = {}): P
     text: w.text,
     status: w.status === "erledigt" ? "erledigt" : "offen",
     antwort: w.antwort,
+    kursId: w.kursId,
     erstelltAm: w.erstelltAm,
     erledigtAm: w.erledigtAm,
     stimmen: n,

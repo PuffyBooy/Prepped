@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import WunschFormular from "@/components/WunschFormular";
 import { nutzerPflicht } from "@/lib/session";
+import { sichtbareKursIds } from "@/lib/kurse";
 import { wuenscheLesen, wunschZiele } from "@/lib/wuensche";
 import { datumKurz } from "@/lib/zeit";
 import WunschKnoepfe from "./WunschKnoepfe";
@@ -13,7 +14,9 @@ type Props = { searchParams: Promise<{ fuer?: string }> };
 /** Wunsch-Box: neuen Wunsch schreiben, bei anderen „Ich auch“ drücken, sehen was erledigt ist. */
 export default async function WuenscheSeite({ searchParams }: Props) {
   const ich = await nutzerPflicht();
-  const [ziele, alle] = await Promise.all([wunschZiele(ich.rolle === "admin"), wuenscheLesen(ich.id)]);
+  // Schüler sehen Wünsche ihrer Kurse und allgemeine, Lehrkräfte die ihrer Kurse, der Admin alle
+  const kursIds = await sichtbareKursIds(ich);
+  const [ziele, alle] = await Promise.all([wunschZiele(ich.rolle === "admin"), wuenscheLesen(ich.id, { kursIds })]);
   const fuer = (await searchParams).fuer ?? "";
   const offen = alle.filter((w) => w.status === "offen");
   const erledigt = alle

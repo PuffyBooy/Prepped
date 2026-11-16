@@ -265,6 +265,8 @@ export const wunsch = pgTable(
     text: text("text").notNull(),
     status: text("status").notNull().default("offen"),
     antwort: text("antwort").notNull().default(""),
+    /** an welchen Kurs (dessen Lehrkräfte sehen und beantworten den Wunsch); null = an den Admin */
+    kursId: integer("kurs_id").references(() => kurs.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     erledigtAm: zeit("erledigt_am"),
   },
@@ -335,6 +337,8 @@ export const lehrerFrage = pgTable(
     thema: text("thema"),
     text: text("text").notNull(),
     status: text("status").notNull().default("offen"),
+    /** zu welchem Kurs (dessen Lehrkräfte sehen die Frage); null = allgemein */
+    kursId: integer("kurs_id").references(() => kurs.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     geklaertAm: zeit("geklaert_am"),
   },

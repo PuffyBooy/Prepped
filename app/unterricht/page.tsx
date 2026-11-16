@@ -39,6 +39,7 @@ export default async function UnterrichtSeite() {
         <Link href="/unterricht/termine">Termine</Link>
         <Link href="/unterricht/material">Material</Link>
         <Link href="/unterricht/einreichungen">Einreichungen{offen > 0 ? ` (${offen})` : ""}</Link>
+        <Link href="/unterricht/rueckmeldungen">Wünsche &amp; Fragen</Link>
         <Link href="/unterricht/einladungen">Einladungen</Link>
       </nav>
 

@@ -1,0 +1,132 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+export type Befehl = { titel: string; unter?: string; href: string; symbol?: string };
+
+const normal = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/ä/g, "ae")
+    .replace(/ö/g, "oe")
+    .replace(/ü/g, "ue")
+    .replace(/ß/g, "ss")
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "");
+
+/** Öffnet die Schnellsuche (z. B. vom Such-Knopf in der Leiste) */
+export function befehleOeffnen() {
+  window.dispatchEvent(new Event("befehle-oeffnen"));
+}
+
+/**
+ * Schnellsuche mit Strg+K (Mac: ⌘K) oder „/“: Seiten, Fächer, Themen, Prüfungen und Kurse finden und mit Enter öffnen.
+ * Unten immer „Im ganzen Stoff suchen“ (Volltextsuche).
+ */
+export default function Befehle({ eintraege }: { eintraege: Befehl[] }) {
+  const router = useRouter();
+  const [offen, setOffen] = useState(false);
+  const [text, setText] = useState("");
+  const [auswahl, setAuswahl] = useState(0);
+  const eingabe = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const taste = (e: KeyboardEvent) => {
+      const ziel = e.target as HTMLElement | null;
+      const imFeld = ziel && (ziel.tagName === "INPUT" || ziel.tagName === "TEXTAREA" || ziel.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOffen((o) => !o);
+      } else if (e.key === "/" && !imFeld) {
+        e.preventDefault();
+        setOffen(true);
+      }
+    };
+    const oeffnen = () => setOffen(true);
+    window.addEventListener("keydown", taste);
+    window.addEventListener("befehle-oeffnen", oeffnen);
+    return () => {
+      window.removeEventListener("keydown", taste);
+      window.removeEventListener("befehle-oeffnen", oeffnen);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (offen) setTimeout(() => eingabe.current?.focus(), 10);
+  }, [offen]);
+
+  const treffer = useMemo(() => {
+    const t = normal(text.trim());
+    const liste = t ? eintraege.filter((e) => normal(`${e.titel} ${e.unter ?? ""}`).includes(t)) : eintraege.slice(0, 8);
+    // Treffer am Wortanfang zuerst
+    return t ? liste.sort((a, b) => Number(!normal(a.titel).startsWith(t)) - Number(!normal(b.titel).startsWith(t))).slice(0, 12) : liste;
+  }, [text, eintraege]);
+  const alle: Befehl[] = text.trim() ? [...treffer, { titel: `Im ganzen Stoff suchen: „${text.trim()}“`, href: `/suche?q=${encodeURIComponent(text.trim())}`, symbol: "🔎" }] : treffer;
+
+  if (!offen) return null;
+  const schliessen = () => {
+    setOffen(false);
+    setText("");
+    setAuswahl(0);
+  };
+  const gehe = (b: Befehl | undefined) => {
+    if (!b) return;
+    schliessen();
+    router.push(b.href);
+  };
+
+  return (
+    <div className="befehle-hintergrund" onClick={schliessen}>
+      <div className="befehle" role="dialog" aria-label="Schnellsuche" onClick={(e) => e.stopPropagation()}>
+        <input
+          ref={eingabe}
+          className="befehle-eingabe"
+          value={text}
+          placeholder="Wohin? Thema, Prüfung, Kurs, Seite …"
+          aria-label="Suchen"
+          aria-controls="befehle-liste"
+          aria-activedescendant={alle[auswahl] ? `befehl-${auswahl}` : undefined}
+          onChange={(e) => {
+            setText(e.target.value);
+            setAuswahl(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setAuswahl((a) => Math.min(a + 1, alle.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setAuswahl((a) => Math.max(a - 1, 0));
+            } else if (e.key === "Enter") {
+              e.preventDefault();
+              gehe(alle[auswahl]);
+            } else if (e.key === "Escape") schliessen();
+          }}
+        />
+        <ul id="befehle-liste" className="befehle-liste" role="listbox">
+          {alle.length === 0 && <li className="leise klein befehle-leer">Nichts gefunden.</li>}
+          {alle.map((b, i) => (
+            <li
+              key={b.href + b.titel}
+              id={`befehl-${i}`}
+              role="option"
+              aria-selected={i === auswahl}
+              className={i === auswahl ? "aktiv" : undefined}
+              onMouseEnter={() => setAuswahl(i)}
+              onClick={() => gehe(b)}
+            >
+              <span aria-hidden>{b.symbol ?? "→"}</span>
+              <span>
+                {b.titel}
+                {b.unter && <small>{b.unter}</small>}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="befehle-fuss">
+          <kbd>↑</kbd> <kbd>↓</kbd> auswählen · <kbd>Enter</kbd> öffnen · <kbd>Esc</kbd> schließen
+        </p>
+      </div>
+    </div>
+  );
+}

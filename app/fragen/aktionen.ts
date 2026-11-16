@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { lehrerFrage } from "@/lib/db/schema";
 import { FRAGEN_MAX_PRO_TAG, frageBesitzer, fragenAnlegen, fragenHeuteGestellt, fragenZielPruefen } from "@/lib/lehrerfragen";
+import { darfKurs, kursFuerFach } from "@/lib/kurse";
 import { nutzerPflicht } from "@/lib/session";
 
 export type FragenErgebnis = { ok: boolean; text: string };
@@ -27,8 +28,11 @@ async function anlegen(fuer: string, rohText: unknown): Promise<FragenErgebnis> 
   if ((await fragenHeuteGestellt(ich.id)) >= FRAGEN_MAX_PRO_TAG) {
     return { ok: false, text: `Du hast heute schon ${FRAGEN_MAX_PRO_TAG} Fragen gesammelt. Morgen geht's wieder.` };
   }
-  await fragenAnlegen(ich.id, ziel, t.data);
+  // Schüler: Frage geht an den Kurs im Fach (dessen Lehrkräfte sehen sie unter Unterricht → Wünsche & Fragen)
+  const kursId = ich.rolle === "mitglied" ? await kursFuerFach(ich.id, ziel.fach) : null;
+  await fragenAnlegen(ich.id, ziel, t.data, kursId);
   revalidatePath("/fragen");
+  revalidatePath("/unterricht/rueckmeldungen");
   return { ok: true, text: "Gemerkt! Die Frage steht jetzt auf der Liste für den Lehrer." };
 }
 
@@ -43,13 +47,14 @@ export async function lehrerFrageAusChat(bereich: string, text: string): Promise
   return anlegen(m ? `${m[1]}/${m[2]}` : "", text.slice(0, 1000));
 }
 
-/** „Geklärt“ an/aus oder löschen: nur für die Person, die gefragt hat, und den Admin. */
+/** „Geklärt“ an/aus oder löschen: die Person, die gefragt hat, die Lehrkräfte des Kurses und der Admin. */
 async function darf(id: number) {
   const ich = await nutzerPflicht();
   if (!Number.isInteger(id) || id <= 0) return false;
-  const besitzer = await frageBesitzer(id);
-  if (besitzer === undefined) return false;
-  return ich.rolle === "admin" || besitzer === ich.id;
+  const f = await frageBesitzer(id);
+  if (!f) return false;
+  if (ich.rolle === "admin" || f.userId === ich.id) return true;
+  return f.kursId !== null && (await darfKurs(ich, f.kursId));
 }
 
 export async function lehrerFrageGeklaert(id: number, geklaert: boolean) {
@@ -59,10 +64,12 @@ export async function lehrerFrageGeklaert(id: number, geklaert: boolean) {
     .set(geklaert ? { status: "geklaert", geklaertAm: new Date() } : { status: "offen", geklaertAm: null })
     .where(eq(lehrerFrage.id, id));
   revalidatePath("/fragen");
+  revalidatePath("/unterricht/rueckmeldungen");
 }
 
 export async function lehrerFrageLoeschen(id: number) {
   if (!(await darf(id))) return;
   await db.delete(lehrerFrage).where(eq(lehrerFrage.id, id));
   revalidatePath("/fragen");
+  revalidatePath("/unterricht/rueckmeldungen");
 }

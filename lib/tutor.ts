@@ -29,7 +29,20 @@ export type KiEinstellungen = {
   modellSeiten: string;
   /** Monatsbudget pro Lehrkraft für den Seitenbau in US-Dollar (0 = Seitenbau mit KI aus) */
   budgetLehrkraft: number;
+  /** Denk-Aufwand beim Seitenbau */
+  effortSeiten: Effort;
+  /** Modell zum Einlesen von Schularbeitsplänen ("" = wie Seitenbau) */
+  modellTermine: string;
+  /** Wie viel Lernmaterial der Tutor mitliest (Zeichen, ca. 3,5 Zeichen = 1 Token) */
+  kontextZeichen: number;
+  /** Wie viele Nachrichten des Gesprächs mitgeschickt werden */
+  verlauf: number;
 };
+
+export const KONTEXT_MIN = 20_000;
+export const KONTEXT_MAX = 600_000;
+export const VERLAUF_MIN = 2;
+export const VERLAUF_MAX = 40;
 const KI = { key: "ki_api_key", konfig: "ki_konfig" };
 
 let kiCache: { zeit: number; e: KiEinstellungen; key: string } | null = null;
@@ -49,6 +62,10 @@ async function kiLaden() {
     effort: (c.effort || process.env.TUTOR_EFFORT || "low") as Effort,
     modellSeiten: c.modellSeiten || "claude-opus-5-5",
     budgetLehrkraft: typeof c.budgetLehrkraft === "number" ? c.budgetLehrkraft : 5,
+    effortSeiten: (EFFORTS as readonly string[]).includes(c.effortSeiten ?? "") ? (c.effortSeiten as Effort) : "medium",
+    modellTermine: c.modellTermine ?? "",
+    kontextZeichen: typeof c.kontextZeichen === "number" ? Math.min(KONTEXT_MAX, Math.max(KONTEXT_MIN, c.kontextZeichen)) : 160_000,
+    verlauf: typeof c.verlauf === "number" ? Math.min(VERLAUF_MAX, Math.max(VERLAUF_MIN, c.verlauf)) : 12,
   };
   kiCache = { zeit: Date.now(), e, key };
   return kiCache;
@@ -69,17 +86,16 @@ export async function kiEinstellungenSpeichern(e: Omit<KiEinstellungen, "apiKeyV
   kiCache = null;
 }
 
-/** Wie viel Gesprächsverlauf mitgeschickt wird (ältere Nachrichten fallen weg). */
-export const MAX_NACHRICHTEN = 12;
 export const MAX_FRAGE_LAENGE = 2000;
-// ca. 160 000 Zeichen ≈ 45 000 Tokens; wird von Anthropic zwischengespeichert, kostet also wenig.
-const MAX_KONTEXT_ZEICHEN = 160_000;
+// Wie viel Gesprächsverlauf und Lernmaterial mitgeschickt wird, stellt der Admin ein (kontextZeichen, verlauf).
+// Das Material wird von Anthropic zwischengespeichert, kostet bei weiteren Fragen also wenig.
 
 /**
  * Das ganze Lernmaterial eines Themas: der Text aller Bereiche (Stoff, Lernkarten, Übungen …),
  * damit der Tutor überall alles weiß. Feste Reihenfolge, damit Anthropic es zwischenspeichern kann.
  */
 export async function themaMaterialLesen(thema: Thema): Promise<string> {
+  const MAX_KONTEXT_ZEICHEN = (await tutorEinstellungenLesen()).kontextZeichen;
   const teile: string[] = [];
   let laenge = 0;
   for (const b of thema.bereiche) {
@@ -112,7 +128,7 @@ So arbeitest du:
 - Wenn du dir bei etwas nicht sicher bist, sag das ehrlich, statt zu raten.
 - Frag nie nach persönlichen Daten (Name, Adresse, Schule, Telefonnummer). Wenn jemand welche schreibt, geh nicht darauf ein.
 
-Format: Du schreibst in ein kleines Chatfenster, das nur reinen Text anzeigt. Verwende kein Markdown, also keine Sternchen, keine #-Überschriften und keine Tabellen. Für Aufzählungen beginnst du einfache Zeilen mit „–“ oder „1.“. Chemische Formeln schreibst du mit tiefgestellten Unicode-Ziffern, z. B. CH₄, C₂H₆, H₂O, und Reaktionspfeile als →. Mathematik schreibst du ebenfalls als einfachen Text mit Unicode, z. B. x², √x, ∫ von 0 bis 2 x² dx = 8/3, f′(x), π, ≤, ·. Das Lernmaterial enthält Formeln in LaTeX-Schreibweise wie \\( \\int_0^2 x^2\\,dx \\); die verstehst du, schreibst sie in deinen Antworten aber nicht so.
+Format: Das Chatfenster zeigt Markdown an. Verwende es sparsam: **fett** für das Wichtigste, Aufzählungen mit „- “ oder „1. “, bei Bedarf eine kleine Tabelle. Keine #-Überschriften. Mathematik schreibst du in LaTeX: im Text mit $…$ (z. B. $x^2$, $\\frac{a}{b}$, $f'(x)$), längere Rechnungen abgesetzt mit $$…$$ in einer eigenen Zeile. Chemische Formeln mit tiefgestellten Unicode-Ziffern (CH₄, H₂O) oder in LaTeX ($\\mathrm{CH_4}$), Reaktionspfeile als →. Das Lernmaterial enthält Formeln teils als \\( … \\) – schreib sie in deinen Antworten mit $ … $.
 
 Hier ist das Lernmaterial zum Thema „${thema.titel}“, aufgeteilt in Bereiche. Interaktive Teile (Zeichnungen, Zufallsaufgaben, Knöpfe) sind darin nur als Text zu sehen:
 

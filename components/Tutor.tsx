@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Md from "@/components/bloecke/Md";
 import { chatOeffnen, chatsZumThema } from "@/app/chats/aktionen";
 import { kiEinwilligen } from "@/app/konto/aktionen";
 import { lehrerFrageAusChat } from "@/app/fragen/aktionen";
@@ -73,6 +74,22 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   const [zugestimmt, setZugestimmt] = useState(einwilligung);
   const [alterBestaetigt, setAlterBestaetigt] = useState(false);
   const [stimmeZu, setStimmeZu] = useState(false);
+  // Größe des Fensters: normal (rechts unten), breit, Vollbild – wird im Browser gemerkt
+  const [groesse, setGroesse] = useState<"normal" | "breit" | "voll">("normal");
+  useEffect(() => {
+    try {
+      const g = localStorage.getItem("tutor-groesse");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- gespeicherte Wahl erst im Browser bekannt
+      if (g === "breit" || g === "voll") setGroesse(g);
+    } catch {}
+  }, []);
+  const groesseWechseln = () => {
+    const neu = groesse === "normal" ? "breit" : groesse === "breit" ? "voll" : "normal";
+    setGroesse(neu);
+    try {
+      localStorage.setItem("tutor-groesse", neu);
+    } catch {}
+  };
   // Frage, die vor der Zustimmung kam (z. B. „Erklär mir den Fehler“ aus dem Probetest) – wird danach gestellt
   const ausstehendRef = useRef<string | null>(null);
   const verlaufRef = useRef<HTMLDivElement>(null);
@@ -290,7 +307,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   }
 
   return (
-    <section className="tutor-fenster" role="dialog" aria-label="KI-Tutor">
+    <section className={`tutor-fenster ${groesse}`} role="dialog" aria-label="KI-Tutor">
       <div className="tutor-kopf">
         <div style={{ flex: 1, minWidth: 0, display: "grid" }}>
           <b>KI-Tutor</b>
@@ -306,6 +323,15 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
             Neu
           </button>
         )}
+        <button
+          type="button"
+          className="rund ausblenden-mobil"
+          onClick={groesseWechseln}
+          aria-label={groesse === "normal" ? "Breiter" : groesse === "breit" ? "Vollbild" : "Klein"}
+          title={groesse === "normal" ? "Breiter" : groesse === "breit" ? "Vollbild" : "Wieder klein"}
+        >
+          {groesse === "voll" ? "⤡" : "⤢"}
+        </button>
         <button type="button" className="rund" onClick={() => setOffen(false)} aria-label="Tutor schließen">
           ✕
         </button>
@@ -355,7 +381,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                   <img src={n.vorschau} alt="Dein Foto" className="tutor-foto" />
                 )}
                 {n.mitFoto && !n.vorschau && <span className="leise klein">📷 mit Foto (nicht gespeichert)</span>}
-                {n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")}
+                {n.rolle === "assistant" && n.text ? <Md text={n.text} /> : n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")}
                 {n.rolle === "user" && n.text && n.text !== UEBUNGSFRAGEN && !n.text.startsWith("Probetest ") && (
                   <div className="tutor-merken">
                     {gemerkt[i] ? (

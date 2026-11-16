@@ -1,0 +1,53 @@
+import "server-only";
+import type { Befehl } from "@/components/nav/Befehle";
+import type { Fach, Thema } from "@/lib/inhalte";
+import { kurseDerLehrkraft } from "@/lib/kurse";
+import type { Pruefung } from "@/lib/pruefungen";
+import type { AktuellerNutzer } from "@/lib/session";
+import { datumKurz } from "@/lib/zeit";
+
+/** Alles, was die Schnellsuche (Strg+K) findet: Seiten, Fächer, Themen, Prüfungen, Kurse der Lehrkraft. */
+export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { themen: Thema[] })[], pruefungen: Pruefung[], fachNamen: Map<string, string>): Promise<Befehl[]> {
+  const seiten: Befehl[] = [
+    { titel: "Heute", unter: "Startseite", href: "/", symbol: "☀️" },
+    { titel: "Meine Kurse", href: "/kurse", symbol: "📚" },
+    { titel: "Abgaben", unter: "Beispiele abhaken", href: "/abgaben", symbol: "✅" },
+    { titel: "Prüfungen", unter: "alle Termine", href: "/pruefungen", symbol: "📅" },
+    { titel: "Merkzettel", href: "/merkzettel", symbol: "⭐" },
+    { titel: "Meine Tutor-Chats", href: "/chats", symbol: "💬" },
+    { titel: "Stoff wünschen", href: "/wuensche", symbol: "💡" },
+    { titel: "Fragen für den Lehrer", href: "/fragen", symbol: "🧑‍🏫" },
+    { titel: "Mitschrift hochladen", href: "/mitschriften", symbol: "📤" },
+    { titel: "Mein Konto", unter: "E-Mail, Passwort, Erinnerungen, Darstellung", href: "/konto", symbol: "👤" },
+  ];
+  if (nutzer.rolle !== "mitglied") {
+    seiten.push(
+      { titel: "Unterricht", unter: "Kurse, Klassen", href: "/unterricht", symbol: "🏫" },
+      { titel: "Mein Stoff", unter: "Baukasten: Themen, Seiten, KI", href: "/unterricht/stoff", symbol: "🧱" },
+      { titel: "Material-Bibliothek", href: "/unterricht/material", symbol: "📎" },
+      { titel: "Termine", unter: "Schularbeitsplan einlesen", href: "/unterricht/termine", symbol: "🗓️" },
+      { titel: "Einreichungen", unter: "Uploads der Schüler", href: "/unterricht/einreichungen", symbol: "📥" },
+      { titel: "Wünsche & Fragen", unter: "aus meinen Kursen", href: "/unterricht/rueckmeldungen", symbol: "💬" },
+      { titel: "Einladungen", unter: "Schüler und Lehrkräfte einladen", href: "/unterricht/einladungen", symbol: "✉️" },
+      { titel: "Kurs anlegen", href: "/unterricht/kurs-neu", symbol: "➕" },
+    );
+  }
+  if (nutzer.rolle === "admin") {
+    seiten.push(
+      { titel: "Admin-Übersicht", href: "/admin", symbol: "⚙️" },
+      { titel: "System", unter: "Zustand, Funktionstest, Backups, KI-Kosten", href: "/admin/system", symbol: "🩺" },
+      { titel: "Nutzer", unter: "Admin", href: "/admin/nutzer", symbol: "👥" },
+      { titel: "Einstellungen", unter: "E-Mail, KI, Registrierung", href: "/admin/einstellungen", symbol: "🔧" },
+      { titel: "Stoff zuordnen", unter: "Admin", href: "/admin/stoff", symbol: "🗂️" },
+      { titel: "Protokoll", unter: "Admin", href: "/admin/protokoll", symbol: "📜" },
+    );
+  }
+  const inhalte: Befehl[] = faecher.flatMap((f) => [
+    { titel: f.name, unter: "Fach", href: `/${f.slug}`, symbol: f.symbol ?? "📘" },
+    ...f.themen.map((t) => ({ titel: t.titel, unter: f.name, href: `/${f.slug}/${t.slug}`, symbol: t.nachschlagen ? "📐" : "📄" })),
+  ]);
+  const termine: Befehl[] = pruefungen.map((p) => ({ titel: `${p.titel} (${p.fachName})`, unter: `${p.art} · ${datumKurz(p.datum)}`, href: `/pruefungen/${p.id}`, symbol: "📅" }));
+  const kurse: Befehl[] =
+    nutzer.rolle === "mitglied" ? [] : (await kurseDerLehrkraft(nutzer, fachNamen)).map((k) => ({ titel: k.anzeige, unter: "Kurs", href: `/unterricht/kurs/${k.id}`, symbol: "🎓" }));
+  return [...seiten, ...kurse, ...termine, ...inhalte];
+}

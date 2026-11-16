@@ -30,10 +30,10 @@ import { einladungMitMail } from "@/lib/einladung-verschicken";
 import { EREIGNISSE, type Ereignis, mailBereit, mailEinstellungenSpeichern, mailErneut, mailKonfigSpeichern, mailSofort, seitenUrl } from "@/lib/mail";
 import { mailTest, ROLLE_TEXT } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
-import { kiApiKey, kiEinstellungenSpeichern, tutorEinstellungenLesen } from "@/lib/tutor";
-import { themaInfoSetzen } from "@/lib/kurse";
+import { KONTEXT_MAX, KONTEXT_MIN, kiApiKey, kiEinstellungenSpeichern, tutorEinstellungenLesen, VERLAUF_MAX, VERLAUF_MIN } from "@/lib/tutor";
+import { darfKurs, themaInfoSetzen } from "@/lib/kurse";
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
-import { adminPflicht } from "@/lib/session";
+import { adminPflicht, lehrkraftPflicht } from "@/lib/session";
 import { bannerSpeichern } from "@/lib/banner";
 import { backupAnfordern, funktionstest, leistungMessen } from "@/lib/system";
 import { erinnerungEinstellungenSpeichern, erinnerungenVerschicken } from "@/lib/erinnerungen";
@@ -256,32 +256,42 @@ export async function pruefungSpeichern(_vorher: Ergebnis | null, formular: Form
   return { ok: true, text: `Gespeichert: ${werte.titel} (${f.name}) mit ${themen.length} ${themen.length === 1 ? "Thema" : "Themen"}.` };
 }
 
-/** Wunsch als erledigt markieren, optional mit kurzer Antwort („Ist jetzt bei Übungen drin“). */
-export async function wunschErledigen(id: number, antwort: string): Promise<Ergebnis> {
-  await adminPflicht();
-  if (!Number.isInteger(id) || id <= 0) return { ok: false, text: "Ungültiger Wunsch." };
-  const text = String(antwort ?? "").trim().slice(0, 300);
-  await db.update(wunsch).set({ status: "erledigt", antwort: text, erledigtAm: new Date() }).where(eq(wunsch.id, id));
+/** Darf diese Person den Wunsch bearbeiten? Admin immer, Lehrkräfte die Wünsche ihrer Kurse. */
+async function wunschPruefen(id: number) {
+  const ich = await lehrkraftPflicht();
+  if (!Number.isInteger(id) || id <= 0) return null;
+  const [w] = await db.select({ kursId: wunsch.kursId }).from(wunsch).where(eq(wunsch.id, id));
+  if (!w) return null;
+  if (ich.rolle === "admin" || (w.kursId !== null && (await darfKurs(ich, w.kursId)))) return ich;
+  return null;
+}
+
+function wuenscheNeuLaden() {
   revalidatePath("/wuensche");
   revalidatePath("/admin/wuensche");
+  revalidatePath("/unterricht/rueckmeldungen");
+}
+
+/** Wunsch als erledigt markieren, optional mit kurzer Antwort („Ist jetzt bei Übungen drin“). Admin oder Lehrkraft des Kurses. */
+export async function wunschErledigen(id: number, antwort: string): Promise<Ergebnis> {
+  if (!(await wunschPruefen(id))) return { ok: false, text: "Diesen Wunsch kannst du nicht bearbeiten." };
+  const text = String(antwort ?? "").trim().slice(0, 300);
+  await db.update(wunsch).set({ status: "erledigt", antwort: text, erledigtAm: new Date() }).where(eq(wunsch.id, id));
+  wuenscheNeuLaden();
   return { ok: true, text: "Erledigt." };
 }
 
 export async function wunschWiederOeffnen(id: number): Promise<Ergebnis> {
-  await adminPflicht();
-  if (!Number.isInteger(id) || id <= 0) return { ok: false, text: "Ungültiger Wunsch." };
+  if (!(await wunschPruefen(id))) return { ok: false, text: "Diesen Wunsch kannst du nicht bearbeiten." };
   await db.update(wunsch).set({ status: "offen", erledigtAm: null }).where(eq(wunsch.id, id));
-  revalidatePath("/wuensche");
-  revalidatePath("/admin/wuensche");
+  wuenscheNeuLaden();
   return { ok: true, text: "Wieder offen." };
 }
 
 export async function wunschLoeschen(id: number): Promise<Ergebnis> {
-  await adminPflicht();
-  if (!Number.isInteger(id) || id <= 0) return { ok: false, text: "Ungültiger Wunsch." };
+  if (!(await wunschPruefen(id))) return { ok: false, text: "Diesen Wunsch kannst du nicht bearbeiten." };
   await db.delete(wunsch).where(eq(wunsch.id, id));
-  revalidatePath("/wuensche");
-  revalidatePath("/admin/wuensche");
+  wuenscheNeuLaden();
   return { ok: true, text: "Gelöscht." };
 }
 
@@ -473,6 +483,10 @@ const kiSchema = z.object({
   effort: z.enum(["low", "medium", "high"]),
   modellSeiten: z.string().trim().regex(/^[a-z0-9.\-]+$/, "Bitte ein gültiges Modell wählen.").max(80),
   budgetLehrkraft: z.coerce.number().min(0, "Budget: 0 bis 500 $.").max(500, "Budget: 0 bis 500 $."),
+  effortSeiten: z.enum(["low", "medium", "high"]),
+  modellTermine: z.string().trim().regex(/^[a-z0-9.\-]*$/, "Bitte ein gültiges Modell wählen.").max(80),
+  kontextZeichen: z.coerce.number().int().min(KONTEXT_MIN).max(KONTEXT_MAX),
+  verlauf: z.coerce.number().int().min(VERLAUF_MIN, `Verlauf: ${VERLAUF_MIN} bis ${VERLAUF_MAX} Nachrichten.`).max(VERLAUF_MAX, `Verlauf: ${VERLAUF_MIN} bis ${VERLAUF_MAX} Nachrichten.`),
 });
 
 /** KI-Zugang und Tutor-Modell (API-Key verschlüsselt in der Datenbank; leeres Feld = bleibt). */
@@ -484,6 +498,10 @@ export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData):
     effort: formular.get("effort"),
     modellSeiten: formular.get("modellSeiten"),
     budgetLehrkraft: String(formular.get("budgetLehrkraft") ?? "").replace(",", "."),
+    effortSeiten: formular.get("effortSeiten") ?? "medium",
+    modellTermine: formular.get("modellTermine") ?? "",
+    kontextZeichen: formular.get("kontextZeichen") ?? 160000,
+    verlauf: formular.get("verlauf") ?? 12,
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const key = String(formular.get("apiKey") ?? "").trim();

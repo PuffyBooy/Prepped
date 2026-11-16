@@ -271,7 +271,7 @@ async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
       max_tokens: 32_000,
       system: SYSTEM,
       messages: [{ role: "user", content: inhalt }],
-      output_config: { effort: "medium", format: zodOutputFormat(kiSeiteSchema) },
+      output_config: { effort: e.effortSeiten, format: zodOutputFormat(kiSeiteSchema) },
       ...(mitFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     });
     const antwort = await stream.finalMessage();

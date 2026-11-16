@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { sichtbareKursIds } from "@/lib/kurse";
 import { lehrerFragenLesen, type LehrerFrage } from "@/lib/lehrerfragen";
 import { nutzerPflicht } from "@/lib/session";
 import { wunschZiele } from "@/lib/wuensche";
@@ -19,7 +20,10 @@ export default async function FragenSeite({ searchParams }: Props) {
   const ich = await nutzerPflicht();
   const admin = ich.rolle === "admin";
   const { fuer = "", zeigen } = await searchParams;
-  const [alle, ziele] = await Promise.all([lehrerFragenLesen(ich.id, { mitAutor: admin }), wunschZiele(admin)]);
+  const kursIds = await sichtbareKursIds(ich);
+  // Lehrkräfte dürfen Fragen ihrer Kurse als geklärt markieren
+  const darfVerwalten = (f: LehrerFrage) => f.vonMir || admin || (ich.rolle === "lehrkraft" && f.kursId !== null && (kursIds ?? []).includes(f.kursId));
+  const [alle, ziele] = await Promise.all([lehrerFragenLesen(ich.id, { mitAutor: admin, kursIds }), wunschZiele(admin)]);
   const offen = alle.filter((f) => f.status === "offen");
   const geklaert = alle.filter((f) => f.status === "geklaert").slice(0, 30);
 
@@ -124,7 +128,7 @@ export default async function FragenSeite({ searchParams }: Props) {
                       )}
                     </div>
                     <p className="wunsch-text">{f.text}</p>
-                    {(f.vonMir || admin) && <FrageKnoepfe id={f.id} geklaert={false} />}
+                    {darfVerwalten(f) && <FrageKnoepfe id={f.id} geklaert={false} />}
                   </li>
                 ))}
               </ul>
@@ -148,7 +152,7 @@ export default async function FragenSeite({ searchParams }: Props) {
                   <span className="leise klein mono">{datumKurz(f.geklaertAm)}</span>
                 </div>
                 <p className="wunsch-text">{f.text}</p>
-                {(f.vonMir || admin) && <FrageKnoepfe id={f.id} geklaert />}
+                {darfVerwalten(f) && <FrageKnoepfe id={f.id} geklaert />}
               </li>
             ))}
           </ul>

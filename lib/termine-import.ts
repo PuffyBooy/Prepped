@@ -172,7 +172,7 @@ In „hinweis“: was unklar oder unleserlich war (sonst leer).`,
   const client = new Anthropic({ apiKey: await kiApiKey(), maxRetries: 2, timeout: 5 * 60_000 });
   const antwort = await client.messages
     .stream({
-      model: e.modellSeiten,
+      model: e.modellTermine || e.modellSeiten,
       max_tokens: 16_000,
       messages: [{ role: "user", content: inhalt }],
       output_config: { effort: "low", format: zodOutputFormat(kiSchema) },

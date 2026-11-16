@@ -376,6 +376,20 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   man im Baukasten zusätzliche Seiten bauen.
 - Läuft nginx statt Caddy davor: für Videos einmal `sudo bash scripts/nginx-upload-groesse.sh` (Upload-Grenze 210 MB).
 
+## Navigation, Schnellsuche, Tutor
+
+- **Leiste oben:** Heute · Kurse · Abgaben (mit Zahl der offenen Blätter) · Prüfungen ▾ · Fächer ▾ · Unterricht
+  (Lehrkräfte) · Admin · Mehr ▾ (Wünsche, Fragen, Mitschriften, Merkzettel, Tutor-Chats, Konto).
+- **Am Handy** (schmaler als 980 px): Leiste unten mit Heute · Kurse · Abgaben · Prüfungen · Mehr.
+- **Schnellsuche:** `Strg+K` (Mac: `⌘K`) oder `/` – Seiten, Fächer, Themen, Prüfungen und Kurse finden und mit
+  Enter öffnen; unten immer „Im ganzen Stoff suchen“.
+- **Tutor:** Fenster klein, breit oder Vollbild (wird gemerkt); Antworten mit Formatierung und Formeln (KaTeX).
+- **Wünsche und Fragen** gehen an die Lehrkraft des Kurses im jeweiligen Fach (Mail bei neuen Wünschen).
+  Lehrkräfte: *Unterricht → Wünsche & Fragen* (mit Namen, beantworten, erledigen, geklärt). Schüler sehen nur
+  Wünsche/Fragen ihrer Kurse und allgemeine, ohne Namen. Der Admin sieht alle.
+- **KI-Einstellungen** (*Admin → Einstellungen → KI*): Modell und Denk-Aufwand für Tutor, Seitenbau und
+  Termin-Import, Antwortlänge, wie viel Stoff der Tutor mitliest, wie viel Gesprächsverlauf, Monatsbudget.
+
 ## System (Kommandozentrale)
 
 *Admin → System* (`/admin/system`):
