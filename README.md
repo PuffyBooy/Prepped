@@ -122,6 +122,11 @@ SacreLernen/
 | `klasse`, `klassen_mitglied` | Klassen (Name, Schuljahr, Code) und wer darin Schüler bzw. Lehrkraft ist |
 | `aufgabenblatt` | Aufgabenblätter einer Klasse: Titel, Eingabe, erkannte Beispiele, Frist, was nach der Frist gilt, Schwelle in % |
 | `abgabe`, `abgabe_frage`, `abgabe_kommentar` | Abgehakte Beispiele (mit „verspätet“), Fragen zu einzelnen Beispielen und Kommentare zum Blatt |
+| `protokoll` | Protokoll für den Admin (was, wer, wann, gekürzte IP), 1 Jahr |
+| `mail_ausgang` | Warteschlange der E-Mails (mit Versuchen und Fehler), verschickte nach 30 Tagen gelöscht |
+| `kurs`, `kurs_klasse`, `kurs_lehrkraft`, `kurs_thema` | Kurse, ihre Klassen und Lehrkräfte, zugewiesener Stoff |
+| `thema_info` | Wem ein Thema gehört, ob es alle sehen dürfen |
+| `abgabe_datei` | Hochgeladene Fotos/PDFs zu Aufgabenblättern (Dateien im Upload-Ordner) |
 | `einladung` | Einladungslinks: Token, Rolle, Klasse, E-Mail (falls verschickt), Gültigkeit, Nutzungen |
 | `lehrer_frage` | „Fragen für den Lehrer“: Text, Fach/Thema, offen/geklärt, von wem (nur Admin sieht Namen) |
 | `mitschrift` | Hochgeladene Mitschriften: Dateiname, Größe, Fach/Thema, Notiz, von wem, Status. Die Dateien selbst liegen im Docker-Volume `mitschriften`. |
@@ -268,12 +273,13 @@ Ja, das ist empfohlen. Dafür muss die Domain schon auf deinen Server zeigen.
 bash scripts/create-admin.sh
 ```
 
-Benutzername und Passwort eingeben (das Passwort wird beim Tippen nicht angezeigt).
+Benutzername, E-Mail-Adresse und Passwort eingeben (das Passwort wird beim Tippen nicht angezeigt).
+Das ist der letzte Schritt am Server – alles Weitere geht im Browser.
 
 ### Schritt 6: Klassen-Code festlegen
 
 1. `https://deine-domain` öffnen und mit dem Admin-Account einloggen.
-2. Oben rechts auf deinen Namen → **Admin-Bereich** → **Klassen-Code & Tutor**.
+2. Oben rechts auf deinen Namen → **Admin-Bereich** → **Einstellungen** → **Registrierung**.
 3. Einen Klassen-Code festlegen (z. B. `chemie-6b-2026`) und speichern.
 4. Den Code der Klasse sagen. Damit kann sich jetzt jeder unter „Registrieren“ einen Account machen.
 
@@ -285,9 +291,7 @@ Solange kein Code festgelegt ist, ist die Registrierung geschlossen. Wenn du den
 1. Auf <https://console.anthropic.com> einen Account anlegen und Guthaben aufladen.
 2. Unter **API Keys** einen Key erstellen (beginnt mit `sk-ant-`).
 3. **Unbedingt** unter *Limits* ein monatliches Ausgabenlimit setzen, z. B. 5 $.
-4. Key in die `.env` auf dem Server eintragen (falls nicht schon bei `install.sh` geschehen):
-   `nano .env` → Zeile `ANTHROPIC_API_KEY=sk-ant-…` → speichern mit Strg+O, Enter, Strg+X.
-5. `bash scripts/deploy.sh`
+4. Im Browser: **Admin → Einstellungen → KI-Tutor** → Key eintragen, Modell wählen, speichern, **KI testen**.
 
 **Kosten grob:** Der Tutor bekommt bei jeder Frage den Text des ganzen Themas mit (bei den
 Kohlenwasserstoffen etwa 14 000 Tokens). Mit Claude Haiku 5.5 kostet eine Frage dadurch etwa
@@ -316,12 +320,35 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 
 ---
 
-## E-Mail (Benachrichtigungen und Einladungen)
+## Alles im Admin-Panel
 
-Prepped kann dir Mails schicken (neue Registrierung, Schul-Anfrage, angenommene Einladung …) und Einladungslinks per Mail an
-Lehrkräfte verschicken. Einrichtung, welche 5 Adressen wofür, SPF/DMARC: **[docs/email.md](docs/email.md)**.
-Kurz: Postfach `noreply@prepped.at` anlegen, `SMTP_*` und `MAIL_*` in die `.env`, `deploy.sh`, dann *Admin → Einstellungen →
-E-Mail → Test-Mail schicken*.
+Nach der Installation brauchst du den Server nicht mehr. **Admin → Einstellungen**:
+- **E-Mail**: Zugang zu deinem Postfach (SMTP), Test-Mail, wer welche Benachrichtigungen bekommt, Liste der letzten Mails.
+  Anleitung: **[docs/email.md](docs/email.md)**.
+- **KI-Tutor**: API-Key, Modell, Antwortlänge, Denk-Aufwand, „KI testen“, Tageslimit, Löschfrist der Chats.
+- **Registrierung**: allgemeiner Klassen-Code, Einladungslinks, Klassen.
+- **Impressum & Datenschutz**.
+
+Passwörter und Keys liegen verschlüsselt in der Datenbank. **Admin → Protokoll** zeigt, was passiert ist
+(Anmeldungen, neue Accounts, Einladungen, Rollen, Passwörter, Einstellungen, E-Mail-Fehler; 1 Jahr aufgehoben).
+
+**Accounts:** Jeder Account hat eine E-Mail-Adresse (Willkommens-Mail mit Bestätigungslink, „Passwort vergessen?“
+beim Login, Mail bei Passwort- und Adressänderung). Anmelden mit Benutzername oder E-Mail. Ältere Accounts ohne
+Adresse werden beim nächsten Login gebeten, eine nachzutragen. Lehrkräfte legen Schüler mit E-Mail an; die bekommen
+einen Link zum Passwort-Festlegen.
+
+Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
+
+## Kurse, Lehrkräfte und Stoff
+
+- **Kurs** = Fach × Klasse(n) × Lehrkraft, z. B. „Mathematik 8a“ (Lehrkraft A) und „Mathematik 8c“ (Lehrkraft B).
+  Lehrkräfte legen Kurse unter *Unterricht* an; der Admin kann Kurse auch für andere Lehrkräfte anlegen.
+- **Stoff gehört einer Lehrkraft** (*Admin → Stoff*, auch ein ganzes Fach auf einmal). Die Lehrkraft weist ihn auf der
+  Kursseite ihren Kursen zu. Schüler sehen nur den Stoff ihrer Kurse, Stoff „für alle“ und Stoff, der noch niemandem
+  gehört und keinem Kurs zugewiesen ist (so bleibt nach dem Umbau alles sichtbar, bis du zuordnest).
+- Pro Kurs: **Abgaben** (Aufgabenblätter, optional mit Foto-/PDF-Abgabe), **Prüfungen**, Schülerliste.
+- Lehrkräfte laden unter *Unterricht → Einladungen* Schüler in ihre Klassen und andere Lehrkräfte ein.
+- **Neues Schuljahr:** auf der Seite der Klasse (8a → 9a, alte Blätter archivieren). Schüler: *Klasse → Meine Kurse*.
 
 ## Einladungslinks
 
@@ -359,8 +386,8 @@ GitHub braucht also **keinen** Zugang zu deinem Server.
 | Alles neu starten | `docker compose restart` |
 | Alles stoppen | `docker compose down` (Daten bleiben erhalten) |
 | Admin-Passwort vergessen | `bash scripts/create-admin.sh` mit deinem Benutzernamen, setzt ein neues Passwort |
-| Mitschüler hat Passwort vergessen | Admin-Bereich → Nutzer → „Passwort zurücksetzen“, das neue Passwort persönlich weitergeben. Lehrkräfte können das in ihrer Klasse für Accounts, die sie selbst angelegt haben. |
-| Einstellungen ändern (Modell, API-Key …) | `nano .env`, danach `bash scripts/deploy.sh` |
+| Jemand hat das Passwort vergessen | Selbst über „Passwort vergessen?“ beim Login. Sonst Admin → Nutzer → „Passwort-Link mailen“ (oder „Passwort erzeugen“ und persönlich weitergeben). |
+| Einstellungen ändern (KI, E-Mail, Impressum …) | im Browser: Admin → Einstellungen |
 | Server-Updates | `sudo apt update && sudo apt upgrade -y`, ab und zu `sudo reboot` |
 | Mitschriften-Upload scheitert bei größeren Dateien („413“) | einmalig `sudo bash scripts/nginx-upload-groesse.sh` (nur bei nginx, das vor diesem Update eingerichtet wurde) |
 | Hochgeladene Mitschriften | Admin-Bereich → Mitschriften (herunterladen, „verarbeitet“ abhaken). Am Server liegen sie im Docker-Volume `mitschriften` |
@@ -452,8 +479,7 @@ Damit kannst du die Seite auf deinem eigenen Computer ausprobieren und ändern.
    DATABASE_URL=postgres://sacrelernen:devpass@localhost:5432/sacrelernen
    BETTER_AUTH_SECRET=irgendein-langer-text-nur-fuer-lokal-1234567890
    BETTER_AUTH_URL=http://localhost:3000
-   # optional, für den Tutor:
-   # ANTHROPIC_API_KEY=sk-ant-...
+   # KI-Key und E-Mail trägst du danach im Admin-Panel ein (Admin → Einstellungen)
    ```
 
 4. Tabellen anlegen und einen Admin erstellen. Die Skripte lesen `.env.local` nicht von selbst,

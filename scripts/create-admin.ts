@@ -18,6 +18,8 @@ import { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, passwortHashen, platzhalterEm
 async function main() {
   const benutzername = (process.env.ADMIN_BENUTZERNAME ?? "").trim().toLowerCase();
   const passwort = process.env.ADMIN_PASSWORT ?? "";
+  const emailEingabe = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
+  if (emailEingabe && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailEingabe)) throw new Error("Die E-Mail-Adresse stimmt nicht.");
 
   if (!BENUTZERNAME_MUSTER.test(benutzername)) {
     throw new Error("Benutzername: 3–30 Zeichen, nur a–z, 0–9, Punkt, Unterstrich oder Bindestrich.");
@@ -34,7 +36,10 @@ async function main() {
   await db.transaction(async (tx) => {
     const [vorhanden] = await tx.select().from(user).where(eq(user.username, benutzername));
     if (vorhanden) {
-      await tx.update(user).set({ role: "admin", banned: false, updatedAt: jetzt }).where(eq(user.id, vorhanden.id));
+      await tx
+        .update(user)
+        .set({ role: "admin", banned: false, updatedAt: jetzt, ...(emailEingabe ? { email: emailEingabe } : {}) })
+        .where(eq(user.id, vorhanden.id));
       const [konto] = await tx.select().from(account).where(eq(account.userId, vorhanden.id));
       if (konto) {
         await tx.update(account).set({ password: hash, updatedAt: jetzt }).where(eq(account.id, konto.id));
@@ -55,7 +60,7 @@ async function main() {
     await tx.insert(user).values({
       id,
       name: benutzername,
-      email: platzhalterEmail(benutzername),
+      email: emailEingabe || platzhalterEmail(benutzername),
       emailVerified: false,
       username: benutzername,
       displayUsername: benutzername,

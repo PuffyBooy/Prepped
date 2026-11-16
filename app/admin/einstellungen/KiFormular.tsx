@@ -1,0 +1,93 @@
+"use client";
+import { useState, useTransition } from "react";
+import { kiSpeichern, kiTesten, type Ergebnis } from "../aktionen";
+
+type Props = {
+  werte: { apiKeyVorhanden: boolean; modell: string; maxTokens: number; effort: string };
+  modelle: { id: string; name: string; hilfe: string }[];
+};
+
+/** KI-Zugang (Anthropic) und Tutor-Modell – alles im Admin, nichts in der .env. */
+export default function KiFormular({ werte, modelle }: Props) {
+  const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
+  const [test, setTest] = useState<Ergebnis | null>(null);
+  const [laeuft, starten] = useTransition();
+  const eigenesModell = !modelle.some((m) => m.id === werte.modell);
+  return (
+    <form
+      className="stapel"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const daten = new FormData(e.currentTarget);
+        starten(async () => setErgebnis(await kiSpeichern(null, daten)));
+      }}
+    >
+      <h3>Zugang und Modell</h3>
+      <p className="leise klein">
+        Den API-Key bekommst du unter console.anthropic.com → „API Keys“ (beginnt mit sk-ant-). Er wird verschlüsselt gespeichert und
+        verlässt den Server nie. Tipp: Dort ein monatliches Ausgabenlimit setzen.
+      </p>
+      <div className="feld">
+        <label htmlFor="k-key">API-Key</label>
+        <input
+          className="eingabe mono"
+          style={{ maxWidth: 420 }}
+          id="k-key"
+          name="apiKey"
+          type="password"
+          autoComplete="off"
+          placeholder={werte.apiKeyVorhanden ? "•••••••• (gespeichert, leer lassen = bleibt)" : "sk-ant-…"}
+        />
+        {werte.apiKeyVorhanden && (
+          <label className="haken klein leise">
+            <input type="checkbox" name="keyLoeschen" value="ja" /> gespeicherten Key löschen (Tutor aus)
+          </label>
+        )}
+      </div>
+      <div className="formular-raster">
+        <div className="feld">
+          <label htmlFor="k-modell">Modell für den Tutor</label>
+          <select className="eingabe" id="k-modell" name="modell" defaultValue={werte.modell}>
+            {modelle.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} – {m.hilfe}
+              </option>
+            ))}
+            {eigenesModell && <option value={werte.modell}>{werte.modell}</option>}
+          </select>
+        </div>
+        <div className="feld">
+          <label htmlFor="k-tokens">Max. Antwortlänge (Tokens)</label>
+          <input className="eingabe mono" id="k-tokens" name="maxTokens" type="number" min={200} max={16000} step={100} defaultValue={werte.maxTokens} />
+          <span className="hilfe">1 Token ≈ ¾ Wort. Begrenzt auch die Kosten.</span>
+        </div>
+        <div className="feld">
+          <label htmlFor="k-effort">Denk-Aufwand</label>
+          <select className="eingabe" id="k-effort" name="effort" defaultValue={werte.effort}>
+            <option value="low">niedrig – schnell, günstig</option>
+            <option value="medium">mittel</option>
+            <option value="high">hoch – gründlicher, langsamer</option>
+          </select>
+        </div>
+      </div>
+      {ergebnis && (
+        <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`} role="status">
+          {ergebnis.text}
+        </p>
+      )}
+      <div className="reihe">
+        <button className="knopf" type="submit" disabled={laeuft}>
+          Speichern
+        </button>
+        <button type="button" className="knopf geist" disabled={laeuft || !werte.apiKeyVorhanden} onClick={() => starten(async () => setTest(await kiTesten()))}>
+          KI testen
+        </button>
+      </div>
+      {test && (
+        <p className={`meldung ${test.ok ? "ok" : "fehler"} klein`} role="status">
+          {test.text}
+        </p>
+      )}
+    </form>
+  );
+}

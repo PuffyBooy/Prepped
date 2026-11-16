@@ -3,7 +3,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { abgabe, abgabeFrage, abgabeKommentar, account, aufgabenblatt, klasse, klassenMitglied, session, user } from "@/lib/db/schema";
-import { BENUTZERNAME_MUSTER, lesbaresPasswort, passwortHashen, platzhalterEmail } from "@/lib/passwort";
+import { BENUTZERNAME_MUSTER, lesbaresPasswort, passwortHashen } from "@/lib/passwort";
 import type { AktuellerNutzer } from "@/lib/session";
 
 /**
@@ -141,23 +141,41 @@ export async function beitreten(userId: string, code: string) {
   return k;
 }
 
+/** Aus einer E-Mail-Adresse einen freien Benutzernamen machen: anna.huber@… → anna.huber (oder anna.huber2 …) */
+async function freierBenutzername(wunsch: string) {
+  let basis = wunsch.toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 26);
+  if (basis.length < 3) basis = `${basis}schueler`.slice(0, 26);
+  for (let i = 0; i < 50; i++) {
+    const kandidat = i === 0 ? basis : `${basis}${i + 1}`;
+    const [da] = await db.select({ id: user.id }).from(user).where(eq(user.username, kandidat));
+    if (!da) return kandidat;
+  }
+  return `${basis.slice(0, 20)}${randomInt(1000, 9999)}`;
+}
+
+export type AngelegtErgebnis = { ok: true; benutzername: string; email: string; passwort: string; userId: string } | { ok: false; text: string };
+
 /**
  * Die Lehrkraft legt einem Schüler einen Account an (ohne dass der sich selbst registrieren muss).
- * Wie bei scripts/create-admin.ts direkt in die Datenbank, damit die Lehrkraft dabei nicht
- * selbst als Schüler eingeloggt wird. Das Passwort wird nur dieses eine Mal angezeigt.
+ * Eingabe pro Zeile: „E-Mail“ oder „Benutzername E-Mail“. Jeder Account braucht eine E-Mail-Adresse.
+ * Direkt in die Datenbank (wie scripts/create-admin.ts), damit die Lehrkraft dabei nicht selbst als Schüler eingeloggt wird.
+ * Das Startpasswort ist nur ein Ersatz: Ist E-Mail eingerichtet, bekommt der Schüler einen Link zum Passwort-Festlegen.
  */
-export async function schuelerAnlegen(klasseId: number, benutzernameRoh: string): Promise<{ ok: true; passwort: string } | { ok: false; text: string }> {
-  const benutzername = benutzernameRoh.trim().toLowerCase();
-  if (!BENUTZERNAME_MUSTER.test(benutzername)) {
+export async function schuelerAnlegen(klasseId: number, zeile: string): Promise<AngelegtErgebnis> {
+  const teile = zeile.trim().split(/[\s,;]+/).filter(Boolean);
+  const email = teile.find((t) => t.includes("@"))?.toLowerCase() ?? "";
+  const nameRoh = teile.find((t) => !t.includes("@"))?.toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, text: "Jeder Account braucht eine gültige E-Mail-Adresse." };
+  if (nameRoh && !BENUTZERNAME_MUSTER.test(nameRoh)) {
     return { ok: false, text: "Benutzername: 3–30 Zeichen, nur a–z, 0–9, Punkt, Unterstrich oder Bindestrich." };
   }
-  const [vorhanden] = await db.select({ id: user.id }).from(user).where(eq(user.username, benutzername));
-  if (vorhanden) {
-    return {
-      ok: false,
-      text: "Diesen Benutzernamen gibt es schon. Wenn die Person schon einen Account hat, soll sie mit dem Klassen-Code beitreten.",
-    };
+  const [mitMail] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
+  if (mitMail) return { ok: false, text: "Mit dieser E-Mail gibt es schon einen Account. Die Person soll mit dem Klassen-Code beitreten." };
+  if (nameRoh) {
+    const [vorhanden] = await db.select({ id: user.id }).from(user).where(eq(user.username, nameRoh));
+    if (vorhanden) return { ok: false, text: "Diesen Benutzernamen gibt es schon." };
   }
+  const benutzername = nameRoh ?? (await freierBenutzername(email.split("@")[0]));
   const passwort = lesbaresPasswort();
   const hash = await passwortHashen(passwort);
   const id = randomUUID();
@@ -165,7 +183,7 @@ export async function schuelerAnlegen(klasseId: number, benutzernameRoh: string)
     await tx.insert(user).values({
       id,
       name: benutzername,
-      email: platzhalterEmail(benutzername),
+      email,
       emailVerified: false,
       username: benutzername,
       displayUsername: benutzername,
@@ -174,7 +192,7 @@ export async function schuelerAnlegen(klasseId: number, benutzernameRoh: string)
     await tx.insert(account).values({ id: randomUUID(), accountId: id, providerId: "credential", userId: id, password: hash });
     await tx.insert(klassenMitglied).values({ klasseId, userId: id, rolle: "schueler", vonLehrkraftAngelegt: true });
   });
-  return { ok: true, passwort };
+  return { ok: true, benutzername, email, passwort, userId: id };
 }
 
 /** Eine weitere Lehrkraft (Rolle "lehrkraft" oder Admin) zur Klasse dazunehmen. */
@@ -240,4 +258,18 @@ export async function namenZu(ids: string[]) {
     .from(user)
     .where(inArray(user.id, ids));
   return new Map(zeilen.map((z) => [z.id, z.name]));
+}
+
+/**
+ * Schuljahreswechsel: Klasse umbenennen (z. B. 8a → 9a), neues Schuljahr eintragen und auf Wunsch
+ * alle bisherigen Aufgabenblätter der Klasse und ihrer Kurse archivieren (Schüler sehen sie nicht mehr offen).
+ */
+export async function schuljahrWechseln(klasseId: number, name: string, schuljahr: string, archivieren: boolean) {
+  await db.transaction(async (tx) => {
+    await tx.update(klasse).set({ name, schuljahr }).where(eq(klasse.id, klasseId));
+    if (archivieren) {
+      await tx.execute(sql`update "aufgabenblatt" set "archiviert" = true
+        where "klasse_id" = ${klasseId} or "kurs_id" in (select "kurs_id" from "kurs_klasse" where "klasse_id" = ${klasseId})`);
+    }
+  });
 }

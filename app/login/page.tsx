@@ -8,7 +8,10 @@ import { nutzerLesen } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Anmelden" };
 
-export default async function LoginSeite() {
+type Props = { searchParams: Promise<{ passwort?: string }> };
+
+export default async function LoginSeite({ searchParams }: Props) {
+  const { passwort } = await searchParams;
   if (await nutzerLesen()) redirect("/");
   return (
     <main className="zentriert">
@@ -25,7 +28,7 @@ export default async function LoginSeite() {
             ← Was ist Prepped?
           </Link>
         </div>
-        <LoginFormular />
+        <LoginFormular meldung={passwort === "neu" ? "Dein neues Passwort ist gespeichert. Melde dich jetzt damit an." : undefined} />
       </div>
     </main>
   );

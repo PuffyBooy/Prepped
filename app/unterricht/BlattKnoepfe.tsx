@@ -4,7 +4,7 @@ import { useOptimistic, useTransition } from "react";
 import { blattLoeschenAktion, frageBeantwortetAktion } from "./aktionen";
 
 /** Haken „beantwortet“ bei einer Schülerfrage */
-export function FrageBeantwortet(props: { klasseId: number; blattId: number; userId: string; beispiel: string; beantwortet: boolean }) {
+export function FrageBeantwortet(props: { blattId: number; userId: string; beispiel: string; beantwortet: boolean }) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   // sofort umschalten, der Server bestätigt im Hintergrund
@@ -19,7 +19,7 @@ export function FrageBeantwortet(props: { klasseId: number; blattId: number; use
           const wert = e.target.checked;
           starten(async () => {
             setAngezeigt(wert);
-            await frageBeantwortetAktion(props.klasseId, props.blattId, props.userId, props.beispiel, wert);
+            await frageBeantwortetAktion(props.blattId, props.userId, props.beispiel, wert);
             router.refresh();
           });
         }}
@@ -29,7 +29,7 @@ export function FrageBeantwortet(props: { klasseId: number; blattId: number; use
   );
 }
 
-export function BlattLoeschen({ klasseId, blattId, titel }: { klasseId: number; blattId: number; titel: string }) {
+export function BlattLoeschen({ blattId, titel }: { blattId: number; titel: string }) {
   const [laeuft, starten] = useTransition();
   return (
     <button
@@ -39,7 +39,7 @@ export function BlattLoeschen({ klasseId, blattId, titel }: { klasseId: number; 
       onClick={() => {
         if (!window.confirm(`Blatt „${titel}“ wirklich löschen? Alle Häkchen und Fragen dazu sind dann weg.`)) return;
         starten(async () => {
-          await blattLoeschenAktion(klasseId, blattId);
+          await blattLoeschenAktion(blattId);
         });
       }}
     >

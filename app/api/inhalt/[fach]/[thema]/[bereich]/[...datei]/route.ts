@@ -11,6 +11,7 @@ import { db } from "@/lib/db";
 import { seitenaufruf } from "@/lib/db/schema";
 import { bereichDateiPfad, bereichLesen } from "@/lib/inhalte";
 import { nutzerLesen } from "@/lib/session";
+import { inhaltOptionen } from "@/lib/zugang";
 
 const DATEITYPEN: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -37,7 +38,7 @@ export async function GET(
   if (!nutzer) return new Response("Nicht eingeloggt", { status: 401 });
 
   const { fach, thema, bereich, datei } = await params;
-  const gefunden = await bereichLesen(fach, thema, bereich, { auchUnsichtbare: nutzer.rolle === "admin" });
+  const gefunden = await bereichLesen(fach, thema, bereich, await inhaltOptionen(nutzer));
   if (!gefunden) return new Response("Nicht gefunden", { status: 404 });
 
   const pfad = bereichDateiPfad(fach, thema, bereich, datei);

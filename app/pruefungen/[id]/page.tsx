@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { abstandText, pruefungLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
+import { inhaltOptionen } from "@/lib/zugang";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Eine Prüfung: alle Themen, die drankommen, jeweils mit ihren Bereichen (Stoff, Lernkarten, Übungen …). */
 export default async function PruefungSeite({ params }: Props) {
   const nutzer = await nutzerPflicht();
-  const p = await pruefungLesen((await params).id, { auchUnsichtbare: nutzer.rolle === "admin" });
+  const p = await pruefungLesen((await params).id, await inhaltOptionen(nutzer));
   if (!p) notFound();
   // Hat ein Thema einen Bereich „probetest“, gibt es oben einen eigenen Knopf dafür
   const probetests = p.themen.flatMap((thema) => thema.bereiche.filter((b) => b.slug === "probetest").map((bereich) => ({ thema, bereich })));

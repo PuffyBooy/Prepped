@@ -9,7 +9,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { pruefung, themaSichtbarkeit, wunsch } from "@/lib/db/schema";
+import { klasse, pruefung, themaSichtbarkeit, user, wunsch } from "@/lib/db/schema";
 import { ANFRAGE_STATUS, anfrageLoeschen, anfrageStatusSetzen } from "@/lib/anfragen";
 import { datenAufraeumen } from "@/lib/aufraeumen";
 import { betreiberSpeichern } from "@/lib/rechtliches";
@@ -24,9 +24,14 @@ import {
 } from "@/lib/einstellungen";
 import { faecherLesen } from "@/lib/inhalte";
 import { pruefungSchema } from "@/lib/pruefungen";
-import { einladungAnlegen, einladungLoeschen, einladungPfad, einladungWiderrufen } from "@/lib/einladungen";
-import { EREIGNISSE, type Ereignis, mailEinstellungenLesen, mailEinstellungenSpeichern, mailSenden, seitenUrl } from "@/lib/mail";
-import { lesbaresPasswort } from "@/lib/passwort";
+import { einladungLoeschen, einladungWiderrufen } from "@/lib/einladungen";
+import { einladungMitMail } from "@/lib/einladung-verschicken";
+import { EREIGNISSE, type Ereignis, mailBereit, mailEinstellungenSpeichern, mailErneut, mailKonfigSpeichern, mailSofort, seitenUrl } from "@/lib/mail";
+import { mailTest, ROLLE_TEXT } from "@/lib/mail-vorlagen";
+import { protokollieren } from "@/lib/protokoll";
+import { kiApiKey, kiEinstellungenSpeichern, tutorEinstellungenLesen } from "@/lib/tutor";
+import { themaInfoSetzen } from "@/lib/kurse";
+import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht } from "@/lib/session";
 
 export type Ergebnis = { ok: boolean; text: string; passwort?: string };
@@ -34,7 +39,16 @@ export type Ergebnis = { ok: boolean; text: string; passwort?: string };
 async function nichtIchSelbst(userId: string) {
   const ich = await adminPflicht();
   if (ich.id === userId) throw new Error("Das geht nicht mit deinem eigenen Account.");
+  return ich;
 }
+
+/** Benutzername zu einer id (für das Protokoll) */
+async function nameVon(userId: string) {
+  const [u] = await db.select({ n: user.username }).from(user).where(eq(user.id, userId));
+  return u?.n ?? userId;
+}
+
+const wer = (ich: { id: string; benutzername: string }) => ({ id: ich.id, name: ich.benutzername });
 
 function fehlerText(e: unknown) {
   return e instanceof Error ? e.message : "Unbekannter Fehler";
@@ -42,9 +56,11 @@ function fehlerText(e: unknown) {
 
 export async function nutzerSperren(userId: string): Promise<Ergebnis> {
   try {
-    await nichtIchSelbst(userId);
+    const ich = await nichtIchSelbst(userId);
+    const name = await nameVon(userId);
     // banUser meldet den Nutzer auch sofort auf allen Geräten ab
     await auth.api.banUser({ body: { userId, banReason: "vom Admin gesperrt" }, headers: await headers() });
+    await protokollieren("warnung", "konten", `${name} gesperrt`, wer(ich));
     revalidatePath("/admin/nutzer");
     return { ok: true, text: "Gesperrt." };
   } catch (e) {
@@ -54,7 +70,8 @@ export async function nutzerSperren(userId: string): Promise<Ergebnis> {
 
 export async function nutzerEntsperren(userId: string): Promise<Ergebnis> {
   try {
-    await adminPflicht();
+    const ich = await adminPflicht();
+    await protokollieren("info", "konten", `${await nameVon(userId)} entsperrt`, wer(ich));
     await auth.api.unbanUser({ body: { userId }, headers: await headers() });
     revalidatePath("/admin/nutzer");
     return { ok: true, text: "Entsperrt." };
@@ -65,7 +82,8 @@ export async function nutzerEntsperren(userId: string): Promise<Ergebnis> {
 
 export async function nutzerLoeschen(userId: string): Promise<Ergebnis> {
   try {
-    await nichtIchSelbst(userId);
+    const ich = await nichtIchSelbst(userId);
+    await protokollieren("warnung", "konten", `${await nameVon(userId)} gelöscht`, wer(ich));
     // Seitenaufrufe und Tutor-Fragen bleiben (ohne Namen) für die Gesamtstatistik erhalten.
     await auth.api.removeUser({ body: { userId }, headers: await headers() });
     revalidatePath("/admin/nutzer");
@@ -78,9 +96,10 @@ export async function nutzerLoeschen(userId: string): Promise<Ergebnis> {
 /** Rolle ändern: mitglied (Schüler), lehrkraft (darf Klassen und Abgaben verwalten) oder admin. */
 export async function rolleSetzen(userId: string, rolle: string): Promise<Ergebnis> {
   try {
-    await nichtIchSelbst(userId);
+    const ich = await nichtIchSelbst(userId);
     const r = z.enum(["mitglied", "lehrkraft", "admin"]).parse(rolle);
     await auth.api.setRole({ body: { userId, role: r }, headers: await headers() });
+    await protokollieren("info", "konten", `Rolle von ${await nameVon(userId)} → ${ROLLE_TEXT[r] ?? r}`, wer(ich));
     revalidatePath("/admin/nutzer");
     return { ok: true, text: "Rolle geändert." };
   } catch (e) {
@@ -90,13 +109,29 @@ export async function rolleSetzen(userId: string, rolle: string): Promise<Ergebn
 
 export async function passwortZuruecksetzen(userId: string): Promise<Ergebnis> {
   try {
-    await adminPflicht();
+    const ich = await adminPflicht();
     const passwort = lesbaresPasswort();
     const h = await headers();
     await auth.api.setUserPassword({ body: { userId, newPassword: passwort }, headers: h });
     // alte Sessions beenden, damit sich wirklich nur noch mit dem neuen Passwort einloggen lässt
     await auth.api.revokeUserSessions({ body: { userId }, headers: h });
+    await protokollieren("info", "konten", `Neues Passwort für ${await nameVon(userId)} vergeben`, wer(ich));
     return { ok: true, text: "Neues Passwort (nur jetzt sichtbar!):", passwort };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
+/** Link zum Passwort-Setzen per Mail schicken (statt selbst ein Passwort weiterzugeben). */
+export async function resetLinkSchicken(userId: string): Promise<Ergebnis> {
+  try {
+    const ich = await adminPflicht();
+    const [u] = await db.select({ email: user.email, n: user.username }).from(user).where(eq(user.id, userId));
+    if (!u || istPlatzhalterEmail(u.email)) return { ok: false, text: "Diese Person hat noch keine E-Mail-Adresse." };
+    if (!(await mailBereit())) return { ok: false, text: "Der E-Mail-Versand ist noch nicht eingerichtet (Einstellungen → E-Mail)." };
+    await auth.api.requestPasswordReset({ body: { email: u.email, redirectTo: "/passwort-neu" } });
+    await protokollieren("info", "konten", `Link zum Passwort-Setzen an ${u.n} geschickt`, wer(ich));
+    return { ok: true, text: `Link an ${u.email} geschickt.` };
   } catch (e) {
     return { ok: false, text: fehlerText(e) };
   }
@@ -109,19 +144,21 @@ const codeSchema = z
   .max(64, "Höchstens 64 Zeichen.");
 
 export async function klassenCodeSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
-  await adminPflicht();
+  const ich = await adminPflicht();
   const geprueft = codeSchema.safeParse(formular.get("klassenCode"));
   if (!geprueft.success) return { ok: false, text: geprueft.error.issues[0].message };
   await klassenCodeSetzen(geprueft.data);
+  await protokollieren("info", "einstellungen", "Allgemeiner Klassen-Code geändert", wer(ich));
   revalidatePath("/admin/einstellungen");
   return { ok: true, text: "Klassen-Code gespeichert. Ab jetzt gilt nur noch der neue Code." };
 }
 
 export async function tageslimitSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
-  await adminPflicht();
+  const ich = await adminPflicht();
   const geprueft = z.coerce.number().int().min(0).max(1000).safeParse(formular.get("tageslimit"));
   if (!geprueft.success) return { ok: false, text: "Bitte eine ganze Zahl von 0 bis 1000 eingeben." };
   await tageslimitSetzen(geprueft.data);
+  await protokollieren("info", "einstellungen", `Tutor-Tageslimit → ${geprueft.data}`, wer(ich));
   revalidatePath("/admin/einstellungen");
   return { ok: true, text: `Tageslimit ist jetzt ${geprueft.data} Fragen pro Person.` };
 }
@@ -280,7 +317,8 @@ const rechtlichesSchema = z.object({
 });
 
 export async function rechtlichesSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
-  await adminPflicht();
+  const ich = await adminPflicht();
+  await protokollieren("info", "einstellungen", "Impressum/Datenschutz-Angaben geändert", wer(ich));
   const geprueft = rechtlichesSchema.safeParse({
     name: formular.get("name") ?? "",
     adresse: formular.get("adresse") ?? "",
@@ -330,66 +368,160 @@ export async function einladungErstellen(_vorher: EinladungErgebnis | null, form
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const d = g.data;
-  const e = await einladungAnlegen({
-    rolle: d.rolle,
-    klasseId: d.klasseId || null,
-    email: d.email || null,
-    notiz: d.notiz || (d.email ? d.email : ""),
-    maxNutzungen: d.maxNutzungen,
-    tage: d.tage,
-    von: ich.id,
-  });
-  const link = seitenUrl(einladungPfad(e.token));
+  const [k] = d.klasseId ? await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, d.klasseId)) : [];
+  const e = await einladungMitMail(ich, { ...d, klasseId: d.klasseId || null, klasseName: k?.name ?? null });
   revalidatePath("/admin/einladungen");
-
-  if (!d.email) return { ok: true, text: "Link erstellt. Kopier ihn und schick ihn weiter:", link };
-  const rolle = d.rolle === "lehrkraft" ? "Lehrkraft" : "Schüler:in";
-  const m = await mailSenden({
-    an: d.email,
-    betreff: "Einladung zu Prepped",
-    text: `Hallo!\n\n${ich.benutzername} lädt dich zu Prepped ein, als ${rolle}. Prepped ist eine Lernseite mit Stoff, Übungen, Probetests und einem KI-Tutor${d.rolle === "lehrkraft" ? "; als Lehrkraft legst du Klassen und Aufgabenblätter an und siehst, wer was gerechnet hat" : ""}.\n\nÜber den Knopf legst du dir einen Account an (nur mit Benutzername und Passwort, deine E-Mail-Adresse braucht dein Account nicht). Der Link gilt ${d.tage} Tage.`,
-    knopf: { text: "Einladung annehmen", url: link },
-  });
-  return m.ok
-    ? { ok: true, text: `Einladung an ${d.email} geschickt. Der Link zum Kopieren:`, link }
-    : { ok: false, text: `Link erstellt, aber die Mail ging nicht raus (${m.fehler}). Schick den Link selbst:`, link };
+  return e;
 }
 
 export async function einladungWiderrufenAktion(id: number): Promise<Ergebnis> {
-  await adminPflicht();
+  const ich = await adminPflicht();
   await einladungWiderrufen(id);
+  await protokollieren("info", "einladungen", `Einladung #${id} widerrufen`, wer(ich));
   revalidatePath("/admin/einladungen");
   return { ok: true, text: "Widerrufen. Der Link geht nicht mehr." };
 }
 
 export async function einladungLoeschenAktion(id: number): Promise<Ergebnis> {
-  await adminPflicht();
+  const ich = await adminPflicht();
   await einladungLoeschen(id);
+  await protokollieren("info", "einladungen", `Einladung #${id} gelöscht`, wer(ich));
   revalidatePath("/admin/einladungen");
   return { ok: true, text: "Gelöscht." };
 }
 
 /* ---------- E-Mail ---------- */
 
+const mailZugangSchema = z.object({
+  aktiv: z.boolean(),
+  host: z.string().trim().max(200),
+  port: z.coerce.number().int().min(1, "Bitte einen gültigen Port angeben (meist 587).").max(65535, "Bitte einen gültigen Port angeben (meist 587)."),
+  verschluesselung: z.enum(["starttls", "ssl", "keine"]),
+  benutzer: z.string().trim().max(200),
+  absender: z.union([z.literal(""), z.string().trim().email("Die Absender-Adresse stimmt nicht.").max(200)]),
+  absenderName: z.string().trim().max(80),
+  antwortAn: z.union([z.literal(""), z.string().trim().email("Die Antwort-Adresse stimmt nicht.").max(200)]),
+  adresse: z.union([z.literal(""), z.string().trim().regex(/^https?:\/\/[^\s/]+$/, "Die Adresse der Seite muss so aussehen: https://prepped.at")]),
+});
+
+/** SMTP-Zugang, Absender und Adresse der Seite (alles im Admin, nichts in der .env). Leeres Passwortfeld = unverändert. */
+export async function mailZugangSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const g = mailZugangSchema.safeParse({
+    aktiv: formular.get("aktiv") === "ja",
+    host: formular.get("host") ?? "",
+    port: formular.get("port") || 587,
+    verschluesselung: formular.get("verschluesselung") ?? "starttls",
+    benutzer: formular.get("benutzer") ?? "",
+    absender: formular.get("absender") ?? "",
+    absenderName: formular.get("absenderName") ?? "",
+    antwortAn: formular.get("antwortAn") ?? "",
+    adresse: String(formular.get("adresse") ?? "").replace(/\/+$/, ""),
+  });
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  if (g.data.aktiv && (!g.data.host || !g.data.absender)) return { ok: false, text: "Zum Einschalten bitte SMTP-Server und Absender-Adresse angeben." };
+  const pw = String(formular.get("passwort") ?? "");
+  const loeschen = formular.get("passwortLoeschen") === "ja";
+  await mailKonfigSpeichern(g.data, loeschen ? "" : pw ? pw : null);
+  await protokollieren("info", "einstellungen", `E-Mail-Zugang gespeichert (${g.data.aktiv ? "an" : "aus"}, ${g.data.host}, ${g.data.absender || "kein Absender"}${pw ? ", neues Passwort" : ""})`, wer(ich));
+  revalidatePath("/admin/einstellungen");
+  return { ok: true, text: g.data.aktiv ? "Gespeichert. Schick zum Prüfen eine Test-Mail." : "Gespeichert. Der Versand ist ausgeschaltet." };
+}
+
 export async function mailEinstellungenSpeichernAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
-  await adminPflicht();
+  const ich = await adminPflicht();
   const empf = String(formular.get("empfaenger") ?? "").trim();
   if (empf && !z.string().email().safeParse(empf).success) return { ok: false, text: "Die E-Mail-Adresse stimmt nicht." };
   const ereignisse = Object.fromEntries((Object.keys(EREIGNISSE) as Ereignis[]).map((n) => [n, formular.get(n) === "ja"])) as Record<Ereignis, boolean>;
   await mailEinstellungenSpeichern({ empfaenger: empf, ereignisse });
+  await protokollieren("info", "einstellungen", "Benachrichtigungen geändert", wer(ich));
   revalidatePath("/admin/einstellungen");
   return { ok: true, text: "Gespeichert." };
 }
 
-export async function testMailSenden(): Promise<Ergebnis> {
+/** Test-Mail sofort (ohne Warteschlange), damit man die Fehlermeldung des Mailservers gleich sieht. */
+export async function testMailSenden(an: string): Promise<Ergebnis> {
   const ich = await adminPflicht();
-  const e = await mailEinstellungenLesen();
-  if (!e.empfaenger) return { ok: false, text: "Trag zuerst oben ein, wer die Benachrichtigungen bekommt." };
-  const m = await mailSenden({
-    an: e.empfaenger,
-    betreff: "[Prepped] Test-Mail",
-    text: `Hallo ${ich.benutzername}!\n\nWenn du das liest, funktioniert der E-Mail-Versand von Prepped. 🎉`,
-    knopf: { text: "Zu den Einstellungen", url: seitenUrl("/admin/einstellungen") },
-  });
-  return m.ok ? { ok: true, text: `Test-Mail an ${e.empfaenger} verschickt. Schau auch im Spam-Ordner nach.` } : { ok: false, text: `Versand fehlgeschlagen: ${m.fehler}` };
+  const ziel = an.trim();
+  if (!z.string().email().safeParse(ziel).success) return { ok: false, text: "Bitte eine gültige E-Mail-Adresse für die Test-Mail angeben." };
+  try {
+    await mailSofort(ziel, mailTest(ich.benutzername, await seitenUrl("/admin/einstellungen")));
+    await protokollieren("info", "mail", `Test-Mail an ${ziel} verschickt`, wer(ich));
+    return { ok: true, text: `Test-Mail an ${ziel} verschickt. Schau auch im Spam-Ordner nach.` };
+  } catch (e) {
+    await protokollieren("warnung", "mail", `Test-Mail an ${ziel} fehlgeschlagen: ${fehlerText(e)}`, wer(ich));
+    return { ok: false, text: `Versand fehlgeschlagen: ${fehlerText(e)}` };
+  }
+}
+
+export async function mailErneutAktion(id: number): Promise<Ergebnis> {
+  await adminPflicht();
+  await mailErneut(id);
+  revalidatePath("/admin/einstellungen");
+  return { ok: true, text: "Nochmal versucht." };
+}
+
+/* ---------- KI ---------- */
+
+const kiSchema = z.object({
+  modell: z.string().trim().regex(/^[a-z0-9.\-]+$/, "Bitte ein gültiges Modell wählen.").max(80),
+  maxTokens: z.coerce.number().int().min(200, "Antwortlänge: 200 bis 16000 Tokens.").max(16000, "Antwortlänge: 200 bis 16000 Tokens."),
+  effort: z.enum(["low", "medium", "high"]),
+});
+
+/** KI-Zugang und Tutor-Modell (API-Key verschlüsselt in der Datenbank; leeres Feld = bleibt). */
+export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const g = kiSchema.safeParse({ modell: formular.get("modell"), maxTokens: formular.get("maxTokens"), effort: formular.get("effort") });
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  const key = String(formular.get("apiKey") ?? "").trim();
+  if (key && !/^sk-ant-[A-Za-z0-9_\-]{10,}$/.test(key)) return { ok: false, text: "Das sieht nicht wie ein Anthropic-API-Key aus (beginnt mit sk-ant-)." };
+  const loeschen = formular.get("keyLoeschen") === "ja";
+  await kiEinstellungenSpeichern(g.data, loeschen ? "" : key ? key : null);
+  await protokollieren("info", "ki", `KI-Einstellungen gespeichert (${g.data.modell}, ${g.data.maxTokens} Tokens, ${g.data.effort}${key ? ", neuer API-Key" : ""}${loeschen ? ", Key gelöscht" : ""})`, wer(ich));
+  revalidatePath("/admin/einstellungen");
+  return { ok: true, text: "Gespeichert." };
+}
+
+/** Kurzer Test, ob Key und Modell funktionieren. */
+export async function kiTesten(): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const e = await tutorEinstellungenLesen();
+  if (!e.apiKeyVorhanden) return { ok: false, text: "Es ist noch kein API-Key eingetragen." };
+  try {
+    const { default: Anthropic } = await import("@anthropic-ai/sdk");
+    const client = new Anthropic({ apiKey: await kiApiKey() });
+    const a = await client.messages.create({ model: e.modell, max_tokens: 30, messages: [{ role: "user", content: "Antworte nur mit: Hallo von Prepped!" }] });
+    const text = a.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
+    return { ok: true, text: `Funktioniert (${e.modell}): „${text}“` };
+  } catch (err) {
+    await protokollieren("warnung", "ki", `KI-Test fehlgeschlagen: ${fehlerText(err)}`, wer(ich));
+    return { ok: false, text: `Fehlgeschlagen: ${fehlerText(err)}` };
+  }
+}
+
+/* ---------- Stoff: wem gehört welches Thema ---------- */
+
+export async function stoffBesitzerSetzen(themaIds: string[], besitzerId: string | null): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const ids = themaIds.filter((t) => /^[a-z0-9-]+\/[a-z0-9-]+$/.test(t));
+  if (besitzerId) {
+    const [u] = await db.select({ rolle: user.role, n: user.username }).from(user).where(eq(user.id, besitzerId));
+    if (!u || (u.rolle !== "lehrkraft" && u.rolle !== "admin")) return { ok: false, text: "Das ist keine Lehrkraft." };
+  }
+  for (const id of ids) await themaInfoSetzen(id, { besitzerId });
+  await protokollieren("info", "stoff", `${ids.length === 1 ? ids[0] : `${ids.length} Themen`} → ${besitzerId ? `gehört jetzt ${await nameVon(besitzerId)}` : "niemandem zugeordnet"}`, wer(ich));
+  revalidatePath("/admin/stoff");
+  revalidatePath("/", "layout");
+  return { ok: true, text: "Gespeichert." };
+}
+
+export async function stoffFuerAlleSetzen(themaId: string, fuerAlle: boolean): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(themaId)) return { ok: false, text: "Unbekannter Stoff." };
+  await themaInfoSetzen(themaId, { fuerAlle });
+  await protokollieren("info", "stoff", `${themaId} ${fuerAlle ? "für alle freigegeben" : "nicht mehr für alle"}`, wer(ich));
+  revalidatePath("/admin/stoff");
+  revalidatePath("/", "layout");
+  return { ok: true, text: "Gespeichert." };
 }

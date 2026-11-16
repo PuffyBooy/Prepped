@@ -31,7 +31,10 @@ export const INHALTE_ORDNER = path.join(process.cwd(), "inhalte");
 export const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 
 // Diese Adressen gehören der Seite selbst und können kein Fach sein.
-export const RESERVIERT = new Set(["admin", "api", "konto", "login", "registrieren", "pruefungen", "suche", "wuensche", "chats", "fragen", "mitschriften", "merkzettel"]);
+export const RESERVIERT = new Set([
+  "admin", "api", "konto", "login", "registrieren", "pruefungen", "suche", "wuensche", "chats", "fragen", "mitschriften", "merkzettel",
+  "kurse", "unterricht", "abgaben", "einladung", "passwort-vergessen", "passwort-neu", "email-bestaetigen", "datenschutz", "impressum", "anfrage",
+]);
 
 const fachSchema = z.object({
   name: z.string().min(1),
@@ -103,7 +106,13 @@ export type Thema = Sichtbarkeit & {
   bereiche: Bereich[];
 };
 
-type Optionen = { auchUnsichtbare?: boolean };
+type Optionen = {
+  auchUnsichtbare?: boolean;
+  /** Zugriff nach Kursen (lib/zugang.ts): welche Themen diese Person sehen darf */
+  zugang?: (themaId: string) => boolean;
+  /** Kurse der Person (für Prüfungen); null/undefined = alle */
+  kursIds?: Set<number> | null;
+};
 
 async function jsonLesen(datei: string): Promise<unknown | null> {
   try {
@@ -208,7 +217,8 @@ function themenSortieren(a: Thema, b: Thema) {
 }
 
 /** Ein Thema zählt für Mitglieder nur, wenn es sichtbar ist und mindestens einen sichtbaren Bereich hat. */
-function fuerNutzerDa(t: Thema, auchUnsichtbare: boolean) {
+function fuerNutzerDa(t: Thema, auchUnsichtbare: boolean, zugang?: (id: string) => boolean) {
+  if (zugang && !zugang(t.id)) return false;
   return auchUnsichtbare || (t.sichtbar && t.bereiche.length > 0);
 }
 
@@ -219,7 +229,7 @@ export async function themenLesen(fach: string, optionen: Optionen = {}): Promis
   const themen = await Promise.all(
     (await unterordner(path.join(INHALTE_ORDNER, fach))).map((t) => themaAusOrdner(fach, t, schalter, optionen)),
   );
-  return themen.filter((t): t is Thema => t !== null && fuerNutzerDa(t, optionen.auchUnsichtbare ?? false)).sort(themenSortieren);
+  return themen.filter((t): t is Thema => t !== null && fuerNutzerDa(t, optionen.auchUnsichtbare ?? false, optionen.zugang)).sort(themenSortieren);
 }
 
 /** Alle Fächer, jeweils mit ihren Themen. Fächer ohne (sichtbare) Themen werden ausgeblendet. */
@@ -246,7 +256,7 @@ export async function fachLesen(slug: string): Promise<Fach | null> {
 export async function themaLesen(fach: string, slug: string, optionen: Optionen = {}): Promise<Thema | null> {
   if (!SLUG.test(fach) || !SLUG.test(slug) || RESERVIERT.has(fach)) return null;
   const thema = await themaAusOrdner(fach, slug, await adminSchalter(), optionen);
-  if (!thema || !fuerNutzerDa(thema, optionen.auchUnsichtbare ?? false)) return null;
+  if (!thema || !fuerNutzerDa(thema, optionen.auchUnsichtbare ?? false, optionen.zugang)) return null;
   return thema;
 }
 
@@ -278,4 +288,11 @@ export function bereichDateiPfad(fach: string, thema: string, bereich: string, d
 /** Pfad zur index.html eines Bereichs (für den Tutor). */
 export function bereichIndexPfad(b: Bereich): string {
   return path.join(INHALTE_ORDNER, b.fach, b.thema, b.slug, "index.html");
+}
+
+/** Kürzel → Name aller Fächer (auch ohne sichtbare Themen), z. B. "mathematik" → "Mathematik" */
+export async function fachNamen(): Promise<Map<string, string>> {
+  const slugs = (await unterordner(INHALTE_ORDNER)).filter((s) => !RESERVIERT.has(s));
+  const faecher = await Promise.all(slugs.map(fachAusOrdner));
+  return new Map(faecher.map((f) => [f.slug, f.name]));
 }

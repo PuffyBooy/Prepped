@@ -4,10 +4,11 @@ import { useActionState, useMemo, useState } from "react";
 import { aufgabenZerlegen, beispielText, noetigeAnzahl } from "@/lib/aufgaben-parser";
 import { blattSpeichernAktion, type Ergebnis } from "./aktionen";
 
-type Vorlage = { id: number; titel: string; eingabe: string; frist: string; nachFrist: string; schwelle: number };
+type Vorlage = { id: number; titel: string; eingabe: string; frist: string; nachFrist: string; schwelle: number; dateiAbgabe: boolean };
 
 /** Aufgabenblatt anlegen oder bearbeiten. Unter der Eingabe sieht man gleich, welche Beispiele erkannt wurden. */
-export default function BlattFormular({ klasseId, vorlage }: { klasseId: number; vorlage?: Vorlage }) {
+/** `ziel`: für einen Kurs (neu) oder eine Klasse (ältere Blätter); `zurueck`: Link zurück */
+export default function BlattFormular({ ziel, vorlage, zurueck }: { ziel: { kursId: number } | { klasseId: number }; vorlage?: Vorlage; zurueck?: string }) {
   const [ergebnis, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(blattSpeichernAktion, null);
   const [eingabe, setEingabe] = useState(vorlage?.eingabe ?? "");
   const [schwelle, setSchwelle] = useState(vorlage?.schwelle ?? 80);
@@ -17,7 +18,7 @@ export default function BlattFormular({ klasseId, vorlage }: { klasseId: number;
   return (
     <form className="panel" action={aktion}>
       <h2>{vorlage ? "Blatt bearbeiten" : "Neues Aufgabenblatt"}</h2>
-      <input type="hidden" name="klasseId" value={klasseId} />
+      {"kursId" in ziel ? <input type="hidden" name="kursId" value={ziel.kursId} /> : <input type="hidden" name="klasseId" value={ziel.klasseId} />}
       {vorlage && <input type="hidden" name="blattId" value={vorlage.id} />}
 
       <div className="feld">
@@ -94,6 +95,12 @@ export default function BlattFormular({ klasseId, vorlage }: { klasseId: number;
         </div>
       </div>
 
+      <label className="haken">
+        <input type="checkbox" name="dateiAbgabe" value="ja" defaultChecked={vorlage?.dateiAbgabe ?? false} />
+        <span>
+          Schüler können Fotos oder PDFs ihrer Ausarbeitung hochladen <span className="leise klein">(z. B. Hausübung fotografieren)</span>
+        </span>
+      </label>
       {ergebnis && (
         <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"}`} role="status">
           {ergebnis.text}
@@ -103,9 +110,9 @@ export default function BlattFormular({ klasseId, vorlage }: { klasseId: number;
         <button className="knopf" type="submit" disabled={laeuft || anzahl === 0 || zerlegt.unbekannt.length > 0}>
           {vorlage ? "Änderungen speichern" : "Blatt anlegen"}
         </button>
-        {vorlage && (
-          <Link href={`/unterricht/${klasseId}`} className="knopf geist">
-            Zur Klasse
+        {vorlage && zurueck && (
+          <Link href={zurueck} className="knopf geist">
+            Zurück
           </Link>
         )}
       </div>

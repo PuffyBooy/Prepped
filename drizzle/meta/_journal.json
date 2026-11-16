@@ -64,6 +64,20 @@
       "when": 1794845667598,
       "tag": "0008_einladungen",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794847737071,
+      "tag": "0009_protokoll_mails",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794848414154,
+      "tag": "0010_kurse",
+      "breakpoints": true
     }
   ]
 }

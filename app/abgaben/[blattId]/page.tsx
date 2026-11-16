@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Abhaken from "../Abhaken";
-import { abhakenErlaubt, meinBlatt } from "@/lib/abgaben";
+import { abhakenErlaubt, meinBlatt, meineAbgabeDateien } from "@/lib/abgaben";
+import DateiAbgabe from "../DateiAbgabe";
 import { nutzerPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
 
@@ -39,6 +40,13 @@ export default async function MeinBlattSeite({ params }: Props) {
         startFragen={d.fragen}
         startKommentar={d.kommentar}
       />
+      {blatt.dateiAbgabe && (
+        <DateiAbgabe
+          blattId={blatt.id}
+          gesperrt={!abhakenErlaubt(blatt)}
+          start={(await meineAbgabeDateien(blatt.id, ich.id)).map((x) => ({ id: x.id, dateiname: x.dateiname, groesse: x.groesse }))}
+        />
+      )}
     </main>
   );
 }

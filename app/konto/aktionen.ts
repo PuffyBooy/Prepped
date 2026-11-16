@@ -1,6 +1,15 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
+import { z } from "zod";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { user } from "@/lib/db/schema";
+import { mailBereit, mailEinreihen } from "@/lib/mail";
+import { mailEmailGeaendert } from "@/lib/mail-vorlagen";
+import { protokollieren } from "@/lib/protokoll";
+import { versuchErlaubt } from "@/lib/versuchsbremse";
 import { kiEinwilligungErteilen, kiEinwilligungWiderrufen } from "@/lib/einwilligung";
 import { kontoLoeschen } from "@/lib/meine-daten";
 import { nutzerPflicht } from "@/lib/session";
@@ -32,4 +41,42 @@ export async function kontoEndgueltigLoeschen(bestaetigung: string): Promise<{ o
   const glas = await cookies();
   for (const c of glas.getAll()) if (c.name.includes("better-auth")) glas.delete(c.name);
   return { ok: true, text: "Dein Konto und deine Daten sind gelöscht." };
+}
+
+/**
+ * E-Mail-Adresse eintragen oder ändern. Danach wird eine Bestätigungs-Mail geschickt;
+ * bei einer Änderung bekommt die alte Adresse einen Hinweis.
+ */
+export async function emailSpeichern(_vorher: { ok: boolean; text: string } | null, formular: FormData): Promise<{ ok: boolean; text: string }> {
+  const ich = await nutzerPflicht();
+  if (!versuchErlaubt(`email-aendern:${ich.id}`, 5, 60)) return { ok: false, text: "Zu oft geändert. Bitte versuch es in einer Stunde nochmal." };
+  const g = z.string().trim().toLowerCase().email("Bitte eine gültige E-Mail-Adresse angeben.").max(200).safeParse(formular.get("email"));
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  const neu = g.data;
+  if (neu === ich.email) return { ok: true, text: "Das ist schon deine Adresse." };
+  const [schonDa] = await db.select({ id: user.id }).from(user).where(eq(user.email, neu));
+  if (schonDa) return { ok: false, text: "Diese E-Mail-Adresse gehört schon zu einem anderen Account." };
+  const alt = ich.email;
+  await db.update(user).set({ email: neu, emailVerified: false, updatedAt: new Date() }).where(eq(user.id, ich.id));
+  await protokollieren("info", "konten", alt ? `${ich.benutzername} hat die E-Mail-Adresse geändert` : `${ich.benutzername} hat eine E-Mail-Adresse eingetragen`, {
+    id: ich.id,
+    name: ich.benutzername,
+  });
+  if (alt) await mailEinreihen(alt, mailEmailGeaendert(ich.benutzername, alt, neu), "email-geaendert");
+  try {
+    await auth.api.sendVerificationEmail({ body: { email: neu } });
+  } catch (e) {
+    console.error("[email-speichern] Bestätigung:", e);
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, text: (await mailBereit()) ? `Gespeichert. Wir haben dir eine Bestätigungs-Mail an ${neu} geschickt.` : "Gespeichert." };
+}
+
+export async function bestaetigungNochmal(): Promise<{ ok: boolean; text: string }> {
+  const ich = await nutzerPflicht();
+  if (!ich.email) return { ok: false, text: "Trag zuerst eine E-Mail-Adresse ein." };
+  if (!versuchErlaubt(`bestaetigung:${ich.id}`, 3, 60)) return { ok: false, text: "Schon mehrmals geschickt. Bitte warte eine Stunde und schau im Spam-Ordner nach." };
+  if (!(await mailBereit())) return { ok: false, text: "Der E-Mail-Versand ist gerade nicht eingerichtet. Sag dem Admin Bescheid." };
+  await auth.api.sendVerificationEmail({ body: { email: ich.email } });
+  return { ok: true, text: `Mail an ${ich.email} ist unterwegs.` };
 }

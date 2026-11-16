@@ -3,9 +3,13 @@ import { ChatFristFormular, KlassenCodeFormular, TageslimitFormular } from "./Ei
 import MailFormular from "./MailFormular";
 import RechtlichesFormular from "./RechtlichesFormular";
 import { chatAufbewahrungLesen, klassenCodeLesen, STANDARD_TAGESLIMIT, tageslimitLesen } from "@/lib/einstellungen";
-import { EREIGNISSE, type Ereignis, mailEingerichtet, mailEinstellungenLesen, mailKonfig } from "@/lib/mail";
+import { EREIGNISSE, type Ereignis, letzteMails, mailBereit, mailEinstellungenLesen, mailKonfigLesen } from "@/lib/mail";
+import { datumMitZeit } from "@/lib/zeit";
+import MailListe from "./MailListe";
+import MailZugangFormular from "./MailZugangFormular";
 import { betreiberLesen, fehlendeAngaben, HOSTING_VORSCHLAG, kiAnbieterLesen } from "@/lib/rechtliches";
-import { tutorEinstellungen } from "@/lib/tutor";
+import { KI_MODELLE, tutorEinstellungenLesen } from "@/lib/tutor";
+import KiFormular from "./KiFormular";
 
 const BEREICHE = [
   { id: "registrierung", name: "Registrierung" },
@@ -24,7 +28,7 @@ function Status({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 }
 
 export default async function EinstellungenSeite() {
-  const [code, limit, chatTage, fehlt, betreiber, ki, mail] = await Promise.all([
+  const [code, limit, chatTage, fehlt, betreiber, ki, mail, zugang, mailAn, mails] = await Promise.all([
     klassenCodeLesen(),
     tageslimitLesen(),
     chatAufbewahrungLesen(),
@@ -32,8 +36,11 @@ export default async function EinstellungenSeite() {
     betreiberLesen(),
     kiAnbieterLesen(),
     mailEinstellungenLesen(),
+    mailKonfigLesen(),
+    mailBereit(),
+    letzteMails(25),
   ]);
-  const mailAn = mailEingerichtet();
+  const tutorEinstellungen = await tutorEinstellungenLesen();
 
   return (
     <div className="stapel">
@@ -49,7 +56,7 @@ export default async function EinstellungenSeite() {
         <h2>Auf einen Blick</h2>
         <div className="status-liste">
           <Status ok={Boolean(code)}>{code ? "Allgemeiner Klassen-Code gesetzt" : "Kein allgemeiner Klassen-Code"}</Status>
-          <Status ok={mailAn}>{mailAn ? `E-Mail eingerichtet (${mailKonfig.user})` : "E-Mail nicht eingerichtet"}</Status>
+          <Status ok={mailAn}>{mailAn ? `E-Mail an (${zugang.absender})` : "E-Mail nicht eingerichtet"}</Status>
           <Status ok={tutorEinstellungen.apiKeyVorhanden}>{tutorEinstellungen.apiKeyVorhanden ? "KI-Tutor an" : "KI-Tutor aus (kein API-Key)"}</Status>
           <Status ok={fehlt.length === 0}>{fehlt.length === 0 ? "Impressum vollständig" : `Impressum: es fehlt ${fehlt.join(", ")}`}</Status>
         </div>
@@ -80,27 +87,37 @@ export default async function EinstellungenSeite() {
           <span className="tag">2</span>
           <h2>E-Mail</h2>
         </header>
-        {mailAn ? (
-          <p className="leise">
-            Verschickt wird über <span className="mono">{mailKonfig.host}</span> als <span className="mono">{mailKonfig.absender}</span>
-            {mailKonfig.antwortAn && (
-              <>
-                , Antworten gehen an <span className="mono">{mailKonfig.antwortAn}</span>
-              </>
-            )}
-            . Zugangsdaten ändern: in der <span className="mono">.env</span> am Server, danach <span className="mono">deploy.sh</span>.
-          </p>
-        ) : (
-          <p className="meldung fehler">
-            Noch keine Zugangsdaten. Trag in der <span className="mono">.env</span> am Server <span className="mono">SMTP_HOST</span>,{" "}
-            <span className="mono">SMTP_USER</span>, <span className="mono">SMTP_PASS</span> und <span className="mono">MAIL_ABSENDER</span> ein
-            (Anleitung: <span className="mono">docs/email.md</span>) und führe <span className="mono">deploy.sh</span> aus.
-          </p>
-        )}
+        <MailZugangFormular
+          werte={{
+            aktiv: zugang.aktiv,
+            host: zugang.host,
+            port: zugang.port,
+            verschluesselung: zugang.verschluesselung,
+            benutzer: zugang.benutzer,
+            passwortGesetzt: zugang.passwortGesetzt,
+            absender: zugang.absender,
+            absenderName: zugang.absenderName,
+            antwortAn: zugang.antwortAn,
+            adresse: zugang.adresse,
+          }}
+        />
         <MailFormular
           eingerichtet={mailAn}
           empfaenger={mail.empfaenger}
           ereignisse={(Object.keys(EREIGNISSE) as Ereignis[]).map((n) => ({ name: n, text: EREIGNISSE[n].name, hilfe: EREIGNISSE[n].hilfe, an: mail.ereignisse[n] }))}
+        />
+        <h3>Zuletzt verschickt</h3>
+        <MailListe
+          mails={mails.map((m) => ({
+            id: m.id,
+            an: m.an,
+            betreff: m.betreff,
+            art: m.art,
+            erstellt: datumMitZeit(m.erstelltAm),
+            gesendet: m.gesendetAm ? datumMitZeit(m.gesendetAm) : null,
+            versuche: m.versuche,
+            fehler: m.fehler,
+          }))}
         />
       </section>
 
@@ -111,33 +128,8 @@ export default async function EinstellungenSeite() {
         </header>
         <TageslimitFormular limit={limit} standardLimit={STANDARD_TAGESLIMIT} />
         <ChatFristFormular chatTage={chatTage} />
-        <h3>Aus der .env</h3>
-        <div className="tabelle-wrap">
-          <table>
-            <tbody>
-              <tr>
-                <th>API-Key</th>
-                <td>{tutorEinstellungen.apiKeyVorhanden ? "eingetragen ✓" : "fehlt – der Tutor ist ausgeschaltet"}</td>
-              </tr>
-              <tr>
-                <th>Anbieter</th>
-                <td>{ki.name}</td>
-              </tr>
-              <tr>
-                <th>Modell</th>
-                <td className="mono">{tutorEinstellungen.modell}</td>
-              </tr>
-              <tr>
-                <th>Max. Antwortlänge</th>
-                <td className="mono">{tutorEinstellungen.maxTokens} Tokens</td>
-              </tr>
-              <tr>
-                <th>Denk-Aufwand</th>
-                <td className="mono">{tutorEinstellungen.effort}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <KiFormular werte={tutorEinstellungen} modelle={KI_MODELLE.map((m) => ({ ...m }))} />
+        <p className="leise klein">Verarbeitung: {ki.name}.</p>
       </section>
 
       <div id="rechtliches" className="stapel einstellung-bereich">

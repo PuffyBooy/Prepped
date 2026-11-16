@@ -1,7 +1,15 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { abgabe, abgabeFrage, abgabeKommentar, aufgabenblatt, klasse, klassenMitglied, user } from "@/lib/db/schema";
+import { abgabe, abgabeDatei, abgabeFrage, abgabeKommentar, aufgabenblatt, klasse, klassenMitglied, user } from "@/lib/db/schema";
+import { UPLOAD_ORDNER } from "@/lib/mitschriften";
+import { darfKlasse } from "@/lib/klassen";
+import { darfKurs, kursIdsDesSchuelers, kursLesen, kursSchueler } from "@/lib/kurse";
+import { fachNamen } from "@/lib/inhalte";
+import type { AktuellerNutzer } from "@/lib/session";
 import { aufgabenZerlegen, noetigeAnzahl, type Beispiel } from "@/lib/aufgaben-parser";
 
 /**
@@ -12,7 +20,14 @@ import { aufgabenZerlegen, noetigeAnzahl, type Beispiel } from "@/lib/aufgaben-p
  */
 
 export type Blatt = typeof aufgabenblatt.$inferSelect;
-export type BlattDaten = { titel: string; eingabe: string; frist: Date | null; nachFrist: "verspaetet" | "sperren"; schwelle: number };
+export type BlattDaten = {
+  titel: string;
+  eingabe: string;
+  frist: Date | null;
+  nachFrist: "verspaetet" | "sperren";
+  schwelle: number;
+  dateiAbgabe?: boolean;
+};
 export type Stand = { erledigt: number; noetig: number; gesamt: number; erfuellt: boolean };
 
 export const MAX_FRAGE = 500;
@@ -40,12 +55,27 @@ function beispieleAus(eingabe: string): { beispiele: Beispiel[]; fehler?: string
   return { beispiele: z.beispiele };
 }
 
-export async function blattAnlegen(klasseId: number, von: string, d: BlattDaten): Promise<{ ok: true; id: number } | { ok: false; text: string }> {
+/** Neues Blatt für einen Kurs (oder – wie früher – direkt für eine Klasse). */
+export async function blattAnlegen(
+  ziel: { kursId: number } | { klasseId: number },
+  von: string,
+  d: BlattDaten,
+): Promise<{ ok: true; id: number } | { ok: false; text: string }> {
   const { beispiele, fehler } = beispieleAus(d.eingabe);
   if (fehler) return { ok: false, text: fehler };
   const [neu] = await db
     .insert(aufgabenblatt)
-    .values({ klasseId, titel: d.titel, eingabe: d.eingabe, beispiele, frist: d.frist, nachFrist: d.nachFrist, schwelle: d.schwelle, erstelltVon: von })
+    .values({
+      ...ziel,
+      titel: d.titel,
+      eingabe: d.eingabe,
+      beispiele,
+      frist: d.frist,
+      nachFrist: d.nachFrist,
+      schwelle: d.schwelle,
+      dateiAbgabe: d.dateiAbgabe ?? false,
+      erstelltVon: von,
+    })
     .returning({ id: aufgabenblatt.id });
   return { ok: true, id: neu.id };
 }
@@ -58,7 +88,7 @@ export async function blattAendern(blattId: number, d: BlattDaten): Promise<{ ok
   await db.transaction(async (tx) => {
     await tx
       .update(aufgabenblatt)
-      .set({ titel: d.titel, eingabe: d.eingabe, beispiele, frist: d.frist, nachFrist: d.nachFrist, schwelle: d.schwelle })
+      .set({ titel: d.titel, eingabe: d.eingabe, beispiele, frist: d.frist, nachFrist: d.nachFrist, schwelle: d.schwelle, dateiAbgabe: d.dateiAbgabe ?? false })
       .where(eq(aufgabenblatt.id, blattId));
     await tx.delete(abgabe).where(and(eq(abgabe.blattId, blattId), notInArray(abgabe.beispiel, ids)));
     await tx.delete(abgabeFrage).where(and(eq(abgabeFrage.blattId, blattId), notInArray(abgabeFrage.beispiel, ids)));
@@ -81,6 +111,40 @@ export async function blaetterDerKlasse(klasseId: number): Promise<Blatt[]> {
     .from(aufgabenblatt)
     .where(eq(aufgabenblatt.klasseId, klasseId))
     .orderBy(sql`${aufgabenblatt.frist} desc nulls first`, desc(aufgabenblatt.erstelltAm));
+}
+
+export async function blaetterDesKurses(kursId: number): Promise<Blatt[]> {
+  return db
+    .select()
+    .from(aufgabenblatt)
+    .where(eq(aufgabenblatt.kursId, kursId))
+    .orderBy(sql`${aufgabenblatt.frist} desc nulls first`, desc(aufgabenblatt.erstelltAm));
+}
+
+/** Schüler eines Blatts: alle Schüler der Klassen seines Kurses (bzw. seiner Klasse bei älteren Blättern) */
+async function schuelerDesBlatts(blatt: Pick<Blatt, "kursId" | "klasseId">) {
+  if (blatt.kursId) return (await kursSchueler(blatt.kursId)).map(({ userId, name }) => ({ userId, name }));
+  return blatt.klasseId ? schuelerDerKlasse(blatt.klasseId) : [];
+}
+
+/** Gehört dieses Blatt zu einem Kurs/einer Klasse, in der die Person Schüler ist? */
+export async function darfBlattSehen(userId: string, blatt: Pick<Blatt, "kursId" | "klasseId">) {
+  if (blatt.kursId) return (await kursIdsDesSchuelers(userId)).includes(blatt.kursId);
+  return blatt.klasseId ? istSchuelerDerKlasse(userId, blatt.klasseId) : false;
+}
+
+/** Darf diese Lehrkraft das Blatt verwalten? */
+export async function darfBlatt(nutzer: AktuellerNutzer, blatt: Pick<Blatt, "kursId" | "klasseId">) {
+  if (blatt.kursId) return darfKurs(nutzer, blatt.kursId);
+  return blatt.klasseId ? darfKlasse(nutzer, blatt.klasseId) : nutzer.rolle === "admin";
+}
+
+/** Wohin das Blatt gehört, als Text („Mathematik 8a“ bzw. Klassenname) */
+export async function blattOrt(blatt: Pick<Blatt, "kursId" | "klasseId">) {
+  if (blatt.kursId) return (await kursLesen(blatt.kursId, await fachNamen()))?.anzeige ?? "";
+  if (!blatt.klasseId) return "";
+  const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, blatt.klasseId));
+  return k?.name ?? "";
 }
 
 async function schuelerDerKlasse(klasseId: number) {
@@ -113,7 +177,7 @@ export type SchuelerZeile = {
 
 /** Ein Blatt aus Sicht der Lehrkraft: alle Schüler mit ihren Häkchen, Fragen und Kommentaren. */
 export async function blattUebersicht(blatt: Blatt) {
-  const schueler = await schuelerDerKlasse(blatt.klasseId);
+  const schueler = await schuelerDesBlatts(blatt);
   const [haken, fragen, kommentare] = await Promise.all([
     db.select().from(abgabe).where(eq(abgabe.blattId, blatt.id)),
     db.select().from(abgabeFrage).where(eq(abgabeFrage.blattId, blatt.id)),
@@ -152,9 +216,19 @@ export async function blattUebersicht(blatt: Blatt) {
   return { zeilen, fragenNachBeispiel, proBeispiel };
 }
 
-/** Ganze Klasse: Schüler × Blätter mit dem Stand. */
+/** Ganze Klasse bzw. ganzer Kurs: Schüler × Blätter mit dem Stand. */
 export async function klassenUebersicht(klasseId: number) {
-  const [schueler, blaetter] = await Promise.all([schuelerDerKlasse(klasseId), blaetterDerKlasse(klasseId)]);
+  return uebersicht(await schuelerDerKlasse(klasseId), await blaetterDerKlasse(klasseId));
+}
+
+export async function kursUebersicht(kursId: number) {
+  return uebersicht(
+    (await kursSchueler(kursId)).map(({ userId, name }) => ({ userId, name })),
+    (await blaetterDesKurses(kursId)).filter((b) => !b.archiviert),
+  );
+}
+
+async function uebersicht(schueler: { userId: string; name: string }[], blaetter: Blatt[]) {
   const zaehler = blaetter.length
     ? await db
         .select({ blattId: abgabe.blattId, userId: abgabe.userId, beispiel: abgabe.beispiel })
@@ -201,33 +275,49 @@ export async function blattCsv(blatt: Blatt) {
 
 /* ----------------------------- Schüler ----------------------------- */
 
-/** Alle Blätter aus den Klassen, in denen ich Schüler bin, mit meinem Stand. */
+/** Alle (nicht archivierten) Blätter aus meinen Kursen und Klassen, mit meinem Stand. */
 export async function meineBlaetter(userId: string) {
+  const [kursIds, klassen] = await Promise.all([
+    kursIdsDesSchuelers(userId),
+    db
+      .select({ id: klassenMitglied.klasseId })
+      .from(klassenMitglied)
+      .where(and(eq(klassenMitglied.userId, userId), eq(klassenMitglied.rolle, "schueler"))),
+  ]);
+  const klassenIds = klassen.map((k) => k.id);
+  const bed = [
+    kursIds.length ? inArray(aufgabenblatt.kursId, kursIds) : undefined,
+    klassenIds.length ? and(isNull(aufgabenblatt.kursId), inArray(aufgabenblatt.klasseId, klassenIds)) : undefined,
+  ].filter(Boolean);
+  if (!bed.length) return [];
   const blaetter = await db
-    .select({ blatt: aufgabenblatt, klasseName: klasse.name })
+    .select()
     .from(aufgabenblatt)
-    .innerJoin(klasse, eq(klasse.id, aufgabenblatt.klasseId))
-    .innerJoin(klassenMitglied, and(eq(klassenMitglied.klasseId, aufgabenblatt.klasseId), eq(klassenMitglied.userId, userId)))
-    .where(eq(klassenMitglied.rolle, "schueler"))
+    .where(and(eq(aufgabenblatt.archiviert, false), or(...bed)))
     .orderBy(sql`${aufgabenblatt.frist} asc nulls last`, desc(aufgabenblatt.erstelltAm));
   const haken = blaetter.length
     ? await db
         .select({ blattId: abgabe.blattId, beispiel: abgabe.beispiel })
         .from(abgabe)
-        .where(and(eq(abgabe.userId, userId), inArray(abgabe.blattId, blaetter.map((b) => b.blatt.id))))
+        .where(and(eq(abgabe.userId, userId), inArray(abgabe.blattId, blaetter.map((b) => b.id))))
     : [];
-  return blaetter.map(({ blatt, klasseName }) => {
+  const orte = new Map<string, string>();
+  for (const b of blaetter) {
+    const schl = `${b.kursId}:${b.klasseId}`;
+    if (!orte.has(schl)) orte.set(schl, await blattOrt(b));
+  }
+  return blaetter.map((blatt) => {
     const gueltig = new Set(blatt.beispiele.map((b) => b.id));
     const erledigt = haken.filter((h) => h.blattId === blatt.id && gueltig.has(h.beispiel)).length;
-    return { blatt, klasseName, stand: standBerechnen(erledigt, blatt.beispiele.length, blatt.schwelle) };
+    return { blatt, klasseName: orte.get(`${blatt.kursId}:${blatt.klasseId}`) ?? "", stand: standBerechnen(erledigt, blatt.beispiele.length, blatt.schwelle) };
   });
 }
 
 /** Mein Stand bei einem Blatt (oder null, wenn ich nicht in der Klasse bin). */
 export async function meinBlatt(userId: string, blattId: number) {
   const blatt = await blattLesen(blattId);
-  if (!blatt || !(await istSchuelerDerKlasse(userId, blatt.klasseId))) return null;
-  const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, blatt.klasseId));
+  if (!blatt || !(await darfBlattSehen(userId, blatt))) return null;
+  const ort = await blattOrt(blatt);
   const [haken, fragen, kommentar] = await Promise.all([
     db.select().from(abgabe).where(and(eq(abgabe.blattId, blattId), eq(abgabe.userId, userId))),
     db.select().from(abgabeFrage).where(and(eq(abgabeFrage.blattId, blattId), eq(abgabeFrage.userId, userId))),
@@ -235,7 +325,7 @@ export async function meinBlatt(userId: string, blattId: number) {
   ]);
   return {
     blatt,
-    klasseName: k?.name ?? "",
+    klasseName: ort,
     erledigt: Object.fromEntries(haken.map((h) => [h.beispiel, { verspaetet: h.verspaetet }])) as Record<string, { verspaetet: boolean }>,
     fragen: Object.fromEntries(fragen.map((f) => [f.beispiel, { text: f.text, beantwortet: f.beantwortet }])) as Record<
       string,
@@ -285,4 +375,86 @@ export async function kommentarSetzen(userId: string, blattId: number, text: str
     .insert(abgabeKommentar)
     .values({ blattId, userId, text: t })
     .onConflictDoUpdate({ target: [abgabeKommentar.blattId, abgabeKommentar.userId], set: { text: t, aktualisiertAm: new Date() } });
+}
+
+/* ------------------------ Datei-/Foto-Abgabe ------------------------ */
+
+export const DATEI_MAX_MB = 10;
+export const DATEI_MAX_PRO_BLATT = 10;
+export const DATEI_TYPEN: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  heic: "image/heic",
+  pdf: "application/pdf",
+};
+
+const abgabenOrdner = () => path.join(UPLOAD_ORDNER, "abgaben");
+
+export async function abgabeDateienDesBlatts(blattId: number) {
+  return db.select().from(abgabeDatei).where(eq(abgabeDatei.blattId, blattId)).orderBy(abgabeDatei.erstelltAm);
+}
+
+export async function meineAbgabeDateien(blattId: number, userId: string) {
+  return db
+    .select({ id: abgabeDatei.id, dateiname: abgabeDatei.dateiname, groesse: abgabeDatei.groesse, erstelltAm: abgabeDatei.erstelltAm })
+    .from(abgabeDatei)
+    .where(and(eq(abgabeDatei.blattId, blattId), eq(abgabeDatei.userId, userId)))
+    .orderBy(abgabeDatei.erstelltAm);
+}
+
+/** Datei speichern (Prüfungen auf Typ, Größe und Anzahl macht die Route vorher). */
+export async function abgabeDateiSpeichern(blattId: number, userId: string, datei: File) {
+  const ext = path.extname(datei.name).slice(1).toLowerCase();
+  const intern = `${randomUUID()}.${ext}`;
+  await fs.mkdir(abgabenOrdner(), { recursive: true });
+  const pfad = path.join(/*turbopackIgnore: true*/ abgabenOrdner(), intern);
+  await fs.writeFile(pfad, Buffer.from(await datei.arrayBuffer()), { mode: 0o600 });
+  try {
+    const [neu] = await db
+      .insert(abgabeDatei)
+      .values({ blattId, userId, dateiname: datei.name.slice(0, 200), datei: intern, groesse: datei.size, typ: DATEI_TYPEN[ext] ?? "application/octet-stream" })
+      .returning({ id: abgabeDatei.id });
+    return neu.id;
+  } catch (e) {
+    await fs.rm(pfad, { force: true });
+    throw e;
+  }
+}
+
+export async function abgabeDateiLesen(id: number) {
+  const [d] = await db.select().from(abgabeDatei).where(eq(abgabeDatei.id, id));
+  return d ? { ...d, pfad: path.join(/*turbopackIgnore: true*/ abgabenOrdner(), path.basename(d.datei)) } : null;
+}
+
+export async function abgabeDateiLoeschen(id: number) {
+  const [weg] = await db.delete(abgabeDatei).where(eq(abgabeDatei.id, id)).returning({ datei: abgabeDatei.datei });
+  if (weg) await fs.rm(path.join(/*turbopackIgnore: true*/ abgabenOrdner(), path.basename(weg.datei)), { force: true });
+}
+
+/**
+ * Dateien im Abgaben-Ordner, zu denen es keinen Datenbank-Eintrag mehr gibt (Blatt, Kurs, Klasse oder Konto
+ * gelöscht – die Zeilen gehen per „cascade“ mit), älter als 1 Stunde → löschen.
+ */
+export async function verwaisteAbgabeDateienLoeschen() {
+  let namen: string[];
+  try {
+    namen = await fs.readdir(abgabenOrdner());
+  } catch {
+    return 0;
+  }
+  if (!namen.length) return 0;
+  const bekannt = new Set((await db.select({ datei: abgabeDatei.datei }).from(abgabeDatei)).map((d) => d.datei));
+  let geloescht = 0;
+  for (const n of namen) {
+    if (bekannt.has(n)) continue;
+    const pfad = path.join(/*turbopackIgnore: true*/ abgabenOrdner(), path.basename(n));
+    const info = await fs.stat(pfad).catch(() => null);
+    if (info && Date.now() - info.mtimeMs > 60 * 60 * 1000) {
+      await fs.rm(pfad, { force: true });
+      geloescht++;
+    }
+  }
+  return geloescht;
 }

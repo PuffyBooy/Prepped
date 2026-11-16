@@ -5,6 +5,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   abgabe,
+  abgabeDatei,
   abgabeFrage,
   abgabeKommentar,
   aufgabenblatt,
@@ -13,6 +14,7 @@ import {
   klassenMitglied,
   lehrerFrage,
   mitschrift,
+  protokoll,
   seitenaufruf,
   session,
   tutorChat,
@@ -30,6 +32,8 @@ export async function meineDatenSammeln(userId: string) {
   const [konto] = await db
     .select({
       benutzername: user.username,
+      email: user.email,
+      emailBestaetigt: user.emailVerified,
       anzeigename: user.displayUsername,
       rolle: user.role,
       registriertAm: user.createdAt,
@@ -74,6 +78,7 @@ export async function meineDatenSammeln(userId: string) {
       bereich: a.themaId,
       zeit: a.erstelltAm,
     })),
+    protokoll: (await db.select().from(protokoll).where(eq(protokoll.werId, userId))).map((p) => ({ zeit: p.zeit, bereich: p.bereich, text: p.text, ip: p.ip })),
     wuensche: await db.select().from(wunsch).where(eq(wunsch.userId, userId)),
     wunschStimmen: await db.select().from(wunschStimme).where(eq(wunschStimme.userId, userId)),
     fragenAnLehrkraft: await db.select().from(lehrerFrage).where(eq(lehrerFrage.userId, userId)),
@@ -92,6 +97,11 @@ export async function meineDatenSammeln(userId: string) {
       .from(abgabeFrage)
       .innerJoin(aufgabenblatt, eq(aufgabenblatt.id, abgabeFrage.blattId))
       .where(eq(abgabeFrage.userId, userId)),
+    abgabeDateien: await db
+      .select({ blatt: aufgabenblatt.titel, dateiname: abgabeDatei.dateiname, groesse: abgabeDatei.groesse, hochgeladen: abgabeDatei.erstelltAm })
+      .from(abgabeDatei)
+      .innerJoin(aufgabenblatt, eq(aufgabenblatt.id, abgabeDatei.blattId))
+      .where(eq(abgabeDatei.userId, userId)),
     abgabeKommentare: await db
       .select({ blatt: aufgabenblatt.titel, text: abgabeKommentar.text, aktualisiertAm: abgabeKommentar.aktualisiertAm })
       .from(abgabeKommentar)

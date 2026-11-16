@@ -56,11 +56,13 @@ export type Pruefung = {
   notiz: string;
   /** Ordnernamen der Themen, wie gespeichert */
   themenSlugs: string[];
+  /** Kurs, zu dem die Prüfung gehört (null = für alle) */
+  kursId: number | null;
   /** Die Themen, die es gibt und die der Nutzer sehen darf, in der Reihenfolge des Fachs */
   themen: Thema[];
 };
 
-type Optionen = { auchUnsichtbare?: boolean };
+type Optionen = { auchUnsichtbare?: boolean; zugang?: (themaId: string) => boolean; kursIds?: Set<number> | null };
 
 async function dateiLesen(fach: string): Promise<z.infer<typeof pruefungSchema>[]> {
   let roh: unknown;
@@ -113,6 +115,7 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
         notiz: p.notiz,
         themenSlugs: p.themen,
         themen: aufloesen(f.slug, p.themen),
+        kursId: null,
       }),
     );
   }
@@ -120,7 +123,9 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
   const zeilen = await db.select().from(pruefung).orderBy(asc(pruefung.datum));
   for (const z of zeilen) {
     const f = fachMap.get(z.fach);
-    if (!f && !optionen.auchUnsichtbare) continue; // Fach gibt es (für Mitglieder) nicht
+    if (!f && !optionen.auchUnsichtbare && !z.kursId) continue; // Fach gibt es (für Mitglieder) nicht
+    // Prüfungen eines Kurses sehen nur dessen Schüler
+    if (z.kursId && optionen.kursIds && !optionen.kursIds.has(z.kursId)) continue;
     const art = (ARTEN as readonly string[]).includes(z.art) ? (z.art as Art) : "Sonstiges";
     liste.push({
       id: String(z.id),
@@ -134,6 +139,7 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
       notiz: z.notiz,
       themenSlugs: z.themen,
       themen: aufloesen(z.fach, z.themen),
+      kursId: z.kursId,
     });
   }
 

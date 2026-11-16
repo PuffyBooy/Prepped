@@ -7,6 +7,7 @@ import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { abstandText, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
+import { inhaltOptionen } from "@/lib/zugang";
 
 type Props = { params: Promise<{ fach: string; thema: string }> };
 
@@ -21,10 +22,10 @@ export default async function ThemaSeite({ params }: Props) {
   const nutzer = await nutzerPflicht();
   const { fach: fachSlug, thema: themaSlug } = await params;
   const fach = await fachLesen(fachSlug);
-  const thema = fach ? await themaLesen(fach.slug, themaSlug, { auchUnsichtbare: nutzer.rolle === "admin" }) : null;
+  const thema = fach ? await themaLesen(fach.slug, themaSlug, await inhaltOptionen(nutzer)) : null;
   if (!fach || !thema) notFound();
   const { kommend } = aufteilen(
-    (await pruefungenLesen({ auchUnsichtbare: nutzer.rolle === "admin" })).filter((p) => p.themen.some((t) => t.id === thema.id)),
+    (await pruefungenLesen(await inhaltOptionen(nutzer))).filter((p) => p.themen.some((t) => t.id === thema.id)),
   );
 
   return (

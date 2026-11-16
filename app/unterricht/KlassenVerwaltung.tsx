@@ -105,11 +105,11 @@ export function SchuelerAnlegen({ klasseId }: { klasseId: number }) {
           rows={3}
           value={namen}
           onChange={(e) => setNamen(e.target.value)}
-          placeholder={"anna.m\nben.k\ncem.y"}
+          placeholder={"anna.huber@schule.at\nben.k ben@mail.at"}
         />
         <span className="hilfe">
-          Ein Benutzername pro Zeile (a–z, 0–9, Punkt, Bindestrich). Keine vollen Namen nötig. Jeder bekommt ein Passwort, das du einmal
-          siehst und weitergibst.
+          Eine Person pro Zeile: die E-Mail-Adresse, optional davor ein Benutzername (sonst wird er aus der Adresse gebildet). Jede Person
+          bekommt eine Mail mit einem Link zum Passwort-Festlegen. Ohne eingerichtete E-Mail siehst du stattdessen Startpasswörter.
         </span>
       </div>
       <div className="reihe">

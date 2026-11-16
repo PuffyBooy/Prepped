@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import { cookies } from "next/headers";
+import EmailFormular from "@/app/konto/EmailFormular";
 import Fusszeile from "@/components/Fusszeile";
 import Kopfzeile from "@/components/Kopfzeile";
 import { faecherLesen } from "@/lib/inhalte";
@@ -8,6 +9,7 @@ import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerLesen } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 import "./globals.css";
+import { inhaltOptionen } from "@/lib/zugang";
 
 // Die Schriften von „Prepped“. Next.js lädt sie beim Bauen herunter und liefert
 // sie selbst aus (der Browser muss dafür nicht zu Google).
@@ -37,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const dataTheme = thema === "light" || thema === "dark" ? thema : undefined;
 
   const nutzer = await nutzerLesen();
-  const optionen = { auchUnsichtbare: nutzer?.rolle === "admin" };
+  const optionen = await inhaltOptionen(nutzer);
   const [faecher, pruefungen] = nutzer ? await Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]) : [[], []];
   const kommend = aufteilen(pruefungen).kommend.slice(0, 6);
 
@@ -69,7 +71,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             farbmodus={dataTheme ?? "auto"}
           />
         )}
-        {children}
+        {nutzer && !nutzer.email ? (
+          // Ältere Accounts ohne E-Mail-Adresse: zuerst nachtragen, dann geht es weiter
+          <main className="seite" style={{ maxWidth: 560 }}>
+            <EmailFormular email={null} bestaetigt={false} pflicht />
+          </main>
+        ) : (
+          children
+        )}
         <Fusszeile />
       </body>
     </html>

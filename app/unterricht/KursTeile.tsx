@@ -1,0 +1,312 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useActionState, useState, useTransition } from "react";
+import {
+  kursAendernAktion,
+  kursAnlegenAktion,
+  kursLehrkraftDazuAktion,
+  kursLehrkraftEntfernenAktion,
+  kursLoeschenAktion,
+  kursPruefungLoeschen,
+  kursPruefungSpeichern,
+  stoffZuweisenAktion,
+  type Ergebnis,
+} from "./kurs-aktionen";
+
+function Meldung({ e }: { e: Ergebnis | null }) {
+  if (!e) return null;
+  return (
+    <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`} role="status">
+      {e.text}
+    </p>
+  );
+}
+
+type Fach = { slug: string; name: string };
+type Klasse = { id: number; name: string };
+
+/** Neuen Kurs anlegen: Fach + Klasse(n), optional eigener Name; der Admin wählt die Lehrkraft. */
+export function KursAnlegen({ faecher, klassen, vorauswahl, lehrkraefte }: { faecher: Fach[]; klassen: Klasse[]; vorauswahl?: number; lehrkraefte?: { id: string; name: string }[] }) {
+  const [e, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(kursAnlegenAktion, null);
+  const [fach, setFach] = useState(faecher[0]?.slug ?? "");
+  const [eigenes, setEigenes] = useState("");
+  return (
+    <form className="panel" action={aktion}>
+      <h2>Neuer Kurs</h2>
+      <p className="leise klein">Ein Kurs ist ein Fach in einer oder mehreren Klassen, z. B. „Mathematik 8a“ oder eine Latein-Gruppe aus 8a und 8b.</p>
+      <div className="formular-raster">
+        <div className="feld">
+          <label htmlFor="k-fach">Fach</label>
+          <select className="eingabe" id="k-fach" value={fach} onChange={(ev) => setFach(ev.target.value)}>
+            {faecher.map((f) => (
+              <option key={f.slug} value={f.slug}>
+                {f.name}
+              </option>
+            ))}
+            <option value="">anderes Fach …</option>
+          </select>
+          {fach === "" && (
+            <input className="eingabe" placeholder="z. B. geschichte" value={eigenes} onChange={(ev) => setEigenes(ev.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} aria-label="Neues Fach" />
+          )}
+          <input type="hidden" name="fach" value={fach || eigenes} />
+        </div>
+        <div className="feld">
+          <label htmlFor="k-name">Eigener Name (optional)</label>
+          <input className="eingabe" id="k-name" name="name" placeholder="leer = „Fach Klasse“" maxLength={60} />
+        </div>
+        {lehrkraefte && (
+          <div className="feld">
+            <label htmlFor="k-lk">Lehrkraft</label>
+            <select className="eingabe" id="k-lk" name="lehrkraft" defaultValue="">
+              <option value="">ich selbst</option>
+              {lehrkraefte.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+      <fieldset className="haken-liste">
+        <legend className="klein">Klassen</legend>
+        {klassen.length === 0 && <p className="leise klein">Noch keine Klassen. Leg zuerst eine Klasse an.</p>}
+        <div className="reihe" style={{ gap: "4px 16px" }}>
+          {klassen.map((k) => (
+            <label key={k.id} className="haken">
+              <input type="checkbox" name="klassen" value={k.id} defaultChecked={k.id === vorauswahl} /> {k.name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Meldung e={e} />
+      <div className="reihe">
+        <button className="knopf" type="submit" disabled={laeuft || klassen.length === 0}>
+          Kurs anlegen
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export type StoffEintrag = { id: string; titel: string; fachName: string; besitzer: string | null; erlaubt: boolean; zugewiesen: boolean; datum: string };
+
+/** Stoff (Themen) dem Kurs zuweisen: Häkchen = Schüler des Kurses sehen das Thema. */
+export function StoffZuweisen({ kursId, eintraege }: { kursId: number; eintraege: StoffEintrag[] }) {
+  const router = useRouter();
+  const [laeuft, starten] = useTransition();
+  const [an, setAn] = useState(() => new Set(eintraege.filter((x) => x.zugewiesen).map((x) => x.id)));
+  const [e, setE] = useState<Ergebnis | null>(null);
+  const gruppen = [...new Set(eintraege.map((x) => x.fachName))];
+  return (
+    <div className="stapel" style={{ gap: 10 }}>
+      {gruppen.map((g) => (
+        <fieldset key={g} className="haken-liste stoff-gruppe">
+          <legend>
+            <b>{g}</b>
+          </legend>
+          {eintraege
+            .filter((x) => x.fachName === g)
+            .map((x) => (
+              <label key={x.id} className="haken" title={x.erlaubt ? undefined : "Gehört einer anderen Lehrkraft"} style={x.erlaubt ? undefined : { opacity: 0.5 }}>
+                <input
+                  type="checkbox"
+                  checked={an.has(x.id)}
+                  disabled={!x.erlaubt || laeuft}
+                  onChange={(ev) => {
+                    const wert = ev.target.checked;
+                    setAn((s) => {
+                      const n = new Set(s);
+                      if (wert) n.add(x.id);
+                      else n.delete(x.id);
+                      return n;
+                    });
+                    starten(async () => {
+                      const r = await stoffZuweisenAktion(kursId, x.id, wert);
+                      if (!r.ok) setE(r);
+                      router.refresh();
+                    });
+                  }}
+                />
+                <span>
+                  {x.titel} <span className="leise klein">{x.besitzer ? `· ${x.besitzer}` : "· noch niemandem zugeordnet"}</span>
+                </span>
+              </label>
+            ))}
+        </fieldset>
+      ))}
+      <Meldung e={e} />
+    </div>
+  );
+}
+
+type PruefungZeile = { id: number; art: string; titel: string; datum: string; notiz: string; themen: string[] };
+
+export function KursPruefungen({ kursId, arten, themen, pruefungen }: { kursId: number; arten: readonly string[]; themen: { slug: string; titel: string }[]; pruefungen: PruefungZeile[] }) {
+  const router = useRouter();
+  const [e, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(async (v: Ergebnis | null, f: FormData) => {
+    const r = await kursPruefungSpeichern(v, f);
+    router.refresh();
+    return r;
+  }, null);
+  const [, starten] = useTransition();
+  return (
+    <div className="stapel">
+      {pruefungen.length > 0 && (
+        <ul className="stapel" style={{ gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
+          {pruefungen.map((p) => (
+            <li key={p.id} className="reihe" style={{ justifyContent: "space-between" }}>
+              <span>
+                <span className="abzeichen">{p.art}</span> <b>{p.titel}</b> <span className="mono klein">{p.datum}</span>
+                {p.themen.length > 0 && <span className="leise klein"> · {p.themen.length} Themen</span>}
+              </span>
+              <button
+                type="button"
+                className="knopf warn klein"
+                onClick={() => {
+                  if (!window.confirm(`Prüfung „${p.titel}“ löschen?`)) return;
+                  starten(async () => {
+                    await kursPruefungLoeschen(kursId, p.id);
+                    router.refresh();
+                  });
+                }}
+              >
+                Löschen
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <details className="aufklapp">
+        <summary className="knopf geist">+ Prüfung eintragen</summary>
+        <form className="panel" action={aktion}>
+          <input type="hidden" name="kursId" value={kursId} />
+          <div className="formular-raster">
+            <div className="feld">
+              <label htmlFor="p-art">Art</label>
+              <select className="eingabe" id="p-art" name="art" defaultValue="Schularbeit">
+                {arten.map((a) => (
+                  <option key={a}>{a}</option>
+                ))}
+              </select>
+            </div>
+            <div className="feld">
+              <label htmlFor="p-titel">Titel</label>
+              <input className="eingabe" id="p-titel" name="titel" placeholder="z. B. 2. Schularbeit" maxLength={80} required />
+            </div>
+            <div className="feld">
+              <label htmlFor="p-datum">Datum</label>
+              <input className="eingabe" id="p-datum" name="datum" type="date" required />
+            </div>
+          </div>
+          {themen.length > 0 && (
+            <fieldset className="haken-liste">
+              <legend className="klein">Was kommt dran?</legend>
+              {themen.map((t) => (
+                <label key={t.slug} className="haken">
+                  <input type="checkbox" name="themen" value={t.slug} /> {t.titel}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <div className="feld">
+            <label htmlFor="p-notiz">Notiz (optional)</label>
+            <input className="eingabe" id="p-notiz" name="notiz" maxLength={500} placeholder="z. B. Taschenrechner mitnehmen" />
+          </div>
+          <Meldung e={e} />
+          <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
+            Prüfung speichern
+          </button>
+        </form>
+      </details>
+    </div>
+  );
+}
+
+export function KursEinstellungen({
+  kursId,
+  name,
+  klassen,
+  alleKlassen,
+  lehrkraefte,
+  ichId,
+}: {
+  kursId: number;
+  name: string;
+  klassen: number[];
+  alleKlassen: Klasse[];
+  lehrkraefte: { id: string; name: string }[];
+  ichId: string;
+}) {
+  const router = useRouter();
+  const [laeuft, starten] = useTransition();
+  const [e, setE] = useState<Ergebnis | null>(null);
+  const [neueLk, setNeueLk] = useState("");
+  const tun = (f: () => Promise<Ergebnis>, frage?: string) => {
+    if (frage && !window.confirm(frage)) return;
+    starten(async () => {
+      setE(await f());
+      router.refresh();
+    });
+  };
+  return (
+    <div className="stapel">
+      <form
+        className="stapel"
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          const d = new FormData(ev.currentTarget);
+          tun(() => kursAendernAktion(kursId, String(d.get("name") ?? ""), d.getAll("klassen").map(Number)));
+        }}
+      >
+        <div className="feld">
+          <label htmlFor="ke-name">Eigener Name</label>
+          <input className="eingabe" style={{ maxWidth: 320 }} id="ke-name" name="name" defaultValue={name} placeholder="leer = „Fach Klasse“" maxLength={60} />
+        </div>
+        <fieldset className="haken-liste">
+          <legend className="klein">Klassen</legend>
+          <div className="reihe" style={{ gap: "4px 16px" }}>
+            {alleKlassen.map((k) => (
+              <label key={k.id} className="haken">
+                <input type="checkbox" name="klassen" value={k.id} defaultChecked={klassen.includes(k.id)} /> {k.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <button className="knopf klein" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
+          Speichern
+        </button>
+      </form>
+      <div className="stapel" style={{ gap: 6 }}>
+        <b className="klein">Lehrkräfte</b>
+        {lehrkraefte.map((l) => (
+          <span key={l.id} className="reihe" style={{ gap: 8 }}>
+            <span className="mono">{l.name}</span>
+            {l.id !== ichId && lehrkraefte.length > 1 && (
+              <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => tun(() => kursLehrkraftEntfernenAktion(kursId, l.id), `${l.name} aus dem Kurs nehmen?`)}>
+                Entfernen
+              </button>
+            )}
+          </span>
+        ))}
+        <span className="reihe">
+          <input className="eingabe" style={{ maxWidth: 220 }} value={neueLk} onChange={(ev) => setNeueLk(ev.target.value)} placeholder="Benutzername" aria-label="Benutzername der Lehrkraft" />
+          <button type="button" className="knopf geist klein" disabled={laeuft || !neueLk.trim()} onClick={() => tun(() => kursLehrkraftDazuAktion(kursId, neueLk))}>
+            Lehrkraft dazunehmen
+          </button>
+        </span>
+      </div>
+      <Meldung e={e} />
+      <div className="reihe">
+        <button
+          type="button"
+          className="knopf warn klein"
+          disabled={laeuft}
+          onClick={() => tun(() => kursLoeschenAktion(kursId), "Kurs wirklich LÖSCHEN? Seine Aufgabenblätter und Prüfungen sind dann weg. Stoff und Schüler bleiben.")}
+        >
+          Kurs löschen
+        </button>
+      </div>
+    </div>
+  );
+}

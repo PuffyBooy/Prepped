@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import BlattFormular from "../BlattFormular";
+import BlaetterBereich from "../BlaetterBereich";
+import SchuljahrWechsel from "../SchuljahrWechsel";
 import { CodeKarte, KlassenEinstellungen, LehrkraftDazu, MitgliedAktionen, SchuelerAnlegen } from "../KlassenVerwaltung";
 import { klassenUebersicht } from "@/lib/abgaben";
+import { fachNamen } from "@/lib/inhalte";
 import { darfKlasse, klasseLesen } from "@/lib/klassen";
+import { kurseDerKlasse } from "@/lib/kurse";
 import { lehrkraftPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
 
@@ -19,7 +22,7 @@ export default async function KlassenSeite({ params }: Props) {
   if (!Number.isInteger(klasseId) || klasseId <= 0 || !(await darfKlasse(ich, klasseId))) notFound();
   const k = await klasseLesen(klasseId);
   if (!k) notFound();
-  const { schueler, blaetter, stand } = await klassenUebersicht(klasseId);
+  const [{ schueler, blaetter, stand }, kurse] = await Promise.all([klassenUebersicht(klasseId), kurseDerKlasse(klasseId, await fachNamen())]);
   const lehrkraefte = k.mitglieder.filter((m) => m.rolle === "lehrkraft");
   const schuelerListe = k.mitglieder.filter((m) => m.rolle === "schueler");
 
@@ -36,70 +39,31 @@ export default async function KlassenSeite({ params }: Props) {
       <CodeKarte klasseId={k.id} code={k.code} />
 
       <section className="stapel">
-        <h2>Aufgabenblätter</h2>
-        {blaetter.length === 0 ? (
-          <p className="panel leise">Noch keine Blätter. Leg unten das erste an.</p>
+        <div className="reihe" style={{ justifyContent: "space-between" }}>
+          <h2>Kurse dieser Klasse</h2>
+          <Link href={`/unterricht/kurs-neu?klasse=${k.id}`} className="knopf klein">
+            + Kurs anlegen
+          </Link>
+        </div>
+        {kurse.length === 0 ? (
+          <p className="panel leise">Noch keine Kurse. Ein Kurs ist ein Fach in dieser Klasse, z. B. „Mathematik {k.name}“.</p>
         ) : (
-          <ul className="blatt-liste">
-            {blaetter.map((b) => {
-              const erfuellt = schueler.filter((s) => stand(b.id, s.userId).erfuellt).length;
-              return (
-                <li key={b.id}>
-                  <Link href={`/unterricht/${k.id}/blatt/${b.id}`} className="panel blatt-karte">
-                    <b>{b.titel}</b>
-                    <span className="leise klein">
-                      {b.beispiele.length} Beispiele · {b.frist ? `bis ${datumMitZeit(b.frist)}` : "ohne Frist"}
-                    </span>
-                    <span className={`abzeichen ${erfuellt === schueler.length && schueler.length > 0 ? "gruen" : "grau"}`}>
-                      {erfuellt}/{schueler.length} erfüllt
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
+          <ul className="klassen-liste">
+            {kurse.map((ku) => (
+              <li key={ku.id}>
+                <Link href={`/unterricht/kurs/${ku.id}`} className="panel klassen-karte">
+                  <b>{ku.anzeige}</b>
+                  <span className="leise klein">{ku.lehrkraefte.map((l) => l.name).join(", ") || "ohne Lehrkraft"}</span>
+                </Link>
+              </li>
+            ))}
           </ul>
         )}
-        <details className="aufklapp">
-          <summary className="knopf">+ Neues Aufgabenblatt</summary>
-          <BlattFormular klasseId={k.id} />
-        </details>
       </section>
 
-      {blaetter.length > 0 && schueler.length > 0 && (
-        <section className="panel">
-          <h2>Übersicht</h2>
-          <p className="leise klein">✓ = genug Beispiele (Schwelle erreicht), sonst erledigt/nötig.</p>
-          <div className="tabelle-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Schüler</th>
-                  {blaetter.map((b) => (
-                    <th key={b.id} className="zahl" title={b.titel}>
-                      <Link href={`/unterricht/${k.id}/blatt/${b.id}`}>{b.titel.length > 14 ? `${b.titel.slice(0, 13)}…` : b.titel}</Link>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {schueler.map((s) => (
-                  <tr key={s.userId}>
-                    <td className="mono">{s.name}</td>
-                    {blaetter.map((b) => {
-                      const st = stand(b.id, s.userId);
-                      return (
-                        <td key={b.id} className={`zahl ${st.erfuellt ? "zelle-gut" : st.erledigt === 0 ? "zelle-leer" : "zelle-teil"}`}>
-                          {st.erfuellt ? "✓" : `${st.erledigt}/${st.noetig}`}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+      {blaetter.length > 0 && <BlaetterBereich titel="Ältere Aufgabenblätter (ohne Kurs)" blaetter={blaetter} schueler={schueler} stand={stand} />}
+
+      <SchuljahrWechsel klasseId={k.id} name={k.name} schuljahr={k.schuljahr} />
 
       <section className="panel">
         <h2>Schüler ({schuelerListe.length})</h2>

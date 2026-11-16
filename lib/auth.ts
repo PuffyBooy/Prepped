@@ -18,7 +18,9 @@ import { adminAc, userAc } from "better-auth/plugins/admin/access";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { authSchema, loginFehlversuch, user } from "@/lib/db/schema";
+import { bestaetigungsMail, passwortGeaendertMail, passwortVergessenMail } from "@/lib/konto-mails";
 import { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, passwortHashen, passwortPruefen } from "@/lib/passwort";
+import { protokollieren } from "@/lib/protokoll";
 
 export { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, platzhalterEmail } from "@/lib/passwort";
 
@@ -37,9 +39,10 @@ export const auth = betterAuth({
 
   // Diese Wege sind über das Internet abgeschaltet. Registrieren läuft über unsere
   // eigene Server-Funktion (die prüft vorher den Klassen-Code), Login nur per Benutzername.
+  // „Passwort vergessen“ und „E-Mail bestätigen“ laufen über eigene Seiten (/passwort-vergessen, /passwort-neu,
+  // /email-bestaetigen), die Better Auth am Server aufrufen. Login geht mit Benutzername ODER E-Mail.
   disabledPaths: [
     "/sign-up/email",
-    "/sign-in/email",
     "/update-user",
     "/change-email",
     "/delete-user",
@@ -54,9 +57,27 @@ export const auth = betterAuth({
     minPasswordLength: MIN_PASSWORT_LAENGE,
     maxPasswordLength: 128,
     autoSignIn: true,
+    // Link aus „Passwort vergessen“ (1 Stunde gültig) – die Mail baut lib/konto-mails.ts
+    resetPasswordTokenExpiresIn: 60 * 60,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user: u, token }) => {
+      await passwortVergessenMail(u, token);
+    },
+    onPasswordReset: async ({ user: u }) => {
+      await passwortGeaendertMail(u);
+    },
     password: {
       hash: passwortHashen,
       verify: ({ hash, password }) => passwortPruefen(hash, password),
+    },
+  },
+
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: false,
+    expiresIn: 60 * 60 * 24,
+    sendVerificationEmail: async ({ user: u, token }) => {
+      await bestaetigungsMail(u, token);
     },
   },
 
@@ -80,6 +101,7 @@ export const auth = betterAuth({
       // Großzügig pro IP, weil im Schul-WLAN viele dieselbe IP haben.
       // Den eigentlichen Schutz pro Account macht die Sperre pro Benutzername (siehe hooks unten).
       "/sign-in/username": { window: 300, max: 30 },
+      "/sign-in/email": { window: 300, max: 30 },
       "/change-password": { window: 300, max: 10 },
     },
   },
@@ -96,8 +118,8 @@ export const auth = betterAuth({
   hooks: {
     // Vor jedem Login: ist dieser Benutzername gerade gesperrt?
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== "/sign-in/username") return;
-      const name = String(ctx.body?.username ?? "").toLowerCase();
+      if (ctx.path !== "/sign-in/username" && ctx.path !== "/sign-in/email") return;
+      const name = String(ctx.body?.username ?? ctx.body?.email ?? "").toLowerCase();
       if (!name) return;
       const seit = new Date(Date.now() - SPERRZEIT_MINUTEN * 60 * 1000);
       const [zeile] = await db
@@ -112,11 +134,24 @@ export const auth = betterAuth({
     }),
     // Nach jedem Login: Fehlversuch merken oder bei Erfolg die Fehlversuche löschen.
     after: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== "/sign-in/username") return;
-      const name = String(ctx.body?.username ?? "").toLowerCase();
+      // Passwort im Konto geändert → Hinweis-Mail
+      if (ctx.path === "/change-password" && !isAPIError(ctx.context.returned) && ctx.context.session?.user) {
+        await passwortGeaendertMail(ctx.context.session.user);
+        return;
+      }
+      if (ctx.path !== "/sign-in/username" && ctx.path !== "/sign-in/email") return;
+      const name = String(ctx.body?.username ?? ctx.body?.email ?? "").toLowerCase();
       if (!name) return;
       if (isAPIError(ctx.context.returned)) {
         await db.insert(loginFehlversuch).values({ benutzername: name });
+        const seit = new Date(Date.now() - SPERRZEIT_MINUTEN * 60 * 1000);
+        const [z] = await db
+          .select({ anzahl: sql<number>`count(*)::int` })
+          .from(loginFehlversuch)
+          .where(and(eq(loginFehlversuch.benutzername, name), gt(loginFehlversuch.erstelltAm, seit)));
+        if ((z?.anzahl ?? 0) === MAX_FEHLVERSUCHE) {
+          await protokollieren("warnung", "anmeldung", `${name}: ${MAX_FEHLVERSUCHE} falsche Passwörter, ${SPERRZEIT_MINUTEN} Minuten gesperrt`);
+        }
       } else {
         await db.delete(loginFehlversuch).where(eq(loginFehlversuch.benutzername, name));
       }
@@ -128,7 +163,8 @@ export const auth = betterAuth({
       create: {
         // Jede neue Session = ein Login. Wir merken uns den Zeitpunkt für die Nutzerliste.
         after: async (neueSession) => {
-          await db.update(user).set({ lastLoginAt: new Date() }).where(eq(user.id, neueSession.userId));
+          const [u] = await db.update(user).set({ lastLoginAt: new Date() }).where(eq(user.id, neueSession.userId)).returning({ name: user.username });
+          await protokollieren("info", "anmeldung", `${u?.name ?? "?"} angemeldet`, { id: neueSession.userId, name: u?.name ?? "" });
         },
       },
     },

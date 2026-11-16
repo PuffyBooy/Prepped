@@ -3,10 +3,12 @@
  * Server-Funktionen für Lehrkräfte (Klassen, Schüler, Aufgabenblätter).
  * JEDE Funktion prüft zuerst lehrkraftPflicht() und dann darfKlasse() für genau diese Klasse.
  */
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { blattAendern, blattAnlegen, blattLesen, blattLoeschen, frageBeantwortetSetzen, type BlattDaten } from "@/lib/abgaben";
+import { blattAendern, blattAnlegen, blattLesen, blattLoeschen, darfBlatt, frageBeantwortetSetzen, type BlattDaten } from "@/lib/abgaben";
+import { darfKurs } from "@/lib/kurse";
 import {
   codeErneuern,
   darfKlasse,
@@ -17,7 +19,14 @@ import {
   mitgliedEntfernen,
   schuelerAnlegen,
   schuelerPasswortNeu,
+  schuljahrWechseln,
 } from "@/lib/klassen";
+import { db } from "@/lib/db";
+import { klasse, user } from "@/lib/db/schema";
+import { istPlatzhalterEmail } from "@/lib/passwort";
+import { zugangMailSchicken } from "@/lib/konto-mails";
+import { mailBereit } from "@/lib/mail";
+import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht } from "@/lib/session";
 import { wienZuDate } from "@/lib/zeit";
 
@@ -45,6 +54,7 @@ export async function klasseAnlegenAktion(_vorher: Ergebnis | null, formular: Fo
   const g = klassenSchema.safeParse({ name: formular.get("name"), schuljahr: formular.get("schuljahr") ?? "" });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const id = await klasseAnlegen(ich, g.data.name, g.data.schuljahr);
+  await protokollieren("info", "klassen", `Klasse ${g.data.name} angelegt`, { id: ich.id, name: ich.benutzername });
   revalidatePath("/unterricht");
   redirect(`/unterricht/${id}`);
 }
@@ -64,8 +74,10 @@ export async function klasseAendernAktion(klasseId: number, name: string, schulj
 
 export async function klasseLoeschenAktion(klasseId: number): Promise<Ergebnis> {
   try {
-    await klassePruefen(klasseId);
+    const ich = await klassePruefen(klasseId);
+    const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
     await klasseLoeschen(klasseId);
+    await protokollieren("warnung", "klassen", `Klasse ${k?.name ?? klasseId} gelöscht`, { id: ich.id, name: ich.benutzername });
   } catch (e) {
     return { ok: false, text: fehlerText(e) };
   }
@@ -75,8 +87,9 @@ export async function klasseLoeschenAktion(klasseId: number): Promise<Ergebnis> 
 
 export async function codeErneuernAktion(klasseId: number): Promise<Ergebnis> {
   try {
-    await klassePruefen(klasseId);
+    const ich = await klassePruefen(klasseId);
     await codeErneuern(klasseId);
+    await protokollieren("info", "klassen", `Neuer Klassen-Code für Klasse #${klasseId}`, { id: ich.id, name: ich.benutzername });
     revalidatePath(`/unterricht/${klasseId}`);
     return { ok: true, text: "Neuer Code. Der alte gilt nicht mehr." };
   } catch (e) {
@@ -84,24 +97,42 @@ export async function codeErneuernAktion(klasseId: number): Promise<Ergebnis> {
   }
 }
 
-/** Mehrere Schüler auf einmal anlegen: ein Benutzername pro Zeile. */
+/**
+ * Mehrere Schüler auf einmal anlegen: eine Zeile pro Person, „E-Mail“ oder „Benutzername E-Mail“.
+ * Ist E-Mail eingerichtet, bekommt jede Person einen Link zum Passwort-Festlegen; sonst zeigen wir Startpasswörter.
+ */
 export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): Promise<Ergebnis> {
   try {
-    await klassePruefen(klasseId);
-    const namen = [...new Set(eingabe.split(/[\n,;]+/).map((n) => n.trim().toLowerCase()).filter(Boolean))];
-    if (!namen.length) return { ok: false, text: "Bitte mindestens einen Benutzernamen eingeben." };
-    if (namen.length > 40) return { ok: false, text: "Höchstens 40 auf einmal." };
+    const ich = await klassePruefen(klasseId);
+    const zeilen = [...new Set(eingabe.split(/\n+/).map((n) => n.trim()).filter(Boolean))];
+    if (!zeilen.length) return { ok: false, text: "Bitte mindestens eine E-Mail-Adresse eingeben." };
+    if (zeilen.length > 40) return { ok: false, text: "Höchstens 40 auf einmal." };
+    const mailAn = await mailBereit();
+    const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
     const passwoerter: { name: string; passwort: string }[] = [];
+    const perMail: string[] = [];
     const fehler: string[] = [];
-    for (const n of namen) {
-      const e = await schuelerAnlegen(klasseId, n);
-      if (e.ok) passwoerter.push({ name: n, passwort: e.passwort });
-      else fehler.push(`${n}: ${e.text}`);
+    for (const z of zeilen) {
+      const e = await schuelerAnlegen(klasseId, z);
+      if (!e.ok) {
+        fehler.push(`${z}: ${e.text}`);
+        continue;
+      }
+      await protokollieren("info", "konten", `${ich.benutzername} hat ${e.benutzername} angelegt (Klasse ${k?.name ?? klasseId})`, { id: ich.id, name: ich.benutzername });
+      if (mailAn && (await zugangMailSchicken({ id: e.userId, email: e.email, benutzername: e.benutzername }, ich.benutzername, k?.name ?? null))) {
+        perMail.push(`${e.benutzername} (${e.email})`);
+      } else {
+        passwoerter.push({ name: e.benutzername, passwort: e.passwort });
+      }
     }
     revalidatePath(`/unterricht/${klasseId}`);
     return {
       ok: fehler.length === 0,
-      text: [passwoerter.length ? `${passwoerter.length} angelegt. Passwörter jetzt notieren, sie werden nur einmal angezeigt:` : "", ...fehler]
+      text: [
+        perMail.length ? `${perMail.length} angelegt, der Link zum Passwort-Festlegen ist per Mail unterwegs: ${perMail.join(", ")}.` : "",
+        passwoerter.length ? `${passwoerter.length} angelegt. Startpasswörter jetzt notieren, sie werden nur einmal angezeigt:` : "",
+        ...fehler,
+      ]
         .filter(Boolean)
         .join("\n"),
       passwoerter,
@@ -113,7 +144,17 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
 
 export async function passwortNeuAktion(klasseId: number, userId: string): Promise<Ergebnis> {
   try {
-    await klassePruefen(klasseId);
+    const ich = await klassePruefen(klasseId);
+    // Hat der Schüler eine E-Mail-Adresse, bekommt er einen Link statt eines Passworts von der Lehrkraft
+    const [u] = await db.select({ email: user.email, name: user.username }).from(user).where(eq(user.id, userId));
+    if (u && !istPlatzhalterEmail(u.email) && (await mailBereit())) {
+      const pruef = await schuelerPasswortNeu(klasseId, userId);
+      if (!pruef.ok) return { ok: false, text: pruef.text };
+      const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
+      await zugangMailSchicken({ id: userId, email: u.email, benutzername: u.name ?? "" }, ich.benutzername, k?.name ?? null);
+      await protokollieren("info", "konten", `${ich.benutzername} hat ${u.name} einen Link zum Passwort-Festlegen geschickt`, { id: ich.id, name: ich.benutzername });
+      return { ok: true, text: `Link zum Passwort-Festlegen an ${u.email} geschickt (das bisherige Passwort gilt nicht mehr).` };
+    }
     const e = await schuelerPasswortNeu(klasseId, userId);
     if (!e.ok) return { ok: false, text: e.text };
     return { ok: true, text: "Neues Passwort (nur jetzt sichtbar!):", passwoerter: [{ name: "", passwort: e.passwort }] };
@@ -126,7 +167,9 @@ export async function mitgliedEntfernenAktion(klasseId: number, userId: string):
   try {
     const ich = await klassePruefen(klasseId);
     if (userId === ich.id) return { ok: false, text: "Dich selbst kannst du nicht entfernen." };
+    const [u] = await db.select({ name: user.username }).from(user).where(eq(user.id, userId));
     await mitgliedEntfernen(klasseId, userId);
+    await protokollieren("info", "klassen", `${u?.name ?? userId} aus Klasse #${klasseId} entfernt`, { id: ich.id, name: ich.benutzername });
     revalidatePath(`/unterricht/${klasseId}`);
     return { ok: true, text: "Aus der Klasse entfernt." };
   } catch (e) {
@@ -136,8 +179,9 @@ export async function mitgliedEntfernenAktion(klasseId: number, userId: string):
 
 export async function lehrkraftHinzufuegenAktion(klasseId: number, benutzername: string): Promise<Ergebnis> {
   try {
-    await klassePruefen(klasseId);
+    const ich = await klassePruefen(klasseId);
     const e = await lehrkraftHinzufuegen(klasseId, benutzername);
+    if (e.ok) await protokollieren("info", "klassen", `${benutzername} als Lehrkraft zu Klasse #${klasseId} dazugenommen`, { id: ich.id, name: ich.benutzername });
     revalidatePath(`/unterricht/${klasseId}`);
     return e;
   } catch (e) {
@@ -153,16 +197,19 @@ const blattSchema = z.object({
   schwelle: z.coerce.number().int().min(1, "Schwelle: 1 bis 100 %.").max(100, "Schwelle: 1 bis 100 %."),
 });
 
-/** Blatt anlegen (ohne blattId) oder ändern. */
+/** Blatt prüfen: gibt es es, und darf diese Lehrkraft es verwalten? */
+async function blattPruefen(blattId: number) {
+  const ich = await lehrkraftPflicht();
+  const blatt = Number.isInteger(blattId) && blattId > 0 ? await blattLesen(blattId) : null;
+  if (!blatt || !(await darfBlatt(ich, blatt))) throw new Error("Dieses Blatt gibt es nicht.");
+  return { ich, blatt };
+}
+
+/** Blatt anlegen (für einen Kurs oder eine Klasse; ohne blattId) oder ändern. */
 export async function blattSpeichernAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
-  const klasseId = Number(formular.get("klasseId"));
+  const kursId = Number(formular.get("kursId") || 0);
+  const klasseId = Number(formular.get("klasseId") || 0);
   const blattId = Number(formular.get("blattId") || 0);
-  let ich;
-  try {
-    ich = await klassePruefen(klasseId);
-  } catch (e) {
-    return { ok: false, text: fehlerText(e) };
-  }
   const g = blattSchema.safeParse({
     titel: formular.get("titel"),
     eingabe: formular.get("eingabe"),
@@ -173,43 +220,80 @@ export async function blattSpeichernAktion(_vorher: Ergebnis | null, formular: F
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const frist = g.data.frist ? wienZuDate(g.data.frist) : null;
   if (g.data.frist && !frist) return { ok: false, text: "Die Frist ist kein gültiges Datum." };
-  const daten: BlattDaten = { titel: g.data.titel, eingabe: g.data.eingabe, frist, nachFrist: g.data.nachFrist, schwelle: g.data.schwelle };
+  const daten: BlattDaten = {
+    titel: g.data.titel,
+    eingabe: g.data.eingabe,
+    frist,
+    nachFrist: g.data.nachFrist,
+    schwelle: g.data.schwelle,
+    dateiAbgabe: formular.get("dateiAbgabe") === "ja",
+  };
 
   if (blattId) {
-    const blatt = await blattLesen(blattId);
-    if (!blatt || blatt.klasseId !== klasseId) return { ok: false, text: "Dieses Blatt gibt es nicht." };
-    const e = await blattAendern(blattId, daten);
-    revalidatePath(`/unterricht/${klasseId}`);
-    revalidatePath(`/unterricht/${klasseId}/blatt/${blattId}`);
-    return e;
+    try {
+      const { ich, blatt } = await blattPruefen(blattId);
+      const e = await blattAendern(blatt.id, daten);
+      await protokollieren("info", "klassen", `Aufgabenblatt „${daten.titel}“ geändert`, { id: ich.id, name: ich.benutzername });
+      revalidatePath(`/unterricht/blatt/${blatt.id}`);
+      return e;
+    } catch (e) {
+      return { ok: false, text: fehlerText(e) };
+    }
   }
-  const e = await blattAnlegen(klasseId, ich.id, daten);
+  const ich = await lehrkraftPflicht();
+  let ziel: { kursId: number } | { klasseId: number };
+  if (kursId) {
+    if (!(await darfKurs(ich, kursId))) return { ok: false, text: "Dieser Kurs gehört nicht zu dir." };
+    ziel = { kursId };
+  } else {
+    if (!(await darfKlasse(ich, klasseId))) return { ok: false, text: "Diese Klasse gehört nicht zu dir." };
+    ziel = { klasseId };
+  }
+  const e = await blattAnlegen(ziel, ich.id, daten);
   if (!e.ok) return { ok: false, text: e.text };
-  revalidatePath(`/unterricht/${klasseId}`);
-  redirect(`/unterricht/${klasseId}/blatt/${e.id}`);
+  await protokollieren("info", "klassen", `Aufgabenblatt „${daten.titel}“ angelegt`, { id: ich.id, name: ich.benutzername });
+  revalidatePath(kursId ? `/unterricht/kurs/${kursId}` : `/unterricht/${klasseId}`);
+  redirect(`/unterricht/blatt/${e.id}`);
 }
 
-export async function blattLoeschenAktion(klasseId: number, blattId: number): Promise<Ergebnis> {
+export async function blattLoeschenAktion(blattId: number): Promise<Ergebnis> {
+  let zurueck = "/unterricht";
   try {
-    await klassePruefen(klasseId);
-    const blatt = await blattLesen(blattId);
-    if (!blatt || blatt.klasseId !== klasseId) return { ok: false, text: "Dieses Blatt gibt es nicht." };
+    const { ich, blatt } = await blattPruefen(blattId);
     await blattLoeschen(blattId);
+    await protokollieren("warnung", "klassen", `Aufgabenblatt „${blatt.titel}“ gelöscht`, { id: ich.id, name: ich.benutzername });
+    zurueck = blatt.kursId ? `/unterricht/kurs/${blatt.kursId}` : `/unterricht/${blatt.klasseId}`;
   } catch (e) {
     return { ok: false, text: fehlerText(e) };
   }
-  revalidatePath(`/unterricht/${klasseId}`);
-  redirect(`/unterricht/${klasseId}`);
+  revalidatePath(zurueck);
+  redirect(zurueck);
 }
 
-export async function frageBeantwortetAktion(klasseId: number, blattId: number, userId: string, beispiel: string, wert: boolean): Promise<Ergebnis> {
+export async function frageBeantwortetAktion(blattId: number, userId: string, beispiel: string, wert: boolean): Promise<Ergebnis> {
   try {
-    await klassePruefen(klasseId);
-    const blatt = await blattLesen(blattId);
-    if (!blatt || blatt.klasseId !== klasseId) return { ok: false, text: "Dieses Blatt gibt es nicht." };
+    await blattPruefen(blattId);
     await frageBeantwortetSetzen(blattId, userId, beispiel, wert);
-    revalidatePath(`/unterricht/${klasseId}/blatt/${blattId}`);
+    revalidatePath(`/unterricht/blatt/${blattId}`);
     return { ok: true, text: wert ? "Als beantwortet markiert." : "Wieder offen." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
+export async function schuljahrWechselnAktion(klasseId: number, name: string, schuljahr: string, archivieren: boolean): Promise<Ergebnis> {
+  try {
+    const ich = await klassePruefen(klasseId);
+    const g = klassenSchema.safeParse({ name, schuljahr });
+    if (!g.success) return { ok: false, text: g.error.issues[0].message };
+    const [alt] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
+    await schuljahrWechseln(klasseId, g.data.name, g.data.schuljahr, archivieren);
+    await protokollieren("info", "klassen", `Schuljahreswechsel: ${alt?.name ?? klasseId} → ${g.data.name} (${g.data.schuljahr || "ohne Schuljahr"})${archivieren ? ", Aufgabenblätter archiviert" : ""}`, {
+      id: ich.id,
+      name: ich.benutzername,
+    });
+    revalidatePath(`/unterricht/${klasseId}`);
+    return { ok: true, text: `Erledigt: Die Klasse heißt jetzt ${g.data.name}.` };
   } catch (e) {
     return { ok: false, text: fehlerText(e) };
   }

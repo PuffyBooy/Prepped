@@ -89,7 +89,7 @@ function vorkommen(text: string, begriffe: string[]): number {
   return begriffe.reduce((summe, b) => summe + (n.split(b).length - 1), 0);
 }
 
-export async function suchen(q: string, optionen: { auchUnsichtbare?: boolean } = {}) {
+export async function suchen(q: string, optionen: { auchUnsichtbare?: boolean; zugang?: (id: string) => boolean; kursIds?: Set<number> | null } = {}) {
   const begriffe = suchbegriffe(q);
   const treffer: Treffer[] = [];
   const textTreffer: TextTreffer[] = [];

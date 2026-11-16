@@ -241,9 +241,12 @@ export const pruefung = pgTable(
     datum: date("datum", { mode: "string" }).notNull(),
     themen: jsonb("themen").$type<string[]>().notNull().default([]),
     notiz: text("notiz").notNull().default(""),
+    // gehört zu einem Kurs (sehen nur dessen Schüler); leer = für alle (wie früher)
+    kursId: integer("kurs_id").references(() => kurs.id, { onDelete: "cascade" }),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
-  (t) => [index("pruefung_datum_idx").on(t.datum)],
+  (t) => [index("pruefung_datum_idx").on(t.datum), index("pruefung_kurs_idx").on(t.kursId)],
 );
 
 /**
@@ -403,19 +406,23 @@ export const aufgabenblatt = pgTable(
   "aufgabenblatt",
   {
     id: serial("id").primaryKey(),
-    klasseId: integer("klasse_id")
-      .notNull()
-      .references(() => klasse.id, { onDelete: "cascade" }),
+    // ältere Blätter hängen direkt an einer Klasse, neue an einem Kurs
+    klasseId: integer("klasse_id").references(() => klasse.id, { onDelete: "cascade" }),
+    kursId: integer("kurs_id").references(() => kurs.id, { onDelete: "cascade" }),
     titel: text("titel").notNull(),
     eingabe: text("eingabe").notNull(),
     beispiele: jsonb("beispiele").$type<Beispiel[]>().notNull(),
     frist: zeit("frist"),
     nachFrist: text("nach_frist").notNull().default("verspaetet"),
     schwelle: integer("schwelle").notNull().default(80),
+    // Schüler können Fotos/Dateien ihrer Ausarbeitung hochladen
+    dateiAbgabe: boolean("datei_abgabe").notNull().default(false),
+    // nach dem Schuljahreswechsel: nicht mehr in den offenen Abgaben
+    archiviert: boolean("archiviert").notNull().default(false),
     erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
-  (t) => [index("aufgabenblatt_klasse_idx").on(t.klasseId)],
+  (t) => [index("aufgabenblatt_klasse_idx").on(t.klasseId), index("aufgabenblatt_kurs_idx").on(t.kursId)],
 );
 
 /** Ein abgehaktes Beispiel. */
@@ -492,6 +499,133 @@ export const einladung = pgTable(
     zuletztGenutzt: zeit("zuletzt_genutzt"),
   },
   (t) => [index("einladung_erstellt_idx").on(t.erstelltAm)],
+);
+
+/**
+ * Protokoll für den Admin: was passiert (Anmeldungen, Einladungen, Rollen, Passwörter, Einstellungen, E-Mails, Fehler).
+ * stufe: "info" | "warnung" | "fehler". Wird 1 Jahr aufgehoben, IP-Adressen nur gekürzt.
+ */
+export const protokoll = pgTable(
+  "protokoll",
+  {
+    id: serial("id").primaryKey(),
+    zeit: zeit("zeit").notNull().defaultNow(),
+    stufe: text("stufe").notNull(),
+    bereich: text("bereich").notNull(),
+    text: text("text").notNull(),
+    werId: text("wer_id").references(() => user.id, { onDelete: "set null" }),
+    wer: text("wer").notNull().default(""),
+    ip: text("ip").notNull().default(""),
+  },
+  (t) => [index("protokoll_zeit_idx").on(t.zeit), index("protokoll_bereich_idx").on(t.bereich, t.zeit)],
+);
+
+/**
+ * Ausgehende E-Mails (Warteschlange). Was nicht gleich klappt, wird später erneut versucht
+ * (bis zu 5-mal, nach 5, 10, 20 … Minuten). Verschickte Mails werden nach 30 Tagen gelöscht.
+ */
+export const mailAusgang = pgTable(
+  "mail_ausgang",
+  {
+    id: serial("id").primaryKey(),
+    an: text("an").notNull(),
+    betreff: text("betreff").notNull(),
+    html: text("html").notNull(),
+    text: text("text").notNull(),
+    art: text("art").notNull().default(""),
+    antwortAn: text("antwort_an"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    gesendetAm: zeit("gesendet_am"),
+    versuche: integer("versuche").notNull().default(0),
+    fehler: text("fehler").notNull().default(""),
+    gesperrtBis: zeit("gesperrt_bis").notNull().defaultNow(),
+  },
+  (t) => [index("mail_ausgang_offen_idx").on(t.gesendetAm, t.gesperrtBis)],
+);
+
+/**
+ * Ein Kurs = Fach × Klasse(n) × Lehrkraft(en), z. B. „Mathematik 8a“ bei Lehrkraft A.
+ * „Mathematik 8c“ ist ein eigener Kurs (kann eine andere Lehrkraft haben). Ein Kurs kann mehrere Klassen
+ * umfassen (z. B. Latein-Gruppe aus 8a und 8b). Schüler eines Kurses = Schüler seiner Klassen.
+ */
+export const kurs = pgTable("kurs", {
+  id: serial("id").primaryKey(),
+  /** Fach-Kürzel wie im Ordner inhalte/ (z. B. "mathematik") */
+  fach: text("fach").notNull(),
+  /** eigener Name; leer = „<Fach> <Klassen>“ */
+  name: text("name").notNull().default(""),
+  erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+  erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+});
+
+export const kursKlasse = pgTable(
+  "kurs_klasse",
+  {
+    kursId: integer("kurs_id")
+      .notNull()
+      .references(() => kurs.id, { onDelete: "cascade" }),
+    klasseId: integer("klasse_id")
+      .notNull()
+      .references(() => klasse.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.kursId, t.klasseId] }), index("kurs_klasse_klasse_idx").on(t.klasseId)],
+);
+
+export const kursLehrkraft = pgTable(
+  "kurs_lehrkraft",
+  {
+    kursId: integer("kurs_id")
+      .notNull()
+      .references(() => kurs.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.kursId, t.userId] }), index("kurs_lehrkraft_user_idx").on(t.userId)],
+);
+
+/** Welcher Stoff (Thema, "fach/thema") welchem Kurs zugewiesen ist. */
+export const kursThema = pgTable(
+  "kurs_thema",
+  {
+    kursId: integer("kurs_id")
+      .notNull()
+      .references(() => kurs.id, { onDelete: "cascade" }),
+    themaId: text("thema_id").notNull(),
+    zugewiesenAm: zeit("zugewiesen_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.kursId, t.themaId] }), index("kurs_thema_thema_idx").on(t.themaId)],
+);
+
+/**
+ * Wem ein Thema gehört (Lehrkraft) und ob es alle sehen dürfen.
+ * Themen ohne Eintrag und ohne Kurs bleiben für alle sichtbar (so wie vor den Kursen).
+ */
+export const themaInfo = pgTable("thema_info", {
+  themaId: text("thema_id").primaryKey(),
+  besitzerId: text("besitzer_id").references(() => user.id, { onDelete: "set null" }),
+  fuerAlle: boolean("fuer_alle").notNull().default(false),
+  aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+});
+
+/** Hochgeladene Ausarbeitung (Foto/PDF) zu einem Aufgabenblatt. Die Datei liegt im Upload-Ordner. */
+export const abgabeDatei = pgTable(
+  "abgabe_datei",
+  {
+    id: serial("id").primaryKey(),
+    blattId: integer("blatt_id")
+      .notNull()
+      .references(() => aufgabenblatt.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    dateiname: text("dateiname").notNull(),
+    datei: text("datei").notNull().unique(),
+    groesse: integer("groesse").notNull(),
+    typ: text("typ").notNull(),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("abgabe_datei_blatt_idx").on(t.blattId, t.userId)],
 );
 
 export const authSchema = { user, session, account, verification, rateLimit };

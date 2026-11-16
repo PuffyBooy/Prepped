@@ -9,7 +9,8 @@ import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { kiAnbieterLesen } from "@/lib/rechtliches";
 import { bereichLesen, fachLesen } from "@/lib/inhalte";
 import { nutzerPflicht } from "@/lib/session";
-import { fragenHeute, tutorEinstellungen } from "@/lib/tutor";
+import { fragenHeute, tutorEinstellungenLesen } from "@/lib/tutor";
+import { inhaltOptionen } from "@/lib/zugang";
 
 type Props = {
   params: Promise<{ fach: string; thema: string; bereich: string }>;
@@ -30,7 +31,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const nutzer = await nutzerPflicht();
   const { fach: fachSlug, thema: themaSlug, bereich: bereichSlug } = await params;
   const fach = await fachLesen(fachSlug);
-  const gefunden = fach ? await bereichLesen(fach.slug, themaSlug, bereichSlug, { auchUnsichtbare: nutzer.rolle === "admin" }) : null;
+  const gefunden = fach ? await bereichLesen(fach.slug, themaSlug, bereichSlug, await inhaltOptionen(nutzer)) : null;
   if (!fach || !gefunden) notFound();
   const { thema, bereich } = gefunden;
 
@@ -69,7 +70,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         titel={thema.titel}
         uebrigStart={Math.max(0, limit - gestellt)}
         limit={limit}
-        eingerichtet={tutorEinstellungen.apiKeyVorhanden}
+        eingerichtet={(await tutorEinstellungenLesen()).apiKeyVorhanden}
         startChat={startChat}
         einwilligung={einwilligung.erteilt}
         kiAnbieter={(await kiAnbieterLesen()).name}

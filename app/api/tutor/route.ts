@@ -20,8 +20,9 @@ import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { bereichLesen } from "@/lib/inhalte";
 import { nutzerLesen } from "@/lib/session";
-import { bereichHinweis, MAX_FRAGE_LAENGE, MAX_NACHRICHTEN, systemPrompt, themaMaterialLesen, tutorEinstellungen } from "@/lib/tutor";
+import { bereichHinweis, MAX_FRAGE_LAENGE, MAX_NACHRICHTEN, kiApiKey, systemPrompt, themaMaterialLesen, tutorEinstellungenLesen } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
+import { inhaltOptionen } from "@/lib/zugang";
 
 const anfrageSchema = z.object({
   // "fach/thema/bereich"
@@ -57,8 +58,9 @@ export async function POST(anfrage: Request) {
   if (!nutzer) return fehler(401, "Bitte melde dich an.");
   aufraeumenWennFaellig();
 
+  const tutorEinstellungen = await tutorEinstellungenLesen();
   if (!tutorEinstellungen.apiKeyVorhanden) {
-    return fehler(503, "Der Tutor ist noch nicht eingerichtet (es fehlt der API-Key in der .env).");
+    return fehler(503, "Der Tutor ist noch nicht eingerichtet (der Admin muss den API-Key eintragen).");
   }
 
   // Ohne Einwilligung (Übermittlung an den KI-Anbieter) keine Frage weiterleiten
@@ -70,7 +72,7 @@ export async function POST(anfrage: Request) {
   if (!geprueft.success) return fehler(400, "Ungültige Anfrage.");
 
   const [fachSlug, themaSlug, bereichSlug] = geprueft.data.bereich.split("/");
-  const gefunden = await bereichLesen(fachSlug, themaSlug, bereichSlug, { auchUnsichtbare: nutzer.rolle === "admin" });
+  const gefunden = await bereichLesen(fachSlug, themaSlug, bereichSlug, await inhaltOptionen(nutzer));
   if (!gefunden) return fehler(404, "Diesen Bereich gibt es nicht.");
   const { thema, bereich } = gefunden;
 
@@ -129,7 +131,8 @@ export async function POST(anfrage: Request) {
         }
       : { role: n.rolle, content: n.text },
   );
-  const client = new Anthropic(); // liest ANTHROPIC_API_KEY aus der Umgebung
+  // Key aus dem Admin-Panel (verschlüsselt in der Datenbank)
+  const client = new Anthropic({ apiKey: await kiApiKey() });
   const encoder = new TextEncoder();
   const frageId = ergebnis.id;
 

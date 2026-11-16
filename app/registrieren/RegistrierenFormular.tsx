@@ -26,6 +26,11 @@ export default function RegistrierenFormular({ einladung }: { einladung?: string
         <span className="hilfe">3–30 Zeichen: Buchstaben, Ziffern, Punkt, Unterstrich, Bindestrich. Am besten nicht dein voller Name.</span>
       </div>
       <div className="feld">
+        <label htmlFor="email">E-Mail-Adresse</label>
+        <input className="eingabe" id="email" name="email" type="email" autoComplete="email" defaultValue={status.email} required maxLength={200} />
+        <span className="hilfe">Für die Bestätigung, „Passwort vergessen“ und Nachrichten deiner Lehrkraft. Wird nicht weitergegeben.</span>
+      </div>
+      <div className="feld">
         <label htmlFor="passwort">Passwort</label>
         <input className="eingabe" id="passwort" name="passwort" type="password" autoComplete="new-password" required minLength={8} />
         <span className="hilfe">Mindestens 8 Zeichen.</span>

@@ -8,6 +8,7 @@ import { faecherLesen } from "@/lib/inhalte";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerLesen } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
+import { inhaltOptionen } from "@/lib/zugang";
 
 /**
  * Startseite nach dem Login („Prepped“-Design):
@@ -27,7 +28,7 @@ export default async function Startseite() {
   const nutzer = await nutzerLesen();
   if (!nutzer) return <Landing />;
   aufraeumenWennFaellig();
-  const optionen = { auchUnsichtbare: nutzer.rolle === "admin" };
+  const optionen = await inhaltOptionen(nutzer);
   const [faecher, alle] = await Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]);
   const { kommend } = aufteilen(alle);
 
