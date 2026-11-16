@@ -315,11 +315,30 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 
 ---
 
+## Automatisch aktualisieren (bei jedem Push auf GitHub)
+
+Einmalig am Server, im Ordner `~/SacreLernen`:
+
+```bash
+sudo bash scripts/auto-update-einrichten.sh
+```
+
+Danach schaut der Server **alle 2 Minuten** auf GitHub nach. Gibt es auf `main` etwas Neues (auch wenn du einen
+Pull Request zusammenführst), läuft automatisch `deploy.sh`: Code holen, neu bauen, Datenbank migrieren, neu starten.
+Mit dem Bauen ist es meist nach 3 bis 6 Minuten online. Der Server holt sich den Code selbst (mit dem Deploy-Key),
+GitHub braucht also **keinen** Zugang zu deinem Server.
+
+- Was passiert ist: `journalctl -u prepped-update -n 50` (live: `-f` statt `-n 50`)
+- Schlägt ein Update fehl (z. B. Build-Fehler), läuft die alte Version weiter. Derselbe Stand wird nicht ständig neu
+  versucht, erst beim nächsten Push wieder. Von Hand: `bash scripts/deploy.sh`
+- Ausschalten: `sudo bash scripts/auto-update-einrichten.sh aus`
+- Am Server selbst bitte nichts an den Dateien ändern (außer `.env`), sonst kann `git pull` nicht weitermachen.
+
 ## Alltag
 
 | Was | Befehl (im Ordner `~/SacreLernen`) |
 |---|---|
-| Neues Thema / Änderungen online stellen | `bash scripts/deploy.sh` |
+| Neues Thema / Änderungen online stellen | auf GitHub pushen (mit Auto-Update, siehe oben), sonst `bash scripts/deploy.sh` |
 | Läuft alles? | `docker compose ps` |
 | Logs der Webseite ansehen (Strg+C zum Beenden) | `docker compose logs -f app` |
 | Logs von Caddy (HTTPS-Probleme) | `docker compose logs caddy` |
