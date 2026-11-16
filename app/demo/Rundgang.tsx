@@ -179,7 +179,7 @@ function Szene({ id }: { id: string }) {
   }
 }
 
-export default function Demo({ angemeldet }: { angemeldet: boolean }) {
+export default function Rundgang({ angemeldet }: { angemeldet: boolean }) {
   const [intro, setIntro] = useState(true);
   const [aktiv, setAktiv] = useState(0);
   const texte = useRef<(HTMLElement | null)[]>([]);
@@ -225,8 +225,8 @@ export default function Demo({ angemeldet }: { angemeldet: boolean }) {
             <nav className="lp-nav" aria-label="Demo">
               <span className="leise">So funktioniert Prepped</span>
             </nav>
-            <Link href="/#anfrage" className="knopf klein">
-              Anfragen
+            <Link href="/demo" className="knopf klein">
+              Ausprobieren
             </Link>
           </div>
         </header>
@@ -284,13 +284,13 @@ export default function Demo({ angemeldet }: { angemeldet: boolean }) {
         <h2>
           Be <span className="lp-markiert">prepared.</span>
         </h2>
-        <p className="lp-unter">Prepped für eure Schule – schreibt uns.</p>
+        <p className="lp-unter">Jetzt selbst ausprobieren – ohne Anmeldung.</p>
         <div className="reihe" style={{ justifyContent: "center" }}>
-          <Link href="/#anfrage" className="knopf lp-knopf">
-            Schule anfragen
+          <Link href="/demo" className="knopf lp-knopf">
+            Demo ausprobieren
           </Link>
-          <Link href="/login" className="knopf geist lp-knopf">
-            Anmelden
+          <Link href="/#anfrage" className="knopf geist lp-knopf">
+            Schule anfragen
           </Link>
         </div>
       </section>

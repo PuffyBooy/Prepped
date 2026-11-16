@@ -13,6 +13,7 @@ const antwort = (status: number, ok: boolean, text: string, id?: number) => Resp
 export async function PUT(anfrage: Request) {
   const ich = await nutzerLesen();
   if (!ich) return antwort(401, false, "Bitte melde dich an.");
+  if (ich.demo) return antwort(403, false, "In der Demo geht das nicht – an eurer Schule schon.");
   if (ich.rolle !== "lehrkraft" && ich.rolle !== "admin") return antwort(403, false, "Nur für Lehrkräfte.");
   const p = new URL(anfrage.url).searchParams;
   const name = p.get("name") ?? "";

@@ -24,6 +24,8 @@ export type AktuellerNutzer = {
   nachname: string;
   /** feste Nutzer-Nummer (#1042) */
   nummer: number;
+  /** Demo zum Ausprobieren: Nummer der Demo-Welt, sonst null */
+  demo: number | null;
   /** „Als Nutzer ansehen“: id des Admins, der gerade als diese Person schaut (nur lesen), sonst null */
   ansichtVon: string | null;
 };
@@ -52,6 +54,7 @@ export const nutzerLesen = cache(async (): Promise<AktuellerNutzer | null> => {
     vorname: (u as { vorname?: string }).vorname ?? "",
     nachname: (u as { nachname?: string }).nachname ?? "",
     nummer: Number((u as { nummer?: number }).nummer ?? 0),
+    demo: (u as { demoWelt?: number | null }).demoWelt ?? null,
     ansichtVon,
   };
 });
@@ -79,4 +82,15 @@ export async function lehrkraftPflicht(): Promise<AktuellerNutzer> {
 
 export function istLehrkraft(nutzer: AktuellerNutzer) {
   return nutzer.rolle === "admin" || nutzer.rolle === "lehrkraft";
+}
+
+/** In der Demo gesperrte Dinge (Mails, Einladungen, Codes, KI, Uploads …): gibt den Hinweistext zurück, sonst null. */
+export function demoSperre(ich: Pick<AktuellerNutzer, "demo">): string | null {
+  return ich.demo ? "In der Demo geht das nicht – an eurer Schule schon." : null;
+}
+
+/** Für Server-Funktionen: Hinweistext, wenn gerade eine Demo läuft (dann nichts tun), sonst null. */
+export async function demoGesperrt(): Promise<string | null> {
+  const ich = await nutzerLesen();
+  return ich ? demoSperre(ich) : null;
 }

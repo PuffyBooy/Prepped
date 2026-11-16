@@ -31,7 +31,6 @@ export default function LoginFormular({ meldung }: { meldung?: string }) {
 
   return (
     <form className="panel" onSubmit={absenden}>
-      <h2>Anmelden</h2>
       {meldung && <p className="meldung ok">{meldung}</p>}
       <div className="feld">
         <label htmlFor="benutzername">Benutzername oder E-Mail</label>
@@ -50,7 +49,7 @@ export default function LoginFormular({ meldung }: { meldung?: string }) {
         {laedt ? "Einen Moment …" : "Anmelden"}
       </button>
       <p className="leise klein">
-        Noch kein Account? <Link href="/registrieren">Mit Klassen-Code registrieren</Link>
+        Noch kein Account? <Link href="/registrieren">Mit Code registrieren</Link>
         <br />
         <Link href="/passwort-vergessen">Passwort vergessen?</Link>
       </p>

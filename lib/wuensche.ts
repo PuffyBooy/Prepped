@@ -77,7 +77,12 @@ export async function wuenscheHeute(userId: string) {
 /** Alle Wünsche, offene zuerst nach Stimmen sortiert. Mit mitAutor (nur Admin) steht der Name dabei. */
 export async function wuenscheLesen(
   ichId: string,
-  { mitAutor = false, kursIds = null, nurKurse = false }: { mitAutor?: boolean; kursIds?: number[] | null; nurKurse?: boolean } = {},
+  {
+    mitAutor = false,
+    kursIds = null,
+    nurKurse = false,
+    demo = null,
+  }: { mitAutor?: boolean; kursIds?: number[] | null; nurKurse?: boolean; /** Demo-Welt der lesenden Person (Demo und echt bleiben getrennt) */ demo?: number | null } = {},
 ): Promise<Wunsch[]> {
   // kursIds = null: alle; sonst Wünsche dieser Kurse, allgemeine (ohne Kurs) und eigene. nurKurse: nur diese Kurse.
   const filter =
@@ -110,7 +115,7 @@ export async function wuenscheLesen(
     .leftJoin(stimmen, eq(stimmen.wunschId, wunsch.id))
     .leftJoin(meine, eq(meine.wunschId, wunsch.id))
     .leftJoin(user, eq(user.id, wunsch.userId))
-    .where(filter)
+    .where(and(filter, demo ? eq(user.demoWelt, demo) : isNull(user.demoWelt)))
     .orderBy(desc(sql`coalesce(${stimmen.n}, 0)`), desc(wunsch.erstelltAm));
 
   // Namen von Fach/Thema aus den Inhalten holen (auch unsichtbare, damit nichts „verschwindet“)

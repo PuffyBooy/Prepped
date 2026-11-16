@@ -132,3 +132,12 @@ die Vorschläge gelten:
   und Lehrkräfte in Klassen und Kursen. Lehrkräfte sehen E-Mails nur gekürzt.
 - Vor- und Nachname sind Pflicht (ältere Accounts tragen sie beim nächsten Besuch nach), jede Person hat eine feste
   Nummer (#1001 …). Admin → Nutzer mit Suche.
+
+## Block 10 – Demo zum Ausprobieren, neue Login-Seite ✅ (gebaut)
+- `/demo`: mit einem Klick als Schüler:in oder Lehrkraft in eine eigene, fertig befüllte Beispielwelt (Klasse 7b mit
+  Mitschülern, Kurs mit Stoff, zwei Prüfungen, Hausübung mit Abgaben, Mitteilung, Frage, Wunsch). Rolle wechseln über die
+  Leiste oben; nach 2 Stunden oder „Demo beenden“ wird alles gelöscht (`lib/demo.ts`).
+- In der Demo: keine Mails, keine KI, keine Einladungen/Codes, keine Uploads, kein Anlegen echter Accounts; nur der
+  allgemeine Stoff. Demo-Daten sind für echte Nutzer unsichtbar (Admin-Listen, Prüfungen, Wünsche, Suche, Erinnerungen).
+- Der animierte Rundgang liegt jetzt unter `/demo/rundgang` („Zeig mir, wie es geht“).
+- Login und Registrieren im neuen Stil (links „Be prepared.“, rechts das Formular).

@@ -1,7 +1,7 @@
 import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { asc } from "drizzle-orm";
+import { asc, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { pruefung } from "@/lib/db/schema";
@@ -62,7 +62,13 @@ export type Pruefung = {
   themen: Thema[];
 };
 
-type Optionen = { auchUnsichtbare?: boolean; zugang?: (themaId: string) => boolean; kursIds?: Set<number> | null };
+type Optionen = {
+  auchUnsichtbare?: boolean;
+  zugang?: (themaId: string) => boolean;
+  kursIds?: Set<number> | null;
+  /** Demo: keine Termine aus dem Ordner inhalte/ (das sind die echten Termine der Schule) */
+  nurKurse?: boolean;
+};
 
 async function dateiLesen(fach: string): Promise<z.infer<typeof pruefungSchema>[]> {
   let roh: unknown;
@@ -101,7 +107,7 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
 
   const liste: Pruefung[] = [];
 
-  for (const f of faecher) {
+  for (const f of optionen.nurKurse ? [] : faecher) {
     (await dateiLesen(f.slug)).forEach((p, i) =>
       liste.push({
         id: `d-${f.slug}-${i}`,
@@ -120,7 +126,12 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
     );
   }
 
-  const zeilen = await db.select().from(pruefung).orderBy(asc(pruefung.datum));
+  // Prüfungen aus Demo-Kursen nur für die Demo selbst (dort sind kursIds gesetzt)
+  const zeilen = await db
+    .select()
+    .from(pruefung)
+    .where(optionen.kursIds ? undefined : sql`not exists (select 1 from kurs k where k.id = ${pruefung.kursId} and k.demo_welt is not null)`)
+    .orderBy(asc(pruefung.datum));
   for (const z of zeilen) {
     const f = fachMap.get(z.fach);
     if (!f && !optionen.auchUnsichtbare && !z.kursId) continue; // Fach gibt es (für Mitglieder) nicht

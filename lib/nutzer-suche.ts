@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, inArray, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { klasse, klassenMitglied, user } from "@/lib/db/schema";
 import { istPlatzhalterEmail } from "@/lib/passwort";
@@ -33,7 +33,15 @@ export async function nutzerSuchen(suche: string, art: "schueler" | "lehrkraft",
   const zeilen = await db
     .select({ id: user.id, name: anzeigeNameSql, benutzername: user.username, nummer: user.nummer, email: user.email, rolle: user.role })
     .from(user)
-    .where(and(or(...bedingungen), inArray(user.role, rollen), sql`coalesce(${user.banned}, false) = false`, ohne.length ? notInArray(user.id, ohne) : undefined))
+    .where(
+      and(
+        or(...bedingungen),
+        inArray(user.role, rollen),
+        sql`coalesce(${user.banned}, false) = false`,
+        isNull(user.demoWelt), // Demo-Accounts nie anbieten
+        ohne.length ? notInArray(user.id, ohne) : undefined,
+      ),
+    )
     .orderBy(asc(user.nachname), asc(user.vorname), asc(user.username))
     .limit(12);
   if (!zeilen.length) return [];

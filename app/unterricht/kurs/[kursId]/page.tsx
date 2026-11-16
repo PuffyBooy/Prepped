@@ -1,3 +1,4 @@
+import { inhaltOptionen } from "@/lib/zugang";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,7 +24,8 @@ export default async function KursSeite({ params }: Props) {
   const ich = await lehrkraftPflicht();
   const kursId = Number.parseInt((await params).kursId, 10);
   if (!Number.isInteger(kursId) || kursId <= 0 || !(await darfKurs(ich, kursId))) notFound();
-  const faecher = await faecherLesen({ auchUnsichtbare: true });
+  // Demo: nur der allgemeine Stoff (nichts, was Lehrkräfte selbst angelegt haben)
+  const faecher = await faecherLesen(ich.demo ? await inhaltOptionen(ich) : { auchUnsichtbare: true });
   const namen = new Map(faecher.map((f) => [f.slug, f.name]));
   const k = await kursLesen(kursId, namen);
   if (!k) notFound();

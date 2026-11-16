@@ -88,6 +88,7 @@ export const auth = betterAuth({
       nachname: { type: "string", required: false, defaultValue: "", input: true },
       // vergibt die Datenbank (fortlaufend) – nie von außen setzbar
       nummer: { type: "number", required: false, input: false },
+      demoWelt: { type: "number", required: false, input: false },
     },
   },
 
@@ -169,7 +170,13 @@ export const auth = betterAuth({
         after: async (neueSession) => {
           // „Als Nutzer ansehen“ ist kein Login dieser Person (wird beim Admin protokolliert)
           if ((neueSession as { impersonatedBy?: string | null }).impersonatedBy) return;
-          const [u] = await db.update(user).set({ lastLoginAt: new Date() }).where(eq(user.id, neueSession.userId)).returning({ name: user.username });
+          const [u] = await db
+            .update(user)
+            .set({ lastLoginAt: new Date() })
+            .where(eq(user.id, neueSession.userId))
+            .returning({ name: user.username, demo: user.demoWelt });
+          // Demo-Besuche nicht ins Protokoll (sonst steht es voll damit)
+          if (u?.demo) return;
           await protokollieren("info", "anmeldung", `${u?.name ?? "?"} angemeldet`, { id: neueSession.userId, name: u?.name ?? "" });
         },
       },

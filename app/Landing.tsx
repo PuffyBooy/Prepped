@@ -129,7 +129,7 @@ export default function Landing() {
             <p className="lp-unter lp-auf lp-v3">Der Stoff eurer Klasse, fertig zum Lernen. Bis zur nächsten Prüfung.</p>
             <div className="reihe lp-auf lp-v4">
               <Link href="/demo" className="knopf lp-knopf">
-                <span aria-hidden>▶</span> Demo ansehen
+                Demo ausprobieren →
               </Link>
               <a href="#anfrage" className="knopf geist lp-knopf">
                 Schule anfragen
@@ -288,9 +288,14 @@ export default function Landing() {
           <h2>
             Be <span className="lp-markiert">prepared.</span>
           </h2>
-          <Link href="/demo" className="knopf lp-knopf">
-            <span aria-hidden>▶</span> So funktioniert&apos;s
-          </Link>
+          <div className="reihe" style={{ justifyContent: "center" }}>
+            <Link href="/demo/rundgang" className="knopf lp-knopf">
+              <span aria-hidden>▶</span> Zeig mir, wie es geht
+            </Link>
+            <Link href="/demo" className="knopf geist lp-knopf">
+              Selbst ausprobieren
+            </Link>
+          </div>
         </section>
       </main>
     </div>

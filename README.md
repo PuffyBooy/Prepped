@@ -129,6 +129,7 @@ SacreLernen/
 | `thema_info` | Wem ein Thema gehört, ob es alle sehen dürfen |
 | `abgabe_datei` | Hochgeladene Fotos/PDFs zu Aufgabenblättern (Dateien im Upload-Ordner) |
 | `einladung` | Einladungen: Link-Token und Zugangscode, Rolle, Klasse, E-Mail (falls verschickt), Gültigkeit, Nutzungen |
+| `demo_welt` | Demo zum Ausprobieren: eine Zeile pro laufender Demo (Lehrkraft, Schüler:in, Ablaufzeit). Demo-Nutzer, -Klassen und -Kurse tragen die Nummer in `demo_welt`; nach 2 Stunden wird alles gelöscht. |
 | `lehrer_frage` | „Fragen für den Lehrer“: Text, Fach/Thema, offen/geklärt, von wem (nur Admin sieht Namen) |
 | `mitschrift` | Hochgeladene Mitschriften (Einreichungen): Dateiname, Größe, Kurs, Fach/Thema, Notiz, von wem, Status, Rückmeldung der Lehrkraft. Die Dateien selbst liegen im Docker-Volume `mitschriften`. |
 | `fach_info`, `stoff_thema` | Im Browser angelegte Fächer und Themen (Baukasten) |

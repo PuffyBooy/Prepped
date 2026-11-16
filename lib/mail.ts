@@ -149,6 +149,8 @@ export async function mailSofort(an: string, m: MailInhalt) {
 export async function mailEinreihen(an: string, m: MailInhalt, art: string, antwortAn?: string): Promise<boolean> {
   try {
     if (!(await mailBereit()) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(an)) return false;
+    // Demo-Accounts (…@demo.invalid) bekommen nie Mails
+    if (an.toLowerCase().endsWith("@demo.invalid")) return false;
     await db.insert(mailAusgang).values({ an, betreff: m.betreff, html: m.html, text: m.text, art, antwortAn: antwortAn ?? null });
     try {
       after(() => mailsVerschicken());

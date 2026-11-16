@@ -1,4 +1,5 @@
 "use server";
+import { demoGesperrt } from "@/lib/session";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
@@ -24,6 +25,8 @@ function neuLaden() {
 }
 
 export async function annehmenAktion(id: number, themaId: string, antwort: string): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const { ich, m } = await pruefen(id);
   if (m.status !== "neu") return { ok: false, text: "Schon erledigt." };
   if (themaId && !(await darfThemaBearbeiten(ich, themaId))) return { ok: false, text: "Dieses Thema gehört nicht dir." };
@@ -35,6 +38,8 @@ export async function annehmenAktion(id: number, themaId: string, antwort: strin
 }
 
 export async function ablehnenAktion(id: number, antwort: string): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const { ich, m } = await pruefen(id);
   if (m.status !== "neu") return { ok: false, text: "Schon erledigt." };
   await einreichungAblehnen(ich, id, antwort.trim().slice(0, 500));

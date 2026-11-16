@@ -1,6 +1,6 @@
 import "server-only";
 import { randomInt, randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { abgabe, abgabeFrage, abgabeKommentar, account, aufgabenblatt, klasse, klassenMitglied, session, user } from "@/lib/db/schema";
 import { lesbaresPasswort, passwortHashen } from "@/lib/passwort";
@@ -27,7 +27,7 @@ export type Mitglied = {
 // ohne 0/O und 1/I/L, damit man den Code gut von der Tafel abschreiben kann
 const CODE_ZEICHEN = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
-function neuerCode() {
+export function neuerCode() {
   const teil = () => Array.from({ length: 4 }, () => CODE_ZEICHEN[randomInt(CODE_ZEICHEN.length)]).join("");
   return `${teil()}-${teil()}`;
 }
@@ -55,7 +55,8 @@ const anzahlBlaetter = sql<number>`(select count(*)::int from "aufgabenblatt" b 
 /** Klassen, die diese Person unterrichtet (der Admin sieht alle). */
 export async function klassenDerLehrkraft(nutzer: AktuellerNutzer): Promise<KlasseKurz[]> {
   const felder = { id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr, schueler: anzahlSchueler, blaetter: anzahlBlaetter };
-  if (nutzer.rolle === "admin") return db.select(felder).from(klasse).orderBy(asc(klasse.name));
+  // Admin: alle echten Klassen (Demo-Klassen gehören nur ihrer Demo)
+  if (nutzer.rolle === "admin" && !nutzer.demo) return db.select(felder).from(klasse).where(isNull(klasse.demoWelt)).orderBy(asc(klasse.name));
   return db
     .select(felder)
     .from(klasse)
@@ -78,7 +79,7 @@ export async function klasseAnlegen(nutzer: AktuellerNutzer, name: string, schul
   for (let versuch = 0; versuch < 5; versuch++) {
     try {
       return await db.transaction(async (tx) => {
-        const [neu] = await tx.insert(klasse).values({ name, schuljahr, code: neuerCode() }).returning({ id: klasse.id });
+        const [neu] = await tx.insert(klasse).values({ name, schuljahr, code: neuerCode(), demoWelt: nutzer.demo }).returning({ id: klasse.id });
         await tx.insert(klassenMitglied).values({ klasseId: neu.id, userId: nutzer.id, rolle: "lehrkraft" });
         return neu.id;
       });

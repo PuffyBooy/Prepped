@@ -1,4 +1,5 @@
 "use server";
+import { demoGesperrt } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fachNamen } from "@/lib/inhalte";
@@ -22,6 +23,8 @@ const listeSchema = z
   .max(200);
 
 export async function termineUebernehmen(liste: unknown): Promise<{ ok: boolean; text: string }> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
   const g = listeSchema.safeParse(liste);
   if (!g.success) return { ok: false, text: "Bitte bei jedem gewählten Termin einen Kurs, ein Datum und einen Titel angeben." };

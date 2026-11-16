@@ -9,6 +9,7 @@ import { erinnerungenAufraeumen, erinnerungenVerschicken } from "@/lib/erinnerun
 import { mailsAufraeumen, mailsVerschicken } from "@/lib/mail";
 import { verwaisteMaterialDateienLoeschen } from "@/lib/material";
 import { backupDownloadAufraeumen } from "@/lib/system";
+import { demoAufraeumen } from "@/lib/demo";
 import { protokollAufraeumen } from "@/lib/protokoll";
 
 /**
@@ -49,6 +50,7 @@ export async function datenAufraeumen() {
   await protokollAufraeumen();
   await erinnerungenAufraeumen();
   await backupDownloadAufraeumen();
+  await demoAufraeumen();
 }
 
 let mailZuletzt = 0;

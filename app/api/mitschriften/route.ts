@@ -19,6 +19,7 @@ function antwort(status: number, ok: boolean, text: string) {
 export async function POST(anfrage: Request) {
   const ich = await nutzerLesen();
   if (!ich) return antwort(401, false, "Bitte melde dich an.");
+  if (ich.demo) return antwort(403, false, "In der Demo geht das nicht – an eurer Schule schon.");
 
   // Grobe Größenprüfung vorab, damit riesige Dateien gar nicht erst eingelesen werden
   const laenge = Number(anfrage.headers.get("content-length") ?? 0);

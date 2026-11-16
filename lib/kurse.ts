@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { klasse, klassenMitglied, kurs, kursKlasse, kursLehrkraft, kursThema, themaInfo, user } from "@/lib/db/schema";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -76,7 +76,7 @@ export async function darfKurs(nutzer: AktuellerNutzer, kursId: number) {
 export async function kurseDerLehrkraft(nutzer: AktuellerNutzer, fachNamen?: Map<string, string>) {
   const ids =
     nutzer.rolle === "admin"
-      ? (await db.select({ id: kurs.id }).from(kurs)).map((z) => z.id)
+      ? (await db.select({ id: kurs.id }).from(kurs).where(isNull(kurs.demoWelt))).map((z) => z.id)
       : (await db.select({ id: kursLehrkraft.kursId }).from(kursLehrkraft).where(eq(kursLehrkraft.userId, nutzer.id))).map((z) => z.id);
   return details(ids, fachNamen);
 }
@@ -107,7 +107,7 @@ export async function kurseDerKlasse(klasseId: number, fachNamen?: Map<string, s
 
 export async function kursAnlegen(nutzer: AktuellerNutzer, d: { fach: string; name: string; klassenIds: number[]; lehrkraftId?: string | null }) {
   return db.transaction(async (tx) => {
-    const [neu] = await tx.insert(kurs).values({ fach: d.fach, name: d.name, erstelltVon: nutzer.id }).returning({ id: kurs.id });
+    const [neu] = await tx.insert(kurs).values({ fach: d.fach, name: d.name, erstelltVon: nutzer.id, demoWelt: nutzer.demo }).returning({ id: kurs.id });
     if (d.klassenIds.length) await tx.insert(kursKlasse).values(d.klassenIds.map((klasseId) => ({ kursId: neu.id, klasseId })));
     // Der Admin kann den Kurs gleich einer anderen Lehrkraft geben; sonst unterrichtet man ihn selbst
     await tx.insert(kursLehrkraft).values({ kursId: neu.id, userId: (nutzer.rolle === "admin" && d.lehrkraftId) || nutzer.id });

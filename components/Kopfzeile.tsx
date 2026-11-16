@@ -148,7 +148,7 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
           <Menue
             titel={
               <>
-                <span className="mono konto-name">{nutzer.benutzername}</span>
+                <span className={nutzer.vorname ? "konto-name" : "mono konto-name"}>{nutzer.vorname || nutzer.benutzername}</span>
                 <PersonSymbol />
               </>
             }
