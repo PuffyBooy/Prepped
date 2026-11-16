@@ -779,4 +779,39 @@ export const kiAuftrag = pgTable(
   (t) => [index("ki_auftrag_user_idx").on(t.userId, t.erstelltAm), index("ki_auftrag_seite_idx").on(t.seiteId)],
 );
 
+/* ------------------------------------------------------------------ */
+/* Block 3: Termine und Erinnerungen                                   */
+/* ------------------------------------------------------------------ */
+
+/** Welche Erinnerung schon an wen ging (damit jede nur einmal verschickt wird) */
+export const erinnerungVersand = pgTable(
+  "erinnerung_versand",
+  {
+    id: serial("id").primaryKey(),
+    /** pruefung | abgabe | lehrkraft | admin */
+    art: text("art").notNull(),
+    /** id der Prüfung bzw. des Aufgabenblatts */
+    bezugId: integer("bezug_id").notNull(),
+    /** Empfänger (bei admin: leer) */
+    userId: text("user_id").notNull().default(""),
+    /** Stufe, z. B. "7" (Tage vorher) */
+    stufe: text("stufe").notNull(),
+    gesendetAm: zeit("gesendet_am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("erinnerung_versand_idx").on(t.art, t.bezugId, t.userId, t.stufe)],
+);
+
+/** Erinnerungen, die eine Person abbestellt hat (pruefung | abgabe | lehrkraft) */
+export const mailAbmeldung = pgTable(
+  "mail_abmeldung",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    art: text("art").notNull(),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.art] })],
+);
+
 export const authSchema = { user, session, account, verification, rateLimit };

@@ -9,7 +9,9 @@ import MailListe from "./MailListe";
 import MailZugangFormular from "./MailZugangFormular";
 import { betreiberLesen, fehlendeAngaben, HOSTING_VORSCHLAG, kiAnbieterLesen } from "@/lib/rechtliches";
 import { KI_MODELLE, tutorEinstellungenLesen } from "@/lib/tutor";
+import ErinnerungenFormular from "./ErinnerungenFormular";
 import KiFormular from "./KiFormular";
+import { ERINNERUNG_ARTEN, erinnerungEinstellungenLesen, type ErinnerungArt } from "@/lib/erinnerungen";
 
 const BEREICHE = [
   { id: "registrierung", name: "Registrierung" },
@@ -41,6 +43,7 @@ export default async function EinstellungenSeite() {
     letzteMails(25),
   ]);
   const tutorEinstellungen = await tutorEinstellungenLesen();
+  const erinnerungen = await erinnerungEinstellungenLesen();
 
   return (
     <div className="stapel">
@@ -105,6 +108,10 @@ export default async function EinstellungenSeite() {
           eingerichtet={mailAn}
           empfaenger={mail.empfaenger}
           ereignisse={(Object.keys(EREIGNISSE) as Ereignis[]).map((n) => ({ name: n, text: EREIGNISSE[n].name, hilfe: EREIGNISSE[n].hilfe, an: mail.ereignisse[n] }))}
+        />
+        <ErinnerungenFormular
+          eingerichtet={mailAn}
+          arten={(Object.keys(ERINNERUNG_ARTEN) as ErinnerungArt[]).map((a) => ({ art: a, ...ERINNERUNG_ARTEN[a], an: erinnerungen[a] }))}
         />
         <h3>Zuletzt verschickt</h3>
         <MailListe

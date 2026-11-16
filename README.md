@@ -133,6 +133,8 @@ SacreLernen/
 | `fach_info`, `stoff_thema` | Im Browser angelegte Fächer und Themen (Baukasten) |
 | `stoff_seite`, `stoff_seite_version` | Lernseiten aus Bausteinen (JSON) und ihre früheren Fassungen (die letzten 30) |
 | `material` | Material der Lehrkräfte: Dateien, Videos, YouTube/Vimeo-Links, ausgelesener Text für die KI (Dateien unter `uploads/material`) |
+| `erinnerung_versand` | Welche Erinnerungs-Mail an wen ging (damit keine doppelt kommt), 60 Tage |
+| `mail_abmeldung` | Erinnerungen, die jemand unter „Mein Konto“ abbestellt hat |
 | `ki_auftrag`, `ki_nutzung` | KI-Seitenbau: Aufträge (30 Tage) und Kosten pro Anfrage (für das Monatsbudget, 13 Monate) |
 
 ---
@@ -373,6 +375,21 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 - Seiten aus dem Ordner `inhalte/` (siehe [NEUES-THEMA.md](NEUES-THEMA.md)) funktionieren weiter; zu solchen Themen kann
   man im Baukasten zusätzliche Seiten bauen.
 - Läuft nginx statt Caddy davor: für Videos einmal `sudo bash scripts/nginx-upload-groesse.sh` (Upload-Grenze 210 MB).
+
+## Termine und Erinnerungen
+
+- *Unterricht → Termine* (`/unterricht/termine`): alle kommenden Prüfungen der eigenen Kurse mit dem Stand des Stoffs.
+- **Schularbeitsplan einlesen:** Foto, PDF (z. B. Export aus WebUntis), Excel oder Text hochladen → die KI liest die
+  Termine aus → Vorschau mit Kurs-Vorschlag (Klasse + Fach, auch Kürzel wie „M“, „E“, „GSK“) → übernehmen.
+  Schon eingetragene Termine werden erkannt. Zählt zum KI-Budget der Lehrkraft.
+- **Erinnerungen per Mail** (zwischen 7 und 20 Uhr, jede nur einmal):
+  - Schüler: 7, 3 und 1 Tag vor einer Prüfung ihres Kurses, mit dem Stoff
+  - Schüler: 1 Tag vor dem Ende einer Abgabefrist, wenn noch nicht genug abgehakt ist
+  - Lehrkräfte: 14 und 7 Tage vor einer Prüfung, mit dem Stand des Stoffs („Stoff fehlt“ bzw. „bereit“)
+  - Admin: 14 und 7 Tage vorher, wenn zu einer Prüfung noch Stoff oder Seiten fehlen
+- Ein- und ausschalten: *Admin → Einstellungen → E-Mail → Erinnerungen* (dort auch „Fällige jetzt verschicken“).
+  Jede Person kann sie unter *Mein Konto → Erinnerungen* abbestellen.
+- Ein Takt im Server (`instrumentation.ts` → `/api/zeitplan`) prüft alle 5 Minuten – auch wenn niemand die Seite benutzt.
 
 ## Einladungslinks
 

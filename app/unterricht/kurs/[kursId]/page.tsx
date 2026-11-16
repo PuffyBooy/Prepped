@@ -105,7 +105,10 @@ export default async function KursSeite({ params }: Props) {
           <span className="tag">3</span>
           <h2>Prüfungen</h2>
         </header>
-        <p className="leise klein">Schularbeiten, Tests, Wiederholungen dieses Kurses. Die Schüler sehen sie auf ihrer Startseite mit dem Stoff als Checkliste.</p>
+        <p className="leise klein">
+          Schularbeiten, Tests, Wiederholungen dieses Kurses. Die Schüler sehen sie auf ihrer Startseite mit dem Stoff als Checkliste und werden 7, 3 und 1
+          Tag vorher per Mail erinnert. Ganzen Schularbeitsplan einlesen: <Link href="/unterricht/termine">Termine</Link>.
+        </p>
         <KursPruefungen
           kursId={k.id}
           arten={ARTEN}

@@ -11,6 +11,7 @@ import { mailEmailGeaendert } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
 import { versuchErlaubt } from "@/lib/versuchsbremse";
 import { kiEinwilligungErteilen, kiEinwilligungWiderrufen } from "@/lib/einwilligung";
+import { abmeldungSetzen, ERINNERUNG_ARTEN, type ErinnerungArt } from "@/lib/erinnerungen";
 import { kontoLoeschen } from "@/lib/meine-daten";
 import { nutzerPflicht } from "@/lib/session";
 
@@ -79,4 +80,12 @@ export async function bestaetigungNochmal(): Promise<{ ok: boolean; text: string
   if (!(await mailBereit())) return { ok: false, text: "Der E-Mail-Versand ist gerade nicht eingerichtet. Sag dem Admin Bescheid." };
   await auth.api.sendVerificationEmail({ body: { email: ich.email } });
   return { ok: true, text: `Mail an ${ich.email} ist unterwegs.` };
+}
+
+/** Erinnerungs-Mails ab- oder wieder anbestellen */
+export async function erinnerungSetzen(art: string, an: boolean) {
+  const ich = await nutzerPflicht();
+  if (!(art in ERINNERUNG_ARTEN)) return;
+  await abmeldungSetzen(ich.id, art as ErinnerungArt, !an);
+  revalidatePath("/konto");
 }

@@ -1079,3 +1079,8 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 .dreher { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: drehen 0.9s linear infinite; flex: none; }
 @keyframes drehen { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .dreher { animation-duration: 3s; } }
+.termine-tabelle td { vertical-align: top; }
+.termine-tabelle input[type="date"] { min-width: 140px; }
+.termine-tabelle select { min-width: 150px; }
+.termine-tabelle tr.leise input, .termine-tabelle tr.leise select { opacity: 0.6; }
+.termine-tabelle input:not([type]) { min-width: 170px; }

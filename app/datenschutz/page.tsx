@@ -123,6 +123,12 @@ export default async function DatenschutzSeite() {
                 <td>bis das Blatt oder die Klasse gelöscht wird, du aus der Klasse genommen wirst oder dein Konto löschst</td>
               </tr>
               <tr>
+                <td>Welche Erinnerungs-Mail an dich ging (Art, Prüfung bzw. Blatt, Zeitpunkt) und welche du abbestellt hast</td>
+                <td>keine Erinnerung doppelt schicken, deine Wahl beachten</td>
+                <td>Art. 6 Abs. 1 lit. b bzw. f DSGVO</td>
+                <td>Versand 60 Tage, Abbestellung bis du sie änderst oder dein Konto löschst</td>
+              </tr>
+              <tr>
                 <td>Einladungen: E-Mail-Adresse der eingeladenen Person (falls die Einladung per Mail verschickt wird), Rolle, Klasse, Gültigkeit</td>
                 <td>Einladungslink zuschicken, sehen, ob er genutzt wurde</td>
                 <td>Art. 6 Abs. 1 lit. b bzw. f DSGVO</td>
@@ -148,7 +154,7 @@ export default async function DatenschutzSeite() {
               </tr>
               <tr>
                 <td>E-Mails, die Prepped an dich schickt (Empfänger, Betreff, Inhalt, Zeitpunkt, ob zugestellt)</td>
-                <td>Willkommen, Bestätigung, Passwort vergessen, Hinweise zu deinem Account, Einladungen</td>
+                <td>Willkommen, Bestätigung, Passwort vergessen, Hinweise zu deinem Account, Einladungen, Erinnerungen an Prüfungen und Abgaben (abbestellbar unter „Mein Konto“)</td>
                 <td>Art. 6 Abs. 1 lit. b DSGVO</td>
                 <td>30 Tage</td>
               </tr>

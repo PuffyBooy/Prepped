@@ -54,6 +54,13 @@ die Vorschläge gelten:
 - Einreichungen: Schüler-Uploads gehen an die Lehrkraft des Kurses, annehmen (→ Material) oder ablehnen, Mails an beide.
 - Offen für später: GoodNotes-Dateien direkt lesen (jetzt: als PDF exportieren), Bunny Stream für Videos, Seiten-Vorlagen.
 
+## Block 3 – Termine & Erinnerungen ✅ (gebaut)
+- Schularbeitsplan einlesen (Foto, PDF/WebUntis-Export, Excel, Text) → KI → Vorschau mit Kurs-Vorschlag → Prüfungen.
+- Termine-Seite für Lehrkräfte mit Stand des Stoffs pro Prüfung.
+- Erinnerungen: Schüler 7/3/1 Tage vor Prüfungen und 1 Tag vor Abgabefristen, Lehrkräfte 14/7 Tage (mit Stoff-Stand),
+  Admin bei fehlendem Stoff; Schalter im Admin, Abbestellen im Konto; Takt im Server alle 5 Minuten.
+- Offen für später: direkte WebUntis-Anbindung (braucht Zugang der Schule), Kalender-Abo (iCal) für Handys.
+
 ## Etappe 2 – Navigation neu
 - Obere Leiste: Heute · Meine Fächer (Kurse) · Abgaben · Prüfungen · Tutor; für Lehrkräfte „Unterricht“, für den Admin „Admin“.
 - Kurs-Seiten mit Unterleiste (Stoff · Abgaben · Prüfungen · Fragen), am Handy Leiste unten.
