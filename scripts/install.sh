@@ -182,6 +182,11 @@ ENV
   echo ".env wurde angelegt (nur für dich lesbar)."
 fi
 
+# ---------------------------------------------------------------------
+echo
+echo "==> Server absichern (Sicherheitsupdates, fail2ban)"
+bash "$PROJEKT/scripts/haerten.sh"
+
 echo
 echo "Fertig! Nächste Schritte:"
 echo "  1. Prüfen, dass die Domain auf die IP dieses Servers zeigt:  getent hosts <deine-domain>"
@@ -195,4 +200,5 @@ else
   echo "  3. Seite starten:            bash scripts/deploy.sh"
   echo "  4. Admin-Account anlegen:    bash scripts/create-admin.sh"
 fi
-echo "  Danach: tägliches Backup einrichten (README, Abschnitt Backup)"
+echo "  Danach: tägliches Backup einrichten und vom Heimserver abholen lassen (README, Abschnitt Backup)"
+echo "  Und: BETREIBER_NAME, BETREIBER_ADRESSE, BETREIBER_EMAIL, HOSTING_ANBIETER in die .env (Impressum/Datenschutz)"

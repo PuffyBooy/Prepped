@@ -11,7 +11,16 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { pruefung, themaSichtbarkeit, wunsch } from "@/lib/db/schema";
-import { bonusHeuteGeben, eigenesLimitSetzen, klassenCodeSetzen, tageslimitSetzen } from "@/lib/einstellungen";
+import { datenAufraeumen } from "@/lib/aufraeumen";
+import {
+  bonusHeuteGeben,
+  CHAT_AUFBEWAHRUNG_MAX,
+  CHAT_AUFBEWAHRUNG_MIN,
+  chatAufbewahrungSetzen,
+  eigenesLimitSetzen,
+  klassenCodeSetzen,
+  tageslimitSetzen,
+} from "@/lib/einstellungen";
 import { faecherLesen } from "@/lib/inhalte";
 import { pruefungSchema } from "@/lib/pruefungen";
 import { adminPflicht } from "@/lib/session";
@@ -107,6 +116,17 @@ export async function tageslimitSpeichern(_vorher: Ergebnis | null, formular: Fo
   await tageslimitSetzen(geprueft.data);
   revalidatePath("/admin/einstellungen");
   return { ok: true, text: `Tageslimit ist jetzt ${geprueft.data} Fragen pro Person.` };
+}
+
+/** Löschfrist der Tutor-Chats; alte Gespräche werden gleich danach gelöscht. */
+export async function chatAufbewahrungSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await adminPflicht();
+  const geprueft = z.coerce.number().int().min(CHAT_AUFBEWAHRUNG_MIN).max(CHAT_AUFBEWAHRUNG_MAX).safeParse(formular.get("chattage"));
+  if (!geprueft.success) return { ok: false, text: `Bitte eine ganze Zahl von ${CHAT_AUFBEWAHRUNG_MIN} bis ${CHAT_AUFBEWAHRUNG_MAX} eingeben.` };
+  await chatAufbewahrungSetzen(geprueft.data);
+  await datenAufraeumen();
+  revalidatePath("/admin/einstellungen");
+  return { ok: true, text: `Tutor-Chats werden jetzt ${geprueft.data} Tage nach der letzten Nachricht gelöscht.` };
 }
 
 /** Eigenes Tutor-Tageslimit für eine Person (null = Klassen-Standard). */

@@ -36,6 +36,13 @@
       "when": 1794351498151,
       "tag": "0004_tutor_freischaltung",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794836248852,
+      "tag": "0005_ki_einwilligung",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,101 @@
+import "server-only";
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { eq, inArray } from "drizzle-orm";
+import { db } from "@/lib/db";
+import {
+  kiEinwilligung,
+  lehrerFrage,
+  mitschrift,
+  seitenaufruf,
+  session,
+  tutorChat,
+  tutorFrage,
+  tutorFreischaltung,
+  tutorNachricht,
+  user,
+  wunsch,
+  wunschStimme,
+} from "@/lib/db/schema";
+import { UPLOAD_ORDNER } from "@/lib/mitschriften";
+
+/** Alles, was am Server über eine Person gespeichert ist (Art. 15 und 20 DSGVO). Passwort-Hashes sind nicht dabei. */
+export async function meineDatenSammeln(userId: string) {
+  const [konto] = await db
+    .select({
+      benutzername: user.username,
+      anzeigename: user.displayUsername,
+      rolle: user.role,
+      registriertAm: user.createdAt,
+      letzterLogin: user.lastLoginAt,
+      gesperrt: user.banned,
+    })
+    .from(user)
+    .where(eq(user.id, userId));
+
+  const chats = await db.select().from(tutorChat).where(eq(tutorChat.userId, userId));
+  const nachrichten = chats.length
+    ? await db.select().from(tutorNachricht).where(inArray(tutorNachricht.chatId, chats.map((c) => c.id)))
+    : [];
+
+  return {
+    erstellt: new Date().toISOString(),
+    hinweis: "Lernfortschritt, Lernkarten und Merkzettel liegen nur in deinem Browser und sind hier nicht enthalten.",
+    konto,
+    sitzungen: (await db.select().from(session).where(eq(session.userId, userId))).map((s) => ({
+      erstellt: s.createdAt,
+      laeuftAb: s.expiresAt,
+      ipAdresse: s.ipAddress,
+      browser: s.userAgent,
+    })),
+    kiEinwilligung: (await db.select().from(kiEinwilligung).where(eq(kiEinwilligung.userId, userId)))[0] ?? null,
+    tutorFreischaltung: (await db.select().from(tutorFreischaltung).where(eq(tutorFreischaltung.userId, userId)))[0] ?? null,
+    tutorChats: chats.map((c) => ({
+      titel: c.titel,
+      bereich: c.bereich,
+      erstellt: c.erstelltAm,
+      nachrichten: nachrichten
+        .filter((n) => n.chatId === c.id)
+        .map((n) => ({ rolle: n.rolle, text: n.text, mitFoto: n.mitFoto, zeit: n.erstelltAm })),
+    })),
+    tutorFragen: (await db.select().from(tutorFrage).where(eq(tutorFrage.userId, userId))).map((f) => ({
+      tag: f.tag,
+      bereich: f.themaId,
+      inputTokens: f.inputTokens,
+      outputTokens: f.outputTokens,
+    })),
+    seitenaufrufe: (await db.select().from(seitenaufruf).where(eq(seitenaufruf.userId, userId))).map((a) => ({
+      bereich: a.themaId,
+      zeit: a.erstelltAm,
+    })),
+    wuensche: await db.select().from(wunsch).where(eq(wunsch.userId, userId)),
+    wunschStimmen: await db.select().from(wunschStimme).where(eq(wunschStimme.userId, userId)),
+    fragenAnLehrkraft: await db.select().from(lehrerFrage).where(eq(lehrerFrage.userId, userId)),
+    mitschriften: (await db.select().from(mitschrift).where(eq(mitschrift.userId, userId))).map((m) => ({
+      dateiname: m.dateiname,
+      fach: m.fach,
+      thema: m.thema,
+      notiz: m.notiz,
+      groesse: m.groesse,
+      hochgeladen: m.erstelltAm,
+    })),
+  };
+}
+
+/**
+ * Konto vollständig löschen (Art. 17 DSGVO): eigene Wünsche, Fragen und Mitschriften (samt Dateien) weg,
+ * dann der Account selbst – Sitzungen, Chats, Stimmen usw. gehen per „cascade“ mit.
+ * Seitenaufrufe und gezählte Tutor-Fragen bleiben nur ohne Personenbezug für die Statistik.
+ */
+export async function kontoLoeschen(userId: string) {
+  const dateien = await db.select({ datei: mitschrift.datei }).from(mitschrift).where(eq(mitschrift.userId, userId));
+  await db.transaction(async (tx) => {
+    await tx.delete(mitschrift).where(eq(mitschrift.userId, userId));
+    await tx.delete(lehrerFrage).where(eq(lehrerFrage.userId, userId));
+    await tx.delete(wunsch).where(eq(wunsch.userId, userId));
+    await tx.update(seitenaufruf).set({ userId: null }).where(eq(seitenaufruf.userId, userId));
+    await tx.update(tutorFrage).set({ userId: null }).where(eq(tutorFrage.userId, userId));
+    await tx.delete(user).where(eq(user.id, userId));
+  });
+  for (const d of dateien) await fs.rm(path.join(UPLOAD_ORDNER, path.basename(d.datei)), { force: true });
+}

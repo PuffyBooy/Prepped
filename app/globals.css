@@ -716,3 +716,30 @@ input[type="file"].eingabe { padding: 8px; }
   .prep-liste li, .prep-kopf, .prep-fuss { padding-left: 16px; padding-right: 16px; }
   .prep-balken { width: 100px; }
 }
+
+/* ---------- Rechtliches: Datenschutz, Impressum, Fußzeile ---------- */
+.rechtstext { max-width: 860px; }
+.rechtstext ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.rechtstext table { min-width: 640px; }
+.rechtstext td { vertical-align: top; font-size: 14.5px; }
+.merke-kasten { background: var(--accent-soft); border-color: transparent; }
+.fusszeile {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+.fusszeile nav { display: flex; gap: 16px; }
+.fusszeile a { color: var(--muted); }
+.fusszeile a:hover { color: var(--ink); }
+/* Auf den Lernseiten (Rahmen über die ganze Höhe) keine Fußzeile – dort stören sie nur */
+body:has(.thema-layout) .fusszeile { display: none; }
+.tutor-einwilligung { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: var(--accent-soft); }
+.tutor-einwilligung p { max-width: none; }
+.tutor-einwilligung .knopf { justify-self: start; }

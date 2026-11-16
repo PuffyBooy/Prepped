@@ -1,0 +1,242 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { chatAufbewahrungLesen } from "@/lib/einstellungen";
+import { betreiberLesen, DATENSCHUTZ_STAND, kiAnbieterLesen, PLATZHALTER } from "@/lib/rechtliches";
+import { datumKurz } from "@/lib/zeit";
+
+export const metadata: Metadata = { title: "Datenschutz" };
+
+/**
+ * Datenschutzerklärung (Art. 13 DSGVO). Öffentlich, also auch ohne Login lesbar.
+ * Werte wie Löschfristen kommen direkt aus der Konfiguration, damit Text und Wirklichkeit gleich bleiben.
+ */
+export default async function DatenschutzSeite() {
+  const b = betreiberLesen();
+  const ki = kiAnbieterLesen();
+  const chatTage = await chatAufbewahrungLesen();
+
+  return (
+    <main className="seite rechtstext">
+      <header className="stapel" style={{ gap: 8 }}>
+        <span className="tag">Datenschutz</span>
+        <h1>Datenschutzerklärung</h1>
+        <p className="lead">Welche Daten Prepped speichert, wofür, wie lange, und welche Rechte du hast. In einfacher Sprache.</p>
+        <p className="leise klein">Stand: {datumKurz(DATENSCHUTZ_STAND)}</p>
+      </header>
+
+      <section className="panel merke-kasten">
+        <h2>Kurz gesagt</h2>
+        <ul>
+          <li>Wir speichern nur, was die Lernseite zum Funktionieren braucht. Keine Werbung, kein Tracking, keine Analyse-Dienste, keine Daten an Google.</li>
+          <li>Dein Lernfortschritt (Lernkarten, abgehakte Punkte, Übungen) bleibt <b>nur in deinem Browser</b> und kommt nicht auf den Server.</li>
+          <li>
+            Wenn du den <b>KI-Tutor</b> fragst, geht deine Frage an {ki.name}.
+            {ki.usa ? " Dafür fragen wir dich vorher um deine Einwilligung." : ""} Schreib dort keine Namen oder persönlichen Daten hinein.
+          </li>
+          <li>Tutor-Gespräche werden nach {chatTage} Tagen ohne neue Nachricht automatisch gelöscht. Du kannst sie jederzeit selbst löschen.</li>
+          <li>Unter „Mein Konto“ kannst du alle deine Daten herunterladen und dein Konto löschen.</li>
+        </ul>
+      </section>
+
+      <section className="stapel">
+        <h2>1. Wer ist verantwortlich?</h2>
+        <p>
+          <b>{b.name ?? PLATZHALTER}</b>
+          {b.beschreibung ? ` (${b.beschreibung})` : ""}
+          <br />
+          {b.adresse ?? PLATZHALTER}
+          <br />
+          E-Mail: <span className="mono">{b.email ?? PLATZHALTER}</span>
+        </p>
+        <p className="leise klein">
+          Für alle Fragen zum Datenschutz und um deine Rechte geltend zu machen, schreib an diese Adresse. Ein Datenschutzbeauftragter ist nicht
+          bestellt.
+        </p>
+      </section>
+
+      <section className="stapel">
+        <h2>2. Welche Daten, wofür und wie lange?</h2>
+        <div className="tabelle-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Daten</th>
+                <th>Wofür</th>
+                <th>Rechtsgrundlage</th>
+                <th>Wie lange</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Konto: Benutzername, Anzeigename, Passwort (nur als sicherer Hash), Rolle, Zeitpunkt der Registrierung und des letzten Logins</td>
+                <td>Anmelden, Lernseite nutzen</td>
+                <td>Art. 6 Abs. 1 lit. b DSGVO (Nutzung der Lernseite)</td>
+                <td>bis du das Konto löschst oder es gelöscht wird</td>
+              </tr>
+              <tr>
+                <td>Login-Sitzung: Sitzungs-Cookie, IP-Adresse und Browser-Kennung der Sitzung</td>
+                <td>eingeloggt bleiben, Missbrauch erkennen</td>
+                <td>Art. 6 Abs. 1 lit. b und f DSGVO (Sicherheit)</td>
+                <td>bis zum Abmelden, höchstens 30 Tage</td>
+              </tr>
+              <tr>
+                <td>Fehlgeschlagene Anmeldeversuche (Benutzername, IP-Adresse)</td>
+                <td>Schutz gegen Passwort-Raten</td>
+                <td>Art. 6 Abs. 1 lit. f DSGVO</td>
+                <td>nur im Arbeitsspeicher, wenige Minuten</td>
+              </tr>
+              <tr>
+                <td>Fragen an den KI-Tutor und die Antworten, Titel des Gesprächs, Vermerk „mit Foto“ (Fotos selbst werden nicht gespeichert)</td>
+                <td>Gespräche später weiterlesen</td>
+                <td>Art. 6 Abs. 1 lit. a DSGVO (Einwilligung)</td>
+                <td>{chatTage} Tage nach der letzten Nachricht, oder bis du sie löschst</td>
+              </tr>
+              <tr>
+                <td>Anzahl der Tutor-Fragen pro Tag (mit Tokenverbrauch)</td>
+                <td>Tageslimit, Kosten im Blick behalten</td>
+                <td>Art. 6 Abs. 1 lit. f DSGVO</td>
+                <td>mit Personenbezug 30 Tage, danach nur noch ohne Personenbezug</td>
+              </tr>
+              <tr>
+                <td>Seitenaufrufe (welcher Lernbereich wann geöffnet wurde)</td>
+                <td>sehen, welche Inhalte genutzt werden</td>
+                <td>Art. 6 Abs. 1 lit. f DSGVO</td>
+                <td>mit Personenbezug 30 Tage, danach nur noch ohne Personenbezug</td>
+              </tr>
+              <tr>
+                <td>Was du selbst einträgst: Wünsche, Fragen an die Lehrkraft, hochgeladene Mitschriften (Dateien)</td>
+                <td>Stoff wünschen, Fragen stellen, Mitschriften teilen</td>
+                <td>Art. 6 Abs. 1 lit. b DSGVO</td>
+                <td>bis sie erledigt und gelöscht werden oder du dein Konto löschst</td>
+              </tr>
+              <tr>
+                <td>Einwilligung in den KI-Tutor (Zeitpunkt, Fassung)</td>
+                <td>nachweisen, dass du eingewilligt hast</td>
+                <td>Art. 6 Abs. 1 lit. c DSGVO i. V. m. Art. 7 Abs. 1 DSGVO</td>
+                <td>bis zum Widerruf bzw. zur Kontolöschung</td>
+              </tr>
+              <tr>
+                <td>Sicherungskopien (Backups) aller oben genannten Daten</td>
+                <td>Wiederherstellung nach einem Fehler</td>
+                <td>Art. 6 Abs. 1 lit. f DSGVO</td>
+                <td>14 Tage</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="leise klein">
+          Wer was sieht: Deine Tutor-Gespräche siehst nur du, auch der Admin nicht. Der Admin sieht Benutzernamen, Login-Zeitpunkte, die Zahl der
+          Seitenaufrufe und Tutor-Fragen, Wünsche, Fragen an die Lehrkraft und hochgeladene Mitschriften.
+        </p>
+      </section>
+
+      <section className="stapel">
+        <h2>3. KI-Tutor{ki.usa ? " und Übermittlung in die USA" : ""}</h2>
+        <p>
+          Der Tutor ist eine künstliche Intelligenz, kein Mensch. Wenn du ihm eine Frage stellst, werden deine Frage, der bisherige Verlauf des
+          Gesprächs, ein mitgeschicktes Foto und der Text des Lernbereichs an <b>{ki.name}</b> geschickt. Dein Benutzername und dein Name werden
+          nicht mitgeschickt.
+        </p>
+        {ki.usa ? (
+          <p>
+            Anthropic sitzt in den <b>USA</b>. Die Übermittlung ist durch die EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO) im
+            Auftragsverarbeitungsvertrag von Anthropic abgesichert. Trotzdem können US-Behörden unter Umständen auf Daten zugreifen, und du hast dort
+            nicht dieselben Rechtsschutzmöglichkeiten wie in der EU. Deshalb nutzen wir den Tutor nur mit deiner <b>Einwilligung</b>, die du vor
+            der ersten Frage gibst und jederzeit unter „Mein Konto“ widerrufen kannst. Ohne Einwilligung funktioniert alles andere ganz normal.
+          </p>
+        ) : (
+          <p>Die Verarbeitung findet in Rechenzentren in der EU statt.</p>
+        )}
+        <p>
+          Laut Anthropic werden Anfragen über die Programmierschnittstelle <b>nicht zum Trainieren</b> der KI verwendet und nach spätestens 30
+          Tagen gelöscht; nur bei Verstößen gegen die Nutzungsregeln (z. B. Missbrauch) können sie länger aufbewahrt werden. Antworten der KI
+          können falsch sein. Sie bewertet dich nicht und vergibt keine Noten.
+        </p>
+      </section>
+
+      <section className="stapel">
+        <h2>4. Cookies und Speicher im Browser</h2>
+        <p>Prepped verwendet nur Cookies, die für die Seite technisch nötig sind. Dafür braucht es keine Einwilligung (§ 165 Abs. 3 TKG 2021):</p>
+        <ul>
+          <li>
+            <b>Sitzungs-Cookie</b> (<span className="mono">better-auth.session_token</span>): hält dich eingeloggt, höchstens 30 Tage.
+          </li>
+          <li>
+            <b>Farbmodus</b> (<span className="mono">farbmodus</span>): merkt sich hell/dunkel, falls du es umstellst.
+          </li>
+        </ul>
+        <p>
+          Dein Lernfortschritt, Merkzettel und Einstellungen der Lernseiten liegen im <b>Speicher deines Browsers</b> (localStorage) und werden
+          nicht an uns geschickt. Du löschst sie, indem du die Website-Daten im Browser löschst.
+        </p>
+        <p>Es gibt keine Werbe-, Statistik- oder Tracking-Cookies und keine eingebundenen Dienste von Dritten. Schriften und Formeln kommen von unserem eigenen Server.</p>
+      </section>
+
+      <section className="stapel">
+        <h2>5. Wer verarbeitet Daten in unserem Auftrag?</h2>
+        <ul>
+          <li>
+            <b>Server (Hosting):</b> {b.hosting ?? PLATZHALTER}
+          </li>
+          <li>
+            <b>KI-Tutor:</b> {ki.name}
+          </li>
+        </ul>
+        <p>Mit beiden bestehen Verträge zur Auftragsverarbeitung (Art. 28 DSGVO). Andere Empfänger gibt es nicht; wir verkaufen keine Daten.</p>
+      </section>
+
+      <section className="stapel">
+        <h2>6. Sicherheit</h2>
+        <p>
+          Verbindung nur verschlüsselt (HTTPS), Passwörter nur als Argon2-Hash, Schutz gegen Passwort-Raten, Datenbank nicht aus dem Internet
+          erreichbar, automatische Sicherheitsupdates, regelmäßige Backups.
+        </p>
+      </section>
+
+      <section className="stapel">
+        <h2>7. Deine Rechte</h2>
+        <p>Du hast das Recht auf:</p>
+        <ul>
+          <li>
+            <b>Auskunft</b> und eine <b>Kopie</b> deiner Daten. Am schnellsten über <Link href="/konto">Mein Konto</Link> → „Meine Daten
+            herunterladen“.
+          </li>
+          <li>
+            <b>Löschung</b>: <Link href="/konto">Mein Konto</Link> → „Konto löschen“. Tutor-Gespräche kannst du auch einzeln löschen.
+          </li>
+          <li>
+            <b>Berichtigung</b>, <b>Einschränkung</b> der Verarbeitung, <b>Datenübertragbarkeit</b> und <b>Widerspruch</b> gegen Verarbeitungen
+            nach Art. 6 Abs. 1 lit. f DSGVO.
+          </li>
+          <li>
+            <b>Widerruf</b> deiner Einwilligung in den KI-Tutor, jederzeit unter <Link href="/konto">Mein Konto</Link>. Was bis dahin passiert ist,
+            bleibt rechtmäßig.
+          </li>
+        </ul>
+        <p>
+          Wenn du meinst, dass wir deine Daten nicht richtig verarbeiten, kannst du dich bei der <b>Österreichischen Datenschutzbehörde</b>{" "}
+          beschweren: Barichgasse 40–42, 1030 Wien, <span className="mono">dsb@dsb.gv.at</span>, www.dsb.gv.at.
+        </p>
+      </section>
+
+      <section className="stapel">
+        <h2>8. Kinder und Jugendliche</h2>
+        <p>
+          In Österreich darf man ab 14 Jahren selbst in die Datenverarbeitung einwilligen (§ 4 Abs. 4 DSG). Wenn du jünger bist, brauchen wir für
+          den KI-Tutor die Einwilligung deiner Eltern. Bitte nutze den Tutor dann erst, wenn sie zugestimmt haben.
+        </p>
+      </section>
+
+      <section className="stapel">
+        <h2>9. Änderungen</h2>
+        <p>
+          Wenn sich etwas Wesentliches ändert, zum Beispiel der KI-Anbieter, passen wir diese Seite an. Betrifft die Änderung den KI-Tutor, fragen
+          wir dich vor der nächsten Frage erneut um deine Einwilligung.
+        </p>
+        <p className="leise klein">
+          Siehe auch: <Link href="/impressum">Impressum</Link>
+        </p>
+      </section>
+    </main>
+  );
+}

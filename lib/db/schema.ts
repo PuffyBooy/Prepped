@@ -181,6 +181,19 @@ export const tutorFreischaltung = pgTable("tutor_freischaltung", {
   aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
 });
 
+/**
+ * Einwilligung in den KI-Tutor (Übermittlung der Fragen an den KI-Anbieter, derzeit in den USA).
+ * Ohne Eintrag (oder mit älterer Version) fragt der Tutor vor der ersten Frage nach.
+ * Widerruf = Eintrag löschen (unter „Mein Konto“).
+ */
+export const kiEinwilligung = pgTable("ki_einwilligung", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  version: text("version").notNull(),
+  erteiltAm: zeit("erteilt_am").notNull().defaultNow(),
+});
+
 /** Fehlgeschlagene Logins pro Benutzername (zusätzlicher Schutz gegen Passwort-Raten). */
 export const loginFehlversuch = pgTable(
   "login_fehlversuch",
@@ -250,7 +263,7 @@ export const wunschStimme = pgTable(
 
 /**
  * Gespeicherte Tutor-Gespräche. Jede Person sieht nur ihre eigenen (auch der Admin sieht fremde nicht).
- * Werden nach 6 Monaten ohne neue Nachricht automatisch gelöscht, und mit dem Account sowieso.
+ * Werden nach der im Admin eingestellten Frist ohne neue Nachricht automatisch gelöscht (lib/aufraeumen.ts), und mit dem Account sowieso.
  * bereich = "fach/thema/bereich", wo das Gespräch begonnen hat.
  */
 export const tutorChat = pgTable(

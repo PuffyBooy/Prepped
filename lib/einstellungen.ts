@@ -11,9 +11,14 @@ import { heuteInWien } from "@/lib/zeit";
 const SCHLUESSEL = {
   klassenCode: "klassen_code",
   tutorTageslimit: "tutor_tageslimit",
+  chatAufbewahrung: "chat_aufbewahrung_tage",
 } as const;
 
 export const STANDARD_TAGESLIMIT = 20;
+/** Tutor-Gespräche werden nach so vielen Tagen ohne neue Nachricht gelöscht (im Admin änderbar). */
+export const STANDARD_CHAT_AUFBEWAHRUNG = 90;
+export const CHAT_AUFBEWAHRUNG_MIN = 1;
+export const CHAT_AUFBEWAHRUNG_MAX = 365;
 
 async function lesen(schluessel: string): Promise<string | null> {
   const zeile = await db.query.einstellung.findFirst({ where: eq(einstellung.schluessel, schluessel) });
@@ -84,4 +89,16 @@ export async function bonusHeuteGeben(userId: string, anzahl: number) {
     .values({ userId, bonus: neu, bonusTag: heute })
     .onConflictDoUpdate({ target: tutorFreischaltung.userId, set: { bonus: neu, bonusTag: heute, aktualisiertAm: new Date() } });
   return neu;
+}
+
+/* ---------- Löschfrist der Tutor-Chats ---------- */
+
+export async function chatAufbewahrungLesen(): Promise<number> {
+  const wert = await lesen(SCHLUESSEL.chatAufbewahrung);
+  const zahl = wert === null ? NaN : Number.parseInt(wert, 10);
+  return Number.isFinite(zahl) && zahl >= CHAT_AUFBEWAHRUNG_MIN && zahl <= CHAT_AUFBEWAHRUNG_MAX ? zahl : STANDARD_CHAT_AUFBEWAHRUNG;
+}
+
+export async function chatAufbewahrungSetzen(tage: number) {
+  await schreiben(SCHLUESSEL.chatAufbewahrung, String(tage));
 }

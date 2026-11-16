@@ -1,6 +1,7 @@
 import Link from "next/link";
 import PrepListe, { type PrepPunkt } from "@/components/PrepListe";
 import PruefungKarte from "@/components/PruefungKarte";
+import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { faecherLesen } from "@/lib/inhalte";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
@@ -12,6 +13,7 @@ import { datumKurz } from "@/lib/zeit";
  */
 export default async function Startseite() {
   const nutzer = await nutzerPflicht();
+  aufraeumenWennFaellig();
   const optionen = { auchUnsichtbare: nutzer.rolle === "admin" };
   const [faecher, alle] = await Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]);
   const { kommend } = aufteilen(alle);
