@@ -48,8 +48,7 @@ export default async function TerminePage() {
         </Link>
         <h1>Termine</h1>
         <p className="lead">
-          Schularbeiten und Tests deiner Kurse. Deine Schüler werden 7, 3 und 1 Tag vorher per Mail erinnert, du 14 und 7 Tage vorher – mit dem Stand
-          des Stoffs.
+          Schularbeiten und Tests deiner Kurse. Erinnerungen gehen automatisch raus.
         </p>
       </header>
 

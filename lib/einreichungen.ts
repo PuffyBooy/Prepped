@@ -16,7 +16,7 @@ import type { AktuellerNutzer } from "@/lib/session";
  * Kurses (und der Admin) prüfen sie: annehmen (→ kommt als Material in die Bibliothek der Lehrkraft) oder ablehnen.
  */
 
-const nameSql = sql<string>`coalesce(${user.displayUsername}, ${user.username}, ${user.name})`;
+const nameSql = sql<string>`coalesce(nullif(trim(${user.vorname} || ' ' || ${user.nachname}), ''), ${user.displayUsername}, ${user.username}, ${user.name})`;
 
 export async function darfEinreichung(ich: AktuellerNutzer, m: { kursId: number | null }) {
   if (ich.rolle === "admin") return true;

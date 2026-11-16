@@ -28,8 +28,7 @@ export default async function MitschriftenSeite() {
       <header className="stapel" style={{ gap: 6 }}>
         <h1>Mitschrift hochladen</h1>
         <p className="lead">
-          Hast du eine gute Mitschrift, ein Arbeitsblatt oder Notizen aus GoodNotes? Lad sie hoch. Daraus werden neue Seiten mit Zusammenfassung,
-          Lernkarten und Beispielen.
+          Gute Mitschrift oder Arbeitsblatt? Lad sie hoch – daraus können Lernseiten werden.
         </p>
         <p className="hinweis">
           Deine Datei geht an die Lehrkraft deines Kurses (oder an den Admin), die Klasse sieht sie nicht. Die Lehrkraft prüft sie und baut daraus

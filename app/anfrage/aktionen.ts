@@ -1,7 +1,8 @@
 "use server";
 import { headers } from "next/headers";
 import { after } from "next/server";
-import { adminBenachrichtigen } from "@/lib/mail";
+import { adminBenachrichtigen, mailEinreihen } from "@/lib/mail";
+import { mailBauen } from "@/lib/mail-vorlagen";
 import { anfrageErlaubt, anfrageSchema, anfrageSpeichern } from "@/lib/anfragen";
 
 export type AnfrageErgebnis = { ok: boolean; text: string } | null;
@@ -37,5 +38,17 @@ export async function anfrageSenden(_vorher: AnfrageErgebnis, formular: FormData
       a.email,
     ),
   );
-  return { ok: true, text: "Danke für deine Anfrage! Wir melden uns per E-Mail, meistens innerhalb weniger Tage." };
+  // Eingangsbestätigung an die anfragende Person
+  after(() =>
+    mailEinreihen(
+      a.email,
+      mailBauen({
+        betreff: "Deine Anfrage bei Prepped",
+        titel: "Anfrage angekommen",
+        absaetze: [`Hallo ${a.name},`, `danke für deine Anfrage für ${a.schule}. Wir melden uns in den nächsten Tagen.`, "Prepped. Be prepared."],
+      }),
+      "anfrage-bestaetigung",
+    ).then(() => undefined),
+  );
+  return { ok: true, text: "Danke! Du bekommst gleich eine Bestätigung per Mail. Wir melden uns in den nächsten Tagen." };
 }

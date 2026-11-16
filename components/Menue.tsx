@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
  * Aufklapp-Menü auf Basis von <details>. Schließt sich automatisch,
  * wenn man woanders hinklickt oder eine neue Seite öffnet.
  */
-export default function Menue({ titel, label, children }: { titel: React.ReactNode; label?: string; children: React.ReactNode }) {
+export default function Menue({ titel, label, klein, children }: { titel: React.ReactNode; label?: string; klein?: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const pfad = usePathname();
 
@@ -36,7 +36,7 @@ export default function Menue({ titel, label, children }: { titel: React.ReactNo
   }, []);
 
   return (
-    <details className="menue" ref={ref}>
+    <details className={klein ? "menue menue-klein" : "menue"} ref={ref}>
       <summary aria-label={label}>{titel}</summary>
       {children}
     </details>

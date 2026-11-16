@@ -744,78 +744,7 @@ body:has(.thema-layout) .fusszeile { display: none; }
 .tutor-einwilligung p { max-width: none; }
 .tutor-einwilligung .knopf { justify-self: start; }
 
-/* ---------- Öffentliche Startseite (Landing) ---------- */
-.lp { --lp-breite: 1180px; }
-.lp-innen { max-width: var(--lp-breite); margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.lp-kopf { position: sticky; top: 0; z-index: 50; background: var(--card); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
-.lp-kopf-innen { display: flex; align-items: center; gap: 12px 24px; min-height: 64px; flex-wrap: wrap; }
-.lp-nav { display: flex; gap: 4px 18px; flex-wrap: wrap; flex: 1; font-size: 15px; font-weight: 500; }
-.lp-nav a { color: var(--muted); text-decoration: none; padding: 8px 0; white-space: nowrap; }
-.lp-nav a:hover { color: var(--ink); }
-.lp-anmelden { margin-left: auto; }
-.lp-knopf { min-height: 48px; padding: 10px 22px; font-size: 16px; }
-.lp-held { display: flex; flex-wrap: wrap; gap: 40px; align-items: center; padding-block: 56px 40px; }
-.lp-held-text { flex: 999 1 520px; min-width: 0; display: grid; gap: 18px; }
-.lp-held h1 { font-size: clamp(40px, 7vw, 76px); line-height: 0.98; letter-spacing: -0.05em; }
-.lp-markiert { background: var(--lime); color: #111111; padding: 0 0.12em; border-radius: 0.12em; box-decoration-break: clone; }
-.lp-held .lead { font-size: clamp(17px, 2.2vw, 20px); max-width: 56ch; }
-.lp-fakten { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--muted); }
-.lp-fakten li::before { content: "✓"; color: var(--ink); font-weight: 800; margin-right: 6px; }
-.lp-vorschau { flex: 1 1 320px; min-width: 0; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px 22px; display: grid; gap: 12px; box-shadow: var(--shadow); }
-.lp-vorschau-kopf { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.lp-vorschau-kopf div { display: grid; }
-.lp-vorschau-kopf b { font-family: var(--f-display); font-size: 18px; }
-.lp-vorschau-kopf span { font-size: 13px; color: var(--muted); }
-.lp-zahl { font-family: var(--f-display); font-weight: 800; font-size: 22px !important; color: var(--ink) !important; font-variant-numeric: tabular-nums; }
-.lp-balken { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
-.lp-balken i { display: block; height: 100%; background: var(--ink); }
-.lp-vorschau ul { list-style: none; margin: 0; padding: 0; display: grid; }
-.lp-vorschau li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
-.lp-vorschau li:last-child { border-bottom: 0; }
-.lp-vorschau li::before { content: ""; width: 18px; height: 18px; flex: none; border: 2px solid var(--ink); border-radius: 5px; }
-.lp-vorschau li.erledigt { color: var(--muted); text-decoration: line-through; }
-.lp-vorschau li.erledigt::before { background: var(--ink); box-shadow: inset 0 0 0 3px var(--card); }
-.lp-vorschau li .prep-chip { margin-left: auto; }
-.lp-vorschau figcaption { font-size: 12px; color: var(--muted); text-align: right; }
-.lp-abschnitt { padding-block: 56px; display: grid; gap: 24px; }
-.lp-abschnitt-kopf { display: grid; gap: 8px; max-width: 640px; }
-.lp-abschnitt-kopf h2 { font-size: clamp(28px, 4.5vw, 42px); letter-spacing: -0.035em; }
-.lp-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
-.lp-karte { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px 22px; display: grid; gap: 8px; align-content: start; }
-.lp-karte h3 { font-size: 19px; }
-.lp-karte p { color: var(--muted); font-size: 15.5px; }
-.lp-band { background: var(--card); border-block: 1px solid var(--line); }
-.lp-schritte { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-.lp-schritte li { display: flex; gap: 14px; align-items: flex-start; }
-.lp-schritte p { color: var(--muted); font-size: 15.5px; }
-.lp-nr { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--ink); color: var(--card); display: grid; place-items: center; font-family: var(--f-display); font-weight: 800; }
-.lp-bald { border: 1px dashed var(--line); border-radius: 20px; padding: 18px 22px; display: grid; gap: 8px; background: var(--paper); }
-.lp-bald ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); font-size: 15.5px; }
-.lp-zwei { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
-.lp-zwei > .lp-abschnitt-kopf { flex: 1 1 300px; }
-.lp-zwei > :last-child { flex: 999 1 420px; min-width: 0; }
-.lp-haken { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 6px 22px; }
-.lp-haken li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.lp-haken li:last-child { border-bottom: 0; }
-.lp-haken li::before { content: "✓"; flex: none; width: 22px; height: 22px; border-radius: 6px; background: var(--lime); color: #111111; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
-.lp-fragen { display: grid; gap: 10px; max-width: 820px; }
-.lp-fragen details { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; }
-.lp-fragen summary { cursor: pointer; font-weight: 600; font-family: var(--f-display); font-size: 17px; }
-.lp-fragen details[open] summary { margin-bottom: 8px; }
-.lp-fragen p { color: var(--muted); }
-.lp-formular { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 22px; display: grid; gap: 14px; }
-.lp-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.lp-breit { grid-column: 1 / -1; }
-.lp-formular .haken { align-items: flex-start; }
-.lp-formular .haken input { margin-top: 3px; flex: none; }
-.lp-formular .knopf { justify-self: start; }
-.lp-danke { gap: 6px; }
-.lp-honig { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-@media (max-width: 640px) {
-  .lp-nav { order: 3; flex-basis: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 6px; }
-  .lp-held { padding-block: 36px 24px; }
-  .lp-abschnitt { padding-block: 40px; }
-}
+/* Öffentliche Startseite und Demo: app/landing.css */
 
 /* ------------------------------------------------------------------ */
 /* Klassen und Abgaben                                                 */
@@ -1160,3 +1089,80 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 
 /* Befehl zum Kopieren (Admin → System → Backup auf zweitem Server) */
 .befehl-kasten { margin: 0; background: var(--line); padding: 10px 12px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+
+/* ------------------------------------------------------------------ */
+/* Kleines Menü „Mehr“ und Cookie-Banner                                */
+/* ------------------------------------------------------------------ */
+.menue-klein > summary { font-size: 14px; color: var(--muted); padding-inline: 10px; }
+.link-knopf { all: unset; cursor: pointer; color: var(--muted); }
+.link-knopf:hover { color: var(--ink); text-decoration: underline; }
+.link-knopf:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; border-radius: 4px; }
+.cookie-banner {
+  position: fixed; z-index: 120; left: max(16px, env(safe-area-inset-left, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  width: min(440px, calc(100vw - 32px)); display: grid; gap: 14px; padding: 18px 20px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 24px 60px rgba(17, 17, 17, 0.22);
+}
+.cookie-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cookie-knoepfe .knopf.geist { grid-column: 1 / -1; justify-self: center; }
+@media (max-width: 760px) { .cookie-banner { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
+.besucher-kurve { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; height: 90px; align-items: end; }
+.besucher-kurve span { height: 100%; display: grid; align-items: end; }
+.besucher-kurve i { display: block; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--ink); }
+.besucher-kurve span:hover i { background: var(--lime); }
+
+/* ------------------------------------------------------------------ */
+/* Leichte Bewegung überall (aus bei „weniger Bewegung“)               */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  /* Seiten blenden sanft ein */
+  /* „backwards“: nach dem Ende ist die Animation weg – sonst wäre jeder Abschnitt eine eigene Ebene und
+     Aufklapp-Listen (z. B. die Nutzersuche) würden vom nächsten Abschnitt verdeckt */
+  main.seite { animation: einblenden 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  main.seite > * { animation: hochgleiten 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  main.seite > :nth-child(2) { animation-delay: 0.04s; }
+  main.seite > :nth-child(3) { animation-delay: 0.08s; }
+  main.seite > :nth-child(4) { animation-delay: 0.12s; }
+  main.seite > :nth-child(n + 5) { animation-delay: 0.16s; }
+
+  /* Knöpfe: kleiner Druck, Glanz beim Drüberfahren */
+  .knopf { transition: transform 0.15s cubic-bezier(0.3, 1.5, 0.5, 1), box-shadow 0.2s, background-color 0.2s, color 0.2s; }
+  .knopf:hover:not(:disabled) { transform: translateY(-1px); }
+  .knopf:active:not(:disabled) { transform: scale(0.97); }
+
+  /* Leiste: Markierung gleitet */
+  .kopf-link, .menue > summary { transition: background-color 0.2s, color 0.2s, transform 0.15s; }
+  .kopf-link:active { transform: scale(0.96); }
+  .menue[open] > .menue-liste { animation: aufklappen 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: top left; }
+  .menue[open] > .menue-liste.rechts { transform-origin: top right; }
+  .unten-blatt { animation: hochgleiten 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .unten-leiste a, .unten-leiste button { transition: color 0.2s, transform 0.15s; }
+  .unten-leiste a:active, .unten-leiste button:active { transform: scale(0.92); }
+
+  /* Karten heben sich leicht */
+  .panel.klassen-karte, .kurs-karte, .kachel, .thema-eintrag, .zu-tun-kachel { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s; }
+  a.panel:hover, .klassen-karte:hover, .kachel:hover, .zu-tun-kachel:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(17, 17, 17, 0.08); }
+
+  /* Eingaben, Haken, Meldungen */
+  input.eingabe, textarea.eingabe, select.eingabe { transition: border-color 0.15s, box-shadow 0.2s; }
+  input[type="checkbox"]:checked { animation: haken-pop 0.25s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .meldung { animation: hochgleiten 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .cookie-banner { animation: banner-rein 0.5s 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .zaehler { animation: haken-pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  details > summary + * { animation: hochgleiten 0.25s ease backwards; }
+}
+@keyframes einblenden { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hochgleiten { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes aufklappen { from { opacity: 0; transform: scale(0.96) translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes haken-pop { 0% { transform: scale(0.8); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes banner-rein { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+.code-gross-klein { font-size: 17px; font-weight: 800; letter-spacing: 0.06em; }
+
+/* Nutzer suchen (Klassen, Kurse) */
+.nutzer-suche { position: relative; max-width: 520px; }
+.panel:has(.nutzer-treffer), section:has(> .nutzer-suche .nutzer-treffer) { position: relative; z-index: 6; }
+.nutzer-treffer { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); max-height: 340px; overflow-y: auto; }
+.nutzer-treffer li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.nutzer-treffer li.an { background: var(--accent-soft); }
+.nutzer-treffer li > span:first-child { display: grid; min-width: 0; }
+.nutzer-treffer small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) { .nutzer-treffer { animation: aufklappen 0.15s ease both; transform-origin: top; } }

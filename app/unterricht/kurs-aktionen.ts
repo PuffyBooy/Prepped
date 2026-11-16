@@ -29,7 +29,7 @@ import { ARTEN } from "@/lib/pruefungen";
 import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht } from "@/lib/session";
 
-export type Ergebnis = { ok: boolean; text: string; link?: string };
+export type Ergebnis = { ok: boolean; text: string; link?: string; code?: string };
 
 const fehlerText = (e: unknown) => (e instanceof Error ? e.message : "Unbekannter Fehler");
 const wer = (ich: { id: string; benutzername: string }) => ({ id: ich.id, name: ich.benutzername });
@@ -208,6 +208,7 @@ const einladungSchema = z.object({
   notiz: z.string().trim().max(120, "Notiz: höchstens 120 Zeichen."),
   maxNutzungen: z.coerce.number().int().min(0).max(500),
   tage: z.coerce.number().int().min(1).max(90),
+  code: z.string().trim().max(30, "Code: höchstens 24 Zeichen."),
 });
 
 /**
@@ -223,6 +224,7 @@ export async function einladungLehrkraft(_vorher: Ergebnis | null, formular: For
     notiz: formular.get("notiz") ?? "",
     maxNutzungen: formular.get("maxNutzungen"),
     tage: formular.get("tage"),
+    code: formular.get("code") ?? "",
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const d = g.data;

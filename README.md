@@ -109,7 +109,7 @@ SacreLernen/
 
 | Tabelle | Inhalt |
 |---|---|
-| `user`, `session`, `account` | Accounts, Logins (Session-Cookies), Passwort-Hashes. Verwaltet von der Login-Bibliothek. |
+| `user`, `session`, `account` | Accounts (mit Vor- und Nachname und fester Nummer #1001 …), Logins (Session-Cookies), Passwort-Hashes. Verwaltet von der Login-Bibliothek. |
 | `rate_limit`, `login_fehlversuch` | Zähler für das Login-Limit (gegen Passwort-Raten) |
 | `einstellung` | Klassen-Code und Tutor-Tageslimit |
 | `tutor_freischaltung` | Mehr Tutor-Fragen für einzelne Personen: eigenes Tageslimit und Extra-Fragen für heute |
@@ -117,6 +117,7 @@ SacreLernen/
 | `pruefung` | Im Admin angelegte Prüfungen: Fach, Art, Titel, Datum, Themen, Notiz |
 | `wunsch`, `wunsch_stimme` | Stoff-Wünsche (Text, wofür, von wem, Status, Antwort des Admins) und die „Ich auch“-Stimmen |
 | `seitenaufruf` | Wer hat wann welches Thema geöffnet (Statistik) |
+| `besuch` | Besucherstatistik – nur mit Einwilligung im Cookie-Banner, ohne IP, 14 Monate |
 | `tutor_frage` | Eine Zeile pro KI-Frage: wer, wann, welches Thema, wie viele Tokens (für Limit und Statistik), ohne Text. |
 | `tutor_chat`, `tutor_nachricht` | Gespeicherte Tutor-Gespräche. **Nur die Person selbst sieht sie** (nicht im Admin-Bereich), löschbar, nach 6 Monaten automatisch gelöscht. Fotos werden nie gespeichert. |
 | `klasse`, `klassen_mitglied` | Klassen (Name, Schuljahr, Code) und wer darin Schüler bzw. Lehrkraft ist |
@@ -127,7 +128,7 @@ SacreLernen/
 | `kurs`, `kurs_klasse`, `kurs_lehrkraft`, `kurs_thema` | Kurse, ihre Klassen und Lehrkräfte, zugewiesener Stoff |
 | `thema_info` | Wem ein Thema gehört, ob es alle sehen dürfen |
 | `abgabe_datei` | Hochgeladene Fotos/PDFs zu Aufgabenblättern (Dateien im Upload-Ordner) |
-| `einladung` | Einladungslinks: Token, Rolle, Klasse, E-Mail (falls verschickt), Gültigkeit, Nutzungen |
+| `einladung` | Einladungen: Link-Token und Zugangscode, Rolle, Klasse, E-Mail (falls verschickt), Gültigkeit, Nutzungen |
 | `lehrer_frage` | „Fragen für den Lehrer“: Text, Fach/Thema, offen/geklärt, von wem (nur Admin sieht Namen) |
 | `mitschrift` | Hochgeladene Mitschriften (Einreichungen): Dateiname, Größe, Kurs, Fach/Thema, Notiz, von wem, Status, Rückmeldung der Lehrkraft. Die Dateien selbst liegen im Docker-Volume `mitschriften`. |
 | `fach_info`, `stoff_thema` | Im Browser angelegte Fächer und Themen (Baukasten) |

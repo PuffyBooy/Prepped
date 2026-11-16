@@ -91,6 +91,15 @@ die Vorschläge gelten:
   Bilder, die in .goodnotes-Dateien eingebettet sind.
 - Auf Eis: mehrere Schulen (Idee 15) – Bauplan steht, wird später umgesetzt.
 
+## Block 8 – Startseite, Demo, Navigation, Cookies ✅ (gebaut)
+- Navigation: nur das Wichtigste oben. Schüler: Heute · Kurse · Abgaben · Prüfungen; Lehrkräfte: Heute · Unterricht ·
+  Prüfungen (· Admin). Der Rest im kleinen Menü „Mehr“. Das Fächer-Menü ist weg (Fächer stecken in Kurse/Unterricht).
+- Startseite neu („Prepped. Be prepared.“) mit Animationen, Anfrage mit Eingangsbestätigung per Mail.
+- Demo-Seite `/demo`: Lade-Intro und eine Scroll-Geschichte in acht Schritten (ohne Login).
+- Cookie-Banner mit Einwilligung: Statistik (eigene Besucherzählung, ohne IP, Admin → Übersicht) und „Schneller laden“
+  (Service Worker `public/sw.js`). „Nur nötige“ gleich groß wie „Alle erlauben“, jederzeit änderbar (Fußzeile „Cookies“).
+- Leichte Animationen überall (aus bei „weniger Bewegung“), kürzere Texte.
+
 ## Etappe 2 – Navigation neu (älterer Plan, jetzt Block 5)
 - Obere Leiste: Heute · Meine Fächer (Kurse) · Abgaben · Prüfungen · Tutor; für Lehrkräfte „Unterricht“, für den Admin „Admin“.
 - Kurs-Seiten mit Unterleiste (Stoff · Abgaben · Prüfungen · Fragen), am Handy Leiste unten.
@@ -114,3 +123,12 @@ die Vorschläge gelten:
 ## Etappe 6 – Videos und mehr (aus plattform-plan.md)
 - Videos (z. B. Bunny Stream, EU) in Kursen, KI in der EU (Bedrock/Vertex), mehrere Schulen, Bildungsportal-Login,
   WebUntis, Pilot.
+
+## Block 9 – Zugangscodes, Nutzersuche ✅ (gebaut)
+- Jede Einladung hat auch einen Code zum Eintippen (automatisch oder selbst gewählt, z. B. MATHE8A). Der Code bringt sofort
+  die Rolle (Lehrkraft) und/oder die Klasse – beim Registrieren oder unter Konto → „Code einlösen“. Mehrfach-Einlösen
+  verbraucht keine Nutzung.
+- Hinzufügen nie mehr per Namen eintippen: Suchfeld mit Vorschlägen (Name, Benutzername, E-Mail oder #Nummer) für Schüler
+  und Lehrkräfte in Klassen und Kursen. Lehrkräfte sehen E-Mails nur gekürzt.
+- Vor- und Nachname sind Pflicht (ältere Accounts tragen sie beim nächsten Besuch nach), jede Person hat eine feste
+  Nummer (#1001 …). Admin → Nutzer mit Suche.

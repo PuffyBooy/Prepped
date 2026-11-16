@@ -12,8 +12,7 @@ export default async function MerkzettelSeite() {
       <header className="stapel" style={{ gap: 6 }}>
         <h1>Merkzettel</h1>
         <p className="lead">
-          Themen und Bereiche, die du mit ☆ markiert hast. Der Merkzettel liegt nur in diesem Browser: am Handy und am Computer hast du jeweils
-          einen eigenen.
+          Was du mit ☆ markiert hast. Gilt nur in diesem Browser.
         </p>
       </header>
       <Merkliste />

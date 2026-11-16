@@ -1,6 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
+import { nutzerSuchenAktion } from "./aktionen";
+import NutzerSuche from "@/components/NutzerSuche";
 import {
   kursAendernAktion,
   kursAnlegenAktion,
@@ -243,7 +245,6 @@ export function KursEinstellungen({
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [e, setE] = useState<Ergebnis | null>(null);
-  const [neueLk, setNeueLk] = useState("");
   const tun = (f: () => Promise<Ergebnis>, frage?: string) => {
     if (frage && !window.confirm(frage)) return;
     starten(async () => {
@@ -291,12 +292,15 @@ export function KursEinstellungen({
             )}
           </span>
         ))}
-        <span className="reihe">
-          <input className="eingabe" style={{ maxWidth: 220 }} value={neueLk} onChange={(ev) => setNeueLk(ev.target.value)} placeholder="Benutzername" aria-label="Benutzername der Lehrkraft" />
-          <button type="button" className="knopf geist klein" disabled={laeuft || !neueLk.trim()} onClick={() => tun(() => kursLehrkraftDazuAktion(kursId, neueLk))}>
-            Lehrkraft dazunehmen
-          </button>
-        </span>
+        <NutzerSuche
+          suchen={nutzerSuchenAktion}
+          art="lehrkraft"
+          ohne={lehrkraefte.map((l) => l.id)}
+          knopf="Dazunehmen"
+          gesperrt={laeuft}
+          platzhalter="Lehrkraft suchen: Name, E-Mail oder #Nummer"
+          onWaehle={(t) => tun(() => kursLehrkraftDazuAktion(kursId, t.benutzername))}
+        />
       </div>
       <Meldung e={e} />
       <div className="reihe">

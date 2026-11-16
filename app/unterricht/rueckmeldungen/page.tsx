@@ -33,7 +33,7 @@ export default async function RueckmeldungenSeite() {
           ← Unterricht
         </Link>
         <h1>Wünsche &amp; Fragen</h1>
-        <p className="lead">Was sich die Schüler deiner Kurse an Stoff wünschen und was sie in der Stunde fragen wollen. Du siehst, von wem es ist – die Klasse nicht.</p>
+        <p className="lead">Was deine Schüler sich wünschen und fragen wollen.</p>
       </header>
 
       <nav className="sprung-nav" aria-label="Bereiche">

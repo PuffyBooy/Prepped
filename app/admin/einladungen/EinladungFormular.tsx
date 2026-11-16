@@ -16,7 +16,7 @@ export default function EinladungFormular({ klassen, mailAn, aktion: eigeneAktio
   const [rolle, setRolle] = useState("lehrkraft");
   return (
     <form className="panel" action={aktion}>
-      <h2>Neue Einladung</h2>
+      <h2>Neue Einladung oder neuer Code</h2>
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="rolle">Einladen als</label>
@@ -68,6 +68,21 @@ export default function EinladungFormular({ klassen, mailAn, aktion: eigeneAktio
           <label htmlFor="notiz">Notiz für dich (optional)</label>
           <input className="eingabe" id="notiz" name="notiz" placeholder="z. B. Frau Huber, Mathe 7B" maxLength={120} />
         </div>
+        <div className="feld">
+          <label htmlFor="code">Code zum Eintippen</label>
+          <input
+            className="eingabe mono"
+            id="code"
+            name="code"
+            placeholder="leer = automatisch"
+            maxLength={24}
+            autoComplete="off"
+            style={{ textTransform: "uppercase" }}
+          />
+          <span className="hilfe">
+            Eigener Code z. B. MATHE8A (mind. 6 Zeichen). {rolle === "lehrkraft" ? "Für Lehrkraft-Codes lieber automatisch – Wörter lassen sich erraten." : ""}
+          </span>
+        </div>
       </div>
       {ergebnis && (
         <div className={`meldung ${ergebnis.ok ? "ok" : "fehler"} stapel`} role="status" style={{ gap: 8 }}>
@@ -76,6 +91,13 @@ export default function EinladungFormular({ klassen, mailAn, aktion: eigeneAktio
             <span className="reihe" style={{ gap: 8 }}>
               <code className="link-kasten">{ergebnis.link}</code>
               <KopierKnopf text={ergebnis.link} />
+            </span>
+          )}
+          {ergebnis.code && (
+            <span className="reihe" style={{ gap: 8 }}>
+              <span>Code:</span>
+              <code className="link-kasten code-gross-klein">{ergebnis.code}</code>
+              <KopierKnopf text={ergebnis.code} beschriftung="Code kopieren" />
             </span>
           )}
         </div>

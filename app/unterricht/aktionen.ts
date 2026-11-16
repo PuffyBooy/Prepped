@@ -3,6 +3,7 @@
  * Server-Funktionen für Lehrkräfte (Klassen, Schüler, Aufgabenblätter).
  * JEDE Funktion prüft zuerst lehrkraftPflicht() und dann darfKlasse() für genau diese Klasse.
  */
+import { nutzerSuchen, type NutzerTreffer } from "@/lib/nutzer-suche";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -318,4 +319,23 @@ export async function schuljahrWechselnAktion(klasseId: number, name: string, sc
   } catch (e) {
     return { ok: false, text: fehlerText(e) };
   }
+}
+
+/* ---------- Nutzer suchen (statt Namen eintippen) ---------- */
+
+/** Für das Suchfeld beim Hinzufügen. Lehrkräfte sehen E-Mail-Adressen nur gekürzt. */
+export async function nutzerSuchenAktion(suche: string, art: "schueler" | "lehrkraft", ohne: string[] = []): Promise<NutzerTreffer[]> {
+  const ich = await lehrkraftPflicht();
+  const treffer = await nutzerSuchen(String(suche ?? ""), art === "lehrkraft" ? "lehrkraft" : "schueler", Array.isArray(ohne) ? ohne.slice(0, 500).map(String) : []);
+  if (ich.rolle === "admin") return treffer;
+  return treffer.map((t) => ({ ...t, email: t.email ? t.email.replace(/^(.{2})[^@]*/, "$1•••") : "" }));
+}
+
+/** Neuen Schüler-Account anlegen: Vorname, Nachname, E-Mail */
+export async function schuelerNeuAktion(klasseId: number, d: { vorname: string; nachname: string; email: string }): Promise<Ergebnis> {
+  const vorname = String(d.vorname ?? "").trim().replace(/\s+/g, "-");
+  const nachname = String(d.nachname ?? "").trim();
+  const email = String(d.email ?? "").trim();
+  if (!vorname || !nachname || !email) return { ok: false, text: "Bitte Vorname, Nachname und E-Mail ausfüllen." };
+  return schuelerAnlegenAktion(klasseId, `${vorname} ${nachname} ${email}`);
 }

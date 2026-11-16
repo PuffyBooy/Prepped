@@ -15,7 +15,7 @@ export default async function PruefungenSeite() {
     <main className="seite">
       <header>
         <h1>Prüfungen</h1>
-        <p className="lead">Schularbeiten, Tests und Wiederholungen mit den Themen, die drankommen.</p>
+        <p className="lead">Was wann drankommt.</p>
       </header>
 
       <section className="stapel">

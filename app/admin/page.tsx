@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { seitenaufruf, tutorFrage, user } from "@/lib/db/schema";
 import { faecherLesen } from "@/lib/inhalte";
 import { heuteInWien } from "@/lib/zeit";
+import Besucher from "./Besucher";
 import ZuTun from "./ZuTun";
 
 const TAGE = 14;
@@ -110,6 +111,8 @@ export default async function StatistikSeite() {
           </span>
         </div>
       </div>
+
+      <Besucher />
 
       <section className="panel">
         <h2>Seitenaufrufe pro Bereich</h2>

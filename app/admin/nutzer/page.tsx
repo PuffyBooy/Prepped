@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
 import NutzerAktionen from "./NutzerAktionen";
 import RolleWaehlen from "./RolleWaehlen";
@@ -11,8 +12,21 @@ import { istPlatzhalterEmail } from "@/lib/passwort";
 import { adminPflicht } from "@/lib/session";
 import { datumKurz, datumMitZeit, heuteInWien } from "@/lib/zeit";
 
-export default async function NutzerSeite() {
+export default async function NutzerSeite({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const ich = await adminPflicht();
+  const q = String((await searchParams).q ?? "").trim().slice(0, 60);
+  // Suche: jedes Wort muss in Vorname, Nachname, Benutzername oder E-Mail vorkommen; „#1042“ sucht die Nummer
+  const nr = /^#?(\d{1,9})$/.exec(q);
+  const woerter = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 4);
+  const muster = (w: string) => `%${w.replace(/[\\%_]/g, (z) => `\\${z}`)}%`;
+  const suchFilter = !q
+    ? undefined
+    : nr
+      ? sql`${user.nummer} = ${Number(nr[1])}`
+      : sql.join(
+          woerter.map((w) => sql`(${user.vorname} ilike ${muster(w)} or ${user.nachname} ilike ${muster(w)} or ${user.username} ilike ${muster(w)} or ${user.email} ilike ${muster(w)})`),
+          sql` and `,
+        );
 
   // Alle Nutzer mit Zahlen zu Aufrufen und Tutor-Fragen
   const aufrufe = db
@@ -39,6 +53,9 @@ export default async function NutzerSeite() {
       id: user.id,
       name: user.displayUsername,
       username: user.username,
+      vorname: user.vorname,
+      nachname: user.nachname,
+      nummer: user.nummer,
       email: user.email,
       emailBestaetigt: user.emailVerified,
       rolle: user.role,
@@ -57,6 +74,7 @@ export default async function NutzerSeite() {
     .leftJoin(fragen, sql`${fragen.userId} = ${user.id}`)
     .leftJoin(fragenHeute, sql`${fragenHeute.userId} = ${user.id}`)
     .leftJoin(tutorFreischaltung, eq(tutorFreischaltung.userId, user.id))
+    .where(suchFilter)
     .orderBy(desc(user.lastLoginAt), user.username);
 
   // Wer unterrichtet was (Lehrkräfte: Kurse = Fach + Klasse, beliebig viele) und wer ist in welcher Klasse
@@ -79,11 +97,22 @@ export default async function NutzerSeite() {
         schaltest du einzelnen Personen mehr KI-Fragen frei: „+10 heute“ gilt nur bis Mitternacht, „eigenes Limit“ dauerhaft
         statt des Klassen-Standards ({standardLimit} pro Tag, änderbar unter Einstellungen).
       </p>
+      <form className="reihe" role="search" style={{ marginBlock: 8 }}>
+        <input className="eingabe" style={{ maxWidth: 360 }} type="search" name="q" defaultValue={q} placeholder="Suchen: Name, Benutzername, E-Mail oder #Nummer" aria-label="Nutzer suchen" />
+        <button className="knopf geist klein" type="submit">
+          Suchen
+        </button>
+        {q && (
+          <Link href="/admin/nutzer" className="klein">
+            alle zeigen
+          </Link>
+        )}
+      </form>
       <div className="tabelle-wrap">
         <table>
           <thead>
             <tr>
-              <th>Benutzername</th>
+              <th>Name</th>
               <th>E-Mail</th>
               <th>Rolle</th>
               <th>Registriert</th>
@@ -97,9 +126,11 @@ export default async function NutzerSeite() {
           <tbody>
             {nutzer.map((n) => (
               <tr key={n.id} style={n.gesperrt ? { opacity: 0.6 } : undefined}>
-                <td className="mono">
-                  {n.name || n.username}
-                  {n.gesperrt && <span className="abzeichen grau" style={{ marginLeft: 6 }}>gesperrt</span>}
+                <td>
+                  <b>{[n.vorname, n.nachname].filter(Boolean).join(" ") || <span className="leise">(kein Name)</span>}</b>{" "}
+                  <span className="mono leise klein">#{n.nummer}</span>
+                  <div className="mono klein">{n.name || n.username}</div>
+                  {n.gesperrt && <span className="abzeichen grau">gesperrt</span>}
                 </td>
                 <td className="klein">
                   {istPlatzhalterEmail(n.email) ? (

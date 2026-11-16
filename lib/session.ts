@@ -20,6 +20,10 @@ export type AktuellerNutzer = {
   /** echte E-Mail-Adresse oder null (ältere Accounts hatten nur eine Platzhalter-Adresse) */
   email: string | null;
   emailBestaetigt: boolean;
+  vorname: string;
+  nachname: string;
+  /** feste Nutzer-Nummer (#1042) */
+  nummer: number;
   /** „Als Nutzer ansehen“: id des Admins, der gerade als diese Person schaut (nur lesen), sonst null */
   ansichtVon: string | null;
 };
@@ -45,6 +49,9 @@ export const nutzerLesen = cache(async (): Promise<AktuellerNutzer | null> => {
     rolle: u.role === "admin" || u.role === "lehrkraft" ? u.role : "mitglied",
     email: istPlatzhalterEmail(u.email) ? null : u.email,
     emailBestaetigt: Boolean(u.emailVerified),
+    vorname: (u as { vorname?: string }).vorname ?? "",
+    nachname: (u as { nachname?: string }).nachname ?? "",
+    nummer: Number((u as { nummer?: number }).nummer ?? 0),
     ansichtVon,
   };
 });

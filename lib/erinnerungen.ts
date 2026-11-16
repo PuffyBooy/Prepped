@@ -95,7 +95,7 @@ async function einmal(art: string, bezugId: number, userId: string, stufe: strin
   return z.length > 0;
 }
 
-const nameSql = sql<string>`coalesce(${user.displayUsername}, ${user.username}, ${user.name})`;
+const nameSql = sql<string>`coalesce(nullif(trim(${user.vorname} || ' ' || ${user.nachname}), ''), ${user.displayUsername}, ${user.username}, ${user.name})`;
 
 export async function empfaenger(userIds: string[]) {
   if (!userIds.length) return [];

@@ -22,6 +22,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 const zeit = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
@@ -49,6 +50,14 @@ export const user = pgTable("user", {
   banExpires: zeit("ban_expires"),
   // eigenes Feld: wann zuletzt eingeloggt
   lastLoginAt: zeit("last_login_at"),
+  // Vor- und Nachname (zum Finden beim Hinzufügen; Pflicht – ältere Accounts tragen ihn beim nächsten Login nach)
+  vorname: text("vorname").notNull().default(""),
+  nachname: text("nachname").notNull().default(""),
+  // feste, eindeutige Nummer jeder Person (z. B. #1042) – ändert sich nie, auch wenn der Name sich ändert
+  nummer: integer("nummer")
+    .notNull()
+    .unique()
+    .default(sql`nextval('user_nummer_seq')`),
 });
 
 export const session = pgTable(
@@ -498,6 +507,8 @@ export const einladung = pgTable(
   {
     id: serial("id").primaryKey(),
     token: text("token").notNull().unique(),
+    /** Zugangscode zum Eintippen (nur Großbuchstaben und Ziffern, z. B. K7PQ4XZ9 oder MATHE8A) – gleiche Wirkung wie der Link */
+    code: text("code").unique(),
     rolle: text("rolle").notNull(),
     klasseId: integer("klasse_id").references(() => klasse.id, { onDelete: "set null" }),
     email: text("email"),
@@ -849,3 +860,24 @@ export const kursMitteilung = pgTable(
 );
 
 export const authSchema = { user, session, account, verification, rateLimit };
+
+/**
+ * Besucherstatistik – nur mit Einwilligung („Statistik“ im Cookie-Banner).
+ * Keine IP-Adresse; „besucher“ ist eine Zufallszahl aus dem Cookie prepped_besucher.
+ * Wird nach 14 Monaten gelöscht (lib/aufraeumen.ts).
+ */
+export const besuch = pgTable(
+  "besuch",
+  {
+    id: serial("id").primaryKey(),
+    tag: text("tag").notNull(),
+    pfad: text("pfad").notNull(),
+    besucher: text("besucher").notNull(),
+    neu: boolean("neu").notNull().default(false),
+    quelle: text("quelle").notNull().default(""),
+    geraet: text("geraet").notNull().default(""),
+    angemeldet: boolean("angemeldet").notNull().default(false),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("besuch_tag_idx").on(t.tag)],
+);

@@ -28,8 +28,7 @@ export default async function EinreichungenSeite() {
         </Link>
         <h1>Einreichungen</h1>
         <p className="lead">
-          Mitschriften, Arbeitsblätter und Notizen, die Schüler deiner Kurse hochgeladen haben. Angenommenes kommt in dein{" "}
-          <Link href="/unterricht/material">Material</Link> – daraus kann die KI Lernseiten bauen.
+          Was deine Schüler hochgeladen haben. Angenommenes landet im <Link href="/unterricht/material">Material</Link>.
         </p>
       </header>
 

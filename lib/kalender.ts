@@ -40,7 +40,18 @@ export async function kalenderTokenLoeschen(userId: string) {
 export async function nutzerZuToken(token: string): Promise<AktuellerNutzer | null> {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
   const [z] = await db
-    .select({ id: user.id, username: user.username, name: user.name, role: user.role, email: user.email, banned: user.banned, verified: user.emailVerified })
+    .select({
+      id: user.id,
+      username: user.username,
+      name: user.name,
+      role: user.role,
+      email: user.email,
+      banned: user.banned,
+      verified: user.emailVerified,
+      vorname: user.vorname,
+      nachname: user.nachname,
+      nummer: user.nummer,
+    })
     .from(kalenderToken)
     .innerJoin(user, eq(user.id, kalenderToken.userId))
     .where(eq(kalenderToken.token, token));
@@ -52,6 +63,9 @@ export async function nutzerZuToken(token: string): Promise<AktuellerNutzer | nu
     rolle: z.role === "admin" || z.role === "lehrkraft" ? z.role : "mitglied",
     email: istPlatzhalterEmail(z.email) ? null : z.email,
     emailBestaetigt: Boolean(z.verified),
+    vorname: z.vorname,
+    nachname: z.nachname,
+    nummer: z.nummer,
     ansichtVon: null,
   };
 }

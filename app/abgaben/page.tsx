@@ -37,7 +37,7 @@ export default async function AbgabenSeite() {
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
         <h1>Abgaben</h1>
-        <p className="lead">Hak ab, welche Beispiele du gerechnet hast. Wenn du bei einem nicht weiterkommst, stell eine Frage dazu.</p>
+        <p className="lead">Hak ab, was du gerechnet hast. Hängst du, stell eine Frage.</p>
         {klassen.length > 0 && <p className="leise klein">Deine Klassen: {klassen.map((k) => k.name).join(", ")}</p>}
       </header>
 

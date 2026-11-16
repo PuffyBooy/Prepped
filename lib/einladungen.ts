@@ -1,11 +1,12 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { einladung, klasse, klassenMitglied, user } from "@/lib/db/schema";
 
 /**
- * Einladungslinks: /einladung/<token>.
+ * Einladungslinks: /einladung/<token> – und dazu ein Zugangscode zum Eintippen (beim Registrieren oder unter
+ * „Code einlösen“). Ein Code kann z. B. sofort in die 8a bringen oder sofort zur Lehrkraft machen.
  * Wer den Link hat, kann sich OHNE Klassen-Code registrieren und bekommt die Rolle (z. B. Lehrkraft)
  * und – falls gesetzt – gleich die Klasse. Links laufen ab, lassen sich widerrufen und
  * haben eine Höchstzahl an Nutzungen (0 = beliebig oft bis zum Ablauf).
@@ -34,7 +35,47 @@ export function einladungPfad(token: string) {
   return `/einladung/${token}`;
 }
 
+/* ------------------------------ Zugangscodes ------------------------------ */
+
+const CODE_ZEICHEN = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const CODE_MIN = 6;
+
+/** „k7pq-4xz9“ → „K7PQ4XZ9“ (so wird gespeichert und verglichen) */
+export function zugangscodeNormalisieren(c: string) {
+  return c.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
+}
+
+/** zum Anzeigen: automatische Codes mit Bindestrich in der Mitte */
+export function zugangscodeAnzeige(c: string | null) {
+  if (!c) return "";
+  return c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
+}
+
+/** Ist der Code noch frei? (auch nicht als Klassen-Code vergeben) */
+async function codeFrei(c: string) {
+  const [e] = await db.select({ id: einladung.id }).from(einladung).where(eq(einladung.code, c));
+  if (e) return false;
+  const [k] = await db.select({ id: klasse.id }).from(klasse).where(sql`replace(${klasse.code}, '-', '') = ${c}`);
+  return !k;
+}
+
+/** Neuen Code festlegen: eigener Wunsch (geprüft) oder automatisch. */
+export async function zugangscodeWaehlen(wunsch: string): Promise<{ code: string } | { fehler: string }> {
+  const w = zugangscodeNormalisieren(wunsch);
+  if (w) {
+    if (w.length < CODE_MIN) return { fehler: `Der Code braucht mindestens ${CODE_MIN} Buchstaben oder Ziffern.` };
+    if (!(await codeFrei(w))) return { fehler: `Den Code ${w} gibt es schon. Nimm einen anderen.` };
+    return { code: w };
+  }
+  for (let i = 0; i < 20; i++) {
+    const c = Array.from({ length: 8 }, () => CODE_ZEICHEN[randomInt(CODE_ZEICHEN.length)]).join("");
+    if (await codeFrei(c)) return { code: c };
+  }
+  return { fehler: "Kein freier Code gefunden. Bitte nochmal versuchen." };
+}
+
 export async function einladungAnlegen(d: {
+  code?: string | null;
   rolle: EinladungRolle;
   klasseId: number | null;
   email: string | null;
@@ -47,6 +88,7 @@ export async function einladungAnlegen(d: {
     .insert(einladung)
     .values({
       token: randomBytes(18).toString("base64url"),
+      code: d.code ?? null,
       rolle: d.rolle,
       klasseId: d.klasseId,
       email: d.email,
@@ -82,13 +124,15 @@ export async function einladungZuToken(token: string) {
  * Eine Nutzung reservieren (in EINEM Schritt in der Datenbank, damit ein Link mit 1 Nutzung
  * nicht von zwei Leuten gleichzeitig eingelöst werden kann). null = nicht (mehr) gültig.
  */
-export async function nutzungReservieren(token: string): Promise<Einladung | null> {
+export async function nutzungReservieren(token: string, perCode = false): Promise<Einladung | null> {
+  const c = perCode ? zugangscodeNormalisieren(token) : "";
+  if (perCode && c.length < CODE_MIN) return null;
   const [e] = await db
     .update(einladung)
     .set({ nutzungen: sql`${einladung.nutzungen} + 1`, zuletztGenutzt: new Date() })
     .where(
       and(
-        eq(einladung.token, token),
+        perCode ? eq(einladung.code, c) : eq(einladung.token, token),
         eq(einladung.widerrufen, false),
         sql`${einladung.gueltigBis} > now()`,
         sql`(${einladung.maxNutzungen} = 0 or ${einladung.nutzungen} < ${einladung.maxNutzungen})`,
@@ -144,4 +188,36 @@ export async function gueltigeEinladungen() {
       ),
     );
   return z?.n ?? 0;
+}
+
+/**
+ * Zugangscode mit einem bestehenden Account einlösen (Konto → „Code einlösen“ oder „Klasse beitreten“).
+ * Hat die Person schon alles, was der Code bringt, wird keine Nutzung verbraucht.
+ */
+export async function codeEinloesen(u: { id: string; rolle: string }, code: string): Promise<{ ok: boolean; text: string; rolleNeu?: boolean } | null> {
+  const c = zugangscodeNormalisieren(code);
+  if (c.length < CODE_MIN) return null;
+  const [z] = await db
+    .select({ e: einladung, klasseName: klasse.name })
+    .from(einladung)
+    .leftJoin(klasse, eq(klasse.id, einladung.klasseId))
+    .where(eq(einladung.code, c));
+  if (!z) return null;
+  const st = einladungStatus(z.e);
+  if (st !== "gueltig") return { ok: false, text: `Dieser Code ist ${STATUS_TEXT[st]}. Frag nach einem neuen.` };
+  const wirdLehrkraft = z.e.rolle === "lehrkraft" && u.rolle === "mitglied";
+  let schonInKlasse = !z.e.klasseId;
+  if (z.e.klasseId) {
+    const [m] = await db
+      .select({ r: klassenMitglied.rolle })
+      .from(klassenMitglied)
+      .where(and(eq(klassenMitglied.klasseId, z.e.klasseId), eq(klassenMitglied.userId, u.id)));
+    schonInKlasse = Boolean(m) && (z.e.rolle !== "lehrkraft" || m.r === "lehrkraft");
+  }
+  if (!wirdLehrkraft && schonInKlasse) return { ok: true, text: z.klasseName ? `Du bist schon in der Klasse ${z.klasseName}.` : "Das hast du schon." };
+  const e = await nutzungReservieren(c, true);
+  if (!e) return { ok: false, text: "Dieser Code ist gerade aufgebraucht. Frag nach einem neuen." };
+  await einladungAnwenden(u.id, e);
+  const teile = [wirdLehrkraft ? "Du bist jetzt Lehrkraft" : "", z.klasseName ? `${wirdLehrkraft ? "und" : "Du bist jetzt"} in der Klasse ${z.klasseName}` : ""].filter(Boolean);
+  return { ok: true, text: `${teile.join(" ")}.`, rolleNeu: wirdLehrkraft };
 }
