@@ -71,7 +71,8 @@ export default async function TerminePage() {
               </thead>
               <tbody>
                 {liste.map((p) => {
-                  const t = p.themen.map((id) => themen.get(id)).filter((x) => x !== undefined);
+                  // Prüfungen speichern die Themen als Ordnernamen im Fach
+                  const t = p.themen.map((slug) => themen.get(slug.includes("/") ? slug : `${p.fach}/${slug}`)).filter((x) => x !== undefined);
                   const ohne = t.filter((x) => !x.sichtbar || x.bereiche.filter((b) => b.sichtbar).length === 0);
                   return (
                     <tr key={p.id}>

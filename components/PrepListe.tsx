@@ -9,13 +9,15 @@ type Props = {
   titel: string;
   datumText: string;
   punkte: PrepPunkt[];
+  /** Tage bis zur Prüfung (für den Lernplan) */
+  tage?: number;
 };
 
 /**
  * Die Checkliste für die nächste Prüfung: jeder Bereich der Prüfungsthemen ist ein Punkt zum Abhaken.
  * Was abgehakt ist, bleibt NUR im Browser (localStorage) – am Server wird kein Lernfortschritt gespeichert.
  */
-export default function PrepListe({ pruefungId, titel, datumText, punkte }: Props) {
+export default function PrepListe({ pruefungId, titel, datumText, punkte, tage }: Props) {
   const schluessel = `prepped-liste-${pruefungId}`;
   const [erledigt, setErledigt] = useState<Set<string>>(new Set());
 
@@ -49,6 +51,12 @@ export default function PrepListe({ pruefungId, titel, datumText, punkte }: Prop
   const naechster = punkte.find((p) => !erledigt.has(p.id));
   const prozent = punkte.length ? Math.round((fertig / punkte.length) * 100) : 0;
 
+  // Lernplan: die offenen Punkte gleichmäßig auf die Tage bis zur Prüfung verteilen; der letzte Tag bleibt zum Wiederholen frei
+  const offenePunkte = punkte.filter((p) => !erledigt.has(p.id));
+  const lerntage = tage !== undefined && tage >= 2 ? tage - 1 : null;
+  const proTag = lerntage ? Math.max(1, Math.ceil(offenePunkte.length / lerntage)) : 0;
+  const heute = new Set(offenePunkte.slice(0, proTag).map((p) => p.id));
+
   return (
     <section className="prep-stapel">
       <h1 className="prep-titel">
@@ -66,6 +74,21 @@ export default function PrepListe({ pruefungId, titel, datumText, punkte }: Prop
           </>
         )}
       </h1>
+
+      {tage !== undefined && offen > 0 && (
+        <p className="lernplan" role="note">
+          {tage <= 0 ? (
+            <>📅 Heute ist die Prüfung – viel Erfolg!</>
+          ) : tage === 1 ? (
+            <>📅 Morgen ist die Prüfung: heute nur noch wiederholen – Lernkarten und Probetest, nichts Neues mehr.</>
+          ) : (
+            <>
+              📅 <b>Lernplan:</b> heute {proTag} {proTag === 1 ? "Punkt" : "Punkte"} (markiert), dann bist du bis zum Vortag fertig und hast einen Tag zum
+              Wiederholen.
+            </>
+          )}
+        </p>
+      )}
 
       <div className="prep-liste">
         <div className="prep-kopf">
@@ -94,7 +117,11 @@ export default function PrepListe({ pruefungId, titel, datumText, punkte }: Prop
                 </label>
                 {p === naechster ? (
                   <Link href={p.href} className="prep-chip">
-                    als Nächstes
+                    {heute.has(p.id) && lerntage ? "heute · als Nächstes" : "als Nächstes"}
+                  </Link>
+                ) : heute.has(p.id) ? (
+                  <Link href={p.href} className="prep-chip heute">
+                    heute
                   </Link>
                 ) : (
                   <Link href={p.href} className="prep-oeffnen" aria-label={`${p.titel} öffnen`}>

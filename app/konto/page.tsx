@@ -3,9 +3,12 @@ import Link from "next/link";
 import MeineDaten from "./MeineDaten";
 import EmailFormular from "./EmailFormular";
 import Erinnerungen from "./Erinnerungen";
+import KalenderAbo from "./KalenderAbo";
 import PasswortAendern from "./PasswortAendern";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
+import { kalenderTokenLesen } from "@/lib/kalender";
+import { seitenUrl } from "@/lib/mail";
 import { abmeldungenLesen, ERINNERUNG_ARTEN, type ErinnerungArt } from "@/lib/erinnerungen";
 import { klassenDerLehrkraft, klassenDesSchuelers } from "@/lib/klassen";
 import { nutzerPflicht } from "@/lib/session";
@@ -22,6 +25,9 @@ export default async function KontoSeite() {
     lehrkraft ? klassenDerLehrkraft(nutzer) : klassenDesSchuelers(nutzer.id),
     abmeldungenLesen(nutzer.id),
   ]);
+  // beim „Als Nutzer ansehen“ den geheimen Kalender-Link der Person nicht zeigen
+  const kalender = nutzer.ansichtVon ? null : await kalenderTokenLesen(nutzer.id);
+  const kalenderUrl = kalender ? await seitenUrl(`/api/kalender/${kalender.token}.ics`) : null;
   const arten = (Object.keys(ERINNERUNG_ARTEN) as ErinnerungArt[]).filter((a) => (a === "lehrkraft" ? lehrkraft : true));
   return (
     <main className="seite" style={{ maxWidth: 640 }}>
@@ -71,6 +77,7 @@ export default async function KontoSeite() {
 
       <EmailFormular email={nutzer.email} bestaetigt={nutzer.emailBestaetigt} />
       <Erinnerungen arten={arten.map((a) => ({ art: a, ...ERINNERUNG_ARTEN[a], an: !abgemeldet.has(a) }))} hatEmail={Boolean(nutzer.email)} />
+      {!nutzer.ansichtVon && <KalenderAbo start={kalenderUrl} />}
       <PasswortAendern />
       <p className="leise klein">Passwort vergessen? Über „Passwort vergessen“ beim Login bekommst du einen Link an deine E-Mail-Adresse.</p>
       <MeineDaten kiErteiltAm={ki.erteilt && ki.am ? ki.am.toISOString() : null} istAdmin={nutzer.rolle === "admin"} benutzername={nutzer.benutzername} />

@@ -6,8 +6,12 @@ import PruefungKarte from "@/components/PruefungKarte";
 import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { faecherLesen } from "@/lib/inhalte";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
+import { kurseDesSchuelers } from "@/lib/kurse";
+import { mitteilungenLesen } from "@/lib/mitteilungen";
 import { nutzerLesen } from "@/lib/session";
-import { datumKurz } from "@/lib/zeit";
+import { datumKurz, datumMitZeit } from "@/lib/zeit";
+import { tageBis } from "@/lib/erinnerungen";
+import { heuteInWien } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
 
 /**
@@ -47,15 +51,35 @@ export default async function Startseite() {
         )
     : [];
   const weitere = kommend.filter((p) => p !== naechste).slice(0, 4);
+  // Mitteilungen der Lehrkräfte an die eigenen Kurse (letzte 2 Wochen)
+  const kurse = nutzer.rolle === "mitglied" ? await kurseDesSchuelers(nutzer.id) : [];
+  const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
+  const mitteilungen = await mitteilungenLesen(
+    kurse.map((k) => k.id),
+    14,
+  );
 
   return (
     <main className="seite seite-breit start-raster">
       <div className="start-haupt">
+        {mitteilungen.length > 0 && (
+          <section className="stapel" style={{ gap: 8, marginBottom: 18 }} aria-label="Mitteilungen">
+            {mitteilungen.slice(0, 3).map((m) => (
+              <p key={m.id} className="mitteilung">
+                📣 <b>{kursName.get(m.kursId) ?? "Kurs"}:</b> {m.text}
+                <small>
+                  {m.von} · {datumMitZeit(m.erstelltAm)}
+                </small>
+              </p>
+            ))}
+          </section>
+        )}
         {naechste ? (
           <PrepListe
             pruefungId={naechste.id}
             titel={naechste.titel}
             datumText={`${naechste.art} · ${datumKurz(naechste.datum)} · ${abstandText(naechste.datum)}`}
+            tage={tageBis(naechste.datum, heuteInWien())}
             punkte={punkte}
           />
         ) : (

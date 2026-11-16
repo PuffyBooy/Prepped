@@ -560,7 +560,7 @@ export async function stoffFuerAlleSetzen(themaId: string, fuerAlle: boolean): P
 
 export async function erinnerungenSpeichernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
   const ich = await adminPflicht();
-  const e = { pruefung: f.get("pruefung") === "ja", abgabe: f.get("abgabe") === "ja", lehrkraft: f.get("lehrkraft") === "ja" };
+  const e = { pruefung: f.get("pruefung") === "ja", abgabe: f.get("abgabe") === "ja", lehrkraft: f.get("lehrkraft") === "ja", mitteilung: f.get("mitteilung") === "ja" };
   await erinnerungEinstellungenSpeichern(e);
   await protokollieren("info", "mail", `Erinnerungen: Prüfungen ${e.pruefung ? "an" : "aus"}, Abgaben ${e.abgabe ? "an" : "aus"}, Lehrkräfte ${e.lehrkraft ? "an" : "aus"}`, wer(ich));
   revalidatePath("/admin/einstellungen");

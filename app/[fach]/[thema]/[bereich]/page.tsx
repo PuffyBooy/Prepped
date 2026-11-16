@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import MerkStern from "@/components/MerkStern";
+import Vorlesen from "@/components/Vorlesen";
+import { bereichTextLesen } from "@/lib/inhalt-text";
 import ThemenRahmen from "@/components/ThemenRahmen";
 import Tutor from "@/components/Tutor";
 import { chatAufbewahrungLesen, tageslimitFuer } from "@/lib/einstellungen";
@@ -55,6 +57,8 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const seite = bereich.quelle === "seite" && bereich.seiteId ? await seiteLesen(bereich.seiteId) : null;
   if (seite && !nutzer.ansichtVon) await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
   const materialien = seite ? await materialInfos(verwendeteMaterialien(seite.bloecke)) : {};
+  // Text zum Vorlesen (höchstens ca. 30 Minuten Sprechzeit)
+  const vorleseText = (await bereichTextLesen(bereich).catch(() => "")).slice(0, 30_000);
 
   return (
     <main className="thema-layout">
@@ -70,6 +74,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
             {unsichtbar && " · unsichtbar (nur Admin)"}
           </span>
         </div>
+        <Vorlesen text={vorleseText} />
         <MerkStern
           klein
           eintrag={{ id: bereich.id, titel: `${bereich.titel}: ${thema.titel}`, unter: fach.name, href: `/${fach.slug}/${thema.slug}/${bereich.slug}` }}

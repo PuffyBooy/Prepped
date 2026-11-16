@@ -818,4 +818,34 @@ export const mailAbmeldung = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.art] })],
 );
 
+/* ------------------------------------------------------------------ */
+/* Block 6: Kalender-Abo, Mitteilungen                                 */
+/* ------------------------------------------------------------------ */
+
+/** Geheimer Link für das Kalender-Abo (Prüfungen und Abgabefristen im Handy-Kalender) */
+export const kalenderToken = pgTable("kalender_token", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  zuletztAbgerufen: zeit("zuletzt_abgerufen"),
+});
+
+/** Mitteilung einer Lehrkraft an alle Schüler eines Kurses („Morgen Taschenrechner mitnehmen“) */
+export const kursMitteilung = pgTable(
+  "kurs_mitteilung",
+  {
+    id: serial("id").primaryKey(),
+    kursId: integer("kurs_id")
+      .notNull()
+      .references(() => kurs.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    vonId: text("von_id").references(() => user.id, { onDelete: "set null" }),
+    perMail: boolean("per_mail").notNull().default(false),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("kurs_mitteilung_kurs_idx").on(t.kursId, t.erstelltAm)],
+);
+
 export const authSchema = { user, session, account, verification, rateLimit };

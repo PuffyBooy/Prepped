@@ -6,7 +6,8 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
-import { mailBereit, mailEinreihen } from "@/lib/mail";
+import { kalenderTokenLoeschen, kalenderTokenNeu } from "@/lib/kalender";
+import { mailBereit, mailEinreihen, seitenUrl } from "@/lib/mail";
 import { mailEmailGeaendert } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
 import { versuchErlaubt } from "@/lib/versuchsbremse";
@@ -87,5 +88,20 @@ export async function erinnerungSetzen(art: string, an: boolean) {
   const ich = await nutzerPflicht();
   if (!(art in ERINNERUNG_ARTEN)) return;
   await abmeldungSetzen(ich.id, art as ErinnerungArt, !an);
+  revalidatePath("/konto");
+}
+
+/** Kalender-Abo: neuen geheimen Link erstellen (der alte gilt dann nicht mehr) oder ausschalten */
+export async function kalenderLinkNeu(): Promise<{ url: string }> {
+  const ich = await nutzerPflicht();
+  const token = await kalenderTokenNeu(ich.id);
+  await protokollieren("info", "konten", "Kalender-Abo-Link erstellt", { id: ich.id, name: ich.benutzername });
+  revalidatePath("/konto");
+  return { url: await seitenUrl(`/api/kalender/${token}.ics`) };
+}
+
+export async function kalenderLinkAus(): Promise<void> {
+  const ich = await nutzerPflicht();
+  await kalenderTokenLoeschen(ich.id);
   revalidatePath("/konto");
 }

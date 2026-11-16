@@ -24,6 +24,7 @@ import {
   themaInfosLesen,
   themaZuweisen,
 } from "@/lib/kurse";
+import { mitteilungAnlegen, mitteilungLesen, mitteilungLoeschen } from "@/lib/mitteilungen";
 import { ARTEN } from "@/lib/pruefungen";
 import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht } from "@/lib/session";
@@ -249,4 +250,40 @@ export async function einladungWiderrufenLehrkraft(id: number): Promise<Ergebnis
   await protokollieren("info", "einladungen", `${ich.benutzername} hat Einladung #${id} widerrufen`, wer(ich));
   revalidatePath("/unterricht/einladungen");
   return { ok: true, text: "Widerrufen." };
+}
+
+/* ---------- Mitteilungen an den Kurs ---------- */
+
+export async function mitteilungSchicken(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const kursId = Number(f.get("kursId"));
+  let ich;
+  try {
+    ich = await kursPruefen(kursId);
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+  const text = String(f.get("text") ?? "").trim();
+  if (text.length < 3 || text.length > 1000) return { ok: false, text: "Bitte 3 bis 1000 Zeichen schreiben." };
+  const perMail = f.get("perMail") === "ja";
+  const r = await mitteilungAnlegen(kursId, ich, text, perMail);
+  await protokollieren("info", "klassen", `Mitteilung an Kurs #${kursId}${perMail ? ` (per Mail an ${r.mails})` : ""}: „${text.slice(0, 80)}“`, wer(ich));
+  revalidatePath(`/unterricht/kurs/${kursId}`);
+  revalidatePath("/");
+  revalidatePath("/kurse");
+  return { ok: true, text: perMail ? `Verschickt – auch per Mail an ${r.mails} ${r.mails === 1 ? "Person" : "Personen"}.` : "Verschickt." };
+}
+
+export async function mitteilungEntfernen(id: number): Promise<Ergebnis> {
+  const m = await mitteilungLesen(id);
+  if (!m) return { ok: false, text: "Gibt es nicht mehr." };
+  try {
+    await kursPruefen(m.kursId);
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+  await mitteilungLoeschen(id);
+  revalidatePath(`/unterricht/kurs/${m.kursId}`);
+  revalidatePath("/");
+  revalidatePath("/kurse");
+  return { ok: true, text: "Gelöscht." };
 }

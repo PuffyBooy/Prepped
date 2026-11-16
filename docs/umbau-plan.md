@@ -73,6 +73,13 @@ die Vorschläge gelten:
 - Tutor breit/Vollbild, Antworten mit Markdown und Formeln.
 - KI im Admin: Modelle und Aufwand pro Zweck, Kontext (Stoffmenge), Verlauf, Budget.
 
+## Block 6 – Neue Ideen, Teil 1 ✅ (gebaut)
+- Lernplan bis zur Prüfung, Mitteilungen pro Kurs (auch per Mail), Kalender-Abo (iCal), Vorlesen, mündlich üben mit dem
+  Tutor, als App installierbar.
+- Offen (braucht Entscheidungen): Elternzugang, Push-Benachrichtigungen, Stoff-Bibliothek zwischen Lehrkräften,
+  anonyme Auswertung „was die Klasse falsch hat“, Streaks/Prozent, WebUntis direkt, GoodNotes direkt, Video-Dienst,
+  Seiten-Vorlagen.
+
 ## Etappe 2 – Navigation neu (älterer Plan, jetzt Block 5)
 - Obere Leiste: Heute · Meine Fächer (Kurse) · Abgaben · Prüfungen · Tutor; für Lehrkräfte „Unterricht“, für den Admin „Admin“.
 - Kurs-Seiten mit Unterleiste (Stoff · Abgaben · Prüfungen · Fragen), am Handy Leiste unten.

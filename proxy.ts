@@ -15,7 +15,8 @@ const OEFFENTLICH = ["/", "/login", "/registrieren", "/datenschutz", "/impressum
 
 export function proxy(anfrage: NextRequest) {
   const { pathname } = anfrage.nextUrl;
-  if (OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/")) return NextResponse.next();
+  // Kalender-Abo (/api/kalender/<geheimes Token>.ics) holen Kalender-Apps ohne Login ab
+  if (OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/api/kalender/")) return NextResponse.next();
 
   // „Als Nutzer ansehen“ (Admin): nur lesen. Alles, was etwas ändert, wird abgelehnt – außer Ansicht beenden und Abmelden.
   // (Server-Funktionen sperrt zusätzlich lib/session.ts.)
@@ -40,5 +41,5 @@ export const config = {
   // Nicht für Next.js-eigene Dateien (JavaScript, Bilder, Schriften) und das Favicon.
   // Auch nicht für den Material-Upload: der Proxy würde den ganzen Upload (Videos bis 200 MB) im Speicher puffern.
   // Die Route prüft den Login selbst. /api/zeitplan ist der interne Takt (geheimer Schlüssel statt Login).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|api/material/hochladen|api/zeitplan).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|api/material/hochladen|api/zeitplan).*)"],
 };
