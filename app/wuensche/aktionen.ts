@@ -4,6 +4,8 @@
  */
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { adminBenachrichtigen } from "@/lib/mail";
 import { db } from "@/lib/db";
 import { wunsch, wunschStimme } from "@/lib/db/schema";
 import { nutzerPflicht } from "@/lib/session";
@@ -35,6 +37,13 @@ export async function wunschAbschicken(_vorher: WunschErgebnis | null, formular:
     await tx.insert(wunschStimme).values({ wunschId: neu.id, userId: ich.id });
   });
   neuLaden();
+  const wo = [ziel.fach, ziel.thema].filter(Boolean).join(" / ") || "allgemein";
+  after(() =>
+    adminBenachrichtigen("wunsch", `Neuer Wunsch von ${ich.benutzername}`, `${ich.benutzername} wünscht sich (${wo}):\n\n${geprueft.data.text}`, {
+      text: "Wünsche ansehen",
+      pfad: "/admin/wuensche",
+    }),
+  );
   return { ok: true, text: "Danke! Dein Wunsch ist angekommen." };
 }
 

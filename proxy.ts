@@ -12,7 +12,7 @@ const OEFFENTLICH = ["/", "/login", "/registrieren", "/datenschutz", "/impressum
 
 export function proxy(anfrage: NextRequest) {
   const { pathname } = anfrage.nextUrl;
-  if (OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/")) return NextResponse.next();
+  if (OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/")) return NextResponse.next();
 
   if (!getSessionCookie(anfrage)) {
     if (pathname.startsWith("/api/")) return new NextResponse("Nicht eingeloggt", { status: 401 });

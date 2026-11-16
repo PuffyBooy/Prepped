@@ -2,11 +2,13 @@
 import { useActionState } from "react";
 import { registrieren, type RegistrierenStatus } from "./aktionen";
 
-export default function RegistrierenFormular() {
+/** Mit `einladung` (Token aus dem Einladungslink) entfällt das Feld für den Klassen-Code. */
+export default function RegistrierenFormular({ einladung }: { einladung?: string } = {}) {
   const [status, aktion, laeuft] = useActionState<RegistrierenStatus, FormData>(registrieren, {});
 
   return (
     <form className="panel" action={aktion}>
+      {einladung && <input type="hidden" name="einladung" value={einladung} />}
       <div className="feld">
         <label htmlFor="benutzername">Benutzername</label>
         <input
@@ -32,10 +34,12 @@ export default function RegistrierenFormular() {
         <label htmlFor="passwort2">Passwort wiederholen</label>
         <input className="eingabe" id="passwort2" name="passwort2" type="password" autoComplete="new-password" required minLength={8} />
       </div>
-      <div className="feld">
-        <label htmlFor="klassenCode">Klassen-Code</label>
-        <input className="eingabe" id="klassenCode" name="klassenCode" autoComplete="off" autoCapitalize="none" required />
-      </div>
+      {!einladung && (
+        <div className="feld">
+          <label htmlFor="klassenCode">Klassen-Code</label>
+          <input className="eingabe" id="klassenCode" name="klassenCode" autoComplete="off" autoCapitalize="none" required />
+        </div>
+      )}
       <div className="hinweis stapel" style={{ gap: 8 }}>
         <b>Hinweis zur Statistik</b>
         <span>

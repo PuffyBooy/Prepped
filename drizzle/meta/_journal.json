@@ -57,6 +57,13 @@
       "when": 1794843136665,
       "tag": "0007_klassen_abgaben",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794845667598,
+      "tag": "0008_einladungen",
+      "breakpoints": true
     }
   ]
 }

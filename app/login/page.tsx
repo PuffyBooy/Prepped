@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import LoginFormular from "./LoginFormular";
+import FarbmodusWahl from "@/components/FarbmodusWahl";
 import Logo from "@/components/Logo";
 import { nutzerLesen } from "@/lib/session";
 
@@ -11,6 +12,9 @@ export default async function LoginSeite() {
   if (await nutzerLesen()) redirect("/");
   return (
     <main className="zentriert">
+      <div className="ecke-rechts">
+        <FarbmodusWahl />
+      </div>
       <div className="karte-schmal stapel">
         <div className="stapel" style={{ gap: 6 }}>
           <h1 className="logo" style={{ fontSize: 44 }}>

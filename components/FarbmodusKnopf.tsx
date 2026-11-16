@@ -1,11 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-type Modus = "light" | "dark" | "auto";
+export type Modus = "light" | "dark" | "auto";
 const REIHENFOLGE: Modus[] = ["auto", "light", "dark"];
 
 /** Kleine Symbole: halb gefüllter Kreis (automatisch), Sonne (hell), Mond (dunkel). */
-function Symbol({ modus }: { modus: Modus }) {
+export function FarbSymbol({ modus }: { modus: Modus }) {
   const gemeinsam = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   if (modus === "light")
     return (
@@ -40,6 +40,13 @@ export function aktuellerFarbmodus(): Modus {
   return wert === "light" || wert === "dark" ? wert : "auto";
 }
 
+/** Modus setzen, merken (Cookie, 1 Jahr) und allen Bescheid geben (Knopf oben, Auswahl im Konto, Themen-Seiten im iframe). */
+export function farbmodusSetzen(neu: Modus) {
+  farbmodusAnwenden(document, neu);
+  document.cookie = `farbmodus=${neu}; path=/; max-age=31536000; samesite=lax`;
+  window.dispatchEvent(new CustomEvent("farbmodus", { detail: neu }));
+}
+
 /** Knopf oben rechts: wechselt zwischen automatisch, hell und dunkel. */
 export default function FarbmodusKnopf({ start }: { start: Modus }) {
   const [modus, setModus] = useState<Modus>(start);
@@ -47,11 +54,15 @@ export default function FarbmodusKnopf({ start }: { start: Modus }) {
   function wechseln() {
     const neu = REIHENFOLGE[(REIHENFOLGE.indexOf(modus) + 1) % REIHENFOLGE.length];
     setModus(neu);
-    farbmodusAnwenden(document, neu);
-    document.cookie = `farbmodus=${neu}; path=/; max-age=31536000; samesite=lax`;
-    // Themen-Seiten im iframe Bescheid geben
-    window.dispatchEvent(new CustomEvent("farbmodus", { detail: neu }));
+    farbmodusSetzen(neu);
   }
+
+  // Wird woanders umgestellt (z. B. im Konto), hier mitziehen
+  useEffect(() => {
+    const aendern = (e: Event) => setModus((e as CustomEvent<Modus>).detail);
+    window.addEventListener("farbmodus", aendern);
+    return () => window.removeEventListener("farbmodus", aendern);
+  }, []);
 
   return (
     <button
@@ -61,7 +72,7 @@ export default function FarbmodusKnopf({ start }: { start: Modus }) {
       title={`Farben: ${NAME[modus]} (klicken zum Wechseln)`}
       aria-label={`Farbmodus: ${NAME[modus]}. Klicken zum Wechseln.`}
     >
-      <Symbol modus={modus} />
+      <FarbSymbol modus={modus} />
     </button>
   );
 }

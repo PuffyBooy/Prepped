@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { mailEingerichtet, mailKonfig } from "@/lib/mail";
 import Link from "next/link";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
 import { betreiberLesen, DATENSCHUTZ_STAND, kiAnbieterLesen, PLATZHALTER } from "@/lib/rechtliches";
@@ -121,6 +122,12 @@ export default async function DatenschutzSeite() {
                 <td>bis das Blatt oder die Klasse gelöscht wird, du aus der Klasse genommen wirst oder dein Konto löschst</td>
               </tr>
               <tr>
+                <td>Einladungen: E-Mail-Adresse der eingeladenen Person (falls die Einladung per Mail verschickt wird), Rolle, Klasse, Gültigkeit</td>
+                <td>Einladungslink zuschicken, sehen, ob er genutzt wurde</td>
+                <td>Art. 6 Abs. 1 lit. b bzw. f DSGVO</td>
+                <td>bis 30 Tage nach Ablauf der Einladung</td>
+              </tr>
+              <tr>
                 <td>Einwilligung in den KI-Tutor (Zeitpunkt, Fassung)</td>
                 <td>nachweisen, dass du eingewilligt hast</td>
                 <td>Art. 6 Abs. 1 lit. c DSGVO i. V. m. Art. 7 Abs. 1 DSGVO</td>
@@ -200,8 +207,14 @@ export default async function DatenschutzSeite() {
           <li>
             <b>KI-Tutor:</b> {ki.name}
           </li>
+          {mailEingerichtet() && (
+            <li>
+              <b>E-Mail-Versand</b> (Benachrichtigungen an den Admin, Einladungen): über den Mailserver{" "}
+              <span className="mono">{mailKonfig.host}</span> unseres E-Mail-Anbieters
+            </li>
+          )}
         </ul>
-        <p>Mit beiden bestehen Verträge zur Auftragsverarbeitung (Art. 28 DSGVO). Andere Empfänger gibt es nicht; wir verkaufen keine Daten.</p>
+        <p>Mit allen bestehen Verträge zur Auftragsverarbeitung (Art. 28 DSGVO). Andere Empfänger gibt es nicht; wir verkaufen keine Daten.</p>
       </section>
 
       <section className="stapel">

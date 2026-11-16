@@ -3,8 +3,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const SEITEN = [
-  { href: "/admin", name: "Statistik" },
+  { href: "/admin", name: "Übersicht" },
   { href: "/admin/nutzer", name: "Nutzer" },
+  { href: "/admin/einladungen", name: "Einladungen" },
   { href: "/admin/pruefungen", name: "Prüfungen" },
   { href: "/admin/anfragen", name: "Anfragen" },
   { href: "/admin/wuensche", name: "Wünsche" },
