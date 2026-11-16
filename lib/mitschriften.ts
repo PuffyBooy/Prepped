@@ -9,7 +9,7 @@ import { faecherLesen } from "@/lib/inhalte";
 
 /**
  * Hochgeladene Mitschriften (Fotos, PDF, Word, GoodNotes …).
- * Nur der Admin sieht und lädt sie herunter, um daraus neue Seiten zu bauen.
+ * Gehen an die Lehrkräfte eines Kurses (lib/einreichungen.ts) oder an den Admin.
  * Die Dateien liegen im Upload-Ordner (im Docker-Container ein eigenes Volume, siehe docker-compose.yml).
  */
 
@@ -62,16 +62,17 @@ export async function mitschriftSpeichern(
   ziel: { fach: string | null; thema: string | null },
   notiz: string,
   datei: File,
+  kursId: number | null = null,
 ) {
   const ext = endung(datei.name);
   const intern = `${randomUUID()}.${ext}`;
   await fs.mkdir(UPLOAD_ORDNER, { recursive: true });
-  const pfad = path.join(UPLOAD_ORDNER, intern);
+  const pfad = path.join(/*turbopackIgnore: true*/ UPLOAD_ORDNER, intern);
   await fs.writeFile(pfad, Buffer.from(await datei.arrayBuffer()), { mode: 0o600 });
   try {
     const [neu] = await db
       .insert(mitschrift)
-      .values({ userId, fach: ziel.fach, thema: ziel.thema, notiz, dateiname: sichererName(datei.name), datei: intern, groesse: datei.size, typ: ERLAUBT[ext] })
+      .values({ userId, kursId, fach: ziel.fach, thema: ziel.thema, notiz, dateiname: sichererName(datei.name), datei: intern, groesse: datei.size, typ: ERLAUBT[ext] })
       .returning({ id: mitschrift.id });
     return neu.id;
   } catch (e) {
@@ -86,7 +87,8 @@ export type Mitschrift = {
   notiz: string;
   dateiname: string;
   groesse: number;
-  status: "neu" | "verarbeitet";
+  status: "neu" | "verarbeitet" | "abgelehnt";
+  antwort: string;
   erstelltAm: Date;
   vonMir: boolean;
   autor: string | null;
@@ -110,7 +112,8 @@ export async function mitschriftenLesen(ichId: string, { nurVon }: { nurVon?: st
       notiz: m.notiz,
       dateiname: m.dateiname,
       groesse: m.groesse,
-      status: m.status === "verarbeitet" ? "verarbeitet" : "neu",
+      status: m.status === "verarbeitet" || m.status === "abgelehnt" ? m.status : "neu",
+      antwort: m.antwort,
       erstelltAm: m.erstelltAm,
       vonMir: m.userId === ichId,
       autor: nurVon ? null : (autor ?? "gelöschter Nutzer"),

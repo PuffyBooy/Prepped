@@ -129,7 +129,11 @@ SacreLernen/
 | `abgabe_datei` | Hochgeladene Fotos/PDFs zu Aufgabenblättern (Dateien im Upload-Ordner) |
 | `einladung` | Einladungslinks: Token, Rolle, Klasse, E-Mail (falls verschickt), Gültigkeit, Nutzungen |
 | `lehrer_frage` | „Fragen für den Lehrer“: Text, Fach/Thema, offen/geklärt, von wem (nur Admin sieht Namen) |
-| `mitschrift` | Hochgeladene Mitschriften: Dateiname, Größe, Fach/Thema, Notiz, von wem, Status. Die Dateien selbst liegen im Docker-Volume `mitschriften`. |
+| `mitschrift` | Hochgeladene Mitschriften (Einreichungen): Dateiname, Größe, Kurs, Fach/Thema, Notiz, von wem, Status, Rückmeldung der Lehrkraft. Die Dateien selbst liegen im Docker-Volume `mitschriften`. |
+| `fach_info`, `stoff_thema` | Im Browser angelegte Fächer und Themen (Baukasten) |
+| `stoff_seite`, `stoff_seite_version` | Lernseiten aus Bausteinen (JSON) und ihre früheren Fassungen (die letzten 30) |
+| `material` | Material der Lehrkräfte: Dateien, Videos, YouTube/Vimeo-Links, ausgelesener Text für die KI (Dateien unter `uploads/material`) |
+| `ki_auftrag`, `ki_nutzung` | KI-Seitenbau: Aufträge (30 Tage) und Kosten pro Anfrage (für das Monatsbudget, 13 Monate) |
 
 ---
 
@@ -349,6 +353,26 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 - Pro Kurs: **Abgaben** (Aufgabenblätter, optional mit Foto-/PDF-Abgabe), **Prüfungen**, Schülerliste.
 - Lehrkräfte laden unter *Unterricht → Einladungen* Schüler in ihre Klassen und andere Lehrkräfte ein.
 - **Neues Schuljahr:** auf der Seite der Klasse (8a → 9a, alte Blätter archivieren). Schüler: *Klasse → Meine Kurse*.
+
+## Baukasten: Stoff im Browser bauen
+
+*Unterricht → Mein Stoff* (`/unterricht/stoff`):
+
+- **Themen anlegen** (auch neue Fächer), optional gleich einem Kurs zuweisen. Schüler sehen ein Thema erst, wenn es einem
+  ihrer Kurse zugewiesen und die Seite freigegeben ist.
+- **Material hochladen:** PDF, Fotos, Word, PowerPoint, GoodNotes, Text (bis 30 MB), Videos (bis 200 MB) und
+  YouTube/Vimeo-Links. Mit Häkchen fürs Urheberrecht (§ 42g UrhG). Schüler bekommen eine Datei nur, wenn sie auf einer
+  freigegebenen Seite vorkommt.
+- **Seiten aus Bausteinen:** Überschrift, Text (Markdown + Formeln), Kasten (Merke/Beispiel/Tipp/Achtung), Lernkarten,
+  Quiz, Übungsaufgaben mit Lösung, Bild, Video, Datei. Editor mit Vorschau, Unterordner, Reihenfolge, frühere Fassungen.
+- **Mit KI:** „Seite bauen lassen“ aus dem Material (Stoff, Lernkarten, Übungen, Probetest oder eigener Auftrag) und
+  „Mit KI ändern“ (Vorschlag ansehen, dann übernehmen). Modell und **Monatsbudget pro Lehrkraft** unter
+  *Admin → Einstellungen → KI*. Die KI liest PDF und Fotos direkt, Word/PowerPoint als Text.
+- **Einreichungen:** Schüler laden unter *Mitschrift hochladen* Dateien für einen Kurs hoch; die Lehrkraft nimmt sie unter
+  *Unterricht → Einreichungen* an (→ Material) oder lehnt sie ab, beide Seiten bekommen eine Mail.
+- Seiten aus dem Ordner `inhalte/` (siehe [NEUES-THEMA.md](NEUES-THEMA.md)) funktionieren weiter; zu solchen Themen kann
+  man im Baukasten zusätzliche Seiten bauen.
+- Läuft nginx statt Caddy davor: für Videos einmal `sudo bash scripts/nginx-upload-groesse.sh` (Upload-Grenze 210 MB).
 
 ## Einladungslinks
 

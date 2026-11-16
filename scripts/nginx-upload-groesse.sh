@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-# nginx-upload-groesse.sh – erlaubt größere Uploads (Mitschriften bis 25 MB)
+# nginx-upload-groesse.sh – erlaubt größere Uploads (Mitschriften, Material, Videos bis 200 MB)
 # in der schon vorhandenen nginx-Datei von Prepped.
 #
 #   sudo bash scripts/nginx-upload-groesse.sh
@@ -24,19 +24,23 @@ if [[ -z "$DATEI" ]]; then
   exit 0
 fi
 
-if grep -q 'client_max_body_size' "$DATEI"; then
-  echo "In $DATEI steht schon eine Upload-Grenze:"
-  grep -n 'client_max_body_size' "$DATEI"
+if grep -q 'client_max_body_size 210m' "$DATEI"; then
+  echo "In $DATEI ist die Upload-Grenze schon richtig (210 MB)."
   exit 0
 fi
 
 cp "$DATEI" "$DATEI.bak-$(date +%Y%m%d%H%M%S)"
-# in jeden server-Block direkt nach server_name einfügen
-sed -i -E 's/^([[:space:]]*server_name[^;]*;)/\1\n    client_max_body_size 30m;/' "$DATEI"
+if grep -q 'client_max_body_size' "$DATEI"; then
+  # alte Grenze (z. B. 30m) anheben
+  sed -i -E 's/client_max_body_size[[:space:]]+[^;]+;/client_max_body_size 210m;/' "$DATEI"
+else
+  # in jeden server-Block direkt nach server_name einfügen
+  sed -i -E 's/^([[:space:]]*server_name[^;]*;)/\1\n    client_max_body_size 210m;/' "$DATEI"
+fi
 
 if nginx -t; then
   systemctl reload nginx
-  echo "Fertig: Uploads bis 30 MB sind jetzt erlaubt."
+  echo "Fertig: Uploads bis 210 MB (Videos) sind jetzt erlaubt."
 else
   echo "nginx meldet einen Fehler, alte Datei wird wiederhergestellt."
   cp "$(ls -1t "$DATEI".bak-* | head -1)" "$DATEI"

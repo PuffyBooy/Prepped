@@ -1,5 +1,9 @@
 # Neues Thema hinzufügen
 
+> **Einfacher:** Im Browser unter *Unterricht → Mein Stoff* (Baukasten) Themen anlegen, Material hochladen und Seiten
+> selbst oder mit der KI bauen – ohne Code und ohne Server-Zugang (siehe README, „Baukasten“). Diese Anleitung hier ist
+> für fertige HTML-Seiten im Ordner `inhalte/`.
+
 Die Inhalte haben drei Ebenen. Am Code musst du nichts ändern, nur Ordner anlegen.
 
 ```

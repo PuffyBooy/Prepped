@@ -5,7 +5,9 @@ import MerkStern from "@/components/MerkStern";
 import WunschFormular from "@/components/WunschFormular";
 import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { abstandText, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
+import type { Bereich } from "@/lib/inhalte";
 import { nutzerPflicht } from "@/lib/session";
+import { darfThemaBearbeiten } from "@/lib/stoff";
 import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
 
@@ -28,12 +30,29 @@ export default async function ThemaSeite({ params }: Props) {
     (await pruefungenLesen(await inhaltOptionen(nutzer))).filter((p) => p.themen.some((t) => t.id === thema.id)),
   );
 
+  const bearbeiten = await darfThemaBearbeiten(nutzer, thema.id);
+  // Seiten mit Unterordner (z. B. „Übungen“) gruppiert anzeigen, Seiten ohne Ordner zuerst
+  const gruppen: { ordner: string; bereiche: Bereich[] }[] = [];
+  for (const b of thema.bereiche) {
+    const g = gruppen.find((x) => x.ordner === b.ordner);
+    if (g) g.bereiche.push(b);
+    else gruppen.push({ ordner: b.ordner, bereiche: [b] });
+  }
+  gruppen.sort((a, b) => Number(Boolean(a.ordner)) - Number(Boolean(b.ordner)));
+
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 8 }}>
-        <Link href={`/${fach.slug}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← {fach.name}
-        </Link>
+        <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
+          <Link href={`/${fach.slug}`} className="knopf geist klein">
+            ← {fach.name}
+          </Link>
+          {bearbeiten && (
+            <Link href={`/unterricht/stoff/thema/${fach.slug}/${thema.slug}`} className="knopf geist klein">
+              ✎ Thema bearbeiten
+            </Link>
+          )}
+        </div>
         <div className="reihe" style={{ gap: 8 }}>
           {kommend.map((p) => (
             <Link key={p.id} href={`/pruefungen/${p.id}`} className="abzeichen" style={{ textDecoration: "none" }}>
@@ -53,18 +72,23 @@ export default async function ThemaSeite({ params }: Props) {
       {thema.bereiche.length === 0 ? (
         <p className="panel leise">In diesem Thema gibt es noch keine Bereiche.</p>
       ) : (
-        <div className="kacheln">
-          {thema.bereiche.map((b) => (
-            <Link key={b.id} href={`/${fach.slug}/${thema.slug}/${b.slug}`} className="kachel">
-              <span className="symbol" aria-hidden>
-                {b.symbol ?? b.titel.charAt(0)}
-              </span>
-              <h2>{b.titel}</h2>
-              {b.beschreibung && <span className="leise klein">{b.beschreibung}</span>}
-              {!b.sichtbar && <span className="abzeichen grau">unsichtbar (nur Admin)</span>}
-            </Link>
-          ))}
-        </div>
+        gruppen.map((g) => (
+          <section key={g.ordner || "-"} className="stapel" style={{ gap: 10 }}>
+            {g.ordner && <h2 className="ordner-titel">📁 {g.ordner}</h2>}
+            <div className="kacheln">
+              {g.bereiche.map((b) => (
+                <Link key={b.id} href={`/${fach.slug}/${thema.slug}/${b.slug}`} className="kachel">
+                  <span className="symbol" aria-hidden>
+                    {b.symbol ?? b.titel.charAt(0)}
+                  </span>
+                  <h2>{b.titel}</h2>
+                  {b.beschreibung && <span className="leise klein">{b.beschreibung}</span>}
+                  {!b.sichtbar && <span className="abzeichen grau">unsichtbar (nur Admin)</span>}
+                </Link>
+              ))}
+            </div>
+          </section>
+        ))
       )}
 
       <details className="panel wunsch-box">

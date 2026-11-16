@@ -78,6 +78,13 @@
       "when": 1794848414154,
       "tag": "0010_kurse",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794849939415,
+      "tag": "0011_block2_baukasten",
+      "breakpoints": true
     }
   ]
 }

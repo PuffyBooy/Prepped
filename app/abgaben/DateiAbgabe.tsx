@@ -1,26 +1,9 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
+import { verkleinern } from "@/lib/browser/bild";
 import { abgabeDateiEntfernen } from "./aktionen";
 
 type Datei = { id: number; dateiname: string; groesse: number };
-
-/** Fotos werden im Browser verkleinert (max. 2000 px), damit der Upload am Handy schnell geht. */
-async function verkleinern(datei: File): Promise<File> {
-  if (!/^image\/(jpeg|png|webp)$/.test(datei.type)) return datei;
-  try {
-    const bild = await createImageBitmap(datei);
-    const faktor = Math.min(1, 2000 / Math.max(bild.width, bild.height));
-    if (faktor === 1 && datei.size < 2_500_000) return datei;
-    const c = document.createElement("canvas");
-    c.width = Math.round(bild.width * faktor);
-    c.height = Math.round(bild.height * faktor);
-    c.getContext("2d")!.drawImage(bild, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.85));
-    return blob ? new File([blob], datei.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : datei;
-  } catch {
-    return datei;
-  }
-}
 
 /** Fotos/PDFs der Ausarbeitung zu einem Aufgabenblatt hochladen (nur wenn die Lehrkraft es eingeschaltet hat). */
 export default function DateiAbgabe({ blattId, start, gesperrt }: { blattId: number; start: Datei[]; gesperrt: boolean }) {

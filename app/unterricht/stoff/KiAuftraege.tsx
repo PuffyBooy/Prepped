@@ -1,0 +1,50 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { auftragErledigt } from "./aktionen";
+
+export type AuftragKurz = { id: number; status: string; fehler: string | null; seiteId: number | null; titel: string; zeit: string };
+
+/** Stand der KI-Aufträge eines Themas. Solange etwas läuft, lädt die Seite alle 4 Sekunden neu. */
+export default function KiAuftraege({ liste }: { liste: AuftragKurz[] }) {
+  const router = useRouter();
+  const [, starten] = useTransition();
+  const laeuft = liste.some((a) => a.status === "wartet" || a.status === "laeuft");
+  useEffect(() => {
+    if (!laeuft) return;
+    const t = setInterval(() => router.refresh(), 4000);
+    return () => clearInterval(t);
+  }, [laeuft, router]);
+  if (liste.length === 0) return null;
+  return (
+    <div className="stapel" style={{ gap: 8 }}>
+      {liste.map((a) =>
+        a.status === "wartet" || a.status === "laeuft" ? (
+          <div key={a.id} className="ki-status" role="status">
+            <span className="dreher" aria-hidden />
+            <span>
+              Die KI baut „{a.titel}“ … (gestartet {a.zeit}, dauert meist 1–3 Minuten)
+            </span>
+          </div>
+        ) : a.status === "fehler" ? (
+          <div key={a.id} className="ki-status fehler" role="alert">
+            <span>
+              „{a.titel}“: {a.fehler ?? "Fehler"}
+            </span>
+            <button type="button" className="knopf geist klein" onClick={() => starten(() => auftragErledigt(a.id, false))}>
+              Ausblenden
+            </button>
+          </div>
+        ) : a.status === "uebernommen" && a.seiteId ? (
+          <div key={a.id} className="ki-status" role="status">
+            <span>✨ Neue Seite fertig (Entwurf).</span>
+            <Link className="knopf klein" href={`/unterricht/stoff/seite/${a.seiteId}`}>
+              Ansehen und bearbeiten
+            </Link>
+          </div>
+        ) : null,
+      )}
+    </div>
+  );
+}

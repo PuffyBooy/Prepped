@@ -1,0 +1,309 @@
+"use server";
+/**
+ * Server-Funktionen für den Baukasten: Themen, Seiten, Material, KI-Aufträge.
+ * Jede prüft die Rolle (Lehrkraft/Admin) und ob das Thema bzw. Material der Person gehört.
+ */
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { bloeckeSchema, videoLinkLesen } from "@/lib/bloecke";
+import { fachLesen, RESERVIERT, SLUG, themaLesen } from "@/lib/inhalte";
+import { auftragLesen, auftragStarten, auftragStatus, budgetStand, VORLAGEN, type KiErgebnis, type Vorlage } from "@/lib/ki-bau";
+import { darfKurs } from "@/lib/kurse";
+import { darfMaterialVerwalten, linkAnlegen, materialAendern, materialLesen, materialLoeschen } from "@/lib/material";
+import { protokollieren } from "@/lib/protokoll";
+import { lehrkraftPflicht, type AktuellerNutzer } from "@/lib/session";
+import {
+  darfThemaBearbeiten,
+  dbThemaAendern,
+  dbThemaAnlegen,
+  dbThemaLesen,
+  dbThemaLoeschen,
+  fachAnlegen,
+  freierSlug,
+  seiteAnlegen,
+  seiteEinstellungen,
+  seiteLesen,
+  seiteLoeschen,
+  seiteSpeichern,
+  seitenDesThemas,
+  seitenOrdnen,
+  slugAus,
+  versionLesen,
+} from "@/lib/stoff";
+
+export type Ergebnis = { ok: boolean; text: string; id?: number };
+
+const wer = (ich: AktuellerNutzer) => ({ id: ich.id, name: ich.benutzername });
+const THEMA_ID = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/;
+
+async function themaPruefen(themaId: string) {
+  const ich = await lehrkraftPflicht();
+  if (!THEMA_ID.test(themaId) || !(await darfThemaBearbeiten(ich, themaId))) throw new Error("Dieses Thema gehört nicht dir.");
+  return ich;
+}
+
+async function seitePruefen(seiteId: number) {
+  const ich = await lehrkraftPflicht();
+  const s = Number.isInteger(seiteId) && seiteId > 0 ? await seiteLesen(seiteId) : null;
+  if (!s || !(await darfThemaBearbeiten(ich, s.themaId))) throw new Error("Diese Seite gehört nicht dir.");
+  return { ich, s };
+}
+
+function neuLaden(themaId: string) {
+  revalidatePath(`/unterricht/stoff/thema/${themaId}`);
+  revalidatePath("/unterricht/stoff");
+  revalidatePath(`/${themaId}`, "layout");
+}
+
+/* ------------------------------ Themen ------------------------------ */
+
+const datum = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Bitte ein Datum wählen.");
+const themaSchema = z.object({
+  titel: z.string().trim().min(2, "Bitte einen Titel eingeben.").max(120),
+  datum,
+  beschreibung: z.string().trim().max(400),
+});
+
+export async function themaAnlegenAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const ich = await lehrkraftPflicht();
+  const g = themaSchema.safeParse({ titel: f.get("titel"), datum: f.get("datum"), beschreibung: f.get("beschreibung") ?? "" });
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  let fach = String(f.get("fach") ?? "");
+  if (fach === "__neu") {
+    const name = String(f.get("fachName") ?? "").trim();
+    if (name.length < 2 || name.length > 40) return { ok: false, text: "Bitte einen Namen für das neue Fach eingeben." };
+    fach = slugAus(name);
+    if (RESERVIERT.has(fach)) fach = `${fach}-fach`;
+    if (!(await fachLesen(fach))) await fachAnlegen(ich, fach, name);
+  }
+  if (!SLUG.test(fach) || !(await fachLesen(fach))) return { ok: false, text: "Bitte ein Fach wählen." };
+  const kursId = Number(f.get("kurs") || 0) || null;
+  if (kursId && !(await darfKurs(ich, kursId))) return { ok: false, text: "Dieser Kurs gehört nicht zu dir." };
+  // freie Adresse im Fach (auch Themen aus Dateien beachten)
+  const wunsch = slugAus(g.data.titel);
+  const belegt = new Set<string>();
+  for (let i = 0; i < 50; i++) {
+    const kandidat = i === 0 ? wunsch : `${wunsch}-${i + 1}`;
+    if (!(await themaLesen(fach, kandidat, { auchUnsichtbare: true })) && !(await dbThemaLesen(fach, kandidat))) break;
+    belegt.add(kandidat);
+  }
+  const slug = freierSlug(wunsch, belegt);
+  await dbThemaAnlegen(ich, fach, slug, g.data, kursId);
+  await protokollieren("info", "stoff", `Thema „${g.data.titel}“ (${fach}/${slug}) angelegt${kursId ? ` und Kurs #${kursId} zugewiesen` : ""}`, wer(ich));
+  revalidatePath("/unterricht/stoff");
+  redirect(`/unterricht/stoff/thema/${fach}/${slug}`);
+}
+
+export async function themaAendernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const themaId = String(f.get("themaId") ?? "");
+  const ich = await themaPruefen(themaId);
+  const [fach, slug] = themaId.split("/");
+  const t = await dbThemaLesen(fach, slug);
+  if (!t) return { ok: false, text: "Themen aus Dateien kann nur der Admin im Code ändern." };
+  const g = themaSchema.safeParse({ titel: f.get("titel"), datum: f.get("datum"), beschreibung: f.get("beschreibung") ?? "" });
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  await dbThemaAendern(t.id, { ...g.data, sichtbar: f.get("sichtbar") === "ja", nachschlagen: f.get("nachschlagen") === "ja" });
+  await protokollieren("info", "stoff", `Thema ${themaId} geändert`, wer(ich));
+  neuLaden(themaId);
+  return { ok: true, text: "Gespeichert." };
+}
+
+export async function themaLoeschenAktion(themaId: string): Promise<Ergebnis> {
+  const ich = await themaPruefen(themaId);
+  const [fach, slug] = themaId.split("/");
+  const t = await dbThemaLesen(fach, slug);
+  if (!t) return { ok: false, text: "Nur im Browser angelegte Themen können hier gelöscht werden." };
+  await dbThemaLoeschen(t);
+  await protokollieren("warnung", "stoff", `Thema „${t.titel}“ (${themaId}) mit allen Seiten gelöscht`, wer(ich));
+  revalidatePath("/unterricht/stoff");
+  redirect("/unterricht/stoff");
+}
+
+/* ------------------------------ Seiten ------------------------------ */
+
+const ordnerSchema = z.string().trim().max(40, "Ordner: höchstens 40 Zeichen.");
+
+export async function seiteNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const themaId = String(f.get("themaId") ?? "");
+  const ich = await themaPruefen(themaId);
+  const titel = String(f.get("titel") ?? "").trim();
+  if (titel.length < 2 || titel.length > 120) return { ok: false, text: "Bitte einen Titel eingeben." };
+  const ordner = ordnerSchema.safeParse(f.get("ordner") ?? "");
+  if (!ordner.success) return { ok: false, text: ordner.error.issues[0].message };
+  const [fach, slug] = themaId.split("/");
+  const t = await themaLesen(fach, slug, { auchUnsichtbare: true });
+  const belegt = new Set([...(t?.bereiche.map((b) => b.slug) ?? []), ...(await seitenDesThemas(themaId)).map((s) => s.slug)]);
+  const id = await seiteAnlegen(ich, themaId, { slug: freierSlug(slugAus(titel), belegt), titel, ordner: ordner.data });
+  await protokollieren("info", "stoff", `Seite „${titel}“ in ${themaId} angelegt`, wer(ich));
+  neuLaden(themaId);
+  redirect(`/unterricht/stoff/seite/${id}`);
+}
+
+const seiteSchema = z.object({
+  titel: z.string().trim().min(1, "Bitte einen Titel eingeben.").max(120),
+  beschreibung: z.string().trim().max(300),
+  ordner: ordnerSchema,
+  sichtbar: z.boolean(),
+  bloecke: bloeckeSchema,
+});
+
+/** Editor: ganze Seite speichern (Bausteine als JSON) */
+export async function seiteSpeichernAktion(seiteId: number, daten: unknown, ki = false): Promise<Ergebnis> {
+  const { ich, s } = await seitePruefen(seiteId);
+  const g = seiteSchema.safeParse(daten);
+  if (!g.success) return { ok: false, text: `Speichern geht nicht: ${g.error.issues[0].path.join(".")} – ${g.error.issues[0].message}` };
+  await seiteSpeichern(ich, seiteId, g.data, ki ? "KI-Änderung" : "Bearbeitung");
+  if (s.sichtbar !== g.data.sichtbar) await protokollieren("info", "stoff", `Seite „${g.data.titel}“ (${s.themaId}) ${g.data.sichtbar ? "freigegeben" : "versteckt"}`, wer(ich));
+  neuLaden(s.themaId);
+  revalidatePath(`/unterricht/stoff/seite/${seiteId}`);
+  return { ok: true, text: "Gespeichert." };
+}
+
+export async function seiteSichtbarAktion(seiteId: number, sichtbar: boolean): Promise<Ergebnis> {
+  const { ich, s } = await seitePruefen(seiteId);
+  await seiteEinstellungen(seiteId, { sichtbar });
+  await protokollieren("info", "stoff", `Seite „${s.titel}“ (${s.themaId}) ${sichtbar ? "freigegeben" : "versteckt"}`, wer(ich));
+  neuLaden(s.themaId);
+  return { ok: true, text: sichtbar ? "Freigegeben." : "Versteckt." };
+}
+
+export async function seiteVerschiebenAktion(seiteId: number, richtung: -1 | 1): Promise<Ergebnis> {
+  const { s } = await seitePruefen(seiteId);
+  const liste = (await seitenDesThemas(s.themaId)).map((x) => x.id);
+  const i = liste.indexOf(seiteId);
+  const j = i + richtung;
+  if (i < 0 || j < 0 || j >= liste.length) return { ok: true, text: "" };
+  [liste[i], liste[j]] = [liste[j], liste[i]];
+  await seitenOrdnen(s.themaId, liste);
+  neuLaden(s.themaId);
+  return { ok: true, text: "" };
+}
+
+export async function seiteLoeschenAktion(seiteId: number): Promise<Ergebnis> {
+  const { ich, s } = await seitePruefen(seiteId);
+  await seiteLoeschen(seiteId);
+  await protokollieren("warnung", "stoff", `Seite „${s.titel}“ (${s.themaId}) gelöscht`, wer(ich));
+  neuLaden(s.themaId);
+  redirect(`/unterricht/stoff/thema/${s.themaId}`);
+}
+
+export async function versionHolenAktion(seiteId: number, versionId: number) {
+  await seitePruefen(seiteId);
+  return versionLesen(seiteId, versionId);
+}
+
+/* ------------------------------ KI ------------------------------ */
+
+const kiSchema = z.object({
+  vorlage: z.enum(Object.keys(VORLAGEN) as [Vorlage, ...Vorlage[]]),
+  auftrag: z.string().trim().max(4000, "Auftrag: höchstens 4000 Zeichen."),
+  materialIds: z.array(z.coerce.number().int().positive()).max(20, "Höchstens 20 Materialien auf einmal."),
+  ordner: ordnerSchema,
+});
+
+async function materialIdsPruefen(ich: AktuellerNutzer, ids: number[]) {
+  for (const id of ids) {
+    const m = await materialLesen(id);
+    if (!m || !darfMaterialVerwalten(ich, m)) throw new Error("Dieses Material gehört nicht dir.");
+  }
+}
+
+export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const themaId = String(f.get("themaId") ?? "");
+  const ich = await themaPruefen(themaId);
+  const g = kiSchema.safeParse({ vorlage: f.get("vorlage"), auftrag: f.get("auftrag") ?? "", materialIds: f.getAll("material"), ordner: f.get("ordner") ?? "" });
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  if (g.data.vorlage === "eigen" && g.data.auftrag.length < 5) return { ok: false, text: "Bitte beschreibe, was die Seite enthalten soll." };
+  if (!g.data.materialIds.length && g.data.auftrag.length < 5) return { ok: false, text: "Bitte Material auswählen oder einen Auftrag schreiben." };
+  const budget = await budgetStand(ich);
+  if (!budget.aktiv) return { ok: false, text: budget.grund };
+  try {
+    await materialIdsPruefen(ich, g.data.materialIds);
+  } catch (e) {
+    return { ok: false, text: e instanceof Error ? e.message : "Fehler" };
+  }
+  const id = await auftragStarten(ich, { art: "neu", themaId, ...g.data });
+  revalidatePath(`/unterricht/stoff/thema/${themaId}`);
+  return { ok: true, text: "Die KI baut die Seite. Das dauert meist 1–3 Minuten – du kannst inzwischen weiterarbeiten.", id };
+}
+
+export async function kiSeiteAendernAktion(seiteId: number, auftrag: string, materialIds: number[]): Promise<Ergebnis> {
+  const { ich, s } = await seitePruefen(seiteId);
+  const text = auftrag.trim();
+  if (text.length < 3 || text.length > 4000) return { ok: false, text: "Bitte beschreibe kurz, was die KI ändern soll." };
+  const budget = await budgetStand(ich);
+  if (!budget.aktiv) return { ok: false, text: budget.grund };
+  try {
+    await materialIdsPruefen(ich, materialIds.slice(0, 20));
+  } catch (e) {
+    return { ok: false, text: e instanceof Error ? e.message : "Fehler" };
+  }
+  const id = await auftragStarten(ich, { art: "aendern", themaId: s.themaId, seiteId, vorlage: "eigen", auftrag: text, materialIds: materialIds.slice(0, 20) });
+  return { ok: true, text: "Die KI arbeitet an der Änderung …", id };
+}
+
+/** Stand eines KI-Auftrags (der Editor fragt alle paar Sekunden nach) */
+export async function auftragAbfragen(id: number): Promise<{ status: string; fehler: string | null; ergebnis: KiErgebnis | null; seiteId: number | null } | null> {
+  const ich = await lehrkraftPflicht();
+  const a = await auftragLesen(id);
+  if (!a || a.userId !== ich.id) return null;
+  return { status: a.status, fehler: a.fehler, ergebnis: a.status === "fertig" || a.status === "uebernommen" ? (a.ergebnis as KiErgebnis) : null, seiteId: a.seiteId };
+}
+
+export async function auftragErledigt(id: number, uebernommen: boolean): Promise<void> {
+  const ich = await lehrkraftPflicht();
+  const a = await auftragLesen(id);
+  if (!a || a.userId !== ich.id) return;
+  await auftragStatus(id, uebernommen ? "uebernommen" : "verworfen");
+  revalidatePath(`/unterricht/stoff/thema/${a.themaId}`);
+}
+
+/* ------------------------------ Material ------------------------------ */
+
+export async function linkAnlegenAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const ich = await lehrkraftPflicht();
+  const themaId = String(f.get("themaId") ?? "") || null;
+  if (themaId && !(THEMA_ID.test(themaId) && (await darfThemaBearbeiten(ich, themaId)))) return { ok: false, text: "Dieses Thema gehört nicht dir." };
+  const url = String(f.get("url") ?? "").trim();
+  const link = videoLinkLesen(url);
+  if (!link) return { ok: false, text: "Bitte einen YouTube- oder Vimeo-Link eingeben." };
+  const titel = String(f.get("titel") ?? "").trim().slice(0, 200) || `Video (${link.anbieter === "youtube" ? "YouTube" : "Vimeo"})`;
+  await linkAnlegen(ich, { url: link.link, titel, themaId });
+  await protokollieren("info", "stoff", `Video-Link hinzugefügt: ${link.link}`, wer(ich));
+  if (themaId) revalidatePath(`/unterricht/stoff/thema/${themaId}`);
+  revalidatePath("/unterricht/material");
+  return { ok: true, text: "Video-Link gespeichert." };
+}
+
+export async function materialAendernAktion(id: number, d: { titel?: string; themaId?: string | null }): Promise<Ergebnis> {
+  const ich = await lehrkraftPflicht();
+  const m = await materialLesen(id);
+  if (!m || !darfMaterialVerwalten(ich, m)) return { ok: false, text: "Dieses Material gehört nicht dir." };
+  const neu: { titel?: string; themaId?: string | null } = {};
+  if (d.titel !== undefined) {
+    const t = d.titel.trim().slice(0, 200);
+    if (!t) return { ok: false, text: "Bitte einen Titel eingeben." };
+    neu.titel = t;
+  }
+  if (d.themaId !== undefined) {
+    if (d.themaId && !(THEMA_ID.test(d.themaId) && (await darfThemaBearbeiten(ich, d.themaId)))) return { ok: false, text: "Dieses Thema gehört nicht dir." };
+    neu.themaId = d.themaId || null;
+  }
+  await materialAendern(id, neu);
+  if (m.themaId) revalidatePath(`/unterricht/stoff/thema/${m.themaId}`);
+  if (neu.themaId) revalidatePath(`/unterricht/stoff/thema/${neu.themaId}`);
+  revalidatePath("/unterricht/material");
+  return { ok: true, text: "Gespeichert." };
+}
+
+export async function materialLoeschenAktion(id: number): Promise<Ergebnis> {
+  const ich = await lehrkraftPflicht();
+  const m = await materialLesen(id);
+  if (!m || !darfMaterialVerwalten(ich, m)) return { ok: false, text: "Dieses Material gehört nicht dir." };
+  await materialLoeschen(m);
+  await protokollieren("info", "stoff", `Material „${m.titel}“ gelöscht`, wer(ich));
+  if (m.themaId) revalidatePath(`/unterricht/stoff/thema/${m.themaId}`);
+  revalidatePath("/unterricht/material");
+  return { ok: true, text: "Gelöscht." };
+}

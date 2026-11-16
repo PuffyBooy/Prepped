@@ -105,8 +105,8 @@ export default async function DatenschutzSeite() {
                 <td>mit Personenbezug 30 Tage, danach nur noch ohne Personenbezug</td>
               </tr>
               <tr>
-                <td>Was du selbst einträgst: Wünsche, Fragen an die Lehrkraft, hochgeladene Mitschriften (Dateien)</td>
-                <td>Stoff wünschen, Fragen stellen, Mitschriften teilen</td>
+                <td>Was du selbst einträgst: Wünsche, Fragen an die Lehrkraft, hochgeladene Mitschriften (Dateien, mit Kurs, Status und Rückmeldung der Lehrkraft)</td>
+                <td>Stoff wünschen, Fragen stellen, Mitschriften an die Lehrkraft schicken</td>
                 <td>Art. 6 Abs. 1 lit. b DSGVO</td>
                 <td>bis sie erledigt und gelöscht werden oder du dein Konto löschst</td>
               </tr>
@@ -127,6 +127,12 @@ export default async function DatenschutzSeite() {
                 <td>Einladungslink zuschicken, sehen, ob er genutzt wurde</td>
                 <td>Art. 6 Abs. 1 lit. b bzw. f DSGVO</td>
                 <td>bis 30 Tage nach Ablauf der Einladung</td>
+              </tr>
+              <tr>
+                <td>Lehrkräfte: Material (Dateien, Videos, Links), Lernseiten aus dem Baukasten, KI-Aufträge zum Seitenbau und deren Kosten</td>
+                <td>Lernstoff erstellen, Monatsbudget für die KI einhalten</td>
+                <td>Art. 6 Abs. 1 lit. b bzw. f DSGVO</td>
+                <td>Material und Seiten bis zum Löschen; KI-Aufträge 30 Tage, Kosten 13 Monate</td>
               </tr>
               <tr>
                 <td>Einwilligung in den KI-Tutor (Zeitpunkt, Fassung)</td>
@@ -164,8 +170,8 @@ export default async function DatenschutzSeite() {
         <p className="leise klein">
           Wer was sieht: Deine Tutor-Gespräche siehst nur du, auch der Admin nicht. Der Admin sieht Benutzernamen, Login-Zeitpunkte, die Zahl der
           Seitenaufrufe und Tutor-Fragen, Wünsche, Fragen an die Lehrkraft und hochgeladene Mitschriften. Deine Lehrkraft sieht in ihren
-          Klassen deinen Benutzernamen, den letzten Login und deine Abgaben, Fragen und Kommentare zu ihren Aufgabenblättern, aber nicht
-          deine Tutor-Gespräche.
+          Klassen deinen Benutzernamen, den letzten Login und deine Abgaben, Fragen und Kommentare zu ihren Aufgabenblättern sowie Mitschriften,
+          die du an ihren Kurs schickst, aber nicht deine Tutor-Gespräche.
         </p>
       </section>
 
@@ -191,6 +197,11 @@ export default async function DatenschutzSeite() {
           Tagen gelöscht; nur bei Verstößen gegen die Nutzungsregeln (z. B. Missbrauch) können sie länger aufbewahrt werden. Antworten der KI
           können falsch sein. Sie bewertet dich nicht und vergibt keine Noten.
         </p>
+        <p>
+          <b>Seitenbau für Lehrkräfte:</b> Lehrkräfte können ihr Material (z. B. Arbeitsblätter, Mitschriften) an {ki.name} schicken, damit die KI
+          daraus Lernseiten baut. Dabei werden keine Benutzernamen mitgeschickt. Bitte lade deshalb in Mitschriften keine Namen oder Fotos von
+          Personen hoch.
+        </p>
       </section>
 
       <section className="stapel">
@@ -209,6 +220,11 @@ export default async function DatenschutzSeite() {
           nicht an uns geschickt. Du löschst sie, indem du die Website-Daten im Browser löschst.
         </p>
         <p>Es gibt keine Werbe-, Statistik- oder Tracking-Cookies und keine eingebundenen Dienste von Dritten. Schriften und Formeln kommen von unserem eigenen Server.</p>
+        <p>
+          <b>Videos von YouTube oder Vimeo:</b> Manche Lernseiten enthalten solche Videos. Sie werden erst geladen, wenn du auf „Abspielen“
+          klickst. Erst dann wird eine Verbindung zu YouTube (über youtube-nocookie.com) bzw. Vimeo aufgebaut, und deine IP-Adresse und
+          Browserdaten gehen an diesen Anbieter (USA). Ohne Klick wird nichts übertragen.
+        </p>
       </section>
 
       <section className="stapel">

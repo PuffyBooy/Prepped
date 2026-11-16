@@ -4,6 +4,7 @@ import path from "node:path";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { themaSichtbarkeit } from "@/lib/db/schema";
+import { dbStoffLaden, type DbSeiteKurz, type DbThema } from "@/lib/stoff";
 
 /**
  * Liest die Lerninhalte aus dem Ordner inhalte/. Drei Ebenen:
@@ -21,7 +22,8 @@ import { themaSichtbarkeit } from "@/lib/db/schema";
  *           index.html
  *           meta.json
  *
- * Es gibt keine Datenbank für Inhalte: Ordner anlegen + deployen reicht.
+ * Dazu kommt Stoff, den Lehrkräfte im Browser anlegen (lib/stoff.ts, Baukasten): eigene Fächer, Themen und
+ * Seiten aus Bausteinen. Die liegen in der Datenbank und werden hier eingemischt – gleiche Adressen, gleiche Regeln.
  */
 
 export const INHALTE_ORDNER = path.join(process.cwd(), "inhalte");
@@ -80,6 +82,11 @@ type Sichtbarkeit = {
 };
 
 export type Bereich = Sichtbarkeit & {
+  /** datei = index.html aus dem Ordner, seite = Seite aus Bausteinen (Datenbank) */
+  quelle: "datei" | "seite";
+  seiteId: number | null;
+  /** Unterordner im Thema (nur bei Bausteine-Seiten, sonst leer) */
+  ordner: string;
   /** "fach/thema/bereich" – so heißt der Bereich in der Datenbank (Statistik, Sichtbarkeit) */
   id: string;
   fach: string;
@@ -92,6 +99,9 @@ export type Bereich = Sichtbarkeit & {
 };
 
 export type Thema = Sichtbarkeit & {
+  /** datei = Ordner inhalte/, db = im Browser angelegt */
+  quelle: "datei" | "db";
+  dbId: number | null;
   /** "fach/thema" */
   id: string;
   fach: string;
@@ -137,9 +147,10 @@ function ersterBuchstabeGross(text: string) {
 
 async function fachAusOrdner(slug: string): Promise<Fach> {
   const geprueft = fachSchema.safeParse(await jsonLesen(path.join(INHALTE_ORDNER, slug, "fach.json")));
+  const ausDb = (await dbStoffLaden()).faecher.find((f) => f.slug === slug);
   return {
     slug,
-    name: geprueft.success ? geprueft.data.name : ersterBuchstabeGross(slug),
+    name: geprueft.success ? geprueft.data.name : (ausDb?.name ?? ersterBuchstabeGross(slug)),
     symbol: geprueft.success ? (geprueft.data.symbol ?? null) : null,
     reihenfolge: geprueft.success ? (geprueft.data.reihenfolge ?? 100) : 100,
   };
@@ -171,6 +182,9 @@ async function bereichAusOrdner(fach: string, thema: string, slug: string, schal
   const id = `${fach}/${thema}/${slug}`;
   return {
     id,
+    quelle: "datei",
+    seiteId: null,
+    ordner: "",
     fach,
     thema,
     slug,
@@ -179,6 +193,53 @@ async function bereichAusOrdner(fach: string, thema: string, slug: string, schal
     symbol: m.symbol ?? null,
     reihenfolge: m.reihenfolge,
     ...sichtbarkeit(id, m.sichtbar, schalter),
+  };
+}
+
+function bereichAusSeite(fach: string, thema: string, s: DbSeiteKurz, schalter: Map<string, boolean>, versatz: number): Bereich {
+  const id = `${fach}/${thema}/${s.slug}`;
+  return {
+    id,
+    quelle: "seite",
+    seiteId: s.id,
+    ordner: s.ordner,
+    fach,
+    thema,
+    slug: s.slug,
+    titel: s.titel,
+    beschreibung: s.beschreibung,
+    symbol: null,
+    reihenfolge: s.reihenfolge + versatz,
+    ...sichtbarkeit(id, s.sichtbar, schalter),
+  };
+}
+
+function bereicheSortieren(alle: Bereich[], auchUnsichtbare: boolean) {
+  return alle
+    .filter((b) => auchUnsichtbare || b.sichtbar)
+    .sort((a, b) => a.reihenfolge - b.reihenfolge || a.titel.localeCompare(b.titel, "de"));
+}
+
+/** Seiten aus Bausteinen eines Themas (die nicht mit einem Ordner gleich heißen) */
+async function dbBereiche(fach: string, thema: string, schalter: Map<string, boolean>, belegt: Set<string>, versatz: number) {
+  const seiten = (await dbStoffLaden()).seitenNachThema.get(`${fach}/${thema}`) ?? [];
+  return seiten.filter((s) => SLUG.test(s.slug) && !belegt.has(s.slug)).map((s) => bereichAusSeite(fach, thema, s, schalter, versatz));
+}
+
+async function themaAusDb(t: DbThema, schalter: Map<string, boolean>, { auchUnsichtbare = false }: Optionen): Promise<Thema> {
+  const id = `${t.fach}/${t.slug}`;
+  return {
+    id,
+    quelle: "db",
+    dbId: t.id,
+    fach: t.fach,
+    slug: t.slug,
+    titel: t.titel,
+    datum: /^\d{4}-\d{2}-\d{2}$/.test(t.datum) ? t.datum : "2000-01-01",
+    nachschlagen: t.nachschlagen,
+    beschreibung: t.beschreibung,
+    bereiche: bereicheSortieren(await dbBereiche(t.fach, t.slug, schalter, new Set(), 0), auchUnsichtbare),
+    ...sichtbarkeit(id, t.sichtbar, schalter),
   };
 }
 
@@ -193,12 +254,15 @@ async function themaAusOrdner(fach: string, slug: string, schalter: Map<string, 
   }
   const m = geprueft.data;
   const id = `${fach}/${slug}`;
-  const alle = await Promise.all((await unterordner(ordner)).map((b) => bereichAusOrdner(fach, slug, b, schalter)));
-  const bereiche = alle
-    .filter((b): b is Bereich => b !== null && (auchUnsichtbare || b.sichtbar))
-    .sort((a, b) => a.reihenfolge - b.reihenfolge || a.titel.localeCompare(b.titel, "de"));
+  const ordnerNamen = await unterordner(ordner);
+  const ausDateien = (await Promise.all(ordnerNamen.map((b) => bereichAusOrdner(fach, slug, b, schalter)))).filter((b): b is Bereich => b !== null);
+  // Seiten aus dem Baukasten kommen nach den Seiten aus Dateien
+  const ausDb = await dbBereiche(fach, slug, schalter, new Set(ordnerNamen), 1000);
+  const bereiche = bereicheSortieren([...ausDateien, ...ausDb], auchUnsichtbare);
   return {
     id,
+    quelle: "datei",
+    dbId: null,
     fach,
     slug,
     titel: m.titel,
@@ -226,15 +290,26 @@ function fuerNutzerDa(t: Thema, auchUnsichtbare: boolean, zugang?: (id: string) 
 export async function themenLesen(fach: string, optionen: Optionen = {}): Promise<Thema[]> {
   if (!SLUG.test(fach) || RESERVIERT.has(fach)) return [];
   const schalter = await adminSchalter();
-  const themen = await Promise.all(
-    (await unterordner(path.join(INHALTE_ORDNER, fach))).map((t) => themaAusOrdner(fach, t, schalter, optionen)),
+  const ausDateien = (
+    await Promise.all((await unterordner(path.join(INHALTE_ORDNER, fach))).map((t) => themaAusOrdner(fach, t, schalter, optionen)))
+  ).filter((t): t is Thema => t !== null);
+  const belegt = new Set(ausDateien.map((t) => t.slug));
+  const ausDb = await Promise.all(
+    (await dbStoffLaden()).themen.filter((t) => t.fach === fach && SLUG.test(t.slug) && !belegt.has(t.slug)).map((t) => themaAusDb(t, schalter, optionen)),
   );
-  return themen.filter((t): t is Thema => t !== null && fuerNutzerDa(t, optionen.auchUnsichtbare ?? false, optionen.zugang)).sort(themenSortieren);
+  return [...ausDateien, ...ausDb].filter((t) => fuerNutzerDa(t, optionen.auchUnsichtbare ?? false, optionen.zugang)).sort(themenSortieren);
 }
 
 /** Alle Fächer, jeweils mit ihren Themen. Fächer ohne (sichtbare) Themen werden ausgeblendet. */
+/** Alle Fach-Kürzel: Ordner in inhalte/ und im Browser angelegte Fächer */
+async function alleFachSlugs() {
+  const d = await dbStoffLaden();
+  const slugs = new Set([...(await unterordner(INHALTE_ORDNER)), ...d.faecher.map((f) => f.slug), ...d.themen.map((t) => t.fach)]);
+  return [...slugs].filter((s) => SLUG.test(s) && !RESERVIERT.has(s));
+}
+
 export async function faecherLesen(optionen: Optionen = {}): Promise<(Fach & { themen: Thema[] })[]> {
-  const slugs = (await unterordner(INHALTE_ORDNER)).filter((s) => !RESERVIERT.has(s));
+  const slugs = await alleFachSlugs();
   const faecher = await Promise.all(slugs.map(async (slug) => ({ ...(await fachAusOrdner(slug)), themen: await themenLesen(slug, optionen) })));
   return faecher
     .filter((f) => f.themen.length > 0)
@@ -243,19 +318,19 @@ export async function faecherLesen(optionen: Optionen = {}): Promise<(Fach & { t
 
 export async function fachLesen(slug: string): Promise<Fach | null> {
   if (!SLUG.test(slug) || RESERVIERT.has(slug)) return null;
-  try {
-    const info = await fs.stat(path.join(INHALTE_ORDNER, slug));
-    if (!info.isDirectory()) return null;
-  } catch {
-    return null;
-  }
+  if (!(await alleFachSlugs()).includes(slug)) return null;
   return fachAusOrdner(slug);
 }
 
 /** Ein einzelnes Thema mit seinen Bereichen, oder null wenn es das nicht gibt (oder es unsichtbar ist). */
 export async function themaLesen(fach: string, slug: string, optionen: Optionen = {}): Promise<Thema | null> {
   if (!SLUG.test(fach) || !SLUG.test(slug) || RESERVIERT.has(fach)) return null;
-  const thema = await themaAusOrdner(fach, slug, await adminSchalter(), optionen);
+  const schalter = await adminSchalter();
+  let thema = await themaAusOrdner(fach, slug, schalter, optionen);
+  if (!thema) {
+    const t = (await dbStoffLaden()).themen.find((x) => x.fach === fach && x.slug === slug);
+    if (t) thema = await themaAusDb(t, schalter, optionen);
+  }
   if (!thema || !fuerNutzerDa(thema, optionen.auchUnsichtbare ?? false, optionen.zugang)) return null;
   return thema;
 }
@@ -292,7 +367,7 @@ export function bereichIndexPfad(b: Bereich): string {
 
 /** Kürzel → Name aller Fächer (auch ohne sichtbare Themen), z. B. "mathematik" → "Mathematik" */
 export async function fachNamen(): Promise<Map<string, string>> {
-  const slugs = (await unterordner(INHALTE_ORDNER)).filter((s) => !RESERVIERT.has(s));
+  const slugs = await alleFachSlugs();
   const faecher = await Promise.all(slugs.map(fachAusOrdner));
   return new Map(faecher.map((f) => [f.slug, f.name]));
 }

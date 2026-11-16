@@ -44,6 +44,16 @@ die Vorschläge gelten:
   (nicht zugeordneter Stoff bleibt für alle sichtbar), Prüfungen und Aufgabenblätter pro Kurs, Foto-/PDF-Abgabe,
   Einladungen durch Lehrkräfte, Admin → Stoff, Schuljahreswechsel, „Meine Kurse“ für Schüler, Protokoll.
 
+## Block 2 – Upload & Baukasten ✅ (gebaut)
+- Themen und Fächer im Browser anlegen; Lernseiten aus Bausteinen (Text mit Formeln, Kästen, Lernkarten, Quiz, Übungen
+  mit Lösung, Bild, Video, Datei), Editor mit Vorschau, Unterordner, Reihenfolge, frühere Fassungen.
+- Material-Bibliothek: PDF, Fotos, Word, PowerPoint, GoodNotes, Text (30 MB), Videos (200 MB, mit Spulen), YouTube/Vimeo
+  (erst nach Klick geladen); Urheberrechts-Häkchen; Freigabe an Schüler nur über sichtbare Seiten.
+- KI-Seitenbau aus Material (Stoff, Lernkarten, Übungen, Probetest, eigener Auftrag) und „Mit KI ändern“ mit Vorschau;
+  läuft im Hintergrund; eigenes Modell (Standard Opus 5.5) und Monatsbudget pro Lehrkraft im Admin; Kosten pro Anfrage.
+- Einreichungen: Schüler-Uploads gehen an die Lehrkraft des Kurses, annehmen (→ Material) oder ablehnen, Mails an beide.
+- Offen für später: GoodNotes-Dateien direkt lesen (jetzt: als PDF exportieren), Bunny Stream für Videos, Seiten-Vorlagen.
+
 ## Etappe 2 – Navigation neu
 - Obere Leiste: Heute · Meine Fächer (Kurse) · Abgaben · Prüfungen · Tutor; für Lehrkräfte „Unterricht“, für den Admin „Admin“.
 - Kurs-Seiten mit Unterleiste (Stoff · Abgaben · Prüfungen · Fragen), am Handy Leiste unten.

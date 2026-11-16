@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { kiSpeichern, kiTesten, type Ergebnis } from "../aktionen";
 
 type Props = {
-  werte: { apiKeyVorhanden: boolean; modell: string; maxTokens: number; effort: string };
+  werte: { apiKeyVorhanden: boolean; modell: string; maxTokens: number; effort: string; modellSeiten: string; budgetLehrkraft: number };
   modelle: { id: string; name: string; hilfe: string }[];
 };
 
@@ -68,6 +68,30 @@ export default function KiFormular({ werte, modelle }: Props) {
             <option value="medium">mittel</option>
             <option value="high">hoch – gründlicher, langsamer</option>
           </select>
+        </div>
+      </div>
+      <h3>Seitenbau mit KI (Lehrkräfte)</h3>
+      <p className="leise klein">
+        Lehrkräfte lassen sich aus ihrem Material (PDF, Fotos, Word …) Lernseiten bauen und ändern sie mit der KI. Dafür lohnt sich ein
+        stärkeres Modell. Das Budget gilt pro Lehrkraft und Kalendermonat (du als Admin hast kein Limit). Eine Seite kostet je nach Material
+        etwa 0,05 bis 0,40 $.
+      </p>
+      <div className="formular-raster">
+        <div className="feld">
+          <label htmlFor="k-modell-seiten">Modell für den Seitenbau</label>
+          <select className="eingabe" id="k-modell-seiten" name="modellSeiten" defaultValue={werte.modellSeiten}>
+            {modelle.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} – {m.hilfe}
+              </option>
+            ))}
+            {!modelle.some((m) => m.id === werte.modellSeiten) && <option value={werte.modellSeiten}>{werte.modellSeiten}</option>}
+          </select>
+        </div>
+        <div className="feld">
+          <label htmlFor="k-budget">Monatsbudget pro Lehrkraft (US-$)</label>
+          <input className="eingabe mono" id="k-budget" name="budgetLehrkraft" type="number" min={0} max={500} step={0.01} defaultValue={werte.budgetLehrkraft} />
+          <span className="hilfe">0 = Seitenbau mit KI für Lehrkräfte aus.</span>
         </div>
       </div>
       {ergebnis && (

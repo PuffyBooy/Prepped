@@ -20,7 +20,16 @@ export const KI_MODELLE = [
 export const EFFORTS = ["low", "medium", "high"] as const;
 export type Effort = (typeof EFFORTS)[number];
 
-export type KiEinstellungen = { apiKeyVorhanden: boolean; modell: string; maxTokens: number; effort: Effort };
+export type KiEinstellungen = {
+  apiKeyVorhanden: boolean;
+  modell: string;
+  maxTokens: number;
+  effort: Effort;
+  /** Modell für den Seitenbau (Lehrkräfte bauen Lernseiten aus Material) */
+  modellSeiten: string;
+  /** Monatsbudget pro Lehrkraft für den Seitenbau in US-Dollar (0 = Seitenbau mit KI aus) */
+  budgetLehrkraft: number;
+};
 const KI = { key: "ki_api_key", konfig: "ki_konfig" };
 
 let kiCache: { zeit: number; e: KiEinstellungen; key: string } | null = null;
@@ -38,6 +47,8 @@ async function kiLaden() {
     modell: c.modell || process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
     maxTokens: c.maxTokens || Number.parseInt(process.env.TUTOR_MAX_TOKENS || "1500", 10),
     effort: (c.effort || process.env.TUTOR_EFFORT || "low") as Effort,
+    modellSeiten: c.modellSeiten || "claude-opus-5-5",
+    budgetLehrkraft: typeof c.budgetLehrkraft === "number" ? c.budgetLehrkraft : 5,
   };
   kiCache = { zeit: Date.now(), e, key };
   return kiCache;

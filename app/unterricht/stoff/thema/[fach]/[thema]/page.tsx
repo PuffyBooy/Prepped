@@ -1,0 +1,160 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import KiAuftraege from "../../../KiAuftraege";
+import MaterialHochladen from "../../../MaterialHochladen";
+import MaterialListe from "../../../MaterialListe";
+import NeueSeite from "../../../NeueSeite";
+import SeitenListe from "../../../SeitenListe";
+import { ThemaBearbeiten } from "../../../ThemaFormulare";
+import { fachLesen, themaLesen } from "@/lib/inhalte";
+import { budgetStand, dollar, offeneAuftraege, VORLAGEN, type KiErgebnis } from "@/lib/ki-bau";
+import { kurseDerLehrkraft, themenZuweisungen } from "@/lib/kurse";
+import { MATERIAL_ACCEPT, MATERIAL_TYPEN, MATERIAL_TYPEN_TEXT, MAX_DATEI_MB, MAX_VIDEO_MB, meinMaterial } from "@/lib/material";
+import { endung } from "@/lib/mitschriften";
+import { lehrkraftPflicht } from "@/lib/session";
+import { darfThemaBearbeiten, dbThemaLesen, seitenDesThemas } from "@/lib/stoff";
+import { datumKurz, datumMitZeit } from "@/lib/zeit";
+
+export const metadata: Metadata = { title: "Thema bearbeiten" };
+
+type Props = { params: Promise<{ fach: string; thema: string }> };
+
+/** Ein Thema verwalten: Seiten (Baukasten), neue Seite mit KI, Material, Einstellungen. */
+export default async function ThemaVerwalten({ params }: Props) {
+  const ich = await lehrkraftPflicht();
+  const { fach: fachSlug, thema: themaSlug } = await params;
+  const themaId = `${fachSlug}/${themaSlug}`;
+  const fach = await fachLesen(fachSlug);
+  const thema = fach ? await themaLesen(fach.slug, themaSlug, { auchUnsichtbare: true }) : null;
+  if (!fach || !thema || !(await darfThemaBearbeiten(ich, themaId))) notFound();
+
+  const [dbThema, seiten, material, auftraege, budget, zuweisungen, kurse] = await Promise.all([
+    dbThemaLesen(fach.slug, thema.slug),
+    seitenDesThemas(themaId),
+    meinMaterial(ich, themaId),
+    offeneAuftraege(ich.id, { themaId }),
+    budgetStand(ich),
+    themenZuweisungen(),
+    kurseDerLehrkraft(ich),
+  ]);
+  const dateiSeiten = thema.bereiche.filter((b) => b.quelle === "datei");
+  const ordner = [...new Set(seiten.map((s) => s.ordner).filter(Boolean))];
+  const meineKurse = new Map(kurse.map((k) => [k.id, k.anzeige]));
+  const kursIds = zuweisungen.get(themaId) ?? [];
+
+  return (
+    <main className="seite">
+      <header className="stapel" style={{ gap: 8 }}>
+        <Link href="/unterricht/stoff" className="knopf geist klein" style={{ justifySelf: "start" }}>
+          ← Mein Stoff
+        </Link>
+        <span className="tag">{fach.name}</span>
+        <div className="reihe" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+          <h1>{thema.titel}</h1>
+          <Link href={`/${themaId}`} className="knopf geist klein">
+            So sehen es Schüler →
+          </Link>
+        </div>
+        <p className="reihe" style={{ gap: 6 }}>
+          <span className="leise klein mono">{datumKurz(thema.datum)}</span>
+          {!thema.sichtbar && <span className="abzeichen grau">Entwurf</span>}
+          {kursIds.map((k) => (
+            <span key={k} className="abzeichen">
+              {meineKurse.get(k) ?? `Kurs ${k}`}
+            </span>
+          ))}
+          {kursIds.length === 0 && <span className="abzeichen grau">keinem Kurs zugewiesen – zuweisen auf der Kursseite</span>}
+        </p>
+      </header>
+
+      <nav className="sprung-nav" aria-label="Bereiche">
+        <a href="#seiten">Seiten</a>
+        <a href="#neu">Neue Seite</a>
+        <a href="#material">Material</a>
+        {dbThema && <a href="#einstellungen">Einstellungen</a>}
+      </nav>
+
+      <section id="seiten" className="panel einstellung-bereich">
+        <header>
+          <span className="tag">1</span>
+          <h2>Seiten</h2>
+        </header>
+        <KiAuftraege
+          liste={auftraege
+            .filter((a) => a.art === "neu")
+            .map((a) => ({
+              id: a.id,
+              status: a.status,
+              fehler: a.fehler,
+              seiteId: a.seiteId,
+              titel: (a.ergebnis as KiErgebnis | null)?.titel ?? VORLAGEN[a.vorlage as keyof typeof VORLAGEN]?.name ?? "Seite",
+              zeit: datumMitZeit(a.erstelltAm),
+            }))}
+        />
+        <SeitenListe
+          themaId={themaId}
+          seiten={seiten.map((s) => ({ id: s.id, titel: s.titel, ordner: s.ordner, sichtbar: s.sichtbar, slug: s.slug, geaendert: datumMitZeit(s.aktualisiertAm) }))}
+        />
+        {dateiSeiten.length > 0 && (
+          <details>
+            <summary className="leise klein">{dateiSeiten.length} Seiten aus Dateien (nur im Code änderbar)</summary>
+            <ul className="klein">
+              {dateiSeiten.map((b) => (
+                <li key={b.id}>
+                  <Link href={`/${b.id}`}>{b.titel}</Link>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+
+      <section id="neu" className="panel einstellung-bereich">
+        <header>
+          <span className="tag">2</span>
+          <h2>Neue Seite</h2>
+        </header>
+        <NeueSeite
+          themaId={themaId}
+          vorlagen={Object.entries(VORLAGEN).map(([id, v]) => ({ id, name: v.name }))}
+          material={material.map((m) => ({ id: m.id, titel: m.titel, art: m.art, kiLesbar: Boolean(m.hatText) || Boolean(MATERIAL_TYPEN[endung(m.dateiname)]?.ki) }))}
+          ordner={ordner}
+          ki={{
+            aktiv: budget.aktiv,
+            grund: budget.grund,
+            stand: budget.budget === null ? `Diesen Monat: ${dollar(budget.verbraucht)}` : `Budget: ${dollar(budget.verbraucht)} von ${dollar(budget.budget)}`,
+          }}
+        />
+      </section>
+
+      <section id="material" className="panel einstellung-bereich">
+        <header>
+          <span className="tag">3</span>
+          <h2>Material</h2>
+        </header>
+        <p className="leise klein">
+          Deine Unterlagen zu diesem Thema: daraus baut die KI Seiten, und du kannst sie als Bild, Video oder Download auf Seiten einbauen. Schüler sehen
+          eine Datei nur, wenn sie auf einer freigegebenen Seite vorkommt. Alles Material:{" "}
+          <Link href="/unterricht/material">Bibliothek</Link>.
+        </p>
+        <MaterialHochladen themaId={themaId} accept={MATERIAL_ACCEPT} typenText={MATERIAL_TYPEN_TEXT} maxDateiMb={MAX_DATEI_MB} maxVideoMb={MAX_VIDEO_MB} />
+        <MaterialListe
+          liste={material.map((m) => ({ ...m, kiLesbar: Boolean(m.hatText) || Boolean(MATERIAL_TYPEN[endung(m.dateiname)]?.ki), besitzer: ich.rolle === "admin" ? m.besitzer : null }))}
+        />
+      </section>
+
+      {dbThema && (
+        <section id="einstellungen" className="panel einstellung-bereich">
+          <header>
+            <span className="tag">4</span>
+            <h2>Einstellungen</h2>
+          </header>
+          <ThemaBearbeiten
+            werte={{ themaId, titel: dbThema.titel, datum: dbThema.datum, beschreibung: dbThema.beschreibung, sichtbar: dbThema.sichtbar, nachschlagen: dbThema.nachschlagen }}
+          />
+        </section>
+      )}
+    </main>
+  );
+}

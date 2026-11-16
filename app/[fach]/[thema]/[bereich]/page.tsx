@@ -7,7 +7,13 @@ import Tutor from "@/components/Tutor";
 import { chatAufbewahrungLesen, tageslimitFuer } from "@/lib/einstellungen";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { kiAnbieterLesen } from "@/lib/rechtliches";
+import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
+import { verwendeteMaterialien } from "@/lib/bloecke";
+import { db } from "@/lib/db";
+import { seitenaufruf } from "@/lib/db/schema";
 import { bereichLesen, fachLesen } from "@/lib/inhalte";
+import { materialInfos } from "@/lib/material";
+import { seiteLesen } from "@/lib/stoff";
 import { nutzerPflicht } from "@/lib/session";
 import { fragenHeute, tutorEinstellungenLesen } from "@/lib/tutor";
 import { inhaltOptionen } from "@/lib/zugang";
@@ -45,6 +51,11 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt((await searchParams).chat ?? "", 10) || null;
 
+  // Seite aus dem Baukasten: direkt anzeigen (Seiten aus Dateien laufen im Rahmen über /api/inhalt)
+  const seite = bereich.quelle === "seite" && bereich.seiteId ? await seiteLesen(bereich.seiteId) : null;
+  if (seite) await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
+  const materialien = seite ? await materialInfos(verwendeteMaterialien(seite.bloecke)) : {};
+
   return (
     <main className="thema-layout">
       <div className="thema-leiste">
@@ -64,7 +75,15 @@ export default async function BereichSeite({ params, searchParams }: Props) {
           eintrag={{ id: bereich.id, titel: `${bereich.titel}: ${thema.titel}`, unter: fach.name, href: `/${fach.slug}/${thema.slug}/${bereich.slug}` }}
         />
       </div>
-      <ThemenRahmen src={`/api/inhalt/${fach.slug}/${thema.slug}/${bereich.slug}/index.html`} titel={bereich.titel} />
+      {seite ? (
+        <div className="bk-scroll">
+          <div className="bk-rahmen">
+            <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
+          </div>
+        </div>
+      ) : (
+        <ThemenRahmen src={`/api/inhalt/${fach.slug}/${thema.slug}/${bereich.slug}/index.html`} titel={bereich.titel} />
+      )}
       <Tutor
         bereichId={bereich.id}
         titel={thema.titel}
