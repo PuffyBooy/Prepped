@@ -28,9 +28,10 @@ Damit alle gleich aussehen, halten sie sich an diese Regeln. Die App hängt zus�
 Seiteneigene Zusatzfarben (z. B. `--lila`, `--tuerkis` für Satzglieder, Atomfarben) bleiben erlaubt,
 wenn sie in hell **und** dunkel mindestens 4,5:1 Kontrast zum Hintergrund haben.
 
-Schriften per Google Fonts im `<head>`:
-`https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap`
-(Latein-Seiten zusätzlich Literata für den lateinischen Text.)
+Schriften und KaTeX werden **selbst ausgeliefert** (Datenschutz: keine Anfragen an Google oder externe CDNs):
+`<link rel="stylesheet" href="/fonts/fonts.css">` (Inter, Inter Tight, JetBrains Mono, Literata) und für Formeln
+`/katex/katex.min.css`, `/katex/katex.min.js`, `/katex/contrib/auto-render.min.js`. **Keine** Links zu
+fonts.googleapis.com, cdn.jsdelivr.net o. Ä. Die Demo schreibt diese Pfade beim Bauen auf relative Pfade um.
 
 **Kein Karopapier mehr:** `body` hat nur `background:var(--paper)`, kein `background-image`.
 
