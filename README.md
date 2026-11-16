@@ -390,6 +390,19 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 - **KI-Einstellungen** (*Admin → Einstellungen → KI*): Modell und Denk-Aufwand für Tutor, Seitenbau und
   Termin-Import, Antwortlänge, wie viel Stoff der Tutor mitliest, wie viel Gesprächsverlauf, Monatsbudget.
 
+## Mehr fürs Lernen (Block 6)
+
+- **Lernplan:** Die Checkliste auf „Heute“ verteilt den offenen Stoff auf die Tage bis zur Prüfung (der letzte Tag
+  bleibt zum Wiederholen) und markiert, was heute dran ist.
+- **Mitteilungen pro Kurs:** Lehrkräfte schreiben auf der Kursseite eine kurze Nachricht an alle Schüler
+  („Morgen Taschenrechner mitnehmen“), auf Wunsch auch per Mail. Steht 3 Wochen auf „Heute“ und bei „Meine Kurse“.
+- **Kalender-Abo:** *Mein Konto → Kalender-Abo* erstellt einen geheimen Link (`webcal://…/api/kalender/<token>.ics`) für
+  iPhone, Android/Google, Outlook: Prüfungen ganztägig mit Erinnerung am Vortag, Abgabefristen. Neu erstellen macht
+  den alten Link ungültig.
+- **Vorlesen:** Knopf „🔊 Vorlesen“ auf jeder Lernseite (Sprachausgabe des Geräts, Tempo einstellbar).
+- **Mündlich üben:** Im Tutor „🎤 Mündlich prüfen“ – eine Frage nach der anderen mit Rückmeldung, am Ende eine Zusammenfassung.
+- **Als App installieren:** Am Handy „Zum Startbildschirm hinzufügen“ – Prepped startet dann wie eine App (Manifest + Symbole).
+
 ## System (Kommandozentrale)
 
 *Admin → System* (`/admin/system`):

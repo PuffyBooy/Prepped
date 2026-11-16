@@ -3,6 +3,8 @@ import Link from "next/link";
 import { meineBlaetter } from "@/lib/abgaben";
 import { faecherLesen } from "@/lib/inhalte";
 import { kurseDerLehrkraft, kurseDesSchuelers } from "@/lib/kurse";
+import { mitteilungenLesen } from "@/lib/mitteilungen";
+import { datumMitZeit } from "@/lib/zeit";
 import { abstandText, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
 import { inhaltOptionen } from "@/lib/zugang";
@@ -22,6 +24,7 @@ export default async function KurseSeite() {
     ich.rolle === "mitglied" ? meineBlaetter(ich.id) : Promise.resolve([]),
   ]);
   const kommend = aufteilen(pruefungen).kommend;
+  const mitteilungen = await mitteilungenLesen(kurse.map((k) => k.id));
 
   return (
     <main className="seite">
@@ -57,6 +60,17 @@ export default async function KurseSeite() {
                   </Link>
                 )}
               </div>
+              {mitteilungen
+                .filter((m) => m.kursId === k.id)
+                .slice(0, 3)
+                .map((m) => (
+                  <p key={m.id} className="mitteilung">
+                    📣 {m.text}
+                    <small>
+                      {m.von} · {datumMitZeit(m.erstelltAm)}
+                    </small>
+                  </p>
+                ))}
               {stoff.length === 0 ? (
                 <p className="leise klein">Noch kein Stoff zugewiesen.</p>
               ) : (

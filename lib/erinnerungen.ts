@@ -26,6 +26,7 @@ export const ERINNERUNG_ARTEN = {
   pruefung: { name: "Prüfungen", hilfe: "7, 3 und 1 Tag vor einer Schularbeit oder einem Test, mit dem Stoff" },
   abgabe: { name: "Abgaben", hilfe: "1 Tag vor dem Ende einer Abgabefrist, wenn noch Beispiele fehlen" },
   lehrkraft: { name: "Prüfungen meiner Kurse (Lehrkräfte)", hilfe: "14 und 7 Tage vorher, mit dem Stand des Stoffs" },
+  mitteilung: { name: "Mitteilungen aus meinen Kursen", hilfe: "wenn eine Lehrkraft eine Nachricht an den Kurs auch per Mail schickt" },
 } as const;
 export type ErinnerungArt = keyof typeof ERINNERUNG_ARTEN;
 
@@ -42,7 +43,7 @@ export async function erinnerungEinstellungenLesen(): Promise<ErinnerungEinstell
   try {
     roh = JSON.parse((await lesen(SCHLUESSEL)) ?? "{}");
   } catch {}
-  return { pruefung: roh.pruefung ?? true, abgabe: roh.abgabe ?? true, lehrkraft: roh.lehrkraft ?? true };
+  return { pruefung: roh.pruefung ?? true, abgabe: roh.abgabe ?? true, lehrkraft: roh.lehrkraft ?? true, mitteilung: roh.mitteilung ?? true };
 }
 
 export async function erinnerungEinstellungenSpeichern(e: ErinnerungEinstellungen) {
@@ -61,7 +62,7 @@ export async function abmeldungSetzen(userId: string, art: ErinnerungArt, abgeme
   else await db.delete(mailAbmeldung).where(and(eq(mailAbmeldung.userId, userId), eq(mailAbmeldung.art, art)));
 }
 
-async function abgemeldet(art: ErinnerungArt, userIds: string[]): Promise<Set<string>> {
+export async function abgemeldet(art: ErinnerungArt, userIds: string[]): Promise<Set<string>> {
   if (!userIds.length) return new Set();
   const z = await db
     .select({ id: mailAbmeldung.userId })
@@ -96,16 +97,17 @@ async function einmal(art: string, bezugId: number, userId: string, stufe: strin
 
 const nameSql = sql<string>`coalesce(${user.displayUsername}, ${user.username}, ${user.name})`;
 
-async function empfaenger(userIds: string[]) {
+export async function empfaenger(userIds: string[]) {
   if (!userIds.length) return [];
   const z = await db.select({ id: user.id, email: user.email, name: nameSql, gesperrt: user.banned }).from(user).where(inArray(user.id, userIds));
   return z.filter((u) => u.email && !istPlatzhalterEmail(u.email) && !u.gesperrt);
 }
 
-/** Stoff einer Prüfung mit der Zahl der freigegebenen Seiten */
-async function stoffStand(themenIds: string[]) {
+/** Stoff einer Prüfung mit der Zahl der freigegebenen Seiten. Prüfungen speichern die Themen als Ordnernamen im Fach. */
+async function stoffStand(pruefungFach: string, themen: string[]) {
   const aus: { titel: string; seiten: number }[] = [];
-  for (const id of themenIds) {
+  for (const eintrag of themen) {
+    const id = eintrag.includes("/") ? eintrag : `${pruefungFach}/${eintrag}`;
     const [fach, slug] = id.split("/");
     const t = fach && slug ? await themaLesen(fach, slug, { auchUnsichtbare: true }) : null;
     aus.push({ titel: t?.titel ?? id, seiten: t && t.sichtbar ? t.bereiche.filter((b) => b.sichtbar).length : 0 });
@@ -145,7 +147,7 @@ export async function erinnerungenVerschicken({ immer = false } = {}): Promise<E
       if (s !== null) {
         const ids = (await kursSchueler(kurs.id)).map((x) => x.userId);
         const aus = await abgemeldet("pruefung", ids);
-        const themen = (await stoffStand(p.themen)).map((t) => t.titel);
+        const themen = (await stoffStand(p.fach, p.themen)).map((t) => t.titel);
         const url = await seitenUrl(`/pruefungen/${p.id}`);
         const abmelden = await seitenUrl("/konto#erinnerungen");
         for (const u of await empfaenger(ids.filter((id) => !aus.has(id)))) {
@@ -162,7 +164,7 @@ export async function erinnerungenVerschicken({ immer = false } = {}): Promise<E
       // Lehrkräfte und Admin
       const l = stufeFuer(tage, STUFEN_LEHRKRAFT);
       if (l !== null) {
-        const stand = await stoffStand(p.themen);
+        const stand = await stoffStand(p.fach, p.themen);
         const fehlt = stand.length === 0 || stand.some((t) => t.seiten === 0);
         const url = await seitenUrl(`/unterricht/kurs/${kurs.id}#pruefungen`);
         if (e.lehrkraft) {

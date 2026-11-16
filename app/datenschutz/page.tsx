@@ -141,6 +141,18 @@ export default async function DatenschutzSeite() {
                 <td>Material und Seiten bis zum Löschen; KI-Aufträge 30 Tage, Kosten 13 Monate</td>
               </tr>
               <tr>
+                <td>Kalender-Abo: geheimer Link (falls du einen erstellst), wann er zuletzt abgerufen wurde</td>
+                <td>Prüfungen und Abgabefristen in deinem Kalender</td>
+                <td>Art. 6 Abs. 1 lit. b DSGVO</td>
+                <td>bis du das Abo ausschaltest oder dein Konto löschst</td>
+              </tr>
+              <tr>
+                <td>Mitteilungen der Lehrkräfte an ihre Kurse</td>
+                <td>Hinweise an den Kurs (auf Wunsch auch per Mail)</td>
+                <td>Art. 6 Abs. 1 lit. b bzw. e DSGVO</td>
+                <td>bis die Lehrkraft sie löscht oder der Kurs gelöscht wird</td>
+              </tr>
+              <tr>
                 <td>Einwilligung in den KI-Tutor (Zeitpunkt, Fassung)</td>
                 <td>nachweisen, dass du eingewilligt hast</td>
                 <td>Art. 6 Abs. 1 lit. c DSGVO i. V. m. Art. 7 Abs. 1 DSGVO</td>
@@ -227,6 +239,10 @@ export default async function DatenschutzSeite() {
           nicht an uns geschickt. Du löschst sie, indem du die Website-Daten im Browser löschst.
         </p>
         <p>Es gibt keine Werbe-, Statistik- oder Tracking-Cookies und keine eingebundenen Dienste von Dritten. Schriften und Formeln kommen von unserem eigenen Server.</p>
+        <p>
+          <b>Vorlesen:</b> Die Funktion „Vorlesen“ nutzt die Sprachausgabe deines Geräts bzw. Browsers. Der Text wird dabei nicht an uns oder an
+          einen anderen Dienst geschickt (manche Browser verwenden dafür eigene Online-Stimmen ihres Herstellers).
+        </p>
         <p>
           <b>Videos von YouTube oder Vimeo:</b> Manche Lernseiten enthalten solche Videos. Sie werden erst geladen, wenn du auf „Abspielen“
           klickst. Erst dann wird eine Verbindung zu YouTube (über youtube-nocookie.com) bzw. Vimeo aufgebaut, und deine IP-Adresse und

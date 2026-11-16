@@ -99,6 +99,13 @@
       "when": 1794855465033,
       "tag": "0013_block5_kurs_wuensche",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794857388233,
+      "tag": "0014_block6_kalender_mitteilungen",
+      "breakpoints": true
     }
   ]
 }

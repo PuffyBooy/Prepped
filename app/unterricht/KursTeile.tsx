@@ -9,6 +9,8 @@ import {
   kursLoeschenAktion,
   kursPruefungLoeschen,
   kursPruefungSpeichern,
+  mitteilungEntfernen,
+  mitteilungSchicken,
   stoffZuweisenAktion,
   type Ergebnis,
 } from "./kurs-aktionen";
@@ -307,6 +309,45 @@ export function KursEinstellungen({
           Kurs löschen
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Mitteilungen an alle Schüler des Kurses (stehen auf „Heute“, auf Wunsch auch per Mail) */
+export function KursMitteilungen({ kursId, liste }: { kursId: number; liste: { id: number; text: string; von: string; perMail: boolean; zeit: string }[] }) {
+  const [erg, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(mitteilungSchicken, null);
+  const [loeschen, starten] = useTransition();
+  return (
+    <div className="stapel" style={{ gap: 10 }}>
+      <form action={aktion} className="stapel" style={{ gap: 8 }}>
+        <input type="hidden" name="kursId" value={kursId} />
+        <textarea className="eingabe" name="text" rows={2} maxLength={1000} required placeholder="z. B. Morgen bitte Taschenrechner und Formelheft mitnehmen." />
+        <label className="haken klein">
+          <input type="checkbox" name="perMail" value="ja" /> auch per Mail an alle Schüler des Kurses schicken
+        </label>
+        {erg && <p className={`meldung ${erg.ok ? "ok" : "fehler"} klein`}>{erg.text}</p>}
+        <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
+          📣 Mitteilung schicken
+        </button>
+      </form>
+      {liste.length > 0 && (
+        <ul className="wunsch-liste">
+          {liste.map((m) => (
+            <li key={m.id} className="wunsch">
+              <div className="wunsch-kopf">
+                <span className="leise klein">
+                  {m.zeit} · {m.von}
+                  {m.perMail ? " · auch per Mail" : ""}
+                </span>
+              </div>
+              <p className="wunsch-text">{m.text}</p>
+              <button type="button" className="knopf warn klein" style={{ justifySelf: "start" }} disabled={loeschen} onClick={() => confirm("Mitteilung löschen?") && starten(async () => void (await mitteilungEntfernen(m.id)))}>
+                Löschen
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

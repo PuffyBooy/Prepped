@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import BlaetterBereich from "../../BlaetterBereich";
-import { KursEinstellungen, KursPruefungen, StoffZuweisen, type StoffEintrag } from "../../KursTeile";
+import { KursEinstellungen, KursMitteilungen, KursPruefungen, StoffZuweisen, type StoffEintrag } from "../../KursTeile";
+import { mitteilungenLesen } from "@/lib/mitteilungen";
 import { kursUebersicht } from "@/lib/abgaben";
 import { db } from "@/lib/db";
 import { pruefung } from "@/lib/db/schema";
@@ -34,6 +35,7 @@ export default async function KursSeite({ params }: Props) {
     db.select().from(pruefung).where(eq(pruefung.kursId, kursId)).orderBy(asc(pruefung.datum)),
     alleKlassen(),
   ]);
+  const mitteilungen = await mitteilungenLesen([kursId], 60);
   const lkName = new Map(lehrkraefte.map((l) => [l.id, l.name]));
   const zugewiesen = new Set(k.themen);
 
@@ -76,12 +78,25 @@ export default async function KursSeite({ params }: Props) {
       </header>
 
       <nav className="sprung-nav" aria-label="Bereiche des Kurses">
+        <a href="#mitteilungen">Mitteilungen</a>
         <a href="#stoff">Stoff</a>
         <a href="#abgaben">Abgaben</a>
         <a href="#pruefungen">Prüfungen</a>
         <a href="#schueler">Schüler</a>
         <a href="#einstellungen">Einstellungen</a>
       </nav>
+
+      <section id="mitteilungen" className="panel einstellung-bereich">
+        <header>
+          <span className="tag">📣</span>
+          <h2>Mitteilungen</h2>
+        </header>
+        <p className="leise klein">Eine kurze Nachricht an alle Schüler des Kurses. Sie steht 3 Wochen lang auf ihrer Startseite und bei „Meine Kurse“.</p>
+        <KursMitteilungen
+          kursId={k.id}
+          liste={mitteilungen.map((m) => ({ id: m.id, text: m.text, von: m.von, perMail: m.perMail, zeit: datumMitZeit(m.erstelltAm) }))}
+        />
+      </section>
 
       <section id="stoff" className="panel einstellung-bereich">
         <header>

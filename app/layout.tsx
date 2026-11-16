@@ -25,6 +25,9 @@ export const metadata: Metadata = {
   title: { default: "Prepped", template: "%s · Prepped" },
   description: "Lernmaterial zum Wiederholen und Üben",
   robots: { index: false, follow: false },
+  // „Zum Startbildschirm hinzufügen“ (iPhone): eigenes Symbol, ohne Browser-Leiste
+  appleWebApp: { capable: true, title: "Prepped", statusBarStyle: "default" },
+  icons: { apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

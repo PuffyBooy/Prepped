@@ -32,6 +32,8 @@ const MAX_LAENGE = 2000;
 const FOTO_MAX_PIXEL = 1568; // längere Seite; größer bringt der KI nichts, kostet nur mehr
 const NUR_FOTO = "Schau dir bitte mein Foto an und hilf mir dabei.";
 const UEBUNGSFRAGEN = "Stell mir bitte 5 Übungsfragen zu diesem Thema, von leicht bis schwer, ohne die Lösungen. Ich antworte dann und du korrigierst.";
+const MUENDLICH =
+  "Prüf mich bitte mündlich zu diesem Thema, wie bei einer mündlichen Prüfung (Stundenwiederholung): Stell mir immer nur eine Frage, warte auf meine Antwort, gib kurz Rückmeldung (was gut war, was fehlt) und stell dann die nächste, etwas schwierigere Frage. Nach 5 Fragen sag mir, wie es gelaufen ist und was ich noch wiederholen sollte.";
 
 /** Foto im Browser verkleinern und als JPEG (base64) zurückgeben. Das Original verlässt das Gerät nie. */
 async function fotoVerkleinern(datei: File): Promise<Foto> {
@@ -367,6 +369,9 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                 Übungsfragen stellen.
                 {kannFragen && (
                   <div className="tutor-schnell">
+                    <button type="button" className="knopf geist klein" onClick={() => fragen(MUENDLICH)} disabled={laeuft}>
+                      🎤 Mündlich prüfen
+                    </button>
                     <button type="button" className="knopf geist klein" onClick={() => fragen(UEBUNGSFRAGEN)} disabled={laeuft}>
                       🎯 Übungsfragen stellen
                     </button>
@@ -382,7 +387,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                 )}
                 {n.mitFoto && !n.vorschau && <span className="leise klein">📷 mit Foto (nicht gespeichert)</span>}
                 {n.rolle === "assistant" && n.text ? <Md text={n.text} /> : n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")}
-                {n.rolle === "user" && n.text && n.text !== UEBUNGSFRAGEN && !n.text.startsWith("Probetest ") && (
+                {n.rolle === "user" && n.text && n.text !== UEBUNGSFRAGEN && n.text !== MUENDLICH && !n.text.startsWith("Probetest ") && (
                   <div className="tutor-merken">
                     {gemerkt[i] ? (
                       <small>{gemerkt[i]}</small>
