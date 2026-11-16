@@ -1,28 +1,31 @@
 <title>Kohlenwasserstoffe Übungsbox</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
 /* Layout: Übungsheft auf kariertem Papier, Abschnitte nach Aufgabentyp; blaue Tinte = Akzent, orange = Mehrfachbindung */
 :root{
-  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
-  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e;
-  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10);
-  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
-  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --paper:#f2f2ec; --grid:transparent; --ink:#111111; --muted:#55554f; --card:#ffffff; --line:#e4e4de;
+  --accent:#111111; --accent-soft:rgba(198,244,50,.55); --lime:#c6f432;
+  --pi:#d9431f; --pi-soft:rgba(255,90,54,.14); --pi-text:#b5380f;
+  --good:#1e7a3c; --good-soft:rgba(30,122,60,.12); --warn:#c8341b; --warn-soft:rgba(200,52,27,.10);
+  --f-display:"Inter Tight","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --radius:20px; --radius-s:12px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
-  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649;
-  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}}
+  --paper:#121211; --grid:transparent; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --pi-text:#ff8a6b;
+  --good:#6fd08c; --good-soft:rgba(111,208,140,.14); --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
-  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649;
-  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}
+  --paper:#121211; --grid:transparent; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --pi-text:#ff8a6b;
+  --good:#6fd08c; --good-soft:rgba(111,208,140,.14); --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14); color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
 .wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
 h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
@@ -79,10 +82,78 @@ svg.sk{width:100%;height:auto;display:block}
 .expl{font-size:15px;color:var(--muted)}
 footer{margin-top:44px;color:var(--muted);font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ================= Prepped-Design (Redesign) – gilt vor allem Obigen ================= */
+html{background:var(--paper)}
+body{background:var(--paper);background-image:none;color:var(--ink);font-family:var(--f-body);font-size:16.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body::before{background:var(--paper)}
+h1,h2,h3{font-family:var(--f-display);color:var(--ink)}
+h1{font-size:clamp(34px,6vw,54px);font-weight:800;letter-spacing:-.04em;line-height:1.04}
+h2{font-size:clamp(24px,4vw,30px);font-weight:700;letter-spacing:-.02em;line-height:1.12}
+h3{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.kicker{margin:0 0 14px;font-family:var(--f-body);font-size:13px;font-weight:600;line-height:1.4;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);max-width:none}
+.lead{font-size:18px;line-height:1.55;color:var(--muted);max-width:60ch;margin-top:16px}
+b,strong{font-weight:700}
+.mono,code{font-family:var(--f-mono)}
+::selection{background:var(--lime);color:#111}
+nav.toc{background:var(--paper);border-bottom:1px solid var(--line);padding-block:0;margin-top:28px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+nav.toc::-webkit-scrollbar{display:none}
+nav.toc a{display:inline-flex;align-items:center;min-height:46px;font-family:var(--f-body);font-size:15px;font-weight:500;color:var(--muted);text-decoration:none;
+  padding:0;margin:0 22px 0 0;border-radius:0;background:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav.toc a:last-child{margin-right:28px}
+nav.toc a:hover,nav.toc a:focus-visible{background:none;color:var(--ink);border-bottom-color:var(--ink);outline:none}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line)}
+th{font-family:var(--f-display);font-weight:700;font-size:14px;color:var(--muted);letter-spacing:0}
+footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+input[type=checkbox],input[type=radio]{accent-color:var(--ink)}
+@media (max-width:520px){body{font-size:16px}.lead{font-size:17px}}
+
+.wrap{max-width:900px;padding-block:32px 80px}
+nav.toc{margin-top:28px}
+section{gap:16px;padding-block:48px 4px;scroll-margin-top:60px}
+.head{gap:12px;align-items:center}
+.tag{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 10px;border-radius:999px;background:var(--lime);color:#111;font-family:var(--f-display);font-weight:800;font-size:15px}
+.score{display:inline-block;justify-self:start;background:var(--lime);color:#111;border-radius:999px;padding:4px 10px;font-family:var(--f-body);font-size:13px;font-weight:700;line-height:1.3;letter-spacing:0;text-transform:none;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600;margin-left:auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:none;gap:14px}
+.task{font-family:var(--f-display);font-weight:800;letter-spacing:-.02em}
+.expl{font-size:15px;color:var(--muted)}
+label.inl{font-family:var(--f-mono)}
+input.n{font-family:var(--f-body);background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-s);padding:10px 12px;min-height:44px;font-family:var(--f-mono);width:76px;text-align:center}
+input.n:focus-visible{outline:3px solid var(--accent-soft);outline-offset:0;border-color:var(--ink)}
+button{font-family:var(--f-body);font-size:15px;font-weight:600;line-height:1.25;background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:var(--radius-s);padding:10px 18px;min-height:44px;cursor:pointer;box-shadow:none}
+button:hover:not(:disabled){opacity:.86}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.ghost:hover:not(:disabled){border-color:var(--ink);opacity:1}
+button:focus-visible,button.ghost:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+
+.fb{font-weight:600;padding:8px 14px;border-radius:var(--radius-s)}
+.sol{border-top:1px solid var(--line);padding-top:12px}
+.grid{gap:12px}
+details.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+details.card summary{display:grid;grid-template-columns:1fr auto;align-items:start;gap:8px 12px}
+details.card summary>*{grid-column:1}
+details.card summary::after{content:"+";font-family:var(--f-display);font-size:22px;font-weight:600;line-height:1;color:var(--ink);flex:none;grid-column:2;grid-row:1}
+details.card[open] summary::after{content:"−" }
+details.card .q{font-weight:600}
+details.card[open] .ans{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+details.card .ans b{color:var(--good)}
+details.card summary:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:6px}
+.no-tag{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.opts{gap:8px}
+.opts button{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;font-weight:500}
+.opts button:hover:not(:disabled){border-color:var(--ink);opacity:1}
+.opts button.right{background:var(--good-soft);border-color:var(--good);color:var(--good);font-weight:600}
+.opts button.wrong{background:var(--warn-soft);border-color:var(--warn);color:var(--warn);font-weight:600}
+.opts button:disabled{opacity:1}
+@media (max-width:520px){.score{margin-left:0}}
 </style>
 
 <div class="wrap">
 <header>
+  <p class="kicker">Chemie · Kohlenwasserstoffe · Übungen</p>
   <h1>Kohlenwasserstoffe Übungsbox</h1>
   <p class="lead">Rechne auf Papier mit, dann prüfen. Die ersten zwei Abschnitte erfinden bei jedem Klick ein neues Beispiel, du kannst also so lange üben, wie du willst.</p>
 </header>

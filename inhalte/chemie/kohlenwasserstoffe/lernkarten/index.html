@@ -5,29 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kohlenwasserstoffe – Lernkarten</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
 /* Lernkarten: Frage vorne, Antwort hinten – gleicher Look wie die Vorlagen */
 :root{
-  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
-  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e; --pi-soft:rgba(224,138,30,.16);
-  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10);
-  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
-  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --paper:#f2f2ec; --grid:transparent; --ink:#111111; --muted:#55554f; --card:#ffffff; --line:#e4e4de;
+  --accent:#111111; --accent-soft:rgba(198,244,50,.55); --lime:#c6f432;
+  --pi:#d9431f; --pi-soft:rgba(255,90,54,.14); --pi-text:#b5380f;
+  --good:#1e7a3c; --good-soft:rgba(30,122,60,.12); --warn:#c8341b; --warn-soft:rgba(200,52,27,.10);
+  --f-display:"Inter Tight","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --radius:20px; --radius-s:12px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
-  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.18);
-  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}}
+  --paper:#121211; --grid:transparent; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --pi-text:#ff8a6b;
+  --good:#6fd08c; --good-soft:rgba(111,208,140,.14); --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
-  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.18);
-  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}
+  --paper:#121211; --grid:transparent; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --pi-text:#ff8a6b;
+  --good:#6fd08c; --good-soft:rgba(111,208,140,.14); --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14); color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;}
 .wrap{max-width:760px;margin:0 auto;padding:24px 16px 72px;display:grid;gap:18px}
 h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
 h1{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.02em}
@@ -62,7 +65,7 @@ sub,sup{font-size:.7em}
 button.gross{font:inherit;font-size:17px;font-weight:700;border-radius:14px;padding:13px 10px;cursor:pointer;border:1.5px solid}
 button.nochmal{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
 button.gewusst{background:var(--good-soft);border-color:var(--good);color:var(--good)}
-button.wackelig{background:var(--pi-soft);border-color:var(--pi);color:var(--ink)}
+button.wackelig{background:var(--pi-soft);border-color:var(--pi-text);color:var(--ink)}
 button.gross:disabled{opacity:.45;cursor:default}
 button.einfach:disabled{opacity:.45;cursor:default}
 /* Karteikasten (Leitner) */
@@ -72,7 +75,7 @@ button.einfach:disabled{opacity:.45;cursor:default}
 .fach{border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:10px;padding:5px 2px 4px;text-align:center;background:var(--paper);min-width:0}
 .fach b{display:block;font-family:var(--f-display);font-size:22px;line-height:1.1}
 .fach span{display:block;font-family:var(--f-mono);font-size:11px;color:var(--muted);white-space:nowrap}
-.fach[data-fach="1"]{border-top-color:var(--warn)} .fach[data-fach="2"]{border-top-color:var(--pi)} .fach[data-fach="5"]{border-top-color:var(--good)}
+.fach[data-fach="1"]{border-top-color:var(--warn)} .fach[data-fach="2"]{border-top-color:var(--pi-text)} .fach[data-fach="5"]{border-top-color:var(--good)}
 .kasten .zeile{gap:8px}
 .kasten .knopfzeile{display:flex;flex-wrap:wrap;gap:8px}
 .faellig{font-family:var(--f-mono);font-size:14px;color:var(--muted)}
@@ -84,7 +87,7 @@ button.einfach.geist{background:transparent;color:var(--accent)}
 button:focus-visible,.chip:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
 .ende{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;gap:12px;text-align:center;justify-items:center}
 .ende .zahlen{display:flex;flex-wrap:wrap;justify-content:center;gap:20px;font-family:var(--f-display);font-size:30px;font-weight:800}
-.ende .zahlen .g{color:var(--good)} .ende .zahlen .n{color:var(--warn)} .ende .zahlen .w{color:var(--pi)}
+.ende .zahlen .g{color:var(--good)} .ende .zahlen .n{color:var(--warn)} .ende .zahlen .w{color:var(--pi-text)}
 .ende .zahlen small{display:block;font-family:var(--f-body);font-size:14px;font-weight:400;color:var(--muted)}
 .tasten{font-size:13px;color:var(--muted)}
 kbd{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--card)}
@@ -104,11 +107,102 @@ details.alle>summary{cursor:pointer;font-weight:700}
   .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}
   .chip{flex:none}
   .wrap{gap:14px}}
+
+/* ================= Prepped-Design (Redesign) – gilt vor allem Obigen ================= */
+html{background:var(--paper)}
+body{background:var(--paper);background-image:none;color:var(--ink);font-family:var(--f-body);font-size:16.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body::before{background:var(--paper)}
+h1,h2,h3{font-family:var(--f-display);color:var(--ink)}
+h1{font-size:clamp(34px,6vw,54px);font-weight:800;letter-spacing:-.04em;line-height:1.04}
+h2{font-size:clamp(24px,4vw,30px);font-weight:700;letter-spacing:-.02em;line-height:1.12}
+h3{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.kicker{margin:0 0 14px;font-family:var(--f-body);font-size:13px;font-weight:600;line-height:1.4;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);max-width:none}
+.lead{font-size:18px;line-height:1.55;color:var(--muted);max-width:60ch;margin-top:16px}
+b,strong{font-weight:700}
+.mono,code{font-family:var(--f-mono)}
+::selection{background:var(--lime);color:#111}
+nav.toc{background:var(--paper);border-bottom:1px solid var(--line);padding-block:0;margin-top:28px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+nav.toc::-webkit-scrollbar{display:none}
+nav.toc a{display:inline-flex;align-items:center;min-height:46px;font-family:var(--f-body);font-size:15px;font-weight:500;color:var(--muted);text-decoration:none;
+  padding:0;margin:0 22px 0 0;border-radius:0;background:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav.toc a:last-child{margin-right:28px}
+nav.toc a:hover,nav.toc a:focus-visible{background:none;color:var(--ink);border-bottom-color:var(--ink);outline:none}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line)}
+th{font-family:var(--f-display);font-weight:700;font-size:14px;color:var(--muted);letter-spacing:0}
+footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+input[type=checkbox],input[type=radio]{accent-color:var(--ink)}
+@media (max-width:520px){body{font-size:16px}.lead{font-size:17px}}
+
+.wrap{max-width:860px;padding:32px 16px 80px;gap:20px}
+header .leise{font-size:17px !important;color:var(--muted);max-width:60ch;margin-top:16px !important;line-height:1.55}
+.leise{color:var(--muted)}
+.chips{gap:8px}
+.chip{font-family:var(--f-body);font-size:14px;font-weight:500;min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.chip small{opacity:.75;font-family:var(--f-mono)}
+.schalter{font-size:15px;min-height:44px}
+.fortschritt{height:10px;border-radius:999px;background:var(--line)}
+.fortschritt>i{background:var(--ink)}
+.stand{font-family:var(--f-display);font-weight:800;font-size:16px;color:var(--ink);letter-spacing:-.01em}
+.karte,.seite{min-height:300px}
+.seite{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px 26px 22px;box-shadow:none;gap:14px}
+.seite.hinten{background:var(--ink);border:1px solid var(--ink);color:var(--card)}
+.seite .kat{display:inline-block;justify-self:start;background:var(--lime);color:#111;border-radius:999px;padding:4px 10px;font-family:var(--f-body);font-size:13px;font-weight:700;line-height:1.3;letter-spacing:0;text-transform:none}
+.seite.hinten .kat{background:var(--lime);color:#111}
+.seite .text{font-size:21px;line-height:1.45}
+.seite.vorne .text{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:-.02em;line-height:1.25}
+.seite .tipp{font-size:13px;color:var(--muted)}
+.seite.hinten .tipp{color:var(--card);opacity:.72}
+.karte:focus-visible .seite{outline:3px solid var(--lime);outline-offset:3px}
+.knoepfe{gap:10px}
+button.gross{font-family:var(--f-body);font-size:16px;font-weight:600;border-radius:var(--radius-s);padding:14px 10px;min-height:56px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button.gross:hover:not(:disabled){border-color:var(--ink)}
+button.nochmal{background:transparent;border-color:var(--line);color:var(--ink)}
+button.wackelig{background:var(--pi-soft);border-color:transparent;color:var(--ink)}
+button.gewusst{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+button.gewusst:hover:not(:disabled){opacity:.86}
+button.gross:disabled{opacity:.35}
+.kasten{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:none;gap:12px}
+.kasten h2{font-size:22px}
+.fach{border:1px solid var(--line);border-top:1px solid var(--line);border-radius:var(--radius-s);padding:8px 2px 6px;background:var(--paper);position:relative;overflow:hidden}
+.fach::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--ink)}
+.fach[data-fach="1"]::before{background:var(--warn)}.fach[data-fach="2"]::before{background:var(--pi)}.fach[data-fach="5"]::before{background:var(--good)}
+.fach[data-fach="1"],.fach[data-fach="2"],.fach[data-fach="5"]{border-top-color:var(--line)}
+.fach b{font-family:var(--f-display);font-weight:800;font-size:24px}
+.faellig{font-family:var(--f-body);font-size:15px;color:var(--muted)}
+.faellig b{color:var(--ink);font-family:var(--f-display);font-weight:800}
+.warnhinweis{color:var(--warn)}
+button.einfach{font-family:var(--f-body);font-size:15px;font-weight:600;line-height:1.25;background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:var(--radius-s);padding:10px 18px;min-height:44px;cursor:pointer;box-shadow:none}
+button.einfach:hover:not(:disabled){opacity:.86}
+button.einfach.geist{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.einfach.geist:hover:not(:disabled){border-color:var(--ink);opacity:1}
+button.einfach:focus-visible,button.einfach.geist:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+button.einfach:disabled{opacity:.4;cursor:default}
+
+.ende{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:none;padding:28px 22px;gap:14px}
+.ende .zahlen{font-family:var(--f-display);font-weight:800;font-size:40px;letter-spacing:-.03em;gap:28px}
+.ende .zahlen .g{color:var(--good)} .ende .zahlen .n{color:var(--warn)} .ende .zahlen .w{color:var(--pi-text)}
+.ende .zahlen small{font-family:var(--f-body);font-weight:500;letter-spacing:0}
+kbd{background:var(--card);border-color:var(--line)}
+details.alle{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px}
+details.alle>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600;min-height:28px}
+details.alle>summary::-webkit-details-marker{display:none}
+details.alle>summary::after{content:"+";font-family:var(--f-display);font-size:22px;font-weight:600;line-height:1;color:var(--ink);flex:none}
+details.alle[open]>summary::after{content:"−" }
+details.alle[open] #liste{margin-top:12px;border-top:1px solid var(--line)}
+#liste h3{margin-top:8px}
+#liste dd{color:var(--muted)}
+@media (max-width:480px){.karte,.seite{min-height:250px}.seite{padding:22px 18px 18px}.seite.vorne .text{font-size:22px}button.gross{font-size:15px;padding:10px 6px}
+  .ende .zahlen{font-size:32px;gap:18px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
+  <p class="kicker">Chemie · Kohlenwasserstoffe · Lernkarten</p>
   <h1>Lernkarten</h1>
   <p class="leise" style="margin-top:6px">Frage lesen, Antwort im Kopf überlegen, Karte umdrehen. Dann ehrlich sein: gewusst, wackelig oder nicht gewusst? Am Ende kannst du nur die Wackelkarten wiederholen. Dein Stand wird nur hier in deinem Browser gespeichert.</p>
 </header>
