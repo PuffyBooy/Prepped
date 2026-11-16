@@ -5,124 +5,156 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Integralrechnung – Lernkarten</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
-/* Lernkarten: Frage vorne, Antwort hinten – gleicher Look wie die Vorlagen */
+/* Lernkarten Integralrechnung – Prepped-Design: eine große Karte, vorne hell, hinten dunkel */
 :root{
-  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
-  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e; --pi-soft:rgba(224,138,30,.16);
-  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10);
-  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
-  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --paper:#f2f2ec; --grid:transparent; --ink:#111111; --muted:#55554f; --card:#ffffff; --line:#e4e4de;
+  --accent:#111111; --accent-soft:rgba(198,244,50,.55); --lime:#c6f432;
+  --pi:#d9431f; --pi-soft:rgba(255,90,54,.14);
+  --good:#1e7a3c; --good-soft:rgba(30,122,60,.12); --warn:#c8341b; --warn-soft:rgba(200,52,27,.10);
+  --area:rgba(198,244,50,.62); --area-hell:rgba(198,244,50,.32); --area-neg:rgba(217,67,31,.20); --area2:rgba(217,67,31,.20);
+  --plotgrid:#e4e4de; --balken:var(--ink);
+  --f-display:"Inter Tight","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --radius:20px; --radius-s:12px; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
-  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.18);
-  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}}
+  --paper:#121211; --grid:transparent; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --good:#6fd08c; --good-soft:rgba(111,208,140,.14);
+  --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14);
+  --area:rgba(198,244,50,.28); --area-hell:rgba(198,244,50,.13); --area-neg:rgba(255,138,107,.26); --area2:rgba(255,138,107,.26);
+  --plotgrid:#2e2e2a; --balken:var(--lime); color-scheme:dark;}}
 :root[data-theme="dark"]{
-  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
-  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.18);
-  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}
+  --paper:#121211; --grid:transparent; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --good:#6fd08c; --good-soft:rgba(111,208,140,.14);
+  --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14);
+  --area:rgba(198,244,50,.28); --area-hell:rgba(198,244,50,.13); --area-neg:rgba(255,138,107,.26); --area2:rgba(255,138,107,.26);
+  --plotgrid:#2e2e2a; --balken:var(--lime); color-scheme:dark;}
 *{box-sizing:border-box}
-[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
-.wrap{max-width:760px;margin:0 auto;padding:24px 16px 72px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
-h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
-h1{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.02em}
-h2{font-size:clamp(22px,4vw,28px);font-weight:700}
-h3{font-size:18px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16.5px;line-height:1.6;overflow-wrap:break-word}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0;color:var(--ink)}
+h1{font-size:clamp(34px,6vw,54px);font-weight:800;letter-spacing:-.04em;line-height:1.04}
+h2{font-size:clamp(24px,4vw,30px);font-weight:700;letter-spacing:-.02em}
+h3{font-size:19px;font-weight:700;letter-spacing:-.01em}
 p{margin:0}
+.kicker{display:block;font-family:var(--f-body);font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;max-width:none}
+header .lead{color:var(--muted);font-size:18px;line-height:1.5;margin-top:14px;max-width:60ch}
+a{color:var(--ink);text-decoration-thickness:1px;text-underline-offset:3px}
+::selection{background:var(--accent-soft)}
+.katex{font-size:1.06em;color:inherit}
+.katex-display{position:relative;overflow-x:auto;overflow-y:hidden;margin:.4em 0;padding:2px 0}
+
+[hidden]{display:none!important}
+.wrap{max-width:860px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-right,0px)) 80px max(16px,env(safe-area-inset-left,0px));display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+p{max-width:65ch}
 sub,sup{font-size:.7em}
 .leise{color:var(--muted);font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
-.chip small{opacity:.7;font-family:var(--f-mono)}
+.chip{font:inherit;font-size:14.5px;font-weight:600;padding:8px 14px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.chip small{opacity:.75;font-family:var(--f-mono);font-size:12px;margin-left:2px}
 .zeile{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.schalter{display:inline-flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}
-.fortschritt{height:8px;border-radius:999px;background:var(--accent-soft);overflow:hidden}
-.fortschritt>i{display:block;height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .2s}
-.stand{font-family:var(--f-mono);font-size:14px;color:var(--muted)}
+.schalter{display:inline-flex;gap:10px;align-items:center;font-size:15px;cursor:pointer;min-height:40px}
+.schalter input{width:18px;height:18px;accent-color:var(--ink)}
+.fortschritt{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.fortschritt>i{display:block;height:100%;width:0;background:var(--balken);border-radius:999px;transition:width .2s}
+.stand{font-family:var(--f-display);font-weight:700;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
 /* Formeln (KaTeX): Farbe von der Umgebung, lange Formeln scrollen in sich statt die Seite zu verbreitern */
-.katex{font-size:1.08em;color:inherit}
-.katex-display{position:relative;overflow-x:auto;overflow-y:hidden;margin:.4em 0;padding:2px 0}
 .seite .text,#liste dd,#liste dt{position:relative}
 /* Die Karte */
-.buehne{perspective:1200px}
-.karte{position:relative;width:100%;min-height:260px;border:0;padding:0;background:none;cursor:pointer;font:inherit;color:inherit;text-align:left;
+.buehne{perspective:1400px}
+.karte{position:relative;width:100%;min-height:300px;border:0;padding:0;background:none;cursor:pointer;font:inherit;color:inherit;text-align:left;
   transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.7,.2,1);display:grid;grid-template-columns:minmax(0,1fr)}
 .karte.umgedreht{transform:rotateY(180deg)}
-.seite{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border:1px solid var(--line);border-radius:18px;
-  padding:22px 22px 18px;display:grid;gap:12px;align-content:start;box-shadow:0 8px 24px rgba(26,33,48,.08);min-height:260px;min-width:0}
-.seite.hinten{transform:rotateY(180deg);border:1.5px solid var(--accent)}
-.seite .kat{font-family:var(--f-mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.seite{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:28px;
+  padding:28px 28px 22px;display:grid;gap:14px;align-content:start;min-height:300px;min-width:0}
+.seite.hinten{transform:rotateY(180deg);background:var(--ink);color:var(--card);border-color:var(--ink)}
+.seite .kat{justify-self:start;font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--lime);color:#111;line-height:1.35}
+.seite.hinten .kat{background:var(--lime);color:#111}
 .seite .text{font-size:21px;line-height:1.5;min-width:0;overflow-wrap:break-word}
-.seite.vorne .text{font-family:var(--f-display);font-weight:700;font-size:24px}
+.seite.vorne .text{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:-.015em;line-height:1.35}
 .seite.vorne .text .katex{font-weight:400}
 .seite .tipp{align-self:end;font-size:13px;color:var(--muted)}
+.seite.hinten .tipp{color:inherit;opacity:.75}
 .karte:focus-visible .seite{outline:3px solid var(--accent-soft);outline-offset:3px}
 .knoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-button.gross{font:inherit;font-size:17px;font-weight:700;border-radius:14px;padding:13px 10px;cursor:pointer;border:1.5px solid}
-button.nochmal{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
-button.gewusst{background:var(--good-soft);border-color:var(--good);color:var(--good)}
-button.wackelig{background:var(--pi-soft);border-color:var(--pi);color:var(--ink)}
-button.gross:disabled{opacity:.45;cursor:default}
+button.gross{font:inherit;font-size:16px;font-weight:600;border-radius:16px;padding:14px 10px;min-height:56px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}
+button.gross:not(:disabled):hover{border-color:var(--ink)}
+button.nochmal{color:var(--warn)}
+button.wackelig{color:var(--ink)}
+button.gewusst{background:var(--ink);border-color:var(--ink);color:var(--card)}
+button.gross:disabled{opacity:.4;cursor:default}
 button.einfach:disabled{opacity:.45;cursor:default}
 /* Karteikasten (Leitner) */
-.kasten{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;gap:10px}
-.kasten h2{font-size:20px}
-.faecher{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}
-.fach{border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:10px;padding:5px 2px 4px;text-align:center;background:var(--paper);min-width:0}
-.fach b{display:block;font-family:var(--f-display);font-size:22px;line-height:1.1}
-.fach span{display:block;font-family:var(--f-mono);font-size:11px;color:var(--muted);white-space:nowrap}
-.fach[data-fach="1"]{border-top-color:var(--warn)} .fach[data-fach="2"]{border-top-color:var(--pi)} .fach[data-fach="5"]{border-top-color:var(--good)}
-.kasten .zeile{gap:8px}
+.kasten{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;display:grid;gap:14px}
+.kasten h2{font-size:22px}
+.faecher{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.fach{border:1px solid var(--line);border-radius:var(--radius-s);padding:10px 2px 8px;text-align:center;background:var(--paper);min-width:0;position:relative;overflow:hidden}
+.fach::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--line)}
+.fach b{display:block;font-family:var(--f-display);font-weight:800;font-size:24px;line-height:1.1;letter-spacing:-.02em}
+.fach span{display:block;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
+.fach[data-fach="1"]::before{background:var(--warn)} .fach[data-fach="2"]::before{background:var(--pi)} .fach[data-fach="3"]::before{background:var(--muted)} .fach[data-fach="4"]::before{background:var(--ink)} .fach[data-fach="5"]::before{background:var(--lime)}
+.kasten .zeile{gap:10px}
 .kasten .knopfzeile{display:flex;flex-wrap:wrap;gap:8px}
-.faellig{font-family:var(--f-mono);font-size:14px;color:var(--muted)}
-.faellig b{color:var(--ink)}
-.fachinfo{font-size:14px;color:var(--muted);min-height:1.55em;margin-top:8px}
+.faellig{font-size:15px;color:var(--muted)}
+.faellig b{color:var(--ink);font-family:var(--f-display);font-weight:800}
+.fachinfo{font-size:14px;color:var(--muted);min-height:1.55em;margin-top:10px}
 .warnhinweis{font-size:14px;color:var(--warn)}
-button.einfach{font:inherit;font-size:15px;border-radius:999px;padding:8px 16px;cursor:pointer;border:1.5px solid var(--accent);background:var(--accent);color:var(--card)}
-button.einfach.geist{background:transparent;color:var(--accent)}
-.tutorzeile{margin-top:10px}
+button.einfach{font:inherit;font-size:15px;font-weight:600;border-radius:var(--radius-s);padding:10px 18px;min-height:44px;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:var(--card)}
+button.einfach.geist{background:transparent;color:var(--ink);border-color:var(--line)}
+button.einfach.geist:not(:disabled):hover{border-color:var(--ink)}
+.tutorzeile{margin-top:12px}
 button:focus-visible,.chip:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
-.ende{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;gap:12px;text-align:center;justify-items:center}
-.ende .zahlen{display:flex;flex-wrap:wrap;justify-content:center;gap:20px;font-family:var(--f-display);font-size:30px;font-weight:800}
-.ende .zahlen .g{color:var(--good)} .ende .zahlen .n{color:var(--warn)} .ende .zahlen .w{color:var(--pi)}
-.ende .zahlen small{display:block;font-family:var(--f-body);font-size:14px;font-weight:400;color:var(--muted)}
+.ende{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px 22px;display:grid;gap:14px;text-align:center;justify-items:center}
+.ende .zahlen{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;font-family:var(--f-display);font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.ende .zahlen .g{color:var(--good)} .ende .zahlen .n{color:var(--warn)} .ende .zahlen .w{color:var(--ink)}
+.ende .zahlen small{display:block;font-family:var(--f-body);font-size:14px;font-weight:500;letter-spacing:0;color:var(--muted)}
 .tasten{font-size:13px;color:var(--muted)}
-kbd{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--card)}
+kbd{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 5px;background:var(--card);color:var(--ink)}
 /* Liste aller Karten */
-details.alle{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;min-width:0}
-details.alle>summary{cursor:pointer;font-weight:700}
-#liste section{margin-top:14px;display:grid;gap:6px}
-#liste dl{margin:0;display:grid;gap:6px}
-#liste .k{border-top:1px solid var(--line);padding-top:6px;display:grid;gap:2px;min-width:0}
-#liste dt{font-weight:700}
+details.alle{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:0;min-width:0}
+details.alle>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 22px;min-height:44px}
+details.alle>summary::-webkit-details-marker{display:none}
+details.alle>summary::after{content:"+";font-family:var(--f-display);font-weight:500;font-size:24px;line-height:1}
+details.alle[open]>summary::after{content:"\2212"}
+details.alle[open]>summary{border-bottom:1px solid var(--line)}
+details.alle>summary:focus-visible{outline:3px solid var(--accent-soft);border-radius:var(--radius)}
+#liste{padding:4px 22px 20px}
+#liste section{margin-top:16px;display:grid;gap:6px}
+#liste h3{font-size:17px}
+#liste dl{margin:0;display:grid;gap:8px}
+#liste .k{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:2px;min-width:0}
+#liste dt{font-weight:600}
 #liste dd{margin:0;color:var(--muted);min-width:0}
 @media (prefers-reduced-motion:reduce){.karte,.fortschritt>i{transition:none}}
 @media (max-width:480px){.seite .text{font-size:18px}
-  .seite{padding:18px 16px 14px}
-  button.gross{font-size:15px;padding:11px 6px;line-height:1.25}
-  .knoepfe{gap:8px}.seite.vorne .text{font-size:20px}.karte,.seite{min-height:230px}
+  .seite{padding:20px 18px 16px;border-radius:24px}
+  button.gross{font-size:14.5px;padding:11px 6px;line-height:1.25}
+  .knoepfe{gap:8px}.seite.vorne .text{font-size:21px}.karte,.seite{min-height:240px}
   .katex{font-size:1.02em}
+  .kasten{padding:16px}
+  #liste{padding:4px 16px 16px} details.alle>summary{padding:14px 16px}
   /* Themen-Knöpfe am Handy in einer wischbaren Zeile, damit die Karte weiter oben steht */
   .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}
   .chip{flex:none}
-  .wrap{gap:14px}}
+  .wrap{gap:16px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
+  <p class="kicker">Mathematik · Integralrechnung · Lernkarten</p>
   <h1>Lernkarten Integralrechnung</h1>
-  <p class="leise" style="margin-top:6px">Frage lesen, Antwort im Kopf (oder auf einem Schmierzettel) überlegen, Karte umdrehen. Dann ehrlich sein: gewusst, wackelig oder nicht gewusst? Am Ende kannst du nur die Wackelkarten wiederholen. Dein Stand wird nur hier in deinem Browser gespeichert.</p>
+  <p class="lead">Frage lesen, Antwort im Kopf (oder auf einem Schmierzettel) überlegen, Karte umdrehen. Dann ehrlich sein: gewusst, wackelig oder nicht gewusst? Am Ende kannst du nur die Wackelkarten wiederholen. Dein Stand wird nur hier in deinem Browser gespeichert.</p>
 </header>
 
 <section class="kasten" aria-labelledby="kastenTitel">

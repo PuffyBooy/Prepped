@@ -6,103 +6,127 @@
 <title>Formelsammlung Mathematik</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
-/* Layout: Formelsammlung auf kariertem Papier; blaue Tinte = Akzent, orange = Achtung / Faustregel */
+/* Formelsammlung Mathematik – Prepped-Design (Nachschlagen): großes Suchfeld, Kapitel als Karten */
 :root{
-  --paper:#f4f7fb; --grid:rgba(60,105,175,.10); --ink:#1a2130; --muted:#586377; --card:#ffffff; --line:#d3dbe6;
-  --accent:#2a63d4; --accent-soft:rgba(42,99,212,.10); --pi:#e08a1e; --pi-soft:rgba(224,138,30,.13);
-  --good:#21894b; --good-soft:rgba(33,137,75,.12); --warn:#c8402b; --warn-soft:rgba(200,64,43,.10);
-  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
-  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --paper:#f2f2ec; --grid:transparent; --ink:#111111; --muted:#55554f; --card:#ffffff; --line:#e4e4de;
+  --accent:#111111; --accent-soft:rgba(198,244,50,.55); --lime:#c6f432;
+  --pi:#d9431f; --pi-soft:rgba(255,90,54,.14);
+  --good:#1e7a3c; --good-soft:rgba(30,122,60,.12); --warn:#c8341b; --warn-soft:rgba(200,52,27,.10);
+  --area:rgba(198,244,50,.62); --area-hell:rgba(198,244,50,.32); --area-neg:rgba(217,67,31,.20); --area2:rgba(217,67,31,.20);
+  --plotgrid:#e4e4de; --balken:var(--ink);
+  --f-display:"Inter Tight","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --radius:20px; --radius-s:12px; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
-  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
-  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}}
+  --paper:#121211; --grid:transparent; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --good:#6fd08c; --good-soft:rgba(111,208,140,.14);
+  --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14);
+  --area:rgba(198,244,50,.28); --area-hell:rgba(198,244,50,.13); --area-neg:rgba(255,138,107,.26); --area2:rgba(255,138,107,.26);
+  --plotgrid:#2e2e2a; --balken:var(--lime); color-scheme:dark;}}
 :root[data-theme="dark"]{
-  --paper:#10141b; --grid:rgba(120,160,225,.07); --ink:#e6ebf3; --muted:#9ba6b8; --card:#181e28; --line:#2b3442;
-  --accent:#78a6ff; --accent-soft:rgba(120,166,255,.14); --pi:#f2a649; --pi-soft:rgba(242,166,73,.14);
-  --good:#4cc283; --good-soft:rgba(76,194,131,.14); --warn:#f07a65; --warn-soft:rgba(240,122,101,.13); color-scheme:dark}
+  --paper:#121211; --grid:transparent; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --good:#6fd08c; --good-soft:rgba(111,208,140,.14);
+  --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14);
+  --area:rgba(198,244,50,.28); --area-hell:rgba(198,244,50,.13); --area-neg:rgba(255,138,107,.26); --area2:rgba(255,138,107,.26);
+  --plotgrid:#2e2e2a; --balken:var(--lime); color-scheme:dark;}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.55;
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16.5px;line-height:1.6;overflow-wrap:break-word}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0;color:var(--ink)}
+h1{font-size:clamp(34px,6vw,54px);font-weight:800;letter-spacing:-.04em;line-height:1.04}
+h2{font-size:clamp(24px,4vw,30px);font-weight:700;letter-spacing:-.02em}
+h3{font-size:19px;font-weight:700;letter-spacing:-.01em}
+p{margin:0}
+.kicker{display:block;font-family:var(--f-body);font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;max-width:none}
+header .lead{color:var(--muted);font-size:18px;line-height:1.5;margin-top:14px;max-width:60ch}
+a{color:var(--ink);text-decoration-thickness:1px;text-underline-offset:3px}
+::selection{background:var(--accent-soft)}
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--line);
+  display:flex;gap:22px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding:0 2px}
+nav.toc::-webkit-scrollbar{display:none}
+nav.toc a{flex:none;display:inline-block;font-size:15px;font-weight:500;color:var(--muted);text-decoration:none;padding:14px 0 12px;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav.toc a:hover,nav.toc a:focus-visible,nav.toc a.aktiv{color:var(--ink);border-bottom-color:var(--ink);outline:none}
+.katex{font-size:1.06em;color:inherit}
+.katex-display{position:relative;overflow-x:auto;overflow-y:hidden;margin:.4em 0;padding:2px 0}
+
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
-.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
-h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
-h1{font-size:clamp(32px,6vw,50px);font-weight:800;letter-spacing:-.02em}
-h2{font-size:clamp(24px,4vw,30px);font-weight:700}
-h3{font-size:18px;font-weight:700}
-p{margin:0;max-width:65ch}
+.wrap{max-width:900px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 80px}
+p{max-width:65ch}
 sub,sup{font-size:.7em;line-height:0}
-.lead{color:var(--muted);font-size:18px;margin-top:10px}
-nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--line);margin-top:12px;padding-block:8px;overflow-x:auto;white-space:nowrap}
-nav.toc a{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;padding:4px 10px;border-radius:999px}
-nav.toc a:hover,nav.toc a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
-nav.toc a.part{color:var(--accent);font-weight:700}
-.search{margin-top:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.search input{flex:1 1 220px;min-width:0;font:inherit;padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
-.search input:focus-visible{outline:3px solid var(--accent-soft);border-color:var(--accent)}
+nav.toc{margin-top:16px}
+nav.toc a.part{color:var(--ink);font-weight:700}
+nav.toc a.part:not(:first-child){margin-left:6px;padding-left:16px;border-left:0;position:relative}
+nav.toc a.part:not(:first-child)::before{content:"";position:absolute;left:0;top:14px;bottom:12px;width:1px;background:var(--line)}
+.search{margin-top:24px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search input{flex:1 1 220px;min-width:0;font:inherit;font-size:17px;height:52px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.search input:focus-visible,.search input:focus{outline:3px solid var(--accent-soft);border-color:var(--ink)}
 .search input::placeholder{color:var(--muted)}
-button{font:inherit;font-size:15px;border-radius:999px;padding:7px 15px;cursor:pointer;border:1.5px solid var(--accent);background:transparent;color:var(--accent)}
+button{font:inherit;font-size:15px;font-weight:600;border-radius:var(--radius-s);padding:10px 18px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}
+button:hover{border-color:var(--ink)}
 button:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
-.hits{font-family:var(--f-mono);font-size:13px;color:var(--muted);width:100%}
-.part-h{margin-top:44px;padding-bottom:6px;border-bottom:2px solid var(--accent);font-size:clamp(26px,5vw,36px);font-weight:800}
-section{display:grid;gap:14px;padding-block:34px 4px;scroll-margin-top:56px;grid-template-columns:minmax(0,1fr)}
-.head{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
-.tag{font-family:var(--f-mono);font-weight:700;color:var(--accent);font-size:14px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.hits{font-size:13.5px;font-weight:500;color:var(--muted);width:100%}
+.part-h{margin-top:56px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:clamp(28px,5vw,40px);font-weight:800;letter-spacing:-.03em}
+section{display:grid;gap:14px;padding-block:36px 4px;scroll-margin-top:64px;grid-template-columns:minmax(0,1fr)}
+.head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.tag{font-family:var(--f-display);font-weight:800;color:var(--ink);font-size:clamp(24px,4vw,30px);letter-spacing:-.02em}
+.tag::after{content:" ·";color:var(--muted);font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .panel>h3{color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
 .grid>*{min-width:0}
-/* Formelzeile: KaTeX in Tintenblau; zu lange Formeln scrollen in sich, die Seite bleibt schmal */
-.f{color:var(--accent);font-size:19px;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:2px 0 4px;-webkit-overflow-scrolling:touch}
+/* Formelzeile: zu lange Formeln scrollen in sich, die Seite bleibt schmal */
+.f{color:var(--ink);font-size:19px;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:2px 0 4px;-webkit-overflow-scrolling:touch}
 .f.big{font-size:21px}
 .f .katex{color:inherit}
 .katex{font-size:1.06em}
-.katex-display{overflow-x:auto;overflow-y:hidden;margin:.3em 0;padding:2px 0}
+.katex-display{margin:.3em 0}
 .small{font-size:15px;color:var(--muted)}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 /* position:relative hält KaTeX’ unsichtbaren MathML-Teil im Scroll-Container (sonst wird die Seite am Handy breiter) */
 .tw,.f,.eq,.katex-display{position:relative}
 table{border-collapse:collapse;width:100%;font-size:15.5px}
-th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{font-family:var(--f-display);font-weight:700;font-size:14.5px;color:var(--muted);white-space:nowrap}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-family:var(--f-display);font-weight:700;font-size:14px;color:var(--muted);white-space:nowrap}
 td.nw{white-space:nowrap}
 td.m .katex{font-size:1.1em}
 tbody tr:last-child td{border-bottom:0}
 ul.l,ol.l{margin:0;padding-left:22px;display:grid;gap:6px}
 ul.l>li,ol.l>li{min-width:0}
-.box{border-radius:10px;padding:10px 14px;font-size:15.5px;min-width:0}
-.box b:first-child{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-right:8px}
-.box.merke{background:var(--accent-soft)}.box.merke b:first-child{color:var(--accent)}
-.box.faust{background:var(--pi-soft)}.box.faust b:first-child{color:var(--pi)}
-.box.test{background:var(--good-soft)}.box.test b:first-child{color:var(--good)}
-.box.achtung{background:var(--warn-soft)}.box.achtung b:first-child{color:var(--warn)}
-.eq{font-size:15px;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:8px 12px;overflow-x:auto;overflow-y:hidden}
-.bild{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
-.bild svg{flex:0 0 auto;width:min(100%,260px);height:auto}
+ul.l>li::marker,ol.l>li::marker{color:var(--muted)}
+.box{border-radius:16px;padding:12px 16px;font-size:15.5px;min-width:0}
+.box b:first-child{display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;margin-right:8px;border-radius:999px;padding:2px 9px;line-height:1.4}
+.box.merke{background:var(--accent-soft)}.box.merke b:first-child{background:var(--ink);color:var(--card)}
+.box.faust{background:var(--paper);border:1px solid var(--line)}.box.faust b:first-child{background:var(--lime);color:#111}
+.box.test{background:var(--good-soft)}.box.test b:first-child{background:transparent;color:var(--good);padding:0;letter-spacing:.06em;text-transform:uppercase}
+.box.achtung{background:var(--warn-soft)}.box.achtung b:first-child{background:transparent;color:var(--warn);padding:0;letter-spacing:.06em;text-transform:uppercase}
+.eq{font-size:15px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-s);padding:10px 14px;overflow-x:auto;overflow-y:hidden}
+.bild{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.bild svg{flex:0 0 auto;width:min(100%,260px);height:auto;color:var(--ink)}
 .bild>div{flex:1 1 220px;min-width:0;display:grid;gap:8px}
 svg .achse{stroke:var(--muted);stroke-width:1.2;fill:none}
-svg .kurve{stroke:var(--ink);stroke-width:2.2;fill:none}
+svg .kurve{stroke:currentColor;stroke-width:2.2;fill:none}
 svg .kurve2{stroke:var(--pi);stroke-width:2.2;fill:none}
-svg .plus{fill:var(--accent-soft);stroke:none}
-svg .minus{fill:var(--warn-soft);stroke:none}
+svg .plus{fill:var(--area);stroke:none}
+svg .minus{fill:var(--area-neg);stroke:none}
 svg text{font-family:var(--f-mono);font-size:12px;fill:var(--muted)}
 svg text.gross{font-size:16px;font-weight:700}
-svg text.blau{fill:var(--accent)} svg text.rot{fill:var(--warn)} svg text.or{fill:var(--pi)}
+svg text.blau{fill:var(--ink)} svg text.rot{fill:var(--warn)} svg text.or{fill:var(--pi)}
 .none{display:none;margin-top:24px}
 .is-hidden{display:none!important}
-footer{margin-top:44px;color:var(--muted);font-size:14px}
+footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (max-width:480px){.f{font-size:17px}.f.big{font-size:18px}.panel{padding:14px}th,td{padding:6px 7px}}
+@media (max-width:480px){.f{font-size:17px}.f.big{font-size:18px}.panel{padding:16px}th,td{padding:7px 7px}.search input{height:48px}}
 @media print{
-  :root,:root[data-theme="dark"]{--paper:#fff;--grid:transparent;--ink:#000;--muted:#333;--card:#fff;--line:#bbb;--accent:#1d4fb8;--accent-soft:#eef2fb;--pi:#9a5600;--pi-soft:#fbf1e3;--good:#176b39;--good-soft:#e8f4ec;--warn:#a3301f;--warn-soft:#fbeae7;color-scheme:light}
+  :root,:root[data-theme="dark"]{--paper:#fff;--grid:transparent;--ink:#000;--muted:#333;--card:#fff;--line:#bbb;--accent:#000;--accent-soft:#f1f7dc;--lime:#e3f5a6;--pi:#9a3a14;--pi-soft:#fbece6;--good:#176b39;--good-soft:#e8f4ec;--warn:#a3301f;--warn-soft:#fbeae7;--area:#e3f5a6;--area-neg:#f6d4c9;color-scheme:light}
   body{background:#fff;font-size:12pt}
   body::before,nav.toc,.search,.none{display:none!important}
   .wrap{max-width:none;padding:0}
@@ -117,6 +141,7 @@ footer{margin-top:44px;color:var(--muted);font-size:14px}
 <body>
 <div class="wrap">
 <header>
+  <p class="kicker">Mathematik · Formelsammlung · Nachschlagen</p>
   <h1>Formelsammlung Mathematik</h1>
   <p class="lead">Alles Wichtige zum schnellen Nachschlagen: Integralrechnung und die Ableitungsregeln, die du zum Integrieren brauchst. Tipp ins Suchfeld, dann siehst du nur, was passt.</p>
 </header>
