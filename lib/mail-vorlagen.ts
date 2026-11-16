@@ -202,3 +202,80 @@ export function mailTest(name: string, url: string): MailInhalt {
     knopf: ["Zu den Einstellungen", url],
   });
 }
+
+/* ---------------------------- Erinnerungen ---------------------------- */
+
+const IN_TAGEN = (tage: number) => (tage === 1 ? "morgen" : `in ${tage} Tagen`);
+
+export function mailPruefungBald(d: {
+  name: string;
+  art: string;
+  titel: string;
+  kurs: string;
+  datumText: string;
+  tage: number;
+  themen: string[];
+  notiz: string;
+  url: string;
+  abmeldenUrl: string;
+}): MailInhalt {
+  return mailBauen({
+    betreff: `${d.titel} ${IN_TAGEN(d.tage)} (${d.kurs})`,
+    vorschau: `${d.art} am ${d.datumText}${d.themen.length ? ` – Stoff: ${d.themen.slice(0, 3).join(", ")}` : ""}`,
+    titel: `${d.titel} ist ${IN_TAGEN(d.tage)}`,
+    absaetze: [
+      `Hallo ${d.name},`,
+      d.tage === 1
+        ? "morgen ist es so weit. Schau dir den Stoff heute noch einmal an – die Lernkarten und Übungen sind ideal für die letzte Wiederholung."
+        : `${d.tage === 3 ? "noch drei Tage" : "noch eine Woche"} bis zur Prüfung. Jetzt ist ein guter Zeitpunkt, mit dem Lernen anzufangen.`,
+    ],
+    tabelle: [
+      ["Was", `${d.art}: ${d.titel}`],
+      ["Kurs", d.kurs],
+      ["Wann", d.datumText],
+      ...(d.themen.length ? ([["Stoff", d.themen.join(", ")]] as [string, string][]) : []),
+      ...(d.notiz ? ([["Hinweis", d.notiz]] as [string, string][]) : []),
+    ],
+    knopf: ["Stoff ansehen", d.url],
+    nachsatz: `Keine Erinnerungen mehr? Abbestellen unter „Mein Konto“: ${d.abmeldenUrl}`,
+  });
+}
+
+export function mailAbgabeBald(d: { name: string; titel: string; kurs: string; fristText: string; erledigt: number; noetig: number; url: string; abmeldenUrl: string }): MailInhalt {
+  return mailBauen({
+    betreff: `Abgabe „${d.titel}“ endet ${d.fristText}`,
+    vorschau: `Du hast ${d.erledigt} von ${d.noetig} nötigen Beispielen abgehakt.`,
+    titel: `„${d.titel}“ endet bald`,
+    absaetze: [`Hallo ${d.name},`, `die Frist für „${d.titel}“ (${d.kurs}) endet ${d.fristText}. Bisher hast du ${d.erledigt} von ${d.noetig} nötigen Beispielen abgehakt.`],
+    hinweis: ["Hak ab, was du schon gerechnet hast, und schreib Fragen zu Beispielen, die du nicht verstehst, gleich dazu.", "info"],
+    knopf: ["Zum Aufgabenblatt", d.url],
+    nachsatz: `Keine Erinnerungen mehr? Abbestellen unter „Mein Konto“: ${d.abmeldenUrl}`,
+  });
+}
+
+export function mailLehrkraftPruefung(d: {
+  name: string;
+  art: string;
+  titel: string;
+  kurs: string;
+  datumText: string;
+  tage: number;
+  themen: { titel: string; seiten: number }[];
+  url: string;
+  abmeldenUrl: string;
+}): MailInhalt {
+  const ohneSeiten = d.themen.filter((t) => t.seiten === 0);
+  const problem = d.themen.length === 0 ? "Dieser Prüfung ist noch kein Stoff zugeordnet." : ohneSeiten.length ? `Zu ${ohneSeiten.map((t) => `„${t.titel}“`).join(", ")} gibt es noch keine freigegebenen Seiten.` : "";
+  return mailBauen({
+    betreff: `${problem ? "Stoff fehlt: " : ""}${d.titel} in ${d.tage} Tagen (${d.kurs})`,
+    vorschau: problem || "Der Stoff ist bereit.",
+    titel: `${d.titel} in ${d.tage} Tagen`,
+    absaetze: [`Hallo ${d.name},`, `in ${d.tage} Tagen (${d.datumText}) ist „${d.titel}“ in ${d.kurs}. Deine Schüler bekommen 7, 3 und 1 Tag vorher eine Erinnerung mit dem Stoff.`],
+    hinweis: problem
+      ? [`${problem} Du kannst Material hochladen und die KI daraus Lernseiten bauen lassen.`, "gefahr"]
+      : ["Der Stoff ist zugeordnet und hat Seiten – alles bereit.", "erfolg"],
+    tabelle: d.themen.map((t) => [t.titel, t.seiten === 1 ? "1 Seite" : `${t.seiten} Seiten`] as [string, string]),
+    knopf: [problem ? "Stoff ergänzen" : "Kurs ansehen", d.url],
+    nachsatz: `Diese Erinnerungen abbestellen: ${d.abmeldenUrl}`,
+  });
+}

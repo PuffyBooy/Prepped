@@ -25,6 +25,6 @@ export function proxy(anfrage: NextRequest) {
 export const config = {
   // Nicht für Next.js-eigene Dateien (JavaScript, Bilder, Schriften) und das Favicon.
   // Auch nicht für den Material-Upload: der Proxy würde den ganzen Upload (Videos bis 200 MB) im Speicher puffern.
-  // Die Route prüft den Login selbst.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|api/material/hochladen).*)"],
+  // Die Route prüft den Login selbst. /api/zeitplan ist der interne Takt (geheimer Schlüssel statt Login).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|api/material/hochladen|api/zeitplan).*)"],
 };

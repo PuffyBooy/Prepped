@@ -129,7 +129,7 @@ export async function mitschriftLesen(id: number) {
 /** Löscht Eintrag und Datei. */
 export async function mitschriftEntfernen(id: number) {
   const [weg] = await db.delete(mitschrift).where(eq(mitschrift.id, id)).returning({ datei: mitschrift.datei });
-  if (weg) await fs.rm(path.join(UPLOAD_ORDNER, path.basename(weg.datei)), { force: true });
+  if (weg) await fs.rm(path.join(/*turbopackIgnore: true*/ UPLOAD_ORDNER, path.basename(weg.datei)), { force: true });
 }
 
 export function groesseText(bytes: number) {

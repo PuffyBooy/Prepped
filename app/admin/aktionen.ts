@@ -33,6 +33,7 @@ import { kiApiKey, kiEinstellungenSpeichern, tutorEinstellungenLesen } from "@/l
 import { themaInfoSetzen } from "@/lib/kurse";
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht } from "@/lib/session";
+import { erinnerungEinstellungenSpeichern, erinnerungenVerschicken } from "@/lib/erinnerungen";
 
 export type Ergebnis = { ok: boolean; text: string; passwort?: string };
 
@@ -532,4 +533,28 @@ export async function stoffFuerAlleSetzen(themaId: string, fuerAlle: boolean): P
   revalidatePath("/admin/stoff");
   revalidatePath("/", "layout");
   return { ok: true, text: "Gespeichert." };
+}
+
+/* ---------- Erinnerungen ---------- */
+
+export async function erinnerungenSpeichernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const e = { pruefung: f.get("pruefung") === "ja", abgabe: f.get("abgabe") === "ja", lehrkraft: f.get("lehrkraft") === "ja" };
+  await erinnerungEinstellungenSpeichern(e);
+  await protokollieren("info", "mail", `Erinnerungen: Prüfungen ${e.pruefung ? "an" : "aus"}, Abgaben ${e.abgabe ? "an" : "aus"}, Lehrkräfte ${e.lehrkraft ? "an" : "aus"}`, wer(ich));
+  revalidatePath("/admin/einstellungen");
+  return { ok: true, text: "Gespeichert." };
+}
+
+/** Fällige Erinnerungen sofort verschicken (auch außerhalb von 7–20 Uhr) */
+export async function erinnerungenJetztAktion(): Promise<Ergebnis> {
+  await adminPflicht();
+  const r = await erinnerungenVerschicken({ immer: true });
+  const summe = r.schueler + r.abgaben + r.lehrkraefte + r.admin;
+  return {
+    ok: true,
+    text: summe
+      ? `Verschickt: ${r.schueler} Prüfungs- und ${r.abgaben} Abgabe-Erinnerungen an Schüler, ${r.lehrkraefte} an Lehrkräfte, ${r.admin} an dich.`
+      : "Gerade ist nichts fällig (oder schon verschickt).",
+  };
 }

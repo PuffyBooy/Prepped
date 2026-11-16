@@ -5,6 +5,7 @@ import { einladung, kiAuftrag, kiNutzung, schulAnfrage, seitenaufruf, session, t
 import { ANFRAGE_AUFBEWAHRUNG_MONATE } from "@/lib/anfragen";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
 import { verwaisteAbgabeDateienLoeschen } from "@/lib/abgaben";
+import { erinnerungenAufraeumen, erinnerungenVerschicken } from "@/lib/erinnerungen";
 import { mailsAufraeumen, mailsVerschicken } from "@/lib/mail";
 import { verwaisteMaterialDateienLoeschen } from "@/lib/material";
 import { protokollAufraeumen } from "@/lib/protokoll";
@@ -44,13 +45,23 @@ export async function datenAufraeumen() {
   await db.delete(kiAuftrag).where(lt(kiAuftrag.erstelltAm, sql`now() - interval '30 days'`));
   await db.delete(kiNutzung).where(lt(kiNutzung.erstelltAm, sql`now() - interval '13 months'`));
   await protokollAufraeumen();
+  await erinnerungenAufraeumen();
 }
 
 let mailZuletzt = 0;
+let erinnerungZuletzt = 0;
 
-/** Für Seitenaufrufe: räumt auf, wenn die letzte Runde über eine Stunde her ist. Fehler stören die Seite nicht. */
+/**
+ * Regelmäßige Arbeiten: wartende Mails (alle 5 Min.), Erinnerungen (alle 15 Min.), Aufräumen (stündlich).
+ * Wird von einem Takt im Server angestoßen (instrumentation.ts → /api/zeitplan) und zusätzlich von Seitenaufrufen.
+ * Fehler stören die Seite nicht.
+ */
 export function aufraeumenWennFaellig() {
   const jetzt = Date.now();
+  if (jetzt - erinnerungZuletzt > 15 * 60 * 1000) {
+    erinnerungZuletzt = jetzt;
+    erinnerungenVerschicken().catch((e) => console.warn("[erinnerungen] fehlgeschlagen:", e));
+  }
   // wartende Mails (Wiederholungen) alle 5 Minuten anstoßen
   if (jetzt - mailZuletzt > 5 * 60 * 1000) {
     mailZuletzt = jetzt;
