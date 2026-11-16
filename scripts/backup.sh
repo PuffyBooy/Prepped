@@ -51,7 +51,7 @@ echo "[$(date '+%F %T')] Fertig ($(du -h "$DATEI" | cut -f1))"
 # Hochgeladene Mitschriften (Ordner /app/uploads im App-Container)
 UPLOADS="$ORDNER/mitschriften-$STEMPEL.tar.gz"
 if docker compose exec -T app sh -c 'test -d /app/uploads' 2>/dev/null; then
-  docker compose exec -T app tar -C /app/uploads -czf - . > "$UPLOADS.unfertig"
+  docker compose exec -T app tar -C /app/uploads --exclude=./.backup-download -czf - . > "$UPLOADS.unfertig"
   mv "$UPLOADS.unfertig" "$UPLOADS"
   chmod 600 "$UPLOADS"
   echo "[$(date '+%F %T')] Mitschriften gesichert → $UPLOADS ($(du -h "$UPLOADS" | cut -f1))"

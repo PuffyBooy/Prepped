@@ -80,8 +80,9 @@ export default function MaterialHochladen({ themaId, accept, typenText, maxDatei
         />
       </div>
       <p className="leise klein">
-        {typenText}. Dateien bis {maxDateiMb} MB, Videos bis {maxVideoMb} MB. Fotos werden automatisch verkleinert. GoodNotes: am besten als PDF
-        exportieren, dann kann die KI es lesen.
+        {typenText}. Dateien bis {maxDateiMb} MB, Videos bis {maxVideoMb} MB. Fotos werden automatisch verkleinert. GoodNotes: entweder die
+        .goodnotes-Datei hochladen (die KI liest eingebettete PDFs und Bilder daraus), als PDF exportieren (am besten lesbar) oder in GoodNotes „Teilen →
+        Link“ und den Link unten einfügen.
       </p>
       {staende.length > 0 && (
         <ul className="upload-liste">
@@ -101,10 +102,10 @@ export default function MaterialHochladen({ themaId, accept, typenText, maxDatei
       )}
       <form action={linkAktion} className="reihe" style={{ gap: 8 }}>
         {themaId && <input type="hidden" name="themaId" value={themaId} />}
-        <input className="eingabe klein-eingabe" name="url" placeholder="YouTube- oder Vimeo-Link" required />
+        <input className="eingabe klein-eingabe" name="url" type="url" placeholder="Link: YouTube, GoodNotes, GeoGebra, Webseite …" required />
         <input className="eingabe klein-eingabe" name="titel" placeholder="Titel (optional)" maxLength={200} />
         <button className="knopf geist klein" type="submit" disabled={linkLaeuft}>
-          + Video-Link
+          + Link
         </button>
       </form>
       {link && <p className={`meldung ${link.ok ? "ok" : "fehler"} klein`}>{link.text}</p>}

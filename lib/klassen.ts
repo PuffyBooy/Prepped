@@ -153,11 +153,27 @@ async function freierBenutzername(wunsch: string) {
   return `${basis.slice(0, 20)}${randomInt(1000, 9999)}`;
 }
 
-export type AngelegtErgebnis = { ok: true; benutzername: string; email: string; passwort: string; userId: string } | { ok: false; text: string };
+export type AngelegtErgebnis =
+  | { ok: true; bestehend: false; benutzername: string; email: string; passwort: string; userId: string }
+  | { ok: true; bestehend: true; benutzername: string; email: string; userId: string }
+  | { ok: false; text: string };
+
+/** Einen schon vorhandenen Schüler-Account (per E-Mail oder Benutzername) in die Klasse aufnehmen. */
+async function bestehendenAufnehmen(klasseId: number, u: { id: string; username: string | null; email: string; role: string | null }): Promise<AngelegtErgebnis> {
+  if (u.role === "admin" || u.role === "lehrkraft") return { ok: false, text: "Das ist ein Lehrkraft-Account – Lehrkräfte bitte unten bei „Weitere Lehrkraft“ dazunehmen." };
+  const [schon] = await db
+    .select({ r: klassenMitglied.rolle })
+    .from(klassenMitglied)
+    .where(and(eq(klassenMitglied.klasseId, klasseId), eq(klassenMitglied.userId, u.id)));
+  if (schon) return { ok: false, text: "ist schon in der Klasse." };
+  await db.insert(klassenMitglied).values({ klasseId, userId: u.id, rolle: "schueler", vonLehrkraftAngelegt: false });
+  return { ok: true, bestehend: true, benutzername: u.username ?? "", email: u.email, userId: u.id };
+}
 
 /**
  * Die Lehrkraft legt einem Schüler einen Account an (ohne dass der sich selbst registrieren muss).
- * Eingabe pro Zeile: „E-Mail“ oder „Benutzername E-Mail“. Jeder Account braucht eine E-Mail-Adresse.
+ * Eingabe pro Zeile: „E-Mail“, „Benutzername E-Mail“ oder nur „Benutzername“. Gibt es den Account schon (gleiche E-Mail bzw.
+ * gleicher Benutzername), wird er einfach in die Klasse aufgenommen. Jeder neue Account braucht eine E-Mail-Adresse.
  * Direkt in die Datenbank (wie scripts/create-admin.ts), damit die Lehrkraft dabei nicht selbst als Schüler eingeloggt wird.
  * Das Startpasswort ist nur ein Ersatz: Ist E-Mail eingerichtet, bekommt der Schüler einen Link zum Passwort-Festlegen.
  */
@@ -165,12 +181,20 @@ export async function schuelerAnlegen(klasseId: number, zeile: string): Promise<
   const teile = zeile.trim().split(/[\s,;]+/).filter(Boolean);
   const email = teile.find((t) => t.includes("@"))?.toLowerCase() ?? "";
   const nameRoh = teile.find((t) => !t.includes("@"))?.toLowerCase();
+  // Schon vorhandene Accounts (z. B. aus dem Vorjahr oder einer anderen Klasse) einfach aufnehmen
+  const spalten = { id: user.id, username: user.username, email: user.email, role: user.role };
+  if (email) {
+    const [da] = await db.select(spalten).from(user).where(eq(user.email, email));
+    if (da) return bestehendenAufnehmen(klasseId, da);
+  } else if (nameRoh) {
+    const [da] = await db.select(spalten).from(user).where(eq(user.username, nameRoh));
+    if (da) return bestehendenAufnehmen(klasseId, da);
+    return { ok: false, text: "Diesen Benutzernamen gibt es nicht. Für einen neuen Account bitte die E-Mail-Adresse dazuschreiben." };
+  }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, text: "Jeder Account braucht eine gültige E-Mail-Adresse." };
   if (nameRoh && !BENUTZERNAME_MUSTER.test(nameRoh)) {
     return { ok: false, text: "Benutzername: 3–30 Zeichen, nur a–z, 0–9, Punkt, Unterstrich oder Bindestrich." };
   }
-  const [mitMail] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
-  if (mitMail) return { ok: false, text: "Mit dieser E-Mail gibt es schon einen Account. Die Person soll mit dem Klassen-Code beitreten." };
   if (nameRoh) {
     const [vorhanden] = await db.select({ id: user.id }).from(user).where(eq(user.username, nameRoh));
     if (vorhanden) return { ok: false, text: "Diesen Benutzernamen gibt es schon." };
@@ -192,7 +216,7 @@ export async function schuelerAnlegen(klasseId: number, zeile: string): Promise<
     await tx.insert(account).values({ id: randomUUID(), accountId: id, providerId: "credential", userId: id, password: hash });
     await tx.insert(klassenMitglied).values({ klasseId, userId: id, rolle: "schueler", vonLehrkraftAngelegt: true });
   });
-  return { ok: true, benutzername, email, passwort, userId: id };
+  return { ok: true, bestehend: false, benutzername, email, passwort, userId: id };
 }
 
 /** Eine weitere Lehrkraft (Rolle "lehrkraft" oder Admin) zur Klasse dazunehmen. */

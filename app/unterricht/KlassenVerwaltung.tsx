@@ -98,23 +98,24 @@ export function SchuelerAnlegen({ klasseId }: { klasseId: number }) {
       }}
     >
       <div className="feld">
-        <label htmlFor="neue-schueler">Accounts für Schüler anlegen</label>
+        <label htmlFor="neue-schueler">Schüler aufnehmen oder neu anlegen</label>
         <textarea
           className="eingabe mono"
           id="neue-schueler"
           rows={3}
           value={namen}
           onChange={(e) => setNamen(e.target.value)}
-          placeholder={"anna.huber@schule.at\nben.k ben@mail.at"}
+          placeholder={"anna.huber@schule.at\nben.k ben@mail.at\nlena.m"}
         />
         <span className="hilfe">
-          Eine Person pro Zeile: die E-Mail-Adresse, optional davor ein Benutzername (sonst wird er aus der Adresse gebildet). Jede Person
-          bekommt eine Mail mit einem Link zum Passwort-Festlegen. Ohne eingerichtete E-Mail siehst du stattdessen Startpasswörter.
+          Eine Person pro Zeile: E-Mail-Adresse (optional davor ein Benutzername) oder nur der Benutzername. Wer schon einen Account hat (z. B.
+          aus dem Vorjahr oder einer anderen Klasse), wird einfach aufgenommen und bekommt eine kurze Mail. Neue Personen bekommen einen
+          Account und einen Link zum Passwort-Festlegen (ohne eingerichtete E-Mail siehst du stattdessen Startpasswörter).
         </span>
       </div>
       <div className="reihe">
         <button className="knopf klein" type="submit" disabled={laeuft || !namen.trim()}>
-          Anlegen
+          Aufnehmen / anlegen
         </button>
       </div>
       <Meldung ergebnis={ergebnis} />

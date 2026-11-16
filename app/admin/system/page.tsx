@@ -1,10 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BackupKnopf, BannerFormular, Funktionstest, LeistungMessen } from "./SystemKnoepfe";
+import { BackupDownload, BackupKnopf, BackupZielFormular, BannerFormular, Funktionstest, LeistungMessen } from "./SystemKnoepfe";
 import { bannerRoh } from "@/lib/banner";
 import { dollar } from "@/lib/ki-bau";
 import { adminPflicht } from "@/lib/session";
-import { backupAngefordert, groesse, kiKosten, prozessInfo, statusLesen } from "@/lib/system";
+import {
+  backupAngefordert,
+  backupDownloadStand,
+  backupZielLesen,
+  backupZielTestAngefordert,
+  groesse,
+  kiKosten,
+  prozessInfo,
+  statusLesen,
+} from "@/lib/system";
 import { datumMitZeit } from "@/lib/zeit";
 
 export const metadata: Metadata = { title: "System" };
@@ -21,7 +30,15 @@ function dauer(sek: number) {
 /** Kommandozentrale: Zustand auf einen Blick, Funktionstest, Leistung, KI-Kosten, Backups, Banner. */
 export default async function SystemSeite() {
   await adminPflicht();
-  const [{ kacheln, server }, kosten, banner, angefordert] = await Promise.all([statusLesen(), kiKosten(), bannerRoh(), backupAngefordert()]);
+  const [{ kacheln, server }, kosten, banner, angefordert, download, ziel, zielTest] = await Promise.all([
+    statusLesen(),
+    kiKosten(),
+    bannerRoh(),
+    backupAngefordert(),
+    backupDownloadStand(),
+    backupZielLesen(),
+    backupZielTestAngefordert(),
+  ]);
   const p = prozessInfo();
   const zwecke = [...new Set(kosten.monate.flatMap((m) => Object.keys(m.zwecke)))];
   const max = Math.max(1, ...kosten.monate.map((m) => m.summe));
@@ -84,6 +101,46 @@ export default async function SystemSeite() {
           </p>
         )}
         <BackupKnopf angefordert={Boolean(angefordert)} />
+        <h3>Herunterladen</h3>
+        <p className="leise klein">
+          Holt eine frische Sicherung der Datenbank (alle Accounts, Kurse, Seiten, Statistik – ohne hochgeladene Dateien) auf deinen Computer. Die Datei ist nicht
+          verschlüsselt: gut aufheben, nicht weitergeben. Einspielen: README → Backup zurückspielen.
+        </p>
+        <BackupDownload
+          angefordert={Boolean(download.angefordert)}
+          datei={download.datei && { name: download.datei.name, groesse: groesse(download.datei.groesse), zeit: datumMitZeit(download.datei.zeit) }}
+        />
+      </section>
+
+      <section className="panel stapel" id="backup-ziel">
+        <h2>Backup auf einen zweiten Server</h2>
+        <p className="leise klein">
+          Geht der Server kaputt, sind auch seine Backups weg. Darum kann Prepped jedes neue Backup (Datenbank und Dateien) per SSH auf einen anderen
+          Linux-Server kopieren – z. B. einen zweiten Ubuntu-Server, einen Raspberry Pi zu Hause oder ein NAS mit SSH. Am Zielserver muss nichts installiert werden.
+        </p>
+        {server && ziel.aktiv && (
+          <div className="stapel" style={{ gap: 6 }}>
+            <p className="klein">
+              Letzte Übertragung:{" "}
+              <b>{server.zielLetztes ? datumMitZeit(server.zielLetztes) : "noch keine"}</b>
+              {server.zielLetztesName && <span className="leise mono"> · {server.zielLetztesName}</span>}
+              {server.zielAnzahl && <span className="leise"> · {server.zielAnzahl} Backups am Zielserver</span>}
+              {server.zielLaeuft && <span className="abzeichen">überträgt gerade …</span>}
+            </p>
+            {server.zielFehler && <p className="meldung fehler klein">{server.zielFehler}</p>}
+            {server.zielTest && (
+              <p className={`meldung ${server.zielTestOk === "1" ? "ok" : "fehler"} klein`}>
+                Test {server.zielTestZeit ? datumMitZeit(server.zielTestZeit) : ""}: {server.zielTest}
+              </p>
+            )}
+            {server.zielFingerabdruck && <p className="leise klein">Fingerabdruck des Zielservers: <span className="mono">{server.zielFingerabdruck}</span></p>}
+          </div>
+        )}
+        <BackupZielFormular
+          werte={ziel}
+          schluessel={server?.zielSchluessel ?? ""}
+          testLaeuft={Boolean(zielTest)}
+        />
       </section>
 
       <section className="panel stapel">

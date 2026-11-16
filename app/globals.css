@@ -1157,3 +1157,6 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .lernplan { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--card); border: 1px dashed var(--line); font-size: 15px; }
 .prep-chip.heute { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
 .vorlesen { display: inline-flex; gap: 4px; align-items: center; }
+
+/* Befehl zum Kopieren (Admin → System → Backup auf zweitem Server) */
+.befehl-kasten { margin: 0; background: var(--line); padding: 10px 12px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }

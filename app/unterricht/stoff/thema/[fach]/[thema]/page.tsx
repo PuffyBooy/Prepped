@@ -89,6 +89,7 @@ export default async function ThemaVerwalten({ params }: Props) {
               fehler: a.fehler,
               seiteId: a.seiteId,
               titel: (a.ergebnis as KiErgebnis | null)?.titel ?? VORLAGEN[a.vorlage as keyof typeof VORLAGEN]?.name ?? "Seite",
+              hinweis: (a.ergebnis as KiErgebnis | null)?.hinweis ?? "",
               zeit: datumMitZeit(a.erstelltAm),
             }))}
         />

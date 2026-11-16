@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { KASTEN_NAME, videoLinkLesen, type Block } from "@/lib/bloecke";
+import { KASTEN_NAME, videoLinkLesen, webLinkLesen, type Block } from "@/lib/bloecke";
 import Md from "./Md";
 
 export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number };
@@ -82,6 +82,23 @@ function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record<number
             <b>{b.titel || m.titel}</b>
             <small>
               {m.dateiname} · {groesseText(m.groesse)}
+            </small>
+          </span>
+        </a>
+      );
+    }
+    case "link": {
+      const l = webLinkLesen(b.url);
+      if (!l) return null;
+      return (
+        <a className="bk-datei" href={l.url} target="_blank" rel="noopener noreferrer nofollow">
+          <span aria-hidden>↗</span>
+          <span>
+            <b>{b.titel || l.dienst || l.host}</b>
+            <small>
+              {b.text ? `${b.text} · ` : ""}
+              {l.dienst ? `${l.dienst} · ` : ""}
+              {l.host} – öffnet sich in einem neuen Fenster
             </small>
           </span>
         </a>

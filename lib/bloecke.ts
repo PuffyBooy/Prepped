@@ -37,6 +37,7 @@ export const blockSchema = z.discriminatedUnion("typ", [
   z.object({ id, typ: z.literal("bild"), materialId: z.number().int().positive(), beschriftung: kurz }),
   z.object({ id, typ: z.literal("video"), materialId: z.number().int().positive().nullable(), url: z.string().max(500), titel: kurz }),
   z.object({ id, typ: z.literal("datei"), materialId: z.number().int().positive(), titel: kurz }),
+  z.object({ id, typ: z.literal("link"), url: z.string().max(1000), titel: kurz, text: kurz }),
 ]);
 
 export type Block = z.infer<typeof blockSchema>;
@@ -53,6 +54,7 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "bild", name: "Bild", hilfe: "Foto oder Grafik aus dem Material" },
   { typ: "video", name: "Video", hilfe: "hochgeladenes Video oder YouTube/Vimeo" },
   { typ: "datei", name: "Datei zum Herunterladen", hilfe: "PDF, Word, GoodNotes …" },
+  { typ: "link", name: "Link", hilfe: "Webseite, GoodNotes-Freigabe, GeoGebra, Cloud-Ordner …" },
 ];
 
 export function neueId() {
@@ -81,6 +83,8 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
       return { ...b, typ, materialId: materialId ?? null, url: "", titel: "" };
     case "datei":
       return { ...b, typ, materialId: materialId ?? 0, titel: "" };
+    case "link":
+      return { ...b, typ, url: "", titel: "", text: "" };
   }
 }
 
@@ -128,6 +132,9 @@ export function bloeckeZuText(bloecke: Block[]): string {
       case "datei":
         if (b.titel) teile.push(`[Datei: ${b.titel}]`);
         break;
+      case "link":
+        teile.push(`[Link: ${b.titel || b.url}${b.text ? ` – ${b.text}` : ""}]`);
+        break;
     }
   }
   return teile.filter((t) => t.trim()).join("\n\n");
@@ -167,6 +174,40 @@ export function videoLinkLesen(url: string): VideoLink | null {
 }
 
 /* ------------------------------------------------------------------ */
+/* Andere Links (Webseiten, GoodNotes-Freigaben, GeoGebra …)           */
+/* ------------------------------------------------------------------ */
+
+const BEKANNT: [RegExp, string][] = [
+  [/(^|\.)goodnotes\.com$/, "GoodNotes"],
+  [/(^|\.)geogebra\.org$/, "GeoGebra"],
+  [/(^|\.)(docs|drive)\.google\.com$/, "Google Drive"],
+  [/(^|\.)(onedrive\.live\.com|1drv\.ms|sharepoint\.com)$/, "OneDrive"],
+  [/(^|\.)icloud\.com$/, "iCloud"],
+  [/(^|\.)dropbox\.com$/, "Dropbox"],
+  [/(^|\.)wikipedia\.org$/, "Wikipedia"],
+  [/(^|\.)learningapps\.org$/, "LearningApps"],
+  [/(^|\.)padlet\.com$/, "Padlet"],
+  [/(^|\.)canva\.com$/, "Canva"],
+];
+
+export type WebLink = { url: string; host: string; dienst: string | null };
+
+/** Prüft einen beliebigen Link: nur http(s), keine Zugangsdaten in der Adresse. */
+export function webLinkLesen(url: string): WebLink | null {
+  let u: URL;
+  try {
+    u = new URL(url.trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  if (u.username || u.password || !u.hostname.includes(".")) return null;
+  const host = u.hostname.replace(/^www\./, "");
+  const dienst = BEKANNT.find(([r]) => r.test(host))?.[1] ?? null;
+  return { url: u.toString(), host, dienst };
+}
+
+/* ------------------------------------------------------------------ */
 /* Was die KI zurückgeben darf (Structured Outputs)                    */
 /* ------------------------------------------------------------------ */
 
@@ -181,7 +222,7 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
   z.object({ typ: z.literal("lernkarten"), titel: z.string(), karten: z.array(kiKarte) }),
   z.object({ typ: z.literal("quiz"), titel: z.string(), fragen: z.array(kiFrage) }),
   z.object({ typ: z.literal("aufgaben"), titel: z.string(), aufgaben: z.array(kiAufgabe) }),
-  // einen vorhandenen Block unverändert lassen (Bilder, Videos, Dateien, oder Text, der passt)
+  // einen vorhandenen Block unverändert lassen (Bilder, Videos, Dateien, Links, oder Text, der passt)
   z.object({ typ: z.literal("behalten"), id: z.string() }),
 ]);
 

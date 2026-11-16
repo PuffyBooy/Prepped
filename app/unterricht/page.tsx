@@ -23,6 +23,11 @@ export default async function UnterrichtSeite() {
   ]);
   const meinStoff = faecher.flatMap((f) => f.themen.filter((t) => infos.get(t.id)?.besitzerId === ich.id).map((t) => ({ ...t, fachName: f.name })));
   const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
+  // Eine Lehrkraft kann beliebig viele Fächer und Klassen haben – jeder Kurs ist ein Fach in einer (oder mehreren) Klassen
+  const meineFaecher = [...new Set(kurse.map((k) => namen.get(k.fach) ?? k.fach))].sort((a, b) => a.localeCompare(b, "de"));
+  const meineKlassen = [...new Set([...kurse.flatMap((k) => k.klassen.map((x) => x.name)), ...klassen.map((k) => k.name)])].sort((a, b) =>
+    a.localeCompare(b, "de", { numeric: true }),
+  );
 
   return (
     <main className="seite">
@@ -30,6 +35,22 @@ export default async function UnterrichtSeite() {
         <span className="tag">{ich.rolle === "admin" ? "Admin · alle Kurse" : "Lehrkraft"}</span>
         <h1>Unterricht</h1>
         <p className="lead">Deine Kurse mit Stoff, Abgaben und Prüfungen, deine Klassen und Einladungen.</p>
+        {ich.rolle !== "admin" && meineFaecher.length > 0 && (
+          <p className="reihe klein" style={{ gap: 6 }}>
+            <span className="leise">Du unterrichtest</span>
+            {meineFaecher.map((f) => (
+              <span key={f} className="abzeichen">
+                {f}
+              </span>
+            ))}
+            <span className="leise">in</span>
+            {meineKlassen.map((k) => (
+              <span key={k} className="abzeichen gruen">
+                {k}
+              </span>
+            ))}
+          </p>
+        )}
       </header>
 
       <nav className="sprung-nav" aria-label="Bereiche">
@@ -51,7 +72,9 @@ export default async function UnterrichtSeite() {
           </Link>
         </div>
         {kurse.length === 0 ? (
-          <p className="panel leise">Noch keine Kurse. Ein Kurs ist ein Fach in einer Klasse, z. B. „Mathematik 8a“.</p>
+          <p className="panel leise">
+            Noch keine Kurse. Ein Kurs ist ein Fach in einer Klasse, z. B. „Mathematik 8a“. Du kannst so viele Kurse anlegen, wie du Fächer und Klassen hast.
+          </p>
         ) : (
           <ul className="klassen-liste">
             {kurse.map((k) => (

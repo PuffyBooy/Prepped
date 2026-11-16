@@ -6,6 +6,8 @@
 #      - jede Nacht zwischen 2 und 5 Uhr (österreichische Zeit), wenn das letzte älter als 20 Stunden ist,
 #      - sofort, wenn es seit 48 Stunden keines gab (z. B. gleich nach der Einrichtung),
 #      - sofort, wenn du es im Admin-Panel angefordert hast (Admin → System → „Backup jetzt“).
+#      - „Backup herunterladen“: legt danach die Datenbank-Sicherung zum Herunterladen in den App-Container (24 Std.).
+#      - Backup auf einen zweiten Server: startet scripts/backup-ziel.sh im Hintergrund (Einstellungen im Admin-Panel).
 #   2. Schreibt den Zustand des Servers für die Seite Admin → System
 #      (Version, Festplatte, Arbeitsspeicher, Backups) in den App-Container.
 #
@@ -30,6 +32,13 @@ if im_app 'test -f /app/uploads/.backup-auftrag'; then
   ANGEFORDERT=1
   im_app 'rm -f /app/uploads/.backup-auftrag'
 fi
+# „Backup herunterladen“ im Admin: frisches Backup machen und die Datenbank-Datei in den App-Container legen
+DOWNLOAD=0
+if im_app 'test -f /app/uploads/.backup-download-auftrag'; then
+  DOWNLOAD=1
+  ANGEFORDERT=1
+  im_app 'rm -f /app/uploads/.backup-download-auftrag'
+fi
 LETZTES="$(ls -1t backups/sacrelernen-*.dump 2>/dev/null | head -1 || true)"
 ALTER_STD=9999
 if [[ -n "$LETZTES" ]]; then ALTER_STD=$(( ($(date +%s) - $(stat -c %Y "$LETZTES")) / 3600 )); fi
@@ -41,6 +50,30 @@ if [[ $ANGEFORDERT == 1 ]] || { [[ $ALTER_STD -ge 20 ]] && [[ $STUNDE -ge 2 && $
   fi
   LETZTES="$(ls -1t backups/sacrelernen-*.dump 2>/dev/null | head -1 || true)"
 fi
+
+if [[ $DOWNLOAD == 1 && -n "$LETZTES" ]]; then
+  NAME="$(basename "$LETZTES")"
+  im_app 'mkdir -p /app/uploads/.backup-download && rm -f /app/uploads/.backup-download/*'
+  docker compose exec -T app sh -c "cat > /app/uploads/.backup-download/$NAME.unfertig && mv /app/uploads/.backup-download/$NAME.unfertig /app/uploads/.backup-download/$NAME" <"$LETZTES" 2>/dev/null || true
+fi
+
+# ---------- 1b. Backup auf einen zweiten Server (per SSH, eingestellt im Admin-Panel) ----------
+SCHLUESSEL=backups/.ziel_ed25519
+if [[ ! -f $SCHLUESSEL ]] && command -v ssh-keygen >/dev/null; then
+  ssh-keygen -q -t ed25519 -N "" -C "prepped-backup@$(hostname)" -f "$SCHLUESSEL" >/dev/null 2>&1 || true
+fi
+ZIEL_SCHLUESSEL=""; [[ -f $SCHLUESSEL.pub ]] && ZIEL_SCHLUESSEL="$(cat "$SCHLUESSEL.pub")"
+if im_app 'cat /app/uploads/.backup-ziel.conf' >backups/.ziel.conf.neu; then mv backups/.ziel.conf.neu backups/.ziel.conf; else rm -f backups/.ziel.conf.neu backups/.ziel.conf; fi
+chmod 600 backups/.ziel.conf 2>/dev/null || true
+if im_app 'test -f /app/uploads/.backup-ziel-test'; then touch backups/.ziel-test-auftrag; im_app 'rm -f /app/uploads/.backup-ziel-test'; fi
+if im_app 'test -f /app/uploads/.backup-ziel-neu'; then
+  rm -f backups/.ziel_known_hosts backups/.ziel-fehlerzeit; touch backups/.ziel-test-auftrag; im_app 'rm -f /app/uploads/.backup-ziel-neu'
+fi
+if [[ -f backups/.ziel.conf && -f $SCHLUESSEL ]] && command -v ssh >/dev/null; then
+  # im Hintergrund (große Dateien dauern) – und ohne die Sperre von auto-update.sh (fd 9) zu erben
+  ( exec 9>&-; setsid nohup flock -n backups/.ziel.lock bash scripts/backup-ziel.sh >>backups/backup-ziel.log 2>&1 </dev/null & )
+fi
+zs() { grep -E "^$1=" backups/.ziel-status 2>/dev/null | head -1 | cut -d= -f2-; }
 
 # ---------- 2. Zustand melden ----------
 ANZAHL="$(ls -1 backups/sacrelernen-*.dump 2>/dev/null | wc -l | tr -d ' ')"
@@ -71,6 +104,16 @@ STATUS="{\"zeit\":\"$(date -Is)\",\
 \"ramGesamt\":${RAM_GESAMT:-0},\
 \"ramFrei\":${RAM_FREI:-0},\
 \"swapGesamt\":${SWAP_GESAMT:-0},\
+\"zielSchluessel\":\"$(json "$ZIEL_SCHLUESSEL")\",\
+\"zielLetztes\":\"$(json "$(zs LETZTES_ZEIT)")\",\
+\"zielLetztesName\":\"$(json "$(zs LETZTES_NAME)")\",\
+\"zielAnzahl\":\"$(json "$(zs ANZAHL)")\",\
+\"zielFehler\":\"$(json "$(zs FEHLER)")\",\
+\"zielLaeuft\":\"$(json "$(zs LAEUFT)")\",\
+\"zielTest\":\"$(json "$(zs TEST)")\",\
+\"zielTestOk\":\"$(json "$(zs TEST_OK)")\",\
+\"zielTestZeit\":\"$(json "$(zs TEST_ZEIT)")\",\
+\"zielFingerabdruck\":\"$(json "$(zs FINGERABDRUCK)")\",\
 \"betriebszeit\":\"$(json "$(uptime -p 2>/dev/null)")\"}"
 
 printf '%s' "$STATUS" | docker compose exec -T app sh -c 'cat > /app/uploads/.server-status.json.neu && mv /app/uploads/.server-status.json.neu /app/uploads/.server-status.json' 2>/dev/null || true

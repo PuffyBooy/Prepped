@@ -6,7 +6,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { bloeckeSchema, videoLinkLesen } from "@/lib/bloecke";
+import { bloeckeSchema, videoLinkLesen, webLinkLesen } from "@/lib/bloecke";
 import { fachLesen, RESERVIERT, SLUG, themaLesen } from "@/lib/inhalte";
 import { auftragLesen, auftragStarten, auftragStatus, budgetStand, VORLAGEN, type KiErgebnis, type Vorlage } from "@/lib/ki-bau";
 import { darfKurs } from "@/lib/kurse";
@@ -153,6 +153,13 @@ export async function seiteSpeichernAktion(seiteId: number, daten: unknown, ki =
   const { ich, s } = await seitePruefen(seiteId);
   const g = seiteSchema.safeParse(daten);
   if (!g.success) return { ok: false, text: `Speichern geht nicht: ${g.error.issues[0].path.join(".")} – ${g.error.issues[0].message}` };
+  // Links nur mit http(s) – sonst könnte ein „javascript:“-Link auf der Seite landen
+  for (const b of g.data.bloecke) {
+    if (b.typ !== "link" || !b.url.trim()) continue;
+    const l = webLinkLesen(b.url);
+    if (!l) return { ok: false, text: `Speichern geht nicht: Der Link „${b.url.slice(0, 60)}“ ist keine gültige Adresse (https://…).` };
+    b.url = l.url;
+  }
   await seiteSpeichern(ich, seiteId, g.data, ki ? "KI-Änderung" : "Bearbeitung");
   if (s.sichtbar !== g.data.sichtbar) await protokollieren("info", "stoff", `Seite „${g.data.titel}“ (${s.themaId}) ${g.data.sichtbar ? "freigegeben" : "versteckt"}`, wer(ich));
   neuLaden(s.themaId);
@@ -266,14 +273,19 @@ export async function linkAnlegenAktion(_v: Ergebnis | null, f: FormData): Promi
   const themaId = String(f.get("themaId") ?? "") || null;
   if (themaId && !(THEMA_ID.test(themaId) && (await darfThemaBearbeiten(ich, themaId)))) return { ok: false, text: "Dieses Thema gehört nicht dir." };
   const url = String(f.get("url") ?? "").trim();
-  const link = videoLinkLesen(url);
-  if (!link) return { ok: false, text: "Bitte einen YouTube- oder Vimeo-Link eingeben." };
-  const titel = String(f.get("titel") ?? "").trim().slice(0, 200) || `Video (${link.anbieter === "youtube" ? "YouTube" : "Vimeo"})`;
-  await linkAnlegen(ich, { url: link.link, titel, themaId });
-  await protokollieren("info", "stoff", `Video-Link hinzugefügt: ${link.link}`, wer(ich));
+  const titelEingabe = String(f.get("titel") ?? "").trim().slice(0, 200);
+  // YouTube/Vimeo werden als Video eingebettet, alle anderen Links (GoodNotes, GeoGebra, Webseiten …) als Link-Karte
+  const video = videoLinkLesen(url);
+  const web = video ? null : webLinkLesen(url);
+  if (!video && !web) return { ok: false, text: "Bitte einen vollständigen Link eingeben, der mit https:// beginnt." };
+  if (url.length > 1000) return { ok: false, text: "Dieser Link ist zu lang." };
+  const ziel = video ? video.link : web!.url;
+  const titel = titelEingabe || (video ? `Video (${video.anbieter === "youtube" ? "YouTube" : "Vimeo"})` : web!.dienst ? `${web!.dienst}-Link` : web!.host);
+  await linkAnlegen(ich, { url: ziel, titel, themaId });
+  await protokollieren("info", "stoff", `${video ? "Video-Link" : "Link"} hinzugefügt: ${ziel}`, wer(ich));
   if (themaId) revalidatePath(`/unterricht/stoff/thema/${themaId}`);
   revalidatePath("/unterricht/material");
-  return { ok: true, text: "Video-Link gespeichert." };
+  return { ok: true, text: video ? "Video-Link gespeichert." : "Link gespeichert – im Baukasten mit dem Baustein „Link“ auf eine Seite setzen." };
 }
 
 export async function materialAendernAktion(id: number, d: { titel?: string; themaId?: string | null }): Promise<Ergebnis> {

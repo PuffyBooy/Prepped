@@ -233,7 +233,16 @@ export default async function DatenschutzSeite() {
           <li>
             <b>Farbmodus</b> (<span className="mono">farbmodus</span>): merkt sich hell/dunkel, falls du es umstellst.
           </li>
+          <li>
+            Nur beim Admin, während „Als Nutzer ansehen“ (höchstens 30 Minuten): <span className="mono">better-auth.admin_session</span> (die eigene
+            Admin-Sitzung, damit er zurückkommt) und <span className="mono">prepped_ansicht</span> (sperrt dabei alle Änderungen).
+          </li>
         </ul>
+        <p>
+          Deshalb gibt es bei Prepped <b>keinen Cookie-Banner</b>: Er ist nur nötig, wenn eine Seite Cookies setzt, die nicht unbedingt gebraucht
+          werden (z. B. für Werbung oder Statistik). Im Browser gespeichert werden außerdem (localStorage): der Fortschritt deiner Checkliste, dein
+          Merkzettel, die Größe des Tutor-Fensters und Einstellungen der Lernseiten.
+        </p>
         <p>
           Dein Lernfortschritt, Merkzettel und Einstellungen der Lernseiten liegen im <b>Speicher deines Browsers</b> (localStorage) und werden
           nicht an uns geschickt. Du löschst sie, indem du die Website-Daten im Browser löschst.
@@ -247,6 +256,10 @@ export default async function DatenschutzSeite() {
           <b>Videos von YouTube oder Vimeo:</b> Manche Lernseiten enthalten solche Videos. Sie werden erst geladen, wenn du auf „Abspielen“
           klickst. Erst dann wird eine Verbindung zu YouTube (über youtube-nocookie.com) bzw. Vimeo aufgebaut, und deine IP-Adresse und
           Browserdaten gehen an diesen Anbieter (USA). Ohne Klick wird nichts übertragen.
+        </p>
+        <p>
+          <b>Links zu anderen Seiten:</b> Lehrkräfte können Links einfügen (z. B. zu GoodNotes, GeoGebra oder Wikipedia). Sie öffnen sich in
+          einem neuen Fenster; erst dann besuchst du die andere Seite, und dort gilt deren Datenschutzerklärung.
         </p>
       </section>
 

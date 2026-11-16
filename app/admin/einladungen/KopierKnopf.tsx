@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export default function KopierKnopf({ text, klein = true }: { text: string; klein?: boolean }) {
+export default function KopierKnopf({ text, klein = true, beschriftung = "Link kopieren" }: { text: string; klein?: boolean; beschriftung?: string }) {
   const [kopiert, setKopiert] = useState(false);
   return (
     <button
@@ -13,11 +13,11 @@ export default function KopierKnopf({ text, klein = true }: { text: string; klei
           setKopiert(true);
           setTimeout(() => setKopiert(false), 1800);
         } catch {
-          window.prompt("Link kopieren:", text);
+          window.prompt(`${beschriftung}:`, text);
         }
       }}
     >
-      {kopiert ? "✓ kopiert" : "Link kopieren"}
+      {kopiert ? "✓ kopiert" : beschriftung}
     </button>
   );
 }

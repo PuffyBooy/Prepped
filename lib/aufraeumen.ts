@@ -8,6 +8,7 @@ import { verwaisteAbgabeDateienLoeschen } from "@/lib/abgaben";
 import { erinnerungenAufraeumen, erinnerungenVerschicken } from "@/lib/erinnerungen";
 import { mailsAufraeumen, mailsVerschicken } from "@/lib/mail";
 import { verwaisteMaterialDateienLoeschen } from "@/lib/material";
+import { backupDownloadAufraeumen } from "@/lib/system";
 import { protokollAufraeumen } from "@/lib/protokoll";
 
 /**
@@ -46,6 +47,7 @@ export async function datenAufraeumen() {
   await db.delete(kiNutzung).where(lt(kiNutzung.erstelltAm, sql`now() - interval '13 months'`));
   await protokollAufraeumen();
   await erinnerungenAufraeumen();
+  await backupDownloadAufraeumen();
 }
 
 let mailZuletzt = 0;

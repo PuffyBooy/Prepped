@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { videoLinkLesen } from "@/lib/bloecke";
 import { materialAendernAktion, materialLoeschenAktion } from "./aktionen";
 
 export type MaterialEintrag = {
@@ -16,7 +17,7 @@ export type MaterialEintrag = {
 };
 
 function symbol(m: MaterialEintrag) {
-  if (m.art === "link") return "▶";
+  if (m.art === "link") return videoLinkLesen(m.url) ? "▶" : "🔗";
   if (m.art === "video") return "🎬";
   if (m.typ.startsWith("image/")) return "🖼";
   if (m.typ === "application/pdf") return "📄";
@@ -48,7 +49,14 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
               </a>
               <span className="leise klein">
                 {m.art === "link" ? m.url : `${m.dateiname} · ${groesse(m.groesse)}`}
-                {m.art !== "link" && (m.kiLesbar ? " · KI kann es lesen" : m.art === "video" ? "" : " · KI kann es nicht lesen")}
+                {m.art !== "link" &&
+                  (/\.goodnotes$/i.test(m.dateiname)
+                    ? " · KI liest eingebettete PDFs und Bilder"
+                    : m.kiLesbar
+                      ? " · KI kann es lesen"
+                      : m.art === "video"
+                        ? ""
+                        : " · KI kann es nicht lesen")}
                 {m.besitzer ? ` · ${m.besitzer}` : ""}
               </span>
             </div>
