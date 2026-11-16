@@ -1,7 +1,8 @@
 import "server-only";
 import { lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
+import { schulAnfrage, seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
+import { ANFRAGE_AUFBEWAHRUNG_MONATE } from "@/lib/anfragen";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
 
 /**
@@ -9,6 +10,7 @@ import { chatAufbewahrungLesen } from "@/lib/einstellungen";
  * - Tutor-Gespräche nach der eingestellten Frist (Admin → Einstellungen)
  * - Seitenaufrufe und Tutor-Fragen verlieren nach STATISTIK_TAGE den Personenbezug (userId → leer)
  * - abgelaufene Login-Sitzungen (mit IP-Adresse und Browser-Kennung) werden gelöscht
+ * - Schul-Anfragen von der Startseite nach 12 Monaten
  * Läuft höchstens einmal pro Stunde, ausgelöst von normalen Seitenaufrufen.
  */
 export const STATISTIK_TAGE = 30;
@@ -27,6 +29,7 @@ export async function datenAufraeumen() {
     .set({ userId: null })
     .where(sql`${tutorFrage.userId} is not null and ${tutorFrage.erstelltAm} < now() - make_interval(days => ${STATISTIK_TAGE})`);
   await db.delete(session).where(lt(session.expiresAt, new Date()));
+  await db.delete(schulAnfrage).where(lt(schulAnfrage.erstelltAm, sql`now() - make_interval(months => ${ANFRAGE_AUFBEWAHRUNG_MONATE})`));
 }
 
 /** Für Seitenaufrufe: räumt auf, wenn die letzte Runde über eine Stunde her ist. Fehler stören die Seite nicht. */

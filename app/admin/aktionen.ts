@@ -11,6 +11,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { pruefung, themaSichtbarkeit, wunsch } from "@/lib/db/schema";
+import { ANFRAGE_STATUS, anfrageLoeschen, anfrageStatusSetzen } from "@/lib/anfragen";
 import { datenAufraeumen } from "@/lib/aufraeumen";
 import {
   bonusHeuteGeben,
@@ -242,4 +243,20 @@ export async function pruefungLoeschen(id: number): Promise<Ergebnis> {
   await db.delete(pruefung).where(eq(pruefung.id, id));
   revalidatePath("/", "layout");
   return { ok: true, text: "Gelöscht." };
+}
+
+/* ---------- Anfragen von Schulen ---------- */
+
+export async function anfrageStatusAendern(id: number, status: (typeof ANFRAGE_STATUS)[number]): Promise<void> {
+  await adminPflicht();
+  if (!Number.isInteger(id) || !ANFRAGE_STATUS.includes(status)) return;
+  await anfrageStatusSetzen(id, status);
+  revalidatePath("/admin/anfragen");
+}
+
+export async function anfrageEntfernen(id: number): Promise<void> {
+  await adminPflicht();
+  if (!Number.isInteger(id)) return;
+  await anfrageLoeschen(id);
+  revalidatePath("/admin/anfragen");
 }

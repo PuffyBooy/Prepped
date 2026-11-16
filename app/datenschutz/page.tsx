@@ -116,6 +116,12 @@ export default async function DatenschutzSeite() {
                 <td>bis zum Widerruf bzw. zur Kontolöschung</td>
               </tr>
               <tr>
+                <td>Anfragen über das Formular auf der Startseite: Schule, Ort, Name, Rolle, E-Mail, Nachricht</td>
+                <td>Anfrage beantworten, Kontakt mit der Schule</td>
+                <td>Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Anfrage) bzw. lit. f</td>
+                <td>bis die Anfrage erledigt ist, höchstens 12 Monate</td>
+              </tr>
+              <tr>
                 <td>Sicherungskopien (Backups) aller oben genannten Daten</td>
                 <td>Wiederherstellung nach einem Fehler</td>
                 <td>Art. 6 Abs. 1 lit. f DSGVO</td>

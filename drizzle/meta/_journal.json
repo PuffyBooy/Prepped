@@ -43,6 +43,13 @@
       "when": 1794836248852,
       "tag": "0005_ki_einwilligung",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794837084438,
+      "tag": "0006_schul_anfrage",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,9 @@
 > Das Projekt hieß früher „SacreLernen“ und danach „Prepped“. Repository, Ordner (`~/SacreLernen`), Datenbank
 > und Container heißen technisch weiterhin so; nur der sichtbare Name der Seite ist „Prepped“.
 >
+> **Öffentliche Startseite:** Ohne Login zeigt `/` eine Startseite (was Prepped ist, Funktionen, Datenschutz, Fragen) mit
+> dem Formular „Als Schule anfragen“; Anfragen landen unter *Admin → Anfragen* und werden nach 12 Monaten gelöscht.
+>
 > **Datenschutz & Sicherheit:** Datenschutzerklärung (`/datenschutz`) und Impressum (`/impressum`) mit Angaben aus der
 > `.env` (`BETREIBER_*`, `HOSTING_ANBIETER`), Einwilligung vor dem ersten Tutor-Chat (Übermittlung an Anthropic, USA),
 > „Meine Daten herunterladen“ und „Konto löschen“ unter *Mein Konto*, einstellbare Löschfrist für Chats, Statistik nach
@@ -39,7 +42,7 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
   Tipps, Musterübersetzung, „Tutor: prüf meine Übersetzung“ und ein Satzglied-Quiz. Die Vokabeln
   der Texte stehen im Karteikasten. Neue Texte: siehe NEUES-THEMA.md.
 - **Mathematik:** Stoff, Lernkarten, Übungen mit Zufallsaufgaben (Eingabe von Termen, Lösungsweg
-  Schritt für Schritt) und Probetest; Formeln werden mit KaTeX gesetzt (von cdn.jsdelivr.net geladen).
+  Schritt für Schritt) und Probetest; Formeln werden mit KaTeX gesetzt (selbst ausgeliefert, kein CDN).
 - **Latein: Übungen zur Schularbeit:** Arbeitsblätter mit Lösungen, Syntax-Training (HS/GS/sK),
   Verbformen und Partizipien zum Ausfüllen mit Prüfen-Knopf und ein Probetest im Schularbeits-Stil.
 - **Formelsammlung** pro Fach (oben im Fach als Knopf 📐), **Lernkarten mit Karteikasten**

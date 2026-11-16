@@ -194,6 +194,27 @@ export const kiEinwilligung = pgTable("ki_einwilligung", {
   erteiltAm: zeit("erteilt_am").notNull().defaultNow(),
 });
 
+/**
+ * Anfragen von der öffentlichen Startseite („Als Schule anfragen“).
+ * Werden 12 Monate nach dem Eingang automatisch gelöscht (lib/aufraeumen.ts).
+ */
+export const schulAnfrage = pgTable(
+  "schul_anfrage",
+  {
+    id: serial("id").primaryKey(),
+    schule: text("schule").notNull(),
+    ort: text("ort").notNull().default(""),
+    name: text("name").notNull(),
+    rolle: text("rolle").notNull(),
+    email: text("email").notNull(),
+    nachricht: text("nachricht").notNull().default(""),
+    // "neu" | "in Kontakt" | "erledigt"
+    status: text("status").notNull().default("neu"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("schul_anfrage_erstellt_idx").on(t.erstelltAm)],
+);
+
 /** Fehlgeschlagene Logins pro Benutzername (zusätzlicher Schutz gegen Passwort-Raten). */
 export const loginFehlversuch = pgTable(
   "login_fehlversuch",
