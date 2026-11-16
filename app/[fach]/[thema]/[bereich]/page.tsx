@@ -72,7 +72,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         eingerichtet={tutorEinstellungen.apiKeyVorhanden}
         startChat={startChat}
         einwilligung={einwilligung.erteilt}
-        kiAnbieter={kiAnbieterLesen().name}
+        kiAnbieter={(await kiAnbieterLesen()).name}
         chatTage={chatTage}
       />
     </main>

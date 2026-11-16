@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { pruefung, themaSichtbarkeit, wunsch } from "@/lib/db/schema";
 import { ANFRAGE_STATUS, anfrageLoeschen, anfrageStatusSetzen } from "@/lib/anfragen";
 import { datenAufraeumen } from "@/lib/aufraeumen";
+import { betreiberSpeichern } from "@/lib/rechtliches";
 import {
   bonusHeuteGeben,
   CHAT_AUFBEWAHRUNG_MAX,
@@ -259,4 +260,41 @@ export async function anfrageEntfernen(id: number): Promise<void> {
   if (!Number.isInteger(id)) return;
   await anfrageLoeschen(id);
   revalidatePath("/admin/anfragen");
+}
+
+/* ---------- Impressum & Datenschutz ---------- */
+
+const rechtlichesSchema = z.object({
+  name: z.string().trim().max(160),
+  adresse: z.string().trim().max(300),
+  email: z.union([z.literal(""), z.string().trim().max(200).email()]),
+  beschreibung: z.string().trim().max(300),
+  hosting: z.string().trim().max(300),
+  kiRegion: z.enum(["", "eu"]),
+});
+
+export async function rechtlichesSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await adminPflicht();
+  const geprueft = rechtlichesSchema.safeParse({
+    name: formular.get("name") ?? "",
+    adresse: formular.get("adresse") ?? "",
+    email: String(formular.get("email") ?? "").trim(),
+    beschreibung: formular.get("beschreibung") ?? "",
+    hosting: formular.get("hosting") ?? "",
+    kiRegion: formular.get("kiRegion") ?? "",
+  });
+  if (!geprueft.success) return { ok: false, text: "Bitte prüfe die Angaben (z. B. die E-Mail-Adresse)." };
+  const d = geprueft.data;
+  await betreiberSpeichern({
+    name: d.name || null,
+    adresse: d.adresse || null,
+    email: d.email || null,
+    beschreibung: d.beschreibung || null,
+    hosting: d.hosting || null,
+    kiRegion: d.kiRegion || null,
+  });
+  revalidatePath("/admin/einstellungen");
+  revalidatePath("/impressum");
+  revalidatePath("/datenschutz");
+  return { ok: true, text: "Gespeichert. Impressum und Datenschutzerklärung zeigen jetzt diese Angaben." };
 }

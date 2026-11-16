@@ -20,12 +20,12 @@ export const STANDARD_CHAT_AUFBEWAHRUNG = 90;
 export const CHAT_AUFBEWAHRUNG_MIN = 1;
 export const CHAT_AUFBEWAHRUNG_MAX = 365;
 
-async function lesen(schluessel: string): Promise<string | null> {
+export async function lesen(schluessel: string): Promise<string | null> {
   const zeile = await db.query.einstellung.findFirst({ where: eq(einstellung.schluessel, schluessel) });
   return zeile?.wert ?? null;
 }
 
-async function schreiben(schluessel: string, wert: string) {
+export async function schreiben(schluessel: string, wert: string) {
   await db
     .insert(einstellung)
     .values({ schluessel, wert })

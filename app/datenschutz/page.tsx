@@ -11,8 +11,7 @@ export const metadata: Metadata = { title: "Datenschutz" };
  * Werte wie Löschfristen kommen direkt aus der Konfiguration, damit Text und Wirklichkeit gleich bleiben.
  */
 export default async function DatenschutzSeite() {
-  const b = betreiberLesen();
-  const ki = kiAnbieterLesen();
+  const [b, ki] = await Promise.all([betreiberLesen(), kiAnbieterLesen()]);
   const chatTage = await chatAufbewahrungLesen();
 
   return (

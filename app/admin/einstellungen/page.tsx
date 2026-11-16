@@ -1,24 +1,26 @@
 import Link from "next/link";
 import EinstellungenFormulare from "./EinstellungenFormulare";
 import { chatAufbewahrungLesen, klassenCodeLesen, STANDARD_TAGESLIMIT, tageslimitLesen } from "@/lib/einstellungen";
-import { fehlendeAngaben, kiAnbieterLesen } from "@/lib/rechtliches";
+import RechtlichesFormular from "./RechtlichesFormular";
+import { betreiberLesen, fehlendeAngaben, HOSTING_VORSCHLAG, kiAnbieterLesen } from "@/lib/rechtliches";
 import { tutorEinstellungen } from "@/lib/tutor";
 
 export default async function EinstellungenSeite() {
   const [code, limit, chatTage] = await Promise.all([klassenCodeLesen(), tageslimitLesen(), chatAufbewahrungLesen()]);
-  const fehlt = fehlendeAngaben();
+  const [fehlt, betreiber, ki] = await Promise.all([fehlendeAngaben(), betreiberLesen(), kiAnbieterLesen()]);
   return (
     <div className="stapel">
       {fehlt.length > 0 && (
         <section className="panel" style={{ borderColor: "var(--warn)" }}>
           <h2>Impressum und Datenschutzerklärung unvollständig</h2>
           <p>
-            In der <span className="mono">.env</span> fehlen noch: <b className="mono">{fehlt.join(", ")}</b>. Bis dahin zeigen{" "}
-            <Link href="/impressum">Impressum</Link> und <Link href="/datenschutz">Datenschutzerklärung</Link> einen Platzhalter. Danach{" "}
-            <span className="mono">deploy.sh</span> ausführen.
+            Es fehlen noch: <b>{fehlt.join(", ")}</b>. Bis dahin zeigen <Link href="/impressum">Impressum</Link> und{" "}
+            <Link href="/datenschutz">Datenschutzerklärung</Link> einen Platzhalter. Trag die Angaben unten unter „Impressum &amp;
+            Datenschutz“ ein.
           </p>
         </section>
       )}
+      <RechtlichesFormular werte={betreiber} hostingVorschlag={HOSTING_VORSCHLAG} />
       <EinstellungenFormulare code={code ?? ""} limit={limit} standardLimit={STANDARD_TAGESLIMIT} chatTage={chatTage} />
       <section className="panel">
         <h2>KI-Tutor (aus der .env)</h2>
@@ -32,7 +34,7 @@ export default async function EinstellungenSeite() {
               </tr>
               <tr>
                 <th>Anbieter</th>
-                <td>{kiAnbieterLesen().name}</td>
+                <td>{ki.name}</td>
               </tr>
               <tr>
                 <th>Modell</th>

@@ -5,8 +5,8 @@ import { betreiberLesen, PLATZHALTER } from "@/lib/rechtliches";
 export const metadata: Metadata = { title: "Impressum" };
 
 /** Impressum und Offenlegung (§ 5 ECG, § 25 MedienG). Öffentlich, auch ohne Login. */
-export default function ImpressumSeite() {
-  const b = betreiberLesen();
+export default async function ImpressumSeite() {
+  const b = await betreiberLesen();
   return (
     <main className="seite rechtstext">
       <header className="stapel" style={{ gap: 8 }}>
