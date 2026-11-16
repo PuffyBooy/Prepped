@@ -56,6 +56,7 @@ function fehler(status: number, nachricht: string, extra: Record<string, unknown
 export async function POST(anfrage: Request) {
   const nutzer = await nutzerLesen();
   if (!nutzer) return fehler(401, "Bitte melde dich an.");
+  if (nutzer.demo) return fehler(403, "In der Demo antwortet der KI-Tutor nicht – an eurer Schule schon: mit Tipps zu genau eurem Stoff.");
   aufraeumenWennFaellig();
 
   const tutorEinstellungen = await tutorEinstellungenLesen();

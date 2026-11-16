@@ -19,8 +19,8 @@ export default async function RueckmeldungenSeite() {
   const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
   const nurKurse = kursIds !== null;
   const [wuensche, fragen] = await Promise.all([
-    wuenscheLesen(ich.id, { mitAutor: true, kursIds: kursIds ?? null, nurKurse }),
-    lehrerFragenLesen(ich.id, { mitAutor: true, kursIds: kursIds ?? null, nurKurse }),
+    wuenscheLesen(ich.id, { mitAutor: true, kursIds: kursIds ?? null, nurKurse, demo: ich.demo }),
+    lehrerFragenLesen(ich.id, { mitAutor: true, kursIds: kursIds ?? null, nurKurse, demo: ich.demo }),
   ]);
   const offeneWuensche = wuensche.filter((w) => w.status === "offen");
   const offeneFragen = fragen.filter((f) => f.status === "offen");

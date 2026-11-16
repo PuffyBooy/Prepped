@@ -13,7 +13,7 @@ import { mailBauen } from "@/lib/mail-vorlagen";
  */
 
 export const MITTEILUNG_TAGE = 21;
-const nameSql = sql<string>`coalesce(${user.displayUsername}, ${user.username}, ${user.name})`;
+const nameSql = sql<string>`coalesce(nullif(trim(${user.vorname} || ' ' || ${user.nachname}), ''), ${user.displayUsername}, ${user.username}, ${user.name})`;
 
 export type Mitteilung = { id: number; kursId: number; text: string; von: string; perMail: boolean; erstelltAm: Date };
 

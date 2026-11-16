@@ -10,6 +10,7 @@ const antwort = (status: number, ok: boolean, text: string, id?: number) => Resp
 export async function POST(anfrage: Request, { params }: { params: Promise<{ blattId: string }> }) {
   const ich = await nutzerLesen();
   if (!ich) return antwort(401, false, "Bitte melde dich an.");
+  if (ich.demo) return antwort(403, false, "In der Demo geht das nicht – an eurer Schule schon.");
   const blattId = Number.parseInt((await params).blattId, 10);
   const blatt = Number.isInteger(blattId) && blattId > 0 ? await blattLesen(blattId) : null;
   if (!blatt || !(await darfBlattSehen(ich.id, blatt))) return antwort(404, false, "Dieses Blatt gibt es für dich nicht.");

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import NutzerAktionen from "./NutzerAktionen";
 import RolleWaehlen from "./RolleWaehlen";
 import TutorFreischalten from "./TutorFreischalten";
@@ -74,7 +74,7 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
     .leftJoin(fragen, sql`${fragen.userId} = ${user.id}`)
     .leftJoin(fragenHeute, sql`${fragenHeute.userId} = ${user.id}`)
     .leftJoin(tutorFreischaltung, eq(tutorFreischaltung.userId, user.id))
-    .where(suchFilter)
+    .where(and(suchFilter, isNull(user.demoWelt)))
     .orderBy(desc(user.lastLoginAt), user.username);
 
   // Wer unterrichtet was (Lehrkräfte: Kurse = Fach + Klasse, beliebig viele) und wer ist in welcher Klasse

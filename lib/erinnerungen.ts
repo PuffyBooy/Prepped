@@ -135,7 +135,14 @@ export async function erinnerungenVerschicken({ immer = false } = {}): Promise<E
     const pruefungen = await db
       .select()
       .from(pruefung)
-      .where(and(isNotNull(pruefung.kursId), gt(pruefung.datum, heute), lte(pruefung.datum, bis)));
+      .where(
+        and(
+          isNotNull(pruefung.kursId),
+          gt(pruefung.datum, heute),
+          lte(pruefung.datum, bis),
+          sql`not exists (select 1 from kurs k where k.id = ${pruefung.kursId} and k.demo_welt is not null)`,
+        ),
+      );
     for (const p of pruefungen) {
       const kurs = p.kursId ? await kursLesen(p.kursId, namen) : null;
       if (!kurs) continue;

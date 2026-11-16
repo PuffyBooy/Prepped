@@ -1,4 +1,5 @@
 "use server";
+import { demoGesperrt } from "@/lib/session";
 /** Einladung mit einem schon bestehenden Account annehmen (wer eingeloggt den Link öffnet). */
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -8,6 +9,8 @@ import { protokollieren } from "@/lib/protokoll";
 import { nutzerPflicht } from "@/lib/session";
 
 export async function einladungAnnehmen(token: string): Promise<{ fehler: string }> {
+  const demo = await demoGesperrt();
+  if (demo) return { fehler: demo };
   const ich = await nutzerPflicht();
   const e = await nutzungReservieren(String(token));
   if (!e) return { fehler: "Dieser Einladungslink ist nicht mehr gültig." };

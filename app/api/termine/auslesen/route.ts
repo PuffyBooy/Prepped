@@ -17,6 +17,7 @@ const antwort = (status: number, daten: object) => Response.json(daten, { status
 export async function POST(anfrage: Request) {
   const ich = await nutzerLesen();
   if (!ich) return antwort(401, { ok: false, text: "Bitte melde dich an." });
+  if (ich.demo) return antwort(403, { ok: false, text: "In der Demo geht das nicht – an eurer Schule schon." });
   if (ich.rolle !== "lehrkraft" && ich.rolle !== "admin") return antwort(403, { ok: false, text: "Nur für Lehrkräfte." });
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return antwort(400, { ok: false, text: budget.grund });

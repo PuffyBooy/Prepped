@@ -58,6 +58,8 @@ export const user = pgTable("user", {
     .notNull()
     .unique()
     .default(sql`nextval('user_nummer_seq')`),
+  // Demo zum Ausprobieren: Nummer der Demo-Welt (null = echter Account). Wird nach 2 Stunden gelöscht.
+  demoWelt: integer("demo_welt"),
 });
 
 export const session = pgTable(
@@ -395,6 +397,8 @@ export const klasse = pgTable("klasse", {
   schuljahr: text("schuljahr").notNull().default(""),
   code: text("code").notNull().unique(),
   erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  /** gehört zu einer Demo-Welt (wird mit ihr gelöscht, für echte Nutzer unsichtbar) */
+  demoWelt: integer("demo_welt"),
 });
 
 /** Wer in welcher Klasse ist. rolle: "schueler" | "lehrkraft". */
@@ -579,6 +583,8 @@ export const kurs = pgTable("kurs", {
   name: text("name").notNull().default(""),
   erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
   erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  /** gehört zu einer Demo-Welt (wird mit ihr gelöscht, für echte Nutzer unsichtbar) */
+  demoWelt: integer("demo_welt"),
 });
 
 export const kursKlasse = pgTable(
@@ -881,3 +887,16 @@ export const besuch = pgTable(
   },
   (t) => [index("besuch_tag_idx").on(t.tag)],
 );
+
+/**
+ * Demo zum Ausprobieren (/demo): jede Demo ist eine eigene kleine Welt mit Lehrkraft, Schüler:in, Mitschülern,
+ * Klasse und Kurs. Nach 2 Stunden wird alles gelöscht (lib/demo.ts). Das Passwort gilt nur für den Rollenwechsel.
+ */
+export const demoWelt = pgTable("demo_welt", {
+  id: serial("id").primaryKey(),
+  lehrerId: text("lehrer_id").notNull(),
+  schuelerId: text("schueler_id").notNull(),
+  passwort: text("passwort").notNull(),
+  bis: zeit("bis").notNull(),
+  erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+});

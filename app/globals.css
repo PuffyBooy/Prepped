@@ -1166,3 +1166,47 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .nutzer-treffer li > span:first-child { display: grid; min-width: 0; }
 .nutzer-treffer small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) { .nutzer-treffer { animation: aufklappen 0.15s ease both; transform-origin: top; } }
+
+/* Demo zum Ausprobieren: Leiste oben */
+.demo-leiste { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: center; padding: 8px 16px; background: var(--lime); color: #111; font-size: 14.5px; }
+.demo-leiste .knopf { background: #111; color: #fff; border-color: #111; }
+.demo-leiste .knopf.geist { background: transparent; color: #111; }
+.demo-leiste form { display: contents; }
+
+/* ------------------------------------------------------------------ */
+/* Login / Registrieren                                                 */
+/* ------------------------------------------------------------------ */
+.auth { min-height: 100dvh; display: grid; grid-template-columns: minmax(320px, 0.9fr) 1.1fr; }
+.auth-marke { background: #111; color: #f2f2ec; padding: clamp(24px, 4vw, 48px); display: grid; grid-template-rows: auto 1fr auto; gap: 24px; position: relative; overflow: hidden; }
+.auth-marke::after { content: ""; position: absolute; width: 420px; height: 420px; right: -140px; bottom: -160px; border-radius: 50%; background: radial-gradient(circle, rgba(198, 244, 50, 0.35), transparent 65%); }
+.auth-logo { color: #f2f2ec; }
+.auth-logo .logo-haken rect { stroke: #f2f2ec; }
+.auth-spruch { align-self: center; display: grid; gap: 28px; position: relative; z-index: 1; }
+.auth-spruch h2 { font-size: clamp(48px, 6vw, 84px); letter-spacing: -0.055em; line-height: 0.95; color: #f2f2ec; }
+.auth-spruch h2 span { color: #c6f432; }
+.auth-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 280px; }
+.auth-liste li { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); font-weight: 600; }
+.auth-liste li::before { content: ""; width: 20px; height: 20px; border-radius: 6px; border: 2px solid rgba(255, 255, 255, 0.3); flex: none; }
+.auth-liste li:nth-child(-n + 2)::before { background: #c6f432; border-color: #c6f432; }
+.auth-liste li:nth-child(-n + 2) { color: rgba(242, 242, 236, 0.6); text-decoration: line-through; }
+.auth-fuss { position: relative; z-index: 1; font-size: 14.5px; color: rgba(242, 242, 236, 0.75); }
+.auth-fuss a { color: #c6f432; }
+.auth-form { display: grid; align-content: center; justify-items: center; padding: clamp(20px, 5vw, 64px) 16px; position: relative; }
+.auth-ecke { position: absolute; top: 16px; right: 16px; }
+.auth-inhalt { width: min(440px, 100%); }
+.auth-inhalt h1 { font-size: clamp(34px, 5vw, 46px); }
+@media (prefers-reduced-motion: no-preference) {
+  .auth-spruch h2 { animation: hochgleiten 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .auth-liste li { animation: hochgleiten 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .auth-liste li:nth-child(1) { animation-delay: 0.25s; }
+  .auth-liste li:nth-child(2) { animation-delay: 0.35s; }
+  .auth-liste li:nth-child(3) { animation-delay: 0.45s; }
+  .auth-liste li:nth-child(-n + 2)::before { animation: haken-pop 0.4s 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+  .auth-inhalt { animation: hochgleiten 0.5s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+}
+@media (max-width: 820px) {
+  .auth { grid-template-columns: 1fr; }
+  .auth-marke { grid-template-rows: auto auto; padding-bottom: 28px; }
+  .auth-liste, .auth-fuss { display: none; }
+  .auth-spruch h2 { font-size: 44px; }
+}

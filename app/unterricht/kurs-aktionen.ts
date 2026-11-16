@@ -1,4 +1,6 @@
 "use server";
+import { zugangLesen } from "@/lib/zugang";
+import { demoGesperrt } from "@/lib/session";
 /**
  * Server-Funktionen für Kurse (Fach × Klasse(n) × Lehrkraft). Jede prüft lehrkraftPflicht() und darfKurs().
  */
@@ -92,6 +94,8 @@ export async function kursLoeschenAktion(kursId: number): Promise<Ergebnis> {
 }
 
 export async function kursLehrkraftDazuAktion(kursId: number, benutzername: string): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   try {
     const ich = await kursPruefen(kursId);
     const e = await kursLehrkraftDazu(kursId, benutzername);
@@ -124,6 +128,8 @@ export async function stoffZuweisenAktion(kursId: number, themaId: string, an: b
     if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(themaId)) return { ok: false, text: "Unbekannter Stoff." };
     const info = (await themaInfosLesen()).get(themaId);
     if (!darfThemaZuweisen(ich, info)) return { ok: false, text: "Diesen Stoff kannst du nicht zuweisen (er gehört einer anderen Lehrkraft)." };
+    // Demo: nur allgemeiner Stoff (nichts, was Lehrkräfte selbst angelegt haben)
+    if (ich.demo && !(await zugangLesen(ich)).themaErlaubt(themaId)) return { ok: false, text: "In der Demo geht nur der allgemeine Stoff." };
     await themaZuweisen(kursId, themaId, an);
     await protokollieren("info", "stoff", `${themaId} ${an ? "→" : "weg von"} Kurs #${kursId}`, wer(ich));
     revalidatePath(`/unterricht/kurs/${kursId}`);
@@ -216,6 +222,8 @@ const einladungSchema = z.object({
  * Der Admin bekommt bei einer Lehrkraft-Einladung eine Benachrichtigung; alles steht im Protokoll.
  */
 export async function einladungLehrkraft(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
   const g = einladungSchema.safeParse({
     rolle: formular.get("rolle"),
@@ -242,6 +250,8 @@ export async function einladungLehrkraft(_vorher: Ergebnis | null, formular: For
 }
 
 export async function einladungWiderrufenLehrkraft(id: number): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
   const r = await db
     .update(einladung)

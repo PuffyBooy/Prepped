@@ -53,7 +53,12 @@ export async function fragenAnlegen(userId: string, ziel: { fach: string | null;
 /** Alle Fragen: offene zuerst (älteste oben, so wie sie gesammelt wurden), dann geklärte. */
 export async function lehrerFragenLesen(
   ichId: string,
-  { mitAutor = false, kursIds = null, nurKurse = false }: { mitAutor?: boolean; kursIds?: number[] | null; nurKurse?: boolean } = {},
+  {
+    mitAutor = false,
+    kursIds = null,
+    nurKurse = false,
+    demo = null,
+  }: { mitAutor?: boolean; kursIds?: number[] | null; nurKurse?: boolean; /** Demo-Welt der lesenden Person (Demo und echt bleiben getrennt) */ demo?: number | null } = {},
 ): Promise<LehrerFrage[]> {
   // wie bei den Wünschen: kursIds = null → alle; sonst Fragen dieser Kurse, allgemeine und eigene
   const filter =
@@ -68,7 +73,7 @@ export async function lehrerFragenLesen(
     .select({ f: lehrerFrage, autor: sql<string | null>`coalesce(${user.displayUsername}, ${user.username}, ${user.name})` })
     .from(lehrerFrage)
     .leftJoin(user, eq(user.id, lehrerFrage.userId))
-    .where(filter)
+    .where(and(filter, demo ? eq(user.demoWelt, demo) : isNull(user.demoWelt)))
     .orderBy(lehrerFrage.status, desc(sql`coalesce(${lehrerFrage.geklaertAm}, 'epoch')`), lehrerFrage.erstelltAm);
   const faecher = await faecherLesen({ auchUnsichtbare: true });
   return zeilen.map(({ f, autor }) => {

@@ -1,3 +1,4 @@
+import { inhaltOptionen } from "@/lib/zugang";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { and, gte, inArray, lte, sql } from "drizzle-orm";
@@ -17,7 +18,8 @@ export const metadata: Metadata = { title: "Termine" };
 /** Alle kommenden Prüfungen der eigenen Kurse mit Stand des Stoffs, dazu der Import des Schularbeitsplans. */
 export default async function TerminePage() {
   const ich = await lehrkraftPflicht();
-  const faecher = await faecherLesen({ auchUnsichtbare: true });
+  // Demo: nur der allgemeine Stoff (nichts, was Lehrkräfte selbst angelegt haben)
+  const faecher = await faecherLesen(ich.demo ? await inhaltOptionen(ich) : { auchUnsichtbare: true });
   const namen = new Map(faecher.map((f) => [f.slug, f.name]));
   const themen = new Map(faecher.flatMap((f) => f.themen.map((t) => [t.id, t] as const)));
   const [kurse, budget] = await Promise.all([kurseDerLehrkraft(ich, namen), budgetStand(ich)]);

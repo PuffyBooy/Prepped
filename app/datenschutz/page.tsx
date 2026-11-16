@@ -264,6 +264,10 @@ export default async function DatenschutzSeite() {
         </p>
         <p>Es gibt keine Werbe-Cookies und keine eingebundenen Dienste von Dritten. Schriften und Formeln kommen von unserem eigenen Server.</p>
         <p>
+          <b>Demo zum Ausprobieren:</b> Wer unter „Demo“ startet, bekommt ein Beispielkonto mit erfundenen Namen (Sitzungs-Cookie wie oben). Es
+          werden keine Angaben über dich gespeichert, und nach 2 Stunden – oder beim Klick auf „Demo beenden“ – wird alles gelöscht.
+        </p>
+        <p>
           <b>Vorlesen:</b> Die Funktion „Vorlesen“ nutzt die Sprachausgabe deines Geräts bzw. Browsers. Der Text wird dabei nicht an uns oder an
           einen anderen Dienst geschickt (manche Browser verwenden dafür eigene Online-Stimmen ihres Herstellers).
         </p>

@@ -1,4 +1,5 @@
 "use server";
+import { demoGesperrt } from "@/lib/session";
 /**
  * Server-Funktionen für den Baukasten: Themen, Seiten, Material, KI-Aufträge.
  * Jede prüft die Rolle (Lehrkraft/Admin) und ob das Thema bzw. Material der Person gehört.
@@ -66,6 +67,8 @@ const themaSchema = z.object({
 });
 
 export async function themaAnlegenAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
   const g = themaSchema.safeParse({ titel: f.get("titel"), datum: f.get("datum"), beschreibung: f.get("beschreibung") ?? "" });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
@@ -96,6 +99,8 @@ export async function themaAnlegenAktion(_v: Ergebnis | null, f: FormData): Prom
 }
 
 export async function themaAendernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const themaId = String(f.get("themaId") ?? "");
   const ich = await themaPruefen(themaId);
   const [fach, slug] = themaId.split("/");
@@ -110,6 +115,8 @@ export async function themaAendernAktion(_v: Ergebnis | null, f: FormData): Prom
 }
 
 export async function themaLoeschenAktion(themaId: string): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const ich = await themaPruefen(themaId);
   const [fach, slug] = themaId.split("/");
   const t = await dbThemaLesen(fach, slug);
@@ -125,6 +132,8 @@ export async function themaLoeschenAktion(themaId: string): Promise<Ergebnis> {
 const ordnerSchema = z.string().trim().max(40, "Ordner: höchstens 40 Zeichen.");
 
 export async function seiteNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const themaId = String(f.get("themaId") ?? "");
   const ich = await themaPruefen(themaId);
   const titel = String(f.get("titel") ?? "").trim();
@@ -150,6 +159,8 @@ const seiteSchema = z.object({
 
 /** Editor: ganze Seite speichern (Bausteine als JSON) */
 export async function seiteSpeichernAktion(seiteId: number, daten: unknown, ki = false): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const { ich, s } = await seitePruefen(seiteId);
   const g = seiteSchema.safeParse(daten);
   if (!g.success) return { ok: false, text: `Speichern geht nicht: ${g.error.issues[0].path.join(".")} – ${g.error.issues[0].message}` };
@@ -168,6 +179,8 @@ export async function seiteSpeichernAktion(seiteId: number, daten: unknown, ki =
 }
 
 export async function seiteSichtbarAktion(seiteId: number, sichtbar: boolean): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const { ich, s } = await seitePruefen(seiteId);
   await seiteEinstellungen(seiteId, { sichtbar });
   await protokollieren("info", "stoff", `Seite „${s.titel}“ (${s.themaId}) ${sichtbar ? "freigegeben" : "versteckt"}`, wer(ich));
@@ -176,6 +189,8 @@ export async function seiteSichtbarAktion(seiteId: number, sichtbar: boolean): P
 }
 
 export async function seiteVerschiebenAktion(seiteId: number, richtung: -1 | 1): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const { s } = await seitePruefen(seiteId);
   const liste = (await seitenDesThemas(s.themaId)).map((x) => x.id);
   const i = liste.indexOf(seiteId);
@@ -188,6 +203,8 @@ export async function seiteVerschiebenAktion(seiteId: number, richtung: -1 | 1):
 }
 
 export async function seiteLoeschenAktion(seiteId: number): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const { ich, s } = await seitePruefen(seiteId);
   await seiteLoeschen(seiteId);
   await protokollieren("warnung", "stoff", `Seite „${s.titel}“ (${s.themaId}) gelöscht`, wer(ich));
@@ -217,6 +234,8 @@ async function materialIdsPruefen(ich: AktuellerNutzer, ids: number[]) {
 }
 
 export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const themaId = String(f.get("themaId") ?? "");
   const ich = await themaPruefen(themaId);
   const g = kiSchema.safeParse({ vorlage: f.get("vorlage"), auftrag: f.get("auftrag") ?? "", materialIds: f.getAll("material"), ordner: f.get("ordner") ?? "" });
@@ -236,6 +255,8 @@ export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promis
 }
 
 export async function kiSeiteAendernAktion(seiteId: number, auftrag: string, materialIds: number[]): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const { ich, s } = await seitePruefen(seiteId);
   const text = auftrag.trim();
   if (text.length < 3 || text.length > 4000) return { ok: false, text: "Bitte beschreibe kurz, was die KI ändern soll." };
@@ -269,6 +290,8 @@ export async function auftragErledigt(id: number, uebernommen: boolean): Promise
 /* ------------------------------ Material ------------------------------ */
 
 export async function linkAnlegenAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
   const themaId = String(f.get("themaId") ?? "") || null;
   if (themaId && !(THEMA_ID.test(themaId) && (await darfThemaBearbeiten(ich, themaId)))) return { ok: false, text: "Dieses Thema gehört nicht dir." };
@@ -289,6 +312,8 @@ export async function linkAnlegenAktion(_v: Ergebnis | null, f: FormData): Promi
 }
 
 export async function materialAendernAktion(id: number, d: { titel?: string; themaId?: string | null }): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
   const m = await materialLesen(id);
   if (!m || !darfMaterialVerwalten(ich, m)) return { ok: false, text: "Dieses Material gehört nicht dir." };
@@ -310,6 +335,8 @@ export async function materialAendernAktion(id: number, d: { titel?: string; the
 }
 
 export async function materialLoeschenAktion(id: number): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
   const m = await materialLesen(id);
   if (!m || !darfMaterialVerwalten(ich, m)) return { ok: false, text: "Dieses Material gehört nicht dir." };

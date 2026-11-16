@@ -1,3 +1,4 @@
+import { demoWeltLesen, restMinuten } from "@/lib/demo";
 import CookieBanner from "@/components/CookieBanner";
 import { COOKIE_WAHL } from "@/lib/cookie-wahl";
 import type { Metadata, Viewport } from "next";
@@ -56,6 +57,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const alleKommend = aufteilen(pruefungen).kommend;
   const kommend = alleKommend.slice(0, 6);
   const banner = await bannerLesen();
+  const demoBis = nutzer?.demo ? (await demoWeltLesen(nutzer.demo))?.bis : null;
+  const demoInfo = nutzer?.demo && demoBis ? { lehrkraft: nutzer.rolle !== "mitglied", minuten: restMinuten(demoBis) } : null;
   const [offeneAbgaben, befehle] = nutzer
     ? await Promise.all([
         nutzer.rolle === "mitglied" ? offeneBlaetterAnzahl(nutzer.id) : Promise.resolve(0),
@@ -68,6 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <Hinweisleisten
           banner={banner ? { text: banner.text, art: banner.art } : null}
+          demo={demoInfo}
           ansicht={nutzer?.ansichtVon ? { name: nutzer.benutzername, rolle: { admin: "Admin", lehrkraft: "Lehrkraft", mitglied: "Schüler:in" }[nutzer.rolle] } : null}
         />
         {nutzer && (

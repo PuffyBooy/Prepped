@@ -1,4 +1,5 @@
 "use server";
+import { demoGesperrt } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
@@ -50,6 +51,8 @@ export async function kontoEndgueltigLoeschen(bestaetigung: string): Promise<{ o
  * bei einer Änderung bekommt die alte Adresse einen Hinweis.
  */
 export async function emailSpeichern(_vorher: { ok: boolean; text: string } | null, formular: FormData): Promise<{ ok: boolean; text: string }> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const ich = await nutzerPflicht();
   if (!versuchErlaubt(`email-aendern:${ich.id}`, 5, 60)) return { ok: false, text: "Zu oft geändert. Bitte versuch es in einer Stunde nochmal." };
   const g = z.string().trim().toLowerCase().email("Bitte eine gültige E-Mail-Adresse angeben.").max(200).safeParse(formular.get("email"));
@@ -75,6 +78,8 @@ export async function emailSpeichern(_vorher: { ok: boolean; text: string } | nu
 }
 
 export async function bestaetigungNochmal(): Promise<{ ok: boolean; text: string }> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const ich = await nutzerPflicht();
   if (!ich.email) return { ok: false, text: "Trag zuerst eine E-Mail-Adresse ein." };
   if (!versuchErlaubt(`bestaetigung:${ich.id}`, 3, 60)) return { ok: false, text: "Schon mehrmals geschickt. Bitte warte eine Stunde und schau im Spam-Ordner nach." };

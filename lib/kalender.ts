@@ -51,6 +51,7 @@ export async function nutzerZuToken(token: string): Promise<AktuellerNutzer | nu
       vorname: user.vorname,
       nachname: user.nachname,
       nummer: user.nummer,
+      demoWelt: user.demoWelt,
     })
     .from(kalenderToken)
     .innerJoin(user, eq(user.id, kalenderToken.userId))
@@ -66,6 +67,7 @@ export async function nutzerZuToken(token: string): Promise<AktuellerNutzer | nu
     vorname: z.vorname,
     nachname: z.nachname,
     nummer: z.nummer,
+    demo: z.demoWelt,
     ansichtVon: null,
   };
 }

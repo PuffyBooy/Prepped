@@ -1,4 +1,5 @@
 "use server";
+import { demoGesperrt } from "@/lib/session";
 /**
  * Server-Funktionen für Lehrkräfte (Klassen, Schüler, Aufgabenblätter).
  * JEDE Funktion prüft zuerst lehrkraftPflicht() und dann darfKlasse() für genau diese Klasse.
@@ -104,6 +105,8 @@ export async function codeErneuernAktion(klasseId: number): Promise<Ergebnis> {
  * Ist E-Mail eingerichtet, bekommt jede Person einen Link zum Passwort-Festlegen; sonst zeigen wir Startpasswörter.
  */
 export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   try {
     const ich = await klassePruefen(klasseId);
     const zeilen = [...new Set(eingabe.split(/\n+/).map((n) => n.trim()).filter(Boolean))];
@@ -165,6 +168,8 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
 }
 
 export async function passwortNeuAktion(klasseId: number, userId: string): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   try {
     const ich = await klassePruefen(klasseId);
     // Hat der Schüler eine E-Mail-Adresse, bekommt er einen Link statt eines Passworts von der Lehrkraft
@@ -200,6 +205,8 @@ export async function mitgliedEntfernenAktion(klasseId: number, userId: string):
 }
 
 export async function lehrkraftHinzufuegenAktion(klasseId: number, benutzername: string): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   try {
     const ich = await klassePruefen(klasseId);
     const e = await lehrkraftHinzufuegen(klasseId, benutzername);
@@ -326,6 +333,7 @@ export async function schuljahrWechselnAktion(klasseId: number, name: string, sc
 /** Für das Suchfeld beim Hinzufügen. Lehrkräfte sehen E-Mail-Adressen nur gekürzt. */
 export async function nutzerSuchenAktion(suche: string, art: "schueler" | "lehrkraft", ohne: string[] = []): Promise<NutzerTreffer[]> {
   const ich = await lehrkraftPflicht();
+  if (ich.demo) return [];
   const treffer = await nutzerSuchen(String(suche ?? ""), art === "lehrkraft" ? "lehrkraft" : "schueler", Array.isArray(ohne) ? ohne.slice(0, 500).map(String) : []);
   if (ich.rolle === "admin") return treffer;
   return treffer.map((t) => ({ ...t, email: t.email ? t.email.replace(/^(.{2})[^@]*/, "$1•••") : "" }));
@@ -333,6 +341,8 @@ export async function nutzerSuchenAktion(suche: string, art: "schueler" | "lehrk
 
 /** Neuen Schüler-Account anlegen: Vorname, Nachname, E-Mail */
 export async function schuelerNeuAktion(klasseId: number, d: { vorname: string; nachname: string; email: string }): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const vorname = String(d.vorname ?? "").trim().replace(/\s+/g, "-");
   const nachname = String(d.nachname ?? "").trim();
   const email = String(d.email ?? "").trim();

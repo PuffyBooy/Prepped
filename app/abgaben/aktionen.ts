@@ -1,4 +1,5 @@
 "use server";
+import { demoGesperrt } from "@/lib/session";
 /** Server-Funktionen für Schüler: Klasse beitreten, abhaken, Fragen, Kommentar. Jede ändert nur die eigenen Einträge. */
 import { revalidatePath } from "next/cache";
 import { abgabeDateiLesen, abgabeDateiLoeschen, abgabeSetzen, abhakenErlaubt, blattLesen, darfBlattSehen, frageSetzen, kommentarSetzen, MAX_FRAGE, MAX_KOMMENTAR } from "@/lib/abgaben";
@@ -11,6 +12,8 @@ import { headers } from "next/headers";
 export type Ergebnis = { ok: boolean; text: string; verspaetet?: boolean };
 
 export async function beitretenAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
   const ich = await nutzerPflicht();
   // gegen Durchprobieren von Codes
   if (!versuchErlaubt(`beitreten:${ich.id}`, 10, 15) || !versuchErlaubt(`beitreten-ip:${ipAusHeadern(await headers())}`, 30, 15)) {

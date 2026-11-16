@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { lehrerFrage, mitschrift, schulAnfrage, user, wunsch } from "@/lib/db/schema";
 import { gueltigeEinladungen } from "@/lib/einladungen";
@@ -15,10 +15,10 @@ const n = sql<number>`count(*)::int`;
 export default async function ZuTun() {
   const [anfragen, wuensche, mitschriften, fragen, neueNutzer, einladungen, fehlt, mail, mailAn, probleme, system] = await Promise.all([
     anzahl(db.select({ n }).from(schulAnfrage).where(eq(schulAnfrage.status, "neu"))),
-    anzahl(db.select({ n }).from(wunsch).where(eq(wunsch.status, "offen"))),
+    anzahl(db.select({ n }).from(wunsch).where(and(eq(wunsch.status, "offen"), sql`not exists (select 1 from "user" u where u.id = ${wunsch.userId} and u.demo_welt is not null)`))),
     anzahl(db.select({ n }).from(mitschrift).where(eq(mitschrift.status, "neu"))),
-    anzahl(db.select({ n }).from(lehrerFrage).where(eq(lehrerFrage.status, "offen"))),
-    anzahl(db.select({ n }).from(user).where(gte(user.createdAt, sql`now() - interval '7 days'`))),
+    anzahl(db.select({ n }).from(lehrerFrage).where(and(eq(lehrerFrage.status, "offen"), sql`not exists (select 1 from "user" u where u.id = ${lehrerFrage.userId} and u.demo_welt is not null)`))),
+    anzahl(db.select({ n }).from(user).where(and(gte(user.createdAt, sql`now() - interval '7 days'`), isNull(user.demoWelt)))),
     gueltigeEinladungen(),
     fehlendeAngaben(),
     mailEinstellungenLesen(),

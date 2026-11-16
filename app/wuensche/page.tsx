@@ -16,7 +16,7 @@ export default async function WuenscheSeite({ searchParams }: Props) {
   const ich = await nutzerPflicht();
   // Schüler sehen Wünsche ihrer Kurse und allgemeine, Lehrkräfte die ihrer Kurse, der Admin alle
   const kursIds = await sichtbareKursIds(ich);
-  const [ziele, alle] = await Promise.all([wunschZiele(ich.rolle === "admin"), wuenscheLesen(ich.id, { kursIds })]);
+  const [ziele, alle] = await Promise.all([wunschZiele(ich.rolle === "admin"), wuenscheLesen(ich.id, { kursIds, demo: ich.demo })]);
   const fuer = (await searchParams).fuer ?? "";
   const offen = alle.filter((w) => w.status === "offen");
   const erledigt = alle
