@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CHAT_AUFBEWAHRUNG_TAGE, chatsLesen } from "@/lib/chats";
+import { chatsLesen } from "@/lib/chats";
+import { chatAufbewahrungLesen } from "@/lib/einstellungen";
 import { faecherLesen } from "@/lib/inhalte";
 import { nutzerPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Meine Tutor-Chats" };
 /** Alle eigenen Tutor-Gespräche, nach Thema gruppiert. Nur die eigene Person sieht sie. */
 export default async function ChatsSeite() {
   const ich = await nutzerPflicht();
-  const [chats, faecher] = await Promise.all([chatsLesen(ich.id, { max: 200 }), faecherLesen({ auchUnsichtbare: true })]);
+  const [chats, faecher, chatTage] = await Promise.all([chatsLesen(ich.id, { max: 200 }), faecherLesen({ auchUnsichtbare: true }), chatAufbewahrungLesen()]);
 
   const name = (bereich: string) => {
     const [f, t, b] = bereich.split("/");
@@ -31,7 +32,7 @@ export default async function ChatsSeite() {
       <header className="stapel" style={{ gap: 6 }}>
         <h1>Meine Tutor-Chats</h1>
         <p className="lead">
-          Deine Gespräche mit dem KI-Tutor. Nur du siehst sie, auch der Admin nicht. Nach {Math.round(CHAT_AUFBEWAHRUNG_TAGE / 30)} Monaten ohne
+          Deine Gespräche mit dem KI-Tutor. Nur du siehst sie, auch der Admin nicht. Nach {chatTage} Tagen ohne
           neue Nachricht werden sie automatisch gelöscht. Fotos werden nie gespeichert.
         </p>
       </header>
@@ -49,7 +50,7 @@ export default async function ChatsSeite() {
                     <div className="wunsch-kopf">
                       <span className="abzeichen grau">{name(c.bereich).bereich}</span>
                       <span className="leise klein mono">{datumMitZeit(c.aktualisiertAm)}</span>
-                      <span className="leise klein">{c.anzahl} Nachrichten</span>
+                      <span className="leise klein">{c.anzahl} {c.anzahl === 1 ? "Nachricht" : "Nachrichten"}</span>
                     </div>
                     <Link href={`/chats/${c.id}`} className="wunsch-text" style={{ fontWeight: 700 }}>
                       {c.titel}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import LoginFormular from "./LoginFormular";
@@ -16,6 +17,9 @@ export default async function LoginSeite() {
             <Logo groesse={48} />
           </h1>
           <p className="leise">Alles für die nächste Prüfung, abgehakt.</p>
+          <Link href="/" className="klein">
+            ← Was ist Prepped?
+          </Link>
         </div>
         <LoginFormular />
       </div>

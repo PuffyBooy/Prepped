@@ -31,6 +31,8 @@ ENV NODE_ENV=production \
 COPY --from=bauen /app/package.json /app/package-lock.json /app/next.config.ts /app/tsconfig.json ./
 COPY --from=bauen /app/node_modules ./node_modules
 COPY --from=bauen /app/.next ./.next
+# Statische Dateien (z. B. das Farbschema prepped-inhalt.css für die Inhaltsseiten)
+COPY --from=bauen /app/public ./public
 # Inhalte, Migrationen und Skripte (für Migrationen und create-admin)
 COPY --from=bauen /app/inhalte ./inhalte
 COPY --from=bauen /app/drizzle ./drizzle

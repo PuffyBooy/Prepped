@@ -2,6 +2,7 @@
  * Regeln für Benutzernamen und Passwörter + Passwort-Hashing.
  * (Ohne "server-only", damit auch das Skript scripts/create-admin.ts es benutzen kann.)
  */
+import { randomInt } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 
 /** Benutzernamen: 3–30 Zeichen, nur Buchstaben a–z, Ziffern, Punkt, Unterstrich, Bindestrich. */
@@ -23,4 +24,13 @@ export function passwortHashen(passwort: string): Promise<string> {
 
 export function passwortPruefen(gespeicherterHash: string, passwort: string): Promise<boolean> {
   return verify(gespeicherterHash, passwort);
+}
+
+/** Ein gut abtippbares Zufallspasswort, z. B. "kemo-tafu-rila-47". */
+export function lesbaresPasswort() {
+  const k = "bdfghkmnprstvz";
+  const v = "aeiou";
+  const silbe = () => k[randomInt(k.length)] + v[randomInt(v.length)];
+  const wort = () => silbe() + silbe();
+  return `${wort()}-${wort()}-${wort()}-${randomInt(10, 100)}`;
 }

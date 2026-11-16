@@ -16,6 +16,8 @@ import { chatAnlegen, eigenerChat, nachrichtenSpeichern } from "@/lib/chats";
 import { db } from "@/lib/db";
 import { tutorFrage } from "@/lib/db/schema";
 import { tageslimitFuer } from "@/lib/einstellungen";
+import { kiEinwilligungLesen } from "@/lib/einwilligung";
+import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { bereichLesen } from "@/lib/inhalte";
 import { nutzerLesen } from "@/lib/session";
 import { bereichHinweis, MAX_FRAGE_LAENGE, MAX_NACHRICHTEN, systemPrompt, themaMaterialLesen, tutorEinstellungen } from "@/lib/tutor";
@@ -53,9 +55,15 @@ function fehler(status: number, nachricht: string, extra: Record<string, unknown
 export async function POST(anfrage: Request) {
   const nutzer = await nutzerLesen();
   if (!nutzer) return fehler(401, "Bitte melde dich an.");
+  aufraeumenWennFaellig();
 
   if (!tutorEinstellungen.apiKeyVorhanden) {
     return fehler(503, "Der Tutor ist noch nicht eingerichtet (es fehlt der API-Key in der .env).");
+  }
+
+  // Ohne Einwilligung (Übermittlung an den KI-Anbieter) keine Frage weiterleiten
+  if (!(await kiEinwilligungLesen(nutzer.id)).erteilt) {
+    return fehler(403, "Bitte stimme zuerst dem Hinweis zum KI-Tutor zu.", { einwilligung: false });
   }
 
   const geprueft = anfrageSchema.safeParse(await anfrage.json().catch(() => null));

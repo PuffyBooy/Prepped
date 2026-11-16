@@ -5,7 +5,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { auth, BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, platzhalterEmail } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { klassenMitglied } from "@/lib/db/schema";
 import { klassenCodeLesen } from "@/lib/einstellungen";
+import { klasseZuCode } from "@/lib/klassen";
 import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
 
 export type RegistrierenStatus = { fehler?: string; benutzername?: string };
@@ -52,15 +55,17 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
   }
   const d = geprueft.data;
 
+  // Gültig ist der allgemeine Code (Admin → Einstellungen) oder der Code einer Klasse (dann gleich beitreten).
   const richtigerCode = await klassenCodeLesen();
-  if (!richtigerCode) return { fehler: "Die Registrierung ist gerade geschlossen.", benutzername: d.benutzername };
-  if (!gleich(d.klassenCode, richtigerCode)) {
+  const allgemeinOk = Boolean(richtigerCode) && gleich(d.klassenCode, richtigerCode!);
+  const klassenTreffer = allgemeinOk ? null : await klasseZuCode(d.klassenCode);
+  if (!allgemeinOk && !klassenTreffer) {
     return { fehler: "Der Klassen-Code stimmt nicht.", benutzername: d.benutzername };
   }
 
   try {
     // Legt den Account an und meldet gleich an (setzt das Session-Cookie).
-    await auth.api.signUpEmail({
+    const neu = await auth.api.signUpEmail({
       body: {
         email: platzhalterEmail(d.benutzername),
         name: d.benutzername,
@@ -70,6 +75,9 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
       },
       headers: h,
     });
+    if (klassenTreffer) {
+      await db.insert(klassenMitglied).values({ klasseId: klassenTreffer.id, userId: neu.user.id, rolle: "schueler" }).onConflictDoNothing();
+    }
   } catch (e) {
     if (e instanceof APIError) {
       const code = (e.body as { code?: string } | undefined)?.code ?? "";

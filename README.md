@@ -3,6 +3,21 @@
 > Das Projekt hieß früher „SacreLernen“ und danach „Prepped“. Repository, Ordner (`~/SacreLernen`), Datenbank
 > und Container heißen technisch weiterhin so; nur der sichtbare Name der Seite ist „Prepped“.
 >
+> **Öffentliche Startseite:** Ohne Login zeigt `/` eine Startseite (was Prepped ist, Funktionen, Datenschutz, Fragen) mit
+> dem Formular „Als Schule anfragen“; Anfragen landen unter *Admin → Anfragen* und werden nach 12 Monaten gelöscht.
+>
+> **Datenschutz & Sicherheit:** Datenschutzerklärung (`/datenschutz`) und Impressum (`/impressum`) mit Angaben aus der
+> `.env` (`BETREIBER_*`, `HOSTING_ANBIETER`), Einwilligung vor dem ersten Tutor-Chat (Übermittlung an Anthropic, USA),
+> „Meine Daten herunterladen“ und „Konto löschen“ unter *Mein Konto*, einstellbare Löschfrist für Chats, Statistik nach
+> 30 Tagen ohne Personenbezug, keine externen Schriften/CDNs, strenge Sicherheits-Header (CSP). Server: `scripts/haerten.sh`
+> (automatische Sicherheitsupdates, fail2ban), Backups vom Heimserver abholen: `scripts/backup-abholen.sh`.
+>
+> **Klassen und Abgaben:** Der Admin macht Personen unter *Admin → Nutzer* zur **Lehrkraft**. Lehrkräfte legen unter
+> *Klasse ▾ → Unterricht* Klassen an (jede hat einen eigenen Klassen-Code), legen Schüler-Accounts an oder lassen sie mit dem
+> Code selbst beitreten, und erstellen **Aufgabenblätter** („2.16a-d 2.18 3.1-3.4“, mit Frist und 80-%-Regel wie in
+> Abgabemathe). Schüler haken unter *Abgaben* ab, was sie gerechnet haben, und stellen Fragen zu einzelnen Beispielen. Die
+> Lehrkraft sieht pro Blatt, wer was hat, die Fragen gesammelt (meistgefragte zuerst) und kann alles als CSV exportieren.
+>
 > **Aussehen:** Design „Prepped 1 · Checkliste“: Schwarz auf hellem Grau, Limettengrün als Markierung,
 > Schriften Inter Tight und Inter. Die Startseite zeigt die nächste Prüfung als Checkliste zum Abhaken
 > (gespeichert nur im Browser). Die Inhaltsseiten bekommen die Farben automatisch über
@@ -33,14 +48,15 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
   Tipps, Musterübersetzung, „Tutor: prüf meine Übersetzung“ und ein Satzglied-Quiz. Die Vokabeln
   der Texte stehen im Karteikasten. Neue Texte: siehe NEUES-THEMA.md.
 - **Mathematik:** Stoff, Lernkarten, Übungen mit Zufallsaufgaben (Eingabe von Termen, Lösungsweg
-  Schritt für Schritt) und Probetest; Formeln werden mit KaTeX gesetzt (von cdn.jsdelivr.net geladen).
+  Schritt für Schritt) und Probetest; Formeln werden mit KaTeX gesetzt (selbst ausgeliefert, kein CDN).
 - **Latein: Übungen zur Schularbeit:** Arbeitsblätter mit Lösungen, Syntax-Training (HS/GS/sK),
   Verbformen und Partizipien zum Ausfüllen mit Prüfen-Knopf und ein Probetest im Schularbeits-Stil.
 - **Formelsammlung** pro Fach (oben im Fach als Knopf 📐), **Lernkarten mit Karteikasten**
   (falsche Karten kommen öfter dran) und ein **Merkzettel ⭐** für Themen und Bereiche.
 
 - Ohne Login sieht man nur **Login** und **Registrierung**.
-- Registrieren geht nur mit dem **Klassen-Code**, den der Admin festlegt.
+- Registrieren geht nur mit dem **Klassen-Code**, den der Admin festlegt, oder mit dem Code einer Klasse
+  (dann ist man gleich in dieser Klasse).
 - **Neue Themen** = Ordner in `inhalte/` anlegen, committen, `deploy.sh` → [NEUES-THEMA.md](NEUES-THEMA.md)
 
 ---
@@ -103,6 +119,9 @@ SacreLernen/
 | `seitenaufruf` | Wer hat wann welches Thema geöffnet (Statistik) |
 | `tutor_frage` | Eine Zeile pro KI-Frage: wer, wann, welches Thema, wie viele Tokens (für Limit und Statistik), ohne Text. |
 | `tutor_chat`, `tutor_nachricht` | Gespeicherte Tutor-Gespräche. **Nur die Person selbst sieht sie** (nicht im Admin-Bereich), löschbar, nach 6 Monaten automatisch gelöscht. Fotos werden nie gespeichert. |
+| `klasse`, `klassen_mitglied` | Klassen (Name, Schuljahr, Code) und wer darin Schüler bzw. Lehrkraft ist |
+| `aufgabenblatt` | Aufgabenblätter einer Klasse: Titel, Eingabe, erkannte Beispiele, Frist, was nach der Frist gilt, Schwelle in % |
+| `abgabe`, `abgabe_frage`, `abgabe_kommentar` | Abgehakte Beispiele (mit „verspätet“), Fragen zu einzelnen Beispielen und Kommentare zum Blatt |
 | `lehrer_frage` | „Fragen für den Lehrer“: Text, Fach/Thema, offen/geklärt, von wem (nur Admin sieht Namen) |
 | `mitschrift` | Hochgeladene Mitschriften: Dateiname, Größe, Fach/Thema, Notiz, von wem, Status. Die Dateien selbst liegen im Docker-Volume `mitschriften`. |
 
@@ -142,6 +161,16 @@ Bei [DuckDNS](https://www.duckdns.org) bekommst du kostenlos eine Adresse wie
 
 Fertig, die Domain zeigt jetzt auf deinen Server. Du kannst Schritt 1 überspringen.
 Bei `install.sh` gibst du dann `sacrelernen.duckdns.org` als Domain an.
+
+> **Oracle Cloud (Gratis-Server):** Ubuntu und Oracle Linux gehen beide; `install.sh` und `haerten.sh` erkennen das
+> System selbst (apt/ufw bzw. dnf/firewalld/dnf-automatic, fail2ban aus EPEL). Zusätzlich in der Oracle-Konsole unter
+> *Networking → Virtual Cloud Networks → Security Lists* TCP 80 und 443 freigeben. Benutzer zum Einloggen:
+> `ubuntu` (Ubuntu) bzw. `opc` (Oracle Linux). Die internen iptables-Regeln der Oracle-Ubuntu-Images öffnet `install.sh`
+> selbst; von Hand ginge das so: `sudo iptables -I INPUT 1 -p tcp -m multiport --dports 80,443 -j ACCEPT && sudo netfilter-persistent save`
+>
+> **Seite lädt nicht, Browser wartet ewig („Zeitüberschreitung“)?** Dann kommt nichts beim Server an: fast immer fehlt die
+> Freigabe für 80/443 in der Security List oder in iptables (siehe oben). Am Server prüfen: `curl -I http://localhost`
+> (antwortet Caddy, läuft die Seite und es liegt nur an der Firewall) und `docker compose ps`.
 
 ### Schritt 1: Domain auf die Server-IP zeigen lassen
 
@@ -222,7 +251,7 @@ Beim ersten Mal dauert das einige Minuten. Am Ende steht „Fertig! …“.
 sudo bash scripts/nginx-einrichten.sh
 ```
 
-Das Skript legt eine **eigene, neue** nginx-Datei nur für deine Ace-It-Domain an
+Das Skript legt eine **eigene, neue** nginx-Datei nur für deine Prepped-Domain an
 (`/etc/nginx/sites-available/sacrelernen.conf`) und leitet sie an die App weiter. Deine anderen
 Seiten werden nicht verändert. Meldet nginx einen Fehler, wird die neue Datei sofort wieder
 deaktiviert. Zum Schluss fragt es, ob es mit **certbot** ein HTTPS-Zertifikat holen soll:
@@ -297,7 +326,7 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 | Alles neu starten | `docker compose restart` |
 | Alles stoppen | `docker compose down` (Daten bleiben erhalten) |
 | Admin-Passwort vergessen | `bash scripts/create-admin.sh` mit deinem Benutzernamen, setzt ein neues Passwort |
-| Mitschüler hat Passwort vergessen | Admin-Bereich → Nutzer → „Passwort zurücksetzen“, das neue Passwort persönlich weitergeben |
+| Mitschüler hat Passwort vergessen | Admin-Bereich → Nutzer → „Passwort zurücksetzen“, das neue Passwort persönlich weitergeben. Lehrkräfte können das in ihrer Klasse für Accounts, die sie selbst angelegt haben. |
 | Einstellungen ändern (Modell, API-Key …) | `nano .env`, danach `bash scripts/deploy.sh` |
 | Server-Updates | `sudo apt update && sudo apt upgrade -y`, ab und zu `sudo reboot` |
 | Mitschriften-Upload scheitert bei größeren Dateien („413“) | einmalig `sudo bash scripts/nginx-upload-groesse.sh` (nur bei nginx, das vor diesem Update eingerichtet wurde) |

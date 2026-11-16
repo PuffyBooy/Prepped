@@ -4,7 +4,7 @@
 #
 # Für Server, auf denen nginx schon Port 80/443 benutzt (z. B. für andere Seiten).
 # Deine anderen Seiten werden dabei NICHT verändert: Es kommt nur eine neue,
-# eigene Datei für die Ace-It-Domain dazu.
+# eigene Datei für die Prepped-Domain dazu.
 #
 #   sudo bash scripts/nginx-einrichten.sh
 #

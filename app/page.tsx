@@ -1,17 +1,32 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import Landing from "./Landing";
 import PrepListe, { type PrepPunkt } from "@/components/PrepListe";
 import PruefungKarte from "@/components/PruefungKarte";
+import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { faecherLesen } from "@/lib/inhalte";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
-import { nutzerPflicht } from "@/lib/session";
+import { nutzerLesen } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 
 /**
  * Startseite nach dem Login („Prepped“-Design):
  * links die Checkliste für die nächste Prüfung, rechts die weiteren Prüfungen, die Fächer und der Tutor.
  */
+/** Ohne Login ist „/“ die öffentliche Startseite – die darf in Suchmaschinen auftauchen. */
+export async function generateMetadata(): Promise<Metadata> {
+  if (await nutzerLesen()) return {};
+  return {
+    title: { absolute: "Prepped – Lernplattform für Schulen" },
+    description: "Checkliste zur nächsten Prüfung, Lernseiten, Lernkarten, Übungen, Probetests und ein KI-Tutor, der nur euren Stoff kennt.",
+    robots: { index: true, follow: true },
+  };
+}
+
 export default async function Startseite() {
-  const nutzer = await nutzerPflicht();
+  const nutzer = await nutzerLesen();
+  if (!nutzer) return <Landing />;
+  aufraeumenWennFaellig();
   const optionen = { auchUnsichtbare: nutzer.rolle === "admin" };
   const [faecher, alle] = await Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]);
   const { kommend } = aufteilen(alle);

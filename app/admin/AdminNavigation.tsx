@@ -6,10 +6,11 @@ const SEITEN = [
   { href: "/admin", name: "Statistik" },
   { href: "/admin/nutzer", name: "Nutzer" },
   { href: "/admin/pruefungen", name: "Prüfungen" },
+  { href: "/admin/anfragen", name: "Anfragen" },
   { href: "/admin/wuensche", name: "Wünsche" },
   { href: "/admin/mitschriften", name: "Mitschriften" },
   { href: "/admin/themen", name: "Themen" },
-  { href: "/admin/einstellungen", name: "Klassen-Code & Tutor" },
+  { href: "/admin/einstellungen", name: "Einstellungen" },
 ];
 
 export default function AdminNavigation() {

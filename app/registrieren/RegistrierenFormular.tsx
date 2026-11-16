@@ -40,9 +40,13 @@ export default function RegistrierenFormular() {
         <b>Hinweis zur Statistik</b>
         <span>
           Damit die Seite verbessert werden kann, wird gespeichert, wann du dich einloggst, welche Themen-Seiten du öffnest
-          und wie viele Fragen du dem KI-Tutor stellst. Das sieht nur der Admin der Seite. Deine Gespräche mit dem KI-Tutor
-          werden für dich gespeichert, damit du sie später nachlesen kannst: Die sieht nur du (auch der Admin nicht), du kannst
-          sie jederzeit löschen, nach 6 Monaten werden sie automatisch gelöscht.
+          und wie viele Fragen du dem KI-Tutor stellst (nach 30 Tagen nur noch ohne deinen Namen). Das sieht nur der Admin.
+          Deine Gespräche mit dem KI-Tutor siehst nur du; du kannst sie jederzeit löschen, nach einer Weile werden sie
+          automatisch gelöscht. Alles Weitere steht in der{" "}
+          <a href="/datenschutz" target="_blank" rel="noopener">
+            Datenschutzerklärung
+          </a>
+          .
         </span>
         <label className="reihe" style={{ gap: 8, fontWeight: 700 }}>
           <input type="checkbox" name="hinweisGelesen" value="ja" required /> Verstanden

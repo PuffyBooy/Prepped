@@ -9,10 +9,13 @@ import { auth } from "@/lib/auth";
  * Jede geschützte Seite, Route und Server-Funktion ruft eine dieser Funktionen auf.
  */
 
+/** admin: alles · lehrkraft: Klassen und Abgaben verwalten · mitglied: Schüler */
+export type Rolle = "admin" | "lehrkraft" | "mitglied";
+
 export type AktuellerNutzer = {
   id: string;
   benutzername: string;
-  rolle: "admin" | "mitglied";
+  rolle: Rolle;
 };
 
 /** Liefert den eingeloggten Nutzer oder null. (cache = pro Anfrage nur einmal nachschauen) */
@@ -24,7 +27,7 @@ export const nutzerLesen = cache(async (): Promise<AktuellerNutzer | null> => {
   return {
     id: u.id,
     benutzername: u.displayUsername || u.username || u.name,
-    rolle: u.role === "admin" ? "admin" : "mitglied",
+    rolle: u.role === "admin" || u.role === "lehrkraft" ? u.role : "mitglied",
   };
 });
 
@@ -40,4 +43,15 @@ export async function adminPflicht(): Promise<AktuellerNutzer> {
   const nutzer = await nutzerPflicht();
   if (nutzer.rolle !== "admin") redirect("/");
   return nutzer;
+}
+
+/** Für Unterrichts-Seiten: nur Lehrkräfte und der Admin. */
+export async function lehrkraftPflicht(): Promise<AktuellerNutzer> {
+  const nutzer = await nutzerPflicht();
+  if (nutzer.rolle !== "admin" && nutzer.rolle !== "lehrkraft") redirect("/");
+  return nutzer;
+}
+
+export function istLehrkraft(nutzer: AktuellerNutzer) {
+  return nutzer.rolle === "admin" || nutzer.rolle === "lehrkraft";
 }

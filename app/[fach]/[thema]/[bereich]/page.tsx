@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import MerkStern from "@/components/MerkStern";
 import ThemenRahmen from "@/components/ThemenRahmen";
 import Tutor from "@/components/Tutor";
-import { tageslimitFuer } from "@/lib/einstellungen";
+import { chatAufbewahrungLesen, tageslimitFuer } from "@/lib/einstellungen";
+import { kiEinwilligungLesen } from "@/lib/einwilligung";
+import { kiAnbieterLesen } from "@/lib/rechtliches";
 import { bereichLesen, fachLesen } from "@/lib/inhalte";
 import { nutzerPflicht } from "@/lib/session";
 import { fragenHeute, tutorEinstellungen } from "@/lib/tutor";
@@ -32,7 +34,12 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   if (!fach || !gefunden) notFound();
   const { thema, bereich } = gefunden;
 
-  const [limit, gestellt] = await Promise.all([tageslimitFuer(nutzer.id), fragenHeute(nutzer.id)]);
+  const [limit, gestellt, einwilligung, chatTage] = await Promise.all([
+    tageslimitFuer(nutzer.id),
+    fragenHeute(nutzer.id),
+    kiEinwilligungLesen(nutzer.id),
+    chatAufbewahrungLesen(),
+  ]);
   const unsichtbar = !thema.sichtbar || !bereich.sichtbar;
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt((await searchParams).chat ?? "", 10) || null;
@@ -64,6 +71,9 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         limit={limit}
         eingerichtet={tutorEinstellungen.apiKeyVorhanden}
         startChat={startChat}
+        einwilligung={einwilligung.erteilt}
+        kiAnbieter={(await kiAnbieterLesen()).name}
+        chatTage={chatTage}
       />
     </main>
   );

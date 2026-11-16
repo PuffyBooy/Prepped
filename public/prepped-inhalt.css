@@ -5,7 +5,7 @@
  * gemeinsamen Farb- und Schrift-Variablen, die alle Seiten verwenden.
  * html:root ist stärker als :root, darum gewinnt diese Datei immer.
  */
-@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap");
+@import url("fonts/fonts.css");
 
 html:root {
   --paper: #f2f2ec;
