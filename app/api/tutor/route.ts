@@ -20,7 +20,7 @@ import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { bereichLesen } from "@/lib/inhalte";
 import { nutzerLesen } from "@/lib/session";
-import { bereichHinweis, MAX_FRAGE_LAENGE, MAX_NACHRICHTEN, kiApiKey, systemPrompt, themaMaterialLesen, tutorEinstellungenLesen } from "@/lib/tutor";
+import { bereichHinweis, MAX_FRAGE_LAENGE, kiApiKey, systemPrompt, themaMaterialLesen, tutorEinstellungenLesen } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
 
@@ -77,7 +77,7 @@ export async function POST(anfrage: Request) {
   const { thema, bereich } = gefunden;
 
   // Nur die letzten Nachrichten mitschicken, und das Gespräch muss mit einer Frage beginnen und enden.
-  let verlauf = geprueft.data.verlauf.slice(-MAX_NACHRICHTEN);
+  let verlauf = geprueft.data.verlauf.slice(-(await tutorEinstellungenLesen()).verlauf);
   while (verlauf.length && verlauf[0].rolle !== "user") verlauf = verlauf.slice(1);
   const letzte = verlauf.at(-1);
   if (!letzte || letzte.rolle !== "user") return fehler(400, "Die letzte Nachricht muss eine Frage sein.");

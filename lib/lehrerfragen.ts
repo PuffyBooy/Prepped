@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, gt, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { lehrerFrage, user } from "@/lib/db/schema";
 import { faecherLesen } from "@/lib/inhalte";
@@ -20,6 +20,7 @@ export type LehrerFrage = {
   themaTitel: string | null;
   text: string;
   status: "offen" | "geklaert";
+  kursId: number | null;
   erstelltAm: Date;
   geklaertAm: Date | null;
   vonMir: boolean;
@@ -44,17 +45,30 @@ export async function fragenHeuteGestellt(userId: string) {
   return z?.n ?? 0;
 }
 
-export async function fragenAnlegen(userId: string, ziel: { fach: string | null; thema: string | null }, text: string) {
-  const [neu] = await db.insert(lehrerFrage).values({ userId, fach: ziel.fach, thema: ziel.thema, text }).returning({ id: lehrerFrage.id });
+export async function fragenAnlegen(userId: string, ziel: { fach: string | null; thema: string | null }, text: string, kursId: number | null = null) {
+  const [neu] = await db.insert(lehrerFrage).values({ userId, fach: ziel.fach, thema: ziel.thema, text, kursId }).returning({ id: lehrerFrage.id });
   return neu.id;
 }
 
 /** Alle Fragen: offene zuerst (älteste oben, so wie sie gesammelt wurden), dann geklärte. */
-export async function lehrerFragenLesen(ichId: string, { mitAutor = false } = {}): Promise<LehrerFrage[]> {
+export async function lehrerFragenLesen(
+  ichId: string,
+  { mitAutor = false, kursIds = null, nurKurse = false }: { mitAutor?: boolean; kursIds?: number[] | null; nurKurse?: boolean } = {},
+): Promise<LehrerFrage[]> {
+  // wie bei den Wünschen: kursIds = null → alle; sonst Fragen dieser Kurse, allgemeine und eigene
+  const filter =
+    kursIds === null
+      ? undefined
+      : nurKurse
+        ? kursIds.length
+          ? inArray(lehrerFrage.kursId, kursIds)
+          : sql`false`
+        : or(isNull(lehrerFrage.kursId), eq(lehrerFrage.userId, ichId), ...(kursIds.length ? [inArray(lehrerFrage.kursId, kursIds)] : []));
   const zeilen = await db
     .select({ f: lehrerFrage, autor: sql<string | null>`coalesce(${user.displayUsername}, ${user.username}, ${user.name})` })
     .from(lehrerFrage)
     .leftJoin(user, eq(user.id, lehrerFrage.userId))
+    .where(filter)
     .orderBy(lehrerFrage.status, desc(sql`coalesce(${lehrerFrage.geklaertAm}, 'epoch')`), lehrerFrage.erstelltAm);
   const faecher = await faecherLesen({ auchUnsichtbare: true });
   return zeilen.map(({ f, autor }) => {
@@ -68,6 +82,7 @@ export async function lehrerFragenLesen(ichId: string, { mitAutor = false } = {}
       themaTitel: f.thema ? (thema?.titel ?? f.thema) : null,
       text: f.text,
       status: f.status === "geklaert" ? "geklaert" : "offen",
+      kursId: f.kursId,
       erstelltAm: f.erstelltAm,
       geklaertAm: f.geklaertAm,
       vonMir: f.userId === ichId,
@@ -76,8 +91,8 @@ export async function lehrerFragenLesen(ichId: string, { mitAutor = false } = {}
   });
 }
 
-/** Wem gehört die Frage? (für „geklärt“ und „löschen“: nur die Person selbst oder der Admin) */
+/** Wem gehört die Frage und zu welchem Kurs? (für „geklärt“ und „löschen“) */
 export async function frageBesitzer(id: number) {
-  const [f] = await db.select({ userId: lehrerFrage.userId }).from(lehrerFrage).where(eq(lehrerFrage.id, id));
-  return f ? f.userId : undefined;
+  const [f] = await db.select({ userId: lehrerFrage.userId, kursId: lehrerFrage.kursId }).from(lehrerFrage).where(eq(lehrerFrage.id, id));
+  return f;
 }

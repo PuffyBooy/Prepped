@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Md from "@/components/bloecke/Md";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { chatLesen } from "@/lib/chats";
@@ -37,7 +38,7 @@ export default async function ChatSeite({ params }: Props) {
         {c.nachrichten.map((n, i) => (
           <div key={i} className={`blase ${n.rolle}`}>
             {n.mitFoto && <span className="leise klein">📷 mit Foto (nicht gespeichert) · </span>}
-            {n.text}
+            {n.rolle === "assistant" ? <Md text={n.text} /> : n.text}
           </div>
         ))}
       </section>

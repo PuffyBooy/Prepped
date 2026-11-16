@@ -3,7 +3,18 @@ import { useState, useTransition } from "react";
 import { kiSpeichern, kiTesten, type Ergebnis } from "../aktionen";
 
 type Props = {
-  werte: { apiKeyVorhanden: boolean; modell: string; maxTokens: number; effort: string; modellSeiten: string; budgetLehrkraft: number };
+  werte: {
+    apiKeyVorhanden: boolean;
+    modell: string;
+    maxTokens: number;
+    effort: string;
+    modellSeiten: string;
+    budgetLehrkraft: number;
+    effortSeiten: string;
+    modellTermine: string;
+    kontextZeichen: number;
+    verlauf: number;
+  };
   modelle: { id: string; name: string; hilfe: string }[];
 };
 
@@ -69,6 +80,29 @@ export default function KiFormular({ werte, modelle }: Props) {
             <option value="high">hoch – gründlicher, langsamer</option>
           </select>
         </div>
+        <div className="feld">
+          <label htmlFor="k-kontext">Wie viel Stoff der Tutor mitliest</label>
+          <select className="eingabe" id="k-kontext" name="kontextZeichen" defaultValue={String(werte.kontextZeichen)}>
+            {[
+              [40000, "wenig – ca. 12 Seiten Stoff, am günstigsten"],
+              [160000, "normal – ca. 50 Seiten Stoff"],
+              [400000, "viel – ca. 120 Seiten Stoff"],
+              [600000, "sehr viel – ganzes Thema mit allen Übungen"],
+            ]
+              .concat([40000, 160000, 400000, 600000].includes(werte.kontextZeichen) ? [] : [[werte.kontextZeichen, `${werte.kontextZeichen} Zeichen`]])
+              .map(([w, t]) => (
+                <option key={w} value={w}>
+                  {t}
+                </option>
+              ))}
+          </select>
+          <span className="hilfe">Das ganze Thema (alle Seiten) geht als Wissen an den Tutor. Wird zwischengespeichert, kostet ab der 2. Frage wenig.</span>
+        </div>
+        <div className="feld">
+          <label htmlFor="k-verlauf">Gesprächsverlauf (Nachrichten)</label>
+          <input className="eingabe mono" id="k-verlauf" name="verlauf" type="number" min={2} max={40} defaultValue={werte.verlauf} />
+          <span className="hilfe">So viele frühere Nachrichten sieht der Tutor mit. Mehr = er erinnert sich länger.</span>
+        </div>
       </div>
       <h3>Seitenbau mit KI (Lehrkräfte)</h3>
       <p className="leise klein">
@@ -86,6 +120,25 @@ export default function KiFormular({ werte, modelle }: Props) {
               </option>
             ))}
             {!modelle.some((m) => m.id === werte.modellSeiten) && <option value={werte.modellSeiten}>{werte.modellSeiten}</option>}
+          </select>
+        </div>
+        <div className="feld">
+          <label htmlFor="k-effort-seiten">Denk-Aufwand beim Seitenbau</label>
+          <select className="eingabe" id="k-effort-seiten" name="effortSeiten" defaultValue={werte.effortSeiten}>
+            <option value="low">niedrig – schnell, günstig</option>
+            <option value="medium">mittel (empfohlen)</option>
+            <option value="high">hoch – gründlicher, teurer</option>
+          </select>
+        </div>
+        <div className="feld">
+          <label htmlFor="k-modell-termine">Modell zum Einlesen von Schularbeitsplänen</label>
+          <select className="eingabe" id="k-modell-termine" name="modellTermine" defaultValue={werte.modellTermine}>
+            <option value="">wie Seitenbau</option>
+            {modelle.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
           </select>
         </div>
         <div className="feld">

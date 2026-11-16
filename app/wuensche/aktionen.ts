@@ -5,6 +5,8 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { anKursLehrkraefte } from "@/lib/einreichungen";
+import { kursFuerFach } from "@/lib/kurse";
 import { adminBenachrichtigen } from "@/lib/mail";
 import { db } from "@/lib/db";
 import { wunsch, wunschStimme } from "@/lib/db/schema";
@@ -16,6 +18,7 @@ export type WunschErgebnis = { ok: boolean; text: string };
 function neuLaden() {
   revalidatePath("/wuensche");
   revalidatePath("/admin/wuensche");
+  revalidatePath("/unterricht/rueckmeldungen");
 }
 
 /** Neuer Wunsch aus dem Formular (Felder "text" und "fuer"). */
@@ -28,10 +31,12 @@ export async function wunschAbschicken(_vorher: WunschErgebnis | null, formular:
   if ((await wuenscheHeute(ich.id)) >= WUNSCH_MAX_PRO_TAG) {
     return { ok: false, text: `Du hast heute schon ${WUNSCH_MAX_PRO_TAG} Wünsche geschickt. Morgen geht's wieder.` };
   }
+  // Schüler: der Wunsch geht an die Lehrkräfte ihres Kurses in diesem Fach (sonst an den Admin)
+  const kursId = ich.rolle === "mitglied" ? await kursFuerFach(ich.id, ziel.fach) : null;
   await db.transaction(async (tx) => {
     const [neu] = await tx
       .insert(wunsch)
-      .values({ userId: ich.id, fach: ziel.fach, thema: ziel.thema, text: geprueft.data.text })
+      .values({ userId: ich.id, fach: ziel.fach, thema: ziel.thema, text: geprueft.data.text, kursId })
       .returning({ id: wunsch.id });
     // Der eigene Wunsch zählt als erste Stimme
     await tx.insert(wunschStimme).values({ wunschId: neu.id, userId: ich.id });
@@ -39,10 +44,19 @@ export async function wunschAbschicken(_vorher: WunschErgebnis | null, formular:
   neuLaden();
   const wo = [ziel.fach, ziel.thema].filter(Boolean).join(" / ") || "allgemein";
   after(() =>
-    adminBenachrichtigen("wunsch", `Neuer Wunsch von ${ich.benutzername}`, `${ich.benutzername} wünscht sich (${wo}):\n\n${geprueft.data.text}`, {
-      text: "Wünsche ansehen",
-      pfad: "/admin/wuensche",
-    }),
+    kursId
+      ? anKursLehrkraefte(kursId, {
+          betreff: (kurs) => `Neuer Stoff-Wunsch in ${kurs}`,
+          titel: "Neuer Stoff-Wunsch",
+          absaetze: (kurs) => [`${ich.benutzername} aus ${kurs} wünscht sich (${wo}):`, geprueft.data.text],
+          knopf: "Wünsche & Fragen ansehen",
+          pfad: "/unterricht/rueckmeldungen",
+          art: "wunsch",
+        })
+      : adminBenachrichtigen("wunsch", `Neuer Wunsch von ${ich.benutzername}`, `${ich.benutzername} wünscht sich (${wo}):\n\n${geprueft.data.text}`, {
+          text: "Wünsche ansehen",
+          pfad: "/admin/wuensche",
+        }),
   );
   return { ok: true, text: "Danke! Dein Wunsch ist angekommen." };
 }
