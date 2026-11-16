@@ -85,8 +85,7 @@ export default async function FragenSeite({ searchParams }: Props) {
       <header className="stapel" style={{ gap: 6 }}>
         <h1>Fragen für den Lehrer</h1>
         <p className="lead">
-          Etwas nicht verstanden? Schreib die Frage hier auf (oder drück im Tutor-Chat auf „Für den Lehrer merken“). In der nächsten Stunde zeigt
-          ihr die Liste her.
+          Etwas nicht verstanden? Schreib es auf – deine Lehrkraft sieht die Frage.
         </p>
       </header>
 

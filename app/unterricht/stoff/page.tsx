@@ -33,7 +33,7 @@ export default async function StoffUebersicht() {
         </Link>
         <span className="tag">Baukasten</span>
         <h1>Mein Stoff</h1>
-        <p className="lead">Themen anlegen, Material hochladen und daraus Lernseiten bauen – selbst oder mit der KI.</p>
+        <p className="lead">Themen, Material und Lernseiten – selbst gebaut oder mit KI.</p>
       </header>
 
       <nav className="sprung-nav" aria-label="Bereiche">

@@ -1,7 +1,7 @@
 import "server-only";
 import { lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { einladung, kiAuftrag, kiNutzung, schulAnfrage, seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
+import { besuch, einladung, kiAuftrag, kiNutzung, schulAnfrage, seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
 import { ANFRAGE_AUFBEWAHRUNG_MONATE } from "@/lib/anfragen";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
 import { verwaisteAbgabeDateienLoeschen } from "@/lib/abgaben";
@@ -45,6 +45,7 @@ export async function datenAufraeumen() {
   await verwaisteMaterialDateienLoeschen();
   await db.delete(kiAuftrag).where(lt(kiAuftrag.erstelltAm, sql`now() - interval '30 days'`));
   await db.delete(kiNutzung).where(lt(kiNutzung.erstelltAm, sql`now() - interval '13 months'`));
+  await db.delete(besuch).where(lt(besuch.erstelltAm, sql`now() - interval '14 months'`));
   await protokollAufraeumen();
   await erinnerungenAufraeumen();
   await backupDownloadAufraeumen();

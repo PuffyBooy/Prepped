@@ -21,14 +21,14 @@ export default async function DatenschutzSeite() {
       <header className="stapel" style={{ gap: 8 }}>
         <span className="tag">Datenschutz</span>
         <h1>Datenschutzerklärung</h1>
-        <p className="lead">Welche Daten Prepped speichert, wofür, wie lange, und welche Rechte du hast. In einfacher Sprache.</p>
+        <p className="lead">Was Prepped speichert, wofür und wie lange.</p>
         <p className="leise klein">Stand: {datumKurz(DATENSCHUTZ_STAND)}</p>
       </header>
 
       <section className="panel merke-kasten">
         <h2>Kurz gesagt</h2>
         <ul>
-          <li>Wir speichern nur, was die Lernseite zum Funktionieren braucht. Keine Werbung, kein Tracking, keine Analyse-Dienste, keine Daten an Google.</li>
+          <li>Wir speichern nur, was die Lernseite braucht. Keine Werbung, keine fremden Analyse-Dienste, keine Daten an Google. Besuche zählen wir nur, wenn du es erlaubst – und nur auf unserem Server.</li>
           <li>Dein Lernfortschritt (Lernkarten, abgehakte Punkte, Übungen) bleibt <b>nur in deinem Browser</b> und kommt nicht auf den Server.</li>
           <li>
             Wenn du den <b>KI-Tutor</b> fragst, geht deine Frage an {ki.name}.
@@ -224,30 +224,45 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel">
-        <h2>4. Cookies und Speicher im Browser</h2>
-        <p>Prepped verwendet nur Cookies, die für die Seite technisch nötig sind. Dafür braucht es keine Einwilligung (§ 165 Abs. 3 TKG 2021):</p>
+        <h2 id="cookies">4. Cookies und Speicher im Browser</h2>
+        <p>
+          <b>Immer</b> (technisch nötig, ohne Einwilligung nach § 165 Abs. 3 TKG 2021):
+        </p>
         <ul>
           <li>
-            <b>Sitzungs-Cookie</b> (<span className="mono">better-auth.session_token</span>): hält dich eingeloggt, höchstens 30 Tage.
+            <span className="mono">better-auth.session_token</span> – hält dich eingeloggt, höchstens 30 Tage.
           </li>
           <li>
-            <b>Farbmodus</b> (<span className="mono">farbmodus</span>): merkt sich hell/dunkel, falls du es umstellst.
+            <span className="mono">farbmodus</span> – hell oder dunkel, falls du es umstellst.
           </li>
           <li>
-            Nur beim Admin, während „Als Nutzer ansehen“ (höchstens 30 Minuten): <span className="mono">better-auth.admin_session</span> (die eigene
-            Admin-Sitzung, damit er zurückkommt) und <span className="mono">prepped_ansicht</span> (sperrt dabei alle Änderungen).
+            <span className="mono">prepped_cookies</span> – deine Auswahl im Cookie-Banner, 12 Monate.
+          </li>
+          <li>
+            Nur beim Admin während „Als Nutzer ansehen“ (höchstens 30 Minuten): <span className="mono">better-auth.admin_session</span> und{" "}
+            <span className="mono">prepped_ansicht</span>.
           </li>
         </ul>
         <p>
-          Deshalb gibt es bei Prepped <b>keinen Cookie-Banner</b>: Er ist nur nötig, wenn eine Seite Cookies setzt, die nicht unbedingt gebraucht
-          werden (z. B. für Werbung oder Statistik). Im Browser gespeichert werden außerdem (localStorage): der Fortschritt deiner Checkliste, dein
-          Merkzettel, die Größe des Tutor-Fensters und Einstellungen der Lernseiten.
+          <b>Nur mit deiner Einwilligung</b> (Cookie-Banner; ändern jederzeit über „Cookies“ unten auf jeder Seite):
         </p>
+        <ul>
+          <li>
+            <b>Statistik:</b> Wir zählen, welche Seiten wie oft besucht werden und von welcher Website jemand kommt. Dafür setzen wir{" "}
+            <span className="mono">prepped_besucher</span> (eine Zufallszahl, 12 Monate). Gespeichert werden Seite, Tag, Gerätetyp (Handy/Computer)
+            und die vorherige Website – keine IP-Adresse, kein Name. Alles bleibt auf unserem Server und wird nach 14 Monaten gelöscht.
+            Rechtsgrundlage: Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).
+          </li>
+          <li>
+            <b>Schneller laden:</b> Ein Service Worker speichert Schriften, Formel-Dateien und Programmteile auf deinem Gerät, damit Seiten schneller
+            laden. Es werden keine Daten an uns geschickt. Ziehst du die Einwilligung zurück, wird der Speicher gelöscht.
+          </li>
+        </ul>
         <p>
-          Dein Lernfortschritt, Merkzettel und Einstellungen der Lernseiten liegen im <b>Speicher deines Browsers</b> (localStorage) und werden
-          nicht an uns geschickt. Du löschst sie, indem du die Website-Daten im Browser löschst.
+          Außerdem im Speicher deines Browsers (localStorage), nur bei dir und nicht an uns geschickt: Fortschritt der Checkliste, Merkzettel, die Größe
+          des Tutor-Fensters und Einstellungen der Lernseiten. Du löschst sie, indem du die Website-Daten im Browser löschst.
         </p>
-        <p>Es gibt keine Werbe-, Statistik- oder Tracking-Cookies und keine eingebundenen Dienste von Dritten. Schriften und Formeln kommen von unserem eigenen Server.</p>
+        <p>Es gibt keine Werbe-Cookies und keine eingebundenen Dienste von Dritten. Schriften und Formeln kommen von unserem eigenen Server.</p>
         <p>
           <b>Vorlesen:</b> Die Funktion „Vorlesen“ nutzt die Sprachausgabe deines Geräts bzw. Browsers. Der Text wird dabei nicht an uns oder an
           einen anderen Dienst geschickt (manche Browser verwenden dafür eigene Online-Stimmen ihres Herstellers).

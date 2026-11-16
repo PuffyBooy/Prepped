@@ -1,17 +1,23 @@
 "use client";
 import Link from "next/link";
-import { useActionState } from "react";
-import { anfrageSenden } from "./anfrage/aktionen";
+import { useState, useTransition } from "react";
+import { anfrageSenden, type AnfrageErgebnis } from "./anfrage/aktionen";
 
 const ROLLEN = ["Lehrkraft", "Schulleitung", "Administration/IT", "Schülerin/Schüler", "Eltern", "Sonstiges"];
 
-/** Formular „Als Schule anfragen“ auf der öffentlichen Startseite. */
+/** Anfrage-Formular auf der Startseite. Geht sofort per Mail an uns, die Person bekommt eine Bestätigung. */
 export default function AnfrageFormular() {
-  const [ergebnis, aktion, laeuft] = useActionState(anfrageSenden, null);
+  // kein <form action>: das würde bei einer Fehlermeldung alles Eingetippte löschen
+  const [ergebnis, setErgebnis] = useState<AnfrageErgebnis>(null);
+  const [laeuft, senden] = useTransition();
 
   if (ergebnis?.ok) {
     return (
       <div className="lp-formular lp-danke" role="status">
+        <svg className="lp-danke-haken" viewBox="0 0 52 52" aria-hidden>
+          <circle cx="26" cy="26" r="24" />
+          <path d="M15 27l7 7 15-16" />
+        </svg>
         <b>Angekommen.</b>
         <p>{ergebnis.text}</p>
       </div>
@@ -19,18 +25,25 @@ export default function AnfrageFormular() {
   }
 
   return (
-    <form className="lp-formular" action={aktion}>
+    <form
+      className="lp-formular"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const daten = new FormData(e.currentTarget);
+        senden(async () => setErgebnis(await anfrageSenden(null, daten)));
+      }}
+    >
       <div className="lp-felder">
         <div className="feld">
           <label htmlFor="anfrage-schule">Schule *</label>
-          <input className="eingabe" id="anfrage-schule" name="schule" required maxLength={160} placeholder="z. B. BG/BRG Musterstadt" />
+          <input className="eingabe" id="anfrage-schule" name="schule" required maxLength={160} placeholder="BG/BRG Musterstadt" />
         </div>
         <div className="feld">
           <label htmlFor="anfrage-ort">Ort</label>
-          <input className="eingabe" id="anfrage-ort" name="ort" maxLength={120} placeholder="z. B. Wien" />
+          <input className="eingabe" id="anfrage-ort" name="ort" maxLength={120} placeholder="Wien" />
         </div>
         <div className="feld">
-          <label htmlFor="anfrage-name">Dein Name *</label>
+          <label htmlFor="anfrage-name">Name *</label>
           <input className="eingabe" id="anfrage-name" name="name" required maxLength={120} autoComplete="name" />
         </div>
         <div className="feld">
@@ -47,14 +60,7 @@ export default function AnfrageFormular() {
         </div>
         <div className="feld lp-breit">
           <label htmlFor="anfrage-nachricht">Nachricht</label>
-          <textarea
-            className="eingabe"
-            id="anfrage-nachricht"
-            name="nachricht"
-            rows={4}
-            maxLength={3000}
-            placeholder="Welche Klassen und Fächer? Wann steht die nächste Schularbeit an?"
-          />
+          <textarea className="eingabe" id="anfrage-nachricht" name="nachricht" rows={3} maxLength={3000} placeholder="Welche Klassen und Fächer?" />
         </div>
       </div>
       {/* Für Menschen unsichtbar – nur Bots füllen das aus */}
@@ -65,8 +71,7 @@ export default function AnfrageFormular() {
       <label className="haken klein">
         <input type="checkbox" name="datenschutz" value="ja" required />
         <span>
-          Meine Angaben werden gespeichert, um die Anfrage zu beantworten, und nach spätestens 12 Monaten gelöscht. Mehr in der{" "}
-          <Link href="/datenschutz">Datenschutzerklärung</Link>.
+          Meine Angaben werden zum Beantworten gespeichert, höchstens 12 Monate. <Link href="/datenschutz">Datenschutz</Link>
         </span>
       </label>
       {ergebnis && !ergebnis.ok && (
@@ -75,7 +80,7 @@ export default function AnfrageFormular() {
         </p>
       )}
       <button className="knopf lp-knopf" type="submit" disabled={laeuft}>
-        {laeuft ? "Wird gesendet …" : "Anfrage senden"}
+        {laeuft ? "Wird gesendet …" : "Anfrage senden →"}
       </button>
     </form>
   );

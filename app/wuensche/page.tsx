@@ -28,7 +28,7 @@ export default async function WuenscheSeite({ searchParams }: Props) {
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
         <h1>Stoff wünschen</h1>
-        <p className="lead">Fehlt dir etwas? Mehr Übungen, Lernkarten, ein neues Thema? Schreib es rein. Was sich viele wünschen, kommt zuerst dran.</p>
+        <p className="lead">Fehlt dir etwas? Schreib es rein.</p>
       </header>
 
       <section className="panel">

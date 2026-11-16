@@ -85,7 +85,7 @@ export default async function Startseite() {
         ) : (
           <section className="prep-stapel">
             <h1 className="prep-titel">Gerade steht keine Prüfung an.</h1>
-            <p className="lead">Zeit, in Ruhe zu wiederholen. Alle Fächer findest du rechts.</p>
+            <p className="lead">Gerade keine Prüfung. Zeit zum Wiederholen.</p>
           </section>
         )}
       </div>

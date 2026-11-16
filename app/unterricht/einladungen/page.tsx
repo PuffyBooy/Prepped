@@ -45,8 +45,7 @@ export default async function LehrkraftEinladungen() {
         </Link>
         <h1>Einladungen</h1>
         <p className="lead">
-          Lade Schüler in deine Klassen ein oder andere Lehrkräfte zu Prepped. Wer den Link öffnet, legt sich einen Account an (mit E-Mail) und ist
-          gleich in der Klasse. Schüler, die schon einen Account haben, treten mit dem Klassen-Code bei.
+          Schüler in deine Klassen, Lehrkräfte zu Prepped. Wer den Link öffnet, legt einen Account an und ist gleich dabei.
         </p>
       </header>
       <EinladungFormular klassen={[...auswahl.entries()].map(([id, name]) => ({ id, name }))} mailAn={mailAn} aktion={einladungLehrkraft} />

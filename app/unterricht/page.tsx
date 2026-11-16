@@ -34,7 +34,7 @@ export default async function UnterrichtSeite() {
       <header className="stapel" style={{ gap: 6 }}>
         <span className="tag">{ich.rolle === "admin" ? "Admin · alle Kurse" : "Lehrkraft"}</span>
         <h1>Unterricht</h1>
-        <p className="lead">Deine Kurse mit Stoff, Abgaben und Prüfungen, deine Klassen und Einladungen.</p>
+        <p className="lead">Kurse, Klassen, Stoff und Abgaben.</p>
         {ich.rolle !== "admin" && meineFaecher.length > 0 && (
           <p className="reihe klein" style={{ gap: 6 }}>
             <span className="leise">Du unterrichtest</span>

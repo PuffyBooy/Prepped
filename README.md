@@ -117,6 +117,7 @@ SacreLernen/
 | `pruefung` | Im Admin angelegte Prüfungen: Fach, Art, Titel, Datum, Themen, Notiz |
 | `wunsch`, `wunsch_stimme` | Stoff-Wünsche (Text, wofür, von wem, Status, Antwort des Admins) und die „Ich auch“-Stimmen |
 | `seitenaufruf` | Wer hat wann welches Thema geöffnet (Statistik) |
+| `besuch` | Besucherstatistik – nur mit Einwilligung im Cookie-Banner, ohne IP, 14 Monate |
 | `tutor_frage` | Eine Zeile pro KI-Frage: wer, wann, welches Thema, wie viele Tokens (für Limit und Statistik), ohne Text. |
 | `tutor_chat`, `tutor_nachricht` | Gespeicherte Tutor-Gespräche. **Nur die Person selbst sieht sie** (nicht im Admin-Bereich), löschbar, nach 6 Monaten automatisch gelöscht. Fotos werden nie gespeichert. |
 | `klasse`, `klassen_mitglied` | Klassen (Name, Schuljahr, Code) und wer darin Schüler bzw. Lehrkraft ist |

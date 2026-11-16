@@ -31,7 +31,7 @@ export default async function KurseSeite() {
       <header className="stapel" style={{ gap: 6 }}>
         <span className="tag">Kurse</span>
         <h1>Meine Kurse</h1>
-        <p className="lead">Der Stoff, die nächsten Prüfungen und die Abgaben deiner Kurse.</p>
+        <p className="lead">Stoff, Prüfungen und Abgaben.</p>
       </header>
       {kurse.length === 0 ? (
         <p className="panel leise">

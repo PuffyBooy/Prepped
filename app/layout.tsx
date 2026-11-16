@@ -1,3 +1,5 @@
+import CookieBanner from "@/components/CookieBanner";
+import { COOKIE_WAHL } from "@/lib/cookie-wahl";
 import type { Metadata, Viewport } from "next";
 import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import { cookies } from "next/headers";
@@ -42,7 +44,9 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Hell/Dunkel-Wahl aus dem Cookie, damit die Seite gleich richtig aussieht (kein Aufblitzen).
-  const thema = (await cookies()).get("farbmodus")?.value;
+  const glas = await cookies();
+  const thema = glas.get("farbmodus")?.value;
+  const cookieWahl = glas.get(COOKIE_WAHL)?.value ?? null;
   const dataTheme = thema === "light" || thema === "dark" ? thema : undefined;
 
   const nutzer = await nutzerLesen();
@@ -68,18 +72,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {nutzer && (
           <Kopfzeile
             nutzer={nutzer}
-            faecher={faecher.map((f) => ({
-              slug: f.slug,
-              name: f.name,
-              symbol: f.symbol,
-              themen: f.themen.map((t) => ({
-                slug: t.slug,
-                titel: t.titel,
-                // Nachschlage-Seite mit nur einem Bereich: gleich dorthin
-                href: t.nachschlagen && t.bereiche.length === 1 ? `/${f.slug}/${t.slug}/${t.bereiche[0].slug}` : `/${f.slug}/${t.slug}`,
-                nachschlagen: t.nachschlagen,
-              })),
-            }))}
             pruefungen={kommend.map((p) => ({
               id: p.id,
               titel: p.titel,
@@ -101,6 +93,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           children
         )}
         <Fusszeile />
+        <CookieBanner start={cookieWahl} />
       </body>
     </html>
   );

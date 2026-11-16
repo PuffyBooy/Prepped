@@ -42,8 +42,7 @@ export default async function ChatsSeite() {
       <header className="stapel" style={{ gap: 6 }}>
         <h1>Meine Tutor-Chats</h1>
         <p className="lead">
-          Deine Gespräche mit dem KI-Tutor. Nur du siehst sie, auch der Admin nicht. Nach {chatTage} Tagen ohne
-          neue Nachricht werden sie automatisch gelöscht. Fotos werden nie gespeichert.
+          Nur du siehst sie. Nach {chatTage} Tagen ohne neue Nachricht werden sie gelöscht.
         </p>
       </header>
 

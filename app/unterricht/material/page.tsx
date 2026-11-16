@@ -24,7 +24,7 @@ export default async function MaterialSeite() {
           ← Mein Stoff
         </Link>
         <h1>Material-Bibliothek</h1>
-        <p className="lead">Alle deine Unterlagen: PDFs, Fotos, Word, PowerPoint, GoodNotes, Videos und Video-Links. Ordne sie Themen zu, dann kannst du sie dort verwenden.</p>
+        <p className="lead">Deine Unterlagen, Videos und Links.</p>
       </header>
       <section className="panel stapel">
         <h2>Hochladen</h2>

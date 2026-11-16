@@ -91,6 +91,15 @@ die Vorschläge gelten:
   Bilder, die in .goodnotes-Dateien eingebettet sind.
 - Auf Eis: mehrere Schulen (Idee 15) – Bauplan steht, wird später umgesetzt.
 
+## Block 8 – Startseite, Demo, Navigation, Cookies ✅ (gebaut)
+- Navigation: nur das Wichtigste oben. Schüler: Heute · Kurse · Abgaben · Prüfungen; Lehrkräfte: Heute · Unterricht ·
+  Prüfungen (· Admin). Der Rest im kleinen Menü „Mehr“. Das Fächer-Menü ist weg (Fächer stecken in Kurse/Unterricht).
+- Startseite neu („Prepped. Be prepared.“) mit Animationen, Anfrage mit Eingangsbestätigung per Mail.
+- Demo-Seite `/demo`: Lade-Intro und eine Scroll-Geschichte in acht Schritten (ohne Login).
+- Cookie-Banner mit Einwilligung: Statistik (eigene Besucherzählung, ohne IP, Admin → Übersicht) und „Schneller laden“
+  (Service Worker `public/sw.js`). „Nur nötige“ gleich groß wie „Alle erlauben“, jederzeit änderbar (Fußzeile „Cookies“).
+- Leichte Animationen überall (aus bei „weniger Bewegung“), kürzere Texte.
+
 ## Etappe 2 – Navigation neu (älterer Plan, jetzt Block 5)
 - Obere Leiste: Heute · Meine Fächer (Kurse) · Abgaben · Prüfungen · Tutor; für Lehrkräfte „Unterricht“, für den Admin „Admin“.
 - Kurs-Seiten mit Unterleiste (Stoff · Abgaben · Prüfungen · Fragen), am Handy Leiste unten.

@@ -849,3 +849,24 @@ export const kursMitteilung = pgTable(
 );
 
 export const authSchema = { user, session, account, verification, rateLimit };
+
+/**
+ * Besucherstatistik – nur mit Einwilligung („Statistik“ im Cookie-Banner).
+ * Keine IP-Adresse; „besucher“ ist eine Zufallszahl aus dem Cookie prepped_besucher.
+ * Wird nach 14 Monaten gelöscht (lib/aufraeumen.ts).
+ */
+export const besuch = pgTable(
+  "besuch",
+  {
+    id: serial("id").primaryKey(),
+    tag: text("tag").notNull(),
+    pfad: text("pfad").notNull(),
+    besucher: text("besucher").notNull(),
+    neu: boolean("neu").notNull().default(false),
+    quelle: text("quelle").notNull().default(""),
+    geraet: text("geraet").notNull().default(""),
+    angemeldet: boolean("angemeldet").notNull().default(false),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("besuch_tag_idx").on(t.tag)],
+);

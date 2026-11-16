@@ -9,17 +9,10 @@ import UntenLeiste from "@/components/nav/UntenLeiste";
 import type { AktuellerNutzer } from "@/lib/session";
 import Logo from "@/components/Logo";
 
-export type NavFach = {
-  slug: string;
-  name: string;
-  symbol: string | null;
-  themen: { slug: string; titel: string; href: string; nachschlagen: boolean }[];
-};
 export type NavPruefung = { id: string; titel: string; artKurz: string; fachName: string; datumKurz: string };
 
 type Props = {
   nutzer: AktuellerNutzer;
-  faecher: NavFach[];
   pruefungen: NavPruefung[];
   farbmodus: "light" | "dark" | "auto";
   /** offene Aufgabenblätter (Zahl in der Leiste) */
@@ -50,41 +43,38 @@ function PruefungenListe({ pruefungen }: { pruefungen: NavPruefung[] }) {
   );
 }
 
-/** Fächer mit ihren Themen (in der Reihenfolge, in der sie drankommen) */
-function FaecherListe({ faecher }: { faecher: NavFach[] }) {
-  return (
-    <>
-      {faecher.length === 0 && <span className="menue-titel">Noch keine Fächer</span>}
-      {faecher.map((f) => (
-        <div key={f.slug} className="menue-gruppe">
-          <Link href={`/${f.slug}`} className="menue-fach">
-            {f.symbol ? `${f.symbol}  ` : ""}
-            {f.name}
-          </Link>
-          {/* Nachschlage-Seiten (Formelsammlung) zuerst, dann die Themen nach Datum */}
-          {[...f.themen.filter((t) => t.nachschlagen), ...f.themen.filter((t) => !t.nachschlagen)].map((t) => (
-            <Link key={t.slug} href={t.href} className="menue-thema">
-              {t.nachschlagen ? `📐 ${t.titel}` : t.titel}
-            </Link>
-          ))}
-        </div>
-      ))}
-    </>
-  );
+/** Was es sonst noch gibt (kleines Menü „Mehr“ bzw. am Handy das Blatt „Mehr“) */
+export function mehrLinks(rolle: AktuellerNutzer["rolle"]) {
+  if (rolle === "mitglied")
+    return [
+      { href: "/merkzettel", text: "⭐ Merkzettel" },
+      { href: "/chats", text: "💬 Tutor-Chats" },
+      { href: "/wuensche", text: "💡 Stoff wünschen" },
+      { href: "/fragen", text: "🙋 Frage an die Lehrkraft" },
+      { href: "/mitschriften", text: "📤 Mitschrift hochladen" },
+    ];
+  return [
+    { href: "/unterricht/stoff", text: "🧱 Stoff & Seiten" },
+    { href: "/unterricht/termine", text: "📅 Termine" },
+    { href: "/unterricht/einreichungen", text: "📥 Einreichungen" },
+    { href: "/unterricht/rueckmeldungen", text: "💡 Wünsche & Fragen" },
+    { href: "/unterricht/einladungen", text: "✉️ Einladungen" },
+    { href: "/merkzettel", text: "⭐ Merkzettel" },
+    { href: "/chats", text: "💬 Tutor-Chats" },
+  ];
 }
 
-/** Was es sonst noch gibt (Menü „Mehr“ bzw. am Handy im Blatt „Mehr“) */
-export function mehrLinks(rolle: AktuellerNutzer["rolle"]) {
-  return [
-    ...(rolle !== "mitglied" ? [{ href: "/unterricht", text: "🏫 Unterricht" }] : []),
-    ...(rolle === "admin" ? [{ href: "/admin", text: "⚙️ Admin" }] : []),
-    { href: "/wuensche", text: "💡 Stoff wünschen" },
-    { href: "/fragen", text: "🧑‍🏫 Fragen für den Lehrer" },
-    { href: "/mitschriften", text: "📤 Mitschrift hochladen" },
-    { href: "/merkzettel", text: "⭐ Merkzettel" },
-    { href: "/chats", text: "💬 Meine Tutor-Chats" },
-    { href: "/konto", text: "👤 Mein Konto" },
-  ];
+/** Die wichtigsten Ziele – Schüler: Kurse und Abgaben; Lehrkräfte: Unterricht (dort ist alles drin) */
+export function hauptZiele(rolle: AktuellerNutzer["rolle"], offeneAbgaben: number) {
+  const ziele: { href: string; text: string; symbol: string; zahl?: number }[] = [{ href: "/", text: "Heute", symbol: "☀️" }];
+  if (rolle === "mitglied") {
+    ziele.push({ href: "/kurse", text: "Kurse", symbol: "📚" }, { href: "/abgaben", text: "Abgaben", symbol: "✅", zahl: offeneAbgaben });
+  } else {
+    ziele.push({ href: "/unterricht", text: "Unterricht", symbol: "🏫" });
+  }
+  ziele.push({ href: "/pruefungen", text: "Prüfungen", symbol: "📅" });
+  if (rolle === "admin") ziele.push({ href: "/admin", text: "Admin", symbol: "⚙️" });
+  return ziele;
 }
 
 /** Personen-Symbol: wird am Handy statt des Benutzernamens angezeigt (Platz sparen). */
@@ -98,13 +88,14 @@ function PersonSymbol() {
 }
 
 /**
- * Die Leiste ganz oben.
- * Breit: Logo · Heute · Kurse · Abgaben · Prüfungen ▾ · Fächer ▾ · Unterricht · Admin · Mehr ▾ · Suche (Strg+K) · Hell/Dunkel · Konto ▾
- * Handy: Logo · Suche · Hell/Dunkel · Konto ▾ – und unten eine Leiste: Heute · Kurse · Abgaben · Prüfungen · Mehr
+ * Die Leiste ganz oben – nur das Wichtigste, der Rest steckt im kleinen Menü „Mehr“.
+ * Schüler:     Heute · Kurse · Abgaben · Prüfungen ▾ · Mehr ▾
+ * Lehrkräfte:  Heute · Unterricht · Prüfungen ▾ (· Admin) · Mehr ▾
+ * Handy: oben Logo · Suche · Hell/Dunkel · Konto, unten dieselben Ziele als Leiste.
  */
-export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus, offeneAbgaben, befehle }: Props) {
-  const lehrkraft = nutzer.rolle === "admin" || nutzer.rolle === "lehrkraft";
-  const mehr = mehrLinks(nutzer.rolle).filter((m) => !["/unterricht", "/admin"].includes(m.href) || !lehrkraft);
+export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, befehle }: Props) {
+  const ziele = hauptZiele(nutzer.rolle, offeneAbgaben);
+  const mehr = mehrLinks(nutzer.rolle);
   return (
     <>
       <header className="kopf">
@@ -114,31 +105,25 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus, offe
           </Link>
 
           <nav className="kopf-nav nav-breit" aria-label="Hauptmenü">
-            <NavLink href="/">Heute</NavLink>
-            <NavLink href="/kurse">Kurse</NavLink>
-            <NavLink href="/abgaben">
-              Abgaben
-              {offeneAbgaben > 0 && (
-                <b className="zaehler" title={`${offeneAbgaben} offen`}>
-                  {offeneAbgaben}
-                </b>
-              )}
-            </NavLink>
-            <Menue titel="Prüfungen">
-              <div className="menue-liste breit">
-                <PruefungenListe pruefungen={pruefungen} />
-              </div>
-            </Menue>
-            <Menue titel="Fächer">
-              <div className="menue-liste breit">
-                <Link href="/">Alle Fächer</Link>
-                <div className="menue-trenner" />
-                <FaecherListe faecher={faecher} />
-              </div>
-            </Menue>
-            {lehrkraft && <NavLink href="/unterricht">Unterricht</NavLink>}
-            {nutzer.rolle === "admin" && <NavLink href="/admin">Admin</NavLink>}
-            <Menue titel="Mehr">
+            {ziele.map((z) =>
+              z.href === "/pruefungen" ? (
+                <Menue key={z.href} titel="Prüfungen">
+                  <div className="menue-liste breit">
+                    <PruefungenListe pruefungen={pruefungen} />
+                  </div>
+                </Menue>
+              ) : (
+                <NavLink key={z.href} href={z.href}>
+                  {z.text}
+                  {z.zahl ? (
+                    <b className="zaehler" title={`${z.zahl} offen`}>
+                      {z.zahl}
+                    </b>
+                  ) : null}
+                </NavLink>
+              ),
+            )}
+            <Menue titel="Mehr" klein>
               <div className="menue-liste">
                 {mehr.map((m) => (
                   <Link key={m.href} href={m.href}>
@@ -173,9 +158,7 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus, offe
               <span className="menue-titel">
                 {nutzer.benutzername} · {nutzer.rolle === "admin" ? "Admin" : nutzer.rolle === "lehrkraft" ? "Lehrkraft" : "Schüler:in"}
               </span>
-              <Link href="/merkzettel">⭐ Merkzettel</Link>
-              <Link href="/chats">💬 Meine Tutor-Chats</Link>
-              <Link href="/konto">⚙️ Konto &amp; Darstellung</Link>
+              <Link href="/konto">👤 Konto &amp; Darstellung</Link>
               <div className="menue-trenner" />
               <Abmelden />
             </div>
@@ -183,7 +166,7 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus, offe
         </div>
       </header>
       <div className="nav-schmal-block">
-        <UntenLeiste offeneAbgaben={offeneAbgaben} faecher={faecher.map((f) => ({ slug: f.slug, name: f.name, symbol: f.symbol }))} mehr={mehrLinks(nutzer.rolle)} />
+        <UntenLeiste ziele={ziele.filter((z) => z.href !== "/admin")} mehr={nutzer.rolle === "admin" ? [{ href: "/admin", text: "⚙️ Admin" }, ...mehr] : mehr} />
       </div>
       <Befehle eintraege={befehle} />
     </>
