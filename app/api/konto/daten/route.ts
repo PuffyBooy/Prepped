@@ -6,6 +6,7 @@ import { nutzerLesen } from "@/lib/session";
 
 export async function GET() {
   const nutzer = await nutzerLesen();
+  if (nutzer?.ansichtVon) return new Response("Beim „Als Nutzer ansehen“ nicht möglich.", { status: 403 });
   if (!nutzer) return new Response("Nicht eingeloggt", { status: 401 });
   const daten = await meineDatenSammeln(nutzer.id);
   const datum = new Date().toISOString().slice(0, 10);

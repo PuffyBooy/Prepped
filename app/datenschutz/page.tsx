@@ -177,7 +177,8 @@ export default async function DatenschutzSeite() {
           Wer was sieht: Deine Tutor-Gespräche siehst nur du, auch der Admin nicht. Der Admin sieht Benutzernamen, Login-Zeitpunkte, die Zahl der
           Seitenaufrufe und Tutor-Fragen, Wünsche, Fragen an die Lehrkraft und hochgeladene Mitschriften. Deine Lehrkraft sieht in ihren
           Klassen deinen Benutzernamen, den letzten Login und deine Abgaben, Fragen und Kommentare zu ihren Aufgabenblättern sowie Mitschriften,
-          die du an ihren Kurs schickst, aber nicht deine Tutor-Gespräche.
+          die du an ihren Kurs schickst, aber nicht deine Tutor-Gespräche. Zur Hilfe bei Problemen kann der Admin Prepped kurz „so sehen wie du“
+          (nur ansehen, nichts ändern, höchstens 30 Minuten); das wird protokolliert. Deine Tutor-Gespräche sieht er dabei nicht.
         </p>
       </section>
 

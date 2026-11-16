@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 
 const SEITEN = [
   { href: "/admin", name: "Übersicht" },
+  { href: "/admin/system", name: "System" },
   { href: "/admin/nutzer", name: "Nutzer" },
   { href: "/admin/einladungen", name: "Einladungen" },
   { href: "/admin/stoff", name: "Stoff" },

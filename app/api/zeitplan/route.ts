@@ -5,6 +5,7 @@
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
+import { taktMerken } from "@/lib/system";
 
 export const dynamic = "force-dynamic";
 
@@ -19,5 +20,6 @@ export async function GET(anfrage: Request) {
     return new Response("Nicht erlaubt", { status: 403 });
   }
   aufraeumenWennFaellig();
+  await taktMerken().catch(() => {});
   return new Response("ok");
 }

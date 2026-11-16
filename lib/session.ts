@@ -20,7 +20,15 @@ export type AktuellerNutzer = {
   /** echte E-Mail-Adresse oder null (ältere Accounts hatten nur eine Platzhalter-Adresse) */
   email: string | null;
   emailBestaetigt: boolean;
+  /** „Als Nutzer ansehen“: id des Admins, der gerade als diese Person schaut (nur lesen), sonst null */
+  ansichtVon: string | null;
 };
+
+export class NurAnsehenFehler extends Error {
+  constructor() {
+    super("Du siehst die Seite nur an (als andere Person). Ändern geht hier nicht – zuerst „Zurück zum Admin“.");
+  }
+}
 
 /** Liefert den eingeloggten Nutzer oder null. (cache = pro Anfrage nur einmal nachschauen) */
 export const nutzerLesen = cache(async (): Promise<AktuellerNutzer | null> => {
@@ -28,12 +36,16 @@ export const nutzerLesen = cache(async (): Promise<AktuellerNutzer | null> => {
   if (!sitzung) return null;
   const u = sitzung.user;
   if (u.banned) return null;
+  const ansichtVon = (sitzung.session as { impersonatedBy?: string | null }).impersonatedBy ?? null;
+  // Server-Funktionen (Formulare, Knöpfe) ändern etwas – beim Ansehen als andere Person gesperrt
+  if (ansichtVon && (await headers()).has("next-action")) throw new NurAnsehenFehler();
   return {
     id: u.id,
     benutzername: u.displayUsername || u.username || u.name,
     rolle: u.role === "admin" || u.role === "lehrkraft" ? u.role : "mitglied",
     email: istPlatzhalterEmail(u.email) ? null : u.email,
     emailBestaetigt: Boolean(u.emailVerified),
+    ansichtVon,
   };
 });
 

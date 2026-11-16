@@ -12,9 +12,17 @@
 #   Derselbe kaputte Stand wird nicht alle 2 Minuten neu versucht,
 #   erst der nächste Push auf GitHub wieder.
 #
+# Bei jedem Lauf kümmert sich scripts/server-pflege.sh außerdem um Backups
+# (jede Nacht und auf Knopfdruck im Admin) und meldet den Zustand des Servers
+# an die Seite Admin → System.
+#
 # Was passiert ist, siehst du mit:  journalctl -u prepped-update -n 50
 # =====================================================================
 set -euo pipefail
+
+# Alles steht in einer Funktion: deploy.sh holt neuen Code und ersetzt dabei auch diese Datei.
+# So hat bash das ganze Skript schon gelesen, bevor es sich ändert.
+main() {
 
 PROJEKT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJEKT"
@@ -25,6 +33,9 @@ FEHLER_DATEI="$PROJEKT/.auto-update-fehlgeschlagen"
 # Läuft gerade schon ein Update (z. B. ein langer Build)? Dann diesmal nichts tun.
 exec 9>"$PROJEKT/.auto-update.lock"
 flock -n 9 || exit 0
+
+# Backups und Zustand des Servers (Fehler dabei stoppen das Update nicht)
+bash scripts/server-pflege.sh || true
 
 AKTUELL="$(git rev-parse --abbrev-ref HEAD)"
 if [[ "$AKTUELL" != "$ZWEIG" ]]; then
@@ -55,3 +66,6 @@ else
   echo "Von Hand nachsehen:  cd $PROJEKT && bash scripts/deploy.sh"
   exit 1
 fi
+}
+
+main "$@"; exit $?

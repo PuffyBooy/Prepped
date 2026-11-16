@@ -7,11 +7,21 @@ import { nutzerPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
 import ChatLoeschen from "./ChatLoeschen";
 
+/** Beim „Als Nutzer ansehen“ bleiben Tutor-Gespräche privat */
+function PrivatHinweis() {
+  return (
+    <main className="seite" style={{ maxWidth: 560 }}>
+      <p className="panel">🔒 Tutor-Chats sind privat – auch beim „Als Nutzer ansehen“ nicht sichtbar.</p>
+    </main>
+  );
+}
+
 export const metadata: Metadata = { title: "Meine Tutor-Chats" };
 
 /** Alle eigenen Tutor-Gespräche, nach Thema gruppiert. Nur die eigene Person sieht sie. */
 export default async function ChatsSeite() {
   const ich = await nutzerPflicht();
+  if (ich.ansichtVon) return <PrivatHinweis />;
   const [chats, faecher, chatTage] = await Promise.all([chatsLesen(ich.id, { max: 200 }), faecherLesen({ auchUnsichtbare: true }), chatAufbewahrungLesen()]);
 
   const name = (bereich: string) => {

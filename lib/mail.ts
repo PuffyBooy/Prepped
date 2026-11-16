@@ -275,3 +275,10 @@ export async function adminBenachrichtigen(ereignis: Ereignis, betreff: string, 
     console.error("[mail] Benachrichtigung fehlgeschlagen:", err);
   }
 }
+
+/** Funktionstest: Verbindung und Anmeldung beim Mailserver prüfen, ohne eine Mail zu schicken */
+export async function mailVerbindungTesten() {
+  const { konfig, passwort } = await mitPasswort();
+  if (!konfig.host || !konfig.absender) throw new Error("Kein Mailserver eingetragen.");
+  await transport(konfig, passwort).verify();
+}

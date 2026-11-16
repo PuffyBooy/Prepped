@@ -61,6 +61,12 @@ die Vorschläge gelten:
   Admin bei fehlendem Stoff; Schalter im Admin, Abbestellen im Konto; Takt im Server alle 5 Minuten.
 - Offen für später: direkte WebUntis-Anbindung (braucht Zugang der Schule), Kalender-Abo (iCal) für Handys.
 
+## Block 4 – Admin-Kommandozentrale ✅ (gebaut)
+- Admin → System: Zustand (Ampeln), Funktionstest, Backups (automatisch nachts über das Auto-Update, „Backup jetzt“),
+  KI-Kosten pro Monat und Person, Leistung, Hinweis-Banner.
+- „Als Nutzer ansehen“: nur lesen (Proxy + Server-Funktionen gesperrt), 30 Minuten, protokolliert.
+- Leistung: Lerninhalte aus inhalte/ im Betrieb im Speicher.
+
 ## Etappe 2 – Navigation neu
 - Obere Leiste: Heute · Meine Fächer (Kurse) · Abgaben · Prüfungen · Tutor; für Lehrkräfte „Unterricht“, für den Admin „Admin“.
 - Kurs-Seiten mit Unterleiste (Stoff · Abgaben · Prüfungen · Fragen), am Handy Leiste unten.

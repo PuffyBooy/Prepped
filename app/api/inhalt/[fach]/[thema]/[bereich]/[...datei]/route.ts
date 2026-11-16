@@ -53,7 +53,7 @@ export async function GET(
   }
 
   // Ein Seitenaufruf zählt, wenn die Haupt-Datei des Bereichs geladen wird.
-  if (datei.length === 1 && datei[0] === "index.html") {
+  if (datei.length === 1 && datei[0] === "index.html" && !nutzer.ansichtVon) {
     await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: gefunden.bereich.id });
   }
 
