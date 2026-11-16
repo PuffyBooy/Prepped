@@ -5,7 +5,8 @@
  */
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -33,6 +34,8 @@ import { kiApiKey, kiEinstellungenSpeichern, tutorEinstellungenLesen } from "@/l
 import { themaInfoSetzen } from "@/lib/kurse";
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht } from "@/lib/session";
+import { bannerSpeichern } from "@/lib/banner";
+import { backupAnfordern, funktionstest, leistungMessen } from "@/lib/system";
 import { erinnerungEinstellungenSpeichern, erinnerungenVerschicken } from "@/lib/erinnerungen";
 
 export type Ergebnis = { ok: boolean; text: string; passwort?: string };
@@ -557,4 +560,58 @@ export async function erinnerungenJetztAktion(): Promise<Ergebnis> {
       ? `Verschickt: ${r.schueler} Prüfungs- und ${r.abgaben} Abgabe-Erinnerungen an Schüler, ${r.lehrkraefte} an Lehrkräfte, ${r.admin} an dich.`
       : "Gerade ist nichts fällig (oder schon verschickt).",
   };
+}
+
+/* ---------- Als Nutzer ansehen (nur lesen) ---------- */
+
+export async function alsNutzerAnsehen(userId: string): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const [u] = await db.select({ name: user.username, rolle: user.role }).from(user).where(eq(user.id, userId));
+  if (!u) return { ok: false, text: "Diese Person gibt es nicht." };
+  if (u.rolle === "admin") return { ok: false, text: "Admins kann man nicht ansehen." };
+  try {
+    await auth.api.impersonateUser({ body: { userId }, headers: await headers() });
+  } catch (e) {
+    return { ok: false, text: `Geht nicht: ${fehlerText(e)}` };
+  }
+  // Hinweis für proxy.ts: solange gesetzt, wird alles abgelehnt, was etwas ändert
+  (await cookies()).set("prepped_ansicht", "1", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 30 * 60 });
+  await protokollieren("warnung", "konten", `Admin sieht Prepped als ${u.name} an (nur lesen, 30 Minuten)`, wer(ich));
+  redirect("/");
+}
+
+/* ---------- Banner für alle ---------- */
+
+export async function bannerSpeichernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const text = String(f.get("text") ?? "").trim().slice(0, 300);
+  const art = f.get("art") === "warnung" ? "warnung" : "info";
+  const bis = String(f.get("bis") ?? "");
+  await bannerSpeichern({ text, art, bis: /^\d{4}-\d{2}-\d{2}$/.test(bis) ? bis : null });
+  await protokollieren("info", "einstellungen", text ? `Banner gesetzt: „${text}“` : "Banner entfernt", wer(ich));
+  revalidatePath("/", "layout");
+  return { ok: true, text: text ? "Banner ist sichtbar." : "Banner entfernt." };
+}
+
+/* ---------- System ---------- */
+
+export async function funktionstestAktion() {
+  const ich = await adminPflicht();
+  const ergebnis = await funktionstest();
+  const fehler = ergebnis.filter((p) => p.ok === false);
+  await protokollieren(fehler.length ? "warnung" : "info", "system", `Funktionstest: ${fehler.length ? `${fehler.length} Fehler (${fehler.map((f) => f.name).join(", ")})` : "alles in Ordnung"}`, wer(ich));
+  return ergebnis;
+}
+
+export async function leistungAktion() {
+  await adminPflicht();
+  return leistungMessen();
+}
+
+export async function backupAnfordernAktion(): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  await backupAnfordern();
+  await protokollieren("info", "system", "Backup angefordert", wer(ich));
+  revalidatePath("/admin/system");
+  return { ok: true, text: "Angefordert. Der Server macht das Backup in den nächsten 2 Minuten (wenn das automatische Update eingerichtet ist)." };
 }

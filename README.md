@@ -376,6 +376,25 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   man im Baukasten zusätzliche Seiten bauen.
 - Läuft nginx statt Caddy davor: für Videos einmal `sudo bash scripts/nginx-upload-groesse.sh` (Upload-Grenze 210 MB).
 
+## System (Kommandozentrale)
+
+*Admin → System* (`/admin/system`):
+
+- **Zustand auf einen Blick:** Datenbank, E-Mail, KI, Takt, Speicherplatz, Server-Pflege (Version, letztes Update),
+  Backup – grün/gelb/rot. Probleme erscheinen auch unter *Admin → Übersicht → Zu tun*.
+- **Funktionstest:** Datenbank, Migrationen, Upload-Ordner, Lerninhalte, Mailserver (Anmeldung), KI-Schlüssel,
+  Takt, Backups – ohne etwas zu verschicken oder zu bezahlen.
+- **Backups:** letztes Backup, Größe, „Backup jetzt machen“ (der Server erledigt es innerhalb von 2 Minuten).
+- **KI-Kosten** pro Monat (Seiten bauen/ändern, Termine, Tutor geschätzt) und pro Person.
+- **Leistung:** Dauer typischer Abfragen, größte Tabellen. Lerninhalte aus `inhalte/` werden im Betrieb im
+  Speicher gehalten (ändern sich ja nur mit einem Deploy).
+- **Hinweis-Banner** für alle (Info/Warnung, optional mit Enddatum).
+- **Als Nutzer ansehen:** *Admin → Nutzer → 👁 Ansehen* – Prepped so sehen wie eine Lehrkraft oder ein Schüler.
+  Nur lesen (alles Ändernde ist gesperrt), endet nach 30 Minuten oder mit „Zurück zum Admin“, steht im Protokoll.
+
+Was nur der Server selbst weiß (Version, Festplatte, RAM, Backups), meldet `scripts/server-pflege.sh` alle 2 Minuten
+– es läuft mit dem automatischen Update mit.
+
 ## Termine und Erinnerungen
 
 - *Unterricht → Termine* (`/unterricht/termine`): alle kommenden Prüfungen der eigenen Kurse mit dem Stand des Stoffs.
@@ -463,7 +482,12 @@ Das speichert die Datenbank (Accounts, Einstellungen, Statistik, Wünsche, Chats
 Backups, die älter als 14 Tage sind, werden dabei automatisch gelöscht. Die Lerninhalte
 brauchen kein Backup, die liegen ja im Git.
 
-**Täglich automatisch um 3 Uhr nachts (cron):**
+**Automatisch jede Nacht – ohne cron:** Ist das automatische Update eingerichtet
+(`sudo bash scripts/auto-update-einrichten.sh`), macht der Server jede Nacht zwischen 2 und 5 Uhr
+ein Backup (`scripts/server-pflege.sh`). Ob es geklappt hat, siehst du unter **Admin → System**; dort
+gibt es auch „Backup jetzt machen“. Ein cron-Eintrag ist dann nicht nötig.
+
+**Alternativ täglich um 3 Uhr nachts (cron):**
 
 1. `crontab -e` eingeben. Beim ersten Mal fragt es nach einem Editor: `1` für nano.
 2. Ganz unten diese Zeile einfügen (`deinname` durch deinen Benutzernamen ersetzen):

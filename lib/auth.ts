@@ -163,6 +163,8 @@ export const auth = betterAuth({
       create: {
         // Jede neue Session = ein Login. Wir merken uns den Zeitpunkt für die Nutzerliste.
         after: async (neueSession) => {
+          // „Als Nutzer ansehen“ ist kein Login dieser Person (wird beim Admin protokolliert)
+          if ((neueSession as { impersonatedBy?: string | null }).impersonatedBy) return;
           const [u] = await db.update(user).set({ lastLoginAt: new Date() }).where(eq(user.id, neueSession.userId)).returning({ name: user.username });
           await protokollieren("info", "anmeldung", `${u?.name ?? "?"} angemeldet`, { id: neueSession.userId, name: u?.name ?? "" });
         },
@@ -181,6 +183,8 @@ export const auth = betterAuth({
       adminRoles: ["admin"],
       roles: { admin: adminAc, lehrkraft: userAc, mitglied: userAc },
       bannedUserMessage: "Dein Account ist gesperrt. Wende dich an den Admin.",
+      // „Als Nutzer ansehen“ endet nach 30 Minuten von selbst
+      impersonationSessionDuration: 30 * 60,
     }),
     // muss das letzte Plugin sein: setzt Cookies auch aus Server-Funktionen
     nextCookies(),

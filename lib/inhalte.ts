@@ -124,21 +124,46 @@ type Optionen = {
   kursIds?: Set<number> | null;
 };
 
+/**
+ * Leistung: Der Ordner inhalte/ ändert sich nur mit einem neuen Deploy (neuer Container). In Produktion merken wir
+ * uns deshalb, was schon von der Platte gelesen wurde – das spart bei jedem Seitenaufruf Dutzende Dateizugriffe.
+ */
+const DATEIEN_MERKEN = process.env.NODE_ENV === "production";
+const gemerkt = new Map<string, Promise<unknown>>();
+function merken<T>(schluessel: string, laden: () => Promise<T>): Promise<T> {
+  if (!DATEIEN_MERKEN) return laden();
+  if (!gemerkt.has(schluessel)) gemerkt.set(schluessel, laden());
+  return gemerkt.get(schluessel) as Promise<T>;
+}
+
 async function jsonLesen(datei: string): Promise<unknown | null> {
-  try {
-    return JSON.parse(await fs.readFile(datei, "utf8"));
-  } catch {
-    return null;
-  }
+  return merken(`json:${datei}`, async () => {
+    try {
+      return JSON.parse(await fs.readFile(datei, "utf8"));
+    } catch {
+      return null;
+    }
+  });
 }
 
 async function unterordner(ordner: string): Promise<string[]> {
-  try {
-    const eintraege = await fs.readdir(ordner, { withFileTypes: true });
-    return eintraege.filter((e) => e.isDirectory() && SLUG.test(e.name)).map((e) => e.name);
-  } catch {
-    return [];
-  }
+  return merken(`ordner:${ordner}`, async () => {
+    try {
+      const eintraege = await fs.readdir(ordner, { withFileTypes: true });
+      return eintraege.filter((e) => e.isDirectory() && SLUG.test(e.name)).map((e) => e.name);
+    } catch {
+      return [];
+    }
+  });
+}
+
+async function gibtEs(datei: string): Promise<boolean> {
+  return merken(`da:${datei}`, () =>
+    fs.access(datei).then(
+      () => true,
+      () => false,
+    ),
+  );
 }
 
 function ersterBuchstabeGross(text: string) {
@@ -168,11 +193,7 @@ function sichtbarkeit(id: string, ausDatei: boolean, schalter: Map<string, boole
 
 async function bereichAusOrdner(fach: string, thema: string, slug: string, schalter: Map<string, boolean>): Promise<Bereich | null> {
   const ordner = path.join(INHALTE_ORDNER, fach, thema, slug);
-  try {
-    await fs.access(path.join(ordner, "index.html"));
-  } catch {
-    return null; // ohne index.html ist es kein Bereich
-  }
+  if (!(await gibtEs(path.join(ordner, "index.html")))) return null; // ohne index.html ist es kein Bereich
   const geprueft = bereichSchema.safeParse(await jsonLesen(path.join(ordner, "meta.json")));
   if (!geprueft.success) {
     console.warn(`[inhalte] ${fach}/${thema}/${slug}/meta.json fehlt oder ist fehlerhaft:`, geprueft.error?.issues);

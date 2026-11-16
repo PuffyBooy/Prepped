@@ -6,6 +6,8 @@ import Fusszeile from "@/components/Fusszeile";
 import Kopfzeile from "@/components/Kopfzeile";
 import { faecherLesen } from "@/lib/inhalte";
 import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
+import Hinweisleisten from "@/components/Hinweisleisten";
+import { bannerLesen } from "@/lib/banner";
 import { nutzerLesen } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 import "./globals.css";
@@ -42,10 +44,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const optionen = await inhaltOptionen(nutzer);
   const [faecher, pruefungen] = nutzer ? await Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]) : [[], []];
   const kommend = aufteilen(pruefungen).kommend.slice(0, 6);
+  const banner = await bannerLesen();
 
   return (
     <html lang="de" data-theme={dataTheme} className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}>
       <body>
+        <Hinweisleisten
+          banner={banner ? { text: banner.text, art: banner.art } : null}
+          ansicht={nutzer?.ansichtVon ? { name: nutzer.benutzername, rolle: { admin: "Admin", lehrkraft: "Lehrkraft", mitglied: "Schüler:in" }[nutzer.rolle] } : null}
+        />
         {nutzer && (
           <Kopfzeile
             nutzer={nutzer}

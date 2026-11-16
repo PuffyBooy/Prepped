@@ -49,3 +49,6 @@ next-env.d.ts
 
 # Automatisches Update am Server (Sperre, zuletzt fehlgeschlagener Stand)
 /.auto-update*
+
+# Hochgeladene Dateien (Mitschriften, Material, Abgaben) – nur am Server, nie im Git
+/uploads/

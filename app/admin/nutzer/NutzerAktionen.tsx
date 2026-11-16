@@ -1,11 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { nutzerEntsperren, nutzerLoeschen, nutzerSperren, passwortZuruecksetzen, resetLinkSchicken, type Ergebnis } from "../aktionen";
+import { alsNutzerAnsehen, nutzerEntsperren, nutzerLoeschen, nutzerSperren, passwortZuruecksetzen, resetLinkSchicken, type Ergebnis } from "../aktionen";
 
-type Props = { userId: string; name: string; gesperrt: boolean; istIch: boolean; hatEmail: boolean };
+type Props = { userId: string; name: string; gesperrt: boolean; istIch: boolean; hatEmail: boolean; istAdmin: boolean };
 
-export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmail }: Props) {
+export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmail, istAdmin }: Props) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
@@ -22,6 +22,17 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
   return (
     <div className="stapel" style={{ gap: 6 }}>
       <div className="reihe" style={{ gap: 6, flexWrap: "nowrap" }}>
+        {!istAdmin && !gesperrt && (
+          <button
+            type="button"
+            className="knopf geist klein"
+            disabled={laeuft}
+            title="Prepped so sehen wie diese Person – nur lesen, 30 Minuten, wird protokolliert"
+            onClick={() => ausfuehren(() => alsNutzerAnsehen(userId), `Prepped als ${name} ansehen? Du kannst dabei nichts ändern. Zurück geht es über die Leiste oben.`)}
+          >
+            👁 Ansehen
+          </button>
+        )}
         {hatEmail && (
           <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => ausfuehren(() => resetLinkSchicken(userId), `${name} einen Link zum Passwort-Festlegen schicken?`)}>
             Passwort-Link mailen

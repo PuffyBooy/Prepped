@@ -53,7 +53,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
 
   // Seite aus dem Baukasten: direkt anzeigen (Seiten aus Dateien laufen im Rahmen über /api/inhalt)
   const seite = bereich.quelle === "seite" && bereich.seiteId ? await seiteLesen(bereich.seiteId) : null;
-  if (seite) await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
+  if (seite && !nutzer.ansichtVon) await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
   const materialien = seite ? await materialInfos(verwendeteMaterialien(seite.bloecke)) : {};
 
   return (
@@ -84,7 +84,9 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       ) : (
         <ThemenRahmen src={`/api/inhalt/${fach.slug}/${thema.slug}/${bereich.slug}/index.html`} titel={bereich.titel} />
       )}
-      <Tutor
+      {/* Tutor-Chats sind privat – beim „Als Nutzer ansehen“ gibt es keinen Tutor */}
+      {!nutzer.ansichtVon && (
+        <Tutor
         bereichId={bereich.id}
         titel={thema.titel}
         uebrigStart={Math.max(0, limit - gestellt)}
@@ -94,7 +96,8 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         einwilligung={einwilligung.erteilt}
         kiAnbieter={(await kiAnbieterLesen()).name}
         chatTage={chatTage}
-      />
+        />
+      )}
     </main>
   );
 }

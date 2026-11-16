@@ -13,6 +13,7 @@ type Props = { params: Promise<{ id: string }> };
 /** Ein gespeichertes Gespräch zum Nachlesen (nur das eigene). */
 export default async function ChatSeite({ params }: Props) {
   const ich = await nutzerPflicht();
+  if (ich.ansichtVon) notFound(); // Tutor-Chats bleiben privat, auch beim „Als Nutzer ansehen“
   const id = Number.parseInt((await params).id, 10);
   const c = Number.isInteger(id) && id > 0 ? await chatLesen(ich.id, id) : null;
   if (!c) notFound();

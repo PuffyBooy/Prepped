@@ -8,11 +8,25 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
+/** gesetzt, solange der Admin die Seite als andere Person ansieht (app/admin/aktionen.ts) */
+const ANSICHT_COOKIE = "prepped_ansicht";
+
 const OEFFENTLICH = ["/", "/login", "/registrieren", "/datenschutz", "/impressum", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen"];
 
 export function proxy(anfrage: NextRequest) {
   const { pathname } = anfrage.nextUrl;
   if (OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/")) return NextResponse.next();
+
+  // „Als Nutzer ansehen“ (Admin): nur lesen. Alles, was etwas ändert, wird abgelehnt – außer Ansicht beenden und Abmelden.
+  // (Server-Funktionen sperrt zusätzlich lib/session.ts.)
+  if (
+    anfrage.cookies.has(ANSICHT_COOKIE) &&
+    !["GET", "HEAD", "OPTIONS"].includes(anfrage.method) &&
+    pathname.startsWith("/api/") &&
+    !["/api/ansicht/beenden", "/api/auth/sign-out"].includes(pathname)
+  ) {
+    return new NextResponse("Nur ansehen: Ändern geht hier nicht.", { status: 403 });
+  }
 
   if (!getSessionCookie(anfrage)) {
     if (pathname.startsWith("/api/")) return new NextResponse("Nicht eingeloggt", { status: 401 });
