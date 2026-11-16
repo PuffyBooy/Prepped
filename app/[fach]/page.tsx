@@ -6,6 +6,7 @@ import { fachLesen, themenLesen } from "@/lib/inhalte";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
+import { inhaltOptionen } from "@/lib/zugang";
 
 type Props = { params: Promise<{ fach: string }> };
 
@@ -23,7 +24,7 @@ export default async function FachSeite({ params }: Props) {
   const { fach: fachSlug } = await params;
   const fach = await fachLesen(fachSlug);
   if (!fach) notFound();
-  const optionen = { auchUnsichtbare: nutzer.rolle === "admin" };
+  const optionen = await inhaltOptionen(nutzer);
   const alle = await themenLesen(fach.slug, optionen);
   if (alle.length === 0 && nutzer.rolle !== "admin") notFound();
   // Nachschlage-Seiten (Formelsammlung …) oben als Knöpfe, der Rest nummeriert nach Datum

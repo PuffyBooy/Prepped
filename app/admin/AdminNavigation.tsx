@@ -6,6 +6,8 @@ const SEITEN = [
   { href: "/admin", name: "Übersicht" },
   { href: "/admin/nutzer", name: "Nutzer" },
   { href: "/admin/einladungen", name: "Einladungen" },
+  { href: "/admin/stoff", name: "Stoff" },
+  { href: "/unterricht", name: "Kurse & Klassen" },
   { href: "/admin/pruefungen", name: "Prüfungen" },
   { href: "/admin/anfragen", name: "Anfragen" },
   { href: "/admin/wuensche", name: "Wünsche" },

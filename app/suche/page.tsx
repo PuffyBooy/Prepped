@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { nutzerPflicht } from "@/lib/session";
 import { suchen } from "@/lib/suche";
+import { inhaltOptionen } from "@/lib/zugang";
 
 export const metadata: Metadata = { title: "Suche" };
 
@@ -12,7 +13,7 @@ export default async function SuchSeite({ searchParams }: Props) {
   const nutzer = await nutzerPflicht();
   const rohQ = (await searchParams).q;
   const q = (Array.isArray(rohQ) ? rohQ[0] : rohQ ?? "").slice(0, 100).trim();
-  const { begriffe, treffer, textTreffer } = await suchen(q, { auchUnsichtbare: nutzer.rolle === "admin" });
+  const { begriffe, treffer, textTreffer } = await suchen(q, await inhaltOptionen(nutzer));
   const nichts = begriffe.length > 0 && treffer.length === 0 && textTreffer.length === 0;
 
   return (

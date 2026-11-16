@@ -24,11 +24,13 @@ import {
 } from "@/lib/einstellungen";
 import { faecherLesen } from "@/lib/inhalte";
 import { pruefungSchema } from "@/lib/pruefungen";
-import { einladungAnlegen, einladungLoeschen, einladungPfad, einladungWiderrufen } from "@/lib/einladungen";
-import { EREIGNISSE, type Ereignis, mailBereit, mailEinreihen, mailEinstellungenSpeichern, mailErneut, mailKonfigSpeichern, mailSofort, seitenUrl } from "@/lib/mail";
-import { mailEinladung, mailTest, ROLLE_TEXT } from "@/lib/mail-vorlagen";
+import { einladungLoeschen, einladungWiderrufen } from "@/lib/einladungen";
+import { einladungMitMail } from "@/lib/einladung-verschicken";
+import { EREIGNISSE, type Ereignis, mailBereit, mailEinstellungenSpeichern, mailErneut, mailKonfigSpeichern, mailSofort, seitenUrl } from "@/lib/mail";
+import { mailTest, ROLLE_TEXT } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
 import { kiApiKey, kiEinstellungenSpeichern, tutorEinstellungenLesen } from "@/lib/tutor";
+import { themaInfoSetzen } from "@/lib/kurse";
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht } from "@/lib/session";
 
@@ -366,26 +368,10 @@ export async function einladungErstellen(_vorher: EinladungErgebnis | null, form
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const d = g.data;
-  const e = await einladungAnlegen({
-    rolle: d.rolle,
-    klasseId: d.klasseId || null,
-    email: d.email || null,
-    notiz: d.notiz || (d.email ? d.email : ""),
-    maxNutzungen: d.maxNutzungen,
-    tage: d.tage,
-    von: ich.id,
-  });
-  const link = await seitenUrl(einladungPfad(e.token));
-  const rolle = d.rolle === "lehrkraft" ? "Lehrkraft" : "Schüler:in";
-  await protokollieren("info", "einladungen", `Einladung als ${rolle} erstellt${d.email ? ` für ${d.email}` : ""}${d.notiz ? ` („${d.notiz}“)` : ""}`, wer(ich));
-  revalidatePath("/admin/einladungen");
-
-  if (!d.email) return { ok: true, text: "Link erstellt. Kopier ihn und schick ihn weiter:", link };
   const [k] = d.klasseId ? await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, d.klasseId)) : [];
-  const ok = await mailEinreihen(d.email, mailEinladung(ich.benutzername, rolle, k?.name ?? null, d.tage, link), "einladung");
-  return ok
-    ? { ok: true, text: `Einladung an ${d.email} wird verschickt. Der Link zum Kopieren:`, link }
-    : { ok: false, text: "Link erstellt, aber der E-Mail-Versand ist nicht eingerichtet. Schick den Link selbst:", link };
+  const e = await einladungMitMail(ich, { ...d, klasseId: d.klasseId || null, klasseName: k?.name ?? null });
+  revalidatePath("/admin/einladungen");
+  return e;
 }
 
 export async function einladungWiderrufenAktion(id: number): Promise<Ergebnis> {
@@ -512,4 +498,30 @@ export async function kiTesten(): Promise<Ergebnis> {
     await protokollieren("warnung", "ki", `KI-Test fehlgeschlagen: ${fehlerText(err)}`, wer(ich));
     return { ok: false, text: `Fehlgeschlagen: ${fehlerText(err)}` };
   }
+}
+
+/* ---------- Stoff: wem gehört welches Thema ---------- */
+
+export async function stoffBesitzerSetzen(themaIds: string[], besitzerId: string | null): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const ids = themaIds.filter((t) => /^[a-z0-9-]+\/[a-z0-9-]+$/.test(t));
+  if (besitzerId) {
+    const [u] = await db.select({ rolle: user.role, n: user.username }).from(user).where(eq(user.id, besitzerId));
+    if (!u || (u.rolle !== "lehrkraft" && u.rolle !== "admin")) return { ok: false, text: "Das ist keine Lehrkraft." };
+  }
+  for (const id of ids) await themaInfoSetzen(id, { besitzerId });
+  await protokollieren("info", "stoff", `${ids.length === 1 ? ids[0] : `${ids.length} Themen`} → ${besitzerId ? `gehört jetzt ${await nameVon(besitzerId)}` : "niemandem zugeordnet"}`, wer(ich));
+  revalidatePath("/admin/stoff");
+  revalidatePath("/", "layout");
+  return { ok: true, text: "Gespeichert." };
+}
+
+export async function stoffFuerAlleSetzen(themaId: string, fuerAlle: boolean): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(themaId)) return { ok: false, text: "Unbekannter Stoff." };
+  await themaInfoSetzen(themaId, { fuerAlle });
+  await protokollieren("info", "stoff", `${themaId} ${fuerAlle ? "für alle freigegeben" : "nicht mehr für alle"}`, wer(ich));
+  revalidatePath("/admin/stoff");
+  revalidatePath("/", "layout");
+  return { ok: true, text: "Gespeichert." };
 }

@@ -22,6 +22,7 @@ import { bereichLesen } from "@/lib/inhalte";
 import { nutzerLesen } from "@/lib/session";
 import { bereichHinweis, MAX_FRAGE_LAENGE, MAX_NACHRICHTEN, kiApiKey, systemPrompt, themaMaterialLesen, tutorEinstellungenLesen } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
+import { inhaltOptionen } from "@/lib/zugang";
 
 const anfrageSchema = z.object({
   // "fach/thema/bereich"
@@ -71,7 +72,7 @@ export async function POST(anfrage: Request) {
   if (!geprueft.success) return fehler(400, "Ungültige Anfrage.");
 
   const [fachSlug, themaSlug, bereichSlug] = geprueft.data.bereich.split("/");
-  const gefunden = await bereichLesen(fachSlug, themaSlug, bereichSlug, { auchUnsichtbare: nutzer.rolle === "admin" });
+  const gefunden = await bereichLesen(fachSlug, themaSlug, bereichSlug, await inhaltOptionen(nutzer));
   if (!gefunden) return fehler(404, "Diesen Bereich gibt es nicht.");
   const { thema, bereich } = gefunden;
 

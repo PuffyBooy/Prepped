@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import PruefungKarte from "@/components/PruefungKarte";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
+import { inhaltOptionen } from "@/lib/zugang";
 
 export const metadata: Metadata = { title: "Prüfungen" };
 
 /** Alle Prüfungen aller Fächer: kommende (nächste zuerst) und frühere. */
 export default async function PruefungenSeite() {
   const nutzer = await nutzerPflicht();
-  const { kommend, frueher } = aufteilen(await pruefungenLesen({ auchUnsichtbare: nutzer.rolle === "admin" }));
+  const { kommend, frueher } = aufteilen(await pruefungenLesen(await inhaltOptionen(nutzer)));
 
   return (
     <main className="seite">

@@ -23,6 +23,27 @@ Wünsche des Projektinhabers, in Etappen umgesetzt. Jede Etappe ist ein eigener 
 - Lehrkräfte legen Schüler mit E-Mail an: die bekommen einen Link zum Passwort-Setzen statt eines Startpassworts.
 - Protokoll-Tabelle und Admin-Seite.
 
+## Reihenfolge und Entscheidungen (16.11.2026)
+Reihenfolge laut Projektinhaber: **1** Lehrersystem → **2** Upload & Baukasten → **3** WebUntis/Termine/Erinnerungen →
+**4** Admin-Kommandozentrale & Leistung → **5** Navigation & Wünsche. Antworten auf die Fragenliste: „Mach weiter“ =
+die Vorschläge gelten:
+- Klassen legt der Admin an (Lehrkräfte dürfen auch); Lehrkräfte legen darin Kurse an.
+- Lehrkräfte dürfen Lehrkräfte einladen; der Admin bekommt eine Mail, alles im Protokoll.
+- Ein Kurs kann mehrere Klassen umfassen. Schüler sehen nur den Stoff ihrer Kurse; Lehrkraft kann Stoff „für alle“ freigeben (Admin).
+- Abgaben: optional Foto/PDF-Abgabe, keine Noten. Prüfungen legen Lehrkräfte pro Kurs an.
+- Bestehenden Stoff ordnet der Admin zu (Admin → Stoff, auch ganze Fächer auf einmal).
+- Schuljahreswechsel pro Klasse (umbenennen, alte Blätter archivieren).
+- Videos: Upload auf den Server (bis ca. 200 MB) + YouTube/Vimeo-Links (Klick zum Laden); Bunny später.
+- KI-Seitenbau mit Monatsbudget pro Lehrkraft; Urheberrechts-Häkchen beim Upload; Schüler-Uploads prüfen Lehrkraft und Admin.
+- WebUntis: zuerst Import von Foto/PDF/Excel des Schularbeitsplans; Erinnerungen 14/7 Tage (Lehrkraft/Admin), 7/3/1 Tage (Schüler).
+- Admin: „Als Nutzer ansehen“ (nur lesen, protokolliert), Backup-Status.
+- Wünsche gehen an die Lehrkraft des Kurses, der Admin sieht alle.
+
+## Block 1 – Lehrersystem ✅ (gebaut)
+- Kurse (Fach × Klasse(n) × Lehrkraft(en)), Stoff gehört Lehrkräften und wird Kursen zugewiesen, Sichtbarkeit nach Kursen
+  (nicht zugeordneter Stoff bleibt für alle sichtbar), Prüfungen und Aufgabenblätter pro Kurs, Foto-/PDF-Abgabe,
+  Einladungen durch Lehrkräfte, Admin → Stoff, Schuljahreswechsel, „Meine Kurse“ für Schüler, Protokoll.
+
 ## Etappe 2 – Navigation neu
 - Obere Leiste: Heute · Meine Fächer (Kurse) · Abgaben · Prüfungen · Tutor; für Lehrkräfte „Unterricht“, für den Admin „Admin“.
 - Kurs-Seiten mit Unterleiste (Stoff · Abgaben · Prüfungen · Fragen), am Handy Leiste unten.

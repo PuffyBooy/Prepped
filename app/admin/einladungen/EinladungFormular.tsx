@@ -3,11 +3,16 @@ import { useActionState, useState } from "react";
 import { einladungErstellen, type EinladungErgebnis } from "../aktionen";
 import KopierKnopf from "./KopierKnopf";
 
-type Props = { klassen: { id: number; name: string }[]; mailAn: boolean };
+type Props = {
+  klassen: { id: number; name: string }[];
+  mailAn: boolean;
+  /** andere Server-Funktion (z. B. für Lehrkräfte); Standard: Admin */
+  aktion?: (v: EinladungErgebnis | null, f: FormData) => Promise<EinladungErgebnis>;
+};
 
 /** Neuen Einladungslink erstellen (und auf Wunsch gleich per Mail verschicken). */
-export default function EinladungFormular({ klassen, mailAn }: Props) {
-  const [ergebnis, aktion, laeuft] = useActionState<EinladungErgebnis | null, FormData>(einladungErstellen, null);
+export default function EinladungFormular({ klassen, mailAn, aktion: eigeneAktion }: Props) {
+  const [ergebnis, aktion, laeuft] = useActionState<EinladungErgebnis | null, FormData>(eigeneAktion ?? einladungErstellen, null);
   const [rolle, setRolle] = useState("lehrkraft");
   return (
     <form className="panel" action={aktion}>
@@ -23,7 +28,7 @@ export default function EinladungFormular({ klassen, mailAn }: Props) {
         <div className="feld">
           <label htmlFor="klasseId">In Klasse (optional)</label>
           <select className="eingabe" id="klasseId" name="klasseId" defaultValue="0">
-            <option value="0">– keine –</option>
+            {!eigeneAktion && <option value="0">– keine –</option>}
             {klassen.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.name}

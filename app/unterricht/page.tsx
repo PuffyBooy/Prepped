@@ -1,45 +1,113 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import KlasseAnlegen from "./KlasseAnlegen";
+import { faecherLesen } from "@/lib/inhalte";
 import { klassenDerLehrkraft } from "@/lib/klassen";
+import { kurseDerLehrkraft, themaInfosLesen, themenZuweisungen } from "@/lib/kurse";
 import { lehrkraftPflicht } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Unterricht" };
 
-/** Startseite für Lehrkräfte: eigene Klassen und eine neue anlegen. */
+/** Startseite für Lehrkräfte: Kurse, Klassen, eigener Stoff, Einladungen. */
 export default async function UnterrichtSeite() {
   const ich = await lehrkraftPflicht();
-  const klassen = await klassenDerLehrkraft(ich);
+  const faecher = await faecherLesen({ auchUnsichtbare: true });
+  const namen = new Map(faecher.map((f) => [f.slug, f.name]));
+  const [kurse, klassen, infos, zuweisungen] = await Promise.all([kurseDerLehrkraft(ich, namen), klassenDerLehrkraft(ich), themaInfosLesen(), themenZuweisungen()]);
+  const meinStoff = faecher.flatMap((f) => f.themen.filter((t) => infos.get(t.id)?.besitzerId === ich.id).map((t) => ({ ...t, fachName: f.name })));
+  const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
 
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
+        <span className="tag">{ich.rolle === "admin" ? "Admin · alle Kurse" : "Lehrkraft"}</span>
         <h1>Unterricht</h1>
-        <p className="lead">
-          Deine Klassen. Schüler treten mit dem Klassen-Code bei oder du legst ihnen Accounts an. Aufgabenblätter haken sie ab, du siehst,
-          wer wie viel hat und wo es Fragen gibt.
-        </p>
+        <p className="lead">Deine Kurse mit Stoff, Abgaben und Prüfungen, deine Klassen und Einladungen.</p>
       </header>
 
-      {klassen.length === 0 ? (
-        <p className="panel leise">Noch keine Klasse. Leg unten deine erste an.</p>
-      ) : (
-        <ul className="klassen-liste">
-          {klassen.map((k) => (
-            <li key={k.id}>
-              <Link href={`/unterricht/${k.id}`} className="panel klassen-karte">
-                <b>{k.name}</b>
-                <span className="leise klein">
-                  {k.schuljahr ? `${k.schuljahr} · ` : ""}
-                  {k.schueler} Schüler · {k.blaetter} {k.blaetter === 1 ? "Blatt" : "Blätter"}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <nav className="sprung-nav" aria-label="Bereiche">
+        <a href="#kurse">Kurse</a>
+        <a href="#klassen">Klassen</a>
+        <a href="#stoff">Mein Stoff</a>
+        <Link href="/unterricht/einladungen">Einladungen</Link>
+      </nav>
 
-      <KlasseAnlegen />
+      <section id="kurse" className="stapel einstellung-bereich">
+        <div className="reihe" style={{ justifyContent: "space-between" }}>
+          <h2>Kurse</h2>
+          <Link href="/unterricht/kurs-neu" className="knopf klein">
+            + Kurs anlegen
+          </Link>
+        </div>
+        {kurse.length === 0 ? (
+          <p className="panel leise">Noch keine Kurse. Ein Kurs ist ein Fach in einer Klasse, z. B. „Mathematik 8a“.</p>
+        ) : (
+          <ul className="klassen-liste">
+            {kurse.map((k) => (
+              <li key={k.id}>
+                <Link href={`/unterricht/kurs/${k.id}`} className="panel klassen-karte">
+                  <b>{k.anzeige}</b>
+                  <span className="leise klein">
+                    {k.themen.length} {k.themen.length === 1 ? "Thema" : "Themen"}
+                    {ich.rolle === "admin" ? ` · ${k.lehrkraefte.map((l) => l.name).join(", ") || "ohne Lehrkraft"}` : ""}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section id="klassen" className="stapel einstellung-bereich">
+        <h2>Klassen</h2>
+        <p className="leise klein">Klassen, die du verwaltest (Schüler, Klassen-Code, neues Schuljahr).</p>
+        {klassen.length === 0 ? (
+          <p className="panel leise">Du verwaltest noch keine Klasse.</p>
+        ) : (
+          <ul className="klassen-liste">
+            {klassen.map((k) => (
+              <li key={k.id}>
+                <Link href={`/unterricht/${k.id}`} className="panel klassen-karte">
+                  <b>{k.name}</b>
+                  <span className="leise klein">
+                    {k.schuljahr ? `${k.schuljahr} · ` : ""}
+                    {k.schueler} Schüler
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <details className="aufklapp">
+          <summary className="knopf geist">+ Neue Klasse</summary>
+          <KlasseAnlegen />
+        </details>
+      </section>
+
+      <section id="stoff" className="panel einstellung-bereich">
+        <h2>Mein Stoff</h2>
+        <p className="leise klein">
+          Stoff, der dir gehört. Zuweisen kannst du ihn auf der Seite eines Kurses. Bald kannst du hier selbst Stoff hochladen und mit der KI
+          Lernseiten bauen lassen.
+        </p>
+        {meinStoff.length === 0 ? (
+          <p className="leise">Dir ist noch kein Stoff zugeordnet.{ich.rolle === "admin" ? " Zuordnen: Admin → Stoff." : " Der Admin ordnet ihn dir zu."}</p>
+        ) : (
+          <ul className="stapel" style={{ gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
+            {meinStoff.map((t) => (
+              <li key={t.id} className="reihe" style={{ gap: 8 }}>
+                <Link href={`/${t.id}`}>{t.titel}</Link>
+                <span className="leise klein">{t.fachName}</span>
+                {(zuweisungen.get(t.id) ?? []).map((kid) => (
+                  <span key={kid} className="abzeichen grau">
+                    {kursName.get(kid) ?? `Kurs ${kid}`}
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }

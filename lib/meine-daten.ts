@@ -5,6 +5,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   abgabe,
+  abgabeDatei,
   abgabeFrage,
   abgabeKommentar,
   aufgabenblatt,
@@ -96,6 +97,11 @@ export async function meineDatenSammeln(userId: string) {
       .from(abgabeFrage)
       .innerJoin(aufgabenblatt, eq(aufgabenblatt.id, abgabeFrage.blattId))
       .where(eq(abgabeFrage.userId, userId)),
+    abgabeDateien: await db
+      .select({ blatt: aufgabenblatt.titel, dateiname: abgabeDatei.dateiname, groesse: abgabeDatei.groesse, hochgeladen: abgabeDatei.erstelltAm })
+      .from(abgabeDatei)
+      .innerJoin(aufgabenblatt, eq(aufgabenblatt.id, abgabeDatei.blattId))
+      .where(eq(abgabeDatei.userId, userId)),
     abgabeKommentare: await db
       .select({ blatt: aufgabenblatt.titel, text: abgabeKommentar.text, aktualisiertAm: abgabeKommentar.aktualisiertAm })
       .from(abgabeKommentar)

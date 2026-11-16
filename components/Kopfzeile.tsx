@@ -75,6 +75,10 @@ function KlassenListe({ lehrkraft }: { lehrkraft: boolean }) {
           <small>Klassen, Aufgabenblätter, wer hat was</small>
         </Link>
       )}
+      <Link href="/kurse" className="menue-zweizeilig">
+        <span>📚 Meine Kurse</span>
+        <small>Stoff, Prüfungen und Abgaben pro Kurs</small>
+      </Link>
       <Link href="/abgaben" className="menue-zweizeilig">
         <span>✅ Abgaben</span>
         <small>Gerechnete Beispiele abhaken</small>
@@ -189,6 +193,7 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Pr
               {nutzer.benutzername} · {nutzer.rolle === "admin" ? "Admin" : nutzer.rolle === "lehrkraft" ? "Lehrkraft" : "Mitglied"}
             </span>
             {lehrkraft && <Link href="/unterricht">🏫 Unterricht</Link>}
+            <Link href="/kurse">📚 Meine Kurse</Link>
             <Link href="/abgaben">✅ Abgaben</Link>
             <Link href="/merkzettel">⭐ Merkzettel</Link>
             <Link href="/chats">💬 Meine Tutor-Chats</Link>

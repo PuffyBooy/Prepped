@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { einladung, schulAnfrage, seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
 import { ANFRAGE_AUFBEWAHRUNG_MONATE } from "@/lib/anfragen";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
+import { verwaisteAbgabeDateienLoeschen } from "@/lib/abgaben";
 import { mailsAufraeumen, mailsVerschicken } from "@/lib/mail";
 import { protokollAufraeumen } from "@/lib/protokoll";
 
@@ -36,6 +37,7 @@ export async function datenAufraeumen() {
   await db.delete(schulAnfrage).where(lt(schulAnfrage.erstelltAm, sql`now() - make_interval(months => ${ANFRAGE_AUFBEWAHRUNG_MONATE})`));
   await db.delete(einladung).where(lt(einladung.gueltigBis, sql`now() - interval '30 days'`));
   await mailsAufraeumen();
+  await verwaisteAbgabeDateienLoeschen();
   await protokollAufraeumen();
 }
 

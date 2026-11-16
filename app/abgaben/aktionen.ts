@@ -1,7 +1,7 @@
 "use server";
 /** Server-Funktionen für Schüler: Klasse beitreten, abhaken, Fragen, Kommentar. Jede ändert nur die eigenen Einträge. */
 import { revalidatePath } from "next/cache";
-import { abgabeSetzen, blattLesen, frageSetzen, istSchuelerDerKlasse, kommentarSetzen, MAX_FRAGE, MAX_KOMMENTAR } from "@/lib/abgaben";
+import { abgabeDateiLesen, abgabeDateiLoeschen, abgabeSetzen, abhakenErlaubt, blattLesen, darfBlattSehen, frageSetzen, kommentarSetzen, MAX_FRAGE, MAX_KOMMENTAR } from "@/lib/abgaben";
 import { beitreten } from "@/lib/klassen";
 import { nutzerPflicht } from "@/lib/session";
 import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
@@ -25,7 +25,7 @@ export async function beitretenAktion(_vorher: Ergebnis | null, formular: FormDa
 async function meinBlattPruefen(blattId: number) {
   const ich = await nutzerPflicht();
   const blatt = Number.isInteger(blattId) && blattId > 0 ? await blattLesen(blattId) : null;
-  if (!blatt || !(await istSchuelerDerKlasse(ich.id, blatt.klasseId))) throw new Error("Dieses Blatt gibt es für dich nicht.");
+  if (!blatt || !(await darfBlattSehen(ich.id, blatt))) throw new Error("Dieses Blatt gibt es für dich nicht.");
   return { ich, blatt };
 }
 
@@ -59,4 +59,15 @@ export async function kommentarAktion(blattId: number, text: string): Promise<Er
   } catch (e) {
     return { ok: false, text: e instanceof Error ? e.message : "Hat nicht geklappt." };
   }
+}
+
+/** Eigene hochgeladene Datei wieder löschen (solange das Blatt nicht gesperrt ist). */
+export async function abgabeDateiEntfernen(id: number): Promise<Ergebnis> {
+  const ich = await nutzerPflicht();
+  const d = await abgabeDateiLesen(id);
+  if (!d || d.userId !== ich.id) return { ok: false, text: "Diese Datei gibt es nicht." };
+  const blatt = await blattLesen(d.blattId);
+  if (blatt && !abhakenErlaubt(blatt)) return { ok: false, text: "Die Frist ist vorbei, das Blatt ist gesperrt." };
+  await abgabeDateiLoeschen(id);
+  return { ok: true, text: "Gelöscht." };
 }

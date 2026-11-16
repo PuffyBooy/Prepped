@@ -976,3 +976,13 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 .protokoll tr.stufe-warnung .abzeichen { background: #fff1c2; color: #7a5a00; }
 .protokoll tr.stufe-fehler .abzeichen { background: var(--warn-soft); color: var(--warn); }
 .protokoll tr.stufe-fehler td:nth-child(4) { color: var(--warn); }
+.datei-link { display: inline-block; margin: 2px 6px 2px 0; text-decoration: none; padding: 2px 8px; border-radius: 8px; background: var(--accent-soft); color: var(--ink); font-size: 13px; }
+.aufklapp-panel > summary { cursor: pointer; list-style: none; }
+.aufklapp-panel > summary::-webkit-details-marker { display: none; }
+.aufklapp-panel > summary::before { content: "▸ "; }
+.aufklapp-panel[open] > summary::before { content: "▾ "; }
+.kurs-karte h2 { font-size: 22px; }
+.kurs-stoff { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.kurs-stoff a { display: inline-block; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px; }
+.kurs-stoff a:hover { border-color: var(--ink); }
+.stoff-gruppe { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }

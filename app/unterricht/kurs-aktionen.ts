@@ -1,0 +1,252 @@
+"use server";
+/**
+ * Server-Funktionen für Kurse (Fach × Klasse(n) × Lehrkraft). Jede prüft lehrkraftPflicht() und darfKurs().
+ */
+import { and, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { einladung, klasse, pruefung } from "@/lib/db/schema";
+import { einladungMitMail } from "@/lib/einladung-verschicken";
+import { fachNamen } from "@/lib/inhalte";
+import { darfKlasse } from "@/lib/klassen";
+import {
+  darfKurs,
+  darfThemaZuweisen,
+  kursAendern,
+  kursAnlegen,
+  kursLehrkraftDazu,
+  kursLehrkraftEntfernen,
+  kursLesen,
+  kursLoeschen,
+  kurseDerLehrkraft,
+  themaInfosLesen,
+  themaZuweisen,
+} from "@/lib/kurse";
+import { ARTEN } from "@/lib/pruefungen";
+import { protokollieren } from "@/lib/protokoll";
+import { lehrkraftPflicht } from "@/lib/session";
+
+export type Ergebnis = { ok: boolean; text: string; link?: string };
+
+const fehlerText = (e: unknown) => (e instanceof Error ? e.message : "Unbekannter Fehler");
+const wer = (ich: { id: string; benutzername: string }) => ({ id: ich.id, name: ich.benutzername });
+
+async function kursPruefen(kursId: number) {
+  const ich = await lehrkraftPflicht();
+  if (!Number.isInteger(kursId) || kursId <= 0 || !(await darfKurs(ich, kursId))) throw new Error("Dieser Kurs gehört nicht zu dir.");
+  return ich;
+}
+
+const kursSchema = z.object({
+  fach: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9][a-z0-9-]{0,40}$/, "Bitte ein Fach wählen."),
+  name: z.string().trim().max(60, "Name: höchstens 60 Zeichen."),
+  klassenIds: z.array(z.coerce.number().int().positive()).max(10),
+});
+
+export async function kursAnlegenAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  const ich = await lehrkraftPflicht();
+  const g = kursSchema.safeParse({ fach: formular.get("fach"), name: formular.get("name") ?? "", klassenIds: formular.getAll("klassen") });
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  if (!g.data.klassenIds.length) return { ok: false, text: "Bitte mindestens eine Klasse wählen." };
+  const lehrkraftId = ich.rolle === "admin" ? String(formular.get("lehrkraft") || "") || null : null;
+  const id = await kursAnlegen(ich, { ...g.data, lehrkraftId });
+  const k = await kursLesen(id, await fachNamen());
+  await protokollieren("info", "klassen", `Kurs ${k?.anzeige ?? id} angelegt`, wer(ich));
+  revalidatePath("/unterricht");
+  redirect(`/unterricht/kurs/${id}`);
+}
+
+export async function kursAendernAktion(kursId: number, name: string, klassenIds: number[]): Promise<Ergebnis> {
+  try {
+    const ich = await kursPruefen(kursId);
+    const g = kursSchema.pick({ name: true, klassenIds: true }).safeParse({ name, klassenIds });
+    if (!g.success) return { ok: false, text: g.error.issues[0].message };
+    if (!g.data.klassenIds.length) return { ok: false, text: "Ein Kurs braucht mindestens eine Klasse." };
+    await kursAendern(kursId, g.data);
+    await protokollieren("info", "klassen", `Kurs #${kursId} geändert`, wer(ich));
+    revalidatePath(`/unterricht/kurs/${kursId}`);
+    return { ok: true, text: "Gespeichert." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
+export async function kursLoeschenAktion(kursId: number): Promise<Ergebnis> {
+  try {
+    const ich = await kursPruefen(kursId);
+    const k = await kursLesen(kursId, await fachNamen());
+    await kursLoeschen(kursId);
+    await protokollieren("warnung", "klassen", `Kurs ${k?.anzeige ?? kursId} gelöscht (mit seinen Aufgabenblättern und Prüfungen)`, wer(ich));
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+  revalidatePath("/unterricht");
+  redirect("/unterricht");
+}
+
+export async function kursLehrkraftDazuAktion(kursId: number, benutzername: string): Promise<Ergebnis> {
+  try {
+    const ich = await kursPruefen(kursId);
+    const e = await kursLehrkraftDazu(kursId, benutzername);
+    if (e.ok) await protokollieren("info", "klassen", `${benutzername} unterrichtet jetzt auch Kurs #${kursId}`, wer(ich));
+    revalidatePath(`/unterricht/kurs/${kursId}`);
+    return e;
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
+export async function kursLehrkraftEntfernenAktion(kursId: number, userId: string): Promise<Ergebnis> {
+  try {
+    const ich = await kursPruefen(kursId);
+    const k = await kursLesen(kursId);
+    if (k && k.lehrkraefte.length <= 1) return { ok: false, text: "Ein Kurs braucht mindestens eine Lehrkraft." };
+    await kursLehrkraftEntfernen(kursId, userId);
+    await protokollieren("info", "klassen", `Lehrkraft aus Kurs #${kursId} genommen`, wer(ich));
+    revalidatePath(`/unterricht/kurs/${kursId}`);
+    return { ok: true, text: "Entfernt." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
+/** Stoff (Thema "fach/thema") dem Kurs zuweisen oder wegnehmen. */
+export async function stoffZuweisenAktion(kursId: number, themaId: string, an: boolean): Promise<Ergebnis> {
+  try {
+    const ich = await kursPruefen(kursId);
+    if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(themaId)) return { ok: false, text: "Unbekannter Stoff." };
+    const info = (await themaInfosLesen()).get(themaId);
+    if (!darfThemaZuweisen(ich, info)) return { ok: false, text: "Diesen Stoff kannst du nicht zuweisen (er gehört einer anderen Lehrkraft)." };
+    await themaZuweisen(kursId, themaId, an);
+    await protokollieren("info", "stoff", `${themaId} ${an ? "→" : "weg von"} Kurs #${kursId}`, wer(ich));
+    revalidatePath(`/unterricht/kurs/${kursId}`);
+    revalidatePath("/", "layout");
+    return { ok: true, text: an ? "Zugewiesen." : "Weggenommen." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
+const pruefungKursSchema = z.object({
+  art: z.enum(ARTEN),
+  titel: z.string().trim().min(1, "Bitte einen Titel eingeben.").max(80, "Titel: höchstens 80 Zeichen."),
+  datum: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Bitte ein gültiges Datum wählen."),
+  themen: z.array(z.string()).default([]),
+  notiz: z.string().trim().max(500, "Notiz: höchstens 500 Zeichen.").default(""),
+});
+
+/** Prüfung im Kurs anlegen oder ändern (id im Formular). Sehen nur die Schüler dieses Kurses. */
+export async function kursPruefungSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  const kursId = Number(formular.get("kursId"));
+  let ich;
+  try {
+    ich = await kursPruefen(kursId);
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+  const g = pruefungKursSchema.safeParse({
+    art: formular.get("art"),
+    titel: formular.get("titel"),
+    datum: formular.get("datum"),
+    themen: formular.getAll("themen").map(String),
+    notiz: formular.get("notiz") ?? "",
+  });
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  const k = await kursLesen(kursId);
+  if (!k) return { ok: false, text: "Diesen Kurs gibt es nicht." };
+  // nur Themen des Kurses aus seinem Fach (gespeichert als Ordnername)
+  const erlaubt = new Set(k.themen.filter((t) => t.startsWith(`${k.fach}/`)).map((t) => t.split("/")[1]));
+  const themen = [...new Set(g.data.themen)].filter((t) => erlaubt.has(t));
+  const werte = { fach: k.fach, art: g.data.art, titel: g.data.titel, datum: g.data.datum, notiz: g.data.notiz, themen, kursId, erstelltVon: ich.id };
+  const id = Number(formular.get("id") || 0);
+  if (id) {
+    const r = await db
+      .update(pruefung)
+      .set(werte)
+      .where(and(eq(pruefung.id, id), eq(pruefung.kursId, kursId)))
+      .returning({ id: pruefung.id });
+    if (!r.length) return { ok: false, text: "Diese Prüfung gibt es nicht." };
+  } else {
+    await db.insert(pruefung).values(werte);
+  }
+  await protokollieren("info", "klassen", `Prüfung „${werte.titel}“ (${werte.datum}) für Kurs ${k.anzeige} gespeichert`, wer(ich));
+  revalidatePath(`/unterricht/kurs/${kursId}`);
+  revalidatePath("/", "layout");
+  return { ok: true, text: `Gespeichert: ${werte.titel} am ${werte.datum}.` };
+}
+
+export async function kursPruefungLoeschen(kursId: number, id: number): Promise<Ergebnis> {
+  try {
+    const ich = await kursPruefen(kursId);
+    const r = await db
+      .delete(pruefung)
+      .where(and(eq(pruefung.id, id), eq(pruefung.kursId, kursId)))
+      .returning({ titel: pruefung.titel });
+    if (!r.length) return { ok: false, text: "Diese Prüfung gibt es nicht." };
+    await protokollieren("info", "klassen", `Prüfung „${r[0].titel}“ gelöscht`, wer(ich));
+    revalidatePath(`/unterricht/kurs/${kursId}`);
+    revalidatePath("/", "layout");
+    return { ok: true, text: "Gelöscht." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
+/* ------------------- Einladungen durch Lehrkräfte ------------------- */
+
+const einladungSchema = z.object({
+  rolle: z.enum(["lehrkraft", "mitglied"]),
+  klasseId: z.coerce.number().int().min(0),
+  email: z.union([z.literal(""), z.string().trim().toLowerCase().email("Die E-Mail-Adresse stimmt nicht.").max(200)]),
+  notiz: z.string().trim().max(120, "Notiz: höchstens 120 Zeichen."),
+  maxNutzungen: z.coerce.number().int().min(0).max(500),
+  tage: z.coerce.number().int().min(1).max(90),
+});
+
+/**
+ * Lehrkräfte laden Schüler in ihre Klassen und andere Lehrkräfte ein (wie der Admin, nur für eigene Klassen).
+ * Der Admin bekommt bei einer Lehrkraft-Einladung eine Benachrichtigung; alles steht im Protokoll.
+ */
+export async function einladungLehrkraft(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  const ich = await lehrkraftPflicht();
+  const g = einladungSchema.safeParse({
+    rolle: formular.get("rolle"),
+    klasseId: formular.get("klasseId") || 0,
+    email: formular.get("email") ?? "",
+    notiz: formular.get("notiz") ?? "",
+    maxNutzungen: formular.get("maxNutzungen"),
+    tage: formular.get("tage"),
+  });
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  const d = g.data;
+  if (d.klasseId) {
+    // eigene Klasse oder Klasse eines eigenen Kurses
+    const meineKlassen = new Set((await kurseDerLehrkraft(ich)).flatMap((k) => k.klassen.map((x) => x.id)));
+    if (!meineKlassen.has(d.klasseId) && !(await darfKlasse(ich, d.klasseId))) return { ok: false, text: "Diese Klasse gehört nicht zu dir." };
+  } else if (d.rolle === "mitglied") {
+    return { ok: false, text: "Bitte wähle die Klasse, in die du Schüler einlädst." };
+  }
+  const [k] = d.klasseId ? await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, d.klasseId)) : [];
+  const e = await einladungMitMail(ich, { ...d, klasseId: d.klasseId || null, klasseName: k?.name ?? null });
+  revalidatePath("/unterricht/einladungen");
+  return e;
+}
+
+export async function einladungWiderrufenLehrkraft(id: number): Promise<Ergebnis> {
+  const ich = await lehrkraftPflicht();
+  const r = await db
+    .update(einladung)
+    .set({ widerrufen: true })
+    .where(and(eq(einladung.id, id), eq(einladung.erstelltVon, ich.id)))
+    .returning({ id: einladung.id });
+  if (!r.length) return { ok: false, text: "Diese Einladung gibt es nicht." };
+  await protokollieren("info", "einladungen", `${ich.benutzername} hat Einladung #${id} widerrufen`, wer(ich));
+  revalidatePath("/unterricht/einladungen");
+  return { ok: true, text: "Widerrufen." };
+}

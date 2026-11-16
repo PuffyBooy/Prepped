@@ -9,6 +9,7 @@ import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerLesen } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 import "./globals.css";
+import { inhaltOptionen } from "@/lib/zugang";
 
 // Die Schriften von „Prepped“. Next.js lädt sie beim Bauen herunter und liefert
 // sie selbst aus (der Browser muss dafür nicht zu Google).
@@ -38,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const dataTheme = thema === "light" || thema === "dark" ? thema : undefined;
 
   const nutzer = await nutzerLesen();
-  const optionen = { auchUnsichtbare: nutzer?.rolle === "admin" };
+  const optionen = await inhaltOptionen(nutzer);
   const [faecher, pruefungen] = nutzer ? await Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]) : [[], []];
   const kommend = aufteilen(pruefungen).kommend.slice(0, 6);
 

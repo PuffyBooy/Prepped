@@ -259,3 +259,17 @@ export async function namenZu(ids: string[]) {
     .where(inArray(user.id, ids));
   return new Map(zeilen.map((z) => [z.id, z.name]));
 }
+
+/**
+ * Schuljahreswechsel: Klasse umbenennen (z. B. 8a → 9a), neues Schuljahr eintragen und auf Wunsch
+ * alle bisherigen Aufgabenblätter der Klasse und ihrer Kurse archivieren (Schüler sehen sie nicht mehr offen).
+ */
+export async function schuljahrWechseln(klasseId: number, name: string, schuljahr: string, archivieren: boolean) {
+  await db.transaction(async (tx) => {
+    await tx.update(klasse).set({ name, schuljahr }).where(eq(klasse.id, klasseId));
+    if (archivieren) {
+      await tx.execute(sql`update "aufgabenblatt" set "archiviert" = true
+        where "klasse_id" = ${klasseId} or "kurs_id" in (select "kurs_id" from "kurs_klasse" where "klasse_id" = ${klasseId})`);
+    }
+  });
+}

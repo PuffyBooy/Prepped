@@ -117,7 +117,7 @@ export default async function DatenschutzSeite() {
                 <td>bis du aus der Klasse genommen wirst, die Klasse gelöscht wird oder du dein Konto löschst</td>
               </tr>
               <tr>
-                <td>Abgaben: welche Beispiele eines Aufgabenblatts du abgehakt hast (mit Zeitpunkt, „verspätet“), deine Fragen und Kommentare dazu</td>
+                <td>Abgaben: welche Beispiele eines Aufgabenblatts du abgehakt hast (mit Zeitpunkt, „verspätet“), deine Fragen und Kommentare dazu, und Fotos/PDFs deiner Ausarbeitung, falls du welche hochlädst</td>
                 <td>Überblick für dich und deine Lehrkraft, wer welche Beispiele hat und wo es Fragen gibt</td>
                 <td>Art. 6 Abs. 1 lit. b DSGVO, an Schulen lit. e i. V. m. dem Schulrecht</td>
                 <td>bis das Blatt oder die Klasse gelöscht wird, du aus der Klasse genommen wirst oder dein Konto löschst</td>

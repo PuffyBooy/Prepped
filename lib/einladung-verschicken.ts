@@ -1,0 +1,41 @@
+import "server-only";
+import { einladungAnlegen, einladungPfad } from "@/lib/einladungen";
+import { adminBenachrichtigen, mailEinreihen, seitenUrl } from "@/lib/mail";
+import { mailEinladung } from "@/lib/mail-vorlagen";
+import { protokollieren } from "@/lib/protokoll";
+import type { AktuellerNutzer } from "@/lib/session";
+
+/** Einladung anlegen, protokollieren und (falls E-Mail angegeben) verschicken – für Admin und Lehrkräfte gleich. */
+export async function einladungMitMail(
+  ich: AktuellerNutzer,
+  d: { rolle: "lehrkraft" | "mitglied"; klasseId: number | null; klasseName: string | null; email: string; notiz: string; maxNutzungen: number; tage: number },
+): Promise<{ ok: boolean; text: string; link?: string }> {
+  const e = await einladungAnlegen({
+    rolle: d.rolle,
+    klasseId: d.klasseId,
+    email: d.email || null,
+    notiz: d.notiz || d.email || "",
+    maxNutzungen: d.maxNutzungen,
+    tage: d.tage,
+    von: ich.id,
+  });
+  const link = await seitenUrl(einladungPfad(e.token));
+  const rolle = d.rolle === "lehrkraft" ? "Lehrkraft" : "Schüler:in";
+  await protokollieren(
+    "info",
+    "einladungen",
+    `${ich.benutzername} hat eine Einladung als ${rolle} erstellt${d.klasseName ? ` (Klasse ${d.klasseName})` : ""}${d.email ? ` für ${d.email}` : ""}`,
+    { id: ich.id, name: ich.benutzername },
+  );
+  if (d.rolle === "lehrkraft" && ich.rolle !== "admin") {
+    await adminBenachrichtigen("einladung", `${ich.benutzername} lädt eine Lehrkraft ein`, `${ich.benutzername} hat eine Einladung als Lehrkraft erstellt${d.email ? ` für ${d.email}` : ""}.`, {
+      text: "Einladungen ansehen",
+      pfad: "/admin/einladungen",
+    });
+  }
+  if (!d.email) return { ok: true, text: "Link erstellt. Kopier ihn und schick ihn weiter:", link };
+  const ok = await mailEinreihen(d.email, mailEinladung(ich.benutzername, rolle, d.klasseName, d.tage, link), "einladung");
+  return ok
+    ? { ok: true, text: `Einladung an ${d.email} wird verschickt. Der Link zum Kopieren:`, link }
+    : { ok: false, text: "Link erstellt, aber der E-Mail-Versand ist nicht eingerichtet. Schick den Link selbst:", link };
+}

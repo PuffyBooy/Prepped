@@ -124,6 +124,9 @@ SacreLernen/
 | `abgabe`, `abgabe_frage`, `abgabe_kommentar` | Abgehakte Beispiele (mit „verspätet“), Fragen zu einzelnen Beispielen und Kommentare zum Blatt |
 | `protokoll` | Protokoll für den Admin (was, wer, wann, gekürzte IP), 1 Jahr |
 | `mail_ausgang` | Warteschlange der E-Mails (mit Versuchen und Fehler), verschickte nach 30 Tagen gelöscht |
+| `kurs`, `kurs_klasse`, `kurs_lehrkraft`, `kurs_thema` | Kurse, ihre Klassen und Lehrkräfte, zugewiesener Stoff |
+| `thema_info` | Wem ein Thema gehört, ob es alle sehen dürfen |
+| `abgabe_datei` | Hochgeladene Fotos/PDFs zu Aufgabenblättern (Dateien im Upload-Ordner) |
 | `einladung` | Einladungslinks: Token, Rolle, Klasse, E-Mail (falls verschickt), Gültigkeit, Nutzungen |
 | `lehrer_frage` | „Fragen für den Lehrer“: Text, Fach/Thema, offen/geklärt, von wem (nur Admin sieht Namen) |
 | `mitschrift` | Hochgeladene Mitschriften: Dateiname, Größe, Fach/Thema, Notiz, von wem, Status. Die Dateien selbst liegen im Docker-Volume `mitschriften`. |
@@ -335,6 +338,17 @@ Adresse werden beim nächsten Login gebeten, eine nachzutragen. Lehrkräfte lege
 einen Link zum Passwort-Festlegen.
 
 Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
+
+## Kurse, Lehrkräfte und Stoff
+
+- **Kurs** = Fach × Klasse(n) × Lehrkraft, z. B. „Mathematik 8a“ (Lehrkraft A) und „Mathematik 8c“ (Lehrkraft B).
+  Lehrkräfte legen Kurse unter *Unterricht* an; der Admin kann Kurse auch für andere Lehrkräfte anlegen.
+- **Stoff gehört einer Lehrkraft** (*Admin → Stoff*, auch ein ganzes Fach auf einmal). Die Lehrkraft weist ihn auf der
+  Kursseite ihren Kursen zu. Schüler sehen nur den Stoff ihrer Kurse, Stoff „für alle“ und Stoff, der noch niemandem
+  gehört und keinem Kurs zugewiesen ist (so bleibt nach dem Umbau alles sichtbar, bis du zuordnest).
+- Pro Kurs: **Abgaben** (Aufgabenblätter, optional mit Foto-/PDF-Abgabe), **Prüfungen**, Schülerliste.
+- Lehrkräfte laden unter *Unterricht → Einladungen* Schüler in ihre Klassen und andere Lehrkräfte ein.
+- **Neues Schuljahr:** auf der Seite der Klasse (8a → 9a, alte Blätter archivieren). Schüler: *Klasse → Meine Kurse*.
 
 ## Einladungslinks
 
