@@ -1,0 +1,61 @@
+/*
+ * Farbschema „Prepped“ für alle Inhaltsseiten (Stoff, Lernkarten, Übungen …).
+ * Die Inhalts-Route hängt diese Datei automatisch an jede index.html an,
+ * die Seiten selbst müssen nichts davon wissen. Sie überschreibt nur die
+ * gemeinsamen Farb- und Schrift-Variablen, die alle Seiten verwenden.
+ * html:root ist stärker als :root, darum gewinnt diese Datei immer.
+ */
+@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap");
+
+html:root {
+  --paper: #f2f2ec;
+  --grid: transparent;
+  --ink: #111111;
+  --muted: #55554f;
+  --card: #ffffff;
+  --line: #e4e4de;
+  --accent: #111111;
+  --accent-soft: rgba(198, 244, 50, 0.55);
+  --pi: #d9431f;
+  --pi-soft: rgba(255, 90, 54, 0.14);
+  --good: #1e7a3c;
+  --good-soft: rgba(30, 122, 60, 0.12);
+  --warn: #c8341b;
+  --warn-soft: rgba(200, 52, 27, 0.1);
+  --f-display: "Inter Tight", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  html:root:not([data-theme="light"]) {
+    --paper: #121211;
+    --grid: transparent;
+    --ink: #f2f2ec;
+    --muted: #a8a8a0;
+    --card: #1c1c1a;
+    --line: #2e2e2a;
+    --accent: #c6f432;
+    --accent-soft: rgba(198, 244, 50, 0.16);
+    --pi: #ff8a6b;
+    --pi-soft: rgba(255, 138, 107, 0.16);
+    --good: #6fd08c;
+    --good-soft: rgba(111, 208, 140, 0.14);
+    --warn: #ff7a5c;
+    --warn-soft: rgba(255, 122, 92, 0.14);
+  }
+}
+html:root[data-theme="dark"] {
+  --paper: #121211;
+  --grid: transparent;
+  --ink: #f2f2ec;
+  --muted: #a8a8a0;
+  --card: #1c1c1a;
+  --line: #2e2e2a;
+  --accent: #c6f432;
+  --accent-soft: rgba(198, 244, 50, 0.16);
+  --pi: #ff8a6b;
+  --pi-soft: rgba(255, 138, 107, 0.16);
+  --good: #6fd08c;
+  --good-soft: rgba(111, 208, 140, 0.14);
+  --warn: #ff7a5c;
+  --warn-soft: rgba(255, 122, 92, 0.14);
+}

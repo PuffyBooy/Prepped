@@ -1,7 +1,12 @@
-# Ace It
+# Prepped
 
-> Das Projekt hieß früher „SacreLernen“. Repository, Ordner (`~/SacreLernen`), Datenbank und Container
-> heißen technisch weiterhin so; nur der sichtbare Name der Seite ist „Ace It“.
+> Das Projekt hieß früher „SacreLernen“ und danach „Prepped“. Repository, Ordner (`~/SacreLernen`), Datenbank
+> und Container heißen technisch weiterhin so; nur der sichtbare Name der Seite ist „Prepped“.
+>
+> **Aussehen:** Design „Prepped 1 · Checkliste“: Schwarz auf hellem Grau, Limettengrün als Markierung,
+> Schriften Inter Tight und Inter. Die Startseite zeigt die nächste Prüfung als Checkliste zum Abhaken
+> (gespeichert nur im Browser). Die Inhaltsseiten bekommen die Farben automatisch über
+> `public/prepped-inhalt.css`, die die Inhalts-Route an jede HTML-Seite anhängt.
 
 Eine selbst gehostete Lernseite für unsere Klasse. Aufbau: **Fach → Thema → Bereiche** wie
 „Kompletter Stoff“, „Lernkarten“ oder „Übungen“. Jeder Bereich ist eine fertige, interaktive
@@ -115,7 +120,7 @@ SacreLernen/
 - Optional einen **Anthropic-API-Key** für den KI-Tutor (siehe Schritt 7).
 
 > **Läuft auf deinem Server schon nginx** (z. B. für andere Seiten)? Kein Problem: `install.sh`
-> erkennt das. Ace It belegt dann **nicht** Port 80/443, sondern lauscht nur intern auf
+> erkennt das. Prepped belegt dann **nicht** Port 80/443, sondern lauscht nur intern auf
 > `127.0.0.1:3010`, und dein nginx leitet die Domain dorthin weiter (Schritt 4b). Deine anderen
 > Seiten und deine Firewall bleiben unverändert.
 
@@ -123,7 +128,7 @@ SacreLernen/
 
 Ohne Domain gibt es kein richtiges HTTPS. Ohne HTTPS gehen beim Login Benutzername und
 Passwort **unverschlüsselt** durchs Netz, im Schul-WLAN könnte sie also jemand mitlesen.
-Außerdem funktionieren die sicheren Login-Cookies nur über HTTPS. Deshalb läuft Ace It
+Außerdem funktionieren die sicheren Login-Cookies nur über HTTPS. Deshalb läuft Prepped
 absichtlich nur mit Domain und HTTPS.
 
 #### Keine Domain? Kostenlose Subdomain

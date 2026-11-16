@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =====================================================================
 # nginx-upload-groesse.sh – erlaubt größere Uploads (Mitschriften bis 25 MB)
-# in der schon vorhandenen nginx-Datei von Ace It.
+# in der schon vorhandenen nginx-Datei von Prepped.
 #
 #   sudo bash scripts/nginx-upload-groesse.sh
 #
@@ -20,7 +20,7 @@ for d in /etc/nginx/sites-available/sacrelernen.conf /etc/nginx/conf.d/sacrelern
   [[ -f "$d" ]] && DATEI="$d"
 done
 if [[ -z "$DATEI" ]]; then
-  echo "Keine nginx-Datei von Ace It gefunden. (Läuft bei dir Caddy? Dann ist nichts zu tun.)"
+  echo "Keine nginx-Datei von Prepped gefunden. (Läuft bei dir Caddy? Dann ist nichts zu tun.)"
   exit 0
 fi
 

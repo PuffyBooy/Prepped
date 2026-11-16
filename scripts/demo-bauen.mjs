@@ -71,6 +71,12 @@ async function sammeln(basis, nurDemo, faecher) {
             return name !== "meta.json" && !name.startsWith(".");
           },
         });
+        // Wie in der echten Seite: das Farbschema „Prepped“ an die Inhaltsseite anhängen
+        const htmlPfad = path.join(ZIEL, "inhalte", fachSlug, themaSlug, bereichSlug, "index.html");
+        const html = await readFile(htmlPfad, "utf8");
+        const link = '<link rel="stylesheet" href="../../../../prepped-inhalt.css">';
+        const ende = html.search(/<\/head\s*>/i);
+        await writeFile(htmlPfad, ende >= 0 ? html.slice(0, ende) + link + html.slice(ende) : link + html);
         bereiche.push({
           id: `${fachSlug}/${themaSlug}/${bereichSlug}`,
           slug: bereichSlug,
@@ -124,6 +130,7 @@ async function main() {
   // Demo-App und dieselbe CSS-Datei wie die echte Seite
   for (const datei of ["index.html", "demo.js", "demo.css"]) await cp(path.join(PROJEKT, "demo", datei), path.join(ZIEL, datei));
   await cp(path.join(PROJEKT, "app", "globals.css"), path.join(ZIEL, "globals.css"));
+  await cp(path.join(PROJEKT, "public", "prepped-inhalt.css"), path.join(ZIEL, "prepped-inhalt.css"));
   // GitHub Pages: keine Jekyll-Verarbeitung
   await writeFile(path.join(ZIEL, ".nojekyll"), "");
 

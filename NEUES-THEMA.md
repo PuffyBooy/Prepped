@@ -30,12 +30,15 @@ welcher Schularbeit oder welchem Test gehören, legst du als **Prüfung** fest (
 
 Lass dir von Claude für jeden Bereich eine **eigenständige HTML-Seite** bauen. Damit sie wie die
 anderen aussieht, gib eine bestehende Seite als Beispiel mit, z. B.
-`inhalte/chemie/kohlenwasserstoffe/lernkarten/index.html`. Ein Beispiel-Prompt:
+`inhalte/chemie/kohlenwasserstoffe/lernkarten/index.html`. Die Farben und Schriften von „Prepped“
+bekommt jede Seite automatisch (`public/prepped-inhalt.css` überschreibt die gemeinsamen Variablen),
+solange sie diese Variablen verwendet. Ein Beispiel-Prompt:
 
 > Hier ist meine Mitschrift zum Thema „Alkohole“ (Chemie). Mach daraus drei Lernseiten:
 > „Kompletter Stoff“, „Lernkarten“ und „Übungen“. Gleicher Stil wie die angehängte Datei:
-> kariertes Papier, blaue Tinte, Schriften Bricolage Grotesque / Atkinson Hyperlegible /
-> JetBrains Mono, Hell- und Dunkelmodus über `prefers-color-scheme` **und**
+> verwende die gemeinsamen CSS-Variablen (--paper, --card, --ink, --muted, --line, --accent,
+> --accent-soft, --good, --warn, --f-display, --f-body, --f-mono) für alle Farben und Schriften,
+> Hell- und Dunkelmodus über `prefers-color-scheme` **und**
 > `data-theme="light"/"dark"` auf `<html>`. Jede Seite ist eine einzige HTML-Datei
 > (CSS und JavaScript eingebaut), gut am Handy, mit `<meta charset="utf-8">`.
 
