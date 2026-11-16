@@ -25,7 +25,8 @@ import { db } from "@/lib/db";
 import { klasse, user } from "@/lib/db/schema";
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import { zugangMailSchicken } from "@/lib/konto-mails";
-import { mailBereit } from "@/lib/mail";
+import { mailBereit, mailEinreihen, seitenUrl } from "@/lib/mail";
+import { mailBauen } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht } from "@/lib/session";
 import { wienZuDate } from "@/lib/zeit";
@@ -111,11 +112,30 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
     const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
     const passwoerter: { name: string; passwort: string }[] = [];
     const perMail: string[] = [];
+    const aufgenommen: string[] = [];
     const fehler: string[] = [];
     for (const z of zeilen) {
       const e = await schuelerAnlegen(klasseId, z);
       if (!e.ok) {
         fehler.push(`${z}: ${e.text}`);
+        continue;
+      }
+      if (e.bestehend) {
+        // schon vorhandener Account: nur aufnehmen und Bescheid geben
+        aufgenommen.push(e.benutzername);
+        await protokollieren("info", "konten", `${ich.benutzername} hat ${e.benutzername} in die Klasse ${k?.name ?? klasseId} aufgenommen`, { id: ich.id, name: ich.benutzername });
+        if (mailAn && !istPlatzhalterEmail(e.email)) {
+          await mailEinreihen(
+            e.email,
+            mailBauen({
+              betreff: `Du bist jetzt in der Klasse ${k?.name ?? ""}`,
+              titel: `Willkommen in der Klasse ${k?.name ?? ""}`,
+              absaetze: [`Hallo ${e.benutzername},`, `${ich.benutzername} hat dich in die Klasse ${k?.name ?? ""} aufgenommen. Du siehst jetzt den Stoff, die Prüfungen und die Abgaben der Kurse dieser Klasse.`],
+              knopf: ["Zu Prepped", await seitenUrl("/kurse")],
+            }),
+            "klasse-aufgenommen",
+          );
+        }
         continue;
       }
       await protokollieren("info", "konten", `${ich.benutzername} hat ${e.benutzername} angelegt (Klasse ${k?.name ?? klasseId})`, { id: ich.id, name: ich.benutzername });
@@ -129,6 +149,7 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
     return {
       ok: fehler.length === 0,
       text: [
+        aufgenommen.length ? `${aufgenommen.length} schon vorhandene ${aufgenommen.length === 1 ? "Person" : "Personen"} aufgenommen: ${aufgenommen.join(", ")}.` : "",
         perMail.length ? `${perMail.length} angelegt, der Link zum Passwort-Festlegen ist per Mail unterwegs: ${perMail.join(", ")}.` : "",
         passwoerter.length ? `${passwoerter.length} angelegt. Startpasswörter jetzt notieren, sie werden nur einmal angezeigt:` : "",
         ...fehler,

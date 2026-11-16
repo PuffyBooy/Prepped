@@ -24,7 +24,7 @@ export const MATERIAL_ORDNER = path.join(UPLOAD_ORDNER, "material");
 export const MAX_DATEI_MB = 30;
 export const MAX_VIDEO_MB = 200;
 
-export const MATERIAL_TYPEN: Record<string, { typ: string; art: "datei" | "video"; bild?: boolean; ki?: "pdf" | "bild" | "text" }> = {
+export const MATERIAL_TYPEN: Record<string, { typ: string; art: "datei" | "video"; bild?: boolean; ki?: "pdf" | "bild" | "text" | "goodnotes" }> = {
   pdf: { typ: "application/pdf", art: "datei", ki: "pdf" },
   jpg: { typ: "image/jpeg", art: "datei", bild: true, ki: "bild" },
   jpeg: { typ: "image/jpeg", art: "datei", bild: true, ki: "bild" },
@@ -37,7 +37,7 @@ export const MATERIAL_TYPEN: Record<string, { typ: string; art: "datei" | "video
   odt: { typ: "application/vnd.oasis.opendocument.text", art: "datei", ki: "text" },
   pptx: { typ: "application/vnd.openxmlformats-officedocument.presentationml.presentation", art: "datei", ki: "text" },
   xlsx: { typ: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", art: "datei" },
-  goodnotes: { typ: "application/octet-stream", art: "datei" },
+  goodnotes: { typ: "application/octet-stream", art: "datei", ki: "goodnotes" },
   txt: { typ: "text/plain; charset=utf-8", art: "datei", ki: "text" },
   md: { typ: "text/plain; charset=utf-8", art: "datei", ki: "text" },
   mp4: { typ: "video/mp4", art: "video" },
@@ -204,6 +204,36 @@ export async function textAuslesen(pfad: string, ext: string): Promise<string | 
   } else return null;
   text = text.replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();
   return text ? text.slice(0, MAX_TEXT) : null;
+}
+
+/**
+ * GoodNotes-Dateien sind ZIP-Archive. Handschrift steckt darin als Strich-Daten (für die KI unlesbar),
+ * aber importierte PDFs und eingefügte Bilder liegen als ganze Dateien bei (meist unter attachments/).
+ * Die holen wir heraus – erkannt am Dateianfang, weil sie keine Endung haben.
+ */
+export async function goodnotesAnhaenge(pfad: string, maxBytes = 30 * 1024 * 1024) {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(await fs.readFile(pfad));
+  const aus: { name: string; typ: "application/pdf" | "image/png" | "image/jpeg"; daten: Buffer }[] = [];
+  let summe = 0;
+  for (const [name, eintrag] of Object.entries(zip.files)) {
+    if (eintrag.dir || /thumbnail|preview/i.test(name)) continue;
+    const daten = await eintrag.async("nodebuffer");
+    const typ =
+      daten.subarray(0, 5).toString("latin1") === "%PDF-"
+        ? "application/pdf"
+        : daten.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+          ? "image/png"
+          : daten[0] === 0xff && daten[1] === 0xd8 && daten[2] === 0xff
+            ? "image/jpeg"
+            : null;
+    // winzige Bilder (Symbole, Stempel) auslassen
+    if (!typ || (typ !== "application/pdf" && daten.length < 20_000)) continue;
+    if (summe + daten.length > maxBytes) break;
+    summe += daten.length;
+    aus.push({ name, typ, daten });
+  }
+  return aus;
 }
 
 /* ------------------------------ Lesen ------------------------------ */

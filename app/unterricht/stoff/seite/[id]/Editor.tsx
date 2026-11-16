@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import BloeckeAnzeige, { type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
-import { BLOCK_TYPEN, KASTEN_ARTEN, KASTEN_NAME, leererBlock, neueId, videoLinkLesen, type Block, type BlockTyp } from "@/lib/bloecke";
+import { BLOCK_TYPEN, KASTEN_ARTEN, KASTEN_NAME, leererBlock, neueId, videoLinkLesen, webLinkLesen, type Block, type BlockTyp } from "@/lib/bloecke";
 import { auftragAbfragen, auftragErledigt, kiSeiteAendernAktion, seiteLoeschenAktion, seiteSpeichernAktion, versionHolenAktion } from "../../aktionen";
 
 export type EditorMaterial = MaterialInfo & { url: string; kiLesbar: boolean };
@@ -434,7 +434,7 @@ function BlockFelder({ b, setze, material }: { b: Block; setze: (b: Block) => vo
             >
               <option value="">– YouTube/Vimeo-Link unten eingeben –</option>
               {material
-                .filter((m) => m.art === "video" || m.art === "link")
+                .filter((m) => m.art === "video" || (m.art === "link" && videoLinkLesen(m.url ?? "")))
                 .map((m) => (
                   <option key={m.id} value={`m${m.id}`}>
                     {m.titel}
@@ -455,6 +455,38 @@ function BlockFelder({ b, setze, material }: { b: Block; setze: (b: Block) => vo
           <Zeile label="Anzeigename (optional)" wert={b.titel} setze={(titel) => setze({ ...b, titel })} />
         </>
       );
+    case "link": {
+      const gespeichert = material.filter((m) => m.art === "link" && !videoLinkLesen(m.url ?? ""));
+      const ok = !b.url || webLinkLesen(b.url);
+      return (
+        <>
+          {gespeichert.length > 0 && (
+            <label className="feld">
+              <span className="hilfe">Gespeicherter Link aus dem Material</span>
+              <select
+                className="eingabe"
+                value=""
+                onChange={(e) => {
+                  const m = gespeichert.find((x) => x.id === Number(e.target.value));
+                  if (m) setze({ ...b, url: m.url ?? "", titel: b.titel || m.titel });
+                }}
+              >
+                <option value="">– auswählen oder unten eingeben –</option>
+                {gespeichert.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.titel}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <Zeile label="Adresse (Link)" wert={b.url} setze={(url) => setze({ ...b, url })} platzhalter="https://share.goodnotes.com/s/…" />
+          {!ok && <span className="meldung fehler klein">Bitte einen vollständigen Link eingeben, der mit https:// beginnt.</span>}
+          <Zeile label="Titel (optional)" wert={b.titel} setze={(titel) => setze({ ...b, titel })} />
+          <Zeile label="Kurze Beschreibung (optional)" wert={b.text} setze={(text) => setze({ ...b, text })} platzhalter="z. B. Mitschrift aus der Stunde als GoodNotes-Heft" />
+        </>
+      );
+    }
   }
 }
 

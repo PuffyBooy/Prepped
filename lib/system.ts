@@ -55,6 +55,17 @@ export type ServerStatus = {
   ramFrei: number;
   swapGesamt: number;
   betriebszeit: string;
+  /** Backup auf einen zweiten Server (scripts/backup-ziel.sh) – fehlt bei älteren Server-Ständen */
+  zielSchluessel?: string;
+  zielLetztes?: string;
+  zielLetztesName?: string;
+  zielAnzahl?: string;
+  zielFehler?: string;
+  zielLaeuft?: string;
+  zielTest?: string;
+  zielTestOk?: string;
+  zielTestZeit?: string;
+  zielFingerabdruck?: string;
 };
 
 export async function serverStatusLesen(): Promise<ServerStatus | null> {
@@ -256,6 +267,13 @@ export async function funktionstest(): Promise<Pruefpunkt[]> {
       if (minutenHer(s.backupLetztes || null) > 30 * 60) throw new Error(`letztes Backup ${seitText(minutenHer(s.backupLetztes || null))}`);
       return `letztes Backup ${seitText(minutenHer(s.backupLetztes))}`;
     }),
+    messen("Backup auf zweitem Server", async () => {
+      const [s, z] = await Promise.all([serverStatusLesen(), backupZielLesen()]);
+      if (!s || !z.aktiv) return null;
+      if (s.zielFehler) throw new Error(s.zielFehler);
+      if (minutenHer(s.zielLetztes || null) > 30 * 60) throw new Error(`letzte Übertragung ${seitText(minutenHer(s.zielLetztes || null))}`);
+      return `letzte Übertragung ${seitText(minutenHer(s.zielLetztes!))} nach ${z.host}`;
+    }),
   ]);
 }
 
@@ -339,4 +357,103 @@ export async function kiKosten() {
     zweckName: ZWECK_NAME,
     tutorModell,
   };
+}
+
+/* ------------------------------ Backup herunterladen ------------------------------ */
+
+const DOWNLOAD_ORDNER = path.join(/*turbopackIgnore: true*/ UPLOAD_ORDNER, ".backup-download");
+const DOWNLOAD_AUFTRAG = path.join(/*turbopackIgnore: true*/ UPLOAD_ORDNER, ".backup-download-auftrag");
+
+export async function backupDownloadAnfordern() {
+  await fs.mkdir(UPLOAD_ORDNER, { recursive: true });
+  await fs.writeFile(DOWNLOAD_AUFTRAG, new Date().toISOString());
+}
+
+/** Die bereitgelegte Datenbank-Sicherung (oder null) und ob gerade eine angefordert ist */
+export async function backupDownloadStand() {
+  const angefordert = await fs.stat(DOWNLOAD_AUFTRAG).then((s) => s.mtime).catch(() => null);
+  try {
+    const namen = (await fs.readdir(DOWNLOAD_ORDNER)).filter((n) => /^sacrelernen-[\d_-]+\.dump$/.test(n));
+    if (!namen.length) return { angefordert, datei: null };
+    const name = namen.sort().at(-1)!;
+    const info = await fs.stat(path.join(DOWNLOAD_ORDNER, name));
+    return { angefordert, datei: { name, groesse: info.size, zeit: info.mtime } };
+  } catch {
+    return { angefordert, datei: null };
+  }
+}
+
+export function backupDownloadPfad(name: string) {
+  if (!/^sacrelernen-[\d_-]+\.dump$/.test(name)) return null;
+  return path.join(DOWNLOAD_ORDNER, name);
+}
+
+/** Bereitgelegte Sicherungen nach 24 Stunden löschen (sie enthalten alle Daten) */
+export async function backupDownloadAufraeumen() {
+  try {
+    for (const n of await fs.readdir(DOWNLOAD_ORDNER)) {
+      const p = path.join(DOWNLOAD_ORDNER, n);
+      const info = await fs.stat(p);
+      if (Date.now() - info.mtimeMs > 24 * 3_600_000) await fs.rm(p, { force: true });
+    }
+  } catch {}
+}
+
+/* ------------------------------ Backup auf einen zweiten Server (SSH) ------------------------------ */
+
+const ZIEL_DATEI = path.join(/*turbopackIgnore: true*/ UPLOAD_ORDNER, ".backup-ziel.conf");
+const ZIEL_TEST = path.join(/*turbopackIgnore: true*/ UPLOAD_ORDNER, ".backup-ziel-test");
+const ZIEL_NEU = path.join(/*turbopackIgnore: true*/ UPLOAD_ORDNER, ".backup-ziel-neu");
+
+export type BackupZiel = { aktiv: boolean; host: string; port: number; nutzer: string; ordner: string; behalten: number };
+export const ZIEL_STANDARD: BackupZiel = { aktiv: false, host: "", port: 22, nutzer: "", ordner: "prepped-backups", behalten: 14 };
+
+/** Dieselben Regeln prüft scripts/backup-ziel.sh noch einmal – die Werte landen dort in einem Befehl. */
+export const ZIEL_REGELN = {
+  host: /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/,
+  nutzer: /^[a-z_][a-z0-9_.-]{0,31}$/,
+  ordner: /^[A-Za-z0-9._/~-]+$/,
+};
+
+export async function backupZielLesen(): Promise<BackupZiel> {
+  try {
+    const werte = Object.fromEntries(
+      (await fs.readFile(ZIEL_DATEI, "utf8"))
+        .split("\n")
+        .map((z) => z.split("="))
+        .filter((t) => t.length >= 2)
+        .map(([k, ...v]) => [k.trim(), v.join("=").trim()]),
+    );
+    return {
+      aktiv: werte.AKTIV === "1",
+      host: werte.HOST ?? "",
+      port: Number(werte.PORT) || 22,
+      nutzer: werte.NUTZER ?? "",
+      ordner: werte.ORDNER || ZIEL_STANDARD.ordner,
+      behalten: Number(werte.BEHALTEN) || ZIEL_STANDARD.behalten,
+    };
+  } catch {
+    return { ...ZIEL_STANDARD };
+  }
+}
+
+export async function backupZielSpeichern(z: BackupZiel) {
+  if (!ZIEL_REGELN.host.test(z.host) || !ZIEL_REGELN.nutzer.test(z.nutzer) || !ZIEL_REGELN.ordner.test(z.ordner)) throw new Error("ungültig");
+  await fs.mkdir(UPLOAD_ORDNER, { recursive: true });
+  const text = [`AKTIV=${z.aktiv ? 1 : 0}`, `HOST=${z.host}`, `PORT=${z.port}`, `NUTZER=${z.nutzer}`, `ORDNER=${z.ordner}`, `BEHALTEN=${z.behalten}`, ""].join("\n");
+  await fs.writeFile(ZIEL_DATEI + ".neu", text, { mode: 0o600 });
+  await fs.rename(ZIEL_DATEI + ".neu", ZIEL_DATEI);
+}
+
+export async function backupZielTestAnfordern(neuKennenlernen = false) {
+  await fs.mkdir(UPLOAD_ORDNER, { recursive: true });
+  await fs.writeFile(neuKennenlernen ? ZIEL_NEU : ZIEL_TEST, new Date().toISOString());
+}
+
+export async function backupZielTestAngefordert(): Promise<Date | null> {
+  for (const d of [ZIEL_TEST, ZIEL_NEU]) {
+    const t = await fs.stat(d).then((s) => s.mtime).catch(() => null);
+    if (t) return t;
+  }
+  return null;
 }

@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { kiAuftrag, kiNutzung, material } from "@/lib/db/schema";
 import { themaLesen } from "@/lib/inhalte";
 import { bereichTextLesen } from "@/lib/inhalt-text";
-import { MATERIAL_TYPEN, materialPfad } from "@/lib/material";
+import { goodnotesAnhaenge, MATERIAL_TYPEN, materialPfad } from "@/lib/material";
 import { endung } from "@/lib/mitschriften";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -206,8 +206,26 @@ async function materialTeile(ids: number[], hinweise: string[]): Promise<Inhalt[
         const daten = (await fs.readFile(materialPfad(m))).toString("base64");
         teile.push({ type: "text", text: kopf + ":" });
         teile.push({ type: "image", source: { type: "base64", media_type: info.typ as "image/jpeg" | "image/png" | "image/webp" | "image/gif", data: daten } });
+      } else if (info?.ki === "goodnotes" && m.datei) {
+        const anhaenge = await goodnotesAnhaenge(materialPfad(m));
+        let genommen = 0;
+        for (const a of anhaenge) {
+          if (a.typ === "application/pdf") {
+            if (pdfSumme + a.daten.length > MAX_PDF_BYTES) continue;
+            pdfSumme += a.daten.length;
+            teile.push({ type: "text", text: `${kopf}, eingebettetes PDF:` });
+            teile.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: a.daten.toString("base64") }, title: m.titel });
+          } else {
+            if (a.daten.length > MAX_BILD_BYTES || genommen >= 20) continue;
+            teile.push({ type: "text", text: `${kopf}, eingebettetes Bild:` });
+            teile.push({ type: "image", source: { type: "base64", media_type: a.typ, data: a.daten.toString("base64") } });
+          }
+          genommen++;
+        }
+        if (!genommen) hinweise.push(`${kopf}: darin ist nur Handschrift, die kann die KI so nicht lesen. Tipp: in GoodNotes als PDF exportieren und das hochladen.`);
+        else hinweise.push(`${kopf}: die KI hat ${genommen} eingebettete PDFs/Bilder gelesen. Handschrift darin nur, wenn du als PDF exportierst.`);
       } else {
-        hinweise.push(`${kopf} kann die KI nicht lesen (z. B. Video, GoodNotes, alte .doc). Tipp: als PDF exportieren.`);
+        hinweise.push(`${kopf} kann die KI nicht lesen (z. B. Video, alte .doc). Tipp: als PDF exportieren.`);
       }
     } catch {
       hinweise.push(`${kopf} fehlt auf dem Server.`);
@@ -258,7 +276,7 @@ async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
       const json = JSON.stringify(alt.bloecke.map((b) => ({ ...b })));
       inhalt.push({
         type: "text",
-        text: `Bestehende Seite „${alt.titel}“ (Bausteine mit id):\n${json}\n\nÄndere die Seite nach diesem Auftrag der Lehrkraft. Gib die ganze Seite zurück; unveränderte Bausteine (vor allem Bilder, Videos, Dateien) als {"typ":"behalten","id":"…"}.\nAuftrag: ${a.auftrag}`,
+        text: `Bestehende Seite „${alt.titel}“ (Bausteine mit id):\n${json}\n\nÄndere die Seite nach diesem Auftrag der Lehrkraft. Gib die ganze Seite zurück; unveränderte Bausteine (vor allem Bilder, Videos, Dateien, Links) als {"typ":"behalten","id":"…"}.\nAuftrag: ${a.auftrag}`,
       });
     } else {
       inhalt.push({ type: "text", text: `Auftrag: ${[vorlage.auftrag, a.auftrag].filter(Boolean).join("\n\nZusätzlich von der Lehrkraft: ")}` });

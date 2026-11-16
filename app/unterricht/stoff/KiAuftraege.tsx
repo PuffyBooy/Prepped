@@ -4,7 +4,7 @@ import { useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { auftragErledigt } from "./aktionen";
 
-export type AuftragKurz = { id: number; status: string; fehler: string | null; seiteId: number | null; titel: string; zeit: string };
+export type AuftragKurz = { id: number; status: string; fehler: string | null; seiteId: number | null; titel: string; zeit: string; hinweis?: string };
 
 /** Stand der KI-Aufträge eines Themas. Solange etwas läuft, lädt die Seite alle 4 Sekunden neu. */
 export default function KiAuftraege({ liste }: { liste: AuftragKurz[] }) {
@@ -37,11 +37,12 @@ export default function KiAuftraege({ liste }: { liste: AuftragKurz[] }) {
             </button>
           </div>
         ) : a.status === "uebernommen" && a.seiteId ? (
-          <div key={a.id} className="ki-status" role="status">
+          <div key={a.id} className="ki-status" role="status" style={{ flexWrap: "wrap" }}>
             <span>✨ Neue Seite fertig (Entwurf).</span>
             <Link className="knopf klein" href={`/unterricht/stoff/seite/${a.seiteId}`}>
               Ansehen und bearbeiten
             </Link>
+            {a.hinweis && <span className="klein" style={{ flexBasis: "100%" }}>💬 {a.hinweis}</span>}
           </div>
         ) : null,
       )}

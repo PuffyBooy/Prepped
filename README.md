@@ -411,7 +411,8 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   Backup – grün/gelb/rot. Probleme erscheinen auch unter *Admin → Übersicht → Zu tun*.
 - **Funktionstest:** Datenbank, Migrationen, Upload-Ordner, Lerninhalte, Mailserver (Anmeldung), KI-Schlüssel,
   Takt, Backups – ohne etwas zu verschicken oder zu bezahlen.
-- **Backups:** letztes Backup, Größe, „Backup jetzt machen“ (der Server erledigt es innerhalb von 2 Minuten).
+- **Backups:** letztes Backup, Größe, „Backup jetzt machen“ (der Server erledigt es innerhalb von 2 Minuten),
+  Datenbank-Sicherung herunterladen und Backup per SSH auf einen zweiten Server (siehe [Backup](#backup-und-wiederherstellen)).
 - **KI-Kosten** pro Monat (Seiten bauen/ändern, Termine, Tutor geschätzt) und pro Person.
 - **Leistung:** Dauer typischer Abfragen, größte Tabellen. Lerninhalte aus `inhalte/` werden im Betrieb im
   Speicher gehalten (ändern sich ja nur mit einem Deploy).
@@ -527,9 +528,26 @@ gibt es auch „Backup jetzt machen“. Ein cron-Eintrag ist dann nicht nötig.
 
 Ob es läuft, siehst du am nächsten Tag mit `ls -l backups/` und `cat backups/backup.log`.
 
-> **Tipp:** Kopiere ab und zu ein Backup auf deinen eigenen Computer. Wenn der Server kaputtgeht,
-> sind sonst auch die Backups weg. Auf deinem Computer:
-> `scp deinname@DEINE-SERVER-IP:SacreLernen/backups/DATEINAME.dump .`
+**Backup auf einen zweiten Server (empfohlen):** Wenn der Server kaputtgeht, sind sonst auch die
+Backups weg. Unter **Admin → System → „Backup auf einen zweiten Server“** trägst du einen anderen
+Linux-Rechner mit SSH ein (zweiter Ubuntu-Server, Raspberry Pi zu Hause, NAS …):
+
+1. Die Seite zeigt eine Befehlszeile mit einem Schlüssel. Am **Zielserver** einmal einloggen (als der
+   Benutzer, der die Backups bekommen soll) und die Zeile einfügen. Der Schlüssel ist mit `restrict`
+   eingeschränkt: nur Dateien kopieren, kein Terminal, keine Weiterleitungen.
+2. Adresse, Benutzer, Port und Ordner eintragen, „Eingeschaltet“ anhaken, Speichern.
+3. Nach 2–3 Minuten steht dort, ob die Verbindung klappt. Danach wird jedes neue Backup (Datenbank und
+   Dateien) automatisch kopiert; am Zielserver bleiben die letzten N (einstellbar).
+
+Am Zielserver muss nichts installiert werden (nur SSH, das hat jeder Ubuntu-Server). Den Schlüssel
+erzeugt der Prepped-Server selbst (`backups/.ziel_ed25519`); der geheime Teil verlässt ihn nie. Das
+Kopieren macht `scripts/backup-ziel.sh` im Hintergrund, das Protokoll steht in `backups/backup-ziel.log`.
+Zurückspielen: Datei vom Zielserver zurück nach `backups/` kopieren und `restore.sh` (unten) ausführen.
+
+**Backup herunterladen:** Unter **Admin → System → Herunterladen** legt der Server eine frische
+Datenbank-Sicherung zum Herunterladen bereit (nach 24 Stunden wird sie dort wieder gelöscht).
+Von Hand geht es auch – auf deinem Computer:
+`scp deinname@DEINE-SERVER-IP:SacreLernen/backups/DATEINAME.dump .`
 
 **Wiederherstellen:**
 

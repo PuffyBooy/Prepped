@@ -3,8 +3,10 @@ import NutzerAktionen from "./NutzerAktionen";
 import RolleWaehlen from "./RolleWaehlen";
 import TutorFreischalten from "./TutorFreischalten";
 import { db } from "@/lib/db";
-import { seitenaufruf, tutorFrage, tutorFreischaltung, user } from "@/lib/db/schema";
+import { klasse, klassenMitglied, seitenaufruf, tutorFrage, tutorFreischaltung, user } from "@/lib/db/schema";
 import { tageslimitLesen } from "@/lib/einstellungen";
+import { faecherLesen } from "@/lib/inhalte";
+import { kurseDerLehrkraft } from "@/lib/kurse";
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import { adminPflicht } from "@/lib/session";
 import { datumKurz, datumMitZeit, heuteInWien } from "@/lib/zeit";
@@ -57,6 +59,17 @@ export default async function NutzerSeite() {
     .leftJoin(tutorFreischaltung, eq(tutorFreischaltung.userId, user.id))
     .orderBy(desc(user.lastLoginAt), user.username);
 
+  // Wer unterrichtet was (Lehrkräfte: Kurse = Fach + Klasse, beliebig viele) und wer ist in welcher Klasse
+  const faecher = await faecherLesen({ auchUnsichtbare: true });
+  const [alleKurse, mitglied] = await Promise.all([
+    kurseDerLehrkraft(ich, new Map(faecher.map((f) => [f.slug, f.name]))),
+    db.select({ userId: klassenMitglied.userId, name: klasse.name }).from(klassenMitglied).innerJoin(klasse, eq(klasse.id, klassenMitglied.klasseId)),
+  ]);
+  const kurseVon = new Map<string, string[]>();
+  for (const k of alleKurse) for (const l of k.lehrkraefte) kurseVon.set(l.id, [...(kurseVon.get(l.id) ?? []), k.anzeige]);
+  const klassenVon = new Map<string, string[]>();
+  for (const m of mitglied) klassenVon.set(m.userId, [...(klassenVon.get(m.userId) ?? []), m.name]);
+
   return (
     <section className="panel">
       <h2>Nutzer ({nutzer.length})</h2>
@@ -100,6 +113,15 @@ export default async function NutzerSeite() {
                 </td>
                 <td>
                   <RolleWaehlen userId={n.id} rolle={n.rolle} istIch={n.id === ich.id} />
+                  {kurseVon.get(n.id)?.length ? (
+                    <div className="leise klein" title="Kurse dieser Lehrkraft">
+                      {kurseVon.get(n.id)!.join(", ")}
+                    </div>
+                  ) : klassenVon.get(n.id)?.length ? (
+                    <div className="leise klein" title="Klassen">
+                      Klasse {klassenVon.get(n.id)!.sort().join(", ")}
+                    </div>
+                  ) : null}
                 </td>
                 <td className="klein">{datumKurz(n.registriert)}</td>
                 <td className="klein">{datumMitZeit(n.letzterLogin)}</td>
@@ -115,7 +137,7 @@ export default async function NutzerSeite() {
                   />
                 </td>
                 <td>
-                  <NutzerAktionen userId={n.id} name={n.name || n.username || ""} gesperrt={Boolean(n.gesperrt)} istIch={n.id === ich.id} hatEmail={!istPlatzhalterEmail(n.email)} istAdmin={n.rolle === "admin"} />
+                  <NutzerAktionen userId={n.id} name={n.name || n.username || ""} gesperrt={Boolean(n.gesperrt)} istIch={n.id === ich.id} hatEmail={!istPlatzhalterEmail(n.email)} istAdmin={n.rolle === "admin"} bestaetigt={Boolean(n.emailBestaetigt)} />
                 </td>
               </tr>
             ))}

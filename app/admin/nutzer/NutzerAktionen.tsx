@@ -1,11 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { alsNutzerAnsehen, nutzerEntsperren, nutzerLoeschen, nutzerSperren, passwortZuruecksetzen, resetLinkSchicken, type Ergebnis } from "../aktionen";
+import { alsNutzerAnsehen, bestaetigungSchicken, emailAlsBestaetigt, nutzerEntsperren, nutzerLoeschen, nutzerSperren, passwortZuruecksetzen, resetLinkSchicken, type Ergebnis } from "../aktionen";
 
-type Props = { userId: string; name: string; gesperrt: boolean; istIch: boolean; hatEmail: boolean; istAdmin: boolean };
+type Props = { userId: string; name: string; gesperrt: boolean; istIch: boolean; hatEmail: boolean; istAdmin: boolean; bestaetigt?: boolean };
 
-export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmail, istAdmin }: Props) {
+export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmail, istAdmin, bestaetigt = true }: Props) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
@@ -21,6 +21,21 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
 
   return (
     <div className="stapel" style={{ gap: 6 }}>
+      {hatEmail && !bestaetigt && (
+        <div className="reihe" style={{ gap: 6, flexWrap: "nowrap" }}>
+          <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => ausfuehren(() => bestaetigungSchicken(userId))} title="Mail mit Bestätigungs-Link nochmal schicken">
+            ✉ Bestätigung schicken
+          </button>
+          <button
+            type="button"
+            className="knopf geist klein"
+            disabled={laeuft}
+            onClick={() => ausfuehren(() => emailAlsBestaetigt(userId), `E-Mail-Adresse von ${name} als bestätigt markieren? Nur, wenn du sicher weißt, dass sie stimmt.`)}
+          >
+            ✓ als bestätigt
+          </button>
+        </div>
+      )}
       <div className="reihe" style={{ gap: 6, flexWrap: "nowrap" }}>
         {!istAdmin && !gesperrt && (
           <button

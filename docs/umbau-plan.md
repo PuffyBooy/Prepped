@@ -80,6 +80,17 @@ die Vorschläge gelten:
   anonyme Auswertung „was die Klasse falsch hat“, Streaks/Prozent, WebUntis direkt, GoodNotes direkt, Video-Dienst,
   Seiten-Vorlagen.
 
+## Block 7 – Notizen ✅ (gebaut)
+- Bestehende Accounts in weitere Klassen aufnehmen (per E-Mail oder Benutzername, mit Mail an die Person).
+- Admin: Bestätigungs-Mail erneut schicken oder E-Mail als bestätigt markieren.
+- Datenschutz: alle Cookies erklärt (nur technisch nötige → kein Cookie-Banner nötig), Links zu anderen Seiten.
+- Backup: Datenbank-Sicherung im Admin herunterladen; Backup per SSH auf einen zweiten Server (alles im Admin
+  eingestellt, Schlüssel erzeugt der Server selbst, `scripts/backup-ziel.sh`).
+- Lehrkräfte mit mehreren Fächern und Klassen sichtbar (Unterricht-Kopf, Admin → Nutzer).
+- Beliebige Links als Material und Baustein „Link“ (GoodNotes-Freigaben, GeoGebra, Cloud …); die KI liest PDFs und
+  Bilder, die in .goodnotes-Dateien eingebettet sind.
+- Auf Eis: mehrere Schulen (Idee 15) – Bauplan steht, wird später umgesetzt.
+
 ## Etappe 2 – Navigation neu (älterer Plan, jetzt Block 5)
 - Obere Leiste: Heute · Meine Fächer (Kurse) · Abgaben · Prüfungen · Tutor; für Lehrkräfte „Unterricht“, für den Admin „Admin“.
 - Kurs-Seiten mit Unterleiste (Stoff · Abgaben · Prüfungen · Fragen), am Handy Leiste unten.

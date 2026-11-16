@@ -35,7 +35,16 @@ import { darfKurs, themaInfoSetzen } from "@/lib/kurse";
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht, lehrkraftPflicht } from "@/lib/session";
 import { bannerSpeichern } from "@/lib/banner";
-import { backupAnfordern, funktionstest, leistungMessen } from "@/lib/system";
+import {
+  backupAnfordern,
+  backupDownloadAnfordern,
+  backupZielLesen,
+  backupZielSpeichern,
+  backupZielTestAnfordern,
+  funktionstest,
+  leistungMessen,
+  ZIEL_REGELN,
+} from "@/lib/system";
 import { erinnerungEinstellungenSpeichern, erinnerungenVerschicken } from "@/lib/erinnerungen";
 
 export type Ergebnis = { ok: boolean; text: string; passwort?: string };
@@ -632,4 +641,82 @@ export async function backupAnfordernAktion(): Promise<Ergebnis> {
   await protokollieren("info", "system", "Backup angefordert", wer(ich));
   revalidatePath("/admin/system");
   return { ok: true, text: "Angefordert. Der Server macht das Backup in den nächsten 2 Minuten (wenn das automatische Update eingerichtet ist)." };
+}
+
+/* ---------- E-Mail-Bestätigung (Admin) ---------- */
+
+/** Bestätigungs-Mail für eine Person nochmal schicken */
+export async function bestaetigungSchicken(userId: string): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const [u] = await db.select({ email: user.email, name: user.username }).from(user).where(eq(user.id, userId));
+  if (!u || istPlatzhalterEmail(u.email)) return { ok: false, text: "Diese Person hat keine E-Mail-Adresse." };
+  if (!(await mailBereit())) return { ok: false, text: "E-Mail ist nicht eingerichtet (Einstellungen → E-Mail)." };
+  await auth.api.sendVerificationEmail({ body: { email: u.email } });
+  await protokollieren("info", "konten", `Bestätigungs-Mail an ${u.name} geschickt`, wer(ich));
+  return { ok: true, text: `Mail an ${u.email} ist unterwegs.` };
+}
+
+/** E-Mail-Adresse von Hand als bestätigt markieren (z. B. wenn die Lehrkraft die Adresse kennt) */
+export async function emailAlsBestaetigt(userId: string): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const [u] = await db.update(user).set({ emailVerified: true }).where(eq(user.id, userId)).returning({ name: user.username });
+  if (!u) return { ok: false, text: "Diese Person gibt es nicht." };
+  await protokollieren("info", "konten", `E-Mail von ${u.name} von Hand als bestätigt markiert`, wer(ich));
+  revalidatePath("/admin/nutzer");
+  return { ok: true, text: "Als bestätigt markiert." };
+}
+
+export async function backupDownloadAktion(): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  await backupDownloadAnfordern();
+  await protokollieren("info", "system", "Datenbank-Sicherung zum Herunterladen angefordert", wer(ich));
+  revalidatePath("/admin/system");
+  return { ok: true, text: "Angefordert. In 2–3 Minuten erscheint hier der Download (Seite neu laden)." };
+}
+
+/* ---------- Backup auf einen zweiten Server (SSH) ---------- */
+
+const zielSchema = z.object({
+  host: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(ZIEL_REGELN.host, "Adresse: nur Name (server.example.at) oder IP (203.0.113.5), ohne https:// und ohne Leerzeichen."),
+  port: z.coerce.number().int().min(1, "Port 1–65535").max(65535, "Port 1–65535"),
+  nutzer: z.string().trim().regex(ZIEL_REGELN.nutzer, "Benutzername: kleine Buchstaben, Ziffern, _ . - (z. B. ubuntu)."),
+  ordner: z
+    .string()
+    .trim()
+    .regex(ZIEL_REGELN.ordner, "Ordner: nur Buchstaben, Ziffern und . _ / ~ - (ohne Leerzeichen und Umlaute).")
+    .refine((o) => !o.split("/").includes(".."), "Ordner: ohne „..“"),
+  behalten: z.coerce.number().int().min(1, "Mindestens 1 Backup behalten").max(365, "Höchstens 365"),
+});
+
+export async function backupZielSpeichernAktion(_v: Ergebnis | null, fd: FormData): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const p = zielSchema.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { ok: false, text: p.error.issues[0].message };
+  const aktiv = fd.get("aktiv") === "ja";
+  const vorher = await backupZielLesen();
+  await backupZielSpeichern({ ...p.data, aktiv });
+  const neu = vorher.host !== p.data.host || vorher.port !== p.data.port || vorher.nutzer !== p.data.nutzer || vorher.ordner !== p.data.ordner;
+  if (aktiv) await backupZielTestAnfordern();
+  await protokollieren("info", "system", `Backup-Ziel ${aktiv ? "eingeschaltet" : "ausgeschaltet"}: ${p.data.nutzer}@${p.data.host}:${p.data.ordner}`, wer(ich));
+  revalidatePath("/admin/system");
+  return {
+    ok: true,
+    text: aktiv
+      ? `Gespeichert. In 2–3 Minuten steht unten, ob die Verbindung klappt${neu ? " – danach wird gleich das neueste Backup übertragen" : ""}.`
+      : "Gespeichert (ausgeschaltet).",
+  };
+}
+
+export async function backupZielTestAktion(neuKennenlernen: boolean): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const z = await backupZielLesen();
+  if (!z.aktiv) return { ok: false, text: "Erst einschalten und speichern." };
+  await backupZielTestAnfordern(neuKennenlernen);
+  await protokollieren(neuKennenlernen ? "warnung" : "info", "system", neuKennenlernen ? `Backup-Zielserver ${z.host} neu kennengelernt` : "Backup-Ziel: Verbindungstest angefordert", wer(ich));
+  revalidatePath("/admin/system");
+  return { ok: true, text: "Angefordert – das Ergebnis steht in 2–3 Minuten hier (Seite neu laden)." };
 }
