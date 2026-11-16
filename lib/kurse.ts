@@ -19,7 +19,7 @@ export type KursKurz = {
   themen: string[];
 };
 
-const nameSql = sql<string>`coalesce(${user.displayUsername}, ${user.username}, ${user.name})`;
+const nameSql = sql<string>`coalesce(nullif(trim(${user.vorname} || ' ' || ${user.nachname}), ''), ${user.displayUsername}, ${user.username}, ${user.name})`;
 
 /** „Mathematik 8a/8b“ (oder der eigene Name) */
 export function kursAnzeige(k: { name: string; fach: string }, klassen: { name: string }[], fachName?: string) {

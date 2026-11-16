@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import MeineDaten from "./MeineDaten";
 import EmailFormular from "./EmailFormular";
+import NameFormular from "./NameFormular";
 import Erinnerungen from "./Erinnerungen";
 import KalenderAbo from "./KalenderAbo";
+import Beitreten from "@/app/abgaben/Beitreten";
 import PasswortAendern from "./PasswortAendern";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
@@ -75,9 +77,11 @@ export default async function KontoSeite() {
         </div>
       </section>
 
+      <NameFormular vorname={nutzer.vorname} nachname={nutzer.nachname} nummer={nutzer.nummer} />
       <EmailFormular email={nutzer.email} bestaetigt={nutzer.emailBestaetigt} />
       <Erinnerungen arten={arten.map((a) => ({ art: a, ...ERINNERUNG_ARTEN[a], an: !abgemeldet.has(a) }))} hatEmail={Boolean(nutzer.email)} />
       {!nutzer.ansichtVon && <KalenderAbo start={kalenderUrl} />}
+      {!nutzer.ansichtVon && <Beitreten id="code" titel="Code einlösen" text="Klassen-Code oder Zugangscode – bringt dich in eine Klasse oder gibt dir eine neue Rolle." />}
       <PasswortAendern />
       <p className="leise klein">Passwort vergessen? Über „Passwort vergessen“ beim Login bekommst du einen Link an deine E-Mail-Adresse.</p>
       <MeineDaten kiErteiltAm={ki.erteilt && ki.am ? ki.am.toISOString() : null} istAdmin={nutzer.rolle === "admin"} benutzername={nutzer.benutzername} />

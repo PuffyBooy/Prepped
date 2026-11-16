@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import EmailFormular from "@/app/konto/EmailFormular";
+import NameFormular from "@/app/konto/NameFormular";
 import Fusszeile from "@/components/Fusszeile";
 import Kopfzeile from "@/components/Kopfzeile";
 import { faecherLesen } from "@/lib/inhalte";
@@ -88,6 +89,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           // Ältere Accounts ohne E-Mail-Adresse: zuerst nachtragen, dann geht es weiter
           <main className="seite" style={{ maxWidth: 560 }}>
             <EmailFormular email={null} bestaetigt={false} pflicht />
+          </main>
+        ) : nutzer && !nutzer.ansichtVon && (!nutzer.vorname || !nutzer.nachname) ? (
+          // Ebenso Vor- und Nachname (damit Lehrkräfte die Person finden)
+          <main className="seite" style={{ maxWidth: 620 }}>
+            <NameFormular vorname={nutzer.vorname} nachname={nutzer.nachname} nummer={nutzer.nummer} pflicht />
           </main>
         ) : (
           children

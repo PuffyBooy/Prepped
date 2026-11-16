@@ -2,6 +2,7 @@
 /** Server-Funktionen für Schüler: Klasse beitreten, abhaken, Fragen, Kommentar. Jede ändert nur die eigenen Einträge. */
 import { revalidatePath } from "next/cache";
 import { abgabeDateiLesen, abgabeDateiLoeschen, abgabeSetzen, abhakenErlaubt, blattLesen, darfBlattSehen, frageSetzen, kommentarSetzen, MAX_FRAGE, MAX_KOMMENTAR } from "@/lib/abgaben";
+import { codeEinloesen } from "@/lib/einladungen";
 import { beitreten } from "@/lib/klassen";
 import { nutzerPflicht } from "@/lib/session";
 import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
@@ -16,9 +17,15 @@ export async function beitretenAktion(_vorher: Ergebnis | null, formular: FormDa
     return { ok: false, text: "Zu viele Versuche. Bitte warte 15 Minuten." };
   }
   const code = String(formular.get("code") ?? "");
+  // zuerst Zugangscode (kann auch zur Lehrkraft machen), sonst Klassen-Code
+  const z = await codeEinloesen(ich, code);
+  if (z) {
+    revalidatePath("/", "layout");
+    return z;
+  }
   const k = await beitreten(ich.id, code);
-  if (!k) return { ok: false, text: "Diesen Klassen-Code gibt es nicht. Schau nochmal genau (z. B. ABCD-EFGH)." };
-  revalidatePath("/abgaben");
+  if (!k) return { ok: false, text: "Diesen Code gibt es nicht. Schau nochmal genau (z. B. ABCD-EFGH)." };
+  revalidatePath("/", "layout");
   return { ok: true, text: `Du bist jetzt in der Klasse ${k.name}.` };
 }
 

@@ -375,9 +375,10 @@ const einladungSchema = z.object({
   notiz: z.string().trim().max(120, "Notiz: höchstens 120 Zeichen."),
   maxNutzungen: z.coerce.number().int().min(0, "Nutzungen: 0 bis 500.").max(500, "Nutzungen: 0 bis 500."),
   tage: z.coerce.number().int().min(1, "Gültigkeit: 1 bis 90 Tage.").max(90, "Gültigkeit: 1 bis 90 Tage."),
+  code: z.string().trim().max(30, "Code: höchstens 24 Zeichen."),
 });
 
-export type EinladungErgebnis = { ok: boolean; text: string; link?: string };
+export type EinladungErgebnis = { ok: boolean; text: string; link?: string; code?: string };
 
 export async function einladungErstellen(_vorher: EinladungErgebnis | null, formular: FormData): Promise<EinladungErgebnis> {
   const ich = await adminPflicht();
@@ -388,6 +389,7 @@ export async function einladungErstellen(_vorher: EinladungErgebnis | null, form
     notiz: formular.get("notiz") ?? "",
     maxNutzungen: formular.get("maxNutzungen"),
     tage: formular.get("tage"),
+    code: formular.get("code") ?? "",
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const d = g.data;

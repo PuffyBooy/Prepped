@@ -105,3 +105,22 @@ export async function kalenderLinkAus(): Promise<void> {
   await kalenderTokenLoeschen(ich.id);
   revalidatePath("/konto");
 }
+
+const nameTeil = z
+  .string()
+  .trim()
+  .min(1, "Bitte Vor- und Nachname eintragen.")
+  .max(60, "Höchstens 60 Zeichen.")
+  .regex(/^[\p{L}][\p{L}\p{M} .'-]*$/u, "Bitte nur Buchstaben (auch Bindestrich, Apostroph, Leerzeichen).");
+
+/** Vor- und Nachname speichern */
+export async function nameSpeichern(vorname: string, nachname: string): Promise<{ ok: boolean; text: string }> {
+  const ich = await nutzerPflicht();
+  const v = nameTeil.safeParse(vorname);
+  const n = nameTeil.safeParse(nachname);
+  if (!v.success) return { ok: false, text: v.error.issues[0].message };
+  if (!n.success) return { ok: false, text: n.error.issues[0].message };
+  await db.update(user).set({ vorname: v.data, nachname: n.data, updatedAt: new Date() }).where(eq(user.id, ich.id));
+  revalidatePath("/", "layout");
+  return { ok: true, text: "Gespeichert." };
+}

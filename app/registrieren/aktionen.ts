@@ -16,7 +16,7 @@ import { EINLADUNG_ROLLEN, type Einladung, einladungAnwenden, type EinladungRoll
 import { klasseZuCode } from "@/lib/klassen";
 import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
 
-export type RegistrierenStatus = { fehler?: string; benutzername?: string; email?: string };
+export type RegistrierenStatus = { fehler?: string; benutzername?: string; email?: string; vorname?: string; nachname?: string };
 
 const eingabeSchema = z
   .object({
@@ -28,6 +28,8 @@ const eingabeSchema = z
     email: z.string().trim().toLowerCase().email("Bitte eine gültige E-Mail-Adresse angeben.").max(200),
     passwort: z.string().min(MIN_PASSWORT_LAENGE, `Das Passwort braucht mindestens ${MIN_PASSWORT_LAENGE} Zeichen.`).max(128),
     passwort2: z.string(),
+    vorname: z.string().trim().min(1, "Bitte gib deinen Vornamen ein.").max(60).regex(/^[\p{L}][\p{L}\p{M} .'-]*$/u, "Vorname: bitte nur Buchstaben."),
+    nachname: z.string().trim().min(1, "Bitte gib deinen Nachnamen ein.").max(60).regex(/^[\p{L}][\p{L}\p{M} .'-]*$/u, "Nachname: bitte nur Buchstaben."),
     klassenCode: z.string().trim().min(1, "Bitte gib den Klassen-Code ein."),
     hinweisGelesen: z.literal("ja", { message: "Bitte bestätige den Hinweis zur Statistik." }),
   })
@@ -58,31 +60,45 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
     email: formular.get("email") ?? "",
     passwort: formular.get("passwort"),
     passwort2: formular.get("passwort2"),
+    vorname: formular.get("vorname") ?? "",
+    nachname: formular.get("nachname") ?? "",
     // mit Einladung braucht es keinen Code
     klassenCode: token ? "einladung" : formular.get("klassenCode"),
     hinweisGelesen: formular.get("hinweisGelesen"),
   });
   if (!geprueft.success) {
-    return { fehler: geprueft.error.issues[0]?.message ?? "Bitte prüfe deine Eingaben.", benutzername: benutzernameRoh, email: String(formular.get("email") ?? "") };
+    return {
+      fehler: geprueft.error.issues[0]?.message ?? "Bitte prüfe deine Eingaben.",
+      benutzername: benutzernameRoh,
+      email: String(formular.get("email") ?? ""),
+      vorname: String(formular.get("vorname") ?? ""),
+      nachname: String(formular.get("nachname") ?? ""),
+    };
   }
   const d = geprueft.data;
-  const zurueck = { benutzername: d.benutzername, email: d.email };
+  const zurueck = { benutzername: d.benutzername, email: d.email, vorname: d.vorname, nachname: d.nachname };
   const [schonDa] = await db.select({ id: user.id }).from(user).where(eq(user.email, d.email));
   if (schonDa) return { fehler: "Mit dieser E-Mail-Adresse gibt es schon einen Account. Passwort vergessen? Dann über „Passwort vergessen“ ein neues festlegen.", ...zurueck };
 
   let einl: Einladung | null = null;
+  let perCode = false;
   let klassenTreffer: { id: number; name: string } | null = null;
   if (token) {
     // Nutzung gleich reservieren (scheitert das Anlegen, wird sie unten zurückgegeben)
     einl = await nutzungReservieren(token);
     if (!einl) return { fehler: "Dieser Einladungslink ist nicht mehr gültig. Bitte frag nach einem neuen.", ...zurueck };
   } else {
-    // Gültig ist der allgemeine Code (Admin → Einstellungen) oder der Code einer Klasse (dann gleich beitreten).
-    const richtigerCode = await klassenCodeLesen();
-    const allgemeinOk = Boolean(richtigerCode) && gleich(d.klassenCode, richtigerCode!);
-    klassenTreffer = allgemeinOk ? null : await klasseZuCode(d.klassenCode);
-    if (!allgemeinOk && !klassenTreffer) {
-      return { fehler: "Der Klassen-Code stimmt nicht.", ...zurueck };
+    // Gültig ist ein Zugangscode (bringt Rolle und/oder Klasse), der allgemeine Code (Admin → Einstellungen)
+    // oder der Code einer Klasse (dann gleich beitreten).
+    einl = await nutzungReservieren(d.klassenCode, true);
+    perCode = Boolean(einl);
+    if (!einl) {
+      const richtigerCode = await klassenCodeLesen();
+      const allgemeinOk = Boolean(richtigerCode) && gleich(d.klassenCode, richtigerCode!);
+      klassenTreffer = allgemeinOk ? null : await klasseZuCode(d.klassenCode);
+      if (!allgemeinOk && !klassenTreffer) {
+        return { fehler: "Der Code stimmt nicht.", ...zurueck };
+      }
     }
   }
 
@@ -95,6 +111,8 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
         username: d.benutzername,
         displayUsername: d.benutzername,
         password: d.passwort,
+        vorname: d.vorname,
+        nachname: d.nachname,
       },
       headers: h,
     });
@@ -117,7 +135,7 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
   }
 
   const wie = einl
-    ? `über einen Einladungslink als ${EINLADUNG_ROLLEN[einl.rolle as EinladungRolle] ?? einl.rolle}${einl.notiz ? ` („${einl.notiz}“)` : ""}`
+    ? `${perCode ? "mit einem Zugangscode" : "über einen Einladungslink"} als ${EINLADUNG_ROLLEN[einl.rolle as EinladungRolle] ?? einl.rolle}${einl.notiz ? ` („${einl.notiz}“)` : ""}`
     : klassenTreffer
       ? `mit dem Code der Klasse ${klassenTreffer.name}`
       : "mit dem allgemeinen Klassen-Code";

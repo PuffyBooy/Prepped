@@ -84,6 +84,10 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       lastLoginAt: { type: "date", required: false, input: false },
+      vorname: { type: "string", required: false, defaultValue: "", input: true },
+      nachname: { type: "string", required: false, defaultValue: "", input: true },
+      // vergibt die Datenbank (fortlaufend) – nie von außen setzbar
+      nummer: { type: "number", required: false, input: false },
     },
   },
 

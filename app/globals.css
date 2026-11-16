@@ -1115,8 +1115,10 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 /* ------------------------------------------------------------------ */
 @media (prefers-reduced-motion: no-preference) {
   /* Seiten blenden sanft ein */
-  main.seite { animation: einblenden 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  main.seite > * { animation: hochgleiten 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  /* „backwards“: nach dem Ende ist die Animation weg – sonst wäre jeder Abschnitt eine eigene Ebene und
+     Aufklapp-Listen (z. B. die Nutzersuche) würden vom nächsten Abschnitt verdeckt */
+  main.seite { animation: einblenden 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  main.seite > * { animation: hochgleiten 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
   main.seite > :nth-child(2) { animation-delay: 0.04s; }
   main.seite > :nth-child(3) { animation-delay: 0.08s; }
   main.seite > :nth-child(4) { animation-delay: 0.12s; }
@@ -1143,13 +1145,24 @@ button.kopf-suche { font: inherit; cursor: pointer; }
   /* Eingaben, Haken, Meldungen */
   input.eingabe, textarea.eingabe, select.eingabe { transition: border-color 0.15s, box-shadow 0.2s; }
   input[type="checkbox"]:checked { animation: haken-pop 0.25s cubic-bezier(0.3, 1.6, 0.5, 1); }
-  .meldung { animation: hochgleiten 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .meldung { animation: hochgleiten 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
   .cookie-banner { animation: banner-rein 0.5s 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .zaehler { animation: haken-pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
-  details > summary + * { animation: hochgleiten 0.25s ease both; }
+  details > summary + * { animation: hochgleiten 0.25s ease backwards; }
 }
 @keyframes einblenden { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hochgleiten { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes aufklappen { from { opacity: 0; transform: scale(0.96) translateY(-4px); } to { opacity: 1; transform: none; } }
 @keyframes haken-pop { 0% { transform: scale(0.8); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 @keyframes banner-rein { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+.code-gross-klein { font-size: 17px; font-weight: 800; letter-spacing: 0.06em; }
+
+/* Nutzer suchen (Klassen, Kurse) */
+.nutzer-suche { position: relative; max-width: 520px; }
+.panel:has(.nutzer-treffer), section:has(> .nutzer-suche .nutzer-treffer) { position: relative; z-index: 6; }
+.nutzer-treffer { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); max-height: 340px; overflow-y: auto; }
+.nutzer-treffer li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.nutzer-treffer li.an { background: var(--accent-soft); }
+.nutzer-treffer li > span:first-child { display: grid; min-width: 0; }
+.nutzer-treffer small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) { .nutzer-treffer { animation: aufklappen 0.15s ease both; transform-origin: top; } }

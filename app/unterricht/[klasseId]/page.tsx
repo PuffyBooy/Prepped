@@ -74,7 +74,7 @@ export default async function KlassenSeite({ params }: Props) {
             <table>
               <thead>
                 <tr>
-                  <th>Benutzername</th>
+                  <th>Name</th>
                   <th>Letzter Login</th>
                   <th>Aktionen</th>
                 </tr>
@@ -82,8 +82,9 @@ export default async function KlassenSeite({ params }: Props) {
               <tbody>
                 {schuelerListe.map((m) => (
                   <tr key={m.userId}>
-                    <td className="mono">
-                      {m.benutzername}
+                    <td>
+                      <b>{m.name}</b> <span className="mono leise klein">#{m.nummer}</span>
+                      {m.name !== m.benutzername && <div className="mono leise klein">{m.benutzername}</div>}
                       {m.vonLehrkraftAngelegt && (
                         <span className="abzeichen grau" style={{ marginLeft: 6 }} title="Account wurde von einer Lehrkraft angelegt">
                           angelegt
@@ -92,7 +93,7 @@ export default async function KlassenSeite({ params }: Props) {
                     </td>
                     <td className="klein">{datumMitZeit(m.letzterLogin)}</td>
                     <td>
-                      <MitgliedAktionen klasseId={k.id} userId={m.userId} name={m.benutzername} passwortErlaubt={m.vonLehrkraftAngelegt} />
+                      <MitgliedAktionen klasseId={k.id} userId={m.userId} name={m.name} passwortErlaubt={m.vonLehrkraftAngelegt} />
                     </td>
                   </tr>
                 ))}
@@ -100,7 +101,7 @@ export default async function KlassenSeite({ params }: Props) {
             </table>
           </div>
         )}
-        <SchuelerAnlegen klasseId={k.id} />
+        <SchuelerAnlegen klasseId={k.id} ohne={k.mitglieder.map((m) => m.userId)} />
       </section>
 
       <section className="panel">
@@ -108,12 +109,14 @@ export default async function KlassenSeite({ params }: Props) {
         <ul className="stapel" style={{ gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
           {lehrkraefte.map((m) => (
             <li key={m.userId} className="reihe" style={{ justifyContent: "space-between" }}>
-              <span className="mono">{m.benutzername}</span>
-              {m.userId !== ich.id && <MitgliedAktionen klasseId={k.id} userId={m.userId} name={m.benutzername} passwortErlaubt={false} />}
+              <span>
+                <b>{m.name}</b> <span className="mono leise klein">#{m.nummer}</span>
+              </span>
+              {m.userId !== ich.id && <MitgliedAktionen klasseId={k.id} userId={m.userId} name={m.name} passwortErlaubt={false} />}
             </li>
           ))}
         </ul>
-        <LehrkraftDazu klasseId={k.id} />
+        <LehrkraftDazu klasseId={k.id} ohne={lehrkraefte.map((m) => m.userId)} />
       </section>
 
       <section className="panel">

@@ -9,6 +9,16 @@ export default function RegistrierenFormular({ einladung }: { einladung?: string
   return (
     <form className="panel" action={aktion}>
       {einladung && <input type="hidden" name="einladung" value={einladung} />}
+      <div className="formular-raster">
+        <div className="feld">
+          <label htmlFor="vorname">Vorname</label>
+          <input className="eingabe" id="vorname" name="vorname" autoComplete="given-name" defaultValue={status.vorname} required maxLength={60} />
+        </div>
+        <div className="feld">
+          <label htmlFor="nachname">Nachname</label>
+          <input className="eingabe" id="nachname" name="nachname" autoComplete="family-name" defaultValue={status.nachname} required maxLength={60} />
+        </div>
+      </div>
       <div className="feld">
         <label htmlFor="benutzername">Benutzername</label>
         <input
@@ -23,7 +33,7 @@ export default function RegistrierenFormular({ einladung }: { einladung?: string
           maxLength={30}
           pattern="[A-Za-z0-9._\-]{3,30}"
         />
-        <span className="hilfe">3–30 Zeichen: Buchstaben, Ziffern, Punkt, Unterstrich, Bindestrich. Am besten nicht dein voller Name.</span>
+        <span className="hilfe">Zum Anmelden. 3–30 Zeichen: Buchstaben, Ziffern, Punkt, Unterstrich, Bindestrich.</span>
       </div>
       <div className="feld">
         <label htmlFor="email">E-Mail-Adresse</label>
@@ -41,8 +51,9 @@ export default function RegistrierenFormular({ einladung }: { einladung?: string
       </div>
       {!einladung && (
         <div className="feld">
-          <label htmlFor="klassenCode">Klassen-Code</label>
-          <input className="eingabe" id="klassenCode" name="klassenCode" autoComplete="off" autoCapitalize="none" required />
+          <label htmlFor="klassenCode">Code</label>
+          <input className="eingabe mono" id="klassenCode" name="klassenCode" autoComplete="off" autoCapitalize="none" required />
+          <span className="hilfe">Von deiner Lehrkraft oder Schule – bringt dich gleich in die richtige Klasse.</span>
         </div>
       )}
       <div className="hinweis stapel" style={{ gap: 8 }}>

@@ -2,26 +2,27 @@
 import { useActionState } from "react";
 import { beitretenAktion, type Ergebnis } from "./aktionen";
 
-export default function Beitreten() {
+/** Klassen-Code oder Zugangscode einlösen (Abgaben: „Klasse beitreten“, Konto: „Code einlösen“). */
+export default function Beitreten({ titel = "Klasse beitreten", text = "Den Code bekommst du von deiner Lehrkraft.", id }: { titel?: string; text?: string; id?: string }) {
   const [ergebnis, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(beitretenAktion, null);
   return (
-    <form className="panel" action={aktion}>
-      <h2>Klasse beitreten</h2>
-      <p className="leise klein">Den Code bekommst du von deiner Lehrkraft.</p>
+    <form className="panel" action={aktion} id={id}>
+      <h2>{titel}</h2>
+      <p className="leise klein">{text}</p>
       <div className="reihe">
         <input
           className="eingabe mono"
           name="code"
           placeholder="ABCD-EFGH"
-          aria-label="Klassen-Code"
+          aria-label="Code"
           autoComplete="off"
           autoCapitalize="characters"
-          maxLength={20}
+          maxLength={30}
           style={{ maxWidth: 220, textTransform: "uppercase" }}
           required
         />
         <button className="knopf" type="submit" disabled={laeuft}>
-          Beitreten
+          Einlösen
         </button>
       </div>
       {ergebnis && (

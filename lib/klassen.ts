@@ -3,7 +3,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { abgabe, abgabeFrage, abgabeKommentar, account, aufgabenblatt, klasse, klassenMitglied, session, user } from "@/lib/db/schema";
-import { BENUTZERNAME_MUSTER, lesbaresPasswort, passwortHashen } from "@/lib/passwort";
+import { lesbaresPasswort, passwortHashen } from "@/lib/passwort";
 import type { AktuellerNutzer } from "@/lib/session";
 
 /**
@@ -16,6 +16,9 @@ export type KlasseKurz = { id: number; name: string; schuljahr: string; schueler
 export type Mitglied = {
   userId: string;
   benutzername: string;
+  /** „Vorname Nachname“ (oder Benutzername, falls noch kein Name eingetragen) */
+  name: string;
+  nummer: number;
   rolle: "schueler" | "lehrkraft";
   vonLehrkraftAngelegt: boolean;
   letzterLogin: Date | null;
@@ -94,6 +97,8 @@ export async function klasseLesen(klasseId: number) {
     .select({
       userId: klassenMitglied.userId,
       benutzername: sql<string>`coalesce(${user.displayUsername}, ${user.username}, ${user.name})`,
+      name: sql<string>`coalesce(nullif(trim(${user.vorname} || ' ' || ${user.nachname}), ''), ${user.displayUsername}, ${user.username})`,
+      nummer: user.nummer,
       rolle: klassenMitglied.rolle,
       vonLehrkraftAngelegt: klassenMitglied.vonLehrkraftAngelegt,
       letzterLogin: user.lastLoginAt,
@@ -101,7 +106,7 @@ export async function klasseLesen(klasseId: number) {
     .from(klassenMitglied)
     .innerJoin(user, eq(user.id, klassenMitglied.userId))
     .where(eq(klassenMitglied.klasseId, klasseId))
-    .orderBy(asc(user.username));
+    .orderBy(asc(user.nachname), asc(user.vorname), asc(user.username));
   return { ...k, mitglieder: mitglieder as Mitglied[] };
 }
 
@@ -180,7 +185,11 @@ async function bestehendenAufnehmen(klasseId: number, u: { id: string; username:
 export async function schuelerAnlegen(klasseId: number, zeile: string): Promise<AngelegtErgebnis> {
   const teile = zeile.trim().split(/[\s,;]+/).filter(Boolean);
   const email = teile.find((t) => t.includes("@"))?.toLowerCase() ?? "";
-  const nameRoh = teile.find((t) => !t.includes("@"))?.toLowerCase();
+  const woerter = teile.filter((t) => !t.includes("@"));
+  // „Vorname Nachname E-Mail“ (neu) – oder nur ein Wort: Benutzername eines vorhandenen Accounts
+  const vorname = woerter.length >= 2 ? woerter[0] : "";
+  const nachname = woerter.length >= 2 ? woerter.slice(1).join(" ") : "";
+  const nameRoh = woerter.length === 1 ? woerter[0].toLowerCase() : undefined;
   // Schon vorhandene Accounts (z. B. aus dem Vorjahr oder einer anderen Klasse) einfach aufnehmen
   const spalten = { id: user.id, username: user.username, email: user.email, role: user.role };
   if (email) {
@@ -192,14 +201,9 @@ export async function schuelerAnlegen(klasseId: number, zeile: string): Promise<
     return { ok: false, text: "Diesen Benutzernamen gibt es nicht. Für einen neuen Account bitte die E-Mail-Adresse dazuschreiben." };
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, text: "Jeder Account braucht eine gültige E-Mail-Adresse." };
-  if (nameRoh && !BENUTZERNAME_MUSTER.test(nameRoh)) {
-    return { ok: false, text: "Benutzername: 3–30 Zeichen, nur a–z, 0–9, Punkt, Unterstrich oder Bindestrich." };
-  }
-  if (nameRoh) {
-    const [vorhanden] = await db.select({ id: user.id }).from(user).where(eq(user.username, nameRoh));
-    if (vorhanden) return { ok: false, text: "Diesen Benutzernamen gibt es schon." };
-  }
-  const benutzername = nameRoh ?? (await freierBenutzername(email.split("@")[0]));
+  if (!vorname || !nachname) return { ok: false, text: "Für einen neuen Account bitte Vorname, Nachname und E-Mail angeben." };
+  if (vorname.length > 60 || nachname.length > 60) return { ok: false, text: "Vor- und Nachname: höchstens 60 Zeichen." };
+  const benutzername = await freierBenutzername(`${vorname}.${nachname}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss"));
   const passwort = lesbaresPasswort();
   const hash = await passwortHashen(passwort);
   const id = randomUUID();
@@ -212,6 +216,8 @@ export async function schuelerAnlegen(klasseId: number, zeile: string): Promise<
       username: benutzername,
       displayUsername: benutzername,
       role: "mitglied",
+      vorname,
+      nachname,
     });
     await tx.insert(account).values({ id: randomUUID(), accountId: id, providerId: "credential", userId: id, password: hash });
     await tx.insert(klassenMitglied).values({ klasseId, userId: id, rolle: "schueler", vonLehrkraftAngelegt: true });

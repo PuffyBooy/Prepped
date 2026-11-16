@@ -123,3 +123,12 @@ die Vorschläge gelten:
 ## Etappe 6 – Videos und mehr (aus plattform-plan.md)
 - Videos (z. B. Bunny Stream, EU) in Kursen, KI in der EU (Bedrock/Vertex), mehrere Schulen, Bildungsportal-Login,
   WebUntis, Pilot.
+
+## Block 9 – Zugangscodes, Nutzersuche ✅ (gebaut)
+- Jede Einladung hat auch einen Code zum Eintippen (automatisch oder selbst gewählt, z. B. MATHE8A). Der Code bringt sofort
+  die Rolle (Lehrkraft) und/oder die Klasse – beim Registrieren oder unter Konto → „Code einlösen“. Mehrfach-Einlösen
+  verbraucht keine Nutzung.
+- Hinzufügen nie mehr per Namen eintippen: Suchfeld mit Vorschlägen (Name, Benutzername, E-Mail oder #Nummer) für Schüler
+  und Lehrkräfte in Klassen und Kursen. Lehrkräfte sehen E-Mails nur gekürzt.
+- Vor- und Nachname sind Pflicht (ältere Accounts tragen sie beim nächsten Besuch nach), jede Person hat eine feste
+  Nummer (#1001 …). Admin → Nutzer mit Suche.

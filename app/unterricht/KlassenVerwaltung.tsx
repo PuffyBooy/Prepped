@@ -8,9 +8,12 @@ import {
   lehrkraftHinzufuegenAktion,
   mitgliedEntfernenAktion,
   passwortNeuAktion,
+  nutzerSuchenAktion,
   schuelerAnlegenAktion,
+  schuelerNeuAktion,
   type Ergebnis,
 } from "./aktionen";
+import NutzerSuche from "@/components/NutzerSuche";
 
 /** Kleiner Helfer: Server-Funktion ausführen, Ergebnis merken, Seite neu laden. */
 function useAktion() {
@@ -80,46 +83,79 @@ export function CodeKarte({ klasseId, code }: { klasseId: number; code: string }
   );
 }
 
-/** Mehrere Schüler-Accounts auf einmal anlegen. */
-export function SchuelerAnlegen({ klasseId }: { klasseId: number }) {
+/** Schüler dazunehmen: vorhandene suchen und aufnehmen, oder neu anlegen (Vorname, Nachname, E-Mail). */
+export function SchuelerAnlegen({ klasseId, ohne }: { klasseId: number; ohne: string[] }) {
   const { laeuft, ergebnis, ausfuehren } = useAktion();
-  const [namen, setNamen] = useState("");
+  const [neu, setNeu] = useState({ vorname: "", nachname: "", email: "" });
+  const [viele, setViele] = useState("");
   return (
-    <form
-      className="stapel"
-      style={{ gap: 8 }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        ausfuehren(async () => {
-          const r = await schuelerAnlegenAktion(klasseId, namen);
-          if (r.passwoerter?.length) setNamen("");
-          return r;
-        });
-      }}
-    >
+    <div className="stapel" style={{ gap: 14 }}>
       <div className="feld">
-        <label htmlFor="neue-schueler">Schüler aufnehmen oder neu anlegen</label>
-        <textarea
-          className="eingabe mono"
-          id="neue-schueler"
-          rows={3}
-          value={namen}
-          onChange={(e) => setNamen(e.target.value)}
-          placeholder={"anna.huber@schule.at\nben.k ben@mail.at\nlena.m"}
+        <label>Schüler aufnehmen</label>
+        <NutzerSuche
+          suchen={nutzerSuchenAktion}
+          art="schueler"
+          ohne={ohne}
+          knopf="Aufnehmen"
+          gesperrt={laeuft}
+          platzhalter="Schüler suchen: Name, E-Mail oder #Nummer"
+          onWaehle={(t) => ausfuehren(() => schuelerAnlegenAktion(klasseId, t.benutzername))}
         />
-        <span className="hilfe">
-          Eine Person pro Zeile: E-Mail-Adresse (optional davor ein Benutzername) oder nur der Benutzername. Wer schon einen Account hat (z. B.
-          aus dem Vorjahr oder einer anderen Klasse), wird einfach aufgenommen und bekommt eine kurze Mail. Neue Personen bekommen einen
-          Account und einen Link zum Passwort-Festlegen (ohne eingerichtete E-Mail siehst du stattdessen Startpasswörter).
-        </span>
       </div>
-      <div className="reihe">
-        <button className="knopf klein" type="submit" disabled={laeuft || !namen.trim()}>
-          Aufnehmen / anlegen
-        </button>
-      </div>
+      <form
+        className="stapel"
+        style={{ gap: 8 }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          ausfuehren(async () => {
+            const r = await schuelerNeuAktion(klasseId, neu);
+            if (r.ok) setNeu({ vorname: "", nachname: "", email: "" });
+            return r;
+          });
+        }}
+      >
+        <label className="klein" style={{ fontWeight: 700 }}>
+          Noch kein Account? Neu anlegen
+        </label>
+        <div className="reihe" style={{ gap: 8 }}>
+          <input className="eingabe" style={{ maxWidth: 160 }} placeholder="Vorname" aria-label="Vorname" value={neu.vorname} onChange={(e) => setNeu({ ...neu, vorname: e.target.value })} required maxLength={60} />
+          <input className="eingabe" style={{ maxWidth: 180 }} placeholder="Nachname" aria-label="Nachname" value={neu.nachname} onChange={(e) => setNeu({ ...neu, nachname: e.target.value })} required maxLength={60} />
+          <input className="eingabe" style={{ maxWidth: 240 }} type="email" placeholder="E-Mail" aria-label="E-Mail" value={neu.email} onChange={(e) => setNeu({ ...neu, email: e.target.value })} required maxLength={200} />
+          <button className="knopf klein" type="submit" disabled={laeuft}>
+            Anlegen
+          </button>
+        </div>
+      </form>
+      <details>
+        <summary className="klein">Mehrere auf einmal anlegen</summary>
+        <form
+          className="stapel"
+          style={{ gap: 8, marginTop: 8 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            ausfuehren(async () => {
+              const r = await schuelerAnlegenAktion(klasseId, viele);
+              if (r.ok) setViele("");
+              return r;
+            });
+          }}
+        >
+          <textarea
+            className="eingabe mono"
+            rows={4}
+            aria-label="Mehrere Schüler"
+            value={viele}
+            onChange={(e) => setViele(e.target.value)}
+            placeholder={"Anna Huber anna.huber@schule.at\nBen Kurz ben@mail.at"}
+          />
+          <span className="hilfe">Eine Person pro Zeile: Vorname Nachname E-Mail. Wer schon einen Account hat, wird nur aufgenommen.</span>
+          <button className="knopf klein" type="submit" disabled={laeuft || !viele.trim()} style={{ justifySelf: "start" }}>
+            Alle anlegen
+          </button>
+        </form>
+      </details>
       <Meldung ergebnis={ergebnis} />
-    </form>
+    </div>
   );
 }
 
@@ -158,23 +194,21 @@ export function MitgliedAktionen({ klasseId, userId, name, passwortErlaubt }: { 
   );
 }
 
-export function LehrkraftDazu({ klasseId }: { klasseId: number }) {
+export function LehrkraftDazu({ klasseId, ohne }: { klasseId: number; ohne: string[] }) {
   const { laeuft, ergebnis, ausfuehren } = useAktion();
-  const [name, setName] = useState("");
   return (
-    <form
-      className="reihe"
-      onSubmit={(e) => {
-        e.preventDefault();
-        ausfuehren(() => lehrkraftHinzufuegenAktion(klasseId, name));
-      }}
-    >
-      <input className="eingabe" style={{ maxWidth: 240 }} value={name} onChange={(e) => setName(e.target.value)} placeholder="Benutzername" aria-label="Benutzername der Lehrkraft" />
-      <button className="knopf geist klein" type="submit" disabled={laeuft || !name.trim()}>
-        Lehrkraft dazunehmen
-      </button>
+    <div className="stapel" style={{ gap: 8 }}>
+      <NutzerSuche
+        suchen={nutzerSuchenAktion}
+        art="lehrkraft"
+        ohne={ohne}
+        knopf="Dazunehmen"
+        gesperrt={laeuft}
+        platzhalter="Lehrkraft suchen: Name, E-Mail oder #Nummer"
+        onWaehle={(t) => ausfuehren(() => lehrkraftHinzufuegenAktion(klasseId, t.benutzername))}
+      />
       <Meldung ergebnis={ergebnis} />
-    </form>
+    </div>
   );
 }
 
