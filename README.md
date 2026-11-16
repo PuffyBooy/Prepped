@@ -122,6 +122,7 @@ SacreLernen/
 | `klasse`, `klassen_mitglied` | Klassen (Name, Schuljahr, Code) und wer darin Schüler bzw. Lehrkraft ist |
 | `aufgabenblatt` | Aufgabenblätter einer Klasse: Titel, Eingabe, erkannte Beispiele, Frist, was nach der Frist gilt, Schwelle in % |
 | `abgabe`, `abgabe_frage`, `abgabe_kommentar` | Abgehakte Beispiele (mit „verspätet“), Fragen zu einzelnen Beispielen und Kommentare zum Blatt |
+| `einladung` | Einladungslinks: Token, Rolle, Klasse, E-Mail (falls verschickt), Gültigkeit, Nutzungen |
 | `lehrer_frage` | „Fragen für den Lehrer“: Text, Fach/Thema, offen/geklärt, von wem (nur Admin sieht Namen) |
 | `mitschrift` | Hochgeladene Mitschriften: Dateiname, Größe, Fach/Thema, Notiz, von wem, Status. Die Dateien selbst liegen im Docker-Volume `mitschriften`. |
 
@@ -314,6 +315,19 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ```
 
 ---
+
+## E-Mail (Benachrichtigungen und Einladungen)
+
+Prepped kann dir Mails schicken (neue Registrierung, Schul-Anfrage, angenommene Einladung …) und Einladungslinks per Mail an
+Lehrkräfte verschicken. Einrichtung, welche 5 Adressen wofür, SPF/DMARC: **[docs/email.md](docs/email.md)**.
+Kurz: Postfach `noreply@prepped.at` anlegen, `SMTP_*` und `MAIL_*` in die `.env`, `deploy.sh`, dann *Admin → Einstellungen →
+E-Mail → Test-Mail schicken*.
+
+## Einladungslinks
+
+*Admin → Einladungen*: Link erstellen (als Lehrkraft oder Schüler:in, optional gleich in eine Klasse, gültig 1–90 Tage,
+für 1 Person oder mehrere). Wer den Link öffnet, registriert sich **ohne Klassen-Code** und bekommt die Rolle sofort.
+Mit E-Mail-Adresse geht der Link gleich per Mail raus. Links lassen sich widerrufen; abgelaufene werden nach 30 Tagen gelöscht.
 
 ## Automatisch aktualisieren (bei jedem Push auf GitHub)
 

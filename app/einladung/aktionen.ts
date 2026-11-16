@@ -1,0 +1,21 @@
+"use server";
+/** Einladung mit einem schon bestehenden Account annehmen (wer eingeloggt den Link öffnet). */
+import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { einladungAnwenden, nutzungReservieren } from "@/lib/einladungen";
+import { adminBenachrichtigen } from "@/lib/mail";
+import { nutzerPflicht } from "@/lib/session";
+
+export async function einladungAnnehmen(token: string): Promise<{ fehler: string }> {
+  const ich = await nutzerPflicht();
+  const e = await nutzungReservieren(String(token));
+  if (!e) return { fehler: "Dieser Einladungslink ist nicht mehr gültig." };
+  await einladungAnwenden(ich.id, e);
+  after(() =>
+    adminBenachrichtigen("einladung", `Einladung angenommen: ${ich.benutzername}`, `${ich.benutzername} hat eine Einladung mit dem bestehenden Account angenommen.`, {
+      text: "Nutzer ansehen",
+      pfad: "/admin/nutzer",
+    }),
+  );
+  redirect(e.rolle === "lehrkraft" ? "/unterricht" : e.klasseId ? "/abgaben" : "/");
+}

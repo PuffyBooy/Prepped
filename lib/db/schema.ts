@@ -469,4 +469,29 @@ export const abgabeKommentar = pgTable(
   (t) => [primaryKey({ columns: [t.blattId, t.userId] })],
 );
 
+/**
+ * Einladungslink (z. B. für Lehrkräfte): /einladung/<token>. Wer ihn öffnet, kann sich ohne Klassen-Code
+ * registrieren und bekommt gleich die Rolle und (falls gesetzt) die Klasse.
+ * maxNutzungen 0 = beliebig oft (bis gueltigBis).
+ */
+export const einladung = pgTable(
+  "einladung",
+  {
+    id: serial("id").primaryKey(),
+    token: text("token").notNull().unique(),
+    rolle: text("rolle").notNull(),
+    klasseId: integer("klasse_id").references(() => klasse.id, { onDelete: "set null" }),
+    email: text("email"),
+    notiz: text("notiz").notNull().default(""),
+    maxNutzungen: integer("max_nutzungen").notNull().default(1),
+    nutzungen: integer("nutzungen").notNull().default(0),
+    gueltigBis: zeit("gueltig_bis").notNull(),
+    widerrufen: boolean("widerrufen").notNull().default(false),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    zuletztGenutzt: zeit("zuletzt_genutzt"),
+  },
+  (t) => [index("einladung_erstellt_idx").on(t.erstelltAm)],
+);
+
 export const authSchema = { user, session, account, verification, rateLimit };

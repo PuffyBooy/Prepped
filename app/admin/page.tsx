@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { seitenaufruf, tutorFrage, user } from "@/lib/db/schema";
 import { faecherLesen } from "@/lib/inhalte";
 import { heuteInWien } from "@/lib/zeit";
+import ZuTun from "./ZuTun";
 
 const TAGE = 14;
 const zahl = (n: number) => n.toLocaleString("de-AT");
@@ -83,6 +84,8 @@ export default async function StatistikSeite() {
 
   return (
     <div className="stapel" style={{ gap: 20 }}>
+      <ZuTun />
+      <h2 style={{ marginBottom: -8 }}>Statistik</h2>
       <div className="zahlen">
         <div className="zahl-kachel">
           <b>{zahl(s.nutzer)}</b>

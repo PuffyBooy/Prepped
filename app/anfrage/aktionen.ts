@@ -1,5 +1,7 @@
 "use server";
 import { headers } from "next/headers";
+import { after } from "next/server";
+import { adminBenachrichtigen } from "@/lib/mail";
 import { anfrageErlaubt, anfrageSchema, anfrageSpeichern } from "@/lib/anfragen";
 
 export type AnfrageErgebnis = { ok: boolean; text: string } | null;
@@ -25,5 +27,15 @@ export async function anfrageSenden(_vorher: AnfrageErgebnis, formular: FormData
   if (!anfrageErlaubt(ip)) return { ok: false, text: "Zu viele Anfragen in kurzer Zeit. Bitte versuch es später nochmal." };
 
   await anfrageSpeichern(geprueft.data);
+  const a = geprueft.data;
+  after(() =>
+    adminBenachrichtigen(
+      "anfrage",
+      `Neue Anfrage: ${a.schule}`,
+      `Schule: ${a.schule}${a.ort ? `, ${a.ort}` : ""}\nVon: ${a.name} (${a.rolle})\nE-Mail: ${a.email}\n\n${a.nachricht || "(keine Nachricht)"}\n\nAuf „Antworten“ drücken schreibt direkt an ${a.email}.`,
+      { text: "Anfragen ansehen", pfad: "/admin/anfragen" },
+      a.email,
+    ),
+  );
   return { ok: true, text: "Danke für deine Anfrage! Wir melden uns per E-Mail, meistens innerhalb weniger Tage." };
 }

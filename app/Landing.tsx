@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FarbmodusWahl from "@/components/FarbmodusWahl";
 import AnfrageFormular from "./AnfrageFormular";
 import Logo from "@/components/Logo";
 
@@ -82,6 +83,7 @@ export default function Landing() {
             <a href="#datenschutz">Datenschutz</a>
             <a href="#fragen">Fragen</a>
           </nav>
+          <FarbmodusWahl />
           <Link href="/login" className="knopf geist lp-anmelden">
             Anmelden
           </Link>

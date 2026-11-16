@@ -1,0 +1,57 @@
+import Link from "next/link";
+import { eq, gte, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { lehrerFrage, mitschrift, schulAnfrage, user, wunsch } from "@/lib/db/schema";
+import { gueltigeEinladungen } from "@/lib/einladungen";
+import { mailEingerichtet, mailEinstellungenLesen } from "@/lib/mail";
+import { fehlendeAngaben } from "@/lib/rechtliches";
+
+const anzahl = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
+const n = sql<number>`count(*)::int`;
+
+/** Oben im Admin-Bereich: was gerade Aufmerksamkeit braucht, mit Link dorthin. */
+export default async function ZuTun() {
+  const [anfragen, wuensche, mitschriften, fragen, neueNutzer, einladungen, fehlt, mail] = await Promise.all([
+    anzahl(db.select({ n }).from(schulAnfrage).where(eq(schulAnfrage.status, "neu"))),
+    anzahl(db.select({ n }).from(wunsch).where(eq(wunsch.status, "offen"))),
+    anzahl(db.select({ n }).from(mitschrift).where(eq(mitschrift.status, "neu"))),
+    anzahl(db.select({ n }).from(lehrerFrage).where(eq(lehrerFrage.status, "offen"))),
+    anzahl(db.select({ n }).from(user).where(gte(user.createdAt, sql`now() - interval '7 days'`))),
+    gueltigeEinladungen(),
+    fehlendeAngaben(),
+    mailEinstellungenLesen(),
+  ]);
+
+  const punkte = [
+    { zahl: anfragen, text: anfragen === 1 ? "neue Schul-Anfrage" : "neue Schul-Anfragen", href: "/admin/anfragen", wichtig: true },
+    { zahl: mitschriften, text: mitschriften === 1 ? "neue Mitschrift" : "neue Mitschriften", href: "/admin/mitschriften", wichtig: true },
+    { zahl: wuensche, text: wuensche === 1 ? "offener Wunsch" : "offene Wünsche", href: "/admin/wuensche", wichtig: false },
+    { zahl: fragen, text: fragen === 1 ? "offene Frage für den Lehrer" : "offene Fragen für den Lehrer", href: "/fragen", wichtig: false },
+    { zahl: neueNutzer, text: "neue Nutzer in 7 Tagen", href: "/admin/nutzer", wichtig: false },
+    { zahl: einladungen, text: einladungen === 1 ? "gültige Einladung" : "gültige Einladungen", href: "/admin/einladungen", wichtig: false },
+  ];
+  const hinweise = [
+    fehlt.length > 0 && { text: `Impressum unvollständig: ${fehlt.join(", ")}`, href: "/admin/einstellungen#rechtliches" },
+    !mailEingerichtet() && { text: "E-Mail ist nicht eingerichtet: du bekommst keine Benachrichtigungen", href: "/admin/einstellungen#email" },
+    mailEingerichtet() && !mail.empfaenger && { text: "Kein Empfänger für Benachrichtigungen eingetragen", href: "/admin/einstellungen#email" },
+  ].filter(Boolean) as { text: string; href: string }[];
+
+  return (
+    <section className="panel zu-tun">
+      <h2>Zu tun</h2>
+      <div className="zu-tun-raster">
+        {punkte.map((p) => (
+          <Link key={p.href + p.text} href={p.href} className={`zu-tun-kachel${p.zahl > 0 && p.wichtig ? " wichtig" : ""}${p.zahl === 0 ? " leer" : ""}`}>
+            <b>{p.zahl}</b>
+            <span>{p.text}</span>
+          </Link>
+        ))}
+      </div>
+      {hinweise.map((h) => (
+        <Link key={h.href + h.text} href={h.href} className="meldung fehler klein zu-tun-hinweis">
+          ! {h.text} →
+        </Link>
+      ))}
+    </section>
+  );
+}

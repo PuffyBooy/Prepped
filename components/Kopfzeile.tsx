@@ -192,7 +192,7 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Pr
             <Link href="/abgaben">✅ Abgaben</Link>
             <Link href="/merkzettel">⭐ Merkzettel</Link>
             <Link href="/chats">💬 Meine Tutor-Chats</Link>
-            <Link href="/konto">Passwort ändern</Link>
+            <Link href="/konto">⚙️ Konto &amp; Darstellung</Link>
             {nutzer.rolle === "admin" && <Link href="/admin">Admin-Bereich</Link>}
             <div className="menue-trenner" />
             <Abmelden />

@@ -24,6 +24,8 @@ import {
 } from "@/lib/einstellungen";
 import { faecherLesen } from "@/lib/inhalte";
 import { pruefungSchema } from "@/lib/pruefungen";
+import { einladungAnlegen, einladungLoeschen, einladungPfad, einladungWiderrufen } from "@/lib/einladungen";
+import { EREIGNISSE, type Ereignis, mailEinstellungenLesen, mailEinstellungenSpeichern, mailSenden, seitenUrl } from "@/lib/mail";
 import { lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht } from "@/lib/session";
 
@@ -301,4 +303,93 @@ export async function rechtlichesSpeichern(_vorher: Ergebnis | null, formular: F
   revalidatePath("/impressum");
   revalidatePath("/datenschutz");
   return { ok: true, text: "Gespeichert. Impressum und Datenschutzerklärung zeigen jetzt diese Angaben." };
+}
+
+/* ---------- Einladungen ---------- */
+
+const einladungSchema = z.object({
+  rolle: z.enum(["lehrkraft", "mitglied"]),
+  klasseId: z.coerce.number().int().min(0),
+  email: z.union([z.literal(""), z.string().trim().toLowerCase().email("Die E-Mail-Adresse stimmt nicht.").max(200)]),
+  notiz: z.string().trim().max(120, "Notiz: höchstens 120 Zeichen."),
+  maxNutzungen: z.coerce.number().int().min(0, "Nutzungen: 0 bis 500.").max(500, "Nutzungen: 0 bis 500."),
+  tage: z.coerce.number().int().min(1, "Gültigkeit: 1 bis 90 Tage.").max(90, "Gültigkeit: 1 bis 90 Tage."),
+});
+
+export type EinladungErgebnis = { ok: boolean; text: string; link?: string };
+
+export async function einladungErstellen(_vorher: EinladungErgebnis | null, formular: FormData): Promise<EinladungErgebnis> {
+  const ich = await adminPflicht();
+  const g = einladungSchema.safeParse({
+    rolle: formular.get("rolle"),
+    klasseId: formular.get("klasseId") || 0,
+    email: formular.get("email") ?? "",
+    notiz: formular.get("notiz") ?? "",
+    maxNutzungen: formular.get("maxNutzungen"),
+    tage: formular.get("tage"),
+  });
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  const d = g.data;
+  const e = await einladungAnlegen({
+    rolle: d.rolle,
+    klasseId: d.klasseId || null,
+    email: d.email || null,
+    notiz: d.notiz || (d.email ? d.email : ""),
+    maxNutzungen: d.maxNutzungen,
+    tage: d.tage,
+    von: ich.id,
+  });
+  const link = seitenUrl(einladungPfad(e.token));
+  revalidatePath("/admin/einladungen");
+
+  if (!d.email) return { ok: true, text: "Link erstellt. Kopier ihn und schick ihn weiter:", link };
+  const rolle = d.rolle === "lehrkraft" ? "Lehrkraft" : "Schüler:in";
+  const m = await mailSenden({
+    an: d.email,
+    betreff: "Einladung zu Prepped",
+    text: `Hallo!\n\n${ich.benutzername} lädt dich zu Prepped ein, als ${rolle}. Prepped ist eine Lernseite mit Stoff, Übungen, Probetests und einem KI-Tutor${d.rolle === "lehrkraft" ? "; als Lehrkraft legst du Klassen und Aufgabenblätter an und siehst, wer was gerechnet hat" : ""}.\n\nÜber den Knopf legst du dir einen Account an (nur mit Benutzername und Passwort, deine E-Mail-Adresse braucht dein Account nicht). Der Link gilt ${d.tage} Tage.`,
+    knopf: { text: "Einladung annehmen", url: link },
+  });
+  return m.ok
+    ? { ok: true, text: `Einladung an ${d.email} geschickt. Der Link zum Kopieren:`, link }
+    : { ok: false, text: `Link erstellt, aber die Mail ging nicht raus (${m.fehler}). Schick den Link selbst:`, link };
+}
+
+export async function einladungWiderrufenAktion(id: number): Promise<Ergebnis> {
+  await adminPflicht();
+  await einladungWiderrufen(id);
+  revalidatePath("/admin/einladungen");
+  return { ok: true, text: "Widerrufen. Der Link geht nicht mehr." };
+}
+
+export async function einladungLoeschenAktion(id: number): Promise<Ergebnis> {
+  await adminPflicht();
+  await einladungLoeschen(id);
+  revalidatePath("/admin/einladungen");
+  return { ok: true, text: "Gelöscht." };
+}
+
+/* ---------- E-Mail ---------- */
+
+export async function mailEinstellungenSpeichernAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await adminPflicht();
+  const empf = String(formular.get("empfaenger") ?? "").trim();
+  if (empf && !z.string().email().safeParse(empf).success) return { ok: false, text: "Die E-Mail-Adresse stimmt nicht." };
+  const ereignisse = Object.fromEntries((Object.keys(EREIGNISSE) as Ereignis[]).map((n) => [n, formular.get(n) === "ja"])) as Record<Ereignis, boolean>;
+  await mailEinstellungenSpeichern({ empfaenger: empf, ereignisse });
+  revalidatePath("/admin/einstellungen");
+  return { ok: true, text: "Gespeichert." };
+}
+
+export async function testMailSenden(): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const e = await mailEinstellungenLesen();
+  if (!e.empfaenger) return { ok: false, text: "Trag zuerst oben ein, wer die Benachrichtigungen bekommt." };
+  const m = await mailSenden({
+    an: e.empfaenger,
+    betreff: "[Prepped] Test-Mail",
+    text: `Hallo ${ich.benutzername}!\n\nWenn du das liest, funktioniert der E-Mail-Versand von Prepped. 🎉`,
+    knopf: { text: "Zu den Einstellungen", url: seitenUrl("/admin/einstellungen") },
+  });
+  return m.ok ? { ok: true, text: `Test-Mail an ${e.empfaenger} verschickt. Schau auch im Spam-Ordner nach.` } : { ok: false, text: `Versand fehlgeschlagen: ${m.fehler}` };
 }

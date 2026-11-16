@@ -4,6 +4,8 @@
  * Nur eingeloggte Mitglieder; ansehen/herunterladen kann nur der Admin.
  */
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { adminBenachrichtigen } from "@/lib/mail";
 import { fragenZielPruefen } from "@/lib/lehrerfragen";
 import { endung, ERLAUBT, ERLAUBT_TEXT, hochgeladenHeute, MAX_GROESSE, MAX_GROESSE_MB, MAX_PRO_TAG, mitschriftSpeichern } from "@/lib/mitschriften";
 import { nutzerLesen } from "@/lib/session";
@@ -42,5 +44,13 @@ export async function POST(anfrage: Request) {
   }
   revalidatePath("/mitschriften");
   revalidatePath("/admin/mitschriften");
+  after(() =>
+    adminBenachrichtigen(
+      "mitschrift",
+      `Neue Mitschrift von ${ich.benutzername}`,
+      `${ich.benutzername} hat „${datei.name}“ hochgeladen${notiz ? `:\n\n${notiz}` : "."}`,
+      { text: "Mitschriften ansehen", pfad: "/admin/mitschriften" },
+    ),
+  );
   return antwort(200, true, `„${datei.name}“ ist angekommen. Danke!`);
 }

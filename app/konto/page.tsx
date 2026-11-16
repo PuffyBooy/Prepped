@@ -2,24 +2,70 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import MeineDaten from "./MeineDaten";
 import PasswortAendern from "./PasswortAendern";
+import FarbmodusWahl from "@/components/FarbmodusWahl";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
+import { klassenDerLehrkraft, klassenDesSchuelers } from "@/lib/klassen";
 import { nutzerPflicht } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Mein Konto" };
 
+const ROLLE_TEXT = { admin: "Admin", lehrkraft: "Lehrkraft", mitglied: "Schüler:in" } as const;
+
 export default async function KontoSeite() {
   const nutzer = await nutzerPflicht();
-  const ki = await kiEinwilligungLesen(nutzer.id);
+  const lehrkraft = nutzer.rolle !== "mitglied";
+  const [ki, klassen] = await Promise.all([
+    kiEinwilligungLesen(nutzer.id),
+    lehrkraft ? klassenDerLehrkraft(nutzer) : klassenDesSchuelers(nutzer.id),
+  ]);
   return (
-    <main className="seite" style={{ maxWidth: 560 }}>
-      <header>
+    <main className="seite" style={{ maxWidth: 640 }}>
+      <header className="stapel" style={{ gap: 6 }}>
         <span className="tag">Mein Konto</span>
         <h1>{nutzer.benutzername}</h1>
+        <p className="reihe" style={{ gap: 8 }}>
+          <span className="abzeichen">{ROLLE_TEXT[nutzer.rolle]}</span>
+          {klassen.length > 0 && (
+            <span className="leise klein">
+              {lehrkraft ? "unterrichtet" : "in"} {klassen.map((k) => k.name).join(", ")}
+            </span>
+          )}
+        </p>
       </header>
+
+      <section className="panel">
+        <h2>Darstellung</h2>
+        <p className="leise klein">Automatisch richtet sich nach deinem Gerät (hell am Tag, dunkel wenn dein Handy auf dunkel steht).</p>
+        <FarbmodusWahl mitText />
+      </section>
+
+      <section className="panel">
+        <h2>Schnell erreichbar</h2>
+        <div className="reihe" style={{ gap: 8 }}>
+          {lehrkraft && (
+            <Link href="/unterricht" className="knopf geist klein">
+              🏫 Unterricht
+            </Link>
+          )}
+          <Link href="/abgaben" className="knopf geist klein">
+            ✅ Abgaben
+          </Link>
+          <Link href="/merkzettel" className="knopf geist klein">
+            ⭐ Merkzettel
+          </Link>
+          <Link href="/chats" className="knopf geist klein">
+            💬 Tutor-Chats
+          </Link>
+          {nutzer.rolle === "admin" && (
+            <Link href="/admin" className="knopf geist klein">
+              Admin-Bereich
+            </Link>
+          )}
+        </div>
+      </section>
+
       <PasswortAendern />
-      <p className="leise klein">
-        Passwort vergessen? Dann kann der Admin dir ein neues setzen. Danach hier gleich wieder ändern.
-      </p>
+      <p className="leise klein">Passwort vergessen? Dann kann der Admin (oder die Lehrkraft, die deinen Account angelegt hat) dir ein neues setzen.</p>
       <MeineDaten kiErteiltAm={ki.erteilt && ki.am ? ki.am.toISOString() : null} istAdmin={nutzer.rolle === "admin"} benutzername={nutzer.benutzername} />
       <p className="leise klein">
         Mehr dazu in der <Link href="/datenschutz">Datenschutzerklärung</Link>.

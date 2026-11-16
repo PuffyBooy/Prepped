@@ -44,6 +44,15 @@ services:
       TUTOR_MAX_TOKENS: ${TUTOR_MAX_TOKENS:-1500}
       TUTOR_EFFORT: ${TUTOR_EFFORT:-low}
       UPLOAD_ORDNER: /app/uploads
+      # E-Mail (optional, siehe docs/email.md)
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_ABSENDER: ${MAIL_ABSENDER:-}
+      MAIL_ANTWORT_AN: ${MAIL_ANTWORT_AN:-}
+      MAIL_ADMIN: ${MAIL_ADMIN:-}
     volumes:
       # hochgeladene Mitschriften (bleiben bei Updates erhalten, backup.sh sichert sie mit)
       - mitschriften:/app/uploads

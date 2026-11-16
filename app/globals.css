@@ -887,3 +887,89 @@ td.mitte, th.mitte { text-align: center; }
 }
 .beispiel-frage.aktiv { background: var(--warn); color: #fff; border-left-color: var(--warn); }
 .beispiel-frage-form { grid-column: 1 / -1; display: grid; gap: 8px; padding: 10px; border-top: 1.5px solid var(--line); background: var(--paper); }
+
+/* Hell / Dunkel / Automatisch */
+.farbwahl { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--line); }
+.farbwahl button {
+  font: inherit; font-size: 14px; display: inline-flex; align-items: center; gap: 6px;
+  border: 0; border-radius: 9px; padding: 6px 10px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.farbwahl button[aria-checked="true"] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.farbwahl button:focus-visible { outline: 3px solid var(--accent-soft); }
+.farbwahl.mit-text button { padding: 8px 14px; }
+.link-kasten { font-family: var(--f-mono); font-size: 13px; padding: 6px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); word-break: break-all; user-select: all; font-weight: 500; color: var(--ink); }
+
+/* Admin: Einstellungen */
+.sprung-nav { display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: calc(var(--kopf-hoehe) + 8px); z-index: 5; padding: 6px; border-radius: 14px; background: color-mix(in srgb, var(--paper) 85%, transparent); backdrop-filter: blur(8px); }
+.sprung-nav a { text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
+.sprung-nav a:hover { border-color: var(--ink); }
+.einstellung-bereich { scroll-margin-top: calc(var(--kopf-hoehe) + 70px); gap: 16px; }
+.einstellung-bereich > header { display: flex; align-items: center; gap: 10px; }
+.einstellung-bereich > header .tag { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--lime); color: #111; font-size: 14px; }
+.einstellung-bereich h3 { font-size: 17px; }
+.einstellung-bereich form + form, .einstellung-bereich form + h3 { border-top: 1px solid var(--line); padding-top: 16px; }
+.status-liste { display: flex; flex-wrap: wrap; gap: 8px; }
+.status-punkt { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 99px; }
+.status-punkt.ok { background: var(--good-soft); color: var(--good); }
+.status-punkt.fehlt { background: var(--warn-soft); color: var(--warn); }
+.haken-liste { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; }
+.haken-liste legend { margin-bottom: 4px; }
+.zu-tun-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.zu-tun-kachel { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); text-decoration: none; color: var(--ink); background: var(--paper); transition: border-color 0.15s, transform 0.15s; }
+.zu-tun-kachel:hover { border-color: var(--ink); transform: translateY(-1px); }
+.zu-tun-kachel b { font-family: var(--f-display); font-size: 28px; font-weight: 800; line-height: 1.1; }
+.zu-tun-kachel span { font-size: 13px; color: var(--muted); }
+.zu-tun-kachel.wichtig { background: var(--lime); border-color: var(--lime); color: #111; }
+.zu-tun-kachel.wichtig span { color: #111; }
+.zu-tun-kachel.leer b { color: var(--muted); }
+.zu-tun-hinweis { text-decoration: none; display: block; }
+.ecke-rechts { position: absolute; top: max(14px, env(safe-area-inset-top, 0px)); right: 16px; }
+.zentriert { position: relative; }
+
+/* ------------------------------------------------------------------ */
+/* Feinschliff                                                         */
+/* ------------------------------------------------------------------ */
+/* Knöpfe: kleine Rückmeldung beim Drüberfahren und Drücken */
+.knopf { transition: transform 0.12s, box-shadow 0.15s, background-color 0.15s; }
+.knopf:hover:not(:disabled) { box-shadow: 0 0 0 4px var(--accent-soft); }
+.knopf.geist:hover:not(:disabled) { background: var(--accent-soft); }
+.knopf.warn:hover:not(:disabled) { background: var(--warn-soft); box-shadow: none; }
+.knopf:active:not(:disabled) { transform: translateY(1px); }
+
+/* Seitentitel mit Textmarker in Limette (wie auf der Startseite) */
+.seite > header h1 {
+  width: fit-content;
+  background: linear-gradient(transparent 64%, var(--accent-soft) 64%, var(--accent-soft) 94%, transparent 94%);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding-right: 0.06em;
+}
+
+/* Karten: gleich ausgerichtet, heben sich beim Drüberfahren */
+.kachel, .thema-eintrag { align-content: start; transition: border-color 0.15s, transform 0.15s, box-shadow 0.2s; }
+.kachel:hover, .thema-eintrag:hover, .klassen-karte:hover, .blatt-karte:hover {
+  border-color: var(--ink);
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
+}
+.kachel .symbol { transition: background-color 0.15s, transform 0.2s; }
+.kachel:hover .symbol { background: var(--lime); color: #111; transform: rotate(-6deg); }
+.kachel h2::after { content: "→"; margin-left: 8px; opacity: 0; display: inline-block; transform: translateX(-6px); transition: opacity 0.15s, transform 0.15s; }
+.kachel:hover h2::after { opacity: 1; transform: none; }
+
+/* Panels etwas plastischer */
+.panel { box-shadow: 0 1px 2px rgba(17, 17, 17, 0.04); }
+
+/* Leere Zustände („Noch keine …“) freundlicher */
+p.panel.leise { text-align: center; padding: 28px 18px; border-style: dashed; background: transparent; }
+
+/* Tabellen: Zeile beim Drüberfahren markieren */
+tbody tr { transition: background-color 0.1s; }
+tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .knopf, .kachel, .thema-eintrag, .klassen-karte, .blatt-karte, .kachel .symbol, .kachel h2::after { transition: none; }
+  .kachel:hover, .thema-eintrag:hover, .klassen-karte:hover, .blatt-karte:hover, .kachel:hover .symbol { transform: none; }
+}
+.farbwahl { justify-self: start; width: fit-content; }
+.farbwahl svg { width: 17px; height: 17px; }
