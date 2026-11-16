@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-# haerten.sh – macht einen Ubuntu-Server sicherer. Kann jederzeit (auch mehrmals) laufen.
+# haerten.sh – macht den Server sicherer (Ubuntu/Debian oder Oracle Linux/RHEL). Kann jederzeit (auch mehrmals) laufen.
 #
 #   sudo ./scripts/haerten.sh
 #
@@ -21,22 +21,45 @@ fi
 
 schritt() { echo; echo "==> $*"; }
 
+# shellcheck disable=SC1091
+. /etc/os-release
+case " ${ID:-} ${ID_LIKE:-} " in
+  *" ubuntu "*|*" debian "*) FAMILIE="apt" ;;
+  *) FAMILIE="dnf" ;;
+esac
+
 schritt "1/4 Automatische Sicherheitsupdates"
-export DEBIAN_FRONTEND=noninteractive
-apt-get update -q
-apt-get install -y -q unattended-upgrades fail2ban
-cat > /etc/apt/apt.conf.d/20auto-upgrades <<'CONF'
+if [[ "$FAMILIE" == "apt" ]]; then
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -q
+  apt-get install -y -q unattended-upgrades fail2ban
+  cat > /etc/apt/apt.conf.d/20auto-upgrades <<'CONF'
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
 CONF
-cat > /etc/apt/apt.conf.d/52prepped-unattended <<'CONF'
+  cat > /etc/apt/apt.conf.d/52prepped-unattended <<'CONF'
 // Prepped: nach Sicherheitsupdates, die einen Neustart brauchen, nachts neu starten
 Unattended-Upgrade::Automatic-Reboot "true";
 Unattended-Upgrade::Automatic-Reboot-Time "04:30";
 Unattended-Upgrade::Remove-Unused-Dependencies "true";
 CONF
-systemctl enable --now unattended-upgrades >/dev/null
+  systemctl enable --now unattended-upgrades >/dev/null
+else
+  # Oracle Linux / RHEL: dnf-automatic installiert Sicherheitsupdates; fail2ban kommt aus EPEL
+  MAJOR="${VERSION_ID%%.*}"
+  if [[ "${ID:-}" == "ol" ]]; then
+    dnf install -y -q "oracle-epel-release-el${MAJOR}" || true
+  else
+    dnf install -y -q epel-release || true
+  fi
+  dnf install -y -q dnf-automatic fail2ban
+  sed -i -E 's/^\s*upgrade_type\s*=.*/upgrade_type = security/; s/^\s*apply_updates\s*=.*/apply_updates = yes/' /etc/dnf/automatic.conf
+  if grep -qE '^\s*reboot\s*=' /etc/dnf/automatic.conf; then
+    sed -i -E 's/^\s*reboot\s*=.*/reboot = when-needed/' /etc/dnf/automatic.conf
+  fi
+  systemctl enable --now dnf-automatic.timer >/dev/null
+fi
 echo "Sicherheitsupdates werden jetzt täglich automatisch installiert."
 
 schritt "2/4 fail2ban gegen SSH-Passwort-Raten"
@@ -65,8 +88,10 @@ fi
 echo "Erwartet: nur :22 (SSH) und :80/:443 (Webseite). Die Datenbank darf hier NICHT stehen."
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
   ufw status | sed 's/^/  /'
+elif command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
+  firewall-cmd --list-all | sed 's/^/  /'
 else
-  echo "  Hinweis: ufw ist nicht aktiv. install.sh richtet es ein (nur 22, 80, 443)."
+  echo "  Hinweis: Keine Firewall aktiv. install.sh richtet eine ein (nur 22, 80, 443)."
 fi
 
 schritt "4/4 Noch von Hand zu prüfen"

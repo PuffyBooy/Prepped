@@ -152,6 +152,12 @@ Bei [DuckDNS](https://www.duckdns.org) bekommst du kostenlos eine Adresse wie
 Fertig, die Domain zeigt jetzt auf deinen Server. Du kannst Schritt 1 überspringen.
 Bei `install.sh` gibst du dann `sacrelernen.duckdns.org` als Domain an.
 
+> **Oracle Cloud (Gratis-Server):** Ubuntu und Oracle Linux gehen beide; `install.sh` und `haerten.sh` erkennen das
+> System selbst (apt/ufw bzw. dnf/firewalld/dnf-automatic, fail2ban aus EPEL). Zusätzlich in der Oracle-Konsole unter
+> *Networking → Virtual Cloud Networks → Security Lists* TCP 80 und 443 freigeben. Benutzer zum Einloggen:
+> `ubuntu` (Ubuntu) bzw. `opc` (Oracle Linux). Nur auf Ubuntu-Images von Oracle zusätzlich die internen iptables-Regeln öffnen:
+> `sudo iptables -I INPUT 6 -p tcp -m multiport --dports 80,443 -j ACCEPT && sudo netfilter-persistent save`
+
 ### Schritt 1: Domain auf die Server-IP zeigen lassen
 
 Im Verwaltungsbereich deines Domain-Anbieters (dort, wo du die Domain gekauft hast) unter
