@@ -9,10 +9,23 @@ type Zeile = { name: string; status: "wartet" | "laeuft" | "ok" | "fehler"; text
  * Mitschriften hochladen: mehrere Dateien auswählen, sie gehen nacheinander einzeln an den Server
  * (so bleibt jede Anfrage klein und eine kaputte Datei stoppt nicht die anderen).
  */
-export default function Hochladen({ ziele, accept, maxMb, erlaubtText }: { ziele: Ziel[]; accept: string; maxMb: number; erlaubtText: string }) {
+export default function Hochladen({
+  ziele,
+  kurse,
+  accept,
+  maxMb,
+  erlaubtText,
+}: {
+  ziele: Ziel[];
+  kurse: { id: number; name: string }[];
+  accept: string;
+  maxMb: number;
+  erlaubtText: string;
+}) {
   const router = useRouter();
   const dateiRef = useRef<HTMLInputElement>(null);
   const [fuer, setFuer] = useState("");
+  const [kurs, setKurs] = useState(kurse.length === 1 ? String(kurse[0].id) : "");
   const [notiz, setNotiz] = useState("");
   const [zeilen, setZeilen] = useState<Zeile[]>([]);
   const [laeuft, setLaeuft] = useState(false);
@@ -36,6 +49,7 @@ export default function Hochladen({ ziele, accept, maxMb, erlaubtText }: { ziele
       const daten = new FormData();
       daten.append("datei", d);
       daten.append("fuer", fuer);
+      daten.append("kurs", kurs);
       daten.append("notiz", notiz);
       try {
         const r = await fetch("/api/mitschriften", { method: "POST", body: daten });
@@ -54,6 +68,19 @@ export default function Hochladen({ ziele, accept, maxMb, erlaubtText }: { ziele
   return (
     <form onSubmit={los} className="stapel" style={{ gap: 12 }}>
       <div className="formular-raster">
+        {kurse.length > 0 && (
+          <div className="feld">
+            <label htmlFor="ms-kurs">An wen?</label>
+            <select className="eingabe" id="ms-kurs" value={kurs} onChange={(e) => setKurs(e.target.value)}>
+              {kurse.map((k) => (
+                <option key={k.id} value={k.id}>
+                  Lehrkraft von {k.name}
+                </option>
+              ))}
+              <option value="">Admin (allgemein)</option>
+            </select>
+          </div>
+        )}
         <div className="feld">
           <label htmlFor="ms-fuer">Fach / Thema</label>
           <select className="eingabe" id="ms-fuer" value={fuer} onChange={(e) => setFuer(e.target.value)}>

@@ -91,6 +91,7 @@ export default async function KursSeite({ params }: Props) {
         <p className="leise klein">
           Häkchen = die Schüler dieses Kurses sehen das Thema. Zuweisen kannst du deinen eigenen Stoff und Stoff, den eine Lehrkraft „für alle“
           freigegeben hat. Wem welcher Stoff gehört, legt der Admin fest. Noch niemandem zugeordneter Stoff ist (wie bisher) für alle sichtbar.
+          Eigene Themen anlegen und Seiten bauen: <Link href="/unterricht/stoff#neu">Mein Stoff → Neues Thema</Link>.
         </p>
         {stoff.length === 0 ? <p className="leise">Noch kein Stoff vorhanden.</p> : <StoffZuweisen kursId={k.id} eintraege={stoff} />}
       </section>

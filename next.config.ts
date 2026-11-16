@@ -16,7 +16,8 @@ const csp = [
   `connect-src 'self'${produktion ? "" : " ws: wss:"}`,
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
-  "frame-src 'self'",
+  // YouTube/Vimeo nur in Lernseiten und erst nach einem Klick (siehe components/bloecke)
+  "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com",
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",

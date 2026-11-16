@@ -467,18 +467,26 @@ const kiSchema = z.object({
   modell: z.string().trim().regex(/^[a-z0-9.\-]+$/, "Bitte ein gültiges Modell wählen.").max(80),
   maxTokens: z.coerce.number().int().min(200, "Antwortlänge: 200 bis 16000 Tokens.").max(16000, "Antwortlänge: 200 bis 16000 Tokens."),
   effort: z.enum(["low", "medium", "high"]),
+  modellSeiten: z.string().trim().regex(/^[a-z0-9.\-]+$/, "Bitte ein gültiges Modell wählen.").max(80),
+  budgetLehrkraft: z.coerce.number().min(0, "Budget: 0 bis 500 $.").max(500, "Budget: 0 bis 500 $."),
 });
 
 /** KI-Zugang und Tutor-Modell (API-Key verschlüsselt in der Datenbank; leeres Feld = bleibt). */
 export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
   const ich = await adminPflicht();
-  const g = kiSchema.safeParse({ modell: formular.get("modell"), maxTokens: formular.get("maxTokens"), effort: formular.get("effort") });
+  const g = kiSchema.safeParse({
+    modell: formular.get("modell"),
+    maxTokens: formular.get("maxTokens"),
+    effort: formular.get("effort"),
+    modellSeiten: formular.get("modellSeiten"),
+    budgetLehrkraft: String(formular.get("budgetLehrkraft") ?? "").replace(",", "."),
+  });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const key = String(formular.get("apiKey") ?? "").trim();
   if (key && !/^sk-ant-[A-Za-z0-9_\-]{10,}$/.test(key)) return { ok: false, text: "Das sieht nicht wie ein Anthropic-API-Key aus (beginnt mit sk-ant-)." };
   const loeschen = formular.get("keyLoeschen") === "ja";
   await kiEinstellungenSpeichern(g.data, loeschen ? "" : key ? key : null);
-  await protokollieren("info", "ki", `KI-Einstellungen gespeichert (${g.data.modell}, ${g.data.maxTokens} Tokens, ${g.data.effort}${key ? ", neuer API-Key" : ""}${loeschen ? ", Key gelöscht" : ""})`, wer(ich));
+  await protokollieren("info", "ki", `KI-Einstellungen gespeichert (Tutor ${g.data.modell}, ${g.data.maxTokens} Tokens, ${g.data.effort}; Seitenbau ${g.data.modellSeiten}, ${g.data.budgetLehrkraft} $/Monat${key ? ", neuer API-Key" : ""}${loeschen ? ", Key gelöscht" : ""})`, wer(ich));
   revalidatePath("/admin/einstellungen");
   return { ok: true, text: "Gespeichert." };
 }

@@ -1,0 +1,323 @@
+import "server-only";
+import fs from "node:fs/promises";
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { after } from "next/server";
+import { kiBloeckeUebernehmen, kiSeiteSchema, type Block } from "@/lib/bloecke";
+import { db } from "@/lib/db";
+import { kiAuftrag, kiNutzung, material } from "@/lib/db/schema";
+import { themaLesen } from "@/lib/inhalte";
+import { bereichTextLesen } from "@/lib/inhalt-text";
+import { MATERIAL_TYPEN, materialPfad } from "@/lib/material";
+import { endung } from "@/lib/mitschriften";
+import { protokollieren } from "@/lib/protokoll";
+import type { AktuellerNutzer } from "@/lib/session";
+import { freierSlug, seiteAnlegen, seiteLesen, seitenDesThemas, slugAus } from "@/lib/stoff";
+import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
+
+/**
+ * KI-Seitenbau: Die KI baut aus dem Material einer Lehrkraft eine Lernseite aus Bausteinen (lib/bloecke.ts)
+ * oder ändert eine bestehende Seite nach Anweisung. Läuft im Hintergrund (ki_auftrag), die Seite zeigt den Stand.
+ * Jede Anfrage wird mit ihren Kosten gespeichert (ki_nutzung) – Lehrkräfte haben ein Monatsbudget.
+ */
+
+/* ------------------------------ Kosten ------------------------------ */
+
+/** US-Dollar pro 1 Million Tokens (Eingabe, Ausgabe) */
+const PREISE: Record<string, [number, number]> = {
+  "claude-haiku-5-5": [0.1, 0.5],
+  "claude-sonnet-5-5": [2, 10],
+  "claude-sonnet-5": [2, 10],
+  "claude-opus-5-5": [4, 20],
+  "claude-opus-5": [5, 25],
+  "claude-fable-5-2": [8, 40],
+};
+
+type Nutzung = { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null };
+
+/** Kosten in Millionstel Dollar */
+export function kostenMikro(modell: string, u: Nutzung) {
+  const [ein, aus] = PREISE[modell] ?? PREISE["claude-opus-5-5"];
+  const eingabe = u.input_tokens * ein + (u.cache_creation_input_tokens ?? 0) * ein * 1.25 + (u.cache_read_input_tokens ?? 0) * ein * 0.1;
+  return Math.round(eingabe + u.output_tokens * aus);
+}
+
+export function dollar(mikro: number) {
+  return `${(mikro / 1_000_000).toFixed(2).replace(".", ",")} $`;
+}
+
+/** Was diese Person im laufenden Monat schon verbraucht hat (Millionstel Dollar) */
+export async function verbrauchDiesenMonat(userId: string) {
+  const [z] = await db
+    .select({ s: sql<string>`coalesce(sum(${kiNutzung.kostenMikro}), 0)` })
+    .from(kiNutzung)
+    .where(and(eq(kiNutzung.userId, userId), gte(kiNutzung.erstelltAm, sql`date_trunc('month', now() at time zone 'Europe/Vienna') at time zone 'Europe/Vienna'`)));
+  return Number(z?.s ?? 0);
+}
+
+export type BudgetStand = { aktiv: boolean; grund: string; verbraucht: number; budget: number | null };
+
+export async function budgetStand(ich: AktuellerNutzer): Promise<BudgetStand> {
+  const e = await tutorEinstellungenLesen();
+  const verbraucht = await verbrauchDiesenMonat(ich.id);
+  if (!e.apiKeyVorhanden) return { aktiv: false, grund: "Die KI ist noch nicht eingerichtet (Admin → Einstellungen → KI).", verbraucht, budget: null };
+  if (ich.rolle === "admin") return { aktiv: true, grund: "", verbraucht, budget: null };
+  const budget = Math.round(e.budgetLehrkraft * 1_000_000);
+  if (budget <= 0) return { aktiv: false, grund: "Der Seitenbau mit KI ist ausgeschaltet.", verbraucht, budget };
+  if (verbraucht >= budget) return { aktiv: false, grund: `Dein KI-Budget für diesen Monat (${dollar(budget)}) ist aufgebraucht. Ab dem 1. geht es wieder.`, verbraucht, budget };
+  return { aktiv: true, grund: "", verbraucht, budget };
+}
+
+/* ------------------------------ Vorlagen ------------------------------ */
+
+export const VORLAGEN = {
+  stoff: {
+    name: "Stoff-Zusammenfassung",
+    titel: "Stoff",
+    auftrag:
+      "Erstelle eine vollständige, gut gegliederte Lernseite zum Stoff: Überschriften für die Abschnitte, kurze klare Erklärungen, Merke-Kästen für Definitionen und Regeln, Beispiel-Kästen mit durchgerechneten Beispielen, am Ende ein kurzer Kasten „Das Wichtigste“.",
+  },
+  lernkarten: {
+    name: "Lernkarten",
+    titel: "Lernkarten",
+    auftrag:
+      "Erstelle Lernkarten (Begriff/Frage vorne, knappe Antwort hinten) zu allen prüfungsrelevanten Begriffen, Definitionen, Formeln und Zusammenhängen. Etwa 15 bis 40 Karten, nach Unterthemen in mehrere Lernkarten-Blöcke mit Titel aufgeteilt.",
+  },
+  uebungen: {
+    name: "Übungen",
+    titel: "Übungen",
+    auftrag:
+      "Erstelle Übungsaufgaben mit vollständigen, nachvollziehbaren Lösungen (Rechenweg bzw. Begründung). Von leicht nach schwer, nach Unterthemen in mehrere Aufgaben-Blöcke mit Titel aufgeteilt. Ergänze ein kurzes Quiz zur Selbstkontrolle.",
+  },
+  probetest: {
+    name: "Probetest",
+    titel: "Probetest",
+    auftrag:
+      "Erstelle einen Probetest wie eine echte Schularbeit/einen Test: kurzer Hinweis-Kasten (Dauer, Hilfsmittel), dann Aufgaben mit Punkteangabe im Text und vollständigen Lösungen, am Ende ein Quiz mit 5 bis 10 Fragen.",
+  },
+  eigen: { name: "Eigener Auftrag", titel: "Neue Seite", auftrag: "" },
+} as const;
+export type Vorlage = keyof typeof VORLAGEN;
+
+/* ------------------------------ Aufträge ------------------------------ */
+
+export type AuftragZeile = typeof kiAuftrag.$inferSelect;
+export type KiErgebnis = { titel: string; beschreibung: string; bloecke: Block[]; hinweis: string };
+
+/** Ein Auftrag, der länger als 15 Minuten „läuft“, ist abgestürzt (z. B. Neustart des Servers). */
+function veraltet(a: AuftragZeile) {
+  return (a.status === "laeuft" || a.status === "wartet") && Date.now() - a.erstelltAm.getTime() > 15 * 60_000;
+}
+
+export async function auftragLesen(id: number) {
+  const [a] = await db.select().from(kiAuftrag).where(eq(kiAuftrag.id, id));
+  if (!a) return null;
+  return veraltet(a) ? { ...a, status: "fehler", fehler: "Abgebrochen (der Server wurde neu gestartet). Bitte nochmal versuchen." } : a;
+}
+
+/** Laufende oder unerledigte Aufträge eines Themas bzw. einer Seite */
+export async function offeneAuftraege(userId: string, filter: { themaId?: string; seiteId?: number }) {
+  const z = await db
+    .select()
+    .from(kiAuftrag)
+    .where(
+      and(
+        eq(kiAuftrag.userId, userId),
+        filter.seiteId ? eq(kiAuftrag.seiteId, filter.seiteId) : filter.themaId ? eq(kiAuftrag.themaId, filter.themaId) : undefined,
+        // fertige neue Seiten noch 30 Minuten als „fertig“ zeigen
+        or(inArray(kiAuftrag.status, ["wartet", "laeuft", "fertig", "fehler"]), and(eq(kiAuftrag.status, "uebernommen"), eq(kiAuftrag.art, "neu"), gte(kiAuftrag.fertigAm, sql`now() - interval '30 minutes'`))),
+        gte(kiAuftrag.erstelltAm, sql`now() - interval '2 days'`),
+      ),
+    )
+    .orderBy(desc(kiAuftrag.erstelltAm))
+    .limit(10);
+  return z.map((a) => (veraltet(a) ? { ...a, status: "fehler", fehler: "Abgebrochen. Bitte nochmal versuchen." } : a));
+}
+
+export async function auftragStatus(id: number, status: "uebernommen" | "verworfen") {
+  await db.update(kiAuftrag).set({ status }).where(eq(kiAuftrag.id, id));
+}
+
+export async function auftragStarten(
+  ich: AktuellerNutzer,
+  d: { art: "neu" | "aendern"; themaId: string; seiteId?: number | null; vorlage: Vorlage; auftrag: string; materialIds: number[]; ordner?: string },
+) {
+  const [neu] = await db
+    .insert(kiAuftrag)
+    .values({ userId: ich.id, art: d.art, themaId: d.themaId, seiteId: d.seiteId ?? null, vorlage: d.vorlage, auftrag: d.auftrag, materialIds: d.materialIds, ergebnis: d.ordner ? { ordner: d.ordner } : null })
+    .returning({ id: kiAuftrag.id });
+  after(() => auftragAusfuehren(neu.id, ich));
+  return neu.id;
+}
+
+/* ------------------------------ Ausführen ------------------------------ */
+
+const SYSTEM = `Du baust Lernseiten für „Prepped“, eine Lernplattform für Schülerinnen und Schüler (Österreich, AHS/BHS, ca. 10–19 Jahre).
+Eine Seite besteht aus Bausteinen. Gib die Seite als JSON nach dem vorgegebenen Schema zurück.
+
+Bausteine:
+- ueberschrift: gliedert die Seite in Abschnitte (kurz, ohne Nummer).
+- text: Fließtext in Markdown (Absätze, Listen, **fett**, Tabellen). Formeln mit LaTeX: $a^2+b^2=c^2$ im Text, $$\\int_0^1 x\\,dx$$ abgesetzt.
+- kasten: art = merke (Definitionen, Regeln, Formeln), beispiel (durchgerechnetes Beispiel), tipp, achtung (typische Fehler), info.
+- lernkarten: Karten mit vorne (Begriff/Frage) und hinten (knappe Antwort), Markdown erlaubt.
+- quiz: Auswahlfragen mit 3–4 Antworten, richtig = Index der richtigen Antwort (0 = erste), kurze Erklärung.
+- aufgaben: Übungsaufgaben mit vollständiger Lösung (Rechenweg/Begründung).
+- behalten: lässt einen vorhandenen Baustein (über seine id) unverändert stehen. Nur beim Ändern einer bestehenden Seite.
+
+Regeln:
+- Schreibe auf Deutsch (österreichische Schulbegriffe: Schularbeit, Matura, Beispiel/Bsp.), klar und altersgerecht, ohne Floskeln.
+- Halte dich an das Material der Lehrkraft. Erfinde keine Fakten. Wenn Material fehlt, unleserlich ist oder du etwas ergänzt hast, schreib das in „hinweis“ (an die Lehrkraft, 1–3 Sätze).
+- Formuliere in eigenen Worten; übernimm aus Büchern oder fremden Unterlagen höchstens kurze Stellen wörtlich.
+- Mathematik und Naturwissenschaften: Rechnungen Schritt für Schritt, Einheiten angeben, Formeln immer in LaTeX.
+- „titel“ ist der Name der Seite (kurz), „beschreibung“ ein Satz für die Übersicht.`;
+
+type Inhalt = Anthropic.Beta.BetaContentBlockParam;
+
+const MAX_PDF_BYTES = 24 * 1024 * 1024;
+const MAX_BILD_BYTES = 4.5 * 1024 * 1024;
+
+/** Das Material als Nachrichtenteile: PDFs und Bilder direkt, Word/PowerPoint als Text */
+async function materialTeile(ids: number[], hinweise: string[]): Promise<Inhalt[]> {
+  if (!ids.length) return [];
+  const liste = await db.select().from(material).where(inArray(material.id, ids));
+  const teile: Inhalt[] = [];
+  let pdfSumme = 0;
+  for (const m of liste) {
+    const info = MATERIAL_TYPEN[endung(m.dateiname)];
+    const kopf = `Material „${m.titel}“ (${m.dateiname || m.url})`;
+    try {
+      if (m.text) {
+        teile.push({ type: "text", text: `<material titel="${m.titel.replace(/"/g, "'")}">\n${m.text}\n</material>` });
+      } else if (info?.ki === "pdf" && m.datei) {
+        if (pdfSumme + m.groesse > MAX_PDF_BYTES) {
+          hinweise.push(`${kopf} war zu groß und wurde ausgelassen.`);
+          continue;
+        }
+        pdfSumme += m.groesse;
+        const daten = (await fs.readFile(materialPfad(m))).toString("base64");
+        teile.push({ type: "text", text: kopf + ":" });
+        teile.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: daten }, title: m.titel });
+      } else if (info?.ki === "bild" && m.datei) {
+        if (m.groesse > MAX_BILD_BYTES) {
+          hinweise.push(`${kopf} ist zu groß (über 4,5 MB) und wurde ausgelassen.`);
+          continue;
+        }
+        const daten = (await fs.readFile(materialPfad(m))).toString("base64");
+        teile.push({ type: "text", text: kopf + ":" });
+        teile.push({ type: "image", source: { type: "base64", media_type: info.typ as "image/jpeg" | "image/png" | "image/webp" | "image/gif", data: daten } });
+      } else {
+        hinweise.push(`${kopf} kann die KI nicht lesen (z. B. Video, GoodNotes, alte .doc). Tipp: als PDF exportieren.`);
+      }
+    } catch {
+      hinweise.push(`${kopf} fehlt auf dem Server.`);
+    }
+  }
+  return teile;
+}
+
+/** Text der anderen Seiten des Themas (damit sich nichts doppelt und die Begriffe passen) */
+async function themaKontext(themaId: string, ohneSeite?: number | null) {
+  const [fach, slug] = themaId.split("/");
+  const t = await themaLesen(fach, slug, { auchUnsichtbare: true });
+  if (!t) return { titel: slug, fach, text: "" };
+  let text = "";
+  for (const b of t.bereiche) {
+    if (b.seiteId && b.seiteId === ohneSeite) continue;
+    const inhalt = await bereichTextLesen(b).catch(() => "");
+    if (!inhalt) continue;
+    const block = `<seite titel="${b.titel.replace(/"/g, "'")}">\n${inhalt.slice(0, 15_000)}\n</seite>\n`;
+    if (text.length + block.length > 40_000) break;
+    text += block;
+  }
+  return { titel: t.titel, fach, text };
+}
+
+async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
+  const a = await auftragLesen(id);
+  if (!a || a.status !== "wartet") return;
+  await db.update(kiAuftrag).set({ status: "laeuft" }).where(eq(kiAuftrag.id, id));
+  const e = await tutorEinstellungenLesen();
+  const modell = e.modellSeiten;
+  try {
+    const hinweise: string[] = [];
+    const ids = (Array.isArray(a.materialIds) ? a.materialIds : []).filter((x): x is number => typeof x === "number");
+    const [teile, kontext, alt] = await Promise.all([
+      materialTeile(ids, hinweise),
+      themaKontext(a.themaId, a.seiteId),
+      a.art === "aendern" && a.seiteId ? seiteLesen(a.seiteId) : Promise.resolve(null),
+    ]);
+    const vorlage = VORLAGEN[(a.vorlage as Vorlage) in VORLAGEN ? (a.vorlage as Vorlage) : "eigen"];
+
+    const inhalt: Inhalt[] = [
+      { type: "text", text: `Fach: ${kontext.fach}\nThema: ${kontext.titel}` },
+      ...(kontext.text ? [{ type: "text" as const, text: `Andere Seiten in diesem Thema (zur Orientierung, nicht wiederholen):\n${kontext.text}` }] : []),
+      ...teile,
+    ];
+    if (alt) {
+      const json = JSON.stringify(alt.bloecke.map((b) => ({ ...b })));
+      inhalt.push({
+        type: "text",
+        text: `Bestehende Seite „${alt.titel}“ (Bausteine mit id):\n${json}\n\nÄndere die Seite nach diesem Auftrag der Lehrkraft. Gib die ganze Seite zurück; unveränderte Bausteine (vor allem Bilder, Videos, Dateien) als {"typ":"behalten","id":"…"}.\nAuftrag: ${a.auftrag}`,
+      });
+    } else {
+      inhalt.push({ type: "text", text: `Auftrag: ${[vorlage.auftrag, a.auftrag].filter(Boolean).join("\n\nZusätzlich von der Lehrkraft: ")}` });
+    }
+
+    const client = new Anthropic({ apiKey: await kiApiKey(), maxRetries: 2, timeout: 10 * 60_000 });
+    const mitFallback = modell === "claude-opus-5-5" || modell === "claude-sonnet-5-5";
+    const stream = client.beta.messages.stream({
+      model: modell,
+      max_tokens: 32_000,
+      system: SYSTEM,
+      messages: [{ role: "user", content: inhalt }],
+      output_config: { effort: "medium", format: zodOutputFormat(kiSeiteSchema) },
+      ...(mitFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+    });
+    const antwort = await stream.finalMessage();
+    await db.insert(kiNutzung).values({
+      userId: ich.id,
+      zweck: a.art === "neu" ? "seite_neu" : "seite_aendern",
+      modell: antwort.model,
+      eingabeTokens: antwort.usage.input_tokens + (antwort.usage.cache_read_input_tokens ?? 0) + (antwort.usage.cache_creation_input_tokens ?? 0),
+      ausgabeTokens: antwort.usage.output_tokens,
+      kostenMikro: kostenMikro(antwort.model, antwort.usage),
+    });
+    if (antwort.stop_reason === "refusal") throw new Error("Die KI hat diesen Auftrag abgelehnt. Bitte anders formulieren.");
+    if (antwort.stop_reason === "max_tokens") throw new Error("Die Seite wurde zu lang. Bitte den Auftrag aufteilen (z. B. weniger Material oder nur ein Unterthema).");
+    const text = antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+    const g = kiSeiteSchema.safeParse(JSON.parse(text));
+    if (!g.success) throw new Error("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
+    const bloecke = kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? []);
+    if (bloecke.length === 0) throw new Error("Die KI hat keine Bausteine geliefert. Bitte nochmal versuchen.");
+    const ergebnis: KiErgebnis = {
+      titel: g.data.titel.trim().slice(0, 200) || vorlage.titel,
+      beschreibung: g.data.beschreibung.trim().slice(0, 300),
+      bloecke,
+      hinweis: [g.data.hinweis.trim(), ...hinweise].filter(Boolean).join(" "),
+    };
+
+    if (a.art === "neu") {
+      // neue Seite gleich als Entwurf anlegen – die Lehrkraft prüft sie im Editor und schaltet sie frei
+      const vorhanden = new Set((await seitenDesThemas(a.themaId)).map((s) => s.slug));
+      const ordner = a.ergebnis && typeof a.ergebnis === "object" && "ordner" in a.ergebnis ? String((a.ergebnis as { ordner: unknown }).ordner) : "";
+      const seiteId = await seiteAnlegen(ich, a.themaId, {
+        slug: freierSlug(slugAus(ergebnis.titel), vorhanden),
+        titel: ergebnis.titel,
+        beschreibung: ergebnis.beschreibung,
+        ordner,
+        bloecke,
+        sichtbar: false,
+      });
+      await db.update(kiAuftrag).set({ status: "uebernommen", seiteId, ergebnis, fertigAm: new Date() }).where(eq(kiAuftrag.id, id));
+    } else {
+      await db.update(kiAuftrag).set({ status: "fertig", ergebnis, fertigAm: new Date() }).where(eq(kiAuftrag.id, id));
+    }
+    await protokollieren("info", "ki", `KI-Seitenbau (${a.art === "neu" ? "neue Seite" : "Änderung"}) in ${a.themaId}: ${modell}`, { id: ich.id, name: ich.benutzername });
+  } catch (err) {
+    const text = err instanceof Anthropic.APIError ? `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.` : err instanceof Error ? err.message : "Unbekannter Fehler.";
+    console.error("[ki-bau]", err);
+    await db.update(kiAuftrag).set({ status: "fehler", fehler: text, fertigAm: new Date() }).where(eq(kiAuftrag.id, id));
+    await protokollieren("warnung", "ki", `KI-Seitenbau fehlgeschlagen (${a.themaId}): ${err instanceof Error ? err.message : String(err)}`.slice(0, 900), { id: ich.id, name: ich.benutzername });
+  }
+}

@@ -8,7 +8,7 @@ export default async function AdminMitschriftenSeite() {
   const ich = await adminPflicht();
   const alle = await mitschriftenLesen(ich.id);
   const neu = alle.filter((m) => m.status === "neu");
-  const fertig = alle.filter((m) => m.status === "verarbeitet");
+  const fertig = alle.filter((m) => m.status !== "neu");
 
   function Eintrag({ m }: { m: Mitschrift }) {
     return (
@@ -21,6 +21,8 @@ export default async function AdminMitschriftenSeite() {
         </div>
         <p className="wunsch-text mono">{m.dateiname}</p>
         {m.notiz && <p className="wunsch-antwort">📝 {m.notiz}</p>}
+        {m.status === "abgelehnt" && <span className="abzeichen grau">abgelehnt</span>}
+        {m.antwort && <p className="wunsch-antwort">💬 {m.antwort}</p>}
         <MitschriftKnoepfe id={m.id} admin verarbeitet={m.status === "verarbeitet"} loeschbar />
       </li>
     );
@@ -31,8 +33,8 @@ export default async function AdminMitschriftenSeite() {
       <section className="panel">
         <h2>Neue Mitschriften ({neu.length})</h2>
         <p className="leise klein">
-          Herunterladen, mit Claude zusammenfassen und daraus Seiten bauen (siehe NEUES-THEMA.md), dann „Verarbeitet“ drücken. Die Klasse sieht
-          die Dateien nicht. Die Dateien liegen am Server im Upload-Ordner und kommen mit ins Backup.
+          Alle Uploads von Schülern. Was an einen Kurs geht, prüft normalerweise die Lehrkraft unter Unterricht → Einreichungen (dort auch
+          annehmen/ablehnen mit Nachricht). Die Klasse sieht die Dateien nicht.
         </p>
         {neu.length === 0 ? (
           <p className="leise">Nichts Neues.</p>
@@ -46,7 +48,7 @@ export default async function AdminMitschriftenSeite() {
       </section>
       {fertig.length > 0 && (
         <section className="panel">
-          <h2>Verarbeitet ({fertig.length})</h2>
+          <h2>Erledigt ({fertig.length})</h2>
           <ul className="wunsch-liste">
             {fertig.map((m) => (
               <Eintrag key={m.id} m={m} />

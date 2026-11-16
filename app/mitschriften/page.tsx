@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { fachNamen } from "@/lib/inhalte";
+import { kurseDerLehrkraft, kurseDesSchuelers } from "@/lib/kurse";
 import { ERLAUBT, ERLAUBT_TEXT, groesseText, MAX_GROESSE_MB, mitschriftenLesen } from "@/lib/mitschriften";
 import { nutzerPflicht } from "@/lib/session";
 import { wunschZiele } from "@/lib/wuensche";
@@ -11,7 +13,12 @@ export const metadata: Metadata = { title: "Mitschrift hochladen" };
 /** Mitschriften hochladen. Man sieht nur die eigenen Dateien; der Admin sieht alle unter Admin → Mitschriften. */
 export default async function MitschriftenSeite() {
   const ich = await nutzerPflicht();
-  const [ziele, meine] = await Promise.all([wunschZiele(ich.rolle === "admin"), mitschriftenLesen(ich.id, { nurVon: ich.id })]);
+  const namen = await fachNamen();
+  const [ziele, meine, kurse] = await Promise.all([
+    wunschZiele(ich.rolle === "admin"),
+    mitschriftenLesen(ich.id, { nurVon: ich.id }),
+    ich.rolle === "mitglied" ? kurseDesSchuelers(ich.id, namen) : kurseDerLehrkraft(ich, namen),
+  ]);
   const accept = Object.keys(ERLAUBT)
     .map((e) => "." + e)
     .join(",");
@@ -25,13 +32,13 @@ export default async function MitschriftenSeite() {
           Lernkarten und Beispielen.
         </p>
         <p className="hinweis">
-          Nur der Admin sieht deine Dateien, die Klasse nicht. Bitte nichts Privates hochladen (keine Fotos von Personen, keine Namen oder
-          Adressen).
+          Deine Datei geht an die Lehrkraft deines Kurses (oder an den Admin), die Klasse sieht sie nicht. Die Lehrkraft prüft sie und baut daraus
+          vielleicht Lernstoff. Bitte nichts Privates hochladen (keine Fotos von Personen, keine Namen oder Adressen).
         </p>
       </header>
 
       <section className="panel">
-        <Hochladen ziele={ziele} accept={accept} maxMb={MAX_GROESSE_MB} erlaubtText={ERLAUBT_TEXT} />
+        <Hochladen ziele={ziele} kurse={kurse.map((k) => ({ id: k.id, name: k.anzeige }))} accept={accept} maxMb={MAX_GROESSE_MB} erlaubtText={ERLAUBT_TEXT} />
       </section>
 
       <section className="stapel">
@@ -43,7 +50,13 @@ export default async function MitschriftenSeite() {
             {meine.map((m) => (
               <li key={m.id} className={`wunsch${m.status === "verarbeitet" ? " erledigt" : ""}`}>
                 <div className="wunsch-kopf">
-                  {m.status === "verarbeitet" ? <span className="abzeichen gruen">✓ verarbeitet</span> : <span className="abzeichen">neu</span>}
+                  {m.status === "verarbeitet" ? (
+                    <span className="abzeichen gruen">✓ angenommen</span>
+                  ) : m.status === "abgelehnt" ? (
+                    <span className="abzeichen grau">nicht übernommen</span>
+                  ) : (
+                    <span className="abzeichen">wird geprüft</span>
+                  )}
                   <span className="abzeichen grau">{m.wofuer}</span>
                   <span className="leise klein mono">
                     {datumKurz(m.erstelltAm)} · {groesseText(m.groesse)}
@@ -51,6 +64,7 @@ export default async function MitschriftenSeite() {
                 </div>
                 <p className="wunsch-text mono">{m.dateiname}</p>
                 {m.notiz && <p className="wunsch-antwort">{m.notiz}</p>}
+                {m.antwort && <p className="wunsch-antwort">💬 Lehrkraft: {m.antwort}</p>}
                 {m.status === "neu" && <MitschriftKnoepfe id={m.id} admin={false} verarbeitet={false} loeschbar />}
               </li>
             ))}

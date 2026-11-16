@@ -1,10 +1,12 @@
 /**
  * Mitschrift hochladen: POST /api/mitschriften (multipart/form-data, eine Datei pro Anfrage)
- * Felder: datei, fuer ("", "fach" oder "fach/thema"), notiz.
- * Nur eingeloggte Mitglieder; ansehen/herunterladen kann nur der Admin.
+ * Felder: datei, kurs (id oder leer = an den Admin), fuer ("", "fach" oder "fach/thema"), notiz.
+ * Ansehen/herunterladen: die Lehrkräfte des Kurses und der Admin.
  */
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { lehrkraefteBenachrichtigen } from "@/lib/einreichungen";
+import { kursIdsDesSchuelers, kurseDerLehrkraft } from "@/lib/kurse";
 import { adminBenachrichtigen } from "@/lib/mail";
 import { fragenZielPruefen } from "@/lib/lehrerfragen";
 import { endung, ERLAUBT, ERLAUBT_TEXT, hochgeladenHeute, MAX_GROESSE, MAX_GROESSE_MB, MAX_PRO_TAG, mitschriftSpeichern } from "@/lib/mitschriften";
@@ -31,21 +33,29 @@ export async function POST(anfrage: Request) {
   const ziel = await fragenZielPruefen(String(formular.get("fuer") ?? ""), ich.rolle === "admin");
   if (!ziel) return antwort(400, false, "Dieses Fach oder Thema gibt es nicht.");
   const notiz = String(formular.get("notiz") ?? "").trim().slice(0, 500);
+  const kursId = Number(formular.get("kurs") || 0) || null;
+  if (kursId) {
+    const erlaubt = ich.rolle === "mitglied" ? await kursIdsDesSchuelers(ich.id) : (await kurseDerLehrkraft(ich)).map((k) => k.id);
+    if (!erlaubt.includes(kursId)) return antwort(400, false, "Diesen Kurs gibt es für dich nicht.");
+  }
 
   if ((await hochgeladenHeute(ich.id)) >= MAX_PRO_TAG) {
     return antwort(429, false, `Du hast heute schon ${MAX_PRO_TAG} Dateien hochgeladen. Morgen geht's weiter.`);
   }
 
   try {
-    await mitschriftSpeichern(ich.id, ziel, notiz, datei);
+    await mitschriftSpeichern(ich.id, ziel, notiz, datei, kursId);
   } catch (e) {
     console.error("[mitschriften] Speichern fehlgeschlagen:", e);
     return antwort(500, false, "Speichern hat nicht geklappt. Bitte später nochmal versuchen.");
   }
   revalidatePath("/mitschriften");
   revalidatePath("/admin/mitschriften");
+  revalidatePath("/unterricht/einreichungen");
   after(() =>
-    adminBenachrichtigen(
+    kursId
+      ? lehrkraefteBenachrichtigen(kursId, ich.benutzername, datei.name, notiz)
+      : adminBenachrichtigen(
       "mitschrift",
       `Neue Mitschrift von ${ich.benutzername}`,
       `${ich.benutzername} hat „${datei.name}“ hochgeladen${notiz ? `:\n\n${notiz}` : "."}`,

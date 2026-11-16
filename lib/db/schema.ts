@@ -20,6 +20,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 const zeit = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
@@ -357,10 +358,17 @@ export const mitschrift = pgTable(
     datei: text("datei").notNull().unique(),
     groesse: integer("groesse").notNull(),
     typ: text("typ").notNull(),
+    /** neu | verarbeitet (angenommen) | abgelehnt */
     status: text("status").notNull().default("neu"),
+    /** an welchen Kurs (dessen Lehrkräfte prüfen die Einreichung); null = an den Admin */
+    kursId: integer("kurs_id").references(() => kurs.id, { onDelete: "set null" }),
+    /** Rückmeldung der Lehrkraft an die Person, die hochgeladen hat */
+    antwort: text("antwort").notNull().default(""),
+    geprueftVon: text("geprueft_von").references(() => user.id, { onDelete: "set null" }),
+    geprueftAm: zeit("geprueft_am"),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
-  (t) => [index("mitschrift_user_idx").on(t.userId, t.erstelltAm), index("mitschrift_status_idx").on(t.status)],
+  (t) => [index("mitschrift_user_idx").on(t.userId, t.erstelltAm), index("mitschrift_status_idx").on(t.status), index("mitschrift_kurs_idx").on(t.kursId)],
 );
 
 /* ------------------------------------------------------------------ */
@@ -626,6 +634,149 @@ export const abgabeDatei = pgTable(
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
   (t) => [index("abgabe_datei_blatt_idx").on(t.blattId, t.userId)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Block 2: Stoff im Browser (Baukasten), Material, KI-Seitenbau       */
+/* ------------------------------------------------------------------ */
+
+/** Fächer, die im Browser angelegt wurden (Fächer aus dem Ordner inhalte/ stehen hier nicht). */
+export const fachInfo = pgTable("fach_info", {
+  slug: text("slug").primaryKey(),
+  name: text("name").notNull(),
+  erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+  erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+});
+
+/** Ein im Browser angelegtes Thema (Adresse /fach/slug). Themen aus dem Ordner inhalte/ stehen hier nicht. */
+export const stoffThema = pgTable(
+  "stoff_thema",
+  {
+    id: serial("id").primaryKey(),
+    fach: text("fach").notNull(),
+    slug: text("slug").notNull(),
+    titel: text("titel").notNull(),
+    /** JJJJ-MM-TT: wann das Thema drankommt (Sortierung) */
+    datum: text("datum").notNull(),
+    beschreibung: text("beschreibung").notNull().default(""),
+    /** false = Entwurf (nur Lehrkraft und Admin sehen es) */
+    sichtbar: boolean("sichtbar").notNull().default(false),
+    nachschlagen: boolean("nachschlagen").notNull().default(false),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("stoff_thema_fach_slug_idx").on(t.fach, t.slug)],
+);
+
+/**
+ * Eine Lernseite aus Bausteinen (lib/bloecke.ts). Hängt an einem Thema ("fach/thema") – das kann ein
+ * Thema aus dem Ordner inhalte/ oder ein Thema aus stoff_thema sein.
+ */
+export const stoffSeite = pgTable(
+  "stoff_seite",
+  {
+    id: serial("id").primaryKey(),
+    themaId: text("thema_id").notNull(),
+    slug: text("slug").notNull(),
+    titel: text("titel").notNull(),
+    beschreibung: text("beschreibung").notNull().default(""),
+    /** Unterordner im Thema (z. B. „Übungen“), leer = ohne Ordner */
+    ordner: text("ordner").notNull().default(""),
+    reihenfolge: integer("reihenfolge").notNull().default(100),
+    sichtbar: boolean("sichtbar").notNull().default(false),
+    bloecke: jsonb("bloecke").notNull().default([]),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    aktualisiertVon: text("aktualisiert_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("stoff_seite_thema_idx").on(t.themaId, t.slug)],
+);
+
+/** Frühere Fassungen einer Seite (zum Zurückholen, z. B. nach einer KI-Änderung) */
+export const stoffSeiteVersion = pgTable(
+  "stoff_seite_version",
+  {
+    id: serial("id").primaryKey(),
+    seiteId: integer("seite_id")
+      .notNull()
+      .references(() => stoffSeite.id, { onDelete: "cascade" }),
+    titel: text("titel").notNull(),
+    bloecke: jsonb("bloecke").notNull(),
+    grund: text("grund").notNull().default(""),
+    von: text("von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("stoff_seite_version_idx").on(t.seiteId, t.erstelltAm)],
+);
+
+/** Material einer Lehrkraft: Dateien (PDF, Fotos, Word, PowerPoint, GoodNotes, Videos) und Video-Links. */
+export const material = pgTable(
+  "material",
+  {
+    id: serial("id").primaryKey(),
+    besitzerId: text("besitzer_id").references(() => user.id, { onDelete: "set null" }),
+    /** "fach/thema", zu dem das Material gehört (null = noch keinem Thema zugeordnet) */
+    themaId: text("thema_id"),
+    /** datei | video | link */
+    art: text("art").notNull(),
+    titel: text("titel").notNull(),
+    dateiname: text("dateiname").notNull().default(""),
+    /** interner Dateiname im Upload-Ordner (leer bei Links) */
+    datei: text("datei").notNull().default(""),
+    typ: text("typ").notNull().default(""),
+    groesse: bigint("groesse", { mode: "number" }).notNull().default(0),
+    url: text("url").notNull().default(""),
+    /** ausgelesener Text (Word, PowerPoint, Text) für die KI; null = noch nicht/nicht möglich */
+    text: text("text"),
+    urheberrechtBestaetigt: boolean("urheberrecht_bestaetigt").notNull().default(false),
+    /** aus welcher Schüler-Einreichung es übernommen wurde */
+    herkunftMitschriftId: integer("herkunft_mitschrift_id"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("material_besitzer_idx").on(t.besitzerId, t.erstelltAm), index("material_thema_idx").on(t.themaId)],
+);
+
+/** Jede KI-Anfrage beim Seitenbau mit ihren Kosten (für das Monatsbudget pro Lehrkraft) */
+export const kiNutzung = pgTable(
+  "ki_nutzung",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    zweck: text("zweck").notNull(),
+    modell: text("modell").notNull(),
+    eingabeTokens: integer("eingabe_tokens").notNull().default(0),
+    ausgabeTokens: integer("ausgabe_tokens").notNull().default(0),
+    /** Kosten in Millionstel US-Dollar */
+    kostenMikro: bigint("kosten_mikro", { mode: "number" }).notNull().default(0),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("ki_nutzung_user_idx").on(t.userId, t.erstelltAm)],
+);
+
+/** Ein KI-Auftrag (Seite bauen oder ändern). Läuft im Hintergrund, die Seite fragt den Stand ab. */
+export const kiAuftrag = pgTable(
+  "ki_auftrag",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    /** neu | aendern */
+    art: text("art").notNull(),
+    themaId: text("thema_id").notNull(),
+    seiteId: integer("seite_id").references(() => stoffSeite.id, { onDelete: "cascade" }),
+    /** Seitenart (stoff, lernkarten, uebungen, probetest, eigen) */
+    vorlage: text("vorlage").notNull().default("eigen"),
+    auftrag: text("auftrag").notNull().default(""),
+    materialIds: jsonb("material_ids").notNull().default([]),
+    /** wartet | laeuft | fertig | fehler | uebernommen | verworfen */
+    status: text("status").notNull().default("wartet"),
+    ergebnis: jsonb("ergebnis"),
+    fehler: text("fehler"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    fertigAm: zeit("fertig_am"),
+  },
+  (t) => [index("ki_auftrag_user_idx").on(t.userId, t.erstelltAm), index("ki_auftrag_seite_idx").on(t.seiteId)],
 );
 
 export const authSchema = { user, session, account, verification, rateLimit };

@@ -1,0 +1,39 @@
+/**
+ * Material hochladen (Lehrkräfte und Admin): PUT /api/material/hochladen?name=…&titel=…&thema=fach/thema&urheberrecht=1
+ * Die Datei kommt als roher Inhalt (kein Formular), damit auch große Videos direkt auf die Platte gestreamt werden.
+ * Diese Adresse ist in proxy.ts ausgenommen (sonst würde der Proxy den ganzen Upload im Speicher puffern).
+ */
+import { materialHochladen, UploadFehler } from "@/lib/material";
+import { protokollieren } from "@/lib/protokoll";
+import { nutzerLesen } from "@/lib/session";
+import { darfThemaBearbeiten } from "@/lib/stoff";
+
+const antwort = (status: number, ok: boolean, text: string, id?: number) => Response.json({ ok, text, id }, { status });
+
+export async function PUT(anfrage: Request) {
+  const ich = await nutzerLesen();
+  if (!ich) return antwort(401, false, "Bitte melde dich an.");
+  if (ich.rolle !== "lehrkraft" && ich.rolle !== "admin") return antwort(403, false, "Nur für Lehrkräfte.");
+  const p = new URL(anfrage.url).searchParams;
+  const name = p.get("name") ?? "";
+  const themaId = p.get("thema") || null;
+  if (themaId && !(/^[a-z0-9-]+\/[a-z0-9-]+$/.test(themaId) && (await darfThemaBearbeiten(ich, themaId)))) {
+    return antwort(403, false, "Dieses Thema gehört dir nicht.");
+  }
+  if (!anfrage.body) return antwort(400, false, "Keine Datei.");
+  try {
+    const id = await materialHochladen(ich, anfrage.body, {
+      dateiname: name,
+      titel: p.get("titel") ?? "",
+      themaId,
+      urheberrecht: p.get("urheberrecht") === "1",
+      laenge: Number(anfrage.headers.get("content-length") ?? 0) || undefined,
+    });
+    await protokollieren("info", "stoff", `Material hochgeladen: „${name}“${themaId ? ` (${themaId})` : ""}`, { id: ich.id, name: ich.benutzername });
+    return antwort(200, true, `„${name}“ ist hochgeladen.`, id);
+  } catch (e) {
+    if (e instanceof UploadFehler) return antwort(e.status, false, e.message);
+    console.error("[material]", e);
+    return antwort(500, false, "Speichern hat nicht geklappt.");
+  }
+}

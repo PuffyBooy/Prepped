@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import KlasseAnlegen from "./KlasseAnlegen";
+import { offeneEinreichungen } from "@/lib/einreichungen";
 import { faecherLesen } from "@/lib/inhalte";
 import { klassenDerLehrkraft } from "@/lib/klassen";
 import { kurseDerLehrkraft, themaInfosLesen, themenZuweisungen } from "@/lib/kurse";
@@ -13,7 +14,13 @@ export default async function UnterrichtSeite() {
   const ich = await lehrkraftPflicht();
   const faecher = await faecherLesen({ auchUnsichtbare: true });
   const namen = new Map(faecher.map((f) => [f.slug, f.name]));
-  const [kurse, klassen, infos, zuweisungen] = await Promise.all([kurseDerLehrkraft(ich, namen), klassenDerLehrkraft(ich), themaInfosLesen(), themenZuweisungen()]);
+  const [kurse, klassen, infos, zuweisungen, offen] = await Promise.all([
+    kurseDerLehrkraft(ich, namen),
+    klassenDerLehrkraft(ich),
+    themaInfosLesen(),
+    themenZuweisungen(),
+    offeneEinreichungen(ich),
+  ]);
   const meinStoff = faecher.flatMap((f) => f.themen.filter((t) => infos.get(t.id)?.besitzerId === ich.id).map((t) => ({ ...t, fachName: f.name })));
   const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
 
@@ -29,6 +36,8 @@ export default async function UnterrichtSeite() {
         <a href="#kurse">Kurse</a>
         <a href="#klassen">Klassen</a>
         <a href="#stoff">Mein Stoff</a>
+        <Link href="/unterricht/material">Material</Link>
+        <Link href="/unterricht/einreichungen">Einreichungen{offen > 0 ? ` (${offen})` : ""}</Link>
         <Link href="/unterricht/einladungen">Einladungen</Link>
       </nav>
 
@@ -85,18 +94,28 @@ export default async function UnterrichtSeite() {
       </section>
 
       <section id="stoff" className="panel einstellung-bereich">
-        <h2>Mein Stoff</h2>
+        <div className="reihe" style={{ justifyContent: "space-between" }}>
+          <h2>Mein Stoff</h2>
+          <Link href="/unterricht/stoff" className="knopf klein">
+            Stoff bearbeiten · Baukasten
+          </Link>
+        </div>
         <p className="leise klein">
-          Stoff, der dir gehört. Zuweisen kannst du ihn auf der Seite eines Kurses. Bald kannst du hier selbst Stoff hochladen und mit der KI
-          Lernseiten bauen lassen.
+          Stoff, der dir gehört. Im Baukasten legst du Themen an, lädst Material hoch und baust Lernseiten – selbst oder mit der KI. Zuweisen kannst
+          du den Stoff auf der Seite eines Kurses.
         </p>
+        {offen > 0 && (
+          <p className="meldung ok klein">
+            <Link href="/unterricht/einreichungen">{offen} neue Einreichung{offen === 1 ? "" : "en"} von Schülern ansehen →</Link>
+          </p>
+        )}
         {meinStoff.length === 0 ? (
           <p className="leise">Dir ist noch kein Stoff zugeordnet.{ich.rolle === "admin" ? " Zuordnen: Admin → Stoff." : " Der Admin ordnet ihn dir zu."}</p>
         ) : (
           <ul className="stapel" style={{ gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
             {meinStoff.map((t) => (
               <li key={t.id} className="reihe" style={{ gap: 8 }}>
-                <Link href={`/${t.id}`}>{t.titel}</Link>
+                <Link href={`/unterricht/stoff/thema/${t.id}`}>{t.titel}</Link>
                 <span className="leise klein">{t.fachName}</span>
                 {(zuweisungen.get(t.id) ?? []).map((kid) => (
                   <span key={kid} className="abzeichen grau">

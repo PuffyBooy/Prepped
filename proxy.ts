@@ -23,6 +23,8 @@ export function proxy(anfrage: NextRequest) {
 }
 
 export const config = {
-  // Nicht für Next.js-eigene Dateien (JavaScript, Bilder, Schriften) und das Favicon
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt).*)"],
+  // Nicht für Next.js-eigene Dateien (JavaScript, Bilder, Schriften) und das Favicon.
+  // Auch nicht für den Material-Upload: der Proxy würde den ganzen Upload (Videos bis 200 MB) im Speicher puffern.
+  // Die Route prüft den Login selbst.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|api/material/hochladen).*)"],
 };

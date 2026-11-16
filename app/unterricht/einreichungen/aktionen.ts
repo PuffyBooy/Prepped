@@ -1,0 +1,44 @@
+"use server";
+import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { mitschrift } from "@/lib/db/schema";
+import { darfEinreichung, einreichungAblehnen, einreichungAnnehmen } from "@/lib/einreichungen";
+import { protokollieren } from "@/lib/protokoll";
+import { lehrkraftPflicht } from "@/lib/session";
+import { darfThemaBearbeiten } from "@/lib/stoff";
+
+export type Ergebnis = { ok: boolean; text: string };
+
+async function pruefen(id: number) {
+  const ich = await lehrkraftPflicht();
+  const [m] = Number.isInteger(id) && id > 0 ? await db.select().from(mitschrift).where(eq(mitschrift.id, id)) : [];
+  if (!m || !(await darfEinreichung(ich, m))) throw new Error("Diese Einreichung gibt es für dich nicht.");
+  return { ich, m };
+}
+
+function neuLaden() {
+  revalidatePath("/unterricht/einreichungen");
+  revalidatePath("/admin/mitschriften");
+  revalidatePath("/mitschriften");
+}
+
+export async function annehmenAktion(id: number, themaId: string, antwort: string): Promise<Ergebnis> {
+  const { ich, m } = await pruefen(id);
+  if (m.status !== "neu") return { ok: false, text: "Schon erledigt." };
+  if (themaId && !(await darfThemaBearbeiten(ich, themaId))) return { ok: false, text: "Dieses Thema gehört nicht dir." };
+  await einreichungAnnehmen(ich, id, themaId || null, antwort.trim().slice(0, 500));
+  await protokollieren("info", "stoff", `Einreichung „${m.dateiname}“ angenommen${themaId ? ` (→ ${themaId})` : ""}`, { id: ich.id, name: ich.benutzername });
+  neuLaden();
+  if (themaId) revalidatePath(`/unterricht/stoff/thema/${themaId}`);
+  return { ok: true, text: "Angenommen – die Datei ist jetzt in deinem Material." };
+}
+
+export async function ablehnenAktion(id: number, antwort: string): Promise<Ergebnis> {
+  const { ich, m } = await pruefen(id);
+  if (m.status !== "neu") return { ok: false, text: "Schon erledigt." };
+  await einreichungAblehnen(ich, id, antwort.trim().slice(0, 500));
+  await protokollieren("info", "stoff", `Einreichung „${m.dateiname}“ abgelehnt`, { id: ich.id, name: ich.benutzername });
+  neuLaden();
+  return { ok: true, text: "Abgelehnt." };
+}
