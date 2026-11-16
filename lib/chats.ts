@@ -54,7 +54,9 @@ export async function chatsLesen(userId: string, { thema, max = 100 }: { thema?:
       bereich: tutorChat.bereich,
       titel: tutorChat.titel,
       aktualisiertAm: tutorChat.aktualisiertAm,
-      anzahl: sql<number>`(select count(*)::int from ${tutorNachricht} where ${tutorNachricht.chatId} = ${tutorChat.id})`,
+      // Spalten ausdrücklich mit Tabellennamen: Drizzle schreibt sonst nur "id", und das wäre
+      // in der Unterabfrage die id der Nachricht statt die des Gesprächs (falsche Anzahl).
+      anzahl: sql<number>`(select count(*)::int from "tutor_nachricht" n where n."chat_id" = "tutor_chat"."id")`,
     })
     .from(tutorChat)
     .where(bedingung)

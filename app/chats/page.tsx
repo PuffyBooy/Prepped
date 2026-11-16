@@ -49,7 +49,7 @@ export default async function ChatsSeite() {
                     <div className="wunsch-kopf">
                       <span className="abzeichen grau">{name(c.bereich).bereich}</span>
                       <span className="leise klein mono">{datumMitZeit(c.aktualisiertAm)}</span>
-                      <span className="leise klein">{c.anzahl} Nachrichten</span>
+                      <span className="leise klein">{c.anzahl} {c.anzahl === 1 ? "Nachricht" : "Nachrichten"}</span>
                     </div>
                     <Link href={`/chats/${c.id}`} className="wunsch-text" style={{ fontWeight: 700 }}>
                       {c.titel}

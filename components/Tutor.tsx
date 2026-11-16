@@ -287,7 +287,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               <button key={c.id} type="button" className={`tutor-liste-eintrag${c.id === chatId ? " aktiv" : ""}`} onClick={() => chatLaden(c.id)}>
                 <span>{c.titel}</span>
                 <small className="leise">
-                  {new Date(c.aktualisiertAm).toLocaleDateString("de-AT", { day: "numeric", month: "short" })} · {c.anzahl} Nachrichten
+                  {new Date(c.aktualisiertAm).toLocaleDateString("de-AT", { day: "numeric", month: "short" })} · {c.anzahl} {c.anzahl === 1 ? "Nachricht" : "Nachrichten"}
                 </small>
               </button>
             ))}

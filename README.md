@@ -222,7 +222,7 @@ Beim ersten Mal dauert das einige Minuten. Am Ende steht „Fertig! …“.
 sudo bash scripts/nginx-einrichten.sh
 ```
 
-Das Skript legt eine **eigene, neue** nginx-Datei nur für deine Ace-It-Domain an
+Das Skript legt eine **eigene, neue** nginx-Datei nur für deine Prepped-Domain an
 (`/etc/nginx/sites-available/sacrelernen.conf`) und leitet sie an die App weiter. Deine anderen
 Seiten werden nicht verändert. Meldet nginx einen Fehler, wird die neue Datei sofort wieder
 deaktiviert. Zum Schluss fragt es, ob es mit **certbot** ein HTTPS-Zertifikat holen soll:
