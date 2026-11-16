@@ -3,6 +3,7 @@ import Abmelden from "@/components/Abmelden";
 import FarbmodusKnopf from "@/components/FarbmodusKnopf";
 import Menue from "@/components/Menue";
 import type { AktuellerNutzer } from "@/lib/session";
+import Logo from "@/components/Logo";
 
 export type NavFach = {
   slug: string;
@@ -113,7 +114,7 @@ export default function Kopfzeile({ nutzer, faecher, pruefungen, farbmodus }: Pr
     <header className="kopf">
       <div className="kopf-innen">
         <Link href="/" className="logo" aria-label="Zur Startseite">
-          Ace <span>It</span>
+          <Logo groesse={30} />
         </Link>
 
         <nav className="kopf-nav nur-breit" aria-label="Hauptmenü">

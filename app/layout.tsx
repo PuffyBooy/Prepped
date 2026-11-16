@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible, Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
+import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import Kopfzeile from "@/components/Kopfzeile";
 import { faecherLesen } from "@/lib/inhalte";
@@ -8,14 +8,14 @@ import { nutzerLesen } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 import "./globals.css";
 
-// Die drei Schriften der Vorlagen. Next.js lädt sie beim Bauen herunter und liefert
+// Die Schriften von „Prepped“. Next.js lädt sie beim Bauen herunter und liefert
 // sie selbst aus (der Browser muss dafür nicht zu Google).
-const bricolage = Bricolage_Grotesque({ subsets: ["latin"], weight: ["500", "700", "800"], variable: "--font-bricolage" });
-const atkinson = Atkinson_Hyperlegible({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-atkinson" });
+const interTight = Inter_Tight({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-intertight" });
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-jetbrains" });
 
 export const metadata: Metadata = {
-  title: { default: "Ace It", template: "%s · Ace It" },
+  title: { default: "Prepped", template: "%s · Prepped" },
   description: "Lernmaterial zum Wiederholen und Üben",
   robots: { index: false, follow: false },
 };
@@ -25,8 +25,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f7fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#10141b" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#1c1c1a" },
   ],
 };
 
@@ -41,7 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const kommend = aufteilen(pruefungen).kommend.slice(0, 6);
 
   return (
-    <html lang="de" data-theme={dataTheme} className={`${bricolage.variable} ${atkinson.variable} ${jetbrains.variable}`}>
+    <html lang="de" data-theme={dataTheme} className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}>
       <body>
         {nutzer && (
           <Kopfzeile

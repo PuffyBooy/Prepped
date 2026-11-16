@@ -56,7 +56,11 @@ export async function GET(
     await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: gefunden.bereich.id });
   }
 
-  return new Response(new Uint8Array(inhalt), {
+  // HTML-Seiten bekommen das gemeinsame Farbschema (public/prepped-inhalt.css) angehängt,
+  // damit alle Inhaltsseiten wie die restliche Seite aussehen, ohne dass man sie einzeln ändert.
+  const koerper = typ.startsWith("text/html") ? farbschemaEinbauen(inhalt.toString("utf8")) : new Uint8Array(inhalt);
+
+  return new Response(koerper, {
     headers: {
       "Content-Type": typ,
       // nicht im Browser zwischenspeichern: sonst wird ein Aufruf nicht gezählt
@@ -68,4 +72,12 @@ export async function GET(
       "Content-Security-Policy": "frame-ancestors 'self'",
     },
   });
+}
+
+const FARBSCHEMA = '<link rel="stylesheet" href="/prepped-inhalt.css">';
+
+/** Hängt das Farbschema als letztes Stylesheet in den <head> (oder an den Anfang, falls es keinen gibt). */
+function farbschemaEinbauen(html: string): string {
+  const ende = html.search(/<\/head\s*>/i);
+  return ende >= 0 ? html.slice(0, ende) + FARBSCHEMA + html.slice(ende) : FARBSCHEMA + html;
 }

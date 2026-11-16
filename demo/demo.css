@@ -2,8 +2,8 @@
 
 /* In der echten Seite setzt Next.js diese Schrift-Variablen. Hier kommen die Schriften direkt von Google Fonts. */
 :root {
-  --font-bricolage: "Bricolage Grotesque";
-  --font-atkinson: "Atkinson Hyperlegible";
+  --font-intertight: "Inter Tight";
+  --font-inter: "Inter";
   --font-jetbrains: "JetBrains Mono";
 }
 

@@ -1,5 +1,5 @@
 /*
- * Ace It – KLICK-DEMO für GitHub Pages
+ * Prepped – KLICK-DEMO für GitHub Pages
  * ------------------------------------------
  * Ein Nachbau der echten Seite NUR zum Anschauen und Ausprobieren:
  * - kein echter Login (beliebiger Name, mit "admin" sieht man den Admin-Bereich)
@@ -246,7 +246,7 @@
       .join("");
     return `
     <header class="kopf"><div class="kopf-innen">
-      <a href="#/" class="logo" aria-label="Zur Startseite">Ace <span>It</span></a>
+      <a href="#/" class="logo" aria-label="Zur Startseite"><svg class="logo-haken" width="30" height="30" viewBox="0 0 54 54" aria-hidden="true"><rect x="3" y="3" width="48" height="48" rx="12" stroke-width="4"></rect><path d="M15 28l8 8 16-18" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>prepped</span></a>
       <span class="demo-abzeichen" title="Nur zum Anschauen: kein echter Login, Daten nur in deinem Browser, Tutor ohne echte KI">DEMO</span>
       <nav class="kopf-nav nur-breit" aria-label="Hauptmenü">
         <details class="menue"><summary>Prüfungen</summary><div class="menue-liste breit">${pListe}</div></details>
@@ -292,7 +292,7 @@
   function seiteLogin(fehler = "") {
     return `<main class="zentriert"><div class="karte-schmal stapel">
       <div class="stapel" style="gap:6px">
-        <h1>Ace <span style="color:var(--accent)">It</span></h1></div>
+        <h1 class="logo" style="font-size:44px"><svg class="logo-haken" width="48" height="48" viewBox="0 0 54 54" aria-hidden="true"><rect x="3" y="3" width="48" height="48" rx="12" stroke-width="4"></rect><path d="M15 28l8 8 16-18" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>prepped</span></h1></div>
       ${demoHinweis("Gib irgendeinen Benutzernamen und irgendein Passwort ein. Mit dem Namen <b class='mono'>admin</b> siehst du auch den Admin-Bereich. Alles bleibt nur in deinem Browser.")}
       <form class="panel" id="loginFormular">
         <h2>Anmelden</h2>
@@ -1055,7 +1055,7 @@
         if (teile[0] !== "login") history.replaceState(null, "", "#/login");
         app.innerHTML = seiteLogin(m?.fehler);
       }
-      document.title = "Anmelden · Ace It Demo";
+      document.title = "Anmelden · Prepped Demo";
       return;
     }
     if (teile[0] === "login" || teile[0] === "registrieren") {
@@ -1064,7 +1064,7 @@
     }
 
     let inhalt;
-    let titel = "Ace It Demo";
+    let titel = "Prepped Demo";
     let bereich = null;
     let bereichThema = null;
     if (teile[0] === "konto") inhalt = seiteKonto(m);
@@ -1073,7 +1073,7 @@
         history.replaceState(null, "", "#/");
         return zeichnen();
       }
-      titel = "Admin · Ace It Demo";
+      titel = "Admin · Prepped Demo";
       inhalt =
         teile[1] === "nutzer"
           ? seiteAdminNutzer(m)
@@ -1091,45 +1091,45 @@
     } else if (teile.length === 0) inhalt = seiteStart();
     else if (teile[0] === "fragen") {
       inhalt = seiteFragen(new URLSearchParams(abfrage).get("zeigen"), m);
-      titel = "Fragen für den Lehrer · Ace It Demo";
+      titel = "Fragen für den Lehrer · Prepped Demo";
     } else if (teile[0] === "mitschriften") {
       inhalt = seiteMitschriften(m);
-      titel = "Mitschrift hochladen · Ace It Demo";
+      titel = "Mitschrift hochladen · Prepped Demo";
     } else if (teile[0] === "merkzettel") {
       inhalt = seiteMerkzettel();
-      titel = "Merkzettel · Ace It Demo";
+      titel = "Merkzettel · Prepped Demo";
     } else if (teile[0] === "chats") {
       inhalt = seiteChats();
-      titel = "Meine Tutor-Chats · Ace It Demo";
+      titel = "Meine Tutor-Chats · Prepped Demo";
     } else if (teile[0] === "wuensche") {
       inhalt = seiteWuensche(new URLSearchParams(abfrage).get("fuer") || "", m);
-      titel = "Stoff wünschen · Ace It Demo";
+      titel = "Stoff wünschen · Prepped Demo";
     }
     else if (teile[0] === "suche") {
       inhalt = seiteSuche(new URLSearchParams(abfrage).get("q") || "");
-      titel = "Suche · Ace It Demo";
+      titel = "Suche · Prepped Demo";
     } else if (teile[0] === "pruefungen") {
       const p = teile[1] ? pruefungenAlle().find((x) => x.id === teile[1]) : null;
       if (teile[1] && !p) inhalt = `<main class="seite"><h1>Nicht gefunden</h1><a class="knopf" href="#/pruefungen" style="justify-self:start">Alle Prüfungen</a></main>`;
       else inhalt = p ? seitePruefung(p) : seitePruefungen();
-      titel = `${p ? p.titel : "Prüfungen"} · Ace It Demo`;
+      titel = `${p ? p.titel : "Prüfungen"} · Prepped Demo`;
     }
     else {
       const fach = sichtbareFaecher().find((f) => f.slug === teile[0]);
       if (fach && teile.length === 1) {
         inhalt = seiteFach(fach);
-        titel = `${fach.name} · Ace It Demo`;
+        titel = `${fach.name} · Prepped Demo`;
       } else if (fach && teile.length >= 2) {
         const thema = fach.liste.find((t) => t.slug === teile[1]) ?? null;
         if (thema && teile.length === 2) {
           inhalt = seiteThemaUebersicht(fach, thema, m);
-          titel = `${thema.titel} · Ace It Demo`;
+          titel = `${thema.titel} · Prepped Demo`;
         } else if (thema && teile.length === 3) {
           bereich = thema.liste.find((b) => b.slug === teile[2]) ?? null;
           if (bereich) {
             bereichThema = thema;
             inhalt = seiteBereich(fach, thema, bereich);
-            titel = `${bereich.titel} · ${thema.titel} · Ace It Demo`;
+            titel = `${bereich.titel} · ${thema.titel} · Prepped Demo`;
           }
         }
       }

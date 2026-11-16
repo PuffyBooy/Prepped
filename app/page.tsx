@@ -1,66 +1,119 @@
 import Link from "next/link";
+import PrepListe, { type PrepPunkt } from "@/components/PrepListe";
 import PruefungKarte from "@/components/PruefungKarte";
 import { faecherLesen } from "@/lib/inhalte";
-import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
+import { abstandText, ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 
-/** Startseite nach dem Login: die nächsten Prüfungen und eine Kachel pro Fach. */
+/**
+ * Startseite nach dem Login („Prepped“-Design):
+ * links die Checkliste für die nächste Prüfung, rechts die weiteren Prüfungen, die Fächer und der Tutor.
+ */
 export default async function Startseite() {
   const nutzer = await nutzerPflicht();
   const optionen = { auchUnsichtbare: nutzer.rolle === "admin" };
   const [faecher, alle] = await Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]);
   const { kommend } = aufteilen(alle);
 
-  return (
-    <main className="seite">
-      <header>
-        <h1>Was lernen wir heute?</h1>
-        <p className="lead">Die nächsten Prüfungen stehen oben, darunter alle Fächer.</p>
-      </header>
+  // Die nächste Prüfung mit Themen wird zur Checkliste: ein Punkt pro Bereich (ohne Nachschlage-Themen).
+  const naechste = kommend.find((p) => p.themen.some((t) => !t.nachschlagen && t.bereiche.length > 0));
+  const punkte: PrepPunkt[] = naechste
+    ? naechste.themen
+        .filter((t) => !t.nachschlagen)
+        .flatMap((t) =>
+          t.bereiche.map((b) => ({
+            id: b.id,
+            titel: b.titel,
+            unter: t.titel,
+            href: `/${b.fach}/${b.thema}/${b.slug}`,
+          })),
+        )
+    : [];
+  const weitere = kommend.filter((p) => p !== naechste).slice(0, 4);
 
-      {kommend.length > 0 && (
-        <section className="stapel">
+  return (
+    <main className="seite seite-breit start-raster">
+      <div className="start-haupt">
+        {naechste ? (
+          <PrepListe
+            pruefungId={naechste.id}
+            titel={naechste.titel}
+            datumText={`${naechste.art} · ${datumKurz(naechste.datum)} · ${abstandText(naechste.datum)}`}
+            punkte={punkte}
+          />
+        ) : (
+          <section className="prep-stapel">
+            <h1 className="prep-titel">Gerade steht keine Prüfung an.</h1>
+            <p className="lead">Zeit, in Ruhe zu wiederholen. Alle Fächer findest du rechts.</p>
+          </section>
+        )}
+      </div>
+
+      <aside className="start-seite">
+        <section className="start-dunkel">
+          <h2 className="klein-titel">Als Nächstes</h2>
+          {kommend.length === 0 ? (
+            <p className="klein">Keine Prüfungen eingetragen.</p>
+          ) : (
+            <ul>
+              {kommend.slice(0, 4).map((p) => (
+                <li key={p.id}>
+                  <Link href={`/pruefungen/${p.id}`}>
+                    {p.fachName} {ART_KURZ[p.art]}
+                  </Link>
+                  <b className={p === naechste ? "lime" : undefined}>{abstandText(p.datum)}</b>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="panel">
+          <h2 className="klein-titel">Fächer</h2>
+          {faecher.length === 0 ? (
+            <p className="leise">Hier gibt es noch keine Themen.</p>
+          ) : (
+            <ul className="start-faecher">
+              {faecher.map((fach) => {
+                const anzahl = fach.themen.filter((t) => !t.nachschlagen).length;
+                return (
+                  <li key={fach.slug}>
+                    <Link href={`/${fach.slug}`}>
+                      <span>{fach.name}</span>
+                      <span className="leise">
+                        {anzahl} {anzahl === 1 ? "Thema" : "Themen"}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="start-lime">
+          <h2 className="klein-titel">Hängst du fest?</h2>
+          <p>Der Tutor erklärt dir jeden Punkt der Liste, auch mit Foto vom Heft. Du findest ihn unten rechts auf jeder Lernseite.</p>
+          <Link href="/chats" className="knopf">
+            Meine Tutor-Chats
+          </Link>
+        </section>
+      </aside>
+
+      {weitere.length > 0 && (
+        <section className="stapel start-weitere">
           <div className="reihe" style={{ justifyContent: "space-between" }}>
-            <h2>Nächste Prüfungen</h2>
+            <h2>Weitere Prüfungen</h2>
             <Link href="/pruefungen" className="knopf geist klein">
               Alle Prüfungen
             </Link>
           </div>
-          {kommend.slice(0, 3).map((p) => (
+          {weitere.map((p) => (
             <PruefungKarte key={p.id} p={p} mitFach />
           ))}
         </section>
       )}
-
-      <section className="stapel">
-        <h2>Fächer</h2>
-        {faecher.length === 0 ? (
-          <p className="panel leise">Hier gibt es noch keine Themen.</p>
-        ) : (
-          <div className="kacheln">
-            {faecher.map((fach) => {
-              const naechste = kommend.find((p) => p.fach === fach.slug);
-              return (
-                <Link key={fach.slug} href={`/${fach.slug}`} className="kachel">
-                  <span className="symbol" aria-hidden>
-                    {fach.symbol ?? fach.name.charAt(0)}
-                  </span>
-                  <h2>{fach.name}</h2>
-                  <span className="leise klein">
-                    {fach.themen.filter((t) => !t.nachschlagen).length} {fach.themen.filter((t) => !t.nachschlagen).length === 1 ? "Thema" : "Themen"}
-                  </span>
-                  {naechste && (
-                    <span className="abzeichen">
-                      {ART_KURZ[naechste.art]}: {datumKurz(naechste.datum)}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </section>
     </main>
   );
 }

@@ -24,5 +24,5 @@ export function proxy(anfrage: NextRequest) {
 
 export const config = {
   // Nicht für Next.js-eigene Dateien (JavaScript, Bilder, Schriften) und das Favicon
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt).*)"],
 };

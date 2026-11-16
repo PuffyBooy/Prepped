@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-# nginx-einrichten.sh – hängt Ace It hinter einen vorhandenen nginx.
+# nginx-einrichten.sh – hängt Prepped hinter einen vorhandenen nginx.
 #
 # Für Server, auf denen nginx schon Port 80/443 benutzt (z. B. für andere Seiten).
 # Deine anderen Seiten werden dabei NICHT verändert: Es kommt nur eine neue,
@@ -59,7 +59,7 @@ ANDERE="$(grep -rlsE "server_name[^;]*[[:space:]]${DOMAIN//./\\.}[[:space:];]" /
 if [[ -n "$ANDERE" ]]; then
   echo "Achtung: Die Domain $DOMAIN steht schon in dieser nginx-Datei:"
   echo "$ANDERE"
-  echo "Bitte dort entfernen oder eine andere (Sub-)Domain für Ace It nehmen. Nichts geändert."
+  echo "Bitte dort entfernen oder eine andere (Sub-)Domain für Prepped nehmen. Nichts geändert."
   exit 1
 fi
 
@@ -77,7 +77,7 @@ fi
 
 echo "==> Schreibe $DATEI (Domain: $DOMAIN → 127.0.0.1:$APP_PORT)"
 cat > "$DATEI" <<NGINX
-# Ace It – erzeugt von scripts/nginx-einrichten.sh
+# Prepped – erzeugt von scripts/nginx-einrichten.sh
 # Leitet ${DOMAIN} an die App (Docker) auf 127.0.0.1:${APP_PORT} weiter.
 # Den HTTPS-Teil (listen 443, Zertifikate) trägt certbot automatisch hier ein.
 server {
@@ -126,7 +126,7 @@ if ! nginx -t; then
   exit 1
 fi
 systemctl reload nginx
-echo "nginx neu geladen. http://$DOMAIN zeigt jetzt auf Ace It."
+echo "nginx neu geladen. http://$DOMAIN zeigt jetzt auf Prepped."
 
 echo
 read -r -p "HTTPS-Zertifikat jetzt mit certbot holen (empfohlen)? [J/n] " antwort
@@ -142,4 +142,4 @@ fi
 # --redirect: http:// wird automatisch auf https:// umgeleitet
 certbot --nginx -d "$DOMAIN" --redirect
 echo
-echo "Fertig! Ace It läuft unter https://$DOMAIN"
+echo "Fertig! Prepped läuft unter https://$DOMAIN"
