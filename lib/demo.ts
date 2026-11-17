@@ -28,6 +28,7 @@ import { faecherLesen } from "@/lib/inhalte";
 import { neuerCode } from "@/lib/klassen";
 import { passwortHashen } from "@/lib/passwort";
 import { heuteInWien } from "@/lib/zeit";
+import { alsSystem } from "@/lib/db/rls";
 
 /**
  * Demo zum Ausprobieren: Jeder Besuch von /demo bekommt eine eigene kleine Welt –
@@ -73,7 +74,12 @@ async function demoStoff() {
 export type DemoZugang = { welt: number; schueler: string; lehrer: string; passwort: string };
 
 /** Neue Demo-Welt anlegen. null = gerade zu viele Demos gleichzeitig. */
-export async function demoAnlegen(): Promise<DemoZugang | null> {
+/** Systemarbeit: läuft ohne RLS-Einschränkung (siehe lib/db/rls.ts), egal wer sie anstößt. */
+export function demoAnlegen(): Promise<DemoZugang | null> {
+  return alsSystem(() => demoAnlegenIntern());
+}
+
+async function demoAnlegenIntern(): Promise<DemoZugang | null> {
   await demoAufraeumen();
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(demoWelt);
   if (n >= MAX_WELTEN) return null;
@@ -176,7 +182,12 @@ export async function demoAufraeumen() {
   await weltLoeschen([...new Set(waisen.map((x) => x.w!))]);
 }
 
-export async function demoBeenden(welt: number) {
+/** Systemarbeit: läuft ohne RLS-Einschränkung (siehe lib/db/rls.ts), egal wer sie anstößt. */
+export function demoBeenden(welt: number) {
+  return alsSystem(() => demoBeendenIntern(welt));
+}
+
+async function demoBeendenIntern(welt: number) {
   await weltLoeschen([welt]);
 }
 

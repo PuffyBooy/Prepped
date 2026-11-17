@@ -11,6 +11,7 @@ import { mailAbgabeBald, mailLehrkraftPruefung, mailPruefungBald } from "@/lib/m
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
 import { heuteInWien, ZEITZONE } from "@/lib/zeit";
+import { alsSystem } from "@/lib/db/rls";
 
 /**
  * Erinnerungen per Mail (laufen regelmäßig im Hintergrund, siehe lib/zeitplan.ts):
@@ -62,7 +63,12 @@ export async function abmeldungSetzen(userId: string, art: ErinnerungArt, abgeme
   else await db.delete(mailAbmeldung).where(and(eq(mailAbmeldung.userId, userId), eq(mailAbmeldung.art, art)));
 }
 
-export async function abgemeldet(art: ErinnerungArt, userIds: string[]): Promise<Set<string>> {
+/** Systemarbeit: läuft ohne RLS-Einschränkung (siehe lib/db/rls.ts), egal wer sie anstößt. */
+export function abgemeldet(art: ErinnerungArt, userIds: string[]): Promise<Set<string>> {
+  return alsSystem(() => abgemeldetIntern(art, userIds));
+}
+
+async function abgemeldetIntern(art: ErinnerungArt, userIds: string[]): Promise<Set<string>> {
   if (!userIds.length) return new Set();
   const z = await db
     .select({ id: mailAbmeldung.userId })
@@ -120,7 +126,12 @@ async function stoffStand(pruefungFach: string, themen: string[]) {
 export type Ergebnis = { schueler: number; lehrkraefte: number; admin: number; abgaben: number };
 
 /** Alle fälligen Erinnerungen verschicken. Mit `immer` auch außerhalb von 7–20 Uhr (für Tests im Admin). */
-export async function erinnerungenVerschicken({ immer = false } = {}): Promise<Ergebnis> {
+/** Systemarbeit: läuft ohne RLS-Einschränkung (siehe lib/db/rls.ts), egal wer sie anstößt. */
+export function erinnerungenVerschicken(...args: Parameters<typeof erinnerungenVerschickenIntern>): Promise<Ergebnis> {
+  return alsSystem(() => erinnerungenVerschickenIntern(...args));
+}
+
+async function erinnerungenVerschickenIntern({ immer = false } = {}): Promise<Ergebnis> {
   const ergebnis: Ergebnis = { schueler: 0, lehrkraefte: 0, admin: 0, abgaben: 0 };
   if (!(await mailBereit())) return ergebnis;
   const stunde = Number(new Date().toLocaleString("en-GB", { timeZone: ZEITZONE, hour: "2-digit", hour12: false }));

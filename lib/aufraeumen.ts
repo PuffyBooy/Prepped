@@ -11,6 +11,7 @@ import { verwaisteMaterialDateienLoeschen } from "@/lib/material";
 import { backupDownloadAufraeumen } from "@/lib/system";
 import { demoAufraeumen } from "@/lib/demo";
 import { protokollAufraeumen } from "@/lib/protokoll";
+import { alsSystem } from "@/lib/db/rls";
 
 /**
  * Datensparsamkeit: löscht bzw. anonymisiert alte Daten.
@@ -27,7 +28,12 @@ export const STATISTIK_TAGE = 30;
 const ABSTAND_MS = 60 * 60 * 1000;
 let zuletzt = 0;
 
-export async function datenAufraeumen() {
+/** Systemarbeit: läuft ohne RLS-Einschränkung (siehe lib/db/rls.ts), egal wer sie anstößt. */
+export function datenAufraeumen() {
+  return alsSystem(() => datenAufraeumenIntern());
+}
+
+async function datenAufraeumenIntern() {
   const chatTage = await chatAufbewahrungLesen();
   await db.delete(tutorChat).where(lt(tutorChat.aktualisiertAm, sql`now() - make_interval(days => ${chatTage})`));
   await db

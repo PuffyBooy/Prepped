@@ -2,10 +2,14 @@
  * Verbindung zur PostgreSQL-Datenbank.
  * Die Adresse steht in der Umgebungsvariable DATABASE_URL (siehe .env.example).
  * „server-only“: Würde eine Browser-Komponente diese Datei (und damit DATABASE_URL) importieren, bricht der Build ab.
+ *
+ * Row-Level-Security: Abfragen auf die persönlichen Tabellen (lib/db/rls.ts) laufen in einer kurzen Transaktion
+ * mit der Rolle prepped_nutzer und der angemeldeten Person – dann gelten die Regeln aus drizzle/0023_rls_persoenlich.sql.
  */
 import "server-only";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
+import { Pool, type PoolClient, type QueryConfig } from "pg";
+import { betrifftRls, rlsBefehle, rlsKontext } from "./rls";
 import * as schema from "./schema";
 
 // Im Entwicklungsmodus lädt Next.js Dateien neu. Damit dabei nicht jedes Mal
@@ -20,6 +24,61 @@ const pool =
   });
 
 if (process.env.NODE_ENV !== "production") globalFuerDb.pgPool = pool;
+
+type Abfrage = string | QueryConfig;
+const textVon = (a: Abfrage) => (typeof a === "string" ? a : a.text);
+
+const rohQuery = Pool.prototype.query;
+const rohConnect = Pool.prototype.connect;
+
+/** Einzelne Abfrage: betrifft sie eine RLS-Tabelle, läuft sie in einer Transaktion mit Rolle und Person. */
+async function abfrage(this: Pool, ...args: unknown[]) {
+  const [a, werte, rueckruf] = args as [Abfrage, unknown[] | undefined, unknown];
+  if (typeof werte === "function" || typeof rueckruf === "function" || !betrifftRls(textVon(a))) {
+    return (rohQuery as (...x: unknown[]) => unknown).apply(this, args);
+  }
+  const k = await rlsKontext();
+  if (k.art === "system") return (rohQuery as (...x: unknown[]) => unknown).apply(this, args);
+  const c: PoolClient = await (rohConnect as () => Promise<PoolClient>).call(this);
+  let kaputt = false;
+  try {
+    await c.query(`begin; ${rlsBefehle(k)}`);
+    const r = await c.query(a as QueryConfig, werte);
+    await c.query("commit");
+    return r;
+  } catch (e) {
+    await c.query("rollback").catch(() => (kaputt = true));
+    throw e;
+  } finally {
+    c.release(kaputt);
+  }
+}
+
+/** Transaktionen (db.transaction): direkt nach „begin“ auf Rolle und Person wechseln. */
+function verbinden(this: Pool, ...args: unknown[]) {
+  if (args.length) return (rohConnect as (...x: unknown[]) => unknown).apply(this, args);
+  return (rohConnect as () => Promise<PoolClient>).call(this).then((c) => {
+    const roh = c.query;
+    const freigeben = c.release;
+    c.query = async function (this: PoolClient, ...q: unknown[]) {
+      const r = await (roh as (...x: unknown[]) => Promise<unknown>).apply(this, q);
+      if (typeof q[0] !== "function" && /^\s*begin\b/i.test(textVon(q[0] as Abfrage))) {
+        const k = await rlsKontext();
+        if (k.art === "nutzer") await (roh as (t: string) => Promise<unknown>).call(this, rlsBefehle(k));
+      }
+      return r;
+    } as typeof c.query;
+    c.release = function (this: PoolClient, ...r: unknown[]) {
+      c.query = roh;
+      c.release = freigeben;
+      return (freigeben as (...x: unknown[]) => void).apply(this, r);
+    } as typeof c.release;
+    return c;
+  });
+}
+
+pool.query = abfrage as typeof pool.query;
+pool.connect = verbinden as typeof pool.connect;
 
 export const db = drizzle(pool, { schema });
 export { schema };

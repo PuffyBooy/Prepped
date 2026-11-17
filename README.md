@@ -749,6 +749,14 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
 - **Tutor-Fragen** gehen an Anthropic (USA). Im Chat steht deshalb der Hinweis, keine persönlichen
   Daten einzugeben. Laut Anthropic werden API-Daten nicht zum Training verwendet.
 - **Geheimnisse** stehen nur in `.env` auf dem Server (Rechte 600), nie im Git.
+- **Row-Level-Security** (zweite Sicherung hinter den Prüfungen im Code) auf 18 persönlichen Tabellen
+  (Tutor-Chats, Abgaben, Mitschriften, KI-Verbrauch, Kalender-Token …), Regeln in `drizzle/0023_rls_persoenlich.sql`:
+  - Abfragen auf diese Tabellen laufen als Rolle `prepped_nutzer` mit der angemeldeten Person (`lib/db/index.ts`,
+    `lib/db/rls.ts`). Dann gilt: eigene Zeilen; bei Abgaben und Mitschriften auch die Lehrkraft des Kurses; bei
+    Statistik-Tabellen der Admin. Tutor-Chats sieht auch der Admin nicht.
+  - Ohne Anmeldung sieht eine Abfrage dort nichts. Zeitplan, Aufräumen, Erinnerungen, Demo und das Nachschlagen
+    des Kalender-Tokens laufen ausdrücklich als System (`alsSystem()`).
+  - Neue persönliche Tabelle? In `RLS_TABELLEN` (lib/db/rls.ts) eintragen und in einer Migration Regeln anlegen.
 - **Firewall:** nur 22 (SSH), 80 und 443 sind offen. Die Datenbank ist von außen nicht erreichbar
   (kein Port in `docker-compose.yml` freigegeben). Achtung: Docker umgeht ufw für Ports, die in
   `docker-compose.yml` unter `ports:` stehen. Gib dort also nie weitere Ports frei.

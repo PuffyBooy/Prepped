@@ -7,6 +7,8 @@
  *
  * Wenn du hier etwas änderst: `npm run db:generate` erzeugt daraus eine neue
  * Migration im Ordner drizzle/. Die wird beim Deploy automatisch ausgeführt.
+ *
+ * Row-Level-Security steht NICHT hier, sondern in drizzle/0023_rls_persoenlich.sql (und lib/db/rls.ts).
  */
 import {
   bigint,

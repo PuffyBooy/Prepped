@@ -1,0 +1,92 @@
+import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
+
+/**
+ * Row-Level-Security (Regeln: drizzle/0023_rls_persoenlich.sql).
+ *
+ * Die App verbindet sich als Besitzer der Tabellen; der ist von RLS ausgenommen. Darum entscheidet lib/db/index.ts
+ * für jede Abfrage auf eine der persönlichen Tabellen, als WER sie läuft:
+ *   - angemeldete Person  → Rolle prepped_nutzer mit app.user_id/app.rolle → sieht und ändert nur, was die Regeln erlauben
+ *   - Anfrage ohne Anmeldung → Rolle prepped_nutzer OHNE Person → sieht nichts, darf nichts anlegen
+ *   - System (Zeitplan, Aufräumen, Erinnerungen, Kalender-Token nachschlagen, Demo anlegen; Code ohne Anfrage)
+ *     → als Besitzer. Das muss im Code ausdrücklich mit alsSystem() gesagt werden.
+ */
+
+/** Diese Tabellen haben RLS. Kommt eine davon in einer Abfrage vor, läuft sie mit Rolle und Person. */
+export const RLS_TABELLEN = [
+  "tutor_chat",
+  "tutor_nachricht",
+  "tutor_frage",
+  "tutor_freischaltung",
+  "ki_einwilligung",
+  "kalender_token",
+  "mail_abmeldung",
+  "seitenaufruf",
+  "erinnerung_versand",
+  "ki_nutzung",
+  "ki_auftrag",
+  "stoff_bau",
+  "stoff_vorschlag",
+  "abgabe",
+  "abgabe_datei",
+  "abgabe_frage",
+  "abgabe_kommentar",
+  "mitschrift",
+] as const;
+
+const MUSTER = new RegExp(`\\b(${RLS_TABELLEN.join("|")})\\b`);
+export const betrifftRls = (text: string) => MUSTER.test(text);
+
+export type RlsKontext = { art: "system" } | { art: "nutzer"; id: string | null; rolle: string };
+
+const speicher = new AsyncLocalStorage<RlsKontext>();
+
+/** Arbeit des Systems (nicht einer Person): läuft als Besitzer, ohne RLS. Nur für Jobs und Token-Nachschlagen. */
+export function alsSystem<T>(fn: () => Promise<T>): Promise<T> {
+  return speicher.run({ art: "system" }, fn);
+}
+
+/** Arbeit im Namen einer bestimmten Person, auch ohne Login-Cookie (z. B. Kalender-Abo über den Token). */
+export function alsNutzer<T>(n: { id: string; rolle: string }, fn: () => Promise<T>): Promise<T> {
+  return speicher.run({ art: "nutzer", id: n.id, rolle: n.rolle }, fn);
+}
+
+// pro Anfrage nur einmal nachschauen (headers() liefert innerhalb einer Anfrage dasselbe Objekt)
+const proAnfrage = new WeakMap<object, Promise<RlsKontext>>();
+
+/** Wer stellt gerade die Abfrage? */
+export async function rlsKontext(): Promise<RlsKontext> {
+  const fest = speicher.getStore();
+  if (fest) return fest;
+  let h: object;
+  try {
+    const { headers } = await import("next/headers");
+    h = await headers();
+  } catch (e) {
+    // interne Next.js-Signale (z. B. „diese Seite ist dynamisch“) nicht verschlucken
+    const { unstable_rethrow } = await import("next/navigation");
+    unstable_rethrow(e);
+    // keine Anfrage (Takt, after() einer Seite, Skript): System
+    return { art: "system" };
+  }
+  let k = proAnfrage.get(h);
+  if (!k) {
+    k = (async (): Promise<RlsKontext> => {
+      const { nutzerLesen } = await import("@/lib/session");
+      const n = await nutzerLesen();
+      return n ? { art: "nutzer", id: n.id, rolle: n.rolle } : { art: "nutzer", id: null, rolle: "" };
+    })();
+    proAnfrage.set(h, k);
+  }
+  return k;
+}
+
+const ID = /^[A-Za-z0-9_-]{1,128}$/;
+const ROLLEN = new Set(["admin", "lehrkraft", "mitglied", ""]);
+
+/** SQL, das in einer Transaktion auf die eingeschränkte Rolle wechselt (ohne Parameter, darum streng geprüft). */
+export function rlsBefehle(k: Extract<RlsKontext, { art: "nutzer" }>): string {
+  const id = k.id && ID.test(k.id) ? k.id : "";
+  const rolle = ROLLEN.has(k.rolle) ? k.rolle : "";
+  return `set local role prepped_nutzer; set local app.user_id = '${id}'; set local app.rolle = '${id ? rolle : ""}'`;
+}
