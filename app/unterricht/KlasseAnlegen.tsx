@@ -11,7 +11,8 @@ export default function KlasseAnlegen() {
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="name">Name</label>
-          <input className="eingabe" id="name" name="name" placeholder="z. B. 7B oder Mathe 7B" maxLength={40} required />
+          <input className="eingabe" id="name" name="name" placeholder="z. B. 7b" maxLength={40} required />
+          <span className="hilfe">Gibt es die Klasse schon, kommst du einfach dazu.</span>
         </div>
         <div className="feld">
           <label htmlFor="schuljahr">Schuljahr (optional)</label>

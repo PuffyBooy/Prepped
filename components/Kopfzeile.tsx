@@ -48,7 +48,7 @@ export function mehrLinks(rolle: AktuellerNutzer["rolle"]) {
   if (rolle === "mitglied")
     return [
       { href: "/merkzettel", text: "⭐ Merkzettel" },
-      { href: "/chats", text: "💬 Tutor-Chats" },
+      { href: "/chats", text: "🗂 Tutor-Chats" },
       { href: "/wuensche", text: "💡 Stoff wünschen" },
       { href: "/fragen", text: "🙋 Frage an die Lehrkraft" },
       { href: "/mitschriften", text: "📤 Mitschrift hochladen" },
@@ -59,8 +59,8 @@ export function mehrLinks(rolle: AktuellerNutzer["rolle"]) {
     { href: "/unterricht/einreichungen", text: "📥 Einreichungen" },
     { href: "/unterricht/rueckmeldungen", text: "💡 Wünsche & Fragen" },
     { href: "/unterricht/einladungen", text: "✉️ Einladungen" },
+    { href: "/tutor", text: "💬 Tutor" },
     { href: "/merkzettel", text: "⭐ Merkzettel" },
-    { href: "/chats", text: "💬 Tutor-Chats" },
   ];
 }
 
@@ -73,6 +73,7 @@ export function hauptZiele(rolle: AktuellerNutzer["rolle"], offeneAbgaben: numbe
     ziele.push({ href: "/unterricht", text: "Unterricht", symbol: "🏫" });
   }
   ziele.push({ href: "/pruefungen", text: "Prüfungen", symbol: "📅" });
+  if (rolle === "mitglied") ziele.push({ href: "/tutor", text: "Tutor", symbol: "💬" });
   if (rolle === "admin") ziele.push({ href: "/admin", text: "Admin", symbol: "⚙️" });
   return ziele;
 }
@@ -89,7 +90,7 @@ function PersonSymbol() {
 
 /**
  * Die Leiste ganz oben – nur das Wichtigste, der Rest steckt im kleinen Menü „Mehr“.
- * Schüler:     Heute · Kurse · Abgaben · Prüfungen ▾ · Mehr ▾
+ * Schüler:     Heute · Kurse · Abgaben · Prüfungen ▾ · Tutor · Mehr ▾
  * Lehrkräfte:  Heute · Unterricht · Prüfungen ▾ (· Admin) · Mehr ▾
  * Handy: oben Logo · Suche · Hell/Dunkel · Konto, unten dieselben Ziele als Leiste.
  */

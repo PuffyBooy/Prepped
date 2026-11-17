@@ -18,15 +18,25 @@ import { tutorFrage } from "@/lib/db/schema";
 import { tageslimitFuer } from "@/lib/einstellungen";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
-import { bereichLesen } from "@/lib/inhalte";
+import { bereichLesen, faecherLesen } from "@/lib/inhalte";
+import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerLesen } from "@/lib/session";
-import { bereichHinweis, MAX_FRAGE_LAENGE, kiApiKey, systemPrompt, themaMaterialLesen, tutorEinstellungenLesen } from "@/lib/tutor";
+import {
+  allgemeinesMaterial,
+  bereichHinweis,
+  MAX_FRAGE_LAENGE,
+  kiApiKey,
+  systemPrompt,
+  systemPromptAllgemein,
+  themaMaterialLesen,
+  tutorEinstellungenLesen,
+} from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
 
 const anfrageSchema = z.object({
-  // "fach/thema/bereich"
-  bereich: z.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/),
+  // "fach/thema/bereich" – oder "allgemein/<fach>" bzw. "allgemein/alle" für den allgemeinen Tutor (/tutor)
+  bereich: z.string().regex(/^([a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+|allgemein\/[a-z0-9-]+)$/),
   verlauf: z
     .array(
       z.object({
@@ -72,10 +82,11 @@ export async function POST(anfrage: Request) {
   const geprueft = anfrageSchema.safeParse(await anfrage.json().catch(() => null));
   if (!geprueft.success) return fehler(400, "Ungültige Anfrage.");
 
+  const allgemein = geprueft.data.bereich.startsWith("allgemein/");
   const [fachSlug, themaSlug, bereichSlug] = geprueft.data.bereich.split("/");
-  const gefunden = await bereichLesen(fachSlug, themaSlug, bereichSlug, await inhaltOptionen(nutzer));
-  if (!gefunden) return fehler(404, "Diesen Bereich gibt es nicht.");
-  const { thema, bereich } = gefunden;
+  const optionen = await inhaltOptionen(nutzer);
+  const gefunden = allgemein ? null : await bereichLesen(fachSlug, themaSlug, bereichSlug, optionen);
+  if (!allgemein && !gefunden) return fehler(404, "Diesen Bereich gibt es nicht.");
 
   // Nur die letzten Nachrichten mitschicken, und das Gespräch muss mit einer Frage beginnen und enden.
   let verlauf = geprueft.data.verlauf.slice(-(await tutorEinstellungenLesen()).verlauf);
@@ -104,7 +115,7 @@ export async function POST(anfrage: Request) {
     if (bisher >= limit) return { erlaubt: false as const, bisher };
     const [neu] = await tx
       .insert(tutorFrage)
-      .values({ userId: nutzer.id, themaId: bereich.id, tag })
+      .values({ userId: nutzer.id, themaId: gefunden ? gefunden.bereich.id : geprueft.data.bereich, tag })
       .returning({ id: tutorFrage.id });
     return { erlaubt: true as const, bisher: bisher + 1, id: neu.id };
   });
@@ -116,10 +127,30 @@ export async function POST(anfrage: Request) {
     });
   }
 
-  if (!chatId) chatId = await chatAnlegen(nutzer.id, bereich.id, letzte.text);
+  if (!chatId) chatId = await chatAnlegen(nutzer.id, gefunden ? gefunden.bereich.id : geprueft.data.bereich, letzte.text);
   const gespraech = chatId;
 
-  const system = systemPrompt(thema, await themaMaterialLesen(thema));
+  let system: string;
+  let hinweis: string;
+  if (gefunden) {
+    system = systemPrompt(gefunden.thema, await themaMaterialLesen(gefunden.thema));
+    hinweis = bereichHinweis(gefunden.bereich);
+  } else {
+    // Allgemeiner Tutor: ganzer Stoff der Person (wahlweise ein Fach), dazu die nächsten Prüfungen
+    const alleFaecher = await faecherLesen(optionen);
+    const faecher = themaSlug === "alle" ? alleFaecher : alleFaecher.filter((f) => f.slug === themaSlug);
+    const kommend = aufteilen(await pruefungenLesen(optionen)).kommend.filter((p) => themaSlug === "alle" || p.fach === themaSlug).slice(0, 5);
+    const fragenText = verlauf.filter((n) => n.rolle === "user").slice(-2).map((n) => n.text);
+    const m = await allgemeinesMaterial(faecher, fragenText, kommend.flatMap((p) => p.themen.map((t) => t.id)));
+    system = systemPromptAllgemein({
+      fach: themaSlug === "alle" ? null : (faecher[0]?.name ?? null),
+      uebersicht: m.uebersicht,
+      pruefungen: kommend.map((p) => `${p.datum}: ${p.fachName} – ${p.titel} (${p.art})${p.themen.length ? `, Stoff: ${p.themen.map((t) => t.titel).join(", ")}` : ""}`).join("\n"),
+      material: m.material,
+      themen: m.themen,
+    });
+    hinweis = `Heute ist ${tag}.`;
+  }
   // Die letzte Frage bekommt das Foto (falls eins dabei ist) vor den Text
   const nachrichten: Anthropic.MessageParam[] = verlauf.map((n, i) =>
     i === verlauf.length - 1 && bild
@@ -151,7 +182,7 @@ export async function POST(anfrage: Request) {
             // cache_control lässt Anthropic ihn zwischenspeichern: das spart Kosten und Zeit.
             system: [
               { type: "text", text: system, cache_control: { type: "ephemeral" } },
-              { type: "text", text: bereichHinweis(bereich) },
+              { type: "text", text: hinweis },
             ],
             messages: nachrichten,
           },

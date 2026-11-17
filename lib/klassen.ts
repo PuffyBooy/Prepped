@@ -75,13 +75,45 @@ export async function klassenDesSchuelers(userId: string) {
     .orderBy(asc(klasse.name));
 }
 
-export async function klasseAnlegen(nutzer: AktuellerNutzer, name: string, schuljahr: string) {
+/** „8 A“, „8a“, „8-A“ → „8a“: so werden Klassennamen verglichen (jede Klasse gibt es nur einmal) */
+export function klassenSchluessel(name: string) {
+  return name.toLowerCase().normalize("NFC").replace(/[\s.\-_/]/g, "");
+}
+
+/** Gibt es schon eine Klasse mit diesem Namen? (Demo-Klassen zählen nur in ihrer eigenen Demo) */
+export async function gleichnamigeKlasse(name: string, demo: number | null, ohneId?: number) {
+  const [k] = await db
+    .select({ id: klasse.id, name: klasse.name })
+    .from(klasse)
+    .where(
+      and(
+        sql`regexp_replace(lower(${klasse.name}), '[[:space:]._/-]', '', 'g') = ${klassenSchluessel(name)}`,
+        demo ? eq(klasse.demoWelt, demo) : isNull(klasse.demoWelt),
+        ohneId ? sql`${klasse.id} <> ${ohneId}` : undefined,
+      ),
+    )
+    .limit(1);
+  return k ?? null;
+}
+
+/**
+ * Klasse anlegen – gibt es sie schon (z. B. „8A“ und „8a“), kommt die Lehrkraft einfach in die bestehende Klasse.
+ */
+export async function klasseAnlegen(nutzer: AktuellerNutzer, name: string, schuljahr: string): Promise<{ id: number; bestehend: boolean; name: string }> {
+  const da = await gleichnamigeKlasse(name, nutzer.demo);
+  if (da) {
+    await db
+      .insert(klassenMitglied)
+      .values({ klasseId: da.id, userId: nutzer.id, rolle: "lehrkraft" })
+      .onConflictDoUpdate({ target: [klassenMitglied.klasseId, klassenMitglied.userId], set: { rolle: "lehrkraft" } });
+    return { id: da.id, bestehend: true, name: da.name };
+  }
   for (let versuch = 0; versuch < 5; versuch++) {
     try {
       return await db.transaction(async (tx) => {
         const [neu] = await tx.insert(klasse).values({ name, schuljahr, code: neuerCode(), demoWelt: nutzer.demo }).returning({ id: klasse.id });
         await tx.insert(klassenMitglied).values({ klasseId: neu.id, userId: nutzer.id, rolle: "lehrkraft" });
-        return neu.id;
+        return { id: neu.id, bestehend: false, name };
       });
     } catch (e) {
       // sehr selten: Code gibt es schon → neuer Versuch

@@ -26,6 +26,7 @@ export default async function ChatsSeite() {
 
   const name = (bereich: string) => {
     const [f, t, b] = bereich.split("/");
+    if (f === "allgemein") return { gruppe: "Tutor · ganzer Stoff", bereich: faecher.find((x) => x.slug === t)?.name ?? "alle Fächer" };
     const fach = faecher.find((x) => x.slug === f);
     const thema = fach?.themen.find((x) => x.slug === t);
     const ber = thema?.bereiche.find((x) => x.slug === b);
@@ -68,7 +69,7 @@ export default async function ChatsSeite() {
                       <Link href={`/chats/${c.id}`} className="knopf geist klein">
                         Ansehen
                       </Link>
-                      <Link href={`/${c.bereich}?chat=${c.id}`} className="knopf geist klein">
+                      <Link href={c.bereich.startsWith("allgemein/") ? `/tutor?chat=${c.id}` : `/${c.bereich}?chat=${c.id}`} className="knopf geist klein">
                         Weiterchatten
                       </Link>
                       <ChatLoeschen id={c.id} />

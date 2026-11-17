@@ -17,6 +17,7 @@ import {
   codeErneuern,
   darfKlasse,
   klasseAendern,
+  gleichnamigeKlasse,
   klasseAnlegen,
   klasseLoeschen,
   lehrkraftHinzufuegen,
@@ -58,17 +59,24 @@ export async function klasseAnlegenAktion(_vorher: Ergebnis | null, formular: Fo
   const ich = await lehrkraftPflicht();
   const g = klassenSchema.safeParse({ name: formular.get("name"), schuljahr: formular.get("schuljahr") ?? "" });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
-  const id = await klasseAnlegen(ich, g.data.name, g.data.schuljahr);
-  await protokollieren("info", "klassen", `Klasse ${g.data.name} angelegt`, { id: ich.id, name: ich.benutzername });
+  const k = await klasseAnlegen(ich, g.data.name, g.data.schuljahr);
+  await protokollieren(
+    "info",
+    "klassen",
+    k.bestehend ? `${ich.benutzername} ist der bestehenden Klasse ${k.name} beigetreten (wollte ${g.data.name} anlegen)` : `Klasse ${g.data.name} angelegt`,
+    { id: ich.id, name: ich.benutzername },
+  );
   revalidatePath("/unterricht");
-  redirect(`/unterricht/${id}`);
+  redirect(k.bestehend ? `/unterricht/${k.id}?schon=1` : `/unterricht/${k.id}`);
 }
 
 export async function klasseAendernAktion(klasseId: number, name: string, schuljahr: string): Promise<Ergebnis> {
   try {
-    await klassePruefen(klasseId);
+    const ich = await klassePruefen(klasseId);
     const g = klassenSchema.safeParse({ name, schuljahr });
     if (!g.success) return { ok: false, text: g.error.issues[0].message };
+    const da = await gleichnamigeKlasse(g.data.name, ich.demo, klasseId);
+    if (da) return { ok: false, text: `Die Klasse ${da.name} gibt es schon. Jede Klasse gibt es nur einmal.` };
     await klasseAendern(klasseId, g.data.name, g.data.schuljahr);
     revalidatePath(`/unterricht/${klasseId}`);
     return { ok: true, text: "Gespeichert." };
@@ -318,6 +326,13 @@ export async function schuljahrWechselnAktion(klasseId: number, name: string, sc
     const g = klassenSchema.safeParse({ name, schuljahr });
     if (!g.success) return { ok: false, text: g.error.issues[0].message };
     const [alt] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
+    const da = await gleichnamigeKlasse(g.data.name, ich.demo, klasseId);
+    if (da) {
+      return {
+        ok: false,
+        text: `Die Klasse ${da.name} gibt es noch. Zuerst dort das neue Schuljahr starten (dann heißt sie z. B. eine Stufe höher), danach hier.`,
+      };
+    }
     await schuljahrWechseln(klasseId, g.data.name, g.data.schuljahr, archivieren);
     await protokollieren("info", "klassen", `Schuljahreswechsel: ${alt?.name ?? klasseId} → ${g.data.name} (${g.data.schuljahr || "ohne Schuljahr"})${archivieren ? ", Aufgabenblätter archiviert" : ""}`, {
       id: ich.id,

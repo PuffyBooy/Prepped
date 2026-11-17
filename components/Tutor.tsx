@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Md from "@/components/bloecke/Md";
 import { chatOeffnen, chatsZumThema } from "@/app/chats/aktionen";
@@ -26,12 +27,18 @@ type Props = {
   kiAnbieter: string;
   /** Nach so vielen Tagen werden Gespräche gelöscht */
   chatTage: number;
+  /** Eigene Tutor-Seite (/tutor): immer offen, füllt den Platz, ohne Schließen und Größe */
+  seite?: boolean;
+  /** Seite: neues Gespräch statt das zuletzt offene weiterzuführen */
+  frisch?: boolean;
 };
 
 const MAX_LAENGE = 2000;
 const FOTO_MAX_PIXEL = 1568; // längere Seite; größer bringt der KI nichts, kostet nur mehr
 const NUR_FOTO = "Schau dir bitte mein Foto an und hilf mir dabei.";
 const UEBUNGSFRAGEN = "Stell mir bitte 5 Übungsfragen zu diesem Thema, von leicht bis schwer, ohne die Lösungen. Ich antworte dann und du korrigierst.";
+const UEBUNGSFRAGEN_ALLGEMEIN = "Stell mir bitte 5 Übungsfragen zum Stoff meiner nächsten Prüfung, von leicht bis schwer, ohne die Lösungen. Ich antworte dann und du korrigierst.";
+const ERKLAER_PLAN = "Was kommt bei meiner nächsten Prüfung dran, und womit sollte ich heute anfangen?";
 const MUENDLICH =
   "Prüf mich bitte mündlich zu diesem Thema, wie bei einer mündlichen Prüfung (Stundenwiederholung): Stell mir immer nur eine Frage, warte auf meine Antwort, gib kurz Rückmeldung (was gut war, was fehlt) und stell dann die nächste, etwas schwierigere Frage. Nach 5 Fragen sag mir, wie es gelaufen ist und was ich noch wiederholen sollte.";
 
@@ -60,10 +67,12 @@ async function fotoVerkleinern(datei: File): Promise<Foto> {
  * Gespräche werden am Server gespeichert (nur für dich sichtbar) und lassen sich später weiterführen.
  * Seiten im Rahmen (z. B. der Probetest) können per postMessage eine Frage schicken („Erklär mir den Fehler“).
  */
-export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null, einwilligung, kiAnbieter, chatTage }: Props) {
+export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null, einwilligung, kiAnbieter, chatTage, seite = false, frisch = false }: Props) {
+  const router = useRouter();
+  const allgemein = bereichId.startsWith("allgemein/");
   const themaId = bereichId.split("/").slice(0, 2).join("/");
   const sitzungsSchluessel = `tutor-chat:${bereichId}`;
-  const [offen, setOffen] = useState(false);
+  const [offen, setOffen] = useState(seite);
   const [chatId, setChatId] = useState<number | null>(null);
   const [verlauf, setVerlauf] = useState<Nachricht[]>([]);
   const [eingabe, setEingabe] = useState("");
@@ -127,20 +136,34 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
     if (geladenRef.current) return;
     geladenRef.current = true;
     let id = startChat;
-    if (!id) {
+    if (!id && !frisch) {
       try {
         id = Number(sessionStorage.getItem(sitzungsSchluessel)) || null;
       } catch {}
     }
     if (id) await chatLaden(id);
-  }, [startChat, sitzungsSchluessel, chatLaden]);
+  }, [startChat, frisch, sitzungsSchluessel, chatLaden]);
 
   // Von der Seite „Meine Tutor-Chats“ kommend: gleich öffnen
   useEffect(() => {
-    if (!startChat) return;
+    if (!startChat && !seite) return;
     const t = setTimeout(() => void oeffnen(), 0);
     return () => clearTimeout(t);
-  }, [startChat, oeffnen]);
+  }, [startChat, seite, oeffnen]);
+
+  useEffect(() => {
+    if (!seite || startChat === zustandRef.current.chatId) return;
+    // „Neues Gespräch“ (kein Gespräch in der Adresse) oder ein anderes aus der Liste
+    const t = setTimeout(() => {
+      if (startChat) void chatLaden(startChat);
+      else if (!zustandRef.current.laeuft) {
+        setVerlauf([]);
+        setChatId(null);
+        setFehler(null);
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, [seite, startChat, chatLaden]);
 
   useEffect(() => {
     verlaufRef.current?.scrollTo({ top: verlaufRef.current.scrollHeight });
@@ -205,6 +228,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         const rest = antwort.headers.get("X-Fragen-Uebrig");
         if (rest !== null) setUebrig(Number(rest));
         const neueId = Number(antwort.headers.get("X-Chat-Id"));
+        const neuesGespraechAngelegt = seite && neueId && neueId !== id;
         if (neueId) {
           setChatId(neueId);
           try {
@@ -222,6 +246,12 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           setVerlauf([...neuerVerlauf, { rolle: "assistant", text: stueck }]);
         }
         if (!stueck.trim()) setVerlauf([...neuerVerlauf, { rolle: "assistant", text: "(Keine Antwort erhalten.)" }]);
+        // Tutor-Seite: erst wenn die Antwort fertig ist, das neue Gespräch in Adresse und Liste links zeigen
+        if (neuesGespraechAngelegt) {
+          zustandRef.current = { ...zustandRef.current, chatId: neueId };
+          window.history.replaceState(null, "", `/tutor?chat=${neueId}`);
+          router.refresh();
+        }
       } catch (err) {
         if ((err as Error).name !== "AbortError") setFehler("Keine Verbindung zum Server.");
         setVerlauf((x) => (x.at(-1)?.rolle === "assistant" && !x.at(-1)?.text ? x.slice(0, -1) : x));
@@ -230,7 +260,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         abbruchRef.current = null;
       }
     },
-    [bereichId, eingabe, foto, sitzungsSchluessel],
+    [bereichId, eingabe, foto, sitzungsSchluessel, seite, router],
   );
 
   // Fragen aus der Seite im Rahmen (z. B. Probetest: „Erklär mir den Fehler“)
@@ -249,6 +279,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
 
   function neuesGespraech() {
     abbruchRef.current?.abort();
+    if (seite) window.history.replaceState(null, "", `/tutor${bereichId === "allgemein/alle" ? "" : `?fach=${bereichId.split("/")[1]}`}`);
     setVerlauf([]);
     setChatId(null);
     setFehler(null);
@@ -309,22 +340,25 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   }
 
   return (
-    <section className={`tutor-fenster ${groesse}`} role="dialog" aria-label="KI-Tutor">
+    <section className={`tutor-fenster ${seite ? "seite" : groesse}`} role={seite ? "region" : "dialog"} aria-label="KI-Tutor">
       <div className="tutor-kopf">
         <div style={{ flex: 1, minWidth: 0, display: "grid" }}>
           <b>KI-Tutor</b>
           <span className="leise" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {titel}
+            {allgemein ? (titel.startsWith("deinem Stoff in ") ? titel.slice("deinem Stoff in ".length) : "Alle Fächer") : titel}
           </span>
         </div>
-        <button type="button" className="rund" onClick={listeZeigen} aria-label="Frühere Gespräche" title="Frühere Gespräche" aria-pressed={Boolean(liste)}>
-          🕘
-        </button>
+        {!seite && (
+          <button type="button" className="rund" onClick={listeZeigen} aria-label="Frühere Gespräche" title="Frühere Gespräche" aria-pressed={Boolean(liste)}>
+            🕘
+          </button>
+        )}
         {(verlauf.length > 0 || chatId) && (
           <button type="button" className="knopf geist klein" onClick={neuesGespraech}>
             Neu
           </button>
         )}
+        {!seite && (
         <button
           type="button"
           className="rund ausblenden-mobil"
@@ -334,9 +368,12 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         >
           {groesse === "voll" ? "⤡" : "⤢"}
         </button>
-        <button type="button" className="rund" onClick={() => setOffen(false)} aria-label="Tutor schließen">
-          ✕
-        </button>
+        )}
+        {!seite && (
+          <button type="button" className="rund" onClick={() => setOffen(false)} aria-label="Tutor schließen">
+            ✕
+          </button>
+        )}
       </div>
 
       <div className="tutor-verlauf" ref={verlaufRef} aria-live="polite">
@@ -365,14 +402,25 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
             </div>
             {verlauf.length === 0 && (
               <div className="blase assistant">
-                Hallo! Ich helfe dir bei „{titel}“. Frag mich, was du nicht verstehst, schick ein Foto von deiner Rechnung oder lass dir
-                Übungsfragen stellen.
+                {allgemein ? (
+                  <>Hallo! Frag mich zu {titel} – ich kenne den Stoff deiner Kurse und deine nächsten Prüfungen. Du kannst auch ein Foto schicken.</>
+                ) : (
+                  <>
+                    Hallo! Ich helfe dir bei „{titel}“. Frag mich, was du nicht verstehst, schick ein Foto von deiner Rechnung oder lass dir
+                    Übungsfragen stellen.
+                  </>
+                )}
                 {kannFragen && (
                   <div className="tutor-schnell">
+                    {allgemein && (
+                      <button type="button" className="knopf geist klein" onClick={() => fragen(ERKLAER_PLAN)} disabled={laeuft}>
+                        📅 Was kommt als Nächstes?
+                      </button>
+                    )}
                     <button type="button" className="knopf geist klein" onClick={() => fragen(MUENDLICH)} disabled={laeuft}>
                       🎤 Mündlich prüfen
                     </button>
-                    <button type="button" className="knopf geist klein" onClick={() => fragen(UEBUNGSFRAGEN)} disabled={laeuft}>
+                    <button type="button" className="knopf geist klein" onClick={() => fragen(allgemein ? UEBUNGSFRAGEN_ALLGEMEIN : UEBUNGSFRAGEN)} disabled={laeuft}>
                       🎯 Übungsfragen stellen
                     </button>
                   </div>
@@ -387,7 +435,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                 )}
                 {n.mitFoto && !n.vorschau && <span className="leise klein">📷 mit Foto (nicht gespeichert)</span>}
                 {n.rolle === "assistant" && n.text ? <Md text={n.text} /> : n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")}
-                {n.rolle === "user" && n.text && n.text !== UEBUNGSFRAGEN && n.text !== MUENDLICH && !n.text.startsWith("Probetest ") && (
+                {n.rolle === "user" && n.text && n.text !== UEBUNGSFRAGEN && n.text !== UEBUNGSFRAGEN_ALLGEMEIN && n.text !== ERKLAER_PLAN && n.text !== MUENDLICH && !n.text.startsWith("Probetest ") && (
                   <div className="tutor-merken">
                     {gemerkt[i] ? (
                       <small>{gemerkt[i]}</small>
@@ -422,7 +470,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           <div className="tutor-einwilligung">
             <b>Bevor du loslegst</b>
             <p className="klein">
-              Deine Fragen, der Gesprächsverlauf, mitgeschickte Fotos und der Text dieser Lernseite gehen an <b>{kiAnbieter}</b>, damit die KI
+              Deine Fragen, der Gesprächsverlauf, mitgeschickte Fotos und {allgemein ? "passende Ausschnitte aus deinem Lernstoff" : "der Text dieser Lernseite"} gehen an <b>{kiAnbieter}</b>, damit die KI
               antworten kann. Dein Name wird nicht mitgeschickt.
               {kiAnbieter.includes("USA")
                 ? " Die Daten werden in den USA verarbeitet, wo der Datenschutz nicht so streng ist wie in der EU (abgesichert mit EU-Standardvertragsklauseln). Laut Anbieter werden sie nicht zum Trainieren verwendet und nach spätestens 30 Tagen gelöscht."
