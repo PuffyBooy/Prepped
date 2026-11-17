@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
+import { AUTO_SPEICHERN } from "@/lib/browser/auto-speichern";
 import { mailEinstellungenSpeichernAktion, testMailSenden, type Ergebnis } from "../aktionen";
 
 type Ereignis = { name: string; text: string; hilfe: string; an: boolean };
@@ -11,7 +12,7 @@ export default function MailFormular({ eingerichtet, empfaenger, ereignisse }: {
   const [test, setTest] = useState<Ergebnis | null>(null);
   const [testLaeuft, starten] = useTransition();
   return (
-    <form className="stapel" action={aktion}>
+    <form className="stapel" action={aktion} {...AUTO_SPEICHERN}>
       <h3>Benachrichtigungen an dich</h3>
       <div className="feld">
         <label htmlFor="empfaenger">Schicken an</label>
@@ -33,11 +34,7 @@ export default function MailFormular({ eingerichtet, empfaenger, ereignisse }: {
           {ergebnis.text}
         </p>
       )}
-      <div className="reihe">
-        <button className="knopf" type="submit" disabled={laeuft}>
-          Speichern
-        </button>
-      </div>
+      {laeuft && <p className="leise klein">Speichert …</p>}
       <h3>Test-Mail</h3>
       <div className="reihe">
         <input className="eingabe" style={{ maxWidth: 300 }} type="email" value={testAn} onChange={(e) => setTestAn(e.target.value)} placeholder="an welche Adresse?" aria-label="Adresse für die Test-Mail" />

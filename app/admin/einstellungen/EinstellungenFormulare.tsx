@@ -1,4 +1,5 @@
 "use client";
+import { AUTO_SPEICHERN } from "@/lib/browser/auto-speichern";
 import { useActionState } from "react";
 import { chatAufbewahrungSpeichern, klassenCodeSpeichern, tageslimitSpeichern, type Ergebnis } from "../aktionen";
 
@@ -19,7 +20,7 @@ function useSpeichern(aktion: (v: Ergebnis | null, f: FormData) => Promise<Ergeb
 export function KlassenCodeFormular({ code }: { code: string }) {
   const [ergebnis, aktion, laeuft] = useSpeichern(klassenCodeSpeichern);
   return (
-    <form className="stapel" action={aktion}>
+    <form className="stapel" action={aktion} {...AUTO_SPEICHERN}>
       <h3>Allgemeiner Klassen-Code</h3>
       <p className="leise klein">
         Wer diesen Code kennt, kann sich registrieren (ohne in eine bestimmte Klasse zu kommen). Leer bzw. ein unbekannter Code:
@@ -28,9 +29,7 @@ export function KlassenCodeFormular({ code }: { code: string }) {
       {!code && <p className="meldung fehler klein">Kein allgemeiner Code festgelegt: Registrieren nur mit Klassen-Code oder Einladung.</p>}
       <div className="reihe">
         <input className="eingabe mono" style={{ maxWidth: 280 }} id="klassenCode" name="klassenCode" aria-label="Allgemeiner Klassen-Code" defaultValue={code} required minLength={4} maxLength={64} autoComplete="off" />
-        <button className="knopf" type="submit" disabled={laeuft}>
-          Speichern
-        </button>
+        {laeuft && <span className="leise klein">Speichert …</span>}
       </div>
       <Meldung e={ergebnis} />
     </form>
@@ -40,16 +39,14 @@ export function KlassenCodeFormular({ code }: { code: string }) {
 export function TageslimitFormular({ limit, standardLimit }: { limit: number; standardLimit: number }) {
   const [ergebnis, aktion, laeuft] = useSpeichern(tageslimitSpeichern);
   return (
-    <form className="stapel" action={aktion}>
+    <form className="stapel" action={aktion} {...AUTO_SPEICHERN}>
       <h3>Fragen pro Person und Tag</h3>
       <p className="leise klein">
         Standard {standardLimit}. 0 schaltet den Tutor für alle ab. Einzelnen Personen gibst du unter „Nutzer“ mehr.
       </p>
       <div className="reihe">
         <input className="eingabe mono" style={{ maxWidth: 120 }} id="tageslimit" name="tageslimit" aria-label="Fragen pro Tag" type="number" min={0} max={1000} defaultValue={limit} required />
-        <button className="knopf" type="submit" disabled={laeuft}>
-          Speichern
-        </button>
+        {laeuft && <span className="leise klein">Speichert …</span>}
       </div>
       <Meldung e={ergebnis} />
     </form>
@@ -59,7 +56,7 @@ export function TageslimitFormular({ limit, standardLimit }: { limit: number; st
 export function ChatFristFormular({ chatTage }: { chatTage: number }) {
   const [ergebnis, aktion, laeuft] = useSpeichern(chatAufbewahrungSpeichern);
   return (
-    <form className="stapel" action={aktion}>
+    <form className="stapel" action={aktion} {...AUTO_SPEICHERN}>
       <h3>Löschfrist für Tutor-Chats</h3>
       <p className="leise klein">
         Gespräche werden so viele Tage nach der letzten Nachricht gelöscht. Kürzer ist datensparsamer. Die Zahl steht auch in der
@@ -68,9 +65,7 @@ export function ChatFristFormular({ chatTage }: { chatTage: number }) {
       <div className="reihe">
         <input className="eingabe mono" style={{ maxWidth: 120 }} id="chattage" name="chattage" aria-label="Tage" type="number" min={1} max={365} defaultValue={chatTage} required />
         <span className="leise">Tage</span>
-        <button className="knopf" type="submit" disabled={laeuft}>
-          Speichern
-        </button>
+        {laeuft && <span className="leise klein">Speichert …</span>}
       </div>
       <Meldung e={ergebnis} />
     </form>

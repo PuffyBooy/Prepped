@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
+import { AUTO_SPEICHERN } from "@/lib/browser/auto-speichern";
 import { erinnerungenJetztAktion, erinnerungenSpeichernAktion, type Ergebnis } from "../aktionen";
 
 type Art = { art: string; name: string; hilfe: string; an: boolean };
@@ -10,7 +11,7 @@ export default function ErinnerungenFormular({ arten, eingerichtet }: { arten: A
   const [jetzt, setJetzt] = useState<Ergebnis | null>(null);
   const [laeuftJetzt, starten] = useTransition();
   return (
-    <form className="stapel" action={aktion}>
+    <form className="stapel" action={aktion} {...AUTO_SPEICHERN}>
       <h3>Erinnerungen</h3>
       <p className="leise klein">
         Prepped erinnert automatisch per Mail (zwischen 7 und 20 Uhr). Jede Person kann die Erinnerungen unter „Mein Konto“ abbestellen. Fehlt vor
@@ -28,9 +29,7 @@ export default function ErinnerungenFormular({ arten, eingerichtet }: { arten: A
       </fieldset>
       {erg && <p className={`meldung ${erg.ok ? "ok" : "fehler"} klein`}>{erg.text}</p>}
       <div className="reihe">
-        <button className="knopf" type="submit" disabled={laeuft}>
-          Speichern
-        </button>
+        {laeuft && <span className="leise klein">Speichert …</span>}
         <button type="button" className="knopf geist" disabled={laeuftJetzt || !eingerichtet} onClick={() => starten(async () => setJetzt(await erinnerungenJetztAktion()))}>
           Fällige jetzt verschicken
         </button>

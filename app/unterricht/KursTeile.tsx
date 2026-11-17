@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { nutzerSuchenAktion } from "./aktionen";
 import NutzerSuche from "@/components/NutzerSuche";
+import { AUTO_SPEICHERN } from "@/lib/browser/auto-speichern";
 import {
   kursAendernAktion,
   kursAnlegenAktion,
@@ -350,6 +351,7 @@ export function KursEinstellungen({
     <div className="stapel">
       <form
         className="stapel"
+        {...AUTO_SPEICHERN}
         onSubmit={(ev) => {
           ev.preventDefault();
           const d = new FormData(ev.currentTarget);
@@ -370,9 +372,7 @@ export function KursEinstellungen({
             ))}
           </div>
         </fieldset>
-        <button className="knopf klein" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
-          Speichern
-        </button>
+        <p className="leise klein">Änderungen gelten sofort.</p>
       </form>
       <div className="stapel" style={{ gap: 6 }}>
         <b className="klein">Lehrkräfte</b>

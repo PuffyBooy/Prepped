@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Tutor from "@/components/Tutor";
+import FachWahl from "./FachWahl";
 import { chatsLesen } from "@/lib/chats";
 import { chatAufbewahrungLesen, tageslimitFuer } from "@/lib/einstellungen";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
@@ -56,23 +57,7 @@ export default async function TutorAnsicht({ ich, sp, oben }: { ich: AktuellerNu
         <Link href={fachSlug === "alle" ? "/?neu=1" : `/?neu=1&fach=${fachSlug}`} className="knopf" style={{ justifyContent: "center" }}>
           + Neues Gespräch
         </Link>
-        <form className="tutor-seite-fach" action="/">
-          <input type="hidden" name="neu" value="1" />
-          <label className="klein leise" htmlFor="tutor-fach">
-            Worum geht&apos;s?
-          </label>
-          <select className="eingabe" id="tutor-fach" name="fach" defaultValue={fachSlug} key={fachSlug}>
-            <option value="alle">Alle Fächer</option>
-            {faecher.map((f) => (
-              <option key={f.slug} value={f.slug}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-          <button className="knopf geist klein" type="submit">
-            Wechseln
-          </button>
-        </form>
+        <FachWahl key={fachSlug} wert={fachSlug} faecher={faecher.map((f) => ({ slug: f.slug, name: f.name }))} />
         <nav className="tutor-seite-chats">
           {chats.length === 0 && <p className="leise klein">Noch keine Gespräche.</p>}
           {[...gruppen.entries()].map(([g, liste]) => (
