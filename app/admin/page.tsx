@@ -4,9 +4,12 @@ import { db } from "@/lib/db";
 import { klasse, kurs, user } from "@/lib/db/schema";
 import { faecherLesen } from "@/lib/inhalte";
 import ZuTun from "./ZuTun";
+import { adminPflicht } from "@/lib/session";
 
 /** Admin-Übersicht: die Zahlen der Schule (zum Anklicken), was zu tun ist, und schnell etwas anlegen. */
 export default async function AdminStart() {
+  // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
+  await adminPflicht();
   const n = sql<number>`count(*)::int`;
   const [faecher, [klassen], [kurse], [personen], [ohneStufe]] = await Promise.all([
     faecherLesen({ auchUnsichtbare: true, auchLeere: true }),

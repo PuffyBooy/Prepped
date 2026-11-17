@@ -5,11 +5,14 @@ import ErinnerungenFormular from "../einstellungen/ErinnerungenFormular";
 import { EREIGNISSE, type Ereignis, letzteMails, mailBereit, mailEinstellungenLesen, mailKonfigLesen } from "@/lib/mail";
 import { ERINNERUNG_ARTEN, erinnerungEinstellungenLesen, type ErinnerungArt } from "@/lib/erinnerungen";
 import { datumMitZeit } from "@/lib/zeit";
+import { adminPflicht } from "@/lib/session";
 
 export const metadata = { title: "E-Mail" };
 
 /** Admin → System → E-Mail: Zugang, Benachrichtigungen, Erinnerungen, zuletzt verschickt */
 export default async function EmailSeite() {
+  // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
+  await adminPflicht();
   const [mail, zugang, mailAn, mails, erinnerungen] = await Promise.all([
     mailEinstellungenLesen(),
     mailKonfigLesen(),

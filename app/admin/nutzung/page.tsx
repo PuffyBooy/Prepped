@@ -4,6 +4,7 @@ import { seitenaufruf, tutorFrage, user } from "@/lib/db/schema";
 import { faecherLesen } from "@/lib/inhalte";
 import { heuteInWien } from "@/lib/zeit";
 import Besucher from "../Besucher";
+import { adminPflicht } from "@/lib/session";
 
 const TAGE = 14;
 const zahl = (n: number) => n.toLocaleString("de-AT");
@@ -20,6 +21,8 @@ function letzteTage(anzahl: number): string[] {
 export const metadata = { title: "Nutzung" };
 
 export default async function StatistikSeite() {
+  // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
+  await adminPflicht();
   const tage = letzteTage(TAGE);
   const nutzerName = sql<string | null>`coalesce(${user.displayUsername}, ${user.username})`;
 

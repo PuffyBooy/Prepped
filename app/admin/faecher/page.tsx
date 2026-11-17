@@ -5,11 +5,14 @@ import { kurs } from "@/lib/db/schema";
 import { faecherLesen } from "@/lib/inhalte";
 import { themaInfosLesen } from "@/lib/kurse";
 import { stufeName } from "@/lib/stufen";
+import { adminPflicht } from "@/lib/session";
 
 export const metadata = { title: "Fächer" };
 
 /** Admin → Fächer: alle Fächer als Karten. Ein Klick öffnet Stoff, Kurse und Prüfungen des Fachs. */
 export default async function FaecherSeite() {
+  // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
+  await adminPflicht();
   const [faecher, infos, kurse] = await Promise.all([
     faecherLesen({ auchUnsichtbare: true, auchLeere: true }),
     themaInfosLesen(),
