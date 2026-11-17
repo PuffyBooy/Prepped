@@ -78,7 +78,7 @@ export default async function DatenschutzSeite() {
                 <td>Login-Sitzung: Sitzungs-Cookie, IP-Adresse und Browser-Kennung der Sitzung</td>
                 <td>eingeloggt bleiben, Missbrauch erkennen</td>
                 <td>Art. 6 Abs. 1 lit. b und f DSGVO (Sicherheit)</td>
-                <td>bis zum Abmelden, höchstens 30 Tage</td>
+                <td>bis zum Abmelden; nach 14 Tagen ohne Besuch abgelaufen, spätestens 60 Tage nach dem Anmelden (Admin: 7 Tage)</td>
               </tr>
               <tr>
                 <td>Fehlgeschlagene Anmeldeversuche (Benutzername, IP-Adresse)</td>
@@ -230,7 +230,7 @@ export default async function DatenschutzSeite() {
         </p>
         <ul>
           <li>
-            <span className="mono">better-auth.session_token</span> – hält dich eingeloggt, höchstens 30 Tage.
+            <span className="mono">better-auth.session_token</span> – hält dich eingeloggt (für JavaScript nicht lesbar, nur über HTTPS); läuft nach 14 Tagen ohne Besuch ab, spätestens 60 Tage nach dem Anmelden.
           </li>
           <li>
             <span className="mono">farbmodus</span> – hell oder dunkel, falls du es umstellst.

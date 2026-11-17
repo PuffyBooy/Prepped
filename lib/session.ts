@@ -2,7 +2,10 @@ import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { session as sitzungTabelle } from "@/lib/db/schema";
 import { istPlatzhalterEmail } from "@/lib/passwort";
 
 /**
@@ -36,12 +39,24 @@ export class NurAnsehenFehler extends Error {
   }
 }
 
+/**
+ * Höchstdauer einer Anmeldung ab dem Login, egal wie oft man da ist (danach neu anmelden).
+ * Admins kürzer, weil ihr Konto alles darf. Dazu kommt das Ablaufen nach 14 Tagen ohne Besuch (lib/auth.ts).
+ */
+export const SITZUNG_HOECHSTENS = { admin: 7, sonst: 60 } as const; // Tage
+
 /** Liefert den eingeloggten Nutzer oder null. (cache = pro Anfrage nur einmal nachschauen) */
 export const nutzerLesen = cache(async (): Promise<AktuellerNutzer | null> => {
   const sitzung = await auth.api.getSession({ headers: await headers() });
   if (!sitzung) return null;
   const u = sitzung.user;
   if (u.banned) return null;
+  const tage = u.role === "admin" ? SITZUNG_HOECHSTENS.admin : SITZUNG_HOECHSTENS.sonst;
+  if (Date.now() - new Date(sitzung.session.createdAt).getTime() > tage * 24 * 60 * 60 * 1000) {
+    // zu alt: Sitzung in der Datenbank beenden – das Cookie ist damit wertlos
+    await db.delete(sitzungTabelle).where(eq(sitzungTabelle.id, sitzung.session.id));
+    return null;
+  }
   const ansichtVon = (sitzung.session as { impersonatedBy?: string | null }).impersonatedBy ?? null;
   // Server-Funktionen (Formulare, Knöpfe) ändern etwas – beim Ansehen als andere Person gesperrt
   if (ansichtVon && (await headers()).has("next-action")) throw new NurAnsehenFehler();

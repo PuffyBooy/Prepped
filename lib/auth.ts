@@ -95,9 +95,11 @@ export const auth = betterAuth({
   // Tokens für „Passwort vergessen“ u. Ä. nur als SHA-256 speichern (ältere Klartext-Einträge findet Better Auth weiterhin)
   verification: { storeIdentifier: "hashed" },
 
+  // Wer 14 Tage nicht da war, ist abgemeldet (wird bei Nutzung höchstens einmal am Tag verlängert).
+  // Zusätzlich gilt eine Höchstdauer ab dem Login – siehe SITZUNG_HOECHSTENS in lib/session.ts.
   session: {
-    expiresIn: 60 * 60 * 24 * 30, // 30 Tage eingeloggt bleiben
-    updateAge: 60 * 60 * 24, // Ablaufdatum höchstens einmal pro Tag verlängern
+    expiresIn: 60 * 60 * 24 * 14,
+    updateAge: 60 * 60 * 24,
   },
 
   rateLimit: {
@@ -115,8 +117,10 @@ export const auth = betterAuth({
   },
 
   advanced: {
-    // Cookies nur über HTTPS schicken, wenn die Seite über HTTPS läuft (auf dem Server immer).
+    // Cookies nur über HTTPS schicken, wenn die Seite über HTTPS läuft (auf dem Server immer – dann auch mit __Secure-Präfix).
     useSecureCookies: basisUrl.startsWith("https://"),
+    // Ausdrücklich: Sitzungs-Cookies sind für JavaScript im Browser unsichtbar und gehen nicht mit fremden Formularen mit
+    defaultCookieAttributes: { httpOnly: true, sameSite: "lax", path: "/" },
     ipAddress: {
       // Caddy trägt die echte IP des Besuchers hier ein.
       ipAddressHeaders: ["x-forwarded-for"],
