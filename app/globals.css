@@ -1210,3 +1210,44 @@ button.kopf-suche { font: inherit; cursor: pointer; }
   .auth-liste, .auth-fuss { display: none; }
   .auth-spruch h2 { font-size: 44px; }
 }
+
+/* Schüler einladen (Klasse, Kurs) */
+.einladen-neu { display: grid; grid-template-columns: 160px 1fr; gap: 18px; align-items: center; padding: 16px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); }
+.einladen-qr { background: #fff; border-radius: 12px; padding: 8px; line-height: 0; }
+.einladen-qr svg { width: 100%; height: auto; display: block; }
+.einladen-code { font-size: 26px; letter-spacing: 0.08em; }
+.einladen-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.einladen-liste li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); }
+.einladen-liste li > span:first-child { display: grid; }
+.einladen-liste small { color: var(--muted); }
+.einladen-gross { position: fixed; inset: 0; z-index: 300; background: rgba(17, 17, 17, 0.85); display: grid; place-items: center; padding: 16px; }
+.einladen-gross-innen { background: var(--card); border-radius: 28px; padding: clamp(20px, 4vw, 40px); display: grid; justify-items: center; gap: 14px; text-align: center; max-width: 92vw; max-height: 94vh; overflow: auto; }
+.einladen-qr.gross { width: min(62vh, 80vw); padding: 14px; }
+.einladen-gross-innen .einladen-code { font-size: clamp(40px, 7vw, 72px); }
+.einladen-gross-innen p { font-size: 18px; }
+@media (max-width: 560px) { .einladen-neu { grid-template-columns: 1fr; } .einladen-neu .einladen-qr { max-width: 200px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .einladen-neu { animation: hochgleiten 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .einladen-gross { animation: einblenden 0.2s ease backwards; }
+  .einladen-gross-innen { animation: aufklappen 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+}
+
+/* Tutor-Seite (/tutor): Gespräche links, Chat rechts */
+.tutor-seite { display: grid; grid-template-columns: 280px 1fr; gap: 16px; max-width: 1200px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); height: calc(100dvh - var(--kopf-hoehe) - 8px); }
+.tutor-seite-liste { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.tutor-seite-fach { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.tutor-seite-fach label { grid-column: 1 / -1; }
+.tutor-seite-chats { flex: 1; overflow-y: auto; display: grid; align-content: start; gap: 10px; min-height: 0; }
+.tutor-seite-chat { display: grid; gap: 1px; padding: 8px 10px; border-radius: 10px; color: var(--ink); text-decoration: none; transition: background-color 0.15s; }
+.tutor-seite-chat span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; }
+.tutor-seite-chat small { color: var(--muted); font-size: 12px; }
+.tutor-seite-chat:hover { background: var(--accent-soft); }
+.tutor-seite-chat.aktiv { background: var(--accent-soft); font-weight: 700; }
+.tutor-seite-chat-bereich { min-height: 0; display: flex; }
+.tutor-fenster.seite { position: static; width: 100%; height: 100%; box-shadow: none; flex: 1; }
+.tutor-fenster.seite .tutor-verlauf, .tutor-fenster.seite .tutor-eingabe { width: 100%; max-width: 820px; margin: 0 auto; }
+@media (max-width: 760px) {
+  .tutor-seite { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: calc(100dvh - var(--kopf-hoehe) - 84px); padding-top: 10px; }
+  .tutor-seite-liste { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .tutor-seite-fach, .tutor-seite-chats, .tutor-seite-liste > .klein { display: none; }
+}

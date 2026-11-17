@@ -10,11 +10,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { blattAendern, blattAnlegen, blattLesen, blattLoeschen, darfBlatt, frageBeantwortetSetzen, type BlattDaten } from "@/lib/abgaben";
-import { darfKurs } from "@/lib/kurse";
+import { darfKurs, kurseDerLehrkraft } from "@/lib/kurse";
+import { einladungMitMail } from "@/lib/einladung-verschicken";
+import { einladungWiderrufen, qrSvg } from "@/lib/einladungen";
 import {
   codeErneuern,
   darfKlasse,
   klasseAendern,
+  gleichnamigeKlasse,
   klasseAnlegen,
   klasseLoeschen,
   lehrkraftHinzufuegen,
@@ -24,13 +27,13 @@ import {
   schuljahrWechseln,
 } from "@/lib/klassen";
 import { db } from "@/lib/db";
-import { klasse, user } from "@/lib/db/schema";
+import { einladung, klasse, user } from "@/lib/db/schema";
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import { zugangMailSchicken } from "@/lib/konto-mails";
 import { mailBereit, mailEinreihen, seitenUrl } from "@/lib/mail";
 import { mailBauen } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
-import { lehrkraftPflicht } from "@/lib/session";
+import { lehrkraftPflicht, type AktuellerNutzer } from "@/lib/session";
 import { wienZuDate } from "@/lib/zeit";
 
 export type Ergebnis = { ok: boolean; text: string; passwoerter?: { name: string; passwort: string }[] };
@@ -56,17 +59,24 @@ export async function klasseAnlegenAktion(_vorher: Ergebnis | null, formular: Fo
   const ich = await lehrkraftPflicht();
   const g = klassenSchema.safeParse({ name: formular.get("name"), schuljahr: formular.get("schuljahr") ?? "" });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
-  const id = await klasseAnlegen(ich, g.data.name, g.data.schuljahr);
-  await protokollieren("info", "klassen", `Klasse ${g.data.name} angelegt`, { id: ich.id, name: ich.benutzername });
+  const k = await klasseAnlegen(ich, g.data.name, g.data.schuljahr);
+  await protokollieren(
+    "info",
+    "klassen",
+    k.bestehend ? `${ich.benutzername} ist der bestehenden Klasse ${k.name} beigetreten (wollte ${g.data.name} anlegen)` : `Klasse ${g.data.name} angelegt`,
+    { id: ich.id, name: ich.benutzername },
+  );
   revalidatePath("/unterricht");
-  redirect(`/unterricht/${id}`);
+  redirect(k.bestehend ? `/unterricht/${k.id}?schon=1` : `/unterricht/${k.id}`);
 }
 
 export async function klasseAendernAktion(klasseId: number, name: string, schuljahr: string): Promise<Ergebnis> {
   try {
-    await klassePruefen(klasseId);
+    const ich = await klassePruefen(klasseId);
     const g = klassenSchema.safeParse({ name, schuljahr });
     if (!g.success) return { ok: false, text: g.error.issues[0].message };
+    const da = await gleichnamigeKlasse(g.data.name, ich.demo, klasseId);
+    if (da) return { ok: false, text: `Die Klasse ${da.name} gibt es schon. Jede Klasse gibt es nur einmal.` };
     await klasseAendern(klasseId, g.data.name, g.data.schuljahr);
     revalidatePath(`/unterricht/${klasseId}`);
     return { ok: true, text: "Gespeichert." };
@@ -316,6 +326,13 @@ export async function schuljahrWechselnAktion(klasseId: number, name: string, sc
     const g = klassenSchema.safeParse({ name, schuljahr });
     if (!g.success) return { ok: false, text: g.error.issues[0].message };
     const [alt] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
+    const da = await gleichnamigeKlasse(g.data.name, ich.demo, klasseId);
+    if (da) {
+      return {
+        ok: false,
+        text: `Die Klasse ${da.name} gibt es noch. Zuerst dort das neue Schuljahr starten (dann heißt sie z. B. eine Stufe höher), danach hier.`,
+      };
+    }
     await schuljahrWechseln(klasseId, g.data.name, g.data.schuljahr, archivieren);
     await protokollieren("info", "klassen", `Schuljahreswechsel: ${alt?.name ?? klasseId} → ${g.data.name} (${g.data.schuljahr || "ohne Schuljahr"})${archivieren ? ", Aufgabenblätter archiviert" : ""}`, {
       id: ich.id,
@@ -348,4 +365,43 @@ export async function schuelerNeuAktion(klasseId: number, d: { vorname: string; 
   const email = String(d.email ?? "").trim();
   if (!vorname || !nachname || !email) return { ok: false, text: "Bitte Vorname, Nachname und E-Mail ausfüllen." };
   return schuelerAnlegenAktion(klasseId, `${vorname} ${nachname} ${email}`);
+}
+
+/* ---------- Schüler einladen (Link, Code und QR direkt bei Klasse und Kurs) ---------- */
+
+/** Darf diese Lehrkraft in die Klasse einladen? Eigene Klasse oder Klasse eines eigenen Kurses. */
+async function darfKlasseEinladen(ich: AktuellerNutzer, klasseId: number) {
+  if (await darfKlasse(ich, klasseId)) return true;
+  return (await kurseDerLehrkraft(ich)).some((k) => k.klassen.some((x) => x.id === klasseId));
+}
+
+export type KlassenEinladungErgebnis = Ergebnis & { link?: string; code?: string; qr?: string };
+
+export async function klassenEinladungErstellen(klasseId: number, tage: number, maxNutzungen: number): Promise<KlassenEinladungErgebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const ich = await lehrkraftPflicht();
+  if (!Number.isInteger(klasseId) || !(await darfKlasseEinladen(ich, klasseId))) return { ok: false, text: "Diese Klasse gehört nicht zu dir." };
+  const t = [7, 14, 30, 90].includes(tage) ? tage : 30;
+  const n = [0, 1, 30, 40].includes(maxNutzungen) ? maxNutzungen : 0;
+  const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
+  const e = await einladungMitMail(ich, { rolle: "mitglied", klasseId, klasseName: k?.name ?? null, email: "", notiz: `Link für ${k?.name ?? "Klasse"}`, maxNutzungen: n, tage: t });
+  if (!e.ok || !e.link) return { ok: false, text: e.text };
+  revalidatePath(`/unterricht/${klasseId}`);
+  revalidatePath("/unterricht/einladungen");
+  return { ok: true, text: `Link für ${k?.name ?? "die Klasse"} erstellt – gültig ${t} Tage${n ? `, für ${n} Personen` : ""}.`, link: e.link, code: e.code, qr: await qrSvg(e.link) };
+}
+
+/** Link einer Klasse zurückziehen (auch Links von Kolleg:innen derselben Klasse) */
+export async function klassenEinladungZurueckziehen(id: number): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const ich = await lehrkraftPflicht();
+  const [e] = await db.select({ klasseId: einladung.klasseId, von: einladung.erstelltVon }).from(einladung).where(eq(einladung.id, id));
+  if (!e || (e.von !== ich.id && !(e.klasseId && (await darfKlasseEinladen(ich, e.klasseId))))) return { ok: false, text: "Diesen Link gibt es nicht." };
+  await einladungWiderrufen(id);
+  await protokollieren("info", "einladungen", `${ich.benutzername} hat Einladung #${id} zurückgezogen`, { id: ich.id, name: ich.benutzername });
+  if (e.klasseId) revalidatePath(`/unterricht/${e.klasseId}`);
+  revalidatePath("/unterricht/einladungen");
+  return { ok: true, text: "Zurückgezogen – der Link geht nicht mehr." };
 }

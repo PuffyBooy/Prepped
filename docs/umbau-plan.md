@@ -141,3 +141,15 @@ die Vorschläge gelten:
   allgemeine Stoff. Demo-Daten sind für echte Nutzer unsichtbar (Admin-Listen, Prüfungen, Wünsche, Suche, Erinnerungen).
 - Der animierte Rundgang liegt jetzt unter `/demo/rundgang` („Zeig mir, wie es geht“).
 - Login und Registrieren im neuen Stil (links „Be prepared.“, rechts das Formular).
+
+## Block 11 – Schüler einladen direkt bei Klasse und Kurs ✅ (gebaut)
+- Auf der Klassenseite und im Kurs (Bereich „Schüler & einladen“): ein Klick erstellt einen Einladungslink mit Code und
+  QR-Code (Gültigkeit und Anzahl wählbar). „Groß zeigen“ für den Beamer. Aktive Links mit Zähler, kopieren, zurückziehen –
+  auch Links von Kolleg:innen derselben Klasse. In der Demo gesperrt.
+
+## Block 12 – Allgemeiner Tutor, keine doppelten Klassen ✅ (gebaut)
+- Tutor-Seite `/tutor` (in der Leiste für Schüler): Fragen zum ganzen eigenen Stoff oder zu einem Fach. Der Tutor bekommt
+  die Übersicht aller Themen, die nächsten Prüfungen und das Material der Themen, die zur Frage passen (Wortsuche).
+  Links die Gespräche nach Tagen gruppiert, „Neues Gespräch“, Fach-Auswahl. Auf den Lernseiten bleibt der Tutor zur Seite.
+- Klassen gibt es nur einmal: „8A“, „8 a“ und „8a“ sind dieselbe Klasse. Wer sie nochmal anlegt, kommt als Lehrkraft dazu;
+  Umbenennen und Schuljahreswechsel auf einen schon vergebenen Namen werden abgelehnt.

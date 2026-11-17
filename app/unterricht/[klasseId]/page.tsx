@@ -1,3 +1,5 @@
+import SchuelerEinladen from "../SchuelerEinladen";
+import { aktiveLinks } from "../einladenDaten";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,10 +15,10 @@ import { datumMitZeit } from "@/lib/zeit";
 
 export const metadata: Metadata = { title: "Klasse" };
 
-type Props = { params: Promise<{ klasseId: string }> };
+type Props = { params: Promise<{ klasseId: string }>; searchParams: Promise<{ schon?: string }> };
 
 /** Eine Klasse: Code, Aufgabenblätter, Übersicht, Schüler. Nur für Lehrkräfte dieser Klasse (und den Admin). */
-export default async function KlassenSeite({ params }: Props) {
+export default async function KlassenSeite({ params, searchParams }: Props) {
   const ich = await lehrkraftPflicht();
   const klasseId = Number.parseInt((await params).klasseId, 10);
   if (!Number.isInteger(klasseId) || klasseId <= 0 || !(await darfKlasse(ich, klasseId))) notFound();
@@ -34,7 +36,16 @@ export default async function KlassenSeite({ params }: Props) {
         </Link>
         <h1>{k.name}</h1>
         {k.schuljahr && <p className="leise">{k.schuljahr}</p>}
+        {(await searchParams).schon && (
+          <p className="meldung ok">Die Klasse {k.name} gab es schon – du bist jetzt als Lehrkraft dabei. Jede Klasse gibt es nur einmal.</p>
+        )}
       </header>
+
+      <section className="panel einstellung-bereich" id="einladen">
+        <h2>Schüler einladen</h2>
+        <p className="leise klein">Link, Code oder QR-Code – wer sich damit registriert, ist sofort in der Klasse {k.name}.</p>
+        <SchuelerEinladen klassen={[{ id: k.id, name: k.name }]} aktiv={await aktiveLinks([{ id: k.id, name: k.name }])} />
+      </section>
 
       <CodeKarte klasseId={k.id} code={k.code} />
 

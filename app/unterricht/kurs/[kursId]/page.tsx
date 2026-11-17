@@ -1,3 +1,5 @@
+import SchuelerEinladen from "../../SchuelerEinladen";
+import { aktiveLinks } from "../../einladenDaten";
 import { inhaltOptionen } from "@/lib/zugang";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -84,7 +86,7 @@ export default async function KursSeite({ params }: Props) {
         <a href="#stoff">Stoff</a>
         <a href="#abgaben">Abgaben</a>
         <a href="#pruefungen">Prüfungen</a>
-        <a href="#schueler">Schüler</a>
+        <a href="#schueler">Schüler &amp; einladen</a>
         <a href="#einstellungen">Einstellungen</a>
       </nav>
 
@@ -139,16 +141,17 @@ export default async function KursSeite({ params }: Props) {
           <span className="tag">4</span>
           <h2>Schüler ({schueler.length})</h2>
         </header>
-        <p className="leise klein">
-          Alle Schüler der Klassen dieses Kurses. Schüler anlegen oder einladen: auf der Seite der Klasse oder unter{" "}
-          <Link href="/unterricht/einladungen">Einladungen</Link>.
-        </p>
+        <div className="stapel" style={{ gap: 6 }}>
+          <b>Schüler einladen</b>
+          <p className="leise klein">Link, Code oder QR-Code – wer sich damit registriert, ist sofort in der Klasse und damit im Kurs.</p>
+          <SchuelerEinladen klassen={k.klassen} aktiv={await aktiveLinks(k.klassen)} />
+        </div>
         {schueler.length > 0 && (
           <div className="tabelle-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Benutzername</th>
+                  <th>Name</th>
                   <th>Klasse</th>
                   <th>Letzter Login</th>
                 </tr>
@@ -156,7 +159,7 @@ export default async function KursSeite({ params }: Props) {
               <tbody>
                 {schueler.map((s) => (
                   <tr key={s.userId}>
-                    <td className="mono">{s.name}</td>
+                    <td>{s.name}</td>
                     <td>{s.klasse}</td>
                     <td className="klein">{datumMitZeit(s.letzterLogin)}</td>
                   </tr>

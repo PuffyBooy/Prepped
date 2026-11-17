@@ -108,11 +108,8 @@ export async function themaMaterialLesen(thema: Thema): Promise<string> {
   return teile.join("\n\n");
 }
 
-/** Der Systemprompt: so soll sich der Tutor verhalten (gleich für alle Bereiche eines Themas). */
-export function systemPrompt(thema: Thema, material: string): string {
-  return `Du bist ein geduldiger Nachhilfelehrer auf einer Lernseite für Schülerinnen und Schüler in Österreich. Sie bereiten sich auf eine Schularbeit vor und stellen dir Fragen zum Lernmaterial.
-
-So arbeitest du:
+/** Wie der Tutor arbeitet – gleich für den Tutor auf einer Lernseite und den allgemeinen Tutor */
+const REGELN = `So arbeitest du:
 - Antworte immer auf Deutsch, freundlich und ermutigend.
 - Erkläre einfach und Schritt für Schritt, mit kurzen Sätzen und Alltagsbeispielen. Fachbegriffe erklärst du, wenn du sie verwendest.
 - Halte dich kurz: meistens 3 bis 8 Sätze. Lieber am Ende fragen, ob du etwas genauer erklären sollst.
@@ -130,6 +127,13 @@ So arbeitest du:
 - Frag nie nach persönlichen Daten (Name, Adresse, Schule, Telefonnummer). Wenn jemand welche schreibt, geh nicht darauf ein.
 
 Format: Das Chatfenster zeigt Markdown an. Verwende es sparsam: **fett** für das Wichtigste, Aufzählungen mit „- “ oder „1. “, bei Bedarf eine kleine Tabelle. Keine #-Überschriften. Mathematik schreibst du in LaTeX: im Text mit $…$ (z. B. $x^2$, $\\frac{a}{b}$, $f'(x)$), längere Rechnungen abgesetzt mit $$…$$ in einer eigenen Zeile. Chemische Formeln mit tiefgestellten Unicode-Ziffern (CH₄, H₂O) oder in LaTeX ($\\mathrm{CH_4}$), Reaktionspfeile als →. Das Lernmaterial enthält Formeln teils als \\( … \\) – schreib sie in deinen Antworten mit $ … $.
+`;
+
+/** Der Systemprompt: so soll sich der Tutor verhalten (gleich für alle Bereiche eines Themas). */
+export function systemPrompt(thema: Thema, material: string): string {
+  return `Du bist ein geduldiger Nachhilfelehrer auf einer Lernseite für Schülerinnen und Schüler in Österreich. Sie bereiten sich auf eine Schularbeit vor und stellen dir Fragen zum Lernmaterial.
+
+${REGELN}
 
 Hier ist das Lernmaterial zum Thema „${thema.titel}“, aufgeteilt in Bereiche. Interaktive Teile (Zeichnungen, Zufallsaufgaben, Knöpfe) sind darin nur als Text zu sehen:
 
@@ -150,4 +154,95 @@ export async function fragenHeute(userId: string): Promise<number> {
     .from(tutorFrage)
     .where(and(eq(tutorFrage.userId, userId), eq(tutorFrage.tag, heuteInWien())));
   return zeile?.anzahl ?? 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Allgemeiner Tutor (/tutor): Fragen zum ganzen eigenen Stoff         */
+/* ------------------------------------------------------------------ */
+
+type FachMitThemen = { slug: string; name: string; themen: Thema[] };
+
+// Text der Bereiche kurz merken – die Suche liest sonst bei jeder Frage alles neu
+const textCache = new Map<string, { zeit: number; text: string }>();
+async function bereichTextGemerkt(b: Bereich) {
+  const c = textCache.get(b.id);
+  if (c && Date.now() - c.zeit < 120_000) return c.text;
+  const text = await bereichTextLesen(b).catch(() => "");
+  textCache.set(b.id, { zeit: Date.now(), text });
+  return text;
+}
+
+/** „Stöchiometrie berechnen“ → [„stöchiometrie“, „berechnen“] (ohne kurze Füllwörter) */
+function woerter(text: string) {
+  return [...new Set(text.toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? [])].slice(0, 30);
+}
+
+/**
+ * Material für den allgemeinen Tutor: Übersicht aller Themen (immer), dazu das ganze Material der Themen,
+ * die am besten zur Frage passen (Wörter aus den letzten Fragen) – sonst die Themen der nächsten Prüfung.
+ */
+export async function allgemeinesMaterial(faecher: FachMitThemen[], fragen: string[], pruefungsThemen: string[]) {
+  const max = (await tutorEinstellungenLesen()).kontextZeichen;
+  const suche = woerter(fragen.join(" "));
+  const kandidaten: { t: Thema; fach: string; punkte: number }[] = [];
+  for (const f of faecher) {
+    for (const t of f.themen) {
+      let heu = `${f.name} ${t.titel} ${t.beschreibung} ${t.bereiche.map((b) => b.titel).join(" ")}`.toLowerCase();
+      for (const b of t.bereiche) heu += " " + (await bereichTextGemerkt(b)).toLowerCase();
+      let punkte = 0;
+      for (const w of suche) {
+        // im Titel zählt ein Treffer mehr
+        if (`${t.titel} ${f.name}`.toLowerCase().includes(w)) punkte += 5;
+        const n = heu.split(w).length - 1;
+        punkte += Math.min(n, 10);
+      }
+      if (pruefungsThemen.includes(t.id)) punkte += 2;
+      kandidaten.push({ t, fach: f.name, punkte });
+    }
+  }
+  kandidaten.sort((a, b) => b.punkte - a.punkte);
+  const gewaehlt = kandidaten.filter((k) => k.punkte > 0).slice(0, 4);
+
+  const uebersicht = faecher
+    .map((f) => `${f.name}: ${f.themen.map((t) => t.titel).join(", ") || "(noch kein Stoff)"}`)
+    .join("\n");
+  const teile: string[] = [];
+  let laenge = uebersicht.length;
+  for (const k of gewaehlt) {
+    for (const b of k.t.bereiche) {
+      const block = `<bereich fach="${k.fach}" thema="${k.t.titel}" titel="${b.titel}">\n${await bereichTextGemerkt(b)}\n</bereich>`;
+      if (laenge + block.length > max) break;
+      teile.push(block);
+      laenge += block.length;
+    }
+  }
+  return { uebersicht, material: teile.join("\n\n"), themen: gewaehlt.map((k) => `${k.fach}: ${k.t.titel}`) };
+}
+
+/** Systemprompt für den allgemeinen Tutor */
+export function systemPromptAllgemein(d: { fach: string | null; uebersicht: string; pruefungen: string; material: string; themen: string[] }) {
+  const regeln = REGELN.replace(
+    "- Bleib beim Thema und beim Schulstoff dazu. Wenn jemand etwas ganz anderes fragt, sag freundlich, dass du hier nur bei diesem Thema hilfst.",
+    `- Du hilfst bei allem Schulstoff${d.fach ? ` im Fach ${d.fach}` : ""}. Bei Fragen, die nichts mit Schule zu tun haben, sag freundlich, dass du nur beim Lernen hilfst.
+- Wenn die Frage zu einem Thema aus der Übersicht passt, nenn das Thema beim Namen („Das kommt im Thema … vor“), damit die Person es auf der Lernseite wiederfindet.
+- Steht zu einer Frage kein Material unten, darfst du mit deinem Schulwissen erklären – sag dann dazu, dass es nicht aus dem Unterrichtsmaterial stammt.`,
+  );
+  return `Du bist ein geduldiger Nachhilfelehrer auf einer Lernseite für Schülerinnen und Schüler in Österreich. Hier kann die Person zu ihrem ganzen Schulstoff fragen, nicht nur zu einer Seite.
+
+${regeln}
+
+Diese Themen gibt es in den Kursen der Person${d.fach ? ` (Fach ${d.fach})` : ""}:
+<uebersicht>
+${d.uebersicht || "(noch kein Stoff)"}
+</uebersicht>
+
+Die nächsten Prüfungen:
+<pruefungen>
+${d.pruefungen || "(keine eingetragen)"}
+</pruefungen>
+
+Lernmaterial der Themen, die zur Frage passen${d.themen.length ? ` (${d.themen.join("; ")})` : " (keins gefunden)"}. Interaktive Teile sind nur als Text zu sehen:
+<lernmaterial>
+${d.material}
+</lernmaterial>`;
 }
