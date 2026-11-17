@@ -1,7 +1,9 @@
 /**
  * Verbindung zur PostgreSQL-Datenbank.
  * Die Adresse steht in der Umgebungsvariable DATABASE_URL (siehe .env.example).
+ * „server-only“: Würde eine Browser-Komponente diese Datei (und damit DATABASE_URL) importieren, bricht der Build ab.
  */
+import "server-only";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema";
