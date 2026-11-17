@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 
 /** Fach für den Tutor wählen – wechselt sofort (neues Gespräch in diesem Fach), ohne extra Knopf */
@@ -9,7 +10,7 @@ export default function FachWahl({ wert, faecher }: { wert: string; faecher: { s
       <label className="klein leise" htmlFor="tutor-fach">
         Worum geht&apos;s?
       </label>
-      <select
+      <Auswahl
         className="eingabe"
         id="tutor-fach"
         value={wert}
@@ -21,7 +22,7 @@ export default function FachWahl({ wert, faecher }: { wert: string; faecher: { s
             {f.name}
           </option>
         ))}
-      </select>
+      </Auswahl>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { klassenEinladungErstellen, klassenEinladungZurueckziehen, type KlassenEinladungErgebnis } from "./aktionen";
@@ -51,32 +52,32 @@ export default function SchuelerEinladen({ klassen, aktiv }: { klassen: { id: nu
         {klassen.length > 1 && (
           <label className="feld">
             <span className="klein">Klasse</span>
-            <select className="eingabe" value={klasseId} onChange={(e) => setKlasseId(Number(e.target.value))}>
+            <Auswahl className="eingabe" value={klasseId} onChange={(e) => setKlasseId(Number(e.target.value))}>
               {klassen.map((k) => (
                 <option key={k.id} value={k.id}>
                   {k.name}
                 </option>
               ))}
-            </select>
+            </Auswahl>
           </label>
         )}
         <label className="feld">
           <span className="klein">Gültig</span>
-          <select className="eingabe" value={tage} onChange={(e) => setTage(Number(e.target.value))}>
+          <Auswahl className="eingabe" value={tage} onChange={(e) => setTage(Number(e.target.value))}>
             <option value={7}>7 Tage</option>
             <option value={14}>14 Tage</option>
             <option value={30}>30 Tage</option>
             <option value={90}>90 Tage</option>
-          </select>
+          </Auswahl>
         </label>
         <label className="feld">
           <span className="klein">Für</span>
-          <select className="eingabe" value={max} onChange={(e) => setMax(Number(e.target.value))}>
+          <Auswahl className="eingabe" value={max} onChange={(e) => setMax(Number(e.target.value))}>
             <option value={0}>die ganze Klasse</option>
             <option value={40}>bis 40 Personen</option>
             <option value={30}>bis 30 Personen</option>
             <option value={1}>1 Person</option>
-          </select>
+          </Auswahl>
         </label>
         <button
           type="button"

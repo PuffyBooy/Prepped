@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { verkleinern } from "@/lib/browser/bild";
@@ -98,21 +99,21 @@ export default function TermineImport({ kurse, arten, ki }: { kurse: { id: numbe
                       {z.doppelt && <span className="abzeichen grau">schon eingetragen</span>}
                     </td>
                     <td>
-                      <select className="eingabe klein-eingabe" value={z.kursId ?? ""} onChange={(e) => setze(i, { kursId: Number(e.target.value) || null, an: Boolean(e.target.value) })}>
+                      <Auswahl className="eingabe klein-eingabe" value={z.kursId ?? ""} onChange={(e) => setze(i, { kursId: Number(e.target.value) || null, an: Boolean(e.target.value) })}>
                         <option value="">– kein Kurs –</option>
                         {kurse.map((k) => (
                           <option key={k.id} value={k.id}>
                             {k.name}
                           </option>
                         ))}
-                      </select>
+                      </Auswahl>
                     </td>
                     <td>
-                      <select className="eingabe klein-eingabe" value={z.art} onChange={(e) => setze(i, { art: e.target.value })}>
+                      <Auswahl className="eingabe klein-eingabe" value={z.art} onChange={(e) => setze(i, { art: e.target.value })}>
                         {arten.map((a) => (
                           <option key={a}>{a}</option>
                         ))}
-                      </select>
+                      </Auswahl>
                     </td>
                     <td>
                       <input className="eingabe klein-eingabe" value={z.titel} maxLength={80} onChange={(e) => setze(i, { titel: e.target.value })} />

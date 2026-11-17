@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { anfrageEntfernen, anfrageStatusAendern } from "../aktionen";
@@ -13,7 +14,7 @@ export default function AnfrageVerwalten({ id, status }: { id: number; status: s
       <label className="klein leise" htmlFor={`status-${id}`}>
         Status
       </label>
-      <select
+      <Auswahl
         id={`status-${id}`}
         className="eingabe klein-eingabe"
         style={{ flex: "0 0 auto", width: "auto" }}
@@ -29,7 +30,7 @@ export default function AnfrageVerwalten({ id, status }: { id: number; status: s
         {STATUS.map((s) => (
           <option key={s}>{s}</option>
         ))}
-      </select>
+      </Auswahl>
       <button
         type="button"
         className="knopf warn klein"

@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useActionState, useState, useTransition } from "react";
 import KopierKnopf from "../einladungen/KopierKnopf";
 import {
@@ -237,10 +238,10 @@ export function BannerFormular({ werte }: { werte: { text: string; art: string; 
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="b-art">Art</label>
-          <select className="eingabe" id="b-art" name="art" defaultValue={werte.art}>
+          <Auswahl className="eingabe" id="b-art" name="art" defaultValue={werte.art}>
             <option value="info">Info</option>
             <option value="warnung">Warnung (rot)</option>
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="b-bis">Anzeigen bis (optional)</label>

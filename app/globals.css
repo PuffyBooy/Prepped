@@ -340,10 +340,10 @@ mark { background: var(--pi-soft); color: var(--ink); border-radius: 3px; paddin
 }
 .rund:hover { background: var(--accent-soft); color: var(--accent); }
 
-.feld { display: grid; gap: 6px; }
+.feld { display: grid; gap: 6px; align-content: start; }
 .feld label { font-weight: 700; font-size: 15px; }
 .feld .hilfe { font-size: 13px; color: var(--muted); }
-input.eingabe, textarea.eingabe, select.eingabe {
+input.eingabe, textarea.eingabe, select.eingabe, button.eingabe {
   font: inherit;
   width: 100%;
   padding: 10px 12px;
@@ -352,7 +352,7 @@ input.eingabe, textarea.eingabe, select.eingabe {
   background: var(--paper);
   color: var(--ink);
 }
-input.eingabe:focus-visible, textarea.eingabe:focus-visible, select.eingabe:focus-visible {
+input.eingabe:focus-visible, textarea.eingabe:focus-visible, select.eingabe:focus-visible, button.eingabe:focus-visible {
   outline: 3px solid var(--accent-soft);
   border-color: var(--accent);
 }
@@ -595,7 +595,8 @@ main.seite.admin-rahmen { max-width: 1240px; grid-template-columns: 236px minmax
 .admin-gruppe-karte .admin-gruppe-name { padding: 0; }
 .admin-gruppe-karte ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
 .admin-gruppe-karte.problem { border-color: var(--warn); }
-.stufe-wahl { padding: 5px 8px; width: auto; max-width: 140px; }
+.stufe-wahl { padding: 5px 8px; }
+.auswahl:has(> .stufe-wahl) { width: auto; min-width: 120px; max-width: 160px; }
 .vorschlag-vergleich { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 .vorschlag-vergleich > div { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; min-width: 0; }
 .einfach-liste { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
@@ -1018,7 +1019,8 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 .bk-block textarea.kurz { min-height: 44px; }
 .bk-unterteil { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; background: var(--paper); }
 .bk-einfuegen { display: flex; justify-content: center; }
-.bk-einfuegen select { max-width: 260px; font-size: 14px; padding: 5px 8px; }
+.bk-einfuegen .auswahl { max-width: 260px; }
+.bk-einfuegen .auswahl-knopf { font-size: 14px; padding: 5px 8px; }
 .bk-leiste { position: sticky; top: calc(var(--kopf-hoehe) + 6px); z-index: 6; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 8px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(8px); }
 .bk-leiste .platz { margin-left: auto; }
 .symbol-knopf { all: unset; cursor: pointer; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); font-size: 14px; }
@@ -1042,8 +1044,8 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 @media (prefers-reduced-motion: reduce) { .dreher { animation-duration: 3s; } }
 .termine-tabelle td { vertical-align: top; }
 .termine-tabelle input[type="date"] { min-width: 140px; }
-.termine-tabelle select { min-width: 150px; }
-.termine-tabelle tr.leise input, .termine-tabelle tr.leise select { opacity: 0.6; }
+.termine-tabelle .auswahl { min-width: 150px; }
+.termine-tabelle tr.leise input, .termine-tabelle tr.leise .auswahl { opacity: 0.6; }
 .termine-tabelle input:not([type]) { min-width: 170px; }
 .ansicht-leiste { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; padding: 8px 16px; background: var(--lime); color: #111; font-size: 15px; }
 .ansicht-leiste .knopf { background: #111; color: #fff; border-color: #111; }
@@ -1175,7 +1177,7 @@ button.kopf-suche { font: inherit; cursor: pointer; }
   a.panel:hover, .klassen-karte:hover, .kachel:hover, .zu-tun-kachel:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(17, 17, 17, 0.08); }
 
   /* Eingaben, Haken, Meldungen */
-  input.eingabe, textarea.eingabe, select.eingabe { transition: border-color 0.15s, box-shadow 0.2s; }
+  input.eingabe, textarea.eingabe, select.eingabe, button.eingabe { transition: border-color 0.15s, box-shadow 0.2s; }
   input[type="checkbox"]:checked { animation: haken-pop 0.25s cubic-bezier(0.3, 1.6, 0.5, 1); }
   .meldung { animation: hochgleiten 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
   .cookie-banner { animation: banner-rein 0.5s 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
@@ -1350,3 +1352,31 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .abzeichen.warn { background: var(--warn-soft); color: var(--warn); }
 .fehler-text { color: var(--warn); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Auswahlliste im eigenen Design (components/Auswahl.tsx) */
+.auswahl { position: relative; display: inline-block; width: 100%; min-width: 0; max-width: 100%; vertical-align: middle; }
+.auswahl:not(.schmal) { contain: inline-size; display: block; }
+.reihe > .auswahl:not(.schmal) { display: inline-block; }
+.feld, .formular-raster > * { min-width: 0; }
+.auswahl-nativ { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; z-index: -1; }
+.auswahl-knopf { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
+.auswahl-knopf:disabled { cursor: default; opacity: 0.6; }
+.auswahl-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.auswahl-pfeil { flex: none; color: var(--muted); transition: transform 0.15s; }
+.auswahl.offen .auswahl-pfeil { transform: rotate(180deg); }
+.auswahl.offen .auswahl-knopf { border-color: var(--ink); }
+.auswahl-liste {
+  position: absolute; left: 0; top: calc(100% + 6px); z-index: 90; min-width: 100%; width: max-content; max-width: min(420px, calc(100vw - 24px));
+  max-height: 280px; overflow-y: auto; margin: 0; padding: 6px; list-style: none;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  animation: auswahl-auf 0.12s ease-out;
+}
+.auswahl-liste.oben { top: auto; bottom: calc(100% + 6px); }
+.auswahl-liste li[role="option"] { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 15px; color: var(--ink); }
+.auswahl-liste li.markiert { background: var(--accent-soft); }
+.auswahl-liste li.gewaehlt { font-weight: 650; }
+.auswahl-liste li.aus { opacity: 0.45; cursor: default; }
+.auswahl-gruppe { padding: 10px 12px 4px; font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+@keyframes auswahl-auf { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .auswahl-liste { animation: none; } }
+.auswahl.schmal { width: auto; }

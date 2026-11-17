@@ -1,3 +1,4 @@
+import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import AutoFilter from "@/components/AutoFilter";
 import { BEREICHE, protokollLesen, STUFEN } from "@/lib/protokoll";
@@ -28,22 +29,22 @@ export default async function ProtokollSeite({ searchParams }: Props) {
         werden nach einem Jahr gelöscht, IP-Adressen nur gekürzt gespeichert.
       </p>
       <AutoFilter className="reihe" action="/admin/protokoll">
-        <select className="eingabe" name="stufe" defaultValue={p.stufe ?? ""} style={{ width: "auto" }} aria-label="Stufe">
+        <Auswahl className="eingabe" name="stufe" defaultValue={p.stufe ?? ""} style={{ width: "auto" }} aria-label="Stufe">
           <option value="">alle Stufen</option>
           {STUFEN.map((s) => (
             <option key={s} value={s}>
               {STUFE_TEXT[s]}
             </option>
           ))}
-        </select>
-        <select className="eingabe" name="bereich" defaultValue={p.bereich ?? ""} style={{ width: "auto" }} aria-label="Bereich">
+        </Auswahl>
+        <Auswahl className="eingabe" name="bereich" defaultValue={p.bereich ?? ""} style={{ width: "auto" }} aria-label="Bereich">
           <option value="">alle Bereiche</option>
           {Object.entries(BEREICHE).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
             </option>
           ))}
-        </select>
+        </Auswahl>
         <input className="eingabe" name="q" type="search" defaultValue={p.q ?? ""} placeholder="Suchen (Name, Text) …" style={{ maxWidth: 240 }} aria-label="Suchen" />
         {(p.stufe || p.bereich || p.q) && (
           <Link href="/admin/protokoll" className="knopf geist klein">

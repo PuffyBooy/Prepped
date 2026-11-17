@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -239,7 +240,7 @@ export default function Editor(p: Props) {
 function Einfuegen({ onWahl }: { onWahl: (t: BlockTyp) => void }) {
   return (
     <div className="bk-einfuegen">
-      <select
+      <Auswahl
         className="eingabe"
         value=""
         aria-label="Baustein einfügen"
@@ -253,7 +254,7 @@ function Einfuegen({ onWahl }: { onWahl: (t: BlockTyp) => void }) {
             {t.name} – {t.hilfe}
           </option>
         ))}
-      </select>
+      </Auswahl>
     </div>
   );
 }
@@ -307,14 +308,14 @@ function MaterialWahl({ wert, setze, material, filter, leer }: { wert: number; s
   return (
     <label className="feld">
       <span className="hilfe">Material (hochladen unter „Material“ im Thema)</span>
-      <select className="eingabe" value={wert || ""} onChange={(e) => setze(Number(e.target.value))}>
+      <Auswahl className="eingabe" value={wert || ""} onChange={(e) => setze(Number(e.target.value))}>
         <option value="">{passend.length ? "– auswählen –" : leer}</option>
         {passend.map((m) => (
           <option key={m.id} value={m.id}>
             {m.titel} ({m.dateiname || m.url})
           </option>
         ))}
-      </select>
+      </Auswahl>
     </label>
   );
 }
@@ -331,13 +332,13 @@ function BlockFelder({ b, setze, material }: { b: Block; setze: (b: Block) => vo
           <div className="formular-raster">
             <label className="feld">
               <span className="hilfe">Art</span>
-              <select className="eingabe" value={b.art} onChange={(e) => setze({ ...b, art: e.target.value as (typeof KASTEN_ARTEN)[number] })}>
+              <Auswahl className="eingabe" value={b.art} onChange={(e) => setze({ ...b, art: e.target.value as (typeof KASTEN_ARTEN)[number] })}>
                 {KASTEN_ARTEN.map((a) => (
                   <option key={a} value={a}>
                     {KASTEN_NAME[a]}
                   </option>
                 ))}
-              </select>
+              </Auswahl>
             </label>
             <Zeile label="Titel (optional)" wert={b.titel} setze={(titel) => setze({ ...b, titel })} />
           </div>
@@ -438,7 +439,7 @@ function BlockFelder({ b, setze, material }: { b: Block; setze: (b: Block) => vo
         <>
           <label className="feld">
             <span className="hilfe">Hochgeladenes Video oder gespeicherter Link</span>
-            <select
+            <Auswahl
               className="eingabe"
               value={b.materialId ? `m${b.materialId}` : ""}
               onChange={(e) => {
@@ -457,7 +458,7 @@ function BlockFelder({ b, setze, material }: { b: Block; setze: (b: Block) => vo
                     {m.titel}
                   </option>
                 ))}
-            </select>
+            </Auswahl>
           </label>
           {!b.materialId && <Zeile label="YouTube- oder Vimeo-Link" wert={b.url} setze={(url) => setze({ ...b, url })} platzhalter="https://www.youtube.com/watch?v=…" />}
           {!linkOk && <span className="meldung fehler klein">Das ist kein YouTube- oder Vimeo-Link.</span>}
@@ -480,7 +481,7 @@ function BlockFelder({ b, setze, material }: { b: Block; setze: (b: Block) => vo
           {gespeichert.length > 0 && (
             <label className="feld">
               <span className="hilfe">Gespeicherter Link aus dem Material</span>
-              <select
+              <Auswahl
                 className="eingabe"
                 value=""
                 onChange={(e) => {
@@ -494,7 +495,7 @@ function BlockFelder({ b, setze, material }: { b: Block; setze: (b: Block) => vo
                     {m.titel}
                   </option>
                 ))}
-              </select>
+              </Auswahl>
             </label>
           )}
           <Zeile label="Adresse (Link)" wert={b.url} setze={(url) => setze({ ...b, url })} platzhalter="https://share.goodnotes.com/s/…" />

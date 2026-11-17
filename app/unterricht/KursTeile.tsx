@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { stufeName } from "@/lib/stufen";
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
@@ -45,14 +46,14 @@ export function KursAnlegen({ faecher, klassen, vorauswahl, lehrkraefte }: { fae
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="k-fach">Fach</label>
-          <select className="eingabe" id="k-fach" value={fach} onChange={(ev) => setFach(ev.target.value)}>
+          <Auswahl className="eingabe" id="k-fach" value={fach} onChange={(ev) => setFach(ev.target.value)}>
             {faecher.map((f) => (
               <option key={f.slug} value={f.slug}>
                 {f.name}
               </option>
             ))}
             <option value="">anderes Fach …</option>
-          </select>
+          </Auswahl>
           {fach === "" && (
             <input className="eingabe" placeholder="z. B. geschichte" value={eigenes} onChange={(ev) => setEigenes(ev.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} aria-label="Neues Fach" />
           )}
@@ -65,14 +66,14 @@ export function KursAnlegen({ faecher, klassen, vorauswahl, lehrkraefte }: { fae
         {lehrkraefte && (
           <div className="feld">
             <label htmlFor="k-lk">Lehrkraft</label>
-            <select className="eingabe" id="k-lk" name="lehrkraft" defaultValue="">
+            <Auswahl className="eingabe" id="k-lk" name="lehrkraft" defaultValue="">
               <option value="">ich selbst</option>
               {lehrkraefte.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name}
                 </option>
               ))}
-            </select>
+            </Auswahl>
           </div>
         )}
       </div>
@@ -213,7 +214,7 @@ export function StoffDran({
               </span>
             </label>
             {x.zugewiesen && pruefungen.length > 0 && (
-              <select
+              <Auswahl
                 className="eingabe"
                 style={{ width: "auto", padding: "5px 8px" }}
                 aria-label={`Prüfung für ${x.titel}`}
@@ -230,7 +231,7 @@ export function StoffDran({
                     für {p.titel} ({p.datum})
                   </option>
                 ))}
-              </select>
+              </Auswahl>
             )}
           </li>
         ))}
@@ -284,11 +285,11 @@ export function KursPruefungen({ kursId, arten, themen, pruefungen }: { kursId: 
           <div className="formular-raster">
             <div className="feld">
               <label htmlFor="p-art">Art</label>
-              <select className="eingabe" id="p-art" name="art" defaultValue="Schularbeit">
+              <Auswahl className="eingabe" id="p-art" name="art" defaultValue="Schularbeit">
                 {arten.map((a) => (
                   <option key={a}>{a}</option>
                 ))}
-              </select>
+              </Auswahl>
             </div>
             <div className="feld">
               <label htmlFor="p-titel">Titel</label>

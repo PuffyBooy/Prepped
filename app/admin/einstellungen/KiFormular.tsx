@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { AUTO_SPEICHERN } from "@/lib/browser/auto-speichern";
 import { useState, useTransition } from "react";
 import { kiSpeichern, kiTesten, type Ergebnis } from "../aktionen";
@@ -60,14 +61,14 @@ export default function KiFormular({ werte, modelle }: Props) {
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="k-modell">Modell für den Tutor</label>
-          <select className="eingabe" id="k-modell" name="modell" defaultValue={werte.modell}>
+          <Auswahl className="eingabe" id="k-modell" name="modell" defaultValue={werte.modell}>
             {modelle.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name} – {m.hilfe}
               </option>
             ))}
             {eigenesModell && <option value={werte.modell}>{werte.modell}</option>}
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="k-tokens">Max. Antwortlänge (Tokens)</label>
@@ -76,15 +77,15 @@ export default function KiFormular({ werte, modelle }: Props) {
         </div>
         <div className="feld">
           <label htmlFor="k-effort">Denk-Aufwand</label>
-          <select className="eingabe" id="k-effort" name="effort" defaultValue={werte.effort}>
+          <Auswahl className="eingabe" id="k-effort" name="effort" defaultValue={werte.effort}>
             <option value="low">niedrig – schnell, günstig</option>
             <option value="medium">mittel</option>
             <option value="high">hoch – gründlicher, langsamer</option>
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="k-kontext">Wie viel Stoff der Tutor mitliest</label>
-          <select className="eingabe" id="k-kontext" name="kontextZeichen" defaultValue={String(werte.kontextZeichen)}>
+          <Auswahl className="eingabe" id="k-kontext" name="kontextZeichen" defaultValue={String(werte.kontextZeichen)}>
             {[
               [40000, "wenig – ca. 12 Seiten Stoff, am günstigsten"],
               [160000, "normal – ca. 50 Seiten Stoff"],
@@ -97,7 +98,7 @@ export default function KiFormular({ werte, modelle }: Props) {
                   {t}
                 </option>
               ))}
-          </select>
+          </Auswahl>
           <span className="hilfe">Das ganze Thema (alle Seiten) geht als Wissen an den Tutor. Wird zwischengespeichert, kostet ab der 2. Frage wenig.</span>
         </div>
         <div className="feld">
@@ -115,33 +116,33 @@ export default function KiFormular({ werte, modelle }: Props) {
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="k-modell-seiten">Modell für den Seitenbau</label>
-          <select className="eingabe" id="k-modell-seiten" name="modellSeiten" defaultValue={werte.modellSeiten}>
+          <Auswahl className="eingabe" id="k-modell-seiten" name="modellSeiten" defaultValue={werte.modellSeiten}>
             {modelle.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name} – {m.hilfe}
               </option>
             ))}
             {!modelle.some((m) => m.id === werte.modellSeiten) && <option value={werte.modellSeiten}>{werte.modellSeiten}</option>}
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="k-effort-seiten">Denk-Aufwand beim Seitenbau</label>
-          <select className="eingabe" id="k-effort-seiten" name="effortSeiten" defaultValue={werte.effortSeiten}>
+          <Auswahl className="eingabe" id="k-effort-seiten" name="effortSeiten" defaultValue={werte.effortSeiten}>
             <option value="low">niedrig – schnell, günstig</option>
             <option value="medium">mittel (empfohlen)</option>
             <option value="high">hoch – gründlicher, teurer</option>
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="k-modell-termine">Modell zum Einlesen von Schularbeitsplänen</label>
-          <select className="eingabe" id="k-modell-termine" name="modellTermine" defaultValue={werte.modellTermine}>
+          <Auswahl className="eingabe" id="k-modell-termine" name="modellTermine" defaultValue={werte.modellTermine}>
             <option value="">wie Seitenbau</option>
             {modelle.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
               </option>
             ))}
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="k-budget">Monatsbudget pro Lehrkraft (US-$)</label>

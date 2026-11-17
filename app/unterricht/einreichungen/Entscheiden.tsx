@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useState, useTransition } from "react";
 import { ablehnenAktion, annehmenAktion } from "./aktionen";
 
@@ -14,14 +15,14 @@ export default function Entscheiden({ id, themen }: { id: number; themen: { id: 
         <a href={`/api/mitschriften/${id}`} className="knopf geist klein">
           ⬇ Herunterladen
         </a>
-        <select className="eingabe klein-eingabe" style={{ flex: "0 1 260px" }} value={thema} onChange={(e) => setThema(e.target.value)} aria-label="Thema">
+        <Auswahl className="eingabe klein-eingabe" style={{ flex: "0 1 260px" }} value={thema} onChange={(e) => setThema(e.target.value)} aria-label="Thema">
           <option value="">ins Material, ohne Thema</option>
           {themen.map((t) => (
             <option key={t.id} value={t.id}>
               ins Thema: {t.name}
             </option>
           ))}
-        </select>
+        </Auswahl>
       </div>
       <input className="eingabe klein-eingabe" value={antwort} maxLength={500} onChange={(e) => setAntwort(e.target.value)} placeholder="Nachricht an die Person (optional), z. B. Danke, sehr übersichtlich!" />
       <div className="reihe" style={{ gap: 8 }}>

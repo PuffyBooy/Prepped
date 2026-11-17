@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useActionState, useState } from "react";
 import { einladungErstellen, type EinladungErgebnis } from "../aktionen";
 import KopierKnopf from "./KopierKnopf";
@@ -20,40 +21,40 @@ export default function EinladungFormular({ klassen, mailAn, aktion: eigeneAktio
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="rolle">Einladen als</label>
-          <select className="eingabe" id="rolle" name="rolle" value={rolle} onChange={(e) => setRolle(e.target.value)}>
+          <Auswahl className="eingabe" id="rolle" name="rolle" value={rolle} onChange={(e) => setRolle(e.target.value)}>
             <option value="lehrkraft">Lehrkraft</option>
             <option value="mitglied">Schüler:in</option>
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="klasseId">In Klasse (optional)</label>
-          <select className="eingabe" id="klasseId" name="klasseId" defaultValue="0">
+          <Auswahl className="eingabe" id="klasseId" name="klasseId" defaultValue="0">
             {!eigeneAktion && <option value="0">– keine –</option>}
             {klassen.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.name}
               </option>
             ))}
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="tage">Gültig für</label>
-          <select className="eingabe" id="tage" name="tage" defaultValue="14">
+          <Auswahl className="eingabe" id="tage" name="tage" defaultValue="14">
             <option value="1">1 Tag</option>
             <option value="7">7 Tage</option>
             <option value="14">14 Tage</option>
             <option value="30">30 Tage</option>
             <option value="90">90 Tage</option>
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="maxNutzungen">Wie oft nutzbar</label>
-          <select className="eingabe" id="maxNutzungen" name="maxNutzungen" defaultValue={rolle === "lehrkraft" ? "1" : "0"} key={rolle}>
+          <Auswahl className="eingabe" id="maxNutzungen" name="maxNutzungen" defaultValue={rolle === "lehrkraft" ? "1" : "0"} key={rolle}>
             <option value="1">1 Person</option>
             <option value="5">bis 5 Personen</option>
             <option value="30">bis 30 Personen</option>
             <option value="0">beliebig oft</option>
-          </select>
+          </Auswahl>
         </div>
       </div>
       <div className="formular-raster">

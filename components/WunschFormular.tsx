@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useActionState, useEffect, useRef } from "react";
 import { wunschAbschicken, type WunschErgebnis } from "@/app/wuensche/aktionen";
 
@@ -34,7 +35,7 @@ export default function WunschFormular({
       ) : (
         <div className="feld">
           <label htmlFor="wunsch-fuer">Wofür?</label>
-          <select className="eingabe" id="wunsch-fuer" name="fuer" defaultValue={start}>
+          <Auswahl className="eingabe" id="wunsch-fuer" name="fuer" defaultValue={start}>
             <option value="">Allgemein / ganz neues Thema</option>
             {(ziele ?? []).map((f) => (
               <optgroup key={f.wert} label={f.name}>
@@ -46,7 +47,7 @@ export default function WunschFormular({
                 ))}
               </optgroup>
             ))}
-          </select>
+          </Auswahl>
         </div>
       )}
       <div className="feld">

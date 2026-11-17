@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { aufgabenZerlegen, beispielText, noetigeAnzahl } from "@/lib/aufgaben-parser";
@@ -74,10 +75,10 @@ export default function BlattFormular({ ziel, vorlage, zurueck }: { ziel: { kurs
         </div>
         <div className="feld">
           <label htmlFor="nachFrist">Nach der Frist</label>
-          <select className="eingabe" id="nachFrist" name="nachFrist" defaultValue={vorlage?.nachFrist ?? "verspaetet"}>
+          <Auswahl className="eingabe" id="nachFrist" name="nachFrist" defaultValue={vorlage?.nachFrist ?? "verspaetet"}>
             <option value="verspaetet">weiter abhaken, als „verspätet“ markiert</option>
             <option value="sperren">gesperrt, nichts mehr ändern</option>
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="schwelle">Nötig in %</label>

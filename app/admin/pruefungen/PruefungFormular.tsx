@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { pruefungSpeichern, type Ergebnis } from "../aktionen";
@@ -20,21 +21,21 @@ export default function PruefungFormular({ faecher, arten, vorlage }: { faecher:
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="fach">Fach</label>
-          <select className="eingabe" id="fach" name="fach" value={fach} onChange={(e) => setFach(e.target.value)} required>
+          <Auswahl className="eingabe" id="fach" name="fach" value={fach} onChange={(e) => setFach(e.target.value)} required>
             {faecher.map((f) => (
               <option key={f.slug} value={f.slug}>
                 {f.name}
               </option>
             ))}
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="art">Art</label>
-          <select className="eingabe" id="art" name="art" defaultValue={vorlage?.art ?? "Schularbeit"} required>
+          <Auswahl className="eingabe" id="art" name="art" defaultValue={vorlage?.art ?? "Schularbeit"} required>
             {arten.map((a) => (
               <option key={a}>{a}</option>
             ))}
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="titel">Titel</label>
