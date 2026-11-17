@@ -23,7 +23,8 @@ import {
   klassenCodeSetzen,
   tageslimitSetzen,
 } from "@/lib/einstellungen";
-import { faecherLesen } from "@/lib/inhalte";
+import { faecherLesen, RESERVIERT } from "@/lib/inhalte";
+import { fachAnlegen, freierSlug, slugAus } from "@/lib/stoff";
 import { pruefungSchema } from "@/lib/pruefungen";
 import { einladungLoeschen, einladungWiderrufen } from "@/lib/einladungen";
 import { einladungMitMail } from "@/lib/einladung-verschicken";
@@ -50,7 +51,7 @@ import {
 } from "@/lib/system";
 import { erinnerungEinstellungenSpeichern, erinnerungenVerschicken } from "@/lib/erinnerungen";
 
-export type Ergebnis = { ok: boolean; text: string; passwort?: string };
+export type Ergebnis = { ok: boolean; text: string; passwort?: string; link?: string };
 
 async function nichtIchSelbst(userId: string) {
   const ich = await adminPflicht();
@@ -609,6 +610,23 @@ export async function vorschlagEntscheiden(id: number, annehmen: boolean, antwor
   return { ok: true, text: annehmen ? "Übernommen – gilt jetzt für alle." : "Abgelehnt." };
 }
 
+/* ---------- Neues Fach (allgemein, ohne Thema) ---------- */
+
+export async function fachNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const name = String(f.get("name") ?? "").trim();
+  if (name.length < 2 || name.length > 40) return { ok: false, text: "Bitte einen Namen eingeben (2 bis 40 Zeichen)." };
+  const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
+  if (faecher.some((x) => x.name.toLowerCase() === name.toLowerCase())) return { ok: false, text: `Das Fach „${name}“ gibt es schon.` };
+  let slug = slugAus(name);
+  if (!slug || RESERVIERT.has(slug)) slug = `${slug || "fach"}-fach`;
+  slug = freierSlug(slug, new Set(faecher.map((x) => x.slug)));
+  await fachAnlegen(ich, slug, name);
+  await protokollieren("info", "stoff", `Fach „${name}“ angelegt`, wer(ich));
+  revalidatePath("/", "layout");
+  return { ok: true, text: `„${name}“ ist angelegt.`, link: `/admin/hochladen?fach=${slug}` };
+}
+
 /* ---------- Stoff hochladen: KI baut Stoff ---------- */
 
 const stoffBauSchema = z.object({
@@ -625,7 +643,7 @@ export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
   const g = stoffBauSchema.safeParse(daten);
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   if (!(await tutorEinstellungenLesen()).apiKeyVorhanden) return { ok: false, text: "Die KI ist noch nicht eingerichtet (System → KI)." };
-  const faecher = await faecherLesen({ auchUnsichtbare: true });
+  const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
   if (!faecher.some((f) => f.slug === g.data.fach)) return { ok: false, text: "Dieses Fach gibt es nicht." };
   const meine = await db.select({ id: material.id }).from(material).where(and(inArray(material.id, g.data.materialIds), eq(material.besitzerId, ich.id)));
   if (meine.length !== new Set(g.data.materialIds).size) return { ok: false, text: "Einige Dateien gibt es nicht mehr. Bitte neu hochladen." };

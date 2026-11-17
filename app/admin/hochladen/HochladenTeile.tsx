@@ -12,10 +12,10 @@ type Datei = { name: string; prozent: number; id?: number; fehler?: string };
 const STUFEN = Array.from({ length: 13 }, (_, i) => i + 1);
 
 /** Formular: Fach, Stufe, wofür (Prüfung oder freier Text), Dateien, Hinweis → „Mach daraus Stoff“ */
-export function HochladenFormular({ faecher, pruefungen, accept, maxMb, aus }: { faecher: Fach[]; pruefungen: Pruefung[]; accept: string; maxMb: number; aus: boolean }) {
+export function HochladenFormular({ faecher, pruefungen, accept, maxMb, aus, startFach }: { faecher: Fach[]; pruefungen: Pruefung[]; accept: string; maxMb: number; aus: boolean; startFach?: string }) {
   const router = useRouter();
   const eingabe = useRef<HTMLInputElement>(null);
-  const [fach, setFach] = useState(faecher[0]?.slug ?? "");
+  const [fach, setFach] = useState(faecher.some((f) => f.slug === startFach) ? startFach! : (faecher[0]?.slug ?? ""));
   const [stufe, setStufe] = useState("");
   const [pruefung, setPruefung] = useState("");
   const [wofuer, setWofuer] = useState("");

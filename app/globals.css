@@ -1349,3 +1349,4 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .bau-thema p { margin: 0; }
 .abzeichen.warn { background: var(--warn-soft); color: var(--warn); }
 .fehler-text { color: var(--warn); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

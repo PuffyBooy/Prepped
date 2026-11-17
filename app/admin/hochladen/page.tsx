@@ -24,10 +24,11 @@ const STATUS: Record<string, string> = {
  * Admin → Stoff → Hochladen: Fotos/PDFs hochladen, „Mach daraus Stoff“. Die KI ordnet das Material in Themen, baut passende Seiten
  * (Zusammenfassung, Übungen, Lernkarten, Probetest) als Entwurf; erst „Übernehmen“ macht sie für die Stufe sichtbar.
  */
-export default async function HochladenSeite() {
+export default async function HochladenSeite({ searchParams }: { searchParams: Promise<{ fach?: string }> }) {
+  const { fach: startFach } = await searchParams;
   const ich = await adminPflicht();
   const [faecher, pruefungen, liste, ki, kurse] = await Promise.all([
-    faecherLesen({ auchUnsichtbare: true }),
+    faecherLesen({ auchUnsichtbare: true, auchLeere: true }),
     pruefungenLesen({ auchUnsichtbare: true }),
     stoffBauListe(ich.id),
     tutorEinstellungenLesen(),
@@ -50,6 +51,7 @@ export default async function HochladenSeite() {
       )}
       <HochladenFormular
         faecher={faecher.map((f) => ({ slug: f.slug, name: f.name }))}
+        startFach={startFach}
         pruefungen={kommend
           .filter((p) => p.dbId)
           .map((p) => ({ id: p.dbId!, fach: p.fach, text: `${p.titel} · ${(p.kursId && kursName.get(p.kursId)) || p.fachName} · ${datumKurz(p.datum)}` }))}
