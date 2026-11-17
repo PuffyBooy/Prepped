@@ -1,4 +1,5 @@
 "use client";
+import { AUTO_SPEICHERN } from "@/lib/browser/auto-speichern";
 import { useState, useTransition } from "react";
 import { kiSpeichern, kiTesten, type Ergebnis } from "../aktionen";
 
@@ -27,6 +28,7 @@ export default function KiFormular({ werte, modelle }: Props) {
   return (
     <form
       className="stapel"
+      {...AUTO_SPEICHERN}
       onSubmit={(e) => {
         e.preventDefault();
         const daten = new FormData(e.currentTarget);
@@ -51,7 +53,7 @@ export default function KiFormular({ werte, modelle }: Props) {
         />
         {werte.apiKeyVorhanden && (
           <label className="haken klein leise">
-            <input type="checkbox" name="keyLoeschen" value="ja" /> gespeicherten Key löschen (Tutor aus)
+            <input type="checkbox" name="keyLoeschen" value="ja" data-kein-auto /> gespeicherten Key löschen (Tutor aus)
           </label>
         )}
       </div>
@@ -147,6 +149,7 @@ export default function KiFormular({ werte, modelle }: Props) {
           <span className="hilfe">0 = Seitenbau mit KI für Lehrkräfte aus.</span>
         </div>
       </div>
+      <p className="leise klein">Modelle, Grenzen und Budget gelten sofort. Nur einen neuen Key speicherst du mit „Key speichern“.</p>
       {ergebnis && (
         <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`} role="status">
           {ergebnis.text}
@@ -154,7 +157,7 @@ export default function KiFormular({ werte, modelle }: Props) {
       )}
       <div className="reihe">
         <button className="knopf" type="submit" disabled={laeuft}>
-          Speichern
+          Key speichern
         </button>
         <button type="button" className="knopf geist" disabled={laeuft || !werte.apiKeyVorhanden} onClick={() => starten(async () => setTest(await kiTesten()))}>
           KI testen

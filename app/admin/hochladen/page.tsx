@@ -1,3 +1,4 @@
+import { stufeName } from "@/lib/stufen";
 import Link from "next/link";
 import { faecherLesen } from "@/lib/inhalte";
 import { kurseDerLehrkraft } from "@/lib/kurse";
@@ -24,10 +25,11 @@ const STATUS: Record<string, string> = {
  * Admin → Stoff → Hochladen: Fotos/PDFs hochladen, „Mach daraus Stoff“. Die KI ordnet das Material in Themen, baut passende Seiten
  * (Zusammenfassung, Übungen, Lernkarten, Probetest) als Entwurf; erst „Übernehmen“ macht sie für die Stufe sichtbar.
  */
-export default async function HochladenSeite() {
+export default async function HochladenSeite({ searchParams }: { searchParams: Promise<{ fach?: string }> }) {
+  const { fach: startFach } = await searchParams;
   const ich = await adminPflicht();
   const [faecher, pruefungen, liste, ki, kurse] = await Promise.all([
-    faecherLesen({ auchUnsichtbare: true }),
+    faecherLesen({ auchUnsichtbare: true, auchLeere: true }),
     pruefungenLesen({ auchUnsichtbare: true }),
     stoffBauListe(ich.id),
     tutorEinstellungenLesen(),
@@ -50,6 +52,7 @@ export default async function HochladenSeite() {
       )}
       <HochladenFormular
         faecher={faecher.map((f) => ({ slug: f.slug, name: f.name }))}
+        startFach={startFach}
         pruefungen={kommend
           .filter((p) => p.dbId)
           .map((p) => ({ id: p.dbId!, fach: p.fach, text: `${p.titel} · ${(p.kursId && kursName.get(p.kursId)) || p.fachName} · ${datumKurz(p.datum)}` }))}
@@ -67,7 +70,7 @@ export default async function HochladenSeite() {
               <div className="reihe" style={{ justifyContent: "space-between" }}>
                 <b>
                   {faecher.find((f) => f.slug === b.fach)?.name ?? b.fach}
-                  {b.stufe ? ` · ${b.stufe}. Stufe` : ""}
+                  {b.stufe ? ` · ${stufeName(b.stufe)}` : ""}
                   {b.wofuer ? ` · für ${b.wofuer}` : ""}
                 </b>
                 <span className={`abzeichen${b.status === "fertig" ? " lime" : b.status === "fehler" ? " warn" : " grau"}`}>{STATUS[b.status] ?? b.status}</span>

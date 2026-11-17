@@ -1,8 +1,10 @@
 "use client";
+import { stufeName } from "@/lib/stufen";
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { nutzerSuchenAktion } from "./aktionen";
 import NutzerSuche from "@/components/NutzerSuche";
+import { AUTO_SPEICHERN } from "@/lib/browser/auto-speichern";
 import {
   kursAendernAktion,
   kursAnlegenAktion,
@@ -205,7 +207,7 @@ export function StoffDran({
               <span>
                 <b>{x.titel}</b>
                 <span className="leise klein">
-                  {x.besitzer ? ` · ${x.besitzer}` : x.stufe ? ` · ${x.stufe}. Stufe` : " · allgemein"}
+                  {x.besitzer ? ` · ${x.besitzer}` : x.stufe ? ` · ${stufeName(x.stufe)}` : " · allgemein"}
                   {x.anderswo.length > 0 && ` · in ${x.anderswo.join(", ")} schon dran`}
                 </span>
               </span>
@@ -350,6 +352,7 @@ export function KursEinstellungen({
     <div className="stapel">
       <form
         className="stapel"
+        {...AUTO_SPEICHERN}
         onSubmit={(ev) => {
           ev.preventDefault();
           const d = new FormData(ev.currentTarget);
@@ -370,9 +373,7 @@ export function KursEinstellungen({
             ))}
           </div>
         </fieldset>
-        <button className="knopf klein" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
-          Speichern
-        </button>
+        <p className="leise klein">Änderungen gelten sofort.</p>
       </form>
       <div className="stapel" style={{ gap: 6 }}>
         <b className="klein">Lehrkräfte</b>

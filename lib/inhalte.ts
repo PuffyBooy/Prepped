@@ -122,6 +122,8 @@ type Optionen = {
   zugang?: (themaId: string) => boolean;
   /** Kurse der Person (für Prüfungen); null/undefined = alle */
   kursIds?: Set<number> | null;
+  /** auch Fächer ohne Themen (für den Admin, z. B. gerade angelegte Fächer) */
+  auchLeere?: boolean;
 };
 
 /**
@@ -333,7 +335,7 @@ export async function faecherLesen(optionen: Optionen = {}): Promise<(Fach & { t
   const slugs = await alleFachSlugs();
   const faecher = await Promise.all(slugs.map(async (slug) => ({ ...(await fachAusOrdner(slug)), themen: await themenLesen(slug, optionen) })));
   return faecher
-    .filter((f) => f.themen.length > 0)
+    .filter((f) => f.themen.length > 0 || optionen.auchLeere)
     .sort((a, b) => a.reihenfolge - b.reihenfolge || a.name.localeCompare(b.name, "de"));
 }
 

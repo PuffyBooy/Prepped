@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { gueltigeStufe, MAX_STUFE } from "@/lib/stufen";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { klasse, material, pruefung, themaSichtbarkeit, user, wunsch } from "@/lib/db/schema";
@@ -23,7 +24,8 @@ import {
   klassenCodeSetzen,
   tageslimitSetzen,
 } from "@/lib/einstellungen";
-import { faecherLesen } from "@/lib/inhalte";
+import { faecherLesen, RESERVIERT } from "@/lib/inhalte";
+import { fachAnlegen, freierSlug, slugAus } from "@/lib/stoff";
 import { pruefungSchema } from "@/lib/pruefungen";
 import { einladungLoeschen, einladungWiderrufen } from "@/lib/einladungen";
 import { einladungMitMail } from "@/lib/einladung-verschicken";
@@ -50,7 +52,7 @@ import {
 } from "@/lib/system";
 import { erinnerungEinstellungenSpeichern, erinnerungenVerschicken } from "@/lib/erinnerungen";
 
-export type Ergebnis = { ok: boolean; text: string; passwort?: string };
+export type Ergebnis = { ok: boolean; text: string; passwort?: string; link?: string };
 
 async function nichtIchSelbst(userId: string) {
   const ich = await adminPflicht();
@@ -572,12 +574,12 @@ export async function stoffFuerAlleSetzen(themaId: string, fuerAlle: boolean): P
 
 /* ---------- Stufen ---------- */
 
-const stufeWert = (v: number | null) => (v === null ? null : Number.isInteger(v) && v >= 1 && v <= 13 ? v : undefined);
+const stufeWert = gueltigeStufe;
 
 export async function klasseStufeAendern(klasseId: number, stufe: number | null): Promise<Ergebnis> {
   const ich = await adminPflicht();
   const s = stufeWert(stufe);
-  if (s === undefined) return { ok: false, text: "Stufe 1 bis 13." };
+  if (s === undefined) return { ok: false, text: "Bitte 1. bis 8. Klasse wählen." };
   const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
   if (!k) return { ok: false, text: "Diese Klasse gibt es nicht mehr." };
   await klasseStufeSetzen(klasseId, s);
@@ -590,7 +592,7 @@ export async function klasseStufeAendern(klasseId: number, stufe: number | null)
 export async function stoffStufeSetzen(themaIds: string[], stufe: number | null): Promise<Ergebnis> {
   const ich = await adminPflicht();
   const s = stufeWert(stufe);
-  if (s === undefined) return { ok: false, text: "Stufe 1 bis 13." };
+  if (s === undefined) return { ok: false, text: "Bitte 1. bis 8. Klasse wählen." };
   const ids = themaIds.filter((t) => /^[a-z0-9-]+\/[a-z0-9-]+$/.test(t));
   for (const id of ids) await themaInfoSetzen(id, { stufe: s });
   await protokollieren("info", "stoff", `${ids.length === 1 ? ids[0] : `${ids.length} Themen`} → Stufe ${s ?? "keine"}`, wer(ich));
@@ -609,11 +611,28 @@ export async function vorschlagEntscheiden(id: number, annehmen: boolean, antwor
   return { ok: true, text: annehmen ? "Übernommen – gilt jetzt für alle." : "Abgelehnt." };
 }
 
+/* ---------- Neues Fach (allgemein, ohne Thema) ---------- */
+
+export async function fachNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const name = String(f.get("name") ?? "").trim();
+  if (name.length < 2 || name.length > 40) return { ok: false, text: "Bitte einen Namen eingeben (2 bis 40 Zeichen)." };
+  const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
+  if (faecher.some((x) => x.name.toLowerCase() === name.toLowerCase())) return { ok: false, text: `Das Fach „${name}“ gibt es schon.` };
+  let slug = slugAus(name);
+  if (!slug || RESERVIERT.has(slug)) slug = `${slug || "fach"}-fach`;
+  slug = freierSlug(slug, new Set(faecher.map((x) => x.slug)));
+  await fachAnlegen(ich, slug, name);
+  await protokollieren("info", "stoff", `Fach „${name}“ angelegt`, wer(ich));
+  revalidatePath("/", "layout");
+  return { ok: true, text: `„${name}“ ist angelegt.`, link: `/admin/hochladen?fach=${slug}` };
+}
+
 /* ---------- Stoff hochladen: KI baut Stoff ---------- */
 
 const stoffBauSchema = z.object({
   fach: z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/, "Bitte ein Fach wählen."),
-  stufe: z.number().int().min(1).max(13).nullable(),
+  stufe: z.number().int().min(1).max(MAX_STUFE).nullable(),
   wofuer: z.string().trim().max(120, "„Wofür“: höchstens 120 Zeichen."),
   pruefungId: z.number().int().positive().nullable(),
   hinweis: z.string().trim().max(1000, "Hinweis: höchstens 1000 Zeichen."),
@@ -625,7 +644,7 @@ export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
   const g = stoffBauSchema.safeParse(daten);
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   if (!(await tutorEinstellungenLesen()).apiKeyVorhanden) return { ok: false, text: "Die KI ist noch nicht eingerichtet (System → KI)." };
-  const faecher = await faecherLesen({ auchUnsichtbare: true });
+  const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
   if (!faecher.some((f) => f.slug === g.data.fach)) return { ok: false, text: "Dieses Fach gibt es nicht." };
   const meine = await db.select({ id: material.id }).from(material).where(and(inArray(material.id, g.data.materialIds), eq(material.besitzerId, ich.id)));
   if (meine.length !== new Set(g.data.materialIds).size) return { ok: false, text: "Einige Dateien gibt es nicht mehr. Bitte neu hochladen." };

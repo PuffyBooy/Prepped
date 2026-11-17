@@ -1,9 +1,9 @@
 "use client";
+import { STUFEN, stufeName } from "@/lib/stufen";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { klasseStufeAendern, stoffStufeSetzen } from "./aktionen";
 
-const STUFEN = Array.from({ length: 13 }, (_, i) => i + 1);
 
 /** Auswahl der Schulstufe – für eine Klasse oder für allgemeinen Stoff (ein Thema oder ein ganzes Fach) */
 export default function StufeWahl({
@@ -29,7 +29,7 @@ export default function StufeWahl({
       aria-label={label}
       onChange={(e) => {
         const neu = e.target.value ? Number(e.target.value) : null;
-        if (themaIds && themaIds.length > 1 && !window.confirm(`Alle ${themaIds.length} Themen auf ${neu ? `Stufe ${neu}` : "keine Stufe"} setzen?`)) return;
+        if (themaIds && themaIds.length > 1 && !window.confirm(`Alle ${themaIds.length} Themen auf ${neu ? stufeName(neu) : "keine Stufe"} setzen?`)) return;
         starten(async () => {
           if (klasseId) await klasseStufeAendern(klasseId, neu);
           else if (themaIds) await stoffStufeSetzen(themaIds, neu);
@@ -40,7 +40,7 @@ export default function StufeWahl({
       <option value="">{leer}</option>
       {STUFEN.map((s) => (
         <option key={s} value={s}>
-          {s}. Stufe
+          {stufeName(s)}
         </option>
       ))}
     </select>

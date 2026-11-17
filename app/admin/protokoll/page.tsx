@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AutoFilter from "@/components/AutoFilter";
 import { BEREICHE, protokollLesen, STUFEN } from "@/lib/protokoll";
 import { datumMitZeit } from "@/lib/zeit";
 
@@ -26,7 +27,7 @@ export default async function ProtokollSeite({ searchParams }: Props) {
         Was im Hintergrund passiert: Anmeldungen, neue Accounts, Einladungen, Rollen, Passwörter, Einstellungen, E-Mails und Fehler. Einträge
         werden nach einem Jahr gelöscht, IP-Adressen nur gekürzt gespeichert.
       </p>
-      <form className="reihe" action="/admin/protokoll">
+      <AutoFilter className="reihe" action="/admin/protokoll">
         <select className="eingabe" name="stufe" defaultValue={p.stufe ?? ""} style={{ width: "auto" }} aria-label="Stufe">
           <option value="">alle Stufen</option>
           {STUFEN.map((s) => (
@@ -43,16 +44,13 @@ export default async function ProtokollSeite({ searchParams }: Props) {
             </option>
           ))}
         </select>
-        <input className="eingabe" name="q" defaultValue={p.q ?? ""} placeholder="Suchen (Name, Text) …" style={{ maxWidth: 240 }} aria-label="Suchen" />
-        <button className="knopf klein" type="submit">
-          Filtern
-        </button>
+        <input className="eingabe" name="q" type="search" defaultValue={p.q ?? ""} placeholder="Suchen (Name, Text) …" style={{ maxWidth: 240 }} aria-label="Suchen" />
         {(p.stufe || p.bereich || p.q) && (
           <Link href="/admin/protokoll" className="knopf geist klein">
             Zurücksetzen
           </Link>
         )}
-      </form>
+      </AutoFilter>
       {eintraege.length === 0 ? (
         <p className="leise">Keine Einträge.</p>
       ) : (

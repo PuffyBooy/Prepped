@@ -1267,7 +1267,7 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 /* Tutor-Seite (/tutor): Gespräche links, Chat rechts */
 .tutor-seite { display: grid; grid-template-columns: 280px 1fr; gap: 16px; max-width: 1200px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); height: calc(100dvh - var(--kopf-hoehe) - 8px); }
 .tutor-seite-liste { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.tutor-seite-fach { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.tutor-seite-fach { display: grid; gap: 6px; }
 .tutor-seite-fach label { grid-column: 1 / -1; }
 .tutor-seite-chats { flex: 1; overflow-y: auto; display: grid; align-content: start; gap: 10px; min-height: 0; }
 .tutor-seite-chat { display: grid; gap: 1px; padding: 8px 10px; border-radius: 10px; color: var(--ink); text-decoration: none; transition: background-color 0.15s; }
@@ -1281,7 +1281,9 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 @media (max-width: 760px) {
   .tutor-seite { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: calc(100dvh - var(--kopf-hoehe) - 84px); padding-top: 10px; }
   .tutor-seite-liste { flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .tutor-seite-fach, .tutor-seite-chats, .tutor-seite-liste > .klein { display: none; }
+  .tutor-seite-chats, .tutor-seite-liste > .klein { display: none; }
+  .tutor-seite-fach { flex: 1 1 140px; min-width: 0; }
+  .tutor-seite-fach label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 
 /* Glocke (Postfach) oben */
@@ -1347,3 +1349,4 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .bau-thema p { margin: 0; }
 .abzeichen.warn { background: var(--warn-soft); color: var(--warn); }
 .fehler-text { color: var(--warn); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

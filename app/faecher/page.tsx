@@ -1,3 +1,4 @@
+import { stufeName } from "@/lib/stufen";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { faecherLesen } from "@/lib/inhalte";
@@ -19,7 +20,7 @@ export default async function FaecherSeite() {
       <header className="stapel" style={{ gap: 6 }}>
         <h1>Fächer</h1>
         <p className="lead">
-          {zugang.stufe ? `Dein Stoff der ${zugang.stufe}. Stufe – und alles davor zum Wiederholen.` : "Aller Stoff, den es gibt."}
+          {zugang.stufe ? `Dein Stoff der ${stufeName(zugang.stufe)} – und alles davor zum Wiederholen.` : "Aller Stoff, den es gibt."}
         </p>
       </header>
       {mitThemen.length === 0 ? (
