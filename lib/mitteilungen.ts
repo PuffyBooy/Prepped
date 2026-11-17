@@ -9,7 +9,7 @@ import { mailBauen } from "@/lib/mail-vorlagen";
 
 /**
  * Mitteilungen pro Kurs: Die Lehrkraft schreibt eine kurze Nachricht an alle Schüler eines Kurses
- * („Morgen Taschenrechner mitnehmen“). Sie steht auf „Heute“ und bei „Meine Kurse“, auf Wunsch auch per Mail.
+ * („Morgen Taschenrechner mitnehmen“). Sie steht im Postfach, auf der Fach-Seite und bei „Meine Kurse“, auf Wunsch auch per Mail.
  */
 
 export const MITTEILUNG_TAGE = 21;

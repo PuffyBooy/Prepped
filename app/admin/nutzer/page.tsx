@@ -93,7 +93,7 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
       <h2>Nutzer ({nutzer.length})</h2>
       <p className="leise klein">
         Sperren meldet sofort ab und verhindert neue Logins. Löschen entfernt den Account; die Statistik pro Thema bleibt
-        erhalten. Als „Lehrkraft“ kann jemand Klassen anlegen und Aufgabenblätter verwalten (unter „Unterricht“). „Passwort zurücksetzen“ erzeugt ein neues Passwort, das du der Person persönlich gibst. Unter „Tutor heute“
+        erhalten. Als „Lehrkraft“ kann jemand Klassen anlegen und Aufgabenblätter verwalten (unter „Meine Kurse“). „Passwort zurücksetzen“ erzeugt ein neues Passwort, das du der Person persönlich gibst. Unter „Tutor heute“
         schaltest du einzelnen Personen mehr KI-Fragen frei: „+10 heute“ gilt nur bis Mitternacht, „eigenes Limit“ dauerhaft
         statt des Klassen-Standards ({standardLimit} pro Tag, änderbar unter Einstellungen).
       </p>

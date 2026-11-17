@@ -59,6 +59,8 @@ export const user = pgTable("user", {
     .unique()
     .default(sql`nextval('user_nummer_seq')`),
   // Demo zum Ausprobieren: Nummer der Demo-Welt (null = echter Account). Wird nach 2 Stunden gelöscht.
+  /** bis wann das Postfach (Glocke) gelesen ist */
+  postfachGelesenAm: zeit("postfach_gelesen_am"),
   demoWelt: integer("demo_welt"),
 });
 
@@ -396,6 +398,8 @@ export const klasse = pgTable("klasse", {
   name: text("name").notNull(),
   schuljahr: text("schuljahr").notNull().default(""),
   code: text("code").notNull().unique(),
+  /** Schulstufe (8a → 8). Wird aus dem Namen erkannt, der Admin kann sie ändern. null = unbekannt. */
+  stufe: integer("stufe"),
   erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   /** gehört zu einer Demo-Welt (wird mit ihr gelöscht, für echte Nutzer unsichtbar) */
   demoWelt: integer("demo_welt"),
@@ -634,8 +638,34 @@ export const themaInfo = pgTable("thema_info", {
   themaId: text("thema_id").primaryKey(),
   besitzerId: text("besitzer_id").references(() => user.id, { onDelete: "set null" }),
   fuerAlle: boolean("fuer_alle").notNull().default(false),
+  /** Allgemeiner Stoff: für welche Schulstufe (alle Klassen dieser Stufe sehen ihn, spätere Stufen zum Wiederholen) */
+  stufe: integer("stufe"),
+  /** optional: wofür der Stoff ist, z. B. „2. Schularbeit“ */
+  wofuer: text("wofuer").notNull().default(""),
   aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
 });
+
+/**
+ * Vorschlag einer Lehrkraft, allgemeinen Stoff zu ändern. Gilt erst, wenn der Admin ihn freigibt.
+ * seiteId gesetzt = neue Fassung einer Lernseite (bloecke), sonst nur ein Hinweis (text).
+ * status: "offen" | "angenommen" | "abgelehnt"
+ */
+export const stoffVorschlag = pgTable(
+  "stoff_vorschlag",
+  {
+    id: serial("id").primaryKey(),
+    themaId: text("thema_id").notNull(),
+    seiteId: integer("seite_id").references(() => stoffSeite.id, { onDelete: "cascade" }),
+    vonId: text("von_id").references(() => user.id, { onDelete: "set null" }),
+    text: text("text").notNull().default(""),
+    bloecke: jsonb("bloecke"),
+    status: text("status").notNull().default("offen"),
+    antwort: text("antwort").notNull().default(""),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    erledigtAm: zeit("erledigt_am"),
+  },
+  (t) => [index("stoff_vorschlag_status_idx").on(t.status)],
+);
 
 /** Hochgeladene Ausarbeitung (Foto/PDF) zu einem Aufgabenblatt. Die Datei liegt im Upload-Ordner. */
 export const abgabeDatei = pgTable(
@@ -777,6 +807,32 @@ export const kiNutzung = pgTable(
 );
 
 /** Ein KI-Auftrag (Seite bauen oder ändern). Läuft im Hintergrund, die Seite fragt den Stand ab. */
+/**
+ * „Stoff hochladen → mach daraus Stoff“ (Admin): die KI ordnet das Material in Themen, plant passende Seiten
+ * (Zusammenfassung, Übungen, Lernkarten, Probetest …) und baut sie als Entwurf. Erst „Übernehmen“ macht sie sichtbar.
+ * status: plant | baut | fertig | uebernommen | verworfen | fehler
+ * plan: { hinweis, themen: [{ themaId, titel, neu, seiten: [{ vorlage, schwerpunkt, auftragId, seiteId }] }] }
+ */
+export const stoffBau = pgTable(
+  "stoff_bau",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    fach: text("fach").notNull(),
+    stufe: integer("stufe"),
+    wofuer: text("wofuer").notNull().default(""),
+    pruefungId: integer("pruefung_id").references(() => pruefung.id, { onDelete: "set null" }),
+    hinweis: text("hinweis").notNull().default(""),
+    materialIds: jsonb("material_ids").notNull().default([]),
+    status: text("status").notNull().default("plant"),
+    plan: jsonb("plan"),
+    fehler: text("fehler"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    fertigAm: zeit("fertig_am"),
+  },
+  (t) => [index("stoff_bau_user_idx").on(t.userId, t.erstelltAm)],
+);
+
 export const kiAuftrag = pgTable(
   "ki_auftrag",
   {

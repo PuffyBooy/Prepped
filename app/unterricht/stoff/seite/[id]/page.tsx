@@ -9,6 +9,7 @@ import { MATERIAL_TYPEN, materialInfos, meinMaterial } from "@/lib/material";
 import { endung } from "@/lib/mitschriften";
 import { lehrkraftPflicht } from "@/lib/session";
 import { darfThemaBearbeiten, seiteLesen, seitenDesThemas, versionenLesen } from "@/lib/stoff";
+import { themaInfosLesen } from "@/lib/kurse";
 import { datumMitZeit } from "@/lib/zeit";
 
 export const metadata: Metadata = { title: "Seite bearbeiten" };
@@ -20,7 +21,11 @@ export default async function SeiteBearbeiten({ params }: Props) {
   const ich = await lehrkraftPflicht();
   const id = Number.parseInt((await params).id, 10);
   const s = Number.isInteger(id) && id > 0 ? await seiteLesen(id) : null;
-  if (!s || !(await darfThemaBearbeiten(ich, s.themaId))) notFound();
+  if (!s) notFound();
+  // Allgemeiner Stoff (gehört niemandem): Lehrkräfte dürfen ihn nicht direkt ändern, nur einen Vorschlag schicken
+  const darf = await darfThemaBearbeiten(ich, s.themaId);
+  const vorschlag = !darf && !(await themaInfosLesen()).get(s.themaId)?.besitzerId;
+  if (!darf && !vorschlag) notFound();
   const [fachSlug, themaSlug] = s.themaId.split("/");
   const [fach, thema] = await Promise.all([fachLesen(fachSlug), themaLesen(fachSlug, themaSlug, { auchUnsichtbare: true })]);
 
@@ -39,10 +44,10 @@ export default async function SeiteBearbeiten({ params }: Props) {
   return (
     <main className="seite seite-breit">
       <header className="stapel" style={{ gap: 6 }}>
-        <Link href={`/unterricht/stoff/thema/${s.themaId}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
+        <Link href={vorschlag ? `/${s.themaId}/${s.slug}` : `/unterricht/stoff/thema/${s.themaId}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
           ← {thema?.titel ?? s.themaId}
         </Link>
-        <span className="tag">{fach?.name ?? fachSlug} · Baukasten</span>
+        <span className="tag">{fach?.name ?? fachSlug} · {vorschlag ? "Vorschlag" : "Baukasten"}</span>
         <h1>{s.titel}</h1>
       </header>
       <Editor
@@ -67,6 +72,7 @@ export default async function SeiteBearbeiten({ params }: Props) {
         ordnerVorschlaege={[...new Set(seiten.map((x) => x.ordner).filter(Boolean))]}
         ki={{ aktiv: budget.aktiv, grund: budget.grund }}
         laufenderAuftrag={laufend?.id ?? null}
+        vorschlag={vorschlag}
       />
     </main>
   );

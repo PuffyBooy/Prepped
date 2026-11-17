@@ -38,10 +38,10 @@ export default async function ZuTun() {
   ];
   const hinweise = [
     systemFehler.length > 0 && { text: `System: Problem bei ${systemFehler.join(", ")}`, href: "/admin/system" },
-    fehlt.length > 0 && { text: `Impressum unvollständig: ${fehlt.join(", ")}`, href: "/admin/einstellungen#rechtliches" },
-    !mailAn && { text: "E-Mail ist nicht eingerichtet: Willkommens-Mails, „Passwort vergessen“ und Einladungen gehen nicht raus", href: "/admin/einstellungen#email" },
+    fehlt.length > 0 && { text: `Impressum unvollständig: ${fehlt.join(", ")}`, href: "/admin/rechtliches" },
+    !mailAn && { text: "E-Mail ist nicht eingerichtet: Willkommens-Mails, „Passwort vergessen“ und Einladungen gehen nicht raus", href: "/admin/email" },
     probleme > 0 && { text: `${probleme} Warnungen oder Fehler im Protokoll (letzte 7 Tage)`, href: "/admin/protokoll?stufe=fehler" },
-    mailAn && !mail.empfaenger && { text: "Kein Empfänger für Benachrichtigungen eingetragen", href: "/admin/einstellungen#email" },
+    mailAn && !mail.empfaenger && { text: "Kein Empfänger für Benachrichtigungen eingetragen", href: "/admin/email" },
   ].filter(Boolean) as { text: string; href: string }[];
 
   return (

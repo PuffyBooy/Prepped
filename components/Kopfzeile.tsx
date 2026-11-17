@@ -17,6 +17,8 @@ type Props = {
   farbmodus: "light" | "dark" | "auto";
   /** offene Aufgabenblätter (Zahl in der Leiste) */
   offeneAbgaben: number;
+  /** Neues im Postfach (Zahl an der Glocke) */
+  postfachNeu: number;
   /** Einträge für die Schnellsuche (Strg+K) */
   befehle: Befehl[];
 };
@@ -47,35 +49,60 @@ function PruefungenListe({ pruefungen }: { pruefungen: NavPruefung[] }) {
 export function mehrLinks(rolle: AktuellerNutzer["rolle"]) {
   if (rolle === "mitglied")
     return [
+      { href: "/kurse", text: "📚 Meine Kurse" },
       { href: "/merkzettel", text: "⭐ Merkzettel" },
-      { href: "/chats", text: "🗂 Tutor-Chats" },
+      { href: "/chats", text: "🗂 Tutor-Chats von Lernseiten" },
       { href: "/wuensche", text: "💡 Stoff wünschen" },
       { href: "/fragen", text: "🙋 Frage an die Lehrkraft" },
       { href: "/mitschriften", text: "📤 Mitschrift hochladen" },
     ];
   return [
-    { href: "/unterricht/stoff", text: "🧱 Stoff & Seiten" },
-    { href: "/unterricht/termine", text: "📅 Termine" },
+    { href: "/pruefungen", text: "📅 Prüfungen" },
+    { href: "/unterricht/termine", text: "🗓 Termine & Stoff-Stand" },
+    { href: "/unterricht/material", text: "📎 Material" },
     { href: "/unterricht/einreichungen", text: "📥 Einreichungen" },
     { href: "/unterricht/rueckmeldungen", text: "💡 Wünsche & Fragen" },
     { href: "/unterricht/einladungen", text: "✉️ Einladungen" },
-    { href: "/tutor", text: "💬 Tutor" },
+    { href: "/faecher", text: "📖 Fächer (Schüler-Sicht)" },
     { href: "/merkzettel", text: "⭐ Merkzettel" },
   ];
 }
 
-/** Die wichtigsten Ziele – Schüler: Kurse und Abgaben; Lehrkräfte: Unterricht (dort ist alles drin) */
-export function hauptZiele(rolle: AktuellerNutzer["rolle"], offeneAbgaben: number) {
-  const ziele: { href: string; text: string; symbol: string; zahl?: number }[] = [{ href: "/", text: "Heute", symbol: "☀️" }];
+/**
+ * Die wichtigsten Ziele.
+ * Schüler:     Tutor · Fächer · Abgaben · Prüfungen (+ Glocke)
+ * Lehrkräfte:  Tutor · Meine Kurse · Stoff & Material · Postfach (· Admin)
+ */
+export function hauptZiele(rolle: AktuellerNutzer["rolle"], offeneAbgaben: number, postfachNeu = 0) {
+  const ziele: { href: string; text: string; symbol: string; zahl?: number }[] = [{ href: "/", text: "Tutor", symbol: "💬" }];
   if (rolle === "mitglied") {
-    ziele.push({ href: "/kurse", text: "Kurse", symbol: "📚" }, { href: "/abgaben", text: "Abgaben", symbol: "✅", zahl: offeneAbgaben });
+    ziele.push(
+      { href: "/faecher", text: "Fächer", symbol: "📚" },
+      { href: "/abgaben", text: "Abgaben", symbol: "✅", zahl: offeneAbgaben },
+      { href: "/pruefungen", text: "Prüfungen", symbol: "📅" },
+    );
   } else {
-    ziele.push({ href: "/unterricht", text: "Unterricht", symbol: "🏫" });
+    ziele.push(
+      { href: "/unterricht", text: "Meine Kurse", symbol: "🏫" },
+      { href: "/unterricht/stoff", text: "Stoff & Material", symbol: "🧱" },
+      { href: "/postfach", text: "Postfach", symbol: "📬", zahl: postfachNeu },
+    );
   }
-  ziele.push({ href: "/pruefungen", text: "Prüfungen", symbol: "📅" });
-  if (rolle === "mitglied") ziele.push({ href: "/tutor", text: "Tutor", symbol: "💬" });
   if (rolle === "admin") ziele.push({ href: "/admin", text: "Admin", symbol: "⚙️" });
   return ziele;
+}
+
+/** Glocke: Postfach mit Zahl (Schüler; Lehrkräfte haben das Postfach in der Leiste) */
+function Glocke({ zahl }: { zahl: number }) {
+  return (
+    <Link href="/postfach" className="glocke" aria-label={zahl ? `Postfach, ${zahl} neu` : "Postfach"}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+      </svg>
+      {zahl > 0 && <b className="zaehler">{zahl}</b>}
+    </Link>
+  );
 }
 
 /** Personen-Symbol: wird am Handy statt des Benutzernamens angezeigt (Platz sparen). */
@@ -90,12 +117,10 @@ function PersonSymbol() {
 
 /**
  * Die Leiste ganz oben – nur das Wichtigste, der Rest steckt im kleinen Menü „Mehr“.
- * Schüler:     Heute · Kurse · Abgaben · Prüfungen ▾ · Tutor · Mehr ▾
- * Lehrkräfte:  Heute · Unterricht · Prüfungen ▾ (· Admin) · Mehr ▾
- * Handy: oben Logo · Suche · Hell/Dunkel · Konto, unten dieselben Ziele als Leiste.
+ * Handy: oben Logo · Suche · Glocke · Hell/Dunkel · Konto, unten dieselben Ziele als Leiste.
  */
-export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, befehle }: Props) {
-  const ziele = hauptZiele(nutzer.rolle, offeneAbgaben);
+export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, befehle }: Props) {
+  const ziele = hauptZiele(nutzer.rolle, offeneAbgaben, postfachNeu);
   const mehr = mehrLinks(nutzer.rolle);
   return (
     <>
@@ -143,6 +168,8 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
           <span className="nav-schmal">
             <SuchKnopf />
           </span>
+
+          {nutzer.rolle === "mitglied" && <Glocke zahl={postfachNeu} />}
 
           <FarbmodusKnopf start={farbmodus} />
 

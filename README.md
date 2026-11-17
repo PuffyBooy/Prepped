@@ -93,7 +93,7 @@ SacreLernen/
 │   ├── merkzettel/       ← Merkzettel (liegt nur im Browser)
 │   ├── [fach]/[thema]/   ← Bereiche eines Themas als Kacheln
 │   ├── [fach]/[thema]/[bereich]/ ← die Seite eines Bereichs mit Kopfzeile und Tutor
-│   ├── admin/            ← Admin-Bereich (Statistik, Nutzer, Prüfungen, Wünsche, Mitschriften, Themen, Klassen-Code)
+│   ├── admin/            ← Admin-Bereich: Menü in 4 Gruppen (lib/admin-menue.ts)
 │   └── api/              ← Server-Routen: Login, Themen-Dateien, KI-Tutor, Mitschriften (Upload/Download)
 ├── components/           ← Bausteine: Kopfzeile, Tutor-Chat, Hell/Dunkel-Knopf …
 ├── lib/                  ← Logik: Datenbank, Login, Inhalte einlesen, Tutor
@@ -287,7 +287,7 @@ Das ist der letzte Schritt am Server – alles Weitere geht im Browser.
 ### Schritt 6: Klassen-Code festlegen
 
 1. `https://deine-domain` öffnen und mit dem Admin-Account einloggen.
-2. Oben rechts auf deinen Namen → **Admin-Bereich** → **Einstellungen** → **Registrierung**.
+2. Oben auf **Admin** → **Schule → Einladungen & Codes** → **Allgemeiner Klassen-Code**.
 3. Einen Klassen-Code festlegen (z. B. `chemie-6b-2026`) und speichern.
 4. Den Code der Klasse sagen. Damit kann sich jetzt jeder unter „Registrieren“ einen Account machen.
 
@@ -299,7 +299,7 @@ Solange kein Code festgelegt ist, ist die Registrierung geschlossen. Wenn du den
 1. Auf <https://console.anthropic.com> einen Account anlegen und Guthaben aufladen.
 2. Unter **API Keys** einen Key erstellen (beginnt mit `sk-ant-`).
 3. **Unbedingt** unter *Limits* ein monatliches Ausgabenlimit setzen, z. B. 5 $.
-4. Im Browser: **Admin → Einstellungen → KI-Tutor** → Key eintragen, Modell wählen, speichern, **KI testen**.
+4. Im Browser: **Admin → System → KI** → Key eintragen, Modell wählen, speichern, **KI testen**.
 
 **Kosten grob:** Der Tutor bekommt bei jeder Frage den Text des ganzen Themas mit (bei den
 Kohlenwasserstoffen etwa 14 000 Tokens). Mit Claude Haiku 5.5 kostet eine Frage dadurch etwa
@@ -330,12 +330,18 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 
 ## Alles im Admin-Panel
 
-Nach der Installation brauchst du den Server nicht mehr. **Admin → Einstellungen**:
+Nach der Installation brauchst du den Server nicht mehr. Der Admin-Bereich hat links ein Menü in vier Gruppen:
+
+| Gruppe | Seiten |
+|---|---|
+| **Überblick** | Start (was zu tun ist) · Nutzung & Besucher · Anfragen von Schulen · Protokoll |
+| **Stoff** | Stoff hochladen (KI baut daraus Stoff) · Fächer & Themen · Zuordnung & Stufen · Vorschläge freigeben · Mitschriften · Wünsche |
+| **Schule** | Klassen & Kurse (mit Stufe) · Nutzer · Einladungen & Codes (auch der allgemeine Klassen-Code) · Prüfungen |
+| **System** | Zustand & Backup · E-Mail · KI · Impressum & Datenschutz |
+
 - **E-Mail**: Zugang zu deinem Postfach (SMTP), Test-Mail, wer welche Benachrichtigungen bekommt, Liste der letzten Mails.
   Anleitung: **[docs/email.md](docs/email.md)**.
-- **KI-Tutor**: API-Key, Modell, Antwortlänge, Denk-Aufwand, „KI testen“, Tageslimit, Löschfrist der Chats.
-- **Registrierung**: allgemeiner Klassen-Code, Einladungslinks, Klassen.
-- **Impressum & Datenschutz**.
+- **KI**: API-Key, Modelle, Antwortlänge, Denk-Aufwand, „KI testen“, Tageslimit, Löschfrist der Chats, Budget.
 
 Passwörter und Keys liegen verschlüsselt in der Datenbank. **Admin → Protokoll** zeigt, was passiert ist
 (Anmeldungen, neue Accounts, Einladungen, Rollen, Passwörter, Einstellungen, E-Mail-Fehler; 1 Jahr aufgehoben).
@@ -347,16 +353,24 @@ einen Link zum Passwort-Festlegen.
 
 Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 
-## Kurse, Lehrkräfte und Stoff
+## Stufen, Kurse und Stoff
 
-- **Kurs** = Fach × Klasse(n) × Lehrkraft, z. B. „Mathematik 8a“ (Lehrkraft A) und „Mathematik 8c“ (Lehrkraft B).
-  Lehrkräfte legen Kurse unter *Unterricht* an; der Admin kann Kurse auch für andere Lehrkräfte anlegen.
-- **Stoff gehört einer Lehrkraft** (*Admin → Stoff*, auch ein ganzes Fach auf einmal). Die Lehrkraft weist ihn auf der
-  Kursseite ihren Kursen zu. Schüler sehen nur den Stoff ihrer Kurse, Stoff „für alle“ und Stoff, der noch niemandem
-  gehört und keinem Kurs zugewiesen ist (so bleibt nach dem Umbau alles sichtbar, bis du zuordnest).
-- Pro Kurs: **Abgaben** (Aufgabenblätter, optional mit Foto-/PDF-Abgabe), **Prüfungen**, Schülerliste.
-- Lehrkräfte laden unter *Unterricht → Einladungen* Schüler in ihre Klassen und andere Lehrkräfte ein.
-- **Neues Schuljahr:** auf der Seite der Klasse (8a → 9a, alte Blätter archivieren). Schüler: *Klasse → Meine Kurse*.
+- **Allgemeiner Stoff** gehört niemandem und hat eine **Schulstufe** (*Admin → Zuordnung & Stufen*). Jede Klasse hat
+  eine Stufe (aus dem Namen: 8a → 8, änderbar unter *Admin → Klassen & Kurse*). Schüler sehen den allgemeinen Stoff
+  ihrer Stufe und – unter „Wiederholen“ – den der Stufen davor, **auch ohne Kurs**. Stoff ohne Stufe sieht jeder.
+- **Kurs** = Fach × Klasse(n) × Lehrkraft, z. B. „Mathematik 8a“. Nur nötig, wenn eine Lehrkraft Abgaben, Prüfungen
+  oder eigenen Stoff will. Auf der Kursseite hakt sie an, **was gerade dran ist** (steht bei den Schülern oben unter
+  „Im Unterricht“), optional mit Prüfung („für 1. Schularbeit“), oder übernimmt es aus einem anderen Kurs
+  („Wie Mathe 8b“) – so können zwei Klassen den gleichen Stoff haben, aber unterschiedlich weit sein.
+- **Stoff einer Lehrkraft** sehen nur die Kurse, denen sie ihn zuweist (oder alle, wenn du „für alle“ anhakst).
+- **Vorschläge:** Lehrkräfte ändern allgemeinen Stoff nicht direkt. Auf der Lernseite „Änderung vorschlagen“ öffnet den
+  Editor; „Als Vorschlag schicken“ geht an *Admin → Vorschläge freigeben* (Vergleich alt/neu, übernehmen oder ablehnen).
+- **Stoff hochladen** (*Admin → Stoff hochladen*): Fotos/PDFs hochladen, Fach, Stufe und optional „wofür“ (Prüfung)
+  wählen, „Mach daraus Stoff“. Die KI ordnet das Material in Themen (bestehende oder neue) und baut, was passt:
+  Zusammenfassung, Übungen, Lernkarten, Probetest. Du siehst alles zuerst als Entwurf; „Übernehmen“ macht es für die
+  Stufe sichtbar und hängt es an die Prüfung, „Verwerfen“ löscht es wieder.
+- Pro Kurs: **Abgaben** (Aufgabenblätter, optional mit Foto-/PDF-Abgabe), **Prüfungen**, Schülerliste, Einladen.
+- **Neues Schuljahr:** auf der Seite der Klasse (8a → 9a, alte Blätter archivieren) – die Stufe geht mit.
 
 ## Baukasten: Stoff im Browser bauen
 
@@ -371,7 +385,7 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   Quiz, Übungsaufgaben mit Lösung, Bild, Video, Datei. Editor mit Vorschau, Unterordner, Reihenfolge, frühere Fassungen.
 - **Mit KI:** „Seite bauen lassen“ aus dem Material (Stoff, Lernkarten, Übungen, Probetest oder eigener Auftrag) und
   „Mit KI ändern“ (Vorschlag ansehen, dann übernehmen). Modell und **Monatsbudget pro Lehrkraft** unter
-  *Admin → Einstellungen → KI*. Die KI liest PDF und Fotos direkt, Word/PowerPoint als Text.
+  *Admin → System → KI*. Die KI liest PDF und Fotos direkt, Word/PowerPoint als Text.
 - **Einreichungen:** Schüler laden unter *Mitschrift hochladen* Dateien für einen Kurs hoch; die Lehrkraft nimmt sie unter
   *Unterricht → Einreichungen* an (→ Material) oder lehnt sie ab, beide Seiten bekommen eine Mail.
 - Seiten aus dem Ordner `inhalte/` (siehe [NEUES-THEMA.md](NEUES-THEMA.md)) funktionieren weiter; zu solchen Themen kann
@@ -380,24 +394,31 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 
 ## Navigation, Schnellsuche, Tutor
 
-- **Leiste oben:** Heute · Kurse · Abgaben (mit Zahl der offenen Blätter) · Prüfungen ▾ · Fächer ▾ · Unterricht
-  (Lehrkräfte) · Admin · Mehr ▾ (Wünsche, Fragen, Mitschriften, Merkzettel, Tutor-Chats, Konto).
-- **Am Handy** (schmaler als 980 px): Leiste unten mit Heute · Kurse · Abgaben · Prüfungen · Mehr.
+- **Startseite = großer Tutor.** Darüber eine schmale Zeile mit den nächsten Fristen, Prüfungen und der neuesten Mitteilung.
+  Der Tutor kennt den ganzen eigenen Stoff und fragt nach, wenn nicht klar ist, welches Fach gemeint ist.
+- **Leiste oben – Schüler:** Tutor · Fächer · Abgaben · Prüfungen ▾ · 🔔 Postfach · Mehr ▾.
+  **Lehrkräfte:** Tutor · Meine Kurse · Stoff & Material · Postfach · (Admin) · Mehr ▾.
+- **Postfach:** alles, was einen betrifft, an einem Ort – Mitteilungen, geklärte Fragen, erledigte Wünsche, bald fällige
+  Abgaben (Schüler); offene Fragen, Wünsche, Einreichungen, Antworten auf Vorschläge (Lehrkräfte). Die Zahl an der Glocke
+  zählt, was seit dem letzten Besuch neu ist.
+- **Fach-Seite:** oben „Im Unterricht“ (vom Kurs), dann der Stoff der eigenen Stufe, unten „Wiederholen“; rechts Abgaben,
+  Prüfungen und die letzte Mitteilung des Fachs. Die Checkliste mit Lernplan steht jetzt auf der Seite der Prüfung.
+- **Am Handy** (schmaler als 980 px): Leiste unten mit denselben Zielen und „Mehr“.
 - **Schnellsuche:** `Strg+K` (Mac: `⌘K`) oder `/` – Seiten, Fächer, Themen, Prüfungen und Kurse finden und mit
   Enter öffnen; unten immer „Im ganzen Stoff suchen“.
 - **Tutor:** Fenster klein, breit oder Vollbild (wird gemerkt); Antworten mit Formatierung und Formeln (KaTeX).
 - **Wünsche und Fragen** gehen an die Lehrkraft des Kurses im jeweiligen Fach (Mail bei neuen Wünschen).
   Lehrkräfte: *Unterricht → Wünsche & Fragen* (mit Namen, beantworten, erledigen, geklärt). Schüler sehen nur
   Wünsche/Fragen ihrer Kurse und allgemeine, ohne Namen. Der Admin sieht alle.
-- **KI-Einstellungen** (*Admin → Einstellungen → KI*): Modell und Denk-Aufwand für Tutor, Seitenbau und
+- **KI-Einstellungen** (*Admin → System → KI*): Modell und Denk-Aufwand für Tutor, Seitenbau und
   Termin-Import, Antwortlänge, wie viel Stoff der Tutor mitliest, wie viel Gesprächsverlauf, Monatsbudget.
 
 ## Mehr fürs Lernen (Block 6)
 
-- **Lernplan:** Die Checkliste auf „Heute“ verteilt den offenen Stoff auf die Tage bis zur Prüfung (der letzte Tag
+- **Lernplan:** Die Checkliste auf der Seite der Prüfung verteilt den offenen Stoff auf die Tage bis zur Prüfung (der letzte Tag
   bleibt zum Wiederholen) und markiert, was heute dran ist.
 - **Mitteilungen pro Kurs:** Lehrkräfte schreiben auf der Kursseite eine kurze Nachricht an alle Schüler
-  („Morgen Taschenrechner mitnehmen“), auf Wunsch auch per Mail. Steht 3 Wochen auf „Heute“ und bei „Meine Kurse“.
+  („Morgen Taschenrechner mitnehmen“), auf Wunsch auch per Mail. Steht 3 Wochen im Postfach, auf der Fach-Seite und bei „Meine Kurse“.
 - **Kalender-Abo:** *Mein Konto → Kalender-Abo* erstellt einen geheimen Link (`webcal://…/api/kalender/<token>.ics`) für
   iPhone, Android/Google, Outlook: Prüfungen ganztägig mit Erinnerung am Vortag, Abgabefristen. Neu erstellen macht
   den alten Link ungültig.
@@ -436,7 +457,7 @@ Was nur der Server selbst weiß (Version, Festplatte, RAM, Backups), meldet `scr
   - Schüler: 1 Tag vor dem Ende einer Abgabefrist, wenn noch nicht genug abgehakt ist
   - Lehrkräfte: 14 und 7 Tage vor einer Prüfung, mit dem Stand des Stoffs („Stoff fehlt“ bzw. „bereit“)
   - Admin: 14 und 7 Tage vorher, wenn zu einer Prüfung noch Stoff oder Seiten fehlen
-- Ein- und ausschalten: *Admin → Einstellungen → E-Mail → Erinnerungen* (dort auch „Fällige jetzt verschicken“).
+- Ein- und ausschalten: *Admin → System → E-Mail → Erinnerungen* (dort auch „Fällige jetzt verschicken“).
   Jede Person kann sie unter *Mein Konto → Erinnerungen* abbestellen.
 - Ein Takt im Server (`instrumentation.ts` → `/api/zeitplan`) prüft alle 5 Minuten – auch wenn niemand die Seite benutzt.
 
@@ -477,7 +498,7 @@ GitHub braucht also **keinen** Zugang zu deinem Server.
 | Alles stoppen | `docker compose down` (Daten bleiben erhalten) |
 | Admin-Passwort vergessen | `bash scripts/create-admin.sh` mit deinem Benutzernamen, setzt ein neues Passwort |
 | Jemand hat das Passwort vergessen | Selbst über „Passwort vergessen?“ beim Login. Sonst Admin → Nutzer → „Passwort-Link mailen“ (oder „Passwort erzeugen“ und persönlich weitergeben). |
-| Einstellungen ändern (KI, E-Mail, Impressum …) | im Browser: Admin → Einstellungen |
+| Einstellungen ändern (KI, E-Mail, Impressum …) | im Browser: Admin → System |
 | Server-Updates | `sudo apt update && sudo apt upgrade -y`, ab und zu `sudo reboot` |
 | Mitschriften-Upload scheitert bei größeren Dateien („413“) | einmalig `sudo bash scripts/nginx-upload-groesse.sh` (nur bei nginx, das vor diesem Update eingerichtet wurde) |
 | Hochgeladene Mitschriften | Admin-Bereich → Mitschriften (herunterladen, „verarbeitet“ abhaken). Am Server liegen sie im Docker-Volume `mitschriften` |
@@ -591,7 +612,7 @@ Damit kannst du die Seite auf deinem eigenen Computer ausprobieren und ändern.
    DATABASE_URL=postgres://sacrelernen:devpass@localhost:5432/sacrelernen
    BETTER_AUTH_SECRET=irgendein-langer-text-nur-fuer-lokal-1234567890
    BETTER_AUTH_URL=http://localhost:3000
-   # KI-Key und E-Mail trägst du danach im Admin-Panel ein (Admin → Einstellungen)
+   # KI-Key und E-Mail trägst du danach im Admin-Panel ein (Admin → System → KI bzw. E-Mail)
    ```
 
 4. Tabellen anlegen und einen Admin erstellen. Die Skripte lesen `.env.local` nicht von selbst,

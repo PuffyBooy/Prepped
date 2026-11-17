@@ -13,6 +13,8 @@ import { auftragLesen, auftragStarten, auftragStatus, budgetStand, VORLAGEN, typ
 import { darfKurs } from "@/lib/kurse";
 import { darfMaterialVerwalten, linkAnlegen, materialAendern, materialLesen, materialLoeschen } from "@/lib/material";
 import { protokollieren } from "@/lib/protokoll";
+import { themaInfosLesen } from "@/lib/kurse";
+import { vorschlagAnlegen } from "@/lib/vorschlaege";
 import { lehrkraftPflicht, type AktuellerNutzer } from "@/lib/session";
 import {
   darfThemaBearbeiten,
@@ -176,6 +178,45 @@ export async function seiteSpeichernAktion(seiteId: number, daten: unknown, ki =
   neuLaden(s.themaId);
   revalidatePath(`/unterricht/stoff/seite/${seiteId}`);
   return { ok: true, text: "Gespeichert." };
+}
+
+/** Allgemeiner Stoff (gehört niemandem)? Dann dürfen Lehrkräfte Änderungen nur vorschlagen. */
+async function istAllgemein(themaId: string) {
+  return !(await themaInfosLesen()).get(themaId)?.besitzerId;
+}
+
+/** Lehrkraft schickt eine neue Fassung einer allgemeinen Seite als Vorschlag – gilt erst nach Freigabe durch den Admin. */
+export async function vorschlagSchickenAktion(seiteId: number, daten: unknown, notiz: string): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const ich = await lehrkraftPflicht();
+  const s = Number.isInteger(seiteId) && seiteId > 0 ? await seiteLesen(seiteId) : null;
+  if (!s || !(await istAllgemein(s.themaId))) return { ok: false, text: "Vorschläge gehen nur für den allgemeinen Stoff." };
+  const g = seiteSchema.safeParse(daten);
+  if (!g.success) return { ok: false, text: `Schicken geht nicht: ${g.error.issues[0].path.join(".")} – ${g.error.issues[0].message}` };
+  for (const b of g.data.bloecke) {
+    if (b.typ !== "link" || !b.url.trim()) continue;
+    const l = webLinkLesen(b.url);
+    if (!l) return { ok: false, text: `Der Link „${b.url.slice(0, 60)}“ ist keine gültige Adresse (https://…).` };
+    b.url = l.url;
+  }
+  await vorschlagAnlegen(ich, { themaId: s.themaId, seiteId, text: notiz, bloecke: g.data.bloecke });
+  await protokollieren("info", "stoff", `Vorschlag zu „${s.titel}“ (${s.themaId})`, wer(ich));
+  revalidatePath("/admin", "layout");
+  return { ok: true, text: "Geschickt. Sobald der Admin freigibt, gilt es für alle." };
+}
+
+/** Nur ein Hinweis (z. B. Fehler auf einer Seite aus einer Datei, die man nicht im Baukasten ändern kann) */
+export async function vorschlagHinweisAktion(themaId: string, text: string): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const ich = await lehrkraftPflicht();
+  if (!THEMA_ID.test(themaId) || !(await istAllgemein(themaId))) return { ok: false, text: "Vorschläge gehen nur für den allgemeinen Stoff." };
+  if (text.trim().length < 3) return { ok: false, text: "Bitte kurz schreiben, was geändert werden soll." };
+  await vorschlagAnlegen(ich, { themaId, text });
+  await protokollieren("info", "stoff", `Hinweis zu ${themaId}`, wer(ich));
+  revalidatePath("/admin", "layout");
+  return { ok: true, text: "Geschickt – danke!" };
 }
 
 export async function seiteSichtbarAktion(seiteId: number, sichtbar: boolean): Promise<Ergebnis> {

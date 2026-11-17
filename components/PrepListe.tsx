@@ -17,7 +17,8 @@ type Props = {
  * Die Checkliste für die nächste Prüfung: jeder Bereich der Prüfungsthemen ist ein Punkt zum Abhaken.
  * Was abgehakt ist, bleibt NUR im Browser (localStorage) – am Server wird kein Lernfortschritt gespeichert.
  */
-export default function PrepListe({ pruefungId, titel, datumText, punkte, tage }: Props) {
+export default function PrepListe({ pruefungId, titel, datumText, punkte, tage, eingebettet = false }: Props & { eingebettet?: boolean }) {
+  const Titel = eingebettet ? "h2" : "h1";
   const schluessel = `prepped-liste-${pruefungId}`;
   const [erledigt, setErledigt] = useState<Set<string>>(new Set());
 
@@ -59,7 +60,7 @@ export default function PrepListe({ pruefungId, titel, datumText, punkte, tage }
 
   return (
     <section className="prep-stapel">
-      <h1 className="prep-titel">
+      <Titel className="prep-titel">
         {offen === 0 ? (
           <>
             Alles abgehakt.
@@ -73,7 +74,7 @@ export default function PrepListe({ pruefungId, titel, datumText, punkte, tage }
             dann bist du prepped.
           </>
         )}
-      </h1>
+      </Titel>
 
       {tage !== undefined && offen > 0 && (
         <p className="lernplan" role="note">

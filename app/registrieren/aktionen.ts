@@ -88,7 +88,7 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
     einl = await nutzungReservieren(token);
     if (!einl) return { fehler: "Dieser Einladungslink ist nicht mehr gültig. Bitte frag nach einem neuen.", ...zurueck };
   } else {
-    // Gültig ist ein Zugangscode (bringt Rolle und/oder Klasse), der allgemeine Code (Admin → Einstellungen)
+    // Gültig ist ein Zugangscode (bringt Rolle und/oder Klasse), der allgemeine Code (Admin → Einladungen & Codes)
     // oder der Code einer Klasse (dann gleich beitreten).
     einl = await nutzungReservieren(d.klassenCode, true);
     perCode = Boolean(einl);

@@ -153,3 +153,18 @@ die Vorschläge gelten:
   Links die Gespräche nach Tagen gruppiert, „Neues Gespräch“, Fach-Auswahl. Auf den Lernseiten bleibt der Tutor zur Seite.
 - Klassen gibt es nur einmal: „8A“, „8 a“ und „8a“ sind dieselbe Klasse. Wer sie nochmal anlegt, kommt als Lehrkraft dazu;
   Umbenennen und Schuljahreswechsel auf einen schon vergebenen Namen werden abgelehnt.
+
+## Block 13 – Neue Ordnung: Stufen, Admin-Menü, Tutor als Start ✅ (gebaut)
+Entwurf: Design-Artefakt „Prepped – Ideen zum Aufräumen“ (Reihe „Neuer Plan“). Entscheidungen des Projektinhabers:
+- **Allgemeiner Stoff pro Fach und Stufe**, gehört niemandem. Klassen haben eine Stufe (aus dem Namen, änderbar).
+  Schüler sehen ihre Stufe und die früheren (zum Wiederholen) – ohne dass ein Kurs angelegt werden muss.
+- **Kurs mit Lehrkraft** nur für Abgaben, Prüfungen, eigenen Stoff. Die Lehrkraft markiert „Im Unterricht“, optional mit
+  Prüfung; „Wie Mathe 8b übernehmen“ für Parallelklassen, die nicht gleich weit sind.
+- Lehrkräfte ändern allgemeinen Stoff nur per **Vorschlag**, der Admin gibt frei.
+- **Stoff hochladen** (Admin): die KI ordnet das Material in Themen und baut, was sie für passend hält (Zusammenfassung,
+  Übungen, Lernkarten, Probetest); „wofür“ verknüpft mit einer Prüfung; Entwurf → Übernehmen.
+- **Startseite = großer Tutor** mit einer Zeile Fristen/Prüfungen; Checkliste/Lernplan auf der Prüfungsseite.
+- **Leiste:** Schüler Tutor · Fächer · Abgaben · Prüfungen (+ Glocke); Lehrkräfte Tutor · Meine Kurse · Stoff & Material · Postfach.
+- **Postfach** statt Mitteilungen, Fragen, Wünsche, Einreichungen auf eigenen Seiten (die Seiten gibt es weiterhin).
+- **Admin-Menü** komplett neu: Seitenleiste mit Überblick / Stoff / Schule / System, jede Seite bleibt im Admin
+  (Klassen & Kurse jetzt im Admin, Einstellungen aufgeteilt in E-Mail, KI, Impressum; Klassen-Code bei Einladungen).

@@ -112,7 +112,7 @@ export async function demoAnlegen(): Promise<DemoZugang | null> {
       { id: randomUUID(), accountId: schuelerId, providerId: "credential", userId: schuelerId, password: hash },
     ]);
 
-    const [k] = await tx.insert(klasse).values({ name: "7b", schuljahr: "Demo", code: `${neuerCode()}`, demoWelt: welt }).returning({ id: klasse.id });
+    const [k] = await tx.insert(klasse).values({ name: "7b", schuljahr: "Demo", stufe: 7, code: `${neuerCode()}`, demoWelt: welt }).returning({ id: klasse.id });
     await tx.insert(klassenMitglied).values([
       { klasseId: k.id, userId: lehrerId, rolle: "lehrkraft" },
       { klasseId: k.id, userId: schuelerId, rolle: "schueler" },

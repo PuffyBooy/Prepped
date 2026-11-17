@@ -13,6 +13,8 @@ import {
   kursPruefungSpeichern,
   mitteilungEntfernen,
   mitteilungSchicken,
+  stoffPruefungAktion,
+  stoffUebernehmenAktion,
   stoffZuweisenAktion,
   type Ergebnis,
 } from "./kurs-aktionen";
@@ -139,6 +141,98 @@ export function StoffZuweisen({ kursId, eintraege }: { kursId: number; eintraege
             ))}
         </fieldset>
       ))}
+      <Meldung e={e} />
+    </div>
+  );
+}
+
+export type DranEintrag = StoffEintrag & { stufe: number | null; pruefungId: number | null; anderswo: string[] };
+
+/**
+ * „Was ist gerade dran?“ – der Stoff im Fach des Kurses. Häkchen = steht bei den Schülern oben unter „Im Unterricht“
+ * (allgemeiner Stoff ist für die Stufe ohnehin sichtbar; eigener Stoff nur so). Optional einer Prüfung zuordnen.
+ */
+export function StoffDran({
+  kursId,
+  eintraege,
+  pruefungen,
+  andereKurse,
+}: {
+  kursId: number;
+  eintraege: DranEintrag[];
+  pruefungen: { id: number; titel: string; datum: string }[];
+  andereKurse: { id: number; anzeige: string }[];
+}) {
+  const router = useRouter();
+  const [laeuft, starten] = useTransition();
+  const [e, setE] = useState<Ergebnis | null>(null);
+  const los = (f: () => Promise<Ergebnis>) =>
+    starten(async () => {
+      const r = await f();
+      setE(r.ok ? null : r);
+      router.refresh();
+    });
+  return (
+    <div className="stapel" style={{ gap: 6 }}>
+      {andereKurse.length > 0 && (
+        <div className="reihe" style={{ gap: 8 }}>
+          {andereKurse.map((k) => (
+            <button
+              key={k.id}
+              type="button"
+              className="knopf geist klein"
+              disabled={laeuft}
+              onClick={() => window.confirm(`Den Stoff wie in ${k.anzeige} anhaken?`) && los(() => stoffUebernehmenAktion(kursId, k.id))}
+            >
+              Wie {k.anzeige} übernehmen
+            </button>
+          ))}
+        </div>
+      )}
+      <ul className="dran-liste">
+        {eintraege.map((x) => (
+          <li key={x.id} className={x.zugewiesen ? "an" : undefined}>
+            <label className="haken" title={x.erlaubt ? undefined : "Gehört einer anderen Lehrkraft"} style={x.erlaubt ? undefined : { opacity: 0.5 }}>
+              <input
+                type="checkbox"
+                checked={x.zugewiesen}
+                disabled={!x.erlaubt || laeuft}
+                onChange={(ev) => {
+                  const wert = ev.target.checked;
+                  los(() => stoffZuweisenAktion(kursId, x.id, wert));
+                }}
+              />
+              <span>
+                <b>{x.titel}</b>
+                <span className="leise klein">
+                  {x.besitzer ? ` · ${x.besitzer}` : x.stufe ? ` · ${x.stufe}. Stufe` : " · allgemein"}
+                  {x.anderswo.length > 0 && ` · in ${x.anderswo.join(", ")} schon dran`}
+                </span>
+              </span>
+            </label>
+            {x.zugewiesen && pruefungen.length > 0 && (
+              <select
+                className="eingabe"
+                style={{ width: "auto", padding: "5px 8px" }}
+                aria-label={`Prüfung für ${x.titel}`}
+                value={x.pruefungId ?? ""}
+                disabled={laeuft}
+                onChange={(ev) => {
+                  const v = ev.target.value ? Number(ev.target.value) : null;
+                  los(() => stoffPruefungAktion(kursId, x.id, v));
+                }}
+              >
+                <option value="">keine Prüfung</option>
+                {pruefungen.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    für {p.titel} ({p.datum})
+                  </option>
+                ))}
+              </select>
+            )}
+          </li>
+        ))}
+      </ul>
       <Meldung e={e} />
     </div>
   );
@@ -317,7 +411,7 @@ export function KursEinstellungen({
   );
 }
 
-/** Mitteilungen an alle Schüler des Kurses (stehen auf „Heute“, auf Wunsch auch per Mail) */
+/** Mitteilungen an alle Schüler des Kurses (stehen im Postfach und auf der Fach-Seite, auf Wunsch auch per Mail) */
 export function KursMitteilungen({ kursId, liste }: { kursId: number; liste: { id: number; text: string; von: string; perMail: boolean; zeit: string }[] }) {
   const [erg, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(mitteilungSchicken, null);
   const [loeschen, starten] = useTransition();

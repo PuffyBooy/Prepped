@@ -249,7 +249,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         // Tutor-Seite: erst wenn die Antwort fertig ist, das neue Gespräch in Adresse und Liste links zeigen
         if (neuesGespraechAngelegt) {
           zustandRef.current = { ...zustandRef.current, chatId: neueId };
-          window.history.replaceState(null, "", `/tutor?chat=${neueId}`);
+          window.history.replaceState(null, "", `/?chat=${neueId}`);
           router.refresh();
         }
       } catch (err) {
@@ -279,7 +279,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
 
   function neuesGespraech() {
     abbruchRef.current?.abort();
-    if (seite) window.history.replaceState(null, "", `/tutor${bereichId === "allgemein/alle" ? "" : `?fach=${bereichId.split("/")[1]}`}`);
+    if (seite) window.history.replaceState(null, "", `/${bereichId === "allgemein/alle" ? "" : `?fach=${bereichId.split("/")[1]}`}`);
     setVerlauf([]);
     setChatId(null);
     setFehler(null);

@@ -8,6 +8,7 @@ import EmailFormular from "@/app/konto/EmailFormular";
 import NameFormular from "@/app/konto/NameFormular";
 import Fusszeile from "@/components/Fusszeile";
 import Kopfzeile from "@/components/Kopfzeile";
+import { postfachNeu } from "@/lib/postfach";
 import { faecherLesen } from "@/lib/inhalte";
 import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import Hinweisleisten from "@/components/Hinweisleisten";
@@ -59,12 +60,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const banner = await bannerLesen();
   const demoBis = nutzer?.demo ? (await demoWeltLesen(nutzer.demo))?.bis : null;
   const demoInfo = nutzer?.demo && demoBis ? { lehrkraft: nutzer.rolle !== "mitglied", minuten: restMinuten(demoBis) } : null;
-  const [offeneAbgaben, befehle] = nutzer
+  const [offeneAbgaben, befehle, postfachZahl] = nutzer
     ? await Promise.all([
         nutzer.rolle === "mitglied" ? offeneBlaetterAnzahl(nutzer.id) : Promise.resolve(0),
         befehleLesen(nutzer, faecher, alleKommend.slice(0, 20), new Map(faecher.map((f) => [f.slug, f.name]))),
+        postfachNeu(nutzer),
       ])
-    : [0, []];
+    : [0, [], 0];
 
   return (
     <html lang="de" data-theme={dataTheme} className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}>
@@ -86,6 +88,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             }))}
             farbmodus={dataTheme ?? "auto"}
             offeneAbgaben={offeneAbgaben}
+            postfachNeu={postfachZahl}
             befehle={befehle}
           />
         )}

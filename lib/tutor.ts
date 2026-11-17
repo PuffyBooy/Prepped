@@ -9,7 +9,7 @@ import { entschluesseln, verschluesseln } from "@/lib/geheim";
 import { heuteInWien } from "@/lib/zeit";
 
 /**
- * Einstellungen für den KI-Tutor – im Admin-Panel (Admin → Einstellungen → KI). Der API-Key liegt verschlüsselt
+ * Einstellungen für den KI-Tutor – im Admin-Panel (Admin → System → KI). Der API-Key liegt verschlüsselt
  * in der Datenbank. Werte aus der .env gelten nur noch als Ersatz für ältere Installationen.
  */
 export const KI_MODELLE = [

@@ -37,7 +37,8 @@ export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { t
       { titel: "Admin-Übersicht", href: "/admin", symbol: "⚙️" },
       { titel: "System", unter: "Zustand, Funktionstest, Backups, KI-Kosten", href: "/admin/system", symbol: "🩺" },
       { titel: "Nutzer", unter: "Admin", href: "/admin/nutzer", symbol: "👥" },
-      { titel: "Einstellungen", unter: "E-Mail, KI, Registrierung", href: "/admin/einstellungen", symbol: "🔧" },
+      { titel: "E-Mail-Einstellungen", unter: "Admin → System", href: "/admin/email", symbol: "✉️" },
+      { titel: "KI-Einstellungen", unter: "Schlüssel, Modelle, Budget", href: "/admin/ki", symbol: "🤖" },
       { titel: "Stoff zuordnen", unter: "Admin", href: "/admin/stoff", symbol: "🗂️" },
       { titel: "Protokoll", unter: "Admin", href: "/admin/protokoll", symbol: "📜" },
     );

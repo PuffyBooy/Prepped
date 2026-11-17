@@ -9,7 +9,7 @@ type Props = { themaId: string | null; accept: string; typenText: string; maxDat
 type Stand = { name: string; prozent: number; fehler?: string; fertig?: boolean };
 
 /** Ein Upload per PUT mit Fortschritt (XMLHttpRequest, damit man den Balken sieht) */
-function hochladen(datei: File, url: string, fortschritt: (p: number) => void): Promise<{ ok: boolean; text: string }> {
+export function hochladen(datei: File, url: string, fortschritt: (p: number) => void): Promise<{ ok: boolean; text: string; id?: number }> {
   return new Promise((fertig) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);

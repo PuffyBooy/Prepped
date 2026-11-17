@@ -140,6 +140,63 @@ export async function stoffZuweisenAktion(kursId: number, themaId: string, an: b
   }
 }
 
+/** Ein Thema einer (kommenden) Prüfung des Kurses zuordnen – oder keiner. Die Schüler sehen dann „für 1. Schularbeit“. */
+export async function stoffPruefungAktion(kursId: number, themaId: string, pruefungId: number | null): Promise<Ergebnis> {
+  try {
+    const ich = await kursPruefen(kursId);
+    const [fach, slug] = themaId.split("/");
+    const k = await kursLesen(kursId);
+    if (!k || k.fach !== fach || !slug) return { ok: false, text: "Nur Stoff aus dem Fach des Kurses." };
+    const heute = new Date().toISOString().slice(0, 10);
+    const liste = (await db.select().from(pruefung).where(eq(pruefung.kursId, kursId))).filter((p) => p.datum >= heute);
+    if (pruefungId && !liste.some((p) => p.id === pruefungId)) return { ok: false, text: "Diese Prüfung gibt es nicht (mehr)." };
+    if (pruefungId) await themaZuweisen(kursId, themaId, true);
+    for (const p of liste) {
+      const hat = p.themen.includes(slug);
+      const soll = p.id === pruefungId;
+      if (hat !== soll) await db.update(pruefung).set({ themen: soll ? [...p.themen, slug] : p.themen.filter((t) => t !== slug) }).where(eq(pruefung.id, p.id));
+    }
+    await protokollieren("info", "stoff", `${themaId} in Kurs ${k.anzeige}: ${pruefungId ? `für Prüfung #${pruefungId}` : "keine Prüfung"}`, wer(ich));
+    revalidatePath(`/unterricht/kurs/${kursId}`);
+    revalidatePath("/", "layout");
+    return { ok: true, text: "Gespeichert." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
+/** „Wie Mathe 8b“: die Zuweisungen im Fach aus einem anderen eigenen Kurs übernehmen. */
+export async function stoffUebernehmenAktion(kursId: number, vonKursId: number): Promise<Ergebnis> {
+  try {
+    const ich = await kursPruefen(kursId);
+    await kursPruefen(vonKursId);
+    const [ziel, quelle] = await Promise.all([kursLesen(kursId), kursLesen(vonKursId)]);
+    if (!ziel || !quelle || ziel.fach !== quelle.fach) return { ok: false, text: "Nur Kurse im gleichen Fach." };
+    const imFach = (t: string) => t.startsWith(`${ziel.fach}/`);
+    const soll = new Set(quelle.themen.filter(imFach));
+    const infos = await themaInfosLesen();
+    let geaendert = 0;
+    for (const t of soll) {
+      if (!ziel.themen.includes(t) && darfThemaZuweisen(ich, infos.get(t))) {
+        await themaZuweisen(kursId, t, true);
+        geaendert++;
+      }
+    }
+    for (const t of ziel.themen.filter(imFach)) {
+      if (!soll.has(t)) {
+        await themaZuweisen(kursId, t, false);
+        geaendert++;
+      }
+    }
+    await protokollieren("info", "stoff", `Kurs ${ziel.anzeige}: Stoff wie ${quelle.anzeige} (${geaendert} Änderungen)`, wer(ich));
+    revalidatePath(`/unterricht/kurs/${kursId}`);
+    revalidatePath("/", "layout");
+    return { ok: true, text: geaendert ? `Übernommen (${geaendert} ${geaendert === 1 ? "Änderung" : "Änderungen"}).` : "War schon gleich." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
 const pruefungKursSchema = z.object({
   art: z.enum(ARTEN),
   titel: z.string().trim().min(1, "Bitte einen Titel eingeben.").max(80, "Titel: höchstens 80 Zeichen."),

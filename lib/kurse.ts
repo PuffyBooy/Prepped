@@ -155,28 +155,29 @@ export async function kursSchueler(kursId: number) {
 
 /* ---------------------------- Stoff (Themen) ---------------------------- */
 
-export type ThemaInfo = { themaId: string; besitzerId: string | null; fuerAlle: boolean };
+export type ThemaInfo = { themaId: string; besitzerId: string | null; fuerAlle: boolean; stufe: number | null; wofuer: string };
 
 export async function themaInfosLesen(): Promise<Map<string, ThemaInfo>> {
   const z = await db.select().from(themaInfo);
-  return new Map(z.map((x) => [x.themaId, { themaId: x.themaId, besitzerId: x.besitzerId, fuerAlle: x.fuerAlle }]));
+  return new Map(z.map((x) => [x.themaId, { themaId: x.themaId, besitzerId: x.besitzerId, fuerAlle: x.fuerAlle, stufe: x.stufe, wofuer: x.wofuer }]));
 }
 
-export async function themaInfoSetzen(themaId: string, d: { besitzerId?: string | null; fuerAlle?: boolean }) {
+export async function themaInfoSetzen(themaId: string, d: { besitzerId?: string | null; fuerAlle?: boolean; stufe?: number | null; wofuer?: string }) {
+  const set = Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined));
   await db
     .insert(themaInfo)
-    .values({ themaId, besitzerId: d.besitzerId ?? null, fuerAlle: d.fuerAlle ?? false })
-    .onConflictDoUpdate({
-      target: themaInfo.themaId,
-      set: { ...(d.besitzerId !== undefined ? { besitzerId: d.besitzerId } : {}), ...(d.fuerAlle !== undefined ? { fuerAlle: d.fuerAlle } : {}), aktualisiertAm: new Date() },
-    });
+    .values({ themaId, besitzerId: d.besitzerId ?? null, fuerAlle: d.fuerAlle ?? false, stufe: d.stufe ?? null, wofuer: d.wofuer ?? "" })
+    .onConflictDoUpdate({ target: themaInfo.themaId, set: { ...set, aktualisiertAm: new Date() } });
 }
 
-/** Darf diese Person ein Thema einem Kurs zuweisen? Admin immer; Lehrkräfte ihren eigenen und „für alle“ freigegebenen Stoff. */
+/**
+ * Darf diese Person ein Thema einem Kurs zuweisen? Admin immer; Lehrkräfte den allgemeinen Stoff (gehört niemandem),
+ * ihren eigenen und „für alle“ freigegebenen.
+ */
 export function darfThemaZuweisen(nutzer: AktuellerNutzer, info: ThemaInfo | undefined) {
   if (nutzer.rolle === "admin") return true;
   if (nutzer.rolle !== "lehrkraft") return false;
-  return Boolean(info && (info.besitzerId === nutzer.id || info.fuerAlle));
+  return !info?.besitzerId || info.besitzerId === nutzer.id || info.fuerAlle;
 }
 
 export async function themaZuweisen(kursId: number, themaId: string, an: boolean) {

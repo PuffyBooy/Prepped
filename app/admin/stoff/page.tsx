@@ -1,9 +1,12 @@
 import { BesitzerWahl, FuerAlle } from "./StoffZeile";
+import StufeWahl from "../StufeWahl";
 import { faecherLesen } from "@/lib/inhalte";
 import { kurseDerLehrkraft, lehrkraefteLesen, themaInfosLesen, themenZuweisungen } from "@/lib/kurse";
 import { adminPflicht } from "@/lib/session";
 
-/** Wem gehört welcher Stoff, welchen Kursen ist er zugewiesen, darf ihn jeder sehen? */
+export const metadata = { title: "Zuordnung & Stufen" };
+
+/** Für welche Stufe ist der allgemeine Stoff, wem gehört Stoff von Lehrkräften, wo ist er im Unterricht? */
 export default async function StoffSeite() {
   const ich = await adminPflicht();
   const faecher = await faecherLesen({ auchUnsichtbare: true });
@@ -14,13 +17,15 @@ export default async function StoffSeite() {
 
   return (
     <div className="stapel">
-      <section className="panel stapel" style={{ gap: 6 }}>
-        <h2>Stoff zuordnen</h2>
-        <p className="leise">
-          Jeder Stoff gehört einer Lehrkraft. Die weist ihn dann auf der Seite ihres Kurses den Kursen zu (z. B. Mathematik 8a). Schüler sehen nur
-          den Stoff ihrer Kurse, Stoff „für alle“ und Stoff, der noch niemandem gehört und keinem Kurs zugewiesen ist (so wie bisher).
+      <div className="leise stapel" style={{ gap: 6 }}>
+        <p>
+          <b>Allgemeiner Stoff</b> gehört niemandem. Mit einer <b>Stufe</b> sehen ihn alle Klassen dieser Stufe und die späteren Stufen (zum
+          Wiederholen); ohne Stufe sieht ihn jeder. Lehrkräfte markieren ihn in ihren Kursen als „Im Unterricht“ und schlagen Änderungen vor.
         </p>
-      </section>
+        <p>
+          <b>Stoff einer Lehrkraft</b> sehen nur die Kurse, denen sie ihn zuweist – oder alle, wenn du „für alle“ anhakst.
+        </p>
+      </div>
       {faecher.map((f) => (
         <section key={f.slug} className="panel">
           <div className="reihe" style={{ justifyContent: "space-between" }}>
@@ -28,7 +33,15 @@ export default async function StoffSeite() {
               {f.symbol ? `${f.symbol} ` : ""}
               {f.name}
             </h2>
-            <BesitzerWahl themaIds={f.themen.map((t) => t.id)} wert="" lehrkraefte={lk} label={`Ganzes Fach ${f.name} zuordnen`} />
+            <div className="reihe" style={{ gap: 8 }}>
+              <StufeWahl
+                themaIds={f.themen.filter((t) => !infos.get(t.id)?.besitzerId).map((t) => t.id)}
+                wert={null}
+                label={`Stufe für den ganzen allgemeinen Stoff in ${f.name}`}
+                leer="– ganzes Fach: Stufe –"
+              />
+              <BesitzerWahl themaIds={f.themen.map((t) => t.id)} wert="" lehrkraefte={lk} label={`Ganzes Fach ${f.name} zuordnen`} />
+            </div>
           </div>
           <div className="tabelle-wrap">
             <table>
@@ -36,21 +49,23 @@ export default async function StoffSeite() {
                 <tr>
                   <th>Thema</th>
                   <th>Gehört</th>
-                  <th>Kurse</th>
-                  <th>Sichtbar</th>
+                  <th>Stufe</th>
+                  <th>Im Unterricht bei</th>
+                  <th>Für alle</th>
                 </tr>
               </thead>
               <tbody>
                 {f.themen.map((t) => {
                   const info = infos.get(t.id);
                   const ks = zuweisungen.get(t.id) ?? [];
-                  const offen = !info?.besitzerId && ks.length === 0;
+                  const allgemein = !info?.besitzerId;
                   return (
                     <tr key={t.id}>
                       <td>{t.titel}</td>
                       <td>
                         <BesitzerWahl themaIds={[t.id]} wert={info?.besitzerId ?? ""} lehrkraefte={lk} label={`Lehrkraft für ${t.titel}`} />
                       </td>
+                      <td>{allgemein ? <StufeWahl themaIds={[t.id]} wert={info?.stufe ?? null} label={`Stufe für ${t.titel}`} leer="alle" /> : <span className="leise klein">–</span>}</td>
                       <td className="klein">
                         {ks.length === 0 ? (
                           <span className="leise">–</span>
@@ -63,7 +78,7 @@ export default async function StoffSeite() {
                         )}
                       </td>
                       <td>
-                        {offen ? <span className="leise klein">alle (nicht zugeordnet)</span> : <FuerAlle themaId={t.id} wert={info?.fuerAlle ?? false} />}
+                        {allgemein ? <span className="leise klein">allgemein</span> : <FuerAlle themaId={t.id} wert={info?.fuerAlle ?? false} />}
                       </td>
                     </tr>
                   );

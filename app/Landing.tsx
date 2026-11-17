@@ -5,7 +5,7 @@ import FarbmodusWahl from "@/components/FarbmodusWahl";
 import Logo from "@/components/Logo";
 
 /**
- * Öffentliche Startseite (ohne Login). Eingeloggte sehen stattdessen „Heute“ (app/page.tsx).
+ * Öffentliche Startseite (ohne Login). Eingeloggte sehen stattdessen den großen Tutor (app/page.tsx).
  * Animationen: reines CSS (app/landing.css), beim Scrollen über animation-timeline – ohne JavaScript.
  */
 

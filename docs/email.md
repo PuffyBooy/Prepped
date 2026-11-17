@@ -1,6 +1,6 @@
 # E-Mail einrichten
 
-Alles im Browser: **Admin → Einstellungen → E-Mail**. Nichts in der `.env`, kein Zugriff auf den Server nötig.
+Alles im Browser: **Admin → System → E-Mail**. Nichts in der `.env`, kein Zugriff auf den Server nötig.
 
 Prepped verschickt über ein ganz normales Postfach, z. B. deine eigene Adresse bei World4You.
 
@@ -8,7 +8,7 @@ Prepped verschickt über ein ganz normales Postfach, z. B. deine eigene Adresse 
 
 1. In den E-Mail-Einstellungen deines Anbieters nachsehen, wie der **Postausgangsserver (SMTP)** heißt.
    Bei World4You normalerweise `smtp.world4you.com`, Port **587** mit STARTTLS (oder 465 mit SSL/TLS).
-2. *Admin → Einstellungen → E-Mail → Zugang zum Postfach* ausfüllen:
+2. *Admin → System → E-Mail → Zugang zum Postfach* ausfüllen:
    - **E-Mail-Versand eingeschaltet** anhaken
    - Postausgangsserver, Verschlüsselung, Port
    - Benutzername (meist die volle Adresse) und Passwort des Postfachs
@@ -35,7 +35,7 @@ Leeres Passwortfeld beim Speichern = das gespeicherte bleibt.
 | Benachrichtigungen | dich | neue Registrierung, Schul-Anfrage, Einladung angenommen (einstellbar: Wünsche, Mitschriften) |
 
 Mails gehen über eine **Warteschlange**: gleich nach der Aktion verschickt; klappt es nicht, wird es nach 5, 10, 20 und
-40 Minuten nochmal versucht. Fehlgeschlagene Mails stehen unter *Einstellungen → E-Mail → Zuletzt verschickt*
+40 Minuten nochmal versucht. Fehlgeschlagene Mails stehen unter *Admin → System → E-Mail → Zuletzt verschickt*
 (mit „Nochmal“) und im *Protokoll*.
 
 ## Damit die Mails nicht im Spam landen
