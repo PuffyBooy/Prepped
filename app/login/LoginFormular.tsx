@@ -3,11 +3,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { useBotSchutz } from "@/lib/browser/botschutz";
 
 export default function LoginFormular({ meldung }: { meldung?: string }) {
   const router = useRouter();
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(false);
+  const botLoesung = useBotSchutz();
 
   async function absenden(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -16,11 +18,17 @@ export default function LoginFormular({ meldung }: { meldung?: string }) {
     setLaedt(true);
     const wer = String(daten.get("benutzername") ?? "").trim().toLowerCase();
     const password = String(daten.get("passwort") ?? "");
+    // Bot-Schutz: gelöste Aufgabe mitschicken – Better Auth prüft sie am Server, bevor das Passwort geprüft wird (lib/auth.ts)
+    const b = await botLoesung().catch(() => null);
+    const fetchOptions = { headers: { "x-bot-aufgabe": b?.aufgabe ?? "", "x-bot-loesung": b?.loesung ?? "" } };
     // mit @ = E-Mail-Adresse, sonst Benutzername
-    const { error } = wer.includes("@") ? await authClient.signIn.email({ email: wer, password }) : await authClient.signIn.username({ username: wer, password });
+    const { error } = wer.includes("@")
+      ? await authClient.signIn.email({ email: wer, password, fetchOptions })
+      : await authClient.signIn.username({ username: wer, password, fetchOptions });
     setLaedt(false);
     if (error) {
-      if (error.status === 429) setFehler(error.message || "Zu viele Versuche. Bitte warte ein paar Minuten.");
+      if (error.code === "BOT_SCHUTZ") setFehler(error.message ?? "Die Sicherheitsprüfung hat nicht geklappt. Bitte nochmal.");
+      else if (error.status === 429) setFehler(error.message || "Zu viele Versuche. Bitte warte ein paar Minuten.");
       else if (error.status === 403) setFehler(error.message || "Dein Account ist gesperrt.");
       else setFehler("Benutzername/E-Mail oder Passwort stimmt nicht.");
       return;

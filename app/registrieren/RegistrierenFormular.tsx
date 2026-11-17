@@ -1,14 +1,26 @@
 "use client";
 import { useActionState } from "react";
 import { registrieren, type RegistrierenStatus } from "./aktionen";
+import { useBotSchutz } from "@/lib/browser/botschutz";
 
 /** Mit `einladung` (Token aus dem Einladungslink) entfällt das Feld für den Klassen-Code. */
 export default function RegistrierenFormular({ einladung }: { einladung?: string } = {}) {
-  const [status, aktion, laeuft] = useActionState<RegistrierenStatus, FormData>(registrieren, {});
+  const botLoesung = useBotSchutz();
+  // vor dem Absenden die Bot-Schutz-Aufgabe lösen (meist schon fertig) und mitschicken – geprüft wird am Server
+  const [status, aktion, laeuft] = useActionState<RegistrierenStatus, FormData>(async (vorher, daten) => {
+    const b = await botLoesung().catch(() => null);
+    if (b) {
+      daten.set("bot_aufgabe", b.aufgabe);
+      daten.set("bot_loesung", b.loesung);
+    }
+    return registrieren(vorher, daten);
+  }, {});
 
   return (
     <form className="panel" action={aktion}>
       {einladung && <input type="hidden" name="einladung" value={einladung} />}
+      {/* Honigtopf: für Menschen unsichtbar – Bots füllen es aus (lib/botschutz.ts) */}
+      <input name="webseite" tabIndex={-1} autoComplete="off" aria-hidden="true" className="honigtopf" />
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="vorname">Vorname</label>

@@ -15,6 +15,7 @@ import { klassenCodeLesen } from "@/lib/einstellungen";
 import { EINLADUNG_ROLLEN, type Einladung, einladungAnwenden, type EinladungRolle, nutzungReservieren, nutzungZurueckgeben } from "@/lib/einladungen";
 import { klasseZuCode } from "@/lib/klassen";
 import { ipAusHeadern, bremse } from "@/lib/versuchsbremse";
+import { botPruefenFormular } from "@/lib/botschutz";
 
 export type RegistrierenStatus = { fehler?: string; benutzername?: string; email?: string; vorname?: string; nachname?: string };
 
@@ -51,6 +52,9 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
   const benutzernameRoh = String(formular.get("benutzername") ?? "");
   const token = String(formular.get("einladung") ?? "").trim();
 
+  // Bot-Schutz: am Server, bevor irgendetwas verarbeitet wird
+  const bot = botPruefenFormular(formular);
+  if (bot) return { fehler: bot, benutzername: benutzernameRoh };
   if (bremse("registrieren", ipAusHeadern(h))) {
     return { fehler: "Zu viele Versuche. Bitte warte 15 Minuten.", benutzername: benutzernameRoh };
   }

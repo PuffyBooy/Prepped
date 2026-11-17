@@ -1464,3 +1464,5 @@ button.kopf-suche { font: inherit; cursor: pointer; }
   .admin-leiste-klein .admin-leiste { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
 @keyframes einblenden-hg { from { opacity: 0; } to { opacity: 1; } }
+/* Bot-Schutz: Feld für Bots, für Menschen unsichtbar (nicht display:none – manche Bots überspringen das) */
+.honigtopf { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

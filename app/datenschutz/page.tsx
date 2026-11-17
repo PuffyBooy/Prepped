@@ -262,6 +262,10 @@ export default async function DatenschutzSeite() {
           Außerdem im Speicher deines Browsers (localStorage), nur bei dir und nicht an uns geschickt: Fortschritt der Checkliste, Merkzettel, die Größe
           des Tutor-Fensters und Einstellungen der Lernseiten. Du löschst sie, indem du die Website-Daten im Browser löschst.
         </p>
+        <p>
+          <b>Schutz vor Bots:</b> Beim Anmelden, Registrieren und in anderen offenen Formularen löst dein Browser kurz eine
+          Rechenaufgabe, die unser eigener Server stellt und prüft. Dafür wird kein Cookie gesetzt und nichts an Dritte geschickt.
+        </p>
         <p>Es gibt keine Werbe-Cookies und keine eingebundenen Dienste von Dritten. Schriften und Formeln kommen von unserem eigenen Server.</p>
         <p>
           <b>Demo zum Ausprobieren:</b> Wer unter „Demo“ startet, bekommt ein Beispielkonto mit erfundenen Namen (Sitzungs-Cookie wie oben). Es

@@ -12,7 +12,7 @@ import { bremse, ipAusHeadern, zuVieleAnfragen } from "@/lib/versuchsbremse";
 /** gesetzt, solange der Admin die Seite als andere Person ansieht (app/admin/aktionen.ts) */
 const ANSICHT_COOKIE = "prepped_ansicht";
 
-const OEFFENTLICH = ["/", "/demo", "/demo/rundgang", "/api/besuch", "/login", "/registrieren", "/datenschutz", "/impressum", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen"];
+const OEFFENTLICH = ["/", "/demo", "/demo/rundgang", "/api/besuch", "/api/botschutz", "/login", "/registrieren", "/datenschutz", "/impressum", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen"];
 
 export function proxy(anfrage: NextRequest) {
   const { pathname } = anfrage.nextUrl;

@@ -5,13 +5,16 @@ import { adminBenachrichtigen, mailEinreihen } from "@/lib/mail";
 import { mailBauen } from "@/lib/mail-vorlagen";
 import { anfrageSchema, anfrageSpeichern } from "@/lib/anfragen";
 import { bremse, ipAusHeadern } from "@/lib/versuchsbremse";
+import { botPruefenFormular } from "@/lib/botschutz";
 
 export type AnfrageErgebnis = { ok: boolean; text: string } | null;
 
 /** Formular „Als Schule anfragen“ auf der öffentlichen Startseite. */
 export async function anfrageSenden(_vorher: AnfrageErgebnis, formular: FormData): Promise<AnfrageErgebnis> {
-  // Honigtopf: Dieses Feld ist für Menschen unsichtbar; Bots füllen es aus.
+  // Honigtopf: Dieses Feld ist für Menschen unsichtbar; Bots füllen es aus (scheinbarer Erfolg, damit sie nicht weiterprobieren).
   if (String(formular.get("webseite") ?? "").trim() !== "") return { ok: true, text: "Danke! Wir melden uns." };
+  const bot = botPruefenFormular(formular);
+  if (bot) return { ok: false, text: bot };
   if (formular.get("datenschutz") !== "ja") return { ok: false, text: "Bitte bestätige den Hinweis zum Datenschutz." };
 
   const geprueft = anfrageSchema.safeParse({

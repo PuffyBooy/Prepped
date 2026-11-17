@@ -759,6 +759,12 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   - Ältere Klartext-Zeilen stellt der stündliche Aufräum-Job um (`altlastenVerschluesseln` in `lib/aufraeumen.ts`).
   - Wird `BETTER_AUTH_SECRET` geändert, sind diese Werte nicht mehr lesbar: SMTP-Passwort und KI-Key neu eintragen,
     Kalender-Links und offene Einladungen neu erstellen.
+- **Bot-Schutz** für alle öffentlichen Formulare (Login, Registrieren, Passwort vergessen, Schul-Anfrage, Demo starten),
+  ohne fremde Dienste und ohne Cookie (`lib/botschutz.ts`, im Browser `lib/browser/botschutz.ts`): Der Server stellt
+  eine signierte Rechenaufgabe (Proof-of-Work, Prinzip wie ALTCHA), der Browser löst sie beim Ausfüllen (~0,1–1 s).
+  Der Server prüft vor der Verarbeitung Signatur, Ablauf (20 Min.), Lösung und dass jede Aufgabe nur einmal gilt –
+  beim Login schon bevor das Passwort geprüft wird. Dazu ein unsichtbares Feld („Honigtopf“). Schwierigkeit:
+  `SCHWIERIGKEIT` in `lib/botschutz.ts`.
 - **Rate-Limits** (am Server, `lib/versuchsbremse.ts` → `GRENZEN`; Antwort 429 mit `Retry-After` bzw. ein Hinweis):
   - Login: Better Auth 30 pro 5 Minuten und IP (in der Datenbank), dazu nach 5 Fehlversuchen 15 Minuten Pause pro
     Benutzername. Registrieren 10 pro 15 Minuten und IP. Passwort vergessen 5 pro 15 Minuten und IP und höchstens

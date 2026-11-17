@@ -21,6 +21,7 @@ import { authSchema, loginFehlversuch, user } from "@/lib/db/schema";
 import { bestaetigungsMail, passwortGeaendertMail, passwortVergessenMail } from "@/lib/konto-mails";
 import { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, passwortHashen, passwortPruefen } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
+import { botPruefen } from "@/lib/botschutz";
 
 export { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, platzhalterEmail } from "@/lib/passwort";
 
@@ -131,6 +132,11 @@ export const auth = betterAuth({
     // Vor jedem Login: ist dieser Benutzername gerade gesperrt?
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/sign-in/username" && ctx.path !== "/sign-in/email") return;
+      // Bot-Schutz für Logins über das Internet (lib/botschutz.ts). Interne Aufrufe am Server (z. B. Demo) haben keinen ctx.request.
+      if (ctx.request) {
+        const fehler = botPruefen({ aufgabe: ctx.headers?.get("x-bot-aufgabe"), loesung: ctx.headers?.get("x-bot-loesung") });
+        if (fehler) throw new APIError("BAD_REQUEST", { message: fehler, code: "BOT_SCHUTZ" });
+      }
       const name = String(ctx.body?.username ?? ctx.body?.email ?? "").toLowerCase();
       if (!name) return;
       const seit = new Date(Date.now() - SPERRZEIT_MINUTEN * 60 * 1000);

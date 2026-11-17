@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { demoStarten } from "./aktionen";
 import Logo from "@/components/Logo";
+import { useBotSchutz } from "@/lib/browser/botschutz";
 
 const ROLLEN = [
   {
@@ -23,6 +24,7 @@ export default function DemoStart({ laeuft }: { laeuft: boolean }) {
   const [fehler, setFehler] = useState("");
   const [wird, setWird] = useState<"schueler" | "lehrkraft" | null>(null);
   const [, starten] = useTransition();
+  const botLoesung = useBotSchutz();
   return (
     <>
       <div className="dm-rollen">
@@ -36,7 +38,8 @@ export default function DemoStart({ laeuft }: { laeuft: boolean }) {
               setWird(r.rolle);
               setFehler("");
               starten(async () => {
-                const e = await demoStarten(r.rolle);
+                const b = await botLoesung().catch(() => undefined);
+                const e = await demoStarten(r.rolle, b);
                 if (e?.fehler) {
                   setFehler(e.fehler);
                   setWird(null);
