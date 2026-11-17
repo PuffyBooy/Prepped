@@ -4,7 +4,7 @@
 > und Container heißen technisch weiterhin so; nur der sichtbare Name der Seite ist „Prepped“.
 >
 > **Öffentliche Startseite:** Ohne Login zeigt `/` eine Startseite (was Prepped ist, Funktionen, Datenschutz, Fragen) mit
-> dem Formular „Als Schule anfragen“; Anfragen landen unter *Admin → Anfragen* und werden nach 12 Monaten gelöscht.
+> dem Formular „Als Schule anfragen“; Anfragen landen unter *Admin → Postfach → Anfragen* und werden nach 12 Monaten gelöscht.
 >
 > **Datenschutz & Sicherheit:** Datenschutzerklärung (`/datenschutz`) und Impressum (`/impressum`) mit Angaben aus der
 > `.env` (`BETREIBER_*`, `HOSTING_ANBIETER`), Einwilligung vor dem ersten Tutor-Chat (Übermittlung an Anthropic, USA),
@@ -12,7 +12,7 @@
 > 30 Tagen ohne Personenbezug, keine externen Schriften/CDNs, strenge Sicherheits-Header (CSP). Server: `scripts/haerten.sh`
 > (automatische Sicherheitsupdates, fail2ban), Backups vom Heimserver abholen: `scripts/backup-abholen.sh`.
 >
-> **Klassen und Abgaben:** Der Admin macht Personen unter *Admin → Nutzer* zur **Lehrkraft**. Lehrkräfte legen unter
+> **Klassen und Abgaben:** Der Admin macht Personen unter *Admin → Personen* zur **Lehrkraft**. Lehrkräfte legen unter
 > *Klasse ▾ → Unterricht* Klassen an (jede hat einen eigenen Klassen-Code), legen Schüler-Accounts an oder lassen sie mit dem
 > Code selbst beitreten, und erstellen **Aufgabenblätter** („2.16a-d 2.18 3.1-3.4“, mit Frist und 80-%-Regel wie in
 > Abgabemathe). Schüler haken unter *Abgaben* ab, was sie gerechnet haben, und stellen Fragen zu einzelnen Beispielen. Die
@@ -39,7 +39,7 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
   - **Fragen für den Lehrer:** sammeln, was man nicht versteht (auch direkt aus dem Tutor-Chat),
     und in der nächsten Stunde mit „Herzeigen“ groß anzeigen. Danach als „geklärt“ abhaken.
   - **Mitschrift hochladen:** Fotos, PDF, Word oder GoodNotes. Nur der Admin sieht sie
-    (Admin → Mitschriften), lädt sie herunter und baut daraus neue Seiten.
+    (Admin → Postfach → Mitschriften), lädt sie herunter und baut daraus neue Seiten.
 - **KI-Tutor:** Gespräche werden gespeichert (nur für dich, Konto-Menü → „Meine Tutor-Chats“),
   man kann ein **Foto vom Heft** mitschicken, sich **Übungsfragen** stellen lassen und im
   Probetest bei falschen Antworten „**Erklär mir den Fehler**“ drücken.
@@ -93,7 +93,7 @@ SacreLernen/
 │   ├── merkzettel/       ← Merkzettel (liegt nur im Browser)
 │   ├── [fach]/[thema]/   ← Bereiche eines Themas als Kacheln
 │   ├── [fach]/[thema]/[bereich]/ ← die Seite eines Bereichs mit Kopfzeile und Tutor
-│   ├── admin/            ← Admin-Bereich: Menü in 4 Gruppen (lib/admin-menue.ts)
+│   ├── admin/            ← Admin-Bereich: Fächer, Klassen, Kurse, Personen … (lib/admin-menue.ts)
 │   └── api/              ← Server-Routen: Login, Themen-Dateien, KI-Tutor, Mitschriften (Upload/Download)
 ├── components/           ← Bausteine: Kopfzeile, Tutor-Chat, Hell/Dunkel-Knopf …
 ├── lib/                  ← Logik: Datenbank, Login, Inhalte einlesen, Tutor
@@ -287,7 +287,7 @@ Das ist der letzte Schritt am Server – alles Weitere geht im Browser.
 ### Schritt 6: Klassen-Code festlegen
 
 1. `https://deine-domain` öffnen und mit dem Admin-Account einloggen.
-2. Oben auf **Admin** → **Schule → Einladungen & Codes** → **Allgemeiner Klassen-Code**.
+2. Oben auf **Admin** → **Personen → Einladungen & Codes** → **Allgemeiner Klassen-Code**.
 3. Einen Klassen-Code festlegen (z. B. `chemie-6b-2026`) und speichern.
 4. Den Code der Klasse sagen. Damit kann sich jetzt jeder unter „Registrieren“ einen Account machen.
 
@@ -299,7 +299,7 @@ Solange kein Code festgelegt ist, ist die Registrierung geschlossen. Wenn du den
 1. Auf <https://console.anthropic.com> einen Account anlegen und Guthaben aufladen.
 2. Unter **API Keys** einen Key erstellen (beginnt mit `sk-ant-`).
 3. **Unbedingt** unter *Limits* ein monatliches Ausgabenlimit setzen, z. B. 5 $.
-4. Im Browser: **Admin → System → KI** → Key eintragen, Modell wählen, speichern, **KI testen**.
+4. Im Browser: **Admin → Einstellungen → KI** → Key eintragen, Modell wählen, speichern, **KI testen**.
 
 **Kosten grob:** Der Tutor bekommt bei jeder Frage den Text des ganzen Themas mit (bei den
 Kohlenwasserstoffen etwa 14 000 Tokens). Mit Claude Haiku 5.5 kostet eine Frage dadurch etwa
@@ -308,7 +308,7 @@ Zwischenspeichern deutlich billiger. Selbst wenn 25 Personen jeden Tag alle 20 F
 das grob 25 Cent bis 1 $ am Tag; in Wirklichkeit fragen die meisten viel weniger. Was tatsächlich verbraucht
 wurde, siehst du im Admin-Bereich (Tokens) und in der Anthropic-Konsole unter *Usage*. Das
 Tageslimit pro Person stellst du im Admin-Bereich ein (Standard 20). Einzelnen Personen schaltest du
-unter Admin → Nutzer mehr Fragen frei: „+10 heute“ gilt nur bis Mitternacht, ein eigenes Limit dauerhaft.
+unter Admin → Personen mehr Fragen frei: „+10 heute“ gilt nur bis Mitternacht, ein eigenes Limit dauerhaft.
 
 ### Schritt 8: Tägliches Backup einrichten
 
@@ -330,14 +330,22 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 
 ## Alles im Admin-Panel
 
-Nach der Installation brauchst du den Server nicht mehr. Der Admin-Bereich hat links ein Menü in vier Gruppen:
+Nach der Installation brauchst du den Server nicht mehr. Der Admin-Bereich hat links ein Menü:
 
-| Gruppe | Seiten |
+| Menüpunkt | Was dort ist |
 |---|---|
-| **Überblick** | Start (was zu tun ist) · Nutzung & Besucher · Anfragen von Schulen · Protokoll |
-| **Stoff** | Stoff hochladen (KI baut daraus Stoff) · Fächer & Themen · Zuordnung & Stufen · Vorschläge freigeben · Mitschriften · Wünsche |
-| **Schule** | Klassen & Kurse (mit Stufe) · Nutzer · Einladungen & Codes (auch der allgemeine Klassen-Code) · Prüfungen |
-| **System** | Zustand & Backup · E-Mail · KI · Impressum & Datenschutz |
+| **Übersicht** | Zahlen (Fächer, Klassen, Kurse, Personen, je mit „+ neu“) und was zu tun ist |
+| **Fächer** | alle Fächer; pro Fach eine Seite mit den Tabs **Stoff** (nach Klasse 8 → 1, Klasse direkt umstellen, sichtbar/versteckt), **Kurse**, **Prüfungen**. Dazu „Stoff hochladen“ und „Alle Themen“ |
+| **Klassen** | alle Klassen mit Stufe; pro Klasse eine Seite: Kurse, Lehrkräfte, Schüler, Einladen, Code, Schuljahr |
+| **Kurse** | alle Kurse nach Fach; die Kursseite ist dieselbe wie bei der Lehrkraft, nur im Admin |
+| **Personen** | alle Accounts · Einladungen & Codes (auch der allgemeine Klassen-Code) |
+| **Prüfungen** | alle Prüfungen der Schule |
+| **Postfach** | Anfragen von Schulen · Vorschläge freigeben · Mitschriften · Wünsche |
+| **Einstellungen** (unten) | E-Mail · KI · Zustand & Backup · Impressum & Datenschutz · Nutzung · Protokoll |
+
+Oben rechts ist immer **„+ Neu“**: Fach, Thema, Klasse und Kurs legst du in einem kleinen Fenster an und landest gleich
+auf der neuen Seite. Stoff hochladen, Person einladen und Prüfung führen auf ihre Seite. Kurse und Klassen kannst du
+auch ohne Lehrkraft anlegen und die Lehrkraft später dazugeben.
 
 - **E-Mail**: Zugang zu deinem Postfach (SMTP), Test-Mail, wer welche Benachrichtigungen bekommt, Liste der letzten Mails.
   Anleitung: **[docs/email.md](docs/email.md)**.
@@ -355,8 +363,8 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 
 ## Stufen, Kurse und Stoff
 
-- **Allgemeiner Stoff** gehört niemandem und hat eine **Schulstufe** (*Admin → Zuordnung & Stufen*). Jede Klasse hat
-  eine Stufe von 1 bis 8 wie am Gymnasium (aus dem Namen: 3b → 3. Klasse, änderbar unter *Admin → Klassen & Kurse*). Schüler sehen den allgemeinen Stoff
+- **Allgemeiner Stoff** gehört niemandem und hat eine **Schulstufe** (*Admin → Fächer → Fach → Stoff*). Jede Klasse hat
+  eine Stufe von 1 bis 8 wie am Gymnasium (aus dem Namen: 3b → 3. Klasse, änderbar unter *Admin → Klassen*). Schüler sehen den allgemeinen Stoff
   ihrer Stufe und – unter „Wiederholen“ – den der Stufen davor, **auch ohne Kurs**. Stoff ohne Stufe sieht jeder.
 - **Kurs** = Fach × Klasse(n) × Lehrkraft, z. B. „Mathematik 8a“. Nur nötig, wenn eine Lehrkraft Abgaben, Prüfungen
   oder eigenen Stoff will. Auf der Kursseite hakt sie an, **was gerade dran ist** (steht bei den Schülern oben unter
@@ -364,8 +372,8 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   („Wie Mathe 8b“) – so können zwei Klassen den gleichen Stoff haben, aber unterschiedlich weit sein.
 - **Stoff einer Lehrkraft** sehen nur die Kurse, denen sie ihn zuweist (oder alle, wenn du „für alle“ anhakst).
 - **Vorschläge:** Lehrkräfte ändern allgemeinen Stoff nicht direkt. Auf der Lernseite „Änderung vorschlagen“ öffnet den
-  Editor; „Als Vorschlag schicken“ geht an *Admin → Vorschläge freigeben* (Vergleich alt/neu, übernehmen oder ablehnen).
-- **Stoff hochladen** (*Admin → Stoff hochladen*): Fotos/PDFs hochladen, Fach, Stufe und optional „wofür“ (Prüfung)
+  Editor; „Als Vorschlag schicken“ geht an *Admin → Postfach → Vorschläge* (Vergleich alt/neu, übernehmen oder ablehnen).
+- **Stoff hochladen** (*Admin → Fächer → Stoff hochladen*): Fotos/PDFs hochladen, Fach, Stufe und optional „wofür“ (Prüfung)
   wählen, „Mach daraus Stoff“. Die KI ordnet das Material in Themen (bestehende oder neue) und baut, was passt:
   Zusammenfassung, Übungen, Lernkarten, Probetest. Du siehst alles zuerst als Entwurf; „Übernehmen“ macht es für die
   Stufe sichtbar und hängt es an die Prüfung, „Verwerfen“ löscht es wieder.
@@ -385,7 +393,7 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   Quiz, Übungsaufgaben mit Lösung, Bild, Video, Datei. Editor mit Vorschau, Unterordner, Reihenfolge, frühere Fassungen.
 - **Mit KI:** „Seite bauen lassen“ aus dem Material (Stoff, Lernkarten, Übungen, Probetest oder eigener Auftrag) und
   „Mit KI ändern“ (Vorschlag ansehen, dann übernehmen). Modell und **Monatsbudget pro Lehrkraft** unter
-  *Admin → System → KI*. Die KI liest PDF und Fotos direkt, Word/PowerPoint als Text.
+  *Admin → Einstellungen → KI*. Die KI liest PDF und Fotos direkt, Word/PowerPoint als Text.
 - **Einreichungen:** Schüler laden unter *Mitschrift hochladen* Dateien für einen Kurs hoch; die Lehrkraft nimmt sie unter
   *Unterricht → Einreichungen* an (→ Material) oder lehnt sie ab, beide Seiten bekommen eine Mail.
 - Seiten aus dem Ordner `inhalte/` (siehe [NEUES-THEMA.md](NEUES-THEMA.md)) funktionieren weiter; zu solchen Themen kann
@@ -410,7 +418,7 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 - **Wünsche und Fragen** gehen an die Lehrkraft des Kurses im jeweiligen Fach (Mail bei neuen Wünschen).
   Lehrkräfte: *Unterricht → Wünsche & Fragen* (mit Namen, beantworten, erledigen, geklärt). Schüler sehen nur
   Wünsche/Fragen ihrer Kurse und allgemeine, ohne Namen. Der Admin sieht alle.
-- **KI-Einstellungen** (*Admin → System → KI*): Modell und Denk-Aufwand für Tutor, Seitenbau und
+- **KI-Einstellungen** (*Admin → Einstellungen → KI*): Modell und Denk-Aufwand für Tutor, Seitenbau und
   Termin-Import, Antwortlänge, wie viel Stoff der Tutor mitliest, wie viel Gesprächsverlauf, Monatsbudget.
 
 ## Mehr fürs Lernen (Block 6)
@@ -428,7 +436,7 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 
 ## System (Kommandozentrale)
 
-*Admin → System* (`/admin/system`):
+*Admin → Einstellungen → Zustand & Backup* (`/admin/system`):
 
 - **Zustand auf einen Blick:** Datenbank, E-Mail, KI, Takt, Speicherplatz, Server-Pflege (Version, letztes Update),
   Backup – grün/gelb/rot. Probleme erscheinen auch unter *Admin → Übersicht → Zu tun*.
@@ -440,7 +448,7 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 - **Leistung:** Dauer typischer Abfragen, größte Tabellen. Lerninhalte aus `inhalte/` werden im Betrieb im
   Speicher gehalten (ändern sich ja nur mit einem Deploy).
 - **Hinweis-Banner** für alle (Info/Warnung, optional mit Enddatum).
-- **Als Nutzer ansehen:** *Admin → Nutzer → 👁 Ansehen* – Prepped so sehen wie eine Lehrkraft oder ein Schüler.
+- **Als Nutzer ansehen:** *Admin → Personen → 👁 Ansehen* – Prepped so sehen wie eine Lehrkraft oder ein Schüler.
   Nur lesen (alles Ändernde ist gesperrt), endet nach 30 Minuten oder mit „Zurück zum Admin“, steht im Protokoll.
 
 Was nur der Server selbst weiß (Version, Festplatte, RAM, Backups), meldet `scripts/server-pflege.sh` alle 2 Minuten
@@ -457,7 +465,7 @@ Was nur der Server selbst weiß (Version, Festplatte, RAM, Backups), meldet `scr
   - Schüler: 1 Tag vor dem Ende einer Abgabefrist, wenn noch nicht genug abgehakt ist
   - Lehrkräfte: 14 und 7 Tage vor einer Prüfung, mit dem Stand des Stoffs („Stoff fehlt“ bzw. „bereit“)
   - Admin: 14 und 7 Tage vorher, wenn zu einer Prüfung noch Stoff oder Seiten fehlen
-- Ein- und ausschalten: *Admin → System → E-Mail → Erinnerungen* (dort auch „Fällige jetzt verschicken“).
+- Ein- und ausschalten: *Admin → Einstellungen → E-Mail → Erinnerungen* (dort auch „Fällige jetzt verschicken“).
   Jede Person kann sie unter *Mein Konto → Erinnerungen* abbestellen.
 - Ein Takt im Server (`instrumentation.ts` → `/api/zeitplan`) prüft alle 5 Minuten – auch wenn niemand die Seite benutzt.
 
@@ -497,8 +505,8 @@ GitHub braucht also **keinen** Zugang zu deinem Server.
 | Alles neu starten | `docker compose restart` |
 | Alles stoppen | `docker compose down` (Daten bleiben erhalten) |
 | Admin-Passwort vergessen | `bash scripts/create-admin.sh` mit deinem Benutzernamen, setzt ein neues Passwort |
-| Jemand hat das Passwort vergessen | Selbst über „Passwort vergessen?“ beim Login. Sonst Admin → Nutzer → „Passwort-Link mailen“ (oder „Passwort erzeugen“ und persönlich weitergeben). |
-| Einstellungen ändern (KI, E-Mail, Impressum …) | im Browser: Admin → System |
+| Jemand hat das Passwort vergessen | Selbst über „Passwort vergessen?“ beim Login. Sonst Admin → Personen → „Passwort-Link mailen“ (oder „Passwort erzeugen“ und persönlich weitergeben). |
+| Einstellungen ändern (KI, E-Mail, Impressum …) | im Browser: Admin → Einstellungen |
 | Server-Updates | `sudo apt update && sudo apt upgrade -y`, ab und zu `sudo reboot` |
 | Mitschriften-Upload scheitert bei größeren Dateien („413“) | einmalig `sudo bash scripts/nginx-upload-groesse.sh` (nur bei nginx, das vor diesem Update eingerichtet wurde) |
 | Hochgeladene Mitschriften | Admin-Bereich → Mitschriften (herunterladen, „verarbeitet“ abhaken). Am Server liegen sie im Docker-Volume `mitschriften` |
@@ -535,7 +543,7 @@ brauchen kein Backup, die liegen ja im Git.
 
 **Automatisch jede Nacht – ohne cron:** Ist das automatische Update eingerichtet
 (`sudo bash scripts/auto-update-einrichten.sh`), macht der Server jede Nacht zwischen 2 und 5 Uhr
-ein Backup (`scripts/server-pflege.sh`). Ob es geklappt hat, siehst du unter **Admin → System**; dort
+ein Backup (`scripts/server-pflege.sh`). Ob es geklappt hat, siehst du unter **Admin → Einstellungen → Zustand & Backup**; dort
 gibt es auch „Backup jetzt machen“. Ein cron-Eintrag ist dann nicht nötig.
 
 **Alternativ täglich um 3 Uhr nachts (cron):**
@@ -552,7 +560,7 @@ gibt es auch „Backup jetzt machen“. Ein cron-Eintrag ist dann nicht nötig.
 Ob es läuft, siehst du am nächsten Tag mit `ls -l backups/` und `cat backups/backup.log`.
 
 **Backup auf einen zweiten Server (empfohlen):** Wenn der Server kaputtgeht, sind sonst auch die
-Backups weg. Unter **Admin → System → „Backup auf einen zweiten Server“** trägst du einen anderen
+Backups weg. Unter **Admin → Einstellungen → Zustand & Backup → „Backup auf einen zweiten Server“** trägst du einen anderen
 Linux-Rechner mit SSH ein (zweiter Ubuntu-Server, Raspberry Pi zu Hause, NAS …):
 
 1. Die Seite zeigt eine Befehlszeile mit einem Schlüssel. Am **Zielserver** einmal einloggen (als der
@@ -567,7 +575,7 @@ erzeugt der Prepped-Server selbst (`backups/.ziel_ed25519`); der geheime Teil ve
 Kopieren macht `scripts/backup-ziel.sh` im Hintergrund, das Protokoll steht in `backups/backup-ziel.log`.
 Zurückspielen: Datei vom Zielserver zurück nach `backups/` kopieren und `restore.sh` (unten) ausführen.
 
-**Backup herunterladen:** Unter **Admin → System → Herunterladen** legt der Server eine frische
+**Backup herunterladen:** Unter **Admin → Einstellungen → Zustand & Backup → Herunterladen** legt der Server eine frische
 Datenbank-Sicherung zum Herunterladen bereit (nach 24 Stunden wird sie dort wieder gelöscht).
 Von Hand geht es auch – auf deinem Computer:
 `scp deinname@DEINE-SERVER-IP:SacreLernen/backups/DATEINAME.dump .`
@@ -612,7 +620,7 @@ Damit kannst du die Seite auf deinem eigenen Computer ausprobieren und ändern.
    DATABASE_URL=postgres://sacrelernen:devpass@localhost:5432/sacrelernen
    BETTER_AUTH_SECRET=irgendein-langer-text-nur-fuer-lokal-1234567890
    BETTER_AUTH_URL=http://localhost:3000
-   # KI-Key und E-Mail trägst du danach im Admin-Panel ein (Admin → System → KI bzw. E-Mail)
+   # KI-Key und E-Mail trägst du danach im Admin-Panel ein (Admin → Einstellungen → KI bzw. E-Mail)
    ```
 
 4. Tabellen anlegen und einen Admin erstellen. Die Skripte lesen `.env.local` nicht von selbst,

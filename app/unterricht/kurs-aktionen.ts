@@ -81,16 +81,18 @@ export async function kursAendernAktion(kursId: number, name: string, klassenIds
 }
 
 export async function kursLoeschenAktion(kursId: number): Promise<Ergebnis> {
+  let admin = false;
   try {
     const ich = await kursPruefen(kursId);
     const k = await kursLesen(kursId, await fachNamen());
     await kursLoeschen(kursId);
     await protokollieren("warnung", "klassen", `Kurs ${k?.anzeige ?? kursId} gelöscht (mit seinen Aufgabenblättern und Prüfungen)`, wer(ich));
+    admin = ich.rolle === "admin";
   } catch (e) {
     return { ok: false, text: fehlerText(e) };
   }
-  revalidatePath("/unterricht");
-  redirect("/unterricht");
+  revalidatePath("/", "layout");
+  redirect(admin ? "/admin/kurse" : "/unterricht");
 }
 
 export async function kursLehrkraftDazuAktion(kursId: number, benutzername: string): Promise<Ergebnis> {

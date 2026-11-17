@@ -168,3 +168,14 @@ Entwurf: Design-Artefakt „Prepped – Ideen zum Aufräumen“ (Reihe „Neuer 
 - **Postfach** statt Mitteilungen, Fragen, Wünsche, Einreichungen auf eigenen Seiten (die Seiten gibt es weiterhin).
 - **Admin-Menü** komplett neu: Seitenleiste mit Überblick / Stoff / Schule / System, jede Seite bleibt im Admin
   (Klassen & Kurse jetzt im Admin, Einstellungen aufgeteilt in E-Mail, KI, Impressum; Klassen-Code bei Einladungen).
+
+## Block 14 – Admin komplett neu ✅ (gebaut)
+Entwurf: Design-Artefakt, Reihe „Admin neu“ (Skizze A4). Der Rest (Lehrkraft, Schüler) bleibt, nur der Admin ist neu:
+- Menü nach Dingen statt nach Gruppen: **Übersicht · Fächer · Klassen · Kurse · Personen · Prüfungen · Postfach**, unten
+  **Einstellungen** (E-Mail, KI, Zustand & Backup, Impressum, Nutzung, Protokoll). Unterseiten als Tabs oben.
+- **„+ Neu“** überall oben rechts: Fach, Thema, Klasse, Kurs im Fenster (auch per Link `?neu=kurs&klasse=…`), danach
+  gleich auf der neuen Seite. Klassen und Kurse gehen ohne Lehrkraft.
+- **Fach-Seite** mit Tabs Stoff (nach Klasse), Kurse, Prüfungen. **Klassen-Seite** mit Kursen, Lehrkräften, Schülern,
+  Einladen. **Kurs-Seite** im Admin (dieselbe wie bei der Lehrkraft).
+- **Postfach** im Admin: Anfragen, Vorschläge, Mitschriften, Wünsche an einem Ort.
+- Alte Adressen (`/admin/themen`, `/admin/einstellungen`) leiten weiter.

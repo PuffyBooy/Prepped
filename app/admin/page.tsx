@@ -2,47 +2,47 @@ import Link from "next/link";
 import { isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { klasse, kurs, user } from "@/lib/db/schema";
-import { ADMIN_MENUE } from "@/lib/admin-menue";
-import { statusLesen } from "@/lib/system";
+import { faecherLesen } from "@/lib/inhalte";
 import ZuTun from "./ZuTun";
 
-/** Admin-Start: was zu tun ist, dann die vier Bereiche mit einer Zeile Stand. */
+/** Admin-Übersicht: die Zahlen der Schule (zum Anklicken), was zu tun ist, und schnell etwas anlegen. */
 export default async function AdminStart() {
   const n = sql<number>`count(*)::int`;
-  const [[nutzer], [klassen], [kurse], system] = await Promise.all([
-    db.select({ n }).from(user).where(isNull(user.demoWelt)),
+  const [faecher, [klassen], [kurse], [personen], [ohneStufe]] = await Promise.all([
+    faecherLesen({ auchUnsichtbare: true, auchLeere: true }),
     db.select({ n }).from(klasse).where(isNull(klasse.demoWelt)),
     db.select({ n }).from(kurs).where(isNull(kurs.demoWelt)),
-    statusLesen(),
+    db.select({ n }).from(user).where(isNull(user.demoWelt)),
+    db.select({ n }).from(klasse).where(sql`${klasse.demoWelt} is null and ${klasse.stufe} is null`),
   ]);
-  const probleme = system.kacheln.filter((k) => k.ampel === "fehler").map((k) => k.name);
-  const stand: Record<string, string> = {
-    Überblick: "Wer da war, was passiert ist, Anfragen von Schulen.",
-    Stoff: "Hochladen, Fächer und Stufen, Vorschläge von Lehrkräften.",
-    Schule: `${nutzer.n} Nutzer · ${klassen.n} Klassen · ${kurse.n} Kurse`,
-    System: probleme.length ? `Problem: ${probleme.join(", ")}` : "Alles läuft.",
-  };
+  const kacheln = [
+    { zahl: faecher.length, text: "Fächer", href: "/admin/faecher", neu: "/admin/faecher?neu=fach" },
+    { zahl: klassen.n, text: "Klassen", href: "/admin/klassen", neu: "/admin/klassen?neu=klasse" },
+    { zahl: kurse.n, text: "Kurse", href: "/admin/kurse", neu: "/admin/kurse?neu=kurs" },
+    { zahl: personen.n, text: "Personen", href: "/admin/nutzer", neu: "/admin/einladungen" },
+  ];
 
   return (
-    <div className="stapel" style={{ gap: 20 }}>
-      <ZuTun />
-      <div className="admin-gruppen-raster">
-        {ADMIN_MENUE.map((g) => (
-          <section key={g.name} className={`panel admin-gruppe-karte${g.name === "System" && probleme.length ? " problem" : ""}`}>
-            <p className="admin-gruppe-name">{g.name}</p>
-            <p className="leise klein">{stand[g.name]}</p>
-            <ul>
-              {g.seiten
-                .filter((s) => s.href !== "/admin")
-                .map((s) => (
-                  <li key={s.href}>
-                    <Link href={s.href}>{s.name}</Link>
-                  </li>
-                ))}
-            </ul>
-          </section>
+    <div className="stapel" style={{ gap: 22 }}>
+      <div className="admin-kacheln">
+        {kacheln.map((k) => (
+          <div key={k.text} className="admin-kachel">
+            <Link href={k.href} className="admin-kachel-haupt">
+              <b>{k.zahl}</b>
+              <span>{k.text}</span>
+            </Link>
+            <Link href={k.neu} className="admin-kachel-neu" aria-label={`${k.text}: neu anlegen`}>
+              + neu
+            </Link>
+          </div>
         ))}
       </div>
+      {ohneStufe.n > 0 && (
+        <Link href="/admin/klassen" className="meldung fehler klein zu-tun-hinweis">
+          ! {ohneStufe.n === 1 ? "Eine Klasse hat" : `${ohneStufe.n} Klassen haben`} keine Stufe – die Schüler sehen dann keinen Stoff ihrer Klasse →
+        </Link>
+      )}
+      <ZuTun />
     </div>
   );
 }

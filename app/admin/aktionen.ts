@@ -25,7 +25,8 @@ import {
   tageslimitSetzen,
 } from "@/lib/einstellungen";
 import { faecherLesen, RESERVIERT } from "@/lib/inhalte";
-import { fachAnlegen, freierSlug, slugAus } from "@/lib/stoff";
+import { dbThemaAnlegen, fachAnlegen, freierSlug, slugAus } from "@/lib/stoff";
+import { heuteInWien } from "@/lib/zeit";
 import { pruefungSchema } from "@/lib/pruefungen";
 import { einladungLoeschen, einladungWiderrufen } from "@/lib/einladungen";
 import { einladungMitMail } from "@/lib/einladung-verschicken";
@@ -33,8 +34,8 @@ import { EREIGNISSE, type Ereignis, mailBereit, mailEinstellungenSpeichern, mail
 import { mailTest, ROLLE_TEXT } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
 import { KONTEXT_MAX, KONTEXT_MIN, kiApiKey, kiEinstellungenSpeichern, tutorEinstellungenLesen, VERLAUF_MAX, VERLAUF_MIN } from "@/lib/tutor";
-import { darfKurs, themaInfoSetzen } from "@/lib/kurse";
-import { klasseStufeSetzen } from "@/lib/klassen";
+import { darfKurs, kursAnlegen, themaInfoSetzen } from "@/lib/kurse";
+import { gleichnamigeKlasse, klasseOhneLehrkraftAnlegen, klasseStufeSetzen, stufeAusName } from "@/lib/klassen";
 import { vorschlagAblehnen, vorschlagAnnehmen } from "@/lib/vorschlaege";
 import { stoffBauStarten, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
@@ -625,7 +626,64 @@ export async function fachNeuAktion(_v: Ergebnis | null, f: FormData): Promise<E
   await fachAnlegen(ich, slug, name);
   await protokollieren("info", "stoff", `Fach „${name}“ angelegt`, wer(ich));
   revalidatePath("/", "layout");
-  return { ok: true, text: `„${name}“ ist angelegt.`, link: `/admin/hochladen?fach=${slug}` };
+  return { ok: true, text: `„${name}“ ist angelegt.`, link: `/admin/faecher/${slug}` };
+}
+
+/* ---------- Anlegen im Admin („+ Neu“) ---------- */
+
+/** Neues Thema als allgemeiner Stoff (gehört niemandem), gleich mit Klasse */
+export async function themaNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const fach = String(f.get("fach") ?? "");
+  const titel = String(f.get("titel") ?? "").trim();
+  const stufe = gueltigeStufe(Number(f.get("stufe")) || null);
+  if (titel.length < 2 || titel.length > 120) return { ok: false, text: "Bitte einen Titel eingeben." };
+  if (stufe === undefined) return { ok: false, text: "Bitte 1. bis 8. Klasse wählen." };
+  const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
+  const f0 = faecher.find((x) => x.slug === fach);
+  if (!f0) return { ok: false, text: "Bitte ein Fach wählen." };
+  const slug = freierSlug(slugAus(titel) || "thema", new Set(f0.themen.map((t) => t.slug)), RESERVIERT);
+  await dbThemaAnlegen(ich, fach, slug, { titel, datum: heuteInWien(), beschreibung: "" });
+  await themaInfoSetzen(`${fach}/${slug}`, { besitzerId: null, stufe });
+  await protokollieren("info", "stoff", `Thema „${titel}“ in ${f0.name} angelegt`, wer(ich));
+  revalidatePath("/", "layout");
+  return { ok: true, text: `„${titel}“ ist angelegt.`, link: `/unterricht/stoff/thema/${fach}/${slug}` };
+}
+
+/** Neue Klasse – der Admin wird dabei nicht selbst Lehrkraft der Klasse */
+export async function klasseNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const name = String(f.get("name") ?? "").trim();
+  const schuljahr = String(f.get("schuljahr") ?? "").trim().slice(0, 20);
+  if (name.length < 1 || name.length > 40) return { ok: false, text: "Bitte einen Namen eingeben, z. B. 3a." };
+  const da = await gleichnamigeKlasse(name, null);
+  if (da) return { ok: true, text: `Die Klasse ${da.name} gibt es schon.`, link: `/admin/klassen/${da.id}` };
+  const stufeEingabe = Number(f.get("stufe")) || null;
+  const stufe = gueltigeStufe(stufeEingabe ?? stufeAusName(name));
+  const id = await klasseOhneLehrkraftAnlegen(name, schuljahr, stufe ?? null);
+  await protokollieren("info", "klassen", `Klasse ${name} angelegt`, wer(ich));
+  revalidatePath("/", "layout");
+  return { ok: true, text: `Klasse ${name} ist angelegt.`, link: `/admin/klassen/${id}` };
+}
+
+/** Neuer Kurs: Fach + Klasse + Lehrkraft (oder ohne) */
+export async function kursNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const fach = String(f.get("fach") ?? "");
+  const klasseId = Number(f.get("klasse")) || 0;
+  const lehrkraftId = String(f.get("lehrkraft") ?? "");
+  const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
+  if (!faecher.some((x) => x.slug === fach)) return { ok: false, text: "Bitte ein Fach wählen." };
+  const [k] = await db.select({ id: klasse.id, name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
+  if (!k) return { ok: false, text: "Bitte eine Klasse wählen." };
+  if (lehrkraftId) {
+    const [u] = await db.select({ rolle: user.role }).from(user).where(eq(user.id, lehrkraftId));
+    if (!u || (u.rolle !== "lehrkraft" && u.rolle !== "admin")) return { ok: false, text: "Das ist keine Lehrkraft." };
+  }
+  const id = await kursAnlegen(ich, { fach, name: "", klassenIds: [k.id], lehrkraftId: lehrkraftId || null, ohneLehrkraft: !lehrkraftId });
+  await protokollieren("info", "klassen", `Kurs ${fach} ${k.name} angelegt`, wer(ich));
+  revalidatePath("/", "layout");
+  return { ok: true, text: "Kurs ist angelegt.", link: `/admin/kurse/${id}` };
 }
 
 /* ---------- Stoff hochladen: KI baut Stoff ---------- */

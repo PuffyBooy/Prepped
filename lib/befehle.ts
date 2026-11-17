@@ -35,12 +35,16 @@ export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { t
   if (nutzer.rolle === "admin") {
     seiten.push(
       { titel: "Admin-Übersicht", href: "/admin", symbol: "⚙️" },
-      { titel: "System", unter: "Zustand, Funktionstest, Backups, KI-Kosten", href: "/admin/system", symbol: "🩺" },
-      { titel: "Nutzer", unter: "Admin", href: "/admin/nutzer", symbol: "👥" },
-      { titel: "E-Mail-Einstellungen", unter: "Admin → System", href: "/admin/email", symbol: "✉️" },
-      { titel: "KI-Einstellungen", unter: "Schlüssel, Modelle, Budget", href: "/admin/ki", symbol: "🤖" },
-      { titel: "Stoff zuordnen", unter: "Admin", href: "/admin/stoff", symbol: "🗂️" },
-      { titel: "Protokoll", unter: "Admin", href: "/admin/protokoll", symbol: "📜" },
+      { titel: "Fächer", unter: "Admin – Stoff, Kurse, Prüfungen je Fach", href: "/admin/faecher", symbol: "📚" },
+      { titel: "Klassen", unter: "Admin", href: "/admin/klassen", symbol: "🏫" },
+      { titel: "Kurse", unter: "Admin", href: "/admin/kurse", symbol: "🎓" },
+      { titel: "Personen", unter: "Admin", href: "/admin/nutzer", symbol: "👥" },
+      { titel: "Stoff hochladen", unter: "Admin – KI macht Themen daraus", href: "/admin/hochladen", symbol: "⬆️" },
+      { titel: "Postfach", unter: "Admin – Anfragen, Vorschläge, Mitschriften, Wünsche", href: "/admin/postfach", symbol: "📬" },
+      { titel: "System", unter: "Admin → Einstellungen", href: "/admin/system", symbol: "🩺" },
+      { titel: "E-Mail-Einstellungen", unter: "Admin → Einstellungen", href: "/admin/email", symbol: "✉️" },
+      { titel: "KI-Einstellungen", unter: "Admin → Einstellungen", href: "/admin/ki", symbol: "🤖" },
+      { titel: "Protokoll", unter: "Admin → Einstellungen", href: "/admin/protokoll", symbol: "📜" },
     );
   }
   const inhalte: Befehl[] = faecher.flatMap((f) => [

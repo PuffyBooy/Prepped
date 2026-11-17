@@ -86,16 +86,18 @@ export async function klasseAendernAktion(klasseId: number, name: string, schulj
 }
 
 export async function klasseLoeschenAktion(klasseId: number): Promise<Ergebnis> {
+  let admin = false;
   try {
     const ich = await klassePruefen(klasseId);
     const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
     await klasseLoeschen(klasseId);
     await protokollieren("warnung", "klassen", `Klasse ${k?.name ?? klasseId} gelöscht`, { id: ich.id, name: ich.benutzername });
+    admin = ich.rolle === "admin";
   } catch (e) {
     return { ok: false, text: fehlerText(e) };
   }
-  revalidatePath("/unterricht");
-  redirect("/unterricht");
+  revalidatePath("/", "layout");
+  redirect(admin ? "/admin/klassen" : "/unterricht");
 }
 
 export async function codeErneuernAktion(klasseId: number): Promise<Ergebnis> {
