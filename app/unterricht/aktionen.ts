@@ -35,6 +35,7 @@ import { mailBauen } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht, type AktuellerNutzer } from "@/lib/session";
 import { wienZuDate } from "@/lib/zeit";
+import { bremse, warteText } from "@/lib/versuchsbremse";
 
 export type Ergebnis = { ok: boolean; text: string; passwoerter?: { name: string; passwort: string }[] };
 
@@ -121,6 +122,8 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
   if (demo) return { ok: false, text: demo };
   try {
     const ich = await klassePruefen(klasseId);
+    const warten = bremse("schuelerAnlegen", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
     const zeilen = [...new Set(eingabe.split(/\n+/).map((n) => n.trim()).filter(Boolean))];
     if (!zeilen.length) return { ok: false, text: "Bitte mindestens eine E-Mail-Adresse eingeben." };
     if (zeilen.length > 40) return { ok: false, text: "Höchstens 40 auf einmal." };
@@ -187,6 +190,8 @@ export async function passwortNeuAktion(klasseId: number, userId: string): Promi
     // Hat der Schüler eine E-Mail-Adresse, bekommt er einen Link statt eines Passworts von der Lehrkraft
     const [u] = await db.select({ email: user.email, name: user.username }).from(user).where(eq(user.id, userId));
     if (u && !istPlatzhalterEmail(u.email) && (await mailBereit())) {
+      const warten = bremse("passwortLink", ich.id);
+      if (warten) return { ok: false, text: warteText(warten) };
       const pruef = await schuelerPasswortNeu(klasseId, userId);
       if (!pruef.ok) return { ok: false, text: pruef.text };
       const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));

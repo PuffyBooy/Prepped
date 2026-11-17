@@ -6,6 +6,7 @@ import { besuch } from "@/lib/db/schema";
 import { BESUCHER_COOKIE, COOKIE_WAHL, wahlLesen } from "@/lib/cookie-wahl";
 import { nutzerLesen } from "@/lib/session";
 import { heuteInWien } from "@/lib/zeit";
+import { bremse, ipAusHeadern, zuVieleAnfragen } from "@/lib/versuchsbremse";
 
 const BOT = /bot|crawl|spider|slurp|preview|headless|lighthouse/i;
 
@@ -16,6 +17,9 @@ function geraet(ua: string) {
 }
 
 export async function POST(anfrage: Request) {
+  // ohne Login erreichbar und schreibt in die Datenbank: pro IP begrenzen
+  const warten = bremse("besuch", ipAusHeadern(anfrage.headers));
+  if (warten) return zuVieleAnfragen(warten, false);
   const glas = await cookies();
   if (!wahlLesen(glas.get(COOKIE_WAHL)?.value)?.statistik) return new Response(null, { status: 204 });
   const ua = anfrage.headers.get("user-agent") ?? "";

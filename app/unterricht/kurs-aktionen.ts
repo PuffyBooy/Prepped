@@ -31,6 +31,7 @@ import { mitteilungAnlegen, mitteilungLesen, mitteilungLoeschen } from "@/lib/mi
 import { ARTEN } from "@/lib/pruefungen";
 import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht } from "@/lib/session";
+import { bremse, warteText } from "@/lib/versuchsbremse";
 
 export type Ergebnis = { ok: boolean; text: string; link?: string; code?: string };
 
@@ -339,6 +340,10 @@ export async function mitteilungSchicken(_v: Ergebnis | null, f: FormData): Prom
   const text = String(f.get("text") ?? "").trim();
   if (text.length < 3 || text.length > 1000) return { ok: false, text: "Bitte 3 bis 1000 Zeichen schreiben." };
   const perMail = f.get("perMail") === "ja";
+  if (perMail) {
+    const warten = bremse("mitteilungMail", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
+  }
   const r = await mitteilungAnlegen(kursId, ich, text, perMail);
   await protokollieren("info", "klassen", `Mitteilung an Kurs #${kursId}${perMail ? ` (per Mail an ${r.mails})` : ""}: „${text.slice(0, 80)}“`, wer(ich));
   revalidatePath(`/unterricht/kurs/${kursId}`);

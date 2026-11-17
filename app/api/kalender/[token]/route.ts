@@ -4,10 +4,14 @@
  */
 import { alsNutzer, alsSystem } from "@/lib/db/rls";
 import { kalenderBauen, nutzerZuToken } from "@/lib/kalender";
+import { bremse, ipAusHeadern, zuVieleAnfragen } from "@/lib/versuchsbremse";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_anfrage: Request, { params }: { params: Promise<{ token: string }> }) {
+export async function GET(anfrage: Request, { params }: { params: Promise<{ token: string }> }) {
+  // ohne Login erreichbar: pro IP begrenzen (Kalender-Apps fragen höchstens alle paar Minuten)
+  const warten = bremse("kalender", ipAusHeadern(anfrage.headers));
+  if (warten) return zuVieleAnfragen(warten, false);
   const token = (await params).token.replace(/\.ics$/, "");
   // Token nachschlagen geht nur als System; den Kalender baut die App dann mit den Rechten dieser Person
   const nutzer = await alsSystem(() => nutzerZuToken(token));

@@ -7,6 +7,7 @@
  */
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
+import { bremse, ipAusHeadern, zuVieleAnfragen } from "@/lib/versuchsbremse";
 
 /** gesetzt, solange der Admin die Seite als andere Person ansieht (app/admin/aktionen.ts) */
 const ANSICHT_COOKIE = "prepped_ansicht";
@@ -15,6 +16,12 @@ const OEFFENTLICH = ["/", "/demo", "/demo/rundgang", "/api/besuch", "/login", "/
 
 export function proxy(anfrage: NextRequest) {
   const { pathname } = anfrage.nextUrl;
+  // Alle API-Routen zusammen pro IP begrenzen (Login/Registrieren begrenzt Better Auth selbst, strenger;
+  // teure Routen wie Tutor und KI haben zusätzlich eigene Grenzen pro Person – siehe lib/versuchsbremse.ts)
+  if (pathname.startsWith("/api/") && !pathname.startsWith("/api/auth/")) {
+    const warten = bremse("api", ipAusHeadern(anfrage.headers));
+    if (warten) return zuVieleAnfragen(warten, false);
+  }
   // Kalender-Abo (/api/kalender/<geheimes Token>.ics) holen Kalender-Apps ohne Login ab
   if (OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/api/kalender/")) return NextResponse.next();
 

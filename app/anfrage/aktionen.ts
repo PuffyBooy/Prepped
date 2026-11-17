@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import { after } from "next/server";
 import { adminBenachrichtigen, mailEinreihen } from "@/lib/mail";
 import { mailBauen } from "@/lib/mail-vorlagen";
-import { anfrageErlaubt, anfrageSchema, anfrageSpeichern } from "@/lib/anfragen";
+import { anfrageSchema, anfrageSpeichern } from "@/lib/anfragen";
+import { bremse, ipAusHeadern } from "@/lib/versuchsbremse";
 
 export type AnfrageErgebnis = { ok: boolean; text: string } | null;
 
@@ -23,9 +24,8 @@ export async function anfrageSenden(_vorher: AnfrageErgebnis, formular: FormData
   });
   if (!geprueft.success) return { ok: false, text: geprueft.error.issues[0]?.message ?? "Bitte prüfe deine Angaben." };
 
-  const h = await headers();
-  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unbekannt";
-  if (!anfrageErlaubt(ip)) return { ok: false, text: "Zu viele Anfragen in kurzer Zeit. Bitte versuch es später nochmal." };
+  // schickt eine Mail an den Admin: höchstens 3 pro IP und Stunde
+  if (bremse("anfrage", ipAusHeadern(await headers()))) return { ok: false, text: "Zu viele Anfragen in kurzer Zeit. Bitte versuch es später nochmal." };
 
   await anfrageSpeichern(geprueft.data);
   const a = geprueft.data;

@@ -14,7 +14,7 @@ import { klassenMitglied, user } from "@/lib/db/schema";
 import { klassenCodeLesen } from "@/lib/einstellungen";
 import { EINLADUNG_ROLLEN, type Einladung, einladungAnwenden, type EinladungRolle, nutzungReservieren, nutzungZurueckgeben } from "@/lib/einladungen";
 import { klasseZuCode } from "@/lib/klassen";
-import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
+import { ipAusHeadern, bremse } from "@/lib/versuchsbremse";
 
 export type RegistrierenStatus = { fehler?: string; benutzername?: string; email?: string; vorname?: string; nachname?: string };
 
@@ -51,7 +51,7 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
   const benutzernameRoh = String(formular.get("benutzername") ?? "");
   const token = String(formular.get("einladung") ?? "").trim();
 
-  if (!versuchErlaubt(`registrieren:${ipAusHeadern(h)}`, 10, 15)) {
+  if (bremse("registrieren", ipAusHeadern(h))) {
     return { fehler: "Zu viele Versuche. Bitte warte 15 Minuten.", benutzername: benutzernameRoh };
   }
 

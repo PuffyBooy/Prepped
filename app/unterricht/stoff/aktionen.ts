@@ -34,6 +34,7 @@ import {
   slugAus,
   versionLesen,
 } from "@/lib/stoff";
+import { bremse, warteText } from "@/lib/versuchsbremse";
 
 export type Ergebnis = { ok: boolean; text: string; id?: number };
 
@@ -279,6 +280,8 @@ export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promis
   if (demo) return { ok: false, text: demo };
   const themaId = String(f.get("themaId") ?? "");
   const ich = await themaPruefen(themaId);
+  const warten = bremse("kiSeiten", ich.id);
+  if (warten) return { ok: false, text: warteText(warten) };
   const g = kiSchema.safeParse({ vorlage: f.get("vorlage"), auftrag: f.get("auftrag") ?? "", materialIds: f.getAll("material"), ordner: f.get("ordner") ?? "" });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   if (g.data.vorlage === "eigen" && g.data.auftrag.length < 5) return { ok: false, text: "Bitte beschreibe, was die Seite enthalten soll." };
@@ -299,6 +302,8 @@ export async function kiSeiteAendernAktion(seiteId: number, auftrag: string, mat
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const { ich, s } = await seitePruefen(seiteId);
+  const warten = bremse("kiSeiten", ich.id);
+  if (warten) return { ok: false, text: warteText(warten) };
   const text = auftrag.trim();
   if (text.length < 3 || text.length > 4000) return { ok: false, text: "Bitte beschreibe kurz, was die KI ändern soll." };
   const budget = await budgetStand(ich);

@@ -33,6 +33,7 @@ import {
 } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
+import { bremse, warteText } from "@/lib/versuchsbremse";
 
 const anfrageSchema = z.object({
   // "fach/thema/bereich" – oder "allgemein/<fach>" bzw. "allgemein/alle" für den allgemeinen Tutor (/tutor)
@@ -67,6 +68,9 @@ export async function POST(anfrage: Request) {
   const nutzer = await nutzerLesen();
   if (!nutzer) return fehler(401, "Bitte melde dich an.");
   if (nutzer.demo) return fehler(403, "In der Demo antwortet der KI-Tutor nicht – an eurer Schule schon: mit Tipps zu genau eurem Stoff.");
+  // kostet pro Anfrage: kurze Bremse zusätzlich zum Tageslimit (auch gegen viele gleichzeitige Anfragen)
+  const warten = bremse("tutor", nutzer.id);
+  if (warten) return new Response(JSON.stringify({ fehler: warteText(warten) }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(warten) } });
   aufraeumenWennFaellig();
 
   const tutorEinstellungen = await tutorEinstellungenLesen();

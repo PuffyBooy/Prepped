@@ -759,6 +759,19 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   - Ältere Klartext-Zeilen stellt der stündliche Aufräum-Job um (`altlastenVerschluesseln` in `lib/aufraeumen.ts`).
   - Wird `BETTER_AUTH_SECRET` geändert, sind diese Werte nicht mehr lesbar: SMTP-Passwort und KI-Key neu eintragen,
     Kalender-Links und offene Einladungen neu erstellen.
+- **Rate-Limits** (am Server, `lib/versuchsbremse.ts` → `GRENZEN`; Antwort 429 mit `Retry-After` bzw. ein Hinweis):
+  - Login: Better Auth 30 pro 5 Minuten und IP (in der Datenbank), dazu nach 5 Fehlversuchen 15 Minuten Pause pro
+    Benutzername. Registrieren 10 pro 15 Minuten und IP. Passwort vergessen 5 pro 15 Minuten und IP und höchstens
+    3 Mails pro Stunde an dieselbe Person. Neues Passwort setzen 10 pro 15 Minuten und IP.
+  - KI: Tutor 10 Fragen pro Minute und Person (dazu das Tageslimit), KI-Seitenbau 20, Schularbeitsplan auslesen 10,
+    Stoff hochladen (Admin) 20, „KI testen“ 10 pro Stunde – dazu die Monatsbudgets.
+  - E-Mails: Anfrageformular 3 pro Stunde und IP, Mitteilung per Mail 10, Schüler anlegen 10 Mal, Einladungen per
+    Mail 30, Passwort-Links 20 pro Stunde und Person.
+  - Ohne Login: Kalender-Abo 60, Besuchsstatistik 120 pro Minute und IP. Alle API-Routen zusammen 300 pro Minute
+    und IP (`proxy.ts`).
+  - Die IP kommt von Caddy bzw. nginx (überschreiben X-Forwarded-For/X-Real-IP); die App ist nur über 127.0.0.1
+    erreichbar, ein selbst mitgeschickter Header kommt also nicht durch. Die Zähler liegen im Speicher und beginnen
+    nach einem Neustart neu (ein App-Container).
 - **Row-Level-Security** (zweite Sicherung hinter den Prüfungen im Code) auf 18 persönlichen Tabellen
   (Tutor-Chats, Abgaben, Mitschriften, KI-Verbrauch, Kalender-Token …), Regeln in `drizzle/0023_rls_persoenlich.sql`:
   - Abfragen auf diese Tabellen laufen als Rolle `prepped_nutzer` mit der angemeldeten Person (`lib/db/index.ts`,

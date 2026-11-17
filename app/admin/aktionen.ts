@@ -52,6 +52,7 @@ import {
   ZIEL_REGELN,
 } from "@/lib/system";
 import { erinnerungEinstellungenSpeichern, erinnerungenVerschicken } from "@/lib/erinnerungen";
+import { bremse, warteText } from "@/lib/versuchsbremse";
 
 export type Ergebnis = { ok: boolean; text: string; passwort?: string; link?: string };
 
@@ -145,6 +146,8 @@ export async function passwortZuruecksetzen(userId: string): Promise<Ergebnis> {
 export async function resetLinkSchicken(userId: string): Promise<Ergebnis> {
   try {
     const ich = await adminPflicht();
+    const warten = bremse("passwortLink", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
     const [u] = await db.select({ email: user.email, n: user.username }).from(user).where(eq(user.id, userId));
     if (!u || istPlatzhalterEmail(u.email)) return { ok: false, text: "Diese Person hat noch keine E-Mail-Adresse." };
     if (!(await mailBereit())) return { ok: false, text: "Der E-Mail-Versand ist noch nicht eingerichtet (Admin → System → E-Mail)." };
@@ -533,6 +536,8 @@ export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData):
 /** Kurzer Test, ob Key und Modell funktionieren. */
 export async function kiTesten(): Promise<Ergebnis> {
   const ich = await adminPflicht();
+  const warten = bremse("kiTest", ich.id);
+  if (warten) return { ok: false, text: warteText(warten) };
   const e = await tutorEinstellungenLesen();
   if (!e.apiKeyVorhanden) return { ok: false, text: "Es ist noch kein API-Key eingetragen." };
   try {
@@ -699,6 +704,8 @@ const stoffBauSchema = z.object({
 
 export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
   const ich = await adminPflicht();
+  const warten = bremse("stoffBau", ich.id);
+  if (warten) return { ok: false, text: warteText(warten) };
   const g = stoffBauSchema.safeParse(daten);
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   if (!(await tutorEinstellungenLesen()).apiKeyVorhanden) return { ok: false, text: "Die KI ist noch nicht eingerichtet (System → KI)." };
