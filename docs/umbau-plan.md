@@ -179,3 +179,13 @@ Entwurf: Design-Artefakt, Reihe „Admin neu“ (Skizze A4). Der Rest (Lehrkraft
   Einladen. **Kurs-Seite** im Admin (dieselbe wie bei der Lehrkraft).
 - **Postfach** im Admin: Anfragen, Vorschläge, Mitschriften, Wünsche an einem Ort.
 - Alte Adressen (`/admin/themen`, `/admin/einstellungen`) leiten weiter.
+
+## Gemerkt, nicht gebaut – Mehrere Schulen mit Subdomain (Idee 15)
+Wunsch: jede Schule unter eigener Adresse, z. B. `sacrecoeur.prepped.at`. Entscheidung: vorerst nicht bauen.
+- **Weg 1 – eigenes Prepped pro Schule** (klein, ca. 1–2 Sitzungen): eigene Datenbank + Container je Schule, Skript
+  „neue Schule anlegen“ (Subdomain, DB, erster Admin per Mail), Caddy für `*.prepped.at` mit automatischen Zertifikaten,
+  Updates/Backups für alle. Code fast unverändert, Schulen komplett getrennt; ~300–500 MB RAM je Schule.
+- **Weg 2 – ein Prepped für alle** (groß, ca. 3–5 Blöcke): Spalte „Schule“ in fast allen 50 Tabellen, alle ~260 Abfragen
+  filtern (siehe auch plattform-plan.md: Row-Level-Security), Login/Einstellungen pro Schule, Super-Admin, Stoff teilbar.
+- Empfehlung: mit Weg 1 anfangen, Sacré-Cœur als erste Schule umziehen; Weg 2 erst bei vielen Schulen oder geteiltem Stoff.
+- Nötig in jedem Fall: Domain `prepped.at` und DNS-Eintrag `*.prepped.at` auf den Server.
