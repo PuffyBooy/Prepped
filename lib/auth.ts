@@ -92,6 +92,9 @@ export const auth = betterAuth({
     },
   },
 
+  // Tokens für „Passwort vergessen“ u. Ä. nur als SHA-256 speichern (ältere Klartext-Einträge findet Better Auth weiterhin)
+  verification: { storeIdentifier: "hashed" },
+
   session: {
     expiresIn: 60 * 60 * 24 * 30, // 30 Tage eingeloggt bleiben
     updateAge: 60 * 60 * 24, // Ablaufdatum höchstens einmal pro Tag verlängern

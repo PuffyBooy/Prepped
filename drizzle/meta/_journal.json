@@ -169,6 +169,13 @@
       "when": 1794950000000,
       "tag": "0023_rls_persoenlich",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794955000000,
+      "tag": "0024_token_hash",
+      "breakpoints": true
     }
   ]
 }

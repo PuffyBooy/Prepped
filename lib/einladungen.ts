@@ -3,6 +3,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { einladung, klasse, klassenMitglied, user } from "@/lib/db/schema";
+import { lesbar, tokenHash, verschluesseln } from "@/lib/geheim";
 
 /**
  * Einladungslinks: /einladung/<token> – und dazu ein Zugangscode zum Eintippen (beim Registrieren oder unter
@@ -31,8 +32,9 @@ export function einladungStatus(e: Pick<Einladung, "widerrufen" | "gueltigBis" |
   return "gueltig";
 }
 
+/** Link zur Einladung. Nimmt den gespeicherten (verschlüsselten) Token oder einen Klartext-Token. */
 export function einladungPfad(token: string) {
-  return `/einladung/${token}`;
+  return `/einladung/${lesbar(token) ?? ""}`;
 }
 
 /* ------------------------------ Zugangscodes ------------------------------ */
@@ -84,10 +86,13 @@ export async function einladungAnlegen(d: {
   tage: number;
   von: string;
 }): Promise<Einladung> {
+  // Token nur verschlüsselt speichern, nachgeschlagen wird über den Fingerabdruck
+  const token = randomBytes(18).toString("base64url");
   const [neu] = await db
     .insert(einladung)
     .values({
-      token: randomBytes(18).toString("base64url"),
+      token: verschluesseln(token),
+      tokenHash: tokenHash(token),
       code: d.code ?? null,
       rolle: d.rolle,
       klasseId: d.klasseId,
@@ -116,7 +121,7 @@ export async function einladungZuToken(token: string) {
     .select({ e: einladung, klasseName: klasse.name })
     .from(einladung)
     .leftJoin(klasse, eq(klasse.id, einladung.klasseId))
-    .where(eq(einladung.token, token));
+    .where(eq(einladung.tokenHash, tokenHash(token)));
   return z ? { ...z, status: einladungStatus(z.e) } : null;
 }
 
@@ -132,7 +137,7 @@ export async function nutzungReservieren(token: string, perCode = false): Promis
     .set({ nutzungen: sql`${einladung.nutzungen} + 1`, zuletztGenutzt: new Date() })
     .where(
       and(
-        perCode ? eq(einladung.code, c) : eq(einladung.token, token),
+        perCode ? eq(einladung.code, c) : eq(einladung.tokenHash, tokenHash(token)),
         eq(einladung.widerrufen, false),
         sql`${einladung.gueltigBis} > now()`,
         sql`(${einladung.maxNutzungen} = 0 or ${einladung.nutzungen} < ${einladung.maxNutzungen})`,

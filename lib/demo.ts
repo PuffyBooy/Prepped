@@ -29,6 +29,7 @@ import { neuerCode } from "@/lib/klassen";
 import { passwortHashen } from "@/lib/passwort";
 import { heuteInWien } from "@/lib/zeit";
 import { alsSystem } from "@/lib/db/rls";
+import { lesbar, verschluesseln } from "@/lib/geheim";
 
 /**
  * Demo zum Ausprobieren: Jeder Besuch von /demo bekommt eine eigene kleine Welt –
@@ -96,7 +97,7 @@ async function demoAnlegenIntern(): Promise<DemoZugang | null> {
   return db.transaction(async (tx) => {
     const [w] = await tx
       .insert(demoWelt)
-      .values({ lehrerId, schuelerId, passwort, bis: new Date(Date.now() + DEMO_STUNDEN * 3_600_000) })
+      .values({ lehrerId, schuelerId, passwort: verschluesseln(passwort), bis: new Date(Date.now() + DEMO_STUNDEN * 3_600_000) })
       .returning({ id: demoWelt.id });
     const welt = w.id;
     const person = (id: string, benutzername: string, vorname: string, nachname: string, role: string) => ({
@@ -196,7 +197,7 @@ export async function demoWeltLesen(welt: number) {
   if (!w) return null;
   const [l] = await db.select({ username: user.username }).from(user).where(eq(user.id, w.lehrerId));
   const [s] = await db.select({ username: user.username }).from(user).where(eq(user.id, w.schuelerId));
-  return { ...w, lehrer: l?.username ?? "", schueler: s?.username ?? "" };
+  return { ...w, passwort: lesbar(w.passwort) ?? "", lehrer: l?.username ?? "", schueler: s?.username ?? "" };
 }
 
 /** Wie viele Demos gerade laufen (für Admin → Übersicht) */

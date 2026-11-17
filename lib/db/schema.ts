@@ -516,7 +516,10 @@ export const einladung = pgTable(
   "einladung",
   {
     id: serial("id").primaryKey(),
-    token: text("token").notNull().unique(),
+    /** der Link-Token, verschlüsselt (nur zum Anzeigen/Kopieren für die Person, die eingeladen hat) */
+    token: text("token").notNull(),
+    /** SHA-256 des Tokens – damit wird nachgeschlagen */
+    tokenHash: text("token_hash").notNull().unique(),
     /** Zugangscode zum Eintippen (nur Großbuchstaben und Ziffern, z. B. K7PQ4XZ9 oder MATHE8A) – gleiche Wirkung wie der Link */
     code: text("code").unique(),
     rolle: text("rolle").notNull(),
@@ -902,7 +905,10 @@ export const kalenderToken = pgTable("kalender_token", {
   userId: text("user_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
-  token: text("token").notNull().unique(),
+  /** der Link-Token, verschlüsselt (nur zum Anzeigen im Konto) */
+  token: text("token").notNull(),
+  /** SHA-256 des Tokens – damit wird nachgeschlagen */
+  tokenHash: text("token_hash").notNull().unique(),
   erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   zuletztAbgerufen: zeit("zuletzt_abgerufen"),
 });

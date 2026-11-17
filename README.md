@@ -749,6 +749,16 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
 - **Tutor-Fragen** gehen an Anthropic (USA). Im Chat steht deshalb der Hinweis, keine persönlichen
   Daten einzugeben. Laut Anthropic werden API-Daten nicht zum Training verwendet.
 - **Geheimnisse** stehen nur in `.env` auf dem Server (Rechte 600), nie im Git.
+- **Verschlüsselt bzw. nur als Hash in der Datenbank** (Schlüssel aus `BETTER_AUTH_SECRET`, `lib/geheim.ts`):
+  - Passwörter: argon2id-Hash.
+  - SMTP-Passwort, KI-Key, Demo-Passwort, Inhalte der Mail-Warteschlange (enthalten Passwort- und Einladungslinks):
+    AES-256-GCM.
+  - Kalender-Abo- und Einladungslinks: nachgeschlagen über einen SHA-256-Hash, der Link selbst liegt nur verschlüsselt
+    (fürs Anzeigen im Konto bzw. „Link kopieren“).
+  - Tokens für „Passwort vergessen“ und „Passwort festlegen“: nur als SHA-256-Hash (Better Auth `storeIdentifier: "hashed"`).
+  - Ältere Klartext-Zeilen stellt der stündliche Aufräum-Job um (`altlastenVerschluesseln` in `lib/aufraeumen.ts`).
+  - Wird `BETTER_AUTH_SECRET` geändert, sind diese Werte nicht mehr lesbar: SMTP-Passwort und KI-Key neu eintragen,
+    Kalender-Links und offene Einladungen neu erstellen.
 - **Row-Level-Security** (zweite Sicherung hinter den Prüfungen im Code) auf 18 persönlichen Tabellen
   (Tutor-Chats, Abgaben, Mitschriften, KI-Verbrauch, Kalender-Token …), Regeln in `drizzle/0023_rls_persoenlich.sql`:
   - Abfragen auf diese Tabellen laufen als Rolle `prepped_nutzer` mit der angemeldeten Person (`lib/db/index.ts`,

@@ -5,7 +5,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { db } from "@/lib/db";
 import { mailAusgang } from "@/lib/db/schema";
 import { lesen, schreiben } from "@/lib/einstellungen";
-import { entschluesseln, verschluesseln } from "@/lib/geheim";
+import { entschluesseln, lesbar, verschluesseln } from "@/lib/geheim";
 import type { MailInhalt } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
 
@@ -151,7 +151,8 @@ export async function mailEinreihen(an: string, m: MailInhalt, art: string, antw
     if (!(await mailBereit()) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(an)) return false;
     // Demo-Accounts (…@demo.invalid) bekommen nie Mails
     if (an.toLowerCase().endsWith("@demo.invalid")) return false;
-    await db.insert(mailAusgang).values({ an, betreff: m.betreff, html: m.html, text: m.text, art, antwortAn: antwortAn ?? null });
+    // Inhalt verschlüsselt: Mails enthalten Links zum Passwort-Setzen, Einladungen und persönliche Nachrichten
+    await db.insert(mailAusgang).values({ an, betreff: m.betreff, html: verschluesseln(m.html), text: verschluesseln(m.text), art, antwortAn: antwortAn ?? null });
     try {
       after(() => mailsVerschicken());
     } catch {
@@ -189,8 +190,8 @@ export async function mailsVerschicken(max = 20) {
         to: m.an,
         replyTo: m.antwortAn || konfig.antwortAn || undefined,
         subject: m.betreff,
-        html: m.html,
-        text: m.text,
+        html: lesbar(m.html) ?? "",
+        text: lesbar(m.text) ?? "",
       });
       await db.update(mailAusgang).set({ gesendetAm: new Date(), fehler: "" }).where(eq(mailAusgang.id, m.id));
       gesendet++;

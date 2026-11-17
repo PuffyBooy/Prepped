@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { meineBlaetter } from "@/lib/abgaben";
 import { db } from "@/lib/db";
+import { lesbar, tokenHash, verschluesseln } from "@/lib/geheim";
 import { kalenderToken, user } from "@/lib/db/schema";
 import { kurseDerLehrkraft } from "@/lib/kurse";
 import { seitenUrl } from "@/lib/mail";
@@ -20,15 +21,19 @@ import { inhaltOptionen } from "@/lib/zugang";
 
 export async function kalenderTokenLesen(userId: string) {
   const [z] = await db.select().from(kalenderToken).where(eq(kalenderToken.userId, userId));
-  return z ?? null;
+  // nicht mehr lesbar (z. B. nach neuem BETTER_AUTH_SECRET)? Dann wie „kein Link“ – im Konto einfach neu erstellen
+  const token = z ? lesbar(z.token) : null;
+  return z && token ? { ...z, token } : null;
 }
 
 export async function kalenderTokenNeu(userId: string) {
   const token = randomBytes(24).toString("base64url");
+  // in der Datenbank: Token verschlüsselt (nur zum Anzeigen im Konto) und als Fingerabdruck (zum Nachschlagen)
+  const werte = { token: verschluesseln(token), tokenHash: tokenHash(token) };
   await db
     .insert(kalenderToken)
-    .values({ userId, token })
-    .onConflictDoUpdate({ target: kalenderToken.userId, set: { token, erstelltAm: new Date(), zuletztAbgerufen: null } });
+    .values({ userId, ...werte })
+    .onConflictDoUpdate({ target: kalenderToken.userId, set: { ...werte, erstelltAm: new Date(), zuletztAbgerufen: null } });
   return token;
 }
 
@@ -55,9 +60,9 @@ export async function nutzerZuToken(token: string): Promise<AktuellerNutzer | nu
     })
     .from(kalenderToken)
     .innerJoin(user, eq(user.id, kalenderToken.userId))
-    .where(eq(kalenderToken.token, token));
+    .where(eq(kalenderToken.tokenHash, tokenHash(token)));
   if (!z || z.banned) return null;
-  await db.update(kalenderToken).set({ zuletztAbgerufen: new Date() }).where(eq(kalenderToken.token, token));
+  await db.update(kalenderToken).set({ zuletztAbgerufen: new Date() }).where(eq(kalenderToken.tokenHash, tokenHash(token)));
   return {
     id: z.id,
     benutzername: z.username ?? z.name,
