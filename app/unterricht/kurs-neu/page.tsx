@@ -12,7 +12,7 @@ type Props = { searchParams: Promise<{ klasse?: string }> };
 export default async function KursNeuSeite({ searchParams }: Props) {
   const ich = await lehrkraftPflicht();
   const vorauswahl = Number.parseInt((await searchParams).klasse ?? "", 10) || undefined;
-  const [namen, klassen, lehrkraefte] = await Promise.all([fachNamen(), alleKlassen(), ich.rolle === "admin" ? lehrkraefteLesen() : Promise.resolve(null)]);
+  const [namen, klassen, lehrkraefte] = await Promise.all([fachNamen(), alleKlassen(ich), ich.rolle === "admin" ? lehrkraefteLesen() : Promise.resolve(null)]);
   const faecher = [...namen.entries()].map(([slug, name]) => ({ slug, name })).sort((a, b) => a.name.localeCompare(b.name, "de"));
   return (
     <main className="seite" style={{ maxWidth: 760 }}>

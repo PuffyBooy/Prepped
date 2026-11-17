@@ -205,8 +205,23 @@ export async function lehrkraefteLesen() {
 }
 
 /** Alle Klassen (für Auswahllisten beim Kurs-Anlegen) */
-export async function alleKlassen() {
-  return db.select({ id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr }).from(klasse).orderBy(asc(klasse.name));
+/**
+ * Klassen, die diese Person einem Kurs geben darf: alle echten Klassen der Schule –
+ * in der Demo nur die Klassen der eigenen Demo-Welt (Demo und echte Schule bleiben getrennt).
+ */
+export async function alleKlassen(nutzer: Pick<AktuellerNutzer, "demo">) {
+  return db
+    .select({ id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr })
+    .from(klasse)
+    .where(nutzer.demo ? eq(klasse.demoWelt, nutzer.demo) : isNull(klasse.demoWelt))
+    .orderBy(asc(klasse.name));
+}
+
+/** Prüft am Server die Klassen-IDs aus dem Formular: nur Klassen, die alleKlassen(nutzer) auch anbietet. */
+export async function klassenErlaubt(nutzer: Pick<AktuellerNutzer, "demo">, ids: number[]) {
+  if (!ids.length) return true;
+  const erlaubt = new Set((await alleKlassen(nutzer)).map((k) => k.id));
+  return ids.every((id) => erlaubt.has(id));
 }
 
 /** Für Wünsche und Fragen: der Kurs eines Schülers in diesem Fach (null, wenn keiner oder kein Fach) */

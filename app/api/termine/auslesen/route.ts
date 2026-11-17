@@ -47,7 +47,7 @@ export async function POST(anfrage: Request) {
   }
 
   const namen = await fachNamen();
-  const [kurse, klassen] = await Promise.all([kurseDerLehrkraft(ich, namen), alleKlassen()]);
+  const [kurse, klassen] = await Promise.all([kurseDerLehrkraft(ich, namen), alleKlassen(ich)]);
   try {
     const ki = await planAuslesen(ich, quelle, { klassen: klassen.map((k) => k.name), faecher: [...namen.values()] });
     const vorschlaege = await zuordnen(ki.termine, kurse, namen);
