@@ -29,7 +29,7 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
 
 - **Navigation oben:** „Prüfungen“ (die nächsten Schularbeiten, Tests, Stundenwiederholungen …),
   „Fächer“ (mit allen Themen, nach Datum sortiert) und eine **Suche** über alle Inhalte.
-  Am Handy steckt alles im Knopf „Menü“, die Suche hinter der Lupe.
+  Am Handy gibt es unten eine Leiste (siehe unten), die Suche steckt hinter der Lupe.
 - **Prüfungen** legt der Admin unter Admin → Prüfungen an und hakt die Themen an, die drankommen
   (oder per Datei `inhalte/<fach>/pruefungen.json`, siehe [NEUES-THEMA.md](NEUES-THEMA.md)).
 - **Probetest:** ein Bereich `probetest` im Thema (z. B. bei den Kohlenwasserstoffen), wie eine
@@ -411,7 +411,10 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   zählt, was seit dem letzten Besuch neu ist.
 - **Fach-Seite:** oben „Im Unterricht“ (vom Kurs), dann der Stoff der eigenen Stufe, unten „Wiederholen“; rechts Abgaben,
   Prüfungen und die letzte Mitteilung des Fachs. Die Checkliste mit Lernplan steht jetzt auf der Seite der Prüfung.
-- **Am Handy** (schmaler als 980 px): Leiste unten mit denselben Zielen und „Mehr“.
+- **Am Handy** (schmaler als 980 px): Leiste unten mit vier Zielen und „Mehr“ (Schüler: Tutor · Fächer · Abgaben ·
+  Prüfungen, Lehrkräfte: Tutor · Kurse · Stoff · Postfach). „Mehr“ öffnet ein Blatt von unten mit den übrigen Seiten,
+  beim Admin zusätzlich allen Admin-Bereichen, dazu Konto, Hell/Dunkel und Abmelden. Schließen mit ×, Tippen daneben,
+  Esc oder nach unten wischen. Markiert ist immer genau die Seite, auf der man ist (bei Seiten aus „Mehr“ der Knopf „Mehr“).
 - **Schnellsuche:** `Strg+K` (Mac: `⌘K`) oder `/` – Seiten, Fächer, Themen, Prüfungen und Kurse finden und mit
   Enter öffnen; unten immer „Im ganzen Stoff suchen“.
 - **Tutor:** Fenster klein, breit oder Vollbild (wird gemerkt); Antworten mit Formatierung und Formeln (KaTeX).
