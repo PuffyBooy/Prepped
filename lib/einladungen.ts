@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes, randomInt } from "node:crypto";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { einladung, klasse, klassenMitglied, user } from "@/lib/db/schema";
 
@@ -220,4 +220,21 @@ export async function codeEinloesen(u: { id: string; rolle: string }, code: stri
   await einladungAnwenden(u.id, e);
   const teile = [wirdLehrkraft ? "Du bist jetzt Lehrkraft" : "", z.klasseName ? `${wirdLehrkraft ? "und" : "Du bist jetzt"} in der Klasse ${z.klasseName}` : ""].filter(Boolean);
   return { ok: true, text: `${teile.join(" ")}.`, rolleNeu: wirdLehrkraft };
+}
+
+/** Gültige Schüler-Einladungen dieser Klassen (für „Schüler einladen“ auf der Klassen- und Kursseite) */
+export async function klassenEinladungen(klasseIds: number[]) {
+  if (!klasseIds.length) return [];
+  const zeilen = await db
+    .select()
+    .from(einladung)
+    .where(and(inArray(einladung.klasseId, klasseIds), eq(einladung.rolle, "mitglied"), eq(einladung.widerrufen, false), sql`${einladung.gueltigBis} > now()`))
+    .orderBy(desc(einladung.erstelltAm));
+  return zeilen.filter((e) => einladungStatus(e) === "gueltig");
+}
+
+/** QR-Code als SVG (zum Herzeigen am Beamer oder Abfotografieren) */
+export async function qrSvg(text: string) {
+  const QRCode = (await import("qrcode")).default;
+  return QRCode.toString(text, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
 }

@@ -1,3 +1,5 @@
+import SchuelerEinladen from "../SchuelerEinladen";
+import { aktiveLinks } from "../einladenDaten";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -35,6 +37,12 @@ export default async function KlassenSeite({ params }: Props) {
         <h1>{k.name}</h1>
         {k.schuljahr && <p className="leise">{k.schuljahr}</p>}
       </header>
+
+      <section className="panel einstellung-bereich" id="einladen">
+        <h2>Schüler einladen</h2>
+        <p className="leise klein">Link, Code oder QR-Code – wer sich damit registriert, ist sofort in der Klasse {k.name}.</p>
+        <SchuelerEinladen klassen={[{ id: k.id, name: k.name }]} aktiv={await aktiveLinks([{ id: k.id, name: k.name }])} />
+      </section>
 
       <CodeKarte klasseId={k.id} code={k.code} />
 
