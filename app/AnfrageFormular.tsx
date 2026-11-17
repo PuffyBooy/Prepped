@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { anfrageSenden, type AnfrageErgebnis } from "./anfrage/aktionen";
@@ -48,11 +49,11 @@ export default function AnfrageFormular() {
         </div>
         <div className="feld">
           <label htmlFor="anfrage-rolle">Du bist *</label>
-          <select className="eingabe" id="anfrage-rolle" name="rolle" required defaultValue="Lehrkraft">
+          <Auswahl className="eingabe" id="anfrage-rolle" name="rolle" required defaultValue="Lehrkraft">
             {ROLLEN.map((r) => (
               <option key={r}>{r}</option>
             ))}
-          </select>
+          </Auswahl>
         </div>
         <div className="feld lp-breit">
           <label htmlFor="anfrage-email">E-Mail *</label>

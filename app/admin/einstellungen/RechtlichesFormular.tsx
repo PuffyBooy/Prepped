@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { rechtlichesSpeichern } from "../aktionen";
@@ -57,10 +58,10 @@ export default function RechtlichesFormular({ werte, hostingVorschlag }: { werte
       </div>
       <div className="feld">
         <label htmlFor="r-ki">KI-Tutor läuft über</label>
-        <select className="eingabe" id="r-ki" name="kiRegion" defaultValue={werte.kiRegion === "eu" ? "eu" : ""}>
+        <Auswahl className="eingabe" id="r-ki" name="kiRegion" defaultValue={werte.kiRegion === "eu" ? "eu" : ""}>
           <option value="">Anthropic direkt (USA) – Tutor fragt vorher um Einwilligung</option>
           <option value="eu">Claude über einen EU-Anbieter (z. B. AWS Bedrock Frankfurt)</option>
-        </select>
+        </Auswahl>
         <span className="hilfe">Nur auf „EU“ stellen, wenn der Tutor technisch wirklich über einen EU-Anbieter läuft.</span>
       </div>
       {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"}`}>{ergebnis.text}</p>}

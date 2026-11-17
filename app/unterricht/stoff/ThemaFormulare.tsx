@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useActionState, useState, useTransition } from "react";
 import { themaAendernAktion, themaAnlegenAktion, themaLoeschenAktion, type Ergebnis } from "./aktionen";
 
@@ -70,14 +71,14 @@ export function NeuesThema({ faecher, kurse, heute }: { faecher: { slug: string;
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="nt-fach">Fach</label>
-          <select className="eingabe" id="nt-fach" name="fach" value={fach} onChange={(e) => setFach(e.target.value)}>
+          <Auswahl className="eingabe" id="nt-fach" name="fach" value={fach} onChange={(e) => setFach(e.target.value)}>
             {faecher.map((f) => (
               <option key={f.slug} value={f.slug}>
                 {f.name}
               </option>
             ))}
             <option value="__neu">+ neues Fach …</option>
-          </select>
+          </Auswahl>
         </div>
         {fach === "__neu" && (
           <div className="feld">
@@ -101,14 +102,14 @@ export function NeuesThema({ faecher, kurse, heute }: { faecher: { slug: string;
       {passendeKurse.length > 0 && (
         <div className="feld">
           <label htmlFor="nt-kurs">Gleich einem Kurs zuweisen (optional)</label>
-          <select className="eingabe" id="nt-kurs" name="kurs" defaultValue={passendeKurse.length === 1 ? String(passendeKurse[0].id) : ""}>
+          <Auswahl className="eingabe" id="nt-kurs" name="kurs" defaultValue={passendeKurse.length === 1 ? String(passendeKurse[0].id) : ""}>
             <option value="">– noch keinem Kurs –</option>
             {passendeKurse.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.name}
               </option>
             ))}
-          </select>
+          </Auswahl>
           <span className="hilfe">Schüler sehen dein Thema erst, wenn es einem ihrer Kurse zugewiesen ist.</span>
         </div>
       )}

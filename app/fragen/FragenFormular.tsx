@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useActionState, useEffect, useRef } from "react";
 import { lehrerFrageAbschicken, type FragenErgebnis } from "./aktionen";
 
@@ -16,7 +17,7 @@ export default function FragenFormular({ ziele, start = "" }: { ziele: Ziel[]; s
     <form action={aktion} className="stapel" style={{ gap: 12 }}>
       <div className="feld">
         <label htmlFor="frage-fuer">Fach / Thema</label>
-        <select className="eingabe" id="frage-fuer" name="fuer" defaultValue={start}>
+        <Auswahl className="eingabe" id="frage-fuer" name="fuer" defaultValue={start}>
           <option value="">Allgemein</option>
           {ziele.map((f) => (
             <optgroup key={f.wert} label={f.name}>
@@ -28,7 +29,7 @@ export default function FragenFormular({ ziele, start = "" }: { ziele: Ziel[]; s
               ))}
             </optgroup>
           ))}
-        </select>
+        </Auswahl>
       </div>
       <div className="feld">
         <label htmlFor="frage-text">Was verstehst du nicht?</label>

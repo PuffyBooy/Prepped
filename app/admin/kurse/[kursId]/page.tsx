@@ -1,0 +1,14 @@
+import type { Metadata } from "next";
+import KursInhalt from "@/app/unterricht/kurs/KursInhalt";
+import { adminPflicht } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Kurs" };
+
+type Props = { params: Promise<{ kursId: string }> };
+
+/** Admin → ein Kurs: dieselbe Seite wie für Lehrkräfte, aber im Admin-Rahmen */
+export default async function KursAdminSeite({ params }: Props) {
+  const ich = await adminPflicht();
+  const kursId = Number.parseInt((await params).kursId, 10);
+  return <KursInhalt ich={ich} kursId={kursId} admin />;
+}

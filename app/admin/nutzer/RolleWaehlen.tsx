@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { rolleSetzen } from "../aktionen";
@@ -17,7 +18,7 @@ export default function RolleWaehlen({ userId, rolle, istIch }: { userId: string
   if (istIch) return <span>{ROLLEN.find((r) => r.wert === rolle)?.text ?? rolle}</span>;
   return (
     <span className="stapel" style={{ gap: 4 }}>
-      <select
+      <Auswahl
         className="eingabe"
         style={{ padding: "5px 8px", width: "auto" }}
         value={rolle}
@@ -38,7 +39,7 @@ export default function RolleWaehlen({ userId, rolle, istIch }: { userId: string
             {r.text}
           </option>
         ))}
-      </select>
+      </Auswahl>
       {fehler && <small className="meldung fehler">{fehler}</small>}
     </span>
   );

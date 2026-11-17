@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -71,19 +72,19 @@ export default function Hochladen({
         {kurse.length > 0 && (
           <div className="feld">
             <label htmlFor="ms-kurs">An wen?</label>
-            <select className="eingabe" id="ms-kurs" value={kurs} onChange={(e) => setKurs(e.target.value)}>
+            <Auswahl className="eingabe" id="ms-kurs" value={kurs} onChange={(e) => setKurs(e.target.value)}>
               {kurse.map((k) => (
                 <option key={k.id} value={k.id}>
                   Lehrkraft von {k.name}
                 </option>
               ))}
               <option value="">Admin (allgemein)</option>
-            </select>
+            </Auswahl>
           </div>
         )}
         <div className="feld">
           <label htmlFor="ms-fuer">Fach / Thema</label>
-          <select className="eingabe" id="ms-fuer" value={fuer} onChange={(e) => setFuer(e.target.value)}>
+          <Auswahl className="eingabe" id="ms-fuer" value={fuer} onChange={(e) => setFuer(e.target.value)}>
             <option value="">Allgemein / neues Thema</option>
             {ziele.map((f) => (
               <optgroup key={f.wert} label={f.name}>
@@ -95,7 +96,7 @@ export default function Hochladen({
                 ))}
               </optgroup>
             ))}
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="ms-notiz">Notiz (optional)</label>

@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useState, useTransition } from "react";
 import { mailZugangSpeichern, type Ergebnis } from "../aktionen";
 
@@ -45,7 +46,7 @@ export default function MailZugangFormular({ werte }: { werte: ZugangWerte }) {
         </div>
         <div className="feld">
           <label htmlFor="m-verschl">Verschlüsselung</label>
-          <select
+          <Auswahl
             className="eingabe"
             id="m-verschl"
             name="verschluesselung"
@@ -55,7 +56,7 @@ export default function MailZugangFormular({ werte }: { werte: ZugangWerte }) {
             <option value="starttls">STARTTLS (Port 587, üblich)</option>
             <option value="ssl">SSL/TLS (Port 465)</option>
             <option value="keine">keine (nur zum Testen)</option>
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="m-port">Port</label>

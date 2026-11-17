@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useActionState, useState } from "react";
 import { kiSeiteNeuAktion, seiteNeuAktion, type Ergebnis } from "./aktionen";
 
@@ -60,13 +61,13 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki }: P
           <div className="formular-raster">
             <div className="feld">
               <label htmlFor="ki-vorlage">Was soll entstehen?</label>
-              <select className="eingabe" id="ki-vorlage" name="vorlage" defaultValue="stoff">
+              <Auswahl className="eingabe" id="ki-vorlage" name="vorlage" defaultValue="stoff">
                 {vorlagen.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.name}
                   </option>
                 ))}
-              </select>
+              </Auswahl>
             </div>
             <div className="feld">
               <label htmlFor="ki-ordner">Ordner (optional)</label>

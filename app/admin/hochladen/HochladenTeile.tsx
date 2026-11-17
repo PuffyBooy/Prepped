@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { STUFEN, stufeName } from "@/lib/stufen";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -76,37 +77,37 @@ export function HochladenFormular({ faecher, pruefungen, accept, maxMb, aus, sta
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="h-fach">Fach</label>
-          <select id="h-fach" className="eingabe" value={fach} onChange={(e) => (setFach(e.target.value), setPruefung(""))} required>
+          <Auswahl id="h-fach" className="eingabe" value={fach} onChange={(e) => (setFach(e.target.value), setPruefung(""))} required>
             {faecher.map((f) => (
               <option key={f.slug} value={f.slug}>
                 {f.name}
               </option>
             ))}
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="h-stufe">Für welche Klasse?</label>
-          <select id="h-stufe" className="eingabe" value={stufe} onChange={(e) => setStufe(e.target.value)}>
+          <Auswahl id="h-stufe" className="eingabe" value={stufe} onChange={(e) => setStufe(e.target.value)}>
             <option value="">für alle Klassen</option>
             {STUFEN.map((s) => (
               <option key={s} value={s}>
                 {stufeName(s)}
               </option>
             ))}
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="h-pruefung">
             Wofür? <span className="leise">optional</span>
           </label>
-          <select id="h-pruefung" className="eingabe" value={pruefung} onChange={(e) => setPruefung(e.target.value)}>
+          <Auswahl id="h-pruefung" className="eingabe" value={pruefung} onChange={(e) => setPruefung(e.target.value)}>
             <option value="">keine Prüfung</option>
             {passende.map((p) => (
               <option key={p.id} value={p.id}>
                 für {p.text}
               </option>
             ))}
-          </select>
+          </Auswahl>
         </div>
         <div className="feld">
           <label htmlFor="h-wofuer">

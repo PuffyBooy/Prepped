@@ -141,6 +141,19 @@ export async function klasseAnlegen(nutzer: AktuellerNutzer, name: string, schul
   throw new Error("Klasse konnte nicht angelegt werden.");
 }
 
+/** Klasse ohne Lehrkraft anlegen (Admin) – Name muss vorher auf Doppel geprüft sein */
+export async function klasseOhneLehrkraftAnlegen(name: string, schuljahr: string, stufe: number | null) {
+  for (let versuch = 0; versuch < 5; versuch++) {
+    try {
+      const [neu] = await db.insert(klasse).values({ name, schuljahr, stufe, code: neuerCode() }).returning({ id: klasse.id });
+      return neu.id;
+    } catch (e) {
+      if (versuch === 4) throw e;
+    }
+  }
+  throw new Error("Klasse konnte nicht angelegt werden.");
+}
+
 export async function klasseLesen(klasseId: number) {
   const [k] = await db.select().from(klasse).where(eq(klasse.id, klasseId));
   if (!k) return null;

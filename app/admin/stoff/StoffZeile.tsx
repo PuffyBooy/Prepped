@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { stoffBesitzerSetzen, stoffFuerAlleSetzen } from "../aktionen";
@@ -10,7 +11,7 @@ export function BesitzerWahl({ themaIds, wert, lehrkraefte, label }: { themaIds:
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   return (
-    <select
+    <Auswahl
       className="eingabe"
       style={{ padding: "5px 8px", width: "auto", maxWidth: 220 }}
       value={wert}
@@ -31,7 +32,7 @@ export function BesitzerWahl({ themaIds, wert, lehrkraefte, label }: { themaIds:
           {l.name}
         </option>
       ))}
-    </select>
+    </Auswahl>
   );
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useEffect, useRef, useState } from "react";
 
 /** Formeln und Markdown so umschreiben, dass die Sprachausgabe sie halbwegs sinnvoll liest */
@@ -128,12 +129,12 @@ export default function Vorlesen({ text }: { text: string }) {
           >
             ⏹
           </button>
-          <select className="eingabe klein-eingabe" style={{ flex: "none", width: 76 }} value={tempo} onChange={(e) => setTempo(Number(e.target.value))} aria-label="Tempo">
+          <Auswahl className="eingabe klein-eingabe" style={{ flex: "none", width: 76 }} value={tempo} onChange={(e) => setTempo(Number(e.target.value))} aria-label="Tempo">
             <option value={0.8}>0,8×</option>
             <option value={1}>1×</option>
             <option value={1.2}>1,2×</option>
             <option value={1.5}>1,5×</option>
-          </select>
+          </Auswahl>
         </>
       )}
     </span>

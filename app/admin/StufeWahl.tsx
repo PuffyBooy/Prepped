@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { STUFEN, stufeName } from "@/lib/stufen";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
@@ -22,7 +23,7 @@ export default function StufeWahl({
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   return (
-    <select
+    <Auswahl
       className="eingabe stufe-wahl"
       value={wert ?? ""}
       disabled={laeuft}
@@ -43,6 +44,6 @@ export default function StufeWahl({
           {stufeName(s)}
         </option>
       ))}
-    </select>
+    </Auswahl>
   );
 }

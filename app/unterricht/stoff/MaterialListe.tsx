@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useState, useTransition } from "react";
 import { videoLinkLesen } from "@/lib/bloecke";
 import { materialAendernAktion, materialLoeschenAktion } from "./aktionen";
@@ -62,7 +63,7 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
             </div>
             <div className="reihe" style={{ gap: 6 }}>
               {themen && (
-                <select
+                <Auswahl
                   className="eingabe klein-eingabe"
                   style={{ flex: "0 1 200px" }}
                   value={m.themaId ?? ""}
@@ -81,7 +82,7 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
                       {t.name}
                     </option>
                   ))}
-                </select>
+                </Auswahl>
               )}
               <button
                 type="button"
