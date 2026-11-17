@@ -48,7 +48,7 @@ export default async function KlassenSeite() {
   return (
     <div className="stapel" style={{ gap: 20 }}>
       <p className="leise">
-        Die <b>Stufe</b> wird aus dem Namen erkannt (8a → 8). Alle Schüler einer Klasse sehen den allgemeinen Stoff ihrer Stufe und der Stufen davor –
+        Die <b>Stufe</b> (1. bis 8. Klasse) wird aus dem Namen erkannt (3b → 3. Klasse). Alle Schüler einer Klasse sehen den allgemeinen Stoff ihrer Stufe und der Stufen davor –
         auch ohne Kurs. Kurse braucht es nur, wenn eine Lehrkraft Abgaben, Prüfungen oder eigenen Stoff will.
       </p>
       {ohneStufe > 0 && (

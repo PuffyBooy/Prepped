@@ -1,4 +1,5 @@
 "use client";
+import { STUFEN, stufeName } from "@/lib/stufen";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { verkleinern } from "@/lib/browser/bild";
@@ -9,7 +10,6 @@ type Fach = { slug: string; name: string };
 type Pruefung = { id: number; fach: string; text: string };
 type Datei = { name: string; prozent: number; id?: number; fehler?: string };
 
-const STUFEN = Array.from({ length: 13 }, (_, i) => i + 1);
 
 /** Formular: Fach, Stufe, wofür (Prüfung oder freier Text), Dateien, Hinweis → „Mach daraus Stoff“ */
 export function HochladenFormular({ faecher, pruefungen, accept, maxMb, aus, startFach }: { faecher: Fach[]; pruefungen: Pruefung[]; accept: string; maxMb: number; aus: boolean; startFach?: string }) {
@@ -85,12 +85,12 @@ export function HochladenFormular({ faecher, pruefungen, accept, maxMb, aus, sta
           </select>
         </div>
         <div className="feld">
-          <label htmlFor="h-stufe">Stufe</label>
+          <label htmlFor="h-stufe">Für welche Klasse?</label>
           <select id="h-stufe" className="eingabe" value={stufe} onChange={(e) => setStufe(e.target.value)}>
-            <option value="">für alle Stufen</option>
+            <option value="">für alle Klassen</option>
             {STUFEN.map((s) => (
               <option key={s} value={s}>
-                {s}. Stufe
+                {stufeName(s)}
               </option>
             ))}
           </select>

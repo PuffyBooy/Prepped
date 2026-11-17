@@ -1,4 +1,5 @@
 "use client";
+import { stufeName } from "@/lib/stufen";
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { nutzerSuchenAktion } from "./aktionen";
@@ -206,7 +207,7 @@ export function StoffDran({
               <span>
                 <b>{x.titel}</b>
                 <span className="leise klein">
-                  {x.besitzer ? ` · ${x.besitzer}` : x.stufe ? ` · ${x.stufe}. Stufe` : " · allgemein"}
+                  {x.besitzer ? ` · ${x.besitzer}` : x.stufe ? ` · ${stufeName(x.stufe)}` : " · allgemein"}
                   {x.anderswo.length > 0 && ` · in ${x.anderswo.join(", ")} schon dran`}
                 </span>
               </span>

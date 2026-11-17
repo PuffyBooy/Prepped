@@ -356,7 +356,7 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 ## Stufen, Kurse und Stoff
 
 - **Allgemeiner Stoff** gehört niemandem und hat eine **Schulstufe** (*Admin → Zuordnung & Stufen*). Jede Klasse hat
-  eine Stufe (aus dem Namen: 8a → 8, änderbar unter *Admin → Klassen & Kurse*). Schüler sehen den allgemeinen Stoff
+  eine Stufe von 1 bis 8 wie am Gymnasium (aus dem Namen: 3b → 3. Klasse, änderbar unter *Admin → Klassen & Kurse*). Schüler sehen den allgemeinen Stoff
   ihrer Stufe und – unter „Wiederholen“ – den der Stufen davor, **auch ohne Kurs**. Stoff ohne Stufe sieht jeder.
 - **Kurs** = Fach × Klasse(n) × Lehrkraft, z. B. „Mathematik 8a“. Nur nötig, wenn eine Lehrkraft Abgaben, Prüfungen
   oder eigenen Stoff will. Auf der Kursseite hakt sie an, **was gerade dran ist** (steht bei den Schülern oben unter

@@ -1,3 +1,4 @@
+import { stufeName } from "@/lib/stufen";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -66,7 +67,7 @@ export default async function FachSeite({ params }: Props) {
           </span>
           <span className="rechts">
             {!t.sichtbar && <span className="abzeichen grau">unsichtbar</span>}
-            {mitStufe && st && <span className="abzeichen grau">{st}. Stufe</span>}
+            {mitStufe && st && <span className="abzeichen grau">{stufeName(st)}</span>}
             {kommend
               .filter((p) => p.themen.some((x) => x.id === t.id))
               .slice(0, 2)
@@ -92,7 +93,7 @@ export default async function FachSeite({ params }: Props) {
             <h1>{fach.name}</h1>
             {schueler && (
               <p className="leise">
-                {meineStufe ? `${meineStufe}. Stufe` : "Alle Stufen"}
+                {meineStufe ? stufeName(meineStufe) : "Alle Klassen"}
                 {kurs && <> · Kurs {kurs.anzeige}{kurs.lehrkraefte.length > 0 && <> mit {kurs.lehrkraefte.map((l) => l.name).join(", ")}</>}</>}
               </p>
             )}
@@ -129,9 +130,9 @@ export default async function FachSeite({ params }: Props) {
           )}
 
           <section className="stapel" aria-labelledby="h-stoff">
-            <h2 id="h-stoff">{schueler && meineStufe ? `Stoff der ${meineStufe}. Stufe` : "Alle Themen"}</h2>
+            <h2 id="h-stoff">{schueler && meineStufe ? `Stoff der ${stufeName(meineStufe)}` : "Alle Themen"}</h2>
             {aktuell.length === 0 ? (
-              <p className="leise">Für deine Stufe gibt es hier noch keinen weiteren Stoff.</p>
+              <p className="leise">Für deine Klasse gibt es hier noch keinen weiteren Stoff.</p>
             ) : (
               <ol className="themen-liste">{aktuell.map((t, i) => zeile(t, i, !schueler))}</ol>
             )}
@@ -140,7 +141,7 @@ export default async function FachSeite({ params }: Props) {
           {frueher.length > 0 && (
             <details className="panel wiederholen">
               <summary>
-                <b>Wiederholen:</b> {fruehereStufen.map((s) => `${s}.`).join(", ")} Stufe ({frueher.length} {frueher.length === 1 ? "Thema" : "Themen"})
+                <b>Wiederholen:</b> {fruehereStufen.map((s) => `${s}.`).join(", ")} Klasse ({frueher.length} {frueher.length === 1 ? "Thema" : "Themen"})
               </summary>
               <ol className="themen-liste">{frueher.map((t, i) => zeile(t, i, true))}</ol>
             </details>

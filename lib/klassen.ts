@@ -1,4 +1,5 @@
 import "server-only";
+import { MAX_STUFE } from "@/lib/stufen";
 import { randomInt, randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
@@ -75,11 +76,11 @@ export async function klassenDesSchuelers(userId: string) {
     .orderBy(asc(klasse.name));
 }
 
-/** Schulstufe aus dem Klassennamen: „8a“ → 8, „10 B“ → 10, „Wahlfach Bio“ → null */
+/** Stufe aus dem Klassennamen: „3b“ → 3, „8 A“ → 8, „Wahlfach Bio“ → null (Gymnasium: 1. bis 8. Klasse) */
 export function stufeAusName(name: string): number | null {
   const m = name.trim().match(/^(\d{1,2})(?!\d)/);
   const n = m ? Number(m[1]) : NaN;
-  return n >= 1 && n <= 13 ? n : null;
+  return n >= 1 && n <= MAX_STUFE ? n : null;
 }
 
 /** Nach dem Umbenennen: Stufe neu aus dem Namen – außer der Admin hat sie von Hand anders gesetzt. */

@@ -104,7 +104,7 @@ async function bauAusfuehren(id: number, ich: AktuellerNutzer) {
                 type: "text",
                 text: [
                   `Fach: ${fach?.name ?? b.fach}`,
-                  b.stufe ? `Schulstufe: ${b.stufe}` : "",
+                  b.stufe ? `Für die ${b.stufe}. Klasse Gymnasium (AHS)` : "",
                   b.wofuer ? `Wofür: ${b.wofuer}` : "",
                   themen.length ? `Bestehende Themen (Ordnername: Titel):\n${themen.map((t) => `- ${t.slug}: ${t.titel}`).join("\n")}` : "Es gibt noch keine Themen in diesem Fach.",
                   b.hinweis ? `Hinweis des Admins: ${b.hinweis}` : "",
