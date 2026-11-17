@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import PrepListe, { type PrepPunkt } from "@/components/PrepListe";
+import { tageBis } from "@/lib/erinnerungen";
 import { abstandText, pruefungLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
-import { datumKurz } from "@/lib/zeit";
+import { datumKurz, heuteInWien } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
 
 type Props = { params: Promise<{ id: string }> };
@@ -19,6 +21,11 @@ export default async function PruefungSeite({ params }: Props) {
   const p = await pruefungLesen((await params).id, await inhaltOptionen(nutzer));
   if (!p) notFound();
   // Hat ein Thema einen Bereich „probetest“, gibt es oben einen eigenen Knopf dafür
+  // Checkliste mit Lernplan: ein Punkt pro Bereich (ohne Nachschlage-Themen) – nur solange die Prüfung noch kommt
+  const tage = tageBis(p.datum, heuteInWien());
+  const punkte: PrepPunkt[] = p.themen
+    .filter((t) => !t.nachschlagen)
+    .flatMap((t) => t.bereiche.map((b) => ({ id: b.id, titel: b.titel, unter: t.titel, href: `/${b.fach}/${b.thema}/${b.slug}` })));
   const probetests = p.themen.flatMap((thema) => thema.bereiche.filter((b) => b.slug === "probetest").map((bereich) => ({ thema, bereich })));
 
   return (
@@ -48,6 +55,10 @@ export default async function PruefungSeite({ params }: Props) {
           </div>
         )}
       </header>
+
+      {tage >= 0 && punkte.length > 0 && (
+        <PrepListe eingebettet pruefungId={p.id} titel="Deine Checkliste" datumText={`${p.art} · ${datumKurz(p.datum)} · ${abstandText(p.datum)}`} tage={tage} punkte={punkte} />
+      )}
 
       <section className="stapel">
         <h2>Das kommt dran</h2>

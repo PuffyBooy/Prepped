@@ -14,7 +14,7 @@ import { protokollAufraeumen } from "@/lib/protokoll";
 
 /**
  * Datensparsamkeit: löscht bzw. anonymisiert alte Daten.
- * - Tutor-Gespräche nach der eingestellten Frist (Admin → Einstellungen)
+ * - Tutor-Gespräche nach der eingestellten Frist (Admin → System → KI)
  * - Seitenaufrufe und Tutor-Fragen verlieren nach STATISTIK_TAGE den Personenbezug (userId → leer)
  * - abgelaufene Login-Sitzungen (mit IP-Adresse und Browser-Kennung) werden gelöscht
  * - Schul-Anfragen von der Startseite nach 12 Monaten

@@ -69,7 +69,7 @@ export default async function ChatsSeite() {
                       <Link href={`/chats/${c.id}`} className="knopf geist klein">
                         Ansehen
                       </Link>
-                      <Link href={c.bereich.startsWith("allgemein/") ? `/tutor?chat=${c.id}` : `/${c.bereich}?chat=${c.id}`} className="knopf geist klein">
+                      <Link href={c.bereich.startsWith("allgemein/") ? `/?chat=${c.id}` : `/${c.bereich}?chat=${c.id}`} className="knopf geist klein">
                         Weiterchatten
                       </Link>
                       <ChatLoeschen id={c.id} />

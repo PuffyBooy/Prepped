@@ -61,7 +61,7 @@ export type BudgetStand = { aktiv: boolean; grund: string; verbraucht: number; b
 export async function budgetStand(ich: AktuellerNutzer): Promise<BudgetStand> {
   const e = await tutorEinstellungenLesen();
   const verbraucht = await verbrauchDiesenMonat(ich.id);
-  if (!e.apiKeyVorhanden) return { aktiv: false, grund: "Die KI ist noch nicht eingerichtet (Admin → Einstellungen → KI).", verbraucht, budget: null };
+  if (!e.apiKeyVorhanden) return { aktiv: false, grund: "Die KI ist noch nicht eingerichtet (Admin → System → KI).", verbraucht, budget: null };
   if (ich.rolle === "admin") return { aktiv: true, grund: "", verbraucht, budget: null };
   const budget = Math.round(e.budgetLehrkraft * 1_000_000);
   if (budget <= 0) return { aktiv: false, grund: "Der Seitenbau mit KI ist ausgeschaltet.", verbraucht, budget };
@@ -139,16 +139,21 @@ export async function auftragStatus(id: number, status: "uebernommen" | "verworf
   await db.update(kiAuftrag).set({ status }).where(eq(kiAuftrag.id, id));
 }
 
-export async function auftragStarten(
-  ich: AktuellerNutzer,
-  d: { art: "neu" | "aendern"; themaId: string; seiteId?: number | null; vorlage: Vorlage; auftrag: string; materialIds: number[]; ordner?: string },
-) {
+type AuftragDaten = { art: "neu" | "aendern"; themaId: string; seiteId?: number | null; vorlage: Vorlage; auftrag: string; materialIds: number[]; ordner?: string };
+
+/** Auftrag nur anlegen (ausführen mit auftragAusfuehren – z. B. mehrere hintereinander beim Stoff-Bau) */
+export async function auftragAnlegen(ich: AktuellerNutzer, d: AuftragDaten) {
   const [neu] = await db
     .insert(kiAuftrag)
     .values({ userId: ich.id, art: d.art, themaId: d.themaId, seiteId: d.seiteId ?? null, vorlage: d.vorlage, auftrag: d.auftrag, materialIds: d.materialIds, ergebnis: d.ordner ? { ordner: d.ordner } : null })
     .returning({ id: kiAuftrag.id });
-  after(() => auftragAusfuehren(neu.id, ich));
   return neu.id;
+}
+
+export async function auftragStarten(ich: AktuellerNutzer, d: AuftragDaten) {
+  const id = await auftragAnlegen(ich, d);
+  after(() => auftragAusfuehren(id, ich));
+  return id;
 }
 
 /* ------------------------------ Ausführen ------------------------------ */
@@ -178,7 +183,7 @@ const MAX_PDF_BYTES = 24 * 1024 * 1024;
 const MAX_BILD_BYTES = 4.5 * 1024 * 1024;
 
 /** Das Material als Nachrichtenteile: PDFs und Bilder direkt, Word/PowerPoint als Text */
-async function materialTeile(ids: number[], hinweise: string[]): Promise<Inhalt[]> {
+export async function materialTeile(ids: number[], hinweise: string[]): Promise<Inhalt[]> {
   if (!ids.length) return [];
   const liste = await db.select().from(material).where(inArray(material.id, ids));
   const teile: Inhalt[] = [];
@@ -251,7 +256,7 @@ async function themaKontext(themaId: string, ohneSeite?: number | null) {
   return { titel: t.titel, fach, text };
 }
 
-async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
+export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
   const a = await auftragLesen(id);
   if (!a || a.status !== "wartet") return;
   await db.update(kiAuftrag).set({ status: "laeuft" }).where(eq(kiAuftrag.id, id));

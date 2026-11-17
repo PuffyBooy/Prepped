@@ -137,7 +137,7 @@ export async function statusLesen(): Promise<{ kacheln: Kachel[]; server: Server
     name: "E-Mail",
     ampel: !bereit ? "aus" : q.aufgegeben > 0 ? "fehler" : q.wartend > 3 ? "warnung" : "gut",
     wert: !bereit ? "aus" : `${q.heute} in 24 Std.`,
-    hilfe: !bereit ? "Admin → Einstellungen → E-Mail" : `${q.wartend} wartend${q.aufgegeben ? `, ${q.aufgegeben} nicht zustellbar (7 Tage)` : ""}`,
+    hilfe: !bereit ? "Admin → System → E-Mail" : `${q.wartend} wartend${q.aufgegeben ? `, ${q.aufgegeben} nicht zustellbar (7 Tage)` : ""}`,
   });
 
   // KI
@@ -150,7 +150,7 @@ export async function statusLesen(): Promise<{ kacheln: Kachel[]; server: Server
     name: "KI",
     ampel: !ki.apiKeyVorhanden ? "aus" : kf.n > 0 ? "warnung" : "gut",
     wert: ki.apiKeyVorhanden ? "eingerichtet" : "aus",
-    hilfe: ki.apiKeyVorhanden ? `${kf.n} Fehler in 24 Std. · Tutor ${ki.modell}` : "Admin → Einstellungen → KI",
+    hilfe: ki.apiKeyVorhanden ? `${kf.n} Fehler in 24 Std. · Tutor ${ki.modell}` : "Admin → System → KI",
   });
 
   // Takt
@@ -303,6 +303,7 @@ export async function leistungMessen() {
 
 const ZWECK_NAME: Record<string, string> = {
   seite_neu: "Seiten bauen",
+  stoff_plan: "Stoff hochladen (Plan)",
   seite_aendern: "Seiten ändern",
   termine_import: "Termine einlesen",
   tutor: "Tutor",

@@ -235,5 +235,5 @@ else
   echo "  3. Seite starten:            bash scripts/deploy.sh"
   echo "  4. Admin-Account anlegen:    bash scripts/create-admin.sh"
 fi
-echo "  Danach im Browser: Admin → Einstellungen (E-Mail, KI-Key, Impressum, Klassen-Code)."
+echo "  Danach im Browser: Admin → System (E-Mail, KI-Key, Impressum) und Schule → Einladungen & Codes (Klassen-Code)."
 echo "  Und: automatisches Update (sudo bash scripts/auto-update-einrichten.sh) und Backup (README)."

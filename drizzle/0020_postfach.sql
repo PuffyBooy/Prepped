@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "postfach_gelesen_am" timestamp with time zone;

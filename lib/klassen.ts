@@ -12,7 +12,7 @@ import type { AktuellerNutzer } from "@/lib/session";
  * Jede Funktion, die etwas an einer Klasse ändert, wird nur nach darfKlasse() aufgerufen.
  */
 
-export type KlasseKurz = { id: number; name: string; schuljahr: string; schueler: number; blaetter: number };
+export type KlasseKurz = { id: number; name: string; schuljahr: string; stufe: number | null; schueler: number; blaetter: number };
 export type Mitglied = {
   userId: string;
   benutzername: string;
@@ -54,7 +54,7 @@ const anzahlBlaetter = sql<number>`(select count(*)::int from "aufgabenblatt" b 
 
 /** Klassen, die diese Person unterrichtet (der Admin sieht alle). */
 export async function klassenDerLehrkraft(nutzer: AktuellerNutzer): Promise<KlasseKurz[]> {
-  const felder = { id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr, schueler: anzahlSchueler, blaetter: anzahlBlaetter };
+  const felder = { id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr, stufe: klasse.stufe, schueler: anzahlSchueler, blaetter: anzahlBlaetter };
   // Admin: alle echten Klassen (Demo-Klassen gehören nur ihrer Demo)
   if (nutzer.rolle === "admin" && !nutzer.demo) return db.select(felder).from(klasse).where(isNull(klasse.demoWelt)).orderBy(asc(klasse.name));
   return db
@@ -68,11 +68,28 @@ export async function klassenDerLehrkraft(nutzer: AktuellerNutzer): Promise<Klas
 /** Klassen, in denen diese Person Schüler ist. */
 export async function klassenDesSchuelers(userId: string) {
   return db
-    .select({ id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr })
+    .select({ id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr, stufe: klasse.stufe })
     .from(klasse)
     .innerJoin(klassenMitglied, eq(klassenMitglied.klasseId, klasse.id))
     .where(and(eq(klassenMitglied.userId, userId), eq(klassenMitglied.rolle, "schueler")))
     .orderBy(asc(klasse.name));
+}
+
+/** Schulstufe aus dem Klassennamen: „8a“ → 8, „10 B“ → 10, „Wahlfach Bio“ → null */
+export function stufeAusName(name: string): number | null {
+  const m = name.trim().match(/^(\d{1,2})(?!\d)/);
+  const n = m ? Number(m[1]) : NaN;
+  return n >= 1 && n <= 13 ? n : null;
+}
+
+/** Nach dem Umbenennen: Stufe neu aus dem Namen – außer der Admin hat sie von Hand anders gesetzt. */
+function stufeNachUmbenennen(alt: { name: string; stufe: number | null }, neuName: string) {
+  const vonHand = alt.stufe !== null && alt.stufe !== stufeAusName(alt.name);
+  return vonHand ? alt.stufe : stufeAusName(neuName);
+}
+
+export async function klasseStufeSetzen(klasseId: number, stufe: number | null) {
+  await db.update(klasse).set({ stufe }).where(eq(klasse.id, klasseId));
 }
 
 /** „8 A“, „8a“, „8-A“ → „8a“: so werden Klassennamen verglichen (jede Klasse gibt es nur einmal) */
@@ -111,7 +128,7 @@ export async function klasseAnlegen(nutzer: AktuellerNutzer, name: string, schul
   for (let versuch = 0; versuch < 5; versuch++) {
     try {
       return await db.transaction(async (tx) => {
-        const [neu] = await tx.insert(klasse).values({ name, schuljahr, code: neuerCode(), demoWelt: nutzer.demo }).returning({ id: klasse.id });
+        const [neu] = await tx.insert(klasse).values({ name, schuljahr, stufe: stufeAusName(name), code: neuerCode(), demoWelt: nutzer.demo }).returning({ id: klasse.id });
         await tx.insert(klassenMitglied).values({ klasseId: neu.id, userId: nutzer.id, rolle: "lehrkraft" });
         return { id: neu.id, bestehend: false, name };
       });
@@ -144,7 +161,9 @@ export async function klasseLesen(klasseId: number) {
 }
 
 export async function klasseAendern(klasseId: number, name: string, schuljahr: string) {
-  await db.update(klasse).set({ name, schuljahr }).where(eq(klasse.id, klasseId));
+  const [alt] = await db.select({ name: klasse.name, stufe: klasse.stufe }).from(klasse).where(eq(klasse.id, klasseId));
+  if (!alt) return;
+  await db.update(klasse).set({ name, schuljahr, stufe: stufeNachUmbenennen(alt, name) }).where(eq(klasse.id, klasseId));
 }
 
 export async function klasseLoeschen(klasseId: number) {
@@ -328,8 +347,10 @@ export async function namenZu(ids: string[]) {
  * alle bisherigen Aufgabenblätter der Klasse und ihrer Kurse archivieren (Schüler sehen sie nicht mehr offen).
  */
 export async function schuljahrWechseln(klasseId: number, name: string, schuljahr: string, archivieren: boolean) {
+  const [alt] = await db.select({ name: klasse.name, stufe: klasse.stufe }).from(klasse).where(eq(klasse.id, klasseId));
+  if (!alt) return;
   await db.transaction(async (tx) => {
-    await tx.update(klasse).set({ name, schuljahr }).where(eq(klasse.id, klasseId));
+    await tx.update(klasse).set({ name, schuljahr, stufe: stufeNachUmbenennen(alt, name) }).where(eq(klasse.id, klasseId));
     if (archivieren) {
       await tx.execute(sql`update "aufgabenblatt" set "archiviert" = true
         where "klasse_id" = ${klasseId} or "kurs_id" in (select "kurs_id" from "kurs_klasse" where "klasse_id" = ${klasseId})`);

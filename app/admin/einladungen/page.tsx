@@ -1,5 +1,7 @@
 import { asc } from "drizzle-orm";
 import EinladungAktionen from "./EinladungAktionen";
+import { KlassenCodeFormular } from "../einstellungen/EinstellungenFormulare";
+import { klassenCodeLesen } from "@/lib/einstellungen";
 import EinladungFormular from "./EinladungFormular";
 import KopierKnopf from "./KopierKnopf";
 import { db } from "@/lib/db";
@@ -10,19 +12,20 @@ import { datumKurz, datumMitZeit } from "@/lib/zeit";
 
 export default async function EinladungenSeite() {
   const [liste, klassen] = await Promise.all([einladungenLesen(), db.select({ id: klasse.id, name: klasse.name }).from(klasse).orderBy(asc(klasse.name))]);
-  const [basis, mailAn] = await Promise.all([seitenUrl(), mailBereit()]);
+  const [basis, mailAn, code] = await Promise.all([seitenUrl(), mailBereit(), klassenCodeLesen()]);
   const jetzt = new Date();
   return (
     <div className="stapel">
-      <section className="panel stapel" style={{ gap: 6 }}>
-        <h2>Einladungen und Codes</h2>
-        <p className="leise">
-          Jede Einladung gibt es als Link und als Code. Der Code wird beim Registrieren eingetippt oder unter „Konto → Code einlösen“. Er bringt
-          sofort die Rolle (z. B. Lehrkraft) und – wenn angegeben – die Klasse.
-        </p>
-      </section>
+      <p className="leise">
+        Drei Wege zu einem Account: eine <b>Einladung</b> (Link oder Code, bringt sofort Rolle und Klasse), der <b>Code einer Klasse</b> (unter
+        „Klassen &amp; Kurse“) oder der <b>allgemeine Code</b> unten.
+      </p>
 
       <EinladungFormular klassen={klassen} mailAn={mailAn} />
+
+      <section className="panel" id="registrierung">
+        <KlassenCodeFormular code={code ?? ""} />
+      </section>
 
       <section className="panel">
         <h2>Bisherige Einladungen ({liste.length})</h2>

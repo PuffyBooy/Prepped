@@ -28,7 +28,7 @@ export default async function ChatSeite({ params }: Props) {
         <h1 style={{ fontSize: "clamp(26px, 5vw, 38px)" }}>{c.titel}</h1>
         <p className="leise klein mono">{datumMitZeit(c.aktualisiertAm)}</p>
         <div className="reihe" style={{ gap: 8 }}>
-          <Link href={c.bereich.startsWith("allgemein/") ? `/tutor?chat=${c.id}` : `/${c.bereich}?chat=${c.id}`} className="knopf">
+          <Link href={c.bereich.startsWith("allgemein/") ? `/?chat=${c.id}` : `/${c.bereich}?chat=${c.id}`} className="knopf">
             Weiterchatten
           </Link>
           <ChatLoeschen id={c.id} danach="/chats" />

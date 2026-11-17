@@ -1,3 +1,5 @@
+import VorschlagKnopf from "./VorschlagKnopf";
+import { themaInfosLesen } from "@/lib/kurse";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -57,6 +59,8 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const seite = bereich.quelle === "seite" && bereich.seiteId ? await seiteLesen(bereich.seiteId) : null;
   if (seite && !nutzer.ansichtVon) await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
   const materialien = seite ? await materialInfos(verwendeteMaterialien(seite.bloecke)) : {};
+  // Lehrkräfte (nicht Admin) auf allgemeinem Stoff: Änderung vorschlagen statt selbst ändern
+  const vorschlagen = nutzer.rolle === "lehrkraft" && !nutzer.demo && !(await themaInfosLesen()).get(thema.id)?.besitzerId;
   // Text zum Vorlesen (höchstens ca. 30 Minuten Sprechzeit)
   const vorleseText = (await bereichTextLesen(bereich).catch(() => "")).slice(0, 30_000);
 
@@ -74,6 +78,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
             {unsichtbar && " · unsichtbar (nur Admin)"}
           </span>
         </div>
+        {vorschlagen && <VorschlagKnopf themaId={thema.id} seiteId={seite?.id ?? null} />}
         <Vorlesen text={vorleseText} />
         <MerkStern
           klein

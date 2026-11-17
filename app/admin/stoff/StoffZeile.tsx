@@ -25,7 +25,7 @@ export function BesitzerWahl({ themaIds, wert, lehrkraefte, label }: { themaIds:
         });
       }}
     >
-      <option value="">{themaIds.length > 1 ? "– ganzes Fach zuordnen –" : "niemand (für alle sichtbar)"}</option>
+      <option value="">{themaIds.length > 1 ? "– ganzes Fach zuordnen –" : "niemand (allgemein)"}</option>
       {lehrkraefte.map((l) => (
         <option key={l.id} value={l.id}>
           {l.name}

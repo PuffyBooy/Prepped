@@ -4,33 +4,57 @@ import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { kursLehrkraft, kursThema, stoffThema, themaInfo } from "@/lib/db/schema";
 import { kursIdsDesSchuelers } from "@/lib/kurse";
+import { klassenDesSchuelers } from "@/lib/klassen";
 import type { AktuellerNutzer } from "@/lib/session";
 
 /**
  * Wer welchen Stoff sieht:
  * - Admin und Lehrkräfte: alles (Lehrkräfte brauchen den Überblick, um Stoff zuzuweisen).
- * - Schüler: Themen, die einem ihrer Kurse zugewiesen sind, Themen „für alle“ und Themen, die noch
- *   niemandem gehören und keinem Kurs zugewiesen sind (so bleibt nach dem Umbau alles wie gewohnt sichtbar,
- *   bis der Admin den Stoff zuordnet).
+ * - Schüler:
+ *   - allgemeiner Stoff (gehört niemandem): der ihrer Schulstufe und aller Stufen davor; Stoff ohne Stufe sieht jeder.
+ *     Wer in keiner Klasse mit Stufe ist, sieht allen allgemeinen Stoff.
+ *   - Stoff einer Lehrkraft: nur, wenn er einem ihrer Kurse zugewiesen ist (oder „für alle“ freigegeben).
+ *   - Zuweisen von allgemeinem Stoff an einen Kurs schränkt nichts ein – es markiert ihn nur als „Im Unterricht“.
  */
-export type Zugang = { themaErlaubt: (themaId: string) => boolean; kursIds: Set<number> | null };
+export type Zugang = {
+  themaErlaubt: (themaId: string) => boolean;
+  kursIds: Set<number> | null;
+  /** höchste Schulstufe der eigenen Klassen (nur Schüler) */
+  stufe: number | null;
+  /** Themen, die einem der eigenen Kurse zugewiesen sind („Im Unterricht“) */
+  imUnterricht: Set<string>;
+  /** Stufe eines Themas (allgemeiner Stoff), sonst null */
+  themaStufe: (themaId: string) => number | null;
+};
 
 export const zugangLesen = cache(async (nutzer: AktuellerNutzer | null): Promise<Zugang> => {
   if (nutzer?.demo) return demoZugang(nutzer);
-  if (!nutzer || nutzer.rolle !== "mitglied") return { themaErlaubt: () => true, kursIds: null };
-  const [kursIds, infos, zuweisungen] = await Promise.all([
+  const infos = await db.select().from(themaInfo);
+  const stufeVon = new Map(infos.filter((i) => i.stufe !== null && !i.besitzerId).map((i) => [i.themaId, i.stufe as number]));
+  const themaStufe = (id: string) => stufeVon.get(id) ?? null;
+  if (!nutzer || nutzer.rolle !== "mitglied") return { themaErlaubt: () => true, kursIds: null, stufe: null, imUnterricht: new Set(), themaStufe };
+  const [kursIds, zuweisungen, klassen] = await Promise.all([
     kursIdsDesSchuelers(nutzer.id),
-    db.select().from(themaInfo),
     db.select({ themaId: kursThema.themaId, kursId: kursThema.kursId }).from(kursThema),
+    klassenDesSchuelers(nutzer.id),
   ]);
   const meine = new Set(kursIds);
+  const stufen = klassen.map((k) => k.stufe).filter((s): s is number => s !== null);
+  const meineStufe = stufen.length ? Math.max(...stufen) : null;
   const fuerAlle = new Set(infos.filter((i) => i.fuerAlle).map((i) => i.themaId));
   const mitBesitzer = new Set(infos.filter((i) => i.besitzerId).map((i) => i.themaId));
-  const zugewiesen = new Set(zuweisungen.map((z) => z.themaId));
   const erlaubt = new Set(zuweisungen.filter((z) => meine.has(z.kursId)).map((z) => z.themaId));
   return {
-    themaErlaubt: (id) => fuerAlle.has(id) || erlaubt.has(id) || (!zugewiesen.has(id) && !mitBesitzer.has(id)),
+    themaErlaubt: (id) => {
+      if (fuerAlle.has(id) || erlaubt.has(id)) return true;
+      if (mitBesitzer.has(id)) return false;
+      const st = stufeVon.get(id);
+      return st === undefined || meineStufe === null || st <= meineStufe;
+    },
     kursIds: meine,
+    stufe: meineStufe,
+    imUnterricht: erlaubt,
+    themaStufe,
   };
 });
 
@@ -61,5 +85,13 @@ async function demoZugang(nutzer: AktuellerNutzer): Promise<Zugang> {
           .where(eq(kursLehrkraft.userId, nutzer.id))
           .then((z) => z.map((x) => x.id)),
   ]);
-  return { themaErlaubt: demoThemaErlaubtAus(infos, dbThemen), kursIds: new Set(kursIds) };
+  const zuweisungen = kursIds.length ? await db.select({ themaId: kursThema.themaId, kursId: kursThema.kursId }).from(kursThema) : [];
+  const meine = new Set(kursIds);
+  return {
+    themaErlaubt: demoThemaErlaubtAus(infos, dbThemen),
+    kursIds: meine,
+    stufe: 7,
+    imUnterricht: new Set(zuweisungen.filter((z) => meine.has(z.kursId)).map((z) => z.themaId)),
+    themaStufe: () => null,
+  };
 }

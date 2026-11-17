@@ -1,0 +1,195 @@
+import "server-only";
+import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { lehrerFrage, mitschrift, stoffVorschlag, user, wunsch } from "@/lib/db/schema";
+import { abhakenErlaubt, meineBlaetter } from "@/lib/abgaben";
+import { offeneEinreichungen } from "@/lib/einreichungen";
+import { kurseDerLehrkraft, kurseDesSchuelers } from "@/lib/kurse";
+import { mitteilungenLesen } from "@/lib/mitteilungen";
+import type { AktuellerNutzer } from "@/lib/session";
+
+/**
+ * Postfach (Glocke oben): alles, was eine Person betrifft, an einem Ort.
+ * Schüler: Mitteilungen ihrer Kurse, geklärte Fragen, erledigte Wünsche, angenommene Einreichungen, nahe Fristen.
+ * Lehrkräfte: offene Fragen und Wünsche ihrer Kurse, Einreichungen, Antworten auf ihre Vorschläge.
+ * „Neu“ = jünger als der letzte Besuch des Postfachs. Fristen sind immer oben, zählen aber nicht als neu.
+ */
+
+export type PostfachArt = "mitteilung" | "antwort" | "frist" | "stoff" | "frage" | "wunsch" | "einreichung" | "vorschlag";
+export type PostfachEintrag = { id: string; art: PostfachArt; titel: string; text: string; href: string; zeit: Date; neu: boolean };
+
+export const POSTFACH_ARTEN: Record<PostfachArt, string> = {
+  mitteilung: "Mitteilungen",
+  antwort: "Antworten",
+  frist: "Fristen",
+  stoff: "Stoff",
+  frage: "Fragen",
+  wunsch: "Wünsche",
+  einreichung: "Einreichungen",
+  vorschlag: "Vorschläge",
+};
+
+const TAGE = 30;
+const seit = () => new Date(Date.now() - TAGE * 86_400_000);
+
+async function gelesenBis(userId: string) {
+  const [u] = await db.select({ t: user.postfachGelesenAm }).from(user).where(eq(user.id, userId));
+  return u?.t ?? null;
+}
+
+export async function postfachGelesen(userId: string) {
+  await db.update(user).set({ postfachGelesenAm: new Date() }).where(eq(user.id, userId));
+}
+
+export async function postfachLesen(ich: AktuellerNutzer): Promise<PostfachEintrag[]> {
+  const bis = await gelesenBis(ich.id);
+  const liste = ich.rolle === "mitglied" ? await fuerSchueler(ich) : await fuerLehrkraft(ich);
+  return liste
+    .map((e) => ({ ...e, neu: e.art !== "frist" && (!bis || e.zeit > bis) }))
+    .sort((a, b) => (a.art === "frist" ? 0 : 1) - (b.art === "frist" ? 0 : 1) || b.zeit.getTime() - a.zeit.getTime());
+}
+
+/** Zahl an der Glocke */
+export async function postfachNeu(ich: AktuellerNutzer) {
+  if (ich.ansichtVon) return 0;
+  return (await postfachLesen(ich)).filter((e) => e.neu).length;
+}
+
+async function fuerSchueler(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag, "neu">[]> {
+  const kurse = await kurseDesSchuelers(ich.id);
+  const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
+  const [mitteilungen, fragen, wuensche, blaetter, angenommen] = await Promise.all([
+    mitteilungenLesen(
+      kurse.map((k) => k.id),
+      TAGE,
+    ),
+    db
+      .select()
+      .from(lehrerFrage)
+      .where(and(eq(lehrerFrage.userId, ich.id), eq(lehrerFrage.status, "geklaert"), gte(lehrerFrage.geklaertAm, seit()))),
+    db
+      .select()
+      .from(wunsch)
+      .where(and(eq(wunsch.userId, ich.id), eq(wunsch.status, "erledigt"), gte(wunsch.erledigtAm, seit()))),
+    meineBlaetter(ich.id),
+    db
+      .select()
+      .from(mitschrift)
+      .where(and(eq(mitschrift.userId, ich.id), inArray(mitschrift.status, ["verarbeitet", "abgelehnt"]), gte(mitschrift.geprueftAm, seit()))),
+  ]);
+  const jetzt = Date.now();
+  const fristen = blaetter.filter(
+    (b) => b.blatt.frist && !b.stand.erfuellt && abhakenErlaubt(b.blatt) && b.blatt.frist.getTime() - jetzt < 3 * 86_400_000,
+  );
+  return [
+    ...mitteilungen.map((m) => ({
+      id: `m${m.id}`,
+      art: "mitteilung" as const,
+      titel: `${m.von} · ${kursName.get(m.kursId) ?? "Kurs"}`,
+      text: m.text,
+      href: "/kurse",
+      zeit: m.erstelltAm,
+    })),
+    ...fragen.map((f) => ({
+      id: `f${f.id}`,
+      art: "antwort" as const,
+      titel: "Deine Frage ist geklärt",
+      text: f.text,
+      href: "/fragen",
+      zeit: f.geklaertAm ?? f.erstelltAm,
+    })),
+    ...wuensche.map((w) => ({
+      id: `w${w.id}`,
+      art: "antwort" as const,
+      titel: "Dein Wunsch ist erledigt",
+      text: w.antwort ? `„${w.text}“ – ${w.antwort}` : w.text,
+      href: "/wuensche",
+      zeit: w.erledigtAm ?? w.erstelltAm,
+    })),
+    ...angenommen.map((a) => ({
+      id: `e${a.id}`,
+      art: "stoff" as const,
+      titel: a.status === "verarbeitet" ? "Deine Mitschrift wurde angenommen" : "Deine Mitschrift wurde nicht angenommen",
+      text: a.antwort || a.dateiname,
+      href: "/mitschriften",
+      zeit: a.geprueftAm ?? a.erstelltAm,
+    })),
+    ...fristen.map((b) => ({
+      id: `b${b.blatt.id}`,
+      art: "frist" as const,
+      titel: `${b.blatt.titel} endet bald`,
+      text: `${b.klasseName} · noch ${b.stand.noetig - b.stand.erledigt > 0 ? `${b.stand.noetig - b.stand.erledigt} Beispiele` : "abschließen"}`,
+      href: `/abgaben/${b.blatt.id}`,
+      zeit: b.blatt.frist!,
+    })),
+  ];
+}
+
+async function fuerLehrkraft(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag, "neu">[]> {
+  const kurse = await kurseDerLehrkraft(ich);
+  const ids = kurse.map((k) => k.id);
+  const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
+  const echt = (spalte: typeof lehrerFrage.userId | typeof wunsch.userId) =>
+    ich.demo ? sql`exists (select 1 from "user" u where u.id = ${spalte} and u.demo_welt = ${ich.demo})` : sql`not exists (select 1 from "user" u where u.id = ${spalte} and u.demo_welt is not null)`;
+  const [fragen, wuensche, einreichungen, vorschlaege] = await Promise.all([
+    ids.length
+      ? db
+          .select()
+          .from(lehrerFrage)
+          .where(and(inArray(lehrerFrage.kursId, ids), eq(lehrerFrage.status, "offen"), echt(lehrerFrage.userId)))
+          .orderBy(desc(lehrerFrage.erstelltAm))
+          .limit(50)
+      : [],
+    ids.length
+      ? db
+          .select()
+          .from(wunsch)
+          .where(and(inArray(wunsch.kursId, ids), eq(wunsch.status, "offen"), echt(wunsch.userId)))
+          .orderBy(desc(wunsch.erstelltAm))
+          .limit(50)
+      : [],
+    offeneEinreichungen(ich),
+    db
+      .select()
+      .from(stoffVorschlag)
+      .where(and(eq(stoffVorschlag.vonId, ich.id), isNotNull(stoffVorschlag.erledigtAm), gte(stoffVorschlag.erledigtAm, seit()))),
+  ]);
+  return [
+    ...fragen.map((f) => ({
+      id: `f${f.id}`,
+      art: "frage" as const,
+      titel: `Frage · ${f.kursId ? (kursName.get(f.kursId) ?? "Kurs") : "allgemein"}`,
+      text: f.text,
+      href: "/unterricht/rueckmeldungen",
+      zeit: f.erstelltAm,
+    })),
+    ...wuensche.map((w) => ({
+      id: `w${w.id}`,
+      art: "wunsch" as const,
+      titel: `Wunsch · ${w.kursId ? (kursName.get(w.kursId) ?? "Kurs") : "allgemein"}`,
+      text: w.text,
+      href: "/unterricht/rueckmeldungen",
+      zeit: w.erstelltAm,
+    })),
+    ...(einreichungen > 0
+      ? [
+          {
+            id: "einreichungen",
+            art: "einreichung" as const,
+            titel: einreichungen === 1 ? "1 Einreichung wartet" : `${einreichungen} Einreichungen warten`,
+            text: "Mitschriften von Schülern – annehmen oder ablehnen.",
+            href: "/unterricht/einreichungen",
+            zeit: new Date(),
+          },
+        ]
+      : []),
+    ...vorschlaege.map((v) => ({
+      id: `v${v.id}`,
+      art: "vorschlag" as const,
+      titel: v.status === "angenommen" ? "Dein Vorschlag gilt jetzt für alle" : "Dein Vorschlag wurde nicht übernommen",
+      text: v.antwort || v.text || v.themaId,
+      href: "/unterricht/stoff",
+      zeit: v.erledigtAm!,
+    })),
+  ];
+}

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import BloeckeAnzeige, { type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { BLOCK_TYPEN, KASTEN_ARTEN, KASTEN_NAME, leererBlock, neueId, videoLinkLesen, webLinkLesen, type Block, type BlockTyp } from "@/lib/bloecke";
-import { auftragAbfragen, auftragErledigt, kiSeiteAendernAktion, seiteLoeschenAktion, seiteSpeichernAktion, versionHolenAktion } from "../../aktionen";
+import { auftragAbfragen, auftragErledigt, kiSeiteAendernAktion, seiteLoeschenAktion, seiteSpeichernAktion, versionHolenAktion, vorschlagSchickenAktion } from "../../aktionen";
 
 export type EditorMaterial = MaterialInfo & { url: string; kiLesbar: boolean };
 type Werte = { titel: string; beschreibung: string; ordner: string; sichtbar: boolean; bloecke: Block[] };
@@ -18,6 +18,8 @@ type Props = {
   ordnerVorschlaege: string[];
   ki: { aktiv: boolean; grund: string };
   laufenderAuftrag: number | null;
+  /** allgemeiner Stoff, den die Lehrkraft nicht selbst ändern darf: Speichern schickt einen Vorschlag an den Admin */
+  vorschlag?: boolean;
 };
 
 /** Der Baukasten-Editor: Bausteine bearbeiten, verschieben, Vorschau, mit KI ändern, frühere Fassungen. */
@@ -58,6 +60,13 @@ export default function Editor(p: Props) {
   const speichern = useCallback(
     (werte: Werte = w, ki = false) =>
       starten(async () => {
+        if (p.vorschlag) {
+          const notiz = window.prompt("Was hast du geändert? (kurz, optional)") ?? "";
+          const v = await vorschlagSchickenAktion(p.seiteId, werte, notiz);
+          setMeldung(v);
+          if (v.ok) setGeaendert(false);
+          return;
+        }
         const r = await seiteSpeichernAktion(p.seiteId, werte, ki);
         setMeldung(r);
         if (r.ok) {
@@ -65,7 +74,7 @@ export default function Editor(p: Props) {
           router.refresh();
         }
       }),
-    [w, p.seiteId, router],
+    [w, p.seiteId, p.vorschlag, router],
   );
 
   // Strg+S speichert, beim Verlassen mit ungespeicherten Änderungen nachfragen
@@ -91,11 +100,13 @@ export default function Editor(p: Props) {
     <div className="stapel">
       <div className="bk-leiste">
         <button className="knopf klein" type="button" onClick={() => speichern()} disabled={speichert || !geaendert}>
-          {speichert ? "Speichert …" : geaendert ? "Speichern" : "Gespeichert ✓"}
+          {p.vorschlag ? (speichert ? "Schickt …" : "Als Vorschlag schicken") : speichert ? "Speichert …" : geaendert ? "Speichern" : "Gespeichert ✓"}
         </button>
-        <label className="haken klein" title="Schüler sehen die Seite nur, wenn sie freigegeben ist (und das Thema ihrem Kurs zugewiesen ist)">
-          <input type="checkbox" checked={w.sichtbar} onChange={(e) => aendern({ sichtbar: e.target.checked })} /> freigegeben
-        </label>
+        {!p.vorschlag && (
+          <label className="haken klein" title="Schüler sehen die Seite nur, wenn sie freigegeben ist">
+            <input type="checkbox" checked={w.sichtbar} onChange={(e) => aendern({ sichtbar: e.target.checked })} /> freigegeben
+          </label>
+        )}
         <label className="haken klein">
           <input type="checkbox" checked={vorschau} onChange={(e) => setVorschau(e.target.checked)} /> Vorschau
         </label>
@@ -108,11 +119,17 @@ export default function Editor(p: Props) {
         )}
       </div>
 
-      <KiAendern seiteId={p.seiteId} ki={p.ki} material={p.material} laufend={p.laufenderAuftrag} materialien={materialNachId} geaendert={geaendert} onUebernehmen={(neu) => {
+      {p.vorschlag && (
+        <p className="meldung klein">
+          Das ist allgemeiner Stoff für alle Klassen. Ändere, was du willst – „Als Vorschlag schicken“ geht an den Admin. Erst nach der Freigabe gilt es.
+        </p>
+      )}
+
+      {!p.vorschlag && <KiAendern seiteId={p.seiteId} ki={p.ki} material={p.material} laufend={p.laufenderAuftrag} materialien={materialNachId} geaendert={geaendert} onUebernehmen={(neu) => {
         const werte = { ...w, ...neu };
         setW(werte);
         speichern(werte, true);
-      }} />
+      }} />}
 
       <div className={`bk-editor${vorschau ? " mit-vorschau" : ""}`}>
         <div className="stapel" style={{ gap: 10 }}>

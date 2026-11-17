@@ -3,14 +3,14 @@
  * Server-Funktionen für den Admin-Bereich.
  * JEDE Funktion prüft zuerst mit adminPflicht(), dass wirklich der Admin sie aufruft.
  */
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { klasse, pruefung, themaSichtbarkeit, user, wunsch } from "@/lib/db/schema";
+import { klasse, material, pruefung, themaSichtbarkeit, user, wunsch } from "@/lib/db/schema";
 import { ANFRAGE_STATUS, anfrageLoeschen, anfrageStatusSetzen } from "@/lib/anfragen";
 import { datenAufraeumen } from "@/lib/aufraeumen";
 import { betreiberSpeichern } from "@/lib/rechtliches";
@@ -32,6 +32,9 @@ import { mailTest, ROLLE_TEXT } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
 import { KONTEXT_MAX, KONTEXT_MIN, kiApiKey, kiEinstellungenSpeichern, tutorEinstellungenLesen, VERLAUF_MAX, VERLAUF_MIN } from "@/lib/tutor";
 import { darfKurs, themaInfoSetzen } from "@/lib/kurse";
+import { klasseStufeSetzen } from "@/lib/klassen";
+import { vorschlagAblehnen, vorschlagAnnehmen } from "@/lib/vorschlaege";
+import { stoffBauStarten, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht, lehrkraftPflicht } from "@/lib/session";
 import { bannerSpeichern } from "@/lib/banner";
@@ -141,7 +144,7 @@ export async function resetLinkSchicken(userId: string): Promise<Ergebnis> {
     const ich = await adminPflicht();
     const [u] = await db.select({ email: user.email, n: user.username }).from(user).where(eq(user.id, userId));
     if (!u || istPlatzhalterEmail(u.email)) return { ok: false, text: "Diese Person hat noch keine E-Mail-Adresse." };
-    if (!(await mailBereit())) return { ok: false, text: "Der E-Mail-Versand ist noch nicht eingerichtet (Einstellungen → E-Mail)." };
+    if (!(await mailBereit())) return { ok: false, text: "Der E-Mail-Versand ist noch nicht eingerichtet (Admin → System → E-Mail)." };
     await auth.api.requestPasswordReset({ body: { email: u.email, redirectTo: "/passwort-neu" } });
     await protokollieren("info", "konten", `Link zum Passwort-Setzen an ${u.n} geschickt`, wer(ich));
     return { ok: true, text: `Link an ${u.email} geschickt.` };
@@ -162,7 +165,7 @@ export async function klassenCodeSpeichern(_vorher: Ergebnis | null, formular: F
   if (!geprueft.success) return { ok: false, text: geprueft.error.issues[0].message };
   await klassenCodeSetzen(geprueft.data);
   await protokollieren("info", "einstellungen", "Allgemeiner Klassen-Code geändert", wer(ich));
-  revalidatePath("/admin/einstellungen");
+  revalidatePath("/admin", "layout");
   return { ok: true, text: "Klassen-Code gespeichert. Ab jetzt gilt nur noch der neue Code." };
 }
 
@@ -172,7 +175,7 @@ export async function tageslimitSpeichern(_vorher: Ergebnis | null, formular: Fo
   if (!geprueft.success) return { ok: false, text: "Bitte eine ganze Zahl von 0 bis 1000 eingeben." };
   await tageslimitSetzen(geprueft.data);
   await protokollieren("info", "einstellungen", `Tutor-Tageslimit → ${geprueft.data}`, wer(ich));
-  revalidatePath("/admin/einstellungen");
+  revalidatePath("/admin", "layout");
   return { ok: true, text: `Tageslimit ist jetzt ${geprueft.data} Fragen pro Person.` };
 }
 
@@ -183,7 +186,7 @@ export async function chatAufbewahrungSpeichern(_vorher: Ergebnis | null, formul
   if (!geprueft.success) return { ok: false, text: `Bitte eine ganze Zahl von ${CHAT_AUFBEWAHRUNG_MIN} bis ${CHAT_AUFBEWAHRUNG_MAX} eingeben.` };
   await chatAufbewahrungSetzen(geprueft.data);
   await datenAufraeumen();
-  revalidatePath("/admin/einstellungen");
+  revalidatePath("/admin", "layout");
   return { ok: true, text: `Tutor-Chats werden jetzt ${geprueft.data} Tage nach der letzten Nachricht gelöscht.` };
 }
 
@@ -360,7 +363,7 @@ export async function rechtlichesSpeichern(_vorher: Ergebnis | null, formular: F
     hosting: d.hosting || null,
     kiRegion: d.kiRegion || null,
   });
-  revalidatePath("/admin/einstellungen");
+  revalidatePath("/admin", "layout");
   revalidatePath("/impressum");
   revalidatePath("/datenschutz");
   return { ok: true, text: "Gespeichert. Impressum und Datenschutzerklärung zeigen jetzt diese Angaben." };
@@ -449,7 +452,7 @@ export async function mailZugangSpeichern(_vorher: Ergebnis | null, formular: Fo
   const loeschen = formular.get("passwortLoeschen") === "ja";
   await mailKonfigSpeichern(g.data, loeschen ? "" : pw ? pw : null);
   await protokollieren("info", "einstellungen", `E-Mail-Zugang gespeichert (${g.data.aktiv ? "an" : "aus"}, ${g.data.host}, ${g.data.absender || "kein Absender"}${pw ? ", neues Passwort" : ""})`, wer(ich));
-  revalidatePath("/admin/einstellungen");
+  revalidatePath("/admin", "layout");
   return { ok: true, text: g.data.aktiv ? "Gespeichert. Schick zum Prüfen eine Test-Mail." : "Gespeichert. Der Versand ist ausgeschaltet." };
 }
 
@@ -460,7 +463,7 @@ export async function mailEinstellungenSpeichernAktion(_vorher: Ergebnis | null,
   const ereignisse = Object.fromEntries((Object.keys(EREIGNISSE) as Ereignis[]).map((n) => [n, formular.get(n) === "ja"])) as Record<Ereignis, boolean>;
   await mailEinstellungenSpeichern({ empfaenger: empf, ereignisse });
   await protokollieren("info", "einstellungen", "Benachrichtigungen geändert", wer(ich));
-  revalidatePath("/admin/einstellungen");
+  revalidatePath("/admin", "layout");
   return { ok: true, text: "Gespeichert." };
 }
 
@@ -470,7 +473,7 @@ export async function testMailSenden(an: string): Promise<Ergebnis> {
   const ziel = an.trim();
   if (!z.string().email().safeParse(ziel).success) return { ok: false, text: "Bitte eine gültige E-Mail-Adresse für die Test-Mail angeben." };
   try {
-    await mailSofort(ziel, mailTest(ich.benutzername, await seitenUrl("/admin/einstellungen")));
+    await mailSofort(ziel, mailTest(ich.benutzername, await seitenUrl("/admin/email")));
     await protokollieren("info", "mail", `Test-Mail an ${ziel} verschickt`, wer(ich));
     return { ok: true, text: `Test-Mail an ${ziel} verschickt. Schau auch im Spam-Ordner nach.` };
   } catch (e) {
@@ -482,7 +485,7 @@ export async function testMailSenden(an: string): Promise<Ergebnis> {
 export async function mailErneutAktion(id: number): Promise<Ergebnis> {
   await adminPflicht();
   await mailErneut(id);
-  revalidatePath("/admin/einstellungen");
+  revalidatePath("/admin", "layout");
   return { ok: true, text: "Nochmal versucht." };
 }
 
@@ -520,7 +523,7 @@ export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData):
   const loeschen = formular.get("keyLoeschen") === "ja";
   await kiEinstellungenSpeichern(g.data, loeschen ? "" : key ? key : null);
   await protokollieren("info", "ki", `KI-Einstellungen gespeichert (Tutor ${g.data.modell}, ${g.data.maxTokens} Tokens, ${g.data.effort}; Seitenbau ${g.data.modellSeiten}, ${g.data.budgetLehrkraft} $/Monat${key ? ", neuer API-Key" : ""}${loeschen ? ", Key gelöscht" : ""})`, wer(ich));
-  revalidatePath("/admin/einstellungen");
+  revalidatePath("/admin", "layout");
   return { ok: true, text: "Gespeichert." };
 }
 
@@ -567,6 +570,84 @@ export async function stoffFuerAlleSetzen(themaId: string, fuerAlle: boolean): P
   return { ok: true, text: "Gespeichert." };
 }
 
+/* ---------- Stufen ---------- */
+
+const stufeWert = (v: number | null) => (v === null ? null : Number.isInteger(v) && v >= 1 && v <= 13 ? v : undefined);
+
+export async function klasseStufeAendern(klasseId: number, stufe: number | null): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const s = stufeWert(stufe);
+  if (s === undefined) return { ok: false, text: "Stufe 1 bis 13." };
+  const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
+  if (!k) return { ok: false, text: "Diese Klasse gibt es nicht mehr." };
+  await klasseStufeSetzen(klasseId, s);
+  await protokollieren("info", "klassen", `Klasse ${k.name}: Stufe ${s ?? "keine"}`, wer(ich));
+  revalidatePath("/", "layout");
+  return { ok: true, text: "Gespeichert." };
+}
+
+/** Stufe (und „wofür“) für allgemeinen Stoff – auch für ein ganzes Fach auf einmal */
+export async function stoffStufeSetzen(themaIds: string[], stufe: number | null): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const s = stufeWert(stufe);
+  if (s === undefined) return { ok: false, text: "Stufe 1 bis 13." };
+  const ids = themaIds.filter((t) => /^[a-z0-9-]+\/[a-z0-9-]+$/.test(t));
+  for (const id of ids) await themaInfoSetzen(id, { stufe: s });
+  await protokollieren("info", "stoff", `${ids.length === 1 ? ids[0] : `${ids.length} Themen`} → Stufe ${s ?? "keine"}`, wer(ich));
+  revalidatePath("/", "layout");
+  return { ok: true, text: "Gespeichert." };
+}
+
+/* ---------- Vorschläge von Lehrkräften ---------- */
+
+export async function vorschlagEntscheiden(id: number, annehmen: boolean, antwort: string): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const r = annehmen ? await vorschlagAnnehmen(ich, id, antwort) : await vorschlagAblehnen(id, antwort);
+  if (!r.ok) return r;
+  await protokollieren("info", "stoff", `Vorschlag zu ${r.themaId} ${annehmen ? "angenommen" : "abgelehnt"}`, wer(ich));
+  revalidatePath("/", "layout");
+  return { ok: true, text: annehmen ? "Übernommen – gilt jetzt für alle." : "Abgelehnt." };
+}
+
+/* ---------- Stoff hochladen: KI baut Stoff ---------- */
+
+const stoffBauSchema = z.object({
+  fach: z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/, "Bitte ein Fach wählen."),
+  stufe: z.number().int().min(1).max(13).nullable(),
+  wofuer: z.string().trim().max(120, "„Wofür“: höchstens 120 Zeichen."),
+  pruefungId: z.number().int().positive().nullable(),
+  hinweis: z.string().trim().max(1000, "Hinweis: höchstens 1000 Zeichen."),
+  materialIds: z.array(z.number().int().positive()).min(1, "Bitte zuerst Dateien hochladen.").max(30, "Höchstens 30 Dateien auf einmal."),
+});
+
+export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const g = stoffBauSchema.safeParse(daten);
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  if (!(await tutorEinstellungenLesen()).apiKeyVorhanden) return { ok: false, text: "Die KI ist noch nicht eingerichtet (System → KI)." };
+  const faecher = await faecherLesen({ auchUnsichtbare: true });
+  if (!faecher.some((f) => f.slug === g.data.fach)) return { ok: false, text: "Dieses Fach gibt es nicht." };
+  const meine = await db.select({ id: material.id }).from(material).where(and(inArray(material.id, g.data.materialIds), eq(material.besitzerId, ich.id)));
+  if (meine.length !== new Set(g.data.materialIds).size) return { ok: false, text: "Einige Dateien gibt es nicht mehr. Bitte neu hochladen." };
+  let wofuer = g.data.wofuer;
+  if (g.data.pruefungId) {
+    const [p] = await db.select().from(pruefung).where(eq(pruefung.id, g.data.pruefungId));
+    if (!p || p.fach !== g.data.fach) return { ok: false, text: "Diese Prüfung passt nicht zum Fach." };
+    if (!wofuer) wofuer = p.titel;
+  }
+  const id = await stoffBauStarten(ich, { ...g.data, wofuer });
+  await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (${g.data.fach}, ${g.data.materialIds.length} Dateien)`, wer(ich));
+  revalidatePath("/admin/hochladen");
+  return { ok: true, text: "Läuft. Die KI liest jetzt das Material – das dauert ein paar Minuten." };
+}
+
+export async function stoffBauEntscheiden(id: number, uebernehmen: boolean): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const r = uebernehmen ? await stoffBauUebernehmen(ich, id) : await stoffBauVerwerfen(ich, id);
+  revalidatePath("/", "layout");
+  return r;
+}
+
 /* ---------- Erinnerungen ---------- */
 
 export async function erinnerungenSpeichernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
@@ -574,7 +655,7 @@ export async function erinnerungenSpeichernAktion(_v: Ergebnis | null, f: FormDa
   const e = { pruefung: f.get("pruefung") === "ja", abgabe: f.get("abgabe") === "ja", lehrkraft: f.get("lehrkraft") === "ja", mitteilung: f.get("mitteilung") === "ja" };
   await erinnerungEinstellungenSpeichern(e);
   await protokollieren("info", "mail", `Erinnerungen: Prüfungen ${e.pruefung ? "an" : "aus"}, Abgaben ${e.abgabe ? "an" : "aus"}, Lehrkräfte ${e.lehrkraft ? "an" : "aus"}`, wer(ich));
-  revalidatePath("/admin/einstellungen");
+  revalidatePath("/admin", "layout");
   return { ok: true, text: "Gespeichert." };
 }
 
@@ -652,7 +733,7 @@ export async function bestaetigungSchicken(userId: string): Promise<Ergebnis> {
   const ich = await adminPflicht();
   const [u] = await db.select({ email: user.email, name: user.username }).from(user).where(eq(user.id, userId));
   if (!u || istPlatzhalterEmail(u.email)) return { ok: false, text: "Diese Person hat keine E-Mail-Adresse." };
-  if (!(await mailBereit())) return { ok: false, text: "E-Mail ist nicht eingerichtet (Einstellungen → E-Mail)." };
+  if (!(await mailBereit())) return { ok: false, text: "E-Mail ist nicht eingerichtet (Admin → System → E-Mail)." };
   await auth.api.sendVerificationEmail({ body: { email: u.email } });
   await protokollieren("info", "konten", `Bestätigungs-Mail an ${u.name} geschickt`, wer(ich));
   return { ok: true, text: `Mail an ${u.email} ist unterwegs.` };

@@ -10,7 +10,7 @@ import type { MailInhalt } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
 
 /**
- * E-Mails verschicken – eingerichtet komplett im Admin-Panel (Admin → Einstellungen → E-Mail), wie im Campus-Projekt:
+ * E-Mails verschicken – eingerichtet komplett im Admin-Panel (Admin → System → E-Mail), wie im Campus-Projekt:
  * - Zugang zum Postfach (SMTP) liegt in der Datenbank, das Passwort verschlüsselt (lib/geheim.ts).
  * - Mails kommen zuerst in eine Warteschlange (Tabelle mail_ausgang) und werden gleich nach der Antwort an den
  *   Browser verschickt. Was nicht klappt, wird später erneut versucht (bis zu 5-mal: nach 5, 10, 20, 40 Minuten).

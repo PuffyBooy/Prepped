@@ -61,7 +61,7 @@ export default function EinladungFormular({ klassen, mailAn, aktion: eigeneAktio
           <label htmlFor="email">E-Mail (optional)</label>
           <input className="eingabe" id="email" name="email" type="email" placeholder="lehrerin@schule.at" maxLength={200} disabled={!mailAn} />
           <span className="hilfe">
-            {mailAn ? "Wenn ausgefüllt, geht der Link gleich per Mail raus. Die Adresse wird nur bei der Einladung gespeichert." : "E-Mail ist noch nicht eingerichtet (siehe Einstellungen → E-Mail). Link einfach selbst weitergeben."}
+            {mailAn ? "Wenn ausgefüllt, geht der Link gleich per Mail raus. Die Adresse wird nur bei der Einladung gespeichert." : "E-Mail ist noch nicht eingerichtet (siehe Admin → System → E-Mail). Link einfach selbst weitergeben."}
           </span>
         </div>
         <div className="feld">

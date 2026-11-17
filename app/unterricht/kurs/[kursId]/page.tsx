@@ -6,13 +6,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import BlaetterBereich from "../../BlaetterBereich";
-import { KursEinstellungen, KursMitteilungen, KursPruefungen, StoffZuweisen, type StoffEintrag } from "../../KursTeile";
+import { KursEinstellungen, KursMitteilungen, KursPruefungen, StoffDran, StoffZuweisen, type DranEintrag, type StoffEintrag } from "../../KursTeile";
 import { mitteilungenLesen } from "@/lib/mitteilungen";
 import { kursUebersicht } from "@/lib/abgaben";
 import { db } from "@/lib/db";
 import { pruefung } from "@/lib/db/schema";
 import { faecherLesen } from "@/lib/inhalte";
-import { alleKlassen, darfKurs, darfThemaZuweisen, kursLesen, kursSchueler, lehrkraefteLesen, themaInfosLesen } from "@/lib/kurse";
+import { alleKlassen, darfKurs, darfThemaZuweisen, kurseDerLehrkraft, kursLesen, kursSchueler, lehrkraefteLesen, themaInfosLesen } from "@/lib/kurse";
+import { heuteInWien } from "@/lib/zeit";
 import { ARTEN } from "@/lib/pruefungen";
 import { lehrkraftPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
@@ -31,34 +32,52 @@ export default async function KursSeite({ params }: Props) {
   const namen = new Map(faecher.map((f) => [f.slug, f.name]));
   const k = await kursLesen(kursId, namen);
   if (!k) notFound();
-  const [infos, lehrkraefte, uebersicht, schueler, pruefungen, klassen] = await Promise.all([
+  const [infos, lehrkraefte, uebersicht, schueler, pruefungen, klassen, meineKurse] = await Promise.all([
     themaInfosLesen(),
     lehrkraefteLesen(),
     kursUebersicht(kursId),
     kursSchueler(kursId),
     db.select().from(pruefung).where(eq(pruefung.kursId, kursId)).orderBy(asc(pruefung.datum)),
     alleKlassen(),
+    kurseDerLehrkraft(ich, namen),
   ]);
+  // andere eigene Kurse im gleichen Fach (z. B. Mathe 8b neben Mathe 8a) – Admin: nur Kurse, in denen er selbst unterrichtet
+  const andereKurse = meineKurse.filter((x) => x.id !== kursId && x.fach === k.fach && (ich.rolle !== "admin" || x.lehrkraefte.some((l) => l.id === ich.id)));
+  const heute = heuteInWien();
+  const kommendePruefungen = pruefungen.filter((p) => p.datum >= heute);
   const mitteilungen = await mitteilungenLesen([kursId], 60);
   const lkName = new Map(lehrkraefte.map((l) => [l.id, l.name]));
   const zugewiesen = new Set(k.themen);
 
-  // eigenes Fach zuerst, dann die anderen
-  const sortiert = [...faecher].sort((a, b) => Number(b.slug === k.fach) - Number(a.slug === k.fach));
-  const stoff: StoffEintrag[] = sortiert.flatMap((f) =>
-    f.themen.map((t) => {
+  const eintrag = (t: { id: string; titel: string; datum?: string }, fachName: string): StoffEintrag => {
+    const info = infos.get(t.id);
+    return {
+      id: t.id,
+      titel: t.titel,
+      fachName,
+      besitzer: info?.besitzerId ? (lkName.get(info.besitzerId) ?? "?") : null,
+      erlaubt: darfThemaZuweisen(ich, info),
+      zugewiesen: zugewiesen.has(t.id),
+      datum: t.datum ?? "",
+    };
+  };
+  const meinFach = faecher.find((f) => f.slug === k.fach);
+  const dran: DranEintrag[] = (meinFach?.themen ?? [])
+    .filter((t) => !t.nachschlagen)
+    .map((t) => {
       const info = infos.get(t.id);
       return {
-        id: t.id,
-        titel: t.titel,
-        fachName: f.name,
-        besitzer: info?.besitzerId ? (lkName.get(info.besitzerId) ?? "?") : null,
-        erlaubt: darfThemaZuweisen(ich, info),
-        zugewiesen: zugewiesen.has(t.id),
-        datum: t.datum ?? "",
+        ...eintrag(t, meinFach!.name),
+        stufe: info?.besitzerId ? null : (info?.stufe ?? null),
+        pruefungId: kommendePruefungen.find((p) => p.themen.includes(t.slug))?.id ?? null,
+        anderswo: andereKurse.filter((x) => x.themen.includes(t.id)).map((x) => x.anzeige),
       };
-    }),
-  );
+    })
+    // Stufe des Kurses zuerst (eigener Stoff, dann allgemeiner der Stufe), dann der Rest
+    .sort((a, b) => Number(Boolean(b.besitzer)) - Number(Boolean(a.besitzer)) || (b.stufe ?? 0) - (a.stufe ?? 0));
+  // andere Fächer (selten gebraucht) eingeklappt
+  const sortiert = faecher.filter((f) => f.slug !== k.fach);
+  const stoff: StoffEintrag[] = sortiert.flatMap((f) => f.themen.map((t) => eintrag(t, f.name)));
   const eigeneThemen = (faecher.find((f) => f.slug === k.fach)?.themen ?? []).filter((t) => zugewiesen.has(t.id)).map((t) => ({ slug: t.slug, titel: t.titel }));
 
   return (
@@ -95,7 +114,7 @@ export default async function KursSeite({ params }: Props) {
           <span className="tag">📣</span>
           <h2>Mitteilungen</h2>
         </header>
-        <p className="leise klein">Eine kurze Nachricht an alle Schüler des Kurses. Sie steht 3 Wochen lang auf ihrer Startseite und bei „Meine Kurse“.</p>
+        <p className="leise klein">Eine kurze Nachricht an alle Schüler des Kurses. Sie steht 3 Wochen im Postfach der Schüler, auf der Fach-Seite und bei „Meine Kurse“ (die neueste eine Woche lang auch auf der Startseite).</p>
         <KursMitteilungen
           kursId={k.id}
           liste={mitteilungen.map((m) => ({ id: m.id, text: m.text, von: m.von, perMail: m.perMail, zeit: datumMitZeit(m.erstelltAm) }))}
@@ -108,11 +127,26 @@ export default async function KursSeite({ params }: Props) {
           <h2>Stoff</h2>
         </header>
         <p className="leise klein">
-          Häkchen = die Schüler dieses Kurses sehen das Thema. Zuweisen kannst du deinen eigenen Stoff und Stoff, den eine Lehrkraft „für alle“
-          freigegeben hat. Wem welcher Stoff gehört, legt der Admin fest. Noch niemandem zugeordneter Stoff ist (wie bisher) für alle sichtbar.
-          Eigene Themen anlegen und Seiten bauen: <Link href="/unterricht/stoff#neu">Mein Stoff → Neues Thema</Link>.
+          <b>Was ist gerade dran?</b> Angehakt steht es bei den Schülern oben unter „Im Unterricht“, auf Wunsch mit Prüfung. Den allgemeinen Stoff ihrer
+          Stufe sehen sie sowieso; dein eigener Stoff ist nur angehakt sichtbar. Eigenen Stoff anlegen:{" "}
+          <Link href="/unterricht/stoff#neu">Stoff &amp; Material → Neues Thema</Link>. Fehler im allgemeinen Stoff? Auf der Seite „Änderung vorschlagen“.
         </p>
-        {stoff.length === 0 ? <p className="leise">Noch kein Stoff vorhanden.</p> : <StoffZuweisen kursId={k.id} eintraege={stoff} />}
+        {dran.length === 0 ? (
+          <p className="leise">Im Fach gibt es noch keinen Stoff.</p>
+        ) : (
+          <StoffDran
+            kursId={k.id}
+            eintraege={dran}
+            pruefungen={kommendePruefungen.map((p) => ({ id: p.id, titel: p.titel, datum: p.datum.split("-").reverse().slice(0, 2).join(".") + "." }))}
+            andereKurse={andereKurse.map((x) => ({ id: x.id, anzeige: x.anzeige }))}
+          />
+        )}
+        {stoff.length > 0 && (
+          <details>
+            <summary className="klein">Stoff aus anderen Fächern zuweisen</summary>
+            <StoffZuweisen kursId={k.id} eintraege={stoff} />
+          </details>
+        )}
       </section>
 
       <div id="abgaben" className="stapel einstellung-bereich">

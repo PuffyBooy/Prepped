@@ -143,7 +143,7 @@ export default async function SystemSeite() {
         />
       </section>
 
-      <section className="panel stapel">
+      <section className="panel stapel" id="ki-kosten">
         <h2>KI-Kosten</h2>
         <p className="leise klein">
           Seitenbau und Termine genau pro Anfrage; der Tutor geschätzt aus den Tokens mit dem Preis von {kosten.tutorModell}. Genaue Abrechnung: console.anthropic.com.
@@ -196,7 +196,7 @@ export default async function SystemSeite() {
             </div>
           </>
         )}
-        <Link href="/admin/einstellungen#tutor" className="klein">
+        <Link href="/admin/ki" className="klein">
           Modelle und Budget einstellen →
         </Link>
       </section>

@@ -3,7 +3,7 @@ import { lesen, schreiben } from "@/lib/einstellungen";
 
 /**
  * Angaben für Impressum und Datenschutzerklärung. Der Admin trägt sie im Admin-Bereich ein
- * (Admin → Einstellungen → Impressum & Datenschutz); gespeichert werden sie in der Datenbank.
+ * (Admin → System → Impressum & Datenschutz); gespeichert werden sie in der Datenbank.
  * Was dort fehlt, wird aus der .env genommen (BETREIBER_NAME usw.), sonst erscheint ein Platzhalter.
  */
 export const PLATZHALTER = "[fehlt – bitte im Admin-Bereich eintragen]";

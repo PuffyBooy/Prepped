@@ -15,7 +15,7 @@ function useSpeichern(aktion: (v: Ergebnis | null, f: FormData) => Promise<Ergeb
   return useActionState(aktion, null);
 }
 
-/** Allgemeiner Klassen-Code (zusätzlich hat jede Klasse unter „Unterricht“ ihren eigenen). */
+/** Allgemeiner Klassen-Code (zusätzlich hat jede Klasse unter „Klassen & Kurse“ ihren eigenen). */
 export function KlassenCodeFormular({ code }: { code: string }) {
   const [ergebnis, aktion, laeuft] = useSpeichern(klassenCodeSpeichern);
   return (

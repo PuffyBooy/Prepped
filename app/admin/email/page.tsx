@@ -1,0 +1,71 @@
+import MailFormular from "../einstellungen/MailFormular";
+import MailListe from "../einstellungen/MailListe";
+import MailZugangFormular from "../einstellungen/MailZugangFormular";
+import ErinnerungenFormular from "../einstellungen/ErinnerungenFormular";
+import { EREIGNISSE, type Ereignis, letzteMails, mailBereit, mailEinstellungenLesen, mailKonfigLesen } from "@/lib/mail";
+import { ERINNERUNG_ARTEN, erinnerungEinstellungenLesen, type ErinnerungArt } from "@/lib/erinnerungen";
+import { datumMitZeit } from "@/lib/zeit";
+
+export const metadata = { title: "E-Mail" };
+
+/** Admin → System → E-Mail: Zugang, Benachrichtigungen, Erinnerungen, zuletzt verschickt */
+export default async function EmailSeite() {
+  const [mail, zugang, mailAn, mails, erinnerungen] = await Promise.all([
+    mailEinstellungenLesen(),
+    mailKonfigLesen(),
+    mailBereit(),
+    letzteMails(25),
+    erinnerungEinstellungenLesen(),
+  ]);
+  return (
+    <div className="stapel">
+      <p className={`status-punkt ${mailAn ? "ok" : "fehlt"}`}>
+        <span aria-hidden>{mailAn ? "✓" : "!"}</span> {mailAn ? `E-Mail ist an (${zugang.absender})` : "E-Mail ist noch nicht eingerichtet"}
+      </p>
+      <section className="panel stapel">
+        <MailZugangFormular
+          werte={{
+            aktiv: zugang.aktiv,
+            host: zugang.host,
+            port: zugang.port,
+            verschluesselung: zugang.verschluesselung,
+            benutzer: zugang.benutzer,
+            passwortGesetzt: zugang.passwortGesetzt,
+            absender: zugang.absender,
+            absenderName: zugang.absenderName,
+            antwortAn: zugang.antwortAn,
+            adresse: zugang.adresse,
+          }}
+        />
+      </section>
+      <section className="panel stapel">
+        <MailFormular
+          eingerichtet={mailAn}
+          empfaenger={mail.empfaenger}
+          ereignisse={(Object.keys(EREIGNISSE) as Ereignis[]).map((n) => ({ name: n, text: EREIGNISSE[n].name, hilfe: EREIGNISSE[n].hilfe, an: mail.ereignisse[n] }))}
+        />
+      </section>
+      <section className="panel stapel">
+        <ErinnerungenFormular
+          eingerichtet={mailAn}
+          arten={(Object.keys(ERINNERUNG_ARTEN) as ErinnerungArt[]).map((a) => ({ art: a, ...ERINNERUNG_ARTEN[a], an: erinnerungen[a] }))}
+        />
+      </section>
+      <section className="panel stapel">
+        <h2>Zuletzt verschickt</h2>
+        <MailListe
+          mails={mails.map((m) => ({
+            id: m.id,
+            an: m.an,
+            betreff: m.betreff,
+            art: m.art,
+            erstellt: datumMitZeit(m.erstelltAm),
+            gesendet: m.gesendetAm ? datumMitZeit(m.gesendetAm) : null,
+            versuche: m.versuche,
+            fehler: m.fehler,
+          }))}
+        />
+      </section>
+    </div>
+  );
+}
