@@ -1,9 +1,13 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import TutorAnsicht, { type TutorParams } from "./TutorAnsicht";
+import { nutzerPflicht } from "@/lib/session";
 
-type Props = { searchParams: Promise<Record<string, string | undefined>> };
+export const metadata: Metadata = { title: "Tutor" };
 
-/** Der große Tutor ist jetzt die Startseite – alte Links (/tutor?chat=…) führen dorthin. */
+type Props = { searchParams: Promise<TutorParams> };
+
+/** Der große Tutor: Fragen zum ganzen eigenen Stoff, mit den bisherigen Gesprächen links. */
 export default async function TutorSeite({ searchParams }: Props) {
-  const sp = new URLSearchParams(Object.entries(await searchParams).filter((e): e is [string, string] => typeof e[1] === "string"));
-  redirect(sp.size ? `/?${sp}` : "/");
+  const ich = await nutzerPflicht();
+  return <TutorAnsicht ich={ich} sp={await searchParams} />;
 }

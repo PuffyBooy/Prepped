@@ -10,6 +10,7 @@ import { datumKurz } from "@/lib/zeit";
 export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { themen: Thema[] })[], pruefungen: Pruefung[], fachNamen: Map<string, string>): Promise<Befehl[]> {
   const seiten: Befehl[] = [
     { titel: "Heute", unter: "Startseite", href: "/", symbol: "☀️" },
+    { titel: "Tutor", unter: "Fragen zum ganzen Stoff", href: "/tutor", symbol: "💬" },
     { titel: "Meine Kurse", href: "/kurse", symbol: "📚" },
     { titel: "Abgaben", unter: "Beispiele abhaken", href: "/abgaben", symbol: "✅" },
     { titel: "Prüfungen", unter: "alle Termine", href: "/pruefungen", symbol: "📅" },

@@ -14,7 +14,7 @@ export default function FachWahl({ wert, faecher }: { wert: string; faecher: { s
         className="eingabe"
         id="tutor-fach"
         value={wert}
-        onChange={(e) => router.push(e.target.value === "alle" ? "/?neu=1" : `/?neu=1&fach=${e.target.value}`)}
+        onChange={(e) => router.push(e.target.value === "alle" ? "/tutor?neu=1" : `/tutor?neu=1&fach=${e.target.value}`)}
       >
         <option value="alle">Alle Fächer</option>
         {faecher.map((f) => (
