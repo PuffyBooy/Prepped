@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ChatFristFormular, TageslimitFormular } from "../einstellungen/EinstellungenFormulare";
 import KiFormular from "../einstellungen/KiFormular";
+import StimmeFormular from "./StimmeFormular";
+import { STIMM_MODELLE, stimmEinstellungenLesen } from "@/lib/stimme";
 import { chatAufbewahrungLesen, STANDARD_TAGESLIMIT, tageslimitLesen } from "@/lib/einstellungen";
 import { kiAnbieterLesen } from "@/lib/rechtliches";
 import { KI_MODELLE, tutorEinstellungenLesen } from "@/lib/tutor";
@@ -12,7 +14,7 @@ export const metadata = { title: "KI" };
 export default async function KiSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
-  const [limit, chatTage, ki, werte] = await Promise.all([tageslimitLesen(), chatAufbewahrungLesen(), kiAnbieterLesen(), tutorEinstellungenLesen()]);
+  const [limit, chatTage, ki, werte, stimme] = await Promise.all([tageslimitLesen(), chatAufbewahrungLesen(), kiAnbieterLesen(), tutorEinstellungenLesen(), stimmEinstellungenLesen()]);
   return (
     <div className="stapel">
       <p className={`status-punkt ${werte.apiKeyVorhanden ? "ok" : "fehlt"}`}>
@@ -21,6 +23,9 @@ export default async function KiSeite() {
       <section className="panel stapel">
         <KiFormular werte={werte} modelle={KI_MODELLE.map((m) => ({ ...m }))} />
         <p className="leise klein">Verarbeitung: {ki.name}.</p>
+      </section>
+      <section className="panel stapel" id="podcasts">
+        <StimmeFormular werte={stimme} modelle={STIMM_MODELLE.map((m) => ({ ...m }))} />
       </section>
       <section className="panel stapel">
         <TageslimitFormular limit={limit} standardLimit={STANDARD_TAGESLIMIT} />

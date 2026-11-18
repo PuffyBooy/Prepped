@@ -996,6 +996,38 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 .bk-aufgaben details { margin-top: 6px; }
 .bk-aufgaben summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .bk-aufgaben details[open] > .md { margin-top: 6px; padding: 8px 12px; border-radius: 10px; background: var(--good-soft); }
+
+/* Übungen (components/bloecke/Uebungen.tsx) */
+.bk-uebung { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
+.bk-uebung > h3, .bk-uebung > header h3 { margin: 0; }
+.bk-uebung ol { margin: 0; padding-left: 22px; display: grid; gap: 16px; }
+.bk-uebung details { margin-top: 6px; }
+.bk-uebung summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.bk-uebung .eingabe.richtig, .bk-luecke.richtig { border-color: var(--good); background: var(--good-soft); }
+.bk-uebung .eingabe.falsch, .bk-luecke.falsch { border-color: var(--warn); background: var(--warn-soft); }
+.bk-lueckentext-text { margin: 0; white-space: pre-wrap; line-height: 2.1; font-size: 17px; }
+.bk-luecke-wrap { display: inline-flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.bk-luecke { font: inherit; font-size: 16px; color: inherit; background: var(--paper); border: 1px solid var(--line); border-bottom: 2px solid var(--ink); border-radius: 6px; padding: 1px 6px; max-width: 100%; }
+.bk-luecke:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bk-luecke-loesung { font-size: 14px; font-weight: 700; color: var(--good); }
+.bk-paare { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bk-paare li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.bk-paare li.richtig { border-color: var(--good); background: var(--good-soft); }
+.bk-paare li.falsch { border-color: var(--warn); background: var(--warn-soft); }
+.bk-paare li .bk-luecke-loesung { grid-column: 1 / -1; }
+.bk-paare select { width: 100%; min-width: 0; }
+@media (max-width: 560px) { .bk-paare li { grid-template-columns: 1fr; } }
+.bk-ordnen { list-style: decimal; padding-left: 26px !important; gap: 8px !important; }
+.bk-ordnen li { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.bk-ordnen li.richtig { border-color: var(--good); background: var(--good-soft); }
+.bk-ordnen li.falsch { border-color: var(--warn); background: var(--warn-soft); }
+.bk-ordnen-text { flex: 1 1 200px; min-width: 0; }
+.bk-ordnen-knoepfe { display: flex; gap: 4px; }
+.bk-rf { flex: 0 0 auto; padding: 7px 16px; font-weight: 600; }
+.bk-zahl { width: 10ch; max-width: 100%; }
+.bk-vokabeln header h3 { margin: 0; }
+.bk-vokabel-wort { font-family: var(--f-display); font-size: 26px; font-weight: 800; letter-spacing: -0.5px; padding: 16px; border-radius: 14px; background: var(--paper); border: 2px solid var(--line); text-align: center; overflow-wrap: anywhere; }
+.schmal-feld { max-width: 110px; }
 .bk-bild, .bk-video { margin: 0; display: grid; gap: 6px; }
 .bk-bild img { max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--card); justify-self: center; }
 .bk-bild figcaption, .bk-video figcaption { font-size: 14px; color: var(--muted); text-align: center; }
@@ -1466,3 +1498,46 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 @keyframes einblenden-hg { from { opacity: 0; } to { opacity: 1; } }
 /* Bot-Schutz: Feld für Bots, für Menschen unsichtbar (nicht display:none – manche Bots überspringen das) */
 .honigtopf { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* Üben: eigene Übungssets und Fehlerheft (app/uebungen) */
+.uebung-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+.uebung-kachel { display: grid; gap: 6px; padding: 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: inherit; text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
+.uebung-kachel:hover, .uebung-kachel:focus-visible { border-color: var(--ink); transform: translateY(-1px); }
+.uebung-kachel b { font-family: var(--f-display); font-size: 20px; }
+.uebung-kachel span:last-child { color: var(--muted); font-size: 15px; }
+.uebung-kachel.haupt { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.uebung-kachel.haupt span:last-child { color: inherit; opacity: 0.8; }
+.uebung-kachel-symbol { font-size: 22px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--lime); color: #111; }
+.uebung-leiste { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; position: sticky; top: 8px; z-index: 5; }
+.uebung-uhr { font-family: var(--f-mono); font-size: 20px; }
+.uebung-uhr.knapp { color: var(--warn); }
+.uebung-ergebnis { display: grid; gap: 8px; border-color: var(--good); background: var(--good-soft); }
+.uebung-note { font-family: var(--f-display); font-size: 24px; }
+.lade-balken { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; position: relative; }
+.lade-balken::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: var(--lime); animation: lade-balken 1.4s ease-in-out infinite; }
+@keyframes lade-balken { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .lade-balken::after { animation: none; width: 100%; opacity: 0.5; } }
+.fehler-eintrag { display: grid; gap: 8px; }
+.fehler-vergleich { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.fehler-falsch { color: var(--warn); }
+.fehler-richtig { color: var(--good); }
+
+/* Podcast zum Thema (components/PodcastPlayer.tsx) */
+.podcast { display: grid; gap: 10px; padding: 16px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); }
+.podcast-leer { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.podcast-leer > .stapel { flex: 1 1 260px; }
+.podcast-symbol { font-size: 24px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: var(--lime); flex: 0 0 auto; }
+.podcast-kopf { display: flex; gap: 12px; align-items: center; }
+.podcast-play { all: unset; box-sizing: border-box; cursor: pointer; flex: 0 0 auto; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--lime); font-size: 18px; font-weight: 800; }
+.podcast-play:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.podcast-titel { font-family: var(--f-display); font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podcast-leiste { width: 100%; accent-color: var(--ink); }
+.podcast-knoepfe { display: flex; gap: 6px; flex-wrap: wrap; }
+.podcast-kapitel { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.podcast-kapitel button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; padding: 6px 10px; border-radius: 8px; font-size: 15px; }
+.podcast-kapitel button:hover, .podcast-kapitel button:focus-visible { background: var(--paper); }
+.podcast-kapitel button.aktiv { background: var(--accent-soft); font-weight: 700; }
+.podcast-kapitel .mono { color: var(--muted); margin-right: 6px; }
+.podcast-text { max-height: 320px; overflow-y: auto; display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--paper); }
+.podcast-text p { margin: 0; padding: 4px 8px; border-radius: 8px; cursor: pointer; line-height: 1.5; }
+.podcast-text p.aktiv { background: var(--accent-soft); }

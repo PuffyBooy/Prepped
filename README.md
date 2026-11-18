@@ -141,6 +141,9 @@ SacreLernen/
 | `erinnerung_versand` | Welche Erinnerungs-Mail an wen ging (damit keine doppelt kommt), 60 Tage |
 | `mail_abmeldung` | Erinnerungen, die jemand unter „Mein Konto“ abbestellt hat |
 | `ki_auftrag`, `ki_nutzung` | KI-Seitenbau: Aufträge (30 Tage) und Kosten pro Anfrage (für das Monatsbudget, 13 Monate) |
+| `uebungsset`, `uebungs_versuch` | Eigene Übungssets der Schüler:innen (Themen, Übungsarten, Aufgaben als Bausteine) und Ergebnisse im Prüfungsmodus. Nur die Person selbst (Row Level Security). |
+| `fehlerheft` | Falsch beantwortete Aufgaben (aus Sets und Lernseiten) mit der eigenen Antwort, zum gezielten Wiederholen. Nur die Person selbst. |
+| `podcast` | Ein Podcast pro Thema: Skript mit Zeitmarken, MP3 unter `uploads/podcasts`, Status, wer ihn erstellt hat |
 
 ---
 
@@ -441,6 +444,24 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 - **Vorlesen:** Knopf „🔊 Vorlesen“ auf jeder Lernseite (Sprachausgabe des Geräts, Tempo einstellbar).
 - **Mündlich üben:** Im Tutor „🎤 Mündlich prüfen“ – eine Frage nach der anderen mit Rückmeldung, am Ende eine Zusammenfassung.
 - **Als App installieren:** Am Handy „Zum Startbildschirm hinzufügen“ – Prepped startet dann wie eine App (Manifest + Symbole).
+
+## Üben, Fehlerheft, Podcasts
+
+- **Neue Übungsarten** (im Baukasten und für die KI): Lückentext, Zuordnen, Reihenfolge, Richtig/Falsch, Rechnen mit
+  Zufallszahlen (Formel wird sicher ausgewertet, „Neue Zahlen“ gibt eine frische Aufgabe), Fehler finden, In eigenen Worten
+  (die KI bewertet die Antwort mit 0–3 Punkten, zählt wie eine Tutor-Frage) und ein Vokabeltrainer.
+- **Üben** (Schüler, Leiste „Mehr“ oder Strg+K): eigene **Übungssets** aus dem Stoff bauen lassen – Themen, Übungsarten,
+  Schwierigkeit und Anzahl wählen, oder direkt von einem Thema bzw. einer Prüfung aus. „+ Mehr Aufgaben dazu“ ergänzt ein Set.
+- **Prüfungsmodus:** mit Uhr, ohne Lösungen zwischendurch, am Ende Punkte und Note; die Versuche werden gespeichert.
+- **Fehlerheft:** Was in einem Set oder auf einer Lernseite falsch war, landet automatisch dort und kann gezielt
+  nochmal geübt werden. Richtig gelöst = erledigt.
+- **Budget:** *Admin → KI → Monatsbudget pro Schüler:in* (Standard 1 $, 0 = aus) gilt für Übungssets und Podcasts.
+- **Podcasts:** Auf jeder Themenseite „🎧 Podcast erstellen“: Die KI schreibt ein Gespräch (Lehrerin und Schüler) aus dem
+  Stoff, ElevenLabs spricht es. Einmal pro Thema, dann für alle mit Zugang. Player mit Tempo, Kapiteln, ±15 s, Mitlesen und
+  Steuerung am Sperrbildschirm. Lehrkräfte können ihn neu erzeugen oder löschen.
+  - **Einrichten:** *Admin → KI → Podcasts*: ElevenLabs-API-Key (elevenlabs.io → API Keys) eintragen, „Stimmen laden“,
+    Stimme A und B wählen, Modell und Preis pro 1000 Zeichen laut Tarif, einschalten. Ein Podcast hat etwa 5000–7000 Zeichen.
+  - An ElevenLabs geht nur der Skript-Text, keine Namen oder Daten von Schüler:innen.
 
 ## System (Kommandozentrale)
 

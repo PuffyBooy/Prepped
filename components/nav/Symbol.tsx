@@ -17,6 +17,7 @@ export type SymbolName =
   | "wuensche"
   | "einladungen"
   | "stern"
+  | "ueben"
   | "frage"
   | "hochladen"
   | "uebersicht"
@@ -98,6 +99,13 @@ const PFADE: Record<SymbolName, React.ReactNode> = {
     </>
   ),
   stern: <path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z" />,
+  // Glühbirne mit Funken: eigene Übungen
+  ueben: (
+    <>
+      <path d="M9 18h6M10 21h4" />
+      <path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" />
+    </>
+  ),
   frage: (
     <>
       <circle cx="12" cy="12" r="8.5" />

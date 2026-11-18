@@ -1,0 +1,147 @@
+"use server";
+/** Eigene Übungen: Set bauen lassen, Ergebnisse melden (Fehlerheft), Prüfungsmodus speichern. Siehe lib/uebungen.ts. */
+import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { fehlerheft, uebungsset, uebungsVersuch } from "@/lib/db/schema";
+import { pruefeAuswahl, pruefeText, pruefeTexte, pruefeWahr, pruefeZahl, pruefeZahlOderNull } from "@/lib/eingaben";
+import { fehlerText } from "@/lib/fehler";
+import { budgetStand } from "@/lib/ki-bau";
+import { pruefungLesen } from "@/lib/pruefungen";
+import { demoSperre, nutzerPflicht } from "@/lib/session";
+import { ANZAHLEN, ergebnisseSpeichern, fehlerGeuebt, noteAus, SCHWIERIGKEITEN, SET_ARTEN, setAnlegen, setBauen, setLesen, type Schwierigkeit } from "@/lib/uebungen";
+import { bremse, warteText } from "@/lib/versuchsbremse";
+import { inhaltOptionen } from "@/lib/zugang";
+import type { BlockTyp } from "@/lib/bloecke";
+
+type Ergebnis = { ok: boolean; text: string; id?: number };
+
+/** Neues Übungsset: wird im Hintergrund gebaut, die Seite des Sets fragt nach dem Stand. */
+export async function setNeuAktion(fach: string, themen: string[], arten: string[], schwierigkeit: string, anzahl: number, pruefungId: number | null): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  fach = pruefeText(fach, "fach", 60);
+  themen = pruefeTexte(themen, "themen", 120);
+  arten = pruefeTexte(arten, "arten", 30);
+  schwierigkeit = pruefeAuswahl(schwierigkeit, Object.keys(SCHWIERIGKEITEN) as Schwierigkeit[], "schwierigkeit");
+  anzahl = pruefeAuswahl(anzahl, [...ANZAHLEN], "anzahl");
+  pruefungId = pruefeZahlOderNull(pruefungId, "pruefungId");
+  const ich = await nutzerPflicht();
+  const demo = demoSperre(ich);
+  if (demo) return { ok: false, text: demo };
+  if (!themen.length || themen.length > 8) return { ok: false, text: "Bitte 1 bis 8 Themen wählen." };
+  const gueltig = arten.filter((a): a is BlockTyp => SET_ARTEN.some((x) => x.typ === a));
+  if (!gueltig.length) return { ok: false, text: "Bitte mindestens eine Übungsart wählen." };
+  const budget = await budgetStand(ich);
+  if (!budget.aktiv) return { ok: false, text: budget.grund };
+  const warten = bremse("uebungsset", ich.id);
+  if (warten) return { ok: false, text: warteText(warten) };
+  // Prüfung: nur eine, die die Person auch sieht
+  let pruefungTitel: string | null = null;
+  if (pruefungId) {
+    const p = await pruefungLesen(String(pruefungId), await inhaltOptionen(ich));
+    if (!p) return { ok: false, text: "Diese Prüfung gibt es für dich nicht." };
+    pruefungTitel = p.titel;
+  }
+  try {
+    const id = await setAnlegen(ich, { fach, themen, arten: gueltig, schwierigkeit: schwierigkeit as Schwierigkeit, anzahl, pruefungId, pruefungTitel });
+    after(() => setBauen(ich, id));
+    revalidatePath("/uebungen");
+    return { ok: true, text: "Die KI baut dein Set …", id };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "uebungsset") };
+  }
+}
+
+/** Stand eines Sets (für die Seite, solange die KI baut) */
+export async function setStatus(id: number): Promise<{ status: string; fehler: string | null } | null> {
+  id = pruefeZahl(id, "id");
+  const ich = await nutzerPflicht();
+  const [s] = await db.select({ status: uebungsset.status, fehler: uebungsset.fehler }).from(uebungsset).where(and(eq(uebungsset.id, id), eq(uebungsset.userId, ich.id)));
+  return s ?? null;
+}
+
+/** „Mehr Aufgaben dazu“ bzw. nach einem Fehler nochmal bauen */
+export async function setMehrAktion(id: number): Promise<Ergebnis> {
+  id = pruefeZahl(id, "id");
+  const ich = await nutzerPflicht();
+  const demo = demoSperre(ich);
+  if (demo) return { ok: false, text: demo };
+  const set = await setLesen(ich.id, id);
+  if (!set) return { ok: false, text: "Dieses Set gibt es nicht." };
+  if (set.status === "laeuft" || set.status === "wartet") return { ok: false, text: "Die KI arbeitet schon daran." };
+  const budget = await budgetStand(ich);
+  if (!budget.aktiv) return { ok: false, text: budget.grund };
+  const warten = bremse("uebungsset", ich.id);
+  if (warten) return { ok: false, text: warteText(warten) };
+  const mehr = set.bloecke.length > 0;
+  await db.update(uebungsset).set({ status: "wartet", fehler: null }).where(eq(uebungsset.id, id));
+  after(() => setBauen(ich, id, mehr));
+  revalidatePath(`/uebungen/${id}`);
+  return { ok: true, text: mehr ? "Die KI schreibt neue Aufgaben dazu …" : "Die KI versucht es nochmal …" };
+}
+
+export async function setLoeschen(id: number): Promise<Ergebnis> {
+  id = pruefeZahl(id, "id");
+  const ich = await nutzerPflicht();
+  await db.delete(uebungsset).where(and(eq(uebungsset.id, id), eq(uebungsset.userId, ich.id)));
+  revalidatePath("/uebungen");
+  return { ok: true, text: "Gelöscht." };
+}
+
+const meldungSchema = z
+  .array(
+    z.object({
+      blockId: z.string().min(1).max(60),
+      nr: z.number().int().min(0).max(1000),
+      frage: z.string().max(4000),
+      deine: z.string().max(2000),
+      loesung: z.string().max(4000),
+      richtig: z.boolean(),
+    }),
+  )
+  .max(200);
+
+/** Ergebnisse einer Übung (Set oder Lernseite): Falsches ins Fehlerheft, wieder Richtiges abhaken. Nur für Schüler:innen. */
+export async function ergebnisseMelden(quelle: string, liste: unknown): Promise<{ neu: number }> {
+  quelle = pruefeText(quelle, "quelle", 40);
+  const g = meldungSchema.safeParse(liste);
+  if (!g.success) return { neu: 0 };
+  const ich = await nutzerPflicht();
+  if (ich.rolle !== "mitglied") return { neu: 0 };
+  const neu = await ergebnisseSpeichern(ich, quelle, g.data);
+  if (neu) revalidatePath("/uebungen");
+  return { neu };
+}
+
+/** Prüfungsmodus abgegeben: Ergebnis mit Note speichern */
+export async function versuchSpeichern(setId: number, richtig: number, gesamt: number, dauerSek: number): Promise<{ note: number | null }> {
+  setId = pruefeZahl(setId, "setId");
+  richtig = pruefeZahl(richtig, "richtig");
+  gesamt = pruefeZahl(gesamt, "gesamt");
+  dauerSek = pruefeZahl(dauerSek, "dauerSek");
+  const ich = await nutzerPflicht();
+  if (gesamt <= 0 || richtig < 0 || richtig > gesamt || gesamt > 2000) return { note: null };
+  const set = await setLesen(ich.id, setId);
+  if (!set) return { note: null };
+  const note = noteAus(richtig, gesamt);
+  await db.insert(uebungsVersuch).values({ setId, userId: ich.id, modus: "pruefung", richtig, gesamt, note, dauerSek: Math.min(dauerSek, 6 * 3600) });
+  revalidatePath(`/uebungen/${setId}`);
+  return { note };
+}
+
+/** Im Fehlerheft geübt */
+export async function fehlerGeuebtAktion(id: number, richtig: boolean): Promise<void> {
+  id = pruefeZahl(id, "id");
+  richtig = pruefeWahr(richtig, "richtig");
+  const ich = await nutzerPflicht();
+  await fehlerGeuebt(ich.id, id, richtig);
+}
+
+export async function fehlerLoeschenAktion(id: number): Promise<void> {
+  id = pruefeZahl(id, "id");
+  const ich = await nutzerPflicht();
+  await db.delete(fehlerheft).where(and(eq(fehlerheft.id, id), eq(fehlerheft.userId, ich.id)));
+  revalidatePath("/uebungen/fehlerheft");
+}

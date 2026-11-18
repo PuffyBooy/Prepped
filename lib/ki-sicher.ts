@@ -12,7 +12,7 @@
  */
 
 /** Alle Markierungen, mit denen wir Daten in Prompts einrahmen. */
-const MARKEN = ["lernmaterial", "uebersicht", "pruefungen", "bereich", "material", "seite", "plan", "dokument", "auftrag", "regeln", "system"];
+const MARKEN = ["lernmaterial", "uebersicht", "pruefungen", "bereich", "material", "seite", "plan", "dokument", "auftrag", "regeln", "system", "bisher", "frage", "musterloesung", "antwort"];
 const MARKE = new RegExp(`<\\s*(/?)\\s*(${MARKEN.join("|")})\\b`, "gi");
 
 /** Text, der als Daten in einen markierten Block kommt: Unsere Markierungen darin werden unschädlich gemacht. */

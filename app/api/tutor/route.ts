@@ -10,12 +10,9 @@
  * Ein Foto geht nur an Anthropic und wird nirgends gespeichert.
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { chatAnlegen, chatLesen, eigenerChat, nachrichtenSpeichern } from "@/lib/chats";
-import { db } from "@/lib/db";
-import { tutorFrage } from "@/lib/db/schema";
-import { tageslimitFuer } from "@/lib/einstellungen";
+import { frageBuchen, frageStornieren, frageTokens } from "@/lib/tutor-kontingent";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { bereichLesen, faecherLesen } from "@/lib/inhalte";
@@ -118,24 +115,10 @@ export async function POST(anfrage: Request) {
   ].slice(-(await tutorEinstellungenLesen()).verlauf);
   while (verlauf.length && verlauf[0].rolle !== "user") verlauf = verlauf.slice(1);
 
-  // Tageslimit prüfen und die Frage gleich eintragen. Die Sperre (advisory lock)
-  // sorgt dafür, dass zwei gleichzeitige Fragen das Limit nicht austricksen können.
-  const limit = await tageslimitFuer(nutzer.id);
+  // Tageslimit prüfen und die Frage gleich eintragen (lib/tutor-kontingent.ts)
   const tag = heuteInWien();
-  const ergebnis = await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${nutzer.id}))`);
-    const [zeile] = await tx
-      .select({ anzahl: sql<number>`count(*)::int` })
-      .from(tutorFrage)
-      .where(and(eq(tutorFrage.userId, nutzer.id), eq(tutorFrage.tag, tag)));
-    const bisher = zeile?.anzahl ?? 0;
-    if (bisher >= limit) return { erlaubt: false as const, bisher };
-    const [neu] = await tx
-      .insert(tutorFrage)
-      .values({ userId: nutzer.id, themaId: gefunden ? gefunden.bereich.id : geprueft.data.bereich, tag })
-      .returning({ id: tutorFrage.id });
-    return { erlaubt: true as const, bisher: bisher + 1, id: neu.id };
-  });
+  const ergebnis = await frageBuchen(nutzer.id, gefunden ? gefunden.bereich.id : geprueft.data.bereich);
+  const limit = ergebnis.limit;
 
   if (!ergebnis.erlaubt) {
     return fehler(429, `Du hast heute schon alle ${limit} Fragen gestellt. Morgen geht es weiter!`, {
@@ -213,14 +196,7 @@ export async function POST(anfrage: Request) {
         });
 
         const fertig = await antwort.finalMessage();
-        const u = fertig.usage;
-        await db
-          .update(tutorFrage)
-          .set({
-            inputTokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
-            outputTokens: u.output_tokens,
-          })
-          .where(eq(tutorFrage.id, frageId));
+        await frageTokens(frageId, fertig.usage);
 
         let zusatz = "";
         if (fertig.stop_reason === "max_tokens") zusatz = "\n\n(Die Antwort war zu lang und wurde abgeschnitten. Frag gern nach dem Rest.)";
@@ -231,7 +207,7 @@ export async function POST(anfrage: Request) {
         }
       } catch (e) {
         // Fehlgeschlagene Fragen zählen nicht zum Tageslimit.
-        if (!etwasGesendet) await db.delete(tutorFrage).where(eq(tutorFrage.id, frageId));
+        if (!etwasGesendet) await frageStornieren(frageId);
         if (!anfrage.signal.aborted) {
           console.error("[tutor] Fehler bei der Anthropic-Anfrage:", e);
           let text = "Der Tutor ist gerade nicht erreichbar. Versuch es bitte gleich nochmal.";

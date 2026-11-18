@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { KASTEN_NAME, videoLinkLesen, webLinkLesen, type Block } from "@/lib/bloecke";
 import Md from "./Md";
+import { Erklaeren, Fehlersuche, Lueckentext, Rechnen, Reihenfolge, RichtigFalsch, Vokabeln, Zuordnen } from "./Uebungen";
+import { useBeiAbgabe, useUebung } from "./uebung-kontext";
 
 export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number };
 
@@ -39,7 +41,23 @@ function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record<number
     case "lernkarten":
       return <Lernkarten titel={b.titel} karten={b.karten.filter((k) => k.vorne.trim() || k.hinten.trim())} />;
     case "quiz":
-      return <Quiz titel={b.titel} fragen={b.fragen.filter((f) => f.frage.trim() && f.antworten.length >= 2)} />;
+      return <Quiz blockId={b.id} titel={b.titel} fragen={b.fragen.filter((f) => f.frage.trim() && f.antworten.length >= 2)} />;
+    case "lueckentext":
+      return <Lueckentext b={b} />;
+    case "zuordnen":
+      return <Zuordnen b={b} />;
+    case "reihenfolge":
+      return <Reihenfolge b={b} />;
+    case "richtigfalsch":
+      return <RichtigFalsch b={b} />;
+    case "rechnen":
+      return <Rechnen b={b} />;
+    case "fehlersuche":
+      return <Fehlersuche b={b} />;
+    case "erklaeren":
+      return <Erklaeren b={b} />;
+    case "vokabeln":
+      return <Vokabeln b={b} />;
     case "aufgaben":
       return (
         <section className="bk-aufgaben">
@@ -147,9 +165,17 @@ function Lernkarten({ titel, karten }: { titel: string; karten: { vorne: string;
 
 type QuizFrage = { frage: string; antworten: string[]; richtig: number; erklaerung: string };
 
-function Quiz({ titel, fragen }: { titel: string; fragen: QuizFrage[] }) {
+function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; fragen: QuizFrage[] }) {
+  const { melden, pruefung, abgegeben } = useUebung();
   const [wahl, setWahl] = useState<Record<number, number>>({});
   const [geprueft, setGeprueft] = useState(false);
+  const auswerten = () => {
+    setGeprueft(true);
+    fragen.forEach((f, i) =>
+      melden?.({ blockId, nr: i, typ: "quiz", frage: f.frage, deine: wahl[i] === undefined ? "" : f.antworten[wahl[i]], loesung: f.antworten[f.richtig] ?? "", richtig: wahl[i] === f.richtig }),
+    );
+  };
+  useBeiAbgabe(auswerten, geprueft);
   if (fragen.length === 0) return null;
   const richtig = fragen.filter((f, i) => wahl[i] === f.richtig).length;
   return (
@@ -162,7 +188,8 @@ function Quiz({ titel, fragen }: { titel: string; fragen: QuizFrage[] }) {
             <div className="bk-antworten" role="radiogroup">
               {f.antworten.map((a, j) => {
                 const gewaehlt = wahl[i] === j;
-                const zustand = geprueft ? (j === f.richtig ? " richtig" : gewaehlt ? " falsch" : "") : gewaehlt ? " gewaehlt" : "";
+                const zeigen = geprueft && (!pruefung || abgegeben);
+                const zustand = zeigen ? (j === f.richtig ? " richtig" : gewaehlt ? " falsch" : "") : gewaehlt ? " gewaehlt" : "";
                 return (
                   <button
                     type="button"
@@ -192,21 +219,25 @@ function Quiz({ titel, fragen }: { titel: string; fragen: QuizFrage[] }) {
             <b>
               {richtig} von {fragen.length} richtig
             </b>
-            <button
-              type="button"
-              className="knopf geist klein"
-              onClick={() => {
-                setWahl({});
-                setGeprueft(false);
-              }}
-            >
-              Nochmal
-            </button>
+            {!pruefung && (
+              <button
+                type="button"
+                className="knopf geist klein"
+                onClick={() => {
+                  setWahl({});
+                  setGeprueft(false);
+                }}
+              >
+                Nochmal
+              </button>
+            )}
           </>
         ) : (
-          <button type="button" className="knopf klein" onClick={() => setGeprueft(true)} disabled={Object.keys(wahl).length === 0}>
-            Auswerten
-          </button>
+          !pruefung && (
+            <button type="button" className="knopf klein" onClick={auswerten} disabled={Object.keys(wahl).length === 0}>
+              Auswerten
+            </button>
+          )
         )}
       </div>
     </section>

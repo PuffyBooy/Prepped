@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import BloeckeAnzeige, { type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { BLOCK_TYPEN, KASTEN_ARTEN, KASTEN_NAME, leererBlock, neueId, videoLinkLesen, webLinkLesen, type Block, type BlockTyp } from "@/lib/bloecke";
+import { listeAendern, ListenKnoepfe, Textfeld, Zeile } from "./EditorTeile";
+import UebungFelder from "./UebungFelder";
 import { auftragAbfragen, auftragErledigt, kiSeiteAendernAktion, seiteLoeschenAktion, seiteSpeichernAktion, versionHolenAktion, vorschlagSchickenAktion } from "../../aktionen";
 
 export type EditorMaterial = MaterialInfo & { url: string; kiLesbar: boolean };
@@ -259,50 +261,6 @@ function Einfuegen({ onWahl }: { onWahl: (t: BlockTyp) => void }) {
   );
 }
 
-function Textfeld({ wert, setze, kurz, label, platzhalter }: { wert: string; setze: (s: string) => void; kurz?: boolean; label: string; platzhalter?: string }) {
-  return (
-    <label className="feld">
-      <span className="hilfe">{label}</span>
-      <textarea className={`eingabe${kurz ? " kurz" : ""}`} value={wert} rows={kurz ? 2 : 4} placeholder={platzhalter} onChange={(e) => setze(e.target.value)} />
-    </label>
-  );
-}
-
-function Zeile({ wert, setze, label, platzhalter }: { wert: string; setze: (s: string) => void; label: string; platzhalter?: string }) {
-  return (
-    <label className="feld">
-      <span className="hilfe">{label}</span>
-      <input className="eingabe" value={wert} placeholder={platzhalter} maxLength={300} onChange={(e) => setze(e.target.value)} />
-    </label>
-  );
-}
-
-function ListenKnoepfe({ i, n, setze }: { i: number; n: number; setze: (aktion: "hoch" | "runter" | "weg") => void }) {
-  return (
-    <div className="reihe" style={{ gap: 4, justifyContent: "flex-end" }}>
-      <button type="button" className="symbol-knopf" disabled={i === 0} onClick={() => setze("hoch")} title="nach oben">
-        ↑
-      </button>
-      <button type="button" className="symbol-knopf" disabled={i === n - 1} onClick={() => setze("runter")} title="nach unten">
-        ↓
-      </button>
-      <button type="button" className="symbol-knopf" onClick={() => setze("weg")} title="entfernen">
-        ✕
-      </button>
-    </div>
-  );
-}
-
-function listeAendern<T>(liste: T[], i: number, aktion: "hoch" | "runter" | "weg"): T[] {
-  const neu = [...liste];
-  if (aktion === "weg") neu.splice(i, 1);
-  else {
-    const j = aktion === "hoch" ? i - 1 : i + 1;
-    if (j >= 0 && j < neu.length) [neu[i], neu[j]] = [neu[j], neu[i]];
-  }
-  return neu;
-}
-
 function MaterialWahl({ wert, setze, material, filter, leer }: { wert: number; setze: (id: number) => void; material: EditorMaterial[]; filter: (m: EditorMaterial) => boolean; leer: string }) {
   const passend = material.filter(filter);
   return (
@@ -505,6 +463,9 @@ function BlockFelder({ b, setze, material }: { b: Block; setze: (b: Block) => vo
         </>
       );
     }
+    default:
+      // die Übungen (Lückentext, Zuordnen, Rechnen …)
+      return <UebungFelder b={b} setze={setze} />;
   }
 }
 

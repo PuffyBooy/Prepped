@@ -981,3 +981,115 @@ export const demoWelt = pgTable("demo_welt", {
   bis: zeit("bis").notNull(),
   erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
 });
+
+/* ------------------------------------------------------------------ */
+/* Eigene Übungen der Schüler:innen (Übungssets, Versuche, Fehlerheft)  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Ein Übungsset, das sich jemand aus dem Stoff bauen lässt (KI). Gehört nur der Person (RLS).
+ * status: wartet → laeuft → fertig | fehler. bloecke = Bausteine wie auf einer Lernseite.
+ */
+export const uebungsset = pgTable(
+  "uebungsset",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    titel: text("titel").notNull(),
+    fach: text("fach").notNull(),
+    /** Themen als "fach/thema" */
+    themen: jsonb("themen").$type<string[]>().notNull().default([]),
+    /** gewünschte Übungsarten (Baustein-Typen) */
+    arten: jsonb("arten").$type<string[]>().notNull().default([]),
+    schwierigkeit: text("schwierigkeit").notNull().default("gemischt"),
+    anzahl: integer("anzahl").notNull().default(15),
+    /** optional: für diese Prüfung (Hinweis an die KI, Anzeige) */
+    pruefungId: integer("pruefung_id").references(() => pruefung.id, { onDelete: "set null" }),
+    bloecke: jsonb("bloecke").notNull().default([]),
+    status: text("status").notNull().default("wartet"),
+    fehler: text("fehler"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+  },
+  (t) => [index("uebungsset_user_idx").on(t.userId, t.aktualisiertAm)],
+);
+
+/** Ein Durchgang durch ein Set (Üben oder Prüfungsmodus) mit Ergebnis */
+export const uebungsVersuch = pgTable(
+  "uebungs_versuch",
+  {
+    id: serial("id").primaryKey(),
+    setId: integer("set_id")
+      .notNull()
+      .references(() => uebungsset.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    modus: text("modus").notNull(),
+    richtig: integer("richtig").notNull(),
+    gesamt: integer("gesamt").notNull(),
+    /** Note 1–5 (nur Prüfungsmodus) */
+    note: integer("note"),
+    dauerSek: integer("dauer_sek"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("uebungs_versuch_set_idx").on(t.setId)],
+);
+
+/**
+ * Fehlerheft: jede falsch beantwortete Aufgabe (aus einem Set oder von einer Lernseite) als einzelner Baustein,
+ * damit man genau sie später wieder üben kann. schluessel verhindert Doppelte (Quelle + Block + Nummer).
+ */
+export const fehlerheft = pgTable(
+  "fehlerheft",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    schluessel: text("schluessel").notNull(),
+    /** woher: "set:12" oder "seite:45" */
+    quelle: text("quelle").notNull(),
+    /** "fach/thema" (für die Gruppierung), falls bekannt */
+    themaId: text("thema_id"),
+    titel: text("titel").notNull().default(""),
+    frage: text("frage").notNull(),
+    deine: text("deine").notNull().default(""),
+    loesung: text("loesung").notNull().default(""),
+    /** die Aufgabe als einzelner Baustein (zum Wiederholen) */
+    block: jsonb("block").notNull(),
+    wieOft: integer("wie_oft").notNull().default(1),
+    erledigt: boolean("erledigt").notNull().default(false),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("fehlerheft_schluessel_idx").on(t.userId, t.schluessel), index("fehlerheft_user_idx").on(t.userId, t.erledigt)],
+);
+
+/**
+ * Podcast zu einem Thema: ein Gespräch (Skript von der KI, gesprochen von ElevenLabs), einmal pro Thema für alle,
+ * die das Thema sehen. datei liegt in uploads/podcasts. status: wartet → laeuft → fertig | fehler.
+ * skript: [{ kapitel, sprecher: "A" | "B", text, start }] (start in Sekunden, zum Mitlesen und Springen).
+ */
+export const podcast = pgTable(
+  "podcast",
+  {
+    id: serial("id").primaryKey(),
+    /** "fach/thema" */
+    themaId: text("thema_id").notNull(),
+    titel: text("titel").notNull().default(""),
+    status: text("status").notNull().default("wartet"),
+    fehler: text("fehler"),
+    skript: jsonb("skript").notNull().default([]),
+    datei: text("datei"),
+    dauerSek: integer("dauer_sek"),
+    /** Fingerabdruck des Lernstoffs beim Erzeugen – ändert sich der Stoff, ist der Podcast „veraltet“ */
+    stoffHash: text("stoff_hash"),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("podcast_thema_idx").on(t.themaId)],
+);

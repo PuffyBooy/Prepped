@@ -3,6 +3,7 @@ import { mailBereit, mailKonfigLesen } from "@/lib/mail";
 import Link from "next/link";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
 import { betreiberLesen, DATENSCHUTZ_STAND, kiAnbieterLesen, PLATZHALTER } from "@/lib/rechtliches";
+import { podcastsBereit } from "@/lib/stimme";
 import { datumKurz } from "@/lib/zeit";
 
 export const metadata: Metadata = { title: "Datenschutz" };
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Datenschutz" };
 export default async function DatenschutzSeite() {
   const [b, ki, mailAn, mk] = await Promise.all([betreiberLesen(), kiAnbieterLesen(), mailBereit(), mailKonfigLesen()]);
   const mailHost = mk.host;
-  const chatTage = await chatAufbewahrungLesen();
+  const [chatTage, podcastsAn] = await Promise.all([chatAufbewahrungLesen(), podcastsBereit()]);
 
   return (
     <main className="seite rechtstext">
@@ -29,7 +30,10 @@ export default async function DatenschutzSeite() {
         <h2>Kurz gesagt</h2>
         <ul>
           <li>Wir speichern nur, was die Lernseite braucht. Keine Werbung, keine fremden Analyse-Dienste, keine Daten an Google. Besuche zählen wir nur, wenn du es erlaubst – und nur auf unserem Server.</li>
-          <li>Dein Lernfortschritt (Lernkarten, abgehakte Punkte, Übungen) bleibt <b>nur in deinem Browser</b> und kommt nicht auf den Server.</li>
+          <li>
+            Lernkarten und abgehakte Punkte bleiben <b>nur in deinem Browser</b>. Auf dem Server liegen nur deine eigenen Übungssets, deine Ergebnisse
+            dort und dein Fehlerheft – sehen kannst nur du sie, auch Lehrkräfte nicht.
+          </li>
           <li>
             Wenn du den <b>KI-Tutor</b> fragst, geht deine Frage an {ki.name}.
             {ki.usa ? " Dafür fragen wir dich vorher um deine Einwilligung." : ""} Schreib dort keine Namen oder persönlichen Daten hinein.
@@ -141,6 +145,18 @@ export default async function DatenschutzSeite() {
                 <td>Material und Seiten bis zum Löschen; KI-Aufträge 30 Tage, Kosten 13 Monate</td>
               </tr>
               <tr>
+                <td>Schüler:innen: eigene Übungssets (Thema, gewünschte Übungsarten, die Aufgaben), Ergebnisse im Prüfungsmodus (richtig, gesamt, Note, Dauer), Fehlerheft (falsch beantwortete Aufgaben mit deiner Antwort)</td>
+                <td>Üben, Fehler gezielt wiederholen. Nur du siehst diese Daten, auch Lehrkräfte und der Admin in der Oberfläche nicht</td>
+                <td>Art. 6 Abs. 1 lit. b DSGVO</td>
+                <td>bis du sie löschst oder dein Konto löschst; Erledigtes im Fehlerheft bleibt, bis du es entfernst</td>
+              </tr>
+              <tr>
+                <td>Podcasts zu Themen: Skript und Audiodatei, wer ihn erstellt hat; Kosten pro Anfrage</td>
+                <td>Lernstoff zum Anhören, Monatsbudget für die KI einhalten</td>
+                <td>Art. 6 Abs. 1 lit. b bzw. f DSGVO</td>
+                <td>bis eine Lehrkraft den Podcast löscht oder neu erzeugt; Kosten 13 Monate</td>
+              </tr>
+              <tr>
                 <td>Kalender-Abo: geheimer Link (falls du einen erstellst), wann er zuletzt abgerufen wurde</td>
                 <td>Prüfungen und Abgabefristen in deinem Kalender</td>
                 <td>Art. 6 Abs. 1 lit. b DSGVO</td>
@@ -221,6 +237,16 @@ export default async function DatenschutzSeite() {
           daraus Lernseiten baut. Dabei werden keine Benutzernamen mitgeschickt. Bitte lade deshalb in Mitschriften keine Namen oder Fotos von
           Personen hoch.
         </p>
+        <p>
+          <b>Übungen:</b> Bei Aufgaben „In eigenen Worten“ geht deine Antwort zusammen mit der Frage und der Musterlösung an {ki.name}, damit die KI
+          sie bewertet – das zählt wie eine Tutor-Frage und braucht dieselbe Einwilligung. Für eigene Übungssets geht nur der Lernstoff des Themas
+          an {ki.name}, keine Daten von dir.
+        </p>
+        <p>
+          <b>Podcasts:</b> Die KI schreibt aus dem Lernstoff ein Gespräch; gesprochen wird es mit künstlichen Stimmen von <b>ElevenLabs</b>
+          (ElevenLabs Inc., USA). An ElevenLabs geht <b>nur dieser Skript-Text</b> – kein Name, kein Benutzername, keine Antworten von dir. Der
+          fertige Podcast liegt auf unserem Server und gilt für alle, die das Thema sehen dürfen.
+        </p>
       </section>
 
       <section className="stapel">
@@ -295,6 +321,11 @@ export default async function DatenschutzSeite() {
           <li>
             <b>KI-Tutor:</b> {ki.name}
           </li>
+          {podcastsAn && (
+            <li>
+              <b>Stimmen für Podcasts:</b> ElevenLabs Inc., USA (bekommt nur den Skript-Text aus dem Lernstoff)
+            </li>
+          )}
           {mailAn && (
             <li>
               <b>E-Mail-Versand</b> (Benachrichtigungen an den Admin, Einladungen): über den Mailserver{" "}

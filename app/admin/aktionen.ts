@@ -55,6 +55,7 @@ import { erinnerungEinstellungenSpeichern, erinnerungenVerschicken } from "@/lib
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeTextOderNull, pruefeTexte, pruefeWahr, pruefeWahrOderNull, pruefeZahl, pruefeZahlOderNull } from "@/lib/eingaben";
 import { fehlerText as sichererFehlerText, NutzerFehler } from "@/lib/fehler";
+import { STIMM_MODELLE, stimmEinstellungenSpeichern, stimmenLaden, type Stimme } from "@/lib/stimme";
 
 export type Ergebnis = { ok: boolean; text: string; passwort?: string; link?: string };
 
@@ -576,6 +577,7 @@ const kiSchema = z.object({
   effort: z.enum(["low", "medium", "high"]),
   modellSeiten: z.string().trim().regex(/^[a-z0-9.\-]+$/, "Bitte ein gültiges Modell wählen.").max(80),
   budgetLehrkraft: z.coerce.number().min(0, "Budget: 0 bis 500 $.").max(500, "Budget: 0 bis 500 $."),
+  budgetSchueler: z.coerce.number().min(0, "Budget pro Schüler:in: 0 bis 50 $.").max(50, "Budget pro Schüler:in: 0 bis 50 $."),
   effortSeiten: z.enum(["low", "medium", "high"]),
   modellTermine: z.string().trim().regex(/^[a-z0-9.\-]*$/, "Bitte ein gültiges Modell wählen.").max(80),
   kontextZeichen: z.coerce.number().int().min(KONTEXT_MIN).max(KONTEXT_MAX),
@@ -593,6 +595,7 @@ export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData):
     effort: formular.get("effort"),
     modellSeiten: formular.get("modellSeiten"),
     budgetLehrkraft: String(formular.get("budgetLehrkraft") ?? "").replace(",", "."),
+    budgetSchueler: String(formular.get("budgetSchueler") ?? "1").replace(",", "."),
     effortSeiten: formular.get("effortSeiten") ?? "medium",
     modellTermine: formular.get("modellTermine") ?? "",
     kontextZeichen: formular.get("kontextZeichen") ?? 160000,
@@ -603,7 +606,7 @@ export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData):
   if (key && !/^sk-ant-[A-Za-z0-9_\-]{10,}$/.test(key)) return { ok: false, text: "Das sieht nicht wie ein Anthropic-API-Key aus (beginnt mit sk-ant-)." };
   const loeschen = formular.get("keyLoeschen") === "ja";
   await kiEinstellungenSpeichern(g.data, loeschen ? "" : key ? key : null);
-  await protokollieren("info", "ki", `KI-Einstellungen gespeichert (Tutor ${g.data.modell}, ${g.data.maxTokens} Tokens, ${g.data.effort}; Seitenbau ${g.data.modellSeiten}, ${g.data.budgetLehrkraft} $/Monat${key ? ", neuer API-Key" : ""}${loeschen ? ", Key gelöscht" : ""})`, wer(ich));
+  await protokollieren("info", "ki", `KI-Einstellungen gespeichert (Tutor ${g.data.modell}, ${g.data.maxTokens} Tokens, ${g.data.effort}; Seitenbau ${g.data.modellSeiten}, ${g.data.budgetLehrkraft} $/Monat, Schüler ${g.data.budgetSchueler} $/Monat${key ? ", neuer API-Key" : ""}${loeschen ? ", Key gelöscht" : ""})`, wer(ich));
   revalidatePath("/admin", "layout");
   return { ok: true, text: "Gespeichert." };
 }
@@ -1002,4 +1005,56 @@ export async function backupZielTestAktion(neuKennenlernen: boolean): Promise<Er
   await protokollieren(neuKennenlernen ? "warnung" : "info", "system", neuKennenlernen ? `Backup-Zielserver ${z.host} neu kennengelernt` : "Backup-Ziel: Verbindungstest angefordert", wer(ich));
   revalidatePath("/admin/system");
   return { ok: true, text: "Angefordert – das Ergebnis steht in 2–3 Minuten hier (Seite neu laden)." };
+}
+
+/* ---------- Podcasts (Sprachausgabe mit ElevenLabs) ---------- */
+
+const STIMM_ID = /^[A-Za-z0-9]{8,64}$/;
+const stimmeSchema = z.object({
+  aktiv: z.boolean(),
+  modell: z.enum(STIMM_MODELLE.map((m) => m.id) as [string, ...string[]]),
+  stimmeA: z.union([z.literal(""), z.string().regex(STIMM_ID, "Bitte eine Stimme auswählen.")]),
+  stimmeAName: z.string().trim().max(80),
+  stimmeB: z.union([z.literal(""), z.string().regex(STIMM_ID, "Bitte eine Stimme auswählen.")]),
+  stimmeBName: z.string().trim().max(80),
+  preisProTausend: z.coerce.number().min(0, "Preis: 0 bis 5 $.").max(5, "Preis: 0 bis 5 $."),
+});
+
+/** Podcasts: ElevenLabs-Key (verschlüsselt; leeres Feld = bleibt), Stimmen, Modell, Preis */
+export async function stimmeSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
+  const ich = await adminPflicht();
+  const g = stimmeSchema.safeParse({
+    aktiv: formular.get("aktiv") === "ja",
+    modell: formular.get("modell"),
+    stimmeA: formular.get("stimmeA") ?? "",
+    stimmeAName: formular.get("stimmeAName") ?? "",
+    stimmeB: formular.get("stimmeB") ?? "",
+    stimmeBName: formular.get("stimmeBName") ?? "",
+    preisProTausend: String(formular.get("preisProTausend") ?? "0.2").replace(",", "."),
+  });
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  const key = String(formular.get("apiKey") ?? "").trim();
+  if (key && !/^[A-Za-z0-9_\-]{20,120}$/.test(key)) return { ok: false, text: "Das sieht nicht wie ein ElevenLabs-API-Key aus." };
+  const loeschen = formular.get("keyLoeschen") === "ja";
+  if (g.data.aktiv && (!g.data.stimmeA || !g.data.stimmeB)) return { ok: false, text: "Zum Einschalten bitte beide Stimmen auswählen." };
+  await stimmEinstellungenSpeichern(g.data, loeschen ? "" : key ? key : null);
+  await protokollieren("info", "ki", `Podcast-Einstellungen gespeichert (${g.data.aktiv ? "an" : "aus"}, ${g.data.modell}${key ? ", neuer Key" : ""}${loeschen ? ", Key gelöscht" : ""})`, wer(ich));
+  revalidatePath("/admin", "layout");
+  return { ok: true, text: "Gespeichert." };
+}
+
+/** Stimmen aus dem ElevenLabs-Konto laden (mit dem eingegebenen oder dem gespeicherten Key) */
+export async function stimmenAbrufen(probeKey: string): Promise<{ ok: boolean; text: string; stimmen?: Stimme[] }> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  probeKey = pruefeText(probeKey, "probeKey", 200).trim();
+  await adminPflicht();
+  if (probeKey && !/^[A-Za-z0-9_\-]{20,120}$/.test(probeKey)) return { ok: false, text: "Das sieht nicht wie ein ElevenLabs-API-Key aus." };
+  try {
+    const stimmen = await stimmenLaden(probeKey || undefined);
+    return { ok: true, text: `${stimmen.length} Stimmen gefunden.`, stimmen };
+  } catch (e) {
+    return { ok: false, text: e instanceof Error && /Key|antwortet/.test(e.message) ? e.message : sichererFehlerText(e, "stimmen") };
+  }
 }

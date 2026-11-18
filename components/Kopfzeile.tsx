@@ -53,6 +53,7 @@ export type NavZiel = { href: string; text: string; kurz?: string; symbol: Symbo
 export function mehrLinks(rolle: AktuellerNutzer["rolle"]): NavZiel[] {
   if (rolle === "mitglied")
     return [
+      { href: "/uebungen", text: "Üben: eigene Übungssets & Fehlerheft", kurz: "Üben", symbol: "ueben" },
       { href: "/kurse", text: "Meine Kurse", symbol: "kurse" },
       { href: "/merkzettel", text: "Merkzettel", symbol: "stern" },
       { href: "/chats", text: "Tutor-Chats von Lernseiten", kurz: "Tutor-Chats", symbol: "tutor" },

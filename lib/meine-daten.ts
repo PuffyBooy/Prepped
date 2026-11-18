@@ -23,6 +23,9 @@ import {
   tutorNachricht,
   user,
   wunsch,
+  uebungsset,
+  uebungsVersuch,
+  fehlerheft,
   wunschStimme,
 } from "@/lib/db/schema";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
@@ -79,6 +82,15 @@ export async function meineDatenSammeln(userId: string) {
       zeit: a.erstelltAm,
     })),
     protokoll: (await db.select().from(protokoll).where(eq(protokoll.werId, userId))).map((p) => ({ zeit: p.zeit, bereich: p.bereich, text: p.text, ip: p.ip })),
+    uebungssets: (await db.select().from(uebungsset).where(eq(uebungsset.userId, userId))).map((u) => ({
+      titel: u.titel,
+      fach: u.fach,
+      themen: u.themen,
+      erstellt: u.erstelltAm,
+      bloecke: u.bloecke,
+    })),
+    uebungsVersuche: (await db.select().from(uebungsVersuch).where(eq(uebungsVersuch.userId, userId))).map((v) => ({ set: v.setId, richtig: v.richtig, gesamt: v.gesamt, note: v.note, wann: v.erstelltAm })),
+    fehlerheft: (await db.select().from(fehlerheft).where(eq(fehlerheft.userId, userId))).map((f) => ({ titel: f.titel, frage: f.frage, deine: f.deine, loesung: f.loesung, wieOft: f.wieOft, erledigt: f.erledigt, wann: f.aktualisiertAm })),
     wuensche: await db.select().from(wunsch).where(eq(wunsch.userId, userId)),
     wunschStimmen: await db.select().from(wunschStimme).where(eq(wunschStimme.userId, userId)),
     fragenAnLehrkraft: await db.select().from(lehrerFrage).where(eq(lehrerFrage.userId, userId)),

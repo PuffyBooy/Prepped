@@ -470,7 +470,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           <div className="tutor-einwilligung">
             <b>Bevor du loslegst</b>
             <p className="klein">
-              Deine Fragen, der Gesprächsverlauf, mitgeschickte Fotos und {allgemein ? "passende Ausschnitte aus deinem Lernstoff" : "der Text dieser Lernseite"} gehen an <b>{kiAnbieter}</b>, damit die KI
+              Deine Fragen, der Gesprächsverlauf, mitgeschickte Fotos, deine Antworten bei Übungen „In eigenen Worten“ und {allgemein ? "passende Ausschnitte aus deinem Lernstoff" : "der Text dieser Lernseite"} gehen an <b>{kiAnbieter}</b>, damit die KI
               antworten kann. Dein Name wird nicht mitgeschickt.
               {kiAnbieter.includes("USA")
                 ? " Die Daten werden in den USA verarbeitet, wo der Datenschutz nicht so streng ist wie in der EU (abgesichert mit EU-Standardvertragsklauseln). Laut Anbieter werden sie nicht zum Trainieren verwendet und nach spätestens 30 Tagen gelöscht."

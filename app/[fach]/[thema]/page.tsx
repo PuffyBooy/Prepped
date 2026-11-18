@@ -3,6 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import MerkStern from "@/components/MerkStern";
 import WunschFormular from "@/components/WunschFormular";
+import PodcastPlayer from "@/components/PodcastPlayer";
+import { podcastLesen } from "@/lib/podcast";
+import { podcastsBereit } from "@/lib/stimme";
 import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { abstandText, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import type { Bereich } from "@/lib/inhalte";
@@ -31,6 +34,9 @@ export default async function ThemaSeite({ params }: Props) {
   );
 
   const bearbeiten = await darfThemaBearbeiten(nutzer, thema.id);
+  // Podcast zum Thema (einmal für alle); beim „Als Nutzer ansehen“ nur anhören
+  const [podcast, bereit] = await Promise.all([podcastLesen(thema.id), podcastsBereit()]);
+  const verwalten = (nutzer.rolle === "lehrkraft" || nutzer.rolle === "admin") && !nutzer.demo && !nutzer.ansichtVon;
   // Seiten mit Unterordner (z. B. „Übungen“) gruppiert anzeigen, Seiten ohne Ordner zuerst
   const gruppen: { ordner: string; bereiche: Bereich[] }[] = [];
   for (const b of thema.bereiche) {
@@ -67,7 +73,21 @@ export default async function ThemaSeite({ params }: Props) {
           <MerkStern eintrag={{ id: thema.id, titel: thema.titel, unter: fach.name, href: `/${fach.slug}/${thema.slug}` }} />
         </div>
         {thema.beschreibung && <p className="lead">{thema.beschreibung}</p>}
+        <div className="reihe" style={{ gap: 8 }}>
+          <Link href={`/uebungen/neu?fach=${fach.slug}&thema=${thema.slug}`} className="knopf geist klein">
+            🎯 Eigene Übungen bauen
+          </Link>
+        </div>
       </header>
+
+      <PodcastPlayer
+        themaId={thema.id}
+        themaTitel={thema.titel}
+        podcast={podcast ? { id: podcast.id, status: podcast.status, titel: podcast.titel, dauerSek: podcast.dauerSek, skript: podcast.skript, fehler: podcast.fehler, datei: Boolean(podcast.datei) } : null}
+        bereit={bereit && !nutzer.demo && !nutzer.ansichtVon}
+        verwalten={verwalten}
+        stimmen={{ a: "Lehrerin", b: "Schüler" }}
+      />
 
       {thema.bereiche.length === 0 ? (
         <p className="panel leise">In diesem Thema gibt es noch keine Bereiche.</p>
