@@ -410,17 +410,22 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 
 ## Navigation, Schnellsuche, Tutor
 
-- **Startseite = großer Tutor.** Darüber eine schmale Zeile mit den nächsten Fristen, Prüfungen und der neuesten Mitteilung.
-  Der Tutor kennt den ganzen eigenen Stoff und fragt nach, wenn nicht klar ist, welches Fach gemeint ist.
-- **Leiste oben – Schüler:** Tutor · Fächer · Abgaben · Prüfungen ▾ · 🔔 Postfach · Mehr ▾.
-  **Lehrkräfte:** Tutor · Meine Kurse · Stoff & Material · Postfach · (Admin) · Mehr ▾.
+- **Startseite „Heute“:** Begrüßung und ein Feld „Frag den Tutor“ (mit Vorschlägen wie „Was kommt bei … dran?“).
+  Schüler: *Als Nächstes* (offene Abgaben, Prüfungen), *Weiterlernen* (zuletzt geöffnete Themen, direkt zur letzten Seite),
+  *Üben* (neues Übungsset für die nächste Prüfung, Fehlerheft) und neue Mitteilungen. Lehrkräfte: Neues im Postfach,
+  Meine Kurse, nächste Prüfungen und Schnellzugriffe (Lernseite bauen, Aufgabenblatt, Termine einlesen, Einladen).
+- **Tutor** (`/tutor`): der große Tutor mit den bisherigen Gesprächen links. Er kennt den ganzen eigenen Stoff und
+  fragt nach, wenn nicht klar ist, welches Fach gemeint ist. Alte Links (`/?chat=…`) führen automatisch dorthin.
+- **Leiste oben – Schüler:** Start · Tutor · Fächer · Abgaben · Prüfungen ▾ · 🔔 Postfach · Mehr ▾.
+  **Lehrkräfte:** Start · Tutor · Meine Kurse · Stoff & Material · Postfach · (Admin) · Mehr ▾.
 - **Postfach:** alles, was einen betrifft, an einem Ort – Mitteilungen, geklärte Fragen, erledigte Wünsche, bald fällige
   Abgaben (Schüler); offene Fragen, Wünsche, Einreichungen, Antworten auf Vorschläge (Lehrkräfte). Die Zahl an der Glocke
   zählt, was seit dem letzten Besuch neu ist.
 - **Fach-Seite:** oben „Im Unterricht“ (vom Kurs), dann der Stoff der eigenen Stufe, unten „Wiederholen“; rechts Abgaben,
   Prüfungen und die letzte Mitteilung des Fachs. Die Checkliste mit Lernplan steht jetzt auf der Seite der Prüfung.
-- **Am Handy** (schmaler als 980 px): Leiste unten mit vier Zielen und „Mehr“ (Schüler: Tutor · Fächer · Abgaben ·
-  Prüfungen, Lehrkräfte: Tutor · Kurse · Stoff · Postfach). „Mehr“ öffnet ein Blatt von unten mit den übrigen Seiten,
+- **Am Handy** (schmaler als 980 px): Leiste unten mit vier Zielen und „Mehr“ (Schüler: Start · Tutor · Fächer ·
+  Abgaben, Lehrkräfte: Start · Tutor · Kurse · Stoff; Prüfungen bzw. Postfach stehen im Blatt „Mehr“ und auf der
+  Startseite, Lehrkräfte haben am Handy oben die Glocke). „Mehr“ öffnet ein Blatt von unten mit den übrigen Seiten,
   beim Admin zusätzlich allen Admin-Bereichen, dazu Konto, Hell/Dunkel und Abmelden. Schließen mit ×, Tippen daneben,
   Esc oder nach unten wischen. Markiert ist immer genau die Seite, auf der man ist (bei Seiten aus „Mehr“ der Knopf „Mehr“).
 - **Schnellsuche:** `Strg+K` (Mac: `⌘K`) oder `/` – Seiten, Fächer, Themen, Prüfungen und Kurse finden und mit
