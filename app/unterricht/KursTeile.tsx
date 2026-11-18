@@ -241,9 +241,22 @@ export function StoffDran({
   );
 }
 
-type PruefungZeile = { id: number; art: string; titel: string; datum: string; notiz: string; themen: string[] };
+type PruefungZeile = { id: number; art: string; titel: string; datum: string; notiz: string; themen: string[]; klassen: string[] };
 
-export function KursPruefungen({ kursId, arten, themen, pruefungen }: { kursId: number; arten: readonly string[]; themen: { slug: string; titel: string }[]; pruefungen: PruefungZeile[] }) {
+export function KursPruefungen({
+  kursId,
+  arten,
+  themen,
+  klassen,
+  pruefungen,
+}: {
+  kursId: number;
+  arten: readonly string[];
+  themen: { slug: string; titel: string }[];
+  /** Klassen des Kurses – bei mehr als einer kann die Prüfung auf einzelne beschränkt werden */
+  klassen: Klasse[];
+  pruefungen: PruefungZeile[];
+}) {
   const router = useRouter();
   const [e, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(async (v: Ergebnis | null, f: FormData) => {
     const r = await kursPruefungSpeichern(v, f);
@@ -260,6 +273,7 @@ export function KursPruefungen({ kursId, arten, themen, pruefungen }: { kursId: 
               <span>
                 <span className="abzeichen">{p.art}</span> <b>{p.titel}</b> <span className="mono klein">{p.datum}</span>
                 {p.themen.length > 0 && <span className="leise klein"> · {p.themen.length} Themen</span>}
+                {p.klassen.length > 0 && <span className="leise klein"> · nur {p.klassen.join(", ")}</span>}
               </span>
               <button
                 type="button"
@@ -300,6 +314,16 @@ export function KursPruefungen({ kursId, arten, themen, pruefungen }: { kursId: 
               <input className="eingabe" id="p-datum" name="datum" type="date" required />
             </div>
           </div>
+          {klassen.length > 1 && (
+            <fieldset className="haken-liste">
+              <legend className="klein">Für welche Klassen? (nichts angehakt = ganzer Kurs)</legend>
+              {klassen.map((k) => (
+                <label key={k.id} className="haken">
+                  <input type="checkbox" name="klassen" value={k.id} /> {k.name}
+                </label>
+              ))}
+            </fieldset>
+          )}
           {themen.length > 0 && (
             <fieldset className="haken-liste">
               <legend className="klein">Was kommt dran?</legend>

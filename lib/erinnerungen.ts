@@ -12,6 +12,7 @@ import { istPlatzhalterEmail } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
 import { heuteInWien, ZEITZONE } from "@/lib/zeit";
 import { alsSystem } from "@/lib/db/rls";
+import { klassenDerPruefungen } from "@/lib/pruefungen";
 
 /**
  * Erinnerungen per Mail (laufen regelmäßig im Hintergrund, siehe lib/zeitplan.ts):
@@ -163,7 +164,9 @@ async function erinnerungenVerschickenIntern({ immer = false } = {}): Promise<Er
       // Schüler
       const s = e.pruefung ? stufeFuer(tage, STUFEN_SCHUELER) : null;
       if (s !== null) {
-        const ids = (await kursSchueler(kurs.id)).map((x) => x.userId);
+        // Prüfung nur für bestimmte Klassen des Kurses? Dann nur deren Schüler
+        const nurKlassen = new Set((await klassenDerPruefungen([p.id])).get(p.id)?.map((k) => k.id) ?? []);
+        const ids = [...new Set((await kursSchueler(kurs.id)).filter((x) => !nurKlassen.size || nurKlassen.has(x.klasseId)).map((x) => x.userId))];
         const aus = await abgemeldet("pruefung", ids);
         const themen = (await stoffStand(p.fach, p.themen)).map((t) => t.titel);
         const url = await seitenUrl(`/pruefungen/${p.id}`);

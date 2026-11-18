@@ -17,6 +17,8 @@ const listeSchema = z
       titel: z.string().trim().min(1).max(80),
       datum: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       notiz: z.string().trim().max(300),
+      // Klasse laut Plan (z. B. „8a“): hat der Kurs mehrere Klassen, gilt der Termin nur für diese
+      klasse: z.string().trim().max(40).optional(),
     }),
   )
   .min(1)

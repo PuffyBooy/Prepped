@@ -5,14 +5,15 @@ import { faecherLesen } from "@/lib/inhalte";
 import { ARTEN, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
 import { datumKurz } from "@/lib/zeit";
 import { adminPflicht } from "@/lib/session";
+import { alleKlassen } from "@/lib/kurse";
 
 type Props = { searchParams: Promise<{ bearbeiten?: string }> };
 
 /** Admin: Prüfungen (Schularbeiten, Tests …) anlegen, ändern, löschen und Themen auswählen. */
 export default async function AdminPruefungenSeite({ searchParams }: Props) {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
-  await adminPflicht();
-  const [faecher, alle] = await Promise.all([faecherLesen({ auchUnsichtbare: true }), pruefungenLesen({ auchUnsichtbare: true })]);
+  const ich = await adminPflicht();
+  const [faecher, alle, klassen] = await Promise.all([faecherLesen({ auchUnsichtbare: true }), pruefungenLesen({ auchUnsichtbare: true }), alleKlassen(ich)]);
   const { kommend, frueher } = aufteilen(alle);
   const bearbeitenId = (await searchParams).bearbeiten;
   const zuBearbeiten = alle.find((p) => p.quelle === "admin" && p.id === bearbeitenId) ?? null;
@@ -31,6 +32,7 @@ export default async function AdminPruefungenSeite({ searchParams }: Props) {
           <b>{p.titel}</b>
           <div className="leise klein">
             {p.fachName} · {p.art}
+            {p.klassen.length > 0 && <> · nur {p.klassen.map((k) => k.name).join(", ")}</>}
           </div>
         </td>
         <td className="klein">{p.themen.length ? p.themen.map((t) => t.titel).join(", ") : <span className="leise">keine</span>}</td>
@@ -58,6 +60,7 @@ export default async function AdminPruefungenSeite({ searchParams }: Props) {
         key={zuBearbeiten?.id ?? "neu"}
         faecher={faecherFuerFormular}
         arten={[...ARTEN]}
+        klassen={klassen.map((k) => ({ id: k.id, name: k.name }))}
         vorlage={
           zuBearbeiten
             ? {
@@ -68,6 +71,7 @@ export default async function AdminPruefungenSeite({ searchParams }: Props) {
                 datum: zuBearbeiten.datum,
                 notiz: zuBearbeiten.notiz,
                 themen: zuBearbeiten.themenSlugs,
+                klassen: zuBearbeiten.klassen.map((k) => k.id),
               }
             : null
         }

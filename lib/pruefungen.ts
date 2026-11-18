@@ -1,11 +1,11 @@
 import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { asc, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { pruefung } from "@/lib/db/schema";
-import { faecherLesen, INHALTE_ORDNER, type Thema } from "@/lib/inhalte";
+import { klasse, pruefung, pruefungKlasse } from "@/lib/db/schema";
+import { faecherLesen, fachNamen, INHALTE_ORDNER, type Thema } from "@/lib/inhalte";
 import { heuteInWien } from "@/lib/zeit";
 
 /**
@@ -58,6 +58,8 @@ export type Pruefung = {
   themenSlugs: string[];
   /** Kurs, zu dem die Prüfung gehört (null = für alle) */
   kursId: number | null;
+  /** Nur für diese Klassen (leer = für alle Klassen des Kurses bzw. alle mit dem Fach) */
+  klassen: { id: number; name: string }[];
   /** Die Themen, die es gibt und die der Nutzer sehen darf, in der Reihenfolge des Fachs */
   themen: Thema[];
 };
@@ -66,6 +68,8 @@ type Optionen = {
   auchUnsichtbare?: boolean;
   zugang?: (themaId: string) => boolean;
   kursIds?: Set<number> | null;
+  /** Klassen der Person (nur Schüler): Prüfungen mit Klassen-Auswahl nur, wenn eine davon dabei ist. null = alle */
+  klassenIds?: Set<number> | null;
   /** Demo: keine Termine aus dem Ordner inhalte/ (das sind die echten Termine der Schule) */
   nurKurse?: boolean;
 };
@@ -122,6 +126,7 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
         themenSlugs: p.themen,
         themen: aufloesen(f.slug, p.themen),
         kursId: null,
+        klassen: [],
       }),
     );
   }
@@ -132,18 +137,26 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
     .from(pruefung)
     .where(optionen.kursIds ? undefined : sql`not exists (select 1 from kurs k where k.id = ${pruefung.kursId} and k.demo_welt is not null)`)
     .orderBy(asc(pruefung.datum));
+  const klassenVon = await klassenDerPruefungen(zeilen.map((z) => z.id));
+  // Fachname auch für Fächer, die die Person sonst nicht sieht (Prüfung ausdrücklich für ihre Klasse)
+  const namen = zeilen.some((z) => !fachMap.has(z.fach)) ? await fachNamen() : new Map<string, string>();
   for (const z of zeilen) {
     const f = fachMap.get(z.fach);
-    if (!f && !optionen.auchUnsichtbare && !z.kursId) continue; // Fach gibt es (für Mitglieder) nicht
+    const kl = klassenVon.get(z.id) ?? [];
+    const meineKlasse = kl.some((k) => optionen.klassenIds?.has(k.id));
+    // Fach gibt es (für Mitglieder) nicht – außer die Prüfung ist ausdrücklich für die eigene Klasse
+    if (!f && !optionen.auchUnsichtbare && !z.kursId && !meineKlasse) continue;
     // Prüfungen eines Kurses sehen nur dessen Schüler
     if (z.kursId && optionen.kursIds && !optionen.kursIds.has(z.kursId)) continue;
+    // … und mit Klassen-Auswahl nur Schüler dieser Klassen
+    if (kl.length && optionen.klassenIds && !meineKlasse) continue;
     const art = (ARTEN as readonly string[]).includes(z.art) ? (z.art as Art) : "Sonstiges";
     liste.push({
       id: String(z.id),
       quelle: "admin",
       dbId: z.id,
       fach: z.fach,
-      fachName: f?.name ?? z.fach,
+      fachName: f?.name ?? namen.get(z.fach) ?? z.fach,
       art,
       titel: z.titel,
       datum: z.datum,
@@ -151,10 +164,32 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
       themenSlugs: z.themen,
       themen: aufloesen(z.fach, z.themen),
       kursId: z.kursId,
+      klassen: kl,
     });
   }
 
   return liste.sort((a, b) => (a.datum !== b.datum ? (a.datum < b.datum ? -1 : 1) : a.titel.localeCompare(b.titel, "de")));
+}
+
+/** Klassen je Prüfung (nur Prüfungen mit Klassen-Auswahl kommen vor) */
+export async function klassenDerPruefungen(ids: number[]): Promise<Map<number, { id: number; name: string }[]>> {
+  const aus = new Map<number, { id: number; name: string }[]>();
+  if (!ids.length) return aus;
+  const zeilen = await db
+    .select({ pruefungId: pruefungKlasse.pruefungId, id: klasse.id, name: klasse.name })
+    .from(pruefungKlasse)
+    .innerJoin(klasse, eq(klasse.id, pruefungKlasse.klasseId))
+    .where(inArray(pruefungKlasse.pruefungId, ids))
+    .orderBy(asc(klasse.name));
+  for (const z of zeilen) aus.set(z.pruefungId, [...(aus.get(z.pruefungId) ?? []), { id: z.id, name: z.name }]);
+  return aus;
+}
+
+/** Klassen einer Prüfung setzen (leere Liste = für alle). Die Aufruferin prüft, welche Klassen erlaubt sind. */
+export async function pruefungKlassenSetzen(pruefungId: number, klassenIds: number[]) {
+  await db.delete(pruefungKlasse).where(eq(pruefungKlasse.pruefungId, pruefungId));
+  const ids = [...new Set(klassenIds)];
+  if (ids.length) await db.insert(pruefungKlasse).values(ids.map((klasseId) => ({ pruefungId, klasseId })));
 }
 
 /** Teilt in kommende (ab heute, nächste zuerst) und frühere (neueste zuerst). */

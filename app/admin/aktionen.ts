@@ -27,14 +27,14 @@ import {
 import { faecherLesen, RESERVIERT } from "@/lib/inhalte";
 import { dbThemaAnlegen, fachAnlegen, freierSlug, slugAus } from "@/lib/stoff";
 import { heuteInWien } from "@/lib/zeit";
-import { pruefungSchema } from "@/lib/pruefungen";
+import { pruefungKlassenSetzen, pruefungSchema } from "@/lib/pruefungen";
 import { einladungLoeschen, einladungWiderrufen } from "@/lib/einladungen";
 import { einladungMitMail } from "@/lib/einladung-verschicken";
 import { EREIGNISSE, type Ereignis, mailBereit, mailEinstellungenSpeichern, mailErneut, mailKonfigSpeichern, mailSofort, seitenUrl } from "@/lib/mail";
 import { mailTest, ROLLE_TEXT } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
 import { KONTEXT_MAX, KONTEXT_MIN, kiApiKey, kiEinstellungenSpeichern, tutorEinstellungenLesen, VERLAUF_MAX, VERLAUF_MIN } from "@/lib/tutor";
-import { darfKurs, kursAnlegen, themaInfoSetzen } from "@/lib/kurse";
+import { darfKurs, klassenErlaubt, kursAnlegen, themaInfoSetzen } from "@/lib/kurse";
 import { gleichnamigeKlasse, klasseOhneLehrkraftAnlegen, klasseStufeSetzen, stufeAusName } from "@/lib/klassen";
 import { vorschlagAblehnen, vorschlagAnnehmen } from "@/lib/vorschlaege";
 import { stoffBauStarten, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
@@ -270,8 +270,13 @@ export async function themaSichtbarSetzen(themaId: string, sichtbar: boolean | n
 export async function pruefungSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
-  await adminPflicht();
+  const ich = await adminPflicht();
   const fach = String(formular.get("fach") ?? "");
+  // Für welche Klassen (leer = alle mit dem Fach); nur echte, vorhandene Klassen
+  const klassenIds = [...new Set(formular.getAll("klassen").map((x) => Number(x)))];
+  if (klassenIds.some((x) => !Number.isSafeInteger(x) || x <= 0) || !(await klassenErlaubt(ich, klassenIds))) {
+    return { ok: false, text: "Diese Klasse gibt es nicht." };
+  }
   const geprueft = pruefungSchema.safeParse({
     art: formular.get("art"),
     titel: formular.get("titel"),
@@ -297,14 +302,18 @@ export async function pruefungSpeichern(_vorher: Ergebnis | null, formular: Form
   const werte = { fach, art: geprueft.data.art, titel: geprueft.data.titel, datum: geprueft.data.datum, notiz: geprueft.data.notiz, themen };
 
   const id = Number.parseInt(String(formular.get("id") ?? ""), 10);
+  let gespeichert: number;
   if (Number.isInteger(id) && id > 0) {
     const geaendert = await db.update(pruefung).set(werte).where(eq(pruefung.id, id)).returning({ id: pruefung.id });
     if (geaendert.length === 0) return { ok: false, text: "Diese Prüfung gibt es nicht mehr." };
+    gespeichert = id;
   } else {
-    await db.insert(pruefung).values(werte);
+    [{ id: gespeichert }] = await db.insert(pruefung).values(werte).returning({ id: pruefung.id });
   }
+  await pruefungKlassenSetzen(gespeichert, klassenIds);
   revalidatePath("/", "layout");
-  return { ok: true, text: `Gespeichert: ${werte.titel} (${f.name}) mit ${themen.length} ${themen.length === 1 ? "Thema" : "Themen"}.` };
+  const fuer = klassenIds.length ? ` für ${klassenIds.length === 1 ? "1 Klasse" : `${klassenIds.length} Klassen`}` : "";
+  return { ok: true, text: `Gespeichert: ${werte.titel} (${f.name})${fuer} mit ${themen.length} ${themen.length === 1 ? "Thema" : "Themen"}.` };
 }
 
 /** Darf diese Person den Wunsch bearbeiten? Admin immer, Lehrkräfte die Wünsche ihrer Kurse. */
