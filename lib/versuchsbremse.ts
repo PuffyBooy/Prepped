@@ -1,28 +1,91 @@
 import "server-only";
 
 /**
- * Sehr einfache Bremse gegen Durchprobieren (z. B. des Klassen-Codes).
- * Merkt sich Versuche pro Schlüssel (meist die IP-Adresse) im Speicher des Servers.
- * Reicht für unsere kleine Seite, weil nur ein App-Container läuft.
+ * Bremse (Rate-Limit) im Speicher des Servers: wie oft darf ein Schlüssel (Person oder IP-Adresse) etwas in einem
+ * Zeitfenster tun? Läuft komplett am Server – im Browser lässt sich daran nichts drehen.
+ * Reicht für Prepped, weil nur ein App-Container läuft; nach einem Neustart fängt die Zählung neu an.
+ *
+ * Zusätzlich (nicht hier): Better Auth begrenzt Login pro IP in der Datenbank (lib/auth.ts), und pro Benutzername
+ * gibt es nach 5 Fehlversuchen 15 Minuten Pause. Tutor und KI-Seitenbau haben außerdem Tages- bzw. Monatsgrenzen.
  */
 const versuche = new Map<string, number[]>();
 
-export function versuchErlaubt(schluessel: string, max: number, fensterMinuten: number): boolean {
+/** Wartezeit in Sekunden, bis der nächste Versuch erlaubt ist (0 = jetzt erlaubt, und der Versuch wird gezählt). */
+export function warteSekunden(schluessel: string, max: number, fensterMinuten: number): number {
   const jetzt = Date.now();
-  const grenze = jetzt - fensterMinuten * 60 * 1000;
+  const fenster = fensterMinuten * 60 * 1000;
+  const grenze = jetzt - fenster;
   const liste = (versuche.get(schluessel) ?? []).filter((t) => t > grenze);
   if (liste.length >= max) {
     versuche.set(schluessel, liste);
-    return false;
+    return Math.max(1, Math.ceil((liste[0] + fenster - jetzt) / 1000));
   }
   liste.push(jetzt);
   versuche.set(schluessel, liste);
   // Aufräumen, damit die Liste nicht endlos wächst
   if (versuche.size > 5000) for (const [k, v] of versuche) if (v.every((t) => t <= grenze)) versuche.delete(k);
-  return true;
+  return 0;
 }
 
-/** IP-Adresse der Anfrage (Caddy setzt X-Forwarded-For). */
+export function versuchErlaubt(schluessel: string, max: number, fensterMinuten: number): boolean {
+  return warteSekunden(schluessel, max, fensterMinuten) === 0;
+}
+
+/**
+ * Alle Grenzen an einer Stelle. Strenger bei Login/Registrieren/Passwort und überall, wo es Geld kostet
+ * (KI-Anfragen an Anthropic, E-Mails über den SMTP-Anbieter).
+ */
+export const GRENZEN = {
+  // alle API-Routen zusammen, pro IP (Schul-WLAN: viele teilen sich eine IP – darum großzügig)
+  api: { max: 300, minuten: 1 },
+  // Konten
+  registrieren: { max: 10, minuten: 15 },
+  passwortVergessenIp: { max: 5, minuten: 15 },
+  passwortVergessenKonto: { max: 3, minuten: 60 },
+  passwortNeu: { max: 10, minuten: 15 },
+  // KI (kostet pro Anfrage)
+  tutor: { max: 10, minuten: 1 },
+  kiSeiten: { max: 20, minuten: 60 },
+  termineAuslesen: { max: 10, minuten: 60 },
+  stoffBau: { max: 20, minuten: 60 },
+  kiTest: { max: 10, minuten: 60 },
+  // E-Mails (kosten bzw. können Postfächer zuschütten)
+  anfrage: { max: 3, minuten: 60 },
+  mitteilungMail: { max: 10, minuten: 60 },
+  schuelerAnlegen: { max: 10, minuten: 60 },
+  einladungMail: { max: 30, minuten: 60 },
+  passwortLink: { max: 20, minuten: 60 },
+  // offene Routen ohne Login
+  besuch: { max: 120, minuten: 1 },
+  kalender: { max: 60, minuten: 1 },
+} as const;
+
+export type Grenze = keyof typeof GRENZEN;
+
+/** Wartezeit in Sekunden für eine der GRENZEN (0 = erlaubt). */
+export function bremse(art: Grenze, wer: string): number {
+  const g = GRENZEN[art];
+  return warteSekunden(`${art}:${wer}`, g.max, g.minuten);
+}
+
+/** Kurzer Text für die Oberfläche. */
+export function warteText(sekunden: number) {
+  return sekunden > 90 ? `Zu viele Anfragen. Bitte in ${Math.ceil(sekunden / 60)} Minuten nochmal.` : "Zu viele Anfragen. Bitte gleich nochmal.";
+}
+
+/** 429-Antwort für API-Routen (mit Retry-After). */
+export function zuVieleAnfragen(sekunden: number, json = true) {
+  const text = warteText(sekunden);
+  return new Response(json ? JSON.stringify({ ok: false, text }) : text, {
+    status: 429,
+    headers: { "Retry-After": String(sekunden), "Content-Type": json ? "application/json" : "text/plain; charset=utf-8" },
+  });
+}
+
+/**
+ * IP-Adresse der Anfrage. Caddy bzw. nginx (scripts/nginx-einrichten.sh) überschreiben X-Forwarded-For/X-Real-IP mit
+ * der echten Adresse – ein mitgeschickter Header aus dem Browser kommt nicht durch. Die App lauscht nur auf 127.0.0.1.
+ */
 export function ipAusHeadern(h: Headers): string {
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unbekannt";
+  return h.get("x-real-ip")?.trim() || h.get("x-forwarded-for")?.split(",").pop()?.trim() || "unbekannt";
 }

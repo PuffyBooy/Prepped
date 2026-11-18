@@ -35,15 +35,4 @@ export async function anfrageLoeschen(id: number) {
   await db.delete(schulAnfrage).where(eq(schulAnfrage.id, id));
 }
 
-/* ---------- einfacher Spam-Schutz: höchstens 3 Anfragen pro IP und Stunde (nur im Speicher) ---------- */
-const versuche = new Map<string, number[]>();
-export function anfrageErlaubt(ip: string): boolean {
-  const jetzt = Date.now();
-  const grenze = jetzt - 60 * 60 * 1000;
-  const liste = (versuche.get(ip) ?? []).filter((t) => t > grenze);
-  if (liste.length >= 3) return false;
-  liste.push(jetzt);
-  versuche.set(ip, liste);
-  if (versuche.size > 5000) for (const [k, v] of versuche) if (v.every((t) => t <= grenze)) versuche.delete(k);
-  return true;
-}
+/* Spam-Schutz: GRENZEN.anfrage in lib/versuchsbremse.ts */

@@ -52,3 +52,24 @@ next-env.d.ts
 
 # Hochgeladene Dateien (Mitschriften, Material, Abgaben) – nur am Server, nie im Git
 /uploads/
+
+# Schlüssel, Zertifikate und Zugangsdaten – nie ins Git
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa*
+id_ed25519*
+*_ed25519
+*_ed25519.pub
+.npmrc
+.netrc
+*credentials*.json
+service-account*.json
+
+# Datenbank-Abzüge außerhalb von /backups/ (enthalten Nutzerdaten)
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+

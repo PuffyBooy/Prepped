@@ -6,6 +6,8 @@ import Befehle, { type Befehl } from "@/components/nav/Befehle";
 import NavLink from "@/components/nav/NavLink";
 import SuchKnopf from "@/components/nav/SuchKnopf";
 import UntenLeiste from "@/components/nav/UntenLeiste";
+import NavSymbol, { type SymbolName } from "@/components/nav/Symbol";
+import { ADMIN_BEREICHE } from "@/lib/admin-menue";
 import type { AktuellerNutzer } from "@/lib/session";
 import Logo from "@/components/Logo";
 
@@ -45,27 +47,45 @@ function PruefungenListe({ pruefungen }: { pruefungen: NavPruefung[] }) {
   );
 }
 
+export type NavZiel = { href: string; text: string; kurz?: string; symbol: SymbolName; zahl?: number; rest?: boolean };
+
 /** Was es sonst noch gibt (kleines Menü „Mehr“ bzw. am Handy das Blatt „Mehr“) */
-export function mehrLinks(rolle: AktuellerNutzer["rolle"]) {
+export function mehrLinks(rolle: AktuellerNutzer["rolle"]): NavZiel[] {
   if (rolle === "mitglied")
     return [
-      { href: "/kurse", text: "📚 Meine Kurse" },
-      { href: "/merkzettel", text: "⭐ Merkzettel" },
-      { href: "/chats", text: "🗂 Tutor-Chats von Lernseiten" },
-      { href: "/wuensche", text: "💡 Stoff wünschen" },
-      { href: "/fragen", text: "🙋 Frage an die Lehrkraft" },
-      { href: "/mitschriften", text: "📤 Mitschrift hochladen" },
+      { href: "/kurse", text: "Meine Kurse", symbol: "kurse" },
+      { href: "/merkzettel", text: "Merkzettel", symbol: "stern" },
+      { href: "/chats", text: "Tutor-Chats von Lernseiten", kurz: "Tutor-Chats", symbol: "tutor" },
+      { href: "/wuensche", text: "Stoff wünschen", symbol: "wuensche" },
+      { href: "/fragen", text: "Frage an die Lehrkraft", kurz: "Frage stellen", symbol: "frage" },
+      { href: "/mitschriften", text: "Mitschrift hochladen", kurz: "Mitschrift", symbol: "hochladen" },
     ];
   return [
-    { href: "/pruefungen", text: "📅 Prüfungen" },
-    { href: "/unterricht/termine", text: "🗓 Termine & Stoff-Stand" },
-    { href: "/unterricht/material", text: "📎 Material" },
-    { href: "/unterricht/einreichungen", text: "📥 Einreichungen" },
-    { href: "/unterricht/rueckmeldungen", text: "💡 Wünsche & Fragen" },
-    { href: "/unterricht/einladungen", text: "✉️ Einladungen" },
-    { href: "/faecher", text: "📖 Fächer (Schüler-Sicht)" },
-    { href: "/merkzettel", text: "⭐ Merkzettel" },
+    { href: "/pruefungen", text: "Prüfungen", symbol: "pruefungen" },
+    { href: "/unterricht/termine", text: "Termine & Stoff-Stand", kurz: "Termine", symbol: "termine" },
+    { href: "/unterricht/material", text: "Material", symbol: "material" },
+    { href: "/unterricht/einreichungen", text: "Einreichungen", symbol: "einreichungen" },
+    { href: "/unterricht/rueckmeldungen", text: "Wünsche & Fragen", symbol: "wuensche" },
+    { href: "/unterricht/einladungen", text: "Einladungen", symbol: "einladungen" },
+    { href: "/faecher", text: "Fächer (Schüler-Sicht)", kurz: "Schüler-Sicht", symbol: "faecher" },
+    { href: "/merkzettel", text: "Merkzettel", symbol: "stern" },
   ];
+}
+
+const ADMIN_SYMBOL: Record<string, SymbolName> = {
+  Übersicht: "uebersicht",
+  Fächer: "faecher",
+  Klassen: "klassen",
+  Kurse: "kurse",
+  Personen: "personen",
+  Prüfungen: "pruefungen",
+  Postfach: "postfach",
+  Einstellungen: "einstellungen",
+};
+
+/** Admin-Bereiche fürs Blatt „Mehr“ am Handy (gleiche Reihenfolge wie das Admin-Menü) */
+export function adminLinks(): NavZiel[] {
+  return ADMIN_BEREICHE.map((b) => ({ href: b.href, text: b.name, symbol: ADMIN_SYMBOL[b.name] ?? "einstellungen" }));
 }
 
 /**
@@ -74,21 +94,22 @@ export function mehrLinks(rolle: AktuellerNutzer["rolle"]) {
  * Lehrkräfte:  Tutor · Meine Kurse · Stoff & Material · Postfach (· Admin)
  */
 export function hauptZiele(rolle: AktuellerNutzer["rolle"], offeneAbgaben: number, postfachNeu = 0) {
-  const ziele: { href: string; text: string; symbol: string; zahl?: number }[] = [{ href: "/", text: "Tutor", symbol: "💬" }];
+  const ziele: NavZiel[] = [{ href: "/", text: "Tutor", symbol: "tutor" }];
   if (rolle === "mitglied") {
     ziele.push(
-      { href: "/faecher", text: "Fächer", symbol: "📚" },
-      { href: "/abgaben", text: "Abgaben", symbol: "✅", zahl: offeneAbgaben },
-      { href: "/pruefungen", text: "Prüfungen", symbol: "📅" },
+      // Fach- und Themenseiten (/mathematik/…) gehören für Schüler zu „Fächer“
+      { href: "/faecher", text: "Fächer", symbol: "faecher", rest: true },
+      { href: "/abgaben", text: "Abgaben", symbol: "abgaben", zahl: offeneAbgaben },
+      { href: "/pruefungen", text: "Prüfungen", symbol: "pruefungen" },
     );
   } else {
     ziele.push(
-      { href: "/unterricht", text: "Meine Kurse", symbol: "🏫" },
-      { href: "/unterricht/stoff", text: "Stoff & Material", symbol: "🧱" },
-      { href: "/postfach", text: "Postfach", symbol: "📬", zahl: postfachNeu },
+      { href: "/unterricht", text: "Meine Kurse", kurz: "Kurse", symbol: "kurse" },
+      { href: "/unterricht/stoff", text: "Stoff & Material", kurz: "Stoff", symbol: "stoff" },
+      { href: "/postfach", text: "Postfach", symbol: "postfach", zahl: postfachNeu },
     );
   }
-  if (rolle === "admin") ziele.push({ href: "/admin", text: "Admin", symbol: "⚙️" });
+  if (rolle === "admin") ziele.push({ href: "/admin", text: "Admin", symbol: "einstellungen" });
   return ziele;
 }
 
@@ -117,7 +138,8 @@ function PersonSymbol() {
 
 /**
  * Die Leiste ganz oben – nur das Wichtigste, der Rest steckt im kleinen Menü „Mehr“.
- * Handy: oben Logo · Suche · Glocke · Hell/Dunkel · Konto, unten dieselben Ziele als Leiste.
+ * Handy: oben Logo · Suche · Glocke · Konto, unten dieselben Ziele als Leiste; „Mehr“ öffnet ein Blatt mit dem Rest,
+ * Admin-Bereichen, Hell/Dunkel und Abmelden.
  */
 export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, befehle }: Props) {
   const ziele = hauptZiele(nutzer.rolle, offeneAbgaben, postfachNeu);
@@ -152,7 +174,8 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
             <Menue titel="Mehr" klein>
               <div className="menue-liste">
                 {mehr.map((m) => (
-                  <Link key={m.href} href={m.href}>
+                  <Link key={m.href} href={m.href} className="menue-mit-symbol">
+                    <NavSymbol name={m.symbol} groesse={18} />
                     {m.text}
                   </Link>
                 ))}
@@ -171,7 +194,9 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
 
           {nutzer.rolle === "mitglied" && <Glocke zahl={postfachNeu} />}
 
-          <FarbmodusKnopf start={farbmodus} />
+          <span className="nav-breit">
+            <FarbmodusKnopf start={farbmodus} />
+          </span>
 
           <Menue
             titel={
@@ -194,7 +219,16 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
         </div>
       </header>
       <div className="nav-schmal-block">
-        <UntenLeiste ziele={ziele.filter((z) => z.href !== "/admin")} mehr={nutzer.rolle === "admin" ? [{ href: "/admin", text: "⚙️ Admin" }, ...mehr] : mehr} />
+        <UntenLeiste
+          ziele={ziele.filter((z) => z.href !== "/admin")}
+          mehr={mehr}
+          admin={nutzer.rolle === "admin" ? adminLinks() : []}
+          konto={{
+            name: [nutzer.vorname, nutzer.nachname].filter(Boolean).join(" ") || nutzer.benutzername,
+            benutzername: nutzer.benutzername,
+            rolle: nutzer.rolle === "admin" ? "Admin" : nutzer.rolle === "lehrkraft" ? "Lehrkraft" : "Schüler:in",
+          }}
+        />
       </div>
       <Befehle eintraege={befehle} />
     </>

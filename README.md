@@ -29,7 +29,7 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
 
 - **Navigation oben:** „Prüfungen“ (die nächsten Schularbeiten, Tests, Stundenwiederholungen …),
   „Fächer“ (mit allen Themen, nach Datum sortiert) und eine **Suche** über alle Inhalte.
-  Am Handy steckt alles im Knopf „Menü“, die Suche hinter der Lupe.
+  Am Handy gibt es unten eine Leiste (siehe unten), die Suche steckt hinter der Lupe.
 - **Prüfungen** legt der Admin unter Admin → Prüfungen an und hakt die Themen an, die drankommen
   (oder per Datei `inhalte/<fach>/pruefungen.json`, siehe [NEUES-THEMA.md](NEUES-THEMA.md)).
 - **Probetest:** ein Bereich `probetest` im Thema (z. B. bei den Kohlenwasserstoffen), wie eine
@@ -411,7 +411,10 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   zählt, was seit dem letzten Besuch neu ist.
 - **Fach-Seite:** oben „Im Unterricht“ (vom Kurs), dann der Stoff der eigenen Stufe, unten „Wiederholen“; rechts Abgaben,
   Prüfungen und die letzte Mitteilung des Fachs. Die Checkliste mit Lernplan steht jetzt auf der Seite der Prüfung.
-- **Am Handy** (schmaler als 980 px): Leiste unten mit denselben Zielen und „Mehr“.
+- **Am Handy** (schmaler als 980 px): Leiste unten mit vier Zielen und „Mehr“ (Schüler: Tutor · Fächer · Abgaben ·
+  Prüfungen, Lehrkräfte: Tutor · Kurse · Stoff · Postfach). „Mehr“ öffnet ein Blatt von unten mit den übrigen Seiten,
+  beim Admin zusätzlich allen Admin-Bereichen, dazu Konto, Hell/Dunkel und Abmelden. Schließen mit ×, Tippen daneben,
+  Esc oder nach unten wischen. Markiert ist immer genau die Seite, auf der man ist (bei Seiten aus „Mehr“ der Knopf „Mehr“).
 - **Schnellsuche:** `Strg+K` (Mac: `⌘K`) oder `/` – Seiten, Fächer, Themen, Prüfungen und Kurse finden und mit
   Enter öffnen; unten immer „Im ganzen Stoff suchen“.
 - **Tutor:** Fenster klein, breit oder Vollbild (wird gemerkt); Antworten mit Formatierung und Formeln (KaTeX).
@@ -746,6 +749,43 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
 - **Tutor-Fragen** gehen an Anthropic (USA). Im Chat steht deshalb der Hinweis, keine persönlichen
   Daten einzugeben. Laut Anthropic werden API-Daten nicht zum Training verwendet.
 - **Geheimnisse** stehen nur in `.env` auf dem Server (Rechte 600), nie im Git.
+- **Verschlüsselt bzw. nur als Hash in der Datenbank** (Schlüssel aus `BETTER_AUTH_SECRET`, `lib/geheim.ts`):
+  - Passwörter: argon2id-Hash.
+  - SMTP-Passwort, KI-Key, Demo-Passwort, Inhalte der Mail-Warteschlange (enthalten Passwort- und Einladungslinks):
+    AES-256-GCM.
+  - Kalender-Abo- und Einladungslinks: nachgeschlagen über einen SHA-256-Hash, der Link selbst liegt nur verschlüsselt
+    (fürs Anzeigen im Konto bzw. „Link kopieren“).
+  - Tokens für „Passwort vergessen“ und „Passwort festlegen“: nur als SHA-256-Hash (Better Auth `storeIdentifier: "hashed"`).
+  - Ältere Klartext-Zeilen stellt der stündliche Aufräum-Job um (`altlastenVerschluesseln` in `lib/aufraeumen.ts`).
+  - Wird `BETTER_AUTH_SECRET` geändert, sind diese Werte nicht mehr lesbar: SMTP-Passwort und KI-Key neu eintragen,
+    Kalender-Links und offene Einladungen neu erstellen.
+- **Bot-Schutz** für alle öffentlichen Formulare (Login, Registrieren, Passwort vergessen, Schul-Anfrage, Demo starten),
+  ohne fremde Dienste und ohne Cookie (`lib/botschutz.ts`, im Browser `lib/browser/botschutz.ts`): Der Server stellt
+  eine signierte Rechenaufgabe (Proof-of-Work, Prinzip wie ALTCHA), der Browser löst sie beim Ausfüllen (~0,1–1 s).
+  Der Server prüft vor der Verarbeitung Signatur, Ablauf (20 Min.), Lösung und dass jede Aufgabe nur einmal gilt –
+  beim Login schon bevor das Passwort geprüft wird. Dazu ein unsichtbares Feld („Honigtopf“). Schwierigkeit:
+  `SCHWIERIGKEIT` in `lib/botschutz.ts`.
+- **Rate-Limits** (am Server, `lib/versuchsbremse.ts` → `GRENZEN`; Antwort 429 mit `Retry-After` bzw. ein Hinweis):
+  - Login: Better Auth 30 pro 5 Minuten und IP (in der Datenbank), dazu nach 5 Fehlversuchen 15 Minuten Pause pro
+    Benutzername. Registrieren 10 pro 15 Minuten und IP. Passwort vergessen 5 pro 15 Minuten und IP und höchstens
+    3 Mails pro Stunde an dieselbe Person. Neues Passwort setzen 10 pro 15 Minuten und IP.
+  - KI: Tutor 10 Fragen pro Minute und Person (dazu das Tageslimit), KI-Seitenbau 20, Schularbeitsplan auslesen 10,
+    Stoff hochladen (Admin) 20, „KI testen“ 10 pro Stunde – dazu die Monatsbudgets.
+  - E-Mails: Anfrageformular 3 pro Stunde und IP, Mitteilung per Mail 10, Schüler anlegen 10 Mal, Einladungen per
+    Mail 30, Passwort-Links 20 pro Stunde und Person.
+  - Ohne Login: Kalender-Abo 60, Besuchsstatistik 120 pro Minute und IP. Alle API-Routen zusammen 300 pro Minute
+    und IP (`proxy.ts`).
+  - Die IP kommt von Caddy bzw. nginx (überschreiben X-Forwarded-For/X-Real-IP); die App ist nur über 127.0.0.1
+    erreichbar, ein selbst mitgeschickter Header kommt also nicht durch. Die Zähler liegen im Speicher und beginnen
+    nach einem Neustart neu (ein App-Container).
+- **Row-Level-Security** (zweite Sicherung hinter den Prüfungen im Code) auf 18 persönlichen Tabellen
+  (Tutor-Chats, Abgaben, Mitschriften, KI-Verbrauch, Kalender-Token …), Regeln in `drizzle/0023_rls_persoenlich.sql`:
+  - Abfragen auf diese Tabellen laufen als Rolle `prepped_nutzer` mit der angemeldeten Person (`lib/db/index.ts`,
+    `lib/db/rls.ts`). Dann gilt: eigene Zeilen; bei Abgaben und Mitschriften auch die Lehrkraft des Kurses; bei
+    Statistik-Tabellen der Admin. Tutor-Chats sieht auch der Admin nicht.
+  - Ohne Anmeldung sieht eine Abfrage dort nichts. Zeitplan, Aufräumen, Erinnerungen, Demo und das Nachschlagen
+    des Kalender-Tokens laufen ausdrücklich als System (`alsSystem()`).
+  - Neue persönliche Tabelle? In `RLS_TABELLEN` (lib/db/rls.ts) eintragen und in einer Migration Regeln anlegen.
 - **Firewall:** nur 22 (SSH), 80 und 443 sind offen. Die Datenbank ist von außen nicht erreichbar
   (kein Port in `docker-compose.yml` freigegeben). Achtung: Docker umgeht ufw für Ports, die in
   `docker-compose.yml` unter `ports:` stehen. Gib dort also nie weitere Ports frei.

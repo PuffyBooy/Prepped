@@ -9,8 +9,11 @@ import { klasse } from "@/lib/db/schema";
 import { EINLADUNG_ROLLEN, type EinladungRolle, zugangscodeAnzeige, einladungenLesen, einladungPfad, einladungStatus, STATUS_TEXT } from "@/lib/einladungen";
 import { mailBereit, seitenUrl } from "@/lib/mail";
 import { datumKurz, datumMitZeit } from "@/lib/zeit";
+import { adminPflicht } from "@/lib/session";
 
 export default async function EinladungenSeite() {
+  // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
+  await adminPflicht();
   const [liste, klassen] = await Promise.all([einladungenLesen(), db.select({ id: klasse.id, name: klasse.name }).from(klasse).orderBy(asc(klasse.name))]);
   const [basis, mailAn, code] = await Promise.all([seitenUrl(), mailBereit(), klassenCodeLesen()]);
   const jetzt = new Date();

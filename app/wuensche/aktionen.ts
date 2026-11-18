@@ -6,10 +6,10 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { anKursLehrkraefte } from "@/lib/einreichungen";
-import { kursFuerFach } from "@/lib/kurse";
+import { darfKurs, kursFuerFach, kursIdsDesSchuelers } from "@/lib/kurse";
 import { adminBenachrichtigen } from "@/lib/mail";
 import { db } from "@/lib/db";
-import { wunsch, wunschStimme } from "@/lib/db/schema";
+import { user, wunsch, wunschStimme } from "@/lib/db/schema";
 import { nutzerPflicht } from "@/lib/session";
 import { WUNSCH_MAX_PRO_TAG, wuenscheHeute, wunschSchema, zielPruefen } from "@/lib/wuensche";
 
@@ -65,8 +65,18 @@ export async function wunschAbschicken(_vorher: WunschErgebnis | null, formular:
 export async function wunschStimmen(id: number, an: boolean): Promise<void> {
   const ich = await nutzerPflicht();
   if (!Number.isInteger(id) || id <= 0) return;
-  const [w] = await db.select({ status: wunsch.status, userId: wunsch.userId }).from(wunsch).where(eq(wunsch.id, id));
+  const [w] = await db
+    .select({ status: wunsch.status, userId: wunsch.userId, kursId: wunsch.kursId, welt: user.demoWelt })
+    .from(wunsch)
+    .leftJoin(user, eq(user.id, wunsch.userId))
+    .where(eq(wunsch.id, id));
   if (!w || w.status !== "offen" || w.userId === ich.id) return;
+  // nur Wünsche, die diese Person in ihrer Liste sieht: gleiche Welt (Demo/echt), allgemein oder aus einem eigenen Kurs
+  if ((w.welt ?? null) !== (ich.demo ?? null)) return;
+  if (w.kursId !== null && ich.rolle !== "admin") {
+    const sichtbar = ich.rolle === "lehrkraft" ? await darfKurs(ich, w.kursId) : (await kursIdsDesSchuelers(ich.id)).includes(w.kursId);
+    if (!sichtbar) return;
+  }
   if (an) {
     await db.insert(wunschStimme).values({ wunschId: id, userId: ich.id }).onConflictDoNothing();
   } else {

@@ -6,6 +6,7 @@ import { seiteLesen } from "@/lib/stoff";
 import { vorschlaegeLesen } from "@/lib/vorschlaege";
 import { datumMitZeit } from "@/lib/zeit";
 import VorschlagEntscheiden from "./VorschlagEntscheiden";
+import { adminPflicht } from "@/lib/session";
 
 export const metadata = { title: "Vorschläge freigeben" };
 
@@ -14,6 +15,8 @@ export const metadata = { title: "Vorschläge freigeben" };
  * freigegeben gelten sie für alle (die alte Fassung bleibt unter „Frühere Fassungen“).
  */
 export default async function VorschlaegeSeite() {
+  // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
+  await adminPflicht();
   const [offen, erledigt] = await Promise.all([vorschlaegeLesen("offen"), vorschlaegeLesen("erledigt")]);
   const mitSeite = await Promise.all(offen.map(async (v) => ({ v, seite: v.seiteId ? await seiteLesen(v.seiteId) : null })));
   const ids = mitSeite.flatMap(({ v, seite }) => [...verwendeteMaterialien(v.bloecke ?? []), ...verwendeteMaterialien(seite?.bloecke ?? [])]);

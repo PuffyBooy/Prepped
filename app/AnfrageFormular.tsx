@@ -3,6 +3,7 @@ import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { anfrageSenden, type AnfrageErgebnis } from "./anfrage/aktionen";
+import { useBotSchutz } from "@/lib/browser/botschutz";
 
 const ROLLEN = ["Lehrkraft", "Schulleitung", "Administration/IT", "Schülerin/Schüler", "Eltern", "Sonstiges"];
 
@@ -10,6 +11,7 @@ const ROLLEN = ["Lehrkraft", "Schulleitung", "Administration/IT", "Schülerin/Sc
 export default function AnfrageFormular() {
   // kein <form action>: das würde bei einer Fehlermeldung alles Eingetippte löschen
   const [ergebnis, setErgebnis] = useState<AnfrageErgebnis>(null);
+  const botLoesung = useBotSchutz();
   const [laeuft, senden] = useTransition();
 
   if (ergebnis?.ok) {
@@ -31,7 +33,14 @@ export default function AnfrageFormular() {
       onSubmit={(e) => {
         e.preventDefault();
         const daten = new FormData(e.currentTarget);
-        senden(async () => setErgebnis(await anfrageSenden(null, daten)));
+        senden(async () => {
+          const b = await botLoesung().catch(() => null);
+          if (b) {
+            daten.set("bot_aufgabe", b.aufgabe);
+            daten.set("bot_loesung", b.loesung);
+          }
+          setErgebnis(await anfrageSenden(null, daten));
+        });
       }}
     >
       <div className="lp-felder">

@@ -6,13 +6,17 @@ import { demoAnlegen, demoBeenden, demoWeltLesen } from "@/lib/demo";
 import { protokollieren } from "@/lib/protokoll";
 import { nutzerLesen } from "@/lib/session";
 import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
+import { botPruefen } from "@/lib/botschutz";
 
 async function anmelden(benutzername: string, passwort: string) {
   await auth.api.signInUsername({ body: { username: benutzername, password: passwort }, headers: await headers() });
 }
 
 /** Demo starten: eigene Demo-Welt anlegen und als Schüler:in oder Lehrkraft anmelden. */
-export async function demoStarten(rolle: "schueler" | "lehrkraft"): Promise<{ fehler: string }> {
+export async function demoStarten(rolle: "schueler" | "lehrkraft", bot?: { aufgabe: string; loesung: string }): Promise<{ fehler: string }> {
+  // legt Konten an: vorher Bot-Schutz (am Server)
+  const botFehler = botPruefen({ aufgabe: bot?.aufgabe, loesung: bot?.loesung });
+  if (botFehler) return { fehler: botFehler };
   const h = await headers();
   if (!versuchErlaubt(`demo:${ipAusHeadern(h)}`, 8, 60)) return { fehler: "Du hast gerade schon einige Demos gestartet. Bitte versuch es in einer Stunde wieder." };
   const ich = await nutzerLesen();

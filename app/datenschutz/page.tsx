@@ -78,7 +78,7 @@ export default async function DatenschutzSeite() {
                 <td>Login-Sitzung: Sitzungs-Cookie, IP-Adresse und Browser-Kennung der Sitzung</td>
                 <td>eingeloggt bleiben, Missbrauch erkennen</td>
                 <td>Art. 6 Abs. 1 lit. b und f DSGVO (Sicherheit)</td>
-                <td>bis zum Abmelden, höchstens 30 Tage</td>
+                <td>bis zum Abmelden; nach 14 Tagen ohne Besuch abgelaufen, spätestens 60 Tage nach dem Anmelden (Admin: 7 Tage)</td>
               </tr>
               <tr>
                 <td>Fehlgeschlagene Anmeldeversuche (Benutzername, IP-Adresse)</td>
@@ -230,7 +230,7 @@ export default async function DatenschutzSeite() {
         </p>
         <ul>
           <li>
-            <span className="mono">better-auth.session_token</span> – hält dich eingeloggt, höchstens 30 Tage.
+            <span className="mono">better-auth.session_token</span> – hält dich eingeloggt (für JavaScript nicht lesbar, nur über HTTPS); läuft nach 14 Tagen ohne Besuch ab, spätestens 60 Tage nach dem Anmelden.
           </li>
           <li>
             <span className="mono">farbmodus</span> – hell oder dunkel, falls du es umstellst.
@@ -261,6 +261,10 @@ export default async function DatenschutzSeite() {
         <p>
           Außerdem im Speicher deines Browsers (localStorage), nur bei dir und nicht an uns geschickt: Fortschritt der Checkliste, Merkzettel, die Größe
           des Tutor-Fensters und Einstellungen der Lernseiten. Du löschst sie, indem du die Website-Daten im Browser löschst.
+        </p>
+        <p>
+          <b>Schutz vor Bots:</b> Beim Anmelden, Registrieren und in anderen offenen Formularen löst dein Browser kurz eine
+          Rechenaufgabe, die unser eigener Server stellt und prüft. Dafür wird kein Cookie gesetzt und nichts an Dritte geschickt.
         </p>
         <p>Es gibt keine Werbe-Cookies und keine eingebundenen Dienste von Dritten. Schriften und Formeln kommen von unserem eigenen Server.</p>
         <p>

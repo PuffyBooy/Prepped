@@ -1,7 +1,8 @@
 import "server-only";
 import { lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { besuch, einladung, kiAuftrag, kiNutzung, schulAnfrage, seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
+import { besuch, demoWelt, einladung, kalenderToken, kiAuftrag, kiNutzung, mailAusgang, schulAnfrage, seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
+import { istVerschluesselt, verschluesseln } from "@/lib/geheim";
 import { ANFRAGE_AUFBEWAHRUNG_MONATE } from "@/lib/anfragen";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
 import { verwaisteAbgabeDateienLoeschen } from "@/lib/abgaben";
@@ -11,6 +12,7 @@ import { verwaisteMaterialDateienLoeschen } from "@/lib/material";
 import { backupDownloadAufraeumen } from "@/lib/system";
 import { demoAufraeumen } from "@/lib/demo";
 import { protokollAufraeumen } from "@/lib/protokoll";
+import { alsSystem } from "@/lib/db/rls";
 
 /**
  * Datensparsamkeit: löscht bzw. anonymisiert alte Daten.
@@ -27,7 +29,36 @@ export const STATISTIK_TAGE = 30;
 const ABSTAND_MS = 60 * 60 * 1000;
 let zuletzt = 0;
 
-export async function datenAufraeumen() {
+/** Systemarbeit: läuft ohne RLS-Einschränkung (siehe lib/db/rls.ts), egal wer sie anstößt. */
+export function datenAufraeumen() {
+  return alsSystem(() => datenAufraeumenIntern());
+}
+
+/**
+ * Ältere Zeilen, die noch im Klartext gespeichert sind (vor der Verschlüsselung), umstellen.
+ * Läuft mit jedem Aufräumen; ist nichts mehr übrig, kostet es nur vier kurze Abfragen.
+ */
+export async function altlastenVerschluesseln() {
+  const v1 = (spalte: unknown) => sql`${spalte} not like 'v1:%'`;
+  let n = 0;
+  for (const z of await db.select({ id: kalenderToken.userId, t: kalenderToken.token }).from(kalenderToken).where(v1(kalenderToken.token))) {
+    if (!istVerschluesselt(z.t)) n += (await db.update(kalenderToken).set({ token: verschluesseln(z.t) }).where(sql`${kalenderToken.userId} = ${z.id} and ${v1(kalenderToken.token)}`).returning({ id: kalenderToken.userId })).length;
+  }
+  for (const z of await db.select({ id: einladung.id, t: einladung.token }).from(einladung).where(v1(einladung.token))) {
+    n += (await db.update(einladung).set({ token: verschluesseln(z.t) }).where(sql`${einladung.id} = ${z.id} and ${v1(einladung.token)}`).returning({ id: einladung.id })).length;
+  }
+  for (const z of await db.select({ id: demoWelt.id, p: demoWelt.passwort }).from(demoWelt).where(v1(demoWelt.passwort))) {
+    n += (await db.update(demoWelt).set({ passwort: verschluesseln(z.p) }).where(sql`${demoWelt.id} = ${z.id} and ${v1(demoWelt.passwort)}`).returning({ id: demoWelt.id })).length;
+  }
+  for (const z of await db.select({ id: mailAusgang.id, h: mailAusgang.html, t: mailAusgang.text }).from(mailAusgang).where(sql`${v1(mailAusgang.html)} or ${v1(mailAusgang.text)}`)) {
+    const neu = { html: istVerschluesselt(z.h) ? z.h : verschluesseln(z.h), text: istVerschluesselt(z.t) ? z.t : verschluesseln(z.t) };
+    n += (await db.update(mailAusgang).set(neu).where(sql`${mailAusgang.id} = ${z.id}`).returning({ id: mailAusgang.id })).length;
+  }
+  return n;
+}
+
+async function datenAufraeumenIntern() {
+  await altlastenVerschluesseln();
   const chatTage = await chatAufbewahrungLesen();
   await db.delete(tutorChat).where(lt(tutorChat.aktualisiertAm, sql`now() - make_interval(days => ${chatTage})`));
   await db

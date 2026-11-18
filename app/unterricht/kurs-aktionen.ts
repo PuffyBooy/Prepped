@@ -16,6 +16,7 @@ import { darfKlasse } from "@/lib/klassen";
 import {
   darfKurs,
   darfThemaZuweisen,
+  klassenErlaubt,
   kursAendern,
   kursAnlegen,
   kursLehrkraftDazu,
@@ -30,6 +31,7 @@ import { mitteilungAnlegen, mitteilungLesen, mitteilungLoeschen } from "@/lib/mi
 import { ARTEN } from "@/lib/pruefungen";
 import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht } from "@/lib/session";
+import { bremse, warteText } from "@/lib/versuchsbremse";
 
 export type Ergebnis = { ok: boolean; text: string; link?: string; code?: string };
 
@@ -57,6 +59,7 @@ export async function kursAnlegenAktion(_vorher: Ergebnis | null, formular: Form
   const g = kursSchema.safeParse({ fach: formular.get("fach"), name: formular.get("name") ?? "", klassenIds: formular.getAll("klassen") });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   if (!g.data.klassenIds.length) return { ok: false, text: "Bitte mindestens eine Klasse wählen." };
+  if (!(await klassenErlaubt(ich, g.data.klassenIds))) return { ok: false, text: "Diese Klasse gibt es nicht." };
   const lehrkraftId = ich.rolle === "admin" ? String(formular.get("lehrkraft") || "") || null : null;
   const id = await kursAnlegen(ich, { ...g.data, lehrkraftId });
   const k = await kursLesen(id, await fachNamen());
@@ -71,6 +74,7 @@ export async function kursAendernAktion(kursId: number, name: string, klassenIds
     const g = kursSchema.pick({ name: true, klassenIds: true }).safeParse({ name, klassenIds });
     if (!g.success) return { ok: false, text: g.error.issues[0].message };
     if (!g.data.klassenIds.length) return { ok: false, text: "Ein Kurs braucht mindestens eine Klasse." };
+    if (!(await klassenErlaubt(ich, g.data.klassenIds))) return { ok: false, text: "Diese Klasse gibt es nicht." };
     await kursAendern(kursId, g.data);
     await protokollieren("info", "klassen", `Kurs #${kursId} geändert`, wer(ich));
     revalidatePath(`/unterricht/kurs/${kursId}`);
@@ -336,6 +340,10 @@ export async function mitteilungSchicken(_v: Ergebnis | null, f: FormData): Prom
   const text = String(f.get("text") ?? "").trim();
   if (text.length < 3 || text.length > 1000) return { ok: false, text: "Bitte 3 bis 1000 Zeichen schreiben." };
   const perMail = f.get("perMail") === "ja";
+  if (perMail) {
+    const warten = bremse("mitteilungMail", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
+  }
   const r = await mitteilungAnlegen(kursId, ich, text, perMail);
   await protokollieren("info", "klassen", `Mitteilung an Kurs #${kursId}${perMail ? ` (per Mail an ${r.mails})` : ""}: „${text.slice(0, 80)}“`, wer(ich));
   revalidatePath(`/unterricht/kurs/${kursId}`);

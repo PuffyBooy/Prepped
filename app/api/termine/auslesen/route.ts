@@ -10,6 +10,7 @@ import { endung } from "@/lib/mitschriften";
 import { protokollieren } from "@/lib/protokoll";
 import { nutzerLesen } from "@/lib/session";
 import { planAuslesen, xlsxZuText, zuordnen } from "@/lib/termine-import";
+import { bremse, zuVieleAnfragen } from "@/lib/versuchsbremse";
 
 const MAX_MB = 15;
 const antwort = (status: number, daten: object) => Response.json(daten, { status });
@@ -19,6 +20,8 @@ export async function POST(anfrage: Request) {
   if (!ich) return antwort(401, { ok: false, text: "Bitte melde dich an." });
   if (ich.demo) return antwort(403, { ok: false, text: "In der Demo geht das nicht – an eurer Schule schon." });
   if (ich.rolle !== "lehrkraft" && ich.rolle !== "admin") return antwort(403, { ok: false, text: "Nur für Lehrkräfte." });
+  const warten = bremse("termineAuslesen", ich.id);
+  if (warten) return zuVieleAnfragen(warten);
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return antwort(400, { ok: false, text: budget.grund });
   if (Number(anfrage.headers.get("content-length") ?? 0) > (MAX_MB + 1) * 1024 * 1024) return antwort(413, { ok: false, text: `Höchstens ${MAX_MB} MB.` });
@@ -47,7 +50,7 @@ export async function POST(anfrage: Request) {
   }
 
   const namen = await fachNamen();
-  const [kurse, klassen] = await Promise.all([kurseDerLehrkraft(ich, namen), alleKlassen()]);
+  const [kurse, klassen] = await Promise.all([kurseDerLehrkraft(ich, namen), alleKlassen(ich)]);
   try {
     const ki = await planAuslesen(ich, quelle, { klassen: klassen.map((k) => k.name), faecher: [...namen.values()] });
     const vorschlaege = await zuordnen(ki.termine, kurse, namen);

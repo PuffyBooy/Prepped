@@ -4,12 +4,17 @@ import { adminBenachrichtigen, mailEinreihen, seitenUrl } from "@/lib/mail";
 import { mailEinladung } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
+import { bremse, warteText } from "@/lib/versuchsbremse";
 
 /** Einladung anlegen, protokollieren und (falls E-Mail angegeben) verschicken – für Admin und Lehrkräfte gleich. */
 export async function einladungMitMail(
   ich: AktuellerNutzer,
   d: { rolle: "lehrkraft" | "mitglied"; klasseId: number | null; klasseName: string | null; email: string; notiz: string; maxNutzungen: number; tage: number; code?: string },
 ): Promise<{ ok: boolean; text: string; link?: string; code?: string }> {
+  if (d.email) {
+    const warten = bremse("einladungMail", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
+  }
   const gewaehlt = await zugangscodeWaehlen(d.code ?? "");
   if ("fehler" in gewaehlt) return { ok: false, text: gewaehlt.fehler };
   const e = await einladungAnlegen({

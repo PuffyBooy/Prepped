@@ -3,6 +3,7 @@ import Link from "next/link";
 import AutoFilter from "@/components/AutoFilter";
 import { BEREICHE, protokollLesen, STUFEN } from "@/lib/protokoll";
 import { datumMitZeit } from "@/lib/zeit";
+import { adminPflicht } from "@/lib/session";
 
 type Props = { searchParams: Promise<{ stufe?: string; bereich?: string; q?: string; seite?: string }> };
 
@@ -10,6 +11,8 @@ const STUFE_TEXT = { info: "Info", warnung: "Warnung", fehler: "Fehler" } as con
 
 /** Protokoll: was passiert ist (Anmeldungen, Einladungen, Rollen, Einstellungen, E-Mails …). 1 Jahr aufgehoben. */
 export default async function ProtokollSeite({ searchParams }: Props) {
+  // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
+  await adminPflicht();
   const p = await searchParams;
   const seite = Math.max(0, Number.parseInt(p.seite ?? "0", 10) || 0);
   const { eintraege, mehr } = await protokollLesen({ stufe: p.stufe, bereich: p.bereich, suche: p.q, seite });

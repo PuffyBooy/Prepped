@@ -1093,16 +1093,47 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .kopf-suche kbd, .befehle-fuss kbd { font-family: var(--f-mono); font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; color: var(--muted); background: var(--paper); }
 .kopf-suche .leise { min-width: 110px; text-align: left; }
 .zaehler { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 5px; border-radius: 9px; background: var(--lime); color: #111; font-size: 11px; font-weight: 800; font-family: var(--f-mono); }
-.unten-leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; height: var(--unten-hoehe); padding-bottom: env(safe-area-inset-bottom, 0px); display: grid; grid-template-columns: repeat(5, 1fr); background: var(--card); border-top: 1px solid var(--line); }
-.unten-leiste a, .unten-leiste button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 11.5px; color: var(--muted); text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.unten-leiste [aria-current="page"], .unten-leiste [aria-expanded="true"] { color: var(--ink); font-weight: 700; }
-.unten-leiste [aria-current="page"] .unten-symbol { background: var(--accent-soft); }
-.unten-symbol { position: relative; font-size: 19px; line-height: 1; padding: 4px 12px; border-radius: 999px; }
-.unten-symbol .zaehler { position: absolute; top: -4px; right: -2px; margin: 0; }
-.unten-blatt-hintergrund { position: fixed; inset: 0; z-index: 54; background: rgba(0, 0, 0, 0.35); }
-.unten-blatt { position: absolute; left: 0; right: 0; bottom: var(--unten-hoehe); max-height: calc(100dvh - var(--kopf-hoehe) - var(--unten-hoehe) - 20px); overflow-y: auto; background: var(--card); border-radius: 18px 18px 0 0; padding: 14px; display: grid; gap: 6px; box-shadow: var(--shadow); }
-.unten-blatt-raster { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.unten-blatt-raster a { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 15px; }
+/* Leiste unten (Handy): vier Ziele + „Mehr“, Strich-Symbole, aktive Seite mit Lime-Pille */
+.unten-leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; height: var(--unten-hoehe); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--card); border-top: 1px solid var(--line); }
+.unten-leiste-innen { height: 100%; max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 max(4px, env(safe-area-inset-left, 0px)) 0 max(4px, env(safe-area-inset-right, 0px)); }
+.unten-leiste a, .unten-leiste button { all: unset; box-sizing: border-box; min-width: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.unten-leiste a:focus-visible, .unten-leiste button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 14px; }
+.unten-symbol { position: relative; display: grid; place-items: center; width: 52px; height: 30px; border-radius: 999px; transition: background-color 0.2s; }
+.unten-text { max-width: 100%; padding: 0 2px; font-size: 11.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unten-leiste [aria-current="page"], .unten-leiste button[aria-expanded="true"], .unten-leiste button.hier { color: var(--ink); }
+.unten-leiste [aria-current="page"] .unten-text, .unten-leiste button.hier .unten-text, .unten-leiste button[aria-expanded="true"] .unten-text { font-weight: 700; }
+.unten-leiste [aria-current="page"] .unten-symbol, .unten-leiste button.hier .unten-symbol { background: var(--lime); color: #111; }
+.unten-leiste button[aria-expanded="true"] .unten-symbol { background: var(--accent-soft); }
+.unten-symbol .zaehler { position: absolute; top: -3px; right: 4px; margin: 0; box-shadow: 0 0 0 2px var(--card); }
+.unten-leiste [aria-current="page"] .zaehler { background: var(--ink); color: var(--paper); }
+
+/* Blatt „Mehr“ */
+.unten-blatt-hintergrund { position: fixed; inset: 0; z-index: 54; background: rgba(0, 0, 0, 0.38); }
+.unten-blatt { position: absolute; left: 0; right: 0; bottom: var(--unten-hoehe); max-width: 560px; margin: 0 auto; max-height: calc(100dvh - var(--unten-hoehe) - env(safe-area-inset-top, 0px) - 16px); overflow-y: auto; overscroll-behavior: contain; background: var(--card); border-radius: 22px 22px 0 0; padding: 0 16px 14px; display: grid; gap: 14px; box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.18); transition: transform 0.2s; }
+.blatt-kopf { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 18px 0 6px; background: var(--card); touch-action: none; }
+.blatt-griff { position: absolute; top: 7px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: var(--line); }
+.blatt-kopf h2 { font-size: 22px; margin: 0; }
+.blatt-zu { all: unset; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--paper); color: var(--ink); }
+.blatt-zu:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.blatt-gruppe { display: grid; gap: 8px; }
+.blatt-gruppe-name { margin: 0; font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.blatt-raster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.blatt-kachel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 74px; padding: 10px 4px; border-radius: 16px; background: var(--paper); color: var(--ink); text-decoration: none; text-align: center; font-size: 12.5px; font-weight: 600; line-height: 1.2; -webkit-tap-highlight-color: transparent; }
+.blatt-kachel span { max-width: 100%; overflow-wrap: anywhere; }
+.blatt-kachel:active { background: var(--accent-soft); }
+.blatt-kachel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.blatt-konto { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.blatt-person { display: flex; align-items: center; gap: 10px; }
+.blatt-avatar { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--lime); color: #111; font-weight: 800; font-family: var(--f-display); }
+.blatt-person-text { flex: 1; min-width: 0; display: grid; }
+.blatt-person-text b, .blatt-person-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blatt-person-text small { color: var(--muted); font-family: var(--f-mono); font-size: 12px; }
+.blatt-zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; }
+.blatt-abmelden button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; text-align: center; padding: 11px; border-radius: 14px; border: 1px solid var(--line); color: var(--warn); font-weight: 600; }
+.blatt-abmelden button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* kleines Menü „Mehr“ am Desktop: gleiche Symbole */
+.menue-liste a.menue-mit-symbol { display: flex; align-items: center; gap: 10px; }
+.menue-mit-symbol .nav-symbol { flex: none; color: var(--muted); }
 /* Schnellsuche (Strg+K) */
 .befehle-hintergrund { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, 0.35); display: grid; justify-items: center; align-items: start; padding: 12vh 16px 16px; }
 .befehle { width: min(620px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; display: grid; }
@@ -1169,8 +1200,10 @@ button.kopf-suche { font: inherit; cursor: pointer; }
   .menue[open] > .menue-liste { animation: aufklappen 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: top left; }
   .menue[open] > .menue-liste.rechts { transform-origin: top right; }
   .unten-blatt { animation: hochgleiten 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .unten-leiste a, .unten-leiste button { transition: color 0.2s, transform 0.15s; }
-  .unten-leiste a:active, .unten-leiste button:active { transform: scale(0.92); }
+  .unten-blatt-hintergrund { animation: einblenden-hg 0.2s ease both; }
+  .unten-leiste a, .unten-leiste button { transition: color 0.2s; }
+  .unten-leiste a:active .unten-symbol, .unten-leiste button:active .unten-symbol { transform: scale(0.9); }
+  .unten-symbol { transition: background-color 0.2s, transform 0.15s; }
 
   /* Karten heben sich leicht */
   .panel.klassen-karte, .kurs-karte, .kachel, .thema-eintrag, .zu-tun-kachel { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s; }
@@ -1430,3 +1463,6 @@ button.kopf-suche { font: inherit; cursor: pointer; }
   .admin-unten { margin-top: 0; }
   .admin-leiste-klein .admin-leiste { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
+@keyframes einblenden-hg { from { opacity: 0; } to { opacity: 1; } }
+/* Bot-Schutz: Feld für Bots, für Menschen unsichtbar (nicht display:none – manche Bots überspringen das) */
+.honigtopf { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

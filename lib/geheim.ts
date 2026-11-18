@@ -33,3 +33,25 @@ export function entschluesseln(wert: string | null | undefined): string | null {
     return null;
   }
 }
+
+/** Schon mit verschluesseln() verschlüsselt? (Ältere Zeilen stehen noch im Klartext, bis der Aufräum-Job sie umstellt.) */
+export function istVerschluesselt(wert: string | null | undefined): boolean {
+  return typeof wert === "string" && wert.startsWith("v1:");
+}
+
+/** Zum Anzeigen/Verwenden: entschlüsselt – oder, bei alten Klartext-Zeilen, der Wert selbst. */
+export function lesbar(wert: string): string;
+export function lesbar(wert: string | null | undefined): string | null;
+export function lesbar(wert: string | null | undefined): string | null {
+  if (wert == null) return null;
+  return istVerschluesselt(wert) ? entschluesseln(wert) : wert;
+}
+
+/**
+ * Fingerabdruck eines Tokens zum Nachschlagen (SHA-256, hex). Tokens aus Links (Kalender-Abo, Einladung) sind lang
+ * und zufällig – ein einfacher Hash reicht, ein Datenbank-Abzug verrät damit keinen gültigen Link.
+ * In SQL dasselbe: encode(sha256(convert_to(token, 'UTF8')), 'hex').
+ */
+export function tokenHash(token: string): string {
+  return createHash("sha256").update(token, "utf8").digest("hex");
+}

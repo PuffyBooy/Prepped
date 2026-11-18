@@ -4,11 +4,14 @@ import KiFormular from "../einstellungen/KiFormular";
 import { chatAufbewahrungLesen, STANDARD_TAGESLIMIT, tageslimitLesen } from "@/lib/einstellungen";
 import { kiAnbieterLesen } from "@/lib/rechtliches";
 import { KI_MODELLE, tutorEinstellungenLesen } from "@/lib/tutor";
+import { adminPflicht } from "@/lib/session";
 
 export const metadata = { title: "KI" };
 
 /** Admin → System → KI: Schlüssel, Modelle, Budgets, Grenzen pro Tag */
 export default async function KiSeite() {
+  // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
+  await adminPflicht();
   const [limit, chatTage, ki, werte] = await Promise.all([tageslimitLesen(), chatAufbewahrungLesen(), kiAnbieterLesen(), tutorEinstellungenLesen()]);
   return (
     <div className="stapel">

@@ -42,6 +42,10 @@ echo "==> Webseite kurz anhalten"
 docker compose stop app
 
 echo "==> Backup einspielen"
+# Die Rolle für Row-Level-Security gibt es auf einem frischen Server noch nicht. Ohne sie fehlen nach dem Einspielen
+# die Regeln (CREATE POLICY … TO prepped_nutzer) und die App sähe in den persönlichen Tabellen nichts.
+docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q -c \
+  "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'prepped_nutzer') THEN CREATE ROLE prepped_nutzer NOLOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT; END IF; END \$\$;"
 # --clean --if-exists: vorhandene Tabellen vorher entfernen; --no-owner: Besitzer nicht ändern
 docker compose exec -T db pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner < "$BACKUP"
 

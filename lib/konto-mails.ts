@@ -1,5 +1,5 @@
 import "server-only";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { verification } from "@/lib/db/schema";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
@@ -43,7 +43,8 @@ export async function zugangsLink(userId: string, tage = 7) {
   const token = randomBytes(18).toString("base64url");
   await db.insert(verification).values({
     id: randomUUID(),
-    identifier: `reset-password:${token}`,
+    // wie Better Auth mit verification.storeIdentifier = "hashed" (lib/auth.ts): nur der Hash steht in der Datenbank
+    identifier: createHash("sha256").update(`reset-password:${token}`, "utf8").digest("base64url"),
     value: userId,
     expiresAt: new Date(Date.now() + tage * 24 * 60 * 60 * 1000),
   });

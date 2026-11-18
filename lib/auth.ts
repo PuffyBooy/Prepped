@@ -21,6 +21,7 @@ import { authSchema, loginFehlversuch, user } from "@/lib/db/schema";
 import { bestaetigungsMail, passwortGeaendertMail, passwortVergessenMail } from "@/lib/konto-mails";
 import { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, passwortHashen, passwortPruefen } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
+import { botPruefen } from "@/lib/botschutz";
 
 export { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, platzhalterEmail } from "@/lib/passwort";
 
@@ -92,9 +93,14 @@ export const auth = betterAuth({
     },
   },
 
+  // Tokens für „Passwort vergessen“ u. Ä. nur als SHA-256 speichern (ältere Klartext-Einträge findet Better Auth weiterhin)
+  verification: { storeIdentifier: "hashed" },
+
+  // Wer 14 Tage nicht da war, ist abgemeldet (wird bei Nutzung höchstens einmal am Tag verlängert).
+  // Zusätzlich gilt eine Höchstdauer ab dem Login – siehe SITZUNG_HOECHSTENS in lib/session.ts.
   session: {
-    expiresIn: 60 * 60 * 24 * 30, // 30 Tage eingeloggt bleiben
-    updateAge: 60 * 60 * 24, // Ablaufdatum höchstens einmal pro Tag verlängern
+    expiresIn: 60 * 60 * 24 * 14,
+    updateAge: 60 * 60 * 24,
   },
 
   rateLimit: {
@@ -112,8 +118,10 @@ export const auth = betterAuth({
   },
 
   advanced: {
-    // Cookies nur über HTTPS schicken, wenn die Seite über HTTPS läuft (auf dem Server immer).
+    // Cookies nur über HTTPS schicken, wenn die Seite über HTTPS läuft (auf dem Server immer – dann auch mit __Secure-Präfix).
     useSecureCookies: basisUrl.startsWith("https://"),
+    // Ausdrücklich: Sitzungs-Cookies sind für JavaScript im Browser unsichtbar und gehen nicht mit fremden Formularen mit
+    defaultCookieAttributes: { httpOnly: true, sameSite: "lax", path: "/" },
     ipAddress: {
       // Caddy trägt die echte IP des Besuchers hier ein.
       ipAddressHeaders: ["x-forwarded-for"],
@@ -124,6 +132,11 @@ export const auth = betterAuth({
     // Vor jedem Login: ist dieser Benutzername gerade gesperrt?
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/sign-in/username" && ctx.path !== "/sign-in/email") return;
+      // Bot-Schutz für Logins über das Internet (lib/botschutz.ts). Interne Aufrufe am Server (z. B. Demo) haben keinen ctx.request.
+      if (ctx.request) {
+        const fehler = botPruefen({ aufgabe: ctx.headers?.get("x-bot-aufgabe"), loesung: ctx.headers?.get("x-bot-loesung") });
+        if (fehler) throw new APIError("BAD_REQUEST", { message: fehler, code: "BOT_SCHUTZ" });
+      }
       const name = String(ctx.body?.username ?? ctx.body?.email ?? "").toLowerCase();
       if (!name) return;
       const seit = new Date(Date.now() - SPERRZEIT_MINUTEN * 60 * 1000);

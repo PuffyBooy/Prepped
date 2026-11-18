@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { mitschrift, schulAnfrage, wunsch } from "@/lib/db/schema";
 import { offeneVorschlaege } from "@/lib/vorschlaege";
+import { adminPflicht } from "@/lib/session";
 
 export const metadata = { title: "Postfach" };
 
@@ -10,6 +11,8 @@ const n = sql<number>`count(*)::int`;
 
 /** Admin → Postfach: was hereinkommt – Anfragen von Schulen, Vorschläge von Lehrkräften, Mitschriften, Wünsche. */
 export default async function PostfachAdmin() {
+  // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
+  await adminPflicht();
   const [[anfragen], vorschlaege, [mitschriften], [wuensche]] = await Promise.all([
     db.select({ n }).from(schulAnfrage).where(eq(schulAnfrage.status, "neu")),
     offeneVorschlaege(),

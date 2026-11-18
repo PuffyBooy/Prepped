@@ -4,11 +4,14 @@ import PruefungLoeschen from "./PruefungLoeschen";
 import { faecherLesen } from "@/lib/inhalte";
 import { ARTEN, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
 import { datumKurz } from "@/lib/zeit";
+import { adminPflicht } from "@/lib/session";
 
 type Props = { searchParams: Promise<{ bearbeiten?: string }> };
 
 /** Admin: Prüfungen (Schularbeiten, Tests …) anlegen, ändern, löschen und Themen auswählen. */
 export default async function AdminPruefungenSeite({ searchParams }: Props) {
+  // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
+  await adminPflicht();
   const [faecher, alle] = await Promise.all([faecherLesen({ auchUnsichtbare: true }), pruefungenLesen({ auchUnsichtbare: true })]);
   const { kommend, frueher } = aufteilen(alle);
   const bearbeitenId = (await searchParams).bearbeiten;

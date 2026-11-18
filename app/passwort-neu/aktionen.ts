@@ -2,10 +2,14 @@
 import { APIError } from "better-auth/api";
 import { redirect } from "next/navigation";
 import { auth, MIN_PASSWORT_LAENGE } from "@/lib/auth";
+import { headers } from "next/headers";
+import { bremse, ipAusHeadern, warteText } from "@/lib/versuchsbremse";
 
 export type Status = { fehler: string } | null;
 
 export async function passwortNeuSetzen(_vorher: Status, formular: FormData): Promise<Status> {
+  const warten = bremse("passwortNeu", ipAusHeadern(await headers()));
+  if (warten) return { fehler: warteText(warten) };
   const token = String(formular.get("token") ?? "");
   const pw = String(formular.get("passwort") ?? "");
   if (pw.length < MIN_PASSWORT_LAENGE) return { fehler: `Das Passwort braucht mindestens ${MIN_PASSWORT_LAENGE} Zeichen.` };

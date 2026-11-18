@@ -38,7 +38,7 @@ export function ipGekuerzt(ip: string) {
 async function ipAusAnfrage() {
   try {
     const h = await headers();
-    return ipGekuerzt((h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "");
+    return ipGekuerzt(h.get("x-real-ip")?.trim() || h.get("x-forwarded-for")?.split(",").pop()?.trim() || "");
   } catch {
     return ""; // außerhalb einer Anfrage (z. B. Hintergrund)
   }

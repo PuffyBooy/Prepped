@@ -162,6 +162,20 @@
       "when": 1794944217944,
       "tag": "0022_stufen_gymnasium",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794950000000,
+      "tag": "0023_rls_persoenlich",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794955000000,
+      "tag": "0024_token_hash",
+      "breakpoints": true
     }
   ]
 }
