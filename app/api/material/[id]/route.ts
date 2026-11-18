@@ -7,12 +7,13 @@ import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { darfMaterialSehen, materialLesen, materialPfad } from "@/lib/material";
 import { nutzerLesen } from "@/lib/session";
+import { idAusText } from "@/lib/eingaben";
 
 export async function GET(anfrage: Request, { params }: { params: Promise<{ id: string }> }) {
   const ich = await nutzerLesen();
   if (!ich) return new Response("Bitte melde dich an.", { status: 401 });
-  const id = Number.parseInt((await params).id, 10);
-  const m = Number.isInteger(id) && id > 0 ? await materialLesen(id) : null;
+  const id = idAusText((await params).id);
+  const m = id ? await materialLesen(id) : null;
   if (!m || !m.datei || !(await darfMaterialSehen(ich, m))) return new Response("Nicht gefunden.", { status: 404 });
   const pfad = materialPfad(m);
   let groesse: number;

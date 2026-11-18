@@ -7,6 +7,7 @@ import { protokollieren } from "@/lib/protokoll";
 import { nutzerLesen } from "@/lib/session";
 import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
 import { botPruefen } from "@/lib/botschutz";
+import { pruefeAuswahl } from "@/lib/eingaben";
 
 async function anmelden(benutzername: string, passwort: string) {
   await auth.api.signInUsername({ body: { username: benutzername, password: passwort }, headers: await headers() });
@@ -14,6 +15,8 @@ async function anmelden(benutzername: string, passwort: string) {
 
 /** Demo starten: eigene Demo-Welt anlegen und als Schüler:in oder Lehrkraft anmelden. */
 export async function demoStarten(rolle: "schueler" | "lehrkraft", bot?: { aufgabe: string; loesung: string }): Promise<{ fehler: string }> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  rolle = pruefeAuswahl(rolle, ["schueler", "lehrkraft"] as const, "rolle");
   // legt Konten an: vorher Bot-Schutz (am Server)
   const botFehler = botPruefen({ aufgabe: bot?.aufgabe, loesung: bot?.loesung });
   if (botFehler) return { fehler: botFehler };

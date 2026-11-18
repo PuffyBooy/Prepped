@@ -8,13 +8,15 @@ import { darfEinreichung, einreichungAblehnen, einreichungAnnehmen } from "@/lib
 import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht } from "@/lib/session";
 import { darfThemaBearbeiten } from "@/lib/stoff";
+import { pruefeText, pruefeZahl } from "@/lib/eingaben";
+import { NutzerFehler } from "@/lib/fehler";
 
 export type Ergebnis = { ok: boolean; text: string };
 
 async function pruefen(id: number) {
   const ich = await lehrkraftPflicht();
   const [m] = Number.isInteger(id) && id > 0 ? await db.select().from(mitschrift).where(eq(mitschrift.id, id)) : [];
-  if (!m || !(await darfEinreichung(ich, m))) throw new Error("Diese Einreichung gibt es für dich nicht.");
+  if (!m || !(await darfEinreichung(ich, m))) throw new NutzerFehler("Diese Einreichung gibt es für dich nicht.");
   return { ich, m };
 }
 
@@ -25,6 +27,10 @@ function neuLaden() {
 }
 
 export async function annehmenAktion(id: number, themaId: string, antwort: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  themaId = pruefeText(themaId, "themaId");
+  antwort = pruefeText(antwort, "antwort");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const { ich, m } = await pruefen(id);
@@ -38,6 +44,9 @@ export async function annehmenAktion(id: number, themaId: string, antwort: strin
 }
 
 export async function ablehnenAktion(id: number, antwort: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  antwort = pruefeText(antwort, "antwort");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const { ich, m } = await pruefen(id);

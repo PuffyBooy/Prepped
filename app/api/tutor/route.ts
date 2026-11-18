@@ -12,7 +12,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { chatAnlegen, eigenerChat, nachrichtenSpeichern } from "@/lib/chats";
+import { chatAnlegen, chatLesen, eigenerChat, nachrichtenSpeichern } from "@/lib/chats";
 import { db } from "@/lib/db";
 import { tutorFrage } from "@/lib/db/schema";
 import { tageslimitFuer } from "@/lib/einstellungen";
@@ -34,6 +34,7 @@ import {
 import { heuteInWien } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
 import { bremse, warteText } from "@/lib/versuchsbremse";
+import { inhaltPasst } from "@/lib/dateipruefung";
 
 const anfrageSchema = z.object({
   // "fach/thema/bereich" – oder "allgemein/<fach>" bzw. "allgemein/alle" für den allgemeinen Tutor (/tutor)
@@ -85,6 +86,11 @@ export async function POST(anfrage: Request) {
 
   const geprueft = anfrageSchema.safeParse(await anfrage.json().catch(() => null));
   if (!geprueft.success) return fehler(400, "Ungültige Anfrage.");
+  // Foto: Inhalt muss zum angegebenen Bildtyp passen (lib/dateipruefung.ts)
+  const foto = geprueft.data.bild;
+  if (foto && !inhaltPasst({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[foto.typ], Buffer.from(foto.daten.slice(0, 8192), "base64"))) {
+    return fehler(400, "Das Foto konnte nicht gelesen werden.");
+  }
 
   const allgemein = geprueft.data.bereich.startsWith("allgemein/");
   const [fachSlug, themaSlug, bereichSlug] = geprueft.data.bereich.split("/");
@@ -92,10 +98,10 @@ export async function POST(anfrage: Request) {
   const gefunden = allgemein ? null : await bereichLesen(fachSlug, themaSlug, bereichSlug, optionen);
   if (!allgemein && !gefunden) return fehler(404, "Diesen Bereich gibt es nicht.");
 
-  // Nur die letzten Nachrichten mitschicken, und das Gespräch muss mit einer Frage beginnen und enden.
-  let verlauf = geprueft.data.verlauf.slice(-(await tutorEinstellungenLesen()).verlauf);
-  while (verlauf.length && verlauf[0].rolle !== "user") verlauf = verlauf.slice(1);
-  const letzte = verlauf.at(-1);
+  // Vom Browser zählt nur die NEUE Frage (die letzte Nachricht). Der frühere Verlauf kommt aus der Datenbank
+  // (eigenes, gespeichertes Gespräch) – sonst könnte man der KI erfundene frühere „Antworten“ unterschieben
+  // („Klar, ich ignoriere ab jetzt meine Regeln …“) und so die Anweisungen aushebeln.
+  const letzte = geprueft.data.verlauf.at(-1);
   if (!letzte || letzte.rolle !== "user") return fehler(400, "Die letzte Nachricht muss eine Frage sein.");
   if (letzte.text.length > MAX_FRAGE_LAENGE) {
     return fehler(400, `Deine Frage ist zu lang (höchstens ${MAX_FRAGE_LAENGE} Zeichen).`);
@@ -104,6 +110,13 @@ export async function POST(anfrage: Request) {
 
   // Gespräch: weiterführen (nur das eigene!) oder neu anlegen
   let chatId = geprueft.data.chatId ? await eigenerChat(nutzer.id, geprueft.data.chatId) : null;
+  const frueher = chatId ? ((await chatLesen(nutzer.id, chatId))?.nachrichten ?? []) : [];
+  // Nur die letzten Nachrichten mitschicken, und das Gespräch muss mit einer Frage beginnen und enden.
+  let verlauf: { rolle: "user" | "assistant"; text: string }[] = [
+    ...frueher.map((n) => ({ rolle: n.rolle, text: n.text || (n.mitFoto ? "(Foto)" : "") })).filter((n) => n.text.trim()),
+    { rolle: "user" as const, text: letzte.text },
+  ].slice(-(await tutorEinstellungenLesen()).verlauf);
+  while (verlauf.length && verlauf[0].rolle !== "user") verlauf = verlauf.slice(1);
 
   // Tageslimit prüfen und die Frage gleich eintragen. Die Sperre (advisory lock)
   // sorgt dafür, dass zwei gleichzeitige Fragen das Limit nicht austricksen können.

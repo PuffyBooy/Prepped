@@ -7,15 +7,20 @@ import { user } from "@/lib/db/schema";
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import { bremse, ipAusHeadern } from "@/lib/versuchsbremse";
 import { botPruefenFormular } from "@/lib/botschutz";
+import { pruefeFormular } from "@/lib/eingaben";
 
 export type Status = { ok: boolean; text: string } | null;
 
 /** Antwortet immer gleich, damit man nicht herausfinden kann, welche Accounts es gibt. */
 export async function passwortVergessen(_vorher: Status, formular: FormData): Promise<Status> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const bot = botPruefenFormular(formular);
   if (bot) return { ok: false, text: bot };
   const eingabe = String(formular.get("wer") ?? "").trim().toLowerCase();
   if (!eingabe) return { ok: false, text: "Bitte Benutzername oder E-Mail-Adresse eingeben." };
+  // Benutzername oder E-Mail: höchstens 254 Zeichen, keine Leerzeichen
+  if (eingabe.length > 254 || /\s/.test(eingabe)) return { ok: false, text: "Bitte einen gültigen Benutzernamen oder eine E-Mail-Adresse eingeben." };
   if (bremse("passwortVergessenIp", ipAusHeadern(await headers()))) {
     return { ok: false, text: "Zu viele Versuche. Bitte warte 15 Minuten." };
   }

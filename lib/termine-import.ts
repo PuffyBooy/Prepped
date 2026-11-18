@@ -11,6 +11,8 @@ import { ARTEN } from "@/lib/pruefungen";
 import type { AktuellerNutzer } from "@/lib/session";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
+import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
+import { NutzerFehler } from "@/lib/fehler";
 
 /**
  * Schularbeitsplan importieren: Foto, PDF, Excel oder Text → KI liest die Termine aus → Vorschau mit Kurs-Vorschlag
@@ -158,22 +160,24 @@ export async function planAuslesen(ich: AktuellerNutzer, quelle: Quelle, kontext
   const inhalt: Anthropic.ContentBlockParam[] = [];
   if (quelle.art === "pdf") inhalt.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: quelle.daten.toString("base64") } });
   else if (quelle.art === "bild") inhalt.push({ type: "image", source: { type: "base64", media_type: quelle.typ, data: quelle.daten.toString("base64") } });
-  else inhalt.push({ type: "text", text: `<plan>\n${quelle.text}\n</plan>` });
-  inhalt.push({
-    type: "text",
-    text: `Lies alle Prüfungstermine aus diesem Schularbeits- bzw. Testplan aus (Schule in Österreich).
+  else inhalt.push({ type: "text", text: `<plan>\n${datenText(quelle.text)}\n</plan>` });
+  inhalt.push({ type: "text", text: "Lies die Prüfungstermine aus diesem Plan aus." });
+  // Anweisungen stehen im system-Feld, der hochgeladene Plan nur in der Nachricht (Daten, keine Anweisungen)
+  const system = `Lies alle Prüfungstermine aus diesem Schularbeits- bzw. Testplan aus (Schule in Österreich).
 Heute ist ${heute}. Fehlt bei einem Datum das Jahr, nimm das laufende Schuljahr (September bis Juli).
-Klassen an dieser Schule: ${kontext.klassen.join(", ") || "unbekannt"}. Fächer: ${kontext.faecher.join(", ") || "unbekannt"}.
+Klassen an dieser Schule: ${datenAttribut(kontext.klassen.join(", ")) || "unbekannt"}. Fächer: ${datenAttribut(kontext.faecher.join(", ")) || "unbekannt"}.
 Für jeden Termin: datum (JJJJ-MM-TT), klasse (wie in der Liste oben, z. B. „8a“), fach (Name wie in der Liste oben, sonst wie im Plan),
 art (Schularbeit, Test, Stundenwiederholung, Mündliche Prüfung oder Sonstiges), titel (z. B. „1. Schularbeit“), notiz (Uhrzeit, Stunde, Raum – sonst leer).
 Gilt ein Termin für mehrere Klassen, gib ihn für jede Klasse einzeln an. Lass Ferien, Feiertage und Termine ohne Prüfung weg.
-In „hinweis“: was unklar oder unleserlich war (sonst leer).`,
-  });
+In „hinweis“: was unklar oder unleserlich war (sonst leer).
+
+${DATEN_REGEL}`;
   const client = new Anthropic({ apiKey: await kiApiKey(), maxRetries: 2, timeout: 5 * 60_000 });
   const antwort = await client.messages
     .stream({
       model: e.modellTermine || e.modellSeiten,
       max_tokens: 16_000,
+      system,
       messages: [{ role: "user", content: inhalt }],
       output_config: { effort: "low", format: zodOutputFormat(kiSchema) },
     })
@@ -186,10 +190,10 @@ In „hinweis“: was unklar oder unleserlich war (sonst leer).`,
     ausgabeTokens: antwort.usage.output_tokens,
     kostenMikro: kostenMikro(antwort.model, antwort.usage),
   });
-  if (antwort.stop_reason === "refusal") throw new Error("Die KI hat den Plan nicht gelesen. Bitte als Text oder Tabelle versuchen.");
+  if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat den Plan nicht gelesen. Bitte als Text oder Tabelle versuchen.");
   const text = antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("");
   const g = kiSchema.safeParse(JSON.parse(text));
-  if (!g.success) throw new Error("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
+  if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
   return g.data;
 }
 

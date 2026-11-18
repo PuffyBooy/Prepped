@@ -16,6 +16,7 @@ import { kiEinwilligungErteilen, kiEinwilligungWiderrufen } from "@/lib/einwilli
 import { abmeldungSetzen, ERINNERUNG_ARTEN, type ErinnerungArt } from "@/lib/erinnerungen";
 import { kontoLoeschen } from "@/lib/meine-daten";
 import { nutzerPflicht } from "@/lib/session";
+import { pruefeFormular, pruefeText, pruefeWahr } from "@/lib/eingaben";
 
 /** Einwilligung in den KI-Tutor geben (aus dem Tutor-Fenster heraus). */
 export async function kiEinwilligen(): Promise<{ ok: true }> {
@@ -34,6 +35,8 @@ export async function kiWiderrufen(): Promise<{ ok: true }> {
 
 /** Eigenes Konto endgültig löschen. Zur Sicherheit muss man den eigenen Benutzernamen eintippen. */
 export async function kontoEndgueltigLoeschen(bestaetigung: string): Promise<{ ok: boolean; text: string }> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  bestaetigung = pruefeText(bestaetigung, "bestaetigung");
   const ich = await nutzerPflicht();
   if (ich.rolle === "admin") return { ok: false, text: "Das Admin-Konto kann sich nicht selbst löschen (sonst gäbe es keinen Admin mehr)." };
   if (bestaetigung.trim().toLowerCase() !== ich.benutzername.toLowerCase()) {
@@ -51,6 +54,8 @@ export async function kontoEndgueltigLoeschen(bestaetigung: string): Promise<{ o
  * bei einer Änderung bekommt die alte Adresse einen Hinweis.
  */
 export async function emailSpeichern(_vorher: { ok: boolean; text: string } | null, formular: FormData): Promise<{ ok: boolean; text: string }> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await nutzerPflicht();
@@ -90,8 +95,11 @@ export async function bestaetigungNochmal(): Promise<{ ok: boolean; text: string
 
 /** Erinnerungs-Mails ab- oder wieder anbestellen */
 export async function erinnerungSetzen(art: string, an: boolean) {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  art = pruefeText(art, "art");
+  an = pruefeWahr(an, "an");
   const ich = await nutzerPflicht();
-  if (!(art in ERINNERUNG_ARTEN)) return;
+  if (!Object.hasOwn(ERINNERUNG_ARTEN, art)) return;
   await abmeldungSetzen(ich.id, art as ErinnerungArt, !an);
   revalidatePath("/konto");
 }
@@ -120,6 +128,9 @@ const nameTeil = z
 
 /** Vor- und Nachname speichern */
 export async function nameSpeichern(vorname: string, nachname: string): Promise<{ ok: boolean; text: string }> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  vorname = pruefeText(vorname, "vorname");
+  nachname = pruefeText(nachname, "nachname");
   const ich = await nutzerPflicht();
   const v = nameTeil.safeParse(vorname);
   const n = nameTeil.safeParse(nachname);

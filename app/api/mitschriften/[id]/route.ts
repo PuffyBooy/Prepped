@@ -10,14 +10,15 @@ import { Readable } from "node:stream";
 import { darfEinreichung } from "@/lib/einreichungen";
 import { mitschriftLesen, UPLOAD_ORDNER } from "@/lib/mitschriften";
 import { nutzerLesen } from "@/lib/session";
+import { idAusText } from "@/lib/eingaben";
 
 type Kontext = { params: Promise<{ id: string }> };
 
 export async function GET(_anfrage: Request, { params }: Kontext) {
   const ich = await nutzerLesen();
   if (!ich || ich.rolle === "mitglied") return new Response("Nicht erlaubt", { status: 403 });
-  const id = Number.parseInt((await params).id, 10);
-  const m = Number.isInteger(id) && id > 0 ? await mitschriftLesen(id) : null;
+  const id = idAusText((await params).id);
+  const m = id ? await mitschriftLesen(id) : null;
   if (!m || !(await darfEinreichung(ich, m))) return new Response("Nicht gefunden", { status: 404 });
 
   const pfad = path.join(UPLOAD_ORDNER, path.basename(m.datei));

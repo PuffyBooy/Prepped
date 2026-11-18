@@ -3,13 +3,20 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { merkzettelSchreiben, useMerkzettelRoh, type MerkEintrag } from "@/components/MerkStern";
 
+const gueltig = (e: unknown): e is MerkEintrag => {
+  const x = e as Partial<MerkEintrag> | null;
+  return !!x && typeof x.id === "string" && typeof x.href === "string" && /^\/(?![/\\])/.test(x.href) && typeof x.titel === "string";
+};
+
 /** Die Merkliste aus dem Browser-Speicher, mit Notiz pro Eintrag. */
 export default function Merkliste() {
   const roh = useMerkzettelRoh();
   const liste = useMemo<MerkEintrag[]>(() => {
     try {
-      const v = JSON.parse(roh);
-      return Array.isArray(v) ? v : [];
+      const v: unknown = JSON.parse(roh);
+      // kommt aus dem Browser-Speicher (kann jedes Skript oder jede Erweiterung ändern): nur gültige Einträge mit
+      // Adressen auf dieser Seite („/…“, nicht „//fremd“ oder „javascript:“)
+      return Array.isArray(v) ? v.filter(gueltig) : [];
     } catch {
       return [];
     }

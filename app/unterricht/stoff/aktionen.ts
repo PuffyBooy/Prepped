@@ -35,6 +35,8 @@ import {
   versionLesen,
 } from "@/lib/stoff";
 import { bremse, warteText } from "@/lib/versuchsbremse";
+import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeWahr, pruefeZahl, pruefeZahlen } from "@/lib/eingaben";
+import { fehlerText, NutzerFehler } from "@/lib/fehler";
 
 export type Ergebnis = { ok: boolean; text: string; id?: number };
 
@@ -43,14 +45,14 @@ const THEMA_ID = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/;
 
 async function themaPruefen(themaId: string) {
   const ich = await lehrkraftPflicht();
-  if (!THEMA_ID.test(themaId) || !(await darfThemaBearbeiten(ich, themaId))) throw new Error("Dieses Thema gehört nicht dir.");
+  if (!THEMA_ID.test(themaId) || !(await darfThemaBearbeiten(ich, themaId))) throw new NutzerFehler("Dieses Thema gehört nicht dir.");
   return ich;
 }
 
 async function seitePruefen(seiteId: number) {
   const ich = await lehrkraftPflicht();
   const s = Number.isInteger(seiteId) && seiteId > 0 ? await seiteLesen(seiteId) : null;
-  if (!s || !(await darfThemaBearbeiten(ich, s.themaId))) throw new Error("Diese Seite gehört nicht dir.");
+  if (!s || !(await darfThemaBearbeiten(ich, s.themaId))) throw new NutzerFehler("Diese Seite gehört nicht dir.");
   return { ich, s };
 }
 
@@ -70,6 +72,8 @@ const themaSchema = z.object({
 });
 
 export async function themaAnlegenAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(f);
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
@@ -102,6 +106,8 @@ export async function themaAnlegenAktion(_v: Ergebnis | null, f: FormData): Prom
 }
 
 export async function themaAendernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(f);
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const themaId = String(f.get("themaId") ?? "");
@@ -118,6 +124,8 @@ export async function themaAendernAktion(_v: Ergebnis | null, f: FormData): Prom
 }
 
 export async function themaLoeschenAktion(themaId: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  themaId = pruefeText(themaId, "themaId");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await themaPruefen(themaId);
@@ -135,6 +143,8 @@ export async function themaLoeschenAktion(themaId: string): Promise<Ergebnis> {
 const ordnerSchema = z.string().trim().max(40, "Ordner: höchstens 40 Zeichen.");
 
 export async function seiteNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(f);
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const themaId = String(f.get("themaId") ?? "");
@@ -162,6 +172,9 @@ const seiteSchema = z.object({
 
 /** Editor: ganze Seite speichern (Bausteine als JSON) */
 export async function seiteSpeichernAktion(seiteId: number, daten: unknown, ki = false): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  seiteId = pruefeZahl(seiteId, "seiteId");
+  ki = ki === undefined ? false : pruefeWahr(ki, "ki");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const { ich, s } = await seitePruefen(seiteId);
@@ -188,6 +201,9 @@ async function istAllgemein(themaId: string) {
 
 /** Lehrkraft schickt eine neue Fassung einer allgemeinen Seite als Vorschlag – gilt erst nach Freigabe durch den Admin. */
 export async function vorschlagSchickenAktion(seiteId: number, daten: unknown, notiz: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  seiteId = pruefeZahl(seiteId, "seiteId");
+  notiz = pruefeText(notiz, "notiz");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
@@ -209,6 +225,9 @@ export async function vorschlagSchickenAktion(seiteId: number, daten: unknown, n
 
 /** Nur ein Hinweis (z. B. Fehler auf einer Seite aus einer Datei, die man nicht im Baukasten ändern kann) */
 export async function vorschlagHinweisAktion(themaId: string, text: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  themaId = pruefeText(themaId, "themaId");
+  text = pruefeText(text, "text");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
@@ -221,6 +240,9 @@ export async function vorschlagHinweisAktion(themaId: string, text: string): Pro
 }
 
 export async function seiteSichtbarAktion(seiteId: number, sichtbar: boolean): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  seiteId = pruefeZahl(seiteId, "seiteId");
+  sichtbar = pruefeWahr(sichtbar, "sichtbar");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const { ich, s } = await seitePruefen(seiteId);
@@ -231,6 +253,9 @@ export async function seiteSichtbarAktion(seiteId: number, sichtbar: boolean): P
 }
 
 export async function seiteVerschiebenAktion(seiteId: number, richtung: -1 | 1): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  seiteId = pruefeZahl(seiteId, "seiteId");
+  richtung = pruefeAuswahl(richtung, [-1, 1] as const, "richtung");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const { s } = await seitePruefen(seiteId);
@@ -245,6 +270,8 @@ export async function seiteVerschiebenAktion(seiteId: number, richtung: -1 | 1):
 }
 
 export async function seiteLoeschenAktion(seiteId: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  seiteId = pruefeZahl(seiteId, "seiteId");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const { ich, s } = await seitePruefen(seiteId);
@@ -255,6 +282,9 @@ export async function seiteLoeschenAktion(seiteId: number): Promise<Ergebnis> {
 }
 
 export async function versionHolenAktion(seiteId: number, versionId: number) {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  seiteId = pruefeZahl(seiteId, "seiteId");
+  versionId = pruefeZahl(versionId, "versionId");
   await seitePruefen(seiteId);
   return versionLesen(seiteId, versionId);
 }
@@ -271,11 +301,13 @@ const kiSchema = z.object({
 async function materialIdsPruefen(ich: AktuellerNutzer, ids: number[]) {
   for (const id of ids) {
     const m = await materialLesen(id);
-    if (!m || !darfMaterialVerwalten(ich, m)) throw new Error("Dieses Material gehört nicht dir.");
+    if (!m || !darfMaterialVerwalten(ich, m)) throw new NutzerFehler("Dieses Material gehört nicht dir.");
   }
 }
 
 export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(f);
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const themaId = String(f.get("themaId") ?? "");
@@ -291,7 +323,7 @@ export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promis
   try {
     await materialIdsPruefen(ich, g.data.materialIds);
   } catch (e) {
-    return { ok: false, text: e instanceof Error ? e.message : "Fehler" };
+    return { ok: false, text: fehlerText(e, "stoff") };
   }
   const id = await auftragStarten(ich, { art: "neu", themaId, ...g.data });
   revalidatePath(`/unterricht/stoff/thema/${themaId}`);
@@ -299,6 +331,10 @@ export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promis
 }
 
 export async function kiSeiteAendernAktion(seiteId: number, auftrag: string, materialIds: number[]): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  seiteId = pruefeZahl(seiteId, "seiteId");
+  auftrag = pruefeText(auftrag, "auftrag");
+  materialIds = pruefeZahlen(materialIds, "materialIds");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const { ich, s } = await seitePruefen(seiteId);
@@ -311,7 +347,7 @@ export async function kiSeiteAendernAktion(seiteId: number, auftrag: string, mat
   try {
     await materialIdsPruefen(ich, materialIds.slice(0, 20));
   } catch (e) {
-    return { ok: false, text: e instanceof Error ? e.message : "Fehler" };
+    return { ok: false, text: fehlerText(e, "stoff") };
   }
   const id = await auftragStarten(ich, { art: "aendern", themaId: s.themaId, seiteId, vorlage: "eigen", auftrag: text, materialIds: materialIds.slice(0, 20) });
   return { ok: true, text: "Die KI arbeitet an der Änderung …", id };
@@ -319,6 +355,8 @@ export async function kiSeiteAendernAktion(seiteId: number, auftrag: string, mat
 
 /** Stand eines KI-Auftrags (der Editor fragt alle paar Sekunden nach) */
 export async function auftragAbfragen(id: number): Promise<{ status: string; fehler: string | null; ergebnis: KiErgebnis | null; seiteId: number | null } | null> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
   const ich = await lehrkraftPflicht();
   const a = await auftragLesen(id);
   if (!a || a.userId !== ich.id) return null;
@@ -326,6 +364,9 @@ export async function auftragAbfragen(id: number): Promise<{ status: string; feh
 }
 
 export async function auftragErledigt(id: number, uebernommen: boolean): Promise<void> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  uebernommen = pruefeWahr(uebernommen, "uebernommen");
   const ich = await lehrkraftPflicht();
   const a = await auftragLesen(id);
   if (!a || a.userId !== ich.id) return;
@@ -336,6 +377,8 @@ export async function auftragErledigt(id: number, uebernommen: boolean): Promise
 /* ------------------------------ Material ------------------------------ */
 
 export async function linkAnlegenAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(f);
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
@@ -358,6 +401,11 @@ export async function linkAnlegenAktion(_v: Ergebnis | null, f: FormData): Promi
 }
 
 export async function materialAendernAktion(id: number, d: { titel?: string; themaId?: string | null }): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge, Format) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  const g = z.object({ titel: z.string().max(200).optional(), themaId: z.string().regex(THEMA_ID).nullable().optional() }).strict().safeParse(d);
+  if (!g.success) return { ok: false, text: "Ungültige Eingabe." };
+  d = g.data;
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
@@ -381,6 +429,8 @@ export async function materialAendernAktion(id: number, d: { titel?: string; the
 }
 
 export async function materialLoeschenAktion(id: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();

@@ -8,6 +8,7 @@ import { lehrerFrage } from "@/lib/db/schema";
 import { FRAGEN_MAX_PRO_TAG, frageBesitzer, fragenAnlegen, fragenHeuteGestellt, fragenZielPruefen } from "@/lib/lehrerfragen";
 import { darfKurs, kursFuerFach } from "@/lib/kurse";
 import { nutzerPflicht } from "@/lib/session";
+import { pruefeFormular, pruefeText, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 
 export type FragenErgebnis = { ok: boolean; text: string };
 
@@ -38,11 +39,16 @@ async function anlegen(fuer: string, rohText: unknown): Promise<FragenErgebnis> 
 
 /** Aus dem Formular auf /fragen (Felder "fuer" und "text"). */
 export async function lehrerFrageAbschicken(_vorher: FragenErgebnis | null, formular: FormData): Promise<FragenErgebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   return anlegen(String(formular.get("fuer") ?? ""), formular.get("text"));
 }
 
 /** Aus dem Tutor-Chat: eine eigene Frage für den Lehrer merken. bereich = "fach/thema/bereich". */
 export async function lehrerFrageAusChat(bereich: string, text: string): Promise<FragenErgebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  bereich = pruefeText(bereich, "bereich");
+  text = pruefeText(text, "text");
   const m = /^([a-z0-9-]+)\/([a-z0-9-]+)\/[a-z0-9-]+$/.exec(bereich);
   return anlegen(m ? `${m[1]}/${m[2]}` : "", text.slice(0, 1000));
 }
@@ -58,6 +64,9 @@ async function darf(id: number) {
 }
 
 export async function lehrerFrageGeklaert(id: number, geklaert: boolean) {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  geklaert = pruefeWahr(geklaert, "geklaert");
   if (!(await darf(id))) return;
   await db
     .update(lehrerFrage)
@@ -68,6 +77,8 @@ export async function lehrerFrageGeklaert(id: number, geklaert: boolean) {
 }
 
 export async function lehrerFrageLoeschen(id: number) {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
   if (!(await darf(id))) return;
   await db.delete(lehrerFrage).where(eq(lehrerFrage.id, id));
   revalidatePath("/fragen");

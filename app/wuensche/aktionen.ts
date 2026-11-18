@@ -12,6 +12,7 @@ import { db } from "@/lib/db";
 import { user, wunsch, wunschStimme } from "@/lib/db/schema";
 import { nutzerPflicht } from "@/lib/session";
 import { WUNSCH_MAX_PRO_TAG, wuenscheHeute, wunschSchema, zielPruefen } from "@/lib/wuensche";
+import { pruefeFormular, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 
 export type WunschErgebnis = { ok: boolean; text: string };
 
@@ -23,6 +24,8 @@ function neuLaden() {
 
 /** Neuer Wunsch aus dem Formular (Felder "text" und "fuer"). */
 export async function wunschAbschicken(_vorher: WunschErgebnis | null, formular: FormData): Promise<WunschErgebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const ich = await nutzerPflicht();
   const geprueft = wunschSchema.safeParse({ text: formular.get("text") ?? "", fuer: formular.get("fuer") ?? "" });
   if (!geprueft.success) return { ok: false, text: geprueft.error.issues[0].message };
@@ -63,6 +66,9 @@ export async function wunschAbschicken(_vorher: WunschErgebnis | null, formular:
 
 /** „Ich auch“ an- oder abschalten (nur bei offenen Wünschen anderer). */
 export async function wunschStimmen(id: number, an: boolean): Promise<void> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  an = pruefeWahr(an, "an");
   const ich = await nutzerPflicht();
   if (!Number.isInteger(id) || id <= 0) return;
   const [w] = await db
@@ -87,6 +93,8 @@ export async function wunschStimmen(id: number, an: boolean): Promise<void> {
 
 /** Eigenen, noch offenen Wunsch zurückziehen. */
 export async function wunschZurueckziehen(id: number): Promise<void> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
   const ich = await nutzerPflicht();
   if (!Number.isInteger(id) || id <= 0) return;
   await db.delete(wunsch).where(and(eq(wunsch.id, id), eq(wunsch.userId, ich.id), eq(wunsch.status, "offen")));

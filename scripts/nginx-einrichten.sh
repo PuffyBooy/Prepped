@@ -131,7 +131,10 @@ echo "nginx neu geladen. http://$DOMAIN zeigt jetzt auf Prepped."
 echo
 read -r -p "HTTPS-Zertifikat jetzt mit certbot holen (empfohlen)? [J/n] " antwort
 if [[ "$antwort" =~ ^[nN]$ ]]; then
-  echo "Übersprungen. Später nachholen mit:  sudo certbot --nginx -d $DOMAIN"
+  echo
+  echo "ACHTUNG: Ohne Zertifikat läuft die Seite NICHT. Prepped leitet jede http-Anfrage auf https um"
+  echo "(Passwörter und Sitzungen gehen nie unverschlüsselt übers Netz), und ohne Zertifikat gibt es kein https."
+  echo "Zertifikat holen und http → https umleiten:  sudo certbot --nginx -d $DOMAIN --redirect"
   exit 0
 fi
 if ! command -v certbot >/dev/null 2>&1; then
@@ -139,7 +142,7 @@ if ! command -v certbot >/dev/null 2>&1; then
   apt-get update
   apt-get install -y certbot python3-certbot-nginx
 fi
-# --redirect: http:// wird automatisch auf https:// umgeleitet
+# --redirect: http:// wird automatisch auf https:// umgeleitet (301 von nginx selbst)
 certbot --nginx -d "$DOMAIN" --redirect
 echo
 echo "Fertig! Prepped läuft unter https://$DOMAIN"

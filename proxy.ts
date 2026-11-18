@@ -8,13 +8,44 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 import { bremse, ipAusHeadern, zuVieleAnfragen } from "@/lib/versuchsbremse";
+import { cspFuer, neuerNonce } from "@/lib/csp";
 
 /** gesetzt, solange der Admin die Seite als andere Person ansieht (app/admin/aktionen.ts) */
 const ANSICHT_COOKIE = "prepped_ansicht";
 
 const OEFFENTLICH = ["/", "/demo", "/demo/rundgang", "/api/besuch", "/api/botschutz", "/login", "/registrieren", "/datenschutz", "/impressum", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen"];
 
+/**
+ * Seiten bekommen eine CSP mit Nonce (lib/csp.ts). Der Nonce steht auch im Anfrage-Header, damit Next.js ihn an
+ * seine eingebetteten Skripte hängt. API-Routen setzen ihre Header selbst (Dateien, Lernseiten, JSON).
+ */
+function weiter(anfrage: NextRequest) {
+  if (anfrage.nextUrl.pathname.startsWith("/api/")) return NextResponse.next();
+  const csp = cspFuer(neuerNonce());
+  const kopf = new Headers(anfrage.headers);
+  kopf.set("content-security-policy", csp);
+  const antwort = NextResponse.next({ request: { headers: kopf } });
+  antwort.headers.set("Content-Security-Policy", csp);
+  return antwort;
+}
+
+/**
+ * Nur HTTPS: Caddy bzw. nginx melden im Header X-Forwarded-Proto, wie die Anfrage ankam. Kam sie über http (z. B. nginx
+ * ohne Zertifikat), wird auf https umgeleitet statt ausgeliefert (308: auch POST bleibt POST). Lokal (localhost,
+ * Entwicklung, Tests) gibt es keinen solchen Header – dort bleibt alles wie es ist.
+ */
+function nurHttps(anfrage: NextRequest): NextResponse | null {
+  if (process.env.NODE_ENV !== "production") return null;
+  const proto = anfrage.headers.get("x-forwarded-proto")?.split(",")[0].trim().toLowerCase();
+  const host = anfrage.headers.get("x-forwarded-host") ?? anfrage.headers.get("host") ?? "";
+  if (proto !== "http" || !host || /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)) return null;
+  const ziel = new URL(anfrage.nextUrl.pathname + anfrage.nextUrl.search, `https://${host.replace(/:80$/, "")}`);
+  return NextResponse.redirect(ziel, 308);
+}
+
 export function proxy(anfrage: NextRequest) {
+  const https = nurHttps(anfrage);
+  if (https) return https;
   const { pathname } = anfrage.nextUrl;
   // Alle API-Routen zusammen pro IP begrenzen (Login/Registrieren begrenzt Better Auth selbst, strenger;
   // teure Routen wie Tutor und KI haben zusätzlich eigene Grenzen pro Person – siehe lib/versuchsbremse.ts)
@@ -23,7 +54,7 @@ export function proxy(anfrage: NextRequest) {
     if (warten) return zuVieleAnfragen(warten, false);
   }
   // Kalender-Abo (/api/kalender/<geheimes Token>.ics) holen Kalender-Apps ohne Login ab
-  if (OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/api/kalender/")) return NextResponse.next();
+  if (OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/api/kalender/")) return weiter(anfrage);
 
   // „Als Nutzer ansehen“ (Admin): nur lesen. Alles, was etwas ändert, wird abgelehnt – außer Ansicht beenden und Abmelden.
   // (Server-Funktionen sperrt zusätzlich lib/session.ts.)
@@ -41,7 +72,7 @@ export function proxy(anfrage: NextRequest) {
     const ziel = new URL("/login", anfrage.url);
     return NextResponse.redirect(ziel);
   }
-  return NextResponse.next();
+  return weiter(anfrage);
 }
 
 export const config = {

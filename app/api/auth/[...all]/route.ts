@@ -1,5 +1,48 @@
-// Alle Login-Anfragen (/api/auth/...) gehen an Better Auth.
+/**
+ * Login-Anfragen aus dem Browser (/api/auth/...) gehen an Better Auth – aber nur die, die die Seite wirklich braucht.
+ *
+ * Better Auth bringt viele HTTP-Endpunkte mit (get-session, list-sessions, list-accounts, admin/list-users,
+ * admin/list-user-sessions …). Einige davon geben den Sitzungs-Token, IP-Adressen und Geräte zurück – damit könnte
+ * ein Skript im Browser die Sitzung übernehmen, obwohl der Cookie httpOnly ist. Alles andere (Sitzung lesen,
+ * Admin-Funktionen, Passwort zurücksetzen …) macht der Server selbst über auth.api, ohne diese Endpunkte.
+ *
+ * Darum: nur diese Pfade sind erreichbar, und aus erfolgreichen Antworten werden token, session und user entfernt –
+ * der Browser bekommt die Sitzung ausschließlich als httpOnly-Cookie und braucht von der Antwort nur „ok/Fehler“.
+ */
 import { toNextJsHandler } from "better-auth/next-js";
 import { auth } from "@/lib/auth";
 
-export const { GET, POST } = toNextJsHandler(auth);
+const ERLAUBT = new Set(["/sign-in/email", "/sign-in/username", "/sign-out", "/change-password"]);
+const ENTFERNEN = new Set(["token", "session", "user"]);
+
+const roh = toNextJsHandler(auth);
+
+function pfad(anfrage: Request) {
+  return new URL(anfrage.url).pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "") || "/";
+}
+
+async function schlank(antwort: Response): Promise<Response> {
+  if (!antwort.ok || !(antwort.headers.get("content-type") ?? "").includes("application/json")) return antwort;
+  let daten: unknown;
+  try {
+    daten = await antwort.clone().json();
+  } catch {
+    return antwort;
+  }
+  const rein = daten && typeof daten === "object" && !Array.isArray(daten)
+    ? Object.fromEntries(Object.entries(daten).filter(([k]) => !ENTFERNEN.has(k)))
+    : {};
+  const kopf = new Headers(antwort.headers); // Set-Cookie bleibt erhalten
+  kopf.delete("content-length");
+  return new Response(JSON.stringify(rein), { status: antwort.status, headers: kopf });
+}
+
+export async function POST(anfrage: Request) {
+  if (!ERLAUBT.has(pfad(anfrage))) return new Response("Nicht gefunden", { status: 404 });
+  return schlank(await roh.POST(anfrage));
+}
+
+export async function GET() {
+  // Der Browser liest über /api/auth nichts – die Sitzung prüft der Server (lib/session.ts).
+  return new Response("Nicht gefunden", { status: 404 });
+}

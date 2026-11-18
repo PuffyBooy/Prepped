@@ -7,3 +7,18 @@ export async function register() {
     taktStarten();
   }
 }
+
+/**
+ * Jeder unbehandelte Fehler beim Anzeigen einer Seite, in einer Server-Funktion oder Route: vollständig ins Server-Log
+ * (docker compose logs app), mit der „digest“-Nummer, die der Nutzer auf der Fehlerseite als Fehler-Nr. sieht.
+ * Der Browser selbst bekommt in Produktion nie Meldung oder Stacktrace – nur diese Nummer.
+ */
+export function onRequestError(
+  fehler: unknown,
+  anfrage: { path: string; method: string },
+  kontext: { routerKind: string; routePath: string; routeType: string },
+) {
+  const digest = (fehler as { digest?: string } | null)?.digest ?? "-";
+  // Pfad ohne Abfrage-Teil: darin könnten Tokens stehen (z. B. Passwort-Links)
+  console.error(`[fehler ${digest}] ${anfrage.method} ${anfrage.path.split("?")[0]} (${kontext.routeType} ${kontext.routePath}):`, fehler);
+}

@@ -2,28 +2,7 @@ import type { NextConfig } from "next";
 
 const produktion = process.env.NODE_ENV === "production";
 
-/**
- * Content-Security-Policy: Die Seite lädt nur Dateien vom eigenen Server (Schriften, KaTeX, Bilder).
- * Nichts von Google, keine fremden Skripte. 'unsafe-inline' ist nötig, weil Next.js und die Lernseiten
- * eingebettete Skripte/Styles verwenden. Im Entwicklungsmodus braucht Next.js zusätzlich eval und WebSocket.
- */
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${produktion ? "" : " 'unsafe-eval'"}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  `connect-src 'self'${produktion ? "" : " ws: wss:"}`,
-  "media-src 'self' blob:",
-  "worker-src 'self' blob:",
-  // YouTube/Vimeo nur in Lernseiten und erst nach einem Klick (siehe components/bloecke)
-  "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com",
-  "frame-ancestors 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  ...(produktion ? ["upgrade-insecure-requests"] : []),
-].join("; ");
+// Content-Security-Policy: pro Anfrage mit Nonce in proxy.ts (lib/csp.ts); Lernseiten in ihrer Route.
 
 const nextConfig: NextConfig = {
   // Wir verwenden das klassische Modell: jede Seite wird bei jedem Aufruf frisch
@@ -37,19 +16,38 @@ const nextConfig: NextConfig = {
     // würde größere Uploads sonst stillschweigend abschneiden (Standard: 10 MB).
     proxyClientMaxBodySize: "30mb",
   },
+  /**
+   * Sicherheits-Header für jede Antwort (README → „Sicherheits-Header“). Die Content-Security-Policy der Seiten kommt
+   * pro Anfrage mit Nonce aus proxy.ts (lib/csp.ts); Dateien und Lernseiten setzen ihre eigene in der Route.
+   */
   async headers() {
     return [
       {
         source: "/:path*",
         headers: [
+          // Browser darf den Dateityp nicht erraten (sonst könnte eine „Textdatei“ als HTML/Skript laufen)
           { key: "X-Content-Type-Options", value: "nosniff" },
+          // fremde Seiten erfahren nicht, von welcher Prepped-Seite jemand kommt
           { key: "Referrer-Policy", value: "same-origin" },
+          // nur auf der eigenen Seite in einem Rahmen anzeigen (Schutz vor Clickjacking; Lernseiten laufen im eigenen iframe)
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // Kamera, Mikrofon, Standort usw. braucht die Seite nicht – auch eingebettete Inhalte dürfen sie nicht anfragen
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
-          { key: "Content-Security-Policy", value: csp },
+          // fremde Fenster bekommen keinen Zugriff auf dieses Fenster (window.opener)
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          // Dateien (Bilder, PDFs, Material) dürfen nur von der eigenen Seite eingebunden werden
+          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+          // keine Cross-Domain-Richtlinien für alte Plugins (Flash, PDF-Reader)
+          { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+          // Browser merkt sich ein Jahr lang: diese Domain nur über HTTPS (nur in Produktion, lokal gibt es kein HTTPS)
           ...(produktion ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }] : []),
         ],
+      },
+      {
+        // API-Antworten (JSON, Kalender, CSV …) sind keine Seiten: nichts laden, nirgends einbetten.
+        // Ausgenommen: Routen, die Dateien oder Lernseiten zum Anzeigen ausliefern – die setzen ihre eigene Regel.
+        source: "/api/:pfad((?!inhalt/|material/|abgaben/datei/|mitschriften/).*)",
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" }],
       },
     ];
   },

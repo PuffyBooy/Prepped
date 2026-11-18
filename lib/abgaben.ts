@@ -417,7 +417,9 @@ export async function meineAbgabeDateien(blattId: number, userId: string) {
 
 /** Datei speichern (Prüfungen auf Typ, Größe und Anzahl macht die Route vorher). */
 export async function abgabeDateiSpeichern(blattId: number, userId: string, datei: File) {
-  const ext = path.extname(datei.name).slice(1).toLowerCase();
+  const ext = /\.([a-z0-9]{1,10})$/i.exec(datei.name)?.[1].toLowerCase() ?? "";
+  if (!DATEI_TYPEN[ext]) throw new Error("Dateityp nicht erlaubt");
+  // eigener, zufälliger Name: nichts vom Original-Namen landet im Pfad
   const intern = `${randomUUID()}.${ext}`;
   await fs.mkdir(abgabenOrdner(), { recursive: true });
   const pfad = path.join(/*turbopackIgnore: true*/ abgabenOrdner(), intern);

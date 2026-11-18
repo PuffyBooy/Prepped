@@ -12,6 +12,7 @@ import { seitenaufruf } from "@/lib/db/schema";
 import { bereichDateiPfad, bereichLesen } from "@/lib/inhalte";
 import { nutzerLesen } from "@/lib/session";
 import { inhaltOptionen } from "@/lib/zugang";
+import { cspLernseite } from "@/lib/csp";
 
 const DATEITYPEN: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -70,7 +71,7 @@ export async function GET(
       "X-Content-Type-Options": "nosniff",
       // darf nur innerhalb unserer eigenen Seite angezeigt werden
       "X-Frame-Options": "SAMEORIGIN",
-      "Content-Security-Policy": "frame-ancestors 'self'",
+      "Content-Security-Policy": cspLernseite(),
     },
   });
 }

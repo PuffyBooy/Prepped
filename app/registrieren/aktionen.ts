@@ -16,6 +16,7 @@ import { EINLADUNG_ROLLEN, type Einladung, einladungAnwenden, type EinladungRoll
 import { klasseZuCode } from "@/lib/klassen";
 import { ipAusHeadern, bremse } from "@/lib/versuchsbremse";
 import { botPruefenFormular } from "@/lib/botschutz";
+import { pruefeFormular } from "@/lib/eingaben";
 
 export type RegistrierenStatus = { fehler?: string; benutzername?: string; email?: string; vorname?: string; nachname?: string };
 
@@ -48,6 +49,8 @@ function gleich(a: string, b: string) {
  * oder – bei einem Einladungslink (Feld "einladung") – die Einladung.
  */
 export async function registrieren(_vorher: RegistrierenStatus, formular: FormData): Promise<RegistrierenStatus> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const h = await headers();
   const benutzernameRoh = String(formular.get("benutzername") ?? "");
   const token = String(formular.get("einladung") ?? "").trim();

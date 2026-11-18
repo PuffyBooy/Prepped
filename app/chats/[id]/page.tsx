@@ -38,7 +38,7 @@ export default async function ChatSeite({ params }: Props) {
         {c.nachrichten.map((n, i) => (
           <div key={i} className={`blase ${n.rolle}`}>
             {n.mitFoto && <span className="leise klein">📷 mit Foto (nicht gespeichert) · </span>}
-            {n.rolle === "assistant" ? <Md text={n.text} /> : n.text}
+            {n.rolle === "assistant" ? <Md text={n.text} kiAntwort /> : n.text}
           </div>
         ))}
       </section>

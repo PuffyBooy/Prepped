@@ -1,7 +1,7 @@
 "use client";
 import Auswahl from "@/components/Auswahl";
 import { useState, useTransition } from "react";
-import { videoLinkLesen } from "@/lib/bloecke";
+import { videoLinkLesen, webLinkLesen } from "@/lib/bloecke";
 import { materialAendernAktion, materialLoeschenAktion } from "./aktionen";
 
 export type MaterialEintrag = {
@@ -45,7 +45,7 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
               {symbol(m)}
             </span>
             <div className="material-text">
-              <a href={m.art === "link" ? m.url : `/api/material/${m.id}`} target="_blank" rel="noopener noreferrer">
+              <a href={m.art === "link" ? (webLinkLesen(m.url)?.url ?? undefined) : `/api/material/${m.id}`} target="_blank" rel="noopener noreferrer nofollow">
                 {m.titel}
               </a>
               <span className="leise klein">

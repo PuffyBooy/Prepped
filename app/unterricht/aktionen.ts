@@ -36,19 +36,22 @@ import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht, type AktuellerNutzer } from "@/lib/session";
 import { wienZuDate } from "@/lib/zeit";
 import { bremse, warteText } from "@/lib/versuchsbremse";
+import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeTexte, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
+import { fehlerText as sichererFehlerText, NutzerFehler } from "@/lib/fehler";
 
 export type Ergebnis = { ok: boolean; text: string; passwoerter?: { name: string; passwort: string }[] };
 
 async function klassePruefen(klasseId: number) {
   const ich = await lehrkraftPflicht();
   if (!Number.isInteger(klasseId) || klasseId <= 0 || !(await darfKlasse(ich, klasseId))) {
-    throw new Error("Diese Klasse gehört nicht zu dir.");
+    throw new NutzerFehler("Diese Klasse gehört nicht zu dir.");
   }
   return ich;
 }
 
+/** Nur Texte von NutzerFehler gehen an den Browser, alles andere ins Server-Log (lib/fehler.ts) */
 function fehlerText(e: unknown) {
-  return e instanceof Error ? e.message : "Unbekannter Fehler";
+  return sichererFehlerText(e, "unterricht");
 }
 
 const klassenSchema = z.object({
@@ -57,6 +60,8 @@ const klassenSchema = z.object({
 });
 
 export async function klasseAnlegenAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const ich = await lehrkraftPflicht();
   const g = klassenSchema.safeParse({ name: formular.get("name"), schuljahr: formular.get("schuljahr") ?? "" });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
@@ -72,6 +77,10 @@ export async function klasseAnlegenAktion(_vorher: Ergebnis | null, formular: Fo
 }
 
 export async function klasseAendernAktion(klasseId: number, name: string, schuljahr: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  klasseId = pruefeZahl(klasseId, "klasseId");
+  name = pruefeText(name, "name");
+  schuljahr = pruefeText(schuljahr, "schuljahr");
   try {
     const ich = await klassePruefen(klasseId);
     const g = klassenSchema.safeParse({ name, schuljahr });
@@ -87,6 +96,8 @@ export async function klasseAendernAktion(klasseId: number, name: string, schulj
 }
 
 export async function klasseLoeschenAktion(klasseId: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  klasseId = pruefeZahl(klasseId, "klasseId");
   let admin = false;
   try {
     const ich = await klassePruefen(klasseId);
@@ -102,6 +113,8 @@ export async function klasseLoeschenAktion(klasseId: number): Promise<Ergebnis> 
 }
 
 export async function codeErneuernAktion(klasseId: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  klasseId = pruefeZahl(klasseId, "klasseId");
   try {
     const ich = await klassePruefen(klasseId);
     await codeErneuern(klasseId);
@@ -118,6 +131,9 @@ export async function codeErneuernAktion(klasseId: number): Promise<Ergebnis> {
  * Ist E-Mail eingerichtet, bekommt jede Person einen Link zum Passwort-Festlegen; sonst zeigen wir Startpasswörter.
  */
 export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  klasseId = pruefeZahl(klasseId, "klasseId");
+  eingabe = pruefeText(eingabe, "eingabe");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   try {
@@ -183,6 +199,9 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
 }
 
 export async function passwortNeuAktion(klasseId: number, userId: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  klasseId = pruefeZahl(klasseId, "klasseId");
+  userId = pruefeText(userId, "userId");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   try {
@@ -208,6 +227,9 @@ export async function passwortNeuAktion(klasseId: number, userId: string): Promi
 }
 
 export async function mitgliedEntfernenAktion(klasseId: number, userId: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  klasseId = pruefeZahl(klasseId, "klasseId");
+  userId = pruefeText(userId, "userId");
   try {
     const ich = await klassePruefen(klasseId);
     if (userId === ich.id) return { ok: false, text: "Dich selbst kannst du nicht entfernen." };
@@ -222,6 +244,9 @@ export async function mitgliedEntfernenAktion(klasseId: number, userId: string):
 }
 
 export async function lehrkraftHinzufuegenAktion(klasseId: number, benutzername: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  klasseId = pruefeZahl(klasseId, "klasseId");
+  benutzername = pruefeText(benutzername, "benutzername");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   try {
@@ -247,12 +272,14 @@ const blattSchema = z.object({
 async function blattPruefen(blattId: number) {
   const ich = await lehrkraftPflicht();
   const blatt = Number.isInteger(blattId) && blattId > 0 ? await blattLesen(blattId) : null;
-  if (!blatt || !(await darfBlatt(ich, blatt))) throw new Error("Dieses Blatt gibt es nicht.");
+  if (!blatt || !(await darfBlatt(ich, blatt))) throw new NutzerFehler("Dieses Blatt gibt es nicht.");
   return { ich, blatt };
 }
 
 /** Blatt anlegen (für einen Kurs oder eine Klasse; ohne blattId) oder ändern. */
 export async function blattSpeichernAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const kursId = Number(formular.get("kursId") || 0);
   const klasseId = Number(formular.get("klasseId") || 0);
   const blattId = Number(formular.get("blattId") || 0);
@@ -303,6 +330,8 @@ export async function blattSpeichernAktion(_vorher: Ergebnis | null, formular: F
 }
 
 export async function blattLoeschenAktion(blattId: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  blattId = pruefeZahl(blattId, "blattId");
   let zurueck = "/unterricht";
   try {
     const { ich, blatt } = await blattPruefen(blattId);
@@ -317,6 +346,11 @@ export async function blattLoeschenAktion(blattId: number): Promise<Ergebnis> {
 }
 
 export async function frageBeantwortetAktion(blattId: number, userId: string, beispiel: string, wert: boolean): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  blattId = pruefeZahl(blattId, "blattId");
+  userId = pruefeText(userId, "userId");
+  beispiel = pruefeText(beispiel, "beispiel");
+  wert = pruefeWahr(wert, "wert");
   try {
     await blattPruefen(blattId);
     await frageBeantwortetSetzen(blattId, userId, beispiel, wert);
@@ -328,6 +362,11 @@ export async function frageBeantwortetAktion(blattId: number, userId: string, be
 }
 
 export async function schuljahrWechselnAktion(klasseId: number, name: string, schuljahr: string, archivieren: boolean): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  klasseId = pruefeZahl(klasseId, "klasseId");
+  name = pruefeText(name, "name");
+  schuljahr = pruefeText(schuljahr, "schuljahr");
+  archivieren = pruefeWahr(archivieren, "archivieren");
   try {
     const ich = await klassePruefen(klasseId);
     const g = klassenSchema.safeParse({ name, schuljahr });
@@ -356,20 +395,32 @@ export async function schuljahrWechselnAktion(klasseId: number, name: string, sc
 
 /** Für das Suchfeld beim Hinzufügen. Lehrkräfte sehen E-Mail-Adressen nur gekürzt. */
 export async function nutzerSuchenAktion(suche: string, art: "schueler" | "lehrkraft", ohne: string[] = []): Promise<NutzerTreffer[]> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  suche = pruefeText(suche, "suche");
+  art = pruefeAuswahl(art, ["schueler", "lehrkraft"] as const, "art");
+  ohne = ohne === undefined ? [] : pruefeTexte(ohne, "ohne");
   const ich = await lehrkraftPflicht();
   if (ich.demo) return [];
-  const treffer = await nutzerSuchen(String(suche ?? ""), art === "lehrkraft" ? "lehrkraft" : "schueler", Array.isArray(ohne) ? ohne.slice(0, 500).map(String) : []);
-  if (ich.rolle === "admin") return treffer;
-  return treffer.map((t) => ({ ...t, email: t.email ? t.email.replace(/^(.{2})[^@]*/, "$1•••") : "" }));
+  // Lehrkräfte: keine E-Mail-Adressen in der Antwort und keine Teil-Suche darin (lib/nutzer-suche.ts)
+  return nutzerSuchen(suche, art, ohne.slice(0, 500), { mitEmail: ich.rolle === "admin" });
 }
 
 /** Neuen Schüler-Account anlegen: Vorname, Nachname, E-Mail */
 export async function schuelerNeuAktion(klasseId: number, d: { vorname: string; nachname: string; email: string }): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  klasseId = pruefeZahl(klasseId, "klasseId");
+  const g = z
+    .object({
+      vorname: z.string().trim().max(60, "Vorname: höchstens 60 Zeichen."),
+      nachname: z.string().trim().max(60, "Nachname: höchstens 60 Zeichen."),
+      email: z.string().trim().max(200).email("Bitte eine gültige E-Mail-Adresse eingeben.").or(z.literal("")),
+    })
+    .safeParse(d);
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
-  const vorname = String(d.vorname ?? "").trim().replace(/\s+/g, "-");
-  const nachname = String(d.nachname ?? "").trim();
-  const email = String(d.email ?? "").trim();
+  const vorname = g.data.vorname.replace(/\s+/g, "-");
+  const { nachname, email } = g.data;
   if (!vorname || !nachname || !email) return { ok: false, text: "Bitte Vorname, Nachname und E-Mail ausfüllen." };
   return schuelerAnlegenAktion(klasseId, `${vorname} ${nachname} ${email}`);
 }
@@ -385,6 +436,10 @@ async function darfKlasseEinladen(ich: AktuellerNutzer, klasseId: number) {
 export type KlassenEinladungErgebnis = Ergebnis & { link?: string; code?: string; qr?: string };
 
 export async function klassenEinladungErstellen(klasseId: number, tage: number, maxNutzungen: number): Promise<KlassenEinladungErgebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  klasseId = pruefeZahl(klasseId, "klasseId");
+  tage = pruefeZahl(tage, "tage");
+  maxNutzungen = pruefeZahl(maxNutzungen, "maxNutzungen");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
@@ -401,6 +456,8 @@ export async function klassenEinladungErstellen(klasseId: number, tage: number, 
 
 /** Link einer Klasse zurückziehen (auch Links von Kolleg:innen derselben Klasse) */
 export async function klassenEinladungZurueckziehen(id: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();

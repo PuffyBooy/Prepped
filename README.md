@@ -765,6 +765,52 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   Der Server prüft vor der Verarbeitung Signatur, Ablauf (20 Min.), Lösung und dass jede Aufgabe nur einmal gilt –
   beim Login schon bevor das Passwort geprüft wird. Dazu ein unsichtbares Feld („Honigtopf“). Schwierigkeit:
   `SCHWIERIGKEIT` in `lib/botschutz.ts`.
+- **Eingaben werden am Server geprüft**, auch wenn das Formular im Browser schon prüft (`lib/eingaben.ts`):
+  - Jede Server-Funktion („use server“) prüft am Anfang Typ und Länge jedes Arguments (`pruefeZahl`, `pruefeText`,
+    `pruefeWahr`, `pruefeAuswahl`, `pruefeFormular` …). Passt etwas nicht – Text statt Zahl, Kommazahl, Objekt, zu lang,
+    Wert nicht in der erlaubten Liste –, wird die Anfrage abgelehnt, bevor irgendetwas passiert.
+  - Das genaue Format (E-Mail, Benutzername, Fach, Datum, Klasse 1–8 …) prüfen danach die zod-Schemas der Funktionen.
+  - Bereinigt werden nur Steuerzeichen (z. B. das Null-Byte). HTML wird nicht entfernt, weil React jede Ausgabe maskiert.
+  - API-Routen: IDs in der Adresse nur aus Ziffern (`idAusText`), Datei-Uploads mit Größe, Dateiart, Dateiname und Titel.
+  - Neue Server-Funktion? Am Anfang die passenden `pruefe…`-Aufrufe einbauen.
+- **Nur nötige Daten an den Browser:**
+  - Seiten geben Client-Komponenten nur ausgewählte Felder (z. B. Lehrkräfte als `{id, name}`), nie ganze
+    Datenbankzeilen; Passwort-Hashes, Tokens, verschlüsselte Werte und Sitzungsdaten kommen in keiner Seite vor.
+    E-Mail-Adressen anderer Personen sieht nur der Admin.
+  - `/api/auth/*` (`app/api/auth/[...all]/route.ts`): Nur die vier Pfade, die der Browser braucht (Anmelden mit
+    E-Mail/Benutzername, Abmelden, Passwort ändern); alle übrigen Better-Auth-Endpunkte (u. a. `get-session`,
+    `list-sessions`, `admin/*`) antworten mit 404. Aus den Antworten werden `token`, `session` und `user` entfernt –
+    die Sitzung gibt es nur als httpOnly-Cookie.
+  - Nutzersuche für Lehrkräfte (`lib/nutzer-suche.ts`): Name, Benutzername, Nummer und Klassen, keine E-Mail-Adresse;
+    nach einer Adresse lässt sich nur als Ganzes suchen.
+  - „Meine Daten herunterladen“ enthält nur eigene Daten, ohne Passwort-Hash und ohne Sitzungs-Tokens.
+- **Datei-Uploads** (Material, Abgaben, Mitschriften, Schularbeitsplan, Tutor-Foto), alles am Server:
+  - Nur Endungen aus einer festen Liste je Upload (`MATERIAL_TYPEN` in `lib/material.ts`, `DATEI_TYPEN` in
+    `lib/abgaben.ts`, `ERLAUBT` in `lib/mitschriften.ts`). Kein HTML, SVG, JavaScript oder Programm.
+  - Zusätzlich wird der **Inhalt** geprüft (`lib/dateipruefung.ts`): Die ersten Bytes müssen zur Endung passen
+    („Magic Bytes“). Eine umbenannte HTML-Seite oder `.exe` wird mit 415 abgelehnt und sofort gelöscht.
+  - Größe: Content-Length vorab und die tatsächlich empfangenen Bytes (Material 30 MB, Videos 200 MB, Abgaben und
+    Mitschriften siehe `DATEI_MAX_MB`/`MAX_GROESSE_MB`), dazu Tageslimits.
+  - Speicherort: `uploads/` (Docker-Volume `/app/uploads`), außerhalb von `public/` und nie direkt von Caddy
+    ausgeliefert. Dateiname ist eine zufällige UUID plus geprüfte Endung, Rechte 600; der Original-Name steht nur
+    in der Datenbank. Kein Teil der App führt diese Dateien aus.
+  - Ausgeliefert nur über Routen mit Login- und Rechteprüfung, mit festem Content-Type aus der Liste (nie dem vom
+    Browser gemeldeten), `X-Content-Type-Options: nosniff`; Material mit `Content-Security-Policy: sandbox`; was der
+    Browser nicht anzeigen soll, kommt als Download.
+- **Schutz vor Cross-Site-Scripting (XSS):**
+  - Nutzertexte (Wünsche, Fragen, Kommentare, Namen, Chats …) zeigt React immer als Text an, nie als HTML.
+    `dangerouslySetInnerHTML` gibt es nur für den QR-Code (SVG aus der Bibliothek `qrcode`, ohne Nutzertext).
+  - Markdown (Lernseiten, Tutor) über `components/bloecke/Md.tsx`: rohes HTML wird nicht ausgeführt, Bilder sind aus,
+    Links nur mit sicheren Protokollen (kein `javascript:`/`data:`). KaTeX läuft ohne `trust`.
+  - Links aus der Datenbank (Link-Bausteine, Link-Material) werden beim Speichern UND beim Anzeigen geprüft: nur http(s).
+    Der Merkzettel aus dem Browser-Speicher zeigt nur Adressen auf dieser Seite.
+  - E-Mails: jeder Wert wird mit `h()` in `lib/mail-vorlagen.ts` maskiert.
+  - Hochgeladene Dateien: nur Dateiarten aus einer festen Liste (kein HTML, kein SVG), `nosniff`; Material zusätzlich
+    mit eigener CSP (`sandbox`).
+  - **Content-Security-Policy mit Nonce** (`lib/csp.ts`, gesetzt in `proxy.ts`): Skripte nur vom eigenen Server oder mit
+    dem Nonce der Anfrage – ein eingeschleustes `<script>` oder `onerror=` liefe also selbst dann nicht, wenn HTML
+    durchrutscht. Ausnahme: die Lernseiten aus dem Ordner `inhalte/` (vom Betreiber, nicht von Nutzern) dürfen
+    eingebettete Skripte für ihre Übungen verwenden.
 - **Rate-Limits** (am Server, `lib/versuchsbremse.ts` → `GRENZEN`; Antwort 429 mit `Retry-After` bzw. ein Hinweis):
   - Login: Better Auth 30 pro 5 Minuten und IP (in der Datenbank), dazu nach 5 Fehlversuchen 15 Minuten Pause pro
     Benutzername. Registrieren 10 pro 15 Minuten und IP. Passwort vergessen 5 pro 15 Minuten und IP und höchstens
@@ -786,6 +832,46 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   - Ohne Anmeldung sieht eine Abfrage dort nichts. Zeitplan, Aufräumen, Erinnerungen, Demo und das Nachschlagen
     des Kalender-Tokens laufen ausdrücklich als System (`alsSystem()`).
   - Neue persönliche Tabelle? In `RLS_TABELLEN` (lib/db/rls.ts) eintragen und in einer Migration Regeln anlegen.
+- **KI und Prompt-Injection** (`lib/ki-sicher.ts`; Tutor, KI-Seitenbau, Stoff hochladen, Schularbeitsplan):
+  - Unsere Anweisungen stehen nur im `system`-Feld. Fragen und hochgeladene Dokumente kommen als Nachricht bzw. in
+    markierten Blöcken (`<lernmaterial>`, `<material>`, `<plan>` …) und gelten laut Systemprompt als Daten, nicht als
+    Anweisungen (`DATEN_REGEL`). Text in diesen Blöcken wird entschärft (`datenText`), damit er den Block nicht mit
+    einem eigenen `</lernmaterial>` beenden kann; Titel in Attributen gehen durch `datenAttribut`.
+  - Tutor: Vom Browser zählt nur die neue Frage. Der frühere Verlauf kommt aus dem gespeicherten, eigenen Gespräch in
+    der Datenbank – erfundene „frühere Antworten“ der KI gehen so nicht an die KI.
+  - Die Antwort der KI gilt als nicht vertrauenswürdig: nie ausgeführt, nie als HTML eingefügt. Tutor-Antworten als
+    Markdown ohne HTML, Links darin nur als Text mit Ziel-Adresse (nicht klickbar). Seiten, Stoff-Pläne und Termine
+    müssen ein festes JSON-Schema (zod) erfüllen; die KI kann keine Links, Videos oder Bilder anlegen. Die Lehrkraft
+    bzw. der Admin sieht alles in einer Vorschau, bevor es übernommen wird.
+- **Nur HTTPS:**
+  - Caddy holt das Zertifikat selbst und leitet http:// auf https:// um. Mit nginx macht das certbot
+    (`scripts/nginx-einrichten.sh`, `--redirect`).
+  - Zusätzlich die App selbst (`proxy.ts`): Meldet der Proxy `X-Forwarded-Proto: http`, antwortet sie mit 308 auf
+    https:// statt die Seite auszuliefern – auch wenn nginx noch kein Zertifikat hat.
+  - `Strict-Transport-Security` (1 Jahr) lässt Browser die Seite danach nur noch über HTTPS öffnen; Cookies sind
+    `Secure`; die CSP enthält `upgrade-insecure-requests`. Die App selbst ist nur über 127.0.0.1 erreichbar.
+  - Die Adresse für Links in E-Mails (Admin → E-Mail) muss mit https:// beginnen.
+- **Sicherheits-Header** (`next.config.ts`, CSP in `lib/csp.ts`):
+  | Header | Wert | Wozu |
+  |---|---|---|
+  | Content-Security-Policy | Seiten: nur eigene Dateien, Skripte nur mit Nonce; API: `default-src 'none'` | Eingeschleuste Skripte laufen nicht; nichts von fremden Servern |
+  | Strict-Transport-Security | `max-age=31536000; includeSubDomains` | Browser verwendet ein Jahr lang nur HTTPS |
+  | X-Frame-Options / `frame-ancestors` | `SAMEORIGIN` / `'self'` | Keine fremde Seite kann Prepped unsichtbar einbetten (Clickjacking) |
+  | X-Content-Type-Options | `nosniff` | Browser errät keine Dateitypen – eine „Textdatei“ läuft nie als Skript |
+  | Referrer-Policy | `same-origin` | Fremde Seiten erfahren nicht, von welcher Prepped-Seite jemand kommt |
+  | Permissions-Policy | Kamera, Mikrofon, Standort … aus | Auch eingebettete Inhalte können diese nicht anfragen |
+  | Cross-Origin-Opener-Policy | `same-origin` | Fremde Fenster bekommen keinen Zugriff auf dieses Fenster |
+  | Cross-Origin-Resource-Policy | `same-origin` | Bilder, PDFs und Material lassen sich nicht auf fremden Seiten einbinden |
+  | X-Permitted-Cross-Domain-Policies | `none` | Keine Freigaben für alte Plugins (Flash, PDF-Reader) |
+- **Fehler im Betrieb** (`lib/fehler.ts`, `instrumentation.ts`, `app/error.tsx`, `app/global-error.tsx`):
+  - Nutzer sehen nur „Das hat nicht geklappt“ mit einer Fehler-Nummer. Meldung, Stacktrace, SQL und Pfade stehen nur
+    im Server-Log (`docker compose logs app | grep "fehler <Nummer>"`).
+  - Meldungen, die für Nutzer gedacht sind („Dieser Kurs gehört nicht zu dir.“), werden als `NutzerFehler` geworfen –
+    nur deren Text geht an den Browser. Neue Fehlermeldung für Nutzer? `throw new NutzerFehler("…")`.
+  - Ausnahme mit Absicht: Funktionstest und Mail-Protokoll im Admin-Bereich zeigen technische Details (nur der Admin).
+- **Produktion:** `NODE_ENV=production` im Image, keine Source-Maps im Browser (`.next/static` enthält keine `.map`),
+  kein `X-Powered-By`. `.git`, `.env`, Quellcode und `uploads/` sind nicht abrufbar: Ausgeliefert wird nur, was
+  Next.js aus `public/` und `.next/static` liefert; `.git` und `.env` kommen gar nicht erst ins Image (`.dockerignore`).
 - **Firewall:** nur 22 (SSH), 80 und 443 sind offen. Die Datenbank ist von außen nicht erreichbar
   (kein Port in `docker-compose.yml` freigegeben). Achtung: Docker umgeht ufw für Ports, die in
   `docker-compose.yml` unter `ports:` stehen. Gib dort also nie weitere Ports frei.

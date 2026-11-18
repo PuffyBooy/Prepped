@@ -8,6 +8,7 @@ import { lesen, schreiben } from "@/lib/einstellungen";
 import { entschluesseln, lesbar, verschluesseln } from "@/lib/geheim";
 import type { MailInhalt } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
+import { NutzerFehler } from "@/lib/fehler";
 
 /**
  * E-Mails verschicken – eingerichtet komplett im Admin-Panel (Admin → System → E-Mail), wie im Campus-Projekt:
@@ -131,7 +132,7 @@ function absenderZeile(k: MailKonfig) {
 /** Mail sofort schicken (Test-Mail). Wirft bei Fehlern mit der Meldung des Mailservers. */
 export async function mailSofort(an: string, m: MailInhalt) {
   const { konfig, passwort } = await mitPasswort();
-  if (!konfig.host || !konfig.absender) throw new Error("Bitte zuerst SMTP-Server und Absender eintragen.");
+  if (!konfig.host || !konfig.absender) throw new NutzerFehler("Bitte zuerst SMTP-Server und Absender eintragen.");
   await transport(konfig, passwort).sendMail({
     from: absenderZeile(konfig),
     to: an,
@@ -282,6 +283,6 @@ export async function adminBenachrichtigen(ereignis: Ereignis, betreff: string, 
 /** Funktionstest: Verbindung und Anmeldung beim Mailserver prüfen, ohne eine Mail zu schicken */
 export async function mailVerbindungTesten() {
   const { konfig, passwort } = await mitPasswort();
-  if (!konfig.host || !konfig.absender) throw new Error("Kein Mailserver eingetragen.");
+  if (!konfig.host || !konfig.absender) throw new NutzerFehler("Kein Mailserver eingetragen.");
   await transport(konfig, passwort).verify();
 }
