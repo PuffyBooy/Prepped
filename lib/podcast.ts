@@ -19,7 +19,8 @@ import { kostenMikro } from "@/lib/ki-bau";
 import { DATEN_REGEL, datenAttribut } from "@/lib/ki-sicher";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
 import type { AktuellerNutzer } from "@/lib/session";
-import { mp3Dauer, sprechen, stimmEinstellungenLesen } from "@/lib/stimme";
+import { mp3HatKopf, mp3Saeubern } from "@/lib/mp3";
+import { sprechen, stimmEinstellungenLesen } from "@/lib/stimme";
 import { kiApiKey, themaMaterialLesen, tutorEinstellungenLesen } from "@/lib/tutor";
 import { inhaltOptionen } from "@/lib/zugang";
 
@@ -142,10 +143,12 @@ export async function podcastBauen(ich: AktuellerNutzer, themaId: string) {
       const stimme = z.sprecher === "A" ? stimmen.stimmeA : stimmen.stimmeB;
       const vorher = zeilen.slice(Math.max(0, i - 2), i).filter((x) => x.sprecher === z.sprecher).map((x) => x.text).join(" ");
       const nachher = zeilen[i + 1]?.sprecher === z.sprecher ? zeilen[i + 1].text : "";
-      const mp3 = await sprechen(z.text, stimme, vorher, nachher);
+      // nur die Audio-Rahmen behalten, Dauer genau zählen (lib/mp3.ts – sonst stimmen Zeit und Kapitel in Safari/Firefox nicht)
+      const { daten, sekunden } = mp3Saeubern(await sprechen(z.text, stimme, vorher, nachher));
+      if (!daten.length) throw new NutzerFehler("ElevenLabs hat für eine Zeile keinen Ton geliefert. Bitte nochmal versuchen.");
       skript.push({ ...z, start: Math.round(zeit * 10) / 10 });
-      teile.push(mp3);
-      zeit += mp3Dauer(mp3.length);
+      teile.push(daten);
+      zeit += sekunden;
     }
     await db.insert(kiNutzung).values({
       userId: ich.id,
@@ -172,6 +175,48 @@ export async function podcastBauen(ich: AktuellerNutzer, themaId: string) {
       .update(podcast)
       .set({ status: alt?.datei ? "fertig" : "fehler", fehler: text, aktualisiertAm: new Date() })
       .where(eq(podcast.themaId, themaId));
+  }
+}
+
+const inArbeit = new Set<number>();
+
+/**
+ * Podcasts, die vor der Säuberung gebaut wurden, haben in der Datei mehrere Kopf-Rahmen (einen pro Zeile). Safari und
+ * Firefox nehmen dann die Länge der ersten Zeile als Gesamtlänge. Einmal beim Anzeigen reparieren: Datei säubern, Dauer
+ * und Startzeiten der Zeilen neu berechnen. Neue Podcasts sind schon sauber – dann passiert hier nichts.
+ */
+export async function podcastReparieren<T extends { id: number; datei: string | null; skript: SkriptZeile[]; dauerSek: number | null }>(p: T): Promise<T> {
+  if (!p.datei || inArbeit.has(p.id)) return p;
+  const pfad = podcastPfad(p.datei);
+  try {
+    const h = await fs.open(pfad, "r");
+    const anfang = Buffer.alloc(4096);
+    const { bytesRead } = await h.read(anfang, 0, anfang.length, 0).finally(() => h.close());
+    if (!mp3HatKopf(anfang.subarray(0, bytesRead))) return p;
+    inArbeit.add(p.id);
+    const { daten, sekunden, teile } = mp3Saeubern(await fs.readFile(pfad));
+    if (!daten.length) return p;
+    // ein Stück pro Zeile: Startzeiten genau neu berechnen
+    let skript = p.skript;
+    if (teile.length === p.skript.length) {
+      let t = 0;
+      skript = p.skript.map((z, i) => {
+        const start = Math.round(t * 10) / 10;
+        t += teile[i];
+        return { ...z, start };
+      });
+    }
+    const datei = `${randomUUID()}.mp3`;
+    await fs.writeFile(podcastPfad(datei), daten, { mode: 0o600 });
+    const dauerSek = Math.round(sekunden);
+    await db.update(podcast).set({ datei, skript, dauerSek, aktualisiertAm: new Date() }).where(eq(podcast.id, p.id));
+    await fs.rm(pfad, { force: true }).catch(() => {});
+    return { ...p, datei, skript, dauerSek };
+  } catch (e) {
+    console.error("[podcast] Reparatur fehlgeschlagen:", e);
+    return p;
+  } finally {
+    inArbeit.delete(p.id);
   }
 }
 

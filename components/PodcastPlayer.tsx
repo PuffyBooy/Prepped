@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { podcastEntfernen, podcastErstellen, podcastStatus } from "@/app/podcast/aktionen";
 
 type Zeile = { kapitel: string; sprecher: "A" | "B"; text: string; start: number };
-type Podcast = { id: number; status: string; titel: string; dauerSek: number | null; skript: Zeile[]; fehler: string | null; datei: boolean };
+/** version: ändert sich mit jeder neuen Datei – damit der Browser nach „Neu erzeugen“ nicht die alte aus dem Zwischenspeicher spielt */
+type Podcast = { id: number; status: string; titel: string; dauerSek: number | null; skript: Zeile[]; fehler: string | null; datei: boolean; version: number };
 
 type Props = {
   themaId: string;
@@ -89,7 +90,10 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen }: { p: Podca
   const audio = useRef<HTMLAudioElement>(null);
   const [spielt, setSpielt] = useState(false);
   const [jetzt, setJetzt] = useState(0);
+  // Länge vom Server (genau aus den MP3-Rahmen gezählt); die Angabe des Browsers nur, wenn keine da ist
   const [dauer, setDauer] = useState(p.dauerSek ?? 0);
+  // Sprung, bevor das Audio geladen ist (iPhone lädt erst beim Abspielen) – wird nach dem Laden nachgeholt
+  const offenerSprung = useRef<number | null>(null);
   const [tempo, setTempo] = useState(1);
   const [mitlesen, setMitlesen] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -99,11 +103,21 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen }: { p: Podca
   const aktuelleZeile = p.skript.reduce((n, z, i) => (z.start <= jetzt + 0.05 ? i : n), 0);
   const aktuellesKapitel = kapitel.reduce((n, k, i) => (k.start <= jetzt + 0.05 ? i : n), 0);
 
-  const springe = (s: number) => {
+  const springe = (s: number, abspielen = false) => {
     const a = audio.current;
     if (!a) return;
-    a.currentTime = Math.max(0, Math.min(s, (a.duration || dauer) - 0.1));
-    setJetzt(a.currentTime);
+    const ende = Math.max(dauer, Number.isFinite(a.duration) ? a.duration : 0);
+    const ziel = Math.max(0, Math.min(s, ende > 0 ? ende - 0.1 : s));
+    setJetzt(ziel);
+    if (a.readyState < 1) {
+      // noch nichts geladen: merken, laden (bzw. gleich abspielen), nach „loadedmetadata“ springen
+      offenerSprung.current = ziel;
+      if (abspielen) a.play().catch(() => {});
+      else a.load();
+      return;
+    }
+    a.currentTime = ziel;
+    if (abspielen && a.paused) a.play().catch(() => {});
   };
 
   // Sperrbildschirm/Kopfhörer: Titel und Knöpfe (Media Session)
@@ -135,15 +149,24 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen }: { p: Podca
     <section className="podcast" aria-label="Podcast">
       <audio
         ref={audio}
-        src={`/api/podcast/${p.id}`}
+        src={`/api/podcast/${p.id}?v=${p.version}`}
         preload="metadata"
         onPlay={() => setSpielt(true)}
         onPause={() => setSpielt(false)}
         onEnded={() => setSpielt(false)}
-        onTimeUpdate={(e) => setJetzt(e.currentTarget.currentTime)}
+        onTimeUpdate={(e) => {
+          // solange ein Sprung aussteht, nicht auf 0 zurückspringen
+          if (offenerSprung.current === null) setJetzt(e.currentTarget.currentTime);
+        }}
         onLoadedMetadata={(e) => {
-          if (Number.isFinite(e.currentTarget.duration)) setDauer(e.currentTarget.duration);
-          e.currentTarget.playbackRate = tempo;
+          const a = e.currentTarget;
+          if (!p.dauerSek && Number.isFinite(a.duration)) setDauer(a.duration);
+          a.defaultPlaybackRate = tempo;
+          a.playbackRate = tempo;
+          if (offenerSprung.current !== null) {
+            a.currentTime = offenerSprung.current;
+            offenerSprung.current = null;
+          }
         }}
       />
       <div className="podcast-kopf">
@@ -180,7 +203,10 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen }: { p: Podca
           onClick={() => {
             const neu = TEMPI[(TEMPI.indexOf(tempo) + 1) % TEMPI.length];
             setTempo(neu);
-            if (audio.current) audio.current.playbackRate = neu;
+            if (audio.current) {
+              audio.current.defaultPlaybackRate = neu;
+              audio.current.playbackRate = neu;
+            }
           }}
           aria-label="Tempo"
         >
@@ -194,7 +220,7 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen }: { p: Podca
         <ol className="podcast-kapitel">
           {kapitel.map((k, i) => (
             <li key={i}>
-              <button type="button" className={i === aktuellesKapitel ? "aktiv" : ""} onClick={() => springe(k.start)}>
+              <button type="button" className={i === aktuellesKapitel ? "aktiv" : ""} onClick={() => springe(k.start, true)}>
                 <span className="mono">{zeit(k.start)}</span> {k.titel}
               </button>
             </li>
@@ -204,7 +230,7 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen }: { p: Podca
       {mitlesen && (
         <div className="podcast-text">
           {p.skript.map((z, i) => (
-            <p key={i} className={i === aktuelleZeile ? "aktiv" : ""} onClick={() => springe(z.start)}>
+            <p key={i} className={i === aktuelleZeile ? "aktiv" : ""} onClick={() => springe(z.start, true)}>
               <b>{z.sprecher === "A" ? stimmen.a : stimmen.b}:</b> {z.text}
             </p>
           ))}
