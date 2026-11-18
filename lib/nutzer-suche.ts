@@ -13,7 +13,12 @@ export type NutzerTreffer = { id: string; name: string; benutzername: string; nu
  * Nutzer suchen (für Lehrkräfte und Admin beim Hinzufügen): nach Vorname, Nachname, Benutzername, E-Mail oder #Nummer.
  * art „schueler“ findet nur Schüler-Accounts, „lehrkraft“ nur Lehrkräfte und Admins. ohne = schon dabei (ausblenden).
  */
-export async function nutzerSuchen(suche: string, art: "schueler" | "lehrkraft", ohne: string[] = []): Promise<NutzerTreffer[]> {
+export async function nutzerSuchen(
+  suche: string,
+  art: "schueler" | "lehrkraft",
+  ohne: string[] = [],
+  { mitEmail = false }: { mitEmail?: boolean } = {},
+): Promise<NutzerTreffer[]> {
   const q = suche.trim().toLowerCase().slice(0, 60);
   if (q.length < 2 && !/^#?\d+$/.test(q)) return [];
   const bedingungen: SQL[] = [];
@@ -25,10 +30,14 @@ export async function nutzerSuchen(suche: string, art: "schueler" | "lehrkraft",
   bedingungen.push(
     and(
       ...woerter.map(
-        (w) => sql`(${user.vorname} ilike ${muster(w)} or ${user.nachname} ilike ${muster(w)} or ${user.username} ilike ${muster(w)} or ${user.email} ilike ${muster(w)})`,
+        (w) => sql`(${user.vorname} ilike ${muster(w)} or ${user.nachname} ilike ${muster(w)} or ${user.username} ilike ${muster(w)}${
+          mitEmail ? sql` or ${user.email} ilike ${muster(w)}` : sql``
+        })`,
       ),
     )!,
   );
+  // Ohne mitEmail (Lehrkräfte) nur die ganze Adresse: Teil-Suchen in E-Mails würden Adressen Stück für Stück verraten
+  if (!mitEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q)) bedingungen.push(sql`lower(${user.email}) = ${q}`);
   const rollen = art === "schueler" ? ["mitglied"] : ["lehrkraft", "admin"];
   const zeilen = await db
     .select({ id: user.id, name: anzeigeNameSql, benutzername: user.username, nummer: user.nummer, email: user.email, rolle: user.role })
@@ -57,7 +66,8 @@ export async function nutzerSuchen(suche: string, art: "schueler" | "lehrkraft",
     ...z,
     benutzername: z.benutzername ?? "",
     rolle: z.rolle ?? "mitglied",
-    email: istPlatzhalterEmail(z.email) ? "" : z.email,
+    // E-Mail-Adresse nur für den Admin; Lehrkräfte sehen Name, Benutzername, Nummer und Klassen
+    email: mitEmail && !istPlatzhalterEmail(z.email) ? z.email : "",
     klassen: kl.filter((k) => k.userId === z.id).map((k) => k.name).sort(),
   }));
 }

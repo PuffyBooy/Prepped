@@ -399,9 +399,8 @@ export async function nutzerSuchenAktion(suche: string, art: "schueler" | "lehrk
   ohne = ohne === undefined ? [] : pruefeTexte(ohne, "ohne");
   const ich = await lehrkraftPflicht();
   if (ich.demo) return [];
-  const treffer = await nutzerSuchen(String(suche ?? ""), art === "lehrkraft" ? "lehrkraft" : "schueler", Array.isArray(ohne) ? ohne.slice(0, 500).map(String) : []);
-  if (ich.rolle === "admin") return treffer;
-  return treffer.map((t) => ({ ...t, email: t.email ? t.email.replace(/^(.{2})[^@]*/, "$1•••") : "" }));
+  // Lehrkräfte: keine E-Mail-Adressen in der Antwort und keine Teil-Suche darin (lib/nutzer-suche.ts)
+  return nutzerSuchen(suche, art, ohne.slice(0, 500), { mitEmail: ich.rolle === "admin" });
 }
 
 /** Neuen Schüler-Account anlegen: Vorname, Nachname, E-Mail */

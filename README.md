@@ -773,6 +773,17 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   - Bereinigt werden nur Steuerzeichen (z. B. das Null-Byte). HTML wird nicht entfernt, weil React jede Ausgabe maskiert.
   - API-Routen: IDs in der Adresse nur aus Ziffern (`idAusText`), Datei-Uploads mit Größe, Dateiart, Dateiname und Titel.
   - Neue Server-Funktion? Am Anfang die passenden `pruefe…`-Aufrufe einbauen.
+- **Nur nötige Daten an den Browser:**
+  - Seiten geben Client-Komponenten nur ausgewählte Felder (z. B. Lehrkräfte als `{id, name}`), nie ganze
+    Datenbankzeilen; Passwort-Hashes, Tokens, verschlüsselte Werte und Sitzungsdaten kommen in keiner Seite vor.
+    E-Mail-Adressen anderer Personen sieht nur der Admin.
+  - `/api/auth/*` (`app/api/auth/[...all]/route.ts`): Nur die vier Pfade, die der Browser braucht (Anmelden mit
+    E-Mail/Benutzername, Abmelden, Passwort ändern); alle übrigen Better-Auth-Endpunkte (u. a. `get-session`,
+    `list-sessions`, `admin/*`) antworten mit 404. Aus den Antworten werden `token`, `session` und `user` entfernt –
+    die Sitzung gibt es nur als httpOnly-Cookie.
+  - Nutzersuche für Lehrkräfte (`lib/nutzer-suche.ts`): Name, Benutzername, Nummer und Klassen, keine E-Mail-Adresse;
+    nach einer Adresse lässt sich nur als Ganzes suchen.
+  - „Meine Daten herunterladen“ enthält nur eigene Daten, ohne Passwort-Hash und ohne Sitzungs-Tokens.
 - **Datei-Uploads** (Material, Abgaben, Mitschriften, Schularbeitsplan, Tutor-Foto), alles am Server:
   - Nur Endungen aus einer festen Liste je Upload (`MATERIAL_TYPEN` in `lib/material.ts`, `DATEI_TYPEN` in
     `lib/abgaben.ts`, `ERLAUBT` in `lib/mitschriften.ts`). Kein HTML, SVG, JavaScript oder Programm.
