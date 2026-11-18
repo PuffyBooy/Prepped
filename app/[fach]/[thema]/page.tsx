@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import MerkStern from "@/components/MerkStern";
 import WunschFormular from "@/components/WunschFormular";
 import PodcastPlayer from "@/components/PodcastPlayer";
-import { podcastLesen } from "@/lib/podcast";
+import { podcastLesen, podcastReparieren } from "@/lib/podcast";
 import { podcastsBereit } from "@/lib/stimme";
 import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { abstandText, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
@@ -35,7 +35,9 @@ export default async function ThemaSeite({ params }: Props) {
 
   const bearbeiten = await darfThemaBearbeiten(nutzer, thema.id);
   // Podcast zum Thema (einmal für alle); beim „Als Nutzer ansehen“ nur anhören
-  const [podcast, bereit] = await Promise.all([podcastLesen(thema.id), podcastsBereit()]);
+  const [podcastRoh, bereit] = await Promise.all([podcastLesen(thema.id), podcastsBereit()]);
+  // ältere Podcasts einmal säubern (Länge/Kapitel in Safari und Firefox), sonst unverändert
+  const podcast = podcastRoh?.datei && podcastRoh.status === "fertig" ? await podcastReparieren(podcastRoh) : podcastRoh;
   const verwalten = (nutzer.rolle === "lehrkraft" || nutzer.rolle === "admin") && !nutzer.demo && !nutzer.ansichtVon;
   // Seiten mit Unterordner (z. B. „Übungen“) gruppiert anzeigen, Seiten ohne Ordner zuerst
   const gruppen: { ordner: string; bereiche: Bereich[] }[] = [];
@@ -83,7 +85,7 @@ export default async function ThemaSeite({ params }: Props) {
       <PodcastPlayer
         themaId={thema.id}
         themaTitel={thema.titel}
-        podcast={podcast ? { id: podcast.id, status: podcast.status, titel: podcast.titel, dauerSek: podcast.dauerSek, skript: podcast.skript, fehler: podcast.fehler, datei: Boolean(podcast.datei) } : null}
+        podcast={podcast ? { id: podcast.id, status: podcast.status, titel: podcast.titel, dauerSek: podcast.dauerSek, skript: podcast.skript, fehler: podcast.fehler, datei: Boolean(podcast.datei), version: podcast.aktualisiertAm.getTime() } : null}
         bereit={bereit && !nutzer.demo && !nutzer.ansichtVon}
         verwalten={verwalten}
         stimmen={{ a: "Lehrerin", b: "Schüler" }}

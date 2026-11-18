@@ -98,7 +98,7 @@ export async function stimmenLaden(probeKey?: string): Promise<Stimme[]> {
 }
 
 /**
- * Ein Stück Text sprechen lassen → MP3 (44,1 kHz, 128 kbit/s, gleichbleibende Bitrate: Dauer = Bytes · 8 / 128000).
+ * Ein Stück Text sprechen lassen → MP3 (44,1 kHz, 128 kbit/s). Vor dem Aneinanderhängen mit lib/mp3.ts säubern.
  * vorher/nachher helfen ElevenLabs, die Betonung über mehrere Stücke gleich zu halten.
  */
 export async function sprechen(text: string, stimme: string, vorher = "", nachher = ""): Promise<Buffer> {
@@ -132,9 +132,4 @@ export async function sprechen(text: string, stimme: string, vorher = "", nachhe
     if (r.status === 402) throw new NutzerFehler("Das ElevenLabs-Guthaben ist aufgebraucht.");
     throw new NutzerFehler(`ElevenLabs antwortet mit ${r.status}. Bitte später nochmal versuchen.`);
   }
-}
-
-/** Sekunden eines MP3 mit 128 kbit/s */
-export function mp3Dauer(bytes: number) {
-  return (bytes * 8) / 128_000;
 }
