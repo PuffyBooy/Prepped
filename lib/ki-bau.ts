@@ -16,6 +16,7 @@ import type { AktuellerNutzer } from "@/lib/session";
 import { freierSlug, seiteAnlegen, seiteLesen, seitenDesThemas, slugAus } from "@/lib/stoff";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
+import { fehlerText, NutzerFehler } from "@/lib/fehler";
 
 /**
  * KI-Seitenbau: Die KI baut aus dem Material einer Lehrkraft eine Lernseite aus Bausteinen (lib/bloecke.ts)
@@ -310,13 +311,13 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
       ausgabeTokens: antwort.usage.output_tokens,
       kostenMikro: kostenMikro(antwort.model, antwort.usage),
     });
-    if (antwort.stop_reason === "refusal") throw new Error("Die KI hat diesen Auftrag abgelehnt. Bitte anders formulieren.");
-    if (antwort.stop_reason === "max_tokens") throw new Error("Die Seite wurde zu lang. Bitte den Auftrag aufteilen (z. B. weniger Material oder nur ein Unterthema).");
+    if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat diesen Auftrag abgelehnt. Bitte anders formulieren.");
+    if (antwort.stop_reason === "max_tokens") throw new NutzerFehler("Die Seite wurde zu lang. Bitte den Auftrag aufteilen (z. B. weniger Material oder nur ein Unterthema).");
     const text = antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     const g = kiSeiteSchema.safeParse(JSON.parse(text));
-    if (!g.success) throw new Error("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
+    if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
     const bloecke = kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? []);
-    if (bloecke.length === 0) throw new Error("Die KI hat keine Bausteine geliefert. Bitte nochmal versuchen.");
+    if (bloecke.length === 0) throw new NutzerFehler("Die KI hat keine Bausteine geliefert. Bitte nochmal versuchen.");
     const ergebnis: KiErgebnis = {
       titel: g.data.titel.trim().slice(0, 200) || vorlage.titel,
       beschreibung: g.data.beschreibung.trim().slice(0, 300),
@@ -342,8 +343,8 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
     }
     await protokollieren("info", "ki", `KI-Seitenbau (${a.art === "neu" ? "neue Seite" : "Änderung"}) in ${a.themaId}: ${modell}`, { id: ich.id, name: ich.benutzername });
   } catch (err) {
-    const text = err instanceof Anthropic.APIError ? `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.` : err instanceof Error ? err.message : "Unbekannter Fehler.";
-    console.error("[ki-bau]", err);
+    // Lehrkraft/Admin sehen nur NutzerFehler-Texte; alles andere steht mit Fehler-Nummer im Server-Log
+    const text = err instanceof Anthropic.APIError ? fehlerText(err, "ki-bau", `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.`) : fehlerText(err, "ki-bau");
     await db.update(kiAuftrag).set({ status: "fehler", fehler: text, fertigAm: new Date() }).where(eq(kiAuftrag.id, id));
     await protokollieren("warnung", "ki", `KI-Seitenbau fehlgeschlagen (${a.themaId}): ${err instanceof Error ? err.message : String(err)}`.slice(0, 900), { id: ich.id, name: ich.benutzername });
   }

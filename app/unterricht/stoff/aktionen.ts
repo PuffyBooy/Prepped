@@ -36,6 +36,7 @@ import {
 } from "@/lib/stoff";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeWahr, pruefeZahl, pruefeZahlen } from "@/lib/eingaben";
+import { fehlerText, NutzerFehler } from "@/lib/fehler";
 
 export type Ergebnis = { ok: boolean; text: string; id?: number };
 
@@ -44,14 +45,14 @@ const THEMA_ID = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/;
 
 async function themaPruefen(themaId: string) {
   const ich = await lehrkraftPflicht();
-  if (!THEMA_ID.test(themaId) || !(await darfThemaBearbeiten(ich, themaId))) throw new Error("Dieses Thema gehört nicht dir.");
+  if (!THEMA_ID.test(themaId) || !(await darfThemaBearbeiten(ich, themaId))) throw new NutzerFehler("Dieses Thema gehört nicht dir.");
   return ich;
 }
 
 async function seitePruefen(seiteId: number) {
   const ich = await lehrkraftPflicht();
   const s = Number.isInteger(seiteId) && seiteId > 0 ? await seiteLesen(seiteId) : null;
-  if (!s || !(await darfThemaBearbeiten(ich, s.themaId))) throw new Error("Diese Seite gehört nicht dir.");
+  if (!s || !(await darfThemaBearbeiten(ich, s.themaId))) throw new NutzerFehler("Diese Seite gehört nicht dir.");
   return { ich, s };
 }
 
@@ -300,7 +301,7 @@ const kiSchema = z.object({
 async function materialIdsPruefen(ich: AktuellerNutzer, ids: number[]) {
   for (const id of ids) {
     const m = await materialLesen(id);
-    if (!m || !darfMaterialVerwalten(ich, m)) throw new Error("Dieses Material gehört nicht dir.");
+    if (!m || !darfMaterialVerwalten(ich, m)) throw new NutzerFehler("Dieses Material gehört nicht dir.");
   }
 }
 
@@ -322,7 +323,7 @@ export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promis
   try {
     await materialIdsPruefen(ich, g.data.materialIds);
   } catch (e) {
-    return { ok: false, text: e instanceof Error ? e.message : "Fehler" };
+    return { ok: false, text: fehlerText(e, "stoff") };
   }
   const id = await auftragStarten(ich, { art: "neu", themaId, ...g.data });
   revalidatePath(`/unterricht/stoff/thema/${themaId}`);
@@ -346,7 +347,7 @@ export async function kiSeiteAendernAktion(seiteId: number, auftrag: string, mat
   try {
     await materialIdsPruefen(ich, materialIds.slice(0, 20));
   } catch (e) {
-    return { ok: false, text: e instanceof Error ? e.message : "Fehler" };
+    return { ok: false, text: fehlerText(e, "stoff") };
   }
   const id = await auftragStarten(ich, { art: "aendern", themaId: s.themaId, seiteId, vorlage: "eigen", auftrag: text, materialIds: materialIds.slice(0, 20) });
   return { ok: true, text: "Die KI arbeitet an der Änderung …", id };

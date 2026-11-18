@@ -1,4 +1,5 @@
 import "server-only";
+import { NutzerFehler } from "@/lib/fehler";
 
 /**
  * Prüfung aller Eingaben in Server-Funktionen („use server“). Der Browser kann jeder Server-Funktion beliebiges JSON
@@ -9,7 +10,7 @@ import "server-only";
  * Bereinigt wird nur, was nirgends hingehört: Steuerzeichen (außer Zeilenumbruch und Tab) – u. a. das Null-Byte, das
  * PostgreSQL ablehnt. HTML wird nicht hier entfernt: React maskiert jede Ausgabe, eigene Bausteine prüft lib/bloecke.ts.
  */
-export class EingabeFehler extends Error {
+export class EingabeFehler extends NutzerFehler {
   constructor(feld: string, grund: string) {
     super(`Ungültige Eingabe (${feld}: ${grund}).`);
     this.name = "EingabeFehler";

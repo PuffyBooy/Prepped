@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { abgabe, abgabeFrage, abgabeKommentar, account, aufgabenblatt, klasse, klassenMitglied, session, user } from "@/lib/db/schema";
 import { lesbaresPasswort, passwortHashen } from "@/lib/passwort";
 import type { AktuellerNutzer } from "@/lib/session";
+import { NutzerFehler } from "@/lib/fehler";
 
 /**
  * Klassen: Lehrkräfte legen Klassen an, Schüler treten mit dem Klassen-Code bei
@@ -138,7 +139,7 @@ export async function klasseAnlegen(nutzer: AktuellerNutzer, name: string, schul
       if (versuch === 4) throw e;
     }
   }
-  throw new Error("Klasse konnte nicht angelegt werden.");
+  throw new NutzerFehler("Klasse konnte nicht angelegt werden.");
 }
 
 /** Klasse ohne Lehrkraft anlegen (Admin) – Name muss vorher auf Doppel geprüft sein */
@@ -151,7 +152,7 @@ export async function klasseOhneLehrkraftAnlegen(name: string, schuljahr: string
       if (versuch === 4) throw e;
     }
   }
-  throw new Error("Klasse konnte nicht angelegt werden.");
+  throw new NutzerFehler("Klasse konnte nicht angelegt werden.");
 }
 
 export async function klasseLesen(klasseId: number) {

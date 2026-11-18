@@ -15,6 +15,7 @@ import { dbThemaAnlegen, dbThemaLesen, dbThemaLoeschen, freierSlug, seiteEinstel
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
 import { DATEN_REGEL } from "@/lib/ki-sicher";
+import { fehlerText, NutzerFehler } from "@/lib/fehler";
 
 /**
  * „Stoff hochladen → mach daraus Stoff“ für den allgemeinen Stoff (Admin):
@@ -90,7 +91,7 @@ async function bauAusfuehren(id: number, ich: AktuellerNutzer) {
     const ids = (Array.isArray(b.materialIds) ? b.materialIds : []).filter((x): x is number => typeof x === "number");
     const hinweise: string[] = [];
     const teile = await materialTeile(ids, hinweise);
-    if (!teile.length) throw new Error(hinweise.join(" ") || "Kein lesbares Material.");
+    if (!teile.length) throw new NutzerFehler(hinweise.join(" ") || "Kein lesbares Material.");
 
     // 1. Plan
     const client = new Anthropic({ apiKey: await kiApiKey(), maxRetries: 2, timeout: 10 * 60_000 });
@@ -131,9 +132,9 @@ async function bauAusfuehren(id: number, ich: AktuellerNutzer) {
       ausgabeTokens: antwort.usage.output_tokens,
       kostenMikro: kostenMikro(antwort.model, antwort.usage),
     });
-    if (antwort.stop_reason === "refusal") throw new Error("Die KI hat das Material abgelehnt.");
+    if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat das Material abgelehnt.");
     const g = planSchema.safeParse(JSON.parse(antwort.content.map((x) => (x.type === "text" ? x.text : "")).join("")));
-    if (!g.success || !g.data.themen.length) throw new Error("Die KI hat keinen brauchbaren Plan geliefert. Bitte nochmal versuchen.");
+    if (!g.success || !g.data.themen.length) throw new NutzerFehler("Die KI hat keinen brauchbaren Plan geliefert. Bitte nochmal versuchen.");
 
     // 2. Themen anlegen (neue als Entwurf, gehören vorerst dem Admin – also für Schüler unsichtbar)
     const vorhanden = new Map(themen.map((t) => [t.slug, t]));
@@ -175,8 +176,8 @@ async function bauAusfuehren(id: number, ich: AktuellerNutzer) {
     await planSpeichern(id, plan, "fertig");
     await protokollieren("info", "ki", `Stoff-Bau #${id} (${b.fach}): ${plan.themen.length} Themen, ${plan.themen.reduce((n, t) => n + t.seiten.length, 0)} Seiten`, { id: ich.id, name: ich.benutzername });
   } catch (err) {
-    const text = err instanceof Anthropic.APIError ? `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.` : err instanceof Error ? err.message : "Unbekannter Fehler.";
-    console.error("[stoff-bau]", err);
+    // Lehrkraft/Admin sehen nur NutzerFehler-Texte; alles andere steht mit Fehler-Nummer im Server-Log
+    const text = err instanceof Anthropic.APIError ? fehlerText(err, "stoff-bau", `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.`) : fehlerText(err, "stoff-bau");
     await db.update(stoffBau).set({ status: "fehler", fehler: text, fertigAm: new Date() }).where(eq(stoffBau.id, id));
     await protokollieren("warnung", "ki", `Stoff-Bau #${id} fehlgeschlagen: ${text}`.slice(0, 900), { id: ich.id, name: ich.benutzername });
   }

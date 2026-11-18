@@ -9,13 +9,14 @@ import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht } from "@/lib/session";
 import { darfThemaBearbeiten } from "@/lib/stoff";
 import { pruefeText, pruefeZahl } from "@/lib/eingaben";
+import { NutzerFehler } from "@/lib/fehler";
 
 export type Ergebnis = { ok: boolean; text: string };
 
 async function pruefen(id: number) {
   const ich = await lehrkraftPflicht();
   const [m] = Number.isInteger(id) && id > 0 ? await db.select().from(mitschrift).where(eq(mitschrift.id, id)) : [];
-  if (!m || !(await darfEinreichung(ich, m))) throw new Error("Diese Einreichung gibt es für dich nicht.");
+  if (!m || !(await darfEinreichung(ich, m))) throw new NutzerFehler("Diese Einreichung gibt es für dich nicht.");
   return { ich, m };
 }
 

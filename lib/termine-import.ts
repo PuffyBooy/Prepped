@@ -12,6 +12,7 @@ import type { AktuellerNutzer } from "@/lib/session";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
+import { NutzerFehler } from "@/lib/fehler";
 
 /**
  * Schularbeitsplan importieren: Foto, PDF, Excel oder Text → KI liest die Termine aus → Vorschau mit Kurs-Vorschlag
@@ -189,10 +190,10 @@ ${DATEN_REGEL}`;
     ausgabeTokens: antwort.usage.output_tokens,
     kostenMikro: kostenMikro(antwort.model, antwort.usage),
   });
-  if (antwort.stop_reason === "refusal") throw new Error("Die KI hat den Plan nicht gelesen. Bitte als Text oder Tabelle versuchen.");
+  if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat den Plan nicht gelesen. Bitte als Text oder Tabelle versuchen.");
   const text = antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("");
   const g = kiSchema.safeParse(JSON.parse(text));
-  if (!g.success) throw new Error("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
+  if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
   return g.data;
 }
 

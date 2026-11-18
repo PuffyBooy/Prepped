@@ -863,6 +863,15 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   | Cross-Origin-Opener-Policy | `same-origin` | Fremde Fenster bekommen keinen Zugriff auf dieses Fenster |
   | Cross-Origin-Resource-Policy | `same-origin` | Bilder, PDFs und Material lassen sich nicht auf fremden Seiten einbinden |
   | X-Permitted-Cross-Domain-Policies | `none` | Keine Freigaben für alte Plugins (Flash, PDF-Reader) |
+- **Fehler im Betrieb** (`lib/fehler.ts`, `instrumentation.ts`, `app/error.tsx`, `app/global-error.tsx`):
+  - Nutzer sehen nur „Das hat nicht geklappt“ mit einer Fehler-Nummer. Meldung, Stacktrace, SQL und Pfade stehen nur
+    im Server-Log (`docker compose logs app | grep "fehler <Nummer>"`).
+  - Meldungen, die für Nutzer gedacht sind („Dieser Kurs gehört nicht zu dir.“), werden als `NutzerFehler` geworfen –
+    nur deren Text geht an den Browser. Neue Fehlermeldung für Nutzer? `throw new NutzerFehler("…")`.
+  - Ausnahme mit Absicht: Funktionstest und Mail-Protokoll im Admin-Bereich zeigen technische Details (nur der Admin).
+- **Produktion:** `NODE_ENV=production` im Image, keine Source-Maps im Browser (`.next/static` enthält keine `.map`),
+  kein `X-Powered-By`. `.git`, `.env`, Quellcode und `uploads/` sind nicht abrufbar: Ausgeliefert wird nur, was
+  Next.js aus `public/` und `.next/static` liefert; `.git` und `.env` kommen gar nicht erst ins Image (`.dockerignore`).
 - **Firewall:** nur 22 (SSH), 80 und 443 sind offen. Die Datenbank ist von außen nicht erreichbar
   (kein Port in `docker-compose.yml` freigegeben). Achtung: Docker umgeht ufw für Ports, die in
   `docker-compose.yml` unter `ports:` stehen. Gib dort also nie weitere Ports frei.

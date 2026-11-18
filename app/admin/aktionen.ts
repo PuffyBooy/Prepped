@@ -54,12 +54,13 @@ import {
 import { erinnerungEinstellungenSpeichern, erinnerungenVerschicken } from "@/lib/erinnerungen";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeTextOderNull, pruefeTexte, pruefeWahr, pruefeWahrOderNull, pruefeZahl, pruefeZahlOderNull } from "@/lib/eingaben";
+import { fehlerText as sichererFehlerText, NutzerFehler } from "@/lib/fehler";
 
 export type Ergebnis = { ok: boolean; text: string; passwort?: string; link?: string };
 
 async function nichtIchSelbst(userId: string) {
   const ich = await adminPflicht();
-  if (ich.id === userId) throw new Error("Das geht nicht mit deinem eigenen Account.");
+  if (ich.id === userId) throw new NutzerFehler("Das geht nicht mit deinem eigenen Account.");
   return ich;
 }
 
@@ -71,8 +72,9 @@ async function nameVon(userId: string) {
 
 const wer = (ich: { id: string; benutzername: string }) => ({ id: ich.id, name: ich.benutzername });
 
+/** Nur Texte von NutzerFehler gehen an den Browser, alles andere ins Server-Log (lib/fehler.ts) */
 function fehlerText(e: unknown) {
-  return e instanceof Error ? e.message : "Unbekannter Fehler";
+  return sichererFehlerText(e, "admin");
 }
 
 export async function nutzerSperren(userId: string): Promise<Ergebnis> {

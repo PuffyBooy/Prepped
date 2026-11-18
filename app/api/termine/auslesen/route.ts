@@ -12,6 +12,7 @@ import { nutzerLesen } from "@/lib/session";
 import { planAuslesen, xlsxZuText, zuordnen } from "@/lib/termine-import";
 import { bremse, zuVieleAnfragen } from "@/lib/versuchsbremse";
 import { FALSCHER_INHALT, fileInhaltPasst } from "@/lib/dateipruefung";
+import { fehlerText } from "@/lib/fehler";
 
 const MAX_MB = 15;
 const antwort = (status: number, daten: object) => Response.json(daten, { status });
@@ -61,8 +62,7 @@ export async function POST(anfrage: Request) {
     await protokollieren("info", "ki", `Schularbeitsplan ausgelesen: ${vorschlaege.length} Termine`, { id: ich.id, name: ich.benutzername });
     return antwort(200, { ok: true, text: "", vorschlaege, hinweis: ki.hinweis });
   } catch (e) {
-    console.error("[termine]", e);
-    const text = e instanceof Anthropic.APIError ? `Fehler der KI (${e.status ?? "?"}). Bitte später nochmal versuchen.` : e instanceof Error ? e.message : "Fehler";
+    const text = e instanceof Anthropic.APIError ? fehlerText(e, "termine", `Fehler der KI (${e.status ?? "?"}). Bitte später nochmal versuchen.`) : fehlerText(e, "termine");
     return antwort(500, { ok: false, text });
   }
 }

@@ -14,6 +14,7 @@ import type { AktuellerNutzer } from "@/lib/session";
 import { seitenMitMaterial } from "@/lib/stoff";
 import { inhaltOptionen } from "@/lib/zugang";
 import { dateiInhaltPasst, FALSCHER_INHALT } from "@/lib/dateipruefung";
+import { NutzerFehler } from "@/lib/fehler";
 
 /**
  * Material der Lehrkräfte: Dateien (PDF, Fotos, Word, PowerPoint, GoodNotes, Text), Videos und Video-Links.
@@ -59,7 +60,7 @@ export function materialPfad(m: { datei: string }) {
   return path.join(/*turbopackIgnore: true*/ MATERIAL_ORDNER, path.basename(m.datei));
 }
 
-export class UploadFehler extends Error {
+export class UploadFehler extends NutzerFehler {
   constructor(
     public status: number,
     text: string,

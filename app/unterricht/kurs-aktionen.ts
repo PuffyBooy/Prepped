@@ -33,15 +33,17 @@ import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht } from "@/lib/session";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { pruefeFormular, pruefeText, pruefeWahr, pruefeZahl, pruefeZahlOderNull, pruefeZahlen } from "@/lib/eingaben";
+import { fehlerText as sichererFehlerText, NutzerFehler } from "@/lib/fehler";
 
 export type Ergebnis = { ok: boolean; text: string; link?: string; code?: string };
 
-const fehlerText = (e: unknown) => (e instanceof Error ? e.message : "Unbekannter Fehler");
+/** Nur Texte von NutzerFehler gehen an den Browser, alles andere ins Server-Log (lib/fehler.ts) */
+const fehlerText = (e: unknown) => sichererFehlerText(e, "kurse");
 const wer = (ich: { id: string; benutzername: string }) => ({ id: ich.id, name: ich.benutzername });
 
 async function kursPruefen(kursId: number) {
   const ich = await lehrkraftPflicht();
-  if (!Number.isInteger(kursId) || kursId <= 0 || !(await darfKurs(ich, kursId))) throw new Error("Dieser Kurs gehört nicht zu dir.");
+  if (!Number.isInteger(kursId) || kursId <= 0 || !(await darfKurs(ich, kursId))) throw new NutzerFehler("Dieser Kurs gehört nicht zu dir.");
   return ich;
 }
 

@@ -37,19 +37,21 @@ import { lehrkraftPflicht, type AktuellerNutzer } from "@/lib/session";
 import { wienZuDate } from "@/lib/zeit";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeTexte, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
+import { fehlerText as sichererFehlerText, NutzerFehler } from "@/lib/fehler";
 
 export type Ergebnis = { ok: boolean; text: string; passwoerter?: { name: string; passwort: string }[] };
 
 async function klassePruefen(klasseId: number) {
   const ich = await lehrkraftPflicht();
   if (!Number.isInteger(klasseId) || klasseId <= 0 || !(await darfKlasse(ich, klasseId))) {
-    throw new Error("Diese Klasse gehört nicht zu dir.");
+    throw new NutzerFehler("Diese Klasse gehört nicht zu dir.");
   }
   return ich;
 }
 
+/** Nur Texte von NutzerFehler gehen an den Browser, alles andere ins Server-Log (lib/fehler.ts) */
 function fehlerText(e: unknown) {
-  return e instanceof Error ? e.message : "Unbekannter Fehler";
+  return sichererFehlerText(e, "unterricht");
 }
 
 const klassenSchema = z.object({
@@ -270,7 +272,7 @@ const blattSchema = z.object({
 async function blattPruefen(blattId: number) {
   const ich = await lehrkraftPflicht();
   const blatt = Number.isInteger(blattId) && blattId > 0 ? await blattLesen(blattId) : null;
-  if (!blatt || !(await darfBlatt(ich, blatt))) throw new Error("Dieses Blatt gibt es nicht.");
+  if (!blatt || !(await darfBlatt(ich, blatt))) throw new NutzerFehler("Dieses Blatt gibt es nicht.");
   return { ich, blatt };
 }
 
