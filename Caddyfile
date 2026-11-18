@@ -8,7 +8,7 @@
 	encode @komprimieren zstd gzip
 
 	header {
-		# Sicherheits-Header (HSTS, CSP …) setzt die App selbst (next.config.ts), hier nur den Server-Namen entfernen
+		# Sicherheits-Header setzt die App selbst (next.config.ts, CSP mit Nonce in proxy.ts), hier nur den Server-Namen entfernen
 		-Server
 	}
 
