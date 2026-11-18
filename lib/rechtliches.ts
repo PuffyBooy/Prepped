@@ -60,4 +60,4 @@ export async function kiAnbieterLesen() {
 }
 
 /** Stand der Datenschutzerklärung – bei Änderungen anpassen, dann sieht man, dass neu zugestimmt werden muss. */
-export const DATENSCHUTZ_STAND = "2026-11-16";
+export const DATENSCHUTZ_STAND = "2026-11-18";
