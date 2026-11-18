@@ -34,6 +34,7 @@ import {
 import { heuteInWien } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
 import { bremse, warteText } from "@/lib/versuchsbremse";
+import { inhaltPasst } from "@/lib/dateipruefung";
 
 const anfrageSchema = z.object({
   // "fach/thema/bereich" – oder "allgemein/<fach>" bzw. "allgemein/alle" für den allgemeinen Tutor (/tutor)
@@ -85,6 +86,11 @@ export async function POST(anfrage: Request) {
 
   const geprueft = anfrageSchema.safeParse(await anfrage.json().catch(() => null));
   if (!geprueft.success) return fehler(400, "Ungültige Anfrage.");
+  // Foto: Inhalt muss zum angegebenen Bildtyp passen (lib/dateipruefung.ts)
+  const foto = geprueft.data.bild;
+  if (foto && !inhaltPasst({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[foto.typ], Buffer.from(foto.daten.slice(0, 8192), "base64"))) {
+    return fehler(400, "Das Foto konnte nicht gelesen werden.");
+  }
 
   const allgemein = geprueft.data.bereich.startsWith("allgemein/");
   const [fachSlug, themaSlug, bereichSlug] = geprueft.data.bereich.split("/");

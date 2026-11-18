@@ -5,6 +5,7 @@
 import { abhakenErlaubt, abgabeDateiSpeichern, blattLesen, darfBlattSehen, DATEI_MAX_MB, DATEI_MAX_PRO_BLATT, DATEI_TYPEN, meineAbgabeDateien } from "@/lib/abgaben";
 import { nutzerLesen } from "@/lib/session";
 import { idAusText } from "@/lib/eingaben";
+import { FALSCHER_INHALT, fileInhaltPasst } from "@/lib/dateipruefung";
 
 const antwort = (status: number, ok: boolean, text: string, id?: number) => Response.json({ ok, text, id }, { status });
 
@@ -22,8 +23,10 @@ export async function POST(anfrage: Request, { params }: { params: Promise<{ bla
   const datei = formular?.get("datei");
   if (!(datei instanceof File) || datei.size === 0) return antwort(400, false, "Bitte eine Datei auswählen.");
   if (datei.size > DATEI_MAX_MB * 1024 * 1024) return antwort(413, false, `Höchstens ${DATEI_MAX_MB} MB pro Datei.`);
-  const ext = datei.name.split(".").pop()?.toLowerCase() ?? "";
+  const ext = /\.([a-z0-9]{1,10})$/i.exec(datei.name)?.[1].toLowerCase() ?? "";
   if (!DATEI_TYPEN[ext]) return antwort(415, false, "Nur Fotos (JPG, PNG, HEIC, WebP) oder PDF.");
+  // Inhalt prüfen, nicht nur die Endung (lib/dateipruefung.ts)
+  if (!(await fileInhaltPasst(ext, datei))) return antwort(415, false, FALSCHER_INHALT);
   if ((await meineAbgabeDateien(blatt.id, ich.id)).length >= DATEI_MAX_PRO_BLATT) return antwort(400, false, `Höchstens ${DATEI_MAX_PRO_BLATT} Dateien pro Blatt.`);
   try {
     const id = await abgabeDateiSpeichern(blatt.id, ich.id, datei);

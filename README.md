@@ -773,6 +773,33 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   - Bereinigt werden nur Steuerzeichen (z. B. das Null-Byte). HTML wird nicht entfernt, weil React jede Ausgabe maskiert.
   - API-Routen: IDs in der Adresse nur aus Ziffern (`idAusText`), Datei-Uploads mit Größe, Dateiart, Dateiname und Titel.
   - Neue Server-Funktion? Am Anfang die passenden `pruefe…`-Aufrufe einbauen.
+- **Datei-Uploads** (Material, Abgaben, Mitschriften, Schularbeitsplan, Tutor-Foto), alles am Server:
+  - Nur Endungen aus einer festen Liste je Upload (`MATERIAL_TYPEN` in `lib/material.ts`, `DATEI_TYPEN` in
+    `lib/abgaben.ts`, `ERLAUBT` in `lib/mitschriften.ts`). Kein HTML, SVG, JavaScript oder Programm.
+  - Zusätzlich wird der **Inhalt** geprüft (`lib/dateipruefung.ts`): Die ersten Bytes müssen zur Endung passen
+    („Magic Bytes“). Eine umbenannte HTML-Seite oder `.exe` wird mit 415 abgelehnt und sofort gelöscht.
+  - Größe: Content-Length vorab und die tatsächlich empfangenen Bytes (Material 30 MB, Videos 200 MB, Abgaben und
+    Mitschriften siehe `DATEI_MAX_MB`/`MAX_GROESSE_MB`), dazu Tageslimits.
+  - Speicherort: `uploads/` (Docker-Volume `/app/uploads`), außerhalb von `public/` und nie direkt von Caddy
+    ausgeliefert. Dateiname ist eine zufällige UUID plus geprüfte Endung, Rechte 600; der Original-Name steht nur
+    in der Datenbank. Kein Teil der App führt diese Dateien aus.
+  - Ausgeliefert nur über Routen mit Login- und Rechteprüfung, mit festem Content-Type aus der Liste (nie dem vom
+    Browser gemeldeten), `X-Content-Type-Options: nosniff`; Material mit `Content-Security-Policy: sandbox`; was der
+    Browser nicht anzeigen soll, kommt als Download.
+- **Schutz vor Cross-Site-Scripting (XSS):**
+  - Nutzertexte (Wünsche, Fragen, Kommentare, Namen, Chats …) zeigt React immer als Text an, nie als HTML.
+    `dangerouslySetInnerHTML` gibt es nur für den QR-Code (SVG aus der Bibliothek `qrcode`, ohne Nutzertext).
+  - Markdown (Lernseiten, Tutor) über `components/bloecke/Md.tsx`: rohes HTML wird nicht ausgeführt, Bilder sind aus,
+    Links nur mit sicheren Protokollen (kein `javascript:`/`data:`). KaTeX läuft ohne `trust`.
+  - Links aus der Datenbank (Link-Bausteine, Link-Material) werden beim Speichern UND beim Anzeigen geprüft: nur http(s).
+    Der Merkzettel aus dem Browser-Speicher zeigt nur Adressen auf dieser Seite.
+  - E-Mails: jeder Wert wird mit `h()` in `lib/mail-vorlagen.ts` maskiert.
+  - Hochgeladene Dateien: nur Dateiarten aus einer festen Liste (kein HTML, kein SVG), `nosniff`; Material zusätzlich
+    mit eigener CSP (`sandbox`).
+  - **Content-Security-Policy mit Nonce** (`lib/csp.ts`, gesetzt in `proxy.ts`): Skripte nur vom eigenen Server oder mit
+    dem Nonce der Anfrage – ein eingeschleustes `<script>` oder `onerror=` liefe also selbst dann nicht, wenn HTML
+    durchrutscht. Ausnahme: die Lernseiten aus dem Ordner `inhalte/` (vom Betreiber, nicht von Nutzern) dürfen
+    eingebettete Skripte für ihre Übungen verwenden.
 - **Rate-Limits** (am Server, `lib/versuchsbremse.ts` → `GRENZEN`; Antwort 429 mit `Retry-After` bzw. ein Hinweis):
   - Login: Better Auth 30 pro 5 Minuten und IP (in der Datenbank), dazu nach 5 Fehlversuchen 15 Minuten Pause pro
     Benutzername. Registrieren 10 pro 15 Minuten und IP. Passwort vergessen 5 pro 15 Minuten und IP und höchstens

@@ -11,6 +11,7 @@ import { protokollieren } from "@/lib/protokoll";
 import { nutzerLesen } from "@/lib/session";
 import { planAuslesen, xlsxZuText, zuordnen } from "@/lib/termine-import";
 import { bremse, zuVieleAnfragen } from "@/lib/versuchsbremse";
+import { FALSCHER_INHALT, fileInhaltPasst } from "@/lib/dateipruefung";
 
 const MAX_MB = 15;
 const antwort = (status: number, daten: object) => Response.json(daten, { status });
@@ -34,6 +35,9 @@ export async function POST(anfrage: Request) {
   if (datei instanceof File && datei.size > 0) {
     if (datei.size > MAX_MB * 1024 * 1024) return antwort(413, { ok: false, text: `Höchstens ${MAX_MB} MB.` });
     const ext = endung(datei.name);
+    if (!["pdf", "jpg", "jpeg", "png", "webp", "xlsx", "csv", "txt"].includes(ext)) return antwort(415, { ok: false, text: "Bitte ein Foto (JPG, PNG), PDF, Excel (.xlsx) oder CSV." });
+    // Inhalt prüfen, nicht nur die Endung (lib/dateipruefung.ts)
+    if (!(await fileInhaltPasst(ext, datei))) return antwort(415, { ok: false, text: FALSCHER_INHALT });
     const daten = Buffer.from(await datei.arrayBuffer());
     if (ext === "pdf") quelle = { art: "pdf", daten };
     else if (ext === "jpg" || ext === "jpeg") quelle = { art: "bild", daten, typ: "image/jpeg" };

@@ -13,6 +13,7 @@ import { endung, sichererName, UPLOAD_ORDNER } from "@/lib/mitschriften";
 import type { AktuellerNutzer } from "@/lib/session";
 import { seitenMitMaterial } from "@/lib/stoff";
 import { inhaltOptionen } from "@/lib/zugang";
+import { dateiInhaltPasst, FALSCHER_INHALT } from "@/lib/dateipruefung";
 
 /**
  * Material der Lehrkräfte: Dateien (PDF, Fotos, Word, PowerPoint, GoodNotes, Text), Videos und Video-Links.
@@ -104,6 +105,11 @@ export async function materialHochladen(
   if (groesse === 0) {
     await fs.rm(ziel, { force: true });
     throw new UploadFehler(400, "Die Datei ist leer.");
+  }
+  // Inhalt prüfen, nicht nur die Endung (lib/dateipruefung.ts) – passt er nicht, wird die Datei sofort gelöscht
+  if (!(await dateiInhaltPasst(ext, ziel).catch(() => false))) {
+    await fs.rm(ziel, { force: true });
+    throw new UploadFehler(415, FALSCHER_INHALT);
   }
   const text = info.ki === "text" ? await textAuslesen(ziel, ext).catch(() => null) : null;
   const name = sichererName(d.dateiname);
