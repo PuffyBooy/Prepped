@@ -54,7 +54,7 @@ export default async function TutorAnsicht({ ich, sp, oben }: { ich: AktuellerNu
     <main className="tutor-seite">
       {oben}
       <aside className="tutor-seite-liste" aria-label="Gespräche">
-        <Link href={fachSlug === "alle" ? "/?neu=1" : `/?neu=1&fach=${fachSlug}`} className="knopf" style={{ justifyContent: "center" }}>
+        <Link href={fachSlug === "alle" ? "/tutor?neu=1" : `/tutor?neu=1&fach=${fachSlug}`} className="knopf" style={{ justifyContent: "center" }}>
           + Neues Gespräch
         </Link>
         <FachWahl key={fachSlug} wert={fachSlug} faecher={faecher.map((f) => ({ slug: f.slug, name: f.name }))} />
@@ -64,7 +64,7 @@ export default async function TutorAnsicht({ ich, sp, oben }: { ich: AktuellerNu
             <div key={g} className="stapel" style={{ gap: 2 }}>
               <span className="menue-titel">{g}</span>
               {liste.map((c) => (
-                <Link key={c.id} href={`/?chat=${c.id}`} className={`tutor-seite-chat${c.id === startChat ? " aktiv" : ""}`}>
+                <Link key={c.id} href={`/tutor?chat=${c.id}`} className={`tutor-seite-chat${c.id === startChat ? " aktiv" : ""}`}>
                   <span>{c.titel}</span>
                   <small>{faecher.find((f) => f.slug === c.bereich.split("/")[1])?.name ?? "Alle Fächer"}</small>
                 </Link>

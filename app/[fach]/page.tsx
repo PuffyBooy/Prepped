@@ -98,7 +98,7 @@ export default async function FachSeite({ params }: Props) {
               </p>
             )}
           </div>
-          <Link href={`/?neu=1&fach=${fach.slug}`} className="knopf">
+          <Link href={`/tutor?neu=1&fach=${fach.slug}`} className="knopf">
             Tutor für {fach.name}
           </Link>
         </div>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Md from "@/components/bloecke/Md";
+import { START_FRAGE } from "@/lib/tutor-start";
 import { chatOeffnen, chatsZumThema } from "@/app/chats/aktionen";
 import { kiEinwilligen } from "@/app/konto/aktionen";
 import { lehrerFrageAusChat } from "@/app/fragen/aktionen";
@@ -103,6 +104,8 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   };
   // Frage, die vor der Zustimmung kam (z. B. „Erklär mir den Fehler“ aus dem Probetest) – wird danach gestellt
   const ausstehendRef = useRef<string | null>(null);
+  // fürs Abschicken der Startseiten-Frage aus einem früheren Effekt heraus
+  const fragenRef = useRef<((text?: string) => Promise<void>) | null>(null);
   const verlaufRef = useRef<HTMLDivElement>(null);
   const eingabeRef = useRef<HTMLTextAreaElement>(null);
   const dateiRef = useRef<HTMLInputElement>(null);
@@ -174,6 +177,19 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   }, [offen]);
 
   useEffect(() => () => abbruchRef.current?.abort(), []);
+
+  // Frage von der Startseite: einmal abschicken (ohne Zustimmung wartet sie, bis zugestimmt ist)
+  useEffect(() => {
+    if (!seite) return;
+    let frage: string | null = null;
+    try {
+      frage = sessionStorage.getItem(START_FRAGE);
+      sessionStorage.removeItem(START_FRAGE);
+    } catch {}
+    if (!frage) return;
+    const t = setTimeout(() => void fragenRef.current?.(frage), 50);
+    return () => clearTimeout(t);
+  }, [seite]);
 
   const fragen = useCallback(
     async (text?: string) => {
@@ -249,7 +265,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         // Tutor-Seite: erst wenn die Antwort fertig ist, das neue Gespräch in Adresse und Liste links zeigen
         if (neuesGespraechAngelegt) {
           zustandRef.current = { ...zustandRef.current, chatId: neueId };
-          window.history.replaceState(null, "", `/?chat=${neueId}`);
+          window.history.replaceState(null, "", `/tutor?chat=${neueId}`);
           router.refresh();
         }
       } catch (err) {
@@ -262,6 +278,9 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
     },
     [bereichId, eingabe, foto, sitzungsSchluessel, seite, router],
   );
+  useEffect(() => {
+    fragenRef.current = fragen;
+  }, [fragen]);
 
   // Fragen aus der Seite im Rahmen (z. B. Probetest: „Erklär mir den Fehler“)
   useEffect(() => {

@@ -47,7 +47,8 @@ function PruefungenListe({ pruefungen }: { pruefungen: NavPruefung[] }) {
   );
 }
 
-export type NavZiel = { href: string; text: string; kurz?: string; symbol: SymbolName; zahl?: number; rest?: boolean };
+/** nurBreit: steht am Handy nicht in der Leiste unten (dort nur vier Plätze), sondern im Blatt „Mehr“ */
+export type NavZiel = { href: string; text: string; kurz?: string; symbol: SymbolName; zahl?: number; rest?: boolean; nurBreit?: boolean };
 
 /** Was es sonst noch gibt (kleines Menü „Mehr“ bzw. am Handy das Blatt „Mehr“) */
 export function mehrLinks(rolle: AktuellerNutzer["rolle"]): NavZiel[] {
@@ -91,23 +92,27 @@ export function adminLinks(): NavZiel[] {
 
 /**
  * Die wichtigsten Ziele.
- * Schüler:     Tutor · Fächer · Abgaben · Prüfungen (+ Glocke)
- * Lehrkräfte:  Tutor · Meine Kurse · Stoff & Material · Postfach (· Admin)
+ * Schüler:     Start · Tutor · Fächer · Abgaben · Prüfungen (+ Glocke)
+ * Lehrkräfte:  Start · Tutor · Meine Kurse · Stoff & Material · Postfach (· Admin)
+ * Am Handy unten nur vier: Prüfungen bzw. Postfach wandern ins Blatt „Mehr“ (stehen ohnehin auf der Startseite).
  */
 export function hauptZiele(rolle: AktuellerNutzer["rolle"], offeneAbgaben: number, postfachNeu = 0) {
-  const ziele: NavZiel[] = [{ href: "/", text: "Tutor", symbol: "tutor" }];
+  const ziele: NavZiel[] = [
+    { href: "/", text: "Start", symbol: "start" },
+    { href: "/tutor", text: "Tutor", symbol: "tutor" },
+  ];
   if (rolle === "mitglied") {
     ziele.push(
       // Fach- und Themenseiten (/mathematik/…) gehören für Schüler zu „Fächer“
       { href: "/faecher", text: "Fächer", symbol: "faecher", rest: true },
       { href: "/abgaben", text: "Abgaben", symbol: "abgaben", zahl: offeneAbgaben },
-      { href: "/pruefungen", text: "Prüfungen", symbol: "pruefungen" },
+      { href: "/pruefungen", text: "Prüfungen", symbol: "pruefungen", nurBreit: true },
     );
   } else {
     ziele.push(
       { href: "/unterricht", text: "Meine Kurse", kurz: "Kurse", symbol: "kurse" },
       { href: "/unterricht/stoff", text: "Stoff & Material", kurz: "Stoff", symbol: "stoff" },
-      { href: "/postfach", text: "Postfach", symbol: "postfach", zahl: postfachNeu },
+      { href: "/postfach", text: "Postfach", symbol: "postfach", zahl: postfachNeu, nurBreit: true },
     );
   }
   if (rolle === "admin") ziele.push({ href: "/admin", text: "Admin", symbol: "einstellungen" });
@@ -193,7 +198,14 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
             <SuchKnopf />
           </span>
 
-          {nutzer.rolle === "mitglied" && <Glocke zahl={postfachNeu} />}
+          {nutzer.rolle === "mitglied" ? (
+            <Glocke zahl={postfachNeu} />
+          ) : (
+            // Lehrkräfte haben das Postfach oben in der Leiste; am Handy steht es im Blatt „Mehr“, darum dort die Glocke
+            <span className="nav-schmal">
+              <Glocke zahl={postfachNeu} />
+            </span>
+          )}
 
           <span className="nav-breit">
             <FarbmodusKnopf start={farbmodus} />
@@ -221,8 +233,8 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
       </header>
       <div className="nav-schmal-block">
         <UntenLeiste
-          ziele={ziele.filter((z) => z.href !== "/admin")}
-          mehr={mehr}
+          ziele={ziele.filter((z) => z.href !== "/admin" && !z.nurBreit)}
+          mehr={[...ziele.filter((z) => z.nurBreit), ...mehr]}
           admin={nutzer.rolle === "admin" ? adminLinks() : []}
           konto={{
             name: [nutzer.vorname, nutzer.nachname].filter(Boolean).join(" ") || nutzer.benutzername,

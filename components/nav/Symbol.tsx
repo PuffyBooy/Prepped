@@ -3,6 +3,7 @@
  * Gleiche Strichstärke wie Suche, Glocke und Konto oben – statt bunter Emojis, die auf jedem Gerät anders aussehen.
  */
 export type SymbolName =
+  | "start"
   | "tutor"
   | "faecher"
   | "abgaben"
@@ -28,6 +29,12 @@ export type SymbolName =
   | "schliessen";
 
 const PFADE: Record<SymbolName, React.ReactNode> = {
+  start: (
+    <>
+      <path d="M3.5 10.5 12 3.5l8.5 7" />
+      <path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9" />
+    </>
+  ),
   tutor: <path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 20l1.3-4.4A8 8 0 1 1 20.5 11.5z" />,
   faecher: (
     <>
