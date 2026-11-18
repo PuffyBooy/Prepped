@@ -42,7 +42,8 @@ async function abfrage(this: Pool, ...args: unknown[]) {
   const c: PoolClient = await (rohConnect as () => Promise<PoolClient>).call(this);
   let kaputt = false;
   try {
-    await c.query(`begin; ${rlsBefehle(k)}`);
+    await c.query("begin");
+    await c.query(rlsBefehle(k));
     const r = await c.query(a as QueryConfig, werte);
     await c.query("commit");
     return r;
@@ -64,7 +65,7 @@ function verbinden(this: Pool, ...args: unknown[]) {
       const r = await (roh as (...x: unknown[]) => Promise<unknown>).apply(this, q);
       if (typeof q[0] !== "function" && /^\s*begin\b/i.test(textVon(q[0] as Abfrage))) {
         const k = await rlsKontext();
-        if (k.art === "nutzer") await (roh as (t: string) => Promise<unknown>).call(this, rlsBefehle(k));
+        if (k.art === "nutzer") await (roh as (q: QueryConfig) => Promise<unknown>).call(this, rlsBefehle(k));
       }
       return r;
     } as typeof c.query;

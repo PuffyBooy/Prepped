@@ -84,9 +84,16 @@ export async function rlsKontext(): Promise<RlsKontext> {
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const ROLLEN = new Set(["admin", "lehrkraft", "mitglied", ""]);
 
-/** SQL, das in einer Transaktion auf die eingeschränkte Rolle wechselt (ohne Parameter, darum streng geprüft). */
-export function rlsBefehle(k: Extract<RlsKontext, { art: "nutzer" }>): string {
+/**
+ * Wechselt in einer Transaktion auf die eingeschränkte Rolle und setzt Person und Rolle – als PARAMETRISIERTE Abfrage
+ * (Werte als $1/$2, nie in den SQL-Text eingesetzt). set_config(…, true) wirkt wie SET LOCAL, auch für „role“.
+ * Die Prüfung der Werte bleibt zusätzlich bestehen.
+ */
+export function rlsBefehle(k: Extract<RlsKontext, { art: "nutzer" }>): { text: string; values: string[] } {
   const id = k.id && ID.test(k.id) ? k.id : "";
-  const rolle = ROLLEN.has(k.rolle) ? k.rolle : "";
-  return `set local role prepped_nutzer; set local app.user_id = '${id}'; set local app.rolle = '${id ? rolle : ""}'`;
+  const rolle = id && ROLLEN.has(k.rolle) ? k.rolle : "";
+  return {
+    text: "select set_config('role', 'prepped_nutzer', true), set_config('app.user_id', $1, true), set_config('app.rolle', $2, true)",
+    values: [id, rolle],
+  };
 }
