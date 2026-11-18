@@ -7,8 +7,11 @@ import { einladungAnwenden, nutzungReservieren } from "@/lib/einladungen";
 import { adminBenachrichtigen } from "@/lib/mail";
 import { protokollieren } from "@/lib/protokoll";
 import { nutzerPflicht } from "@/lib/session";
+import { pruefeText } from "@/lib/eingaben";
 
 export async function einladungAnnehmen(token: string): Promise<{ fehler: string }> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  token = pruefeText(token, "token");
   const demo = await demoGesperrt();
   if (demo) return { fehler: demo };
   const ich = await nutzerPflicht();

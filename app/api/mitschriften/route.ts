@@ -11,6 +11,7 @@ import { adminBenachrichtigen } from "@/lib/mail";
 import { fragenZielPruefen } from "@/lib/lehrerfragen";
 import { endung, ERLAUBT, ERLAUBT_TEXT, hochgeladenHeute, MAX_GROESSE, MAX_GROESSE_MB, MAX_PRO_TAG, mitschriftSpeichern } from "@/lib/mitschriften";
 import { nutzerLesen } from "@/lib/session";
+import { idAusText } from "@/lib/eingaben";
 
 function antwort(status: number, ok: boolean, text: string) {
   return Response.json({ ok, text }, { status });
@@ -34,7 +35,9 @@ export async function POST(anfrage: Request) {
   const ziel = await fragenZielPruefen(String(formular.get("fuer") ?? ""), ich.rolle === "admin");
   if (!ziel) return antwort(400, false, "Dieses Fach oder Thema gibt es nicht.");
   const notiz = String(formular.get("notiz") ?? "").trim().slice(0, 500);
-  const kursId = Number(formular.get("kurs") || 0) || null;
+  const kursFeld = formular.get("kurs");
+  const kursId = kursFeld ? idAusText(kursFeld) : null;
+  if (kursFeld && !kursId) return antwort(400, false, "Diesen Kurs gibt es für dich nicht.");
   if (kursId) {
     const erlaubt = ich.rolle === "mitglied" ? await kursIdsDesSchuelers(ich.id) : (await kurseDerLehrkraft(ich)).map((k) => k.id);
     if (!erlaubt.includes(kursId)) return antwort(400, false, "Diesen Kurs gibt es für dich nicht.");

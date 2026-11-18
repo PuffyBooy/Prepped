@@ -8,10 +8,13 @@ import { beitreten } from "@/lib/klassen";
 import { nutzerPflicht } from "@/lib/session";
 import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
 import { headers } from "next/headers";
+import { pruefeFormular, pruefeText, pruefeTextOderNull, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 
 export type Ergebnis = { ok: boolean; text: string; verspaetet?: boolean };
 
 export async function beitretenAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await nutzerPflicht();
@@ -40,6 +43,10 @@ async function meinBlattPruefen(blattId: number) {
 }
 
 export async function abhakenAktion(blattId: number, beispiel: string, erledigt: boolean): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  blattId = pruefeZahl(blattId, "blattId");
+  beispiel = pruefeText(beispiel, "beispiel");
+  erledigt = pruefeWahr(erledigt, "erledigt");
   try {
     const { ich, blatt } = await meinBlattPruefen(blattId);
     const e = await abgabeSetzen(ich.id, blatt, String(beispiel), Boolean(erledigt));
@@ -50,6 +57,10 @@ export async function abhakenAktion(blattId: number, beispiel: string, erledigt:
 }
 
 export async function frageAktion(blattId: number, beispiel: string, text: string | null): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  blattId = pruefeZahl(blattId, "blattId");
+  beispiel = pruefeText(beispiel, "beispiel");
+  text = pruefeTextOderNull(text, "text");
   try {
     const { ich, blatt } = await meinBlattPruefen(blattId);
     if (text !== null && text.length > MAX_FRAGE) return { ok: false, text: `Höchstens ${MAX_FRAGE} Zeichen.` };
@@ -61,6 +72,9 @@ export async function frageAktion(blattId: number, beispiel: string, text: strin
 }
 
 export async function kommentarAktion(blattId: number, text: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  blattId = pruefeZahl(blattId, "blattId");
+  text = pruefeText(text, "text");
   try {
     const { ich } = await meinBlattPruefen(blattId);
     if (text.length > MAX_KOMMENTAR) return { ok: false, text: `Höchstens ${MAX_KOMMENTAR} Zeichen.` };
@@ -73,6 +87,8 @@ export async function kommentarAktion(blattId: number, text: string): Promise<Er
 
 /** Eigene hochgeladene Datei wieder löschen (solange das Blatt nicht gesperrt ist). */
 export async function abgabeDateiEntfernen(id: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
   const ich = await nutzerPflicht();
   const d = await abgabeDateiLesen(id);
   if (!d || d.userId !== ich.id) return { ok: false, text: "Diese Datei gibt es nicht." };

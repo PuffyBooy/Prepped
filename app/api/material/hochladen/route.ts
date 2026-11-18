@@ -18,6 +18,12 @@ export async function PUT(anfrage: Request) {
   const p = new URL(anfrage.url).searchParams;
   const name = p.get("name") ?? "";
   const themaId = p.get("thema") || null;
+  const titel = p.get("titel") ?? "";
+  // Format am Server prüfen: Dateiname 1–255 Zeichen ohne Pfad/Steuerzeichen, Titel höchstens 200 Zeichen
+   
+  if (!name || name.length > 255 || /[\/\\\u0000-\u001F\u007F]/.test(name)) return antwort(400, false, "Ungültiger Dateiname.");
+   
+  if (titel.length > 200 || /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(titel)) return antwort(400, false, "Ungültiger Titel (höchstens 200 Zeichen).");
   if (themaId && !(/^[a-z0-9-]+\/[a-z0-9-]+$/.test(themaId) && (await darfThemaBearbeiten(ich, themaId)))) {
     return antwort(403, false, "Dieses Thema gehört dir nicht.");
   }
@@ -25,7 +31,7 @@ export async function PUT(anfrage: Request) {
   try {
     const id = await materialHochladen(ich, anfrage.body, {
       dateiname: name,
-      titel: p.get("titel") ?? "",
+      titel,
       themaId,
       urheberrecht: p.get("urheberrecht") === "1",
       laenge: Number(anfrage.headers.get("content-length") ?? 0) || undefined,

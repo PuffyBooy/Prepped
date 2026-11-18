@@ -8,6 +8,7 @@ import { darfEinreichung, einreichungAblehnen, einreichungAnnehmen } from "@/lib
 import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht } from "@/lib/session";
 import { darfThemaBearbeiten } from "@/lib/stoff";
+import { pruefeText, pruefeZahl } from "@/lib/eingaben";
 
 export type Ergebnis = { ok: boolean; text: string };
 
@@ -25,6 +26,10 @@ function neuLaden() {
 }
 
 export async function annehmenAktion(id: number, themaId: string, antwort: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  themaId = pruefeText(themaId, "themaId");
+  antwort = pruefeText(antwort, "antwort");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const { ich, m } = await pruefen(id);
@@ -38,6 +43,9 @@ export async function annehmenAktion(id: number, themaId: string, antwort: strin
 }
 
 export async function ablehnenAktion(id: number, antwort: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  antwort = pruefeText(antwort, "antwort");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const { ich, m } = await pruefen(id);

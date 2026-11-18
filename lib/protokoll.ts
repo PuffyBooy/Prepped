@@ -65,7 +65,7 @@ export type Eintrag = typeof protokoll.$inferSelect;
 export async function protokollLesen({ stufe, bereich, suche, seite = 0 }: { stufe?: string; bereich?: string; suche?: string; seite?: number }) {
   const bed: SQL[] = [];
   if (stufe && (STUFEN as readonly string[]).includes(stufe)) bed.push(eq(protokoll.stufe, stufe));
-  if (bereich && bereich in BEREICHE) bed.push(eq(protokoll.bereich, bereich));
+  if (bereich && Object.hasOwn(BEREICHE, bereich)) bed.push(eq(protokoll.bereich, bereich));
   if (suche?.trim()) {
     const muster = `%${suche.trim().replace(/[%_\\]/g, "")}%`;
     bed.push(sql`(${protokoll.text} ilike ${muster} or ${protokoll.wer} ilike ${muster})`);

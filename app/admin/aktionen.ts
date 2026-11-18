@@ -53,6 +53,7 @@ import {
 } from "@/lib/system";
 import { erinnerungEinstellungenSpeichern, erinnerungenVerschicken } from "@/lib/erinnerungen";
 import { bremse, warteText } from "@/lib/versuchsbremse";
+import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeTextOderNull, pruefeTexte, pruefeWahr, pruefeWahrOderNull, pruefeZahl, pruefeZahlOderNull } from "@/lib/eingaben";
 
 export type Ergebnis = { ok: boolean; text: string; passwort?: string; link?: string };
 
@@ -75,6 +76,8 @@ function fehlerText(e: unknown) {
 }
 
 export async function nutzerSperren(userId: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  userId = pruefeText(userId, "userId");
   try {
     const ich = await nichtIchSelbst(userId);
     const name = await nameVon(userId);
@@ -89,6 +92,8 @@ export async function nutzerSperren(userId: string): Promise<Ergebnis> {
 }
 
 export async function nutzerEntsperren(userId: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  userId = pruefeText(userId, "userId");
   try {
     const ich = await adminPflicht();
     await protokollieren("info", "konten", `${await nameVon(userId)} entsperrt`, wer(ich));
@@ -101,6 +106,8 @@ export async function nutzerEntsperren(userId: string): Promise<Ergebnis> {
 }
 
 export async function nutzerLoeschen(userId: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  userId = pruefeText(userId, "userId");
   try {
     const ich = await nichtIchSelbst(userId);
     await protokollieren("warnung", "konten", `${await nameVon(userId)} gelöscht`, wer(ich));
@@ -115,6 +122,9 @@ export async function nutzerLoeschen(userId: string): Promise<Ergebnis> {
 
 /** Rolle ändern: mitglied (Schüler), lehrkraft (darf Klassen und Abgaben verwalten) oder admin. */
 export async function rolleSetzen(userId: string, rolle: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  userId = pruefeText(userId, "userId");
+  rolle = pruefeText(rolle, "rolle");
   try {
     const ich = await nichtIchSelbst(userId);
     const r = z.enum(["mitglied", "lehrkraft", "admin"]).parse(rolle);
@@ -128,6 +138,8 @@ export async function rolleSetzen(userId: string, rolle: string): Promise<Ergebn
 }
 
 export async function passwortZuruecksetzen(userId: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  userId = pruefeText(userId, "userId");
   try {
     const ich = await adminPflicht();
     const passwort = lesbaresPasswort();
@@ -144,6 +156,8 @@ export async function passwortZuruecksetzen(userId: string): Promise<Ergebnis> {
 
 /** Link zum Passwort-Setzen per Mail schicken (statt selbst ein Passwort weiterzugeben). */
 export async function resetLinkSchicken(userId: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  userId = pruefeText(userId, "userId");
   try {
     const ich = await adminPflicht();
     const warten = bremse("passwortLink", ich.id);
@@ -166,6 +180,8 @@ const codeSchema = z
   .max(64, "Höchstens 64 Zeichen.");
 
 export async function klassenCodeSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const ich = await adminPflicht();
   const geprueft = codeSchema.safeParse(formular.get("klassenCode"));
   if (!geprueft.success) return { ok: false, text: geprueft.error.issues[0].message };
@@ -176,6 +192,8 @@ export async function klassenCodeSpeichern(_vorher: Ergebnis | null, formular: F
 }
 
 export async function tageslimitSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const ich = await adminPflicht();
   const geprueft = z.coerce.number().int().min(0).max(1000).safeParse(formular.get("tageslimit"));
   if (!geprueft.success) return { ok: false, text: "Bitte eine ganze Zahl von 0 bis 1000 eingeben." };
@@ -187,6 +205,8 @@ export async function tageslimitSpeichern(_vorher: Ergebnis | null, formular: Fo
 
 /** Löschfrist der Tutor-Chats; alte Gespräche werden gleich danach gelöscht. */
 export async function chatAufbewahrungSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   await adminPflicht();
   const geprueft = z.coerce.number().int().min(CHAT_AUFBEWAHRUNG_MIN).max(CHAT_AUFBEWAHRUNG_MAX).safeParse(formular.get("chattage"));
   if (!geprueft.success) return { ok: false, text: `Bitte eine ganze Zahl von ${CHAT_AUFBEWAHRUNG_MIN} bis ${CHAT_AUFBEWAHRUNG_MAX} eingeben.` };
@@ -198,6 +218,9 @@ export async function chatAufbewahrungSpeichern(_vorher: Ergebnis | null, formul
 
 /** Eigenes Tutor-Tageslimit für eine Person (null = Klassen-Standard). */
 export async function eigenesLimitSpeichern(userId: string, limit: number | null): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  userId = pruefeText(userId, "userId");
+  limit = pruefeZahlOderNull(limit, "limit");
   await adminPflicht();
   const geprueft = z.number().int().min(0).max(1000).nullable().safeParse(limit);
   if (!geprueft.success) return { ok: false, text: "Bitte eine ganze Zahl von 0 bis 1000 eingeben." };
@@ -208,6 +231,9 @@ export async function eigenesLimitSpeichern(userId: string, limit: number | null
 
 /** Extra-Fragen nur für heute (0 = Bonus von heute zurücknehmen). */
 export async function bonusGeben(userId: string, anzahl: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  userId = pruefeText(userId, "userId");
+  anzahl = pruefeZahl(anzahl, "anzahl");
   await adminPflicht();
   const geprueft = z.number().int().min(0).max(1000).safeParse(anzahl);
   if (!geprueft.success) return { ok: false, text: "Ungültige Anzahl." };
@@ -218,6 +244,9 @@ export async function bonusGeben(userId: string, anzahl: number): Promise<Ergebn
 
 /** Schalter für ein Thema oder einen Bereich. true/false setzt ihn, null löscht ihn (dann gilt wieder die Datei). */
 export async function themaSichtbarSetzen(themaId: string, sichtbar: boolean | null): Promise<void> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  themaId = pruefeText(themaId, "themaId");
+  sichtbar = pruefeWahrOderNull(sichtbar, "sichtbar");
   await adminPflicht();
   // "fach/thema" oder "fach/thema/bereich"
   if (!/^[a-z0-9-]+\/[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(themaId)) return;
@@ -237,6 +266,8 @@ export async function themaSichtbarSetzen(themaId: string, sichtbar: boolean | n
  * Mit Feld "id" wird eine bestehende Prüfung geändert, sonst eine neue angelegt.
  */
 export async function pruefungSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   await adminPflicht();
   const fach = String(formular.get("fach") ?? "");
   const geprueft = pruefungSchema.safeParse({
@@ -292,6 +323,9 @@ function wuenscheNeuLaden() {
 
 /** Wunsch als erledigt markieren, optional mit kurzer Antwort („Ist jetzt bei Übungen drin“). Admin oder Lehrkraft des Kurses. */
 export async function wunschErledigen(id: number, antwort: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  antwort = pruefeText(antwort, "antwort");
   if (!(await wunschPruefen(id))) return { ok: false, text: "Diesen Wunsch kannst du nicht bearbeiten." };
   const text = String(antwort ?? "").trim().slice(0, 300);
   await db.update(wunsch).set({ status: "erledigt", antwort: text, erledigtAm: new Date() }).where(eq(wunsch.id, id));
@@ -300,6 +334,8 @@ export async function wunschErledigen(id: number, antwort: string): Promise<Erge
 }
 
 export async function wunschWiederOeffnen(id: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
   if (!(await wunschPruefen(id))) return { ok: false, text: "Diesen Wunsch kannst du nicht bearbeiten." };
   await db.update(wunsch).set({ status: "offen", erledigtAm: null }).where(eq(wunsch.id, id));
   wuenscheNeuLaden();
@@ -307,6 +343,8 @@ export async function wunschWiederOeffnen(id: number): Promise<Ergebnis> {
 }
 
 export async function wunschLoeschen(id: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
   if (!(await wunschPruefen(id))) return { ok: false, text: "Diesen Wunsch kannst du nicht bearbeiten." };
   await db.delete(wunsch).where(eq(wunsch.id, id));
   wuenscheNeuLaden();
@@ -314,6 +352,8 @@ export async function wunschLoeschen(id: number): Promise<Ergebnis> {
 }
 
 export async function pruefungLoeschen(id: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
   await adminPflicht();
   if (!Number.isInteger(id) || id <= 0) return { ok: false, text: "Ungültige Prüfung." };
   await db.delete(pruefung).where(eq(pruefung.id, id));
@@ -324,6 +364,9 @@ export async function pruefungLoeschen(id: number): Promise<Ergebnis> {
 /* ---------- Anfragen von Schulen ---------- */
 
 export async function anfrageStatusAendern(id: number, status: (typeof ANFRAGE_STATUS)[number]): Promise<void> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  status = pruefeAuswahl(status, ANFRAGE_STATUS, "status");
   await adminPflicht();
   if (!Number.isInteger(id) || !ANFRAGE_STATUS.includes(status)) return;
   await anfrageStatusSetzen(id, status);
@@ -331,6 +374,8 @@ export async function anfrageStatusAendern(id: number, status: (typeof ANFRAGE_S
 }
 
 export async function anfrageEntfernen(id: number): Promise<void> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
   await adminPflicht();
   if (!Number.isInteger(id)) return;
   await anfrageLoeschen(id);
@@ -349,6 +394,8 @@ const rechtlichesSchema = z.object({
 });
 
 export async function rechtlichesSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const ich = await adminPflicht();
   await protokollieren("info", "einstellungen", "Impressum/Datenschutz-Angaben geändert", wer(ich));
   const geprueft = rechtlichesSchema.safeParse({
@@ -390,6 +437,8 @@ const einladungSchema = z.object({
 export type EinladungErgebnis = { ok: boolean; text: string; link?: string; code?: string };
 
 export async function einladungErstellen(_vorher: EinladungErgebnis | null, formular: FormData): Promise<EinladungErgebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const ich = await adminPflicht();
   const g = einladungSchema.safeParse({
     rolle: formular.get("rolle"),
@@ -409,6 +458,8 @@ export async function einladungErstellen(_vorher: EinladungErgebnis | null, form
 }
 
 export async function einladungWiderrufenAktion(id: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
   const ich = await adminPflicht();
   await einladungWiderrufen(id);
   await protokollieren("info", "einladungen", `Einladung #${id} widerrufen`, wer(ich));
@@ -417,6 +468,8 @@ export async function einladungWiderrufenAktion(id: number): Promise<Ergebnis> {
 }
 
 export async function einladungLoeschenAktion(id: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
   const ich = await adminPflicht();
   await einladungLoeschen(id);
   await protokollieren("info", "einladungen", `Einladung #${id} gelöscht`, wer(ich));
@@ -440,6 +493,8 @@ const mailZugangSchema = z.object({
 
 /** SMTP-Zugang, Absender und Adresse der Seite (alles im Admin, nichts in der .env). Leeres Passwortfeld = unverändert. */
 export async function mailZugangSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const ich = await adminPflicht();
   const g = mailZugangSchema.safeParse({
     aktiv: formular.get("aktiv") === "ja",
@@ -463,6 +518,8 @@ export async function mailZugangSpeichern(_vorher: Ergebnis | null, formular: Fo
 }
 
 export async function mailEinstellungenSpeichernAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const ich = await adminPflicht();
   const empf = String(formular.get("empfaenger") ?? "").trim();
   if (empf && !z.string().email().safeParse(empf).success) return { ok: false, text: "Die E-Mail-Adresse stimmt nicht." };
@@ -475,6 +532,8 @@ export async function mailEinstellungenSpeichernAktion(_vorher: Ergebnis | null,
 
 /** Test-Mail sofort (ohne Warteschlange), damit man die Fehlermeldung des Mailservers gleich sieht. */
 export async function testMailSenden(an: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  an = pruefeText(an, "an");
   const ich = await adminPflicht();
   const ziel = an.trim();
   if (!z.string().email().safeParse(ziel).success) return { ok: false, text: "Bitte eine gültige E-Mail-Adresse für die Test-Mail angeben." };
@@ -489,6 +548,8 @@ export async function testMailSenden(an: string): Promise<Ergebnis> {
 }
 
 export async function mailErneutAktion(id: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
   await adminPflicht();
   await mailErneut(id);
   revalidatePath("/admin", "layout");
@@ -511,6 +572,8 @@ const kiSchema = z.object({
 
 /** KI-Zugang und Tutor-Modell (API-Key verschlüsselt in der Datenbank; leeres Feld = bleibt). */
 export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   const ich = await adminPflicht();
   const g = kiSchema.safeParse({
     modell: formular.get("modell"),
@@ -555,6 +618,9 @@ export async function kiTesten(): Promise<Ergebnis> {
 /* ---------- Stoff: wem gehört welches Thema ---------- */
 
 export async function stoffBesitzerSetzen(themaIds: string[], besitzerId: string | null): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  themaIds = pruefeTexte(themaIds, "themaIds");
+  besitzerId = pruefeTextOderNull(besitzerId, "besitzerId");
   const ich = await adminPflicht();
   const ids = themaIds.filter((t) => /^[a-z0-9-]+\/[a-z0-9-]+$/.test(t));
   if (besitzerId) {
@@ -569,6 +635,9 @@ export async function stoffBesitzerSetzen(themaIds: string[], besitzerId: string
 }
 
 export async function stoffFuerAlleSetzen(themaId: string, fuerAlle: boolean): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  themaId = pruefeText(themaId, "themaId");
+  fuerAlle = pruefeWahr(fuerAlle, "fuerAlle");
   const ich = await adminPflicht();
   if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(themaId)) return { ok: false, text: "Unbekannter Stoff." };
   await themaInfoSetzen(themaId, { fuerAlle });
@@ -583,6 +652,9 @@ export async function stoffFuerAlleSetzen(themaId: string, fuerAlle: boolean): P
 const stufeWert = gueltigeStufe;
 
 export async function klasseStufeAendern(klasseId: number, stufe: number | null): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  klasseId = pruefeZahl(klasseId, "klasseId");
+  stufe = pruefeZahlOderNull(stufe, "stufe");
   const ich = await adminPflicht();
   const s = stufeWert(stufe);
   if (s === undefined) return { ok: false, text: "Bitte 1. bis 8. Klasse wählen." };
@@ -596,6 +668,9 @@ export async function klasseStufeAendern(klasseId: number, stufe: number | null)
 
 /** Stufe (und „wofür“) für allgemeinen Stoff – auch für ein ganzes Fach auf einmal */
 export async function stoffStufeSetzen(themaIds: string[], stufe: number | null): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  themaIds = pruefeTexte(themaIds, "themaIds");
+  stufe = pruefeZahlOderNull(stufe, "stufe");
   const ich = await adminPflicht();
   const s = stufeWert(stufe);
   if (s === undefined) return { ok: false, text: "Bitte 1. bis 8. Klasse wählen." };
@@ -609,6 +684,10 @@ export async function stoffStufeSetzen(themaIds: string[], stufe: number | null)
 /* ---------- Vorschläge von Lehrkräften ---------- */
 
 export async function vorschlagEntscheiden(id: number, annehmen: boolean, antwort: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  annehmen = pruefeWahr(annehmen, "annehmen");
+  antwort = pruefeText(antwort, "antwort");
   const ich = await adminPflicht();
   const r = annehmen ? await vorschlagAnnehmen(ich, id, antwort) : await vorschlagAblehnen(id, antwort);
   if (!r.ok) return r;
@@ -620,6 +699,8 @@ export async function vorschlagEntscheiden(id: number, annehmen: boolean, antwor
 /* ---------- Neues Fach (allgemein, ohne Thema) ---------- */
 
 export async function fachNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(f);
   const ich = await adminPflicht();
   const name = String(f.get("name") ?? "").trim();
   if (name.length < 2 || name.length > 40) return { ok: false, text: "Bitte einen Namen eingeben (2 bis 40 Zeichen)." };
@@ -638,6 +719,8 @@ export async function fachNeuAktion(_v: Ergebnis | null, f: FormData): Promise<E
 
 /** Neues Thema als allgemeiner Stoff (gehört niemandem), gleich mit Klasse */
 export async function themaNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(f);
   const ich = await adminPflicht();
   const fach = String(f.get("fach") ?? "");
   const titel = String(f.get("titel") ?? "").trim();
@@ -657,6 +740,8 @@ export async function themaNeuAktion(_v: Ergebnis | null, f: FormData): Promise<
 
 /** Neue Klasse – der Admin wird dabei nicht selbst Lehrkraft der Klasse */
 export async function klasseNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(f);
   const ich = await adminPflicht();
   const name = String(f.get("name") ?? "").trim();
   const schuljahr = String(f.get("schuljahr") ?? "").trim().slice(0, 20);
@@ -673,6 +758,8 @@ export async function klasseNeuAktion(_v: Ergebnis | null, f: FormData): Promise
 
 /** Neuer Kurs: Fach + Klasse + Lehrkraft (oder ohne) */
 export async function kursNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(f);
   const ich = await adminPflicht();
   const fach = String(f.get("fach") ?? "");
   const klasseId = Number(f.get("klasse")) || 0;
@@ -726,6 +813,9 @@ export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
 }
 
 export async function stoffBauEntscheiden(id: number, uebernehmen: boolean): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  uebernehmen = pruefeWahr(uebernehmen, "uebernehmen");
   const ich = await adminPflicht();
   const r = uebernehmen ? await stoffBauUebernehmen(ich, id) : await stoffBauVerwerfen(ich, id);
   revalidatePath("/", "layout");
@@ -735,6 +825,8 @@ export async function stoffBauEntscheiden(id: number, uebernehmen: boolean): Pro
 /* ---------- Erinnerungen ---------- */
 
 export async function erinnerungenSpeichernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(f);
   const ich = await adminPflicht();
   const e = { pruefung: f.get("pruefung") === "ja", abgabe: f.get("abgabe") === "ja", lehrkraft: f.get("lehrkraft") === "ja", mitteilung: f.get("mitteilung") === "ja" };
   await erinnerungEinstellungenSpeichern(e);
@@ -759,6 +851,8 @@ export async function erinnerungenJetztAktion(): Promise<Ergebnis> {
 /* ---------- Als Nutzer ansehen (nur lesen) ---------- */
 
 export async function alsNutzerAnsehen(userId: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  userId = pruefeText(userId, "userId");
   const ich = await adminPflicht();
   const [u] = await db.select({ name: user.username, rolle: user.role }).from(user).where(eq(user.id, userId));
   if (!u) return { ok: false, text: "Diese Person gibt es nicht." };
@@ -777,6 +871,8 @@ export async function alsNutzerAnsehen(userId: string): Promise<Ergebnis> {
 /* ---------- Banner für alle ---------- */
 
 export async function bannerSpeichernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(f);
   const ich = await adminPflicht();
   const text = String(f.get("text") ?? "").trim().slice(0, 300);
   const art = f.get("art") === "warnung" ? "warnung" : "info";
@@ -814,6 +910,8 @@ export async function backupAnfordernAktion(): Promise<Ergebnis> {
 
 /** Bestätigungs-Mail für eine Person nochmal schicken */
 export async function bestaetigungSchicken(userId: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  userId = pruefeText(userId, "userId");
   const ich = await adminPflicht();
   const [u] = await db.select({ email: user.email, name: user.username }).from(user).where(eq(user.id, userId));
   if (!u || istPlatzhalterEmail(u.email)) return { ok: false, text: "Diese Person hat keine E-Mail-Adresse." };
@@ -825,6 +923,8 @@ export async function bestaetigungSchicken(userId: string): Promise<Ergebnis> {
 
 /** E-Mail-Adresse von Hand als bestätigt markieren (z. B. wenn die Lehrkraft die Adresse kennt) */
 export async function emailAlsBestaetigt(userId: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  userId = pruefeText(userId, "userId");
   const ich = await adminPflicht();
   const [u] = await db.update(user).set({ emailVerified: true }).where(eq(user.id, userId)).returning({ name: user.username });
   if (!u) return { ok: false, text: "Diese Person gibt es nicht." };
@@ -860,6 +960,8 @@ const zielSchema = z.object({
 });
 
 export async function backupZielSpeichernAktion(_v: Ergebnis | null, fd: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(fd);
   const ich = await adminPflicht();
   const p = zielSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) return { ok: false, text: p.error.issues[0].message };
@@ -879,6 +981,8 @@ export async function backupZielSpeichernAktion(_v: Ergebnis | null, fd: FormDat
 }
 
 export async function backupZielTestAktion(neuKennenlernen: boolean): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  neuKennenlernen = pruefeWahr(neuKennenlernen, "neuKennenlernen");
   const ich = await adminPflicht();
   const z = await backupZielLesen();
   if (!z.aktiv) return { ok: false, text: "Erst einschalten und speichern." };

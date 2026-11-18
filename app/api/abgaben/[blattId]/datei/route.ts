@@ -4,6 +4,7 @@
  */
 import { abhakenErlaubt, abgabeDateiSpeichern, blattLesen, darfBlattSehen, DATEI_MAX_MB, DATEI_MAX_PRO_BLATT, DATEI_TYPEN, meineAbgabeDateien } from "@/lib/abgaben";
 import { nutzerLesen } from "@/lib/session";
+import { idAusText } from "@/lib/eingaben";
 
 const antwort = (status: number, ok: boolean, text: string, id?: number) => Response.json({ ok, text, id }, { status });
 
@@ -11,8 +12,8 @@ export async function POST(anfrage: Request, { params }: { params: Promise<{ bla
   const ich = await nutzerLesen();
   if (!ich) return antwort(401, false, "Bitte melde dich an.");
   if (ich.demo) return antwort(403, false, "In der Demo geht das nicht – an eurer Schule schon.");
-  const blattId = Number.parseInt((await params).blattId, 10);
-  const blatt = Number.isInteger(blattId) && blattId > 0 ? await blattLesen(blattId) : null;
+  const blattId = idAusText((await params).blattId);
+  const blatt = blattId ? await blattLesen(blattId) : null;
   if (!blatt || !(await darfBlattSehen(ich.id, blatt))) return antwort(404, false, "Dieses Blatt gibt es für dich nicht.");
   if (!blatt.dateiAbgabe) return antwort(400, false, "Bei diesem Blatt gibt es keine Datei-Abgabe.");
   if (!abhakenErlaubt(blatt)) return antwort(400, false, "Die Frist ist vorbei, das Blatt ist gesperrt.");

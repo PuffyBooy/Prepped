@@ -765,6 +765,14 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   Der Server prüft vor der Verarbeitung Signatur, Ablauf (20 Min.), Lösung und dass jede Aufgabe nur einmal gilt –
   beim Login schon bevor das Passwort geprüft wird. Dazu ein unsichtbares Feld („Honigtopf“). Schwierigkeit:
   `SCHWIERIGKEIT` in `lib/botschutz.ts`.
+- **Eingaben werden am Server geprüft**, auch wenn das Formular im Browser schon prüft (`lib/eingaben.ts`):
+  - Jede Server-Funktion („use server“) prüft am Anfang Typ und Länge jedes Arguments (`pruefeZahl`, `pruefeText`,
+    `pruefeWahr`, `pruefeAuswahl`, `pruefeFormular` …). Passt etwas nicht – Text statt Zahl, Kommazahl, Objekt, zu lang,
+    Wert nicht in der erlaubten Liste –, wird die Anfrage abgelehnt, bevor irgendetwas passiert.
+  - Das genaue Format (E-Mail, Benutzername, Fach, Datum, Klasse 1–8 …) prüfen danach die zod-Schemas der Funktionen.
+  - Bereinigt werden nur Steuerzeichen (z. B. das Null-Byte). HTML wird nicht entfernt, weil React jede Ausgabe maskiert.
+  - API-Routen: IDs in der Adresse nur aus Ziffern (`idAusText`), Datei-Uploads mit Größe, Dateiart, Dateiname und Titel.
+  - Neue Server-Funktion? Am Anfang die passenden `pruefe…`-Aufrufe einbauen.
 - **Rate-Limits** (am Server, `lib/versuchsbremse.ts` → `GRENZEN`; Antwort 429 mit `Retry-After` bzw. ein Hinweis):
   - Login: Better Auth 30 pro 5 Minuten und IP (in der Datenbank), dazu nach 5 Fehlversuchen 15 Minuten Pause pro
     Benutzername. Registrieren 10 pro 15 Minuten und IP. Passwort vergessen 5 pro 15 Minuten und IP und höchstens

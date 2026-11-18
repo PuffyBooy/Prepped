@@ -6,11 +6,14 @@ import { mailBauen } from "@/lib/mail-vorlagen";
 import { anfrageSchema, anfrageSpeichern } from "@/lib/anfragen";
 import { bremse, ipAusHeadern } from "@/lib/versuchsbremse";
 import { botPruefenFormular } from "@/lib/botschutz";
+import { pruefeFormular } from "@/lib/eingaben";
 
 export type AnfrageErgebnis = { ok: boolean; text: string } | null;
 
 /** Formular „Als Schule anfragen“ auf der öffentlichen Startseite. */
 export async function anfrageSenden(_vorher: AnfrageErgebnis, formular: FormData): Promise<AnfrageErgebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(formular);
   // Honigtopf: Dieses Feld ist für Menschen unsichtbar; Bots füllen es aus (scheinbarer Erfolg, damit sie nicht weiterprobieren).
   if (String(formular.get("webseite") ?? "").trim() !== "") return { ok: true, text: "Danke! Wir melden uns." };
   const bot = botPruefenFormular(formular);

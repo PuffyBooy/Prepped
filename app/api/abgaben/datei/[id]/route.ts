@@ -4,12 +4,13 @@ import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { abgabeDateiLesen, blattLesen, darfBlatt } from "@/lib/abgaben";
 import { nutzerLesen } from "@/lib/session";
+import { idAusText } from "@/lib/eingaben";
 
 export async function GET(_anfrage: Request, { params }: { params: Promise<{ id: string }> }) {
   const ich = await nutzerLesen();
   if (!ich) return new Response("Bitte melde dich an.", { status: 401 });
-  const id = Number.parseInt((await params).id, 10);
-  const d = Number.isInteger(id) && id > 0 ? await abgabeDateiLesen(id) : null;
+  const id = idAusText((await params).id);
+  const d = id ? await abgabeDateiLesen(id) : null;
   if (!d) return new Response("Nicht gefunden.", { status: 404 });
   const blatt = await blattLesen(d.blattId);
   const erlaubt = d.userId === ich.id || (blatt && (await darfBlatt(ich, blatt)));
