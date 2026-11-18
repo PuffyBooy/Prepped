@@ -832,6 +832,37 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   - Ohne Anmeldung sieht eine Abfrage dort nichts. Zeitplan, Aufräumen, Erinnerungen, Demo und das Nachschlagen
     des Kalender-Tokens laufen ausdrücklich als System (`alsSystem()`).
   - Neue persönliche Tabelle? In `RLS_TABELLEN` (lib/db/rls.ts) eintragen und in einer Migration Regeln anlegen.
+- **KI und Prompt-Injection** (`lib/ki-sicher.ts`; Tutor, KI-Seitenbau, Stoff hochladen, Schularbeitsplan):
+  - Unsere Anweisungen stehen nur im `system`-Feld. Fragen und hochgeladene Dokumente kommen als Nachricht bzw. in
+    markierten Blöcken (`<lernmaterial>`, `<material>`, `<plan>` …) und gelten laut Systemprompt als Daten, nicht als
+    Anweisungen (`DATEN_REGEL`). Text in diesen Blöcken wird entschärft (`datenText`), damit er den Block nicht mit
+    einem eigenen `</lernmaterial>` beenden kann; Titel in Attributen gehen durch `datenAttribut`.
+  - Tutor: Vom Browser zählt nur die neue Frage. Der frühere Verlauf kommt aus dem gespeicherten, eigenen Gespräch in
+    der Datenbank – erfundene „frühere Antworten“ der KI gehen so nicht an die KI.
+  - Die Antwort der KI gilt als nicht vertrauenswürdig: nie ausgeführt, nie als HTML eingefügt. Tutor-Antworten als
+    Markdown ohne HTML, Links darin nur als Text mit Ziel-Adresse (nicht klickbar). Seiten, Stoff-Pläne und Termine
+    müssen ein festes JSON-Schema (zod) erfüllen; die KI kann keine Links, Videos oder Bilder anlegen. Die Lehrkraft
+    bzw. der Admin sieht alles in einer Vorschau, bevor es übernommen wird.
+- **Nur HTTPS:**
+  - Caddy holt das Zertifikat selbst und leitet http:// auf https:// um. Mit nginx macht das certbot
+    (`scripts/nginx-einrichten.sh`, `--redirect`).
+  - Zusätzlich die App selbst (`proxy.ts`): Meldet der Proxy `X-Forwarded-Proto: http`, antwortet sie mit 308 auf
+    https:// statt die Seite auszuliefern – auch wenn nginx noch kein Zertifikat hat.
+  - `Strict-Transport-Security` (1 Jahr) lässt Browser die Seite danach nur noch über HTTPS öffnen; Cookies sind
+    `Secure`; die CSP enthält `upgrade-insecure-requests`. Die App selbst ist nur über 127.0.0.1 erreichbar.
+  - Die Adresse für Links in E-Mails (Admin → E-Mail) muss mit https:// beginnen.
+- **Sicherheits-Header** (`next.config.ts`, CSP in `lib/csp.ts`):
+  | Header | Wert | Wozu |
+  |---|---|---|
+  | Content-Security-Policy | Seiten: nur eigene Dateien, Skripte nur mit Nonce; API: `default-src 'none'` | Eingeschleuste Skripte laufen nicht; nichts von fremden Servern |
+  | Strict-Transport-Security | `max-age=31536000; includeSubDomains` | Browser verwendet ein Jahr lang nur HTTPS |
+  | X-Frame-Options / `frame-ancestors` | `SAMEORIGIN` / `'self'` | Keine fremde Seite kann Prepped unsichtbar einbetten (Clickjacking) |
+  | X-Content-Type-Options | `nosniff` | Browser errät keine Dateitypen – eine „Textdatei“ läuft nie als Skript |
+  | Referrer-Policy | `same-origin` | Fremde Seiten erfahren nicht, von welcher Prepped-Seite jemand kommt |
+  | Permissions-Policy | Kamera, Mikrofon, Standort … aus | Auch eingebettete Inhalte können diese nicht anfragen |
+  | Cross-Origin-Opener-Policy | `same-origin` | Fremde Fenster bekommen keinen Zugriff auf dieses Fenster |
+  | Cross-Origin-Resource-Policy | `same-origin` | Bilder, PDFs und Material lassen sich nicht auf fremden Seiten einbinden |
+  | X-Permitted-Cross-Domain-Policies | `none` | Keine Freigaben für alte Plugins (Flash, PDF-Reader) |
 - **Firewall:** nur 22 (SSH), 80 und 443 sind offen. Die Datenbank ist von außen nicht erreichbar
   (kein Port in `docker-compose.yml` freigegeben). Achtung: Docker umgeht ufw für Ports, die in
   `docker-compose.yml` unter `ports:` stehen. Gib dort also nie weitere Ports frei.

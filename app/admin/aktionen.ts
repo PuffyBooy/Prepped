@@ -488,7 +488,8 @@ const mailZugangSchema = z.object({
   absender: z.union([z.literal(""), z.string().trim().email("Die Absender-Adresse stimmt nicht.").max(200)]),
   absenderName: z.string().trim().max(80),
   antwortAn: z.union([z.literal(""), z.string().trim().email("Die Antwort-Adresse stimmt nicht.").max(200)]),
-  adresse: z.union([z.literal(""), z.string().trim().regex(/^https?:\/\/[^\s/]+$/, "Die Adresse der Seite muss so aussehen: https://prepped.at")]),
+  // nur https:// – über diese Adresse gehen Passwort- und Einladungslinks in E-Mails (http nur für den eigenen Rechner beim Testen)
+  adresse: z.union([z.literal(""), z.string().trim().regex(/^(https:\/\/[^\s/]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/, "Die Adresse der Seite muss mit https:// beginnen, z. B. https://prepped.at")]),
 });
 
 /** SMTP-Zugang, Absender und Adresse der Seite (alles im Admin, nichts in der .env). Leeres Passwortfeld = unverändert. */
