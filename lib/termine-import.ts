@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { kiNutzung, pruefung } from "@/lib/db/schema";
 import { kostenMikro } from "@/lib/ki-bau";
 import type { KursKurz } from "@/lib/kurse";
-import { ARTEN } from "@/lib/pruefungen";
+import { ARTEN, pruefungKlassenSetzen } from "@/lib/pruefungen";
 import type { AktuellerNutzer } from "@/lib/session";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
@@ -198,7 +198,10 @@ ${DATEN_REGEL}`;
 }
 
 /** Termine als Prüfungen anlegen (nur Kurse, die die Person verwalten darf – das prüft die Aufruferin) */
-export async function termineAnlegen(ich: AktuellerNutzer, liste: { kurs: KursKurz; art: (typeof ARTEN)[number]; titel: string; datum: string; notiz: string }[]) {
+export async function termineAnlegen(
+  ich: AktuellerNutzer,
+  liste: { kurs: KursKurz; art: (typeof ARTEN)[number]; titel: string; datum: string; notiz: string; klasse?: string }[],
+) {
   let neu = 0;
   for (const t of liste) {
     const [schon] = await db
@@ -206,7 +209,13 @@ export async function termineAnlegen(ich: AktuellerNutzer, liste: { kurs: KursKu
       .from(pruefung)
       .where(and(eq(pruefung.kursId, t.kurs.id), eq(pruefung.datum, t.datum), eq(pruefung.titel, t.titel)));
     if (schon) continue;
-    await db.insert(pruefung).values({ fach: t.kurs.fach, art: t.art, titel: t.titel, datum: t.datum, notiz: t.notiz, themen: [], kursId: t.kurs.id, erstelltVon: ich.id });
+    const [p] = await db
+      .insert(pruefung)
+      .values({ fach: t.kurs.fach, art: t.art, titel: t.titel, datum: t.datum, notiz: t.notiz, themen: [], kursId: t.kurs.id, erstelltVon: ich.id })
+      .returning({ id: pruefung.id });
+    // Kurs mit mehreren Klassen (z. B. Latein 8a/8b) und der Plan nennt eine davon: Termin nur für diese Klasse
+    const klasse = t.klasse && t.kurs.klassen.length > 1 ? t.kurs.klassen.find((k) => norm(k.name) === norm(t.klasse!)) : undefined;
+    if (klasse) await pruefungKlassenSetzen(p.id, [klasse.id]);
     neu++;
   }
   return neu;

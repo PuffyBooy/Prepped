@@ -266,6 +266,23 @@ export const pruefung = pgTable(
 );
 
 /**
+ * Für welche Klassen eine Prüfung gilt (z. B. Kurs „Latein 8a/8b“, Test nur für 8a). Keine Zeile = für alle
+ * (alle Klassen des Kurses bzw. alle mit dem Fach). Wird die Klasse gelöscht, verschwindet nur die Zuordnung.
+ */
+export const pruefungKlasse = pgTable(
+  "pruefung_klasse",
+  {
+    pruefungId: integer("pruefung_id")
+      .notNull()
+      .references(() => pruefung.id, { onDelete: "cascade" }),
+    klasseId: integer("klasse_id")
+      .notNull()
+      .references(() => klasse.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.pruefungId, t.klasseId] }), index("pruefung_klasse_klasse_idx").on(t.klasseId)],
+);
+
+/**
  * Stoff-Wünsche: Mitglieder schreiben rein, was noch fehlt („Bitte mehr Übungen zu Alkenen“).
  * fach/thema sind optional (null = allgemeiner Wunsch). status: "offen" oder "erledigt".
  * Wird ein Nutzer gelöscht, bleibt sein Wunsch ohne Namen erhalten.

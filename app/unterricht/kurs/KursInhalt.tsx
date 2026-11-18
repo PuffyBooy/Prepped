@@ -13,7 +13,7 @@ import { pruefung } from "@/lib/db/schema";
 import { faecherLesen } from "@/lib/inhalte";
 import { alleKlassen, darfKurs, darfThemaZuweisen, kurseDerLehrkraft, kursLesen, kursSchueler, lehrkraefteLesen, themaInfosLesen } from "@/lib/kurse";
 import { heuteInWien } from "@/lib/zeit";
-import { ARTEN } from "@/lib/pruefungen";
+import { ARTEN, klassenDerPruefungen } from "@/lib/pruefungen";
 import type { AktuellerNutzer } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
 
@@ -39,6 +39,7 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
   ]);
   // andere eigene Kurse im gleichen Fach (z. B. Mathe 8b neben Mathe 8a) – Admin: nur Kurse, in denen er selbst unterrichtet
   const andereKurse = meineKurse.filter((x) => x.id !== kursId && x.fach === k.fach && (ich.rolle !== "admin" || x.lehrkraefte.some((l) => l.id === ich.id)));
+  const pruefungsKlassen = await klassenDerPruefungen(pruefungen.map((p) => p.id));
   const heute = heuteInWien();
   const kommendePruefungen = pruefungen.filter((p) => p.datum >= heute);
   const mitteilungen = await mitteilungenLesen([kursId], 60);
@@ -164,7 +165,8 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
           kursId={k.id}
           arten={ARTEN}
           themen={eigeneThemen}
-          pruefungen={pruefungen.map((p) => ({ id: p.id, art: p.art, titel: p.titel, datum: p.datum, notiz: p.notiz, themen: p.themen }))}
+          klassen={k.klassen}
+          pruefungen={pruefungen.map((p) => ({ id: p.id, art: p.art, titel: p.titel, datum: p.datum, notiz: p.notiz, themen: p.themen, klassen: (pruefungsKlassen.get(p.id) ?? []).map((x) => x.name) }))}
         />
       </section>
 

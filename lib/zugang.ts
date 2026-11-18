@@ -19,6 +19,8 @@ import type { AktuellerNutzer } from "@/lib/session";
 export type Zugang = {
   themaErlaubt: (themaId: string) => boolean;
   kursIds: Set<number> | null;
+  /** Klassen der Person (nur Schüler, sonst null) – für Prüfungen, die nur für bestimmte Klassen gelten */
+  klassenIds: Set<number> | null;
   /** höchste Schulstufe der eigenen Klassen (nur Schüler) */
   stufe: number | null;
   /** Themen, die einem der eigenen Kurse zugewiesen sind („Im Unterricht“) */
@@ -32,7 +34,7 @@ export const zugangLesen = cache(async (nutzer: AktuellerNutzer | null): Promise
   const infos = await db.select().from(themaInfo);
   const stufeVon = new Map(infos.filter((i) => i.stufe !== null && !i.besitzerId).map((i) => [i.themaId, i.stufe as number]));
   const themaStufe = (id: string) => stufeVon.get(id) ?? null;
-  if (!nutzer || nutzer.rolle !== "mitglied") return { themaErlaubt: () => true, kursIds: null, stufe: null, imUnterricht: new Set(), themaStufe };
+  if (!nutzer || nutzer.rolle !== "mitglied") return { themaErlaubt: () => true, kursIds: null, klassenIds: null, stufe: null, imUnterricht: new Set(), themaStufe };
   const [kursIds, zuweisungen, klassen] = await Promise.all([
     kursIdsDesSchuelers(nutzer.id),
     db.select({ themaId: kursThema.themaId, kursId: kursThema.kursId }).from(kursThema),
@@ -52,6 +54,7 @@ export const zugangLesen = cache(async (nutzer: AktuellerNutzer | null): Promise
       return st === undefined || meineStufe === null || st <= meineStufe;
     },
     kursIds: meine,
+    klassenIds: new Set(klassen.map((k) => k.id)),
     stufe: meineStufe,
     imUnterricht: erlaubt,
     themaStufe,
@@ -61,7 +64,7 @@ export const zugangLesen = cache(async (nutzer: AktuellerNutzer | null): Promise
 /** Optionen für die Inhalts-Funktionen (faecherLesen, themaLesen, bereichLesen, pruefungenLesen) */
 export async function inhaltOptionen(nutzer: AktuellerNutzer | null) {
   const z = await zugangLesen(nutzer);
-  return { auchUnsichtbare: nutzer?.rolle === "admin" && !nutzer.demo, zugang: z.themaErlaubt, kursIds: z.kursIds, nurKurse: Boolean(nutzer?.demo) };
+  return { auchUnsichtbare: nutzer?.rolle === "admin" && !nutzer.demo, zugang: z.themaErlaubt, kursIds: z.kursIds, klassenIds: z.klassenIds, nurKurse: Boolean(nutzer?.demo) };
 }
 
 /**
@@ -74,7 +77,7 @@ export function demoThemaErlaubtAus(infos: { themaId: string; besitzerId: string
 }
 
 async function demoZugang(nutzer: AktuellerNutzer): Promise<Zugang> {
-  const [infos, dbThemen, kursIds] = await Promise.all([
+  const [infos, dbThemen, kursIds, klassen] = await Promise.all([
     db.select({ themaId: themaInfo.themaId, besitzerId: themaInfo.besitzerId }).from(themaInfo),
     db.select({ fach: stoffThema.fach, slug: stoffThema.slug }).from(stoffThema),
     nutzer.rolle === "mitglied"
@@ -84,12 +87,14 @@ async function demoZugang(nutzer: AktuellerNutzer): Promise<Zugang> {
           .from(kursLehrkraft)
           .where(eq(kursLehrkraft.userId, nutzer.id))
           .then((z) => z.map((x) => x.id)),
+    nutzer.rolle === "mitglied" ? klassenDesSchuelers(nutzer.id) : Promise.resolve(null),
   ]);
   const zuweisungen = kursIds.length ? await db.select({ themaId: kursThema.themaId, kursId: kursThema.kursId }).from(kursThema) : [];
   const meine = new Set(kursIds);
   return {
     themaErlaubt: demoThemaErlaubtAus(infos, dbThemen),
     kursIds: meine,
+    klassenIds: klassen ? new Set(klassen.map((k) => k.id)) : null,
     stufe: 7,
     imUnterricht: new Set(zuweisungen.filter((z) => meine.has(z.kursId)).map((z) => z.themaId)),
     themaStufe: () => null,

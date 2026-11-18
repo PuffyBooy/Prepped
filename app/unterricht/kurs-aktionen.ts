@@ -28,7 +28,7 @@ import {
   themaZuweisen,
 } from "@/lib/kurse";
 import { mitteilungAnlegen, mitteilungLesen, mitteilungLoeschen } from "@/lib/mitteilungen";
-import { ARTEN } from "@/lib/pruefungen";
+import { ARTEN, pruefungKlassenSetzen } from "@/lib/pruefungen";
 import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht } from "@/lib/session";
 import { bremse, warteText } from "@/lib/versuchsbremse";
@@ -263,8 +263,15 @@ export async function kursPruefungSpeichern(_vorher: Ergebnis | null, formular: 
   // nur Themen des Kurses aus seinem Fach (gespeichert als Ordnername)
   const erlaubt = new Set(k.themen.filter((t) => t.startsWith(`${k.fach}/`)).map((t) => t.split("/")[1]));
   const themen = [...new Set(g.data.themen)].filter((t) => erlaubt.has(t));
+  // Nur für bestimmte Klassen des Kurses? (leer = ganzer Kurs) – nur Klassen, die wirklich zum Kurs gehören
+  const kursKlassen = new Map(k.klassen.map((x) => [x.id, x.name]));
+  const klassenIds = [...new Set(formular.getAll("klassen").map((x) => Number(x)))];
+  if (klassenIds.some((x) => !kursKlassen.has(x))) return { ok: false, text: "Diese Klasse gehört nicht zum Kurs." };
+  // alle Klassen des Kurses angehakt = ganzer Kurs
+  const nurKlassen = klassenIds.length === kursKlassen.size ? [] : klassenIds;
   const werte = { fach: k.fach, art: g.data.art, titel: g.data.titel, datum: g.data.datum, notiz: g.data.notiz, themen, kursId, erstelltVon: ich.id };
   const id = Number(formular.get("id") || 0);
+  let gespeichert = id;
   if (id) {
     const r = await db
       .update(pruefung)
@@ -273,12 +280,14 @@ export async function kursPruefungSpeichern(_vorher: Ergebnis | null, formular: 
       .returning({ id: pruefung.id });
     if (!r.length) return { ok: false, text: "Diese Prüfung gibt es nicht." };
   } else {
-    await db.insert(pruefung).values(werte);
+    [{ id: gespeichert }] = await db.insert(pruefung).values(werte).returning({ id: pruefung.id });
   }
-  await protokollieren("info", "klassen", `Prüfung „${werte.titel}“ (${werte.datum}) für Kurs ${k.anzeige} gespeichert`, wer(ich));
+  await pruefungKlassenSetzen(gespeichert, nurKlassen);
+  const fuer = nurKlassen.length ? ` (nur ${nurKlassen.map((x) => kursKlassen.get(x)).join(", ")})` : "";
+  await protokollieren("info", "klassen", `Prüfung „${werte.titel}“ (${werte.datum}) für Kurs ${k.anzeige}${fuer} gespeichert`, wer(ich));
   revalidatePath(`/unterricht/kurs/${kursId}`);
   revalidatePath("/", "layout");
-  return { ok: true, text: `Gespeichert: ${werte.titel} am ${werte.datum}.` };
+  return { ok: true, text: `Gespeichert: ${werte.titel} am ${werte.datum}${fuer}.` };
 }
 
 export async function kursPruefungLoeschen(kursId: number, id: number): Promise<Ergebnis> {

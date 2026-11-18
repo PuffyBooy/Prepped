@@ -134,7 +134,7 @@ export default function TermineImport({ kurse, arten, ki }: { kurse: { id: numbe
               disabled={speichert || gewaehlt.length === 0 || gewaehlt.some((z) => !z.kursId)}
               onClick={() =>
                 starten(async () => {
-                  const r = await termineUebernehmen(gewaehlt.map((z) => ({ kursId: z.kursId, art: z.art, titel: z.titel, datum: z.datum, notiz: z.notiz })));
+                  const r = await termineUebernehmen(gewaehlt.map((z) => ({ kursId: z.kursId, art: z.art, titel: z.titel, datum: z.datum, notiz: z.notiz, klasse: z.klasse })));
                   setMeldung(r);
                   if (r.ok) {
                     setZeilen(null);

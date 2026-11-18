@@ -32,6 +32,8 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
   Am Handy gibt es unten eine Leiste (siehe unten), die Suche steckt hinter der Lupe.
 - **Prüfungen** legt der Admin unter Admin → Prüfungen an und hakt die Themen an, die drankommen
   (oder per Datei `inhalte/<fach>/pruefungen.json`, siehe [NEUES-THEMA.md](NEUES-THEMA.md)).
+  Optional **nur für bestimmte Klassen**: Dann sehen sie nur Schüler dieser Klassen (auch ohne das Fach), und nur die
+  bekommen die Erinnerungs-Mails. Nichts angehakt = für alle mit dem Fach.
 - **Probetest:** ein Bereich `probetest` im Thema (z. B. bei den Kohlenwasserstoffen), wie eine
   kleine Schularbeit mit Zeitlimit, Punkten, ungefährer Note und Lösungen. Läuft nur im Browser.
 - **Klasse ▾** (oben in der Leiste):
@@ -115,6 +117,7 @@ SacreLernen/
 | `tutor_freischaltung` | Mehr Tutor-Fragen für einzelne Personen: eigenes Tageslimit und Extra-Fragen für heute |
 | `thema_sichtbarkeit` | Dein Admin-Schalter „sichtbar/unsichtbar“ pro Thema |
 | `pruefung` | Im Admin angelegte Prüfungen: Fach, Art, Titel, Datum, Themen, Notiz |
+| `pruefung_klasse` | Für welche Klassen eine Prüfung gilt (keine Zeile = für alle) |
 | `wunsch`, `wunsch_stimme` | Stoff-Wünsche (Text, wofür, von wem, Status, Antwort des Admins) und die „Ich auch“-Stimmen |
 | `seitenaufruf` | Wer hat wann welches Thema geöffnet (Statistik) |
 | `besuch` | Besucherstatistik – nur mit Einwilligung im Cookie-Banner, ohne IP, 14 Monate |
@@ -378,6 +381,8 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   Zusammenfassung, Übungen, Lernkarten, Probetest. Du siehst alles zuerst als Entwurf; „Übernehmen“ macht es für die
   Stufe sichtbar und hängt es an die Prüfung, „Verwerfen“ löscht es wieder.
 - Pro Kurs: **Abgaben** (Aufgabenblätter, optional mit Foto-/PDF-Abgabe), **Prüfungen**, Schülerliste, Einladen.
+  Hat ein Kurs mehrere Klassen (z. B. Latein 8a/8b), kann eine Prüfung auf einzelne davon beschränkt werden; der
+  Schularbeitsplan-Import macht das automatisch mit der Klasse aus dem Plan.
 - **Neues Schuljahr:** auf der Seite der Klasse (8a → 9a, alte Blätter archivieren) – die Stufe geht mit.
 
 ## Baukasten: Stoff im Browser bauen

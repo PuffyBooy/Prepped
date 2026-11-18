@@ -176,6 +176,13 @@
       "when": 1794955000000,
       "tag": "0024_token_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794995183447,
+      "tag": "0025_pruefung_klasse",
+      "breakpoints": true
     }
   ]
 }

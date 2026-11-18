@@ -146,7 +146,7 @@ export async function kursLehrkraftEntfernen(kursId: number, userId: string) {
 export async function kursSchueler(kursId: number) {
   return db
     // username mit auswählen: bei DISTINCT muss alles, wonach sortiert wird, in der Auswahl stehen
-    .selectDistinct({ userId: user.id, name: nameSql, klasse: klasse.name, letzterLogin: user.lastLoginAt, username: user.username })
+    .selectDistinct({ userId: user.id, name: nameSql, klasse: klasse.name, klasseId: klasse.id, letzterLogin: user.lastLoginAt, username: user.username })
     .from(kursKlasse)
     .innerJoin(klassenMitglied, and(eq(klassenMitglied.klasseId, kursKlasse.klasseId), eq(klassenMitglied.rolle, "schueler")))
     .innerJoin(user, eq(user.id, klassenMitglied.userId))

@@ -5,10 +5,11 @@ import { useActionState, useState } from "react";
 import { pruefungSpeichern, type Ergebnis } from "../aktionen";
 
 type Fach = { slug: string; name: string; themen: { slug: string; titel: string; datum: string }[] };
-type Vorlage = { id: number; fach: string; art: string; titel: string; datum: string; notiz: string; themen: string[] };
+type Vorlage = { id: number; fach: string; art: string; titel: string; datum: string; notiz: string; themen: string[]; klassen: number[] };
+type Klasse = { id: number; name: string };
 
 /** Formular: Prüfung anlegen oder bearbeiten. Nach der Fach-Auswahl erscheinen dessen Themen zum Anhaken. */
-export default function PruefungFormular({ faecher, arten, vorlage }: { faecher: Fach[]; arten: string[]; vorlage: Vorlage | null }) {
+export default function PruefungFormular({ faecher, arten, klassen, vorlage }: { faecher: Fach[]; arten: string[]; klassen: Klasse[]; vorlage: Vorlage | null }) {
   const [ergebnis, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(pruefungSpeichern, null);
   const [fach, setFach] = useState(vorlage?.fach ?? faecher[0]?.slug ?? "");
   const themen = faecher.find((f) => f.slug === fach)?.themen ?? [];
@@ -57,6 +58,21 @@ export default function PruefungFormular({ faecher, arten, vorlage }: { faecher:
           </label>
         ))}
       </fieldset>
+
+      {klassen.length > 0 && (
+        <fieldset className="themen-auswahl">
+          <legend>Für welche Klassen?</legend>
+          <p className="leise klein" style={{ margin: "0 0 6px" }}>
+            Nichts angehakt = für alle, die das Fach haben.
+          </p>
+          {klassen.map((k) => (
+            <label key={k.id} className="haken">
+              <input type="checkbox" name="klassen" value={k.id} defaultChecked={vorlage?.klassen.includes(k.id) ?? false} />
+              <span>{k.name}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       <div className="feld">
         <label htmlFor="notiz">Notiz (optional)</label>
