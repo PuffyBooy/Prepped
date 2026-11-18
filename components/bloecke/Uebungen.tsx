@@ -575,7 +575,7 @@ export function Vokabeln({ b }: { b: B<"vokabeln"> }) {
   };
   useBeiAbgabe(() => {
     // Prüfungsmodus: was noch nicht beantwortet ist, zählt als falsch
-    stapel.forEach((k, n) => melden?.({ blockId: b.id, nr: 1000 + n, typ: b.typ, frage: k.zurueck ? paare[k.i].bedeutung : paare[k.i].wort, deine: "", loesung: k.zurueck ? paare[k.i].wort : paare[k.i].bedeutung, richtig: false }));
+    stapel.forEach((k) => melden?.({ blockId: b.id, nr: k.i, typ: b.typ, frage: k.zurueck ? paare[k.i].bedeutung : paare[k.i].wort, deine: "", loesung: k.zurueck ? paare[k.i].wort : paare[k.i].bedeutung, richtig: false }));
     setStapel([]);
   }, stapel.length === 0);
   if (!paare.length) return null;

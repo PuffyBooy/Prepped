@@ -67,6 +67,11 @@ export default async function ThemaSeite({ params }: Props) {
           <MerkStern eintrag={{ id: thema.id, titel: thema.titel, unter: fach.name, href: `/${fach.slug}/${thema.slug}` }} />
         </div>
         {thema.beschreibung && <p className="lead">{thema.beschreibung}</p>}
+        <div className="reihe" style={{ gap: 8 }}>
+          <Link href={`/uebungen/neu?fach=${fach.slug}&thema=${thema.slug}`} className="knopf geist klein">
+            🎯 Eigene Übungen bauen
+          </Link>
+        </div>
       </header>
 
       {thema.bereiche.length === 0 ? (

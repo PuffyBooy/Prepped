@@ -12,6 +12,7 @@ import { chatAufbewahrungLesen, tageslimitFuer } from "@/lib/einstellungen";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { kiAnbieterLesen } from "@/lib/rechtliches";
 import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
+import ErgebnisSammler from "@/components/bloecke/ErgebnisSammler";
 import { verwendeteMaterialien } from "@/lib/bloecke";
 import { db } from "@/lib/db";
 import { seitenaufruf } from "@/lib/db/schema";
@@ -88,7 +89,10 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       {seite ? (
         <div className="bk-scroll">
           <div className="bk-rahmen">
-            <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
+            {/* Ergebnisse der Übungen: Falsches landet im Fehlerheft (nur Schüler:innen, nicht beim „Als Nutzer ansehen“) */}
+            <ErgebnisSammler quelle={nutzer.rolle === "mitglied" && !nutzer.ansichtVon ? `seite:${seite.id}` : null}>
+              <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
+            </ErgebnisSammler>
           </div>
         </div>
       ) : (

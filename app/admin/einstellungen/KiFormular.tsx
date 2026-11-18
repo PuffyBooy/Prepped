@@ -12,6 +12,7 @@ type Props = {
     effort: string;
     modellSeiten: string;
     budgetLehrkraft: number;
+    budgetSchueler: number;
     effortSeiten: string;
     modellTermine: string;
     kontextZeichen: number;
@@ -148,6 +149,11 @@ export default function KiFormular({ werte, modelle }: Props) {
           <label htmlFor="k-budget">Monatsbudget pro Lehrkraft (US-$)</label>
           <input className="eingabe mono" id="k-budget" name="budgetLehrkraft" type="number" min={0} max={500} step={0.01} defaultValue={werte.budgetLehrkraft} />
           <span className="hilfe">0 = Seitenbau mit KI für Lehrkräfte aus.</span>
+        </div>
+        <div className="feld">
+          <label htmlFor="k-budget-s">Monatsbudget pro Schüler:in (US-$)</label>
+          <input className="eingabe mono" id="k-budget-s" name="budgetSchueler" type="number" min={0} max={50} step={0.01} defaultValue={werte.budgetSchueler} />
+          <span className="hilfe">Für eigene Übungssets und Podcasts. 0 = aus. Ein Übungsset kostet je nach Modell etwa 1–5 Cent.</span>
         </div>
       </div>
       <p className="leise klein">Modelle, Grenzen und Budget gelten sofort. Nur einen neuen Key speicherst du mit „Key speichern“.</p>

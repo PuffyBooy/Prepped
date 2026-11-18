@@ -576,6 +576,7 @@ const kiSchema = z.object({
   effort: z.enum(["low", "medium", "high"]),
   modellSeiten: z.string().trim().regex(/^[a-z0-9.\-]+$/, "Bitte ein gültiges Modell wählen.").max(80),
   budgetLehrkraft: z.coerce.number().min(0, "Budget: 0 bis 500 $.").max(500, "Budget: 0 bis 500 $."),
+  budgetSchueler: z.coerce.number().min(0, "Budget pro Schüler:in: 0 bis 50 $.").max(50, "Budget pro Schüler:in: 0 bis 50 $."),
   effortSeiten: z.enum(["low", "medium", "high"]),
   modellTermine: z.string().trim().regex(/^[a-z0-9.\-]*$/, "Bitte ein gültiges Modell wählen.").max(80),
   kontextZeichen: z.coerce.number().int().min(KONTEXT_MIN).max(KONTEXT_MAX),
@@ -593,6 +594,7 @@ export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData):
     effort: formular.get("effort"),
     modellSeiten: formular.get("modellSeiten"),
     budgetLehrkraft: String(formular.get("budgetLehrkraft") ?? "").replace(",", "."),
+    budgetSchueler: String(formular.get("budgetSchueler") ?? "1").replace(",", "."),
     effortSeiten: formular.get("effortSeiten") ?? "medium",
     modellTermine: formular.get("modellTermine") ?? "",
     kontextZeichen: formular.get("kontextZeichen") ?? 160000,
@@ -603,7 +605,7 @@ export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData):
   if (key && !/^sk-ant-[A-Za-z0-9_\-]{10,}$/.test(key)) return { ok: false, text: "Das sieht nicht wie ein Anthropic-API-Key aus (beginnt mit sk-ant-)." };
   const loeschen = formular.get("keyLoeschen") === "ja";
   await kiEinstellungenSpeichern(g.data, loeschen ? "" : key ? key : null);
-  await protokollieren("info", "ki", `KI-Einstellungen gespeichert (Tutor ${g.data.modell}, ${g.data.maxTokens} Tokens, ${g.data.effort}; Seitenbau ${g.data.modellSeiten}, ${g.data.budgetLehrkraft} $/Monat${key ? ", neuer API-Key" : ""}${loeschen ? ", Key gelöscht" : ""})`, wer(ich));
+  await protokollieren("info", "ki", `KI-Einstellungen gespeichert (Tutor ${g.data.modell}, ${g.data.maxTokens} Tokens, ${g.data.effort}; Seitenbau ${g.data.modellSeiten}, ${g.data.budgetLehrkraft} $/Monat, Schüler ${g.data.budgetSchueler} $/Monat${key ? ", neuer API-Key" : ""}${loeschen ? ", Key gelöscht" : ""})`, wer(ich));
   revalidatePath("/admin", "layout");
   return { ok: true, text: "Gespeichert." };
 }

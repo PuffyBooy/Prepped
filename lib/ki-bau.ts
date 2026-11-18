@@ -65,8 +65,10 @@ export async function budgetStand(ich: AktuellerNutzer): Promise<BudgetStand> {
   const verbraucht = await verbrauchDiesenMonat(ich.id);
   if (!e.apiKeyVorhanden) return { aktiv: false, grund: "Die KI ist noch nicht eingerichtet (Admin → System → KI).", verbraucht, budget: null };
   if (ich.rolle === "admin") return { aktiv: true, grund: "", verbraucht, budget: null };
-  const budget = Math.round(e.budgetLehrkraft * 1_000_000);
-  if (budget <= 0) return { aktiv: false, grund: "Der Seitenbau mit KI ist ausgeschaltet.", verbraucht, budget };
+  // Schüler:innen haben ein eigenes, kleineres Budget (Übungssets, Podcasts)
+  const schueler = ich.rolle === "mitglied";
+  const budget = Math.round((schueler ? e.budgetSchueler : e.budgetLehrkraft) * 1_000_000);
+  if (budget <= 0) return { aktiv: false, grund: schueler ? "Eigene Übungen mit KI sind an deiner Schule ausgeschaltet." : "Der Seitenbau mit KI ist ausgeschaltet.", verbraucht, budget };
   if (verbraucht >= budget) return { aktiv: false, grund: `Dein KI-Budget für diesen Monat (${dollar(budget)}) ist aufgebraucht. Ab dem 1. geht es wieder.`, verbraucht, budget };
   return { aktiv: true, grund: "", verbraucht, budget };
 }
@@ -160,11 +162,8 @@ export async function auftragStarten(ich: AktuellerNutzer, d: AuftragDaten) {
 
 /* ------------------------------ Ausführen ------------------------------ */
 
-const SYSTEM = `Du baust Lernseiten für „Prepped“, eine Lernplattform für Schülerinnen und Schüler (Österreich, AHS/BHS, ca. 10–19 Jahre).
-Eine Seite besteht aus Bausteinen. Gib die Seite als JSON nach dem vorgegebenen Schema zurück.
-
-Bausteine:
-- ueberschrift: gliedert die Seite in Abschnitte (kurz, ohne Nummer).
+/** Beschreibung der Bausteine für die KI – gemeinsam für Seitenbau (hier) und Übungssets (lib/uebungen.ts) */
+export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte (kurz, ohne Nummer).
 - text: Fließtext in Markdown (Absätze, Listen, **fett**, Tabellen). Formeln mit LaTeX: $a^2+b^2=c^2$ im Text, $$\\int_0^1 x\\,dx$$ abgesetzt.
 - kasten: art = merke (Definitionen, Regeln, Formeln), beispiel (durchgerechnetes Beispiel), tipp, achtung (typische Fehler), info.
 - lernkarten: Karten mit vorne (Begriff/Frage) und hinten (knappe Antwort), Markdown erlaubt.
@@ -178,7 +177,13 @@ Bausteine:
 - fehlersuche: angabe, ein Lösungsweg in schritten mit GENAU EINEM typischen Fehler; fehler = Index des falschen Schritts (0 = erster); erklaerung, was falsch ist und wie es richtig wäre.
 - erklaeren: fragen zum Erklären in eigenen Worten mit muster (Musterlösung: was eine vollständige Antwort enthält).
 - vokabeln: Wortlisten (Sprachen) mit links/rechts (z. B. „Latein“, „Deutsch“) und paaren wort/bedeutung; mehrere Bedeutungen mit Komma.
-- behalten: lässt einen vorhandenen Baustein (über seine id) unverändert stehen. Nur beim Ändern einer bestehenden Seite.
+- behalten: lässt einen vorhandenen Baustein (über seine id) unverändert stehen. Nur beim Ändern einer bestehenden Seite.`;
+
+const SYSTEM = `Du baust Lernseiten für „Prepped“, eine Lernplattform für Schülerinnen und Schüler (Österreich, AHS/BHS, ca. 10–19 Jahre).
+Eine Seite besteht aus Bausteinen. Gib die Seite als JSON nach dem vorgegebenen Schema zurück.
+
+Bausteine:
+${BAUSTEINE_TEXT}
 
 Regeln:
 - Schreibe auf Deutsch (österreichische Schulbegriffe: Schularbeit, Matura, Beispiel/Bsp.), klar und altersgerecht, ohne Floskeln.

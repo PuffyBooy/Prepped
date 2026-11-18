@@ -45,15 +45,18 @@ export default async function PruefungSeite({ params }: Props) {
           {datumKurz(p.datum)} · {abstandText(p.datum)}
         </p>
         {p.notiz && <p className="hinweis">{p.notiz}</p>}
-        {probetests.length > 0 && (
-          <div className="reihe" style={{ gap: 8 }}>
-            {probetests.map(({ thema, bereich }) => (
-              <Link key={bereich.id} href={`/${thema.fach}/${thema.slug}/${bereich.slug}`} className="knopf">
-                📝 Probetest{probetests.length > 1 ? `: ${thema.titel}` : " machen"}
-              </Link>
-            ))}
-          </div>
-        )}
+        <div className="reihe" style={{ gap: 8 }}>
+          {probetests.map(({ thema, bereich }) => (
+            <Link key={bereich.id} href={`/${thema.fach}/${thema.slug}/${bereich.slug}`} className="knopf">
+              📝 Probetest{probetests.length > 1 ? `: ${thema.titel}` : " machen"}
+            </Link>
+          ))}
+          {p.dbId && p.themen.length > 0 && p.datum >= heuteInWien() && (
+            <Link href={`/uebungen/neu?pruefung=${p.dbId}`} className="knopf geist">
+              🎯 Übungsset für diese Prüfung
+            </Link>
+          )}
+        </div>
       </header>
 
       {tage >= 0 && punkte.length > 0 && (

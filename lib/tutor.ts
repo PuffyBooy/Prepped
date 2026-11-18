@@ -30,6 +30,8 @@ export type KiEinstellungen = {
   modellSeiten: string;
   /** Monatsbudget pro Lehrkraft für den Seitenbau in US-Dollar (0 = Seitenbau mit KI aus) */
   budgetLehrkraft: number;
+  /** Monatsbudget pro Schüler:in für eigene Übungssets und Podcasts in US-Dollar (0 = aus) */
+  budgetSchueler: number;
   /** Denk-Aufwand beim Seitenbau */
   effortSeiten: Effort;
   /** Modell zum Einlesen von Schularbeitsplänen ("" = wie Seitenbau) */
@@ -63,6 +65,7 @@ async function kiLaden() {
     effort: (c.effort || process.env.TUTOR_EFFORT || "low") as Effort,
     modellSeiten: c.modellSeiten || "claude-opus-5-5",
     budgetLehrkraft: typeof c.budgetLehrkraft === "number" ? c.budgetLehrkraft : 5,
+    budgetSchueler: typeof c.budgetSchueler === "number" ? c.budgetSchueler : 1,
     effortSeiten: (EFFORTS as readonly string[]).includes(c.effortSeiten ?? "") ? (c.effortSeiten as Effort) : "medium",
     modellTermine: c.modellTermine ?? "",
     kontextZeichen: typeof c.kontextZeichen === "number" ? Math.min(KONTEXT_MAX, Math.max(KONTEXT_MIN, c.kontextZeichen)) : 160_000,

@@ -458,3 +458,40 @@ export function kiBlockSaeubern(b: Block): Block | null {
       return b;
   }
 }
+
+/** Übungsarten, die als Ganzes geübt werden (eine Lücke allein ergibt keinen Sinn) */
+const GANZ: BlockTyp[] = ["lueckentext", "zuordnen", "reihenfolge"];
+
+/** Baustein-Typen, deren Ergebnisse ausgewertet werden (für Fehlerheft und Übungssets) */
+export const UEBUNGS_TYPEN: BlockTyp[] = ["quiz", "lueckentext", "zuordnen", "reihenfolge", "richtigfalsch", "rechnen", "fehlersuche", "erklaeren", "vokabeln"];
+
+/**
+ * Eine einzelne Aufgabe als eigener Baustein (fürs Fehlerheft): bei Quiz die eine Frage, bei Vokabeln das eine Wort …
+ * Die Nummer zählt wie in der Anzeige (leere Einträge übersprungen). ganz = der Block wird als Ganzes geübt.
+ */
+export function einzelBlock(b: Block, nr: number): { block: Block; ganz: boolean } | null {
+  if (GANZ.includes(b.typ)) return { block: b, ganz: true };
+  const id = `${b.id}-${nr}`;
+  switch (b.typ) {
+    case "quiz": {
+      const f = b.fragen.filter((x) => x.frage.trim() && x.antworten.length >= 2)[nr];
+      return f ? { block: { ...b, id, titel: "", fragen: [f] }, ganz: false } : null;
+    }
+    case "richtigfalsch": {
+      const a = b.aussagen.filter((x) => x.aussage.trim())[nr];
+      return a ? { block: { ...b, id, titel: "", aussagen: [a] }, ganz: false } : null;
+    }
+    case "rechnen":
+      return b.aufgaben[nr] ? { block: { ...b, id, titel: "", aufgaben: [b.aufgaben[nr]] }, ganz: false } : null;
+    case "fehlersuche":
+      return b.aufgaben[nr] ? { block: { ...b, id, titel: "", aufgaben: [b.aufgaben[nr]] }, ganz: false } : null;
+    case "erklaeren":
+      return b.fragen[nr] ? { block: { ...b, id, titel: "", fragen: [b.fragen[nr]] }, ganz: false } : null;
+    case "vokabeln": {
+      const p = b.paare.filter((x) => x.wort.trim() && x.bedeutung.trim())[nr];
+      return p ? { block: { ...b, id, titel: "", paare: [p] }, ganz: false } : null;
+    }
+    default:
+      return null;
+  }
+}

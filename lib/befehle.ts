@@ -13,6 +13,8 @@ export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { t
     { titel: "Meine Kurse", href: "/kurse", symbol: "📚" },
     { titel: "Abgaben", unter: "Beispiele abhaken", href: "/abgaben", symbol: "✅" },
     { titel: "Prüfungen", unter: "alle Termine", href: "/pruefungen", symbol: "📅" },
+    { titel: "Üben", unter: "eigenes Übungsset bauen", href: "/uebungen/neu", symbol: "🎯" },
+    { titel: "Fehlerheft", unter: "falsche Antworten wiederholen", href: "/uebungen/fehlerheft", symbol: "✏️" },
     { titel: "Merkzettel", href: "/merkzettel", symbol: "⭐" },
     { titel: "Meine Tutor-Chats", href: "/chats", symbol: "💬" },
     { titel: "Stoff wünschen", href: "/wuensche", symbol: "💡" },
