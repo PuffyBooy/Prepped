@@ -1521,3 +1521,23 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .fehler-vergleich { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .fehler-falsch { color: var(--warn); }
 .fehler-richtig { color: var(--good); }
+
+/* Podcast zum Thema (components/PodcastPlayer.tsx) */
+.podcast { display: grid; gap: 10px; padding: 16px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); }
+.podcast-leer { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.podcast-leer > .stapel { flex: 1 1 260px; }
+.podcast-symbol { font-size: 24px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: var(--lime); flex: 0 0 auto; }
+.podcast-kopf { display: flex; gap: 12px; align-items: center; }
+.podcast-play { all: unset; box-sizing: border-box; cursor: pointer; flex: 0 0 auto; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--lime); font-size: 18px; font-weight: 800; }
+.podcast-play:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.podcast-titel { font-family: var(--f-display); font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podcast-leiste { width: 100%; accent-color: var(--ink); }
+.podcast-knoepfe { display: flex; gap: 6px; flex-wrap: wrap; }
+.podcast-kapitel { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.podcast-kapitel button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; padding: 6px 10px; border-radius: 8px; font-size: 15px; }
+.podcast-kapitel button:hover, .podcast-kapitel button:focus-visible { background: var(--paper); }
+.podcast-kapitel button.aktiv { background: var(--accent-soft); font-weight: 700; }
+.podcast-kapitel .mono { color: var(--muted); margin-right: 6px; }
+.podcast-text { max-height: 320px; overflow-y: auto; display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--paper); }
+.podcast-text p { margin: 0; padding: 4px 8px; border-radius: 8px; cursor: pointer; line-height: 1.5; }
+.podcast-text p.aktiv { background: var(--accent-soft); }

@@ -1067,3 +1067,29 @@ export const fehlerheft = pgTable(
   },
   (t) => [uniqueIndex("fehlerheft_schluessel_idx").on(t.userId, t.schluessel), index("fehlerheft_user_idx").on(t.userId, t.erledigt)],
 );
+
+/**
+ * Podcast zu einem Thema: ein Gespräch (Skript von der KI, gesprochen von ElevenLabs), einmal pro Thema für alle,
+ * die das Thema sehen. datei liegt in uploads/podcasts. status: wartet → laeuft → fertig | fehler.
+ * skript: [{ kapitel, sprecher: "A" | "B", text, start }] (start in Sekunden, zum Mitlesen und Springen).
+ */
+export const podcast = pgTable(
+  "podcast",
+  {
+    id: serial("id").primaryKey(),
+    /** "fach/thema" */
+    themaId: text("thema_id").notNull(),
+    titel: text("titel").notNull().default(""),
+    status: text("status").notNull().default("wartet"),
+    fehler: text("fehler"),
+    skript: jsonb("skript").notNull().default([]),
+    datei: text("datei"),
+    dauerSek: integer("dauer_sek"),
+    /** Fingerabdruck des Lernstoffs beim Erzeugen – ändert sich der Stoff, ist der Podcast „veraltet“ */
+    stoffHash: text("stoff_hash"),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("podcast_thema_idx").on(t.themaId)],
+);
