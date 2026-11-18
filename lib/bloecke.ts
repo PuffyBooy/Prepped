@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { rechenaufgabePruefen } from "./rechnen";
 
 /**
  * Bausteine einer Lernseite (Baukasten). Eine Seite ist eine Liste von Blöcken.
@@ -26,6 +27,24 @@ const frage = z.object({
   erklaerung: md,
 });
 const aufgabe = z.object({ frage: md, loesung: md });
+const paar = z.object({ links: z.string().max(500), rechts: z.string().max(500) });
+const aussage = z.object({ aussage: md, richtig: z.boolean(), erklaerung: md });
+const variable = z.object({ name: z.string().regex(/^[a-z]$/), min: z.number().finite(), max: z.number().finite(), schritt: z.number().positive().max(1e6) });
+const rechenaufgabe = z.object({
+  /** Angabe mit Platzhaltern: {a} = Wert der Variable, {=a*b} = berechnet */
+  frage: md,
+  variablen: z.array(variable).max(6),
+  /** Formel für das richtige Ergebnis, z. B. „a*b“ (lib/rechnen.ts) */
+  ergebnis: z.string().max(300),
+  einheit: z.string().max(30),
+  /** Nachkommastellen, auf die gerundet verglichen wird */
+  stellen: z.number().int().min(0).max(6),
+  /** Lösungsweg, ebenfalls mit Platzhaltern */
+  loesung: md,
+});
+const fehlerAufgabe = z.object({ angabe: md, schritte: z.array(z.string().max(2000)).max(20), fehler: z.number().int().min(0), erklaerung: md });
+const erklaerFrage = z.object({ frage: md, muster: md });
+const vokabel = z.object({ wort: z.string().max(300), bedeutung: z.string().max(500) });
 
 export const blockSchema = z.discriminatedUnion("typ", [
   z.object({ id, typ: z.literal("ueberschrift"), text: kurz }),
@@ -34,6 +53,16 @@ export const blockSchema = z.discriminatedUnion("typ", [
   z.object({ id, typ: z.literal("lernkarten"), titel: kurz, karten: z.array(karte).max(300) }),
   z.object({ id, typ: z.literal("quiz"), titel: kurz, fragen: z.array(frage).max(100) }),
   z.object({ id, typ: z.literal("aufgaben"), titel: kurz, aufgaben: z.array(aufgabe).max(100) }),
+  /** Text mit Lücken: [[Antwort]] oder [[Antwort|andere richtige Antwort]] */
+  z.object({ id, typ: z.literal("lueckentext"), titel: kurz, text: md }),
+  z.object({ id, typ: z.literal("zuordnen"), titel: kurz, paare: z.array(paar).max(40) }),
+  /** Schritte in der richtigen Reihenfolge (angezeigt gemischt) – auch für Zeitleisten */
+  z.object({ id, typ: z.literal("reihenfolge"), titel: kurz, schritte: z.array(z.string().max(1000)).max(30) }),
+  z.object({ id, typ: z.literal("richtigfalsch"), titel: kurz, aussagen: z.array(aussage).max(60) }),
+  z.object({ id, typ: z.literal("rechnen"), titel: kurz, aufgaben: z.array(rechenaufgabe).max(40) }),
+  z.object({ id, typ: z.literal("fehlersuche"), titel: kurz, aufgaben: z.array(fehlerAufgabe).max(30) }),
+  z.object({ id, typ: z.literal("erklaeren"), titel: kurz, fragen: z.array(erklaerFrage).max(30) }),
+  z.object({ id, typ: z.literal("vokabeln"), titel: kurz, links: kurz, rechts: kurz, paare: z.array(vokabel).max(500) }),
   z.object({ id, typ: z.literal("bild"), materialId: z.number().int().positive(), beschriftung: kurz }),
   z.object({ id, typ: z.literal("video"), materialId: z.number().int().positive().nullable(), url: z.string().max(500), titel: kurz }),
   z.object({ id, typ: z.literal("datei"), materialId: z.number().int().positive(), titel: kurz }),
@@ -51,6 +80,14 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "lernkarten", name: "Lernkarten", hilfe: "Vorderseite/Rückseite zum Umdrehen" },
   { typ: "quiz", name: "Quiz", hilfe: "Auswahlfragen mit Auflösung" },
   { typ: "aufgaben", name: "Übungsaufgaben", hilfe: "Aufgaben mit aufklappbarer Lösung" },
+  { typ: "lueckentext", name: "Lückentext", hilfe: "Text mit [[Lücken]] zum Ausfüllen" },
+  { typ: "zuordnen", name: "Zuordnen", hilfe: "Paare verbinden: Begriff ↔ Erklärung" },
+  { typ: "reihenfolge", name: "Reihenfolge", hilfe: "Schritte oder Ereignisse ordnen" },
+  { typ: "richtigfalsch", name: "Richtig oder falsch", hilfe: "Aussagen beurteilen, mit Erklärung" },
+  { typ: "rechnen", name: "Rechnen (Zufallszahlen)", hilfe: "jedes Mal neue Zahlen, Ergebnis wird geprüft" },
+  { typ: "fehlersuche", name: "Fehler finden", hilfe: "ein Schritt im Lösungsweg ist falsch" },
+  { typ: "erklaeren", name: "In eigenen Worten", hilfe: "Antwort schreiben, die KI gibt Rückmeldung" },
+  { typ: "vokabeln", name: "Vokabeltrainer", hilfe: "Wörter abfragen, beide Richtungen" },
   { typ: "bild", name: "Bild", hilfe: "Foto oder Grafik aus dem Material" },
   { typ: "video", name: "Video", hilfe: "hochgeladenes Video oder YouTube/Vimeo" },
   { typ: "datei", name: "Datei zum Herunterladen", hilfe: "PDF, Word, GoodNotes …" },
@@ -77,6 +114,22 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
       return { ...b, typ, titel: "", fragen: [{ frage: "", antworten: ["", ""], richtig: 0, erklaerung: "" }] };
     case "aufgaben":
       return { ...b, typ, titel: "", aufgaben: [{ frage: "", loesung: "" }] };
+    case "lueckentext":
+      return { ...b, typ, titel: "", text: "" };
+    case "zuordnen":
+      return { ...b, typ, titel: "", paare: [{ links: "", rechts: "" }, { links: "", rechts: "" }] };
+    case "reihenfolge":
+      return { ...b, typ, titel: "", schritte: ["", ""] };
+    case "richtigfalsch":
+      return { ...b, typ, titel: "", aussagen: [{ aussage: "", richtig: true, erklaerung: "" }] };
+    case "rechnen":
+      return { ...b, typ, titel: "", aufgaben: [{ frage: "", variablen: [{ name: "a", min: 1, max: 10, schritt: 1 }], ergebnis: "", einheit: "", stellen: 2, loesung: "" }] };
+    case "fehlersuche":
+      return { ...b, typ, titel: "", aufgaben: [{ angabe: "", schritte: ["", ""], fehler: 0, erklaerung: "" }] };
+    case "erklaeren":
+      return { ...b, typ, titel: "", fragen: [{ frage: "", muster: "" }] };
+    case "vokabeln":
+      return { ...b, typ, titel: "", links: "", rechts: "Deutsch", paare: [{ wort: "", bedeutung: "" }] };
     case "bild":
       return { ...b, typ, materialId: materialId ?? 0, beschriftung: "" };
     case "video":
@@ -123,6 +176,30 @@ export function bloeckeZuText(bloecke: Block[]): string {
       case "aufgaben":
         teile.push(`Übungen${b.titel ? `: ${b.titel}` : ""}\n` + b.aufgaben.map((a, i) => `${i + 1}. ${a.frage}\n   Lösung: ${a.loesung}`).join("\n"));
         break;
+      case "lueckentext":
+        teile.push(`Lückentext${b.titel ? `: ${b.titel}` : ""}\n${b.text.replace(/\[\[([^\]|]*)(\|[^\]]*)?\]\]/g, "$1")}`);
+        break;
+      case "zuordnen":
+        teile.push(`Zuordnen${b.titel ? `: ${b.titel}` : ""}\n` + b.paare.map((x) => `- ${x.links} ↔ ${x.rechts}`).join("\n"));
+        break;
+      case "reihenfolge":
+        teile.push(`Reihenfolge${b.titel ? `: ${b.titel}` : ""}\n` + b.schritte.map((x, i) => `${i + 1}. ${x}`).join("\n"));
+        break;
+      case "richtigfalsch":
+        teile.push(`Richtig oder falsch${b.titel ? `: ${b.titel}` : ""}\n` + b.aussagen.map((x) => `- ${x.aussage} (${x.richtig ? "richtig" : "falsch"})${x.erklaerung ? ` – ${x.erklaerung}` : ""}`).join("\n"));
+        break;
+      case "rechnen":
+        teile.push(`Rechenaufgaben${b.titel ? `: ${b.titel}` : ""}\n` + b.aufgaben.map((x, i) => `${i + 1}. ${x.frage} (Ergebnis: ${x.ergebnis}${x.einheit ? ` ${x.einheit}` : ""})`).join("\n"));
+        break;
+      case "fehlersuche":
+        teile.push(`Fehler finden${b.titel ? `: ${b.titel}` : ""}\n` + b.aufgaben.map((x, i) => `${i + 1}. ${x.angabe}\n${x.schritte.map((s, j) => `   ${j === x.fehler ? "(falsch) " : ""}${s}`).join("\n")}${x.erklaerung ? `\n   ${x.erklaerung}` : ""}`).join("\n"));
+        break;
+      case "erklaeren":
+        teile.push(`In eigenen Worten${b.titel ? `: ${b.titel}` : ""}\n` + b.fragen.map((x, i) => `${i + 1}. ${x.frage}\n   Musterlösung: ${x.muster}`).join("\n"));
+        break;
+      case "vokabeln":
+        teile.push(`Vokabeln${b.titel ? `: ${b.titel}` : ""} (${b.links} – ${b.rechts})\n` + b.paare.map((x) => `- ${x.wort} = ${x.bedeutung}`).join("\n"));
+        break;
       case "bild":
         if (b.beschriftung) teile.push(`[Bild: ${b.beschriftung}]`);
         break;
@@ -138,6 +215,67 @@ export function bloeckeZuText(bloecke: Block[]): string {
     }
   }
   return teile.filter((t) => t.trim()).join("\n\n");
+}
+
+/* ------------------------------------------------------------------ */
+/* Übungen: gemeinsame Hilfen (Browser und Server)                      */
+/* ------------------------------------------------------------------ */
+
+export type LueckenTeil = { art: "text"; text: string } | { art: "luecke"; antworten: string[]; nr: number };
+
+/** „Die [[Mitose|Zellteilung]] …“ → Textstücke und Lücken (jede Lücke mit allen richtigen Antworten) */
+export function lueckenTeilen(text: string): LueckenTeil[] {
+  const aus: LueckenTeil[] = [];
+  let rest = 0;
+  let nr = 0;
+  for (const m of text.matchAll(/\[\[([^\]]{1,200})\]\]/g)) {
+    if (m.index! > rest) aus.push({ art: "text", text: text.slice(rest, m.index) });
+    const antworten = m[1].split("|").map((x) => x.trim()).filter(Boolean);
+    if (antworten.length) aus.push({ art: "luecke", antworten, nr: nr++ });
+    rest = m.index! + m[0].length;
+  }
+  if (rest < text.length) aus.push({ art: "text", text: text.slice(rest) });
+  return aus;
+}
+
+/** Für den Vergleich von Antworten: Groß/klein, Leerzeichen und Satzzeichen am Ende egal */
+export function antwortNormal(s: string): string {
+  return s
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/^[\s"„“'.,;:!?]+|[\s"„“'.,;:!?]+$/g, "")
+    .trim();
+}
+
+/** Stimmt eine getippte Antwort? Mehrere richtige Bedeutungen dürfen mit Komma, Strichpunkt oder „/“ getrennt sein. */
+export function antwortStimmt(eingabe: string, richtig: string | string[]): boolean {
+  const e = antwortNormal(eingabe);
+  if (!e) return false;
+  const liste = (Array.isArray(richtig) ? richtig : [richtig]).flatMap((r) => [r, ...r.split(/[;,/]/)]).map(antwortNormal).filter(Boolean);
+  return liste.includes(e);
+}
+
+/** Zufallszahlen (0 … 1), immer gleich für denselben Startwert – gleiches Ergebnis am Server und im Browser */
+export function zufallsGenerator(startwert: string): () => number {
+  let h = 2166136261;
+  for (let i = 0; i < startwert.length; i++) h = Math.imul(h ^ startwert.charCodeAt(i), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+
+/** Mischt eine Liste immer gleich für denselben Startwert */
+export function gemischt<T>(liste: T[], startwert: string): T[] {
+  const zufall = zufallsGenerator(startwert);
+  const a = [...liste];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(zufall() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }
 
 /* ------------------------------------------------------------------ */
@@ -214,6 +352,13 @@ export function webLinkLesen(url: string): WebLink | null {
 const kiKarte = z.object({ vorne: z.string(), hinten: z.string() });
 const kiFrage = z.object({ frage: z.string(), antworten: z.array(z.string()), richtig: z.number().int(), erklaerung: z.string() });
 const kiAufgabe = z.object({ frage: z.string(), loesung: z.string() });
+const kiPaar = z.object({ links: z.string(), rechts: z.string() });
+const kiAussage = z.object({ aussage: z.string(), richtig: z.boolean(), erklaerung: z.string() });
+const kiVariable = z.object({ name: z.string(), min: z.number(), max: z.number(), schritt: z.number() });
+const kiRechnen = z.object({ frage: z.string(), variablen: z.array(kiVariable), ergebnis: z.string(), einheit: z.string(), stellen: z.number().int(), loesung: z.string() });
+const kiFehler = z.object({ angabe: z.string(), schritte: z.array(z.string()), fehler: z.number().int(), erklaerung: z.string() });
+const kiErklaeren = z.object({ frage: z.string(), muster: z.string() });
+const kiVokabel = z.object({ wort: z.string(), bedeutung: z.string() });
 
 export const kiBlockSchema = z.discriminatedUnion("typ", [
   z.object({ typ: z.literal("ueberschrift"), text: z.string() }),
@@ -222,6 +367,14 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
   z.object({ typ: z.literal("lernkarten"), titel: z.string(), karten: z.array(kiKarte) }),
   z.object({ typ: z.literal("quiz"), titel: z.string(), fragen: z.array(kiFrage) }),
   z.object({ typ: z.literal("aufgaben"), titel: z.string(), aufgaben: z.array(kiAufgabe) }),
+  z.object({ typ: z.literal("lueckentext"), titel: z.string(), text: z.string() }),
+  z.object({ typ: z.literal("zuordnen"), titel: z.string(), paare: z.array(kiPaar) }),
+  z.object({ typ: z.literal("reihenfolge"), titel: z.string(), schritte: z.array(z.string()) }),
+  z.object({ typ: z.literal("richtigfalsch"), titel: z.string(), aussagen: z.array(kiAussage) }),
+  z.object({ typ: z.literal("rechnen"), titel: z.string(), aufgaben: z.array(kiRechnen) }),
+  z.object({ typ: z.literal("fehlersuche"), titel: z.string(), aufgaben: z.array(kiFehler) }),
+  z.object({ typ: z.literal("erklaeren"), titel: z.string(), fragen: z.array(kiErklaeren) }),
+  z.object({ typ: z.literal("vokabeln"), titel: z.string(), links: z.string(), rechts: z.string(), paare: z.array(kiVokabel) }),
   // einen vorhandenen Block unverändert lassen (Bilder, Videos, Dateien, Links, oder Text, der passt)
   z.object({ typ: z.literal("behalten"), id: z.string() }),
 ]);
@@ -255,8 +408,53 @@ export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[]): Bloc
         .filter((f) => f.antworten.length >= 2)
         .map((f) => ({ ...f, richtig: Math.min(Math.max(0, f.richtig), f.antworten.length - 1) }));
     }
-    const g = blockSchema.safeParse(kandidat);
+    const sauber = kiBlockSaeubern(kandidat);
+    if (!sauber) continue;
+    const g = blockSchema.safeParse(sauber);
     if (g.success) aus.push(g.data);
   }
   return aus;
+}
+
+/**
+ * Übungen aus der KI prüfen: Was nicht funktioniert (Rechenformel kaputt, Fehler-Schritt außerhalb, Lückentext ohne
+ * Lücke …), fliegt raus. Liefert null, wenn vom Block nichts Brauchbares übrig bleibt.
+ */
+export function kiBlockSaeubern(b: Block): Block | null {
+  switch (b.typ) {
+    case "lueckentext":
+      return lueckenTeilen(b.text).some((t) => t.art === "luecke") ? b : null;
+    case "zuordnen": {
+      const paare = b.paare.filter((p) => p.links.trim() && p.rechts.trim());
+      return paare.length >= 2 ? { ...b, paare } : null;
+    }
+    case "reihenfolge": {
+      const schritte = b.schritte.filter((x) => x.trim());
+      return schritte.length >= 2 ? { ...b, schritte } : null;
+    }
+    case "richtigfalsch": {
+      const aussagen = b.aussagen.filter((a) => a.aussage.trim());
+      return aussagen.length ? { ...b, aussagen } : null;
+    }
+    case "rechnen": {
+      const aufgaben = b.aufgaben
+        .map((a) => ({ ...a, stellen: Math.min(6, Math.max(0, Math.round(a.stellen))), variablen: a.variablen.map((v) => ({ ...v, name: v.name.trim().toLowerCase(), schritt: v.schritt > 0 ? v.schritt : 1 })) }))
+        .filter((a) => a.frage.trim() && a.ergebnis.trim() && !rechenaufgabePruefen(a));
+      return aufgaben.length ? { ...b, aufgaben } : null;
+    }
+    case "fehlersuche": {
+      const aufgaben = b.aufgaben.filter((a) => a.schritte.filter((x) => x.trim()).length >= 2 && a.fehler >= 0 && a.fehler < a.schritte.length);
+      return aufgaben.length ? { ...b, aufgaben } : null;
+    }
+    case "erklaeren": {
+      const fragen = b.fragen.filter((f) => f.frage.trim() && f.muster.trim());
+      return fragen.length ? { ...b, fragen } : null;
+    }
+    case "vokabeln": {
+      const paare = b.paare.filter((p) => p.wort.trim() && p.bedeutung.trim());
+      return paare.length ? { ...b, paare } : null;
+    }
+    default:
+      return b;
+  }
 }

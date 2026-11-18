@@ -90,7 +90,7 @@ export const VORLAGEN = {
     name: "Übungen",
     titel: "Übungen",
     auftrag:
-      "Erstelle Übungsaufgaben mit vollständigen, nachvollziehbaren Lösungen (Rechenweg bzw. Begründung). Von leicht nach schwer, nach Unterthemen in mehrere Aufgaben-Blöcke mit Titel aufgeteilt. Ergänze ein kurzes Quiz zur Selbstkontrolle.",
+      "Erstelle abwechslungsreiche Übungen von leicht nach schwer, nach Unterthemen gegliedert: Übungsaufgaben mit vollständigen Lösungen und je nach Fach passende interaktive Übungen – z. B. Rechnen mit Zufallszahlen (Mathe, Physik, Chemie), Lückentext, Zuordnen, Reihenfolge, Richtig/Falsch, Fehler finden, Vokabeltrainer (Sprachen). Ergänze ein kurzes Quiz zur Selbstkontrolle.",
   },
   probetest: {
     name: "Probetest",
@@ -170,6 +170,14 @@ Bausteine:
 - lernkarten: Karten mit vorne (Begriff/Frage) und hinten (knappe Antwort), Markdown erlaubt.
 - quiz: Auswahlfragen mit 3–4 Antworten, richtig = Index der richtigen Antwort (0 = erste), kurze Erklärung.
 - aufgaben: Übungsaufgaben mit vollständiger Lösung (Rechenweg/Begründung).
+- lueckentext: Text mit Lücken in doppelten eckigen Klammern: „Bei der [[Photosynthese]] entsteht [[Glucose|Traubenzucker]]“ (mehrere richtige Antworten mit |). Ohne Markdown, kurze Lücken (1–3 Wörter).
+- zuordnen: Paare (links, rechts), z. B. Begriff ↔ Erklärung, Formel ↔ Name. 4–10 Paare, rechte Seiten eindeutig.
+- reihenfolge: schritte in der RICHTIGEN Reihenfolge (Ablauf, Rechenweg, Zeitleiste); werden gemischt angezeigt. 4–8 Schritte.
+- richtigfalsch: aussagen mit richtig (true/false) und kurzer erklaerung; etwa halb richtig, halb falsch, typische Irrtümer.
+- rechnen: Rechenaufgaben mit Zufallszahlen. frage mit Platzhaltern {a}, {b}; variablen (name ein Buchstabe, min, max, schritt) so wählen, dass sinnvolle Zahlen entstehen; ergebnis als Formel nur mit den Variablen, Zahlen, + - * / ^, Klammern, sqrt( ), pi (z. B. „a*b“, „sqrt(a^2+b^2)“); einheit; stellen = Nachkommastellen zum Runden (0–3); loesung mit {a} und {=Formel}, z. B. „A = {a} · {b} = {=a*b} cm²“.
+- fehlersuche: angabe, ein Lösungsweg in schritten mit GENAU EINEM typischen Fehler; fehler = Index des falschen Schritts (0 = erster); erklaerung, was falsch ist und wie es richtig wäre.
+- erklaeren: fragen zum Erklären in eigenen Worten mit muster (Musterlösung: was eine vollständige Antwort enthält).
+- vokabeln: Wortlisten (Sprachen) mit links/rechts (z. B. „Latein“, „Deutsch“) und paaren wort/bedeutung; mehrere Bedeutungen mit Komma.
 - behalten: lässt einen vorhandenen Baustein (über seine id) unverändert stehen. Nur beim Ändern einer bestehenden Seite.
 
 Regeln:

@@ -996,6 +996,38 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 .bk-aufgaben details { margin-top: 6px; }
 .bk-aufgaben summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .bk-aufgaben details[open] > .md { margin-top: 6px; padding: 8px 12px; border-radius: 10px; background: var(--good-soft); }
+
+/* Übungen (components/bloecke/Uebungen.tsx) */
+.bk-uebung { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
+.bk-uebung > h3, .bk-uebung > header h3 { margin: 0; }
+.bk-uebung ol { margin: 0; padding-left: 22px; display: grid; gap: 16px; }
+.bk-uebung details { margin-top: 6px; }
+.bk-uebung summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.bk-uebung .eingabe.richtig, .bk-luecke.richtig { border-color: var(--good); background: var(--good-soft); }
+.bk-uebung .eingabe.falsch, .bk-luecke.falsch { border-color: var(--warn); background: var(--warn-soft); }
+.bk-lueckentext-text { margin: 0; white-space: pre-wrap; line-height: 2.1; font-size: 17px; }
+.bk-luecke-wrap { display: inline-flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.bk-luecke { font: inherit; font-size: 16px; color: inherit; background: var(--paper); border: 1px solid var(--line); border-bottom: 2px solid var(--ink); border-radius: 6px; padding: 1px 6px; max-width: 100%; }
+.bk-luecke:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bk-luecke-loesung { font-size: 14px; font-weight: 700; color: var(--good); }
+.bk-paare { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bk-paare li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.bk-paare li.richtig { border-color: var(--good); background: var(--good-soft); }
+.bk-paare li.falsch { border-color: var(--warn); background: var(--warn-soft); }
+.bk-paare li .bk-luecke-loesung { grid-column: 1 / -1; }
+.bk-paare select { width: 100%; min-width: 0; }
+@media (max-width: 560px) { .bk-paare li { grid-template-columns: 1fr; } }
+.bk-ordnen { list-style: decimal; padding-left: 26px !important; gap: 8px !important; }
+.bk-ordnen li { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.bk-ordnen li.richtig { border-color: var(--good); background: var(--good-soft); }
+.bk-ordnen li.falsch { border-color: var(--warn); background: var(--warn-soft); }
+.bk-ordnen-text { flex: 1 1 200px; min-width: 0; }
+.bk-ordnen-knoepfe { display: flex; gap: 4px; }
+.bk-rf { flex: 0 0 auto; padding: 7px 16px; font-weight: 600; }
+.bk-zahl { width: 10ch; max-width: 100%; }
+.bk-vokabeln header h3 { margin: 0; }
+.bk-vokabel-wort { font-family: var(--f-display); font-size: 26px; font-weight: 800; letter-spacing: -0.5px; padding: 16px; border-radius: 14px; background: var(--paper); border: 2px solid var(--line); text-align: center; overflow-wrap: anywhere; }
+.schmal-feld { max-width: 110px; }
 .bk-bild, .bk-video { margin: 0; display: grid; gap: 6px; }
 .bk-bild img { max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--card); justify-self: center; }
 .bk-bild figcaption, .bk-video figcaption { font-size: 14px; color: var(--muted); text-align: center; }
