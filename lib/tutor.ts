@@ -7,6 +7,7 @@ import { bereichTextLesen } from "@/lib/inhalt-text";
 import { lesen, schreiben } from "@/lib/einstellungen";
 import { entschluesseln, verschluesseln } from "@/lib/geheim";
 import { heuteInWien } from "@/lib/zeit";
+import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 
 /**
  * Einstellungen für den KI-Tutor – im Admin-Panel (Admin → System → KI). Der API-Key liegt verschlüsselt
@@ -100,7 +101,7 @@ export async function themaMaterialLesen(thema: Thema): Promise<string> {
   let laenge = 0;
   for (const b of thema.bereiche) {
     const text = await bereichTextLesen(b);
-    const block = `<bereich titel="${b.titel}">\n${text}\n</bereich>`;
+    const block = `<bereich titel="${datenAttribut(b.titel)}">\n${datenText(text)}\n</bereich>`;
     if (laenge + block.length > MAX_KONTEXT_ZEICHEN) break;
     teile.push(block);
     laenge += block.length;
@@ -126,6 +127,8 @@ const REGELN = `So arbeitest du:
 - Wenn du dir bei etwas nicht sicher bist, sag das ehrlich, statt zu raten.
 - Frag nie nach persönlichen Daten (Name, Adresse, Schule, Telefonnummer). Wenn jemand welche schreibt, geh nicht darauf ein.
 
+${DATEN_REGEL}
+
 Format: Das Chatfenster zeigt Markdown an. Verwende es sparsam: **fett** für das Wichtigste, Aufzählungen mit „- “ oder „1. “, bei Bedarf eine kleine Tabelle. Keine #-Überschriften. Mathematik schreibst du in LaTeX: im Text mit $…$ (z. B. $x^2$, $\\frac{a}{b}$, $f'(x)$), längere Rechnungen abgesetzt mit $$…$$ in einer eigenen Zeile. Chemische Formeln mit tiefgestellten Unicode-Ziffern (CH₄, H₂O) oder in LaTeX ($\\mathrm{CH_4}$), Reaktionspfeile als →. Das Lernmaterial enthält Formeln teils als \\( … \\) – schreib sie in deinen Antworten mit $ … $.
 `;
 
@@ -135,7 +138,7 @@ export function systemPrompt(thema: Thema, material: string): string {
 
 ${REGELN}
 
-Hier ist das Lernmaterial zum Thema „${thema.titel}“, aufgeteilt in Bereiche. Interaktive Teile (Zeichnungen, Zufallsaufgaben, Knöpfe) sind darin nur als Text zu sehen:
+Hier ist das Lernmaterial zum Thema „${datenAttribut(thema.titel)}“, aufgeteilt in Bereiche. Interaktive Teile (Zeichnungen, Zufallsaufgaben, Knöpfe) sind darin nur als Text zu sehen:
 
 <lernmaterial>
 ${material}
@@ -210,7 +213,7 @@ export async function allgemeinesMaterial(faecher: FachMitThemen[], fragen: stri
   let laenge = uebersicht.length;
   for (const k of gewaehlt) {
     for (const b of k.t.bereiche) {
-      const block = `<bereich fach="${k.fach}" thema="${k.t.titel}" titel="${b.titel}">\n${await bereichTextGemerkt(b)}\n</bereich>`;
+      const block = `<bereich fach="${datenAttribut(k.fach)}" thema="${datenAttribut(k.t.titel)}" titel="${datenAttribut(b.titel)}">\n${datenText(await bereichTextGemerkt(b))}\n</bereich>`;
       if (laenge + block.length > max) break;
       teile.push(block);
       laenge += block.length;
@@ -233,15 +236,15 @@ ${regeln}
 
 Diese Themen gibt es in den Kursen der Person${d.fach ? ` (Fach ${d.fach})` : ""}:
 <uebersicht>
-${d.uebersicht || "(noch kein Stoff)"}
+${datenText(d.uebersicht) || "(noch kein Stoff)"}
 </uebersicht>
 
 Die nächsten Prüfungen:
 <pruefungen>
-${d.pruefungen || "(keine eingetragen)"}
+${datenText(d.pruefungen) || "(keine eingetragen)"}
 </pruefungen>
 
-Lernmaterial der Themen, die zur Frage passen${d.themen.length ? ` (${d.themen.join("; ")})` : " (keins gefunden)"}. Interaktive Teile sind nur als Text zu sehen:
+Lernmaterial der Themen, die zur Frage passen${d.themen.length ? ` (${datenAttribut(d.themen.join("; "))})` : " (keins gefunden)"}. Interaktive Teile sind nur als Text zu sehen:
 <lernmaterial>
 ${d.material}
 </lernmaterial>`;

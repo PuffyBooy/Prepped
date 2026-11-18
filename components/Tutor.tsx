@@ -434,7 +434,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                   <img src={n.vorschau} alt="Dein Foto" className="tutor-foto" />
                 )}
                 {n.mitFoto && !n.vorschau && <span className="leise klein">📷 mit Foto (nicht gespeichert)</span>}
-                {n.rolle === "assistant" && n.text ? <Md text={n.text} /> : n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")}
+                {n.rolle === "assistant" && n.text ? <Md text={n.text} kiAntwort /> : n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")}
                 {n.rolle === "user" && n.text && n.text !== UEBUNGSFRAGEN && n.text !== UEBUNGSFRAGEN_ALLGEMEIN && n.text !== ERKLAER_PLAN && n.text !== MUENDLICH && !n.text.startsWith("Probetest ") && (
                   <div className="tutor-merken">
                     {gemerkt[i] ? (

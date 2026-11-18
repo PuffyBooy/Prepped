@@ -14,6 +14,7 @@ import type { AktuellerNutzer } from "@/lib/session";
 import { dbThemaAnlegen, dbThemaLesen, dbThemaLoeschen, freierSlug, seiteEinstellungen, seiteLoeschen, slugAus } from "@/lib/stoff";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
+import { DATEN_REGEL } from "@/lib/ki-sicher";
 
 /**
  * „Stoff hochladen → mach daraus Stoff“ für den allgemeinen Stoff (Admin):
@@ -56,7 +57,9 @@ Aus dem Material sollen Lernseiten werden. Deine Aufgabe ist nur der Plan, die S
   Nicht jedes Thema braucht alles: Vokabeln eher Lernkarten, Mathematik eher Übungen und Probetest.
 - „schwerpunkt“: ein bis zwei Sätze, was genau auf die Seite soll (welcher Teil des Materials).
 - „titel“ kurz, „beschreibung“ ein Satz. Deutsch, österreichische Schulbegriffe.
-- „hinweis“ an den Admin: was unklar oder unleserlich war (leer, wenn alles passt).`;
+- „hinweis“ an den Admin: was unklar oder unleserlich war (leer, wenn alles passt).
+
+${DATEN_REGEL}`;
 
 export async function stoffBauStarten(
   ich: AktuellerNutzer,
