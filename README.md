@@ -6,8 +6,10 @@
 > **Öffentliche Startseite:** Ohne Login zeigt `/` eine Startseite (was Prepped ist, Funktionen, Datenschutz, Fragen) mit
 > dem Formular „Als Schule anfragen“; Anfragen landen unter *Admin → Postfach → Anfragen* und werden nach 12 Monaten gelöscht.
 >
-> **Datenschutz & Sicherheit:** Datenschutzerklärung (`/datenschutz`) und Impressum (`/impressum`) mit Angaben aus der
-> `.env` (`BETREIBER_*`, `HOSTING_ANBIETER`), Einwilligung vor dem ersten Tutor-Chat (Übermittlung an Anthropic, USA),
+> **Datenschutz & Sicherheit:** Datenschutzerklärung (`/datenschutz`) und Impressum (`/impressum`) mit Angaben aus
+> *Admin → Einstellungen → Impressum & Datenschutz* (je nach Betreiber: Privatperson, Verein mit ZVR-Zahl, Unternehmen mit
+> Firmenbuch/UID, Schule mit Schulkennzahl und Schulerhalter; Blattlinie, Datenschutzbeauftragte:r), Einwilligung vor der
+> ersten KI-Frage (Übermittlung an Anthropic, USA; neu gefragt nur, wenn sich bei der KI etwas ändert),
 > „Meine Daten herunterladen“ und „Konto löschen“ unter *Mein Konto*, einstellbare Löschfrist für Chats, Statistik nach
 > 30 Tagen ohne Personenbezug, keine externen Schriften/CDNs, strenge Sicherheits-Header (CSP). Server: `scripts/haerten.sh`
 > (automatische Sicherheitsupdates, fail2ban), Backups vom Heimserver abholen: `scripts/backup-abholen.sh`.
@@ -384,6 +386,10 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   Zusammenfassung, Übungen, Lernkarten, Probetest. Du siehst alles zuerst als Entwurf; „Übernehmen“ macht es für die
   Stufe sichtbar und hängt es an die Prüfung, „Verwerfen“ löscht es wieder.
 - Pro Kurs: **Abgaben** (Aufgabenblätter, optional mit Foto-/PDF-Abgabe), **Prüfungen**, Schülerliste, Einladen.
+- **Aufgabenblatt in Teams-Aufgaben:** Auf der Seite des Blatts „Als Teams-Aufgabe anlegen“ – öffnet den Teilen-Dialog von
+  Microsoft Teams mit Link, Titel und Anleitung; dort „Aufgabe erstellen“ wählen. Oder den Link selbst in Teams anhängen
+  (*Aufgaben → Erstellen → Aufgabe → Anfügen → Link*). Wer nicht angemeldet ist, landet nach dem Login direkt auf dem Blatt
+  (das gilt jetzt für alle Seiten: `/login?weiter=…`, nur eigene Adressen).
   Hat ein Kurs mehrere Klassen (z. B. Latein 8a/8b), kann eine Prüfung auf einzelne davon beschränkt werden; der
   Schularbeitsplan-Import macht das automatisch mit der Klasse aus dem Plan.
 - **Neues Schuljahr:** auf der Seite der Klasse (8a → 9a, alte Blätter archivieren) – die Stufe geht mit.
@@ -448,6 +454,10 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   den alten Link ungültig.
 - **Vorlesen:** Knopf „🔊 Vorlesen“ auf jeder Lernseite (Sprachausgabe des Geräts, Tempo einstellbar).
 - **Mündlich üben:** Im Tutor „🎤 Mündlich prüfen“ – eine Frage nach der anderen mit Rückmeldung, am Ende eine Zusammenfassung.
+- **Erklär's mir:** Rollen umgedreht – die Schülerin erklärt ein Thema, „Mia“ (die KI als Mitschülerin) versteht es noch nicht,
+  fragt nach und missversteht manchmal absichtlich etwas Typisches. Mit „✅ Fertig – wie war ich?“ kommt die Rückmeldung: gut
+  erklärt, hat gefehlt, stimmt so nicht, ein Tipp. Start auf der Themenseite, unter „Üben“, auf der Startseite oder im Tutor
+  einer Lernseite; zählt wie Tutor-Fragen.
 - **Als App installieren:** Am Handy „Zum Startbildschirm hinzufügen“ – Prepped startet dann wie eine App (Manifest + Symbole).
 
 ## Üben, Fehlerheft, Podcasts

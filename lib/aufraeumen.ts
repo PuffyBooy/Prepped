@@ -1,7 +1,7 @@
 import "server-only";
 import { lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { besuch, demoWelt, einladung, kalenderToken, kiAuftrag, kiNutzung, mailAusgang, schulAnfrage, seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
+import { besuch, demoWelt, einladung, kalenderToken, kiAuftrag, kiNutzung, loginFehlversuch, mailAusgang, schulAnfrage, seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
 import { istVerschluesselt, verschluesseln } from "@/lib/geheim";
 import { ANFRAGE_AUFBEWAHRUNG_MONATE } from "@/lib/anfragen";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
@@ -70,6 +70,8 @@ async function datenAufraeumenIntern() {
     .set({ userId: null })
     .where(sql`${tutorFrage.userId} is not null and ${tutorFrage.erstelltAm} < now() - make_interval(days => ${STATISTIK_TAGE})`);
   await db.delete(session).where(lt(session.expiresAt, new Date()));
+  // falsche Passwörter: nur für die Sperre nötig (Minuten), danach weg
+  await db.delete(loginFehlversuch).where(lt(loginFehlversuch.erstelltAm, sql`now() - interval '24 hours'`));
   await db.delete(schulAnfrage).where(lt(schulAnfrage.erstelltAm, sql`now() - make_interval(months => ${ANFRAGE_AUFBEWAHRUNG_MONATE})`));
   await db.delete(einladung).where(lt(einladung.gueltigBis, sql`now() - interval '30 days'`));
   await mailsAufraeumen();

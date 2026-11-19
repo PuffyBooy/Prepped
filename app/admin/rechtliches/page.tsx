@@ -1,6 +1,6 @@
 import Link from "next/link";
 import RechtlichesFormular from "../einstellungen/RechtlichesFormular";
-import { betreiberLesen, fehlendeAngaben, HOSTING_VORSCHLAG } from "@/lib/rechtliches";
+import { betreiberLesen, fehlendeAngaben, HOSTING_VORSCHLAG, STANDARD_BLATTLINIE } from "@/lib/rechtliches";
 import { adminPflicht } from "@/lib/session";
 
 export const metadata = { title: "Impressum & Datenschutz" };
@@ -17,7 +17,7 @@ export default async function RechtlichesSeite() {
           <Link href="/datenschutz">Datenschutzerklärung</Link> einen Platzhalter.
         </p>
       )}
-      <RechtlichesFormular werte={betreiber} hostingVorschlag={HOSTING_VORSCHLAG} />
+      <RechtlichesFormular werte={betreiber} hostingVorschlag={HOSTING_VORSCHLAG} blattlinieVorschlag={STANDARD_BLATTLINIE} />
     </div>
   );
 }
