@@ -13,6 +13,7 @@ import { kurseDerLehrkraft, themenZuweisungen } from "@/lib/kurse";
 import { MATERIAL_ACCEPT, MATERIAL_TYPEN, MATERIAL_TYPEN_TEXT, MAX_DATEI_MB, MAX_VIDEO_MB, meinMaterial } from "@/lib/material";
 import { endung } from "@/lib/mitschriften";
 import { lehrkraftPflicht } from "@/lib/session";
+import { podcastsBereit } from "@/lib/stimme";
 import { darfThemaBearbeiten, dbThemaLesen, seitenDesThemas } from "@/lib/stoff";
 import { datumKurz, datumMitZeit } from "@/lib/zeit";
 
@@ -121,6 +122,7 @@ export default async function ThemaVerwalten({ params }: Props) {
           vorlagen={Object.entries(VORLAGEN).map(([id, v]) => ({ id, name: v.name }))}
           material={material.map((m) => ({ id: m.id, titel: m.titel, art: m.art, kiLesbar: Boolean(m.hatText) || Boolean(MATERIAL_TYPEN[endung(m.dateiname)]?.ki) }))}
           ordner={ordner}
+          stimme={await podcastsBereit()}
           ki={{
             aktiv: budget.aktiv,
             grund: budget.grund,

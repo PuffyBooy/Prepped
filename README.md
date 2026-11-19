@@ -492,6 +492,18 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   - **Einrichten:** *Admin → KI → Podcasts*: ElevenLabs-API-Key (elevenlabs.io → API Keys) eintragen, „Stimmen laden“,
     Stimme A und B wählen, Modell und Preis pro 1000 Zeichen laut Tarif, einschalten. Ein Podcast hat etwa 5000–7000 Zeichen.
   - An ElevenLabs geht nur der Skript-Text, keine Namen oder Daten von Schüler:innen.
+  - **Natürliche Stimme:** Standard ist **Eleven v4** (Eleven v3 geht auch). Damit wird das ganze Gespräch über die
+    Text-to-Dialogue-Schnittstelle in Stücken bis 1900 Zeichen gesprochen. Die Stücke hängen über `previous_request_ids`
+    zusammen, und die Zeitmarken für die Kapitel kommen direkt von ElevenLabs. Die KI setzt sparsam Audio-Tags wie `[laughs]`
+    oder `[curious]`. Gesprochen werden sie, beim Mitlesen sind sie ausgeblendet. **Ausdruck** (lebendig, natürlich, ruhig)
+    stellt die Stabilität ein. **▶ Probe anhören** spielt ein kurzes Gespräch mit den aktuellen Einstellungen, bevor du speicherst.
+    Ältere Modelle (Multilingual v2, Flash v2.5) sprechen weiter Zeile für Zeile.
+- **Hörfassung einer Lernseite:** Eine Stimme liest die Seite in eigenen Worten vor, gegliedert nach den Abschnitten und mit
+  Fragen zum Nachdenken am Ende. Lehrkräfte erstellen sie im Editor der Seite und hören sie dort schon vor der Freigabe an.
+  Schüler:innen hören sie oben auf der Lernseite, sobald die Seite sichtbar ist. Die Kosten werden als „Hörfassung“ gezählt.
+- **Gleich dazu erstellen:** Beim KI-Seitenbau (Stoff-Zusammenfassung oder eigener Auftrag) kann man zusätzlich anhaken:
+  Lernkarten, Übungen, Hörfassung, Podcast fürs Thema. Danach läuft alles automatisch nacheinander, aus demselben Material
+  und mit Bezug zur neuen Seite. Vor jedem Schritt wird das KI-Budget geprüft, und alle neuen Seiten bleiben Entwürfe.
 
 ## System (Kommandozentrale)
 
@@ -503,7 +515,11 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   Takt, Backups – ohne etwas zu verschicken oder zu bezahlen.
 - **Backups:** letztes Backup, Größe, „Backup jetzt machen“ (der Server erledigt es innerhalb von 2 Minuten),
   Datenbank-Sicherung herunterladen und Backup per SSH auf einen zweiten Server (siehe [Backup](#backup-und-wiederherstellen)).
-- **KI-Kosten** pro Monat (Seiten bauen/ändern, Termine, Tutor geschätzt) und pro Person.
+- **KI-Kosten** pro Monat (Seiten bauen/ändern, Übungssets, Podcasts und Hörfassungen, Termine, Tutor geschätzt) und pro Person.
+- **Monatsbericht:** Am Monatsersten (ab 7 Uhr) kommt eine Mail an die Adresse unter *Admin → E-Mail → Benachrichtigungen*.
+  Sie enthält aktive Personen, neue Accounts und Kurse, neue Lernseiten, Podcasts, KI-Kosten nach Zweck (mit Vormonat),
+  Warnungen und Fehler aus dem Protokoll, nicht zustellbare Mails und den Backup-Stand. Nur Zahlen, keine Namen.
+  Ein- und ausschalten sowie „Letzten Monat jetzt schicken“ unter *Admin → E-Mail → Monatsbericht*.
 - **Leistung:** Dauer typischer Abfragen, größte Tabellen. Lerninhalte aus `inhalte/` werden im Betrieb im
   Speicher gehalten (ändern sich ja nur mit einem Deploy).
 - **Hinweis-Banner** für alle (Info/Warnung, optional mit Enddatum).

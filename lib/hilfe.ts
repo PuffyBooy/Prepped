@@ -102,10 +102,14 @@ export const HILFE: HilfeArtikel[] = [
   {
     id: "podcast",
     gruppe: "schueler",
-    titel: "Podcast zu einem Thema",
-    kurz: "Ein kurzes Gespräch über den Stoff zum Anhören – wenn es an deiner Schule eingeschaltet ist.",
-    schritte: ["Themenseite öffnen: oben steht der Podcast.", "Gibt es noch keinen, auf „Podcast erstellen“ – nach 1–3 Minuten ist er da.", "Kapitel antippen, Tempo ändern, „Mitlesen“ zeigt den Text."],
-    stichworte: "anhören audio ohren",
+    titel: "Podcast und Hörfassung",
+    kurz: "Den Stoff anhören: als Gespräch zum ganzen Thema oder als Hörfassung einer Lernseite – wenn es an deiner Schule eingeschaltet ist.",
+    schritte: [
+      "Themenseite öffnen: oben steht der Podcast. Gibt es noch keinen, auf „Podcast erstellen“ – nach 1–3 Minuten ist er da.",
+      "Hat deine Lehrkraft eine Hörfassung gemacht, steht sie oben auf der Lernseite.",
+      "Kapitel antippen, Tempo ändern, „Mitlesen“ zeigt den Text.",
+    ],
+    stichworte: "anhören audio ohren hörfassung vorlesen",
   },
   {
     id: "postfach",
@@ -179,6 +183,20 @@ export const HILFE: HilfeArtikel[] = [
     ],
     link: { href: "/unterricht/stoff", text: "Zu Stoff & Material" },
     stichworte: "baukasten seite ki bauen material bausteine",
+  },
+  {
+    id: "gleich-dazu",
+    gruppe: "lehrkraft",
+    titel: "Lernkarten, Übungen und Hörfassung gleich mitbauen",
+    kurz: "Beim Seitenbau mit KI entsteht auf Wunsch alles Weitere automatisch aus demselben Material.",
+    schritte: [
+      "„Seite bauen lassen“ mit „Stoff-Zusammenfassung“ oder eigenem Auftrag: unten „Gleich dazu erstellen“ anhaken.",
+      "Lernkarten und Übungen werden eigene Seiten, die Hörfassung liest die neue Seite vor, der Podcast bespricht das ganze Thema.",
+      "Alles bleibt Entwurf: Die Hörfassung hörst du im Editor der Seite an, Schüler:innen erst nach der Freigabe.",
+      "Hörfassung und Podcast gibt es nur, wenn der Admin die Stimme (ElevenLabs) eingerichtet hat.",
+    ],
+    link: { href: "/unterricht/stoff", text: "Zu Stoff & Material" },
+    stichworte: "lernkarten übungen hörfassung podcast automatisch elevenlabs vorlesen",
   },
   {
     id: "zuweisen",
@@ -259,9 +277,26 @@ export const HILFE: HilfeArtikel[] = [
     gruppe: "admin",
     titel: "KI einrichten",
     kurz: "API-Key, Modelle, Budgets und Podcasts – alles im Admin.",
-    schritte: ["Admin → Einstellungen → KI: Anthropic-API-Key eintragen.", "Monatsbudget pro Lehrkraft und pro Schüler:in, Fragen pro Tag.", "Podcasts: ElevenLabs-Key, Stimmen laden, einschalten."],
+    schritte: [
+      "Admin → Einstellungen → KI: Anthropic-API-Key eintragen.",
+      "Monatsbudget pro Lehrkraft und pro Schüler:in, Fragen pro Tag.",
+      "Podcasts: ElevenLabs-Key, Stimmen laden, Modell „Eleven v4“ und Ausdruck wählen, „▶ Probe anhören“, einschalten.",
+    ],
     link: { href: "/admin/ki", text: "Admin → KI" },
-    stichworte: "api key anthropic budget elevenlabs podcast",
+    stichworte: "api key anthropic budget elevenlabs podcast stimme ausdruck probe",
+  },
+  {
+    id: "admin-monatsbericht",
+    gruppe: "admin",
+    titel: "Monatsbericht",
+    kurz: "Am Monatsersten eine Mail mit den Zahlen vom letzten Monat.",
+    schritte: [
+      "Aktive Personen, neue Accounts und Kurse, KI-Kosten nach Zweck, Fehler im Protokoll und ob die Backups laufen.",
+      "Admin → E-Mail → Monatsbericht: ein- und ausschalten oder „Letzten Monat jetzt schicken“.",
+      "Geht an die Adresse unter „Benachrichtigungen an dich“.",
+    ],
+    link: { href: "/admin/email#monatsbericht", text: "Admin → E-Mail" },
+    stichworte: "bericht monat kosten backup statistik mail",
   },
   {
     id: "admin-impressum",

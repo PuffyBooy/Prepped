@@ -4,7 +4,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import MerkStern from "@/components/MerkStern";
+import PodcastPlayer from "@/components/PodcastPlayer";
 import Vorlesen from "@/components/Vorlesen";
+import { podcastLesen } from "@/lib/podcast";
+import { podcastsBereit } from "@/lib/stimme";
 import { bereichTextLesen } from "@/lib/inhalt-text";
 import ThemenRahmen from "@/components/ThemenRahmen";
 import Tutor from "@/components/Tutor";
@@ -64,6 +67,9 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const vorschlagen = nutzer.rolle === "lehrkraft" && !nutzer.demo && !(await themaInfosLesen()).get(thema.id)?.besitzerId;
   // Text zum Vorlesen (höchstens ca. 30 Minuten Sprechzeit)
   const vorleseText = (await bereichTextLesen(bereich).catch(() => "")).slice(0, 30_000);
+  // Hörfassung der Seite (ElevenLabs): alle hören sie, erstellen/neu erzeugen nur Lehrkräfte und Admin
+  const lehrkraft = nutzer.rolle !== "mitglied" && !nutzer.demo && !nutzer.ansichtVon;
+  const [hoer, stimmeBereit] = seite ? await Promise.all([podcastLesen(thema.id, seite.id), podcastsBereit()]) : [null, false];
 
   return (
     <main className="thema-layout">
@@ -90,6 +96,15 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         <div className="bk-scroll">
           <div className="bk-rahmen">
             {/* Ergebnisse der Übungen: Falsches landet im Fehlerheft (nur Schüler:innen, nicht beim „Als Nutzer ansehen“) */}
+            <PodcastPlayer
+              themaId={thema.id}
+              themaTitel={bereich.titel}
+              seiteId={seite.id}
+              podcast={hoer ? { id: hoer.id, status: hoer.status, titel: hoer.titel, dauerSek: hoer.dauerSek, skript: hoer.skript, fehler: hoer.fehler, datei: Boolean(hoer.datei), version: hoer.aktualisiertAm.getTime() } : null}
+              bereit={stimmeBereit && lehrkraft}
+              verwalten={lehrkraft}
+              stimmen={{ a: "Lehrerin", b: "Schüler" }}
+            />
             <ErgebnisSammler quelle={nutzer.rolle === "mitglied" && !nutzer.ansichtVon ? `seite:${seite.id}` : null}>
               <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
             </ErgebnisSammler>

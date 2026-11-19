@@ -4,6 +4,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Editor from "./Editor";
+import PodcastPlayer from "@/components/PodcastPlayer";
+import { podcastLesen } from "@/lib/podcast";
+import { podcastsBereit } from "@/lib/stimme";
 import { verwendeteMaterialien } from "@/lib/bloecke";
 import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { budgetStand, offeneAuftraege } from "@/lib/ki-bau";
@@ -31,12 +34,14 @@ export default async function SeiteBearbeiten({ params }: Props) {
   const [fachSlug, themaSlug] = s.themaId.split("/");
   const [fach, thema] = await Promise.all([fachLesen(fachSlug), themaLesen(fachSlug, themaSlug, { auchUnsichtbare: true })]);
 
-  const [material, versionen, seiten, budget, auftraege] = await Promise.all([
+  const [material, versionen, seiten, budget, auftraege, hoer, stimme] = await Promise.all([
     meinMaterial(ich, s.themaId, true),
     versionenLesen(s.id),
     seitenDesThemas(s.themaId),
     budgetStand(ich),
     offeneAuftraege(ich.id, { seiteId: s.id }),
+    podcastLesen(s.themaId, s.id),
+    podcastsBereit(),
   ]);
   // Material, das schon auf der Seite ist, aber (z. B. von einer anderen Lehrkraft) nicht in der Liste steht
   const fehlend = verwendeteMaterialien(s.bloecke).filter((mid) => !material.some((m) => m.id === mid));
@@ -52,6 +57,18 @@ export default async function SeiteBearbeiten({ params }: Props) {
         <span className="tag">{fach?.name ?? fachSlug} · {vorschlag ? "Vorschlag" : "Baukasten"}</span>
         <h1>{s.titel}</h1>
       </header>
+      {/* Hörfassung: schon vor der Freigabe anhören (Schüler:innen hören sie erst, wenn die Seite sichtbar ist) */}
+      {!vorschlag && (stimme || hoer) && (
+        <PodcastPlayer
+          themaId={s.themaId}
+          themaTitel={s.titel}
+          seiteId={s.id}
+          podcast={hoer ? { id: hoer.id, status: hoer.status, titel: hoer.titel, dauerSek: hoer.dauerSek, skript: hoer.skript, fehler: hoer.fehler, datei: Boolean(hoer.datei), version: hoer.aktualisiertAm.getTime() } : null}
+          bereit={stimme && !ich.demo}
+          verwalten={!ich.demo}
+          stimmen={{ a: "Lehrerin", b: "Schüler" }}
+        />
+      )}
       <Editor
         seiteId={s.id}
         themaId={s.themaId}

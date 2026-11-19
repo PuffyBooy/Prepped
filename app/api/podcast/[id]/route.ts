@@ -8,6 +8,7 @@ import { Readable } from "node:stream";
 import { idAusText } from "@/lib/eingaben";
 import { podcastNachId, podcastPfad, themaFuer } from "@/lib/podcast";
 import { nutzerLesen } from "@/lib/session";
+import { seiteLesen } from "@/lib/stoff";
 
 export async function GET(anfrage: Request, { params }: { params: Promise<{ id: string }> }) {
   const ich = await nutzerLesen();
@@ -15,6 +16,8 @@ export async function GET(anfrage: Request, { params }: { params: Promise<{ id: 
   const id = idAusText((await params).id);
   const p = id ? await podcastNachId(id) : null;
   if (!p?.datei || !(await themaFuer(ich, p.themaId))) return new Response("Nicht gefunden.", { status: 404 });
+  // Hörfassung einer Lernseite: Schüler:innen nur, wenn die Seite freigegeben ist
+  if (p.seiteId > 0 && ich.rolle === "mitglied" && !(await seiteLesen(p.seiteId))?.sichtbar) return new Response("Nicht gefunden.", { status: 404 });
   const pfad = podcastPfad(p.datei);
   let groesse: number;
   try {

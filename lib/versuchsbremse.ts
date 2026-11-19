@@ -52,6 +52,8 @@ export const GRENZEN = {
   uebungBewerten: { max: 10, minuten: 1 },
   uebungsset: { max: 12, minuten: 60 },
   podcast: { max: 6, minuten: 60 },
+  stimmprobe: { max: 10, minuten: 60 },
+  monatsbericht: { max: 5, minuten: 60 },
   // E-Mails (kosten bzw. können Postfächer zuschütten)
   anfrage: { max: 3, minuten: 60 },
   mitteilungMail: { max: 10, minuten: 60 },

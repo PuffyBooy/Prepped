@@ -1,13 +1,13 @@
 "use client";
 import Auswahl from "@/components/Auswahl";
 import { useActionState, useState, useTransition } from "react";
-import { stimmeSpeichern, stimmenAbrufen, type Ergebnis } from "../aktionen";
+import { stimmeProbe, stimmeSpeichern, stimmenAbrufen, type Ergebnis } from "../aktionen";
 
-type Werte = { aktiv: boolean; keyVorhanden: boolean; modell: string; stimmeA: string; stimmeAName: string; stimmeB: string; stimmeBName: string; preisProTausend: number };
+type Werte = { aktiv: boolean; keyVorhanden: boolean; modell: string; stimmeA: string; stimmeAName: string; stimmeB: string; stimmeBName: string; preisProTausend: number; ausdruck: string };
 type Stimme = { id: string; name: string; info: string };
 
 /** Podcasts: ElevenLabs-Key, zwei Stimmen (aus dem eigenen Konto geladen), Modell, Preis – alles im Admin. */
-export default function StimmeFormular({ werte, modelle }: { werte: Werte; modelle: { id: string; name: string }[] }) {
+export default function StimmeFormular({ werte, modelle, ausdruecke }: { werte: Werte; modelle: { id: string; name: string }[]; ausdruecke: { id: string; name: string }[] }) {
   const [ergebnis, aktion, speichert] = useActionState<Ergebnis | null, FormData>(stimmeSpeichern, null);
   const [key, setKey] = useState("");
   const [stimmen, setStimmen] = useState<Stimme[]>([]);
@@ -15,6 +15,10 @@ export default function StimmeFormular({ werte, modelle }: { werte: Werte; model
   const [laeuft, starten] = useTransition();
   const [a, setA] = useState(werte.stimmeA);
   const [b, setB] = useState(werte.stimmeB);
+  const [modell, setModell] = useState(werte.modell);
+  const [ausdruck, setAusdruck] = useState(werte.ausdruck);
+  const [probe, setProbe] = useState<{ text: string; audio?: string } | null>(null);
+  const [probeLaeuft, probeStarten] = useTransition();
   const name = (id: string, alt: string) => stimmen.find((s) => s.id === id)?.name ?? alt;
   // gespeicherte Stimmen anzeigen, auch bevor die Liste geladen ist
   const liste = (id: string, n: string) => (id && !stimmen.some((s) => s.id === id) ? [{ id, name: n || id, info: "gespeichert" }, ...stimmen] : stimmen);
@@ -44,7 +48,7 @@ export default function StimmeFormular({ werte, modelle }: { werte: Werte; model
         </div>
         <div className="feld">
           <label htmlFor="t-modell">Modell</label>
-          <Auswahl className="eingabe" id="t-modell" name="modell" defaultValue={werte.modell}>
+          <Auswahl className="eingabe" id="t-modell" name="modell" value={modell} onChange={(e) => setModell(e.target.value)}>
             {modelle.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
@@ -98,10 +102,41 @@ export default function StimmeFormular({ werte, modelle }: { werte: Werte; model
           <input type="hidden" name="stimmeBName" value={name(b, werte.stimmeBName)} />
         </div>
         <div className="feld">
+          <label htmlFor="t-ausdruck">Ausdruck</label>
+          <Auswahl className="eingabe" id="t-ausdruck" name="ausdruck" value={ausdruck} onChange={(e) => setAusdruck(e.target.value)}>
+            {ausdruecke.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </Auswahl>
+          <span className="hilfe">Lebendig klingt mehr nach echtem Gespräch, kann aber manchmal übertreiben.</span>
+        </div>
+        <div className="feld">
           <label htmlFor="t-preis">Preis pro 1000 Zeichen (US-$)</label>
           <input className="eingabe mono" id="t-preis" name="preisProTausend" type="number" min={0} max={5} step={0.01} defaultValue={werte.preisProTausend} />
           <span className="hilfe">Laut deinem ElevenLabs-Tarif – zählt zum KI-Budget und zur Kosten-Übersicht. Ein Podcast hat ca. 5000–7000 Zeichen.</span>
         </div>
+      </div>
+      <div className="reihe" style={{ gap: 8 }}>
+        <button
+          type="button"
+          className="knopf geist klein"
+          disabled={probeLaeuft || !a || !b || !werte.keyVorhanden}
+          onClick={() =>
+            probeStarten(async () => {
+              setProbe(null);
+              setProbe(await stimmeProbe({ modell, ausdruck, stimmeA: a, stimmeB: b }));
+            })
+          }
+          title={werte.keyVorhanden ? "Ein kurzes Gespräch mit diesen Einstellungen (kostet ein paar Cent)" : "Zuerst den Key speichern"}
+        >
+          {probeLaeuft ? "Wird gesprochen …" : "▶ Probe anhören"}
+        </button>
+        {probe && !probe.audio && <span className="meldung fehler klein">{probe.text}</span>}
+        {probe?.audio && (
+          <audio controls autoPlay src={probe.audio} className="stimm-probe" />
+        )}
       </div>
       {ergebnis && (
         <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`} role="status">

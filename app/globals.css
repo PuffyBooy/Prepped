@@ -1636,3 +1636,7 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 
 /* Beispielkurs und Schüler-Vorschau */
 .beispiel-hinweis, .vorschau-hinweis { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.stimm-probe { height: 36px; max-width: 100%; }
+.dazu-wahl { border: 0; padding: 0; margin: 0; min-width: 0; }
+.dazu-wahl legend { font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; padding: 0; }
+.dazu-wahl .material-wahl { max-height: none; }

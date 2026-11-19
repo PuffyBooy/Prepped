@@ -9,18 +9,20 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { kiNutzung, podcast } from "@/lib/db/schema";
+import { bloeckeZuText } from "@/lib/bloecke";
+import { seiteLesen } from "@/lib/stoff";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { themaLesen, type Thema } from "@/lib/inhalte";
 import { kostenMikro } from "@/lib/ki-bau";
-import { DATEN_REGEL, datenAttribut } from "@/lib/ki-sicher";
+import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
 import type { AktuellerNutzer } from "@/lib/session";
 import { mp3HatKopf, mp3Saeubern } from "@/lib/mp3";
-import { sprechen, stimmEinstellungenLesen } from "@/lib/stimme";
+import { DIALOG_MAX_ZEICHEN, dialogSprechen, istDialogModell, sprechen, stimmEinstellungenLesen } from "@/lib/stimme";
 import { kiApiKey, themaMaterialLesen, tutorEinstellungenLesen } from "@/lib/tutor";
 import { inhaltOptionen } from "@/lib/zugang";
 
@@ -37,8 +39,11 @@ const skriptSchema = z.object({
 });
 const gespeichertSchema = z.array(z.object({ kapitel: z.string(), sprecher: z.enum(["A", "B"]), text: z.string(), start: z.number() }));
 
-export async function podcastLesen(themaId: string) {
-  const [p] = await db.select().from(podcast).where(eq(podcast.themaId, themaId));
+/** seiteId 0 = Podcast zum Thema, sonst die Hörfassung dieser Lernseite */
+const wo = (themaId: string, seiteId: number) => and(eq(podcast.themaId, themaId), eq(podcast.seiteId, seiteId));
+
+export async function podcastLesen(themaId: string, seiteId = 0) {
+  const [p] = await db.select().from(podcast).where(wo(themaId, seiteId));
   if (!p) return null;
   const g = gespeichertSchema.safeParse(p.skript);
   return { ...p, skript: g.success ? g.data : ([] as SkriptZeile[]) };
@@ -62,11 +67,11 @@ export function podcastPfad(datei: string) {
 }
 
 /** Podcast anlegen bzw. für einen neuen Durchlauf zurücksetzen (das Bauen startet die Aufruferin mit after) */
-export async function podcastVormerken(ich: AktuellerNutzer, themaId: string) {
+export async function podcastVormerken(ich: AktuellerNutzer, themaId: string, seiteId = 0) {
   await db
     .insert(podcast)
-    .values({ themaId, status: "wartet", erstelltVon: ich.id })
-    .onConflictDoUpdate({ target: podcast.themaId, set: { status: "wartet", fehler: null, erstelltVon: ich.id, aktualisiertAm: new Date() } });
+    .values({ themaId, seiteId, status: "wartet", erstelltVon: ich.id })
+    .onConflictDoUpdate({ target: [podcast.themaId, podcast.seiteId], set: { status: "wartet", fehler: null, erstelltVon: ich.id, aktualisiertAm: new Date() } });
 }
 
 const SYSTEM = `Du schreibst das Skript für einen kurzen Lern-Podcast (Österreich, AHS/BHS) zu einem Thema aus dem Unterricht.
@@ -80,21 +85,49 @@ Regeln:
 - Geschrieben zum ANHÖREN: kurze Sätze, gesprochene Sprache, Deutsch (österreichische Schulbegriffe). Kein Markdown, keine Aufzählungszeichen, keine Links, keine Emojis.
 - Formeln und Zeichen ausschreiben, wie man sie spricht: „x hoch zwei“, „ein Halb“, „k mal x plus d“, „CO2“ als „C O zwei“. Kein LaTeX.
 - Jede Zeile höchstens 3–4 Sätze; abwechselnd sprechen, A mehr als B.
+- Klingt wie ein echtes Gespräch, nicht wie vorgelesen: kurze Reaktionen („Mhm.“, „Ah, okay!“, „Moment –“), B unterbricht auch mal mit einer Frage, A greift B's Gedanken auf. Keine Begrüßung wie im Radio, kein „Liebe Hörerinnen und Hörer“.
 - „titel“: kurzer Titel des Podcasts.
 
 ${DATEN_REGEL}`;
 
-/** Skript schreiben lassen, sprechen lassen, speichern. Läuft im Hintergrund (after). */
-export async function podcastBauen(ich: AktuellerNutzer, themaId: string) {
-  await db.update(podcast).set({ status: "laeuft", aktualisiertAm: new Date() }).where(eq(podcast.themaId, themaId));
-  const alt = await podcastLesen(themaId);
+/** Zusatz für Eleven v4/v3: Audio-Tags (englisch, in eckigen Klammern) für Betonung und Gefühl */
+const TAG_REGEL = `
+Audio-Tags: Die Stimmen verstehen kurze Regieanweisungen auf Englisch in eckigen Klammern am Anfang oder in der Mitte einer Zeile, z. B. [curious], [laughs], [thoughtful], [excited], [surprised], [sighs], [whispers], [warmly]. Setz sie sparsam ein – etwa in jeder dritten Zeile eine, nie mitten in einer Formel. Sonst keine eckigen Klammern.`;
+
+/** Audio-Tags wie [laughs] – werden gesprochen (bzw. gespielt), aber nicht beim Mitlesen gezeigt */
+const AUDIO_TAG = /\[[a-zA-Z][a-zA-Z ]{1,28}\]/g;
+
+/** Hörfassung einer Lernseite: eine Stimme erklärt die Seite zum Anhören */
+const HOER_SYSTEM = `Du machst aus einer Lernseite eine Hörfassung zum Anhören (Österreich, AHS/BHS). Eine Stimme (A, eine freundliche Lehrerin) erklärt den Inhalt der Seite so, dass man ihn ohne Bildschirm versteht.
+
+Regeln:
+- Alle Zeilen haben sprecher „A“. Gliedere in Kapitel nach den Abschnitten der Seite (kurzer Titel).
+- Inhalt NUR aus der Seite. Nichts erfinden, nichts weglassen, was für die Prüfung wichtig ist.
+- Zum ANHÖREN schreiben: kurze Sätze, gesprochene Sprache, ab und zu eine Frage zum Mitdenken („Was glaubst du …?“ – kurze Pause – dann die Antwort).
+- Formeln, Zeichen und Tabellen so ausschreiben, wie man sie spricht („x hoch zwei“, „ein Halb“). Kein Markdown, kein LaTeX, keine Emojis.
+- Bilder, Videos und Knöpfe nicht beschreiben; Übungen und Quiz nicht vorlesen, sondern am Ende 2–3 Fragen zum Mitdenken mit kurzer Lösung.
+- Insgesamt höchstens ca. 5000 Zeichen; jede Zeile höchstens 3–4 Sätze.
+- „titel“: kurzer Titel der Hörfassung.
+
+${DATEN_REGEL}`;
+
+/** Skript schreiben lassen, sprechen lassen, speichern. Läuft im Hintergrund (after). seiteId > 0 = Hörfassung dieser Seite. */
+export async function podcastBauen(ich: AktuellerNutzer, themaId: string, seiteId = 0) {
+  await db.update(podcast).set({ status: "laeuft", aktualisiertAm: new Date() }).where(wo(themaId, seiteId));
+  const alt = await podcastLesen(themaId, seiteId);
+  const hoer = seiteId > 0;
   try {
     const thema = await themaFuer(ich, themaId);
     if (!thema) throw new NutzerFehler("Dieses Thema gibt es für dich nicht.");
     const stimmen = await stimmEinstellungenLesen();
-    if (!stimmen.stimmeA || !stimmen.stimmeB) throw new NutzerFehler("Für Podcasts sind noch keine Stimmen eingestellt (Admin → KI).");
-    const material = (await themaMaterialLesen(thema)).slice(0, MAX_MATERIAL);
-    if (material.replace(/<[^>]+>/g, "").trim().length < 200) throw new NutzerFehler("Zu diesem Thema gibt es noch zu wenig Stoff für einen Podcast.");
+    if (!stimmen.stimmeA || (!hoer && !stimmen.stimmeB)) throw new NutzerFehler("Für Podcasts sind noch keine Stimmen eingestellt (Admin → KI).");
+    let material: string;
+    if (hoer) {
+      const seite = await seiteLesen(seiteId);
+      if (!seite || seite.themaId !== themaId) throw new NutzerFehler("Diese Seite gibt es nicht.");
+      material = `<seite titel="${datenAttribut(seite.titel)}">\n${datenText(bloeckeZuText(seite.bloecke))}\n</seite>`.slice(0, MAX_MATERIAL);
+    } else material = (await themaMaterialLesen(thema)).slice(0, MAX_MATERIAL);
+    if (material.replace(/<[^>]+>/g, "").trim().length < 200) throw new NutzerFehler(hoer ? "Auf dieser Seite steht noch zu wenig für eine Hörfassung." : "Zu diesem Thema gibt es noch zu wenig Stoff für einen Podcast.");
     const stoffHash = createHash("sha256").update(material).digest("hex");
 
     // 1) Skript
@@ -104,14 +137,21 @@ export async function podcastBauen(ich: AktuellerNutzer, themaId: string) {
       .stream({
         model: e.modellSeiten,
         max_tokens: 8000,
-        system: SYSTEM,
-        messages: [{ role: "user", content: `<lernmaterial thema="${datenAttribut(thema.titel)}">\n${material}\n</lernmaterial>\n\nSchreib das Podcast-Skript zu diesem Thema.` }],
+        system: (hoer ? HOER_SYSTEM : SYSTEM) + (istDialogModell(stimmen.modell) ? TAG_REGEL : ""),
+        messages: [
+          {
+            role: "user",
+            content: hoer
+              ? `<lernmaterial thema="${datenAttribut(thema.titel)}">\n${material}\n</lernmaterial>\n\nMach daraus die Hörfassung dieser Seite.`
+              : `<lernmaterial thema="${datenAttribut(thema.titel)}">\n${material}\n</lernmaterial>\n\nSchreib das Podcast-Skript zu diesem Thema.`,
+          },
+        ],
         output_config: { effort: "low", format: zodOutputFormat(skriptSchema) },
       })
       .finalMessage();
     await db.insert(kiNutzung).values({
       userId: ich.id,
-      zweck: "podcast_skript",
+      zweck: hoer ? "hoerfassung_skript" : "podcast_skript",
       modell: antwort.model,
       eingabeTokens: antwort.usage.input_tokens + (antwort.usage.cache_read_input_tokens ?? 0) + (antwort.usage.cache_creation_input_tokens ?? 0),
       ausgabeTokens: antwort.usage.output_tokens,
@@ -120,25 +160,57 @@ export async function podcastBauen(ich: AktuellerNutzer, themaId: string) {
     const g = skriptSchema.safeParse(JSON.parse(antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("")));
     if (!g.success) throw new NutzerFehler("Die KI hat kein brauchbares Skript geliefert. Bitte nochmal versuchen.");
 
-    // nur Text zum Sprechen: Markdown-Reste und Steuerzeichen weg, Länge begrenzen
-    const zeilen: Omit<SkriptZeile, "start">[] = [];
+    // nur Text zum Sprechen: Markdown-Reste und Steuerzeichen weg, Länge begrenzen. Audio-Tags bleiben fürs Sprechen,
+    // beim Mitlesen werden sie nicht gezeigt.
+    const mitTags = istDialogModell(stimmen.modell);
+    const zeilen: (Omit<SkriptZeile, "start"> & { gesprochen: string })[] = [];
     let zeichen = 0;
     for (const k of g.data.kapitel) {
       for (const z of k.zeilen) {
-        const text = z.text.replace(/[*_#`$\\<>[\]{}|~]/g, "").replace(/\s+/g, " ").trim().slice(0, 800);
+        const tags: string[] = [];
+        const ohneTags = z.text.replace(AUDIO_TAG, (t) => (tags.push(t), `\u0000${tags.length - 1}\u0000`));
+        const sauber = ohneTags.replace(/[*_#`$\\<>[\]{}|~]/g, "").replace(/\s+/g, " ").trim().slice(0, 800);
+        const text = sauber.replace(/\u0000\d+\u0000/g, "").replace(/\s+/g, " ").trim();
+        const gesprochen = mitTags ? sauber.replace(/\u0000(\d+)\u0000/g, (_, i) => tags[Number(i)] ?? "").replace(/\s+/g, " ").trim() : text;
         if (!text) continue;
-        if (zeichen + text.length > MAX_ZEICHEN) break;
-        zeilen.push({ kapitel: k.titel.trim().slice(0, 80) || "Teil", sprecher: z.sprecher, text });
-        zeichen += text.length;
+        if (zeichen + gesprochen.length > MAX_ZEICHEN) break;
+        zeilen.push({ kapitel: k.titel.trim().slice(0, 80) || "Teil", sprecher: hoer ? "A" : z.sprecher, text, gesprochen });
+        zeichen += gesprochen.length;
       }
     }
     if (zeilen.length < 2) throw new NutzerFehler("Das Skript war zu kurz. Bitte nochmal versuchen.");
 
-    // 2) Sprechen, Zeile für Zeile – mit Startzeit jeder Zeile (Kapitel springen, Mitlesen)
+    // 2) Sprechen – mit Startzeit jeder Zeile (Kapitel springen, Mitlesen)
     const teile: Buffer[] = [];
     const skript: SkriptZeile[] = [];
     let zeit = 0;
-    for (let i = 0; i < zeilen.length; i++) {
+    const stimmeVon = (z: { sprecher: "A" | "B" }) => (z.sprecher === "A" ? stimmen.stimmeA : stimmen.stimmeB);
+    if (mitTags) {
+      // Eleven v4/v3: als Dialog in Stücken (≤ 1900 Zeichen) – natürliche Übergänge, request-ids halten den Zusammenhang
+      const ids: string[] = [];
+      for (let von = 0; von < zeilen.length; ) {
+        let bis = von;
+        let laenge = 0;
+        while (bis < zeilen.length && (bis === von || laenge + zeilen[bis].gesprochen.length <= DIALOG_MAX_ZEICHEN)) laenge += zeilen[bis++].gesprochen.length;
+        const stueck = zeilen.slice(von, bis);
+        const d = await dialogSprechen(stueck.map((z) => ({ text: z.gesprochen, stimme: stimmeVon(z) })), ids);
+        if (d.requestId) ids.push(d.requestId);
+        const { daten, sekunden } = mp3Saeubern(d.mp3);
+        if (!daten.length) throw new NutzerFehler("ElevenLabs hat keinen Ton geliefert. Bitte nochmal versuchen.");
+        // Startzeiten aus ElevenLabs; fehlt eine, nach Textlänge schätzen
+        const gesamt = stueck.reduce((n, z) => n + z.gesprochen.length, 0) || 1;
+        let geschaetzt = 0;
+        stueck.forEach((z, i) => {
+          const start = d.starts[i] ?? (geschaetzt / gesamt) * sekunden;
+          skript.push({ kapitel: z.kapitel, sprecher: z.sprecher, text: z.text, start: Math.round((zeit + Math.min(start, sekunden)) * 10) / 10 });
+          geschaetzt += z.gesprochen.length;
+        });
+        teile.push(daten);
+        zeit += sekunden;
+        von = bis;
+      }
+    }
+    for (let i = 0; !mitTags && i < zeilen.length; i++) {
       const z = zeilen[i];
       const stimme = z.sprecher === "A" ? stimmen.stimmeA : stimmen.stimmeB;
       const vorher = zeilen.slice(Math.max(0, i - 2), i).filter((x) => x.sprecher === z.sprecher).map((x) => x.text).join(" ");
@@ -146,13 +218,13 @@ export async function podcastBauen(ich: AktuellerNutzer, themaId: string) {
       // nur die Audio-Rahmen behalten, Dauer genau zählen (lib/mp3.ts – sonst stimmen Zeit und Kapitel in Safari/Firefox nicht)
       const { daten, sekunden } = mp3Saeubern(await sprechen(z.text, stimme, vorher, nachher));
       if (!daten.length) throw new NutzerFehler("ElevenLabs hat für eine Zeile keinen Ton geliefert. Bitte nochmal versuchen.");
-      skript.push({ ...z, start: Math.round(zeit * 10) / 10 });
+      skript.push({ kapitel: z.kapitel, sprecher: z.sprecher, text: z.text, start: Math.round(zeit * 10) / 10 });
       teile.push(daten);
       zeit += sekunden;
     }
     await db.insert(kiNutzung).values({
       userId: ich.id,
-      zweck: "podcast_stimme",
+      zweck: hoer ? "hoerfassung_stimme" : "podcast_stimme",
       modell: stimmen.modell,
       eingabeTokens: zeichen,
       ausgabeTokens: 0,
@@ -167,14 +239,14 @@ export async function podcastBauen(ich: AktuellerNutzer, themaId: string) {
     await db
       .update(podcast)
       .set({ status: "fertig", titel: g.data.titel.trim().slice(0, 120) || thema.titel, skript, datei, dauerSek: Math.round(zeit), stoffHash, fehler: null, aktualisiertAm: new Date() })
-      .where(eq(podcast.themaId, themaId));
+      .where(wo(themaId, seiteId));
   } catch (err) {
     const text = err instanceof Anthropic.APIError ? fehlerText(err, "podcast", `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.`) : fehlerText(err, "podcast");
     // gab es schon einen fertigen Podcast, bleibt er abspielbar
     await db
       .update(podcast)
       .set({ status: alt?.datei ? "fertig" : "fehler", fehler: text, aktualisiertAm: new Date() })
-      .where(eq(podcast.themaId, themaId));
+      .where(wo(themaId, seiteId));
   }
 }
 
@@ -220,9 +292,9 @@ export async function podcastReparieren<T extends { id: number; datei: string | 
   }
 }
 
-export async function podcastLoeschen(themaId: string) {
-  const p = await podcastLesen(themaId);
+export async function podcastLoeschen(themaId: string, seiteId = 0) {
+  const p = await podcastLesen(themaId, seiteId);
   if (!p) return;
-  await db.delete(podcast).where(eq(podcast.themaId, themaId));
+  await db.delete(podcast).where(wo(themaId, seiteId));
   if (p.datei) await fs.rm(podcastPfad(p.datei), { force: true }).catch(() => {});
 }

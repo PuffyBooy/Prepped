@@ -2,6 +2,8 @@ import MailFormular from "../einstellungen/MailFormular";
 import MailListe from "../einstellungen/MailListe";
 import MailZugangFormular from "../einstellungen/MailZugangFormular";
 import ErinnerungenFormular from "../einstellungen/ErinnerungenFormular";
+import MonatsberichtFormular from "../einstellungen/MonatsberichtFormular";
+import { monatName, monatsberichtAn, monatsberichtLetzter } from "@/lib/monatsbericht";
 import { EREIGNISSE, type Ereignis, letzteMails, mailBereit, mailEinstellungenLesen, mailKonfigLesen } from "@/lib/mail";
 import { ERINNERUNG_ARTEN, erinnerungEinstellungenLesen, type ErinnerungArt } from "@/lib/erinnerungen";
 import { datumMitZeit } from "@/lib/zeit";
@@ -13,12 +15,14 @@ export const metadata = { title: "E-Mail" };
 export default async function EmailSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
-  const [mail, zugang, mailAn, mails, erinnerungen] = await Promise.all([
+  const [mail, zugang, mailAn, mails, erinnerungen, berichtAn, berichtLetzter] = await Promise.all([
     mailEinstellungenLesen(),
     mailKonfigLesen(),
     mailBereit(),
     letzteMails(25),
     erinnerungEinstellungenLesen(),
+    monatsberichtAn(),
+    monatsberichtLetzter(),
   ]);
   return (
     <div className="stapel">
@@ -53,6 +57,9 @@ export default async function EmailSeite() {
           eingerichtet={mailAn}
           arten={(Object.keys(ERINNERUNG_ARTEN) as ErinnerungArt[]).map((a) => ({ art: a, ...ERINNERUNG_ARTEN[a], an: erinnerungen[a] }))}
         />
+      </section>
+      <section className="panel stapel" id="monatsbericht">
+        <MonatsberichtFormular an={berichtAn} eingerichtet={mailAn} empfaenger={mail.empfaenger} letzter={berichtLetzter ? monatName(berichtLetzter) : null} />
       </section>
       <section className="panel stapel">
         <h2>Zuletzt verschickt</h2>

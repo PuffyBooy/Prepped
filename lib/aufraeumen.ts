@@ -13,6 +13,7 @@ import { backupDownloadAufraeumen } from "@/lib/system";
 import { demoAufraeumen } from "@/lib/demo";
 import { protokollAufraeumen } from "@/lib/protokoll";
 import { alsSystem } from "@/lib/db/rls";
+import { monatsberichtWennFaellig } from "@/lib/monatsbericht";
 
 /**
  * Datensparsamkeit: löscht bzw. anonymisiert alte Daten.
@@ -108,4 +109,5 @@ export function aufraeumenWennFaellig() {
   if (jetzt - zuletzt < ABSTAND_MS) return;
   zuletzt = jetzt;
   datenAufraeumen().catch((e) => console.warn("[aufraeumen] fehlgeschlagen:", e));
+  alsSystem(() => monatsberichtWennFaellig()).catch((e) => console.warn("[monatsbericht] fehlgeschlagen:", e));
 }

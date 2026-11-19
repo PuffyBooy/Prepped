@@ -16,6 +16,8 @@ type Props = {
   /** Lehrkraft/Admin: neu erzeugen, löschen */
   verwalten: boolean;
   stimmen: { a: string; b: string };
+  /** Hörfassung einer Lernseite (statt Podcast zum Thema) */
+  seiteId?: number;
 };
 
 const TEMPI = [1, 1.25, 1.5, 0.85];
@@ -26,7 +28,8 @@ function zeit(s: number) {
 }
 
 /** Podcast zum Thema: abspielen (Tempo, Kapitel, Mitlesen, Sperrbildschirm) oder erstellen lassen. */
-export default function PodcastPlayer({ themaId, themaTitel, podcast, bereit, verwalten, stimmen }: Props) {
+export default function PodcastPlayer({ themaId, themaTitel, podcast, bereit, verwalten, stimmen, seiteId = 0 }: Props) {
+  const hoer = seiteId > 0;
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -36,15 +39,15 @@ export default function PodcastPlayer({ themaId, themaTitel, podcast, bereit, ve
   useEffect(() => {
     if (!baut) return;
     const t = setInterval(async () => {
-      const s = await podcastStatus(themaId).catch(() => null);
+      const s = await podcastStatus(themaId, seiteId).catch(() => null);
       if (s && s !== "wartet" && s !== "laeuft") router.refresh();
     }, 5000);
     return () => clearInterval(t);
-  }, [baut, themaId, router]);
+  }, [baut, themaId, seiteId, router]);
 
   const erstellen = () =>
     starten(async () => {
-      const r = await podcastErstellen(themaId);
+      const r = await podcastErstellen(themaId, seiteId);
       setMeldung(r.text);
       if (r.ok) router.refresh();
     });
@@ -57,13 +60,17 @@ export default function PodcastPlayer({ themaId, themaTitel, podcast, bereit, ve
           🎧
         </span>
         <div className="stapel" style={{ gap: 4 }}>
-          <b>Podcast zu diesem Thema</b>
-          <span className="leise klein">Ein kurzes Gespräch über den Stoff zum Anhören – im Bus, beim Spazieren. Wird einmal erstellt und gilt dann für alle.</span>
+          <b>{hoer ? "Hörfassung dieser Seite" : "Podcast zu diesem Thema"}</b>
+          <span className="leise klein">
+            {hoer
+              ? "Die Seite zum Anhören, mit natürlicher Stimme erklärt. Wird einmal erstellt und gilt dann für alle."
+              : "Ein kurzes Gespräch über den Stoff zum Anhören – im Bus, beim Spazieren. Wird einmal erstellt und gilt dann für alle."}
+          </span>
           {podcast?.status === "fehler" && podcast.fehler && <span className="meldung fehler klein">{podcast.fehler}</span>}
           {meldung && <span className="klein">{meldung}</span>}
         </div>
         <button type="button" className="knopf klein" disabled={laeuft} onClick={erstellen}>
-          {laeuft ? "Wird gestartet …" : "Podcast erstellen"}
+          {laeuft ? "Wird gestartet …" : hoer ? "Hörfassung erstellen" : "Podcast erstellen"}
         </button>
       </section>
     );
@@ -75,17 +82,17 @@ export default function PodcastPlayer({ themaId, themaTitel, podcast, bereit, ve
           🎧
         </span>
         <div className="stapel" style={{ gap: 6, flex: 1 }}>
-          <b>Der Podcast wird erstellt …</b>
-          <span className="leise klein">Die KI schreibt das Gespräch, dann wird es gesprochen. Das dauert 1–3 Minuten.</span>
+          <b>{hoer ? "Die Hörfassung wird erstellt …" : "Der Podcast wird erstellt …"}</b>
+          <span className="leise klein">{hoer ? "Die KI bereitet die Seite zum Anhören auf, dann wird sie gesprochen." : "Die KI schreibt das Gespräch, dann wird es gesprochen."} Das dauert 1–3 Minuten.</span>
           <div className="lade-balken" aria-hidden />
         </div>
       </section>
     );
   }
-  return <Player p={podcast!} themaId={themaId} themaTitel={themaTitel} verwalten={verwalten} baut={baut} stimmen={stimmen} />;
+  return <Player p={podcast!} themaId={themaId} themaTitel={themaTitel} verwalten={verwalten} baut={baut} stimmen={stimmen} seiteId={seiteId} />;
 }
 
-function Player({ p, themaId, themaTitel, verwalten, baut, stimmen }: { p: Podcast; themaId: string; themaTitel: string; verwalten: boolean; baut: boolean; stimmen: { a: string; b: string } }) {
+function Player({ p, themaId, themaTitel, verwalten, baut, stimmen, seiteId }: { p: Podcast; themaId: string; themaTitel: string; verwalten: boolean; baut: boolean; stimmen: { a: string; b: string }; seiteId: number }) {
   const router = useRouter();
   const audio = useRef<HTMLAudioElement>(null);
   const [spielt, setSpielt] = useState(false);
@@ -231,7 +238,8 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen }: { p: Podca
         <div className="podcast-text">
           {p.skript.map((z, i) => (
             <p key={i} className={i === aktuelleZeile ? "aktiv" : ""} onClick={() => springe(z.start, true)}>
-              <b>{z.sprecher === "A" ? stimmen.a : stimmen.b}:</b> {z.text}
+              {seiteId === 0 && <b>{z.sprecher === "A" ? stimmen.a : stimmen.b}: </b>}
+              {z.text}
             </p>
           ))}
         </div>
@@ -247,7 +255,7 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen }: { p: Podca
             disabled={laeuft || baut}
             onClick={() =>
               starten(async () => {
-                const r = await podcastErstellen(themaId);
+                const r = await podcastErstellen(themaId, seiteId);
                 setMeldung(r.text);
                 router.refresh();
               })
@@ -260,9 +268,9 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen }: { p: Podca
             className="knopf geist klein warn-text"
             disabled={laeuft}
             onClick={() => {
-              if (!window.confirm("Podcast löschen?")) return;
+              if (!window.confirm(seiteId ? "Hörfassung löschen?" : "Podcast löschen?")) return;
               starten(async () => {
-                const r = await podcastEntfernen(themaId);
+                const r = await podcastEntfernen(themaId, seiteId);
                 setMeldung(r.text);
                 router.refresh();
               });
