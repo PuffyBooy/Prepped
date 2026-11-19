@@ -1,5 +1,6 @@
 import Link from "next/link";
 import StartFrage from "./StartFrage";
+import ErklaerKnopf from "@/components/ErklaerKnopf";
 import { abhakenErlaubt, meineBlaetter } from "@/lib/abgaben";
 import { faecherLesen, fachNamen } from "@/lib/inhalte";
 import { kurseDerLehrkraft, kurseDesSchuelers } from "@/lib/kurse";
@@ -167,6 +168,15 @@ async function FuerSchueler({ ich }: { ich: AktuellerNutzer }) {
                 <small>{naechste ? `für ${naechste.titel || ART_KURZ[naechste.art]} ${naechste.fachName}` : "aus deinem Stoff"}</small>
               </span>
             </Link>
+            {zuletzt[0] && (
+              <ErklaerKnopf fach={zuletzt[0].fach.slug} thema={zuletzt[0].thema.titel} className="heute-gross">
+                <span aria-hidden>🗣️</span>
+                <span>
+                  <b>Erklär&apos;s mir</b>
+                  <small>{zuletzt[0].thema.titel} erklären</small>
+                </span>
+              </ErklaerKnopf>
+            )}
             <Link href="/uebungen/fehlerheft" className="heute-gross">
               <span aria-hidden>✏️</span>
               <span>

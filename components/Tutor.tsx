@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Md from "@/components/bloecke/Md";
-import { START_FRAGE } from "@/lib/tutor-start";
+import { ERKLAER_ANFANG, ERKLAER_ENDE, erklaerLaeuft, erklaerStart, START_FRAGE } from "@/lib/tutor-start";
 import { chatOeffnen, chatsZumThema } from "@/app/chats/aktionen";
 import { kiEinwilligen } from "@/app/konto/aktionen";
 import { lehrerFrageAusChat } from "@/app/fragen/aktionen";
@@ -439,6 +439,11 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                     <button type="button" className="knopf geist klein" onClick={() => fragen(MUENDLICH)} disabled={laeuft}>
                       🎤 Mündlich prüfen
                     </button>
+                    {!allgemein && (
+                      <button type="button" className="knopf geist klein" onClick={() => fragen(erklaerStart(titel))} disabled={laeuft} title="Du erklärst, eine Mitschülerin fragt nach">
+                        🗣️ Erklär&apos;s mir
+                      </button>
+                    )}
                     <button type="button" className="knopf geist klein" onClick={() => fragen(allgemein ? UEBUNGSFRAGEN_ALLGEMEIN : UEBUNGSFRAGEN)} disabled={laeuft}>
                       🎯 Übungsfragen stellen
                     </button>
@@ -454,7 +459,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                 )}
                 {n.mitFoto && !n.vorschau && <span className="leise klein">📷 mit Foto (nicht gespeichert)</span>}
                 {n.rolle === "assistant" && n.text ? <Md text={n.text} kiAntwort /> : n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")}
-                {n.rolle === "user" && n.text && n.text !== UEBUNGSFRAGEN && n.text !== UEBUNGSFRAGEN_ALLGEMEIN && n.text !== ERKLAER_PLAN && n.text !== MUENDLICH && !n.text.startsWith("Probetest ") && (
+                {n.rolle === "user" && n.text && n.text !== UEBUNGSFRAGEN && n.text !== UEBUNGSFRAGEN_ALLGEMEIN && n.text !== ERKLAER_PLAN && n.text !== MUENDLICH && !n.text.startsWith("Probetest ") && !n.text.startsWith(ERKLAER_ANFANG) && n.text !== ERKLAER_ENDE && (
                   <div className="tutor-merken">
                     {gemerkt[i] ? (
                       <small>{gemerkt[i]}</small>
@@ -471,6 +476,15 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               <p className="meldung fehler blase system" role="alert">
                 {fehler}
               </p>
+            )}
+            {/* „Erklär's mir“ läuft: jederzeit beenden und Rückmeldung holen */}
+            {!laeuft && kannFragen && verlauf.length > 2 && erklaerLaeuft(verlauf.filter((n) => n.rolle === "user").map((n) => n.text)) && (
+              <div className="tutor-erklaer-ende">
+                <span className="leise klein">Du erklärst gerade Mia. Wenn du fertig bist:</span>
+                <button type="button" className="knopf klein" onClick={() => fragen(ERKLAER_ENDE)}>
+                  ✅ Fertig – wie war ich?
+                </button>
+              </div>
             )}
           </>
         )}

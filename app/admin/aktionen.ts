@@ -14,7 +14,7 @@ import { db } from "@/lib/db";
 import { klasse, material, pruefung, themaSichtbarkeit, user, wunsch } from "@/lib/db/schema";
 import { ANFRAGE_STATUS, anfrageLoeschen, anfrageStatusSetzen } from "@/lib/anfragen";
 import { datenAufraeumen } from "@/lib/aufraeumen";
-import { betreiberSpeichern } from "@/lib/rechtliches";
+import { betreiberSpeichern, type Betreiber } from "@/lib/rechtliches";
 import {
   bonusHeuteGeben,
   CHAT_AUFBEWAHRUNG_MAX,
@@ -396,12 +396,27 @@ export async function anfrageEntfernen(id: number): Promise<void> {
 
 /* ---------- Impressum & Datenschutz ---------- */
 
+const kurz = (n: number) => z.string().trim().max(n);
 const rechtlichesSchema = z.object({
-  name: z.string().trim().max(160),
-  adresse: z.string().trim().max(300),
+  art: z.enum(["privat", "verein", "unternehmen", "schule"]),
+  name: kurz(160),
+  adresse: kurz(300),
   email: z.union([z.literal(""), z.string().trim().max(200).email()]),
-  beschreibung: z.string().trim().max(300),
-  hosting: z.string().trim().max(300),
+  telefon: z.union([z.literal(""), z.string().trim().max(40).regex(/^[+0-9 ()/-]{5,40}$/)]),
+  beschreibung: kurz(300),
+  vertretung: kurz(200),
+  gegenstand: kurz(300),
+  zvr: z.union([z.literal(""), z.string().trim().regex(/^\d{9,10}$/)]),
+  firmenbuch: z.union([z.literal(""), z.string().trim().regex(/^(FN\s?)?\d{1,6}\s?[a-z]$/i)]),
+  firmenbuchgericht: kurz(120),
+  uid: z.union([z.literal(""), z.string().trim().regex(/^ATU\d{8}$/i)]),
+  aufsicht: kurz(200),
+  kammer: kurz(200),
+  schulkennzahl: z.union([z.literal(""), z.string().trim().regex(/^\d{6}$/)]),
+  schulerhalter: kurz(200),
+  blattlinie: kurz(600),
+  dsb: kurz(300),
+  hosting: kurz(300),
   kiRegion: z.enum(["", "eu"]),
 });
 
@@ -409,25 +424,23 @@ export async function rechtlichesSpeichern(_vorher: Ergebnis | null, formular: F
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
   const ich = await adminPflicht();
-  await protokollieren("info", "einstellungen", "Impressum/Datenschutz-Angaben geändert", wer(ich));
-  const geprueft = rechtlichesSchema.safeParse({
-    name: formular.get("name") ?? "",
-    adresse: formular.get("adresse") ?? "",
-    email: String(formular.get("email") ?? "").trim(),
-    beschreibung: formular.get("beschreibung") ?? "",
-    hosting: formular.get("hosting") ?? "",
-    kiRegion: formular.get("kiRegion") ?? "",
-  });
-  if (!geprueft.success) return { ok: false, text: "Bitte prüfe die Angaben (z. B. die E-Mail-Adresse)." };
+  const felder = Object.keys(rechtlichesSchema.shape) as (keyof typeof rechtlichesSchema.shape)[];
+  const geprueft = rechtlichesSchema.safeParse(Object.fromEntries(felder.map((f) => [f, String(formular.get(f) ?? (f === "art" ? "privat" : "")).trim()])));
+  if (!geprueft.success) {
+    const feld = geprueft.error.issues[0]?.path[0];
+    const namen: Record<string, string> = {
+      email: "die E-Mail-Adresse",
+      telefon: "die Telefonnummer",
+      zvr: "die ZVR-Zahl (9 oder 10 Ziffern)",
+      firmenbuch: "die Firmenbuchnummer (z. B. FN 123456a)",
+      uid: "die UID-Nummer (ATU und 8 Ziffern)",
+      schulkennzahl: "die Schulkennzahl (6 Ziffern)",
+    };
+    return { ok: false, text: `Bitte prüfe ${namen[String(feld)] ?? "die Angaben"}.` };
+  }
   const d = geprueft.data;
-  await betreiberSpeichern({
-    name: d.name || null,
-    adresse: d.adresse || null,
-    email: d.email || null,
-    beschreibung: d.beschreibung || null,
-    hosting: d.hosting || null,
-    kiRegion: d.kiRegion || null,
-  });
+  await protokollieren("info", "einstellungen", "Impressum/Datenschutz-Angaben geändert", wer(ich));
+  await betreiberSpeichern(Object.fromEntries(felder.map((f) => [f, d[f] || null])) as Betreiber);
   revalidatePath("/admin", "layout");
   revalidatePath("/impressum");
   revalidatePath("/datenschutz");

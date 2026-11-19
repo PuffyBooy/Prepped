@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ErklaerKnopf from "@/components/ErklaerKnopf";
 import { faecherLesen } from "@/lib/inhalte";
+import { zuletztGelernt } from "@/lib/start";
+import { inhaltOptionen } from "@/lib/zugang";
 import { nutzerPflicht } from "@/lib/session";
 import { fehlerheftLesen, setsLesen } from "@/lib/uebungen";
 import { datumMitZeit } from "@/lib/zeit";
@@ -21,6 +24,7 @@ export default async function UebungenSeite() {
   }
   const [sets, offen, faecher] = await Promise.all([setsLesen(ich.id), fehlerheftLesen(ich.id), faecherLesen({ auchUnsichtbare: true })]);
   const fachName = (slug: string) => faecher.find((f) => f.slug === slug)?.name ?? slug;
+  const zuletzt = await zuletztGelernt(ich.id, await faecherLesen(await inhaltOptionen(ich)), 6);
 
   return (
     <main className="seite">
@@ -45,6 +49,29 @@ export default async function UebungenSeite() {
           <span>{offen.length ? `${offen.length} ${offen.length === 1 ? "Aufgabe" : "Aufgaben"} zum Wiederholen` : "Noch leer – gut so!"}</span>
         </Link>
       </div>
+
+      <section className="panel stapel erklaer-kasten" aria-label="Erklär's mir">
+        <div className="stapel" style={{ gap: 4 }}>
+          <h2 style={{ margin: 0 }}>🗣️ Erklär&apos;s mir</h2>
+          <p className="leise" style={{ margin: 0 }}>
+            Dreh den Spieß um: Du erklärst ein Thema, Mia aus deiner Klasse (die KI) versteht es noch nicht und fragt nach. Am Ende sagt sie dir, was gut
+            war und was gefehlt hat. Wer erklären kann, hat&apos;s verstanden.
+          </p>
+        </div>
+        {zuletzt.length === 0 ? (
+          <p className="leise klein" style={{ margin: 0 }}>
+            Öffne zuerst ein Thema unter <Link href="/faecher">Fächer</Link> – dort gibt es den Knopf auch.
+          </p>
+        ) : (
+          <div className="reihe" style={{ gap: 8 }}>
+            {zuletzt.map(({ thema, fach }) => (
+              <ErklaerKnopf key={thema.id} fach={fach.slug} thema={thema.titel} className="start-chip erklaer-chip">
+                {thema.titel}
+              </ErklaerKnopf>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="stapel" style={{ gap: 10 }}>
         <h2>Meine Übungssets</h2>

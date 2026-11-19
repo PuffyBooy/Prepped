@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { session as sitzungTabelle } from "@/lib/db/schema";
 import { istPlatzhalterEmail } from "@/lib/passwort";
+import { sichererPfad } from "@/lib/weiter";
 
 /**
  * "Data Access Layer": an EINER Stelle wird geprüft, wer eingeloggt ist.
@@ -77,7 +78,11 @@ export const nutzerLesen = cache(async (): Promise<AktuellerNutzer | null> => {
 /** Für Seiten: wer nicht eingeloggt ist, landet beim Login. */
 export async function nutzerPflicht(): Promise<AktuellerNutzer> {
   const nutzer = await nutzerLesen();
-  if (!nutzer) redirect("/login");
+  if (!nutzer) {
+    // nach dem Login zurück auf diese Seite (z. B. ein Aufgabenblatt aus einer Teams-Aufgabe)
+    const pfad = sichererPfad((await headers()).get("x-prepped-pfad"));
+    redirect(pfad && pfad !== "/" ? `/login?weiter=${encodeURIComponent(pfad)}` : "/login");
+  }
   return nutzer;
 }
 
