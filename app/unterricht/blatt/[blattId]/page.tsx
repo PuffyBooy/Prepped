@@ -5,6 +5,8 @@ import BlattFormular from "../../BlattFormular";
 import { BlattLoeschen, FrageBeantwortet } from "../../BlattKnoepfe";
 import { beispielText } from "@/lib/aufgaben-parser";
 import { abgabeDateienDesBlatts, blattLesen, blattOrt, blattUebersicht, darfBlatt, fristVorbei } from "@/lib/abgaben";
+import TeamsAufgabe from "../TeamsAufgabe";
+import { seitenUrl } from "@/lib/mail";
 import { lehrkraftPflicht } from "@/lib/session";
 import { dateZuWienEingabe, datumMitZeit } from "@/lib/zeit";
 
@@ -18,7 +20,21 @@ export default async function BlattSeite({ params }: Props) {
   const blattId = Number.parseInt((await params).blattId, 10);
   const blatt = Number.isInteger(blattId) && blattId > 0 ? await blattLesen(blattId) : null;
   if (!blatt || !(await darfBlatt(ich, blatt))) notFound();
-  const [{ zeilen, fragenNachBeispiel, proBeispiel }, ort, dateien] = await Promise.all([blattUebersicht(blatt), blattOrt(blatt), abgabeDateienDesBlatts(blatt.id)]);
+  const [{ zeilen, fragenNachBeispiel, proBeispiel }, ort, dateien, link] = await Promise.all([
+    blattUebersicht(blatt),
+    blattOrt(blatt),
+    abgabeDateienDesBlatts(blatt.id),
+    seitenUrl(`/abgaben/${blatt.id}`),
+  ]);
+  const anleitung = [
+    `Öffne das Aufgabenblatt „${blatt.titel}“ in Prepped und hake jedes Beispiel ab, das du gerechnet hast.`,
+    blatt.dateiAbgabe ? "Lade deine Ausarbeitung als Foto oder PDF hoch." : "",
+    `Nötig: ${blatt.schwelle} % der Beispiele.`,
+    blatt.frist ? `Frist in Prepped: ${datumMitZeit(blatt.frist)}.` : "",
+    "Fragen zu einzelnen Beispielen kannst du direkt dort stellen.",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const zurueck = blatt.kursId ? `/unterricht/kurs/${blatt.kursId}` : `/unterricht/${blatt.klasseId}`;
   const dateienVon = (userId: string) => dateien.filter((d) => d.userId === userId);
   const erfuellt = zeilen.filter((z) => z.stand.erfuellt).length;
@@ -38,6 +54,8 @@ export default async function BlattSeite({ params }: Props) {
           {blatt.frist && ` · danach ${blatt.nachFrist === "sperren" ? "gesperrt" : "verspätet möglich"}`}
         </p>
       </header>
+
+      <TeamsAufgabe link={link} titel={blatt.titel} anleitung={anleitung} frist={blatt.frist ? datumMitZeit(blatt.frist) : null} />
 
       <div className="zahlen">
         <div className="zahl-kachel">

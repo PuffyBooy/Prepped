@@ -8,6 +8,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 import { bremse, ipAusHeadern, zuVieleAnfragen } from "@/lib/versuchsbremse";
+import { sichererPfad } from "@/lib/weiter";
 import { cspFuer, neuerNonce } from "@/lib/csp";
 
 /** gesetzt, solange der Admin die Seite als andere Person ansieht (app/admin/aktionen.ts) */
@@ -24,6 +25,8 @@ function weiter(anfrage: NextRequest) {
   const csp = cspFuer(neuerNonce());
   const kopf = new Headers(anfrage.headers);
   kopf.set("content-security-policy", csp);
+  // für „nach dem Login zurück hierher“ (lib/session.ts nutzerPflicht) – immer selbst gesetzt, nie vom Browser übernommen
+  kopf.set("x-prepped-pfad", anfrage.nextUrl.pathname + anfrage.nextUrl.search);
   const antwort = NextResponse.next({ request: { headers: kopf } });
   antwort.headers.set("Content-Security-Policy", csp);
   return antwort;
@@ -70,6 +73,9 @@ export function proxy(anfrage: NextRequest) {
   if (!getSessionCookie(anfrage)) {
     if (pathname.startsWith("/api/")) return new NextResponse("Nicht eingeloggt", { status: 401 });
     const ziel = new URL("/login", anfrage.url);
+    // nach dem Login zurück hierher (z. B. Aufgabenblatt aus einer Teams-Aufgabe) – nur eigene Seiten
+    const zurueck = sichererPfad(pathname + anfrage.nextUrl.search);
+    if (zurueck && zurueck !== "/") ziel.searchParams.set("weiter", zurueck);
     return NextResponse.redirect(ziel);
   }
   return weiter(anfrage);

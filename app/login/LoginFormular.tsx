@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useBotSchutz } from "@/lib/browser/botschutz";
+import { sichererPfad } from "@/lib/weiter";
 
-export default function LoginFormular({ meldung }: { meldung?: string }) {
+export default function LoginFormular({ meldung, weiter }: { meldung?: string; weiter?: string | null }) {
   const router = useRouter();
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(false);
@@ -33,7 +34,8 @@ export default function LoginFormular({ meldung }: { meldung?: string }) {
       else setFehler("Benutzername/E-Mail oder Passwort stimmt nicht.");
       return;
     }
-    router.push("/");
+    // zurück zur Seite, von der man kam (nochmal geprüft: nur eigene Seiten)
+    router.push(sichererPfad(weiter) ?? "/");
     router.refresh();
   }
 
