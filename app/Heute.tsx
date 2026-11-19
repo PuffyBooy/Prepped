@@ -8,7 +8,8 @@ import { mitteilungenLesen } from "@/lib/mitteilungen";
 import { postfachLesen } from "@/lib/postfach";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
 import type { AktuellerNutzer } from "@/lib/session";
-import { fehlerOffen, gruss, jetztMs, zuletztGelernt } from "@/lib/start";
+import Tour from "@/components/Tour";
+import { fehlerOffen, gruss, jetztMs, tourOffen, zuletztGelernt } from "@/lib/start";
 import { setsLesen } from "@/lib/uebungen";
 import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
@@ -70,8 +71,15 @@ function PruefungZeile({ p }: { p: Pruefung }) {
 }
 
 /** Startseite nach dem Login: was heute wichtig ist, je nach Rolle. */
-export default async function Heute({ ich }: { ich: AktuellerNutzer }) {
-  return ich.rolle === "mitglied" ? <FuerSchueler ich={ich} /> : <FuerLehrkraft ich={ich} />;
+export default async function Heute({ ich, tourZeigen = false }: { ich: AktuellerNutzer; tourZeigen?: boolean }) {
+  // Einführung: automatisch nur für neue Accounts, sonst über „Mein Konto → Tour ansehen“ (/?tour=1)
+  const tour = !ich.ansichtVon && (tourZeigen || (await tourOffen(ich.id)));
+  return (
+    <>
+      {ich.rolle === "mitglied" ? <FuerSchueler ich={ich} /> : <FuerLehrkraft ich={ich} />}
+      {tour && <Tour rolle={ich.rolle} vorname={ich.vorname ?? ""} erzwungen={tourZeigen} />}
+    </>
+  );
 }
 
 async function FuerSchueler({ ich }: { ich: AktuellerNutzer }) {

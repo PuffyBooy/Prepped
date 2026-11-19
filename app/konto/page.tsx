@@ -55,6 +55,9 @@ export default async function KontoSeite() {
       <section className="panel">
         <h2>Schnell erreichbar</h2>
         <div className="reihe" style={{ gap: 8 }}>
+          <Link href="/?tour=1" className="knopf geist klein">
+            🧭 Tour nochmal ansehen
+          </Link>
           {lehrkraft && (
             <Link href="/unterricht" className="knopf geist klein">
               🏫 Unterricht

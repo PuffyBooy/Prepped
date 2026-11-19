@@ -1,0 +1,205 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { tourErledigt } from "@/app/tour/aktionen";
+
+/**
+ * Kurze Einführung für neue Accounts (nur beim ersten Besuch der Startseite, oder über „Mein Konto → Tour ansehen“).
+ * Schritt für Schritt wird eine Stelle der Seite markiert und erklärt – getrennt für Schüler:innen und Lehrkräfte,
+ * am Handy und am Computer jeweils die Stelle, die man gerade sieht. Die Seite bleibt bedienbar (nichts wird blockiert).
+ */
+
+type Ziel = { sel: string; text?: string };
+type Schritt = { titel: string; text: string; ziele?: Ziel[] };
+type Rolle = "mitglied" | "lehrkraft" | "admin";
+
+const START: Ziel[] = [{ sel: '.kopf-nav a[href="/"]' }, { sel: '.unten-leiste a[href="/"]' }];
+const TUTOR: Ziel[] = [{ sel: '.kopf-nav a[href="/tutor"]' }, { sel: '.unten-leiste a[href="/tutor"]' }];
+const SUCHE: Ziel[] = [{ sel: ".kopf-suche" }, { sel: '.kopf button[aria-label="Suchen"]' }];
+const KONTO: Ziel[] = [{ sel: '.kopf summary[aria-label^="Konto"]' }];
+const MEHR_HANDY: Ziel = { sel: ".unten-leiste button" };
+
+function schritte(rolle: Rolle, vorname: string): Schritt[] {
+  const hallo = `Willkommen bei Prepped${vorname ? `, ${vorname}` : ""}!`;
+  if (rolle === "mitglied")
+    return [
+      { titel: hallo, text: "In einer Minute zeigen wir dir, wo alles ist. Du kannst jederzeit überspringen." },
+      { titel: "Start", text: "Hier steht jeden Tag, was ansteht: nächste Prüfungen, offene Abgaben und wo du zuletzt gelernt hast.", ziele: START },
+      { titel: "Frag den Tutor", text: "Der KI-Tutor kennt den Stoff deiner Kurse und deine Prüfungstermine. Einfach eintippen – auch Fotos aus dem Heft gehen.", ziele: [{ sel: ".start-frage" }, ...TUTOR] },
+      {
+        titel: "Fächer",
+        text: "Dein Lernstoff, sortiert nach Thema: Lernseiten, Lernkarten, Übungen und Probetests. Auf jeder Themenseite gibt's auch „Erklär's mir“.",
+        ziele: [{ sel: '.kopf-nav a[href="/faecher"]' }, { sel: '.unten-leiste a[href="/faecher"]' }],
+      },
+      {
+        titel: "Abgaben",
+        text: "Aufgabenblätter deiner Lehrkräfte: Hak ab, was du gerechnet hast. Fragen zu einem Beispiel stellst du direkt dort.",
+        ziele: [{ sel: '.kopf-nav a[href="/abgaben"]' }, { sel: '.unten-leiste a[href="/abgaben"]' }],
+      },
+      {
+        titel: "Prüfungen",
+        text: "Alle Termine mit einem Lernplan bis zum Tag der Prüfung. Am Handy findest du sie unter „Mehr“.",
+        ziele: [{ sel: ".kopf-nav details summary", text: "Prüfungen" }, MEHR_HANDY],
+      },
+      { titel: "Üben", text: "Lass dir Übungssets aus deinem Stoff bauen, wiederhole Fehler im Fehlerheft – oder erklär ein Thema Mia.", ziele: [{ sel: 'section[aria-label="Üben"]' }] },
+      { titel: "Postfach", text: "Die Glocke: Mitteilungen deiner Lehrkräfte, Antworten auf deine Fragen und bald fällige Abgaben.", ziele: [{ sel: ".kopf .glocke" }] },
+      { titel: "Suchen", text: "Mit Strg+K (am Mac ⌘K) findest du jede Seite, jedes Thema und jede Prüfung.", ziele: SUCHE },
+      { titel: "Dein Konto", text: "Passwort, E-Mail-Erinnerungen, Kalender-Abo und hell/dunkel. Dort kannst du diese Tour auch nochmal starten.", ziele: KONTO },
+      { titel: "Das war's!", text: "Viel Erfolg beim Lernen. Wenn etwas unklar ist: Frag den Tutor oder deine Lehrkraft." },
+    ];
+  const liste: Schritt[] = [
+    { titel: hallo, text: "In einer Minute zeigen wir dir, wo du was findest. Du kannst jederzeit überspringen." },
+    {
+      titel: "Meine Kurse",
+      text: "Deine Kurse und Klassen: Schüler:innen einladen, Aufgabenblätter, Prüfungen und Mitteilungen an den Kurs.",
+      ziele: [{ sel: '.kopf-nav a[href="/unterricht"]' }, { sel: '.unten-leiste a[href="/unterricht"]' }],
+    },
+    {
+      titel: "Stoff & Material",
+      text: "Lernseiten bauen – selbst mit Bausteinen oder die KI baut sie aus deinem Material (PDF, Fotos, Word). Dann weist du sie deinen Kursen zu.",
+      ziele: [{ sel: '.kopf-nav a[href="/unterricht/stoff"]' }, { sel: '.unten-leiste a[href="/unterricht/stoff"]' }],
+    },
+    {
+      titel: "Postfach",
+      text: "Fragen und Wünsche deiner Schüler:innen und eingereichte Mitschriften. Die Zahl zeigt, was neu ist.",
+      ziele: [{ sel: '.kopf-nav a[href="/postfach"]' }, { sel: ".kopf .glocke" }],
+    },
+    { titel: "Schnell erledigt", text: "Die häufigsten Aufgaben mit einem Klick – auch Schularbeitstermine aus einem Foto einlesen.", ziele: [{ sel: 'section[aria-label="Schnell erledigt"]' }] },
+    { titel: "Tutor", text: "Derselbe KI-Tutor wie bei den Schüler:innen – gut, um auszuprobieren, was sie sehen.", ziele: TUTOR },
+    { titel: "Tipp: Teams", text: "Aufgabenblätter kannst du direkt als Teams-Aufgabe anlegen – der Knopf ist auf der Seite jedes Blatts." },
+  ];
+  if (rolle === "admin")
+    liste.push({ titel: "Admin", text: "Fächer, Klassen, Personen, Prüfungen und die Einstellungen (E-Mail, KI, Impressum).", ziele: [{ sel: '.kopf-nav a[href="/admin"]' }, MEHR_HANDY] });
+  liste.push(
+    { titel: "Suchen", text: "Mit Strg+K (am Mac ⌘K) findest du jede Seite, jeden Kurs und jedes Thema.", ziele: SUCHE },
+    { titel: "Dein Konto", text: "Passwort, Erinnerungen und hell/dunkel. Dort kannst du diese Tour auch nochmal starten.", ziele: KONTO },
+    { titel: "Das war's!", text: "Viel Freude mit Prepped. Fragen und Wünsche schickst du gern an den Admin deiner Schule." },
+  );
+  return liste;
+}
+
+/** Das erste sichtbare Element aus der Liste (am Handy andere Stellen als am Computer) */
+function finden(ziele: Ziel[] | undefined): Element | null {
+  for (const z of ziele ?? []) {
+    for (const el of document.querySelectorAll(z.sel)) {
+      if (z.text && !el.textContent?.includes(z.text)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden") return el;
+    }
+  }
+  return null;
+}
+
+export default function Tour({ rolle, vorname, erzwungen }: { rolle: Rolle; vorname: string; erzwungen: boolean }) {
+  const router = useRouter();
+  const liste = schritte(rolle, vorname);
+  const [nr, setNr] = useState(0);
+  const [offen, setOffen] = useState(true);
+  const [rahmen, setRahmen] = useState<DOMRect | null>(null);
+  const weiterKnopf = useRef<HTMLButtonElement>(null);
+  // erst im Browser zeigen (am Server gibt es kein document.body)
+  const imBrowser = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const schritt = liste[nr];
+  const letzter = nr === liste.length - 1;
+
+  const messen = useCallback(() => {
+    const el = finden(liste[nr]?.ziele);
+    setRahmen(el ? el.getBoundingClientRect() : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- liste hängt nur von Rolle/Name ab
+  }, [nr]);
+
+  // zum markierten Teil scrollen, dann messen; bei Scrollen/Größe nachmessen
+  useLayoutEffect(() => {
+    if (!offen || !imBrowser) return;
+    const el = finden(liste[nr]?.ziele);
+    el?.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
+    // im nächsten Bild messen (nach dem Scrollen)
+    const bild = requestAnimationFrame(messen);
+    weiterKnopf.current?.focus({ preventScroll: true });
+    window.addEventListener("resize", messen);
+    window.addEventListener("scroll", messen, true);
+    return () => {
+      cancelAnimationFrame(bild);
+      window.removeEventListener("resize", messen);
+      window.removeEventListener("scroll", messen, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei Schrittwechsel
+  }, [nr, offen, messen, imBrowser]);
+
+  const beenden = useCallback(() => {
+    setOffen(false);
+    void tourErledigt().catch(() => {});
+    if (erzwungen) router.replace("/", { scroll: false });
+  }, [erzwungen, router]);
+
+  useEffect(() => {
+    if (!offen) return;
+    const taste = (e: KeyboardEvent) => {
+      if (e.key === "Escape") beenden();
+      else if (e.key === "ArrowRight") setNr((n) => Math.min(n + 1, liste.length - 1));
+      else if (e.key === "ArrowLeft") setNr((n) => Math.max(n - 1, 0));
+    };
+    document.addEventListener("keydown", taste);
+    return () => document.removeEventListener("keydown", taste);
+  }, [offen, beenden, liste.length]);
+
+  if (!offen || !schritt || !imBrowser) return null;
+
+  // Karte unter dem markierten Teil – oder darüber, wenn unten kein Platz ist; ohne Ziel in der Mitte
+  const RAND = 10;
+  let kartenStil: React.CSSProperties = {};
+  if (rahmen) {
+    const unten = rahmen.bottom + RAND + 12;
+    const platzUnten = window.innerHeight - unten;
+    kartenStil = platzUnten > 230 ? { top: unten } : { bottom: window.innerHeight - rahmen.top + RAND + 12 };
+  }
+
+  // direkt in <body>: Animationen der Seite (transform) würden „position: fixed“ sonst an die Seite binden
+  return createPortal(
+    <div className="tour" aria-live="polite">
+      {rahmen ? (
+        <div
+          className="tour-licht"
+          style={{ top: rahmen.top - RAND, left: rahmen.left - RAND, width: rahmen.width + 2 * RAND, height: rahmen.height + 2 * RAND }}
+          aria-hidden
+        />
+      ) : (
+        <div className="tour-schatten" aria-hidden />
+      )}
+      <div className={`tour-karte${rahmen ? "" : " mitte"}`} style={kartenStil} role="dialog" aria-modal="false" aria-labelledby="tour-titel">
+        <span className="leise klein">
+          {nr + 1} von {liste.length}
+        </span>
+        <b id="tour-titel">{schritt.titel}</b>
+        <p>{schritt.text}</p>
+        <div className="tour-punkte" aria-hidden>
+          {liste.map((_, i) => (
+            <i key={i} className={i === nr ? "an" : ""} />
+          ))}
+        </div>
+        <div className="tour-knoepfe">
+          {!letzter && (
+            <button type="button" className="knopf geist klein" onClick={beenden}>
+              Überspringen
+            </button>
+          )}
+          <span style={{ flex: 1 }} />
+          {nr > 0 && (
+            <button type="button" className="knopf geist klein" onClick={() => setNr(nr - 1)}>
+              Zurück
+            </button>
+          )}
+          <button ref={weiterKnopf} type="button" className="knopf klein" onClick={() => (letzter ? beenden() : setNr(nr + 1))}>
+            {letzter ? "Los geht's" : nr === 0 ? "Zeig mir's" : "Weiter"}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

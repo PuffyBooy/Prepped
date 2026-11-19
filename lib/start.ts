@@ -2,7 +2,7 @@ import "server-only";
 /** Daten für die Startseite „Heute“ (app/Heute.tsx), die es sonst nirgends gibt. */
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { fehlerheft, seitenaufruf } from "@/lib/db/schema";
+import { fehlerheft, seitenaufruf, user } from "@/lib/db/schema";
 import type { Fach, Thema } from "@/lib/inhalte";
 
 /**
@@ -49,4 +49,10 @@ export function jetztMs() {
 export function gruss(jetzt = new Date()) {
   const h = Number(new Intl.DateTimeFormat("de-AT", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Vienna" }).format(jetzt));
   return h < 5 ? "Gute Nacht" : h < 11 ? "Guten Morgen" : h < 18 ? "Hallo" : "Guten Abend";
+}
+
+/** Soll die Einführungs-Tour starten? (neuer Account, noch nie gesehen) */
+export async function tourOffen(userId: string) {
+  const [z] = await db.select({ t: user.tourGesehenAm }).from(user).where(eq(user.id, userId));
+  return Boolean(z) && !z.t;
 }
