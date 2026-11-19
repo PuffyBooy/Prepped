@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import MerkStern from "@/components/MerkStern";
 import WunschFormular from "@/components/WunschFormular";
+import ErklaerKnopf from "@/components/ErklaerKnopf";
 import PodcastPlayer from "@/components/PodcastPlayer";
 import { podcastLesen, podcastReparieren } from "@/lib/podcast";
 import { podcastsBereit } from "@/lib/stimme";
@@ -79,6 +80,7 @@ export default async function ThemaSeite({ params }: Props) {
           <Link href={`/uebungen/neu?fach=${fach.slug}&thema=${thema.slug}`} className="knopf geist klein">
             🎯 Eigene Übungen bauen
           </Link>
+          {!nutzer.ansichtVon && <ErklaerKnopf fach={fach.slug} thema={thema.titel} />}
         </div>
       </header>
 
