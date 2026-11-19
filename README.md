@@ -416,6 +416,17 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 
 ## Navigation, Schnellsuche, Tutor
 
+- **Hilfe** (`/hilfe`, auch ohne Login): kurze Anleitungen zu jeder Funktion, getrennt für Schüler:innen, Lehrkräfte und
+  Admin, mit Suche; jede Anleitung ist auch über Strg+K findbar (Quelle: `lib/hilfe.ts`). Der Tutor bekommt dieselben
+  Anleitungen und verlinkt auf Seiten von Prepped (nur eigene Adressen sind in KI-Antworten anklickbar).
+- **Kurz-Touren einzelner Seiten** (Tutor, Thema, Aufgabenblatt, Fehlerheft, Kurs, Seiten-Editor): beim ersten Besuch 1–3
+  Hinweise, je Seite einmal – nur für neue Accounts. **ⓘ-Erklärungen** neben schwierigen Einstellungen (Aufgabenblatt,
+  KI-Budgets, Schwierigkeit, Prüfungsmodus, Sichtbarkeit).
+- **Was ist neu?** auf der Startseite: kurze Hinweise nach einem Update, je Rolle, bis man „Alles klar“ klickt
+  (`lib/neuigkeiten.ts` – neue Einträge oben anfügen). Die Willkommens-Mail nennt die drei ersten Schritte je Rolle.
+- **Beispielkurs** für Lehrkräfte (*Meine Kurse → Beispielkurs anlegen*): erfundene Schüler:innen (ohne Login), zwei
+  Aufgabenblätter mit Abgaben, Frage, Prüfung, Mitteilung – mit einem Klick wieder gelöscht. **„So sieht's die Klasse“**
+  im Kurs zeigt das Fach aus Sicht der Schüler:innen (zugewiesener Stoff, Abgaben, Prüfungen, Mitteilung).
 - **Einführungs-Tour:** Neue Accounts bekommen beim ersten Besuch der Startseite eine kurze Tour (Schüler:innen
   11 Schritte, Lehrkräfte 10, Admin 11): Stelle für Stelle markiert und erklärt, am Handy die Leiste unten. Überspringen
   jederzeit, die Seite bleibt bedienbar. Wer schon einen Account hatte, sieht sie nicht; nochmal ansehen unter

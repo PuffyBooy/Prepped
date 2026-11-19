@@ -1,4 +1,5 @@
 "use client";
+import Info from "@/components/Info";
 import Auswahl from "@/components/Auswahl";
 import { useActionState, useState, useTransition } from "react";
 import { themaAendernAktion, themaAnlegenAktion, themaLoeschenAktion, type Ergebnis } from "./aktionen";
@@ -31,6 +32,7 @@ export function ThemaBearbeiten({ werte }: { werte: ThemaWerte }) {
       <label className="haken klein">
         <input type="checkbox" name="sichtbar" value="ja" defaultChecked={werte.sichtbar} /> Thema ist sichtbar (sonst Entwurf – auch zugewiesene Kurse
         sehen es nicht)
+        <Info>Sichtbar heißt noch nicht, dass alle es sehen: Schüler:innen sehen dein Thema erst, wenn du es ihrem Kurs zuweist (Kurs → Stoff). Einzelne Seiten im Thema gibst du im Editor mit „freigegeben“ frei.</Info>
       </label>
       <label className="haken klein">
         <input type="checkbox" name="nachschlagen" value="ja" defaultChecked={werte.nachschlagen} /> Nachschlage-Seite (z. B. Formelsammlung): steht im

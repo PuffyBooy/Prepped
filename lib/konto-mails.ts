@@ -1,7 +1,8 @@
 import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { verification } from "@/lib/db/schema";
+import { user, verification } from "@/lib/db/schema";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
 import { mailEmailBestaetigen, mailPasswortGeaendert, mailPasswortVergessen, mailWillkommen, mailZugangAngelegt } from "@/lib/mail-vorlagen";
 import { istPlatzhalterEmail } from "@/lib/passwort";
@@ -14,6 +15,12 @@ import { protokollieren } from "@/lib/protokoll";
 
 type Nutzer = { id: string; email: string; name: string; createdAt?: Date; username?: string | null };
 const name = (u: Nutzer) => u.username || u.name;
+
+/** Rolle für die passenden ersten Schritte in der Mail */
+async function rolleVon(id: string) {
+  const [z] = await db.select({ r: user.role }).from(user).where(eq(user.id, id));
+  return z?.r ?? null;
+}
 
 export async function passwortVergessenMail(u: Nutzer, token: string) {
   if (istPlatzhalterEmail(u.email)) return;
@@ -32,7 +39,11 @@ export async function bestaetigungsMail(u: Nutzer, token: string) {
   if (istPlatzhalterEmail(u.email)) return;
   const link = await seitenUrl(`/email-bestaetigen?token=${encodeURIComponent(token)}`);
   const neu = u.createdAt && Date.now() - new Date(u.createdAt).getTime() < 5 * 60 * 1000;
-  await mailEinreihen(u.email, neu ? mailWillkommen(name(u), await seitenUrl(), link) : mailEmailBestaetigen(name(u), link), neu ? "willkommen" : "email-bestaetigen");
+  await mailEinreihen(
+    u.email,
+    neu ? mailWillkommen(name(u), await seitenUrl(), link, await rolleVon(u.id)) : mailEmailBestaetigen(name(u), link),
+    neu ? "willkommen" : "email-bestaetigen",
+  );
 }
 
 /**
@@ -54,5 +65,5 @@ export async function zugangsLink(userId: string, tage = 7) {
 /** Zugangs-Mail für einen neu angelegten Account. false = Mail nicht verschickt (Versand aus). */
 export async function zugangMailSchicken(u: { id: string; email: string; benutzername: string }, von: string, klasse: string | null) {
   const link = await zugangsLink(u.id);
-  return mailEinreihen(u.email, mailZugangAngelegt(u.benutzername, von, klasse, link), "zugang");
+  return mailEinreihen(u.email, mailZugangAngelegt(u.benutzername, von, klasse, link, await rolleVon(u.id)), "zugang");
 }

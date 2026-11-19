@@ -1,4 +1,6 @@
 import SchuelerEinladen from "../SchuelerEinladen";
+import { beispielkursLoeschenAktion } from "../beispiel-aktionen";
+import { istBeispielkurs } from "@/lib/beispielkurs";
 import { aktiveLinks } from "../einladenDaten";
 import { inhaltOptionen } from "@/lib/zugang";
 import Link from "next/link";
@@ -28,6 +30,7 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
   const namen = new Map(faecher.map((f) => [f.slug, f.name]));
   const k = await kursLesen(kursId, namen);
   if (!k) notFound();
+  const beispiel = await istBeispielkurs(kursId);
   const [infos, lehrkraefte, uebersicht, schueler, pruefungen, klassen, meineKurse] = await Promise.all([
     themaInfosLesen(),
     lehrkraefteLesen(),
@@ -97,7 +100,25 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
             {schueler.length} Schüler · Lehrkraft: {k.lehrkraefte.map((l) => l.name).join(", ") || "noch keine"}
           </span>
         </p>
+        <Link href={`/unterricht/kurs/${k.id}/vorschau`} className="knopf geist klein" style={{ justifySelf: "start" }}>
+          👀 So sieht&apos;s die Klasse
+        </Link>
       </header>
+      {beispiel && (
+        <div className="meldung ok beispiel-hinweis" role="note">
+          <span>
+            🧪 <b>Beispielkurs</b> – die Schüler:innen sind erfunden und können sich nicht anmelden. Probier alles aus: Stoff zuweisen, Aufgabenblätter,
+            Mitteilungen. Echte Schüler:innen sehen nichts davon.
+          </span>
+          {!admin && (
+            <form action={beispielkursLoeschenAktion}>
+              <button type="submit" className="knopf geist klein">
+                Beispielkurs löschen
+              </button>
+            </form>
+          )}
+        </div>
+      )}
 
       <nav className="sprung-nav" aria-label="Bereiche des Kurses">
         <a href="#mitteilungen">Mitteilungen</a>

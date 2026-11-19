@@ -1,6 +1,8 @@
 "use client";
 
 import "katex/dist/katex.min.css";
+import Link from "next/link";
+import { sichererPfad } from "@/lib/weiter";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -24,7 +26,12 @@ export default function Md({ text, inline = false, kiAntwort = false }: { text: 
         rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: "ignore" }]]}
         components={{
           a: ({ href, children }) =>
-            kiAntwort ? (
+            // KI-Antworten: nur Links auf eigene Seiten sind anklickbar (z. B. [Abgaben](/abgaben)), fremde bleiben Text
+            kiAntwort && href && sichererPfad(href) ? (
+              <Link href={href} className="md-link-intern">
+                {children}
+              </Link>
+            ) : kiAntwort ? (
               <span className="md-link-text">
                 {children}
                 {href && href !== String(children) ? ` (${href})` : ""}

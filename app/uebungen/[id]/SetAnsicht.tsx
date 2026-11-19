@@ -1,4 +1,5 @@
 "use client";
+import Info from "@/components/Info";
 import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -159,6 +160,7 @@ export default function SetAnsicht({ set, versuche }: Props) {
               <button type="button" className="knopf geist klein" onClick={() => neuStarten("pruefung")}>
                 Prüfungsmodus starten
               </button>
+              <Info>Wie bei einer echten Prüfung: mit Uhr, ohne Lösungen zwischendurch. Am Ende siehst du Punkte, Note und was falsch war – das kommt auch ins Fehlerheft.</Info>
             </span>
             {mehrKnopf}
             <button

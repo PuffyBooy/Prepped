@@ -1,3 +1,5 @@
+import SeitenTour from "@/components/SeitenTour";
+import { hinweisOffen } from "@/lib/start";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Md from "@/components/bloecke/Md";
@@ -79,6 +81,7 @@ export default async function FehlerheftSeite() {
           </ul>
         </details>
       )}
+      {(await hinweisOffen(ich, "fehlerheft")) && <SeitenTour id="fehlerheft" />}
     </main>
   );
 }

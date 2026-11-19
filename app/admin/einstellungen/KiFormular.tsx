@@ -1,4 +1,5 @@
 "use client";
+import Info from "@/components/Info";
 import Auswahl from "@/components/Auswahl";
 import { AUTO_SPEICHERN } from "@/lib/browser/auto-speichern";
 import { useState, useTransition } from "react";
@@ -77,7 +78,10 @@ export default function KiFormular({ werte, modelle }: Props) {
           <span className="hilfe">1 Token ≈ ¾ Wort. Begrenzt auch die Kosten.</span>
         </div>
         <div className="feld">
-          <label htmlFor="k-effort">Denk-Aufwand</label>
+          <label htmlFor="k-effort">
+            Denk-Aufwand
+            <Info>Wie lange die KI nachdenkt, bevor sie antwortet. Höher = gründlicher bei schweren Aufgaben, aber langsamer und teurer. Für den Tutor reicht meist „niedrig“ oder „mittel“.</Info>
+          </label>
           <Auswahl className="eingabe" id="k-effort" name="effort" defaultValue={werte.effort}>
             <option value="low">niedrig – schnell, günstig</option>
             <option value="medium">mittel</option>
@@ -85,7 +89,10 @@ export default function KiFormular({ werte, modelle }: Props) {
           </Auswahl>
         </div>
         <div className="feld">
-          <label htmlFor="k-kontext">Wie viel Stoff der Tutor mitliest</label>
+          <label htmlFor="k-kontext">
+            Wie viel Stoff der Tutor mitliest
+            <Info>Bei jeder Frage bekommt die KI den passenden Lernstoff mit. Mehr Stoff = genauere Antworten, aber jede Frage kostet mehr. Ab der zweiten Frage zum selben Thema wird der Stoff zwischengespeichert und kostet nur noch einen Bruchteil.</Info>
+          </label>
           <Auswahl className="eingabe" id="k-kontext" name="kontextZeichen" defaultValue={String(werte.kontextZeichen)}>
             {[
               [40000, "wenig – ca. 12 Seiten Stoff, am günstigsten"],
@@ -146,12 +153,18 @@ export default function KiFormular({ werte, modelle }: Props) {
           </Auswahl>
         </div>
         <div className="feld">
-          <label htmlFor="k-budget">Monatsbudget pro Lehrkraft (US-$)</label>
+          <label htmlFor="k-budget">
+            Monatsbudget pro Lehrkraft (US-$)
+            <Info>Höchstbetrag pro Lehrkraft und Kalendermonat für Seitenbau und Termine einlesen mit KI. Ist er aufgebraucht, geht das erst im nächsten Monat wieder. Für dich als Admin gibt es kein Limit.</Info>
+          </label>
           <input className="eingabe mono" id="k-budget" name="budgetLehrkraft" type="number" min={0} max={500} step={0.01} defaultValue={werte.budgetLehrkraft} />
           <span className="hilfe">0 = Seitenbau mit KI für Lehrkräfte aus.</span>
         </div>
         <div className="feld">
-          <label htmlFor="k-budget-s">Monatsbudget pro Schüler:in (US-$)</label>
+          <label htmlFor="k-budget-s">
+            Monatsbudget pro Schüler:in (US-$)
+            <Info>Gilt für eigene Übungssets und Podcasts, nicht für den Tutor (der hat das Tageslimit). Ein Übungsset kostet je nach Modell etwa 1–5 Cent, ein Podcast etwa 5–20 Cent.</Info>
+          </label>
           <input className="eingabe mono" id="k-budget-s" name="budgetSchueler" type="number" min={0} max={50} step={0.01} defaultValue={werte.budgetSchueler} />
           <span className="hilfe">Für eigene Übungssets und Podcasts. 0 = aus. Ein Übungsset kostet je nach Modell etwa 1–5 Cent.</span>
         </div>

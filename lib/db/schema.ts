@@ -65,6 +65,10 @@ export const user = pgTable("user", {
   postfachGelesenAm: zeit("postfach_gelesen_am"),
   /** Einführungs-Tour gesehen (null = neuer Account, Tour startet beim ersten Besuch der Startseite) */
   tourGesehenAm: zeit("tour_gesehen_am"),
+  /** Kurz-Touren einzelner Seiten, die schon gezeigt wurden (ids, „*“ = alle – bestehende Accounts) */
+  hinweiseGesehen: jsonb("hinweise_gesehen").$type<string[]>().notNull().default([]),
+  /** „Was ist neu?“ bis hierher gelesen */
+  neuigkeitenGesehenAm: zeit("neuigkeiten_gesehen_am"),
   demoWelt: integer("demo_welt"),
 });
 
@@ -982,6 +986,8 @@ export const demoWelt = pgTable("demo_welt", {
   passwort: text("passwort").notNull(),
   bis: zeit("bis").notNull(),
   erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  /** Beispielkurs einer echten Lehrkraft (lehrerId): bleibt, bis sie ihn löscht; zählt nicht als Demo */
+  beispiel: boolean("beispiel").notNull().default(false),
 });
 
 /* ------------------------------------------------------------------ */

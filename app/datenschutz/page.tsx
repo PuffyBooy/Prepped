@@ -155,7 +155,7 @@ export default async function DatenschutzSeite() {
           titel="Konto und Anmeldung"
           zeilen={[
             {
-              daten: "Benutzername, Vor- und Nachname (falls angegeben), E-Mail-Adresse und ob sie bestätigt ist, Passwort (nur als Argon2-Hash), Rolle, feste Nutzer-Nummer, Zeitpunkt der Registrierung und des letzten Logins",
+              daten: "Benutzername, Vor- und Nachname (falls angegeben), E-Mail-Adresse und ob sie bestätigt ist, Passwort (nur als Argon2-Hash), Rolle, feste Nutzer-Nummer, Zeitpunkt der Registrierung und des letzten Logins; welche Einführungen, Seiten-Hinweise und Neuigkeiten du schon gesehen hast",
               zweck: "Anmelden, Prepped nutzen, Lehrkräfte finden dich in ihren Klassen",
               grundlage: nutzung,
               dauer: "bis du das Konto löschst oder es gelöscht wird",

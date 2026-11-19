@@ -61,6 +61,7 @@ export function mehrLinks(rolle: AktuellerNutzer["rolle"]): NavZiel[] {
       { href: "/wuensche", text: "Stoff wünschen", symbol: "wuensche" },
       { href: "/fragen", text: "Frage an die Lehrkraft", kurz: "Frage stellen", symbol: "frage" },
       { href: "/mitschriften", text: "Mitschrift hochladen", kurz: "Mitschrift", symbol: "hochladen" },
+      { href: "/hilfe", text: "Hilfe", symbol: "frage" },
     ];
   return [
     { href: "/pruefungen", text: "Prüfungen", symbol: "pruefungen" },
@@ -71,6 +72,7 @@ export function mehrLinks(rolle: AktuellerNutzer["rolle"]): NavZiel[] {
     { href: "/unterricht/einladungen", text: "Einladungen", symbol: "einladungen" },
     { href: "/faecher", text: "Fächer (Schüler-Sicht)", kurz: "Schüler-Sicht", symbol: "faecher" },
     { href: "/merkzettel", text: "Merkzettel", symbol: "stern" },
+    { href: "/hilfe", text: "Hilfe", symbol: "frage" },
   ];
 }
 

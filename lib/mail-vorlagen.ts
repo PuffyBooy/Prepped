@@ -106,13 +106,33 @@ export function mailBauen(t: MailTeile): MailInhalt {
 
 export const ROLLE_TEXT: Record<string, string> = { admin: "Admin", lehrkraft: "Lehrkraft", mitglied: "Schüler:in" };
 
-export function mailWillkommen(name: string, url: string, bestaetigenUrl?: string): MailInhalt {
+/** Die drei wichtigsten Dinge zum Start – je nach Rolle (Willkommens- und Zugangs-Mail) */
+export function ersteSchritte(rolle: string | null | undefined): string {
+  const schritte =
+    rolle === "lehrkraft" || rolle === "admin"
+      ? [
+          "Unter „Meine Kurse“ deinen Kurs anlegen und die Schüler:innen per Link oder Code einladen.",
+          "Unter „Stoff & Material“ eine Lernseite bauen – die KI macht sie dir aus PDF, Fotos oder Word.",
+          "Ein Aufgabenblatt anlegen – auf Wunsch gleich als Teams-Aufgabe.",
+        ]
+      : [
+          "Unter „Fächer“ dein erstes Thema öffnen – Lernseiten, Lernkarten und Übungen.",
+          "Den Tutor auf der Startseite fragen, wenn dir etwas unklar ist.",
+          "Unter „Abgaben“ abhaken, was du gerechnet hast, und unter „Prüfungen“ den Lernplan ansehen.",
+        ];
+  return `So startest du:\n${schritte.map((s, i) => `${i + 1}. ${s}`).join("\n")}\n\nBeim ersten Login zeigt dir eine kurze Tour, wo alles ist. Antworten auf Fragen findest du jederzeit unter „Hilfe“.`;
+}
+
+export function mailWillkommen(name: string, url: string, bestaetigenUrl?: string, rolle?: string | null): MailInhalt {
   return mailBauen({
     betreff: "Willkommen bei Prepped",
-    vorschau: "Dein Account ist bereit.",
+    vorschau: "Dein Account ist bereit – so startest du.",
     titel: `Willkommen, ${name}!`,
     absaetze: [
-      "Dein Account bei Prepped ist angelegt. Hier findest du Stoff, Lernkarten, Übungen und Probetests für deine nächsten Prüfungen, dazu einen KI-Tutor und deine Abgaben.",
+      rolle === "lehrkraft" || rolle === "admin"
+        ? "Dein Account bei Prepped ist angelegt. Hier verwaltest du Kurse, baust Lernstoff (auch mit KI), stellst Aufgabenblätter und siehst, wo deine Klasse Fragen hat."
+        : "Dein Account bei Prepped ist angelegt. Hier findest du Stoff, Lernkarten, Übungen und Probetests für deine nächsten Prüfungen, dazu einen KI-Tutor und deine Abgaben.",
+      ersteSchritte(rolle),
       bestaetigenUrl ? "Bitte bestätige noch kurz deine E-Mail-Adresse. Nur dann kannst du ein vergessenes Passwort selbst zurücksetzen." : "",
     ].filter(Boolean),
     tabelle: [["Benutzername", name, true]],
@@ -168,12 +188,16 @@ export function mailEmailGeaendert(name: string, alt: string, neu: string): Mail
   });
 }
 
-export function mailZugangAngelegt(name: string, von: string, klasse: string | null, url: string): MailInhalt {
+export function mailZugangAngelegt(name: string, von: string, klasse: string | null, url: string, rolle?: string | null): MailInhalt {
   return mailBauen({
     betreff: "Dein Zugang zu Prepped",
     vorschau: "Leg dein Passwort fest und los geht's.",
     titel: "Dein Zugang zu Prepped",
-    absaetze: [`Hallo!`, `${von} hat dir einen Account bei Prepped angelegt${klasse ? ` (Klasse ${klasse})` : ""}. Leg über den Knopf dein eigenes Passwort fest, dann kannst du dich anmelden.`],
+    absaetze: [
+      `Hallo!`,
+      `${von} hat dir einen Account bei Prepped angelegt${klasse ? ` (Klasse ${klasse})` : ""}. Leg über den Knopf dein eigenes Passwort fest, dann kannst du dich anmelden.`,
+      ersteSchritte(rolle),
+    ],
     tabelle: [["Benutzername", name, true]],
     knopf: ["Passwort festlegen", url],
     nachsatz: "Der Link gilt 7 Tage. Danach über „Passwort vergessen“ einen neuen anfordern.",

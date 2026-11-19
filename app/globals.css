@@ -1614,3 +1614,25 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .tour-knoepfe { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
 @keyframes tour-rein { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tour-licht { transition: none; } .tour-karte { animation: none; } }
+
+/* „Was ist neu?“ (app/Neuigkeiten.tsx) */
+.neu-kasten { display: grid; gap: 8px; padding: 16px 18px; border-radius: 18px; background: var(--accent-soft); border: 1px solid var(--line); }
+.neu-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.neu-kasten ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+
+/* Hilfe (app/hilfe) */
+.hilfe-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; align-items: start; }
+.hilfe-karte { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); scroll-margin-top: 90px; }
+.hilfe-karte:target { border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+.hilfe-karte h3 { margin: 0; font-size: 17px; }
+.hilfe-karte p { margin: 0; }
+.hilfe-karte ol { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 15px; }
+
+/* ⓘ-Erklärungen (components/Info.tsx) */
+.info { position: relative; display: inline-flex; vertical-align: middle; margin-left: 6px; }
+.info-knopf { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--muted); background: transparent; color: var(--muted); font: 700 11px/1 var(--f-display, inherit); font-style: italic; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.info-knopf:hover, .info-knopf[aria-expanded="true"] { border-color: var(--ink); color: var(--ink); background: var(--lime); }
+.info-text { position: absolute; z-index: 40; top: calc(100% + 6px); left: -8px; width: min(300px, calc(100vw - 40px)); padding: 10px 12px; border-radius: 12px; background: var(--ink); color: var(--paper); font-size: 14px; font-weight: 400; line-height: 1.45; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); white-space: normal; text-transform: none; letter-spacing: normal; }
+
+/* Beispielkurs und Schüler-Vorschau */
+.beispiel-hinweis, .vorschau-hinweis { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }

@@ -1,0 +1,1 @@
+ALTER TABLE "demo_welt" ADD COLUMN "beispiel" boolean DEFAULT false NOT NULL;

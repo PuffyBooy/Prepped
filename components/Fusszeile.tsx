@@ -8,6 +8,7 @@ export default function Fusszeile() {
       <span>Prepped · Be prepared. · keine Werbung</span>
       <nav aria-label="Rechtliches">
         <Link href="/datenschutz">Datenschutz</Link>
+        <Link href="/hilfe">Hilfe</Link>
         <Link href="/impressum">Impressum</Link>
         <CookieLink />
       </nav>

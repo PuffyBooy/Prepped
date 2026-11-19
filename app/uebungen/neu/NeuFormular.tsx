@@ -1,4 +1,5 @@
 "use client";
+import Info from "@/components/Info";
 import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -130,7 +131,10 @@ export default function NeuFormular({
 
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor="u-schwer">Schwierigkeit</label>
+          <label htmlFor="u-schwer">
+            Schwierigkeit
+            <Info>„Leicht“: Begriffe und einfache Aufgaben. „Mittel“: typische Übungsaufgaben. „Schwer“: auf dem Niveau der Schularbeit, mit mehreren Schritten. „Gemischt“: von leicht nach schwer – gut zum Wiederholen.</Info>
+          </label>
           <Auswahl className="eingabe" id="u-schwer" value={schwierigkeit} onChange={(e) => setSchwierigkeit(e.target.value)}>
             {schwierigkeiten.map((s) => (
               <option key={s.wert} value={s.wert}>

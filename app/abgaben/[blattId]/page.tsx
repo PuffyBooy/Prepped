@@ -1,3 +1,5 @@
+import SeitenTour from "@/components/SeitenTour";
+import { hinweisOffen } from "@/lib/start";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -47,6 +49,7 @@ export default async function MeinBlattSeite({ params }: Props) {
           start={(await meineAbgabeDateien(blatt.id, ich.id)).map((x) => ({ id: x.id, dateiname: x.dateiname, groesse: x.groesse }))}
         />
       )}
+      {(await hinweisOffen(ich, "abgabe")) && <SeitenTour id="abgabe" />}
     </main>
   );
 }
