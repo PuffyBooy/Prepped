@@ -268,6 +268,13 @@ const blattSchema = z.object({
   schwelle: z.coerce.number().int().min(1, "Schwelle: 1 bis 100 %.").max(100, "Schwelle: 1 bis 100 %."),
 });
 
+/** Bonus-Stufen aus dem Formular (bonusBelohnung/bonusEingabe, je Zeile ein Paar) */
+function bonusAusFormular(f: FormData) {
+  const belohnungen = f.getAll("bonusBelohnung").map((x) => String(x).slice(0, 100));
+  const eingaben = f.getAll("bonusEingabe").map((x) => String(x).slice(0, 2000));
+  return eingaben.slice(0, 10).map((eingabe, i) => ({ belohnung: belohnungen[i] ?? "", eingabe }));
+}
+
 /** Blatt prüfen: gibt es es, und darf diese Lehrkraft es verwalten? */
 async function blattPruefen(blattId: number) {
   const ich = await lehrkraftPflicht();
@@ -300,6 +307,7 @@ export async function blattSpeichernAktion(_vorher: Ergebnis | null, formular: F
     nachFrist: g.data.nachFrist,
     schwelle: g.data.schwelle,
     dateiAbgabe: formular.get("dateiAbgabe") === "ja",
+    bonus: bonusAusFormular(formular),
   };
 
   if (blattId) {

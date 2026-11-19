@@ -450,6 +450,8 @@ export const klassenMitglied = pgTable(
 
 /** Ein Beispiel auf einem Aufgabenblatt: Nummer und (optional) Unterpunkte, z. B. { id: "2.16", teile: ["a", "b"] }. */
 export type Beispiel = { id: string; teile: string[] };
+/** Freiwillige Beispiele mit Belohnung (z. B. „Plus“): verdient, wenn alle abgehakt sind. Zählen nicht zur Schwelle. */
+export type BonusGruppe = { belohnung: string; eingabe: string; beispiele: Beispiel[] };
 
 /**
  * Ein Aufgabenblatt ("Hausübung bis Freitag: 2.16a-d 2.18 3.1-3.4").
@@ -471,6 +473,8 @@ export const aufgabenblatt = pgTable(
     schwelle: integer("schwelle").notNull().default(80),
     // Schüler können Fotos/Dateien ihrer Ausarbeitung hochladen
     dateiAbgabe: boolean("datei_abgabe").notNull().default(false),
+    // freiwillige Bonus-Beispiele (z. B. für ein Plus) – zählen nicht zur Schwelle
+    bonus: jsonb("bonus").$type<BonusGruppe[]>().notNull().default([]),
     // nach dem Schuljahreswechsel: nicht mehr in den offenen Abgaben
     archiviert: boolean("archiviert").notNull().default(false),
     erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),

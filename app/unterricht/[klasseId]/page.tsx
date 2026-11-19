@@ -24,7 +24,7 @@ export default async function KlassenSeite({ params, searchParams }: Props) {
   if (!Number.isInteger(klasseId) || klasseId <= 0 || !(await darfKlasse(ich, klasseId))) notFound();
   const k = await klasseLesen(klasseId);
   if (!k) notFound();
-  const [{ schueler, blaetter, stand }, kurse] = await Promise.all([klassenUebersicht(klasseId), kurseDerKlasse(klasseId, await fachNamen())]);
+  const [{ schueler, blaetter, stand, bonus }, kurse] = await Promise.all([klassenUebersicht(klasseId), kurseDerKlasse(klasseId, await fachNamen())]);
   const lehrkraefte = k.mitglieder.filter((m) => m.rolle === "lehrkraft");
   const schuelerListe = k.mitglieder.filter((m) => m.rolle === "schueler");
 
@@ -72,7 +72,7 @@ export default async function KlassenSeite({ params, searchParams }: Props) {
         )}
       </section>
 
-      {blaetter.length > 0 && <BlaetterBereich titel="Ältere Aufgabenblätter (ohne Kurs)" blaetter={blaetter} schueler={schueler} stand={stand} />}
+      {blaetter.length > 0 && <BlaetterBereich titel="Ältere Aufgabenblätter (ohne Kurs)" blaetter={blaetter} schueler={schueler} stand={stand} bonus={bonus} />}
 
       <SchuljahrWechsel klasseId={k.id} name={k.name} schuljahr={k.schuljahr} />
 

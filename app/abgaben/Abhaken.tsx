@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
-import { beispielText, noetigeAnzahl, type Beispiel } from "@/lib/aufgaben-parser";
+import { belohnungKurz, beispielText, bonusVerdient, noetigeAnzahl, type Beispiel, type BonusGruppe } from "@/lib/aufgaben-parser";
 import { abhakenAktion, frageAktion, kommentarAktion } from "./aktionen";
 
 type Props = {
   blattId: number;
   beispiele: Beispiel[];
+  /** freiwillige Bonus-Stufen (zählen nicht zum Stand) */
+  bonus?: BonusGruppe[];
   schwelle: number;
   frist: string | null;
   nachFrist: string;
@@ -59,6 +61,8 @@ export default function Abhaken(p: Props) {
   const noetig = noetigeAnzahl(p.beispiele.length, p.schwelle);
   const prozent = p.beispiele.length ? Math.round((anzahl / p.beispiele.length) * 100) : 0;
   const rest = restzeit(p.frist, jetzt ?? 0);
+  const bonus = p.bonus ?? [];
+  const verdient = bonusVerdient(bonus, (id) => Boolean(erledigt[id]));
 
   function umschalten(id: string) {
     if (gesperrt) return;
@@ -101,6 +105,61 @@ export default function Abhaken(p: Props) {
     });
   }
 
+  function kachel(b: Beispiel, istBonus = false) {
+    const e = erledigt[b.id];
+    const f = fragen[b.id];
+    return (
+      <li key={b.id} className={`beispiel-kachel${istBonus ? " bonus" : ""}${e ? " erledigt" : ""}${f ? " mit-frage" : ""}`}>
+        <button type="button" className="beispiel-haken" aria-pressed={Boolean(e)} disabled={gesperrt} onClick={() => umschalten(b.id)}>
+          <span className="kaestchen" aria-hidden>
+            {e ? "✓" : ""}
+          </span>
+          <span className="mono">{beispielText(b)}</span>
+          {e?.verspaetet && <small className="leise">verspätet</small>}
+        </button>
+        <button
+          type="button"
+          className={`beispiel-frage${f ? " aktiv" : ""}`}
+          aria-label={`Frage zu ${b.id}`}
+          aria-expanded={frageOffen === b.id}
+          title={f ? `Deine Frage: ${f.text}` : "Frage stellen"}
+          onClick={() => frageOeffnen(b.id)}
+        >
+          ?
+        </button>
+        {frageOffen === b.id && (
+          <form
+            className="beispiel-frage-form"
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              frageSpeichern(b.id, frageText);
+            }}
+          >
+            <textarea
+              className="eingabe"
+              rows={2}
+              value={frageText}
+              onChange={(ev) => setFrageText(ev.target.value.slice(0, 500))}
+              placeholder={`Was ist bei ${b.id} unklar? (optional)`}
+              autoFocus
+            />
+            <div className="reihe" style={{ gap: 6 }}>
+              <button type="submit" className="knopf klein">
+                {f ? "Frage ändern" : "Frage stellen"}
+              </button>
+              {f && (
+                <button type="button" className="knopf geist klein" onClick={() => frageSpeichern(b.id, null)}>
+                  Zurückziehen
+                </button>
+              )}
+            </div>
+            {f?.beantwortet && <small className="leise">Die Lehrkraft hat die Frage als beantwortet markiert.</small>}
+          </form>
+        )}
+      </li>
+    );
+  }
+
   return (
     <div className="stapel">
       <section className="panel stand-karte">
@@ -108,8 +167,15 @@ export default function Abhaken(p: Props) {
           <b className="stand-zahl">
             {anzahl}/{p.beispiele.length}
           </b>
-          <span className={`abzeichen ${anzahl >= noetig ? "gruen" : "grau"}`}>
-            {anzahl >= noetig ? "✓ genug gerechnet" : `noch ${noetig - anzahl} bis ${p.schwelle} %`}
+          <span className="reihe" style={{ gap: 6 }}>
+            {verdient.map((v) => (
+              <span key={v} className="abzeichen gold" title={`Bonus: ${v}`}>
+                ★ {belohnungKurz(v)}
+              </span>
+            ))}
+            <span className={`abzeichen ${anzahl >= noetig ? "gruen" : "grau"}`}>
+              {anzahl >= noetig ? "✓ genug gerechnet" : `noch ${noetig - anzahl} bis ${p.schwelle} %`}
+            </span>
           </span>
         </div>
         <div className="fortschritt" role="progressbar" aria-valuenow={anzahl} aria-valuemin={0} aria-valuemax={p.beispiele.length} aria-label="Erledigte Beispiele">
@@ -138,62 +204,23 @@ export default function Abhaken(p: Props) {
       <section className="stapel" style={{ gap: 8 }}>
         <p className="leise klein">Tippe auf ein Beispiel, wenn du es gerechnet hast. „?“ = Frage an die Lehrkraft.</p>
         <ul className="beispiel-raster">
-          {p.beispiele.map((b) => {
-            const e = erledigt[b.id];
-            const f = fragen[b.id];
-            return (
-              <li key={b.id} className={`beispiel-kachel${e ? " erledigt" : ""}${f ? " mit-frage" : ""}`}>
-                <button type="button" className="beispiel-haken" aria-pressed={Boolean(e)} disabled={gesperrt} onClick={() => umschalten(b.id)}>
-                  <span className="kaestchen" aria-hidden>
-                    {e ? "✓" : ""}
-                  </span>
-                  <span className="mono">{beispielText(b)}</span>
-                  {e?.verspaetet && <small className="leise">verspätet</small>}
-                </button>
-                <button
-                  type="button"
-                  className={`beispiel-frage${f ? " aktiv" : ""}`}
-                  aria-label={`Frage zu ${b.id}`}
-                  aria-expanded={frageOffen === b.id}
-                  title={f ? `Deine Frage: ${f.text}` : "Frage stellen"}
-                  onClick={() => frageOeffnen(b.id)}
-                >
-                  ?
-                </button>
-                {frageOffen === b.id && (
-                  <form
-                    className="beispiel-frage-form"
-                    onSubmit={(ev) => {
-                      ev.preventDefault();
-                      frageSpeichern(b.id, frageText);
-                    }}
-                  >
-                    <textarea
-                      className="eingabe"
-                      rows={2}
-                      value={frageText}
-                      onChange={(ev) => setFrageText(ev.target.value.slice(0, 500))}
-                      placeholder={`Was ist bei ${b.id} unklar? (optional)`}
-                      autoFocus
-                    />
-                    <div className="reihe" style={{ gap: 6 }}>
-                      <button type="submit" className="knopf klein">
-                        {f ? "Frage ändern" : "Frage stellen"}
-                      </button>
-                      {f && (
-                        <button type="button" className="knopf geist klein" onClick={() => frageSpeichern(b.id, null)}>
-                          Zurückziehen
-                        </button>
-                      )}
-                    </div>
-                    {f?.beantwortet && <small className="leise">Die Lehrkraft hat die Frage als beantwortet markiert.</small>}
-                  </form>
-                )}
-              </li>
-            );
-          })}
+          {p.beispiele.map((b) => kachel(b))}
         </ul>
       </section>
+
+      {bonus.map((g) => {
+        const geschafft = verdient.includes(g.belohnung);
+        return (
+          <section key={g.belohnung + g.eingabe} className="bonus-stufe">
+            <h3>
+              Freiwillig · {g.belohnung}
+              <span className="abzeichen gold">{geschafft ? `★ ${belohnungKurz(g.belohnung)} geschafft` : `${g.beispiele.filter((b) => erledigt[b.id]).length}/${g.beispiele.length}`}</span>
+            </h3>
+            <p className="leise klein">Zählt nicht zu den nötigen Beispielen. Hak alle ab, dann sieht deine Lehrkraft: {g.belohnung} verdient.</p>
+            <ul className="beispiel-raster">{g.beispiele.map((b) => kachel(b, true))}</ul>
+          </section>
+        );
+      })}
 
       <form
         className="panel"

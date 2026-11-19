@@ -17,7 +17,7 @@ export default async function AbgabenSeite() {
 
   const liste = (eintraege: typeof blaetter) => (
     <ul className="blatt-liste">
-      {eintraege.map(({ blatt, klasseName, stand }) => (
+      {eintraege.map(({ blatt, klasseName, stand, bonus }) => (
         <li key={blatt.id}>
           <Link href={`/abgaben/${blatt.id}`} className="panel blatt-karte">
             <b>{blatt.titel}</b>
@@ -27,6 +27,11 @@ export default async function AbgabenSeite() {
             <span className={`abzeichen ${stand.erfuellt ? "gruen" : "grau"}`}>
               {stand.erfuellt ? `✓ ${stand.erledigt}/${stand.gesamt}` : `${stand.erledigt}/${stand.noetig} nötig`}
             </span>
+            {bonus.map((x) => (
+              <span key={x} className="abzeichen gold">
+                ★ {x}
+              </span>
+            ))}
           </Link>
         </li>
       ))}

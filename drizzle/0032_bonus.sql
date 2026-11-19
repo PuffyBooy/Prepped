@@ -1,0 +1,1 @@
+ALTER TABLE "aufgabenblatt" ADD COLUMN "bonus" jsonb DEFAULT '[]'::jsonb NOT NULL;

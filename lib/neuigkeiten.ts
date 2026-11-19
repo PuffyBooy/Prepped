@@ -8,6 +8,8 @@ const ALLE = ["mitglied", "lehrkraft", "admin"] as Neuigkeit["fuer"];
 const LEHRKRAEFTE = ["lehrkraft", "admin"] as Neuigkeit["fuer"];
 
 export const NEUIGKEITEN: Neuigkeit[] = [
+  { id: "bonus", datum: "2026-11-19", titel: "Freiwillige Beispiele für ein Plus", text: "Beim Aufgabenblatt kannst du jetzt Bonus-Beispiele angeben, z. B. für ein Plus oder Doppel-Plus. Wer sie alle hat, ist in der Tabelle gold markiert.", link: { href: "/hilfe#blatt", text: "So geht's" }, fuer: LEHRKRAEFTE },
+  { id: "bonus-schueler", datum: "2026-11-19", titel: "Bonus-Beispiele", text: "Goldene Beispiele auf einem Aufgabenblatt sind freiwillig – wer alle schafft, bekommt das Plus.", link: { href: "/abgaben", text: "Zu den Abgaben" }, fuer: ["mitglied"] },
   { id: "gleich-dazu", datum: "2026-11-19", titel: "Lernkarten, Übungen und Hörfassung gleich mit", text: "Beim Seitenbau mit KI: „Gleich dazu erstellen“ anhaken – aus demselben Material entstehen Lernkarten, Übungen und eine Hörfassung zum Anhören.", link: { href: "/hilfe#gleich-dazu", text: "So geht's" }, fuer: LEHRKRAEFTE },
   { id: "hoerfassung", datum: "2026-11-19", titel: "Lernseiten zum Anhören", text: "Manche Lernseiten gibt es jetzt auch als Hörfassung – oben auf der Seite auf ▶ tippen. Die Stimmen klingen natürlicher als bisher.", fuer: ["mitglied"] },
   { id: "monatsbericht", datum: "2026-11-19", titel: "Monatsbericht und natürlichere Stimme", text: "Am Monatsersten kommt eine Mail mit den Zahlen vom letzten Monat. Unter KI → Podcasts: Modell „Eleven v4“, Ausdruck und „▶ Probe anhören“.", link: { href: "/admin/email#monatsbericht", text: "Monatsbericht einstellen" }, fuer: ["admin"] },

@@ -19,6 +19,8 @@
   --good-soft: rgba(30, 122, 60, 0.12);
   --warn: #c8341b;
   --warn-soft: rgba(200, 52, 27, 0.1);
+  --gold: #9a6b00;
+  --gold-soft: rgba(230, 170, 20, 0.2);
   --shadow: 0 12px 32px rgba(17, 17, 17, 0.12);
   --f-display: var(--font-intertight), "Inter Tight", "Segoe UI", system-ui, sans-serif;
   --f-body: var(--font-inter), "Inter", "Segoe UI", system-ui, sans-serif;
@@ -43,6 +45,8 @@
     --good-soft: rgba(111, 208, 140, 0.14);
     --warn: #ff7a5c;
     --warn-soft: rgba(255, 122, 92, 0.14);
+    --gold: #f2c94c;
+    --gold-soft: rgba(242, 201, 76, 0.16);
     --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
   }
@@ -63,6 +67,8 @@
   --good-soft: rgba(111, 208, 140, 0.14);
   --warn: #ff7a5c;
   --warn-soft: rgba(255, 122, 92, 0.14);
+  --gold: #f2c94c;
+  --gold-soft: rgba(242, 201, 76, 0.16);
   --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
@@ -1640,3 +1646,15 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .dazu-wahl { border: 0; padding: 0; margin: 0; min-width: 0; }
 .dazu-wahl legend { font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; padding: 0; }
 .dazu-wahl .material-wahl { max-height: none; }
+
+/* ---------- Freiwillige Bonus-Beispiele (Gold) ---------- */
+.abzeichen.gold { background: var(--gold-soft); color: var(--gold); font-weight: 700; }
+.zelle-bonus { background: var(--gold-soft); color: var(--gold); font-weight: 700; }
+.abgabe-tabelle th.bonus-kopf { color: var(--gold); background: var(--gold-soft); }
+.abgabe-tabelle th.bonus-kopf small { display: block; font-size: 11px; font-weight: 600; font-family: var(--f-body); }
+.bonus-stufe { display: grid; gap: 8px; padding: 12px; border-radius: 12px; border: 1.5px dashed var(--gold); background: var(--gold-soft); }
+.bonus-stufe h3 { color: var(--gold); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.beispiel-kachel.bonus.erledigt { border-color: var(--gold); background: var(--gold-soft); }
+.beispiel-kachel.bonus.erledigt .kaestchen { border-color: var(--gold); background: var(--gold); color: var(--paper); }
+.bonus-zeile { display: grid; grid-template-columns: minmax(120px, 180px) 1fr; gap: 8px; align-items: start; }
+@media (max-width: 560px) { .bonus-zeile { grid-template-columns: 1fr; } }

@@ -9,7 +9,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { abgabe, abgabeFrage, aufgabenblatt, demoWelt, klasse, klassenMitglied, kurs, kursKlasse, kursLehrkraft, kursMitteilung, kursThema, pruefung, user } from "@/lib/db/schema";
-import { aufgabenZerlegen } from "@/lib/aufgaben-parser";
+import { aufgabenZerlegen, bonusZerlegen } from "@/lib/aufgaben-parser";
 import { alsSystem } from "@/lib/db/rls";
 import { DEMO_MAIL_DOMAIN, demoStoff, MITSCHUELER, tagPlus, weltLoeschen } from "@/lib/demo";
 import { verschluesseln } from "@/lib/geheim";
@@ -73,20 +73,24 @@ export function beispielkursAnlegen(lehrerId: string): Promise<number> {
 
       // zwei Blätter: eines läuft noch (unterschiedlich weit), eines ist vorbei (fast alle fertig, einer verspätet)
       const blaetter = [
-        { titel: "Hausübung 1", eingabe: "1.2 1.3a-c 1.5 1.7 1.8 1.10", frist: new Date(Date.now() - 3 * 86_400_000), voll: true },
-        { titel: "Hausübung 2", eingabe: "2.14a b 2.15 2.16a-c 2.17 2.18 2.19 2.21", frist: new Date(Date.now() + 4 * 86_400_000), voll: false },
+        { titel: "Hausübung 1", eingabe: "1.2 1.3a-c 1.5 1.7 1.8 1.10", frist: new Date(Date.now() - 3 * 86_400_000), voll: true, bonus: [] as { belohnung: string; eingabe: string }[] },
+        // mit freiwilligen Beispielen für ein Plus (gold in der Tabelle)
+        { titel: "Hausübung 2", eingabe: "2.14a b 2.15 2.16a-c 2.17 2.18 2.19 2.21", frist: new Date(Date.now() + 4 * 86_400_000), voll: false, bonus: [{ belohnung: "Plus", eingabe: "2.24 2.25" }] },
       ];
       for (const bl of blaetter) {
         const beispiele = aufgabenZerlegen(bl.eingabe).beispiele;
+        const bonus = bonusZerlegen(bl.bonus, beispiele.map((b) => b.id)).gruppen;
         const [blatt] = await tx
           .insert(aufgabenblatt)
-          .values({ klasseId: k.id, kursId: ku.id, titel: bl.titel, eingabe: bl.eingabe, beispiele, frist: bl.frist, erstelltVon: lehrerId })
+          .values({ klasseId: k.id, kursId: ku.id, titel: bl.titel, eingabe: bl.eingabe, beispiele, bonus, frist: bl.frist, erstelltVon: lehrerId })
           .returning({ id: aufgabenblatt.id });
         const zeilen: { blattId: number; userId: string; beispiel: string; verspaetet?: boolean }[] = [];
         ids.forEach((id, i) => {
           const anzahl = bl.voll ? (i === ids.length - 1 ? beispiele.length - 3 : beispiele.length) : Math.max(0, beispiele.length - i);
           beispiele.slice(0, anzahl).forEach((b, j) => zeilen.push({ blattId: blatt.id, userId: id, beispiel: b.id, verspaetet: bl.voll && i === 2 && j === anzahl - 1 }));
         });
+        // die zwei Fleißigsten haben auch den Bonus
+        for (const g of bonus) for (const id of ids.slice(0, 2)) for (const b of g.beispiele) zeilen.push({ blattId: blatt.id, userId: id, beispiel: b.id });
         if (zeilen.length) await tx.insert(abgabe).values(zeilen);
         // eine offene Frage zu einem Beispiel (Beispiele mit Unterpunkten zählen als eines)
         const zuFragen = beispiele[Math.min(2, beispiele.length - 1)];

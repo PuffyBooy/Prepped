@@ -225,6 +225,13 @@
       "when": 1795085393042,
       "tag": "0031_hoerfassung",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795112323972,
+      "tag": "0032_bonus",
+      "breakpoints": true
     }
   ]
 }

@@ -34,6 +34,7 @@ export default async function MeinBlattSeite({ params }: Props) {
       <Abhaken
         blattId={blatt.id}
         beispiele={blatt.beispiele}
+        bonus={blatt.bonus}
         schwelle={blatt.schwelle}
         frist={blatt.frist?.toISOString() ?? null}
         nachFrist={blatt.nachFrist}
