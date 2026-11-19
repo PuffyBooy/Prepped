@@ -2,26 +2,37 @@
 /** Podcast zu einem Thema erzeugen, Stand abfragen, löschen (lib/podcast.ts) */
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { pruefeText } from "@/lib/eingaben";
+import { pruefeText, pruefeZahl } from "@/lib/eingaben";
 import { budgetStand } from "@/lib/ki-bau";
 import { podcastBauen, podcastLesen, podcastLoeschen, podcastVormerken, themaFuer } from "@/lib/podcast";
-import { demoSperre, lehrkraftPflicht, nutzerPflicht } from "@/lib/session";
+import { demoSperre, lehrkraftPflicht, nutzerPflicht, type AktuellerNutzer } from "@/lib/session";
+import { seiteLesen } from "@/lib/stoff";
 import { podcastsBereit } from "@/lib/stimme";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 
 const THEMA = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 
-export async function podcastErstellen(themaId: string): Promise<{ ok: boolean; text: string }> {
+/** Gibt es diese Lernseite im Thema (und darf die Person sie sehen)? seiteId 0 = Podcast zum Thema */
+async function seiteOk(ich: AktuellerNutzer, themaId: string, seiteId: number) {
+  if (seiteId === 0) return true;
+  const s = await seiteLesen(seiteId);
+  return Boolean(s && s.themaId === themaId && (s.sichtbar || ich.rolle !== "mitglied"));
+}
+
+export async function podcastErstellen(themaId: string, seiteId = 0): Promise<{ ok: boolean; text: string }> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   themaId = pruefeText(themaId, "themaId", 120);
+  seiteId = seiteId ? pruefeZahl(seiteId, "seiteId") : 0;
   if (!THEMA.test(themaId)) return { ok: false, text: "Dieses Thema gibt es nicht." };
   const ich = await nutzerPflicht();
   const demo = demoSperre(ich);
   if (demo) return { ok: false, text: demo };
   if (!(await podcastsBereit())) return { ok: false, text: "Podcasts sind an deiner Schule noch nicht eingerichtet." };
   const thema = await themaFuer(ich, themaId);
-  if (!thema) return { ok: false, text: "Dieses Thema gibt es für dich nicht." };
-  const da = await podcastLesen(themaId);
+  if (!thema || !(await seiteOk(ich, themaId, seiteId))) return { ok: false, text: "Dieses Thema gibt es für dich nicht." };
+  // Hörfassungen erstellen Lehrkräfte (oder sie entstehen beim Seitenbau automatisch)
+  if (seiteId && ich.rolle === "mitglied") return { ok: false, text: "Die Hörfassung erstellt deine Lehrkraft." };
+  const da = await podcastLesen(themaId, seiteId);
   if (da && (da.status === "wartet" || da.status === "laeuft")) return { ok: true, text: "Der Podcast wird schon erstellt." };
   // einen fertigen Podcast neu erzeugen dürfen nur Lehrkräfte und der Admin
   if (da?.datei && ich.rolle === "mitglied") return { ok: false, text: "Den Podcast gibt es schon." };
@@ -29,24 +40,26 @@ export async function podcastErstellen(themaId: string): Promise<{ ok: boolean; 
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("podcast", ich.id);
   if (warten) return { ok: false, text: warteText(warten) };
-  await podcastVormerken(ich, themaId);
-  after(() => podcastBauen(ich, themaId));
-  revalidatePath(`/${themaId}`);
-  return { ok: true, text: "Der Podcast wird erstellt – das dauert 1–3 Minuten." };
+  await podcastVormerken(ich, themaId, seiteId);
+  after(() => podcastBauen(ich, themaId, seiteId));
+  revalidatePath(`/${themaId}`, "layout");
+  return { ok: true, text: seiteId ? "Die Hörfassung wird erstellt – das dauert 1–3 Minuten." : "Der Podcast wird erstellt – das dauert 1–3 Minuten." };
 }
 
-export async function podcastStatus(themaId: string): Promise<string | null> {
+export async function podcastStatus(themaId: string, seiteId = 0): Promise<string | null> {
   themaId = pruefeText(themaId, "themaId", 120);
+  seiteId = seiteId ? pruefeZahl(seiteId, "seiteId") : 0;
   const ich = await nutzerPflicht();
-  if (!(await themaFuer(ich, themaId))) return null;
-  return (await podcastLesen(themaId))?.status ?? null;
+  if (!(await themaFuer(ich, themaId)) || !(await seiteOk(ich, themaId, seiteId))) return null;
+  return (await podcastLesen(themaId, seiteId))?.status ?? null;
 }
 
-export async function podcastEntfernen(themaId: string): Promise<{ ok: boolean; text: string }> {
+export async function podcastEntfernen(themaId: string, seiteId = 0): Promise<{ ok: boolean; text: string }> {
   themaId = pruefeText(themaId, "themaId", 120);
+  seiteId = seiteId ? pruefeZahl(seiteId, "seiteId") : 0;
   const ich = await lehrkraftPflicht();
   if (!THEMA.test(themaId) || !(await themaFuer(ich, themaId))) return { ok: false, text: "Dieses Thema gibt es nicht." };
-  await podcastLoeschen(themaId);
-  revalidatePath(`/${themaId}`);
-  return { ok: true, text: "Podcast gelöscht." };
+  await podcastLoeschen(themaId, seiteId);
+  revalidatePath(`/${themaId}`, "layout");
+  return { ok: true, text: seiteId ? "Hörfassung gelöscht." : "Podcast gelöscht." };
 }

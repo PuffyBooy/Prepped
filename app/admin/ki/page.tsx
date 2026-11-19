@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChatFristFormular, TageslimitFormular } from "../einstellungen/EinstellungenFormulare";
 import KiFormular from "../einstellungen/KiFormular";
 import StimmeFormular from "./StimmeFormular";
-import { STIMM_MODELLE, stimmEinstellungenLesen } from "@/lib/stimme";
+import { AUSDRUCK, STIMM_MODELLE, stimmEinstellungenLesen } from "@/lib/stimme";
 import { chatAufbewahrungLesen, STANDARD_TAGESLIMIT, tageslimitLesen } from "@/lib/einstellungen";
 import { kiAnbieterLesen } from "@/lib/rechtliches";
 import { KI_MODELLE, tutorEinstellungenLesen } from "@/lib/tutor";
@@ -25,7 +25,7 @@ export default async function KiSeite() {
         <p className="leise klein">Verarbeitung: {ki.name}.</p>
       </section>
       <section className="panel stapel" id="podcasts">
-        <StimmeFormular werte={stimme} modelle={STIMM_MODELLE.map((m) => ({ ...m }))} />
+        <StimmeFormular werte={stimme} modelle={STIMM_MODELLE.map((m) => ({ id: m.id, name: m.name }))} ausdruecke={Object.entries(AUSDRUCK).map(([id, x]) => ({ id, name: x.name }))} />
       </section>
       <section className="panel stapel">
         <TageslimitFormular limit={limit} standardLimit={STANDARD_TAGESLIMIT} />

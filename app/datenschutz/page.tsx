@@ -372,8 +372,9 @@ export default async function DatenschutzSeite() {
           </li>
           {podcastsAn && (
             <li>
-              <b>Podcasts:</b> Die KI schreibt aus dem Lernstoff ein Gespräch, gesprochen wird es mit künstlichen Stimmen von <b>ElevenLabs</b>{" "}
-              (ElevenLabs Inc., USA). An ElevenLabs geht <b>nur dieser Skript-Text</b> – kein Name, kein Benutzername, keine Antworten von dir.
+              <b>Podcasts und Hörfassungen:</b> Die KI schreibt aus dem Lernstoff ein Gespräch bzw. aus einer Lernseite einen Vorlese-Text,
+              gesprochen wird er mit künstlichen Stimmen von <b>ElevenLabs</b> (ElevenLabs Inc., USA). An ElevenLabs geht <b>nur dieser Skript-Text</b>{" "}
+              – kein Name, kein Benutzername, keine Antworten von dir.
             </li>
           )}
         </ul>
@@ -455,7 +456,7 @@ export default async function DatenschutzSeite() {
           </li>
           {podcastsAn && (
             <li>
-              <b>Stimmen für Podcasts:</b> ElevenLabs Inc., USA – bekommt nur den Skript-Text aus dem Lernstoff
+              <b>Stimmen für Podcasts und Hörfassungen:</b> ElevenLabs Inc., USA – bekommt nur den Skript-Text aus dem Lernstoff
             </li>
           )}
           {mailAn && (

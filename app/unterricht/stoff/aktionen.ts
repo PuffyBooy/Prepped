@@ -5,11 +5,14 @@ import { demoGesperrt } from "@/lib/session";
  * Jede prüft die Rolle (Lehrkraft/Admin) und ob das Thema bzw. Material der Person gehört.
  */
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { podcastBauen, podcastVormerken } from "@/lib/podcast";
+import { podcastsBereit } from "@/lib/stimme";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { bloeckeSchema, videoLinkLesen, webLinkLesen } from "@/lib/bloecke";
 import { fachLesen, RESERVIERT, SLUG, themaLesen } from "@/lib/inhalte";
-import { auftragLesen, auftragStarten, auftragStatus, budgetStand, VORLAGEN, type KiErgebnis, type Vorlage } from "@/lib/ki-bau";
+import { auftragAnlegen, auftragAusfuehren, auftragLesen, auftragStarten, auftragStatus, budgetStand, VORLAGEN, type KiErgebnis, type Vorlage } from "@/lib/ki-bau";
 import { darfKurs } from "@/lib/kurse";
 import { darfMaterialVerwalten, linkAnlegen, materialAendern, materialLesen, materialLoeschen } from "@/lib/material";
 import { protokollieren } from "@/lib/protokoll";
@@ -325,9 +328,41 @@ export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promis
   } catch (e) {
     return { ok: false, text: fehlerText(e, "stoff") };
   }
-  const id = await auftragStarten(ich, { art: "neu", themaId, ...g.data });
+  // „Gleich dazu erstellen“: weitere Lernarten aus demselben Material, danach Hörfassung und Podcast (ElevenLabs)
+  const dazu = new Set(f.getAll("dazu").map(String));
+  const stimme = await podcastsBereit();
+  const extra = (["lernkarten", "uebungen"] as const).filter((v) => dazu.has(v) && v !== g.data.vorlage);
+  const id = await auftragAnlegen(ich, { art: "neu", themaId, ...g.data });
+  const weitere: number[] = [];
+  // Grundlage ist dasselbe Material und die eben gebaute Seite (steht beim Ausführen schon im Thema)
+  const grundlage = `Passend zur neuen Seite in diesem Thema${g.data.auftrag ? ` (Auftrag dafür: ${g.data.auftrag.slice(0, 600)})` : ""}.`;
+  for (const v of extra) weitere.push(await auftragAnlegen(ich, { art: "neu", themaId, vorlage: v, auftrag: grundlage, materialIds: g.data.materialIds, ordner: g.data.ordner }));
+  const hoer = stimme && dazu.has("hoerfassung");
+  const podcast = stimme && dazu.has("podcast");
+  after(async () => {
+    await auftragAusfuehren(id, ich);
+    for (const w of weitere) {
+      if ((await budgetStand(ich)).aktiv) await auftragAusfuehren(w, ich);
+      else await auftragStatus(w, "verworfen");
+    }
+    // Hörfassung der neuen Seite (die Seite gibt es erst jetzt)
+    const seiteId = (await auftragLesen(id))?.seiteId;
+    if (hoer && seiteId && (await budgetStand(ich)).aktiv) {
+      await podcastVormerken(ich, themaId, seiteId);
+      await podcastBauen(ich, themaId, seiteId);
+    }
+    if (podcast && (await budgetStand(ich)).aktiv) {
+      await podcastVormerken(ich, themaId);
+      await podcastBauen(ich, themaId);
+    }
+  });
   revalidatePath(`/unterricht/stoff/thema/${themaId}`);
-  return { ok: true, text: "Die KI baut die Seite. Das dauert meist 1–3 Minuten – du kannst inzwischen weiterarbeiten.", id };
+  const mehr = [...extra.map((v) => VORLAGEN[v].name), ...(hoer ? ["Hörfassung"] : []), ...(podcast ? ["Podcast"] : [])];
+  return {
+    ok: true,
+    text: `Die KI baut die Seite${mehr.length ? ` und danach ${mehr.join(", ")}` : ""}. Das dauert ${mehr.length ? "ein paar" : "meist 1–3"} Minuten – du kannst inzwischen weiterarbeiten.`,
+    id,
+  };
 }
 
 export async function kiSeiteAendernAktion(seiteId: number, auftrag: string, materialIds: number[]): Promise<Ergebnis> {

@@ -30,6 +30,7 @@ import { heuteInWien } from "@/lib/zeit";
 import { pruefungKlassenSetzen, pruefungSchema } from "@/lib/pruefungen";
 import { einladungLoeschen, einladungWiderrufen } from "@/lib/einladungen";
 import { einladungMitMail } from "@/lib/einladung-verschicken";
+import { monatsberichtSchalten, monatsberichtSenden, vormonat } from "@/lib/monatsbericht";
 import { EREIGNISSE, type Ereignis, mailBereit, mailEinstellungenSpeichern, mailErneut, mailKonfigSpeichern, mailSofort, seitenUrl } from "@/lib/mail";
 import { mailTest, ROLLE_TEXT } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
@@ -55,7 +56,8 @@ import { erinnerungEinstellungenSpeichern, erinnerungenVerschicken } from "@/lib
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeTextOderNull, pruefeTexte, pruefeWahr, pruefeWahrOderNull, pruefeZahl, pruefeZahlOderNull } from "@/lib/eingaben";
 import { fehlerText as sichererFehlerText, NutzerFehler } from "@/lib/fehler";
-import { STIMM_MODELLE, stimmEinstellungenSpeichern, stimmenLaden, type Stimme } from "@/lib/stimme";
+import { AUSDRUCK, dialogSprechen, istDialogModell, sprechen, STIMM_MODELLE, stimmEinstellungenLesen, stimmEinstellungenSpeichern, stimmenLaden, type Ausdruck, type Stimme } from "@/lib/stimme";
+import { mp3Saeubern } from "@/lib/mp3";
 
 export type Ergebnis = { ok: boolean; text: string; passwort?: string; link?: string };
 
@@ -876,6 +878,30 @@ export async function erinnerungenJetztAktion(): Promise<Ergebnis> {
   };
 }
 
+/* ---------- Monatsbericht ---------- */
+
+export async function monatsberichtSpeichernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  pruefeFormular(f);
+  const ich = await adminPflicht();
+  const an = f.get("an") === "ja";
+  await monatsberichtSchalten(an);
+  await protokollieren("info", "mail", `Monatsbericht ${an ? "an" : "aus"}`, wer(ich));
+  revalidatePath("/admin", "layout");
+  return { ok: true, text: "Gespeichert." };
+}
+
+/** Bericht über den letzten Monat sofort an die Admin-Adresse schicken (zum Ansehen) */
+export async function monatsberichtVorschauAktion(): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const warten = bremse("monatsbericht", ich.id);
+  if (warten) return { ok: false, text: warteText(warten) };
+  try {
+    return await monatsberichtSenden(vormonat());
+  } catch (e) {
+    return { ok: false, text: sichererFehlerText(e, "monatsbericht") };
+  }
+}
+
 /* ---------- Als Nutzer ansehen (nur lesen) ---------- */
 
 export async function alsNutzerAnsehen(userId: string): Promise<Ergebnis> {
@@ -1031,6 +1057,7 @@ const stimmeSchema = z.object({
   stimmeB: z.union([z.literal(""), z.string().regex(STIMM_ID, "Bitte eine Stimme auswählen.")]),
   stimmeBName: z.string().trim().max(80),
   preisProTausend: z.coerce.number().min(0, "Preis: 0 bis 5 $.").max(5, "Preis: 0 bis 5 $."),
+  ausdruck: z.enum(Object.keys(AUSDRUCK) as [Ausdruck, ...Ausdruck[]]),
 });
 
 /** Podcasts: ElevenLabs-Key (verschlüsselt; leeres Feld = bleibt), Stimmen, Modell, Preis */
@@ -1046,6 +1073,7 @@ export async function stimmeSpeichern(_vorher: Ergebnis | null, formular: FormDa
     stimmeB: formular.get("stimmeB") ?? "",
     stimmeBName: formular.get("stimmeBName") ?? "",
     preisProTausend: String(formular.get("preisProTausend") ?? "0.2").replace(",", "."),
+    ausdruck: formular.get("ausdruck") ?? "natuerlich",
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const key = String(formular.get("apiKey") ?? "").trim();
@@ -1056,6 +1084,40 @@ export async function stimmeSpeichern(_vorher: Ergebnis | null, formular: FormDa
   await protokollieren("info", "ki", `Podcast-Einstellungen gespeichert (${g.data.aktiv ? "an" : "aus"}, ${g.data.modell}${key ? ", neuer Key" : ""}${loeschen ? ", Key gelöscht" : ""})`, wer(ich));
   revalidatePath("/admin", "layout");
   return { ok: true, text: "Gespeichert." };
+}
+
+/** Probe-Gespräch mit den gewählten (noch nicht gespeicherten) Stimmen – zum Vergleichen, kostet ein paar Cent */
+const PROBE = [
+  { s: "A", t: "[warmly] Hallo! Heute geht's um Brüche – und keine Sorge, das ist leichter, als es klingt." },
+  { s: "B", t: "[curious] Echt? Ich verwechsle immer Zähler und Nenner …" },
+  { s: "A", t: "[laughs] Das geht vielen so. Merk dir einfach: Der Nenner nennt, in wie viele Teile du teilst." },
+] as const;
+
+export async function stimmeProbe(d: { modell: string; ausdruck: string; stimmeA: string; stimmeB: string }): Promise<{ ok: boolean; text: string; audio?: string }> {
+  const ich = await adminPflicht();
+  const g = z
+    .object({ modell: stimmeSchema.shape.modell, ausdruck: stimmeSchema.shape.ausdruck, stimmeA: z.string().regex(STIMM_ID), stimmeB: z.string().regex(STIMM_ID) })
+    .safeParse(d);
+  if (!g.success) return { ok: false, text: "Bitte zuerst beide Stimmen auswählen." };
+  if (!(await stimmEinstellungenLesen()).keyVorhanden) return { ok: false, text: "Bitte zuerst den ElevenLabs-Key speichern." };
+  const warten = bremse("stimmprobe", ich.id);
+  if (warten) return { ok: false, text: warteText(warten) };
+  try {
+    const ueber = { modell: g.data.modell, ausdruck: g.data.ausdruck };
+    const stimme = (s: "A" | "B") => (s === "A" ? g.data.stimmeA : g.data.stimmeB);
+    let mp3: Buffer;
+    if (istDialogModell(g.data.modell)) {
+      mp3 = (await dialogSprechen(PROBE.map((z) => ({ text: z.t, stimme: stimme(z.s) })), [], ueber)).mp3;
+    } else {
+      // ältere Modelle kennen keine Audio-Tags – Zeile für Zeile, ohne Tags
+      const teile: Buffer[] = [];
+      for (const z of PROBE) teile.push(mp3Saeubern(await sprechen(z.t.replace(/\[[^\]]*\]\s*/g, ""), stimme(z.s), "", "", ueber)).daten);
+      mp3 = Buffer.concat(teile);
+    }
+    return { ok: true, text: "So klingt es.", audio: `data:audio/mpeg;base64,${mp3.toString("base64")}` };
+  } catch (e) {
+    return { ok: false, text: e instanceof NutzerFehler ? e.message : sichererFehlerText(e, "stimmprobe") };
+  }
 }
 
 /** Stimmen aus dem ElevenLabs-Konto laden (mit dem eingegebenen oder dem gespeicherten Key) */

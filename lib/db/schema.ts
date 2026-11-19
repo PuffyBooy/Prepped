@@ -1087,6 +1087,8 @@ export const podcast = pgTable(
     id: serial("id").primaryKey(),
     /** "fach/thema" */
     themaId: text("thema_id").notNull(),
+    /** 0 = Podcast zum ganzen Thema, sonst die Hörfassung dieser Lernseite (stoff_seite.id) */
+    seiteId: integer("seite_id").notNull().default(0),
     titel: text("titel").notNull().default(""),
     status: text("status").notNull().default("wartet"),
     fehler: text("fehler"),
@@ -1099,5 +1101,5 @@ export const podcast = pgTable(
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("podcast_thema_idx").on(t.themaId)],
+  (t) => [uniqueIndex("podcast_thema_seite_idx").on(t.themaId, t.seiteId)],
 );

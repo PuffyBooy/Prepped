@@ -218,6 +218,13 @@
       "when": 1795081189578,
       "tag": "0030_beispielkurs",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795085393042,
+      "tag": "0031_hoerfassung",
+      "breakpoints": true
     }
   ]
 }

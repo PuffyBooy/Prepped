@@ -9,11 +9,23 @@ type Props = {
   material: { id: number; titel: string; kiLesbar: boolean; art: string }[];
   ordner: string[];
   ki: { aktiv: boolean; grund: string; stand: string };
+  /** ElevenLabs eingerichtet → Hörfassung/Podcast anbieten */
+  stimme?: boolean;
 };
 
+/** „Gleich dazu erstellen“ – läuft nach der Seite automatisch, aus demselben Material */
+const DAZU = [
+  { id: "lernkarten", name: "Lernkarten", info: "zum Wiederholen", stimme: false },
+  { id: "uebungen", name: "Übungen", info: "mit Lösungen, interaktiv", stimme: false },
+  { id: "hoerfassung", name: "Hörfassung", info: "die Seite zum Anhören (ElevenLabs)", stimme: true },
+  { id: "podcast", name: "Podcast fürs Thema", info: "Gespräch Lehrerin/Schüler", stimme: true },
+] as const;
+
 /** Neue Seite: leer (selbst bauen) oder von der KI aus Material bauen lassen */
-export default function NeueSeite({ themaId, vorlagen, material, ordner, ki }: Props) {
+export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, stimme = false }: Props) {
   const [art, setArt] = useState<"ki" | "leer">("ki");
+  const [vorlage, setVorlage] = useState("stoff");
+  const dazu = DAZU.filter((d) => (!d.stimme || stimme) && d.id !== vorlage);
   const [leer, leerAktion, leerLaeuft] = useActionState<Ergebnis | null, FormData>(seiteNeuAktion, null);
   const [kiErg, kiAktion, kiLaeuft] = useActionState<Ergebnis | null, FormData>(kiSeiteNeuAktion, null);
   const lesbar = material.filter((m) => m.art !== "link" && m.art !== "video");
@@ -61,7 +73,7 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki }: P
           <div className="formular-raster">
             <div className="feld">
               <label htmlFor="ki-vorlage">Was soll entstehen?</label>
-              <Auswahl className="eingabe" id="ki-vorlage" name="vorlage" defaultValue="stoff">
+              <Auswahl className="eingabe" id="ki-vorlage" name="vorlage" value={vorlage} onChange={(e) => setVorlage(e.target.value)}>
                 {vorlagen.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.name}
@@ -103,6 +115,22 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki }: P
               placeholder="z. B. Nur Kapitel 2 und 3. Viele Beispiele mit Rechenweg. Niveau: 6. Klasse."
             />
           </div>
+          {(vorlage === "stoff" || vorlage === "eigen") && dazu.length > 0 && (
+            <fieldset className="feld dazu-wahl">
+              <legend>Gleich dazu erstellen</legend>
+              <div className="material-wahl">
+                {dazu.map((d) => (
+                  <label key={d.id} className="haken klein">
+                    <input type="checkbox" name="dazu" value={d.id} defaultChecked={d.id === "lernkarten" || d.id === "hoerfassung"} />
+                    <span>
+                      {d.name} <span className="leise">– {d.info}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <span className="hilfe">Läuft nach der Seite automatisch weiter und zählt zum KI-Budget. Alles bleibt Entwurf, bis du es freigibst.</span>
+            </fieldset>
+          )}
           {kiErg && <p className={`meldung ${kiErg.ok ? "ok" : "fehler"} klein`}>{kiErg.text}</p>}
           <div className="reihe">
             <button className="knopf" type="submit" disabled={kiLaeuft}>

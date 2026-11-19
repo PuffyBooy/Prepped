@@ -301,12 +301,18 @@ export async function leistungMessen() {
 
 /* ------------------------------ KI-Kosten ------------------------------ */
 
-const ZWECK_NAME: Record<string, string> = {
+export const ZWECK_NAME: Record<string, string> = {
   seite_neu: "Seiten bauen",
   stoff_plan: "Stoff hochladen (Plan)",
   seite_aendern: "Seiten ändern",
   termine_import: "Termine einlesen",
   tutor: "Tutor",
+  uebungsset: "Übungssets",
+  uebungsset_mehr: "Übungssets (mehr Aufgaben)",
+  podcast_skript: "Podcast (Skript)",
+  podcast_stimme: "Podcast (Stimme)",
+  hoerfassung_skript: "Hörfassung (Skript)",
+  hoerfassung_stimme: "Hörfassung (Stimme)",
 };
 
 export async function kiKosten() {
