@@ -1,4 +1,5 @@
 "use client";
+import Info from "@/components/Info";
 import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
@@ -28,7 +29,10 @@ export default function BlattFormular({ ziel, vorlage, zurueck }: { ziel: { kurs
       </div>
 
       <div className="feld">
-        <label htmlFor="eingabe">Beispiele</label>
+        <label htmlFor="eingabe">
+          Beispiele
+          <Info>So eintippen wie im Buch: „2.16a-d 2.18 3.1-3.4“. Bindestrich = von–bis, Buchstaben = Unterpunkte. Prepped zerlegt das in einzelne Beispiele zum Abhaken – du siehst unten gleich, was erkannt wurde.</Info>
+        </label>
         <textarea
           className="eingabe mono"
           id="eingabe"
@@ -74,14 +78,20 @@ export default function BlattFormular({ ziel, vorlage, zurueck }: { ziel: { kurs
           <input className="eingabe" id="frist" name="frist" type="datetime-local" defaultValue={vorlage?.frist ?? ""} />
         </div>
         <div className="feld">
-          <label htmlFor="nachFrist">Nach der Frist</label>
+          <label htmlFor="nachFrist">
+            Nach der Frist
+            <Info>„Weiter abhaken“: geht auch nach der Frist, wird aber als „verspätet“ markiert – du siehst es in der Übersicht. „Gesperrt“: nach der Frist kann niemand mehr etwas ändern.</Info>
+          </label>
           <Auswahl className="eingabe" id="nachFrist" name="nachFrist" defaultValue={vorlage?.nachFrist ?? "verspaetet"}>
             <option value="verspaetet">weiter abhaken, als „verspätet“ markiert</option>
             <option value="sperren">gesperrt, nichts mehr ändern</option>
           </Auswahl>
         </div>
         <div className="feld">
-          <label htmlFor="schwelle">Nötig in %</label>
+          <label htmlFor="schwelle">
+            Nötig in %
+            <Info>Wie viele Beispiele jemand mindestens abhaken muss, damit das Blatt als erfüllt gilt. Bei 80 % und 10 Beispielen sind es 8. Die Schüler:innen sehen den Stand oben am Blatt.</Info>
+          </label>
           <input
             className="eingabe"
             id="schwelle"

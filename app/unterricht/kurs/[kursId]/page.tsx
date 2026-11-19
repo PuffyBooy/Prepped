@@ -1,3 +1,5 @@
+import SeitenTour from "@/components/SeitenTour";
+import { hinweisOffen } from "@/lib/start";
 import type { Metadata } from "next";
 import KursInhalt from "../KursInhalt";
 import { lehrkraftPflicht } from "@/lib/session";
@@ -12,6 +14,7 @@ export default async function KursSeite({ params }: Props) {
   return (
     <main className="seite">
       <KursInhalt ich={ich} kursId={kursId} />
+      {(await hinweisOffen(ich, "kurs")) && <SeitenTour id="kurs" />}
     </main>
   );
 }

@@ -5,6 +5,8 @@ import KlasseAnlegen from "./KlasseAnlegen";
 import { offeneEinreichungen } from "@/lib/einreichungen";
 import { faecherLesen } from "@/lib/inhalte";
 import { klassenDerLehrkraft } from "@/lib/klassen";
+import { beispielkursAnlegenAktion } from "./beispiel-aktionen";
+import { beispielkursVon } from "@/lib/beispielkurs";
 import { kurseDerLehrkraft, themaInfosLesen, themenZuweisungen } from "@/lib/kurse";
 import { lehrkraftPflicht } from "@/lib/session";
 
@@ -73,6 +75,17 @@ export default async function UnterrichtSeite() {
             + Kurs anlegen
           </Link>
         </div>
+        {!ich.demo && !ich.ansichtVon && !(await beispielkursVon(ich.id)) && (
+          <form action={beispielkursAnlegenAktion} className="panel beispiel-hinweis">
+            <span>
+              🧪 <b>Erst mal ausprobieren?</b> Ein Beispielkurs mit erfundenen Schüler:innen, Aufgabenblättern und Abgaben – echte Schüler:innen sehen
+              nichts davon. Löschen geht mit einem Klick.
+            </span>
+            <button type="submit" className="knopf geist klein">
+              Beispielkurs anlegen
+            </button>
+          </form>
+        )}
         {kurse.length === 0 ? (
           <p className="panel leise">
             Noch keine Kurse. Ein Kurs ist ein Fach in einer Klasse, z. B. „Mathematik 8a“. Du kannst so viele Kurse anlegen, wie du Fächer und Klassen hast.

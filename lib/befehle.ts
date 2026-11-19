@@ -1,6 +1,7 @@
 import "server-only";
 import type { Befehl } from "@/components/nav/Befehle";
 import type { Fach, Thema } from "@/lib/inhalte";
+import { HILFE, hilfeGruppenFuer } from "@/lib/hilfe";
 import { kurseDerLehrkraft } from "@/lib/kurse";
 import type { Pruefung } from "@/lib/pruefungen";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -57,5 +58,11 @@ export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { t
   const termine: Befehl[] = pruefungen.map((p) => ({ titel: `${p.titel} (${p.fachName})`, unter: `${p.art} · ${datumKurz(p.datum)}`, href: `/pruefungen/${p.id}`, symbol: "📅" }));
   const kurse: Befehl[] =
     nutzer.rolle === "mitglied" ? [] : (await kurseDerLehrkraft(nutzer, fachNamen)).map((k) => ({ titel: k.anzeige, unter: "Kurs", href: `/unterricht/kurs/${k.id}`, symbol: "🎓" }));
-  return [...seiten, ...kurse, ...termine, ...inhalte];
+  // Hilfe: die Seite und jede Anleitung einzeln („Wie lade ich ein?“)
+  const gruppen = hilfeGruppenFuer(nutzer.rolle);
+  const hilfe: Befehl[] = [
+    { titel: "Hilfe", unter: "Anleitungen zu allem", href: "/hilfe", symbol: "❔" },
+    ...HILFE.filter((a) => gruppen.includes(a.gruppe)).map((a) => ({ titel: a.titel, unter: `Hilfe – ${a.kurz}`, href: `/hilfe#${a.id}`, symbol: "❔" })),
+  ];
+  return [...seiten, ...kurse, ...termine, ...inhalte, ...hilfe];
 }

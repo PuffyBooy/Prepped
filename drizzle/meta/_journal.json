@@ -204,6 +204,20 @@
       "when": 1795078049922,
       "tag": "0028_tour",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795080744120,
+      "tag": "0029_hilfe",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795081189578,
+      "tag": "0030_beispielkurs",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,5 @@
+import SeitenTour from "@/components/SeitenTour";
+import { hinweisOffen } from "@/lib/start";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -74,6 +76,7 @@ export default async function SeiteBearbeiten({ params }: Props) {
         laufenderAuftrag={laufend?.id ?? null}
         vorschlag={vorschlag}
       />
+      {(await hinweisOffen(ich, "editor")) && <SeitenTour id="editor" />}
     </main>
   );
 }

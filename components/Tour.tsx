@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { tourErledigt } from "@/app/tour/aktionen";
 
@@ -10,8 +10,8 @@ import { tourErledigt } from "@/app/tour/aktionen";
  * am Handy und am Computer jeweils die Stelle, die man gerade sieht. Die Seite bleibt bedienbar (nichts wird blockiert).
  */
 
-type Ziel = { sel: string; text?: string };
-type Schritt = { titel: string; text: string; ziele?: Ziel[] };
+export type Ziel = { sel: string; text?: string };
+export type Schritt = { titel: string; text: string; ziele?: Ziel[] };
 type Rolle = "mitglied" | "lehrkraft" | "admin";
 
 const START: Ziel[] = [{ sel: '.kopf-nav a[href="/"]' }, { sel: '.unten-leiste a[href="/"]' }];
@@ -91,9 +91,32 @@ function finden(ziele: Ziel[] | undefined): Element | null {
   return null;
 }
 
+/** Die Einführung für neue Accounts (Startseite) */
 export default function Tour({ rolle, vorname, erzwungen }: { rolle: Rolle; vorname: string; erzwungen: boolean }) {
   const router = useRouter();
-  const liste = schritte(rolle, vorname);
+  const liste = useMemo(() => schritte(rolle, vorname), [rolle, vorname]);
+  return (
+    <TourAblauf
+      liste={liste}
+      ersterText="Zeig mir's"
+      letzterText="Los geht's"
+      onEnde={() => {
+        void tourErledigt().catch(() => {});
+        if (erzwungen) router.replace("/", { scroll: false });
+      }}
+    />
+  );
+}
+
+/**
+ * Der Ablauf einer Tour: markiert Schritt für Schritt eine Stelle und erklärt sie. Für die Einführung und für die
+ * Kurz-Touren einzelner Seiten (components/SeitenTour.tsx).
+ */
+export function TourAblauf({ liste, onEnde, ersterText, letzterText = "Verstanden" }: { liste: Schritt[]; onEnde: () => void; ersterText?: string; letzterText?: string }) {
+  const ende = useRef(onEnde);
+  useEffect(() => {
+    ende.current = onEnde;
+  }, [onEnde]);
   const [nr, setNr] = useState(0);
   const [offen, setOffen] = useState(true);
   const [rahmen, setRahmen] = useState<DOMRect | null>(null);
@@ -110,8 +133,7 @@ export default function Tour({ rolle, vorname, erzwungen }: { rolle: Rolle; vorn
   const messen = useCallback(() => {
     const el = finden(liste[nr]?.ziele);
     setRahmen(el ? el.getBoundingClientRect() : null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- liste hängt nur von Rolle/Name ab
-  }, [nr]);
+  }, [nr, liste]);
 
   // zum markierten Teil scrollen, dann messen; bei Scrollen/Größe nachmessen
   useLayoutEffect(() => {
@@ -133,9 +155,8 @@ export default function Tour({ rolle, vorname, erzwungen }: { rolle: Rolle; vorn
 
   const beenden = useCallback(() => {
     setOffen(false);
-    void tourErledigt().catch(() => {});
-    if (erzwungen) router.replace("/", { scroll: false });
-  }, [erzwungen, router]);
+    ende.current();
+  }, []);
 
   useEffect(() => {
     if (!offen) return;
@@ -172,16 +193,20 @@ export default function Tour({ rolle, vorname, erzwungen }: { rolle: Rolle; vorn
         <div className="tour-schatten" aria-hidden />
       )}
       <div className={`tour-karte${rahmen ? "" : " mitte"}`} style={kartenStil} role="dialog" aria-modal="false" aria-labelledby="tour-titel">
-        <span className="leise klein">
-          {nr + 1} von {liste.length}
-        </span>
+        {liste.length > 1 && (
+          <span className="leise klein">
+            {nr + 1} von {liste.length}
+          </span>
+        )}
         <b id="tour-titel">{schritt.titel}</b>
         <p>{schritt.text}</p>
-        <div className="tour-punkte" aria-hidden>
-          {liste.map((_, i) => (
-            <i key={i} className={i === nr ? "an" : ""} />
-          ))}
-        </div>
+        {liste.length > 1 && (
+          <div className="tour-punkte" aria-hidden>
+            {liste.map((_, i) => (
+              <i key={i} className={i === nr ? "an" : ""} />
+            ))}
+          </div>
+        )}
         <div className="tour-knoepfe">
           {!letzter && (
             <button type="button" className="knopf geist klein" onClick={beenden}>
@@ -195,7 +220,7 @@ export default function Tour({ rolle, vorname, erzwungen }: { rolle: Rolle; vorn
             </button>
           )}
           <button ref={weiterKnopf} type="button" className="knopf klein" onClick={() => (letzter ? beenden() : setNr(nr + 1))}>
-            {letzter ? "Los geht's" : nr === 0 ? "Zeig mir's" : "Weiter"}
+            {letzter ? letzterText : nr === 0 && ersterText ? ersterText : "Weiter"}
           </button>
         </div>
       </div>

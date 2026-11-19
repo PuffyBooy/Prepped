@@ -43,7 +43,7 @@ export const DEMO_STUNDEN = 2;
 const MAX_WELTEN = 300;
 export const DEMO_MAIL_DOMAIN = "demo.invalid";
 
-const MITSCHUELER = [
+export const MITSCHUELER = [
   ["Ben", "Huber"],
   ["Lea", "Gruber"],
   ["Noah", "Wagner"],
@@ -52,12 +52,12 @@ const MITSCHUELER = [
   ["Mia", "Hofer"],
 ] as const;
 
-function tagPlus(tage: number) {
+export function tagPlus(tage: number) {
   return heuteInWien(new Date(Date.now() + tage * 86_400_000));
 }
 
 /** Fach und Themen für die Demo: Mathematik, wenn es sie gibt, sonst das erste Fach mit Themen. */
-async function demoStoff() {
+export async function demoStoff() {
   const [infos, dbThemen] = await Promise.all([
     db.select({ themaId: themaInfo.themaId, besitzerId: themaInfo.besitzerId }).from(themaInfo),
     db.select({ fach: stoffThema.fach, slug: stoffThema.slug }).from(stoffThema),
@@ -82,7 +82,8 @@ export function demoAnlegen(): Promise<DemoZugang | null> {
 
 async function demoAnlegenIntern(): Promise<DemoZugang | null> {
   await demoAufraeumen();
-  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(demoWelt);
+  // Beispielkurse von Lehrkräften zählen nicht mit
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(demoWelt).where(eq(demoWelt.beispiel, false));
   if (n >= MAX_WELTEN) return null;
 
   const kennung = randomBytes(4).toString("hex");
@@ -157,7 +158,7 @@ async function demoAnlegenIntern(): Promise<DemoZugang | null> {
 }
 
 /** Demo-Welt löschen (Nutzer, Klassen, Kurse samt allem daran). */
-async function weltLoeschen(ids: number[]) {
+export async function weltLoeschen(ids: number[]) {
   if (!ids.length) return;
   const nutzer = (await db.select({ id: user.id }).from(user).where(inArray(user.demoWelt, ids))).map((u) => u.id);
   if (nutzer.length) {
@@ -202,7 +203,7 @@ export async function demoWeltLesen(welt: number) {
 
 /** Wie viele Demos gerade laufen (für Admin → Übersicht) */
 export async function laufendeDemos() {
-  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(demoWelt);
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(demoWelt).where(eq(demoWelt.beispiel, false));
   return n;
 }
 

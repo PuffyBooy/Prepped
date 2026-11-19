@@ -113,6 +113,8 @@ export async function themaMaterialLesen(thema: Thema): Promise<string> {
 }
 
 /** Wie der Tutor arbeitet – gleich für den Tutor auf einer Lernseite und den allgemeinen Tutor */
+import { hilfeFuerTutor } from "@/lib/hilfe";
+
 const REGELN = `So arbeitest du:
 - Antworte immer auf Deutsch, freundlich und ermutigend.
 - Erkläre einfach und Schritt für Schritt, mit kurzen Sätzen und Alltagsbeispielen. Fachbegriffe erklärst du, wenn du sie verwendest.
@@ -136,6 +138,10 @@ const REGELN = `So arbeitest du:
 - Wenn jemand ein Foto schickt (Heft, Arbeitsblatt, Tafel): Lies, was darauf steht, und hilf genau damit. Ist etwas unleserlich, sag das und frag nach. Beschreib keine Personen und geh nicht auf Namen oder andere persönliche Daten auf dem Foto ein.
 - Wenn du dir bei etwas nicht sicher bist, sag das ehrlich, statt zu raten.
 - Frag nie nach persönlichen Daten (Name, Adresse, Schule, Telefonnummer). Wenn jemand welche schreibt, geh nicht darauf ein.
+- Fragen zur Bedienung von Prepped („Wo finde ich …?“, „Wie geht …?“): Antworte kurz mit dem Weg aus der Anleitung unten und verlinke die passende Seite als Markdown-Link mit der relativen Adresse, z. B. [Abgaben](/abgaben) oder [Anleitung](/hilfe#abgaben). Nur Adressen aus der Anleitung verwenden, keine erfundenen Funktionen oder Seiten. Steht etwas nicht drin, sag ehrlich, dass du es nicht weißt, und verweise auf die [Hilfe](/hilfe) oder die Lehrkraft.
+
+So funktioniert Prepped (Anleitung, gilt immer):
+${hilfeFuerTutor()}
 
 ${DATEN_REGEL}
 

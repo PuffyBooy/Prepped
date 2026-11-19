@@ -51,8 +51,15 @@ export function gruss(jetzt = new Date()) {
   return h < 5 ? "Gute Nacht" : h < 11 ? "Guten Morgen" : h < 18 ? "Hallo" : "Guten Abend";
 }
 
-/** Soll die Einführungs-Tour starten? (neuer Account, noch nie gesehen) */
-export async function tourOffen(userId: string) {
-  const [z] = await db.select({ t: user.tourGesehenAm }).from(user).where(eq(user.id, userId));
-  return Boolean(z) && !z.t;
+/** Für die Startseite: Einführungs-Tour offen? Seit wann gibt es den Account, bis wann ist „Was ist neu?“ gelesen? */
+export async function startStand(userId: string) {
+  const [z] = await db.select({ t: user.tourGesehenAm, erstellt: user.createdAt, neu: user.neuigkeitenGesehenAm }).from(user).where(eq(user.id, userId));
+  return { tourOffen: Boolean(z) && !z.t, erstelltAm: z?.erstellt ?? new Date(), neuigkeitenGelesen: z?.neu ?? null };
+}
+
+/** Kurz-Tour dieser Seite zeigen? (neuer Account, Seite zum ersten Mal, nicht beim „Als Nutzer ansehen“) */
+export async function hinweisOffen(ich: { id: string; ansichtVon?: unknown; demo?: unknown }, id: string) {
+  if (ich.ansichtVon) return false;
+  const [z] = await db.select({ h: user.hinweiseGesehen }).from(user).where(eq(user.id, ich.id));
+  return Boolean(z) && !z.h.includes("*") && !z.h.includes(id);
 }

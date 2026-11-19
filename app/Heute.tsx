@@ -9,7 +9,9 @@ import { postfachLesen } from "@/lib/postfach";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
 import type { AktuellerNutzer } from "@/lib/session";
 import Tour from "@/components/Tour";
-import { fehlerOffen, gruss, jetztMs, tourOffen, zuletztGelernt } from "@/lib/start";
+import Neuigkeiten from "./Neuigkeiten";
+import { neuigkeitenFuer } from "@/lib/neuigkeiten";
+import { fehlerOffen, gruss, jetztMs, startStand, zuletztGelernt } from "@/lib/start";
 import { setsLesen } from "@/lib/uebungen";
 import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
@@ -73,16 +75,20 @@ function PruefungZeile({ p }: { p: Pruefung }) {
 /** Startseite nach dem Login: was heute wichtig ist, je nach Rolle. */
 export default async function Heute({ ich, tourZeigen = false }: { ich: AktuellerNutzer; tourZeigen?: boolean }) {
   // Einführung: automatisch nur für neue Accounts, sonst über „Mein Konto → Tour ansehen“ (/?tour=1)
-  const tour = !ich.ansichtVon && (tourZeigen || (await tourOffen(ich.id)));
+  const stand = await startStand(ich.id);
+  const tour = !ich.ansichtVon && (tourZeigen || stand.tourOffen);
+  // „Was ist neu?“ nicht gleichzeitig mit der Einführung
+  const neu = ich.ansichtVon || tour ? [] : neuigkeitenFuer(ich.rolle, stand.erstelltAm, stand.neuigkeitenGelesen);
+  const oben = neu.length ? <Neuigkeiten liste={neu} /> : null;
   return (
     <>
-      {ich.rolle === "mitglied" ? <FuerSchueler ich={ich} /> : <FuerLehrkraft ich={ich} />}
+      {ich.rolle === "mitglied" ? <FuerSchueler ich={ich} oben={oben} /> : <FuerLehrkraft ich={ich} oben={oben} />}
       {tour && <Tour rolle={ich.rolle} vorname={ich.vorname ?? ""} erzwungen={tourZeigen} />}
     </>
   );
 }
 
-async function FuerSchueler({ ich }: { ich: AktuellerNutzer }) {
+async function FuerSchueler({ ich, oben }: { ich: AktuellerNutzer; oben: React.ReactNode }) {
   const optionen = await inhaltOptionen(ich);
   const [faecher, pruefungen, blaetter, kurse, fehler, sets] = await Promise.all([
     faecherLesen(optionen),
@@ -115,6 +121,7 @@ async function FuerSchueler({ ich }: { ich: AktuellerNutzer }) {
   return (
     <main className="seite seite-breit heute">
       <Kopf ich={ich} unter={unter} />
+      {oben}
       {!ich.ansichtVon && <StartFrage vorschlaege={vorschlaege} />}
 
       <div className="heute-raster">
@@ -229,7 +236,7 @@ async function FuerSchueler({ ich }: { ich: AktuellerNutzer }) {
   );
 }
 
-async function FuerLehrkraft({ ich }: { ich: AktuellerNutzer }) {
+async function FuerLehrkraft({ ich, oben }: { ich: AktuellerNutzer; oben: React.ReactNode }) {
   const optionen = await inhaltOptionen(ich);
   const namen = await fachNamen();
   const [kurseAlle, pruefungen, postfach] = await Promise.all([kurseDerLehrkraft(ich, namen), pruefungenLesen(optionen), ich.ansichtVon ? Promise.resolve([]) : postfachLesen(ich)]);
@@ -246,6 +253,7 @@ async function FuerLehrkraft({ ich }: { ich: AktuellerNutzer }) {
   return (
     <main className="seite seite-breit heute">
       <Kopf ich={ich} unter={unter} />
+      {oben}
       {!ich.ansichtVon && <StartFrage vorschlaege={[]} />}
 
       <div className="heute-raster">
@@ -272,7 +280,8 @@ async function FuerLehrkraft({ ich }: { ich: AktuellerNutzer }) {
         <Karte titel="Meine Kurse" mehr={{ href: "/unterricht", text: "Unterricht" }}>
           {kurse.length === 0 ? (
             <p className="leise">
-              Noch keine Kurse. <Link href="/unterricht/kurs-neu">Kurs anlegen</Link>
+              Noch keine Kurse. <Link href="/unterricht/kurs-neu">Kurs anlegen</Link> – oder erst mal mit einem{" "}
+              <Link href="/unterricht#kurse">Beispielkurs</Link> ausprobieren.
             </p>
           ) : (
             <div className="heute-liste">
