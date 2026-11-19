@@ -63,6 +63,8 @@ export const user = pgTable("user", {
   // Demo zum Ausprobieren: Nummer der Demo-Welt (null = echter Account). Wird nach 2 Stunden gelöscht.
   /** bis wann das Postfach (Glocke) gelesen ist */
   postfachGelesenAm: zeit("postfach_gelesen_am"),
+  /** Einführungs-Tour gesehen (null = neuer Account, Tour startet beim ersten Besuch der Startseite) */
+  tourGesehenAm: zeit("tour_gesehen_am"),
   demoWelt: integer("demo_welt"),
 });
 

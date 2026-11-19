@@ -27,5 +27,5 @@ export default async function Startseite({ searchParams }: Props) {
   for (const k of ["chat", "neu", "fach"]) if (typeof sp[k] === "string") alt.set(k, sp[k]);
   if (alt.size) redirect(`/tutor?${alt}`);
   aufraeumenWennFaellig();
-  return <Heute ich={nutzer} />;
+  return <Heute ich={nutzer} tourZeigen={sp.tour === "1"} />;
 }
