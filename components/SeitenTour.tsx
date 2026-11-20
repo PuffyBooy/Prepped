@@ -10,7 +10,11 @@ import { hinweisGesehen } from "@/app/tour/aktionen";
 export const SEITEN_TOUREN = {
   tutor: [
     { titel: "Deine Gespräche", text: "Links stehen deine bisherigen Gespräche – „+ Neues Gespräch“ startet frisch.", ziele: [{ sel: ".tutor-seite-liste" }] },
-    { titel: "Fach wählen", text: "Wähl ein Fach, dann sucht der Tutor nur dort und antwortet genauer.", ziele: [{ sel: "#tutor-fach" }] },
+    {
+      titel: "Fach wählen",
+      text: "Wähl ein Fach, dann sucht der Tutor nur dort und antwortet genauer. Steht etwas nicht im Stoff, fragt er, ob er im Internet nachsehen soll – gesucht wird nur, wenn du zustimmst.",
+      ziele: [{ sel: "#tutor-fach" }],
+    },
     { titel: "Fragen oder Schnellstart", text: "Tipp unten deine Frage ein – mit 📷 auch ein Foto aus dem Heft. Oder starte mit „Mündlich prüfen“ bzw. „Übungsfragen“.", ziele: [{ sel: ".tutor-schnell" }, { sel: ".tutor-eingabe" }] },
   ],
   thema: [
@@ -19,10 +23,28 @@ export const SEITEN_TOUREN = {
   ],
   abgabe: [
     { titel: "Abhaken", text: "Tipp auf jedes Beispiel, das du gerechnet hast – es wird sofort gespeichert. Das „?“ schickt eine Frage zu dem Beispiel an deine Lehrkraft.", ziele: [{ sel: ".beispiel-raster" }] },
+    {
+      titel: "Bonus-Beispiele",
+      text: "Die goldenen Beispiele sind freiwillig. Schaffst du alle einer Stufe, gibt's das Plus – deine Lehrkraft sieht es in ihrer Tabelle.",
+      ziele: [{ sel: ".bonus-stufe" }, { sel: ".beispiel-kachel.bonus" }],
+      optional: true,
+    },
     { titel: "Dein Stand", text: "Hier siehst du, wie viele schon erledigt sind und wie viele nötig sind (der Strich).", ziele: [{ sel: ".stand-karte" }] },
   ],
   fehlerheft: [
     { titel: "Dein Fehlerheft", text: "Was du in Übungen falsch hattest, landet hier automatisch. Übst du es nochmal richtig, ist es erledigt.", ziele: [{ sel: "main h1" }] },
+    {
+      titel: "Deine typischen Fehler",
+      text: "Prepped erkennt, welche Art Fehler bei dir öfter vorkommt – mit einem Tipp dazu und einem Übungsset genau dagegen.",
+      ziele: [{ sel: "#typisch" }],
+      optional: true,
+    },
+    {
+      titel: "Probe-Schularbeit",
+      text: "Aus deinen Fehlern baut die KI eine Probe-Schularbeit mit neuen Aufgaben – am besten im Prüfungsmodus mit Uhr.",
+      ziele: [{ sel: "#probe" }],
+      optional: true,
+    },
   ],
   kurs: [
     { titel: "Alles zum Kurs", text: "Über diese Leiste springst du zu Mitteilungen, Stoff, Abgaben, Prüfungen und Schüler:innen.", ziele: [{ sel: ".sprung-nav" }] },
@@ -30,9 +52,43 @@ export const SEITEN_TOUREN = {
     { titel: "Schüler:innen dazuholen", text: "Code zeigen, Link verschicken oder Accounts selbst anlegen.", ziele: [{ sel: "#schueler" }] },
   ],
   editor: [
-    { titel: "Bausteine", text: "Hier fügst du Bausteine ein – Text, Merke-Kasten, Quiz, Lückentext, Rechnen mit Zufallszahlen und mehr.", ziele: [{ sel: ".bk-einfuegen" }] },
+    {
+      titel: "Bausteine",
+      text: "Hier fügst du Bausteine ein – Text, Merke-Kasten, Quiz, Lückentext, Rechnen mit Zufallszahlen, Funktionen mit Schiebereglern, Schreibaufgaben mit KI-Korrektur und mehr. Bei Aufgaben kannst du Tipps in Stufen hinterlegen.",
+      ziele: [{ sel: ".bk-einfuegen" }],
+    },
     { titel: "Speichern und freigeben", text: "Speichern nicht vergessen. Erst wenn „freigegeben“ angehakt ist, sehen die Schüler:innen die Seite.", ziele: [{ sel: ".bk-leiste" }] },
     { titel: "Vorschau", text: "Rechts siehst du die Seite so, wie sie bei den Schüler:innen aussieht.", ziele: [{ sel: ".bk-vorschau" }] },
+    {
+      titel: "Hörfassung",
+      text: "Die Seite zum Anhören – als Gespräch mit zwei Stimmen. Du kannst sie schon vor der Freigabe probehören und neu erstellen lassen.",
+      ziele: [{ sel: "main .podcast" }],
+      optional: true,
+    },
+  ],
+  stoffthema: [
+    {
+      titel: "Neue Seite mit KI",
+      text: "Wähl, was entstehen soll: Stoff-Zusammenfassung, Lernkarten, Übungen, Probetest oder Matura-Aufgaben. Echte Matura-Klausuren lädst du als Material hoch und wählst „Offizielle Matura-Aufgaben übernehmen“.",
+      ziele: [{ sel: "#ki-vorlage" }, { sel: "#neu" }],
+    },
+    {
+      titel: "Gleich dazu erstellen",
+      text: "Lernkarten, Übungen und die Hörfassung entstehen auf Wunsch gleich mit, aus demselben Material. Alles bleibt Entwurf, bis du es freigibst.",
+      ziele: [{ sel: ".dazu-wahl" }],
+      optional: true,
+    },
+    { titel: "Material", text: "PDFs, Fotos, Word-Dateien, Links und Videos – daraus baut die KI deine Seiten.", ziele: [{ sel: "#material > header" }, { sel: "#material" }] },
+  ],
+  matura: [
+    { titel: "Fach wählen", text: "Mathematik (AHS oder BHS), Deutsch, Englisch, weitere Sprachen, Latein oder die mündliche Matura.", ziele: [{ sel: ".matura-faecher" }] },
+    {
+      titel: "Teil, Bereich, Niveau",
+      text: "Wie bei der echten Matura: welcher Prüfungsteil, welcher Inhaltsbereich bzw. welches Sprachniveau. Die KI baut jedes Mal neue Aufgaben in den offiziellen Formaten.",
+      ziele: [{ sel: "main .formular-raster" }],
+      optional: true,
+    },
+    { titel: "Echte Aufgaben", text: "Die echten Klausuren mit Lösungen gibt's beim Bildungsministerium. Deine Lehrkraft kann sie in Prepped auch interaktiv machen.", ziele: [{ sel: 'main a[href^="https://www.matura.gv.at"]' }] },
   ],
 } satisfies Record<string, Schritt[]>;
 

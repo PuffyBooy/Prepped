@@ -425,8 +425,9 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 - **Hilfe** (`/hilfe`, auch ohne Login): kurze Anleitungen zu jeder Funktion, getrennt für Schüler:innen, Lehrkräfte und
   Admin, mit Suche; jede Anleitung ist auch über Strg+K findbar (Quelle: `lib/hilfe.ts`). Der Tutor bekommt dieselben
   Anleitungen und verlinkt auf Seiten von Prepped (nur eigene Adressen sind in KI-Antworten anklickbar).
-- **Kurz-Touren einzelner Seiten** (Tutor, Thema, Aufgabenblatt, Fehlerheft, Kurs, Seiten-Editor): beim ersten Besuch 1–3
-  Hinweise, je Seite einmal – nur für neue Accounts. **ⓘ-Erklärungen** neben schwierigen Einstellungen (Aufgabenblatt,
+- **Kurz-Touren einzelner Seiten** (Tutor, Thema, Aufgabenblatt, Fehlerheft, Matura-Training, Kurs, Thema im Stoff,
+  Seiten-Editor): beim ersten Besuch 1–4 Hinweise, je Seite einmal – nur für neue Accounts. Schritte mit `optional`
+  erscheinen nur, wenn es die Stelle auf der Seite gibt (z. B. Bonus-Beispiele, „Deine typischen Fehler“, Hörfassung). **ⓘ-Erklärungen** neben schwierigen Einstellungen (Aufgabenblatt,
   KI-Budgets, Schwierigkeit, Prüfungsmodus, Sichtbarkeit).
 - **Was ist neu?** auf der Startseite: kurze Hinweise nach einem Update, je Rolle, bis man „Alles klar“ klickt
   (`lib/neuigkeiten.ts` – neue Einträge oben anfügen). Die Willkommens-Mail nennt die drei ersten Schritte je Rolle.
