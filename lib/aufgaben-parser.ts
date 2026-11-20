@@ -10,9 +10,9 @@
  * - Wörter wie "Nr.", "Bsp.", "Aufgabe" werden ignoriert.
  * - Kommt eine Nummer mehrmals vor, werden die Teile zusammengelegt.
  */
-import type { Beispiel } from "@/lib/db/schema";
+import type { Beispiel, BonusGruppe } from "@/lib/db/schema";
 
-export type { Beispiel };
+export type { Beispiel, BonusGruppe };
 
 const MAX_BEREICH = 200;
 const MAX_BEISPIELE = 300;
@@ -121,4 +121,54 @@ export function beispielText(b: Beispiel) {
   const t = b.teile;
   const durchgehend = t.length > 2 && t.every((x, i) => i === 0 || x.charCodeAt(0) === t[i - 1].charCodeAt(0) + 1);
   return `${b.id} ${durchgehend ? `${t[0]}–${t.at(-1)}` : t.join(", ")}`;
+}
+
+/* ------------------------- Freiwillige Bonus-Beispiele ------------------------- */
+
+/** Höchstens so viele Bonus-Stufen pro Blatt (z. B. Plus und Doppel-Plus) */
+export const MAX_BONUS = 3;
+export const MAX_BELOHNUNG = 30;
+export const BELOHNUNG_VORSCHLAEGE = ["Plus", "Doppel-Plus", "Stern", "Mitarbeitsplus"];
+
+/** Kurzform fürs Abzeichen: „Plus“ → „+“, „Doppel-Plus“ → „++“, sonst der Text */
+export function belohnungKurz(belohnung: string) {
+  const t = belohnung.trim().toLowerCase().replace(/\s+/g, "");
+  if (t === "plus" || t === "+") return "+";
+  if (t === "doppel-plus" || t === "doppelplus" || t === "++") return "++";
+  return belohnung.trim();
+}
+
+/**
+ * Bonus-Stufen aus dem Formular zerlegen und prüfen. Leere Zeilen fallen weg. Ein Beispiel darf nur einmal vorkommen –
+ * entweder Pflicht oder in genau einer Bonus-Stufe (sonst wäre unklar, wofür ein Haken zählt).
+ */
+export function bonusZerlegen(roh: { belohnung: string; eingabe: string }[], pflichtIds: string[]): { gruppen: BonusGruppe[]; fehler?: string } {
+  const vergeben = new Map(pflichtIds.map((id) => [id, "Pflicht"]));
+  const gruppen: BonusGruppe[] = [];
+  for (const r of roh) {
+    const eingabe = r.eingabe.trim();
+    if (!eingabe) continue;
+    if (gruppen.length >= MAX_BONUS) return { gruppen, fehler: `Höchstens ${MAX_BONUS} Bonus-Stufen.` };
+    const belohnung = (r.belohnung.trim() || "Plus").slice(0, MAX_BELOHNUNG);
+    const z = aufgabenZerlegen(eingabe);
+    if (z.unbekannt.length) return { gruppen, fehler: `Bonus „${belohnung}“: nicht verstanden: „${z.unbekannt.slice(0, 5).join("“, „")}“.` };
+    if (!z.beispiele.length) continue;
+    for (const b of z.beispiele) {
+      const schon = vergeben.get(b.id);
+      if (schon) return { gruppen, fehler: `${b.id} kommt doppelt vor (${schon === "Pflicht" ? "ist schon ein Pflicht-Beispiel" : `schon beim Bonus „${schon}“`}). Jedes Beispiel nur einmal.` };
+      vergeben.set(b.id, belohnung);
+    }
+    gruppen.push({ belohnung, eingabe, beispiele: z.beispiele });
+  }
+  return { gruppen };
+}
+
+/** Welche Belohnungen jemand verdient hat: alle Beispiele einer Stufe abgehakt */
+export function bonusVerdient(gruppen: BonusGruppe[], erledigt: (id: string) => boolean): string[] {
+  return gruppen.filter((g) => g.beispiele.length > 0 && g.beispiele.every((b) => erledigt(b.id))).map((g) => g.belohnung);
+}
+
+/** Alle Beispiel-Nummern eines Blatts (Pflicht und Bonus) */
+export function alleBeispielIds(blatt: { beispiele: Beispiel[]; bonus?: BonusGruppe[] | null }) {
+  return [...blatt.beispiele, ...(blatt.bonus ?? []).flatMap((g) => g.beispiele)].map((b) => b.id);
 }

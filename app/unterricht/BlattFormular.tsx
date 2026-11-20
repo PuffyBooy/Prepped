@@ -3,10 +3,10 @@ import Info from "@/components/Info";
 import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
-import { aufgabenZerlegen, beispielText, noetigeAnzahl } from "@/lib/aufgaben-parser";
+import { aufgabenZerlegen, BELOHNUNG_VORSCHLAEGE, belohnungKurz, beispielText, bonusZerlegen, MAX_BELOHNUNG, MAX_BONUS, noetigeAnzahl } from "@/lib/aufgaben-parser";
 import { blattSpeichernAktion, type Ergebnis } from "./aktionen";
 
-type Vorlage = { id: number; titel: string; eingabe: string; frist: string; nachFrist: string; schwelle: number; dateiAbgabe: boolean };
+type Vorlage = { id: number; titel: string; eingabe: string; frist: string; nachFrist: string; schwelle: number; dateiAbgabe: boolean; bonus?: { belohnung: string; eingabe: string }[] };
 
 /** Aufgabenblatt anlegen oder bearbeiten. Unter der Eingabe sieht man gleich, welche Beispiele erkannt wurden. */
 /** `ziel`: für einen Kurs (neu) oder eine Klasse (ältere Blätter); `zurueck`: Link zurück */
@@ -16,6 +16,10 @@ export default function BlattFormular({ ziel, vorlage, zurueck }: { ziel: { kurs
   const [schwelle, setSchwelle] = useState(vorlage?.schwelle ?? 80);
   const zerlegt = useMemo(() => aufgabenZerlegen(eingabe), [eingabe]);
   const anzahl = zerlegt.beispiele.length;
+  // freiwillige Bonus-Stufen (z. B. Plus, Doppel-Plus)
+  const [bonus, setBonus] = useState<{ belohnung: string; eingabe: string }[]>(vorlage?.bonus?.length ? vorlage.bonus : []);
+  const bonusGeprueft = useMemo(() => bonusZerlegen(bonus, zerlegt.beispiele.map((b) => b.id)), [bonus, zerlegt]);
+  const bonusAendern = (i: number, feld: "belohnung" | "eingabe", wert: string) => setBonus((b) => b.map((x, j) => (j === i ? { ...x, [feld]: wert } : x)));
 
   return (
     <form className="panel" action={aktion}>
@@ -72,6 +76,73 @@ export default function BlattFormular({ ziel, vorlage, zurueck }: { ziel: { kurs
         )}
       </div>
 
+      <fieldset className="feld" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        <legend style={{ fontWeight: 600, padding: 0, marginBottom: 6 }}>
+          Freiwillige Beispiele (Bonus)
+          <Info>Zusätzliche Beispiele, z. B. für ein Plus oder Doppel-Plus. Sie zählen nicht zu den nötigen Prozent. Wer alle Beispiele einer Stufe abhakt, bekommt die Belohnung – du siehst es in der Tabelle in Gold.</Info>
+        </legend>
+        <datalist id="belohnungen">
+          {BELOHNUNG_VORSCHLAEGE.map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
+        {bonus.map((b, i) => {
+          const g = bonusGeprueft.gruppen.find((x) => x.eingabe === b.eingabe.trim());
+          return (
+            <div key={i} className="stapel" style={{ gap: 6 }}>
+              <div className="bonus-zeile">
+                <input
+                  className="eingabe"
+                  name="bonusBelohnung"
+                  list="belohnungen"
+                  aria-label={`Belohnung ${i + 1}`}
+                  value={b.belohnung}
+                  maxLength={MAX_BELOHNUNG}
+                  onChange={(e) => bonusAendern(i, "belohnung", e.target.value)}
+                  placeholder="z. B. Plus"
+                />
+                <div className="reihe" style={{ gap: 6, flexWrap: "nowrap" }}>
+                  <input
+                    className="eingabe mono"
+                    name="bonusEingabe"
+                    aria-label={`Bonus-Beispiele ${i + 1}`}
+                    value={b.eingabe}
+                    maxLength={2000}
+                    onChange={(e) => bonusAendern(i, "eingabe", e.target.value)}
+                    placeholder="z. B. 2.20 2.21"
+                    style={{ flex: 1, minWidth: 0 }}
+                  />
+                  <button type="button" className="knopf geist klein" aria-label={`Bonus-Stufe ${i + 1} entfernen`} onClick={() => setBonus((x) => x.filter((_, j) => j !== i))}>
+                    ✕
+                  </button>
+                </div>
+              </div>
+              {g && (
+                <div className="beispiel-chips">
+                  <span className="abzeichen gold">{belohnungKurz(g.belohnung)}</span>
+                  {g.beispiele.map((x) => (
+                    <span key={x.id} className="abzeichen gold mono">
+                      {beispielText(x)}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {bonusGeprueft.fehler && <span className="meldung fehler klein">{bonusGeprueft.fehler}</span>}
+        {bonus.length < MAX_BONUS && (
+          <button
+            type="button"
+            className="knopf geist klein"
+            style={{ justifySelf: "start" }}
+            onClick={() => setBonus((x) => [...x, { belohnung: x.length === 0 ? "Plus" : x.length === 1 ? "Doppel-Plus" : "", eingabe: "" }])}
+          >
+            + {bonus.length ? "Weitere Bonus-Stufe" : "Bonus-Beispiele (z. B. für ein Plus)"}
+          </button>
+        )}
+      </fieldset>
+
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="frist">Frist (optional)</label>
@@ -118,7 +189,7 @@ export default function BlattFormular({ ziel, vorlage, zurueck }: { ziel: { kurs
         </p>
       )}
       <div className="reihe">
-        <button className="knopf" type="submit" disabled={laeuft || anzahl === 0 || zerlegt.unbekannt.length > 0}>
+        <button className="knopf" type="submit" disabled={laeuft || anzahl === 0 || zerlegt.unbekannt.length > 0 || Boolean(bonusGeprueft.fehler)}>
           {vorlage ? "Änderungen speichern" : "Blatt anlegen"}
         </button>
         {vorlage && zurueck && (

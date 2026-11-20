@@ -170,7 +170,7 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
       </section>
 
       <div id="abgaben" className="stapel einstellung-bereich">
-        <BlaetterBereich blaetter={uebersicht.blaetter} schueler={uebersicht.schueler} stand={uebersicht.stand} neu={{ kursId: k.id }} titel="Abgaben (Aufgabenblätter)" />
+        <BlaetterBereich blaetter={uebersicht.blaetter} schueler={uebersicht.schueler} stand={uebersicht.stand} bonus={uebersicht.bonus} neu={{ kursId: k.id }} titel="Abgaben (Aufgabenblätter)" />
       </div>
 
       <section id="pruefungen" className="panel einstellung-bereich">

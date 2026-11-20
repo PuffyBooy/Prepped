@@ -2,18 +2,21 @@ import Link from "next/link";
 import BlattFormular from "./BlattFormular";
 import type { Blatt, Stand } from "@/lib/abgaben";
 import { datumMitZeit } from "@/lib/zeit";
+import { belohnungKurz } from "@/lib/aufgaben-parser";
 
 type Props = {
   blaetter: Blatt[];
   schueler: { userId: string; name: string }[];
   stand: (blattId: number, userId: string) => Stand;
+  /** verdiente Bonus-Belohnungen (z. B. ["Plus"]) */
+  bonus?: (blattId: number, userId: string) => string[];
   /** wofür neue Blätter angelegt werden; ohne = keine neuen (ältere Klassen-Blätter) */
   neu?: { kursId: number } | { klasseId: number };
   titel?: string;
 };
 
 /** Liste der Aufgabenblätter, Formular für ein neues und die Übersicht Schüler × Blätter. */
-export default function BlaetterBereich({ blaetter, schueler, stand, neu, titel = "Aufgabenblätter" }: Props) {
+export default function BlaetterBereich({ blaetter, schueler, stand, bonus, neu, titel = "Aufgabenblätter" }: Props) {
   return (
     <>
       <section className="stapel">
@@ -31,6 +34,7 @@ export default function BlaetterBereich({ blaetter, schueler, stand, neu, titel 
                     <span className="leise klein">
                       {b.beispiele.length} Beispiele · {b.frist ? `bis ${datumMitZeit(b.frist)}` : "ohne Frist"}
                       {b.dateiAbgabe ? " · mit Datei-Abgabe" : ""}
+                      {b.bonus.length ? ` · Bonus: ${b.bonus.map((g) => g.belohnung).join(", ")}` : ""}
                     </span>
                     <span className={`abzeichen ${erfuellt === schueler.length && schueler.length > 0 ? "gruen" : "grau"}`}>
                       {erfuellt}/{schueler.length} erfüllt
@@ -52,7 +56,7 @@ export default function BlaetterBereich({ blaetter, schueler, stand, neu, titel 
       {blaetter.length > 0 && schueler.length > 0 && (
         <section className="panel">
           <h2>Übersicht</h2>
-          <p className="leise klein">✓ = genug Beispiele (Schwelle erreicht), sonst erledigt/nötig.</p>
+          <p className="leise klein">✓ = genug Beispiele (Schwelle erreicht), sonst erledigt/nötig. Gold = Bonus verdient (z. B. + oder ++).</p>
           <div className="tabelle-wrap">
             <table>
               <thead>
@@ -71,9 +75,15 @@ export default function BlaetterBereich({ blaetter, schueler, stand, neu, titel 
                     <td className="mono">{s.name}</td>
                     {blaetter.map((b) => {
                       const st = stand(b.id, s.userId);
+                      const extra = bonus?.(b.id, s.userId) ?? [];
                       return (
                         <td key={b.id} className={`zahl ${st.erfuellt ? "zelle-gut" : st.erledigt === 0 ? "zelle-leer" : "zelle-teil"}`}>
                           {st.erfuellt ? "✓" : `${st.erledigt}/${st.noetig}`}
+                          {extra.map((x) => (
+                            <span key={x} className="abzeichen gold" title={`Bonus: ${x}`} style={{ marginLeft: 4 }}>
+                              {belohnungKurz(x)}
+                            </span>
+                          ))}
                         </td>
                       );
                     })}

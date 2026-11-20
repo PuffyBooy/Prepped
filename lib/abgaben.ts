@@ -10,7 +10,7 @@ import { darfKlasse } from "@/lib/klassen";
 import { darfKurs, kursIdsDesSchuelers, kursLesen, kursSchueler } from "@/lib/kurse";
 import { fachNamen } from "@/lib/inhalte";
 import type { AktuellerNutzer } from "@/lib/session";
-import { aufgabenZerlegen, noetigeAnzahl, type Beispiel } from "@/lib/aufgaben-parser";
+import { alleBeispielIds, aufgabenZerlegen, bonusVerdient, bonusZerlegen, noetigeAnzahl, type Beispiel, type BonusGruppe } from "@/lib/aufgaben-parser";
 
 /**
  * Aufgabenblätter und Abgaben ("Hausübung abhaken").
@@ -27,6 +27,8 @@ export type BlattDaten = {
   nachFrist: "verspaetet" | "sperren";
   schwelle: number;
   dateiAbgabe?: boolean;
+  /** freiwillige Beispiele mit Belohnung (z. B. „Plus“) – zählen nicht zur Schwelle */
+  bonus?: { belohnung: string; eingabe: string }[];
 };
 export type Stand = { erledigt: number; noetig: number; gesamt: number; erfuellt: boolean };
 
@@ -48,11 +50,13 @@ export function abhakenErlaubt(blatt: Pick<Blatt, "frist" | "nachFrist">, jetzt 
   return !fristVorbei(blatt, jetzt) || blatt.nachFrist !== "sperren";
 }
 
-function beispieleAus(eingabe: string): { beispiele: Beispiel[]; fehler?: string } {
+function beispieleAus(eingabe: string, bonusRoh: BlattDaten["bonus"] = []): { beispiele: Beispiel[]; bonus: BonusGruppe[]; fehler?: string } {
   const z = aufgabenZerlegen(eingabe);
-  if (!z.beispiele.length) return { beispiele: [], fehler: "In der Eingabe wurde kein Beispiel erkannt (z. B. „2.16a-d 2.18 3.1-3.4“)." };
-  if (z.unbekannt.length) return { beispiele: [], fehler: `Nicht verstanden: „${z.unbekannt.slice(0, 5).join("“, „")}“.` };
-  return { beispiele: z.beispiele };
+  if (!z.beispiele.length) return { beispiele: [], bonus: [], fehler: "In der Eingabe wurde kein Beispiel erkannt (z. B. „2.16a-d 2.18 3.1-3.4“)." };
+  if (z.unbekannt.length) return { beispiele: [], bonus: [], fehler: `Nicht verstanden: „${z.unbekannt.slice(0, 5).join("“, „")}“.` };
+  const b = bonusZerlegen(bonusRoh, z.beispiele.map((x) => x.id));
+  if (b.fehler) return { beispiele: [], bonus: [], fehler: b.fehler };
+  return { beispiele: z.beispiele, bonus: b.gruppen };
 }
 
 /** Neues Blatt für einen Kurs (oder – wie früher – direkt für eine Klasse). */
@@ -61,7 +65,7 @@ export async function blattAnlegen(
   von: string,
   d: BlattDaten,
 ): Promise<{ ok: true; id: number } | { ok: false; text: string }> {
-  const { beispiele, fehler } = beispieleAus(d.eingabe);
+  const { beispiele, bonus, fehler } = beispieleAus(d.eingabe, d.bonus);
   if (fehler) return { ok: false, text: fehler };
   const [neu] = await db
     .insert(aufgabenblatt)
@@ -70,6 +74,7 @@ export async function blattAnlegen(
       titel: d.titel,
       eingabe: d.eingabe,
       beispiele,
+      bonus,
       frist: d.frist,
       nachFrist: d.nachFrist,
       schwelle: d.schwelle,
@@ -82,13 +87,13 @@ export async function blattAnlegen(
 
 /** Blatt ändern. Abgehakte Beispiele, die es danach nicht mehr gibt, werden entfernt. */
 export async function blattAendern(blattId: number, d: BlattDaten): Promise<{ ok: boolean; text: string }> {
-  const { beispiele, fehler } = beispieleAus(d.eingabe);
+  const { beispiele, bonus, fehler } = beispieleAus(d.eingabe, d.bonus);
   if (fehler) return { ok: false, text: fehler };
-  const ids = beispiele.map((b) => b.id);
+  const ids = alleBeispielIds({ beispiele, bonus });
   await db.transaction(async (tx) => {
     await tx
       .update(aufgabenblatt)
-      .set({ titel: d.titel, eingabe: d.eingabe, beispiele, frist: d.frist, nachFrist: d.nachFrist, schwelle: d.schwelle, dateiAbgabe: d.dateiAbgabe ?? false })
+      .set({ titel: d.titel, eingabe: d.eingabe, beispiele, bonus, frist: d.frist, nachFrist: d.nachFrist, schwelle: d.schwelle, dateiAbgabe: d.dateiAbgabe ?? false })
       .where(eq(aufgabenblatt.id, blattId));
     await tx.delete(abgabe).where(and(eq(abgabe.blattId, blattId), notInArray(abgabe.beispiel, ids)));
     await tx.delete(abgabeFrage).where(and(eq(abgabeFrage.blattId, blattId), notInArray(abgabeFrage.beispiel, ids)));
@@ -170,6 +175,10 @@ export type SchuelerZeile = {
   userId: string;
   name: string;
   erledigt: Map<string, { verspaetet: boolean }>;
+  /** abgehakte Bonus-Beispiele */
+  bonusErledigt: Map<string, { verspaetet: boolean }>;
+  /** verdiente Belohnungen (z. B. ["Plus"]) */
+  bonus: string[];
   fragen: Map<string, { text: string; beantwortet: boolean }>;
   kommentar: string | null;
   stand: Stand;
@@ -184,15 +193,19 @@ export async function blattUebersicht(blatt: Blatt) {
     db.select().from(abgabeKommentar).where(eq(abgabeKommentar.blattId, blatt.id)),
   ]);
   const gueltig = new Set(blatt.beispiele.map((b) => b.id));
+  const bonusIds = new Set(blatt.bonus.flatMap((g) => g.beispiele.map((b) => b.id)));
+  const alle = new Set(alleBeispielIds(blatt));
   const zeilen: SchuelerZeile[] = schueler.map((s) => {
-    const erledigt = new Map(
-      haken.filter((h) => h.userId === s.userId && gueltig.has(h.beispiel)).map((h) => [h.beispiel, { verspaetet: h.verspaetet }]),
-    );
+    const meine = haken.filter((h) => h.userId === s.userId);
+    const erledigt = new Map(meine.filter((h) => gueltig.has(h.beispiel)).map((h) => [h.beispiel, { verspaetet: h.verspaetet }]));
+    const bonusErledigt = new Map(meine.filter((h) => bonusIds.has(h.beispiel)).map((h) => [h.beispiel, { verspaetet: h.verspaetet }]));
     return {
       userId: s.userId,
       name: s.name,
       erledigt,
-      fragen: new Map(fragen.filter((f) => f.userId === s.userId).map((f) => [f.beispiel, { text: f.text, beantwortet: f.beantwortet }])),
+      bonusErledigt,
+      bonus: bonusVerdient(blatt.bonus, (id) => bonusErledigt.has(id)),
+      fragen: new Map(fragen.filter((f) => f.userId === s.userId && alle.has(f.beispiel)).map((f) => [f.beispiel, { text: f.text, beantwortet: f.beantwortet }])),
       kommentar: kommentare.find((k) => k.userId === s.userId)?.text ?? null,
       stand: standBerechnen(erledigt.size, blatt.beispiele.length, blatt.schwelle),
     };
@@ -202,16 +215,16 @@ export async function blattUebersicht(blatt: Blatt) {
   const namen = new Map(schueler.map((s) => [s.userId, s.name]));
   const gruppen = new Map<string, { userId: string; name: string; text: string; beantwortet: boolean }[]>();
   for (const f of fragen) {
-    if (!namen.has(f.userId) || !gueltig.has(f.beispiel)) continue;
+    if (!namen.has(f.userId) || !alle.has(f.beispiel)) continue;
     gruppen.set(f.beispiel, [...(gruppen.get(f.beispiel) ?? []), { userId: f.userId, name: namen.get(f.userId)!, text: f.text, beantwortet: f.beantwortet }]);
   }
-  const reihenfolge = new Map(blatt.beispiele.map((b, i) => [b.id, i]));
+  const reihenfolge = new Map([...alle].map((id, i) => [id, i]));
   const fragenNachBeispiel = [...gruppen.entries()]
     .map(([beispiel, liste]) => ({ beispiel, liste, offen: liste.filter((x) => !x.beantwortet).length }))
     .sort((a, b) => b.offen - a.offen || b.liste.length - a.liste.length || reihenfolge.get(a.beispiel)! - reihenfolge.get(b.beispiel)!);
 
   // wie viele haben welches Beispiel
-  const proBeispiel = new Map(blatt.beispiele.map((b) => [b.id, zeilen.filter((z) => z.erledigt.has(b.id)).length]));
+  const proBeispiel = new Map([...alle].map((id) => [id, zeilen.filter((z) => z.erledigt.has(id) || z.bonusErledigt.has(id)).length]));
 
   return { zeilen, fragenNachBeispiel, proBeispiel };
 }
@@ -236,9 +249,14 @@ async function uebersicht(schueler: { userId: string; name: string }[], blaetter
         .where(inArray(abgabe.blattId, blaetter.map((b) => b.id)))
     : [];
   const zellen = new Map<string, number>();
+  const bonusHaken = new Set<string>();
   for (const b of blaetter) {
     const gueltig = new Set(b.beispiele.map((x) => x.id));
-    for (const z of zaehler) if (z.blattId === b.id && gueltig.has(z.beispiel)) zellen.set(`${b.id}:${z.userId}`, (zellen.get(`${b.id}:${z.userId}`) ?? 0) + 1);
+    for (const z of zaehler) {
+      if (z.blattId !== b.id) continue;
+      if (gueltig.has(z.beispiel)) zellen.set(`${b.id}:${z.userId}`, (zellen.get(`${b.id}:${z.userId}`) ?? 0) + 1);
+      else bonusHaken.add(`${b.id}:${z.userId}:${z.beispiel}`);
+    }
   }
   return {
     schueler,
@@ -246,6 +264,11 @@ async function uebersicht(schueler: { userId: string; name: string }[], blaetter
     stand: (blattId: number, userId: string) => {
       const b = blaetter.find((x) => x.id === blattId)!;
       return standBerechnen(zellen.get(`${blattId}:${userId}`) ?? 0, b.beispiele.length, b.schwelle);
+    },
+    /** verdiente Belohnungen (Bonus-Stufen ganz abgehakt) */
+    bonus: (blattId: number, userId: string) => {
+      const b = blaetter.find((x) => x.id === blattId)!;
+      return bonusVerdient(b.bonus, (id) => bonusHaken.has(`${blattId}:${userId}:${id}`));
     },
   };
 }
@@ -261,13 +284,17 @@ export async function frageBeantwortetSetzen(blattId: number, userId: string, be
 export async function blattCsv(blatt: Blatt) {
   const { zeilen } = await blattUebersicht(blatt);
   const zelle = (s: string) => (/[;"\n\r]/.test(s) || /^[=+\-@]/.test(s) ? `"${s.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"` : s);
-  const kopf = ["Schüler", ...blatt.beispiele.map((b) => b.id), "Erledigt", "Nötig", "Erfüllt", "Kommentar"];
+  const bonusBsp = blatt.bonus.flatMap((g) => g.beispiele.map((b) => ({ id: b.id, belohnung: g.belohnung })));
+  const kreuz = (e?: { verspaetet: boolean }) => (e ? (e.verspaetet ? "x (verspätet)" : "x") : "");
+  const kopf = ["Schüler", ...blatt.beispiele.map((b) => b.id), ...bonusBsp.map((b) => `${b.id} (Bonus ${b.belohnung})`), "Erledigt", "Nötig", "Erfüllt", ...(bonusBsp.length ? ["Bonus"] : []), "Kommentar"];
   const daten = zeilen.map((z) => [
     z.name,
-    ...blatt.beispiele.map((b) => (z.erledigt.has(b.id) ? (z.erledigt.get(b.id)!.verspaetet ? "x (verspätet)" : "x") : "")),
+    ...blatt.beispiele.map((b) => kreuz(z.erledigt.get(b.id))),
+    ...bonusBsp.map((b) => kreuz(z.bonusErledigt.get(b.id))),
     String(z.stand.erledigt),
     String(z.stand.noetig),
     z.stand.erfuellt ? "ja" : "nein",
+    ...(bonusBsp.length ? [z.bonus.join(", ")] : []),
     z.kommentar ?? "",
   ]);
   return "﻿" + [kopf, ...daten].map((r) => r.map(zelle).join(";")).join("\r\n");
@@ -290,7 +317,7 @@ async function meineBlaetterRoh(userId: string) {
     kursIds.length ? inArray(aufgabenblatt.kursId, kursIds) : undefined,
     klassenIds.length ? and(isNull(aufgabenblatt.kursId), inArray(aufgabenblatt.klasseId, klassenIds)) : undefined,
   ].filter(Boolean);
-  if (!bed.length) return [] as { blatt: Blatt; stand: Stand }[];
+  if (!bed.length) return [] as { blatt: Blatt; stand: Stand; bonus: string[] }[];
   const blaetter = await db
     .select()
     .from(aufgabenblatt)
@@ -304,8 +331,9 @@ async function meineBlaetterRoh(userId: string) {
     : [];
   return blaetter.map((blatt) => {
     const gueltig = new Set(blatt.beispiele.map((b) => b.id));
-    const erledigt = haken.filter((h) => h.blattId === blatt.id && gueltig.has(h.beispiel)).length;
-    return { blatt, stand: standBerechnen(erledigt, blatt.beispiele.length, blatt.schwelle) };
+    const meine = new Set(haken.filter((h) => h.blattId === blatt.id).map((h) => h.beispiel));
+    const erledigt = [...meine].filter((id) => gueltig.has(id)).length;
+    return { blatt, stand: standBerechnen(erledigt, blatt.beispiele.length, blatt.schwelle), bonus: bonusVerdient(blatt.bonus, (id) => meine.has(id)) };
   });
 }
 
@@ -348,7 +376,7 @@ export async function meinBlatt(userId: string, blattId: number) {
 
 /** Beispiel abhaken oder den Haken wieder entfernen. */
 export async function abgabeSetzen(userId: string, blatt: Blatt, beispiel: string, erledigt: boolean): Promise<{ ok: boolean; text?: string; verspaetet?: boolean }> {
-  if (!blatt.beispiele.some((b) => b.id === beispiel)) return { ok: false, text: "Dieses Beispiel gibt es auf dem Blatt nicht." };
+  if (!alleBeispielIds(blatt).includes(beispiel)) return { ok: false, text: "Dieses Beispiel gibt es auf dem Blatt nicht." };
   if (!abhakenErlaubt(blatt)) return { ok: false, text: "Die Frist ist vorbei, das Blatt ist gesperrt." };
   if (erledigt) {
     const verspaetet = fristVorbei(blatt);
@@ -361,7 +389,7 @@ export async function abgabeSetzen(userId: string, blatt: Blatt, beispiel: strin
 
 /** Frage zu einem Beispiel setzen (leerer Text = Frage zurückziehen). */
 export async function frageSetzen(userId: string, blatt: Blatt, beispiel: string, text: string | null) {
-  if (!blatt.beispiele.some((b) => b.id === beispiel)) return;
+  if (!alleBeispielIds(blatt).includes(beispiel)) return;
   if (text === null) {
     await db.delete(abgabeFrage).where(and(eq(abgabeFrage.blattId, blatt.id), eq(abgabeFrage.userId, userId), eq(abgabeFrage.beispiel, beispiel)));
     return;

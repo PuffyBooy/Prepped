@@ -126,7 +126,7 @@ SacreLernen/
 | `tutor_frage` | Eine Zeile pro KI-Frage: wer, wann, welches Thema, wie viele Tokens (für Limit und Statistik), ohne Text. |
 | `tutor_chat`, `tutor_nachricht` | Gespeicherte Tutor-Gespräche. **Nur die Person selbst sieht sie** (nicht im Admin-Bereich), löschbar, nach 6 Monaten automatisch gelöscht. Fotos werden nie gespeichert. |
 | `klasse`, `klassen_mitglied` | Klassen (Name, Schuljahr, Code) und wer darin Schüler bzw. Lehrkraft ist |
-| `aufgabenblatt` | Aufgabenblätter einer Klasse: Titel, Eingabe, erkannte Beispiele, Frist, was nach der Frist gilt, Schwelle in % |
+| `aufgabenblatt` | Aufgabenblätter einer Klasse: Titel, Eingabe, erkannte Beispiele, freiwillige Bonus-Stufen (`bonus`: Belohnung + Beispiele), Frist, was nach der Frist gilt, Schwelle in % |
 | `abgabe`, `abgabe_frage`, `abgabe_kommentar` | Abgehakte Beispiele (mit „verspätet“), Fragen zu einzelnen Beispielen und Kommentare zum Blatt |
 | `protokoll` | Protokoll für den Admin (was, wer, wann, gekürzte IP), 1 Jahr |
 | `mail_ausgang` | Warteschlange der E-Mails (mit Versuchen und Fehler), verschickte nach 30 Tagen gelöscht |
@@ -386,6 +386,12 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   Zusammenfassung, Übungen, Lernkarten, Probetest. Du siehst alles zuerst als Entwurf; „Übernehmen“ macht es für die
   Stufe sichtbar und hängt es an die Prüfung, „Verwerfen“ löscht es wieder.
 - Pro Kurs: **Abgaben** (Aufgabenblätter, optional mit Foto-/PDF-Abgabe), **Prüfungen**, Schülerliste, Einladen.
+- **Freiwillige Bonus-Beispiele:** Beim Aufgabenblatt unter „Bonus-Beispiele“ bis zu drei Stufen anlegen, je mit einer
+  Belohnung (z. B. „Plus“, „Doppel-Plus“) und eigenen Beispielen. Sie zählen nicht zur Schwelle. Wer alle Beispiele
+  einer Stufe abhakt, hat die Belohnung verdient. In der Tabelle des Blatts sind Bonus-Spalten und die Spalte „Bonus“
+  gold markiert, in der Kursübersicht stehen „+“ bzw. „++“ neben dem Stand, und die CSV hat eine eigene Spalte dafür.
+  Schüler:innen sehen die Bonus-Beispiele als goldene Kästen unter den Pflicht-Beispielen. Jedes Beispiel darf nur einmal
+  vorkommen, also entweder als Pflicht oder in genau einer Stufe.
 - **Aufgabenblatt in Teams-Aufgaben:** Auf der Seite des Blatts „Als Teams-Aufgabe anlegen“ – öffnet den Teilen-Dialog von
   Microsoft Teams mit Link, Titel und Anleitung; dort „Aufgabe erstellen“ wählen. Oder den Link selbst in Teams anhängen
   (*Aufgaben → Erstellen → Aufgabe → Anfügen → Link*). Wer nicht angemeldet ist, landet nach dem Login direkt auf dem Blatt
