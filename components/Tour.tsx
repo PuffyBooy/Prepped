@@ -11,7 +11,8 @@ import { tourErledigt } from "@/app/tour/aktionen";
  */
 
 export type Ziel = { sel: string; text?: string };
-export type Schritt = { titel: string; text: string; ziele?: Ziel[] };
+/** optional: Schritt fällt weg, wenn keines der Ziele auf der Seite zu sehen ist (z. B. ein Bereich, den es erst ab ein paar Einträgen gibt) */
+export type Schritt = { titel: string; text: string; ziele?: Ziel[]; optional?: boolean };
 type Rolle = "mitglied" | "lehrkraft" | "admin";
 
 const START: Ziel[] = [{ sel: '.kopf-nav a[href="/"]' }, { sel: '.unten-leiste a[href="/"]' }];
@@ -26,7 +27,11 @@ function schritte(rolle: Rolle, vorname: string): Schritt[] {
     return [
       { titel: hallo, text: "In einer Minute zeigen wir dir, wo alles ist. Du kannst jederzeit überspringen." },
       { titel: "Start", text: "Hier steht jeden Tag, was ansteht: nächste Prüfungen, offene Abgaben und wo du zuletzt gelernt hast.", ziele: START },
-      { titel: "Frag den Tutor", text: "Der KI-Tutor kennt den Stoff deiner Kurse und deine Prüfungstermine. Einfach eintippen – auch Fotos aus dem Heft gehen.", ziele: [{ sel: ".start-frage" }, ...TUTOR] },
+      {
+        titel: "Frag den Tutor",
+        text: "Der KI-Tutor kennt den Stoff deiner Kurse und deine Prüfungstermine – auch Fotos aus dem Heft gehen. Steht etwas nicht im Stoff, fragt er dich, ob er im Internet nachsehen soll.",
+        ziele: [{ sel: ".start-frage" }, ...TUTOR],
+      },
       {
         titel: "Fächer",
         text: "Dein Lernstoff, sortiert nach Thema: Lernseiten, Lernkarten, Übungen und Probetests. Auf jeder Themenseite gibt's auch „Erklär's mir“.",
@@ -34,7 +39,7 @@ function schritte(rolle: Rolle, vorname: string): Schritt[] {
       },
       {
         titel: "Abgaben",
-        text: "Aufgabenblätter deiner Lehrkräfte: Hak ab, was du gerechnet hast. Fragen zu einem Beispiel stellst du direkt dort.",
+        text: "Aufgabenblätter deiner Lehrkräfte: Hak ab, was du gerechnet hast. Goldene Bonus-Beispiele sind freiwillig – für ein Plus.",
         ziele: [{ sel: '.kopf-nav a[href="/abgaben"]' }, { sel: '.unten-leiste a[href="/abgaben"]' }],
       },
       {
@@ -42,22 +47,26 @@ function schritte(rolle: Rolle, vorname: string): Schritt[] {
         text: "Alle Termine mit einem Lernplan bis zum Tag der Prüfung. Am Handy findest du sie unter „Mehr“.",
         ziele: [{ sel: ".kopf-nav details summary", text: "Prüfungen" }, MEHR_HANDY],
       },
-      { titel: "Üben", text: "Lass dir Übungssets aus deinem Stoff bauen, wiederhole Fehler im Fehlerheft – oder erklär ein Thema Mia.", ziele: [{ sel: 'section[aria-label="Üben"]' }] },
+      {
+        titel: "Üben",
+        text: "Übungssets aus deinem Stoff, Matura-Training und dein Fehlerheft, das deine typischen Fehler erkennt. Oder erklär ein Thema Mia.",
+        ziele: [{ sel: 'section[aria-label="Üben"]' }],
+      },
       { titel: "Postfach", text: "Die Glocke: Mitteilungen deiner Lehrkräfte, Antworten auf deine Fragen und bald fällige Abgaben.", ziele: [{ sel: ".kopf .glocke" }] },
       { titel: "Suchen", text: "Mit Strg+K (am Mac ⌘K) findest du jede Seite, jedes Thema und jede Prüfung.", ziele: SUCHE },
       { titel: "Dein Konto", text: "Passwort, E-Mail-Erinnerungen, Kalender-Abo und hell/dunkel. Dort kannst du diese Tour auch nochmal starten.", ziele: KONTO },
-      { titel: "Das war's!", text: "Viel Erfolg beim Lernen. Wenn etwas unklar ist: Frag den Tutor oder deine Lehrkraft." },
+      { titel: "Das war's!", text: "Viel Erfolg beim Lernen! Antworten auf häufige Fragen stehen unter „Hilfe“ (im Menü „Mehr“). Sonst: Frag den Tutor oder deine Lehrkraft." },
     ];
   const liste: Schritt[] = [
     { titel: hallo, text: "In einer Minute zeigen wir dir, wo du was findest. Du kannst jederzeit überspringen." },
     {
       titel: "Meine Kurse",
-      text: "Deine Kurse und Klassen: Schüler:innen einladen, Aufgabenblätter, Prüfungen und Mitteilungen an den Kurs.",
+      text: "Deine Kurse: Schüler:innen einladen, Aufgabenblätter (auch mit Bonus-Beispielen), Prüfungen, Mitteilungen und die Texte aus Schreibaufgaben. Zum Ausprobieren gibt's einen Beispielkurs.",
       ziele: [{ sel: '.kopf-nav a[href="/unterricht"]' }, { sel: '.unten-leiste a[href="/unterricht"]' }],
     },
     {
       titel: "Stoff & Material",
-      text: "Lernseiten bauen – selbst mit Bausteinen oder die KI baut sie aus deinem Material (PDF, Fotos, Word). Dann weist du sie deinen Kursen zu.",
+      text: "Lernseiten bauen – selbst mit Bausteinen oder die KI baut sie aus deinem Material (PDF, Fotos, Word). Lernkarten, Übungen und eine Hörfassung entstehen auf Wunsch gleich mit, auch Matura-Aufgaben.",
       ziele: [{ sel: '.kopf-nav a[href="/unterricht/stoff"]' }, { sel: '.unten-leiste a[href="/unterricht/stoff"]' }],
     },
     {
@@ -74,7 +83,7 @@ function schritte(rolle: Rolle, vorname: string): Schritt[] {
   liste.push(
     { titel: "Suchen", text: "Mit Strg+K (am Mac ⌘K) findest du jede Seite, jeden Kurs und jedes Thema.", ziele: SUCHE },
     { titel: "Dein Konto", text: "Passwort, Erinnerungen und hell/dunkel. Dort kannst du diese Tour auch nochmal starten.", ziele: KONTO },
-    { titel: "Das war's!", text: "Viel Freude mit Prepped. Fragen und Wünsche schickst du gern an den Admin deiner Schule." },
+    { titel: "Das war's!", text: "Viel Freude mit Prepped! Antworten auf häufige Fragen stehen unter „Hilfe“ (im Menü „Mehr“). Wünsche schickst du gern an den Admin deiner Schule." },
   );
   return liste;
 }
@@ -112,7 +121,7 @@ export default function Tour({ rolle, vorname, erzwungen }: { rolle: Rolle; vorn
  * Der Ablauf einer Tour: markiert Schritt für Schritt eine Stelle und erklärt sie. Für die Einführung und für die
  * Kurz-Touren einzelner Seiten (components/SeitenTour.tsx).
  */
-export function TourAblauf({ liste, onEnde, ersterText, letzterText = "Verstanden" }: { liste: Schritt[]; onEnde: () => void; ersterText?: string; letzterText?: string }) {
+export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Verstanden" }: { liste: Schritt[]; onEnde: () => void; ersterText?: string; letzterText?: string }) {
   const ende = useRef(onEnde);
   useEffect(() => {
     ende.current = onEnde;
@@ -127,6 +136,8 @@ export function TourAblauf({ liste, onEnde, ersterText, letzterText = "Verstande
     () => true,
     () => false,
   );
+  // Schritte ohne Ziel auf dieser Seite weglassen (erst im Browser, die Seite ist dann schon da)
+  const liste = useMemo(() => (imBrowser ? alle.filter((s) => !s.optional || finden(s.ziele)) : alle), [alle, imBrowser]);
   const schritt = liste[nr];
   const letzter = nr === liste.length - 1;
 
@@ -171,13 +182,15 @@ export function TourAblauf({ liste, onEnde, ersterText, letzterText = "Verstande
 
   if (!offen || !schritt || !imBrowser) return null;
 
-  // Karte unter dem markierten Teil – oder darüber, wenn unten kein Platz ist; ohne Ziel in der Mitte
+  // Karte unter dem markierten Teil – oder darüber, wenn unten kein Platz ist; passt beides nicht (großer Bereich),
+  // bleibt sie unten am Bildschirm. Ohne Ziel in der Mitte.
   const RAND = 10;
   let kartenStil: React.CSSProperties = {};
   if (rahmen) {
     const unten = rahmen.bottom + RAND + 12;
     const platzUnten = window.innerHeight - unten;
-    kartenStil = platzUnten > 230 ? { top: unten } : { bottom: window.innerHeight - rahmen.top + RAND + 12 };
+    const platzOben = rahmen.top - RAND - 12;
+    kartenStil = platzUnten > 230 ? { top: unten } : platzOben > 230 ? { bottom: window.innerHeight - platzOben } : { bottom: 16 };
   }
 
   // direkt in <body>: Animationen der Seite (transform) würden „position: fixed“ sonst an die Seite binden

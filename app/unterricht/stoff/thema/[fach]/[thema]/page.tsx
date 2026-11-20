@@ -16,6 +16,8 @@ import { lehrkraftPflicht } from "@/lib/session";
 import { podcastsBereit } from "@/lib/stimme";
 import { darfThemaBearbeiten, dbThemaLesen, seitenDesThemas } from "@/lib/stoff";
 import { datumKurz, datumMitZeit } from "@/lib/zeit";
+import SeitenTour from "@/components/SeitenTour";
+import { hinweisOffen } from "@/lib/start";
 
 export const metadata: Metadata = { title: "Thema bearbeiten" };
 
@@ -158,6 +160,7 @@ export default async function ThemaVerwalten({ params }: Props) {
           />
         </section>
       )}
+      {(await hinweisOffen(ich, "stoffthema")) && <SeitenTour id="stoffthema" />}
     </main>
   );
 }

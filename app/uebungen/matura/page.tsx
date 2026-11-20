@@ -4,6 +4,8 @@ import { budgetStand } from "@/lib/ki-bau";
 import { MATURA_FAECHER, MATURA_LINK } from "@/lib/matura";
 import { nutzerPflicht } from "@/lib/session";
 import MaturaFormular from "./MaturaFormular";
+import SeitenTour from "@/components/SeitenTour";
+import { hinweisOffen } from "@/lib/start";
 
 export const metadata: Metadata = { title: "Matura-Training" };
 
@@ -46,6 +48,7 @@ export default async function MaturaSeite() {
           matura.gv.at öffnen ↗
         </a>
       </section>
+      {!gesperrt && (await hinweisOffen(ich, "matura")) && <SeitenTour id="matura" />}
     </main>
   );
 }
