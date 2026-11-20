@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Md from "@/components/bloecke/Md";
+import { quellenHost, quellenLesen, websucheAngebot, WEBSUCHE_FRAGE } from "@/lib/websuche";
 import { ERKLAER_ANFANG, ERKLAER_ENDE, erklaerLaeuft, erklaerStart, START_FRAGE } from "@/lib/tutor-start";
 import { chatOeffnen, chatsZumThema } from "@/app/chats/aktionen";
 import { kiEinwilligen } from "@/app/konto/aktionen";
@@ -458,8 +459,12 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                   <img src={n.vorschau} alt="Dein Foto" className="tutor-foto" />
                 )}
                 {n.mitFoto && !n.vorschau && <span className="leise klein">📷 mit Foto (nicht gespeichert)</span>}
-                {n.rolle === "assistant" && n.text ? <Md text={n.text} kiAntwort /> : n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")}
-                {n.rolle === "user" && n.text && n.text !== UEBUNGSFRAGEN && n.text !== UEBUNGSFRAGEN_ALLGEMEIN && n.text !== ERKLAER_PLAN && n.text !== MUENDLICH && !n.text.startsWith("Probetest ") && !n.text.startsWith(ERKLAER_ANFANG) && n.text !== ERKLAER_ENDE && (
+                {n.rolle === "assistant" && n.text ? (
+                  <AntwortMitQuellen text={n.text} letzte={i === verlauf.length - 1} laeuft={laeuft} suchen={(begriff) => fragen(WEBSUCHE_FRAGE + begriff)} />
+                ) : (
+                  n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")
+                )}
+                {n.rolle === "user" && n.text && n.text !== UEBUNGSFRAGEN && n.text !== UEBUNGSFRAGEN_ALLGEMEIN && n.text !== ERKLAER_PLAN && n.text !== MUENDLICH && !n.text.startsWith("Probetest ") && !n.text.startsWith(WEBSUCHE_FRAGE) && !n.text.startsWith(ERKLAER_ANFANG) && n.text !== ERKLAER_ENDE && (
                   <div className="tutor-merken">
                     {gemerkt[i] ? (
                       <small>{gemerkt[i]}</small>
@@ -569,5 +574,43 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         )}
       </form>
     </section>
+  );
+}
+
+/**
+ * Antwort des Tutors: Text, darunter die Quellen einer Websuche (vom Server angehängt) und – bei der letzten Antwort –
+ * das Angebot „🔎 Im Internet suchen“, wenn die KI meint, dass es dazu nichts im Stoff gibt.
+ */
+export function AntwortMitQuellen({ text, letzte, laeuft, suchen }: { text: string; letzte: boolean; laeuft: boolean; suchen?: (begriff: string) => void }) {
+  const { text: ohneQuellen, quellen } = quellenLesen(text);
+  const { text: anzeige, begriff } = websucheAngebot(ohneQuellen);
+  return (
+    <>
+      <Md text={anzeige} kiAntwort />
+      {quellen.length > 0 && (
+        <div className="tutor-quellen">
+          <b className="klein">🔎 Quellen aus dem Internet</b>
+          <ul>
+            {quellen.map((q) => (
+              <li key={q.url}>
+                <a href={q.url} target="_blank" rel="noopener noreferrer nofollow">
+                  {q.titel}
+                </a>{" "}
+                <span className="leise">({quellenHost(q.url)})</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {begriff && letzte && !laeuft && suchen && (
+        <div className="tutor-websuche">
+          <span className="klein">Dazu steht nichts im Lernstoff. Soll ich im Internet nachsehen?</span>
+          <button type="button" className="knopf klein" onClick={() => suchen(begriff)}>
+            🔎 Im Internet suchen
+          </button>
+          <span className="leise klein">Sucht nach „{begriff}“ · zählt als 1 Frage</span>
+        </div>
+      )}
+    </>
   );
 }

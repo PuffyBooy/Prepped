@@ -163,6 +163,15 @@ export async function auftragStarten(ich: AktuellerNutzer, d: AuftragDaten) {
 /* ------------------------------ Ausführen ------------------------------ */
 
 /** Beschreibung der Bausteine für die KI – gemeinsam für Seitenbau (hier) und Übungssets (lib/uebungen.ts) */
+/**
+ * Antwortformat für Lernseiten und Übungssets. Das SDK würde die Antwort sonst schon beim Empfang streng gegen das Schema
+ * prüfen und z. B. bei fehlenden „tipps“ (ältere Modelle, Antworten ohne Structured Outputs) die ganze Seite verwerfen.
+ * Geprüft wird stattdessen in kiSeiteLesen (lib/bloecke.ts), das Fehlendes ergänzt.
+ */
+export function kiSeiteFormat() {
+  return { ...zodOutputFormat(kiSeiteSchema), parse: (inhalt: string): unknown => JSON.parse(inhalt) };
+}
+
 export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte (kurz, ohne Nummer).
 - text: Fließtext in Markdown (Absätze, Listen, **fett**, Tabellen). Formeln mit LaTeX: $a^2+b^2=c^2$ im Text, $$\\int_0^1 x\\,dx$$ abgesetzt.
 - kasten: art = merke (Definitionen, Regeln, Formeln), beispiel (durchgerechnetes Beispiel), tipp, achtung (typische Fehler), info.
@@ -314,7 +323,7 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
       max_tokens: 32_000,
       system: SYSTEM,
       messages: [{ role: "user", content: inhalt }],
-      output_config: { effort: e.effortSeiten, format: zodOutputFormat(kiSeiteSchema) },
+      output_config: { effort: e.effortSeiten, format: kiSeiteFormat() },
       ...(mitFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     });
     const antwort = await stream.finalMessage();

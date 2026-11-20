@@ -32,6 +32,36 @@ import { heuteInWien } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { inhaltPasst } from "@/lib/dateipruefung";
+import { db } from "@/lib/db";
+import { kiNutzung } from "@/lib/db/schema";
+import { quellenLesen, WEBSUCHE_ANGEBOT_REGEL, WEBSUCHE_AUFTRAG, WEBSUCHE_FRAGE, type Quelle } from "@/lib/websuche";
+
+/** Websuche kostet bei Anthropic 10 $ pro 1000 Suchen = 10 000 Millionstel Dollar pro Suche */
+const SUCHE_MIKRO = 10_000;
+
+/** Neuere Modelle haben die Websuche mit Filterung (web_search_20260209), ältere die einfache */
+function suchWerkzeug(modell: string, seiten: string[]): Anthropic.Messages.ToolUnion {
+  const neu = /^claude-(fable|mythos|opus-5|opus-4-[678]|sonnet-5|sonnet-4-6)/.test(modell);
+  return {
+    type: neu ? "web_search_20260209" : "web_search_20250305",
+    name: "web_search",
+    max_uses: 3,
+    user_location: { type: "approximate", country: "AT", timezone: "Europe/Vienna" },
+    ...(seiten.length ? { allowed_domains: seiten } : {}),
+  } as Anthropic.Messages.ToolUnion;
+}
+
+/** Quellen einer Antwort: zuerst die zitierten, sonst die ersten Treffer (höchstens 6, ohne Doppelte) */
+function quellenAus(bloecke: Anthropic.Messages.ContentBlock[]): Quelle[] {
+  const zitiert: Quelle[] = [];
+  const treffer: Quelle[] = [];
+  for (const b of bloecke) {
+    if (b.type === "text") for (const c of b.citations ?? []) if (c.type === "web_search_result_location") zitiert.push({ url: c.url, titel: c.title ?? c.url });
+    if (b.type === "web_search_tool_result" && Array.isArray(b.content)) for (const r of b.content) treffer.push({ url: r.url, titel: r.title || r.url });
+  }
+  const gesehen = new Set<string>();
+  return [...zitiert, ...(zitiert.length ? [] : treffer.slice(0, 3))].filter((q) => /^https?:\/\//.test(q.url) && !gesehen.has(q.url) && gesehen.add(q.url)).slice(0, 6);
+}
 
 const anfrageSchema = z.object({
   // "fach/thema/bereich" – oder "allgemein/<fach>" bzw. "allgemein/alle" für den allgemeinen Tutor (/tutor)
@@ -110,7 +140,8 @@ export async function POST(anfrage: Request) {
   const frueher = chatId ? ((await chatLesen(nutzer.id, chatId))?.nachrichten ?? []) : [];
   // Nur die letzten Nachrichten mitschicken, und das Gespräch muss mit einer Frage beginnen und enden.
   let verlauf: { rolle: "user" | "assistant"; text: string }[] = [
-    ...frueher.map((n) => ({ rolle: n.rolle, text: n.text || (n.mitFoto ? "(Foto)" : "") })).filter((n) => n.text.trim()),
+    // Quellen-Listen früherer Websuchen braucht die KI nicht nochmal (spart Tokens)
+    ...frueher.map((n) => ({ rolle: n.rolle, text: quellenLesen(n.text).text || (n.mitFoto ? "(Foto)" : "") })).filter((n) => n.text.trim()),
     { rolle: "user" as const, text: letzte.text },
   ].slice(-(await tutorEinstellungenLesen()).verlauf);
   while (verlauf.length && verlauf[0].rolle !== "user") verlauf = verlauf.slice(1);
@@ -151,6 +182,9 @@ export async function POST(anfrage: Request) {
     });
     hinweis = `Heute ist ${tag}.`;
   }
+  // Websuche: anbieten (wenn eingeschaltet) – oder suchen, wenn die Person es mit dem Knopf erlaubt hat
+  const suche = tutorEinstellungen.websuche && letzte.text.startsWith(WEBSUCHE_FRAGE);
+  if (tutorEinstellungen.websuche) hinweis += `\n\n${suche ? WEBSUCHE_AUFTRAG : WEBSUCHE_ANGEBOT_REGEL}`;
   // Die letzte Frage bekommt das Foto (falls eins dabei ist) vor den Text
   const nachrichten: Anthropic.MessageParam[] = verlauf.map((n, i) =>
     i === verlauf.length - 1 && bild
@@ -172,31 +206,72 @@ export async function POST(anfrage: Request) {
     async start(controller) {
       let etwasGesendet = false;
       let antwortText = "";
+      // Die Quellen-Markierung darf nur vom Server kommen: „[[QUELLEN“ im Text der KI wird entschärft.
+      // Dafür ein mögliches angefangenes „[[QUELL…“ am Ende kurz zurückhalten, bis klar ist, was kommt.
+      let puffer = "";
+      const senden = (stueck: string, alles = false) => {
+        puffer = (puffer + stueck).replace(/\[\[QUELLEN/g, "[ QUELLEN");
+        // nur zurückhalten, was der Anfang von „[[QUELLEN“ sein könnte (sonst sofort weiter – Streaming bleibt flüssig)
+        let halten = 0;
+        if (!alles) for (let k = Math.min(8, puffer.length); k > 0; k--) if (puffer.endsWith("[[QUELLEN".slice(0, k))) { halten = k; break; }
+        const raus = puffer.slice(0, puffer.length - halten);
+        puffer = puffer.slice(raus.length);
+        if (!raus) return;
+        etwasGesendet = true;
+        antwortText += raus;
+        controller.enqueue(encoder.encode(raus));
+      };
       try {
-        const antwort = client.messages.stream(
-          {
-            model: tutorEinstellungen.modell,
-            max_tokens: tutorEinstellungen.maxTokens,
-            output_config: { effort: tutorEinstellungen.effort },
-            // Der Systemprompt mit dem Seitentext ist bei jeder Frage zum selben Thema gleich.
-            // cache_control lässt Anthropic ihn zwischenspeichern: das spart Kosten und Zeit.
-            system: [
-              { type: "text", text: system, cache_control: { type: "ephemeral" } },
-              { type: "text", text: hinweis },
-            ],
-            messages: nachrichten,
-          },
-          { signal: anfrage.signal },
-        );
-
-        antwort.on("text", (stueck) => {
-          etwasGesendet = true;
-          antwortText += stueck;
-          controller.enqueue(encoder.encode(stueck));
-        });
-
-        const fertig = await antwort.finalMessage();
-        await frageTokens(frageId, fertig.usage);
+        const verlaufKi = [...nachrichten];
+        const bloecke: Anthropic.Messages.ContentBlock[] = [];
+        const nutzung = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+        let suchen = 0;
+        let fertig: Anthropic.Messages.Message;
+        // Mit Websuche kann die Antwort pausieren (pause_turn) – dann einfach weiterlaufen lassen (höchstens 3 Mal)
+        for (let runde = 0; ; runde++) {
+          const antwort = client.messages.stream(
+            {
+              model: tutorEinstellungen.modell,
+              max_tokens: tutorEinstellungen.maxTokens,
+              output_config: { effort: tutorEinstellungen.effort },
+              // Der Systemprompt mit dem Seitentext ist bei jeder Frage zum selben Thema gleich.
+              // cache_control lässt Anthropic ihn zwischenspeichern: das spart Kosten und Zeit.
+              system: [
+                { type: "text", text: system, cache_control: { type: "ephemeral" } },
+                { type: "text", text: hinweis },
+              ],
+              messages: verlaufKi,
+              ...(suche ? { tools: [suchWerkzeug(tutorEinstellungen.modell, tutorEinstellungen.websucheSeiten)] } : {}),
+            },
+            { signal: anfrage.signal },
+          );
+          antwort.on("text", (stueck) => senden(stueck));
+          fertig = await antwort.finalMessage();
+          bloecke.push(...fertig.content);
+          nutzung.input_tokens += fertig.usage.input_tokens;
+          nutzung.output_tokens += fertig.usage.output_tokens;
+          nutzung.cache_read_input_tokens += fertig.usage.cache_read_input_tokens ?? 0;
+          nutzung.cache_creation_input_tokens += fertig.usage.cache_creation_input_tokens ?? 0;
+          suchen += fertig.usage.server_tool_use?.web_search_requests ?? 0;
+          if (fertig.stop_reason !== "pause_turn" || runde >= 2) break;
+          verlaufKi.push({ role: "assistant", content: fertig.content as Anthropic.Messages.ContentBlockParam[] });
+        }
+        senden("", true);
+        await frageTokens(frageId, nutzung);
+        if (suchen) {
+          await db
+            .insert(kiNutzung)
+            .values({ userId: nutzer.id, zweck: "websuche", modell: fertig.model, eingabeTokens: 0, ausgabeTokens: 0, kostenMikro: suchen * SUCHE_MIKRO })
+            .catch((e) => console.error("[tutor] Websuche-Kosten nicht gespeichert:", e));
+        }
+        if (suche) {
+          const quellen = quellenAus(bloecke);
+          const anhang = quellen.length ? `\n\n[[QUELLEN:${JSON.stringify(quellen)}]]` : "";
+          if (anhang) {
+            antwortText += anhang;
+            controller.enqueue(encoder.encode(anhang));
+          }
+        }
 
         let zusatz = "";
         if (fertig.stop_reason === "max_tokens") zusatz = "\n\n(Die Antwort war zu lang und wurde abgeschnitten. Frag gern nach dem Rest.)";
@@ -206,6 +281,8 @@ export async function POST(anfrage: Request) {
           controller.enqueue(encoder.encode(zusatz));
         }
       } catch (e) {
+        // was schon da ist, noch ausliefern
+        if (puffer) senden("", true);
         // Fehlgeschlagene Fragen zählen nicht zum Tageslimit.
         if (!etwasGesendet) await frageStornieren(frageId);
         if (!anfrage.signal.aborted) {

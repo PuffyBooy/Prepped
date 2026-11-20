@@ -4,15 +4,14 @@ import "server-only";
  * Alle drei Tabellen gehören nur der Person selbst (Row-Level-Security, drizzle/0026_uebungen.sql).
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { bloeckeSchema, bloeckeZuText, einzelBlock, kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, UEBUNGS_TYPEN, type Block, type BlockTyp } from "@/lib/bloecke";
+import { bloeckeSchema, bloeckeZuText, einzelBlock, kiBloeckeUebernehmen, kiSeiteLesen, UEBUNGS_TYPEN, type Block, type BlockTyp } from "@/lib/bloecke";
 import { db } from "@/lib/db";
 import { alsNutzer } from "@/lib/db/rls";
 import { fehlerheft, kiNutzung, uebungsset, uebungsVersuch } from "@/lib/db/schema";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { bereichLesen, themaLesen } from "@/lib/inhalte";
-import { BAUSTEINE_TEXT, kostenMikro } from "@/lib/ki-bau";
+import { BAUSTEINE_TEXT, kiSeiteFormat, kostenMikro } from "@/lib/ki-bau";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import type { AktuellerNutzer } from "@/lib/session";
 import { seiteLesen } from "@/lib/stoff";
@@ -162,7 +161,7 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
           max_tokens: 16_000,
           system: SYSTEM,
           messages: [{ role: "user", content: [{ type: "text", text: material }, { type: "text", text: auftrag }] }],
-          output_config: { effort: "low", format: zodOutputFormat(kiSeiteSchema) },
+          output_config: { effort: "low", format: kiSeiteFormat() },
         })
         .finalMessage();
       await db.insert(kiNutzung).values({

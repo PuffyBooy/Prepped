@@ -441,6 +441,14 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   Schüler: *Als Nächstes* (offene Abgaben, Prüfungen), *Weiterlernen* (zuletzt geöffnete Themen, direkt zur letzten Seite),
   *Üben* (neues Übungsset für die nächste Prüfung, Fehlerheft) und neue Mitteilungen. Lehrkräfte: Neues im Postfach,
   Meine Kurse, nächste Prüfungen und Schnellzugriffe (Lernseite bauen, Aufgabenblatt, Termine einlesen, Einladen).
+- **Websuche im Tutor (nur nach Zustimmung):** Steht zu einer Frage nichts im Lernstoff, hängt die KI ans Ende ihrer
+  Antwort `[[WEBSUCHE: Suchbegriff]]`. Der Browser zeigt stattdessen „Soll ich im Internet nachsehen?“ mit dem Knopf
+  „🔎 Im Internet suchen“. Erst dieser Klick schickt die Frage `🔎 Im Internet suchen: …`, und nur dann bekommt die KI das
+  Werkzeug `web_search`. Es sind höchstens 3 Suchen erlaubt, der Standort ist Österreich, und optional gibt es eine
+  Liste erlaubter Seiten. Der Server hängt die zitierten Quellen als `[[QUELLEN:[…]]]` an, der Browser zeigt sie als
+  Links mit Seitenname. Steht „[[QUELLEN“ im Text der KI, wird es beim Streamen entschärft, damit die KI keine Links
+  unterschieben kann. Jede Suche kostet 1 Cent (`ki_nutzung`, Zweck „websuche“) und zählt als Tutor-Frage.
+  Ein- und ausschalten und die erlaubten Seiten stellst du unter *Admin → KI* ein (Standard: an, alle Seiten).
 - **Tutor** (`/tutor`): der große Tutor mit den bisherigen Gesprächen links. Er kennt den ganzen eigenen Stoff und
   fragt nach, wenn nicht klar ist, welches Fach gemeint ist. Alte Links (`/?chat=…`) führen automatisch dorthin.
 - **Leiste oben – Schüler:** Start · Tutor · Fächer · Abgaben · Prüfungen ▾ · 🔔 Postfach · Mehr ▾.

@@ -1694,3 +1694,7 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .fehler-typisch { display: grid; gap: 10px; }
 .fehler-typisch-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .fehler-typisch-liste li { display: grid; gap: 4px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
+.tutor-websuche { display: grid; gap: 6px; justify-items: start; margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line); background: var(--paper); }
+.tutor-quellen { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); display: grid; gap: 4px; }
+.tutor-quellen ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 14px; }
+.tutor-quellen a { overflow-wrap: anywhere; }
