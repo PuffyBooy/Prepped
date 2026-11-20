@@ -18,6 +18,7 @@ import { seiteLesen } from "@/lib/stoff";
 import { kiApiKey, themaMaterialLesen, tutorEinstellungenLesen } from "@/lib/tutor";
 import { inhaltOptionen } from "@/lib/zugang";
 import { FEHLERARTEN, fehlerartErkennen, istFehlerart, type Fehlerart } from "@/lib/fehlerarten";
+import { maturaAusFokus, maturaFach, maturaFokus, maturaTitel, type MaturaWahl } from "@/lib/matura";
 
 /** Was man sich bauen lassen kann (Reihenfolge = Anzeige im Formular) */
 export const SET_ARTEN: { typ: BlockTyp; name: string }[] = [
@@ -113,6 +114,37 @@ Regeln:
 
 ${DATEN_REGEL}`;
 
+const MATURA_SYSTEM = `Du erstellst Matura-Übungen für „Prepped“, eine Lernplattform für Schülerinnen und Schüler in Österreich (AHS/BHS, Oberstufe). Jemand bereitet sich auf die standardisierte Reife- und Diplomprüfung (SRDP, „Zentralmatura“) vor.
+Gib das Set als JSON nach dem vorgegebenen Schema zurück (titel, beschreibung, bloecke, hinweis).
+
+Bausteine (verwende nur die genannten, dazu Überschriften „Aufgabe 1“, „Aufgabe 2“ …):
+${BAUSTEINE_TEXT}
+
+Regeln:
+- Bilde die Formate und das Niveau der echten Matura nach (österreichischer Lehrplan, Grundkompetenzkatalog bzw. Europäischer Referenzrahmen). Erfinde NEUE Aufgaben mit realistischen Kontexten – schreib keine echten Matura-Aufgaben ab.
+- Fachlich korrekt: Prüfe jede Lösung, jede richtige Antwort und jede Rechnung, bevor du sie hinschreibst.
+- Lösungen vollständig und nachvollziehbar, bei Mathematik mit Rechenweg; Formeln in LaTeX ($…$).
+- Österreichische Schulbegriffe. „titel“: kurzer Name des Sets; „beschreibung“: ein Satz; „hinweis“: leer, außer etwas war unklar.
+
+${DATEN_REGEL}`;
+
+/**
+ * Matura-Set anlegen (wird wie ein Übungsset gebaut). Gibt die Set-id zurück.
+ */
+export async function maturaSetAnlegen(ich: AktuellerNutzer, w: MaturaWahl) {
+  const f = maturaFach(w.fach);
+  const t = f?.teile.find((x) => x.id === w.teil);
+  if (!f || !t) throw new NutzerFehler("Diesen Matura-Teil gibt es nicht.");
+  if (f.thema?.pflicht && !(w.thema ?? "").trim()) throw new NutzerFehler(`Bitte ${f.thema.label} angeben.`);
+  // Fach des Sets: aus der Liste – bei der mündlichen Matura das Wort vor dem Doppelpunkt („Biologie: Genetik“)
+  const fach = (f.fach || (w.thema ?? "").split(":")[0].trim().toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-") || "matura").slice(0, 40);
+  const [neu] = await db
+    .insert(uebungsset)
+    .values({ userId: ich.id, titel: maturaTitel(w), fach, themen: [], arten: t.arten, schwierigkeit: "schwer", anzahl: t.anzahl, fokus: maturaFokus(w), status: "wartet" })
+    .returning({ id: uebungsset.id });
+  return neu.id;
+}
+
 /** KI baut das Set (oder ergänzt es mit „mehr“). Läuft im Hintergrund (after) im Namen der Person. */
 export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
   return alsNutzer({ id: ich.id, rolle: ich.rolle }, async () => {
@@ -121,6 +153,10 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
     await db.update(uebungsset).set({ status: "laeuft", fehler: null, aktualisiertAm: new Date() }).where(eq(uebungsset.id, id));
     try {
       const fokus = set.fokus;
+      // Matura-Training: kein Stoff aus Prepped nötig, Aufgaben nach Lehrplan und SRDP-Format
+      const matura = maturaAusFokus(fokus);
+      const mFach = matura ? maturaFach(matura.fach) : null;
+      const mTeil = mFach?.teile.find((t) => t.id === matura?.teil) ?? null;
       const themen = (set.themen as string[]).length ? await themenPruefen(ich, set.fach, set.themen) : [];
       if (!fokus && !themen?.length) throw new NutzerFehler("Diese Themen gibt es für dich nicht mehr.");
       let material = "";
@@ -132,21 +168,34 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
         material += teil.slice(0, Math.max(0, stoffPlatz - material.length));
         if (material.length >= stoffPlatz) break;
       }
-      if (fokus) {
+      if (matura) {
+        if (!mFach || !mTeil) throw new NutzerFehler("Diesen Matura-Teil gibt es nicht.");
+      } else if (fokus) {
         const fehler = await fehlerFuerSet(ich.id, set.fach, fokus);
         if (!fehler) throw new NutzerFehler("Im Fehlerheft ist dazu gerade nichts offen.");
         material += `<meine_fehler>\n${fehler}\n</meine_fehler>\n`;
       } else if (material.replace(/<[^>]+>/g, "").trim().length < 50) throw new NutzerFehler("Zu diesen Themen gibt es noch zu wenig Lernstoff.");
-      const arten = (set.arten as string[]).filter((a): a is BlockTyp => SET_ARTEN.some((x) => x.typ === a) || (Boolean(fokus) && a === "kasten"));
+      const arten = mTeil ? mTeil.arten : (set.arten as string[]).filter((a): a is BlockTyp => SET_ARTEN.some((x) => x.typ === a) || (Boolean(fokus) && a === "kasten"));
       const art = fokus?.startsWith("fehlerart:") ? fokus.slice(10) : null;
+      const bereich = mFach?.bereiche?.find((b) => b.id === matura?.bereich && b.id !== "gemischt");
       const auftrag = [
-        fokus === "fehler"
+        matura && mFach && mTeil
+          ? [
+              `Matura-Training (SRDP) – ${mFach.name}, ${mTeil.name}.`,
+              mTeil.auftrag,
+              bereich ? `Nur Grundkompetenzen aus dem Inhaltsbereich ${bereich.name}.` : "",
+              matura.niveau ? `Sprachniveau: ${matura.niveau} (Europäischer Referenzrahmen).` : "",
+              matura.thema ? `Thema bzw. Themenbereich: ${datenAttribut(matura.thema)}` : "",
+            ]
+              .filter(Boolean)
+              .join("\n")
+          : fokus === "fehler"
           ? "Erstelle eine Probe-Schularbeit, die gezielt die Fehler in <meine_fehler> trainiert: ähnliche, aber NEUE Aufgaben (andere Zahlen, andere Wörter, andere Sätze) – nicht dieselben abschreiben. Niveau wie bei einer echten Schularbeit, von leicht nach schwer, mit Überschriften „Aufgabe 1“, „Aufgabe 2“ … Nimm Übungsarten, die sich selbst auswerten."
           : art && istFehlerart(art)
             ? `Übe gezielt den typischen Fehler „${FEHLERARTEN[art].name}“ (Hinweis: ${FEHLERARTEN[art].tipp}). Beginne mit einem kurzen kasten (art „achtung“) zur Falle, dann kurze Aufgaben, bei denen genau dieser Fehler leicht passiert; in Erklärungen und Lösungen auf die Falle hinweisen. Die Beispiele in <meine_fehler> zeigen, wo es bisher passiert ist.`
             : "",
         `${fokus ? "Mögliche Übungsarten (nimm, was zum Fach und zu den Fehlern passt)" : "Gewünschte Übungsarten"}: ${arten.join(", ")}.`,
-        `Schwierigkeit: ${SCHWIERIGKEITEN[set.schwierigkeit as Schwierigkeit] ?? "gemischt"}.`,
+        matura ? "Schwierigkeit: wie bei der echten Matura, von leichteren zu schwereren Aufgaben." : `Schwierigkeit: ${SCHWIERIGKEITEN[set.schwierigkeit as Schwierigkeit] ?? "gemischt"}.`,
         `Anzahl: etwa ${mehr ? Math.min(20, set.anzahl) : set.anzahl} Aufgaben insgesamt.`,
         set.pruefungId ? `Das Set dient zur Vorbereitung auf die Prüfung „${datenAttribut(set.titel.split(":")[0])}“ – so üben, wie es dort drankommen kann.` : "",
         mehr ? `Das Set gibt es schon. Erstelle NEUE Aufgaben, die sich nicht wiederholen. Bisherige Aufgaben:\n<bisher>\n${datenText(bloeckeZuText(set.bloecke)).slice(0, 15_000)}\n</bisher>` : "",
@@ -159,8 +208,8 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
         .stream({
           model: e.modellSeiten,
           max_tokens: 16_000,
-          system: SYSTEM,
-          messages: [{ role: "user", content: [{ type: "text", text: material }, { type: "text", text: auftrag }] }],
+          system: matura ? MATURA_SYSTEM : SYSTEM,
+          messages: [{ role: "user", content: [{ type: "text", text: material || "(Kein Lernmaterial – Aufgaben nach dem österreichischen Lehrplan.)" }, { type: "text", text: auftrag }] }],
           output_config: { effort: "low", format: kiSeiteFormat() },
         })
         .finalMessage();
@@ -176,7 +225,7 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
       const g = kiSeiteLesen(JSON.parse(antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("")));
       if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
       // nur gewünschte Arten (und Überschriften); kaputte Übungen fliegen in kiBloeckeUebernehmen raus
-      const erlaubt = new Set<string>([...arten, "ueberschrift", ...(fokus ? ["kasten"] : [])]);
+      const erlaubt = new Set<string>([...arten, "ueberschrift", ...(fokus ? ["kasten"] : []), ...(matura ? ["text"] : [])]);
       const neu = kiBloeckeUebernehmen(
         g.data.bloecke.filter((b) => erlaubt.has(b.typ)),
         [],

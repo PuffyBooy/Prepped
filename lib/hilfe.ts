@@ -152,6 +152,19 @@ export const HILFE: HilfeArtikel[] = [
     stichworte: "fehler typisch vorzeichen akzent probe schularbeit test vorbereitung",
   },
   {
+    id: "matura",
+    gruppe: "schueler",
+    titel: "Matura-Training",
+    kurz: "Aufgaben im Format der Matura – jedes Mal neu, mit Lösungen.",
+    schritte: [
+      "„Üben“ → „Matura-Training“: Fach und Teil wählen (Mathe nach Inhaltsbereich, Sprachen mit Niveau, mündliche Matura für jedes Fach).",
+      "„Matura-Set bauen“ – am besten dann im Prüfungsmodus mit der vorgeschlagenen Zeit.",
+      "Die echten Aufgaben früherer Termine gibt es auf matura.gv.at; deine Lehrkraft kann sie auch in Prepped zum Üben einbauen.",
+    ],
+    link: { href: "/uebungen/matura", text: "Zum Matura-Training" },
+    stichworte: "matura zentralmatura srdp reifeprüfung grundkompetenzen teil 1 teil 2 mündlich",
+  },
+  {
     id: "postfach",
     gruppe: "schueler",
     titel: "Postfach und Mitteilungen",
@@ -237,6 +250,20 @@ export const HILFE: HilfeArtikel[] = [
     ],
     link: { href: "/unterricht/stoff", text: "Zu Stoff & Material" },
     stichworte: "lernkarten übungen hörfassung podcast automatisch elevenlabs vorlesen",
+  },
+  {
+    id: "matura-lehrkraft",
+    gruppe: "lehrkraft",
+    titel: "Matura-Aufgaben einbauen",
+    kurz: "Echte Matura-Aufgaben interaktiv machen oder neue im Matura-Format bauen lassen.",
+    schritte: [
+      "Offizielle Aufgaben und Lösungen als PDF von matura.gv.at herunterladen und im Thema als Material hochladen.",
+      "„Seite bauen lassen“ → Vorlage „Offizielle Matura-Aufgaben übernehmen“: die KI macht daraus interaktive Aufgaben mit der offiziellen Lösung.",
+      "Oder „Matura-Training (neue Aufgaben)“: neue Aufgaben im Matura-Format zu deinem Stoff.",
+      "Bei Sprachen und Deutsch: Lesetexte aus Zeitungen o. Ä. haben eigene Rechte – die Quellenangabe bleibt dabei; nur im eigenen Unterricht verwenden.",
+    ],
+    link: { href: "/unterricht/stoff", text: "Zu Stoff & Material" },
+    stichworte: "matura srdp offizielle aufgaben pdf übernehmen zentralmatura",
   },
   {
     id: "neue-bausteine",

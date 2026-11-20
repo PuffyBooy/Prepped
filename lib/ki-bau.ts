@@ -100,6 +100,18 @@ export const VORLAGEN = {
     auftrag:
       "Erstelle einen Probetest wie eine echte Schularbeit/einen Test: kurzer Hinweis-Kasten (Dauer, Hilfsmittel), dann Aufgaben mit Punkteangabe im Text und vollständigen Lösungen, am Ende ein Quiz mit 5 bis 10 Fragen.",
   },
+  matura: {
+    name: "Matura-Training (neue Aufgaben)",
+    titel: "Matura-Training",
+    auftrag:
+      "Erstelle neue Übungsaufgaben im Format der österreichischen standardisierten Matura (SRDP) zum Stoff im Material: Überschriften „Aufgabe 1“, „Aufgabe 2“ …; Mathematik wie Teil 1 (je eine Grundkompetenz, nennen; Formate: Multiple Choice 1 aus 6 als quiz, 2 aus 5 als richtigfalsch mit 5 Aussagen und genau 2 richtigen, Lückentext mit 2 Lücken und je 3 Möglichkeiten als zwei quiz-Fragen, Zuordnung als zuordnen, offene Formate als aufgaben mit Lösung und tipps oder rechnen) und Teil 2 (Kontextaufgabe mit Teilaufgaben a, b, c); Sprachen mit Leseverstehen (text + quiz/richtigfalsch/zuordnen), Sprachverwendung (lueckentext) und Schreiben (schreiben mit den Matura-Kriterien); Deutsch mit Schreibaufgaben in den Matura-Textsorten (schreiben). Schreib keine echten Matura-Aufgaben ab.",
+  },
+  matura_original: {
+    name: "Offizielle Matura-Aufgaben übernehmen",
+    titel: "Matura",
+    auftrag:
+      "Das Material ist eine offizielle Matura-Klausur (SRDP) mit Aufgaben und – falls dabei – Lösungen bzw. Lösungserwartung. Übernimm die Aufgaben möglichst originalgetreu als interaktive Bausteine: Überschrift je Aufgabe mit Nummer und Grundkompetenz bzw. Teil; Multiple Choice 1 aus 6 als quiz, 2 aus 5 als richtigfalsch (genau die 5 Aussagen, die 2 richtigen markiert), Lückentext mit Auswahl als quiz-Fragen, Zuordnungen als zuordnen, offene Aufgaben als aufgaben mit der offiziellen Lösung (dazu 1–3 tipps), Schreibaufgaben als schreiben mit den Kriterien der Matura. Abbildungen, die du nicht übernehmen kannst, beschreibst du genau in Worten (oder als funktion-Baustein, wenn es ein Funktionsgraph ist). Steht keine Lösung im Material, rechne sie selbst sorgfältig und schreib in „hinweis“, dass die Lösungen nicht offiziell sind. Lesetexte und Bilder von Dritten (z. B. Zeitungsartikel) übernimm mit der Quellenangabe aus dem Material. Schreib in „hinweis“ den Prüfungstermin und die Quelle (z. B. „SRDP AHS Mathematik, Haupttermin 2024, matura.gv.at“).",
+  },
   eigen: { name: "Eigener Auftrag", titel: "Neue Seite", auftrag: "" },
 } as const;
 export type Vorlage = keyof typeof VORLAGEN;

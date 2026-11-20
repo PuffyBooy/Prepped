@@ -17,6 +17,7 @@ export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { t
     { titel: "Prüfungen", unter: "alle Termine", href: "/pruefungen", symbol: "📅" },
     { titel: "Üben", unter: "eigenes Übungsset bauen", href: "/uebungen/neu", symbol: "🎯" },
     { titel: "Fehlerheft", unter: "falsche Antworten wiederholen", href: "/uebungen/fehlerheft", symbol: "✏️" },
+    { titel: "Matura-Training", unter: "Aufgaben im Matura-Format (Mathe, Sprachen, Deutsch, mündlich)", href: "/uebungen/matura", symbol: "🎓" },
     { titel: "Merkzettel", href: "/merkzettel", symbol: "⭐" },
     { titel: "Meine Tutor-Chats", href: "/chats", symbol: "💬" },
     { titel: "Stoff wünschen", href: "/wuensche", symbol: "💡" },
