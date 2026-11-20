@@ -12,7 +12,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
  *     → als Besitzer. Das muss im Code ausdrücklich mit alsSystem() gesagt werden.
  */
 
-/** Diese Tabellen haben RLS (Regeln: drizzle/0023_rls_persoenlich.sql, 0026_uebungen.sql). Kommt eine davon in einer Abfrage vor, läuft sie mit Rolle und Person. */
+/** Diese Tabellen haben RLS (Regeln: drizzle/0023_rls_persoenlich.sql, 0026_uebungen.sql, 0033_lernhilfen.sql). Kommt eine davon in einer Abfrage vor, läuft sie mit Rolle und Person. */
 export const RLS_TABELLEN = [
   "tutor_chat",
   "tutor_nachricht",
@@ -35,6 +35,7 @@ export const RLS_TABELLEN = [
   "uebungsset",
   "uebungs_versuch",
   "fehlerheft",
+  "schreibversuch",
 ] as const;
 
 const MUSTER = new RegExp(`\\b(${RLS_TABELLEN.join("|")})\\b`);

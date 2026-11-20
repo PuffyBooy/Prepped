@@ -11,7 +11,7 @@ import type { Block } from "@/lib/bloecke";
 import { setLoeschen, setMehrAktion, setStatus, versuchSpeichern } from "../aktionen";
 
 type Props = {
-  set: { id: number; status: string; fehler: string | null; bloecke: Block[]; anzahl: number };
+  set: { id: number; status: string; fehler: string | null; bloecke: Block[]; anzahl: number; fokus?: string | null };
   versuche: { id: number; richtig: number; gesamt: number; note: number | null; wann: string }[];
 };
 
@@ -131,8 +131,15 @@ export default function SetAnsicht({ set, versuche }: Props) {
   }
 
   const pruefung = modus === "pruefung";
+  const probe = set.fokus === "fehler";
   return (
     <>
+      {probe && !pruefung && !abgegeben && (
+        <section className="panel stapel" style={{ gap: 6 }}>
+          <b>Deine Probe-Schularbeit aus dem Fehlerheft</b>
+          <span className="leise klein">Neue Aufgaben zu genau den Stellen, an denen du bisher Fehler gemacht hast. Am besten wie echt: Zeit wählen und „Prüfungsmodus starten“.</span>
+        </section>
+      )}
       <section className="panel uebung-leiste">
         {pruefung && !abgegeben ? (
           <>

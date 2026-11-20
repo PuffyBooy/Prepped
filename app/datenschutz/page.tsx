@@ -204,10 +204,16 @@ export default async function DatenschutzSeite() {
               dauer: "mit Personenbezug 30 Tage, danach nur noch ohne",
             },
             {
-              daten: "Eigene Übungssets (Thema, Übungsarten, Aufgaben), Ergebnisse im Prüfungsmodus (richtig, gesamt, Note, Dauer), Fehlerheft (falsch beantwortete Aufgaben mit deiner Antwort)",
-              zweck: "Üben, Fehler gezielt wiederholen. Nur du siehst diese Daten",
+              daten: "Eigene Übungssets (Thema, Übungsarten, Aufgaben), Ergebnisse im Prüfungsmodus (richtig, gesamt, Note, Dauer), Fehlerheft (falsch beantwortete Aufgaben mit deiner Antwort, Art des Fehlers, wie viele Tipps du gebraucht hast)",
+              zweck: "Üben, Fehler gezielt wiederholen, „Deine typischen Fehler“. Nur du siehst diese Daten",
               grundlage: nutzung,
               dauer: "bis du sie oder dein Konto löschst",
+            },
+            {
+              daten: "Texte aus Schreibaufgaben mit der Korrektur der KI (Punkte, Fehler, verbesserte Fassung)",
+              zweck: "Rückmeldung zu deinem Text; deine Lehrkraft sieht Texte zu ihren Lernseiten",
+              grundlage: nutzung,
+              dauer: "12 Monate, oder bis du dein Konto löschst",
             },
             {
               daten: "Kalender-Abo: geheimer Link (falls du einen erstellst), letzter Abruf",
@@ -364,7 +370,16 @@ export default async function DatenschutzSeite() {
             Tutor-Frage und braucht dieselbe Einwilligung.
           </li>
           <li>
-            <b>Eigene Übungssets:</b> an die KI geht nur der Lernstoff des Themas, keine Daten von dir.
+            <b>Eigene Übungssets:</b> an die KI geht nur der Lernstoff des Themas, keine Daten von dir. Bei „Gezielt üben“ und der
+            „Probe-Schularbeit aus deinen Fehlern“ gehen zusätzlich die betroffenen Aufgaben aus deinem Fehlerheft mit (Aufgabe, deine Antwort, richtige Lösung) – ohne Namen.
+          </li>
+          <li>
+            <b>Foto der Rechnung:</b> das Foto geht mit der Aufgabe an die KI, damit sie den Fehler findet. Es wird <b>nicht gespeichert</b> – weder bei
+            Prepped noch dauerhaft bei der KI. Fotografier nur dein Heft, keine Personen. Zählt wie eine Tutor-Frage.
+          </li>
+          <li>
+            <b>Schreibaufgaben:</b> dein Text geht mit Arbeitsauftrag und Kriterien an die KI. Text und Korrektur werden gespeichert, damit deine Lehrkraft sie
+            sieht (12 Monate). Zählt wie eine Tutor-Frage.
           </li>
           <li>
             <b>Seitenbau für Lehrkräfte:</b> Lehrkräfte schicken ihr Material an die KI, damit sie daraus Lernseiten baut – ohne Benutzernamen.

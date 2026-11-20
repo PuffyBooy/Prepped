@@ -232,6 +232,13 @@
       "when": 1795112323972,
       "tag": "0032_bonus",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795169335044,
+      "tag": "0033_lernhilfen",
+      "breakpoints": true
     }
   ]
 }

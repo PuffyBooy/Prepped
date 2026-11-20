@@ -11,7 +11,8 @@ import { fehlerText } from "@/lib/fehler";
 import { budgetStand } from "@/lib/ki-bau";
 import { pruefungLesen } from "@/lib/pruefungen";
 import { demoSperre, nutzerPflicht } from "@/lib/session";
-import { ANZAHLEN, ergebnisseSpeichern, fehlerGeuebt, noteAus, SCHWIERIGKEITEN, SET_ARTEN, setAnlegen, setBauen, setLesen, type Schwierigkeit } from "@/lib/uebungen";
+import { ANZAHLEN, ergebnisseSpeichern, fehlerGeuebt, fehlerSetAnlegen, noteAus, SCHWIERIGKEITEN, SET_ARTEN, setAnlegen, setBauen, setLesen, type Schwierigkeit } from "@/lib/uebungen";
+import { istFehlerart } from "@/lib/fehlerarten";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { inhaltOptionen } from "@/lib/zugang";
 import type { BlockTyp } from "@/lib/bloecke";
@@ -49,6 +50,32 @@ export async function setNeuAktion(fach: string, themen: string[], arten: string
     after(() => setBauen(ich, id));
     revalidatePath("/uebungen");
     return { ok: true, text: "Die KI baut dein Set …", id };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "uebungsset") };
+  }
+}
+
+/**
+ * Set aus dem eigenen Fehlerheft: art = gezielt eine Fehlerart üben; sonst Probe-Schularbeit für das Fach.
+ * Wird im Hintergrund gebaut wie ein normales Set.
+ */
+export async function fehlerSetAktion(art: string | null, fach: string | null): Promise<Ergebnis> {
+  art = art === null ? null : pruefeText(art, "art", 40);
+  fach = fach === null ? null : pruefeText(fach, "fach", 60);
+  const ich = await nutzerPflicht();
+  const demo = demoSperre(ich);
+  if (demo) return { ok: false, text: demo };
+  if (art !== null && !istFehlerart(art)) return { ok: false, text: "Diese Fehlerart gibt es nicht." };
+  if (art === null && !fach) return { ok: false, text: "Bitte ein Fach wählen." };
+  const budget = await budgetStand(ich);
+  if (!budget.aktiv) return { ok: false, text: budget.grund };
+  const warten = bremse("fehlerSet", ich.id);
+  if (warten) return { ok: false, text: warteText(warten) };
+  try {
+    const id = await fehlerSetAnlegen(ich, { fach, art: art as Parameters<typeof fehlerSetAnlegen>[1]["art"] });
+    after(() => setBauen(ich, id));
+    revalidatePath("/uebungen");
+    return { ok: true, text: "Die KI baut dein Set aus deinen Fehlern …", id };
   } catch (e) {
     return { ok: false, text: fehlerText(e, "uebungsset") };
   }
@@ -99,6 +126,7 @@ const meldungSchema = z
       deine: z.string().max(2000),
       loesung: z.string().max(4000),
       richtig: z.boolean(),
+      tipps: z.number().int().min(0).max(3).optional(),
     }),
   )
   .max(200);

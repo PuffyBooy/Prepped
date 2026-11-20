@@ -4,6 +4,7 @@ import { useState } from "react";
 import { KASTEN_NAME, videoLinkLesen, webLinkLesen, type Block } from "@/lib/bloecke";
 import Md from "./Md";
 import { Erklaeren, Fehlersuche, Lueckentext, Rechnen, Reihenfolge, RichtigFalsch, Vokabeln, Zuordnen } from "./Uebungen";
+import { Aufgaben, Funktion, Schreiben } from "./Lernhilfen";
 import { useBeiAbgabe, useUebung } from "./uebung-kontext";
 
 export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number };
@@ -59,24 +60,11 @@ function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record<number
     case "vokabeln":
       return <Vokabeln b={b} />;
     case "aufgaben":
-      return (
-        <section className="bk-aufgaben">
-          {b.titel && <h3>{b.titel}</h3>}
-          <ol>
-            {b.aufgaben.map((a, i) => (
-              <li key={i}>
-                <Md text={a.frage} />
-                {a.loesung.trim() && (
-                  <details>
-                    <summary>Lösung anzeigen</summary>
-                    <Md text={a.loesung} />
-                  </details>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
-      );
+      return <Aufgaben b={b} />;
+    case "schreiben":
+      return <Schreiben b={b} />;
+    case "funktion":
+      return <Funktion b={b} />;
     case "bild": {
       const m = materialien[b.materialId];
       if (!m) return null;

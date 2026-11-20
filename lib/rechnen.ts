@@ -19,6 +19,7 @@ const FUNKTIONEN: Record<string, (x: number) => number> = {
   tan: Math.tan,
   ln: Math.log,
   log: Math.log10,
+  exp: Math.exp,
 };
 
 function zerlegen(formel: string): Zeichen[] {
@@ -116,6 +117,7 @@ export function auswerten(formel: string, werte: Werte = {}): number {
     }
     if (t.art === "name") {
       if (t.wert === "pi") return Math.PI;
+      if (t.wert === "e" && !("e" in werte)) return Math.E;
       const f = FUNKTIONEN[t.wert];
       if (f) {
         if (!istOp("(")) throw new Error(`Nach ${t.wert} fehlt „(“`);
@@ -201,4 +203,23 @@ export function rechenaufgabePruefen(a: { variablen: Variable[]; ergebnis: strin
     return `Ergebnis-Formel: ${e instanceof Error ? e.message : "nicht verständlich"}`;
   }
   return null;
+}
+
+/**
+ * Prüft einen Funktionsterm (Baustein „funktion“): x und die Schieberegler-Parameter sind erlaubt.
+ * Rechnet an einigen Stellen mit den Startwerten; einzelne Definitionslücken (1/x bei 0) sind in Ordnung.
+ */
+export function funktionPruefen(term: string, regler: { name: string; start: number }[]): string | null {
+  const werte: Werte = Object.fromEntries(regler.map((r) => [r.name, r.start]));
+  let gut = 0;
+  for (const x of [-3.7, -1.3, 0.4, 1.9, 4.2]) {
+    try {
+      auswerten(term, { ...werte, x });
+      gut++;
+    } catch (e) {
+      // „Ergebnis ist keine Zahl“ (z. B. sqrt einer negativen Zahl) ist eine Definitionslücke, alles andere ein Fehler
+      if (!(e instanceof Error && e.message === "Ergebnis ist keine Zahl")) return `Term „${term}“: ${e instanceof Error ? e.message : "nicht verständlich"}`;
+    }
+  }
+  return gut ? null : `Term „${term}“ ergibt für diese Werte nirgends eine Zahl.`;
 }

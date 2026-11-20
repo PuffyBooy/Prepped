@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import BloeckeAnzeige, { type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { BLOCK_TYPEN, KASTEN_ARTEN, KASTEN_NAME, leererBlock, neueId, videoLinkLesen, webLinkLesen, type Block, type BlockTyp } from "@/lib/bloecke";
 import { listeAendern, ListenKnoepfe, Textfeld, Zeile } from "./EditorTeile";
-import UebungFelder from "./UebungFelder";
+import UebungFelder, { TippFelder } from "./UebungFelder";
 import { auftragAbfragen, auftragErledigt, kiSeiteAendernAktion, seiteLoeschenAktion, seiteSpeichernAktion, versionHolenAktion, vorschlagSchickenAktion } from "../../aktionen";
 
 export type EditorMaterial = MaterialInfo & { url: string; kiLesbar: boolean };
@@ -377,6 +377,7 @@ function BlockFelder({ b, setze, material }: { b: Block; setze: (b: Block) => vo
               <ListenKnoepfe i={i} n={b.aufgaben.length} setze={(x) => setze({ ...b, aufgaben: listeAendern(b.aufgaben, i, x) })} />
               <Textfeld kurz label={`Aufgabe ${i + 1}`} wert={a.frage} setze={(frage) => setze({ ...b, aufgaben: b.aufgaben.map((x, j) => (j === i ? { ...x, frage } : x)) })} />
               <Textfeld kurz label="Lösung (aufklappbar)" wert={a.loesung} setze={(loesung) => setze({ ...b, aufgaben: b.aufgaben.map((x, j) => (j === i ? { ...x, loesung } : x)) })} />
+              <TippFelder tipps={a.tipps} setze={(tipps) => setze({ ...b, aufgaben: b.aufgaben.map((x, j) => (j === i ? { ...x, tipps } : x)) })} />
             </div>
           ))}
           <button type="button" className="knopf geist klein" style={{ justifySelf: "start" }} onClick={() => setze({ ...b, aufgaben: [...b.aufgaben, { frage: "", loesung: "" }] })}>

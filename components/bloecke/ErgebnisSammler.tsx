@@ -9,12 +9,15 @@ import { UebungsKontext, type UebungsErgebnis } from "./uebung-kontext";
  */
 export default function ErgebnisSammler({
   quelle,
+  kiQuelle,
   weiter,
   pruefung,
   abgegeben,
   children,
 }: {
   quelle: string | null;
+  /** für Server-Aktionen (Foto der Rechnung, Schreibaufgabe), auch wenn nichts ins Fehlerheft soll (z. B. Lehrkraft) */
+  kiQuelle?: string | null;
   weiter?: (e: UebungsErgebnis) => void;
   pruefung?: boolean;
   abgegeben?: boolean;
@@ -32,7 +35,7 @@ export default function ErgebnisSammler({
     if (!quelle || !liste.length) return;
     ergebnisseMelden(
       quelle,
-      liste.map(({ blockId, nr, frage, deine, loesung, richtig }) => ({ blockId, nr, frage: frage.slice(0, 4000), deine: deine.slice(0, 2000), loesung: loesung.slice(0, 4000), richtig })),
+      liste.map(({ blockId, nr, frage, deine, loesung, richtig, tipps }) => ({ blockId, nr, frage: frage.slice(0, 4000), deine: deine.slice(0, 2000), loesung: loesung.slice(0, 4000), richtig, tipps: tipps ?? 0 })),
     ).catch(() => {});
   }, [quelle]);
 
@@ -55,6 +58,7 @@ export default function ErgebnisSammler({
     [senden],
   );
 
-  const wert = useMemo(() => ({ melden, pruefung, abgegeben }), [melden, pruefung, abgegeben]);
+  const kq = kiQuelle ?? quelle;
+  const wert = useMemo(() => ({ melden, pruefung, abgegeben, quelle: kq }), [melden, pruefung, abgegeben, kq]);
   return <UebungsKontext.Provider value={wert}>{children}</UebungsKontext.Provider>;
 }

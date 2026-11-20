@@ -105,7 +105,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
               verwalten={lehrkraft}
               stimmen={{ a: "Lehrerin", b: "Schüler" }}
             />
-            <ErgebnisSammler quelle={nutzer.rolle === "mitglied" && !nutzer.ansichtVon ? `seite:${seite.id}` : null}>
+            <ErgebnisSammler quelle={nutzer.rolle === "mitglied" && !nutzer.ansichtVon ? `seite:${seite.id}` : null} kiQuelle={!nutzer.demo && !nutzer.ansichtVon ? `seite:${seite.id}` : null}>
               <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
             </ErgebnisSammler>
           </div>

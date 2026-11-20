@@ -1019,6 +1019,8 @@ export const uebungsset = pgTable(
     anzahl: integer("anzahl").notNull().default(15),
     /** optional: für diese Prüfung (Hinweis an die KI, Anzeige) */
     pruefungId: integer("pruefung_id").references(() => pruefung.id, { onDelete: "set null" }),
+    /** null = aus dem Stoff; "fehler" = Probe-Schularbeit aus dem Fehlerheft; "fehlerart:<Name>" = gezielt üben */
+    fokus: text("fokus"),
     bloecke: jsonb("bloecke").notNull().default([]),
     status: text("status").notNull().default("wartet"),
     fehler: text("fehler"),
@@ -1072,12 +1074,42 @@ export const fehlerheft = pgTable(
     loesung: text("loesung").notNull().default(""),
     /** die Aufgabe als einzelner Baustein (zum Wiederholen) */
     block: jsonb("block").notNull(),
+    /** typischer Fehler (z. B. „Vorzeichen“, „Akzente“) – für „Deine typischen Fehler“, lib/fehlerarten.ts */
+    fehlerart: text("fehlerart"),
+    /** wie viele Tipps beim letzten Versuch nötig waren */
+    tipps: integer("tipps").notNull().default(0),
     wieOft: integer("wie_oft").notNull().default(1),
     erledigt: boolean("erledigt").notNull().default(false),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("fehlerheft_schluessel_idx").on(t.userId, t.schluessel), index("fehlerheft_user_idx").on(t.userId, t.erledigt)],
+);
+
+/**
+ * Schreibaufgabe (Baustein „schreiben“): Text einer Schülerin/eines Schülers mit der Korrektur der KI.
+ * Sieht die Person selbst, der Admin und – über die App (lib/schreiben.ts) – die Lehrkraft, der die Lernseite gehört.
+ */
+export const schreibversuch = pgTable(
+  "schreibversuch",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** "seite:45" oder "set:12" */
+    quelle: text("quelle").notNull(),
+    /** Lernseite (für die Ansicht der Lehrkraft), sonst null */
+    seiteId: integer("seite_id"),
+    blockId: text("block_id").notNull(),
+    text: text("text").notNull(),
+    /** Korrektur: Kriterien mit Punkten, markierte Fehler, Gesamteindruck */
+    ergebnis: jsonb("ergebnis").notNull(),
+    punkte: integer("punkte").notNull().default(0),
+    maxPunkte: integer("max_punkte").notNull().default(0),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("schreibversuch_user_idx").on(t.userId, t.erstelltAm), index("schreibversuch_seite_idx").on(t.seiteId, t.erstelltAm)],
 );
 
 /**

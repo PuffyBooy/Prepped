@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { after } from "next/server";
-import { kiBloeckeUebernehmen, kiSeiteSchema, type Block } from "@/lib/bloecke";
+import { kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block } from "@/lib/bloecke";
 import { db } from "@/lib/db";
 import { kiAuftrag, kiNutzung, material } from "@/lib/db/schema";
 import { themaLesen } from "@/lib/inhalte";
@@ -168,15 +168,17 @@ export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte 
 - kasten: art = merke (Definitionen, Regeln, Formeln), beispiel (durchgerechnetes Beispiel), tipp, achtung (typische Fehler), info.
 - lernkarten: Karten mit vorne (Begriff/Frage) und hinten (knappe Antwort), Markdown erlaubt.
 - quiz: Auswahlfragen mit 3–4 Antworten, richtig = Index der richtigen Antwort (0 = erste), kurze Erklärung.
-- aufgaben: Übungsaufgaben mit vollständiger Lösung (Rechenweg/Begründung).
+- aufgaben: Übungsaufgaben mit vollständiger Lösung (Rechenweg/Begründung) und 1–3 gestuften tipps: erst ein kleiner Denkanstoß, dann konkreter – ohne die Lösung zu verraten.
 - lueckentext: Text mit Lücken in doppelten eckigen Klammern: „Bei der [[Photosynthese]] entsteht [[Glucose|Traubenzucker]]“ (mehrere richtige Antworten mit |). Ohne Markdown, kurze Lücken (1–3 Wörter).
 - zuordnen: Paare (links, rechts), z. B. Begriff ↔ Erklärung, Formel ↔ Name. 4–10 Paare, rechte Seiten eindeutig.
 - reihenfolge: schritte in der RICHTIGEN Reihenfolge (Ablauf, Rechenweg, Zeitleiste); werden gemischt angezeigt. 4–8 Schritte.
 - richtigfalsch: aussagen mit richtig (true/false) und kurzer erklaerung; etwa halb richtig, halb falsch, typische Irrtümer.
-- rechnen: Rechenaufgaben mit Zufallszahlen. frage mit Platzhaltern {a}, {b}; variablen (name ein Buchstabe, min, max, schritt) so wählen, dass sinnvolle Zahlen entstehen; ergebnis als Formel nur mit den Variablen, Zahlen, + - * / ^, Klammern, sqrt( ), pi (z. B. „a*b“, „sqrt(a^2+b^2)“); einheit; stellen = Nachkommastellen zum Runden (0–3); loesung mit {a} und {=Formel}, z. B. „A = {a} · {b} = {=a*b} cm²“.
+- rechnen: Rechenaufgaben mit Zufallszahlen. frage mit Platzhaltern {a}, {b}; variablen (name ein Buchstabe, min, max, schritt) so wählen, dass sinnvolle Zahlen entstehen; ergebnis als Formel nur mit den Variablen, Zahlen, + - * / ^, Klammern, sqrt( ), pi (z. B. „a*b“, „sqrt(a^2+b^2)“); einheit; stellen = Nachkommastellen zum Runden (0–3); loesung mit {a} und {=Formel}, z. B. „A = {a} · {b} = {=a*b} cm²“; tipps: 1–3 gestufte Hinweise (dürfen {a} enthalten), ohne das Ergebnis zu verraten.
 - fehlersuche: angabe, ein Lösungsweg in schritten mit GENAU EINEM typischen Fehler; fehler = Index des falschen Schritts (0 = erster); erklaerung, was falsch ist und wie es richtig wäre.
 - erklaeren: fragen zum Erklären in eigenen Worten mit muster (Musterlösung: was eine vollständige Antwort enthält).
 - vokabeln: Wortlisten (Sprachen) mit links/rechts (z. B. „Latein“, „Deutsch“) und paaren wort/bedeutung; mehrere Bedeutungen mit Komma.
+- schreiben: Schreibaufgabe (vor allem Fremdsprachen und Deutsch): auftrag mit Situation, Textsorte und Inhaltspunkten; sprache (z. B. „Spanisch“, leer = Deutsch); minWoerter/maxWoerter passend zur Schulstufe; kriterien (Beurteilung, z. B. Aufgabenerfüllung, Aufbau und Textstruktur, Wortschatz, Grammatik und Rechtschreibung). Die KI korrigiert später den Text der Schüler:innen.
+- funktion: Funktionsgraph mit Schiebereglern (Mathematik, nur wenn es zum Stoff passt): text = Arbeitsauftrag (was soll man beim Verschieben beobachten?); terme mit x und Parametern (Formel wie bei rechnen, z. B. „k*x+d“, „a*(x-b)^2+c“, „a*sin(b*x)“, „a*e^(b*x)“), name z. B. „f“; regler je Parameter (name ein Buchstabe außer x, min, max, schritt, start); Ausschnitt xMin/xMax/yMin/yMax so, dass man das Wichtige sieht.
 - behalten: lässt einen vorhandenen Baustein (über seine id) unverändert stehen. Nur beim Ändern einer bestehenden Seite.`;
 
 const SYSTEM = `Du baust Lernseiten für „Prepped“, eine Lernplattform für Schülerinnen und Schüler (Österreich, AHS/BHS, ca. 10–19 Jahre).
@@ -327,7 +329,7 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
     if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat diesen Auftrag abgelehnt. Bitte anders formulieren.");
     if (antwort.stop_reason === "max_tokens") throw new NutzerFehler("Die Seite wurde zu lang. Bitte den Auftrag aufteilen (z. B. weniger Material oder nur ein Unterthema).");
     const text = antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-    const g = kiSeiteSchema.safeParse(JSON.parse(text));
+    const g = kiSeiteLesen(JSON.parse(text));
     if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
     const bloecke = kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? []);
     if (bloecke.length === 0) throw new NutzerFehler("Die KI hat keine Bausteine geliefert. Bitte nochmal versuchen.");

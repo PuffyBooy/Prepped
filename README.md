@@ -491,6 +491,31 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 - **Prüfungsmodus:** mit Uhr, ohne Lösungen zwischendurch, am Ende Punkte und Note; die Versuche werden gespeichert.
 - **Fehlerheft:** Was in einem Set oder auf einer Lernseite falsch war, landet automatisch dort und kann gezielt
   nochmal geübt werden. Richtig gelöst = erledigt.
+- **Gestufte Tipps:** Übungsaufgaben und Rechenaufgaben können bis zu 3 Tipps haben (Editor oder KI-Seitenbau). Erst
+  kommt ein Denkanstoß, dann ein konkreterer Hinweis, ganz zuletzt die Lösung. Wie viele Tipps nötig waren, steht im
+  Fehlerheft. Wer nur mit 2 oder mehr Tipps richtig liegt, bekommt die Aufgabe trotzdem zum Wiederholen. Bei
+  Übungsaufgaben sagt man nach der Lösung selbst, ob man es richtig hatte.
+- **Foto der Rechnung:** „📷 Meine Rechnung prüfen“ bei Rechen- und Übungsaufgaben. Das Foto wird im Browser auf
+  höchstens 1600 px verkleinert und geht mit Angabe und richtiger Lösung (nur für die KI) an das Tutor-Modell. Die KI
+  nennt die Stelle des ersten Fehlers und einen Hinweis, aber nicht die Lösung. Die Zahlen, die die Person gesehen hat,
+  prüft der Server gegen die erlaubten Bereiche und rechnet das Ergebnis selbst. Das Foto wird nicht gespeichert, ein
+  gefundener Fehler kommt ins Fehlerheft. Das zählt als Tutor-Frage.
+- **Anpassen-Modus beim Rechnen** (🎯): eine Aufgabe nach der anderen, Stufe 1 bis 3. Auf Stufe 1 gibt es kleine,
+  ganze Zahlen, auf Stufe 3 den vollen Bereich der Variablen. Zweimal richtig bringt eine Stufe höher, ein Fehler
+  eine Stufe tiefer.
+- **Schreibaufgabe (KI-Korrektur):** neuer Baustein mit Auftrag, Sprache, Wortzahl und Kriterien (Standard wie bei der
+  Matura). Die KI vergibt je Kriterium 0–3 Punkte, nennt bis zu 12 Fehler mit Regel und schreibt eine verbesserte
+  Fassung. Text und Korrektur werden gespeichert (12 Monate, Tabelle `schreibversuch` mit RLS). Die Lehrkraft, der die
+  Lernseite gehört, sieht sie unter *Unterricht → Texte*. Die ersten 5 Fehler kommen als „Verbessere …“ ins Fehlerheft.
+- **Funktion mit Schiebereglern:** neuer Baustein mit bis zu 3 Termen in `x` und bis zu 4 Parametern als Schieberegler,
+  gezeichnet als SVG mit Gitter und Achsen. Die Formeln wertet derselbe sichere Rechner wie bei den Rechenaufgaben aus
+  (kein `eval`, zusätzlich `exp` und `e`).
+- **Typische Fehler:** Für jeden Fehlerheft-Eintrag wird ohne KI geschätzt, was für ein Fehler es war (`lib/fehlerarten.ts`).
+  Mathe: Vorzeichen, Komma, Runden, Kehrwert, halb/doppelt. Sprachen: Akzente, Artikel, Endungen, Tippfehler,
+  Verwechslung. Bei Foto und Schreibaufgabe sagt die KI die Art. Das Fehlerheft zeigt die häufigsten Arten mit einem
+  Tipp und „Gezielt üben“, das ein Set nur zu dieser Fehlerart baut.
+- **Probe-Schularbeit aus den eigenen Fehlern:** Im Fehlerheft das Fach wählen. Die KI baut aus den offenen Fehlern und
+  dem Stoff neue, ähnliche Aufgaben (Spalte `uebungsset.fokus`), am besten im Prüfungsmodus.
 - **Budget:** *Admin → KI → Monatsbudget pro Schüler:in* (Standard 1 $, 0 = aus) gilt für Übungssets und Podcasts.
 - **Podcasts:** Auf jeder Themenseite „🎧 Podcast erstellen“: Die KI schreibt ein Gespräch (Lehrerin und Schüler) aus dem
   Stoff, ElevenLabs spricht es. Einmal pro Thema, dann für alle mit Zugang. Player mit Tempo, Kapiteln, ±15 s, Mitlesen und

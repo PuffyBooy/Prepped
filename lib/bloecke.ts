@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { rechenaufgabePruefen } from "./rechnen";
+import { funktionPruefen, rechenaufgabePruefen } from "./rechnen";
 
 /**
  * Bausteine einer Lernseite (Baukasten). Eine Seite ist eine Liste von Blöcken.
@@ -26,7 +26,9 @@ const frage = z.object({
   richtig: z.number().int().min(0),
   erklaerung: md,
 });
-const aufgabe = z.object({ frage: md, loesung: md });
+/** gestufte Tipps: erst ein Denkanstoß, dann konkreter – die Lösung kommt zuletzt */
+const tipps = z.array(z.string().max(2000)).max(3).optional();
+const aufgabe = z.object({ frage: md, loesung: md, tipps });
 const paar = z.object({ links: z.string().max(500), rechts: z.string().max(500) });
 const aussage = z.object({ aussage: md, richtig: z.boolean(), erklaerung: md });
 const variable = z.object({ name: z.string().regex(/^[a-z]$/), min: z.number().finite(), max: z.number().finite(), schritt: z.number().positive().max(1e6) });
@@ -41,10 +43,18 @@ const rechenaufgabe = z.object({
   stellen: z.number().int().min(0).max(6),
   /** Lösungsweg, ebenfalls mit Platzhaltern */
   loesung: md,
+  tipps,
 });
 const fehlerAufgabe = z.object({ angabe: md, schritte: z.array(z.string().max(2000)).max(20), fehler: z.number().int().min(0), erklaerung: md });
 const erklaerFrage = z.object({ frage: md, muster: md });
 const vokabel = z.object({ wort: z.string().max(300), bedeutung: z.string().max(500) });
+/** Schieberegler eines Funktionsgraphen: Parameter (ein Buchstabe außer x) */
+const regler = z.object({ name: z.string().regex(/^[a-wyz]$/), min: z.number().finite(), max: z.number().finite(), schritt: z.number().positive().max(1e6), start: z.number().finite() });
+const funktionsTerm = z.object({ term: z.string().max(200), name: z.string().max(40) });
+const grenze = z.number().finite().min(-1e6).max(1e6);
+
+/** Beurteilungskriterien für Schreibaufgaben (angelehnt an die Matura-Raster) */
+export const KRITERIEN_STANDARD = ["Aufgabenerfüllung", "Aufbau und Textstruktur", "Wortschatz", "Grammatik und Rechtschreibung"];
 
 export const blockSchema = z.discriminatedUnion("typ", [
   z.object({ id, typ: z.literal("ueberschrift"), text: kurz }),
@@ -63,6 +73,20 @@ export const blockSchema = z.discriminatedUnion("typ", [
   z.object({ id, typ: z.literal("fehlersuche"), titel: kurz, aufgaben: z.array(fehlerAufgabe).max(30) }),
   z.object({ id, typ: z.literal("erklaeren"), titel: kurz, fragen: z.array(erklaerFrage).max(30) }),
   z.object({ id, typ: z.literal("vokabeln"), titel: kurz, links: kurz, rechts: kurz, paare: z.array(vokabel).max(500) }),
+  /** Text schreiben, die KI korrigiert nach Kriterien (Sprachen, Deutsch) */
+  z.object({
+    id,
+    typ: z.literal("schreiben"),
+    titel: kurz,
+    auftrag: md,
+    /** Sprache des Textes, z. B. „Spanisch“ (leer = Deutsch) */
+    sprache: z.string().max(40),
+    minWoerter: z.number().int().min(0).max(2000),
+    maxWoerter: z.number().int().min(0).max(5000),
+    kriterien: z.array(z.string().max(80)).max(6),
+  }),
+  /** Funktionsgraph mit Schiebereglern für die Parameter */
+  z.object({ id, typ: z.literal("funktion"), titel: kurz, text: md, terme: z.array(funktionsTerm).max(3), regler: z.array(regler).max(4), xMin: grenze, xMax: grenze, yMin: grenze, yMax: grenze }),
   z.object({ id, typ: z.literal("bild"), materialId: z.number().int().positive(), beschriftung: kurz }),
   z.object({ id, typ: z.literal("video"), materialId: z.number().int().positive().nullable(), url: z.string().max(500), titel: kurz }),
   z.object({ id, typ: z.literal("datei"), materialId: z.number().int().positive(), titel: kurz }),
@@ -88,6 +112,8 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "fehlersuche", name: "Fehler finden", hilfe: "ein Schritt im Lösungsweg ist falsch" },
   { typ: "erklaeren", name: "In eigenen Worten", hilfe: "Antwort schreiben, die KI gibt Rückmeldung" },
   { typ: "vokabeln", name: "Vokabeltrainer", hilfe: "Wörter abfragen, beide Richtungen" },
+  { typ: "schreiben", name: "Schreibaufgabe (KI-Korrektur)", hilfe: "Text schreiben, die KI korrigiert nach Kriterien" },
+  { typ: "funktion", name: "Funktion mit Schiebereglern", hilfe: "Graph zeichnen, Parameter verschieben" },
   { typ: "bild", name: "Bild", hilfe: "Foto oder Grafik aus dem Material" },
   { typ: "video", name: "Video", hilfe: "hochgeladenes Video oder YouTube/Vimeo" },
   { typ: "datei", name: "Datei zum Herunterladen", hilfe: "PDF, Word, GoodNotes …" },
@@ -130,6 +156,24 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
       return { ...b, typ, titel: "", fragen: [{ frage: "", muster: "" }] };
     case "vokabeln":
       return { ...b, typ, titel: "", links: "", rechts: "Deutsch", paare: [{ wort: "", bedeutung: "" }] };
+    case "schreiben":
+      return { ...b, typ, titel: "", auftrag: "", sprache: "", minWoerter: 80, maxWoerter: 150, kriterien: [...KRITERIEN_STANDARD] };
+    case "funktion":
+      return {
+        ...b,
+        typ,
+        titel: "",
+        text: "",
+        terme: [{ term: "k*x+d", name: "f" }],
+        regler: [
+          { name: "k", min: -5, max: 5, schritt: 0.5, start: 1 },
+          { name: "d", min: -5, max: 5, schritt: 0.5, start: 0 },
+        ],
+        xMin: -10,
+        xMax: 10,
+        yMin: -10,
+        yMax: 10,
+      };
     case "bild":
       return { ...b, typ, materialId: materialId ?? 0, beschriftung: "" };
     case "video":
@@ -174,7 +218,7 @@ export function bloeckeZuText(bloecke: Block[]): string {
         );
         break;
       case "aufgaben":
-        teile.push(`Übungen${b.titel ? `: ${b.titel}` : ""}\n` + b.aufgaben.map((a, i) => `${i + 1}. ${a.frage}\n   Lösung: ${a.loesung}`).join("\n"));
+        teile.push(`Übungen${b.titel ? `: ${b.titel}` : ""}\n` + b.aufgaben.map((a, i) => `${i + 1}. ${a.frage}${a.tipps?.length ? `\n   Tipps: ${a.tipps.join(" / ")}` : ""}\n   Lösung: ${a.loesung}`).join("\n"));
         break;
       case "lueckentext":
         teile.push(`Lückentext${b.titel ? `: ${b.titel}` : ""}\n${b.text.replace(/\[\[([^\]|]*)(\|[^\]]*)?\]\]/g, "$1")}`);
@@ -196,6 +240,12 @@ export function bloeckeZuText(bloecke: Block[]): string {
         break;
       case "erklaeren":
         teile.push(`In eigenen Worten${b.titel ? `: ${b.titel}` : ""}\n` + b.fragen.map((x, i) => `${i + 1}. ${x.frage}\n   Musterlösung: ${x.muster}`).join("\n"));
+        break;
+      case "schreiben":
+        teile.push(`Schreibaufgabe${b.titel ? `: ${b.titel}` : ""} (${b.sprache || "Deutsch"}, ${b.minWoerter}–${b.maxWoerter} Wörter)\n${b.auftrag}${b.kriterien.length ? `\nKriterien: ${b.kriterien.join(", ")}` : ""}`);
+        break;
+      case "funktion":
+        teile.push(`Funktion${b.titel ? `: ${b.titel}` : ""}: ${b.terme.map((t) => `${t.name || "f"}(x) = ${t.term}`).join("; ")}${b.regler.length ? ` (Schieberegler: ${b.regler.map((r) => `${r.name} von ${r.min} bis ${r.max}`).join(", ")})` : ""}${b.text ? `\n${b.text}` : ""}`);
         break;
       case "vokabeln":
         teile.push(`Vokabeln${b.titel ? `: ${b.titel}` : ""} (${b.links} – ${b.rechts})\n` + b.paare.map((x) => `- ${x.wort} = ${x.bedeutung}`).join("\n"));
@@ -351,11 +401,12 @@ export function webLinkLesen(url: string): WebLink | null {
 
 const kiKarte = z.object({ vorne: z.string(), hinten: z.string() });
 const kiFrage = z.object({ frage: z.string(), antworten: z.array(z.string()), richtig: z.number().int(), erklaerung: z.string() });
-const kiAufgabe = z.object({ frage: z.string(), loesung: z.string() });
+const kiAufgabe = z.object({ frage: z.string(), loesung: z.string(), tipps: z.array(z.string()) });
 const kiPaar = z.object({ links: z.string(), rechts: z.string() });
 const kiAussage = z.object({ aussage: z.string(), richtig: z.boolean(), erklaerung: z.string() });
 const kiVariable = z.object({ name: z.string(), min: z.number(), max: z.number(), schritt: z.number() });
-const kiRechnen = z.object({ frage: z.string(), variablen: z.array(kiVariable), ergebnis: z.string(), einheit: z.string(), stellen: z.number().int(), loesung: z.string() });
+const kiRechnen = z.object({ frage: z.string(), variablen: z.array(kiVariable), ergebnis: z.string(), einheit: z.string(), stellen: z.number().int(), loesung: z.string(), tipps: z.array(z.string()) });
+const kiRegler = z.object({ name: z.string(), min: z.number(), max: z.number(), schritt: z.number(), start: z.number() });
 const kiFehler = z.object({ angabe: z.string(), schritte: z.array(z.string()), fehler: z.number().int(), erklaerung: z.string() });
 const kiErklaeren = z.object({ frage: z.string(), muster: z.string() });
 const kiVokabel = z.object({ wort: z.string(), bedeutung: z.string() });
@@ -375,6 +426,18 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
   z.object({ typ: z.literal("fehlersuche"), titel: z.string(), aufgaben: z.array(kiFehler) }),
   z.object({ typ: z.literal("erklaeren"), titel: z.string(), fragen: z.array(kiErklaeren) }),
   z.object({ typ: z.literal("vokabeln"), titel: z.string(), links: z.string(), rechts: z.string(), paare: z.array(kiVokabel) }),
+  z.object({ typ: z.literal("schreiben"), titel: z.string(), auftrag: z.string(), sprache: z.string(), minWoerter: z.number().int(), maxWoerter: z.number().int(), kriterien: z.array(z.string()) }),
+  z.object({
+    typ: z.literal("funktion"),
+    titel: z.string(),
+    text: z.string(),
+    terme: z.array(z.object({ term: z.string(), name: z.string() })),
+    regler: z.array(kiRegler),
+    xMin: z.number(),
+    xMax: z.number(),
+    yMin: z.number(),
+    yMax: z.number(),
+  }),
   // einen vorhandenen Block unverändert lassen (Bilder, Videos, Dateien, Links, oder Text, der passt)
   z.object({ typ: z.literal("behalten"), id: z.string() }),
 ]);
@@ -387,6 +450,21 @@ export const kiSeiteSchema = z.object({
   hinweis: z.string(),
 });
 export type KiSeite = z.infer<typeof kiSeiteSchema>;
+
+/**
+ * Antwort der KI prüfen. Ältere Antworten (oder Modelle ohne Structured Outputs) liefern bei Aufgaben/Rechnen
+ * eventuell keine „tipps“ – die werden als leere Liste ergänzt statt die ganze Seite zu verwerfen.
+ */
+export function kiSeiteLesen(roh: unknown) {
+  if (roh && typeof roh === "object" && Array.isArray((roh as { bloecke?: unknown }).bloecke)) {
+    for (const b of (roh as { bloecke: Record<string, unknown>[] }).bloecke) {
+      if ((b?.typ === "aufgaben" || b?.typ === "rechnen") && Array.isArray(b.aufgaben)) {
+        for (const a of b.aufgaben as Record<string, unknown>[]) if (a && typeof a === "object" && !Array.isArray(a.tipps)) a.tipps = [];
+      }
+    }
+  }
+  return kiSeiteSchema.safeParse(roh);
+}
 
 /** Macht aus der KI-Antwort echte Blöcke: neue ids, „behalten“ holt den alten Block, ungültige fallen weg. */
 export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[]): Block[] {
@@ -421,7 +499,30 @@ export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[]): Bloc
  * Lücke …), fliegt raus. Liefert null, wenn vom Block nichts Brauchbares übrig bleibt.
  */
 export function kiBlockSaeubern(b: Block): Block | null {
+  const tippsSauber = (t?: string[]) => (t ?? []).map((x) => x.trim()).filter(Boolean).slice(0, 3);
   switch (b.typ) {
+    case "aufgaben": {
+      const aufgaben = b.aufgaben.filter((a) => a.frage.trim()).map((a) => ({ ...a, tipps: tippsSauber(a.tipps) }));
+      return aufgaben.length ? { ...b, aufgaben } : null;
+    }
+    case "schreiben": {
+      if (!b.auftrag.trim()) return null;
+      const min = Math.max(0, Math.min(2000, Math.round(b.minWoerter) || 0));
+      const max = Math.max(min, Math.min(5000, Math.round(b.maxWoerter) || 0));
+      const kriterien = b.kriterien.map((k) => k.trim().slice(0, 80)).filter(Boolean).slice(0, 6);
+      return { ...b, sprache: b.sprache.trim().slice(0, 40), minWoerter: min, maxWoerter: max || min + 100, kriterien: kriterien.length ? kriterien : [...KRITERIEN_STANDARD] };
+    }
+    case "funktion": {
+      const namen = new Set<string>();
+      const regler = b.regler
+        .map((r) => ({ ...r, name: r.name.trim().toLowerCase(), schritt: r.schritt > 0 ? r.schritt : 1 }))
+        .filter((r) => /^[a-wyz]$/.test(r.name) && r.min < r.max && !namen.has(r.name) && namen.add(r.name))
+        .map((r) => ({ ...r, start: Math.min(r.max, Math.max(r.min, r.start)) }))
+        .slice(0, 4);
+      const terme = b.terme.filter((t) => t.term.trim() && !funktionPruefen(t.term, regler)).slice(0, 3);
+      if (!terme.length || !(b.xMin < b.xMax) || !(b.yMin < b.yMax)) return null;
+      return { ...b, terme, regler };
+    }
     case "lueckentext":
       return lueckenTeilen(b.text).some((t) => t.art === "luecke") ? b : null;
     case "zuordnen": {
@@ -438,7 +539,7 @@ export function kiBlockSaeubern(b: Block): Block | null {
     }
     case "rechnen": {
       const aufgaben = b.aufgaben
-        .map((a) => ({ ...a, stellen: Math.min(6, Math.max(0, Math.round(a.stellen))), variablen: a.variablen.map((v) => ({ ...v, name: v.name.trim().toLowerCase(), schritt: v.schritt > 0 ? v.schritt : 1 })) }))
+        .map((a) => ({ ...a, tipps: tippsSauber(a.tipps), stellen: Math.min(6, Math.max(0, Math.round(a.stellen))), variablen: a.variablen.map((v) => ({ ...v, name: v.name.trim().toLowerCase(), schritt: v.schritt > 0 ? v.schritt : 1 })) }))
         .filter((a) => a.frage.trim() && a.ergebnis.trim() && !rechenaufgabePruefen(a));
       return aufgaben.length ? { ...b, aufgaben } : null;
     }
@@ -463,7 +564,7 @@ export function kiBlockSaeubern(b: Block): Block | null {
 const GANZ: BlockTyp[] = ["lueckentext", "zuordnen", "reihenfolge"];
 
 /** Baustein-Typen, deren Ergebnisse ausgewertet werden (für Fehlerheft und Übungssets) */
-export const UEBUNGS_TYPEN: BlockTyp[] = ["quiz", "lueckentext", "zuordnen", "reihenfolge", "richtigfalsch", "rechnen", "fehlersuche", "erklaeren", "vokabeln"];
+export const UEBUNGS_TYPEN: BlockTyp[] = ["quiz", "lueckentext", "zuordnen", "reihenfolge", "richtigfalsch", "rechnen", "fehlersuche", "erklaeren", "vokabeln", "aufgaben"];
 
 /**
  * Eine einzelne Aufgabe als eigener Baustein (fürs Fehlerheft): bei Quiz die eine Frage, bei Vokabeln das eine Wort …
@@ -482,6 +583,8 @@ export function einzelBlock(b: Block, nr: number): { block: Block; ganz: boolean
       return a ? { block: { ...b, id, titel: "", aussagen: [a] }, ganz: false } : null;
     }
     case "rechnen":
+      return b.aufgaben[nr] ? { block: { ...b, id, titel: "", aufgaben: [b.aufgaben[nr]] }, ganz: false } : null;
+    case "aufgaben":
       return b.aufgaben[nr] ? { block: { ...b, id, titel: "", aufgaben: [b.aufgaben[nr]] }, ganz: false } : null;
     case "fehlersuche":
       return b.aufgaben[nr] ? { block: { ...b, id, titel: "", aufgaben: [b.aufgaben[nr]] }, ganz: false } : null;

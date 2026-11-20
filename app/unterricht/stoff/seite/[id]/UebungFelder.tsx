@@ -3,8 +3,8 @@
  * Editor-Felder der Übungen (Lückentext, Zuordnen, Reihenfolge, Richtig/Falsch, Rechnen, Fehler finden,
  * In eigenen Worten, Vokabeln). Die übrigen Bausteine stehen in Editor.tsx.
  */
-import { lueckenTeilen, type Block } from "@/lib/bloecke";
-import { rechenaufgabePruefen } from "@/lib/rechnen";
+import { KRITERIEN_STANDARD, lueckenTeilen, type Block } from "@/lib/bloecke";
+import { funktionPruefen, rechenaufgabePruefen } from "@/lib/rechnen";
 import { listeAendern, ListenKnoepfe, Textfeld, Zeile } from "./EditorTeile";
 
 type Props = { b: Block; setze: (b: Block) => void };
@@ -23,6 +23,30 @@ function Zahl({ label, wert, setze, schritt }: { label: string; wert: number; se
       <span className="hilfe">{label}</span>
       <input className="eingabe" type="number" step={schritt ?? "any"} value={Number.isFinite(wert) ? wert : ""} onChange={(e) => setze(Number(e.target.value))} />
     </label>
+  );
+}
+
+/** Gestufte Tipps (bis zu 3): erst ein Denkanstoß, dann konkreter – ohne die Lösung */
+export function TippFelder({ tipps, setze, platzhalter }: { tipps?: string[]; setze: (t: string[]) => void; platzhalter?: string }) {
+  const liste = tipps ?? [];
+  return (
+    <div className="stapel" style={{ gap: 6 }}>
+      {liste.map((t, k) => (
+        <div key={k} className="reihe" style={{ gap: 6 }}>
+          <input
+            className="eingabe klein-eingabe"
+            value={t}
+            aria-label={`Tipp ${k + 1}`}
+            placeholder={k === 0 ? (platzhalter ?? "Tipp 1: kleiner Denkanstoß") : `Tipp ${k + 1}: etwas konkreter`}
+            onChange={(e) => setze(liste.map((x, m) => (m === k ? e.target.value : x)))}
+          />
+          <button type="button" className="symbol-knopf" onClick={() => setze(liste.filter((_, m) => m !== k))} title="Tipp entfernen">
+            ✕
+          </button>
+        </div>
+      ))}
+      {liste.length < 3 && <Plus text={liste.length ? "noch ein Tipp" : "💡 Tipp (gestuft, vor der Lösung)"} onClick={() => setze([...liste, ""])} />}
+    </div>
   );
 }
 
@@ -143,6 +167,7 @@ export default function UebungFelder({ b, setze }: Props) {
                 </div>
                 {fehler && <span className="meldung fehler klein">{fehler}</span>}
                 <Textfeld kurz label="Lösungsweg (optional)" wert={a.loesung} setze={(loesung) => aendern({ loesung })} platzhalter="A = {a} · {b} = {=a*b} cm²" />
+                <TippFelder tipps={a.tipps} setze={(tipps) => aendern({ tipps })} platzhalter="Tipp 1: Welche Formel brauchst du? (darf {a} enthalten)" />
               </div>
             );
           })}
@@ -244,6 +269,96 @@ export default function UebungFelder({ b, setze }: Props) {
           <Plus text="Vokabel" onClick={() => setze({ ...b, paare: [...b.paare, { wort: "", bedeutung: "" }] })} />
         </>
       );
+    case "schreiben":
+      return (
+        <>
+          {titel}
+          <Textfeld
+            label="Arbeitsauftrag (Situation, Textsorte, was drin sein soll)"
+            wert={b.auftrag}
+            setze={(auftrag) => setze({ ...b, auftrag })}
+            platzhalter="Escribe un correo a tu amigo/a sobre tus vacaciones: ¿Dónde estuviste? ¿Qué hiciste? ¿Qué te gustó más?"
+          />
+          <div className="formular-raster">
+            <Zeile label="Sprache (leer = Deutsch)" wert={b.sprache} setze={(sprache) => setze({ ...b, sprache })} platzhalter="Spanisch" />
+            <Zahl label="mindestens Wörter" wert={b.minWoerter} schritt={10} setze={(n) => setze({ ...b, minWoerter: Math.max(0, Math.min(2000, Math.round(n) || 0)) })} />
+            <Zahl label="höchstens Wörter" wert={b.maxWoerter} schritt={10} setze={(n) => setze({ ...b, maxWoerter: Math.max(0, Math.min(5000, Math.round(n) || 0)) })} />
+          </div>
+          <span className="hilfe">Beurteilungskriterien (je 0–3 Punkte). Die KI korrigiert danach; zählt für Schüler:innen als Tutor-Frage. Die Texte siehst du unter „Meine Kurse → Texte“.</span>
+          {b.kriterien.map((k, i) => (
+            <div key={i} className="reihe" style={{ gap: 6 }}>
+              <input className="eingabe klein-eingabe" value={k} aria-label={`Kriterium ${i + 1}`} onChange={(e) => setze({ ...b, kriterien: b.kriterien.map((x, j) => (j === i ? e.target.value : x)) })} />
+              <button type="button" className="symbol-knopf" onClick={() => setze({ ...b, kriterien: b.kriterien.filter((_, j) => j !== i) })} title="entfernen">
+                ✕
+              </button>
+            </div>
+          ))}
+          <div className="reihe" style={{ gap: 8 }}>
+            {b.kriterien.length < 6 && <Plus text="Kriterium" onClick={() => setze({ ...b, kriterien: [...b.kriterien, ""] })} />}
+            <button type="button" className="knopf geist klein" onClick={() => setze({ ...b, kriterien: [...KRITERIEN_STANDARD] })}>
+              Standard (wie Matura)
+            </button>
+          </div>
+          {b.minWoerter > b.maxWoerter && b.maxWoerter > 0 && <span className="meldung fehler klein">„mindestens“ ist größer als „höchstens“.</span>}
+        </>
+      );
+    case "funktion": {
+      const fehler = b.terme.map((t) => (t.term.trim() ? funktionPruefen(t.term, b.regler) : null)).find(Boolean);
+      return (
+        <>
+          {titel}
+          <Textfeld kurz label="Arbeitsauftrag (optional): Was sollen die Schüler:innen beobachten?" wert={b.text} setze={(text) => setze({ ...b, text })} platzhalter="Verschiebe k: Was passiert mit der Geraden? Wann fällt sie?" />
+          <span className="hilfe">
+            Terme mit <code>x</code> und den Parametern der Schieberegler, z. B. <code>k*x+d</code>, <code>a*(x-b)^2+c</code>, <code>a*sin(b*x)</code>, <code>a*e^(b*x)</code>.
+          </span>
+          {b.terme.map((t, i) => (
+            <div key={i} className="reihe" style={{ gap: 6 }}>
+              <input className="eingabe mono" style={{ maxWidth: 70 }} value={t.name} aria-label={`Name Funktion ${i + 1}`} placeholder="f" onChange={(e) => setze({ ...b, terme: b.terme.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
+              <span className="mono">(x) =</span>
+              <input className="eingabe mono klein-eingabe" value={t.term} aria-label={`Term ${i + 1}`} placeholder="k*x+d" onChange={(e) => setze({ ...b, terme: b.terme.map((x, j) => (j === i ? { ...x, term: e.target.value } : x)) })} />
+              <button type="button" className="symbol-knopf" disabled={b.terme.length <= 1} onClick={() => setze({ ...b, terme: b.terme.filter((_, j) => j !== i) })} title="entfernen">
+                ✕
+              </button>
+            </div>
+          ))}
+          {b.terme.length < 3 && <Plus text="zweite Funktion (zum Vergleichen)" onClick={() => setze({ ...b, terme: [...b.terme, { term: "x^2", name: ["f", "g", "h"][b.terme.length] }] })} />}
+          {fehler && <span className="meldung fehler klein">{fehler}</span>}
+          <span className="hilfe">Schieberegler (Parameter, ein Buchstabe außer x):</span>
+          {b.regler.map((r, k) => {
+            const aendern = (neu: Partial<typeof r>) => setze({ ...b, regler: b.regler.map((x, m) => (m === k ? { ...x, ...neu } : x)) });
+            return (
+              <div key={k} className="reihe" style={{ gap: 6, alignItems: "flex-end", flexWrap: "wrap" }}>
+                <label className="feld schmal-feld">
+                  <span className="hilfe">Name</span>
+                  <input className="eingabe mono" value={r.name} maxLength={1} onChange={(e) => aendern({ name: e.target.value.toLowerCase() })} />
+                </label>
+                <Zahl label="von" wert={r.min} setze={(min) => aendern({ min })} />
+                <Zahl label="bis" wert={r.max} setze={(max) => aendern({ max })} />
+                <Zahl label="Schritt" wert={r.schritt} setze={(schritt) => aendern({ schritt })} />
+                <Zahl label="Start" wert={r.start} setze={(start) => aendern({ start })} />
+                <button type="button" className="symbol-knopf" onClick={() => setze({ ...b, regler: b.regler.filter((_, m) => m !== k) })} title="entfernen">
+                  ✕
+                </button>
+              </div>
+            );
+          })}
+          {b.regler.length < 4 && (
+            <Plus
+              text="Schieberegler"
+              onClick={() => setze({ ...b, regler: [...b.regler, { name: "abcdkmnpqrst".split("").find((c) => !b.regler.some((r) => r.name === c)) ?? "z", min: -5, max: 5, schritt: 0.5, start: 1 }] })}
+            />
+          )}
+          <span className="hilfe">Ausschnitt:</span>
+          <div className="reihe" style={{ gap: 6, flexWrap: "wrap" }}>
+            <Zahl label="x von" wert={b.xMin} setze={(xMin) => setze({ ...b, xMin })} />
+            <Zahl label="x bis" wert={b.xMax} setze={(xMax) => setze({ ...b, xMax })} />
+            <Zahl label="y von" wert={b.yMin} setze={(yMin) => setze({ ...b, yMin })} />
+            <Zahl label="y bis" wert={b.yMax} setze={(yMax) => setze({ ...b, yMax })} />
+          </div>
+          {(!(b.xMin < b.xMax) || !(b.yMin < b.yMax)) && <span className="meldung fehler klein">„von“ muss kleiner als „bis“ sein.</span>}
+        </>
+      );
+    }
     default:
       return null;
   }
