@@ -16,9 +16,12 @@ export type UebungsErgebnis = {
   deine: string;
   loesung: string;
   richtig: boolean;
+  /** wie viele Tipps aufgedeckt wurden */
+  tipps?: number;
 };
 
-export type UebungsKontextWert = { melden?: (e: UebungsErgebnis) => void; pruefung?: boolean; abgegeben?: boolean };
+/** quelle: "seite:45" / "set:12" – für Aktionen am Server (Foto der Rechnung, Schreibaufgabe); fehlt im Fehlerheft und in der Vorschau */
+export type UebungsKontextWert = { melden?: (e: UebungsErgebnis) => void; pruefung?: boolean; abgegeben?: boolean; quelle?: string | null };
 
 export const UebungsKontext = createContext<UebungsKontextWert>({});
 

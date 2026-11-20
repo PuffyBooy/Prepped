@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Md from "@/components/bloecke/Md";
+import { AntwortMitQuellen } from "@/components/Tutor";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { chatLesen } from "@/lib/chats";
@@ -38,7 +38,7 @@ export default async function ChatSeite({ params }: Props) {
         {c.nachrichten.map((n, i) => (
           <div key={i} className={`blase ${n.rolle}`}>
             {n.mitFoto && <span className="leise klein">📷 mit Foto (nicht gespeichert) · </span>}
-            {n.rolle === "assistant" ? <Md text={n.text} kiAntwort /> : n.text}
+            {n.rolle === "assistant" ? <AntwortMitQuellen text={n.text} letzte={false} laeuft={false} /> : n.text}
           </div>
         ))}
       </section>

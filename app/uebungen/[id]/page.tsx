@@ -30,7 +30,7 @@ export default async function SetSeite({ params }: Props) {
         </p>
       </header>
       <SetAnsicht
-        set={{ id: set.id, status: set.status, fehler: set.fehler, bloecke: set.bloecke, anzahl: set.anzahl }}
+        set={{ id: set.id, status: set.status, fehler: set.fehler, bloecke: set.bloecke, anzahl: set.anzahl, fokus: set.fokus }}
         versuche={versuche.map((v) => ({ id: v.id, richtig: v.richtig, gesamt: v.gesamt, note: v.note, wann: datumMitZeit(v.erstelltAm) }))}
       />
     </main>

@@ -40,6 +40,10 @@ export type KiEinstellungen = {
   kontextZeichen: number;
   /** Wie viele Nachrichten des Gesprächs mitgeschickt werden */
   verlauf: number;
+  /** Der Tutor darf anbieten, im Internet zu suchen (gesucht wird erst, wenn die Person zustimmt) */
+  websuche: boolean;
+  /** Nur auf diesen Seiten suchen (z. B. „de.wikipedia.org“), leer = überall */
+  websucheSeiten: string[];
 };
 
 export const KONTEXT_MIN = 20_000;
@@ -70,6 +74,8 @@ async function kiLaden() {
     modellTermine: c.modellTermine ?? "",
     kontextZeichen: typeof c.kontextZeichen === "number" ? Math.min(KONTEXT_MAX, Math.max(KONTEXT_MIN, c.kontextZeichen)) : 160_000,
     verlauf: typeof c.verlauf === "number" ? Math.min(VERLAUF_MAX, Math.max(VERLAUF_MIN, c.verlauf)) : 12,
+    websuche: c.websuche !== false,
+    websucheSeiten: Array.isArray(c.websucheSeiten) ? c.websucheSeiten.filter((x): x is string => typeof x === "string").slice(0, 30) : [],
   };
   kiCache = { zeit: Date.now(), e, key };
   return kiCache;

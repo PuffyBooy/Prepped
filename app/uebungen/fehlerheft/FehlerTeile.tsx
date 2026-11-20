@@ -1,10 +1,11 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
 import { UebungsKontext, type UebungsErgebnis } from "@/components/bloecke/uebung-kontext";
 import type { Block } from "@/lib/bloecke";
-import { fehlerGeuebtAktion, fehlerLoeschenAktion } from "../aktionen";
+import { fehlerGeuebtAktion, fehlerLoeschenAktion, fehlerSetAktion } from "../aktionen";
 
 /** Die offenen Fehler nochmal üben. Jede Aufgabe meldet sich; alles darin richtig → erledigt. */
 export function FehlerUeben({ eintraege }: { eintraege: { id: number; block: Block; titel: string }[] }) {
@@ -71,5 +72,41 @@ export function FehlerLoeschen({ id }: { id: number }) {
     <button type="button" className="knopf geist klein" style={{ justifySelf: "start" }} disabled={laeuft} onClick={() => starten(() => fehlerLoeschenAktion(id))}>
       Entfernen
     </button>
+  );
+}
+
+/** Knopf: Set aus den eigenen Fehlern bauen lassen (gezielt eine Fehlerart, oder Probe-Schularbeit für ein Fach) */
+export function FehlerSetKnopf({ art, faecher, text }: { art: string | null; faecher?: { slug: string; name: string }[]; text: string }) {
+  const router = useRouter();
+  const [laeuft, starten] = useTransition();
+  const [fach, setFach] = useState(faecher?.[0]?.slug ?? "");
+  const [meldung, setMeldung] = useState<string | null>(null);
+  return (
+    <div className="reihe" style={{ gap: 8 }}>
+      {faecher && faecher.length > 1 && (
+        <Auswahl className="eingabe schmal" value={fach} onChange={(e) => setFach(e.target.value)} aria-label="Fach">
+          {faecher.map((f) => (
+            <option key={f.slug} value={f.slug}>
+              {f.name}
+            </option>
+          ))}
+        </Auswahl>
+      )}
+      <button
+        type="button"
+        className={`knopf klein${art ? " geist" : ""}`}
+        disabled={laeuft}
+        onClick={() =>
+          starten(async () => {
+            const r = await fehlerSetAktion(art, art ? null : fach);
+            if (r.ok && r.id) router.push(`/uebungen/${r.id}`);
+            else setMeldung(r.text);
+          })
+        }
+      >
+        {laeuft ? "Wird angelegt …" : text}
+      </button>
+      {meldung && <span className="meldung fehler klein">{meldung}</span>}
+    </div>
   );
 }

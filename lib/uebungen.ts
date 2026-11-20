@@ -4,20 +4,20 @@ import "server-only";
  * Alle drei Tabellen gehören nur der Person selbst (Row-Level-Security, drizzle/0026_uebungen.sql).
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { bloeckeSchema, bloeckeZuText, einzelBlock, kiBloeckeUebernehmen, kiSeiteSchema, UEBUNGS_TYPEN, type Block, type BlockTyp } from "@/lib/bloecke";
+import { bloeckeSchema, bloeckeZuText, einzelBlock, kiBloeckeUebernehmen, kiSeiteLesen, UEBUNGS_TYPEN, type Block, type BlockTyp } from "@/lib/bloecke";
 import { db } from "@/lib/db";
 import { alsNutzer } from "@/lib/db/rls";
 import { fehlerheft, kiNutzung, uebungsset, uebungsVersuch } from "@/lib/db/schema";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { bereichLesen, themaLesen } from "@/lib/inhalte";
-import { BAUSTEINE_TEXT, kostenMikro } from "@/lib/ki-bau";
+import { BAUSTEINE_TEXT, kiSeiteFormat, kostenMikro } from "@/lib/ki-bau";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import type { AktuellerNutzer } from "@/lib/session";
 import { seiteLesen } from "@/lib/stoff";
 import { kiApiKey, themaMaterialLesen, tutorEinstellungenLesen } from "@/lib/tutor";
 import { inhaltOptionen } from "@/lib/zugang";
+import { FEHLERARTEN, fehlerartErkennen, istFehlerart, type Fehlerart } from "@/lib/fehlerarten";
 
 /** Was man sich bauen lassen kann (Reihenfolge = Anzeige im Formular) */
 export const SET_ARTEN: { typ: BlockTyp; name: string }[] = [
@@ -31,7 +31,8 @@ export const SET_ARTEN: { typ: BlockTyp; name: string }[] = [
   { typ: "erklaeren", name: "In eigenen Worten" },
   { typ: "vokabeln", name: "Vokabeln" },
   { typ: "lernkarten", name: "Lernkarten" },
-  { typ: "aufgaben", name: "Aufgaben mit Lösung" },
+  { typ: "aufgaben", name: "Aufgaben mit Lösung und Tipps" },
+  { typ: "schreiben", name: "Schreibaufgabe (KI korrigiert)" },
 ];
 export const SCHWIERIGKEITEN = { leicht: "leicht", mittel: "mittel", schwer: "schwer (wie bei der Schularbeit)", gemischt: "gemischt, von leicht nach schwer" } as const;
 export type Schwierigkeit = keyof typeof SCHWIERIGKEITEN;
@@ -119,19 +120,32 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
     if (!set) return;
     await db.update(uebungsset).set({ status: "laeuft", fehler: null, aktualisiertAm: new Date() }).where(eq(uebungsset.id, id));
     try {
-      const themen = await themenPruefen(ich, set.fach, set.themen);
-      if (!themen?.length) throw new NutzerFehler("Diese Themen gibt es für dich nicht mehr.");
+      const fokus = set.fokus;
+      const themen = (set.themen as string[]).length ? await themenPruefen(ich, set.fach, set.themen) : [];
+      if (!fokus && !themen?.length) throw new NutzerFehler("Diese Themen gibt es für dich nicht mehr.");
       let material = "";
-      for (const t of themen) {
+      // bei „aus meinen Fehlern“ bekommt der Stoff nur die Hälfte des Platzes, die Fehler den Rest
+      const stoffPlatz = fokus ? MAX_MATERIAL / 2 : MAX_MATERIAL;
+      for (const t of themen ?? []) {
         // themaMaterialLesen entschärft den Text der Bereiche schon selbst (lib/ki-sicher.ts)
         const teil = `<lernmaterial thema="${datenAttribut(t.titel)}">\n${await themaMaterialLesen(t)}\n</lernmaterial>\n\n`;
-        material += teil.slice(0, Math.max(0, MAX_MATERIAL - material.length));
-        if (material.length >= MAX_MATERIAL) break;
+        material += teil.slice(0, Math.max(0, stoffPlatz - material.length));
+        if (material.length >= stoffPlatz) break;
       }
-      if (material.replace(/<[^>]+>/g, "").trim().length < 50) throw new NutzerFehler("Zu diesen Themen gibt es noch zu wenig Lernstoff.");
-      const arten = (set.arten as string[]).filter((a): a is BlockTyp => SET_ARTEN.some((x) => x.typ === a));
+      if (fokus) {
+        const fehler = await fehlerFuerSet(ich.id, set.fach, fokus);
+        if (!fehler) throw new NutzerFehler("Im Fehlerheft ist dazu gerade nichts offen.");
+        material += `<meine_fehler>\n${fehler}\n</meine_fehler>\n`;
+      } else if (material.replace(/<[^>]+>/g, "").trim().length < 50) throw new NutzerFehler("Zu diesen Themen gibt es noch zu wenig Lernstoff.");
+      const arten = (set.arten as string[]).filter((a): a is BlockTyp => SET_ARTEN.some((x) => x.typ === a) || (Boolean(fokus) && a === "kasten"));
+      const art = fokus?.startsWith("fehlerart:") ? fokus.slice(10) : null;
       const auftrag = [
-        `Gewünschte Übungsarten: ${arten.join(", ")}.`,
+        fokus === "fehler"
+          ? "Erstelle eine Probe-Schularbeit, die gezielt die Fehler in <meine_fehler> trainiert: ähnliche, aber NEUE Aufgaben (andere Zahlen, andere Wörter, andere Sätze) – nicht dieselben abschreiben. Niveau wie bei einer echten Schularbeit, von leicht nach schwer, mit Überschriften „Aufgabe 1“, „Aufgabe 2“ … Nimm Übungsarten, die sich selbst auswerten."
+          : art && istFehlerart(art)
+            ? `Übe gezielt den typischen Fehler „${FEHLERARTEN[art].name}“ (Hinweis: ${FEHLERARTEN[art].tipp}). Beginne mit einem kurzen kasten (art „achtung“) zur Falle, dann kurze Aufgaben, bei denen genau dieser Fehler leicht passiert; in Erklärungen und Lösungen auf die Falle hinweisen. Die Beispiele in <meine_fehler> zeigen, wo es bisher passiert ist.`
+            : "",
+        `${fokus ? "Mögliche Übungsarten (nimm, was zum Fach und zu den Fehlern passt)" : "Gewünschte Übungsarten"}: ${arten.join(", ")}.`,
         `Schwierigkeit: ${SCHWIERIGKEITEN[set.schwierigkeit as Schwierigkeit] ?? "gemischt"}.`,
         `Anzahl: etwa ${mehr ? Math.min(20, set.anzahl) : set.anzahl} Aufgaben insgesamt.`,
         set.pruefungId ? `Das Set dient zur Vorbereitung auf die Prüfung „${datenAttribut(set.titel.split(":")[0])}“ – so üben, wie es dort drankommen kann.` : "",
@@ -147,7 +161,7 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
           max_tokens: 16_000,
           system: SYSTEM,
           messages: [{ role: "user", content: [{ type: "text", text: material }, { type: "text", text: auftrag }] }],
-          output_config: { effort: "low", format: zodOutputFormat(kiSeiteSchema) },
+          output_config: { effort: "low", format: kiSeiteFormat() },
         })
         .finalMessage();
       await db.insert(kiNutzung).values({
@@ -159,20 +173,20 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
         kostenMikro: kostenMikro(antwort.model, antwort.usage),
       });
       if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat das Set abgelehnt. Bitte andere Themen wählen.");
-      const g = kiSeiteSchema.safeParse(JSON.parse(antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("")));
+      const g = kiSeiteLesen(JSON.parse(antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("")));
       if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
       // nur gewünschte Arten (und Überschriften); kaputte Übungen fliegen in kiBloeckeUebernehmen raus
-      const erlaubt = new Set<string>([...arten, "ueberschrift"]);
+      const erlaubt = new Set<string>([...arten, "ueberschrift", ...(fokus ? ["kasten"] : [])]);
       const neu = kiBloeckeUebernehmen(
         g.data.bloecke.filter((b) => erlaubt.has(b.typ)),
         [],
       );
-      if (!neu.some((b) => UEBUNGS_TYPEN.includes(b.typ) || b.typ === "lernkarten" || b.typ === "aufgaben")) throw new NutzerFehler("Die KI hat keine brauchbaren Übungen geliefert. Bitte nochmal versuchen.");
+      if (!neu.some((b) => UEBUNGS_TYPEN.includes(b.typ) || b.typ === "lernkarten" || b.typ === "schreiben")) throw new NutzerFehler("Die KI hat keine brauchbaren Übungen geliefert. Bitte nochmal versuchen.");
       const bloecke = mehr ? [...set.bloecke, { id: `mehr-${Date.now().toString(36)}`, typ: "ueberschrift", text: "Mehr Aufgaben" } as Block, ...neu] : neu;
       const geprueft = bloeckeSchema.safeParse(bloecke);
       await db
         .update(uebungsset)
-        .set({ bloecke: geprueft.success ? geprueft.data : set.bloecke, status: "fertig", titel: mehr ? set.titel : (g.data.titel.trim() || set.titel).slice(0, 120), aktualisiertAm: new Date() })
+        .set({ bloecke: geprueft.success ? geprueft.data : set.bloecke, status: "fertig", titel: mehr || fokus ? set.titel : (g.data.titel.trim() || set.titel).slice(0, 120), aktualisiertAm: new Date() })
         .where(eq(uebungsset.id, id));
     } catch (err) {
       const text = err instanceof Anthropic.APIError ? fehlerText(err, "uebungsset", `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.`) : fehlerText(err, "uebungsset");
@@ -184,10 +198,10 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
 
 /* ------------------------------ Ergebnisse und Fehlerheft ------------------------------ */
 
-export type Meldung = { blockId: string; nr: number; frage: string; deine: string; loesung: string; richtig: boolean };
+export type Meldung = { blockId: string; nr: number; frage: string; deine: string; loesung: string; richtig: boolean; tipps?: number };
 
 /** Woher kommt eine Übung? Liefert die Bausteine nur, wenn die Person sie sehen darf. */
-async function quelleLesen(ich: AktuellerNutzer, quelle: string): Promise<{ bloecke: Block[]; themaId: string | null; titel: string } | null> {
+export async function quelleLesen(ich: AktuellerNutzer, quelle: string): Promise<{ bloecke: Block[]; themaId: string | null; titel: string } | null> {
   const m = /^(set|seite):(\d{1,10})$/.exec(quelle);
   if (!m) return null;
   const id = Number(m[2]);
@@ -218,23 +232,119 @@ export async function ergebnisseSpeichern(ich: AktuellerNutzer, quelle: string, 
     const einzeln = einzelBlock(b, m.nr);
     if (!einzeln) continue;
     const schluessel = einzeln.ganz ? `${quelle}:${b.id}` : `${quelle}:${b.id}:${m.nr}`;
-    if (m.richtig) {
+    const tipps = Math.min(3, Math.max(0, m.tipps ?? 0));
+    // richtig, aber nur mit viel Hilfe (2+ Tipps): kommt trotzdem ins Fehlerheft, damit man es nochmal allein schafft
+    const mitHilfe = m.richtig && tipps >= 2;
+    if (m.richtig && !mitHilfe) {
       // Richtig: offenen Eintrag abhaken – bei ganzen Blöcken (Lückentext …) nur, wenn alles darin stimmt
       if (!einzeln.ganz || liste.filter((x) => x.blockId === m.blockId).every((x) => x.richtig)) {
         await db.update(fehlerheft).set({ erledigt: true, aktualisiertAm: new Date() }).where(and(eq(fehlerheft.userId, ich.id), eq(fehlerheft.schluessel, schluessel)));
       }
       continue;
     }
+    const deine = (mitHilfe ? `${m.deine} (richtig, aber mit ${tipps} Tipps)` : m.deine).slice(0, 1000);
+    const fehlerart = mitHilfe ? null : fehlerartErkennen(b.typ, m.deine, m.loesung);
     await db
       .insert(fehlerheft)
-      .values({ userId: ich.id, schluessel, quelle, themaId: q.themaId, titel: q.titel.slice(0, 200), frage: m.frage.slice(0, 2000), deine: m.deine.slice(0, 1000), loesung: m.loesung.slice(0, 2000), block: einzeln.block })
+      .values({ userId: ich.id, schluessel, quelle, themaId: q.themaId, titel: q.titel.slice(0, 200), frage: m.frage.slice(0, 2000), deine, loesung: m.loesung.slice(0, 2000), block: einzeln.block, fehlerart, tipps })
       .onConflictDoUpdate({
         target: [fehlerheft.userId, fehlerheft.schluessel],
-        set: { deine: m.deine.slice(0, 1000), frage: m.frage.slice(0, 2000), loesung: m.loesung.slice(0, 2000), block: einzeln.block, erledigt: false, wieOft: sql`${fehlerheft.wieOft} + 1`, aktualisiertAm: new Date() },
+        set: { deine, frage: m.frage.slice(0, 2000), loesung: m.loesung.slice(0, 2000), block: einzeln.block, fehlerart, tipps, erledigt: false, wieOft: sql`${fehlerheft.wieOft} + 1`, aktualisiertAm: new Date() },
       });
     neu++;
   }
   return neu;
+}
+
+/**
+ * Einen Fehler direkt eintragen (Schreibaufgabe, Foto der Rechnung): die KI hat ihn gefunden.
+ * Nur für Schüler:innen; schluessel verhindert Doppelte.
+ */
+export async function fehlerEintragen(
+  ich: AktuellerNutzer,
+  e: { schluessel: string; quelle: string; themaId: string | null; titel: string; frage: string; deine: string; loesung: string; block: Block; fehlerart: Fehlerart | null },
+) {
+  if (ich.rolle !== "mitglied") return;
+  const werte = { frage: e.frage.slice(0, 2000), deine: e.deine.slice(0, 1000), loesung: e.loesung.slice(0, 2000), block: e.block, fehlerart: e.fehlerart };
+  await db
+    .insert(fehlerheft)
+    .values({ userId: ich.id, schluessel: e.schluessel.slice(0, 300), quelle: e.quelle, themaId: e.themaId, titel: e.titel.slice(0, 200), ...werte })
+    .onConflictDoUpdate({ target: [fehlerheft.userId, fehlerheft.schluessel], set: { ...werte, erledigt: false, wieOft: sql`${fehlerheft.wieOft} + 1`, aktualisiertAm: new Date() } });
+}
+
+/** Offene Fehler (der letzten 90 Tage) als Material für ein Set „aus meinen Fehlern“ */
+async function fehlerFuerSet(userId: string, fach: string, fokus: string) {
+  const art = fokus.startsWith("fehlerart:") ? fokus.slice(10) : null;
+  const zeilen = await db
+    .select({ frage: fehlerheft.frage, deine: fehlerheft.deine, loesung: fehlerheft.loesung, fehlerart: fehlerheft.fehlerart, themaId: fehlerheft.themaId })
+    .from(fehlerheft)
+    .where(
+      and(
+        eq(fehlerheft.userId, userId),
+        eq(fehlerheft.erledigt, false),
+        sql`${fehlerheft.aktualisiertAm} > now() - interval '90 days'`,
+        art ? eq(fehlerheft.fehlerart, art) : sql`split_part(coalesce(${fehlerheft.themaId}, ''), '/', 1) = ${fach}`,
+      ),
+    )
+    .orderBy(desc(fehlerheft.wieOft), desc(fehlerheft.aktualisiertAm))
+    .limit(40);
+  return zeilen
+    .map((z) => `<fehler${z.fehlerart && istFehlerart(z.fehlerart) ? ` art="${FEHLERARTEN[z.fehlerart].name}"` : ""}>\nAufgabe: ${datenText(z.frage.slice(0, 600))}\nMeine Antwort: ${datenText(z.deine.slice(0, 300))}\nRichtig: ${datenText(z.loesung.slice(0, 400))}\n</fehler>`)
+    .join("\n")
+    .slice(0, MAX_MATERIAL / 2);
+}
+
+/**
+ * Set „aus meinen Fehlern“: fokus "fehler" = Probe-Schularbeit für ein Fach, "fehlerart:<art>" = gezielt üben.
+ * Themen kommen aus den Fehlern (nur solche, die die Person sehen darf). Gibt die Set-id zurück.
+ */
+export async function fehlerSetAnlegen(ich: AktuellerNutzer, d: { fach: string | null; art: Fehlerart | null }) {
+  const offene = await db
+    .select({ themaId: fehlerheft.themaId, fehlerart: fehlerheft.fehlerart })
+    .from(fehlerheft)
+    .where(and(eq(fehlerheft.userId, ich.id), eq(fehlerheft.erledigt, false), sql`${fehlerheft.aktualisiertAm} > now() - interval '90 days'`));
+  const passend = offene.filter((z) => (d.art ? z.fehlerart === d.art : (z.themaId ?? "").split("/")[0] === d.fach));
+  if (!passend.length) throw new NutzerFehler("Im Fehlerheft ist dazu gerade nichts offen.");
+  // Fach: angegeben oder das häufigste bei dieser Fehlerart
+  const zaehler = new Map<string, number>();
+  for (const z of passend) if (z.themaId) zaehler.set(z.themaId.split("/")[0], (zaehler.get(z.themaId.split("/")[0]) ?? 0) + 1);
+  const fach = d.fach ?? [...zaehler.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+  const optionen = await inhaltOptionen(ich);
+  const themen: string[] = [];
+  for (const id of new Set(passend.map((z) => z.themaId).filter((x): x is string => Boolean(x) && x!.split("/")[0] === fach))) {
+    const [f, slug] = id.split("/");
+    if (themen.length < 6 && (await themaLesen(f, slug, optionen))) themen.push(id);
+  }
+  const probe = !d.art;
+  const titel = probe ? "Probe-Schularbeit aus meinen Fehlern" : `Gezielt üben: ${FEHLERARTEN[d.art!].name}`;
+  const [neu] = await db
+    .insert(uebungsset)
+    .values({
+      userId: ich.id,
+      titel,
+      fach,
+      themen,
+      arten: ["quiz", "richtigfalsch", "lueckentext", "zuordnen", "rechnen", "fehlersuche", "vokabeln"],
+      schwierigkeit: probe ? "schwer" : "gemischt",
+      anzahl: probe ? 15 : 12,
+      fokus: probe ? "fehler" : `fehlerart:${d.art}`,
+      status: "wartet",
+    })
+    .returning({ id: uebungsset.id });
+  return neu.id;
+}
+
+/** Die häufigsten Fehlerarten der letzten 60 Tage (offene zählen doppelt), z. B. für „Deine typischen Fehler“ */
+export async function typischeFehler(userId: string) {
+  const zeilen = await db
+    .select({ art: fehlerheft.fehlerart, offen: sql<number>`count(*) filter (where not ${fehlerheft.erledigt})::int`, gesamt: sql<number>`sum(${fehlerheft.wieOft})::int`, faecher: sql<string[]>`array_agg(distinct split_part(coalesce(${fehlerheft.themaId}, ''), '/', 1))` })
+    .from(fehlerheft)
+    .where(and(eq(fehlerheft.userId, userId), sql`${fehlerheft.fehlerart} is not null`, sql`${fehlerheft.aktualisiertAm} > now() - interval '60 days'`))
+    .groupBy(fehlerheft.fehlerart);
+  return zeilen
+    .filter((z): z is typeof z & { art: Fehlerart } => istFehlerart(z.art))
+    .map((z) => ({ art: z.art, offen: z.offen, gesamt: z.gesamt, faecher: (z.faecher ?? []).filter(Boolean) }))
+    .sort((a, b) => b.offen * 2 + b.gesamt - (a.offen * 2 + a.gesamt));
 }
 
 export async function fehlerheftLesen(userId: string, erledigt = false) {

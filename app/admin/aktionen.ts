@@ -597,6 +597,13 @@ const kiSchema = z.object({
   modellTermine: z.string().trim().regex(/^[a-z0-9.\-]*$/, "Bitte ein gültiges Modell wählen.").max(80),
   kontextZeichen: z.coerce.number().int().min(KONTEXT_MIN).max(KONTEXT_MAX),
   verlauf: z.coerce.number().int().min(VERLAUF_MIN, `Verlauf: ${VERLAUF_MIN} bis ${VERLAUF_MAX} Nachrichten.`).max(VERLAUF_MAX, `Verlauf: ${VERLAUF_MIN} bis ${VERLAUF_MAX} Nachrichten.`),
+  websuche: z.boolean(),
+  // Domains, eine pro Zeile oder mit Komma getrennt: nur Hostnamen (ohne https://, ohne Pfad)
+  websucheSeiten: z
+    .string()
+    .max(2000)
+    .transform((s) => [...new Set(s.split(/[\s,;]+/).map((x) => x.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "")).filter(Boolean))])
+    .refine((l) => l.length <= 30 && l.every((d) => /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(d)), "Websuche: bitte nur Adressen wie de.wikipedia.org (höchstens 30)."),
 });
 
 /** KI-Zugang und Tutor-Modell (API-Key verschlüsselt in der Datenbank; leeres Feld = bleibt). */
@@ -615,6 +622,8 @@ export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData):
     modellTermine: formular.get("modellTermine") ?? "",
     kontextZeichen: formular.get("kontextZeichen") ?? 160000,
     verlauf: formular.get("verlauf") ?? 12,
+    websuche: formular.get("websuche") === "ja",
+    websucheSeiten: String(formular.get("websucheSeiten") ?? ""),
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const key = String(formular.get("apiKey") ?? "").trim();

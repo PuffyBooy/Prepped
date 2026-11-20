@@ -4,9 +4,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Md from "@/components/bloecke/Md";
 import { nutzerPflicht } from "@/lib/session";
-import { fehlerheftLesen } from "@/lib/uebungen";
+import { fehlerheftLesen, typischeFehler } from "@/lib/uebungen";
+import { FEHLERARTEN, istFehlerart } from "@/lib/fehlerarten";
+import { fachNamen } from "@/lib/inhalte";
 import { datumMitZeit } from "@/lib/zeit";
-import { FehlerLoeschen, FehlerUeben } from "./FehlerTeile";
+import { FehlerLoeschen, FehlerSetKnopf, FehlerUeben } from "./FehlerTeile";
 
 export const metadata: Metadata = { title: "Fehlerheft" };
 
@@ -20,7 +22,9 @@ export default async function FehlerheftSeite() {
       </main>
     );
   }
-  const [offen, erledigt] = await Promise.all([fehlerheftLesen(ich.id), fehlerheftLesen(ich.id, true)]);
+  const [offen, erledigt, typisch, namen] = await Promise.all([fehlerheftLesen(ich.id), fehlerheftLesen(ich.id, true), typischeFehler(ich.id), fachNamen()]);
+  // Fächer mit offenen Fehlern (für die Probe-Schularbeit)
+  const faecher = [...new Set(offen.map((f) => (f.themaId ?? "").split("/")[0]).filter(Boolean))].map((slug) => ({ slug, name: namen.get(slug) ?? slug }));
   const gruppen = new Map<string, typeof offen>();
   for (const f of offen) gruppen.set(f.titel || "Sonstiges", [...(gruppen.get(f.titel || "Sonstiges") ?? []), f]);
   const ueben = offen.filter((f) => f.block).slice(0, 40);
@@ -40,6 +44,37 @@ export default async function FehlerheftSeite() {
       ) : (
         <>
           <FehlerUeben eintraege={ueben.map((f) => ({ id: f.id, block: f.block!, titel: f.titel }))} />
+          {typisch.length > 0 && (
+            <section className="panel fehler-typisch" id="typisch">
+              <h2 style={{ fontSize: 20 }}>Deine typischen Fehler</h2>
+              <p className="leise klein" style={{ margin: 0 }}>
+                Aus den letzten 60 Tagen. Prepped erkennt sie an deinen Antworten (z. B. nur das Vorzeichen falsch, nur der Akzent fehlt).
+              </p>
+              <ul className="fehler-typisch-liste">
+                {typisch.slice(0, 3).map((t) => (
+                  <li key={t.art}>
+                    <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
+                      <b>{FEHLERARTEN[t.art].name}</b>
+                      <span className="abzeichen warn">
+                        {t.gesamt}×{t.offen ? ` · ${t.offen} offen` : ""}
+                      </span>
+                    </div>
+                    <span className="klein">💡 {FEHLERARTEN[t.art].tipp}</span>
+                    {t.offen > 0 && <FehlerSetKnopf art={t.art} text={`Gezielt üben: ${FEHLERARTEN[t.art].name}`} />}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {faecher.length > 0 && (
+            <section className="panel stapel" id="probe">
+              <h2 style={{ fontSize: 20 }}>Probe-Schularbeit aus deinen Fehlern</h2>
+              <p className="leise klein" style={{ margin: 0 }}>
+                Die KI baut eine Schularbeit mit neuen Aufgaben, die genau deine Fehler trainieren. Am besten im Prüfungsmodus mit Uhr machen.
+              </p>
+              <FehlerSetKnopf art={null} faecher={faecher} text="Probe-Schularbeit bauen" />
+            </section>
+          )}
           {[...gruppen.entries()].map(([titel, liste]) => (
             <section key={titel} className="stapel" style={{ gap: 10 }}>
               <h2 style={{ fontSize: 20 }}>{titel}</h2>
@@ -49,6 +84,8 @@ export default async function FehlerheftSeite() {
                     <div className="wunsch-kopf">
                       <span className="leise klein mono">{datumMitZeit(f.aktualisiertAm)}</span>
                       {f.wieOft > 1 && <span className="abzeichen warn">{f.wieOft}× falsch</span>}
+                      {f.fehlerart && istFehlerart(f.fehlerart) && <span className="abzeichen grau">{FEHLERARTEN[f.fehlerart].name}</span>}
+                      {f.tipps > 0 && <span className="abzeichen gold">💡 {f.tipps} Tipp{f.tipps === 1 ? "" : "s"}</span>}
                     </div>
                     <Md text={f.frage} />
                     <div className="fehler-vergleich klein">

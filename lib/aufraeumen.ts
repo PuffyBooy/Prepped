@@ -1,7 +1,7 @@
 import "server-only";
 import { lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { besuch, demoWelt, einladung, kalenderToken, kiAuftrag, kiNutzung, loginFehlversuch, mailAusgang, schulAnfrage, seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
+import { besuch, demoWelt, einladung, kalenderToken, kiAuftrag, kiNutzung, loginFehlversuch, mailAusgang, schreibversuch, schulAnfrage, seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
 import { istVerschluesselt, verschluesseln } from "@/lib/geheim";
 import { ANFRAGE_AUFBEWAHRUNG_MONATE } from "@/lib/anfragen";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
@@ -23,7 +23,7 @@ import { monatsberichtWennFaellig } from "@/lib/monatsbericht";
  * - Schul-Anfragen von der Startseite nach 12 Monaten
  * - Einladungen (mit der E-Mail-Adresse der eingeladenen Person) 30 Tage nach Ablauf
  * - verschickte Mails nach 30 Tagen, Protokoll nach 1 Jahr
- * - KI-Aufträge (Seitenbau) nach 30 Tagen, KI-Kosten pro Person nach 13 Monaten
+ * - KI-Aufträge (Seitenbau) nach 30 Tagen, KI-Kosten pro Person nach 13 Monaten, Texte aus Schreibaufgaben nach 12 Monaten
  * Läuft höchstens einmal pro Stunde, ausgelöst von normalen Seitenaufrufen.
  */
 export const STATISTIK_TAGE = 30;
@@ -81,6 +81,7 @@ async function datenAufraeumenIntern() {
   await db.delete(kiAuftrag).where(lt(kiAuftrag.erstelltAm, sql`now() - interval '30 days'`));
   await db.delete(kiNutzung).where(lt(kiNutzung.erstelltAm, sql`now() - interval '13 months'`));
   await db.delete(besuch).where(lt(besuch.erstelltAm, sql`now() - interval '14 months'`));
+  await db.delete(schreibversuch).where(lt(schreibversuch.erstelltAm, sql`now() - interval '12 months'`));
   await protokollAufraeumen();
   await erinnerungenAufraeumen();
   await backupDownloadAufraeumen();

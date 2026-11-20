@@ -18,6 +18,8 @@ type Props = {
     modellTermine: string;
     kontextZeichen: number;
     verlauf: number;
+    websuche: boolean;
+    websucheSeiten: string[];
   };
   modelle: { id: string; name: string; hilfe: string }[];
 };
@@ -114,6 +116,21 @@ export default function KiFormular({ werte, modelle }: Props) {
           <input className="eingabe mono" id="k-verlauf" name="verlauf" type="number" min={2} max={40} defaultValue={werte.verlauf} />
           <span className="hilfe">So viele frühere Nachrichten sieht der Tutor mit. Mehr = er erinnert sich länger.</span>
         </div>
+      </div>
+      <label className="haken">
+        <input type="checkbox" name="websuche" value="ja" defaultChecked={werte.websuche} />
+        <span>
+          Tutor darf anbieten, im Internet zu suchen
+          <Info>
+            Steht zu einer Frage nichts im Lernstoff, fragt der Tutor: „Soll ich im Internet nachsehen?“ Gesucht wird erst, wenn die Person auf „🔎 Im
+            Internet suchen“ tippt. Die Antwort zeigt die Quellen. Kostet zusätzlich etwa 1 Cent pro Suche und zählt als Tutor-Frage.
+          </Info>
+        </span>
+      </label>
+      <div className="feld">
+        <label htmlFor="k-websuche-seiten">Nur auf diesen Seiten suchen (optional)</label>
+        <textarea className="eingabe mono" id="k-websuche-seiten" name="websucheSeiten" rows={2} defaultValue={werte.websucheSeiten.join("\n")} placeholder={"de.wikipedia.org\nwww.statistik.at"} />
+        <span className="hilfe">Eine Adresse pro Zeile. Leer = der Tutor darf überall suchen.</span>
       </div>
       <h3>Seitenbau mit KI (Lehrkräfte)</h3>
       <p className="leise klein">

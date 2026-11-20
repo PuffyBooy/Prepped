@@ -10,6 +10,7 @@ import { antwortNormal, antwortStimmt, gemischt, lueckenTeilen, zufallsGenerator
 import { auswerten as formelAuswerten, eingabeLesen, einsetzen, stimmt, zahlText, zufallsWerte } from "@/lib/rechnen";
 import { antwortBewerten } from "@/app/uebungen/bewerten";
 import Md from "./Md";
+import { FotoPruefen, RechnenAnpassen, Tipps } from "./Lernhilfen";
 import { useBeiAbgabe, useUebung } from "./uebung-kontext";
 
 type B<T extends Block["typ"]> = Extract<Block, { typ: T }>;
@@ -327,6 +328,9 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
   const [runde, setRunde] = useState(0);
   const [eingaben, setEingaben] = useState<Record<number, string>>({});
   const [geprueft, setGeprueft] = useState(false);
+  const [tipps, setTipps] = useState<Record<number, number>>({});
+  // „Anpassen“: eine Aufgabe nach der anderen, die Zahlen werden schwerer oder leichter
+  const [anpassen, setAnpassen] = useState(false);
   const zeigen = geprueft && (!pruefung || abgegeben);
   // gleiche Zahlen am Server und im Browser (Startwert), neue Zahlen mit „Neue Zahlen“
   const aufgaben = b.aufgaben.map((a, i) => {
@@ -353,11 +357,20 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
         deine: eingaben[i] ?? "",
         loesung: ergebnis === null ? "?" : `${zahlText(ergebnis, a.stellen)}${a.einheit ? ` ${a.einheit}` : ""}`,
         richtig: ok(i),
+        tipps: tipps[i] ?? 0,
       }),
     );
   };
   useBeiAbgabe(pruefen, geprueft);
   const richtig = aufgaben.filter((_, i) => ok(i)).length;
+  if (anpassen && !pruefung && b.aufgaben.length) {
+    return (
+      <section className="bk-uebung bk-rechnen">
+        <h3>{b.titel || "Rechnen"} · Anpassen</h3>
+        <RechnenAnpassen b={b} beenden={() => setAnpassen(false)} />
+      </section>
+    );
+  }
   return (
     <Rahmen
       klasse="bk-rechnen"
@@ -369,6 +382,7 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
       nochmal={() => {
         setEingaben({});
         setGeprueft(false);
+        setTipps({});
         setRunde((r) => r + 1);
       }}
     >
@@ -389,6 +403,8 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
               {a.einheit && <span>{a.einheit}</span>}
               {a.stellen > 0 && <span className="leise klein">auf {a.stellen} Nachkommastelle{a.stellen === 1 ? "" : "n"}</span>}
             </div>
+            {!pruefung && !geprueft && <Tipps tipps={a.tipps ?? []} anzahl={tipps[i] ?? 0} setAnzahl={(n) => setTipps((x) => ({ ...x, [i]: n }))} ersetzen={(t) => einsetzen(t, werte, a.stellen)} />}
+            {!pruefung && <FotoPruefen blockId={b.id} nr={i} werte={werte} />}
             {zeigen && (
               <div className="bk-erklaerung">
                 {!ok(i) && ergebnis !== null && (
@@ -403,9 +419,14 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
         ))}
       </ol>
       {!pruefung && !geprueft && (
-        <button type="button" className="knopf geist klein" style={{ justifySelf: "start" }} onClick={() => setRunde((r) => r + 1)}>
-          Neue Zahlen
-        </button>
+        <div className="reihe" style={{ gap: 8 }}>
+          <button type="button" className="knopf geist klein" onClick={() => setRunde((r) => r + 1)}>
+            Neue Zahlen
+          </button>
+          <button type="button" className="knopf geist klein" onClick={() => setAnpassen(true)} title="Eine Aufgabe nach der anderen – läuft es gut, werden die Zahlen schwerer, hakt es, leichter.">
+            🎯 Anpassen
+          </button>
+        </div>
       )}
     </Rahmen>
   );

@@ -1658,3 +1658,43 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .beispiel-kachel.bonus.erledigt .kaestchen { border-color: var(--gold); background: var(--gold); color: var(--paper); }
 .bonus-zeile { display: grid; grid-template-columns: minmax(120px, 180px) 1fr; gap: 8px; align-items: start; }
 @media (max-width: 560px) { .bonus-zeile { grid-template-columns: 1fr; } }
+
+/* ---------- Lernhilfen: Tipps, Foto der Rechnung, Anpassen, Schreibaufgabe, Funktionsgraph ---------- */
+.bk-tipps { display: grid; gap: 6px; justify-items: start; margin-top: 6px; }
+.bk-tipp { padding: 8px 12px; border-radius: 10px; background: var(--gold-soft); border-left: 3px solid var(--gold); font-size: 15px; }
+.bk-foto { display: grid; gap: 6px; justify-items: start; margin-top: 6px; }
+.bk-foto-ergebnis { border-left: 3px solid var(--warn); justify-self: stretch; }
+.bk-foto-ergebnis.richtig { border-left-color: var(--good); }
+.bk-selbst { margin-top: 6px; }
+.bk-anpassen { padding: 4px 0; }
+.bk-stufe { display: inline-flex; gap: 4px; align-items: center; font-weight: 600; font-size: 14px; }
+.bk-stufe-punkt { color: var(--line); font-size: 18px; line-height: 1; transition: color 0.2s; }
+.bk-stufe-punkt.an { color: var(--accent); }
+.bk-schreiben textarea { min-height: 180px; }
+.bk-woerter-warn { color: var(--warn); font-weight: 600; }
+.bk-korrektur { padding: 14px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); }
+.bk-kriterien { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.bk-kriterien li { display: grid; gap: 4px; }
+.bk-balken { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bk-balken span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.bk-fehlerliste { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; }
+.bk-falsch { text-decoration: line-through; text-decoration-color: var(--warn); color: var(--warn); }
+.bk-richtig { color: var(--good); font-weight: 600; }
+.bk-fehlerliste .abzeichen { margin-left: 6px; }
+.bk-graph { width: 100%; height: auto; display: block; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); touch-action: pan-y; }
+.bk-gitter { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.bk-achse { stroke: var(--muted); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.bk-zahl-text { fill: var(--muted); font-size: 10px; font-family: var(--f-mono); }
+.bk-terme { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.bk-terme li { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.bk-farbpunkt { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.bk-regler { display: grid; gap: 8px; }
+.bk-regler-zeile { display: grid; grid-template-columns: minmax(90px, 120px) 1fr; gap: 10px; align-items: center; }
+.bk-regler-zeile input[type="range"] { width: 100%; accent-color: var(--accent); }
+.fehler-typisch { display: grid; gap: 10px; }
+.fehler-typisch-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fehler-typisch-liste li { display: grid; gap: 4px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
+.tutor-websuche { display: grid; gap: 6px; justify-items: start; margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line); background: var(--paper); }
+.tutor-quellen { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); display: grid; gap: 4px; }
+.tutor-quellen ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 14px; }
+.tutor-quellen a { overflow-wrap: anywhere; }
