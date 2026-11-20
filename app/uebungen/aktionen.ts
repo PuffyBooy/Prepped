@@ -11,8 +11,9 @@ import { fehlerText } from "@/lib/fehler";
 import { budgetStand } from "@/lib/ki-bau";
 import { pruefungLesen } from "@/lib/pruefungen";
 import { demoSperre, nutzerPflicht } from "@/lib/session";
-import { ANZAHLEN, ergebnisseSpeichern, fehlerGeuebt, fehlerSetAnlegen, noteAus, SCHWIERIGKEITEN, SET_ARTEN, setAnlegen, setBauen, setLesen, type Schwierigkeit } from "@/lib/uebungen";
+import { ANZAHLEN, ergebnisseSpeichern, fehlerGeuebt, fehlerSetAnlegen, maturaSetAnlegen, noteAus, SCHWIERIGKEITEN, SET_ARTEN, setAnlegen, setBauen, setLesen, type Schwierigkeit } from "@/lib/uebungen";
 import { istFehlerart } from "@/lib/fehlerarten";
+import { maturaFach } from "@/lib/matura";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { inhaltOptionen } from "@/lib/zugang";
 import type { BlockTyp } from "@/lib/bloecke";
@@ -76,6 +77,34 @@ export async function fehlerSetAktion(art: string | null, fach: string | null): 
     after(() => setBauen(ich, id));
     revalidatePath("/uebungen");
     return { ok: true, text: "Die KI baut dein Set aus deinen Fehlern …", id };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "uebungsset") };
+  }
+}
+
+/** Matura-Training: Set im Format der Matura (Fach, Teil, optional Bereich/Niveau/Thema) */
+export async function maturaSetAktion(fach: string, teil: string, bereich: string, niveau: string, thema: string): Promise<Ergebnis> {
+  fach = pruefeText(fach, "fach", 40);
+  teil = pruefeText(teil, "teil", 40);
+  bereich = pruefeText(bereich, "bereich", 20);
+  niveau = pruefeText(niveau, "niveau", 4);
+  thema = pruefeText(thema, "thema", 120).trim();
+  const ich = await nutzerPflicht();
+  const demo = demoSperre(ich);
+  if (demo) return { ok: false, text: demo };
+  const f = maturaFach(fach);
+  if (!f || !f.teile.some((t) => t.id === teil)) return { ok: false, text: "Bitte Fach und Teil wählen." };
+  if (bereich && !f.bereiche?.some((b) => b.id === bereich)) return { ok: false, text: "Diesen Bereich gibt es nicht." };
+  if (niveau && !f.niveaus?.includes(niveau)) return { ok: false, text: "Dieses Niveau gibt es nicht." };
+  const budget = await budgetStand(ich);
+  if (!budget.aktiv) return { ok: false, text: budget.grund };
+  const warten = bremse("uebungsset", ich.id);
+  if (warten) return { ok: false, text: warteText(warten) };
+  try {
+    const id = await maturaSetAnlegen(ich, { fach, teil, bereich: bereich || undefined, niveau: niveau || undefined, thema: thema || undefined });
+    after(() => setBauen(ich, id));
+    revalidatePath("/uebungen");
+    return { ok: true, text: "Die KI baut dein Matura-Training …", id };
   } catch (e) {
     return { ok: false, text: fehlerText(e, "uebungsset") };
   }

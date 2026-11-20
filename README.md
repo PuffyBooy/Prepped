@@ -522,6 +522,23 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   Mathe: Vorzeichen, Komma, Runden, Kehrwert, halb/doppelt. Sprachen: Akzente, Artikel, Endungen, Tippfehler,
   Verwechslung. Bei Foto und Schreibaufgabe sagt die KI die Art. Das Fehlerheft zeigt die häufigsten Arten mit einem
   Tipp und „Gezielt üben“, das ein Set nur zu dieser Fehlerart baut.
+- **Matura-Training** (`/uebungen/matura`, `lib/matura.ts`): Schüler:innen wählen Fach und Teil.
+  - Mathematik AHS: Teil 1 nach Inhaltsbereich (AG, FA, AN, WS) oder Teil 2.
+  - Angewandte Mathematik (BHS): Teil A oder B.
+  - Deutsch: Schreibaufgaben oder Textsorten-Wissen.
+  - Englisch, Spanisch, Französisch, Italienisch mit Niveau A2–B2: Lesen, Sprachverwendung, Schreiben.
+  - Latein, sowie die mündliche Matura für jedes Fach mit freiem Themenbereich.
+
+  Die KI baut ein Set im Matura-Format (`uebungsset.fokus = "matura:…"`). Sie bildet die Formate nach, z. B. 1 aus 6
+  als Quiz, 2 aus 5 als Richtig/Falsch, Kontextaufgaben mit Teilaufgaben und Schreibaufgaben mit Matura-Kriterien.
+  Sie schreibt keine echten Aufgaben ab. Für den Prüfungsmodus wird eine Zeit vorgeschlagen, und es gibt einen Link
+  zu matura.gv.at.
+- **Echte Matura-Aufgaben einbauen:** Lehrkräfte laden die offiziellen PDFs (Aufgaben und Lösungen) als Material hoch und
+  wählen beim Seitenbau die Vorlage „Offizielle Matura-Aufgaben übernehmen“. Die KI übernimmt die Aufgaben
+  originalgetreu als interaktive Bausteine mit der offiziellen Lösung und vermerkt Termin und Quelle. Die zweite
+  Vorlage „Matura-Training (neue Aufgaben)“ baut neue Aufgaben im Matura-Format zum eigenen Stoff. Prepped liefert
+  selbst keine offiziellen Aufgaben mit. Bei Sprachen und Deutsch stammen Lesetexte oft von Dritten (Zeitungen,
+  Bücher) und haben eigene Rechte.
 - **Probe-Schularbeit aus den eigenen Fehlern:** Im Fehlerheft das Fach wählen. Die KI baut aus den offenen Fehlern und
   dem Stoff neue, ähnliche Aufgaben (Spalte `uebungsset.fokus`), am besten im Prüfungsmodus.
 - **Budget:** *Admin → KI → Monatsbudget pro Schüler:in* (Standard 1 $, 0 = aus) gilt für Übungssets und Podcasts.

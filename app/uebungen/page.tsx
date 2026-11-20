@@ -41,6 +41,13 @@ export default async function UebungenSeite() {
           <b>Neues Übungsset</b>
           <span>Thema wählen, Übungsarten, Schwierigkeit – die KI baut dir Aufgaben.</span>
         </Link>
+        <Link href="/uebungen/matura" className="uebung-kachel">
+          <span className="uebung-kachel-symbol" aria-hidden>
+            🎓
+          </span>
+          <b>Matura-Training</b>
+          <span>Aufgaben wie bei der Matura – Mathe, Sprachen, Deutsch, Latein, mündlich.</span>
+        </Link>
         <Link href="/uebungen/fehlerheft" className="uebung-kachel">
           <span className="uebung-kachel-symbol" aria-hidden>
             ✎
