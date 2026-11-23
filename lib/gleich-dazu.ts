@@ -13,9 +13,11 @@ export async function gleichDazuAusfuehren(d: Record<string, unknown>, ich: Aktu
   const id = Number(d.id);
   const themaId = String(d.themaId ?? "");
   const weitere = (Array.isArray(d.weitere) ? d.weitere : []).filter((x): x is number => typeof x === "number");
-  await auftragAusfuehren(id, ich, k);
+  // Lernkarten/Übungen aus demselben Material: Material eine Stunde zwischenspeichern, die Folgeaufträge lesen es billig
+  const zwischenspeichern = weitere.length > 0;
+  await auftragAusfuehren(id, ich, k, { zwischenspeichern });
   for (const w of weitere) {
-    if ((await budgetStand(ich)).aktiv) await auftragAusfuehren(w, ich);
+    if ((await budgetStand(ich)).aktiv) await auftragAusfuehren(w, ich, undefined, { zwischenspeichern });
     else await auftragStatus(w, "verworfen");
   }
   // Hörfassung der neuen Seite (die Seite gibt es erst jetzt)

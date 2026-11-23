@@ -28,7 +28,7 @@ export const JOB_ARBEIT: Record<JobArt, (d: Record<string, unknown>, k: JobKonte
   },
   mitschrift_text: async (d, k) => {
     const { mitschriftAbschreiben } = await import("@/lib/mitschrift-text");
-    await mitschriftAbschreiben(zahl(d.id), nutzer(d.ich), k);
+    await mitschriftAbschreiben(zahl(d.id), nutzer(d.ich), k, d);
   },
   transkript: async (d, k) => {
     const { transkribieren } = await import("@/lib/transkript");

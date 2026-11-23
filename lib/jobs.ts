@@ -179,6 +179,21 @@ async function ausfuehren(j: JobZeile) {
     await (typeof ich?.id === "string" && typeof ich.rolle === "string" ? alsNutzer({ id: ich.id, rolle: ich.rolle }, lauf) : alsSystem(lauf));
     await db.update(job).set({ status: "fertig", fertigAm: new Date(), gesperrtBis: null, fehler: "" }).where(eq(job.id, j.id));
   } catch (err) {
+    // Arbeit wartet auf etwas Externes (z. B. KI-Stapel, lib/ki-stapel.ts): später wieder nachsehen, ohne einen Versuch zu verbrauchen
+    if (err instanceof SpaeterNachsehen) {
+      await db
+        .update(job)
+        .set({
+          status: "wartet",
+          versuche: sql`greatest(${job.versuche} - 1, 0)`,
+          faelligAm: new Date(Date.now() + err.ms),
+          gesperrtBis: null,
+          fehler: err.message.slice(0, 500),
+          daten: { ...((j.daten ?? {}) as Record<string, unknown>), ...err.datenNeu },
+        })
+        .where(eq(job.id, j.id));
+      return;
+    }
     const text = err instanceof Error ? err.message : String(err);
     const nochmal = !(err instanceof NutzerFehler) && !k.letzterVersuch && istVoruebergehend(err);
     if (nochmal) {
@@ -230,6 +245,21 @@ export class VoruebergehenderFehler extends Error {
   constructor(text: string) {
     super(text);
     this.name = "VoruebergehenderFehler";
+  }
+}
+
+/**
+ * Wirft eine Arbeit, die auf etwas Externes wartet (z. B. die KI arbeitet einen Stapel ab): Der Job kommt nach `ms` wieder
+ * dran, ohne dass es als Fehlversuch zählt. `datenNeu` wird in die Daten des Jobs übernommen (z. B. die Nummer des Stapels).
+ */
+export class SpaeterNachsehen extends Error {
+  constructor(
+    text: string,
+    public ms: number,
+    public datenNeu: Record<string, unknown> = {},
+  ) {
+    super(text);
+    this.name = "SpaeterNachsehen";
   }
 }
 

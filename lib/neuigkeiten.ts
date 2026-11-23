@@ -8,6 +8,7 @@ const ALLE = ["mitglied", "lehrkraft", "admin"] as Neuigkeit["fuer"];
 const LEHRKRAEFTE = ["lehrkraft", "admin"] as Neuigkeit["fuer"];
 
 export const NEUIGKEITEN: Neuigkeit[] = [
+  { id: "ki-guenstiger", datum: "2026-11-23", titel: "KI günstiger, Prüflauf", text: "Mitschriften schreibt die KI jetzt zum halben Preis ab (dauert dafür ein paar Minuten), gleiches Material wird zwischengespeichert. Neu: ein Prüflauf, der nach einem Modellwechsel zeigt, ob alles noch passt.", link: { href: "/admin/ki#prueflauf", text: "Ansehen" }, fuer: ["admin"] },
   { id: "zwei-faktor", datum: "2026-11-23", titel: "Zwei-Faktor-Anmeldung (freiwillig)", text: "Wenn du willst: beim Anmelden zusätzlich ein Code aus einer App am Handy. Dann kommt niemand in deinen Account, auch wenn er dein Passwort kennt.", link: { href: "/konto#zwei-faktor", text: "Einschalten" }, fuer: LEHRKRAEFTE },
   { id: "sicherheit", datum: "2026-11-23", titel: "Sicherheits-Ampel", text: "Unter Einstellungen → Sicherheit siehst du auf einen Blick, was gut ist und was noch fehlt – mit dem Weg zur Lösung. Dort gibt es auch einen neuen Hauptschlüssel per Knopf.", link: { href: "/admin/sicherheit", text: "Ansehen" }, fuer: ["admin"] },
   { id: "ueberwachung", datum: "2026-11-23", titel: "Überwachung mit Alarmen", text: "Antwortzeiten, Fehler, KI-Dienste, Speicher und Festplatte als Verlauf – und eine Mail, wenn etwas nicht passt (Festplatte fast voll, Backup zu alt …).", link: { href: "/admin/ueberwachung", text: "Ansehen" }, fuer: ["admin"] },

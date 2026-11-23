@@ -5,7 +5,9 @@ function seiteJson(j, kopf) {
   const inhalt = j.messages[0].content;
   const sys = Array.isArray(j.system) ? j.system.map(b => b.text).join('\n') : (j.system || '');
   const texte = (Array.isArray(inhalt) ? inhalt.filter(b => b.type === 'text').map(b => b.text).join('\n') : String(inhalt)) + (sys ? '\n' + sys : '');
-  fs.writeFileSync(__dirname + '/mock-letzt.json', JSON.stringify({ model: j.model, betas: String(kopf['anthropic-beta'] || '').split(','), fallbacks: j.fallbacks, typen: Array.isArray(inhalt) ? inhalt.map(b => b.type) : ['text'], texte: texte.slice(0, 60000), hatFormat: !!j.output_config?.format }));
+  fs.writeFileSync(__dirname + '/mock-letzt.json', JSON.stringify({ model: j.model, betas: String(kopf['anthropic-beta'] || '').split(','), fallbacks: j.fallbacks, typen: Array.isArray(inhalt) ? inhalt.map(b => b.type) : ['text'], texte: texte.slice(0, 60000), hatFormat: !!j.output_config?.format, cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', laenge: (x.text || '').length, nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 40)) } : null).filter(Boolean) }));
+  // Zwischenspeicher-Markierungen aller JSON-Anfragen mitschreiben (p43: „Gleich dazu“ teilt das Material)
+  fs.appendFileSync(__dirname + '/mock-cache.log', JSON.stringify({ anfang: texte.slice(0, 60), typen: (Array.isArray(inhalt) ? inhalt : []).map((x) => x.type + (x.cache_control ? '*' : '') + ':' + String(x.text || '').slice(0, 25)), cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 30)) } : null).filter(Boolean) }) + '\n');
   // P53: zu lange Seite – abgeschnitten (max_tokens), Fortsetzung liefert den Rest
   if (texte.includes('P53LANG') || texte.includes('P53IMMER')) {
     const datei = __dirname + '/mock-p53.json';
@@ -138,10 +140,39 @@ function seiteJson(j, kopf) {
     { typ: 'behalten', id: 'gibtsnicht' },
   ] };
 }
+// Batch-Schnittstelle („Stapel“, lib/ki-stapel.ts): fertig 2 Sekunden nach dem Abschicken
+const stapel = new Map();
+function stapelRoute(req, res, j) {
+  const m = /^\/v1\/messages\/batches(?:\/([^/?]+))?(?:\/(results|cancel))?/.exec(req.url);
+  if (!m) return false;
+  const json = (x) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(x)); };
+  const info = (b) => ({ id: b.id, type: 'message_batch', processing_status: Date.now() - b.zeit > 2000 || b.abgebrochen ? 'ended' : 'in_progress', request_counts: { processing: 0, succeeded: 1, errored: 0, canceled: 0, expired: 0 }, created_at: new Date(b.zeit).toISOString(), expires_at: new Date(b.zeit + 86400e3).toISOString(), ended_at: null, cancel_initiated_at: null, archived_at: null, results_url: Date.now() - b.zeit > 2000 ? `http://127.0.0.1:4010/v1/messages/batches/${b.id}/results` : null });
+  if (req.method === 'POST' && !m[1]) {
+    const b = { id: 'msgbatch_' + (stapel.size + 1) + '_' + Date.now(), zeit: Date.now(), anfragen: j.requests };
+    stapel.set(b.id, b);
+    const datei = __dirname + '/mock-stapel.json';
+    const alt = fs.existsSync(datei) ? JSON.parse(fs.readFileSync(datei, 'utf8')) : [];
+    alt.push({ id: b.id, anzahl: j.requests.length, system: String(j.requests[0]?.params?.system || '').slice(0, 200), stream: Boolean(j.requests[0]?.params?.stream) });
+    fs.writeFileSync(datei, JSON.stringify(alt));
+    json(info(b));
+    return true;
+  }
+  const b = stapel.get(m[1]);
+  if (!b) { res.writeHead(404, { 'content-type': 'application/json' }); res.end(JSON.stringify({ type: 'error', error: { type: 'not_found_error', message: 'batch not found' } })); return true; }
+  if (m[2] === 'cancel') { b.abgebrochen = true; json(info(b)); return true; }
+  if (m[2] === 'results') {
+    res.writeHead(200, { 'content-type': 'application/x-jsonl' });
+    res.end(b.anfragen.map((r) => JSON.stringify({ custom_id: r.custom_id, result: { type: 'succeeded', message: { id: 'msg_stapel', type: 'message', role: 'assistant', model: r.params.model, content: [{ type: 'text', text: '**P59 Abschrift über den Stapel**\n\n$\\int_0^2 x\\,dx = 2$' }], stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 2000, output_tokens: 400 } } } })).join('\n') + '\n');
+    return true;
+  }
+  json(info(b));
+  return true;
+}
 http.createServer((req, res) => {
   let body = ''; req.on('data', c => body += c); req.on('end', () => {
     n++;
     const j = JSON.parse(body || '{}');
+    if (stapelRoute(req, res, j)) return;
     if (j.messages && !j.output_config?.format) fs.writeFileSync(__dirname + '/mock-tutor.json', JSON.stringify({ n: j.messages.length, system: String(JSON.stringify(j.system)).length, systemText: String(JSON.stringify(j.system)).slice(0, 200000), nachrichten: j.messages }));
     console.log('REQ', req.url, 'stream=', !!j.stream, 'format=', !!j.output_config?.format, 'msgs=', String(JSON.stringify(j.messages)).slice(0, 300));
     if (req.method === 'GET') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ type: 'model', id: req.url.split('/').pop(), display_name: 'Mock', created_at: '2026-01-01T00:00:00Z' })); return; }

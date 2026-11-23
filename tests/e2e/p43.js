@@ -66,9 +66,12 @@ const THEMA = 'mathematik/lineare-funktionen';
     await l.selectOption('#ki-vorlage', 'lernkarten');
     pruef((await form.locator('.dazu-wahl').count()) === 0, 'bei „Lernkarten“ kein Zusatz-Abschnitt');
     await l.selectOption('#ki-vorlage', 'stoff');
-    await form.locator('.material-wahl label').first().locator('input').check();
+    // ein Material mit Text (die Mitschrift als Word-Datei) – damit es etwas zum Zwischenspeichern gibt
+    await form.locator('.material-wahl label', { hasText: 'mitschrift' }).first().locator('input').check();
     await dazu.locator('input[value=uebungen]').check();
     await dazu.locator('input[value=podcast]').check();
+    const cacheLog = __dirname + '/mock-cache.log';
+    const cacheVorher = fs.existsSync(cacheLog) ? fs.readFileSync(cacheLog, 'utf8').split('\n').filter(Boolean).length : 0;
     await form.getByRole('button', { name: '✨ Seite bauen lassen' }).click();
     await form.locator('.meldung').waitFor({ timeout: 8000 });
     const msg = await form.locator('.meldung').innerText();
@@ -84,6 +87,11 @@ const THEMA = 'mathematik/lineare-funktionen';
     const auftraege = sql(`select vorlage||':'||status||':'||coalesce(seite_id,0) from ki_auftrag where thema_id='${THEMA}' order by id`).split('\n');
     pruef(auftraege.length === 3 && auftraege.every((z) => z.includes(':uebernommen:')), `alle Aufträge fertig (${auftraege.join(', ')})`);
     pruef(fs.existsSync(DLOG) && fs.readFileSync(DLOG, 'utf8').includes('P43 Lernkarten') && fs.readFileSync(DLOG, 'utf8').includes('P43 Übungen'), 'Lernkarten und Übungen mit Bezug zur neuen Seite gebaut');
+    // Zwischenspeicher: alle drei Aufträge markieren das Ende des gemeinsamen Materials (1 Stunde); danach kommt,
+    // was sich ändert (andere Seiten im Thema, Auftrag)
+    const bau = fs.readFileSync(cacheLog, 'utf8').split('\n').filter(Boolean).slice(cacheVorher).map(JSON.parse).filter((z) => z.anfang.startsWith('Fach:'));
+    pruef(bau.length === 3 && bau.every((z) => z.cache.length === 1 && z.cache[0].ttl === '1h' && z.cache[0].i === bau[0].cache[0].i && z.cache[0].nachher.at(-1).startsWith('Auftrag:')), `Material zwischengespeichert, gleiche Stelle bei allen drei (${JSON.stringify(bau.map((z) => z.cache))})`.slice(0, 300));
+    pruef(bau.slice(1).some((z) => z.cache[0].nachher.some((t) => t.startsWith('Andere Seiten'))), 'andere Seiten im Thema stehen hinter dem Zwischenspeicher');
     const hauptId = auftraege[0].split(':')[2];
     pruef(sql(`select string_agg(titel, '|' order by id) from stoff_seite where id > ${vorherSeiten}`) === 'Lineare Funktionen|P43 Lernkarten|P43 Übungen', 'drei neue Seiten (Entwürfe)');
     pruef(sql(`select bool_and(not sichtbar) from stoff_seite where id > ${vorherSeiten}`) === 't', 'alle noch nicht sichtbar');

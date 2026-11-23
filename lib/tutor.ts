@@ -45,6 +45,8 @@ export type KiEinstellungen = {
   websuche: boolean;
   /** Nur auf diesen Seiten suchen (z. B. „de.wikipedia.org“), leer = überall */
   websucheSeiten: string[];
+  /** Nicht eilige Arbeit (Mitschriften abschreiben) über die Batch-Schnittstelle: halber Preis, dauert Minuten bis Stunden */
+  stapel: boolean;
 };
 
 export const KONTEXT_MIN = 20_000;
@@ -77,6 +79,7 @@ async function kiLaden() {
     verlauf: typeof c.verlauf === "number" ? Math.min(VERLAUF_MAX, Math.max(VERLAUF_MIN, c.verlauf)) : 12,
     websuche: c.websuche !== false,
     websucheSeiten: Array.isArray(c.websucheSeiten) ? c.websucheSeiten.filter((x): x is string => typeof x === "string").slice(0, 30) : [],
+    stapel: c.stapel !== false,
   };
   kiCache = { zeit: Date.now(), e, key };
   return kiCache;

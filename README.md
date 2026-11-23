@@ -987,6 +987,20 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   fragt Anthropic, der API-Key kommt also nie in den Browser. Der Text aller Bereiche des Themas
   wird automatisch aus den HTML-Dateien ausgelesen und mitgeschickt, so kennt der Tutor überall
   den ganzen Stoff. Mit „Prompt-Caching“ wird das bei Anthropic zwischengespeichert, das spart Kosten.
+- **KI günstiger** (Admin → KI):
+  - *Zwischenspeicher (Prompt-Caching)* nur dort, wo derselbe Anfang wirklich mehrmals kommt – das Merken selbst kostet
+    extra (1,25× für 5 Minuten, 2× für eine Stunde), ein Treffer nur 2,5–10 % (Opus/Sonnet 5.5: 5 %):
+    Tutor (Anweisung + Lernstoff), „Gleich dazu“ beim Seitenbau (das Material eine Stunde, Lernkarten und Übungen lesen es
+    billig; die Liste der anderen Seiten und der Auftrag stehen dahinter), Übungssets (Lernstoff 5 Minuten – eine Klasse übt
+    vor der Prüfung dasselbe Thema; das persönliche Fehlerheft steht dahinter). Kurze Anweisungen (Bewerten, Korrigieren)
+    liegen unter der Mindestlänge von 512 Tokens und werden nicht markiert.
+  - *Stapel (Batch-Schnittstelle)* für Arbeit, die nicht eilt: Mitschriften abschreiben kostet die Hälfte, dauert dafür
+    meist Minuten (garantiert 24 Stunden). Der Job wartet ohne Fehlversuch (`SpaeterNachsehen` in `lib/jobs.ts`,
+    `lib/ki-stapel.ts`); klappt der Stapel nicht, wird direkt gefragt. Schalter „Nicht eilige Arbeit zum halben Preis“.
+    PDF-Aufbereitung bleibt direkt, weil Lehrkräfte darauf warten.
+  - *Prüflauf*: feste, kleine Probe-Aufträge an Tutor- und Seitenbau-Modell (`lib/ki-pruefung.ts`) – nach einem
+    Modellwechsel sieht man sofort, ob die Antworten noch passen. Ergebnis mit Dauer und Kosten.
+  - Kosten (`kostenMikro` in `lib/ki-bau.ts`) rechnen Zwischenspeicher je Modell und den Stapel-Rabatt mit.
 - **Caddy:** holt automatisch HTTPS-Zertifikate von Let's Encrypt und erneuert sie.
 
 ---
