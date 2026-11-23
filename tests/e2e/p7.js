@@ -1,0 +1,116 @@
+const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
+const REPO = require('path').resolve(__dirname, '../..');
+const { chromium } = require('playwright');
+const fs = require('fs');
+const crypto = require('crypto');
+const { execSync } = require('child_process');
+const B = 'http://localhost:3000', S = __dirname + '/shots/', D = __dirname + '/dateien/';
+let ok = 0, fail = 0;
+const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
+const qp = (s) => s.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+const mails = () => { try { return fs.readFileSync(__dirname + '/mails.log', 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse).map(m => ({ ...m, msg: qp(m.msg) })); } catch { return []; } };
+const sql = (q) => execSync(`psql ${DB} -At -c "${q.replace(/"/g, '\\"')}"`).toString().trim();
+async function neu(b) { const ctx = await b.newContext({ viewport: { width: 1400, height: 900 } }); await ctx.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await ctx.newPage(); p.on('pageerror', e => { fail++; console.log('  PAGEERROR', e.message); }); p.on('dialog', d => d.accept()); return p; }
+async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/', { timeout: 15000 }); return p; }
+const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ');
+const letzt = () => JSON.parse(fs.readFileSync(__dirname + '/mock-letzt.json', 'utf8'));
+const betreff = (m) => { const x = /^Subject: (.*(?:\r?\n[ \t].*)*)/m.exec(m.msg); return x ? x[1].replace(/\r?\n[ \t]/g, '').replace(/=\?UTF-8\?Q\?(.*?)\?=/gi, (_, q) => Buffer.from(q.replace(/_/g, ' ').replace(/=([0-9A-F]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))), 'binary').toString('utf8')).replace(/\s+(?==\?)/g, '') : ''; };
+
+(async () => {
+  sql("delete from pruefung where kurs_id is not null; delete from erinnerung_versand; delete from mail_abmeldung; delete from aufgabenblatt where titel='HÜ Funktionen'");
+  const b = await chromium.launch();
+  console.log('1 Termine-Seite und Import (Text)');
+  const l = await login(b, 'lehrerin', 'lehrerin1234');
+  await l.goto(B + '/unterricht'); pruef((await text(l)).includes('Termine'), 'Link „Termine“ im Unterricht');
+  await l.goto(B + '/unterricht/termine');
+  pruef((await text(l)).includes('Noch keine Termine'), 'noch keine Termine');
+  await l.fill('#ti-text', '9a M 1. SA Di in einer Woche\n9a M Test in 3 Tagen');
+  await l.getByRole('button', { name: /Termine auslesen/ }).click();
+  await l.waitForSelector('.termine-tabelle', { timeout: 20000 });
+  const m = letzt();
+  pruef(m.texte.includes('Klassen an dieser Schule: ') && m.texte.includes('9a') && m.texte.includes('<plan>'), 'KI bekommt Plan, Datum und Klassenliste');
+  const zeilen = l.locator('.termine-tabelle tbody tr');
+  pruef(await zeilen.count() === 4, '4 gültige Termine (kaputtes Datum aussortiert)');
+  const angehakt = await l.locator('.termine-tabelle tbody input[type=checkbox]:checked').count();
+  pruef(angehakt === 2, '2 Termine passen zu Mathematik 9a (M = Mathematik), andere nicht angehakt');
+  const kursWerte = await l.locator('.termine-tabelle tbody tr').evaluateAll(rs => rs.map(r => r.querySelectorAll('select')[0].selectedOptions[0].textContent));
+  pruef(kursWerte.filter(k => k === 'Mathematik 9a').length === 2 && kursWerte.filter(k => k.includes('kein Kurs')).length === 2, '8c und Englisch ohne Kurs: ' + kursWerte.join(' | '));
+  pruef((await text(l)).includes('Eine Zeile war unleserlich.'), 'Hinweis der KI sichtbar');
+  await l.screenshot({ path: S + 'p7-import.png', fullPage: true });
+  await l.getByRole('button', { name: /2 Termine übernehmen/ }).click();
+  await l.waitForSelector('text=2 Termine übernommen', { timeout: 8000 });
+  pruef(true, '2 Termine übernommen');
+  await l.waitForSelector('text=kein Stoff zugeordnet', { timeout: 8000 }).catch(() => {});
+  t = await text(l);
+  pruef(t.includes('1. Schularbeit') && t.includes('Test Funktionen') && t.includes('kein Stoff zugeordnet'), 'Termine-Liste mit Stoff-Status');
+  pruef(sql("select count(*) from pruefung where kurs_id=2") === '2', '2 Prüfungen im Kurs 9a gespeichert');
+
+  console.log('2 Import Excel + doppelte erkennen');
+  await l.locator('#ti-datei').setInputFiles(D + 'plan.xlsx');
+  await l.getByRole('button', { name: /Termine auslesen/ }).click();
+  await l.waitForSelector('.termine-tabelle', { timeout: 20000 });
+  pruef(letzt().texte.includes('46350 (=2026-11-24)') && letzt().texte.includes('9a\tM'), 'Excel als Tabelle gelesen, Datumszahl umgerechnet');
+  pruef(await l.locator('text=schon eingetragen').count() === 2, 'schon eingetragene Termine erkannt');
+  pruef(await l.locator('.termine-tabelle tbody input[type=checkbox]:checked').count() === 0, 'doppelte nicht angehakt');
+  await l.getByRole('button', { name: 'Abbrechen' }).click();
+  const fremd = await l.request.post(B + '/api/termine/auslesen', { multipart: { datei: { name: 'x.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') } } });
+  pruef(fremd.status() === 415, 'falscher Dateityp abgelehnt');
+
+  console.log('3 Erinnerungen');
+  sql("update pruefung set themen='[\"lineare-funktionen\"]' where titel='1. Schularbeit' and kurs_id=2");
+  sql("insert into aufgabenblatt (kurs_id, titel, eingabe, beispiele, frist, schwelle) values (2, 'HÜ Funktionen', '1-2', '[{\"id\":\"a1\",\"teile\":[]},{\"id\":\"a2\",\"teile\":[]}]', now() + interval '12 hours', 100)");
+  const sa = await login(b, 'schueler.a', 'schueler.apass1');
+  await sa.goto(B + '/konto');
+  pruef((await text(sa)).includes('Erinnerungen per E-Mail') && !(await text(sa)).includes('Prüfungen meiner Kurse'), 'Konto: Erinnerungen (ohne Lehrkraft-Option)');
+  await sa.locator('#erinnerungen label', { hasText: 'Abgaben' }).locator('input').uncheck();
+  await sa.waitForTimeout(1200);
+  pruef(sql("select art from mail_abmeldung") === 'abgabe', 'Abgabe-Erinnerungen abbestellt');
+  await l.goto(B + '/konto'); pruef((await text(l)).includes('Prüfungen meiner Kurse'), 'Lehrerin sieht Lehrkraft-Option');
+
+  const a = await login(b, 'admin', 'testtest1234');
+  await a.goto(B + '/admin/einstellungen');
+  pruef((await text(a)).includes('Stoff fehlt vor einer Prüfung') && (await text(a)).includes('Fällige jetzt verschicken'), 'Admin: Erinnerungs-Einstellungen');
+  const vorher = mails().length;
+  await a.getByRole('button', { name: 'Fällige jetzt verschicken' }).click();
+  await a.waitForSelector('text=Verschickt:', { timeout: 20000 });
+  console.log('   ', (await text(a)).match(/Verschickt:[^.]*\./)?.[0]);
+  pruef((await text(a)).includes('Verschickt: 2 Prüfungs- und 0 Abgabe-Erinnerungen an Schüler, 2 an Lehrkräfte, 1 an dich'), 'richtige Anzahl verschickt');
+  await a.waitForTimeout(3000);
+  const neueMails = mails().slice(vorher);
+  const an = (adr) => neueMails.filter(x => x.to.includes(adr)).map(betreff);
+  console.log('    Schüler:', an('a@x.at')); console.log('    Lehrerin:', an('lehrerin@schule.at')); console.log('    Admin:', an('chef@prepped.at'));
+  pruef(an('a@x.at').some(s => s.includes('Test Funktionen in 3 Tagen')) && an('a@x.at').some(s => s.includes('1. Schularbeit in 7 Tagen')), 'Schüler: Erinnerung 3 und 7 Tage vorher');
+  pruef(neueMails.some(x => x.to.includes('a@x.at') && x.msg.includes('Lineare Funktionen')), 'Schüler-Mail nennt den Stoff');
+  pruef(!neueMails.some(x => x.to.includes('c@x.at')), 'schueler.c (anderer Kurs) bekommt nichts');
+  pruef(an('lehrerin@schule.at').some(s => s.startsWith('Stoff fehlt: Test Funktionen')) && an('lehrerin@schule.at').some(s => s.startsWith('1. Schularbeit in 7 Tagen')), 'Lehrerin: „Stoff fehlt“ bzw. „bereit“');
+  pruef(an('chef@prepped.at').some(s => s.includes('Stoff fehlt: Test Funktionen')), 'Admin: Mail „Stoff fehlt“');
+  pruef(!an('a@x.at').some(s => s.includes('HÜ Funktionen')), 'abbestellte Abgabe-Erinnerung nicht verschickt');
+
+  await a.getByRole('button', { name: 'Fällige jetzt verschicken' }).click();
+  await a.waitForSelector('text=Gerade ist nichts fällig', { timeout: 20000 });
+  pruef(true, 'zweiter Lauf: nichts doppelt');
+  await sa.goto(B + '/konto'); await sa.locator('#erinnerungen label', { hasText: 'Abgaben' }).locator('input').check(); await sa.waitForTimeout(1200);
+  const v2 = mails().length;
+  await a.getByRole('button', { name: 'Fällige jetzt verschicken' }).click();
+  await a.waitForSelector('text=1 Abgabe-Erinnerungen', { timeout: 20000 });
+  await a.waitForTimeout(2500);
+  const ab = mails().slice(v2).find(x => x.to.includes('a@x.at'));
+  pruef(ab && ab.msg.includes('Funktionen') && ab.msg.includes('0 von 2') && ab.msg.includes(' um '), 'wieder angemeldet: Abgabe-Erinnerung mit Stand (0 von 2)');
+
+  console.log('4 Takt /api/zeitplan');
+  const geheim = process.env.BETTER_AUTH_SECRET || fs.readFileSync(REPO + '/.env.local', 'utf8').match(/BETTER_AUTH_SECRET=(.*)/)[1].trim();
+  const schl = crypto.createHash('sha256').update('prepped-zeitplan:' + geheim).digest('hex');
+  pruef((await fetch(B + '/api/zeitplan')).status === 403, 'ohne Schlüssel: 403');
+  pruef((await fetch(B + '/api/zeitplan', { headers: { 'x-zeitplan': 'falsch' } })).status === 403, 'falscher Schlüssel: 403');
+  pruef((await fetch(B + '/api/zeitplan', { headers: { 'x-zeitplan': schl } })).status === 200, 'richtiger Schlüssel: 200');
+
+  console.log('5 Protokoll, Termine-Liste');
+  await a.goto(B + '/admin/protokoll');
+  pruef((await text(a)).includes('Erinnerungen verschickt') && (await text(a)).includes('Prüfungstermine aus dem Schularbeitsplan'), 'Protokoll-Einträge');
+  await l.goto(B + '/unterricht/termine');
+  pruef((await text(l)).includes('✓ Lineare Funktionen') && (await text(l)).includes('Mails'), 'Termine-Liste: Stoff ok und Versand-Zahl');
+  await l.screenshot({ path: S + 'p7-termine.png', fullPage: true });
+  console.log(`\n${ok} ok, ${fail} fehlgeschlagen`);
+  await b.close();
+})().catch(e => { console.error(e); process.exit(1); });
+let t;

@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Browser-Tests (Playwright) gegen die gebaute App, mit Test-Servern statt echter Dienste:
+#   mock.js   = KI (Anthropic), Port 4010
+#   eleven.js = ElevenLabs (Stimme, Transkription), Port 4011
+#   smtp.js   = Mail-Server, Port 2525 (schreibt mails.log)
+#
+#   tests/e2e/lauf.sh                 alle Tests (p6–p53)
+#   tests/e2e/lauf.sh 11 17 50        nur diese
+#   tests/e2e/lauf.sh --ohne-build …  ohne vorher „npm run build“
+#   tests/e2e/lauf.sh --frisch …      Testdatenbank und uploads/ auf die Grunddaten zurücksetzen
+#                                     (LÖSCHT alles in der Testdatenbank und im Ordner uploads/ – so läuft es in der CI)
+#
+# Datenbank: TEST_DATABASE_URL (Standard postgres://sl:sl@localhost:5432/sl). Nie gegen eine echte Datenbank laufen lassen.
+set -uo pipefail
+HIER=$(cd "$(dirname "$0")" && pwd)
+REPO=$(cd "$HIER/../.." && pwd)
+cd "$REPO"
+
+BAUEN=1
+FRISCH=0
+NUMMERN=()
+for a in "$@"; do
+  case "$a" in
+    --ohne-build) BAUEN=0 ;;
+    --frisch) FRISCH=1 ;;
+    *) NUMMERN+=("$a") ;;
+  esac
+done
+[ ${#NUMMERN[@]} -eq 0 ] && NUMMERN=($(seq 6 53))
+
+export TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgres://sl:sl@localhost:5432/sl}
+export DATABASE_URL=$TEST_DATABASE_URL
+# nur für Tests: mit diesem Schlüssel sind die Geheimnisse in den Grunddaten verschlüsselt
+export BETTER_AUTH_SECRET=prepped-nur-fuer-tests-kein-echter-server-7c1f
+export BETTER_AUTH_URL=http://localhost:3000
+export ANTHROPIC_BASE_URL=http://127.0.0.1:4010
+export ELEVENLABS_BASE_URL=http://127.0.0.1:4011
+export UPLOAD_ORDNER=$REPO/uploads
+export NEXT_TELEMETRY_DISABLED=1
+
+mkdir -p "$HIER/logs" "$HIER/shots"
+LOGS=$HIER/logs
+
+if [ $FRISCH = 1 ]; then
+  echo "Testdatenbank und uploads/ auf die Grunddaten zurücksetzen …"
+  psql "$TEST_DATABASE_URL" -qc "drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public;" >/dev/null || exit 1
+  npm run -s db:migrate || exit 1
+  psql "$TEST_DATABASE_URL" -q -v ON_ERROR_STOP=1 -f "$HIER/basis/daten.sql" >/dev/null || exit 1
+  find "$REPO/uploads" -mindepth 1 -delete 2>/dev/null || true
+  mkdir -p "$REPO/uploads"
+  cp -r "$HIER/basis/uploads/." "$REPO/uploads/"
+fi
+
+# Test-Server starten (alte vorher beenden)
+pkill -f "$HIER/mock.js" 2>/dev/null; pkill -f "$HIER/eleven.js" 2>/dev/null; pkill -f "$HIER/smtp.js" 2>/dev/null
+node "$HIER/mock.js" > "$LOGS/mock.log" 2>&1 &
+node "$HIER/eleven.js" > "$LOGS/eleven-server.log" 2>&1 &
+node "$HIER/smtp.js" > "$LOGS/smtp-server.log" 2>&1 &
+
+if [ $BAUEN = 1 ]; then
+  echo "App bauen …"
+  npm run -s build > "$LOGS/build.log" 2>&1 || { echo "BUILD-FEHLER (tests/e2e/logs/build.log)"; tail -30 "$LOGS/build.log"; exit 1; }
+fi
+
+starten() {
+  pkill -f "next start -p 3000" 2>/dev/null; pkill -f next-server 2>/dev/null; sleep 2
+  npx next start -p 3000 > "$HIER/server.log" 2>&1 &
+  for _ in $(seq 1 60); do curl -s -o /dev/null http://localhost:3000/login && return 0; sleep 1; done
+  echo "Server startet nicht:"; tail -30 "$HIER/server.log"; exit 1
+}
+starten
+
+FEHLER=()
+lauf() {
+  local n=$1
+  psql "$TEST_DATABASE_URL" -qc "delete from rate_limit; delete from login_fehlversuch" >/dev/null 2>&1
+  local start=$SECONDS
+  timeout 900 node "$HIER/p$n.js" > "$LOGS/p$n.log" 2>&1
+  local code=$?
+  local zeile
+  zeile=$(tail -1 "$LOGS/p$n.log")
+  printf 'p%-3s %-36s %4ss\n' "$n" "$zeile" "$((SECONDS - start))"
+  if [ $code != 0 ]; then
+    FEHLER+=("p$n")
+    grep "✗\|ABBRUCH" "$LOGS/p$n.log" | head -8 | sed 's/^/      /'
+  fi
+}
+
+# p27 (Server-Neustart-Verhalten) läuft am Ende auf frisch gestartetem Server
+SPAETER=0
+for n in "${NUMMERN[@]}"; do
+  if [ "$n" = 27 ] && [ ${#NUMMERN[@]} -gt 1 ]; then SPAETER=1; continue; fi
+  lauf "$n"
+done
+if [ $SPAETER = 1 ]; then starten; lauf 27; fi
+
+pkill -f "next start -p 3000" 2>/dev/null; pkill -f next-server 2>/dev/null
+pkill -f "$HIER/mock.js" 2>/dev/null; pkill -f "$HIER/eleven.js" 2>/dev/null; pkill -f "$HIER/smtp.js" 2>/dev/null
+
+if [ ${#FEHLER[@]} -gt 0 ]; then
+  echo "FEHLGESCHLAGEN: ${FEHLER[*]} (Logs in tests/e2e/logs/)"
+  exit 1
+fi
+echo "Alle Tests grün."

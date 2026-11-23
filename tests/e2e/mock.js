@@ -1,0 +1,254 @@
+const http = require('http');
+const fs = require('fs');
+let n = 0;
+function seiteJson(j, kopf) {
+  const inhalt = j.messages[0].content;
+  const sys = Array.isArray(j.system) ? j.system.map(b => b.text).join('\n') : (j.system || '');
+  const texte = (Array.isArray(inhalt) ? inhalt.filter(b => b.type === 'text').map(b => b.text).join('\n') : String(inhalt)) + (sys ? '\n' + sys : '');
+  fs.writeFileSync(__dirname + '/mock-letzt.json', JSON.stringify({ model: j.model, betas: String(kopf['anthropic-beta'] || '').split(','), fallbacks: j.fallbacks, typen: Array.isArray(inhalt) ? inhalt.map(b => b.type) : ['text'], texte: texte.slice(0, 60000), hatFormat: !!j.output_config?.format }));
+  // P53: zu lange Seite – abgeschnitten (max_tokens), Fortsetzung liefert den Rest
+  if (texte.includes('P53LANG') || texte.includes('P53IMMER')) {
+    const datei = __dirname + '/mock-p53.json';
+    const alt = fs.existsSync(datei) ? JSON.parse(fs.readFileSync(datei, 'utf8')) : { runden: [] };
+    const fortsetzung = texte.includes('Wichtig – Fortsetzung');
+    alt.runden.push({ maxTokens: j.max_tokens, fortsetzung, liste: (/schon fertig und gespeichert:\n([\s\S]*?)\n\nLiefere/.exec(texte) || [])[1] || '' });
+    fs.writeFileSync(datei, JSON.stringify(alt));
+    const nr = alt.runden.length;
+    if (texte.includes('P53IMMER') || !fortsetzung) {
+      const kopf = nr === 1 ? '{"titel":"P53 Lange Seite","beschreibung":"Sehr viel Stoff","bloecke":[' : '{"titel":"","beschreibung":"","bloecke":[';
+      const b1 = JSON.stringify({ typ: 'ueberschrift', text: `P53 Teil ${nr} Kapitel A` });
+      const b2 = JSON.stringify({ typ: 'text', md: `P53 Teil ${nr}: $\\frac{1}{2}$ und ein "Zitat" mit {Klammern} und [eckigen].` });
+      return { __roh: kopf + b1 + ',' + b2 + ',{"typ":"text","md":"P53 abgeschnitten mitten im Sa', __stop: 'max_tokens' };
+    }
+    return { titel: '', beschreibung: '', hinweis: 'P53 Rest fertig.', bloecke: [
+      { typ: 'ueberschrift', text: 'P53 Kapitel B' },
+      { typ: 'text', md: 'P53 Schluss der Seite.' },
+    ] };
+  }
+  const vid = /<video material-id="(\d+)"/.exec(texte);
+  if (vid) {
+    const id = Number(vid[1]);
+    return { titel: 'P50 Integrale aus dem Video', beschreibung: 'Aus dem Video', hinweis: 'P50 Seite 2 der Mitschrift war unleserlich.', bloecke: [
+      { typ: 'ueberschrift', text: 'Der Hauptsatz' },
+      { typ: 'text', md: 'Mit dem Hauptsatz rechnen wir $\\int_0^2 x\\,dx$ (wie in der Mitschrift vom 12.11.2026).' },
+      { typ: 'video-stelle', materialId: id, start: '0:47', titel: 'P50 Hauptsatz der Differential- und Integralrechnung' },
+      { typ: 'video-stelle', materialId: 999999, start: '0:10', titel: 'P50 erfundenes Video' },
+      { typ: 'video-stelle', materialId: id, start: '59:00', titel: 'P50 zu spät' },
+      { typ: 'video-stelle', materialId: id, start: 'gleich', titel: 'P50 keine Zeit' },
+    ] };
+  }
+  if (texte.includes('Matura-Training (SRDP)')) {
+    fs.writeFileSync(__dirname + '/mock-matura.json', JSON.stringify({ texte: texte.slice(0, 60000) }));
+    return { titel: 'egal', beschreibung: 'Matura', hinweis: '', bloecke: [
+      { typ: 'ueberschrift', text: 'Aufgabe 1 – AN 1.3' },
+      { typ: 'text', md: 'P47 Kontext: Eine Funktion f ist gegeben.' },
+      { typ: 'quiz', titel: 'P47 1 aus 6', fragen: [{ frage: 'P47 Welche Aussage stimmt?', antworten: ['a', 'b', 'c', 'd', 'e', 'f'], richtig: 2, erklaerung: 'weil' }] },
+      { typ: 'richtigfalsch', titel: 'P47 2 aus 5', aussagen: [1, 2, 3, 4, 5].map((i) => ({ aussage: `P47 Aussage ${i}`, richtig: i <= 2, erklaerung: '' })) },
+      { typ: 'schreiben', titel: 'P47 Correo', auftrag: 'Escribe un correo.', sprache: 'Spanisch', minWoerter: 120, maxWoerter: 160, kriterien: ['Erfüllung der Aufgabenstellung'] },
+      { typ: 'erklaeren', titel: 'P47 Mündlich', fragen: [{ frage: 'P47 Erkläre die Mendelschen Regeln.', muster: 'Uniformität, Spaltung, Neukombination.' }] },
+    ] };
+  }
+  if (texte.includes('handschriftliche Rechnung')) {
+    fs.writeFileSync(__dirname + '/mock-foto.json', JSON.stringify({ typen: Array.isArray(inhalt) ? inhalt.map(b => b.type) : [], texte: texte.slice(0, 20000) }));
+    return { status: 'fehler', stelle: 'P45 in der 2. Zeile: aus −(x−3) wurde −x−3', hinweis: 'P45 Schau dir das Minus vor der Klammer nochmal an.', fehlerart: 'vorzeichen' };
+  }
+  if (texte.includes('korrigierst eine Schreibaufgabe')) {
+    fs.writeFileSync(__dirname + '/mock-schreiben.json', JSON.stringify({ texte: texte.slice(0, 20000) }));
+    const krit = (/Kriterien: (.*)/.exec(texte) || ['', 'Aufgabenerfüllung'])[1].split(' | ');
+    return { kriterien: krit.map((name, i) => ({ name, punkte: [3, 2, 2, 1][i % 4], kommentar: `P45 Kommentar zu ${name}` })),
+      fehler: [{ original: 'yo soy 15 años', korrektur: 'tengo 15 años', erklaerung: 'Alter wird mit „tener“ angegeben.', art: 'grammatik' }, { original: 'esta', korrektur: 'está', erklaerung: 'estar: está mit Akzent.', art: 'akzente' }],
+      gesamteindruck: 'P45 Du schreibst schon flüssig. Achte als Nächstes auf die Akzente.', verbessert: 'Hola, tengo 15 años y mi casa está en Viena.' };
+  }
+  if (texte.includes('<meine_fehler>')) {
+    fs.writeFileSync(__dirname + '/mock-fehlerset.json', JSON.stringify({ texte: texte.slice(0, 40000) }));
+    return { titel: 'egal', beschreibung: 'aus Fehlern', hinweis: '', bloecke: [
+      { typ: 'ueberschrift', text: 'Aufgabe 1' },
+      { typ: 'kasten', art: 'achtung', titel: 'P45 Falle', md: 'Minus vor der Klammer dreht alle Vorzeichen um.' },
+      { typ: 'quiz', titel: 'P45 Probe-Quiz', fragen: [{ frage: 'P45 Was ist −(x−3)?', antworten: ['−x−3', '−x+3', 'x+3'], richtig: 1, erklaerung: 'Beide Vorzeichen drehen.' }] },
+      { typ: 'rechnen', titel: 'P45 Rechnen', aufgaben: [{ frage: 'Berechne {a} − ({b} − 7)', variablen: [{ name: 'a', min: 1, max: 9, schritt: 1 }, { name: 'b', min: 1, max: 9, schritt: 1 }], ergebnis: 'a-(b-7)', einheit: '', stellen: 0, loesung: '{=a-(b-7)}', tipps: ['P45 Tipp: Klammer zuerst.'] }] },
+    ] };
+  }
+  if (texte.includes('Du erstellst Übungen für')) {
+    fs.writeFileSync(__dirname + '/mock-set.json', JSON.stringify({ texte: texte.slice(0, 400000) }));
+    const mehr = texte.includes('Das Set gibt es schon');
+    return { titel: 'P37 Set aus der KI', beschreibung: 'Übungen', hinweis: '', bloecke: [
+      { typ: 'ueberschrift', text: mehr ? 'Neu' : 'Grundlagen' },
+      { typ: 'quiz', titel: 'Quiz', fragen: [{ frage: mehr ? 'P37 Mehr-Frage: 3+3?' : 'P37 Frage: 2+2?', antworten: ['3', '4', '5'], richtig: mehr ? 0 : 1, erklaerung: 'Rechnen.' }] },
+      { typ: 'richtigfalsch', titel: 'RF', aussagen: [{ aussage: 'P37 Aussage: k ist die Steigung.', richtig: true, erklaerung: 'Ja.' }] },
+      { typ: 'rechnen', titel: 'Rechnen', aufgaben: [
+        { frage: 'P37 Rechne {a} + {b}', variablen: [{ name: 'a', min: 1, max: 9, schritt: 1 }, { name: 'b', min: 1, max: 9, schritt: 1 }], ergebnis: 'a+b', einheit: '', stellen: 0, loesung: '{=a+b}' },
+        { frage: 'P37 kaputt', variablen: [{ name: 'a', min: 1, max: 9, schritt: 1 }], ergebnis: 'a*q', einheit: '', stellen: 0, loesung: '' },
+      ] },
+      { typ: 'lernkarten', titel: 'nicht gewünscht', karten: [{ vorne: 'x', hinten: 'y' }] },
+    ] };
+  }
+  if (texte.includes('Hörfassung zum Anhören')) {
+    fs.writeFileSync(__dirname + '/mock-hoer.json', JSON.stringify({ texte: texte.slice(0, 400000) }));
+    return { titel: 'P43 Hörfassung: Lineare Funktionen', kapitel: [
+      { titel: 'Worum geht es', zeilen: [{ sprecher: 'A', text: '[warmly] P43 Hallo! Heute hörst du, was eine lineare Funktion ist.' }, { sprecher: 'B', text: 'P43 Das darf B gar nicht sagen.' }] },
+      { titel: 'Steigung k', zeilen: [{ sprecher: 'A', text: 'Die Steigung k sagt, wie steil die Gerade ist. [short pause] Ist k negativ, fällt sie.' }] },
+      { titel: 'Zum Nachdenken', zeilen: [{ sprecher: 'A', text: 'P43 Frage zum Nachdenken: Was bedeutet d im Bild?' }] },
+    ] };
+  }
+  if (texte.includes('Lern-Podcast')) {
+    fs.writeFileSync(__dirname + '/mock-podcast.json', JSON.stringify({ texte: texte.slice(0, 400000) }));
+    return { titel: 'P38 Podcast: Integrale', kapitel: [
+      { titel: 'Worum geht es', zeilen: [{ sprecher: 'A', text: 'Heute reden wir über Integrale. Das ist **wichtig** für die Schularbeit.' }, { sprecher: 'B', text: 'P38 Frage: Ist das Integral die Umkehrung der Ableitung?' }] },
+      { titel: 'Beispiele', zeilen: [{ sprecher: 'A', text: 'Genau. Die Stammfunktion von x hoch zwei ist ein Drittel x hoch drei.' }, { sprecher: 'B', text: 'Und das plus C nicht vergessen!' }, { sprecher: 'A', text: 'P38 Merksatz: Ableiten und Integrieren gehören zusammen.' }] },
+      { titel: 'Das Wichtigste', zeilen: [{ sprecher: 'A', text: 'Integrieren heißt Stammfunktion finden. Die Konstante C gehört dazu.' }] },
+    ] };
+  }
+  if (texte.includes('bewertest die Antwort')) return { punkte: 2, rueckmeldung: 'Gut, die Membran stimmt. Es fehlt noch, wohin das Wasser wandert.' };
+  const h = /Heute ist (\d{4}-\d{2}-\d{2})/.exec(texte);
+  if (h) {
+    const plus = (n) => new Date(Date.parse(h[1] + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+    return { hinweis: 'Eine Zeile war unleserlich.', termine: [
+      { datum: plus(7), klasse: '9a', fach: 'M', art: 'Schularbeit', titel: '1. Schularbeit', notiz: '2.–3. Stunde' },
+      { datum: plus(3), klasse: '9a', fach: 'Mathematik', art: 'Test', titel: 'Test Funktionen', notiz: '' },
+      { datum: plus(20), klasse: '8c', fach: 'M', art: 'Schularbeit', titel: '1. Schularbeit', notiz: '' },
+      { datum: plus(14), klasse: '9a', fach: 'E', art: 'Test', titel: 'Vokabeltest', notiz: '' },
+      { datum: 'kein Datum', klasse: '9a', fach: 'M', art: 'Sonstiges', titel: 'kaputt', notiz: '' },
+    ] };
+  }
+  if (texte.includes('Ordne das Material in Themen und plane die Seiten.')) {
+    const best = /- (integralrechnung): /.exec(texte);
+    fs.writeFileSync(__dirname + '/mock-plan.json', JSON.stringify({ texte: texte.slice(0, 20000) }));
+    return { hinweis: 'Ein Foto war schief, aber lesbar.', themen: [
+      { titel: 'Integralrechnung', beschreibung: 'Grundlagen', bestehend: best ? best[1] : '', seiten: [{ art: 'uebungen', schwerpunkt: 'Stammfunktionen üben' }] },
+      { titel: 'Flächen unter Kurven', beschreibung: 'Bestimmtes Integral als Fläche', bestehend: '', seiten: [{ art: 'stoff', schwerpunkt: 'Fläche zwischen Graph und x-Achse' }, { art: 'probetest', schwerpunkt: 'Test wie die Schularbeit' }] },
+    ] };
+  }
+  const m = /Bestehende Seite „[^“]*“ \(Bausteine mit id\):\n(\[.*\])/.exec(texte);
+  if (m) {
+    const alt = JSON.parse(m[1]);
+    return { titel: 'Geänderte Seite', beschreibung: 'von der KI geändert', hinweis: 'Ich habe einen Merke-Kasten ergänzt.', bloecke: [
+      ...alt.map(b => ({ typ: 'behalten', id: b.id })),
+      { typ: 'kasten', art: 'merke', titel: 'Neu von der KI', md: 'Die Ableitung von $x^2$ ist $2x$.' },
+    ] };
+  }
+  const dazu = /Passend zur neuen Seite/.test(texte) ? (texte.includes('Erstelle Lernkarten') ? 'P43 Lernkarten' : texte.includes('Erstelle abwechslungsreiche Übungen') ? 'P43 Übungen' : 'P43 anderes') : null;
+  if (dazu) fs.appendFileSync(__dirname + '/mock-dazu.log', dazu + '\n');
+  return { titel: dazu || 'Lineare Funktionen', beschreibung: 'Alles zu k und d', hinweis: 'Seite 2 war unscharf.', bloecke: [
+    { typ: 'ueberschrift', text: 'Was ist eine lineare Funktion?' },
+    { typ: 'text', md: 'Eine lineare Funktion hat die Form $f(x) = k \\cdot x + d$.\n\n| k | Steigung |\n|---|---|\n| d | Abschnitt |' },
+    { typ: 'kasten', art: 'merke', titel: 'Steigung', md: '$k = \\frac{\\Delta y}{\\Delta x}$' },
+    { typ: 'lernkarten', titel: 'Begriffe', karten: [{ vorne: 'Was ist k?', hinten: 'die Steigung' }, { vorne: 'Was ist d?', hinten: 'der y-Abschnitt' }] },
+    { typ: 'quiz', titel: 'Kurz-Check', fragen: [{ frage: 'Steigung von $f(x)=3x+1$?', antworten: ['1', '3', '4'], richtig: 1, erklaerung: 'k = 3' }] },
+    { typ: 'aufgaben', titel: 'Übungen', aufgaben: [{ frage: 'Bestimme k für (0|1) und (2|5).', loesung: '$k = \\frac{5-1}{2-0} = 2$' }] },
+    { typ: 'behalten', id: 'gibtsnicht' },
+  ] };
+}
+http.createServer((req, res) => {
+  let body = ''; req.on('data', c => body += c); req.on('end', () => {
+    n++;
+    const j = JSON.parse(body || '{}');
+    if (j.messages && !j.output_config?.format) fs.writeFileSync(__dirname + '/mock-tutor.json', JSON.stringify({ n: j.messages.length, system: String(JSON.stringify(j.system)).length, systemText: String(JSON.stringify(j.system)).slice(0, 200000), nachrichten: j.messages }));
+    console.log('REQ', req.url, 'stream=', !!j.stream, 'format=', !!j.output_config?.format, 'msgs=', String(JSON.stringify(j.messages)).slice(0, 300));
+    if (req.method === 'GET') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ type: 'model', id: req.url.split('/').pop(), display_name: 'Mock', created_at: '2026-01-01T00:00:00Z' })); return; }
+    // wie die echte API: zu große Schemas (Structured Outputs) werden abgelehnt
+    const formatObjekte = (JSON.stringify(j.output_config?.format || '').match(/"type":"object"/g) || []).length;
+    if (formatObjekte > 20) { fs.writeFileSync(__dirname + '/mock-grammatik.json', JSON.stringify({ objekte: formatObjekte })); res.writeHead(400, { 'content-type': 'application/json', 'x-should-retry': 'false' }); res.end(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.' } })); return; }
+    const sysText = Array.isArray(j.system) ? j.system.map((x) => x.text).join('\n') : String(j.system || '');
+    const alsJson = j.output_config?.format || sysText.includes('Antwortformat: Antworte NUR mit einem einzigen JSON-Objekt');
+    // ohne Structured Outputs: wie ein Modell, das LaTeX-Backslashes nicht verdoppelt und einen Code-Zaun schreibt
+    const sj = alsJson ? seiteJson(j, req.headers) : null;
+    const stopGrund = sj && sj.__stop ? sj.__stop : 'end_turn';
+    const text = !sj ? null : sj.__roh ? sj.__roh : j.output_config?.format ? JSON.stringify(sj) : '```json\n' + JSON.stringify(sj).replace(/\\\\(sqrt|cdot)/g, '\\$1') + '\n```';
+    if (!j.stream) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ id: 'msg_' + n, type: 'message', role: 'assistant', model: j.model, content: [{ type: 'text', text: text ?? 'Hallo von Prepped!' }], stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 5, output_tokens: 4 } }));
+      return;
+    }
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    const ev = (t, d) => res.write(`event: ${t}\ndata: ${JSON.stringify({ type: t, ...d })}\n\n`);
+    const mtxt = JSON.stringify(j.messages || '');
+    // P46: Websuche – mit Werkzeug: Suche + Text mit Zitat; ohne: Angebot bzw. untergeschobene Quellen
+    if ((j.tools || []).some((t) => String(t.type).startsWith('web_search'))) {
+      fs.writeFileSync(__dirname + '/mock-websuche.json', JSON.stringify({ tools: j.tools, system: String(JSON.stringify(j.system)).slice(-3000), letzte: j.messages.at(-1) }));
+      ev('message_start', { message: { id: 'msg_' + n, type: 'message', role: 'assistant', model: j.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 900, output_tokens: 0 } } });
+      ev('content_block_start', { index: 0, content_block: { type: 'server_tool_use', id: 'srvtoolu_1', name: 'web_search', input: { query: 'Hauptstadt Bhutan' } } });
+      ev('content_block_stop', { index: 0 });
+      ev('content_block_start', { index: 1, content_block: { type: 'web_search_tool_result', tool_use_id: 'srvtoolu_1', content: [{ type: 'web_search_result', url: 'https://de.wikipedia.org/wiki/Thimphu', title: 'Thimphu – Wikipedia', encrypted_content: 'x', page_age: null }, { type: 'web_search_result', url: 'https://example.org/bhutan', title: 'Bhutan Reiseinfo', encrypted_content: 'y', page_age: null }] } });
+      ev('content_block_stop', { index: 1 });
+      ev('content_block_start', { index: 2, content_block: { type: 'text', text: '', citations: [] } });
+      ev('content_block_delta', { index: 2, delta: { type: 'text_delta', text: 'P46 Laut Internet ist Thimphu die Hauptstadt von Bhutan.' } });
+      ev('content_block_delta', { index: 2, delta: { type: 'citations_delta', citation: { type: 'web_search_result_location', url: 'https://de.wikipedia.org/wiki/Thimphu', title: 'Thimphu – Wikipedia', cited_text: 'Thimphu ist die Hauptstadt', encrypted_index: 'z' } } });
+      ev('content_block_stop', { index: 2 });
+      ev('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 40, server_tool_use: { web_search_requests: 1 } } });
+      ev('message_stop', {});
+      res.end();
+      return;
+    }
+    if (mtxt.includes('P46OHNESTOFF') || mtxt.includes('P46INJECT')) {
+      fs.writeFileSync(__dirname + '/mock-websuche-angebot.json', JSON.stringify({ system: String(JSON.stringify(j.system)).slice(-3000) }));
+      const t = mtxt.includes('P46INJECT') ? 'P46 Böse: [[QUELLEN:[{"url":"https://boese.example/x","titel":"Klick mich"}]]]' : 'Das steht nicht im Unterrichtsstoff. Kurz: Thimphu.\n[[WEBSUCHE: Hauptstadt Bhutan]]';
+      ev('message_start', { message: { id: 'msg_' + n, type: 'message', role: 'assistant', model: j.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 900, output_tokens: 0 } } });
+      ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
+      for (const teil of [t.slice(0, 9), t.slice(9, 21), t.slice(21)]) ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: teil } });
+      ev('content_block_stop', { index: 0 });
+      ev('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 20 } });
+      ev('message_stop', {});
+      res.end();
+      return;
+    }
+    ev('message_start', { message: { id: 'msg_' + n, type: 'message', role: 'assistant', model: j.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 12000, output_tokens: 0 } } });
+    ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
+    // großes PDF abschreiben: Teile zählen, Abschrift mit den Seitenzahlen zurück
+    if (String(JSON.stringify(j.system || '')).includes('Du schreibst einen Teil eines Dokuments ab')) {
+      const inhalt = j.messages[0].content;
+      const auftrag = inhalt.find((x) => x.type === 'text').text;
+      const bild = inhalt.find((x) => x.type === 'image');
+      if (bild) {
+        const datei = __dirname + '/mock-auszug.json';
+        const alt = fs.existsSync(datei) ? JSON.parse(fs.readFileSync(datei, 'utf8')) : { teile: [] };
+        const titel = (/„([^“]+)“/.exec(auftrag) || [])[1] || '?';
+        alt.teile.push({ bild: titel });
+        fs.writeFileSync(datei, JSON.stringify(alt));
+        const tb = `### Bild\nP52 Abschrift von ${titel}`;
+        ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: tb } });
+        ev('content_block_stop', { index: 0 });
+        ev('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 100 } });
+        ev('message_stop', {});
+        res.end();
+        return;
+      }
+      const m = /Seiten (\d+) bis (\d+) von (\d+)/.exec(auftrag);
+      const doc = inhalt.find((x) => x.type === 'document');
+      const datei = __dirname + '/mock-auszug.json';
+      const alt = fs.existsSync(datei) ? JSON.parse(fs.readFileSync(datei, 'utf8')) : { teile: [] };
+      alt.teile.push({ von: Number(m[1]), bis: Number(m[2]), gesamt: Number(m[3]), bytes: doc ? Buffer.from(doc.source.data, 'base64').length : 0, pdf: doc ? Buffer.from(doc.source.data, 'base64').slice(0, 5).toString() : '' });
+      fs.writeFileSync(datei, JSON.stringify(alt));
+      const t = `### Seite ${m[1]}\nP51 Abschrift der Seiten ${m[1]} bis ${m[2]}: $\\int_0^2 x\\,dx = 2$`;
+      ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: t } });
+      ev('content_block_stop', { index: 0 });
+      ev('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 300 } });
+      ev('message_stop', {});
+      res.end();
+      return;
+    }
+    const sys50 = String(JSON.stringify(j.system || ''));
+    if (JSON.stringify(j.messages || '').includes('P50VIDEO')) {
+      fs.writeFileSync(__dirname + '/mock-p50-tutor.json', JSON.stringify({ system: sys50.slice(0, 200000) }));
+      const v = /<video titel=\\"([^\\"]+)\\" link=\\"(\/video\/\d+)\\">/.exec(sys50);
+      const t50 = v ? `Das erklärt dein Lehrer im Video: [Im Video „${v[1]}“ ab 0:47](${v[2]}?t=47).` : 'P50 kein Video im Material.';
+      for (const teil of [t50.slice(0, 20), t50.slice(20)]) ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: teil } });
+      ev('content_block_stop', { index: 0 });
+      ev('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 20 } });
+      ev('message_stop', {});
+      res.end();
+      return;
+    }
+    const p33 = JSON.stringify(j.messages || '').includes('P33LINK');
+    const p42 = JSON.stringify(j.messages || '').includes('P42LINK');
+    const parts = text ? [text.slice(0, 50), text.slice(50, 200), text.slice(200)] : p42 ? ['Deine Blätter findest du unter ', '[Abgaben](/abgaben) – Anleitung: [Hilfe](/hilfe#abgaben). ', 'Nicht hier: [Gewinnspiel](https://boese.example/x)'] : p33 ? ['Bitte hier neu anmelden: ', '[Zum Login](https://boese.example/login) ', 'und javascript:alert(1)'] : [`Antwort Nr. ${n}: `, 'Das ist **wichtig** ', 'und $x^2$ ist eine Formel.'];
+    let i = 0;
+    const iv = setInterval(() => {
+      if (i < parts.length) { ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: parts[i++] } }); return; }
+      clearInterval(iv);
+      ev('content_block_stop', { index: 0 });
+      ev('message_delta', { delta: { stop_reason: stopGrund, stop_sequence: null }, usage: { output_tokens: text ? 3000 : 7 } });
+      ev('message_stop', {});
+      res.end();
+    }, text ? 400 : 150);
+  });
+}).listen(4010, () => console.log('mock on 4010'));
