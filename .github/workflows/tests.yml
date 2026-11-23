@@ -1,0 +1,80 @@
+# Prüft jeden Pull Request und jeden Push auf main:
+#   pruefen = Typen (tsc) und Lint
+#   browser = alle Browser-Tests (tests/e2e) gegen die gebaute App, mit Postgres und Test-Servern statt KI/ElevenLabs/Mail
+# Es werden keine echten Dienste angesprochen und keine Geheimnisse gebraucht.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruefen:
+    name: Typen und Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint -- --max-warnings=0
+
+  browser:
+    name: Browser-Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: sl
+          POSTGRES_PASSWORD: sl
+          POSTGRES_DB: sl
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sl -d sl"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://sl:sl@localhost:5432/sl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: ffmpeg und psql
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg postgresql-client
+      - run: npm ci --no-audit --no-fund
+      - name: Playwright mit Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Tests
+        run: tests/e2e/lauf.sh --frisch
+      - name: Logs bei Fehlern
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: |
+            tests/e2e/logs/
+            tests/e2e/server.log
+            tests/e2e/mails.log
+            tests/e2e/shots/
+          retention-days: 7

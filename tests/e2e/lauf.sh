@@ -52,7 +52,9 @@ if [ $FRISCH = 1 ]; then
 fi
 
 # Test-Server starten (alte vorher beenden)
-pkill -f "$HIER/mock.js" 2>/dev/null; pkill -f "$HIER/eleven.js" 2>/dev/null; pkill -f "$HIER/smtp.js" 2>/dev/null
+for d in mock eleven smtp; do pkill -f "node .*$d\.js" 2>/dev/null; done
+for port in 4010 4011 2525 3000; do fuser -k -n tcp $port >/dev/null 2>&1; done
+sleep 1
 node "$HIER/mock.js" > "$LOGS/mock.log" 2>&1 &
 node "$HIER/eleven.js" > "$LOGS/eleven-server.log" 2>&1 &
 node "$HIER/smtp.js" > "$LOGS/smtp-server.log" 2>&1 &

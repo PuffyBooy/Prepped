@@ -4,8 +4,7 @@ import MaterialHochladen from "../stoff/MaterialHochladen";
 import MaterialListe from "../stoff/MaterialListe";
 import { faecherLesen } from "@/lib/inhalte";
 import { themaInfosLesen } from "@/lib/kurse";
-import { MATERIAL_ACCEPT, MATERIAL_TYPEN, MATERIAL_TYPEN_TEXT, maxDateiMb, materialEintrag, maxVideoMb, meinMaterial } from "@/lib/material";
-import { endung } from "@/lib/mitschriften";
+import { MATERIAL_ACCEPT, MATERIAL_TYPEN_TEXT, maxDateiMb, materialEintrag, maxVideoMb, meinMaterial } from "@/lib/material";
 import { lehrkraftPflicht } from "@/lib/session";
 import { transkriptBereit } from "@/lib/transkript";
 

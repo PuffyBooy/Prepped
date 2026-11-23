@@ -819,6 +819,32 @@ Damit kannst du die Seite auf deinem eigenen Computer ausprobieren und ändern.
 | `npm run build` | Produktions-Build testen |
 | `npm run db:generate` | Nach einer Änderung in `lib/db/schema.ts`: neue Migration erzeugen (dann committen) |
 
+### Browser-Tests
+
+Unter `tests/e2e/` liegen rund 50 Browser-Tests (Playwright), dazu drei Test-Server, die statt der echten Dienste
+antworten: `mock.js` (KI), `eleven.js` (ElevenLabs) und `smtp.js` (Mail). Es geht nichts an echte Dienste und
+es braucht keine Schlüssel.
+
+**Auf GitHub** laufen sie bei jedem Pull Request und jedem Push auf `main` von selbst (*Actions → Tests*), zusammen mit
+Typprüfung und Lint. Schlägt etwas fehl, hängen die Logs als *test-logs* am Lauf.
+
+**Lokal** (braucht PostgreSQL, `ffmpeg` und Playwright mit Chromium):
+
+```bash
+npm install --no-save playwright && npx playwright install chromium
+```
+
+```bash
+TEST_DATABASE_URL=postgres://sl:sl@localhost:5432/sl_test tests/e2e/lauf.sh --frisch
+```
+
+- `--frisch` setzt die Testdatenbank und den Ordner `uploads/` auf die Grunddaten zurück (`tests/e2e/basis/`).
+  **Löscht dabei alles darin** – nur mit einer eigenen Testdatenbank verwenden, nie mit echten Daten.
+- Einzelne Tests: Nummern anhängen, z. B. `tests/e2e/lauf.sh --ohne-build 11 50`.
+- Brauchen neue Tests andere Grunddaten: Testdatenbank anpassen, dann `tests/e2e/basis-sichern.sh` (schreibt
+  `tests/e2e/basis/daten.sql` und die zugehörigen Dateien).
+- Die Geheimnisse in den Grunddaten sind Testwerte, verschlüsselt mit dem Test-Schlüssel aus `lauf.sh`.
+
 ---
 
 ## Klick-Demo auf GitHub Pages
