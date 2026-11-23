@@ -66,6 +66,13 @@ begin;
 delete from session;
 delete from verification;
 delete from account where user_id in (select id from "user" where role not in ('admin', 'lehrkraft'));
+-- Zwei-Faktor der Schülerinnen und Schüler (gibt es erst ab dieser Version – darum nur, wenn die Tabelle da ist)
+do $$ begin
+  if to_regclass('public.two_factor') is not null then
+    delete from two_factor where user_id in (select id from "user" where role not in ('admin', 'lehrkraft'));
+    update "user" set two_factor_enabled = false where role not in ('admin', 'lehrkraft');
+  end if;
+end $$;
 -- Schülerinnen und Schüler: ohne Namen und E-Mail
 update "user" set name = 'Person ' || nummer, vorname = 'Person', nachname = nummer::text, email = 'person' || nummer || '@test.invalid',
   username = 'person' || nummer, display_username = 'person' || nummer, image = null, email_verified = false
@@ -106,6 +113,9 @@ start() { # "" oder neu
   tc down -v --remove-orphans >/dev/null 2>&1
   merken startet "Kopiere die Datenbank …"
   tc up -d --wait db >/dev/null 2>&1 || { merken fehler "Die Datenbank des Testsystems startet nicht."; return 1; }
+  # die Rolle für die Zeilen-Regeln (Row-Level-Security) gibt es in der frischen Datenbank noch nicht
+  tc exec -T db psql -U "$PG_USER" -d "$PG_DB" -v ON_ERROR_STOP=1 -q -c \
+    "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'prepped_nutzer') THEN CREATE ROLE prepped_nutzer NOLOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT; END IF; END \$\$;" >/dev/null 2>&1
   if ! docker compose exec -T db pg_dump -U "$PG_USER" -d "$PG_DB" --format=custom --no-owner |
     tc exec -T db pg_restore -U "$PG_USER" -d "$PG_DB" --no-owner --exit-on-error >/dev/null 2>backups/.testsystem-fehler.txt; then
     merken fehler "Datenbank-Kopie fehlgeschlagen: $(tail -c 300 backups/.testsystem-fehler.txt)"

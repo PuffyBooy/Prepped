@@ -65,6 +65,15 @@ function status(extra = {}) {
     await a.waitForTimeout(1200);
     pruef(da('.update-zurueck-auftrag'), '„Zurück zur vorigen Version“ legt den Auftrag ab (nach Rückfrage)');
     pruef(sql(`select count(*) from protokoll where text like 'Zurück zur vorigen Version angefordert (9f9f9f9%'`) === '1', 'Rückweg steht im Protokoll');
+    weg('.update-zurueck-auftrag');
+    // nach dem Rücksprung: die ältere läuft, die neuere ist aufgehoben
+    status({ updateText: 'Zurück zur vorigen Version: 9f9f9f9', version: '9f9f9f9 Ältere Version', vorher: 'abc1234 Lange Seiten fortsetzen' });
+    await a.reload();
+    t = await a.locator('main').innerText();
+    pruef(t.includes('Jetzt läuft: 9f9f9f9 Ältere Version'), 'nach dem Rücksprung: zeigt die wirklich laufende Version');
+    pruef(t.includes('Wieder vor') && (await a.getByRole('button', { name: 'Wieder auf die neuere Version' }).count()) === 1, 'Knopf „Wieder auf die neuere Version“');
+    status();
+    await a.reload();
 
     console.log('2 Testsystem');
     await a.getByRole('button', { name: 'Mit der neuen Version starten' }).click();

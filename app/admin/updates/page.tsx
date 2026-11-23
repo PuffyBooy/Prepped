@@ -16,6 +16,8 @@ export default async function UpdatesSeite() {
   const t = s?.testsystem ?? null;
   const testLaeuft = Boolean(t?.laeuft);
   const testStartet = t?.zustand === "startet";
+  // nach „Zurück“ ist die aufgehobene Version die neuere – derselbe Knopf bringt sie wieder
+  const wieder = s?.updateOk === "1" && (s.updateText ?? "").startsWith("Zurück");
   const aktiv = Boolean(auftrag.laeuft || auftrag.jetzt || auftrag.zurueck || auftrag.test || testStartet);
 
   return (
@@ -31,8 +33,15 @@ export default async function UpdatesSeite() {
         ) : (
           <>
             <p className="klein">
-              Jetzt läuft: <b className="mono">{s.commit}</b> {s.commitText && <span>– {s.commitText}</span>}
-              {s.commitZeit && <span className="leise"> ({datumMitZeit(s.commitZeit)})</span>}
+              Jetzt läuft:{" "}
+              {s.version ? (
+                <b className="mono">{s.version}</b>
+              ) : (
+                <>
+                  <b className="mono">{s.commit}</b> {s.commitText && <span>– {s.commitText}</span>}
+                  {s.commitZeit && <span className="leise"> ({datumMitZeit(s.commitZeit)})</span>}
+                </>
+              )}
             </p>
             {auftrag.laeuft && <p className="meldung klein">Ein Update läuft gerade (seit {datumMitZeit(auftrag.laeuft)}). Die Seite bleibt erreichbar.</p>}
             {s.updateZeit && (
@@ -75,11 +84,14 @@ export default async function UpdatesSeite() {
           )}
           {s.vorherBild && (
             <>
-              <h3>Zurück</h3>
+              <h3>{wieder ? "Wieder vor" : "Zurück"}</h3>
               <p className="leise klein">
-                Macht die neue Version Probleme, läuft mit einem Klick wieder die vorige{s.vorher ? ` (${s.vorher})` : ""}. Die Daten bleiben, wie sie sind.
+                {wieder
+                  ? `Gerade läuft wieder die ältere Version. Mit einem Klick kommt die neuere${s.vorher ? ` (${s.vorher})` : ""} zurück.`
+                  : `Macht die neue Version Probleme, läuft mit einem Klick wieder die vorige${s.vorher ? ` (${s.vorher})` : ""}.`}{" "}
+                Die Daten bleiben, wie sie sind.
               </p>
-              <ZurueckKnopf vorher={s.vorher ?? ""} angefordert={Boolean(auftrag.zurueck)} />
+              <ZurueckKnopf vorher={s.vorher ?? ""} wieder={wieder} angefordert={Boolean(auftrag.zurueck)} />
             </>
           )}
         </section>

@@ -35,9 +35,13 @@ VORHER_MODUS=0
 [[ ${1:-} == --vorher ]] && VORHER_MODUS=1
 
 schritt() { echo; echo "==> $*"; }
+# die Version, die gerade wirklich läuft (nach „Zurück“ ist das nicht der Git-Stand)
+laufende_version() { local v; v="$(cut -d' ' -f1 backups/.update-version 2>/dev/null)"; [[ -n $v ]] && echo "$v" || git rev-parse --short HEAD 2>/dev/null; }
+# vor dem Holen: was läuft jetzt (für „Zurück“, auch beim ersten Update von einer älteren Fassung ohne Versionsdatei)
+ALT_VERSION="$(printf '%s %s' "$(git rev-parse --short HEAD 2>/dev/null)" "$(git log -1 --format=%s 2>/dev/null | tr -d '\n' | cut -c1-120)")"
 merken() { # ok text
   docker compose exec -T app rm -f /app/uploads/.update-laeuft >/dev/null 2>&1 || true
-  printf 'ZEIT=%s\nOK=%s\nCOMMIT=%s\nDAUER=%s\nTEXT=%s\n' "$(date -Is)" "$1" "$(git rev-parse --short HEAD 2>/dev/null)" "$(( $(date +%s) - START ))" "$(printf '%s' "$2" | tr -d '\n\r' | cut -c1-300)" >"$STATUS"
+  printf 'ZEIT=%s\nOK=%s\nCOMMIT=%s\nDAUER=%s\nTEXT=%s\n' "$(date -Is)" "$1" "$(laufende_version)" "$(( $(date +%s) - START ))" "$(printf '%s' "$2" | tr -d '\n\r' | cut -c1-300)" >"$STATUS"
 }
 fehler() { merken 0 "$1"; echo "FEHLER: $1"; exit 1; }
 trap 'merken 0 "Abgebrochen in Zeile $LINENO (Details: journalctl -u prepped-update)"' ERR
@@ -80,7 +84,7 @@ else
   # die bisherige Version für den Rückweg aufheben
   if docker image inspect "$BILD:latest" >/dev/null 2>&1; then
     docker tag "$BILD:latest" "$BILD:vorher"
-    cat backups/.update-version 2>/dev/null >backups/.update-vorher || true
+    if [[ -s backups/.update-version ]]; then cp backups/.update-version backups/.update-vorher; else printf '%s\n' "$ALT_VERSION" >backups/.update-vorher; fi
   fi
   docker compose build app
   printf '%s %s\n' "$(git rev-parse --short HEAD)" "$(git log -1 --format=%s | tr -d '\n' | cut -c1-120)" >backups/.update-version
@@ -119,8 +123,15 @@ docker image prune -f >/dev/null
 trap - ERR
 if [[ $VORHER_MODUS == 1 ]]; then
   cp backups/.update-vorher backups/.update-version.neu 2>/dev/null && cp backups/.update-version backups/.update-vorher.neu 2>/dev/null && mv backups/.update-version.neu backups/.update-version && mv backups/.update-vorher.neu backups/.update-vorher || true
-  merken 1 "Zurück zur vorigen Version: $(cut -d' ' -f1 backups/.update-version 2>/dev/null)"
+  if [[ -f backups/.update-zurueckgesprungen ]]; then
+    rm -f backups/.update-zurueckgesprungen
+    merken 1 "Wieder auf der neueren Version: $(cut -d' ' -f1 backups/.update-version 2>/dev/null)"
+  else
+    touch backups/.update-zurueckgesprungen
+    merken 1 "Zurück zur vorigen Version: $(cut -d' ' -f1 backups/.update-version 2>/dev/null)"
+  fi
 else
+  rm -f backups/.update-zurueckgesprungen
   merken 1 "Eingespielt: $(git log -1 --format='%h %s' | cut -c1-200)"
 fi
 

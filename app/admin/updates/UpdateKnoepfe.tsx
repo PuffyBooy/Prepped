@@ -46,7 +46,8 @@ export function JetztKnopf({ angefordert }: { angefordert: boolean }) {
   );
 }
 
-export function ZurueckKnopf({ vorher, angefordert }: { vorher: string; angefordert: boolean }) {
+export function ZurueckKnopf({ vorher, wieder = false, angefordert }: { vorher: string; wieder?: boolean; angefordert: boolean }) {
+  const name = wieder ? "Wieder auf die neuere Version" : "Zurück zur vorigen Version";
   const [e, setE] = useState<Ergebnis | null>(null);
   const [laeuft, starten] = useTransition();
   return (
@@ -57,10 +58,10 @@ export function ZurueckKnopf({ vorher, angefordert }: { vorher: string; angeford
         style={{ justifySelf: "start" }}
         disabled={laeuft || angefordert}
         onClick={() => {
-          if (confirm(`Zurück zur vorigen Version${vorher ? ` (${vorher})` : ""}? Die Daten bleiben, wie sie sind.`)) starten(async () => setE(await zurueckZurVorigenAktion()));
+          if (confirm(`${name}${vorher ? ` (${vorher})` : ""}? Die Daten bleiben, wie sie sind.`)) starten(async () => setE(await zurueckZurVorigenAktion()));
         }}
       >
-        {angefordert ? "Ist angefordert …" : "Zurück zur vorigen Version"}
+        {angefordert ? "Ist angefordert …" : name}
       </button>
       <Meldung e={e} />
     </div>

@@ -4,7 +4,7 @@
 #   eleven.js = ElevenLabs (Stimme, Transkription), Port 4011
 #   smtp.js   = Mail-Server, Port 2525 (schreibt mails.log)
 #
-#   tests/e2e/lauf.sh                 alle Tests (p7–p53)
+#   tests/e2e/lauf.sh                 alle Tests (p7, p8, … der Reihe nach)
 #   tests/e2e/lauf.sh 11 17 50        nur diese
 #   tests/e2e/lauf.sh --ohne-build …  ohne vorher „npm run build“
 #   tests/e2e/lauf.sh --frisch …      Testdatenbank und uploads/ auf die Grunddaten zurücksetzen
@@ -26,7 +26,8 @@ for a in "$@"; do
     *) NUMMERN+=("$a") ;;
   esac
 done
-[ ${#NUMMERN[@]} -eq 0 ] && NUMMERN=($(seq 7 53))
+# ohne Nummern: alle Tests p<n>.js im Ordner, der Reihe nach
+[ ${#NUMMERN[@]} -eq 0 ] && NUMMERN=($(ls "$HIER" | sed -nE 's/^p([0-9]+)\.js$/\1/p' | sort -n))
 
 export TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgres://sl:sl@localhost:5432/sl}
 export DATABASE_URL=$TEST_DATABASE_URL
@@ -50,6 +51,9 @@ if [ $FRISCH = 1 ]; then
   mkdir -p "$REPO/uploads"
   cp -r "$HIER/basis/uploads/." "$REPO/uploads/"
 fi
+
+# neue Migrationen auch ohne --frisch einspielen (ohne Änderungen sofort fertig)
+npm run -s db:migrate > "$LOGS/migrate.log" 2>&1 || { echo "MIGRATION-FEHLER (tests/e2e/logs/migrate.log)"; tail -20 "$LOGS/migrate.log"; exit 1; }
 
 # Test-Server starten (alte vorher beenden)
 for d in mock eleven smtp; do pkill -f "node .*$d\.js" 2>/dev/null; done

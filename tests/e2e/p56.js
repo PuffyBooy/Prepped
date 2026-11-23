@@ -16,6 +16,10 @@ const mails = () => { try { return fs.readFileSync(MAILS, 'utf8').trim().split('
 (async () => {
   sql(`delete from rate_limit; delete from login_fehlversuch`);
   const vorMess = sql(`select coalesce(max(id),0) from messwert`);
+  // Messwerte sind je Minute zusammengefasst: Aufrufe derselben Seite in derselben Minute zählen eine Zeile hoch (keine neue)
+  const summeStoff = () => Number(sql(`select coalesce(sum(anzahl),0) from messwert where art='anfrage' and name='/unterricht/stoff'`));
+  const vorStoff = summeStoff();
+  const startMinute = sql(`select date_trunc('minute', now())`);
   const altKonfig = sql(`select wert from einstellung where schluessel='alarm_konfig'`);
   sql(`delete from einstellung where schluessel in ('alarm_zustand', 'alarm_konfig')`);
   const b = await chromium.launch();
@@ -25,10 +29,10 @@ const mails = () => { try { return fs.readFileSync(MAILS, 'utf8').trim().split('
     for (let i = 0; i < 3; i++) await l.goto(B + '/unterricht/stoff');
     // eine KI-Anfrage (Test-Server auf 127.0.0.1:4010) über den Tutor
     await l.request.post(B + '/api/tutor', { data: { nachrichten: [{ rolle: 'user', text: 'P56 Hallo' }] } }).catch(() => {});
-    pruef(await warte(() => Number(sql(`select count(*) from messwert where id > ${vorMess} and art='anfrage' and name='/unterricht/stoff'`)) >= 1, 60000), 'Aufrufe von /unterricht/stoff gezählt (über den Takt)');
-    pruef(Number(sql(`select coalesce(sum(anzahl),0) from messwert where id > ${vorMess} and art='anfrage' and name='/unterricht/stoff'`)) >= 3, 'mindestens 3 Aufrufe');
+    pruef(await warte(() => summeStoff() > vorStoff, 60000), 'Aufrufe von /unterricht/stoff gezählt (über den Takt)');
+    pruef(await warte(() => summeStoff() >= vorStoff + 3, 20000), `mindestens 3 Aufrufe (${summeStoff() - vorStoff})`);
     pruef(sql(`select count(*) from messwert where art='anfrage' and name like '/api/zeitplan%'`) === '0', 'der Takt selbst zählt nicht');
-    pruef(await warte(() => Number(sql(`select count(*) from messwert where id > ${vorMess} and art='system'`)) >= 3, 30000), `Systemwerte: ${sql(`select string_agg(distinct name, ', ') from messwert where art='system'`)}`);
+    pruef(await warte(() => Number(sql(`select count(*) from messwert where zeit >= '${startMinute}' and art='system'`)) >= 3, 130000), `Systemwerte: ${sql(`select string_agg(distinct name, ', ') from messwert where art='system'`)}`);
     pruef(sql(`select count(*) from messwert where art='anfrage' and (name ~ '[0-9]{3,}' or name like '%@%')`) === '0', 'keine Kennungen oder Adressen in den Namen');
 
     console.log('2 Admin → Überwachung');
@@ -53,23 +57,24 @@ const mails = () => { try { return fs.readFileSync(MAILS, 'utf8').trim().split('
 
     console.log('3 Alarm: Festplatte → Mail, dann Entwarnung');
     const vorMails = mails().length;
-    await a.fill('#schwelle-platte', '99');
+    await a.fill('#schwelle-platte', '50');
     await a.locator('#alarme').getByRole('button', { name: 'Speichern' }).click();
-    pruef(await warte(() => (sql(`select wert from einstellung where schluessel='alarm_konfig'`) || '{}').includes('"schwelle":99'), 15000), 'Schwelle gespeichert');
-    sql(`insert into messwert (zeit, stufe, art, name, anzahl, wert) values (date_trunc('minute', now()), 'minute', 'system', 'platte_frei', 1, 50) on conflict (zeit, stufe, art, name) do update set wert = 50`);
+    pruef(await warte(() => (sql(`select wert from einstellung where schluessel='alarm_konfig'`) || '{}').match(/"platte":\{[^}]*"schwelle":50[,}]/), 15000), 'Schwelle gespeichert');
+    sql(`insert into messwert (zeit, stufe, art, name, anzahl, wert) values (date_trunc('minute', now()), 'minute', 'system', 'platte_frei', 1, 40) on conflict (zeit, stufe, art, name) do update set wert = 40`);
     await a.getByRole('button', { name: 'Jetzt prüfen' }).click();
     await a.waitForTimeout(1500);
     pruef((await a.locator('#alarme').innerText()).includes('Alarm') , 'Ergebnis: Alarm');
     pruef(await warte(() => mails().slice(vorMails).some((m) => /Festplatte fast voll/.test(m.msg || '')), 30000), 'Mail an den Admin: Festplatte fast voll');
     await a.reload();
-    pruef((await a.locator('#alarme-aktiv').innerText()).includes('Nur noch 50 % frei'), 'Seite zeigt den aktiven Alarm');
+    pruef(/Nur noch \d+ % frei/.test(await a.locator('#alarme-aktiv').innerText()), 'Seite zeigt den aktiven Alarm');
     const n1 = mails().length;
     await a.getByRole('button', { name: 'Jetzt prüfen' }).click();
     await a.waitForTimeout(2500);
     pruef(mails().length === n1, 'kein zweites Mal gemeldet');
-    await a.fill('#schwelle-platte', '10');
+    // kleinste erlaubte Schwelle – auch eine fast volle Test-Platte liegt darüber
+    await a.fill('#schwelle-platte', '2');
     await a.locator('#alarme').getByRole('button', { name: 'Speichern' }).click();
-    await a.waitForTimeout(800);
+    await warte(() => (sql(`select wert from einstellung where schluessel='alarm_konfig'`) || '{}').match(/"platte":\{[^}]*"schwelle":2[,}]/), 15000);
     await a.getByRole('button', { name: 'Jetzt prüfen' }).click();
     pruef(await warte(() => mails().slice(n1).some((m) => /Entwarnung/.test(m.msg || '')), 30000), 'Entwarnung per Mail');
     await a.reload();
@@ -79,7 +84,7 @@ const mails = () => { try { return fs.readFileSync(MAILS, 'utf8').trim().split('
     console.log('ABBRUCH', e);
     fail++;
   } finally {
-    sql(`delete from messwert where name in ('/p56', 'api.anthropic.com') or (art='system' and zeit > now() - interval '15 minutes' and wert = 50)`);
+    sql(`delete from messwert where name in ('/p56', 'api.anthropic.com') or (art='system' and name = 'platte_frei' and zeit > now() - interval '15 minutes' and wert = 40)`);
     sql(`delete from einstellung where schluessel = 'alarm_zustand'`);
     if (altKonfig) sql(`update einstellung set wert='${altKonfig.replace(/'/g, "''")}' where schluessel='alarm_konfig'`); else sql(`delete from einstellung where schluessel='alarm_konfig'`);
     await b.close();
