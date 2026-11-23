@@ -85,5 +85,5 @@ export const config = {
   // Nicht für Next.js-eigene Dateien (JavaScript, Bilder, Schriften) und das Favicon.
   // Auch nicht für den Material-Upload: der Proxy würde den ganzen Upload (Videos bis 200 MB) im Speicher puffern.
   // Die Route prüft den Login selbst. /api/zeitplan ist der interne Takt (geheimer Schlüssel statt Login).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|api/material/hochladen|api/zeitplan|api/gesund).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|api/material/hochladen|api/material/teile|api/zeitplan|api/gesund).*)"],
 };

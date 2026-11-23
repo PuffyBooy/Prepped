@@ -8,6 +8,7 @@ const ALLE = ["mitglied", "lehrkraft", "admin"] as Neuigkeit["fuer"];
 const LEHRKRAEFTE = ["lehrkraft", "admin"] as Neuigkeit["fuer"];
 
 export const NEUIGKEITEN: Neuigkeit[] = [
+  { id: "upload-teile", datum: "2026-11-23", titel: "Große Videos: Upload macht nach Abbruch weiter", text: "Reißt beim Hochladen eines großen Videos die Verbindung ab, geht es von selbst an derselben Stelle weiter – auch wenn du die Datei nach dem Neuladen nochmal wählst.", fuer: LEHRKRAEFTE },
   { id: "bedeutungssuche", datum: "2026-11-23", titel: "Suche nach Bedeutung", text: "Die Suche und der Tutor können Lernstoff jetzt auch nach dem Sinn finden – nicht nur nach gleichen Wörtern. Rechnet am eigenen Server, standardmäßig aus.", link: { href: "/admin/ki#bedeutung", text: "Einschalten" }, fuer: ["admin"] },
   { id: "ki-guenstiger", datum: "2026-11-23", titel: "KI günstiger, Prüflauf", text: "Mitschriften schreibt die KI jetzt zum halben Preis ab (dauert dafür ein paar Minuten), gleiches Material wird zwischengespeichert. Neu: ein Prüflauf, der nach einem Modellwechsel zeigt, ob alles noch passt.", link: { href: "/admin/ki#prueflauf", text: "Ansehen" }, fuer: ["admin"] },
   { id: "zwei-faktor", datum: "2026-11-23", titel: "Zwei-Faktor-Anmeldung (freiwillig)", text: "Wenn du willst: beim Anmelden zusätzlich ein Code aus einer App am Handy. Dann kommt niemand in deinen Account, auch wenn er dein Passwort kennt.", link: { href: "/konto#zwei-faktor", text: "Einschalten" }, fuer: LEHRKRAEFTE },

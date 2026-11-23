@@ -10,6 +10,7 @@ import { erinnerungenAufraeumen, erinnerungenVerschicken } from "@/lib/erinnerun
 import { mailsAufraeumen, mailsVerschicken } from "@/lib/mail";
 import { jobEinreihen, jobsAufraeumen } from "@/lib/jobs";
 import { bedeutungStandLesen } from "@/lib/bedeutung";
+import { teilUploadsAufraeumen } from "@/lib/teil-upload";
 import { messwerteVerdichten } from "@/lib/messung";
 import { verwaisteMaterialDateienLoeschen } from "@/lib/material";
 import { backupDownloadAufraeumen } from "@/lib/system";
@@ -76,6 +77,8 @@ async function datenAufraeumenIntern() {
   await db.delete(session).where(lt(session.expiresAt, new Date()));
   await jobsAufraeumen();
   await messwerteVerdichten();
+  // angefangene Uploads in Teilen, älter als 24 Stunden
+  await teilUploadsAufraeumen();
   // Suche nach Bedeutung: geänderte Lernseiten nachrechnen (ohne Änderungen sofort fertig, das Modell wird dann nicht geladen)
   if ((await bedeutungStandLesen()).an) await jobEinreihen("bedeutung", {}, { schluessel: "bedeutung" }).catch(() => {});
   // falsche Passwörter: nur für die Sperre nötig (Minuten), danach weg

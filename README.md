@@ -451,6 +451,12 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   sonst den Befehl, z. B. `sudo bash scripts/nginx-upload-groesse.sh 510` (Video-Grenze + 10 MB). Das Skript setzt
   `client_max_body_size`, meldet die Grenze per Kopfzeile `X-Prepped-Upload-Max` an Prepped und schaltet das Zwischenspeichern
   von Uploads in nginx ab (`proxy_request_buffering off`). Bei Caddy ist nichts zu tun.
+- **Große Dateien in Teilen** (`lib/teil-upload.ts`, `/api/material/teile`): Dateien über 16 MB lädt der Browser in Teilen
+  zu 8 MB hoch. Reißt die Verbindung ab, fragt er nach, wie weit der Server ist, und macht dort weiter (bis zu 10 Versuche);
+  wählt man dieselbe Datei nach dem Neuladen nochmal, geht es ebenfalls an derselben Stelle weiter. Erst die ganze Datei
+  läuft durch dieselbe Prüfung wie ein normaler Upload (Dateiart, Grenze, Inhalt). Halbe Uploads liegen in
+  `uploads/.teile` und werden nach 24 Stunden weggeräumt. Eigenes schlankes Protokoll statt tus: so gelten Anmeldung,
+  Rechte und Prüfungen ohne zusätzliche Bibliothek.
 
 ## Navigation, Schnellsuche, Tutor
 
