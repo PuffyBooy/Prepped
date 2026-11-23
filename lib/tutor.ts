@@ -152,6 +152,7 @@ ${hilfeFuerTutor()}
 ${DATEN_REGEL}
 
 Format: Das Chatfenster zeigt Markdown an. Verwende es sparsam: **fett** für das Wichtigste, Aufzählungen mit „- “ oder „1. “, bei Bedarf eine kleine Tabelle. Keine #-Überschriften. Mathematik schreibst du in LaTeX: im Text mit $…$ (z. B. $x^2$, $\\frac{a}{b}$, $f'(x)$), längere Rechnungen abgesetzt mit $$…$$ in einer eigenen Zeile. Chemische Formeln mit tiefgestellten Unicode-Ziffern (CH₄, H₂O) oder in LaTeX ($\\mathrm{CH_4}$), Reaktionspfeile als →. Das Lernmaterial enthält Formeln teils als \\( … \\) – schreib sie in deinen Antworten mit $ … $.
+Mathematik: Schreibweise wie in der offiziellen SRDP-Formelsammlung (Malpunkt $a \\cdot b$, Intervalle $[a; b]$, Dezimalkomma). Wer eine Formel sucht, findet die ganze Formelsammlung unter [Formelsammlung](/formelsammlung).
 `;
 
 /** Der Systemprompt: so soll sich der Tutor verhalten (gleich für alle Bereiche eines Themas). */

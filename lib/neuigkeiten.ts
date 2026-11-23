@@ -8,6 +8,7 @@ const ALLE = ["mitglied", "lehrkraft", "admin"] as Neuigkeit["fuer"];
 const LEHRKRAEFTE = ["lehrkraft", "admin"] as Neuigkeit["fuer"];
 
 export const NEUIGKEITEN: Neuigkeit[] = [
+  { id: "formelsammlung", datum: "2026-11-23", titel: "Offizielle Formelsammlung", text: "Die Formelsammlung der Mathematik-Matura ist jetzt in Prepped – mit Sprung zu jedem Kapitel. Beim Üben in Mathe oben auf „📐 Formelsammlung“.", link: { href: "/formelsammlung", text: "Ansehen" }, fuer: ALLE },
   { id: "matura", datum: "2026-11-20", titel: "Matura-Training", text: "Aufgaben wie bei der Matura – Mathe nach Grundkompetenzen, Sprachen, Deutsch, Latein und mündliche Matura für jedes Fach. Am besten im Prüfungsmodus.", link: { href: "/uebungen/matura", text: "Ausprobieren" }, fuer: ["mitglied"] },
   { id: "matura-lehrkraft", datum: "2026-11-20", titel: "Matura-Aufgaben einbauen", text: "Lade offizielle Matura-PDFs als Material hoch – die Vorlage „Offizielle Matura-Aufgaben übernehmen“ macht daraus interaktive Aufgaben mit Lösungen.", link: { href: "/hilfe#matura-lehrkraft", text: "So geht's" }, fuer: LEHRKRAEFTE },
   { id: "websuche", datum: "2026-11-20", titel: "Tutor sucht im Internet – wenn du willst", text: "Steht etwas nicht im Lernstoff, fragt der Tutor, ob er im Internet nachsehen soll. Die Quellen stehen dann unter der Antwort.", link: { href: "/tutor", text: "Zum Tutor" }, fuer: ALLE },

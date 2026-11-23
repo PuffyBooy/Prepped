@@ -17,6 +17,7 @@ import { freierSlug, seiteAnlegen, seiteLesen, seitenDesThemas, slugAus } from "
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
+import { FORMELSAMMLUNG_REGEL, istMathe } from "@/lib/formelsammlung";
 
 /**
  * KI-Seitenbau: Die KI baut aus dem Material einer Lehrkraft eine Lernseite aus Bausteinen (lib/bloecke.ts)
@@ -382,6 +383,7 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
 
     const inhalt: Inhalt[] = [
       { type: "text", text: `Fach: ${kontext.fach}\nThema: ${kontext.titel}` },
+      ...(istMathe(a.themaId.split("/")[0]) ? [{ type: "text" as const, text: FORMELSAMMLUNG_REGEL }] : []),
       ...(kontext.text ? [{ type: "text" as const, text: `Andere Seiten in diesem Thema (zur Orientierung, nicht wiederholen):\n${kontext.text}` }] : []),
       ...teile,
     ];

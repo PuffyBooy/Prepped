@@ -431,6 +431,10 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   KI-Budgets, Schwierigkeit, Prüfungsmodus, Sichtbarkeit).
 - **Was ist neu?** auf der Startseite: kurze Hinweise nach einem Update, je Rolle, bis man „Alles klar“ klickt
   (`lib/neuigkeiten.ts` – neue Einträge oben anfügen). Die Willkommens-Mail nennt die drei ersten Schritte je Rolle.
+- **Formelsammlung** (`/formelsammlung`, Strg+K): die offizielle SRDP-Formelsammlung Mathematik (BMBWF, Stand
+  1. Dezember 2022) als PDF mit Kapitel-Sprüngen; Knopf „📐 Formelsammlung“ bei Mathe-Themen, Mathe-Übungssets und im
+  Matura-Training. Die KI (Matura-Training, Übungssets, Lernseiten in Mathe, Tutor) verwendet ihre Schreibweise.
+  Neue Fassung: `public/formelsammlung/srdp-mathematik.pdf` ersetzen und Stand/Kapitel in `lib/formelsammlung.ts` anpassen.
 - **Beispielkurs** für Lehrkräfte (*Meine Kurse → Beispielkurs anlegen*): erfundene Schüler:innen (ohne Login), zwei
   Aufgabenblätter mit Abgaben, Frage, Prüfung, Mitteilung – mit einem Klick wieder gelöscht. **„So sieht's die Klasse“**
   im Kurs zeigt das Fach aus Sicht der Schüler:innen (zugewiesener Stoff, Abgaben, Prüfungen, Mitteilung).

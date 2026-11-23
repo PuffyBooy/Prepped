@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
       {
         // API-Antworten (JSON, Kalender, CSV …) sind keine Seiten: nichts laden, nirgends einbetten.
         // Ausgenommen: Routen, die Dateien oder Lernseiten zum Anzeigen ausliefern – die setzen ihre eigene Regel.
-        source: "/api/:pfad((?!inhalt/|material/|abgaben/datei/|mitschriften/).*)",
+        source: "/api/:pfad((?!inhalt/|material/|abgaben/datei/|mitschriften/|formelsammlung).*)",
         headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" }],
       },
     ];

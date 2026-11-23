@@ -12,6 +12,7 @@ import { fehlerheft, kiNutzung, uebungsset, uebungsVersuch } from "@/lib/db/sche
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { bereichLesen, themaLesen } from "@/lib/inhalte";
 import { BAUSTEINE_TEXT, KI_SEITE_JSON_REGEL, kiJsonLesen, kostenMikro } from "@/lib/ki-bau";
+import { FORMELSAMMLUNG_REGEL, istMathe } from "@/lib/formelsammlung";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import type { AktuellerNutzer } from "@/lib/session";
 import { seiteLesen } from "@/lib/stoff";
@@ -183,6 +184,7 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
       const art = fokus?.startsWith("fehlerart:") ? fokus.slice(10) : null;
       const bereich = mFach?.bereiche?.find((b) => b.id === matura?.bereich && b.id !== "gemischt");
       const auftrag = [
+        istMathe(set.fach) || istMathe(mFach?.fach) ? FORMELSAMMLUNG_REGEL : "",
         matura && mFach && mTeil
           ? [
               `Matura-Training (SRDP) – ${mFach.name}, ${mTeil.name}.`,

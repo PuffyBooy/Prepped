@@ -1,4 +1,6 @@
 import SeitenTour from "@/components/SeitenTour";
+import FormelsammlungKnopf from "@/components/FormelsammlungKnopf";
+import { istMathe } from "@/lib/formelsammlung";
 import { hinweisOffen } from "@/lib/start";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -58,11 +60,14 @@ export default async function ThemaSeite({ params }: Props) {
           <Link href={`/${fach.slug}`} className="knopf geist klein">
             ← {fach.name}
           </Link>
-          {bearbeiten && (
-            <Link href={`/unterricht/stoff/thema/${fach.slug}/${thema.slug}`} className="knopf geist klein">
-              ✎ Thema bearbeiten
-            </Link>
-          )}
+          <div className="reihe" style={{ gap: 8 }}>
+            {istMathe(fach.slug) && <FormelsammlungKnopf />}
+            {bearbeiten && (
+              <Link href={`/unterricht/stoff/thema/${fach.slug}/${thema.slug}`} className="knopf geist klein">
+                ✎ Thema bearbeiten
+              </Link>
+            )}
+          </div>
         </div>
         <div className="reihe" style={{ gap: 8 }}>
           {kommend.map((p) => (

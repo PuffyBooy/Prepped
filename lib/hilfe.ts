@@ -165,6 +165,19 @@ export const HILFE: HilfeArtikel[] = [
     stichworte: "matura zentralmatura srdp reifeprüfung grundkompetenzen teil 1 teil 2 mündlich",
   },
   {
+    id: "formelsammlung",
+    gruppe: "schueler",
+    titel: "Formelsammlung (Mathematik)",
+    kurz: "Die offizielle Formelsammlung der Mathematik-Matura – als PDF, mit Sprung zu jedem Kapitel.",
+    schritte: [
+      "Strg+K → „Formelsammlung“, oder der Knopf „📐 Formelsammlung“ bei Mathe-Themen, Mathe-Übungssets und im Matura-Training.",
+      "Ein Kapitel antippen (z. B. „16 Ableitung und Integral“) – das PDF öffnet sich auf der richtigen Seite.",
+      "Bei der Matura ist sie erlaubt; ob auch bei Schularbeiten, sagt deine Lehrkraft. Die KI-Aufgaben in Prepped verwenden ihre Schreibweise.",
+    ],
+    link: { href: "/formelsammlung", text: "Zur Formelsammlung" },
+    stichworte: "formeln formelsammlung srdp matura integral ableitung statistik wahrscheinlichkeit nachschlagen",
+  },
+  {
     id: "postfach",
     gruppe: "schueler",
     titel: "Postfach und Mitteilungen",
