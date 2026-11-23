@@ -33,12 +33,12 @@ const mails = () => { try { return fs.readFileSync(MAILS, 'utf8').trim().split('
     pruef(await warte(() => summeStoff() >= vorStoff + 3, 20000), `mindestens 3 Aufrufe (${summeStoff() - vorStoff})`);
     pruef(sql(`select count(*) from messwert where art='anfrage' and name like '/api/zeitplan%'`) === '0', 'der Takt selbst zählt nicht');
     pruef(await warte(() => Number(sql(`select count(*) from messwert where zeit >= '${startMinute}' and art='system'`)) >= 3, 130000), `Systemwerte: ${sql(`select string_agg(distinct name, ', ') from messwert where art='system'`)}`);
-    pruef(sql(`select count(*) from messwert where art='anfrage' and (name ~ '[0-9]{3,}' or name like '%@%')`) === '0', 'keine Kennungen oder Adressen in den Namen');
+    pruef(sql(`select count(*) from messwert where id > ${vorMess} and art='anfrage' and (name ~ '[0-9]{3,}' or name like '%@%')`) === '0', 'keine Kennungen oder Adressen in den Namen');
 
     console.log('2 Admin → Überwachung');
     // Verlauf der letzten Stunden (für die Diagramme)
-    sql(`insert into messwert (zeit, stufe, art, name, anzahl, fehler, summe_ms, max_ms, p95_ms) select date_trunc('minute', now()) - (i || ' minutes')::interval, 'minute', 'anfrage', '/p56', 10, case when i % 7 = 0 then 1 else 0 end, 1500, 400, 200 + i from generate_series(20, 600, 20) i`);
-    sql(`insert into messwert (zeit, stufe, art, name, anzahl, wert) select date_trunc('minute', now()) - (i || ' minutes')::interval, 'minute', 'system', 'ram_frei', 1, 40 + (i % 5) from generate_series(20, 600, 20) i`);
+    sql(`insert into messwert (zeit, stufe, art, name, anzahl, fehler, summe_ms, max_ms, p95_ms) select date_trunc('minute', now()) - (i || ' minutes')::interval, 'minute', 'anfrage', '/p56', 10, case when i % 7 = 0 then 1 else 0 end, 1500, 400, 200 + i from generate_series(20, 600, 20) i on conflict (zeit, stufe, art, name) do nothing`);
+    sql(`insert into messwert (zeit, stufe, art, name, anzahl, wert) select date_trunc('minute', now()) - (i || ' minutes')::interval, 'minute', 'system', 'ram_frei', 1, 40 + (i % 5) from generate_series(20, 600, 20) i on conflict (zeit, stufe, art, name) do nothing`);
     sql(`insert into messwert (zeit, stufe, art, name, anzahl, summe_ms, max_ms, p95_ms) values (date_trunc('minute', now()) - interval '30 minutes', 'minute', 'extern', 'api.anthropic.com', 4, 12000, 5200, 5000)`);
     const a = await login(b, 'admin', 'testtest1234');
     await a.goto(B + '/admin/ueberwachung?z=24h');

@@ -47,7 +47,8 @@ export function gruppe(url: string): string | null {
   const teile = pfad.split("/").filter(Boolean);
   if (!teile.length) return "/";
   if (teile[0] === "api") return teile.length > 2 ? `/api/${teile[1]}/…` : `/api/${teile[1] ?? ""}`;
-  const sauber = teile.slice(0, 2).map((t) => (/^\d+$/.test(t) || t.length > 24 ? ":id" : t));
+  // Kennungen, Dateinamen mit Nummern und Lange fallen weg – so landen keine IDs oder Tokens in den Messwerten
+  const sauber = teile.slice(0, 2).map((t) => (/\d{3,}/.test(t) || /^\d+$/.test(t) || t.length > 24 || /[^a-z0-9\-_.]/i.test(t) ? ":id" : t));
   return "/" + sauber.join("/") + (teile.length > 2 ? "/…" : "");
 }
 
@@ -68,7 +69,8 @@ export function serverSuchen() {
       const g = gruppe(req.url ?? "/");
       if (!g) return;
       const start = performance.now();
-      res.once("finish", () => erfassen("anfrage", g, performance.now() - start, res.statusCode >= 500));
+      // nicht gefunden: alles unter einem Namen (sonst füllt jemand, der nach Lücken sucht, die Liste mit seinen Pfaden)
+      res.once("finish", () => erfassen("anfrage", res.statusCode === 404 ? "(nicht gefunden)" : g, performance.now() - start, res.statusCode >= 500));
     });
   }
 }
