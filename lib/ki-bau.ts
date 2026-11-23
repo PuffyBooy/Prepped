@@ -3,7 +3,6 @@ import fs from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
-import { after } from "next/server";
 import { kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block, type KiVideos } from "@/lib/bloecke";
 import { letzteSekunde, zeitText } from "@/lib/zeitmarken";
 import { brauchtAuszug } from "@/lib/pdf-grenzen";
@@ -20,6 +19,7 @@ import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { FORMELSAMMLUNG_REGEL, istMathe } from "@/lib/formelsammlung";
+import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
 
 /**
  * KI-Seitenbau: Die KI baut aus dem Material einer Lehrkraft eine Lernseite aus Bausteinen (lib/bloecke.ts)
@@ -172,7 +172,7 @@ export async function auftragAnlegen(ich: AktuellerNutzer, d: AuftragDaten) {
 
 export async function auftragStarten(ich: AktuellerNutzer, d: AuftragDaten) {
   const id = await auftragAnlegen(ich, d);
-  after(() => auftragAusfuehren(id, ich));
+  await jobEinreihen("ki_seite", { auftragId: id, ich }, { schluessel: `ki_seite:${id}`, userId: ich.id });
   return id;
 }
 
@@ -527,9 +527,10 @@ ${bausteinListe(fertig.bloecke)}
 Liefere jetzt NUR die restlichen Bausteine, die nach diesen noch fehlen – im selben JSON-Format ({"titel":"","beschreibung":"","bloecke":[…],"hinweis":"…"}), ohne die fertigen zu wiederholen. Titel und Beschreibung darfst du leer lassen${fertig.titel ? "" : " (oder setzen, falls sie noch fehlen)"}. Fass dich knapper, damit der Rest sicher Platz hat.`;
 }
 
-export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
+export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: JobKontext) {
   const a = await auftragLesen(id);
-  if (!a || a.status !== "wartet") return;
+  // „laeuft“: nach einem Neustart des Servers läuft der Job nochmal (die Warteschlange sorgt dafür, dass nur einer arbeitet)
+  if (!a || (a.status !== "wartet" && a.status !== "laeuft")) return;
   await db.update(kiAuftrag).set({ status: "laeuft" }).where(eq(kiAuftrag.id, id));
   const e = await tutorEinstellungenLesen();
   const modell = e.modellSeiten;
@@ -649,6 +650,11 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
     }
     await protokollieren("info", "ki", `KI-Seitenbau (${a.art === "neu" ? "neue Seite" : "Änderung"}) in ${a.themaId}: ${modell}`, { id: ich.id, name: ich.benutzername });
   } catch (err) {
+    // KI überlastet, Netz weg …: später nochmal (die Warteschlange wartet 1, 5, 15 Minuten)
+    if (k && !k.letzterVersuch && istVoruebergehend(err)) {
+      await db.update(kiAuftrag).set({ status: "wartet" }).where(eq(kiAuftrag.id, id));
+      throw err;
+    }
     // Lehrkraft/Admin sehen nur NutzerFehler-Texte; alles andere steht mit Fehler-Nummer im Server-Log
     const text = err instanceof Anthropic.APIError ? fehlerText(err, "ki-bau", `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.`) : fehlerText(err, "ki-bau");
     await db.update(kiAuftrag).set({ status: "fehler", fehler: text, fertigAm: new Date() }).where(eq(kiAuftrag.id, id));

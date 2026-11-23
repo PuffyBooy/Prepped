@@ -3,7 +3,6 @@
  * Die Datei kommt als roher Inhalt (kein Formular), damit auch große Videos direkt auf die Platte gestreamt werden.
  * Diese Adresse ist in proxy.ts ausgenommen (sonst würde der Proxy den ganzen Upload im Speicher puffern).
  */
-import { after } from "next/server";
 import { MATERIAL_TYPEN, materialHochladen, UploadFehler } from "@/lib/material";
 import { endung } from "@/lib/mitschriften";
 import { transkriptAusfuehren, transkriptBereit, transkriptVormerken } from "@/lib/transkript";
@@ -44,12 +43,12 @@ export async function PUT(anfrage: Request) {
     // Videos: im Hintergrund transkribieren (Admin → Einstellungen → Material & Videos)
     if (MATERIAL_TYPEN[endung(name)]?.art === "video" && (await transkriptBereit())) {
       await transkriptVormerken(id);
-      after(() => transkriptAusfuehren(id));
+      await transkriptAusfuehren(id);
       return antwort(200, true, `„${name}“ ist hochgeladen. Das Transkript wird im Hintergrund erstellt.`, id);
     }
     // große PDFs: einmal in Teilen für die KI aufbereiten (lib/pdf-auszug.ts)
     if (endung(name) === "pdf" && (await pdfNachUpload(id))) {
-      after(() => auszugAusfuehren(id));
+      await auszugAusfuehren(id);
       return antwort(200, true, `„${name}“ ist hochgeladen. Das PDF ist groß – die KI bereitet es im Hintergrund für den Seitenbau auf.`, id);
     }
     return antwort(200, true, `„${name}“ ist hochgeladen.`, id);

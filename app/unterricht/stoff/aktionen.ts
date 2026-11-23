@@ -5,14 +5,12 @@ import { demoGesperrt } from "@/lib/session";
  * Jede prüft die Rolle (Lehrkraft/Admin) und ob das Thema bzw. Material der Person gehört.
  */
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
-import { podcastBauen, podcastVormerken } from "@/lib/podcast";
 import { podcastsBereit } from "@/lib/stimme";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { bloeckeSchema, videoLinkLesen, webLinkLesen } from "@/lib/bloecke";
 import { fachLesen, RESERVIERT, SLUG, themaLesen } from "@/lib/inhalte";
-import { auftragAnlegen, auftragAusfuehren, auftragLesen, auftragStarten, auftragStatus, budgetStand, VORLAGEN, type KiErgebnis, type Vorlage } from "@/lib/ki-bau";
+import { auftragAnlegen, auftragLesen, auftragStarten, auftragStatus, budgetStand, VORLAGEN, type KiErgebnis, type Vorlage } from "@/lib/ki-bau";
 import { darfKurs } from "@/lib/kurse";
 import { darfMaterialVerwalten, linkAnlegen, materialAendern, materialLesen, materialLoeschen } from "@/lib/material";
 import { material as materialTabelle } from "@/lib/db/schema";
@@ -21,6 +19,7 @@ import { eq } from "drizzle-orm";
 import { TRANSKRIPT_MAX_ZEICHEN, transkriptAusfuehren, transkriptBereit, transkriptSaeubern, transkriptVormerken } from "@/lib/transkript";
 import { mitschriftTextVormerken } from "@/lib/mitschrift-text";
 import { auszugAusfuehren, auszugVormerken } from "@/lib/pdf-auszug";
+import { jobEinreihen } from "@/lib/jobs";
 import { protokollieren } from "@/lib/protokoll";
 import { themaInfosLesen } from "@/lib/kurse";
 import { vorschlagAnlegen } from "@/lib/vorschlaege";
@@ -345,23 +344,9 @@ export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promis
   for (const v of extra) weitere.push(await auftragAnlegen(ich, { art: "neu", themaId, vorlage: v, auftrag: grundlage, materialIds: g.data.materialIds, ordner: g.data.ordner }));
   const hoer = stimme && dazu.has("hoerfassung");
   const podcast = stimme && dazu.has("podcast");
-  after(async () => {
-    await auftragAusfuehren(id, ich);
-    for (const w of weitere) {
-      if ((await budgetStand(ich)).aktiv) await auftragAusfuehren(w, ich);
-      else await auftragStatus(w, "verworfen");
-    }
-    // Hörfassung der neuen Seite (die Seite gibt es erst jetzt)
-    const seiteId = (await auftragLesen(id))?.seiteId;
-    if (hoer && seiteId && (await budgetStand(ich)).aktiv) {
-      await podcastVormerken(ich, themaId, seiteId);
-      await podcastBauen(ich, themaId, seiteId);
-    }
-    if (podcast && (await budgetStand(ich)).aktiv) {
-      await podcastVormerken(ich, themaId);
-      await podcastBauen(ich, themaId);
-    }
-  });
+  // im Hintergrund über die Warteschlange (übersteht Neustarts); mit Extras als ein Job, der alles nacheinander macht
+  if (weitere.length || hoer || podcast) await jobEinreihen("gleich_dazu", { id, weitere, themaId, hoer, podcast, ich }, { schluessel: `ki_seite:${id}`, userId: ich.id });
+  else await jobEinreihen("ki_seite", { auftragId: id, ich }, { schluessel: `ki_seite:${id}`, userId: ich.id });
   revalidatePath(`/unterricht/stoff/thema/${themaId}`);
   const mehr = [...extra.map((v) => VORLAGEN[v].name), ...(hoer ? ["Hörfassung"] : []), ...(podcast ? ["Podcast"] : [])];
   return {
@@ -551,7 +536,7 @@ export async function transkriptNeuAktion(id: number): Promise<Ergebnis> {
     if (m.transkriptAm && Date.now() - m.transkriptAm.getTime() < 3 * 60 * 60_000) return { ok: false, text: "Das Transkript wird schon erstellt." };
   }
   await transkriptVormerken(m.id);
-  after(() => transkriptAusfuehren(m.id));
+  await transkriptAusfuehren(m.id);
   materialSeitenNeu(m);
   return { ok: true, text: "Das Transkript wird neu erstellt …" };
 }
@@ -567,7 +552,7 @@ export async function auszugNeuAktion(id: number): Promise<Ergebnis> {
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   if ((m.auszugStatus === "wartet" || m.auszugStatus === "laeuft") && m.auszugAm && Date.now() - m.auszugAm.getTime() < 3 * 60 * 60_000) return { ok: false, text: "Das PDF wird schon aufbereitet." };
   await auszugVormerken(m.id);
-  after(() => auszugAusfuehren(m.id));
+  await auszugAusfuehren(m.id);
   materialSeitenNeu(m);
   return { ok: true, text: "Das PDF wird für die KI aufbereitet …" };
 }

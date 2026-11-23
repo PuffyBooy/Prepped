@@ -8,6 +8,7 @@ import { chatAufbewahrungLesen } from "@/lib/einstellungen";
 import { verwaisteAbgabeDateienLoeschen } from "@/lib/abgaben";
 import { erinnerungenAufraeumen, erinnerungenVerschicken } from "@/lib/erinnerungen";
 import { mailsAufraeumen, mailsVerschicken } from "@/lib/mail";
+import { jobsAufraeumen } from "@/lib/jobs";
 import { verwaisteMaterialDateienLoeschen } from "@/lib/material";
 import { backupDownloadAufraeumen } from "@/lib/system";
 import { demoAufraeumen } from "@/lib/demo";
@@ -71,6 +72,7 @@ async function datenAufraeumenIntern() {
     .set({ userId: null })
     .where(sql`${tutorFrage.userId} is not null and ${tutorFrage.erstelltAm} < now() - make_interval(days => ${STATISTIK_TAGE})`);
   await db.delete(session).where(lt(session.expiresAt, new Date()));
+  await jobsAufraeumen();
   // falsche Passwörter: nur für die Sperre nötig (Minuten), danach weg
   await db.delete(loginFehlversuch).where(lt(loginFehlversuch.erstelltAm, sql`now() - interval '24 hours'`));
   await db.delete(schulAnfrage).where(lt(schulAnfrage.erstelltAm, sql`now() - make_interval(months => ${ANFRAGE_AUFBEWAHRUNG_MONATE})`));

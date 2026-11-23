@@ -607,6 +607,40 @@ export const mailAusgang = pgTable(
 );
 
 /**
+ * Warteschlange für Hintergrund-Arbeit (Transkripte, PDF-Aufbereitung, KI-Seitenbau, Podcasts …), siehe lib/jobs.ts.
+ * Ein laufender Job hält eine Sperre (gesperrt_bis), die er jede Minute verlängert. Stürzt der Server ab, läuft
+ * die Sperre aus und der Job startet nach dem Neustart wieder. Vorübergehende Fehler werden später wiederholt.
+ */
+export const job = pgTable(
+  "job",
+  {
+    id: serial("id").primaryKey(),
+    art: text("art").notNull(),
+    /** gleiche Arbeit nicht doppelt einreihen, z. B. „transkript:42“ */
+    schluessel: text("schluessel"),
+    daten: jsonb("daten").notNull().default({}),
+    /** wartet | laeuft | fertig | fehler | abgebrochen */
+    status: text("status").notNull().default("wartet"),
+    /** kleiner = früher */
+    prioritaet: integer("prioritaet").notNull().default(5),
+    versuche: integer("versuche").notNull().default(0),
+    maxVersuche: integer("max_versuche").notNull().default(3),
+    faelligAm: zeit("faellig_am").notNull().defaultNow(),
+    gesperrtBis: zeit("gesperrt_bis"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    gestartetAm: zeit("gestartet_am"),
+    fertigAm: zeit("fertig_am"),
+    fehler: text("fehler").notNull().default(""),
+    /** wer den Job ausgelöst hat (für die Admin-Ansicht) */
+    userId: text("user_id"),
+  },
+  (t) => [
+    index("job_offen_idx").on(t.status, t.faelligAm),
+    uniqueIndex("job_schluessel_offen_idx").on(t.schluessel).where(sql`status in ('wartet', 'laeuft')`),
+  ],
+);
+
+/**
  * Ein Kurs = Fach × Klasse(n) × Lehrkraft(en), z. B. „Mathematik 8a“ bei Lehrkraft A.
  * „Mathematik 8c“ ist ein eigener Kurs (kann eine andere Lehrkraft haben). Ein Kurs kann mehrere Klassen
  * umfassen (z. B. Latein-Gruppe aus 8a und 8b). Schüler eines Kurses = Schüler seiner Klassen.

@@ -16,6 +16,7 @@ import { kiNutzung, podcast } from "@/lib/db/schema";
 import { bloeckeZuText } from "@/lib/bloecke";
 import { seiteLesen } from "@/lib/stoff";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
+import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
 import { themaLesen, type Thema } from "@/lib/inhalte";
 import { kostenMikro } from "@/lib/ki-bau";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
@@ -66,7 +67,7 @@ export function podcastPfad(datei: string) {
   return path.join(/*turbopackIgnore: true*/ PODCAST_ORDNER, datei);
 }
 
-/** Podcast anlegen bzw. für einen neuen Durchlauf zurücksetzen (das Bauen startet die Aufruferin mit after) */
+/** Podcast anlegen bzw. für einen neuen Durchlauf zurücksetzen (bauen: podcastStarten oder podcastBauen) */
 export async function podcastVormerken(ich: AktuellerNutzer, themaId: string, seiteId = 0) {
   await db
     .insert(podcast)
@@ -111,8 +112,14 @@ Regeln:
 
 ${DATEN_REGEL}`;
 
-/** Skript schreiben lassen, sprechen lassen, speichern. Läuft im Hintergrund (after). seiteId > 0 = Hörfassung dieser Seite. */
-export async function podcastBauen(ich: AktuellerNutzer, themaId: string, seiteId = 0) {
+/** Vormerken und in die Warteschlange (lib/jobs.ts) – läuft im Hintergrund, übersteht Neustarts */
+export async function podcastStarten(ich: AktuellerNutzer, themaId: string, seiteId = 0) {
+  await podcastVormerken(ich, themaId, seiteId);
+  await jobEinreihen("podcast", { ich, themaId, seiteId }, { schluessel: `podcast:${themaId}:${seiteId}`, userId: ich.id });
+}
+
+/** Skript schreiben lassen, sprechen lassen, speichern. Läuft im Hintergrund (Warteschlange). seiteId > 0 = Hörfassung dieser Seite. */
+export async function podcastBauen(ich: AktuellerNutzer, themaId: string, seiteId = 0, k?: JobKontext) {
   await db.update(podcast).set({ status: "laeuft", aktualisiertAm: new Date() }).where(wo(themaId, seiteId));
   const alt = await podcastLesen(themaId, seiteId);
   const hoer = seiteId > 0;
@@ -241,6 +248,11 @@ export async function podcastBauen(ich: AktuellerNutzer, themaId: string, seiteI
       .set({ status: "fertig", titel: g.data.titel.trim().slice(0, 120) || thema.titel, skript, datei, dauerSek: Math.round(zeit), stoffHash, fehler: null, aktualisiertAm: new Date() })
       .where(wo(themaId, seiteId));
   } catch (err) {
+    // KI oder ElevenLabs überlastet, Netz weg …: später nochmal
+    if (k && !k.letzterVersuch && istVoruebergehend(err)) {
+      await db.update(podcast).set({ status: "wartet", aktualisiertAm: new Date() }).where(wo(themaId, seiteId));
+      throw err;
+    }
     const text = err instanceof Anthropic.APIError ? fehlerText(err, "podcast", `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.`) : fehlerText(err, "podcast");
     // gab es schon einen fertigen Podcast, bleibt er abspielbar
     await db

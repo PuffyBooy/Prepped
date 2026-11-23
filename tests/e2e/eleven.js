@@ -18,6 +18,8 @@ if (require.main === module) http.createServer((req, res) => {
       const feld = (n) => { const m = new RegExp(`name="${n}"\\r\\n\\r\\n([^\\r]*)`).exec(binaer); return m ? m[1] : null; };
       const datei = /name="file"; filename="([^"]+)"\r\nContent-Type: ([^\r]+)/.exec(binaer);
       fs.writeFileSync(__dirname + '/mock-stt.json', JSON.stringify({ model_id: feld('model_id'), language_code: feld('language_code'), timestamps_granularity: feld('timestamps_granularity'), dateiname: datei && datei[1], typ: datei && datei[2], bytes: roh, ogg: binaer.includes('OggS'), opus: binaer.includes('OpusHead'), zahl: (fs.existsSync(__dirname + '/mock-stt.json') ? (JSON.parse(fs.readFileSync(__dirname + '/mock-stt.json', 'utf8')).zahl || 0) : 0) + 1 }));
+      // einmal „überlastet“ (für die Warteschlange: wird später wiederholt)
+      if (fs.existsSync(__dirname + '/mock-stt-503')) { fs.unlinkSync(__dirname + '/mock-stt-503'); res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ detail: 'busy' })); return; }
       if (fs.existsSync(__dirname + '/mock-stt-fehler')) { res.writeHead(422, { 'content-type': 'application/json' }); res.end(JSON.stringify({ detail: [{ msg: 'kaputt' }] })); return; }
       const saetze = [[0, 'Heute schauen wir uns Integrale an.'], [12, 'Zuerst die Stammfunktion.'], [25, 'Jetzt rechnen wir das Integral von null bis zwei.'], [47, 'Der Hauptsatz der Differential- und Integralrechnung sagt uns etwas Wichtiges.'], [75, 'Zum Schluss ein Beispiel mit der Fläche.']];
       const words = [];

@@ -1,10 +1,10 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { eq } from "drizzle-orm";
-import { after } from "next/server";
 import { db } from "@/lib/db";
 import { kiNutzung, material } from "@/lib/db/schema";
 import { fehlerText } from "@/lib/fehler";
+import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
 import { kostenMikro, materialTeile, verbrauchDiesenMonat } from "@/lib/ki-bau";
 import { DATEN_REGEL } from "@/lib/ki-sicher";
 import { MATERIAL_TYPEN } from "@/lib/material";
@@ -34,10 +34,10 @@ export async function mitschriftTextVormerken(id: number, ich: AktuellerNutzer) 
   if (!m || m.art !== "datei" || m.text) return;
   const ki = MATERIAL_TYPEN[endung(m.dateiname)]?.ki;
   if (ki !== "pdf" && ki !== "bild" && ki !== "goodnotes") return;
-  after(() => mitschriftAbschreiben(id, ich).catch(() => {}));
+  await jobEinreihen("mitschrift_text", { id, ich }, { schluessel: `mitschrift_text:${id}`, userId: ich.id });
 }
 
-export async function mitschriftAbschreiben(id: number, ich: AktuellerNutzer) {
+export async function mitschriftAbschreiben(id: number, ich: AktuellerNutzer, k?: JobKontext) {
   const e = await tutorEinstellungenLesen();
   if (!e.apiKeyVorhanden) return;
   if (ich.rolle !== "admin") {
@@ -71,6 +71,8 @@ export async function mitschriftAbschreiben(id: number, ich: AktuellerNutzer) {
     await db.update(material).set({ text: text.slice(0, 200_000) }).where(eq(material.id, id));
     await protokollieren("info", "ki", `Mitschrift für den Tutor abgeschrieben: Material ${id}`, { id: ich.id, name: ich.benutzername });
   } catch (err) {
+    // KI überlastet, Netz weg …: später nochmal
+    if (k && !k.letzterVersuch && istVoruebergehend(err)) throw err;
     fehlerText(err, "mitschrift-text");
   }
 }

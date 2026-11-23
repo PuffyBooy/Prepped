@@ -1,10 +1,9 @@
 "use server";
 /** Podcast zu einem Thema erzeugen, Stand abfragen, löschen (lib/podcast.ts) */
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
 import { pruefeText, pruefeZahl } from "@/lib/eingaben";
 import { budgetStand } from "@/lib/ki-bau";
-import { podcastBauen, podcastLesen, podcastLoeschen, podcastVormerken, themaFuer } from "@/lib/podcast";
+import { podcastLesen, podcastLoeschen, podcastStarten, themaFuer } from "@/lib/podcast";
 import { demoSperre, lehrkraftPflicht, nutzerPflicht, type AktuellerNutzer } from "@/lib/session";
 import { seiteLesen } from "@/lib/stoff";
 import { podcastsBereit } from "@/lib/stimme";
@@ -40,8 +39,7 @@ export async function podcastErstellen(themaId: string, seiteId = 0): Promise<{ 
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("podcast", ich.id);
   if (warten) return { ok: false, text: warteText(warten) };
-  await podcastVormerken(ich, themaId, seiteId);
-  after(() => podcastBauen(ich, themaId, seiteId));
+  await podcastStarten(ich, themaId, seiteId);
   revalidatePath(`/${themaId}`, "layout");
   return { ok: true, text: seiteId ? "Die Hörfassung wird erstellt – das dauert 1–3 Minuten." : "Der Podcast wird erstellt – das dauert 1–3 Minuten." };
 }

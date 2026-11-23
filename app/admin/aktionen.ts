@@ -42,6 +42,7 @@ import { vorschlagAblehnen, vorschlagAnnehmen } from "@/lib/vorschlaege";
 import { stoffBauStarten, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht, lehrkraftPflicht } from "@/lib/session";
+import { jobAbbrechen, jobNochmal } from "@/lib/jobs";
 import { bannerSpeichern } from "@/lib/banner";
 import {
   backupAnfordern,
@@ -1172,4 +1173,24 @@ export async function materialKonfigSpeichern(_vorher: Ergebnis | null, formular
   await protokollieren("info", "einstellungen", `Material & Videos: Videos bis ${g.data.videoMaxMb} MB, Dateien bis ${g.data.dateiMaxMb} MB, Transkription ${g.data.transkript ? `an (${g.data.sprache}, ${g.data.modell})` : "aus"}`, wer(ich));
   revalidatePath("/admin", "layout");
   return { ok: true, text: "Gespeichert." };
+}
+
+/** Admin → Einstellungen → Hintergrund: gescheiterten Job nochmal starten */
+export async function jobNochmalAktion(id: number): Promise<Ergebnis> {
+  id = pruefeZahl(id, "id");
+  const ich = await adminPflicht();
+  if (!(await jobNochmal(id))) return { ok: false, text: "Dieser Job lässt sich nicht nochmal starten." };
+  await protokollieren("info", "system", `Hintergrund-Job #${id} nochmal gestartet`, wer(ich));
+  revalidatePath("/admin/jobs");
+  return { ok: true, text: "Wird nochmal versucht." };
+}
+
+/** Admin → Einstellungen → Hintergrund: wartenden Job abbrechen */
+export async function jobAbbrechenAktion(id: number): Promise<Ergebnis> {
+  id = pruefeZahl(id, "id");
+  const ich = await adminPflicht();
+  if (!(await jobAbbrechen(id))) return { ok: false, text: "Nur wartende Jobs lassen sich abbrechen." };
+  await protokollieren("info", "system", `Hintergrund-Job #${id} abgebrochen`, wer(ich));
+  revalidatePath("/admin/jobs");
+  return { ok: true, text: "Abgebrochen." };
 }
