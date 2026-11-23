@@ -124,10 +124,10 @@ export type Vorlage = keyof typeof VORLAGEN;
 export type AuftragZeile = typeof kiAuftrag.$inferSelect;
 export type KiErgebnis = { titel: string; beschreibung: string; bloecke: Block[]; hinweis: string };
 
-/** Ein Auftrag, der länger als 15 Minuten „läuft“, ist abgestürzt (z. B. Neustart des Servers). */
+/** Ein Auftrag, der länger als 2 Stunden „läuft“, ist abgestürzt (z. B. Neustart des Servers). */
 function veraltet(a: AuftragZeile) {
-  // viel Material wird vorher abgeschrieben – das kann dauern
-  return (a.status === "laeuft" || a.status === "wartet") && Date.now() - a.erstelltAm.getTime() > 60 * 60_000;
+  // viel Material wird vorher abgeschrieben, lange Seiten kommen in mehreren Teilen – das kann dauern
+  return (a.status === "laeuft" || a.status === "wartet") && Date.now() - a.erstelltAm.getTime() > 2 * 60 * 60_000;
 }
 
 export async function auftragLesen(id: number) {
@@ -206,7 +206,13 @@ export function kiJsonLesen(text: string): unknown {
   const a = text.indexOf("{");
   const b = text.lastIndexOf("}");
   if (a < 0 || b <= a) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
-  const roh = text.slice(a, b + 1);
+  const wert = jsonNachsichtig(text.slice(a, b + 1));
+  if (wert === undefined) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
+  return wert;
+}
+
+/** JSON lesen, LaTeX-Escapes reparieren; undefined, wenn es nicht geht */
+function jsonNachsichtig(roh: string): unknown {
   let wert: unknown;
   try {
     wert = JSON.parse(roh);
@@ -214,10 +220,65 @@ export function kiJsonLesen(text: string): unknown {
     try {
       wert = JSON.parse(escapesReparieren(roh));
     } catch {
-      throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
+      return undefined;
     }
   }
   return steuerzeichenReparieren(wert);
+}
+
+export type SeiteTeil = { titel: string; beschreibung: string; hinweis: string; bloecke: unknown[] };
+
+/**
+ * Eine abgeschnittene Seiten-Antwort retten: Titel/Beschreibung/Hinweis (soweit schon da) und alle Bausteine,
+ * die vollständig sind. Der angefangene letzte Baustein fällt weg.
+ */
+export function abgeschnittenLesen(text: string): SeiteTeil {
+  const teil: SeiteTeil = { titel: "", beschreibung: "", hinweis: "", bloecke: [] };
+  const start = text.search(/"bloecke"\s*:\s*\[/);
+  const kopf = start < 0 ? text : text.slice(0, start);
+  for (const feld of ["titel", "beschreibung", "hinweis"] as const) {
+    const m = new RegExp(`"${feld}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(kopf);
+    const wert = m ? jsonNachsichtig(`"${m[1]}"`) : undefined;
+    if (typeof wert === "string") teil[feld] = wert;
+  }
+  if (start < 0) return teil;
+  let i = text.indexOf("[", start) + 1;
+  let tiefe = 0;
+  let inText = false;
+  let anfang = -1;
+  for (; i < text.length; i++) {
+    const c = text[i];
+    if (inText) {
+      if (c === "\\") i++;
+      else if (c === '"') inText = false;
+      continue;
+    }
+    if (c === '"') inText = true;
+    else if (c === "{" || c === "[") {
+      if (tiefe === 0) anfang = i;
+      tiefe++;
+    } else if (c === "}" || c === "]") {
+      if (tiefe === 0) break; // Ende der Liste
+      tiefe--;
+      if (tiefe === 0 && anfang >= 0) {
+        const b = jsonNachsichtig(text.slice(anfang, i + 1));
+        if (b && typeof b === "object" && !Array.isArray(b)) teil.bloecke.push(b);
+        anfang = -1;
+      }
+    }
+  }
+  return teil;
+}
+
+/** Kurzliste fertiger Bausteine für die Fortsetzung („nicht wiederholen“) */
+export function bausteinListe(bloecke: unknown[]) {
+  return bloecke
+    .map((b, i) => {
+      const o = (b ?? {}) as Record<string, unknown>;
+      const kurz = [o.titel, o.text, o.md, o.frage, o.auftrag].find((x) => typeof x === "string" && x.trim()) as string | undefined;
+      return `${i + 1}. ${String(o.typ ?? "?")}${kurz ? ` – ${kurz.replace(/\s+/g, " ").slice(0, 80)}` : ""}`;
+    })
+    .join("\n");
 }
 
 /** „\s“, „\l“ … (ungültig in JSON) → „\\s“; gültige Escapes bleiben */
@@ -451,6 +512,21 @@ async function themaKontext(themaId: string, ohneSeite?: number | null) {
   return { titel: t.titel, fach, text };
 }
 
+/** Ausgabe-Rahmen je Anfrage (Nachdenken + Antwort); mehr kann Opus/Sonnet nicht */
+const SEITE_MAX_TOKENS = 128_000;
+/** so oft darf die KI eine zu lange Seite fortsetzen */
+const SEITE_FORTSETZUNGEN = 2;
+
+function fortsetzungText(fertig: SeiteTeil) {
+  if (fertig.bloecke.length === 0) {
+    return "Wichtig: Ein erster Versuch war zu lang und wurde abgebrochen, bevor ein Baustein fertig war. Denk kürzer nach und schreib die Seite kompakter – lieber weniger, dafür vollständig.";
+  }
+  return `Wichtig – Fortsetzung: Deine Antwort war zu lang und wurde abgeschnitten. Diese ${fertig.bloecke.length} Bausteine sind schon fertig und gespeichert:
+${bausteinListe(fertig.bloecke)}
+
+Liefere jetzt NUR die restlichen Bausteine, die nach diesen noch fehlen – im selben JSON-Format ({"titel":"","beschreibung":"","bloecke":[…],"hinweis":"…"}), ohne die fertigen zu wiederholen. Titel und Beschreibung darfst du leer lassen${fertig.titel ? "" : " (oder setzen, falls sie noch fehlen)"}. Fass dich knapper, damit der Rest sicher Platz hat.`;
+}
+
 export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
   const a = await auftragLesen(id);
   if (!a || a.status !== "wartet") return;
@@ -488,27 +564,63 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
 
     const client = new Anthropic({ apiKey: await kiApiKey(), maxRetries: 2, timeout: 10 * 60_000 });
     const mitFallback = modell === "claude-opus-5-5" || modell === "claude-sonnet-5-5";
-    const stream = client.beta.messages.stream({
-      model: modell,
-      max_tokens: 32_000,
-      system: SYSTEM,
-      messages: [{ role: "user", content: inhalt }],
-      output_config: { effort: e.effortSeiten },
-      ...(mitFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
-    });
-    const antwort = await stream.finalMessage();
-    await db.insert(kiNutzung).values({
-      userId: ich.id,
-      zweck: a.art === "neu" ? "seite_neu" : "seite_aendern",
-      modell: antwort.model,
-      eingabeTokens: antwort.usage.input_tokens + (antwort.usage.cache_read_input_tokens ?? 0) + (antwort.usage.cache_creation_input_tokens ?? 0),
-      ausgabeTokens: antwort.usage.output_tokens,
-      kostenMikro: kostenMikro(antwort.model, antwort.usage),
-    });
-    if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat diesen Auftrag abgelehnt. Bitte anders formulieren.");
-    if (antwort.stop_reason === "max_tokens") throw new NutzerFehler("Die Seite wurde zu lang. Bitte den Auftrag aufteilen (z. B. weniger Material oder nur ein Unterthema).");
-    const text = antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-    const g = kiSeiteLesen(kiJsonLesen(text));
+    // Eine Anfrage; Nachdenken zählt mit zur Ausgabe, daher der volle Rahmen (128k). Kosten zählen nur, was wirklich kommt.
+    const anfragen = async (nachricht: Inhalt[]) => {
+      const stream = client.beta.messages.stream({
+        model: modell,
+        max_tokens: SEITE_MAX_TOKENS,
+        system: SYSTEM,
+        messages: [{ role: "user", content: nachricht }],
+        output_config: { effort: e.effortSeiten },
+        ...(mitFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+      });
+      const antwort = await stream.finalMessage();
+      await db.insert(kiNutzung).values({
+        userId: ich.id,
+        zweck: a.art === "neu" ? "seite_neu" : "seite_aendern",
+        modell: antwort.model,
+        eingabeTokens: antwort.usage.input_tokens + (antwort.usage.cache_read_input_tokens ?? 0) + (antwort.usage.cache_creation_input_tokens ?? 0),
+        ausgabeTokens: antwort.usage.output_tokens,
+        kostenMikro: kostenMikro(antwort.model, antwort.usage),
+      });
+      if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat diesen Auftrag abgelehnt. Bitte anders formulieren.");
+      return { text: antwort.content.map((b) => (b.type === "text" ? b.text : "")).join(""), abgeschnitten: antwort.stop_reason === "max_tokens" };
+    };
+
+    // Zu lang? Die fertigen Bausteine behalten und die KI den Rest in einer weiteren Anfrage schreiben lassen.
+    const fertig: SeiteTeil = { titel: "", beschreibung: "", hinweis: "", bloecke: [] };
+    let nachricht = inhalt;
+    let roh: unknown;
+    for (let runde = 0; ; runde++) {
+      const { text, abgeschnitten } = await anfragen(nachricht);
+      if (!abgeschnitten) {
+        const teil = kiJsonLesen(text) as Partial<SeiteTeil>;
+        if (runde === 0) roh = teil;
+        else {
+          roh = {
+            titel: fertig.titel || teil.titel || "",
+            beschreibung: fertig.beschreibung || teil.beschreibung || "",
+            bloecke: [...fertig.bloecke, ...(Array.isArray(teil.bloecke) ? teil.bloecke : [])],
+            hinweis: [fertig.hinweis, typeof teil.hinweis === "string" ? teil.hinweis : ""].filter(Boolean).join(" "),
+          };
+          hinweise.push(`Die Seite war sehr lang – die KI hat sie in ${runde + 1} Teilen geschrieben.`);
+        }
+        break;
+      }
+      const teil = abgeschnittenLesen(text);
+      fertig.titel ||= teil.titel;
+      fertig.beschreibung ||= teil.beschreibung;
+      fertig.hinweis ||= teil.hinweis;
+      fertig.bloecke.push(...teil.bloecke);
+      if (runde >= SEITE_FORTSETZUNGEN) {
+        if (fertig.bloecke.length === 0) throw new NutzerFehler("Die Seite wurde zu lang. Bitte den Auftrag aufteilen (z. B. weniger Material oder nur ein Unterthema).");
+        roh = { ...fertig, titel: fertig.titel || vorlage.titel };
+        hinweise.push("Die Seite war sehr lang – am Ende fehlt eventuell etwas. Bitte durchsehen und sonst mit „Ändern“ ergänzen lassen.");
+        break;
+      }
+      nachricht = [...inhalt, { type: "text", text: fortsetzungText(fertig) }];
+    }
+    const g = kiSeiteLesen(roh);
     if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
     const bloecke = kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? [], matKontext.videos);
     if (bloecke.length === 0) throw new NutzerFehler("Die KI hat keine Bausteine geliefert. Bitte nochmal versuchen.");

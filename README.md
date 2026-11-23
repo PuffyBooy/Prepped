@@ -435,7 +435,11 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 - **Viele Dateien auf einmal:** Beim Seitenbau sind bis zu 100 Materialien wählbar (Admin: *Stoff hochladen* ebenso).
   PDFs und Fotos teilen sich ein Budget von 24 MB pro KI-Anfrage (höchstens 90 Bilder). Was nicht mehr hineinpasst, schreibt
   die KI vorher ab (Fotos einzeln, PDFs in Teilen) und speichert die Abschrift – beim nächsten Seitenbau geht es schneller.
-  Ein Seitenbau darf deshalb bis zu 60 Minuten laufen.
+  Ein Seitenbau darf deshalb bis zu 2 Stunden laufen.
+- **Lange Seiten:** Die KI hat pro Anfrage den vollen Ausgabe-Rahmen (128 000 Token, Nachdenken zählt mit). Wird die
+  Antwort trotzdem abgeschnitten, bleiben die fertigen Bausteine erhalten und die KI schreibt den Rest in einer weiteren
+  Anfrage (höchstens 2 Fortsetzungen). Reicht auch das nicht, entsteht die Seite mit dem, was fertig ist, und einem
+  Hinweis an die Lehrkraft. Jede Anfrage wird als Kosten gebucht.
 - **Video-Stellen:** Ist beim Seitenbau ein Video mit Transkript angehakt, bekommt die KI das Transkript und setzt Bausteine
   `video-stelle` (Material-ID, Startzeit, Titel) – ein Klick spielt das Video eingebettet genau ab dort. Der Server
   übernimmt nur Video-Stellen zu angehakten Videos und innerhalb ihrer Länge. Der Tutor kennt die Transkripte der Videos,
