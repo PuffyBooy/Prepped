@@ -126,7 +126,8 @@ export type KiErgebnis = { titel: string; beschreibung: string; bloecke: Block[]
 
 /** Ein Auftrag, der länger als 15 Minuten „läuft“, ist abgestürzt (z. B. Neustart des Servers). */
 function veraltet(a: AuftragZeile) {
-  return (a.status === "laeuft" || a.status === "wartet") && Date.now() - a.erstelltAm.getTime() > 15 * 60_000;
+  // viel Material wird vorher abgeschrieben – das kann dauern
+  return (a.status === "laeuft" || a.status === "wartet") && Date.now() - a.erstelltAm.getTime() > 60 * 60_000;
 }
 
 export async function auftragLesen(id: number) {
@@ -299,8 +300,11 @@ ${KI_SEITE_JSON_REGEL}`;
 
 type Inhalt = Anthropic.Beta.BetaContentBlockParam;
 
+/** PDFs und Bilder zusammen pro KI-Anfrage (als Base64 ≈ 32 MB – die Grenze der API) */
 const MAX_PDF_BYTES = 24 * 1024 * 1024;
 const MAX_BILD_BYTES = 4.5 * 1024 * 1024;
+/** Bilder pro Anfrage (die API erlaubt 100) */
+const MAX_BILDER = 90;
 
 /** Was im Material steckt: Videos mit Transkript (für Video-Stellen) und Mitschriften aus dem Unterricht */
 export type MaterialKontext = { videos: KiVideos; mitschriften: string[] };
@@ -316,13 +320,18 @@ function tagText(iso: string | null) {
  * Zeitmarken. Mitschriften aus dem Unterricht sind als solche markiert. `original`: auch bei vorhandenem Text das
  * Original schicken (zum Abschreiben einer Mitschrift).
  */
-export async function materialTeile(ids: number[], hinweise: string[], opt: { original?: boolean; kontext?: MaterialKontext } = {}): Promise<Inhalt[]> {
+export async function materialTeile(ids: number[], hinweise: string[], opt: { original?: boolean; kontext?: MaterialKontext; aufbereiten?: boolean } = {}): Promise<Inhalt[]> {
   if (!ids.length) return [];
   const liste = await db.select().from(material).where(inArray(material.id, ids));
   // Mitschriften zuerst – sie sind die Hauptquelle
   liste.sort((a, b) => Number(b.mitschrift) - Number(a.mitschrift));
   const teile: Inhalt[] = [];
   let pdfSumme = 0;
+  let bilder = 0;
+  // was nicht mehr in diese Anfrage passt: wird vorher abgeschrieben (lib/pdf-auszug.ts)
+  const ueberlauf: typeof liste = [];
+  const auszugTeil = (m: (typeof liste)[number], mitschrift: string) =>
+    ({ type: "text", text: `<material titel="${datenAttribut(m.titel)}" art="${mitschrift ? `${mitschrift}, ` : ""}Auszug – von der KI abgeschrieben${m.seiten ? `, ${m.seiten} Seiten` : ""}">\n${datenText(m.auszug ?? "")}\n</material>` }) as Inhalt;
   for (const m of liste) {
     const info = MATERIAL_TYPEN[endung(m.dateiname)];
     const mitschrift = m.mitschrift ? `Mitschrift aus dem Unterricht${m.mitschriftDatum ? ` vom ${tagText(m.mitschriftDatum)}` : ""}` : "";
@@ -348,7 +357,11 @@ export async function materialTeile(ids: number[], hinweise: string[], opt: { or
         // große PDFs (oder kein Platz mehr in dieser Anfrage): der von der KI abgeschriebene Auszug
         const zuGross = brauchtAuszug(m.groesse, m.seiten) || pdfSumme + m.groesse > MAX_PDF_BYTES;
         if (zuGross && m.auszug && m.auszugStatus === "fertig" && !opt.original) {
-          teile.push({ type: "text", text: `<material titel="${datenAttribut(m.titel)}" art="${mitschrift ? `${mitschrift}, ` : ""}Auszug – von der KI abgeschrieben, ${m.seiten ?? "?"} Seiten">\n${datenText(m.auszug)}\n</material>` });
+          teile.push(auszugTeil(m, mitschrift));
+          continue;
+        }
+        if (zuGross && opt.aufbereiten !== false && !opt.original) {
+          ueberlauf.push(m);
           continue;
         }
         if (zuGross) {
@@ -368,6 +381,15 @@ export async function materialTeile(ids: number[], hinweise: string[], opt: { or
           hinweise.push(`${kopf} ist zu groß (über 4,5 MB) und wurde ausgelassen.`);
           continue;
         }
+        // kein Platz mehr in dieser Anfrage: Abschrift nehmen bzw. vorher abschreiben lassen
+        if (pdfSumme + m.groesse > MAX_PDF_BYTES || bilder >= MAX_BILDER) {
+          if (m.auszug && m.auszugStatus === "fertig" && !opt.original) teile.push(auszugTeil(m, mitschrift));
+          else if (opt.aufbereiten !== false && !opt.original) ueberlauf.push(m);
+          else hinweise.push(`${kopf} passte nicht mehr in die Anfrage und wurde ausgelassen.`);
+          continue;
+        }
+        pdfSumme += m.groesse;
+        bilder++;
         const daten = (await fs.readFile(materialPfad(m))).toString("base64");
         teile.push({ type: "text", text: kopf + ":" });
         teile.push({ type: "image", source: { type: "base64", media_type: info.typ as "image/jpeg" | "image/png" | "image/webp" | "image/gif", data: daten } });
@@ -395,6 +417,19 @@ export async function materialTeile(ids: number[], hinweise: string[], opt: { or
     } catch {
       hinweise.push(`${kopf} fehlt auf dem Server.`);
     }
+  }
+  if (ueberlauf.length) {
+    const { auszugErstellen } = await import("@/lib/pdf-auszug");
+    let ok = 0;
+    for (const m of ueberlauf) {
+      await auszugErstellen(m.id);
+      const [neu] = await db.select().from(material).where(eq(material.id, m.id));
+      if (neu?.auszug && neu.auszugStatus === "fertig") {
+        teile.push(auszugTeil(neu, neu.mitschrift ? `Mitschrift aus dem Unterricht${neu.mitschriftDatum ? ` vom ${tagText(neu.mitschriftDatum)}` : ""}` : ""));
+        ok++;
+      } else hinweise.push(`Material „${datenAttribut(m.titel)}“ konnte nicht abgeschrieben werden${neu?.auszugFehler ? ` (${neu.auszugFehler})` : ""} und fehlt.`);
+    }
+    if (ok) hinweise.push(`${ok} ${ok === 1 ? "Datei war" : "Dateien waren"} zusammen zu viel für eine KI-Anfrage – die KI hat sie vorher abgeschrieben (gespeichert, beim nächsten Mal geht es schneller).`);
   }
   return teile;
 }

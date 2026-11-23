@@ -826,7 +826,7 @@ const stoffBauSchema = z.object({
   wofuer: z.string().trim().max(120, "„Wofür“: höchstens 120 Zeichen."),
   pruefungId: z.number().int().positive().nullable(),
   hinweis: z.string().trim().max(1000, "Hinweis: höchstens 1000 Zeichen."),
-  materialIds: z.array(z.number().int().positive()).min(1, "Bitte zuerst Dateien hochladen.").max(30, "Höchstens 30 Dateien auf einmal."),
+  materialIds: z.array(z.number().int().positive()).min(1, "Bitte zuerst Dateien hochladen.").max(100, "Höchstens 100 Dateien auf einmal."),
 });
 
 export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {

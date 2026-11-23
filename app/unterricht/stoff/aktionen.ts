@@ -303,7 +303,7 @@ export async function versionHolenAktion(seiteId: number, versionId: number) {
 const kiSchema = z.object({
   vorlage: z.enum(Object.keys(VORLAGEN) as [Vorlage, ...Vorlage[]]),
   auftrag: z.string().trim().max(4000, "Auftrag: höchstens 4000 Zeichen."),
-  materialIds: z.array(z.coerce.number().int().positive()).max(20, "Höchstens 20 Materialien auf einmal."),
+  materialIds: z.array(z.coerce.number().int().positive()).max(100, "Höchstens 100 Materialien auf einmal."),
   ordner: ordnerSchema,
 });
 
@@ -386,11 +386,11 @@ export async function kiSeiteAendernAktion(seiteId: number, auftrag: string, mat
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   try {
-    await materialIdsPruefen(ich, materialIds.slice(0, 20));
+    await materialIdsPruefen(ich, materialIds.slice(0, 100));
   } catch (e) {
     return { ok: false, text: fehlerText(e, "stoff") };
   }
-  const id = await auftragStarten(ich, { art: "aendern", themaId: s.themaId, seiteId, vorlage: "eigen", auftrag: text, materialIds: materialIds.slice(0, 20) });
+  const id = await auftragStarten(ich, { art: "aendern", themaId: s.themaId, seiteId, vorlage: "eigen", auftrag: text, materialIds: materialIds.slice(0, 100) });
   return { ok: true, text: "Die KI arbeitet an der Änderung …", id };
 }
 

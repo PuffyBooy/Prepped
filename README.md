@@ -432,6 +432,10 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   Abbildungen beschrieben). Beim Seitenbau bekommt sie diesen Auszug statt der Datei, so fällt nichts weg. Stand in der
   Materialliste („📚 Für die KI aufbereitet“), sonst „Für die KI aufbereiten“ bzw. „Nochmal versuchen“. Kosten als
   `pdf_auszug` im KI-Budget. Code: `lib/pdf-auszug.ts`.
+- **Viele Dateien auf einmal:** Beim Seitenbau sind bis zu 100 Materialien wählbar (Admin: *Stoff hochladen* ebenso).
+  PDFs und Fotos teilen sich ein Budget von 24 MB pro KI-Anfrage (höchstens 90 Bilder). Was nicht mehr hineinpasst, schreibt
+  die KI vorher ab (Fotos einzeln, PDFs in Teilen) und speichert die Abschrift – beim nächsten Seitenbau geht es schneller.
+  Ein Seitenbau darf deshalb bis zu 60 Minuten laufen.
 - **Video-Stellen:** Ist beim Seitenbau ein Video mit Transkript angehakt, bekommt die KI das Transkript und setzt Bausteine
   `video-stelle` (Material-ID, Startzeit, Titel) – ein Klick spielt das Video eingebettet genau ab dort. Der Server
   übernimmt nur Video-Stellen zu angehakten Videos und innerhalb ihrer Länge. Der Tutor kennt die Transkripte der Videos,

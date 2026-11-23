@@ -110,13 +110,28 @@ async function budgetGrund(userId: string | null) {
   return null;
 }
 
+const BILD_TYPEN = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
+
+/** Kann dieses Material abgeschrieben werden? (PDF oder Bild) */
+export function abschreibbar(m: { typ: string; datei: string }) {
+  return Boolean(m.datei) && (m.typ === "application/pdf" || (BILD_TYPEN as readonly string[]).includes(m.typ));
+}
+
+/**
+ * Material von der KI abschreiben lassen und als Auszug speichern: PDFs in Teilen (siehe oben), Bilder in einem Schritt.
+ * Wird auch direkt beim Seitenbau aufgerufen, wenn das Material zusammen zu viel für eine KI-Anfrage ist.
+ */
 export async function auszugErstellen(id: number) {
   const [m] = await db.select().from(material).where(eq(material.id, id));
-  if (!m || !m.datei || m.typ !== "application/pdf") return;
+  if (!m || !abschreibbar(m)) return;
   await db.update(material).set({ auszugStatus: "laeuft", auszugAm: new Date() }).where(eq(material.id, id));
   try {
     const e = await tutorEinstellungenLesen();
     if (!e.apiKeyVorhanden) throw new NutzerFehler("Die KI ist noch nicht eingerichtet (Admin → KI).");
+    if (m.typ !== "application/pdf") {
+      await bildAbschreiben(m, e.modellSeiten);
+      return;
+    }
     let zerlegt: Awaited<ReturnType<typeof pdfZerlegen>>;
     try {
       zerlegt = await pdfZerlegen(new Uint8Array(await fs.readFile(materialPfad(m))));
@@ -168,4 +183,41 @@ export async function auszugErstellen(id: number) {
     await db.update(material).set({ auszugStatus: "fehler", auszugFehler: text.slice(0, 500), auszugAm: new Date() }).where(eq(material.id, id));
     await protokollieren("warnung", "ki", `Großes PDF aufbereiten fehlgeschlagen (Material ${id}): ${text}`.slice(0, 900));
   }
+}
+
+/** Ein Bild (Foto einer Heftseite, Bildschirmfoto …) abschreiben */
+async function bildAbschreiben(m: typeof material.$inferSelect, modell: string) {
+  const grund = await budgetGrund(m.besitzerId);
+  if (grund) throw new NutzerFehler(grund);
+  const daten = await fs.readFile(materialPfad(m));
+  if (daten.length > 4.8 * 1024 * 1024) throw new NutzerFehler("Das Bild ist zu groß für die KI (über 5 MB).");
+  const client = new Anthropic({ apiKey: await kiApiKey(), maxRetries: 2, timeout: 10 * 60_000 });
+  const antwort = await client.messages
+    .stream({
+      model: modell,
+      max_tokens: 16_000,
+      system: SYSTEM,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: m.typ as "image/jpeg" | "image/png" | "image/webp" | "image/gif", data: daten.toString("base64") } },
+            { type: "text", text: `Das ist ein Bild („${m.titel.replace(/["<>]/g, "")}“), z. B. ein Foto einer Buch- oder Heftseite. Schreib es ab; statt „### Seite N“ beginnst du mit „### Bild“.` },
+          ],
+        },
+      ],
+      output_config: { effort: "low" },
+    })
+    .finalMessage();
+  await db.insert(kiNutzung).values({
+    userId: m.besitzerId,
+    zweck: "pdf_auszug",
+    modell: antwort.model,
+    eingabeTokens: antwort.usage.input_tokens + (antwort.usage.cache_read_input_tokens ?? 0) + (antwort.usage.cache_creation_input_tokens ?? 0),
+    ausgabeTokens: antwort.usage.output_tokens,
+    kostenMikro: kostenMikro(antwort.model, antwort.usage),
+  });
+  if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat das Bild nicht abgeschrieben.");
+  const text = antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
+  await db.update(material).set({ auszug: text.slice(0, 200_000), auszugStatus: "fertig", auszugFehler: null, auszugAm: new Date() }).where(eq(material.id, m.id));
 }

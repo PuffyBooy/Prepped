@@ -246,6 +246,7 @@ export const HILFE: HilfeArtikel[] = [
       "„Seite bauen lassen“: Material hochladen (PDF, Fotos, Word), Art wählen – die KI baut einen Entwurf.",
       "Oder selbst: Bausteine wie Text, Merke-Kasten, Quiz, Lückentext, Rechnen mit Zufallszahlen einfügen.",
       "Große PDFs (z. B. ein eingescanntes Buch) bereitet die KI nach dem Hochladen einmal auf („📚 Für die KI aufbereitet“) – erst dann liest sie beim Seitenbau alles.",
+      "Bis zu 100 Dateien auf einmal: Ist es zusammen zu viel für eine KI-Anfrage, schreibt die KI den Rest vorher ab – das dauert beim ersten Mal etwas länger.",
       "Erst wenn „freigegeben“ angehakt ist, sehen die Schüler:innen die Seite.",
     ],
     link: { href: "/unterricht/stoff", text: "Zu Stoff & Material" },
