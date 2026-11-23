@@ -12,8 +12,12 @@
 		-Server
 	}
 
-	reverse_proxy app:3000 {
+	# an die Weiche (die reicht weiter an die App – bei Updates ohne Lücke, siehe docker-compose.yml)
+	reverse_proxy weiche:3000 {
 		# Antworten sofort weiterreichen (wichtig für das Streaming des Tutors)
 		flush_interval -1
 	}
 }
+
+# Testsystem (Admin → Einstellungen → Updates) unter test.DOMAIN – nur solange es läuft
+import /etc/caddy/test/*.caddy

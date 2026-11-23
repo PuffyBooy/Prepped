@@ -652,13 +652,29 @@ sudo bash scripts/auto-update-einrichten.sh
 ```
 
 Danach schaut der Server **alle 2 Minuten** auf GitHub nach. Gibt es auf `main` etwas Neues (auch wenn du einen
-Pull Request zusammenführst), läuft automatisch `deploy.sh`: Code holen, neu bauen, Datenbank migrieren, neu starten.
-Mit dem Bauen ist es meist nach 3 bis 6 Minuten online. Der Server holt sich den Code selbst (mit dem Deploy-Key),
-GitHub braucht also **keinen** Zugang zu deinem Server.
+Pull Request zusammenführst), läuft automatisch `deploy.sh`: Code holen, Datenbank sichern, neu bauen, Datenbank
+migrieren, austauschen. Mit dem Bauen ist es meist nach 3 bis 6 Minuten online. Der Server holt sich den Code selbst
+(mit dem Deploy-Key), GitHub braucht also **keinen** Zugang zu deinem Server.
+
+**Ohne Ausfall:** Vor der App sitzt die „Weiche“ (kleiner Caddy-Container, `weiche/`), die Port `APP_PORT` annimmt.
+Beim Update startet die neue Version zuerst nebenher; erst wenn sie antwortet (`/api/gesund`), zeigt die Weiche auf
+sie, `app` wird erneuert und die Weiche zeigt wieder auf `app`. Startet die neue Version nicht, läuft die alte weiter.
+Die vorige Version bleibt als Image `sacrelernen-app:vorher` für den Rückweg.
+
+**Admin → Einstellungen → Updates:**
+- *Automatisch* (Standard) oder *nur auf Knopfdruck* – dann stehen dort die neuen Änderungen von GitHub und
+  „Jetzt aktualisieren“.
+- *Zurück zur vorigen Version* – ein Klick, die Daten bleiben (Migrationen sind immer nur Ergänzungen).
+- *Testsystem* – eine abgeschottete Kopie (`scripts/testsystem.sh`, Projekt `prepped-test`) mit der jetzigen oder
+  der **neuen** Version, mit entschärften Daten (Schülerinnen und Schüler ohne Namen, E-Mail und Passwort; keine
+  Chats, Abgaben, Mitschriften; KI und Mail aus). Erreichbar unter `test.DEINE-DOMAIN` (DNS-Eintrag nötig); mit
+  nginx einmalig `sudo bash scripts/nginx-einrichten.sh --test`, mit dem mitgelieferten Caddy von selbst. Braucht
+  ca. 400 MB zusätzlichen Arbeitsspeicher, solange es läuft; „Löschen“ räumt alles davon weg.
 
 - Was passiert ist: `journalctl -u prepped-update -n 50` (live: `-f` statt `-n 50`)
 - Schlägt ein Update fehl (z. B. Build-Fehler), läuft die alte Version weiter. Derselbe Stand wird nicht ständig neu
-  versucht, erst beim nächsten Push wieder. Von Hand: `bash scripts/deploy.sh`
+  versucht, erst beim nächsten Push wieder (oder mit „Jetzt aktualisieren“). Von Hand: `bash scripts/deploy.sh`,
+  zurück: `bash scripts/deploy.sh --vorher`
 - Ausschalten: `sudo bash scripts/auto-update-einrichten.sh aus`
 - Am Server selbst bitte nichts an den Dateien ändern (außer `.env`), sonst kann `git pull` nicht weitermachen.
 

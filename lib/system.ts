@@ -66,6 +66,18 @@ export type ServerStatus = {
   zielTestOk?: string;
   zielTestZeit?: string;
   zielFingerabdruck?: string;
+  /** Updates (scripts/auto-update.sh, deploy.sh): Modus, neue Änderungen auf GitHub, letztes Ergebnis, vorige Version */
+  updateModus?: string;
+  updateNeu?: { hash: string; zeit: string; text: string }[];
+  updateZeit?: string;
+  updateOk?: string;
+  updateText?: string;
+  updateDauer?: string;
+  version?: string;
+  vorher?: string;
+  vorherBild?: boolean;
+  /** Testsystem (scripts/testsystem.sh) */
+  testsystem?: { zustand: string; text: string; zeit: string; version: string; port: number; laeuft: boolean; adresse: string } | null;
   /** verschlüsselte Sicherung mit restic (scripts/backup-ziel.sh) */
   resticZeit?: string;
   resticFehler?: string;

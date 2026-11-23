@@ -1,0 +1,7 @@
+reverse_proxy ZIEL:3000 {
+	# die IP der Besucher unverändert weitergeben (Login-Sperre, Bremsen, Protokoll lesen sie)
+	header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+	header_up X-Real-IP {http.request.header.X-Real-IP}
+	# Antworten sofort weiterreichen (Tutor schreibt Wort für Wort)
+	flush_interval -1
+}

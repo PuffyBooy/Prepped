@@ -70,6 +70,29 @@ if im_app 'test -f /app/uploads/.zurueck-auftrag'; then
   im_app 'rm -f /app/uploads/.zurueck-auftrag'
   bash scripts/sicherung.sh zurueck "$ZURUECK" >>backups/backup.log 2>&1 || true
 fi
+# ---------- Updates (Admin → Einstellungen → Updates) ----------
+if im_app 'cat /app/uploads/.update.conf' >backups/.update.conf.neu; then mv backups/.update.conf.neu backups/.update.conf; else rm -f backups/.update.conf.neu; fi
+if im_app 'test -f /app/uploads/.update-auftrag'; then touch backups/.update-jetzt; im_app 'rm -f /app/uploads/.update-auftrag'; fi
+if im_app 'test -f /app/uploads/.update-zurueck-auftrag'; then touch backups/.update-zurueck-jetzt; im_app 'rm -f /app/uploads/.update-zurueck-auftrag'; fi
+us() { grep -E "^$1=" backups/.update-status 2>/dev/null | head -1 | cut -d= -f2-; }
+UPDATE_NEU="["
+while IFS='|' read -r H Z T; do
+  [[ -n $H ]] || continue
+  [[ $UPDATE_NEU == "[" ]] || UPDATE_NEU+=","
+  UPDATE_NEU+="{\"hash\":\"$(json "$H")\",\"zeit\":\"$(json "$Z")\",\"text\":\"$(json "$T")\"}"
+done <backups/.update-neu 2>/dev/null || true
+UPDATE_NEU+="]"
+VORHER_BILD=false; docker image inspect sacrelernen-app:vorher >/dev/null 2>&1 && VORHER_BILD=true
+
+# Testsystem (Admin → Updates): starten/löschen im Hintergrund (Bauen und Kopieren dauert)
+if im_app 'test -f /app/uploads/.testsystem-auftrag'; then
+  T_AUFTRAG="$(im_app 'cat /app/uploads/.testsystem-auftrag' | tr -dc 'a-z-')"
+  im_app 'rm -f /app/uploads/.testsystem-auftrag'
+  case "$T_AUFTRAG" in
+    start | start-neu | stopp) ( exec 9>&-; setsid nohup flock -n backups/.testsystem.lock bash scripts/testsystem.sh "$T_AUFTRAG" >>backups/testsystem.log 2>&1 </dev/null & ) ;;
+  esac
+fi
+
 # „Verschlüsselte Sicherung jetzt“ (Admin): beim nächsten Lauf von backup-ziel.sh, nicht erst in einer Stunde
 if im_app 'test -f /app/uploads/.restic-jetzt'; then touch backups/.restic-jetzt; im_app 'rm -f /app/uploads/.restic-jetzt'; fi
 
@@ -136,6 +159,16 @@ STATUS="{\"zeit\":\"$(date -Is)\",\
 \"zielTestOk\":\"$(json "$(zs TEST_OK)")\",\
 \"zielTestZeit\":\"$(json "$(zs TEST_ZEIT)")\",\
 \"zielFingerabdruck\":\"$(json "$(zs FINGERABDRUCK)")\",\
+\"updateModus\":\"$(json "$(grep -E '^MODUS=' backups/.update.conf 2>/dev/null | cut -d= -f2)")\",\
+\"updateNeu\":$UPDATE_NEU,\
+\"updateZeit\":\"$(json "$(us ZEIT)")\",\
+\"updateOk\":\"$(json "$(us OK)")\",\
+\"updateText\":\"$(json "$(us TEXT)")\",\
+\"updateDauer\":\"$(json "$(us DAUER)")\",\
+\"version\":\"$(json "$(cat backups/.update-version 2>/dev/null)")\",\
+\"vorher\":\"$(json "$(cat backups/.update-vorher 2>/dev/null)")\",\
+\"vorherBild\":$VORHER_BILD,\
+\"testsystem\":$(bash scripts/testsystem.sh status 2>/dev/null | grep . || echo null),\
 \"resticZeit\":\"$(json "$(zs RESTIC_ZEIT)")\",\
 \"resticFehler\":\"$(json "$(zs RESTIC_FEHLER)")\",\
 \"resticText\":\"$(json "$(zs RESTIC_TEXT)")\",\
