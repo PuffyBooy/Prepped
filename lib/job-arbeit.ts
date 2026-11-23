@@ -18,6 +18,10 @@ const nutzer = (x: unknown) => {
 };
 
 export const JOB_ARBEIT: Record<JobArt, (d: Record<string, unknown>, k: JobKontext) => Promise<void>> = {
+  bedeutung: async () => {
+    const { bedeutungAufbauen } = await import("@/lib/bedeutung");
+    await bedeutungAufbauen();
+  },
   ki_seite: async (d, k) => {
     const { auftragAusfuehren } = await import("@/lib/ki-bau");
     await auftragAusfuehren(zahl(d.auftragId), nutzer(d.ich), k);

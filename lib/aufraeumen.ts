@@ -8,7 +8,8 @@ import { chatAufbewahrungLesen } from "@/lib/einstellungen";
 import { verwaisteAbgabeDateienLoeschen } from "@/lib/abgaben";
 import { erinnerungenAufraeumen, erinnerungenVerschicken } from "@/lib/erinnerungen";
 import { mailsAufraeumen, mailsVerschicken } from "@/lib/mail";
-import { jobsAufraeumen } from "@/lib/jobs";
+import { jobEinreihen, jobsAufraeumen } from "@/lib/jobs";
+import { bedeutungStandLesen } from "@/lib/bedeutung";
 import { messwerteVerdichten } from "@/lib/messung";
 import { verwaisteMaterialDateienLoeschen } from "@/lib/material";
 import { backupDownloadAufraeumen } from "@/lib/system";
@@ -75,6 +76,8 @@ async function datenAufraeumenIntern() {
   await db.delete(session).where(lt(session.expiresAt, new Date()));
   await jobsAufraeumen();
   await messwerteVerdichten();
+  // Suche nach Bedeutung: geänderte Lernseiten nachrechnen (ohne Änderungen sofort fertig, das Modell wird dann nicht geladen)
+  if ((await bedeutungStandLesen()).an) await jobEinreihen("bedeutung", {}, { schluessel: "bedeutung" }).catch(() => {});
   // falsche Passwörter: nur für die Sperre nötig (Minuten), danach weg
   await db.delete(loginFehlversuch).where(lt(loginFehlversuch.erstelltAm, sql`now() - interval '24 hours'`));
   await db.delete(schulAnfrage).where(lt(schulAnfrage.erstelltAm, sql`now() - make_interval(months => ${ANFRAGE_AUFBEWAHRUNG_MONATE})`));

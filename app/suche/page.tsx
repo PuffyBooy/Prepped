@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { nutzerPflicht } from "@/lib/session";
 import { suchen } from "@/lib/suche";
+import { bedeutungSuchen } from "@/lib/bedeutung";
+import { faecherLesen } from "@/lib/inhalte";
 import { inhaltOptionen } from "@/lib/zugang";
 
 export const metadata: Metadata = { title: "Suche" };
@@ -13,8 +15,13 @@ export default async function SuchSeite({ searchParams }: Props) {
   const nutzer = await nutzerPflicht();
   const rohQ = (await searchParams).q;
   const q = (Array.isArray(rohQ) ? rohQ[0] : rohQ ?? "").slice(0, 100).trim();
-  const { begriffe, treffer, textTreffer } = await suchen(q, await inhaltOptionen(nutzer));
-  const nichts = begriffe.length > 0 && treffer.length === 0 && textTreffer.length === 0;
+  const optionen = await inhaltOptionen(nutzer);
+  const { begriffe, treffer, textTreffer } = await suchen(q, optionen);
+  // nach dem Sinn (lib/bedeutung.ts) – nur Bereiche, die diese Person sehen darf, ohne die schon gefundenen
+  const erlaubt = new Set((await faecherLesen(optionen)).flatMap((f) => f.themen.flatMap((t) => t.bereiche.map((b) => `/${f.slug}/${t.slug}/${b.slug}`))));
+  const schon = new Set(textTreffer.map((t) => t.href));
+  const sinn = q ? (await bedeutungSuchen(q, (h) => erlaubt.has(h)).catch(() => [])).filter((t) => !schon.has(t.href)).slice(0, 6) : [];
+  const nichts = begriffe.length > 0 && treffer.length === 0 && textTreffer.length === 0 && sinn.length === 0;
 
   return (
     <main className="seite" style={{ maxWidth: 820 }}>
@@ -63,6 +70,25 @@ export default async function SuchSeite({ searchParams }: Props) {
                   <span className="ausschnitt">
                     {t.ausschnitt.map((teil, i) => (teil.markiert ? <mark key={i}>{teil.text}</mark> : <span key={i}>{teil.text}</span>))}
                   </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {sinn.length > 0 && (
+        <section className="stapel" id="sinn">
+          <h2>Passt vom Sinn her</h2>
+          <p className="leise klein">Diese Stellen enthalten nicht unbedingt dieselben Wörter, behandeln aber dasselbe.</p>
+          <ul className="such-liste">
+            {sinn.map((t) => (
+              <li key={t.href}>
+                <Link href={t.href}>
+                  <span className="reihe" style={{ gap: 8 }}>
+                    <b>{t.titel}</b>
+                    <span className="leise klein">{t.unter}</span>
+                  </span>
+                  <span className="ausschnitt">{t.ausschnitt}…</span>
                 </Link>
               </li>
             ))}

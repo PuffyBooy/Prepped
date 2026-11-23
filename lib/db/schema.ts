@@ -26,6 +26,10 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { customType } from "drizzle-orm/pg-core";
+
+/** Rohe Bytes (bytea) – für Vektoren der Bedeutungssuche (Float32, lib/bedeutung.ts) */
+const bytes = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 const zeit = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
@@ -648,6 +652,27 @@ export const messwert = pgTable(
     wert: doublePrecision("wert"),
   },
   (t) => [uniqueIndex("messwert_eindeutig_idx").on(t.zeit, t.stufe, t.art, t.name), index("messwert_art_zeit_idx").on(t.art, t.zeit)],
+);
+
+/**
+ * Bedeutungssuche (lib/bedeutung.ts): Abschnitte der Lernseiten mit ihrem Vektor (384 Zahlen, lokal berechnet).
+ * href = Adresse des Bereichs; hash = Fingerabdruck des Abschnitts (unverändert → nicht neu rechnen).
+ */
+export const einbettung = pgTable(
+  "einbettung",
+  {
+    id: serial("id").primaryKey(),
+    href: text("href").notNull(),
+    teil: integer("teil").notNull(),
+    titel: text("titel").notNull(),
+    unter: text("unter").notNull().default(""),
+    text: text("text").notNull(),
+    hash: text("hash").notNull(),
+    modell: text("modell").notNull(),
+    vektor: bytes("vektor").notNull(),
+    aktualisiert: zeit("aktualisiert").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("einbettung_href_teil_idx").on(t.href, t.teil)],
 );
 
 /**

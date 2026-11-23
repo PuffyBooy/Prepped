@@ -18,6 +18,7 @@ import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { bereichLesen, faecherLesen } from "@/lib/inhalte";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerLesen } from "@/lib/session";
+import { bedeutungSuchen } from "@/lib/bedeutung";
 import {
   allgemeinesMaterial,
   bereichHinweis,
@@ -175,7 +176,14 @@ export async function POST(anfrage: Request) {
     const faecher = themaSlug === "alle" ? alleFaecher : alleFaecher.filter((f) => f.slug === themaSlug);
     const kommend = aufteilen(await pruefungenLesen(optionen)).kommend.filter((p) => themaSlug === "alle" || p.fach === themaSlug).slice(0, 5);
     const fragenText = verlauf.filter((n) => n.rolle === "user").slice(-2).map((n) => n.text);
-    const m = await allgemeinesMaterial(faecher, fragenText, kommend.flatMap((p) => p.themen.map((t) => t.id)));
+    // Suche nach Bedeutung (falls eingeschaltet): welche Themen passen vom Sinn her zur Frage – nur aus dem eigenen Stoff
+    const erlaubt = new Set(faecher.flatMap((f) => f.themen.flatMap((t) => t.bereiche.map((b) => `/${f.slug}/${t.slug}/${b.slug}`))));
+    const sinnThemen = [
+      ...new Set(
+        (await bedeutungSuchen(letzte.text, (h) => erlaubt.has(h), 6).catch(() => [])).map((t) => t.href.split("/").slice(1, 3).join("/")),
+      ),
+    ];
+    const m = await allgemeinesMaterial(faecher, fragenText, kommend.flatMap((p) => p.themen.map((t) => t.id)), sinnThemen);
     system = systemPromptAllgemein({
       fach: themaSlug === "alle" ? null : (faecher[0]?.name ?? null),
       uebersicht: m.uebersicht,

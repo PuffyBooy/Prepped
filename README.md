@@ -1001,6 +1001,22 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   - *Prüflauf*: feste, kleine Probe-Aufträge an Tutor- und Seitenbau-Modell (`lib/ki-pruefung.ts`) – nach einem
     Modellwechsel sieht man sofort, ob die Antworten noch passen. Ergebnis mit Dauer und Kosten.
   - Kosten (`kostenMikro` in `lib/ki-bau.ts`) rechnen Zwischenspeicher je Modell und den Stapel-Rabatt mit.
+- **Suche nach Bedeutung** (Admin → KI, standardmäßig aus; `lib/bedeutung.ts`): Die Suche (`/suche`, „Passt vom Sinn her“)
+  und der allgemeine Tutor finden Lernstoff auch nach dem Sinn („Warum sehen Kinder ihren Eltern ähnlich?“ → Genetik).
+  - Ein kleines mehrsprachiges Modell (`Xenova/multilingual-e5-small`, ca. 130 MB, `@huggingface/transformers`) rechnet am
+    eigenen Server zu jedem Abschnitt (~700 Zeichen) einen Vektor (384 Zahlen, Tabelle `einbettung`). Es geht kein Text an
+    einen fremden Dienst; nur das Modell wird beim ersten Einschalten einmal von huggingface.co geladen und in
+    `uploads/.modelle` gespeichert (übersteht Updates, ist von Backups ausgenommen).
+  - Kein pgvector: für eine Schule (einige tausend Abschnitte) reicht der Vergleich im Speicher (wenige Millisekunden),
+    und die Datenbank braucht keine Erweiterung.
+  - Bewertet wird, wie weit ein Abschnitt über dem Durchschnitt für die Frage liegt (z-Wert): ab 2,5 beim besten Treffer,
+    weitere bis 0,8 darunter. Gezeigt wird nur Stoff, den die Person sehen darf.
+  - Der Index wird stündlich nachgeführt (Job „bedeutung“, nur geänderte Abschnitte). Gerechnet wird in einem eigenen
+    Prozess (`scripts/bedeutung-rechner.mjs`): Die Webseite bleibt schlank (gemessen ~200 MB), der Rechner braucht beim
+    Aufbauen bis ~700 MB (Zweierstapel, Abschnitte höchstens 700 Zeichen, nach 128 Abschnitten frisch gestartet, weil der
+    Speicher der Rechenbibliothek sonst zersplittert und bis über 1 GB wächst) und beendet sich nach 10 Minuten ohne Arbeit.
+    Empfohlen ab 2 GB Arbeitsspeicher am Server; 660 Abschnitte dauern ~30 Sekunden.
+  - Bei `npm ci` keine Grafikkarten-Treiber laden: `npm_config_onnxruntime_node_install_cuda=skip` (Dockerfile und CI setzen das).
 - **Caddy:** holt automatisch HTTPS-Zertifikate von Let's Encrypt und erneuert sie.
 
 ---

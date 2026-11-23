@@ -17,7 +17,7 @@ import { alsNutzer, alsSystem } from "@/lib/db/rls";
  * Die Arbeit selbst steht in lib/job-arbeit.ts.
  */
 
-export type JobArt = "ki_seite" | "stoff_bau" | "mitschrift_text" | "gleich_dazu" | "transkript" | "pdf_auszug" | "podcast";
+export type JobArt = "ki_seite" | "stoff_bau" | "mitschrift_text" | "gleich_dazu" | "transkript" | "pdf_auszug" | "podcast" | "bedeutung";
 
 export const JOB_ARTEN: Record<JobArt, { name: string; gleichzeitig: number; prioritaet: number; maxVersuche: number }> = {
   ki_seite: { name: "KI-Seitenbau", gleichzeitig: 2, prioritaet: 1, maxVersuche: 3 },
@@ -27,6 +27,7 @@ export const JOB_ARTEN: Record<JobArt, { name: string; gleichzeitig: number; pri
   transkript: { name: "Video-Transkript", gleichzeitig: 1, prioritaet: 4, maxVersuche: 3 },
   pdf_auszug: { name: "PDF aufbereiten", gleichzeitig: 1, prioritaet: 4, maxVersuche: 3 },
   podcast: { name: "Podcast", gleichzeitig: 1, prioritaet: 5, maxVersuche: 3 },
+  bedeutung: { name: "Suche nach Bedeutung (Index)", gleichzeitig: 1, prioritaet: 6, maxVersuche: 2 },
 };
 
 /** höchstens so viele Jobs gleichzeitig (der Server hat oft nur 1–2 GB RAM) */

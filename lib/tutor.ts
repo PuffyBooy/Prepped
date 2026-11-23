@@ -213,7 +213,8 @@ function woerter(text: string) {
  * Material für den allgemeinen Tutor: Übersicht aller Themen (immer), dazu das ganze Material der Themen,
  * die am besten zur Frage passen (Wörter aus den letzten Fragen) – sonst die Themen der nächsten Prüfung.
  */
-export async function allgemeinesMaterial(faecher: FachMitThemen[], fragen: string[], pruefungsThemen: string[]) {
+/** sinnThemen: Themen, die vom Sinn her zur Frage passen (Bedeutungssuche, lib/bedeutung.ts), das passendste zuerst */
+export async function allgemeinesMaterial(faecher: FachMitThemen[], fragen: string[], pruefungsThemen: string[], sinnThemen: string[] = []) {
   const max = (await tutorEinstellungenLesen()).kontextZeichen;
   const suche = woerter(fragen.join(" "));
   const kandidaten: { t: Thema; fach: string; punkte: number }[] = [];
@@ -229,6 +230,9 @@ export async function allgemeinesMaterial(faecher: FachMitThemen[], fragen: stri
         punkte += Math.min(n, 10);
       }
       if (pruefungsThemen.includes(t.id)) punkte += 2;
+      // vom Sinn her passend: das beste Thema zählt wie ein Treffer im Titel und mehr
+      const sinn = sinnThemen.indexOf(t.id);
+      if (sinn >= 0) punkte += Math.max(4, 12 - sinn * 3);
       kandidaten.push({ t, fach: f.name, punkte });
     }
   }

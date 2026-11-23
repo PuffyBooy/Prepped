@@ -49,7 +49,8 @@ if [ $FRISCH = 1 ]; then
   psql "$TEST_DATABASE_URL" -qc "drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public;" >/dev/null || exit 1
   npm run -s db:migrate || exit 1
   psql "$TEST_DATABASE_URL" -q -v ON_ERROR_STOP=1 -f "$HIER/basis/daten.sql" >/dev/null || exit 1
-  find "$REPO/uploads" -mindepth 1 -delete 2>/dev/null || true
+  # das Sprachmodell der Bedeutungssuche (uploads/.modelle, ~130 MB) bleibt – sonst jedes Mal neu herunterladen
+  find "$REPO/uploads" -mindepth 1 -maxdepth 1 ! -name .modelle -exec rm -rf {} + 2>/dev/null || true
   mkdir -p "$REPO/uploads"
   cp -r "$HIER/basis/uploads/." "$REPO/uploads/"
 fi

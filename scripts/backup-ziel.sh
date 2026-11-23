@@ -116,7 +116,7 @@ verschluesselt() {
     ziel "mkdir -p -- $ORDNER && chmod 700 -- $ORDNER" || true
     r init >/dev/null 2>"$FEHLER_DATEI" || { setze RESTIC_FEHLER "Anlegen fehlgeschlagen: $(tail -n 2 "$FEHLER_DATEI" | tr '\n' ' ' | cut -c1-240)"; setze RESTIC_LAEUFT ""; touch "$B/.restic-letzt"; return 0; }
   fi
-  if r backup --host prepped --tag automatisch /sicherung >"$B/.restic-ausgabe.txt" 2>"$FEHLER_DATEI"; then
+  if r backup --host prepped --tag automatisch --exclude /sicherung/dateien/.modelle /sicherung >"$B/.restic-ausgabe.txt" 2>"$FEHLER_DATEI"; then
     setze RESTIC_FEHLER ""
     setze RESTIC_ZEIT "$(date -Is)"
     setze RESTIC_TEXT "$(grep -E '^(Added to the repository|processed)' "$B/.restic-ausgabe.txt" | tr '\n' ' ' | cut -c1-240)"

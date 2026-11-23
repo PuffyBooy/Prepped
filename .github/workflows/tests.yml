@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Bedeutungssuche rechnet auf der CPU – keine Grafikkarten-Treiber (CUDA) herunterladen
+  npm_config_onnxruntime_node_install_cuda: skip
+
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
@@ -64,6 +68,11 @@ jobs:
       - name: ffmpeg und psql
         run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg postgresql-client
       - run: npm ci --no-audit --no-fund
+      # Sprachmodell der Bedeutungssuche (p60) nicht bei jedem Lauf neu herunterladen
+      - uses: actions/cache@v4
+        with:
+          path: uploads/.modelle
+          key: modell-multilingual-e5-small-q8
       - name: Playwright mit Chromium
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
