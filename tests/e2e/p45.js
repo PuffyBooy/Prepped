@@ -110,6 +110,7 @@ const BLOECKE = [
     let imHeft = '';
     for (let i = 0; i < 20 && imHeft !== 'vorzeichen|📷 P45'; i++) { imHeft = sql(`select fehlerart||'|'||left(deine,6) from fehlerheft where user_id='${A}' and schluessel='${Q}:rech1:0'`); if (imHeft !== 'vorzeichen|📷 P45') await s.waitForTimeout(500); }
     pruef(imHeft === 'vorzeichen|📷 P45', 'Fehler aus dem Foto im Fehlerheft (Vorzeichen)');
+    if (imHeft !== 'vorzeichen|📷 P45') console.log('    Fehlerheft:', sql(`select schluessel||' | '||coalesce(fehlerart,'-')||' | '||left(deine,30)||' | '||aktualisiert_am from fehlerheft where user_id='${A}' order by aktualisiert_am`).replace(/\n/g, '\n      '), '\n    Ergebnis:', ft.slice(0, 200));
 
     console.log('5 Funktion mit Schiebereglern');
     const fu = s.locator('.bk-funktion');
