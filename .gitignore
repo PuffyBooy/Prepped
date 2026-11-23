@@ -73,3 +73,6 @@ service-account*.json
 *.sqlite
 *.sqlite3
 
+
+# Testsystem (scripts/testsystem.sh)
+/.testsystem-code

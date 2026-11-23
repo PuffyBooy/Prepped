@@ -4,8 +4,12 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NEXT_PHASE !== "phase-production-build") {
     const { taktStarten, langeUploadsErlauben } = await import("./instrumentation-node");
+    const { anfragenMessen, externMessen } = await import("./messen-node");
     taktStarten();
     langeUploadsErlauben();
+    // Überwachung: Antwortzeiten messen (Admin → Überwachung)
+    anfragenMessen();
+    externMessen(process.env.PORT || "3000");
   }
 }
 

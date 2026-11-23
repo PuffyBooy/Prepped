@@ -1,0 +1,51 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { ALARM_REGELN, alarmeAuswerten, alarmKonfigLesen, alarmKonfigSpeichern, type AlarmRegel } from "@/lib/alarme";
+import { alsSystem } from "@/lib/db/rls";
+import { pruefeFormular } from "@/lib/eingaben";
+import { abfragenZuruecksetzen } from "@/lib/messung";
+import { protokollieren } from "@/lib/protokoll";
+import { adminPflicht } from "@/lib/session";
+
+type Ergebnis = { ok: boolean; text: string };
+
+/** Alarm-Regeln: an/aus und Schwellen */
+export async function alarmeSpeichernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  pruefeFormular(f);
+  const ich = await adminPflicht();
+  const k = await alarmKonfigLesen();
+  for (const r of Object.keys(ALARM_REGELN) as AlarmRegel[]) {
+    k[r].an = f.get(`an-${r}`) === "ja";
+    const s = ALARM_REGELN[r].schwelle;
+    if (s) {
+      const w = Number(String(f.get(`schwelle-${r}`) ?? "").replace(",", "."));
+      if (!Number.isFinite(w) || w < s.min || w > s.max) return { ok: false, text: `${ALARM_REGELN[r].name}: zwischen ${s.min} und ${s.max} ${s.einheit}.` };
+      k[r].schwelle = w;
+    }
+  }
+  await alarmKonfigSpeichern(k);
+  await protokollieren("info", "einstellungen", "Alarm-Regeln gespeichert", { id: ich.id, name: ich.benutzername });
+  revalidatePath("/admin/ueberwachung");
+  return { ok: true, text: "Gespeichert. Geprüft wird alle 5 Minuten." };
+}
+
+/** Alarme gleich prüfen (sonst alle 5 Minuten) – meldet wie der Zeitplan per Mail */
+export async function alarmeJetztAktion(): Promise<Ergebnis> {
+  await adminPflicht();
+  const r = await alsSystem(() => alarmeAuswerten());
+  revalidatePath("/admin/ueberwachung");
+  const n = Object.keys(r.aktiv).length;
+  return { ok: n === 0, text: n === 0 ? `Alles in Ordnung.${r.entwarnt ? " Entwarnung verschickt." : ""}` : `${n} Alarm${n === 1 ? "" : "e"}${r.gemeldet ? " – Mail verschickt" : " (schon gemeldet)"}.` };
+}
+
+export async function abfragenZuruecksetzenAktion(): Promise<Ergebnis> {
+  await adminPflicht();
+  try {
+    await abfragenZuruecksetzen();
+  } catch {
+    return { ok: false, text: "Geht hier nicht (pg_stat_statements nicht eingerichtet)." };
+  }
+  revalidatePath("/admin/ueberwachung");
+  return { ok: true, text: "Zurückgesetzt – ab jetzt wird neu gezählt." };
+}

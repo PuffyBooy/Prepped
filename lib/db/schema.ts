@@ -14,6 +14,7 @@ import {
   bigint,
   boolean,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -604,6 +605,30 @@ export const mailAusgang = pgTable(
     gesperrtBis: zeit("gesperrt_bis").notNull().defaultNow(),
   },
   (t) => [index("mail_ausgang_offen_idx").on(t.gesendetAm, t.gesperrtBis)],
+);
+
+/**
+ * Messwerte für Admin → Überwachung (lib/messung.ts): je Minute und Name zusammengefasst, nach 2 Tagen zu Stunden.
+ * art: anfrage (Seiten und API, name = Gruppe wie /admin/…), extern (KI, ElevenLabs …, name = Adresse), system (name = ram, platte, last …)
+ */
+export const messwert = pgTable(
+  "messwert",
+  {
+    id: serial("id").primaryKey(),
+    zeit: zeit("zeit").notNull(),
+    /** minute | stunde */
+    stufe: text("stufe").notNull().default("minute"),
+    art: text("art").notNull(),
+    name: text("name").notNull(),
+    anzahl: integer("anzahl").notNull().default(0),
+    fehler: integer("fehler").notNull().default(0),
+    summeMs: bigint("summe_ms", { mode: "number" }).notNull().default(0),
+    maxMs: integer("max_ms").notNull().default(0),
+    p95Ms: integer("p95_ms").notNull().default(0),
+    /** für system: der gemessene Wert (Prozent, Last …) */
+    wert: doublePrecision("wert"),
+  },
+  (t) => [uniqueIndex("messwert_eindeutig_idx").on(t.zeit, t.stufe, t.art, t.name), index("messwert_art_zeit_idx").on(t.art, t.zeit)],
 );
 
 /**

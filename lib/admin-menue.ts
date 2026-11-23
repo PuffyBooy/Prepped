@@ -53,6 +53,7 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
       { href: "/admin/system", name: "Zustand & Backup" },
       { href: "/admin/jobs", name: "Hintergrund" },
       { href: "/admin/updates", name: "Updates" },
+      { href: "/admin/ueberwachung", name: "Überwachung" },
       { href: "/admin/rechtliches", name: "Impressum & Datenschutz" },
       { href: "/admin/nutzung", name: "Nutzung" },
       { href: "/admin/protokoll", name: "Protokoll" },

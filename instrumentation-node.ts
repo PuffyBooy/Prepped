@@ -1,10 +1,12 @@
 import { createHash } from "node:crypto";
 import http from "node:http";
+import { sammlungAbholen } from "./messen-node";
 
 /**
  * Takt für den Node.js-Server: ruft alle 5 Minuten /api/zeitplan auf (wartende Mails, Erinnerungen vor
  * Prüfungen und Abgaben, Aufräumen) – auch wenn gerade niemand die Seite benutzt. Gestartet von instrumentation.ts.
- * Dazu alle 15 Sekunden /api/zeitplan?nur=jobs: die Warteschlange (Wiederholungen, Jobs nach einem Neustart).
+ * Dazu alle 15 Sekunden /api/zeitplan?nur=jobs: die Warteschlange (Wiederholungen, Jobs nach einem Neustart) – und
+ * dabei die gemessenen Antwortzeiten abliefern (messen-node.ts → lib/messung.ts).
  */
 export function taktStarten() {
   const schluessel = createHash("sha256").update(`prepped-zeitplan:${process.env.BETTER_AUTH_SECRET ?? ""}`).digest("hex");
@@ -16,7 +18,11 @@ export function taktStarten() {
   setTimeout(tick, 60_000).unref?.();
   setInterval(tick, 5 * 60_000).unref?.();
   const jobs = () =>
-    fetch(`http://127.0.0.1:${port}/api/zeitplan?nur=jobs`, { headers: { "x-zeitplan": schluessel } }).catch(() => {});
+    fetch(`http://127.0.0.1:${port}/api/zeitplan?nur=jobs`, {
+      method: "POST",
+      headers: { "x-zeitplan": schluessel, "content-type": "application/json" },
+      body: JSON.stringify(sammlungAbholen()),
+    }).catch(() => {});
   setTimeout(jobs, 10_000).unref?.();
   setInterval(jobs, 15_000).unref?.();
 }

@@ -622,6 +622,29 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 Was nur der Server selbst weiß (Version, Festplatte, RAM, Backups), meldet `scripts/server-pflege.sh` alle 2 Minuten
 – es läuft mit dem automatischen Update mit.
 
+*Admin → Einstellungen → Hintergrund* (`/admin/jobs`): die Warteschlange für Transkripte, PDF-Aufbereitung,
+KI-Seitenbau, Mitschriften und Podcasts (`lib/jobs.ts`, Tabelle `job`). Sie steht in der Datenbank und übersteht
+Neustarts: Ein laufender Job verlängert jede Minute seine Sperre; nach einem Absturz läuft sie aus und der Job startet
+wieder (höchstens 3 Versuche). Ist die KI oder ElevenLabs kurz überlastet (429/5xx, Netz weg), wird nach 1, 5 und 15
+Minuten nochmal versucht. Je Art laufen höchstens ein bis zwei gleichzeitig, insgesamt vier. Gescheiterte lassen sich
+dort „Nochmal“ starten, wartende abbrechen. Abgearbeitet wird im App-Prozess – sofort nach dem Einreihen und alle
+15 Sekunden über den Takt.
+
+*Admin → Einstellungen → Überwachung* (`/admin/ueberwachung`):
+
+- **Verläufe** (6 Stunden bis 30 Tage): Anfragen je Minute, Fehlerquote, Antwortzeit (95 %), Antwortzeit von KI und
+  anderen Diensten, freier Arbeitsspeicher, freie Festplatte, Server-Last. Gemessen im Server selbst
+  (`messen-node.ts`, `lib/messung.ts`) – nur Zeiten und Seitengruppen wie `/admin/…`, keine Personen, IPs oder
+  Inhalte. Minuten bleiben 2 Tage, danach Stunden für 60 Tage (Tabelle `messwert`).
+- **Langsamste Seiten** und **andere Dienste** (KI, ElevenLabs …) mit Schnitt, 95 % und längster Zeit.
+- **Langsame Datenbank-Abfragen** (`pg_stat_statements`; die Datenbank lädt es seit dieser Version mit).
+- **Alarme** mit einstellbaren Schwellen: Festplatte fast voll, Arbeitsspeicher knapp, viele Fehler, Seite langsam,
+  Backup zu alt, Wiederherstellungstest gescheitert, Server-Pflege meldet sich nicht, Hintergrund-Arbeit scheitert.
+  Alle 5 Minuten geprüft (oder „Jetzt prüfen“); Mail an die Admin-Adresse (Ereignis „Server-Alarm“ unter
+  *Admin → E-Mail*) – einmal, nach 24 Stunden wieder, und eine Entwarnung.
+- **Von außen prüfen:** `https://DEINE-DOMAIN/api/gesund` antwortet „ok“, solange App und Datenbank laufen – für einen
+  Uptime-Monitor, falls der ganze Server ausfällt.
+
 ## Termine und Erinnerungen
 
 - *Unterricht → Termine* (`/unterricht/termine`): alle kommenden Prüfungen der eigenen Kurse mit dem Stand des Stoffs.

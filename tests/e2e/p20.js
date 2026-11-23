@@ -29,7 +29,7 @@ const aufraeumen = () => sql(`delete from kurs where id in (select kurs_id from 
   pruef(alleGut, 'jede Seite öffnet, Menüpunkt markiert');
   await a.goto(B + '/admin/email');
   const tabs = await a.locator('.admin-tabs a').allTextContents();
-  pruef(tabs.length === 9 && tabs.join(',').includes('Hintergrund') && tabs.join(',').includes('Updates') && tabs.join(',').includes('KI') && tabs.join(',').includes('Material & Videos') && tabs.join(',').includes('Protokoll'), 'Einstellungen: ' + tabs.join(' · '));
+  pruef(tabs.length === 10 && tabs.join(',').includes('Überwachung') && tabs.join(',').includes('Hintergrund') && tabs.join(',').includes('Updates') && tabs.join(',').includes('KI') && tabs.join(',').includes('Material & Videos') && tabs.join(',').includes('Protokoll'), 'Einstellungen: ' + tabs.join(' · '));
   await a.goto(B + '/admin/themen');
   pruef(a.url().endsWith('/admin/faecher'), 'alte Themen-Adresse → Fächer');
   await a.goto(B + '/admin');

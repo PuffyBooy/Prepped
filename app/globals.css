@@ -21,6 +21,8 @@
   --warn-soft: rgba(200, 52, 27, 0.1);
   --gold: #9a6b00;
   --gold-soft: rgba(230, 170, 20, 0.2);
+  --diagramm: #2f62c8;
+  --diagramm-soft: rgba(47, 98, 200, 0.14);
   --shadow: 0 12px 32px rgba(17, 17, 17, 0.12);
   --f-display: var(--font-intertight), "Inter Tight", "Segoe UI", system-ui, sans-serif;
   --f-body: var(--font-inter), "Inter", "Segoe UI", system-ui, sans-serif;
@@ -47,6 +49,8 @@
     --warn-soft: rgba(255, 122, 92, 0.14);
     --gold: #f2c94c;
     --gold-soft: rgba(242, 201, 76, 0.16);
+    --diagramm: #5b8ef0;
+    --diagramm-soft: rgba(91, 142, 240, 0.18);
     --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
   }
@@ -69,6 +73,8 @@
   --warn-soft: rgba(255, 122, 92, 0.14);
   --gold: #f2c94c;
   --gold-soft: rgba(242, 201, 76, 0.16);
+  --diagramm: #5b8ef0;
+  --diagramm-soft: rgba(91, 142, 240, 0.18);
   --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
@@ -1724,3 +1730,18 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .transkript-zeile, .mitschrift-zeile { margin-top: 6px; }
 .transkript-editor textarea { font-size: 13px; line-height: 1.5; }
 .abzeichen.warn.transkript-status { max-width: 100%; white-space: normal; }
+
+/* Überwachung: Verläufe (app/admin/ueberwachung/Verlauf.tsx) */
+.verlauf-raster { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.verlauf { margin: 0; display: grid; gap: 6px; min-width: 0; }
+.verlauf figcaption { font-weight: 600; font-size: 0.92rem; }
+.verlauf-flaeche { position: relative; }
+.verlauf svg { width: 100%; height: auto; display: block; touch-action: none; }
+.verlauf .raster { stroke: var(--line); stroke-width: 1; }
+.verlauf .achse { fill: var(--muted); font-size: 11px; font-family: var(--f-mono); }
+.verlauf .flaeche { fill: var(--diagramm-soft); }
+.verlauf .linie { fill: none; stroke: var(--diagramm); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.verlauf .schwelle { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.verlauf .fadenkreuz { stroke: var(--muted); stroke-width: 1; }
+.verlauf .punkt { fill: var(--diagramm); stroke: var(--card); stroke-width: 2; }
+.verlauf-tipp { position: absolute; top: 0; transform: translateX(-50%); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; display: grid; font-size: 0.8rem; pointer-events: none; box-shadow: var(--shadow); white-space: nowrap; }

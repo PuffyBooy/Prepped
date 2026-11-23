@@ -237,9 +237,10 @@ export const EREIGNISSE = {
   wunsch: { schluessel: "mail_bei_wunsch", name: "Neuer Stoff-Wunsch", hilfe: "Jemand wünscht sich neuen Stoff." },
   mitschrift: { schluessel: "mail_bei_mitschrift", name: "Neue Mitschrift", hilfe: "Jemand lädt eine Mitschrift hoch." },
   termine: { schluessel: "mail_bei_termine", name: "Stoff fehlt vor einer Prüfung", hilfe: "14 und 7 Tage vor einer Prüfung, wenn noch kein Stoff oder keine Seiten dazu da sind." },
+  alarm: { schluessel: "mail_bei_alarm", name: "Server-Alarm", hilfe: "Festplatte fast voll, viele Fehler, Backup zu alt … (Regeln unter Admin → Überwachung)" },
 } as const;
 export type Ereignis = keyof typeof EREIGNISSE;
-const STANDARD_AN: Ereignis[] = ["registrierung", "anfrage", "einladung", "termine"];
+const STANDARD_AN: Ereignis[] = ["registrierung", "anfrage", "einladung", "termine", "alarm"];
 const EMPFAENGER_SCHLUESSEL = "mail_admin_empfaenger";
 
 export type MailEinstellungen = { empfaenger: string; ereignisse: Record<Ereignis, boolean> };
