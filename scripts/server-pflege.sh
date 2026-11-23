@@ -76,11 +76,11 @@ if im_app 'test -f /app/uploads/.update-auftrag'; then touch backups/.update-jet
 if im_app 'test -f /app/uploads/.update-zurueck-auftrag'; then touch backups/.update-zurueck-jetzt; im_app 'rm -f /app/uploads/.update-zurueck-auftrag'; fi
 us() { grep -E "^$1=" backups/.update-status 2>/dev/null | head -1 | cut -d= -f2-; }
 UPDATE_NEU="["
-while IFS='|' read -r H Z T; do
+[[ -f backups/.update-neu ]] && while IFS='|' read -r H Z T; do
   [[ -n $H ]] || continue
   [[ $UPDATE_NEU == "[" ]] || UPDATE_NEU+=","
   UPDATE_NEU+="{\"hash\":\"$(json "$H")\",\"zeit\":\"$(json "$Z")\",\"text\":\"$(json "$T")\"}"
-done <backups/.update-neu 2>/dev/null || true
+done <backups/.update-neu
 UPDATE_NEU+="]"
 VORHER_BILD=false; docker image inspect sacrelernen-app:vorher >/dev/null 2>&1 && VORHER_BILD=true
 
@@ -119,6 +119,31 @@ if [[ -f backups/.ziel.conf && -f $SCHLUESSEL ]] && command -v ssh >/dev/null; t
   ( exec 9>&-; setsid nohup flock -n backups/.ziel.lock bash scripts/backup-ziel.sh >>backups/backup-ziel.log 2>&1 </dev/null & )
 fi
 zs() { grep -E "^$1=" backups/.ziel-status 2>/dev/null | head -1 | cut -d= -f2-; }
+
+# ---------- 1c. Neuer Hauptschlüssel (Admin → Einstellungen → Sicherheit) ----------
+# läuft hier direkt (nicht im Hintergrund): so kann währenddessen kein Update starten. Dauert etwa eine halbe Minute.
+if im_app 'test -f /app/uploads/.schluessel-auftrag'; then
+  im_app 'rm -f /app/uploads/.schluessel-auftrag'
+  bash scripts/schluessel-wechseln.sh >>backups/schluessel.log 2>&1 || true
+fi
+ss_() { grep -E "^$1=" backups/.schluessel-status 2>/dev/null | head -1 | cut -d= -f2-; }
+
+# Sicherheit des Servers selbst (scripts/haerten.sh) – nur, was ohne Passwort lesbar ist
+F2B="fehlt"
+if command -v fail2ban-client >/dev/null; then
+  if systemctl is-active --quiet fail2ban 2>/dev/null; then F2B="$(fail2ban-client status 2>/dev/null | sed -n 's/.*Jail list:[[:space:]]*//p' | tr -d ' ')"; [[ -n $F2B ]] || F2B="aktiv"; else F2B="aus"; fi
+fi
+SSH_PW="an"
+grep -qiE '^\s*PasswordAuthentication\s+no' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null && SSH_PW="aus"
+OS_UPDATES="aus"
+if systemctl is-enabled --quiet unattended-upgrades 2>/dev/null || systemctl is-enabled --quiet dnf-automatic.timer 2>/dev/null; then OS_UPDATES="an"; fi
+FIREWALL="aus"
+if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then FIREWALL="an"
+elif command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then FIREWALL="an"; fi
+# wann zuletzt gewechselt (0 = noch nie; die .env selbst ändert sich auch bei anderen Gelegenheiten)
+SCHLUESSEL_SEIT=0
+LETZTER_WECHSEL="$(ls -1t backups/.schluessel-alt-* 2>/dev/null | head -1)"
+[[ -n $LETZTER_WECHSEL ]] && SCHLUESSEL_SEIT="$(stat -c %Y "$LETZTER_WECHSEL")"
 
 # ---------- 2. Zustand melden ----------
 ANZAHL="$(ls -1 backups/sacrelernen-*.dump 2>/dev/null | wc -l | tr -d ' ')"
@@ -177,6 +202,8 @@ STATUS="{\"zeit\":\"$(date -Is)\",\
 \"resticPasswort\":\"$(json "$(cat backups/.restic-passwort 2>/dev/null)")\",\
 \"sicherung\":$(cat backups/.sicherung-status.json 2>/dev/null | tr -d '\n' | grep . || echo null),\
 \"lueckenlos\":$(bash scripts/sicherung.sh status 2>/dev/null | grep . || echo null),\
+\"schluessel\":{\"zeit\":\"$(json "$(ss_ ZEIT)")\",\"ok\":\"$(json "$(ss_ OK)")\",\"text\":\"$(json "$(ss_ TEXT)")\",\"seit\":${SCHLUESSEL_SEIT:-0}},\
+\"server\":{\"fail2ban\":\"$(json "$F2B")\",\"sshPasswort\":\"$SSH_PW\",\"osUpdates\":\"$OS_UPDATES\",\"firewall\":\"$FIREWALL\"},\
 \"betriebszeit\":\"$(json "$(uptime -p 2>/dev/null)")\"}"
 
 printf '%s' "$STATUS" | docker compose exec -T app sh -c 'cat > /app/uploads/.server-status.json.neu && mv /app/uploads/.server-status.json.neu /app/uploads/.server-status.json' 2>/dev/null || true

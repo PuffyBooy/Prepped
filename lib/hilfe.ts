@@ -218,6 +218,20 @@ export const HILFE: HilfeArtikel[] = [
     stichworte: "passwort email erinnerungen dunkel daten löschen tour",
   },
   {
+    id: "zwei-faktor",
+    gruppe: "schueler",
+    titel: "Zwei-Faktor-Anmeldung (freiwillig)",
+    kurz: "Zusätzlich zum Passwort ein Code aus einer App am Handy – dann kommt niemand mit deinem Passwort allein hinein.",
+    schritte: [
+      "Eine Authenticator-App aufs Handy (z. B. Google Authenticator, Microsoft Authenticator, Aegis).",
+      "„Mein Konto“ → „Zwei-Faktor-Anmeldung“ → Passwort eingeben → QR-Code mit der App scannen → 6-stelligen Code eingeben.",
+      "Die 10 Ersatzcodes ausdrucken oder im Passwort-Manager speichern – jeder hilft einmal, falls das Handy weg ist.",
+      "Handy weg und keine Ersatzcodes? Der Admin kann die Zwei-Faktor-Anmeldung zurücksetzen.",
+    ],
+    link: { href: "/konto#zwei-faktor", text: "Einschalten" },
+    stichworte: "2fa zwei faktor authenticator totp code sicherheit handy ersatzcodes",
+  },
+  {
     id: "app",
     gruppe: "schueler",
     titel: "Als App aufs Handy",

@@ -89,6 +89,10 @@ export type ServerStatus = {
   sicherung?: Partial<Record<"grund" | "test" | "zurueck", { ok: boolean; zeit: string; text: string }>> | null;
   /** … und Zustand: Archiv an?, Grundsicherungen (Unix-Sekunden), letzte Archiv-Datei */
   lueckenlos?: { archiv: boolean; grundAnzahl: number; aelteste: number | null; neueste: number | null; walZeit: number | null; walMb: number } | null;
+  /** letzter Schlüsselwechsel (scripts/schluessel-wechseln.sh); seit = Unix-Sekunden, 0 = noch nie */
+  schluessel?: { zeit: string; ok: string; text: string; seit: number } | null;
+  /** Sicherheit des Servers selbst (scripts/haerten.sh): fail2ban = Liste der Sperren, „aus“ oder „fehlt“ */
+  server?: { fail2ban: string; sshPasswort: "an" | "aus"; osUpdates: "an" | "aus"; firewall: "an" | "aus" } | null;
 };
 
 export async function serverStatusLesen(): Promise<ServerStatus | null> {

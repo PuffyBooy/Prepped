@@ -71,7 +71,26 @@ export const user = pgTable("user", {
   /** „Was ist neu?“ bis hierher gelesen */
   neuigkeitenGesehenAm: zeit("neuigkeiten_gesehen_am"),
   demoWelt: integer("demo_welt"),
+  // twoFactor-Plugin: Zwei-Faktor-Anmeldung (freiwillig, im Konto einschaltbar)
+  twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
 });
+
+/** Zwei-Faktor-Anmeldung (Better Auth, twoFactor-Plugin): Geheimnis der Authenticator-App (verschlüsselt) und Ersatzcodes */
+export const twoFactor = pgTable(
+  "two_factor",
+  {
+    id: text("id").primaryKey(),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    verified: boolean("verified").default(true),
+    failedVerificationCount: integer("failed_verification_count").default(0),
+    lockedUntil: zeit("locked_until"),
+  },
+  (t) => [index("two_factor_user_idx").on(t.userId), index("two_factor_secret_idx").on(t.secret)],
+);
 
 export const session = pgTable(
   "session",
@@ -1040,7 +1059,7 @@ export const kursMitteilung = pgTable(
   (t) => [index("kurs_mitteilung_kurs_idx").on(t.kursId, t.erstelltAm)],
 );
 
-export const authSchema = { user, session, account, verification, rateLimit };
+export const authSchema = { user, session, account, verification, rateLimit, twoFactor };
 
 /**
  * Besucherstatistik – nur mit Einwilligung („Statistik“ im Cookie-Banner).

@@ -11,7 +11,7 @@ import { z } from "zod";
 import { gueltigeStufe, MAX_STUFE } from "@/lib/stufen";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { klasse, material, pruefung, themaSichtbarkeit, user, wunsch } from "@/lib/db/schema";
+import { klasse, material, pruefung, themaSichtbarkeit, user, wunsch, session } from "@/lib/db/schema";
 import { ANFRAGE_STATUS, anfrageLoeschen, anfrageStatusSetzen } from "@/lib/anfragen";
 import { datenAufraeumen } from "@/lib/aufraeumen";
 import { betreiberSpeichern, type Betreiber } from "@/lib/rechtliches";
@@ -43,6 +43,7 @@ import { stoffBauStarten, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/s
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht, lehrkraftPflicht } from "@/lib/session";
 import { jobAbbrechen, jobNochmal } from "@/lib/jobs";
+import { zweiFaktorZuruecksetzen } from "@/lib/zwei-faktor";
 import { bannerSpeichern } from "@/lib/banner";
 import {
   backupAnfordern,
@@ -1194,4 +1195,21 @@ export async function jobAbbrechenAktion(id: number): Promise<Ergebnis> {
   await protokollieren("info", "system", `Hintergrund-Job #${id} abgebrochen`, wer(ich));
   revalidatePath("/admin/jobs");
   return { ok: true, text: "Abgebrochen." };
+}
+
+/** Admin → Personen: Zwei-Faktor-Anmeldung einer Person ausschalten (Handy verloren, keine Ersatzcodes) */
+export async function zweiFaktorZuruecksetzenAktion(userId: string): Promise<Ergebnis> {
+  userId = pruefeText(userId, "userId");
+  try {
+    const ich = await nichtIchSelbst(userId);
+    const name = await nameVon(userId);
+    await zweiFaktorZuruecksetzen(userId);
+    // alle Sitzungen beenden – wer den Account gerade benutzt, muss sich neu anmelden
+    await db.delete(session).where(eq(session.userId, userId));
+    await protokollieren("warnung", "konten", `${name}: Zwei-Faktor-Anmeldung vom Admin zurückgesetzt`, wer(ich));
+    revalidatePath("/admin/nutzer");
+    return { ok: true, text: "Zurückgesetzt. Die Person meldet sich jetzt nur mit dem Passwort an und kann es neu einrichten." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
 }

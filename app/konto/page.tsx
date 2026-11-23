@@ -7,6 +7,8 @@ import Erinnerungen from "./Erinnerungen";
 import KalenderAbo from "./KalenderAbo";
 import Beitreten from "@/app/abgaben/Beitreten";
 import PasswortAendern from "./PasswortAendern";
+import ZweiFaktor from "./ZweiFaktor";
+import { zweiFaktorAn } from "@/lib/zwei-faktor";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { kalenderTokenLesen } from "@/lib/kalender";
@@ -22,10 +24,11 @@ const ROLLE_TEXT = { admin: "Admin", lehrkraft: "Lehrkraft", mitglied: "Schüler
 export default async function KontoSeite() {
   const nutzer = await nutzerPflicht();
   const lehrkraft = nutzer.rolle !== "mitglied";
-  const [ki, klassen, abgemeldet] = await Promise.all([
+  const [ki, klassen, abgemeldet, zweiFaktor] = await Promise.all([
     kiEinwilligungLesen(nutzer.id),
     lehrkraft ? klassenDerLehrkraft(nutzer) : klassenDesSchuelers(nutzer.id),
     abmeldungenLesen(nutzer.id),
+    zweiFaktorAn(nutzer.id),
   ]);
   // beim „Als Nutzer ansehen“ den geheimen Kalender-Link der Person nicht zeigen
   const kalender = nutzer.ansichtVon ? null : await kalenderTokenLesen(nutzer.id);
@@ -87,6 +90,12 @@ export default async function KontoSeite() {
       {!nutzer.ansichtVon && <Beitreten id="code" titel="Code einlösen" text="Klassen-Code oder Zugangscode – bringt dich in eine Klasse oder gibt dir eine neue Rolle." />}
       <PasswortAendern />
       <p className="leise klein">Passwort vergessen? Über „Passwort vergessen“ beim Login bekommst du einen Link an deine E-Mail-Adresse.</p>
+      {!nutzer.ansichtVon && !nutzer.demo && (
+        <section className="panel" id="zwei-faktor">
+          <h2>Zwei-Faktor-Anmeldung</h2>
+          <ZweiFaktor aktiv={zweiFaktor} />
+        </section>
+      )}
       <MeineDaten kiErteiltAm={ki.erteilt && ki.am ? ki.am.toISOString() : null} istAdmin={nutzer.rolle === "admin"} benutzername={nutzer.benutzername} />
       <p className="leise klein">
         Mehr dazu in der <Link href="/datenschutz">Datenschutzerklärung</Link>.

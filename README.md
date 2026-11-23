@@ -1019,8 +1019,32 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
     (fürs Anzeigen im Konto bzw. „Link kopieren“).
   - Tokens für „Passwort vergessen“ und „Passwort festlegen“: nur als SHA-256-Hash (Better Auth `storeIdentifier: "hashed"`).
   - Ältere Klartext-Zeilen stellt der stündliche Aufräum-Job um (`altlastenVerschluesseln` in `lib/aufraeumen.ts`).
-  - Wird `BETTER_AUTH_SECRET` geändert, sind diese Werte nicht mehr lesbar: SMTP-Passwort und KI-Key neu eintragen,
-    Kalender-Links und offene Einladungen neu erstellen.
+  - **Neuer Schlüssel per Knopf** (Admin → Einstellungen → Sicherheit → „Neuer Hauptschlüssel“, oder am Server
+    `bash scripts/schluessel-wechseln.sh`): sichert die Datenbank, hält die App kurz an (~10 Sekunden), schlüsselt
+    in einer Transaktion alles um (alle Textspalten mit `v1:…`, dazu Zwei-Faktor-Schlüssel und Ersatzcodes), schreibt
+    den neuen Schlüssel in die `.env` und startet die App. Alle sind danach abgemeldet. Klappt etwas nicht, bleibt alles
+    beim Alten. Der alte Schlüssel liegt in `backups/.schluessel-alt-<Zeit>` (Rechte 600) – nur nötig, wenn man ein
+    Backup von vor dem Wechsel einspielt (dann diesen Schlüssel in die `.env`, Backup einspielen, danach wieder wechseln).
+  - Wird `BETTER_AUTH_SECRET` von Hand geändert, sind diese Werte nicht mehr lesbar: SMTP-Passwort und KI-Key neu
+    eintragen, Kalender-Links und offene Einladungen neu erstellen.
+- **Zwei-Faktor-Anmeldung (freiwillig):** Jede und jeder kann sie im Konto einschalten („Zwei-Faktor-Anmeldung“): QR-Code
+  mit einer Authenticator-App scannen (Google/Microsoft Authenticator, Aegis …), mit dem ersten Code bestätigen, dazu
+  10 Ersatzcodes für den Notfall (jeder geht einmal). Danach fragt der Login nach dem Passwort zusätzlich nach dem Code;
+  „Diesem Gerät 30 Tage vertrauen“ ist möglich. Nach 5 falschen Codes 15 Minuten Pause. Schlüssel und Ersatzcodes liegen
+  verschlüsselt in der Datenbank (Better Auth, Plugin `twoFactor`). Handy weg und keine Ersatzcodes? Admin → Personen →
+  „🔐 Zwei-Faktor zurücksetzen“ (steht als Warnung im Protokoll). Niemand wird gezwungen; die Sicherheits-Ampel empfiehlt
+  es für Admins.
+- **Sicherheits-Ampel** (Admin → Einstellungen → Sicherheit, `lib/sicherheit.ts`): Zwei-Faktor der Admins und Lehrkräfte,
+  HTTPS, Updates der App, fail2ban, SSH nur mit Schlüssel, automatische Updates des Servers, Firewall, Backup außer Haus
+  (verschlüsselt?), Alter des Hauptschlüssels, falsche Anmeldungen der letzten 24 Stunden – jeweils mit dem Weg zur Lösung.
+  Den Zustand des Servers meldet `scripts/server-pflege.sh` (nur, was ohne Passwort lesbar ist).
+- **fail2ban** (`sudo bash scripts/haerten.sh`): sperrt Adressen an der Firewall nach 5 falschen SSH-Logins, nach 20
+  falschen Anmeldungen bzw. Zwei-Faktor-Codes auf der Lernseite in 10 Minuten (1 Stunde, Wiederholungstäter länger) und
+  nach 3 Zugriffen auf typische Lücken-Adressen wie `/wp-login.php` oder `/.env` (1 Tag). Die Lernseiten-Sperren lesen
+  das nginx-Log – also `haerten.sh` nach `nginx-einrichten.sh` (nochmal) laufen lassen.
+- **Pakete aktuell halten:** Dependabot (`.github/dependabot.yml`) öffnet jeden Montag Pull Requests für neue Versionen
+  (npm, Docker-Images, GitHub Actions), Sicherheits-Updates sofort. Die Tests laufen darauf automatisch; die CI prüft
+  zusätzlich mit `npm audit`, ob Pakete der App bekannte Lücken ab „hoch“ haben.
 - **Bot-Schutz** für alle öffentlichen Formulare (Login, Registrieren, Passwort vergessen, Schul-Anfrage, Demo starten),
   ohne fremde Dienste und ohne Cookie (`lib/botschutz.ts`, im Browser `lib/browser/botschutz.ts`): Der Server stellt
   eine signierte Rechenaufgabe (Proof-of-Work, Prinzip wie ALTCHA), der Browser löst sie beim Ausfüllen (~0,1–1 s).
@@ -1039,9 +1063,10 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   - Seiten geben Client-Komponenten nur ausgewählte Felder (z. B. Lehrkräfte als `{id, name}`), nie ganze
     Datenbankzeilen; Passwort-Hashes, Tokens, verschlüsselte Werte und Sitzungsdaten kommen in keiner Seite vor.
     E-Mail-Adressen anderer Personen sieht nur der Admin.
-  - `/api/auth/*` (`app/api/auth/[...all]/route.ts`): Nur die vier Pfade, die der Browser braucht (Anmelden mit
-    E-Mail/Benutzername, Abmelden, Passwort ändern); alle übrigen Better-Auth-Endpunkte (u. a. `get-session`,
-    `list-sessions`, `admin/*`) antworten mit 404. Aus den Antworten werden `token`, `session` und `user` entfernt –
+  - `/api/auth/*` (`app/api/auth/[...all]/route.ts`): Nur die Pfade, die der Browser braucht (Anmelden mit
+    E-Mail/Benutzername, Abmelden, Passwort ändern, Zwei-Faktor ein/aus, Code prüfen, neue Ersatzcodes); alle übrigen
+    Better-Auth-Endpunkte (u. a. `get-session`, `list-sessions`, `admin/*`, `two-factor/get-totp-uri`,
+    `two-factor/view-backup-codes`) antworten mit 404. Aus den Antworten werden `token`, `session` und `user` entfernt –
     die Sitzung gibt es nur als httpOnly-Cookie.
   - Nutzersuche für Lehrkräfte (`lib/nutzer-suche.ts`): Name, Benutzername, Nummer und Klassen, keine E-Mail-Adresse;
     nach einer Adresse lässt sich nur als Ganzes suchen.

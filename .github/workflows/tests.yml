@@ -31,6 +31,9 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run lint -- --max-warnings=0
+      # bekannte Sicherheitslücken in Paketen, die die App im Betrieb braucht (ab „hoch“)
+      - name: Sicherheitslücken in Paketen
+        run: npm audit --omit=dev --audit-level=high
 
   browser:
     name: Browser-Tests
