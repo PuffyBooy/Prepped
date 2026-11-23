@@ -8,6 +8,8 @@ const ALLE = ["mitglied", "lehrkraft", "admin"] as Neuigkeit["fuer"];
 const LEHRKRAEFTE = ["lehrkraft", "admin"] as Neuigkeit["fuer"];
 
 export const NEUIGKEITEN: Neuigkeit[] = [
+  { id: "grosse-pdfs", datum: "2026-11-23", titel: "Große PDFs ganz lesen lassen", text: "PDFs über 20 MB oder 100 Seiten (z. B. ein eingescanntes Buch) bereitet die KI nach dem Hochladen einmal in Teilen auf. Beim Seitenbau fällt dann nichts mehr weg.", link: { href: "/hilfe#lernseite", text: "So geht's" }, fuer: LEHRKRAEFTE },
+  { id: "datei-grenze", datum: "2026-11-23", titel: "Grenze für Dateien einstellbar", text: "Unter Material & Videos stellst du jetzt auch ein, wie groß PDFs und andere Dateien sein dürfen (Standard 30 MB, bis 200 MB).", link: { href: "/admin/material", text: "Einstellen" }, fuer: ["admin"] },
   { id: "videos", datum: "2026-11-23", titel: "Videos mit Transkript und Video-Stellen", text: "Hochgeladene Videos werden automatisch abgeschrieben. Die KI baut daraus Seiten mit „📺 ab 12:34“-Verweisen, und der Tutor kennt deine Videos. Neu auch: Mitschriften aus dem Unterricht als Hauptquelle markieren.", link: { href: "/hilfe#videos", text: "So geht's" }, fuer: LEHRKRAEFTE },
   { id: "video-admin", datum: "2026-11-23", titel: "Videos bis 500 MB", text: "Die Grenze für Videos und die automatische Transkription stellst du unter Material & Videos ein.", link: { href: "/admin/material", text: "Einstellen" }, fuer: ["admin"] },
   { id: "formelsammlung", datum: "2026-11-23", titel: "Offizielle Formelsammlung", text: "Die Formelsammlung der Mathematik-Matura ist jetzt in Prepped – mit Sprung zu jedem Kapitel. Beim Üben in Mathe oben auf „📐 Formelsammlung“.", link: { href: "/formelsammlung", text: "Ansehen" }, fuer: ALLE },

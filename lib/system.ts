@@ -316,6 +316,7 @@ export const ZWECK_NAME: Record<string, string> = {
   websuche: "Websuche im Tutor",
   transkript: "Videos transkribieren",
   mitschrift: "Mitschriften abschreiben",
+  pdf_auszug: "Große PDFs aufbereiten",
 };
 
 export async function kiKosten() {

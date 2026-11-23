@@ -7,6 +7,7 @@ import { after } from "next/server";
 import { MATERIAL_TYPEN, materialHochladen, UploadFehler } from "@/lib/material";
 import { endung } from "@/lib/mitschriften";
 import { transkriptAusfuehren, transkriptBereit, transkriptVormerken } from "@/lib/transkript";
+import { auszugAusfuehren, pdfNachUpload } from "@/lib/pdf-auszug";
 import { protokollieren } from "@/lib/protokoll";
 import { nutzerLesen } from "@/lib/session";
 import { darfThemaBearbeiten } from "@/lib/stoff";
@@ -45,6 +46,11 @@ export async function PUT(anfrage: Request) {
       await transkriptVormerken(id);
       after(() => transkriptAusfuehren(id));
       return antwort(200, true, `„${name}“ ist hochgeladen. Das Transkript wird im Hintergrund erstellt.`, id);
+    }
+    // große PDFs: einmal in Teilen für die KI aufbereiten (lib/pdf-auszug.ts)
+    if (endung(name) === "pdf" && (await pdfNachUpload(id))) {
+      after(() => auszugAusfuehren(id));
+      return antwort(200, true, `„${name}“ ist hochgeladen. Das PDF ist groß – die KI bereitet es im Hintergrund für den Seitenbau auf.`, id);
     }
     return antwort(200, true, `„${name}“ ist hochgeladen.`, id);
   } catch (e) {

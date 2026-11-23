@@ -15,8 +15,9 @@ import { seitenMitMaterial } from "@/lib/stoff";
 import { inhaltOptionen } from "@/lib/zugang";
 import { dateiInhaltPasst, FALSCHER_INHALT } from "@/lib/dateipruefung";
 import { NutzerFehler } from "@/lib/fehler";
-import { maxVideoMb } from "@/lib/material-einstellungen";
+import { maxDateiMb, maxVideoMb } from "@/lib/material-einstellungen";
 import { transkriptStand } from "@/lib/zeitmarken";
+import { auszugStand, brauchtAuszug } from "@/lib/pdf-grenzen";
 import { videoLinkLesen } from "@/lib/bloecke";
 
 /**
@@ -26,9 +27,10 @@ import { videoLinkLesen } from "@/lib/bloecke";
  */
 
 export const MATERIAL_ORDNER = path.join(UPLOAD_ORDNER, "material");
+/** Standard für andere Dateien – die eingestellte Grenze liefert maxDateiMb() */
 export const MAX_DATEI_MB = 30;
 /** Videos: Grenze im Admin-Panel (lib/material-einstellungen.ts maxVideoMb) */
-export { maxVideoMb };
+export { maxDateiMb, maxVideoMb };
 
 export const MATERIAL_TYPEN: Record<string, { typ: string; art: "datei" | "video"; bild?: boolean; ki?: "pdf" | "bild" | "text" | "goodnotes" }> = {
   pdf: { typ: "application/pdf", art: "datei", ki: "pdf" },
@@ -86,12 +88,12 @@ export async function materialHochladen(
   const info = MATERIAL_TYPEN[ext];
   if (!info) throw new UploadFehler(415, `Dieser Dateityp geht nicht. Erlaubt: ${MATERIAL_TYPEN_TEXT}.`);
   if (!d.urheberrecht) throw new UploadFehler(400, "Bitte bestätige, dass du das Material verwenden darfst.");
-  const maxMb = info.art === "video" ? await maxVideoMb() : MAX_DATEI_MB;
+  const maxMb = info.art === "video" ? await maxVideoMb() : await maxDateiMb();
   const max = maxMb * 1024 * 1024;
   const zuGross =
     info.art === "video"
       ? `Das Video ist zu groß (höchstens ${maxMb} MB). Die Grenze stellt der Admin unter Admin → Einstellungen → Material & Videos ein.`
-      : `Die Datei ist zu groß (höchstens ${maxMb} MB).`;
+      : `Die Datei ist zu groß (höchstens ${maxMb} MB). Die Grenze stellt der Admin unter Admin → Einstellungen → Material & Videos ein.`;
   // zu groß laut Content-Length: gleich ablehnen, ohne erst alles zu empfangen
   if (d.laenge && d.laenge > max) throw new UploadFehler(413, zuGross);
   const intern = `${randomUUID()}.${ext}`;
@@ -300,6 +302,10 @@ export async function meinMaterial(ich: AktuellerNutzer, themaId?: string | null
       dauerSek: material.dauerSek,
       mitschrift: material.mitschrift,
       mitschriftDatum: material.mitschriftDatum,
+      auszugStatus: material.auszugStatus,
+      auszugAm: material.auszugAm,
+      auszugFehler: material.auszugFehler,
+      seiten: material.seiten,
     })
     .from(material)
     .leftJoin(user, eq(user.id, material.besitzerId))
@@ -368,5 +374,7 @@ export function materialEintrag(m: Awaited<ReturnType<typeof meinMaterial>>[numb
     video: istVideo ? { status: t.status, fehler: t.fehler, quelle: m.transkriptQuelle, dauerSek: m.dauerSek, hochgeladen: m.art === "video" } : null,
     mitschrift: m.mitschrift,
     mitschriftDatum: m.mitschriftDatum,
+    // große PDFs: Stand der Aufbereitung für die KI
+    pdf: m.typ === "application/pdf" && (brauchtAuszug(m.groesse, m.seiten) || m.auszugStatus) ? { ...auszugStand(m), seiten: m.seiten } : null,
   };
 }

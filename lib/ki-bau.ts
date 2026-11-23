@@ -6,6 +6,7 @@ import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { after } from "next/server";
 import { kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block, type KiVideos } from "@/lib/bloecke";
 import { letzteSekunde, zeitText } from "@/lib/zeitmarken";
+import { brauchtAuszug } from "@/lib/pdf-grenzen";
 import { db } from "@/lib/db";
 import { kiAuftrag, kiNutzung, material } from "@/lib/db/schema";
 import { themaLesen } from "@/lib/inhalte";
@@ -344,8 +345,18 @@ export async function materialTeile(ids: number[], hinweise: string[], opt: { or
       if (textNehmen && m.text) {
         teile.push({ type: "text", text: `<material titel="${datenAttribut(m.titel)}"${mitschrift ? ` art="${mitschrift}"` : ""}>\n${datenText(m.text)}\n</material>` });
       } else if (info?.ki === "pdf" && m.datei) {
-        if (pdfSumme + m.groesse > MAX_PDF_BYTES) {
-          hinweise.push(`${kopf} war zu groß und wurde ausgelassen.`);
+        // große PDFs (oder kein Platz mehr in dieser Anfrage): der von der KI abgeschriebene Auszug
+        const zuGross = brauchtAuszug(m.groesse, m.seiten) || pdfSumme + m.groesse > MAX_PDF_BYTES;
+        if (zuGross && m.auszug && m.auszugStatus === "fertig" && !opt.original) {
+          teile.push({ type: "text", text: `<material titel="${datenAttribut(m.titel)}" art="${mitschrift ? `${mitschrift}, ` : ""}Auszug – von der KI abgeschrieben, ${m.seiten ?? "?"} Seiten">\n${datenText(m.auszug)}\n</material>` });
+          continue;
+        }
+        if (zuGross) {
+          hinweise.push(
+            m.auszugStatus === "wartet" || m.auszugStatus === "laeuft"
+              ? `${kopf} ist groß und wird gerade für die KI aufbereitet – bitte später nochmal bauen lassen.`
+              : `${kopf} war zu groß und wurde ausgelassen. Tipp: in der Materialliste „Für die KI aufbereiten“.`,
+          );
           continue;
         }
         pdfSumme += m.groesse;

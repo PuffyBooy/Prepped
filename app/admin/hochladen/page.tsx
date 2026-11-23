@@ -2,7 +2,7 @@ import { stufeName } from "@/lib/stufen";
 import Link from "next/link";
 import { faecherLesen } from "@/lib/inhalte";
 import { kurseDerLehrkraft } from "@/lib/kurse";
-import { MATERIAL_ACCEPT, MAX_DATEI_MB } from "@/lib/material";
+import { MATERIAL_ACCEPT, maxDateiMb } from "@/lib/material";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { adminPflicht } from "@/lib/session";
 import { stoffBauListe } from "@/lib/stoff-bau";
@@ -57,7 +57,7 @@ export default async function HochladenSeite({ searchParams }: { searchParams: P
           .filter((p) => p.dbId)
           .map((p) => ({ id: p.dbId!, fach: p.fach, text: `${p.titel} · ${(p.kursId && kursName.get(p.kursId)) || p.fachName} · ${datumKurz(p.datum)}` }))}
         accept={MATERIAL_ACCEPT}
-        maxMb={MAX_DATEI_MB}
+        maxMb={await maxDateiMb()}
         aus={!ki.apiKeyVorhanden}
       />
 

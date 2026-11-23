@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import Auswahl from "@/components/Auswahl";
 import { materialKonfigSpeichern, type Ergebnis } from "../aktionen";
 
-type Werte = { videoMaxMb: number; transkript: boolean; sprache: string; modell: string; preisProStunde: number };
+type Werte = { videoMaxMb: number; dateiMaxMb: number; transkript: boolean; sprache: string; modell: string; preisProStunde: number };
 type Wahl = { id: string; name: string };
 
 /** Video-Grenze und automatische Transkription (ElevenLabs Speech-to-Text) */
@@ -16,7 +16,7 @@ export default function MaterialKonfigFormular({
   elevenKey,
 }: {
   werte: Werte;
-  grenzen: { min: number; max: number };
+  grenzen: { min: number; max: number; dateiMin: number; dateiMax: number };
   sprachen: Wahl[];
   modelle: Wahl[];
   elevenKey: boolean;
@@ -24,13 +24,21 @@ export default function MaterialKonfigFormular({
   const [ergebnis, aktion, speichert] = useActionState<Ergebnis | null, FormData>(materialKonfigSpeichern, null);
   return (
     <form className="stapel" action={aktion}>
-      <h2>Videos</h2>
+      <h2>Größte Dateien</h2>
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="m-video-mb">Größtes Video (MB)</label>
           <input className="eingabe" id="m-video-mb" name="videoMaxMb" type="number" min={grenzen.min} max={grenzen.max} step={10} defaultValue={werte.videoMaxMb} required />
           <span className="hilfe">
-            Erlaubt {grenzen.min}–{grenzen.max} MB, Standard 500 MB. Andere Dateien bis 30 MB.
+            Erlaubt {grenzen.min}–{grenzen.max} MB, Standard 500 MB.
+          </span>
+        </div>
+        <div className="feld">
+          <label htmlFor="m-datei-mb">Größte andere Datei (MB)</label>
+          <input className="eingabe" id="m-datei-mb" name="dateiMaxMb" type="number" min={grenzen.dateiMin} max={grenzen.dateiMax} step={5} defaultValue={werte.dateiMaxMb} required />
+          <span className="hilfe">
+            PDF, Fotos, Word … Erlaubt {grenzen.dateiMin}–{grenzen.dateiMax} MB, Standard 30 MB. PDFs über 20 MB oder 100 Seiten bereitet die KI einmal
+            in Teilen auf, damit beim Seitenbau nichts wegfällt.
           </span>
         </div>
       </div>

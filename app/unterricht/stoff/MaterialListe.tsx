@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { videoLinkLesen, webLinkLesen } from "@/lib/bloecke";
 import { zeitText } from "@/lib/zeitmarken";
-import { materialAendernAktion, materialLoeschenAktion, transkriptLesenAktion, transkriptNeuAktion, transkriptSpeichernAktion } from "./aktionen";
+import { auszugNeuAktion, materialAendernAktion, materialLoeschenAktion, transkriptLesenAktion, transkriptNeuAktion, transkriptSpeichernAktion } from "./aktionen";
 
 export type MaterialEintrag = {
   id: number;
@@ -21,6 +21,8 @@ export type MaterialEintrag = {
   video?: { status: "" | "wartet" | "laeuft" | "fertig" | "fehler"; fehler: string | null; quelle: string | null; dauerSek: number | null; hochgeladen: boolean } | null;
   mitschrift?: boolean;
   mitschriftDatum?: string | null;
+  /** große PDFs: Aufbereitung für die KI */
+  pdf?: { status: "" | "wartet" | "laeuft" | "fertig" | "fehler"; fehler: string | null; seiten: number | null } | null;
 };
 
 function symbol(m: MaterialEintrag) {
@@ -42,7 +44,7 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<string | null>(null);
   // solange ein Transkript entsteht: regelmäßig nachsehen
-  const wartend = liste.some((m) => m.video?.status === "wartet" || m.video?.status === "laeuft");
+  const wartend = liste.some((m) => m.video?.status === "wartet" || m.video?.status === "laeuft" || m.pdf?.status === "wartet" || m.pdf?.status === "laeuft");
   useEffect(() => {
     if (!wartend) return;
     const t = setInterval(() => router.refresh(), 4000);
@@ -75,6 +77,7 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
                 {m.besitzer ? ` · ${m.besitzer}` : ""}
               </span>
               {m.video && <TranskriptZeile m={m} video={m.video} />}
+              {m.pdf && <PdfZeile m={m} pdf={m.pdf} />}
               {m.art === "datei" && <MitschriftZeile m={m} />}
             </div>
             <div className="reihe" style={{ gap: 6 }}>
@@ -283,6 +286,48 @@ function MitschriftZeile({ m }: { m: MaterialEintrag }) {
         />
       )}
       {fehler && <span className="meldung fehler klein">{fehler}</span>}
+    </div>
+  );
+}
+
+/** Großes PDF: Stand der Aufbereitung für die KI (abgeschrieben in Teilen) */
+function PdfZeile({ m, pdf }: { m: MaterialEintrag; pdf: NonNullable<MaterialEintrag["pdf"]> }) {
+  const router = useRouter();
+  const [laeuft, starten] = useTransition();
+  const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
+  const los = () =>
+    starten(async () => {
+      const r = await auszugNeuAktion(m.id);
+      setMeldung(r);
+      if (r.ok) router.refresh();
+    });
+  const s = pdf.status;
+  const seiten = pdf.seiten ? ` (${pdf.seiten} Seiten)` : "";
+  return (
+    <div className="reihe pdf-zeile" style={{ gap: 8, marginTop: 6 }}>
+      {s === "wartet" || s === "laeuft" ? (
+        <span className="abzeichen grau pdf-status" data-status={s}>
+          ⏳ Wird für die KI aufbereitet …{seiten}
+        </span>
+      ) : s === "fertig" ? (
+        <span className="abzeichen gruen pdf-status" data-status={s} title="Die KI hat das große PDF in Teilen abgeschrieben und liest beim Seitenbau den ganzen Inhalt.">
+          📚 Für die KI aufbereitet{seiten}
+        </span>
+      ) : s === "fehler" ? (
+        <span className="abzeichen warn pdf-status" data-status={s}>
+          Fehler: {pdf.fehler}
+        </span>
+      ) : (
+        <span className="leise klein pdf-status" data-status="">
+          Großes PDF{seiten} – für den Seitenbau zu groß
+        </span>
+      )}
+      {(s === "" || s === "fehler") && (
+        <button type="button" className="knopf geist klein" disabled={laeuft} onClick={los}>
+          {s === "fehler" ? "Nochmal versuchen" : "Für die KI aufbereiten"}
+        </button>
+      )}
+      {meldung && <span className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`}>{meldung.text}</span>}
     </div>
   );
 }

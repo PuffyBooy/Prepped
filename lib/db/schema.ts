@@ -831,6 +831,16 @@ export const material = pgTable(
     /** Mitschrift aus dem Unterricht: hat beim KI-Seitenbau Vorrang vor Buch & Co. */
     mitschrift: boolean("mitschrift").notNull().default(false),
     mitschriftDatum: date("mitschrift_datum", { mode: "string" }),
+    /**
+     * Große PDFs (zu groß oder zu viele Seiten für eine KI-Anfrage): einmal in Teilen von der KI abgeschrieben (lib/pdf-auszug.ts).
+     * Status: "" | wartet | laeuft | fertig | fehler
+     */
+    auszug: text("auszug"),
+    auszugStatus: text("auszug_status").notNull().default(""),
+    auszugFehler: text("auszug_fehler"),
+    auszugAm: zeit("auszug_am"),
+    /** Seitenzahl eines PDFs */
+    seiten: integer("seiten"),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
   (t) => [index("material_besitzer_idx").on(t.besitzerId, t.erstelltAm), index("material_thema_idx").on(t.themaId)],

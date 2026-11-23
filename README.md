@@ -406,8 +406,8 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 
 - **Themen anlegen** (auch neue Fächer), optional gleich einem Kurs zuweisen. Schüler sehen ein Thema erst, wenn es einem
   ihrer Kurse zugewiesen und die Seite freigegeben ist.
-- **Material hochladen:** PDF, Fotos, Word, PowerPoint, GoodNotes, Text (bis 30 MB), Videos (Standard bis 500 MB,
-  einstellbar 50–2000 MB unter *Admin → Einstellungen → Material & Videos*) und YouTube/Vimeo-Links. Uploads werden
+- **Material hochladen:** PDF, Fotos, Word, PowerPoint, GoodNotes, Text (Standard bis 30 MB, einstellbar 10–200 MB),
+  Videos (Standard bis 500 MB, einstellbar 50–2000 MB) – beides unter *Admin → Einstellungen → Material & Videos* und YouTube/Vimeo-Links. Uploads werden
   direkt auf die Platte gestreamt (nicht im Speicher gepuffert); Node.js lässt einer Anfrage dafür bis zu 3 Stunden Zeit
   (`instrumentation-node.ts`, statt der üblichen 5 Minuten). Zu große Dateien bekommen eine klare Meldung mit der Grenze. Mit Häkchen fürs Urheberrecht (§ 42g UrhG). Schüler bekommen eine Datei nur, wenn sie auf einer
   freigegebenen Seite vorkommt.
@@ -427,6 +427,11 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   sich ansehen, korrigieren und neu erstellen. Bei YouTube/Vimeo-Links kann man es von Hand einfügen. Ein/aus, Sprache
   (Standard Deutsch), Modell und Preis pro Stunde stehen unter *Material & Videos*; die Kosten (Zweck `transkript`)
   zählen zum KI-Budget der Lehrkraft und stehen unter *Admin → KI*. Code: `lib/transkript.ts`.
+- **Große PDFs** (über 20 MB oder 100 Seiten – zu viel für eine KI-Anfrage): Sie werden beim Hochladen einmal mit
+  pdf-lib in Teile zerlegt (höchstens 25 Seiten bzw. 15 MB), die KI schreibt jeden Teil ab (Text, Formeln in LaTeX,
+  Abbildungen beschrieben). Beim Seitenbau bekommt sie diesen Auszug statt der Datei, so fällt nichts weg. Stand in der
+  Materialliste („📚 Für die KI aufbereitet“), sonst „Für die KI aufbereiten“ bzw. „Nochmal versuchen“. Kosten als
+  `pdf_auszug` im KI-Budget. Code: `lib/pdf-auszug.ts`.
 - **Video-Stellen:** Ist beim Seitenbau ein Video mit Transkript angehakt, bekommt die KI das Transkript und setzt Bausteine
   `video-stelle` (Material-ID, Startzeit, Titel) – ein Klick spielt das Video eingebettet genau ab dort. Der Server
   übernimmt nur Video-Stellen zu angehakten Videos und innerhalb ihrer Länge. Der Tutor kennt die Transkripte der Videos,
