@@ -10,7 +10,7 @@ import { ThemaBearbeiten } from "../../../ThemaFormulare";
 import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { budgetStand, dollar, offeneAuftraege, VORLAGEN, type KiErgebnis } from "@/lib/ki-bau";
 import { kurseDerLehrkraft, themenZuweisungen } from "@/lib/kurse";
-import { MATERIAL_ACCEPT, MATERIAL_TYPEN, MATERIAL_TYPEN_TEXT, MAX_DATEI_MB, materialEintrag, maxVideoMb, meinMaterial } from "@/lib/material";
+import { MATERIAL_ACCEPT, MATERIAL_TYPEN, MATERIAL_TYPEN_TEXT, maxDateiMb, materialEintrag, maxVideoMb, meinMaterial } from "@/lib/material";
 import { endung } from "@/lib/mitschriften";
 import { lehrkraftPflicht } from "@/lib/session";
 import { transkriptBereit } from "@/lib/transkript";
@@ -144,7 +144,7 @@ export default async function ThemaVerwalten({ params }: Props) {
           eine Datei nur, wenn sie auf einer freigegebenen Seite vorkommt. Alles Material:{" "}
           <Link href="/unterricht/material">Bibliothek</Link>.
         </p>
-        <MaterialHochladen themaId={themaId} accept={MATERIAL_ACCEPT} typenText={MATERIAL_TYPEN_TEXT} maxDateiMb={MAX_DATEI_MB} maxVideoMb={await maxVideoMb()} transkriptAn={await transkriptBereit()} />
+        <MaterialHochladen themaId={themaId} accept={MATERIAL_ACCEPT} typenText={MATERIAL_TYPEN_TEXT} maxDateiMb={await maxDateiMb()} maxVideoMb={await maxVideoMb()} transkriptAn={await transkriptBereit()} />
         <MaterialListe
           liste={material.map((m) => materialEintrag(m, ich.rolle === "admin"))}
         />

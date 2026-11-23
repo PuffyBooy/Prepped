@@ -246,6 +246,13 @@
       "when": 1795433706223,
       "tag": "0034_video_transkript",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1795441481128,
+      "tag": "0035_pdf_auszug",
+      "breakpoints": true
     }
   ]
 }

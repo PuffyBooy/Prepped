@@ -8,6 +8,8 @@ import { lesen, schreiben } from "@/lib/einstellungen";
  */
 
 export const VIDEO_MB = { standard: 500, min: 50, max: 2000 } as const;
+/** andere Dateien (PDF, Fotos, Word …) */
+export const DATEI_MB = { standard: 30, min: 10, max: 200 } as const;
 
 /** Sprachen für die Transkription (ISO 639-3 wie bei ElevenLabs); „auto“ = selbst erkennen */
 export const STT_SPRACHEN = [
@@ -27,6 +29,8 @@ export const STT_MODELLE = [
 export type MaterialEinstellungen = {
   /** größtes Video in MB */
   videoMaxMb: number;
+  /** größte andere Datei (PDF, Fotos, Word …) in MB */
+  dateiMaxMb: number;
   /** Videos automatisch transkribieren */
   transkript: boolean;
   sprache: string;
@@ -43,8 +47,14 @@ export function videoMbBegrenzen(mb: number) {
   return Math.min(VIDEO_MB.max, Math.max(VIDEO_MB.min, Math.round(mb)));
 }
 
+export function dateiMbBegrenzen(mb: number) {
+  if (!Number.isFinite(mb)) return DATEI_MB.standard;
+  return Math.min(DATEI_MB.max, Math.max(DATEI_MB.min, Math.round(mb)));
+}
+
 export async function materialEinstellungenLesen(): Promise<MaterialEinstellungen> {
-  if (cache && Date.now() - cache.zeit < 30_000) return cache.e;
+  // kurz zwischengespeichert: Upload-Route und Admin-Aktion haben eigene Kopien des Moduls – Änderungen gelten nach ≤ 5 s
+  if (cache && Date.now() - cache.zeit < 5_000) return cache.e;
   let c: Partial<MaterialEinstellungen> = {};
   try {
     const roh = await lesen(SCHLUESSEL);
@@ -52,6 +62,7 @@ export async function materialEinstellungenLesen(): Promise<MaterialEinstellunge
   } catch {}
   const e: MaterialEinstellungen = {
     videoMaxMb: videoMbBegrenzen(typeof c.videoMaxMb === "number" ? c.videoMaxMb : VIDEO_MB.standard),
+    dateiMaxMb: dateiMbBegrenzen(typeof c.dateiMaxMb === "number" ? c.dateiMaxMb : DATEI_MB.standard),
     transkript: c.transkript ?? true,
     sprache: STT_SPRACHEN.some((s) => s.id === c.sprache) ? c.sprache! : "deu",
     modell: STT_MODELLE.some((m) => m.id === c.modell) ? c.modell! : STT_MODELLE[0].id,
@@ -62,7 +73,7 @@ export async function materialEinstellungenLesen(): Promise<MaterialEinstellunge
 }
 
 export async function materialEinstellungenSpeichern(e: MaterialEinstellungen) {
-  await schreiben(SCHLUESSEL, JSON.stringify({ ...e, videoMaxMb: videoMbBegrenzen(e.videoMaxMb) }));
+  await schreiben(SCHLUESSEL, JSON.stringify({ ...e, videoMaxMb: videoMbBegrenzen(e.videoMaxMb), dateiMaxMb: dateiMbBegrenzen(e.dateiMaxMb) }));
   cache = null;
 }
 
@@ -71,7 +82,12 @@ export async function maxVideoMb() {
   return (await materialEinstellungenLesen()).videoMaxMb;
 }
 
-/** Grenze für nginx davor: etwas Luft über dem Video-Limit */
-export function nginxGrenzeMb(videoMb: number) {
-  return videoMb + 10;
+/** Größte andere Datei in MB */
+export async function maxDateiMb() {
+  return (await materialEinstellungenLesen()).dateiMaxMb;
+}
+
+/** Grenze für nginx davor: etwas Luft über der größten erlaubten Datei */
+export function nginxGrenzeMb(videoMb: number, dateiMb = 0) {
+  return Math.max(videoMb, dateiMb) + 10;
 }

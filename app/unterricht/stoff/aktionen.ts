@@ -20,6 +20,7 @@ import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { TRANSKRIPT_MAX_ZEICHEN, transkriptAusfuehren, transkriptBereit, transkriptSaeubern, transkriptVormerken } from "@/lib/transkript";
 import { mitschriftTextVormerken } from "@/lib/mitschrift-text";
+import { auszugAusfuehren, auszugVormerken } from "@/lib/pdf-auszug";
 import { protokollieren } from "@/lib/protokoll";
 import { themaInfosLesen } from "@/lib/kurse";
 import { vorschlagAnlegen } from "@/lib/vorschlaege";
@@ -553,4 +554,20 @@ export async function transkriptNeuAktion(id: number): Promise<Ergebnis> {
   after(() => transkriptAusfuehren(m.id));
   materialSeitenNeu(m);
   return { ok: true, text: "Das Transkript wird neu erstellt …" };
+}
+
+/** Großes PDF (nochmal) für die KI aufbereiten – kostet */
+export async function auszugNeuAktion(id: number): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const { ich, m } = await transkriptMaterial(id);
+  if (!m) return { ok: false, text: "Dieses Material gehört nicht dir." };
+  if (m.typ !== "application/pdf" || !m.datei) return { ok: false, text: "Aufbereiten geht nur bei PDFs." };
+  const budget = await budgetStand(ich);
+  if (!budget.aktiv) return { ok: false, text: budget.grund };
+  if ((m.auszugStatus === "wartet" || m.auszugStatus === "laeuft") && m.auszugAm && Date.now() - m.auszugAm.getTime() < 3 * 60 * 60_000) return { ok: false, text: "Das PDF wird schon aufbereitet." };
+  await auszugVormerken(m.id);
+  after(() => auszugAusfuehren(m.id));
+  materialSeitenNeu(m);
+  return { ok: true, text: "Das PDF wird für die KI aufbereitet …" };
 }
