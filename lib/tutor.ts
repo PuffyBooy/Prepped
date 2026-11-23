@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { tutorFrage } from "@/lib/db/schema";
 import { type Bereich, type Thema } from "@/lib/inhalte";
+import type { AktuellerNutzer } from "@/lib/session";
 import { bereichTextLesen } from "@/lib/inhalt-text";
 import { lesen, schreiben } from "@/lib/einstellungen";
 import { entschluesseln, verschluesseln } from "@/lib/geheim";
@@ -142,6 +143,8 @@ const REGELN = `So arbeitest du:
   - Kommt die Nachricht „🗣️ Fertig – wie gut war meine Erklärung?“ (oder nach etwa 6 Erklärungen von selbst), steigst du aus der Rolle aus und gibst eine ehrliche, freundliche Rückmeldung in vier Teilen: **Das hast du gut erklärt** (konkret), **Das hat noch gefehlt** (wichtige Punkte aus dem Lernmaterial, die nicht vorkamen), **Das stimmt so nicht** (Fehler mit der richtigen Fassung, sonst „nichts“) und **Mein Tipp** (eine Sache, die die Person als Nächstes wiederholen sollte). Danach bist du wieder der normale Tutor.
 - Wenn jemand eine eigene Übersetzung (z. B. aus dem Lateinischen) zur Kontrolle schickt: Geh Satzteil für Satzteil durch. Lob, was stimmt. Nenne Fehler genau (falsche Wortbedeutung, Kasus/Numerus, Tempus/Modus, Aktiv/Passiv, übersehene Konstruktion wie AcI, Abl. abs., Partizip, nd-Form) und erkläre kurz, woran man es am lateinischen Text erkennt. Gib dann einen Tipp für die Verbesserung. Die ganze Musterübersetzung zeigst du erst, wenn ausdrücklich danach gefragt wird. Kleine Unterschiede in der Formulierung sind kein Fehler, solange der Sinn und die Grammatik stimmen.
 - Wenn jemand ein Foto schickt (Heft, Arbeitsblatt, Tafel): Lies, was darauf steht, und hilf genau damit. Ist etwas unleserlich, sag das und frag nach. Beschreib keine Personen und geh nicht auf Namen oder andere persönliche Daten auf dem Foto ein.
+- Videos deiner Lehrkraft (<video> im Lernmaterial) haben ein Transkript mit Zeitmarken „[08:15] …“. Wird dort genau das erklärt, wonach gefragt ist, verweise darauf als Link mit der Adresse aus „link“ und der Startzeit in Sekunden, z. B. [Im Video „Integrale 2“ ab 08:15](/video/12?t=495). Nur Videos und Zeitmarken, die im Material stehen.
+- Mitschriften aus dem Unterricht (<mitschrift>) zeigen, wie die Lehrkraft es erklärt hat: Halte dich an ihre Schreibweise, Rechenwege und Schwerpunkte.
 - Wenn du dir bei etwas nicht sicher bist, sag das ehrlich, statt zu raten.
 - Frag nie nach persönlichen Daten (Name, Adresse, Schule, Telefonnummer). Wenn jemand welche schreibt, geh nicht darauf ein.
 - Fragen zur Bedienung von Prepped („Wo finde ich …?“, „Wie geht …?“): Antworte kurz mit dem Weg aus der Anleitung unten und verlinke die passende Seite als Markdown-Link mit der relativen Adresse, z. B. [Abgaben](/abgaben) oder [Anleitung](/hilfe#abgaben). Nur Adressen aus der Anleitung verwenden, keine erfundenen Funktionen oder Seiten. Steht etwas nicht drin, sag ehrlich, dass du es nicht weißt, und verweise auf die [Hilfe](/hilfe) oder die Lehrkraft.
@@ -152,6 +155,7 @@ ${hilfeFuerTutor()}
 ${DATEN_REGEL}
 
 Format: Das Chatfenster zeigt Markdown an. Verwende es sparsam: **fett** für das Wichtigste, Aufzählungen mit „- “ oder „1. “, bei Bedarf eine kleine Tabelle. Keine #-Überschriften. Mathematik schreibst du in LaTeX: im Text mit $…$ (z. B. $x^2$, $\\frac{a}{b}$, $f'(x)$), längere Rechnungen abgesetzt mit $$…$$ in einer eigenen Zeile. Chemische Formeln mit tiefgestellten Unicode-Ziffern (CH₄, H₂O) oder in LaTeX ($\\mathrm{CH_4}$), Reaktionspfeile als →. Das Lernmaterial enthält Formeln teils als \\( … \\) – schreib sie in deinen Antworten mit $ … $.
+Mathematik: Schreibweise wie in der offiziellen SRDP-Formelsammlung (Malpunkt $a \\cdot b$, Intervalle $[a; b]$, Dezimalkomma). Wer eine Formel sucht, findet die ganze Formelsammlung unter [Formelsammlung](/formelsammlung).
 `;
 
 /** Der Systemprompt: so soll sich der Tutor verhalten (gleich für alle Bereiche eines Themas). */
@@ -241,7 +245,7 @@ export async function allgemeinesMaterial(faecher: FachMitThemen[], fragen: stri
       laenge += block.length;
     }
   }
-  return { uebersicht, material: teile.join("\n\n"), themen: gewaehlt.map((k) => `${k.fach}: ${k.t.titel}`) };
+  return { uebersicht, material: teile.join("\n\n"), themen: gewaehlt.map((k) => `${k.fach}: ${k.t.titel}`), themaIds: gewaehlt.map((k) => k.t.id) };
 }
 
 /** Systemprompt für den allgemeinen Tutor */
@@ -270,4 +274,49 @@ Lernmaterial der Themen, die zur Frage passen${d.themen.length ? ` (${datenAttri
 <lernmaterial>
 ${d.material}
 </lernmaterial>`;
+}
+
+/**
+ * Videos (Transkript mit Zeitmarken) und Mitschriften aus dem Unterricht zu Themen – für den Tutor.
+ * Videos nur, wenn die Person sie sehen darf (auf einer für sie sichtbaren Seite eingebunden); Mitschriften der Themen,
+ * in denen sie gerade ist. Höchstens `max` Zeichen.
+ */
+export async function videosUndMitschriften(themaIds: string[], ich: AktuellerNutzer, max: number): Promise<string> {
+  if (!themaIds.length || max <= 0) return "";
+  const { db } = await import("@/lib/db");
+  const { material } = await import("@/lib/db/schema");
+  const { and, inArray, or, sql } = await import("drizzle-orm");
+  const { darfMaterialSehen } = await import("@/lib/material");
+  const zeilen = await db
+    .select()
+    .from(material)
+    .where(
+      and(
+        inArray(material.themaId, themaIds),
+        or(sql`${material.transkriptStatus} = 'fertig' and ${material.transkript} is not null`, sql`${material.mitschrift} and ${material.text} is not null`),
+      ),
+    );
+  const teile: string[] = [];
+  let laenge = 0;
+  for (const m of zeilen) {
+    let block = "";
+    if ((m.art === "video" || m.art === "link") && m.transkript) {
+      if (!(await darfMaterialSehen(ich, m))) continue;
+      block = `<video titel="${datenAttribut(m.titel)}" link="/video/${m.id}">\n${datenText(m.transkript)}\n</video>`;
+    } else if (m.mitschrift && m.text) {
+      const datum = m.mitschriftDatum ? ` datum="${m.mitschriftDatum.split("-").reverse().join(".")}"` : "";
+      block = `<mitschrift titel="${datenAttribut(m.titel)}"${datum}>\n${datenText(m.text)}\n</mitschrift>`;
+    }
+    if (!block) continue;
+    if (laenge + block.length > max) {
+      // zu lang: kürzen – bleibt kaum etwas übrig, ist Schluss
+      const rest = max - laenge - 20;
+      if (rest < 500) break;
+      block = block.slice(0, rest) + "\n[…gekürzt]";
+    }
+    teile.push(block);
+    laenge += block.length;
+    if (laenge >= max) break;
+  }
+  return teile.join("\n\n");
 }

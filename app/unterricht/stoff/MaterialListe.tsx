@@ -1,8 +1,10 @@
 "use client";
 import Auswahl from "@/components/Auswahl";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { videoLinkLesen, webLinkLesen } from "@/lib/bloecke";
-import { materialAendernAktion, materialLoeschenAktion } from "./aktionen";
+import { zeitText } from "@/lib/zeitmarken";
+import { materialAendernAktion, materialLoeschenAktion, transkriptLesenAktion, transkriptNeuAktion, transkriptSpeichernAktion } from "./aktionen";
 
 export type MaterialEintrag = {
   id: number;
@@ -15,6 +17,10 @@ export type MaterialEintrag = {
   themaId: string | null;
   kiLesbar: boolean;
   besitzer?: string | null;
+  /** nur bei Videos (hochgeladen oder YouTube/Vimeo-Link): Stand des Transkripts */
+  video?: { status: "" | "wartet" | "laeuft" | "fertig" | "fehler"; fehler: string | null; quelle: string | null; dauerSek: number | null; hochgeladen: boolean } | null;
+  mitschrift?: boolean;
+  mitschriftDatum?: string | null;
 };
 
 function symbol(m: MaterialEintrag) {
@@ -32,8 +38,16 @@ function groesse(b: number) {
 
 /** Liste des Materials: ansehen, umbenennen, einem Thema zuordnen, löschen */
 export default function MaterialListe({ liste, themen }: { liste: MaterialEintrag[]; themen?: { id: string; name: string }[] }) {
+  const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<string | null>(null);
+  // solange ein Transkript entsteht: regelmäßig nachsehen
+  const wartend = liste.some((m) => m.video?.status === "wartet" || m.video?.status === "laeuft");
+  useEffect(() => {
+    if (!wartend) return;
+    const t = setInterval(() => router.refresh(), 4000);
+    return () => clearInterval(t);
+  }, [wartend, router]);
   if (liste.length === 0) return <p className="leise">Noch kein Material.</p>;
   return (
     <div className="stapel" style={{ gap: 8 }}>
@@ -60,6 +74,8 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
                         : " · KI kann es nicht lesen")}
                 {m.besitzer ? ` · ${m.besitzer}` : ""}
               </span>
+              {m.video && <TranskriptZeile m={m} video={m.video} />}
+              {m.art === "datei" && <MitschriftZeile m={m} />}
             </div>
             <div className="reihe" style={{ gap: 6 }}>
               {themen && (
@@ -119,6 +135,154 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** Transkript eines Videos: Stand, ansehen/korrigieren, neu erstellen (bei Links: von Hand einfügen) */
+function TranskriptZeile({ m, video }: { m: MaterialEintrag; video: NonNullable<MaterialEintrag["video"]> }) {
+  const router = useRouter();
+  const [offen, setOffen] = useState(false);
+  const [text, setText] = useState<string | null>(null);
+  const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
+  const [laeuft, starten] = useTransition();
+  const oeffnen = () =>
+    starten(async () => {
+      const r = await transkriptLesenAktion(m.id);
+      if (r.ok) {
+        setText(r.transkript ?? "");
+        setOffen(true);
+        setMeldung(null);
+      } else setMeldung({ ok: false, text: r.text });
+    });
+  const neu = () =>
+    starten(async () => {
+      const r = await transkriptNeuAktion(m.id);
+      setMeldung(r);
+      if (r.ok) {
+        setOffen(false);
+        router.refresh();
+      }
+    });
+  const speichern = () =>
+    starten(async () => {
+      const r = await transkriptSpeichernAktion(m.id, text ?? "");
+      setMeldung(r);
+      if (r.ok) {
+        setOffen(false);
+        router.refresh();
+      }
+    });
+  const s = video.status;
+  return (
+    <div className="transkript-zeile stapel" style={{ gap: 6 }}>
+      <div className="reihe" style={{ gap: 8 }}>
+        {s === "wartet" || s === "laeuft" ? (
+          <span className="abzeichen grau transkript-status" data-status={s}>
+            ⏳ Transkript wird erstellt …
+          </span>
+        ) : s === "fertig" ? (
+          <span className="abzeichen gruen transkript-status" data-status={s}>
+            📝 Transkript fertig{video.quelle === "hand" ? " (bearbeitet)" : ""}
+            {video.dauerSek ? ` · ${zeitText(video.dauerSek)}` : ""}
+          </span>
+        ) : s === "fehler" ? (
+          <span className="abzeichen warn transkript-status" data-status={s} title={video.fehler ?? undefined}>
+            Fehler: {video.fehler}
+          </span>
+        ) : (
+          <span className="leise klein transkript-status" data-status="">
+            Noch kein Transkript
+          </span>
+        )}
+        {s === "fertig" && (
+          <button type="button" className="knopf geist klein" disabled={laeuft} onClick={offen ? () => setOffen(false) : oeffnen}>
+            {offen ? "Schließen" : "Transkript ansehen"}
+          </button>
+        )}
+        {s === "fehler" && video.hochgeladen && (
+          <button type="button" className="knopf geist klein" disabled={laeuft} onClick={neu}>
+            Nochmal versuchen
+          </button>
+        )}
+        {(s === "" || s === "fehler") && (
+          <button type="button" className="knopf geist klein" disabled={laeuft} onClick={offen ? () => setOffen(false) : oeffnen}>
+            {offen ? "Schließen" : video.hochgeladen ? "Transkript einfügen" : "Transkript einfügen (z. B. von YouTube)"}
+          </button>
+        )}
+        {s === "" && video.hochgeladen && (
+          <button type="button" className="knopf geist klein" disabled={laeuft} onClick={neu}>
+            Transkribieren
+          </button>
+        )}
+      </div>
+      {offen && (
+        <div className="stapel transkript-editor" style={{ gap: 6 }}>
+          <label className="leise klein" htmlFor={`tr-${m.id}`}>
+            Eine Zeile je Abschnitt mit Zeitmarke, z. B. „[12:34] Jetzt rechnen wir das Integral …“. Ohne Zeitmarken wird alles ein Abschnitt ab 0:00.
+          </label>
+          <textarea id={`tr-${m.id}`} className="eingabe mono" rows={10} value={text ?? ""} onChange={(e) => setText(e.target.value)} />
+          <div className="reihe" style={{ gap: 8 }}>
+            <button type="button" className="knopf klein" disabled={laeuft} onClick={speichern}>
+              Speichern
+            </button>
+            {video.hochgeladen && s === "fertig" && (
+              <button
+                type="button"
+                className="knopf geist klein"
+                disabled={laeuft}
+                onClick={() => {
+                  if (confirm("Neu transkribieren? Deine Korrekturen gehen dabei verloren, und es kostet wieder.")) neu();
+                }}
+              >
+                Neu transkribieren
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {meldung && <span className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`}>{meldung.text}</span>}
+    </div>
+  );
+}
+
+/** Datei als „Mitschrift aus dem Unterricht“ markieren (mit Datum) – hat beim KI-Seitenbau Vorrang */
+function MitschriftZeile({ m }: { m: MaterialEintrag }) {
+  const [laeuft, starten] = useTransition();
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [an, setAn] = useState(Boolean(m.mitschrift));
+  const aendern = (d: { mitschrift?: boolean; mitschriftDatum?: string | null }) =>
+    starten(async () => {
+      const r = await materialAendernAktion(m.id, d);
+      setFehler(r.ok ? null : r.text);
+      if (!r.ok && d.mitschrift !== undefined) setAn(!d.mitschrift);
+    });
+  return (
+    <div className="reihe mitschrift-zeile" style={{ gap: 8 }}>
+      <label className="haken klein">
+        <input
+          type="checkbox"
+          checked={an}
+          disabled={laeuft}
+          onChange={(e) => {
+            setAn(e.target.checked);
+            aendern({ mitschrift: e.target.checked });
+          }}
+        />
+        <span>✍️ Mitschrift aus dem Unterricht</span>
+      </label>
+      {an && (
+        <input
+          type="date"
+          className="eingabe klein-eingabe"
+          style={{ width: "auto" }}
+          aria-label="Datum der Mitschrift"
+          defaultValue={m.mitschriftDatum ?? ""}
+          disabled={laeuft}
+          onChange={(e) => aendern({ mitschrift: true, mitschriftDatum: e.target.value || null })}
+        />
+      )}
+      {fehler && <span className="meldung fehler klein">{fehler}</span>}
     </div>
   );
 }

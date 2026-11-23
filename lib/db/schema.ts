@@ -816,6 +816,21 @@ export const material = pgTable(
     urheberrechtBestaetigt: boolean("urheberrecht_bestaetigt").notNull().default(false),
     /** aus welcher Schüler-Einreichung es übernommen wurde */
     herkunftMitschriftId: integer("herkunft_mitschrift_id"),
+    /**
+     * Transkript eines Videos (oder bei Links von Hand eingefügt): Abschnitte „[12:34] Text …“, eine Zeile je Abschnitt.
+     * Status: "" (keins) | wartet | laeuft | fertig | fehler (lib/transkript.ts)
+     */
+    transkript: text("transkript"),
+    transkriptStatus: text("transkript_status").notNull().default(""),
+    transkriptFehler: text("transkript_fehler"),
+    /** auto (ElevenLabs) | hand (eingefügt oder korrigiert) */
+    transkriptQuelle: text("transkript_quelle"),
+    transkriptAm: zeit("transkript_am"),
+    /** Länge des Videos in Sekunden (für Video-Stellen) */
+    dauerSek: integer("dauer_sek"),
+    /** Mitschrift aus dem Unterricht: hat beim KI-Seitenbau Vorrang vor Buch & Co. */
+    mitschrift: boolean("mitschrift").notNull().default(false),
+    mitschriftDatum: date("mitschrift_datum", { mode: "string" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
   (t) => [index("material_besitzer_idx").on(t.besitzerId, t.erstelltAm), index("material_thema_idx").on(t.themaId)],

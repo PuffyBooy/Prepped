@@ -6,7 +6,7 @@ import { kiSeiteNeuAktion, seiteNeuAktion, type Ergebnis } from "./aktionen";
 type Props = {
   themaId: string;
   vorlagen: { id: string; name: string }[];
-  material: { id: number; titel: string; kiLesbar: boolean; art: string }[];
+  material: { id: number; titel: string; kiLesbar: boolean; art: string; video?: boolean; mitschrift?: boolean }[];
   ordner: string[];
   ki: { aktiv: boolean; grund: string; stand: string };
   /** ElevenLabs eingerichtet → Hörfassung/Podcast anbieten */
@@ -28,7 +28,8 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
   const dazu = DAZU.filter((d) => (!d.stimme || stimme) && d.id !== vorlage);
   const [leer, leerAktion, leerLaeuft] = useActionState<Ergebnis | null, FormData>(seiteNeuAktion, null);
   const [kiErg, kiAktion, kiLaeuft] = useActionState<Ergebnis | null, FormData>(kiSeiteNeuAktion, null);
-  const lesbar = material.filter((m) => m.art !== "link" && m.art !== "video");
+  // Videos (auch YouTube-Links) über ihr Transkript; sonstige Links nicht
+  const lesbar = material.filter((m) => (m.art !== "link" && m.art !== "video") || m.video);
 
   return (
     <div className="stapel">
@@ -96,8 +97,10 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
                   <label key={m.id} className="haken klein">
                     <input type="checkbox" name="material" value={m.id} defaultChecked={m.kiLesbar && lesbar.length <= 5} disabled={!m.kiLesbar} />
                     <span>
+                      {m.video ? "🎬 " : m.mitschrift ? "✍️ " : ""}
                       {m.titel}
-                      {!m.kiLesbar && <span className="leise"> (kann die KI nicht lesen)</span>}
+                      {m.mitschrift && <span className="leise"> (Mitschrift – hat Vorrang)</span>}
+                      {!m.kiLesbar && <span className="leise">{m.video ? " (noch kein Transkript)" : " (kann die KI nicht lesen)"}</span>}
                     </span>
                   </label>
                 ))}

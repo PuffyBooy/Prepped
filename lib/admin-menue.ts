@@ -49,6 +49,7 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
     seiten: [
       { href: "/admin/email", name: "E-Mail" },
       { href: "/admin/ki", name: "KI" },
+      { href: "/admin/material", name: "Material & Videos" },
       { href: "/admin/system", name: "Zustand & Backup" },
       { href: "/admin/rechtliches", name: "Impressum & Datenschutz" },
       { href: "/admin/nutzung", name: "Nutzung" },

@@ -4,6 +4,7 @@ import { budgetStand } from "@/lib/ki-bau";
 import { MATURA_FAECHER, MATURA_LINK } from "@/lib/matura";
 import { nutzerPflicht } from "@/lib/session";
 import MaturaFormular from "./MaturaFormular";
+import { FORMELSAMMLUNG } from "@/lib/formelsammlung";
 import SeitenTour from "@/components/SeitenTour";
 import { hinweisOffen } from "@/lib/start";
 
@@ -47,6 +48,16 @@ export default async function MaturaSeite() {
         <a href={MATURA_LINK} target="_blank" rel="noopener noreferrer" className="knopf geist klein" style={{ justifySelf: "start" }}>
           matura.gv.at öffnen ↗
         </a>
+      </section>
+      <section className="panel stapel matura-formeln" style={{ gap: 6 }}>
+        <h2 style={{ fontSize: 20 }}>📐 Formelsammlung (Mathematik)</h2>
+        <p className="leise klein" style={{ margin: 0 }}>
+          Die offizielle Formelsammlung (Stand {FORMELSAMMLUNG.stand}) darfst du bei der Matura verwenden – also auch beim Üben. Die Aufgaben hier verwenden ihre
+          Schreibweise.
+        </p>
+        <Link href="/formelsammlung" className="knopf geist klein" style={{ justifySelf: "start" }}>
+          Zur Formelsammlung
+        </Link>
       </section>
       {!gesperrt && (await hinweisOffen(ich, "matura")) && <SeitenTour id="matura" />}
     </main>

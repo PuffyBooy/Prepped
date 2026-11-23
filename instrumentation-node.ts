@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import http from "node:http";
 
 /**
  * Takt für den Node.js-Server: ruft alle 5 Minuten /api/zeitplan auf (wartende Mails, Erinnerungen vor
@@ -13,4 +14,27 @@ export function taktStarten() {
     });
   setTimeout(tick, 60_000).unref?.();
   setInterval(tick, 5 * 60_000).unref?.();
+}
+
+/**
+ * Große Uploads (Videos bis 2 GB) brauchen bei langsamer Leitung länger als die 5 Minuten, die Node.js einer Anfrage
+ * standardmäßig gibt (requestTimeout 300 s) – danach bräche der Upload mit 408 ab. Next.js legt seinen Server selbst an,
+ * deshalb setzen wir die Grenze nachträglich (Node liest den Wert bei jeder Prüfung neu).
+ */
+export const UPLOAD_ZEIT_MS = 3 * 60 * 60_000;
+
+export function langeUploadsErlauben() {
+  let gemeldet = false;
+  const setzen = () => {
+    const griffe = (process as unknown as { _getActiveHandles?: () => unknown[] })._getActiveHandles?.() ?? [];
+    for (const h of griffe) {
+      if (h instanceof http.Server && h.requestTimeout !== 0 && h.requestTimeout < UPLOAD_ZEIT_MS) {
+        h.requestTimeout = UPLOAD_ZEIT_MS;
+        if (!gemeldet) console.log(`[upload] Zeitgrenze für Anfragen: ${UPLOAD_ZEIT_MS / 3_600_000} h (große Videos)`);
+        gemeldet = true;
+      }
+    }
+  };
+  // der Server lauscht erst kurz nach dem Start – mehrmals versuchen
+  for (const ms of [500, 3000, 15_000, 60_000]) setTimeout(setzen, ms).unref?.();
 }

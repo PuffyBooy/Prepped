@@ -7,6 +7,8 @@ import { chatAufbewahrungLesen, STANDARD_TAGESLIMIT, tageslimitLesen } from "@/l
 import { kiAnbieterLesen } from "@/lib/rechtliches";
 import { KI_MODELLE, tutorEinstellungenLesen } from "@/lib/tutor";
 import { adminPflicht } from "@/lib/session";
+import { transkriptKostenMonat } from "@/lib/transkript";
+import { dollar } from "@/lib/ki-bau";
 
 export const metadata = { title: "KI" };
 
@@ -14,7 +16,7 @@ export const metadata = { title: "KI" };
 export default async function KiSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
-  const [limit, chatTage, ki, werte, stimme] = await Promise.all([tageslimitLesen(), chatAufbewahrungLesen(), kiAnbieterLesen(), tutorEinstellungenLesen(), stimmEinstellungenLesen()]);
+  const [limit, chatTage, ki, werte, stimme, transkript] = await Promise.all([tageslimitLesen(), chatAufbewahrungLesen(), kiAnbieterLesen(), tutorEinstellungenLesen(), stimmEinstellungenLesen(), transkriptKostenMonat()]);
   return (
     <div className="stapel">
       <p className={`status-punkt ${werte.apiKeyVorhanden ? "ok" : "fehlt"}`}>
@@ -30,6 +32,16 @@ export default async function KiSeite() {
       <section className="panel stapel">
         <TageslimitFormular limit={limit} standardLimit={STANDARD_TAGESLIMIT} />
         <ChatFristFormular chatTage={chatTage} />
+      </section>
+      <section className="panel stapel" id="transkription" aria-label="Transkription">
+        <h2>Videos transkribieren</h2>
+        <p style={{ margin: 0 }}>
+          Diesen Monat: <b>{dollar(transkript.kosten)}</b> für {transkript.videos} {transkript.videos === 1 ? "Video" : "Videos"} ({transkript.minuten} Minuten Ton). Läuft über
+          ElevenLabs mit dem Key oben.
+        </p>
+        <p className="klein" style={{ margin: 0 }}>
+          <Link href="/admin/material">Ein/aus, Sprache und Video-Grenze: Material & Videos →</Link>
+        </p>
       </section>
       <p className="klein">
         <Link href="/admin/system#ki-kosten">Was die KI bisher gekostet hat →</Link>

@@ -96,8 +96,11 @@ ${IPV6}
     proxy_set_header X-Forwarded-Host \$host;
     proxy_set_header Connection "";
 
-    # Mitschriften hochladen: bis 25 MB pro Datei (nginx erlaubt sonst nur 1 MB)
-    client_max_body_size 210m;
+    # Uploads (Material, Mitschriften, Videos bis 500 MB): nginx erlaubt sonst nur 1 MB.
+    # Ändern: sudo bash scripts/nginx-upload-groesse.sh <MB> (Wert steht unter Admin → Einstellungen → Material & Videos)
+    client_max_body_size 510m;
+    proxy_set_header X-Prepped-Upload-Max 510;
+    proxy_request_buffering off;
 
     location / {
         proxy_pass http://127.0.0.1:${APP_PORT};

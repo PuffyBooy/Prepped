@@ -56,10 +56,11 @@ else
   echo "Erreichbar unter https://$DOMAIN, sobald nginx eingerichtet ist (einmalig: sudo bash scripts/nginx-einrichten.sh)."
   # Ältere nginx-Einrichtung ohne Upload-Grenze? Dann scheitern größere Mitschriften.
   for f in /etc/nginx/sites-available/sacrelernen.conf /etc/nginx/conf.d/sacrelernen.conf; do
-    if [[ -r "$f" ]] && ! grep -q 'client_max_body_size 210m' "$f"; then
+    if [[ -r "$f" ]] && ! grep -q 'X-Prepped-Upload-Max' "$f"; then
       echo
-      echo "Hinweis: Damit Material und Videos bis 200 MB hochgeladen werden können, einmalig ausführen:"
-      echo "  sudo bash scripts/nginx-upload-groesse.sh"
+      echo "Hinweis: Damit Videos bis 500 MB hochgeladen werden können, einmalig ausführen:"
+      echo "  sudo bash scripts/nginx-upload-groesse.sh 510"
+      echo "(Andere Grenze? Admin → Einstellungen → Material & Videos zeigt den passenden Befehl.)"
     fi
   done
 fi

@@ -1,0 +1,85 @@
+"use client";
+import Link from "next/link";
+import { useActionState } from "react";
+import Auswahl from "@/components/Auswahl";
+import { materialKonfigSpeichern, type Ergebnis } from "../aktionen";
+
+type Werte = { videoMaxMb: number; transkript: boolean; sprache: string; modell: string; preisProStunde: number };
+type Wahl = { id: string; name: string };
+
+/** Video-Grenze und automatische Transkription (ElevenLabs Speech-to-Text) */
+export default function MaterialKonfigFormular({
+  werte,
+  grenzen,
+  sprachen,
+  modelle,
+  elevenKey,
+}: {
+  werte: Werte;
+  grenzen: { min: number; max: number };
+  sprachen: Wahl[];
+  modelle: Wahl[];
+  elevenKey: boolean;
+}) {
+  const [ergebnis, aktion, speichert] = useActionState<Ergebnis | null, FormData>(materialKonfigSpeichern, null);
+  return (
+    <form className="stapel" action={aktion}>
+      <h2>Videos</h2>
+      <div className="formular-raster">
+        <div className="feld">
+          <label htmlFor="m-video-mb">Größtes Video (MB)</label>
+          <input className="eingabe" id="m-video-mb" name="videoMaxMb" type="number" min={grenzen.min} max={grenzen.max} step={10} defaultValue={werte.videoMaxMb} required />
+          <span className="hilfe">
+            Erlaubt {grenzen.min}–{grenzen.max} MB, Standard 500 MB. Andere Dateien bis 30 MB.
+          </span>
+        </div>
+      </div>
+
+      <h2 style={{ marginTop: 8 }}>Transkription</h2>
+      <p className="leise klein" style={{ margin: 0 }}>
+        Beim Hochladen eines Videos schreibt ElevenLabs (Speech-to-Text) den Ton mit Zeitmarken ab. Mit dem Transkript kann die KI Lernseiten aus dem
+        Video bauen und auf Stellen verweisen („ab 12:34“), und der Tutor kennt den Inhalt. Dafür geht nur die Tonspur (komprimiert) an ElevenLabs – also
+        auch die Stimme der Lehrkraft. Das steht in der Datenschutzerklärung.
+      </p>
+      {!elevenKey && (
+        <p className="meldung fehler klein">
+          Noch kein ElevenLabs-Key eingetragen – den gibt es unter <Link href="/admin/ki#podcasts">Admin → KI → Podcasts</Link>.
+        </p>
+      )}
+      <label className="haken">
+        <input type="checkbox" name="transkript" value="ja" defaultChecked={werte.transkript} /> Videos automatisch transkribieren
+      </label>
+      <div className="formular-raster">
+        <div className="feld">
+          <label htmlFor="m-sprache">Sprache</label>
+          <Auswahl className="eingabe" id="m-sprache" name="sprache" defaultValue={werte.sprache}>
+            {sprachen.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </Auswahl>
+        </div>
+        <div className="feld">
+          <label htmlFor="m-modell">Modell</label>
+          <Auswahl className="eingabe" id="m-modell" name="modell" defaultValue={werte.modell}>
+            {modelle.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </Auswahl>
+        </div>
+        <div className="feld">
+          <label htmlFor="m-preis">Preis pro Stunde Ton (US-$)</label>
+          <input className="eingabe" id="m-preis" name="preisProStunde" inputMode="decimal" defaultValue={String(werte.preisProStunde).replace(".", ",")} />
+          <span className="hilfe">Laut ElevenLabs-Tarif (derzeit etwa 0,20 $). Zählt zum KI-Budget.</span>
+        </div>
+      </div>
+      {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{ergebnis.text}</p>}
+      <button className="knopf" type="submit" disabled={speichert} style={{ justifySelf: "start" }}>
+        Speichern
+      </button>
+    </form>
+  );
+}

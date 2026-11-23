@@ -6,6 +6,9 @@ import { nutzerPflicht } from "@/lib/session";
 import { setLesen, versucheLesen } from "@/lib/uebungen";
 import { datumMitZeit } from "@/lib/zeit";
 import SetAnsicht from "./SetAnsicht";
+import FormelsammlungKnopf from "@/components/FormelsammlungKnopf";
+import { istMathe } from "@/lib/formelsammlung";
+import { maturaAusFokus, maturaFach } from "@/lib/matura";
 
 export const metadata: Metadata = { title: "Übungsset" };
 
@@ -18,11 +21,16 @@ export default async function SetSeite({ params }: Props) {
   const set = await setLesen(ich.id, id);
   if (!set) notFound();
   const versuche = await versucheLesen(ich.id, id);
+  const matura = maturaAusFokus(set.fokus);
+  const mathe = istMathe(set.fach) || istMathe(matura ? maturaFach(matura.fach)?.fach : null);
   return (
     <main className="seite" style={{ maxWidth: 820 }}>
-      <Link href="/uebungen" className="knopf geist klein" style={{ justifySelf: "start" }}>
-        ← Üben
-      </Link>
+      <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
+        <Link href="/uebungen" className="knopf geist klein">
+          ← Üben
+        </Link>
+        {mathe && <FormelsammlungKnopf />}
+      </div>
       <header className="stapel" style={{ gap: 6 }}>
         <h1>{set.titel}</h1>
         <p className="leise klein" style={{ margin: 0 }}>

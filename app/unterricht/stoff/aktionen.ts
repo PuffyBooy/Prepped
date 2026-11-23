@@ -15,6 +15,11 @@ import { fachLesen, RESERVIERT, SLUG, themaLesen } from "@/lib/inhalte";
 import { auftragAnlegen, auftragAusfuehren, auftragLesen, auftragStarten, auftragStatus, budgetStand, VORLAGEN, type KiErgebnis, type Vorlage } from "@/lib/ki-bau";
 import { darfKurs } from "@/lib/kurse";
 import { darfMaterialVerwalten, linkAnlegen, materialAendern, materialLesen, materialLoeschen } from "@/lib/material";
+import { material as materialTabelle } from "@/lib/db/schema";
+import { db } from "@/lib/db";
+import { eq } from "drizzle-orm";
+import { TRANSKRIPT_MAX_ZEICHEN, transkriptAusfuehren, transkriptBereit, transkriptSaeubern, transkriptVormerken } from "@/lib/transkript";
+import { mitschriftTextVormerken } from "@/lib/mitschrift-text";
 import { protokollieren } from "@/lib/protokoll";
 import { themaInfosLesen } from "@/lib/kurse";
 import { vorschlagAnlegen } from "@/lib/vorschlaege";
@@ -435,10 +440,18 @@ export async function linkAnlegenAktion(_v: Ergebnis | null, f: FormData): Promi
   return { ok: true, text: video ? "Video-Link gespeichert." : "Link gespeichert – im Baukasten mit dem Baustein „Link“ auf eine Seite setzen." };
 }
 
-export async function materialAendernAktion(id: number, d: { titel?: string; themaId?: string | null }): Promise<Ergebnis> {
+export async function materialAendernAktion(id: number, d: { titel?: string; themaId?: string | null; mitschrift?: boolean; mitschriftDatum?: string | null }): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge, Format) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
-  const g = z.object({ titel: z.string().max(200).optional(), themaId: z.string().regex(THEMA_ID).nullable().optional() }).strict().safeParse(d);
+  const g = z
+    .object({
+      titel: z.string().max(200).optional(),
+      themaId: z.string().regex(THEMA_ID).nullable().optional(),
+      mitschrift: z.boolean().optional(),
+      mitschriftDatum: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+    })
+    .strict()
+    .safeParse(d);
   if (!g.success) return { ok: false, text: "Ungültige Eingabe." };
   d = g.data;
   const demo = await demoGesperrt();
@@ -446,7 +459,13 @@ export async function materialAendernAktion(id: number, d: { titel?: string; the
   const ich = await lehrkraftPflicht();
   const m = await materialLesen(id);
   if (!m || !darfMaterialVerwalten(ich, m)) return { ok: false, text: "Dieses Material gehört nicht dir." };
-  const neu: { titel?: string; themaId?: string | null } = {};
+  const neu: { titel?: string; themaId?: string | null; mitschrift?: boolean; mitschriftDatum?: string | null } = {};
+  if (d.mitschrift !== undefined) {
+    if (m.art !== "datei") return { ok: false, text: "Nur Dateien (PDF, Fotos, Word …) können eine Mitschrift sein." };
+    neu.mitschrift = d.mitschrift;
+    if (!d.mitschrift) neu.mitschriftDatum = null;
+  }
+  if (d.mitschriftDatum !== undefined && (d.mitschrift ?? m.mitschrift)) neu.mitschriftDatum = d.mitschriftDatum;
   if (d.titel !== undefined) {
     const t = d.titel.trim().slice(0, 200);
     if (!t) return { ok: false, text: "Bitte einen Titel eingeben." };
@@ -457,6 +476,8 @@ export async function materialAendernAktion(id: number, d: { titel?: string; the
     neu.themaId = d.themaId || null;
   }
   await materialAendern(id, neu);
+  // neue Mitschrift (PDF/Foto): für den Tutor einmal abschreiben lassen
+  if (neu.mitschrift && !m.mitschrift) await mitschriftTextVormerken(id, ich);
   if (m.themaId) revalidatePath(`/unterricht/stoff/thema/${m.themaId}`);
   if (neu.themaId) revalidatePath(`/unterricht/stoff/thema/${neu.themaId}`);
   revalidatePath("/unterricht/material");
@@ -476,4 +497,60 @@ export async function materialLoeschenAktion(id: number): Promise<Ergebnis> {
   if (m.themaId) revalidatePath(`/unterricht/stoff/thema/${m.themaId}`);
   revalidatePath("/unterricht/material");
   return { ok: true, text: "Gelöscht." };
+}
+
+/* ------------------------------ Transkripte ------------------------------ */
+
+async function transkriptMaterial(id: number) {
+  const ich = await lehrkraftPflicht();
+  const m = await materialLesen(pruefeZahl(id, "id"));
+  if (!m || !darfMaterialVerwalten(ich, m)) return { ich, m: null };
+  return { ich, m };
+}
+
+function materialSeitenNeu(m: { themaId: string | null }) {
+  if (m.themaId) revalidatePath(`/unterricht/stoff/thema/${m.themaId}`);
+  revalidatePath("/unterricht/material");
+}
+
+/** Transkript zum Ansehen/Korrigieren laden */
+export async function transkriptLesenAktion(id: number): Promise<{ ok: boolean; text: string; transkript?: string }> {
+  const { m } = await transkriptMaterial(id);
+  if (!m) return { ok: false, text: "Dieses Material gehört nicht dir." };
+  return { ok: true, text: "", transkript: m.transkript ?? "" };
+}
+
+/** Transkript speichern (korrigiert oder bei Links von Hand eingefügt). Leer = Transkript löschen. */
+export async function transkriptSpeichernAktion(id: number, roh: string): Promise<Ergebnis> {
+  if (typeof roh !== "string" || roh.length > TRANSKRIPT_MAX_ZEICHEN + 10_000) return { ok: false, text: "Das Transkript ist zu lang." };
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const { ich, m } = await transkriptMaterial(id);
+  if (!m) return { ok: false, text: "Dieses Material gehört nicht dir." };
+  if (m.art !== "video" && !(m.art === "link" && videoLinkLesen(m.url))) return { ok: false, text: "Transkripte gibt es nur für Videos." };
+  const text = transkriptSaeubern(roh);
+  await db
+    .update(materialTabelle)
+    .set(text ? { transkript: text, transkriptStatus: "fertig", transkriptQuelle: "hand", transkriptFehler: null, transkriptAm: new Date() } : { transkript: null, transkriptStatus: "", transkriptQuelle: null, transkriptFehler: null })
+    .where(eq(materialTabelle.id, m.id));
+  await protokollieren("info", "stoff", `Transkript ${text ? "gespeichert" : "gelöscht"}: „${m.titel}“`, { id: ich.id, name: ich.benutzername });
+  materialSeitenNeu(m);
+  return { ok: true, text: text ? "Transkript gespeichert." : "Transkript gelöscht." };
+}
+
+/** Video (nochmal) transkribieren lassen – kostet wieder */
+export async function transkriptNeuAktion(id: number): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const { m } = await transkriptMaterial(id);
+  if (!m) return { ok: false, text: "Dieses Material gehört nicht dir." };
+  if (m.art !== "video" || !m.datei) return { ok: false, text: "Automatisch transkribieren geht nur bei hochgeladenen Videos." };
+  if (!(await transkriptBereit())) return { ok: false, text: "Die Transkription ist ausgeschaltet oder es fehlt der ElevenLabs-Key (Admin → Einstellungen → Material & Videos)." };
+  if (m.transkriptStatus === "wartet" || m.transkriptStatus === "laeuft") {
+    if (m.transkriptAm && Date.now() - m.transkriptAm.getTime() < 3 * 60 * 60_000) return { ok: false, text: "Das Transkript wird schon erstellt." };
+  }
+  await transkriptVormerken(m.id);
+  after(() => transkriptAusfuehren(m.id));
+  materialSeitenNeu(m);
+  return { ok: true, text: "Das Transkript wird neu erstellt …" };
 }

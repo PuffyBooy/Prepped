@@ -3,8 +3,9 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NEXT_PHASE !== "phase-production-build") {
-    const { taktStarten } = await import("./instrumentation-node");
+    const { taktStarten, langeUploadsErlauben } = await import("./instrumentation-node");
     taktStarten();
+    langeUploadsErlauben();
   }
 }
 
@@ -21,4 +22,10 @@ export function onRequestError(
   const digest = (fehler as { digest?: string } | null)?.digest ?? "-";
   // Pfad ohne Abfrage-Teil: darin könnten Tokens stehen (z. B. Passwort-Links)
   console.error(`[fehler ${digest}] ${anfrage.method} ${anfrage.path.split("?")[0]} (${kontext.routeType} ${kontext.routePath}):`, fehler);
+  // auch ins Admin-Protokoll, damit der Admin die Fehler-Nr. dort findet
+  if (process.env.NEXT_RUNTIME === "nodejs" && digest !== "-") {
+    void import("./lib/fehler")
+      .then(({ fehlerProtokollieren }) => fehlerProtokollieren(digest, `${anfrage.method} ${kontext.routePath}`, fehler))
+      .catch(() => {});
+  }
 }

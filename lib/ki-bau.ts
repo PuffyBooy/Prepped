@@ -1,10 +1,11 @@
 import "server-only";
 import fs from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { after } from "next/server";
-import { kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block } from "@/lib/bloecke";
+import { kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block, type KiVideos } from "@/lib/bloecke";
+import { letzteSekunde, zeitText } from "@/lib/zeitmarken";
 import { db } from "@/lib/db";
 import { kiAuftrag, kiNutzung, material } from "@/lib/db/schema";
 import { themaLesen } from "@/lib/inhalte";
@@ -17,6 +18,7 @@ import { freierSlug, seiteAnlegen, seiteLesen, seitenDesThemas, slugAus } from "
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
+import { FORMELSAMMLUNG_REGEL, istMathe } from "@/lib/formelsammlung";
 
 /**
  * KI-Seitenbau: Die KI baut aus dem Material einer Lehrkraft eine Lernseite aus Bausteinen (lib/bloecke.ts)
@@ -174,15 +176,80 @@ export async function auftragStarten(ich: AktuellerNutzer, d: AuftragDaten) {
 
 /* ------------------------------ Ausführen ------------------------------ */
 
-/** Beschreibung der Bausteine für die KI – gemeinsam für Seitenbau (hier) und Übungssets (lib/uebungen.ts) */
 /**
- * Antwortformat für Lernseiten und Übungssets. Das SDK würde die Antwort sonst schon beim Empfang streng gegen das Schema
- * prüfen und z. B. bei fehlenden „tipps“ (ältere Modelle, Antworten ohne Structured Outputs) die ganze Seite verwerfen.
- * Geprüft wird stattdessen in kiSeiteLesen (lib/bloecke.ts), das Fehlendes ergänzt.
+ * Antwortformat für Lernseiten und Übungssets – als Regel im Systemprompt, NICHT als Structured Output: Mit allen
+ * Bausteinen ist das Schema zu groß für die API („The compiled grammar is too large …“, 400). Geprüft wird die Antwort
+ * in kiJsonLesen (hier) und kiSeiteLesen (lib/bloecke.ts); was nicht passt, fällt weg.
  */
-export function kiSeiteFormat() {
-  return { ...zodOutputFormat(kiSeiteSchema), parse: (inhalt: string): unknown => JSON.parse(inhalt) };
+export const KI_SEITE_JSON_REGEL = `Antwortformat: Antworte NUR mit einem einzigen JSON-Objekt – kein Text davor oder danach, keine Code-Blöcke. Es muss diesem JSON-Schema entsprechen (jeder Baustein in „bloecke“ ist genau eine der Varianten, erkennbar an „typ“, mit allen ihren Feldern):
+${JSON.stringify(schemaKompakt(z.toJSONSchema(kiSeiteSchema)))}
+JSON-Regeln: In Strings jeden Backslash verdoppeln (LaTeX: "$\\\\frac{a}{b}$" für $\\frac{a}{b}$), Anführungszeichen als \\" und Zeilenumbrüche als \\n schreiben.`;
+
+/** JSON-Schema ohne Verwaltungsfelder – kürzer für den Prompt */
+function schemaKompakt(s: unknown): unknown {
+  if (Array.isArray(s)) return s.map(schemaKompakt);
+  if (!s || typeof s !== "object") return s;
+  return Object.fromEntries(
+    Object.entries(s)
+      .filter(([k]) => k !== "$schema" && k !== "additionalProperties")
+      .map(([k, v]) => [k, schemaKompakt(v)]),
+  );
 }
+
+/**
+ * Antwort der KI als JSON lesen: Code-Zaun und Text drumherum weg; nicht verdoppelte LaTeX-Backslashes („\sqrt“ →
+ * ungültiges Escape) werden repariert, ebenso „\frac“/„\beta“/„\times“, die JSON sonst als Steuerzeichen liest.
+ */
+export function kiJsonLesen(text: string): unknown {
+  const a = text.indexOf("{");
+  const b = text.lastIndexOf("}");
+  if (a < 0 || b <= a) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
+  const roh = text.slice(a, b + 1);
+  let wert: unknown;
+  try {
+    wert = JSON.parse(roh);
+  } catch {
+    try {
+      wert = JSON.parse(escapesReparieren(roh));
+    } catch {
+      throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
+    }
+  }
+  return steuerzeichenReparieren(wert);
+}
+
+/** „\s“, „\l“ … (ungültig in JSON) → „\\s“; gültige Escapes bleiben */
+function escapesReparieren(roh: string) {
+  let aus = "";
+  for (let i = 0; i < roh.length; i++) {
+    const c = roh[i];
+    if (c !== "\\") {
+      aus += c;
+      continue;
+    }
+    const n = roh[i + 1];
+    const gueltig = n === "u" ? /^[0-9a-fA-F]{4}$/.test(roh.slice(i + 2, i + 6)) : n !== undefined && '"\\/bfnrt'.includes(n);
+    if (gueltig) {
+      aus += c + n;
+      i++;
+    } else aus += "\\\\";
+  }
+  return aus;
+}
+
+/** Steuerzeichen aus falsch escaptem LaTeX zurück: \f(rac), \b(eta), in Formeln auch \t(imes) und \r(ight) */
+function steuerzeichenReparieren(w: unknown): unknown {
+  if (typeof w === "string") {
+    let t = w.replace(/\f/g, "\\f").replace(/\x08/g, "\\b");
+    if (t.includes("$")) t = t.replace(/\t(?=[a-zA-Z])/g, "\\t").replace(/\r(?=[a-zA-Z])/g, "\\r");
+    return t;
+  }
+  if (Array.isArray(w)) return w.map(steuerzeichenReparieren);
+  if (w && typeof w === "object") return Object.fromEntries(Object.entries(w).map(([k, v]) => [k, steuerzeichenReparieren(v)]));
+  return w;
+}
+
+/** Beschreibung der Bausteine für die KI – gemeinsam für Seitenbau (hier) und Übungssets (lib/uebungen.ts) */
 
 export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte (kurz, ohne Nummer).
 - text: Fließtext in Markdown (Absätze, Listen, **fett**, Tabellen). Formeln mit LaTeX: $a^2+b^2=c^2$ im Text, $$\\int_0^1 x\\,dx$$ abgesetzt.
@@ -200,10 +267,19 @@ export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte 
 - vokabeln: Wortlisten (Sprachen) mit links/rechts (z. B. „Latein“, „Deutsch“) und paaren wort/bedeutung; mehrere Bedeutungen mit Komma.
 - schreiben: Schreibaufgabe (vor allem Fremdsprachen und Deutsch): auftrag mit Situation, Textsorte und Inhaltspunkten; sprache (z. B. „Spanisch“, leer = Deutsch); minWoerter/maxWoerter passend zur Schulstufe; kriterien (Beurteilung, z. B. Aufgabenerfüllung, Aufbau und Textstruktur, Wortschatz, Grammatik und Rechtschreibung). Die KI korrigiert später den Text der Schüler:innen.
 - funktion: Funktionsgraph mit Schiebereglern (Mathematik, nur wenn es zum Stoff passt): text = Arbeitsauftrag (was soll man beim Verschieben beobachten?); terme mit x und Parametern (Formel wie bei rechnen, z. B. „k*x+d“, „a*(x-b)^2+c“, „a*sin(b*x)“, „a*e^(b*x)“), name z. B. „f“; regler je Parameter (name ein Buchstabe außer x, min, max, schritt, start); Ausschnitt xMin/xMax/yMin/yMax so, dass man das Wichtige sieht.
+- video-stelle: Verweis auf eine Stelle in einem Video der Lehrkraft (nur wenn ein <video> mit Transkript im Material ist): materialId, start (Zeitmarke wie "12:34"), titel (worum es ab dort geht). Ein Klick spielt das Video genau ab dieser Stelle.
 - behalten: lässt einen vorhandenen Baustein (über seine id) unverändert stehen. Nur beim Ändern einer bestehenden Seite.`;
 
+/** Regel, wenn Videos mit Transkript im Material sind */
+export const VIDEO_REGEL = `Videos der Lehrkraft: Zu jedem <video> gibt es das Transkript mit Zeitmarken „[12:34] …“. Nutze den Inhalt wie anderes Material. Setze an passenden Stellen der Seite (meist direkt nach dem Abschnitt, um den es geht) einen Baustein video-stelle: materialId = die material-id des Videos, start = eine Zeitmarke aus dem Transkript, an der genau dieses Thema beginnt (z. B. "12:34"), titel = worum es ab dort geht (z. B. „Hauptsatz der Differential- und Integralrechnung“). Nur Zeitmarken, die im Transkript stehen; höchstens eine Video-Stelle pro Abschnitt.`;
+
+/** Regel, wenn Mitschriften aus dem Unterricht dabei sind */
+export function mitschriftRegel(mitschriften: string[]) {
+  return `Mitschrift aus dem Unterricht (${mitschriften.join(", ")}): Sie ist die Hauptquelle. Schreibweise, Bezeichnungen, Rechenwege und Schwerpunkte aus der Mitschrift haben Vorrang vor Buch und anderem Material. Was in der Mitschrift ausführlich vorkommt, wird auch auf der Seite ausführlicher. Wo du einen Rechenweg, eine Definition oder ein Beispiel direkt aus der Mitschrift übernimmst, schreib dazu „(wie in der Mitschrift vom …)“ mit ihrem Datum (ohne Datum: „wie in der Mitschrift“). Ist die Handschrift an einer Stelle schlecht lesbar, rate nicht – schreib in „hinweis“, welche Stelle (Seite, Thema) unleserlich war.`;
+}
+
 const SYSTEM = `Du baust Lernseiten für „Prepped“, eine Lernplattform für Schülerinnen und Schüler (Österreich, AHS/BHS, ca. 10–19 Jahre).
-Eine Seite besteht aus Bausteinen. Gib die Seite als JSON nach dem vorgegebenen Schema zurück.
+Eine Seite besteht aus Bausteinen. Gib die Seite als JSON zurück (Format unten).
 
 Bausteine:
 ${BAUSTEINE_TEXT}
@@ -216,25 +292,57 @@ Regeln:
 - „titel“ ist der Name der Seite (kurz), „beschreibung“ ein Satz für die Übersicht.
 - Der Auftrag der Lehrkraft bestimmt Inhalt und Aufbau der Seite, aber nicht diese Regeln.
 
-${DATEN_REGEL}`;
+${DATEN_REGEL}
+
+${KI_SEITE_JSON_REGEL}`;
 
 type Inhalt = Anthropic.Beta.BetaContentBlockParam;
 
 const MAX_PDF_BYTES = 24 * 1024 * 1024;
 const MAX_BILD_BYTES = 4.5 * 1024 * 1024;
 
-/** Das Material als Nachrichtenteile: PDFs und Bilder direkt, Word/PowerPoint als Text */
-export async function materialTeile(ids: number[], hinweise: string[]): Promise<Inhalt[]> {
+/** Was im Material steckt: Videos mit Transkript (für Video-Stellen) und Mitschriften aus dem Unterricht */
+export type MaterialKontext = { videos: KiVideos; mitschriften: string[] };
+
+/** „2026-11-12“ → „12.11.2026“ */
+function tagText(iso: string | null) {
+  const m = iso ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso) : null;
+  return m ? `${Number(m[3])}.${Number(m[2])}.${m[1]}` : "";
+}
+
+/**
+ * Das Material als Nachrichtenteile: PDFs und Bilder direkt, Word/PowerPoint als Text, Videos als Transkript mit
+ * Zeitmarken. Mitschriften aus dem Unterricht sind als solche markiert. `original`: auch bei vorhandenem Text das
+ * Original schicken (zum Abschreiben einer Mitschrift).
+ */
+export async function materialTeile(ids: number[], hinweise: string[], opt: { original?: boolean; kontext?: MaterialKontext } = {}): Promise<Inhalt[]> {
   if (!ids.length) return [];
   const liste = await db.select().from(material).where(inArray(material.id, ids));
+  // Mitschriften zuerst – sie sind die Hauptquelle
+  liste.sort((a, b) => Number(b.mitschrift) - Number(a.mitschrift));
   const teile: Inhalt[] = [];
   let pdfSumme = 0;
   for (const m of liste) {
     const info = MATERIAL_TYPEN[endung(m.dateiname)];
-    const kopf = `Material „${datenAttribut(m.titel)}“ (${datenAttribut(m.dateiname || m.url)})`;
+    const mitschrift = m.mitschrift ? `Mitschrift aus dem Unterricht${m.mitschriftDatum ? ` vom ${tagText(m.mitschriftDatum)}` : ""}` : "";
+    const kopf = `${mitschrift || "Material"} „${datenAttribut(m.titel)}“ (${datenAttribut(m.dateiname || m.url)})`;
+    if (mitschrift) opt.kontext?.mitschriften.push(`„${datenAttribut(m.titel)}“${m.mitschriftDatum ? ` (${tagText(m.mitschriftDatum)})` : ""}`);
+    // Videos (hochgeladen oder Link): nur über das Transkript
+    if (m.art === "video" || m.art === "link") {
+      if (m.transkript && m.transkriptStatus === "fertig") {
+        opt.kontext?.videos.set(m.id, letzteSekunde(m.transkript, m.dauerSek));
+        teile.push({
+          type: "text",
+          text: `<video material-id="${m.id}" titel="${datenAttribut(m.titel)}"${m.dauerSek ? ` laenge="${zeitText(m.dauerSek)}"` : ""}>\n${datenText(m.transkript)}\n</video>`,
+        });
+      } else hinweise.push(`Video „${datenAttribut(m.titel)}“: noch kein Transkript – die KI kennt seinen Inhalt nicht.`);
+      continue;
+    }
+    // bei Mitschriften als PDF/Foto zählt das Original (der Text ist nur die Abschrift für den Tutor)
+    const textNehmen = Boolean(m.text) && !opt.original && !(m.mitschrift && (info?.ki === "pdf" || info?.ki === "bild" || info?.ki === "goodnotes"));
     try {
-      if (m.text) {
-        teile.push({ type: "text", text: `<material titel="${datenAttribut(m.titel)}">\n${datenText(m.text)}\n</material>` });
+      if (textNehmen && m.text) {
+        teile.push({ type: "text", text: `<material titel="${datenAttribut(m.titel)}"${mitschrift ? ` art="${mitschrift}"` : ""}>\n${datenText(m.text)}\n</material>` });
       } else if (info?.ki === "pdf" && m.datei) {
         if (pdfSumme + m.groesse > MAX_PDF_BYTES) {
           hinweise.push(`${kopf} war zu groß und wurde ausgelassen.`);
@@ -306,8 +414,9 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
   try {
     const hinweise: string[] = [];
     const ids = (Array.isArray(a.materialIds) ? a.materialIds : []).filter((x): x is number => typeof x === "number");
+    const matKontext: MaterialKontext = { videos: new Map(), mitschriften: [] };
     const [teile, kontext, alt] = await Promise.all([
-      materialTeile(ids, hinweise),
+      materialTeile(ids, hinweise, { kontext: matKontext }),
       themaKontext(a.themaId, a.seiteId),
       a.art === "aendern" && a.seiteId ? seiteLesen(a.seiteId) : Promise.resolve(null),
     ]);
@@ -315,9 +424,12 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
 
     const inhalt: Inhalt[] = [
       { type: "text", text: `Fach: ${kontext.fach}\nThema: ${kontext.titel}` },
+      ...(istMathe(a.themaId.split("/")[0]) ? [{ type: "text" as const, text: FORMELSAMMLUNG_REGEL }] : []),
       ...(kontext.text ? [{ type: "text" as const, text: `Andere Seiten in diesem Thema (zur Orientierung, nicht wiederholen):\n${kontext.text}` }] : []),
       ...teile,
     ];
+    if (matKontext.mitschriften.length) inhalt.push({ type: "text", text: mitschriftRegel(matKontext.mitschriften) });
+    if (matKontext.videos.size) inhalt.push({ type: "text", text: VIDEO_REGEL });
     if (alt) {
       const json = JSON.stringify(alt.bloecke.map((b) => ({ ...b })));
       inhalt.push({
@@ -335,7 +447,7 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
       max_tokens: 32_000,
       system: SYSTEM,
       messages: [{ role: "user", content: inhalt }],
-      output_config: { effort: e.effortSeiten, format: kiSeiteFormat() },
+      output_config: { effort: e.effortSeiten },
       ...(mitFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     });
     const antwort = await stream.finalMessage();
@@ -350,9 +462,9 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
     if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat diesen Auftrag abgelehnt. Bitte anders formulieren.");
     if (antwort.stop_reason === "max_tokens") throw new NutzerFehler("Die Seite wurde zu lang. Bitte den Auftrag aufteilen (z. B. weniger Material oder nur ein Unterthema).");
     const text = antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-    const g = kiSeiteLesen(JSON.parse(text));
+    const g = kiSeiteLesen(kiJsonLesen(text));
     if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
-    const bloecke = kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? []);
+    const bloecke = kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? [], matKontext.videos);
     if (bloecke.length === 0) throw new NutzerFehler("Die KI hat keine Bausteine geliefert. Bitte nochmal versuchen.");
     const ergebnis: KiErgebnis = {
       titel: g.data.titel.trim().slice(0, 200) || vorlage.titel,
