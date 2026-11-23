@@ -1,0 +1,77 @@
+import "server-only";
+import { lesen, schreiben } from "@/lib/einstellungen";
+
+/**
+ * Einstellungen für Material und Videos (Admin → Einstellungen → Material & Videos), in der Datenbank – nichts in der .env.
+ * - Videos: größte erlaubte Datei
+ * - Transkription: Videos beim Hochladen automatisch abschreiben lassen (ElevenLabs Speech-to-Text, Key aus Admin → KI)
+ */
+
+export const VIDEO_MB = { standard: 500, min: 50, max: 2000 } as const;
+
+/** Sprachen für die Transkription (ISO 639-3 wie bei ElevenLabs); „auto“ = selbst erkennen */
+export const STT_SPRACHEN = [
+  { id: "deu", name: "Deutsch" },
+  { id: "eng", name: "Englisch" },
+  { id: "fra", name: "Französisch" },
+  { id: "spa", name: "Spanisch" },
+  { id: "ita", name: "Italienisch" },
+  { id: "auto", name: "Automatisch erkennen" },
+] as const;
+
+export const STT_MODELLE = [
+  { id: "scribe_v3", name: "Scribe v3 (empfohlen)" },
+  { id: "scribe_v2", name: "Scribe v2" },
+] as const;
+
+export type MaterialEinstellungen = {
+  /** größtes Video in MB */
+  videoMaxMb: number;
+  /** Videos automatisch transkribieren */
+  transkript: boolean;
+  sprache: string;
+  modell: string;
+  /** Preis pro Stunde Ton in US-$ (laut ElevenLabs-Tarif; für Budget und Kosten-Übersicht) */
+  preisProStunde: number;
+};
+
+const SCHLUESSEL = "material_konfig";
+let cache: { zeit: number; e: MaterialEinstellungen } | null = null;
+
+export function videoMbBegrenzen(mb: number) {
+  if (!Number.isFinite(mb)) return VIDEO_MB.standard;
+  return Math.min(VIDEO_MB.max, Math.max(VIDEO_MB.min, Math.round(mb)));
+}
+
+export async function materialEinstellungenLesen(): Promise<MaterialEinstellungen> {
+  if (cache && Date.now() - cache.zeit < 30_000) return cache.e;
+  let c: Partial<MaterialEinstellungen> = {};
+  try {
+    const roh = await lesen(SCHLUESSEL);
+    c = roh ? (JSON.parse(roh) as Partial<MaterialEinstellungen>) : {};
+  } catch {}
+  const e: MaterialEinstellungen = {
+    videoMaxMb: videoMbBegrenzen(typeof c.videoMaxMb === "number" ? c.videoMaxMb : VIDEO_MB.standard),
+    transkript: c.transkript ?? true,
+    sprache: STT_SPRACHEN.some((s) => s.id === c.sprache) ? c.sprache! : "deu",
+    modell: STT_MODELLE.some((m) => m.id === c.modell) ? c.modell! : STT_MODELLE[0].id,
+    preisProStunde: typeof c.preisProStunde === "number" && c.preisProStunde >= 0 && c.preisProStunde < 100 ? c.preisProStunde : 0.2,
+  };
+  cache = { zeit: Date.now(), e };
+  return e;
+}
+
+export async function materialEinstellungenSpeichern(e: MaterialEinstellungen) {
+  await schreiben(SCHLUESSEL, JSON.stringify({ ...e, videoMaxMb: videoMbBegrenzen(e.videoMaxMb) }));
+  cache = null;
+}
+
+/** Größtes erlaubtes Video in MB */
+export async function maxVideoMb() {
+  return (await materialEinstellungenLesen()).videoMaxMb;
+}
+
+/** Grenze für nginx davor: etwas Luft über dem Video-Limit */
+export function nginxGrenzeMb(videoMb: number) {
+  return videoMb + 10;
+}

@@ -22,6 +22,10 @@ RUN BETTER_AUTH_SECRET=nur-zum-bauen-kein-echtes-geheimnis-0000000000 npm run bu
 
 # 3) Fertiger Container zum Ausführen
 FROM node:22-bookworm-slim AS laufen
+# ffmpeg: Tonspur aus Videos lösen und komprimieren, bevor sie transkribiert wird (lib/transkript.ts)
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

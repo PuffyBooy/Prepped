@@ -251,6 +251,36 @@ export const HILFE: HilfeArtikel[] = [
     stichworte: "baukasten seite ki bauen material bausteine",
   },
   {
+    id: "videos",
+    gruppe: "lehrkraft",
+    titel: "Videos: Transkript und Video-Stellen",
+    kurz: "Hochgeladene Videos werden automatisch abgeschrieben – die KI baut daraus Seiten und verweist auf Stellen („ab 12:34“).",
+    schritte: [
+      "Video im Thema unter „Material“ hochladen (MP4, MOV, WebM). In der Liste steht „Transkript wird erstellt …“, dann „📝 Transkript fertig“.",
+      "„Transkript ansehen“: Fehler korrigieren und speichern. „Neu transkribieren“ erstellt es nochmal (kostet wieder ein wenig).",
+      "YouTube-/Vimeo-Links werden nicht automatisch transkribiert – dort „Transkript einfügen“ (z. B. aus „Transkript anzeigen“ bei YouTube).",
+      "Beim Seitenbau mit KI das Video anhaken: Die KI nutzt das Transkript und setzt Video-Stellen – ein Klick spielt das Video genau ab dort.",
+      "Der Tutor kennt Videos, die auf freigegebenen Seiten vorkommen, und verweist darauf („Im Video … ab 08:15“).",
+      "Die Tonspur geht dafür an ElevenLabs (siehe Datenschutzerklärung). Der Admin kann das unter Material & Videos ausschalten.",
+    ],
+    link: { href: "/unterricht/stoff", text: "Zu Stoff & Material" },
+    stichworte: "video mp4 transkript transkription untertitel zeitmarke video-stelle youtube elevenlabs",
+  },
+  {
+    id: "mitschrift-unterricht",
+    gruppe: "lehrkraft",
+    titel: "Mitschrift aus dem Unterricht als Hauptquelle",
+    kurz: "Markiere deine Tafelbilder oder Heftseiten als Mitschrift – die KI hält sich beim Seitenbau vor allem an sie.",
+    schritte: [
+      "Im Material bei der Datei „✍️ Mitschrift aus dem Unterricht“ anhaken und das Datum der Stunde eintragen.",
+      "Beim Seitenbau mit KI gilt: Schreibweise, Rechenwege und Schwerpunkte aus der Mitschrift haben Vorrang vor dem Buch; übernommene Stellen sind markiert („wie in der Mitschrift vom 12.11.“).",
+      "Unleserliche Stellen nennt die KI im Hinweis zur Seite.",
+      "Auch der Tutor bekommt die Mitschrift – seine Antworten passen dann zu deinem Unterricht.",
+    ],
+    link: { href: "/unterricht/stoff", text: "Zu Stoff & Material" },
+    stichworte: "mitschrift tafelbild heft handschrift unterricht vorrang buch",
+  },
+  {
     id: "gleich-dazu",
     gruppe: "lehrkraft",
     titel: "Lernkarten, Übungen und Hörfassung gleich mitbauen",
@@ -366,6 +396,18 @@ export const HILFE: HilfeArtikel[] = [
   },
 
   /* ------------------------------ Admin ------------------------------ */
+  {
+    id: "material-videos",
+    gruppe: "admin",
+    titel: "Videos: Größe und Transkription einstellen",
+    kurz: "Admin → Einstellungen → Material & Videos: größtes Video (Standard 500 MB), Transkription ein/aus, Sprache.",
+    schritte: [
+      "Die Video-Grenze gilt sofort. Läuft nginx vor Prepped, zeigt die Seite, ob nginx mitmacht – sonst steht dort der Befehl für den Server.",
+      "Die Transkription braucht den ElevenLabs-Key (Admin → KI → Podcasts). Kosten zählen zum KI-Budget der Lehrkraft und stehen unter Admin → KI.",
+    ],
+    link: { href: "/admin/material", text: "Zu Material & Videos" },
+    stichworte: "video grenze mb nginx upload transkription elevenlabs sprache",
+  },
   {
     id: "admin-ki",
     gruppe: "admin",

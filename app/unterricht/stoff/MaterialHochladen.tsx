@@ -1,10 +1,11 @@
 "use client";
+import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { verkleinern } from "@/lib/browser/bild";
 import { linkAnlegenAktion, type Ergebnis } from "./aktionen";
 
-type Props = { themaId: string | null; accept: string; typenText: string; maxDateiMb: number; maxVideoMb: number };
+type Props = { themaId: string | null; accept: string; typenText: string; maxDateiMb: number; maxVideoMb: number; transkriptAn?: boolean };
 
 type Stand = { name: string; prozent: number; fehler?: string; fertig?: boolean };
 
@@ -18,7 +19,11 @@ export function hochladen(datei: File, url: string, fortschritt: (p: number) => 
       try {
         fertig(JSON.parse(xhr.responseText));
       } catch {
-        fertig({ ok: false, text: xhr.status === 413 ? "Die Datei ist zu groß." : `Fehler (${xhr.status}).` });
+        // keine JSON-Antwort = ein Webserver davor (nginx) hat abgelehnt
+        fertig({
+          ok: false,
+          text: xhr.status === 413 ? "Die Datei ist zu groß für den Webserver. Der Admin kann die Grenze unter Admin → Einstellungen → Material & Videos prüfen." : `Fehler (${xhr.status}).`,
+        });
       }
     };
     xhr.onerror = () => fertig({ ok: false, text: "Verbindung abgebrochen." });
@@ -27,7 +32,7 @@ export function hochladen(datei: File, url: string, fortschritt: (p: number) => 
 }
 
 /** Material hochladen (mehrere Dateien auf einmal) und Video-Links hinzufügen */
-export default function MaterialHochladen({ themaId, accept, typenText, maxDateiMb, maxVideoMb }: Props) {
+export default function MaterialHochladen({ themaId, accept, typenText, maxDateiMb, maxVideoMb, transkriptAn = false }: Props) {
   const router = useRouter();
   const eingabe = useRef<HTMLInputElement>(null);
   const [erlaubt, setErlaubt] = useState(false);
@@ -45,7 +50,11 @@ export default function MaterialHochladen({ themaId, accept, typenText, maxDatei
       const istVideo = /^video\//.test(datei.type) || /\.(mp4|m4v|mov|webm)$/i.test(datei.name);
       const max = (istVideo ? maxVideoMb : maxDateiMb) * 1024 * 1024;
       if (datei.size > max) {
-        setStaende((s) => s.map((x, j) => (j === i ? { ...x, fehler: `zu groß (höchstens ${istVideo ? maxVideoMb : maxDateiMb} MB)` } : x)));
+        setStaende((s) =>
+          s.map((x, j) =>
+            j === i ? { ...x, fehler: istVideo ? `Das Video ist zu groß (höchstens ${maxVideoMb} MB). Die Grenze stellt der Admin ein (Admin → Einstellungen → Material & Videos).` : `zu groß (höchstens ${maxDateiMb} MB)` } : x,
+          ),
+        );
         continue;
       }
       const p = new URLSearchParams({ name: datei.name, urheberrecht: "1" });
@@ -84,6 +93,12 @@ export default function MaterialHochladen({ themaId, accept, typenText, maxDatei
         .goodnotes-Datei hochladen (die KI liest eingebettete PDFs und Bilder daraus), als PDF exportieren (am besten lesbar) oder in GoodNotes „Teilen →
         Link“ und den Link unten einfügen.
       </p>
+      {transkriptAn && (
+        <p className="leise klein transkript-hinweis" style={{ margin: 0 }}>
+          🎙️ Videos werden automatisch transkribiert: Die Tonspur (also auch deine Stimme) geht dafür an ElevenLabs. Mit dem Transkript kann die KI
+          Seiten aus dem Video bauen und auf Stellen verweisen. Mehr in der <Link href="/datenschutz#elevenlabs">Datenschutzerklärung</Link>.
+        </p>
+      )}
       {staende.length > 0 && (
         <ul className="upload-liste">
           {staende.map((s, i) => (

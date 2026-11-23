@@ -1,3 +1,4 @@
+import { zeitLesen, zeitText } from "@/lib/zeitmarken";
 import { z } from "zod";
 import { funktionPruefen, rechenaufgabePruefen } from "./rechnen";
 
@@ -89,6 +90,8 @@ export const blockSchema = z.discriminatedUnion("typ", [
   z.object({ id, typ: z.literal("funktion"), titel: kurz, text: md, terme: z.array(funktionsTerm).max(3), regler: z.array(regler).max(4), xMin: grenze, xMax: grenze, yMin: grenze, yMax: grenze }),
   z.object({ id, typ: z.literal("bild"), materialId: z.number().int().positive(), beschriftung: kurz }),
   z.object({ id, typ: z.literal("video"), materialId: z.number().int().positive().nullable(), url: z.string().max(500), titel: kurz }),
+  /** Verweis auf eine Stelle in einem Video aus dem Material (hochgeladen oder YouTube/Vimeo-Link): spielt ab Sekunde `start` */
+  z.object({ id, typ: z.literal("video-stelle"), materialId: z.number().int().positive(), start: z.number().int().min(0).max(36_000), titel: kurz }),
   z.object({ id, typ: z.literal("datei"), materialId: z.number().int().positive(), titel: kurz }),
   z.object({ id, typ: z.literal("link"), url: z.string().max(1000), titel: kurz, text: kurz }),
 ]);
@@ -116,6 +119,7 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "funktion", name: "Funktion mit Schiebereglern", hilfe: "Graph zeichnen, Parameter verschieben" },
   { typ: "bild", name: "Bild", hilfe: "Foto oder Grafik aus dem Material" },
   { typ: "video", name: "Video", hilfe: "hochgeladenes Video oder YouTube/Vimeo" },
+  { typ: "video-stelle", name: "Video-Stelle", hilfe: "springt im Video genau an eine Stelle (z. B. ab 12:34)" },
   { typ: "datei", name: "Datei zum Herunterladen", hilfe: "PDF, Word, GoodNotes …" },
   { typ: "link", name: "Link", hilfe: "Webseite, GoodNotes-Freigabe, GeoGebra, Cloud-Ordner …" },
 ];
@@ -178,6 +182,8 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
       return { ...b, typ, materialId: materialId ?? 0, beschriftung: "" };
     case "video":
       return { ...b, typ, materialId: materialId ?? null, url: "", titel: "" };
+    case "video-stelle":
+      return { ...b, typ, materialId: materialId ?? 0, start: 0, titel: "" };
     case "datei":
       return { ...b, typ, materialId: materialId ?? 0, titel: "" };
     case "link":
@@ -188,7 +194,7 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
 /** Alle Material-ids, die eine Seite verwendet */
 export function verwendeteMaterialien(bloecke: Block[]): number[] {
   const ids = new Set<number>();
-  for (const b of bloecke) if ((b.typ === "bild" || b.typ === "video" || b.typ === "datei") && b.materialId) ids.add(b.materialId);
+  for (const b of bloecke) if ((b.typ === "bild" || b.typ === "video" || b.typ === "video-stelle" || b.typ === "datei") && b.materialId) ids.add(b.materialId);
   return [...ids];
 }
 
@@ -255,6 +261,9 @@ export function bloeckeZuText(bloecke: Block[]): string {
         break;
       case "video":
         if (b.titel) teile.push(`[Video: ${b.titel}]`);
+        break;
+      case "video-stelle":
+        teile.push(`[Video-Stelle ab ${zeitText(b.start)}: ${b.titel}]`);
         break;
       case "datei":
         if (b.titel) teile.push(`[Datei: ${b.titel}]`);
@@ -438,6 +447,8 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
     yMin: z.number(),
     yMax: z.number(),
   }),
+  // Stelle in einem Video der Lehrkraft (nur mit Transkript im Material); start „12:34“, wird am Server geprüft
+  z.object({ typ: z.literal("video-stelle"), materialId: z.number().int(), start: z.string(), titel: z.string() }),
   // einen vorhandenen Block unverändert lassen (Bilder, Videos, Dateien, Links, oder Text, der passt)
   z.object({ typ: z.literal("behalten"), id: z.string() }),
 ]);
@@ -466,8 +477,14 @@ export function kiSeiteLesen(roh: unknown) {
   return kiSeiteSchema.safeParse(roh);
 }
 
-/** Macht aus der KI-Antwort echte Blöcke: neue ids, „behalten“ holt den alten Block, ungültige fallen weg. */
-export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[]): Block[] {
+/** Videos, auf die die KI verweisen darf: Material-id → letzte gültige Sekunde (null = Länge unbekannt) */
+export type KiVideos = Map<number, number | null>;
+
+/**
+ * Macht aus der KI-Antwort echte Blöcke: neue ids, „behalten“ holt den alten Block, ungültige fallen weg.
+ * Video-Stellen nur zu Videos aus `videos` (die im Auftrag mit Transkript dabei waren) und innerhalb der Länge.
+ */
+export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[], videos: KiVideos = new Map()): Block[] {
   const altNachId = new Map(alt.map((b) => [b.id, b]));
   const aus: Block[] = [];
   const schonDa = new Set<string>();
@@ -478,6 +495,13 @@ export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[]): Bloc
         aus.push(b);
         schonDa.add(b.id);
       }
+      continue;
+    }
+    if (k.typ === "video-stelle") {
+      const sek = zeitLesen(k.start);
+      const bis = videos.get(k.materialId);
+      if (bis === undefined || sek === null || (bis !== null && sek > bis)) continue;
+      aus.push({ id: neueId(), typ: "video-stelle", materialId: k.materialId, start: sek, titel: k.titel.trim().slice(0, 200) });
       continue;
     }
     const kandidat = { ...k, id: neueId() } as Block;

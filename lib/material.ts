@@ -15,6 +15,9 @@ import { seitenMitMaterial } from "@/lib/stoff";
 import { inhaltOptionen } from "@/lib/zugang";
 import { dateiInhaltPasst, FALSCHER_INHALT } from "@/lib/dateipruefung";
 import { NutzerFehler } from "@/lib/fehler";
+import { maxVideoMb } from "@/lib/material-einstellungen";
+import { transkriptStand } from "@/lib/zeitmarken";
+import { videoLinkLesen } from "@/lib/bloecke";
 
 /**
  * Material der Lehrkräfte: Dateien (PDF, Fotos, Word, PowerPoint, GoodNotes, Text), Videos und Video-Links.
@@ -24,7 +27,8 @@ import { NutzerFehler } from "@/lib/fehler";
 
 export const MATERIAL_ORDNER = path.join(UPLOAD_ORDNER, "material");
 export const MAX_DATEI_MB = 30;
-export const MAX_VIDEO_MB = 200;
+/** Videos: Grenze im Admin-Panel (lib/material-einstellungen.ts maxVideoMb) */
+export { maxVideoMb };
 
 export const MATERIAL_TYPEN: Record<string, { typ: string; art: "datei" | "video"; bild?: boolean; ki?: "pdf" | "bild" | "text" | "goodnotes" }> = {
   pdf: { typ: "application/pdf", art: "datei", ki: "pdf" },
@@ -82,9 +86,14 @@ export async function materialHochladen(
   const info = MATERIAL_TYPEN[ext];
   if (!info) throw new UploadFehler(415, `Dieser Dateityp geht nicht. Erlaubt: ${MATERIAL_TYPEN_TEXT}.`);
   if (!d.urheberrecht) throw new UploadFehler(400, "Bitte bestätige, dass du das Material verwenden darfst.");
-  const max = (info.art === "video" ? MAX_VIDEO_MB : MAX_DATEI_MB) * 1024 * 1024;
+  const maxMb = info.art === "video" ? await maxVideoMb() : MAX_DATEI_MB;
+  const max = maxMb * 1024 * 1024;
+  const zuGross =
+    info.art === "video"
+      ? `Das Video ist zu groß (höchstens ${maxMb} MB). Die Grenze stellt der Admin unter Admin → Einstellungen → Material & Videos ein.`
+      : `Die Datei ist zu groß (höchstens ${maxMb} MB).`;
   // zu groß laut Content-Length: gleich ablehnen, ohne erst alles zu empfangen
-  if (d.laenge && d.laenge > max) throw new UploadFehler(413, `Die Datei ist zu groß (höchstens ${max / 1024 / 1024} MB).`);
+  if (d.laenge && d.laenge > max) throw new UploadFehler(413, zuGross);
   const intern = `${randomUUID()}.${ext}`;
   await fs.mkdir(MATERIAL_ORDNER, { recursive: true });
   const ziel = path.join(/*turbopackIgnore: true*/ MATERIAL_ORDNER, intern);
@@ -92,7 +101,7 @@ export async function materialHochladen(
   const zaehler = new Transform({
     transform(stueck: Buffer, _enc, weiter) {
       groesse += stueck.length;
-      if (groesse > max) weiter(new UploadFehler(413, `Die Datei ist zu groß (höchstens ${max / 1024 / 1024} MB).`));
+      if (groesse > max) weiter(new UploadFehler(413, zuGross));
       else weiter(null, stueck);
     },
   });
@@ -284,6 +293,13 @@ export async function meinMaterial(ich: AktuellerNutzer, themaId?: string | null
       hatText: sql<boolean>`${material.text} is not null`,
       erstelltAm: material.erstelltAm,
       besitzer: user.username,
+      transkriptStatus: material.transkriptStatus,
+      transkriptAm: material.transkriptAm,
+      transkriptFehler: material.transkriptFehler,
+      transkriptQuelle: material.transkriptQuelle,
+      dauerSek: material.dauerSek,
+      mitschrift: material.mitschrift,
+      mitschriftDatum: material.mitschriftDatum,
     })
     .from(material)
     .leftJoin(user, eq(user.id, material.besitzerId))
@@ -296,13 +312,13 @@ export async function meinMaterial(ich: AktuellerNutzer, themaId?: string | null
 export async function materialInfos(ids: number[]) {
   if (!ids.length) return {};
   const z = await db
-    .select({ id: material.id, titel: material.titel, dateiname: material.dateiname, typ: material.typ, art: material.art, groesse: material.groesse })
+    .select({ id: material.id, titel: material.titel, dateiname: material.dateiname, typ: material.typ, art: material.art, groesse: material.groesse, url: material.url })
     .from(material)
     .where(inArray(material.id, ids));
   return Object.fromEntries(z.map((m) => [m.id, m]));
 }
 
-export async function materialAendern(id: number, d: { titel?: string; themaId?: string | null }) {
+export async function materialAendern(id: number, d: { titel?: string; themaId?: string | null; mitschrift?: boolean; mitschriftDatum?: string | null }) {
   await db.update(material).set(d).where(eq(material.id, id));
 }
 
@@ -332,4 +348,25 @@ export async function verwaisteMaterialDateienLoeschen() {
     }
   }
   return geloescht;
+}
+
+/** Zeile aus meinMaterial → Eintrag für die Materialliste (Status des Transkripts, „KI kann es lesen“) */
+export function materialEintrag(m: Awaited<ReturnType<typeof meinMaterial>>[number], mitBesitzer: boolean) {
+  const t = transkriptStand(m);
+  const istVideo = m.art === "video" || (m.art === "link" && Boolean(videoLinkLesen(m.url)));
+  return {
+    id: m.id,
+    titel: m.titel,
+    art: m.art,
+    dateiname: m.dateiname,
+    typ: m.typ,
+    groesse: m.groesse,
+    url: m.url,
+    themaId: m.themaId,
+    besitzer: mitBesitzer ? m.besitzer : null,
+    kiLesbar: istVideo ? t.status === "fertig" : Boolean(m.hatText) || Boolean(MATERIAL_TYPEN[endung(m.dateiname)]?.ki),
+    video: istVideo ? { status: t.status, fehler: t.fehler, quelle: m.transkriptQuelle, dauerSek: m.dauerSek, hochgeladen: m.art === "video" } : null,
+    mitschrift: m.mitschrift,
+    mitschriftDatum: m.mitschriftDatum,
+  };
 }

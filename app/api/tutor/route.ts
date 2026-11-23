@@ -26,6 +26,7 @@ import {
   systemPrompt,
   systemPromptAllgemein,
   themaMaterialLesen,
+  videosUndMitschriften,
   tutorEinstellungenLesen,
 } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
@@ -164,7 +165,9 @@ export async function POST(anfrage: Request) {
   let system: string;
   let hinweis: string;
   if (gefunden) {
-    system = systemPrompt(gefunden.thema, await themaMaterialLesen(gefunden.thema));
+    const lernmaterial = await themaMaterialLesen(gefunden.thema);
+    const dazu = await videosUndMitschriften([gefunden.thema.id], nutzer, Math.max(20_000, tutorEinstellungen.kontextZeichen - lernmaterial.length));
+    system = systemPrompt(gefunden.thema, dazu ? `${lernmaterial}\n\n${dazu}` : lernmaterial);
     hinweis = bereichHinweis(gefunden.bereich);
   } else {
     // Allgemeiner Tutor: ganzer Stoff der Person (wahlweise ein Fach), dazu die nächsten Prüfungen
@@ -177,7 +180,10 @@ export async function POST(anfrage: Request) {
       fach: themaSlug === "alle" ? null : (faecher[0]?.name ?? null),
       uebersicht: m.uebersicht,
       pruefungen: kommend.map((p) => `${p.datum}: ${p.fachName} – ${p.titel} (${p.art})${p.themen.length ? `, Stoff: ${p.themen.map((t) => t.titel).join(", ")}` : ""}`).join("\n"),
-      material: m.material,
+      material: await (async () => {
+        const dazu = await videosUndMitschriften(m.themaIds, nutzer, Math.max(20_000, tutorEinstellungen.kontextZeichen - m.material.length));
+        return dazu ? `${m.material}\n\n${dazu}` : m.material;
+      })(),
       themen: m.themen,
     });
     hinweis = `Heute ist ${tag}.`;

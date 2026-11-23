@@ -101,6 +101,11 @@ async function key() {
   return k;
 }
 
+/** ElevenLabs-Zugang für andere Dienste (Transkription, lib/transkript.ts): Adresse und Key ("" = keiner) */
+export async function elevenZugang() {
+  return { basis: BASIS, key: (await laden()).key };
+}
+
 export type Stimme = { id: string; name: string; info: string };
 
 /** Stimmen des ElevenLabs-Kontos (für die Auswahl im Admin). Mit `probeKey` vor dem Speichern testen. */

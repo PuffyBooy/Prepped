@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { mailBereit, mailKonfigLesen } from "@/lib/mail";
 import Link from "next/link";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
+import { transkriptBereit } from "@/lib/transkript";
 import { betreiberArt, betreiberLesen, DATENSCHUTZ_STAND, kiAnbieterLesen, PLATZHALTER } from "@/lib/rechtliches";
 import { podcastsBereit } from "@/lib/stimme";
 import { datumKurz } from "@/lib/zeit";
@@ -63,13 +64,14 @@ const INHALT = [
  * Werte wie Löschfristen, KI-Anbieter und Dienste kommen direkt aus der Konfiguration, damit Text und Wirklichkeit gleich bleiben.
  */
 export default async function DatenschutzSeite() {
-  const [b, ki, mailAn, mk, chatTage, podcastsAn] = await Promise.all([
+  const [b, ki, mailAn, mk, chatTage, podcastsAn, transkriptAn] = await Promise.all([
     betreiberLesen(),
     kiAnbieterLesen(),
     mailBereit(),
     mailKonfigLesen(),
     chatAufbewahrungLesen(),
     podcastsBereit(),
+    transkriptBereit(),
   ]);
   const schule = betreiberArt(b) === "schule";
   // An Schulen: öffentliches Interesse / Schulrecht; sonst Nutzungsvertrag
@@ -388,8 +390,19 @@ export default async function DatenschutzSeite() {
           </li>
           <li>
             <b>Seitenbau für Lehrkräfte:</b> Lehrkräfte schicken ihr Material an die KI, damit sie daraus Lernseiten baut – ohne Benutzernamen.
-            Bitte deshalb in Mitschriften keine Namen oder Fotos von Personen hochladen.
+            Bitte deshalb in Mitschriften keine Namen oder Fotos von Personen hochladen. Markiert eine Lehrkraft eine Datei als „Mitschrift aus dem
+            Unterricht“, schreibt die KI sie einmal ab (auch Handschrift), damit der Tutor sie kennt.
           </li>
+          {transkriptAn && (
+            <li id="elevenlabs">
+              <b>Videos transkribieren:</b> Lädt eine Lehrkraft ein Video hoch, wird die Tonspur (komprimiert, ohne Bild) an <b>ElevenLabs</b>{" "}
+              (ElevenLabs Inc., USA, Speech-to-Text) geschickt und dort in Text mit Zeitmarken umgewandelt. Dabei wird die <b>Stimme</b> der Personen im
+              Video übermittelt – meist der Lehrkraft. Name, Titel und andere Daten gehen nicht mit. Das Transkript wird in Prepped beim Video gespeichert
+              (bis das Video gelöscht wird), die Lehrkraft kann es ansehen, korrigieren und löschen. Die KI verwendet es beim Seitenbau, und der Tutor kennt
+              die Videos, die auf deinen Lernseiten vorkommen. Rechtsgrundlage: {unterricht}. Die Übermittlung in die USA erfolgt auf Grundlage der
+              EU-Standardvertragsklauseln bzw. des EU-US Data Privacy Framework.
+            </li>
+          )}
           {podcastsAn && (
             <li>
               <b>Podcasts und Hörfassungen:</b> Die KI schreibt aus dem Lernstoff ein Gespräch bzw. aus einer Lernseite einen Vorlese-Text,
@@ -477,6 +490,11 @@ export default async function DatenschutzSeite() {
           {podcastsAn && (
             <li>
               <b>Stimmen für Podcasts und Hörfassungen:</b> ElevenLabs Inc., USA – bekommt nur den Skript-Text aus dem Lernstoff
+            </li>
+          )}
+          {transkriptAn && (
+            <li>
+              <b>Transkription von Videos:</b> ElevenLabs Inc., USA – bekommt die Tonspur hochgeladener Unterrichtsvideos (Stimme), sonst nichts
             </li>
           )}
           {mailAn && (

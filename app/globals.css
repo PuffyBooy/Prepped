@@ -1707,3 +1707,20 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .formel-kapitel { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 8px; }
 .formel-kapitel a { display: grid; grid-template-columns: 2.2em 1fr auto; align-items: baseline; gap: 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); text-decoration: none; }
 .formel-kapitel a:hover { border-color: var(--ink); }
+
+/* Video-Stelle: Verweis auf eine Stelle im Video, spielt eingebettet ab dort */
+.bk-video-stelle { display: grid; gap: 8px; }
+.bk-video-stelle-knopf { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); }
+.bk-video-stelle-knopf:hover, .bk-video-stelle-knopf:focus-visible { border-color: var(--ink); }
+.bk-video-stelle-knopf > span:nth-child(2) { display: grid; gap: 2px; min-width: 0; }
+.bk-video-stelle-knopf small { font-size: 14px; color: var(--muted); }
+.bk-video-stelle-pfeil { font-size: 14px; color: var(--muted); }
+.bk-video-stelle video, .bk-video-stelle iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; background: #000; }
+.video-gross { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 14px; background: #000; }
+.transkript-liste { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; max-height: 60vh; overflow: auto; }
+.transkript-liste li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; font-size: 15px; }
+.transkript-zeit { all: unset; cursor: pointer; font-size: 13px; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--line); }
+.transkript-zeit:hover, .transkript-zeit:focus-visible { border-color: var(--ink); }
+.transkript-zeile, .mitschrift-zeile { margin-top: 6px; }
+.transkript-editor textarea { font-size: 13px; line-height: 1.5; }
+.abzeichen.warn.transkript-status { max-width: 100%; white-space: normal; }

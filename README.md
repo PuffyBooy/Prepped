@@ -406,8 +406,10 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 
 - **Themen anlegen** (auch neue Fächer), optional gleich einem Kurs zuweisen. Schüler sehen ein Thema erst, wenn es einem
   ihrer Kurse zugewiesen und die Seite freigegeben ist.
-- **Material hochladen:** PDF, Fotos, Word, PowerPoint, GoodNotes, Text (bis 30 MB), Videos (bis 200 MB) und
-  YouTube/Vimeo-Links. Mit Häkchen fürs Urheberrecht (§ 42g UrhG). Schüler bekommen eine Datei nur, wenn sie auf einer
+- **Material hochladen:** PDF, Fotos, Word, PowerPoint, GoodNotes, Text (bis 30 MB), Videos (Standard bis 500 MB,
+  einstellbar 50–2000 MB unter *Admin → Einstellungen → Material & Videos*) und YouTube/Vimeo-Links. Uploads werden
+  direkt auf die Platte gestreamt (nicht im Speicher gepuffert); Node.js lässt einer Anfrage dafür bis zu 3 Stunden Zeit
+  (`instrumentation-node.ts`, statt der üblichen 5 Minuten). Zu große Dateien bekommen eine klare Meldung mit der Grenze. Mit Häkchen fürs Urheberrecht (§ 42g UrhG). Schüler bekommen eine Datei nur, wenn sie auf einer
   freigegebenen Seite vorkommt.
 - **Seiten aus Bausteinen:** Überschrift, Text (Markdown + Formeln), Kasten (Merke/Beispiel/Tipp/Achtung), Lernkarten,
   Quiz, Übungsaufgaben mit Lösung, Bild, Video, Datei. Editor mit Vorschau, Unterordner, Reihenfolge, frühere Fassungen.
@@ -418,7 +420,24 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   *Unterricht → Einreichungen* an (→ Material) oder lehnt sie ab, beide Seiten bekommen eine Mail.
 - Seiten aus dem Ordner `inhalte/` (siehe [NEUES-THEMA.md](NEUES-THEMA.md)) funktionieren weiter; zu solchen Themen kann
   man im Baukasten zusätzliche Seiten bauen.
-- Läuft nginx statt Caddy davor: für Videos einmal `sudo bash scripts/nginx-upload-groesse.sh` (Upload-Grenze 210 MB).
+- **Videos transkribieren** (ElevenLabs Speech-to-Text, Key aus *Admin → KI → Podcasts*): Beim Hochladen eines Videos
+  löst ffmpeg die Tonspur heraus (Mono, 16 kHz, Opus 24 kbit/s – eine Stunde ≈ 11 MB) und schickt nur sie an ElevenLabs.
+  Das Transkript wird in Abschnitten von 20–60 Sekunden mit Zeitmarke gespeichert („[12:34] …“). Die Materialliste zeigt
+  den Stand („Transkript wird erstellt …“, „📝 Transkript fertig“, Fehler mit „Nochmal versuchen“); das Transkript lässt
+  sich ansehen, korrigieren und neu erstellen. Bei YouTube/Vimeo-Links kann man es von Hand einfügen. Ein/aus, Sprache
+  (Standard Deutsch), Modell und Preis pro Stunde stehen unter *Material & Videos*; die Kosten (Zweck `transkript`)
+  zählen zum KI-Budget der Lehrkraft und stehen unter *Admin → KI*. Code: `lib/transkript.ts`.
+- **Video-Stellen:** Ist beim Seitenbau ein Video mit Transkript angehakt, bekommt die KI das Transkript und setzt Bausteine
+  `video-stelle` (Material-ID, Startzeit, Titel) – ein Klick spielt das Video eingebettet genau ab dort. Der Server
+  übernimmt nur Video-Stellen zu angehakten Videos und innerhalb ihrer Länge. Der Tutor kennt die Transkripte der Videos,
+  die auf für die Person sichtbaren Seiten vorkommen, und verlinkt Stellen (`/video/<id>?t=<Sekunden>`).
+- **Mitschrift aus dem Unterricht:** Dateien lassen sich als Mitschrift markieren (mit Datum). Beim Seitenbau haben
+  Schreibweise, Rechenwege und Schwerpunkte daraus Vorrang vor dem Buch; übernommene Stellen werden markiert. PDFs und
+  Fotos schreibt die KI einmal ab (Zweck `mitschrift`), damit auch der Tutor sie kennt.
+- **nginx davor:** Die Upload-Grenze von nginx muss zur Video-Grenze passen. *Material & Videos* zeigt, ob das stimmt, und
+  sonst den Befehl, z. B. `sudo bash scripts/nginx-upload-groesse.sh 510` (Video-Grenze + 10 MB). Das Skript setzt
+  `client_max_body_size`, meldet die Grenze per Kopfzeile `X-Prepped-Upload-Max` an Prepped und schaltet das Zwischenspeichern
+  von Uploads in nginx ab (`proxy_request_buffering off`). Bei Caddy ist nichts zu tun.
 
 ## Navigation, Schnellsuche, Tutor
 

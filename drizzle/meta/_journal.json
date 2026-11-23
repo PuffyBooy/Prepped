@@ -239,6 +239,13 @@
       "when": 1795169335044,
       "tag": "0033_lernhilfen",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795433706223,
+      "tag": "0034_video_transkript",
+      "breakpoints": true
     }
   ]
 }

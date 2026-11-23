@@ -15,6 +15,7 @@ import { klasse, material, pruefung, themaSichtbarkeit, user, wunsch } from "@/l
 import { ANFRAGE_STATUS, anfrageLoeschen, anfrageStatusSetzen } from "@/lib/anfragen";
 import { datenAufraeumen } from "@/lib/aufraeumen";
 import { betreiberSpeichern, type Betreiber } from "@/lib/rechtliches";
+import { materialEinstellungenSpeichern, STT_MODELLE, STT_SPRACHEN, VIDEO_MB } from "@/lib/material-einstellungen";
 import {
   bonusHeuteGeben,
   CHAT_AUFBEWAHRUNG_MAX,
@@ -1141,4 +1142,32 @@ export async function stimmenAbrufen(probeKey: string): Promise<{ ok: boolean; t
   } catch (e) {
     return { ok: false, text: e instanceof Error && /Key|antwortet/.test(e.message) ? e.message : sichererFehlerText(e, "stimmen") };
   }
+}
+
+/* ------------------------------ Material & Videos ------------------------------ */
+
+const materialKonfigSchema = z.object({
+  videoMaxMb: z.coerce.number().int("Bitte eine ganze Zahl (MB).").min(VIDEO_MB.min, `Mindestens ${VIDEO_MB.min} MB.`).max(VIDEO_MB.max, `Höchstens ${VIDEO_MB.max} MB.`),
+  transkript: z.boolean(),
+  sprache: z.enum(STT_SPRACHEN.map((s) => s.id) as [string, ...string[]]),
+  modell: z.enum(STT_MODELLE.map((m) => m.id) as [string, ...string[]]),
+  preisProStunde: z.coerce.number().min(0, "Preis ungültig.").max(20, "Preis ungültig."),
+});
+
+/** Admin → Einstellungen → Material & Videos: Video-Grenze und automatische Transkription */
+export async function materialKonfigSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  pruefeFormular(formular);
+  const ich = await adminPflicht();
+  const g = materialKonfigSchema.safeParse({
+    videoMaxMb: formular.get("videoMaxMb"),
+    transkript: formular.get("transkript") === "ja",
+    sprache: formular.get("sprache"),
+    modell: formular.get("modell"),
+    preisProStunde: String(formular.get("preisProStunde") ?? "0.2").replace(",", "."),
+  });
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  await materialEinstellungenSpeichern(g.data);
+  await protokollieren("info", "einstellungen", `Material & Videos: Videos bis ${g.data.videoMaxMb} MB, Transkription ${g.data.transkript ? `an (${g.data.sprache}, ${g.data.modell})` : "aus"}`, wer(ich));
+  revalidatePath("/admin", "layout");
+  return { ok: true, text: "Gespeichert." };
 }

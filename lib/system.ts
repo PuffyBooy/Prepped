@@ -314,6 +314,8 @@ export const ZWECK_NAME: Record<string, string> = {
   hoerfassung_skript: "Hörfassung (Skript)",
   hoerfassung_stimme: "Hörfassung (Stimme)",
   websuche: "Websuche im Tutor",
+  transkript: "Videos transkribieren",
+  mitschrift: "Mitschriften abschreiben",
 };
 
 export async function kiKosten() {

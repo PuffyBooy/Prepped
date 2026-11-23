@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { zeitText } from "@/lib/zeitmarken";
 import { KASTEN_NAME, videoLinkLesen, webLinkLesen, type Block } from "@/lib/bloecke";
 import Md from "./Md";
 import { Erklaeren, Fehlersuche, Lueckentext, Rechnen, Reihenfolge, RichtigFalsch, Vokabeln, Zuordnen } from "./Uebungen";
 import { Aufgaben, Funktion, Schreiben } from "./Lernhilfen";
 import { useBeiAbgabe, useUebung } from "./uebung-kontext";
 
-export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number };
+/** url: nur bei Links (YouTube/Vimeo für Video-Stellen) */
+export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number; url?: string };
 
 type Props = { bloecke: Block[]; materialien: Record<number, MaterialInfo> };
 
@@ -78,6 +80,8 @@ function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record<number
     }
     case "video":
       return <Video b={b} m={b.materialId ? materialien[b.materialId] : undefined} />;
+    case "video-stelle":
+      return <VideoStelle b={b} m={materialien[b.materialId]} />;
     case "datei": {
       const m = materialien[b.materialId];
       if (!m) return null;
@@ -266,5 +270,55 @@ function Video({ b, m }: { b: Extract<Block, { typ: "video" }>; m?: MaterialInfo
       )}
       {laden && b.titel && <figcaption>{b.titel}</figcaption>}
     </figure>
+  );
+}
+
+/** Adresse zum Einbetten eines Videos ab einer Sekunde – hochgeladen (eigene API) oder YouTube/Vimeo-Link */
+export function videoStelleQuelle(m: MaterialInfo, start: number): { art: "datei" | "einbettung"; src: string; anbieter?: string } | null {
+  if (m.art === "video") return { art: "datei", src: `/api/material/${m.id}#t=${start}` };
+  const link = m.url ? videoLinkLesen(m.url) : null;
+  if (!link) return null;
+  if (link.anbieter === "youtube") return { art: "einbettung", src: `${link.einbettung}&start=${start}&autoplay=1`, anbieter: "YouTube" };
+  return { art: "einbettung", src: `${link.einbettung}&autoplay=1#t=${start}s`, anbieter: "Vimeo" };
+}
+
+/** Verweis auf eine Stelle im Video: ein Klick spielt es eingebettet genau ab dort */
+function VideoStelle({ b, m }: { b: Extract<Block, { typ: "video-stelle" }>; m?: MaterialInfo }) {
+  const [offen, setOffen] = useState(false);
+  if (!m) return null;
+  const quelle = videoStelleQuelle(m, b.start);
+  if (!quelle) return null;
+  return (
+    <div className="bk-video-stelle">
+      <button type="button" className="bk-video-stelle-knopf" aria-expanded={offen} onClick={() => setOffen(!offen)}>
+        <span aria-hidden>📺</span>
+        <span>
+          <b>
+            Im Video „{m.titel}“ ab {zeitText(b.start)}
+          </b>
+          {b.titel && <small>{b.titel}</small>}
+          {quelle.anbieter && !offen && <small className="leise">Wird von {quelle.anbieter} geladen – erst mit dem Klick.</small>}
+        </span>
+        <span className="bk-video-stelle-pfeil" aria-hidden>
+          {offen ? "▴" : "▶"}
+        </span>
+      </button>
+      {offen &&
+        (quelle.art === "datei" ? (
+          <video
+            controls
+            autoPlay
+            preload="metadata"
+            src={quelle.src}
+            data-start={b.start}
+            onLoadedMetadata={(e) => {
+              // Sicherheitsnetz, falls der Browser „#t=“ nicht beachtet
+              if (Math.abs(e.currentTarget.currentTime - b.start) > 1) e.currentTarget.currentTime = b.start;
+            }}
+          />
+        ) : (
+          <iframe src={quelle.src} title={`${m.titel} ab ${zeitText(b.start)}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+        ))}
+    </div>
   );
 }

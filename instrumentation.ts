@@ -3,8 +3,9 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NEXT_PHASE !== "phase-production-build") {
-    const { taktStarten } = await import("./instrumentation-node");
+    const { taktStarten, langeUploadsErlauben } = await import("./instrumentation-node");
     taktStarten();
+    langeUploadsErlauben();
   }
 }
 

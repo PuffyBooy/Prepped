@@ -1,6 +1,7 @@
 "use client";
 import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
+import { zeitLesen, zeitText } from "@/lib/zeitmarken";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import BloeckeAnzeige, { type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
@@ -392,6 +393,26 @@ function BlockFelder({ b, setze, material }: { b: Block; setze: (b: Block) => vo
           <Zeile label="Bildunterschrift (optional)" wert={b.beschriftung} setze={(beschriftung) => setze({ ...b, beschriftung })} />
         </>
       );
+    case "video-stelle": {
+      const videos = material.filter((m) => m.art === "video" || (m.art === "link" && videoLinkLesen(m.url ?? "")));
+      return (
+        <>
+          <label className="feld">
+            <span className="hilfe">Video aus dem Material</span>
+            <Auswahl className="eingabe" value={b.materialId ? String(b.materialId) : ""} onChange={(e) => setze({ ...b, materialId: Number(e.target.value) || 0 })}>
+              <option value="">– Video wählen –</option>
+              {videos.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.titel}
+                </option>
+              ))}
+            </Auswahl>
+          </label>
+          <ZeitZeile start={b.start} setze={(start) => setze({ ...b, start })} />
+          <Zeile label="Worum geht es ab dort?" wert={b.titel} setze={(titel) => setze({ ...b, titel })} platzhalter="z. B. Hauptsatz der Differential- und Integralrechnung" />
+        </>
+      );
+    }
     case "video": {
       const linkOk = !b.url || videoLinkLesen(b.url);
       return (
@@ -617,5 +638,28 @@ function KiAendern({
         </div>
       )}
     </section>
+  );
+}
+
+/** Startzeit als „12:34“ eingeben */
+function ZeitZeile({ start, setze }: { start: number; setze: (sek: number) => void }) {
+  const [text, setText] = useState(zeitText(start));
+  const sek = zeitLesen(text);
+  return (
+    <label className="feld">
+      <span className="hilfe">Ab (Minuten:Sekunden)</span>
+      <input
+        className="eingabe mono"
+        value={text}
+        inputMode="numeric"
+        placeholder="12:34"
+        onChange={(e) => {
+          setText(e.target.value);
+          const s = zeitLesen(e.target.value);
+          if (s !== null) setze(s);
+        }}
+      />
+      {sek === null && <span className="meldung fehler klein">Bitte als Minuten:Sekunden eingeben, z. B. 12:34.</span>}
+    </label>
   );
 }
