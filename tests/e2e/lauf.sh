@@ -4,7 +4,7 @@
 #   eleven.js = ElevenLabs (Stimme, Transkription), Port 4011
 #   smtp.js   = Mail-Server, Port 2525 (schreibt mails.log)
 #
-#   tests/e2e/lauf.sh                 alle Tests (p6–p53)
+#   tests/e2e/lauf.sh                 alle Tests (p7–p53)
 #   tests/e2e/lauf.sh 11 17 50        nur diese
 #   tests/e2e/lauf.sh --ohne-build …  ohne vorher „npm run build“
 #   tests/e2e/lauf.sh --frisch …      Testdatenbank und uploads/ auf die Grunddaten zurücksetzen
@@ -26,7 +26,7 @@ for a in "$@"; do
     *) NUMMERN+=("$a") ;;
   esac
 done
-[ ${#NUMMERN[@]} -eq 0 ] && NUMMERN=($(seq 6 53))
+[ ${#NUMMERN[@]} -eq 0 ] && NUMMERN=($(seq 7 53))
 
 export TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgres://sl:sl@localhost:5432/sl}
 export DATABASE_URL=$TEST_DATABASE_URL

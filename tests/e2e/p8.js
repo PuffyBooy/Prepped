@@ -15,6 +15,8 @@ const START = Date.now();
 (async () => {
   try { fs.rmSync(REPO + '/uploads/.backup-auftrag'); } catch {}
   sql("delete from einstellung where schluessel='banner'");
+  // eine KI-Anfrage diesen Monat, damit die Kosten-Übersicht etwas zeigt
+  const kosten = sql("insert into ki_nutzung (user_id, zweck, modell, eingabe_tokens, ausgabe_tokens, kosten_mikro) select id, 'seite_neu', 'claude-opus-5-5', 1000, 500, 12345 from \"user\" where username='lehrerin' returning id").split('\n')[0];
   // so wie scripts/server-pflege.sh: Zustand des Servers (letztes Backup vor 5 Std.)
   require('fs').writeFileSync(REPO + '/uploads/.server-status.json', JSON.stringify({ zeit: new Date().toISOString(), commit: 'abc1234', commitZeit: new Date().toISOString(), commitText: 'Test', updateFehler: '', backupAnzahl: 5, backupLetztes: new Date(Date.now() - 5 * 3600e3).toISOString(), backupDbGroesse: 2e6, backupUploadsGroesse: 5e7, backupFehler: '', platteGesamt: 2e11, platteFrei: 1.5e11, ramGesamt: 24e9, ramFrei: 20e9, swapGesamt: 2e9, betriebszeit: 'up 3 days' }));
   const b = await chromium.launch();
@@ -99,4 +101,5 @@ const START = Date.now();
   await a.screenshot({ path: S + 'p8-system.png', fullPage: true });
   console.log(`\n${ok} ok, ${fail} fehlgeschlagen`);
   await b.close();
+  sql(`delete from ki_nutzung where id = ${kosten}`);
 })().catch(e => { console.error(e); process.exit(1); });
