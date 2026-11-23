@@ -37,7 +37,13 @@ export function sammlungAbholen(): Eintrag[] {
 /** /unterricht/stoff/thema/mathe/x → /unterricht/stoff/…; Zahlen und lange Kennungen fallen weg */
 export function gruppe(url: string): string | null {
   const pfad = url.split("?")[0];
-  if (pfad.startsWith("/_next/") || pfad === "/api/zeitplan" || pfad === "/api/gesund" || /\.(png|jpe?g|svg|ico|webp|css|js|map|woff2?|txt|webmanifest|xml|mp3|mp4)$/i.test(pfad)) return null;
+  if (
+    pfad.startsWith("/_next/") ||
+    pfad === "/api/zeitplan" ||
+    pfad === "/api/gesund" ||
+    /\.(png|jpe?g|svg|ico|webp|css|js|map|woff2?|txt|webmanifest|xml|mp3|mp4)$/i.test(pfad)
+  )
+    return null;
   const teile = pfad.split("/").filter(Boolean);
   if (!teile.length) return "/";
   if (teile[0] === "api") return teile.length > 2 ? `/api/${teile[1]}/…` : `/api/${teile[1] ?? ""}`;
@@ -46,22 +52,25 @@ export function gruppe(url: string): string | null {
 }
 
 const gemerkt = new WeakSet<http.Server>();
-/** An den HTTP-Server von Next.js hängen (der wird erst kurz nach dem Start angelegt) */
+
+/** An den HTTP-Server von Next.js hängen (der wird erst kurz nach dem Start angelegt); mehrfach aufrufen ist harmlos */
 export function anfragenMessen() {
-  const anhaengen = () => {
-    const griffe = (process as unknown as { _getActiveHandles?: () => unknown[] })._getActiveHandles?.() ?? [];
-    for (const h of griffe) {
-      if (!(h instanceof http.Server) || gemerkt.has(h)) continue;
-      gemerkt.add(h);
-      h.on("request", (req: http.IncomingMessage, res: http.ServerResponse) => {
-        const g = gruppe(req.url ?? "/");
-        if (!g) return;
-        const start = performance.now();
-        res.once("finish", () => erfassen("anfrage", g, performance.now() - start, res.statusCode >= 500));
-      });
-    }
-  };
-  for (const ms of [500, 3000, 15_000, 60_000]) setTimeout(anhaengen, ms).unref?.();
+  for (const ms of [200, 1000, 3000, 15_000, 60_000]) setTimeout(serverSuchen, ms).unref?.();
+}
+
+/** Auch der Takt ruft das auf (alle 15 Sekunden) – falls der Server beim Start noch nicht da war */
+export function serverSuchen() {
+  const griffe = (process as unknown as { _getActiveHandles?: () => unknown[] })._getActiveHandles?.() ?? [];
+  for (const h of griffe) {
+    if (!(h instanceof http.Server) || gemerkt.has(h)) continue;
+    gemerkt.add(h);
+    h.on("request", (req: http.IncomingMessage, res: http.ServerResponse) => {
+      const g = gruppe(req.url ?? "/");
+      if (!g) return;
+      const start = performance.now();
+      res.once("finish", () => erfassen("anfrage", g, performance.now() - start, res.statusCode >= 500));
+    });
+  }
 }
 
 /** Anfragen dieses Servers an andere Dienste (fetch/undici): Dauer bis zur Antwort, je Adresse */

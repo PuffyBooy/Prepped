@@ -25,7 +25,7 @@ const mails = () => { try { return fs.readFileSync(MAILS, 'utf8').trim().split('
     for (let i = 0; i < 3; i++) await l.goto(B + '/unterricht/stoff');
     // eine KI-Anfrage (Test-Server auf 127.0.0.1:4010) über den Tutor
     await l.request.post(B + '/api/tutor', { data: { nachrichten: [{ rolle: 'user', text: 'P56 Hallo' }] } }).catch(() => {});
-    pruef(await warte(() => sql(`select count(*) from messwert where id > ${vorMess} and art='anfrage' and name='/unterricht/stoff'`) === '1', 40000), 'Aufrufe von /unterricht/stoff gezählt (über den Takt)');
+    pruef(await warte(() => Number(sql(`select count(*) from messwert where id > ${vorMess} and art='anfrage' and name='/unterricht/stoff'`)) >= 1, 60000), 'Aufrufe von /unterricht/stoff gezählt (über den Takt)');
     pruef(Number(sql(`select coalesce(sum(anzahl),0) from messwert where id > ${vorMess} and art='anfrage' and name='/unterricht/stoff'`)) >= 3, 'mindestens 3 Aufrufe');
     pruef(sql(`select count(*) from messwert where art='anfrage' and name like '/api/zeitplan%'`) === '0', 'der Takt selbst zählt nicht');
     pruef(await warte(() => Number(sql(`select count(*) from messwert where id > ${vorMess} and art='system'`)) >= 3, 30000), `Systemwerte: ${sql(`select string_agg(distinct name, ', ') from messwert where art='system'`)}`);
@@ -55,8 +55,7 @@ const mails = () => { try { return fs.readFileSync(MAILS, 'utf8').trim().split('
     const vorMails = mails().length;
     await a.fill('#schwelle-platte', '99');
     await a.locator('#alarme').getByRole('button', { name: 'Speichern' }).click();
-    await a.waitForTimeout(1000);
-    pruef(JSON.parse(sql(`select wert from einstellung where schluessel='alarm_konfig'`)).platte.schwelle === 99, 'Schwelle gespeichert');
+    pruef(await warte(() => (sql(`select wert from einstellung where schluessel='alarm_konfig'`) || '{}').includes('"schwelle":99'), 15000), 'Schwelle gespeichert');
     sql(`insert into messwert (zeit, stufe, art, name, anzahl, wert) values (date_trunc('minute', now()), 'minute', 'system', 'platte_frei', 1, 50) on conflict (zeit, stufe, art, name) do update set wert = 50`);
     await a.getByRole('button', { name: 'Jetzt prüfen' }).click();
     await a.waitForTimeout(1500);

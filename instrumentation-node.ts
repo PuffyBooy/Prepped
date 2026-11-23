@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import http from "node:http";
-import { sammlungAbholen } from "./messen-node";
+import { sammlungAbholen, serverSuchen } from "./messen-node";
 
 /**
  * Takt für den Node.js-Server: ruft alle 5 Minuten /api/zeitplan auf (wartende Mails, Erinnerungen vor
@@ -17,12 +17,14 @@ export function taktStarten() {
     });
   setTimeout(tick, 60_000).unref?.();
   setInterval(tick, 5 * 60_000).unref?.();
-  const jobs = () =>
-    fetch(`http://127.0.0.1:${port}/api/zeitplan?nur=jobs`, {
+  const jobs = () => {
+    serverSuchen();
+    return fetch(`http://127.0.0.1:${port}/api/zeitplan?nur=jobs`, {
       method: "POST",
       headers: { "x-zeitplan": schluessel, "content-type": "application/json" },
       body: JSON.stringify(sammlungAbholen()),
     }).catch(() => {});
+  };
   setTimeout(jobs, 10_000).unref?.();
   setInterval(jobs, 15_000).unref?.();
 }
