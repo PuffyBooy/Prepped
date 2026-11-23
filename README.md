@@ -743,6 +743,38 @@ erzeugt der Prepped-Server selbst (`backups/.ziel_ed25519`); der geheime Teil ve
 Kopieren macht `scripts/backup-ziel.sh` im Hintergrund, das Protokoll steht in `backups/backup-ziel.log`.
 Zurückspielen: Datei vom Zielserver zurück nach `backups/` kopieren und `restore.sh` (unten) ausführen.
 
+**Verschlüsselt, nur Änderungen (restic):** Ist der zweite Server eingerichtet, sichert der Server
+zusätzlich stündlich alle hochgeladenen Dateien, das Änderungs-Archiv der Datenbank und die neueste
+Grundsicherung verschlüsselt dorthin (Ordner `…/verschluesselt`, Schalter im selben Formular, standardmäßig an).
+Übertragen wird nur, was neu ist; einmal am Tag werden alte Stände ausgedünnt (48 Stunden stündlich, 14 Tage
+täglich, 8 Wochen wöchentlich) und die Ablage geprüft. restic läuft in einem Container – am Server und am
+Zielserver muss nichts installiert werden. **Das Passwort** (`backups/.restic-passwort`) zeigt das Admin-Panel
+unter „Passwort anzeigen“ – aufschreiben und getrennt vom Server aufheben, ohne es ist die Sicherung nicht lesbar.
+Zurückholen auf einem beliebigen Rechner mit restic:
+
+```bash
+restic -r sftp:BENUTZER@ZIELSERVER:prepped-backups/verschluesselt restore latest --target ./zurueck
+```
+
+**Lückenlose Sicherung (auf die Minute):** Die Datenbank legt alle paar Minuten ihre Änderungen im Volume
+`wal-archiv` ab (eingestellt in `docker-compose.yml`), dazu macht der Server jede Nacht eine Grundsicherung
+(`backups/grund-….tar.gz`, 8 Tage). Damit lässt sich jeder Zeitpunkt der letzten 8 Tage wiederherstellen:
+**Admin → Einstellungen → Zustand & Backup → Auf einen Zeitpunkt zurücksetzen** (Datum, Uhrzeit, „ZURÜCK“ eintippen).
+Der jetzige Stand wird vorher gesichert (`backups/vor-zurueck-….tar.gz`, 30 Tage). Jede Nacht spielt der Server die
+neueste Grundsicherung samt Archiv testweise in einen Wegwerf-Container ein und prüft sie – das Ergebnis steht
+unter „Wiederherstellungstest“. Von Hand:
+
+```bash
+bash scripts/sicherung.sh status
+```
+
+```bash
+bash scripts/sicherung.sh zurueck "2026-11-23 14:31:00+01"
+```
+
+Nach dem Update auf diese Version startet `deploy.sh` die Datenbank einmal mit den neuen Einstellungen neu
+(wenige Sekunden). Die erste Grundsicherung entsteht dann beim nächsten Lauf der Server-Pflege.
+
 **Backup herunterladen:** Unter **Admin → Einstellungen → Zustand & Backup → Herunterladen** legt der Server eine frische
 Datenbank-Sicherung zum Herunterladen bereit (nach 24 Stunden wird sie dort wieder gelöscht).
 Von Hand geht es auch – auf deinem Computer:

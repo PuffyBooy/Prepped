@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BackupDownload, BackupKnopf, BackupZielFormular, BannerFormular, Funktionstest, LeistungMessen } from "./SystemKnoepfe";
+import { ResticKnoepfe, ZurueckFormular } from "./Sicherung";
+import { resticAngefordert, zurueckAngefordert } from "@/lib/sicherung";
 import { bannerRoh } from "@/lib/banner";
 import { dollar } from "@/lib/ki-bau";
 import { adminPflicht } from "@/lib/session";
@@ -30,7 +32,7 @@ function dauer(sek: number) {
 /** Kommandozentrale: Zustand auf einen Blick, Funktionstest, Leistung, KI-Kosten, Backups, Banner. */
 export default async function SystemSeite() {
   await adminPflicht();
-  const [{ kacheln, server }, kosten, banner, angefordert, download, ziel, zielTest] = await Promise.all([
+  const [{ kacheln, server }, kosten, banner, angefordert, download, ziel, zielTest, zurueck, resticAuftrag] = await Promise.all([
     statusLesen(),
     kiKosten(),
     bannerRoh(),
@@ -38,7 +40,11 @@ export default async function SystemSeite() {
     backupDownloadStand(),
     backupZielLesen(),
     backupZielTestAngefordert(),
+    zurueckAngefordert(),
+    resticAngefordert(),
   ]);
+  const ll = server?.lueckenlos ?? null;
+  const sich = server?.sicherung ?? null;
   const p = prozessInfo();
   const zwecke = [...new Set(kosten.monate.flatMap((m) => Object.keys(m.zwecke)))];
   const max = Math.max(1, ...kosten.monate.map((m) => m.summe));
@@ -112,6 +118,58 @@ export default async function SystemSeite() {
         />
       </section>
 
+      <section className="panel stapel" id="lueckenlos">
+        <h2>Lückenlose Sicherung</h2>
+        <p className="leise klein">
+          Zusätzlich zum nächtlichen Backup legt die Datenbank alle paar Minuten ihre Änderungen ab. Damit lässt sich jeder Zeitpunkt der letzten 8 Tage
+          wiederherstellen – z. B. 14:31, kurz bevor jemand versehentlich etwas gelöscht hat. Jede Nacht spielt der Server die Sicherung testweise in
+          einen Wegwerf-Container ein und prüft, ob sie sich wirklich wiederherstellen lässt.
+        </p>
+        {!server ? (
+          <p className="leise klein">Der Server meldet sich nicht (siehe oben).</p>
+        ) : !ll ? (
+          <p className="meldung klein">Kommt mit dem nächsten Update des Servers.</p>
+        ) : !ll.archiv ? (
+          <p className="meldung fehler klein">
+            Das Archiv ist noch aus – die Datenbank läuft mit alten Einstellungen. Einmal am Server <span className="mono">bash scripts/deploy.sh</span>{" "}
+            ausführen (startet die Datenbank mit den neuen Einstellungen neu).
+          </p>
+        ) : (
+          <div className="stapel" style={{ gap: 6 }}>
+            <p className="klein">
+              Wiederherstellbar ab: <b>{ll.aelteste ? datumMitZeit(new Date(ll.aelteste * 1000)) : "nach der ersten Grundsicherung (heute Nacht)"}</b>
+              {ll.walZeit && <span className="leise"> · letzte Änderung gesichert {datumMitZeit(new Date(ll.walZeit * 1000))}</span>}
+              <span className="leise">
+                {" "}
+                · {ll.grundAnzahl} Grundsicherungen, Archiv {ll.walMb} MB
+              </span>
+            </p>
+            {sich?.test && (
+              <p className={`meldung ${sich.test.ok ? "ok" : "fehler"} klein`} id="wiederherstellungstest">
+                Wiederherstellungstest {datumMitZeit(sich.test.zeit)}: {sich.test.ok ? "✓ " : ""}
+                {sich.test.text}
+              </p>
+            )}
+            {sich?.grund && !sich.grund.ok && <p className="meldung fehler klein">Grundsicherung {datumMitZeit(sich.grund.zeit)}: {sich.grund.text}</p>}
+            {sich?.zurueck && (
+              <p className={`meldung ${sich.zurueck.ok ? "ok" : "fehler"} klein`}>
+                Zurückgesetzt {datumMitZeit(sich.zurueck.zeit)}: {sich.zurueck.text}
+              </p>
+            )}
+          </div>
+        )}
+        {ll?.archiv && (
+          <>
+            <h3>Auf einen Zeitpunkt zurücksetzen</h3>
+            <p className="leise klein">
+              <b>Achtung:</b> Alles, was nach diesem Zeitpunkt passiert ist (neue Accounts, Abgaben, Seiten …), ist danach weg. Der jetzige Stand wird vorher
+              gesichert (30 Tage aufgehoben). Die Seite ist dabei 1–2 Minuten nicht erreichbar. Hochgeladene Dateien bleiben, wie sie sind.
+            </p>
+            <ZurueckFormular frueheste={ll.aelteste ? datumMitZeit(new Date(ll.aelteste * 1000)) : null} angefordert={zurueck} />
+          </>
+        )}
+      </section>
+
       <section className="panel stapel" id="backup-ziel">
         <h2>Backup auf einen zweiten Server</h2>
         <p className="leise klein">
@@ -141,6 +199,24 @@ export default async function SystemSeite() {
           schluessel={server?.zielSchluessel ?? ""}
           testLaeuft={Boolean(zielTest)}
         />
+        {server && ziel.aktiv && (
+          <div className="stapel" id="verschluesselt" style={{ gap: 8 }}>
+            <h3>Verschlüsselt, nur Änderungen</h3>
+            <p className="leise klein">
+              Zusätzlich sichert der Server stündlich alle hochgeladenen Dateien, das Änderungs-Archiv der Datenbank und die neueste Grundsicherung
+              verschlüsselt auf den Zielserver (mit restic, Ordner <span className="mono">{ziel.ordner}/verschluesselt</span>). Übertragen wird nur, was
+              neu ist. Am Zielserver ist ohne das Passwort nichts lesbar.
+            </p>
+            <p className="klein">
+              Letzte verschlüsselte Sicherung: <b>{server.resticZeit ? datumMitZeit(server.resticZeit) : "noch keine"}</b>
+              {server.resticText && <span className="leise"> · {server.resticText}</span>}
+              {server.resticPruefung && <span className="leise"> · geprüft {datumMitZeit(server.resticPruefung)}</span>}
+              {server.resticLaeuft && <span className="abzeichen">läuft gerade …</span>}
+            </p>
+            {server.resticFehler && <p className="meldung fehler klein">{server.resticFehler}</p>}
+            <ResticKnoepfe angefordert={Boolean(resticAuftrag)} />
+          </div>
+        )}
       </section>
 
       <section className="panel stapel" id="ki-kosten">

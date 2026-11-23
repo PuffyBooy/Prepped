@@ -1031,8 +1031,9 @@ export async function backupZielSpeichernAktion(_v: Ergebnis | null, fd: FormDat
   const p = zielSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) return { ok: false, text: p.error.issues[0].message };
   const aktiv = fd.get("aktiv") === "ja";
+  const verschluesselt = fd.get("verschluesselt") === "ja";
   const vorher = await backupZielLesen();
-  await backupZielSpeichern({ ...p.data, aktiv });
+  await backupZielSpeichern({ ...p.data, aktiv, verschluesselt });
   const neu = vorher.host !== p.data.host || vorher.port !== p.data.port || vorher.nutzer !== p.data.nutzer || vorher.ordner !== p.data.ordner;
   if (aktiv) await backupZielTestAnfordern();
   await protokollieren("info", "system", `Backup-Ziel ${aktiv ? "eingeschaltet" : "ausgeschaltet"}: ${p.data.nutzer}@${p.data.host}:${p.data.ordner}`, wer(ich));

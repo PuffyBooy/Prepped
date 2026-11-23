@@ -82,6 +82,61 @@ if [[ -f $B/.ziel-test-auftrag ]]; then
   setze FINGERABDRUCK "$(ssh-keygen -l -f "$B/.ziel_known_hosts" 2>/dev/null | head -1 | awk '{print $2}')"
 fi
 
+# ---------- Verschlüsselt, nur Änderungen (restic): Dateien, Änderungs-Archiv, Grundsicherung ----------
+# Läuft höchstens einmal pro Stunde. restic läuft in einem Container (am Server muss nichts installiert sein),
+# das Passwort liegt nur hier in backups/.restic-passwort – das Admin-Panel zeigt es zum Aufschreiben.
+verschluesselt() {
+  local bild=restic/restic:0.18.1 pw="$B/.restic-passwort" app db up wal grund dump
+  if [[ ! -f $pw ]]; then
+    (umask 077; head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 40 >"$pw")
+  fi
+  [[ -f $B/.ziel_known_hosts ]] || return 0 # erst nach dem ersten erfolgreichen Verbindungstest
+  if [[ -f $B/.restic-letzt ]] && (( $(date +%s) - $(stat -c %Y "$B/.restic-letzt") < 3600 )) && [[ ! -f $B/.restic-jetzt ]]; then return 0; fi
+  rm -f "$B/.restic-jetzt"
+  app="$(docker compose ps -q app 2>/dev/null | head -1)"; db="$(docker compose ps -q db 2>/dev/null | head -1)"
+  up="$([[ -n $app ]] && docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/uploads"}}{{.Name}}{{end}}{{end}}' "$app")"
+  wal="$([[ -n $db ]] && docker inspect -f '{{range .Mounts}}{{if eq .Destination "/wal-archiv"}}{{.Name}}{{end}}{{end}}' "$db")"
+  grund="$(ls -1t "$PROJEKT/$B"/grund-*.tar.gz 2>/dev/null | head -1)"
+  dump="$(ls -1t "$PROJEKT/$B"/sacrelernen-*.dump 2>/dev/null | head -1)"
+  local quellen=()
+  [[ -n $up ]] && quellen+=(-v "$up":/sicherung/dateien:ro)
+  [[ -n $wal ]] && quellen+=(-v "$wal":/sicherung/wal-archiv:ro)
+  [[ -n $grund ]] && quellen+=(-v "$grund":/sicherung/grundsicherung.tar.gz:ro)
+  [[ -n $dump ]] && quellen+=(-v "$dump":/sicherung/datenbank.dump:ro)
+  (( ${#quellen[@]} )) || return 0
+  local sftp="ssh -i /schluessel/.ziel_ed25519 -p $PORT -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/schluessel/.ziel_known_hosts $NUTZER@$HOST -s sftp"
+  r() {
+    timeout 3h docker run --rm --network host -e RESTIC_PASSWORD_FILE=/schluessel/.restic-passwort -e RESTIC_CACHE_DIR=/cache \
+      -v "$PROJEKT/$B":/schluessel:ro -v prepped-restic-cache:/cache "${quellen[@]}" "$bild" \
+      -r "sftp:$NUTZER@$HOST:$ORDNER/verschluesselt" -o sftp.command="$sftp" "$@"
+  }
+  setze RESTIC_LAEUFT "$(date -Is)"
+  echo "[$(date '+%F %T')] Verschlüsselte Sicherung (restic) nach $NUTZER@$HOST:$ORDNER/verschluesselt"
+  if ! r cat config >/dev/null 2>"$FEHLER_DATEI"; then
+    ziel "mkdir -p -- $ORDNER && chmod 700 -- $ORDNER" || true
+    r init >/dev/null 2>"$FEHLER_DATEI" || { setze RESTIC_FEHLER "Anlegen fehlgeschlagen: $(tail -n 2 "$FEHLER_DATEI" | tr '\n' ' ' | cut -c1-240)"; setze RESTIC_LAEUFT ""; touch "$B/.restic-letzt"; return 0; }
+  fi
+  if r backup --host prepped --tag automatisch /sicherung >"$B/.restic-ausgabe.txt" 2>"$FEHLER_DATEI"; then
+    setze RESTIC_FEHLER ""
+    setze RESTIC_ZEIT "$(date -Is)"
+    setze RESTIC_TEXT "$(grep -E '^(Added to the repository|processed)' "$B/.restic-ausgabe.txt" | tr '\n' ' ' | cut -c1-240)"
+    # einmal am Tag: alte Stände ausdünnen (48 Stunden stündlich, 14 Tage täglich, 8 Wochen wöchentlich) und prüfen
+    if [[ ! -f $B/.restic-pflege ]] || (( $(date +%s) - $(stat -c %Y "$B/.restic-pflege") > 86400 )); then
+      if r forget --host prepped --keep-hourly 48 --keep-daily 14 --keep-weekly 8 --prune >/dev/null 2>"$FEHLER_DATEI" && r check >/dev/null 2>>"$FEHLER_DATEI"; then
+        setze RESTIC_PRUEFUNG "$(date -Is)"
+      else
+        setze RESTIC_FEHLER "Prüfung fehlgeschlagen: $(tail -n 2 "$FEHLER_DATEI" | tr '\n' ' ' | cut -c1-240)"
+      fi
+      touch "$B/.restic-pflege"
+    fi
+  else
+    setze RESTIC_FEHLER "$(tail -n 2 "$FEHLER_DATEI" | tr '\n' ' ' | cut -c1-240)"
+  fi
+  touch "$B/.restic-letzt"
+  setze RESTIC_LAEUFT ""
+}
+[[ "$(wert RESTIC)" == 0 ]] || verschluesselt
+
 # ---------- Neues Backup übertragen ----------
 LETZTES="$(ls -1t "$B"/sacrelernen-*.dump 2>/dev/null | head -1 || true)"
 [[ -n $LETZTES ]] || exit 0

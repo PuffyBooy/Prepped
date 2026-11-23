@@ -8,6 +8,8 @@
 #      - sofort, wenn du es im Admin-Panel angefordert hast (Admin → System → „Backup jetzt“).
 #      - „Backup herunterladen“: legt danach die Datenbank-Sicherung zum Herunterladen in den App-Container (24 Std.).
 #      - Backup auf einen zweiten Server: startet scripts/backup-ziel.sh im Hintergrund (Einstellungen im Admin-Panel).
+#      - lückenlose Sicherung (scripts/sicherung.sh): nach dem Backup eine Grundsicherung, danach im Hintergrund
+#        der Wiederherstellungstest; „Zurück auf einen Zeitpunkt“ aus dem Admin-Panel.
 #   2. Schreibt den Zustand des Servers für die Seite Admin → System
 #      (Version, Festplatte, Arbeitsspeicher, Backups) in den App-Container.
 #
@@ -50,6 +52,26 @@ if [[ $ANGEFORDERT == 1 ]] || { [[ $ALTER_STD -ge 20 ]] && [[ $STUNDE -ge 2 && $
   fi
   LETZTES="$(ls -1t backups/sacrelernen-*.dump 2>/dev/null | head -1 || true)"
 fi
+
+# ---------- 1a. Lückenlose Sicherung (Grundsicherung + Änderungs-Archiv) ----------
+LETZTE_GRUND="$(ls -1t backups/grund-*.tar.gz 2>/dev/null | head -1 || true)"
+GRUND_STD=9999
+if [[ -n "$LETZTE_GRUND" ]]; then GRUND_STD=$(( ($(date +%s) - $(stat -c %Y "$LETZTE_GRUND")) / 3600 )); fi
+if [[ $ANGEFORDERT == 1 ]] || { [[ $GRUND_STD -ge 20 ]] && [[ $STUNDE -ge 2 && $STUNDE -lt 5 ]]; } || [[ $GRUND_STD -ge 30 ]]; then
+  if bash scripts/sicherung.sh grund >>backups/backup.log 2>&1; then
+    bash scripts/sicherung.sh aufraeumen >>backups/backup.log 2>&1 || true
+    # Wiederherstellungstest im Hintergrund (dauert ein paar Minuten) – ohne die Sperre von auto-update.sh (fd 9)
+    ( exec 9>&-; setsid nohup flock -n backups/.test.lock bash scripts/sicherung.sh test >>backups/backup.log 2>&1 </dev/null & )
+  fi
+fi
+# „Zurück auf einen Zeitpunkt“ (Admin → Zustand & Backup): Zeitpunkt steht in der Auftrags-Datei
+if im_app 'test -f /app/uploads/.zurueck-auftrag'; then
+  ZURUECK="$(im_app 'cat /app/uploads/.zurueck-auftrag' | head -c 40 | tr -d '\n\r')"
+  im_app 'rm -f /app/uploads/.zurueck-auftrag'
+  bash scripts/sicherung.sh zurueck "$ZURUECK" >>backups/backup.log 2>&1 || true
+fi
+# „Verschlüsselte Sicherung jetzt“ (Admin): beim nächsten Lauf von backup-ziel.sh, nicht erst in einer Stunde
+if im_app 'test -f /app/uploads/.restic-jetzt'; then touch backups/.restic-jetzt; im_app 'rm -f /app/uploads/.restic-jetzt'; fi
 
 if [[ $DOWNLOAD == 1 && -n "$LETZTES" ]]; then
   NAME="$(basename "$LETZTES")"
@@ -114,6 +136,14 @@ STATUS="{\"zeit\":\"$(date -Is)\",\
 \"zielTestOk\":\"$(json "$(zs TEST_OK)")\",\
 \"zielTestZeit\":\"$(json "$(zs TEST_ZEIT)")\",\
 \"zielFingerabdruck\":\"$(json "$(zs FINGERABDRUCK)")\",\
+\"resticZeit\":\"$(json "$(zs RESTIC_ZEIT)")\",\
+\"resticFehler\":\"$(json "$(zs RESTIC_FEHLER)")\",\
+\"resticText\":\"$(json "$(zs RESTIC_TEXT)")\",\
+\"resticPruefung\":\"$(json "$(zs RESTIC_PRUEFUNG)")\",\
+\"resticLaeuft\":\"$(json "$(zs RESTIC_LAEUFT)")\",\
+\"resticPasswort\":\"$(json "$(cat backups/.restic-passwort 2>/dev/null)")\",\
+\"sicherung\":$(cat backups/.sicherung-status.json 2>/dev/null | tr -d '\n' | grep . || echo null),\
+\"lueckenlos\":$(bash scripts/sicherung.sh status 2>/dev/null | grep . || echo null),\
 \"betriebszeit\":\"$(json "$(uptime -p 2>/dev/null)")\"}"
 
 printf '%s' "$STATUS" | docker compose exec -T app sh -c 'cat > /app/uploads/.server-status.json.neu && mv /app/uploads/.server-status.json.neu /app/uploads/.server-status.json' 2>/dev/null || true
