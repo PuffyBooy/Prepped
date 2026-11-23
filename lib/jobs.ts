@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { job } from "@/lib/db/schema";
 import { NutzerFehler } from "@/lib/fehler";
+import { alsNutzer, alsSystem } from "@/lib/db/rls";
 
 /**
  * Warteschlange für Hintergrund-Arbeit, in der Datenbank (Tabelle job) statt im Speicher:
@@ -170,7 +171,12 @@ async function ausfuehren(j: JobZeile) {
   try {
     const arbeit = istJobArt(j.art) ? await arbeitFuer(j.art) : undefined;
     if (!arbeit) throw new NutzerFehler(`Unbekannte Art „${j.art}“.`);
-    await arbeit((j.daten ?? {}) as Record<string, unknown>, k);
+    const daten = (j.daten ?? {}) as Record<string, unknown>;
+    // Datenbank-Regeln (RLS): im Namen der Person, die den Auftrag gegeben hat – sonst als System.
+    // Nicht den Kontext der Anfrage erben, die den Job zufällig startet (z. B. den Takt ohne Anmeldung).
+    const ich = daten.ich as { id?: unknown; rolle?: unknown } | undefined;
+    const lauf = () => arbeit(daten, k);
+    await (typeof ich?.id === "string" && typeof ich.rolle === "string" ? alsNutzer({ id: ich.id, rolle: ich.rolle }, lauf) : alsSystem(lauf));
     await db.update(job).set({ status: "fertig", fertigAm: new Date(), gesperrtBis: null, fehler: "" }).where(eq(job.id, j.id));
   } catch (err) {
     const text = err instanceof Error ? err.message : String(err);
@@ -196,7 +202,7 @@ async function ausfuehren(j: JobZeile) {
 async function aufgegeben(j: JobZeile, text: string) {
   try {
     const m = await import("@/lib/job-arbeit");
-    await m.jobAufgegeben(j, text);
+    await alsSystem(() => m.jobAufgegeben(j, text));
   } catch {
     /* nichts mehr zu tun */
   }

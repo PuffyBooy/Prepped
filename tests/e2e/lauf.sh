@@ -82,6 +82,8 @@ lauf() {
   local zeile
   zeile=$(tail -1 "$LOGS/p$n.log")
   printf 'p%-3s %-36s %4ss\n' "$n" "$zeile" "$((SECONDS - start))"
+  # rot, wenn der Test abbricht, mit Fehler endet ODER in der letzten Zeile „… N fehlgeschlagen“ (N > 0) steht
+  if ! [[ $zeile =~ ^[0-9]+\ ok,\ 0\ fehlgeschlagen$ ]]; then code=1; fi
   if [ $code != 0 ]; then
     FEHLER+=("p$n")
     grep "✗\|ABBRUCH" "$LOGS/p$n.log" | head -8 | sed 's/^/      /'

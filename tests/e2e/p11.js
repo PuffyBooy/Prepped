@@ -113,7 +113,7 @@ const C = 'tznc4rBnB2lFDtDJ7BWzrkMVWIeK80oO';
   await a.locator('#backup-ziel').getByRole('button', { name: 'Speichern' }).click();
   await a.waitForSelector('text=ob die Verbindung klappt', { timeout: 8000 });
   const conf = fs.readFileSync(U + '.backup-ziel.conf', 'utf8');
-  pruef(conf === 'AKTIV=1\nHOST=backup.example.at\nPORT=22\nNUTZER=ubuntu\nORDNER=prepped-backups\nBEHALTEN=10\n', 'Einstellungen für den Server gespeichert');
+  pruef(conf === 'AKTIV=1\nHOST=backup.example.at\nPORT=22\nNUTZER=ubuntu\nORDNER=prepped-backups\nBEHALTEN=10\nRESTIC=1\n', 'Einstellungen für den Server gespeichert (verschlüsselt standardmäßig an)');
   pruef(fs.existsSync(U + '.backup-ziel-test'), 'Verbindungstest automatisch angefordert');
   // so wie server-pflege.sh nach dem Test
   fs.rmSync(U + '.backup-ziel-test');

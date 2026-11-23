@@ -83,9 +83,8 @@ const jobVon = (mid) => sql(`select id || '|' || status || '|' || versuche from 
     console.log('6 Gleiche Arbeit nicht doppelt');
     const s6 = `transkript:p54-doppelt`;
     sql(`insert into job (art, daten, schluessel, status, faellig_am) values ('transkript', '{"id": 0}', '${s6}', 'wartet', now() + interval '1 hour')`);
-    let doppelt = true;
-    try { sql(`insert into job (art, daten, schluessel, status, faellig_am) values ('transkript', '{"id": 0}', '${s6}', 'wartet', now() + interval '1 hour')`); } catch { doppelt = false; }
-    pruef(!doppelt && sql(`select count(*) from job where schluessel='${s6}'`) === '1', 'zweiter offener Job mit gleichem Schlüssel wird abgelehnt');
+    try { execFileSync('psql', [DB, '-At', '-v', 'ON_ERROR_STOP=1'], { input: `insert into job (art, daten, schluessel, status, faellig_am) values ('transkript', '{"id": 0}', '${s6}', 'wartet', now() + interval '1 hour');`, stdio: ['pipe', 'pipe', 'ignore'] }); } catch {}
+    pruef(sql(`select count(*) from job where schluessel='${s6}'`) === '1', 'zweiter offener Job mit gleichem Schlüssel wird abgelehnt');
     sql(`update job set status='abgebrochen' where schluessel='${s6}'`);
     sql(`insert into job (art, daten, schluessel, status, faellig_am) values ('transkript', '{"id": 0}', '${s6}', 'abgebrochen', now())`);
     pruef(sql(`select count(*) from job where schluessel='${s6}'`) === '2', 'erledigte zählen nicht');
