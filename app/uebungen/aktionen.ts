@@ -156,6 +156,7 @@ const meldungSchema = z
       loesung: z.string().max(4000),
       richtig: z.boolean(),
       tipps: z.number().int().min(0).max(3).optional(),
+      variante: z.boolean().optional(),
     }),
   )
   .max(200);

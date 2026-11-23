@@ -11,6 +11,8 @@ export type UebungsErgebnis = {
   blockId: string;
   /** Nummer der Aufgabe im Block (0, 1, 2 …) */
   nr: number;
+  /** Anpassen-Modus: eine Variante mit anderen Zahlen – eigener Eintrag im Fehlerheft, überschreibt nicht die Aufgabe selbst */
+  variante?: boolean;
   typ: string;
   frage: string;
   deine: string;

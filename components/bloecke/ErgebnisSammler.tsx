@@ -35,7 +35,16 @@ export default function ErgebnisSammler({
     if (!quelle || !liste.length) return;
     ergebnisseMelden(
       quelle,
-      liste.map(({ blockId, nr, frage, deine, loesung, richtig, tipps }) => ({ blockId, nr, frage: frage.slice(0, 4000), deine: deine.slice(0, 2000), loesung: loesung.slice(0, 4000), richtig, tipps: tipps ?? 0 })),
+      liste.map(({ blockId, nr, frage, deine, loesung, richtig, tipps, variante }) => ({
+        blockId,
+        nr,
+        frage: frage.slice(0, 4000),
+        deine: deine.slice(0, 2000),
+        loesung: loesung.slice(0, 4000),
+        richtig,
+        tipps: tipps ?? 0,
+        ...(variante ? { variante: true } : {}),
+      })),
     ).catch(() => {});
   }, [quelle]);
 

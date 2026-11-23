@@ -270,7 +270,7 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
 
 /* ------------------------------ Ergebnisse und Fehlerheft ------------------------------ */
 
-export type Meldung = { blockId: string; nr: number; frage: string; deine: string; loesung: string; richtig: boolean; tipps?: number };
+export type Meldung = { blockId: string; nr: number; frage: string; deine: string; loesung: string; richtig: boolean; tipps?: number; variante?: boolean };
 
 /** Woher kommt eine Übung? Liefert die Bausteine nur, wenn die Person sie sehen darf. */
 export async function quelleLesen(ich: AktuellerNutzer, quelle: string): Promise<{ bloecke: Block[]; themaId: string | null; titel: string } | null> {
@@ -303,7 +303,9 @@ export async function ergebnisseSpeichern(ich: AktuellerNutzer, quelle: string, 
     if (!b) continue;
     const einzeln = einzelBlock(b, m.nr);
     if (!einzeln) continue;
-    const schluessel = einzeln.ganz ? `${quelle}:${b.id}` : `${quelle}:${b.id}:${m.nr}`;
+    // Varianten aus dem Anpassen-Modus (andere Zahlen) bekommen einen eigenen Eintrag: sonst überschreiben sie den der
+    // Aufgabe selbst – samt Fehlern, die die KI auf einem Foto gefunden hat
+    const schluessel = (einzeln.ganz ? `${quelle}:${b.id}` : `${quelle}:${b.id}:${m.nr}`) + (m.variante ? ":anpassen" : "");
     const tipps = Math.min(3, Math.max(0, m.tipps ?? 0));
     // richtig, aber nur mit viel Hilfe (2+ Tipps): kommt trotzdem ins Fehlerheft, damit man es nochmal allein schafft
     const mitHilfe = m.richtig && tipps >= 2;

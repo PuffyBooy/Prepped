@@ -208,7 +208,7 @@ export function RechnenAnpassen({ b, beenden }: { b: B<"rechnen">; beenden: () =
   const pruefen = () => {
     const x = eingabeLesen(eingabe);
     const ok = x !== null && richtig !== null && stimmt(x, richtig, a.stellen);
-    melden?.({ blockId: b.id, nr: nr % b.aufgaben.length, typ: b.typ, frage: einsetzen(a.frage, werte, a.stellen), deine: eingabe, loesung: richtig === null ? "?" : `${zahlText(richtig, a.stellen)}${a.einheit ? ` ${a.einheit}` : ""}`, richtig: ok, tipps });
+    melden?.({ blockId: b.id, nr: nr % b.aufgaben.length, variante: true, typ: b.typ, frage: einsetzen(a.frage, werte, a.stellen), deine: eingabe, loesung: richtig === null ? "?" : `${zahlText(richtig, a.stellen)}${a.einheit ? ` ${a.einheit}` : ""}`, richtig: ok, tipps });
     setGeschafft((g) => ({ richtig: g.richtig + (ok ? 1 : 0), gesamt: g.gesamt + 1 }));
     if (ok) {
       const neu = serie + 1;

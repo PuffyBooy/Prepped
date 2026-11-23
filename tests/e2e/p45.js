@@ -91,6 +91,10 @@ const BLOECKE = [
     pruef(r3.txt.includes('Zurück auf Stufe 1') && (await an.locator('.bk-stufe').getAttribute('aria-label')) === 'Stufe 1 von 3', 'falsch → zurück auf Stufe 1');
     pruef((await an.innerText()).includes('2 von 3 richtig'), 'Zähler 2 von 3');
     await an.getByRole('button', { name: 'Zurück zu allen Aufgaben' }).click();
+    // Varianten aus dem Anpassen-Modus: eigener Eintrag, der Eintrag der Aufgabe selbst bleibt (Meldungen kommen gesammelt)
+    let variante = '';
+    for (let i = 0; i < 20 && !variante; i++) { variante = sql(`select fehlerart from fehlerheft where user_id='${A}' and schluessel='${Q}:rech1:0:anpassen'`); if (!variante) await s.waitForTimeout(250); }
+    pruef(variante !== '' && sql(`select fehlerart from fehlerheft where user_id='${A}' and schluessel='${Q}:rech1:0'`) === 'vorzeichen', `falsche Variante: eigener Eintrag (${variante}), Aufgabe selbst unverändert`);
 
     console.log('4 Foto der Rechnung');
     const vorFoto = Number(sql(`select count(*) from tutor_frage where user_id='${A}'`));
