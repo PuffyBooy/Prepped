@@ -993,8 +993,9 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   | Cross-Origin-Resource-Policy | `same-origin` | Bilder, PDFs und Material lassen sich nicht auf fremden Seiten einbinden |
   | X-Permitted-Cross-Domain-Policies | `none` | Keine Freigaben für alte Plugins (Flash, PDF-Reader) |
 - **Fehler im Betrieb** (`lib/fehler.ts`, `instrumentation.ts`, `app/error.tsx`, `app/global-error.tsx`):
-  - Nutzer sehen nur „Das hat nicht geklappt“ mit einer Fehler-Nummer. Meldung, Stacktrace, SQL und Pfade stehen nur
-    im Server-Log (`docker compose logs app | grep "fehler <Nummer>"`).
+  - Nutzer sehen nur „Das hat nicht geklappt“ mit einer Fehler-Nummer. Der Admin findet die Nummer unter
+    *Admin → Protokoll* (Suchfeld) mit der kurzen Meldung und Ursache – ohne Stacktrace und ohne Werte aus SQL-Abfragen.
+    Alles Weitere steht im Server-Log (`cd ~/SacreLernen && docker compose logs app | grep -A 30 "<Nummer>"`).
   - Meldungen, die für Nutzer gedacht sind („Dieser Kurs gehört nicht zu dir.“), werden als `NutzerFehler` geworfen –
     nur deren Text geht an den Browser. Neue Fehlermeldung für Nutzer? `throw new NutzerFehler("…")`.
   - Ausnahme mit Absicht: Funktionstest und Mail-Protokoll im Admin-Bereich zeigen technische Details (nur der Admin).

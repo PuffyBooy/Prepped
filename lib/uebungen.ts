@@ -11,7 +11,7 @@ import { alsNutzer } from "@/lib/db/rls";
 import { fehlerheft, kiNutzung, uebungsset, uebungsVersuch } from "@/lib/db/schema";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { bereichLesen, themaLesen } from "@/lib/inhalte";
-import { BAUSTEINE_TEXT, kiSeiteFormat, kostenMikro } from "@/lib/ki-bau";
+import { BAUSTEINE_TEXT, KI_SEITE_JSON_REGEL, kiJsonLesen, kostenMikro } from "@/lib/ki-bau";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import type { AktuellerNutzer } from "@/lib/session";
 import { seiteLesen } from "@/lib/stoff";
@@ -99,7 +99,7 @@ export async function setAnlegen(ich: AktuellerNutzer, d: SetDaten) {
 }
 
 const SYSTEM = `Du erstellst Übungen für „Prepped“, eine Lernplattform für Schülerinnen und Schüler (Österreich, AHS/BHS). Eine Schülerin oder ein Schüler hat sich ein Übungsset aus dem eigenen Lernstoff gewünscht.
-Gib das Set als JSON nach dem vorgegebenen Schema zurück (titel, beschreibung, bloecke, hinweis).
+Gib das Set als JSON zurück (titel, beschreibung, bloecke, hinweis – Format unten).
 
 Bausteine (verwende NUR die gewünschten Übungsarten, dazu höchstens kurze Überschriften zur Gliederung):
 ${BAUSTEINE_TEXT}
@@ -112,10 +112,12 @@ Regeln:
 - Auf Deutsch (österreichische Schulbegriffe), klar und altersgerecht. Formeln in LaTeX ($…$).
 - „titel“: kurzer Name des Sets; „beschreibung“: ein Satz; „hinweis“: leer, außer etwas war unklar.
 
-${DATEN_REGEL}`;
+${DATEN_REGEL}
+
+${KI_SEITE_JSON_REGEL}`;
 
 const MATURA_SYSTEM = `Du erstellst Matura-Übungen für „Prepped“, eine Lernplattform für Schülerinnen und Schüler in Österreich (AHS/BHS, Oberstufe). Jemand bereitet sich auf die standardisierte Reife- und Diplomprüfung (SRDP, „Zentralmatura“) vor.
-Gib das Set als JSON nach dem vorgegebenen Schema zurück (titel, beschreibung, bloecke, hinweis).
+Gib das Set als JSON zurück (titel, beschreibung, bloecke, hinweis – Format unten).
 
 Bausteine (verwende nur die genannten, dazu Überschriften „Aufgabe 1“, „Aufgabe 2“ …):
 ${BAUSTEINE_TEXT}
@@ -126,7 +128,9 @@ Regeln:
 - Lösungen vollständig und nachvollziehbar, bei Mathematik mit Rechenweg; Formeln in LaTeX ($…$).
 - Österreichische Schulbegriffe. „titel“: kurzer Name des Sets; „beschreibung“: ein Satz; „hinweis“: leer, außer etwas war unklar.
 
-${DATEN_REGEL}`;
+${DATEN_REGEL}
+
+${KI_SEITE_JSON_REGEL}`;
 
 /**
  * Matura-Set anlegen (wird wie ein Übungsset gebaut). Gibt die Set-id zurück.
@@ -210,7 +214,7 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
           max_tokens: 16_000,
           system: matura ? MATURA_SYSTEM : SYSTEM,
           messages: [{ role: "user", content: [{ type: "text", text: material || "(Kein Lernmaterial – Aufgaben nach dem österreichischen Lehrplan.)" }, { type: "text", text: auftrag }] }],
-          output_config: { effort: "low", format: kiSeiteFormat() },
+          output_config: { effort: "low" },
         })
         .finalMessage();
       await db.insert(kiNutzung).values({
@@ -222,7 +226,7 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
         kostenMikro: kostenMikro(antwort.model, antwort.usage),
       });
       if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat das Set abgelehnt. Bitte andere Themen wählen.");
-      const g = kiSeiteLesen(JSON.parse(antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("")));
+      const g = kiSeiteLesen(kiJsonLesen(antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("")));
       if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
       // nur gewünschte Arten (und Überschriften); kaputte Übungen fliegen in kiBloeckeUebernehmen raus
       const erlaubt = new Set<string>([...arten, "ueberschrift", ...(fokus ? ["kasten"] : []), ...(matura ? ["text"] : [])]);

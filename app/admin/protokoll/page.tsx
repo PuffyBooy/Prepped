@@ -31,6 +31,9 @@ export default async function ProtokollSeite({ searchParams }: Props) {
         Was im Hintergrund passiert: Anmeldungen, neue Accounts, Einladungen, Rollen, Passwörter, Einstellungen, E-Mails und Fehler. Einträge
         werden nach einem Jahr gelöscht, IP-Adressen nur gekürzt gespeichert.
       </p>
+      <p className="leise klein">
+        Jemand hat eine <b>Fehler-Nr.</b> bekommen? Gib sie ins Suchfeld ein – der Eintrag zeigt, was schiefgegangen ist.
+      </p>
       <AutoFilter className="reihe" action="/admin/protokoll">
         <Auswahl className="eingabe" name="stufe" defaultValue={p.stufe ?? ""} style={{ width: "auto" }} aria-label="Stufe">
           <option value="">alle Stufen</option>
@@ -48,7 +51,7 @@ export default async function ProtokollSeite({ searchParams }: Props) {
             </option>
           ))}
         </Auswahl>
-        <input className="eingabe" name="q" type="search" defaultValue={p.q ?? ""} placeholder="Suchen (Name, Text) …" style={{ maxWidth: 240 }} aria-label="Suchen" />
+        <input className="eingabe" name="q" type="search" defaultValue={p.q ?? ""} placeholder="Suchen (Name, Text, Fehler-Nr.) …" style={{ maxWidth: 240 }} aria-label="Suchen" />
         {(p.stufe || p.bereich || p.q) && (
           <Link href="/admin/protokoll" className="knopf geist klein">
             Zurücksetzen

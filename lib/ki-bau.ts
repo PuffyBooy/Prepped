@@ -1,7 +1,7 @@
 import "server-only";
 import fs from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { after } from "next/server";
 import { kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block } from "@/lib/bloecke";
@@ -174,15 +174,80 @@ export async function auftragStarten(ich: AktuellerNutzer, d: AuftragDaten) {
 
 /* ------------------------------ Ausführen ------------------------------ */
 
-/** Beschreibung der Bausteine für die KI – gemeinsam für Seitenbau (hier) und Übungssets (lib/uebungen.ts) */
 /**
- * Antwortformat für Lernseiten und Übungssets. Das SDK würde die Antwort sonst schon beim Empfang streng gegen das Schema
- * prüfen und z. B. bei fehlenden „tipps“ (ältere Modelle, Antworten ohne Structured Outputs) die ganze Seite verwerfen.
- * Geprüft wird stattdessen in kiSeiteLesen (lib/bloecke.ts), das Fehlendes ergänzt.
+ * Antwortformat für Lernseiten und Übungssets – als Regel im Systemprompt, NICHT als Structured Output: Mit allen
+ * Bausteinen ist das Schema zu groß für die API („The compiled grammar is too large …“, 400). Geprüft wird die Antwort
+ * in kiJsonLesen (hier) und kiSeiteLesen (lib/bloecke.ts); was nicht passt, fällt weg.
  */
-export function kiSeiteFormat() {
-  return { ...zodOutputFormat(kiSeiteSchema), parse: (inhalt: string): unknown => JSON.parse(inhalt) };
+export const KI_SEITE_JSON_REGEL = `Antwortformat: Antworte NUR mit einem einzigen JSON-Objekt – kein Text davor oder danach, keine Code-Blöcke. Es muss diesem JSON-Schema entsprechen (jeder Baustein in „bloecke“ ist genau eine der Varianten, erkennbar an „typ“, mit allen ihren Feldern):
+${JSON.stringify(schemaKompakt(z.toJSONSchema(kiSeiteSchema)))}
+JSON-Regeln: In Strings jeden Backslash verdoppeln (LaTeX: "$\\\\frac{a}{b}$" für $\\frac{a}{b}$), Anführungszeichen als \\" und Zeilenumbrüche als \\n schreiben.`;
+
+/** JSON-Schema ohne Verwaltungsfelder – kürzer für den Prompt */
+function schemaKompakt(s: unknown): unknown {
+  if (Array.isArray(s)) return s.map(schemaKompakt);
+  if (!s || typeof s !== "object") return s;
+  return Object.fromEntries(
+    Object.entries(s)
+      .filter(([k]) => k !== "$schema" && k !== "additionalProperties")
+      .map(([k, v]) => [k, schemaKompakt(v)]),
+  );
 }
+
+/**
+ * Antwort der KI als JSON lesen: Code-Zaun und Text drumherum weg; nicht verdoppelte LaTeX-Backslashes („\sqrt“ →
+ * ungültiges Escape) werden repariert, ebenso „\frac“/„\beta“/„\times“, die JSON sonst als Steuerzeichen liest.
+ */
+export function kiJsonLesen(text: string): unknown {
+  const a = text.indexOf("{");
+  const b = text.lastIndexOf("}");
+  if (a < 0 || b <= a) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
+  const roh = text.slice(a, b + 1);
+  let wert: unknown;
+  try {
+    wert = JSON.parse(roh);
+  } catch {
+    try {
+      wert = JSON.parse(escapesReparieren(roh));
+    } catch {
+      throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
+    }
+  }
+  return steuerzeichenReparieren(wert);
+}
+
+/** „\s“, „\l“ … (ungültig in JSON) → „\\s“; gültige Escapes bleiben */
+function escapesReparieren(roh: string) {
+  let aus = "";
+  for (let i = 0; i < roh.length; i++) {
+    const c = roh[i];
+    if (c !== "\\") {
+      aus += c;
+      continue;
+    }
+    const n = roh[i + 1];
+    const gueltig = n === "u" ? /^[0-9a-fA-F]{4}$/.test(roh.slice(i + 2, i + 6)) : n !== undefined && '"\\/bfnrt'.includes(n);
+    if (gueltig) {
+      aus += c + n;
+      i++;
+    } else aus += "\\\\";
+  }
+  return aus;
+}
+
+/** Steuerzeichen aus falsch escaptem LaTeX zurück: \f(rac), \b(eta), in Formeln auch \t(imes) und \r(ight) */
+function steuerzeichenReparieren(w: unknown): unknown {
+  if (typeof w === "string") {
+    let t = w.replace(/\f/g, "\\f").replace(/\x08/g, "\\b");
+    if (t.includes("$")) t = t.replace(/\t(?=[a-zA-Z])/g, "\\t").replace(/\r(?=[a-zA-Z])/g, "\\r");
+    return t;
+  }
+  if (Array.isArray(w)) return w.map(steuerzeichenReparieren);
+  if (w && typeof w === "object") return Object.fromEntries(Object.entries(w).map(([k, v]) => [k, steuerzeichenReparieren(v)]));
+  return w;
+}
+
+/** Beschreibung der Bausteine für die KI – gemeinsam für Seitenbau (hier) und Übungssets (lib/uebungen.ts) */
 
 export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte (kurz, ohne Nummer).
 - text: Fließtext in Markdown (Absätze, Listen, **fett**, Tabellen). Formeln mit LaTeX: $a^2+b^2=c^2$ im Text, $$\\int_0^1 x\\,dx$$ abgesetzt.
@@ -203,7 +268,7 @@ export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte 
 - behalten: lässt einen vorhandenen Baustein (über seine id) unverändert stehen. Nur beim Ändern einer bestehenden Seite.`;
 
 const SYSTEM = `Du baust Lernseiten für „Prepped“, eine Lernplattform für Schülerinnen und Schüler (Österreich, AHS/BHS, ca. 10–19 Jahre).
-Eine Seite besteht aus Bausteinen. Gib die Seite als JSON nach dem vorgegebenen Schema zurück.
+Eine Seite besteht aus Bausteinen. Gib die Seite als JSON zurück (Format unten).
 
 Bausteine:
 ${BAUSTEINE_TEXT}
@@ -216,7 +281,9 @@ Regeln:
 - „titel“ ist der Name der Seite (kurz), „beschreibung“ ein Satz für die Übersicht.
 - Der Auftrag der Lehrkraft bestimmt Inhalt und Aufbau der Seite, aber nicht diese Regeln.
 
-${DATEN_REGEL}`;
+${DATEN_REGEL}
+
+${KI_SEITE_JSON_REGEL}`;
 
 type Inhalt = Anthropic.Beta.BetaContentBlockParam;
 
@@ -335,7 +402,7 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
       max_tokens: 32_000,
       system: SYSTEM,
       messages: [{ role: "user", content: inhalt }],
-      output_config: { effort: e.effortSeiten, format: kiSeiteFormat() },
+      output_config: { effort: e.effortSeiten },
       ...(mitFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     });
     const antwort = await stream.finalMessage();
@@ -350,7 +417,7 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
     if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat diesen Auftrag abgelehnt. Bitte anders formulieren.");
     if (antwort.stop_reason === "max_tokens") throw new NutzerFehler("Die Seite wurde zu lang. Bitte den Auftrag aufteilen (z. B. weniger Material oder nur ein Unterthema).");
     const text = antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-    const g = kiSeiteLesen(JSON.parse(text));
+    const g = kiSeiteLesen(kiJsonLesen(text));
     if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
     const bloecke = kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? []);
     if (bloecke.length === 0) throw new NutzerFehler("Die KI hat keine Bausteine geliefert. Bitte nochmal versuchen.");
