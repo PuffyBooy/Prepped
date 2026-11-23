@@ -106,7 +106,10 @@ const BLOECKE = [
     const [fa1, fb1] = zahlen(nRech);
     pruef(mf.texte.includes(`Berechne ${fa1} · ${fb1}`) && mf.texte.includes(`Ergebnis: ${fa1 * fb1}`), 'dieselben Zahlen wie auf dem Bildschirm, Ergebnis am Server berechnet');
     pruef(Number(sql(`select count(*) from tutor_frage where user_id='${A}'`)) === vorFoto + 1, 'zählt als 1 Tutor-Frage');
-    pruef(sql(`select fehlerart||'|'||left(deine,6) from fehlerheft where user_id='${A}' and schluessel='${Q}:rech1:0'`) === 'vorzeichen|📷 P45', 'Fehler aus dem Foto im Fehlerheft (Vorzeichen)');
+    // wird nach der Rückmeldung gespeichert – darauf warten (auf langsamen Rechnern kommt es etwas später)
+    let imHeft = '';
+    for (let i = 0; i < 20 && imHeft !== 'vorzeichen|📷 P45'; i++) { imHeft = sql(`select fehlerart||'|'||left(deine,6) from fehlerheft where user_id='${A}' and schluessel='${Q}:rech1:0'`); if (imHeft !== 'vorzeichen|📷 P45') await s.waitForTimeout(500); }
+    pruef(imHeft === 'vorzeichen|📷 P45', 'Fehler aus dem Foto im Fehlerheft (Vorzeichen)');
 
     console.log('5 Funktion mit Schiebereglern');
     const fu = s.locator('.bk-funktion');

@@ -65,6 +65,8 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
 
   console.log('4 Vorlesen und mündlich üben');
   await sa.goto(B + '/mathematik/lineare-funktionen/lineare-funktionen');
+  // der Knopf erscheint erst, wenn die Seite im Browser fertig ist (Sprachausgabe gibt es nur dort)
+  await sa.getByRole('button', { name: /Vorlesen/ }).waitFor({ timeout: 15000 }).catch(() => {});
   pruef(await sa.getByRole('button', { name: /Vorlesen/ }).count() === 1, 'Knopf „Vorlesen“ auf Lernseiten');
   await sa.getByRole('button', { name: /Vorlesen/ }).click();
   pruef(await sa.getByRole('button', { name: 'Stopp' }).count() === 1, 'Vorlesen startet (Pause/Stopp/Tempo)');
