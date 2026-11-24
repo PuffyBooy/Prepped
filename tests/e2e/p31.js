@@ -17,7 +17,9 @@ const dateienIn = (o) => (fs.existsSync(o) ? fs.readdirSync(o).filter((f) => !f.
 const HTML = Buffer.from('<!doctype html><html><body><script>alert(document.cookie)</script></body></html>');
 const EXE = Buffer.concat([Buffer.from('MZ'), Buffer.alloc(200, 0x90)]);
 const SVG = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>');
-const PNG = fs.readFileSync(D + 'tafelbild.png');
+// ein paar Bytes hinter dem Bildende: sonst wäre es dieselbe Datei wie das Tafelbild der Grunddaten, und die Mediathek
+// würde dessen Datei wiederverwenden (lib/material.ts) – hier geht es aber darum, wie eine neue Datei abgelegt wird
+const PNG = Buffer.concat([fs.readFileSync(D + 'tafelbild.png'), Buffer.from(`p31-${process.pid}-${Date.now()}`)]);
 const PDF = fs.readFileSync(D + 'arbeitsblatt.pdf');
 
 (async () => {
