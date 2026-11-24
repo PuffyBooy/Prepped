@@ -4,7 +4,16 @@ import { useActionState } from "react";
 import Auswahl from "@/components/Auswahl";
 import { materialKonfigSpeichern, type Ergebnis } from "../aktionen";
 
-type Werte = { videoMaxMb: number; dateiMaxMb: number; transkript: boolean; sprache: string; modell: string; preisProStunde: number };
+type Werte = {
+  videoMaxMb: number;
+  dateiMaxMb: number;
+  transkript: boolean;
+  sprache: string;
+  modell: string;
+  preisProStunde: number;
+  verkleinernVideo: string;
+  verkleinernBilder: boolean;
+};
 type Wahl = { id: string; name: string };
 
 /** Video-Grenze und automatische Transkription (ElevenLabs Speech-to-Text) */
@@ -42,6 +51,28 @@ export default function MaterialKonfigFormular({
           </span>
         </div>
       </div>
+
+      <h2 style={{ marginTop: 8 }} id="verkleinern">Verkleinern</h2>
+      <p className="leise klein" style={{ margin: 0 }}>
+        Spart Platz auf dem Server: Videos werden nach dem Hochladen im Hintergrund als MP4 neu gespeichert (spielt überall, startet sofort), Fotos
+        verkleinert und richtig gedreht – dabei fallen Standort- und Kamera-Daten weg. Ersetzt wird nur, wenn es mindestens 10 % kleiner ist. Für
+        Tafelbilder, Mitschriften und Erklärvideos reicht das locker.
+      </p>
+      <div className="formular-raster">
+        <div className="feld">
+          <label htmlFor="m-vk-video">Videos</label>
+          <Auswahl className="eingabe" id="m-vk-video" name="verkleinernVideo" defaultValue={werte.verkleinernVideo}>
+            <option value="720">auf 720p verkleinern (empfohlen)</option>
+            <option value="1080">auf 1080p verkleinern</option>
+            <option value="aus">nicht verkleinern</option>
+          </Auswahl>
+          <span className="hilfe">720p braucht meist nur ein Fünftel bis ein Drittel des Platzes eines Handy-Videos.</span>
+        </div>
+      </div>
+      <label className="haken">
+        <input type="checkbox" name="verkleinernBilder" value="ja" defaultChecked={werte.verkleinernBilder} /> Fotos verkleinern (längste Seite höchstens 2400
+        Pixel – Handschrift bleibt gut lesbar)
+      </label>
 
       <h2 style={{ marginTop: 8 }}>Transkription</h2>
       <p className="leise klein" style={{ margin: 0 }}>

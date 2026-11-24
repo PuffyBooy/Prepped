@@ -283,6 +283,22 @@ export const HILFE: HilfeArtikel[] = [
     stichworte: "video mp4 transkript transkription untertitel zeitmarke video-stelle youtube elevenlabs",
   },
   {
+    id: "mediathek",
+    gruppe: "lehrkraft",
+    titel: "Mediathek: alles Material an einem Ort",
+    kurz: "Alle Unterlagen, Videos und Links suchen und filtern, in weitere Themen übernehmen und sehen, was wie viel Platz braucht.",
+    schritte: [
+      "Unter „Mediathek“ steht alles, was du hochgeladen hast – mit Suche, Filter nach Art und Fach und „Größte zuerst“.",
+      "Mit ⧉ übernimmst du Material in ein weiteres Thema. Die Datei wird dabei nicht kopiert, sie braucht keinen zusätzlichen Platz.",
+      "Videos und Fotos werden nach dem Hochladen im Hintergrund verkleinert („🗜 von … auf … verkleinert“): Videos als MP4 in 720p, Fotos richtig gedreht und ohne Standort-Daten.",
+      "Lädst du eine Datei hoch, die schon da ist, wird sie wiederverwendet – samt fertigem Transkript.",
+      "„Doppelte Dateien“ zeigt gleiche Dateien, die noch mehrfach gespeichert sind. „Zusammenlegen“ macht Platz frei; Titel, Themen und Seiten bleiben.",
+      "Gelöscht wird eine Datei erst, wenn kein Eintrag sie mehr nutzt.",
+    ],
+    link: { href: "/unterricht/material", text: "Zur Mediathek" },
+    stichworte: "mediathek bibliothek material platz speicher verkleinern komprimieren doppelt duplikat suchen übernehmen",
+  },
+  {
     id: "mitschrift-unterricht",
     gruppe: "lehrkraft",
     titel: "Mitschrift aus dem Unterricht als Hauptquelle",

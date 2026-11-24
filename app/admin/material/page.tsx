@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import MaterialKonfigFormular from "./MaterialKonfigFormular";
+import AllesVerkleinern from "./AllesVerkleinern";
+import { groesse } from "@/lib/system";
+import { verkleinernErsparnis } from "@/lib/verkleinern";
 import { DATEI_MB, materialEinstellungenLesen, nginxGrenzeMb, STT_MODELLE, STT_SPRACHEN, VIDEO_MB } from "@/lib/material-einstellungen";
 import { stimmEinstellungenLesen } from "@/lib/stimme";
 import { transkriptKostenMonat } from "@/lib/transkript";
@@ -25,7 +28,7 @@ async function nginxStand(noetig: number) {
 /** Admin → Einstellungen → Material & Videos */
 export default async function MaterialSeite() {
   await adminPflicht();
-  const [e, stimme, kosten] = await Promise.all([materialEinstellungenLesen(), stimmEinstellungenLesen(), transkriptKostenMonat()]);
+  const [e, stimme, kosten, ersparnis] = await Promise.all([materialEinstellungenLesen(), stimmEinstellungenLesen(), transkriptKostenMonat(), verkleinernErsparnis()]);
   const noetig = nginxGrenzeMb(e.videoMaxMb, e.dateiMaxMb);
   const nginx = await nginxStand(noetig);
   const befehl = `cd ~/SacreLernen && sudo bash scripts/nginx-upload-groesse.sh ${noetig}`;
@@ -39,6 +42,19 @@ export default async function MaterialSeite() {
           modelle={STT_MODELLE.map((m) => ({ ...m }))}
           elevenKey={stimme.keyVorhanden}
         />
+      </section>
+
+      <section className="panel stapel" id="mediathek" aria-label="Mediathek">
+        <h2>Mediathek</h2>
+        <p style={{ margin: 0 }}>
+          Verkleinern hat bisher <b>{groesse(ersparnis.gespart)}</b> gespart ({ersparnis.dateien} {ersparnis.dateien === 1 ? "Datei" : "Dateien"}).{" "}
+          <Link href="/unterricht/material">Zur Mediathek →</Link>
+        </p>
+        <p className="leise klein" style={{ margin: 0 }}>
+          Neue Uploads werden von selbst verkleinert. Ältere Dateien (von vor dem Update, oder nach einem Fehler) kannst du hier nachträglich verkleinern
+          lassen – eine nach der anderen, mit wenig Rechenzeit.
+        </p>
+        <AllesVerkleinern />
       </section>
 
       <section className="panel stapel" id="nginx" aria-label="Webserver">

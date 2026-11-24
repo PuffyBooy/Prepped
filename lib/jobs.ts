@@ -17,7 +17,7 @@ import { alsNutzer, alsSystem } from "@/lib/db/rls";
  * Die Arbeit selbst steht in lib/job-arbeit.ts.
  */
 
-export type JobArt = "ki_seite" | "stoff_bau" | "mitschrift_text" | "gleich_dazu" | "transkript" | "pdf_auszug" | "podcast" | "bedeutung";
+export type JobArt = "ki_seite" | "stoff_bau" | "mitschrift_text" | "gleich_dazu" | "transkript" | "pdf_auszug" | "podcast" | "bedeutung" | "verkleinern";
 
 export const JOB_ARTEN: Record<JobArt, { name: string; gleichzeitig: number; prioritaet: number; maxVersuche: number }> = {
   ki_seite: { name: "KI-Seitenbau", gleichzeitig: 2, prioritaet: 1, maxVersuche: 3 },
@@ -28,6 +28,7 @@ export const JOB_ARTEN: Record<JobArt, { name: string; gleichzeitig: number; pri
   pdf_auszug: { name: "PDF aufbereiten", gleichzeitig: 1, prioritaet: 4, maxVersuche: 3 },
   podcast: { name: "Podcast", gleichzeitig: 1, prioritaet: 5, maxVersuche: 3 },
   bedeutung: { name: "Suche nach Bedeutung (Index)", gleichzeitig: 1, prioritaet: 6, maxVersuche: 2 },
+  verkleinern: { name: "Videos und Fotos verkleinern", gleichzeitig: 1, prioritaet: 7, maxVersuche: 2 },
 };
 
 /** höchstens so viele Jobs gleichzeitig (der Server hat oft nur 1–2 GB RAM) */
@@ -49,11 +50,20 @@ export function istJobArt(x: string): x is JobArt {
  * Arbeit einreihen. Mit `schluessel` wird dieselbe Arbeit nicht doppelt eingereiht, solange sie wartet oder läuft
  * (dann kommt die vorhandene id zurück). Startet sofort, wenn Platz ist.
  */
-export async function jobEinreihen(art: JobArt, daten: Record<string, unknown>, opt: { schluessel?: string; userId?: string | null } = {}) {
+export async function jobEinreihen(art: JobArt, daten: Record<string, unknown>, opt: { schluessel?: string; userId?: string | null; spaeterMs?: number } = {}) {
   const a = JOB_ARTEN[art];
   const [neu] = await db
     .insert(job)
-    .values({ art, daten, schluessel: opt.schluessel ?? null, prioritaet: a.prioritaet, maxVersuche: a.maxVersuche, userId: opt.userId ?? null })
+    .values({
+      art,
+      daten,
+      schluessel: opt.schluessel ?? null,
+      prioritaet: a.prioritaet,
+      maxVersuche: a.maxVersuche,
+      userId: opt.userId ?? null,
+      // erst später anfangen (z. B. Verkleinern: nicht gleichzeitig mit dem Transkript um die Rechenzeit streiten)
+      ...(opt.spaeterMs ? { faelligAm: new Date(Date.now() + opt.spaeterMs) } : {}),
+    })
     .onConflictDoNothing()
     .returning({ id: job.id });
   let id = neu?.id;

@@ -944,9 +944,25 @@ export const material = pgTable(
     auszugAm: zeit("auszug_am"),
     /** Seitenzahl eines PDFs */
     seiten: integer("seiten"),
+    /**
+     * Fingerabdruck (SHA-256) der Datei, wie sie hochgeladen wurde – bleibt auch nach dem Verkleinern gleich.
+     * Gleicher Fingerabdruck = gleiche Datei: wird beim Hochladen wiederverwendet bzw. in der Mediathek zusammengelegt.
+     * Mehrere Einträge können sich so eine Datei („datei“) teilen; gelöscht wird sie erst mit dem letzten.
+     */
+    sha256: text("sha256"),
+    /** Verkleinern (lib/verkleinern.ts): "" | wartet | laeuft | fertig | unnoetig | fehler */
+    verkleinernStatus: text("verkleinern_status").notNull().default(""),
+    /** Größe vor dem Verkleinern (Bytes) – für „von … auf … verkleinert“ und die Ersparnis */
+    verkleinernVorher: bigint("verkleinern_vorher", { mode: "number" }),
+    verkleinernFehler: text("verkleinern_fehler"),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
-  (t) => [index("material_besitzer_idx").on(t.besitzerId, t.erstelltAm), index("material_thema_idx").on(t.themaId)],
+  (t) => [
+    index("material_besitzer_idx").on(t.besitzerId, t.erstelltAm),
+    index("material_thema_idx").on(t.themaId),
+    index("material_sha256_idx").on(t.sha256),
+    index("material_datei_idx").on(t.datei),
+  ],
 );
 
 /** Jede KI-Anfrage beim Seitenbau mit ihren Kosten (für das Monatsbudget pro Lehrkraft) */

@@ -39,7 +39,7 @@ export default async function StoffUebersicht() {
       <nav className="sprung-nav" aria-label="Bereiche">
         <a href="#themen">Meine Themen</a>
         <a href="#neu">Neues Thema</a>
-        <Link href="/unterricht/material">Material-Bibliothek</Link>
+        <Link href="/unterricht/material">Mediathek</Link>
         <Link href="/unterricht/einreichungen">Einreichungen von Schülern</Link>
       </nav>
 

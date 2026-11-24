@@ -1,0 +1,229 @@
+import "server-only";
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { promisify } from "node:util";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { material } from "@/lib/db/schema";
+import { jobEinreihen } from "@/lib/jobs";
+import { MATERIAL_ORDNER, MATERIAL_TYPEN, materialPfad } from "@/lib/material";
+import { materialEinstellungenLesen } from "@/lib/material-einstellungen";
+import { endung } from "@/lib/mitschriften";
+
+/**
+ * Videos und Fotos nach dem Hochladen verkleinern, damit die Festplatte des Servers reicht:
+ *   - Videos: auf 720p (oder 1080p) als MP4 (H.264/AAC, startet sofort im Browser) – nur, wenn sie größer, zu hoch
+ *     aufgelöst oder in einem anderen Format sind. Gedrehte Handy-Videos kommen richtig herum heraus.
+ *   - Fotos (JPG, PNG, WebP): längste Seite höchstens 2400 Pixel, richtig gedreht, ohne Standort- und Kamera-Daten.
+ * Das Ergebnis ersetzt die Datei nur, wenn es mindestens 10 % kleiner ist. Mehrere Einträge können sich eine Datei teilen
+ * (lib/material.ts) – darum läuft alles pro Datei, und alle Einträge bekommen das Ergebnis.
+ * Läuft als Job (lib/jobs.ts) mit niedriger Priorität, eins nach dem anderen und mit wenig Rechenzeit (nice, 2 Threads).
+ */
+
+const ausfuehren = promisify(execFile);
+const BILD_MAX = 2400;
+/** höchstens so viel Bitrate (bit/s) – darüber wird neu kodiert, auch wenn die Auflösung schon passt */
+const MAX_BITRATE = { "720": 3_000_000, "1080": 6_000_000 } as const;
+const BILDER = new Set(["jpg", "jpeg", "png", "webp"]);
+/** nach dem Hochladen erst so lange warten (Transkript und Aufbereitung für die KI zuerst) */
+const SPAETER_MS = 10 * 60_000;
+
+export function kannVerkleinertWerden(datei: string) {
+  const e = endung(datei);
+  return MATERIAL_TYPEN[e]?.art === "video" || BILDER.has(e);
+}
+
+/** Für eine Datei einreihen (einmal pro Datei, auch wenn mehrere Einträge sie nutzen) */
+export async function verkleinernEinreihen(datei: string, opt: { sofort?: boolean } = {}) {
+  if (!datei || !kannVerkleinertWerden(datei)) return false;
+  const e = await materialEinstellungenLesen();
+  const video = MATERIAL_TYPEN[endung(datei)]?.art === "video";
+  if (video ? e.verkleinernVideo === "aus" : !e.verkleinernBilder) return false;
+  await db.update(material).set({ verkleinernStatus: "wartet", verkleinernFehler: null }).where(eq(material.datei, datei));
+  await jobEinreihen("verkleinern", { datei }, { schluessel: `verkleinern:${datei}`, spaeterMs: opt.sofort ? 0 : SPAETER_MS });
+  return true;
+}
+
+/** Admin: alles, was noch nicht verkleinert wurde (oder mit Fehler), jetzt einreihen. Gibt die Zahl der Dateien zurück. */
+export async function allesVerkleinern() {
+  const offen = await db
+    .selectDistinct({ datei: material.datei })
+    .from(material)
+    .where(and(ne(material.datei, ""), inArray(material.verkleinernStatus, ["", "fehler"])));
+  let n = 0;
+  for (const { datei } of offen) if (await verkleinernEinreihen(datei, { sofort: true })) n++;
+  return n;
+}
+
+type Probe = { breite: number; hoehe: number; codec: string; bitrate: number; ton: boolean; drehung: number };
+
+async function videoPruefen(pfad: string): Promise<Probe | null> {
+  try {
+    const { stdout } = await ausfuehren("ffprobe", ["-v", "error", "-print_format", "json", "-show_streams", "-show_format", pfad], { timeout: 60_000, maxBuffer: 4 * 1024 * 1024 });
+    const j = JSON.parse(stdout) as {
+      streams?: { codec_type?: string; codec_name?: string; width?: number; height?: number; tags?: { rotate?: string }; side_data_list?: { rotation?: number }[] }[];
+      format?: { bit_rate?: string };
+    };
+    const v = j.streams?.find((s) => s.codec_type === "video");
+    if (!v?.width || !v.height) return null;
+    const drehung = Math.abs(Number(v.tags?.rotate ?? v.side_data_list?.find((d) => typeof d.rotation === "number")?.rotation ?? 0)) % 180;
+    return {
+      breite: v.width,
+      hoehe: v.height,
+      codec: v.codec_name ?? "",
+      bitrate: Number(j.format?.bit_rate) || 0,
+      ton: Boolean(j.streams?.some((s) => s.codec_type === "audio")),
+      drehung,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Freier Platz im Material-Ordner (Bytes) */
+async function frei() {
+  const s = await fs.statfs(MATERIAL_ORDNER);
+  return s.bavail * s.bsize;
+}
+
+async function videoVerkleinern(quelle: string, ziel: string, stufe: "720" | "1080", p: Probe) {
+  const t = Number(stufe);
+  // die kürzere Seite auf höchstens t Pixel (Hochformat wie Querformat); -2 = passend und gerade
+  const quer = p.drehung === 90 ? p.hoehe >= p.breite : p.breite >= p.hoehe;
+  const skala = quer ? `scale=-2:'min(${t},ih)'` : `scale='min(${t},iw)':-2`;
+  const rate = MAX_BITRATE[stufe];
+  await ausfuehren(
+    "nice",
+    [
+      "-n", "15",
+      "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+      "-i", quelle,
+      "-map", "0:v:0", ...(p.ton ? ["-map", "0:a:0"] : []),
+      "-vf", skala,
+      "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-maxrate", String(rate), "-bufsize", String(rate * 2), "-pix_fmt", "yuv420p",
+      ...(p.ton ? ["-c:a", "aac", "-b:a", "128k", "-ac", "2"] : []),
+      "-movflags", "+faststart", "-threads", "2",
+      "-f", "mp4", ziel,
+    ],
+    { timeout: 4 * 3600_000, maxBuffer: 4 * 1024 * 1024 },
+  );
+}
+
+async function bildVerkleinern(quelle: string, ziel: string, ext: string) {
+  const sharp = (await import("sharp")).default;
+  const bild = sharp(quelle, { failOn: "none" });
+  const meta = await bild.metadata();
+  // animierte Bilder (mehrere Seiten) nicht anfassen
+  if ((meta.pages ?? 1) > 1) return false;
+  // .rotate() ohne Angabe: nach den EXIF-Daten richtig drehen; Metadaten (Standort, Kamera) fallen weg
+  let b = bild.rotate().resize({ width: BILD_MAX, height: BILD_MAX, fit: "inside", withoutEnlargement: true });
+  if (ext === "png") b = b.png({ compressionLevel: 9, effort: 7 });
+  else if (ext === "webp") b = b.webp({ quality: 80 });
+  else b = b.jpeg({ quality: 82, mozjpeg: true });
+  await b.toFile(ziel);
+  return true;
+}
+
+/** Den Stand für alle Einträge dieser Datei setzen */
+async function stand(datei: string, d: Partial<typeof material.$inferInsert>) {
+  await db.update(material).set(d).where(eq(material.datei, datei));
+}
+
+/**
+ * Eine Datei verkleinern (Job). Fehler werden beim Eintrag vermerkt (kein Wiederholen: ffmpeg scheitert bei derselben
+ * Datei wieder genauso).
+ */
+export async function verkleinern(datei: string) {
+  const [m] = await db.select().from(material).where(eq(material.datei, datei)).limit(1);
+  if (!m) return;
+  const quelle = materialPfad(m);
+  const vorher = (await fs.stat(quelle).catch(() => null))?.size;
+  if (!vorher) return stand(datei, { verkleinernStatus: "fehler", verkleinernFehler: "Die Datei fehlt." });
+  const ext = endung(datei);
+  const e = await materialEinstellungenLesen();
+  const video = MATERIAL_TYPEN[ext]?.art === "video";
+  await stand(datei, { verkleinernStatus: "laeuft", verkleinernFehler: null });
+
+  const neuExt = video ? "mp4" : ext;
+  const tmp = path.join(/*turbopackIgnore: true*/ MATERIAL_ORDNER, `.verkleinern-${randomUUID()}.${neuExt}`);
+  try {
+    if (await frei() < vorher + 512 * 1024 * 1024) throw new Error("Zu wenig Platz auf der Festplatte zum Verkleinern.");
+    if (video) {
+      if (e.verkleinernVideo === "aus") return stand(datei, { verkleinernStatus: "" });
+      const p = await videoPruefen(quelle);
+      if (!p) throw new Error("Das Video ließ sich nicht lesen.");
+      const kurz = Math.min(p.breite, p.hoehe);
+      const noetig = kurz > Number(e.verkleinernVideo) * 1.05 || p.codec !== "h264" || (ext !== "mp4" && ext !== "m4v") || p.bitrate > MAX_BITRATE[e.verkleinernVideo] * 1.3;
+      if (!noetig) return stand(datei, { verkleinernStatus: "unnoetig" });
+      await videoVerkleinern(quelle, tmp, e.verkleinernVideo, p);
+    } else {
+      if (!e.verkleinernBilder) return stand(datei, { verkleinernStatus: "" });
+      if (!(await bildVerkleinern(quelle, tmp, ext))) return stand(datei, { verkleinernStatus: "unnoetig" });
+    }
+    const nachher = (await fs.stat(tmp)).size;
+    // ein anderes Format (z. B. .mov → .mp4) nehmen wir auch bei gleicher Größe – das spielt dann überall
+    const formatWechsel = neuExt !== ext;
+    if (!nachher || (nachher > vorher * 0.9 && !formatWechsel)) {
+      await fs.rm(tmp, { force: true });
+      return stand(datei, { verkleinernStatus: "unnoetig" });
+    }
+    // Datei ersetzen: gleicher Name → atomar umbenennen (wer gerade liest, liest die alte zu Ende);
+    // neue Endung → neue Datei, Einträge umstellen, alte löschen
+    const neuDatei = formatWechsel ? `${randomUUID()}.${neuExt}` : datei;
+    const ziel = materialPfad({ datei: neuDatei });
+    await fs.rename(tmp, ziel);
+    const original = m.verkleinernVorher ?? vorher;
+    const geaendert = await db
+      .update(material)
+      .set({
+        datei: neuDatei,
+        groesse: nachher,
+        verkleinernStatus: "fertig",
+        verkleinernVorher: original,
+        verkleinernFehler: null,
+        ...(formatWechsel
+          ? { typ: MATERIAL_TYPEN[neuExt].typ, dateiname: sql`regexp_replace(${material.dateiname}, '\\.[^.]+$', '') || ${"." + neuExt}` }
+          : {}),
+      })
+      .where(eq(material.datei, datei))
+      .returning({ id: material.id });
+    if (formatWechsel) {
+      // inzwischen gelöscht? Dann auch die neue Datei weg; sonst die alte
+      if (!geaendert.length) await fs.rm(ziel, { force: true });
+      else await fs.rm(quelle, { force: true });
+    }
+  } catch (err) {
+    await fs.rm(tmp, { force: true });
+    const roh = err as { code?: string; stderr?: string; message?: string };
+    const text =
+      roh?.code === "ENOENT"
+        ? "ffmpeg fehlt auf dem Server – bitte Prepped neu bauen (scripts/deploy.sh)."
+        : String(roh?.stderr || roh?.message || err).trim().split("\n").slice(-2).join(" ").slice(0, 300);
+    await stand(datei, { verkleinernStatus: "fehler", verkleinernFehler: text || "Verkleinern fehlgeschlagen." });
+  }
+}
+
+/** Ein Job wurde aufgegeben (abgestürzt, abgebrochen): nicht ewig „läuft“ anzeigen */
+export async function verkleinernAufgegeben(datei: string, text: string) {
+  await db
+    .update(material)
+    .set({ verkleinernStatus: "fehler", verkleinernFehler: text })
+    .where(and(eq(material.datei, datei), inArray(material.verkleinernStatus, ["wartet", "laeuft"])));
+}
+
+/** Für die Mediathek: wie viel das Verkleinern schon gespart hat (pro Datei gezählt, nicht pro Eintrag) */
+export async function verkleinernErsparnis(besitzerId?: string) {
+  const [z] = await db
+    .select({ gespart: sql<number>`coalesce(sum(v - g), 0)::bigint`, n: sql<number>`count(*)::int` })
+    .from(
+      db
+        .selectDistinct({ d: material.datei, v: sql<number>`${material.verkleinernVorher}`.as("v"), g: sql<number>`${material.groesse}`.as("g") })
+        .from(material)
+        .where(and(eq(material.verkleinernStatus, "fertig"), besitzerId ? eq(material.besitzerId, besitzerId) : undefined, sql`${material.verkleinernVorher} is not null`))
+        .as("x"),
+    );
+  return { gespart: Number(z?.gespart ?? 0), dateien: z?.n ?? 0 };
+}
+

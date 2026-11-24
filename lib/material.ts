@@ -1,11 +1,11 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
-import { createWriteStream } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { createReadStream, createWriteStream } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { material, user } from "@/lib/db/schema";
 import { bereichLesen } from "@/lib/inhalte";
@@ -100,9 +100,12 @@ export async function materialHochladen(
   await fs.mkdir(MATERIAL_ORDNER, { recursive: true });
   const ziel = path.join(/*turbopackIgnore: true*/ MATERIAL_ORDNER, intern);
   let groesse = 0;
+  // Fingerabdruck gleich beim Empfangen mitrechnen (gleiche Datei schon da? → wiederverwenden)
+  const hash = createHash("sha256");
   const zaehler = new Transform({
     transform(stueck: Buffer, _enc, weiter) {
       groesse += stueck.length;
+      hash.update(stueck);
       if (groesse > max) weiter(new UploadFehler(413, zuGross));
       else weiter(null, stueck);
     },
@@ -123,8 +126,17 @@ export async function materialHochladen(
     await fs.rm(ziel, { force: true });
     throw new UploadFehler(415, FALSCHER_INHALT);
   }
-  const text = info.ki === "text" ? await textAuslesen(ziel, ext).catch(() => null) : null;
+  const sha256 = hash.digest("hex");
   const name = sichererName(d.dateiname);
+  const titel = d.titel.trim().slice(0, 200) || name.replace(/\.[^.]+$/, "");
+  // Gleiche Datei schon vorhanden (z. B. dasselbe Video in zwei Themen)? Dann nur einen Eintrag dazu, keine zweite Kopie –
+  // samt dem, was daraus schon gemacht wurde (verkleinert, Transkript, Text, Aufbereitung für die KI).
+  const gleich = await gleicheDatei(sha256);
+  if (gleich) {
+    await fs.rm(ziel, { force: true });
+    return eintragAufDatei(gleich, { besitzerId: ich.id, themaId: d.themaId, titel, dateiname: name });
+  }
+  const text = info.ki === "text" ? await textAuslesen(ziel, ext).catch(() => null) : null;
   try {
     const [neu] = await db
       .insert(material)
@@ -132,12 +144,13 @@ export async function materialHochladen(
         besitzerId: ich.id,
         themaId: d.themaId,
         art: info.art,
-        titel: d.titel.trim().slice(0, 200) || name.replace(/\.[^.]+$/, ""),
+        titel,
         dateiname: name,
         datei: intern,
         typ: info.typ,
         groesse,
         text,
+        sha256,
         urheberrechtBestaetigt: true,
       })
       .returning({ id: material.id });
@@ -148,6 +161,183 @@ export async function materialHochladen(
   }
 }
 
+/** Fingerabdruck einer Datei (gestreamt, auch für große Videos) */
+export async function dateiFingerabdruck(pfad: string) {
+  const h = createHash("sha256");
+  await pipeline(createReadStream(pfad), h);
+  return h.digest("hex");
+}
+
+/** Ein Eintrag mit diesem Fingerabdruck, dessen Datei noch da ist */
+async function gleicheDatei(sha256: string) {
+  const kandidaten = await db.select().from(material).where(and(eq(material.sha256, sha256), ne(material.datei, ""))).orderBy(material.id).limit(5);
+  for (const k of kandidaten) if (await fs.stat(materialPfad(k)).catch(() => null)) return k;
+  return null;
+}
+
+/** Name passend zur gemeinsamen Datei: wurde sie verkleinert und hat jetzt eine andere Endung (.mov → .mp4), diese nehmen */
+function nameZurDatei(dateiname: string, datei: string) {
+  const e = endung(datei);
+  return endung(dateiname) === e ? dateiname : `${dateiname.replace(/\.[^.]+$/, "")}.${e}`;
+}
+
+/**
+ * Neuer Eintrag, der sich die Datei mit einem vorhandenen teilt (Fingerabdruck gleich) – mit allem, was daraus schon
+ * entstanden ist. Ein Transkript oder eine Aufbereitung, die noch läuft, wird nicht übernommen (der neue Eintrag
+ * startet sie bei Bedarf selbst).
+ */
+async function eintragAufDatei(q: MaterialZeile, d: { besitzerId: string; themaId: string | null; titel: string; dateiname: string; herkunftMitschriftId?: number | null }) {
+  const tr = q.transkriptStatus === "fertig";
+  const az = q.auszugStatus === "fertig";
+  const vk = q.verkleinernStatus === "fertig" || q.verkleinernStatus === "unnoetig";
+  const [neu] = await db
+    .insert(material)
+    .values({
+      besitzerId: d.besitzerId,
+      themaId: d.themaId,
+      art: q.art,
+      titel: d.titel.slice(0, 200),
+      dateiname: nameZurDatei(d.dateiname, q.datei),
+      datei: q.datei,
+      typ: q.typ,
+      groesse: q.groesse,
+      text: q.text,
+      sha256: q.sha256,
+      urheberrechtBestaetigt: true,
+      herkunftMitschriftId: d.herkunftMitschriftId ?? null,
+      dauerSek: q.dauerSek,
+      seiten: q.seiten,
+      ...(tr ? { transkript: q.transkript, transkriptStatus: "fertig", transkriptQuelle: q.transkriptQuelle, transkriptAm: q.transkriptAm } : {}),
+      ...(az ? { auszug: q.auszug, auszugStatus: "fertig", auszugAm: q.auszugAm } : {}),
+      ...(vk ? { verkleinernStatus: q.verkleinernStatus, verkleinernVorher: q.verkleinernVorher } : {}),
+    })
+    .returning({ id: material.id });
+  return neu.id;
+}
+
+/** Wie viele Einträge nutzen diese Datei? */
+async function nutzerDerDatei(datei: string) {
+  const [z] = await db.select({ n: sql<number>`count(*)::int` }).from(material).where(eq(material.datei, datei));
+  return z?.n ?? 0;
+}
+
+/** Datei löschen, wenn kein Eintrag sie mehr nutzt */
+export async function dateiLoeschenWennFrei(datei: string) {
+  if (!datei || (await nutzerDerDatei(datei)) > 0) return false;
+  await fs.rm(materialPfad({ datei }), { force: true });
+  return true;
+}
+
+/**
+ * Material in ein weiteres Thema übernehmen: ein neuer Eintrag (eigener Titel, eigenes Thema), der sich die Datei teilt –
+ * braucht keinen zusätzlichen Platz. Links werden einfach kopiert.
+ */
+export async function materialUebernehmen(ich: AktuellerNutzer, q: MaterialZeile, themaId: string) {
+  if (q.art === "link") {
+    const [neu] = await db
+      .insert(material)
+      .values({ besitzerId: ich.id, themaId, art: "link", titel: q.titel, url: q.url, urheberrechtBestaetigt: true, transkript: q.transkript, transkriptStatus: q.transkriptStatus === "fertig" ? "fertig" : "", transkriptQuelle: q.transkriptQuelle, transkriptAm: q.transkriptAm, dauerSek: q.dauerSek })
+      .returning({ id: material.id });
+    return neu.id;
+  }
+  const id = await eintragAufDatei(q, { besitzerId: ich.id, themaId, titel: q.titel, dateiname: q.dateiname, herkunftMitschriftId: q.herkunftMitschriftId });
+  // Mitschrift-Markierung gehört zum Inhalt, nicht zum Thema
+  if (q.mitschrift) await db.update(material).set({ mitschrift: true, mitschriftDatum: q.mitschriftDatum }).where(eq(material.id, id));
+  return id;
+}
+
+/* ------------------------------ Doppelte Dateien ------------------------------ */
+
+/** Einschränkung auf das, was diese Person verwalten darf (Admin: alles) */
+const verwaltbar = (ich: AktuellerNutzer) => (ich.rolle === "admin" ? undefined : eq(material.besitzerId, ich.id));
+
+/**
+ * Gruppen gleicher Dateien (gleicher Fingerabdruck), die noch als getrennte Dateien gespeichert sind.
+ * „sparen“ = was das Zusammenlegen frei macht (alle Kopien außer der kleinsten).
+ */
+export async function doppelteDateien(ich: AktuellerNutzer) {
+  const zeilen = await db
+    .select({ id: material.id, titel: material.titel, datei: material.datei, groesse: material.groesse, sha256: material.sha256, themaId: material.themaId })
+    .from(material)
+    .where(and(isNotNull(material.sha256), ne(material.datei, ""), verwaltbar(ich)))
+    .orderBy(material.id);
+  const gruppen = new Map<string, typeof zeilen>();
+  for (const z of zeilen) gruppen.set(z.sha256!, [...(gruppen.get(z.sha256!) ?? []), z]);
+  return [...gruppen.entries()]
+    .map(([sha256, eintraege]) => {
+      const dateien = new Map(eintraege.map((e) => [e.datei, e.groesse]));
+      const groessen = [...dateien.values()].sort((a, b) => a - b);
+      return { sha256, eintraege, dateien: dateien.size, sparen: groessen.slice(1).reduce((a, b) => a + b, 0) };
+    })
+    .filter((g) => g.dateien > 1)
+    .sort((a, b) => b.sparen - a.sparen);
+}
+
+/**
+ * Gleiche Dateien zusammenlegen: alle Einträge zeigen danach auf eine Datei (die kleinste, z. B. die schon verkleinerte),
+ * die anderen Dateien werden gelöscht, sobald sie niemand mehr nutzt. Titel, Themen und Seiten bleiben, wie sie sind.
+ * Gibt die frei gewordenen Bytes zurück.
+ */
+export async function doppelteZusammenlegen(ich: AktuellerNutzer, sha256: string) {
+  const eintraege = await db
+    .select()
+    .from(material)
+    .where(and(eq(material.sha256, sha256), ne(material.datei, ""), verwaltbar(ich)));
+  const vorhanden = [];
+  for (const e of eintraege) {
+    const info = await fs.stat(materialPfad(e)).catch(() => null);
+    if (info) vorhanden.push({ e, groesse: info.size });
+  }
+  if (vorhanden.length < 2) return 0;
+  vorhanden.sort((a, b) => a.groesse - b.groesse || a.e.id - b.e.id);
+  const behalten = vorhanden[0].e;
+  const alte = [...new Set(eintraege.map((e) => e.datei))].filter((d) => d !== behalten.datei);
+  const vk = behalten.verkleinernStatus === "fertig" || behalten.verkleinernStatus === "unnoetig";
+  for (const e of eintraege) {
+    if (e.datei === behalten.datei) continue;
+    await db
+      .update(material)
+      .set({
+        datei: behalten.datei,
+        dateiname: nameZurDatei(e.dateiname, behalten.datei),
+        typ: behalten.typ,
+        groesse: behalten.groesse,
+        ...(vk ? { verkleinernStatus: behalten.verkleinernStatus, verkleinernVorher: behalten.verkleinernVorher ?? e.verkleinernVorher } : {}),
+      })
+      .where(eq(material.id, e.id));
+  }
+  let frei = 0;
+  for (const d of alte) {
+    const g = vorhanden.find((v) => v.e.datei === d)?.groesse ?? 0;
+    if (await dateiLoeschenWennFrei(d)) frei += g;
+  }
+  return frei;
+}
+
+/** Fingerabdrücke für ältere Einträge nachrechnen (stündlich, höchstens ein paar GB pro Lauf) */
+export async function fingerabdrueckeNachrechnen(maxBytes = 5 * 1024 ** 3) {
+  const offen = await db
+    .selectDistinct({ datei: material.datei })
+    .from(material)
+    .where(and(isNull(material.sha256), ne(material.datei, "")))
+    .limit(500);
+  let gelesen = 0;
+  let n = 0;
+  for (const { datei } of offen) {
+    if (gelesen >= maxBytes) break;
+    const pfad = materialPfad({ datei });
+    const info = await fs.stat(pfad).catch(() => null);
+    if (!info) continue;
+    // Verkleinerte Dateien: der Fingerabdruck des Originals ist nicht mehr zu bekommen – dann der jetzigen Datei
+    const sha256 = await dateiFingerabdruck(pfad).catch(() => null);
+    if (!sha256) continue;
+    gelesen += info.size;
+    await db.update(material).set({ sha256 }).where(and(eq(material.datei, datei), isNull(material.sha256)));
+    n++;
+  }
+  return n;
+}
+
 /** Eine vorhandene Datei (z. B. eine Schüler-Einreichung) als Material übernehmen (Kopie). */
 export async function materialAusDatei(ich: AktuellerNutzer, quelle: string, d: { dateiname: string; titel: string; themaId: string | null; herkunftMitschriftId?: number }) {
   const ext = endung(d.dateiname);
@@ -155,6 +345,9 @@ export async function materialAusDatei(ich: AktuellerNutzer, quelle: string, d: 
   const intern = `${randomUUID()}.${ext || "bin"}`;
   await fs.mkdir(MATERIAL_ORDNER, { recursive: true });
   const ziel = path.join(/*turbopackIgnore: true*/ MATERIAL_ORDNER, intern);
+  const sha256 = await dateiFingerabdruck(quelle);
+  const gleich = await gleicheDatei(sha256);
+  if (gleich) return eintragAufDatei(gleich, { besitzerId: ich.id, themaId: d.themaId, titel: d.titel, dateiname: d.dateiname, herkunftMitschriftId: d.herkunftMitschriftId });
   await fs.copyFile(quelle, ziel);
   const { size } = await fs.stat(ziel);
   const text = info.ki === "text" ? await textAuslesen(ziel, ext).catch(() => null) : null;
@@ -172,6 +365,7 @@ export async function materialAusDatei(ich: AktuellerNutzer, quelle: string, d: 
       text,
       urheberrechtBestaetigt: true,
       herkunftMitschriftId: d.herkunftMitschriftId ?? null,
+      sha256,
     })
     .returning({ id: material.id });
   return neu.id;
@@ -306,12 +500,16 @@ export async function meinMaterial(ich: AktuellerNutzer, themaId?: string | null
       auszugAm: material.auszugAm,
       auszugFehler: material.auszugFehler,
       seiten: material.seiten,
+      verkleinernStatus: material.verkleinernStatus,
+      verkleinernVorher: material.verkleinernVorher,
+      verkleinernFehler: material.verkleinernFehler,
+      sha256: material.sha256,
     })
     .from(material)
     .leftJoin(user, eq(user.id, material.besitzerId))
     .where(and(wer, thema))
     .orderBy(desc(material.erstelltAm))
-    .limit(500);
+    .limit(2000);
 }
 
 /** Kurzinfos für die Anzeige auf Seiten */
@@ -330,7 +528,8 @@ export async function materialAendern(id: number, d: { titel?: string; themaId?:
 
 export async function materialLoeschen(m: MaterialZeile) {
   await db.delete(material).where(eq(material.id, m.id));
-  if (m.datei) await fs.rm(materialPfad(m), { force: true });
+  // die Datei kann noch von anderen Einträgen genutzt werden (gleiche Datei in mehreren Themen)
+  if (m.datei) await dateiLoeschenWennFrei(m.datei);
 }
 
 /** Dateien im Material-Ordner ohne Eintrag (z. B. abgebrochene Uploads) nach einem Tag löschen */
@@ -376,5 +575,8 @@ export function materialEintrag(m: Awaited<ReturnType<typeof meinMaterial>>[numb
     mitschriftDatum: m.mitschriftDatum,
     // große PDFs: Stand der Aufbereitung für die KI
     pdf: m.typ === "application/pdf" && (brauchtAuszug(m.groesse, m.seiten) || m.auszugStatus) ? { ...auszugStand(m), seiten: m.seiten } : null,
+    // Videos und Fotos: verkleinert? (lib/verkleinern.ts)
+    verkleinern: m.verkleinernStatus ? { status: m.verkleinernStatus, vorher: m.verkleinernVorher, fehler: m.verkleinernFehler } : null,
+    erstelltAm: m.erstelltAm.toISOString(),
   };
 }

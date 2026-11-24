@@ -15,7 +15,8 @@ import { klasse, material, pruefung, themaSichtbarkeit, user, wunsch, session } 
 import { ANFRAGE_STATUS, anfrageLoeschen, anfrageStatusSetzen } from "@/lib/anfragen";
 import { datenAufraeumen } from "@/lib/aufraeumen";
 import { betreiberSpeichern, type Betreiber } from "@/lib/rechtliches";
-import { DATEI_MB, materialEinstellungenSpeichern, STT_MODELLE, STT_SPRACHEN, VIDEO_MB } from "@/lib/material-einstellungen";
+import { DATEI_MB, materialEinstellungenSpeichern, STT_MODELLE, STT_SPRACHEN, VERKLEINERN_VIDEO, VIDEO_MB } from "@/lib/material-einstellungen";
+import { allesVerkleinern } from "@/lib/verkleinern";
 import {
   bonusHeuteGeben,
   CHAT_AUFBEWAHRUNG_MAX,
@@ -1179,6 +1180,8 @@ const materialKonfigSchema = z.object({
   sprache: z.enum(STT_SPRACHEN.map((s) => s.id) as [string, ...string[]]),
   modell: z.enum(STT_MODELLE.map((m) => m.id) as [string, ...string[]]),
   preisProStunde: z.coerce.number().min(0, "Preis ungültig.").max(20, "Preis ungültig."),
+  verkleinernVideo: z.enum(VERKLEINERN_VIDEO, "Bitte eine Auswahl für Videos treffen."),
+  verkleinernBilder: z.boolean(),
 });
 
 /** Admin → Einstellungen → Material & Videos: Video-Grenze und automatische Transkription */
@@ -1192,12 +1195,28 @@ export async function materialKonfigSpeichern(_vorher: Ergebnis | null, formular
     sprache: formular.get("sprache"),
     modell: formular.get("modell"),
     preisProStunde: String(formular.get("preisProStunde") ?? "0.2").replace(",", "."),
+    verkleinernVideo: formular.get("verkleinernVideo") ?? "720",
+    verkleinernBilder: formular.get("verkleinernBilder") === "ja",
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   await materialEinstellungenSpeichern(g.data);
-  await protokollieren("info", "einstellungen", `Material & Videos: Videos bis ${g.data.videoMaxMb} MB, Dateien bis ${g.data.dateiMaxMb} MB, Transkription ${g.data.transkript ? `an (${g.data.sprache}, ${g.data.modell})` : "aus"}`, wer(ich));
+  await protokollieren("info", "einstellungen", `Material & Videos: Videos bis ${g.data.videoMaxMb} MB, Dateien bis ${g.data.dateiMaxMb} MB, Transkription ${g.data.transkript ? `an (${g.data.sprache}, ${g.data.modell})` : "aus"}, Videos verkleinern ${g.data.verkleinernVideo === "aus" ? "aus" : `auf ${g.data.verkleinernVideo}p`}, Fotos verkleinern ${g.data.verkleinernBilder ? "an" : "aus"}`, wer(ich));
   revalidatePath("/admin", "layout");
   return { ok: true, text: "Gespeichert." };
+}
+
+/** Admin → Material & Videos: alles, was noch nicht verkleinert ist, jetzt verkleinern (im Hintergrund, eins nach dem anderen) */
+export async function allesVerkleinernAktion(): Promise<Ergebnis> {
+  const ich = await adminPflicht();
+  const n = await allesVerkleinern();
+  await protokollieren("info", "einstellungen", `Mediathek: ${n} Dateien zum Verkleinern eingereiht`, wer(ich));
+  revalidatePath("/admin/material");
+  return {
+    ok: true,
+    text: n
+      ? `${n} ${n === 1 ? "Datei wird" : "Dateien werden"} im Hintergrund verkleinert – eine nach der anderen. Den Stand siehst du in der Mediathek.`
+      : "Es gibt nichts mehr zu verkleinern.",
+  };
 }
 
 /** Admin → Einstellungen → Hintergrund: gescheiterten Job nochmal starten */

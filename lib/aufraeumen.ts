@@ -12,7 +12,7 @@ import { jobEinreihen, jobsAufraeumen } from "@/lib/jobs";
 import { bedeutungStandLesen } from "@/lib/bedeutung";
 import { teilUploadsAufraeumen } from "@/lib/teil-upload";
 import { messwerteVerdichten } from "@/lib/messung";
-import { verwaisteMaterialDateienLoeschen } from "@/lib/material";
+import { fingerabdrueckeNachrechnen, verwaisteMaterialDateienLoeschen } from "@/lib/material";
 import { backupDownloadAufraeumen } from "@/lib/system";
 import { demoAufraeumen } from "@/lib/demo";
 import { protokollAufraeumen } from "@/lib/protokoll";
@@ -88,6 +88,8 @@ async function datenAufraeumenIntern() {
   await mailsAufraeumen();
   await verwaisteAbgabeDateienLoeschen();
   await verwaisteMaterialDateienLoeschen();
+  // Mediathek: Fingerabdrücke älterer Dateien nachrechnen (damit doppelte Dateien gefunden werden)
+  await fingerabdrueckeNachrechnen().catch((e) => console.warn("[mediathek] Fingerabdrücke:", e));
   await db.delete(kiAuftrag).where(lt(kiAuftrag.erstelltAm, sql`now() - interval '30 days'`));
   await db.delete(kiNutzung).where(lt(kiNutzung.erstelltAm, sql`now() - interval '13 months'`));
   await db.delete(besuch).where(lt(besuch.erstelltAm, sql`now() - interval '14 months'`));

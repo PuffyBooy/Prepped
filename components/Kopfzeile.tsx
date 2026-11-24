@@ -66,7 +66,7 @@ export function mehrLinks(rolle: AktuellerNutzer["rolle"]): NavZiel[] {
   return [
     { href: "/pruefungen", text: "Prüfungen", symbol: "pruefungen" },
     { href: "/unterricht/termine", text: "Termine & Stoff-Stand", kurz: "Termine", symbol: "termine" },
-    { href: "/unterricht/material", text: "Material", symbol: "material" },
+    { href: "/unterricht/material", text: "Mediathek", symbol: "material" },
     { href: "/unterricht/einreichungen", text: "Einreichungen", symbol: "einreichungen" },
     { href: "/unterricht/rueckmeldungen", text: "Wünsche & Fragen", symbol: "wuensche" },
     { href: "/unterricht/einladungen", text: "Einladungen", symbol: "einladungen" },

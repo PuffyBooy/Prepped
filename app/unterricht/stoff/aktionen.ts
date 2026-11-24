@@ -12,7 +12,7 @@ import { bloeckeSchema, videoLinkLesen, webLinkLesen } from "@/lib/bloecke";
 import { fachLesen, RESERVIERT, SLUG, themaLesen } from "@/lib/inhalte";
 import { auftragAnlegen, auftragLesen, auftragStarten, auftragStatus, budgetStand, VORLAGEN, type KiErgebnis, type Vorlage } from "@/lib/ki-bau";
 import { darfKurs } from "@/lib/kurse";
-import { darfMaterialVerwalten, linkAnlegen, materialAendern, materialLesen, materialLoeschen } from "@/lib/material";
+import { darfMaterialVerwalten, doppelteZusammenlegen, linkAnlegen, materialAendern, materialLesen, materialLoeschen, materialUebernehmen } from "@/lib/material";
 import { material as materialTabelle } from "@/lib/db/schema";
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
@@ -483,6 +483,41 @@ export async function materialLoeschenAktion(id: number): Promise<Ergebnis> {
   if (m.themaId) revalidatePath(`/unterricht/stoff/thema/${m.themaId}`);
   revalidatePath("/unterricht/material");
   return { ok: true, text: "Gelöscht." };
+}
+
+/** Mediathek: Material in ein weiteres Thema übernehmen (gleiche Datei, kein zusätzlicher Platz) */
+export async function materialUebernehmenAktion(id: number, themaId: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge, Format) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  themaId = pruefeText(themaId, "themaId");
+  if (!THEMA_ID.test(themaId)) return { ok: false, text: "Bitte ein Thema wählen." };
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const ich = await lehrkraftPflicht();
+  const m = await materialLesen(id);
+  if (!m || !darfMaterialVerwalten(ich, m)) return { ok: false, text: "Dieses Material gehört nicht dir." };
+  if (m.themaId === themaId) return { ok: false, text: "Es ist schon in diesem Thema." };
+  if (!(await darfThemaBearbeiten(ich, themaId))) return { ok: false, text: "Dieses Thema gehört nicht dir." };
+  await materialUebernehmen(ich, m, themaId);
+  await protokollieren("info", "stoff", `Material „${m.titel}“ in ${themaId} übernommen`, wer(ich));
+  revalidatePath(`/unterricht/stoff/thema/${themaId}`);
+  revalidatePath("/unterricht/material");
+  return { ok: true, text: "Übernommen – es braucht keinen zusätzlichen Platz." };
+}
+
+/** Mediathek: gleiche Dateien zusammenlegen (eine Datei für alle Einträge) */
+export async function doppelteZusammenlegenAktion(sha256: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge, Format) – lib/eingaben.ts
+  sha256 = pruefeText(sha256, "sha256");
+  if (!/^[0-9a-f]{64}$/.test(sha256)) return { ok: false, text: "Ungültige Eingabe." };
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const ich = await lehrkraftPflicht();
+  const frei = await doppelteZusammenlegen(ich, sha256);
+  const mb = Math.round(frei / 1048576);
+  await protokollieren("info", "stoff", `Mediathek: doppelte Dateien zusammengelegt (${mb} MB frei)`, wer(ich));
+  revalidatePath("/unterricht/material");
+  return { ok: true, text: frei ? `Zusammengelegt – ${mb < 1 ? "unter 1" : mb} MB frei geworden.` : "Zusammengelegt." };
 }
 
 /* ------------------------------ Transkripte ------------------------------ */
