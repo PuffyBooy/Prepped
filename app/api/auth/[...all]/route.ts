@@ -12,7 +12,20 @@
 import { toNextJsHandler } from "better-auth/next-js";
 import { auth } from "@/lib/auth";
 
-const ERLAUBT = new Set(["/sign-in/email", "/sign-in/username", "/sign-out", "/change-password"]);
+const ERLAUBT = new Set([
+  "/sign-in/email",
+  "/sign-in/username",
+  "/sign-out",
+  "/change-password",
+  // Zwei-Faktor (freiwillig, app/konto/ZweiFaktor.tsx und Login): einschalten/ausschalten/neue Ersatzcodes nur mit
+  // Passwort; Code prüfen nur mit dem kurzlebigen Zwei-Faktor-Cookie nach dem Passwort. Nicht erlaubt bleiben
+  // get-totp-uri und view-backup-codes (würden den Schlüssel bzw. die Codes nochmal herausgeben).
+  "/two-factor/enable",
+  "/two-factor/disable",
+  "/two-factor/generate-backup-codes",
+  "/two-factor/verify-totp",
+  "/two-factor/verify-backup-code",
+]);
 const ENTFERNEN = new Set(["token", "session", "user"]);
 
 const roh = toNextJsHandler(auth);

@@ -1,0 +1,12 @@
+# Dateien, die beim Testlauf entstehen
+logs/
+shots/
+mock-*.json
+mock-*.log
+mock-stt-fehler
+*.log
+gross.mp4
+p61-gross.mp4
+p52-bilder/
+mock-stt-503
+

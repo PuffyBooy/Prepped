@@ -66,6 +66,33 @@ export type ServerStatus = {
   zielTestOk?: string;
   zielTestZeit?: string;
   zielFingerabdruck?: string;
+  /** Updates (scripts/auto-update.sh, deploy.sh): Modus, neue Änderungen auf GitHub, letztes Ergebnis, vorige Version */
+  updateModus?: string;
+  updateNeu?: { hash: string; zeit: string; text: string }[];
+  updateZeit?: string;
+  updateOk?: string;
+  updateText?: string;
+  updateDauer?: string;
+  version?: string;
+  vorher?: string;
+  vorherBild?: boolean;
+  /** Testsystem (scripts/testsystem.sh) */
+  testsystem?: { zustand: string; text: string; zeit: string; version: string; port: number; laeuft: boolean; adresse: string } | null;
+  /** verschlüsselte Sicherung mit restic (scripts/backup-ziel.sh) */
+  resticZeit?: string;
+  resticFehler?: string;
+  resticText?: string;
+  resticPruefung?: string;
+  resticLaeuft?: string;
+  resticPasswort?: string;
+  /** lückenlose Sicherung (scripts/sicherung.sh): letzte Läufe … */
+  sicherung?: Partial<Record<"grund" | "test" | "zurueck", { ok: boolean; zeit: string; text: string }>> | null;
+  /** … und Zustand: Archiv an?, Grundsicherungen (Unix-Sekunden), letzte Archiv-Datei */
+  lueckenlos?: { archiv: boolean; grundAnzahl: number; aelteste: number | null; neueste: number | null; walZeit: number | null; walMb: number } | null;
+  /** letzter Schlüsselwechsel (scripts/schluessel-wechseln.sh); seit = Unix-Sekunden, 0 = noch nie */
+  schluessel?: { zeit: string; ok: string; text: string; seit: number } | null;
+  /** Sicherheit des Servers selbst (scripts/haerten.sh): fail2ban = Liste der Sperren, „aus“ oder „fehlt“ */
+  server?: { fail2ban: string; sshPasswort: "an" | "aus"; osUpdates: "an" | "aus"; firewall: "an" | "aus" } | null;
 };
 
 export async function serverStatusLesen(): Promise<ServerStatus | null> {
@@ -179,11 +206,19 @@ export async function statusLesen(): Promise<{ kacheln: Kachel[]; server: Server
     hilfe: !server ? "Automatisches Update einrichten (README)" : server.updateFehler ? `Update fehlgeschlagen (${server.updateFehler})` : `Version ${server.commit}`,
   });
   const bm = minutenHer(server?.backupLetztes || null);
+  // Wiederherstellungstest (lückenlose Sicherung): gescheitert = Warnung, auch wenn das Backup selbst klappt
+  const test = server?.sicherung?.test;
   kacheln.push({
     name: "Backup",
-    ampel: !server ? "aus" : server.backupFehler ? "fehler" : bm < 30 * 60 ? "gut" : bm < 72 * 60 ? "warnung" : "fehler",
+    ampel: !server ? "aus" : server.backupFehler ? "fehler" : bm >= 72 * 60 ? "fehler" : bm >= 30 * 60 || (test && !test.ok) ? "warnung" : "gut",
     wert: server ? seitText(bm) : "unbekannt",
-    hilfe: server ? (server.backupFehler ? server.backupFehler.slice(0, 120) : `${server.backupAnzahl} Backups (14 Tage)`) : "",
+    hilfe: server
+      ? server.backupFehler
+        ? server.backupFehler.slice(0, 120)
+        : test && !test.ok
+          ? `Wiederherstellungstest: ${test.text}`.slice(0, 120)
+          : `${server.backupAnzahl} Backups (14 Tage)${test?.ok ? ", Wiederherstellung getestet" : ""}`
+      : "",
   });
 
   return { kacheln, server };
@@ -316,7 +351,9 @@ export const ZWECK_NAME: Record<string, string> = {
   websuche: "Websuche im Tutor",
   transkript: "Videos transkribieren",
   mitschrift: "Mitschriften abschreiben",
+  mitschrift_stapel: "Mitschriften abschreiben (Stapel, halber Preis)",
   pdf_auszug: "Große PDFs aufbereiten",
+  ki_pruefung: "Prüflauf (Admin)",
 };
 
 export async function kiKosten() {
@@ -416,8 +453,8 @@ const ZIEL_DATEI = path.join(/*turbopackIgnore: true*/ UPLOAD_ORDNER, ".backup-z
 const ZIEL_TEST = path.join(/*turbopackIgnore: true*/ UPLOAD_ORDNER, ".backup-ziel-test");
 const ZIEL_NEU = path.join(/*turbopackIgnore: true*/ UPLOAD_ORDNER, ".backup-ziel-neu");
 
-export type BackupZiel = { aktiv: boolean; host: string; port: number; nutzer: string; ordner: string; behalten: number };
-export const ZIEL_STANDARD: BackupZiel = { aktiv: false, host: "", port: 22, nutzer: "", ordner: "prepped-backups", behalten: 14 };
+export type BackupZiel = { aktiv: boolean; host: string; port: number; nutzer: string; ordner: string; behalten: number; verschluesselt: boolean };
+export const ZIEL_STANDARD: BackupZiel = { aktiv: false, host: "", port: 22, nutzer: "", ordner: "prepped-backups", behalten: 14, verschluesselt: true };
 
 /** Dieselben Regeln prüft scripts/backup-ziel.sh noch einmal – die Werte landen dort in einem Befehl. */
 export const ZIEL_REGELN = {
@@ -442,6 +479,8 @@ export async function backupZielLesen(): Promise<BackupZiel> {
       nutzer: werte.NUTZER ?? "",
       ordner: werte.ORDNER || ZIEL_STANDARD.ordner,
       behalten: Number(werte.BEHALTEN) || ZIEL_STANDARD.behalten,
+      // fehlt bei älteren Einstellungen → an
+      verschluesselt: werte.RESTIC !== "0",
     };
   } catch {
     return { ...ZIEL_STANDARD };
@@ -451,7 +490,7 @@ export async function backupZielLesen(): Promise<BackupZiel> {
 export async function backupZielSpeichern(z: BackupZiel) {
   if (!ZIEL_REGELN.host.test(z.host) || !ZIEL_REGELN.nutzer.test(z.nutzer) || !ZIEL_REGELN.ordner.test(z.ordner)) throw new Error("ungültig");
   await fs.mkdir(UPLOAD_ORDNER, { recursive: true });
-  const text = [`AKTIV=${z.aktiv ? 1 : 0}`, `HOST=${z.host}`, `PORT=${z.port}`, `NUTZER=${z.nutzer}`, `ORDNER=${z.ordner}`, `BEHALTEN=${z.behalten}`, ""].join("\n");
+  const text = [`AKTIV=${z.aktiv ? 1 : 0}`, `HOST=${z.host}`, `PORT=${z.port}`, `NUTZER=${z.nutzer}`, `ORDNER=${z.ordner}`, `BEHALTEN=${z.behalten}`, `RESTIC=${z.verschluesselt ? 1 : 0}`, ""].join("\n");
   await fs.writeFile(ZIEL_DATEI + ".neu", text, { mode: 0o600 });
   await fs.rename(ZIEL_DATEI + ".neu", ZIEL_DATEI);
 }

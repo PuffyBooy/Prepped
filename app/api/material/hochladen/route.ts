@@ -3,12 +3,8 @@
  * Die Datei kommt als roher Inhalt (kein Formular), damit auch große Videos direkt auf die Platte gestreamt werden.
  * Diese Adresse ist in proxy.ts ausgenommen (sonst würde der Proxy den ganzen Upload im Speicher puffern).
  */
-import { after } from "next/server";
-import { MATERIAL_TYPEN, materialHochladen, UploadFehler } from "@/lib/material";
-import { endung } from "@/lib/mitschriften";
-import { transkriptAusfuehren, transkriptBereit, transkriptVormerken } from "@/lib/transkript";
-import { auszugAusfuehren, pdfNachUpload } from "@/lib/pdf-auszug";
-import { protokollieren } from "@/lib/protokoll";
+import { materialHochladen, UploadFehler } from "@/lib/material";
+import { nachDemHochladen } from "@/lib/material-nachher";
 import { nutzerLesen } from "@/lib/session";
 import { darfThemaBearbeiten } from "@/lib/stoff";
 
@@ -40,19 +36,7 @@ export async function PUT(anfrage: Request) {
       urheberrecht: p.get("urheberrecht") === "1",
       laenge: Number(anfrage.headers.get("content-length") ?? 0) || undefined,
     });
-    await protokollieren("info", "stoff", `Material hochgeladen: „${name}“${themaId ? ` (${themaId})` : ""}`, { id: ich.id, name: ich.benutzername });
-    // Videos: im Hintergrund transkribieren (Admin → Einstellungen → Material & Videos)
-    if (MATERIAL_TYPEN[endung(name)]?.art === "video" && (await transkriptBereit())) {
-      await transkriptVormerken(id);
-      after(() => transkriptAusfuehren(id));
-      return antwort(200, true, `„${name}“ ist hochgeladen. Das Transkript wird im Hintergrund erstellt.`, id);
-    }
-    // große PDFs: einmal in Teilen für die KI aufbereiten (lib/pdf-auszug.ts)
-    if (endung(name) === "pdf" && (await pdfNachUpload(id))) {
-      after(() => auszugAusfuehren(id));
-      return antwort(200, true, `„${name}“ ist hochgeladen. Das PDF ist groß – die KI bereitet es im Hintergrund für den Seitenbau auf.`, id);
-    }
-    return antwort(200, true, `„${name}“ ist hochgeladen.`, id);
+    return antwort(200, true, await nachDemHochladen(id, name, themaId, ich), id);
   } catch (e) {
     if (e instanceof UploadFehler) return antwort(e.status, false, e.message);
     console.error("[material]", e);

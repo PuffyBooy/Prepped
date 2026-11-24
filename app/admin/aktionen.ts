@@ -11,7 +11,7 @@ import { z } from "zod";
 import { gueltigeStufe, MAX_STUFE } from "@/lib/stufen";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { klasse, material, pruefung, themaSichtbarkeit, user, wunsch } from "@/lib/db/schema";
+import { klasse, material, pruefung, themaSichtbarkeit, user, wunsch, session } from "@/lib/db/schema";
 import { ANFRAGE_STATUS, anfrageLoeschen, anfrageStatusSetzen } from "@/lib/anfragen";
 import { datenAufraeumen } from "@/lib/aufraeumen";
 import { betreiberSpeichern, type Betreiber } from "@/lib/rechtliches";
@@ -42,6 +42,8 @@ import { vorschlagAblehnen, vorschlagAnnehmen } from "@/lib/vorschlaege";
 import { stoffBauStarten, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht, lehrkraftPflicht } from "@/lib/session";
+import { jobAbbrechen, jobNochmal } from "@/lib/jobs";
+import { zweiFaktorZuruecksetzen } from "@/lib/zwei-faktor";
 import { bannerSpeichern } from "@/lib/banner";
 import {
   backupAnfordern,
@@ -599,6 +601,7 @@ const kiSchema = z.object({
   kontextZeichen: z.coerce.number().int().min(KONTEXT_MIN).max(KONTEXT_MAX),
   verlauf: z.coerce.number().int().min(VERLAUF_MIN, `Verlauf: ${VERLAUF_MIN} bis ${VERLAUF_MAX} Nachrichten.`).max(VERLAUF_MAX, `Verlauf: ${VERLAUF_MIN} bis ${VERLAUF_MAX} Nachrichten.`),
   websuche: z.boolean(),
+  stapel: z.boolean(),
   // Domains, eine pro Zeile oder mit Komma getrennt: nur Hostnamen (ohne https://, ohne Pfad)
   websucheSeiten: z
     .string()
@@ -624,6 +627,7 @@ export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData):
     kontextZeichen: formular.get("kontextZeichen") ?? 160000,
     verlauf: formular.get("verlauf") ?? 12,
     websuche: formular.get("websuche") === "ja",
+    stapel: formular.get("stapel") === "ja",
     websucheSeiten: String(formular.get("websucheSeiten") ?? ""),
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
@@ -1030,8 +1034,9 @@ export async function backupZielSpeichernAktion(_v: Ergebnis | null, fd: FormDat
   const p = zielSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) return { ok: false, text: p.error.issues[0].message };
   const aktiv = fd.get("aktiv") === "ja";
+  const verschluesselt = fd.get("verschluesselt") === "ja";
   const vorher = await backupZielLesen();
-  await backupZielSpeichern({ ...p.data, aktiv });
+  await backupZielSpeichern({ ...p.data, aktiv, verschluesselt });
   const neu = vorher.host !== p.data.host || vorher.port !== p.data.port || vorher.nutzer !== p.data.nutzer || vorher.ordner !== p.data.ordner;
   if (aktiv) await backupZielTestAnfordern();
   await protokollieren("info", "system", `Backup-Ziel ${aktiv ? "eingeschaltet" : "ausgeschaltet"}: ${p.data.nutzer}@${p.data.host}:${p.data.ordner}`, wer(ich));
@@ -1172,4 +1177,41 @@ export async function materialKonfigSpeichern(_vorher: Ergebnis | null, formular
   await protokollieren("info", "einstellungen", `Material & Videos: Videos bis ${g.data.videoMaxMb} MB, Dateien bis ${g.data.dateiMaxMb} MB, Transkription ${g.data.transkript ? `an (${g.data.sprache}, ${g.data.modell})` : "aus"}`, wer(ich));
   revalidatePath("/admin", "layout");
   return { ok: true, text: "Gespeichert." };
+}
+
+/** Admin → Einstellungen → Hintergrund: gescheiterten Job nochmal starten */
+export async function jobNochmalAktion(id: number): Promise<Ergebnis> {
+  id = pruefeZahl(id, "id");
+  const ich = await adminPflicht();
+  if (!(await jobNochmal(id))) return { ok: false, text: "Dieser Job lässt sich nicht nochmal starten." };
+  await protokollieren("info", "system", `Hintergrund-Job #${id} nochmal gestartet`, wer(ich));
+  revalidatePath("/admin/jobs");
+  return { ok: true, text: "Wird nochmal versucht." };
+}
+
+/** Admin → Einstellungen → Hintergrund: wartenden Job abbrechen */
+export async function jobAbbrechenAktion(id: number): Promise<Ergebnis> {
+  id = pruefeZahl(id, "id");
+  const ich = await adminPflicht();
+  if (!(await jobAbbrechen(id))) return { ok: false, text: "Nur wartende Jobs lassen sich abbrechen." };
+  await protokollieren("info", "system", `Hintergrund-Job #${id} abgebrochen`, wer(ich));
+  revalidatePath("/admin/jobs");
+  return { ok: true, text: "Abgebrochen." };
+}
+
+/** Admin → Personen: Zwei-Faktor-Anmeldung einer Person ausschalten (Handy verloren, keine Ersatzcodes) */
+export async function zweiFaktorZuruecksetzenAktion(userId: string): Promise<Ergebnis> {
+  userId = pruefeText(userId, "userId");
+  try {
+    const ich = await nichtIchSelbst(userId);
+    const name = await nameVon(userId);
+    await zweiFaktorZuruecksetzen(userId);
+    // alle Sitzungen beenden – wer den Account gerade benutzt, muss sich neu anmelden
+    await db.delete(session).where(eq(session.userId, userId));
+    await protokollieren("warnung", "konten", `${name}: Zwei-Faktor-Anmeldung vom Admin zurückgesetzt`, wer(ich));
+    revalidatePath("/admin/nutzer");
+    return { ok: true, text: "Zurückgesetzt. Die Person meldet sich jetzt nur mit dem Passwort an und kann es neu einrichten." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
 }

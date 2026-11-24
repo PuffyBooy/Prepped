@@ -9,7 +9,8 @@ const nextConfig: NextConfig = {
   // am Server erzeugt. Das ist einfacher und passt, weil fast alles vom Login abhängt.
   cacheComponents: false,
   // Native Bibliothek für Passwort-Hashing nicht in den Bundle packen
-  serverExternalPackages: ["@node-rs/argon2"],
+  // native Module nicht bündeln (argon2: Passwörter; transformers/onnxruntime: Bedeutungssuche, lib/bedeutung.ts)
+  serverExternalPackages: ["@node-rs/argon2", "@huggingface/transformers", "onnxruntime-node"],
   poweredByHeader: false,
   experimental: {
     // Mitschriften dürfen bis 25 MB groß sein. proxy.ts liest bei jeder Anfrage mit und

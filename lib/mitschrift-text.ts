@@ -1,12 +1,13 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { eq } from "drizzle-orm";
-import { after } from "next/server";
 import { db } from "@/lib/db";
 import { kiNutzung, material } from "@/lib/db/schema";
 import { fehlerText } from "@/lib/fehler";
+import { istVoruebergehend, jobEinreihen, SpaeterNachsehen, type JobKontext } from "@/lib/jobs";
 import { kostenMikro, materialTeile, verbrauchDiesenMonat } from "@/lib/ki-bau";
 import { DATEN_REGEL } from "@/lib/ki-sicher";
+import { stapelOderDirekt } from "@/lib/ki-stapel";
 import { MATERIAL_TYPEN } from "@/lib/material";
 import { endung } from "@/lib/mitschriften";
 import { protokollieren } from "@/lib/protokoll";
@@ -34,10 +35,11 @@ export async function mitschriftTextVormerken(id: number, ich: AktuellerNutzer) 
   if (!m || m.art !== "datei" || m.text) return;
   const ki = MATERIAL_TYPEN[endung(m.dateiname)]?.ki;
   if (ki !== "pdf" && ki !== "bild" && ki !== "goodnotes") return;
-  after(() => mitschriftAbschreiben(id, ich).catch(() => {}));
+  await jobEinreihen("mitschrift_text", { id, ich }, { schluessel: `mitschrift_text:${id}`, userId: ich.id });
 }
 
-export async function mitschriftAbschreiben(id: number, ich: AktuellerNutzer) {
+/** daten: die Daten des Jobs (für den Stapel: dort merkt er sich die Nummer bei Anthropic) */
+export async function mitschriftAbschreiben(id: number, ich: AktuellerNutzer, k?: JobKontext, daten?: Record<string, unknown>) {
   const e = await tutorEinstellungenLesen();
   if (!e.apiKeyVorhanden) return;
   if (ich.rolle !== "admin") {
@@ -49,28 +51,34 @@ export async function mitschriftAbschreiben(id: number, ich: AktuellerNutzer) {
     const teile = await materialTeile([id], hinweise, { original: true });
     if (!teile.length) return;
     const client = new Anthropic({ apiKey: await kiApiKey(), maxRetries: 2, timeout: 10 * 60_000 });
-    const antwort = await client.messages
-      .stream({
+    // eilt nicht: über den Stapel zum halben Preis (Admin → KI, „Nicht eilige Arbeit günstiger“)
+    const { antwort, stapel } = await stapelOderDirekt(
+      client,
+      {
         model: e.modellSeiten,
         max_tokens: 16_000,
         system: SYSTEM,
         messages: [{ role: "user", content: [...(teile as Anthropic.ContentBlockParam[]), { type: "text", text: "Schreib diese Mitschrift ab." }] }],
         output_config: { effort: "low" },
-      })
-      .finalMessage();
+      },
+      { aktiv: e.stapel, k, daten },
+    );
     await db.insert(kiNutzung).values({
       userId: ich.id,
-      zweck: "mitschrift",
+      zweck: stapel ? "mitschrift_stapel" : "mitschrift",
       modell: antwort.model,
       eingabeTokens: antwort.usage.input_tokens + (antwort.usage.cache_read_input_tokens ?? 0) + (antwort.usage.cache_creation_input_tokens ?? 0),
       ausgabeTokens: antwort.usage.output_tokens,
-      kostenMikro: kostenMikro(antwort.model, antwort.usage),
+      kostenMikro: kostenMikro(antwort.model, antwort.usage, { stapel }),
     });
     const text = antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
     if (!text || antwort.stop_reason === "refusal") return;
     await db.update(material).set({ text: text.slice(0, 200_000) }).where(eq(material.id, id));
     await protokollieren("info", "ki", `Mitschrift für den Tutor abgeschrieben: Material ${id}`, { id: ich.id, name: ich.benutzername });
   } catch (err) {
+    if (err instanceof SpaeterNachsehen) throw err;
+    // KI überlastet, Netz weg …: später nochmal
+    if (k && !k.letzterVersuch && istVoruebergehend(err)) throw err;
     fehlerText(err, "mitschrift-text");
   }
 }

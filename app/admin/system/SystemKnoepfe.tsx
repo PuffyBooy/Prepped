@@ -125,7 +125,7 @@ export function BackupDownload({ angefordert, datei }: { angefordert: boolean; d
   );
 }
 
-type Ziel = { aktiv: boolean; host: string; port: number; nutzer: string; ordner: string; behalten: number };
+type Ziel = { aktiv: boolean; host: string; port: number; nutzer: string; ordner: string; behalten: number; verschluesselt: boolean };
 
 /** Backup per SSH auf einen zweiten Server: Einstellungen, Schlüssel zum Eintragen, Test */
 export function BackupZielFormular({ werte, schluessel, testLaeuft }: { werte: Ziel; schluessel: string; testLaeuft: boolean }) {
@@ -197,6 +197,13 @@ export function BackupZielFormular({ werte, schluessel, testLaeuft }: { werte: Z
           <input type="checkbox" name="aktiv" value="ja" defaultChecked={werte.aktiv} />
           <span>
             <b>Eingeschaltet</b> <span className="leise klein">– jedes neue Backup wird automatisch dorthin kopiert</span>
+          </span>
+        </label>
+        <label className="haken">
+          <input type="checkbox" name="verschluesselt" value="ja" defaultChecked={werte.verschluesselt} />
+          <span>
+            <b>Zusätzlich verschlüsselt, nur Änderungen</b>{" "}
+            <span className="leise klein">– stündlich Dateien und Datenbank-Änderungen mit restic (empfohlen; braucht am Zielserver nichts extra)</span>
           </span>
         </label>
         {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}

@@ -6,6 +6,7 @@ import { PDFDocument } from "pdf-lib";
 import { db } from "@/lib/db";
 import { kiNutzung, material, user } from "@/lib/db/schema";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
+import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
 import { kostenMikro, verbrauchDiesenMonat } from "@/lib/ki-bau";
 import { DATEN_REGEL } from "@/lib/ki-sicher";
 import { materialPfad } from "@/lib/material";
@@ -37,22 +38,18 @@ export async function pdfSeiten(pfad: string): Promise<number | null> {
 
 /* ------------------------------ Warteschlange ------------------------------ */
 
-let kette: Promise<void> = Promise.resolve();
-
 export async function auszugVormerken(id: number) {
   await db.update(material).set({ auszugStatus: "wartet", auszugFehler: null, auszugAm: new Date() }).where(eq(material.id, id));
 }
 
-/** Arbeit anhängen (mit after() aufrufen) */
-export function auszugAusfuehren(id: number) {
-  const auftrag = kette.then(() => auszugErstellen(id)).catch(() => {});
-  kette = auftrag;
-  return auftrag;
+/** In die Warteschlange (lib/jobs.ts): eins nach dem anderen, übersteht Neustarts */
+export async function auszugAusfuehren(id: number) {
+  await jobEinreihen("pdf_auszug", { id }, { schluessel: `pdf_auszug:${id}` });
 }
 
 /**
  * Nach dem Hochladen eines PDFs: Seiten zählen; ist es zu groß für eine KI-Anfrage und die KI eingerichtet, vormerken.
- * Liefert true, wenn aufbereitet werden soll (dann mit after() auszugAusfuehren aufrufen).
+ * Liefert true, wenn aufbereitet werden soll (dann auszugAusfuehren aufrufen).
  */
 export async function pdfNachUpload(id: number): Promise<boolean> {
   const [m] = await db.select().from(material).where(eq(material.id, id));
@@ -121,7 +118,7 @@ export function abschreibbar(m: { typ: string; datei: string }) {
  * Material von der KI abschreiben lassen und als Auszug speichern: PDFs in Teilen (siehe oben), Bilder in einem Schritt.
  * Wird auch direkt beim Seitenbau aufgerufen, wenn das Material zusammen zu viel für eine KI-Anfrage ist.
  */
-export async function auszugErstellen(id: number) {
+export async function auszugErstellen(id: number, k?: JobKontext) {
   const [m] = await db.select().from(material).where(eq(material.id, id));
   if (!m || !abschreibbar(m)) return;
   await db.update(material).set({ auszugStatus: "laeuft", auszugAm: new Date() }).where(eq(material.id, id));
@@ -179,6 +176,11 @@ export async function auszugErstellen(id: number) {
       .where(eq(material.id, id));
     await protokollieren("info", "ki", `Großes PDF für die KI aufbereitet: Material ${id} (${zerlegt.seiten} Seiten, ${zerlegt.teile.length} Teile)`);
   } catch (err) {
+    // KI überlastet, Netz weg …: später nochmal
+    if (k && !k.letzterVersuch && istVoruebergehend(err)) {
+      await db.update(material).set({ auszugStatus: "wartet" }).where(eq(material.id, id));
+      throw err;
+    }
     const text = err instanceof NutzerFehler ? err.message : fehlerText(err, "pdf-auszug", "Das Aufbereiten hat nicht geklappt. Bitte nochmal versuchen.");
     await db.update(material).set({ auszugStatus: "fehler", auszugFehler: text.slice(0, 500), auszugAm: new Date() }).where(eq(material.id, id));
     await protokollieren("warnung", "ki", `Großes PDF aufbereiten fehlgeschlagen (Material ${id}): ${text}`.slice(0, 900));

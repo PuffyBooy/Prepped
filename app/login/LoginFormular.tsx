@@ -10,7 +10,35 @@ export default function LoginFormular({ meldung, weiter }: { meldung?: string; w
   const router = useRouter();
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(false);
+  // Zwei-Faktor-Anmeldung: nach dem Passwort noch der Code aus der App (oder ein Ersatzcode)
+  const [codeSchritt, setCodeSchritt] = useState(false);
   const botLoesung = useBotSchutz();
+
+  function weiterleiten() {
+    // zurück zur Seite, von der man kam (nochmal geprüft: nur eigene Seiten)
+    router.push(sichererPfad(weiter) ?? "/");
+    router.refresh();
+  }
+
+  async function codePruefen(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const daten = new FormData(e.currentTarget);
+    const code = String(daten.get("code") ?? "").replace(/\s+/g, "");
+    const merken = daten.get("geraet") === "ja";
+    setFehler(null);
+    setLaedt(true);
+    // 6 Ziffern = Code aus der App, sonst ein Ersatzcode
+    const { error } = /^\d{6}$/.test(code)
+      ? await authClient.twoFactor.verifyTotp({ code, trustDevice: merken })
+      : await authClient.twoFactor.verifyBackupCode({ code, trustDevice: merken });
+    setLaedt(false);
+    if (error) {
+      if (error.status === 429 || /lock|gesperrt/i.test(error.message ?? "")) setFehler("Zu viele falsche Codes. Bitte warte 15 Minuten.");
+      else setFehler("Der Code stimmt nicht (oder ist abgelaufen). Bitte den aktuellen Code aus der App eingeben.");
+      return;
+    }
+    weiterleiten();
+  }
 
   async function absenden(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -23,7 +51,7 @@ export default function LoginFormular({ meldung, weiter }: { meldung?: string; w
     const b = await botLoesung().catch(() => null);
     const fetchOptions = { headers: { "x-bot-aufgabe": b?.aufgabe ?? "", "x-bot-loesung": b?.loesung ?? "" } };
     // mit @ = E-Mail-Adresse, sonst Benutzername
-    const { error } = wer.includes("@")
+    const { data, error } = wer.includes("@")
       ? await authClient.signIn.email({ email: wer, password, fetchOptions })
       : await authClient.signIn.username({ username: wer, password, fetchOptions });
     setLaedt(false);
@@ -34,9 +62,39 @@ export default function LoginFormular({ meldung, weiter }: { meldung?: string; w
       else setFehler("Benutzername/E-Mail oder Passwort stimmt nicht.");
       return;
     }
-    // zurück zur Seite, von der man kam (nochmal geprüft: nur eigene Seiten)
-    router.push(sichererPfad(weiter) ?? "/");
-    router.refresh();
+    if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+      setCodeSchritt(true);
+      return;
+    }
+    weiterleiten();
+  }
+
+  if (codeSchritt) {
+    return (
+      <form className="panel" onSubmit={codePruefen}>
+        <p className="klein">
+          Dein Account ist mit <b>Zwei-Faktor-Anmeldung</b> geschützt. Gib den 6-stelligen Code aus deiner Authenticator-App ein – oder einen deiner
+          Ersatzcodes.
+        </p>
+        <div className="feld">
+          <label htmlFor="code">Code</label>
+          <input className="eingabe" id="code" name="code" inputMode="numeric" autoComplete="one-time-code" autoFocus required maxLength={20} />
+        </div>
+        <label className="haken">
+          <input type="checkbox" name="geraet" value="ja" />
+          <span>Diesem Gerät 30 Tage vertrauen</span>
+        </label>
+        {fehler && (
+          <p className="meldung fehler" role="alert">
+            {fehler}
+          </p>
+        )}
+        <button className="knopf" type="submit" disabled={laedt}>
+          {laedt ? "Einen Moment …" : "Bestätigen"}
+        </button>
+        <p className="leise klein">Handy verloren und keine Ersatzcodes? Der Admin kann die Zwei-Faktor-Anmeldung für dich zurücksetzen.</p>
+      </form>
+    );
   }
 
   return (

@@ -7,6 +7,8 @@
 FROM node:22-bookworm-slim AS abhaengigkeiten
 WORKDIR /app
 COPY package.json package-lock.json ./
+# Bedeutungssuche (lib/bedeutung.ts) rechnet auf der CPU – keine Grafikkarten-Treiber (CUDA) herunterladen
+ENV npm_config_onnxruntime_node_install_cuda=skip
 RUN npm ci
 
 # 2) Webseite bauen

@@ -111,6 +111,8 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   const eingabeRef = useRef<HTMLTextAreaElement>(null);
   const dateiRef = useRef<HTMLInputElement>(null);
   const abbruchRef = useRef<AbortController | null>(null);
+  // Klick auf einen Link in einer Antwort: dann die Adresse nicht mehr umschreiben (das würde die Navigation abbrechen)
+  const verlassenRef = useRef(false);
   const geladenRef = useRef(false);
   // aktuelle Werte für den postMessage-Empfänger
   const zustandRef = useRef({ verlauf, chatId, laeuft, uebrig, zugestimmt });
@@ -266,8 +268,10 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         // Tutor-Seite: erst wenn die Antwort fertig ist, das neue Gespräch in Adresse und Liste links zeigen
         if (neuesGespraechAngelegt) {
           zustandRef.current = { ...zustandRef.current, chatId: neueId };
-          window.history.replaceState(null, "", `/tutor?chat=${neueId}`);
-          router.refresh();
+          if (!verlassenRef.current) {
+            window.history.replaceState(null, "", `/tutor?chat=${neueId}`);
+            router.refresh();
+          }
         }
       } catch (err) {
         if ((err as Error).name !== "AbortError") setFehler("Keine Verbindung zum Server.");
@@ -396,7 +400,14 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         )}
       </div>
 
-      <div className="tutor-verlauf" ref={verlaufRef} aria-live="polite">
+      <div
+        className="tutor-verlauf"
+        ref={verlaufRef}
+        aria-live="polite"
+        onClickCapture={(e) => {
+          if ((e.target as HTMLElement).closest('a[href^="/"]')) verlassenRef.current = true;
+        }}
+      >
         {liste ? (
           <div className="tutor-liste">
             <b>Frühere Gespräche zu „{titel}“</b>

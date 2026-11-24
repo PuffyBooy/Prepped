@@ -45,6 +45,8 @@ export type KiEinstellungen = {
   websuche: boolean;
   /** Nur auf diesen Seiten suchen (z. B. „de.wikipedia.org“), leer = überall */
   websucheSeiten: string[];
+  /** Nicht eilige Arbeit (Mitschriften abschreiben) über die Batch-Schnittstelle: halber Preis, dauert Minuten bis Stunden */
+  stapel: boolean;
 };
 
 export const KONTEXT_MIN = 20_000;
@@ -77,6 +79,7 @@ async function kiLaden() {
     verlauf: typeof c.verlauf === "number" ? Math.min(VERLAUF_MAX, Math.max(VERLAUF_MIN, c.verlauf)) : 12,
     websuche: c.websuche !== false,
     websucheSeiten: Array.isArray(c.websucheSeiten) ? c.websucheSeiten.filter((x): x is string => typeof x === "string").slice(0, 30) : [],
+    stapel: c.stapel !== false,
   };
   kiCache = { zeit: Date.now(), e, key };
   return kiCache;
@@ -210,7 +213,8 @@ function woerter(text: string) {
  * Material für den allgemeinen Tutor: Übersicht aller Themen (immer), dazu das ganze Material der Themen,
  * die am besten zur Frage passen (Wörter aus den letzten Fragen) – sonst die Themen der nächsten Prüfung.
  */
-export async function allgemeinesMaterial(faecher: FachMitThemen[], fragen: string[], pruefungsThemen: string[]) {
+/** sinnThemen: Themen, die vom Sinn her zur Frage passen (Bedeutungssuche, lib/bedeutung.ts), das passendste zuerst */
+export async function allgemeinesMaterial(faecher: FachMitThemen[], fragen: string[], pruefungsThemen: string[], sinnThemen: string[] = []) {
   const max = (await tutorEinstellungenLesen()).kontextZeichen;
   const suche = woerter(fragen.join(" "));
   const kandidaten: { t: Thema; fach: string; punkte: number }[] = [];
@@ -226,6 +230,9 @@ export async function allgemeinesMaterial(faecher: FachMitThemen[], fragen: stri
         punkte += Math.min(n, 10);
       }
       if (pruefungsThemen.includes(t.id)) punkte += 2;
+      // vom Sinn her passend: das beste Thema zählt wie ein Treffer im Titel und mehr
+      const sinn = sinnThemen.indexOf(t.id);
+      if (sinn >= 0) punkte += Math.max(4, 12 - sinn * 3);
       kandidaten.push({ t, fach: f.name, punkte });
     }
   }

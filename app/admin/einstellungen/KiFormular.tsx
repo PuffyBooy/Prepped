@@ -20,6 +20,7 @@ type Props = {
     verlauf: number;
     websuche: boolean;
     websucheSeiten: string[];
+    stapel: boolean;
   };
   modelle: { id: string; name: string; hilfe: string }[];
 };
@@ -132,6 +133,16 @@ export default function KiFormular({ werte, modelle }: Props) {
         <textarea className="eingabe mono" id="k-websuche-seiten" name="websucheSeiten" rows={2} defaultValue={werte.websucheSeiten.join("\n")} placeholder={"de.wikipedia.org\nwww.statistik.at"} />
         <span className="hilfe">Eine Adresse pro Zeile. Leer = der Tutor darf überall suchen.</span>
       </div>
+      <label className="haken">
+        <input type="checkbox" name="stapel" value="ja" defaultChecked={werte.stapel} />
+        <span>
+          Nicht eilige Arbeit zum halben Preis
+          <Info>
+            Mitschriften aus dem Unterricht schreibt die KI über die Batch-Schnittstelle von Anthropic ab: kostet die Hälfte, dauert dafür meist ein
+            paar Minuten, selten bis zu einigen Stunden. Seitenbau, Tutor und Übungen bleiben sofort.
+          </Info>
+        </span>
+      </label>
       <h3>Seitenbau mit KI (Lehrkräfte)</h3>
       <p className="leise klein">
         Lehrkräfte lassen sich aus ihrem Material (PDF, Fotos, Word …) Lernseiten bauen und ändern sie mit der KI. Dafür lohnt sich ein

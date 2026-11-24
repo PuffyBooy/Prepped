@@ -8,6 +8,8 @@
 #      - sofort, wenn du es im Admin-Panel angefordert hast (Admin → System → „Backup jetzt“).
 #      - „Backup herunterladen“: legt danach die Datenbank-Sicherung zum Herunterladen in den App-Container (24 Std.).
 #      - Backup auf einen zweiten Server: startet scripts/backup-ziel.sh im Hintergrund (Einstellungen im Admin-Panel).
+#      - lückenlose Sicherung (scripts/sicherung.sh): nach dem Backup eine Grundsicherung, danach im Hintergrund
+#        der Wiederherstellungstest; „Zurück auf einen Zeitpunkt“ aus dem Admin-Panel.
 #   2. Schreibt den Zustand des Servers für die Seite Admin → System
 #      (Version, Festplatte, Arbeitsspeicher, Backups) in den App-Container.
 #
@@ -51,6 +53,49 @@ if [[ $ANGEFORDERT == 1 ]] || { [[ $ALTER_STD -ge 20 ]] && [[ $STUNDE -ge 2 && $
   LETZTES="$(ls -1t backups/sacrelernen-*.dump 2>/dev/null | head -1 || true)"
 fi
 
+# ---------- 1a. Lückenlose Sicherung (Grundsicherung + Änderungs-Archiv) ----------
+LETZTE_GRUND="$(ls -1t backups/grund-*.tar.gz 2>/dev/null | head -1 || true)"
+GRUND_STD=9999
+if [[ -n "$LETZTE_GRUND" ]]; then GRUND_STD=$(( ($(date +%s) - $(stat -c %Y "$LETZTE_GRUND")) / 3600 )); fi
+if [[ $ANGEFORDERT == 1 ]] || { [[ $GRUND_STD -ge 20 ]] && [[ $STUNDE -ge 2 && $STUNDE -lt 5 ]]; } || [[ $GRUND_STD -ge 30 ]]; then
+  if bash scripts/sicherung.sh grund >>backups/backup.log 2>&1; then
+    bash scripts/sicherung.sh aufraeumen >>backups/backup.log 2>&1 || true
+    # Wiederherstellungstest im Hintergrund (dauert ein paar Minuten) – ohne die Sperre von auto-update.sh (fd 9)
+    ( exec 9>&-; setsid nohup flock -n backups/.test.lock bash scripts/sicherung.sh test >>backups/backup.log 2>&1 </dev/null & )
+  fi
+fi
+# „Zurück auf einen Zeitpunkt“ (Admin → Zustand & Backup): Zeitpunkt steht in der Auftrags-Datei
+if im_app 'test -f /app/uploads/.zurueck-auftrag'; then
+  ZURUECK="$(im_app 'cat /app/uploads/.zurueck-auftrag' | head -c 40 | tr -d '\n\r')"
+  im_app 'rm -f /app/uploads/.zurueck-auftrag'
+  bash scripts/sicherung.sh zurueck "$ZURUECK" >>backups/backup.log 2>&1 || true
+fi
+# ---------- Updates (Admin → Einstellungen → Updates) ----------
+if im_app 'cat /app/uploads/.update.conf' >backups/.update.conf.neu; then mv backups/.update.conf.neu backups/.update.conf; else rm -f backups/.update.conf.neu; fi
+if im_app 'test -f /app/uploads/.update-auftrag'; then touch backups/.update-jetzt; im_app 'rm -f /app/uploads/.update-auftrag'; fi
+if im_app 'test -f /app/uploads/.update-zurueck-auftrag'; then touch backups/.update-zurueck-jetzt; im_app 'rm -f /app/uploads/.update-zurueck-auftrag'; fi
+us() { grep -E "^$1=" backups/.update-status 2>/dev/null | head -1 | cut -d= -f2-; }
+UPDATE_NEU="["
+[[ -f backups/.update-neu ]] && while IFS='|' read -r H Z T; do
+  [[ -n $H ]] || continue
+  [[ $UPDATE_NEU == "[" ]] || UPDATE_NEU+=","
+  UPDATE_NEU+="{\"hash\":\"$(json "$H")\",\"zeit\":\"$(json "$Z")\",\"text\":\"$(json "$T")\"}"
+done <backups/.update-neu
+UPDATE_NEU+="]"
+VORHER_BILD=false; docker image inspect sacrelernen-app:vorher >/dev/null 2>&1 && VORHER_BILD=true
+
+# Testsystem (Admin → Updates): starten/löschen im Hintergrund (Bauen und Kopieren dauert)
+if im_app 'test -f /app/uploads/.testsystem-auftrag'; then
+  T_AUFTRAG="$(im_app 'cat /app/uploads/.testsystem-auftrag' | tr -dc 'a-z-')"
+  im_app 'rm -f /app/uploads/.testsystem-auftrag'
+  case "$T_AUFTRAG" in
+    start | start-neu | stopp) ( exec 9>&-; setsid nohup flock -n backups/.testsystem.lock bash scripts/testsystem.sh "$T_AUFTRAG" >>backups/testsystem.log 2>&1 </dev/null & ) ;;
+  esac
+fi
+
+# „Verschlüsselte Sicherung jetzt“ (Admin): beim nächsten Lauf von backup-ziel.sh, nicht erst in einer Stunde
+if im_app 'test -f /app/uploads/.restic-jetzt'; then touch backups/.restic-jetzt; im_app 'rm -f /app/uploads/.restic-jetzt'; fi
+
 if [[ $DOWNLOAD == 1 && -n "$LETZTES" ]]; then
   NAME="$(basename "$LETZTES")"
   im_app 'mkdir -p /app/uploads/.backup-download && rm -f /app/uploads/.backup-download/*'
@@ -74,6 +119,31 @@ if [[ -f backups/.ziel.conf && -f $SCHLUESSEL ]] && command -v ssh >/dev/null; t
   ( exec 9>&-; setsid nohup flock -n backups/.ziel.lock bash scripts/backup-ziel.sh >>backups/backup-ziel.log 2>&1 </dev/null & )
 fi
 zs() { grep -E "^$1=" backups/.ziel-status 2>/dev/null | head -1 | cut -d= -f2-; }
+
+# ---------- 1c. Neuer Hauptschlüssel (Admin → Einstellungen → Sicherheit) ----------
+# läuft hier direkt (nicht im Hintergrund): so kann währenddessen kein Update starten. Dauert etwa eine halbe Minute.
+if im_app 'test -f /app/uploads/.schluessel-auftrag'; then
+  im_app 'rm -f /app/uploads/.schluessel-auftrag'
+  bash scripts/schluessel-wechseln.sh >>backups/schluessel.log 2>&1 || true
+fi
+ss_() { grep -E "^$1=" backups/.schluessel-status 2>/dev/null | head -1 | cut -d= -f2-; }
+
+# Sicherheit des Servers selbst (scripts/haerten.sh) – nur, was ohne Passwort lesbar ist
+F2B="fehlt"
+if command -v fail2ban-client >/dev/null; then
+  if systemctl is-active --quiet fail2ban 2>/dev/null; then F2B="$(fail2ban-client status 2>/dev/null | sed -n 's/.*Jail list:[[:space:]]*//p' | tr -d ' ')"; [[ -n $F2B ]] || F2B="aktiv"; else F2B="aus"; fi
+fi
+SSH_PW="an"
+grep -qiE '^\s*PasswordAuthentication\s+no' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null && SSH_PW="aus"
+OS_UPDATES="aus"
+if systemctl is-enabled --quiet unattended-upgrades 2>/dev/null || systemctl is-enabled --quiet dnf-automatic.timer 2>/dev/null; then OS_UPDATES="an"; fi
+FIREWALL="aus"
+if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then FIREWALL="an"
+elif command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then FIREWALL="an"; fi
+# wann zuletzt gewechselt (0 = noch nie; die .env selbst ändert sich auch bei anderen Gelegenheiten)
+SCHLUESSEL_SEIT=0
+LETZTER_WECHSEL="$(ls -1t backups/.schluessel-alt-* 2>/dev/null | head -1)"
+[[ -n $LETZTER_WECHSEL ]] && SCHLUESSEL_SEIT="$(stat -c %Y "$LETZTER_WECHSEL")"
 
 # ---------- 2. Zustand melden ----------
 ANZAHL="$(ls -1 backups/sacrelernen-*.dump 2>/dev/null | wc -l | tr -d ' ')"
@@ -114,6 +184,26 @@ STATUS="{\"zeit\":\"$(date -Is)\",\
 \"zielTestOk\":\"$(json "$(zs TEST_OK)")\",\
 \"zielTestZeit\":\"$(json "$(zs TEST_ZEIT)")\",\
 \"zielFingerabdruck\":\"$(json "$(zs FINGERABDRUCK)")\",\
+\"updateModus\":\"$(json "$(grep -E '^MODUS=' backups/.update.conf 2>/dev/null | cut -d= -f2)")\",\
+\"updateNeu\":$UPDATE_NEU,\
+\"updateZeit\":\"$(json "$(us ZEIT)")\",\
+\"updateOk\":\"$(json "$(us OK)")\",\
+\"updateText\":\"$(json "$(us TEXT)")\",\
+\"updateDauer\":\"$(json "$(us DAUER)")\",\
+\"version\":\"$(json "$(cat backups/.update-version 2>/dev/null)")\",\
+\"vorher\":\"$(json "$(cat backups/.update-vorher 2>/dev/null)")\",\
+\"vorherBild\":$VORHER_BILD,\
+\"testsystem\":$(bash scripts/testsystem.sh status 2>/dev/null | grep . || echo null),\
+\"resticZeit\":\"$(json "$(zs RESTIC_ZEIT)")\",\
+\"resticFehler\":\"$(json "$(zs RESTIC_FEHLER)")\",\
+\"resticText\":\"$(json "$(zs RESTIC_TEXT)")\",\
+\"resticPruefung\":\"$(json "$(zs RESTIC_PRUEFUNG)")\",\
+\"resticLaeuft\":\"$(json "$(zs RESTIC_LAEUFT)")\",\
+\"resticPasswort\":\"$(json "$(cat backups/.restic-passwort 2>/dev/null)")\",\
+\"sicherung\":$(cat backups/.sicherung-status.json 2>/dev/null | tr -d '\n' | grep . || echo null),\
+\"lueckenlos\":$(bash scripts/sicherung.sh status 2>/dev/null | grep . || echo null),\
+\"schluessel\":{\"zeit\":\"$(json "$(ss_ ZEIT)")\",\"ok\":\"$(json "$(ss_ OK)")\",\"text\":\"$(json "$(ss_ TEXT)")\",\"seit\":${SCHLUESSEL_SEIT:-0}},\
+\"server\":{\"fail2ban\":\"$(json "$F2B")\",\"sshPasswort\":\"$SSH_PW\",\"osUpdates\":\"$OS_UPDATES\",\"firewall\":\"$FIREWALL\"},\
 \"betriebszeit\":\"$(json "$(uptime -p 2>/dev/null)")\"}"
 
 printf '%s' "$STATUS" | docker compose exec -T app sh -c 'cat > /app/uploads/.server-status.json.neu && mv /app/uploads/.server-status.json.neu /app/uploads/.server-status.json' 2>/dev/null || true

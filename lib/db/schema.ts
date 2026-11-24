@@ -14,6 +14,7 @@ import {
   bigint,
   boolean,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -25,6 +26,10 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { customType } from "drizzle-orm/pg-core";
+
+/** Rohe Bytes (bytea) – für Vektoren der Bedeutungssuche (Float32, lib/bedeutung.ts) */
+const bytes = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 const zeit = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
@@ -70,7 +75,26 @@ export const user = pgTable("user", {
   /** „Was ist neu?“ bis hierher gelesen */
   neuigkeitenGesehenAm: zeit("neuigkeiten_gesehen_am"),
   demoWelt: integer("demo_welt"),
+  // twoFactor-Plugin: Zwei-Faktor-Anmeldung (freiwillig, im Konto einschaltbar)
+  twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
 });
+
+/** Zwei-Faktor-Anmeldung (Better Auth, twoFactor-Plugin): Geheimnis der Authenticator-App (verschlüsselt) und Ersatzcodes */
+export const twoFactor = pgTable(
+  "two_factor",
+  {
+    id: text("id").primaryKey(),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    verified: boolean("verified").default(true),
+    failedVerificationCount: integer("failed_verification_count").default(0),
+    lockedUntil: zeit("locked_until"),
+  },
+  (t) => [index("two_factor_user_idx").on(t.userId), index("two_factor_secret_idx").on(t.secret)],
+);
 
 export const session = pgTable(
   "session",
@@ -607,6 +631,85 @@ export const mailAusgang = pgTable(
 );
 
 /**
+ * Messwerte für Admin → Überwachung (lib/messung.ts): je Minute und Name zusammengefasst, nach 2 Tagen zu Stunden.
+ * art: anfrage (Seiten und API, name = Gruppe wie /admin/…), extern (KI, ElevenLabs …, name = Adresse), system (name = ram, platte, last …)
+ */
+export const messwert = pgTable(
+  "messwert",
+  {
+    id: serial("id").primaryKey(),
+    zeit: zeit("zeit").notNull(),
+    /** minute | stunde */
+    stufe: text("stufe").notNull().default("minute"),
+    art: text("art").notNull(),
+    name: text("name").notNull(),
+    anzahl: integer("anzahl").notNull().default(0),
+    fehler: integer("fehler").notNull().default(0),
+    summeMs: bigint("summe_ms", { mode: "number" }).notNull().default(0),
+    maxMs: integer("max_ms").notNull().default(0),
+    p95Ms: integer("p95_ms").notNull().default(0),
+    /** für system: der gemessene Wert (Prozent, Last …) */
+    wert: doublePrecision("wert"),
+  },
+  (t) => [uniqueIndex("messwert_eindeutig_idx").on(t.zeit, t.stufe, t.art, t.name), index("messwert_art_zeit_idx").on(t.art, t.zeit)],
+);
+
+/**
+ * Bedeutungssuche (lib/bedeutung.ts): Abschnitte der Lernseiten mit ihrem Vektor (384 Zahlen, lokal berechnet).
+ * href = Adresse des Bereichs; hash = Fingerabdruck des Abschnitts (unverändert → nicht neu rechnen).
+ */
+export const einbettung = pgTable(
+  "einbettung",
+  {
+    id: serial("id").primaryKey(),
+    href: text("href").notNull(),
+    teil: integer("teil").notNull(),
+    titel: text("titel").notNull(),
+    unter: text("unter").notNull().default(""),
+    text: text("text").notNull(),
+    hash: text("hash").notNull(),
+    modell: text("modell").notNull(),
+    vektor: bytes("vektor").notNull(),
+    aktualisiert: zeit("aktualisiert").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("einbettung_href_teil_idx").on(t.href, t.teil)],
+);
+
+/**
+ * Warteschlange für Hintergrund-Arbeit (Transkripte, PDF-Aufbereitung, KI-Seitenbau, Podcasts …), siehe lib/jobs.ts.
+ * Ein laufender Job hält eine Sperre (gesperrt_bis), die er jede Minute verlängert. Stürzt der Server ab, läuft
+ * die Sperre aus und der Job startet nach dem Neustart wieder. Vorübergehende Fehler werden später wiederholt.
+ */
+export const job = pgTable(
+  "job",
+  {
+    id: serial("id").primaryKey(),
+    art: text("art").notNull(),
+    /** gleiche Arbeit nicht doppelt einreihen, z. B. „transkript:42“ */
+    schluessel: text("schluessel"),
+    daten: jsonb("daten").notNull().default({}),
+    /** wartet | laeuft | fertig | fehler | abgebrochen */
+    status: text("status").notNull().default("wartet"),
+    /** kleiner = früher */
+    prioritaet: integer("prioritaet").notNull().default(5),
+    versuche: integer("versuche").notNull().default(0),
+    maxVersuche: integer("max_versuche").notNull().default(3),
+    faelligAm: zeit("faellig_am").notNull().defaultNow(),
+    gesperrtBis: zeit("gesperrt_bis"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    gestartetAm: zeit("gestartet_am"),
+    fertigAm: zeit("fertig_am"),
+    fehler: text("fehler").notNull().default(""),
+    /** wer den Job ausgelöst hat (für die Admin-Ansicht) */
+    userId: text("user_id"),
+  },
+  (t) => [
+    index("job_offen_idx").on(t.status, t.faelligAm),
+    uniqueIndex("job_schluessel_offen_idx").on(t.schluessel).where(sql`status in ('wartet', 'laeuft')`),
+  ],
+);
+
+/**
  * Ein Kurs = Fach × Klasse(n) × Lehrkraft(en), z. B. „Mathematik 8a“ bei Lehrkraft A.
  * „Mathematik 8c“ ist ein eigener Kurs (kann eine andere Lehrkraft haben). Ein Kurs kann mehrere Klassen
  * umfassen (z. B. Latein-Gruppe aus 8a und 8b). Schüler eines Kurses = Schüler seiner Klassen.
@@ -981,7 +1084,7 @@ export const kursMitteilung = pgTable(
   (t) => [index("kurs_mitteilung_kurs_idx").on(t.kursId, t.erstelltAm)],
 );
 
-export const authSchema = { user, session, account, verification, rateLimit };
+export const authSchema = { user, session, account, verification, rateLimit, twoFactor };
 
 /**
  * Besucherstatistik – nur mit Einwilligung („Statistik“ im Cookie-Banner).

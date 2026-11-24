@@ -451,6 +451,12 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   sonst den Befehl, z. B. `sudo bash scripts/nginx-upload-groesse.sh 510` (Video-Grenze + 10 MB). Das Skript setzt
   `client_max_body_size`, meldet die Grenze per Kopfzeile `X-Prepped-Upload-Max` an Prepped und schaltet das Zwischenspeichern
   von Uploads in nginx ab (`proxy_request_buffering off`). Bei Caddy ist nichts zu tun.
+- **Große Dateien in Teilen** (`lib/teil-upload.ts`, `/api/material/teile`): Dateien über 16 MB lädt der Browser in Teilen
+  zu 8 MB hoch. Reißt die Verbindung ab, fragt er nach, wie weit der Server ist, und macht dort weiter (bis zu 10 Versuche);
+  wählt man dieselbe Datei nach dem Neuladen nochmal, geht es ebenfalls an derselben Stelle weiter. Erst die ganze Datei
+  läuft durch dieselbe Prüfung wie ein normaler Upload (Dateiart, Grenze, Inhalt). Halbe Uploads liegen in
+  `uploads/.teile` und werden nach 24 Stunden weggeräumt. Eigenes schlankes Protokoll statt tus: so gelten Anmeldung,
+  Rechte und Prüfungen ohne zusätzliche Bibliothek.
 
 ## Navigation, Schnellsuche, Tutor
 
@@ -622,6 +628,29 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 Was nur der Server selbst weiß (Version, Festplatte, RAM, Backups), meldet `scripts/server-pflege.sh` alle 2 Minuten
 – es läuft mit dem automatischen Update mit.
 
+*Admin → Einstellungen → Hintergrund* (`/admin/jobs`): die Warteschlange für Transkripte, PDF-Aufbereitung,
+KI-Seitenbau, Mitschriften und Podcasts (`lib/jobs.ts`, Tabelle `job`). Sie steht in der Datenbank und übersteht
+Neustarts: Ein laufender Job verlängert jede Minute seine Sperre; nach einem Absturz läuft sie aus und der Job startet
+wieder (höchstens 3 Versuche). Ist die KI oder ElevenLabs kurz überlastet (429/5xx, Netz weg), wird nach 1, 5 und 15
+Minuten nochmal versucht. Je Art laufen höchstens ein bis zwei gleichzeitig, insgesamt vier. Gescheiterte lassen sich
+dort „Nochmal“ starten, wartende abbrechen. Abgearbeitet wird im App-Prozess – sofort nach dem Einreihen und alle
+15 Sekunden über den Takt.
+
+*Admin → Einstellungen → Überwachung* (`/admin/ueberwachung`):
+
+- **Verläufe** (6 Stunden bis 30 Tage): Anfragen je Minute, Fehlerquote, Antwortzeit (95 %), Antwortzeit von KI und
+  anderen Diensten, freier Arbeitsspeicher, freie Festplatte, Server-Last. Gemessen im Server selbst
+  (`messen-node.ts`, `lib/messung.ts`) – nur Zeiten und Seitengruppen wie `/admin/…`, keine Personen, IPs oder
+  Inhalte. Minuten bleiben 2 Tage, danach Stunden für 60 Tage (Tabelle `messwert`).
+- **Langsamste Seiten** und **andere Dienste** (KI, ElevenLabs …) mit Schnitt, 95 % und längster Zeit.
+- **Langsame Datenbank-Abfragen** (`pg_stat_statements`; die Datenbank lädt es seit dieser Version mit).
+- **Alarme** mit einstellbaren Schwellen: Festplatte fast voll, Arbeitsspeicher knapp, viele Fehler, Seite langsam,
+  Backup zu alt, Wiederherstellungstest gescheitert, Server-Pflege meldet sich nicht, Hintergrund-Arbeit scheitert.
+  Alle 5 Minuten geprüft (oder „Jetzt prüfen“); Mail an die Admin-Adresse (Ereignis „Server-Alarm“ unter
+  *Admin → E-Mail*) – einmal, nach 24 Stunden wieder, und eine Entwarnung.
+- **Von außen prüfen:** `https://DEINE-DOMAIN/api/gesund` antwortet „ok“, solange App und Datenbank laufen – für einen
+  Uptime-Monitor, falls der ganze Server ausfällt.
+
 ## Termine und Erinnerungen
 
 - *Unterricht → Termine* (`/unterricht/termine`): alle kommenden Prüfungen der eigenen Kurse mit dem Stand des Stoffs.
@@ -652,13 +681,29 @@ sudo bash scripts/auto-update-einrichten.sh
 ```
 
 Danach schaut der Server **alle 2 Minuten** auf GitHub nach. Gibt es auf `main` etwas Neues (auch wenn du einen
-Pull Request zusammenführst), läuft automatisch `deploy.sh`: Code holen, neu bauen, Datenbank migrieren, neu starten.
-Mit dem Bauen ist es meist nach 3 bis 6 Minuten online. Der Server holt sich den Code selbst (mit dem Deploy-Key),
-GitHub braucht also **keinen** Zugang zu deinem Server.
+Pull Request zusammenführst), läuft automatisch `deploy.sh`: Code holen, Datenbank sichern, neu bauen, Datenbank
+migrieren, austauschen. Mit dem Bauen ist es meist nach 3 bis 6 Minuten online. Der Server holt sich den Code selbst
+(mit dem Deploy-Key), GitHub braucht also **keinen** Zugang zu deinem Server.
+
+**Ohne Ausfall:** Vor der App sitzt die „Weiche“ (kleiner Caddy-Container, `weiche/`), die Port `APP_PORT` annimmt.
+Beim Update startet die neue Version zuerst nebenher; erst wenn sie antwortet (`/api/gesund`), zeigt die Weiche auf
+sie, `app` wird erneuert und die Weiche zeigt wieder auf `app`. Startet die neue Version nicht, läuft die alte weiter.
+Die vorige Version bleibt als Image `sacrelernen-app:vorher` für den Rückweg.
+
+**Admin → Einstellungen → Updates:**
+- *Automatisch* (Standard) oder *nur auf Knopfdruck* – dann stehen dort die neuen Änderungen von GitHub und
+  „Jetzt aktualisieren“.
+- *Zurück zur vorigen Version* – ein Klick, die Daten bleiben (Migrationen sind immer nur Ergänzungen).
+- *Testsystem* – eine abgeschottete Kopie (`scripts/testsystem.sh`, Projekt `prepped-test`) mit der jetzigen oder
+  der **neuen** Version, mit entschärften Daten (Schülerinnen und Schüler ohne Namen, E-Mail und Passwort; keine
+  Chats, Abgaben, Mitschriften; KI und Mail aus). Erreichbar unter `test.DEINE-DOMAIN` (DNS-Eintrag nötig); mit
+  nginx einmalig `sudo bash scripts/nginx-einrichten.sh --test`, mit dem mitgelieferten Caddy von selbst. Braucht
+  ca. 400 MB zusätzlichen Arbeitsspeicher, solange es läuft; „Löschen“ räumt alles davon weg.
 
 - Was passiert ist: `journalctl -u prepped-update -n 50` (live: `-f` statt `-n 50`)
 - Schlägt ein Update fehl (z. B. Build-Fehler), läuft die alte Version weiter. Derselbe Stand wird nicht ständig neu
-  versucht, erst beim nächsten Push wieder. Von Hand: `bash scripts/deploy.sh`
+  versucht, erst beim nächsten Push wieder (oder mit „Jetzt aktualisieren“). Von Hand: `bash scripts/deploy.sh`,
+  zurück: `bash scripts/deploy.sh --vorher`
 - Ausschalten: `sudo bash scripts/auto-update-einrichten.sh aus`
 - Am Server selbst bitte nichts an den Dateien ändern (außer `.env`), sonst kann `git pull` nicht weitermachen.
 
@@ -743,6 +788,38 @@ erzeugt der Prepped-Server selbst (`backups/.ziel_ed25519`); der geheime Teil ve
 Kopieren macht `scripts/backup-ziel.sh` im Hintergrund, das Protokoll steht in `backups/backup-ziel.log`.
 Zurückspielen: Datei vom Zielserver zurück nach `backups/` kopieren und `restore.sh` (unten) ausführen.
 
+**Verschlüsselt, nur Änderungen (restic):** Ist der zweite Server eingerichtet, sichert der Server
+zusätzlich stündlich alle hochgeladenen Dateien, das Änderungs-Archiv der Datenbank und die neueste
+Grundsicherung verschlüsselt dorthin (Ordner `…/verschluesselt`, Schalter im selben Formular, standardmäßig an).
+Übertragen wird nur, was neu ist; einmal am Tag werden alte Stände ausgedünnt (48 Stunden stündlich, 14 Tage
+täglich, 8 Wochen wöchentlich) und die Ablage geprüft. restic läuft in einem Container – am Server und am
+Zielserver muss nichts installiert werden. **Das Passwort** (`backups/.restic-passwort`) zeigt das Admin-Panel
+unter „Passwort anzeigen“ – aufschreiben und getrennt vom Server aufheben, ohne es ist die Sicherung nicht lesbar.
+Zurückholen auf einem beliebigen Rechner mit restic:
+
+```bash
+restic -r sftp:BENUTZER@ZIELSERVER:prepped-backups/verschluesselt restore latest --target ./zurueck
+```
+
+**Lückenlose Sicherung (auf die Minute):** Die Datenbank legt alle paar Minuten ihre Änderungen im Volume
+`wal-archiv` ab (eingestellt in `docker-compose.yml`), dazu macht der Server jede Nacht eine Grundsicherung
+(`backups/grund-….tar.gz`, 8 Tage). Damit lässt sich jeder Zeitpunkt der letzten 8 Tage wiederherstellen:
+**Admin → Einstellungen → Zustand & Backup → Auf einen Zeitpunkt zurücksetzen** (Datum, Uhrzeit, „ZURÜCK“ eintippen).
+Der jetzige Stand wird vorher gesichert (`backups/vor-zurueck-….tar.gz`, 30 Tage). Jede Nacht spielt der Server die
+neueste Grundsicherung samt Archiv testweise in einen Wegwerf-Container ein und prüft sie – das Ergebnis steht
+unter „Wiederherstellungstest“. Von Hand:
+
+```bash
+bash scripts/sicherung.sh status
+```
+
+```bash
+bash scripts/sicherung.sh zurueck "2026-11-23 14:31:00+01"
+```
+
+Nach dem Update auf diese Version startet `deploy.sh` die Datenbank einmal mit den neuen Einstellungen neu
+(wenige Sekunden). Die erste Grundsicherung entsteht dann beim nächsten Lauf der Server-Pflege.
+
 **Backup herunterladen:** Unter **Admin → Einstellungen → Zustand & Backup → Herunterladen** legt der Server eine frische
 Datenbank-Sicherung zum Herunterladen bereit (nach 24 Stunden wird sie dort wieder gelöscht).
 Von Hand geht es auch – auf deinem Computer:
@@ -819,6 +896,32 @@ Damit kannst du die Seite auf deinem eigenen Computer ausprobieren und ändern.
 | `npm run build` | Produktions-Build testen |
 | `npm run db:generate` | Nach einer Änderung in `lib/db/schema.ts`: neue Migration erzeugen (dann committen) |
 
+### Browser-Tests
+
+Unter `tests/e2e/` liegen rund 50 Browser-Tests (Playwright), dazu drei Test-Server, die statt der echten Dienste
+antworten: `mock.js` (KI), `eleven.js` (ElevenLabs) und `smtp.js` (Mail). Es geht nichts an echte Dienste und
+es braucht keine Schlüssel.
+
+**Auf GitHub** laufen sie bei jedem Pull Request und jedem Push auf `main` von selbst (*Actions → Tests*), zusammen mit
+Typprüfung und Lint. Schlägt etwas fehl, hängen die Logs als *test-logs* am Lauf.
+
+**Lokal** (braucht PostgreSQL, `ffmpeg` und Playwright mit Chromium):
+
+```bash
+npm install --no-save playwright && npx playwright install chromium
+```
+
+```bash
+TEST_DATABASE_URL=postgres://sl:sl@localhost:5432/sl_test tests/e2e/lauf.sh --frisch
+```
+
+- `--frisch` setzt die Testdatenbank und den Ordner `uploads/` auf die Grunddaten zurück (`tests/e2e/basis/`).
+  **Löscht dabei alles darin** – nur mit einer eigenen Testdatenbank verwenden, nie mit echten Daten.
+- Einzelne Tests: Nummern anhängen, z. B. `tests/e2e/lauf.sh --ohne-build 11 50`.
+- Brauchen neue Tests andere Grunddaten: Testdatenbank anpassen, dann `tests/e2e/basis-sichern.sh` (schreibt
+  `tests/e2e/basis/daten.sql` und die zugehörigen Dateien).
+- Die Geheimnisse in den Grunddaten sind Testwerte, verschlüsselt mit dem Test-Schlüssel aus `lauf.sh`.
+
 ---
 
 ## Klick-Demo auf GitHub Pages
@@ -890,6 +993,36 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   fragt Anthropic, der API-Key kommt also nie in den Browser. Der Text aller Bereiche des Themas
   wird automatisch aus den HTML-Dateien ausgelesen und mitgeschickt, so kennt der Tutor überall
   den ganzen Stoff. Mit „Prompt-Caching“ wird das bei Anthropic zwischengespeichert, das spart Kosten.
+- **KI günstiger** (Admin → KI):
+  - *Zwischenspeicher (Prompt-Caching)* nur dort, wo derselbe Anfang wirklich mehrmals kommt – das Merken selbst kostet
+    extra (1,25× für 5 Minuten, 2× für eine Stunde), ein Treffer nur 2,5–10 % (Opus/Sonnet 5.5: 5 %):
+    Tutor (Anweisung + Lernstoff), „Gleich dazu“ beim Seitenbau (das Material eine Stunde, Lernkarten und Übungen lesen es
+    billig; die Liste der anderen Seiten und der Auftrag stehen dahinter), Übungssets (Lernstoff 5 Minuten – eine Klasse übt
+    vor der Prüfung dasselbe Thema; das persönliche Fehlerheft steht dahinter). Kurze Anweisungen (Bewerten, Korrigieren)
+    liegen unter der Mindestlänge von 512 Tokens und werden nicht markiert.
+  - *Stapel (Batch-Schnittstelle)* für Arbeit, die nicht eilt: Mitschriften abschreiben kostet die Hälfte, dauert dafür
+    meist Minuten (garantiert 24 Stunden). Der Job wartet ohne Fehlversuch (`SpaeterNachsehen` in `lib/jobs.ts`,
+    `lib/ki-stapel.ts`); klappt der Stapel nicht, wird direkt gefragt. Schalter „Nicht eilige Arbeit zum halben Preis“.
+    PDF-Aufbereitung bleibt direkt, weil Lehrkräfte darauf warten.
+  - *Prüflauf*: feste, kleine Probe-Aufträge an Tutor- und Seitenbau-Modell (`lib/ki-pruefung.ts`) – nach einem
+    Modellwechsel sieht man sofort, ob die Antworten noch passen. Ergebnis mit Dauer und Kosten.
+  - Kosten (`kostenMikro` in `lib/ki-bau.ts`) rechnen Zwischenspeicher je Modell und den Stapel-Rabatt mit.
+- **Suche nach Bedeutung** (Admin → KI, standardmäßig aus; `lib/bedeutung.ts`): Die Suche (`/suche`, „Passt vom Sinn her“)
+  und der allgemeine Tutor finden Lernstoff auch nach dem Sinn („Warum sehen Kinder ihren Eltern ähnlich?“ → Genetik).
+  - Ein kleines mehrsprachiges Modell (`Xenova/multilingual-e5-small`, ca. 130 MB, `@huggingface/transformers`) rechnet am
+    eigenen Server zu jedem Abschnitt (~700 Zeichen) einen Vektor (384 Zahlen, Tabelle `einbettung`). Es geht kein Text an
+    einen fremden Dienst; nur das Modell wird beim ersten Einschalten einmal von huggingface.co geladen und in
+    `uploads/.modelle` gespeichert (übersteht Updates, ist von Backups ausgenommen).
+  - Kein pgvector: für eine Schule (einige tausend Abschnitte) reicht der Vergleich im Speicher (wenige Millisekunden),
+    und die Datenbank braucht keine Erweiterung.
+  - Bewertet wird, wie weit ein Abschnitt über dem Durchschnitt für die Frage liegt (z-Wert): ab 2,5 beim besten Treffer,
+    weitere bis 0,8 darunter. Gezeigt wird nur Stoff, den die Person sehen darf.
+  - Der Index wird stündlich nachgeführt (Job „bedeutung“, nur geänderte Abschnitte). Gerechnet wird in einem eigenen
+    Prozess (`scripts/bedeutung-rechner.mjs`): Die Webseite bleibt schlank (gemessen ~200 MB), der Rechner braucht beim
+    Aufbauen bis ~700 MB (Zweierstapel, Abschnitte höchstens 700 Zeichen, nach 128 Abschnitten frisch gestartet, weil der
+    Speicher der Rechenbibliothek sonst zersplittert und bis über 1 GB wächst) und beendet sich nach 10 Minuten ohne Arbeit.
+    Empfohlen ab 2 GB Arbeitsspeicher am Server; 660 Abschnitte dauern ~30 Sekunden.
+  - Bei `npm ci` keine Grafikkarten-Treiber laden: `npm_config_onnxruntime_node_install_cuda=skip` (Dockerfile und CI setzen das).
 - **Caddy:** holt automatisch HTTPS-Zertifikate von Let's Encrypt und erneuert sie.
 
 ---
@@ -922,8 +1055,32 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
     (fürs Anzeigen im Konto bzw. „Link kopieren“).
   - Tokens für „Passwort vergessen“ und „Passwort festlegen“: nur als SHA-256-Hash (Better Auth `storeIdentifier: "hashed"`).
   - Ältere Klartext-Zeilen stellt der stündliche Aufräum-Job um (`altlastenVerschluesseln` in `lib/aufraeumen.ts`).
-  - Wird `BETTER_AUTH_SECRET` geändert, sind diese Werte nicht mehr lesbar: SMTP-Passwort und KI-Key neu eintragen,
-    Kalender-Links und offene Einladungen neu erstellen.
+  - **Neuer Schlüssel per Knopf** (Admin → Einstellungen → Sicherheit → „Neuer Hauptschlüssel“, oder am Server
+    `bash scripts/schluessel-wechseln.sh`): sichert die Datenbank, hält die App kurz an (~10 Sekunden), schlüsselt
+    in einer Transaktion alles um (alle Textspalten mit `v1:…`, dazu Zwei-Faktor-Schlüssel und Ersatzcodes), schreibt
+    den neuen Schlüssel in die `.env` und startet die App. Alle sind danach abgemeldet. Klappt etwas nicht, bleibt alles
+    beim Alten. Der alte Schlüssel liegt in `backups/.schluessel-alt-<Zeit>` (Rechte 600) – nur nötig, wenn man ein
+    Backup von vor dem Wechsel einspielt (dann diesen Schlüssel in die `.env`, Backup einspielen, danach wieder wechseln).
+  - Wird `BETTER_AUTH_SECRET` von Hand geändert, sind diese Werte nicht mehr lesbar: SMTP-Passwort und KI-Key neu
+    eintragen, Kalender-Links und offene Einladungen neu erstellen.
+- **Zwei-Faktor-Anmeldung (freiwillig):** Jede und jeder kann sie im Konto einschalten („Zwei-Faktor-Anmeldung“): QR-Code
+  mit einer Authenticator-App scannen (Google/Microsoft Authenticator, Aegis …), mit dem ersten Code bestätigen, dazu
+  10 Ersatzcodes für den Notfall (jeder geht einmal). Danach fragt der Login nach dem Passwort zusätzlich nach dem Code;
+  „Diesem Gerät 30 Tage vertrauen“ ist möglich. Nach 5 falschen Codes 15 Minuten Pause. Schlüssel und Ersatzcodes liegen
+  verschlüsselt in der Datenbank (Better Auth, Plugin `twoFactor`). Handy weg und keine Ersatzcodes? Admin → Personen →
+  „🔐 Zwei-Faktor zurücksetzen“ (steht als Warnung im Protokoll). Niemand wird gezwungen; die Sicherheits-Ampel empfiehlt
+  es für Admins.
+- **Sicherheits-Ampel** (Admin → Einstellungen → Sicherheit, `lib/sicherheit.ts`): Zwei-Faktor der Admins und Lehrkräfte,
+  HTTPS, Updates der App, fail2ban, SSH nur mit Schlüssel, automatische Updates des Servers, Firewall, Backup außer Haus
+  (verschlüsselt?), Alter des Hauptschlüssels, falsche Anmeldungen der letzten 24 Stunden – jeweils mit dem Weg zur Lösung.
+  Den Zustand des Servers meldet `scripts/server-pflege.sh` (nur, was ohne Passwort lesbar ist).
+- **fail2ban** (`sudo bash scripts/haerten.sh`): sperrt Adressen an der Firewall nach 5 falschen SSH-Logins, nach 20
+  falschen Anmeldungen bzw. Zwei-Faktor-Codes auf der Lernseite in 10 Minuten (1 Stunde, Wiederholungstäter länger) und
+  nach 3 Zugriffen auf typische Lücken-Adressen wie `/wp-login.php` oder `/.env` (1 Tag). Die Lernseiten-Sperren lesen
+  das nginx-Log – also `haerten.sh` nach `nginx-einrichten.sh` (nochmal) laufen lassen.
+- **Pakete aktuell halten:** Dependabot (`.github/dependabot.yml`) öffnet jeden Montag Pull Requests für neue Versionen
+  (npm, Docker-Images, GitHub Actions), Sicherheits-Updates sofort. Die Tests laufen darauf automatisch; die CI prüft
+  zusätzlich mit `npm audit`, ob Pakete der App bekannte Lücken ab „hoch“ haben.
 - **Bot-Schutz** für alle öffentlichen Formulare (Login, Registrieren, Passwort vergessen, Schul-Anfrage, Demo starten),
   ohne fremde Dienste und ohne Cookie (`lib/botschutz.ts`, im Browser `lib/browser/botschutz.ts`): Der Server stellt
   eine signierte Rechenaufgabe (Proof-of-Work, Prinzip wie ALTCHA), der Browser löst sie beim Ausfüllen (~0,1–1 s).
@@ -942,9 +1099,10 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   - Seiten geben Client-Komponenten nur ausgewählte Felder (z. B. Lehrkräfte als `{id, name}`), nie ganze
     Datenbankzeilen; Passwort-Hashes, Tokens, verschlüsselte Werte und Sitzungsdaten kommen in keiner Seite vor.
     E-Mail-Adressen anderer Personen sieht nur der Admin.
-  - `/api/auth/*` (`app/api/auth/[...all]/route.ts`): Nur die vier Pfade, die der Browser braucht (Anmelden mit
-    E-Mail/Benutzername, Abmelden, Passwort ändern); alle übrigen Better-Auth-Endpunkte (u. a. `get-session`,
-    `list-sessions`, `admin/*`) antworten mit 404. Aus den Antworten werden `token`, `session` und `user` entfernt –
+  - `/api/auth/*` (`app/api/auth/[...all]/route.ts`): Nur die Pfade, die der Browser braucht (Anmelden mit
+    E-Mail/Benutzername, Abmelden, Passwort ändern, Zwei-Faktor ein/aus, Code prüfen, neue Ersatzcodes); alle übrigen
+    Better-Auth-Endpunkte (u. a. `get-session`, `list-sessions`, `admin/*`, `two-factor/get-totp-uri`,
+    `two-factor/view-backup-codes`) antworten mit 404. Aus den Antworten werden `token`, `session` und `user` entfernt –
     die Sitzung gibt es nur als httpOnly-Cookie.
   - Nutzersuche für Lehrkräfte (`lib/nutzer-suche.ts`): Name, Benutzername, Nummer und Klassen, keine E-Mail-Adresse;
     nach einer Adresse lässt sich nur als Ganzes suchen.

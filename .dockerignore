@@ -8,3 +8,7 @@ backups
 *.log
 demo-dist
 uploads
+# Testsystem: Code der neuen Version (scripts/testsystem.sh) und Testläufe
+.testsystem-code
+tests
+weiche/test

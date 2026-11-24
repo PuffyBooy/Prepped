@@ -7,6 +7,7 @@
 # eigene Datei für die Prepped-Domain dazu.
 #
 #   sudo bash scripts/nginx-einrichten.sh
+#   sudo bash scripts/nginx-einrichten.sh --test    das Testsystem (Admin → Updates) unter test.DOMAIN
 #
 # Was das Skript macht:
 #   1. liest DOMAIN und APP_PORT aus der .env
@@ -45,17 +46,25 @@ if [[ ! "$APP_PORT" =~ ^[0-9]+$ ]]; then
   echo "APP_PORT in der .env muss eine Zahl sein (z. B. 3010)."
   exit 1
 fi
+NAME=sacrelernen
+if [[ ${1:-} == --test ]]; then
+  # Testsystem: eigene Subdomain, Port APP_PORT + 10 (scripts/testsystem.sh)
+  DOMAIN="test.$DOMAIN"
+  APP_PORT=$((APP_PORT + 10))
+  NAME=sacrelernen-test
+  echo "Testsystem: $DOMAIN → 127.0.0.1:$APP_PORT (im DNS braucht test.… einen Eintrag auf diesen Server)"
+fi
 
 if [[ -d /etc/nginx/sites-available && -d /etc/nginx/sites-enabled ]]; then
-  DATEI=/etc/nginx/sites-available/sacrelernen.conf
-  LINK=/etc/nginx/sites-enabled/sacrelernen.conf
+  DATEI=/etc/nginx/sites-available/$NAME.conf
+  LINK=/etc/nginx/sites-enabled/$NAME.conf
 else
-  DATEI=/etc/nginx/conf.d/sacrelernen.conf
+  DATEI=/etc/nginx/conf.d/$NAME.conf
   LINK=""
 fi
 
 # Gibt es die Domain schon in einer anderen nginx-Datei? Dann lieber nicht doppelt anlegen.
-ANDERE="$(grep -rlsE "server_name[^;]*[[:space:]]${DOMAIN//./\\.}[[:space:];]" /etc/nginx/ 2>/dev/null | grep -v "sacrelernen.conf" || true)"
+ANDERE="$(grep -rlsE "server_name[^;]*[[:space:]]${DOMAIN//./\\.}[[:space:];]" /etc/nginx/ 2>/dev/null | grep -v "$NAME.conf" || true)"
 if [[ -n "$ANDERE" ]]; then
   echo "Achtung: Die Domain $DOMAIN steht schon in dieser nginx-Datei:"
   echo "$ANDERE"

@@ -60,6 +60,7 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
       emailBestaetigt: user.emailVerified,
       rolle: user.role,
       gesperrt: user.banned,
+      zweiFaktor: user.twoFactorEnabled,
       registriert: user.createdAt,
       letzterLogin: user.lastLoginAt,
       aufrufe: sql<number>`coalesce(${aufrufe.anzahl}, 0)`,
@@ -168,7 +169,7 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                   />
                 </td>
                 <td>
-                  <NutzerAktionen userId={n.id} name={n.name || n.username || ""} gesperrt={Boolean(n.gesperrt)} istIch={n.id === ich.id} hatEmail={!istPlatzhalterEmail(n.email)} istAdmin={n.rolle === "admin"} bestaetigt={Boolean(n.emailBestaetigt)} />
+                  <NutzerAktionen userId={n.id} name={n.name || n.username || ""} gesperrt={Boolean(n.gesperrt)} istIch={n.id === ich.id} hatEmail={!istPlatzhalterEmail(n.email)} istAdmin={n.rolle === "admin"} bestaetigt={Boolean(n.emailBestaetigt)} zweiFaktor={Boolean(n.zweiFaktor)} />
                 </td>
               </tr>
             ))}

@@ -13,7 +13,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { admin, username } from "better-auth/plugins";
+import { admin, twoFactor, username } from "better-auth/plugins";
 import { adminAc, userAc } from "better-auth/plugins/admin/access";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
@@ -114,6 +114,9 @@ export const auth = betterAuth({
       "/sign-in/username": { window: 300, max: 30 },
       "/sign-in/email": { window: 300, max: 30 },
       "/change-password": { window: 300, max: 10 },
+      // Zwei-Faktor: Das Plugin erlaubt sonst nur 3 Anfragen pro 10 Sekunden und IP – im Schul-WLAN zu knapp.
+      // Geschützt wird pro Account (5 falsche Codes → 15 Minuten Pause, accountLockout unten) und per fail2ban.
+      "/two-factor/*": { window: 300, max: 60 },
     },
   },
 
@@ -156,6 +159,14 @@ export const auth = betterAuth({
       if (ctx.path === "/change-password" && !isAPIError(ctx.context.returned) && ctx.context.session?.user) {
         await passwortGeaendertMail(ctx.context.session.user);
         return;
+      }
+      // Zwei-Faktor-Anmeldung eingeschaltet (Bestätigung mit dem ersten Code) / ausgeschaltet / Ersatzcodes neu
+      const ich = ctx.context.session?.user as { id: string; username?: string | null; twoFactorEnabled?: boolean } | undefined;
+      if (ich && !isAPIError(ctx.context.returned)) {
+        const wer = { id: ich.id, name: ich.username ?? "" };
+        if (ctx.path === "/two-factor/verify-totp" && !ich.twoFactorEnabled) await protokollieren("info", "konten", `${wer.name}: Zwei-Faktor-Anmeldung eingeschaltet`, wer);
+        if (ctx.path === "/two-factor/disable") await protokollieren("warnung", "konten", `${wer.name}: Zwei-Faktor-Anmeldung ausgeschaltet`, wer);
+        if (ctx.path === "/two-factor/generate-backup-codes") await protokollieren("info", "konten", `${wer.name}: neue Ersatzcodes für die Zwei-Faktor-Anmeldung`, wer);
       }
       if (ctx.path !== "/sign-in/username" && ctx.path !== "/sign-in/email") return;
       const name = String(ctx.body?.username ?? ctx.body?.email ?? "").toLowerCase();
@@ -209,6 +220,13 @@ export const auth = betterAuth({
       bannedUserMessage: "Dein Account ist gesperrt. Wende dich an den Admin.",
       // „Als Nutzer ansehen“ endet nach 30 Minuten von selbst
       impersonationSessionDuration: 30 * 60,
+    }),
+    // Zwei-Faktor-Anmeldung, freiwillig (Konto → Sicherheit): App-Code (TOTP) oder einmaliger Ersatzcode.
+    // Das Geheimnis liegt verschlüsselt in two_factor; nach 5 falschen Codes 15 Minuten Pause.
+    twoFactor({
+      issuer: "Prepped",
+      backupCodeOptions: { amount: 10, length: 10 },
+      accountLockout: { enabled: true, maxFailedAttempts: 5, durationSeconds: 15 * 60 },
     }),
     // muss das letzte Plugin sein: setzt Cookies auch aus Server-Funktionen
     nextCookies(),

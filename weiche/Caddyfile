@@ -1,0 +1,15 @@
+# Die „Weiche“ (docker-compose.yml, Dienst weiche): nimmt alle Anfragen an und reicht sie an die App weiter.
+# Bei einem Update zeigt sie kurz auf die neue Version, während „app“ ausgetauscht wird (scripts/deploy.sh) –
+# so gibt es keine Lücke. Welche App gerade dran ist, steht in /weiche-ziel/ziel (schreibt deploy.sh).
+{
+	admin localhost:2019
+	auto_https off
+	servers {
+		# nginx/Caddy am Server und Docker liefern aus privaten Netzen – deren X-Forwarded-* Angaben gelten
+		trusted_proxies static private_ranges
+	}
+}
+
+:3000 {
+	import /weiche-ziel/ziel
+}

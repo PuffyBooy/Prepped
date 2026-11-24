@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "demo-dist/**",
     // fertig gebaute Fremd-Bibliothek (KaTeX), nicht unser Code
     "public/katex/**",
+    // Browser-Tests (CommonJS-Skripte, laufen mit node)
+    "tests/e2e/**",
   ]),
 ]);
 

@@ -6,7 +6,9 @@
 #
 # Was passiert:
 #   1. Automatische Sicherheitsupdates (unattended-upgrades), Neustart bei Bedarf um 4:30 Uhr
-#   2. fail2ban: sperrt IP-Adressen nach 5 falschen SSH-Logins für 1 Stunde (Wiederholungstäter länger)
+#   2. fail2ban: sperrt IP-Adressen nach 5 falschen SSH-Logins für 1 Stunde (Wiederholungstäter länger),
+#      nach 20 falschen Anmeldungen auf der Lernseite in 10 Minuten (Passwort oder Zwei-Faktor-Code)
+#      und wenn jemand die Seite nach bekannten Lücken absucht (z. B. /wp-login.php, /.env)
 #   3. Firewall-Check: zeigt, welche Ports von außen offen sind
 #   4. Kurzer Bericht, was noch zu tun ist (z. B. SSH nur mit Schlüssel)
 #
@@ -62,7 +64,7 @@ else
 fi
 echo "Sicherheitsupdates werden jetzt täglich automatisch installiert."
 
-schritt "2/4 fail2ban gegen SSH-Passwort-Raten"
+schritt "2/4 fail2ban gegen Passwort-Raten (SSH und Lernseite) und Lücken-Scanner"
 cat > /etc/fail2ban/jail.d/prepped.local <<'CONF'
 [DEFAULT]
 bantime  = 1h
@@ -76,10 +78,52 @@ bantime.maxtime   = 1w
 enabled = true
 backend = systemd
 CONF
+# Lernseite (über nginx): falsche Anmeldungen und Lücken-Scanner. Die App sperrt zusätzlich selbst
+# (zu viele Versuche → Account kurz gesperrt); fail2ban hält die Adresse schon an der Firewall auf.
+NGINX_LOG=/var/log/nginx/access.log
+if [[ -f $NGINX_LOG ]]; then
+  cat > /etc/fail2ban/filter.d/prepped-login.conf <<'CONF'
+# falsche Anmeldung auf der Lernseite: Passwort (sign-in) oder Code (two-factor) mit 401/403/429
+[Definition]
+failregex = ^<HOST> \S+ \S+ \[\] "POST /api/auth/(sign-in/(username|email)|two-factor/verify-(totp|backup-code))[^"]*" (401|403|429) 
+ignoreregex =
+CONF
+  cat > /etc/fail2ban/filter.d/prepped-scanner.conf <<'CONF'
+# Suche nach Lücken, die es bei Prepped gar nicht gibt (WordPress, PHP, Konfigurationsdateien)
+[Definition]
+failregex = ^<HOST> \S+ \S+ \[\] "(GET|POST|HEAD) /(wp-login\.php|wp-admin|xmlrpc\.php|phpmyadmin|pma|\.env|\.git/|cgi-bin/|vendor/phpunit|boaform|HNAP1)[^"]*" 
+ignoreregex =
+CONF
+  cat > /etc/fail2ban/jail.d/prepped-web.local <<CONF
+[prepped-login]
+enabled  = true
+port     = http,https
+filter   = prepped-login
+logpath  = $NGINX_LOG
+backend  = auto
+maxretry = 20
+findtime = 10m
+bantime  = 1h
+
+[prepped-scanner]
+enabled  = true
+port     = http,https
+filter   = prepped-scanner
+logpath  = $NGINX_LOG
+backend  = auto
+maxretry = 3
+findtime = 10m
+bantime  = 1d
+CONF
+else
+  rm -f /etc/fail2ban/jail.d/prepped-web.local
+  echo "(nginx ist noch nicht eingerichtet – die Sperren für die Lernseite kommen beim nächsten Lauf nach scripts/nginx-einrichten.sh)"
+fi
 systemctl enable fail2ban >/dev/null
 systemctl restart fail2ban
 sleep 2
 fail2ban-client status sshd || true
+[[ -f /etc/fail2ban/jail.d/prepped-web.local ]] && { fail2ban-client status prepped-login || true; fail2ban-client status prepped-scanner || true; }
 
 schritt "3/4 Offene Ports (von außen erreichbar)"
 if command -v ss >/dev/null; then

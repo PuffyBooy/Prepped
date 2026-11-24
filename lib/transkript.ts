@@ -9,6 +9,7 @@ import { and, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { kiNutzung, material, user } from "@/lib/db/schema";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
+import { istVoruebergehend, jobEinreihen, VoruebergehenderFehler, type JobKontext } from "@/lib/jobs";
 import { materialPfad } from "@/lib/material";
 import { materialEinstellungenLesen } from "@/lib/material-einstellungen";
 import { protokollieren } from "@/lib/protokoll";
@@ -36,25 +37,21 @@ export async function transkriptBereit() {
 
 /* ------------------------------ Warteschlange ------------------------------ */
 
-let kette: Promise<void> = Promise.resolve();
-
 /** Video vormerken (Status „wartet“ – sofort in der Liste sichtbar) */
 export async function transkriptVormerken(id: number) {
   await db.update(material).set({ transkriptStatus: "wartet", transkriptFehler: null, transkriptAm: new Date() }).where(eq(material.id, id));
 }
 
-/** Die Arbeit anhängen: läuft nacheinander im Hintergrund (mit after() aufrufen) */
-export function transkriptAusfuehren(id: number) {
-  const auftrag = kette.then(() => transkribieren(id)).catch(() => {});
-  kette = auftrag;
-  return auftrag;
+/** In die Warteschlange (lib/jobs.ts): läuft im Hintergrund, eins nach dem anderen, übersteht Neustarts */
+export async function transkriptAusfuehren(id: number) {
+  await jobEinreihen("transkript", { id }, { schluessel: `transkript:${id}` });
 }
 
 /* ------------------------------ Ablauf ------------------------------ */
 
 type Wort = { text?: string; start?: number | null; end?: number | null; type?: string };
 
-export async function transkribieren(id: number) {
+export async function transkribieren(id: number, k?: JobKontext) {
   const [m] = await db.select().from(material).where(eq(material.id, id));
   if (!m || m.art !== "video" || !m.datei) return;
   await db.update(material).set({ transkriptStatus: "laeuft", transkriptAm: new Date() }).where(eq(material.id, id));
@@ -83,6 +80,7 @@ export async function transkribieren(id: number) {
       if (r.status === 401) throw new NutzerFehler("Der ElevenLabs-Key stimmt nicht (Admin → KI → Podcasts).");
       if (r.status === 402) throw new NutzerFehler("Das ElevenLabs-Guthaben ist aufgebraucht.");
       if (r.status === 400 || r.status === 422) throw new NutzerFehler("ElevenLabs konnte den Ton nicht verarbeiten.");
+      if (r.status === 429 || r.status >= 500) throw new VoruebergehenderFehler(`ElevenLabs antwortet mit ${r.status}. Bitte später nochmal versuchen.`);
       throw new NutzerFehler(`ElevenLabs antwortet mit ${r.status}. Bitte später nochmal versuchen.`);
     }
     const j = (await r.json()) as { text?: string; words?: Wort[]; audio_duration_secs?: number };
@@ -106,7 +104,12 @@ export async function transkribieren(id: number) {
     });
     await protokollieren("info", "ki", `Video transkribiert: Material ${id} (${zeitText(sek)})`);
   } catch (err) {
-    const text = err instanceof NutzerFehler ? err.message : fehlerText(err, "transkript", "Das Transkript hat nicht geklappt. Bitte nochmal versuchen.");
+    // ElevenLabs überlastet, Netz weg …: später nochmal
+    if (k && !k.letzterVersuch && istVoruebergehend(err)) {
+      await db.update(material).set({ transkriptStatus: "wartet" }).where(eq(material.id, id));
+      throw err;
+    }
+    const text = err instanceof NutzerFehler || err instanceof VoruebergehenderFehler ? err.message : fehlerText(err, "transkript", "Das Transkript hat nicht geklappt. Bitte nochmal versuchen.");
     await db.update(material).set({ transkriptStatus: "fehler", transkriptFehler: text.slice(0, 500), transkriptAm: new Date() }).where(eq(material.id, id));
     await protokollieren("warnung", "ki", `Transkript fehlgeschlagen (Material ${id}): ${text}`.slice(0, 900));
   } finally {

@@ -1,0 +1,48 @@
+# Schaut jede Woche nach neuen Versionen der verwendeten Pakete und Bausteine
+# und öffnet dafür einen Pull Request. Die Tests (.github/workflows/tests.yml) laufen dann automatisch –
+# erst wenn sie grün sind, zusammenführen. Sicherheits-Updates kommen sofort, unabhängig vom Wochenrhythmus.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Vienna
+    open-pull-requests-limit: 5
+    # kleine Updates gesammelt in einem Pull Request, große (neue Hauptversion) einzeln
+    groups:
+      klein:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "Pakete"
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Vienna
+    commit-message:
+      prefix: "Docker"
+  # Bausteine in docker-compose.yml (Postgres, Caddy) – große Sprünge wie Postgres 17 → 18 bitte nicht einfach
+  # zusammenführen: eine neue Hauptversion der Datenbank braucht ein Umziehen der Daten (README).
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Vienna
+    ignore:
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+    commit-message:
+      prefix: "Docker"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "CI"

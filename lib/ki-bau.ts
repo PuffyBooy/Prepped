@@ -3,7 +3,6 @@ import fs from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
-import { after } from "next/server";
 import { kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block, type KiVideos } from "@/lib/bloecke";
 import { letzteSekunde, zeitText } from "@/lib/zeitmarken";
 import { brauchtAuszug } from "@/lib/pdf-grenzen";
@@ -16,10 +15,11 @@ import { endung } from "@/lib/mitschriften";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
 import { freierSlug, seiteAnlegen, seiteLesen, seitenDesThemas, slugAus } from "@/lib/stoff";
-import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
+import { kiApiKey, tutorEinstellungenLesen, type Effort } from "@/lib/tutor";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { FORMELSAMMLUNG_REGEL, istMathe } from "@/lib/formelsammlung";
+import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
 
 /**
  * KI-Seitenbau: Die KI baut aus dem Material einer Lehrkraft eine Lernseite aus Bausteinen (lib/bloecke.ts)
@@ -29,23 +29,34 @@ import { FORMELSAMMLUNG_REGEL, istMathe } from "@/lib/formelsammlung";
 
 /* ------------------------------ Kosten ------------------------------ */
 
-/** US-Dollar pro 1 Million Tokens (Eingabe, Ausgabe) */
-const PREISE: Record<string, [number, number]> = {
-  "claude-haiku-5-5": [0.1, 0.5],
-  "claude-sonnet-5-5": [2, 10],
-  "claude-sonnet-5": [2, 10],
-  "claude-opus-5-5": [4, 20],
-  "claude-opus-5": [5, 25],
-  "claude-fable-5-2": [8, 40],
+/** US-Dollar pro 1 Million Tokens (Eingabe, Ausgabe) und Anteil für Treffer im Zwischenspeicher (Prompt-Caching) */
+const PREISE: Record<string, [number, number, number]> = {
+  "claude-haiku-5-5": [0.1, 0.5, 0.1],
+  "claude-sonnet-5-5": [2, 10, 0.05],
+  "claude-sonnet-5": [2, 10, 0.1],
+  "claude-opus-5-5": [4, 20, 0.05],
+  "claude-opus-5": [5, 25, 0.1],
+  "claude-fable-5-2": [8, 40, 0.025],
 };
 
-type Nutzung = { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null };
+type Nutzung = {
+  input_tokens: number;
+  output_tokens: number;
+  cache_creation_input_tokens?: number | null;
+  cache_read_input_tokens?: number | null;
+  cache_creation?: { ephemeral_5m_input_tokens?: number | null; ephemeral_1h_input_tokens?: number | null } | null;
+};
 
-/** Kosten in Millionstel Dollar */
-export function kostenMikro(modell: string, u: Nutzung) {
-  const [ein, aus] = PREISE[modell] ?? PREISE["claude-opus-5-5"];
-  const eingabe = u.input_tokens * ein + (u.cache_creation_input_tokens ?? 0) * ein * 1.25 + (u.cache_read_input_tokens ?? 0) * ein * 0.1;
-  return Math.round(eingabe + u.output_tokens * aus);
+/**
+ * Kosten in Millionstel Dollar. Schreiben in den Zwischenspeicher kostet 1,25× (5 Minuten) bzw. 2× (1 Stunde),
+ * Lesen daraus 0,025–0,1× je Modell. Über die Batch-Schnittstelle (stapel) kostet alles die Hälfte.
+ */
+export function kostenMikro(modell: string, u: Nutzung, opt: { stapel?: boolean } = {}) {
+  const [ein, aus, lesen] = PREISE[modell] ?? PREISE["claude-opus-5-5"];
+  const schreiben1h = u.cache_creation?.ephemeral_1h_input_tokens ?? 0;
+  const schreiben5m = Math.max(0, (u.cache_creation_input_tokens ?? 0) - schreiben1h);
+  const eingabe = u.input_tokens * ein + schreiben5m * ein * 1.25 + schreiben1h * ein * 2 + (u.cache_read_input_tokens ?? 0) * ein * lesen;
+  return Math.round((eingabe + u.output_tokens * aus) * (opt.stapel ? 0.5 : 1));
 }
 
 export function dollar(mikro: number) {
@@ -172,7 +183,7 @@ export async function auftragAnlegen(ich: AktuellerNutzer, d: AuftragDaten) {
 
 export async function auftragStarten(ich: AktuellerNutzer, d: AuftragDaten) {
   const id = await auftragAnlegen(ich, d);
-  after(() => auftragAusfuehren(id, ich));
+  await jobEinreihen("ki_seite", { auftragId: id, ich }, { schluessel: `ki_seite:${id}`, userId: ich.id });
   return id;
 }
 
@@ -527,9 +538,15 @@ ${bausteinListe(fertig.bloecke)}
 Liefere jetzt NUR die restlichen Bausteine, die nach diesen noch fehlen – im selben JSON-Format ({"titel":"","beschreibung":"","bloecke":[…],"hinweis":"…"}), ohne die fertigen zu wiederholen. Titel und Beschreibung darfst du leer lassen${fertig.titel ? "" : " (oder setzen, falls sie noch fehlen)"}. Fass dich knapper, damit der Rest sicher Platz hat.`;
 }
 
-export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
+/**
+ * zwischenspeichern: Es folgen gleich weitere Aufträge mit demselben Material („Gleich dazu“: Lernkarten, Übungen) –
+ * dann merkt sich Anthropic Anweisung + Material eine Stunde lang, die weiteren Aufträge zahlen dafür nur 2,5–10 %.
+ * Ohne Folgeaufträge bleibt es aus: Das Merken selbst kostet extra (2× für eine Stunde).
+ */
+export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: JobKontext, opt: { zwischenspeichern?: boolean } = {}) {
   const a = await auftragLesen(id);
-  if (!a || a.status !== "wartet") return;
+  // „laeuft“: nach einem Neustart des Servers läuft der Job nochmal (die Warteschlange sorgt dafür, dass nur einer arbeitet)
+  if (!a || (a.status !== "wartet" && a.status !== "laeuft")) return;
   await db.update(kiAuftrag).set({ status: "laeuft" }).where(eq(kiAuftrag.id, id));
   const e = await tutorEinstellungenLesen();
   const modell = e.modellSeiten;
@@ -544,14 +561,20 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
     ]);
     const vorlage = VORLAGEN[(a.vorlage as Vorlage) in VORLAGEN ? (a.vorlage as Vorlage) : "eigen"];
 
+    // Reihenfolge für den Zwischenspeicher: erst, was bei Folgeaufträgen gleich bleibt (Fach, Material, Regeln dazu),
+    // dann, was sich ändert (andere Seiten im Thema – dort kommt die eben gebaute Seite dazu –, Auftrag)
     const inhalt: Inhalt[] = [
       { type: "text", text: `Fach: ${kontext.fach}\nThema: ${kontext.titel}` },
       ...(istMathe(a.themaId.split("/")[0]) ? [{ type: "text" as const, text: FORMELSAMMLUNG_REGEL }] : []),
-      ...(kontext.text ? [{ type: "text" as const, text: `Andere Seiten in diesem Thema (zur Orientierung, nicht wiederholen):\n${kontext.text}` }] : []),
       ...teile,
     ];
     if (matKontext.mitschriften.length) inhalt.push({ type: "text", text: mitschriftRegel(matKontext.mitschriften) });
     if (matKontext.videos.size) inhalt.push({ type: "text", text: VIDEO_REGEL });
+    if (opt.zwischenspeichern && teile.length) {
+      const letzter = inhalt[inhalt.length - 1] as Inhalt & { cache_control?: { type: "ephemeral"; ttl?: "1h" | "5m" } };
+      letzter.cache_control = { type: "ephemeral", ttl: "1h" };
+    }
+    if (kontext.text) inhalt.push({ type: "text", text: `Andere Seiten in diesem Thema (zur Orientierung, nicht wiederholen):\n${kontext.text}` });
     if (alt) {
       const json = JSON.stringify(alt.bloecke.map((b) => ({ ...b })));
       inhalt.push({
@@ -649,9 +672,55 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer) {
     }
     await protokollieren("info", "ki", `KI-Seitenbau (${a.art === "neu" ? "neue Seite" : "Änderung"}) in ${a.themaId}: ${modell}`, { id: ich.id, name: ich.benutzername });
   } catch (err) {
+    // KI überlastet, Netz weg …: später nochmal (die Warteschlange wartet 1, 5, 15 Minuten)
+    if (k && !k.letzterVersuch && istVoruebergehend(err)) {
+      await db.update(kiAuftrag).set({ status: "wartet" }).where(eq(kiAuftrag.id, id));
+      throw err;
+    }
     // Lehrkraft/Admin sehen nur NutzerFehler-Texte; alles andere steht mit Fehler-Nummer im Server-Log
     const text = err instanceof Anthropic.APIError ? fehlerText(err, "ki-bau", `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.`) : fehlerText(err, "ki-bau");
     await db.update(kiAuftrag).set({ status: "fehler", fehler: text, fertigAm: new Date() }).where(eq(kiAuftrag.id, id));
     await protokollieren("warnung", "ki", `KI-Seitenbau fehlgeschlagen (${a.themaId}): ${err instanceof Error ? err.message : String(err)}`.slice(0, 900), { id: ich.id, name: ich.benutzername });
   }
+}
+
+/**
+ * Prüflauf (Admin → KI): ein kleiner, fester Seitenbau-Auftrag mit der echten Anweisung (SYSTEM). Prüft, ob das
+ * eingestellte Modell eine gültige Seite liefert – z. B. nach einem Modellwechsel. Kostet ein paar Cent.
+ */
+export async function seitenbauProbe(client: Anthropic, modell: string, effort: Effort) {
+  const antwort = await client.beta.messages
+    .stream({
+      model: modell,
+      max_tokens: 16_000,
+      system: SYSTEM,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Fach: Mathematik\nThema: Ableitungen" },
+            { type: "text", text: "<material titel=\"Prüflauf\">Die Ableitung von f(x) = x² ist f'(x) = 2x. Allgemein gilt: (xⁿ)' = n·xⁿ⁻¹.</material>" },
+            { type: "text", text: "Auftrag: Eine sehr kurze Lernseite: eine Überschrift, ein Absatz Erklärung mit einer Formel und ein Quiz mit einer Frage." },
+          ],
+        },
+      ],
+      output_config: { effort },
+    })
+    .finalMessage();
+  const text = antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+  let fehler = "";
+  let bausteine = 0;
+  try {
+    const g = kiSeiteLesen(kiJsonLesen(text));
+    if (!g.success) fehler = "Antwort passt nicht zum Format der Bausteine.";
+    else {
+      bausteine = kiBloeckeUebernehmen(g.data.bloecke, []).length;
+      if (bausteine < 2) fehler = `Nur ${bausteine} brauchbare Bausteine.`;
+    }
+  } catch {
+    fehler = "Antwort ist kein gültiges JSON.";
+  }
+  if (antwort.stop_reason === "max_tokens") fehler = "Antwort wurde abgeschnitten.";
+  if (antwort.stop_reason === "refusal") fehler = "Die KI hat abgelehnt.";
+  return { antwort, ok: !fehler, text: fehler || `${bausteine} Bausteine, gültig` };
 }

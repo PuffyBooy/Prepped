@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # =====================================================================
-# deploy.sh – holt den neuesten Stand aus Git und startet die Seite neu.
+# deploy.sh – holt den neuesten Stand aus Git und tauscht die Seite aus, ohne dass sie weg ist.
 #
-# Benutzen nach jeder Änderung (z. B. neues Thema committet und gepusht):
-#   bash scripts/deploy.sh
+#   bash scripts/deploy.sh            neuesten Stand holen, bauen, einspielen
+#   bash scripts/deploy.sh --vorher   zurück zur vorigen Version (die läuft dann wieder; Datenbank bleibt, wie sie ist)
 #
 # Schritte:
-#   1. git pull            → neuesten Code und neue Inhalte holen
-#   2. docker compose build → App-Container neu bauen (mit den neuen Inhalten)
-#   3. Datenbank starten und Migrationen ausführen (neue Tabellen/Spalten)
-#   4. alle Container (neu) starten
+#   1. git pull                      → neuesten Code und neue Inhalte holen
+#   2. Sicherung der Datenbank       → backups/ (wie das nächtliche Backup)
+#   3. App bauen                     → die bisherige Version bleibt als „vorher“ für den Rückweg
+#   4. Datenbank starten, Migrationen (nur Ergänzungen – die alte Version kommt damit noch zurecht)
+#   5. Austausch ohne Lücke: die neue Version startet zuerst nebenher, die Weiche zeigt auf sie,
+#      dann wird „app“ erneuert und die Weiche zeigt wieder auf „app“.
+#
+# Was passiert ist, steht in backups/.update-status (Admin → Einstellungen → Updates).
+# Mit SKIP_PULL=1 wird nichts aus Git geholt (praktisch zum lokalen Testen).
 # =====================================================================
 set -euo pipefail
 
@@ -21,28 +26,114 @@ if [[ ! -f .env ]]; then
   exit 1
 fi
 
-schritt() { echo; echo "==> $*"; }
+BILD=sacrelernen-app
+NEU_NAME=prepped-app-neu
+mkdir -p backups
+STATUS=backups/.update-status
+START=$(date +%s)
+VORHER_MODUS=0
+[[ ${1:-} == --vorher ]] && VORHER_MODUS=1
 
-# Mit SKIP_PULL=1 wird nichts aus Git geholt (praktisch zum lokalen Testen).
-if [[ -z "${SKIP_PULL:-}" ]]; then
-  schritt "1/4 Neuesten Stand aus Git holen"
-  git pull --ff-only
+schritt() { echo; echo "==> $*"; }
+# die Version, die gerade wirklich läuft (nach „Zurück“ ist das nicht der Git-Stand)
+laufende_version() { local v; v="$(cut -d' ' -f1 backups/.update-version 2>/dev/null)"; [[ -n $v ]] && echo "$v" || git rev-parse --short HEAD 2>/dev/null; }
+# vor dem Holen: was läuft jetzt (für „Zurück“, auch beim ersten Update von einer älteren Fassung ohne Versionsdatei)
+ALT_VERSION="$(printf '%s %s' "$(git rev-parse --short HEAD 2>/dev/null)" "$(git log -1 --format=%s 2>/dev/null | tr -d '\n' | cut -c1-120)")"
+merken() { # ok text
+  docker compose exec -T app rm -f /app/uploads/.update-laeuft >/dev/null 2>&1 || true
+  printf 'ZEIT=%s\nOK=%s\nCOMMIT=%s\nDAUER=%s\nTEXT=%s\n' "$(date -Is)" "$1" "$(laufende_version)" "$(( $(date +%s) - START ))" "$(printf '%s' "$2" | tr -d '\n\r' | cut -c1-300)" >"$STATUS"
+}
+fehler() { merken 0 "$1"; echo "FEHLER: $1"; exit 1; }
+trap 'merken 0 "Abgebrochen in Zeile $LINENO (Details: journalctl -u prepped-update)"' ERR
+
+gesund() { # container → wartet, bis /api/gesund antwortet
+  local i
+  for i in $(seq 1 90); do
+    if docker exec "$1" node -e "fetch('http://127.0.0.1:3000/api/gesund').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" 2>/dev/null; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+weiche_auf() { # ziel-name → Weiche umstellen (ohne Unterbrechung)
+  docker compose exec -T weiche sh -c "sed 's/ZIEL/$1/' /etc/caddy/ziel-vorlage > /weiche-ziel/ziel && caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile" >/dev/null
+}
+laeuft() { docker compose ps --status running -q "$1" 2>/dev/null | grep -q .; }
+# Admin → Updates zeigt „läuft gerade“
+docker compose exec -T app sh -c 'date -Is > /app/uploads/.update-laeuft' >/dev/null 2>&1 || true
+
+if [[ $VORHER_MODUS == 1 ]]; then
+  schritt "Zurück zur vorigen Version"
+  docker image inspect "$BILD:vorher" >/dev/null 2>&1 || fehler "Es gibt keine vorige Version (erst nach dem nächsten Update)."
+  # jetzige als „danach“ aufheben, vorige wird die aktuelle
+  docker tag "$BILD:latest" "$BILD:danach" 2>/dev/null || true
+  docker tag "$BILD:vorher" "$BILD:latest"
+  docker tag "$BILD:danach" "$BILD:vorher" 2>/dev/null || true
 else
-  schritt "1/4 git pull übersprungen (SKIP_PULL=1)"
+  # Mit SKIP_PULL=1 wird nichts aus Git geholt (praktisch zum lokalen Testen).
+  if [[ -z "${SKIP_PULL:-}" ]]; then
+    schritt "1/5 Neuesten Stand aus Git holen"
+    git pull --ff-only
+  else
+    schritt "1/5 git pull übersprungen (SKIP_PULL=1)"
+  fi
+
+  schritt "2/5 Datenbank sichern"
+  if laeuft db; then bash scripts/backup.sh >>backups/backup.log 2>&1 || echo "(Sicherung fehlgeschlagen – siehe backups/backup.log; Update läuft trotzdem)"; fi
+
+  schritt "3/5 App bauen (kann ein paar Minuten dauern)"
+  # die bisherige Version für den Rückweg aufheben
+  if docker image inspect "$BILD:latest" >/dev/null 2>&1; then
+    docker tag "$BILD:latest" "$BILD:vorher"
+    if [[ -s backups/.update-version ]]; then cp backups/.update-version backups/.update-vorher; else printf '%s\n' "$ALT_VERSION" >backups/.update-vorher; fi
+  fi
+  docker compose build app
+  printf '%s %s\n' "$(git rev-parse --short HEAD)" "$(git log -1 --format=%s | tr -d '\n' | cut -c1-120)" >backups/.update-version
+
+  schritt "4/5 Datenbank starten und Migrationen ausführen"
+  docker compose up -d --wait db
+  docker compose run --rm --no-deps app npm run -s db:migrate
 fi
 
-schritt "2/4 App-Container bauen (kann ein paar Minuten dauern)"
-docker compose build app
-
-schritt "3/4 Datenbank starten und Migrationen ausführen"
-docker compose up -d --wait db
-docker compose run --rm --no-deps app npm run -s db:migrate
-
-schritt "4/4 Alles starten"
+schritt "5/5 Austauschen"
+if laeuft app && laeuft weiche; then
+  # die neue Version startet nebenher (gleiches Netz, gleiche Volumes, kein eigener Port)
+  docker rm -f "$NEU_NAME" >/dev/null 2>&1 || true
+  docker compose run -d --no-deps --name "$NEU_NAME" app >/dev/null
+  if ! gesund "$NEU_NAME"; then
+    docker logs --tail 30 "$NEU_NAME" 2>&1 | tail -30
+    docker rm -f "$NEU_NAME" >/dev/null 2>&1 || true
+    [[ $VORHER_MODUS == 0 ]] && docker tag "$BILD:vorher" "$BILD:latest" 2>/dev/null || true
+    fehler "Die neue Version startet nicht – die bisherige läuft weiter."
+  fi
+  weiche_auf "$NEU_NAME"
+  echo "Weiche zeigt auf die neue Version, „app“ wird erneuert …"
+  docker compose up -d --no-deps --wait app
+  weiche_auf app
+  # laufende Anfragen an die Zwischen-Version noch fertig werden lassen
+  sleep 15
+  docker rm -f "$NEU_NAME" >/dev/null 2>&1 || true
+else
+  echo "(erstes Mal mit Weiche – kurzer Neustart)"
+fi
 docker compose up -d --remove-orphans
 
-# Alte, nicht mehr benutzte Container-Images wegräumen (spart Speicherplatz)
+# Alte, nicht mehr benutzte Container-Images wegräumen (die vorige Version bleibt als „vorher“)
 docker image prune -f >/dev/null
+
+trap - ERR
+if [[ $VORHER_MODUS == 1 ]]; then
+  cp backups/.update-vorher backups/.update-version.neu 2>/dev/null && cp backups/.update-version backups/.update-vorher.neu 2>/dev/null && mv backups/.update-version.neu backups/.update-version && mv backups/.update-vorher.neu backups/.update-vorher || true
+  if [[ -f backups/.update-zurueckgesprungen ]]; then
+    rm -f backups/.update-zurueckgesprungen
+    merken 1 "Wieder auf der neueren Version: $(cut -d' ' -f1 backups/.update-version 2>/dev/null)"
+  else
+    touch backups/.update-zurueckgesprungen
+    merken 1 "Zurück zur vorigen Version: $(cut -d' ' -f1 backups/.update-version 2>/dev/null)"
+  fi
+else
+  rm -f backups/.update-zurueckgesprungen
+  merken 1 "Eingespielt: $(git log -1 --format='%h %s' | cut -c1-200)"
+fi
 
 echo
 docker compose ps

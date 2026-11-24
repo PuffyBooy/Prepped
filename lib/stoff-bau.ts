@@ -2,7 +2,6 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { kiAuftrag, kiNutzung, pruefung, stoffBau, stoffThema } from "@/lib/db/schema";
@@ -16,6 +15,7 @@ import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
 import { DATEN_REGEL } from "@/lib/ki-sicher";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
+import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
 
 /**
  * „Stoff hochladen → mach daraus Stoff“ für den allgemeinen Stoff (Admin):
@@ -70,7 +70,7 @@ export async function stoffBauStarten(
     .insert(stoffBau)
     .values({ userId: ich.id, fach: d.fach, stufe: d.stufe, wofuer: d.wofuer, pruefungId: d.pruefungId, hinweis: d.hinweis, materialIds: d.materialIds })
     .returning({ id: stoffBau.id });
-  after(() => bauAusfuehren(neu.id, ich));
+  await jobEinreihen("stoff_bau", { id: neu.id, ich }, { schluessel: `stoff_bau:${neu.id}`, userId: ich.id });
   return neu.id;
 }
 
@@ -81,10 +81,12 @@ async function planSpeichern(id: number, plan: Plan, status?: string) {
     .where(eq(stoffBau.id, id));
 }
 
-async function bauAusfuehren(id: number, ich: AktuellerNutzer) {
+export async function bauAusfuehren(id: number, ich: AktuellerNutzer, k?: JobKontext) {
   const [b] = await db.select().from(stoffBau).where(eq(stoffBau.id, id));
-  if (!b || b.status !== "plant") return;
+  if (!b || (b.status !== "plant" && b.status !== "baut")) return;
   try {
+    // nach einem Neustart des Servers: der Plan steht schon – nur die fehlenden Seiten weiterbauen
+    if (b.status === "baut" && b.plan && typeof b.plan === "object") return await seitenBauen(id, b.plan as Plan, ich, b.fach);
     const e = await tutorEinstellungenLesen();
     const fach = await fachLesen(b.fach);
     const themen = (await faecherLesen({ auchUnsichtbare: true })).find((f) => f.slug === b.fach)?.themen ?? [];
@@ -161,26 +163,31 @@ async function bauAusfuehren(id: number, ich: AktuellerNutzer) {
       plan.themen.push({ themaId, titel: alt?.titel ?? t.titel, neu: !alt, seiten });
     }
     await planSpeichern(id, plan, "baut");
-
-    // 3. Seiten bauen, eine nach der anderen
-    for (const t of plan.themen) {
-      for (const s of t.seiten) {
-        if (!s.auftragId) continue;
-        await auftragAusfuehren(s.auftragId, ich);
-        const [a] = await db.select({ seiteId: kiAuftrag.seiteId, status: kiAuftrag.status }).from(kiAuftrag).where(eq(kiAuftrag.id, s.auftragId));
-        s.seiteId = a?.seiteId ?? null;
-        s.status = a?.status;
-        await planSpeichern(id, plan);
-      }
-    }
-    await planSpeichern(id, plan, "fertig");
-    await protokollieren("info", "ki", `Stoff-Bau #${id} (${b.fach}): ${plan.themen.length} Themen, ${plan.themen.reduce((n, t) => n + t.seiten.length, 0)} Seiten`, { id: ich.id, name: ich.benutzername });
+    await seitenBauen(id, plan, ich, b.fach);
   } catch (err) {
+    // KI überlastet, Netz weg …: später nochmal (Status bleibt, die Warteschlange wiederholt)
+    if (k && !k.letzterVersuch && istVoruebergehend(err)) throw err;
     // Lehrkraft/Admin sehen nur NutzerFehler-Texte; alles andere steht mit Fehler-Nummer im Server-Log
     const text = err instanceof Anthropic.APIError ? fehlerText(err, "stoff-bau", `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.`) : fehlerText(err, "stoff-bau");
     await db.update(stoffBau).set({ status: "fehler", fehler: text, fertigAm: new Date() }).where(eq(stoffBau.id, id));
     await protokollieren("warnung", "ki", `Stoff-Bau #${id} fehlgeschlagen: ${text}`.slice(0, 900), { id: ich.id, name: ich.benutzername });
   }
+}
+
+/** 3. Seiten bauen, eine nach der anderen (schon fertige überspringen – wichtig nach einem Neustart) */
+async function seitenBauen(id: number, plan: Plan, ich: AktuellerNutzer, fach: string) {
+  for (const t of plan.themen) {
+    for (const s of t.seiten) {
+      if (!s.auftragId || s.seiteId || s.status === "uebernommen" || s.status === "fertig" || s.status === "fehler") continue;
+      await auftragAusfuehren(s.auftragId, ich);
+      const [a] = await db.select({ seiteId: kiAuftrag.seiteId, status: kiAuftrag.status }).from(kiAuftrag).where(eq(kiAuftrag.id, s.auftragId));
+      s.seiteId = a?.seiteId ?? null;
+      s.status = a?.status;
+      await planSpeichern(id, plan);
+    }
+  }
+  await planSpeichern(id, plan, "fertig");
+  await protokollieren("info", "ki", `Stoff-Bau #${id} (${fach}): ${plan.themen.length} Themen, ${plan.themen.reduce((n, t) => n + t.seiten.length, 0)} Seiten`, { id: ich.id, name: ich.benutzername });
 }
 
 /** Die letzten Stoff-Baus mit dem Stand jeder Seite */

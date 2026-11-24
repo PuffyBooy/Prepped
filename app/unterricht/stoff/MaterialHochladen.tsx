@@ -9,8 +9,67 @@ type Props = { themaId: string | null; accept: string; typenText: string; maxDat
 
 type Stand = { name: string; prozent: number; fehler?: string; fertig?: boolean };
 
-/** Ein Upload per PUT mit Fortschritt (XMLHttpRequest, damit man den Balken sieht) */
-export function hochladen(datei: File, url: string, fortschritt: (p: number) => void): Promise<{ ok: boolean; text: string; id?: number }> {
+type Antwort = { ok: boolean; text: string; id?: number };
+/** ab dieser Größe in Teilen (lib/teil-upload.ts): bricht die Verbindung ab, geht es an derselben Stelle weiter */
+const TEILE_AB = 16 * 1024 * 1024;
+const TEIL = 8 * 1024 * 1024;
+
+/** Ein Teil per XMLHttpRequest (für den Fortschritt); wirft bei Netzwerkfehlern */
+function teilSchicken(url: string, stueck: Blob, fortschritt: (geladen: number) => void): Promise<Record<string, unknown>> {
+  return new Promise((fertig, fehler) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PATCH", url);
+    xhr.upload.onprogress = (e) => fortschritt(e.loaded);
+    xhr.onload = () => {
+      try {
+        fertig(JSON.parse(xhr.responseText));
+      } catch {
+        if (xhr.status === 413) fertig({ ok: false, fertig: true, text: "Ein Teil ist zu groß für den Webserver (nginx: client_max_body_size mindestens 20 MB)." });
+        else fehler(new Error(`Fehler ${xhr.status}`));
+      }
+    };
+    xhr.onerror = () => fehler(new Error("Verbindung abgebrochen"));
+    xhr.send(stueck);
+  });
+}
+
+const warten = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Große Dateien in Teilen: nach einem Abbruch (oder nach dem Neuladen der Seite) geht es an derselben Stelle weiter */
+async function inTeilen(datei: File, url: string, fortschritt: (p: number) => void): Promise<Antwort> {
+  const q = new URL(url, location.href).searchParams;
+  q.set("groesse", String(datei.size));
+  q.set("schluessel", `${datei.name}|${datei.size}|${datei.lastModified}`);
+  const start = await fetch(`/api/material/teile?${q}`, { method: "POST" })
+    .then((r) => r.json() as Promise<{ ok: boolean; text?: string; id?: string; offset?: number }>)
+    .catch(() => ({ ok: false, text: "Verbindung abgebrochen." }) as { ok: false; text: string; id?: string; offset?: number });
+  if (!start.ok || !start.id) return { ok: false, text: start.text ?? "Der Upload ließ sich nicht starten." };
+  let offset = start.offset ?? 0;
+  let versuche = 0;
+  while (true) {
+    try {
+      const a = await teilSchicken(`/api/material/teile?id=${start.id}&offset=${offset}`, datei.slice(offset, offset + TEIL), (geladen) =>
+        fortschritt(Math.min(99, Math.round(((offset + geladen) / datei.size) * 100))),
+      );
+      if (a.fertig) return { ok: Boolean(a.ok), text: String(a.text ?? ""), id: typeof a.id === "number" ? a.id : undefined };
+      if (typeof a.offset !== "number") return { ok: false, text: String(a.text ?? "Fehler beim Hochladen.") };
+      offset = a.offset;
+      versuche = 0;
+    } catch {
+      // Verbindung weg: kurz warten, beim Server nachfragen, wie weit er ist, und dort weitermachen
+      if (++versuche > 10) return { ok: false, text: "Die Verbindung bricht immer wieder ab. Später nochmal dieselbe Datei wählen – es geht dann an derselben Stelle weiter." };
+      await warten(Math.min(30_000, 1000 * 2 ** versuche));
+      const s = await fetch(`/api/material/teile?id=${start.id}`)
+        .then((r) => r.json() as Promise<{ offset?: number }>)
+        .catch(() => ({}) as { offset?: number });
+      if (typeof s.offset === "number") offset = s.offset;
+    }
+  }
+}
+
+/** Ein Upload mit Fortschritt (XMLHttpRequest, damit man den Balken sieht); große Dateien in Teilen */
+export function hochladen(datei: File, url: string, fortschritt: (p: number) => void): Promise<Antwort> {
+  if (datei.size > TEILE_AB) return inTeilen(datei, url, fortschritt);
   return new Promise((fertig) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);

@@ -165,6 +165,8 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
       const themen = (set.themen as string[]).length ? await themenPruefen(ich, set.fach, set.themen) : [];
       if (!fokus && !themen?.length) throw new NutzerFehler("Diese Themen gibt es für dich nicht mehr.");
       let material = "";
+      // persönlich – steht hinter dem Lernstoff, damit der Stoff für alle in der Klasse gleich beginnt (Zwischenspeicher)
+      let meineFehler = "";
       // bei „aus meinen Fehlern“ bekommt der Stoff nur die Hälfte des Platzes, die Fehler den Rest
       const stoffPlatz = fokus ? MAX_MATERIAL / 2 : MAX_MATERIAL;
       for (const t of themen ?? []) {
@@ -178,7 +180,7 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
       } else if (fokus) {
         const fehler = await fehlerFuerSet(ich.id, set.fach, fokus);
         if (!fehler) throw new NutzerFehler("Im Fehlerheft ist dazu gerade nichts offen.");
-        material += `<meine_fehler>\n${fehler}\n</meine_fehler>\n`;
+        meineFehler = `<meine_fehler>\n${fehler}\n</meine_fehler>\n`;
       } else if (material.replace(/<[^>]+>/g, "").trim().length < 50) throw new NutzerFehler("Zu diesen Themen gibt es noch zu wenig Lernstoff.");
       const arten = mTeil ? mTeil.arten : (set.arten as string[]).filter((a): a is BlockTyp => SET_ARTEN.some((x) => x.typ === a) || (Boolean(fokus) && a === "kasten"));
       const art = fokus?.startsWith("fehlerart:") ? fokus.slice(10) : null;
@@ -215,7 +217,22 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
           model: e.modellSeiten,
           max_tokens: 16_000,
           system: matura ? MATURA_SYSTEM : SYSTEM,
-          messages: [{ role: "user", content: [{ type: "text", text: material || "(Kein Lernmaterial – Aufgaben nach dem österreichischen Lehrplan.)" }, { type: "text", text: auftrag }] }],
+          messages: [
+            {
+              role: "user",
+              content: [
+                // Derselbe Lernstoff kommt oft mehrmals kurz hintereinander (eine Klasse übt vor der Prüfung dasselbe
+                // Thema, „Mehr Aufgaben“): 5 Minuten zwischenspeichern, dann kostet er beim nächsten Mal 5–10 %.
+                ...(material
+                  ? [{ type: "text" as const, text: material, ...(material.length > 6000 ? { cache_control: { type: "ephemeral" as const } } : {}) }]
+                  : meineFehler
+                    ? []
+                    : [{ type: "text" as const, text: "(Kein Lernmaterial – Aufgaben nach dem österreichischen Lehrplan.)" }]),
+                ...(meineFehler ? [{ type: "text" as const, text: meineFehler }] : []),
+                { type: "text", text: auftrag },
+              ],
+            },
+          ],
           output_config: { effort: "low" },
         })
         .finalMessage();
@@ -253,7 +270,7 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
 
 /* ------------------------------ Ergebnisse und Fehlerheft ------------------------------ */
 
-export type Meldung = { blockId: string; nr: number; frage: string; deine: string; loesung: string; richtig: boolean; tipps?: number };
+export type Meldung = { blockId: string; nr: number; frage: string; deine: string; loesung: string; richtig: boolean; tipps?: number; variante?: boolean };
 
 /** Woher kommt eine Übung? Liefert die Bausteine nur, wenn die Person sie sehen darf. */
 export async function quelleLesen(ich: AktuellerNutzer, quelle: string): Promise<{ bloecke: Block[]; themaId: string | null; titel: string } | null> {
@@ -286,7 +303,9 @@ export async function ergebnisseSpeichern(ich: AktuellerNutzer, quelle: string, 
     if (!b) continue;
     const einzeln = einzelBlock(b, m.nr);
     if (!einzeln) continue;
-    const schluessel = einzeln.ganz ? `${quelle}:${b.id}` : `${quelle}:${b.id}:${m.nr}`;
+    // Varianten aus dem Anpassen-Modus (andere Zahlen) bekommen einen eigenen Eintrag: sonst überschreiben sie den der
+    // Aufgabe selbst – samt Fehlern, die die KI auf einem Foto gefunden hat
+    const schluessel = (einzeln.ganz ? `${quelle}:${b.id}` : `${quelle}:${b.id}:${m.nr}`) + (m.variante ? ":anpassen" : "");
     const tipps = Math.min(3, Math.max(0, m.tipps ?? 0));
     // richtig, aber nur mit viel Hilfe (2+ Tipps): kommt trotzdem ins Fehlerheft, damit man es nochmal allein schafft
     const mitHilfe = m.richtig && tipps >= 2;
