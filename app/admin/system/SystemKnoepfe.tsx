@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import KopierKnopf from "../einladungen/KopierKnopf";
 import {
   backupAnfordernAktion,
+  backupAufhebenAktion,
   backupDownloadAktion,
   backupZielSpeichernAktion,
   backupZielTestAktion,
@@ -231,6 +232,48 @@ export function BackupZielFormular({ werte, schluessel, testLaeuft }: { werte: Z
       )}
       {t && <p className={`meldung ${t.ok ? "ok" : "fehler"} klein`}>{t.text}</p>}
     </div>
+  );
+}
+
+/** Wie lange / wie oft die Backups hier am Server bleiben (scripts/backup.sh) */
+export function BackupAufhebenFormular({ werte, zweiterServer }: { werte: { dbTage: number; dateien: string }; zweiterServer: boolean }) {
+  const [e, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(backupAufhebenAktion, null);
+  const [dateien, setDateien] = useState(werte.dateien);
+  return (
+    <form action={aktion} className="stapel" style={{ gap: 10 }} id="aufheben">
+      <div className="formular-raster" style={{ alignItems: "start" }}>
+        <div className="feld">
+          <label htmlFor="a-dateien">Kopien der hochgeladenen Dateien hier am Server</label>
+          <Auswahl className="eingabe" id="a-dateien" name="dateien" value={dateien} onChange={(ev) => setDateien(ev.target.value)}>
+            <option value="auto">Automatisch (empfohlen)</option>
+            <option value="1">Immer eine Kopie</option>
+            <option value="3">Drei Kopien</option>
+            <option value="0">Keine Kopie hier</option>
+          </Auswahl>
+          <span className="leise klein">
+            {dateien === "auto"
+              ? "Eine Kopie – keine, solange die verschlüsselte Sicherung auf dem zweiten Server klappt (die hat schon alle Dateien)."
+              : dateien === "3"
+                ? "Braucht dreimal so viel Platz wie alle Dateien zusammen."
+                : dateien === "0"
+                  ? "Die Dateien sind dann nur noch auf dem zweiten Server gesichert."
+                  : "Die neueste Kopie bleibt, ältere werden gelöscht."}
+          </span>
+        </div>
+        <div className="feld">
+          <label htmlFor="a-tage">Datenbank-Backups aufheben (Tage)</label>
+          <input className="eingabe" id="a-tage" name="dbTage" type="number" min={1} max={365} defaultValue={werte.dbTage} required />
+          <span className="leise klein">Klein (meist ein paar MB) – ältere werden gelöscht.</span>
+        </div>
+      </div>
+      {dateien === "0" && !zweiterServer && (
+        <p className="meldung fehler klein">Achtung: Es ist kein zweiter Server eingerichtet. Ohne Kopie hier sind die hochgeladenen Dateien dann gar nicht gesichert.</p>
+      )}
+      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}
+      <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
+        Speichern
+      </button>
+    </form>
   );
 }
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BackupDownload, BackupKnopf, BackupZielFormular, BannerFormular, Funktionstest, LeistungMessen } from "./SystemKnoepfe";
+import { BackupAufhebenFormular, BackupDownload, BackupKnopf, BackupZielFormular, BannerFormular, Funktionstest, LeistungMessen } from "./SystemKnoepfe";
 import { ResticKnoepfe, ZurueckFormular } from "./Sicherung";
 import { resticAngefordert, zurueckAngefordert } from "@/lib/sicherung";
 import { bannerRoh } from "@/lib/banner";
@@ -8,6 +8,7 @@ import { dollar } from "@/lib/ki-bau";
 import { adminPflicht } from "@/lib/session";
 import {
   backupAngefordert,
+  backupAufhebenLesen,
   backupDownloadStand,
   backupZielLesen,
   backupZielTestAngefordert,
@@ -32,7 +33,7 @@ function dauer(sek: number) {
 /** Kommandozentrale: Zustand auf einen Blick, Funktionstest, Leistung, KI-Kosten, Backups, Banner. */
 export default async function SystemSeite() {
   await adminPflicht();
-  const [{ kacheln, server }, kosten, banner, angefordert, download, ziel, zielTest, zurueck, resticAuftrag] = await Promise.all([
+  const [{ kacheln, server }, kosten, banner, angefordert, download, ziel, zielTest, zurueck, resticAuftrag, aufheben] = await Promise.all([
     statusLesen(),
     kiKosten(),
     bannerRoh(),
@@ -42,6 +43,7 @@ export default async function SystemSeite() {
     backupZielTestAngefordert(),
     zurueckAngefordert(),
     resticAngefordert(),
+    backupAufhebenLesen(),
   ]);
   const ll = server?.lueckenlos ?? null;
   const sich = server?.sicherung ?? null;
@@ -91,13 +93,20 @@ export default async function SystemSeite() {
           <>
             <p className="klein">
               Letztes Backup: <b>{server.backupLetztes ? datumMitZeit(server.backupLetztes) : "noch keines"}</b>
-              {server.backupLetztes && ` · Datenbank ${groesse(server.backupDbGroesse)}, Dateien ${groesse(server.backupUploadsGroesse)}`} · {server.backupAnzahl} Backups am
-              Server (14 Tage)
+              {server.backupLetztes && ` · Datenbank ${groesse(server.backupDbGroesse)}`} · {server.backupAnzahl} Datenbank-Backups ({aufheben.dbTage} Tage)
+              {server.backupDateienAnzahl !== undefined &&
+                ` · ${server.backupDateienAnzahl === 0 ? "keine Kopie der Dateien hier" : `${server.backupDateienAnzahl} ${server.backupDateienAnzahl === 1 ? "Kopie" : "Kopien"} der Dateien (${groesse(server.backupUploadsGroesse)})`}`}
             </p>
+            {server.backupOrdnerGroesse !== undefined && (
+              <p className="klein">
+                Platz für Backups am Server: <b>{groesse(server.backupOrdnerGroesse)}</b> · frei auf der Platte: <b>{groesse(server.platteFrei)}</b> von{" "}
+                {groesse(server.platteGesamt)}
+              </p>
+            )}
             {server.backupFehler && <p className="meldung fehler klein">{server.backupFehler}</p>}
             <p className="leise klein">
-              Der Server macht jede Nacht zwischen 2 und 5 Uhr ein Backup (Datenbank und alle hochgeladenen Dateien). Tipp: ab und zu eines auf einen
-              anderen Computer kopieren (README → Backup).
+              Der Server macht jede Nacht zwischen 2 und 5 Uhr ein Backup: die Datenbank und – je nach Einstellung unten – eine Kopie aller hochgeladenen
+              Dateien. Ist zu wenig Platz frei, wird zuerst die alte Kopie gelöscht. Tipp: ab und zu eines auf einen anderen Computer kopieren (README → Backup).
             </p>
           </>
         ) : (
@@ -107,6 +116,8 @@ export default async function SystemSeite() {
           </p>
         )}
         <BackupKnopf angefordert={Boolean(angefordert)} />
+        <h3>Aufheben</h3>
+        <BackupAufhebenFormular werte={aufheben} zweiterServer={ziel.aktiv && ziel.verschluesselt} />
         <h3>Herunterladen</h3>
         <p className="leise klein">
           Holt eine frische Sicherung der Datenbank (alle Accounts, Kurse, Seiten, Statistik – ohne hochgeladene Dateien) auf deinen Computer. Die Datei ist nicht
