@@ -18,6 +18,10 @@ const nutzer = (x: unknown) => {
 };
 
 export const JOB_ARBEIT: Record<JobArt, (d: Record<string, unknown>, k: JobKontext) => Promise<void>> = {
+  verkleinern: async (d) => {
+    const { verkleinern } = await import("@/lib/verkleinern");
+    await verkleinern(String(d.datei ?? ""));
+  },
   bedeutung: async () => {
     const { bedeutungAufbauen } = await import("@/lib/bedeutung");
     await bedeutungAufbauen();
@@ -71,6 +75,11 @@ export async function jobAufgegeben(j: JobZeile, text: string) {
     case "transkript":
       await db.update(material).set({ transkriptStatus: "fehler", transkriptFehler: text, transkriptAm: new Date() }).where(eq(material.id, zahl(d.id)));
       break;
+    case "verkleinern": {
+      const { verkleinernAufgegeben } = await import("@/lib/verkleinern");
+      await verkleinernAufgegeben(String(d.datei ?? ""), text);
+      break;
+    }
     case "pdf_auszug":
       await db.update(material).set({ auszugStatus: "fehler", auszugFehler: text, auszugAm: new Date() }).where(eq(material.id, zahl(d.id)));
       break;

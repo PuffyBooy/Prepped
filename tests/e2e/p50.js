@@ -198,7 +198,9 @@ const STT = __dirname + '/mock-stt.json';
     console.log('12 Transkription ausgeschaltet');
     sql(`update einstellung set wert = jsonb_set(wert::jsonb, '{transkript}', 'false')::text where schluessel='material_konfig'`);
     await new Promise((r) => setTimeout(r, 31000));
-    const r2 = await l.request.put(`${B}/api/material/hochladen?name=p50-aus.mp4&urheberrecht=1&thema=${THEMA}`, { data: fs.readFileSync(__dirname + '/p50-video.mp4'), headers: { 'content-type': 'application/octet-stream' } });
+    // ein anderes Video (ein Byte mehr): dasselbe würde die Mediathek wiederverwenden – samt fertigem Transkript
+    const anderes = Buffer.concat([fs.readFileSync(__dirname + '/p50-video.mp4'), Buffer.from([0])]);
+    const r2 = await l.request.put(`${B}/api/material/hochladen?name=p50-aus.mp4&urheberrecht=1&thema=${THEMA}`, { data: anderes, headers: { 'content-type': 'application/octet-stream' } });
     pruef(r2.status() === 200 && !(await r2.json()).text.includes('Transkript'), 'Upload ohne Transkription');
     await l.waitForTimeout(1500);
     pruef(sql(`select transkript_status from material where dateiname='p50-aus.mp4' and id > ${vorMaterial}`) === '', 'kein Transkript gestartet');

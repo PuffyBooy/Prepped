@@ -6,7 +6,8 @@ import { kursLehrkraft, mitschrift, user } from "@/lib/db/schema";
 import { darfKurs, kurseDerLehrkraft, kursLesen } from "@/lib/kurse";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
 import { mailBauen } from "@/lib/mail-vorlagen";
-import { materialAusDatei } from "@/lib/material";
+import { materialAusDatei, materialLesen } from "@/lib/material";
+import { verkleinernEinreihen } from "@/lib/verkleinern";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -106,7 +107,7 @@ export async function lehrkraefteBenachrichtigen(kursId: number, von: string, da
     titel: "Neue Einreichung",
     absaetze: (kurs) => [
       `${von} hat in ${kurs} „${dateiname}“ hochgeladen.${notiz ? `\n\nNotiz: ${notiz}` : ""}`,
-      "Du kannst die Datei ansehen und annehmen (sie kommt dann in deine Material-Bibliothek) oder ablehnen.",
+      "Du kannst die Datei ansehen und annehmen (sie kommt dann in deine Mediathek) oder ablehnen.",
     ],
     knopf: "Einreichungen ansehen",
     pfad: "/unterricht/einreichungen",
@@ -124,6 +125,9 @@ export async function einreichungAnnehmen(ich: AktuellerNutzer, id: number, them
     themaId,
     herkunftMitschriftId: m.id,
   });
+  // Fotos und Videos später verkleinern (lib/verkleinern.ts)
+  const neu = await materialLesen(materialId);
+  if (neu?.datei && neu.verkleinernStatus === "") await verkleinernEinreihen(neu.datei).catch(() => {});
   await db.update(mitschrift).set({ status: "verarbeitet", antwort, geprueftVon: ich.id, geprueftAm: new Date() }).where(eq(mitschrift.id, id));
   await entscheidungMailen(m.userId, m.dateiname, true, antwort);
   return materialId;

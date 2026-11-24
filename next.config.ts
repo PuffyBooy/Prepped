@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   // Native Bibliothek für Passwort-Hashing nicht in den Bundle packen
   // native Module nicht bündeln (argon2: Passwörter; transformers/onnxruntime: Bedeutungssuche, lib/bedeutung.ts)
-  serverExternalPackages: ["@node-rs/argon2", "@huggingface/transformers", "onnxruntime-node"],
+  serverExternalPackages: ["@node-rs/argon2", "@huggingface/transformers", "onnxruntime-node", "sharp"],
   poweredByHeader: false,
   experimental: {
     // Mitschriften dürfen bis 25 MB groß sein. proxy.ts liest bei jeder Anfrage mit und

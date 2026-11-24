@@ -141,7 +141,7 @@ export default async function ThemaVerwalten({ params }: Props) {
         <p className="leise klein">
           Deine Unterlagen zu diesem Thema: daraus baut die KI Seiten, und du kannst sie als Bild, Video oder Download auf Seiten einbauen. Schüler sehen
           eine Datei nur, wenn sie auf einer freigegebenen Seite vorkommt. Alles Material:{" "}
-          <Link href="/unterricht/material">Bibliothek</Link>.
+          <Link href="/unterricht/material">Mediathek</Link>.
         </p>
         <MaterialHochladen themaId={themaId} accept={MATERIAL_ACCEPT} typenText={MATERIAL_TYPEN_TEXT} maxDateiMb={await maxDateiMb()} maxVideoMb={await maxVideoMb()} transkriptAn={await transkriptBereit()} />
         <MaterialListe

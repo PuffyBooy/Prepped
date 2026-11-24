@@ -11,7 +11,9 @@ async function login(b, n, pw) { const c = await b.newContext({ viewport: { widt
 const warte = async (f, ms = 40000) => { const ende = Date.now() + ms; while (Date.now() < ende) { if (f()) return true; await new Promise((r) => setTimeout(r, 500)); } return false; };
 const THEMA = 'mathematik/lineare-funktionen';
 const VIDEO = fs.readFileSync(__dirname + '/p50-video.mp4');
-const hoch = (p, name) => p.request.put(`${B}/api/material/hochladen?name=${name}&urheberrecht=1&thema=${THEMA}`, { data: VIDEO, headers: { 'content-type': 'application/octet-stream' } });
+// jedes Mal ein eigenes Video (ein paar Bytes anders): dieselbe Datei würde die Mediathek wiederverwenden – samt fertigem Transkript
+let nr = 0;
+const hoch = (p, name) => p.request.put(`${B}/api/material/hochladen?name=${name}&urheberrecht=1&thema=${THEMA}`, { data: Buffer.concat([VIDEO, Buffer.from(`p54-${process.pid}-${++nr}`)]), headers: { 'content-type': 'application/octet-stream' } });
 const jobVon = (mid) => sql(`select id || '|' || status || '|' || versuche from job where art='transkript' and daten->>'id' = '${mid}' order by id desc limit 1`).split('|');
 
 (async () => {

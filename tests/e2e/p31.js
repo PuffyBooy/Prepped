@@ -17,7 +17,9 @@ const dateienIn = (o) => (fs.existsSync(o) ? fs.readdirSync(o).filter((f) => !f.
 const HTML = Buffer.from('<!doctype html><html><body><script>alert(document.cookie)</script></body></html>');
 const EXE = Buffer.concat([Buffer.from('MZ'), Buffer.alloc(200, 0x90)]);
 const SVG = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>');
-const PNG = fs.readFileSync(D + 'tafelbild.png');
+// ein paar Bytes hinter dem Bildende: sonst wäre es dieselbe Datei wie das Tafelbild der Grunddaten, und die Mediathek
+// würde dessen Datei wiederverwenden (lib/material.ts) – hier geht es aber darum, wie eine neue Datei abgelegt wird
+const PNG = Buffer.concat([fs.readFileSync(D + 'tafelbild.png'), Buffer.from(`p31-${process.pid}-${Date.now()}`)]);
 const PDF = fs.readFileSync(D + 'arbeitsblatt.pdf');
 
 (async () => {
@@ -54,7 +56,8 @@ const PDF = fs.readFileSync(D + 'arbeitsblatt.pdf');
   const direkt = await lr.get(`${B}/uploads/material/${intern}`);
   const direkt2 = await lr.get(`${B}/material/${intern}`);
   pruef(direkt.status() === 404 && direkt2.status() === 404, `Upload-Ordner ist nicht direkt erreichbar (${direkt.status()}/${direkt2.status()})`);
-  if (echtJson.id) { sql(`delete from material where id=${echtJson.id}`); fs.rmSync(voll, { force: true }); }
+  // die Datei nur löschen, wenn sie kein anderer Eintrag nutzt (gleiche Dateien teilen sich eine – lib/material.ts)
+  if (echtJson.id) { sql(`delete from material where id=${echtJson.id}`); if (sql(`select count(*) from material where datei='${intern}'`) === '0') fs.rmSync(voll, { force: true }); }
   const gross = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(31 * 1024 * 1024, 0x20)]);
   const r6 = await lr.put(`${B}/api/material/hochladen?name=gross.pdf&urheberrecht=1`, { data: gross });
   pruef(r6.status() === 413 && dateienIn(UPLOADS + '/material') === vorher, `PDF mit 31 MB (Grenze 30) → 413, nichts gespeichert (${r6.status()})`);

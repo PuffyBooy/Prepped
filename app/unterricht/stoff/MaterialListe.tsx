@@ -4,7 +4,15 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { videoLinkLesen, webLinkLesen } from "@/lib/bloecke";
 import { zeitText } from "@/lib/zeitmarken";
-import { auszugNeuAktion, materialAendernAktion, materialLoeschenAktion, transkriptLesenAktion, transkriptNeuAktion, transkriptSpeichernAktion } from "./aktionen";
+import {
+  auszugNeuAktion,
+  materialAendernAktion,
+  materialLoeschenAktion,
+  materialUebernehmenAktion,
+  transkriptLesenAktion,
+  transkriptNeuAktion,
+  transkriptSpeichernAktion,
+} from "./aktionen";
 
 export type MaterialEintrag = {
   id: number;
@@ -23,6 +31,11 @@ export type MaterialEintrag = {
   mitschriftDatum?: string | null;
   /** große PDFs: Aufbereitung für die KI */
   pdf?: { status: "" | "wartet" | "laeuft" | "fertig" | "fehler"; fehler: string | null; seiten: number | null } | null;
+  /** Videos und Fotos: verkleinert? (lib/verkleinern.ts) */
+  verkleinern?: { status: string; vorher: number | null; fehler: string | null } | null;
+  /** Mediathek: auf wie vielen Lernseiten es vorkommt (fehlt = nicht gezählt) */
+  verwendet?: number;
+  erstelltAm?: string;
 };
 
 function symbol(m: MaterialEintrag) {
@@ -33,7 +46,7 @@ function symbol(m: MaterialEintrag) {
   return "📎";
 }
 
-function groesse(b: number) {
+export function groesse(b: number) {
   if (!b) return "";
   return b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
 }
@@ -44,7 +57,9 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<string | null>(null);
   // solange ein Transkript entsteht: regelmäßig nachsehen
-  const wartend = liste.some((m) => m.video?.status === "wartet" || m.video?.status === "laeuft" || m.pdf?.status === "wartet" || m.pdf?.status === "laeuft");
+  const wartend = liste.some(
+    (m) => m.video?.status === "wartet" || m.video?.status === "laeuft" || m.pdf?.status === "wartet" || m.pdf?.status === "laeuft" || m.verkleinern?.status === "laeuft",
+  );
   useEffect(() => {
     if (!wartend) return;
     const t = setInterval(() => router.refresh(), 4000);
@@ -75,7 +90,9 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
                         ? ""
                         : " · KI kann es nicht lesen")}
                 {m.besitzer ? ` · ${m.besitzer}` : ""}
+                {m.verwendet !== undefined && (m.verwendet ? ` · auf ${m.verwendet} ${m.verwendet === 1 ? "Seite" : "Seiten"}` : " · auf keiner Seite")}
               </span>
+              {m.verkleinern && <VerkleinernZeile v={m.verkleinern} groesse={m.groesse} />}
               {m.video && <TranskriptZeile m={m} video={m.video} />}
               {m.pdf && <PdfZeile m={m} pdf={m.pdf} />}
               {m.art === "datei" && <MitschriftZeile m={m} />}
@@ -103,6 +120,7 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
                   ))}
                 </Auswahl>
               )}
+              {themen && <Uebernehmen m={m} themen={themen} />}
               <button
                 type="button"
                 className="symbol-knopf"
@@ -139,6 +157,72 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Videos und Fotos: Stand des Verkleinerns */
+function VerkleinernZeile({ v, groesse: jetzt }: { v: NonNullable<MaterialEintrag["verkleinern"]>; groesse: number }) {
+  const text =
+    v.status === "fertig" && v.vorher
+      ? `🗜 von ${groesse(v.vorher)} auf ${groesse(jetzt)} verkleinert`
+      : v.status === "wartet"
+        ? "🗜 wird bald verkleinert"
+        : v.status === "laeuft"
+          ? "⏳ wird gerade verkleinert …"
+          : v.status === "fehler"
+            ? `Verkleinern ging nicht: ${v.fehler ?? ""}`
+            : "";
+  if (!text) return null;
+  return (
+    <span className={`abzeichen ${v.status === "fertig" ? "gruen" : v.status === "fehler" ? "warn" : "grau"} verkleinern-status`} data-status={v.status} title={v.fehler ?? undefined} style={{ justifySelf: "start", marginTop: 4 }}>
+      {text}
+    </span>
+  );
+}
+
+/** In ein weiteres Thema übernehmen: gleiche Datei, eigener Eintrag – kein zusätzlicher Platz */
+function Uebernehmen({ m, themen }: { m: MaterialEintrag; themen: { id: string; name: string }[] }) {
+  const [offen, setOffen] = useState(false);
+  const [laeuft, starten] = useTransition();
+  const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
+  const andere = themen.filter((t) => t.id !== m.themaId);
+  if (!andere.length) return null;
+  return offen ? (
+    <span className="reihe uebernehmen" style={{ gap: 6 }}>
+      <Auswahl
+        className="eingabe klein-eingabe"
+        style={{ flex: "0 1 200px" }}
+        defaultValue=""
+        disabled={laeuft}
+        aria-label="In dieses Thema übernehmen"
+        onChange={(e) => {
+          const ziel = e.target.value;
+          if (!ziel) return;
+          starten(async () => {
+            const r = await materialUebernehmenAktion(m.id, ziel);
+            setMeldung(r);
+            if (r.ok) setOffen(false);
+          });
+        }}
+      >
+        <option value="">Thema wählen …</option>
+        {andere.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}
+          </option>
+        ))}
+      </Auswahl>
+      <button type="button" className="symbol-knopf" title="Abbrechen" onClick={() => setOffen(false)}>
+        ✕
+      </button>
+    </span>
+  ) : (
+    <>
+      <button type="button" className="symbol-knopf" title="In ein weiteres Thema übernehmen (braucht keinen zusätzlichen Platz)" aria-label="In weiteres Thema" disabled={laeuft} onClick={() => setOffen(true)}>
+        ⧉
+      </button>
+      {meldung && <span className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`}>{meldung.text}</span>}
+    </>
   );
 }
 

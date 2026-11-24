@@ -37,7 +37,13 @@ export type MaterialEinstellungen = {
   modell: string;
   /** Preis pro Stunde Ton in US-$ (laut ElevenLabs-Tarif; für Budget und Kosten-Übersicht) */
   preisProStunde: number;
+  /** Videos nach dem Hochladen verkleinern (lib/verkleinern.ts): auf 720p, 1080p oder gar nicht */
+  verkleinernVideo: "aus" | "720" | "1080";
+  /** Fotos verkleinern (längste Seite höchstens 2400 Pixel, richtig gedreht, ohne Standort-Daten) */
+  verkleinernBilder: boolean;
 };
+
+export const VERKLEINERN_VIDEO = ["720", "1080", "aus"] as const;
 
 const SCHLUESSEL = "material_konfig";
 let cache: { zeit: number; e: MaterialEinstellungen } | null = null;
@@ -67,6 +73,8 @@ export async function materialEinstellungenLesen(): Promise<MaterialEinstellunge
     sprache: STT_SPRACHEN.some((s) => s.id === c.sprache) ? c.sprache! : "deu",
     modell: STT_MODELLE.some((m) => m.id === c.modell) ? c.modell! : STT_MODELLE[0].id,
     preisProStunde: typeof c.preisProStunde === "number" && c.preisProStunde >= 0 && c.preisProStunde < 100 ? c.preisProStunde : 0.2,
+    verkleinernVideo: (VERKLEINERN_VIDEO as readonly string[]).includes(c.verkleinernVideo ?? "") ? c.verkleinernVideo! : "720",
+    verkleinernBilder: c.verkleinernBilder ?? true,
   };
   cache = { zeit: Date.now(), e };
   return e;

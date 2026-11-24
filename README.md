@@ -427,6 +427,18 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   sich ansehen, korrigieren und neu erstellen. Bei YouTube/Vimeo-Links kann man es von Hand einfügen. Ein/aus, Sprache
   (Standard Deutsch), Modell und Preis pro Stunde stehen unter *Material & Videos*; die Kosten (Zweck `transkript`)
   zählen zum KI-Budget der Lehrkraft und stehen unter *Admin → KI*. Code: `lib/transkript.ts`.
+- **Mediathek** (`/unterricht/material`, Code: `lib/mediathek.ts`, `lib/verkleinern.ts`): alles Material mit Suche,
+  Filtern (Art, Fach, ohne Thema, auf keiner Seite verwendet) und Sortierung; Platz gesamt, pro Fach und (Admin) pro Person.
+  - **Verkleinern:** Videos werden nach dem Hochladen als Job (`verkleinern`, 10 Minuten später, niedrige Priorität,
+    `nice` + 2 Threads) mit ffmpeg zu MP4 (H.264/AAC, 720p oder 1080p, `+faststart`), Fotos (JPG/PNG/WebP) mit sharp auf
+    höchstens 2400 Pixel, richtig gedreht und ohne EXIF/GPS. Ersetzt wird nur, wenn es mindestens 10 % kleiner ist (oder
+    das Format wechselt, z. B. .mov → .mp4). Einstellungen und „Ältere Dateien jetzt verkleinern“: *Admin → Material & Videos*.
+  - **Gleiche Dateien:** Jede Datei hat einen Fingerabdruck (SHA-256 des Originals). Eine schon vorhandene Datei wird beim
+    Hochladen wiederverwendet (samt Transkript, Aufbereitung, verkleinerter Fassung); „In weiteres Thema übernehmen“ legt
+    nur einen Eintrag an. Mehrere Einträge teilen sich dann eine Datei – gelöscht wird sie erst mit dem letzten.
+    Ältere Dateien bekommen ihren Fingerabdruck stündlich nachgerechnet; „Doppelte Dateien“ legt Kopien zusammen.
+  - Die Auslieferung (`/api/material/[id]`) liest aus einer geöffneten Datei und schickt ein ETag; mit `If-Range` gibt es
+    nach dem Ersetzen die ganze neue Datei statt eines Stücks der alten.
 - **Große PDFs** (über 20 MB oder 100 Seiten – zu viel für eine KI-Anfrage): Sie werden beim Hochladen einmal mit
   pdf-lib in Teile zerlegt (höchstens 25 Seiten bzw. 15 MB), die KI schreibt jeden Teil ab (Text, Formeln in LaTeX,
   Abbildungen beschrieben). Beim Seitenbau bekommt sie diesen Auszug statt der Datei, so fällt nichts weg. Stand in der
