@@ -147,7 +147,10 @@ if [[ -f $B/.ziel-fehlerzeit ]] && (( $(date +%s) - $(stat -c %Y "$B/.ziel-fehle
 
 DATEIEN=("$LETZTES")
 U="${LETZTES/sacrelernen-/mitschriften-}"; U="${U%.dump}.tar.gz"
-[[ -f $U ]] && DATEIEN+=("$U")
+# Die Dateien als ganzes Archiv nur, wenn die verschlüsselte Sicherung (restic, nur Änderungen) aus ist oder gerade nicht klappt –
+# sonst liegen sie dort schon, und jede Nacht alles neu zu kopieren füllt nur den Zielserver.
+RESTIC_FEHLT="$(grep -E '^RESTIC_FEHLER=.' "$STATUS" 2>/dev/null | head -1)"
+if [[ -f $U ]] && { [[ "$(wert RESTIC)" == 0 ]] || [[ -n $RESTIC_FEHLT ]] || [[ -z "$(grep -E '^RESTIC_ZEIT=.' "$STATUS" 2>/dev/null)" ]]; }; then DATEIEN+=("$U"); fi
 
 setze LAEUFT "$(date -Is)"
 echo "[$(date '+%F %T')] Übertrage $NAME nach $NUTZER@$HOST:$ORDNER"

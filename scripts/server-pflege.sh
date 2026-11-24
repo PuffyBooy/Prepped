@@ -29,6 +29,8 @@ json() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\n\r\t'; }
 mkdir -p backups
 
 # ---------- 1. Backup ----------
+# Wie lange / wie oft aufheben (Admin → System → Backups → „Aufheben“) – liest scripts/backup.sh
+if im_app 'cat /app/uploads/.backup.conf' >backups/.backup.conf.neu 2>/dev/null; then mv backups/.backup.conf.neu backups/.backup.conf; else rm -f backups/.backup.conf.neu; fi
 ANGEFORDERT=0
 if im_app 'test -f /app/uploads/.backup-auftrag'; then
   ANGEFORDERT=1
@@ -151,9 +153,13 @@ LETZTES_ZEIT=""; DB_GROESSE=0; UPLOADS_GROESSE=0
 if [[ -n "$LETZTES" ]]; then
   LETZTES_ZEIT="$(date -Is -r "$LETZTES")"
   DB_GROESSE="$(stat -c %s "$LETZTES")"
-  U="${LETZTES/sacrelernen-/mitschriften-}"; U="${U%.dump}.tar.gz"
-  [[ -f "$U" ]] && UPLOADS_GROESSE="$(stat -c %s "$U")"
 fi
+# Kopien der Dateien: die neueste (muss nicht vom selben Tag sein wie die Datenbank – siehe backup.sh)
+DATEIEN_ANZAHL="$(ls -1 backups/mitschriften-*.tar.gz 2>/dev/null | wc -l | tr -d ' ')"
+U="$(ls -1t backups/mitschriften-*.tar.gz 2>/dev/null | head -1 || true)"
+[[ -n "$U" ]] && UPLOADS_GROESSE="$(stat -c %s "$U")"
+# alles, was die Backups hier am Server brauchen (Datenbank, Dateien, Grundsicherungen)
+BACKUP_ORDNER="$(du -sb backups 2>/dev/null | cut -f1)"
 read -r PLATTE_GESAMT PLATTE_FREI < <(df -B1 --output=size,avail "$PROJEKT" | tail -1)
 read -r RAM_GESAMT RAM_FREI < <(free -b | awk '/^Mem:/ {print $2, $7}')
 SWAP_GESAMT="$(free -b | awk '/^Swap:/ {print $2}')"
@@ -168,6 +174,8 @@ STATUS="{\"zeit\":\"$(date -Is)\",\
 \"backupLetztes\":\"$LETZTES_ZEIT\",\
 \"backupDbGroesse\":${DB_GROESSE:-0},\
 \"backupUploadsGroesse\":${UPLOADS_GROESSE:-0},\
+\"backupDateienAnzahl\":${DATEIEN_ANZAHL:-0},\
+\"backupOrdnerGroesse\":${BACKUP_ORDNER:-0},\
 \"backupFehler\":\"$(json "$BACKUP_FEHLER")\",\
 \"platteGesamt\":${PLATTE_GESAMT:-0},\
 \"platteFrei\":${PLATTE_FREI:-0},\

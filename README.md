@@ -750,9 +750,18 @@ bash scripts/backup.sh
 ```
 
 Das speichert die Datenbank (Accounts, Einstellungen, Statistik, Wünsche, Chats …) als Datei in
-`backups/` und die hochgeladenen Mitschriften als `backups/mitschriften-….tar.gz`.
-Backups, die älter als 14 Tage sind, werden dabei automatisch gelöscht. Die Lerninhalte
-brauchen kein Backup, die liegen ja im Git.
+`backups/` und – je nach Einstellung – alle hochgeladenen Dateien als `backups/mitschriften-….tar.gz`.
+Die Lerninhalte brauchen kein Backup, die liegen ja im Git.
+
+**Wie lange, wie oft – wenig Platz am Server:** Unter **Admin → Einstellungen → Zustand & Backup → „Aufheben“**:
+
+- **Datenbank-Backups** bleiben so viele Tage (Standard 14). Sie sind klein.
+- **Kopien der hochgeladenen Dateien** sind groß (Videos!). Standard „Automatisch“: **eine** Kopie am Server –
+  und **keine**, solange die verschlüsselte Sicherung auf dem zweiten Server (unten) klappt, denn die hat schon
+  alle Dateien. Wahlweise immer eine, drei oder keine.
+- Vor dem Einpacken prüft `backup.sh`, ob genug Platz frei ist (1 GB bleibt als Reserve). Wenn nicht, wird zuerst
+  die alte Kopie gelöscht – aber nur, wenn es dann reicht; sonst bleibt sie, und im Admin steht ein Hinweis.
+- Die Seite zeigt, wie viel Platz die Backups am Server brauchen und wie viel auf der Platte frei ist.
 
 **Automatisch jede Nacht – ohne cron:** Ist das automatische Update eingerichtet
 (`sudo bash scripts/auto-update-einrichten.sh`), macht der Server jede Nacht zwischen 2 und 5 Uhr

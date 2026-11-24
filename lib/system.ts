@@ -48,6 +48,9 @@ export type ServerStatus = {
   backupLetztes: string;
   backupDbGroesse: number;
   backupUploadsGroesse: number;
+  /** Kopien der hochgeladenen Dateien hier am Server und Platz aller Backups zusammen – fehlt bei älteren Server-Ständen */
+  backupDateienAnzahl?: number;
+  backupOrdnerGroesse?: number;
   backupFehler: string;
   platteGesamt: number;
   platteFrei: number;
@@ -103,6 +106,40 @@ export async function serverStatusLesen(): Promise<ServerStatus | null> {
   }
 }
 
+/* ------------------------------ Wie lange / wie oft aufheben (scripts/backup.sh) ------------------------------ */
+
+const AUFHEBEN_DATEI = path.join(/*turbopackIgnore: true*/ UPLOAD_ORDNER, ".backup.conf");
+
+/**
+ * dateien: Kopien der hochgeladenen Dateien hier am Server. „auto“ = eine, keine, wenn die verschlüsselte Sicherung auf dem
+ * zweiten Server läuft (die hat schon alle Dateien). Die Datenbank-Backups sind klein und bleiben dbTage lang.
+ */
+export type BackupAufheben = { dbTage: number; dateien: "auto" | "0" | "1" | "3" };
+export const AUFHEBEN_STANDARD: BackupAufheben = { dbTage: 14, dateien: "auto" };
+export const DATEIEN_ARTEN = ["auto", "0", "1", "3"] as const;
+
+export async function backupAufhebenLesen(): Promise<BackupAufheben> {
+  try {
+    const text = await fs.readFile(AUFHEBEN_DATEI, "utf8");
+    const w = (k: string) => new RegExp(`^${k}=(.*)$`, "m").exec(text)?.[1]?.trim() ?? "";
+    const tage = Number(w("DB_TAGE"));
+    const dateien = w("DATEIEN");
+    return {
+      dbTage: Number.isInteger(tage) && tage >= 1 && tage <= 365 ? tage : AUFHEBEN_STANDARD.dbTage,
+      dateien: (DATEIEN_ARTEN as readonly string[]).includes(dateien) ? (dateien as BackupAufheben["dateien"]) : AUFHEBEN_STANDARD.dateien,
+    };
+  } catch {
+    return { ...AUFHEBEN_STANDARD };
+  }
+}
+
+export async function backupAufhebenSpeichern(a: BackupAufheben) {
+  if (!Number.isInteger(a.dbTage) || a.dbTage < 1 || a.dbTage > 365 || !DATEIEN_ARTEN.includes(a.dateien)) throw new Error("ungültig");
+  await fs.mkdir(UPLOAD_ORDNER, { recursive: true });
+  await fs.writeFile(AUFHEBEN_DATEI + ".neu", `DB_TAGE=${a.dbTage}\nDATEIEN=${a.dateien}\n`, { mode: 0o600 });
+  await fs.rename(AUFHEBEN_DATEI + ".neu", AUFHEBEN_DATEI);
+}
+
 export async function backupAnfordern() {
   await fs.mkdir(UPLOAD_ORDNER, { recursive: true });
   await fs.writeFile(BACKUP_AUFTRAG, new Date().toISOString());
@@ -140,6 +177,7 @@ function seitText(min: number) {
 
 export async function statusLesen(): Promise<{ kacheln: Kachel[]; server: ServerStatus | null }> {
   const kacheln: Kachel[] = [];
+  const aufheben = await backupAufhebenLesen();
 
   // Datenbank
   const start = performance.now();
@@ -217,7 +255,7 @@ export async function statusLesen(): Promise<{ kacheln: Kachel[]; server: Server
         ? server.backupFehler.slice(0, 120)
         : test && !test.ok
           ? `Wiederherstellungstest: ${test.text}`.slice(0, 120)
-          : `${server.backupAnzahl} Backups (14 Tage)${test?.ok ? ", Wiederherstellung getestet" : ""}`
+          : `${server.backupAnzahl} Backups (${aufheben.dbTage} Tage)${test?.ok ? ", Wiederherstellung getestet" : ""}`
       : "",
   });
 

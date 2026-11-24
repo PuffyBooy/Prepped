@@ -47,12 +47,14 @@ import { zweiFaktorZuruecksetzen } from "@/lib/zwei-faktor";
 import { bannerSpeichern } from "@/lib/banner";
 import {
   backupAnfordern,
+  backupAufhebenSpeichern,
   backupDownloadAnfordern,
   backupZielLesen,
   backupZielSpeichern,
   backupZielTestAnfordern,
   funktionstest,
   leistungMessen,
+  DATEIEN_ARTEN,
   ZIEL_REGELN,
 } from "@/lib/system";
 import { erinnerungEinstellungenSpeichern, erinnerungenVerschicken } from "@/lib/erinnerungen";
@@ -972,6 +974,25 @@ export async function backupAnfordernAktion(): Promise<Ergebnis> {
   await protokollieren("info", "system", "Backup angefordert", wer(ich));
   revalidatePath("/admin/system");
   return { ok: true, text: "Angefordert. Der Server macht das Backup in den nächsten 2 Minuten (wenn das automatische Update eingerichtet ist)." };
+}
+
+const aufhebenSchema = z.object({
+  dbTage: z.coerce.number().int().min(1, "Mindestens 1 Tag").max(365, "Höchstens 365 Tage"),
+  dateien: z.enum(DATEIEN_ARTEN, "Bitte eine Auswahl treffen"),
+});
+const DATEIEN_TEXT = { auto: "automatisch", "0": "keine Kopie", "1": "eine Kopie", "3": "drei Kopien" } as const;
+
+/** Wie lange Datenbank-Backups und wie viele Kopien der Dateien hier am Server bleiben (scripts/backup.sh) */
+export async function backupAufhebenAktion(_v: Ergebnis | null, fd: FormData): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(fd);
+  const ich = await adminPflicht();
+  const p = aufhebenSchema.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { ok: false, text: p.error.issues[0].message };
+  await backupAufhebenSpeichern(p.data);
+  await protokollieren("info", "system", `Backups aufheben: Datenbank ${p.data.dbTage} Tage, Dateien ${DATEIEN_TEXT[p.data.dateien]}`, wer(ich));
+  revalidatePath("/admin/system");
+  return { ok: true, text: "Gespeichert. Gilt ab dem nächsten Backup (heute Nacht oder mit „Backup jetzt machen“)." };
 }
 
 /* ---------- E-Mail-Bestätigung (Admin) ---------- */
