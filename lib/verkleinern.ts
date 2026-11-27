@@ -17,6 +17,9 @@ import { endung } from "@/lib/mitschriften";
  *   - Videos: auf 720p (oder 1080p) als MP4 (H.264/AAC, startet sofort im Browser) – nur, wenn sie größer, zu hoch
  *     aufgelöst oder in einem anderen Format sind. Gedrehte Handy-Videos kommen richtig herum heraus.
  *   - Fotos (JPG, PNG, WebP): längste Seite höchstens 2400 Pixel, richtig gedreht, ohne Standort- und Kamera-Daten.
+ *   - PDFs (z. B. eingescannte Mitschriften): mit Ghostscript neu geschrieben. Seiten, Text, Schrift und Zeichnungen bleiben
+ *     wie sie sind; nur sehr hoch aufgelöste Bilder darin kommen auf 200 dpi (Handschrift bleibt gut lesbar). Hat das
+ *     Ergebnis nicht genau so viele Seiten wie das Original, bleibt das Original.
  * Das Ergebnis ersetzt die Datei nur, wenn es mindestens 10 % kleiner ist. Mehrere Einträge können sich eine Datei teilen
  * (lib/material.ts) – darum läuft alles pro Datei, und alle Einträge bekommen das Ergebnis.
  * Läuft als Job (lib/jobs.ts) mit niedriger Priorität, eins nach dem anderen und mit wenig Rechenzeit (nice, 2 Threads).
@@ -27,20 +30,21 @@ const BILD_MAX = 2400;
 /** höchstens so viel Bitrate (bit/s) – darüber wird neu kodiert, auch wenn die Auflösung schon passt */
 const MAX_BITRATE = { "720": 3_000_000, "1080": 6_000_000 } as const;
 const BILDER = new Set(["jpg", "jpeg", "png", "webp"]);
+/** Bilder in PDFs: höher aufgelöste kommen auf so viele dpi (A4 sind das etwa 1650 × 2340 Pixel – wie bei den Fotos) */
+const PDF_DPI = 200;
 /** nach dem Hochladen erst so lange warten (Transkript und Aufbereitung für die KI zuerst) */
 const SPAETER_MS = 10 * 60_000;
 
 export function kannVerkleinertWerden(datei: string) {
   const e = endung(datei);
-  return MATERIAL_TYPEN[e]?.art === "video" || BILDER.has(e);
+  return MATERIAL_TYPEN[e]?.art === "video" || BILDER.has(e) || e === "pdf";
 }
 
 /** Für eine Datei einreihen (einmal pro Datei, auch wenn mehrere Einträge sie nutzen) */
 export async function verkleinernEinreihen(datei: string, opt: { sofort?: boolean } = {}) {
   if (!datei || !kannVerkleinertWerden(datei)) return false;
   const e = await materialEinstellungenLesen();
-  const video = MATERIAL_TYPEN[endung(datei)]?.art === "video";
-  if (video ? e.verkleinernVideo === "aus" : !e.verkleinernBilder) return false;
+  if (!verkleinernAn(endung(datei), e)) return false;
   await db.update(material).set({ verkleinernStatus: "wartet", verkleinernFehler: null }).where(eq(material.datei, datei));
   await jobEinreihen("verkleinern", { datei }, { schluessel: `verkleinern:${datei}`, spaeterMs: opt.sofort ? 0 : SPAETER_MS });
   return true;
@@ -55,6 +59,13 @@ export async function allesVerkleinern() {
   let n = 0;
   for (const { datei } of offen) if (await verkleinernEinreihen(datei, { sofort: true })) n++;
   return n;
+}
+
+/** Ist das Verkleinern für diese Art Datei eingeschaltet? (Admin → Einstellungen → Material & Videos) */
+function verkleinernAn(ext: string, e: Awaited<ReturnType<typeof materialEinstellungenLesen>>) {
+  if (MATERIAL_TYPEN[ext]?.art === "video") return e.verkleinernVideo !== "aus";
+  if (ext === "pdf") return e.verkleinernPdf;
+  return e.verkleinernBilder;
 }
 
 type Probe = { breite: number; hoehe: number; codec: string; bitrate: number; ton: boolean; drehung: number };
@@ -126,6 +137,45 @@ async function bildVerkleinern(quelle: string, ziel: string, ext: string) {
   return true;
 }
 
+/** Seitenzahl eines PDFs (null: lässt sich nicht lesen, z. B. mit Passwort geschützt) */
+async function pdfSeiten(pfad: string) {
+  try {
+    const { PDFDocument } = await import("pdf-lib");
+    const d = await PDFDocument.load(await fs.readFile(pfad), { updateMetadata: false });
+    return d.getPageCount();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * PDF neu schreiben (Ghostscript, pdfwrite): Inhalt und Aussehen bleiben, Schriften werden auf die verwendeten Zeichen
+ * gekürzt, doppelte Bilder nur einmal gespeichert, und Bilder über 200 dpi auf 200 dpi gebracht. Mit -dSAFER darf
+ * Ghostscript nur die eine Datei lesen und die eine schreiben.
+ */
+async function pdfVerkleinern(quelle: string, ziel: string) {
+  const seiten = await pdfSeiten(quelle);
+  if (!seiten) return false;
+  const dpi = String(PDF_DPI);
+  await ausfuehren(
+    "nice",
+    [
+      "-n", "15",
+      "gs", "-q", "-dSAFER", "-dBATCH", "-dNOPAUSE", "-dNOPROMPT",
+      "-sDEVICE=pdfwrite", "-dCompatibilityLevel=1.6", "-dPDFSETTINGS=/printer",
+      "-dDetectDuplicateImages=true", "-dSubsetFonts=true", "-dCompressFonts=true",
+      "-dDownsampleColorImages=true", "-dColorImageDownsampleType=/Bicubic", `-dColorImageResolution=${dpi}`, "-dColorImageDownsampleThreshold=1.2",
+      "-dDownsampleGrayImages=true", "-dGrayImageDownsampleType=/Bicubic", `-dGrayImageResolution=${dpi}`, "-dGrayImageDownsampleThreshold=1.2",
+      "-dDownsampleMonoImages=true", "-dMonoImageDownsampleType=/Subsample", "-dMonoImageResolution=600", "-dMonoImageDownsampleThreshold=1.2",
+      `-sOutputFile=${ziel}`,
+      quelle,
+    ],
+    { timeout: 30 * 60_000, maxBuffer: 4 * 1024 * 1024 },
+  );
+  // gleich viele Seiten? Sonst lieber das Original behalten
+  return (await pdfSeiten(ziel)) === seiten;
+}
+
 /** Den Stand für alle Einträge dieser Datei setzen */
 async function stand(datei: string, d: Partial<typeof material.$inferInsert>) {
   await db.update(material).set(d).where(eq(material.datei, datei));
@@ -158,6 +208,12 @@ export async function verkleinern(datei: string) {
       const noetig = kurz > Number(e.verkleinernVideo) * 1.05 || p.codec !== "h264" || (ext !== "mp4" && ext !== "m4v") || p.bitrate > MAX_BITRATE[e.verkleinernVideo] * 1.3;
       if (!noetig) return stand(datei, { verkleinernStatus: "unnoetig" });
       await videoVerkleinern(quelle, tmp, e.verkleinernVideo, p);
+    } else if (ext === "pdf") {
+      if (!e.verkleinernPdf) return stand(datei, { verkleinernStatus: "" });
+      if (!(await pdfVerkleinern(quelle, tmp))) {
+        await fs.rm(tmp, { force: true });
+        return stand(datei, { verkleinernStatus: "unnoetig" });
+      }
     } else {
       if (!e.verkleinernBilder) return stand(datei, { verkleinernStatus: "" });
       if (!(await bildVerkleinern(quelle, tmp, ext))) return stand(datei, { verkleinernStatus: "unnoetig" });
@@ -199,7 +255,7 @@ export async function verkleinern(datei: string) {
     const roh = err as { code?: string; stderr?: string; message?: string };
     const text =
       roh?.code === "ENOENT"
-        ? "ffmpeg fehlt auf dem Server – bitte Prepped neu bauen (scripts/deploy.sh)."
+        ? `${ext === "pdf" ? "Ghostscript" : "ffmpeg"} fehlt auf dem Server – bitte Prepped neu bauen (scripts/deploy.sh).`
         : String(roh?.stderr || roh?.message || err).trim().split("\n").slice(-2).join(" ").slice(0, 300);
     await stand(datei, { verkleinernStatus: "fehler", verkleinernFehler: text || "Verkleinern fehlgeschlagen." });
   }

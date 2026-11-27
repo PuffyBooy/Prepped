@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 import { podcastsBereit } from "@/lib/stimme";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { bloeckeSchema, videoLinkLesen, webLinkLesen } from "@/lib/bloecke";
+import { bloeckeSchema, neueId, videoLinkLesen, webLinkLesen } from "@/lib/bloecke";
 import { fachLesen, RESERVIERT, SLUG, themaLesen } from "@/lib/inhalte";
 import { auftragAnlegen, auftragLesen, auftragStarten, auftragStatus, budgetStand, VORLAGEN, type KiErgebnis, type Vorlage } from "@/lib/ki-bau";
 import { darfKurs } from "@/lib/kurse";
@@ -483,6 +483,33 @@ export async function materialLoeschenAktion(id: number): Promise<Ergebnis> {
   if (m.themaId) revalidatePath(`/unterricht/stoff/thema/${m.themaId}`);
   revalidatePath("/unterricht/material");
   return { ok: true, text: "Gelöscht." };
+}
+
+/**
+ * PDF (z. B. eine Mitschrift) unverändert online stellen: neue, sichtbare Seite im Thema des Materials, auf der das PDF
+ * direkt angezeigt wird (und heruntergeladen werden kann). Gibt die id der Seite zurück.
+ */
+export async function pdfSeiteAktion(id: number): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const ich = await lehrkraftPflicht();
+  const m = await materialLesen(id);
+  if (!m || !darfMaterialVerwalten(ich, m)) return { ok: false, text: "Dieses Material gehört nicht dir." };
+  if (m.typ !== "application/pdf" || !m.datei) return { ok: false, text: "Das geht nur mit PDFs." };
+  if (!m.themaId) return { ok: false, text: "Ordne das PDF erst einem Thema zu – dort kommt die Seite hin." };
+  if (!(await darfThemaBearbeiten(ich, m.themaId))) return { ok: false, text: "Dieses Thema gehört nicht dir." };
+  const [fach, slug] = m.themaId.split("/");
+  const t = await themaLesen(fach, slug, { auchUnsichtbare: true });
+  const belegt = new Set([...(t?.bereiche.map((b) => b.slug) ?? []), ...(await seitenDesThemas(m.themaId)).map((s) => s.slug)]);
+  const titel = m.titel.trim().slice(0, 120) || "Mitschrift";
+  const bloecke = bloeckeSchema.parse([{ id: neueId(), typ: "datei", materialId: m.id, titel: "", anzeigen: true }]);
+  const seiteId = await seiteAnlegen(ich, m.themaId, { slug: freierSlug(slugAus(titel), belegt), titel, bloecke, sichtbar: true });
+  await protokollieren("info", "stoff", `PDF „${m.titel}“ als Seite in ${m.themaId} online gestellt`, wer(ich));
+  neuLaden(m.themaId);
+  revalidatePath("/unterricht/material");
+  return { ok: true, text: "Online – die Seite zeigt das PDF unverändert.", id: seiteId };
 }
 
 /** Mediathek: Material in ein weiteres Thema übernehmen (gleiche Datei, kein zusätzlicher Platz) */

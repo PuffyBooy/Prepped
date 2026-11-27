@@ -43,7 +43,10 @@ export async function GET(anfrage: Request, { params }: { params: Promise<{ id: 
     "X-Content-Type-Options": "nosniff",
     "Accept-Ranges": "bytes",
     ETag: etag,
-    "Content-Security-Policy": "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",
+    // PDFs zeigt der eingebaute Betrachter des Browsers an (auch eingebettet auf Lernseiten) – mit „sandbox“ oder
+    // „default-src 'none'“ verweigern Chrome und Firefox ihn. Skripte in PDFs laufen dort ohnehin abgeschottet vom Rest der Seite.
+    "Content-Security-Policy":
+      m.typ === "application/pdf" ? "frame-ancestors 'self'" : "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",
   };
   const range = /^bytes=(\d*)-(\d*)$/.exec(anfrage.headers.get("range") ?? "");
   // „If-Range“: nur ein Stück, wenn die Datei noch dieselbe ist – sonst die ganze (neue) Datei

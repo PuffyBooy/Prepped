@@ -85,6 +85,7 @@ function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record<number
     case "datei": {
       const m = materialien[b.materialId];
       if (!m) return null;
+      if (b.anzeigen && m.typ === "application/pdf") return <PdfAnzeige m={m} titel={b.titel || m.titel} />;
       return (
         <a className="bk-datei" href={`/api/material/${m.id}?download=1`}>
           <span aria-hidden>⤓</span>
@@ -115,6 +116,36 @@ function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record<number
       );
     }
   }
+}
+
+/**
+ * PDF unverändert auf der Seite: der PDF-Betrachter des Browsers in einem Rahmen (blättern, zoomen, suchen).
+ * Handys zeigen PDFs in einem Rahmen oft gar nicht oder nur die erste Seite – dort gibt es stattdessen „PDF öffnen“
+ * (öffnet den eigenen Betrachter des Handys). Herunterladen geht immer.
+ */
+function PdfAnzeige({ m, titel }: { m: MaterialInfo; titel: string }) {
+  const src = `/api/material/${m.id}`;
+  return (
+    <figure className="bk-pdf">
+      <figcaption className="bk-pdf-kopf">
+        <span>
+          <b>📄 {titel}</b>
+          <small>
+            {m.dateiname} · {groesseText(m.groesse)}
+          </small>
+        </span>
+        <span className="bk-pdf-knoepfe">
+          <a className="knopf geist klein" href={src} target="_blank" rel="noopener">
+            ↗ PDF öffnen
+          </a>
+          <a className="knopf geist klein" href={`${src}?download=1`}>
+            ⤓ Herunterladen
+          </a>
+        </span>
+      </figcaption>
+      <iframe className="bk-pdf-rahmen" src={`${src}#view=FitH`} title={titel} loading="lazy" />
+    </figure>
+  );
 }
 
 export function groesseText(bytes: number) {

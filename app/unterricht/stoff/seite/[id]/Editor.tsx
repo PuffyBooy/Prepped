@@ -451,6 +451,12 @@ function BlockFelder({ b, setze, material }: { b: Block; setze: (b: Block) => vo
         <>
           <MaterialWahl wert={b.materialId} setze={(materialId) => setze({ ...b, materialId })} material={material} filter={(m) => m.art !== "link"} leer="– noch kein Material –" />
           <Zeile label="Anzeigename (optional)" wert={b.titel} setze={(titel) => setze({ ...b, titel })} />
+          {material.find((m) => m.id === b.materialId)?.typ === "application/pdf" && (
+            <label className="haken">
+              <input type="checkbox" checked={Boolean(b.anzeigen)} onChange={(e) => setze({ ...b, anzeigen: e.target.checked || undefined })} /> PDF direkt auf
+              der Seite zeigen (unverändert, zum Durchblättern)
+            </label>
+          )}
         </>
       );
     case "link": {

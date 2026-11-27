@@ -13,6 +13,7 @@ type Werte = {
   preisProStunde: number;
   verkleinernVideo: string;
   verkleinernBilder: boolean;
+  verkleinernPdf: boolean;
 };
 type Wahl = { id: string; name: string };
 
@@ -55,7 +56,7 @@ export default function MaterialKonfigFormular({
       <h2 style={{ marginTop: 8 }} id="verkleinern">Verkleinern</h2>
       <p className="leise klein" style={{ margin: 0 }}>
         Spart Platz auf dem Server: Videos werden nach dem Hochladen im Hintergrund als MP4 neu gespeichert (spielt überall, startet sofort), Fotos
-        verkleinert und richtig gedreht – dabei fallen Standort- und Kamera-Daten weg. Ersetzt wird nur, wenn es mindestens 10 % kleiner ist. Für
+        verkleinert und richtig gedreht – dabei fallen Standort- und Kamera-Daten weg. PDFs werden neu gespeichert, ohne am Inhalt etwas zu ändern. Ersetzt wird nur, wenn es mindestens 10 % kleiner ist. Für
         Tafelbilder, Mitschriften und Erklärvideos reicht das locker.
       </p>
       <div className="formular-raster">
@@ -72,6 +73,10 @@ export default function MaterialKonfigFormular({
       <label className="haken">
         <input type="checkbox" name="verkleinernBilder" value="ja" defaultChecked={werte.verkleinernBilder} /> Fotos verkleinern (längste Seite höchstens 2400
         Pixel – Handschrift bleibt gut lesbar)
+      </label>
+      <label className="haken">
+        <input type="checkbox" name="verkleinernPdf" value="ja" defaultChecked={werte.verkleinernPdf} /> PDFs verkleinern (Seiten, Text und Schrift bleiben
+        unverändert; nur sehr hoch aufgelöste Scans darin kommen auf 200 dpi – eingescannte Mitschriften werden oft viel kleiner)
       </label>
 
       <h2 style={{ marginTop: 8 }}>Transkription</h2>

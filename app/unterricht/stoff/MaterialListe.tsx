@@ -9,6 +9,7 @@ import {
   materialAendernAktion,
   materialLoeschenAktion,
   materialUebernehmenAktion,
+  pdfSeiteAktion,
   transkriptLesenAktion,
   transkriptNeuAktion,
   transkriptSpeichernAktion,
@@ -96,6 +97,7 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
               {m.video && <TranskriptZeile m={m} video={m.video} />}
               {m.pdf && <PdfZeile m={m} pdf={m.pdf} />}
               {m.art === "datei" && <MitschriftZeile m={m} />}
+              {m.typ === "application/pdf" && <PdfOnline m={m} />}
             </div>
             <div className="reihe" style={{ gap: 6 }}>
               {themen && (
@@ -329,6 +331,38 @@ function TranskriptZeile({ m, video }: { m: MaterialEintrag; video: NonNullable<
         </div>
       )}
       {meldung && <span className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`}>{meldung.text}</span>}
+    </div>
+  );
+}
+
+/** PDF unverändert online stellen: eigene Seite im Thema, die das PDF direkt zeigt */
+function PdfOnline({ m }: { m: MaterialEintrag }) {
+  const [laeuft, starten] = useTransition();
+  const [ergebnis, setErgebnis] = useState<{ ok: boolean; text: string; id?: number } | null>(null);
+  return (
+    <div className="reihe pdf-online" style={{ gap: 8, marginTop: 6 }}>
+      {ergebnis?.ok && ergebnis.id ? (
+        <>
+          <span className="meldung ok klein">{ergebnis.text}</span>
+          <a className="knopf geist klein" href={`/unterricht/stoff/seite/${ergebnis.id}`}>
+            Seite öffnen
+          </a>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="knopf geist klein"
+            disabled={laeuft || !m.themaId}
+            title={m.themaId ? "Neue Seite im Thema, die das PDF unverändert zeigt (zum Durchblättern und Herunterladen)" : "Erst einem Thema zuordnen"}
+            onClick={() => starten(async () => setErgebnis(await pdfSeiteAktion(m.id)))}
+          >
+            🌐 Als PDF online stellen
+          </button>
+          {!m.themaId && <span className="leise klein">erst einem Thema zuordnen</span>}
+          {ergebnis && !ergebnis.ok && <span className="meldung fehler klein">{ergebnis.text}</span>}
+        </>
+      )}
     </div>
   );
 }
