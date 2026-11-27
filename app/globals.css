@@ -1050,6 +1050,14 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 .bk-datei { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); text-decoration: none; }
 .bk-datei:hover { border-color: var(--ink); }
 .bk-datei > span:first-child { font-size: 22px; }
+.bk-pdf { margin: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+.bk-pdf-kopf { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.bk-pdf-kopf > span:first-child { display: grid; min-width: 0; }
+.bk-pdf-kopf small { color: var(--muted); overflow-wrap: anywhere; }
+.bk-pdf-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
+.bk-pdf-rahmen { display: block; width: 100%; height: min(85vh, 1100px); border: 0; background: #fff; }
+/* Handys zeigen PDFs im Rahmen meist nicht (oder nur Seite 1) – dort reicht „PDF öffnen“ */
+@media (max-width: 640px) { .bk-pdf-rahmen { display: none; } .bk-pdf-kopf { border-bottom: 0; } }
 .bk-datei small { display: block; color: var(--muted); }
 
 /* Editor */

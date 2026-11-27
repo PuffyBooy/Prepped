@@ -431,8 +431,14 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   Filtern (Art, Fach, ohne Thema, auf keiner Seite verwendet) und Sortierung; Platz gesamt, pro Fach und (Admin) pro Person.
   - **Verkleinern:** Videos werden nach dem Hochladen als Job (`verkleinern`, 10 Minuten später, niedrige Priorität,
     `nice` + 2 Threads) mit ffmpeg zu MP4 (H.264/AAC, 720p oder 1080p, `+faststart`), Fotos (JPG/PNG/WebP) mit sharp auf
-    höchstens 2400 Pixel, richtig gedreht und ohne EXIF/GPS. Ersetzt wird nur, wenn es mindestens 10 % kleiner ist (oder
+    höchstens 2400 Pixel, richtig gedreht und ohne EXIF/GPS, PDFs mit Ghostscript (`pdfwrite`, `-dSAFER`): Seiten, Text und
+    Schriften bleiben, nur Bilder über 200 dpi (eingescannte Mitschriften) werden auf 200 dpi gebracht; hat das Ergebnis
+    nicht gleich viele Seiten, bleibt das Original. Ersetzt wird nur, wenn es mindestens 10 % kleiner ist (oder
     das Format wechselt, z. B. .mov → .mp4). Einstellungen und „Ältere Dateien jetzt verkleinern“: *Admin → Material & Videos*.
+  - **PDF online stellen:** „🌐 Als PDF online stellen“ in der Materialliste legt im Thema des PDFs eine sichtbare Seite an,
+    die das PDF unverändert zeigt (Baustein „Datei / PDF“ mit „direkt auf der Seite zeigen“: PDF-Betrachter des Browsers
+    im Rahmen, auf dem Handy stattdessen „PDF öffnen“, dazu „Herunterladen“). PDFs bekommen darum statt der
+    `sandbox`-Regel nur `frame-ancestors 'self'` – sonst verweigern Chrome und Firefox ihren Betrachter.
   - **Gleiche Dateien:** Jede Datei hat einen Fingerabdruck (SHA-256 des Originals). Eine schon vorhandene Datei wird beim
     Hochladen wiederverwendet (samt Transkript, Aufbereitung, verkleinerter Fassung); „In weiteres Thema übernehmen“ legt
     nur einen Eintrag an. Mehrere Einträge teilen sich dann eine Datei – gelöscht wird sie erst mit dem letzten.
@@ -926,7 +932,7 @@ es braucht keine Schlüssel.
 **Auf GitHub** laufen sie bei jedem Pull Request und jedem Push auf `main` von selbst (*Actions → Tests*), zusammen mit
 Typprüfung und Lint. Schlägt etwas fehl, hängen die Logs als *test-logs* am Lauf.
 
-**Lokal** (braucht PostgreSQL, `ffmpeg` und Playwright mit Chromium):
+**Lokal** (braucht PostgreSQL, `ffmpeg`, Ghostscript und Playwright mit Chromium):
 
 ```bash
 npm install --no-save playwright && npx playwright install chromium

@@ -41,6 +41,8 @@ export type MaterialEinstellungen = {
   verkleinernVideo: "aus" | "720" | "1080";
   /** Fotos verkleinern (längste Seite höchstens 2400 Pixel, richtig gedreht, ohne Standort-Daten) */
   verkleinernBilder: boolean;
+  /** PDFs verkleinern (Inhalt bleibt, nur sehr hoch aufgelöste Bilder darin auf 200 dpi) */
+  verkleinernPdf: boolean;
 };
 
 export const VERKLEINERN_VIDEO = ["720", "1080", "aus"] as const;
@@ -75,6 +77,7 @@ export async function materialEinstellungenLesen(): Promise<MaterialEinstellunge
     preisProStunde: typeof c.preisProStunde === "number" && c.preisProStunde >= 0 && c.preisProStunde < 100 ? c.preisProStunde : 0.2,
     verkleinernVideo: (VERKLEINERN_VIDEO as readonly string[]).includes(c.verkleinernVideo ?? "") ? c.verkleinernVideo! : "720",
     verkleinernBilder: c.verkleinernBilder ?? true,
+    verkleinernPdf: c.verkleinernPdf ?? true,
   };
   cache = { zeit: Date.now(), e };
   return e;

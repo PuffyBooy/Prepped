@@ -1182,6 +1182,7 @@ const materialKonfigSchema = z.object({
   preisProStunde: z.coerce.number().min(0, "Preis ungültig.").max(20, "Preis ungültig."),
   verkleinernVideo: z.enum(VERKLEINERN_VIDEO, "Bitte eine Auswahl für Videos treffen."),
   verkleinernBilder: z.boolean(),
+  verkleinernPdf: z.boolean(),
 });
 
 /** Admin → Einstellungen → Material & Videos: Video-Grenze und automatische Transkription */
@@ -1197,10 +1198,11 @@ export async function materialKonfigSpeichern(_vorher: Ergebnis | null, formular
     preisProStunde: String(formular.get("preisProStunde") ?? "0.2").replace(",", "."),
     verkleinernVideo: formular.get("verkleinernVideo") ?? "720",
     verkleinernBilder: formular.get("verkleinernBilder") === "ja",
+    verkleinernPdf: formular.get("verkleinernPdf") === "ja",
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   await materialEinstellungenSpeichern(g.data);
-  await protokollieren("info", "einstellungen", `Material & Videos: Videos bis ${g.data.videoMaxMb} MB, Dateien bis ${g.data.dateiMaxMb} MB, Transkription ${g.data.transkript ? `an (${g.data.sprache}, ${g.data.modell})` : "aus"}, Videos verkleinern ${g.data.verkleinernVideo === "aus" ? "aus" : `auf ${g.data.verkleinernVideo}p`}, Fotos verkleinern ${g.data.verkleinernBilder ? "an" : "aus"}`, wer(ich));
+  await protokollieren("info", "einstellungen", `Material & Videos: Videos bis ${g.data.videoMaxMb} MB, Dateien bis ${g.data.dateiMaxMb} MB, Transkription ${g.data.transkript ? `an (${g.data.sprache}, ${g.data.modell})` : "aus"}, Videos verkleinern ${g.data.verkleinernVideo === "aus" ? "aus" : `auf ${g.data.verkleinernVideo}p`}, Fotos verkleinern ${g.data.verkleinernBilder ? "an" : "aus"}, PDFs verkleinern ${g.data.verkleinernPdf ? "an" : "aus"}`, wer(ich));
   revalidatePath("/admin", "layout");
   return { ok: true, text: "Gespeichert." };
 }

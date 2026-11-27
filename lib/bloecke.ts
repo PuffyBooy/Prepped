@@ -92,7 +92,8 @@ export const blockSchema = z.discriminatedUnion("typ", [
   z.object({ id, typ: z.literal("video"), materialId: z.number().int().positive().nullable(), url: z.string().max(500), titel: kurz }),
   /** Verweis auf eine Stelle in einem Video aus dem Material (hochgeladen oder YouTube/Vimeo-Link): spielt ab Sekunde `start` */
   z.object({ id, typ: z.literal("video-stelle"), materialId: z.number().int().positive(), start: z.number().int().min(0).max(36_000), titel: kurz }),
-  z.object({ id, typ: z.literal("datei"), materialId: z.number().int().positive(), titel: kurz }),
+  /** Datei aus dem Material; bei PDFs mit `anzeigen` direkt auf der Seite (unverändert, zum Durchblättern) */
+  z.object({ id, typ: z.literal("datei"), materialId: z.number().int().positive(), titel: kurz, anzeigen: z.boolean().optional() }),
   z.object({ id, typ: z.literal("link"), url: z.string().max(1000), titel: kurz, text: kurz }),
 ]);
 
@@ -120,7 +121,7 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "bild", name: "Bild", hilfe: "Foto oder Grafik aus dem Material" },
   { typ: "video", name: "Video", hilfe: "hochgeladenes Video oder YouTube/Vimeo" },
   { typ: "video-stelle", name: "Video-Stelle", hilfe: "springt im Video genau an eine Stelle (z. B. ab 12:34)" },
-  { typ: "datei", name: "Datei zum Herunterladen", hilfe: "PDF, Word, GoodNotes …" },
+  { typ: "datei", name: "Datei / PDF", hilfe: "zum Herunterladen – PDFs auch direkt auf der Seite" },
   { typ: "link", name: "Link", hilfe: "Webseite, GoodNotes-Freigabe, GeoGebra, Cloud-Ordner …" },
 ];
 
