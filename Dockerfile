@@ -4,7 +4,7 @@
 # ---------------------------------------------------------------
 
 # 1) Abhängigkeiten installieren
-FROM node:22-bookworm-slim AS abhaengigkeiten
+FROM node:26-bookworm-slim AS abhaengigkeiten
 WORKDIR /app
 COPY package.json package-lock.json ./
 # Bedeutungssuche (lib/bedeutung.ts) rechnet auf der CPU – keine Grafikkarten-Treiber (CUDA) herunterladen
@@ -23,7 +23,7 @@ RUN BETTER_AUTH_SECRET=nur-zum-bauen-kein-echtes-geheimnis-0000000000 npm run bu
  && chmod -R a+rX inhalte   # Inhalte müssen für den Benutzer "node" lesbar sein
 
 # 3) Fertiger Container zum Ausführen
-FROM node:22-bookworm-slim AS laufen
+FROM node:26-bookworm-slim AS laufen
 # ffmpeg: Tonspur aus Videos lösen und komprimieren, bevor sie transkribiert wird (lib/transkript.ts), Videos verkleinern
 # ghostscript: PDFs verkleinern (lib/verkleinern.ts)
 RUN apt-get update \
