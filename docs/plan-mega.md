@@ -433,7 +433,10 @@ ask-Endpunkt, Migration (alte DB → neue Version → zurück), Upload-Last (Skr
 
 ## 10. Offene Fragen
 
-**Antworten von Alex (28.11.2026):** 1 – weiß es nicht genau, vermutlich Caddy; wird per Prüfbefehl ermittelt.
+**Antworten von Alex (28.11.2026):** 1 – Prüfbefehl: Caddy aus dem SC-Compose-Projekt steht vorne (`COMPOSE_PROFILES=caddy`, kein nginx),
+Oracle ARM (aarch64), **1 CPU**, 5,8 GB RAM, **kein Swap**, 90 GB frei; daneben läuft ein Container `homelab-agent`.
+Folge: Eingang = Caddy wird aus dem SC-Projekt in ein eigenes Projekt `~/eingang` umgezogen (Weg 5.2 entfällt);
+Swap 4 GB anlegen; Worker höchstens 0,5 CPU und 1 Job gleichzeitig; nie zwei Builds gleichzeitig.
 2 – Themen einzeln im Admin freigeben; allgemeine neue SC-Inhalte auch nach `main`. 3 – ja, `schule` schon in Etappe 1.
 4 – nur Benutzername vorausfüllen. 5 – Anthropic direkt. 6 – gleicher Mail-Zugang für beide. 7 – öffentlich mit
 `noindex` (nur Name + Beitreten). 8 – Privatperson. Umsetzung ab Sonntag 29.11.2026, 17:00 (Wien), beginnend mit Etappe 0a.
