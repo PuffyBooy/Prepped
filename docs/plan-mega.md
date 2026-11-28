@@ -433,6 +433,11 @@ ask-Endpunkt, Migration (alte DB → neue Version → zurück), Upload-Last (Skr
 
 ## 10. Offene Fragen
 
+**Antworten von Alex (28.11.2026):** 1 – weiß es nicht genau, vermutlich Caddy; wird per Prüfbefehl ermittelt.
+2 – Themen einzeln im Admin freigeben; allgemeine neue SC-Inhalte auch nach `main`. 3 – ja, `schule` schon in Etappe 1.
+4 – nur Benutzername vorausfüllen. 5 – Anthropic direkt. 6 – gleicher Mail-Zugang für beide. 7 – öffentlich mit
+`noindex` (nur Name + Beitreten). 8 – Privatperson. Umsetzung ab Sonntag 29.11.2026, 17:00 (Wien), beginnend mit Etappe 0a.
+
 1. **Server**: Läuft vorne heute **nginx** (mit anderen Seiten) oder der Caddy aus Prepped? Welche anderen Seiten/Dienste
    laufen dort? Und wie groß ist der Server (ARM/Ampere oder x86, CPUs, RAM, freie Platte)?
 2. **Startinhalte aus `inhalte/`**: Dürfen **alle** Themen im neuen Prepped für alle Schüler sichtbar sein, oder stammen
