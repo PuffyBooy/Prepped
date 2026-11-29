@@ -17,6 +17,7 @@
 #   WEBSERVER       z. B. ubuntu@203.0.113.10                 (Pflicht)
 #   QUELLE          Backup-Ordner am Webserver                (Standard: ~/SacreLernen/backups/)
 #   ZIEL            Ordner auf dem Heimserver                 (Standard: ~/prepped-backups)
+#   PRAEFIX         Name der Installation                     (Standard: sacrelernen; neues Prepped: prepped)
 #   AUFHEBEN_TAGE   so lange bleiben Kopien zu Hause liegen    (Standard: 60)
 #
 # Platzbedarf: für eine Schule meist unter 20 GB (Datenbank klein, Mitschriften wenige GB).
@@ -25,6 +26,10 @@ set -euo pipefail
 
 : "${WEBSERVER:?Bitte WEBSERVER=benutzer@server setzen}"
 QUELLE="${QUELLE:-SacreLernen/backups/}"
+# Präfix der Backup-Dateien: sacrelernen (~/SacreLernen) bzw. der Name der Installation (z. B. prepped für ~/Prepped,
+# dann auch QUELLE=Prepped/backups/ und einen eigenen ZIEL-Ordner nehmen)
+PRAEFIX="${PRAEFIX:-sacrelernen}"
+if [[ $PRAEFIX == sacrelernen ]]; then DATEIEN_PRAEFIX=mitschriften; else DATEIEN_PRAEFIX="$PRAEFIX-mitschriften"; fi
 ZIEL="${ZIEL:-$HOME/prepped-backups}"
 AUFHEBEN_TAGE="${AUFHEBEN_TAGE:-60}"
 SCHLUESSEL="${SCHLUESSEL:-$HOME/.ssh/prepped-backup}"
@@ -38,14 +43,14 @@ SSH_OPTIONEN=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new)
 
 # Nur neue Dateien holen; was am Webserver schon gelöscht wurde, bleibt hier noch AUFHEBEN_TAGE liegen.
 rsync -a --partial --ignore-existing -e "ssh ${SSH_OPTIONEN[*]}" \
-  --include='sacrelernen-*.dump' --include='mitschriften-*.tar.gz' --exclude='*' \
+  --include="$PRAEFIX-[0-9]*.dump" --include="$DATEIEN_PRAEFIX-[0-9]*.tar.gz" --exclude='*' \
   "$WEBSERVER:$QUELLE" "$ZIEL/"
 
 # Alte Kopien zu Hause aufräumen
-find "$ZIEL" -type f \( -name 'sacrelernen-*.dump' -o -name 'mitschriften-*.tar.gz' \) -mtime +"$AUFHEBEN_TAGE" -print -delete \
+find "$ZIEL" -type f \( -name "$PRAEFIX-[0-9]*.dump" -o -name "$DATEIEN_PRAEFIX-[0-9]*.tar.gz" \) -mtime +"$AUFHEBEN_TAGE" -print -delete \
   | sed 's/^/Gelöscht (älter als '"$AUFHEBEN_TAGE"' Tage): /'
 
-NEUESTES=$(ls -1t "$ZIEL"/sacrelernen-*.dump 2>/dev/null | head -1 || true)
+NEUESTES=$(ls -1t "$ZIEL/$PRAEFIX"-[0-9]*.dump 2>/dev/null | head -1 || true)
 if [[ -z "$NEUESTES" ]]; then
   echo "WARNUNG: Noch kein Datenbank-Backup angekommen. Läuft backup.sh am Webserver?"
   exit 1

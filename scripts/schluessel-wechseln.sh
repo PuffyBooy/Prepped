@@ -22,6 +22,8 @@ set -uo pipefail
 PROJEKT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJEKT" || exit 1
 [[ -f .env ]] || { echo "Keine .env – erst scripts/install.sh"; exit 1; }
+# NEU_NAME: Zwischen-Container von deploy.sh dieser Installation (scripts/installation.sh)
+. scripts/installation.sh
 mkdir -p backups
 STATUS=backups/.schluessel-status
 START=$(date +%s)
@@ -46,7 +48,7 @@ fi
 
 echo "==> 2/4 App anhalten"
 docker compose stop app worker >/dev/null 2>&1
-docker rm -f prepped-app-neu >/dev/null 2>&1 || true
+docker rm -f "$NEU_NAME" >/dev/null 2>&1 || true
 
 echo "==> 3/4 Umschlüsseln"
 # Schlüssel über stdin, nicht als Argument oder Umgebungsvariable (sonst stünden sie in Prozesslisten)
