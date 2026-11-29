@@ -115,7 +115,6 @@ async function FuerSchueler({ ich, oben }: { ich: AktuellerNutzer; oben: React.R
   const vorschlaege = [
     naechste ? `Was kommt bei ${naechste.titel || ART_KURZ[naechste.art]} ${naechste.fachName} dran?` : null,
     zuletzt[0] ? `Erklär mir ${zuletzt[0].thema.titel} nochmal einfach.` : null,
-    "Stell mir 5 Übungsfragen zu meiner nächsten Prüfung.",
   ].filter((x): x is string => Boolean(x));
 
   return (

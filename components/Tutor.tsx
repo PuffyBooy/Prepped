@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Md from "@/components/bloecke/Md";
 import { quellenHost, quellenLesen, websucheAngebot, WEBSUCHE_FRAGE } from "@/lib/websuche";
-import { ERKLAER_ANFANG, ERKLAER_ENDE, erklaerLaeuft, erklaerStart, START_FRAGE } from "@/lib/tutor-start";
+import { ERKLAER_ANFANG, ERKLAER_ENDE, ERKLAER_PLAN, erklaerLaeuft, erklaerStart, MUENDLICH, MUENDLICH_ALLGEMEIN, START_FRAGE, UEBUNGSFRAGEN, UEBUNGSFRAGEN_ALLGEMEIN } from "@/lib/tutor-start";
 import { chatOeffnen, chatsZumThema } from "@/app/chats/aktionen";
 import { kiEinwilligen } from "@/app/konto/aktionen";
 import { lehrerFrageAusChat } from "@/app/fragen/aktionen";
+import { hinweisGesehen } from "@/app/tour/aktionen";
 
 type Nachricht = { rolle: "user" | "assistant"; text: string; mitFoto?: boolean; vorschau?: string };
 type ChatEintrag = { id: number; titel: string; aktualisiertAm: string; anzahl: number };
@@ -33,16 +34,21 @@ type Props = {
   seite?: boolean;
   /** Seite: neues Gespräch statt das zuletzt offene weiterzuführen */
   frisch?: boolean;
+  /** Lernseite: einmalig eine Sprechblase neben dem Knopf (lib/start.ts hinweisOffen, id „tutor-knopf“) */
+  knopfHinweis?: boolean;
 };
+
+/** Beispiel-Fragen unter den Kacheln: Tipp füllt das Eingabefeld vor, man schreibt selbst weiter */
+const BEISPIELE = [
+  { text: "Erklär mir einfacher, was … ist", vorlage: "Erklär mir bitte einfacher, was " },
+  { text: "Prüf meine Übersetzung", vorlage: "Prüf bitte meine Übersetzung: " },
+  { text: "Wo im Video wird … erklärt?", vorlage: "Wo im Video wird erklärt, " },
+];
+const NICHT_WEITER = "Ich komm hier nicht weiter: ";
 
 const MAX_LAENGE = 2000;
 const FOTO_MAX_PIXEL = 1568; // längere Seite; größer bringt der KI nichts, kostet nur mehr
 const NUR_FOTO = "Schau dir bitte mein Foto an und hilf mir dabei.";
-const UEBUNGSFRAGEN = "Stell mir bitte 5 Übungsfragen zu diesem Thema, von leicht bis schwer, ohne die Lösungen. Ich antworte dann und du korrigierst.";
-const UEBUNGSFRAGEN_ALLGEMEIN = "Stell mir bitte 5 Übungsfragen zum Stoff meiner nächsten Prüfung, von leicht bis schwer, ohne die Lösungen. Ich antworte dann und du korrigierst.";
-const ERKLAER_PLAN = "Was kommt bei meiner nächsten Prüfung dran, und womit sollte ich heute anfangen?";
-const MUENDLICH =
-  "Prüf mich bitte mündlich zu diesem Thema, wie bei einer mündlichen Prüfung (Stundenwiederholung): Stell mir immer nur eine Frage, warte auf meine Antwort, gib kurz Rückmeldung (was gut war, was fehlt) und stell dann die nächste, etwas schwierigere Frage. Nach 5 Fragen sag mir, wie es gelaufen ist und was ich noch wiederholen sollte.";
 
 /** Foto im Browser verkleinern und als JPEG (base64) zurückgeben. Das Original verlässt das Gerät nie. */
 async function fotoVerkleinern(datei: File): Promise<Foto> {
@@ -69,7 +75,7 @@ async function fotoVerkleinern(datei: File): Promise<Foto> {
  * Gespräche werden am Server gespeichert (nur für dich sichtbar) und lassen sich später weiterführen.
  * Seiten im Rahmen (z. B. der Probetest) können per postMessage eine Frage schicken („Erklär mir den Fehler“).
  */
-export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null, einwilligung, kiAnbieter, chatTage, seite = false, frisch = false }: Props) {
+export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null, einwilligung, kiAnbieter, chatTage, seite = false, frisch = false, knopfHinweis = false }: Props) {
   const router = useRouter();
   const allgemein = bereichId.startsWith("allgemein/");
   const themaId = bereichId.split("/").slice(0, 2).join("/");
@@ -87,6 +93,19 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   const [zugestimmt, setZugestimmt] = useState(einwilligung);
   const [alterBestaetigt, setAlterBestaetigt] = useState(false);
   const [stimmeZu, setStimmeZu] = useState(false);
+  // „Was kann der Tutor?“ im laufenden Gespräch: Kacheln unten im Verlauf nochmal zeigen
+  const [ueberblick, setUeberblick] = useState(false);
+  // Einmalige Sprechblase neben dem Knopf (Lernseite)
+  const blaseStart = knopfHinweis && eingerichtet && uebrigStart > 0;
+  const [blase, setBlase] = useState(blaseStart);
+  const blaseRef = useRef(blaseStart);
+  // Schließen oder Tutor öffnen: gesehen, nicht mehr zeigen
+  const blaseWeg = useCallback(() => {
+    if (!blaseRef.current) return;
+    blaseRef.current = false;
+    setBlase(false);
+    void hinweisGesehen("tutor-knopf").catch(() => {});
+  }, []);
   // Größe des Fensters: normal (rechts unten), breit, Vollbild – wird im Browser gemerkt
   const [groesse, setGroesse] = useState<"normal" | "breit" | "voll">("normal");
   useEffect(() => {
@@ -139,6 +158,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   // Beim ersten Öffnen: das zuletzt offene Gespräch in diesem Tab weiterführen
   const oeffnen = useCallback(async () => {
     setOffen(true);
+    blaseWeg();
     if (geladenRef.current) return;
     geladenRef.current = true;
     let id = startChat;
@@ -148,7 +168,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
       } catch {}
     }
     if (id) await chatLaden(id);
-  }, [startChat, frisch, sitzungsSchluessel, chatLaden]);
+  }, [startChat, frisch, sitzungsSchluessel, chatLaden, blaseWeg]);
 
   // Von der Seite „Meine Tutor-Chats“ kommend: gleich öffnen
   useEffect(() => {
@@ -172,8 +192,10 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   }, [seite, startChat, chatLaden]);
 
   useEffect(() => {
-    verlaufRef.current?.scrollTo({ top: verlaufRef.current.scrollHeight });
-  }, [verlauf, offen, liste]);
+    // leeres Gespräch: oben bleiben, damit Begrüßung und erste Kacheln sichtbar sind (nicht ans Ende springen)
+    const leer = verlauf.length === 0 && !liste;
+    verlaufRef.current?.scrollTo({ top: leer ? 0 : verlaufRef.current.scrollHeight });
+  }, [verlauf, offen, liste, ueberblick]);
 
   useEffect(() => {
     if (offen) eingabeRef.current?.focus();
@@ -216,6 +238,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
       setFehler(null);
       setLaeuft(true);
       setListe(null);
+      setUeberblick(false);
 
       const abbruch = new AbortController();
       abbruchRef.current = abbruch;
@@ -308,6 +331,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
     setChatId(null);
     setFehler(null);
     setListe(null);
+    setUeberblick(false);
     try {
       sessionStorage.removeItem(sitzungsSchluessel);
     } catch {}
@@ -339,13 +363,95 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
 
   if (!offen) {
     return (
-      <button type="button" className="knopf tutor-knopf" onClick={oeffnen} aria-haspopup="dialog">
-        💬 <span className="ausblenden-mobil">Frag den </span>Tutor
-      </button>
+      <>
+        {blase && (
+          <div className="tutor-knopf-blase" role="note">
+            <button type="button" className="tutor-knopf-blase-zu" onClick={blaseWeg} aria-label="Hinweis schließen">
+              ✕
+            </button>
+            <b>Hängst du irgendwo?</b>
+            Ich kenne diese Seite und geb dir Tipps oder stell dir Fragen dazu.
+          </div>
+        )}
+        <button type="button" className="knopf tutor-knopf" onClick={oeffnen} aria-haspopup="dialog">
+          💬 <span className="ausblenden-mobil">Frag den </span>Tutor
+        </button>
+      </>
     );
   }
 
   const kannFragen = eingerichtet && uebrig > 0 && zugestimmt;
+
+  /** Text ins Eingabefeld schreiben (nicht abschicken), Cursor ans Ende */
+  function vorbefuellen(text: string) {
+    setEingabe(text);
+    setUeberblick(false);
+    requestAnimationFrame(() => {
+      const feld = eingabeRef.current;
+      if (!feld) return;
+      feld.focus();
+      feld.setSelectionRange(text.length, text.length);
+    });
+  }
+
+  /** Was der Tutor kann – als Kacheln (Begrüßung und „Was kann der Tutor?“). Nur echte Funktionen. */
+  const kacheln = (
+    <div className="tutor-start">
+      <div className="tutor-kacheln tutor-schnell">
+        {allgemein ? (
+          <button type="button" className="tutor-kachel haupt" onClick={() => fragen(ERKLAER_PLAN)} disabled={laeuft}>
+            <span className="sym" aria-hidden="true">📅</span>
+            <b>Was kommt als Nächstes?</b>
+            <span>Deine nächste Prüfung und wo du anfängst</span>
+          </button>
+        ) : (
+          <button type="button" className="tutor-kachel haupt" onClick={() => fragen(erklaerStart(titel))} disabled={laeuft}>
+            <span className="sym" aria-hidden="true">🗣️</span>
+            <b>Erklär&apos;s Mia</b>
+            <span>Du erklärst, Mia fragt nach</span>
+          </button>
+        )}
+        <button type="button" className="tutor-kachel" onClick={() => fragen(allgemein ? UEBUNGSFRAGEN_ALLGEMEIN : UEBUNGSFRAGEN)} disabled={laeuft}>
+          <span className="sym" aria-hidden="true">🎯</span>
+          <b>Übungsfragen</b>
+          <span>5 Fragen, leicht bis schwer</span>
+        </button>
+        <button type="button" className="tutor-kachel" onClick={() => fragen(allgemein ? MUENDLICH_ALLGEMEIN : MUENDLICH)} disabled={laeuft}>
+          <span className="sym" aria-hidden="true">🎤</span>
+          <b>Mündlich prüfen</b>
+          <span>Eine Frage nach der anderen, wie bei der Prüfung</span>
+        </button>
+        <button
+          type="button"
+          className="tutor-kachel"
+          onClick={() => {
+            setUeberblick(false);
+            dateiRef.current?.click();
+          }}
+          disabled={laeuft}
+        >
+          <span className="sym" aria-hidden="true">📷</span>
+          <b>Foto schicken</b>
+          <span>Heft fotografieren, ich schau es mir an</span>
+        </button>
+        <button type="button" className="tutor-kachel" onClick={() => vorbefuellen(NICHT_WEITER)} disabled={laeuft}>
+          <span className="sym" aria-hidden="true">💡</span>
+          <b>Ich komm nicht weiter</b>
+          <span>Tipps statt fertiger Lösung</span>
+        </button>
+      </div>
+      <div className="tutor-beispiele">
+        <span className="leise klein">Oder frag einfach, zum Beispiel</span>
+        <div>
+          {BEISPIELE.map((b) => (
+            <button key={b.text} type="button" className="tutor-beispiel" onClick={() => vorbefuellen(b.vorlage)} disabled={laeuft}>
+              {b.text}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 
   async function zustimmen() {
     setStimmeZu(true);
@@ -375,6 +481,19 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         {!seite && (
           <button type="button" className="rund" onClick={listeZeigen} aria-label="Frühere Gespräche" title="Frühere Gespräche" aria-pressed={Boolean(liste)}>
             🕘
+          </button>
+        )}
+        {kannFragen && verlauf.length > 0 && !liste && (
+          <button
+            type="button"
+            className="knopf geist klein tutor-kann"
+            onClick={() => setUeberblick((u) => !u)}
+            aria-pressed={ueberblick}
+            aria-label="Was kann der Tutor?"
+            title="Was kann der Tutor?"
+          >
+            <span aria-hidden="true">✨</span>
+            <span className="tutor-kann-text">Was kann der Tutor?</span>
           </button>
         )}
         {(verlauf.length > 0 || chatId) && (
@@ -432,37 +551,18 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               {chatTage} Tagen ohne neue Nachricht gelöscht.
             </div>
             {verlauf.length === 0 && (
-              <div className="blase assistant">
-                {allgemein ? (
-                  <>Hallo! Frag mich zu {titel} – ich kenne den Stoff deiner Kurse und deine nächsten Prüfungen. Du kannst auch ein Foto schicken.</>
-                ) : (
-                  <>
-                    Hallo! Ich helfe dir bei „{titel}“. Frag mich, was du nicht verstehst, schick ein Foto von deiner Rechnung oder lass dir
-                    Übungsfragen stellen.
-                  </>
-                )}
-                {kannFragen && (
-                  <div className="tutor-schnell">
-                    {allgemein && (
-                      <button type="button" className="knopf geist klein" onClick={() => fragen(ERKLAER_PLAN)} disabled={laeuft}>
-                        📅 Was kommt als Nächstes?
-                      </button>
-                    )}
-                    <button type="button" className="knopf geist klein" onClick={() => fragen(MUENDLICH)} disabled={laeuft}>
-                      🎤 Mündlich prüfen
-                    </button>
-                    {!allgemein && (
-                      <button type="button" className="knopf geist klein" onClick={() => fragen(erklaerStart(titel))} disabled={laeuft} title="Du erklärst, eine Mitschülerin fragt nach">
-                        🗣️ Erklär&apos;s mir
-                      </button>
-                    )}
-                    <button type="button" className="knopf geist klein" onClick={() => fragen(allgemein ? UEBUNGSFRAGEN_ALLGEMEIN : UEBUNGSFRAGEN)} disabled={laeuft}>
-                      🎯 Übungsfragen stellen
-                    </button>
-                  </div>
-                )}
+              <div className="tutor-gruss">
+                <h3>Hallo! Womit fangen wir an?</h3>
+                <p className="leise">
+                  {allgemein ? (
+                    <>Frag mich zu {titel} – ich kenne den Stoff deiner Kurse und deine nächsten Prüfungen.</>
+                  ) : (
+                    <>Ich helfe dir bei „{titel}“: Frag, was du nicht verstehst, schick ein Foto von deiner Rechnung oder lass dich abfragen.</>
+                  )}
+                </p>
               </div>
             )}
+            {verlauf.length === 0 && kannFragen && kacheln}
             {verlauf.map((n, i) => (
               <div key={i} className={`blase ${n.rolle}`}>
                 {n.vorschau && (
@@ -475,7 +575,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                 ) : (
                   n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")
                 )}
-                {n.rolle === "user" && n.text && n.text !== UEBUNGSFRAGEN && n.text !== UEBUNGSFRAGEN_ALLGEMEIN && n.text !== ERKLAER_PLAN && n.text !== MUENDLICH && !n.text.startsWith("Probetest ") && !n.text.startsWith(WEBSUCHE_FRAGE) && !n.text.startsWith(ERKLAER_ANFANG) && n.text !== ERKLAER_ENDE && (
+                {n.rolle === "user" && n.text && n.text !== UEBUNGSFRAGEN && n.text !== UEBUNGSFRAGEN_ALLGEMEIN && n.text !== ERKLAER_PLAN && n.text !== MUENDLICH && n.text !== MUENDLICH_ALLGEMEIN && !n.text.startsWith("Probetest ") && !n.text.startsWith(WEBSUCHE_FRAGE) && !n.text.startsWith(ERKLAER_ANFANG) && n.text !== ERKLAER_ENDE && (
                   <div className="tutor-merken">
                     {gemerkt[i] ? (
                       <small>{gemerkt[i]}</small>
@@ -488,6 +588,17 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                 )}
               </div>
             ))}
+            {ueberblick && kannFragen && verlauf.length > 0 && (
+              <div className="tutor-ueberblick" role="group" aria-label="Was kann der Tutor?">
+                <div className="tutor-ueberblick-kopf">
+                  <b>Was kann der Tutor?</b>
+                  <button type="button" className="rund" onClick={() => setUeberblick(false)} aria-label="Übersicht schließen">
+                    ✕
+                  </button>
+                </div>
+                {kacheln}
+              </div>
+            )}
             {fehler && (
               <p className="meldung fehler blase system" role="alert">
                 {fehler}

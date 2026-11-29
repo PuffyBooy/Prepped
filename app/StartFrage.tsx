@@ -1,12 +1,45 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { START_FRAGE } from "@/lib/tutor-start";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { ERKLAER_PLAN, MUENDLICH_ALLGEMEIN, START_FRAGE, UEBUNGSFRAGEN_ALLGEMEIN } from "@/lib/tutor-start";
+
+/** Wechselnde Beispiele im leeren Feld – zeigen, was der Tutor kann */
+const BEISPIELE = ["z. B. „Stell mir 5 Fragen zu …“", "„Was kommt bei der nächsten Schularbeit?“", "„Prüf meine Rechnung“ (mit Foto)", "„Frag mich mündlich ab“"];
+const WECHSEL_MS = 3500;
+
+/** Dieselben Schnellstarts wie in der Tutor-Begrüßung (components/Tutor.tsx) */
+const SCHNELL = [
+  { text: "🎯 Übungsfragen", frage: UEBUNGSFRAGEN_ALLGEMEIN },
+  { text: "🎤 Mündlich prüfen", frage: MUENDLICH_ALLGEMEIN },
+  { text: "📅 Was kommt als Nächstes?", frage: ERKLAER_PLAN },
+];
+
+const BEWEGUNG = "(prefers-reduced-motion: reduce)";
+function useWenigBewegung() {
+  return useSyncExternalStore(
+    (melden) => {
+      const m = window.matchMedia(BEWEGUNG);
+      m.addEventListener("change", melden);
+      return () => m.removeEventListener("change", melden);
+    },
+    () => window.matchMedia(BEWEGUNG).matches,
+    () => true,
+  );
+}
 
 /** Eingabefeld auf der Startseite: Frage tippen → Tutor-Seite öffnet sich und schickt sie ab. */
 export default function StartFrage({ vorschlaege }: { vorschlaege: string[] }) {
   const router = useRouter();
   const [text, setText] = useState("");
+  const [fokus, setFokus] = useState(false);
+  const [nr, setNr] = useState(0);
+  const ruhig = useWenigBewegung();
+  const wechseln = !ruhig && !fokus && !text;
+  useEffect(() => {
+    if (!wechseln) return;
+    const t = setInterval(() => setNr((n) => (n + 1) % BEISPIELE.length), WECHSEL_MS);
+    return () => clearInterval(t);
+  }, [wechseln]);
   const los = (frage: string) => {
     const f = frage.trim().slice(0, 2000);
     if (!f) return router.push("/tutor?neu=1");
@@ -24,23 +57,35 @@ export default function StartFrage({ vorschlaege }: { vorschlaege: string[] }) {
       }}
     >
       <label htmlFor="start-frage" className="sr-only">
-        Frag den Tutor
+        Frag den Tutor – zu deinem ganzen Stoff
       </label>
       <div className="start-frage-feld">
-        <input id="start-frage" className="eingabe" value={text} onChange={(e) => setText(e.target.value)} placeholder="Frag den Tutor – zu deinem ganzen Stoff …" autoComplete="off" />
+        <input
+          id="start-frage"
+          className="eingabe"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onFocus={() => setFokus(true)}
+          onBlur={() => setFokus(false)}
+          placeholder={ruhig ? BEISPIELE[0] : BEISPIELE[nr]}
+          autoComplete="off"
+        />
         <button type="submit" className="knopf">
           Fragen
         </button>
       </div>
-      {vorschlaege.length > 0 && (
-        <div className="start-frage-vorschlaege">
-          {vorschlaege.map((v) => (
-            <button key={v} type="button" className="start-chip" onClick={() => los(v)}>
-              {v}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="start-frage-vorschlaege">
+        {SCHNELL.map((s) => (
+          <button key={s.text} type="button" className="start-chip" onClick={() => los(s.frage)}>
+            {s.text}
+          </button>
+        ))}
+        {vorschlaege.map((v) => (
+          <button key={v} type="button" className="start-chip" onClick={() => los(v)}>
+            {v}
+          </button>
+        ))}
+      </div>
     </form>
   );
 }

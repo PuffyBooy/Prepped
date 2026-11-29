@@ -11,6 +11,7 @@ import { podcastsBereit } from "@/lib/stimme";
 import { bereichTextLesen } from "@/lib/inhalt-text";
 import ThemenRahmen from "@/components/ThemenRahmen";
 import Tutor from "@/components/Tutor";
+import { hinweisOffen } from "@/lib/start";
 import { chatAufbewahrungLesen, tageslimitFuer } from "@/lib/einstellungen";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { kiAnbieterLesen } from "@/lib/rechtliches";
@@ -125,6 +126,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         einwilligung={einwilligung.erteilt}
         kiAnbieter={(await kiAnbieterLesen()).name}
         chatTage={chatTage}
+        knopfHinweis={await hinweisOffen(nutzer, "tutor-knopf")}
         />
       )}
     </main>
