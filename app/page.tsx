@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Heute from "./Heute";
 import Landing from "./Landing";
+import StrukturDaten from "./StrukturDaten";
 import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { nutzerLesen } from "@/lib/session";
+import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 
 /** Ohne Login ist „/“ die öffentliche Startseite – die darf in Suchmaschinen auftauchen. */
 export async function generateMetadata(): Promise<Metadata> {
   if (await nutzerLesen()) return { title: "Heute" };
-  return {
-    title: { absolute: "Prepped – Lernplattform für Schulen" },
-    description: "Checkliste zur nächsten Prüfung, Lernseiten, Lernkarten, Übungen, Probetests und ein KI-Tutor, der nur euren Stoff kennt.",
-    robots: { index: true, follow: true },
-  };
+  return oeffentlicheSeite({
+    titel: "Prepped – Lernplattform für Schulen in Österreich",
+    beschreibung: "Schularbeit und Test vorbereiten: Checkliste, Lernseiten, Lernkarten, Übungen, Probetest wie die Schularbeit und ein KI-Tutor, der nur euren Stoff kennt.",
+    pfad: "/",
+  });
 }
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -20,7 +22,13 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 /** Nach dem Login: „Heute“ – was gerade wichtig ist. Ohne Login: die öffentliche Startseite. */
 export default async function Startseite({ searchParams }: Props) {
   const nutzer = await nutzerLesen();
-  if (!nutzer) return <Landing />;
+  if (!nutzer)
+    return (
+      <>
+        <StrukturDaten />
+        <Landing />
+      </>
+    );
   // früher war der Tutor die Startseite – alte Links (/?chat=12, /?neu=1&fach=…) führen jetzt zu /tutor
   const sp = await searchParams;
   const alt = new URLSearchParams();

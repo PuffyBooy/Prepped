@@ -3,7 +3,8 @@ import Link from "next/link";
 import Formular from "./Formular";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
 
-export const metadata: Metadata = { title: "Passwort vergessen" };
+// nicht in Suchmaschinen, aber Links von hier dürfen verfolgt werden
+export const metadata: Metadata = { title: "Passwort vergessen", robots: { index: false, follow: true } };
 
 export default function PasswortVergessenSeite() {
   return (
