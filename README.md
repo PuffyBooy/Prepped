@@ -1209,7 +1209,7 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   | X-Frame-Options / `frame-ancestors` | `SAMEORIGIN` / `'self'` | Keine fremde Seite kann Prepped unsichtbar einbetten (Clickjacking) |
   | X-Content-Type-Options | `nosniff` | Browser errät keine Dateitypen – eine „Textdatei“ läuft nie als Skript |
   | Referrer-Policy | `same-origin` | Fremde Seiten erfahren nicht, von welcher Prepped-Seite jemand kommt |
-  | Permissions-Policy | Kamera, Mikrofon, Standort … aus | Auch eingebettete Inhalte können diese nicht anfragen |
+  | Permissions-Policy | Kamera, Standort … aus; Mikrofon nur für die eigene Seite (Spracheingabe im Tutor) | Eingebettete Inhalte und Lernseiten im Rahmen (/api/…) können nichts davon anfragen |
   | Cross-Origin-Opener-Policy | `same-origin` | Fremde Fenster bekommen keinen Zugriff auf dieses Fenster |
   | Cross-Origin-Resource-Policy | `same-origin` | Bilder, PDFs und Material lassen sich nicht auf fremden Seiten einbinden |
   | X-Permitted-Cross-Domain-Policies | `none` | Keine Freigaben für alte Plugins (Flash, PDF-Reader) |

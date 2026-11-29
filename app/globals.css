@@ -1908,3 +1908,57 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .tz-ablauf li { position: relative; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
 .tz-ablauf li:not(:last-child)::after { content: "↓"; position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%); color: var(--muted); font-weight: 700; }
 .tz-ablauf em { font-style: normal; flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: #111; font-weight: 800; font-size: 12px; }
+
+/* Funktionsgraph im Tutor: Graph nie höher als ein Teil des Fensters, damit Regler sichtbar bleiben; breit daneben */
+.tk-zeichnung .bk-graph { max-width: min(100%, 440px, 60dvh); margin-inline: auto; }
+.tutor-fenster.normal .tk-zeichnung .bk-graph { max-width: min(100%, 240px); }
+.tutor-fenster.normal .tk-zeichnung .bk-uebung { gap: 8px; }
+.tk-zeichnung .bk-regler-zeile { grid-template-columns: minmax(70px, 100px) 1fr; }
+.tz-marke-k { stroke: var(--diagramm); stroke-width: 2; fill: none; stroke-dasharray: 4 3; }
+.tz-marke-d { fill: var(--pi); stroke: var(--card); stroke-width: 2; }
+.tz-marke-text { font-family: var(--f-mono); font-size: 13px; font-weight: 700; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+@container tutor-verlauf (min-width: 640px) {
+  .tutor-karte.tk-zeichnung:has(.bk-regler) { width: min(100%, 760px); }
+  .tk-zeichnung .bk-funktion:has(.bk-regler) { grid-template-columns: minmax(0, 1.35fr) minmax(200px, 1fr); column-gap: 18px; align-items: start; }
+  .tk-zeichnung .bk-funktion:has(.bk-regler) > * { grid-column: 1 / -1; }
+  .tk-zeichnung .bk-funktion:has(.bk-regler) > .bk-graph { grid-column: 1; grid-row: span 2; max-width: 100%; }
+  .tk-zeichnung .bk-funktion:has(.bk-regler) > .bk-terme,
+  .tk-zeichnung .bk-funktion:has(.bk-regler) > .bk-regler { grid-column: 2; }
+  .tk-zeichnung .bk-funktion:has(.bk-regler) > .bk-terme { align-self: end; }
+  .tk-zeichnung .bk-funktion:has(.bk-regler) > .bk-regler { align-self: start; }
+}
+
+/* ---------- Tutor: Sprechen (components/TutorStimme.tsx) ---------- */
+.ts-welle { display: flex; gap: 4px; align-items: center; height: 40px; }
+.ts-welle i { width: 5px; height: 100%; border-radius: 4px; background: var(--ink); transform-origin: center; transition: transform 0.08s linear; }
+.ts-welle:not(.an) i { background: var(--line); }
+.ts-leiste { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: 8px 10px; min-height: 52px; padding: 6px 8px 6px 12px; border: 1px solid var(--warn); border-radius: 14px; background: var(--warn-soft); }
+.ts-leiste .ts-welle { height: 26px; gap: 3px; }
+.ts-leiste .ts-welle i { width: 4px; }
+.ts-leiste-text { font-size: 14px; white-space: nowrap; }
+.ts-punkt { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--warn); }
+@media (prefers-reduced-motion: no-preference) { .ts-punkt { animation: ts-blinken 1.2s ease-in-out infinite; } }
+@keyframes ts-blinken { 50% { opacity: 0.3; } }
+.ts-fehler { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
+.ts-fehler .rund { flex: none; width: 26px; height: 26px; font-size: 12px; }
+.rund.ts-mic-klein.an { background: var(--warn); color: #fff; border-color: var(--warn); }
+.ts-karte { display: grid; gap: 10px; justify-items: center; text-align: center; padding: 18px 14px; border-radius: 20px; background: var(--paper); border: 1px solid var(--line); width: 100%; box-sizing: border-box; }
+.ts-frage { font-family: var(--f-display); font-size: clamp(18px, 3.4cqi, 24px); line-height: 1.3; letter-spacing: -0.02em; font-weight: 700; max-width: 32ch; overflow-wrap: anywhere; }
+.ts-frage p { margin: 0; }
+.ts-mic { width: 72px; height: 72px; border-radius: 50%; border: 0; display: grid; place-items: center; font-size: 28px; background: var(--ink); color: var(--card); cursor: pointer; box-shadow: 0 0 0 8px var(--accent-soft); transition: background-color 0.15s, box-shadow 0.15s; }
+.ts-mic.an { background: var(--warn); color: #fff; box-shadow: 0 0 0 8px var(--warn-soft); }
+.ts-mic:disabled { opacity: 0.45; cursor: not-allowed; }
+.ts-mic:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 4px; }
+.ts-mitschrift { margin: 0; font-size: 14.5px; color: var(--muted); font-style: italic; max-width: 46ch; overflow-wrap: anywhere; }
+.ts-anhoeren { display: inline-flex; gap: 6px; align-items: center; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px; background: var(--card); cursor: pointer; }
+.ts-anhoeren:hover { background: var(--accent-soft); }
+.ts-anhoeren[aria-pressed="true"] { border-color: var(--ink); }
+.ts-unter { margin-top: 6px; white-space: normal; }
+.ts-wahl .reihe .knopf { flex: 1 1 140px; }
+.ts-kopf { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: center; }
+@container tutor-verlauf (max-width: 520px) {
+  .ts-karte { gap: 8px; padding: 14px 12px; }
+  .ts-mic { width: 62px; height: 62px; font-size: 24px; box-shadow: 0 0 0 6px var(--accent-soft); }
+  .ts-mic.an { box-shadow: 0 0 0 6px var(--warn-soft); }
+  .ts-welle { height: 30px; }
+}

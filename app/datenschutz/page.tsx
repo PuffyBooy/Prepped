@@ -1,3 +1,4 @@
+import { tutorSpracheBereit } from "@/lib/tutor-sprache";
 import type { Metadata } from "next";
 import { mailBereit, mailKonfigLesen } from "@/lib/mail";
 import Link from "next/link";
@@ -64,7 +65,7 @@ const INHALT = [
  * Werte wie Löschfristen, KI-Anbieter und Dienste kommen direkt aus der Konfiguration, damit Text und Wirklichkeit gleich bleiben.
  */
 export default async function DatenschutzSeite() {
-  const [b, ki, mailAn, mk, chatTage, podcastsAn, transkriptAn] = await Promise.all([
+  const [b, ki, mailAn, mk, chatTage, podcastsAn, transkriptAn, spracheAn] = await Promise.all([
     betreiberLesen(),
     kiAnbieterLesen(),
     mailBereit(),
@@ -72,6 +73,7 @@ export default async function DatenschutzSeite() {
     chatAufbewahrungLesen(),
     podcastsBereit(),
     transkriptBereit(),
+    tutorSpracheBereit(),
   ]);
   const schule = betreiberArt(b) === "schule";
   // An Schulen: öffentliches Interesse / Schulrecht; sonst Nutzungsvertrag
@@ -380,6 +382,17 @@ export default async function DatenschutzSeite() {
             <b>„Erklär&apos;s mir“ und „Mündlich prüfen“</b> sind Gespräche mit dem Tutor wie alle anderen – was du erklärst, geht an die KI und
             zählt zum Tageslimit.
           </li>
+          {spracheAn && (
+            <li id="spracheingabe">
+              <b>Spracheingabe im Tutor (🎙, „Mündlich prüfen“ mit Stimme):</b> Nur wenn du auf das Mikrofon tippst, nimmt dein Browser auf (höchstens
+              90 Sekunden). Die Aufnahme – also deine <b>Stimme</b> – geht zum Abschreiben an <b>ElevenLabs</b> (ElevenLabs Inc., USA, Speech-to-Text),
+              ohne Namen oder Benutzernamen. Zurück kommt nur der Text. <b>Prepped speichert die Aufnahme nicht</b> (sie liegt nur während des Abschreibens im
+              Arbeitsspeicher); gespeichert wird nur der abgeschriebene Text, wenn du ihn abschickst – wie eine getippte Frage im Gespräch. ElevenLabs
+              verarbeitet die Aufnahme laut eigenen Angaben nur, um den Text zu liefern. Die Fragen liest dir die Sprachausgabe deines Geräts vor (dafür geht
+              nichts an einen fremden Dienst). Grundlage ist deine Einwilligung zum KI-Tutor; die Übermittlung in die USA erfolgt auf Grundlage der
+              EU-Standardvertragsklauseln bzw. des EU-US Data Privacy Framework. Du kannst jederzeit stattdessen tippen.
+            </li>
+          )}
           <li>
             <b>Übungen „In eigenen Worten“:</b> deine Antwort geht mit Frage und Musterlösung an die KI, damit sie sie bewertet. Das zählt wie eine
             Tutor-Frage und braucht dieselbe Einwilligung.
@@ -498,6 +511,11 @@ export default async function DatenschutzSeite() {
           {podcastsAn && (
             <li>
               <b>Stimmen für Podcasts und Hörfassungen:</b> ElevenLabs Inc., USA – bekommt nur den Skript-Text aus dem Lernstoff
+            </li>
+          )}
+          {spracheAn && (
+            <li>
+              <b>Spracheingabe im Tutor:</b> ElevenLabs Inc., USA – bekommt nur die Aufnahme, wenn du aufs Mikrofon tippst; Prepped speichert sie nicht
             </li>
           )}
           {transkriptAn && (

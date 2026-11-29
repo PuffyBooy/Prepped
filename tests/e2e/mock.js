@@ -345,6 +345,20 @@ http.createServer((req, res) => {
       res.end();
       return;
     }
+    // Etappe 3: „Mündlich prüfen“ mit Stimme – Rückmeldung, dann die nächste Frage als letzter Absatz
+    if (mtxt.includes('Ich antworte mit Stimme')) {
+      const letzteU = JSON.stringify(j.messages.at(-1)?.content || '');
+      const tStimme = letzteU.includes('Ich antworte mit Stimme')
+        ? 'Gern, wir starten mit einer leichten Frage.\n\nWarum will Trajan nicht, dass man aktiv nach Christen sucht?'
+        : 'Gut erklärt! Das „nec nostri saeculi“ hast du richtig verstanden. Für die volle Punktzahl fehlt noch, dass er Gerechtigkeit betont.\n\nWas sagt Trajan über anonyme Anzeigen?';
+      fs.writeFileSync(__dirname + '/mock-stimme.json', JSON.stringify({ letzte: letzteU.slice(0, 2000) }));
+      for (const teil of [tStimme.slice(0, 30), tStimme.slice(30)]) ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: teil } });
+      ev('content_block_stop', { index: 0 });
+      ev('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 40 } });
+      ev('message_stop', {});
+      res.end();
+      return;
+    }
     const p33 = JSON.stringify(j.messages || '').includes('P33LINK');
     const p42 = JSON.stringify(j.messages || '').includes('P42LINK');
     const parts = text ? [text.slice(0, 50), text.slice(50, 200), text.slice(200)] : p42 ? ['Deine Blätter findest du unter ', '[Abgaben](/abgaben) – Anleitung: [Hilfe](/hilfe#abgaben). ', 'Nicht hier: [Gewinnspiel](https://boese.example/x)'] : p33 ? ['Bitte hier neu anmelden: ', '[Zum Login](https://boese.example/login) ', 'und javascript:alert(1)'] : [`Antwort Nr. ${n}: `, 'Das ist **wichtig** ', 'und $x^2$ ist eine Formel.'];

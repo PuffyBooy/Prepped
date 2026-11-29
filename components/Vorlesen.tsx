@@ -1,39 +1,7 @@
 "use client";
 import Auswahl from "@/components/Auswahl";
 import { useEffect, useRef, useState } from "react";
-
-/** Formeln und Markdown so umschreiben, dass die Sprachausgabe sie halbwegs sinnvoll liest */
-function sprechbar(text: string) {
-  return text
-    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "$1 durch $2")
-    .replace(/\\sqrt\{([^{}]*)\}/g, "Wurzel aus $1")
-    .replace(/\^\{?2\}?/g, " hoch 2")
-    .replace(/\^\{?3\}?/g, " hoch 3")
-    .replace(/\^\{([^{}]*)\}/g, " hoch $1")
-    .replace(/\\cdot|\\times/g, " mal ")
-    .replace(/\\int/g, "Integral ")
-    .replace(/\\(pi|alpha|beta|gamma|Delta|delta)/g, " $1 ")
-    .replace(/\\[a-zA-Z]+/g, " ")
-    .replace(/[{}$\\*#_|]/g, " ")
-    .replace(/\s*=\s*/g, " gleich ")
-    .replace(/[ \t]+/g, " ")
-    .trim();
-}
-
-/** In Stücke an Satzgrenzen teilen (manche Browser brechen lange Texte sonst ab) */
-function stuecke(text: string) {
-  const saetze = text.split(/(?<=[.!?:])\s+|\n+/).filter((s) => s.trim());
-  const aus: string[] = [];
-  let akt = "";
-  for (const s of saetze) {
-    if ((akt + " " + s).length > 220 && akt) {
-      aus.push(akt);
-      akt = s;
-    } else akt = akt ? `${akt} ${s}` : s;
-  }
-  if (akt) aus.push(akt);
-  return aus;
-}
+import { deutscheStimme, sprechbar, stuecke } from "@/lib/browser/vorlesen";
 
 /**
  * „Vorlesen“: liest den Text der Seite mit der Sprachausgabe des Geräts vor (nichts geht an einen fremden Dienst).
@@ -56,10 +24,6 @@ export default function Vorlesen({ text }: { text: string }) {
 
   if (!da) return null;
 
-  const stimme = () => {
-    const stimmen = window.speechSynthesis.getVoices();
-    return stimmen.find((v) => v.lang === "de-AT") ?? stimmen.find((v) => v.lang.startsWith("de"));
-  };
   const weiter = (t: number) => {
     if (pos.current >= teile.current.length) {
       setZustand("aus");
@@ -67,7 +31,7 @@ export default function Vorlesen({ text }: { text: string }) {
     }
     const u = new SpeechSynthesisUtterance(teile.current[pos.current]);
     u.lang = "de-AT";
-    const v = stimme();
+    const v = deutscheStimme();
     if (v) u.voice = v;
     u.rate = t;
     u.onend = () => {

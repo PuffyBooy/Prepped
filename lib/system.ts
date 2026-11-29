@@ -387,6 +387,7 @@ export const ZWECK_NAME: Record<string, string> = {
   hoerfassung_skript: "Hörfassung (Skript)",
   hoerfassung_stimme: "Hörfassung (Stimme)",
   websuche: "Websuche im Tutor",
+  tutor_sprache: "Spracheingabe im Tutor",
   transkript: "Videos transkribieren",
   mitschrift: "Mitschriften abschreiben",
   mitschrift_stapel: "Mitschriften abschreiben (Stapel, halber Preis)",

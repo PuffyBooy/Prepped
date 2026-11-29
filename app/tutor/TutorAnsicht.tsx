@@ -8,6 +8,7 @@ import { faecherLesen } from "@/lib/inhalte";
 import { kiAnbieterLesen } from "@/lib/rechtliches";
 import type { AktuellerNutzer } from "@/lib/session";
 import { fragenHeute, tutorEinstellungenLesen } from "@/lib/tutor";
+import { tutorSpracheBereit } from "@/lib/tutor-sprache";
 import { inhaltOptionen } from "@/lib/zugang";
 
 export type TutorParams = { chat?: string; fach?: string; neu?: string };
@@ -90,6 +91,7 @@ export default async function TutorAnsicht({ ich, sp, oben }: { ich: AktuellerNu
           einwilligung={einwilligung.erteilt}
           kiAnbieter={anbieter.name}
           chatTage={chatTage}
+          stimme={!ich.demo && (await tutorSpracheBereit())}
         />
       </div>
     </main>

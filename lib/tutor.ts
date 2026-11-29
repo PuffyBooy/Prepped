@@ -47,6 +47,8 @@ export type KiEinstellungen = {
   websucheSeiten: string[];
   /** Nicht eilige Arbeit (Mitschriften abschreiben) über die Batch-Schnittstelle: halber Preis, dauert Minuten bis Stunden */
   stapel: boolean;
+  /** Spracheingabe im Tutor (🎙, „Mündlich prüfen“ mit Stimme) – braucht zusätzlich den ElevenLabs-Key */
+  spracheingabe: boolean;
 };
 
 export const KONTEXT_MIN = 20_000;
@@ -80,6 +82,7 @@ async function kiLaden() {
     websuche: c.websuche !== false,
     websucheSeiten: Array.isArray(c.websucheSeiten) ? c.websucheSeiten.filter((x): x is string => typeof x === "string").slice(0, 30) : [],
     stapel: c.stapel !== false,
+    spracheingabe: c.spracheingabe !== false,
   };
   kiCache = { zeit: Date.now(), e, key };
   return kiCache;

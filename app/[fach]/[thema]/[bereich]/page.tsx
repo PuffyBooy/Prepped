@@ -25,6 +25,7 @@ import { materialInfos } from "@/lib/material";
 import { seiteLesen } from "@/lib/stoff";
 import { nutzerPflicht } from "@/lib/session";
 import { fragenHeute, tutorEinstellungenLesen } from "@/lib/tutor";
+import { tutorSpracheBereit } from "@/lib/tutor-sprache";
 import { inhaltOptionen } from "@/lib/zugang";
 
 type Props = {
@@ -127,6 +128,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         kiAnbieter={(await kiAnbieterLesen()).name}
         chatTage={chatTage}
         knopfHinweis={await hinweisOffen(nutzer, "tutor-knopf")}
+        stimme={!nutzer.demo && (await tutorSpracheBereit())}
         />
       )}
     </main>

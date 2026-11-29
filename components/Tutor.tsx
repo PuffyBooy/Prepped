@@ -4,12 +4,31 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Md from "@/components/bloecke/Md";
 import { quellenHost, quellenLesen, websucheAngebot, WEBSUCHE_FRAGE } from "@/lib/websuche";
-import { ERKLAER_ANFANG, ERKLAER_ENDE, ERKLAER_PLAN, erklaerLaeuft, erklaerStart, MUENDLICH, MUENDLICH_ALLGEMEIN, START_FRAGE, UEBUNGSFRAGEN, UEBUNGSFRAGEN_ALLGEMEIN } from "@/lib/tutor-start";
+import {
+  ERKLAER_ANFANG,
+  ERKLAER_ENDE,
+  ERKLAER_PLAN,
+  erklaerLaeuft,
+  erklaerStart,
+  frageAmEnde,
+  MUENDLICH,
+  MUENDLICH_ALLGEMEIN,
+  MUENDLICH_FRAGEN,
+  MUENDLICH_STIMME,
+  MUENDLICH_STIMME_ALLGEMEIN,
+  muendlichStimmeStand,
+  START_BITTEN,
+  START_FRAGE,
+  UEBUNGSFRAGEN,
+  UEBUNGSFRAGEN_ALLGEMEIN,
+} from "@/lib/tutor-start";
 import { chatOeffnen, chatsZumThema } from "@/app/chats/aktionen";
 import { kiEinwilligen } from "@/app/konto/aktionen";
 import { lehrerFrageAusChat } from "@/app/fragen/aktionen";
 import { hinweisGesehen } from "@/app/tour/aktionen";
 import { KarteAnsicht, WerkzeugZeile } from "@/components/TutorKarten";
+import { Anhoeren, AufnahmeLeiste, mikroGrund, StimmKarte, useAufnahme } from "@/components/TutorStimme";
+import { vorlesenFreischalten } from "@/lib/browser/vorlesen";
 import { teilAnhaengen, type AbhakenKarte, type Ereignis, type Teil } from "@/lib/tutor-teile";
 
 /** teile: Antwort mit Werkzeugen (Text, ✓-Zeilen, Karten), sonst nur text */
@@ -46,6 +65,8 @@ type Props = {
   frisch?: boolean;
   /** Lernseite: einmalig eine Sprechblase neben dem Knopf (lib/start.ts hinweisOffen, id „tutor-knopf“) */
   knopfHinweis?: boolean;
+  /** Spracheingabe an (ElevenLabs-Key da, Admin hat sie nicht ausgeschaltet): 🎙 im Eingabefeld, „Mündlich prüfen“ mit Stimme */
+  stimme?: boolean;
 };
 
 /** Beispiel-Fragen unter den Kacheln: Tipp füllt das Eingabefeld vor, man schreibt selbst weiter */
@@ -85,7 +106,7 @@ async function fotoVerkleinern(datei: File): Promise<Foto> {
  * Gespräche werden am Server gespeichert (nur für dich sichtbar) und lassen sich später weiterführen.
  * Seiten im Rahmen (z. B. der Probetest) können per postMessage eine Frage schicken („Erklär mir den Fehler“).
  */
-export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null, einwilligung, kiAnbieter, chatTage, seite = false, frisch = false, knopfHinweis = false }: Props) {
+export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null, einwilligung, kiAnbieter, chatTage, seite = false, frisch = false, knopfHinweis = false, stimme = false }: Props) {
   const router = useRouter();
   const allgemein = bereichId.startsWith("allgemein/");
   const themaId = bereichId.split("/").slice(0, 2).join("/");
@@ -105,6 +126,9 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   const [stimmeZu, setStimmeZu] = useState(false);
   // „Was kann der Tutor?“ im laufenden Gespräch: Kacheln unten im Verlauf nochmal zeigen
   const [ueberblick, setUeberblick] = useState(false);
+  // „Mündlich prüfen“: erst fragen, ob mit Stimme oder getippt; „Lieber tippen“ blendet die Stimm-Karte aus
+  const [muendlichWahl, setMuendlichWahl] = useState(false);
+  const [tippen, setTippen] = useState(false);
   // Einmalige Sprechblase neben dem Knopf (Lernseite)
   const blaseStart = knopfHinweis && eingerichtet && uebrigStart > 0;
   const [blase, setBlase] = useState(blaseStart);
@@ -148,6 +172,16 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   useEffect(() => {
     zustandRef.current = { verlauf, chatId, laeuft, uebrig, zugestimmt };
   });
+  // 🎙 im Eingabefeld: abgeschriebener Text kommt ins Feld (zum Nachbessern), abgeschickt wird wie getippt
+  const sprache = useAufnahme((t) => {
+    setEingabe((alt) => (alt.trim() ? `${alt.trimEnd()} ${t}` : t).slice(0, MAX_LAENGE));
+    requestAnimationFrame(() => {
+      const feld = eingabeRef.current;
+      if (!feld) return;
+      feld.focus();
+      feld.setSelectionRange(feld.value.length, feld.value.length);
+    });
+  });
 
   const chatLaden = useCallback(
     async (id: number) => {
@@ -157,6 +191,8 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
       setVerlauf(c.nachrichten);
       setListe(null);
       setFehler(null);
+      setTippen(false);
+      setMuendlichWahl(false);
       try {
         sessionStorage.setItem(sitzungsSchluessel, String(c.id));
       } catch {}
@@ -227,7 +263,8 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   }, [seite]);
 
   const fragen = useCallback(
-    async (text?: string) => {
+    /** wieGetippt: Text aus der Spracheingabe – geht etwas schief, landet er im Eingabefeld (nicht verloren) */
+    async (text?: string, wieGetippt = false) => {
       const { verlauf: v, chatId: id, laeuft: l, uebrig: u, zugestimmt: ok } = zustandRef.current;
       const frage = (text ?? eingabe).trim() || (foto && text === undefined ? NUR_FOTO : "");
       if (!ok) {
@@ -273,7 +310,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           if (text === undefined) {
             setEingabe(frage === NUR_FOTO ? "" : frage);
             setFoto(mitFoto);
-          }
+          } else if (wieGetippt) setEingabe(frage);
           return;
         }
 
@@ -323,6 +360,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         }
       } catch (err) {
         if ((err as Error).name !== "AbortError") setFehler("Keine Verbindung zum Server.");
+        if (wieGetippt && text) setEingabe(text);
         setVerlauf((x) => (x.at(-1)?.rolle === "assistant" && !x.at(-1)?.text ? x.slice(0, -1) : x));
       } finally {
         setLaeuft(false);
@@ -357,6 +395,8 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
     setFehler(null);
     setListe(null);
     setUeberblick(false);
+    setTippen(false);
+    setMuendlichWahl(false);
     try {
       sessionStorage.removeItem(sitzungsSchluessel);
     } catch {}
@@ -441,7 +481,16 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           <b>Übungsfragen</b>
           <span>5 Fragen, leicht bis schwer</span>
         </button>
-        <button type="button" className="tutor-kachel" onClick={() => fragen(allgemein ? MUENDLICH_ALLGEMEIN : MUENDLICH)} disabled={laeuft}>
+        <button
+          type="button"
+          className="tutor-kachel"
+          onClick={() => {
+            // mit Stimme nur, wenn der Browser aufnehmen kann – sonst gleich wie bisher getippt
+            if (stimme && !mikroGrund()) setMuendlichWahl(true);
+            else void fragen(allgemein ? MUENDLICH_ALLGEMEIN : MUENDLICH);
+          }}
+          disabled={laeuft}
+        >
           <span className="sym" aria-hidden="true">🎤</span>
           <b>Mündlich prüfen</b>
           <span>Eine Frage nach der anderen, wie bei der Prüfung</span>
@@ -477,6 +526,55 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
       </div>
     </div>
   );
+
+  /** „Mündlich prüfen“ gewählt: mit Stimme oder tippen? */
+  const muendlichFrage = (
+    <div className="tutor-ueberblick ts-wahl" role="group" aria-label="Mündlich prüfen">
+      <div className="tutor-ueberblick-kopf">
+        <b>🎤 Mündlich prüfen: Wie willst du antworten?</b>
+        <button type="button" className="rund" onClick={() => setMuendlichWahl(false)} aria-label="Zurück">
+          ✕
+        </button>
+      </div>
+      <p className="leise klein" style={{ margin: 0 }}>
+        Mit Stimme liest dir der Tutor jede Frage vor und du antwortest ins Mikrofon. Deine Aufnahme wird zum Abschreiben an ElevenLabs geschickt und nicht
+        gespeichert. Jede Antwort zählt als 1 Frage.
+      </p>
+      <div className="reihe" style={{ gap: 8 }}>
+        <button
+          type="button"
+          className="knopf"
+          disabled={laeuft}
+          onClick={() => {
+            vorlesenFreischalten();
+            setMuendlichWahl(false);
+            setTippen(false);
+            void fragen(allgemein ? MUENDLICH_STIMME_ALLGEMEIN : MUENDLICH_STIMME);
+          }}
+        >
+          🎙 Mit Stimme
+        </button>
+        <button
+          type="button"
+          className="knopf geist"
+          disabled={laeuft}
+          onClick={() => {
+            setMuendlichWahl(false);
+            void fragen(allgemein ? MUENDLICH_ALLGEMEIN : MUENDLICH);
+          }}
+        >
+          ⌨️ Lieber tippen
+        </button>
+      </div>
+    </div>
+  );
+
+  // „Mündlich prüfen“ mit Stimme läuft: Frage am Ende der letzten Antwort groß zeigen und vorlesen
+  const userTexte = verlauf.filter((n) => n.rolle === "user").map((n) => n.text);
+  const stimmGespraech = stimme && userTexte.some((t) => t === MUENDLICH_STIMME || t === MUENDLICH_STIMME_ALLGEMEIN);
+  const stimmStand = stimme && !tippen && !laeuft ? muendlichStimmeStand(userTexte) : null;
+  const letzteAntwort = verlauf.at(-1);
+  const stimmFrage = stimmStand && letzteAntwort?.rolle === "assistant" ? frageAmEnde(letzteAntwort.text) : null;
 
   async function zustimmen() {
     setStimmeZu(true);
@@ -587,9 +685,10 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                 </p>
               </div>
             )}
-            {verlauf.length === 0 && kannFragen && kacheln}
+            {verlauf.length === 0 && kannFragen && (muendlichWahl ? muendlichFrage : kacheln)}
             {verlauf.map((n, i) =>
-              n.rolle === "assistant" && n.teile?.some((t) => t.typ !== "text") ? (
+              // Stimm-Karte zeigt die Frage: steht in der Antwort sonst nichts, keine leere Sprechblase
+              stimmFrage && i === verlauf.length - 1 && !stimmFrage.vorher.trim() && !n.teile?.some((t) => t.typ !== "text") ? null : n.rolle === "assistant" && n.teile?.some((t) => t.typ !== "text") ? (
                 <AntwortMitTeilen
                   key={i}
                   text={n.text}
@@ -613,11 +712,23 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                 )}
                 {n.mitFoto && !n.vorschau && <span className="leise klein">📷 mit Foto (nicht gespeichert)</span>}
                 {n.rolle === "assistant" && n.text ? (
-                  <AntwortMitQuellen text={n.text} letzte={i === verlauf.length - 1} laeuft={laeuft} suchen={(begriff) => fragen(WEBSUCHE_FRAGE + begriff)} />
+                  <>
+                    <AntwortMitQuellen
+                      text={stimmFrage && i === verlauf.length - 1 ? stimmFrage.vorher : n.text}
+                      letzte={i === verlauf.length - 1}
+                      laeuft={laeuft}
+                      suchen={(begriff) => fragen(WEBSUCHE_FRAGE + begriff)}
+                    />
+                    {stimmGespraech && !(laeuft && i === verlauf.length - 1) && (
+                      <div className="ts-unter">
+                        <Anhoeren text={stimmFrage && i === verlauf.length - 1 ? stimmFrage.vorher : n.text} />
+                      </div>
+                    )}
+                  </>
                 ) : (
                   n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")
                 )}
-                {n.rolle === "user" && n.text && n.text !== UEBUNGSFRAGEN && n.text !== UEBUNGSFRAGEN_ALLGEMEIN && n.text !== ERKLAER_PLAN && n.text !== MUENDLICH && n.text !== MUENDLICH_ALLGEMEIN && !n.text.startsWith("Probetest ") && !n.text.startsWith(WEBSUCHE_FRAGE) && !n.text.startsWith(ERKLAER_ANFANG) && n.text !== ERKLAER_ENDE && (
+                {n.rolle === "user" && n.text && !START_BITTEN.has(n.text) && !n.text.startsWith("Probetest ") && !n.text.startsWith(WEBSUCHE_FRAGE) && !n.text.startsWith(ERKLAER_ANFANG) && n.text !== ERKLAER_ENDE && (
                   <div className="tutor-merken">
                     {gemerkt[i] ? (
                       <small>{gemerkt[i]}</small>
@@ -631,7 +742,21 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               </div>
               ),
             )}
-            {ueberblick && kannFragen && verlauf.length > 0 && (
+            {stimmFrage && stimmStand && kannFragen && (
+              <StimmKarte
+                frage={stimmFrage.frage}
+                nummer={stimmStand.frage}
+                von={MUENDLICH_FRAGEN}
+                gesperrt={laeuft}
+                antworten={(t) => void fragen(t, true)}
+                tippen={() => {
+                  setTippen(true);
+                  requestAnimationFrame(() => eingabeRef.current?.focus());
+                }}
+              />
+            )}
+            {ueberblick && kannFragen && verlauf.length > 0 && muendlichWahl && muendlichFrage}
+            {ueberblick && kannFragen && verlauf.length > 0 && !muendlichWahl && (
               <div className="tutor-ueberblick" role="group" aria-label="Was kann der Tutor?">
                 <div className="tutor-ueberblick-kopf">
                   <b>Was kann der Tutor?</b>
@@ -676,6 +801,9 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               Deine Fragen, der Gesprächsverlauf, mitgeschickte Fotos, deine Antworten bei Übungen „In eigenen Worten“ und {allgemein ? "passende Ausschnitte aus deinem Lernstoff" : "der Text dieser Lernseite"} gehen an <b>{kiAnbieter}</b>, damit die KI
               antworten kann. Fragst du nach deinen Abgaben, Fehlern oder Prüfungen, schaut der Tutor dort nach und schickt auch diesen Stand mit
               (z. B. abgehakte Beispiele, Einträge aus dem Fehlerheft). Dein Name wird nicht mitgeschickt.
+              {stimme
+                ? " Sprichst du mit 🎙, geht deine Aufnahme zum Abschreiben an ElevenLabs Inc. (USA); Prepped speichert die Aufnahme nicht, nur den abgeschriebenen Text im Gespräch."
+                : ""}
               {kiAnbieter.includes("USA")
                 ? " Die Daten werden in den USA verarbeitet, wo der Datenschutz nicht so streng ist wie in der EU (abgesichert mit EU-Standardvertragsklauseln). Laut Anbieter werden sie nicht zum Trainieren verwendet und nach spätestens 30 Tagen gelöscht."
                 : ""}{" "}
@@ -706,7 +834,18 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                 </button>
               </div>
             )}
+            <AufnahmeLeiste a={sprache} />
+            {sprache.fehler && (
+              <p className="meldung fehler klein ts-fehler" role="alert">
+                {sprache.fehler}
+                <button type="button" className="rund" onClick={sprache.fehlerWeg} aria-label="Hinweis schließen">
+                  ✕
+                </button>
+              </p>
+            )}
             <textarea
+              // während der Aufnahme die Leiste statt des Felds; bei „Mündlich prüfen“ mit Stimme antwortet man in der Karte („Lieber tippen“ holt das Feld zurück)
+              hidden={sprache.zustand !== "aus" || Boolean(stimmFrage && stimmStand && kannFragen)}
               ref={eingabeRef}
               className="eingabe"
               value={eingabe}
@@ -728,10 +867,22 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               </span>
               <span className="reihe" style={{ gap: 6, flexWrap: "nowrap" }}>
                 <input ref={dateiRef} type="file" accept="image/*" hidden onChange={fotoGewaehlt} />
+                {stimme && !(stimmFrage && stimmStand) && (
+                  <button
+                    type="button"
+                    className={`rund ts-mic-klein${sprache.zustand === "nimmt" ? " an" : ""}`}
+                    onClick={() => (sprache.zustand === "nimmt" ? sprache.fertig() : void sprache.starten())}
+                    aria-label={sprache.zustand === "nimmt" ? "Aufnahme beenden" : "Frage einsprechen"}
+                    title="Frage einsprechen (höchstens 90 Sekunden)"
+                    disabled={laeuft || sprache.zustand === "schreibt" || sprache.zustand === "startet"}
+                  >
+                    🎙
+                  </button>
+                )}
                 <button type="button" className="rund" onClick={() => dateiRef.current?.click()} aria-label="Foto anhängen" title="Foto vom Heft anhängen" disabled={laeuft}>
                   📷
                 </button>
-                <button type="submit" className="knopf klein" disabled={laeuft || (!eingabe.trim() && !foto)}>
+                <button type="submit" className="knopf klein" disabled={laeuft || sprache.zustand !== "aus" || (!eingabe.trim() && !foto)}>
                   {laeuft ? "…" : "Senden"}
                 </button>
               </span>

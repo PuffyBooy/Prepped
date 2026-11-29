@@ -32,8 +32,9 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "same-origin" },
           // nur auf der eigenen Seite in einem Rahmen anzeigen (Schutz vor Clickjacking; Lernseiten laufen im eigenen iframe)
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          // Kamera, Mikrofon, Standort usw. braucht die Seite nicht – auch eingebettete Inhalte dürfen sie nicht anfragen
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
+          // Kamera, Standort usw. braucht die Seite nicht. Mikrofon nur für die eigene Seite (Spracheingabe im Tutor) –
+          // eingebettete fremde Inhalte dürfen es nicht anfragen, Lernseiten im Rahmen auch nicht (eigene Regel unten)
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()" },
           // fremde Fenster bekommen keinen Zugriff auf dieses Fenster (window.opener)
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           // Dateien (Bilder, PDFs, Material) dürfen nur von der eigenen Seite eingebunden werden
@@ -43,6 +44,11 @@ const nextConfig: NextConfig = {
           // Browser merkt sich ein Jahr lang: diese Domain nur über HTTPS (nur in Produktion, lokal gibt es kein HTTPS)
           ...(produktion ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }] : []),
         ],
+      },
+      {
+        // Alles unter /api (auch Lernseiten und Dateien im Rahmen): kein Mikrofon (überschreibt die Regel oben)
+        source: "/api/:pfad*",
+        headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" }],
       },
       {
         // API-Antworten (JSON, Kalender, CSV …) sind keine Seiten: nichts laden, nirgends einbetten.

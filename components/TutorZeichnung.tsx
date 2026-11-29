@@ -233,7 +233,7 @@ export default function TutorZeichnung({ z }: { z: Zeichnung }) {
   if (z.typ === "funktion")
     return (
       <div className="tutor-karte tk-zeichnung">
-        <Funktion b={funktionAlsBlock(z)} />
+        <Funktion b={funktionAlsBlock(z)} marken />
       </div>
     );
   return (

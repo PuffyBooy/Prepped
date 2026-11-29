@@ -45,6 +45,7 @@ export const GRENZEN = {
   passwortNeu: { max: 10, minuten: 15 },
   // KI (kostet pro Anfrage)
   tutor: { max: 10, minuten: 1 },
+  tutorSprache: { max: 12, minuten: 1 },
   kiSeiten: { max: 20, minuten: 60 },
   termineAuslesen: { max: 10, minuten: 60 },
   stoffBau: { max: 20, minuten: 60 },
