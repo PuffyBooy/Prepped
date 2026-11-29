@@ -50,8 +50,11 @@ export async function anfrageSenden(_vorher: AnfrageErgebnis, formular: FormData
       a.email,
       mailBauen({
         betreff: "Deine Anfrage bei Prepped",
+        vorschau: "Danke – wir melden uns in den nächsten Tagen.",
+        ueberzeile: "Anfrage",
         titel: "Anfrage angekommen",
-        absaetze: [`Hallo ${a.name},`, `danke für deine Anfrage für ${a.schule}. Wir melden uns in den nächsten Tagen.`, "Prepped. Be prepared."],
+        absaetze: [`Hallo ${a.name},`, `danke für deine Anfrage für ${a.schule}. Wir melden uns in den nächsten Tagen.`],
+        fakten: [["Schule", `${a.schule}${a.ort ? `, ${a.ort}` : ""}`]],
       }),
       "anfrage-bestaetigung",
     ).then(() => undefined),

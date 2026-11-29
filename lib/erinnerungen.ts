@@ -2,12 +2,12 @@ import "server-only";
 import { and, eq, gt, gte, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { blattLesen, blattUebersicht } from "@/lib/abgaben";
 import { db } from "@/lib/db";
-import { aufgabenblatt, erinnerungVersand, kursLehrkraft, mailAbmeldung, pruefung, user } from "@/lib/db/schema";
+import { aufgabenblatt, erinnerungVersand, kursLehrkraft, mailAbmeldung, pruefung, seitenaufruf, user } from "@/lib/db/schema";
 import { lesen, schreiben } from "@/lib/einstellungen";
 import { fachNamen, themaLesen } from "@/lib/inhalte";
 import { kursLesen, kursSchueler } from "@/lib/kurse";
 import { adminBenachrichtigen, mailBereit, mailEinreihen, seitenUrl } from "@/lib/mail";
-import { mailAbgabeBald, mailLehrkraftPruefung, mailPruefungBald } from "@/lib/mail-vorlagen";
+import { mailAbgabeBald, mailLehrkraftPruefung, mailPruefungBald, type OffenesBeispiel } from "@/lib/mail-vorlagen";
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
 import { heuteInWien, ZEITZONE } from "@/lib/zeit";
@@ -112,14 +112,52 @@ export async function empfaenger(userIds: string[]) {
 
 /** Stoff einer Prüfung mit der Zahl der freigegebenen Seiten. Prüfungen speichern die Themen als Ordnernamen im Fach. */
 async function stoffStand(pruefungFach: string, themen: string[]) {
-  const aus: { titel: string; seiten: number }[] = [];
+  const aus: { titel: string; seiten: number; bereiche: { id: string; titel: string }[]; nachschlagen: boolean }[] = [];
   for (const eintrag of themen) {
     const id = eintrag.includes("/") ? eintrag : `${pruefungFach}/${eintrag}`;
     const [fach, slug] = id.split("/");
     const t = fach && slug ? await themaLesen(fach, slug, { auchUnsichtbare: true }) : null;
-    aus.push({ titel: t?.titel ?? id, seiten: t && t.sichtbar ? t.bereiche.filter((b) => b.sichtbar).length : 0 });
+    const bereiche = t && t.sichtbar ? t.bereiche.filter((b) => b.sichtbar).map((b) => ({ id: b.id, titel: b.titel })) : [];
+    aus.push({ titel: t?.titel ?? id, seiten: bereiche.length, bereiche, nachschlagen: t?.nachschlagen ?? false });
   }
   return aus;
+}
+
+/** Welche Bereiche (fach/thema/bereich) die Personen schon geöffnet haben – aus den Seitenaufrufen */
+async function geoeffneteBereiche(userIds: string[], bereichIds: string[]) {
+  const aus = new Map<string, Set<string>>();
+  if (!userIds.length || !bereichIds.length) return aus;
+  const z = await db
+    .selectDistinct({ userId: seitenaufruf.userId, themaId: seitenaufruf.themaId })
+    .from(seitenaufruf)
+    .where(and(inArray(seitenaufruf.userId, userIds), inArray(seitenaufruf.themaId, bereichIds)));
+  for (const x of z) if (x.userId) aus.set(x.userId, (aus.get(x.userId) ?? new Set()).add(x.themaId));
+  return aus;
+}
+
+const wochentag = (datum: string) => new Date(`${datum}T12:00:00Z`).toLocaleDateString("de-AT", { timeZone: ZEITZONE, weekday: "long" });
+
+/**
+ * Lernplan wie in der Checkliste auf der Prüfungsseite (components/PrepListe.tsx): die offenen Punkte gleichmäßig
+ * auf die Tage bis zur Prüfung verteilen, der letzte Tag bleibt zum Wiederholen. „Offen“ heißt hier: noch nicht geöffnet
+ * (was abgehakt ist, steht nur im Browser).
+ */
+export function lernplanZeilen(datum: string, art: string, tage: number, punkte: number, offen: number): [string, string][] {
+  if (punkte === 0 || tage < 1) return [];
+  if (tage === 1) return [["Heute", "Nur noch wiederholen – Lernkarten und Probetest, nichts Neues mehr"], ["Morgen", art]];
+  const vortag = new Date(Date.parse(`${datum}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const lerntage = tage - 1;
+  const zeilen: [string, string][] = [];
+  if (offen > 0) {
+    const proTag = Math.max(1, Math.ceil(offen / lerntage));
+    zeilen.push(["Heute", `${proTag} ${proTag === 1 ? "Punkt" : "Punkte"} aus der Checkliste`]);
+    if (lerntage > 1 && offen > proTag) zeilen.push(["Danach", `jeden Tag etwa ${proTag}, bis alles durch ist`]);
+  } else {
+    zeilen.push(["Heute", "Alles schon geöffnet – jetzt mit Übungen festigen"]);
+  }
+  zeilen.push([tage === 2 ? "Morgen" : wochentag(vortag), "Wiederholen – Lernkarten und Probetest"]);
+  zeilen.push([wochentag(datum), art]);
+  return zeilen;
 }
 
 /* ------------------------------ Verschicken ------------------------------ */
@@ -168,14 +206,41 @@ async function erinnerungenVerschickenIntern({ immer = false } = {}): Promise<Er
         const nurKlassen = new Set((await klassenDerPruefungen([p.id])).get(p.id)?.map((k) => k.id) ?? []);
         const ids = [...new Set((await kursSchueler(kurs.id)).filter((x) => !nurKlassen.size || nurKlassen.has(x.klasseId)).map((x) => x.userId))];
         const aus = await abgemeldet("pruefung", ids);
-        const themen = (await stoffStand(p.fach, p.themen)).map((t) => t.titel);
+        const stand = await stoffStand(p.fach, p.themen);
         const url = await seitenUrl(`/pruefungen/${p.id}`);
         const abmelden = await seitenUrl("/konto#erinnerungen");
-        for (const u of await empfaenger(ids.filter((id) => !aus.has(id)))) {
+        const liste = await empfaenger(ids.filter((id) => !aus.has(id)));
+        // Punkte der Checkliste auf der Prüfungsseite: alle Bereiche ohne Nachschlage-Themen
+        const punkte = stand.filter((t) => !t.nachschlagen).flatMap((t) => t.bereiche.map((b) => b.id));
+        const geoeffnet = await geoeffneteBereiche(
+          liste.map((u) => u.id),
+          stand.flatMap((t) => t.bereiche.map((b) => b.id)),
+        );
+        for (const u of liste) {
           if (!(await einmal("pruefung", p.id, u.id, String(s)))) continue;
+          const meine = geoeffnet.get(u.id) ?? new Set<string>();
+          const themen = stand.map((t) => ({
+            titel: t.titel,
+            info: t.bereiche.length ? t.bereiche.map((b) => b.titel).join(", ") : undefined,
+            erledigt: t.bereiche.some((b) => meine.has(b.id)),
+          }));
+          const plan = lernplanZeilen(p.datum, p.art, tage, punkte.length, punkte.filter((id) => !meine.has(id)).length);
           await mailEinreihen(
             u.email,
-            mailPruefungBald({ name: u.name, art: p.art, titel: p.titel, kurs: kurs.anzeige, datumText, tage, themen, notiz: p.notiz, url, abmeldenUrl: abmelden }),
+            mailPruefungBald({
+              name: u.name,
+              art: p.art,
+              titel: p.titel,
+              kurs: kurs.anzeige,
+              datumText,
+              tage,
+              themen,
+              geoeffnet: themen.filter((t) => t.erledigt).length,
+              plan,
+              notiz: p.notiz,
+              url,
+              abmeldenUrl: abmelden,
+            }),
             "erinnerung-pruefung",
           );
           ergebnis.schueler++;
@@ -237,9 +302,27 @@ async function erinnerungenVerschickenIntern({ immer = false } = {}): Promise<Er
       for (const u of mails) {
         const z = offen.find((x) => x.userId === u.id)!;
         if (!(await einmal("abgabe", blatt.id, u.id, "1"))) continue;
+        const nochOffen: OffenesBeispiel[] = blatt.beispiele
+          .filter((b) => !z.erledigt.has(b.id))
+          .map((b) => {
+            const frage = z.fragen.get(b.id);
+            const info = [b.teile.length ? `Teile ${b.teile.join(", ")}` : "", frage ? (frage.beantwortet ? "Frage beantwortet" : "Frage von dir offen") : ""].filter(Boolean).join(" · ");
+            return { text: b.id, info: info || undefined };
+          });
         await mailEinreihen(
           u.email,
-          mailAbgabeBald({ name: u.name, titel: blatt.titel, kurs: kurs?.anzeige ?? "", fristText, erledigt: z.stand.erledigt, noetig: z.stand.noetig, url, abmeldenUrl: await seitenUrl("/konto#erinnerungen") }),
+          mailAbgabeBald({
+            name: u.name,
+            titel: blatt.titel,
+            kurs: kurs?.anzeige ?? "",
+            fristText,
+            erledigt: z.stand.erledigt,
+            noetig: z.stand.noetig,
+            gesamt: z.stand.gesamt,
+            offen: nochOffen,
+            url,
+            abmeldenUrl: await seitenUrl("/konto#erinnerungen"),
+          }),
           "erinnerung-abgabe",
         );
         ergebnis.abgaben++;

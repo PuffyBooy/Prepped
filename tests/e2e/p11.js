@@ -53,7 +53,7 @@ const C = 'tznc4rBnB2lFDtDJ7BWzrkMVWIeK80oO';
   vorher = mails().length;
   await zeile.getByRole('button', { name: /Bestätigung schicken/ }).click();
   await a.waitForTimeout(3000);
-  pruef(mails().slice(vorher).some(m => m.to.includes('c@x.at') && m.msg.includes('E-Mail-Adresse best')), 'Bestätigungs-Mail verschickt');
+  pruef(mails().slice(vorher).some(m => m.to.includes('c@x.at') && m.msg.includes('tige deine E-Mail-Adresse')), 'Bestätigungs-Mail verschickt');
   await zeile.getByRole('button', { name: /als bestätigt/ }).click(); await a.waitForTimeout(1500);
   pruef(sql(`select email_verified from "user" where id='${C}'`) === 't', 'als bestätigt markiert');
   sql(`update "user" set email_verified=false where id='${C}'`);

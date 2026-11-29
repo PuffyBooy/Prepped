@@ -3,19 +3,21 @@ import MailListe from "../einstellungen/MailListe";
 import MailZugangFormular from "../einstellungen/MailZugangFormular";
 import ErinnerungenFormular from "../einstellungen/ErinnerungenFormular";
 import MonatsberichtFormular from "../einstellungen/MonatsberichtFormular";
+import MailVorschau from "../einstellungen/MailVorschau";
+import { mailBeispiele } from "@/lib/mail-beispiele";
 import { monatName, monatsberichtAn, monatsberichtLetzter } from "@/lib/monatsbericht";
-import { EREIGNISSE, type Ereignis, letzteMails, mailBereit, mailEinstellungenLesen, mailKonfigLesen } from "@/lib/mail";
+import { EREIGNISSE, type Ereignis, letzteMails, mailBereit, mailEinstellungenLesen, mailKonfigLesen, seitenUrl } from "@/lib/mail";
 import { ERINNERUNG_ARTEN, erinnerungEinstellungenLesen, type ErinnerungArt } from "@/lib/erinnerungen";
 import { datumMitZeit } from "@/lib/zeit";
 import { adminPflicht } from "@/lib/session";
 
 export const metadata = { title: "E-Mail" };
 
-/** Admin → System → E-Mail: Zugang, Benachrichtigungen, Erinnerungen, zuletzt verschickt */
+/** Admin → System → E-Mail: Zugang, Benachrichtigungen, Erinnerungen, Vorschau aller Mails, zuletzt verschickt */
 export default async function EmailSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
-  const [mail, zugang, mailAn, mails, erinnerungen, berichtAn, berichtLetzter] = await Promise.all([
+  const [mail, zugang, mailAn, mails, erinnerungen, berichtAn, berichtLetzter, seite] = await Promise.all([
     mailEinstellungenLesen(),
     mailKonfigLesen(),
     mailBereit(),
@@ -23,6 +25,7 @@ export default async function EmailSeite() {
     erinnerungEinstellungenLesen(),
     monatsberichtAn(),
     monatsberichtLetzter(),
+    seitenUrl(),
   ]);
   return (
     <div className="stapel">
@@ -60,6 +63,11 @@ export default async function EmailSeite() {
       </section>
       <section className="panel stapel" id="monatsbericht">
         <MonatsberichtFormular an={berichtAn} eingerichtet={mailAn} empfaenger={mail.empfaenger} letzter={berichtLetzter ? monatName(berichtLetzter) : null} />
+      </section>
+      <section className="panel stapel" id="vorschau">
+        <h2>Vorschau aller Mails</h2>
+        <p className="leise klein">So sehen die automatischen Mails aus – mit Beispieldaten. Es wird nichts verschickt.</p>
+        <MailVorschau mails={mailBeispiele(seite).map((b) => ({ schluessel: b.schluessel, name: b.name, betreff: b.mail.betreff, html: b.mail.html, text: b.mail.text }))} />
       </section>
       <section className="panel stapel">
         <h2>Zuletzt verschickt</h2>

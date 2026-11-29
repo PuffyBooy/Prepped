@@ -457,10 +457,13 @@ export async function backupDownloadAnfordern() {
 }
 
 /** Die bereitgelegte Datenbank-Sicherung (oder null) und ob gerade eine angefordert ist */
+/** Name einer Datenbank-Sicherung: <installation>-<zeit>.dump (sacrelernen-…, bei COMPOSE_PROJECT_NAME z. B. prepped-…) */
+const SICHERUNG_NAME = /^[a-z0-9][a-z0-9_-]*-\d{4}-\d{2}-\d{2}_\d{6}\.dump$/;
+
 export async function backupDownloadStand() {
   const angefordert = await fs.stat(DOWNLOAD_AUFTRAG).then((s) => s.mtime).catch(() => null);
   try {
-    const namen = (await fs.readdir(DOWNLOAD_ORDNER)).filter((n) => /^sacrelernen-[\d_-]+\.dump$/.test(n));
+    const namen = (await fs.readdir(DOWNLOAD_ORDNER)).filter((n) => SICHERUNG_NAME.test(n));
     if (!namen.length) return { angefordert, datei: null };
     const name = namen.sort().at(-1)!;
     const info = await fs.stat(path.join(DOWNLOAD_ORDNER, name));
@@ -471,7 +474,7 @@ export async function backupDownloadStand() {
 }
 
 export function backupDownloadPfad(name: string) {
-  if (!/^sacrelernen-[\d_-]+\.dump$/.test(name)) return null;
+  if (!SICHERUNG_NAME.test(name)) return null;
   return path.join(DOWNLOAD_ORDNER, name);
 }
 

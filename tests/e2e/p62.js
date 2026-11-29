@@ -24,6 +24,8 @@ function skriptTests() {
   fs.mkdirSync(bin);
   fs.mkdirSync(bk);
   fs.copyFileSync(path.join(REPO, 'scripts/backup.sh'), path.join(proj, 'scripts/backup.sh'));
+  // Namen der Installation (ohne COMPOSE_PROJECT_NAME: die bisherigen sacrelernen-/mitschriften-)
+  fs.copyFileSync(path.join(REPO, 'scripts/installation.sh'), path.join(proj, 'scripts/installation.sh'));
   fs.writeFileSync(path.join(proj, '.env'), 'POSTGRES_USER=u\nPOSTGRES_DB=d\n');
   fs.writeFileSync(path.join(bin, 'docker'), `#!/usr/bin/env bash
 case "$*" in
@@ -96,6 +98,15 @@ echo "Filesystem 1024-blocks Used Available Capacity Mounted"; echo "x 100000000
     conf('DB_TAGE=abc; touch /tmp/p62-boese\nDATEIEN=$(touch /tmp/p62-boese)\n');
     r = lauf();
     pruef(r.code === 0 && r.kopien === 1 && !fs.existsSync('/tmp/p62-boese'), 'ungültige Werte → Standard, nichts ausgeführt');
+
+    console.log('5b Zweite Installation (COMPOSE_PROJECT_NAME=prepped): eigene Namen, die von Sacré Coeur bleiben unberührt');
+    conf('DB_TAGE=3\nDATEIEN=1\n');
+    fs.writeFileSync(path.join(proj, '.env'), 'COMPOSE_PROJECT_NAME=prepped\nPOSTGRES_USER=u\nPOSTGRES_DB=d\n');
+    const vorher = fs.readdirSync(bk).filter((f) => /^(sacrelernen|mitschriften)-/.test(f)).sort();
+    r = lauf();
+    const eigene = fs.readdirSync(bk);
+    pruef(r.code === 0 && eigene.filter((f) => /^prepped-\d{4}-\d\d-\d\d_\d{6}\.dump$/.test(f)).length === 1 && eigene.filter((f) => /^prepped-mitschriften-\d{4}-.*\.tar\.gz$/.test(f)).length === 1, 'prepped-<zeit>.dump und prepped-mitschriften-<zeit>.tar.gz');
+    pruef(JSON.stringify(fs.readdirSync(bk).filter((f) => /^(sacrelernen|mitschriften)-/.test(f)).sort()) === JSON.stringify(vorher), 'Dateien mit den bisherigen Namen nicht angefasst');
   } finally {
     fs.rmSync(t, { recursive: true, force: true });
   }

@@ -34,6 +34,8 @@ export DATABASE_URL=$TEST_DATABASE_URL
 # nur für Tests: mit diesem Schlüssel sind die Geheimnisse in den Grunddaten verschlüsselt
 export BETTER_AUTH_SECRET=prepped-nur-fuer-tests-kein-echter-server-7c1f
 export BETTER_AUTH_URL=http://localhost:3000
+# Basis-Domain für die Zertifikats-Prüfung des gemeinsamen Eingangs (p67, app/api/intern/tls-erlaubt)
+export BASIS_DOMAIN=prepped.at
 export ANTHROPIC_BASE_URL=http://127.0.0.1:4010
 export ELEVENLABS_BASE_URL=http://127.0.0.1:4011
 export UPLOAD_ORDNER=$REPO/uploads

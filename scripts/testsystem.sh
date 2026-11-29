@@ -13,11 +13,14 @@
 #     (ansehen geht im Testsystem mit „Als Nutzer ansehen“); Admin und Lehrkräfte melden sich wie gewohnt an
 #   - keine Chats, Abgaben, Mitschriften, Texte, Anfragen, Protokolle, Sitzungen
 #   - keine Schlüssel für KI, ElevenLabs und Mail: es geht nichts nach außen und nichts kostet
-#   - eigene Datenbank und eigener Upload-Ordner (Projekt „prepped-test“) – die echte Seite bleibt unberührt
+#   - eigene Datenbank und eigener Upload-Ordner (Projekt „<installation>-test“, z. B. sacrelernen-test) – die echte
+#     Seite bleibt unberührt
 #
-# Erreichbar unter https://test.DOMAIN (Port APP_PORT + 10). Mit nginx einmalig:
+# Erreichbar unter https://test.DOMAIN (Port APP_PORT + 10; beides lässt sich mit TEST_DOMAIN / TEST_PORT in der .env
+# ändern, z. B. Sacré Coeur neben dem neuen Prepped: test-sc.prepped.at auf 3011). Mit nginx einmalig:
 #   sudo bash scripts/nginx-einrichten.sh --test
-# Mit dem mitgelieferten Caddy geht es von selbst (DNS-Eintrag für test.DOMAIN nötig).
+# Mit dem mitgelieferten Caddy geht es von selbst (DNS-Eintrag für test.DOMAIN nötig), mit dem gemeinsamen Eingang
+# (eingang/) auch: der leitet test-sc.<basis-domain> fest auf den Port von Sacré Coeurs Testsystem.
 # =====================================================================
 set -uo pipefail
 
@@ -26,20 +29,33 @@ cd "$PROJEKT" || exit 1
 mkdir -p backups
 STATUS=backups/.testsystem-status
 CODE="$PROJEKT/.testsystem-code"
+# Namen und Ports dieser Installation: TEST_PROJEKT, TEST_NETZ, TEST_PORT, TEST_DOMAIN, BILD, BAU_SPERRE
+. scripts/installation.sh
 
 wert() { grep -E "^$1=" .env 2>/dev/null | cut -d= -f2- | tr -d '\r'; }
 DOMAIN="$(wert DOMAIN)"
 PG_USER="$(wert POSTGRES_USER)"; PG_USER="${PG_USER:-sacrelernen}"
 PG_DB="$(wert POSTGRES_DB)"; PG_DB="${PG_DB:-sacrelernen}"
-APP_PORT="$(wert APP_PORT)"; APP_PORT="${APP_PORT:-3010}"
-TEST_PORT=$((APP_PORT + 10))
+
+# Zu welchem Ordner gehört ein Compose-Projekt? (leer: gibt es nicht)
+projekt_ordner() { docker ps -a --filter "label=com.docker.compose.project=$1" --format '{{.Label "com.docker.compose.project.working_dir"}}' 2>/dev/null | head -1; }
+# Ein Testsystem, das noch unter dem früheren festen Namen „prepped-test“ von diesem Ordner gestartet wurde, gehört
+# weiter dazu (lässt sich ansehen und löschen) – bis es gelöscht ist.
+if [[ $TEST_PROJEKT != prepped-test && "$(projekt_ordner prepped-test)" == "$PROJEKT" ]]; then
+  TEST_PROJEKT=prepped-test
+  TEST_NETZ=prepped-test-netz
+fi
+# Gehört ein Testsystem mit diesem Namen einer anderen Installation, wird es nicht angefasst
+FREMD="$(projekt_ordner "$TEST_PROJEKT")"
+[[ -n $FREMD && $FREMD != "$PROJEKT" ]] || FREMD=""
 
 # docker compose für das Testsystem: eigener Projektname, eigener Port, keine Schlüssel, kein öffentlicher Caddy.
 # Ohne eigenen Worker: APP_ROLLE leer = die App arbeitet Jobs und Zeitplan selbst ab (spart Speicher).
 tc() {
-  APP_ROLLE="" APP_PORT=$TEST_PORT DOMAIN="test.$DOMAIN" COMPOSE_PROFILES="" APP_TAG="${APP_TAG:-latest}" \
+  # APP_BILD (scripts/installation.sh): dasselbe Image wie die echte Seite, obwohl das Projekt anders heißt
+  APP_ROLLE="" APP_PORT=$TEST_PORT DOMAIN="$TEST_DOMAIN" COMPOSE_PROFILES="" APP_TAG="${APP_TAG:-latest}" \
     ANTHROPIC_API_KEY="" SMTP_HOST="" SMTP_USER="" SMTP_PASS="" MAIL_ABSENDER="" MAIL_ADMIN="" MAIL_ANTWORT_AN="" \
-    docker compose -p prepped-test "$@"
+    docker compose -p "$TEST_PROJEKT" "$@"
 }
 merken() { # zustand text [version]
   printf 'ZUSTAND=%s\nZEIT=%s\nTEXT=%s\nVERSION=%s\nPORT=%s\n' "$1" "$(date -Is)" "$(printf '%s' "$2" | tr -d '\n\r' | cut -c1-300)" "${3:-}" "$TEST_PORT" >"$STATUS"
@@ -49,10 +65,10 @@ merken() { # zustand text [version]
 caddy_test() { # an|aus
   mkdir -p weiche/test
   if [[ $1 == an ]]; then
-    printf 'test.%s {\n\treverse_proxy prepped-test-weiche-1:3000 {\n\t\tflush_interval -1\n\t}\n}\n' "$DOMAIN" >weiche/test/test.caddy
-    docker network create prepped-test-netz >/dev/null 2>&1 || true
-    for c in "$(docker compose ps -q caddy 2>/dev/null)" prepped-test-weiche-1; do
-      [[ -n $c ]] && docker network connect prepped-test-netz "$c" >/dev/null 2>&1 || true
+    printf '%s {\n\treverse_proxy %s-weiche-1:3000 {\n\t\tflush_interval -1\n\t}\n}\n' "$TEST_DOMAIN" "$TEST_PROJEKT" >weiche/test/test.caddy
+    docker network create "$TEST_NETZ" >/dev/null 2>&1 || true
+    for c in "$(docker compose ps -q caddy 2>/dev/null)" "$TEST_PROJEKT-weiche-1"; do
+      [[ -n $c ]] && docker network connect "$TEST_NETZ" "$c" >/dev/null 2>&1 || true
     done
   else
     rm -f weiche/test/test.caddy
@@ -93,6 +109,7 @@ SQL
 
 start() { # "" oder neu
   [[ -n $DOMAIN ]] || { merken fehler "In der .env fehlt DOMAIN."; return 1; }
+  [[ -z $FREMD ]] || { merken fehler "Ein Testsystem „$TEST_PROJEKT“ gehört schon zu $FREMD – dort zuerst löschen."; return 1; }
   merken startet "Wird vorbereitet …"
   local version tag=latest
   version="$(cut -d' ' -f1 backups/.update-version 2>/dev/null)"
@@ -104,7 +121,8 @@ start() { # "" oder neu
     git worktree remove --force "$CODE" >/dev/null 2>&1 || rm -rf "$CODE"
     git worktree prune
     git worktree add --detach "$CODE" "origin/$zweig" >/dev/null 2>&1 || { merken fehler "Neue Version ließ sich nicht holen."; return 1; }
-    if ! docker build -q -t sacrelernen-app:test "$CODE" >backups/.testsystem-build.log 2>&1; then
+    # nie gleichzeitig mit einem Update (auch nicht dem einer anderen Installation): gemeinsame Sperre wie deploy.sh
+    if ! flock -w 3600 "$BAU_SPERRE" docker build -q -t "$BILD:test" "$CODE" >backups/.testsystem-build.log 2>&1; then
       merken fehler "Die neue Version lässt sich nicht bauen: $(tail -n 3 backups/.testsystem-build.log | tr '\n' ' ')"
       return 1
     fi
@@ -149,13 +167,14 @@ start() { # "" oder neu
   fi
   caddy_test an
   merken laeuft "Läuft seit $(TZ=Europe/Vienna date '+%d.%m. %H:%M'), Daten vom selben Zeitpunkt." "$version"
-  echo "Testsystem läuft auf 127.0.0.1:$TEST_PORT (https://test.$DOMAIN)"
+  echo "Testsystem läuft auf 127.0.0.1:$TEST_PORT (https://$TEST_DOMAIN)"
 }
 
 stopp() {
+  [[ -z $FREMD ]] || { echo "Das Testsystem „$TEST_PROJEKT“ gehört zu $FREMD – nichts gelöscht."; return 1; }
   caddy_test aus
   tc down -v --remove-orphans >/dev/null 2>&1
-  docker image rm sacrelernen-app:test >/dev/null 2>&1 || true
+  docker image rm "$BILD:test" >/dev/null 2>&1 || true
   git worktree remove --force "$CODE" >/dev/null 2>&1 || true
   git worktree prune >/dev/null 2>&1 || true
   merken aus "Gelöscht."
@@ -168,9 +187,9 @@ status() {
   t="$(grep -E '^TEXT=' "$STATUS" 2>/dev/null | cut -d= -f2-)"
   zeit="$(grep -E '^ZEIT=' "$STATUS" 2>/dev/null | cut -d= -f2-)"
   v="$(grep -E '^VERSION=' "$STATUS" 2>/dev/null | cut -d= -f2-)"
-  tc ps --status running -q app 2>/dev/null | grep -q . && laeuft=true
-  printf '{"zustand":"%s","text":"%s","zeit":"%s","version":"%s","port":%s,"laeuft":%s,"adresse":"https://test.%s"}\n' \
-    "${z:-aus}" "$(printf '%s' "$t" | sed 's/\\/\\\\/g; s/"/\\"/g')" "$zeit" "$v" "$TEST_PORT" "$laeuft" "$DOMAIN"
+  [[ -z $FREMD ]] && tc ps --status running -q app 2>/dev/null | grep -q . && laeuft=true
+  printf '{"zustand":"%s","text":"%s","zeit":"%s","version":"%s","port":%s,"laeuft":%s,"adresse":"https://%s"}\n' \
+    "${z:-aus}" "$(printf '%s' "$t" | sed 's/\\/\\\\/g; s/"/\\"/g')" "$zeit" "$v" "$TEST_PORT" "$laeuft" "$TEST_DOMAIN"
 }
 
 case "${1:-}" in

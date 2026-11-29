@@ -26,8 +26,9 @@ mkdir -p "$B"
 chmod 700 "$B"
 STATUS="$B/.sicherung-status.json"
 GRUND_TAGE=8
+# PROBE: Name der Wegwerf-Datenbank beim Test, pro Installation (scripts/installation.sh)
+. scripts/installation.sh
 BILD=postgres:17-alpine
-PROBE=prepped-wiederherstellungstest
 
 wert() { grep -E "^$1=" .env 2>/dev/null | cut -d= -f2- | tr -d '\r'; }
 PG_USER="$(wert POSTGRES_USER)"; PG_USER="${PG_USER:-sacrelernen}"
