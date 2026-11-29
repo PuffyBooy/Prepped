@@ -6,7 +6,8 @@ import { materialKonfigSpeichern, type Ergebnis } from "../aktionen";
 
 type Werte = {
   videoMaxMb: number;
-  dateiMaxMb: number;
+  mbSchueler: number;
+  mbLehrkraft: number;
   transkript: boolean;
   sprache: string;
   modell: string;
@@ -26,7 +27,7 @@ export default function MaterialKonfigFormular({
   elevenKey,
 }: {
   werte: Werte;
-  grenzen: { min: number; max: number; dateiMin: number; dateiMax: number };
+  grenzen: { min: number; max: number; dateiMin: number; dateiMax: number; schueler: number; lehrkraft: number };
   sprachen: Wahl[];
   modelle: Wahl[];
   elevenKey: boolean;
@@ -44,11 +45,19 @@ export default function MaterialKonfigFormular({
           </span>
         </div>
         <div className="feld">
-          <label htmlFor="m-datei-mb">Größte andere Datei (MB)</label>
-          <input className="eingabe" id="m-datei-mb" name="dateiMaxMb" type="number" min={grenzen.dateiMin} max={grenzen.dateiMax} step={5} defaultValue={werte.dateiMaxMb} required />
+          <label htmlFor="m-mb-schueler">Größte andere Datei – Schüler (MB)</label>
+          <input className="eingabe" id="m-mb-schueler" name="mbSchueler" type="number" min={grenzen.dateiMin} max={grenzen.dateiMax} step={5} defaultValue={werte.mbSchueler} required />
           <span className="hilfe">
-            PDF, Fotos, Word … Erlaubt {grenzen.dateiMin}–{grenzen.dateiMax} MB, Standard 30 MB. PDFs über 20 MB oder 100 Seiten bereitet die KI einmal
-            in Teilen auf, damit beim Seitenbau nichts wegfällt.
+            Mitschriften und Abgaben (PDF, Fotos, Word …). Erlaubt {grenzen.dateiMin}–{grenzen.dateiMax} MB, Standard {grenzen.schueler} MB.
+          </span>
+        </div>
+        <div className="feld">
+          <label htmlFor="m-mb-lehrkraft">Größte andere Datei – Lehrkräfte (MB)</label>
+          <input className="eingabe" id="m-mb-lehrkraft" name="mbLehrkraft" type="number" min={grenzen.dateiMin} max={grenzen.dateiMax} step={5} defaultValue={werte.mbLehrkraft} required />
+          <span className="hilfe">
+            Material, Mitschriften. Erlaubt {grenzen.dateiMin}–{grenzen.dateiMax} MB, Standard {grenzen.lehrkraft} MB. Du als Admin darfst immer bis{" "}
+            {grenzen.dateiMax} MB. Große Dateien kommen in Teilen (geht nach einem Abbruch weiter) und landen nie ganz im Arbeitsspeicher. PDFs
+            über 20 MB oder 100 Seiten bereitet die KI einmal in Teilen auf, damit beim Seitenbau nichts wegfällt.
           </span>
         </div>
       </div>

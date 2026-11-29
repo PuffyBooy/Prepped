@@ -64,7 +64,7 @@ async function login(b, n, pw) { const c = await b.newContext(); await c.addCook
   pruef(r2.status() === 400, `Material: Dateiname mit Pfad → 400 (${r2.status()})`);
   const r3 = await lv.context().request.put(`${B}/api/material/hochladen?${new URLSearchParams({ name: 'x.pdf', titel: 't'.repeat(201), urheberrecht: '1' })}`, { data: Buffer.from('%PDF-1.4') });
   pruef(r3.status() === 400, `Material: Titel mit 201 Zeichen → 400 (${r3.status()})`);
-  const r4 = await s.context().request.post(`${B}/api/mitschriften`, { multipart: { datei: { name: 'n.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') }, fuer: 'mathematik', kurs: '1 or 1=1' } });
+  const r4 = await s.context().request.put(`${B}/api/hochladen/mitschrift?${new URLSearchParams({ name: 'n.pdf', fuer: 'mathematik', kurs: '1 or 1=1' })}`, { data: Buffer.from('%PDF-1.4 test') });
   pruef(r4.status() === 400, `Mitschrift: Kurs „1 or 1=1“ → 400 (${r4.status()})`);
 
   console.log('4 Passwort-Links und „Passwort vergessen“');

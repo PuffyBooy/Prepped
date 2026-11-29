@@ -58,14 +58,14 @@ const PDF = fs.readFileSync(D + 'arbeitsblatt.pdf');
   pruef(direkt.status() === 404 && direkt2.status() === 404, `Upload-Ordner ist nicht direkt erreichbar (${direkt.status()}/${direkt2.status()})`);
   // die Datei nur löschen, wenn sie kein anderer Eintrag nutzt (gleiche Dateien teilen sich eine – lib/material.ts)
   if (echtJson.id) { sql(`delete from material where id=${echtJson.id}`); if (sql(`select count(*) from material where datei='${intern}'`) === '0') fs.rmSync(voll, { force: true }); }
-  const gross = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(31 * 1024 * 1024, 0x20)]);
+  const gross = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(201 * 1024 * 1024, 0x20)]);
   const r6 = await lr.put(`${B}/api/material/hochladen?name=gross.pdf&urheberrecht=1`, { data: gross });
-  pruef(r6.status() === 413 && dateienIn(UPLOADS + '/material') === vorher, `PDF mit 31 MB (Grenze 30) → 413, nichts gespeichert (${r6.status()})`);
+  pruef(r6.status() === 413 && dateienIn(UPLOADS + '/material') === vorher, `PDF mit 201 MB (Grenze Lehrkräfte 200) → 413, nichts gespeichert (${r6.status()})`);
 
   console.log('2 Mitschriften (Schülerin)');
   const s = await login(b, 'schueler.a', 'schueler.apass1');
   const sr = s.context().request;
-  const ms = (name, buffer) => sr.post(`${B}/api/mitschriften`, { multipart: { datei: { name, mimeType: 'application/pdf', buffer }, fuer: '' } });
+  const ms = (name, buffer) => sr.put(`${B}/api/hochladen/mitschrift?${new URLSearchParams({ name, fuer: '' })}`, { data: buffer });
   const vorherMs = dateienIn(UPLOADS) - 2; // ohne die Unterordner
   let r = await ms('heft.pdf', HTML);
   pruef(r.status() === 415, `HTML als .pdf → 415 (${r.status()})`);
@@ -73,12 +73,14 @@ const PDF = fs.readFileSync(D + 'arbeitsblatt.pdf');
   pruef(r.status() === 415, `EXE als .jpg → 415 (${r.status()})`);
   r = await ms('seite.html', HTML);
   pruef(r.status() === 415, `Endung .html → 415 (${r.status()})`);
+  r = await ms('gross.pdf', Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(51 * 1024 * 1024, 0x20)]));
+  pruef(r.status() === 413 && /höchstens 50 MB/.test((await r.json()).text), `Mitschrift mit 51 MB (Grenze Schüler 50) → 413 (${r.status()})`);
   pruef(dateienIn(UPLOADS) - 2 === vorherMs, 'nichts gespeichert');
 
   console.log('3 Abgabe-Dateien (Schülerin)');
   const blatt = sql(`select d.blatt_id from abgabe_datei d join "user" u on u.id=d.user_id where u.username='schueler.a' limit 1`);
   if (blatt) {
-    const ab = (name, buffer) => sr.post(`${B}/api/abgaben/${blatt}/datei`, { multipart: { datei: { name, mimeType: 'image/png', buffer } } });
+    const ab = (name, buffer) => sr.put(`${B}/api/hochladen/abgabe/${blatt}?${new URLSearchParams({ name })}`, { data: buffer });
     r = await ab('foto.png', HTML);
     const t = (await r.json()).text;
     pruef(r.status() === 415 || /Frist|vorbei|höchstens/i.test(t), `HTML als .png → abgelehnt (${r.status()}: ${t})`);
