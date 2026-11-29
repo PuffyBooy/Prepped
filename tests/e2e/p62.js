@@ -39,10 +39,11 @@ echo "Filesystem 1024-blocks Used Available Capacity Mounted"; echo "x 100000000
 `, { mode: 0o755 });
   let stempel = 0;
   const lauf = (env = {}) => {
-    // backup.sh benennt nach der Sekunde – zwischen zwei Läufen warten
-    while (Math.floor(Date.now() / 1000) === stempel) execFileSync('sleep', ['0.1']);
-    stempel = Math.floor(Date.now() / 1000);
+    // backup.sh benennt nach der Sekunde – zwischen zwei Läufen warten. Die Sekunde erst NACH dem Lauf merken: Der
+    // Stempel im Skript kann schon in der nächsten Sekunde liegen als der Start (sonst überschreibt Lauf 2 Lauf 1).
+    while (Math.floor(Date.now() / 1000) <= stempel) execFileSync('sleep', ['0.1']);
     const r = spawnSync('bash', ['scripts/backup.sh'], { cwd: proj, env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, ...env } });
+    stempel = Math.floor(Date.now() / 1000);
     const n = (re) => fs.readdirSync(bk).filter((f) => re.test(f)).length;
     return { code: r.status, aus: r.stdout.toString() + r.stderr.toString(), dumps: n(/^sacrelernen-.*\.dump$/), kopien: n(/^mitschriften-.*\.tar\.gz$/), unfertig: n(/\.unfertig$/) };
   };

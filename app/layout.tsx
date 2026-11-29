@@ -17,6 +17,7 @@ import { bannerLesen } from "@/lib/banner";
 import { befehleLesen } from "@/lib/befehle";
 import { nutzerLesen } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
+import { basisUrl, OG_STANDARD } from "@/lib/suchmaschinen";
 import "./globals.css";
 import { inhaltOptionen } from "@/lib/zugang";
 
@@ -26,14 +27,24 @@ const interTight = Inter_Tight({ subsets: ["latin"], weight: ["500", "600", "700
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-jetbrains" });
 
-export const metadata: Metadata = {
-  title: { default: "Prepped", template: "%s · Prepped" },
-  description: "Lernmaterial zum Wiederholen und Üben",
-  robots: { index: false, follow: false },
-  // „Zum Startbildschirm hinzufügen“ (iPhone): eigenes Symbol, ohne Browser-Leiste
-  appleWebApp: { capable: true, title: "Prepped", statusBarStyle: "default" },
-  icons: { apple: "/apple-touch-icon.png" },
-};
+/** Zur Laufzeit (nicht beim Bauen), damit BETTER_AUTH_URL und GOOGLE_SITE_VERIFICATION aus der .env gelten */
+export async function generateMetadata(): Promise<Metadata> {
+  const google = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+  return {
+    // Grundlage für alle Adressen in den Metadaten (canonical, og:image …)
+    metadataBase: basisUrl(),
+    title: { default: "Prepped", template: "%s · Prepped" },
+    description: "Lernmaterial zum Wiederholen und Üben",
+    // Standard: nicht in Suchmaschinen. Öffentliche Seiten schalten es selbst ein (lib/suchmaschinen.ts oeffentlicheSeite).
+    robots: { index: false, follow: false },
+    openGraph: { ...OG_STANDARD },
+    twitter: { card: "summary_large_image" },
+    ...(google ? { verification: { google } } : {}),
+    // „Zum Startbildschirm hinzufügen“ (iPhone): eigenes Symbol, ohne Browser-Leiste
+    appleWebApp: { capable: true, title: "Prepped", statusBarStyle: "default" },
+    icons: { apple: "/apple-touch-icon.png" },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

@@ -1,0 +1,61 @@
+/**
+ * Suchmaschinen: Basis-Adresse, Sperre und die Angaben für öffentliche Seiten.
+ *
+ * Gesperrt (nichts darf in Google & Co. auftauchen) ist eine Installation, wenn
+ *   - in der .env SUCHMASCHINEN=aus steht, oder
+ *   - die Adresse mit sacrecoeur., test. oder test-sc. beginnt (Schul-Installation, Testsysteme).
+ * Geprüft wird die aufgerufene Adresse (X-Forwarded-Host, sonst Host) und die aus BETTER_AUTH_URL.
+ * Dann setzt proxy.ts auf jede Antwort „X-Robots-Tag: noindex, nofollow“ und robots.txt sperrt alles.
+ *
+ * Ohne Node-Module, weil proxy.ts das auch verwendet.
+ */
+import type { Metadata } from "next";
+
+/** Adresse der Installation, z. B. https://prepped.at (aus BETTER_AUTH_URL, lokal http://localhost:3000) */
+export function basisUrl(): URL {
+  try {
+    return new URL(process.env.BETTER_AUTH_URL || "http://localhost:3000");
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
+/** Basis-Adresse ohne Schrägstrich am Ende, zum Zusammensetzen (`${basis()}/hilfe`) */
+export function basis() {
+  return basisUrl().origin;
+}
+
+/** aufgerufene Adresse, wie Caddy/nginx sie melden (erst X-Forwarded-Host, dann Host) – ohne Port, klein */
+export function hostAus(kopf: Headers) {
+  const host = kopf.get("x-forwarded-host")?.split(",")[0] ?? kopf.get("host") ?? "";
+  return host.trim().toLowerCase().replace(/:\d+$/, "");
+}
+
+const GESPERRT_VORNE = ["sacrecoeur.", "test.", "test-sc."];
+
+/** Darf diese Adresse nicht in Suchmaschinen? (localhost nicht – die Tests sollen das normale Verhalten sehen) */
+export function gesperrt(host: string) {
+  if (process.env.SUCHMASCHINEN?.trim().toLowerCase() === "aus") return true;
+  return [host, basisUrl().hostname].some((h) => GESPERRT_VORNE.some((v) => h.toLowerCase().startsWith(v)));
+}
+
+/** Gemeinsame Open-Graph-Angaben (Seiten, die openGraph setzen, ersetzen die aus dem Layout ganz – darum hier) */
+export const OG_STANDARD = { siteName: "Prepped", locale: "de_AT", type: "website" } as const;
+
+/**
+ * Vorschaubild für Links (app/opengraph-image.tsx, app/twitter-image.tsx). Ausdrücklich angeben: Setzt eine Seite
+ * unterhalb von app/ selbst openGraph, fällt das Bild aus dem Layout sonst weg.
+ */
+const BILD = { width: 1200, height: 630, alt: "Prepped – Lernplattform für Schulen. Be prepared." };
+
+/** Metadaten einer öffentlichen Seite: indexierbar, mit fester Adresse (canonical) und Vorschau für Links */
+export function oeffentlicheSeite({ titel, beschreibung, pfad }: { titel: string; beschreibung: string; pfad: string }): Metadata {
+  return {
+    title: { absolute: titel },
+    description: beschreibung,
+    robots: { index: true, follow: true },
+    alternates: { canonical: pfad },
+    openGraph: { ...OG_STANDARD, title: titel, description: beschreibung, url: pfad, images: [{ url: "/opengraph-image", ...BILD }] },
+    twitter: { card: "summary_large_image", title: titel, description: beschreibung, images: [{ url: "/twitter-image", ...BILD }] },
+  };
+}

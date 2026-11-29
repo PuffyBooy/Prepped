@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import { mailBereit, mailKonfigLesen } from "@/lib/mail";
 import Link from "next/link";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
@@ -7,7 +8,11 @@ import { betreiberArt, betreiberLesen, DATENSCHUTZ_STAND, kiAnbieterLesen, PLATZ
 import { podcastsBereit } from "@/lib/stimme";
 import { datumKurz } from "@/lib/zeit";
 
-export const metadata: Metadata = { title: "Datenschutz" };
+export const metadata: Metadata = oeffentlicheSeite({
+  titel: "Datenschutz · Prepped",
+  beschreibung: "Welche Daten Prepped verarbeitet, wofür und wie lange – mit Rechtsgrundlagen, Auftragsverarbeitern und euren Rechten nach der DSGVO.",
+  pfad: "/datenschutz",
+});
 
 type Zeile = { daten: React.ReactNode; zweck: React.ReactNode; grundlage: React.ReactNode; dauer: React.ReactNode };
 
