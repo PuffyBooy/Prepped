@@ -20,6 +20,8 @@ set -uo pipefail
 PROJEKT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJEKT" || exit 0
 [[ -f .env ]] || exit 0
+# Namen dieser Installation: BILD, Backup-Präfixe (scripts/installation.sh)
+. scripts/installation.sh
 
 # Läuft die App überhaupt? Sonst gibt es nichts zu tun.
 docker compose ps --status running -q app 2>/dev/null | grep -q . || exit 0
@@ -43,7 +45,7 @@ if im_app 'test -f /app/uploads/.backup-download-auftrag'; then
   ANGEFORDERT=1
   im_app 'rm -f /app/uploads/.backup-download-auftrag'
 fi
-LETZTES="$(ls -1t backups/sacrelernen-*.dump 2>/dev/null | head -1 || true)"
+LETZTES="$(backups_db | head -1)"
 ALTER_STD=9999
 if [[ -n "$LETZTES" ]]; then ALTER_STD=$(( ($(date +%s) - $(stat -c %Y "$LETZTES")) / 3600 )); fi
 STUNDE=$((10#$(TZ=Europe/Vienna date +%H)))
@@ -52,7 +54,7 @@ if [[ $ANGEFORDERT == 1 ]] || { [[ $ALTER_STD -ge 20 ]] && [[ $STUNDE -ge 2 && $
   if ! bash scripts/backup.sh >>backups/backup.log 2>&1; then
     BACKUP_FEHLER="Backup fehlgeschlagen: $(tail -n 3 backups/backup.log 2>/dev/null | tr '\n' ' ')"
   fi
-  LETZTES="$(ls -1t backups/sacrelernen-*.dump 2>/dev/null | head -1 || true)"
+  LETZTES="$(backups_db | head -1)"
 fi
 
 # ---------- 1a. Lückenlose Sicherung (Grundsicherung + Änderungs-Archiv) ----------
@@ -84,7 +86,7 @@ UPDATE_NEU="["
   UPDATE_NEU+="{\"hash\":\"$(json "$H")\",\"zeit\":\"$(json "$Z")\",\"text\":\"$(json "$T")\"}"
 done <backups/.update-neu
 UPDATE_NEU+="]"
-VORHER_BILD=false; docker image inspect sacrelernen-app:vorher >/dev/null 2>&1 && VORHER_BILD=true
+VORHER_BILD=false; docker image inspect "$BILD:vorher" >/dev/null 2>&1 && VORHER_BILD=true
 
 # Testsystem (Admin → Updates): starten/löschen im Hintergrund (Bauen und Kopieren dauert)
 if im_app 'test -f /app/uploads/.testsystem-auftrag'; then
@@ -148,15 +150,15 @@ LETZTER_WECHSEL="$(ls -1t backups/.schluessel-alt-* 2>/dev/null | head -1)"
 [[ -n $LETZTER_WECHSEL ]] && SCHLUESSEL_SEIT="$(stat -c %Y "$LETZTER_WECHSEL")"
 
 # ---------- 2. Zustand melden ----------
-ANZAHL="$(ls -1 backups/sacrelernen-*.dump 2>/dev/null | wc -l | tr -d ' ')"
+ANZAHL="$(backups_db | grep -c . || true)"
 LETZTES_ZEIT=""; DB_GROESSE=0; UPLOADS_GROESSE=0
 if [[ -n "$LETZTES" ]]; then
   LETZTES_ZEIT="$(date -Is -r "$LETZTES")"
   DB_GROESSE="$(stat -c %s "$LETZTES")"
 fi
 # Kopien der Dateien: die neueste (muss nicht vom selben Tag sein wie die Datenbank – siehe backup.sh)
-DATEIEN_ANZAHL="$(ls -1 backups/mitschriften-*.tar.gz 2>/dev/null | wc -l | tr -d ' ')"
-U="$(ls -1t backups/mitschriften-*.tar.gz 2>/dev/null | head -1 || true)"
+DATEIEN_ANZAHL="$(backups_dateien | grep -c . || true)"
+U="$(backups_dateien | head -1)"
 [[ -n "$U" ]] && UPLOADS_GROESSE="$(stat -c %s "$U")"
 # alles, was die Backups hier am Server brauchen (Datenbank, Dateien, Grundsicherungen)
 BACKUP_ORDNER="$(du -sb backups 2>/dev/null | cut -f1)"

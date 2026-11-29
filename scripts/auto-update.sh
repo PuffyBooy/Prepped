@@ -18,7 +18,11 @@
 # (jede Nacht und auf Knopfdruck im Admin) und meldet den Zustand des Servers
 # an die Seite Admin → System.
 #
-# Was passiert ist, siehst du mit:  journalctl -u prepped-update -n 50
+# Was passiert ist, siehst du mit:  journalctl -u prepped-update@<name> -n 50
+#   (<name> = Name der Installation, z. B. sacrelernen oder prepped – zeigt auto-update-einrichten.sh an)
+#
+# Zwei Installationen auf einem Server: jede hat ihren eigenen Timer und Zweig. Gebaut wird nie gleichzeitig
+# (gemeinsame Sperre in deploy.sh) – baut gerade die andere, kommt diese 2 Minuten später dran.
 # =====================================================================
 set -euo pipefail
 
@@ -28,10 +32,13 @@ main() {
 
 PROJEKT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJEKT"
+. scripts/installation.sh
 
 # Welcher Zweig? Der, der am Server ausgecheckt ist (Sacré Coeur: sacre-coeur, neues Prepped: main).
-# Mit AUTO_UPDATE_ZWEIG fest vorgeben; ohne ausgecheckten Zweig (losgelöster Stand) gilt main.
-ZWEIG="${AUTO_UPDATE_ZWEIG:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null)}"
+# Mit AUTO_UPDATE_ZWEIG fest vorgeben (Umgebung, z. B. aus dem systemd-Dienst, oder .env);
+# ohne ausgecheckten Zweig (losgelöster Stand) gilt main.
+ZWEIG="${AUTO_UPDATE_ZWEIG:-$(_inst_wert AUTO_UPDATE_ZWEIG)}"
+[[ -n "$ZWEIG" ]] || ZWEIG="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
 [[ -z "$ZWEIG" || "$ZWEIG" == HEAD ]] && ZWEIG=main
 FEHLER_DATEI="$PROJEKT/.auto-update-fehlgeschlagen"
 mkdir -p backups
@@ -78,6 +85,12 @@ if [[ "$MODUS" == knopf && $JETZT == 0 ]]; then exit 0; fi
 
 if [[ $JETZT == 0 && -f "$FEHLER_DATEI" && "$(cat "$FEHLER_DATEI")" == "$NEU" ]]; then
   # Diesen Stand haben wir schon probiert und er ist fehlgeschlagen.
+  exit 0
+fi
+# Baut gerade eine andere Installation auf diesem Server? Dann beim nächsten Lauf (in 2 Minuten) –
+# so wartet nicht ein Dienst eine halbe Stunde auf den anderen. deploy.sh nimmt die Sperre dann selbst.
+if ! flock -n "$BAU_SPERRE" true 2>/dev/null; then
+  echo "Neuer Stand ${NEU:0:7} wartet: eine andere Installation baut gerade. Nächster Versuch in 2 Minuten."
   exit 0
 fi
 rm -f backups/.update-jetzt

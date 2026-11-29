@@ -6,6 +6,7 @@
 #
 # - Erstellt eine Datei wie backups/sacrelernen-2026-11-05_030000.dump (pg_dump, komprimiert)
 # - und dazu backups/mitschriften-2026-11-05_030000.tar.gz (alle hochgeladenen Dateien)
+#   (Installation mit COMPOSE_PROJECT_NAME, z. B. prepped: prepped-….dump und prepped-mitschriften-….tar.gz)
 # - Löscht Datenbank-Backups, die älter als 14 Tage sind
 #
 # Wie lange und wie oft (Admin → System → Backups → „Aufheben“, landet in backups/.backup.conf):
@@ -32,6 +33,9 @@ set -euo pipefail
 
 PROJEKT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJEKT"
+# Präfix der Dateien dieser Installation (scripts/installation.sh): ~/SacreLernen sacrelernen-/mitschriften-,
+# eine Installation mit COMPOSE_PROJECT_NAME=prepped prepped-/prepped-mitschriften-
+. scripts/installation.sh
 
 ORDNER="$PROJEKT/backups"
 mkdir -p "$ORDNER"
@@ -51,7 +55,7 @@ POSTGRES_USER="${POSTGRES_USER:-sacrelernen}"
 POSTGRES_DB="${POSTGRES_DB:-sacrelernen}"
 
 STEMPEL="$(date '+%Y-%m-%d_%H%M%S')"
-DATEI="$ORDNER/sacrelernen-$STEMPEL.dump"
+DATEI="$ORDNER/$BACKUP_PRAEFIX-$STEMPEL.dump"
 TEMP="$DATEI.unfertig"
 
 echo "[$(date '+%F %T')] Backup startet → $DATEI"
@@ -78,7 +82,7 @@ if [[ $DATEIEN == auto ]]; then
   if zweiter_server_ok; then KOPIEN=0; else KOPIEN=1; fi
 fi
 FEHLER_DATEIEN=""
-alte_kopien() { ls -1t "$ORDNER"/mitschriften-*.tar.gz 2>/dev/null || true; }
+alte_kopien() { backups_dateien "$ORDNER"; }
 
 if [[ $KOPIEN == 0 ]]; then
   alte_kopien | xargs -r rm -f --
@@ -106,7 +110,7 @@ elif docker compose exec -T app sh -c 'test -d /app/uploads' 2>/dev/null; then
     FEHLER_DATEIEN="Zu wenig Platz für die Kopie der Dateien: braucht etwa $((BRAUCHT_KB / 1024)) MB, frei sind $(( $(frei_kb) / 1024 )) MB (1 GB bleibt als Reserve). Die Datenbank ist gesichert, die bisherige Kopie der Dateien bleibt."
     echo "[$(date '+%F %T')] $FEHLER_DATEIEN"
   else
-    UPLOADS="$ORDNER/mitschriften-$STEMPEL.tar.gz"
+    UPLOADS="$ORDNER/$DATEIEN_PRAEFIX-$STEMPEL.tar.gz"
     # gzip -1: Videos und Bilder sind schon gepackt – stärker packen kostet nur Rechenzeit
     if docker compose exec -T app tar -C /app/uploads --exclude=./.backup-download --exclude=./.modelle --exclude=./.teile -cf - . | gzip -1 > "$UPLOADS.unfertig"; then
       mv "$UPLOADS.unfertig" "$UPLOADS"
@@ -123,5 +127,5 @@ elif docker compose exec -T app sh -c 'test -d /app/uploads' 2>/dev/null; then
 fi
 
 # Alte Datenbank-Backups löschen
-find "$ORDNER" -name 'sacrelernen-*.dump' -type f -mtime +"$AUFBEWAHRUNG_TAGE" -print -delete | sed "s/^/Gelöscht (älter als $AUFBEWAHRUNG_TAGE Tage): /"
+find "$ORDNER" -name "$BACKUP_PRAEFIX-[0-9]*.dump" -type f -mtime +"$AUFBEWAHRUNG_TAGE" -print -delete | sed "s/^/Gelöscht (älter als $AUFBEWAHRUNG_TAGE Tage): /"
 [[ -z $FEHLER_DATEIEN ]] || exit 1

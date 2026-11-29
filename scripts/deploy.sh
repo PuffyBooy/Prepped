@@ -26,8 +26,8 @@ if [[ ! -f .env ]]; then
   exit 1
 fi
 
-BILD=sacrelernen-app
-NEU_NAME=prepped-app-neu
+# Namen dieser Installation: BILD, NEU_NAME, DIENST, BAU_SPERRE (scripts/installation.sh)
+. scripts/installation.sh
 mkdir -p backups
 STATUS=backups/.update-status
 START=$(date +%s)
@@ -44,7 +44,7 @@ merken() { # ok text
   printf 'ZEIT=%s\nOK=%s\nCOMMIT=%s\nDAUER=%s\nTEXT=%s\n' "$(date -Is)" "$1" "$(laufende_version)" "$(( $(date +%s) - START ))" "$(printf '%s' "$2" | tr -d '\n\r' | cut -c1-300)" >"$STATUS"
 }
 fehler() { merken 0 "$1"; echo "FEHLER: $1"; exit 1; }
-trap 'merken 0 "Abgebrochen in Zeile $LINENO (Details: journalctl -u prepped-update)"' ERR
+trap 'merken 0 "Abgebrochen in Zeile $LINENO (Details: journalctl -u $DIENST)"' ERR
 
 gesund() { # container → wartet, bis /api/gesund antwortet
   local i
@@ -69,6 +69,13 @@ if [[ $VORHER_MODUS == 1 ]]; then
   docker tag "$BILD:vorher" "$BILD:latest"
   docker tag "$BILD:danach" "$BILD:vorher" 2>/dev/null || true
 else
+  # Nie zwei Builds gleichzeitig (1 CPU, wenig Speicher): alle Installationen im selben Ordner teilen sich eine Sperre.
+  # Sie gilt, bis dieses Skript fertig ist.
+  exec 7>"$BAU_SPERRE"
+  if ! flock -n 7; then
+    echo "Eine andere Installation baut gerade – warte, bis sie fertig ist (höchstens 40 Minuten) …"
+    flock -w 2400 7 || fehler "Die andere Installation baut seit über 40 Minuten – Update abgebrochen, die bisherige Version läuft weiter."
+  fi
   # Mit SKIP_PULL=1 wird nichts aus Git geholt (praktisch zum lokalen Testen).
   if [[ -z "${SKIP_PULL:-}" ]]; then
     schritt "1/5 Neuesten Stand aus Git holen"
@@ -145,9 +152,11 @@ echo
 DOMAIN="$(grep -E '^DOMAIN=' .env | cut -d= -f2-)"
 if grep -qE '^COMPOSE_PROFILES=.*caddy' .env; then
   echo "Fertig! Die Seite läuft unter: https://$DOMAIN"
+elif [[ -n "$(docker ps -q --filter label=com.docker.compose.project=eingang 2>/dev/null)" ]]; then
+  # zwei Installationen auf einem Server: der gemeinsame Eingang (~/eingang) verteilt auf die APP_PORTs
+  echo "Fertig! Die App läuft intern auf 127.0.0.1:$APP_PORT, der gemeinsame Eingang leitet https://$DOMAIN dorthin."
 else
-  APP_PORT="$(grep -E '^APP_PORT=' .env | cut -d= -f2- || true)"
-  echo "Fertig! Die App läuft intern auf 127.0.0.1:${APP_PORT:-3010}."
+  echo "Fertig! Die App läuft intern auf 127.0.0.1:$APP_PORT."
   echo "Erreichbar unter https://$DOMAIN, sobald nginx eingerichtet ist (einmalig: sudo bash scripts/nginx-einrichten.sh)."
   # Ältere nginx-Einrichtung ohne Upload-Grenze? Dann scheitern größere Mitschriften.
   for f in /etc/nginx/sites-available/sacrelernen.conf /etc/nginx/conf.d/sacrelernen.conf; do
