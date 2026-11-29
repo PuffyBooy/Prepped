@@ -76,7 +76,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     await s.goto(B + '/mathematik/integralrechnung/stoff');
     await s.locator('.tutor-knopf, button[aria-label*="Tutor"]').first().click().catch(() => {});
     await s.waitForTimeout(800);
-    pruef((await s.getByRole('button', { name: "🗣️ Erklär's mir" }).count()) >= 1, 'Schnellknopf im Tutor der Lernseite');
+    pruef((await s.locator('.tutor-schnell').getByRole('button', { name: "Erklär's mir", exact: true }).count()) === 1, 'Schnellknopf im Tutor der Lernseite');
     await s.goto(B + '/uebungen');
     pruef((await s.locator('section[aria-label="Erklär\'s mir"] button').count()) > 0, '„Üben“: Erklär\'s mir mit den letzten Themen');
     await s.goto(B + '/');

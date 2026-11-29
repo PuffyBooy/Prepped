@@ -21,7 +21,8 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   const g = await neu(b);
   await g.goto(B + '/');
   pruef((await g.locator('h1').innerText()).replace(/\s+/g, ' ').includes('Prepped. Be prepared.'), 'Spruch „Prepped. Be prepared.“');
-  pruef((await g.getByRole('link', { name: /Demo ausprobieren/ }).getAttribute('href')) === '/demo', 'Knopf „Demo ausprobieren“ → /demo');
+  pruef((await g.locator('.lp-held').getByRole('link', { name: /Demo ausprobieren/ }).getAttribute('href')) === '/demo', 'Knopf „Demo ausprobieren“ → /demo');
+  pruef((await g.locator('#tutor').getByRole('link', { name: /Demo ausprobieren/ }).getAttribute('href')) === '/demo', 'Abschnitt KI-Tutor: „Demo ausprobieren“ → /demo');
   pruef((await g.getByRole('link', { name: /Zeig mir, wie es geht/ }).getAttribute('href')) === '/demo/rundgang', 'unten: „Zeig mir, wie es geht“ → Rundgang');
   pruef(await g.locator('.lp-bento .lp-karte').count() === 6 && await g.locator('.lp-schritte li').count() === 3, 'Funktionen und Schritte für Lehrkräfte');
 

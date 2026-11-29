@@ -83,8 +83,8 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     await c.goto(B + '/tutor');
     await c.locator('.tour-karte').waitFor();
     pruef((await c.locator('#tour-titel').innerText()) === 'Deine Gespräche', 'neuer Account: Tutor-Kurz-Tour');
-    await c.getByRole('button', { name: 'Weiter' }).click();
-    await c.getByRole('button', { name: 'Weiter' }).click();
+    await c.locator('.tour-karte').getByRole('button', { name: 'Weiter' }).click();
+    await c.locator('.tour-karte').getByRole('button', { name: 'Weiter' }).click();
     await c.getByRole('button', { name: 'Verstanden' }).click();
     await c.waitForTimeout(700);
     pruef(sql(`select hinweise_gesehen ? 'tutor' from "user" where username='schueler.c'`) === 't', 'als gesehen gespeichert');

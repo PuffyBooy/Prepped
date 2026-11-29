@@ -1753,3 +1753,74 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .verlauf .fadenkreuz { stroke: var(--muted); stroke-width: 1; }
 .verlauf .punkt { fill: var(--diagramm); stroke: var(--card); stroke-width: 2; }
 .verlauf-tipp { position: absolute; top: 0; transform: translateX(-50%); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; display: grid; font-size: 0.8rem; pointer-events: none; box-shadow: var(--shadow); white-space: nowrap; }
+
+/* ---------- Tutor: Begrüßung mit Kacheln, „Was kann der Tutor?“, Sprechblase am Knopf (components/Tutor.tsx) ---------- */
+.tutor-verlauf { container: tutor-verlauf / inline-size; }
+.tutor-gruss { display: grid; gap: 4px; }
+.tutor-gruss h3 { font-size: clamp(21px, 4cqi, 28px); letter-spacing: -0.03em; }
+.tutor-gruss p { margin: 0; font-size: 15px; }
+.tutor-start { display: grid; gap: 14px; }
+.tutor-start .tutor-kacheln { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tutor-kachel {
+  display: grid; gap: 4px; align-content: start; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--card);
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.tutor-kachel:hover:not(:disabled) { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ink) 30%, var(--line)); box-shadow: var(--shadow); }
+.tutor-kachel:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+.tutor-kachel:disabled { opacity: 0.55; cursor: default; }
+.tutor-kachel .sym { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--accent-soft); font-size: 18px; margin-bottom: 4px; }
+.tutor-kachel b { font-family: var(--f-display); font-size: 16px; letter-spacing: -0.01em; line-height: 1.2; }
+.tutor-kachel span:not(.sym) { font-size: 13.5px; color: var(--muted); line-height: 1.35; }
+/* erste Kachel hervorgehoben, über zwei Spalten (5 Kacheln gehen so in 3 wie in 2 Spalten glatt auf) */
+.tutor-kachel.haupt { grid-column: span 2; background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tutor-kachel.haupt span:not(.sym) { color: var(--paper); opacity: 0.72; }
+.tutor-kachel.haupt .sym { background: var(--lime); }
+.tutor-beispiele { display: grid; gap: 6px; }
+.tutor-beispiele > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.tutor-beispiel { font: inherit; font-size: 14px; color: var(--ink); background: transparent; border: 1px dashed var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.tutor-beispiel:hover:not(:disabled) { border-color: var(--ink); border-style: solid; }
+.tutor-beispiel:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+.tutor-ueberblick { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+.tutor-ueberblick-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tutor-ueberblick-kopf b { font-family: var(--f-display); }
+.tutor-kann { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+/* im kleinen Fenster rechts unten und am Handy nur das Symbol */
+.tutor-fenster.normal .tutor-kann-text { display: none; }
+@media (max-width: 560px) { .tutor-kann-text { display: none; } }
+@container tutor-verlauf (max-width: 560px) {
+  .tutor-start .tutor-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tutor-kachel { padding: 12px; }
+  .tutor-kachel span:not(.sym) { font-size: 12.5px; }
+}
+@container tutor-verlauf (max-width: 420px) {
+  .tutor-kachel { padding: 10px; gap: 2px; border-radius: 14px; }
+  .tutor-kachel .sym { width: 30px; height: 30px; border-radius: 9px; font-size: 16px; margin-bottom: 2px; }
+  .tutor-kachel b { font-size: 14.5px; }
+  .tutor-kachel span:not(.sym) { font-size: 12px; }
+  .tutor-beispiel { font-size: 13px; padding: 4px 10px; }
+}
+
+/* Einmalige Sprechblase neben „💬 Frag den Tutor“ (Lernseiten) */
+.tutor-knopf-blase {
+  position: fixed; z-index: 70;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 58px);
+  width: min(260px, calc(100vw - 32px));
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px 14px 4px 14px;
+  padding: 10px 12px; font-size: 14px; line-height: 1.4; box-shadow: var(--shadow);
+}
+.tutor-knopf-blase b { display: block; font-size: 14px; margin-bottom: 2px; }
+.tutor-knopf-blase-zu { float: right; margin: -4px -4px 0 8px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+.tutor-knopf-blase-zu:hover { background: var(--accent-soft); color: var(--ink); }
+.tutor-knopf-blase-zu:focus-visible { outline: 3px solid var(--accent-soft); }
+@media (max-width: 560px) {
+  /* Knopf sitzt am Handy oben rechts – Blase darunter */
+  .tutor-knopf-blase { bottom: auto; top: calc(var(--kopf-hoehe) + env(safe-area-inset-top, 0px) + 52px); right: max(12px, env(safe-area-inset-right, 0px)); border-radius: 14px 4px 14px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .tutor-kachel { transition: none; } .tutor-kachel:hover:not(:disabled) { transform: none; } }
+@media print { .tutor-knopf-blase { display: none !important; } }
+
+/* Tutor: KI-Hinweis im Chat klein und ruhig, damit die Kacheln am Handy sichtbar bleiben */
+.tutor-verlauf .hinweis.blase.system { background: var(--paper); border: 1px solid var(--line); color: var(--muted); font-size: 12.5px; line-height: 1.4; padding: 8px 12px; }
+.tutor-verlauf .hinweis.blase.system b { color: var(--ink); }

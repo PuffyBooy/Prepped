@@ -74,7 +74,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   await sa.getByRole('button', { name: /Tutor/ }).first().click();
   const zust = sa.locator('.tutor-einwilligung');
   if (await zust.count()) { await zust.locator('input[type=checkbox]').check(); await zust.getByRole('button').click(); await sa.waitForTimeout(1000); }
-  await sa.getByRole('button', { name: '🎤 Mündlich prüfen' }).click();
+  await sa.locator('.tutor-schnell').getByRole('button', { name: 'Mündlich prüfen', exact: true }).click();
   await sa.waitForTimeout(2500);
   pruef((await text(sa, '.tutor-verlauf')).includes('Prüf mich bitte mündlich'), 'Mündlich prüfen schickt den Auftrag an den Tutor');
 

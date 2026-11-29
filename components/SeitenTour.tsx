@@ -15,7 +15,7 @@ export const SEITEN_TOUREN = {
       text: "Wähl ein Fach, dann sucht der Tutor nur dort und antwortet genauer. Steht etwas nicht im Stoff, fragt er, ob er im Internet nachsehen soll – gesucht wird nur, wenn du zustimmst.",
       ziele: [{ sel: "#tutor-fach" }],
     },
-    { titel: "Fragen oder Schnellstart", text: "Tipp unten deine Frage ein – mit 📷 auch ein Foto aus dem Heft. Oder starte mit „Mündlich prüfen“ bzw. „Übungsfragen“.", ziele: [{ sel: ".tutor-schnell" }, { sel: ".tutor-eingabe" }] },
+    { titel: "Fragen oder Schnellstart", text: "Tipp unten deine Frage ein – mit 📷 auch ein Foto aus dem Heft. Oder tipp auf eine Kachel, z. B. „Mündlich prüfen“ oder „Übungsfragen“.", ziele: [{ sel: ".tutor-schnell" }, { sel: ".tutor-eingabe" }] },
   ],
   thema: [
     { titel: "Die Bereiche", text: "Jedes Thema hat Bereiche: kompletter Stoff, Lernkarten, Übungen, Probetest. Fang mit dem Stoff an.", ziele: [{ sel: "main .kacheln" }] },
