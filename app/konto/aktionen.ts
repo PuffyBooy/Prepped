@@ -7,6 +7,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
+import { ALTES_PRAEFIX, cookieDomain, cookiePraefix } from "@/lib/login-cookie";
 import { kalenderTokenLoeschen, kalenderTokenNeu } from "@/lib/kalender";
 import { mailBereit, mailEinreihen, seitenUrl } from "@/lib/mail";
 import { mailEmailGeaendert } from "@/lib/mail-vorlagen";
@@ -45,7 +46,14 @@ export async function kontoEndgueltigLoeschen(bestaetigung: string): Promise<{ o
   await kontoLoeschen(ich.id);
   // Login-Cookies entfernen (die Sitzung in der Datenbank ist mit dem Konto schon weg)
   const glas = await cookies();
-  for (const c of glas.getAll()) if (c.name.includes("better-auth")) glas.delete(c.name);
+  // alte (nur für den Host) und neue Login-Cookies (lib/login-cookie.ts: mit COOKIE_DOMAIN für die ganze Basis-Domain)
+  const praefix = cookiePraefix();
+  const domain = cookieDomain();
+  for (const c of glas.getAll()) {
+    const neu = c.name.replace(/^__Secure-/, "").startsWith(praefix + ".");
+    if (neu && domain) glas.delete({ name: c.name, domain, path: "/" });
+    else if (neu || c.name.includes(ALTES_PRAEFIX)) glas.delete(c.name);
+  }
   return { ok: true, text: "Dein Konto und deine Daten sind gelöscht." };
 }
 

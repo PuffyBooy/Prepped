@@ -70,7 +70,8 @@ async function kiLaden() {
     modell: c.modell || process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
     maxTokens: c.maxTokens || Number.parseInt(process.env.TUTOR_MAX_TOKENS || "1500", 10),
     effort: (c.effort || process.env.TUTOR_EFFORT || "low") as Effort,
-    modellSeiten: c.modellSeiten || "claude-opus-5-5",
+    // Vorgabe für Sacré Coeur: Seitenbau mit dem mittleren Modell (Tutor und Fragen: ANTHROPIC_MODEL bzw. Admin)
+    modellSeiten: c.modellSeiten || "claude-sonnet-5-5",
     budgetLehrkraft: typeof c.budgetLehrkraft === "number" ? c.budgetLehrkraft : 5,
     budgetSchueler: typeof c.budgetSchueler === "number" ? c.budgetSchueler : 1,
     effortSeiten: (EFFORTS as readonly string[]).includes(c.effortSeiten ?? "") ? (c.effortSeiten as Effort) : "medium",

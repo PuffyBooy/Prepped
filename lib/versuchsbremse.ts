@@ -66,6 +66,9 @@ export const GRENZEN = {
   // offene Routen ohne Login
   besuch: { max: 120, minuten: 1 },
   kalender: { max: 60, minuten: 1 },
+  // Konto-Abfrage des neuen Prepped (app/api/intern/konto-da): pro IP der Person und für alle zusammen
+  kontoDaIp: { max: 20, minuten: 15 },
+  kontoDaGesamt: { max: 300, minuten: 15 },
 } as const;
 
 export type Grenze = keyof typeof GRENZEN;

@@ -29,6 +29,8 @@ fi
 # Namen dieser Installation: BILD, NEU_NAME, DIENST, BAU_SPERRE (scripts/installation.sh)
 . scripts/installation.sh
 mkdir -p backups
+# gemeinsames Netz „prepped-intern“, falls diese Installation es nutzt (COMPOSE_FILE in der .env, Etappe 0c)
+intern_netz || echo "(Netz $INTERN_NETZ ließ sich nicht anlegen – docker network create $INTERN_NETZ)"
 STATUS=backups/.update-status
 START=$(date +%s)
 VORHER_MODUS=0

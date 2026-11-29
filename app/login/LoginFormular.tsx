@@ -6,7 +6,7 @@ import { authClient } from "@/lib/auth-client";
 import { useBotSchutz } from "@/lib/browser/botschutz";
 import { sichererPfad } from "@/lib/weiter";
 
-export default function LoginFormular({ meldung, weiter }: { meldung?: string; weiter?: string | null }) {
+export default function LoginFormular({ meldung, weiter, name = "" }: { meldung?: string; weiter?: string | null; name?: string }) {
   const router = useRouter();
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(false);
@@ -102,11 +102,11 @@ export default function LoginFormular({ meldung, weiter }: { meldung?: string; w
       {meldung && <p className="meldung ok">{meldung}</p>}
       <div className="feld">
         <label htmlFor="benutzername">Benutzername oder E-Mail</label>
-        <input className="eingabe" id="benutzername" name="benutzername" autoComplete="username" autoCapitalize="none" required />
+        <input className="eingabe" id="benutzername" name="benutzername" autoComplete="username" autoCapitalize="none" required maxLength={200} defaultValue={name} />
       </div>
       <div className="feld">
         <label htmlFor="passwort">Passwort</label>
-        <input className="eingabe" id="passwort" name="passwort" type="password" autoComplete="current-password" required />
+        <input className="eingabe" id="passwort" name="passwort" type="password" autoComplete="current-password" required autoFocus={Boolean(name)} />
       </div>
       {fehler && (
         <p className="meldung fehler" role="alert">

@@ -22,6 +22,7 @@ import { bestaetigungsMail, passwortGeaendertMail, passwortVergessenMail } from 
 import { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, passwortHashen, passwortPruefen } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
 import { botPruefen } from "@/lib/botschutz";
+import { basisDomain, cookieDomain, cookiePraefix } from "@/lib/login-cookie";
 
 export { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, platzhalterEmail } from "@/lib/passwort";
 
@@ -31,12 +32,19 @@ const SPERRZEIT_MINUTEN = 15;
 
 const basisUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 
+// Umzug nach sacrecoeur.<basis> (lib/login-cookie.ts): Cookie für die ganze Basis-Domain, eigenes Präfix
+const cookieBasis = cookieDomain();
+const basis = basisDomain();
+// Anmelden auch von sacrecoeur.<basis> und dem Testsystem test-sc.<basis> aus (die eigene Adresse gilt sowieso)
+const auchErlaubt = basis ? [`https://sacrecoeur.${basis}`, `https://test-sc.${basis}`] : [];
+
 export const auth = betterAuth({
   appName: "Prepped",
   baseURL: basisUrl,
   secret: process.env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "pg", schema: authSchema }),
   telemetry: { enabled: false },
+  trustedOrigins: auchErlaubt,
 
   // Diese Wege sind über das Internet abgeschaltet. Registrieren läuft über unsere
   // eigene Server-Funktion (die prüft vorher den Klassen-Code), Login nur per Benutzername.
@@ -125,6 +133,9 @@ export const auth = betterAuth({
     useSecureCookies: basisUrl.startsWith("https://"),
     // Ausdrücklich: Sitzungs-Cookies sind für JavaScript im Browser unsichtbar und gehen nicht mit fremden Formularen mit
     defaultCookieAttributes: { httpOnly: true, sameSite: "lax", path: "/" },
+    // „sc.…“ statt „better-auth.…“, sobald COOKIE_DOMAIN gesetzt ist; mit Domain=<basis> auch für sacrecoeur.<basis>
+    cookiePrefix: cookiePraefix(),
+    ...(cookieBasis ? { crossSubDomainCookies: { enabled: true, domain: cookieBasis } } : {}),
     ipAddress: {
       // Caddy trägt die echte IP des Besuchers hier ein.
       ipAddressHeaders: ["x-forwarded-for"],
