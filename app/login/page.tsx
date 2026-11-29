@@ -5,7 +5,8 @@ import AuthRahmen from "@/components/AuthRahmen";
 import { nutzerLesen } from "@/lib/session";
 import { sichererPfad } from "@/lib/weiter";
 
-export const metadata: Metadata = { title: "Anmelden" };
+// nicht in Suchmaschinen, aber Links von hier dürfen verfolgt werden
+export const metadata: Metadata = { title: "Anmelden", robots: { index: false, follow: true } };
 
 type Props = { searchParams: Promise<{ passwort?: string; weiter?: string }> };
 
