@@ -101,7 +101,7 @@ async function frei() {
   return s.bavail * s.bsize;
 }
 
-async function videoVerkleinern(quelle: string, ziel: string, stufe: "720" | "1080", p: Probe) {
+async function videoVerkleinern(quelle: string, ziel: string, stufe: "720" | "1080", p: Probe, signal?: AbortSignal) {
   const t = Number(stufe);
   // die kürzere Seite auf höchstens t Pixel (Hochformat wie Querformat); -2 = passend und gerade
   const quer = p.drehung === 90 ? p.hoehe >= p.breite : p.breite >= p.hoehe;
@@ -120,7 +120,7 @@ async function videoVerkleinern(quelle: string, ziel: string, stufe: "720" | "10
       "-movflags", "+faststart", "-threads", "2",
       "-f", "mp4", ziel,
     ],
-    { timeout: 4 * 3600_000, maxBuffer: 4 * 1024 * 1024 },
+    { timeout: 4 * 3600_000, maxBuffer: 4 * 1024 * 1024, signal },
   );
 }
 
@@ -144,7 +144,7 @@ async function bildVerkleinern(quelle: string, ziel: string, ext: string) {
  * gekürzt, doppelte Bilder nur einmal gespeichert, und Bilder über 200 dpi auf 200 dpi gebracht. Mit -dSAFER darf
  * Ghostscript nur die eine Datei lesen und die eine schreiben.
  */
-async function pdfVerkleinern(quelle: string, ziel: string) {
+async function pdfVerkleinern(quelle: string, ziel: string, signal?: AbortSignal) {
   const seiten = await pdfSeiten(quelle);
   if (!seiten) return false;
   const dpi = String(PDF_DPI);
@@ -161,7 +161,7 @@ async function pdfVerkleinern(quelle: string, ziel: string) {
       `-sOutputFile=${ziel}`,
       quelle,
     ],
-    { timeout: 30 * 60_000, maxBuffer: 4 * 1024 * 1024 },
+    { timeout: 30 * 60_000, maxBuffer: 4 * 1024 * 1024, signal },
   );
   // gleich viele Seiten? Sonst lieber das Original behalten
   return (await pdfSeiten(ziel)) === seiten;
@@ -176,7 +176,8 @@ async function stand(datei: string, d: Partial<typeof material.$inferInsert>) {
  * Eine Datei verkleinern (Job). Fehler werden beim Eintrag vermerkt (kein Wiederholen: ffmpeg scheitert bei derselben
  * Datei wieder genauso).
  */
-export async function verkleinern(datei: string) {
+/** `signal`: Zeitlimit des Jobs (lib/jobs.ts) – bricht ffmpeg/Ghostscript ab */
+export async function verkleinern(datei: string, signal?: AbortSignal) {
   const [m] = await db.select().from(material).where(eq(material.datei, datei)).limit(1);
   if (!m) return;
   const quelle = materialPfad(m);
@@ -206,10 +207,10 @@ export async function verkleinern(datei: string) {
       const kurz = Math.min(p.breite, p.hoehe);
       const noetig = kurz > Number(e.verkleinernVideo) * 1.05 || p.codec !== "h264" || (ext !== "mp4" && ext !== "m4v") || p.bitrate > MAX_BITRATE[e.verkleinernVideo] * 1.3;
       if (!noetig) return stand(datei, { verkleinernStatus: "unnoetig" });
-      await videoVerkleinern(quelle, tmp, e.verkleinernVideo, p);
+      await videoVerkleinern(quelle, tmp, e.verkleinernVideo, p, signal);
     } else if (ext === "pdf") {
       if (!e.verkleinernPdf) return stand(datei, { verkleinernStatus: "" });
-      if (!(await pdfVerkleinern(quelle, tmp))) {
+      if (!(await pdfVerkleinern(quelle, tmp, signal))) {
         await fs.rm(tmp, { force: true });
         return stand(datei, { verkleinernStatus: "unnoetig" });
       }

@@ -18,9 +18,9 @@ const nutzer = (x: unknown) => {
 };
 
 export const JOB_ARBEIT: Record<JobArt, (d: Record<string, unknown>, k: JobKontext) => Promise<void>> = {
-  verkleinern: async (d) => {
+  verkleinern: async (d, k) => {
     const { verkleinern } = await import("@/lib/verkleinern");
-    await verkleinern(String(d.datei ?? ""));
+    await verkleinern(String(d.datei ?? ""), k.signal);
   },
   bedeutung: async () => {
     const { bedeutungAufbauen } = await import("@/lib/bedeutung");
