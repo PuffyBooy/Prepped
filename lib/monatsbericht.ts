@@ -152,10 +152,12 @@ export function berichtMail(b: Bericht, url: string): MailInhalt {
   return mailBauen({
     betreff: `[Prepped] Monatsbericht ${name}`,
     vorschau: `${b.personen.aktiv} aktiv, KI ${dollar(b.ki.summe)}${sorgen.length ? " – bitte kurz ansehen" : " – alles in Ordnung"}`,
+    ueberzeile: "Admin · Monatsbericht",
     titel: `Monatsbericht ${name}`,
     absaetze: ["So lief Prepped im letzten Monat. Nur Zahlen – Details findest du im Admin-Bereich."],
     hinweis: sorgen.length ? [sorgen.join("\n"), "gefahr"] : ["Alles in Ordnung: Backups laufen, keine Fehler im Protokoll.", "erfolg"],
-    tabelle: [
+    fortschritt: b.personen.gesamt ? { wert: b.personen.aktiv, von: b.personen.gesamt, text: `${zahl(b.personen.aktiv)} von ${zahl(b.personen.gesamt)} Personen waren aktiv` } : undefined,
+    fakten: [
       ["Aktive Personen", `${zahl(b.personen.aktiv)} von ${zahl(b.personen.gesamt)}`],
       ["Neue Accounts", neu],
       ["Neue Kurse", `${zahl(b.kurse.neu)} (insgesamt ${zahl(b.kurse.gesamt)})`],
@@ -170,7 +172,7 @@ export function berichtMail(b: Bericht, url: string): MailInhalt {
       ["Backup", b.backup.text],
     ],
     knopf: ["Admin-Bereich öffnen", url],
-    nachsatz: "Diese Mail kommt jeden Monatsersten. Abschalten unter Admin → E-Mail → Monatsbericht.",
+    grund: "Diese Mail kommt jeden Monatsersten. Abschalten unter Admin → E-Mail → Monatsbericht.",
   });
 }
 

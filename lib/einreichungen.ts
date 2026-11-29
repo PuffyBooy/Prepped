@@ -94,7 +94,7 @@ export async function anKursLehrkraefte(
     if (!l.email || istPlatzhalterEmail(l.email)) continue;
     await mailEinreihen(
       l.email,
-      mailBauen({ betreff: m.betreff(kursName), vorschau: m.absaetze(kursName)[0], titel: m.titel, absaetze: [`Hallo ${l.name},`, ...m.absaetze(kursName)], knopf: [m.knopf, link] }),
+      mailBauen({ betreff: m.betreff(kursName), vorschau: m.absaetze(kursName)[0], ueberzeile: kursName, titel: m.titel, absaetze: [`Hallo ${l.name},`, ...m.absaetze(kursName)], knopf: [m.knopf, link] }),
       m.art,
     );
   }
@@ -148,6 +148,7 @@ async function entscheidungMailen(userId: string | null, dateiname: string, ange
     u.email,
     mailBauen({
       betreff: angenommen ? `Danke! „${dateiname}“ wurde angenommen` : `„${dateiname}“ wurde nicht übernommen`,
+      ueberzeile: "Einreichung",
       titel: angenommen ? "Deine Einreichung wurde angenommen" : "Deine Einreichung wurde nicht übernommen",
       absaetze: [
         `Hallo ${u.name},`,

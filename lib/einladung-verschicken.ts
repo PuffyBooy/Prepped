@@ -43,7 +43,7 @@ export async function einladungMitMail(
   }
   const code = zugangscodeAnzeige(e.code);
   if (!d.email) return { ok: true, text: "Erstellt. Weitergeben als Link oder als Code:", link, code };
-  const ok = await mailEinreihen(d.email, mailEinladung(ich.benutzername, rolle, d.klasseName, d.tage, link), "einladung");
+  const ok = await mailEinreihen(d.email, mailEinladung(ich.benutzername, rolle, d.klasseName, d.tage, link, code), "einladung");
   return ok
     ? { ok: true, text: `Einladung an ${d.email} wird verschickt. Link und Code zum Kopieren:`, link, code }
     : { ok: false, text: "Erstellt, aber der E-Mail-Versand ist nicht eingerichtet. Gib Link oder Code selbst weiter:", link, code };
