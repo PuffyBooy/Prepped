@@ -7,10 +7,12 @@ import { promisify } from "node:util";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { material } from "@/lib/db/schema";
-import { jobEinreihen } from "@/lib/jobs";
+import { jobEinreihen, SpaeterNachsehen } from "@/lib/jobs";
 import { MATERIAL_ORDNER, MATERIAL_TYPEN, materialPfad } from "@/lib/material";
 import { materialEinstellungenLesen } from "@/lib/material-einstellungen";
 import { endung } from "@/lib/mitschriften";
+import { auszugStand } from "@/lib/pdf-grenzen";
+import { pdfSeiten } from "@/lib/qpdf";
 
 /**
  * Videos und Fotos nach dem Hochladen verkleinern, damit die Festplatte des Servers reicht:
@@ -137,17 +139,6 @@ async function bildVerkleinern(quelle: string, ziel: string, ext: string) {
   return true;
 }
 
-/** Seitenzahl eines PDFs (null: lässt sich nicht lesen, z. B. mit Passwort geschützt) */
-async function pdfSeiten(pfad: string) {
-  try {
-    const { PDFDocument } = await import("pdf-lib");
-    const d = await PDFDocument.load(await fs.readFile(pfad), { updateMetadata: false });
-    return d.getPageCount();
-  } catch {
-    return null;
-  }
-}
-
 /**
  * PDF neu schreiben (Ghostscript, pdfwrite): Inhalt und Aussehen bleiben, Schriften werden auf die verwendeten Zeichen
  * gekürzt, doppelte Bilder nur einmal gespeichert, und Bilder über 200 dpi auf 200 dpi gebracht. Mit -dSAFER darf
@@ -194,6 +185,14 @@ export async function verkleinern(datei: string) {
   const ext = endung(datei);
   const e = await materialEinstellungenLesen();
   const video = MATERIAL_TYPEN[ext]?.art === "video";
+  // Ein PDF, das gerade für die KI aufbereitet wird (lib/pdf-auszug.ts), erst danach verkleinern: sonst lesen Ghostscript
+  // und qpdf gleichzeitig dieselbe große Datei, und auf einem Server mit 1 CPU wird beides langsam. Bewusst so herum
+  // (und nicht: erst verkleinern, dann aufbereiten): die ersten Seiten des Auszugs sollen schnell da sein, und für die
+  // KI zählt die Seitenzahl, nicht die Dateigröße. Der Job kommt später wieder dran, ohne dass es als Versuch zählt.
+  if (ext === "pdf" && e.verkleinernPdf) {
+    const alle = await db.select({ auszugStatus: material.auszugStatus, auszugAm: material.auszugAm, auszugFehler: material.auszugFehler }).from(material).where(eq(material.datei, datei));
+    if (alle.some((a) => ["wartet", "laeuft"].includes(auszugStand(a).status))) throw new SpaeterNachsehen("Wartet, bis das PDF für die KI aufbereitet ist.", 5 * 60_000);
+  }
   await stand(datei, { verkleinernStatus: "laeuft", verkleinernFehler: null });
 
   const neuExt = video ? "mp4" : ext;

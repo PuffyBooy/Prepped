@@ -31,7 +31,8 @@ export type MaterialEintrag = {
   mitschrift?: boolean;
   mitschriftDatum?: string | null;
   /** große PDFs: Aufbereitung für die KI */
-  pdf?: { status: "" | "wartet" | "laeuft" | "fertig" | "fehler"; fehler: string | null; seiten: number | null } | null;
+  /** fertigBis: beim Aufbereiten sind die Seiten 1 bis hier schon fertig (erste Seiten zuerst) */
+  pdf?: { status: "" | "wartet" | "laeuft" | "fertig" | "fehler"; fehler: string | null; seiten: number | null; fertigBis?: number | null } | null;
   /** Videos und Fotos: verkleinert? (lib/verkleinern.ts) */
   verkleinern?: { status: string; vorher: number | null; fehler: string | null } | null;
   /** Mediathek: auf wie vielen Lernseiten es vorkommt (fehlt = nicht gezählt) */
@@ -421,9 +422,14 @@ function PdfZeile({ m, pdf }: { m: MaterialEintrag; pdf: NonNullable<MaterialEin
     });
   const s = pdf.status;
   const seiten = pdf.seiten ? ` (${pdf.seiten} Seiten)` : "";
+  const bis = s === "laeuft" && pdf.fertigBis && pdf.seiten && pdf.fertigBis < pdf.seiten ? pdf.fertigBis : 0;
   return (
     <div className="reihe pdf-zeile" style={{ gap: 8, marginTop: 6 }}>
-      {s === "wartet" || s === "laeuft" ? (
+      {bis ? (
+        <span className="abzeichen grau pdf-status" data-status={s} data-fertig-bis={bis} title="Die KI schreibt das PDF in Teilen ab – die ersten Seiten sind schon fertig.">
+          ⏳ Seiten 1–{bis} fertig, weitere folgen … ({bis} von {pdf.seiten} Seiten)
+        </span>
+      ) : s === "wartet" || s === "laeuft" ? (
         <span className="abzeichen grau pdf-status" data-status={s}>
           ⏳ Wird für die KI aufbereitet …{seiten}
         </span>
@@ -434,6 +440,7 @@ function PdfZeile({ m, pdf }: { m: MaterialEintrag; pdf: NonNullable<MaterialEin
       ) : s === "fehler" ? (
         <span className="abzeichen warn pdf-status" data-status={s}>
           Fehler: {pdf.fehler}
+          {pdf.fertigBis && pdf.seiten && pdf.fertigBis < pdf.seiten ? ` (Seiten 1–${pdf.fertigBis} sind schon fertig – „Nochmal versuchen“ macht dort weiter.)` : ""}
         </span>
       ) : (
         <span className="leise klein pdf-status" data-status="">

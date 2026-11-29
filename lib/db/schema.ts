@@ -942,6 +942,8 @@ export const material = pgTable(
     auszugStatus: text("auszug_status").notNull().default(""),
     auszugFehler: text("auszug_fehler"),
     auszugAm: zeit("auszug_am"),
+    /** Zwischenstand beim Aufbereiten: bis zu dieser Seite ist der Auszug schon fertig (erste Seiten zuerst; Weitermachen nach Abbruch) */
+    auszugBis: integer("auszug_bis"),
     /** Seitenzahl eines PDFs */
     seiten: integer("seiten"),
     /**

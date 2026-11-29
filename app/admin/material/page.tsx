@@ -4,7 +4,7 @@ import MaterialKonfigFormular from "./MaterialKonfigFormular";
 import AllesVerkleinern from "./AllesVerkleinern";
 import { groesse } from "@/lib/system";
 import { verkleinernErsparnis } from "@/lib/verkleinern";
-import { DATEI_MB, materialEinstellungenLesen, nginxGrenzeMb, STT_MODELLE, STT_SPRACHEN, VIDEO_MB } from "@/lib/material-einstellungen";
+import { DATEI_MB, MAX_SEITEN, materialEinstellungenLesen, nginxGrenzeMb, STT_MODELLE, STT_SPRACHEN, VIDEO_MB } from "@/lib/material-einstellungen";
 import { stimmEinstellungenLesen } from "@/lib/stimme";
 import { transkriptKostenMonat } from "@/lib/transkript";
 import { adminPflicht } from "@/lib/session";
@@ -37,7 +37,7 @@ export default async function MaterialSeite() {
       <section className="panel stapel">
         <MaterialKonfigFormular
           werte={e}
-          grenzen={{ min: VIDEO_MB.min, max: VIDEO_MB.max, dateiMin: DATEI_MB.min, dateiMax: DATEI_MB.max }}
+          grenzen={{ min: VIDEO_MB.min, max: VIDEO_MB.max, dateiMin: DATEI_MB.min, dateiMax: DATEI_MB.max, seitenMin: MAX_SEITEN.min, seitenMax: MAX_SEITEN.max }}
           sprachen={STT_SPRACHEN.map((s) => ({ ...s }))}
           modelle={STT_MODELLE.map((m) => ({ ...m }))}
           elevenKey={stimme.keyVorhanden}

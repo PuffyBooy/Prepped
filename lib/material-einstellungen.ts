@@ -11,6 +11,9 @@ export const VIDEO_MB = { standard: 500, min: 50, max: 2000 } as const;
 /** andere Dateien (PDF, Fotos, Word …) */
 export const DATEI_MB = { standard: 30, min: 10, max: 200 } as const;
 
+/** PDFs mit mehr Seiten schickt der Auszug (lib/pdf-auszug.ts) nicht an die KI – gespeichert werden sie trotzdem */
+export const MAX_SEITEN = { standard: 600, min: 50, max: 5000 } as const;
+
 /** Sprachen für die Transkription (ISO 639-3 wie bei ElevenLabs); „auto“ = selbst erkennen */
 export const STT_SPRACHEN = [
   { id: "deu", name: "Deutsch" },
@@ -43,6 +46,8 @@ export type MaterialEinstellungen = {
   verkleinernBilder: boolean;
   /** PDFs verkleinern (Inhalt bleibt, nur sehr hoch aufgelöste Bilder darin auf 200 dpi) */
   verkleinernPdf: boolean;
+  /** PDFs mit mehr Seiten gehen nicht an die KI (Kosten, Dauer) */
+  maxSeiten: number;
 };
 
 export const VERKLEINERN_VIDEO = ["720", "1080", "aus"] as const;
@@ -58,6 +63,11 @@ export function videoMbBegrenzen(mb: number) {
 export function dateiMbBegrenzen(mb: number) {
   if (!Number.isFinite(mb)) return DATEI_MB.standard;
   return Math.min(DATEI_MB.max, Math.max(DATEI_MB.min, Math.round(mb)));
+}
+
+export function maxSeitenBegrenzen(n: number) {
+  if (!Number.isFinite(n)) return MAX_SEITEN.standard;
+  return Math.min(MAX_SEITEN.max, Math.max(MAX_SEITEN.min, Math.round(n)));
 }
 
 export async function materialEinstellungenLesen(): Promise<MaterialEinstellungen> {
@@ -78,13 +88,14 @@ export async function materialEinstellungenLesen(): Promise<MaterialEinstellunge
     verkleinernVideo: (VERKLEINERN_VIDEO as readonly string[]).includes(c.verkleinernVideo ?? "") ? c.verkleinernVideo! : "720",
     verkleinernBilder: c.verkleinernBilder ?? true,
     verkleinernPdf: c.verkleinernPdf ?? true,
+    maxSeiten: maxSeitenBegrenzen(typeof c.maxSeiten === "number" ? c.maxSeiten : MAX_SEITEN.standard),
   };
   cache = { zeit: Date.now(), e };
   return e;
 }
 
 export async function materialEinstellungenSpeichern(e: MaterialEinstellungen) {
-  await schreiben(SCHLUESSEL, JSON.stringify({ ...e, videoMaxMb: videoMbBegrenzen(e.videoMaxMb), dateiMaxMb: dateiMbBegrenzen(e.dateiMaxMb) }));
+  await schreiben(SCHLUESSEL, JSON.stringify({ ...e, videoMaxMb: videoMbBegrenzen(e.videoMaxMb), dateiMaxMb: dateiMbBegrenzen(e.dateiMaxMb), maxSeiten: maxSeitenBegrenzen(e.maxSeiten) }));
   cache = null;
 }
 
