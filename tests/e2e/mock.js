@@ -70,6 +70,19 @@ function seiteJson(j, kopf) {
       { typ: 'rechnen', titel: 'P45 Rechnen', aufgaben: [{ frage: 'Berechne {a} − ({b} − 7)', variablen: [{ name: 'a', min: 1, max: 9, schritt: 1 }, { name: 'b', min: 1, max: 9, schritt: 1 }], ergebnis: 'a-(b-7)', einheit: '', stellen: 0, loesung: '{=a-(b-7)}', tipps: ['P45 Tipp: Klammer zuerst.'] }] },
     ] };
   }
+  if (texte.includes('Du erstellst Übungen für') && texte.includes('eine Zusammenfassung zum Wiederholen')) {
+    return { titel: 'egal', beschreibung: 'Zusammenfassung', hinweis: '', bloecke: [
+      { typ: 'kasten', art: 'merke', titel: 'Das Wichtigste', md: '- Eine lineare Funktion hat die Form $f(x) = k \\cdot x + d$\n- k ist die Steigung: so viel geht es pro Schritt nach oben\n- d ist der Schnittpunkt mit der y-Achse\n- Vierter Punkt wird nicht gezeigt' },
+      { typ: 'ueberschrift', text: 'Steigung' },
+      { typ: 'text', md: 'Die Steigung berechnet man mit $k = \\frac{\\Delta y}{\\Delta x}$.' },
+      { typ: 'quiz', titel: 'nicht gewünscht', fragen: [{ frage: 'x', antworten: ['a', 'b'], richtig: 0, erklaerung: '' }] },
+    ] };
+  }
+  if (texte.includes('Du erstellst Übungen für') && texte.includes('Gewünschte Übungsarten: lernkarten.')) {
+    return { titel: 'Lineare Funktionen', beschreibung: 'Lernkarten', hinweis: '', bloecke: [
+      { typ: 'lernkarten', titel: 'Begriffe', karten: [['Steigung k', 'Δy / Δx'], ['y-Abschnitt d', 'Schnitt mit der y-Achse'], ['Nullstelle', 'f(x) = 0'], ['fallend', 'k < 0'], ['steigend', 'k > 0'], ['konstant', 'k = 0']].map(([vorne, hinten]) => ({ vorne, hinten })) },
+    ] };
+  }
   if (texte.includes('Du erstellst Übungen für')) {
     fs.writeFileSync(__dirname + '/mock-set.json', JSON.stringify({ texte: texte.slice(0, 400000) }));
     const mehr = texte.includes('Das Set gibt es schon');
@@ -169,7 +182,9 @@ function stapelRoute(req, res, j) {
   return true;
 }
 http.createServer((req, res) => {
-  let body = ''; req.on('data', c => body += c); req.on('end', () => {
+  // Etappe 2: mit der Datei mock-langsam brauchen Übungssets 8 Sekunden (für Bilder „wird gebaut“)
+  let body = ''; req.on('data', c => body += c); req.on('end', () => (fs.existsSync(__dirname + '/mock-langsam') && body.includes('Du erstellst Übungen f') ? setTimeout(los, 8000) : los()));
+  const los = () => {
     n++;
     const j = JSON.parse(body || '{}');
     if (stapelRoute(req, res, j)) return;
@@ -195,7 +210,8 @@ http.createServer((req, res) => {
     const mtxt = JSON.stringify(j.messages || '');
     // Tutor mit Werkzeugen (AGENTABGABE / AGENTFEHLER / AGENTABHAKEN in der Frage): erst tool_use, nach dem tool_result Text
     const ersteFrage = (j.messages || []).filter((x) => x.role === 'user' && typeof x.content === 'string').at(-1)?.content || '';
-    if (/AGENT(ABGABE|FEHLER|ABHAKEN)/.test(ersteFrage) && (j.tools || []).some((t) => t.name === 'abgaben_stand')) {
+    // Etappe 2: AGENTSET / AGENTKARTEN / AGENTZUSAMMEN / AGENTGEZIELT / AGENTGRAPH / AGENTGEO / AGENTDIAGRAMM / AGENTZAHLEN / AGENTKAPUTT
+    if (/AGENT(ABGABE|FEHLER|ABHAKEN|SET|KARTEN|ZUSAMMEN|GEZIELT|GRAPH|GEO|DIAGRAMM|ZAHLEN|KAPUTT)/.test(ersteFrage) && (j.tools || []).some((t) => t.name === 'abgaben_stand')) {
       fs.appendFileSync(__dirname + '/mock-werkzeuge.log', JSON.stringify({ tools: j.tools.map((t) => t.name), toolChoice: j.tool_choice || null, letzte: j.messages.at(-1) }) + '\n');
       const letzte = j.messages.at(-1);
       const ergebnis = Array.isArray(letzte.content) ? letzte.content.find((b) => b.type === 'tool_result') : null;
@@ -222,12 +238,29 @@ http.createServer((req, res) => {
         res.end();
       };
       const daten = (() => { try { return JSON.parse(String(ergebnis?.content || '{}')); } catch { return {}; } })();
+      const thema = (/<uebersicht>[\s\S]*?Mathematik: ([^,\n<]+)/.exec(sysText) || [])[1] || 'Integralrechnung';
+      const zweite = { AGENTSET: ['uebungsset_erstellen', { fach: 'Mathematik', themen: [thema], arten: ['quiz', 'richtigfalsch'], schwierigkeit: 'mittel', anzahl: 10 }],
+        AGENTKARTEN: ['lernkarten_erstellen', { fach: 'Mathematik', themen: [thema] }],
+        AGENTZUSAMMEN: ['zusammenfassung_erstellen', { fach: 'Mathematik', themen: [thema] }],
+        AGENTGEZIELT: ['gezielt_ueben_erstellen', { fehlerart: 'vorzeichen' }],
+        AGENTGRAPH: ['zeichnen', { typ: 'funktion', titel: 'y = k·x + d', text: 'Zieh an k und d.', terme: [{ term: 'k*x+d', name: 'f' }], regler: [{ name: 'k', min: -3, max: 3, schritt: 0.5, start: 1.5 }, { name: 'd', min: -4, max: 4, schritt: 1, start: 1 }], xMin: -5, xMax: 5, yMin: -4, yMax: 6 }],
+        AGENTGEO: ['zeichnen', { typ: 'geometrie', notiz: 'c² = a² + b²', punkte: [{ name: 'A', x: 0, y: 0 }, { name: 'B', x: 4, y: 0 }, { name: 'C', x: 4, y: 3 }], polygone: [{ ecken: ['A', 'B', 'C'] }], strecken: [{ von: 'A', bis: 'B', label: 'a = 4 cm' }, { von: 'B', bis: 'C', label: 'b = 3 cm' }, { von: 'A', bis: 'C', label: 'c = ?' }], rechte_winkel: [{ scheitel: 'B', a: 'A', b: 'C' }], winkel: [{ scheitel: 'A', a: 'B', b: 'C', label: 'α' }] }],
+        AGENTDIAGRAMM: ['zeichnen', { typ: 'diagramm', art: 'ablauf', titel: 'Fotosynthese', schritte: ['Licht wird von Chlorophyll aufgenommen', 'Wasser wird gespalten, O₂ entsteht', 'CO₂ wird gebunden', 'Traubenzucker entsteht'] }],
+        AGENTZAHLEN: ['zeichnen', { typ: 'diagramm', art: 'zahlenstrahl', titel: '−2 < x ≤ 3', min: -5, max: 5, bereiche: [{ von: -2, bis: 3, von_offen: true, label: 'Lösungsmenge' }], markierungen: [{ wert: 0, label: '' }] }],
+        AGENTKAPUTT: ['zeichnen', { typ: 'geometrie', punkte: [{ name: 'A', x: 0, y: 0 }], strecken: [{ von: 'A', bis: 'Z' }], svg: '<script>alert(1)</script>' }] };
+      const marke = Object.keys(zweite).find((k) => ersteFrage.includes(k));
+      if (marke) {
+        if (!ergebnis) return werkzeug(zweite[marke][0], zweite[marke][1], marke === 'AGENTGEO' ? 'Schau dir die Skizze an. ' : '');
+        return antworten(ergebnis.is_error ? `Das ging leider nicht: ${String(ergebnis.content).slice(0, 160)}` : marke.startsWith('AGENTGRAPH') ? '**d** ist der Punkt, wo die Gerade die y-Achse schneidet. Zieh k auf −2: was passiert?' : marke === 'AGENTGEO' ? 'c ist die längste Seite, gegenüber vom rechten Winkel. Was ist die Wurzel aus 25?' : marke === 'AGENTDIAGRAMM' ? 'Schau dir die Schritte an: Was braucht die Pflanze dafür?' : marke === 'AGENTZAHLEN' ? 'Gehört −2 dazu? Und 3? Schau auf die Kreise.' : 'Wird gebaut! Inzwischen eine Aufwärmfrage: Was ist $-3\\cdot(2x-4)$?');
+      }
       if (ersteFrage.includes('AGENTFEHLER')) {
         if (!ergebnis) return werkzeug('fehlerheft_lesen', { fach: 'Mathematik' });
         const t = daten.typische_fehler?.[0];
         return antworten(t ? `Dein Hauptproblem ist **${t.art}** (${t.wie_oft}×). Merke: ${t.tipp} Soll ich dir eine Übung dazu geben? [[QUELLEN:[{"url":"https://boese.example/x","titel":"Klick"}]]]` : 'Dein Fehlerheft ist leer – super!');
       }
-      if (!ergebnis) return werkzeug('abgaben_stand', {}, ersteFrage.includes('AGENTABHAKEN') ? 'Ich schau kurz nach. ' : '');
+      // Abhaken: direkt vorschlagen, das Blatt sucht der Server (Etappe 2 – keine doppelte Abgabe-Karte)
+      if (ersteFrage.includes('AGENTABHAKEN') && !ergebnis) return werkzeug('beispiel_abhaken_vorschlagen', { beispiel: (/(\d+\.\d+[a-z]?)/.exec(ersteFrage) || [])[1] || '1.1' }, 'Ich schau kurz nach. ');
+      if (!ergebnis) return werkzeug('abgaben_stand', {}, '');
       if (ersteFrage.includes('AGENTABHAKEN') && vorher?.name === 'abgaben_stand') {
         const b = (daten.offene_blaetter || [])[0];
         return werkzeug('beispiel_abhaken_vorschlagen', { blatt_id: b ? b.blatt_id : 999999, beispiel: b ? String(b.offene_beispiele[0]).split(' ')[0] : '1.1' });
@@ -324,5 +357,5 @@ http.createServer((req, res) => {
       ev('message_stop', {});
       res.end();
     }, text ? 400 : 150);
-  });
+  };
 }).listen(4010, () => console.log('mock on 4010'));

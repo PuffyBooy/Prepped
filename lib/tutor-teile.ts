@@ -5,6 +5,7 @@
  * (tutor_nachricht.teile). Ältere Antworten haben nur Text. Läuft im Browser und am Server.
  */
 import { z } from "zod";
+import { zeichnungKurz, zeichnungSchema } from "@/lib/zeichnung";
 
 const kurz = (n: number) => z.string().max(n);
 
@@ -44,11 +45,26 @@ export const abhakenKarteSchema = z.object({
   stand: z.object({ erledigt: z.number().int(), noetig: z.number().int(), gesamt: z.number().int(), schwelle: z.number().int().optional() }).optional(),
 });
 
-export const karteSchema = z.discriminatedUnion("art", [abgabeKarteSchema, fehlerKarteSchema, abhakenKarteSchema]);
+/** Übungsset, Lernkarten oder Zusammenfassung, die der Tutor anlegen ließ. Der Stand (wird gebaut/fertig) kommt live von setStatus. */
+export const setKarteSchema = z.object({
+  art: z.literal("set"),
+  setId: z.number().int().positive(),
+  sorte: z.enum(["uebungen", "gezielt", "probe", "lernkarten", "zusammenfassung"]),
+  titel: kurz(160),
+  /** „10 Aufgaben · gemischt“ */
+  info: kurz(160),
+});
+
+/** Zeichnung (Graph, Skizze, Diagramm) – nur als geprüfte Beschreibung, gezeichnet wird im Browser */
+export const zeichnungKarteSchema = z.object({ art: z.literal("zeichnung"), zeichnung: zeichnungSchema });
+
+export const karteSchema = z.discriminatedUnion("art", [abgabeKarteSchema, fehlerKarteSchema, abhakenKarteSchema, setKarteSchema, zeichnungKarteSchema]);
 export type Karte = z.infer<typeof karteSchema>;
 export type AbgabeKarte = z.infer<typeof abgabeKarteSchema>;
 export type FehlerKarte = z.infer<typeof fehlerKarteSchema>;
 export type AbhakenKarte = z.infer<typeof abhakenKarteSchema>;
+export type SetKarte = z.infer<typeof setKarteSchema>;
+export type ZeichnungKarte = z.infer<typeof zeichnungKarteSchema>;
 
 export const teilSchema = z.discriminatedUnion("typ", [
   z.object({ typ: z.literal("text"), text: z.string().max(40_000) }),
@@ -100,6 +116,8 @@ export function teileFuerKi(teile: Teil[] | null | undefined): string {
     const k = t.karte;
     if (k.art === "abgabe") zeilen.push(`Karte Abgabe „${k.titel}“ (blatt_id ${k.blattId}): ${k.erledigt} von ${k.gesamt} erledigt, nötig ${k.noetig}`);
     else if (k.art === "fehler") zeilen.push(`Karte typische Fehler: ${k.fehler.map((f) => `${f.name} ${f.anzahl}×`).join(", ")}`);
+    else if (k.art === "set") zeilen.push(`Karte ${k.sorte === "lernkarten" ? "Lernkarten" : k.sorte === "zusammenfassung" ? "Zusammenfassung" : "Übungsset"} „${k.titel}“ angelegt (liegt unter Üben)`);
+    else if (k.art === "zeichnung") zeilen.push(`Zeichnung: ${zeichnungKurz(k.zeichnung)}`);
     else
       zeilen.push(
         `Karte „${k.beispiel} abhaken?“ (${k.titel}): ${

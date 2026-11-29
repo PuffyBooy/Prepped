@@ -1,12 +1,16 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { abhakenBestaetigen } from "@/app/chats/aktionen";
-import type { AbgabeKarte, AbhakenKarte, FehlerKarte, Karte, Teil } from "@/lib/tutor-teile";
+import { setStatus, setVorschau } from "@/app/uebungen/aktionen";
+import Md from "@/components/bloecke/Md";
+import TutorZeichnung from "@/components/TutorZeichnung";
+import type { AbgabeKarte, AbhakenKarte, FehlerKarte, Karte, SetKarte, Teil } from "@/lib/tutor-teile";
 
 /**
  * Was der Tutor mit Werkzeugen nachgeschaut hat (lib/tutor-werkzeuge.ts), als Zeilen und Karten im Chat:
- * „✓ Hat deine Abgaben nachgeschaut“, Abgabe-Karte, „Deine typischen Fehler“ und „2.18 abhaken?“ mit Ja/Nein.
+ * „✓ Hat deine Abgaben nachgeschaut“, Abgabe-Karte, „Deine typischen Fehler“ und „2.18 abhaken?“ mit Ja/Nein,
+ * dazu Sets, die der Tutor bauen lässt (Fortschritt, dann Vorschau und „Öffnen“), und Zeichnungen.
  */
 
 const WIEN = "Europe/Vienna";
@@ -168,9 +172,143 @@ function AbhakenAnsicht({ k, chatId, aktiv, geaendert }: { k: AbhakenKarte; chat
   );
 }
 
+type Vorschau = NonNullable<Awaited<ReturnType<typeof setVorschau>>>;
+const BAUT_TEXT: Record<SetKarte["sorte"], string> = {
+  uebungen: "Baut dein Übungsset …",
+  gezielt: "Baut ein Übungsset aus deinen Fehlern …",
+  probe: "Baut deine Probe-Schularbeit …",
+  lernkarten: "Schreibt deine Lernkarten …",
+  zusammenfassung: "Schreibt deine Zusammenfassung …",
+};
+
+/**
+ * Set, das der Tutor bauen lässt: solange die KI baut, Fortschrittsbalken (geschätzt) und alle 3 Sekunden setStatus;
+ * danach Vorschau (2 Lernkarten bzw. 3 Stichpunkte) und „Öffnen“. Beim Nachlesen eines Gesprächs: gleich der aktuelle Stand.
+ */
+function SetAnsicht({ k }: { k: SetKarte }) {
+  const [status, setStatusText] = useState<string | null>(null);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [vorschau, setVorschauDaten] = useState<Vorschau | null>(null);
+  const [sekunden, setSekunden] = useState(0);
+  const baut = status === null || status === "wartet" || status === "laeuft";
+  useEffect(() => {
+    let aus = false;
+    let runden = 0;
+    let zeit: ReturnType<typeof setTimeout> | undefined;
+    const fragen = async () => {
+      const s = await setStatus(k.setId).catch(() => null);
+      if (aus) return;
+      if (!s) {
+        setStatusText("weg");
+        return;
+      }
+      if (s.status === "wartet" || s.status === "laeuft") {
+        setStatusText(s.status);
+        // höchstens 10 Minuten nachfragen
+        if (++runden < 200) zeit = setTimeout(fragen, 3000);
+        return;
+      }
+      const v = await setVorschau(k.setId).catch(() => null);
+      if (aus) return;
+      setVorschauDaten(v);
+      setFehler(s.fehler);
+      setStatusText(s.status);
+    };
+    zeit = setTimeout(fragen, 300);
+    return () => {
+      aus = true;
+      clearTimeout(zeit);
+    };
+  }, [k.setId]);
+  useEffect(() => {
+    if (!baut) return;
+    const t = setInterval(() => setSekunden((x) => x + 1), 1000);
+    return () => clearInterval(t);
+  }, [baut]);
+  const href = `/uebungen/${k.setId}`;
+  if (status === "weg")
+    return (
+      <div className="tutor-karte">
+        <b className="tk-titel">{k.titel}</b>
+        <small className="leise">Dieses Set gibt es nicht mehr.</small>
+      </div>
+    );
+  if (baut) {
+    // geschätzter Fortschritt: schnell bis ~60 %, dann langsamer, nie ganz voll
+    const anteil = Math.min(92, Math.round(100 * (1 - Math.exp(-sekunden / 25))));
+    return (
+      <div className="tutor-karte" role="status" aria-live="polite">
+        <div className="tutor-tat tk-baut">
+          <i aria-hidden="true">⚙</i>
+          {BAUT_TEXT[k.sorte]}
+        </div>
+        <div className="tk-kopf">
+          <div>
+            <b>{k.titel}</b>
+            <small>{k.info}</small>
+          </div>
+        </div>
+        <div className="tk-balken tk-bau" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={anteil} aria-label="Wird gebaut">
+          <i style={{ width: `${anteil}%` }} />
+        </div>
+        <small className="leise">Fertig in etwa einer Minute. Du kannst weiterschreiben.</small>
+      </div>
+    );
+  }
+  if (status === "fehler" && !vorschau?.karten && !vorschau?.punkte.length)
+    return (
+      <div className="tutor-karte">
+        <b className="tk-titel">{k.titel}</b>
+        <small className="tk-warn">{fehler || "Das hat nicht geklappt."}</small>
+        <Link href={href} className="knopf geist klein tk-link">
+          Nochmal versuchen →
+        </Link>
+      </div>
+    );
+  const titel = k.sorte === "uebungen" && vorschau?.titel ? vorschau.titel : k.titel;
+  return (
+    <div className="tutor-karte fertig">
+      <div className="tk-kopf">
+        <div>
+          <b>{titel}</b>
+          <small>
+            {k.sorte === "lernkarten" && vorschau?.karten ? `${vorschau.karten} Karten · aus dem Stoff deiner Klasse` : k.info}
+          </small>
+        </div>
+        <span className="tk-neu">neu</span>
+      </div>
+      {k.sorte === "lernkarten" && vorschau && vorschau.vorne.length > 0 && (
+        <ul className="tk-lernkarten">
+          {vorschau.vorne.map((c, i) => (
+            <li key={i}>
+              <b>{c.vorne}</b>
+              <span>{c.hinten}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {k.sorte === "zusammenfassung" && vorschau && vorschau.punkte.length > 0 && (
+        <div className="tk-punkte">
+          <Md text={vorschau.punkte.map((p) => `- ${p}`).join("\n")} />
+        </div>
+      )}
+      <div className="tk-knoepfe">
+        <Link href={href} className="knopf klein">
+          {k.sorte === "lernkarten" ? "Lernen starten" : k.sorte === "zusammenfassung" ? "Ganz ansehen" : "Öffnen"}
+        </Link>
+        <Link href="/uebungen" className="knopf geist klein">
+          Zu „Üben“
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 export function KarteAnsicht({ karte, chatId, aktiv, geaendert }: { karte: Karte; chatId: number | null; aktiv: boolean; geaendert?: (k: AbhakenKarte) => void }) {
   if (karte.art === "abgabe") return <AbgabeAnsicht k={karte} />;
   if (karte.art === "fehler") return <FehlerAnsicht k={karte} />;
+  if (karte.art === "set") return <SetAnsicht k={karte} />;
+  if (karte.art === "zeichnung") return <TutorZeichnung z={karte.zeichnung} />;
   return <AbhakenAnsicht k={karte} chatId={chatId} aktiv={aktiv} geaendert={geaendert} />;
 }
 

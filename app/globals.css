@@ -1856,3 +1856,55 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .tk-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
 .tk-link { justify-self: start; color: var(--muted); }
 .tk-warn { color: var(--warn); }
+
+/* Tutor Etappe 2: Sets, die der Tutor bauen lässt, und Zeichnungen (components/TutorKarten.tsx, components/TutorZeichnung.tsx) */
+.tk-titel { font-family: var(--f-display); font-size: 16.5px; line-height: 1.25; }
+.tk-baut { padding: 0; }
+.tk-baut i { background: var(--paper); }
+.tk-balken.tk-bau i { background: linear-gradient(90deg, var(--lime), var(--ink)); }
+.tk-neu { flex: none; font-size: 12.5px; font-weight: 700; background: var(--lime); color: #111; border-radius: 99px; padding: 3px 10px; }
+.tk-lernkarten { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.tk-lernkarten li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); min-width: 0; overflow-wrap: anywhere; }
+.tk-lernkarten span { font-size: 13px; color: var(--muted); }
+.tk-punkte ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.tk-punkte li { position: relative; padding-left: 22px; font-size: 14.5px; }
+.tk-punkte li::before { content: "✓"; position: absolute; left: 2px; color: var(--good); font-weight: 800; }
+.tk-punkte p { margin: 0; }
+.tutor-karte.tk-zeichnung { width: min(100%, 520px); margin: 0; }
+.tk-zeichnung .bk-uebung { border: 0; padding: 0; background: none; gap: 10px; }
+.tk-zeichnung .bk-uebung > h3 { font-size: 16.5px; }
+.tz-titel { font-family: var(--f-display); font-size: 16.5px; }
+.tz-notiz { font-family: var(--f-mono); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.tz-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.tz-linie { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; fill: none; }
+.tz-marke { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.tz-flaeche { fill: color-mix(in srgb, var(--lime) 55%, var(--card)); stroke: none; }
+.tz-leer { fill: none; stroke: var(--ink); stroke-width: 2; }
+.tz-punkt { fill: var(--pi); }
+.tz-text { fill: var(--ink); font-family: var(--f-mono); font-size: 15px; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.tz-name { font-weight: 700; }
+.tz-zahl { fill: var(--muted); font-family: var(--f-mono); font-size: 12.5px; }
+.tz-bereich { stroke: color-mix(in srgb, var(--lime) 80%, var(--ink)); stroke-width: 6; stroke-linecap: round; }
+.tz-zu { fill: var(--ink); }
+.tz-offen { fill: var(--card); stroke: var(--ink); stroke-width: 2; }
+.tz-balken { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tz-balken li { display: grid; grid-template-columns: minmax(70px, 38%) 1fr auto; gap: 8px; align-items: center; font-size: 13.5px; }
+.tz-balken li > span { overflow-wrap: anywhere; }
+.tz-balken i { height: 14px; border-radius: 99px; background: var(--paper); overflow: hidden; }
+.tz-balken s { display: block; height: 100%; border-radius: 99px; text-decoration: none; }
+.tz-balken b { font-family: var(--f-mono); font-size: 13px; white-space: nowrap; }
+.tz-kreis { display: grid; grid-template-columns: minmax(120px, 170px) 1fr; gap: 14px; align-items: center; }
+.tz-kreis svg { width: 100%; height: auto; }
+.tz-stueck { stroke: var(--card); stroke-width: 2; }
+.tz-kreis ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
+.tz-kreis li { display: flex; gap: 8px; align-items: center; overflow-wrap: anywhere; }
+.tz-kreis li b { margin-left: auto; font-family: var(--f-mono); font-size: 13px; }
+@media (max-width: 420px) { .tz-kreis { grid-template-columns: 1fr; justify-items: center; } .tz-kreis svg { max-width: 180px; } .tz-kreis ul { width: 100%; } }
+.tz-zeit { list-style: none; margin: 0; padding: 0 0 0 18px; display: grid; gap: 12px; border-left: 2px solid var(--line); margin-left: 6px; }
+.tz-zeit li { position: relative; display: grid; gap: 2px; font-size: 14px; }
+.tz-zeit li::before { content: ""; position: absolute; left: -25px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--lime); border: 2px solid var(--ink); }
+.tz-zeit b { font-family: var(--f-mono); font-size: 13px; }
+.tz-ablauf { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+.tz-ablauf li { position: relative; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
+.tz-ablauf li:not(:last-child)::after { content: "↓"; position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%); color: var(--muted); font-weight: 700; }
+.tz-ablauf em { font-style: normal; flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: #111; font-weight: 800; font-size: 12px; }

@@ -196,7 +196,7 @@ export async function POST(anfrage: Request) {
     system = systemPromptAllgemein({
       fach: themaSlug === "alle" ? null : (faecher[0]?.name ?? null),
       uebersicht: m.uebersicht,
-      pruefungen: kommend.map((p) => `${p.datum}: ${p.fachName} – ${p.titel} (${p.art})${p.themen.length ? `, Stoff: ${p.themen.map((t) => t.titel).join(", ")}` : ""}`).join("\n"),
+      pruefungen: kommend.map((p) => `${p.datum}: ${p.fachName} – ${p.titel} (${p.art}, pruefung_id ${p.id})${p.themen.length ? `, Stoff: ${p.themen.map((t) => t.titel).join(", ")}` : ""}`).join("\n"),
       material: await (async () => {
         const dazu = await videosUndMitschriften(m.themaIds, nutzer, Math.max(20_000, tutorEinstellungen.kontextZeichen - m.material.length));
         return dazu ? `${m.material}\n\n${dazu}` : m.material;
@@ -260,6 +260,7 @@ export async function POST(anfrage: Request) {
         const bloecke: Anthropic.Messages.ContentBlock[] = [];
         const nutzung = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
         let suchen = 0;
+        const gezeigt = new Set<string>();
         let fertig: Anthropic.Messages.Message;
         // Werkzeug-Schleife: Will die KI ein Werkzeug (stop_reason „tool_use“), führt der Server es aus und gibt ihr das Ergebnis.
         // Mit Websuche kann die Antwort auch pausieren (pause_turn). Höchstens MAX_RUNDEN Anfragen – in der letzten ohne Werkzeuge.
@@ -310,9 +311,15 @@ export async function POST(anfrage: Request) {
           const ergebnisse: Anthropic.Messages.ToolResultBlockParam[] = [];
           for (const b of fertig.content) {
             if (b.type !== "tool_use") continue;
-            const r = await werkzeugAusfuehren(nutzer, b.name, b.input);
+            const r = await werkzeugAusfuehren(nutzer, b.name, b.input, { themaId: gefunden ? gefunden.thema.id : null });
             ereignis({ t: "werkzeug", id: b.id, text: r.fertig, fertig: true });
-            for (const karte of r.karten) ereignis({ t: "karte", karte });
+            for (const karte of r.karten) {
+              // dieselbe Karte in einer Antwort nur einmal zeigen (z. B. Abgabe-Karte, wenn die KI zweimal nachschaut)
+              const schluessel = JSON.stringify(karte);
+              if (gezeigt.has(schluessel)) continue;
+              gezeigt.add(schluessel);
+              ereignis({ t: "karte", karte });
+            }
             ergebnisse.push({ type: "tool_result", tool_use_id: b.id, content: r.text, ...(r.fehler ? { is_error: true } : {}) });
           }
           if (!ergebnisse.length) break;

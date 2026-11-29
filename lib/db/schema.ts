@@ -1165,7 +1165,7 @@ export const uebungsset = pgTable(
     anzahl: integer("anzahl").notNull().default(15),
     /** optional: für diese Prüfung (Hinweis an die KI, Anzeige) */
     pruefungId: integer("pruefung_id").references(() => pruefung.id, { onDelete: "set null" }),
-    /** null = aus dem Stoff; "fehler" = Probe-Schularbeit aus dem Fehlerheft; "fehlerart:<Name>" = gezielt üben */
+    /** null = aus dem Stoff; "fehler" = Probe-Schularbeit aus dem Fehlerheft; "fehlerart:<Name>" = gezielt üben; "zusammenfassung" = Text statt Übungen */
     fokus: text("fokus"),
     bloecke: jsonb("bloecke").notNull().default([]),
     status: text("status").notNull().default("wartet"),

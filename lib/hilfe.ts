@@ -40,9 +40,11 @@ export const HILFE: HilfeArtikel[] = [
       "Steht etwas nicht im Lernstoff, fragt er: „Soll ich im Internet nachsehen?“ Erst wenn du auf „🔎 Im Internet suchen“ tippst, sucht er – die Quellen stehen dann darunter.",
       "Er kann für dich nachschauen: „Wie viele Bsp muss ich noch machen?“ (deine Abgaben), „Was mach ich immer falsch?“ (dein Fehlerheft), auf Lernseiten auch deine Prüfungstermine. Das Ergebnis zeigt er als Karte.",
       "Sag „Hab 2.18 gerechnet, hak ab“: Er fragt mit einer Karte nach – abgehakt wird erst, wenn du auf „Ja, abhaken“ tippst.",
+      "Er kann zeichnen: Funktionsgraphen mit Schiebereglern, Geometrie-Skizzen, Abläufe, Zeitstrahl, Balken- und Kreisdiagramme, Zahlenstrahl.",
+      "Sag „Mach mir Lernkarten / eine Zusammenfassung / 10 Übungen zu …“: Er lässt sie bauen (kostet dein KI-Budget wie unter „Üben“). Eine Karte zeigt den Fortschritt, danach liegt alles unter „Üben“.",
     ],
     link: { href: "/tutor", text: "Zum Tutor" },
-    stichworte: "ki fragen chat foto mündlich übungsfragen limit internet websuche quellen abgaben abhaken beispiele fehlerheft fehler",
+    stichworte: "ki fragen chat foto mündlich übungsfragen limit internet websuche quellen abgaben abhaken beispiele fehlerheft fehler zeichnen graph skizze diagramm lernkarten zusammenfassung übungsset erstellen",
   },
   {
     id: "erklaeren",

@@ -72,7 +72,10 @@ export async function versucheLesen(userId: string, setId: number) {
 
 /* ------------------------------ Anlegen und bauen ------------------------------ */
 
-export type SetDaten = { fach: string; themen: string[]; arten: BlockTyp[]; schwierigkeit: Schwierigkeit; anzahl: number; pruefungId: number | null; pruefungTitel: string | null };
+export type SetDaten = { fach: string; themen: string[]; arten: BlockTyp[]; schwierigkeit: Schwierigkeit; anzahl: number; pruefungId: number | null; pruefungTitel: string | null; fokus?: typeof ZUSAMMENFASSUNG };
+
+/** fokus eines Sets, das keine Übungen enthält, sondern eine Zusammenfassung zum Wiederholen (Tutor: „Mach mir eine Zusammenfassung“) */
+export const ZUSAMMENFASSUNG = "zusammenfassung";
 
 /** Themen, die die Person sehen darf (null, wenn eines nicht passt) */
 async function themenPruefen(ich: AktuellerNutzer, fach: string, themen: string[]) {
@@ -91,10 +94,10 @@ async function themenPruefen(ich: AktuellerNutzer, fach: string, themen: string[
 export async function setAnlegen(ich: AktuellerNutzer, d: SetDaten) {
   const themen = await themenPruefen(ich, d.fach, d.themen);
   if (!themen?.length) throw new NutzerFehler("Bitte mindestens ein Thema wählen, das du sehen kannst.");
-  const titel = (d.pruefungTitel ? `${d.pruefungTitel}: ` : "") + themen.map((t) => t.titel).join(", ");
+  const titel = (d.fokus === ZUSAMMENFASSUNG ? "Zusammenfassung: " : "") + (d.pruefungTitel ? `${d.pruefungTitel}: ` : "") + themen.map((t) => t.titel).join(", ");
   const [neu] = await db
     .insert(uebungsset)
-    .values({ userId: ich.id, titel: titel.slice(0, 120), fach: d.fach, themen: d.themen, arten: d.arten, schwierigkeit: d.schwierigkeit, anzahl: d.anzahl, pruefungId: d.pruefungId, status: "wartet" })
+    .values({ userId: ich.id, titel: titel.slice(0, 120), fach: d.fach, themen: d.themen, arten: d.arten, schwierigkeit: d.schwierigkeit, anzahl: d.anzahl, pruefungId: d.pruefungId, fokus: d.fokus ?? null, status: "wartet" })
     .returning({ id: uebungsset.id });
   return neu.id;
 }
@@ -157,7 +160,9 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
     if (!set) return;
     await db.update(uebungsset).set({ status: "laeuft", fehler: null, aktualisiertAm: new Date() }).where(eq(uebungsset.id, id));
     try {
-      const fokus = set.fokus;
+      // Zusammenfassung: Stoff wie bei einem normalen Set, aber Text und Kästen statt Übungen
+      const zf = set.fokus === ZUSAMMENFASSUNG;
+      const fokus = zf ? null : set.fokus;
       // Matura-Training: kein Stoff aus Prepped nötig, Aufgaben nach Lehrplan und SRDP-Format
       const matura = maturaAusFokus(fokus);
       const mFach = matura ? maturaFach(matura.fach) : null;
@@ -182,7 +187,7 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
         if (!fehler) throw new NutzerFehler("Im Fehlerheft ist dazu gerade nichts offen.");
         meineFehler = `<meine_fehler>\n${fehler}\n</meine_fehler>\n`;
       } else if (material.replace(/<[^>]+>/g, "").trim().length < 50) throw new NutzerFehler("Zu diesen Themen gibt es noch zu wenig Lernstoff.");
-      const arten = mTeil ? mTeil.arten : (set.arten as string[]).filter((a): a is BlockTyp => SET_ARTEN.some((x) => x.typ === a) || (Boolean(fokus) && a === "kasten"));
+      const arten = mTeil ? mTeil.arten : zf ? (["kasten", "text"] as BlockTyp[]) : (set.arten as string[]).filter((a): a is BlockTyp => SET_ARTEN.some((x) => x.typ === a) || (Boolean(fokus) && a === "kasten"));
       const art = fokus?.startsWith("fehlerart:") ? fokus.slice(10) : null;
       const bereich = mFach?.bereiche?.find((b) => b.id === matura?.bereich && b.id !== "gemischt");
       const auftrag = [
@@ -197,14 +202,16 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
             ]
               .filter(Boolean)
               .join("\n")
+          : zf
+          ? "Erstelle KEINE Übungen, sondern eine Zusammenfassung zum Wiederholen (etwa eine Seite) aus dem Lernmaterial. Beginne mit einem kasten (art „merke“, titel „Das Wichtigste“), darin 3 bis 5 kurze Stichpunkte als Markdown-Liste („- …“, je höchstens 12 Wörter). Danach kurze Abschnitte mit Überschriften, knappen Texten und Merke-/Beispiel-Kästen. Verwende nur die Bausteine ueberschrift, text und kasten."
           : fokus === "fehler"
           ? "Erstelle eine Probe-Schularbeit, die gezielt die Fehler in <meine_fehler> trainiert: ähnliche, aber NEUE Aufgaben (andere Zahlen, andere Wörter, andere Sätze) – nicht dieselben abschreiben. Niveau wie bei einer echten Schularbeit, von leicht nach schwer, mit Überschriften „Aufgabe 1“, „Aufgabe 2“ … Nimm Übungsarten, die sich selbst auswerten."
           : art && istFehlerart(art)
             ? `Übe gezielt den typischen Fehler „${FEHLERARTEN[art].name}“ (Hinweis: ${FEHLERARTEN[art].tipp}). Beginne mit einem kurzen kasten (art „achtung“) zur Falle, dann kurze Aufgaben, bei denen genau dieser Fehler leicht passiert; in Erklärungen und Lösungen auf die Falle hinweisen. Die Beispiele in <meine_fehler> zeigen, wo es bisher passiert ist.`
             : "",
-        `${fokus ? "Mögliche Übungsarten (nimm, was zum Fach und zu den Fehlern passt)" : "Gewünschte Übungsarten"}: ${arten.join(", ")}.`,
-        matura ? "Schwierigkeit: wie bei der echten Matura, von leichteren zu schwereren Aufgaben." : `Schwierigkeit: ${SCHWIERIGKEITEN[set.schwierigkeit as Schwierigkeit] ?? "gemischt"}.`,
-        `Anzahl: etwa ${mehr ? Math.min(20, set.anzahl) : set.anzahl} Aufgaben insgesamt.`,
+        zf ? "" : `${fokus ? "Mögliche Übungsarten (nimm, was zum Fach und zu den Fehlern passt)" : "Gewünschte Übungsarten"}: ${arten.join(", ")}.`,
+        zf ? "" : matura ? "Schwierigkeit: wie bei der echten Matura, von leichteren zu schwereren Aufgaben." : `Schwierigkeit: ${SCHWIERIGKEITEN[set.schwierigkeit as Schwierigkeit] ?? "gemischt"}.`,
+        zf ? "" : `Anzahl: etwa ${mehr ? Math.min(20, set.anzahl) : set.anzahl} Aufgaben insgesamt.`,
         set.pruefungId ? `Das Set dient zur Vorbereitung auf die Prüfung „${datenAttribut(set.titel.split(":")[0])}“ – so üben, wie es dort drankommen kann.` : "",
         mehr ? `Das Set gibt es schon. Erstelle NEUE Aufgaben, die sich nicht wiederholen. Bisherige Aufgaben:\n<bisher>\n${datenText(bloeckeZuText(set.bloecke)).slice(0, 15_000)}\n</bisher>` : "",
       ]
@@ -253,12 +260,12 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
         g.data.bloecke.filter((b) => erlaubt.has(b.typ)),
         [],
       );
-      if (!neu.some((b) => UEBUNGS_TYPEN.includes(b.typ) || b.typ === "lernkarten" || b.typ === "schreiben")) throw new NutzerFehler("Die KI hat keine brauchbaren Übungen geliefert. Bitte nochmal versuchen.");
+      if (zf ? !neu.some((b) => b.typ === "text" || b.typ === "kasten") : !neu.some((b) => UEBUNGS_TYPEN.includes(b.typ) || b.typ === "lernkarten" || b.typ === "schreiben")) throw new NutzerFehler("Die KI hat keine brauchbaren Übungen geliefert. Bitte nochmal versuchen.");
       const bloecke = mehr ? [...set.bloecke, { id: `mehr-${Date.now().toString(36)}`, typ: "ueberschrift", text: "Mehr Aufgaben" } as Block, ...neu] : neu;
       const geprueft = bloeckeSchema.safeParse(bloecke);
       await db
         .update(uebungsset)
-        .set({ bloecke: geprueft.success ? geprueft.data : set.bloecke, status: "fertig", titel: mehr || fokus ? set.titel : (g.data.titel.trim() || set.titel).slice(0, 120), aktualisiertAm: new Date() })
+        .set({ bloecke: geprueft.success ? geprueft.data : set.bloecke, status: "fertig", titel: mehr || fokus || zf ? set.titel : (g.data.titel.trim() || set.titel).slice(0, 120), aktualisiertAm: new Date() })
         .where(eq(uebungsset.id, id));
     } catch (err) {
       const text = err instanceof Anthropic.APIError ? fehlerText(err, "uebungsset", `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.`) : fehlerText(err, "uebungsset");
