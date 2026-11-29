@@ -1,0 +1,54 @@
+# ---------------------------------------------------------------
+# Der gemeinsame Eingang: EIN Caddy auf Port 80/443 für alle Prepped-Installationen auf diesem Server.
+# Läuft am Server im Ordner ~/eingang (legt scripts/zweite-installation.sh an), als eigenes Compose-Projekt
+# „eingang“ – unabhängig von den Installationen, die er bedient. Anleitung: docs/server-zwei-installationen.md
+#
+#   sacrecoeur.<BASIS_DOMAIN>   → Sacré Coeur          (127.0.0.1:SC_PORT, Standard 3010)
+#   test-sc.<BASIS_DOMAIN>      → Testsystem Sacré Coeur (127.0.0.1:SC_TEST_PORT, Standard 3011)
+#   <BASIS_DOMAIN>              → HAUPT_ZIEL: sc = Sacré Coeur (bis zum Umschalten), prepped = neues Prepped
+#   www.<BASIS_DOMAIN>          → Weiterleitung auf <BASIS_DOMAIN>
+#   alles andere (test., später Schulen) → neues Prepped (127.0.0.1:PREPPED_PORT, Standard 3020)
+#
+# Zertifikate holt Caddy erst beim ersten Aufruf einer Adresse („on demand“) – und nur, wenn das neue Prepped
+# sie erlaubt (GET 127.0.0.1:PREPPED_PORT/api/intern/tls-erlaubt?domain=…). So kostet ein noch fehlender
+# DNS-Eintrag keine Let's-Encrypt-Versuche, und fremde Namen bekommen nie ein Zertifikat.
+#
+# Werte in ~/eingang/.env:
+#   BASIS_DOMAIN=prepped.at   HAUPT_ZIEL=sc   SC_PORT=3010   SC_TEST_PORT=3011   PREPPED_PORT=3020
+#
+# Netz „host“: Caddy lauscht direkt auf 80/443 des Servers und erreicht die Weichen der Installationen auf
+# 127.0.0.1 (die sind von außen nicht erreichbar, siehe docker-compose.yml im Projekt).
+# ---------------------------------------------------------------
+name: eingang
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    network_mode: host
+    # wenig Speicher: nur Weiterleiten und Zertifikate
+    mem_limit: 256m
+    environment:
+      BASIS_DOMAIN: ${BASIS_DOMAIN:?BASIS_DOMAIN fehlt in .env}
+      HAUPT_ZIEL: ${HAUPT_ZIEL:-sc}
+      SC_PORT: ${SC_PORT:-3010}
+      SC_TEST_PORT: ${SC_TEST_PORT:-3011}
+      PREPPED_PORT: ${PREPPED_PORT:-3020}
+    # HAUPT_ZIEL (sc|prepped) → Port für die Basis-Domain, dann Caddy starten
+    command:
+      - sh
+      - -c
+      - >-
+        case "$$HAUPT_ZIEL" in prepped) HAUPT_PORT=$$PREPPED_PORT ;; *) HAUPT_PORT=$$SC_PORT ;; esac;
+        export HAUPT_PORT;
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    volumes:
+      # ",z" ist für Oracle Linux/RHEL mit SELinux nötig; auf Ubuntu ohne Wirkung
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+      # Zertifikate: beim Umstieg kopiert scripts/zweite-installation.sh die der bisherigen Caddy hierher
+      - daten:/data
+      - config:/config
+
+volumes:
+  daten:
+  config:
