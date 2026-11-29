@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Md from "@/components/bloecke/Md";
 import { quellenHost, quellenLesen, websucheAngebot, WEBSUCHE_FRAGE } from "@/lib/websuche";
 import { ERKLAER_ANFANG, ERKLAER_ENDE, ERKLAER_PLAN, erklaerLaeuft, erklaerStart, MUENDLICH, MUENDLICH_ALLGEMEIN, START_FRAGE, UEBUNGSFRAGEN, UEBUNGSFRAGEN_ALLGEMEIN } from "@/lib/tutor-start";
@@ -45,6 +45,20 @@ const BEISPIELE = [
   { text: "Wo im Video wird … erklärt?", vorlage: "Wo im Video wird erklärt, " },
 ];
 const NICHT_WEITER = "Ich komm hier nicht weiter: ";
+
+/** Kachel in der Begrüßung: Name ist nur der Titel (z. B. „Mündlich prüfen“), die Zeile darunter ist die Beschreibung */
+function Kachel({ sym, titel, text, haupt = false, onClick, disabled }: { sym: string; titel: string; text: string; haupt?: boolean; onClick: () => void; disabled: boolean }) {
+  const id = useId();
+  return (
+    <button type="button" className={haupt ? "tutor-kachel haupt" : "tutor-kachel"} onClick={onClick} disabled={disabled} aria-labelledby={id + "t"} aria-describedby={id + "b"}>
+      <span className="sym" aria-hidden="true">
+        {sym}
+      </span>
+      <b id={id + "t"}>{titel}</b>
+      <span id={id + "b"}>{text}</span>
+    </button>
+  );
+}
 
 const MAX_LAENGE = 2000;
 const FOTO_MAX_PIXEL = 1568; // längere Seite; größer bringt der KI nichts, kostet nur mehr
@@ -399,46 +413,23 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
     <div className="tutor-start">
       <div className="tutor-kacheln tutor-schnell">
         {allgemein ? (
-          <button type="button" className="tutor-kachel haupt" onClick={() => fragen(ERKLAER_PLAN)} disabled={laeuft}>
-            <span className="sym" aria-hidden="true">📅</span>
-            <b>Was kommt als Nächstes?</b>
-            <span>Deine nächste Prüfung und wo du anfängst</span>
-          </button>
+          <Kachel haupt sym="📅" titel="Was kommt als Nächstes?" text="Deine nächste Prüfung und wo du anfängst" onClick={() => fragen(ERKLAER_PLAN)} disabled={laeuft} />
         ) : (
-          <button type="button" className="tutor-kachel haupt" onClick={() => fragen(erklaerStart(titel))} disabled={laeuft}>
-            <span className="sym" aria-hidden="true">🗣️</span>
-            <b>Erklär&apos;s Mia</b>
-            <span>Du erklärst, Mia fragt nach</span>
-          </button>
+          <Kachel haupt sym="🗣️" titel="Erklär's mir" text="Du erklärst, Mia fragt nach" onClick={() => fragen(erklaerStart(titel))} disabled={laeuft} />
         )}
-        <button type="button" className="tutor-kachel" onClick={() => fragen(allgemein ? UEBUNGSFRAGEN_ALLGEMEIN : UEBUNGSFRAGEN)} disabled={laeuft}>
-          <span className="sym" aria-hidden="true">🎯</span>
-          <b>Übungsfragen</b>
-          <span>5 Fragen, leicht bis schwer</span>
-        </button>
-        <button type="button" className="tutor-kachel" onClick={() => fragen(allgemein ? MUENDLICH_ALLGEMEIN : MUENDLICH)} disabled={laeuft}>
-          <span className="sym" aria-hidden="true">🎤</span>
-          <b>Mündlich prüfen</b>
-          <span>Eine Frage nach der anderen, wie bei der Prüfung</span>
-        </button>
-        <button
-          type="button"
-          className="tutor-kachel"
+        <Kachel sym="🎯" titel="Übungsfragen" text="5 Fragen, leicht bis schwer" onClick={() => fragen(allgemein ? UEBUNGSFRAGEN_ALLGEMEIN : UEBUNGSFRAGEN)} disabled={laeuft} />
+        <Kachel sym="🎤" titel="Mündlich prüfen" text="Eine Frage nach der anderen, wie bei der Prüfung" onClick={() => fragen(allgemein ? MUENDLICH_ALLGEMEIN : MUENDLICH)} disabled={laeuft} />
+        <Kachel
+          sym="📷"
+          titel="Foto schicken"
+          text="Heft fotografieren, ich schau es mir an"
           onClick={() => {
             setUeberblick(false);
             dateiRef.current?.click();
           }}
           disabled={laeuft}
-        >
-          <span className="sym" aria-hidden="true">📷</span>
-          <b>Foto schicken</b>
-          <span>Heft fotografieren, ich schau es mir an</span>
-        </button>
-        <button type="button" className="tutor-kachel" onClick={() => vorbefuellen(NICHT_WEITER)} disabled={laeuft}>
-          <span className="sym" aria-hidden="true">💡</span>
-          <b>Ich komm nicht weiter</b>
-          <span>Tipps statt fertiger Lösung</span>
-        </button>
+        />
+        <Kachel sym="💡" titel="Ich komm nicht weiter" text="Tipps statt fertiger Lösung" onClick={() => vorbefuellen(NICHT_WEITER)} disabled={laeuft} />
       </div>
       <div className="tutor-beispiele">
         <span className="leise klein">Oder frag einfach, zum Beispiel</span>

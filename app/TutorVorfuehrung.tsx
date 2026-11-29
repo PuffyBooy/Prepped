@@ -103,7 +103,7 @@ const MODI: Modus[] = [
   {
     id: "mia",
     sym: "🗣️",
-    titel: "Erklär's Mia",
+    titel: "Erklär's mir",
     text: "Du erklärst, Mia fragt nach. Am Ende Feedback.",
     fach: "Mathematik · Lineare Funktionen",
     verlauf: [
