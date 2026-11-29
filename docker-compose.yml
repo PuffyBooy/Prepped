@@ -77,6 +77,10 @@ services:
       # Basis-Domain (z. B. prepped.at) für den gemeinsamen Eingang: welche Adressen ein Zertifikat bekommen
       # (app/api/intern/tls-erlaubt). Leer: aus DOMAIN abgeleitet.
       BASIS_DOMAIN: ${BASIS_DOMAIN:-}
+      # Gemeinsamer Login und Altlasten vom Umzug von Sacré Coeur (Etappe 0c, lib/sacre-coeur.ts). Leer = aus.
+      SC_DOMAIN: ${SC_DOMAIN:-}
+      SC_INTERN_URL: ${SC_INTERN_URL:-}
+      INTERN_GEHEIMNIS: ${INTERN_GEHEIMNIS:-}
       UPLOAD_ORDNER: /app/uploads
       # E-Mail (optional, siehe docs/email.md)
       SMTP_HOST: ${SMTP_HOST:-}

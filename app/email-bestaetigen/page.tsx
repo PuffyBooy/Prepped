@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { protokollieren } from "@/lib/protokoll";
+import { fremderBestaetigungsLink, zuSacreCoeurWennAn } from "@/lib/sacre-coeur-abfrage";
 
 export const metadata: Metadata = { title: "E-Mail bestätigen", robots: { index: false, follow: false } };
 
@@ -20,6 +21,8 @@ export default async function EmailBestaetigenSeite({ searchParams }: Props) {
     } catch {
       ok = false;
     }
+    // Link von Sacré Coeur (vor dem Umzug verschickt)? → dort bestätigen
+    if (!ok && fremderBestaetigungsLink(token)) await zuSacreCoeurWennAn();
   }
   return (
     <main className="zentriert">

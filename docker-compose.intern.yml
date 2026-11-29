@@ -1,0 +1,23 @@
+# ---------------------------------------------------------------
+# Zusatz für zwei Installationen auf einem Server (Etappe 0c, docs/server-zwei-installationen.md):
+# hängt die App zusätzlich ins gemeinsame Docker-Netz „prepped-intern“. Darüber fragt das neue Prepped
+# Sacré Coeur, ob es einen Benutzernamen gibt (app/api/intern/konto-da) – nicht über das Internet.
+#
+# Eingeschaltet über die .env (macht scripts/zweite-installation.sh --vorbereiten):
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.intern.yml
+# Ohne diese Zeile bleibt alles wie bisher, und das Netz muss es nicht geben. Mit ihr legt scripts/deploy.sh das
+# Netz an, falls es fehlt (scripts/installation.sh: intern_netz). Von Hand: docker network create prepped-intern
+#
+# Im Netz ist die App unter ihrem Container-Namen erreichbar (z. B. http://sacrelernen-app-1:3000), nur von
+# anderen Containern im selben Netz – nach außen gibt es keinen Port.
+# ---------------------------------------------------------------
+services:
+  app:
+    networks:
+      - default
+      - intern
+
+networks:
+  intern:
+    name: prepped-intern
+    external: true

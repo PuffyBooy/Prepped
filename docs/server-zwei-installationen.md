@@ -29,7 +29,7 @@ Abschnitt 5 (Etappe 0b).
 - [Prüfen](#prüfen)
 - [Zurückrollen](#zurückrollen)
 - [Arbeitsspeicher](#arbeitsspeicher)
-- [Was in Etappe 0c kommt](#was-in-etappe-0c-kommt)
+- [Etappe 0c: Sacré Coeur zieht nach sacrecoeur.prepped.at](#etappe-0c-sacré-coeur-zieht-nach-sacrecoeurpreppedat)
 
 ## Was wie heißt
 
@@ -151,7 +151,7 @@ free -h                                   # Arbeitsspeicher
 ```
 
 `sacrecoeur.prepped.at` zeigt die Seite schon, **anmelden** geht dort aber erst nach dem SC-Pull-Request aus
-Etappe 0c (Login-Cookie und erlaubte Adressen). Bis dahin melden sich alle weiter auf `prepped.at` an.
+Etappe 0c (Login-Cookie und erlaubte Adressen, siehe unten). Bis dahin melden sich alle weiter auf `prepped.at` an.
 
 ## Zurückrollen
 
@@ -188,14 +188,130 @@ gleichzeitig). Das Skript legt auf Wunsch 2 GB Swap an, falls keiner da ist.
 Die Grenzen sind Obergrenzen, keine Reservierung. Bekommt das neue Prepped mehr zu tun, in seiner `.env` erhöhen und
 `cd ~/Prepped && bash scripts/deploy.sh`. Admin → System zeigt den freien Speicher.
 
-## Was in Etappe 0c kommt
+## Etappe 0c: Sacré Coeur zieht nach sacrecoeur.prepped.at
 
-- **SC-Pull-Request**: Login-Cookie mit `Domain=prepped.at` und eigenem Präfix (`sc`), `trustedOrigins` um
-  `sacrecoeur.prepped.at` ergänzt, interner Endpunkt für die Konto-Abfrage.
-- **Umschalten**: in `~/SacreLernen/.env` `DOMAIN=sacrecoeur.prepped.at`, in `~/Prepped/.env` `DOMAIN=prepped.at`,
-  in `~/eingang/.env` `HAUPT_ZIEL=prepped` – dann zeigt `prepped.at` auf das neue Prepped.
-- Das neue Prepped kümmert sich um Altlasten auf `prepped.at` (alter Service Worker, alte Mail-Links → weiter zu
-  `sacrecoeur.prepped.at`) und den gemeinsamen Login.
-- Cookie-Präfix pro Installation (`cookiePrefix` in Better Auth).
-- Danach: `test.prepped.at` auf das Testsystem des neuen Prepped (Eingang), Schul-Subdomains in Etappe 2
-  (der ask-Endpunkt hat dafür schon die Stelle `schulSubdomainErlaubt`).
+Ziel: `prepped.at` gehört danach dem neuen Prepped, Sacré Coeur läuft unter `sacrecoeur.prepped.at` – ohne dass
+jemand abgemeldet wird oder alte Links ins Leere gehen (Plan: [plan-mega.md](plan-mega.md) 5.4 und 5.5).
+
+### Was dazugekommen ist
+
+**Sacré Coeur** (Pull Request auf `sacre-coeur`):
+
+- `COOKIE_DOMAIN=prepped.at` in der `.env`: Das Login-Cookie heißt ab dann `sc.session_token` und gilt für
+  `prepped.at` samt Unteradressen – also auch für `sacrecoeur.prepped.at`. Das alte Cookie (`better-auth.…`, nur für
+  `prepped.at`) wird beim nächsten Seitenaufruf einmal übernommen und gelöscht (`proxy.ts`); niemand fliegt raus.
+  Leer = wie bisher (`lib/login-cookie.ts`).
+- Anmelden geht auch von `sacrecoeur.<basis>` und `test-sc.<basis>` aus (`trustedOrigins`, aus `COOKIE_DOMAIN` bzw.
+  `BASIS_DOMAIN` abgeleitet).
+- `POST /api/intern/konto-da` (`app/api/intern/konto-da/route.ts`): beantwortet dem neuen Prepped nur „gibt es diesen
+  Benutzernamen / diese E-Mail?“ mit `{ "da": true|false }`. Nur mit `INTERN_GEHEIMNIS` und nur aus dem Docker-Netz
+  `prepped-intern` – sonst 404. Jede Antwort dauert mindestens 300 ms (ja und nein gleich), Bremse 20 pro IP und 300
+  gesamt in 15 Minuten, im Protokoll steht statt des Namens nur ein Kennwert.
+- `/login?name=…` füllt den Benutzernamen vor (nur das Feld, höchstens 200 Zeichen).
+- Vorgabe für den Seitenbau ist das mittlere Modell statt des größten (Tutor und Fragen: kleines Modell wie bisher).
+  Wurde im Admin schon einmal gespeichert, gilt das Gespeicherte – dann unter *Admin → System → KI → Modell für den
+  Seitenbau* umstellen.
+
+**Neues Prepped** (Pull Request auf `main`):
+
+- Anmelden mit einem Namen, den es hier nicht gibt: Der Server fragt Sacré Coeur (`SC_INTERN_URL`, 2 Sekunden
+  Zeitlimit). Sagt es „ja“, geht es weiter auf `https://sacrecoeur.prepped.at/login?name=…` – **nur** der Name ist
+  vorausgefüllt. Das Passwort wird hier dafür weder geprüft noch gespeichert noch weitergegeben; es geht nie zwischen
+  den Installationen hin und her. Jeder Fehler (Sacré Coeur weg, zu langsam, gebremst) = ganz normal „stimmt nicht“.
+- Dezent auf der Login-Seite: „Sacré Coeur? Hier anmelden“.
+- Altlasten auf `prepped.at` (alles nur mit `SC_DOMAIN`):
+  - `sw.js` hat einen neuen Speicher-Namen und leert beim Aktivieren jeden anderen – auch den, den der Service Worker
+    von Sacré Coeur unter derselben Adresse angelegt hat. (Ohne Einwilligung meldet das Cookie-Banner ihn ganz ab.)
+  - Alte Links aus Mails von Sacré Coeur gehen mit gleichem Pfad und gleicher Query dorthin – aber nur, wenn das neue
+    Prepped sie nicht selbst kennt: `/einladung/<token>` (Token nicht in der eigenen Datenbank), `/passwort-neu?token=…`
+    (Token nicht in der eigenen Datenbank), `/email-bestaetigen?token=…` (nicht mit dem eigenen Geheimnis
+    unterschrieben). Lesezeichen auf `/<fach>/<thema>…` gehen dorthin, wenn es das Fach hier nicht gibt (sonst wie
+    immer zur Anmeldung hier).
+  - Wer hier nicht angemeldet ist, aber ein Login-Cookie von Sacré Coeur mitbringt (`sc.…` oder das alte
+    `better-auth.…`), kommt beim Öffnen einer Seite gleich zu `sacrecoeur.prepped.at` – nicht bei API-Aufrufen, nicht
+    auf Anmelden/Registrieren/Passwort/Datenschutz, nicht wenn man hier angemeldet ist. Das alte Cookie wird dabei
+    gelöscht.
+- Das eigene Login-Cookie heißt jetzt `prepped.session_token` (einmal neu anmelden auf `test.prepped.at`).
+
+**Beide**: `docker-compose.intern.yml` hängt die App ins Netz `prepped-intern` (eingeschaltet über
+`COMPOSE_FILE=docker-compose.yml:docker-compose.intern.yml` in der `.env`; ohne die Zeile ändert sich nichts, und das
+Netz muss es nicht geben). `scripts/deploy.sh` legt das Netz an, falls es fehlt. Das Testsystem macht beim
+gemeinsamen Login nicht mit (eigenes Cookie, keine Abfrage).
+
+**Abwägung (so gewollt)**: Wer auf `prepped.at` viele Namen durchprobiert, kann erfahren, welche es bei Sacré Coeur
+gibt (er wird dann weitergeleitet). Klein gehalten durch den Bot-Schutz vor jedem Anmeldeversuch, die Bremse beim
+Anmelden (30 pro IP in 5 Minuten), eine eigene Bremse für die Frage (10 pro IP, 200 gesamt in 15 Minuten – danach
+einfach „stimmt nicht“) und die Bremse bei Sacré Coeur. Ob es einen Namen im neuen Prepped gibt, verrät die Antwort
+nicht: „gibt es nirgends“ und „falsches Passwort“ sind gleich, und der Schritt dauert in beiden Fällen gleich lang.
+
+### Reihenfolge
+
+1. **Pull Request auf `sacre-coeur`** zusammenführen. Das Auto-Update von Sacré Coeur holt ihn; ohne neue Einträge in
+   der `.env` ändert sich am Verhalten nichts. Prüfen: `ls ~/SacreLernen/docker-compose.intern.yml`
+2. **Pull Request auf `main`** zusammenführen (Auto-Update des neuen Prepped). Prüfen:
+   `ls ~/Prepped/docker-compose.intern.yml`. Danach einmal neu anmelden auf `test.prepped.at` (neuer Cookie-Name).
+3. **Vorbereiten** (Schritt a):
+
+   ```bash
+   sudo bash ~/Prepped/scripts/zweite-installation.sh --vorbereiten
+   ```
+
+   Sichert beide `.env` (`.env.vor-vorbereiten-<zeit>`), legt das Netz `prepped-intern` an, erzeugt ein neues
+   gemeinsames Geheimnis und schreibt es in **beide** `.env` (`INTERN_GEHEIMNIS` – die einzige Ausnahme von „nichts
+   übertragen“: es wird nur dafür erzeugt), setzt bei Sacré Coeur `COOKIE_DOMAIN=prepped.at`, beim neuen Prepped
+   `SC_INTERN_URL=http://sacrelernen-app-1:3000`, bei beiden `COMPOSE_FILE`. Beide Apps starten kurz neu. Die Adressen
+   bleiben, wie sie sind; eingeschaltet wird beim neuen Prepped noch nichts.
+4. **Ein paar Tage warten** (am besten eine Schulwoche): Wer sich in der Zeit anmeldet oder die Seite öffnet, hat das
+   neue Cookie und bleibt nach dem Umschalten angemeldet. Wer nicht da war, muss sich danach einmal neu anmelden.
+5. **Umschalten** (Schritt b):
+
+   ```bash
+   sudo bash ~/Prepped/scripts/zweite-installation.sh --umschalten
+   ```
+
+   Prüft zuerst, ob `https://sacrecoeur.prepped.at` antwortet, sichert beide Datenbanken (`scripts/backup.sh`) und alle
+   drei `.env` (`.env.vor-umschalten-<zeit>`, Merkzettel `~/eingang/.vor-umschalten`), dann: Sacré Coeur
+   `DOMAIN=sacrecoeur.prepped.at`, neues Prepped `DOMAIN=prepped.at` und `SC_DOMAIN=sacrecoeur.prepped.at`, Eingang
+   `HAUPT_ZIEL=prepped`. Etwa eine Minute ist die Seite kurz weg. Zeigt `https://prepped.at/login` danach nicht das neue
+   Prepped, geht es von selbst zurück.
+6. Nach etwa 4 Wochen kann das Cookie von Sacré Coeur wieder auf `sacrecoeur.prepped.at` beschränkt werden (offen,
+   kommt mit einem eigenen kleinen Pull Request – bis dahin `COOKIE_DOMAIN` stehen lassen).
+
+### Prüfen
+
+```bash
+# nach dem Vorbereiten (Adressen wie vorher)
+cd ~/SacreLernen && grep -E '^(COOKIE_DOMAIN|INTERN_GEHEIMNIS|COMPOSE_FILE)=' .env | sed 's/GEHEIMNIS=.*/GEHEIMNIS=…/'
+docker network inspect prepped-intern -f '{{range .Containers}}{{.Name}} {{end}}'   # sacrelernen-app-1 prepped-app-1 …
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://sacrecoeur.prepped.at/api/intern/konto-da   # 404 (von außen)
+
+# nach dem Umschalten
+curl -s https://prepped.at/login | grep -o 'https://sacrecoeur.prepped.at/login'   # Link da = neues Prepped
+curl -sI https://sacrecoeur.prepped.at/login | head -1                              # 200 – Sacré Coeur
+curl -sI 'https://prepped.at/einladung/gibt-es-hier-nicht-1234567' | grep -i location   # → https://sacrecoeur.prepped.at/einladung/…
+curl -sI https://prepped.at/api/gesund | head -1                                    # 200
+cd ~/eingang && grep HAUPT_ZIEL .env                                                # HAUPT_ZIEL=prepped
+```
+
+Im Browser: auf `https://prepped.at/login` mit einem Sacré-Coeur-Benutzernamen und beliebigem Passwort anmelden →
+landet auf `https://sacrecoeur.prepped.at/login` mit vorausgefülltem Namen. Wer vorher bei Sacré Coeur angemeldet war,
+ist auf `https://sacrecoeur.prepped.at` weiter angemeldet und kommt von `https://prepped.at` direkt dorthin.
+Im Protokoll von Sacré Coeur (Admin → Protokoll, Bereich Anmeldung) stehen die Abfragen als „Konto-Abfrage vom
+neuen Prepped (Name #…)“.
+
+### Zurück
+
+Umschalten rückgängig (Adressen und `HAUPT_ZIEL` wie vorher; das Vorbereiten bleibt, es schadet nicht):
+
+```bash
+sudo bash ~/Prepped/scripts/zweite-installation.sh --zurueckschalten
+```
+
+Von Hand: in `~/SacreLernen/.env` `DOMAIN=prepped.at`, in `~/Prepped/.env` `DOMAIN=test.prepped.at` und `SC_DOMAIN=`,
+in `~/eingang/.env` `HAUPT_ZIEL=sc`; dann `cd ~/SacreLernen && docker compose up -d`, `cd ~/Prepped && docker compose
+up -d`, `cd ~/eingang && docker compose up -d`. Vorbereiten rückgängig: die Kopie `.env.vor-vorbereiten-<zeit>`
+zurück nach `.env` (in beiden Ordnern) und jeweils `docker compose up -d`. Daten zurück (selten nötig):
+`bash scripts/restore.sh` mit der Sicherung vom Umschalten in `backups/`.
+
+Danach noch offen: `test.prepped.at` auf das Testsystem des neuen Prepped (Eingang), Schul-Subdomains in Etappe 2
+(der ask-Endpunkt hat dafür schon die Stelle `schulSubdomainErlaubt`).

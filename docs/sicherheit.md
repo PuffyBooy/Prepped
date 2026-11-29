@@ -129,6 +129,9 @@ Wie der Server gehärtet wird (`scripts/haerten.sh`) und wie Backups funktionier
   - Login: Better Auth 30 pro 5 Minuten und IP (in der Datenbank), dazu nach 5 Fehlversuchen 15 Minuten Pause pro
     Benutzername. Registrieren 10 pro 15 Minuten und IP. Passwort vergessen 5 pro 15 Minuten und IP und höchstens
     3 Mails pro Stunde an dieselbe Person. Neues Passwort setzen 10 pro 15 Minuten und IP.
+  - Gemeinsamer Login mit Sacré Coeur (Etappe 0c, `lib/sacre-coeur-abfrage.ts`): Frage „gibt es den Namen dort?“
+    höchstens 10 pro 15 Minuten und IP, 200 gesamt; danach einfach „stimmt nicht“. Nie mit Passwort; der Schritt dauert
+    mit und ohne Frage gleich lang. Hintergrund und Abwägung: [server-zwei-installationen.md](server-zwei-installationen.md).
   - KI: Tutor 10 Fragen pro Minute und Person (dazu das Tageslimit), KI-Seitenbau 20, Schularbeitsplan auslesen 10,
     Stoff hochladen (Admin) 20, „KI testen“ 10 pro Stunde – dazu die Monatsbudgets.
   - E-Mails: Anfrageformular 3 pro Stunde und IP, Mitteilung per Mail 10, Schüler anlegen 10 Mal, Einladungen per

@@ -2,8 +2,14 @@
  * „Schneller laden“ (nur mit Einwilligung im Cookie-Banner):
  * Schriften, Formel-Dateien, Symbole und Programmteile werden am Gerät gespeichert.
  * Seiten und Daten kommen immer frisch vom Server.
+ *
+ * Bis zum Umschalten (Etappe 0c) lief unter prepped.at Sacré Coeur mit demselben /sw.js und dem Speicher „prepped-v1“.
+ * Wer dort „Schneller laden“ an hatte, bekommt beim nächsten Besuch diese Fassung (anderer Inhalt → der Browser
+ * tauscht den Service Worker aus). Beim Aktivieren wird jeder andere Speicher geleert – auch der von Sacré Coeur
+ * mit dessen Schriften, Formeln und Symbolen –, damit hier nichts Altes mehr ausgeliefert wird. Ohne Einwilligung
+ * meldet CookieBanner.tsx den Service Worker ganz ab.
  */
-const SPEICHER = "prepped-v1";
+const SPEICHER = "prepped-v2";
 const DAUERHAFT = [/^\/_next\/static\//, /^\/fonts\//, /^\/katex\//, /^\/icon-\d+\.png$/, /^\/apple-touch-icon\.png$/, /^\/prepped-inhalt\.css$/];
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -11,7 +17,7 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((k) => Promise.all(k.filter((n) => n.startsWith("prepped-") && n !== SPEICHER).map((n) => caches.delete(n))))
+      .then((k) => Promise.all(k.filter((n) => n !== SPEICHER).map((n) => caches.delete(n))))
       .then(() => self.clients.claim()),
   );
 });
