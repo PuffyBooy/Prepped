@@ -19,7 +19,7 @@ export function prozessRolle(): ProzessRolle {
   return r === "web" || r === "worker" ? r : "";
 }
 
-/** Gesamtzahl gleichzeitiger Jobs (der Server hat 1 CPU: auf dem Worker standardmäßig einer nach dem anderen) */
+/** Gesamtzahl gleichzeitiger Jobs. Auf dem Worker standardmäßig 2: ein langer Job (Video, großes PDF) blockiert so nicht den KI-Seitenbau – die CPU-Grenze des Workers (docker-compose) gilt für beide zusammen */
 export const GESAMT = { min: 1, max: 4 } as const;
 /** Zeitlimit je Job in Minuten */
 export const MINUTEN = { min: 1, max: 24 * 60 } as const;
@@ -43,9 +43,9 @@ const SCHLUESSEL = "job_konfig";
 const LEBENSZEICHEN = "worker_lebenszeichen";
 let cache: { zeit: number; e: JobEinstellungen } | null = null;
 
-/** Vorgabe für „gleichzeitig“: mit eigenem Worker 1 (die Seite zeigt den Wert des Workers an), im Ein-Prozess-Betrieb wie bisher 4 */
+/** Vorgabe für „gleichzeitig“: mit eigenem Worker 2 (die Seite zeigt den Wert des Workers an), im Ein-Prozess-Betrieb wie bisher 4 */
 export function standardGesamt() {
-  return prozessRolle() === "" ? GESAMT.max : 1;
+  return prozessRolle() === "" ? GESAMT.max : 2;
 }
 
 const begrenzen = (x: unknown, min: number, max: number, standard: number) =>
