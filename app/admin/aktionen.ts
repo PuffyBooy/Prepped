@@ -15,7 +15,7 @@ import { klasse, material, pruefung, themaSichtbarkeit, user, wunsch, session } 
 import { ANFRAGE_STATUS, anfrageLoeschen, anfrageStatusSetzen } from "@/lib/anfragen";
 import { datenAufraeumen } from "@/lib/aufraeumen";
 import { betreiberSpeichern, type Betreiber } from "@/lib/rechtliches";
-import { DATEI_MB, materialEinstellungenSpeichern, STT_MODELLE, STT_SPRACHEN, VERKLEINERN_VIDEO, VIDEO_MB } from "@/lib/material-einstellungen";
+import { DATEI_MB, MAX_SEITEN, materialEinstellungenSpeichern, STT_MODELLE, STT_SPRACHEN, VERKLEINERN_VIDEO, VIDEO_MB } from "@/lib/material-einstellungen";
 import { allesVerkleinern } from "@/lib/verkleinern";
 import {
   bonusHeuteGeben,
@@ -1183,6 +1183,7 @@ const materialKonfigSchema = z.object({
   verkleinernVideo: z.enum(VERKLEINERN_VIDEO, "Bitte eine Auswahl für Videos treffen."),
   verkleinernBilder: z.boolean(),
   verkleinernPdf: z.boolean(),
+  maxSeiten: z.coerce.number().int("Bitte eine ganze Zahl (Seiten).").min(MAX_SEITEN.min, `Seiten: mindestens ${MAX_SEITEN.min}.`).max(MAX_SEITEN.max, `Seiten: höchstens ${MAX_SEITEN.max}.`),
 });
 
 /** Admin → Einstellungen → Material & Videos: Video-Grenze und automatische Transkription */
@@ -1199,6 +1200,7 @@ export async function materialKonfigSpeichern(_vorher: Ergebnis | null, formular
     verkleinernVideo: formular.get("verkleinernVideo") ?? "720",
     verkleinernBilder: formular.get("verkleinernBilder") === "ja",
     verkleinernPdf: formular.get("verkleinernPdf") === "ja",
+    maxSeiten: formular.get("maxSeiten") ?? MAX_SEITEN.standard,
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   await materialEinstellungenSpeichern(g.data);

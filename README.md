@@ -446,10 +446,13 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   - Die Auslieferung (`/api/material/[id]`) liest aus einer geöffneten Datei und schickt ein ETag; mit `If-Range` gibt es
     nach dem Ersetzen die ganze neue Datei statt eines Stücks der alten.
 - **Große PDFs** (über 20 MB oder 100 Seiten – zu viel für eine KI-Anfrage): Sie werden beim Hochladen einmal mit
-  pdf-lib in Teile zerlegt (höchstens 25 Seiten bzw. 15 MB), die KI schreibt jeden Teil ab (Text, Formeln in LaTeX,
-  Abbildungen beschrieben). Beim Seitenbau bekommt sie diesen Auszug statt der Datei, so fällt nichts weg. Stand in der
-  Materialliste („📚 Für die KI aufbereitet“), sonst „Für die KI aufbereiten“ bzw. „Nochmal versuchen“. Kosten als
-  `pdf_auszug` im KI-Budget. Code: `lib/pdf-auszug.ts`.
+  qpdf in Teile zerlegt (höchstens 25 Seiten bzw. 15 MB; eigener Prozess, das PDF kommt nie ganz in den Speicher von
+  Node), die KI schreibt jeden Teil ab (Text, Formeln in LaTeX, Abbildungen beschrieben). Beim Seitenbau bekommt sie
+  diesen Auszug statt der Datei, so fällt nichts weg. Stand in der Materialliste („Seiten 1–25 fertig, weitere folgen“,
+  dann „📚 Für die KI aufbereitet“), sonst „Für die KI aufbereiten“ bzw. „Nochmal versuchen“; nach einem Abbruch geht es
+  bei der letzten fertigen Seite weiter. PDFs mit mehr als 600 Seiten (Admin → Material & Videos) werden gespeichert,
+  aber nicht an die KI geschickt. Verkleinert (Ghostscript) wird ein PDF erst, wenn das Aufbereiten fertig ist. Kosten als
+  `pdf_auszug` im KI-Budget. Code: `lib/pdf-auszug.ts`, `lib/qpdf.ts`. Lasttest: `scripts/lasttest-upload.sh`.
 - **Viele Dateien auf einmal:** Beim Seitenbau sind bis zu 100 Materialien wählbar (Admin: *Stoff hochladen* ebenso).
   PDFs und Fotos teilen sich ein Budget von 24 MB pro KI-Anfrage (höchstens 90 Bilder). Was nicht mehr hineinpasst, schreibt
   die KI vorher ab (Fotos einzeln, PDFs in Teilen) und speichert die Abschrift – beim nächsten Seitenbau geht es schneller.

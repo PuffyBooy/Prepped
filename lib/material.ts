@@ -499,6 +499,7 @@ export async function meinMaterial(ich: AktuellerNutzer, themaId?: string | null
       auszugStatus: material.auszugStatus,
       auszugAm: material.auszugAm,
       auszugFehler: material.auszugFehler,
+      auszugBis: material.auszugBis,
       seiten: material.seiten,
       verkleinernStatus: material.verkleinernStatus,
       verkleinernVorher: material.verkleinernVorher,
@@ -574,7 +575,7 @@ export function materialEintrag(m: Awaited<ReturnType<typeof meinMaterial>>[numb
     mitschrift: m.mitschrift,
     mitschriftDatum: m.mitschriftDatum,
     // große PDFs: Stand der Aufbereitung für die KI
-    pdf: m.typ === "application/pdf" && (brauchtAuszug(m.groesse, m.seiten) || m.auszugStatus) ? { ...auszugStand(m), seiten: m.seiten } : null,
+    pdf: m.typ === "application/pdf" && (brauchtAuszug(m.groesse, m.seiten) || m.auszugStatus) ? { ...auszugStand(m), seiten: m.seiten, fertigBis: m.auszugBis } : null,
     // Videos und Fotos: verkleinert? (lib/verkleinern.ts)
     verkleinern: m.verkleinernStatus ? { status: m.verkleinernStatus, vorher: m.verkleinernVorher, fehler: m.verkleinernFehler } : null,
     erstelltAm: m.erstelltAm.toISOString(),

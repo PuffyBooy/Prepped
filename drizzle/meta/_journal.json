@@ -288,6 +288,13 @@
       "when": 1795538090425,
       "tag": "0040_mediathek",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795968508628,
+      "tag": "0041_auszug_bis",
+      "breakpoints": true
     }
   ]
 }

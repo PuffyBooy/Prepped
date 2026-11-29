@@ -14,6 +14,7 @@ type Werte = {
   verkleinernVideo: string;
   verkleinernBilder: boolean;
   verkleinernPdf: boolean;
+  maxSeiten: number;
 };
 type Wahl = { id: string; name: string };
 
@@ -26,7 +27,7 @@ export default function MaterialKonfigFormular({
   elevenKey,
 }: {
   werte: Werte;
-  grenzen: { min: number; max: number; dateiMin: number; dateiMax: number };
+  grenzen: { min: number; max: number; dateiMin: number; dateiMax: number; seitenMin: number; seitenMax: number };
   sprachen: Wahl[];
   modelle: Wahl[];
   elevenKey: boolean;
@@ -49,6 +50,13 @@ export default function MaterialKonfigFormular({
           <span className="hilfe">
             PDF, Fotos, Word … Erlaubt {grenzen.dateiMin}–{grenzen.dateiMax} MB, Standard 30 MB. PDFs über 20 MB oder 100 Seiten bereitet die KI einmal
             in Teilen auf, damit beim Seitenbau nichts wegfällt.
+          </span>
+        </div>
+        <div className="feld">
+          <label htmlFor="m-max-seiten">Größtes PDF für die KI (Seiten)</label>
+          <input className="eingabe" id="m-max-seiten" name="maxSeiten" type="number" min={grenzen.seitenMin} max={grenzen.seitenMax} step={10} defaultValue={werte.maxSeiten} required />
+          <span className="hilfe">
+            Längere PDFs werden gespeichert, aber nicht an die KI geschickt (Kosten, Dauer). Erlaubt {grenzen.seitenMin}–{grenzen.seitenMax}, Standard 600.
           </span>
         </div>
       </div>
