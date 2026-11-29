@@ -406,7 +406,7 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 
 - **Themen anlegen** (auch neue Fächer), optional gleich einem Kurs zuweisen. Schüler sehen ein Thema erst, wenn es einem
   ihrer Kurse zugewiesen und die Seite freigegeben ist.
-- **Material hochladen:** PDF, Fotos, Word, PowerPoint, GoodNotes, Text (Standard bis 30 MB, einstellbar 10–200 MB),
+- **Material hochladen:** PDF, Fotos, Word, PowerPoint, GoodNotes, Text (Grenze pro Rolle: Schüler Standard 50 MB, Lehrkräfte 200 MB, einstellbar 5–500 MB; der Admin immer bis 500 MB),
   Videos (Standard bis 500 MB, einstellbar 50–2000 MB) – beides unter *Admin → Einstellungen → Material & Videos* und YouTube/Vimeo-Links. Uploads werden
   direkt auf die Platte gestreamt (nicht im Speicher gepuffert); Node.js lässt einer Anfrage dafür bis zu 3 Stunden Zeit
   (`instrumentation-node.ts`, statt der üblichen 5 Minuten). Zu große Dateien bekommen eine klare Meldung mit der Grenze. Mit Häkchen fürs Urheberrecht (§ 42g UrhG). Schüler bekommen eine Datei nur, wenn sie auf einer
@@ -446,10 +446,13 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
   - Die Auslieferung (`/api/material/[id]`) liest aus einer geöffneten Datei und schickt ein ETag; mit `If-Range` gibt es
     nach dem Ersetzen die ganze neue Datei statt eines Stücks der alten.
 - **Große PDFs** (über 20 MB oder 100 Seiten – zu viel für eine KI-Anfrage): Sie werden beim Hochladen einmal mit
-  pdf-lib in Teile zerlegt (höchstens 25 Seiten bzw. 15 MB), die KI schreibt jeden Teil ab (Text, Formeln in LaTeX,
-  Abbildungen beschrieben). Beim Seitenbau bekommt sie diesen Auszug statt der Datei, so fällt nichts weg. Stand in der
-  Materialliste („📚 Für die KI aufbereitet“), sonst „Für die KI aufbereiten“ bzw. „Nochmal versuchen“. Kosten als
-  `pdf_auszug` im KI-Budget. Code: `lib/pdf-auszug.ts`.
+  qpdf in Teile zerlegt (höchstens 25 Seiten bzw. 15 MB; eigener Prozess, das PDF kommt nie ganz in den Speicher von
+  Node), die KI schreibt jeden Teil ab (Text, Formeln in LaTeX, Abbildungen beschrieben). Beim Seitenbau bekommt sie
+  diesen Auszug statt der Datei, so fällt nichts weg. Stand in der Materialliste („Seiten 1–25 fertig, weitere folgen“,
+  dann „📚 Für die KI aufbereitet“), sonst „Für die KI aufbereiten“ bzw. „Nochmal versuchen“; nach einem Abbruch geht es
+  bei der letzten fertigen Seite weiter. PDFs mit mehr als 600 Seiten (Admin → Material & Videos) werden gespeichert,
+  aber nicht an die KI geschickt. Verkleinert (Ghostscript) wird ein PDF erst, wenn das Aufbereiten fertig ist. Kosten als
+  `pdf_auszug` im KI-Budget. Code: `lib/pdf-auszug.ts`, `lib/qpdf.ts`. Lasttest: `scripts/lasttest-upload.sh`.
 - **Viele Dateien auf einmal:** Beim Seitenbau sind bis zu 100 Materialien wählbar (Admin: *Stoff hochladen* ebenso).
   PDFs und Fotos teilen sich ein Budget von 24 MB pro KI-Anfrage (höchstens 90 Bilder). Was nicht mehr hineinpasst, schreibt
   die KI vorher ab (Fotos einzeln, PDFs in Teilen) und speichert die Abschrift – beim nächsten Seitenbau geht es schneller.
@@ -1050,6 +1053,21 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
     Speicher der Rechenbibliothek sonst zersplittert und bis über 1 GB wächst) und beendet sich nach 10 Minuten ohne Arbeit.
     Empfohlen ab 2 GB Arbeitsspeicher am Server; 660 Abschnitte dauern ~30 Sekunden.
   - Bei `npm ci` keine Grafikkarten-Treiber laden: `npm_config_onnxruntime_node_install_cuda=skip` (Dockerfile und CI setzen das).
+- **Seite und Worker getrennt** (`docker-compose.yml`, `lib/job-einstellungen.ts`): Dasselbe Image läuft zweimal.
+  - `app` (`PREPPED_ROLLE=web`) zeigt nur die Seite. Hintergrund-Jobs (PDFs aufbereiten, Videos verkleinern, Transkripte,
+    KI-Seitenbau, Podcasts) werden dort nur eingereiht; `pg_notify('prepped_jobs')` weckt den Worker sofort.
+  - `worker` (`PREPPED_ROLLE=worker`, kein Port, nicht an der Weiche) lauscht darauf (`LISTEN`, zur Sicherheit zusätzlich alle
+    15 s), arbeitet die Jobs ab und führt den Zeitplan aus (Mails, Erinnerungen, Aufräumen, Alarme) – der läuft so genau an
+    einer Stelle. Alle 30 s schreibt er ein Lebenszeichen; Admin → Hintergrund zeigt es, ist er über 5 Minuten still,
+    steht oben im Admin ein Hinweis und es kommt ein Alarm („Worker meldet sich nicht“).
+  - Grenzen für einen Server mit 1 CPU: Worker höchstens eine halbe CPU (`WORKER_CPUS`, Standard 0.5) und bei Gedränge ein
+    Viertel der Rechenzeit der Seite (`cpu_shares` 256 gegen 1024), je 1,5 GB Arbeitsspeicher (`WORKER_MEM`, `APP_MEM`).
+    Kindprozesse (Ghostscript, ffmpeg) laufen zusätzlich mit `nice`. Wie viele Jobs gleichzeitig laufen (Standard 1, höchstens 4)
+    und wie lange ein Job dauern darf (20 min, Transkript und Video verkleinern 4 h): Admin → Einstellungen → Hintergrund.
+    Nach dem Zeitlimit wird der Job abgebrochen und als Fehler markiert, ohne Wiederholung.
+  - Logs des Workers: `docker compose logs --tail 100 worker` (laufend mitlesen: `-f`). Neu starten: `docker compose up -d worker`.
+  - `scripts/deploy.sh` erneuert den Worker nach der Seite; ein gerade laufender Job startet danach von vorne.
+    Ohne `PREPPED_ROLLE` (lokal, Tests, Testsystem) läuft wie früher alles in einem Prozess.
 - **Caddy:** holt automatisch HTTPS-Zertifikate von Let's Encrypt und erneuert sie.
 
 ---
@@ -1139,8 +1157,10 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
     `lib/abgaben.ts`, `ERLAUBT` in `lib/mitschriften.ts`). Kein HTML, SVG, JavaScript oder Programm.
   - Zusätzlich wird der **Inhalt** geprüft (`lib/dateipruefung.ts`): Die ersten Bytes müssen zur Endung passen
     („Magic Bytes“). Eine umbenannte HTML-Seite oder `.exe` wird mit 415 abgelehnt und sofort gelöscht.
-  - Größe: Content-Length vorab und die tatsächlich empfangenen Bytes (Material 30 MB, Videos 200 MB, Abgaben und
-    Mitschriften siehe `DATEI_MAX_MB`/`MAX_GROESSE_MB`), dazu Tageslimits.
+  - Größe: Content-Length vorab und die tatsächlich empfangenen Bytes (Grenze pro Rolle, `maxDateiMb(rolle)` in
+    `lib/material-einstellungen.ts`, für Material, Mitschriften und Abgaben; Videos eigene Grenze), dazu Tageslimits.
+    Alle Uploads kommen als roher Inhalt und werden gestreamt (`lib/hochladen.ts`), ab 16 MB in Teilen mit Fortsetzen
+    (`lib/teil-upload.ts`) – keine Datei liegt je ganz im Arbeitsspeicher.
   - Speicherort: `uploads/` (Docker-Volume `/app/uploads`), außerhalb von `public/` und nie direkt von Caddy
     ausgeliefert. Dateiname ist eine zufällige UUID plus geprüfte Endung, Rechte 600; der Original-Name steht nur
     in der Datenbank. Kein Teil der App führt diese Dateien aus.

@@ -41,19 +41,19 @@ async function grossesPdf(mb) {
     console.log('1 Datei-Grenze im Admin');
     const a = await login(b, 'admin', 'testtest1234');
     await a.goto(B + '/admin/material');
-    pruef((await a.locator('#m-datei-mb').inputValue()) === '30', 'Standard: Dateien bis 30 MB');
-    await a.fill('#m-datei-mb', '10');
+    pruef((await a.locator('#m-mb-lehrkraft').inputValue()) === '200' && (await a.locator('#m-mb-schueler').inputValue()) === '50', 'Standard: Dateien bis 200 MB (Lehrkräfte) / 50 MB (Schüler)');
+    await a.fill('#m-mb-lehrkraft', '10');
     await a.getByRole('button', { name: 'Speichern' }).click();
     await a.waitForTimeout(6000);
-    pruef(JSON.parse(sql(`select wert from einstellung where schluessel='material_konfig'`)).dateiMaxMb === 10, 'Grenze 10 MB gespeichert');
+    pruef(JSON.parse(sql(`select wert from einstellung where schluessel='material_konfig'`)).mbLehrkraft === 10, 'Grenze 10 MB gespeichert');
     const l = await login(b, 'lehrerin', 'lehrerin1234');
     const r1 = await hoch(l, 'zu-gross.pdf', await grossesPdf(12));
     const j1 = await r1.json();
     pruef(r1.status() === 413 && j1.text.includes('höchstens 10 MB') && j1.text.includes('Material & Videos'), `12-MB-PDF abgelehnt (${j1.text})`);
-    await a.fill('#m-datei-mb', '60');
+    await a.fill('#m-mb-lehrkraft', '60');
     await a.getByRole('button', { name: 'Speichern' }).click();
     await a.waitForTimeout(6000);
-    pruef(JSON.parse(sql(`select wert from einstellung where schluessel='material_konfig'`)).dateiMaxMb === 60, `Grenze 60 MB gespeichert (${await a.locator('form .meldung').innerText().catch(() => '')})`);
+    pruef(JSON.parse(sql(`select wert from einstellung where schluessel='material_konfig'`)).mbLehrkraft === 60, `Grenze 60 MB gespeichert (${await a.locator('form .meldung').innerText().catch(() => '')})`);
     pruef((await a.locator('#nginx').innerText()).includes('Kein nginx davor'), 'Admin: Hinweis zu nginx bleibt');
 
     console.log('2 PDF mit 130 Seiten → in Teilen aufbereitet');

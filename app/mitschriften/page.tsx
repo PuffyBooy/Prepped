@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { fachNamen } from "@/lib/inhalte";
 import { kurseDerLehrkraft, kurseDesSchuelers } from "@/lib/kurse";
-import { ERLAUBT, ERLAUBT_TEXT, groesseText, MAX_GROESSE_MB, mitschriftenLesen } from "@/lib/mitschriften";
+import { ERLAUBT, ERLAUBT_TEXT, groesseText, mitschriftenLesen } from "@/lib/mitschriften";
+import { maxDateiMb } from "@/lib/material-einstellungen";
 import { nutzerPflicht } from "@/lib/session";
 import { wunschZiele } from "@/lib/wuensche";
 import { datumKurz } from "@/lib/zeit";
@@ -37,7 +38,7 @@ export default async function MitschriftenSeite() {
       </header>
 
       <section className="panel">
-        <Hochladen ziele={ziele} kurse={kurse.map((k) => ({ id: k.id, name: k.anzeige }))} accept={accept} maxMb={MAX_GROESSE_MB} erlaubtText={ERLAUBT_TEXT} />
+        <Hochladen ziele={ziele} kurse={kurse.map((k) => ({ id: k.id, name: k.anzeige }))} accept={accept} maxMb={await maxDateiMb(ich.rolle)} erlaubtText={ERLAUBT_TEXT} />
       </section>
 
       <section className="stapel">

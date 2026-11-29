@@ -3,17 +3,17 @@
  * Die Datei kommt als roher Inhalt (kein Formular), damit auch große Videos direkt auf die Platte gestreamt werden.
  * Diese Adresse ist in proxy.ts ausgenommen (sonst würde der Proxy den ganzen Upload im Speicher puffern).
  */
-import { materialHochladen, UploadFehler } from "@/lib/material";
+import { fehlerAntwort, vorpruefen } from "@/lib/hochladen";
+import { materialHochladen } from "@/lib/material";
 import { nachDemHochladen } from "@/lib/material-nachher";
-import { nutzerLesen } from "@/lib/session";
 import { darfThemaBearbeiten } from "@/lib/stoff";
 
 const antwort = (status: number, ok: boolean, text: string, id?: number) => Response.json({ ok, text, id }, { status });
 
 export async function PUT(anfrage: Request) {
-  const ich = await nutzerLesen();
-  if (!ich) return antwort(401, false, "Bitte melde dich an.");
-  if (ich.demo) return antwort(403, false, "In der Demo geht das nicht – an eurer Schule schon.");
+  // Anmeldung, Demo, „Als Nutzer ansehen“, Bremse – was sonst proxy.ts macht (lib/hochladen.ts)
+  const { ich, fehler } = await vorpruefen(anfrage);
+  if (!ich) return fehler;
   if (ich.rolle !== "lehrkraft" && ich.rolle !== "admin") return antwort(403, false, "Nur für Lehrkräfte.");
   const p = new URL(anfrage.url).searchParams;
   const name = p.get("name") ?? "";
@@ -38,8 +38,6 @@ export async function PUT(anfrage: Request) {
     });
     return antwort(200, true, await nachDemHochladen(id, name, themaId, ich), id);
   } catch (e) {
-    if (e instanceof UploadFehler) return antwort(e.status, false, e.message);
-    console.error("[material]", e);
-    return antwort(500, false, "Speichern hat nicht geklappt.");
+    return fehlerAntwort(e, "material");
   }
 }

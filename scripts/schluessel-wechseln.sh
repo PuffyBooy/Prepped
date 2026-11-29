@@ -45,13 +45,13 @@ if ! bash scripts/backup.sh >>backups/backup.log 2>&1; then
 fi
 
 echo "==> 2/4 App anhalten"
-docker compose stop app >/dev/null 2>&1
+docker compose stop app worker >/dev/null 2>&1
 docker rm -f prepped-app-neu >/dev/null 2>&1 || true
 
 echo "==> 3/4 Umschlüsseln"
 # Schlüssel über stdin, nicht als Argument oder Umgebungsvariable (sonst stünden sie in Prozesslisten)
 if ! ERGEBNIS="$(printf '%s\n%s\n' "$ALT" "$NEU" | docker compose run --rm -T --no-deps app npx tsx scripts/schluessel-wechseln.ts 2>&1)"; then
-  docker compose up -d --no-deps app >/dev/null 2>&1
+  docker compose up -d --no-deps app worker >/dev/null 2>&1
   merken 0 "Umschlüsseln fehlgeschlagen – alles beim Alten, die App läuft mit dem bisherigen Schlüssel. $(printf '%s' "$ERGEBNIS" | grep -E 'FEHLER|Error' | head -2 | tr '\n' ' ')"
   exit 1
 fi
@@ -64,7 +64,7 @@ ALT_DATEI="backups/.schluessel-alt-$(date '+%Y-%m-%d_%H%M%S')"
 cp -p .env .env.schluessel-neu
 sed -i "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=${NEU}|" .env.schluessel-neu
 mv .env.schluessel-neu .env
-docker compose up -d --no-deps app >/dev/null 2>&1
+docker compose up -d --no-deps app worker >/dev/null 2>&1
 for _ in $(seq 1 60); do
   docker compose exec -T app node -e "fetch('http://127.0.0.1:3000/api/gesund').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" >/dev/null 2>&1 && break
   sleep 2

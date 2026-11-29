@@ -1,39 +1,48 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { verkleinern } from "@/lib/browser/bild";
+import { hochladen as senden } from "@/lib/browser/hochladen";
 import { abgabeDateiEntfernen } from "./aktionen";
 
 type Datei = { id: number; dateiname: string; groesse: number };
 
-/** Fotos/PDFs der Ausarbeitung zu einem Aufgabenblatt hochladen (nur wenn die Lehrkraft es eingeschaltet hat). */
-export default function DateiAbgabe({ blattId, start, gesperrt }: { blattId: number; start: Datei[]; gesperrt: boolean }) {
+/**
+ * Fotos/PDFs der Ausarbeitung zu einem Aufgabenblatt hochladen (nur wenn die Lehrkraft es eingeschaltet hat).
+ * Roh und gestreamt (lib/browser/hochladen.ts), große PDFs in Teilen, mit Fortschritt in Prozent.
+ */
+export default function DateiAbgabe({ blattId, start, gesperrt, maxMb }: { blattId: number; start: Datei[]; gesperrt: boolean; maxMb: number }) {
   const [dateien, setDateien] = useState(start);
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
-  const [laeuft, setLaeuft] = useState(false);
+  const [laeuft, setLaeuft] = useState<number | null>(null);
   const [, starten] = useTransition();
   const eingabe = useRef<HTMLInputElement>(null);
 
   async function hochladen(liste: FileList | null) {
     if (!liste?.length) return;
-    setLaeuft(true);
+    setLaeuft(0);
     setMeldung(null);
     for (const roh of Array.from(liste)) {
       const datei = await verkleinern(roh);
-      const daten = new FormData();
-      daten.append("datei", datei);
-      const r = await fetch(`/api/abgaben/${blattId}/datei`, { method: "POST", body: daten }).then((x) => x.json()).catch(() => ({ ok: false, text: "Keine Verbindung." }));
+      if (datei.size > maxMb * 1024 * 1024) {
+        setMeldung({ ok: false, text: `„${datei.name}“ ist zu groß (höchstens ${maxMb} MB).` });
+        break;
+      }
+      setLaeuft(0);
+      const p = new URLSearchParams({ name: datei.name });
+      const r = await senden(datei, { einzeln: `/api/hochladen/abgabe/${blattId}?${p}`, teile: `/api/hochladen/teile?zweck=abgabe&blatt=${blattId}&${p}`, maxMb }, setLaeuft);
       setMeldung({ ok: r.ok, text: r.text });
-      if (r.ok && r.id) setDateien((d) => [...d, { id: r.id, dateiname: datei.name, groesse: datei.size }]);
+      const id = r.id;
+      if (r.ok && id) setDateien((d) => [...d, { id, dateiname: datei.name, groesse: datei.size }]);
       if (!r.ok) break;
     }
-    setLaeuft(false);
+    setLaeuft(null);
     if (eingabe.current) eingabe.current.value = "";
   }
 
   return (
     <section className="panel">
       <h2>Ausarbeitung hochladen</h2>
-      <p className="leise klein">Fotos von deinem Heft oder ein PDF. Nur du und deine Lehrkraft sehen sie.</p>
+      <p className="leise klein">Fotos von deinem Heft oder ein PDF (höchstens {maxMb} MB pro Datei). Nur du und deine Lehrkraft sehen sie.</p>
       {dateien.length > 0 && (
         <ul className="stapel" style={{ gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
           {dateien.map((d) => (
@@ -64,8 +73,8 @@ export default function DateiAbgabe({ blattId, start, gesperrt }: { blattId: num
       {!gesperrt && (
         <div className="reihe">
           <input ref={eingabe} type="file" accept="image/*,.heic,application/pdf" multiple hidden onChange={(e) => hochladen(e.target.files)} />
-          <button type="button" className="knopf" disabled={laeuft} onClick={() => eingabe.current?.click()}>
-            {laeuft ? "Lädt hoch …" : "📷 Foto oder PDF hochladen"}
+          <button type="button" className="knopf" disabled={laeuft !== null} onClick={() => eingabe.current?.click()}>
+            {laeuft !== null ? `Lädt hoch … ${laeuft} %` : "📷 Foto oder PDF hochladen"}
           </button>
         </div>
       )}

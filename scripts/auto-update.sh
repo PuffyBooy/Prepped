@@ -2,9 +2,9 @@
 # =====================================================================
 # auto-update.sh – schaut auf GitHub nach neuem Code und spielt ihn ein.
 #
-# Läuft automatisch alle 2 Minuten (eingerichtet mit
+# Läuft automatisch alle 2 Minuten für den Zweig, der am Server ausgecheckt ist (eingerichtet mit
 #   sudo bash scripts/auto-update-einrichten.sh
-# ). Gibt es auf dem Zweig "main" einen neuen Stand, startet es
+# ). Gibt es auf diesem Zweig einen neuen Stand, startet es
 # scripts/deploy.sh (holen, sichern, bauen, Datenbank migrieren, austauschen ohne Lücke).
 #
 # - Admin → Einstellungen → Updates: „automatisch“ (Standard) oder „nur auf Knopfdruck“.
@@ -29,7 +29,10 @@ main() {
 PROJEKT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJEKT"
 
-ZWEIG="${AUTO_UPDATE_ZWEIG:-main}"
+# Welcher Zweig? Der, der am Server ausgecheckt ist (Sacré Coeur: sacre-coeur, neues Prepped: main).
+# Mit AUTO_UPDATE_ZWEIG fest vorgeben; ohne ausgecheckten Zweig (losgelöster Stand) gilt main.
+ZWEIG="${AUTO_UPDATE_ZWEIG:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null)}"
+[[ -z "$ZWEIG" || "$ZWEIG" == HEAD ]] && ZWEIG=main
 FEHLER_DATEI="$PROJEKT/.auto-update-fehlgeschlagen"
 mkdir -p backups
 

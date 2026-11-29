@@ -2,13 +2,16 @@
  * Takt für regelmäßige Arbeiten (Mails, Erinnerungen, Aufräumen). Wird alle 5 Minuten vom Server selbst
  * aufgerufen (instrumentation.ts), mit einem geheimen Schlüssel, der aus BETTER_AUTH_SECRET abgeleitet ist.
  * Mit ?nur=jobs (alle 15 Sekunden) nur die Warteschlange abarbeiten (lib/jobs.ts).
+ * Rollen (lib/job-einstellungen.ts): Im Worker läuft alles hier; auf der Seite (PREPPED_ROLLE=web) nur die Messwerte
+ * und alle 5 Minuten der Blick, ob der Worker sich noch meldet – Jobs und Zeitplan laufen dort nicht.
  * In proxy.ts ausgenommen, weil es dabei kein Login-Cookie gibt.
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { jobsAbarbeiten } from "@/lib/jobs";
 import { sammlungSpeichern, systemMessen, type Sammlung } from "@/lib/messung";
-import { alarmeAuswerten } from "@/lib/alarme";
+import { alarmeAuswerten, workerWachen } from "@/lib/alarme";
+import { lebenszeichenSchreiben, prozessRolle } from "@/lib/job-einstellungen";
 import { alsSystem } from "@/lib/db/rls";
 import { taktMerken } from "@/lib/system";
 
@@ -41,6 +44,13 @@ let alarmZuletzt = 0;
 
 export async function GET(anfrage: Request) {
   if (!erlaubt(anfrage)) return new Response("Nicht erlaubt", { status: 403 });
+  const rolle = prozessRolle();
+  if (rolle === "web") {
+    // Seite: keine Jobs, kein Zeitplan – nur alle 5 Minuten nachsehen, ob der Worker noch lebt
+    if (new URL(anfrage.url).searchParams.get("nur") !== "jobs") await alsSystem(() => workerWachen()).catch((e) => console.warn("[worker] Prüfung fehlgeschlagen:", e));
+    return new Response("ok");
+  }
+  if (rolle === "worker") await lebenszeichenSchreiben().catch((e) => console.warn("[worker] Lebenszeichen fehlgeschlagen:", e));
   // fällige Jobs (Wiederholungen, nach einem Neustart) starten
   await jobsAbarbeiten().catch((e) => console.warn("[jobs] fehlgeschlagen:", e));
   if (new URL(anfrage.url).searchParams.get("nur") === "jobs") return new Response("ok");
