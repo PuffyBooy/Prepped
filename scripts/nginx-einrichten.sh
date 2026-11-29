@@ -48,9 +48,11 @@ if [[ ! "$APP_PORT" =~ ^[0-9]+$ ]]; then
 fi
 NAME=sacrelernen
 if [[ ${1:-} == --test ]]; then
-  # Testsystem: eigene Subdomain, Port APP_PORT + 10 (scripts/testsystem.sh)
-  DOMAIN="test.$DOMAIN"
-  APP_PORT=$((APP_PORT + 10))
+  # Testsystem: eigene Subdomain, Port APP_PORT + 10 (scripts/testsystem.sh; TEST_DOMAIN / TEST_PORT in der .env ändern das)
+  T_DOMAIN="$(grep -E '^TEST_DOMAIN=' .env | cut -d= -f2- | tr -d '[:space:]' || true)"
+  T_PORT="$(grep -E '^TEST_PORT=' .env | cut -d= -f2- | tr -d '[:space:]' || true)"
+  DOMAIN="${T_DOMAIN:-test.$DOMAIN}"
+  if [[ $T_PORT =~ ^[0-9]+$ ]]; then APP_PORT=$T_PORT; else APP_PORT=$((APP_PORT + 10)); fi
   NAME=sacrelernen-test
   echo "Testsystem: $DOMAIN → 127.0.0.1:$APP_PORT (im DNS braucht test.… einen Eintrag auf diesen Server)"
 fi

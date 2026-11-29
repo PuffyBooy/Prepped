@@ -13,6 +13,7 @@ set -euo pipefail
 
 PROJEKT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJEKT"
+. scripts/installation.sh
 
 if [[ $# -ne 1 || ! -f "$1" ]]; then
   echo "Benutzung: bash scripts/restore.sh backups/<datei>.dump"
@@ -54,7 +55,7 @@ docker compose start app
 docker compose up -d --no-deps worker
 
 # Passende Mitschriften dazu (gleicher Zeitstempel), falls vorhanden
-UPLOADS="$(dirname "$BACKUP")/$(basename "$BACKUP" .dump | sed 's/^sacrelernen-/mitschriften-/').tar.gz"
+UPLOADS="$(dateien_zu "$BACKUP")"
 if [[ -f "$UPLOADS" ]]; then
   echo "==> Mitschriften einspielen: $UPLOADS"
   docker compose exec -T app sh -c 'find /app/uploads -mindepth 1 -delete && tar -C /app/uploads -xzf -' < "$UPLOADS"

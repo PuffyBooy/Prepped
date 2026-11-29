@@ -11,6 +11,8 @@
 #   caddy = OPTIONAL: eigener Webserver mit automatischem HTTPS auf Port 80/443.
 #           Nur für einen Server OHNE anderen Webserver. Eingeschaltet wird er
 #           mit  COMPOSE_PROFILES=caddy  in der .env.
+#           Zwei Installationen auf einem Server: dann bleibt er aus, und der gemeinsame Eingang (eingang/,
+#           siehe docs/server-zwei-installationen.md) nimmt 80/443 an und verteilt auf die APP_PORTs.
 #
 # Läuft auf dem Server schon nginx (z. B. für andere Seiten), bleibt Caddy aus
 # und nginx leitet die Domain an 127.0.0.1:APP_PORT weiter (scripts/nginx-einrichten.sh).
@@ -51,8 +53,10 @@ services:
 
   app:
     build: .
+    # Image pro Installation: <COMPOSE_PROJECT_NAME>-app (~/SacreLernen ohne Angabe: sacrelernen-app wie bisher).
+    # Die Skripte geben es als APP_BILD mit (scripts/installation.sh), damit auch das Testsystem dasselbe nimmt.
     # APP_TAG nur fürs Testsystem (scripts/testsystem.sh), sonst „latest“
-    image: sacrelernen-app:${APP_TAG:-latest}
+    image: ${APP_BILD:-${COMPOSE_PROJECT_NAME:-sacrelernen}-app}:${APP_TAG:-latest}
     restart: unless-stopped
     depends_on:
       db:
@@ -70,6 +74,9 @@ services:
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
       TUTOR_MAX_TOKENS: ${TUTOR_MAX_TOKENS:-1500}
       TUTOR_EFFORT: ${TUTOR_EFFORT:-low}
+      # Basis-Domain (z. B. prepped.at) für den gemeinsamen Eingang: welche Adressen ein Zertifikat bekommen
+      # (app/api/intern/tls-erlaubt). Leer: aus DOMAIN abgeleitet.
+      BASIS_DOMAIN: ${BASIS_DOMAIN:-}
       UPLOAD_ORDNER: /app/uploads
       # E-Mail (optional, siehe docs/email.md)
       SMTP_HOST: ${SMTP_HOST:-}
@@ -95,7 +102,7 @@ services:
 
   worker:
     # dasselbe Image wie app, ohne Port und nicht an der Weiche; startet beim Testsystem nicht mit
-    image: sacrelernen-app:${APP_TAG:-latest}
+    image: ${APP_BILD:-${COMPOSE_PROJECT_NAME:-sacrelernen}-app}:${APP_TAG:-latest}
     # nie aus dem Internet holen: das Image baut deploy.sh lokal (docker compose build app)
     pull_policy: never
     restart: unless-stopped
