@@ -356,7 +356,9 @@ export default async function DatenschutzSeite() {
           Aufgabenblätter, Kurs, Frist, welche Beispiele du abgehakt hast, Bonus), Einträge aus deinem <b>Fehlerheft</b> (die häufigsten Fehlerarten
           und die neuesten offenen Aufgaben mit deiner Antwort und der richtigen Lösung) und auf Lernseiten deine <b>nächsten Prüfungstermine</b>. Was
           er nachgeschaut hat, siehst du im Chat als Zeile „✓ Hat … nachgeschaut“ mit einer Karte; die Karten werden mit dem Gespräch gespeichert.
-          Abhaken kann der Tutor nicht selbst: Er kann es nur vorschlagen, abgehakt wird erst, wenn du auf „Ja, abhaken“ tippst.
+          Abhaken kann der Tutor nicht selbst: Er kann es nur vorschlagen, abgehakt wird erst, wenn du auf „Ja, abhaken“ tippst. Titel der
+          Aufgabenblätter und Kursnamen gehen so mit, wie die Lehrkraft sie geschrieben hat – steht darin ein Name (z. B. „HÜ Mag. Huber“), geht
+          auch dieser mit.
         </p>
         {ki.usa ? (
           <p>

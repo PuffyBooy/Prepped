@@ -32,8 +32,8 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "same-origin" },
           // nur auf der eigenen Seite in einem Rahmen anzeigen (Schutz vor Clickjacking; Lernseiten laufen im eigenen iframe)
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          // Kamera, Standort usw. braucht die Seite nicht. Mikrofon nur für die eigene Seite (Spracheingabe im Tutor) –
-          // eingebettete fremde Inhalte dürfen es nicht anfragen, Lernseiten im Rahmen auch nicht (eigene Regel unten)
+          // Kamera, Standort usw. braucht die Seite nicht. Mikrofon nur für die eigene Herkunft (Spracheingabe im Tutor) –
+          // fremde eingebettete Inhalte dürfen es nicht anfragen.
           { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()" },
           // fremde Fenster bekommen keinen Zugriff auf dieses Fenster (window.opener)
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
@@ -46,7 +46,10 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Alles unter /api (auch Lernseiten und Dateien im Rahmen): kein Mikrofon (überschreibt die Regel oben)
+        // Alles unter /api (auch Lernseiten und Dateien im Rahmen): selbst kein Mikrofon (überschreibt die Regel oben).
+        // Achtung, das ist keine harte Grenze: Lernseiten laufen im iframe mit GLEICHER Herkunft und ohne sandbox – ein Skript
+        // darin kann über window.parent die umgebende Prepped-Seite (microphone=self) benutzen. Der Browser fragt dann trotzdem
+        // um Erlaubnis bzw. nutzt eine schon erteilte. Die Regel hält nur Inhalte ab, die sich nicht an die Elternseite wenden.
         source: "/api/:pfad*",
         headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" }],
       },

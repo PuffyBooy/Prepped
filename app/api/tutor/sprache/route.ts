@@ -28,8 +28,11 @@ export async function POST(anfrage: Request) {
   // Die Aufnahme geht an ElevenLabs: nur mit derselben Einwilligung wie der Tutor (der Hinweis nennt die Spracheingabe)
   if (!(await kiEinwilligungLesen(nutzer.id)).erteilt) return fehler(403, "Bitte stimme zuerst dem Hinweis zum KI-Tutor zu.", { einwilligung: false });
 
-  // Größe schon vor dem Lesen prüfen (Content-Length), danach nochmal am echten Inhalt
-  const laenge = Number(anfrage.headers.get("content-length") ?? 0);
+  // Größe schon vor dem Lesen prüfen: ohne gültige Content-Length (z. B. „chunked“) gar nicht erst lesen,
+  // sonst könnte formData() beliebig viel in den Arbeitsspeicher holen. Danach nochmal am echten Inhalt.
+  const rohLaenge = anfrage.headers.get("content-length");
+  const laenge = rohLaenge && /^\d{1,12}$/.test(rohLaenge.trim()) ? Number(rohLaenge) : NaN;
+  if (!Number.isFinite(laenge) || laenge <= 0) return fehler(411, "Ungültige Anfrage.");
   if (laenge > SPRACHE_MAX_BYTES + 64 * 1024) return fehler(413, "Die Aufnahme ist zu lang. Höchstens 90 Sekunden.");
   if (!(anfrage.headers.get("content-type") ?? "").startsWith("multipart/form-data")) return fehler(400, "Ungültige Anfrage.");
 

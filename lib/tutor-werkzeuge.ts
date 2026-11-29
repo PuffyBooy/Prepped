@@ -36,8 +36,19 @@ import type { AbgabeKarte, AbhakenKarte, FehlerKarte, Karte, SetKarte } from "@/
 
 type Eingabe = Record<string, unknown>;
 export type WerkzeugErgebnis = { text: string; fehler?: boolean; karten: Karte[]; fertig: string };
-/** Wo der Tutor gerade läuft: auf einer Lernseite das Thema (Standard für „mach mir Lernkarten“) */
-export type WerkzeugOrt = { themaId: string | null };
+/**
+ * Wo der Tutor gerade läuft: auf einer Lernseite das Thema (Standard für „mach mir Lernkarten“).
+ * zaehler: Aufrufe in dieser Antwort (für die Obergrenzen unten), gilt für alle Runden einer Frage.
+ */
+export type WerkzeugOrt = { themaId: string | null; zaehler?: WerkzeugZaehler };
+export type WerkzeugZaehler = { aufrufe: number; erstellen: number; abhaken: number };
+export const neuerZaehler = (): WerkzeugZaehler => ({ aufrufe: 0, erstellen: 0, abhaken: 0 });
+
+/** Obergrenzen pro Frage: damit eine Antwort nicht unbegrenzt Karten bekommt (gespeichert werden höchstens 60 Teile) */
+export const MAX_AUFRUFE = 16;
+const MAX_ERSTELLEN = 2;
+const MAX_ABHAKEN = 8;
+const ERSTELLEN = new Set(["uebungsset_erstellen", "lernkarten_erstellen", "zusammenfassung_erstellen", "gezielt_ueben_erstellen"]);
 
 /** Was im Chat steht, solange das Werkzeug läuft, und danach („✓ …“) */
 export const WERKZEUG_TEXT: Record<string, { laeuft: string; fertig: string }> = {
@@ -487,6 +498,15 @@ function zeichnen(e: Eingabe): WerkzeugErgebnis {
 /** Ein Werkzeug ausführen. Fehler gehen als Text an die KI zurück, nie an die Person. */
 export async function werkzeugAusfuehren(ich: AktuellerNutzer, name: string, eingabe: unknown, ort: WerkzeugOrt = { themaId: null }): Promise<WerkzeugErgebnis> {
   const e: Eingabe = eingabe && typeof eingabe === "object" ? (eingabe as Eingabe) : {};
+  const z = ort.zaehler;
+  if (z) {
+    const genug = (text: string): WerkzeugErgebnis => ({ text, fehler: true, karten: [], fertig: "Hat es bei dieser Frage gelassen" });
+    if (++z.aufrufe > MAX_AUFRUFE) return genug("Zu viele Werkzeug-Aufrufe in dieser Antwort. Antworte jetzt mit dem, was du schon weißt (ohne weitere Werkzeuge).");
+    if (ERSTELLEN.has(name) && ++z.erstellen > MAX_ERSTELLEN)
+      return genug(`Pro Frage kann höchstens ${MAX_ERSTELLEN}-mal etwas erstellt werden. Sag der Person, sie soll weitere Wünsche in einer neuen Nachricht schicken.`);
+    if (name === "beispiel_abhaken_vorschlagen" && ++z.abhaken > MAX_ABHAKEN)
+      return genug(`Pro Antwort höchstens ${MAX_ABHAKEN} „abhaken?“-Karten. Sag der Person, sie soll die restlichen Beispiele in einer neuen Nachricht nennen.`);
+  }
   try {
     if (name === "zeichnen") return zeichnen(e);
     if (name === "uebungsset_erstellen" || name === "lernkarten_erstellen" || name === "zusammenfassung_erstellen") return await setErstellen(ich, name, e, ort);

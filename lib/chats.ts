@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq, inArray, like, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { tutorChat, tutorNachricht } from "@/lib/db/schema";
-import { teileLesen, type Karte, type Teil } from "@/lib/tutor-teile";
+import { teileKuerzen, teileLesen, type Karte, type Teil } from "@/lib/tutor-teile";
 
 /**
  * Gespeicherte Tutor-Gespräche. Jede Funktion bekommt die userId und liest/ändert
@@ -40,7 +40,7 @@ export async function nachrichtenSpeichern(chatId: number, nachrichten: ChatNach
   if (!echte.length) return;
   await db
     .insert(tutorNachricht)
-    .values(echte.map((n) => ({ chatId, rolle: n.rolle, text: n.text.slice(0, 20_000), mitFoto: n.mitFoto, teile: n.teile?.some((t) => t.typ !== "text") ? n.teile : null })));
+    .values(echte.map((n) => ({ chatId, rolle: n.rolle, text: n.text.slice(0, 20_000), mitFoto: n.mitFoto, teile: n.teile?.some((t) => t.typ !== "text") ? teileKuerzen(n.teile) : null })));
   await db.update(tutorChat).set({ aktualisiertAm: new Date() }).where(eq(tutorChat.id, chatId));
 }
 
@@ -110,17 +110,25 @@ export async function karteAendern<K extends Karte>(
     .where(and(eq(tutorNachricht.chatId, chatId), sql`${tutorNachricht.teile} is not null`))
     .orderBy(desc(tutorNachricht.id))
     .limit(200);
-  for (const z of zeilen) {
-    const teile = teileLesen(z.teile);
+  const finden = (roh: unknown) => {
+    const teile = teileLesen(roh);
     const i = teile?.findIndex((t) => t.typ === "karte" && "id" in t.karte && t.karte.id === karteId) ?? -1;
-    if (!teile || i < 0) continue;
-    const alt = teile[i];
+    return teile && i >= 0 ? { teile, i } : null;
+  };
+  const z = zeilen.find((x) => finden(x.teile));
+  if (!z) return null;
+  // Lesen, ändern, schreiben in einer Transaktion mit gesperrter Zeile: zwei schnelle Klicks auf „Ja“ (oder zwei Tabs)
+  // finden so nicht beide die Karte noch „offen“ vor. db.transaction setzt Rolle und Person für RLS (lib/db/index.ts).
+  return db.transaction(async (tx) => {
+    const [zeile] = await tx.select({ teile: tutorNachricht.teile }).from(tutorNachricht).where(eq(tutorNachricht.id, z.id)).for("update");
+    const g = zeile ? finden(zeile.teile) : null;
+    if (!g) return null;
+    const alt = g.teile[g.i];
     if (alt.typ !== "karte") return null;
     const neu = await aendern(alt.karte);
     if (!neu) return null;
-    teile[i] = { typ: "karte", karte: neu };
-    await db.update(tutorNachricht).set({ teile }).where(eq(tutorNachricht.id, z.id));
+    g.teile[g.i] = { typ: "karte", karte: neu };
+    await tx.update(tutorNachricht).set({ teile: g.teile }).where(eq(tutorNachricht.id, z.id));
     return neu;
-  }
-  return null;
+  });
 }

@@ -73,7 +73,29 @@ export const teilSchema = z.discriminatedUnion("typ", [
   z.object({ typ: z.literal("karte"), karte: karteSchema }),
 ]);
 export type Teil = z.infer<typeof teilSchema>;
-export const teileSchema = z.array(teilSchema).max(60);
+/** Höchstens so viele Teile pro Antwort werden gespeichert (lib/chats.ts) */
+export const MAX_TEILE = 60;
+export const teileSchema = z.array(teilSchema).max(MAX_TEILE);
+
+/**
+ * Vor dem Speichern: Teile so zurechtstutzen, dass teileLesen sie sicher wieder lesen kann (sonst gingen alle Karten verloren).
+ * Ungültige Teile fallen weg, zu langer Text wird gekürzt; sind es zu viele, fallen zuerst die ✓-Zeilen weg, dann der Rest am Ende.
+ */
+export function teileKuerzen(teile: Teil[]): Teil[] {
+  let gut = teile
+    .map((t): Teil => (t.typ === "text" ? { typ: "text", text: t.text.slice(0, 40_000) } : t))
+    .filter((t) => teilSchema.safeParse(t).success);
+  if (gut.length > MAX_TEILE) {
+    // ohne ✓-Zeilen: benachbarte Textstücke wieder zusammenfügen
+    gut = gut.reduce<Teil[]>((alle, t) => {
+      if (t.typ === "werkzeug") return alle;
+      const letzt = alle.at(-1);
+      if (t.typ === "text" && letzt?.typ === "text") return [...alle.slice(0, -1), { typ: "text", text: (letzt.text + t.text).slice(0, 40_000) }];
+      return [...alle, t];
+    }, []);
+  }
+  return gut.slice(0, MAX_TEILE);
+}
 
 /** Gespeicherte Teile lesen (unbekanntes/kaputtes → null, dann gilt nur der Text) */
 export function teileLesen(roh: unknown): Teil[] | null {
