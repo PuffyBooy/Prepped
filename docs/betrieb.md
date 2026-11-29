@@ -224,19 +224,22 @@ migrieren, austauschen. Mit dem Bauen ist es meist nach 3 bis 6 Minuten online. 
 **Ohne Ausfall:** Vor der App sitzt die „Weiche“ (kleiner Caddy-Container, `weiche/`), die Port `APP_PORT` annimmt.
 Beim Update startet die neue Version zuerst nebenher; erst wenn sie antwortet (`/api/gesund`), zeigt die Weiche auf
 sie, `app` wird erneuert und die Weiche zeigt wieder auf `app`. Startet die neue Version nicht, läuft die alte weiter.
-Die vorige Version bleibt als Image `sacrelernen-app:vorher` für den Rückweg.
+Die vorige Version bleibt als Image `sacrelernen-app:vorher` (allgemein `<installation>-app:vorher`) für den Rückweg.
 
 **Admin → Einstellungen → Updates:**
 - *Automatisch* (Standard) oder *nur auf Knopfdruck* – dann stehen dort die neuen Änderungen von GitHub und
   „Jetzt aktualisieren“.
 - *Zurück zur vorigen Version* – ein Klick, die Daten bleiben (Migrationen sind immer nur Ergänzungen).
-- *Testsystem* – eine abgeschottete Kopie (`scripts/testsystem.sh`, Projekt `prepped-test`) mit der jetzigen oder
+- *Testsystem* – eine abgeschottete Kopie (`scripts/testsystem.sh`, Projekt `<installation>-test`, z. B. `sacrelernen-test`) mit der jetzigen oder
   der **neuen** Version, mit entschärften Daten (Schülerinnen und Schüler ohne Namen, E-Mail und Passwort; keine
   Chats, Abgaben, Mitschriften; KI und Mail aus). Erreichbar unter `test.DEINE-DOMAIN` (DNS-Eintrag nötig); mit
   nginx einmalig `sudo bash scripts/nginx-einrichten.sh --test`, mit dem mitgelieferten Caddy von selbst. Braucht
   ca. 400 MB zusätzlichen Arbeitsspeicher, solange es läuft; „Löschen“ räumt alles davon weg.
 
-- Was passiert ist: `journalctl -u prepped-update -n 50` (live: `-f` statt `-n 50`)
+- Was passiert ist: `journalctl -u prepped-update@sacrelernen -n 50` (live: `-f` statt `-n 50`). Der Name hinter
+  dem `@` ist der der Installation (`COMPOSE_PROJECT_NAME`, sonst der Ordnername klein geschrieben); ein älterer
+  Dienst `prepped-update` wird beim nächsten `sudo bash scripts/auto-update-einrichten.sh` übernommen.
+- Zwei Installationen auf einem Server (Sacré Coeur und das neue Prepped): [server-zwei-installationen.md](server-zwei-installationen.md)
 - Schlägt ein Update fehl (z. B. Build-Fehler), läuft die alte Version weiter. Derselbe Stand wird nicht ständig neu
   versucht, erst beim nächsten Push wieder (oder mit „Jetzt aktualisieren“). Von Hand: `bash scripts/deploy.sh`,
   zurück: `bash scripts/deploy.sh --vorher`

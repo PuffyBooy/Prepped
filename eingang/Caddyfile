@@ -1,0 +1,63 @@
+# Gemeinsamer Eingang für alle Prepped-Installationen auf diesem Server (siehe docker-compose.yml daneben).
+# {$…} kommt aus ~/eingang/.env; HAUPT_PORT setzt docker-compose.yml aus HAUPT_ZIEL.
+{
+	# Vor jedem neuen Zertifikat fragen: gehört die Adresse zu uns? (app/api/intern/tls-erlaubt im neuen Prepped)
+	on_demand_tls {
+		ask http://127.0.0.1:{$PREPPED_PORT}/api/intern/tls-erlaubt
+	}
+}
+
+# Für jede Seite gleich: Zertifikat on demand, komprimieren, Server-Name weg, interne Schnittstellen nie von außen.
+# Sicherheits-Header (CSP mit Nonce, HSTS …) setzt die App selbst (next.config.ts, proxy.ts) – wie im bisherigen Caddyfile.
+# Größen und Zeiten: keine Grenze hier (die App prüft die Größe selbst), Uploads werden gestreamt, nicht gepuffert.
+(seite) {
+	tls {
+		on_demand
+	}
+	# Komprimieren spart Datenvolumen – aber nicht beim Tutor, sonst kämen die gestreamten Antworten nur stockend an
+	@komprimieren not path /api/tutor
+	encode @komprimieren zstd gzip
+	header -Server
+
+	@intern path /api/intern/*
+	handle @intern {
+		respond "Nicht gefunden" 404
+	}
+	handle {
+		reverse_proxy 127.0.0.1:{args[0]} {
+			# Antworten sofort weiterreichen (Streaming des Tutors)
+			flush_interval -1
+		}
+	}
+	# Installation gerade nicht erreichbar (z. B. Testsystem aus): kurze Meldung statt leerer Seite
+	handle_errors 502 503 504 {
+		respond "Diese Seite ist gerade nicht erreichbar. Bitte in ein paar Minuten nochmal versuchen." 503
+	}
+}
+
+www.{$BASIS_DOMAIN} {
+	tls {
+		on_demand
+	}
+	redir https://{$BASIS_DOMAIN}{uri} permanent
+}
+
+# Sacré Coeur und sein Testsystem
+sacrecoeur.{$BASIS_DOMAIN} {
+	import seite {$SC_PORT}
+}
+
+test-sc.{$BASIS_DOMAIN} {
+	import seite {$SC_TEST_PORT}
+}
+
+# Basis-Domain: bis zum Umschalten (Etappe 0c) Sacré Coeur, danach das neue Prepped (HAUPT_ZIEL in .env)
+{$BASIS_DOMAIN} {
+	import seite {$HAUPT_PORT}
+}
+
+# Alles andere (test.<basis>, später die Subdomains der Schulen): das neue Prepped.
+# Welche Namen ein Zertifikat bekommen, entscheidet dessen ask-Endpunkt – unbekannte Namen bekommen keines.
+https:// {
+	import seite {$PREPPED_PORT}
+}

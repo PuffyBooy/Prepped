@@ -136,7 +136,14 @@ Seite bei großen Uploads flüssig bleibt, bekommt der Worker höchstens eine ha
 Testsystem) läuft wie früher alles in einem Prozess. Details: [docs/entwicklung.md](docs/entwicklung.md).
 
 Das Auto-Update (`scripts/auto-update.sh`) holt den Zweig, der am Server ausgecheckt ist (oder `AUTO_UPDATE_ZWEIG`).
-Die zweite Installation folgt mit Etappe 0b des [Mega-Plans](docs/plan-mega.md).
+
+**Zwei Installationen auf einem Server** (Etappe 0b des [Mega-Plans](docs/plan-mega.md)): Sacré Coeur
+(`~/SacreLernen`, Zweig `sacre-coeur`, Port 3010) und das neue Prepped (`~/Prepped`, Zweig `main`, Port 3020) laufen
+nebeneinander, jede mit eigenen Containern, Datenbank, Backups und Auto-Update (`prepped-update@<name>`, gebaut wird
+nacheinander). Alle Namen hängen an `COMPOSE_PROJECT_NAME` (`scripts/installation.sh`); ohne Angabe bleibt alles wie
+bisher. Vorne sitzt der gemeinsame Eingang (`eingang/`, Caddy mit on-demand TLS, fragt `/api/intern/tls-erlaubt`).
+Einrichten mit `sudo bash scripts/zweite-installation.sh`, zurück mit `--zurueck`. Anleitung (DNS, Oracle, Reihenfolge,
+Prüfen): **[docs/server-zwei-installationen.md](docs/server-zwei-installationen.md)**.
 
 ## Suchmaschinen (SEO)
 
@@ -231,6 +238,7 @@ Alle Einzelheiten (Rate-Limits, Header-Tabelle, Umgang mit Prompt-Injection, Sch
 |---|---|
 | [docs/funktionen.md](docs/funktionen.md) | alle Funktionen im Detail, Admin-Panel, Baukasten, Üben, Termine |
 | [docs/betrieb.md](docs/betrieb.md) | Server einrichten, Auto-Update, Testsystem, Alltag, Backup und Wiederherstellen |
+| [docs/server-zwei-installationen.md](docs/server-zwei-installationen.md) | zwei Installationen auf einem Server, gemeinsamer Eingang |
 | [docs/sicherheit.md](docs/sicherheit.md) | Datenschutz, Sicherheits-Header, Rate-Limits, Härtung |
 | [docs/entwicklung.md](docs/entwicklung.md) | Projektaufbau, Datenbank-Tabellen, lokal entwickeln, Tests, Klick-Demo, Technik-Entscheidungen |
 | [docs/email.md](docs/email.md) | E-Mail-Versand einrichten |
