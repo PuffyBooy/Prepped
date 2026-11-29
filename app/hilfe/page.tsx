@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import HilfeListe from "./HilfeListe";
 import { HILFE, HILFE_GRUPPEN, hilfeGruppenFuer } from "@/lib/hilfe";
 import { nutzerLesen } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Hilfe" };
+export const metadata: Metadata = oeffentlicheSeite({
+  titel: "Hilfe · Prepped",
+  beschreibung: "Kurze Anleitungen zu Prepped: Lernseiten, Lernkarten, Übungen, Probetests, KI-Tutor und – für Lehrkräfte – Material hochladen und freigeben.",
+  pfad: "/hilfe",
+});
 
 /** Hilfe: kurze Anleitungen, mit Suche. Auch ohne Login lesbar (z. B. bei Problemen mit der Anmeldung). */
 export default async function HilfeSeite() {

@@ -1,5 +1,5 @@
 {
-  "id": "00e6f669-2892-4c89-9a04-e05d8300ea0a",
+  "id": "6c19284c-97e0-4698-a9ba-8c6db7ee30c2",
   "prevId": "09ce7e23-eee1-4416-96d9-f922a8c79e22",
   "version": "7",
   "dialect": "postgresql",
@@ -2999,6 +2999,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "auszug_bis": {
+          "name": "auszug_bis",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "seiten": {
           "name": "seiten",
           "type": "integer",
@@ -5397,12 +5403,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "teile": {
-          "name": "teile",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
         },
         "erstellt_am": {
           "name": "erstellt_am",

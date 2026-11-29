@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import Link from "next/link";
 import { betreiberArt, betreiberLesen, PLATZHALTER, STANDARD_BLATTLINIE } from "@/lib/rechtliches";
 
-export const metadata: Metadata = { title: "Impressum" };
+export const metadata: Metadata = oeffentlicheSeite({
+  titel: "Impressum · Prepped",
+  beschreibung: "Impressum und Offenlegung von Prepped: wer die Lernplattform betreibt und wie man den Betreiber erreicht.",
+  pfad: "/impressum",
+});
 
 function Zeile({ name, children }: { name: string; children: React.ReactNode }) {
   return (

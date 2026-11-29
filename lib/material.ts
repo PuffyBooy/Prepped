@@ -14,7 +14,7 @@ import type { AktuellerNutzer } from "@/lib/session";
 import { seitenMitMaterial } from "@/lib/stoff";
 import { inhaltOptionen } from "@/lib/zugang";
 import { dateiInhaltPasst, FALSCHER_INHALT } from "@/lib/dateipruefung";
-import { NutzerFehler } from "@/lib/fehler";
+import { UploadFehler } from "@/lib/hochladen";
 import { maxDateiMb, maxVideoMb } from "@/lib/material-einstellungen";
 import { transkriptStand } from "@/lib/zeitmarken";
 import { auszugStand, brauchtAuszug } from "@/lib/pdf-grenzen";
@@ -27,9 +27,7 @@ import { videoLinkLesen } from "@/lib/bloecke";
  */
 
 export const MATERIAL_ORDNER = path.join(UPLOAD_ORDNER, "material");
-/** Standard für andere Dateien – die eingestellte Grenze liefert maxDateiMb() */
-export const MAX_DATEI_MB = 30;
-/** Videos: Grenze im Admin-Panel (lib/material-einstellungen.ts maxVideoMb) */
+/** Grenzen im Admin-Panel (lib/material-einstellungen.ts): Videos maxVideoMb, andere Dateien maxDateiMb(rolle) */
 export { maxDateiMb, maxVideoMb };
 
 export const MATERIAL_TYPEN: Record<string, { typ: string; art: "datei" | "video"; bild?: boolean; ki?: "pdf" | "bild" | "text" | "goodnotes" }> = {
@@ -66,14 +64,7 @@ export function materialPfad(m: { datei: string }) {
   return path.join(/*turbopackIgnore: true*/ MATERIAL_ORDNER, path.basename(m.datei));
 }
 
-export class UploadFehler extends NutzerFehler {
-  constructor(
-    public status: number,
-    text: string,
-  ) {
-    super(text);
-  }
-}
+export { UploadFehler };
 
 /**
  * Speichert einen Upload direkt aus dem Datenstrom (auch große Videos, ohne alles in den Speicher zu laden).
@@ -88,7 +79,7 @@ export async function materialHochladen(
   const info = MATERIAL_TYPEN[ext];
   if (!info) throw new UploadFehler(415, `Dieser Dateityp geht nicht. Erlaubt: ${MATERIAL_TYPEN_TEXT}.`);
   if (!d.urheberrecht) throw new UploadFehler(400, "Bitte bestätige, dass du das Material verwenden darfst.");
-  const maxMb = info.art === "video" ? await maxVideoMb() : await maxDateiMb();
+  const maxMb = info.art === "video" ? await maxVideoMb() : await maxDateiMb(ich.rolle);
   const max = maxMb * 1024 * 1024;
   const zuGross =
     info.art === "video"
@@ -499,6 +490,7 @@ export async function meinMaterial(ich: AktuellerNutzer, themaId?: string | null
       auszugStatus: material.auszugStatus,
       auszugAm: material.auszugAm,
       auszugFehler: material.auszugFehler,
+      auszugBis: material.auszugBis,
       seiten: material.seiten,
       verkleinernStatus: material.verkleinernStatus,
       verkleinernVorher: material.verkleinernVorher,
@@ -574,7 +566,7 @@ export function materialEintrag(m: Awaited<ReturnType<typeof meinMaterial>>[numb
     mitschrift: m.mitschrift,
     mitschriftDatum: m.mitschriftDatum,
     // große PDFs: Stand der Aufbereitung für die KI
-    pdf: m.typ === "application/pdf" && (brauchtAuszug(m.groesse, m.seiten) || m.auszugStatus) ? { ...auszugStand(m), seiten: m.seiten } : null,
+    pdf: m.typ === "application/pdf" && (brauchtAuszug(m.groesse, m.seiten) || m.auszugStatus) ? { ...auszugStand(m), seiten: m.seiten, fertigBis: m.auszugBis } : null,
     // Videos und Fotos: verkleinert? (lib/verkleinern.ts)
     verkleinern: m.verkleinernStatus ? { status: m.verkleinernStatus, vorher: m.verkleinernVorher, fehler: m.verkleinernFehler } : null,
     erstelltAm: m.erstelltAm.toISOString(),

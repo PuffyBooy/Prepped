@@ -10,6 +10,8 @@ import { lehrkraefteLesen } from "@/lib/kurse";
 import { offeneVorschlaege } from "@/lib/vorschlaege";
 import { adminPflicht } from "@/lib/session";
 import { heuteInWien } from "@/lib/zeit";
+import { workerZustand } from "@/lib/job-einstellungen";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -22,7 +24,7 @@ const anzahl = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await adminPflicht();
-  const [anfragen, mitschriften, wuensche, vorschlaege, faecher, klassen, kurse, personen, pruefungen, lehrkraefte] = await Promise.all([
+  const [anfragen, mitschriften, wuensche, vorschlaege, faecher, klassen, kurse, personen, pruefungen, lehrkraefte, worker] = await Promise.all([
     anzahl(db.select({ n }).from(schulAnfrage).where(eq(schulAnfrage.status, "neu"))),
     anzahl(db.select({ n }).from(mitschrift).where(eq(mitschrift.status, "neu"))),
     anzahl(
@@ -38,6 +40,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     anzahl(db.select({ n }).from(user).where(isNull(user.demoWelt))),
     anzahl(db.select({ n }).from(pruefung).where(and(gte(pruefung.datum, heuteInWien()), sql`not exists (select 1 from kurs k where k.id = ${pruefung.kursId} and k.demo_welt is not null)`))),
     lehrkraefteLesen(),
+    // Seite mit eigenem Worker: meldet er sich nicht, deutlich oben auf jeder Admin-Seite
+    workerZustand().catch(() => null),
   ]);
   const zaehler = { anfragen, mitschriften, wuensche, vorschlaege, postfach: anfragen + mitschriften + wuensche + vorschlaege };
   const neu = (
@@ -56,6 +60,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <AdminNavigation zaehler={zaehler} anzahl={{ Fächer: faecher.length, Klassen: klassen.length, Kurse: kurse, Personen: personen, Prüfungen: pruefungen }} />
       <div className="admin-inhalt stapel">
         <AdminKopf zaehler={zaehler} neu={neu} />
+        {worker?.still && (
+          <p className="meldung fehler" role="alert" id="worker-still">
+            ⚠ Hintergrund-Arbeit steht: {worker.text} Transkripte, PDFs, KI-Seitenbau und der Zeitplan bleiben liegen.{" "}
+            <Link href="/admin/jobs">Zum Hintergrund</Link>
+          </p>
+        )}
         {children}
       </div>
     </main>

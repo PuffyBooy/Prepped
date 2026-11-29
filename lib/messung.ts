@@ -5,6 +5,7 @@ import { and, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { messwert } from "@/lib/db/schema";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
+import { prozessRolle } from "@/lib/job-einstellungen";
 
 /**
  * Überwachung: Der Server-Prozess sammelt Antwortzeiten (eigene Seiten und Anfragen an KI/ElevenLabs) im Speicher
@@ -68,7 +69,8 @@ export async function systemMessen() {
   const werte: [string, number][] = [
     ["ram_frei", (os.freemem() / os.totalmem()) * 100],
     ["last", os.loadavg()[0] / Math.max(1, os.cpus().length)],
-    ["app_ram_mb", process.memoryUsage().rss / 1024 / 1024],
+    // der Worker (PREPPED_ROLLE=worker) meldet seinen eigenen Speicher getrennt
+    [prozessRolle() === "worker" ? "worker_ram_mb" : "app_ram_mb", process.memoryUsage().rss / 1024 / 1024],
   ];
   try {
     const s = await fs.statfs(UPLOAD_ORDNER);

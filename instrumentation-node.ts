@@ -7,6 +7,8 @@ import { sammlungAbholen, serverSuchen } from "./messen-node";
  * Prüfungen und Abgaben, Aufräumen) – auch wenn gerade niemand die Seite benutzt. Gestartet von instrumentation.ts.
  * Dazu alle 15 Sekunden /api/zeitplan?nur=jobs: die Warteschlange (Wiederholungen, Jobs nach einem Neustart) – und
  * dabei die gemessenen Antwortzeiten abliefern (messen-node.ts → lib/messung.ts).
+ * Welche Arbeit der Takt anstößt, hängt von PREPPED_ROLLE ab (lib/job-einstellungen.ts): Auf der Seite (web) liefert er nur
+ * Messwerte ab, im Worker arbeitet er Jobs und Zeitplan ab. Der Worker wird zusätzlich sofort geweckt (workerWecken).
  */
 export function taktStarten() {
   const schluessel = createHash("sha256").update(`prepped-zeitplan:${process.env.BETTER_AUTH_SECRET ?? ""}`).digest("hex");
@@ -27,6 +29,47 @@ export function taktStarten() {
   };
   setTimeout(jobs, 10_000).unref?.();
   setInterval(jobs, 15_000).unref?.();
+  if ((process.env.PREPPED_ROLLE ?? "").trim().toLowerCase() === "worker") workerWecken(port, schluessel);
+}
+
+/**
+ * Worker: lauscht mit einer eigenen Datenbank-Verbindung auf pg_notify('prepped_jobs') (lib/jobs.ts → anstossen) und
+ * arbeitet dann sofort ab, statt bis zum nächsten 15-Sekunden-Takt zu warten. Bricht die Verbindung ab: nach 10 s neu.
+ */
+function workerWecken(port: string, schluessel: string) {
+  let bald: ReturnType<typeof setTimeout> | null = null;
+  const abarbeiten = () => {
+    // mehrere Meldungen kurz hintereinander → einmal abarbeiten
+    if (bald) return;
+    bald = setTimeout(() => {
+      bald = null;
+      void fetch(`http://127.0.0.1:${port}/api/zeitplan?nur=jobs`, { headers: { "x-zeitplan": schluessel } }).catch(() => {});
+    }, 300);
+  };
+  const verbinden = async () => {
+    const { Client } = await import("pg");
+    const c = new Client({ connectionString: process.env.DATABASE_URL });
+    let weg = false;
+    const neu = (e?: unknown) => {
+      if (weg) return;
+      weg = true;
+      if (e) console.warn("[worker] Verbindung zum Wecken unterbrochen:", e instanceof Error ? e.message : e);
+      void c.end().catch(() => {});
+      setTimeout(() => void verbinden(), 10_000).unref?.();
+    };
+    c.on("error", neu);
+    c.on("end", () => neu());
+    c.on("notification", abarbeiten);
+    try {
+      await c.connect();
+      await c.query("listen prepped_jobs");
+      console.log("[worker] wartet auf neue Jobs (listen prepped_jobs)");
+      abarbeiten();
+    } catch (e) {
+      neu(e);
+    }
+  };
+  setTimeout(() => void verbinden(), 5_000).unref?.();
 }
 
 /**

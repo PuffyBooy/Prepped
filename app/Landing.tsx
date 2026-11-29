@@ -36,7 +36,8 @@ const TUTOR_AUCH = [
   { titel: "Hilft auch bei Prepped selbst", text: "„Wo finde ich …?“ mit Link zur Seite." },
 ];
 
-const FRAGEN = [
+/** auch für die Suchmaschinen (FAQPage in app/StrukturDaten.tsx) */
+export const FRAGEN = [
   { f: "Was kostet Prepped?", a: "Hängt davon ab, wie viele Klassen mitmachen und wie viel der KI-Tutor genutzt wird. Schreibt uns, dann machen wir ein Angebot." },
   { f: "Braucht man eine App?", a: "Nein. Prepped läuft im Browser – am Handy, Tablet und Laptop. Wer will, legt es als App auf den Startbildschirm." },
   { f: "Was passiert mit den Daten?", a: "Server in der EU, keine Werbung, keine fremden Tracker. Lernfortschritt bleibt am Gerät. Alle können ihre Daten herunterladen und das Konto löschen." },

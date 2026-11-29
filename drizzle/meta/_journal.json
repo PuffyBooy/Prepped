@@ -292,8 +292,15 @@
     {
       "idx": 41,
       "version": "7",
-      "when": 1795972643141,
-      "tag": "0041_tutor_werkzeuge",
+      "when": 1795968508628,
+      "tag": "0041_auszug_bis",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795977564939,
+      "tag": "0042_tutor_werkzeuge",
       "breakpoints": true
     }
   ]

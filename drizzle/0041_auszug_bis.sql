@@ -1,0 +1,1 @@
+ALTER TABLE "material" ADD COLUMN "auszug_bis" integer;

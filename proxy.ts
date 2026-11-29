@@ -10,6 +10,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { bremse, ipAusHeadern, zuVieleAnfragen } from "@/lib/versuchsbremse";
 import { sichererPfad } from "@/lib/weiter";
 import { cspFuer, neuerNonce } from "@/lib/csp";
+import { gesperrt, hostAus } from "@/lib/suchmaschinen";
 
 /** gesetzt, solange der Admin die Seite als andere Person ansieht (app/admin/aktionen.ts) */
 const ANSICHT_COOKIE = "prepped_ansicht";
@@ -46,7 +47,7 @@ function nurHttps(anfrage: NextRequest): NextResponse | null {
   return NextResponse.redirect(ziel, 308);
 }
 
-export function proxy(anfrage: NextRequest) {
+function pruefen(anfrage: NextRequest) {
   const https = nurHttps(anfrage);
   if (https) return https;
   const { pathname } = anfrage.nextUrl;
@@ -81,9 +82,18 @@ export function proxy(anfrage: NextRequest) {
   return weiter(anfrage);
 }
 
+export function proxy(anfrage: NextRequest) {
+  const antwort = pruefen(anfrage);
+  // Schul-Installation, Testsysteme, SUCHMASCHINEN=aus: nichts davon in Suchmaschinen (lib/suchmaschinen.ts)
+  if (gesperrt(hostAus(anfrage.headers))) antwort.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return antwort;
+}
+
 export const config = {
   // Nicht für Next.js-eigene Dateien (JavaScript, Bilder, Schriften) und das Favicon.
-  // Auch nicht für den Material-Upload: der Proxy würde den ganzen Upload (Videos bis 200 MB) im Speicher puffern.
-  // Die Route prüft den Login selbst. /api/zeitplan ist der interne Takt (geheimer Schlüssel statt Login).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|api/material/hochladen|api/material/teile|api/zeitplan|api/gesund).*)"],
+  // Auch nicht für robots.txt, sitemap.xml und die Vorschaubilder für Links (app/opengraph-image.tsx) – die brauchen kein Login.
+  // Auch nicht für die Uploads (Material, /api/hochladen: Mitschriften, Abgaben, Teile): der Proxy würde den ganzen
+  // Upload im Speicher puffern. Was er sonst für /api/ tut (Bremse pro IP, Login, „Als Nutzer ansehen“ = nur lesen),
+  // machen diese Routen selbst über vorpruefen() in lib/hochladen.ts. /api/zeitplan ist der interne Takt (geheimer Schlüssel statt Login).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|api/material/hochladen|api/material/teile|api/hochladen|api/zeitplan|api/gesund).*)"],
 };

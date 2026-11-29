@@ -72,10 +72,10 @@ const offen = () => (fs.existsSync(TEILE) ? fs.readdirSync(TEILE).length : 0);
     console.log('4 Getarnte Datei und Grenzen');
     const fake = Buffer.alloc(20 << 20, 0x41);
     const f1 = await (await l.request.post(B + '/api/material/teile?' + new URLSearchParams({ name: 'p61-fake.mp4', urheberrecht: '1', groesse: String(fake.length), schluessel: 'p61-fake' }))).json();
-    await l.request.patch(B + `/api/material/teile?id=${f1.id}&offset=0`, { data: fake.subarray(0, 8 << 20) });
-    await l.request.patch(B + `/api/material/teile?id=${f1.id}&offset=${8 << 20}`, { data: fake.subarray(8 << 20, 16 << 20) });
-    const f3 = await l.request.patch(B + `/api/material/teile?id=${f1.id}&offset=${16 << 20}`, { data: fake.subarray(16 << 20) });
-    pruef(f3.status() === 415 && sql(`select count(*) from material where dateiname='p61-fake.mp4'`) === '0', `Inhalt passt nicht zu .mp4 → abgelehnt (${f3.status()})`);
+    // der Inhalt wird schon nach dem ersten Teil geprüft – danach gibt es den Upload nicht mehr
+    const f3 = await l.request.patch(B + `/api/material/teile?id=${f1.id}&offset=0`, { data: fake.subarray(0, 8 << 20) });
+    const f4 = await l.request.patch(B + `/api/material/teile?id=${f1.id}&offset=${8 << 20}`, { data: fake.subarray(8 << 20, 16 << 20) });
+    pruef(f3.status() === 415 && f4.status() === 404 && sql(`select count(*) from material where dateiname='p61-fake.mp4'`) === '0', `Inhalt passt nicht zu .mp4 → nach dem ersten Teil abgelehnt (${f3.status()}, danach ${f4.status()})`);
     pruef(offen() === 0, 'auch dann nichts übrig');
     const gross = await l.request.post(B + '/api/material/teile?' + new URLSearchParams({ name: 'p61-riesig.mp4', urheberrecht: '1', groesse: String(50 * 1024 ** 3), schluessel: 'x' }));
     pruef(gross.status() === 413, 'zu groß für die Grenze → gleich beim Anlegen abgelehnt');

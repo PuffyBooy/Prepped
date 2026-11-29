@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import Link from "next/link";
 import DemoStart from "./DemoStart";
 import "../landing.css";
@@ -6,11 +7,11 @@ import Logo from "@/components/Logo";
 import { DEMO_STUNDEN } from "@/lib/demo";
 import { nutzerLesen } from "@/lib/session";
 
-export const metadata: Metadata = {
-  title: { absolute: "Prepped ausprobieren" },
-  description: "Prepped mit einem Klick ausprobieren – als Schüler:in oder Lehrkraft, mit fertiger Beispielklasse. Ohne Anmeldung.",
-  robots: { index: true, follow: true },
-};
+export const metadata: Metadata = oeffentlicheSeite({
+  titel: "Prepped ausprobieren",
+  beschreibung: "Prepped mit einem Klick ausprobieren – als Schüler:in oder Lehrkraft, mit fertiger Beispielklasse. Ohne Anmeldung.",
+  pfad: "/demo",
+});
 
 /** Demo zum Ausprobieren: eigene Beispielklasse, als Schüler:in oder Lehrkraft. */
 export default async function DemoSeite() {

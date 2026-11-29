@@ -102,7 +102,7 @@ export default async function MediathekSeite() {
 
       <section className="panel stapel">
         <h2>Hochladen</h2>
-        <MaterialHochladen themaId={null} accept={MATERIAL_ACCEPT} typenText={MATERIAL_TYPEN_TEXT} maxDateiMb={await maxDateiMb()} maxVideoMb={await maxVideoMb()} transkriptAn={await transkriptBereit()} />
+        <MaterialHochladen themaId={null} accept={MATERIAL_ACCEPT} typenText={MATERIAL_TYPEN_TEXT} maxDateiMb={await maxDateiMb(ich.rolle)} maxVideoMb={await maxVideoMb()} transkriptAn={await transkriptBereit()} />
       </section>
 
       <section className="panel stapel" id="alles">

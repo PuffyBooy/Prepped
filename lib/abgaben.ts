@@ -5,7 +5,10 @@ import path from "node:path";
 import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { abgabe, abgabeDatei, abgabeFrage, abgabeKommentar, aufgabenblatt, klasse, klassenMitglied, user } from "@/lib/db/schema";
-import { UPLOAD_ORDNER } from "@/lib/mitschriften";
+import { endung, UPLOAD_ORDNER } from "@/lib/mitschriften";
+import { dateiInhaltPasst, FALSCHER_INHALT } from "@/lib/dateipruefung";
+import { aufPlatte, nameGueltig, neueDatei, UploadFehler, verschieben, zuGrossText } from "@/lib/hochladen";
+import { maxDateiMb } from "@/lib/material-einstellungen";
 import { darfKlasse } from "@/lib/klassen";
 import { darfKurs, kursIdsDesSchuelers, kursLesen, kursSchueler } from "@/lib/kurse";
 import { fachNamen } from "@/lib/inhalte";
@@ -419,7 +422,7 @@ export async function kommentarSetzen(userId: string, blattId: number, text: str
 
 /* ------------------------ Datei-/Foto-Abgabe ------------------------ */
 
-export const DATEI_MAX_MB = 10;
+// Größte Datei: pro Rolle im Admin (lib/material-einstellungen.ts maxDateiMb)
 export const DATEI_MAX_PRO_BLATT = 10;
 export const DATEI_TYPEN: Record<string, string> = {
   jpg: "image/jpeg",
@@ -444,19 +447,50 @@ export async function meineAbgabeDateien(blattId: number, userId: string) {
     .orderBy(abgabeDatei.erstelltAm);
 }
 
-/** Datei speichern (Prüfungen auf Typ, Größe und Anzahl macht die Route vorher). */
-export async function abgabeDateiSpeichern(blattId: number, userId: string, datei: File) {
-  const ext = /\.([a-z0-9]{1,10})$/i.exec(datei.name)?.[1].toLowerCase() ?? "";
-  if (!DATEI_TYPEN[ext]) throw new Error("Dateityp nicht erlaubt");
+/**
+ * Vor dem Hochladen (am Stück oder in Teilen, app/api/hochladen/…): Blatt sichtbar, Datei-Abgabe an, nicht gesperrt,
+ * Dateiart und Anzahl passen. Liefert die größte erlaubte Datei.
+ */
+export async function abgabeDateiPruefen(ich: AktuellerNutzer, blattId: number | null, name: string) {
+  const blatt = blattId ? await blattLesen(blattId) : null;
+  if (!blatt || !(await darfBlattSehen(ich.id, blatt))) throw new UploadFehler(404, "Dieses Blatt gibt es für dich nicht.");
+  if (!blatt.dateiAbgabe) throw new UploadFehler(400, "Bei diesem Blatt gibt es keine Datei-Abgabe.");
+  if (!abhakenErlaubt(blatt)) throw new UploadFehler(400, "Die Frist ist vorbei, das Blatt ist gesperrt.");
+  if (!nameGueltig(name)) throw new UploadFehler(400, "Ungültiger Dateiname.");
+  if (!DATEI_TYPEN[endung(name)]) throw new UploadFehler(415, "Nur Fotos (JPG, PNG, HEIC, WebP) oder PDF.");
+  if ((await meineAbgabeDateien(blatt.id, ich.id)).length >= DATEI_MAX_PRO_BLATT) throw new UploadFehler(400, `Höchstens ${DATEI_MAX_PRO_BLATT} Dateien pro Blatt.`);
+  const mb = await maxDateiMb(ich.rolle);
+  return { blattId: blatt.id, mb, bytes: mb * 1024 * 1024 };
+}
+
+/** Am Stück: Körper direkt auf die Platte (gezählt, nie ganz im Speicher), dann übernehmen */
+export async function abgabeDateiAusStrom(ich: AktuellerNutzer, blattId: number, name: string, max: { mb: number; bytes: number }, koerper: ReadableStream<Uint8Array>, laenge?: number) {
+  if (laenge && laenge > max.bytes) throw new UploadFehler(413, zuGrossText(max.mb));
+  const pfad = await neueDatei();
+  const groesse = await aufPlatte(koerper, pfad, max.bytes, { zuGross: zuGrossText(max.mb) });
+  return abgabeDateiAusDatei(ich, blattId, name, pfad, groesse);
+}
+
+/** Fertige Datei auf der Platte (Strom oder alle Teile) prüfen und eintragen. Die Quelle ist danach weg. */
+export async function abgabeDateiAusDatei(ich: AktuellerNutzer, blattId: number, name: string, quelle: string, groesse: number) {
+  const ext = endung(name);
+  try {
+    if (groesse === 0) throw new UploadFehler(400, "Bitte eine Datei auswählen (diese ist leer).");
+    // Inhalt prüfen, nicht nur die Endung (lib/dateipruefung.ts)
+    if (!(await dateiInhaltPasst(ext, quelle).catch(() => false))) throw new UploadFehler(415, FALSCHER_INHALT);
+  } catch (e) {
+    await fs.rm(quelle, { force: true });
+    throw e;
+  }
   // eigener, zufälliger Name: nichts vom Original-Namen landet im Pfad
   const intern = `${randomUUID()}.${ext}`;
   await fs.mkdir(abgabenOrdner(), { recursive: true });
   const pfad = path.join(/*turbopackIgnore: true*/ abgabenOrdner(), intern);
-  await fs.writeFile(pfad, Buffer.from(await datei.arrayBuffer()), { mode: 0o600 });
+  await verschieben(quelle, pfad);
   try {
     const [neu] = await db
       .insert(abgabeDatei)
-      .values({ blattId, userId, dateiname: datei.name.slice(0, 200), datei: intern, groesse: datei.size, typ: DATEI_TYPEN[ext] ?? "application/octet-stream" })
+      .values({ blattId, userId: ich.id, dateiname: name.slice(0, 200), datei: intern, groesse, typ: DATEI_TYPEN[ext] ?? "application/octet-stream" })
       .returning({ id: abgabeDatei.id });
     return neu.id;
   } catch (e) {

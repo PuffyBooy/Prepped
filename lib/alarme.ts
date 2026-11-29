@@ -6,6 +6,7 @@ import { lesen, schreiben } from "@/lib/einstellungen";
 import { adminBenachrichtigen } from "@/lib/mail";
 import { letzteMinuten } from "@/lib/messung";
 import { serverStatusLesen } from "@/lib/system";
+import { workerZustand } from "@/lib/job-einstellungen";
 
 /**
  * Alarme (Admin → Einstellungen → Überwachung): alle 5 Minuten vom Zeitplan geprüft. Wird eine Regel verletzt,
@@ -13,7 +14,7 @@ import { serverStatusLesen } from "@/lib/system";
  * Entwarnung, wenn alles wieder passt. Schwellen und Schalter stehen in der Datenbank (einstellung „alarm_konfig“).
  */
 
-export type AlarmRegel = "platte" | "ram" | "fehlerquote" | "langsam" | "backup" | "wiederherstellung" | "server" | "jobs";
+export type AlarmRegel = "platte" | "ram" | "fehlerquote" | "langsam" | "backup" | "wiederherstellung" | "server" | "jobs" | "worker";
 
 export const ALARM_REGELN: Record<AlarmRegel, { name: string; hilfe: string; schwelle?: { name: string; standard: number; min: number; max: number; einheit: string } }> = {
   platte: { name: "Festplatte fast voll", hilfe: "Freier Platz unter der Schwelle", schwelle: { name: "frei unter", standard: 10, min: 2, max: 50, einheit: "%" } },
@@ -24,6 +25,7 @@ export const ALARM_REGELN: Record<AlarmRegel, { name: string; hilfe: string; sch
   wiederherstellung: { name: "Wiederherstellungstest gescheitert", hilfe: "Der nächtliche Test der lückenlosen Sicherung hat nicht geklappt" },
   server: { name: "Server-Pflege meldet sich nicht", hilfe: "Kein Lebenszeichen vom automatischen Update (Backups, Zustand) seit 30 Minuten" },
   jobs: { name: "Hintergrund-Arbeit scheitert", hilfe: "Mehrere gescheiterte Jobs in der letzten Stunde", schwelle: { name: "mehr als", standard: 3, min: 1, max: 50, einheit: "Jobs" } },
+  worker: { name: "Worker meldet sich nicht", hilfe: "Der Worker (Hintergrund-Arbeit, Zeitplan) hat seit 5 Minuten kein Lebenszeichen geschickt – prüft die Seite selbst" },
 };
 
 export type AlarmKonfig = Record<AlarmRegel, { an: boolean; schwelle: number }>;
@@ -83,6 +85,9 @@ export async function alarmePruefen(k: AlarmKonfig): Promise<Partial<Record<Alar
     if (k.wiederherstellung.an && s.sicherung?.test && !s.sicherung.test.ok) aus.wiederherstellung = s.sicherung.test.text;
     if (k.server.an && stundenHer(s.zeit) > 0.5) aus.server = `Letztes Lebenszeichen vor ${Math.round(stundenHer(s.zeit) * 60)} Minuten.`;
   }
+  // nur auf der Seite (PREPPED_ROLLE=web) aussagekräftig – im Worker selbst ist er ja da
+  const w = await workerZustand();
+  if (k.worker.an && w.still) aus.worker = w.text;
   if (k.jobs.an && (jobsFehler[0]?.n ?? 0) > k.jobs.schwelle) aus.jobs = `${jobsFehler[0].n} gescheiterte Jobs in der letzten Stunde (Admin → Hintergrund).`;
   return aus;
 }
@@ -110,4 +115,31 @@ export async function alarmeAuswerten() {
   if (melden.length) await adminBenachrichtigen("alarm", `Alarm: ${melden.length === 1 ? melden[0].split(":")[0] : `${melden.length} Probleme`}`, melden.join("\n\n"), { text: "Zur Überwachung", pfad: "/admin/ueberwachung" });
   if (entwarnung.length) await adminBenachrichtigen("alarm", `Entwarnung: ${entwarnung.join(", ")}`, `Wieder in Ordnung: ${entwarnung.join(", ")}.`, { text: "Zur Überwachung", pfad: "/admin/ueberwachung" });
   return { aktiv: neu, gemeldet: melden.length, entwarnt: entwarnung.length };
+}
+
+/**
+ * Seite (PREPPED_ROLLE=web), alle 5 Minuten: Meldet sich der Worker nicht mehr, läuft dort auch alarmeAuswerten nicht –
+ * deshalb prüft die Seite diese eine Regel selbst und trägt sie in denselben Zustand ein (Mail einmal, nach 24 h wieder).
+ * Meldet sich der Worker wieder, nimmt er (alarmeAuswerten) oder die Seite den Alarm zurück und schickt die Entwarnung.
+ */
+export async function workerWachen() {
+  const [w, k, alt] = await Promise.all([workerZustand(), alarmKonfigLesen(), alarmZustandLesen()]);
+  const vorher = alt.worker;
+  if (w.still && k.worker.an) {
+    const erneut = !vorher || stundenHer(vorher.gemeldet) >= 24;
+    const jetzt = new Date().toISOString();
+    await schreiben(ZUSTAND, JSON.stringify({ ...alt, worker: { seit: vorher?.seit ?? jetzt, gemeldet: erneut ? jetzt : vorher!.gemeldet, text: w.text } }));
+    if (erneut)
+      await adminBenachrichtigen(
+        "alarm",
+        `Alarm: ${ALARM_REGELN.worker.name}`,
+        `${w.text}\n\nSolange er nicht läuft, bleiben Transkripte, PDF-Aufbereitung, KI-Seitenbau und Podcasts liegen, und der Zeitplan (Erinnerungen, Aufräumen, Alarme) steht. Auf dem Server nachsehen: docker compose logs --tail 50 worker – neu starten: docker compose up -d worker`,
+        { text: "Zum Hintergrund", pfad: "/admin/jobs" },
+      );
+  } else if (vorher && !w.still) {
+    const { worker: _weg, ...rest } = alt;
+    void _weg;
+    await schreiben(ZUSTAND, JSON.stringify(rest));
+    await adminBenachrichtigen("alarm", `Entwarnung: ${ALARM_REGELN.worker.name}`, "Der Worker meldet sich wieder.", { text: "Zum Hintergrund", pfad: "/admin/jobs" });
+  }
 }

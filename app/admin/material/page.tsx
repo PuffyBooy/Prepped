@@ -4,7 +4,7 @@ import MaterialKonfigFormular from "./MaterialKonfigFormular";
 import AllesVerkleinern from "./AllesVerkleinern";
 import { groesse } from "@/lib/system";
 import { verkleinernErsparnis } from "@/lib/verkleinern";
-import { DATEI_MB, materialEinstellungenLesen, nginxGrenzeMb, STT_MODELLE, STT_SPRACHEN, VIDEO_MB } from "@/lib/material-einstellungen";
+import { DATEI_MB, MAX_SEITEN, materialEinstellungenLesen, nginxGrenzeMb, STT_MODELLE, STT_SPRACHEN, VIDEO_MB } from "@/lib/material-einstellungen";
 import { stimmEinstellungenLesen } from "@/lib/stimme";
 import { transkriptKostenMonat } from "@/lib/transkript";
 import { adminPflicht } from "@/lib/session";
@@ -29,7 +29,7 @@ async function nginxStand(noetig: number) {
 export default async function MaterialSeite() {
   await adminPflicht();
   const [e, stimme, kosten, ersparnis] = await Promise.all([materialEinstellungenLesen(), stimmEinstellungenLesen(), transkriptKostenMonat(), verkleinernErsparnis()]);
-  const noetig = nginxGrenzeMb(e.videoMaxMb, e.dateiMaxMb);
+  const noetig = nginxGrenzeMb(e.videoMaxMb, e.mbLehrkraft);
   const nginx = await nginxStand(noetig);
   const befehl = `cd ~/SacreLernen && sudo bash scripts/nginx-upload-groesse.sh ${noetig}`;
   return (
@@ -37,7 +37,7 @@ export default async function MaterialSeite() {
       <section className="panel stapel">
         <MaterialKonfigFormular
           werte={e}
-          grenzen={{ min: VIDEO_MB.min, max: VIDEO_MB.max, dateiMin: DATEI_MB.min, dateiMax: DATEI_MB.max }}
+          grenzen={{ min: VIDEO_MB.min, max: VIDEO_MB.max, dateiMin: DATEI_MB.min, dateiMax: DATEI_MB.max, schueler: DATEI_MB.schueler, lehrkraft: DATEI_MB.lehrkraft, seitenMin: MAX_SEITEN.min, seitenMax: MAX_SEITEN.max }}
           sprachen={STT_SPRACHEN.map((s) => ({ ...s }))}
           modelle={STT_MODELLE.map((m) => ({ ...m }))}
           elevenKey={stimme.keyVorhanden}
@@ -66,7 +66,7 @@ export default async function MaterialSeite() {
         )}
         {nginx.art === "ok" && (
           <p className="status-punkt ok">
-            <span aria-hidden>✓</span> nginx erlaubt Uploads bis {nginx.grenze} MB – passt zu Videos bis {e.videoMaxMb} MB und Dateien bis {e.dateiMaxMb} MB.
+            <span aria-hidden>✓</span> nginx erlaubt Uploads bis {nginx.grenze} MB – passt zu Videos bis {e.videoMaxMb} MB und Dateien bis {e.mbLehrkraft} MB.
           </p>
         )}
         {(nginx.art === "zu-klein" || nginx.art === "unbekannt") && (
@@ -74,7 +74,7 @@ export default async function MaterialSeite() {
             <p className="status-punkt fehlt">
               <span aria-hidden>!</span>{" "}
               {nginx.art === "zu-klein"
-                ? `nginx davor erlaubt nur ${nginx.grenze} MB – für Uploads bis ${Math.max(e.videoMaxMb, e.dateiMaxMb)} MB muss nginx neu eingestellt werden.`
+                ? `nginx davor erlaubt nur ${nginx.grenze} MB – für Uploads bis ${Math.max(e.videoMaxMb, e.mbLehrkraft)} MB muss nginx neu eingestellt werden.`
                 : "nginx ist davor, aber seine Upload-Grenze ist unbekannt (ältere Einrichtung). Bitte einmal neu einstellen."}
             </p>
             <p className="leise klein" style={{ margin: 0 }}>

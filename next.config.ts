@@ -13,8 +13,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@node-rs/argon2", "@huggingface/transformers", "onnxruntime-node", "sharp"],
   poweredByHeader: false,
   experimental: {
-    // Mitschriften dürfen bis 25 MB groß sein. proxy.ts liest bei jeder Anfrage mit und
-    // würde größere Uploads sonst stillschweigend abschneiden (Standard: 10 MB).
+    // proxy.ts liest bei jeder Anfrage mit und würde größere Formulare sonst stillschweigend abschneiden (Standard: 10 MB).
+    // Datei-Uploads (Material, Mitschriften, Abgaben) laufen nicht mehr über den Proxy (dort ausgenommen, gestreamt);
+    // übrig sind z. B. Schularbeitsplan auslesen und Fotos in Server-Funktionen.
     proxyClientMaxBodySize: "30mb",
   },
   /**
