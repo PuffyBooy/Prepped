@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { mailAusgang } from "@/lib/db/schema";
 import { lesen, schreiben } from "@/lib/einstellungen";
 import { entschluesseln, lesbar, verschluesseln } from "@/lib/geheim";
-import type { MailInhalt } from "@/lib/mail-vorlagen";
+import { type MailInhalt, seiteEinsetzen } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
 import { NutzerFehler } from "@/lib/fehler";
 
@@ -130,9 +130,10 @@ function absenderZeile(k: MailKonfig) {
 }
 
 /** Mail sofort schicken (Test-Mail). Wirft bei Fehlern mit der Meldung des Mailservers. */
-export async function mailSofort(an: string, m: MailInhalt) {
+export async function mailSofort(an: string, inhalt: MailInhalt) {
   const { konfig, passwort } = await mitPasswort();
   if (!konfig.host || !konfig.absender) throw new NutzerFehler("Bitte zuerst SMTP-Server und Absender eintragen.");
+  const m = seiteEinsetzen(inhalt, await seitenUrl());
   await transport(konfig, passwort).sendMail({
     from: absenderZeile(konfig),
     to: an,
@@ -147,9 +148,11 @@ export async function mailSofort(an: string, m: MailInhalt) {
  * Mail in die Warteschlange legen und gleich nach der Antwort verschicken.
  * Ohne eingeschalteten Versand passiert nichts (gibt false zurück).
  */
-export async function mailEinreihen(an: string, m: MailInhalt, art: string, antwortAn?: string): Promise<boolean> {
+export async function mailEinreihen(an: string, inhalt: MailInhalt, art: string, antwortAn?: string): Promise<boolean> {
   try {
     if (!(await mailBereit()) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(an)) return false;
+    // Adresse der Seite für Impressum und Datenschutz in der Fußzeile einsetzen
+    const m = seiteEinsetzen(inhalt, await seitenUrl());
     // Demo-Accounts (…@demo.invalid) bekommen nie Mails
     if (an.toLowerCase().endsWith("@demo.invalid")) return false;
     // Inhalt verschlüsselt: Mails enthalten Links zum Passwort-Setzen, Einladungen und persönliche Nachrichten
@@ -269,9 +272,11 @@ export async function adminBenachrichtigen(ereignis: Ereignis, betreff: string, 
       e.empfaenger,
       mailBauen({
         betreff: `[Prepped] ${betreff}`,
+        ueberzeile: `Admin · ${EREIGNISSE[ereignis].name}`,
         titel: betreff,
         absaetze: text.split(/\n{2,}/),
         knopf: link ? [link.text, await seitenUrl(link.pfad)] : undefined,
+        grund: "Benachrichtigung an den Admin. Abschalten unter Admin → E-Mail → Benachrichtigungen an dich.",
       }),
       `admin:${ereignis}`,
       antwortAn,

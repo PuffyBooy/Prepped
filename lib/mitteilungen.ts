@@ -44,11 +44,14 @@ export async function mitteilungAnlegen(kursId: number, von: { id: string; benut
         mailBauen({
           betreff: `${k?.anzeige ?? "Dein Kurs"}: ${text.length > 60 ? text.slice(0, 57) + "…" : text}`,
           vorschau: text.slice(0, 120),
+          ueberzeile: k?.anzeige ? `Mitteilung · ${k.anzeige}` : "Mitteilung",
           titel: `Mitteilung aus ${k?.anzeige ?? "deinem Kurs"}`,
           absaetze: [`Hallo ${u.name},`, `${von.benutzername} schreibt an ${k?.anzeige ?? "deinen Kurs"}:`],
           hinweis: [text, "info"],
           knopf: ["Zu Prepped", url],
-          nachsatz: `Keine Mitteilungen per Mail mehr? Abbestellen unter „Mein Konto“: ${abmelden}`,
+          abmelden,
+          abmeldenText: "Mitteilungen per Mail abbestellen",
+          grund: `Du bekommst diese Mail, weil du ${k?.anzeige ? `im Kurs ${k.anzeige}` : "in diesem Kurs"} bist.`,
         }),
         "mitteilung",
       );

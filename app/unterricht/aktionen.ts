@@ -164,8 +164,13 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
             e.email,
             mailBauen({
               betreff: `Du bist jetzt in der Klasse ${k?.name ?? ""}`,
+              ueberzeile: "Klasse",
               titel: `Willkommen in der Klasse ${k?.name ?? ""}`,
               absaetze: [`Hallo ${e.benutzername},`, `${ich.benutzername} hat dich in die Klasse ${k?.name ?? ""} aufgenommen. Du siehst jetzt den Stoff, die Prüfungen und die Abgaben der Kurse dieser Klasse.`],
+              fakten: [
+                ["Klasse", k?.name ?? ""],
+                ["Aufgenommen von", ich.benutzername],
+              ],
               knopf: ["Zu Prepped", await seitenUrl("/kurse")],
             }),
             "klasse-aufgenommen",
