@@ -1,0 +1,444 @@
+# Funktionen im Detail
+
+[← zurück zur README](../README.md)
+
+Diese Seite beschreibt alle Funktionen von Prepped ausführlich. Einen kurzen Überblick gibt die [README](../README.md#funktionen).
+Betrieb und Server: [betrieb.md](betrieb.md) · Datenschutz und Sicherheit: [sicherheit.md](sicherheit.md) ·
+Entwicklung und Aufbau des Codes: [entwicklung.md](entwicklung.md).
+
+## Inhalt
+
+1. [Grundaufbau](#grundaufbau)
+2. [Öffentliche Startseite](#öffentliche-startseite)
+3. [Klassen und Abgaben](#klassen-und-abgaben)
+4. [Aussehen](#aussehen)
+5. [Alles im Admin-Panel](#alles-im-admin-panel)
+6. [Stufen, Kurse und Stoff](#stufen-kurse-und-stoff)
+7. [Baukasten: Stoff im Browser bauen](#baukasten-stoff-im-browser-bauen)
+8. [Navigation, Schnellsuche, Tutor](#navigation-schnellsuche-tutor)
+9. [Mehr fürs Lernen](#mehr-fürs-lernen-block-6)
+10. [Üben, Fehlerheft, Podcasts](#üben-fehlerheft-podcasts)
+11. [System (Kommandozentrale)](#system-kommandozentrale)
+12. [Termine und Erinnerungen](#termine-und-erinnerungen)
+13. [Einladungslinks](#einladungslinks)
+
+---
+
+## Grundaufbau
+
+Eine selbst gehostete Lernseite für unsere Klasse. Aufbau: **Fach → Thema → Bereiche** wie
+„Kompletter Stoff“, „Lernkarten“ oder „Übungen“. Jeder Bereich ist eine fertige, interaktive
+HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
+
+- **Navigation oben:** „Prüfungen“ (die nächsten Schularbeiten, Tests, Stundenwiederholungen …),
+  „Fächer“ (mit allen Themen, nach Datum sortiert) und eine **Suche** über alle Inhalte.
+  Am Handy gibt es unten eine Leiste (siehe unten), die Suche steckt hinter der Lupe.
+- **Prüfungen** legt der Admin unter Admin → Prüfungen an und hakt die Themen an, die drankommen
+  (oder per Datei `inhalte/<fach>/pruefungen.json`, siehe [NEUES-THEMA.md](../NEUES-THEMA.md)).
+  Optional **nur für bestimmte Klassen**: Dann sehen sie nur Schüler dieser Klassen (auch ohne das Fach), und nur die
+  bekommen die Erinnerungs-Mails. Nichts angehakt = für alle mit dem Fach.
+- **Probetest:** ein Bereich `probetest` im Thema (z. B. bei den Kohlenwasserstoffen), wie eine
+  kleine Schularbeit mit Zeitlimit, Punkten, ungefährer Note und Lösungen. Läuft nur im Browser.
+- **Klasse ▾** (oben in der Leiste):
+  - **Wünsche:** Die Klasse schreibt rein, welcher Stoff noch fehlt, und drückt „Ich auch“.
+  - **Fragen für den Lehrer:** sammeln, was man nicht versteht (auch direkt aus dem Tutor-Chat),
+    und in der nächsten Stunde mit „Herzeigen“ groß anzeigen. Danach als „geklärt“ abhaken.
+  - **Mitschrift hochladen:** Fotos, PDF, Word oder GoodNotes. Nur der Admin sieht sie
+    (Admin → Postfach → Mitschriften), lädt sie herunter und baut daraus neue Seiten.
+- **KI-Tutor:** Gespräche werden gespeichert (nur für dich, Konto-Menü → „Meine Tutor-Chats“),
+  man kann ein **Foto vom Heft** mitschicken, sich **Übungsfragen** stellen lassen und im
+  Probetest bei falschen Antworten „**Erklär mir den Fehler**“ drücken.
+- **Latein: Übersetzungs-Trainer:** Jedes Wort lässt sich antippen und zeigt Grundform, Bedeutung,
+  Form und Satzglied. Dazu kommen die Einrückmethode, farbige Satzglieder, die eigene Übersetzung,
+  Tipps, Musterübersetzung, „Tutor: prüf meine Übersetzung“ und ein Satzglied-Quiz. Die Vokabeln
+  der Texte stehen im Karteikasten. Neue Texte: siehe NEUES-THEMA.md.
+- **Mathematik:** Stoff, Lernkarten, Übungen mit Zufallsaufgaben (Eingabe von Termen, Lösungsweg
+  Schritt für Schritt) und Probetest; Formeln werden mit KaTeX gesetzt (selbst ausgeliefert, kein CDN).
+- **Latein: Übungen zur Schularbeit:** Arbeitsblätter mit Lösungen, Syntax-Training (HS/GS/sK),
+  Verbformen und Partizipien zum Ausfüllen mit Prüfen-Knopf und ein Probetest im Schularbeits-Stil.
+- **Formelsammlung** pro Fach (oben im Fach als Knopf 📐), **Lernkarten mit Karteikasten**
+  (falsche Karten kommen öfter dran) und ein **Merkzettel ⭐** für Themen und Bereiche.
+
+- Ohne Login sieht man nur **Login** und **Registrierung**.
+- Registrieren geht nur mit dem **Klassen-Code**, den der Admin festlegt, oder mit dem Code einer Klasse
+  (dann ist man gleich in dieser Klasse).
+- **Neue Themen** = Ordner in `inhalte/` anlegen, committen, `deploy.sh` → [NEUES-THEMA.md](../NEUES-THEMA.md)
+
+## Öffentliche Startseite
+
+Ohne Login zeigt `/` eine Startseite (was Prepped ist, Funktionen, Datenschutz, Fragen) mit
+dem Formular „Als Schule anfragen“; Anfragen landen unter *Admin → Postfach → Anfragen* und werden nach 12 Monaten gelöscht.
+
+## Klassen und Abgaben
+
+Der Admin macht Personen unter *Admin → Personen* zur **Lehrkraft**. Lehrkräfte legen unter
+*Klasse ▾ → Unterricht* Klassen an (jede hat einen eigenen Klassen-Code), legen Schüler-Accounts an oder lassen sie mit dem
+Code selbst beitreten, und erstellen **Aufgabenblätter** („2.16a-d 2.18 3.1-3.4“, mit Frist und 80-%-Regel wie in
+Abgabemathe). Schüler haken unter *Abgaben* ab, was sie gerechnet haben, und stellen Fragen zu einzelnen Beispielen. Die
+Lehrkraft sieht pro Blatt, wer was hat, die Fragen gesammelt (meistgefragte zuerst) und kann alles als CSV exportieren.
+
+## Aussehen
+
+Design „Prepped 1 · Checkliste“: Schwarz auf hellem Grau, Limettengrün als Markierung,
+Schriften Inter Tight und Inter. Die Startseite zeigt die nächste Prüfung als Checkliste zum Abhaken
+(gespeichert nur im Browser). Die Inhaltsseiten bekommen die Farben automatisch über
+`public/prepped-inhalt.css`, die die Inhalts-Route an jede HTML-Seite anhängt.
+
+---
+
+## Alles im Admin-Panel
+
+Nach der Installation brauchst du den Server nicht mehr. Der Admin-Bereich hat links ein Menü:
+
+| Menüpunkt | Was dort ist |
+|---|---|
+| **Übersicht** | Zahlen (Fächer, Klassen, Kurse, Personen, je mit „+ neu“) und was zu tun ist |
+| **Fächer** | alle Fächer; pro Fach eine Seite mit den Tabs **Stoff** (nach Klasse 8 → 1, Klasse direkt umstellen, sichtbar/versteckt), **Kurse**, **Prüfungen**. Dazu „Stoff hochladen“ und „Alle Themen“ |
+| **Klassen** | alle Klassen mit Stufe; pro Klasse eine Seite: Kurse, Lehrkräfte, Schüler, Einladen, Code, Schuljahr |
+| **Kurse** | alle Kurse nach Fach; die Kursseite ist dieselbe wie bei der Lehrkraft, nur im Admin |
+| **Personen** | alle Accounts · Einladungen & Codes (auch der allgemeine Klassen-Code) |
+| **Prüfungen** | alle Prüfungen der Schule |
+| **Postfach** | Anfragen von Schulen · Vorschläge freigeben · Mitschriften · Wünsche |
+| **Einstellungen** (unten) | E-Mail · KI · Zustand & Backup · Impressum & Datenschutz · Nutzung · Protokoll |
+
+Oben rechts ist immer **„+ Neu“**: Fach, Thema, Klasse und Kurs legst du in einem kleinen Fenster an und landest gleich
+auf der neuen Seite. Stoff hochladen, Person einladen und Prüfung führen auf ihre Seite. Kurse und Klassen kannst du
+auch ohne Lehrkraft anlegen und die Lehrkraft später dazugeben.
+
+- **E-Mail**: Zugang zu deinem Postfach (SMTP), Test-Mail, wer welche Benachrichtigungen bekommt, Liste der letzten Mails.
+  Anleitung: **[docs/email.md](email.md)**.
+- **KI**: API-Key, Modelle, Antwortlänge, Denk-Aufwand, „KI testen“, Tageslimit, Löschfrist der Chats, Budget.
+
+Passwörter und Keys liegen verschlüsselt in der Datenbank. **Admin → Protokoll** zeigt, was passiert ist
+(Anmeldungen, neue Accounts, Einladungen, Rollen, Passwörter, Einstellungen, E-Mail-Fehler; 1 Jahr aufgehoben).
+
+**Accounts:** Jeder Account hat eine E-Mail-Adresse (Willkommens-Mail mit Bestätigungslink, „Passwort vergessen?“
+beim Login, Mail bei Passwort- und Adressänderung). Anmelden mit Benutzername oder E-Mail. Ältere Accounts ohne
+Adresse werden beim nächsten Login gebeten, eine nachzutragen. Lehrkräfte legen Schüler mit E-Mail an; die bekommen
+einen Link zum Passwort-Festlegen.
+
+Der ganze Umbau-Plan: [docs/umbau-plan.md](umbau-plan.md).
+
+## Stufen, Kurse und Stoff
+
+- **Allgemeiner Stoff** gehört niemandem und hat eine **Schulstufe** (*Admin → Fächer → Fach → Stoff*). Jede Klasse hat
+  eine Stufe von 1 bis 8 wie am Gymnasium (aus dem Namen: 3b → 3. Klasse, änderbar unter *Admin → Klassen*). Schüler sehen den allgemeinen Stoff
+  ihrer Stufe und – unter „Wiederholen“ – den der Stufen davor, **auch ohne Kurs**. Stoff ohne Stufe sieht jeder.
+- **Kurs** = Fach × Klasse(n) × Lehrkraft, z. B. „Mathematik 8a“. Nur nötig, wenn eine Lehrkraft Abgaben, Prüfungen
+  oder eigenen Stoff will. Auf der Kursseite hakt sie an, **was gerade dran ist** (steht bei den Schülern oben unter
+  „Im Unterricht“), optional mit Prüfung („für 1. Schularbeit“), oder übernimmt es aus einem anderen Kurs
+  („Wie Mathe 8b“) – so können zwei Klassen den gleichen Stoff haben, aber unterschiedlich weit sein.
+- **Stoff einer Lehrkraft** sehen nur die Kurse, denen sie ihn zuweist (oder alle, wenn du „für alle“ anhakst).
+- **Vorschläge:** Lehrkräfte ändern allgemeinen Stoff nicht direkt. Auf der Lernseite „Änderung vorschlagen“ öffnet den
+  Editor; „Als Vorschlag schicken“ geht an *Admin → Postfach → Vorschläge* (Vergleich alt/neu, übernehmen oder ablehnen).
+- **Stoff hochladen** (*Admin → Fächer → Stoff hochladen*): Fotos/PDFs hochladen, Fach, Stufe und optional „wofür“ (Prüfung)
+  wählen, „Mach daraus Stoff“. Die KI ordnet das Material in Themen (bestehende oder neue) und baut, was passt:
+  Zusammenfassung, Übungen, Lernkarten, Probetest. Du siehst alles zuerst als Entwurf; „Übernehmen“ macht es für die
+  Stufe sichtbar und hängt es an die Prüfung, „Verwerfen“ löscht es wieder.
+- Pro Kurs: **Abgaben** (Aufgabenblätter, optional mit Foto-/PDF-Abgabe), **Prüfungen**, Schülerliste, Einladen.
+- **Freiwillige Bonus-Beispiele:** Beim Aufgabenblatt unter „Bonus-Beispiele“ bis zu drei Stufen anlegen, je mit einer
+  Belohnung (z. B. „Plus“, „Doppel-Plus“) und eigenen Beispielen. Sie zählen nicht zur Schwelle. Wer alle Beispiele
+  einer Stufe abhakt, hat die Belohnung verdient. In der Tabelle des Blatts sind Bonus-Spalten und die Spalte „Bonus“
+  gold markiert, in der Kursübersicht stehen „+“ bzw. „++“ neben dem Stand, und die CSV hat eine eigene Spalte dafür.
+  Schüler:innen sehen die Bonus-Beispiele als goldene Kästen unter den Pflicht-Beispielen. Jedes Beispiel darf nur einmal
+  vorkommen, also entweder als Pflicht oder in genau einer Stufe.
+- **Aufgabenblatt in Teams-Aufgaben:** Auf der Seite des Blatts „Als Teams-Aufgabe anlegen“ – öffnet den Teilen-Dialog von
+  Microsoft Teams mit Link, Titel und Anleitung; dort „Aufgabe erstellen“ wählen. Oder den Link selbst in Teams anhängen
+  (*Aufgaben → Erstellen → Aufgabe → Anfügen → Link*). Wer nicht angemeldet ist, landet nach dem Login direkt auf dem Blatt
+  (das gilt jetzt für alle Seiten: `/login?weiter=…`, nur eigene Adressen).
+  Hat ein Kurs mehrere Klassen (z. B. Latein 8a/8b), kann eine Prüfung auf einzelne davon beschränkt werden; der
+  Schularbeitsplan-Import macht das automatisch mit der Klasse aus dem Plan.
+- **Neues Schuljahr:** auf der Seite der Klasse (8a → 9a, alte Blätter archivieren) – die Stufe geht mit.
+
+## Baukasten: Stoff im Browser bauen
+
+*Unterricht → Mein Stoff* (`/unterricht/stoff`):
+
+- **Themen anlegen** (auch neue Fächer), optional gleich einem Kurs zuweisen. Schüler sehen ein Thema erst, wenn es einem
+  ihrer Kurse zugewiesen und die Seite freigegeben ist.
+- **Material hochladen:** PDF, Fotos, Word, PowerPoint, GoodNotes, Text (Grenze pro Rolle: Schüler Standard 50 MB, Lehrkräfte 200 MB, einstellbar 5–500 MB; der Admin immer bis 500 MB),
+  Videos (Standard bis 500 MB, einstellbar 50–2000 MB) – beides unter *Admin → Einstellungen → Material & Videos* und YouTube/Vimeo-Links. Uploads werden
+  direkt auf die Platte gestreamt (nicht im Speicher gepuffert); Node.js lässt einer Anfrage dafür bis zu 3 Stunden Zeit
+  (`instrumentation-node.ts`, statt der üblichen 5 Minuten). Zu große Dateien bekommen eine klare Meldung mit der Grenze. Mit Häkchen fürs Urheberrecht (§ 42g UrhG). Schüler bekommen eine Datei nur, wenn sie auf einer
+  freigegebenen Seite vorkommt.
+- **Seiten aus Bausteinen:** Überschrift, Text (Markdown + Formeln), Kasten (Merke/Beispiel/Tipp/Achtung), Lernkarten,
+  Quiz, Übungsaufgaben mit Lösung, Bild, Video, Datei. Editor mit Vorschau, Unterordner, Reihenfolge, frühere Fassungen.
+- **Mit KI:** „Seite bauen lassen“ aus dem Material (Stoff, Lernkarten, Übungen, Probetest oder eigener Auftrag) und
+  „Mit KI ändern“ (Vorschlag ansehen, dann übernehmen). Modell und **Monatsbudget pro Lehrkraft** unter
+  *Admin → Einstellungen → KI*. Die KI liest PDF und Fotos direkt, Word/PowerPoint als Text.
+- **Einreichungen:** Schüler laden unter *Mitschrift hochladen* Dateien für einen Kurs hoch; die Lehrkraft nimmt sie unter
+  *Unterricht → Einreichungen* an (→ Material) oder lehnt sie ab, beide Seiten bekommen eine Mail.
+- Seiten aus dem Ordner `inhalte/` (siehe [NEUES-THEMA.md](../NEUES-THEMA.md)) funktionieren weiter; zu solchen Themen kann
+  man im Baukasten zusätzliche Seiten bauen.
+- **Videos transkribieren** (ElevenLabs Speech-to-Text, Key aus *Admin → KI → Podcasts*): Beim Hochladen eines Videos
+  löst ffmpeg die Tonspur heraus (Mono, 16 kHz, Opus 24 kbit/s – eine Stunde ≈ 11 MB) und schickt nur sie an ElevenLabs.
+  Das Transkript wird in Abschnitten von 20–60 Sekunden mit Zeitmarke gespeichert („[12:34] …“). Die Materialliste zeigt
+  den Stand („Transkript wird erstellt …“, „📝 Transkript fertig“, Fehler mit „Nochmal versuchen“); das Transkript lässt
+  sich ansehen, korrigieren und neu erstellen. Bei YouTube/Vimeo-Links kann man es von Hand einfügen. Ein/aus, Sprache
+  (Standard Deutsch), Modell und Preis pro Stunde stehen unter *Material & Videos*; die Kosten (Zweck `transkript`)
+  zählen zum KI-Budget der Lehrkraft und stehen unter *Admin → KI*. Code: `lib/transkript.ts`.
+- **Mediathek** (`/unterricht/material`, Code: `lib/mediathek.ts`, `lib/verkleinern.ts`): alles Material mit Suche,
+  Filtern (Art, Fach, ohne Thema, auf keiner Seite verwendet) und Sortierung; Platz gesamt, pro Fach und (Admin) pro Person.
+  - **Verkleinern:** Videos werden nach dem Hochladen als Job (`verkleinern`, 10 Minuten später, niedrige Priorität,
+    `nice` + 2 Threads) mit ffmpeg zu MP4 (H.264/AAC, 720p oder 1080p, `+faststart`), Fotos (JPG/PNG/WebP) mit sharp auf
+    höchstens 2400 Pixel, richtig gedreht und ohne EXIF/GPS, PDFs mit Ghostscript (`pdfwrite`, `-dSAFER`): Seiten, Text und
+    Schriften bleiben, nur Bilder über 200 dpi (eingescannte Mitschriften) werden auf 200 dpi gebracht; hat das Ergebnis
+    nicht gleich viele Seiten, bleibt das Original. Ersetzt wird nur, wenn es mindestens 10 % kleiner ist (oder
+    das Format wechselt, z. B. .mov → .mp4). Einstellungen und „Ältere Dateien jetzt verkleinern“: *Admin → Material & Videos*.
+  - **PDF online stellen:** „🌐 Als PDF online stellen“ in der Materialliste legt im Thema des PDFs eine sichtbare Seite an,
+    die das PDF unverändert zeigt (Baustein „Datei / PDF“ mit „direkt auf der Seite zeigen“: PDF-Betrachter des Browsers
+    im Rahmen, auf dem Handy stattdessen „PDF öffnen“, dazu „Herunterladen“). PDFs bekommen darum statt der
+    `sandbox`-Regel nur `frame-ancestors 'self'` – sonst verweigern Chrome und Firefox ihren Betrachter.
+  - **Gleiche Dateien:** Jede Datei hat einen Fingerabdruck (SHA-256 des Originals). Eine schon vorhandene Datei wird beim
+    Hochladen wiederverwendet (samt Transkript, Aufbereitung, verkleinerter Fassung); „In weiteres Thema übernehmen“ legt
+    nur einen Eintrag an. Mehrere Einträge teilen sich dann eine Datei – gelöscht wird sie erst mit dem letzten.
+    Ältere Dateien bekommen ihren Fingerabdruck stündlich nachgerechnet; „Doppelte Dateien“ legt Kopien zusammen.
+  - Die Auslieferung (`/api/material/[id]`) liest aus einer geöffneten Datei und schickt ein ETag; mit `If-Range` gibt es
+    nach dem Ersetzen die ganze neue Datei statt eines Stücks der alten.
+- **Große PDFs** (über 20 MB oder 100 Seiten – zu viel für eine KI-Anfrage): Sie werden beim Hochladen einmal mit
+  qpdf in Teile zerlegt (höchstens 25 Seiten bzw. 15 MB; eigener Prozess, das PDF kommt nie ganz in den Speicher von
+  Node), die KI schreibt jeden Teil ab (Text, Formeln in LaTeX, Abbildungen beschrieben). Beim Seitenbau bekommt sie
+  diesen Auszug statt der Datei, so fällt nichts weg. Stand in der Materialliste („Seiten 1–25 fertig, weitere folgen“,
+  dann „📚 Für die KI aufbereitet“), sonst „Für die KI aufbereiten“ bzw. „Nochmal versuchen“; nach einem Abbruch geht es
+  bei der letzten fertigen Seite weiter. PDFs mit mehr als 600 Seiten (Admin → Material & Videos) werden gespeichert,
+  aber nicht an die KI geschickt. Verkleinert (Ghostscript) wird ein PDF erst, wenn das Aufbereiten fertig ist. Kosten als
+  `pdf_auszug` im KI-Budget. Code: `lib/pdf-auszug.ts`, `lib/qpdf.ts`. Lasttest: `scripts/lasttest-upload.sh`.
+- **Viele Dateien auf einmal:** Beim Seitenbau sind bis zu 100 Materialien wählbar (Admin: *Stoff hochladen* ebenso).
+  PDFs und Fotos teilen sich ein Budget von 24 MB pro KI-Anfrage (höchstens 90 Bilder). Was nicht mehr hineinpasst, schreibt
+  die KI vorher ab (Fotos einzeln, PDFs in Teilen) und speichert die Abschrift – beim nächsten Seitenbau geht es schneller.
+  Ein Seitenbau darf deshalb bis zu 2 Stunden laufen.
+- **Lange Seiten:** Die KI hat pro Anfrage den vollen Ausgabe-Rahmen (128 000 Token, Nachdenken zählt mit). Wird die
+  Antwort trotzdem abgeschnitten, bleiben die fertigen Bausteine erhalten und die KI schreibt den Rest in einer weiteren
+  Anfrage (höchstens 2 Fortsetzungen). Reicht auch das nicht, entsteht die Seite mit dem, was fertig ist, und einem
+  Hinweis an die Lehrkraft. Jede Anfrage wird als Kosten gebucht.
+- **Video-Stellen:** Ist beim Seitenbau ein Video mit Transkript angehakt, bekommt die KI das Transkript und setzt Bausteine
+  `video-stelle` (Material-ID, Startzeit, Titel) – ein Klick spielt das Video eingebettet genau ab dort. Der Server
+  übernimmt nur Video-Stellen zu angehakten Videos und innerhalb ihrer Länge. Der Tutor kennt die Transkripte der Videos,
+  die auf für die Person sichtbaren Seiten vorkommen, und verlinkt Stellen (`/video/<id>?t=<Sekunden>`).
+- **Mitschrift aus dem Unterricht:** Dateien lassen sich als Mitschrift markieren (mit Datum). Beim Seitenbau haben
+  Schreibweise, Rechenwege und Schwerpunkte daraus Vorrang vor dem Buch; übernommene Stellen werden markiert. PDFs und
+  Fotos schreibt die KI einmal ab (Zweck `mitschrift`), damit auch der Tutor sie kennt.
+- **nginx davor:** Die Upload-Grenze von nginx muss zur Video-Grenze passen. *Material & Videos* zeigt, ob das stimmt, und
+  sonst den Befehl, z. B. `sudo bash scripts/nginx-upload-groesse.sh 510` (Video-Grenze + 10 MB). Das Skript setzt
+  `client_max_body_size`, meldet die Grenze per Kopfzeile `X-Prepped-Upload-Max` an Prepped und schaltet das Zwischenspeichern
+  von Uploads in nginx ab (`proxy_request_buffering off`). Bei Caddy ist nichts zu tun.
+- **Große Dateien in Teilen** (`lib/teil-upload.ts`, `/api/material/teile`): Dateien über 16 MB lädt der Browser in Teilen
+  zu 8 MB hoch. Reißt die Verbindung ab, fragt er nach, wie weit der Server ist, und macht dort weiter (bis zu 10 Versuche);
+  wählt man dieselbe Datei nach dem Neuladen nochmal, geht es ebenfalls an derselben Stelle weiter. Erst die ganze Datei
+  läuft durch dieselbe Prüfung wie ein normaler Upload (Dateiart, Grenze, Inhalt). Halbe Uploads liegen in
+  `uploads/.teile` und werden nach 24 Stunden weggeräumt. Eigenes schlankes Protokoll statt tus: so gelten Anmeldung,
+  Rechte und Prüfungen ohne zusätzliche Bibliothek.
+
+## Navigation, Schnellsuche, Tutor
+
+- **Hilfe** (`/hilfe`, auch ohne Login): kurze Anleitungen zu jeder Funktion, getrennt für Schüler:innen, Lehrkräfte und
+  Admin, mit Suche; jede Anleitung ist auch über Strg+K findbar (Quelle: `lib/hilfe.ts`). Der Tutor bekommt dieselben
+  Anleitungen und verlinkt auf Seiten von Prepped (nur eigene Adressen sind in KI-Antworten anklickbar).
+- **Kurz-Touren einzelner Seiten** (Tutor, Thema, Aufgabenblatt, Fehlerheft, Matura-Training, Kurs, Thema im Stoff,
+  Seiten-Editor): beim ersten Besuch 1–4 Hinweise, je Seite einmal – nur für neue Accounts. Schritte mit `optional`
+  erscheinen nur, wenn es die Stelle auf der Seite gibt (z. B. Bonus-Beispiele, „Deine typischen Fehler“, Hörfassung). **ⓘ-Erklärungen** neben schwierigen Einstellungen (Aufgabenblatt,
+  KI-Budgets, Schwierigkeit, Prüfungsmodus, Sichtbarkeit).
+- **Was ist neu?** auf der Startseite: kurze Hinweise nach einem Update, je Rolle, bis man „Alles klar“ klickt
+  (`lib/neuigkeiten.ts` – neue Einträge oben anfügen). Die Willkommens-Mail nennt die drei ersten Schritte je Rolle.
+- **Formelsammlung** (`/formelsammlung`, Strg+K): die offizielle SRDP-Formelsammlung Mathematik (BMBWF, Stand
+  1. Dezember 2022) als PDF mit Kapitel-Sprüngen; Knopf „📐 Formelsammlung“ bei Mathe-Themen, Mathe-Übungssets und im
+  Matura-Training. Die KI (Matura-Training, Übungssets, Lernseiten in Mathe, Tutor) verwendet ihre Schreibweise.
+  Neue Fassung: `public/formelsammlung/srdp-mathematik.pdf` ersetzen und Stand/Kapitel in `lib/formelsammlung.ts` anpassen.
+- **Beispielkurs** für Lehrkräfte (*Meine Kurse → Beispielkurs anlegen*): erfundene Schüler:innen (ohne Login), zwei
+  Aufgabenblätter mit Abgaben, Frage, Prüfung, Mitteilung – mit einem Klick wieder gelöscht. **„So sieht's die Klasse“**
+  im Kurs zeigt das Fach aus Sicht der Schüler:innen (zugewiesener Stoff, Abgaben, Prüfungen, Mitteilung).
+- **Einführungs-Tour:** Neue Accounts bekommen beim ersten Besuch der Startseite eine kurze Tour (Schüler:innen
+  11 Schritte, Lehrkräfte 10, Admin 11): Stelle für Stelle markiert und erklärt, am Handy die Leiste unten. Überspringen
+  jederzeit, die Seite bleibt bedienbar. Wer schon einen Account hatte, sieht sie nicht; nochmal ansehen unter
+  *Mein Konto → Tour nochmal ansehen* (`/?tour=1`).
+- **Startseite „Heute“:** Begrüßung und ein Feld „Frag den Tutor“ (mit Vorschlägen wie „Was kommt bei … dran?“).
+  Schüler: *Als Nächstes* (offene Abgaben, Prüfungen), *Weiterlernen* (zuletzt geöffnete Themen, direkt zur letzten Seite),
+  *Üben* (neues Übungsset für die nächste Prüfung, Fehlerheft) und neue Mitteilungen. Lehrkräfte: Neues im Postfach,
+  Meine Kurse, nächste Prüfungen und Schnellzugriffe (Lernseite bauen, Aufgabenblatt, Termine einlesen, Einladen).
+- **Websuche im Tutor (nur nach Zustimmung):** Steht zu einer Frage nichts im Lernstoff, hängt die KI ans Ende ihrer
+  Antwort `[[WEBSUCHE: Suchbegriff]]`. Der Browser zeigt stattdessen „Soll ich im Internet nachsehen?“ mit dem Knopf
+  „🔎 Im Internet suchen“. Erst dieser Klick schickt die Frage `🔎 Im Internet suchen: …`, und nur dann bekommt die KI das
+  Werkzeug `web_search`. Es sind höchstens 3 Suchen erlaubt, der Standort ist Österreich, und optional gibt es eine
+  Liste erlaubter Seiten. Der Server hängt die zitierten Quellen als `[[QUELLEN:[…]]]` an, der Browser zeigt sie als
+  Links mit Seitenname. Steht „[[QUELLEN“ im Text der KI, wird es beim Streamen entschärft, damit die KI keine Links
+  unterschieben kann. Jede Suche kostet 1 Cent (`ki_nutzung`, Zweck „websuche“) und zählt als Tutor-Frage.
+  Ein- und ausschalten und die erlaubten Seiten stellst du unter *Admin → KI* ein (Standard: an, alle Seiten).
+- **Tutor** (`/tutor`): der große Tutor mit den bisherigen Gesprächen links. Er kennt den ganzen eigenen Stoff und
+  fragt nach, wenn nicht klar ist, welches Fach gemeint ist. Alte Links (`/?chat=…`) führen automatisch dorthin.
+- **Leiste oben – Schüler:** Start · Tutor · Fächer · Abgaben · Prüfungen ▾ · 🔔 Postfach · Mehr ▾.
+  **Lehrkräfte:** Start · Tutor · Meine Kurse · Stoff & Material · Postfach · (Admin) · Mehr ▾.
+- **Postfach:** alles, was einen betrifft, an einem Ort – Mitteilungen, geklärte Fragen, erledigte Wünsche, bald fällige
+  Abgaben (Schüler); offene Fragen, Wünsche, Einreichungen, Antworten auf Vorschläge (Lehrkräfte). Die Zahl an der Glocke
+  zählt, was seit dem letzten Besuch neu ist.
+- **Fach-Seite:** oben „Im Unterricht“ (vom Kurs), dann der Stoff der eigenen Stufe, unten „Wiederholen“; rechts Abgaben,
+  Prüfungen und die letzte Mitteilung des Fachs. Die Checkliste mit Lernplan steht jetzt auf der Seite der Prüfung.
+- **Am Handy** (schmaler als 980 px): Leiste unten mit vier Zielen und „Mehr“ (Schüler: Start · Tutor · Fächer ·
+  Abgaben, Lehrkräfte: Start · Tutor · Kurse · Stoff; Prüfungen bzw. Postfach stehen im Blatt „Mehr“ und auf der
+  Startseite, Lehrkräfte haben am Handy oben die Glocke). „Mehr“ öffnet ein Blatt von unten mit den übrigen Seiten,
+  beim Admin zusätzlich allen Admin-Bereichen, dazu Konto, Hell/Dunkel und Abmelden. Schließen mit ×, Tippen daneben,
+  Esc oder nach unten wischen. Markiert ist immer genau die Seite, auf der man ist (bei Seiten aus „Mehr“ der Knopf „Mehr“).
+- **Schnellsuche:** `Strg+K` (Mac: `⌘K`) oder `/` – Seiten, Fächer, Themen, Prüfungen und Kurse finden und mit
+  Enter öffnen; unten immer „Im ganzen Stoff suchen“.
+- **Tutor:** Fenster klein, breit oder Vollbild (wird gemerkt); Antworten mit Formatierung und Formeln (KaTeX).
+- **Wünsche und Fragen** gehen an die Lehrkraft des Kurses im jeweiligen Fach (Mail bei neuen Wünschen).
+  Lehrkräfte: *Unterricht → Wünsche & Fragen* (mit Namen, beantworten, erledigen, geklärt). Schüler sehen nur
+  Wünsche/Fragen ihrer Kurse und allgemeine, ohne Namen. Der Admin sieht alle.
+- **KI-Einstellungen** (*Admin → Einstellungen → KI*): Modell und Denk-Aufwand für Tutor, Seitenbau und
+  Termin-Import, Antwortlänge, wie viel Stoff der Tutor mitliest, wie viel Gesprächsverlauf, Monatsbudget.
+
+## Mehr fürs Lernen (Block 6)
+
+- **Lernplan:** Die Checkliste auf der Seite der Prüfung verteilt den offenen Stoff auf die Tage bis zur Prüfung (der letzte Tag
+  bleibt zum Wiederholen) und markiert, was heute dran ist.
+- **Mitteilungen pro Kurs:** Lehrkräfte schreiben auf der Kursseite eine kurze Nachricht an alle Schüler
+  („Morgen Taschenrechner mitnehmen“), auf Wunsch auch per Mail. Steht 3 Wochen im Postfach, auf der Fach-Seite und bei „Meine Kurse“.
+- **Kalender-Abo:** *Mein Konto → Kalender-Abo* erstellt einen geheimen Link (`webcal://…/api/kalender/<token>.ics`) für
+  iPhone, Android/Google, Outlook: Prüfungen ganztägig mit Erinnerung am Vortag, Abgabefristen. Neu erstellen macht
+  den alten Link ungültig.
+- **Vorlesen:** Knopf „🔊 Vorlesen“ auf jeder Lernseite (Sprachausgabe des Geräts, Tempo einstellbar).
+- **Mündlich üben:** Im Tutor „🎤 Mündlich prüfen“ – eine Frage nach der anderen mit Rückmeldung, am Ende eine Zusammenfassung.
+- **Erklär's mir:** Rollen umgedreht – die Schülerin erklärt ein Thema, „Mia“ (die KI als Mitschülerin) versteht es noch nicht,
+  fragt nach und missversteht manchmal absichtlich etwas Typisches. Mit „✅ Fertig – wie war ich?“ kommt die Rückmeldung: gut
+  erklärt, hat gefehlt, stimmt so nicht, ein Tipp. Start auf der Themenseite, unter „Üben“, auf der Startseite oder im Tutor
+  einer Lernseite; zählt wie Tutor-Fragen.
+- **Als App installieren:** Am Handy „Zum Startbildschirm hinzufügen“ – Prepped startet dann wie eine App (Manifest + Symbole).
+
+## Üben, Fehlerheft, Podcasts
+
+- **Neue Übungsarten** (im Baukasten und für die KI): Lückentext, Zuordnen, Reihenfolge, Richtig/Falsch, Rechnen mit
+  Zufallszahlen (Formel wird sicher ausgewertet, „Neue Zahlen“ gibt eine frische Aufgabe), Fehler finden, In eigenen Worten
+  (die KI bewertet die Antwort mit 0–3 Punkten, zählt wie eine Tutor-Frage) und ein Vokabeltrainer.
+- **Üben** (Schüler, Leiste „Mehr“ oder Strg+K): eigene **Übungssets** aus dem Stoff bauen lassen – Themen, Übungsarten,
+  Schwierigkeit und Anzahl wählen, oder direkt von einem Thema bzw. einer Prüfung aus. „+ Mehr Aufgaben dazu“ ergänzt ein Set.
+- **Prüfungsmodus:** mit Uhr, ohne Lösungen zwischendurch, am Ende Punkte und Note; die Versuche werden gespeichert.
+- **Fehlerheft:** Was in einem Set oder auf einer Lernseite falsch war, landet automatisch dort und kann gezielt
+  nochmal geübt werden. Richtig gelöst = erledigt.
+- **Gestufte Tipps:** Übungsaufgaben und Rechenaufgaben können bis zu 3 Tipps haben (Editor oder KI-Seitenbau). Erst
+  kommt ein Denkanstoß, dann ein konkreterer Hinweis, ganz zuletzt die Lösung. Wie viele Tipps nötig waren, steht im
+  Fehlerheft. Wer nur mit 2 oder mehr Tipps richtig liegt, bekommt die Aufgabe trotzdem zum Wiederholen. Bei
+  Übungsaufgaben sagt man nach der Lösung selbst, ob man es richtig hatte.
+- **Foto der Rechnung:** „📷 Meine Rechnung prüfen“ bei Rechen- und Übungsaufgaben. Das Foto wird im Browser auf
+  höchstens 1600 px verkleinert und geht mit Angabe und richtiger Lösung (nur für die KI) an das Tutor-Modell. Die KI
+  nennt die Stelle des ersten Fehlers und einen Hinweis, aber nicht die Lösung. Die Zahlen, die die Person gesehen hat,
+  prüft der Server gegen die erlaubten Bereiche und rechnet das Ergebnis selbst. Das Foto wird nicht gespeichert, ein
+  gefundener Fehler kommt ins Fehlerheft. Das zählt als Tutor-Frage.
+- **Anpassen-Modus beim Rechnen** (🎯): eine Aufgabe nach der anderen, Stufe 1 bis 3. Auf Stufe 1 gibt es kleine,
+  ganze Zahlen, auf Stufe 3 den vollen Bereich der Variablen. Zweimal richtig bringt eine Stufe höher, ein Fehler
+  eine Stufe tiefer.
+- **Schreibaufgabe (KI-Korrektur):** neuer Baustein mit Auftrag, Sprache, Wortzahl und Kriterien (Standard wie bei der
+  Matura). Die KI vergibt je Kriterium 0–3 Punkte, nennt bis zu 12 Fehler mit Regel und schreibt eine verbesserte
+  Fassung. Text und Korrektur werden gespeichert (12 Monate, Tabelle `schreibversuch` mit RLS). Die Lehrkraft, der die
+  Lernseite gehört, sieht sie unter *Unterricht → Texte*. Die ersten 5 Fehler kommen als „Verbessere …“ ins Fehlerheft.
+- **Funktion mit Schiebereglern:** neuer Baustein mit bis zu 3 Termen in `x` und bis zu 4 Parametern als Schieberegler,
+  gezeichnet als SVG mit Gitter und Achsen. Die Formeln wertet derselbe sichere Rechner wie bei den Rechenaufgaben aus
+  (kein `eval`, zusätzlich `exp` und `e`).
+- **Typische Fehler:** Für jeden Fehlerheft-Eintrag wird ohne KI geschätzt, was für ein Fehler es war (`lib/fehlerarten.ts`).
+  Mathe: Vorzeichen, Komma, Runden, Kehrwert, halb/doppelt. Sprachen: Akzente, Artikel, Endungen, Tippfehler,
+  Verwechslung. Bei Foto und Schreibaufgabe sagt die KI die Art. Das Fehlerheft zeigt die häufigsten Arten mit einem
+  Tipp und „Gezielt üben“, das ein Set nur zu dieser Fehlerart baut.
+- **Matura-Training** (`/uebungen/matura`, `lib/matura.ts`): Schüler:innen wählen Fach und Teil.
+  - Mathematik AHS: Teil 1 nach Inhaltsbereich (AG, FA, AN, WS) oder Teil 2.
+  - Angewandte Mathematik (BHS): Teil A oder B.
+  - Deutsch: Schreibaufgaben oder Textsorten-Wissen.
+  - Englisch, Spanisch, Französisch, Italienisch mit Niveau A2–B2: Lesen, Sprachverwendung, Schreiben.
+  - Latein, sowie die mündliche Matura für jedes Fach mit freiem Themenbereich.
+
+  Die KI baut ein Set im Matura-Format (`uebungsset.fokus = "matura:…"`). Sie bildet die Formate nach, z. B. 1 aus 6
+  als Quiz, 2 aus 5 als Richtig/Falsch, Kontextaufgaben mit Teilaufgaben und Schreibaufgaben mit Matura-Kriterien.
+  Sie schreibt keine echten Aufgaben ab. Für den Prüfungsmodus wird eine Zeit vorgeschlagen, und es gibt einen Link
+  zu matura.gv.at.
+- **Echte Matura-Aufgaben einbauen:** Lehrkräfte laden die offiziellen PDFs (Aufgaben und Lösungen) als Material hoch und
+  wählen beim Seitenbau die Vorlage „Offizielle Matura-Aufgaben übernehmen“. Die KI übernimmt die Aufgaben
+  originalgetreu als interaktive Bausteine mit der offiziellen Lösung und vermerkt Termin und Quelle. Die zweite
+  Vorlage „Matura-Training (neue Aufgaben)“ baut neue Aufgaben im Matura-Format zum eigenen Stoff. Prepped liefert
+  selbst keine offiziellen Aufgaben mit. Bei Sprachen und Deutsch stammen Lesetexte oft von Dritten (Zeitungen,
+  Bücher) und haben eigene Rechte.
+- **Probe-Schularbeit aus den eigenen Fehlern:** Im Fehlerheft das Fach wählen. Die KI baut aus den offenen Fehlern und
+  dem Stoff neue, ähnliche Aufgaben (Spalte `uebungsset.fokus`), am besten im Prüfungsmodus.
+- **Budget:** *Admin → KI → Monatsbudget pro Schüler:in* (Standard 1 $, 0 = aus) gilt für Übungssets und Podcasts.
+- **Podcasts:** Auf jeder Themenseite „🎧 Podcast erstellen“: Die KI schreibt ein Gespräch (Lehrerin und Schüler) aus dem
+  Stoff, ElevenLabs spricht es. Einmal pro Thema, dann für alle mit Zugang. Player mit Tempo, Kapiteln, ±15 s, Mitlesen und
+  Steuerung am Sperrbildschirm. Lehrkräfte können ihn neu erzeugen oder löschen.
+  - **Einrichten:** *Admin → KI → Podcasts*: ElevenLabs-API-Key (elevenlabs.io → API Keys) eintragen, „Stimmen laden“,
+    Stimme A und B wählen, Modell und Preis pro 1000 Zeichen laut Tarif, einschalten. Ein Podcast hat etwa 5000–7000 Zeichen.
+  - An ElevenLabs geht nur der Skript-Text, keine Namen oder Daten von Schüler:innen.
+  - **Natürliche Stimme:** Standard ist **Eleven v4** (Eleven v3 geht auch). Damit wird das ganze Gespräch über die
+    Text-to-Dialogue-Schnittstelle in Stücken bis 1900 Zeichen gesprochen. Die Stücke hängen über `previous_request_ids`
+    zusammen, und die Zeitmarken für die Kapitel kommen direkt von ElevenLabs. Die KI setzt sparsam Audio-Tags wie `[laughs]`
+    oder `[curious]`. Gesprochen werden sie, beim Mitlesen sind sie ausgeblendet. **Ausdruck** (lebendig, natürlich, ruhig)
+    stellt die Stabilität ein. **▶ Probe anhören** spielt ein kurzes Gespräch mit den aktuellen Einstellungen, bevor du speicherst.
+    Ältere Modelle (Multilingual v2, Flash v2.5) sprechen weiter Zeile für Zeile.
+- **Hörfassung einer Lernseite:** Eine Stimme liest die Seite in eigenen Worten vor, gegliedert nach den Abschnitten und mit
+  Fragen zum Nachdenken am Ende. Lehrkräfte erstellen sie im Editor der Seite und hören sie dort schon vor der Freigabe an.
+  Schüler:innen hören sie oben auf der Lernseite, sobald die Seite sichtbar ist. Die Kosten werden als „Hörfassung“ gezählt.
+- **Gleich dazu erstellen:** Beim KI-Seitenbau (Stoff-Zusammenfassung oder eigener Auftrag) kann man zusätzlich anhaken:
+  Lernkarten, Übungen, Hörfassung, Podcast fürs Thema. Danach läuft alles automatisch nacheinander, aus demselben Material
+  und mit Bezug zur neuen Seite. Vor jedem Schritt wird das KI-Budget geprüft, und alle neuen Seiten bleiben Entwürfe.
+
+## System (Kommandozentrale)
+
+*Admin → Einstellungen → Zustand & Backup* (`/admin/system`):
+
+- **Zustand auf einen Blick:** Datenbank, E-Mail, KI, Takt, Speicherplatz, Server-Pflege (Version, letztes Update),
+  Backup – grün/gelb/rot. Probleme erscheinen auch unter *Admin → Übersicht → Zu tun*.
+- **Funktionstest:** Datenbank, Migrationen, Upload-Ordner, Lerninhalte, Mailserver (Anmeldung), KI-Schlüssel,
+  Takt, Backups – ohne etwas zu verschicken oder zu bezahlen.
+- **Backups:** letztes Backup, Größe, „Backup jetzt machen“ (der Server erledigt es innerhalb von 2 Minuten),
+  Datenbank-Sicherung herunterladen und Backup per SSH auf einen zweiten Server (siehe [Backup](betrieb.md#backup-und-wiederherstellen)).
+- **KI-Kosten** pro Monat (Seiten bauen/ändern, Übungssets, Podcasts und Hörfassungen, Termine, Tutor geschätzt) und pro Person.
+- **Monatsbericht:** Am Monatsersten (ab 7 Uhr) kommt eine Mail an die Adresse unter *Admin → E-Mail → Benachrichtigungen*.
+  Sie enthält aktive Personen, neue Accounts und Kurse, neue Lernseiten, Podcasts, KI-Kosten nach Zweck (mit Vormonat),
+  Warnungen und Fehler aus dem Protokoll, nicht zustellbare Mails und den Backup-Stand. Nur Zahlen, keine Namen.
+  Ein- und ausschalten sowie „Letzten Monat jetzt schicken“ unter *Admin → E-Mail → Monatsbericht*.
+- **Leistung:** Dauer typischer Abfragen, größte Tabellen. Lerninhalte aus `inhalte/` werden im Betrieb im
+  Speicher gehalten (ändern sich ja nur mit einem Deploy).
+- **Hinweis-Banner** für alle (Info/Warnung, optional mit Enddatum).
+- **Als Nutzer ansehen:** *Admin → Personen → 👁 Ansehen* – Prepped so sehen wie eine Lehrkraft oder ein Schüler.
+  Nur lesen (alles Ändernde ist gesperrt), endet nach 30 Minuten oder mit „Zurück zum Admin“, steht im Protokoll.
+
+Was nur der Server selbst weiß (Version, Festplatte, RAM, Backups), meldet `scripts/server-pflege.sh` alle 2 Minuten
+– es läuft mit dem automatischen Update mit.
+
+*Admin → Einstellungen → Hintergrund* (`/admin/jobs`): die Warteschlange für Transkripte, PDF-Aufbereitung,
+KI-Seitenbau, Mitschriften und Podcasts (`lib/jobs.ts`, Tabelle `job`). Sie steht in der Datenbank und übersteht
+Neustarts: Ein laufender Job verlängert jede Minute seine Sperre; nach einem Absturz läuft sie aus und der Job startet
+wieder (höchstens 3 Versuche). Ist die KI oder ElevenLabs kurz überlastet (429/5xx, Netz weg), wird nach 1, 5 und 15
+Minuten nochmal versucht. Je Art laufen höchstens ein bis zwei gleichzeitig, insgesamt vier. Gescheiterte lassen sich
+dort „Nochmal“ starten, wartende abbrechen. Abgearbeitet wird im App-Prozess – sofort nach dem Einreihen und alle
+15 Sekunden über den Takt.
+
+*Admin → Einstellungen → Überwachung* (`/admin/ueberwachung`):
+
+- **Verläufe** (6 Stunden bis 30 Tage): Anfragen je Minute, Fehlerquote, Antwortzeit (95 %), Antwortzeit von KI und
+  anderen Diensten, freier Arbeitsspeicher, freie Festplatte, Server-Last. Gemessen im Server selbst
+  (`messen-node.ts`, `lib/messung.ts`) – nur Zeiten und Seitengruppen wie `/admin/…`, keine Personen, IPs oder
+  Inhalte. Minuten bleiben 2 Tage, danach Stunden für 60 Tage (Tabelle `messwert`).
+- **Langsamste Seiten** und **andere Dienste** (KI, ElevenLabs …) mit Schnitt, 95 % und längster Zeit.
+- **Langsame Datenbank-Abfragen** (`pg_stat_statements`; die Datenbank lädt es seit dieser Version mit).
+- **Alarme** mit einstellbaren Schwellen: Festplatte fast voll, Arbeitsspeicher knapp, viele Fehler, Seite langsam,
+  Backup zu alt, Wiederherstellungstest gescheitert, Server-Pflege meldet sich nicht, Hintergrund-Arbeit scheitert.
+  Alle 5 Minuten geprüft (oder „Jetzt prüfen“); Mail an die Admin-Adresse (Ereignis „Server-Alarm“ unter
+  *Admin → E-Mail*) – einmal, nach 24 Stunden wieder, und eine Entwarnung.
+- **Von außen prüfen:** `https://DEINE-DOMAIN/api/gesund` antwortet „ok“, solange App und Datenbank laufen – für einen
+  Uptime-Monitor, falls der ganze Server ausfällt.
+
+## Termine und Erinnerungen
+
+- *Unterricht → Termine* (`/unterricht/termine`): alle kommenden Prüfungen der eigenen Kurse mit dem Stand des Stoffs.
+- **Schularbeitsplan einlesen:** Foto, PDF (z. B. Export aus WebUntis), Excel oder Text hochladen → die KI liest die
+  Termine aus → Vorschau mit Kurs-Vorschlag (Klasse + Fach, auch Kürzel wie „M“, „E“, „GSK“) → übernehmen.
+  Schon eingetragene Termine werden erkannt. Zählt zum KI-Budget der Lehrkraft.
+- **Erinnerungen per Mail** (zwischen 7 und 20 Uhr, jede nur einmal):
+  - Schüler: 7, 3 und 1 Tag vor einer Prüfung ihres Kurses, mit dem Stoff
+  - Schüler: 1 Tag vor dem Ende einer Abgabefrist, wenn noch nicht genug abgehakt ist
+  - Lehrkräfte: 14 und 7 Tage vor einer Prüfung, mit dem Stand des Stoffs („Stoff fehlt“ bzw. „bereit“)
+  - Admin: 14 und 7 Tage vorher, wenn zu einer Prüfung noch Stoff oder Seiten fehlen
+- Ein- und ausschalten: *Admin → Einstellungen → E-Mail → Erinnerungen* (dort auch „Fällige jetzt verschicken“).
+  Jede Person kann sie unter *Mein Konto → Erinnerungen* abbestellen.
+- Ein Takt im Server (`instrumentation.ts` → `/api/zeitplan`) prüft alle 5 Minuten – auch wenn niemand die Seite benutzt.
+
+## Einladungslinks
+
+*Admin → Einladungen*: Link erstellen (als Lehrkraft oder Schüler:in, optional gleich in eine Klasse, gültig 1–90 Tage,
+für 1 Person oder mehrere). Wer den Link öffnet, registriert sich **ohne Klassen-Code** und bekommt die Rolle sofort.
+Mit E-Mail-Adresse geht der Link gleich per Mail raus. Links lassen sich widerrufen; abgelaufene werden nach 30 Tagen gelöscht.

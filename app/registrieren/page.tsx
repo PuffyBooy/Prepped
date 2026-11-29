@@ -5,7 +5,8 @@ import RegistrierenFormular from "./RegistrierenFormular";
 import AuthRahmen from "@/components/AuthRahmen";
 import { nutzerLesen } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Registrieren" };
+// nicht in Suchmaschinen, aber Links von hier dürfen verfolgt werden
+export const metadata: Metadata = { title: "Registrieren", robots: { index: false, follow: true } };
 
 export default async function RegistrierenSeite() {
   if (await nutzerLesen()) redirect("/");

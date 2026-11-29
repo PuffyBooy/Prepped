@@ -80,6 +80,9 @@ services:
       MAIL_ABSENDER: ${MAIL_ABSENDER:-}
       MAIL_ANTWORT_AN: ${MAIL_ANTWORT_AN:-}
       MAIL_ADMIN: ${MAIL_ADMIN:-}
+      # Suchmaschinen (optional, siehe README → Suchmaschinen)
+      SUCHMASCHINEN: ${SUCHMASCHINEN:-}
+      GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
     volumes: &dateien
       # hochgeladene Mitschriften (bleiben bei Updates erhalten, backup.sh sichert sie mit)
       - mitschriften:/app/uploads
