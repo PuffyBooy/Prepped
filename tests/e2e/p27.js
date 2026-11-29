@@ -8,6 +8,9 @@ let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
 const sql = (q) => execSync(`psql ${DB} -At -c "${q.replace(/"/g, '\\"')}"`).toString().trim();
 async function login(b, n, pw) { const c = await b.newContext(); await c.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await c.newPage(); p.on('dialog', d => d.accept()); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/'); return p; }
+// Absenden und auf die Antwort warten: vor dem Senden rechnet der Browser den Botschutz (Proof-of-Work) – auf einem
+// langsamen CI-Rechner dauert das länger als eine feste Pause, dann bricht das nächste goto den Versuch ab und er zählt nicht
+async function absenden(p) { await p.locator('button[type=submit]').click(); await p.locator('main').getByText(/Wenn es diesen Account|Zu viele Versuche/).waitFor({ timeout: 20000 }); }
 const mails = () => fs.existsSync(__dirname + '/mails.log') ? fs.readFileSync(__dirname + '/mails.log', 'utf8').split('\n').filter(Boolean).length : 0;
 
 (async () => {
@@ -31,12 +34,12 @@ const mails = () => fs.existsSync(__dirname + '/mails.log') ? fs.readFileSync(__
   console.log('2 Konto: Passwort vergessen, neues Passwort, Anfrage');
   const v = await (await b.newContext()).newPage();
   const m0 = mails();
-  for (let i = 0; i < 4; i++) { await v.goto(B + '/passwort-vergessen'); await v.fill('#wer', 'lehrer.b'); await v.locator('button[type=submit]').click(); await v.waitForTimeout(1200); }
+  for (let i = 0; i < 4; i++) { await v.goto(B + '/passwort-vergessen'); await v.fill('#wer', 'lehrer.b'); await absenden(v); }
   await v.waitForTimeout(2500);
   const neu = mails() - m0;
   pruef(neu === 3, `Passwort vergessen für dieselbe Person: nur 3 Mails pro Stunde (gekommen: ${neu})`);
-  await v.goto(B + '/passwort-vergessen'); await v.fill('#wer', 'jemand.anders'); await v.locator('button[type=submit]').click(); await v.waitForTimeout(1200);
-  await v.goto(B + '/passwort-vergessen'); await v.fill('#wer', 'noch.jemand'); await v.locator('button[type=submit]').click(); await v.waitForTimeout(1200);
+  await v.goto(B + '/passwort-vergessen'); await v.fill('#wer', 'jemand.anders'); await absenden(v);
+  await v.goto(B + '/passwort-vergessen'); await v.fill('#wer', 'noch.jemand'); await absenden(v);
   pruef((await v.locator('main').innerText()).includes('Zu viele Versuche'), 'pro IP: 6. Versuch in 15 Minuten abgelehnt');
   const n = await (await b.newContext()).newPage();
   let text = '';
