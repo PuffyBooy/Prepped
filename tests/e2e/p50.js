@@ -47,7 +47,7 @@ const STT = __dirname + '/mock-stt.json';
     await n1.goto(B + '/login'); await n1.fill('#benutzername', 'admin'); await n1.fill('#passwort', 'testtest1234'); await n1.click('button[type=submit]'); await n1.waitForURL(B + '/');
     await n1.goto(B + '/admin/material');
     const t1 = await n1.locator('#nginx').innerText();
-    pruef(t1.includes('nginx davor erlaubt nur 40 MB') && t1.includes('sudo bash scripts/nginx-upload-groesse.sh 60'), 'nginx zu klein: Hinweis mit Befehl (Grenze + 10)');
+    pruef(t1.includes('nginx davor erlaubt nur 40 MB') && t1.includes('sudo bash scripts/nginx-upload-groesse.sh 210'), 'nginx zu klein: Hinweis mit Befehl (größte Grenze: Lehrkräfte 200 MB, + 10)');
     const n2 = await neu(b, { extraHTTPHeaders: { 'x-real-ip': '203.0.113.5' } });
     await n2.goto(B + '/login'); await n2.fill('#benutzername', 'admin'); await n2.fill('#passwort', 'testtest1234'); await n2.click('button[type=submit]'); await n2.waitForURL(B + '/');
     await n2.goto(B + '/admin/material');
