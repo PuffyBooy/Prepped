@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { JOB_ARTEN, istJobArt, jobUebersicht } from "@/lib/jobs";
+import { GESAMT, jobEinstellungenLesen, MINUTEN, STANDARD_MINUTEN, standardGesamt, workerZustand } from "@/lib/job-einstellungen";
+import { lesen } from "@/lib/einstellungen";
 import { adminPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
 import JobKnoepfe, { Aktualisieren } from "./JobKnoepfe";
+import JobEinstellungenFormular from "./JobEinstellungenFormular";
 
 export const metadata: Metadata = { title: "Hintergrund" };
 
@@ -26,7 +29,14 @@ function dauer(von: Date | null, bis: number) {
 export default async function JobsSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
-  const { zaehler, liste, jetzt } = await jobUebersicht();
+  const [{ zaehler, liste, jetzt }, worker, einst, roh] = await Promise.all([jobUebersicht(), workerZustand(), jobEinstellungenLesen(), lesen("job_konfig")]);
+  const gesamtGespeichert = (() => {
+    try {
+      return typeof (JSON.parse(roh ?? "{}") as { gesamt?: unknown }).gesamt === "number";
+    } catch {
+      return false;
+    }
+  })();
   const anzahl = (art: string, status: string) => zaehler.find((z) => z.art === art && z.status === status)?.n ?? 0;
   const aktiv = liste.some((j) => j.status === "wartet" || j.status === "laeuft");
 
@@ -37,6 +47,16 @@ export default async function JobsSeite() {
         Transkripte, PDF-Aufbereitung, KI-Seitenbau, Podcasts und Ähnliches laufen hier nacheinander im Hintergrund. Die
         Warteschlange steht in der Datenbank: Startet der Server neu, geht nichts verloren – laufende Arbeit startet danach
         wieder. Ist die KI oder ElevenLabs kurz überlastet, versucht Prepped es nach 1, 5 und 15 Minuten nochmal.
+      </p>
+      <p className={`meldung ${worker.still ? "fehler" : worker.rolle === "web" && worker.zuletzt ? "ok" : ""} klein`} id="worker-zustand">
+        <b>Worker:</b> {worker.text}
+        {worker.still && (
+          <>
+            {" "}
+            Solange er nicht läuft, bleibt die Arbeit hier liegen. Auf dem Server: <code>docker compose logs --tail 50 worker</code>, neu starten mit{" "}
+            <code>docker compose up -d worker</code>.
+          </>
+        )}
       </p>
       <Aktualisieren aktiv={aktiv} />
 
@@ -67,6 +87,15 @@ export default async function JobsSeite() {
         </table>
       </div>
       <p className="leise klein">Zahlen der letzten 30 Tage. Erledigtes wird nach 30 Tagen gelöscht, Gescheitertes nach 90.</p>
+
+      <h3>Wie viel gleichzeitig, wie lange</h3>
+      <JobEinstellungenFormular
+        gesamt={einst.gesamt}
+        gespeichert={gesamtGespeichert}
+        vorgabe={standardGesamt()}
+        grenzen={{ min: GESAMT.min, max: GESAMT.max, minutenMin: MINUTEN.min, minutenMax: MINUTEN.max }}
+        arten={Object.entries(JOB_ARTEN).map(([id, a]) => ({ id, name: a.name, minuten: einst.minuten[id as keyof typeof STANDARD_MINUTEN], standard: STANDARD_MINUTEN[id as keyof typeof STANDARD_MINUTEN] }))}
+      />
 
       <h3>Die letzten 100</h3>
       {liste.length === 0 ? (

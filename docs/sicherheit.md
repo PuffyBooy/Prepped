@@ -101,8 +101,10 @@ Wie der Server gehärtet wird (`scripts/haerten.sh`) und wie Backups funktionier
     `lib/abgaben.ts`, `ERLAUBT` in `lib/mitschriften.ts`). Kein HTML, SVG, JavaScript oder Programm.
   - Zusätzlich wird der **Inhalt** geprüft (`lib/dateipruefung.ts`): Die ersten Bytes müssen zur Endung passen
     („Magic Bytes“). Eine umbenannte HTML-Seite oder `.exe` wird mit 415 abgelehnt und sofort gelöscht.
-  - Größe: Content-Length vorab und die tatsächlich empfangenen Bytes (Material 30 MB, Videos 200 MB, Abgaben und
-    Mitschriften siehe `DATEI_MAX_MB`/`MAX_GROESSE_MB`), dazu Tageslimits.
+  - Größe: Content-Length vorab und die tatsächlich empfangenen Bytes (Grenze pro Rolle, `maxDateiMb(rolle)` in
+    `lib/material-einstellungen.ts`, für Material, Mitschriften und Abgaben; Videos eigene Grenze), dazu Tageslimits.
+    Alle Uploads kommen als roher Inhalt und werden gestreamt (`lib/hochladen.ts`), ab 16 MB in Teilen mit Fortsetzen
+    (`lib/teil-upload.ts`) – keine Datei liegt je ganz im Arbeitsspeicher.
   - Speicherort: `uploads/` (Docker-Volume `/app/uploads`), außerhalb von `public/` und nie direkt von Caddy
     ausgeliefert. Dateiname ist eine zufällige UUID plus geprüfte Endung, Rechte 600; der Original-Name steht nur
     in der Datenbank. Kein Teil der App führt diese Dateien aus.

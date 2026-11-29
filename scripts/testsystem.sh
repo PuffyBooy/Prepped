@@ -34,9 +34,10 @@ PG_DB="$(wert POSTGRES_DB)"; PG_DB="${PG_DB:-sacrelernen}"
 APP_PORT="$(wert APP_PORT)"; APP_PORT="${APP_PORT:-3010}"
 TEST_PORT=$((APP_PORT + 10))
 
-# docker compose für das Testsystem: eigener Projektname, eigener Port, keine Schlüssel, kein öffentlicher Caddy
+# docker compose für das Testsystem: eigener Projektname, eigener Port, keine Schlüssel, kein öffentlicher Caddy.
+# Ohne eigenen Worker: APP_ROLLE leer = die App arbeitet Jobs und Zeitplan selbst ab (spart Speicher).
 tc() {
-  APP_PORT=$TEST_PORT DOMAIN="test.$DOMAIN" COMPOSE_PROFILES="" APP_TAG="${APP_TAG:-latest}" \
+  APP_ROLLE="" APP_PORT=$TEST_PORT DOMAIN="test.$DOMAIN" COMPOSE_PROFILES="" APP_TAG="${APP_TAG:-latest}" \
     ANTHROPIC_API_KEY="" SMTP_HOST="" SMTP_USER="" SMTP_PASS="" MAIL_ABSENDER="" MAIL_ADMIN="" MAIL_ANTWORT_AN="" \
     docker compose -p prepped-test "$@"
 }
@@ -97,10 +98,12 @@ start() { # "" oder neu
   version="$(cut -d' ' -f1 backups/.update-version 2>/dev/null)"
   if [[ ${1:-} == neu ]]; then
     merken startet "Baue die neue Version von GitHub …"
-    git fetch --quiet origin main || { merken fehler "GitHub nicht erreichbar."; return 1; }
+    # derselbe Zweig wie am Server ausgecheckt (Sacré Coeur: sacre-coeur, sonst main)
+    local zweig; zweig="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"; [[ -z $zweig || $zweig == HEAD ]] && zweig=main
+    git fetch --quiet origin "$zweig" || { merken fehler "GitHub nicht erreichbar."; return 1; }
     git worktree remove --force "$CODE" >/dev/null 2>&1 || rm -rf "$CODE"
     git worktree prune
-    git worktree add --detach "$CODE" origin/main >/dev/null 2>&1 || { merken fehler "Neue Version ließ sich nicht holen."; return 1; }
+    git worktree add --detach "$CODE" "origin/$zweig" >/dev/null 2>&1 || { merken fehler "Neue Version ließ sich nicht holen."; return 1; }
     if ! docker build -q -t sacrelernen-app:test "$CODE" >backups/.testsystem-build.log 2>&1; then
       merken fehler "Die neue Version lässt sich nicht bauen: $(tail -n 3 backups/.testsystem-build.log | tr '\n' ' ')"
       return 1

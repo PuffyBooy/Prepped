@@ -1,5 +1,6 @@
 import "server-only";
 import { lesen, schreiben } from "@/lib/einstellungen";
+import type { Rolle } from "@/lib/session";
 
 /**
  * Einstellungen für Material und Videos (Admin → Einstellungen → Material & Videos), in der Datenbank – nichts in der .env.
@@ -8,8 +9,14 @@ import { lesen, schreiben } from "@/lib/einstellungen";
  */
 
 export const VIDEO_MB = { standard: 500, min: 50, max: 2000 } as const;
-/** andere Dateien (PDF, Fotos, Word …) */
-export const DATEI_MB = { standard: 30, min: 10, max: 200 } as const;
+/**
+ * andere Dateien (PDF, Fotos, Word …): Grenze pro Rolle – Schüler (Mitschriften, Abgaben), Lehrkräfte (Material,
+ * Mitschriften); der Admin darf immer bis max. Große Dateien kommen in Teilen (lib/teil-upload.ts), nie ganz in den Speicher.
+ */
+export const DATEI_MB = { schueler: 50, lehrkraft: 200, min: 5, max: 500 } as const;
+
+/** PDFs mit mehr Seiten schickt der Auszug (lib/pdf-auszug.ts) nicht an die KI – gespeichert werden sie trotzdem */
+export const MAX_SEITEN = { standard: 600, min: 50, max: 5000 } as const;
 
 /** Sprachen für die Transkription (ISO 639-3 wie bei ElevenLabs); „auto“ = selbst erkennen */
 export const STT_SPRACHEN = [
@@ -29,8 +36,10 @@ export const STT_MODELLE = [
 export type MaterialEinstellungen = {
   /** größtes Video in MB */
   videoMaxMb: number;
-  /** größte andere Datei (PDF, Fotos, Word …) in MB */
-  dateiMaxMb: number;
+  /** größte andere Datei (PDF, Fotos, Word …) in MB für Schüler */
+  mbSchueler: number;
+  /** … und für Lehrkräfte (der Admin: immer DATEI_MB.max) */
+  mbLehrkraft: number;
   /** Videos automatisch transkribieren */
   transkript: boolean;
   sprache: string;
@@ -43,6 +52,8 @@ export type MaterialEinstellungen = {
   verkleinernBilder: boolean;
   /** PDFs verkleinern (Inhalt bleibt, nur sehr hoch aufgelöste Bilder darin auf 200 dpi) */
   verkleinernPdf: boolean;
+  /** PDFs mit mehr Seiten gehen nicht an die KI (Kosten, Dauer) */
+  maxSeiten: number;
 };
 
 export const VERKLEINERN_VIDEO = ["720", "1080", "aus"] as const;
@@ -55,9 +66,14 @@ export function videoMbBegrenzen(mb: number) {
   return Math.min(VIDEO_MB.max, Math.max(VIDEO_MB.min, Math.round(mb)));
 }
 
-export function dateiMbBegrenzen(mb: number) {
-  if (!Number.isFinite(mb)) return DATEI_MB.standard;
+export function dateiMbBegrenzen(mb: number, standard: number) {
+  if (!Number.isFinite(mb)) return standard;
   return Math.min(DATEI_MB.max, Math.max(DATEI_MB.min, Math.round(mb)));
+}
+
+export function maxSeitenBegrenzen(n: number) {
+  if (!Number.isFinite(n)) return MAX_SEITEN.standard;
+  return Math.min(MAX_SEITEN.max, Math.max(MAX_SEITEN.min, Math.round(n)));
 }
 
 export async function materialEinstellungenLesen(): Promise<MaterialEinstellungen> {
@@ -70,7 +86,8 @@ export async function materialEinstellungenLesen(): Promise<MaterialEinstellunge
   } catch {}
   const e: MaterialEinstellungen = {
     videoMaxMb: videoMbBegrenzen(typeof c.videoMaxMb === "number" ? c.videoMaxMb : VIDEO_MB.standard),
-    dateiMaxMb: dateiMbBegrenzen(typeof c.dateiMaxMb === "number" ? c.dateiMaxMb : DATEI_MB.standard),
+    mbSchueler: dateiMbBegrenzen(typeof c.mbSchueler === "number" ? c.mbSchueler : DATEI_MB.schueler, DATEI_MB.schueler),
+    mbLehrkraft: dateiMbBegrenzen(typeof c.mbLehrkraft === "number" ? c.mbLehrkraft : DATEI_MB.lehrkraft, DATEI_MB.lehrkraft),
     transkript: c.transkript ?? true,
     sprache: STT_SPRACHEN.some((s) => s.id === c.sprache) ? c.sprache! : "deu",
     modell: STT_MODELLE.some((m) => m.id === c.modell) ? c.modell! : STT_MODELLE[0].id,
@@ -78,13 +95,23 @@ export async function materialEinstellungenLesen(): Promise<MaterialEinstellunge
     verkleinernVideo: (VERKLEINERN_VIDEO as readonly string[]).includes(c.verkleinernVideo ?? "") ? c.verkleinernVideo! : "720",
     verkleinernBilder: c.verkleinernBilder ?? true,
     verkleinernPdf: c.verkleinernPdf ?? true,
+    maxSeiten: maxSeitenBegrenzen(typeof c.maxSeiten === "number" ? c.maxSeiten : MAX_SEITEN.standard),
   };
   cache = { zeit: Date.now(), e };
   return e;
 }
 
 export async function materialEinstellungenSpeichern(e: MaterialEinstellungen) {
-  await schreiben(SCHLUESSEL, JSON.stringify({ ...e, videoMaxMb: videoMbBegrenzen(e.videoMaxMb), dateiMaxMb: dateiMbBegrenzen(e.dateiMaxMb) }));
+  await schreiben(
+    SCHLUESSEL,
+    JSON.stringify({
+      ...e,
+      videoMaxMb: videoMbBegrenzen(e.videoMaxMb),
+      mbSchueler: dateiMbBegrenzen(e.mbSchueler, DATEI_MB.schueler),
+      mbLehrkraft: dateiMbBegrenzen(e.mbLehrkraft, DATEI_MB.lehrkraft),
+      maxSeiten: maxSeitenBegrenzen(e.maxSeiten),
+    }),
+  );
   cache = null;
 }
 
@@ -93,9 +120,11 @@ export async function maxVideoMb() {
   return (await materialEinstellungenLesen()).videoMaxMb;
 }
 
-/** Größte andere Datei in MB */
-export async function maxDateiMb() {
-  return (await materialEinstellungenLesen()).dateiMaxMb;
+/** Größte andere Datei (kein Video) in MB für diese Rolle */
+export async function maxDateiMb(rolle: Rolle) {
+  if (rolle === "admin") return DATEI_MB.max;
+  const e = await materialEinstellungenLesen();
+  return rolle === "lehrkraft" ? e.mbLehrkraft : e.mbSchueler;
 }
 
 /** Grenze für nginx davor: etwas Luft über der größten erlaubten Datei */

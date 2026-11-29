@@ -65,8 +65,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: ffmpeg, Ghostscript und psql
-        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg ghostscript postgresql-client
+      - name: ffmpeg, Ghostscript, qpdf und psql
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg ghostscript qpdf postgresql-client
       - run: npm ci --no-audit --no-fund
       # Sprachmodell der Bedeutungssuche (p60) nicht bei jedem Lauf neu herunterladen
       - uses: actions/cache@v4

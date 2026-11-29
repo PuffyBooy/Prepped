@@ -2,13 +2,15 @@
 import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { hochladen } from "@/lib/browser/hochladen";
 
 type Ziel = { wert: string; name: string; themen: { wert: string; name: string }[] };
-type Zeile = { name: string; status: "wartet" | "laeuft" | "ok" | "fehler"; text?: string };
+type Zeile = { name: string; status: "wartet" | "laeuft" | "ok" | "fehler"; text?: string; prozent?: number };
 
 /**
  * Mitschriften hochladen: mehrere Dateien auswählen, sie gehen nacheinander einzeln an den Server
- * (so bleibt jede Anfrage klein und eine kaputte Datei stoppt nicht die anderen).
+ * (eine kaputte Datei stoppt nicht die anderen). Roh und gestreamt (lib/browser/hochladen.ts), ab 16 MB in Teilen –
+ * nach einem Abbruch geht es an derselben Stelle weiter. Mit Fortschritt in Prozent.
  */
 export default function Hochladen({
   ziele,
@@ -47,18 +49,17 @@ export default function Hochladen({
         setZeilen([...liste]);
         continue;
       }
-      const daten = new FormData();
-      daten.append("datei", d);
-      daten.append("fuer", fuer);
-      daten.append("kurs", kurs);
-      daten.append("notiz", notiz);
-      try {
-        const r = await fetch("/api/mitschriften", { method: "POST", body: daten });
-        const j = await r.json().catch(() => ({ ok: false, text: r.status === 413 ? `zu groß (höchstens ${maxMb} MB)` : "Fehler beim Hochladen" }));
-        liste[i] = { name: d.name, status: j.ok ? "ok" : "fehler", text: j.ok ? "angekommen" : j.text };
-      } catch {
-        liste[i] = { name: d.name, status: "fehler", text: "Keine Verbindung" };
+      if (d.size === 0) {
+        liste[i] = { name: d.name, status: "fehler", text: "Die Datei ist leer." };
+        setZeilen([...liste]);
+        continue;
       }
+      const p = new URLSearchParams({ name: d.name, fuer, kurs, notiz });
+      const r = await hochladen(d, { einzeln: `/api/hochladen/mitschrift?${p}`, teile: `/api/hochladen/teile?zweck=mitschrift&${p}`, maxMb }, (prozent) => {
+        liste[i] = { ...liste[i], prozent };
+        setZeilen([...liste]);
+      });
+      liste[i] = { name: d.name, status: r.ok ? "ok" : "fehler", text: r.ok ? "angekommen" : r.text };
       setZeilen([...liste]);
     }
     setLaeuft(false);
@@ -115,7 +116,7 @@ export default function Hochladen({
           {zeilen.map((z, i) => (
             <li key={i} className={z.status}>
               <span className="mono">{z.name}</span>
-              <span>{z.status === "wartet" ? "wartet …" : z.status === "laeuft" ? "wird hochgeladen …" : `${z.status === "ok" ? "✓" : "✗"} ${z.text}`}</span>
+              <span>{z.status === "wartet" ? "wartet …" : z.status === "laeuft" ? `wird hochgeladen … ${z.prozent ?? 0} %` : `${z.status === "ok" ? "✓" : "✗"} ${z.text}`}</span>
             </li>
           ))}
         </ul>

@@ -26,8 +26,9 @@ RUN BETTER_AUTH_SECRET=nur-zum-bauen-kein-echtes-geheimnis-0000000000 npm run bu
 FROM node:22-bookworm-slim AS laufen
 # ffmpeg: Tonspur aus Videos lösen und komprimieren, bevor sie transkribiert wird (lib/transkript.ts), Videos verkleinern
 # ghostscript: PDFs verkleinern (lib/verkleinern.ts)
+# qpdf: Seiten großer PDFs zählen und sie in Teile zerlegen, ohne sie in den Speicher von Node zu laden (lib/qpdf.ts)
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg ghostscript \
+ && apt-get install -y --no-install-recommends ffmpeg ghostscript qpdf \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production \

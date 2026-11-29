@@ -128,7 +128,15 @@ Die vollständige Anleitung Schritt für Schritt, der Alltag mit allen Befehlen 
 
 ## Betrieb: Worker und zwei Installationen
 
-Dieser Abschnitt wird mit Etappe 0 des [Mega-Plans](docs/plan-mega.md) ergänzt.
+Seite und Hintergrund-Arbeit laufen in zwei Containern aus demselben Image: `app` (`PREPPED_ROLLE=web`) zeigt nur die
+Seite, `worker` (`PREPPED_ROLLE=worker`) verarbeitet PDFs, Videos, Transkripte, KI-Seitenbau und den Zeitplan. Damit die
+Seite bei großen Uploads flüssig bleibt, bekommt der Worker höchstens eine halbe CPU und weniger Rechenzeit
+(`WORKER_CPUS`, `WORKER_MEM`, `APP_MEM` in `.env`, siehe `.env.example`). Gleichzeitige Jobs und Zeitlimits:
+*Admin → Einstellungen → Hintergrund*. Logs: `docker compose logs --tail 100 worker`. Ohne `PREPPED_ROLLE` (lokal, Tests,
+Testsystem) läuft wie früher alles in einem Prozess. Details: [docs/entwicklung.md](docs/entwicklung.md).
+
+Das Auto-Update (`scripts/auto-update.sh`) holt den Zweig, der am Server ausgecheckt ist (oder `AUTO_UPDATE_ZWEIG`).
+Die zweite Installation folgt mit Etappe 0b des [Mega-Plans](docs/plan-mega.md).
 
 ## Suchmaschinen (SEO)
 
