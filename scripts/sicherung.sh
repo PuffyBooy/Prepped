@@ -190,24 +190,24 @@ zurueck() {
   # letzte Änderungen noch ins Archiv, dann anhalten
   docker compose exec -T db psql -U "$PG_USER" -d "$PG_DB" -Atc 'select pg_switch_wal()' >/dev/null 2>&1
   sleep 2
-  docker compose stop app >/dev/null 2>&1
+  docker compose stop app worker >/dev/null 2>&1
   docker compose stop db >/dev/null 2>&1
   # Sicherheitskopie des jetzigen Stands (falls der Zeitpunkt falsch war)
   sicher="$B/vor-zurueck-$stempel.tar.gz"
   if ! docker run --rm -v "$vol":/d:ro -v "$B":/b "$BILD" tar -czf "/b/$(basename "$sicher")" -C /d .; then
     merken zurueck false "Sicherheitskopie fehlgeschlagen – nichts verändert."
-    docker compose up -d db >/dev/null 2>&1; docker compose up -d app >/dev/null 2>&1
+    docker compose up -d db >/dev/null 2>&1; docker compose up -d app worker >/dev/null 2>&1
     return 1
   fi
   if ! vorbereiten "$grund" "$vol" "$wal" "$ziel"; then
     merken zurueck false "Entpacken fehlgeschlagen – stelle den vorigen Stand wieder her."
     docker run --rm -v "$vol":/d -v "$B":/b:ro "$BILD" sh -c "find /d -mindepth 1 -delete && tar -xzf /b/$(basename "$sicher") -C /d"
-    docker compose up -d db >/dev/null 2>&1; docker compose up -d app >/dev/null 2>&1
+    docker compose up -d db >/dev/null 2>&1; docker compose up -d app worker >/dev/null 2>&1
     return 1
   fi
   docker compose up -d db >/dev/null 2>&1
   if warten_bis_fertig "$(db_container)"; then
-    docker compose up -d app >/dev/null 2>&1
+    docker compose up -d app worker >/dev/null 2>&1
     merken zurueck true "Zurückgesetzt auf $ziel (Grundsicherung $(basename "$grund")). Vorheriger Stand: $(basename "$sicher")"
     echo "Fertig."
   else

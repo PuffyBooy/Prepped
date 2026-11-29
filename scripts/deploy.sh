@@ -11,7 +11,7 @@
 #   3. App bauen                     → die bisherige Version bleibt als „vorher“ für den Rückweg
 #   4. Datenbank starten, Migrationen (nur Ergänzungen – die alte Version kommt damit noch zurecht)
 #   5. Austausch ohne Lücke: die neue Version startet zuerst nebenher, die Weiche zeigt auf sie,
-#      dann wird „app“ erneuert und die Weiche zeigt wieder auf „app“.
+#      dann wird „app“ erneuert und die Weiche zeigt wieder auf „app“. Danach wird der Worker erneuert.
 #
 # Was passiert ist, steht in backups/.update-status (Admin → Einstellungen → Updates).
 # Mit SKIP_PULL=1 wird nichts aus Git geholt (praktisch zum lokalen Testen).
@@ -109,6 +109,10 @@ if laeuft app && laeuft weiche; then
   echo "Weiche zeigt auf die neue Version, „app“ wird erneuert …"
   docker compose up -d --no-deps --wait app
   weiche_auf app
+  # Worker (Hintergrund-Jobs, Zeitplan) auf die neue Version: ein laufender Job bricht dabei ab; seine Sperre läuft
+  # nach höchstens 3 Minuten aus, dann startet ihn der neue Worker nochmal (lib/jobs.ts)
+  echo "Worker wird erneuert …"
+  docker compose up -d --no-deps worker
   # laufende Anfragen an die Zwischen-Version noch fertig werden lassen
   sleep 15
   docker rm -f "$NEU_NAME" >/dev/null 2>&1 || true

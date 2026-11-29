@@ -1,4 +1,5 @@
 import "server-only";
+import { prozessRolle } from "@/lib/job-einstellungen";
 import { lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { besuch, demoWelt, einladung, kalenderToken, kiAuftrag, kiNutzung, loginFehlversuch, mailAusgang, schreibversuch, schulAnfrage, seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
@@ -106,9 +107,10 @@ let erinnerungZuletzt = 0;
 /**
  * Regelmäßige Arbeiten: wartende Mails (alle 5 Min.), Erinnerungen (alle 15 Min.), Aufräumen (stündlich).
  * Wird von einem Takt im Server angestoßen (instrumentation.ts → /api/zeitplan) und zusätzlich von Seitenaufrufen.
- * Fehler stören die Seite nicht.
+ * Fehler stören die Seite nicht. Auf der Seite mit eigenem Worker (PREPPED_ROLLE=web) macht das der Worker.
  */
 export function aufraeumenWennFaellig() {
+  if (prozessRolle() === "web") return;
   const jetzt = Date.now();
   if (jetzt - erinnerungZuletzt > 15 * 60 * 1000) {
     erinnerungZuletzt = jetzt;

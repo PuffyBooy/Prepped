@@ -1050,6 +1050,21 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
     Speicher der Rechenbibliothek sonst zersplittert und bis über 1 GB wächst) und beendet sich nach 10 Minuten ohne Arbeit.
     Empfohlen ab 2 GB Arbeitsspeicher am Server; 660 Abschnitte dauern ~30 Sekunden.
   - Bei `npm ci` keine Grafikkarten-Treiber laden: `npm_config_onnxruntime_node_install_cuda=skip` (Dockerfile und CI setzen das).
+- **Seite und Worker getrennt** (`docker-compose.yml`, `lib/job-einstellungen.ts`): Dasselbe Image läuft zweimal.
+  - `app` (`PREPPED_ROLLE=web`) zeigt nur die Seite. Hintergrund-Jobs (PDFs aufbereiten, Videos verkleinern, Transkripte,
+    KI-Seitenbau, Podcasts) werden dort nur eingereiht; `pg_notify('prepped_jobs')` weckt den Worker sofort.
+  - `worker` (`PREPPED_ROLLE=worker`, kein Port, nicht an der Weiche) lauscht darauf (`LISTEN`, zur Sicherheit zusätzlich alle
+    15 s), arbeitet die Jobs ab und führt den Zeitplan aus (Mails, Erinnerungen, Aufräumen, Alarme) – der läuft so genau an
+    einer Stelle. Alle 30 s schreibt er ein Lebenszeichen; Admin → Hintergrund zeigt es, ist er über 5 Minuten still,
+    steht oben im Admin ein Hinweis und es kommt ein Alarm („Worker meldet sich nicht“).
+  - Grenzen für einen Server mit 1 CPU: Worker höchstens eine halbe CPU (`WORKER_CPUS`, Standard 0.5) und bei Gedränge ein
+    Viertel der Rechenzeit der Seite (`cpu_shares` 256 gegen 1024), je 1,5 GB Arbeitsspeicher (`WORKER_MEM`, `APP_MEM`).
+    Kindprozesse (Ghostscript, ffmpeg) laufen zusätzlich mit `nice`. Wie viele Jobs gleichzeitig laufen (Standard 1, höchstens 4)
+    und wie lange ein Job dauern darf (20 min, Transkript und Video verkleinern 4 h): Admin → Einstellungen → Hintergrund.
+    Nach dem Zeitlimit wird der Job abgebrochen und als Fehler markiert, ohne Wiederholung.
+  - Logs des Workers: `docker compose logs --tail 100 worker` (laufend mitlesen: `-f`). Neu starten: `docker compose up -d worker`.
+  - `scripts/deploy.sh` erneuert den Worker nach der Seite; ein gerade laufender Job startet danach von vorne.
+    Ohne `PREPPED_ROLLE` (lokal, Tests, Testsystem) läuft wie früher alles in einem Prozess.
 - **Caddy:** holt automatisch HTTPS-Zertifikate von Let's Encrypt und erneuert sie.
 
 ---

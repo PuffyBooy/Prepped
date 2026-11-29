@@ -34,9 +34,10 @@ PG_DB="$(wert POSTGRES_DB)"; PG_DB="${PG_DB:-sacrelernen}"
 APP_PORT="$(wert APP_PORT)"; APP_PORT="${APP_PORT:-3010}"
 TEST_PORT=$((APP_PORT + 10))
 
-# docker compose für das Testsystem: eigener Projektname, eigener Port, keine Schlüssel, kein öffentlicher Caddy
+# docker compose für das Testsystem: eigener Projektname, eigener Port, keine Schlüssel, kein öffentlicher Caddy.
+# Ohne eigenen Worker: APP_ROLLE leer = die App arbeitet Jobs und Zeitplan selbst ab (spart Speicher).
 tc() {
-  APP_PORT=$TEST_PORT DOMAIN="test.$DOMAIN" COMPOSE_PROFILES="" APP_TAG="${APP_TAG:-latest}" \
+  APP_ROLLE="" APP_PORT=$TEST_PORT DOMAIN="test.$DOMAIN" COMPOSE_PROFILES="" APP_TAG="${APP_TAG:-latest}" \
     ANTHROPIC_API_KEY="" SMTP_HOST="" SMTP_USER="" SMTP_PASS="" MAIL_ABSENDER="" MAIL_ADMIN="" MAIL_ANTWORT_AN="" \
     docker compose -p prepped-test "$@"
 }

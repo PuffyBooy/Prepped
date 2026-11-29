@@ -38,8 +38,8 @@ fi
 echo "==> Sicherheits-Backup vom jetzigen Stand"
 bash scripts/backup.sh
 
-echo "==> Webseite kurz anhalten"
-docker compose stop app
+echo "==> Webseite und Worker kurz anhalten"
+docker compose stop app worker
 
 echo "==> Backup einspielen"
 # Die Rolle für Row-Level-Security gibt es auf einem frischen Server noch nicht. Ohne sie fehlen nach dem Einspielen
@@ -49,8 +49,9 @@ docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR
 # --clean --if-exists: vorhandene Tabellen vorher entfernen; --no-owner: Besitzer nicht ändern
 docker compose exec -T db pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner < "$BACKUP"
 
-echo "==> Webseite wieder starten"
+echo "==> Webseite und Worker wieder starten"
 docker compose start app
+docker compose up -d --no-deps worker
 
 # Passende Mitschriften dazu (gleicher Zeitstempel), falls vorhanden
 UPLOADS="$(dirname "$BACKUP")/$(basename "$BACKUP" .dump | sed 's/^sacrelernen-/mitschriften-/').tar.gz"
