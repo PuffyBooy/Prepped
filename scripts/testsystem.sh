@@ -98,10 +98,12 @@ start() { # "" oder neu
   version="$(cut -d' ' -f1 backups/.update-version 2>/dev/null)"
   if [[ ${1:-} == neu ]]; then
     merken startet "Baue die neue Version von GitHub …"
-    git fetch --quiet origin main || { merken fehler "GitHub nicht erreichbar."; return 1; }
+    # derselbe Zweig wie am Server ausgecheckt (Sacré Coeur: sacre-coeur, sonst main)
+    local zweig; zweig="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"; [[ -z $zweig || $zweig == HEAD ]] && zweig=main
+    git fetch --quiet origin "$zweig" || { merken fehler "GitHub nicht erreichbar."; return 1; }
     git worktree remove --force "$CODE" >/dev/null 2>&1 || rm -rf "$CODE"
     git worktree prune
-    git worktree add --detach "$CODE" origin/main >/dev/null 2>&1 || { merken fehler "Neue Version ließ sich nicht holen."; return 1; }
+    git worktree add --detach "$CODE" "origin/$zweig" >/dev/null 2>&1 || { merken fehler "Neue Version ließ sich nicht holen."; return 1; }
     if ! docker build -q -t sacrelernen-app:test "$CODE" >backups/.testsystem-build.log 2>&1; then
       merken fehler "Die neue Version lässt sich nicht bauen: $(tail -n 3 backups/.testsystem-build.log | tr '\n' ' ')"
       return 1
