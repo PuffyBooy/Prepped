@@ -14,7 +14,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
 
 (async () => {
   sql(`delete from rate_limit; delete from login_fehlversuch`);
-  sql(`insert into ki_einwilligung (user_id, version) select id, '2026-11-18' from "user" where username='schueler.a' on conflict (user_id) do update set version=excluded.version`);
+  sql(`insert into ki_einwilligung (user_id, version) select id, '2026-11-29' from "user" where username='schueler.a' on conflict (user_id) do update set version=excluded.version`);
   const sicherung = sql(`select coalesce(json_agg(json_build_object('s', schluessel, 'w', wert)), '[]') from einstellung where schluessel like 'betreiber_%'`);
   const b = await chromium.launch();
   const fehler = [];
@@ -139,7 +139,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     pruef(ds.includes('lit. e DSGVO i. V. m. dem Schulrecht'), 'Schule: Rechtsgrundlage öffentliches Interesse');
     pruef(ds.includes('Teams-Aufgabe') && ds.includes("Erklär's mir"), 'Teams und „Erklär\'s mir“ beschrieben');
     pruef(ds.includes('Art. 22') && ds.includes('Art. 15') && ds.includes('Barichgasse 40–42'), 'Rechte, keine automatisierten Entscheidungen, Datenschutzbehörde');
-    pruef(ds.includes('Stand: 23.11.2026') || ds.includes('Stand: 23. 11. 2026') || /Stand: 23\./.test(ds), 'neuer Stand');
+    pruef(ds.includes('Stand: 29.11.2026') || ds.includes('Stand: 29. 11. 2026') || /Stand: 29\./.test(ds), 'neuer Stand');
     const h = await neu(b, { viewport: { width: 390, height: 844 } });
     for (const u of ['/datenschutz', '/impressum']) {
       await h.goto(B + u);

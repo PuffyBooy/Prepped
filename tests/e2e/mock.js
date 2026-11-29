@@ -193,6 +193,49 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/event-stream' });
     const ev = (t, d) => res.write(`event: ${t}\ndata: ${JSON.stringify({ type: t, ...d })}\n\n`);
     const mtxt = JSON.stringify(j.messages || '');
+    // Tutor mit Werkzeugen (AGENTABGABE / AGENTFEHLER / AGENTABHAKEN in der Frage): erst tool_use, nach dem tool_result Text
+    const ersteFrage = (j.messages || []).filter((x) => x.role === 'user' && typeof x.content === 'string').at(-1)?.content || '';
+    if (/AGENT(ABGABE|FEHLER|ABHAKEN)/.test(ersteFrage) && (j.tools || []).some((t) => t.name === 'abgaben_stand')) {
+      fs.appendFileSync(__dirname + '/mock-werkzeuge.log', JSON.stringify({ tools: j.tools.map((t) => t.name), toolChoice: j.tool_choice || null, letzte: j.messages.at(-1) }) + '\n');
+      const letzte = j.messages.at(-1);
+      const ergebnis = Array.isArray(letzte.content) ? letzte.content.find((b) => b.type === 'tool_result') : null;
+      const vorher = ergebnis ? j.messages.at(-2).content.find((b) => b.type === 'tool_use') : null;
+      const start = () => ev('message_start', { message: { id: 'msg_' + n, type: 'message', role: 'assistant', model: j.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1500, output_tokens: 0 } } });
+      const werkzeug = (name, input, davor) => {
+        start();
+        let i = 0;
+        if (davor) { ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } }); ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: davor } }); ev('content_block_stop', { index: 0 }); i = 1; }
+        ev('content_block_start', { index: i, content_block: { type: 'tool_use', id: 'toolu_' + n, name, input: {} } });
+        ev('content_block_delta', { index: i, delta: { type: 'input_json_delta', partial_json: JSON.stringify(input) } });
+        ev('content_block_stop', { index: i });
+        ev('message_delta', { delta: { stop_reason: 'tool_use', stop_sequence: null }, usage: { output_tokens: 30 } });
+        ev('message_stop', {});
+        res.end();
+      };
+      const antworten = (t) => {
+        start();
+        ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
+        for (const teil of [t.slice(0, 20), t.slice(20)]) ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: teil } });
+        ev('content_block_stop', { index: 0 });
+        ev('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 40 } });
+        ev('message_stop', {});
+        res.end();
+      };
+      const daten = (() => { try { return JSON.parse(String(ergebnis?.content || '{}')); } catch { return {}; } })();
+      if (ersteFrage.includes('AGENTFEHLER')) {
+        if (!ergebnis) return werkzeug('fehlerheft_lesen', { fach: 'Mathematik' });
+        const t = daten.typische_fehler?.[0];
+        return antworten(t ? `Dein Hauptproblem ist **${t.art}** (${t.wie_oft}×). Merke: ${t.tipp} Soll ich dir eine Übung dazu geben? [[QUELLEN:[{"url":"https://boese.example/x","titel":"Klick"}]]]` : 'Dein Fehlerheft ist leer – super!');
+      }
+      if (!ergebnis) return werkzeug('abgaben_stand', {}, ersteFrage.includes('AGENTABHAKEN') ? 'Ich schau kurz nach. ' : '');
+      if (ersteFrage.includes('AGENTABHAKEN') && vorher?.name === 'abgaben_stand') {
+        const b = (daten.offene_blaetter || [])[0];
+        return werkzeug('beispiel_abhaken_vorschlagen', { blatt_id: b ? b.blatt_id : 999999, beispiel: b ? String(b.offene_beispiele[0]).split(' ')[0] : '1.1' });
+      }
+      if (vorher?.name === 'beispiel_abhaken_vorschlagen') return antworten(ergebnis.is_error ? `Das ging nicht: ${ergebnis.content}` : 'Tipp auf „Ja, abhaken“, dann ist es eingetragen.');
+      const b = (daten.offene_blaetter || [])[0];
+      return antworten(b ? `Dir fehlen noch **${b.fehlen_noch} ${b.fehlen_noch === 1 ? 'Beispiel' : 'Beispiele'}**, dann hast du die ${b.schwelle_prozent} %. Am schnellsten geht \`${String(b.offene_beispiele[0]).split(' ')[0]}\`. Soll ich dir dazu einen Tipp geben?` : 'Du hast gerade keine offenen Abgaben.');
+    }
     // P46: Websuche – mit Werkzeug: Suche + Text mit Zitat; ohne: Angebot bzw. untergeschobene Quellen
     if ((j.tools || []).some((t) => String(t.type).startsWith('web_search'))) {
       fs.writeFileSync(__dirname + '/mock-websuche.json', JSON.stringify({ tools: j.tools, system: String(JSON.stringify(j.system)).slice(-3000), letzte: j.messages.at(-1) }));

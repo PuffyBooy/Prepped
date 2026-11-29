@@ -9,8 +9,18 @@ import { chatOeffnen, chatsZumThema } from "@/app/chats/aktionen";
 import { kiEinwilligen } from "@/app/konto/aktionen";
 import { lehrerFrageAusChat } from "@/app/fragen/aktionen";
 import { hinweisGesehen } from "@/app/tour/aktionen";
+import { KarteAnsicht, WerkzeugZeile } from "@/components/TutorKarten";
+import { teilAnhaengen, type AbhakenKarte, type Ereignis, type Teil } from "@/lib/tutor-teile";
 
-type Nachricht = { rolle: "user" | "assistant"; text: string; mitFoto?: boolean; vorschau?: string };
+/** teile: Antwort mit Werkzeugen (Text, ✓-Zeilen, Karten), sonst nur text */
+type Nachricht = { rolle: "user" | "assistant"; text: string; mitFoto?: boolean; vorschau?: string; teile?: Teil[] | null };
+
+/** Text einer Antwort aus ihren Teilen (für Verlauf und Prüfungen wie „Erklär's mir läuft“) */
+const textAus = (teile: Teil[]) =>
+  teile
+    .filter((t) => t.typ === "text")
+    .map((t) => t.text)
+    .join("\n\n");
 type ChatEintrag = { id: number; titel: string; aktualisiertAm: string; anzahl: number };
 type Foto = { typ: "image/jpeg"; daten: string; vorschau: string };
 
@@ -278,16 +288,31 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           } catch {}
         }
 
+        // eine JSON-Zeile je Ereignis: Text, „Schaut … nach“ / „✓ Hat … nachgeschaut“, Karte (lib/tutor-teile.ts)
         const leser = antwort.body.getReader();
         const decoder = new TextDecoder();
-        let stueck = "";
+        let rest2 = "";
+        let teile: Teil[] = [];
+        const zeilenLesen = (alles: boolean) => {
+          const zeilen = rest2.split("\n");
+          rest2 = alles ? "" : (zeilen.pop() ?? "");
+          for (const z of zeilen) {
+            if (!z.trim()) continue;
+            try {
+              teile = teilAnhaengen(teile, JSON.parse(z) as Ereignis);
+            } catch {}
+          }
+        };
         while (true) {
           const { done, value } = await leser.read();
           if (done) break;
-          stueck += decoder.decode(value, { stream: true });
-          setVerlauf([...neuerVerlauf, { rolle: "assistant", text: stueck }]);
+          rest2 += decoder.decode(value, { stream: true });
+          zeilenLesen(false);
+          setVerlauf([...neuerVerlauf, { rolle: "assistant", text: textAus(teile), teile }]);
         }
-        if (!stueck.trim()) setVerlauf([...neuerVerlauf, { rolle: "assistant", text: "(Keine Antwort erhalten.)" }]);
+        rest2 += decoder.decode();
+        zeilenLesen(true);
+        setVerlauf([...neuerVerlauf, teile.length ? { rolle: "assistant", text: textAus(teile), teile } : { rolle: "assistant", text: "(Keine Antwort erhalten.)" }]);
         // Tutor-Seite: erst wenn die Antwort fertig ist, das neue Gespräch in Adresse und Liste links zeigen
         if (neuesGespraechAngelegt) {
           zustandRef.current = { ...zustandRef.current, chatId: neueId };
@@ -563,7 +588,24 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               </div>
             )}
             {verlauf.length === 0 && kannFragen && kacheln}
-            {verlauf.map((n, i) => (
+            {verlauf.map((n, i) =>
+              n.rolle === "assistant" && n.teile?.some((t) => t.typ !== "text") ? (
+                <AntwortMitTeilen
+                  key={i}
+                  text={n.text}
+                  teile={n.teile}
+                  letzte={i === verlauf.length - 1}
+                  laeuft={laeuft}
+                  suchen={(begriff) => fragen(WEBSUCHE_FRAGE + begriff)}
+                  chatId={chatId}
+                  aktiv={!(laeuft && i === verlauf.length - 1)}
+                  karteGeaendert={(k) =>
+                    setVerlauf((alt) =>
+                      alt.map((m, j) => (j === i && m.teile ? { ...m, teile: m.teile.map((t) => (t.typ === "karte" && t.karte.art === "abhaken" && t.karte.id === k.id ? { ...t, karte: k } : t)) } : m)),
+                    )
+                  }
+                />
+              ) : (
               <div key={i} className={`blase ${n.rolle}`}>
                 {n.vorschau && (
                   // eslint-disable-next-line @next/next/no-img-element -- lokale Vorschau (data:-URL), nichts zu optimieren
@@ -587,7 +629,8 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                   </div>
                 )}
               </div>
-            ))}
+              ),
+            )}
             {ueberblick && kannFragen && verlauf.length > 0 && (
               <div className="tutor-ueberblick" role="group" aria-label="Was kann der Tutor?">
                 <div className="tutor-ueberblick-kopf">
@@ -631,7 +674,8 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
             <b>Bevor du loslegst</b>
             <p className="klein">
               Deine Fragen, der Gesprächsverlauf, mitgeschickte Fotos, deine Antworten bei Übungen „In eigenen Worten“ und {allgemein ? "passende Ausschnitte aus deinem Lernstoff" : "der Text dieser Lernseite"} gehen an <b>{kiAnbieter}</b>, damit die KI
-              antworten kann. Dein Name wird nicht mitgeschickt.
+              antworten kann. Fragst du nach deinen Abgaben, Fehlern oder Prüfungen, schaut der Tutor dort nach und schickt auch diesen Stand mit
+              (z. B. abgehakte Beispiele, Einträge aus dem Fehlerheft). Dein Name wird nicht mitgeschickt.
               {kiAnbieter.includes("USA")
                 ? " Die Daten werden in den USA verarbeitet, wo der Datenschutz nicht so streng ist wie in der EU (abgesichert mit EU-Standardvertragsklauseln). Laut Anbieter werden sie nicht zum Trainieren verwendet und nach spätestens 30 Tagen gelöscht."
                 : ""}{" "}
@@ -734,5 +778,56 @@ export function AntwortMitQuellen({ text, letzte, laeuft, suchen }: { text: stri
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Antwort mit Werkzeugen: Teile in ihrer Reihenfolge – Text als Sprechblase, „✓ Hat … nachgeschaut“ als Zeile,
+ * Karten (Abgabe, typische Fehler, „abhaken?“). Quellen und Websuche-Angebot hängen am letzten Text.
+ * aktiv: Ja/Nein einer „abhaken?“-Karte geht (nicht, solange die Antwort noch kommt, und nicht beim Nachlesen).
+ */
+export function AntwortMitTeilen({
+  text,
+  teile,
+  letzte,
+  laeuft,
+  suchen,
+  chatId = null,
+  aktiv = false,
+  karteGeaendert,
+}: {
+  text: string;
+  teile: Teil[];
+  letzte: boolean;
+  laeuft: boolean;
+  suchen?: (begriff: string) => void;
+  chatId?: number | null;
+  aktiv?: boolean;
+  karteGeaendert?: (k: AbhakenKarte) => void;
+}) {
+  let letzterText = -1;
+  teile.forEach((t, i) => {
+    if (t.typ === "text" && t.text.trim()) letzterText = i;
+  });
+  return (
+    <div className="tutor-antwort">
+      {teile.map((t, i) => {
+        if (t.typ === "werkzeug") return <WerkzeugZeile key={i} teil={t} />;
+        if (t.typ === "karte") return <KarteAnsicht key={i} karte={t.karte} chatId={chatId} aktiv={aktiv} geaendert={karteGeaendert} />;
+        if (!t.text.trim()) return null;
+        return (
+          <div key={i} className="blase assistant">
+            {i === letzterText ? <AntwortMitQuellen text={t.text.trim()} letzte={letzte} laeuft={laeuft} suchen={suchen} /> : <Md text={t.text.trim()} kiAntwort />}
+          </div>
+        );
+      })}
+      {laeuft && letzte && (teile.at(-1)?.typ === "karte" || (teile.at(-1)?.typ === "werkzeug" && (teile.at(-1) as { fertig: boolean }).fertig)) && <div className="blase assistant leise">denkt nach …</div>}
+      {/* Quellen ohne eigenen Text (sehr selten): aus dem gespeicherten Text */}
+      {letzterText < 0 && text.includes("[[QUELLEN:") && (
+        <div className="blase assistant">
+          <AntwortMitQuellen text={text} letzte={letzte} laeuft={laeuft} suchen={suchen} />
+        </div>
+      )}
+    </div>
   );
 }

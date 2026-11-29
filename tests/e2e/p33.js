@@ -16,7 +16,7 @@ async function login(b, n, pw) { const c = await b.newContext(); await c.addCook
   const b = await chromium.launch();
   const s = await login(b, 'schueler.a', 'schueler.apass1');
   const fragen = (daten) => s.evaluate(async (d) => { const r = await fetch('/api/tutor', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) }); return { st: r.status, chat: r.headers.get('x-chat-id'), text: await r.text() }; }, daten);
-  sql(`insert into ki_einwilligung (user_id, version) select id, '2026-11-18' from "user" where username='schueler.a' on conflict (user_id) do update set version=excluded.version`);
+  sql(`insert into ki_einwilligung (user_id, version) select id, '2026-11-29' from "user" where username='schueler.a' on conflict (user_id) do update set version=excluded.version`);
 
   console.log('1 Tutor: Verlauf kommt vom Server, nicht vom Browser');
   if (fs.existsSync(MOCK)) fs.rmSync(MOCK);

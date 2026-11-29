@@ -3,7 +3,8 @@
  *
  * Der Browser schickt die Frage hierher, NICHT direkt an Anthropic.
  * So bleibt der API-Key auf dem Server und wir können das Tageslimit prüfen.
- * Die Antwort wird Stück für Stück zurückgeschickt (Streaming), damit man
+ * Die Antwort wird Stück für Stück zurückgeschickt (Streaming, eine JSON-Zeile je Ereignis: Text, „✓ Hat … nachgeschaut“,
+ * Karten – lib/tutor-teile.ts), damit man
  * sie schon lesen kann, während sie noch entsteht.
  *
  * Das Gespräch wird gespeichert (nur für die Person selbst sichtbar, siehe lib/chats.ts).
@@ -36,7 +37,12 @@ import { bremse, warteText } from "@/lib/versuchsbremse";
 import { inhaltPasst } from "@/lib/dateipruefung";
 import { db } from "@/lib/db";
 import { kiNutzung } from "@/lib/db/schema";
+import { teilAnhaengen, teileFuerKi, type Ereignis, type Teil } from "@/lib/tutor-teile";
+import { tutorWerkzeuge, WERKZEUG_TEXT, werkzeugAusfuehren } from "@/lib/tutor-werkzeuge";
 import { quellenLesen, WEBSUCHE_ANGEBOT_REGEL, WEBSUCHE_AUFTRAG, WEBSUCHE_FRAGE, type Quelle } from "@/lib/websuche";
+
+/** Höchstens so viele Anfragen an die KI pro Frage (Werkzeuge, Websuche-Pausen) */
+const MAX_RUNDEN = 6;
 
 /** Websuche kostet bei Anthropic 10 $ pro 1000 Suchen = 10 000 Millionstel Dollar pro Suche */
 const SUCHE_MIKRO = 10_000;
@@ -143,7 +149,10 @@ export async function POST(anfrage: Request) {
   // Nur die letzten Nachrichten mitschicken, und das Gespräch muss mit einer Frage beginnen und enden.
   let verlauf: { rolle: "user" | "assistant"; text: string }[] = [
     // Quellen-Listen früherer Websuchen braucht die KI nicht nochmal (spart Tokens)
-    ...frueher.map((n) => ({ rolle: n.rolle, text: quellenLesen(n.text).text || (n.mitFoto ? "(Foto)" : "") })).filter((n) => n.text.trim()),
+    // Karten früherer Antworten als kurze Zeile davor (z. B. ob ein „abhaken?“ bestätigt wurde)
+    ...frueher
+      .map((n) => ({ rolle: n.rolle, text: [teileFuerKi(n.teile), quellenLesen(n.text).text].filter(Boolean).join("\n") || (n.mitFoto ? "(Foto)" : "") }))
+      .filter((n) => n.text.trim()),
     { rolle: "user" as const, text: letzte.text },
   ].slice(-(await tutorEinstellungenLesen()).verlauf);
   while (verlauf.length && verlauf[0].rolle !== "user") verlauf = verlauf.slice(1);
@@ -216,10 +225,24 @@ export async function POST(anfrage: Request) {
   const encoder = new TextEncoder();
   const frageId = ergebnis.id;
 
+  // Werkzeuge (lib/tutor-werkzeuge.ts): Abgaben, Fehlerheft, Prüfungen (nur auf Lernseiten – beim allgemeinen Tutor stehen sie schon
+  // im Systemprompt) und „abhaken?“-Karte. Die Websuche bleibt das erste Werkzeug.
+  const werkzeuge: Anthropic.Messages.ToolUnion[] = [
+    ...(suche ? [suchWerkzeug(tutorEinstellungen.modell, tutorEinstellungen.websucheSeiten)] : []),
+    ...tutorWerkzeuge({ pruefungen: !allgemein }),
+  ];
+
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       let etwasGesendet = false;
-      let antwortText = "";
+      // Antwort als Teile (Text, ✓-Zeilen, Karten) – geht als NDJSON an den Browser und wird so gespeichert (lib/tutor-teile.ts)
+      let teile: Teil[] = [];
+      const zeile = (e: Ereignis) => controller.enqueue(encoder.encode(JSON.stringify(e) + "\n"));
+      const ereignis = (e: Ereignis) => {
+        teile = teilAnhaengen(teile, e);
+        etwasGesendet = true;
+        zeile(e);
+      };
       // Die Quellen-Markierung darf nur vom Server kommen: „[[QUELLEN“ im Text der KI wird entschärft.
       // Dafür ein mögliches angefangenes „[[QUELL…“ am Ende kurz zurückhalten, bis klar ist, was kommt.
       let puffer = "";
@@ -230,10 +253,7 @@ export async function POST(anfrage: Request) {
         if (!alles) for (let k = Math.min(8, puffer.length); k > 0; k--) if (puffer.endsWith("[[QUELLEN".slice(0, k))) { halten = k; break; }
         const raus = puffer.slice(0, puffer.length - halten);
         puffer = puffer.slice(raus.length);
-        if (!raus) return;
-        etwasGesendet = true;
-        antwortText += raus;
-        controller.enqueue(encoder.encode(raus));
+        if (raus) ereignis({ t: "text", d: raus });
       };
       try {
         const verlaufKi = [...nachrichten];
@@ -241,8 +261,11 @@ export async function POST(anfrage: Request) {
         const nutzung = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
         let suchen = 0;
         let fertig: Anthropic.Messages.Message;
-        // Mit Websuche kann die Antwort pausieren (pause_turn) – dann einfach weiterlaufen lassen (höchstens 3 Mal)
+        // Werkzeug-Schleife: Will die KI ein Werkzeug (stop_reason „tool_use“), führt der Server es aus und gibt ihr das Ergebnis.
+        // Mit Websuche kann die Antwort auch pausieren (pause_turn). Höchstens MAX_RUNDEN Anfragen – in der letzten ohne Werkzeuge.
+        // Alles zusammen zählt als 1 Frage.
         for (let runde = 0; ; runde++) {
+          const letzteRunde = runde >= MAX_RUNDEN - 1;
           const antwort = client.messages.stream(
             {
               model: tutorEinstellungen.modell,
@@ -255,11 +278,23 @@ export async function POST(anfrage: Request) {
                 { type: "text", text: hinweis },
               ],
               messages: verlaufKi,
-              ...(suche ? { tools: [suchWerkzeug(tutorEinstellungen.modell, tutorEinstellungen.websucheSeiten)] } : {}),
+              tools: werkzeuge,
+              ...(letzteRunde ? { tool_choice: { type: "none" as const } } : {}),
             },
             { signal: anfrage.signal },
           );
           antwort.on("text", (stueck) => senden(stueck));
+          // Werkzeug beginnt: „Schaut deine Abgaben nach …“ zeigen (der Text davor geht vorher ganz raus)
+          antwort.on("streamEvent", (ev) => {
+            if (ev.type !== "content_block_start") return;
+            const b = ev.content_block;
+            if (b.type === "tool_use" || b.type === "server_tool_use") {
+              senden("", true);
+              ereignis({ t: "werkzeug", id: b.id, text: WERKZEUG_TEXT[b.name]?.laeuft ?? "Schaut nach …", fertig: false });
+            } else if (b.type === "web_search_tool_result") {
+              ereignis({ t: "werkzeug", id: b.tool_use_id, text: WERKZEUG_TEXT.web_search.fertig, fertig: true });
+            }
+          });
           fertig = await antwort.finalMessage();
           bloecke.push(...fertig.content);
           nutzung.input_tokens += fertig.usage.input_tokens;
@@ -267,8 +302,21 @@ export async function POST(anfrage: Request) {
           nutzung.cache_read_input_tokens += fertig.usage.cache_read_input_tokens ?? 0;
           nutzung.cache_creation_input_tokens += fertig.usage.cache_creation_input_tokens ?? 0;
           suchen += fertig.usage.server_tool_use?.web_search_requests ?? 0;
-          if (fertig.stop_reason !== "pause_turn" || runde >= 2) break;
+          if (letzteRunde || (fertig.stop_reason !== "pause_turn" && fertig.stop_reason !== "tool_use")) break;
+          senden("", true);
           verlaufKi.push({ role: "assistant", content: fertig.content as Anthropic.Messages.ContentBlockParam[] });
+          if (fertig.stop_reason === "pause_turn") continue;
+          // Werkzeuge am Server ausführen – immer nur mit den Daten der angemeldeten Person
+          const ergebnisse: Anthropic.Messages.ToolResultBlockParam[] = [];
+          for (const b of fertig.content) {
+            if (b.type !== "tool_use") continue;
+            const r = await werkzeugAusfuehren(nutzer, b.name, b.input);
+            ereignis({ t: "werkzeug", id: b.id, text: r.fertig, fertig: true });
+            for (const karte of r.karten) ereignis({ t: "karte", karte });
+            ergebnisse.push({ type: "tool_result", tool_use_id: b.id, content: r.text, ...(r.fehler ? { is_error: true } : {}) });
+          }
+          if (!ergebnisse.length) break;
+          verlaufKi.push({ role: "user", content: ergebnisse });
         }
         senden("", true);
         await frageTokens(frageId, nutzung);
@@ -280,20 +328,11 @@ export async function POST(anfrage: Request) {
         }
         if (suche) {
           const quellen = quellenAus(bloecke);
-          const anhang = quellen.length ? `\n\n[[QUELLEN:${JSON.stringify(quellen)}]]` : "";
-          if (anhang) {
-            antwortText += anhang;
-            controller.enqueue(encoder.encode(anhang));
-          }
+          if (quellen.length) ereignis({ t: "text", d: `\n\n[[QUELLEN:${JSON.stringify(quellen)}]]` });
         }
 
-        let zusatz = "";
-        if (fertig.stop_reason === "max_tokens") zusatz = "\n\n(Die Antwort war zu lang und wurde abgeschnitten. Frag gern nach dem Rest.)";
-        else if (fertig.stop_reason === "refusal") zusatz = "\n\n(Darauf kann ich leider nicht antworten. Stell die Frage bitte anders.)";
-        if (zusatz) {
-          antwortText += zusatz;
-          controller.enqueue(encoder.encode(zusatz));
-        }
+        if (fertig.stop_reason === "max_tokens") ereignis({ t: "text", d: "\n\n(Die Antwort war zu lang und wurde abgeschnitten. Frag gern nach dem Rest.)" });
+        else if (fertig.stop_reason === "refusal") ereignis({ t: "text", d: "\n\n(Darauf kann ich leider nicht antworten. Stell die Frage bitte anders.)" });
       } catch (e) {
         // was schon da ist, noch ausliefern
         if (puffer) senden("", true);
@@ -304,24 +343,36 @@ export async function POST(anfrage: Request) {
           let text = "Der Tutor ist gerade nicht erreichbar. Versuch es bitte gleich nochmal.";
           if (e instanceof Anthropic.RateLimitError) text = "Der Tutor ist gerade überlastet. Versuch es in einer Minute nochmal.";
           else if (e instanceof Anthropic.AuthenticationError) text = "Der API-Key des Tutors stimmt nicht. Bitte dem Admin Bescheid sagen.";
-          controller.enqueue(encoder.encode(`${etwasGesendet ? "\n\n" : ""}⚠ ${text}`));
+          // nur anzeigen, nicht speichern
+          try {
+            zeile({ t: "text", d: `${etwasGesendet ? "\n\n" : ""}⚠ ${text}` });
+          } catch {}
         }
       } finally {
-        // Frage und (auch eine abgebrochene) Antwort ins gespeicherte Gespräch schreiben
+        // Frage und (auch eine abgebrochene) Antwort ins gespeicherte Gespräch schreiben.
+        // text: alle Textteile (für den Verlauf und ältere Ansichten), teile: mit ✓-Zeilen und Karten
         if (etwasGesendet) {
+          const antwortText = teile
+            .filter((t) => t.typ === "text")
+            .map((t) => t.text.trim())
+            .filter(Boolean)
+            .join("\n\n");
           await nachrichtenSpeichern(gespraech, [
             { rolle: "user", text: letzte.text || NUR_FOTO, mitFoto: Boolean(bild) },
-            { rolle: "assistant", text: antwortText, mitFoto: false },
+            { rolle: "assistant", text: antwortText, mitFoto: false, teile },
           ]).catch((e) => console.error("[tutor] Gespräch konnte nicht gespeichert werden:", e));
         }
-        controller.close();
+        try {
+          controller.close();
+        } catch {}
       }
     },
   });
 
   return new Response(stream, {
     headers: {
-      "Content-Type": "text/plain; charset=utf-8",
+      // eine JSON-Zeile je Ereignis (lib/tutor-teile.ts: Ereignis)
+      "Content-Type": "application/x-ndjson; charset=utf-8",
       "Cache-Control": "no-store",
       // sagt nginx, dass die Antwort sofort weitergereicht werden soll (Streaming)
       "X-Accel-Buffering": "no",

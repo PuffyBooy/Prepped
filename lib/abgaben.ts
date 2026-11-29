@@ -317,7 +317,7 @@ async function meineBlaetterRoh(userId: string) {
     kursIds.length ? inArray(aufgabenblatt.kursId, kursIds) : undefined,
     klassenIds.length ? and(isNull(aufgabenblatt.kursId), inArray(aufgabenblatt.klasseId, klassenIds)) : undefined,
   ].filter(Boolean);
-  if (!bed.length) return [] as { blatt: Blatt; stand: Stand; bonus: string[] }[];
+  if (!bed.length) return [] as { blatt: Blatt; stand: Stand; bonus: string[]; abgehakt: string[] }[];
   const blaetter = await db
     .select()
     .from(aufgabenblatt)
@@ -333,7 +333,8 @@ async function meineBlaetterRoh(userId: string) {
     const gueltig = new Set(blatt.beispiele.map((b) => b.id));
     const meine = new Set(haken.filter((h) => h.blattId === blatt.id).map((h) => h.beispiel));
     const erledigt = [...meine].filter((id) => gueltig.has(id)).length;
-    return { blatt, stand: standBerechnen(erledigt, blatt.beispiele.length, blatt.schwelle), bonus: bonusVerdient(blatt.bonus, (id) => meine.has(id)) };
+    // abgehakt: alle eigenen Haken (Pflicht und Bonus), z. B. für die Karte im Tutor
+    return { blatt, stand: standBerechnen(erledigt, blatt.beispiele.length, blatt.schwelle), bonus: bonusVerdient(blatt.bonus, (id) => meine.has(id)), abgehakt: [...meine] };
   });
 }
 

@@ -381,6 +381,8 @@ export const tutorNachricht = pgTable(
     rolle: text("rolle").notNull(), // "user" | "assistant"
     text: text("text").notNull(),
     mitFoto: boolean("mit_foto").notNull().default(false),
+    /** Antwort mit Werkzeugen: Reihenfolge aus Text, „✓ Hat … nachgeschaut“ und Karten (lib/tutor-teile.ts). Ältere Antworten: null */
+    teile: jsonb("teile"),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
   (t) => [index("tutor_nachricht_chat_idx").on(t.chatId, t.id)],

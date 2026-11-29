@@ -113,8 +113,8 @@ export default async function DatenschutzSeite() {
           </li>
           <li>
             Fragst du den <b>KI-Tutor</b>, geht deine Nachricht an {ki.name}
-            {ki.usa ? " – dafür fragen wir dich vorher um deine Einwilligung" : ""}. Dein Name wird nie mitgeschickt; schreib bitte auch selbst keine
-            persönlichen Daten hinein.
+            {ki.usa ? " – dafür fragen wir dich vorher um deine Einwilligung" : ""}. Fragst du ihn nach deinen Abgaben oder Fehlern, schaut er
+            dort nach und schickt auch diesen Stand mit. Dein Name wird nie mitgeschickt; schreib bitte auch selbst keine persönlichen Daten hinein.
           </li>
           <li>Tutor-Gespräche werden nach {chatTage} Tagen ohne neue Nachricht automatisch gelöscht. Du kannst sie jederzeit selbst löschen.</li>
           <li>
@@ -347,6 +347,14 @@ export default async function DatenschutzSeite() {
         <p>
           Der Tutor ist eine künstliche Intelligenz, kein Mensch. Wenn du ihm schreibst, gehen deine Nachricht, der bisherige Verlauf des Gesprächs,
           ein mitgeschicktes Foto und der passende Lernstoff an <b>{ki.name}</b>. Dein Benutzername und dein Name werden nicht mitgeschickt.
+        </p>
+        <p>
+          Der Tutor kann außerdem <b>selbst nachschauen</b>, wenn deine Frage es braucht (z. B. „Wie viele Beispiele muss ich noch machen?“ oder
+          „Was mach ich immer falsch?“). Dann gehen auch diese Daten an die KI – ohne Namen: dein <b>Stand bei den Abgaben</b> (Titel der
+          Aufgabenblätter, Kurs, Frist, welche Beispiele du abgehakt hast, Bonus), Einträge aus deinem <b>Fehlerheft</b> (die häufigsten Fehlerarten
+          und die neuesten offenen Aufgaben mit deiner Antwort und der richtigen Lösung) und auf Lernseiten deine <b>nächsten Prüfungstermine</b>. Was
+          er nachgeschaut hat, siehst du im Chat als Zeile „✓ Hat … nachgeschaut“ mit einer Karte; die Karten werden mit dem Gespräch gespeichert.
+          Abhaken kann der Tutor nicht selbst: Er kann es nur vorschlagen, abgehakt wird erst, wenn du auf „Ja, abhaken“ tippst.
         </p>
         {ki.usa ? (
           <p>
