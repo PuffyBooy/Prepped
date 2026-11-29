@@ -1175,7 +1175,8 @@ export async function stimmenAbrufen(probeKey: string): Promise<{ ok: boolean; t
 
 const materialKonfigSchema = z.object({
   videoMaxMb: z.coerce.number().int("Bitte eine ganze Zahl (MB).").min(VIDEO_MB.min, `Videos: mindestens ${VIDEO_MB.min} MB.`).max(VIDEO_MB.max, `Videos: höchstens ${VIDEO_MB.max} MB.`),
-  dateiMaxMb: z.coerce.number().int("Bitte eine ganze Zahl (MB).").min(DATEI_MB.min, `Dateien: mindestens ${DATEI_MB.min} MB.`).max(DATEI_MB.max, `Dateien: höchstens ${DATEI_MB.max} MB.`),
+  mbSchueler: z.coerce.number().int("Bitte eine ganze Zahl (MB).").min(DATEI_MB.min, `Dateien (Schüler): mindestens ${DATEI_MB.min} MB.`).max(DATEI_MB.max, `Dateien (Schüler): höchstens ${DATEI_MB.max} MB.`),
+  mbLehrkraft: z.coerce.number().int("Bitte eine ganze Zahl (MB).").min(DATEI_MB.min, `Dateien (Lehrkräfte): mindestens ${DATEI_MB.min} MB.`).max(DATEI_MB.max, `Dateien (Lehrkräfte): höchstens ${DATEI_MB.max} MB.`),
   transkript: z.boolean(),
   sprache: z.enum(STT_SPRACHEN.map((s) => s.id) as [string, ...string[]]),
   modell: z.enum(STT_MODELLE.map((m) => m.id) as [string, ...string[]]),
@@ -1192,7 +1193,8 @@ export async function materialKonfigSpeichern(_vorher: Ergebnis | null, formular
   const ich = await adminPflicht();
   const g = materialKonfigSchema.safeParse({
     videoMaxMb: formular.get("videoMaxMb"),
-    dateiMaxMb: formular.get("dateiMaxMb") ?? DATEI_MB.standard,
+    mbSchueler: formular.get("mbSchueler") ?? DATEI_MB.schueler,
+    mbLehrkraft: formular.get("mbLehrkraft") ?? DATEI_MB.lehrkraft,
     transkript: formular.get("transkript") === "ja",
     sprache: formular.get("sprache"),
     modell: formular.get("modell"),
@@ -1204,7 +1206,7 @@ export async function materialKonfigSpeichern(_vorher: Ergebnis | null, formular
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   await materialEinstellungenSpeichern(g.data);
-  await protokollieren("info", "einstellungen", `Material & Videos: Videos bis ${g.data.videoMaxMb} MB, Dateien bis ${g.data.dateiMaxMb} MB, Transkription ${g.data.transkript ? `an (${g.data.sprache}, ${g.data.modell})` : "aus"}, Videos verkleinern ${g.data.verkleinernVideo === "aus" ? "aus" : `auf ${g.data.verkleinernVideo}p`}, Fotos verkleinern ${g.data.verkleinernBilder ? "an" : "aus"}, PDFs verkleinern ${g.data.verkleinernPdf ? "an" : "aus"}`, wer(ich));
+  await protokollieren("info", "einstellungen", `Material & Videos: Videos bis ${g.data.videoMaxMb} MB, Dateien bis ${g.data.mbSchueler} MB (Schüler) / ${g.data.mbLehrkraft} MB (Lehrkräfte), Transkription ${g.data.transkript ? `an (${g.data.sprache}, ${g.data.modell})` : "aus"}, Videos verkleinern ${g.data.verkleinernVideo === "aus" ? "aus" : `auf ${g.data.verkleinernVideo}p`}, Fotos verkleinern ${g.data.verkleinernBilder ? "an" : "aus"}, PDFs verkleinern ${g.data.verkleinernPdf ? "an" : "aus"}`, wer(ich));
   revalidatePath("/admin", "layout");
   return { ok: true, text: "Gespeichert." };
 }

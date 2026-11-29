@@ -406,7 +406,7 @@ Der ganze Umbau-Plan: [docs/umbau-plan.md](docs/umbau-plan.md).
 
 - **Themen anlegen** (auch neue Fächer), optional gleich einem Kurs zuweisen. Schüler sehen ein Thema erst, wenn es einem
   ihrer Kurse zugewiesen und die Seite freigegeben ist.
-- **Material hochladen:** PDF, Fotos, Word, PowerPoint, GoodNotes, Text (Standard bis 30 MB, einstellbar 10–200 MB),
+- **Material hochladen:** PDF, Fotos, Word, PowerPoint, GoodNotes, Text (Grenze pro Rolle: Schüler Standard 50 MB, Lehrkräfte 200 MB, einstellbar 5–500 MB; der Admin immer bis 500 MB),
   Videos (Standard bis 500 MB, einstellbar 50–2000 MB) – beides unter *Admin → Einstellungen → Material & Videos* und YouTube/Vimeo-Links. Uploads werden
   direkt auf die Platte gestreamt (nicht im Speicher gepuffert); Node.js lässt einer Anfrage dafür bis zu 3 Stunden Zeit
   (`instrumentation-node.ts`, statt der üblichen 5 Minuten). Zu große Dateien bekommen eine klare Meldung mit der Grenze. Mit Häkchen fürs Urheberrecht (§ 42g UrhG). Schüler bekommen eine Datei nur, wenn sie auf einer
@@ -1157,8 +1157,10 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
     `lib/abgaben.ts`, `ERLAUBT` in `lib/mitschriften.ts`). Kein HTML, SVG, JavaScript oder Programm.
   - Zusätzlich wird der **Inhalt** geprüft (`lib/dateipruefung.ts`): Die ersten Bytes müssen zur Endung passen
     („Magic Bytes“). Eine umbenannte HTML-Seite oder `.exe` wird mit 415 abgelehnt und sofort gelöscht.
-  - Größe: Content-Length vorab und die tatsächlich empfangenen Bytes (Material 30 MB, Videos 200 MB, Abgaben und
-    Mitschriften siehe `DATEI_MAX_MB`/`MAX_GROESSE_MB`), dazu Tageslimits.
+  - Größe: Content-Length vorab und die tatsächlich empfangenen Bytes (Grenze pro Rolle, `maxDateiMb(rolle)` in
+    `lib/material-einstellungen.ts`, für Material, Mitschriften und Abgaben; Videos eigene Grenze), dazu Tageslimits.
+    Alle Uploads kommen als roher Inhalt und werden gestreamt (`lib/hochladen.ts`), ab 16 MB in Teilen mit Fortsetzen
+    (`lib/teil-upload.ts`) – keine Datei liegt je ganz im Arbeitsspeicher.
   - Speicherort: `uploads/` (Docker-Volume `/app/uploads`), außerhalb von `public/` und nie direkt von Caddy
     ausgeliefert. Dateiname ist eine zufällige UUID plus geprüfte Endung, Rechte 600; der Original-Name steht nur
     in der Datenbank. Kein Teil der App führt diese Dateien aus.

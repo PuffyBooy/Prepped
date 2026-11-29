@@ -4,25 +4,25 @@
  *   GET   ?id=…                                                        → { offset }
  *   PATCH ?id=…&offset=…  (Körper: der nächste Teil, höchstens 16 MB)  → { offset } oder am Ende { fertig, id, text }
  * Wie /api/material/hochladen in proxy.ts ausgenommen (sonst puffert der Proxy die Teile im Speicher).
+ * Mitschriften und Abgaben in Teilen: /api/hochladen/teile.
  */
-import { UploadFehler } from "@/lib/material";
+import { fehlerAntwort, UploadFehler, vorpruefen } from "@/lib/hochladen";
 import { nachDemHochladen } from "@/lib/material-nachher";
-import { nutzerLesen } from "@/lib/session";
 import { darfThemaBearbeiten } from "@/lib/stoff";
 import { teilAnhaengen, teilUploadAnlegen, teilUploadStand } from "@/lib/teil-upload";
 
 const json = (status: number, x: Record<string, unknown>) => Response.json(x, { status });
 
-async function wer() {
-  const ich = await nutzerLesen();
-  if (!ich) return { fehler: json(401, { ok: false, text: "Bitte melde dich an." }) };
-  if (ich.demo) return { fehler: json(403, { ok: false, text: "In der Demo geht das nicht – an eurer Schule schon." }) };
+/** Anmeldung, Demo, „Als Nutzer ansehen“, Bremse (lib/hochladen.ts) – und nur Lehrkräfte */
+async function wer(anfrage: Request) {
+  const { ich, fehler } = await vorpruefen(anfrage);
+  if (!ich) return { fehler };
   if (ich.rolle !== "lehrkraft" && ich.rolle !== "admin") return { fehler: json(403, { ok: false, text: "Nur für Lehrkräfte." }) };
   return { ich };
 }
 
 export async function POST(anfrage: Request) {
-  const { ich, fehler } = await wer();
+  const { ich, fehler } = await wer(anfrage);
   if (!ich) return fehler;
   const p = new URL(anfrage.url).searchParams;
   const name = p.get("name") ?? "";
@@ -36,34 +36,33 @@ export async function POST(anfrage: Request) {
   if (themaId && !(/^[a-z0-9-]+\/[a-z0-9-]+$/.test(themaId) && (await darfThemaBearbeiten(ich, themaId)))) return json(403, { ok: false, text: "Dieses Thema gehört dir nicht." });
   if (p.get("urheberrecht") !== "1") return json(400, { ok: false, text: "Bitte bestätige, dass du das Material verwenden darfst." });
   try {
-    const r = await teilUploadAnlegen(ich, { dateiname: name, titel, themaId, urheberrecht: true, schluessel, groesse: Number(p.get("groesse")) });
+    const r = await teilUploadAnlegen(ich, { zweck: "material", dateiname: name, titel, themaId, urheberrecht: true, schluessel, groesse: Number(p.get("groesse")) });
     return json(200, { ok: true, ...r });
   } catch (e) {
-    if (e instanceof UploadFehler) return json(e.status, { ok: false, text: e.message });
-    throw e;
+    return fehlerAntwort(e, "material/teile");
   }
 }
 
 export async function GET(anfrage: Request) {
-  const { ich, fehler } = await wer();
+  const { ich, fehler } = await wer(anfrage);
   if (!ich) return fehler;
   const s = await teilUploadStand(ich, new URL(anfrage.url).searchParams.get("id") ?? "");
   return s ? json(200, { ok: true, ...s }) : json(404, { ok: false, text: "Diesen Upload gibt es nicht (mehr). Bitte neu starten." });
 }
 
 export async function PATCH(anfrage: Request) {
-  const { ich, fehler } = await wer();
+  const { ich, fehler } = await wer(anfrage);
   if (!ich) return fehler;
   const p = new URL(anfrage.url).searchParams;
   const offset = p.get("offset") ?? "";
   if (!/^\d{1,13}$/.test(offset) || !anfrage.body) return json(400, { ok: false, text: "Ungültiger Teil." });
   try {
-    const r = await teilAnhaengen(ich, p.get("id") ?? "", Number(offset), anfrage.body);
+    const r = await teilAnhaengen(ich, p.get("id") ?? "", Number(offset), anfrage.body, ["material"]);
     if (!r.fertig) return json(200, { ok: true, offset: r.offset });
+    if (r.zweck !== "material") throw new Error("falscher Zweck");
     return json(200, { ok: true, fertig: true, id: r.materialId, text: await nachDemHochladen(r.materialId, r.dateiname, r.themaId, ich) });
   } catch (e) {
-    if (e instanceof UploadFehler) return json(e.status, { ok: false, fertig: true, text: e.message });
-    console.error("[material/teile]", e);
-    return json(500, { ok: false, fertig: true, text: "Speichern hat nicht geklappt." });
+    // „beschäftigt“ (503): kein Ende, der Client versucht denselben Teil gleich nochmal
+    return fehlerAntwort(e, "material/teile", { fertig: !(e instanceof UploadFehler && e.status === 503) });
   }
 }

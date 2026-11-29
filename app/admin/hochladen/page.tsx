@@ -57,7 +57,7 @@ export default async function HochladenSeite({ searchParams }: { searchParams: P
           .filter((p) => p.dbId)
           .map((p) => ({ id: p.dbId!, fach: p.fach, text: `${p.titel} · ${(p.kursId && kursName.get(p.kursId)) || p.fachName} · ${datumKurz(p.datum)}` }))}
         accept={MATERIAL_ACCEPT}
-        maxMb={await maxDateiMb()}
+        maxMb={await maxDateiMb(ich.rolle)}
         aus={!ki.apiKeyVorhanden}
       />
 

@@ -1,5 +1,4 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { and, count, desc, eq, gt, sql } from "drizzle-orm";
@@ -14,8 +13,7 @@ import { faecherLesen } from "@/lib/inhalte";
  */
 
 export const UPLOAD_ORDNER = process.env.UPLOAD_ORDNER || path.join(process.cwd(), "uploads");
-export const MAX_GROESSE_MB = 25;
-export const MAX_GROESSE = MAX_GROESSE_MB * 1024 * 1024;
+// Größte Datei: pro Rolle im Admin (lib/material-einstellungen.ts maxDateiMb); Hochladen: lib/mitschriften-hochladen.ts
 export const MAX_PRO_TAG = 30;
 
 /** Erlaubte Dateiendungen und der Typ, mit dem sie wieder ausgeliefert werden. */
@@ -56,29 +54,16 @@ export async function hochgeladenHeute(userId: string) {
   return z?.n ?? 0;
 }
 
-/** Speichert die Datei unter einem zufälligen Namen und trägt sie in die Datenbank ein. */
-export async function mitschriftSpeichern(
+/** Trägt eine schon gespeicherte Datei (intern = Name im Upload-Ordner) in die Datenbank ein. */
+export async function mitschriftEintragen(
   userId: string,
-  ziel: { fach: string | null; thema: string | null },
-  notiz: string,
-  datei: File,
-  kursId: number | null = null,
+  d: { fach: string | null; thema: string | null; notiz: string; kursId: number | null; dateiname: string; intern: string; groesse: number },
 ) {
-  const ext = endung(datei.name);
-  const intern = `${randomUUID()}.${ext}`;
-  await fs.mkdir(UPLOAD_ORDNER, { recursive: true });
-  const pfad = path.join(/*turbopackIgnore: true*/ UPLOAD_ORDNER, intern);
-  await fs.writeFile(pfad, Buffer.from(await datei.arrayBuffer()), { mode: 0o600 });
-  try {
-    const [neu] = await db
-      .insert(mitschrift)
-      .values({ userId, kursId, fach: ziel.fach, thema: ziel.thema, notiz, dateiname: sichererName(datei.name), datei: intern, groesse: datei.size, typ: ERLAUBT[ext] })
-      .returning({ id: mitschrift.id });
-    return neu.id;
-  } catch (e) {
-    await fs.rm(pfad, { force: true });
-    throw e;
-  }
+  const [neu] = await db
+    .insert(mitschrift)
+    .values({ userId, kursId: d.kursId, fach: d.fach, thema: d.thema, notiz: d.notiz, dateiname: sichererName(d.dateiname), datei: d.intern, groesse: d.groesse, typ: ERLAUBT[endung(d.intern)] })
+    .returning({ id: mitschrift.id });
+  return neu.id;
 }
 
 export type Mitschrift = {
