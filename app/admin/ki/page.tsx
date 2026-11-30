@@ -37,7 +37,7 @@ export default async function KiSeite() {
         <span aria-hidden>{werte.apiKeyVorhanden ? "✓" : "!"}</span> {werte.apiKeyVorhanden ? "KI ist an" : "KI ist aus: es fehlt der API-Key"}
       </p>
       <section className="panel stapel">
-        <KiFormular werte={werte} modelle={KI_MODELLE.map((m) => ({ ...m }))} />
+        <KiFormular werte={werte} modelle={KI_MODELLE.map((m) => ({ ...m }))} elevenKey={stimme.keyVorhanden} />
         <p className="leise klein">Verarbeitung: {ki.name}.</p>
       </section>
       <section className="panel stapel" id="bedeutung">

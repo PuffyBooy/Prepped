@@ -118,6 +118,35 @@ export async function setStatus(id: number): Promise<{ status: string; fehler: s
   return s ?? null;
 }
 
+/** Kurzansicht eines fertigen Sets für die Karte im Tutor: Titel, Anzahl, 2 Lernkarten bzw. 3 Stichpunkte der Zusammenfassung */
+export async function setVorschau(id: number): Promise<{ titel: string; status: string; fehler: string | null; karten: number; vorne: { vorne: string; hinten: string }[]; punkte: string[] } | null> {
+  id = pruefeZahl(id, "id");
+  const ich = await nutzerPflicht();
+  const set = await setLesen(ich.id, id);
+  if (!set) return null;
+  const kurz = (t: string, n: number) => {
+    const x = t.replace(/\s+/g, " ").trim();
+    return x.length > n ? x.slice(0, n - 1) + "…" : x;
+  };
+  const karten = set.bloecke.flatMap((b) => (b.typ === "lernkarten" ? b.karten : []));
+  // Stichpunkte: aus dem ersten Kasten („Das Wichtigste“), sonst die ersten Sätze der Texte
+  const kasten = set.bloecke.find((b) => b.typ === "kasten");
+  let punkte = kasten && kasten.typ === "kasten" ? [...kasten.md.matchAll(/^\s*(?:[-*•]|\d+\.)\s+(.+)$/gm)].map((m) => m[1]) : [];
+  if (!punkte.length)
+    punkte = set.bloecke
+      .flatMap((b) => (b.typ === "text" || b.typ === "kasten" ? b.md.split(/(?<=[.!?])\s+|\n+/) : []))
+      .map((x) => x.replace(/^[#>*\-\s]+/, ""))
+      .filter((x) => x.trim().length > 8);
+  return {
+    titel: set.titel,
+    status: set.status,
+    fehler: set.fehler,
+    karten: karten.length,
+    vorne: karten.slice(0, 2).map((k) => ({ vorne: kurz(k.vorne, 60), hinten: kurz(k.hinten, 80) })),
+    punkte: set.fokus === "zusammenfassung" ? punkte.slice(0, 3).map((x) => kurz(x, 140)) : [],
+  };
+}
+
 /** „Mehr Aufgaben dazu“ bzw. nach einem Fehler nochmal bauen */
 export async function setMehrAktion(id: number): Promise<Ergebnis> {
   id = pruefeZahl(id, "id");

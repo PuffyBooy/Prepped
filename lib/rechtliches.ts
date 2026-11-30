@@ -102,11 +102,11 @@ export async function kiAnbieterLesen() {
 }
 
 /** Stand der Datenschutzerklärung (wird oben auf der Seite angezeigt) */
-export const DATENSCHUTZ_STAND = "2026-11-23";
+export const DATENSCHUTZ_STAND = "2026-11-29";
 
 /**
  * Fassung der KI-Einwilligung. Nur ändern, wenn sich bei der KI etwas Wesentliches ändert (neuer Anbieter, neue
  * Daten, die an die KI gehen) – dann wird vor der nächsten KI-Frage erneut gefragt. Reine Textänderungen der
  * Datenschutzerklärung brauchen keine neue Einwilligung.
  */
-export const EINWILLIGUNG_FASSUNG = "2026-11-18";
+export const EINWILLIGUNG_FASSUNG = "2026-11-29";

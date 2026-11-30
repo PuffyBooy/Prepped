@@ -19,7 +19,7 @@ const STT = __dirname + '/mock-stt.json';
   sql(`delete from rate_limit; delete from login_fehlversuch`);
   const L = sql(`select id from "user" where username='lehrerin'`);
   const A = sql(`select id from "user" where username='schueler.a'`);
-  sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-11-18') on conflict (user_id) do update set version=excluded.version`);
+  sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-11-29') on conflict (user_id) do update set version=excluded.version`);
   const vorMaterial = sql(`select coalesce(max(id),0) from material`);
   const vorSeiten = sql(`select coalesce(max(id),0) from stoff_seite`);
   const vorKosten = sql(`select coalesce(max(id),0) from ki_nutzung`);

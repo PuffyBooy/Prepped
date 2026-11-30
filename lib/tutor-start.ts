@@ -26,3 +26,53 @@ export function erklaerLaeuft(texte: string[]) {
   const start = texte.findLastIndex((t) => t.startsWith(ERKLAER_ANFANG));
   return start >= 0 && !texte.slice(start).some((t) => t === ERKLAER_ENDE);
 }
+
+/**
+ * „Mündlich prüfen“ mit Stimme: dieselbe Bitte plus STIMME_ZUSATZ. Daran erkennt der Tutor-Chat (auch beim Weiterführen),
+ * dass die Fragen groß angezeigt und vorgelesen werden. Jede Antwort zählt als 1 Tutor-Frage, wie getippt.
+ */
+export const STIMME_ZUSATZ =
+  " Ich antworte mit Stimme (die Frage wird mir vorgelesen, meine Antwort wird abgeschrieben – kleine Hör- und Tippfehler darin bitte übersehen). Stell jede Frage als eigenen, letzten Absatz: kurz, gut vorlesbar, Formeln möglichst in Worten.";
+export const MUENDLICH_STIMME = MUENDLICH + STIMME_ZUSATZ;
+export const MUENDLICH_STIMME_ALLGEMEIN = MUENDLICH_ALLGEMEIN + STIMME_ZUSATZ;
+/** Fragen bei „Mündlich prüfen“ */
+export const MUENDLICH_FRAGEN = 5;
+
+/** Startbitten, bei denen der Chat kein „Für den Lehrer merken“ anbietet */
+export const START_BITTEN = new Set([UEBUNGSFRAGEN, UEBUNGSFRAGEN_ALLGEMEIN, ERKLAER_PLAN, MUENDLICH, MUENDLICH_ALLGEMEIN, MUENDLICH_STIMME, MUENDLICH_STIMME_ALLGEMEIN]);
+
+/**
+ * Läuft „Mündlich prüfen“ mit Stimme? Dann: die wievielte Frage gerade dran ist (1 …). Nach der 5. Antwort (oder wenn
+ * danach etwas anderes gefragt wurde) null. texte = Nachrichten der Person in Reihenfolge.
+ */
+export function muendlichStimmeStand(texte: string[]): { frage: number } | null {
+  const start = texte.findLastIndex((t) => t === MUENDLICH_STIMME || t === MUENDLICH_STIMME_ALLGEMEIN);
+  if (start < 0) return null;
+  const antworten = texte.length - start - 1;
+  if (antworten >= MUENDLICH_FRAGEN) return null;
+  return { frage: antworten + 1 };
+}
+
+/**
+ * Die Frage am Ende einer Tutor-Antwort: der letzte Absatz mit „?“ (unter den letzten beiden), und was davor steht
+ * (Rückmeldung zur vorigen Antwort). Ohne Frage null.
+ */
+export function frageAmEnde(text: string): { vorher: string; frage: string } | null {
+  const absaetze = text
+    .replace(/\[\[[\s\S]*?\]\]/g, "")
+    .trim()
+    .split(/\n\s*\n/)
+    .map((a) => a.trim())
+    .filter(Boolean);
+  for (let i = absaetze.length - 1; i >= Math.max(0, absaetze.length - 2); i--) {
+    if (absaetze[i].includes("?")) {
+      const frage = absaetze
+        .slice(i)
+        .join("\n\n")
+        .replace(/^#+\s*/, "")
+        .trim();
+      return { vorher: absaetze.slice(0, i).join("\n\n"), frage };
+    }
+  }
+  return null;
+}

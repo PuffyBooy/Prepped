@@ -55,7 +55,7 @@ Eine kurze Übersicht. Alle Details stehen in **[docs/funktionen.md](docs/funkti
 | Laufzeit | Node.js 22 oder neuer |
 | Datenbank | PostgreSQL 17 mit [Drizzle ORM](https://orm.drizzle.team) 0.45, Migrationen als SQL in `drizzle/` |
 | Login | [Better Auth](https://www.better-auth.com) 1.7, Passwörter mit argon2id, freiwillige Zwei-Faktor-Anmeldung |
-| KI | Anthropic SDK (`@anthropic-ai/sdk` 1.10); optional ElevenLabs für Podcasts und Transkripte |
+| KI | Anthropic SDK (`@anthropic-ai/sdk` 1.10); optional ElevenLabs für Podcasts, Transkripte und die Spracheingabe im Tutor |
 | Suche nach Bedeutung | `@huggingface/transformers` mit einem kleinen Modell am eigenen Server (standardmäßig aus) |
 | Formeln | KaTeX 0.19, selbst ausgeliefert (kein CDN) |
 | Webserver | Caddy 2 (HTTPS über Let's Encrypt) oder ein vorhandener nginx |
