@@ -45,14 +45,7 @@ const mails = () => fs.existsSync(__dirname + '/mails.log') ? fs.readFileSync(__
   let text = '';
   for (let i = 0; i < 11; i++) { await n.goto(B + '/passwort-neu?token=falsch' + i); await n.fill('#passwort', 'langesPasswort1'); await n.fill('#passwort2', 'langesPasswort1'); await n.locator('button[type=submit]').click(); await n.waitForTimeout(700); text = await n.locator('main').innerText(); }
   pruef(/Zu viele Anfragen/.test(text), 'Neues Passwort mit Token: 11. Versuch in 15 Minuten abgelehnt');
-  const a = await (await b.newContext()).newPage();
-  const anfragen0 = Number(sql('select count(*) from schul_anfrage'));
-  for (let i = 0; i < 4; i++) {
-    await a.goto(B + '/?n=' + i + '#anfrage'); await a.fill('#anfrage-schule', 'P27 Schule ' + i); await a.fill('#anfrage-name', 'Test'); await a.fill('#anfrage-email', 'p27@example.org');
-    await a.locator('input[name=datenschutz]').check(); await a.locator('form').filter({ has: a.locator('#anfrage-schule') }).locator('button[type=submit]').click(); await a.waitForTimeout(1200);
-  }
-  pruef(Number(sql('select count(*) from schul_anfrage')) - anfragen0 === 3, 'Anfrageformular (Mail an den Admin): höchstens 3 pro Stunde und IP');
-  sql(`delete from schul_anfrage where schule like 'P27%'`);
+  // das Anfrage-Formular gibt es nur auf prepped.at (Sacré Coeur hat keine öffentliche Startseite)
 
   console.log('3 Offene Routen und alle API-Routen');
   let k = [];

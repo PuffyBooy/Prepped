@@ -1,13 +1,17 @@
 import Link from "next/link";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
 import Logo from "@/components/Logo";
+import { basisDomain } from "@/lib/login-cookie";
 
 /** Login und Registrieren: links die Marke (dunkel, mit kleiner Checkliste), rechts das Formular. */
 export default function AuthRahmen({ titel, unter, children }: { titel: string; unter?: React.ReactNode; children: React.ReactNode }) {
+  // die Demo ist auf prepped.at (proxy.ts leitet /demo dorthin um)
+  const basis = basisDomain();
+  const demo = basis ? `https://${basis}/demo` : "/demo";
   return (
     <main className="auth">
       <aside className="auth-marke" aria-hidden="false">
-        <Link href="/" className="logo auth-logo" aria-label="Zur Startseite">
+        <Link href="/login" className="logo auth-logo" aria-label="Zum Login">
           <Logo groesse={34} />
         </Link>
         <div className="auth-spruch">
@@ -21,7 +25,7 @@ export default function AuthRahmen({ titel, unter, children }: { titel: string; 
           </ul>
         </div>
         <p className="auth-fuss">
-          Noch keine Schule dabei? <Link href="/demo">Demo ausprobieren</Link>
+          Noch keine Schule dabei? <a href={demo}>Demo ausprobieren</a>
         </p>
       </aside>
       <section className="auth-form">

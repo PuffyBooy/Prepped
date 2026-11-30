@@ -1,26 +1,18 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Heute from "./Heute";
-import Landing from "./Landing";
 import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { nutzerLesen } from "@/lib/session";
 
-/** Ohne Login ist „/“ die öffentliche Startseite – die darf in Suchmaschinen auftauchen. */
-export async function generateMetadata(): Promise<Metadata> {
-  if (await nutzerLesen()) return { title: "Heute" };
-  return {
-    title: { absolute: "Prepped – Lernplattform für Schulen" },
-    description: "Checkliste zur nächsten Prüfung, Lernseiten, Lernkarten, Übungen, Probetests und ein KI-Tutor, der nur euren Stoff kennt.",
-    robots: { index: true, follow: true },
-  };
-}
+/** Sacré Coeur hat keine öffentliche Startseite (die ist auf prepped.at): „/“ ist nur „Heute“ nach dem Login. */
+export const metadata: Metadata = { title: "Heute" };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-/** Nach dem Login: „Heute“ – was gerade wichtig ist. Ohne Login: die öffentliche Startseite. */
+/** Nach dem Login: „Heute“ – was gerade wichtig ist. Ohne Login: zum Login (das macht schon proxy.ts, hier nur zur Sicherheit). */
 export default async function Startseite({ searchParams }: Props) {
   const nutzer = await nutzerLesen();
-  if (!nutzer) return <Landing />;
+  if (!nutzer) redirect("/login");
   // früher war der Tutor die Startseite – alte Links (/?chat=12, /?neu=1&fach=…) führen jetzt zu /tutor
   const sp = await searchParams;
   const alt = new URLSearchParams();

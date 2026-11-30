@@ -17,13 +17,12 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   sql("delete from besuch; delete from rate_limit; delete from schul_anfrage where email='test@schule.at'");
   const b = await chromium.launch();
 
-  console.log('1 Startseite');
+  console.log('1 Keine öffentliche Startseite (die ist auf prepped.at)');
   const g = await neu(b);
   await g.goto(B + '/');
-  pruef((await g.locator('h1').innerText()).replace(/\s+/g, ' ').includes('Prepped. Be prepared.'), 'Spruch „Prepped. Be prepared.“');
-  pruef((await g.getByRole('link', { name: /Demo ausprobieren/ }).getAttribute('href')) === '/demo', 'Knopf „Demo ausprobieren“ → /demo');
-  pruef((await g.getByRole('link', { name: /Zeig mir, wie es geht/ }).getAttribute('href')) === '/demo/rundgang', 'unten: „Zeig mir, wie es geht“ → Rundgang');
-  pruef(await g.locator('.lp-bento .lp-karte').count() === 6 && await g.locator('.lp-schritte li').count() === 3, 'Funktionen und Schritte für Lehrkräfte');
+  pruef(new URL(g.url()).pathname === '/login', '„/“ ohne Login führt zum Login');
+  pruef((await g.getByRole('link', { name: /Demo ausprobieren/ }).getAttribute('href')) === '/demo', 'Login: „Demo ausprobieren“ (lokal /demo, sonst prepped.at/demo)');
+  await g.goto(B + '/demo');
 
   console.log('2 Cookie-Banner');
   pruef(await g.locator('.cookie-banner').isVisible(), 'Banner erscheint beim ersten Besuch');
@@ -37,7 +36,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   pruef(sql('select count(*) from besuch') === '0', 'ohne Einwilligung keine Statistik');
   pruef(!(await g.context().cookies()).some(c => c.name === 'prepped_besucher'), 'kein Besucher-Cookie');
   pruef(!(await g.locator('.cookie-banner').count()), 'Banner kommt nicht wieder');
-  await g.goto(B + '/');
+  await g.goto(B + '/demo');
   await g.locator('.fusszeile').getByRole('button', { name: 'Cookies' }).click();
   pruef(await g.locator('.cookie-banner input[type=checkbox]').count() === 3, 'Fußzeile „Cookies“ öffnet die Auswahl');
   await g.locator('.cookie-banner label', { hasText: 'Statistik' }).locator('input').check();
@@ -63,22 +62,6 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   const bot = await (await fetch(B + '/api/besuch', { method: 'POST', headers: { cookie: 'prepped_cookies=1.s1.c0', 'user-agent': 'Googlebot/2.1' }, body: '{"pfad":"/x"}' })).status;
   pruef(bot === 204 && sql("select count(*) from besuch where pfad='/x'") === '0', 'Bots werden nicht gezählt');
 
-  console.log('3 Anfrage');
-  await g.goto(B + '/#anfrage');
-  const vorher = mails().length;
-  await g.fill('#anfrage-schule', 'BRG Test');
-  await g.fill('#anfrage-name', 'Frau Test');
-  await g.fill('#anfrage-email', 'kaputt');
-  await g.locator('input[name=datenschutz]').check();
-  await g.fill('#anfrage-email', 'test@schule.at');
-  await g.getByRole('button', { name: /Anfrage senden/ }).click();
-  await g.waitForSelector('text=Angekommen.', { timeout: 8000 });
-  pruef(true, 'Anfrage gesendet, Danke-Ansicht');
-  await g.waitForTimeout(3000);
-  const neueM = mails().slice(vorher);
-  pruef(neueM.some(m => m.to.includes('test@schule.at') && m.msg.includes('BRG Test')), 'Bestätigung an die anfragende Person');
-  pruef(neueM.some(m => m.to.includes('chef@prepped.at') && m.msg.includes('BRG Test')), 'Anfrage geht sofort per Mail an den Admin');
-
   console.log('4 Demo');
   const d = await neu(b);
   await d.context().addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]);
@@ -98,8 +81,8 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   await h.goto(B + '/demo/rundgang'); await h.waitForTimeout(2800);
   pruef(await h.locator('.dm-nur-schmal').first().isVisible() && !(await h.locator('.dm-buehne').isVisible()), 'Handy: Ansicht direkt unter dem Text');
   pruef(await h.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Handy: nichts ragt seitlich raus (Demo)');
-  await h.goto(B + '/'); await h.waitForTimeout(1500);
-  pruef(await h.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Handy: nichts ragt seitlich raus (Startseite)');
+  await h.goto(B + '/login'); await h.waitForTimeout(1500);
+  pruef(await h.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Handy: nichts ragt seitlich raus (Login)');
   const rm = await neu(b, { reducedMotion: 'reduce' });
   await rm.goto(B + '/demo/rundgang');
   pruef(!(await rm.locator('.dm-intro').isVisible()), 'weniger Bewegung: kein Intro');
