@@ -265,6 +265,11 @@ Alle Einzelheiten (Rate-Limits, Header-Tabelle, Umgang mit Prompt-Injection, Sch
 | [docs/plan-mega.md](docs/plan-mega.md) | Plan: Prepped für alle Schulen |
 | [docs/umbau-plan.md](docs/umbau-plan.md), [docs/plattform-plan.md](docs/plattform-plan.md) | frühere Pläne |
 
+## 📄 Lizenz
+
+Alle Rechte vorbehalten. Der Quellcode ist zum Anschauen öffentlich, darf aber ohne meine schriftliche Erlaubnis nicht verwendet, kopiert, verändert oder weitergegeben werden. Fremde Bibliotheken, Schriften und Lernmaterialien behalten ihre eigenen Lizenzen. Details: [LICENSE](LICENSE).
+
+
 ---
 
 <p align="center"><sub>Gebaut von <a href="https://github.com/PuffyBooy">Alexander Höbe</a> in Wien</sub></p>
