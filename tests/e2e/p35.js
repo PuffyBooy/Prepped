@@ -98,7 +98,9 @@ function aufraeumen() {
     await a.goto(`${B}/admin/einstellungen`);
     await a.getByRole('button', { name: 'Fällige jetzt verschicken' }).click();
     await a.waitForSelector('text=Verschickt:', { timeout: 20000 });
-    for (let i = 0; i < 20 && !mails().slice(vorher).some((m) => m.msg.includes('P35 Test')); i++) await a.waitForTimeout(500);
+    // warten, bis alle erwarteten Mails da sind (sie gehen nacheinander raus)
+    const erwartet = [['a@x.at', 'P35 Test nur a'], ['a@x.at', 'P35 Test ganzer Kurs'], ['c@x.at', 'P35 Test ganzer Kurs']];
+    for (let i = 0; i < 40 && !erwartet.every(([adr, t]) => mails().slice(vorher).some((m) => m.to.includes(adr) && m.msg.includes(t))); i++) await a.waitForTimeout(500);
     const neu = mails().slice(vorher);
     const an = (adr, titel) => neu.some((m) => m.to.includes(adr) && m.msg.includes(titel));
     pruef(an('a@x.at', 'P35 Test nur a') && !an('c@x.at', 'P35 Test nur a'), 'Erinnerung „P35 Test nur a“: nur an Schülerin aus P35a');

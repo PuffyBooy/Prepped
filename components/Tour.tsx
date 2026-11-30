@@ -36,7 +36,7 @@ function schritte(rolle: Rolle, vorname: string): Schritt[] {
       },
       {
         titel: "Lernen",
-        text: "Alle Fächer mit Lernseiten, Lernkarten, Übungen und Probetests – dazu Prüfungen mit Lernplan, deine Abgaben, Fehlerheft, Matura und die Formelsammlung.",
+        text: "Alle Fächer mit Lernseiten, Lernkarten, Übungen und Probetests – dazu Prüfungen mit Lernplan, deine Abgaben (goldene Bonus-Beispiele sind freiwillig – für ein Plus), Fehlerheft, Matura und die Formelsammlung.",
         ziele: menue("lernen"),
       },
       { titel: "Hochladen", text: "Mitschrift oder Foto aus dem Unterricht hochladen – deine Lehrkraft macht Lernstoff daraus.", ziele: link("/mitschriften") },
