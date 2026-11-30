@@ -605,6 +605,7 @@ const kiSchema = z.object({
   verlauf: z.coerce.number().int().min(VERLAUF_MIN, `Verlauf: ${VERLAUF_MIN} bis ${VERLAUF_MAX} Nachrichten.`).max(VERLAUF_MAX, `Verlauf: ${VERLAUF_MIN} bis ${VERLAUF_MAX} Nachrichten.`),
   websuche: z.boolean(),
   stapel: z.boolean(),
+  spracheingabe: z.boolean(),
   // Domains, eine pro Zeile oder mit Komma getrennt: nur Hostnamen (ohne https://, ohne Pfad)
   websucheSeiten: z
     .string()
@@ -631,6 +632,7 @@ export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData):
     verlauf: formular.get("verlauf") ?? 12,
     websuche: formular.get("websuche") === "ja",
     stapel: formular.get("stapel") === "ja",
+    spracheingabe: formular.get("spracheingabe") === "ja",
     websucheSeiten: String(formular.get("websucheSeiten") ?? ""),
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };

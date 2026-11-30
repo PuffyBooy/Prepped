@@ -21,12 +21,15 @@ type Props = {
     websuche: boolean;
     websucheSeiten: string[];
     stapel: boolean;
+    spracheingabe: boolean;
   };
+  /** ElevenLabs-Key eingetragen? (Spracheingabe braucht ihn) */
+  elevenKey?: boolean;
   modelle: { id: string; name: string; hilfe: string }[];
 };
 
 /** KI-Zugang (Anthropic) und Tutor-Modell – alles im Admin, nichts in der .env. */
-export default function KiFormular({ werte, modelle }: Props) {
+export default function KiFormular({ werte, modelle, elevenKey = false }: Props) {
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
   const [test, setTest] = useState<Ergebnis | null>(null);
   const [laeuft, starten] = useTransition();
@@ -133,6 +136,18 @@ export default function KiFormular({ werte, modelle }: Props) {
         <textarea className="eingabe mono" id="k-websuche-seiten" name="websucheSeiten" rows={2} defaultValue={werte.websucheSeiten.join("\n")} placeholder={"de.wikipedia.org\nwww.statistik.at"} />
         <span className="hilfe">Eine Adresse pro Zeile. Leer = der Tutor darf überall suchen.</span>
       </div>
+      <label className="haken">
+        <input type="checkbox" name="spracheingabe" value="ja" defaultChecked={werte.spracheingabe} />
+        <span>
+          Spracheingabe im Tutor
+          <Info>
+            Schüler:innen können ihre Frage mit 🎙 einsprechen und bei „Mündlich prüfen“ mit Stimme antworten: Die Frage wird vom Gerät vorgelesen, die
+            Aufnahme geht zum Abschreiben an ElevenLabs (Key unter „Podcasts“) und wird nicht gespeichert. Kostet etwa 1 Cent pro Minute Ton (Preis wie bei
+            „Videos transkribieren“).
+          </Info>
+        </span>
+      </label>
+      {werte.spracheingabe && !elevenKey && <p className="hilfe">Ohne ElevenLabs-Key (unten bei „Podcasts“) bleibt die Spracheingabe aus.</p>}
       <label className="haken">
         <input type="checkbox" name="stapel" value="ja" defaultChecked={werte.stapel} />
         <span>

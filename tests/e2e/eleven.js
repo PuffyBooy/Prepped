@@ -18,6 +18,14 @@ if (require.main === module) http.createServer((req, res) => {
       const feld = (n) => { const m = new RegExp(`name="${n}"\\r\\n\\r\\n([^\\r]*)`).exec(binaer); return m ? m[1] : null; };
       const datei = /name="file"; filename="([^"]+)"\r\nContent-Type: ([^\r]+)/.exec(binaer);
       fs.writeFileSync(__dirname + '/mock-stt.json', JSON.stringify({ model_id: feld('model_id'), language_code: feld('language_code'), timestamps_granularity: feld('timestamps_granularity'), dateiname: datei && datei[1], typ: datei && datei[2], bytes: roh, ogg: binaer.includes('OggS'), opus: binaer.includes('OpusHead'), zahl: (fs.existsSync(__dirname + '/mock-stt.json') ? (JSON.parse(fs.readFileSync(__dirname + '/mock-stt.json', 'utf8')).zahl || 0) : 0) + 1 }));
+      // Tutor-Spracheingabe (ohne Zeitmarken): kurzer Satz zurück; Format und Größe für die Prüfung merken
+      if (feld('timestamps_granularity') === 'none') {
+        fs.writeFileSync(__dirname + '/mock-stt-sprache.json', JSON.stringify({ model_id: feld('model_id'), language_code: feld('language_code'), dateiname: datei && datei[1], typ: datei && datei[2], bytes: roh, zahl: (fs.existsSync(__dirname + '/mock-stt-sprache.json') ? (JSON.parse(fs.readFileSync(__dirname + '/mock-stt-sprache.json', 'utf8')).zahl || 0) : 0) + 1 }));
+        if (fs.existsSync(__dirname + '/mock-stt-fehler')) { res.writeHead(422, { 'content-type': 'application/json' }); res.end(JSON.stringify({ detail: [{ msg: 'kaputt' }] })); return; }
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ language_code: 'deu', language_probability: 0.98, text: 'Weil das nicht zu seiner Zeit passt, also anonyme Anzeigen sind nicht mehr üblich und er will gerecht sein.', words: [], audio_duration_secs: 6.4 }));
+        return;
+      }
       // einmal „überlastet“ (für die Warteschlange: wird später wiederholt)
       if (fs.existsSync(__dirname + '/mock-stt-503')) { fs.unlinkSync(__dirname + '/mock-stt-503'); res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ detail: 'busy' })); return; }
       if (fs.existsSync(__dirname + '/mock-stt-fehler')) { res.writeHead(422, { 'content-type': 'application/json' }); res.end(JSON.stringify({ detail: [{ msg: 'kaputt' }] })); return; }

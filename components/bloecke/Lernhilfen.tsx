@@ -432,7 +432,29 @@ function gitter(spanne: number) {
   return [1, 2, 5, 10].map((f) => f * p).find((x) => x >= roh) ?? roh;
 }
 
-export function Funktion({ b }: { b: B<"funktion"> }) {
+/**
+ * Bei einer linearen Funktion (k·x + d) mit den aktuellen Reglerwerten: Punkt (0 | d) und Steigungsdreieck
+ * (1 nach rechts, k nach oben/unten). Nur im Tutor (marken), Lernseiten bleiben wie gehabt.
+ */
+function lineareMarken(term: string, werte: Record<string, number>, bereich: { xMin: number; xMax: number; yMin: number; yMax: number }) {
+  const f = (x: number) => {
+    try {
+      return auswerten(term, { ...werte, x });
+    } catch {
+      return Number.NaN;
+    }
+  };
+  const d = f(0);
+  const k = f(1) - d;
+  if (!Number.isFinite(d) || !Number.isFinite(k)) return null;
+  const toleranz = 1e-6 * Math.max(1, Math.abs(k), Math.abs(d));
+  if (![-2.5, 3.7, 7.1].every((x) => Math.abs(f(x) - (k * x + d)) < toleranz)) return null;
+  const drin = (x: number, y: number) => x >= bereich.xMin && x <= bereich.xMax && y >= bereich.yMin && y <= bereich.yMax;
+  const x0 = Math.abs(k) < 1e-9 ? null : ([1, 0, 2, -1, -2, 3].find((x) => drin(x, k * x + d) && drin(x + 1, k * (x + 1) + d)) ?? null);
+  return { k, d, x0, dZeigen: drin(0, d) };
+}
+
+export function Funktion({ b, marken = false }: { b: B<"funktion">; marken?: boolean }) {
   const start = useMemo(() => Object.fromEntries(b.regler.map((r) => [r.name, r.start])), [b.regler]);
   const [werte, setWerte] = useState<Record<string, number>>(start);
   const { xMin, xMax, yMin, yMax } = b;
@@ -469,6 +491,7 @@ export function Funktion({ b }: { b: B<"funktion"> }) {
     return d;
   });
   // Parameter einsetzen: positive Werte ohne Klammer, negative in Klammern
+  const lin = marken && b.terme.length === 1 ? lineareMarken(b.terme[0].term, werte, { xMin, xMax, yMin, yMax }) : null;
   const anzeige = (term: string) => term.replace(/\b([a-wyz])\b/g, (m) => (m in werte ? (werte[m] < 0 ? `(${zahlText(werte[m], 3)})` : zahlText(werte[m], 3)) : m)).replace(/\*/g, "·");
   return (
     <section className="bk-uebung bk-funktion">
@@ -500,6 +523,25 @@ export function Funktion({ b }: { b: B<"funktion"> }) {
         {pfade.map((d, i) => (
           <path key={i} d={d} fill="none" stroke={FARBEN[i % FARBEN.length]} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
         ))}
+        {lin && lin.x0 !== null && (
+          <g>
+            <path d={`M${sx(lin.x0)},${sy(lin.k * lin.x0 + lin.d)} H${sx(lin.x0 + 1)} V${sy(lin.k * (lin.x0 + 1) + lin.d)}`} className="tz-marke-k" />
+            <text x={(sx(lin.x0) + sx(lin.x0 + 1)) / 2} y={sy(lin.k * lin.x0 + lin.d) + (lin.k > 0 ? 15 : -7)} textAnchor="middle" className="tz-marke-text" fill="var(--diagramm)">
+              1
+            </text>
+            <text x={sx(lin.x0 + 1) + 6} y={(sy(lin.k * lin.x0 + lin.d) + sy(lin.k * (lin.x0 + 1) + lin.d)) / 2 + 4} className="tz-marke-text" fill="var(--diagramm)">
+              k = {zahlText(lin.k, 3)}
+            </text>
+          </g>
+        )}
+        {lin && lin.dZeigen && (
+          <g>
+            <circle cx={sx(0)} cy={sy(lin.d)} r={5} className="tz-marke-d" />
+            <text x={sx(0) - 8} y={sy(lin.d) - 8} textAnchor="end" className="tz-marke-text" fill="var(--pi)">
+              d = {zahlText(lin.d, 3)}
+            </text>
+          </g>
+        )}
       </svg>
       <ul className="bk-terme">
         {b.terme.map((t, i) => (

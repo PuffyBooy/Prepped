@@ -1,3 +1,4 @@
+import { tutorSpracheBereit } from "@/lib/tutor-sprache";
 import type { Metadata } from "next";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import { mailBereit, mailKonfigLesen } from "@/lib/mail";
@@ -69,7 +70,7 @@ const INHALT = [
  * Werte wie Löschfristen, KI-Anbieter und Dienste kommen direkt aus der Konfiguration, damit Text und Wirklichkeit gleich bleiben.
  */
 export default async function DatenschutzSeite() {
-  const [b, ki, mailAn, mk, chatTage, podcastsAn, transkriptAn] = await Promise.all([
+  const [b, ki, mailAn, mk, chatTage, podcastsAn, transkriptAn, spracheAn] = await Promise.all([
     betreiberLesen(),
     kiAnbieterLesen(),
     mailBereit(),
@@ -77,6 +78,7 @@ export default async function DatenschutzSeite() {
     chatAufbewahrungLesen(),
     podcastsBereit(),
     transkriptBereit(),
+    tutorSpracheBereit(),
   ]);
   const schule = betreiberArt(b) === "schule";
   // An Schulen: öffentliches Interesse / Schulrecht; sonst Nutzungsvertrag
@@ -118,8 +120,8 @@ export default async function DatenschutzSeite() {
           </li>
           <li>
             Fragst du den <b>KI-Tutor</b>, geht deine Nachricht an {ki.name}
-            {ki.usa ? " – dafür fragen wir dich vorher um deine Einwilligung" : ""}. Dein Name wird nie mitgeschickt; schreib bitte auch selbst keine
-            persönlichen Daten hinein.
+            {ki.usa ? " – dafür fragen wir dich vorher um deine Einwilligung" : ""}. Fragst du ihn nach deinen Abgaben oder Fehlern, schaut er
+            dort nach und schickt auch diesen Stand mit. Dein Name wird nie mitgeschickt; schreib bitte auch selbst keine persönlichen Daten hinein.
           </li>
           <li>Tutor-Gespräche werden nach {chatTage} Tagen ohne neue Nachricht automatisch gelöscht. Du kannst sie jederzeit selbst löschen.</li>
           <li>
@@ -353,6 +355,16 @@ export default async function DatenschutzSeite() {
           Der Tutor ist eine künstliche Intelligenz, kein Mensch. Wenn du ihm schreibst, gehen deine Nachricht, der bisherige Verlauf des Gesprächs,
           ein mitgeschicktes Foto und der passende Lernstoff an <b>{ki.name}</b>. Dein Benutzername und dein Name werden nicht mitgeschickt.
         </p>
+        <p>
+          Der Tutor kann außerdem <b>selbst nachschauen</b>, wenn deine Frage es braucht (z. B. „Wie viele Beispiele muss ich noch machen?“ oder
+          „Was mach ich immer falsch?“). Dann gehen auch diese Daten an die KI – ohne Namen: dein <b>Stand bei den Abgaben</b> (Titel der
+          Aufgabenblätter, Kurs, Frist, welche Beispiele du abgehakt hast, Bonus), Einträge aus deinem <b>Fehlerheft</b> (die häufigsten Fehlerarten
+          und die neuesten offenen Aufgaben mit deiner Antwort und der richtigen Lösung) und auf Lernseiten deine <b>nächsten Prüfungstermine</b>. Was
+          er nachgeschaut hat, siehst du im Chat als Zeile „✓ Hat … nachgeschaut“ mit einer Karte; die Karten werden mit dem Gespräch gespeichert.
+          Abhaken kann der Tutor nicht selbst: Er kann es nur vorschlagen, abgehakt wird erst, wenn du auf „Ja, abhaken“ tippst. Titel der
+          Aufgabenblätter und Kursnamen gehen so mit, wie die Lehrkraft sie geschrieben hat – steht darin ein Name (z. B. „HÜ Mag. Huber“), geht
+          auch dieser mit.
+        </p>
         {ki.usa ? (
           <p>
             Anthropic sitzt in den <b>USA</b>. Die Übermittlung ist durch EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO) im
@@ -377,6 +389,17 @@ export default async function DatenschutzSeite() {
             <b>„Erklär&apos;s mir“ und „Mündlich prüfen“</b> sind Gespräche mit dem Tutor wie alle anderen – was du erklärst, geht an die KI und
             zählt zum Tageslimit.
           </li>
+          {spracheAn && (
+            <li id="spracheingabe">
+              <b>Spracheingabe im Tutor (🎙, „Mündlich prüfen“ mit Stimme):</b> Nur wenn du auf das Mikrofon tippst, nimmt dein Browser auf (höchstens
+              90 Sekunden). Die Aufnahme – also deine <b>Stimme</b> – geht zum Abschreiben an <b>ElevenLabs</b> (ElevenLabs Inc., USA, Speech-to-Text),
+              ohne Namen oder Benutzernamen. Zurück kommt nur der Text. <b>Prepped speichert die Aufnahme nicht</b> (sie liegt nur während des Abschreibens im
+              Arbeitsspeicher); gespeichert wird nur der abgeschriebene Text, wenn du ihn abschickst – wie eine getippte Frage im Gespräch. ElevenLabs
+              verarbeitet die Aufnahme laut eigenen Angaben nur, um den Text zu liefern. Die Fragen liest dir die Sprachausgabe deines Geräts vor (dafür geht
+              nichts an einen fremden Dienst). Grundlage ist deine Einwilligung zum KI-Tutor; die Übermittlung in die USA erfolgt auf Grundlage der
+              EU-Standardvertragsklauseln bzw. des EU-US Data Privacy Framework. Du kannst jederzeit stattdessen tippen.
+            </li>
+          )}
           <li>
             <b>Übungen „In eigenen Worten“:</b> deine Antwort geht mit Frage und Musterlösung an die KI, damit sie sie bewertet. Das zählt wie eine
             Tutor-Frage und braucht dieselbe Einwilligung.
@@ -495,6 +518,11 @@ export default async function DatenschutzSeite() {
           {podcastsAn && (
             <li>
               <b>Stimmen für Podcasts und Hörfassungen:</b> ElevenLabs Inc., USA – bekommt nur den Skript-Text aus dem Lernstoff
+            </li>
+          )}
+          {spracheAn && (
+            <li>
+              <b>Spracheingabe im Tutor:</b> ElevenLabs Inc., USA – bekommt nur die Aufnahme, wenn du aufs Mikrofon tippst; Prepped speichert sie nicht
             </li>
           )}
           {transkriptAn && (

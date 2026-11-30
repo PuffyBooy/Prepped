@@ -7,6 +7,11 @@
 	@komprimieren not path /api/tutor
 	encode @komprimieren zstd gzip
 
+	# Spracheingabe: Aufnahmen sind höchstens ~3 MB (lib/tutor-sprache.ts) – größere Anfragen gar nicht erst annehmen
+	request_body /api/tutor/sprache {
+		max_size 4MB
+	}
+
 	header {
 		# Sicherheits-Header setzt die App selbst (next.config.ts, CSP mit Nonce in proxy.ts), hier nur den Server-Namen entfernen
 		-Server

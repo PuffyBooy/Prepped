@@ -132,6 +132,8 @@ export default function SetAnsicht({ set, versuche }: Props) {
 
   const pruefung = modus === "pruefung";
   const probe = set.fokus === "fehler";
+  // Zusammenfassung (vom Tutor): nur lesen – kein Üben, kein Prüfungsmodus
+  const zf = set.fokus === "zusammenfassung";
   return (
     <>
       {probe && !pruefung && !abgegeben && (
@@ -153,6 +155,8 @@ export default function SetAnsicht({ set, versuche }: Props) {
           </>
         ) : (
           <>
+            {!zf && (
+              <>
             <button type="button" className={`knopf klein${modus === "ueben" && !abgegeben ? "" : " geist"}`} onClick={() => neuStarten("ueben")}>
               Üben
             </button>
@@ -170,6 +174,8 @@ export default function SetAnsicht({ set, versuche }: Props) {
               <Info>Wie bei einer echten Prüfung: mit Uhr, ohne Lösungen zwischendurch. Am Ende siehst du Punkte, Note und was falsch war – das kommt auch ins Fehlerheft.</Info>
             </span>
             {mehrKnopf}
+              </>
+            )}
             <button
               type="button"
               className="knopf geist klein warn-text"

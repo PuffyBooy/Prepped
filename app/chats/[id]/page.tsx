@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AntwortMitQuellen } from "@/components/Tutor";
+import { AntwortMitQuellen, AntwortMitTeilen } from "@/components/Tutor";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { chatLesen } from "@/lib/chats";
@@ -35,12 +35,17 @@ export default async function ChatSeite({ params }: Props) {
         </div>
       </header>
       <section className="panel chat-nachlesen">
-        {c.nachrichten.map((n, i) => (
+        {c.nachrichten.map((n, i) =>
+          // Antwort mit Werkzeugen: ✓-Zeilen und Karten (nur zum Nachlesen, „abhaken?“ ohne Knöpfe)
+          n.rolle === "assistant" && n.teile ? (
+            <AntwortMitTeilen key={i} text={n.text} teile={n.teile} letzte={false} laeuft={false} />
+          ) : (
           <div key={i} className={`blase ${n.rolle}`}>
             {n.mitFoto && <span className="leise klein">📷 mit Foto (nicht gespeichert) · </span>}
             {n.rolle === "assistant" ? <AntwortMitQuellen text={n.text} letzte={false} laeuft={false} /> : n.text}
           </div>
-        ))}
+          ),
+        )}
       </section>
     </main>
   );

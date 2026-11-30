@@ -28,7 +28,7 @@ const BLOECKE = [
 (async () => {
   sql(`delete from rate_limit; delete from login_fehlversuch`);
   const A = sql(`select id from "user" where username='schueler.a'`);
-  sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-11-18') on conflict (user_id) do update set version=excluded.version`);
+  sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-11-29') on conflict (user_id) do update set version=excluded.version`);
   sql(`delete from stoff_seite where slug='${SLUG}'`);
   const seite = sql(`insert into stoff_seite (thema_id, slug, titel, bloecke, sichtbar) values ('${THEMA}', '${SLUG}', 'P45 Lernhilfen', '${JSON.stringify(BLOECKE).replace(/'/g, "''")}', true) returning id`).split('\n')[0];
   const Q = `seite:${seite}`;

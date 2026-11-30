@@ -176,7 +176,7 @@ Wie der Server gehärtet wird (`scripts/haerten.sh`) und wie Backups funktionier
   | X-Frame-Options / `frame-ancestors` | `SAMEORIGIN` / `'self'` | Keine fremde Seite kann Prepped unsichtbar einbetten (Clickjacking) |
   | X-Content-Type-Options | `nosniff` | Browser errät keine Dateitypen – eine „Textdatei“ läuft nie als Skript |
   | Referrer-Policy | `same-origin` | Fremde Seiten erfahren nicht, von welcher Prepped-Seite jemand kommt |
-  | Permissions-Policy | Kamera, Mikrofon, Standort … aus | Auch eingebettete Inhalte können diese nicht anfragen |
+  | Permissions-Policy | Kamera, Standort … aus; Mikrofon nur für die eigene Herkunft (Spracheingabe im Tutor), unter `/api/…` auch aus | Fremde eingebettete Inhalte können nichts davon anfragen. Lernseiten im Rahmen (gleiche Herkunft, ohne sandbox) könnten über `window.parent` die umgebende Seite benutzen – der Browser fragt dann trotzdem um Erlaubnis |
   | Cross-Origin-Opener-Policy | `same-origin` | Fremde Fenster bekommen keinen Zugriff auf dieses Fenster |
   | Cross-Origin-Resource-Policy | `same-origin` | Bilder, PDFs und Material lassen sich nicht auf fremden Seiten einbinden |
   | X-Permitted-Cross-Domain-Policies | `none` | Keine Freigaben für alte Plugins (Flash, PDF-Reader) |
