@@ -61,6 +61,8 @@ sub,sup{font-size:.7em}
 .seite .tipp{align-self:end;font-size:13px;color:var(--muted)}
 .karte:focus-visible .seite{outline:3px solid var(--accent-soft);outline-offset:3px}
 .knoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gross .lang,.gross .kurz,.gross .wann{display:block}.gross .kurz{display:none}.gross .wann{font-size:12px;font-weight:500;opacity:.72;margin-top:3px;white-space:nowrap}
+@media (max-width:560px){.gross .lang{display:none}.gross .kurz{display:block}.gross .wann{font-size:11.5px}}
 button.gross{font:inherit;font-size:17px;font-weight:700;border-radius:14px;padding:13px 10px;cursor:pointer;border:1.5px solid}
 button.nochmal{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
 button.gewusst{background:var(--good-soft);border-color:var(--good);color:var(--good)}
@@ -235,9 +237,9 @@ details.alle[open] #liste{margin-top:12px;border-top:1px solid var(--line)}
     </button>
   </div>
   <div class="knoepfe" style="margin-top:14px">
-    <button type="button" class="gross nochmal" id="nochmal" disabled>✗ Wusste ich nicht</button>
-    <button type="button" class="gross wackelig" id="wackelig" disabled>~ Wackelig</button>
-    <button type="button" class="gross gewusst" id="gewusst" disabled>✓ Wusste ich</button>
+    <button type="button" class="gross nochmal" id="nochmal" disabled><span class="lang">✗ Wusste ich nicht</span><span class="kurz" aria-hidden="true">✗ Nochmal</span><small class="wann" id="wannNochmal"></small></button>
+    <button type="button" class="gross wackelig" id="wackelig" disabled><span>~ Wackelig</span><small class="wann" id="wannWackelig"></small></button>
+    <button type="button" class="gross gewusst" id="gewusst" disabled><span class="lang">✓ Wusste ich</span><span class="kurz" aria-hidden="true">✓ Gewusst</span><small class="wann" id="wannGewusst"></small></button>
   </div>
   <p class="fachinfo" id="fachInfo" aria-live="polite"></p>
   <p class="tasten" style="margin-top:6px">Tastatur: <kbd>Leertaste</kbd> umdrehen · <kbd>1</kbd> wusste ich nicht · <kbd>2</kbd> wackelig · <kbd>3</kbd> wusste ich</p>
@@ -534,7 +536,16 @@ details.alle[open] #liste{margin-top:12px;border-top:1px solid var(--line)}
     $("antwort").innerHTML = k.antwort;
     $("frageKlein").innerHTML = k.frage;
     $("nochmal").disabled = true; $("wackelig").disabled = true; $("gewusst").disabled = true;
+    wannHinweise(k);
     stand();
+  }
+
+  // Unter den Bewerten-Knöpfen: wann die Karte wiederkommt (gleiche Regeln wie werten())
+  function wannHinweise(k) {
+    const alt = fachVon(k) || 1, neuKarte = !kasten[k.id];
+    $("wannNochmal").textContent = "heute nochmal";
+    $("wannWackelig").textContent = `${alt <= 2 ? "bleibt in" : "zurück in"} Fach ${Math.min(alt, 2)}`;
+    $("wannGewusst").textContent = !neuKarte && !istFaellig(k) ? `bleibt in Fach ${alt}` : `${wannText(plusTage(ABSTAND[Math.min(5, alt + 1)]))} wieder`;
   }
 
   function stand() {

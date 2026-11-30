@@ -1,7 +1,6 @@
 import VorschlagKnopf from "./VorschlagKnopf";
 import { themaInfosLesen } from "@/lib/kurse";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import MerkStern from "@/components/MerkStern";
 import PodcastPlayer from "@/components/PodcastPlayer";
@@ -27,6 +26,11 @@ import { nutzerPflicht } from "@/lib/session";
 import { fragenHeute, tutorEinstellungenLesen } from "@/lib/tutor";
 import { tutorSpracheBereit } from "@/lib/tutor-sprache";
 import { inhaltOptionen } from "@/lib/zugang";
+import { seitenInfo } from "@/lib/stile/seite";
+import { fachStil } from "@/lib/stile/faecher";
+import SeitenLeiste from "@/components/seite/SeitenLeiste";
+import SeitenKopf from "@/components/seite/SeitenKopf";
+import GleichUeben from "@/components/seite/GleichUeben";
 
 type Props = {
   params: Promise<{ fach: string; thema: string; bereich: string }>;
@@ -73,43 +77,84 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const lehrkraft = nutzer.rolle !== "mitglied" && !nutzer.demo && !nutzer.ansichtVon;
   const [hoer, stimmeBereit] = seite ? await Promise.all([podcastLesen(thema.id, seite.id), podcastsBereit()]) : [null, false];
 
+  const optionen = await inhaltOptionen(nutzer);
+  const info = await seitenInfo(
+    fach,
+    thema,
+    bereich,
+    {
+      vorname: nutzer.vorname,
+      nachname: nutzer.nachname,
+      name: nutzer.benutzername,
+    },
+    optionen,
+  );
+  const frist =
+    info.pruefung && info.pruefung.tage >= 0
+      ? `${info.pruefung.art === "Sonstiges" ? info.pruefung.titel : info.pruefung.art} ${info.pruefung.tage === 0 ? "heute" : info.pruefung.tage === 1 ? "morgen" : `in ${info.pruefung.tage} Tagen`}`
+      : null;
+  const artName = info.reiter.find((r) => r.aktiv)?.titel ?? bereich.titel;
+
   return (
-    <main className="thema-layout">
-      <div className="thema-leiste">
-        <Link href={`/${fach.slug}/${thema.slug}`} className="knopf geist klein zurueck" aria-label={`Zurück zu ${thema.titel}`}>
-          ← <span className="ausblenden-mobil">{thema.titel}</span>
-          <span className="nur-mobil">Zurück</span>
-        </Link>
-        <div className="titel">
-          <b>{bereich.titel}</b>
-          <span>
-            {fach.name} · {thema.titel}
-            {unsichtbar && " · unsichtbar (nur Admin)"}
-          </span>
-        </div>
+    <main className="thema-layout fach-farbe" style={fachStil(fach.slug)} data-art={info.bereich.art}>
+      <SeitenLeiste info={info} unsichtbar={unsichtbar}>
         {vorschlagen && <VorschlagKnopf themaId={thema.id} seiteId={seite?.id ?? null} />}
         <Vorlesen text={vorleseText} />
         <MerkStern
           klein
-          eintrag={{ id: bereich.id, titel: `${bereich.titel}: ${thema.titel}`, unter: fach.name, href: `/${fach.slug}/${thema.slug}/${bereich.slug}` }}
+          eintrag={{
+            id: bereich.id,
+            titel: `${bereich.titel}: ${thema.titel}`,
+            unter: fach.name,
+            href: `/${fach.slug}/${thema.slug}/${bereich.slug}`,
+          }}
         />
-      </div>
+      </SeitenLeiste>
       {seite ? (
         <div className="bk-scroll">
-          <div className="bk-rahmen">
-            {/* Ergebnisse der Übungen: Falsches landet im Fehlerheft (nur Schüler:innen, nicht beim „Als Nutzer ansehen“) */}
-            <PodcastPlayer
-              themaId={thema.id}
-              themaTitel={bereich.titel}
-              seiteId={seite.id}
-              podcast={hoer ? { id: hoer.id, status: hoer.status, titel: hoer.titel, dauerSek: hoer.dauerSek, skript: hoer.skript, fehler: hoer.fehler, datei: Boolean(hoer.datei), version: hoer.aktualisiertAm.getTime() } : null}
-              bereit={stimmeBereit && lehrkraft}
-              verwalten={lehrkraft}
-              stimmen={{ a: "Lehrerin", b: "Schüler" }}
+          <div className="lern-seite">
+            <SeitenKopf
+              fach={fach.name}
+              kicker={[thema.titel, artName]}
+              titel={bereich.titel}
+              vorspann={bereich.beschreibung || undefined}
+              frist={frist}
+              schluessel={`prepped-seite-${bereich.id}`}
             />
-            <ErgebnisSammler quelle={nutzer.rolle === "mitglied" && !nutzer.ansichtVon ? `seite:${seite.id}` : null} kiQuelle={!nutzer.demo && !nutzer.ansichtVon ? `seite:${seite.id}` : null}>
-              <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
-            </ErgebnisSammler>
+            <div className="raster">
+              <div className="bk-rahmen">
+                {/* Ergebnisse der Übungen: Falsches landet im Fehlerheft (nur Schüler:innen, nicht beim „Als Nutzer ansehen“) */}
+                <PodcastPlayer
+                  themaId={thema.id}
+                  themaTitel={bereich.titel}
+                  seiteId={seite.id}
+                  podcast={
+                    hoer
+                      ? {
+                          id: hoer.id,
+                          status: hoer.status,
+                          titel: hoer.titel,
+                          dauerSek: hoer.dauerSek,
+                          skript: hoer.skript,
+                          fehler: hoer.fehler,
+                          datei: Boolean(hoer.datei),
+                          version: hoer.aktualisiertAm.getTime(),
+                        }
+                      : null
+                  }
+                  bereit={stimmeBereit && lehrkraft}
+                  verwalten={lehrkraft}
+                  stimmen={{ a: "Lehrerin", b: "Schüler" }}
+                />
+                <ErgebnisSammler
+                  quelle={nutzer.rolle === "mitglied" && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
+                  kiQuelle={!nutzer.demo && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
+                >
+                  <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
+                </ErgebnisSammler>
+              </div>
+              <GleichUeben info={info} tutor={!nutzer.ansichtVon} />
+            </div>
           </div>
         </div>
       ) : (
@@ -118,17 +163,17 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       {/* Tutor-Chats sind privat – beim „Als Nutzer ansehen“ gibt es keinen Tutor */}
       {!nutzer.ansichtVon && (
         <Tutor
-        bereichId={bereich.id}
-        titel={thema.titel}
-        uebrigStart={Math.max(0, limit - gestellt)}
-        limit={limit}
-        eingerichtet={(await tutorEinstellungenLesen()).apiKeyVorhanden}
-        startChat={startChat}
-        einwilligung={einwilligung.erteilt}
-        kiAnbieter={(await kiAnbieterLesen()).name}
-        chatTage={chatTage}
-        knopfHinweis={await hinweisOffen(nutzer, "tutor-knopf")}
-        stimme={!nutzer.demo && (await tutorSpracheBereit())}
+          bereichId={bereich.id}
+          titel={thema.titel}
+          uebrigStart={Math.max(0, limit - gestellt)}
+          limit={limit}
+          eingerichtet={(await tutorEinstellungenLesen()).apiKeyVorhanden}
+          startChat={startChat}
+          einwilligung={einwilligung.erteilt}
+          kiAnbieter={(await kiAnbieterLesen()).name}
+          chatTage={chatTage}
+          knopfHinweis={await hinweisOffen(nutzer, "tutor-knopf")}
+          stimme={!nutzer.demo && (await tutorSpracheBereit())}
         />
       )}
     </main>
