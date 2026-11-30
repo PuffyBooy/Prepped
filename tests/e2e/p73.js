@@ -83,7 +83,7 @@ const tokensVon = (frame) => frame.evaluate((t) => { const s = getComputedStyle(
     pruef(!(await f.locator('.p-prep li input').nth(1).isChecked()), 'Kästchen am Abschnitt hakt auch wieder ab');
     pruef((await f.locator('.p-rand .p-lern-link[target="_top"]').count()) >= 3, '„Gleich üben“ mit Lernkarten, Übungen, Probetest');
     await f.locator('.p-tutor-karte button').click();
-    await s.locator('.tutor-start, .tutor-kacheln').first().waitFor({ timeout: 5000 }).then(() => pruef(true, '„Frag den Tutor“ öffnet den Tutor'), () => pruef(false, '„Frag den Tutor“ öffnet den Tutor'));
+    await s.locator('.tutor-fenster .tutor-verlauf').first().waitFor({ timeout: 5000 }).then(() => pruef(true, '„Frag den Tutor“ öffnet den Tutor'), () => pruef(false, '„Frag den Tutor“ öffnet den Tutor'));
 
     console.log('3 Baukasten-Seite: Magazin-Kopf und Prep-Liste');
     await s.goto(B + '/mathematik/integralrechnung/lineare-funktionen');
