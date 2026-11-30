@@ -1,6 +1,6 @@
 # Betrieb: Server einrichten, aktualisieren, sichern
 
-[← zurück zur README](../README.md)
+[← zurück zur README](../README.de.md)
 
 Alles, was am Server passiert: vom leeren Server zur laufenden Seite, automatische Updates ohne Ausfall,
 Testsystem, Alltag und Backups. Die Funktionen im Browser stehen in [funktionen.md](funktionen.md),

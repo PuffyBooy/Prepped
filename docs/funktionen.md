@@ -1,8 +1,8 @@
 # Funktionen im Detail
 
-[← zurück zur README](../README.md)
+[← zurück zur README](../README.de.md)
 
-Diese Seite beschreibt alle Funktionen von Prepped ausführlich. Einen kurzen Überblick gibt die [README](../README.md#funktionen).
+Diese Seite beschreibt alle Funktionen von Prepped ausführlich. Einen kurzen Überblick gibt die [README](../README.de.md#funktionen).
 Betrieb und Server: [betrieb.md](betrieb.md) · Datenschutz und Sicherheit: [sicherheit.md](sicherheit.md) ·
 Entwicklung und Aufbau des Codes: [entwicklung.md](entwicklung.md).
 
