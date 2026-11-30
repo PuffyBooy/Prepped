@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { klasse, kurs, user } from "@/lib/db/schema";
 import { faecherLesen } from "@/lib/inhalte";
@@ -13,10 +13,10 @@ export default async function AdminStart() {
   const n = sql<number>`count(*)::int`;
   const [faecher, [klassen], [kurse], [personen], [ohneStufe]] = await Promise.all([
     faecherLesen({ auchUnsichtbare: true, auchLeere: true }),
-    db.select({ n }).from(klasse).where(isNull(klasse.demoWelt)),
+    db.select({ n }).from(klasse).where(and(isNull(klasse.demoWelt), eq(klasse.art, "klasse"))),
     db.select({ n }).from(kurs).where(isNull(kurs.demoWelt)),
     db.select({ n }).from(user).where(isNull(user.demoWelt)),
-    db.select({ n }).from(klasse).where(sql`${klasse.demoWelt} is null and ${klasse.stufe} is null`),
+    db.select({ n }).from(klasse).where(sql`${klasse.demoWelt} is null and ${klasse.stufe} is null and ${klasse.art} = 'klasse'`),
   ]);
   const kacheln = [
     { zahl: faecher.length, text: "Fächer", href: "/admin/faecher", neu: "/admin/faecher?neu=fach" },

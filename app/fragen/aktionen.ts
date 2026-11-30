@@ -8,14 +8,25 @@ import { lehrerFrage } from "@/lib/db/schema";
 import { FRAGEN_MAX_PRO_TAG, frageBesitzer, fragenAnlegen, fragenHeuteGestellt, fragenZielPruefen } from "@/lib/lehrerfragen";
 import { darfKurs, kursFuerFach } from "@/lib/kurse";
 import { nutzerPflicht } from "@/lib/session";
-import { pruefeFormular, pruefeText, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
+import { idAusText, pruefeFormular, pruefeText, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
+import { fehlerText } from "@/lib/fehler";
+import { gruppeMitRechten, gruppePruefen } from "@/lib/gruppen";
 
 export type FragenErgebnis = { ok: boolean; text: string };
 
 const textSchema = z.string().trim().min(5, "Schreib bitte etwas mehr (mindestens 5 Zeichen).").max(1000, "Höchstens 1000 Zeichen.");
 
-async function anlegen(fuer: string, rohText: unknown): Promise<FragenErgebnis> {
+async function anlegen(fuer: string, rohText: unknown, gruppeRoh: unknown = null): Promise<FragenErgebnis> {
   const ich = await nutzerPflicht();
+  // aus einer Gruppe/Klasse (/fragen?gruppe=…): nur deren Mitglieder sehen die Frage
+  const klasseId = gruppeRoh ? idAusText(gruppeRoh) : null;
+  if (gruppeRoh) {
+    try {
+      await gruppePruefen(ich, klasseId ?? 0, "beitragen");
+    } catch (e) {
+      return { ok: false, text: fehlerText(e, "fragen") };
+    }
+  }
   const t = textSchema.safeParse(rohText ?? "");
   if (!t.success) return { ok: false, text: t.error.issues[0].message };
   const ziel = await fragenZielPruefen(fuer, ich.rolle === "admin");
@@ -31,8 +42,9 @@ async function anlegen(fuer: string, rohText: unknown): Promise<FragenErgebnis> 
   }
   // Schüler: Frage geht an den Kurs im Fach (dessen Lehrkräfte sehen sie unter Unterricht → Wünsche & Fragen)
   const kursId = ich.rolle === "mitglied" ? await kursFuerFach(ich.id, ziel.fach) : null;
-  await fragenAnlegen(ich.id, ziel, t.data, kursId);
+  await fragenAnlegen(ich.id, ziel, t.data, kursId, klasseId);
   revalidatePath("/fragen");
+  if (klasseId) revalidatePath(`/gruppen/${klasseId}`);
   revalidatePath("/unterricht/rueckmeldungen");
   return { ok: true, text: "Gemerkt! Die Frage steht jetzt auf der Liste für den Lehrer." };
 }
@@ -41,7 +53,7 @@ async function anlegen(fuer: string, rohText: unknown): Promise<FragenErgebnis> 
 export async function lehrerFrageAbschicken(_vorher: FragenErgebnis | null, formular: FormData): Promise<FragenErgebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
-  return anlegen(String(formular.get("fuer") ?? ""), formular.get("text"));
+  return anlegen(String(formular.get("fuer") ?? ""), formular.get("text"), formular.get("gruppe"));
 }
 
 /** Aus dem Tutor-Chat: eine eigene Frage für den Lehrer merken. bereich = "fach/thema/bereich". */
@@ -53,13 +65,14 @@ export async function lehrerFrageAusChat(bereich: string, text: string): Promise
   return anlegen(m ? `${m[1]}/${m[2]}` : "", text.slice(0, 1000));
 }
 
-/** „Geklärt“ an/aus oder löschen: die Person, die gefragt hat, die Lehrkräfte des Kurses und der Admin. */
+/** „Geklärt“ an/aus oder löschen: die Person, die gefragt hat, die Lehrkräfte des Kurses, der Gruppen-Admin und der Admin. */
 async function darf(id: number) {
   const ich = await nutzerPflicht();
   if (!Number.isInteger(id) || id <= 0) return false;
   const f = await frageBesitzer(id);
   if (!f) return false;
   if (ich.rolle === "admin" || f.userId === ich.id) return true;
+  if (f.klasseId !== null && (await gruppeMitRechten(ich, f.klasseId))?.rechte.mitgliederVerwalten) return true;
   return f.kursId !== null && (await darfKurs(ich, f.kursId));
 }
 
@@ -73,6 +86,7 @@ export async function lehrerFrageGeklaert(id: number, geklaert: boolean) {
     .set(geklaert ? { status: "geklaert", geklaertAm: new Date() } : { status: "offen", geklaertAm: null })
     .where(eq(lehrerFrage.id, id));
   revalidatePath("/fragen");
+  revalidatePath("/gruppen", "layout");
   revalidatePath("/unterricht/rueckmeldungen");
 }
 

@@ -3,7 +3,7 @@ import { lesen, schreiben } from "@/lib/einstellungen";
 import type { JobArt } from "@/lib/jobs";
 
 /**
- * Hintergrund-Arbeit: wer sie macht und wie viel davon (Admin → Einstellungen → Hintergrund).
+ * Hintergrund-Arbeit: wer sie macht und wie viel davon (Admin → Server → Hintergrund).
  *
  * Rolle des Prozesses (Umgebungsvariable PREPPED_ROLLE, docker-compose.yml):
  * - „web“: zeigt nur die Seite. Jobs werden eingereiht (und der Worker geweckt), aber nicht hier abgearbeitet;

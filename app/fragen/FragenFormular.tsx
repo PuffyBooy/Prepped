@@ -6,7 +6,7 @@ import { lehrerFrageAbschicken, type FragenErgebnis } from "./aktionen";
 type Ziel = { wert: string; name: string; themen: { wert: string; name: string }[] };
 
 /** Formular: Frage für den Lehrer aufschreiben (optional zu einem Fach oder Thema). */
-export default function FragenFormular({ ziele, start = "" }: { ziele: Ziel[]; start?: string }) {
+export default function FragenFormular({ ziele, start = "", gruppe }: { ziele: Ziel[]; start?: string; /** Frage in dieser Gruppe/Klasse */ gruppe?: number }) {
   const [ergebnis, aktion, laeuft] = useActionState<FragenErgebnis | null, FormData>(lehrerFrageAbschicken, null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -15,6 +15,7 @@ export default function FragenFormular({ ziele, start = "" }: { ziele: Ziel[]; s
 
   return (
     <form action={aktion} className="stapel" style={{ gap: 12 }}>
+      {gruppe ? <input type="hidden" name="gruppe" value={gruppe} /> : null}
       <div className="feld">
         <label htmlFor="frage-fuer">Fach / Thema</label>
         <Auswahl className="eingabe" id="frage-fuer" name="fuer" defaultValue={start}>

@@ -18,7 +18,7 @@ export async function nachDemHochladen(id: number, name: string, themaId: string
   if (m?.datei && m.verkleinernStatus === "") await verkleinernEinreihen(m.datei).catch((e) => console.warn("[verkleinern] nicht eingereiht:", e));
   if (m?.transkriptStatus === "fertig") return `„${name}“ ist hochgeladen. Dieses Video war schon da – das Transkript ist gleich fertig.`;
   if (m?.auszugStatus === "fertig") return `„${name}“ ist hochgeladen. Dieses PDF war schon da – es ist schon für die KI aufbereitet.`;
-  // Videos: im Hintergrund transkribieren (Admin → Einstellungen → Material & Videos)
+  // Videos: im Hintergrund transkribieren (Admin → System → Material & Videos)
   if (MATERIAL_TYPEN[endung(name)]?.art === "video" && (await transkriptBereit())) {
     await transkriptVormerken(id);
     await transkriptAusfuehren(id);

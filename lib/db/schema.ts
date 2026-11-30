@@ -11,6 +11,7 @@
  * Row-Level-Security steht NICHT hier, sondern in drizzle/0023_rls_persoenlich.sql (und lib/db/rls.ts).
  */
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   date,
@@ -77,6 +78,8 @@ export const user = pgTable("user", {
   demoWelt: integer("demo_welt"),
   // twoFactor-Plugin: Zwei-Faktor-Anmeldung (freiwillig, im Konto einschaltbar)
   twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
+  /** Schule, zu der die Person hauptsächlich gehört (null = ohne Schule). Neue Gruppen bekommen diese Schule. */
+  hauptSchuleId: integer("haupt_schule_id").references((): AnyPgColumn => schule.id, { onDelete: "set null" }),
 });
 
 /** Zwei-Faktor-Anmeldung (Better Auth, twoFactor-Plugin): Geheimnis der Authenticator-App (verschlüsselt) und Ersatzcodes */
@@ -329,10 +332,12 @@ export const wunsch = pgTable(
     antwort: text("antwort").notNull().default(""),
     /** an welchen Kurs (dessen Lehrkräfte sehen und beantworten den Wunsch); null = an den Admin */
     kursId: integer("kurs_id").references(() => kurs.id, { onDelete: "set null" }),
+    /** in welcher Gruppe/Klasse geschrieben (nur deren Mitglieder sehen ihn); null = wie früher (allgemein bzw. Kurs) */
+    klasseId: integer("klasse_id").references((): AnyPgColumn => klasse.id, { onDelete: "cascade" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     erledigtAm: zeit("erledigt_am"),
   },
-  (t) => [index("wunsch_status_idx").on(t.status), index("wunsch_user_idx").on(t.userId, t.erstelltAm)],
+  (t) => [index("wunsch_status_idx").on(t.status), index("wunsch_user_idx").on(t.userId, t.erstelltAm), index("wunsch_klasse_idx").on(t.klasseId)],
 );
 
 /** „Ich auch“-Stimmen zu einem Wunsch: pro Person und Wunsch höchstens eine. */
@@ -403,10 +408,12 @@ export const lehrerFrage = pgTable(
     status: text("status").notNull().default("offen"),
     /** zu welchem Kurs (dessen Lehrkräfte sehen die Frage); null = allgemein */
     kursId: integer("kurs_id").references(() => kurs.id, { onDelete: "set null" }),
+    /** in welcher Gruppe/Klasse gesammelt (nur deren Mitglieder sehen sie); null = wie früher */
+    klasseId: integer("klasse_id").references((): AnyPgColumn => klasse.id, { onDelete: "cascade" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     geklaertAm: zeit("geklaert_am"),
   },
-  (t) => [index("lehrer_frage_status_idx").on(t.status), index("lehrer_frage_user_idx").on(t.userId, t.erstelltAm)],
+  (t) => [index("lehrer_frage_status_idx").on(t.status), index("lehrer_frage_user_idx").on(t.userId, t.erstelltAm), index("lehrer_frage_klasse_idx").on(t.klasseId)],
 );
 
 /**
@@ -434,29 +441,85 @@ export const mitschrift = pgTable(
     antwort: text("antwort").notNull().default(""),
     geprueftVon: text("geprueft_von").references(() => user.id, { onDelete: "set null" }),
     geprueftAm: zeit("geprueft_am"),
+    /** in einer Gruppe/Klasse geteilt (deren Mitglieder sehen und laden sie, RLS in drizzle/0043_gruppen.sql); null = privat wie früher */
+    klasseId: integer("klasse_id").references((): AnyPgColumn => klasse.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
-  (t) => [index("mitschrift_user_idx").on(t.userId, t.erstelltAm), index("mitschrift_status_idx").on(t.status), index("mitschrift_kurs_idx").on(t.kursId)],
+  (t) => [
+    index("mitschrift_user_idx").on(t.userId, t.erstelltAm),
+    index("mitschrift_status_idx").on(t.status),
+    index("mitschrift_kurs_idx").on(t.kursId),
+    index("mitschrift_klasse_idx").on(t.klasseId),
+  ],
 );
 
 /* ------------------------------------------------------------------ */
 /* Klassen und Abgaben (Phase 2)                                       */
 /* ------------------------------------------------------------------ */
 
-/** Eine Klasse (z. B. "7B", Schuljahr "2026/27"). Mit dem Code treten Schüler selbst bei. */
-export const klasse = pgTable("klasse", {
+/**
+ * Eine Schule (Etappe 1: nur die Tabelle; Schulverzeichnis, Schul-Admins und RLS kommen in Etappe 2, docs/plan-mega.md 4.1).
+ * Klassen, Gruppen und Kurse ohne Schule haben schule_id = null („ohne Schule“).
+ */
+export const schule = pgTable("schule", {
   id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
   name: text("name").notNull(),
-  schuljahr: text("schuljahr").notNull().default(""),
-  code: text("code").notNull().unique(),
-  /** Schulstufe (8a → 8). Wird aus dem Namen erkannt, der Admin kann sie ändern. null = unbekannt. */
-  stufe: integer("stufe"),
+  ort: text("ort").notNull().default(""),
+  plz: text("plz").notNull().default(""),
+  bundesland: text("bundesland").notNull().default(""),
+  /** Schulkennzahl (null bei inoffiziellen Schulen) */
+  skz: text("skz").unique(),
+  /** AHS | BHS | MS | … */
+  schultyp: text("schultyp").notNull().default(""),
+  /** verzeichnis | inoffiziell | aktiv | pilot | partner | zahlend */
+  status: text("status").notNull().default("inoffiziell"),
+  offiziell: boolean("offiziell").notNull().default(false),
+  /** nur bei offiziellen Schulen */
+  subdomain: text("subdomain").unique(),
+  logo: text("logo"),
+  mailDomains: text("mail_domains").array().notNull().default(sql`'{}'::text[]`),
+  verzeichnisStand: date("verzeichnis_stand", { mode: "string" }),
+  /** Löschfristen, KI an/aus, Upload-Limits, AVV-Modus, Verantwortliche/Impressum */
+  einstellungen: jsonb("einstellungen").$type<Record<string, unknown>>().notNull().default({}),
   erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
-  /** gehört zu einer Demo-Welt (wird mit ihr gelöscht, für echte Nutzer unsichtbar) */
-  demoWelt: integer("demo_welt"),
 });
 
-/** Wer in welcher Klasse ist. rolle: "schueler" | "lehrkraft". */
+/** Was die Mitglieder einer Gruppe dürfen (der Gruppen-Admin darf immer alles). Fehlt ein Eintrag, gilt „alle“. */
+export type GruppenRechteEinstellung = { einladen?: "alle" | "admins"; pruefungen?: "alle" | "admins" };
+
+/**
+ * Eine Klasse (z. B. "7B", Schuljahr "2026/27") – oder eine Gruppe (art = "gruppe"): von Schülern selbst angelegt,
+ * ohne Lehrkraft. Mit dem Code treten Schüler selbst bei. Mitglieder, Codes, Einladungen, Prüfungen pro Klasse
+ * funktionieren für beide; Kurse, Abgaben und Freigaben gibt es nur für art = "klasse" (docs/plan-mega.md 4.2).
+ */
+export const klasse = pgTable(
+  "klasse",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    schuljahr: text("schuljahr").notNull().default(""),
+    code: text("code").notNull().unique(),
+    /** Schulstufe (8a → 8). Wird aus dem Namen erkannt, der Admin kann sie ändern. null = unbekannt. */
+    stufe: integer("stufe"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    /** gehört zu einer Demo-Welt (wird mit ihr gelöscht, für echte Nutzer unsichtbar) */
+    demoWelt: integer("demo_welt"),
+    /** "klasse" (offiziell, mit Lehrkraft) | "gruppe" (von Schülern angelegt) */
+    art: text("art").notNull().default("klasse"),
+    /** Schule (null = ohne Schule) */
+    schuleId: integer("schule_id").references(() => schule.id, { onDelete: "set null" }),
+    /** Gruppe: wer sie angelegt hat */
+    besitzerId: text("besitzer_id").references(() => user.id, { onDelete: "set null" }),
+    /** Gruppe: was normale Mitglieder dürfen (lib/gruppen.ts) */
+    rechte: jsonb("rechte").$type<GruppenRechteEinstellung>().notNull().default({}),
+    /** Gruppe: mit dieser offiziellen Klasse verknüpft (die Inhalte bleiben in der Gruppe) */
+    verknuepftMitKlasseId: integer("verknuepft_mit_klasse_id").references((): AnyPgColumn => klasse.id, { onDelete: "set null" }),
+  },
+  (t) => [index("klasse_art_idx").on(t.art), index("klasse_schule_idx").on(t.schuleId)],
+);
+
+/** Wer in welcher Klasse/Gruppe ist. rolle: "schueler" | "lehrkraft" | "gruppen_admin" (nur in Gruppen). */
 export const klassenMitglied = pgTable(
   "klassen_mitglied",
   {
@@ -726,6 +789,8 @@ export const kurs = pgTable("kurs", {
   erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   /** gehört zu einer Demo-Welt (wird mit ihr gelöscht, für echte Nutzer unsichtbar) */
   demoWelt: integer("demo_welt"),
+  /** Schule (null = ohne Schule) */
+  schuleId: integer("schule_id").references(() => schule.id, { onDelete: "set null" }),
 });
 
 export const kursKlasse = pgTable(

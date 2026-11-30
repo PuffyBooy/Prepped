@@ -47,10 +47,10 @@ export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { t
       { titel: "Personen", unter: "Admin", href: "/admin/nutzer", symbol: "👥" },
       { titel: "Stoff hochladen", unter: "Admin – KI macht Themen daraus", href: "/admin/hochladen", symbol: "⬆️" },
       { titel: "Postfach", unter: "Admin – Anfragen, Vorschläge, Mitschriften, Wünsche", href: "/admin/postfach", symbol: "📬" },
-      { titel: "System", unter: "Admin → Einstellungen", href: "/admin/system", symbol: "🩺" },
-      { titel: "E-Mail-Einstellungen", unter: "Admin → Einstellungen", href: "/admin/email", symbol: "✉️" },
-      { titel: "KI-Einstellungen", unter: "Admin → Einstellungen", href: "/admin/ki", symbol: "🤖" },
-      { titel: "Protokoll", unter: "Admin → Einstellungen", href: "/admin/protokoll", symbol: "📜" },
+      { titel: "System", unter: "Admin → Server", href: "/admin/system", symbol: "🩺" },
+      { titel: "E-Mail-Einstellungen", unter: "Admin → System", href: "/admin/email", symbol: "✉️" },
+      { titel: "KI-Einstellungen", unter: "Admin → KI", href: "/admin/ki", symbol: "🤖" },
+      { titel: "Protokoll", unter: "Admin → System", href: "/admin/protokoll", symbol: "📜" },
     );
   }
   const inhalte: Befehl[] = faecher.flatMap((f) => [

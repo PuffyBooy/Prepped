@@ -57,17 +57,18 @@ export async function hochgeladenHeute(userId: string) {
 /** Trägt eine schon gespeicherte Datei (intern = Name im Upload-Ordner) in die Datenbank ein. */
 export async function mitschriftEintragen(
   userId: string,
-  d: { fach: string | null; thema: string | null; notiz: string; kursId: number | null; dateiname: string; intern: string; groesse: number },
+  d: { fach: string | null; thema: string | null; notiz: string; kursId: number | null; klasseId?: number | null; dateiname: string; intern: string; groesse: number },
 ) {
   const [neu] = await db
     .insert(mitschrift)
-    .values({ userId, kursId: d.kursId, fach: d.fach, thema: d.thema, notiz: d.notiz, dateiname: sichererName(d.dateiname), datei: d.intern, groesse: d.groesse, typ: ERLAUBT[endung(d.intern)] })
+    .values({ userId, kursId: d.kursId, klasseId: d.klasseId ?? null, fach: d.fach, thema: d.thema, notiz: d.notiz, dateiname: sichererName(d.dateiname), datei: d.intern, groesse: d.groesse, typ: ERLAUBT[endung(d.intern)] })
     .returning({ id: mitschrift.id });
   return neu.id;
 }
 
 export type Mitschrift = {
   id: number;
+  fach: string | null;
   wofuer: string;
   notiz: string;
   dateiname: string;
@@ -77,15 +78,20 @@ export type Mitschrift = {
   erstelltAm: Date;
   vonMir: boolean;
   autor: string | null;
+  /** in dieser Gruppe/Klasse geteilt */
+  klasseId: number | null;
 };
 
-/** Mit nurVon: nur die Uploads dieser Person (für die eigene Liste). Sonst alle (Admin, mit Namen). */
-export async function mitschriftenLesen(ichId: string, { nurVon }: { nurVon?: string } = {}): Promise<Mitschrift[]> {
+/**
+ * Mit nurVon: nur die Uploads dieser Person (für die eigene Liste). Mit klasseId: die in dieser Gruppe/Klasse geteilten
+ * (mit Namen – die Mitglieder kennen sich; die Seite prüft vorher mit lib/gruppen.ts). Sonst alle (Admin, mit Namen).
+ */
+export async function mitschriftenLesen(ichId: string, { nurVon, klasseId }: { nurVon?: string; klasseId?: number } = {}): Promise<Mitschrift[]> {
   const zeilen = await db
     .select({ m: mitschrift, autor: sql<string | null>`coalesce(${user.displayUsername}, ${user.username}, ${user.name})` })
     .from(mitschrift)
     .leftJoin(user, eq(user.id, mitschrift.userId))
-    .where(nurVon ? eq(mitschrift.userId, nurVon) : undefined)
+    .where(and(nurVon ? eq(mitschrift.userId, nurVon) : undefined, klasseId ? eq(mitschrift.klasseId, klasseId) : undefined))
     .orderBy(mitschrift.status, desc(mitschrift.erstelltAm));
   const faecher = await faecherLesen({ auchUnsichtbare: true });
   return zeilen.map(({ m, autor }) => {
@@ -93,6 +99,7 @@ export async function mitschriftenLesen(ichId: string, { nurVon }: { nurVon?: st
     const t = m.thema ? f?.themen.find((x) => x.slug === m.thema) : undefined;
     return {
       id: m.id,
+      fach: m.fach,
       wofuer: m.fach ? `${f?.name ?? m.fach}${m.thema ? ` · ${t?.titel ?? m.thema}` : ""}` : "Allgemein",
       notiz: m.notiz,
       dateiname: m.dateiname,
@@ -102,6 +109,7 @@ export async function mitschriftenLesen(ichId: string, { nurVon }: { nurVon?: st
       erstelltAm: m.erstelltAm,
       vonMir: m.userId === ichId,
       autor: nurVon ? null : (autor ?? "gelöschter Nutzer"),
+      klasseId: m.klasseId,
     };
   });
 }

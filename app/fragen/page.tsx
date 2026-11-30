@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { sichtbareKursIds } from "@/lib/kurse";
 import { lehrerFragenLesen, type LehrerFrage } from "@/lib/lehrerfragen";
+import { notFound } from "next/navigation";
+import { idAusText } from "@/lib/eingaben";
+import { gruppeMitRechten } from "@/lib/gruppen";
 import { nutzerPflicht } from "@/lib/session";
 import { wunschZiele } from "@/lib/wuensche";
 import { datumKurz } from "@/lib/zeit";
@@ -10,20 +13,31 @@ import FragenFormular from "./FragenFormular";
 
 export const metadata: Metadata = { title: "Fragen für den Lehrer" };
 
-type Props = { searchParams: Promise<{ fuer?: string; zeigen?: string }> };
+type Props = { searchParams: Promise<{ fuer?: string; zeigen?: string; gruppe?: string }> };
 
 /**
  * „Fragen für den Lehrer“: sammeln, was man nicht versteht, und in der nächsten Stunde herzeigen.
  * ?zeigen=alle oder ?zeigen=<fach> öffnet die große Ansicht zum Herzeigen (Beamer, Handy).
+ * ?gruppe=<id>: die Fragen einer Gruppe/Klasse (nur für deren Mitglieder, lib/gruppen.ts).
  */
 export default async function FragenSeite({ searchParams }: Props) {
   const ich = await nutzerPflicht();
   const admin = ich.rolle === "admin";
-  const { fuer = "", zeigen } = await searchParams;
+  const { fuer = "", zeigen, gruppe: gruppeRoh } = await searchParams;
+  const gruppe = gruppeRoh ? await gruppeMitRechten(ich, idAusText(gruppeRoh) ?? 0) : null;
+  if (gruppeRoh && !gruppe) notFound();
+  // Adressen dieser Seite behalten die Gruppe
+  const hier = (zusatz = "") => {
+    const p = new URLSearchParams(zusatz);
+    if (gruppe) p.set("gruppe", String(gruppe.g.id));
+    const q = p.toString();
+    return q ? `/fragen?${q}` : "/fragen";
+  };
   const kursIds = await sichtbareKursIds(ich);
-  // Lehrkräfte dürfen Fragen ihrer Kurse als geklärt markieren
-  const darfVerwalten = (f: LehrerFrage) => f.vonMir || admin || (ich.rolle === "lehrkraft" && f.kursId !== null && (kursIds ?? []).includes(f.kursId));
-  const [alle, ziele] = await Promise.all([lehrerFragenLesen(ich.id, { mitAutor: admin, kursIds }), wunschZiele(admin)]);
+  // Lehrkräfte dürfen Fragen ihrer Kurse als geklärt markieren, Gruppen-Admins die ihrer Gruppe
+  const darfVerwalten = (f: LehrerFrage) =>
+    f.vonMir || admin || Boolean(gruppe?.rechte.mitgliederVerwalten) || (ich.rolle === "lehrkraft" && f.kursId !== null && (kursIds ?? []).includes(f.kursId));
+  const [alle, ziele] = await Promise.all([lehrerFragenLesen(ich.id, { mitAutor: admin, kursIds, klasseId: gruppe?.g.id ?? null }), wunschZiele(admin)]);
   const offen = alle.filter((f) => f.status === "offen");
   const geklaert = alle.filter((f) => f.status === "geklaert").slice(0, 30);
 
@@ -45,21 +59,21 @@ export default async function FragenSeite({ searchParams }: Props) {
     return (
       <main className="seite herzeigen">
         <div className="reihe nicht-drucken" style={{ justifyContent: "space-between" }}>
-          <Link href="/fragen" className="knopf geist klein">
+          <Link href={hier()} className="knopf geist klein">
             ← Zurück
           </Link>
           <nav className="reihe" style={{ gap: 6 }} aria-label="Fach wählen">
-            <Link href="/fragen?zeigen=alle" className={`knopf klein ${zeigen === "alle" ? "" : "geist"}`}>
+            <Link href={hier("zeigen=alle")} className={`knopf klein ${zeigen === "alle" ? "" : "geist"}`}>
               Alle
             </Link>
             {faecherMitFragen.map(([k, g]) => (
-              <Link key={k || "allgemein"} href={`/fragen?zeigen=${k || "allgemein"}`} className={`knopf klein ${zeigen === (k || "allgemein") ? "" : "geist"}`}>
+              <Link key={k || "allgemein"} href={hier(`zeigen=${k || "allgemein"}`)} className={`knopf klein ${zeigen === (k || "allgemein") ? "" : "geist"}`}>
                 {g.name}
               </Link>
             ))}
           </nav>
         </div>
-        <h1>Unsere Fragen{zeigen !== "alle" && auswahl[0] ? ` · ${auswahl[0].fachName}` : ""}</h1>
+        <h1>{gruppe ? `Fragen · ${gruppe.g.name}` : "Unsere Fragen"}{zeigen !== "alle" && auswahl[0] ? ` · ${auswahl[0].fachName}` : ""}</h1>
         {auswahl.length === 0 ? (
           <p className="lead">Keine offenen Fragen. 🎉</p>
         ) : (
@@ -83,21 +97,28 @@ export default async function FragenSeite({ searchParams }: Props) {
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
-        <h1>Fragen für den Lehrer</h1>
+        {gruppe && (
+          <Link href={`/gruppen/${gruppe.g.id}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
+            ← {gruppe.g.name}
+          </Link>
+        )}
+        <h1>Fragen für den Lehrer{gruppe ? ` · ${gruppe.g.name}` : ""}</h1>
         <p className="lead">
           Etwas nicht verstanden? Schreib es auf – deine Lehrkraft sieht die Frage.
         </p>
       </header>
 
-      <section className="panel">
-        <FragenFormular ziele={ziele} start={fuer} />
-      </section>
+      {(!gruppe || gruppe.rechte.beitragen) && (
+        <section className="panel">
+          <FragenFormular ziele={ziele} start={fuer} gruppe={gruppe?.g.id} />
+        </section>
+      )}
 
       <section className="stapel">
         <div className="reihe" style={{ justifyContent: "space-between" }}>
           <h2>Offene Fragen ({offen.length})</h2>
           {offen.length > 0 && (
-            <Link href="/fragen?zeigen=alle" className="knopf">
+            <Link href={hier("zeigen=alle")} className="knopf">
               🖥 Herzeigen
             </Link>
           )}
@@ -109,7 +130,7 @@ export default async function FragenSeite({ searchParams }: Props) {
             <div key={k || "allgemein"} className="stapel" style={{ gap: 8 }}>
               <div className="reihe" style={{ justifyContent: "space-between" }}>
                 <h3>{g.name}</h3>
-                <Link href={`/fragen?zeigen=${k || "allgemein"}`} className="knopf geist klein">
+                <Link href={hier(`zeigen=${k || "allgemein"}`)} className="knopf geist klein">
                   Nur {g.name} herzeigen
                 </Link>
               </div>

@@ -83,8 +83,8 @@ export async function materialHochladen(
   const max = maxMb * 1024 * 1024;
   const zuGross =
     info.art === "video"
-      ? `Das Video ist zu groß (höchstens ${maxMb} MB). Die Grenze stellt der Admin unter Admin → Einstellungen → Material & Videos ein.`
-      : `Die Datei ist zu groß (höchstens ${maxMb} MB). Die Grenze stellt der Admin unter Admin → Einstellungen → Material & Videos ein.`;
+      ? `Das Video ist zu groß (höchstens ${maxMb} MB). Die Grenze stellt der Admin unter Admin → System → Material & Videos ein.`
+      : `Die Datei ist zu groß (höchstens ${maxMb} MB). Die Grenze stellt der Admin unter Admin → System → Material & Videos ein.`;
   // zu groß laut Content-Length: gleich ablehnen, ohne erst alles zu empfangen
   if (d.laenge && d.laenge > max) throw new UploadFehler(413, zuGross);
   const intern = `${randomUUID()}.${ext}`;

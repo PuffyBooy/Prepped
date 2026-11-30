@@ -12,12 +12,15 @@ import { db } from "@/lib/db";
 import { user, wunsch, wunschStimme } from "@/lib/db/schema";
 import { nutzerPflicht } from "@/lib/session";
 import { WUNSCH_MAX_PRO_TAG, wuenscheHeute, wunschSchema, zielPruefen } from "@/lib/wuensche";
-import { pruefeFormular, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
+import { idAusText, pruefeFormular, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
+import { fehlerText } from "@/lib/fehler";
+import { gruppeMitRechten, gruppePruefen } from "@/lib/gruppen";
 
 export type WunschErgebnis = { ok: boolean; text: string };
 
-function neuLaden() {
+function neuLaden(klasseId?: number | null) {
   revalidatePath("/wuensche");
+  if (klasseId) revalidatePath(`/gruppen/${klasseId}`);
   revalidatePath("/admin/wuensche");
   revalidatePath("/unterricht/rueckmeldungen");
 }
@@ -27,6 +30,16 @@ export async function wunschAbschicken(_vorher: WunschErgebnis | null, formular:
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
   const ich = await nutzerPflicht();
+  // aus einer Gruppe/Klasse (/wuensche?gruppe=…): nur deren Mitglieder sehen den Wunsch
+  const gruppeRoh = formular.get("gruppe");
+  const klasseId = gruppeRoh ? idAusText(gruppeRoh) : null;
+  if (gruppeRoh) {
+    try {
+      await gruppePruefen(ich, klasseId ?? 0, "beitragen");
+    } catch (e) {
+      return { ok: false, text: fehlerText(e, "wuensche") };
+    }
+  }
   const geprueft = wunschSchema.safeParse({ text: formular.get("text") ?? "", fuer: formular.get("fuer") ?? "" });
   if (!geprueft.success) return { ok: false, text: geprueft.error.issues[0].message };
   const ziel = await zielPruefen(geprueft.data.fuer, ich.rolle === "admin");
@@ -39,12 +52,12 @@ export async function wunschAbschicken(_vorher: WunschErgebnis | null, formular:
   await db.transaction(async (tx) => {
     const [neu] = await tx
       .insert(wunsch)
-      .values({ userId: ich.id, fach: ziel.fach, thema: ziel.thema, text: geprueft.data.text, kursId })
+      .values({ userId: ich.id, fach: ziel.fach, thema: ziel.thema, text: geprueft.data.text, kursId, klasseId })
       .returning({ id: wunsch.id });
     // Der eigene Wunsch zählt als erste Stimme
     await tx.insert(wunschStimme).values({ wunschId: neu.id, userId: ich.id });
   });
-  neuLaden();
+  neuLaden(klasseId);
   const wo = [ziel.fach, ziel.thema].filter(Boolean).join(" / ") || "allgemein";
   after(() =>
     kursId
@@ -72,14 +85,17 @@ export async function wunschStimmen(id: number, an: boolean): Promise<void> {
   const ich = await nutzerPflicht();
   if (!Number.isInteger(id) || id <= 0) return;
   const [w] = await db
-    .select({ status: wunsch.status, userId: wunsch.userId, kursId: wunsch.kursId, welt: user.demoWelt })
+    .select({ status: wunsch.status, userId: wunsch.userId, kursId: wunsch.kursId, klasseId: wunsch.klasseId, welt: user.demoWelt })
     .from(wunsch)
     .leftJoin(user, eq(user.id, wunsch.userId))
     .where(eq(wunsch.id, id));
   if (!w || w.status !== "offen" || w.userId === ich.id) return;
   // nur Wünsche, die diese Person in ihrer Liste sieht: gleiche Welt (Demo/echt), allgemein oder aus einem eigenen Kurs
   if ((w.welt ?? null) !== (ich.demo ?? null)) return;
-  if (w.kursId !== null && ich.rolle !== "admin") {
+  if (w.klasseId !== null) {
+    // aus einer Gruppe: nur deren Mitglieder
+    if (!(await gruppeMitRechten(ich, w.klasseId))) return;
+  } else if (w.kursId !== null && ich.rolle !== "admin") {
     const sichtbar = ich.rolle === "lehrkraft" ? await darfKurs(ich, w.kursId) : (await kursIdsDesSchuelers(ich.id)).includes(w.kursId);
     if (!sichtbar) return;
   }
@@ -88,7 +104,7 @@ export async function wunschStimmen(id: number, an: boolean): Promise<void> {
   } else {
     await db.delete(wunschStimme).where(and(eq(wunschStimme.wunschId, id), eq(wunschStimme.userId, ich.id)));
   }
-  neuLaden();
+  neuLaden(w.klasseId);
 }
 
 /** Eigenen, noch offenen Wunsch zurückziehen. */

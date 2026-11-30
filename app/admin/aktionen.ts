@@ -1189,7 +1189,7 @@ const materialKonfigSchema = z.object({
   maxSeiten: z.coerce.number().int("Bitte eine ganze Zahl (Seiten).").min(MAX_SEITEN.min, `Seiten: mindestens ${MAX_SEITEN.min}.`).max(MAX_SEITEN.max, `Seiten: höchstens ${MAX_SEITEN.max}.`),
 });
 
-/** Admin → Einstellungen → Material & Videos: Video-Grenze und automatische Transkription */
+/** Admin → System → Material & Videos: Video-Grenze und automatische Transkription */
 export async function materialKonfigSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
   pruefeFormular(formular);
   const ich = await adminPflicht();
@@ -1227,7 +1227,7 @@ export async function allesVerkleinernAktion(): Promise<Ergebnis> {
   };
 }
 
-/** Admin → Einstellungen → Hintergrund: gescheiterten Job nochmal starten */
+/** Admin → Server → Hintergrund: gescheiterten Job nochmal starten */
 export async function jobNochmalAktion(id: number): Promise<Ergebnis> {
   id = pruefeZahl(id, "id");
   const ich = await adminPflicht();
@@ -1237,7 +1237,7 @@ export async function jobNochmalAktion(id: number): Promise<Ergebnis> {
   return { ok: true, text: "Wird nochmal versucht." };
 }
 
-/** Admin → Einstellungen → Hintergrund: wartenden Job abbrechen */
+/** Admin → Server → Hintergrund: wartenden Job abbrechen */
 export async function jobAbbrechenAktion(id: number): Promise<Ergebnis> {
   id = pruefeZahl(id, "id");
   const ich = await adminPflicht();

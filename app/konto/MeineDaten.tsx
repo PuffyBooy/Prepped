@@ -42,7 +42,7 @@ export default function MeineDaten({ kiErteiltAm, istAdmin, benutzername }: Prop
         )}
       </section>
 
-      <section className="panel">
+      <section className="panel sprung-ziel" id="meine-daten">
         <h2>Meine Daten</h2>
         <p>Lade alles herunter, was am Server über dich gespeichert ist: Konto, Sitzungen, Tutor-Gespräche, Wünsche, Fragen, Mitschriften.</p>
         <a className="knopf geist" href="/api/konto/daten" download style={{ justifySelf: "start" }}>

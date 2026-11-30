@@ -1,0 +1,210 @@
+import type { SymbolName } from "@/components/nav/Symbol";
+import type { Rolle } from "@/lib/session";
+
+/**
+ * Die Navigation pro Rolle (Etappe 1, docs/plan-mega.md „Skizze der Navigation“). Nur Daten – die Kopfzeile
+ * (components/Kopfzeile.tsx) zeigt sie breit oben, die Leiste unten (components/nav/UntenLeiste.tsx) am Handy.
+ *
+ * Schüler:      Heute | Lernen ▾ | [+ Hochladen] | Gruppen ▾ | Tutor | Konto ▾      Handy unten: Heute · Lernen · (+) · Gruppen · Tutor
+ * Lehrkraft:    Unterricht ▾ | Stoff ▾ | Abgaben | Postfach | Tutor | Konto ▾      Handy unten: Unterricht · Stoff · Abgaben · Tutor
+ * Admin:        wie Lehrkraft, dazu „Admin“ (Seitenleiste in lib/admin-menue.ts; am Handy unten ein Blatt mit den Bereichen)
+ * Schul-Admin:  wie Lehrkraft, dazu „Schule ▾“ – die Rolle gibt es noch nicht (Etappe 2), das Menü ist vorbereitet.
+ *
+ * Jeder Eintrag zeigt auf eine Seite, die es gibt. Was erst in späteren Etappen kommt (Lernkarten-Übersicht, Schule im
+ * Konto, Vorlagen …), fehlt bis dahin. Die Gruppen-Seiten (/gruppen…) kommen mit dem Gruppen-Teil von Etappe 1.
+ */
+
+export type NavEintrag = { href: string; text: string; kurz?: string; symbol: SymbolName; zahl?: number };
+export type NavAbschnitt = { titel?: string; eintraege: NavEintrag[] };
+/** link: ein Ziel · menue: klappt auf (breit) bzw. öffnet ein Blatt (Handy) · hochladen: der hervorgehobene Knopf */
+export type NavPunkt =
+  | ({ art: "link"; id: string } & NavEintrag)
+  | ({ art: "hochladen"; id: string } & NavEintrag)
+  | {
+      art: "menue";
+      id: string;
+      text: string;
+      kurz?: string;
+      symbol: SymbolName;
+      zahl?: number;
+      abschnitte: NavAbschnitt[];
+      /** weitere Pfade, die zu diesem Menü gehören (z. B. die Fachseiten /mathematik/… zu „Lernen“) */
+      auch?: string[];
+    };
+
+export type NavGruppe = { id: number; name: string };
+export type NavZahlen = { offeneAbgaben: number; postfachNeu: number; zurFreigabe: number };
+export type Navigation = { oben: NavPunkt[]; unten: NavPunkt[]; konto: NavEintrag[] };
+
+/** Rolle „Schul-Admin“ (Etappe 2). Solange es sie nicht gibt, bleibt das Menü „Schule“ verborgen. */
+const SCHUL_ADMIN_ROLLE = "schuladmin";
+export const istSchulAdmin = (rolle: string) => rolle === SCHUL_ADMIN_ROLLE;
+
+/** Adressen der Gruppen (Etappe 1, Gruppen-Teil) */
+export const GRUPPEN = { liste: "/gruppen", neu: "/gruppen/neu", beitreten: "/gruppen/beitreten", eine: (id: number) => `/gruppen/${id}` };
+
+/** Die Ziele eines Menüs, z. B. um festzustellen, ob man gerade „darin“ ist */
+export const menueHrefs = (p: NavPunkt) => (p.art === "menue" ? [...p.abschnitte.flatMap((a) => a.eintraege.map((e) => e.href)), ...(p.auch ?? [])] : [p.href]);
+
+function lernen(z: NavZahlen, fachPfade: string[]): NavPunkt {
+  return {
+    art: "menue",
+    id: "lernen",
+    auch: fachPfade,
+    text: "Lernen",
+    symbol: "faecher",
+    zahl: z.offeneAbgaben,
+    abschnitte: [
+      {
+        eintraege: [
+          { href: "/faecher", text: "Alle Fächer", symbol: "faecher" },
+          { href: "/pruefungen", text: "Prüfungen & Kalender", kurz: "Prüfungen", symbol: "pruefungen" },
+          { href: "/abgaben", text: "Abgaben", symbol: "abgaben", zahl: z.offeneAbgaben },
+          { href: "/uebungen", text: "Übungen", symbol: "ueben" },
+          { href: "/uebungen/fehlerheft", text: "Fehlerheft", symbol: "abgaben" },
+          { href: "/uebungen/matura", text: "Matura", symbol: "pruefungen" },
+          { href: "/formelsammlung", text: "Formelsammlung", symbol: "stoff" },
+          { href: "/merkzettel", text: "Merkzettel", symbol: "stern" },
+        ],
+      },
+    ],
+  };
+}
+
+function gruppen(meine: NavGruppe[]): NavPunkt {
+  return {
+    art: "menue",
+    id: "gruppen",
+    text: "Gruppen",
+    symbol: "klassen",
+    abschnitte: [
+      ...(meine.length ? [{ titel: "Meine Gruppen & Klassen", eintraege: meine.map((g) => ({ href: GRUPPEN.eine(g.id), text: g.name, symbol: "klassen" as const })) }] : []),
+      {
+        eintraege: [
+          { href: GRUPPEN.liste, text: "Alle meine Gruppen", kurz: "Alle Gruppen", symbol: "klassen" },
+          { href: GRUPPEN.neu, text: "Neue Gruppe", symbol: "einladungen" },
+          { href: GRUPPEN.beitreten, text: "Code einlösen", symbol: "einladungen" },
+          { href: "/kurse", text: "Meine Kurse", symbol: "kurse" },
+        ],
+      },
+      {
+        titel: "Wünsche & Fragen",
+        eintraege: [
+          { href: "/wuensche", text: "Stoff wünschen", symbol: "wuensche" },
+          { href: "/fragen", text: "Frage an die Lehrkraft", kurz: "Frage stellen", symbol: "frage" },
+        ],
+      },
+    ],
+  };
+}
+
+const unterricht: NavPunkt = {
+  art: "menue",
+  id: "unterricht",
+  text: "Unterricht",
+  symbol: "kurse",
+  abschnitte: [
+    {
+      eintraege: [
+        { href: "/unterricht#klassen", text: "Meine Klassen", symbol: "klassen" },
+        { href: "/unterricht#kurse", text: "Meine Kurse", symbol: "kurse" },
+        { href: "/unterricht/termine", text: "Prüfungen & Termine", kurz: "Termine", symbol: "termine" },
+        { href: "/pruefungen", text: "Alle Prüfungen", kurz: "Prüfungen", symbol: "pruefungen" },
+        { href: "/unterricht/einladungen", text: "Schüler einladen", symbol: "einladungen" },
+        { href: "/unterricht/rueckmeldungen", text: "Wünsche & Fragen", symbol: "wuensche" },
+      ],
+    },
+  ],
+};
+
+function stoff(z: NavZahlen): NavPunkt {
+  return {
+    art: "menue",
+    id: "stoff",
+    text: "Stoff",
+    symbol: "stoff",
+    zahl: z.zurFreigabe,
+    abschnitte: [
+      {
+        eintraege: [
+          { href: "/unterricht/stoff#neu", text: "Hochladen", symbol: "hochladen" },
+          { href: "/unterricht/stoff", text: "Baukasten", symbol: "stoff" },
+          { href: "/unterricht/material", text: "Material", symbol: "material" },
+          { href: "/unterricht/einreichungen", text: "Zur Freigabe", symbol: "einreichungen", zahl: z.zurFreigabe },
+          { href: "/faecher", text: "Fächer (Schüler-Sicht)", kurz: "Schüler-Sicht", symbol: "faecher" },
+          { href: "/merkzettel", text: "Merkzettel", symbol: "stern" },
+        ],
+      },
+    ],
+  };
+}
+
+/** Menü „Schule“ für Schul-Admins (vorbereitet: zeigt auf die heutigen Admin-Seiten, bis es eigene gibt) */
+const schule: NavPunkt = {
+  art: "menue",
+  id: "schule",
+  text: "Schule",
+  symbol: "uebersicht",
+  abschnitte: [
+    {
+      eintraege: [
+        { href: "/admin", text: "Übersicht", symbol: "uebersicht" },
+        { href: "/admin/nutzer", text: "Personen", symbol: "personen" },
+        { href: "/admin/klassen", text: "Klassen", symbol: "klassen" },
+        { href: GRUPPEN.liste, text: "Gruppen der Schule", kurz: "Gruppen", symbol: "klassen" },
+        { href: "/admin/rechtliches", text: "Einstellungen", symbol: "einstellungen" },
+      ],
+    },
+  ],
+};
+
+/** Plattform-Admin: am Handy ein Blatt mit den Bereichen der Seitenleiste */
+export function adminPunkt(bereiche: { name: string; href: string; symbol: SymbolName }[]): NavPunkt {
+  return { art: "menue", id: "admin", text: "Admin", symbol: "einstellungen", abschnitte: [{ eintraege: bereiche.map((b) => ({ href: b.href, text: b.name, symbol: b.symbol })) }] };
+}
+
+/** Konto ▾ – Profil · Meine Chats · Meine Daten · Einstellungen · Hilfe (Abmelden hängt die Kopfzeile an) */
+function konto(rolle: Rolle): NavEintrag[] {
+  return [
+    { href: "/konto", text: "Profil", symbol: "konto" },
+    ...(rolle === "mitglied" ? [{ href: "/chats", text: "Meine Chats", symbol: "tutor" as const }] : []),
+    { href: "/konto#meine-daten", text: "Meine Daten", symbol: "personen" },
+    { href: "/konto#einstellungen", text: "Einstellungen", symbol: "einstellungen" },
+    { href: "/hilfe", text: "Hilfe", symbol: "frage" },
+  ];
+}
+
+type Daten = {
+  zahlen: NavZahlen;
+  /** Klassen und Gruppen der Person (Menü „Gruppen“) */
+  gruppen: NavGruppe[];
+  /** Fachseiten (/mathematik …): gehören für Schüler zu „Lernen“ */
+  fachPfade: string[];
+  /** Bereiche des Admin-Menüs (Blatt „Admin“ am Handy) */
+  adminBereiche: { name: string; href: string; symbol: SymbolName }[];
+};
+
+export function navigation(rolle: Rolle | string, { zahlen: z, gruppen: meineGruppen, fachPfade, adminBereiche }: Daten): Navigation {
+  const tutor: NavPunkt = { art: "link", id: "tutor", href: "/tutor", text: "Tutor", symbol: "tutor" };
+  if (rolle === "mitglied") {
+    const heute: NavPunkt = { art: "link", id: "heute", href: "/", text: "Heute", symbol: "start" };
+    const hoch: NavPunkt = { art: "hochladen", id: "hochladen", href: "/mitschriften", text: "Hochladen", symbol: "hochladen" };
+    const l = lernen(z, fachPfade);
+    const g = gruppen(meineGruppen);
+    return { oben: [heute, l, hoch, g, tutor], unten: [heute, l, hoch, g, tutor], konto: konto("mitglied") };
+  }
+  const st = stoff(z);
+  const abgaben: NavPunkt = { art: "link", id: "abgaben", href: "/unterricht/texte", text: "Abgaben", symbol: "abgaben" };
+  const postfach: NavPunkt = { art: "link", id: "postfach", href: "/postfach", text: "Postfach", symbol: "postfach", zahl: z.postfachNeu };
+  const oben: NavPunkt[] = [unterricht, st, abgaben, postfach, tutor];
+  const unten: NavPunkt[] = [unterricht, st, abgaben, tutor];
+  if (istSchulAdmin(rolle)) {
+    oben.push(schule);
+    unten.push(schule);
+  }
+  if (rolle === "admin") {
+    oben.push({ art: "link", id: "admin", href: "/admin", text: "Admin", symbol: "einstellungen" });
+    unten.push(adminPunkt(adminBereiche));
+  }
+  return { oben, unten, konto: konto(rolle === "admin" ? "admin" : "lehrkraft") };
+}

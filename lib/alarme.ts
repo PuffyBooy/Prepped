@@ -9,7 +9,7 @@ import { serverStatusLesen } from "@/lib/system";
 import { workerZustand } from "@/lib/job-einstellungen";
 
 /**
- * Alarme (Admin → Einstellungen → Überwachung): alle 5 Minuten vom Zeitplan geprüft. Wird eine Regel verletzt,
+ * Alarme (Admin → Server → Überwachung): alle 5 Minuten vom Zeitplan geprüft. Wird eine Regel verletzt,
  * bekommt der Admin eine Mail (E-Mail-Ereignis „Server-Alarm“) – einmal, dann erst nach 24 Stunden wieder – und eine
  * Entwarnung, wenn alles wieder passt. Schwellen und Schalter stehen in der Datenbank (einstellung „alarm_konfig“).
  */

@@ -213,7 +213,7 @@ export async function alleKlassen(nutzer: Pick<AktuellerNutzer, "demo">) {
   return db
     .select({ id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr })
     .from(klasse)
-    .where(nutzer.demo ? eq(klasse.demoWelt, nutzer.demo) : isNull(klasse.demoWelt))
+    .where(and(nutzer.demo ? eq(klasse.demoWelt, nutzer.demo) : isNull(klasse.demoWelt), eq(klasse.art, "klasse")))
     .orderBy(asc(klasse.name));
 }
 

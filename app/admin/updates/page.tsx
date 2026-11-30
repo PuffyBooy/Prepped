@@ -7,7 +7,7 @@ import { Aktualisieren, JetztKnopf, ModusWahl, TestsystemKnoepfe, ZurueckKnopf }
 
 export const metadata: Metadata = { title: "Updates" };
 
-/** Admin → Einstellungen → Updates: Version, neue Änderungen, Update auf Knopfdruck, Rückweg, Testsystem */
+/** Admin → Server → Updates: Version, neue Änderungen, Update auf Knopfdruck, Rückweg, Testsystem */
 export default async function UpdatesSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();

@@ -21,7 +21,8 @@ export type Mitglied = {
   /** „Vorname Nachname“ (oder Benutzername, falls noch kein Name eingetragen) */
   name: string;
   nummer: number;
-  rolle: "schueler" | "lehrkraft";
+  /** gruppen_admin nur in Gruppen (klasse.art = "gruppe") */
+  rolle: "schueler" | "lehrkraft" | "gruppen_admin";
   vonLehrkraftAngelegt: boolean;
   letzterLogin: Date | null;
 };
@@ -58,7 +59,7 @@ const anzahlBlaetter = sql<number>`(select count(*)::int from "aufgabenblatt" b 
 export async function klassenDerLehrkraft(nutzer: AktuellerNutzer): Promise<KlasseKurz[]> {
   const felder = { id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr, stufe: klasse.stufe, schueler: anzahlSchueler, blaetter: anzahlBlaetter };
   // Admin: alle echten Klassen (Demo-Klassen gehören nur ihrer Demo)
-  if (nutzer.rolle === "admin" && !nutzer.demo) return db.select(felder).from(klasse).where(isNull(klasse.demoWelt)).orderBy(asc(klasse.name));
+  if (nutzer.rolle === "admin" && !nutzer.demo) return db.select(felder).from(klasse).where(and(isNull(klasse.demoWelt), eq(klasse.art, "klasse"))).orderBy(asc(klasse.name));
   return db
     .select(felder)
     .from(klasse)
@@ -67,13 +68,23 @@ export async function klassenDerLehrkraft(nutzer: AktuellerNutzer): Promise<Klas
     .orderBy(asc(klasse.name));
 }
 
-/** Klassen, in denen diese Person Schüler ist. */
+/** Klassen, in denen diese Person Schüler ist (nur offizielle Klassen – Gruppen: lib/gruppen.ts). */
 export async function klassenDesSchuelers(userId: string) {
   return db
     .select({ id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr, stufe: klasse.stufe })
     .from(klasse)
     .innerJoin(klassenMitglied, eq(klassenMitglied.klasseId, klasse.id))
-    .where(and(eq(klassenMitglied.userId, userId), eq(klassenMitglied.rolle, "schueler")))
+    .where(and(eq(klassenMitglied.userId, userId), eq(klassenMitglied.rolle, "schueler"), eq(klasse.art, "klasse")))
+    .orderBy(asc(klasse.name));
+}
+
+/** Alle Klassen und Gruppen, in denen diese Person Mitglied ist (gleich in welcher Rolle) – fürs Menü „Gruppen“ */
+export async function meineGruppenFuerNav(userId: string) {
+  return db
+    .select({ id: klasse.id, name: klasse.name })
+    .from(klasse)
+    .innerJoin(klassenMitglied, eq(klassenMitglied.klasseId, klasse.id))
+    .where(eq(klassenMitglied.userId, userId))
     .orderBy(asc(klasse.name));
 }
 
@@ -99,7 +110,7 @@ export function klassenSchluessel(name: string) {
   return name.toLowerCase().normalize("NFC").replace(/[\s.\-_/]/g, "");
 }
 
-/** Gibt es schon eine Klasse mit diesem Namen? (Demo-Klassen zählen nur in ihrer eigenen Demo) */
+/** Gibt es schon eine Klasse mit diesem Namen? (Demo-Klassen zählen nur in ihrer eigenen Demo, Gruppen gar nicht) */
 export async function gleichnamigeKlasse(name: string, demo: number | null, ohneId?: number) {
   const [k] = await db
     .select({ id: klasse.id, name: klasse.name })
@@ -108,6 +119,7 @@ export async function gleichnamigeKlasse(name: string, demo: number | null, ohne
       and(
         sql`regexp_replace(lower(${klasse.name}), '[[:space:]._/-]', '', 'g') = ${klassenSchluessel(name)}`,
         demo ? eq(klasse.demoWelt, demo) : isNull(klasse.demoWelt),
+        eq(klasse.art, "klasse"),
         ohneId ? sql`${klasse.id} <> ${ohneId}` : undefined,
       ),
     )
@@ -197,11 +209,11 @@ export async function codeErneuern(klasseId: number) {
   }
 }
 
-/** Klasse zu einem Code (oder null). */
+/** Klasse oder Gruppe zu einem Code (oder null). */
 export async function klasseZuCode(code: string) {
   const c = codeNormalisieren(code);
   if (c.length !== 9) return null;
-  const [k] = await db.select({ id: klasse.id, name: klasse.name }).from(klasse).where(eq(klasse.code, c));
+  const [k] = await db.select({ id: klasse.id, name: klasse.name, art: klasse.art }).from(klasse).where(eq(klasse.code, c));
   return k ?? null;
 }
 

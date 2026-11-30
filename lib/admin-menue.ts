@@ -1,7 +1,9 @@
 /**
- * Das Admin-Menü: links die Dinge der Schule (Fächer, Klassen, Kurse, Personen, Prüfungen, Postfach),
- * unten die Technik („Einstellungen“). Bereiche mit mehreren Seiten zeigen oben Tabs.
- * Wird von der Seitenleiste (Client) und vom Kopf der Admin-Seiten benutzt.
+ * Das Admin-Menü (Plattform-Admin), gruppiert nach der Skizze in docs/plan-mega.md (Etappe 1):
+ * Übersicht · Schulen · Inhalte · Personen · KI · Postfach, unten die Technik (Server · System).
+ * Bereiche mit mehreren Seiten zeigen oben Tabs. Wird von der Seitenleiste (Client) und vom Kopf der Admin-Seiten benutzt.
+ * Was es noch nicht gibt (Verzeichnis-Import, Botschafter, Pläne, Meldungen, Vorlagen & Stile …), kommt mit seiner Etappe dazu.
+ * Klassen, Kurse und Prüfungen stehen bis zum Schul-Admin (Etappe 2) unter „Schulen“.
  */
 
 export type AdminZaehler = "postfach" | "anfragen" | "mitschriften" | "wuensche" | "vorschlaege";
@@ -11,16 +13,25 @@ export type AdminBereich = { name: string; href: string; seiten: AdminSeite[]; z
 export const ADMIN_BEREICHE: AdminBereich[] = [
   { name: "Übersicht", href: "/admin", seiten: [{ href: "/admin", name: "Übersicht" }] },
   {
-    name: "Fächer",
+    name: "Schulen",
+    href: "/admin/klassen",
+    zaehler: "anfragen",
+    seiten: [
+      { href: "/admin/klassen", name: "Klassen" },
+      { href: "/admin/kurse", name: "Kurse" },
+      { href: "/admin/pruefungen", name: "Prüfungen" },
+      { href: "/admin/anfragen", name: "Anfragen", zaehler: "anfragen" },
+    ],
+  },
+  {
+    name: "Inhalte",
     href: "/admin/faecher",
     seiten: [
       { href: "/admin/faecher", name: "Alle Fächer" },
-      { href: "/admin/hochladen", name: "Stoff hochladen" },
       { href: "/admin/stoff", name: "Alle Themen" },
+      { href: "/admin/hochladen", name: "Stoff hochladen" },
     ],
   },
-  { name: "Klassen", href: "/admin/klassen", seiten: [{ href: "/admin/klassen", name: "Klassen" }] },
-  { name: "Kurse", href: "/admin/kurse", seiten: [{ href: "/admin/kurse", name: "Kurse" }] },
   {
     name: "Personen",
     href: "/admin/nutzer",
@@ -29,31 +40,36 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
       { href: "/admin/einladungen", name: "Einladungen & Codes" },
     ],
   },
-  { name: "Prüfungen", href: "/admin/pruefungen", seiten: [{ href: "/admin/pruefungen", name: "Prüfungen" }] },
+  { name: "KI", href: "/admin/ki", seiten: [{ href: "/admin/ki", name: "KI" }] },
   {
     name: "Postfach",
     href: "/admin/postfach",
     zaehler: "postfach",
     seiten: [
       { href: "/admin/postfach", name: "Alles" },
-      { href: "/admin/anfragen", name: "Anfragen", zaehler: "anfragen" },
       { href: "/admin/vorschlaege", name: "Vorschläge", zaehler: "vorschlaege" },
       { href: "/admin/mitschriften", name: "Mitschriften", zaehler: "mitschriften" },
       { href: "/admin/wuensche", name: "Wünsche", zaehler: "wuensche" },
     ],
   },
   {
-    name: "Einstellungen",
-    href: "/admin/email",
+    name: "Server",
+    href: "/admin/system",
     unten: true,
     seiten: [
-      { href: "/admin/email", name: "E-Mail" },
-      { href: "/admin/ki", name: "KI" },
-      { href: "/admin/material", name: "Material & Videos" },
       { href: "/admin/system", name: "Zustand & Backup" },
       { href: "/admin/jobs", name: "Hintergrund" },
       { href: "/admin/updates", name: "Updates" },
       { href: "/admin/ueberwachung", name: "Überwachung" },
+    ],
+  },
+  {
+    name: "System",
+    href: "/admin/email",
+    unten: true,
+    seiten: [
+      { href: "/admin/email", name: "E-Mail" },
+      { href: "/admin/material", name: "Material & Videos" },
       { href: "/admin/sicherheit", name: "Sicherheit" },
       { href: "/admin/rechtliches", name: "Impressum & Datenschutz" },
       { href: "/admin/nutzung", name: "Nutzung" },

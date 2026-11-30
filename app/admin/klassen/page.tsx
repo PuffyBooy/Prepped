@@ -27,7 +27,8 @@ export default async function KlassenSeite() {
         schueler: sql<number>`(select count(*)::int from ${klassenMitglied} m where m.klasse_id = ${klasse.id} and m.rolle = 'schueler')`,
       })
       .from(klasse)
-      .where(isNull(klasse.demoWelt))
+      // Gruppen (art = "gruppe") gehören den Schülern, nicht in die Klassenliste
+      .where(and(isNull(klasse.demoWelt), eq(klasse.art, "klasse")))
       .orderBy(asc(klasse.stufe), asc(klasse.name)),
     fachNamen(),
   ]);

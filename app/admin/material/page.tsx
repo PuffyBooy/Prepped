@@ -25,7 +25,7 @@ async function nginxStand(noetig: number) {
   return { art: "kein-nginx", grenze: null } as const;
 }
 
-/** Admin → Einstellungen → Material & Videos */
+/** Admin → System → Material & Videos */
 export default async function MaterialSeite() {
   await adminPflicht();
   const [e, stimme, kosten, ersparnis] = await Promise.all([materialEinstellungenLesen(), stimmEinstellungenLesen(), transkriptKostenMonat(), verkleinernErsparnis()]);

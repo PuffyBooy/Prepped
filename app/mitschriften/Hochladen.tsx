@@ -18,7 +18,10 @@ export default function Hochladen({
   accept,
   maxMb,
   erlaubtText,
+  gruppe,
 }: {
+  /** in dieser Gruppe/Klasse teilen (deren Mitglieder sehen die Datei) */
+  gruppe?: number;
   ziele: Ziel[];
   kurse: { id: number; name: string }[];
   accept: string;
@@ -54,7 +57,7 @@ export default function Hochladen({
         setZeilen([...liste]);
         continue;
       }
-      const p = new URLSearchParams({ name: d.name, fuer, kurs, notiz });
+      const p = new URLSearchParams({ name: d.name, fuer, kurs, notiz, ...(gruppe ? { gruppe: String(gruppe) } : {}) });
       const r = await hochladen(d, { einzeln: `/api/hochladen/mitschrift?${p}`, teile: `/api/hochladen/teile?zweck=mitschrift&${p}`, maxMb }, (prozent) => {
         liste[i] = { ...liste[i], prozent };
         setZeilen([...liste]);

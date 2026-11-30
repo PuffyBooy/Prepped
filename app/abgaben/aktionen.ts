@@ -3,8 +3,7 @@ import { demoGesperrt } from "@/lib/session";
 /** Server-Funktionen für Schüler: Klasse beitreten, abhaken, Fragen, Kommentar. Jede ändert nur die eigenen Einträge. */
 import { revalidatePath } from "next/cache";
 import { abgabeDateiLesen, abgabeDateiLoeschen, abgabeSetzen, abhakenErlaubt, blattLesen, darfBlattSehen, frageSetzen, kommentarSetzen, MAX_FRAGE, MAX_KOMMENTAR } from "@/lib/abgaben";
-import { codeEinloesen } from "@/lib/einladungen";
-import { beitreten } from "@/lib/klassen";
+import { mitCodeBeitreten } from "@/lib/gruppen";
 import { nutzerPflicht } from "@/lib/session";
 import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
 import { headers } from "next/headers";
@@ -23,17 +22,10 @@ export async function beitretenAktion(_vorher: Ergebnis | null, formular: FormDa
   if (!versuchErlaubt(`beitreten:${ich.id}`, 10, 15) || !versuchErlaubt(`beitreten-ip:${ipAusHeadern(await headers())}`, 30, 15)) {
     return { ok: false, text: "Zu viele Versuche. Bitte warte 15 Minuten." };
   }
-  const code = String(formular.get("code") ?? "");
-  // zuerst Zugangscode (kann auch zur Lehrkraft machen), sonst Klassen-Code
-  const z = await codeEinloesen(ich, code);
-  if (z) {
-    revalidatePath("/", "layout");
-    return z;
-  }
-  const k = await beitreten(ich.id, code);
-  if (!k) return { ok: false, text: "Diesen Code gibt es nicht. Schau nochmal genau (z. B. ABCD-EFGH)." };
-  revalidatePath("/", "layout");
-  return { ok: true, text: `Du bist jetzt in der Klasse ${k.name}.` };
+  // zuerst Zugangscode (kann auch zur Lehrkraft machen), sonst Klassen- oder Gruppen-Code (lib/gruppen.ts)
+  const z = await mitCodeBeitreten(ich, String(formular.get("code") ?? ""));
+  if (z.ok) revalidatePath("/", "layout");
+  return { ok: z.ok, text: z.text };
 }
 
 async function meinBlattPruefen(blattId: number) {

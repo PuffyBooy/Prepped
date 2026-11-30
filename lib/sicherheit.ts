@@ -9,7 +9,7 @@ import { backupZielLesen, serverStatusLesen, type Ampel } from "@/lib/system";
 import { zweiFaktorStand } from "@/lib/zwei-faktor";
 
 /**
- * Sicherheits-Ampel (Admin → Einstellungen → Sicherheit): was ist gut, was sollte man noch tun – jeweils mit dem Weg dorthin.
+ * Sicherheits-Ampel (Admin → System → Sicherheit): was ist gut, was sollte man noch tun – jeweils mit dem Weg dorthin.
  * Rot nur bei echten Lücken; Zwei-Faktor ist freiwillig und darum höchstens gelb.
  */
 export type Pruefung = { id: string; name: string; ampel: Ampel; wert: string; hilfe: string; link?: { href: string; text: string } };

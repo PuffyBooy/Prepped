@@ -82,17 +82,31 @@ export async function wuenscheLesen(
     kursIds = null,
     nurKurse = false,
     demo = null,
-  }: { mitAutor?: boolean; kursIds?: number[] | null; nurKurse?: boolean; /** Demo-Welt der lesenden Person (Demo und echt bleiben getrennt) */ demo?: number | null } = {},
+    klasseId = null,
+  }: {
+    mitAutor?: boolean;
+    kursIds?: number[] | null;
+    nurKurse?: boolean;
+    /** Demo-Welt der lesenden Person (Demo und echt bleiben getrennt) */
+    demo?: number | null;
+    /** nur die Einträge dieser Gruppe/Klasse (die aufrufende Seite prüft vorher mit lib/gruppen.ts, ob die Person sie sehen darf) */
+    klasseId?: number | null;
+  } = {},
 ): Promise<Wunsch[]> {
   // kursIds = null: alle; sonst Wünsche dieser Kurse, allgemeine (ohne Kurs) und eigene. nurKurse: nur diese Kurse.
+  // Einträge aus einer Gruppe stehen in der allgemeinen Liste nur bei der Person selbst (und beim Admin) –
+  // Lehrkräfte sehen die an ihren Kurs gerichteten unter Unterricht → Wünsche & Fragen (nurKurse)
+  const ohneGruppe = isNull(wunsch.klasseId);
   const filter =
-    kursIds === null
-      ? undefined
-      : nurKurse
-        ? kursIds.length
-          ? inArray(wunsch.kursId, kursIds)
-          : sql`false`
-        : or(isNull(wunsch.kursId), eq(wunsch.userId, ichId), ...(kursIds.length ? [inArray(wunsch.kursId, kursIds)] : []));
+    klasseId !== null
+      ? eq(wunsch.klasseId, klasseId)
+      : kursIds === null
+        ? undefined
+        : nurKurse
+          ? kursIds.length
+            ? inArray(wunsch.kursId, kursIds)
+            : sql`false`
+          : or(and(isNull(wunsch.kursId), ohneGruppe), eq(wunsch.userId, ichId), ...(kursIds.length ? [and(inArray(wunsch.kursId, kursIds), ohneGruppe)] : []));
   const stimmen = db
     .select({ wunschId: wunschStimme.wunschId, n: count().as("n") })
     .from(wunschStimme)
