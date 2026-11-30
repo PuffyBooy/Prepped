@@ -15,17 +15,74 @@ export default async function MaturaSeite() {
   const ich = await nutzerPflicht();
   const budget = await budgetStand(ich);
   const gesperrt = ich.demo ? "In der Demo geht das nicht – an eurer Schule schon." : ich.ansichtVon ? "Beim „Als Nutzer ansehen“ geht das nicht." : !budget.aktiv ? budget.grund : null;
+  const links = (
+    <>
+      <section className="rand-karte">
+        <h4>Echte Matura-Aufgaben</h4>
+        <p className="leise klein" style={{ margin: 0 }}>
+          Die Aufgaben und Lösungen der bisherigen Matura-Termine gibt es frei beim Bildungsministerium. Die KI hier baut neue Aufgaben im selben Format – sie
+          kann Fehler enthalten. Im Zweifel mit den offiziellen Lösungen oder deiner Lehrkraft vergleichen.
+        </p>
+        <a href={MATURA_LINK} target="_blank" rel="noopener noreferrer" className="lern-link">
+          <span className="sym" aria-hidden>
+            ☑
+          </span>
+          <span>
+            <b>Frühere Termine</b>
+            <small>matura.gv.at öffnen ↗</small>
+          </span>
+        </a>
+      </section>
+      <section className="rand-karte matura-formeln">
+        <h4>Formelsammlung (Mathematik)</h4>
+        <p className="leise klein" style={{ margin: 0 }}>
+          Die offizielle Formelsammlung (Stand {FORMELSAMMLUNG.stand}) darfst du bei der Matura verwenden – also auch beim Üben. Die Aufgaben hier verwenden ihre
+          Schreibweise.
+        </p>
+        <Link href="/formelsammlung" className="lern-link">
+          <span className="sym" aria-hidden>
+            ∑
+          </span>
+          <span>
+            <b>Zur Formelsammlung</b>
+            <small>zum Nachschlagen</small>
+          </span>
+        </Link>
+      </section>
+    </>
+  );
   return (
-    <main className="seite" style={{ maxWidth: 760 }}>
-      <Link href="/uebungen" className="knopf geist klein" style={{ justifySelf: "start" }}>
-        ← Üben
-      </Link>
-      <header className="stapel" style={{ gap: 6 }}>
-        <h1>Matura-Training</h1>
-        <p className="lead">Aufgaben wie bei der Matura – in den echten Formaten, aber jedes Mal neu. Am besten im Prüfungsmodus mit Uhr.</p>
+    <main className="lern-seite matura-seite">
+      <nav className="matura-weg" aria-label="Weg">
+        <Link href="/uebungen" className="knopf geist klein">
+          ← Üben
+        </Link>
+        <span className="trenn" aria-hidden>
+          /
+        </span>
+        <b>Matura-Training</b>
+      </nav>
+      <header className="kopfteil matura-kopf">
+        <div>
+          <span className="kicker">
+            <span className="fach-punkt" aria-hidden style={{ background: "var(--ink)" }} />
+            <b>Matura</b> · Training
+          </span>
+          <h1>Matura-Training</h1>
+          <p className="vorspann">Aufgaben wie bei der Matura – in den echten Formaten, aber jedes Mal neu. Am besten im Prüfungsmodus mit Uhr.</p>
+        </div>
+        <p className="matura-band">
+          <span className="stempel">Übung</span>keine offizielle Matura-Aufgabe
+        </p>
       </header>
       {gesperrt ? (
-        <p className="panel meldung fehler">{gesperrt}</p>
+        <>
+          <p className="panel meldung fehler">{gesperrt}</p>
+          <div className="matura-raster">
+            <div />
+            <aside className="rand">{links}</aside>
+          </div>
+        </>
       ) : (
         <MaturaFormular
           faecher={MATURA_FAECHER.map((f) => ({
@@ -37,28 +94,9 @@ export default async function MaturaSeite() {
             niveaus: f.niveaus ?? [],
             thema: f.thema ?? null,
           }))}
+          rand={links}
         />
       )}
-      <section className="panel stapel" style={{ gap: 6 }}>
-        <h2 style={{ fontSize: 20 }}>Echte Matura-Aufgaben</h2>
-        <p className="leise klein" style={{ margin: 0 }}>
-          Die Aufgaben und Lösungen der bisherigen Matura-Termine gibt es frei beim Bildungsministerium. Die KI hier baut neue Aufgaben im selben Format – sie
-          kann Fehler enthalten. Im Zweifel mit den offiziellen Lösungen oder deiner Lehrkraft vergleichen.
-        </p>
-        <a href={MATURA_LINK} target="_blank" rel="noopener noreferrer" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          matura.gv.at öffnen ↗
-        </a>
-      </section>
-      <section className="panel stapel matura-formeln" style={{ gap: 6 }}>
-        <h2 style={{ fontSize: 20 }}>📐 Formelsammlung (Mathematik)</h2>
-        <p className="leise klein" style={{ margin: 0 }}>
-          Die offizielle Formelsammlung (Stand {FORMELSAMMLUNG.stand}) darfst du bei der Matura verwenden – also auch beim Üben. Die Aufgaben hier verwenden ihre
-          Schreibweise.
-        </p>
-        <Link href="/formelsammlung" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          Zur Formelsammlung
-        </Link>
-      </section>
       {!gesperrt && (await hinweisOffen(ich, "matura")) && <SeitenTour id="matura" />}
     </main>
   );
