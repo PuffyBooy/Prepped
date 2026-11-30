@@ -99,7 +99,114 @@ export const blockSchema = z.discriminatedUnion("typ", [
 
 export type Block = z.infer<typeof blockSchema>;
 export type BlockTyp = Block["typ"];
-export const bloeckeSchema = z.array(blockSchema).max(400);
+
+/* ------------------------------------------------------------------ */
+/* Layout-Bausteine (neuer Baukasten): enthalten selbst wieder Blöcke   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Layout-Blöcke stehen wie alle anderen in derselben Liste und tragen ihre Kinder in `bloecke`:
+ * - abschnitt:  { titel, bloecke }
+ * - spalten:    { spalten: [{ bloecke }, { bloecke }] } – 2 oder 3 Spalten
+ * - raster:     { karten: [{ titel, bloecke }, …] } – Karten-Raster
+ * - tabs:       { tabs: [{ titel, bloecke }, …] }
+ * - aufklappen: { titel, offen, bloecke }
+ * Layout-Blöcke dürfen ineinander stecken. Wer sie (noch) nicht kennt, liest die Seite über `bloeckeSchema`
+ * und bekommt mit `bloeckeFlach` nur die Inhalts-Blöcke der Reihe nach.
+ */
+export type LayoutBlock =
+  | { id: string; typ: "abschnitt"; titel: string; bloecke: SeitenBlock[] }
+  | { id: string; typ: "spalten"; spalten: { bloecke: SeitenBlock[] }[] }
+  | { id: string; typ: "raster"; karten: { titel: string; bloecke: SeitenBlock[] }[] }
+  | { id: string; typ: "tabs"; tabs: { titel: string; bloecke: SeitenBlock[] }[] }
+  | { id: string; typ: "aufklappen"; titel: string; offen: boolean; bloecke: SeitenBlock[] };
+export type LayoutTyp = LayoutBlock["typ"];
+/** Ein Eintrag einer gespeicherten Seite: Inhalts-Block oder Layout-Block */
+export type SeitenBlock = Block | LayoutBlock;
+
+export const LAYOUT_TYPEN: { typ: LayoutTyp; name: string; hilfe: string }[] = [
+  { typ: "abschnitt", name: "Abschnitt", hilfe: "fasst Blöcke unter einem Titel zusammen" },
+  { typ: "spalten", name: "Spalten", hilfe: "2 oder 3 Spalten nebeneinander" },
+  { typ: "raster", name: "Karten-Raster", hilfe: "mehrere Karten im Raster" },
+  { typ: "tabs", name: "Tabs", hilfe: "Reiter zum Umschalten" },
+  { typ: "aufklappen", name: "Aufklappen", hilfe: "Inhalt erst nach einem Klick" },
+];
+
+export function istLayout(b: SeitenBlock): b is LayoutBlock {
+  return b.typ === "abschnitt" || b.typ === "spalten" || b.typ === "raster" || b.typ === "tabs" || b.typ === "aufklappen";
+}
+
+/** Die Kinder-Listen eines Layout-Blocks in Anzeige-Reihenfolge */
+export function layoutKinder(b: LayoutBlock): SeitenBlock[][] {
+  switch (b.typ) {
+    case "abschnitt":
+    case "aufklappen":
+      return [b.bloecke];
+    case "spalten":
+      return b.spalten.map((s) => s.bloecke);
+    case "raster":
+      return b.karten.map((k) => k.bloecke);
+    case "tabs":
+      return b.tabs.map((t) => t.bloecke);
+  }
+}
+
+/** Alle Inhalts-Blöcke der Reihe nach, Layout-Blöcke aufgelöst (für Anzeigen, die Layouts noch nicht kennen) */
+export function bloeckeFlach(bloecke: SeitenBlock[]): Block[] {
+  const aus: Block[] = [];
+  const gehe = (liste: SeitenBlock[]) => {
+    for (const b of liste) {
+      if (istLayout(b)) layoutKinder(b).forEach(gehe);
+      else aus.push(b);
+    }
+  };
+  gehe(bloecke);
+  return aus;
+}
+
+const MAX_TIEFE = 4;
+const MAX_BLOECKE = 400;
+
+function tiefeUndAnzahl(bloecke: SeitenBlock[], tiefe = 1): { tiefe: number; anzahl: number } {
+  let t = tiefe;
+  let n = 0;
+  for (const b of bloecke) {
+    n++;
+    if (istLayout(b))
+      for (const k of layoutKinder(b)) {
+        const r = tiefeUndAnzahl(k, tiefe + 1);
+        t = Math.max(t, r.tiefe);
+        n += r.anzahl;
+      }
+  }
+  return { tiefe: t, anzahl: n };
+}
+
+const kinder: z.ZodType<SeitenBlock[]> = z.lazy(() => z.array(seitenBlockSchema).max(MAX_BLOECKE));
+const layoutBlockSchema = z.discriminatedUnion("typ", [
+  z.object({ id, typ: z.literal("abschnitt"), titel: kurz, bloecke: kinder }),
+  z.object({ id, typ: z.literal("spalten"), spalten: z.array(z.object({ bloecke: kinder })).min(2).max(3) }),
+  z.object({ id, typ: z.literal("raster"), karten: z.array(z.object({ titel: kurz, bloecke: kinder })).max(24) }),
+  z.object({ id, typ: z.literal("tabs"), tabs: z.array(z.object({ titel: kurz, bloecke: kinder })).max(12) }),
+  z.object({ id, typ: z.literal("aufklappen"), titel: kurz, offen: z.boolean(), bloecke: kinder }),
+]);
+export const seitenBlockSchema: z.ZodType<SeitenBlock> = z.union([blockSchema, layoutBlockSchema]);
+
+/** Eine gespeicherte Seite mit Layout-Blöcken (so, wie der neue Baukasten sie liest und schreibt) */
+export const seitenBloeckeSchema = z
+  .array(seitenBlockSchema)
+  .max(MAX_BLOECKE)
+  .superRefine((bloecke, ctx) => {
+    const { tiefe, anzahl } = tiefeUndAnzahl(bloecke);
+    if (tiefe > MAX_TIEFE) ctx.addIssue({ code: "custom", message: `Layout-Blöcke höchstens ${MAX_TIEFE - 1}-fach ineinander` });
+    if (anzahl > MAX_BLOECKE) ctx.addIssue({ code: "custom", message: `höchstens ${MAX_BLOECKE} Blöcke pro Seite` });
+  });
+
+/**
+ * Liest eine gespeicherte Seite für alle bisherigen Anzeigen und den alten Editor: Layout-Blöcke werden aufgelöst,
+ * ihre Inhalts-Blöcke bleiben in derselben Reihenfolge. Seiten ohne Layout-Blöcke kommen unverändert heraus.
+ */
+export const bloeckeSchema = seitenBloeckeSchema.transform(bloeckeFlach);
 
 export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "ueberschrift", name: "Überschrift", hilfe: "gliedert die Seite" },

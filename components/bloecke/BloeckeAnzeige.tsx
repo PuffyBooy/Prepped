@@ -25,7 +25,8 @@ export default function BloeckeAnzeige({ bloecke, materialien }: Props) {
   );
 }
 
-function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record<number, MaterialInfo> }) {
+/** Ein einzelner Inhalts-Block (auch für den Baukasten, lib/baukasten/puck-config.tsx) */
+export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record<number, MaterialInfo> }) {
   switch (b.typ) {
     case "ueberschrift":
       return b.text ? <h2 className="bk-ueberschrift">{b.text}</h2> : null;
