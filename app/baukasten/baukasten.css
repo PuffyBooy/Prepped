@@ -151,3 +151,7 @@
 /* Suche in der Palette: Treffer ausblenden, leere Kategorien auch */
 .bkx-palette-inhalt [class*="_Drawer-draggable_"]:has(.bkx-pal[hidden]) { display: none; }
 .bkx-palette-inhalt [class*="_ComponentList_"]:not(:has(.bkx-pal:not([hidden]))) { display: none; }
+.bkx-palette { min-width: 0; overflow: hidden; grid-template-columns: minmax(0, 1fr); }
+.bkx-palette-inhalt { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.bkx-palette-inhalt [class*="_Drawer_"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.bkx-palette-inhalt [class*="_ComponentList-content_"] { padding: 0; }

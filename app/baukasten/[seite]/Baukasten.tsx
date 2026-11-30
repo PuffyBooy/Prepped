@@ -79,7 +79,6 @@ const WOERTER = {
 /* ------------------------------ Daten-Helfer ------------------------------ */
 
 type Liste = ComponentData[];
-const istEintrag = (x: unknown): x is ComponentData => Boolean(x && typeof x === "object" && "type" in x && "props" in x);
 
 /** Liste (Seite oder Slot), in der der Block mit dieser id steht */
 function finden(liste: Liste, id: string): { liste: Liste; index: number } | null {
@@ -93,18 +92,25 @@ function finden(liste: Liste, id: string): { liste: Liste; index: number } | nul
   return null;
 }
 
-/** Alle Slot-Listen eines Blocks (auch in Karten/Tabs) in Anzeige-Reihenfolge */
+/** Alle Slot-Listen eines Layout-Blocks (auch in Karten/Tabs) in Anzeige-Reihenfolge (siehe lib/baukasten/umwandler.ts) */
 function slotListen(e: ComponentData): Liste[] {
-  const aus: Liste[] = [];
-  const gehe = (w: unknown) => {
-    if (Array.isArray(w)) {
-      if (w.length && w.every(istEintrag)) aus.push(w as Liste);
-      else if (w.length === 0) aus.push(w as Liste);
-      else for (const x of w) if (x && typeof x === "object") Object.values(x).forEach(gehe);
-    }
-  };
-  if (istLayoutTyp(e.type)) Object.entries(e.props).forEach(([k, w]) => k !== "id" && gehe(w));
-  return aus;
+  const p = e.props as Record<string, unknown>;
+  const liste = (w: unknown): Liste[] => (Array.isArray(w) ? [w as Liste] : []);
+  const eintraege = (w: unknown): Liste[] => (Array.isArray(w) ? (w as { inhalt?: unknown }[]).flatMap((x) => liste(x?.inhalt)) : []);
+  switch (e.type) {
+    case "abschnitt":
+    case "aufklappen":
+      return liste(p.inhalt);
+    case "spalten2":
+    case "spalten3":
+      return ["spalte1", "spalte2", "spalte3"].flatMap((k) => liste(p[k]));
+    case "raster":
+      return eintraege(p.karten);
+    case "tabs":
+      return eintraege(p.tabs);
+    default:
+      return [];
+  }
 }
 
 function neuerEintrag(config: Config, typ: string): ComponentData {
@@ -237,12 +243,17 @@ function Oberflaeche({
   const [versionenOffen, setVersionenOffen] = useState(false);
   const [sichtbar, setSichtbar] = useState(seite.sichtbar);
   const [meldung, setMeldung] = useState("");
-  const [jetzt, setJetzt] = useState(() => Date.now());
+  // erst nach dem Laden (sonst passt der Text vom Server nicht zum Browser)
+  const [jetzt, setJetzt] = useState<number | null>(null);
   const leinwand = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const anfang = setTimeout(() => setJetzt(Date.now()), 0);
     const t = setInterval(() => setJetzt(Date.now()), 5000);
-    return () => clearInterval(t);
+    return () => {
+      clearTimeout(anfang);
+      clearInterval(t);
+    };
   }, []);
 
   /** Einfügen: in den gewählten Layout-Block (erster Bereich), sonst nach dem gewählten Block, sonst ans Ende */
@@ -262,7 +273,7 @@ function Oberflaeche({
         }
       }
       ziel.liste.splice(ziel.index, 0, ...eintraege);
-      dispatch({ type: "setData", data: daten });
+      dispatch({ type: "setData", data: daten, recordHistory: true });
       // den (ersten) neuen Block wählen, sobald Puck ihn kennt
       const id = eintraege[0].props.id;
       setTimeout(() => {
@@ -298,7 +309,7 @@ function Oberflaeche({
     const v = await baukastenVersionHolenAktion(seite.id, id);
     if (!v) return setMeldung("Diese Version lässt sich nicht lesen.");
     await speichern(false);
-    dispatch({ type: "setData", data: zuPuck(v.bloecke) });
+    dispatch({ type: "setData", data: zuPuck(v.bloecke), recordHistory: true });
     setVersionenOffen(false);
     setMeldung(`Version vom ${text.split(" – ")[0]} zurückgeholt – Rückgängig (Strg+Z) geht.`);
     // nach dem Einsetzen sofort speichern, die bisherige Fassung kommt in die Versionen
@@ -314,7 +325,7 @@ function Oberflaeche({
         ? "Ungespeicherte Änderungen"
         : status.art === "fehler"
           ? `Nicht gespeichert: ${status.text}`
-          : `${status.text ?? "Gespeichert"} · ${vorZeit(jetzt - (status.am ?? jetzt))}`;
+          : `${status.text ?? "Gespeichert"}${jetzt === null ? "" : ` · ${vorZeit(jetzt - (status.am ?? jetzt))}`}`;
   const hilfeTyp = selected?.type ?? "";
 
   return (
@@ -326,7 +337,7 @@ function Oberflaeche({
           </Link>
           <div className="bkx-leiste-titel">
             <b>{seite.titel}</b>
-            <span className={`bkx-status bkx-status-${status.art}`} role="status" aria-live="polite" data-status={status.art}>
+            <span className={`bkx-status bkx-status-${status.art}`} role="status" aria-live="polite" data-speichern={status.art}>
               {statusText}
             </span>
           </div>
@@ -633,7 +644,7 @@ function KiBereich({ seite, ki, eigenesMaterial, setMeldung }: { seite: Seite; k
       const slot = slotListen(f.liste[f.index])[0];
       if (slot) slot.splice(0, slot.length, ...neu);
     } else f.liste.splice(f.index + 1, 0, ...neu);
-    dispatch({ type: "setData", data: daten });
+    dispatch({ type: "setData", data: daten, recordHistory: true });
     setMeldung(`KI: ${r.ergebnis.bloecke.length} ${r.ergebnis.bloecke.length === 1 ? "Block" : "Blöcke"} ${r.ergebnis.ersetzen ? "ersetzt" : "eingefügt"} – Strg+Z macht es rückgängig.${r.ergebnis.hinweis ? ` Hinweis: ${r.ergebnis.hinweis}` : ""}`);
   };
 
