@@ -1,6 +1,6 @@
 # Entwicklung: Aufbau, lokal starten, Tests, Demo
 
-[← zurück zur README](../README.md)
+[← zurück zur README](../README.de.md)
 
 Für alle, die am Code arbeiten: wo was liegt, die Datenbank-Tabellen, lokal entwickeln, Browser-Tests,
 die Klick-Demo und warum Prepped technisch so gebaut ist.

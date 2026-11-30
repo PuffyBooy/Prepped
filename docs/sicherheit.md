@@ -1,6 +1,6 @@
 # Datenschutz und Sicherheit
 
-[← zurück zur README](../README.md)
+[← zurück zur README](../README.de.md)
 
 ## Überblick
 
