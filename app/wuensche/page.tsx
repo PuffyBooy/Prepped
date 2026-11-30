@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import WunschFormular from "@/components/WunschFormular";
+import { notFound } from "next/navigation";
+import { gruppeMitRechten } from "@/lib/gruppen";
+import { idAusText } from "@/lib/eingaben";
 import { nutzerPflicht } from "@/lib/session";
 import { sichtbareKursIds } from "@/lib/kurse";
 import { wuenscheLesen, wunschZiele } from "@/lib/wuensche";
@@ -9,15 +12,24 @@ import WunschKnoepfe from "./WunschKnoepfe";
 
 export const metadata: Metadata = { title: "Stoff wünschen" };
 
-type Props = { searchParams: Promise<{ fuer?: string }> };
+type Props = { searchParams: Promise<{ fuer?: string; gruppe?: string }> };
 
-/** Wunsch-Box: neuen Wunsch schreiben, bei anderen „Ich auch“ drücken, sehen was erledigt ist. */
+/**
+ * Wunsch-Box: neuen Wunsch schreiben, bei anderen „Ich auch“ drücken, sehen was erledigt ist.
+ * Mit ?gruppe=<id> die Wünsche einer Gruppe/Klasse (nur für deren Mitglieder, lib/gruppen.ts).
+ */
 export default async function WuenscheSeite({ searchParams }: Props) {
   const ich = await nutzerPflicht();
+  const sp = await searchParams;
+  const gruppe = sp.gruppe ? await gruppeMitRechten(ich, idAusText(sp.gruppe) ?? 0) : null;
+  if (sp.gruppe && !gruppe) notFound();
   // Schüler sehen Wünsche ihrer Kurse und allgemeine, Lehrkräfte die ihrer Kurse, der Admin alle
   const kursIds = await sichtbareKursIds(ich);
-  const [ziele, alle] = await Promise.all([wunschZiele(ich.rolle === "admin"), wuenscheLesen(ich.id, { kursIds, demo: ich.demo })]);
-  const fuer = (await searchParams).fuer ?? "";
+  const [ziele, alle] = await Promise.all([
+    wunschZiele(ich.rolle === "admin"),
+    wuenscheLesen(ich.id, { kursIds, demo: ich.demo, klasseId: gruppe?.g.id ?? null }),
+  ]);
+  const fuer = sp.fuer ?? "";
   const offen = alle.filter((w) => w.status === "offen");
   const erledigt = alle
     .filter((w) => w.status === "erledigt")
@@ -27,13 +39,22 @@ export default async function WuenscheSeite({ searchParams }: Props) {
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
-        <h1>Stoff wünschen</h1>
-        <p className="lead">Fehlt dir etwas? Schreib es rein.</p>
+        {gruppe && (
+          <Link href={`/gruppen/${gruppe.g.id}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
+            ← {gruppe.g.name}
+          </Link>
+        )}
+        <h1>Stoff wünschen{gruppe ? ` · ${gruppe.g.name}` : ""}</h1>
+        <p className="lead">
+          {gruppe ? `Fehlt euch etwas? Nur die ${gruppe.g.art === "gruppe" ? "Gruppe" : "Klasse"} sieht diese Wünsche.` : "Fehlt dir etwas? Schreib es rein."}
+        </p>
       </header>
 
-      <section className="panel">
-        <WunschFormular ziele={ziele} start={fuer} />
-      </section>
+      {(!gruppe || gruppe.rechte.beitragen) && (
+        <section className="panel">
+          <WunschFormular ziele={ziele} start={fuer} gruppe={gruppe?.g.id} />
+        </section>
+      )}
 
       <section className="stapel">
         <h2>Offene Wünsche</h2>

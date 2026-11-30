@@ -22,7 +22,7 @@ export async function POST(anfrage: Request) {
   const basis = { dateiname: name, schluessel, groesse: Number(p.get("groesse")), titel: "", themaId: null, urheberrecht: false };
   try {
     if (p.get("zweck") === "mitschrift") {
-      const mitschrift = { fuer: p.get("fuer") ?? "", kurs: p.get("kurs") ?? "", notiz: p.get("notiz") ?? "" };
+      const mitschrift = { fuer: p.get("fuer") ?? "", kurs: p.get("kurs") ?? "", notiz: p.get("notiz") ?? "", gruppe: p.get("gruppe") ?? "" };
       await mitschriftAngabenPruefen(ich, name, mitschrift);
       return uploadAntwort(200, { ok: true, ...(await teilUploadAnlegen(ich, { ...basis, zweck: "mitschrift", mitschrift })) });
     }

@@ -9,6 +9,8 @@ import { idAusText } from "@/lib/eingaben";
 import { lehrkraefteBenachrichtigen } from "@/lib/einreichungen";
 import { aufPlatte, nameGueltig, neueDatei, UploadFehler, verschieben, zuGrossText } from "@/lib/hochladen";
 import { kursIdsDesSchuelers, kurseDerLehrkraft } from "@/lib/kurse";
+import { NutzerFehler } from "@/lib/fehler";
+import { gruppePruefen } from "@/lib/gruppen";
 import { fragenZielPruefen } from "@/lib/lehrerfragen";
 import { adminBenachrichtigen } from "@/lib/mail";
 import { maxDateiMb } from "@/lib/material-einstellungen";
@@ -23,8 +25,8 @@ import type { AktuellerNutzer } from "@/lib/session";
  */
 
 /** Rohe Angaben aus der Adresse (so bleiben sie auch für einen Upload in Teilen gespeichert) */
-export type MitschriftRoh = { fuer: string; kurs: string; notiz: string };
-export type MitschriftAngaben = { fach: string | null; thema: string | null; notiz: string; kursId: number | null };
+export type MitschriftRoh = { fuer: string; kurs: string; notiz: string; /** id einer Gruppe/Klasse, in der die Datei geteilt wird ("" = privat) */ gruppe?: string };
+export type MitschriftAngaben = { fach: string | null; thema: string | null; notiz: string; kursId: number | null; klasseId?: number | null };
 
 export async function mitschriftAngabenPruefen(ich: AktuellerNutzer, name: string, roh: MitschriftRoh): Promise<MitschriftAngaben> {
   if (!nameGueltig(name)) throw new UploadFehler(400, "Ungültiger Dateiname.");
@@ -37,8 +39,17 @@ export async function mitschriftAngabenPruefen(ich: AktuellerNutzer, name: strin
     const erlaubt = ich.rolle === "mitglied" ? await kursIdsDesSchuelers(ich.id) : (await kurseDerLehrkraft(ich)).map((k) => k.id);
     if (!erlaubt.includes(kursId)) throw new UploadFehler(400, "Diesen Kurs gibt es für dich nicht.");
   }
+  // in einer Gruppe teilen: nur, wer dort beitragen darf (lib/gruppen.ts)
+  const klasseId = roh.gruppe ? idAusText(roh.gruppe) : null;
+  if (roh.gruppe) {
+    try {
+      await gruppePruefen(ich, klasseId ?? 0, "beitragen");
+    } catch (e) {
+      throw new UploadFehler(403, e instanceof NutzerFehler ? e.message : "Diese Gruppe gibt es nicht.");
+    }
+  }
   if ((await hochgeladenHeute(ich.id)) >= MAX_PRO_TAG) throw new UploadFehler(429, `Du hast heute schon ${MAX_PRO_TAG} Dateien hochgeladen. Morgen geht's weiter.`);
-  return { ...ziel, notiz: roh.notiz.trim().slice(0, 500), kursId };
+  return { ...ziel, notiz: roh.notiz.trim().slice(0, 500), kursId, klasseId };
 }
 
 /** Größte Mitschrift in Bytes für diese Person (Admin → Material & Videos) */
@@ -81,6 +92,7 @@ export async function mitschriftAusDatei(ich: AktuellerNutzer, name: string, a: 
 /** Nach dem Speichern: Listen neu laden, Lehrkräfte des Kurses bzw. den Admin benachrichtigen → Text für den Client */
 export function mitschriftNachher(ich: AktuellerNutzer, name: string, a: MitschriftAngaben) {
   revalidatePath("/mitschriften");
+  if (a.klasseId) revalidatePath(`/gruppen/${a.klasseId}`);
   revalidatePath("/admin/mitschriften");
   revalidatePath("/unterricht/einreichungen");
   after(() =>

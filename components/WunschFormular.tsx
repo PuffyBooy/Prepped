@@ -14,11 +14,14 @@ export default function WunschFormular({
   start = "",
   fest,
   kompakt = false,
+  gruppe,
 }: {
   ziele?: Ziel[];
   start?: string;
   fest?: { wert: string; name: string };
   kompakt?: boolean;
+  /** Wunsch in dieser Gruppe/Klasse (nur deren Mitglieder sehen ihn) */
+  gruppe?: number;
 }) {
   const [ergebnis, aktion, laeuft] = useActionState<WunschErgebnis | null, FormData>(wunschAbschicken, null);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -30,6 +33,7 @@ export default function WunschFormular({
 
   return (
     <form action={aktion} className="stapel wunsch-formular" style={{ gap: 12 }}>
+      {gruppe ? <input type="hidden" name="gruppe" value={gruppe} /> : null}
       {fest ? (
         <input type="hidden" name="fuer" value={fest.wert} />
       ) : (

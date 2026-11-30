@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { kursLehrkraft, kursThema, stoffThema, themaInfo } from "@/lib/db/schema";
 import { kursIdsDesSchuelers } from "@/lib/kurse";
+import { gruppenIdsDerPerson } from "@/lib/gruppen";
 import { klassenDesSchuelers } from "@/lib/klassen";
 import type { AktuellerNutzer } from "@/lib/session";
 
@@ -23,6 +24,8 @@ export type Zugang = {
   klassenIds: Set<number> | null;
   /** höchste Schulstufe der eigenen Klassen (nur Schüler) */
   stufe: number | null;
+  /** Gruppen der Person (alle Rollen): Prüfungen, die nur für Gruppen gelten, sehen nur deren Mitglieder */
+  gruppenIds: Set<number>;
   /** Themen, die einem der eigenen Kurse zugewiesen sind („Im Unterricht“) */
   imUnterricht: Set<string>;
   /** Stufe eines Themas (allgemeiner Stoff), sonst null */
@@ -34,7 +37,8 @@ export const zugangLesen = cache(async (nutzer: AktuellerNutzer | null): Promise
   const infos = await db.select().from(themaInfo);
   const stufeVon = new Map(infos.filter((i) => i.stufe !== null && !i.besitzerId).map((i) => [i.themaId, i.stufe as number]));
   const themaStufe = (id: string) => stufeVon.get(id) ?? null;
-  if (!nutzer || nutzer.rolle !== "mitglied") return { themaErlaubt: () => true, kursIds: null, klassenIds: null, stufe: null, imUnterricht: new Set(), themaStufe };
+  const gruppenIds = new Set(nutzer ? await gruppenIdsDerPerson(nutzer.id) : []);
+  if (!nutzer || nutzer.rolle !== "mitglied") return { themaErlaubt: () => true, kursIds: null, klassenIds: null, gruppenIds, stufe: null, imUnterricht: new Set(), themaStufe };
   const [kursIds, zuweisungen, klassen] = await Promise.all([
     kursIdsDesSchuelers(nutzer.id),
     db.select({ themaId: kursThema.themaId, kursId: kursThema.kursId }).from(kursThema),
@@ -55,6 +59,7 @@ export const zugangLesen = cache(async (nutzer: AktuellerNutzer | null): Promise
     },
     kursIds: meine,
     klassenIds: new Set(klassen.map((k) => k.id)),
+    gruppenIds,
     stufe: meineStufe,
     imUnterricht: erlaubt,
     themaStufe,
@@ -64,7 +69,14 @@ export const zugangLesen = cache(async (nutzer: AktuellerNutzer | null): Promise
 /** Optionen für die Inhalts-Funktionen (faecherLesen, themaLesen, bereichLesen, pruefungenLesen) */
 export async function inhaltOptionen(nutzer: AktuellerNutzer | null) {
   const z = await zugangLesen(nutzer);
-  return { auchUnsichtbare: nutzer?.rolle === "admin" && !nutzer.demo, zugang: z.themaErlaubt, kursIds: z.kursIds, klassenIds: z.klassenIds, nurKurse: Boolean(nutzer?.demo) };
+  return {
+    auchUnsichtbare: nutzer?.rolle === "admin" && !nutzer.demo,
+    zugang: z.themaErlaubt,
+    kursIds: z.kursIds,
+    klassenIds: z.klassenIds,
+    gruppenIds: z.gruppenIds,
+    nurKurse: Boolean(nutzer?.demo),
+  };
 }
 
 /**
@@ -95,6 +107,7 @@ async function demoZugang(nutzer: AktuellerNutzer): Promise<Zugang> {
     themaErlaubt: demoThemaErlaubtAus(infos, dbThemen),
     kursIds: meine,
     klassenIds: klassen ? new Set(klassen.map((k) => k.id)) : null,
+    gruppenIds: new Set(),
     stufe: 7,
     imUnterricht: new Set(zuweisungen.filter((z) => meine.has(z.kursId)).map((z) => z.themaId)),
     themaStufe: () => null,

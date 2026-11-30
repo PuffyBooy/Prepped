@@ -58,8 +58,8 @@ export type Pruefung = {
   themenSlugs: string[];
   /** Kurs, zu dem die Prüfung gehört (null = für alle) */
   kursId: number | null;
-  /** Nur für diese Klassen (leer = für alle Klassen des Kurses bzw. alle mit dem Fach) */
-  klassen: { id: number; name: string }[];
+  /** Nur für diese Klassen/Gruppen (leer = für alle Klassen des Kurses bzw. alle mit dem Fach) */
+  klassen: { id: number; name: string; art: string }[];
   /** Die Themen, die es gibt und die der Nutzer sehen darf, in der Reihenfolge des Fachs */
   themen: Thema[];
 };
@@ -70,6 +70,8 @@ type Optionen = {
   kursIds?: Set<number> | null;
   /** Klassen der Person (nur Schüler): Prüfungen mit Klassen-Auswahl nur, wenn eine davon dabei ist. null = alle */
   klassenIds?: Set<number> | null;
+  /** Gruppen der Person: Prüfungen, die nur für Gruppen gelten, sehen nur deren Mitglieder (und der Admin mit auchUnsichtbare) */
+  gruppenIds?: Set<number> | null;
   /** Demo: keine Termine aus dem Ordner inhalte/ (das sind die echten Termine der Schule) */
   nurKurse?: boolean;
 };
@@ -143,7 +145,9 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
   for (const z of zeilen) {
     const f = fachMap.get(z.fach);
     const kl = klassenVon.get(z.id) ?? [];
-    const meineKlasse = kl.some((k) => optionen.klassenIds?.has(k.id));
+    const meineKlasse = kl.some((k) => optionen.klassenIds?.has(k.id) || optionen.gruppenIds?.has(k.id));
+    // nur für Gruppen: sehen nur deren Mitglieder – auch Lehrkräfte nicht (die sonst alle Prüfungen sehen)
+    if (kl.length && kl.every((k) => k.art === "gruppe") && !optionen.auchUnsichtbare && !kl.some((k) => optionen.gruppenIds?.has(k.id))) continue;
     // Fach gibt es (für Mitglieder) nicht – außer die Prüfung ist ausdrücklich für die eigene Klasse
     if (!f && !optionen.auchUnsichtbare && !z.kursId && !meineKlasse) continue;
     // Prüfungen eines Kurses sehen nur dessen Schüler
@@ -172,16 +176,16 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
 }
 
 /** Klassen je Prüfung (nur Prüfungen mit Klassen-Auswahl kommen vor) */
-export async function klassenDerPruefungen(ids: number[]): Promise<Map<number, { id: number; name: string }[]>> {
-  const aus = new Map<number, { id: number; name: string }[]>();
+export async function klassenDerPruefungen(ids: number[]): Promise<Map<number, { id: number; name: string; art: string }[]>> {
+  const aus = new Map<number, { id: number; name: string; art: string }[]>();
   if (!ids.length) return aus;
   const zeilen = await db
-    .select({ pruefungId: pruefungKlasse.pruefungId, id: klasse.id, name: klasse.name })
+    .select({ pruefungId: pruefungKlasse.pruefungId, id: klasse.id, name: klasse.name, art: klasse.art })
     .from(pruefungKlasse)
     .innerJoin(klasse, eq(klasse.id, pruefungKlasse.klasseId))
     .where(inArray(pruefungKlasse.pruefungId, ids))
     .orderBy(asc(klasse.name));
-  for (const z of zeilen) aus.set(z.pruefungId, [...(aus.get(z.pruefungId) ?? []), { id: z.id, name: z.name }]);
+  for (const z of zeilen) aus.set(z.pruefungId, [...(aus.get(z.pruefungId) ?? []), { id: z.id, name: z.name, art: z.art }]);
   return aus;
 }
 
