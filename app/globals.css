@@ -1874,6 +1874,12 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knopf.haupt-aktion { background: var(--lime); border-color: var(--lime); color: var(--lime-text); } }
 @media (max-width: 860px) {
   .matura-raster { grid-template-columns: minmax(0, 1fr); }
+  .matura-seite .matura-faecher { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .matura-seite .matura-fach { min-height: 0; padding: 11px 12px; }
+  .matura-seite .matura-fach.aktiv { padding: 10px 11px; }
+  .matura-seite .matura-fach b { font-size: 14.5px; padding-right: 24px; }
+  .matura-seite .matura-fach .klein { display: none; }
+  .matura-seite .matura-fach .haken-box { top: 11px; right: 10px; }
   .matura-kopf { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
 .seiten-prep ol { max-height: 238px; overflow-y: auto; scrollbar-width: thin; }
