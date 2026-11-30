@@ -17,12 +17,12 @@ import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { kiAnbieterLesen } from "@/lib/rechtliches";
 import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
 import ErgebnisSammler from "@/components/bloecke/ErgebnisSammler";
-import { verwendeteMaterialien } from "@/lib/bloecke";
+import { bloeckeFlach, verwendeteMaterialien } from "@/lib/bloecke";
 import { db } from "@/lib/db";
 import { seitenaufruf } from "@/lib/db/schema";
 import { bereichLesen, fachLesen } from "@/lib/inhalte";
 import { materialInfos } from "@/lib/material";
-import { seiteLesen } from "@/lib/stoff";
+import { seiteRohLesen } from "@/lib/stoff";
 import { nutzerPflicht } from "@/lib/session";
 import { fragenHeute, tutorEinstellungenLesen } from "@/lib/tutor";
 import { tutorSpracheBereit } from "@/lib/tutor-sprache";
@@ -61,10 +61,10 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt((await searchParams).chat ?? "", 10) || null;
 
-  // Seite aus dem Baukasten: direkt anzeigen (Seiten aus Dateien laufen im Rahmen über /api/inhalt)
-  const seite = bereich.quelle === "seite" && bereich.seiteId ? await seiteLesen(bereich.seiteId) : null;
+  // Seite aus dem Baukasten: direkt anzeigen, mit Layout-Blöcken (Seiten aus Dateien laufen im Rahmen über /api/inhalt)
+  const seite = bereich.quelle === "seite" && bereich.seiteId ? await seiteRohLesen(bereich.seiteId) : null;
   if (seite && !nutzer.ansichtVon) await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
-  const materialien = seite ? await materialInfos(verwendeteMaterialien(seite.bloecke)) : {};
+  const materialien = seite ? await materialInfos(verwendeteMaterialien(bloeckeFlach(seite.bloecke))) : {};
   // Lehrkräfte (nicht Admin) auf allgemeinem Stoff: Änderung vorschlagen statt selbst ändern
   const vorschlagen = nutzer.rolle === "lehrkraft" && !nutzer.demo && !(await themaInfosLesen()).get(thema.id)?.besitzerId;
   // Text zum Vorlesen (höchstens ca. 30 Minuten Sprechzeit)

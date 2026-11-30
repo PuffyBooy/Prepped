@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { zeitText } from "@/lib/zeitmarken";
-import { KASTEN_NAME, videoLinkLesen, webLinkLesen, type Block } from "@/lib/bloecke";
+import { istLayout, KASTEN_NAME, videoLinkLesen, webLinkLesen, type Block, type LayoutBlock, type SeitenBlock } from "@/lib/bloecke";
+import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "./Layouts";
 import Md from "./Md";
 import { Erklaeren, Fehlersuche, Lueckentext, Rechnen, Reihenfolge, RichtigFalsch, Vokabeln, Zuordnen } from "./Uebungen";
 import { Aufgaben, Funktion, Schreiben } from "./Lernhilfen";
@@ -11,21 +12,56 @@ import { useBeiAbgabe, useUebung } from "./uebung-kontext";
 /** url: nur bei Links (YouTube/Vimeo für Video-Stellen) */
 export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number; url?: string };
 
-type Props = { bloecke: Block[]; materialien: Record<number, MaterialInfo> };
+type Props = { bloecke: SeitenBlock[]; materialien: Record<number, MaterialInfo> };
 
-/** Zeigt eine Seite aus Bausteinen an (für Schüler und als Vorschau im Editor). */
+/** Zeigt eine Seite aus Bausteinen an (für Schüler und als Vorschau im Editor), auch mit Layout-Blöcken. */
 export default function BloeckeAnzeige({ bloecke, materialien }: Props) {
   if (bloecke.length === 0) return <p className="leise">Diese Seite ist noch leer.</p>;
   return (
     <div className="bk-seite">
-      {bloecke.map((b) => (
-        <BlockAnzeige key={b.id} b={b} materialien={materialien} />
-      ))}
+      <Liste bloecke={bloecke} materialien={materialien} />
     </div>
   );
 }
 
-function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record<number, MaterialInfo> }) {
+function Liste({ bloecke, materialien }: Props) {
+  return bloecke.map((b) => (istLayout(b) ? <LayoutAnzeige key={b.id} b={b} materialien={materialien} /> : <BlockAnzeige key={b.id} b={b} materialien={materialien} />));
+}
+
+/** Kinder eines Layout-Blocks: untereinander wie die Seite selbst */
+function Stapel({ bloecke, materialien }: Props) {
+  return (
+    <div className="bk-stapel">
+      <Liste bloecke={bloecke} materialien={materialien} />
+    </div>
+  );
+}
+
+function LayoutAnzeige({ b, materialien }: { b: LayoutBlock; materialien: Record<number, MaterialInfo> }) {
+  switch (b.typ) {
+    case "abschnitt":
+      return (
+        <LayoutAbschnitt titel={b.titel}>
+          <Stapel bloecke={b.bloecke} materialien={materialien} />
+        </LayoutAbschnitt>
+      );
+    case "spalten":
+      return <LayoutSpalten spalten={b.spalten.map((s, i) => <Stapel key={i} bloecke={s.bloecke} materialien={materialien} />)} />;
+    case "raster":
+      return <LayoutRaster karten={b.karten.map((k) => ({ titel: k.titel, inhalt: <Stapel bloecke={k.bloecke} materialien={materialien} /> }))} />;
+    case "tabs":
+      return <LayoutTabs tabs={b.tabs.map((t) => ({ titel: t.titel, inhalt: <Stapel bloecke={t.bloecke} materialien={materialien} /> }))} />;
+    case "aufklappen":
+      return (
+        <LayoutAufklappen titel={b.titel} offen={b.offen}>
+          <Stapel bloecke={b.bloecke} materialien={materialien} />
+        </LayoutAufklappen>
+      );
+  }
+}
+
+/** Ein einzelner Inhalts-Block (auch für den Baukasten, lib/baukasten/puck-config.tsx) */
+export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record<number, MaterialInfo> }) {
   switch (b.typ) {
     case "ueberschrift":
       return b.text ? <h2 className="bk-ueberschrift">{b.text}</h2> : null;
