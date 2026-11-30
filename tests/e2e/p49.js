@@ -64,7 +64,7 @@ const MM = __dirname + '/mock-matura.json';
     console.log('4 Matura-Training: Hinweis und KI-Regel');
     await s.goto(B + '/uebungen/matura');
     pruef((await s.locator('.matura-formeln a[href="/formelsammlung"]').count()) === 1, 'Matura-Training verweist auf die Formelsammlung');
-    await s.selectOption('#m-bereich', 'AN');
+    await s.check('#m-bereich input[value="AN"]');
     await s.getByRole('button', { name: 'Matura-Set bauen' }).click();
     await s.waitForURL(/\/uebungen\/\d+$/, { timeout: 10000 });
     const id = Number(/uebungen\/(\d+)/.exec(s.url())[1]);
