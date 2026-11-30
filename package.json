@@ -16,6 +16,7 @@
     "@anthropic-ai/sdk": "^1.10.0",
     "@huggingface/transformers": "^4.3.2",
     "@node-rs/argon2": "^2.2.2",
+    "@puckeditor/core": "0.24.0",
     "better-auth": "^1.7.25",
     "drizzle-orm": "^0.45.4",
     "jszip": "^3.10.2",
