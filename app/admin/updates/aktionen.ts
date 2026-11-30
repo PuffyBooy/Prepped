@@ -5,7 +5,14 @@ import { pruefeAuswahl } from "@/lib/eingaben";
 import { protokollieren } from "@/lib/protokoll";
 import { adminPflicht } from "@/lib/session";
 import { serverStatusLesen } from "@/lib/system";
-import { testsystemAnfordern, updateAnfordern, updateModusSpeichern, zurueckZurVorigenAnfordern, type UpdateModus } from "@/lib/updates";
+import {
+  testsystemAnfordern,
+  updateAnfordern,
+  updateModusSpeichern,
+  zurueckZurVorigenAnfordern,
+  type TestsystemAuftrag,
+  type UpdateModus,
+} from "@/lib/updates";
 
 type Ergebnis = { ok: boolean; text: string };
 const wer = (ich: { id: string; benutzername: string }) => ({ id: ich.id, name: ich.benutzername });
@@ -39,11 +46,26 @@ export async function zurueckZurVorigenAktion(): Promise<Ergebnis> {
   return { ok: true, text: "Angefordert – in den nächsten 2 Minuten läuft wieder die vorige Version." };
 }
 
-export async function testsystemAktion(was: "start" | "start-neu" | "stopp"): Promise<Ergebnis> {
-  was = pruefeAuswahl(was, ["start", "start-neu", "stopp"] as const, "was");
+const TEST_WAS: Record<TestsystemAuftrag, string> = {
+  start: "starten",
+  "start-neu": "mit neuer Version starten",
+  "start-zweig": "mit Test-Zweig starten",
+  stopp: "löschen",
+};
+
+export async function testsystemAktion(was: TestsystemAuftrag): Promise<Ergebnis> {
+  was = pruefeAuswahl(was, ["start", "start-neu", "start-zweig", "stopp"] as const, "was");
   const ich = await adminPflicht();
   await testsystemAnfordern(was);
-  await protokollieren("info", "system", `Testsystem: ${was === "stopp" ? "löschen" : was === "start-neu" ? "mit neuer Version starten" : "starten"}`, wer(ich));
+  await protokollieren("info", "system", `Testsystem: ${TEST_WAS[was]}`, wer(ich));
   revalidatePath("/admin/updates");
-  return { ok: true, text: was === "stopp" ? "Wird gelöscht …" : "Wird vorbereitet – das dauert ein paar Minuten (neu bauen: 5–10)." };
+  return {
+    ok: true,
+    text:
+      was === "stopp"
+        ? "Wird gelöscht …"
+        : was === "start-zweig"
+          ? "Wird vorbereitet – bauen dauert auf dem Server ca. 10–15 Minuten."
+          : "Wird vorbereitet – das dauert ein paar Minuten (neu bauen: 5–10).",
+  };
 }

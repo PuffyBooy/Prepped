@@ -5,6 +5,13 @@
 #   bash scripts/testsystem.sh start        mit der jetzigen Version und einer frischen Kopie der Daten
 #   bash scripts/testsystem.sh start-neu    mit der neuen Version von GitHub (noch nicht eingespielt) – so lässt
 #                                           sich ein Update ausprobieren, bevor es auf die echte Seite kommt
+#   bash scripts/testsystem.sh start-zweig [ZWEIG]
+#                                           mit einem eigenen Test-Zweig von GitHub (Standard: TEST_ZWEIG aus der .env,
+#                                           sonst „test“ bzw. „test-sc“, wenn am Server sacre-coeur ausgecheckt ist) –
+#                                           und danach folgt das Testsystem diesem Zweig von selbst (siehe nachziehen)
+#   bash scripts/testsystem.sh nachziehen   läuft das Testsystem mit einem Zweig und gibt es dort einen neuen Commit:
+#                                           neu bauen, Migrationen, App neu starten – die Daten bleiben. Ruft
+#                                           auto-update.sh alle 2 Minuten im Hintergrund auf; ohne Neues passiert nichts.
 #   bash scripts/testsystem.sh stopp        anhalten und alles vom Testsystem löschen
 #   bash scripts/testsystem.sh status       Zustand als JSON (für das Admin-Panel)
 #
@@ -20,7 +27,8 @@
 # ändern, z. B. Sacré Coeur neben dem neuen Prepped: test-sc.prepped.at auf 3011). Mit nginx einmalig:
 #   sudo bash scripts/nginx-einrichten.sh --test
 # Mit dem mitgelieferten Caddy geht es von selbst (DNS-Eintrag für test.DOMAIN nötig), mit dem gemeinsamen Eingang
-# (eingang/) auch: der leitet test-sc.<basis-domain> fest auf den Port von Sacré Coeurs Testsystem.
+# (eingang/) auch: der leitet test-sc.<basis-domain> fest auf den Port von Sacré Coeurs Testsystem (SC_TEST_PORT) und
+# test.<basis-domain> auf den des neuen Prepped (PREPPED_TEST_PORT, Standard 3030 – sobald HAUPT_ZIEL=prepped).
 # =====================================================================
 set -uo pipefail
 
@@ -29,6 +37,8 @@ cd "$PROJEKT" || exit 1
 mkdir -p backups
 STATUS=backups/.testsystem-status
 CODE="$PROJEKT/.testsystem-code"
+# Commit des Test-Zweigs, der sich nicht bauen/starten ließ – wird nicht alle 2 Minuten neu versucht
+NACHZIEHEN_FEHLER=backups/.testsystem-nachziehen-fehlgeschlagen
 # Namen und Ports dieser Installation: TEST_PROJEKT, TEST_NETZ, TEST_PORT, TEST_DOMAIN, BILD, BAU_SPERRE
 . scripts/installation.sh
 
@@ -59,8 +69,34 @@ tc() {
     COOKIE_DOMAIN="" COOKIE_PRAEFIX="" INTERN_GEHEIMNIS="" SC_INTERN_URL="" SC_DOMAIN="" \
     docker compose -p "$TEST_PROJEKT" "$@"
 }
+# Zustand fürs Admin-Panel. Folgt das Testsystem einem Zweig, stehen ZWEIG und COMMIT dabei (nachziehen braucht sie),
+# NACHZIEHEN sagt, was beim letzten Nachziehen passiert ist, DATEN, wann die Daten kopiert wurden.
+sw() { grep -E "^$1=" "$STATUS" 2>/dev/null | head -1 | cut -d= -f2-; }
+T_ZWEIG="$(sw ZWEIG)"; T_COMMIT="$(sw COMMIT)"; T_NACHZIEHEN="$(sw NACHZIEHEN)"; T_DATEN="$(sw DATEN)"
+einzeilig() { printf '%s' "$1" | tr -d '\n\r' | cut -c1-300; }
 merken() { # zustand text [version]
-  printf 'ZUSTAND=%s\nZEIT=%s\nTEXT=%s\nVERSION=%s\nPORT=%s\n' "$1" "$(date -Is)" "$(printf '%s' "$2" | tr -d '\n\r' | cut -c1-300)" "${3:-}" "$TEST_PORT" >"$STATUS"
+  printf 'ZUSTAND=%s\nZEIT=%s\nTEXT=%s\nVERSION=%s\nPORT=%s\nZWEIG=%s\nCOMMIT=%s\nNACHZIEHEN=%s\nDATEN=%s\n' \
+    "$1" "$(date -Is)" "$(einzeilig "$2")" "${3:-}" "$TEST_PORT" "$T_ZWEIG" "$T_COMMIT" "$(einzeilig "$T_NACHZIEHEN")" "$T_DATEN" >"$STATUS.neu" &&
+    mv "$STATUS.neu" "$STATUS"
+}
+# Zweig, dem das Testsystem mit start-zweig folgt, wenn keiner angegeben ist
+standard_zweig() {
+  local z; z="$(wert TEST_ZWEIG)"
+  if [[ -z $z ]]; then
+    [[ "$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" == sacre-coeur ]] && z='test-sc' || z='test'
+  fi
+  printf '%s' "$z"
+}
+# Zweig-Namen streng prüfen: nur Buchstaben, Ziffern, . _ / - (und nichts, was git als Option oder Bereich liest)
+zweig_ok() { [[ $1 =~ ^[A-Za-z0-9._/-]+$ && $1 != -* && $1 != *..* && $1 != */ && ${#1} -le 100 ]]; }
+# Zweig von GitHub holen (ausdrücklich nach origin/<zweig>, auch wenn der Server nur einen Zweig verfolgt)
+zweig_holen() { git fetch --quiet origin "+refs/heads/$1:refs/remotes/origin/$1"; }
+# Code eines Commits in den Arbeitsordner des Testsystems legen
+code_holen() { # commit
+  git -C "$CODE" checkout --quiet --detach --force "$1" >/dev/null 2>&1 && return 0
+  git worktree remove --force "$CODE" >/dev/null 2>&1 || rm -rf "$CODE"
+  git worktree prune
+  git worktree add --detach "$CODE" "$1" >/dev/null 2>&1
 }
 
 # Caddy (falls benutzt): test.DOMAIN auf die Weiche des Testsystems zeigen lassen
@@ -109,27 +145,38 @@ commit;
 SQL
 }
 
-start() { # "" oder neu
+start() { # "" | neu | zweig ZWEIG
   [[ -n $DOMAIN ]] || { merken fehler "In der .env fehlt DOMAIN."; return 1; }
   [[ -z $FREMD ]] || { merken fehler "Ein Testsystem „$TEST_PROJEKT“ gehört schon zu $FREMD – dort zuerst löschen."; return 1; }
+  # frischer Start: folgt erst wieder einem Zweig, wenn er fertig ist
+  T_ZWEIG=""; T_COMMIT=""; T_NACHZIEHEN=""; T_DATEN=""
   merken startet "Wird vorbereitet …"
-  local version tag=latest
+  local version tag=latest zweig="" folgt=""
   version="$(cut -d' ' -f1 backups/.update-version 2>/dev/null)"
   if [[ ${1:-} == neu ]]; then
-    merken startet "Baue die neue Version von GitHub …"
     # derselbe Zweig wie am Server ausgecheckt (Sacré Coeur: sacre-coeur, sonst main)
-    local zweig; zweig="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"; [[ -z $zweig || $zweig == HEAD ]] && zweig=main
-    git fetch --quiet origin "$zweig" || { merken fehler "GitHub nicht erreichbar."; return 1; }
-    git worktree remove --force "$CODE" >/dev/null 2>&1 || rm -rf "$CODE"
-    git worktree prune
-    git worktree add --detach "$CODE" "origin/$zweig" >/dev/null 2>&1 || { merken fehler "Neue Version ließ sich nicht holen."; return 1; }
+    zweig="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"; [[ -z $zweig || $zweig == HEAD ]] && zweig=main
+  elif [[ ${1:-} == zweig ]]; then
+    zweig="${2:-}"; [[ -n $zweig ]] || zweig="$(standard_zweig)"
+    zweig_ok "$zweig" || { merken fehler "Ungültiger Zweig-Name."; return 1; }
+    folgt=$zweig
+  fi
+  if [[ -n $zweig ]]; then
+    if [[ -n $folgt ]]; then merken startet "Baue den Zweig $folgt von GitHub (dauert ca. 10–15 Minuten) …"
+    else merken startet "Baue die neue Version von GitHub …"; fi
+    zweig_holen "$zweig" || { merken fehler "Zweig „$zweig“ ließ sich nicht von GitHub holen (gibt es ihn dort?)."; return 1; }
+    code_holen "origin/$zweig" || { merken fehler "Neue Version ließ sich nicht holen."; return 1; }
     # nie gleichzeitig mit einem Update (auch nicht dem einer anderen Installation): gemeinsame Sperre wie deploy.sh
     if ! flock -w 3600 "$BAU_SPERRE" docker build -q -t "$BILD:test" "$CODE" >backups/.testsystem-build.log 2>&1; then
       merken fehler "Die neue Version lässt sich nicht bauen: $(tail -n 3 backups/.testsystem-build.log | tr '\n' ' ')"
       return 1
     fi
-    tag=test
-    version="$(git -C "$CODE" rev-parse --short HEAD) (neu)"
+    tag='test'
+    if [[ -n $folgt ]]; then
+      version="$(git -C "$CODE" rev-parse --short HEAD) (Zweig $folgt)"
+    else
+      version="$(git -C "$CODE" rev-parse --short HEAD) (neu)"
+    fi
   fi
   export APP_TAG=$tag
   # frisch: altes Testsystem weg
@@ -168,12 +215,67 @@ start() { # "" oder neu
     return 1
   fi
   caddy_test an
-  merken laeuft "Läuft seit $(TZ=Europe/Vienna date '+%d.%m. %H:%M'), Daten vom selben Zeitpunkt." "$version"
+  T_DATEN="$(TZ=Europe/Vienna date '+%d.%m. %H:%M')"
+  if [[ -n $folgt ]]; then
+    T_ZWEIG=$folgt
+    T_COMMIT="$(git -C "$CODE" rev-parse HEAD)"
+    rm -f "$NACHZIEHEN_FEHLER"
+  fi
+  merken laeuft "Läuft seit $T_DATEN, Daten vom selben Zeitpunkt." "$version"
   echo "Testsystem läuft auf 127.0.0.1:$TEST_PORT (https://$TEST_DOMAIN)"
+}
+
+# Neuen Commit des Test-Zweigs ins laufende Testsystem bringen – die Daten bleiben. Still, wenn es nichts zu tun gibt.
+nachziehen() {
+  [[ -z $FREMD && -n $T_ZWEIG && "$(sw ZUSTAND)" == laeuft ]] || return 0
+  zweig_ok "$T_ZWEIG" || return 0
+  tc ps --status running -q app 2>/dev/null | grep -q . || return 0
+  zweig_holen "$T_ZWEIG" 2>/dev/null || return 0
+  local neu kurz version
+  neu="$(git rev-parse --verify --quiet "origin/$T_ZWEIG^{commit}")" || return 0
+  [[ $neu != "$T_COMMIT" ]] || return 0
+  # diesen Stand schon probiert und fehlgeschlagen: erst der nächste Push auf den Zweig wieder
+  [[ "$(cat "$NACHZIEHEN_FEHLER" 2>/dev/null)" != "$neu" ]] || return 0
+  kurz=${neu:0:7}
+  # gemeinsame Sperre wie deploy.sh – ist sie belegt (Update, andere Installation), beim nächsten Mal
+  exec 7>>"$BAU_SPERRE"
+  flock -n 7 || { exec 7>&-; return 0; }
+  echo "$(date -Is) Testsystem: Zweig $T_ZWEIG ${T_COMMIT:0:7} → $kurz"
+  T_NACHZIEHEN="Baue $kurz vom Zweig $T_ZWEIG (dauert ca. 10–15 Minuten) …"
+  merken laeuft "$(sw TEXT)" "$(sw VERSION)"
+  scheitern() { # text
+    exec 7>&-
+    echo "$neu" >"$NACHZIEHEN_FEHLER"
+    T_NACHZIEHEN="$kurz vom Zweig $T_ZWEIG: $1 – es läuft weiter ${T_COMMIT:0:7}."
+    merken laeuft "$(sw TEXT)" "$(sw VERSION)"
+    echo "$(date -Is) Testsystem: $T_NACHZIEHEN"
+    return 1
+  }
+  code_holen "$neu" || { scheitern "ließ sich nicht holen"; return 1; }
+  if ! docker build -q -t "$BILD:test" "$CODE" >backups/.testsystem-build.log 2>&1; then
+    scheitern "lässt sich nicht bauen ($(tail -n 3 backups/.testsystem-build.log | tr '\n' ' ' | cut -c1-200))"; return 1
+  fi
+  exec 7>&-
+  export APP_TAG=test
+  if ! tc run --rm --no-deps app npm run -s db:migrate >backups/.testsystem-fehler.txt 2>&1; then
+    scheitern "Migration fehlgeschlagen ($(tail -c 200 backups/.testsystem-fehler.txt | tr '\n' ' '))"; return 1
+  fi
+  if ! tc up -d --wait app weiche >/dev/null 2>&1; then
+    scheitern "App startet nicht ($(tc logs --tail 5 app 2>&1 | tr '\n' ' ' | cut -c1-200))"; return 1
+  fi
+  docker image prune -f >/dev/null 2>&1 || true
+  rm -f "$NACHZIEHEN_FEHLER"
+  T_COMMIT=$neu
+  version="$kurz (Zweig $T_ZWEIG)"
+  T_NACHZIEHEN="Zuletzt nachgezogen $(TZ=Europe/Vienna date '+%d.%m. %H:%M'): $(git log -1 --format=%s "$neu" | cut -c1-120)"
+  merken laeuft "Läuft mit Daten vom ${T_DATEN:-Start}." "$version"
+  echo "$(date -Is) Testsystem: läuft jetzt mit $kurz."
 }
 
 stopp() {
   [[ -z $FREMD ]] || { echo "Das Testsystem „$TEST_PROJEKT“ gehört zu $FREMD – nichts gelöscht."; return 1; }
+  T_ZWEIG=""; T_COMMIT=""; T_NACHZIEHEN=""; T_DATEN=""
+  rm -f "$NACHZIEHEN_FEHLER"
   caddy_test aus
   tc down -v --remove-orphans >/dev/null 2>&1
   docker image rm "$BILD:test" >/dev/null 2>&1 || true
@@ -190,14 +292,20 @@ status() {
   zeit="$(grep -E '^ZEIT=' "$STATUS" 2>/dev/null | cut -d= -f2-)"
   v="$(grep -E '^VERSION=' "$STATUS" 2>/dev/null | cut -d= -f2-)"
   [[ -z $FREMD ]] && tc ps --status running -q app 2>/dev/null | grep -q . && laeuft=true
-  printf '{"zustand":"%s","text":"%s","zeit":"%s","version":"%s","port":%s,"laeuft":%s,"adresse":"https://%s"}\n' \
-    "${z:-aus}" "$(printf '%s' "$t" | sed 's/\\/\\\\/g; s/"/\\"/g')" "$zeit" "$v" "$TEST_PORT" "$laeuft" "$TEST_DOMAIN"
+  local nz_art=ok
+  [[ $T_NACHZIEHEN == Baue* ]] && nz_art=baut
+  [[ -s $NACHZIEHEN_FEHLER ]] && nz_art=fehler
+  j() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\n\r\t'; }
+  printf '{"zustand":"%s","text":"%s","zeit":"%s","version":"%s","port":%s,"laeuft":%s,"adresse":"https://%s","zweig":"%s","commit":"%s","nachziehen":"%s","nachziehenArt":"%s","standardZweig":"%s"}\n' \
+    "${z:-aus}" "$(j "$t")" "$zeit" "$(j "$v")" "$TEST_PORT" "$laeuft" "$TEST_DOMAIN" "$(j "$T_ZWEIG")" "${T_COMMIT:0:7}" "$(j "$T_NACHZIEHEN")" "$nz_art" "$(j "$(standard_zweig)")"
 }
 
 case "${1:-}" in
   start) start ;;
   start-neu) start neu ;;
+  start-zweig) start zweig "${2:-}" ;;
+  nachziehen) nachziehen ;;
   stopp) stopp ;;
   status) status ;;
-  *) echo "Benutzung: bash scripts/testsystem.sh start|start-neu|stopp|status"; exit 1 ;;
+  *) echo "Benutzung: bash scripts/testsystem.sh start|start-neu|start-zweig [ZWEIG]|nachziehen|stopp|status"; exit 1 ;;
 esac

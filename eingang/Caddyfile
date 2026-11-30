@@ -1,5 +1,5 @@
 # Gemeinsamer Eingang für alle Prepped-Installationen auf diesem Server (siehe docker-compose.yml daneben).
-# {$…} kommt aus ~/eingang/.env; HAUPT_PORT setzt docker-compose.yml aus HAUPT_ZIEL.
+# {$…} kommt aus ~/eingang/.env; HAUPT_PORT und NEU_TEST_PORT setzt docker-compose.yml aus HAUPT_ZIEL.
 {
 	# Vor jedem neuen Zertifikat fragen: gehört die Adresse zu uns? (app/api/intern/tls-erlaubt im neuen Prepped)
 	on_demand_tls {
@@ -56,7 +56,14 @@ test-sc.{$BASIS_DOMAIN} {
 	import seite {$HAUPT_PORT}
 }
 
-# Alles andere (test.<basis>, später die Subdomains der Schulen): das neue Prepped.
+# test.<basis>: nach dem Umschalten (HAUPT_ZIEL=prepped) das Testsystem des neuen Prepped (PREPPED_TEST_PORT,
+# Standard 3030 = APP_PORT + 10, scripts/testsystem.sh) – davor noch das neue Prepped selbst (DOMAIN=test.<basis>).
+# Läuft das Testsystem nicht, kommt die kurze Meldung aus „seite“. test.* ist nie in Suchmaschinen (lib/suchmaschinen.ts).
+test.{$BASIS_DOMAIN} {
+	import seite {$NEU_TEST_PORT}
+}
+
+# Alles andere (später die Subdomains der Schulen): das neue Prepped.
 # Welche Namen ein Zertifikat bekommen, entscheidet dessen ask-Endpunkt – unbekannte Namen bekommen keines.
 https:// {
 	import seite {$PREPPED_PORT}

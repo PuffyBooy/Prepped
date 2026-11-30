@@ -1,7 +1,9 @@
 # Baut die Klick-Demo (demo/) und stellt sie auf GitHub Pages.
 #
 # - Bei jedem Push auf main: Demo bauen und veröffentlichen
-# - Bei Pull Requests: nur bauen (prüft, dass nichts kaputt ist), nicht veröffentlichen
+# - Bei Pull Requests: nur bauen (prüft, dass nichts kaputt ist), nicht veröffentlichen – und nur, wenn sich
+#   etwas an der Demo geändert hat (demo/, scripts/demo-bauen.mjs, inhalte/, diese Datei und was
+#   demo-bauen.mjs aus der App mitnimmt: app/globals.css, public/prepped-inhalt.css, public/fonts, public/katex)
 # - Von Hand: GitHub → Actions → "Demo-Seite" → "Run workflow"
 #
 # Einmalig nötig: GitHub → Settings → Pages → "Source: GitHub Actions" (siehe README, Abschnitt Demo).
@@ -11,6 +13,15 @@ on:
   push:
     branches: [main]
   pull_request:
+    paths:
+      - "demo/**"
+      - "scripts/demo-bauen.mjs"
+      - "inhalte/**"
+      - ".github/workflows/demo.yml"
+      - "app/globals.css"
+      - "public/prepped-inhalt.css"
+      - "public/fonts/**"
+      - "public/katex/**"
   workflow_dispatch:
 
 permissions:

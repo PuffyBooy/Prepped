@@ -9,6 +9,8 @@
 #   tests/e2e/lauf.sh --ohne-build …  ohne vorher „npm run build“
 #   tests/e2e/lauf.sh --frisch …      Testdatenbank und uploads/ auf die Grunddaten zurücksetzen
 #                                     (LÖSCHT alles in der Testdatenbank und im Ordner uploads/ – so läuft es in der CI)
+#   tests/e2e/lauf.sh --teil 2/4 …    nur Teil 2 von 4 der (gewählten oder aller) Tests – die CI lässt die Teile
+#                                     nebeneinander laufen; verteilt nach Laufzeit (tests/e2e/dauer.json)
 #
 # Datenbank: TEST_DATABASE_URL (Standard postgres://sl:sl@localhost:5432/sl). Nie gegen eine echte Datenbank laufen lassen.
 set -uo pipefail
@@ -18,16 +20,28 @@ cd "$REPO"
 
 BAUEN=1
 FRISCH=0
+TEIL=
 NUMMERN=()
-for a in "$@"; do
-  case "$a" in
+while [ $# -gt 0 ]; do
+  case "$1" in
     --ohne-build) BAUEN=0 ;;
     --frisch) FRISCH=1 ;;
-    *) NUMMERN+=("$a") ;;
+    --teil) TEIL=${2:-}; shift ;;
+    --teil=*) TEIL=${1#--teil=} ;;
+    *) NUMMERN+=("$1") ;;
   esac
+  shift
 done
 # ohne Nummern: alle Tests p<n>.js im Ordner, der Reihe nach
 [ ${#NUMMERN[@]} -eq 0 ] && NUMMERN=($(ls "$HIER" | sed -nE 's/^p([0-9]+)\.js$/\1/p' | sort -n))
+# --teil K/N: davon nur Teil K (aufsteigend; die Verteilung macht tests/e2e/auswahl.mjs)
+if [ -n "$TEIL" ]; then
+  [[ $TEIL =~ ^[0-9]+/[0-9]+$ ]] || { echo "--teil erwartet K/N, z. B. --teil 2/4"; exit 2; }
+  TEIL_NUMMERN=$(node "$HIER/auswahl.mjs" --teil "$TEIL" "${NUMMERN[@]}") || exit 2
+  NUMMERN=($TEIL_NUMMERN)
+  echo "Teil $TEIL: ${NUMMERN[*]:-(keine Tests)}"
+  [ ${#NUMMERN[@]} -eq 0 ] && exit 0
+fi
 
 export TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgres://sl:sl@localhost:5432/sl}
 export DATABASE_URL=$TEST_DATABASE_URL

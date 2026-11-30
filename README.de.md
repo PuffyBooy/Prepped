@@ -200,8 +200,9 @@ TEST_DATABASE_URL=postgres://sl:sl@localhost:5432/sl_test tests/e2e/lauf.sh --fr
 eigenen Testdatenbank verwenden. Lokal werden zusätzlich PostgreSQL, `ffmpeg` und Ghostscript gebraucht.
 
 Auf GitHub läuft der Workflow [Tests](.github/workflows/tests.yml) bei jedem Pull Request und jedem Push auf `main`:
-Typprüfung, Lint ohne Warnungen und `npm audit` (ab „hoch“), danach alle Browser-Tests gegen die gebaute App mit
-PostgreSQL 17. Bei Fehlern hängen die Logs als *test-logs* am Lauf. Dependabot hält Pakete aktuell.
+Typprüfung, Lint ohne Warnungen und `npm audit` (ab „hoch“), daneben die Browser-Tests gegen die gebaute App mit
+PostgreSQL 17 – in bis zu 4 Teilen gleichzeitig, bei Pull Requests nur die von der Änderung betroffenen (Label
+`alle-tests` erzwingt alle). Bei Fehlern hängen die Logs als *test-logs-teil-N* am Lauf. Dependabot hält Pakete aktuell.
 Details: [docs/entwicklung.md](docs/entwicklung.md#browser-tests).
 
 ## Neue Inhalte

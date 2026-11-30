@@ -44,6 +44,9 @@ export type ServerStatus = {
   commitZeit: string;
   commitText: string;
   updateFehler: string;
+  /** Neuer Stand wartet auf die Tests auf GitHub (art „wartet“) oder sie sind rot (art „rot“) – fehlt bei älteren Server-Ständen */
+  updateWartet?: string;
+  updateWartetArt?: string;
   backupAnzahl: number;
   backupLetztes: string;
   backupDbGroesse: number;
@@ -80,7 +83,23 @@ export type ServerStatus = {
   vorher?: string;
   vorherBild?: boolean;
   /** Testsystem (scripts/testsystem.sh) */
-  testsystem?: { zustand: string; text: string; zeit: string; version: string; port: number; laeuft: boolean; adresse: string } | null;
+  testsystem?: {
+    zustand: string;
+    text: string;
+    zeit: string;
+    version: string;
+    port: number;
+    laeuft: boolean;
+    adresse: string;
+    /** Zweig, dem das Testsystem folgt (start-zweig), mit Commit und letztem Nachziehen – fehlt bei älteren Server-Ständen */
+    zweig?: string;
+    commit?: string;
+    nachziehen?: string;
+    /** baut = zieht gerade nach, fehler = letzter neuer Commit ließ sich nicht einspielen */
+    nachziehenArt?: "ok" | "baut" | "fehler";
+    /** Zweig, den „Test-Zweig ansehen“ nimmt (TEST_ZWEIG, sonst test bzw. test-sc) */
+    standardZweig?: string;
+  } | null;
   /** verschlüsselte Sicherung mit restic (scripts/backup-ziel.sh) */
   resticZeit?: string;
   resticFehler?: string;

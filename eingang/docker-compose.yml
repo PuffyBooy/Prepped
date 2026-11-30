@@ -6,8 +6,10 @@
 #   sacrecoeur.<BASIS_DOMAIN>   → Sacré Coeur          (127.0.0.1:SC_PORT, Standard 3010)
 #   test-sc.<BASIS_DOMAIN>      → Testsystem Sacré Coeur (127.0.0.1:SC_TEST_PORT, Standard 3011)
 #   <BASIS_DOMAIN>              → HAUPT_ZIEL: sc = Sacré Coeur (bis zum Umschalten), prepped = neues Prepped
+#   test.<BASIS_DOMAIN>         → HAUPT_ZIEL=prepped: Testsystem des neuen Prepped (127.0.0.1:PREPPED_TEST_PORT,
+#                                 Standard 3030); HAUPT_ZIEL=sc: noch das neue Prepped selbst (PREPPED_PORT)
 #   www.<BASIS_DOMAIN>          → Weiterleitung auf <BASIS_DOMAIN>
-#   alles andere (test., später Schulen) → neues Prepped (127.0.0.1:PREPPED_PORT, Standard 3020)
+#   alles andere (später Schulen) → neues Prepped (127.0.0.1:PREPPED_PORT, Standard 3020)
 #
 # Zertifikate holt Caddy erst beim ersten Aufruf einer Adresse („on demand“) – und nur, wenn das neue Prepped
 # sie erlaubt (GET 127.0.0.1:PREPPED_PORT/api/intern/tls-erlaubt?domain=…). So kostet ein noch fehlender
@@ -15,6 +17,7 @@
 #
 # Werte in ~/eingang/.env:
 #   BASIS_DOMAIN=prepped.at   HAUPT_ZIEL=sc   SC_PORT=3010   SC_TEST_PORT=3011   PREPPED_PORT=3020
+#   PREPPED_TEST_PORT=3030 (nur nötig, wenn das Testsystem des neuen Prepped einen anderen Port hat)
 #
 # Netz „host“: Caddy lauscht direkt auf 80/443 des Servers und erreicht die Weichen der Installationen auf
 # 127.0.0.1 (die sind von außen nicht erreichbar, siehe docker-compose.yml im Projekt).
@@ -34,13 +37,15 @@ services:
       SC_PORT: ${SC_PORT:-3010}
       SC_TEST_PORT: ${SC_TEST_PORT:-3011}
       PREPPED_PORT: ${PREPPED_PORT:-3020}
-    # HAUPT_ZIEL (sc|prepped) → Port für die Basis-Domain, dann Caddy starten
+      PREPPED_TEST_PORT: ${PREPPED_TEST_PORT:-3030}
+    # HAUPT_ZIEL (sc|prepped) → Ports für die Basis-Domain und test.<basis>, dann Caddy starten
+    # (Achtung: scripts/zweite-installation.sh prüft die Konfiguration mit derselben Zeile – dort mit ändern)
     command:
       - sh
       - -c
       - >-
-        case "$$HAUPT_ZIEL" in prepped) HAUPT_PORT=$$PREPPED_PORT ;; *) HAUPT_PORT=$$SC_PORT ;; esac;
-        export HAUPT_PORT;
+        case "$$HAUPT_ZIEL" in prepped) HAUPT_PORT=$$PREPPED_PORT NEU_TEST_PORT=$$PREPPED_TEST_PORT ;; *) HAUPT_PORT=$$SC_PORT NEU_TEST_PORT=$$PREPPED_PORT ;; esac;
+        export HAUPT_PORT NEU_TEST_PORT;
         exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     volumes:
       # ",z" ist für Oracle Linux/RHEL mit SELinux nötig; auf Ubuntu ohne Wirkung

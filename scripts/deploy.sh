@@ -15,6 +15,8 @@
 #
 # Was passiert ist, steht in backups/.update-status (Admin → Einstellungen → Updates).
 # Mit SKIP_PULL=1 wird nichts aus Git geholt (praktisch zum lokalen Testen).
+# Mit DEPLOY_COMMIT=<commit> genau dieser (schon geholte) Stand statt des neuesten – so spielt auto-update.sh nur ein,
+# wofür die Tests auf GitHub grün waren, auch wenn inzwischen schon ein neuerer Push da ist.
 # =====================================================================
 set -euo pipefail
 
@@ -79,7 +81,10 @@ else
     flock -w 2400 7 || fehler "Die andere Installation baut seit über 40 Minuten – Update abgebrochen, die bisherige Version läuft weiter."
   fi
   # Mit SKIP_PULL=1 wird nichts aus Git geholt (praktisch zum lokalen Testen).
-  if [[ -z "${SKIP_PULL:-}" ]]; then
+  if [[ -n "${DEPLOY_COMMIT:-}" ]]; then
+    schritt "1/5 Stand ${DEPLOY_COMMIT:0:7} einspielen"
+    git merge --ff-only --quiet "$DEPLOY_COMMIT"
+  elif [[ -z "${SKIP_PULL:-}" ]]; then
     schritt "1/5 Neuesten Stand aus Git holen"
     git pull --ff-only
   else

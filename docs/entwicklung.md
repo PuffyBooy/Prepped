@@ -150,8 +150,32 @@ Unter `tests/e2e/` liegen rund 50 Browser-Tests (Playwright), dazu drei Test-Ser
 antworten: `mock.js` (KI), `eleven.js` (ElevenLabs) und `smtp.js` (Mail). Es geht nichts an echte Dienste und
 es braucht keine Schlüssel.
 
-**Auf GitHub** laufen sie bei jedem Pull Request und jedem Push auf `main` von selbst (*Actions → Tests*), zusammen mit
-Typprüfung und Lint. Schlägt etwas fehl, hängen die Logs als *test-logs* am Lauf.
+**Auf GitHub** laufen sie bei jedem Pull Request und jedem Push auf `main`, `sacre-coeur` und `test` von selbst
+(*Actions → Tests*), zusammen mit Typprüfung und Lint. Schlägt etwas fehl, hängen die Logs als *test-logs-teil-N* am Lauf.
+
+So wählt die CI aus (`tests/e2e/auswahl.mjs`, die Begründung steht in der Zusammenfassung des Laufs unter *Auswahl*):
+
+- **Push und „Run workflow“:** immer alle Tests.
+- **Pull Request:** nur die betroffenen Tests. Nur Doku und Dateien, die die App nicht benutzt (`*.md`, `docs/`, `demo/`,
+  Server-Skripte …) → gar keine Browser-Tests. Ein geänderter Test `tests/e2e/pNN.js` → dieser Test. Geänderter Code →
+  über die Imports bis zu den Seiten unter `app/` und deren Adressen (z. B. `/admin/kurse`) → alle Tests, die diese
+  Adresse aufrufen.
+- **Sicherheitsnetz – dann laufen alle:** Pakete, Migrationen, Next-/TS-Einstellungen, `proxy.ts`, `instrumentation`,
+  Test-Server und Grunddaten, `inhalte/`, `public/`, alles, was das Root-Layout `app/layout.tsx` (auch über Umwege)
+  importiert, die Startseite, Dateien, die über 40 % der Tests treffen würden, und Code, der keiner Seite zuzuordnen ist.
+- **Alle erzwingen:** Label `alle-tests` an den Pull Request hängen (startet einen neuen Lauf).
+- Die Tests laufen in bis zu **4 Teilen** nebeneinander (*Browser-Tests (Teil 1/4)* …), jeder mit eigener Datenbank.
+  Verteilt wird nach Laufzeit (`tests/e2e/dauer.json`, Sekunden pro Test; ein neuer Test zählt mit 30 s – nach ein
+  paar Läufen dort eintragen). Zusammengefasst berichtet der Job **Tests fertig**: grün, wenn alles grün ist oder keine
+  Browser-Tests nötig waren. Diesen Namen verlangt der Branch-Schutz.
+- Jeder Teil fängt mit frischen Grunddaten an. Ein Test darf sich also **nicht auf Daten aus einem früheren Test**
+  verlassen – nur auf die Grunddaten in `tests/e2e/basis/`.
+
+Ausprobieren, was die Auswahl für einen Zweig wählen würde:
+
+```bash
+node tests/e2e/auswahl.mjs --basis origin/main --kopf HEAD
+```
 
 **Lokal** (braucht PostgreSQL, `ffmpeg`, Ghostscript und Playwright mit Chromium):
 
@@ -166,6 +190,8 @@ TEST_DATABASE_URL=postgres://sl:sl@localhost:5432/sl_test tests/e2e/lauf.sh --fr
 - `--frisch` setzt die Testdatenbank und den Ordner `uploads/` auf die Grunddaten zurück (`tests/e2e/basis/`).
   **Löscht dabei alles darin** – nur mit einer eigenen Testdatenbank verwenden, nie mit echten Daten.
 - Einzelne Tests: Nummern anhängen, z. B. `tests/e2e/lauf.sh --ohne-build 11 50`.
+- Nur ein Teil wie in der CI: `--teil K/N`, z. B. `tests/e2e/lauf.sh --frisch --teil 2/4` (Teil 2 von 4 aller Tests)
+  oder mit Nummern `tests/e2e/lauf.sh --teil 1/2 11 17 50`.
 - Brauchen neue Tests andere Grunddaten: Testdatenbank anpassen, dann `tests/e2e/basis-sichern.sh` (schreibt
   `tests/e2e/basis/daten.sql` und die zugehörigen Dateien).
 - Die Geheimnisse in den Grunddaten sind Testwerte, verschlüsselt mit dem Test-Schlüssel aus `lauf.sh`.
