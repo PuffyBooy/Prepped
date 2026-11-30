@@ -50,11 +50,13 @@ FREMD="$(projekt_ordner "$TEST_PROJEKT")"
 [[ -n $FREMD && $FREMD != "$PROJEKT" ]] || FREMD=""
 
 # docker compose für das Testsystem: eigener Projektname, eigener Port, keine Schlüssel, kein öffentlicher Caddy.
+# Auch kein gemeinsamer Login (Etappe 0c): eigenes Cookie nur für die Test-Adresse, keine Konto-Abfrage.
 # Ohne eigenen Worker: APP_ROLLE leer = die App arbeitet Jobs und Zeitplan selbst ab (spart Speicher).
 tc() {
   # APP_BILD (scripts/installation.sh): dasselbe Image wie die echte Seite, obwohl das Projekt anders heißt
   APP_ROLLE="" APP_PORT=$TEST_PORT DOMAIN="$TEST_DOMAIN" COMPOSE_PROFILES="" APP_TAG="${APP_TAG:-latest}" \
     ANTHROPIC_API_KEY="" SMTP_HOST="" SMTP_USER="" SMTP_PASS="" MAIL_ABSENDER="" MAIL_ADMIN="" MAIL_ANTWORT_AN="" \
+    COOKIE_DOMAIN="" COOKIE_PRAEFIX="" INTERN_GEHEIMNIS="" SC_INTERN_URL="" SC_DOMAIN="" \
     docker compose -p "$TEST_PROJEKT" "$@"
 }
 merken() { # zustand text [version]

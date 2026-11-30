@@ -77,6 +77,10 @@ services:
       # Basis-Domain (z. B. prepped.at) für den gemeinsamen Eingang: welche Adressen ein Zertifikat bekommen
       # (app/api/intern/tls-erlaubt). Leer: aus DOMAIN abgeleitet.
       BASIS_DOMAIN: ${BASIS_DOMAIN:-}
+      # Gemeinsamer Login mit dem neuen Prepped (Etappe 0c, lib/login-cookie.ts, app/api/intern/konto-da). Leer = aus.
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      COOKIE_PRAEFIX: ${COOKIE_PRAEFIX:-}
+      INTERN_GEHEIMNIS: ${INTERN_GEHEIMNIS:-}
       UPLOAD_ORDNER: /app/uploads
       # E-Mail (optional, siehe docs/email.md)
       SMTP_HOST: ${SMTP_HOST:-}
