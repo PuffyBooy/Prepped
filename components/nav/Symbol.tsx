@@ -1,5 +1,5 @@
 /**
- * Einheitliche Strich-Symbole für die Navigation (Leiste unten, Blatt „Mehr“, kleines Menü „Mehr“).
+ * Einheitliche Strich-Symbole für die Navigation (Leiste unten, Blätter am Handy, Aufklapp-Menüs).
  * Gleiche Strichstärke wie Suche, Glocke und Konto oben – statt bunter Emojis, die auf jedem Gerät anders aussehen.
  */
 export type SymbolName =
@@ -26,6 +26,7 @@ export type SymbolName =
   | "personen"
   | "einstellungen"
   | "konto"
+  | "plus"
   | "schliessen";
 
 const PFADE: Record<SymbolName, React.ReactNode> = {
@@ -158,6 +159,7 @@ const PFADE: Record<SymbolName, React.ReactNode> = {
       <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
     </>
   ),
+  plus: <path d="M12 5v14M5 12h14" />,
   schliessen: <path d="M6 6l12 12M18 6L6 18" />,
 };
 

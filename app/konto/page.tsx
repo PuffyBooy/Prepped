@@ -49,7 +49,7 @@ export default async function KontoSeite() {
         </p>
       </header>
 
-      <section className="panel">
+      <section className="panel sprung-ziel" id="einstellungen">
         <h2>Darstellung</h2>
         <p className="leise klein">Automatisch richtet sich nach deinem Gerät (hell am Tag, dunkel wenn dein Handy auf dunkel steht).</p>
         <FarbmodusWahl mitText />

@@ -56,7 +56,7 @@ const warte = async (f, ms = 60000) => { const ende = Date.now() + ms; while (Da
   await sa.goto(B + '/');
   pruef(await sa.locator('.heute').count() === 1 && await sa.locator('#start-frage').count() === 1, 'Start = „Heute“ mit Frage an den Tutor');
   pruef((await text(sa, 'section[aria-label="Als Nächstes"]')).includes('Schularbeit'), '„Als Nächstes“ zeigt die Schularbeit');
-  pruef((await text(sa, '.kopf-nav')).replace(/\d/g, '').replace(/\s+/g, ' ').includes('Start Tutor Fächer Abgaben Prüfungen'), 'Leiste: ' + (await text(sa, '.kopf-nav')));
+  pruef((await text(sa, '.kopf-nav')).replace(/\d/g, '').replace(/\s+/g, ' ').includes('Heute Lernen + Hochladen Gruppen Tutor'), 'Leiste: ' + (await text(sa, '.kopf-nav')));
   await sa.goto(B + '/faecher');
   pruef((await text(sa)).includes('Mathematik') && (await text(sa)).includes('im Unterricht'), 'Fächer-Seite mit „im Unterricht“');
   await sa.goto(B + '/mathematik');
@@ -75,7 +75,7 @@ const warte = async (f, ms = 60000) => { const ende = Date.now() + ms; while (Da
 
   console.log('4 Lehrkraft: Leiste, Stoff zuweisen, Postfach');
   const l = await login(b, 'lehrerin', 'lehrerin1234');
-  pruef((await text(l, '.kopf-nav')).replace(/\d/g, '').replace(/\s+/g, ' ').includes('Tutor Meine Kurse Stoff & Material Postfach'), 'Leiste: ' + (await text(l, '.kopf-nav')));
+  pruef((await text(l, '.kopf-nav')).replace(/\d/g, '').replace(/\s+/g, ' ').includes('Unterricht Stoff Abgaben Postfach Tutor'), 'Leiste: ' + (await text(l, '.kopf-nav')));
   await l.goto(B + '/unterricht/kurs/2#stoff');
   pruef(await l.locator('.dran-liste li').count() >= 2, '„Was ist gerade dran?“ mit dem Stoff des Fachs');
   await l.selectOption('select[aria-label="Prüfung für Integralrechnung"]', SA); await l.waitForTimeout(1500);
@@ -161,7 +161,7 @@ const warte = async (f, ms = 60000) => { const ende = Date.now() + ms; while (Da
     await h.goto(B + u);
     pruef(await h.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `Handy ${u}: nichts ragt raus`);
   }
-  pruef((await text(h, '.unten-leiste')).includes('Fächer'), 'Handy-Leiste: ' + (await text(h, '.unten-leiste')));
+  pruef((await text(h, '.unten-leiste')).includes('Lernen'), 'Handy-Leiste: ' + (await text(h, '.unten-leiste')));
   await h.goto(B + '/'); await h.screenshot({ path: S + 'p17-handy.png' });
   const ha = await login(b, 'admin', 'testtest1234', { viewport: { width: 390, height: 844 } });
   await ha.goto(B + '/admin/hochladen');

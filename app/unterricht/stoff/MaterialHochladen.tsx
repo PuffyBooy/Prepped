@@ -39,7 +39,7 @@ export default function MaterialHochladen({ themaId, accept, typenText, maxDatei
       if (datei.size > max) {
         setStaende((s) =>
           s.map((x, j) =>
-            j === i ? { ...x, fehler: istVideo ? `Das Video ist zu groß (höchstens ${maxVideoMb} MB). Die Grenze stellt der Admin ein (Admin → Einstellungen → Material & Videos).` : `zu groß (höchstens ${maxDateiMb} MB)` } : x,
+            j === i ? { ...x, fehler: istVideo ? `Das Video ist zu groß (höchstens ${maxVideoMb} MB). Die Grenze stellt der Admin ein (Admin → System → Material & Videos).` : `zu groß (höchstens ${maxDateiMb} MB)` } : x,
           ),
         );
         continue;

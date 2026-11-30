@@ -63,7 +63,7 @@ export async function allesVerkleinern() {
   return n;
 }
 
-/** Ist das Verkleinern für diese Art Datei eingeschaltet? (Admin → Einstellungen → Material & Videos) */
+/** Ist das Verkleinern für diese Art Datei eingeschaltet? (Admin → System → Material & Videos) */
 function verkleinernAn(ext: string, e: Awaited<ReturnType<typeof materialEinstellungenLesen>>) {
   if (MATERIAL_TYPEN[ext]?.art === "video") return e.verkleinernVideo !== "aus";
   if (ext === "pdf") return e.verkleinernPdf;

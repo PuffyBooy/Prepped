@@ -593,7 +593,7 @@ export async function transkriptNeuAktion(id: number): Promise<Ergebnis> {
   const { m } = await transkriptMaterial(id);
   if (!m) return { ok: false, text: "Dieses Material gehört nicht dir." };
   if (m.art !== "video" || !m.datei) return { ok: false, text: "Automatisch transkribieren geht nur bei hochgeladenen Videos." };
-  if (!(await transkriptBereit())) return { ok: false, text: "Die Transkription ist ausgeschaltet oder es fehlt der ElevenLabs-Key (Admin → Einstellungen → Material & Videos)." };
+  if (!(await transkriptBereit())) return { ok: false, text: "Die Transkription ist ausgeschaltet oder es fehlt der ElevenLabs-Key (Admin → System → Material & Videos)." };
   if (m.transkriptStatus === "wartet" || m.transkriptStatus === "laeuft") {
     if (m.transkriptAm && Date.now() - m.transkriptAm.getTime() < 3 * 60 * 60_000) return { ok: false, text: "Das Transkript wird schon erstellt." };
   }

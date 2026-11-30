@@ -18,10 +18,11 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   console.log('1 Leiste oben (breit)');
   const a = await login(b, 'admin', 'testtest1234');
   const nav = await a.locator('.kopf-nav').innerText();
-  for (const n of ['Tutor', 'Meine Kurse', 'Stoff & Material', 'Postfach', 'Admin', 'Mehr']) pruef(nav.includes(n), 'Leiste: ' + n);
-  pruef(!nav.includes('Fächer'), 'Admin: keine Fächer oben (Schüler-Sicht steckt in „Mehr“)');
-  await a.locator('.kopf-nav a', { hasText: 'Meine Kurse' }).click(); await a.waitForURL(/\/unterricht$/);
-  pruef(await a.locator('.kopf-nav a[aria-current="page"]', { hasText: 'Meine Kurse' }).count() === 1, 'aktive Seite markiert');
+  for (const n of ['Unterricht', 'Stoff', 'Abgaben', 'Postfach', 'Tutor', 'Admin']) pruef(nav.includes(n), 'Leiste: ' + n);
+  pruef(!nav.includes('Fächer'), 'Admin: keine Fächer oben (Schüler-Sicht steckt in „Stoff“)');
+  await a.locator('.kopf-nav [data-menue="unterricht"] > button').click();
+  await a.locator('.kopf-nav [data-menue="unterricht"] a', { hasText: 'Meine Kurse' }).click(); await a.waitForURL(/\/unterricht#kurse$/);
+  pruef(await a.locator('.kopf-nav [data-menue="unterricht"] > button.hier').count() === 1, 'aktive Seite markiert (Menü „Unterricht“)');
   pruef(await a.locator('.unten-leiste').isHidden(), 'keine Handy-Leiste am Desktop');
   await a.screenshot({ path: S + 'p9-leiste.png' });
 
@@ -45,16 +46,20 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   const h = await login(b, 'schueler.a', 'schueler.apass1', { ...devices['iPhone 13'] });
   pruef(await h.locator('.unten-leiste').isVisible() && await h.locator('.kopf-nav').isHidden(), 'Leiste unten statt oben');
   const unten = await h.locator('.unten-leiste').innerText();
-  for (const n of ['Start', 'Tutor', 'Fächer', 'Abgaben', 'Mehr']) pruef(unten.includes(n), 'unten: ' + n);
+  for (const n of ['Heute', 'Lernen', 'Hochladen', 'Gruppen', 'Tutor']) pruef(unten.includes(n), 'unten: ' + n);
   const offen = Number(sql("select count(*) from aufgabenblatt where kurs_id=2 and not archiviert"));
-  pruef(offen === 0 || await h.locator('.unten-leiste .zaehler').count() === 1, 'Zahl offener Abgaben');
-  await h.locator('.unten-leiste button', { hasText: 'Mehr' }).click();
-  pruef((await text(h, '.unten-blatt')).includes('Merkzettel') && (await text(h, '.unten-blatt')).includes('Stoff wünschen') && (await text(h, '.unten-blatt')).includes('Prüfungen'), '„Mehr“: weitere Seiten (auch Prüfungen)');
+  pruef(offen === 0 || await h.locator('.unten-leiste [data-menue="lernen"] .zaehler').count() === 1, 'Zahl offener Abgaben bei „Lernen“');
+  await h.locator('.unten-leiste [data-menue="lernen"]').click();
+  pruef((await text(h, '.unten-blatt')).includes('Merkzettel') && (await text(h, '.unten-blatt')).includes('Prüfungen') && (await text(h, '.unten-blatt')).includes('Abgaben'), '„Lernen“: Fächer, Prüfungen, Abgaben, Merkzettel …');
   await h.screenshot({ path: S + 'p9-handy-mehr.png' });
   await h.locator('.unten-blatt a', { hasText: 'Merkzettel' }).click(); await h.waitForURL(/\/merkzettel$/);
   pruef(await h.locator('.unten-blatt').count() === 0, 'Blatt schließt beim Seitenwechsel');
-  await h.locator('.unten-leiste a', { hasText: 'Fächer' }).click(); await h.waitForURL(/\/faecher$/);
-  pruef(await h.locator('.unten-leiste a[aria-current="page"]', { hasText: 'Fächer' }).count() === 1, 'unten: aktive Seite markiert');
+  pruef(await h.locator('.unten-leiste [data-menue="lernen"].hier').count() === 1, 'unten: „Lernen“ markiert');
+  await h.locator('.unten-leiste [data-menue="gruppen"]').click();
+  pruef((await text(h, '.unten-blatt')).includes('Stoff wünschen'), '„Gruppen“: Stoff wünschen');
+  await h.locator('.unten-blatt button[aria-label="Schließen"]').click();
+  await h.locator('.unten-leiste a', { hasText: 'Tutor' }).click(); await h.waitForURL(/\/tutor/);
+  pruef(await h.locator('.unten-leiste a[aria-current="page"]', { hasText: 'Tutor' }).count() === 1, 'unten: aktive Seite markiert');
   await h.screenshot({ path: S + 'p9-handy.png' });
 
   console.log('4 Wünsche und Fragen pro Kurs');

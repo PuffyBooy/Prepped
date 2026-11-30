@@ -37,7 +37,7 @@ async function login(b, n, pw, opt = { viewport: { width: 1200, height: 900 } })
     pruef(Boolean(ziel) && (await weiter.getAttribute('href')) === ziel, `Weiterlernen führt zur zuletzt offenen Seite (${ziel})`);
     pruef((await s.locator('section[aria-label="Als Nächstes"] a[href^="/pruefungen/"]').count()) > 0, 'nächste Prüfung verlinkt');
     pruef((await s.locator('section[aria-label="Üben"] a[href="/uebungen/fehlerheft"]').count()) === 1, 'Fehlerheft verlinkt');
-    pruef((await s.locator('.kopf-nav a[href="/"]').getAttribute('aria-current')) === 'page', 'Leiste: „Start“ ist markiert');
+    pruef((await s.locator('.kopf-nav a[href="/"]').getAttribute('aria-current')) === 'page', 'Leiste: „Heute“ ist markiert');
     pruef((await s.locator('.kopf-nav a[href="/tutor"]').innerText()).includes('Tutor'), 'Leiste: „Tutor“ führt zu /tutor');
 
     console.log('3 Tutor und alte Links');
@@ -86,12 +86,12 @@ async function login(b, n, pw, opt = { viewport: { width: 1200, height: 900 } })
     console.log('6 Handy');
     const h = await login(b, 'schueler.a', 'schueler.apass1', { ...devices['iPhone 13'] });
     const unten = await h.locator('.unten-leiste a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-    pruef(JSON.stringify(unten) === JSON.stringify(['/', '/tutor', '/faecher', '/abgaben']), `Schüler unten: ${unten.join(' ')}`);
-    await h.locator('.unten-leiste button').last().click();
-    pruef(await h.locator('.unten-blatt a[href="/pruefungen"]').isVisible(), 'Prüfungen im Blatt „Mehr“');
+    pruef(JSON.stringify(unten) === JSON.stringify(['/', '/mitschriften', '/tutor']), `Schüler unten: ${unten.join(' ')}`);
+    await h.locator('.unten-leiste [data-menue="lernen"]').click();
+    pruef(await h.locator('.unten-blatt a[href="/pruefungen"]').isVisible(), 'Prüfungen im Blatt „Lernen“');
     const hl = await login(b, 'lehrerin', 'lehrerin1234', { ...devices['iPhone 13'] });
     const untenL = await hl.locator('.unten-leiste a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-    pruef(JSON.stringify(untenL) === JSON.stringify(['/', '/tutor', '/unterricht', '/unterricht/stoff']), `Lehrkraft unten: ${untenL.join(' ')}`);
+    pruef(JSON.stringify(untenL) === JSON.stringify(['/unterricht/texte', '/tutor']), `Lehrkraft unten: ${untenL.join(' ')}`);
     pruef(await hl.locator('.kopf .glocke').isVisible(), 'Lehrkraft am Handy: Glocke oben');
     const breite = await h.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     pruef(breite, 'kein seitliches Scrollen am Handy');

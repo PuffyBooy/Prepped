@@ -13,7 +13,7 @@ type Props = { searchParams: Promise<{ z?: string }> };
 
 const ms = (x: number) => (x >= 1000 ? `${(x / 1000).toFixed(1).replace(".", ",")} s` : `${x} ms`);
 
-/** Admin → Einstellungen → Überwachung: Verläufe, langsame Seiten/Dienste/Abfragen, Alarme */
+/** Admin → Server → Überwachung: Verläufe, langsame Seiten/Dienste/Abfragen, Alarme */
 export default async function UeberwachungSeite({ searchParams }: Props) {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
