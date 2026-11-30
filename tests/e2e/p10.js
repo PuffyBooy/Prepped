@@ -57,6 +57,8 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   await sc.goto(B + '/'); pruef(!(await text(sc)).includes('Taschenrechner'), 'schueler.c sieht sie nicht');
 
   console.log('3 Lernplan (jetzt auf der Seite der Prüfung)');
+  // die Prüfung in den Grunddaten hat ein festes Datum – für den Lernplan muss sie in der Zukunft liegen
+  sql("update pruefung set datum = (now() at time zone 'Europe/Vienna')::date + 7 where kurs_id=2 and titel='1. Schularbeit'");
   await sa.goto(B + '/pruefungen/' + sql("select id from pruefung where kurs_id=2 and titel='1. Schularbeit' order by id desc limit 1"));
   const start = await text(sa);
   pruef(start.includes('Lernplan:') || start.includes('Morgen ist die Prüfung'), 'Lernplan auf der Checkliste');
