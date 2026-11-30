@@ -294,11 +294,19 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
       const rahmen = document.querySelector<HTMLIFrameElement>("iframe.thema-rahmen");
       if (!rahmen || e.source !== rahmen.contentWindow) return;
       const d = e.data as { typ?: string; text?: unknown };
+      // Karte „Frag den Tutor“ auf der Lernseite: nur öffnen, nichts fragen
+      if (d?.typ === "prepped-tutor-oeffnen") return void oeffnen();
       if (d?.typ !== "ace-it-tutor" || typeof d.text !== "string" || !d.text.trim()) return;
       void oeffnen().then(() => fragen(d.text!.toString().slice(0, MAX_LAENGE)));
     }
+    // dieselbe Karte auf Seiten aus dem Baukasten (ohne iframe)
+    const direkt = () => void oeffnen();
     window.addEventListener("message", empfangen);
-    return () => window.removeEventListener("message", empfangen);
+    window.addEventListener("prepped-tutor-oeffnen", direkt);
+    return () => {
+      window.removeEventListener("message", empfangen);
+      window.removeEventListener("prepped-tutor-oeffnen", direkt);
+    };
   }, [oeffnen, fragen]);
 
   function neuesGespraech() {

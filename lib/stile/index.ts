@@ -66,5 +66,9 @@ export function schulAkzent(farbe: string, dunkel = false): CSSProperties {
   let f = farbe;
   for (let i = 1; i <= 20 && kontrast(f, hintergrund) < 4.5; i++) f = mischen(farbe, dunkel ? 255 : 0, i * 0.05);
   const text = kontrast(f, "#ffffff") >= kontrast(f, "#111111") ? "#ffffff" : "#111111";
-  return { "--schule": f, "--schule-text": text, "--schule-soft": `color-mix(in srgb, ${f} ${dunkel ? 16 : 13}%, transparent)` } as CSSProperties;
+  return {
+    "--schule": f,
+    "--schule-text": text,
+    "--schule-soft": `color-mix(in srgb, ${f} ${dunkel ? 16 : 13}%, transparent)`,
+  } as CSSProperties;
 }

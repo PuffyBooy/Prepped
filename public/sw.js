@@ -3,7 +3,7 @@
  * Schriften, Formel-Dateien, Symbole und Programmteile werden am Gerät gespeichert.
  * Seiten und Daten kommen immer frisch vom Server.
  */
-const SPEICHER = "prepped-v1";
+const SPEICHER = "prepped-v2";
 const DAUERHAFT = [/^\/_next\/static\//, /^\/fonts\//, /^\/katex\//, /^\/icon-\d+\.png$/, /^\/apple-touch-icon\.png$/, /^\/prepped-inhalt\.css$/];
 
 self.addEventListener("install", () => self.skipWaiting());

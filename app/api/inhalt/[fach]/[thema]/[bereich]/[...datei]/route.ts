@@ -9,7 +9,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { db } from "@/lib/db";
 import { seitenaufruf } from "@/lib/db/schema";
-import { bereichDateiPfad, bereichLesen } from "@/lib/inhalte";
+import { bereichDateiPfad, bereichLesen, fachLesen } from "@/lib/inhalte";
+import { seitenInfo, type SeitenInfo } from "@/lib/stile/seite";
 import { nutzerLesen } from "@/lib/session";
 import { inhaltOptionen } from "@/lib/zugang";
 import { cspLernseite } from "@/lib/csp";
@@ -39,7 +40,8 @@ export async function GET(
   if (!nutzer) return new Response("Nicht eingeloggt", { status: 401 });
 
   const { fach, thema, bereich, datei } = await params;
-  const gefunden = await bereichLesen(fach, thema, bereich, await inhaltOptionen(nutzer));
+  const optionen = await inhaltOptionen(nutzer);
+  const gefunden = await bereichLesen(fach, thema, bereich, optionen);
   if (!gefunden) return new Response("Nicht gefunden", { status: 404 });
 
   const pfad = bereichDateiPfad(fach, thema, bereich, datei);
@@ -60,7 +62,14 @@ export async function GET(
 
   // HTML-Seiten bekommen das gemeinsame Farbschema (public/prepped-inhalt.css) angehängt,
   // damit alle Inhaltsseiten wie die restliche Seite aussehen, ohne dass man sie einzeln ändert.
-  const koerper = typ.startsWith("text/html") ? farbschemaEinbauen(inhalt.toString("utf8")) : new Uint8Array(inhalt);
+  let koerper: string | Uint8Array<ArrayBuffer> = new Uint8Array(inhalt);
+  if (typ.startsWith("text/html")) {
+    const fachInfo = await fachLesen(fach);
+    const info = fachInfo
+      ? await seitenInfo(fachInfo, gefunden.thema, gefunden.bereich, { vorname: nutzer.vorname, nachname: nutzer.nachname, name: nutzer.benutzername }, optionen)
+      : null;
+    koerper = farbschemaEinbauen(inhalt.toString("utf8"), info);
+  }
 
   return new Response(koerper, {
     headers: {
@@ -77,9 +86,18 @@ export async function GET(
 }
 
 const FARBSCHEMA = '<link rel="stylesheet" href="/prepped-inhalt.css">';
+/** Verfeinerung „Checkliste“ (Etappe 1b): Fachpunkt, Prep-Liste, Übungsblatt, Prüfungskopf … – nur Darstellung */
+const VERFEINERN = '<script defer src="/prepped-inhalt.js"></script>';
 
-/** Hängt das Farbschema als letztes Stylesheet in den <head> (oder an den Anfang, falls es keinen gibt). */
-function farbschemaEinbauen(html: string): string {
+/**
+ * Hängt das Farbschema als letztes Stylesheet in den <head> (oder an den Anfang, falls es keinen gibt),
+ * dazu die Angaben zur Seite (Fach, Reiter, nächste Prüfung) als JSON und das Skript, das sie verwendet.
+ */
+function farbschemaEinbauen(html: string, info: SeitenInfo | null = null): string {
+  const daten = info
+    ? `<script type="application/json" id="prepped-seite">${JSON.stringify(info).replace(/</g, "\\u003c")}</script>`
+    : "";
+  const zusatz = FARBSCHEMA + daten + VERFEINERN;
   const ende = html.search(/<\/head\s*>/i);
-  return ende >= 0 ? html.slice(0, ende) + FARBSCHEMA + html.slice(ende) : FARBSCHEMA + html;
+  return ende >= 0 ? html.slice(0, ende) + zusatz + html.slice(ende) : zusatz + html;
 }

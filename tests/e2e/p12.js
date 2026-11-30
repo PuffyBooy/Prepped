@@ -53,7 +53,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   await g.waitForTimeout(2500);
   pruef(await g.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length) === 1, '„Schneller laden“: Service Worker aktiv');
   await g.reload(); await g.waitForTimeout(2000);
-  pruef(await g.evaluate(async () => (await caches.keys()).includes('prepped-v1')), 'Dateien werden zwischengespeichert');
+  pruef(await g.evaluate(async () => (await caches.keys()).includes('prepped-v2')), 'Dateien werden zwischengespeichert');
   await g.locator('.fusszeile').getByRole('button', { name: 'Cookies' }).click();
   await g.locator('.cookie-banner').getByRole('button', { name: 'Nur nötige' }).click();
   await g.waitForTimeout(2000);
