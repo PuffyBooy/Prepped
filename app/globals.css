@@ -1,83 +1,9 @@
 /*
  * Aussehen „Prepped“ (Design 1 · Checkliste): ruhig und aufgeräumt wie eine gute To-do-App.
- * Hell: Schwarz auf hellem Grau, Limettengrün als Markierung. Dunkel: Limette auf Fast-Schwarz.
+ * Die Design-Tokens (Farben, Schatten, Schriften für Hell und Dunkel) stehen in lib/stile/checkliste.css
+ * (Registry: lib/stile/index.ts) – hier nur Bausteine, die diese Variablen verwenden.
  * Die Inhaltsseiten bekommen dieselben Farben über public/prepped-inhalt.css.
  */
-:root {
-  --paper: #f2f2ec;
-  --grid: transparent;
-  --ink: #111111;
-  --muted: #55554f;
-  --card: #ffffff;
-  --line: #e4e4de;
-  --accent: #111111;
-  --accent-soft: rgba(198, 244, 50, 0.55);
-  --lime: #c6f432;
-  --pi: #d9431f;
-  --pi-soft: rgba(255, 90, 54, 0.14);
-  --good: #1e7a3c;
-  --good-soft: rgba(30, 122, 60, 0.12);
-  --warn: #c8341b;
-  --warn-soft: rgba(200, 52, 27, 0.1);
-  --gold: #9a6b00;
-  --gold-soft: rgba(230, 170, 20, 0.2);
-  --diagramm: #2f62c8;
-  --diagramm-soft: rgba(47, 98, 200, 0.14);
-  --shadow: 0 12px 32px rgba(17, 17, 17, 0.12);
-  --f-display: var(--font-intertight), "Inter Tight", "Segoe UI", system-ui, sans-serif;
-  --f-body: var(--font-inter), "Inter", "Segoe UI", system-ui, sans-serif;
-  --f-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, Menlo, monospace;
-  --kopf-hoehe: 60px;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #121211;
-    --grid: transparent;
-    --ink: #f2f2ec;
-    --muted: #a8a8a0;
-    --card: #1c1c1a;
-    --line: #2e2e2a;
-    --accent: #c6f432;
-    --accent-soft: rgba(198, 244, 50, 0.16);
-    --lime: #c6f432;
-    --pi: #ff8a6b;
-    --pi-soft: rgba(255, 138, 107, 0.16);
-    --good: #6fd08c;
-    --good-soft: rgba(111, 208, 140, 0.14);
-    --warn: #ff7a5c;
-    --warn-soft: rgba(255, 122, 92, 0.14);
-    --gold: #f2c94c;
-    --gold-soft: rgba(242, 201, 76, 0.16);
-    --diagramm: #5b8ef0;
-    --diagramm-soft: rgba(91, 142, 240, 0.18);
-    --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #121211;
-  --grid: transparent;
-  --ink: #f2f2ec;
-  --muted: #a8a8a0;
-  --card: #1c1c1a;
-  --line: #2e2e2a;
-  --accent: #c6f432;
-  --accent-soft: rgba(198, 244, 50, 0.16);
-  --lime: #c6f432;
-  --pi: #ff8a6b;
-  --pi-soft: rgba(255, 138, 107, 0.16);
-  --good: #6fd08c;
-  --good-soft: rgba(111, 208, 140, 0.14);
-  --warn: #ff7a5c;
-  --warn-soft: rgba(255, 122, 92, 0.14);
-  --gold: #f2c94c;
-  --gold-soft: rgba(242, 201, 76, 0.16);
-  --diagramm: #5b8ef0;
-  --diagramm-soft: rgba(91, 142, 240, 0.18);
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-  color-scheme: dark;
-}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -2012,3 +1938,172 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
   .ts-mic.an { box-shadow: 0 0 0 6px var(--warn-soft); }
   .ts-welle { height: 30px; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Etappe 1b · „Checkliste verfeinert“: Lernseite                      */
+/* Leiste bündig mit dem Inhalt, Magazin-Kopf mit Prep-Liste,          */
+/* einheitliche Kästen, rechte Spalte „Gleich üben“. Nur Tokens.       */
+/* ------------------------------------------------------------------ */
+.thema-leiste { padding: 0 max(16px, env(safe-area-inset-left, 0px)); min-height: 50px; }
+.thema-leiste-innen { width: 100%; max-width: var(--inhalt-breite); margin: 0 auto; display: flex; align-items: center; gap: 10px; min-height: 50px; min-width: 0; }
+.leiste-weg { display: flex; align-items: center; gap: 8px; font-size: 14.5px; min-width: 0; flex: none; max-width: 46%; }
+.leiste-weg a { color: var(--muted); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.leiste-weg a:hover, .leiste-weg a:focus-visible { color: var(--ink); text-decoration: underline; }
+.leiste-weg .zurueck { flex: 0 1 auto; }
+.leiste-weg .leiste-fach { flex: none; }
+.leiste-weg .trenn { color: var(--line); font-size: 18px; }
+/* Name des Bereichs: nur für Vorlesehilfen (die Reiter zeigen ihn) */
+.thema-leiste .leiste-weg .titel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; flex: none; }
+.typ-reiter { display: flex; gap: 2px; margin-left: 10px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.typ-reiter a { padding: 6px 11px; border-radius: 999px; color: var(--muted); font-size: 14px; text-decoration: none; white-space: nowrap; }
+.typ-reiter a:hover, .typ-reiter a:focus-visible { color: var(--ink); background: var(--paper); }
+.typ-reiter a.hier { background: var(--paper-2); color: var(--ink); font-weight: 600; }
+.leiste-abstand { flex: 1; }
+
+/* Fachpunkt: kleines Quadrat in der Fachfarbe (--fach), sonst nichts Farbiges */
+.fach-punkt { display: inline-block; width: 9px; height: 9px; border-radius: 3px; background: var(--fach); margin-right: 9px; vertical-align: 0.05em; flex: none; }
+
+.lern-seite { width: 100%; max-width: var(--inhalt-breite); margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)) 0 max(16px, env(safe-area-inset-right, 0px)); }
+.lern-seite .kicker { font: 700 12.5px/1.5 var(--f-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); display: block; }
+.lern-seite .kicker b { color: var(--ink); font-weight: 700; }
+.kopfteil { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 56px; align-items: end; padding: 30px 0 26px; border-bottom: 1px solid var(--line); }
+.kopfteil.ohne-prep { grid-template-columns: minmax(0, 1fr); }
+.kopfteil h1 { font-size: clamp(32px, 5vw, 50px); font-weight: 800; letter-spacing: -0.045em; line-height: 1; margin: 14px 0; }
+.kopfteil h1 mark { background: linear-gradient(transparent 68%, var(--lime) 68%, var(--lime) 90%, transparent 90%); color: inherit; padding: 0 0.04em; }
+.kopfteil .vorspann { font-size: 18.5px; line-height: 1.5; color: var(--muted); max-width: 36em; }
+.kopfteil .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.lern-seite .chip { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1 var(--f-body); padding: 7px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); background: var(--card); white-space: nowrap; }
+.lern-seite .chip.frist { background: var(--lime); border-color: var(--lime); color: var(--lime-text); font-weight: 600; }
+
+/* Prep-Liste der Seite */
+.seiten-prep { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte); padding: 16px 16px 14px; box-shadow: var(--shadow-sanft); }
+.seiten-prep-kopf { display: flex; justify-content: space-between; align-items: baseline; font: 700 12px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; padding: 0 4px; }
+.seiten-prep-kopf b { color: var(--ink); }
+.seiten-prep ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.seiten-prep li { display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 9px; font-size: 14.5px; line-height: 1.3; }
+.seiten-prep li.hier { background: var(--paper-2); font-weight: 600; }
+.seiten-prep li.fertig label { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); }
+.seiten-prep label { cursor: pointer; min-width: 0; }
+.seiten-prep .balken, .lern-seite .balken { height: 6px; border-radius: 999px; background: var(--paper-2); overflow: hidden; margin: 12px 4px 2px; }
+.seiten-prep .balken i { display: block; height: 100%; background: var(--ink); border-radius: inherit; transition: width 0.2s; }
+/* Häkchen-Kästchen: überall gleich (Limette mit schwarzem Haken) */
+.seiten-prep input[type="checkbox"], .haken-box {
+  appearance: none; -webkit-appearance: none; margin: 0; flex: none; width: 19px; height: 19px; border-radius: 6px; border: 1.7px solid var(--muted);
+  display: inline-grid; place-items: center; cursor: pointer; background: transparent;
+}
+.seiten-prep input[type="checkbox"]:checked, .haken-box.an {
+  background: var(--lime) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23111' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/13px no-repeat;
+  border-color: #111111;
+}
+.seiten-prep input[type="checkbox"]:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+
+/* Raster: Inhalt + rechte Spalte */
+.lern-seite .raster { display: grid; grid-template-columns: minmax(0, 720px) 300px; gap: 56px; padding-top: 34px; justify-content: space-between; align-items: start; }
+.lern-seite .bk-rahmen { max-width: none; margin: 0; padding: 0 0 120px; font-size: 17px; line-height: 1.65; }
+.lern-seite .bk-seite h2.bk-ueberschrift { font-size: 30px; font-weight: 780; letter-spacing: -0.03em; display: flex; gap: 14px; align-items: center; border-top: 0; margin-top: 22px; padding-top: 0; scroll-margin-top: 16px; }
+.lern-seite .bk-seite h2.bk-ueberschrift::before {
+  content: ""; width: 24px; height: 24px; flex: none; border: 2.2px solid var(--ink); border-radius: 7px; box-sizing: border-box;
+}
+.lern-seite .bk-seite h2.bk-ueberschrift[data-erledigt]::before {
+  border-color: #111111;
+  background: var(--lime) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23111' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/17px no-repeat;
+}
+.lern-seite .rand { display: grid; gap: 16px; align-content: start; position: sticky; top: 20px; }
+.rand-karte { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte); padding: 16px; display: grid; gap: 10px; font-size: 14.5px; }
+.rand-karte h4 { margin: 0; font: 700 12px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lern-link { display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); text-decoration: none; }
+.lern-link:hover, .lern-link:focus-visible { border-color: var(--ink); }
+.lern-link .sym { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--card); border: 1px solid var(--line); flex: none; font-size: 17px; }
+.lern-link b { display: block; font-size: 14.5px; }
+.lern-link small { color: var(--muted); font-size: 13px; }
+.lern-link .pfeil { margin-left: auto; color: var(--muted); }
+.rand-tutor { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.rand-tutor h4 { color: color-mix(in srgb, var(--paper) 65%, transparent); }
+.rand-tutor .knopf { background: var(--lime); color: var(--lime-text); border-color: var(--lime); justify-self: start; }
+
+/* einheitliche Kästen: Merke · Beispiel · Tipp · Achtung · Info – farbiger Rand links, kleine Überschrift */
+.bk-kasten { border-radius: var(--r-kasten); padding: 16px 20px 17px; border-left-width: 5px; gap: 8px; }
+.bk-kasten-titel { font: 700 12px/1.2 var(--f-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink); }
+.bk-merke { background: var(--merke-bg); }
+.bk-beispiel { border-left-color: var(--ink); }
+.bk-tipp .bk-kasten-titel { color: var(--good); }
+.bk-achtung .bk-kasten-titel { color: var(--warn); }
+
+/* Dunkel: Limette als Leuchtfarbe (Titel-Markierung, Häkchen, Fortschritt) */
+:root[data-theme="dark"] .kopfteil h1 mark { background: none; color: var(--lime); }
+:root[data-theme="dark"] .seiten-prep .balken i { background: var(--lime); }
+:root[data-theme="dark"] .rand-tutor { background: var(--card); color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] .rand-tutor h4 { color: var(--muted); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .kopfteil h1 mark { background: none; color: var(--lime); }
+  :root:not([data-theme="light"]) .seiten-prep .balken i { background: var(--lime); }
+  :root:not([data-theme="light"]) .rand-tutor { background: var(--card); color: var(--ink); border-color: var(--line); }
+  :root:not([data-theme="light"]) .rand-tutor h4 { color: var(--muted); }
+}
+
+@media (max-width: 1080px) {
+  .lern-seite .raster { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .lern-seite .rand { position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); padding-bottom: 120px; }
+  .lern-seite .bk-rahmen { padding-bottom: 0; }
+}
+@media (max-width: 860px) {
+  .kopfteil { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 20px 0; }
+  .kopfteil .vorspann { font-size: 16.5px; }
+  .seiten-prep li.zu { display: none; }
+  .typ-reiter { display: none; }
+  .leiste-weg { max-width: none; flex: 1 1 auto; }
+  .lern-seite .bk-seite h2.bk-ueberschrift { font-size: 25px; }
+}
+@media (max-width: 760px) {
+  .thema-leiste .vorlesen-knopf, .thema-leiste .vorlesen { display: none; }
+}
+@media (max-width: 560px) {
+  /* Platz für den Tutor-Knopf, der am Handy oben rechts in der Leiste sitzt */
+  .thema-leiste { padding-right: 96px; }
+}
+
+/* ---------- Matura-Training: ruhiger und ernster, aber dieselbe Checkliste ---------- */
+.matura-seite { padding-bottom: 64px; }
+.matura-weg { display: flex; align-items: center; gap: 10px; padding-top: 20px; font-size: 14.5px; }
+.matura-weg .trenn { color: var(--line); font-size: 18px; }
+.matura-kopf { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 22px; }
+.matura-kopf h1 { font-size: clamp(32px, 4.6vw, 46px); }
+.matura-band { display: flex; align-items: center; gap: 10px; font: 600 13px/1.3 var(--f-body); color: var(--muted); padding: 10px 0; margin: 0; }
+.matura-band .stempel { font: 700 11px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; border: 1.5px solid var(--ink); color: var(--ink); border-radius: 6px; padding: 5px 7px; }
+.matura-raster { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 36px; padding-top: 24px; align-items: start; }
+.matura-einstellungen { display: grid; gap: 22px; min-width: 0; }
+.matura-raster .rand { display: grid; gap: 16px; align-content: start; }
+.einstellung { display: grid; gap: 8px; min-width: 0; }
+.einstellung > span:first-child { font: 700 12px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.matura-seite .matura-faecher { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.matura-seite .matura-fach { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; gap: 4px; align-content: start; min-height: 92px; }
+.matura-seite .matura-fach .klein { font-size: 13px; line-height: 1.4; }
+.matura-seite .matura-fach b { font: 700 16px/1.25 var(--f-display); letter-spacing: -0.01em; padding-right: 26px; }
+.matura-seite .matura-fach .haken-box { position: absolute; top: 14px; right: 14px; cursor: inherit; }
+.matura-seite .matura-fach:hover { border-color: var(--muted); }
+.matura-seite .matura-fach.aktiv { border: 2px solid var(--ink); padding: 13px 15px; background: var(--card); }
+.matura-seite .formular-raster { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+.segment { display: flex; flex-wrap: wrap; background: var(--paper-2); border-radius: 12px; padding: 4px; gap: 4px; }
+.segment label { flex: 1 1 auto; text-align: center; padding: 9px 10px; border-radius: 9px; font-size: 14.5px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.segment label.an { background: var(--card); color: var(--ink); font-weight: 650; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.segment input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.segment label:has(input:focus-visible) { outline: 3px solid var(--accent-soft); outline-offset: 1px; }
+.plan-zeile { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; padding: 8px 0; border-top: 1px solid var(--line); }
+.plan-zeile:first-of-type { border-top: 0; }
+.plan-zeile b { font-family: var(--f-mono); font-weight: 600; font-size: 13.5px; text-align: right; }
+.matura-set .knopf { width: 100%; margin-top: 6px; }
+/* Haupt-Knopf: später mit Schul-Akzent (Etappe 2), ohne Schule schwarz bzw. im Dunkeln Limette */
+.knopf.haupt-aktion { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+:root[data-theme="dark"] .knopf.haupt-aktion { background: var(--lime); border-color: var(--lime); color: var(--lime-text); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knopf.haupt-aktion { background: var(--lime); border-color: var(--lime); color: var(--lime-text); } }
+@media (max-width: 860px) {
+  .matura-raster { grid-template-columns: minmax(0, 1fr); }
+  .matura-seite .matura-faecher { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .matura-seite .matura-fach { min-height: 0; padding: 11px 12px; }
+  .matura-seite .matura-fach.aktiv { padding: 10px 11px; }
+  .matura-seite .matura-fach b { font-size: 14.5px; padding-right: 24px; }
+  .matura-seite .matura-fach .klein { display: none; }
+  .matura-seite .matura-fach .haken-box { top: 11px; right: 10px; }
+  .matura-kopf { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+.seiten-prep ol { max-height: 238px; overflow-y: auto; scrollbar-width: thin; }

@@ -156,7 +156,7 @@ const BLOECKE = [
     pruef(mfs.includes('<meine_fehler>') && mfs.includes('art="Vorzeichen"') && mfs.includes('Übe gezielt den typischen Fehler „Vorzeichen“'), 'an die KI: meine Fehler (nur Vorzeichen) und Auftrag');
     pruef(!mfs.includes('yo soy 15'), 'andere Fehlerarten sind nicht dabei');
     await s.reload();
-    pruef((await s.locator('main').innerText()).includes('P45 Falle') && (await s.locator('h1').innerText()) === 'Gezielt üben: Vorzeichen', 'Set mit Achtung-Kasten und Titel');
+    pruef(/P45 Falle/i.test(await s.locator('main').innerText()) && (await s.locator('h1').innerText()) === 'Gezielt üben: Vorzeichen', 'Set mit Achtung-Kasten und Titel');
     await s.goto(`${B}/uebungen/fehlerheft`);
     await s.locator('#probe').getByRole('button', { name: 'Probe-Schularbeit bauen' }).click();
     await s.waitForURL(/\/uebungen\/\d+$/, { timeout: 10000 });
