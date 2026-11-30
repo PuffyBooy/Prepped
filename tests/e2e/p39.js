@@ -14,10 +14,10 @@ async function login(b, n, pw, opt = { viewport: { width: 1200, height: 900 } })
   const b = await chromium.launch();
   const fehler = [];
   try {
-    console.log('1 Ohne Login: öffentliche Seite');
+    console.log('1 Ohne Login: keine öffentliche Startseite, sondern der Login');
     const gast = await b.newPage();
     await gast.goto(B + '/');
-    pruef(!(await gast.locator('.heute').count()) && (await gast.locator('a[href="/login"]').count()) > 0, 'Landing statt „Heute“');
+    pruef(new URL(gast.url()).pathname === '/login' && !(await gast.locator('.heute').count()), '„/“ ohne Login führt zum Login');
     await gast.close();
 
     console.log('2 Schülerin: Startseite');
