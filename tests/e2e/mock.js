@@ -8,6 +8,11 @@ function seiteJson(j, kopf) {
   fs.writeFileSync(__dirname + '/mock-letzt.json', JSON.stringify({ model: j.model, betas: String(kopf['anthropic-beta'] || '').split(','), fallbacks: j.fallbacks, typen: Array.isArray(inhalt) ? inhalt.map(b => b.type) : ['text'], texte: texte.slice(0, 60000), hatFormat: !!j.output_config?.format, cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', laenge: (x.text || '').length, nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 40)) } : null).filter(Boolean) }));
   // Zwischenspeicher-Markierungen aller JSON-Anfragen mitschreiben (p43: „Gleich dazu“ teilt das Material)
   fs.appendFileSync(__dirname + '/mock-cache.log', JSON.stringify({ anfang: texte.slice(0, 60), typen: (Array.isArray(inhalt) ? inhalt : []).map((x) => x.type + (x.cache_control ? '*' : '') + ':' + String(x.text || '').slice(0, 25)), cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 30)) } : null).filter(Boolean) }) + '\n');
+  // P72: KI im Baukasten (Structured Output, nur Blöcke)
+  if (texte.includes('Du bist die Baukasten-KI')) {
+    if (texte.includes('Erzeuge eine passende Übung')) return { hinweis: '', bloecke: [{ typ: 'quiz', titel: 'P72 KI-Übung', fragen: [{ frage: 'P72 Was gilt?', antworten: ['$a^2$', '$2a$'], richtig: 0, erklaerung: 'P72 weil.' }] }] };
+    return { hinweis: 'P72 Hinweis der KI.', bloecke: [{ typ: 'text', md: 'P72 von der KI **verbessert**: $x^2$.' }] };
+  }
   // P53: zu lange Seite – abgeschnitten (max_tokens), Fortsetzung liefert den Rest
   if (texte.includes('P53LANG') || texte.includes('P53IMMER')) {
     const datei = __dirname + '/mock-p53.json';

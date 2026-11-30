@@ -62,13 +62,13 @@ export async function mediathekPlatz(ich: AktuellerNutzer) {
   };
 }
 
-/** Auf wie vielen Lernseiten kommt jedes Material vor? (Bausteine mit materialId) */
+/** Auf wie vielen Lernseiten kommt jedes Material vor? (Bausteine mit materialId, auch in Layout-Blöcken) */
 export async function materialVerwendung(ids: number[]): Promise<Map<number, number>> {
   if (!ids.length) return new Map();
   const z = await db.execute<{ id: number; n: number }>(sql`
-    select (b->>'materialId')::int as id, count(distinct s.id)::int as n
-    from ${stoffSeite} s, jsonb_array_elements(case when jsonb_typeof(s.bloecke) = 'array' then s.bloecke else '[]'::jsonb end) b
-    where b ? 'materialId' and (b->>'materialId') ~ '^[0-9]+$' and (b->>'materialId')::int = any(${sql.raw(`ARRAY[${ids.map((i) => Math.trunc(i)).join(",")}]::int[]`)})
+    select (v #>> '{}')::int as id, count(distinct s.id)::int as n
+    from ${stoffSeite} s, jsonb_path_query(case when jsonb_typeof(s.bloecke) = 'array' then s.bloecke else '[]'::jsonb end, 'strict $.**.materialId') v
+    where (v #>> '{}') ~ '^[0-9]+$' and (v #>> '{}')::int = any(${sql.raw(`ARRAY[${ids.map((i) => Math.trunc(i)).join(",")}]::int[]`)})
     group by 1`);
   return new Map(z.rows.map((r) => [Number(r.id), Number(r.n)]));
 }

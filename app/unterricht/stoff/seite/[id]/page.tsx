@@ -7,13 +7,13 @@ import Editor from "./Editor";
 import PodcastPlayer from "@/components/PodcastPlayer";
 import { podcastLesen } from "@/lib/podcast";
 import { podcastsBereit } from "@/lib/stimme";
-import { verwendeteMaterialien } from "@/lib/bloecke";
+import { istLayout, verwendeteMaterialien } from "@/lib/bloecke";
 import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { budgetStand, offeneAuftraege } from "@/lib/ki-bau";
 import { MATERIAL_TYPEN, materialInfos, meinMaterial } from "@/lib/material";
 import { endung } from "@/lib/mitschriften";
 import { lehrkraftPflicht } from "@/lib/session";
-import { darfThemaBearbeiten, seiteLesen, seitenDesThemas, versionenLesen } from "@/lib/stoff";
+import { darfThemaBearbeiten, seiteLesen, seiteRohLesen, seitenDesThemas, versionenLesen } from "@/lib/stoff";
 import { themaInfosLesen } from "@/lib/kurse";
 import { datumMitZeit } from "@/lib/zeit";
 
@@ -34,6 +34,8 @@ export default async function SeiteBearbeiten({ params }: Props) {
   const [fachSlug, themaSlug] = s.themaId.split("/");
   const [fach, thema] = await Promise.all([fachLesen(fachSlug), themaLesen(fachSlug, themaSlug, { auchUnsichtbare: true })]);
 
+  // Layout-Blöcke (aus dem neuen Baukasten) kennt dieser Editor nicht: er zeigt die Inhalte der Reihe nach
+  const hatLayout = (await seiteRohLesen(s.id))?.bloecke.some(istLayout) ?? false;
   const [material, versionen, seiten, budget, auftraege, hoer, stimme] = await Promise.all([
     meinMaterial(ich, s.themaId, true),
     versionenLesen(s.id),
@@ -56,6 +58,17 @@ export default async function SeiteBearbeiten({ params }: Props) {
         </Link>
         <span className="tag">{fach?.name ?? fachSlug} · {vorschlag ? "Vorschlag" : "Baukasten"}</span>
         <h1>{s.titel}</h1>
+        {!vorschlag && (
+          <Link href={`/baukasten/${s.id}`} className="knopf klein" style={{ justifySelf: "start" }}>
+            Im Baukasten öffnen
+          </Link>
+        )}
+        {hatLayout && (
+          <p className="meldung fehler" role="note">
+            Diese Seite hat Layout-Blöcke (Abschnitte, Spalten, Tabs …) aus dem neuen Baukasten. Hier stehen ihre Inhalte untereinander; wer hier speichert,
+            löst die Layouts auf (die alte Fassung bleibt in den Versionen). Besser im Baukasten bearbeiten.
+          </p>
+        )}
       </header>
       {/* Hörfassung: schon vor der Freigabe anhören (Schüler:innen hören sie erst, wenn die Seite sichtbar ist) */}
       {!vorschlag && (stimme || hoer) && (
