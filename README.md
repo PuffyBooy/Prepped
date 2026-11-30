@@ -194,6 +194,11 @@ The detailed documentation is in German.
 | [NEUES-THEMA.md](NEUES-THEMA.md) | adding a new topic as HTML pages |
 | [docs/plan-mega.md](docs/plan-mega.md) | roadmap: Prepped for every school |
 
+## 📄 License
+
+All rights reserved. The source code is public so it can be viewed, but it may not be used, copied, modified or distributed without my written permission. Third-party libraries, fonts and learning material keep their own licences. Details: [LICENSE](LICENSE).
+
+
 ---
 
 <p align="center"><sub>Built by <a href="https://github.com/PuffyBooy">Alexander Höbe</a> in Vienna · Formerly known as <code>SacreLernen</code></sub></p>

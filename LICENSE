@@ -1,0 +1,32 @@
+Copyright (c) 2026 Alexander Höbe. All rights reserved.
+
+This repository is published so that its source code can be viewed, for
+example as part of a portfolio. Making the code publicly visible does not
+grant any licence to it.
+
+Without prior written permission from the copyright holder you may not use,
+copy, modify, merge, publish, distribute, sublicense, host, sell or create
+derivative works of this software or any part of it, in whole or in part.
+The only exception is viewing and forking the repository on GitHub to the
+extent required by the GitHub Terms of Service.
+
+LEARNING CONTENT
+Some learning material in `inhalte/` is based on or quotes third-party
+sources such as textbooks, worksheets and official exam documents (for
+example the SRDP formula sheet in `public/formelsammlung/`). The rights to
+that material remain with its respective owners.
+
+THIRD-PARTY COMPONENTS
+Third-party libraries, fonts and other components included in or used by
+this repository remain under their own licences, which are not affected by
+this notice. Bundled fonts and KaTeX ship with their licence files in
+`public/fonts/` and `public/katex/`; npm packages are listed in
+`package-lock.json`.
+
+To ask for permission, contact Alexander Höbe via https://github.com/PuffyBooy.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
