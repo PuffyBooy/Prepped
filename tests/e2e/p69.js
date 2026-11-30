@@ -202,7 +202,7 @@ function jwt(geheimnis, nutzlast) {
 
     console.log('8 sw.js leert den Speicher, den Sacré Coeur unter derselben Adresse hatte');
     const sw = await (await fetch(N + '/sw.js')).text();
-    pruef(sw.includes('"prepped-v2"'), 'neuer Speicher-Name');
+    pruef(sw.includes('"prepped-v3"'), 'neuer Speicher-Name');
     const w = await k.newPage();
     await w.goto(N + '/datenschutz');
     const nachher = await w.evaluate(async () => {

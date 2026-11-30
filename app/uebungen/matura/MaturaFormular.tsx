@@ -1,7 +1,6 @@
 "use client";
-import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { maturaSetAktion } from "../aktionen";
 
 type Fach = {
@@ -15,7 +14,7 @@ type Fach = {
 };
 
 /** Fach, Teil und (je nach Fach) Bereich, Niveau oder Thema wählen – dann baut die KI das Set */
-export default function MaturaFormular({ faecher }: { faecher: Fach[] }) {
+export default function MaturaFormular({ faecher, rand }: { faecher: Fach[]; rand?: ReactNode }) {
   const router = useRouter();
   const [fachId, setFachId] = useState(faecher[0].id);
   const fach = faecher.find((f) => f.id === fachId) ?? faecher[0];
@@ -35,9 +34,10 @@ export default function MaturaFormular({ faecher }: { faecher: Fach[] }) {
     setMeldung(null);
   };
   const minuten = fach.teile.find((t) => t.id === teil)?.minuten;
+  const teilName = fach.teile.find((t) => t.id === teil)?.name ?? "";
   return (
     <form
-      className="panel stapel"
+      className="matura-raster"
       onSubmit={(e) => {
         e.preventDefault();
         starten(async () => {
@@ -48,63 +48,107 @@ export default function MaturaFormular({ faecher }: { faecher: Fach[] }) {
         });
       }}
     >
-      <div className="matura-faecher" role="radiogroup" aria-label="Fach">
-        {faecher.map((f) => (
-          <button key={f.id} type="button" role="radio" aria-checked={f.id === fach.id} className={`matura-fach${f.id === fach.id ? " aktiv" : ""}`} onClick={() => wechseln(f.id)}>
-            <b>{f.name}</b>
-            <span className="leise klein">{f.kurz}</span>
+      <div className="matura-einstellungen">
+        <div className="einstellung">
+          <span id="m-fach-titel">1 · Fach wählen</span>
+          <div className="matura-faecher" role="radiogroup" aria-labelledby="m-fach-titel">
+            {faecher.map((f) => (
+              <button key={f.id} type="button" role="radio" aria-checked={f.id === fach.id} className={`matura-fach${f.id === fach.id ? " aktiv" : ""}`} onClick={() => wechseln(f.id)}>
+                <span className={`haken-box${f.id === fach.id ? " an" : ""}`} aria-hidden />
+                <b>{f.name}</b>
+                <span className="leise klein">{f.kurz}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="formular-raster">
+          <Segment id="m-teil" titel="2 · Teil" name="teil" wert={teil} setzen={setTeil} optionen={fach.teile.map((t) => ({ id: t.id, name: kurzName(t.name), lang: t.name }))} />
+          {fach.bereiche.length > 0 && (
+            <Segment
+              id="m-bereich"
+              titel="3 · Inhaltsbereich"
+              name="bereich"
+              wert={bereich}
+              setzen={setBereich}
+              optionen={fach.bereiche.map((b) => ({ id: b.id, name: b.id === "gemischt" ? "Gemischt" : b.id, lang: b.name }))}
+            />
+          )}
+          {fach.niveaus.length > 0 && (
+            <Segment id="m-niveau" titel="3 · Niveau" name="niveau" wert={niveau} setzen={setNiveau} optionen={fach.niveaus.map((n) => ({ id: n, name: n, lang: n }))} />
+          )}
+        </div>
+        {fach.thema && (
+          <div className="feld">
+            <label htmlFor="m-thema">{fach.thema.label}</label>
+            <input className="eingabe" id="m-thema" value={thema} maxLength={120} required={fach.thema.pflicht} onChange={(e) => setThema(e.target.value)} placeholder={fach.thema.platzhalter} />
+          </div>
+        )}
+      </div>
+      <aside className="rand">
+        <div className="rand-karte matura-set">
+          <h4>Dein Set</h4>
+          <div className="plan-zeile">
+            <span>Fach</span>
+            <b>{fach.name}</b>
+          </div>
+          <div className="plan-zeile">
+            <span>Teil</span>
+            <b>{kurzName(teilName)}</b>
+          </div>
+          {minuten && (
+            <div className="plan-zeile">
+              <span>Zeit im Prüfungsmodus</span>
+              <b>{minuten} Min.</b>
+            </div>
+          )}
+          <div className="plan-zeile">
+            <span>Format</span>
+            <b>wie Zentralmatura</b>
+          </div>
+          {meldung && <p className="meldung fehler klein">{meldung}</p>}
+          <button className="knopf haupt-aktion" type="submit" disabled={laeuft || (Boolean(fach.thema?.pflicht) && !thema.trim())}>
+            {laeuft ? "Wird angelegt …" : "Matura-Set bauen →"}
           </button>
+          {minuten && <span className="leise klein">Vorschlag für den Prüfungsmodus: {minuten} Minuten</span>}
+        </div>
+        {rand}
+      </aside>
+    </form>
+  );
+}
+
+/** „Teil 1 (Grundkompetenzen)“ → „Teil 1“ */
+function kurzName(name: string) {
+  return name.replace(/\s*\(.*\)\s*$/, "");
+}
+
+/** Einfacher Umschalter statt Auswahlliste: echte Radio-Knöpfe, aussehend wie ein Segment */
+function Segment({
+  id,
+  titel,
+  name,
+  wert,
+  setzen,
+  optionen,
+}: {
+  id: string;
+  titel: string;
+  name: string;
+  wert: string;
+  setzen: (w: string) => void;
+  optionen: { id: string; name: string; lang: string }[];
+}) {
+  return (
+    <div className="einstellung">
+      <span id={`${id}-titel`}>{titel}</span>
+      <div className="segment" role="radiogroup" id={id} aria-labelledby={`${id}-titel`}>
+        {optionen.map((o) => (
+          <label key={o.id} title={o.lang !== o.name ? o.lang : undefined} className={o.id === wert ? "an" : undefined}>
+            <input type="radio" name={name} value={o.id} checked={o.id === wert} onChange={() => setzen(o.id)} aria-label={o.lang} />
+            {o.name}
+          </label>
         ))}
       </div>
-      <div className="formular-raster">
-        <div className="feld">
-          <label htmlFor="m-teil">Teil</label>
-          <Auswahl className="eingabe" id="m-teil" value={teil} onChange={(e) => setTeil(e.target.value)}>
-            {fach.teile.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </Auswahl>
-        </div>
-        {fach.bereiche.length > 0 && (
-          <div className="feld">
-            <label htmlFor="m-bereich">Inhaltsbereich</label>
-            <Auswahl className="eingabe" id="m-bereich" value={bereich} onChange={(e) => setBereich(e.target.value)}>
-              {fach.bereiche.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </Auswahl>
-          </div>
-        )}
-        {fach.niveaus.length > 0 && (
-          <div className="feld">
-            <label htmlFor="m-niveau">Niveau</label>
-            <Auswahl className="eingabe" id="m-niveau" value={niveau} onChange={(e) => setNiveau(e.target.value)}>
-              {fach.niveaus.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </Auswahl>
-          </div>
-        )}
-      </div>
-      {fach.thema && (
-        <div className="feld">
-          <label htmlFor="m-thema">{fach.thema.label}</label>
-          <input className="eingabe" id="m-thema" value={thema} maxLength={120} required={fach.thema.pflicht} onChange={(e) => setThema(e.target.value)} placeholder={fach.thema.platzhalter} />
-        </div>
-      )}
-      {meldung && <p className="meldung fehler klein">{meldung}</p>}
-      <div className="reihe">
-        <button className="knopf" type="submit" disabled={laeuft || (Boolean(fach.thema?.pflicht) && !thema.trim())}>
-          {laeuft ? "Wird angelegt …" : "Matura-Set bauen"}
-        </button>
-        {minuten && <span className="leise klein">Vorschlag für den Prüfungsmodus: {minuten} Minuten</span>}
-      </div>
-    </form>
+    </div>
   );
 }
