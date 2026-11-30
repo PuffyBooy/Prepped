@@ -17,8 +17,10 @@ import { bannerLesen } from "@/lib/banner";
 import { befehleLesen } from "@/lib/befehle";
 import { nutzerLesen } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
+import "@/lib/stile/checkliste.css";
 import "./globals.css";
 import { inhaltOptionen } from "@/lib/zugang";
+import { STANDARD_STIL } from "@/lib/stile";
 
 // Die Schriften von „Prepped“. Next.js lädt sie beim Bauen herunter und liefert
 // sie selbst aus (der Browser muss dafür nicht zu Google).
@@ -69,7 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     : [0, [], 0];
 
   return (
-    <html lang="de" data-theme={dataTheme} className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}>
+    <html lang="de" data-stil={STANDARD_STIL} data-theme={dataTheme} className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}>
       <body>
         <Hinweisleisten
           banner={banner ? { text: banner.text, art: banner.art } : null}

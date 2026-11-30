@@ -1,83 +1,9 @@
 /*
  * Aussehen „Prepped“ (Design 1 · Checkliste): ruhig und aufgeräumt wie eine gute To-do-App.
- * Hell: Schwarz auf hellem Grau, Limettengrün als Markierung. Dunkel: Limette auf Fast-Schwarz.
+ * Die Design-Tokens (Farben, Schatten, Schriften für Hell und Dunkel) stehen in lib/stile/checkliste.css
+ * (Registry: lib/stile/index.ts) – hier nur Bausteine, die diese Variablen verwenden.
  * Die Inhaltsseiten bekommen dieselben Farben über public/prepped-inhalt.css.
  */
-:root {
-  --paper: #f2f2ec;
-  --grid: transparent;
-  --ink: #111111;
-  --muted: #55554f;
-  --card: #ffffff;
-  --line: #e4e4de;
-  --accent: #111111;
-  --accent-soft: rgba(198, 244, 50, 0.55);
-  --lime: #c6f432;
-  --pi: #d9431f;
-  --pi-soft: rgba(255, 90, 54, 0.14);
-  --good: #1e7a3c;
-  --good-soft: rgba(30, 122, 60, 0.12);
-  --warn: #c8341b;
-  --warn-soft: rgba(200, 52, 27, 0.1);
-  --gold: #9a6b00;
-  --gold-soft: rgba(230, 170, 20, 0.2);
-  --diagramm: #2f62c8;
-  --diagramm-soft: rgba(47, 98, 200, 0.14);
-  --shadow: 0 12px 32px rgba(17, 17, 17, 0.12);
-  --f-display: var(--font-intertight), "Inter Tight", "Segoe UI", system-ui, sans-serif;
-  --f-body: var(--font-inter), "Inter", "Segoe UI", system-ui, sans-serif;
-  --f-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, Menlo, monospace;
-  --kopf-hoehe: 60px;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #121211;
-    --grid: transparent;
-    --ink: #f2f2ec;
-    --muted: #a8a8a0;
-    --card: #1c1c1a;
-    --line: #2e2e2a;
-    --accent: #c6f432;
-    --accent-soft: rgba(198, 244, 50, 0.16);
-    --lime: #c6f432;
-    --pi: #ff8a6b;
-    --pi-soft: rgba(255, 138, 107, 0.16);
-    --good: #6fd08c;
-    --good-soft: rgba(111, 208, 140, 0.14);
-    --warn: #ff7a5c;
-    --warn-soft: rgba(255, 122, 92, 0.14);
-    --gold: #f2c94c;
-    --gold-soft: rgba(242, 201, 76, 0.16);
-    --diagramm: #5b8ef0;
-    --diagramm-soft: rgba(91, 142, 240, 0.18);
-    --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #121211;
-  --grid: transparent;
-  --ink: #f2f2ec;
-  --muted: #a8a8a0;
-  --card: #1c1c1a;
-  --line: #2e2e2a;
-  --accent: #c6f432;
-  --accent-soft: rgba(198, 244, 50, 0.16);
-  --lime: #c6f432;
-  --pi: #ff8a6b;
-  --pi-soft: rgba(255, 138, 107, 0.16);
-  --good: #6fd08c;
-  --good-soft: rgba(111, 208, 140, 0.14);
-  --warn: #ff7a5c;
-  --warn-soft: rgba(255, 122, 92, 0.14);
-  --gold: #f2c94c;
-  --gold-soft: rgba(242, 201, 76, 0.16);
-  --diagramm: #5b8ef0;
-  --diagramm-soft: rgba(91, 142, 240, 0.18);
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-  color-scheme: dark;
-}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
