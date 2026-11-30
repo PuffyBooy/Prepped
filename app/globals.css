@@ -970,6 +970,41 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 .bk-seite h2.bk-ueberschrift { font-family: var(--f-display); font-size: 24px; margin: 14px 0 0; padding-top: 6px; border-top: 1px solid var(--line); }
 .bk-seite > h2.bk-ueberschrift:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
 .bk-seite h3 { font-family: var(--f-display); font-size: 18px; margin: 0; }
+/* Layout-Blöcke (neuer Baukasten): Abschnitt, Spalten, Karten-Raster, Tabs, Aufklappen.
+   .bk-seite ist ein Container – Spalten stapeln sich nach der Breite der Seite, nicht des Fensters
+   (so auch in der Handy-Vorschau des Baukastens). */
+.bk-seite { container-type: inline-size; container-name: bk-seite; }
+.bk-stapel { display: grid; gap: 18px; min-width: 0; align-content: start; }
+.bk-abschnitt { display: grid; gap: 18px; min-width: 0; }
+.bk-seite .bk-abschnitt > h2.bk-ueberschrift { margin-top: 14px; }
+.bk-seite > .bk-abschnitt:first-child > h2.bk-ueberschrift { border-top: 0; margin-top: 0; padding-top: 0; }
+.bk-spalten { display: grid; gap: 18px; align-items: start; min-width: 0; }
+.bk-spalten-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bk-spalten-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bk-raster { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); min-width: 0; }
+.bk-raster-karte { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.bk-raster-karte > h3 { font-size: 17px; }
+.bk-tabs { display: grid; gap: 14px; min-width: 0; }
+.bk-tabs-leiste { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.bk-tabs-leiste button { font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; padding: 7px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.bk-tabs-leiste button:hover { border-color: var(--ink); }
+.bk-tabs-leiste button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.bk-tabs-leiste button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+.bk-tabs-alle { gap: 18px; }
+.bk-tabs-teil { display: grid; gap: 10px; border-left: 3px solid var(--line); padding-left: 12px; }
+.bk-tabs-reiter { justify-self: start; font-family: var(--f-mono); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; background: var(--ink); color: var(--paper); }
+.bk-aufklappen { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0 16px; min-width: 0; }
+.bk-aufklappen > summary { cursor: pointer; font-weight: 600; padding: 12px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.bk-aufklappen > summary::-webkit-details-marker { display: none; }
+.bk-aufklappen > summary::before { content: "▸"; color: var(--muted); }
+.bk-aufklappen[open] > summary::before { content: "▾"; }
+.bk-aufklappen-inhalt { display: grid; gap: 18px; padding-bottom: 16px; }
+@container bk-seite (max-width: 640px) {
+  .bk-spalten-2, .bk-spalten-3 { grid-template-columns: minmax(0, 1fr); }
+}
+@container bk-seite (min-width: 641px) and (max-width: 860px) {
+  .bk-spalten-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .md { overflow-wrap: anywhere; }
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }

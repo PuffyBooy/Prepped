@@ -1,15 +1,18 @@
 "use client";
 
-import { useState, type ReactElement, type ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import type { ComponentConfig, Config, CustomField, Field, Fields, SlotComponent } from "@puckeditor/core";
+import TextEditor from "@/components/baukasten/TextEditor";
 import { BlockAnzeige, type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
+import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "@/components/bloecke/Layouts";
 import { BLOCK_TYPEN, KASTEN_ARTEN, KASTEN_NAME, LAYOUT_TYPEN, leererBlock, type Block, type BlockTyp } from "@/lib/bloecke";
 import { LAYOUT_KOMPONENTEN } from "./umwandler";
 
 /**
  * Puck-Konfiguration des Baukastens: alle Inhalts-Blöcke (lib/bloecke.ts) und die Layout-Blöcke.
  * Die Namen der Komponenten sind genau die Puck-Typen aus lib/baukasten/umwandler.ts.
- * Angezeigt wird mit den vorhandenen Block-Komponenten; das Aussehen der Layouts kommt später mit den Stilen.
+ * Angezeigt wird mit den vorhandenen Block-Komponenten und den Layouts der Lernseite (components/bloecke/Layouts.tsx).
+ * Texte (Text, Kasten) bearbeitet der Text-Editor (Tiptap + KaTeX, speichert Markdown).
  */
 
 type PuckTyp = BlockTyp | (typeof LAYOUT_KOMPONENTEN)[number];
@@ -69,13 +72,27 @@ function textListe(label: string, max?: number): CustomField<string[] | undefine
 
 const tipps = textListe("Tipps (höchstens 3)", 3);
 
+/** Markdown-Feld mit Text-Editor (fett, Listen, Links, Formeln) */
+function reichText(label: string): CustomField<string | undefined> {
+  return {
+    type: "custom",
+    label,
+    render: ({ value, onChange, readOnly, name }): ReactElement => (
+      <div className="bk-feld-liste">
+        <span className="bk-feld-titel">{label}</span>
+        <TextEditor value={value ?? ""} onChange={onChange} label={label} readOnly={readOnly} name={name} />
+      </div>
+    ),
+  };
+}
+
 const FELDER: Record<BlockTyp, Fields> = {
   ueberschrift: { text: text("Überschrift") },
-  text: { md: lang("Text (Markdown, Formeln mit $…$)") },
+  text: { md: reichText("Text") },
   kasten: {
     art: { type: "select", label: "Art", options: KASTEN_ARTEN.map((a) => ({ label: KASTEN_NAME[a], value: a })) },
     titel: text("Titel"),
-    md: lang("Text"),
+    md: reichText("Text"),
   },
   lernkarten: { titel: text("Titel"), karten: liste("Karten", { vorne: lang("Vorderseite"), hinten: lang("Rückseite") }, { vorne: "", hinten: "" }, (k) => k.vorne) },
   quiz: {
@@ -176,9 +193,18 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
   const { id: _id, typ: _typ, ...defaultProps } = leererBlock(typ) as Props;
   void _id;
   void _typ;
+  // Material als Auswahl (Titel statt Nummer), wenn der Baukasten die Liste mitgibt
+  const alle = Object.values(materialien);
+  const fields: Fields = { ...FELDER[typ] };
+  if ("materialId" in fields && alle.length)
+    fields.materialId = {
+      type: "select",
+      label: typ === "video" ? "Material (leer bei Link)" : "Material",
+      options: [{ label: "– bitte wählen –", value: 0 }, ...alle.map((m) => ({ label: `${m.titel || m.dateiname} (#${m.id})`, value: m.id }))],
+    };
   return {
     label: name,
-    fields: FELDER[typ],
+    fields,
     defaultProps,
     render: (props) => <BlockAnzeige b={alsBlock(typ, props)} materialien={materialien} />,
   };
@@ -187,88 +213,40 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
 const layoutName = (typ: string) => LAYOUT_TYPEN.find((t) => t.typ === typ)!.name;
 const slot: Field = { type: "slot" };
 
-function TabsAnzeige({ tabs }: { tabs: { titel: string; inhalt: SlotComponent }[] }) {
-  const [aktiv, setAktiv] = useState(0);
-  return (
-    <div className="bk-tabs">
-      <div role="tablist" className="bk-tabs-leiste">
-        {tabs.map((t, i) => (
-          <button key={i} type="button" role="tab" aria-selected={i === aktiv} onClick={() => setAktiv(i)}>
-            {t.titel || `Tab ${i + 1}`}
-          </button>
-        ))}
-      </div>
-      {tabs.map((t, i) => {
-        const Inhalt = t.inhalt;
-        return (
-          <div key={i} role="tabpanel" hidden={i !== aktiv}>
-            <Inhalt />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-const spaltenStil = (n: number) => ({ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, gap: 16 });
+type Slot = SlotComponent;
+type Kind = { titel: string; inhalt: Slot }[];
+const st = (S: Slot) => <S className="bk-stapel" minEmptyHeight={56} />;
 
 const LAYOUTS: Record<(typeof LAYOUT_KOMPONENTEN)[number], ComponentConfig> = {
   abschnitt: {
     label: layoutName("abschnitt"),
     fields: { titel: text("Titel"), inhalt: slot },
-    defaultProps: { titel: "", inhalt: [] },
-    render: ({ titel, inhalt: Inhalt }) => (
-      <section className="bk-abschnitt">
-        {titel ? <h2 className="bk-ueberschrift">{titel}</h2> : null}
-        <Inhalt />
-      </section>
-    ),
+    defaultProps: { titel: "Neuer Abschnitt", inhalt: [] },
+    render: ({ titel, inhalt }) => <LayoutAbschnitt titel={titel}>{st(inhalt)}</LayoutAbschnitt>,
   },
   spalten2: {
     label: `${layoutName("spalten")}: 2`,
     fields: { spalte1: slot, spalte2: slot },
     defaultProps: { spalte1: [], spalte2: [] },
-    render: ({ spalte1: S1, spalte2: S2 }) => (
-      <div className="bk-spalten bk-spalten-2" style={spaltenStil(2)}>
-        <S1 />
-        <S2 />
-      </div>
-    ),
+    render: ({ spalte1, spalte2 }) => <LayoutSpalten spalten={[<div key={1}>{st(spalte1)}</div>, <div key={2}>{st(spalte2)}</div>]} />,
   },
   spalten3: {
     label: `${layoutName("spalten")}: 3`,
     fields: { spalte1: slot, spalte2: slot, spalte3: slot },
     defaultProps: { spalte1: [], spalte2: [], spalte3: [] },
-    render: ({ spalte1: S1, spalte2: S2, spalte3: S3 }) => (
-      <div className="bk-spalten bk-spalten-3" style={spaltenStil(3)}>
-        <S1 />
-        <S2 />
-        <S3 />
-      </div>
-    ),
+    render: ({ spalte1, spalte2, spalte3 }) => <LayoutSpalten spalten={[<div key={1}>{st(spalte1)}</div>, <div key={2}>{st(spalte2)}</div>, <div key={3}>{st(spalte3)}</div>]} />,
   },
   raster: {
     label: layoutName("raster"),
     fields: { karten: liste("Karten", { titel: text("Titel"), inhalt: slot }, { titel: "", inhalt: [] }, (k) => k.titel) },
     defaultProps: {
       karten: [
-        { titel: "", inhalt: [] },
-        { titel: "", inhalt: [] },
+        { titel: "Karte 1", inhalt: [] },
+        { titel: "Karte 2", inhalt: [] },
+        { titel: "Karte 3", inhalt: [] },
       ],
     },
-    render: ({ karten }) => (
-      <div className="bk-raster" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
-        {(karten as { titel: string; inhalt: SlotComponent }[]).map((k, i) => {
-          const Inhalt = k.inhalt;
-          return (
-            <article key={i} className="bk-raster-karte">
-              {k.titel ? <h3>{k.titel}</h3> : null}
-              <Inhalt />
-            </article>
-          );
-        })}
-      </div>
-    ),
+    render: ({ karten }) => <LayoutRaster karten={(karten as Kind).map((k) => ({ titel: k.titel, inhalt: st(k.inhalt) }))} />,
   },
   tabs: {
     label: layoutName("tabs"),
@@ -279,17 +257,17 @@ const LAYOUTS: Record<(typeof LAYOUT_KOMPONENTEN)[number], ComponentConfig> = {
         { titel: "Tab 2", inhalt: [] },
       ],
     },
-    render: ({ tabs }) => <TabsAnzeige tabs={tabs as { titel: string; inhalt: SlotComponent }[]} />,
+    // im Baukasten alle Reiter untereinander, damit man in jeden Blöcke ziehen kann
+    render: ({ tabs, puck }) => <LayoutTabs alleZeigen={Boolean(puck?.isEditing)} tabs={(tabs as Kind).map((t) => ({ titel: t.titel, inhalt: st(t.inhalt) }))} />,
   },
   aufklappen: {
     label: layoutName("aufklappen"),
     fields: { titel: text("Titel"), offen: janein("Am Anfang offen?"), inhalt: slot },
-    defaultProps: { titel: "", offen: false, inhalt: [] },
-    render: ({ titel, offen, inhalt: Inhalt }) => (
-      <details className="bk-aufklappen" open={Boolean(offen)}>
-        <summary>{titel || "Mehr anzeigen"}</summary>
-        <Inhalt />
-      </details>
+    defaultProps: { titel: "Mehr anzeigen", offen: false, inhalt: [] },
+    render: ({ titel, offen, inhalt, puck }) => (
+      <LayoutAufklappen titel={titel} offen={Boolean(offen)} immerOffen={Boolean(puck?.isEditing)}>
+        {st(inhalt)}
+      </LayoutAufklappen>
     ),
   },
 };
