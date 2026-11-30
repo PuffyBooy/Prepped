@@ -23,7 +23,8 @@ export async function GET(_anfrage: Request, { params }: Kontext) {
   const m = id ? await mitschriftLesen(id) : null;
   const darf =
     m && ((ich.rolle !== "mitglied" && (await darfEinreichung(ich, m))) || (m.klasseId !== null && Boolean(await gruppeMitRechten(ich, m.klasseId))));
-  if (!m || !darf) return new Response("Nicht gefunden", { status: 404 });
+  // Schüler: wie früher „nicht erlaubt“, außer die Datei ist in einer ihrer Gruppen geteilt
+  if (!m || !darf) return ich.rolle === "mitglied" ? new Response("Nicht erlaubt", { status: 403 }) : new Response("Nicht gefunden", { status: 404 });
 
   const pfad = path.join(UPLOAD_ORDNER, path.basename(m.datei));
   const info = await fs.stat(pfad).catch(() => null);
