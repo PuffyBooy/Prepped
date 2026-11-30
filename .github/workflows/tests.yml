@@ -1,13 +1,20 @@
-# Prüft jeden Pull Request und jeden Push auf main:
+# Prüft jeden Pull Request und jeden Push auf main, sacre-coeur und test:
+#   auswahl = welche Browser-Tests betrifft die Änderung? (tests/e2e/auswahl.mjs, Begründung in der Zusammenfassung)
+#             Push und „Run workflow“: immer alle. Pull Request mit Label „alle-tests“: auch alle.
 #   pruefen = Typen (tsc) und Lint
-#   browser = alle Browser-Tests (tests/e2e) gegen die gebaute App, mit Postgres und Test-Servern statt KI/ElevenLabs/Mail
+#   browser = die gewählten Browser-Tests (tests/e2e) in bis zu 4 Teilen nebeneinander, jeder Teil mit eigener
+#             gebauter App, eigenem Postgres und Test-Servern statt KI/ElevenLabs/Mail
+#   fertig  = „Tests fertig“: grün, wenn alles grün ist (oder keine Browser-Tests nötig waren) – das verlangt der Branch-Schutz.
+#             Deshalb hier keine paths-Filter: der Ablauf muss bei jedem Pull Request berichten.
 # Es werden keine echten Dienste angesprochen und keine Geheimnisse gebraucht.
 name: Tests
 
 on:
   pull_request:
+    # labeled: Label „alle-tests“ dazu → neuer Lauf mit allen Tests
+    types: [opened, synchronize, reopened, labeled]
   push:
-    branches: [main]
+    branches: [main, sacre-coeur, test, test-sc]
   workflow_dispatch:
 
 permissions:
@@ -22,6 +29,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  auswahl:
+    name: Auswahl
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      noetig: ${{ steps.wahl.outputs.noetig }}
+      nummern: ${{ steps.wahl.outputs.nummern }}
+      anzahl: ${{ steps.wahl.outputs.anzahl }}
+      teile: ${{ steps.wahl.outputs.teile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # ganze Geschichte, damit „git diff basis...kopf“ die gemeinsame Basis findet
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Betroffene Browser-Tests bestimmen
+        id: wahl
+        env:
+          EREIGNIS: ${{ github.event_name }}
+          ZWEIG: ${{ github.ref_name }}
+          LABEL_ALLE: ${{ contains(github.event.pull_request.labels.*.name, 'alle-tests') }}
+          BASIS: ${{ github.event.pull_request.base.sha }}
+          KOPF: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EREIGNIS" != pull_request ]; then
+            node tests/e2e/auswahl.mjs --alle "$EREIGNIS auf $ZWEIG"
+          elif [ "$LABEL_ALLE" = true ]; then
+            node tests/e2e/auswahl.mjs --alle "Label alle-tests am Pull Request"
+          else
+            node tests/e2e/auswahl.mjs --basis "$BASIS" --kopf "$KOPF"
+          fi
+
   pruefen:
     name: Typen und Lint
     runs-on: ubuntu-latest
@@ -40,9 +81,18 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
   browser:
-    name: Browser-Tests
+    name: Browser-Tests (Teil ${{ matrix.teil }}/${{ needs.auswahl.outputs.anzahl }})
+    needs: auswahl
+    if: needs.auswahl.outputs.noetig == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
+    strategy:
+      # alle Teile zu Ende laufen lassen, damit man alle Fehler auf einmal sieht
+      fail-fast: false
+      matrix:
+        teil: ${{ fromJSON(needs.auswahl.outputs.teile) }}
+    # Jeder Teil baut die App selbst: die Teile laufen gleichzeitig, ein gemeinsamer Bau vorher würde die
+    # Wartezeit um Hoch- und Herunterladen von .next verlängern statt sie zu verkürzen.
     services:
       postgres:
         image: postgres:17
@@ -78,15 +128,48 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.63.0
           npx playwright install --with-deps chromium
       - name: Tests
-        run: tests/e2e/lauf.sh --frisch
+        env:
+          TEIL: ${{ matrix.teil }}/${{ needs.auswahl.outputs.anzahl }}
+          NUMMERN: ${{ needs.auswahl.outputs.nummern }}
+        run: |
+          # $NUMMERN ohne Anführungszeichen: eine Nummer pro Argument
+          # shellcheck disable=SC2086
+          tests/e2e/lauf.sh --frisch --teil "$TEIL" $NUMMERN
       - name: Logs bei Fehlern
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-logs
+          name: test-logs-teil-${{ matrix.teil }}
           path: |
             tests/e2e/logs/
             tests/e2e/server.log
             tests/e2e/mails.log
             tests/e2e/shots/
           retention-days: 7
+
+  fertig:
+    name: Tests fertig
+    needs: [auswahl, pruefen, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ergebnis zusammenfassen
+        env:
+          AUSWAHL: ${{ needs.auswahl.result }}
+          PRUEFEN: ${{ needs.pruefen.result }}
+          BROWSER: ${{ needs.browser.result }}
+          NOETIG: ${{ needs.auswahl.outputs.noetig }}
+        run: |
+          echo "Auswahl: $AUSWAHL · Typen und Lint: $PRUEFEN · Browser-Tests: $BROWSER (nötig: ${NOETIG:-?})"
+          for r in "$AUSWAHL" "$PRUEFEN" "$BROWSER"; do
+            case "$r" in failure|cancelled) echo "::error::Ein Job ist $r."; exit 1 ;; esac
+          done
+          [ "$AUSWAHL" = success ] && [ "$PRUEFEN" = success ] || { echo "::error::Auswahl oder Typen/Lint nicht erfolgreich."; exit 1; }
+          if [ "$BROWSER" = skipped ]; then
+            # übersprungen ist nur in Ordnung, wenn die Auswahl sagt: nichts Betroffenes geändert
+            [ "$NOETIG" = false ] || { echo "::error::Browser-Tests übersprungen, obwohl nötig."; exit 1; }
+            echo "Keine Browser-Tests nötig (nichts Betroffenes geändert)."
+          elif [ "$BROWSER" != success ]; then
+            echo "::error::Browser-Tests: $BROWSER"; exit 1
+          fi
