@@ -458,7 +458,7 @@ export default async function DatenschutzSeite() {
         </p>
         <ul>
           <li>
-            <span className="mono">better-auth.session_token</span> – hält dich eingeloggt (für JavaScript nicht lesbar, nur über HTTPS); läuft nach
+            <span className="mono">prepped.session_token</span> – hält dich eingeloggt (für JavaScript nicht lesbar, nur über HTTPS); läuft nach
             14 Tagen ohne Besuch ab, spätestens 60 Tage nach dem Anmelden.
           </li>
           <li>
@@ -468,7 +468,7 @@ export default async function DatenschutzSeite() {
             <span className="mono">prepped_cookies</span> – deine Auswahl im Cookie-Banner, 12 Monate.
           </li>
           <li>
-            Nur beim Admin während „Als Nutzer ansehen“ (höchstens 30 Minuten): <span className="mono">better-auth.admin_session</span> und{" "}
+            Nur beim Admin während „Als Nutzer ansehen“ (höchstens 30 Minuten): <span className="mono">prepped.admin_session</span> und{" "}
             <span className="mono">prepped_ansicht</span>.
           </li>
         </ul>

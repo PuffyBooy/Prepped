@@ -11,6 +11,8 @@ import { bremse, ipAusHeadern, zuVieleAnfragen } from "@/lib/versuchsbremse";
 import { sichererPfad } from "@/lib/weiter";
 import { cspFuer, neuerNonce } from "@/lib/csp";
 import { gesperrt, hostAus } from "@/lib/suchmaschinen";
+import { COOKIE_PRAEFIX } from "@/lib/login-cookie";
+import { SC_ALTES_COOKIE, SC_COOKIES, scAdresse } from "@/lib/sacre-coeur";
 
 /** gesetzt, solange der Admin die Seite als andere Person ansieht (app/admin/aktionen.ts) */
 const ANSICHT_COOKIE = "prepped_ansicht";
@@ -47,6 +49,40 @@ function nurHttps(anfrage: NextRequest): NextResponse | null {
   return NextResponse.redirect(ziel, 308);
 }
 
+/** Host dieser Installation (aus BETTER_AUTH_URL), z. B. prepped.at */
+function eigenerHost() {
+  try {
+    return new URL(process.env.BETTER_AUTH_URL ?? "").host.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Altlast vom Umschalten (lib/sacre-coeur.ts): Wer hier nicht angemeldet ist, aber ein Login-Cookie von Sacré Coeur
+ * mitbringt, wollte zu Sacré Coeur – also gleich dorthin, mit gleichem Pfad. Nur für Seitenaufrufe (GET) auf der
+ * eigenen Adresse, nie für API-Routen, und nicht für Anmelden/Registrieren & Co. (sonst käme jemand mit Konten an
+ * beiden Stellen nie zur Anmeldung hier). Aus, solange SC_DOMAIN leer ist.
+ */
+function zuSacreCoeur(anfrage: NextRequest, oeffentlich: boolean): NextResponse | null {
+  const { pathname, search } = anfrage.nextUrl;
+  if (anfrage.method !== "GET" && anfrage.method !== "HEAD") return null;
+  if (pathname.startsWith("/api/") || (oeffentlich && pathname !== "/")) return null;
+  if (getSessionCookie(anfrage, { cookiePrefix: COOKIE_PRAEFIX })) return null;
+  const namen = anfrage.cookies.getAll().map((c) => c.name.replace(/^__Secure-/, ""));
+  if (!SC_COOKIES.some((n) => namen.includes(n))) return null;
+  const host = (anfrage.headers.get("x-forwarded-host") ?? anfrage.headers.get("host") ?? "").toLowerCase();
+  if (!host || host !== eigenerHost()) return null;
+  const ziel = scAdresse(pathname + search);
+  if (!ziel) return null;
+  const antwort = NextResponse.redirect(ziel, 307);
+  // das alte Cookie (nur für diesen Host) hilft niemandem mehr – weg damit, sonst ginge es jedes Mal wieder dorthin
+  for (const c of anfrage.cookies.getAll()) {
+    if (c.name.replace(/^__Secure-/, "") === SC_ALTES_COOKIE) antwort.cookies.set({ name: c.name, value: "", path: "/", maxAge: 0, secure: c.name.startsWith("__Secure-"), httpOnly: true, sameSite: "lax" });
+  }
+  return antwort;
+}
+
 function pruefen(anfrage: NextRequest) {
   const https = nurHttps(anfrage);
   if (https) return https;
@@ -58,7 +94,10 @@ function pruefen(anfrage: NextRequest) {
     if (warten) return zuVieleAnfragen(warten, false);
   }
   // Kalender-Abo (/api/kalender/<geheimes Token>.ics) holen Kalender-Apps ohne Login ab
-  if (OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/api/kalender/")) return weiter(anfrage);
+  const oeffentlich = OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/api/kalender/");
+  const sc = zuSacreCoeur(anfrage, oeffentlich);
+  if (sc) return sc;
+  if (oeffentlich) return weiter(anfrage);
 
   // „Als Nutzer ansehen“ (Admin): nur lesen. Alles, was etwas ändert, wird abgelehnt – außer Ansicht beenden und Abmelden.
   // (Server-Funktionen sperrt zusätzlich lib/session.ts.)
@@ -71,7 +110,7 @@ function pruefen(anfrage: NextRequest) {
     return new NextResponse("Nur ansehen: Ändern geht hier nicht.", { status: 403 });
   }
 
-  if (!getSessionCookie(anfrage)) {
+  if (!getSessionCookie(anfrage, { cookiePrefix: COOKIE_PRAEFIX })) {
     if (pathname.startsWith("/api/")) return new NextResponse("Nicht eingeloggt", { status: 401 });
     const ziel = new URL("/login", anfrage.url);
     // nach dem Login zurück hierher (z. B. Aufgabenblatt aus einer Teams-Aufgabe) – nur eigene Seiten

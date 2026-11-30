@@ -74,6 +74,14 @@ TEST_PORT="$(_inst_wert TEST_PORT)"
 TEST_DOMAIN="$(_inst_wert TEST_DOMAIN)"
 [[ -n $TEST_DOMAIN ]] || TEST_DOMAIN="test.$(_inst_wert DOMAIN)"
 
+# Gemeinsames Docker-Netz der Installationen (gemeinsamer Login, Etappe 0c): docker-compose.intern.yml hängt die App
+# hinein, eingeschaltet über COMPOSE_FILE in der .env. Legt das Netz an, falls diese Installation es nutzt und es fehlt.
+INTERN_NETZ=prepped-intern
+intern_netz() {
+  [[ "$(_inst_wert COMPOSE_FILE)" == *docker-compose.intern.yml* ]] || return 0
+  docker network inspect "$INTERN_NETZ" >/dev/null 2>&1 || docker network create "$INTERN_NETZ" >/dev/null
+}
+
 # Backup-Dateien dieser Installation (neueste zuerst)
 backups_db() { ls -1t "${1:-backups}/$BACKUP_PRAEFIX"-[0-9]*.dump 2>/dev/null || true; }
 backups_dateien() { ls -1t "${1:-backups}/$DATEIEN_PRAEFIX"-[0-9]*.tar.gz 2>/dev/null || true; }

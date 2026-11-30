@@ -6,7 +6,11 @@ import { authClient } from "@/lib/auth-client";
 import { useBotSchutz } from "@/lib/browser/botschutz";
 import { sichererPfad } from "@/lib/weiter";
 
-export default function LoginFormular({ meldung, weiter }: { meldung?: string; weiter?: string | null }) {
+/**
+ * `sacreCoeur`: Login-Seite von Sacré Coeur (lib/sacre-coeur.ts), nur wenn SC_DOMAIN gesetzt ist. Gibt es den Namen
+ * nur dort, antwortet der Server mit SACRE_COEUR (lib/auth.ts) – dann geht es dorthin, mit vorausgefülltem Namen.
+ */
+export default function LoginFormular({ meldung, weiter, sacreCoeur }: { meldung?: string; weiter?: string | null; sacreCoeur?: string | null }) {
   const router = useRouter();
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, setLaedt] = useState(false);
@@ -56,6 +60,17 @@ export default function LoginFormular({ meldung, weiter }: { meldung?: string; w
       : await authClient.signIn.username({ username: wer, password, fetchOptions });
     setLaedt(false);
     if (error) {
+      if (error.code === "SACRE_COEUR" && sacreCoeur) {
+        // nur der Name (und wohin es danach gehen soll) – das Passwort bleibt hier und wird verworfen
+        const ziel = new URL(sacreCoeur);
+        ziel.searchParams.set("name", wer);
+        const danach = sichererPfad(weiter);
+        if (danach) ziel.searchParams.set("weiter", danach);
+        setLaedt(true);
+        setFehler(null);
+        window.location.assign(ziel.toString());
+        return;
+      }
       if (error.code === "BOT_SCHUTZ") setFehler(error.message ?? "Die Sicherheitsprüfung hat nicht geklappt. Bitte nochmal.");
       else if (error.status === 429) setFehler(error.message || "Zu viele Versuche. Bitte warte ein paar Minuten.");
       else if (error.status === 403) setFehler(error.message || "Dein Account ist gesperrt.");
@@ -120,6 +135,12 @@ export default function LoginFormular({ meldung, weiter }: { meldung?: string; w
         Noch kein Account? <Link href="/registrieren">Mit Code registrieren</Link>
         <br />
         <Link href="/passwort-vergessen">Passwort vergessen?</Link>
+        {sacreCoeur && (
+          <>
+            <br />
+            Sacré Coeur? <a href={sacreCoeur}>Hier anmelden</a>
+          </>
+        )}
       </p>
     </form>
   );

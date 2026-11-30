@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { COOKIE_PRAEFIX } from "@/lib/login-cookie";
 import { user } from "@/lib/db/schema";
 import { kalenderTokenLoeschen, kalenderTokenNeu } from "@/lib/kalender";
 import { mailBereit, mailEinreihen, seitenUrl } from "@/lib/mail";
@@ -45,7 +46,7 @@ export async function kontoEndgueltigLoeschen(bestaetigung: string): Promise<{ o
   await kontoLoeschen(ich.id);
   // Login-Cookies entfernen (die Sitzung in der Datenbank ist mit dem Konto schon weg)
   const glas = await cookies();
-  for (const c of glas.getAll()) if (c.name.includes("better-auth")) glas.delete(c.name);
+  for (const c of glas.getAll()) if (c.name.replace(/^__Secure-/, "").startsWith(COOKIE_PRAEFIX + ".")) glas.delete(c.name);
   return { ok: true, text: "Dein Konto und deine Daten sind gelöscht." };
 }
 

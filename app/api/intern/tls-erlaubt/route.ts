@@ -10,8 +10,9 @@
  *
  * Nur für den Server selbst: Kommt die Anfrage von außen (Caddy bzw. nginx melden dann eine öffentliche IP in
  * X-Forwarded-For / X-Real-IP), gibt es 404 – als gäbe es die Adresse nicht. Der Eingang sperrt /api/intern/
- * zusätzlich für Anfragen aus dem Internet. In proxy.ts ausgenommen (kein Login, keine Bremse pro IP).
+ * zusätzlich für Anfragen aus dem Internet (lib/intern.ts). In proxy.ts ausgenommen (kein Login, keine Bremse pro IP).
  */
+import { nichtGefunden as nein, vomServer } from "@/lib/intern";
 import { basisUrl } from "@/lib/suchmaschinen";
 
 export const dynamic = "force-dynamic";
@@ -35,26 +36,6 @@ function basisDomain() {
 async function schulSubdomainErlaubt(subdomain: string): Promise<boolean> {
   void subdomain;
   return false;
-}
-
-/** private oder lokale Adresse (Server selbst, Docker-Netz)? */
-function intern(ip: string) {
-  const a = ip.trim().toLowerCase().replace(/^::ffff:/, "");
-  if (a === "::1" || a === "localhost") return true;
-  if (/^(fc|fd)[0-9a-f]{2}:/.test(a) || a.startsWith("fe80:")) return true;
-  const z = a.split(".").map(Number);
-  if (z.length !== 4 || z.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
-  return z[0] === 127 || z[0] === 10 || (z[0] === 172 && z[1] >= 16 && z[1] <= 31) || (z[0] === 192 && z[1] === 168);
-}
-
-/** Kam die Anfrage vom Server selbst? Alle weitergereichten Absender müssen intern sein (keine Angabe = direkt). */
-function vomServer(kopf: Headers) {
-  const absender = [kopf.get("x-real-ip") ?? "", ...(kopf.get("x-forwarded-for") ?? "").split(",")].map((s) => s.trim()).filter(Boolean);
-  return absender.every(intern);
-}
-
-function nein() {
-  return new Response("Nicht gefunden", { status: 404, headers: { "cache-control": "no-store" } });
 }
 
 export async function GET(anfrage: Request) {

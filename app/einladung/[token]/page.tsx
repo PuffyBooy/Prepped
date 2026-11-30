@@ -4,6 +4,7 @@ import FarbmodusWahl from "@/components/FarbmodusWahl";
 import Logo from "@/components/Logo";
 import RegistrierenFormular from "@/app/registrieren/RegistrierenFormular";
 import { EINLADUNG_ROLLEN, type EinladungRolle, einladungZuToken, STATUS_TEXT } from "@/lib/einladungen";
+import { zuSacreCoeurWennAn } from "@/lib/sacre-coeur-abfrage";
 import { nutzerLesen } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 import EinladungAnnehmen from "../EinladungAnnehmen";
@@ -16,6 +17,8 @@ type Props = { params: Promise<{ token: string }> };
 export default async function EinladungSeite({ params }: Props) {
   const { token } = await params;
   const [z, ich] = await Promise.all([einladungZuToken(token), nutzerLesen()]);
+  // unbekannter Link: vielleicht eine Einladung von Sacré Coeur aus der Zeit vor dem Umzug (lib/sacre-coeur.ts)
+  if (!z) await zuSacreCoeurWennAn();
   const rolle = z ? (EINLADUNG_ROLLEN[z.e.rolle as EinladungRolle] ?? z.e.rolle) : "";
 
   return (

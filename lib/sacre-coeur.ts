@@ -1,0 +1,71 @@
+/**
+ * Nachbarschaft zu Sacré Coeur (Etappe 0c, docs/plan-mega.md 5.4/5.5, docs/server-zwei-installationen.md).
+ *
+ * Bis zum Umschalten lief Sacré Coeur unter prepped.at, danach unter sacrecoeur.prepped.at, und prepped.at gehört
+ * dem neuen Prepped. Damit dabei niemand verloren geht:
+ * - Wer sich hier anmelden will, aber nur bei Sacré Coeur ein Konto hat, wird mit vorausgefülltem Benutzernamen
+ *   dorthin geschickt (lib/auth.ts, lib/sacre-coeur-abfrage.ts) – das Passwort bleibt hier, ungeprüft und ungespeichert.
+ * - Alte Links aus Sacré-Coeur-Mails (Einladung, Passwort, E-Mail bestätigen) und Lesezeichen auf Stoff, den es hier
+ *   nicht gibt, führen dorthin weiter – aber nur, wenn das neue Prepped Link bzw. Fach nicht selbst kennt.
+ * - Wer noch ein Login-Cookie von Sacré Coeur hat (und hier nicht angemeldet ist), kommt beim Öffnen einer Seite gleich
+ *   zu Sacré Coeur (proxy.ts).
+ *
+ * Alles hängt an SC_DOMAIN (z. B. sacrecoeur.prepped.at): leer = alles aus. Ohne „://“ ist https gemeint; mit Schema
+ * (z. B. http://localhost:4012) nur für Tests. Ohne "server-only", weil proxy.ts es auch braucht.
+ */
+
+/** Basis-Adresse von Sacré Coeur (ohne / am Ende), oder null = aus */
+export function scBasis(): string | null {
+  const roh = (process.env.SC_DOMAIN ?? "").trim().replace(/\/+$/, "");
+  if (!roh) return null;
+  try {
+    const u = new URL(roh.includes("://") ? roh : `https://${roh}`);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    return u.origin;
+  } catch {
+    return null;
+  }
+}
+
+/** Gleicher Pfad samt Query bei Sacré Coeur. `pfad` beginnt mit „/“ (aus nextUrl bzw. x-prepped-pfad, nie vom Browser). */
+export function scAdresse(pfad: string): string | null {
+  const basis = scBasis();
+  if (!basis) return null;
+  // Anhängen statt new URL(pfad, basis): so kann ein „//fremd.example“ im Pfad nie die Adresse wechseln
+  return basis + "/" + pfad.replace(/^\/+/, "");
+}
+
+/** Login-Seite von Sacré Coeur, nur mit vorausgefülltem Namen (und dem Ziel danach) – nie mit Passwort */
+export function scLoginAdresse(name?: string, weiter?: string | null): string | null {
+  const q = new URLSearchParams();
+  if (name) q.set("name", name.slice(0, 200));
+  if (weiter) q.set("weiter", weiter);
+  const s = q.toString();
+  return scAdresse("/login" + (s ? "?" + s : ""));
+}
+
+/**
+ * Login-Cookies von Sacré Coeur: „sc.session_token“ (ab dem Cookie-Übergang, Domain=prepped.at) und das alte
+ * „better-auth.session_token“ (nur für prepped.at – stammt noch aus der Zeit vor dem Umschalten). Unser eigenes
+ * heißt „prepped.session_token“ (lib/login-cookie.ts), Verwechslung ausgeschlossen. Über HTTPS mit __Secure- davor.
+ */
+export const SC_COOKIES = ["sc.session_token", "better-auth.session_token"] as const;
+/** das alte Cookie gilt nur für diesen Host: beim Weiterschicken gleich löschen, sonst landet man immer wieder dort */
+export const SC_ALTES_COOKIE = "better-auth.session_token";
+
+/**
+ * Oberste Adressen, die der Seite selbst gehören (Ordner in app/ ohne [fach]) – alles andere ist ein Fach.
+ * tests/e2e/p68.js prüft, dass die Liste zu app/ passt.
+ */
+export const EIGENE_ADRESSEN = new Set([
+  "abgaben", "admin", "anfrage", "api", "chats", "datenschutz", "demo", "einladung", "email-bestaetigen", "faecher", "formelsammlung", "fragen",
+  "hilfe", "impressum", "konto", "kurse", "login", "merkzettel", "mitschriften", "passwort-neu", "passwort-vergessen", "podcast", "postfach",
+  "pruefungen", "registrieren", "suche", "tour", "tutor", "uebungen", "unterricht", "video", "wuensche",
+]);
+
+/** Erstes Stück eines Pfads, wenn er zu einem Fach gehören würde (/<fach>/<thema>…), sonst null */
+export function fachAusPfad(pfad: string): string | null {
+  const erstes = pfad.split(/[?#]/)[0].split("/")[1] ?? "";
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(erstes) || EIGENE_ADRESSEN.has(erstes)) return null;
+  return erstes;
+}

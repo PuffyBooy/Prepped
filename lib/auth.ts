@@ -22,6 +22,10 @@ import { bestaetigungsMail, passwortGeaendertMail, passwortVergessenMail } from 
 import { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, passwortHashen, passwortPruefen } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
 import { botPruefen } from "@/lib/botschutz";
+import { mindestensWarten } from "@/lib/intern";
+import { COOKIE_PRAEFIX } from "@/lib/login-cookie";
+import { kontoBeiSacreCoeur, scAbfrageAn } from "@/lib/sacre-coeur-abfrage";
+import { ipAusHeadern } from "@/lib/versuchsbremse";
 
 export { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, platzhalterEmail } from "@/lib/passwort";
 
@@ -30,6 +34,35 @@ const MAX_FEHLVERSUCHE = 5;
 const SPERRZEIT_MINUTEN = 15;
 
 const basisUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+
+// Gemeinsamer Login mit Sacré Coeur (lib/sacre-coeur-abfrage.ts): Mindestdauer dieses Schritts, ob gefragt wurde oder
+// nicht – länger als die Antwort von Sacré Coeur (dort mind. 300 ms) samt Weg über das Docker-Netz.
+const SC_SCHRITT_MS = 500;
+
+/** Gibt es hier ein Konto (wie Better Auth beim Anmelden sucht: mit @ die E-Mail, sonst der Benutzername)? */
+async function kontoHier(name: string) {
+  const spalte = name.includes("@") ? user.email : user.username;
+  const [z] = await db.select({ id: user.id }).from(user).where(sql`lower(${spalte}) = ${name}`).limit(1);
+  return Boolean(z);
+}
+
+/**
+ * Anmelden mit einem Namen, den es hier nicht gibt: Hat Sacré Coeur ihn, geht es dorthin (mit vorausgefülltem Namen,
+ * app/login/LoginFormular.tsx) – statt „Passwort stimmt nicht“. Das Passwort wird dafür nicht angesehen.
+ *
+ * Abwägung (so gewollt, docs/server-zwei-installationen.md): Wer viele Namen durchprobiert, erfährt, welche es bei
+ * Sacré Coeur gibt. Klein gehalten durch den Bot-Schutz vor jedem Versuch, die Bremse von Better Auth (30 pro IP in
+ * 5 Minuten), eine eigene Bremse für diese Frage (10 pro IP, 200 gesamt in 15 Minuten, sonst „nein“) und die Bremse
+ * bei Sacré Coeur. Ob es den Namen HIER gibt, verrät die Antwort weiterhin nicht: Für „gibt es nirgends“ und
+ * „falsches Passwort“ ist sie gleich, und dieser Schritt dauert in beiden Fällen gleich lang (SC_SCHRITT_MS).
+ */
+async function sacreCoeurPruefen(name: string, kopf: Headers | undefined) {
+  if (!scAbfrageAn() || !name || name.length > 200) return;
+  const beginn = Date.now();
+  const da = !(await kontoHier(name)) && (await kontoBeiSacreCoeur(name, kopf ? ipAusHeadern(kopf) : "unbekannt"));
+  if (da) throw new APIError("UNAUTHORIZED", { message: "Dein Konto ist bei Sacré Coeur – du wirst dorthin weitergeleitet.", code: "SACRE_COEUR" });
+  await mindestensWarten(beginn, SC_SCHRITT_MS);
+}
 
 export const auth = betterAuth({
   appName: "Prepped",
@@ -125,6 +158,8 @@ export const auth = betterAuth({
     useSecureCookies: basisUrl.startsWith("https://"),
     // Ausdrücklich: Sitzungs-Cookies sind für JavaScript im Browser unsichtbar und gehen nicht mit fremden Formularen mit
     defaultCookieAttributes: { httpOnly: true, sameSite: "lax", path: "/" },
+    // „prepped.session_token“ statt „better-auth.…“ – nie verwechselbar mit dem Cookie von Sacré Coeur (lib/login-cookie.ts)
+    cookiePrefix: COOKIE_PRAEFIX,
     ipAddress: {
       // Caddy trägt die echte IP des Besuchers hier ein.
       ipAddressHeaders: ["x-forwarded-for"],
@@ -152,6 +187,8 @@ export const auth = betterAuth({
           message: `Zu viele falsche Versuche. Bitte warte ${SPERRZEIT_MINUTEN} Minuten.`,
         });
       }
+      // nur Anmeldungen aus dem Browser (nicht z. B. die Demo am Server)
+      if (ctx.request) await sacreCoeurPruefen(name, ctx.headers);
     }),
     // Nach jedem Login: Fehlversuch merken oder bei Erfolg die Fehlversuche löschen.
     after: createAuthMiddleware(async (ctx) => {
