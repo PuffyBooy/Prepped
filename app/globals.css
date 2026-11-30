@@ -170,10 +170,11 @@ a { color: var(--accent); }
 .konto-symbol { display: none; }
 .nur-mobil { display: none; }
 
-/* Aufklapp-Menüs (Fächer, Konto) – funktionieren auch ohne JavaScript */
-.menue { position: relative; }
-.menue > summary {
-  list-style: none;
+/* Aufklapp-Menüs der Kopfzeile (Lernen, Gruppen, Unterricht, Stoff, Konto) – components/nav/NavMenue.tsx */
+.nav-menue { position: relative; }
+.nav-menue-knopf {
+  all: unset;
+  box-sizing: border-box;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -185,10 +186,12 @@ a { color: var(--accent); }
   user-select: none;
   white-space: nowrap;
 }
-.menue > summary::-webkit-details-marker { display: none; }
-.menue > summary:hover, .menue[open] > summary { background: var(--accent-soft); color: var(--accent); }
-.menue > summary:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
-.menue > summary::after { content: "▾"; font-size: 12px; opacity: 0.7; }
+.nav-menue-knopf::after { content: "▾"; font-size: 12px; opacity: 0.7; transition: transform 0.15s; }
+.nav-menue-knopf[aria-expanded="true"]::after { transform: rotate(180deg); }
+.nav-menue-knopf:hover, .nav-menue-knopf[aria-expanded="true"], .nav-menue-knopf.hier { background: var(--accent-soft); color: var(--accent); }
+.nav-menue-knopf:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+.nav-menue-knopf .zaehler { margin-left: 0; }
+.menue-liste[hidden] { display: none; }
 .menue-liste {
   position: absolute;
   top: calc(100% + 6px);
@@ -565,7 +568,7 @@ input.eingabe:focus-visible, textarea.eingabe:focus-visible, select.eingabe:focu
   .konto-name { display: none; }
   .konto-symbol { display: inline-block; }
   .logo { font-size: 18px; margin-right: 2px; }
-  .menue > summary { padding: 7px 9px; }
+  .nav-menue-knopf { padding: 7px 9px; }
   .thema-leiste .titel b { font-size: 16px; }
 }
 
@@ -1183,8 +1186,21 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .blatt-zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; }
 .blatt-abmelden button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; text-align: center; padding: 11px; border-radius: 14px; border: 1px solid var(--line); color: var(--warn); font-weight: 600; }
 .blatt-abmelden button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* kleines Menü „Mehr“ am Desktop: gleiche Symbole */
+/* Einträge der Aufklapp-Menüs: Symbol, Text, Zahl; die aktuelle Seite ist markiert */
 .menue-liste a.menue-mit-symbol { display: flex; align-items: center; gap: 10px; }
+.menue-liste a.menue-mit-symbol[aria-current="page"] { font-weight: 700; }
+.menue-mit-symbol .menue-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menue-liste .menue-zeile .farbwahl button { display: inline-flex; width: auto; padding: 5px 8px; }
+.menue-zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; font-size: 15px; }
+.sprung-ziel { scroll-margin-top: calc(var(--kopf-hoehe) + 16px); }
+/* „+ Hochladen“ (Schüler): der hervorgehobene Knopf in der Leiste oben und in der Mitte der Leiste unten */
+.kopf-hochladen { display: inline-flex; align-items: center; gap: 4px; margin: 0 4px; padding: 7px 14px; border-radius: 999px; background: var(--lime); color: #111; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.kopf-hochladen:hover, .kopf-hochladen[aria-current="page"] { box-shadow: inset 0 0 0 1.5px #111; }
+.kopf-hochladen:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+.unten-leiste .unten-hochladen .unten-symbol { width: 44px; height: 30px; background: var(--lime); color: #111; border-radius: 14px; }
+.unten-leiste .unten-hochladen[aria-current="page"] .unten-symbol { box-shadow: inset 0 0 0 1.5px #111; }
+.blatt-symbol { position: relative; display: grid; place-items: center; }
+.blatt-symbol .zaehler { position: absolute; top: -6px; right: -14px; margin: 0; }
 .menue-mit-symbol .nav-symbol { flex: none; color: var(--muted); }
 /* Schnellsuche (Strg+K) */
 .befehle-hintergrund { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, 0.35); display: grid; justify-items: center; align-items: start; padding: 12vh 16px 16px; }
@@ -1208,9 +1224,8 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .befehl-kasten { margin: 0; background: var(--line); padding: 10px 12px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 
 /* ------------------------------------------------------------------ */
-/* Kleines Menü „Mehr“ und Cookie-Banner                                */
+/* Cookie-Banner                                                         */
 /* ------------------------------------------------------------------ */
-.menue-klein > summary { font-size: 14px; color: var(--muted); padding-inline: 10px; }
 .link-knopf { all: unset; cursor: pointer; color: var(--muted); }
 .link-knopf:hover { color: var(--ink); text-decoration: underline; }
 .link-knopf:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; border-radius: 4px; }
@@ -1247,10 +1262,10 @@ button.kopf-suche { font: inherit; cursor: pointer; }
   .knopf:active:not(:disabled) { transform: scale(0.97); }
 
   /* Leiste: Markierung gleitet */
-  .kopf-link, .menue > summary { transition: background-color 0.2s, color 0.2s, transform 0.15s; }
+  .kopf-link, .nav-menue-knopf { transition: background-color 0.2s, color 0.2s, transform 0.15s; }
   .kopf-link:active { transform: scale(0.96); }
-  .menue[open] > .menue-liste { animation: aufklappen 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: top left; }
-  .menue[open] > .menue-liste.rechts { transform-origin: top right; }
+  .nav-menue > .menue-liste:not([hidden]) { animation: aufklappen 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: top left; }
+  .nav-menue > .menue-liste.rechts:not([hidden]) { transform-origin: top right; }
   .unten-blatt { animation: hochgleiten 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .unten-blatt-hintergrund { animation: einblenden-hg 0.2s ease both; }
   .unten-leiste a, .unten-leiste button { transition: color 0.2s; }

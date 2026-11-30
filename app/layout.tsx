@@ -13,6 +13,8 @@ import { faecherLesen } from "@/lib/inhalte";
 import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import Hinweisleisten from "@/components/Hinweisleisten";
 import { offeneBlaetterAnzahl } from "@/lib/abgaben";
+import { offeneEinreichungen } from "@/lib/einreichungen";
+import { meineGruppenFuerNav } from "@/lib/klassen";
 import { bannerLesen } from "@/lib/banner";
 import { befehleLesen } from "@/lib/befehle";
 import { nutzerLesen } from "@/lib/session";
@@ -71,13 +73,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const banner = await bannerLesen();
   const demoBis = nutzer?.demo ? (await demoWeltLesen(nutzer.demo))?.bis : null;
   const demoInfo = nutzer?.demo && demoBis ? { lehrkraft: nutzer.rolle !== "mitglied", minuten: restMinuten(demoBis) } : null;
-  const [offeneAbgaben, befehle, postfachZahl] = nutzer
+  const [offeneAbgaben, befehle, postfachZahl, zurFreigabe, gruppen] = nutzer
     ? await Promise.all([
         nutzer.rolle === "mitglied" ? offeneBlaetterAnzahl(nutzer.id) : Promise.resolve(0),
         befehleLesen(nutzer, faecher, alleKommend.slice(0, 20), new Map(faecher.map((f) => [f.slug, f.name]))),
         postfachNeu(nutzer),
+        // Lehrkräfte: Einreichungen von Schülern, die noch auf Freigabe warten (Zahl bei „Stoff“)
+        nutzer.rolle === "mitglied" ? Promise.resolve(0) : offeneEinreichungen(nutzer),
+        // Schüler: Klassen und Gruppen fürs Menü „Gruppen“
+        nutzer.rolle === "mitglied" ? meineGruppenFuerNav(nutzer.id) : Promise.resolve([]),
       ])
-    : [0, [], 0];
+    : [0, [], 0, 0, []];
 
   return (
     <html lang="de" data-theme={dataTheme} className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}>
@@ -100,6 +106,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             farbmodus={dataTheme ?? "auto"}
             offeneAbgaben={offeneAbgaben}
             postfachNeu={postfachZahl}
+            zurFreigabe={zurFreigabe}
+            gruppen={gruppen}
+            faecher={faecher.map((f) => f.slug)}
             befehle={befehle}
           />
         )}

@@ -2,45 +2,42 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Abmelden from "@/components/Abmelden";
-import FarbmodusWahl from "@/components/FarbmodusWahl";
-import NavSymbol, { type SymbolName } from "@/components/nav/Symbol";
+import NavSymbol from "@/components/nav/Symbol";
+import { passt } from "@/components/nav/NavMenue";
+import { menueHrefs, type NavEintrag, type NavPunkt } from "@/lib/navigation";
 
-type Ziel = { href: string; text: string; kurz?: string; symbol: SymbolName; zahl?: number; rest?: boolean };
-type Konto = { name: string; benutzername: string; rolle: string };
-
-/** Passt `href` zur Seite? „/“ nur genau, sonst auch Unterseiten. */
-const passt = (pfad: string, href: string) => (href === "/" ? pfad === "/" : pfad === href || pfad.startsWith(href + "/"));
-
-/** Der längste passende Eintrag gewinnt – so ist bei /unterricht/stoff nur „Stoff“ markiert, nicht auch „Kurse“. */
+/** Der längste passende Eintrag gewinnt – so ist bei /unterricht/stoff nur „Stoff“ markiert, nicht auch „Unterricht“. */
 function besterTreffer(pfad: string, hrefs: string[]) {
-  return hrefs.filter((h) => passt(pfad, h)).sort((a, b) => b.length - a.length)[0];
+  return hrefs.filter((h) => passt(pfad, h)).sort((a, b) => b.split("#")[0].length - a.split("#")[0].length)[0];
 }
 
-function Kachel({ z, zu }: { z: Ziel; zu: () => void }) {
+function Kachel({ e, zu }: { e: NavEintrag; zu: () => void }) {
   return (
-    <Link href={z.href} onClick={zu} className="blatt-kachel" title={z.text}>
-      <NavSymbol name={z.symbol} />
-      <span>{z.kurz ?? z.text}</span>
+    <Link href={e.href} onClick={zu} className="blatt-kachel" title={e.text}>
+      <span className="blatt-symbol">
+        <NavSymbol name={e.symbol} />
+        {e.zahl ? <b className="zaehler">{e.zahl}</b> : null}
+      </span>
+      <span>{e.kurz ?? e.text}</span>
     </Link>
   );
 }
 
 /**
- * Am Handy: Leiste unten mit den vier wichtigsten Zielen und „Mehr“.
- * „Mehr“ öffnet ein Blatt von unten mit dem Rest, beim Admin den Admin-Bereichen, Hell/Dunkel, Konto und Abmelden.
- * Schließen: ×, Tippen daneben, Esc, nach unten wischen oder Seitenwechsel.
+ * Am Handy: Leiste unten (lib/navigation.ts). Schüler: Heute · Lernen · (+) · Gruppen · Tutor;
+ * Lehrkräfte: Unterricht · Stoff · Abgaben · Tutor (· Admin). Menüpunkte öffnen ein Blatt von unten mit ihren Zielen.
+ * Schließen: ×, Tippen daneben, Esc, nach unten wischen oder Seitenwechsel. Konto, Hilfe und Abmelden: oben rechts.
  */
-export default function UntenLeiste({ ziele, mehr, admin, konto }: { ziele: Ziel[]; mehr: Ziel[]; admin: Ziel[]; konto: Konto }) {
+export default function UntenLeiste({ punkte }: { punkte: NavPunkt[] }) {
   const pfad = usePathname();
-  const [offen, setOffen] = useState(false);
+  const [offen, setOffen] = useState<string | null>(null);
   const [zug, setZug] = useState(0);
   const start = useRef<number | null>(null);
-  const knopf = useRef<HTMLButtonElement>(null);
+  const knoepfe = useRef<Record<string, HTMLButtonElement | null>>({});
   const schliessenKnopf = useRef<HTMLButtonElement>(null);
 
   const zu = useCallback(() => {
-    setOffen(false);
+    setOffen(null);
     setZug(0);
   }, []);
 
@@ -48,7 +45,7 @@ export default function UntenLeiste({ ziele, mehr, admin, konto }: { ziele: Ziel
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Blatt soll nach dem Navigieren zu sein
   useEffect(() => zu(), [pfad, zu]);
 
-  // offen: Esc schließt, Seite dahinter scrollt nicht mit, Fokus ins Blatt (und danach zurück auf „Mehr“)
+  // offen: Esc schließt, Seite dahinter scrollt nicht mit, Fokus ins Blatt (und danach zurück auf den Knopf)
   useEffect(() => {
     if (!offen) return;
     const taste = (e: KeyboardEvent) => e.key === "Escape" && zu();
@@ -56,7 +53,7 @@ export default function UntenLeiste({ ziele, mehr, admin, konto }: { ziele: Ziel
     const vorher = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     schliessenKnopf.current?.focus();
-    const zurueck = knopf.current;
+    const zurueck = knoepfe.current[offen];
     return () => {
       document.removeEventListener("keydown", taste);
       document.documentElement.style.overflow = vorher;
@@ -64,20 +61,20 @@ export default function UntenLeiste({ ziele, mehr, admin, konto }: { ziele: Ziel
     };
   }, [offen, zu]);
 
-  const extra = [...admin, ...mehr, { href: "/konto", text: "Konto", symbol: "konto" as const }];
-  const treffer = besterTreffer(pfad, [...ziele.map((z) => z.href), ...extra.map((z) => z.href)]);
-  const imMehr = !!treffer && !ziele.some((z) => z.href === treffer);
-  const aktiv = (z: Ziel) => (treffer ? z.href === treffer : !!z.rest && pfad !== "/");
+  const treffer = besterTreffer(pfad, punkte.flatMap(menueHrefs));
+  const aktiv = (p: NavPunkt) => !!treffer && menueHrefs(p).includes(treffer);
+  const blatt = punkte.find((p) => p.id === offen);
 
   return (
     <>
-      {offen && (
+      {blatt?.art === "menue" && (
         <div className="unten-blatt-hintergrund" onClick={zu}>
           <div
             className="unten-blatt"
             role="dialog"
             aria-modal="true"
             aria-labelledby="unten-blatt-titel"
+            data-blatt={blatt.id}
             onClick={(e) => e.stopPropagation()}
             style={zug ? { transform: `translateY(${zug}px)`, transition: "none" } : undefined}
           >
@@ -92,82 +89,66 @@ export default function UntenLeiste({ ziele, mehr, admin, konto }: { ziele: Ziel
               }}
             >
               <span className="blatt-griff" aria-hidden />
-              <h2 id="unten-blatt-titel">Mehr</h2>
+              <h2 id="unten-blatt-titel">{blatt.text}</h2>
               <button type="button" ref={schliessenKnopf} className="blatt-zu" aria-label="Schließen" onClick={zu}>
                 <NavSymbol name="schliessen" groesse={20} />
               </button>
             </div>
-
-            {admin.length > 0 && (
-              <section className="blatt-gruppe" aria-label="Admin">
-                <p className="blatt-gruppe-name">Admin</p>
+            {blatt.abschnitte.map((a, i) => (
+              <section key={i} className="blatt-gruppe" aria-label={a.titel ?? blatt.text}>
+                {a.titel && <p className="blatt-gruppe-name">{a.titel}</p>}
                 <div className="blatt-raster">
-                  {admin.map((z) => (
-                    <Kachel key={z.href} z={z} zu={zu} />
+                  {a.eintraege.map((e) => (
+                    <Kachel key={e.href} e={e} zu={zu} />
                   ))}
                 </div>
               </section>
-            )}
-
-            <section className="blatt-gruppe" aria-label="Weitere Seiten">
-              {admin.length > 0 && <p className="blatt-gruppe-name">Unterricht</p>}
-              <div className="blatt-raster">
-                {mehr.map((z) => (
-                  <Kachel key={z.href} z={z} zu={zu} />
-                ))}
-              </div>
-            </section>
-
-            <section className="blatt-konto" aria-label="Konto">
-              <div className="blatt-person">
-                <span className="blatt-avatar" aria-hidden>
-                  {konto.name.slice(0, 1).toUpperCase()}
-                </span>
-                <span className="blatt-person-text">
-                  <b>{konto.name}</b>
-                  <small>
-                    {konto.benutzername} · {konto.rolle}
-                  </small>
-                </span>
-                <Link href="/konto" onClick={zu} className="knopf geist klein">
-                  Konto
-                </Link>
-              </div>
-              <div className="blatt-zeile">
-                <span>Darstellung</span>
-                <FarbmodusWahl />
-              </div>
-              <div className="blatt-abmelden">
-                <Abmelden />
-              </div>
-            </section>
+            ))}
           </div>
         </div>
       )}
       <nav className="unten-leiste" aria-label="Hauptmenü">
-        <div className="unten-leiste-innen">
-          {ziele.map((z) => (
-            <Link key={z.href} href={z.href} aria-current={!offen && aktiv(z) ? "page" : undefined} aria-label={z.zahl ? `${z.text}, ${z.zahl} neu` : z.text}>
-              <span className="unten-symbol">
-                <NavSymbol name={z.symbol} />
-                {z.zahl ? <b className="zaehler">{z.zahl}</b> : null}
-              </span>
-              <span className="unten-text">{z.kurz ?? z.text}</span>
-            </Link>
-          ))}
-          <button
-            type="button"
-            ref={knopf}
-            onClick={() => (offen ? zu() : setOffen(true))}
-            aria-expanded={offen}
-            aria-haspopup="dialog"
-            className={imMehr ? "hier" : undefined}
-          >
-            <span className="unten-symbol">
-              <NavSymbol name={offen ? "schliessen" : "mehr"} />
-            </span>
-            <span className="unten-text">Mehr</span>
-          </button>
+        <div className="unten-leiste-innen" style={{ gridTemplateColumns: `repeat(${punkte.length}, minmax(0, 1fr))` }}>
+          {punkte.map((p) => {
+            const inhalt = (
+              <>
+                <span className="unten-symbol">
+                  <NavSymbol name={p.art === "menue" && offen === p.id ? "schliessen" : p.art === "hochladen" ? "plus" : p.symbol} />
+                  {p.zahl ? <b className="zaehler">{p.zahl}</b> : null}
+                </span>
+                <span className="unten-text">{p.kurz ?? p.text}</span>
+              </>
+            );
+            if (p.art === "menue")
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  data-menue={p.id}
+                  ref={(el) => {
+                    knoepfe.current[p.id] = el;
+                  }}
+                  onClick={() => (offen === p.id ? zu() : setOffen(p.id))}
+                  aria-expanded={offen === p.id}
+                  aria-haspopup="dialog"
+                  aria-label={p.zahl ? `${p.text}, ${p.zahl} offen` : undefined}
+                  className={!offen && aktiv(p) ? "hier" : undefined}
+                >
+                  {inhalt}
+                </button>
+              );
+            return (
+              <Link
+                key={p.id}
+                href={p.href}
+                className={p.art === "hochladen" ? "unten-hochladen" : undefined}
+                aria-current={!offen && aktiv(p) ? "page" : undefined}
+                aria-label={p.zahl ? `${p.text}, ${p.zahl} neu` : p.text}
+              >
+                {inhalt}
+              </Link>
+            );
+          })}
         </div>
       </nav>
     </>

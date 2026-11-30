@@ -25,7 +25,7 @@ function dauer(von: Date | null, bis: number) {
   return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
 }
 
-/** Admin → Einstellungen → Hintergrund: was im Hintergrund läuft, wartet oder gescheitert ist (lib/jobs.ts) */
+/** Admin → Server → Hintergrund: was im Hintergrund läuft, wartet oder gescheitert ist (lib/jobs.ts) */
 export default async function JobsSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();

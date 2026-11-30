@@ -5,7 +5,7 @@ import { ADMIN_BEREICHE, adminSeiteZu, type AdminZaehler } from "@/lib/admin-men
 
 type Zaehler = Partial<Record<AdminZaehler, number>>;
 
-/** Seitenleiste des Admin-Bereichs: die Dinge der Schule, unten die Einstellungen. Am Handy oben als aufklappbares Menü. */
+/** Seitenleiste des Admin-Bereichs: Bereiche nach lib/admin-menue.ts, unten Server und System. Am Handy oben als aufklappbares Menü. */
 export function AdminNavigation({ zaehler, anzahl }: { zaehler: Zaehler; anzahl: Record<string, number> }) {
   const pfad = usePathname();
   const aktiv = adminSeiteZu(pfad);

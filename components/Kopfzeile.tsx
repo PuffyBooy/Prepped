@@ -1,13 +1,15 @@
 import Link from "next/link";
 import Abmelden from "@/components/Abmelden";
 import FarbmodusKnopf from "@/components/FarbmodusKnopf";
-import Menue from "@/components/Menue";
+import FarbmodusWahl from "@/components/FarbmodusWahl";
 import Befehle, { type Befehl } from "@/components/nav/Befehle";
 import NavLink from "@/components/nav/NavLink";
+import NavMenue from "@/components/nav/NavMenue";
 import SuchKnopf from "@/components/nav/SuchKnopf";
 import UntenLeiste from "@/components/nav/UntenLeiste";
 import NavSymbol, { type SymbolName } from "@/components/nav/Symbol";
 import { ADMIN_BEREICHE } from "@/lib/admin-menue";
+import { menueHrefs, navigation, type NavEintrag, type NavGruppe, type NavPunkt } from "@/lib/navigation";
 import type { AktuellerNutzer } from "@/lib/session";
 import Logo from "@/components/Logo";
 
@@ -17,20 +19,65 @@ type Props = {
   nutzer: AktuellerNutzer;
   pruefungen: NavPruefung[];
   farbmodus: "light" | "dark" | "auto";
-  /** offene Aufgabenblätter (Zahl in der Leiste) */
+  /** offene Aufgabenblätter (Zahl bei „Lernen“) */
   offeneAbgaben: number;
   /** Neues im Postfach (Zahl an der Glocke) */
   postfachNeu: number;
+  /** Einreichungen von Schülern, die die Lehrkraft noch freigeben muss (Zahl bei „Stoff“) */
+  zurFreigabe: number;
+  /** Klassen und Gruppen, in denen die Person ist (Menü „Gruppen“) */
+  gruppen: NavGruppe[];
+  /** Slugs der Fächer (ihre Seiten gehören zu „Lernen“) */
+  faecher: string[];
   /** Einträge für die Schnellsuche (Strg+K) */
   befehle: Befehl[];
 };
 
-/** Liste der kommenden Prüfungen fürs Menü */
+const ADMIN_SYMBOL: Record<string, SymbolName> = {
+  Übersicht: "uebersicht",
+  Schulen: "klassen",
+  Inhalte: "faecher",
+  Personen: "personen",
+  KI: "tutor",
+  Postfach: "postfach",
+  Server: "einstellungen",
+  System: "einstellungen",
+};
+
+/** Admin-Bereiche fürs Blatt „Admin“ am Handy (gleiche Reihenfolge wie die Seitenleiste) */
+export function adminLinks() {
+  return ADMIN_BEREICHE.map((b) => ({ href: b.href, name: b.name, symbol: ADMIN_SYMBOL[b.name] ?? "einstellungen" }));
+}
+
+const ROLLE_TEXT: Record<AktuellerNutzer["rolle"], string> = { admin: "Admin", lehrkraft: "Lehrkraft", mitglied: "Schüler:in" };
+
+function Zaehler({ zahl, titel }: { zahl?: number; titel?: string }) {
+  return zahl ? (
+    <b className="zaehler" title={titel ?? `${zahl} neu`}>
+      {zahl}
+    </b>
+  ) : null;
+}
+
+/** Ein Eintrag im Aufklapp-Menü (markiert sich, wenn man auf der Seite ist) */
+function MenueEintrag({ e }: { e: NavEintrag }) {
+  return (
+    <NavLink href={e.href} className="menue-mit-symbol">
+      <NavSymbol name={e.symbol} groesse={18} />
+      <span className="menue-text">{e.text}</span>
+      <Zaehler zahl={e.zahl} titel={e.zahl ? `${e.zahl} offen` : undefined} />
+    </NavLink>
+  );
+}
+
+/** Kommende Prüfungen (im Menü „Lernen“) */
 function PruefungenListe({ pruefungen }: { pruefungen: NavPruefung[] }) {
+  if (pruefungen.length === 0) return null;
   return (
     <>
-      {pruefungen.length === 0 && <span className="menue-titel">Keine Prüfung in Sicht</span>}
-      {pruefungen.map((p) => (
+      <div className="menue-trenner" />
+      <span className="menue-titel">Als Nächstes</span>
+      {pruefungen.slice(0, 3).map((p) => (
         <Link key={p.id} href={`/pruefungen/${p.id}`} className="menue-zweizeilig">
           <span>
             {p.fachName}: {p.titel}
@@ -40,85 +87,50 @@ function PruefungenListe({ pruefungen }: { pruefungen: NavPruefung[] }) {
           </small>
         </Link>
       ))}
-      <Link href="/pruefungen" className="menue-mehr">
-        Alle Prüfungen →
-      </Link>
     </>
   );
 }
 
-/** nurBreit: steht am Handy nicht in der Leiste unten (dort nur vier Plätze), sondern im Blatt „Mehr“ */
-export type NavZiel = { href: string; text: string; kurz?: string; symbol: SymbolName; zahl?: number; rest?: boolean; nurBreit?: boolean };
-
-/** Was es sonst noch gibt (kleines Menü „Mehr“ bzw. am Handy das Blatt „Mehr“) */
-export function mehrLinks(rolle: AktuellerNutzer["rolle"]): NavZiel[] {
-  if (rolle === "mitglied")
-    return [
-      { href: "/uebungen", text: "Üben: eigene Übungssets & Fehlerheft", kurz: "Üben", symbol: "ueben" },
-      { href: "/kurse", text: "Meine Kurse", symbol: "kurse" },
-      { href: "/merkzettel", text: "Merkzettel", symbol: "stern" },
-      { href: "/chats", text: "Tutor-Chats von Lernseiten", kurz: "Tutor-Chats", symbol: "tutor" },
-      { href: "/wuensche", text: "Stoff wünschen", symbol: "wuensche" },
-      { href: "/fragen", text: "Frage an die Lehrkraft", kurz: "Frage stellen", symbol: "frage" },
-      { href: "/mitschriften", text: "Mitschrift hochladen", kurz: "Mitschrift", symbol: "hochladen" },
-      { href: "/hilfe", text: "Hilfe", symbol: "frage" },
-    ];
-  return [
-    { href: "/pruefungen", text: "Prüfungen", symbol: "pruefungen" },
-    { href: "/unterricht/termine", text: "Termine & Stoff-Stand", kurz: "Termine", symbol: "termine" },
-    { href: "/unterricht/material", text: "Mediathek", symbol: "material" },
-    { href: "/unterricht/einreichungen", text: "Einreichungen", symbol: "einreichungen" },
-    { href: "/unterricht/rueckmeldungen", text: "Wünsche & Fragen", symbol: "wuensche" },
-    { href: "/unterricht/einladungen", text: "Einladungen", symbol: "einladungen" },
-    { href: "/faecher", text: "Fächer (Schüler-Sicht)", kurz: "Schüler-Sicht", symbol: "faecher" },
-    { href: "/merkzettel", text: "Merkzettel", symbol: "stern" },
-    { href: "/hilfe", text: "Hilfe", symbol: "frage" },
-  ];
-}
-
-const ADMIN_SYMBOL: Record<string, SymbolName> = {
-  Übersicht: "uebersicht",
-  Fächer: "faecher",
-  Klassen: "klassen",
-  Kurse: "kurse",
-  Personen: "personen",
-  Prüfungen: "pruefungen",
-  Postfach: "postfach",
-  Einstellungen: "einstellungen",
-};
-
-/** Admin-Bereiche fürs Blatt „Mehr“ am Handy (gleiche Reihenfolge wie das Admin-Menü) */
-export function adminLinks(): NavZiel[] {
-  return ADMIN_BEREICHE.map((b) => ({ href: b.href, text: b.name, symbol: ADMIN_SYMBOL[b.name] ?? "einstellungen" }));
-}
-
-/**
- * Die wichtigsten Ziele.
- * Schüler:     Start · Tutor · Fächer · Abgaben · Prüfungen (+ Glocke)
- * Lehrkräfte:  Start · Tutor · Meine Kurse · Stoff & Material · Postfach (· Admin)
- * Am Handy unten nur vier: Prüfungen bzw. Postfach wandern ins Blatt „Mehr“ (stehen ohnehin auf der Startseite).
- */
-export function hauptZiele(rolle: AktuellerNutzer["rolle"], offeneAbgaben: number, postfachNeu = 0) {
-  const ziele: NavZiel[] = [
-    { href: "/", text: "Start", symbol: "start" },
-    { href: "/tutor", text: "Tutor", symbol: "tutor" },
-  ];
-  if (rolle === "mitglied") {
-    ziele.push(
-      // Fach- und Themenseiten (/mathematik/…) gehören für Schüler zu „Fächer“
-      { href: "/faecher", text: "Fächer", symbol: "faecher", rest: true },
-      { href: "/abgaben", text: "Abgaben", symbol: "abgaben", zahl: offeneAbgaben },
-      { href: "/pruefungen", text: "Prüfungen", symbol: "pruefungen", nurBreit: true },
+/** Ein Punkt der Leiste oben: Link, „+ Hochladen“ oder Aufklapp-Menü */
+function Punkt({ p, pruefungen }: { p: NavPunkt; pruefungen: NavPruefung[] }) {
+  if (p.art === "link")
+    return (
+      <NavLink href={p.href}>
+        {p.text}
+        <Zaehler zahl={p.zahl} />
+      </NavLink>
     );
-  } else {
-    ziele.push(
-      { href: "/unterricht", text: "Meine Kurse", kurz: "Kurse", symbol: "kurse" },
-      { href: "/unterricht/stoff", text: "Stoff & Material", kurz: "Stoff", symbol: "stoff" },
-      { href: "/postfach", text: "Postfach", symbol: "postfach", zahl: postfachNeu, nurBreit: true },
+  if (p.art === "hochladen")
+    return (
+      <NavLink href={p.href} className="kopf-hochladen">
+        <span aria-hidden>+</span> {p.text}
+      </NavLink>
     );
-  }
-  if (rolle === "admin") ziele.push({ href: "/admin", text: "Admin", symbol: "einstellungen" });
-  return ziele;
+  return (
+    <NavMenue
+      id={p.id}
+      hrefs={menueHrefs(p)}
+      breit={p.id === "lernen" || p.id === "gruppen"}
+      titel={
+        <>
+          {p.text}
+          <Zaehler zahl={p.zahl} />
+        </>
+      }
+      label={p.zahl ? `${p.text}, ${p.zahl} offen` : undefined}
+    >
+      {p.abschnitte.map((a, i) => (
+        <div key={i} className="menue-gruppe" role="group" aria-label={a.titel ?? p.text}>
+          {i > 0 && <div className="menue-trenner" />}
+          {a.titel && <span className="menue-titel">{a.titel}</span>}
+          {a.eintraege.map((e) => (
+            <MenueEintrag key={e.href} e={e} />
+          ))}
+        </div>
+      ))}
+      {p.id === "lernen" && <PruefungenListe pruefungen={pruefungen} />}
+    </NavMenue>
+  );
 }
 
 /** Glocke: Postfach mit Zahl (Schüler; Lehrkräfte haben das Postfach in der Leiste) */
@@ -145,50 +157,30 @@ function PersonSymbol() {
 }
 
 /**
- * Die Leiste ganz oben – nur das Wichtigste, der Rest steckt im kleinen Menü „Mehr“.
- * Handy: oben Logo · Suche · Glocke · Konto, unten dieselben Ziele als Leiste; „Mehr“ öffnet ein Blatt mit dem Rest,
- * Admin-Bereichen, Hell/Dunkel und Abmelden.
+ * Die Leiste ganz oben, je nach Rolle (lib/navigation.ts).
+ * Breit: Logo · Hauptpunkte (Menüs klappen auf) · Suche · Glocke · Hell/Dunkel · Konto ▾.
+ * Handy: oben Logo · Suche · Glocke · Konto ▾, unten die Leiste; Menüpunkte öffnen dort ein Blatt von unten.
  */
-export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, befehle }: Props) {
-  const ziele = hauptZiele(nutzer.rolle, offeneAbgaben, postfachNeu);
-  const mehr = mehrLinks(nutzer.rolle);
+export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle }: Props) {
+  const nav = navigation(nutzer.rolle, {
+    zahlen: { offeneAbgaben, postfachNeu, zurFreigabe },
+    gruppen,
+    fachPfade: faecher.map((f) => `/${f}`),
+    adminBereiche: nutzer.rolle === "admin" ? adminLinks() : [],
+  });
+  const rolle = ROLLE_TEXT[nutzer.rolle];
   return (
     <>
       <header className="kopf">
         <div className="kopf-innen">
-          <Link href="/" className="logo" aria-label="Zur Startseite">
+          <Link href="/" className="logo" aria-label={nutzer.rolle === "mitglied" ? "Zu Heute" : "Zur Startseite"}>
             <Logo groesse={30} />
           </Link>
 
           <nav className="kopf-nav nav-breit" aria-label="Hauptmenü">
-            {ziele.map((z) =>
-              z.href === "/pruefungen" ? (
-                <Menue key={z.href} titel="Prüfungen">
-                  <div className="menue-liste breit">
-                    <PruefungenListe pruefungen={pruefungen} />
-                  </div>
-                </Menue>
-              ) : (
-                <NavLink key={z.href} href={z.href}>
-                  {z.text}
-                  {z.zahl ? (
-                    <b className="zaehler" title={`${z.zahl} offen`}>
-                      {z.zahl}
-                    </b>
-                  ) : null}
-                </NavLink>
-              ),
-            )}
-            <Menue titel="Mehr" klein>
-              <div className="menue-liste">
-                {mehr.map((m) => (
-                  <Link key={m.href} href={m.href} className="menue-mit-symbol">
-                    <NavSymbol name={m.symbol} groesse={18} />
-                    {m.text}
-                  </Link>
-                ))}
-              </div>
-            </Menue>
+            {nav.oben.map((p) => (
+              <Punkt key={p.id} p={p} pruefungen={pruefungen} />
+            ))}
           </nav>
 
           <div className="kopf-abstand" />
@@ -203,7 +195,7 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
           {nutzer.rolle === "mitglied" ? (
             <Glocke zahl={postfachNeu} />
           ) : (
-            // Lehrkräfte haben das Postfach oben in der Leiste; am Handy steht es im Blatt „Mehr“, darum dort die Glocke
+            // Lehrkräfte haben das Postfach oben in der Leiste; am Handy nicht in der Leiste unten, darum dort die Glocke
             <span className="nav-schmal">
               <Glocke zahl={postfachNeu} />
             </span>
@@ -213,7 +205,10 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
             <FarbmodusKnopf start={farbmodus} />
           </span>
 
-          <Menue
+          <NavMenue
+            id="konto"
+            rechts
+            hrefs={nav.konto.map((k) => k.href)}
             titel={
               <>
                 <span className={nutzer.vorname ? "konto-name" : "mono konto-name"}>{nutzer.vorname || nutzer.benutzername}</span>
@@ -222,28 +217,25 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
             }
             label={`Konto: ${nutzer.benutzername}`}
           >
-            <div className="menue-liste rechts">
-              <span className="menue-titel">
-                {nutzer.benutzername} · {nutzer.rolle === "admin" ? "Admin" : nutzer.rolle === "lehrkraft" ? "Lehrkraft" : "Schüler:in"}
-              </span>
-              <Link href="/konto">👤 Konto &amp; Darstellung</Link>
-              <div className="menue-trenner" />
-              <Abmelden />
+            <span className="menue-titel">
+              {nutzer.benutzername} · {rolle}
+            </span>
+            {nav.konto.map((e) => (
+              <MenueEintrag key={e.href} e={e} />
+            ))}
+            <div className="nav-schmal-block">
+              <div className="menue-zeile">
+                <span>Darstellung</span>
+                <FarbmodusWahl />
+              </div>
             </div>
-          </Menue>
+            <div className="menue-trenner" />
+            <Abmelden />
+          </NavMenue>
         </div>
       </header>
       <div className="nav-schmal-block">
-        <UntenLeiste
-          ziele={ziele.filter((z) => z.href !== "/admin" && !z.nurBreit)}
-          mehr={[...ziele.filter((z) => z.nurBreit), ...mehr]}
-          admin={nutzer.rolle === "admin" ? adminLinks() : []}
-          konto={{
-            name: [nutzer.vorname, nutzer.nachname].filter(Boolean).join(" ") || nutzer.benutzername,
-            benutzername: nutzer.benutzername,
-            rolle: nutzer.rolle === "admin" ? "Admin" : nutzer.rolle === "lehrkraft" ? "Lehrkraft" : "Schüler:in",
-          }}
-        />
+        <UntenLeiste punkte={nav.unten} />
       </div>
       <Befehle eintraege={befehle} />
     </>

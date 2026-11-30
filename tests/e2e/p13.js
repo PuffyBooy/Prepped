@@ -73,7 +73,7 @@ const C = "(select id from \"user\" where username='schueler.c')";
   await c.waitForSelector('text=Du bist jetzt Lehrkraft', { timeout: 8000 });
   pruef(sql("select role from \"user\" where username='schueler.c'") === 'lehrkraft', 'Carla ist jetzt Lehrkraft');
   await c.goto(B + '/');
-  pruef((await text(c, '.kopf-nav')).includes('Meine Kurse'), 'Leiste zeigt sofort „Meine Kurse“');
+  pruef((await text(c, '.kopf-nav')).includes('Unterricht'), 'Leiste zeigt sofort „Unterricht“');
   const d = await login(b, 'schueler.a', 'schueler.apass1');
   await d.goto(B + '/abgaben');
   await d.locator('input[name=code]').fill(lkCode);

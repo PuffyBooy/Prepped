@@ -15,37 +15,35 @@ export type Ziel = { sel: string; text?: string };
 export type Schritt = { titel: string; text: string; ziele?: Ziel[]; optional?: boolean };
 type Rolle = "mitglied" | "lehrkraft" | "admin";
 
-const START: Ziel[] = [{ sel: '.kopf-nav a[href="/"]' }, { sel: '.unten-leiste a[href="/"]' }];
+const HEUTE: Ziel[] = [{ sel: '.kopf-nav a[href="/"]' }, { sel: '.unten-leiste a[href="/"]' }];
 const TUTOR: Ziel[] = [{ sel: '.kopf-nav a[href="/tutor"]' }, { sel: '.unten-leiste a[href="/tutor"]' }];
 const SUCHE: Ziel[] = [{ sel: ".kopf-suche" }, { sel: '.kopf button[aria-label="Suchen"]' }];
-const KONTO: Ziel[] = [{ sel: '.kopf summary[aria-label^="Konto"]' }];
-const MEHR_HANDY: Ziel = { sel: ".unten-leiste button" };
+const KONTO: Ziel[] = [{ sel: '.kopf [data-menue="konto"] > button' }];
+/** Menü der Leiste: oben der Knopf, am Handy der Knopf in der Leiste unten */
+const menue = (id: string): Ziel[] => [{ sel: `.kopf-nav [data-menue="${id}"] > button` }, { sel: `.unten-leiste [data-menue="${id}"]` }];
+const link = (href: string): Ziel[] => [{ sel: `.kopf-nav a[href="${href}"]` }, { sel: `.unten-leiste a[href="${href}"]` }];
 
 function schritte(rolle: Rolle, vorname: string): Schritt[] {
   const hallo = `Willkommen bei Prepped${vorname ? `, ${vorname}` : ""}!`;
   if (rolle === "mitglied")
     return [
       { titel: hallo, text: "In einer Minute zeigen wir dir, wo alles ist. Du kannst jederzeit überspringen." },
-      { titel: "Start", text: "Hier steht jeden Tag, was ansteht: nächste Prüfungen, offene Abgaben und wo du zuletzt gelernt hast.", ziele: START },
+      { titel: "Heute", text: "Hier steht jeden Tag, was ansteht: nächste Prüfungen, offene Abgaben und wo du zuletzt gelernt hast.", ziele: HEUTE },
       {
         titel: "Frag den Tutor",
         text: "Der KI-Tutor kennt den Stoff deiner Kurse und deine Prüfungstermine – auch Fotos aus dem Heft gehen. Steht etwas nicht im Stoff, fragt er dich, ob er im Internet nachsehen soll.",
         ziele: [{ sel: ".start-frage" }, ...TUTOR],
       },
       {
-        titel: "Fächer",
-        text: "Dein Lernstoff, sortiert nach Thema: Lernseiten, Lernkarten, Übungen und Probetests. Auf jeder Themenseite gibt's auch „Erklär's mir“.",
-        ziele: [{ sel: '.kopf-nav a[href="/faecher"]' }, { sel: '.unten-leiste a[href="/faecher"]' }],
+        titel: "Lernen",
+        text: "Alle Fächer mit Lernseiten, Lernkarten, Übungen und Probetests – dazu Prüfungen mit Lernplan, deine Abgaben, Fehlerheft, Matura und die Formelsammlung.",
+        ziele: menue("lernen"),
       },
+      { titel: "Hochladen", text: "Mitschrift oder Foto aus dem Unterricht hochladen – deine Lehrkraft macht Lernstoff daraus.", ziele: link("/mitschriften") },
       {
-        titel: "Abgaben",
-        text: "Aufgabenblätter deiner Lehrkräfte: Hak ab, was du gerechnet hast. Goldene Bonus-Beispiele sind freiwillig – für ein Plus.",
-        ziele: [{ sel: '.kopf-nav a[href="/abgaben"]' }, { sel: '.unten-leiste a[href="/abgaben"]' }],
-      },
-      {
-        titel: "Prüfungen",
-        text: "Alle Termine mit einem Lernplan bis zum Tag der Prüfung. Am Handy findest du sie unter „Mehr“.",
-        ziele: [{ sel: ".kopf-nav details summary", text: "Prüfungen" }, MEHR_HANDY],
+        titel: "Gruppen",
+        text: "Deine Klassen und Lerngruppen. Hier gründest du eine neue Gruppe, löst einen Code ein oder wünschst dir Stoff und stellst deiner Lehrkraft eine Frage.",
+        ziele: menue("gruppen"),
       },
       {
         titel: "Üben",
@@ -54,21 +52,22 @@ function schritte(rolle: Rolle, vorname: string): Schritt[] {
       },
       { titel: "Postfach", text: "Die Glocke: Mitteilungen deiner Lehrkräfte, Antworten auf deine Fragen und bald fällige Abgaben.", ziele: [{ sel: ".kopf .glocke" }] },
       { titel: "Suchen", text: "Mit Strg+K (am Mac ⌘K) findest du jede Seite, jedes Thema und jede Prüfung.", ziele: SUCHE },
-      { titel: "Dein Konto", text: "Passwort, E-Mail-Erinnerungen, Kalender-Abo und hell/dunkel. Dort kannst du diese Tour auch nochmal starten.", ziele: KONTO },
-      { titel: "Das war's!", text: "Viel Erfolg beim Lernen! Antworten auf häufige Fragen stehen unter „Hilfe“ (im Menü „Mehr“). Sonst: Frag den Tutor oder deine Lehrkraft." },
+      { titel: "Dein Konto", text: "Profil, deine Tutor-Chats, deine Daten und Einstellungen wie hell/dunkel. Dort kannst du diese Tour auch nochmal starten.", ziele: KONTO },
+      { titel: "Das war's!", text: "Viel Erfolg beim Lernen! Antworten auf häufige Fragen stehen unter „Hilfe“ (im Konto-Menü). Sonst: Frag den Tutor oder deine Lehrkraft." },
     ];
   const liste: Schritt[] = [
     { titel: hallo, text: "In einer Minute zeigen wir dir, wo du was findest. Du kannst jederzeit überspringen." },
     {
-      titel: "Meine Kurse",
-      text: "Deine Kurse: Schüler:innen einladen, Aufgabenblätter (auch mit Bonus-Beispielen), Prüfungen, Mitteilungen und die Texte aus Schreibaufgaben. Zum Ausprobieren gibt's einen Beispielkurs.",
-      ziele: [{ sel: '.kopf-nav a[href="/unterricht"]' }, { sel: '.unten-leiste a[href="/unterricht"]' }],
+      titel: "Unterricht",
+      text: "Deine Klassen und Kurse: Schüler:innen einladen, Aufgabenblätter (auch mit Bonus-Beispielen), Prüfungen und Termine, Mitteilungen. Zum Ausprobieren gibt's einen Beispielkurs.",
+      ziele: menue("unterricht"),
     },
     {
-      titel: "Stoff & Material",
-      text: "Lernseiten bauen – selbst mit Bausteinen oder die KI baut sie aus deinem Material (PDF, Fotos, Word). Lernkarten, Übungen und eine Hörfassung entstehen auf Wunsch gleich mit, auch Matura-Aufgaben.",
-      ziele: [{ sel: '.kopf-nav a[href="/unterricht/stoff"]' }, { sel: '.unten-leiste a[href="/unterricht/stoff"]' }],
+      titel: "Stoff",
+      text: "Hochladen und Lernseiten bauen – selbst mit Bausteinen oder die KI baut sie aus deinem Material (PDF, Fotos, Word). Lernkarten, Übungen und eine Hörfassung entstehen auf Wunsch gleich mit. Unter „Zur Freigabe“ warten Einreichungen deiner Schüler:innen.",
+      ziele: menue("stoff"),
     },
+    { titel: "Abgaben", text: "Was deine Schüler:innen bei Schreibaufgaben geschrieben haben – mit der Korrektur der KI.", ziele: link("/unterricht/texte") },
     {
       titel: "Postfach",
       text: "Fragen und Wünsche deiner Schüler:innen und eingereichte Mitschriften. Die Zahl zeigt, was neu ist.",
@@ -79,11 +78,15 @@ function schritte(rolle: Rolle, vorname: string): Schritt[] {
     { titel: "Tipp: Teams", text: "Aufgabenblätter kannst du direkt als Teams-Aufgabe anlegen – der Knopf ist auf der Seite jedes Blatts." },
   ];
   if (rolle === "admin")
-    liste.push({ titel: "Admin", text: "Fächer, Klassen, Personen, Prüfungen und die Einstellungen (E-Mail, KI, Impressum).", ziele: [{ sel: '.kopf-nav a[href="/admin"]' }, MEHR_HANDY] });
+    liste.push({
+      titel: "Admin",
+      text: "Schulen und Klassen, Inhalte, Personen, KI und Postfach – unten Server und System (E-Mail, Sicherheit, Impressum).",
+      ziele: [{ sel: '.kopf-nav a[href="/admin"]' }, { sel: '.unten-leiste [data-menue="admin"]' }],
+    });
   liste.push(
     { titel: "Suchen", text: "Mit Strg+K (am Mac ⌘K) findest du jede Seite, jeden Kurs und jedes Thema.", ziele: SUCHE },
-    { titel: "Dein Konto", text: "Passwort, Erinnerungen und hell/dunkel. Dort kannst du diese Tour auch nochmal starten.", ziele: KONTO },
-    { titel: "Das war's!", text: "Viel Freude mit Prepped! Antworten auf häufige Fragen stehen unter „Hilfe“ (im Menü „Mehr“). Wünsche schickst du gern an den Admin deiner Schule." },
+    { titel: "Dein Konto", text: "Profil, deine Daten und Einstellungen wie hell/dunkel. Dort kannst du diese Tour auch nochmal starten.", ziele: KONTO },
+    { titel: "Das war's!", text: "Viel Freude mit Prepped! Antworten auf häufige Fragen stehen unter „Hilfe“ (im Konto-Menü). Wünsche schickst du gern an den Admin deiner Schule." },
   );
   return liste;
 }

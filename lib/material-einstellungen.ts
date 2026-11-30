@@ -3,7 +3,7 @@ import { lesen, schreiben } from "@/lib/einstellungen";
 import type { Rolle } from "@/lib/session";
 
 /**
- * Einstellungen für Material und Videos (Admin → Einstellungen → Material & Videos), in der Datenbank – nichts in der .env.
+ * Einstellungen für Material und Videos (Admin → System → Material & Videos), in der Datenbank – nichts in der .env.
  * - Videos: größte erlaubte Datei
  * - Transkription: Videos beim Hochladen automatisch abschreiben lassen (ElevenLabs Speech-to-Text, Key aus Admin → KI)
  */

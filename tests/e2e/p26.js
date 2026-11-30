@@ -62,7 +62,7 @@ const sitzungVon = async (p) => { const c = (await p.context().cookies()).find((
   const { p: s3 } = await login(b, 'schueler.a', 'schueler.apass1');
   const id3 = await sitzungVon(s3);
   await s3.goto(B + '/konto');
-  await s3.locator('.kopf .menue').last().locator('summary').click();
+  await s3.locator('.kopf [data-menue="konto"] > button').click();
   await s3.getByRole('button', { name: 'Abmelden' }).first().click(); await s3.waitForURL(/\/login/);
   pruef(sql(`select count(*) from session where id='${id3}'`) === '0', 'Abmelden löscht die Sitzung am Server');
 

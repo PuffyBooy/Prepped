@@ -77,6 +77,16 @@ export async function klassenDesSchuelers(userId: string) {
     .orderBy(asc(klasse.name));
 }
 
+/** Alle Klassen und Gruppen, in denen diese Person Mitglied ist (gleich in welcher Rolle) – fürs Menü „Gruppen“ */
+export async function meineGruppenFuerNav(userId: string) {
+  return db
+    .select({ id: klasse.id, name: klasse.name })
+    .from(klasse)
+    .innerJoin(klassenMitglied, eq(klassenMitglied.klasseId, klasse.id))
+    .where(eq(klassenMitglied.userId, userId))
+    .orderBy(asc(klasse.name));
+}
+
 /** Stufe aus dem Klassennamen: „3b“ → 3, „8 A“ → 8, „Wahlfach Bio“ → null (Gymnasium: 1. bis 8. Klasse) */
 export function stufeAusName(name: string): number | null {
   const m = name.trim().match(/^(\d{1,2})(?!\d)/);

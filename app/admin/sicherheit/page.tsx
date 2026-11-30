@@ -8,7 +8,7 @@ import SchluesselKnopf from "./SchluesselKnopf";
 
 export const metadata: Metadata = { title: "Sicherheit" };
 
-/** Admin → Einstellungen → Sicherheit: Ampel mit dem Weg zur Lösung, neuer Hauptschlüssel */
+/** Admin → System → Sicherheit: Ampel mit dem Weg zur Lösung, neuer Hauptschlüssel */
 export default async function SicherheitSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();

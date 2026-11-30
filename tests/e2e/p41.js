@@ -38,7 +38,7 @@ async function markiert(p, sel) {
     pruef((await s.locator('.tour-karte').innerText()).includes('1 von 11'), 'Schüler-Tour: 11 Schritte');
     await s.getByRole('button', { name: "Zeig mir's" }).click();
     await s.waitForTimeout(400);
-    pruef((await titel(s)) === 'Start' && (await markiert(s, '.kopf-nav a[href="/"]')), 'Schritt „Start“ markiert die Leiste');
+    pruef((await titel(s)) === 'Heute' && (await markiert(s, '.kopf-nav a[href="/"]')), 'Schritt „Heute“ markiert die Leiste');
     const gesehenTitel = [];
     const ohneMarke = [];
     for (let i = 0; i < 9; i++) {
@@ -47,7 +47,7 @@ async function markiert(p, sel) {
       await s.getByRole('button', { name: 'Weiter' }).click();
       await s.waitForTimeout(350);
     }
-    pruef(JSON.stringify(gesehenTitel) === JSON.stringify(['Start', 'Frag den Tutor', 'Fächer', 'Abgaben', 'Prüfungen', 'Üben', 'Postfach', 'Suchen', 'Dein Konto']), 'Reihenfolge: ' + gesehenTitel.join(' · '));
+    pruef(JSON.stringify(gesehenTitel) === JSON.stringify(['Heute', 'Frag den Tutor', 'Lernen', 'Hochladen', 'Gruppen', 'Üben', 'Postfach', 'Suchen', 'Dein Konto']), 'Reihenfolge: ' + gesehenTitel.join(' · '));
     pruef(ohneMarke.length === 0, 'am Computer hat jeder Schritt eine Markierung' + (ohneMarke.length ? ': fehlt bei ' + ohneMarke.join(', ') : ''));
     pruef((await titel(s)) === "Das war's!", 'letzter Schritt');
     await s.getByRole('button', { name: 'Zurück' }).click();
@@ -74,14 +74,18 @@ async function markiert(p, sel) {
     console.log('4 Lehrkraft: eigene Schritte, überspringen, Seite bleibt bedienbar');
     neuMachen('lehrerin');
     const l = await login(b, 'lehrerin', 'lehrerin1234');
-    pruef((await l.locator('.tour-karte').innerText()).includes('1 von 10'), 'Lehrkraft-Tour: 10 Schritte');
+    pruef((await l.locator('.tour-karte').innerText()).includes('1 von 11'), 'Lehrkraft-Tour: 11 Schritte');
     await l.getByRole('button', { name: "Zeig mir's" }).click();
     await l.waitForTimeout(400);
-    pruef((await titel(l)) === 'Meine Kurse' && (await markiert(l, '.kopf-nav a[href="/unterricht"]')), 'Schritt „Meine Kurse“');
+    pruef((await titel(l)) === 'Unterricht' && (await markiert(l, '.kopf-nav [data-menue="unterricht"] > button')), 'Schritt „Unterricht“ markiert das Menü');
     await l.getByRole('button', { name: 'Weiter' }).click();
-    pruef((await titel(l)) === 'Stoff & Material', 'dann „Stoff & Material“');
-    await l.locator('.kopf-nav a[href="/faecher"], .kopf-nav a[href="/tutor"]').first().click();
-    await l.waitForURL(/\/(faecher|tutor)/);
+    await l.waitForTimeout(350);
+    pruef((await titel(l)) === 'Stoff' && (await markiert(l, '.kopf-nav [data-menue="stoff"] > button')), 'dann „Stoff“');
+    await l.getByRole('button', { name: 'Weiter' }).click();
+    await l.waitForTimeout(350);
+    pruef((await titel(l)) === 'Abgaben' && (await markiert(l, '.kopf-nav a[href="/unterricht/texte"]')), 'dann „Abgaben“');
+    await l.locator('.kopf-nav a[href="/tutor"]').first().click();
+    await l.waitForURL(/\/tutor/);
     pruef(true, 'während der Tour kann man normal klicken');
     await l.goto(B + '/');
     await l.waitForTimeout(500);
@@ -94,7 +98,7 @@ async function markiert(p, sel) {
     console.log('5 Admin');
     neuMachen('admin');
     const a = await login(b, 'admin', 'testtest1234');
-    pruef((await a.locator('.tour-karte').innerText()).includes('1 von 11'), 'Admin-Tour mit Schritt „Admin“');
+    pruef((await a.locator('.tour-karte').innerText()).includes('1 von 12'), 'Admin-Tour mit Schritt „Admin“');
     await a.getByRole('button', { name: 'Überspringen' }).click();
     await a.waitForTimeout(600);
     fehler.push(...a.__fehler);
@@ -104,9 +108,11 @@ async function markiert(p, sel) {
     const h = await login(b, 'schueler.c', 'schueler.cpass1', { ...devices['iPhone 13'] });
     await h.getByRole('button', { name: "Zeig mir's" }).click();
     await h.waitForTimeout(400);
-    pruef(await markiert(h, '.unten-leiste a[href="/"]'), 'Handy: „Start“ in der Leiste unten');
-    for (let i = 0; i < 4; i++) { await h.getByRole('button', { name: 'Weiter' }).click(); await h.waitForTimeout(350); }
-    pruef((await titel(h)) === 'Prüfungen' && (await markiert(h, '.unten-leiste button')), 'Handy: Prüfungen → „Mehr“ markiert');
+    pruef(await markiert(h, '.unten-leiste a[href="/"]'), 'Handy: „Heute“ in der Leiste unten');
+    for (let i = 0; i < 2; i++) { await h.getByRole('button', { name: 'Weiter' }).click(); await h.waitForTimeout(350); }
+    pruef((await titel(h)) === 'Lernen' && (await markiert(h, '.unten-leiste [data-menue="lernen"]')), 'Handy: „Lernen“ in der Leiste unten markiert');
+    await h.getByRole('button', { name: 'Weiter' }).click(); await h.waitForTimeout(350);
+    pruef((await titel(h)) === 'Hochladen' && (await markiert(h, '.unten-leiste a[href="/mitschriften"]')), 'Handy: „+“ markiert');
     const k = await h.locator('.tour-karte').boundingBox();
     const vp = h.viewportSize();
     pruef(k.x >= 0 && k.x + k.width <= vp.width && k.y >= 0 && k.y + k.height <= vp.height, 'Karte passt aufs Handy');
