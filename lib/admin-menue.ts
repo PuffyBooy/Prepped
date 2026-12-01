@@ -4,6 +4,7 @@
  * Bereiche mit mehreren Seiten zeigen oben Tabs. Wird von der Seitenleiste (Client) und vom Kopf der Admin-Seiten benutzt.
  * Was es noch nicht gibt (Verzeichnis-Import, Botschafter, Pläne, Meldungen, Vorlagen & Stile …), kommt mit seiner Etappe dazu.
  * Klassen, Kurse und Prüfungen stehen bis zum Schul-Admin (Etappe 2) unter „Schulen“.
+ * Etappe 2: „Schulen“ beginnt mit „Alle Schulen“ (/admin/schulen: nach aktiven Schülern, Schwelle, CSV, Schule bearbeiten).
  */
 
 export type AdminZaehler = "postfach" | "anfragen" | "mitschriften" | "wuensche" | "vorschlaege";
@@ -14,9 +15,10 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
   { name: "Übersicht", href: "/admin", seiten: [{ href: "/admin", name: "Übersicht" }] },
   {
     name: "Schulen",
-    href: "/admin/klassen",
+    href: "/admin/schulen",
     zaehler: "anfragen",
     seiten: [
+      { href: "/admin/schulen", name: "Alle Schulen" },
       { href: "/admin/klassen", name: "Klassen" },
       { href: "/admin/kurse", name: "Kurse" },
       { href: "/admin/pruefungen", name: "Prüfungen" },

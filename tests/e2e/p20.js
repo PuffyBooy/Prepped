@@ -59,7 +59,7 @@ const aufraeumen = () => sql(`delete from kurs where id in (select kurs_id from 
   await a.waitForURL(/\/admin\/kurse\/\d+$/, { timeout: 8000 });
   const kursId = a.url().split('/').pop();
   pruef(sql(`select fach from kurs where id=${kursId}`) === 'mathematik' && sql(`select count(*) from kurs_lehrkraft where kurs_id=${kursId}`) === '0', 'Kurs Mathematik 5b angelegt, noch ohne Lehrkraft');
-  pruef((await text(a)).includes('Mathematik 5b') && (await text(a)).includes('noch keine') && (await a.locator('.admin-leiste-gross a.aktiv').getAttribute('href')) === '/admin/klassen', 'Kurs-Seite im Admin (Bereich „Schulen“)');
+  pruef((await text(a)).includes('Mathematik 5b') && (await text(a)).includes('noch keine') && (await a.locator('.admin-leiste-gross a.aktiv').getAttribute('href')) === '/admin/schulen', 'Kurs-Seite im Admin (Bereich „Schulen“)');
   await a.goto(B + '/admin/klassen/' + kid);
   pruef((await text(a)).includes('Mathematik 5b'), 'Kurs steht bei der Klasse');
   await a.goto(B + '/admin/kurse');

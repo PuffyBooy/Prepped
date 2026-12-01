@@ -21,9 +21,12 @@ import { nutzerLesen } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 import { basisUrl, OG_STANDARD } from "@/lib/suchmaschinen";
 import "@/lib/stile/checkliste.css";
+import "@/lib/stile/schule.css";
 import "./globals.css";
 import { inhaltOptionen } from "@/lib/zugang";
 import { STANDARD_STIL } from "@/lib/stile";
+import { schulMarke } from "@/lib/schulen";
+import { akzentVariablen } from "@/lib/schul-verwaltung";
 
 // Die Schriften von „Prepped“. Next.js lädt sie beim Bauen herunter und liefert
 // sie selbst aus (der Browser muss dafür nicht zu Google).
@@ -86,9 +89,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         nutzer.rolle === "mitglied" ? meineGruppenFuerNav(nutzer.id) : Promise.resolve([]),
       ])
     : [0, [], 0, 0, []];
+  // Etappe 2: Logo, Name und Akzentfarbe der Hauptschule (nur offizielle Schulen; lib/stile/schule.css)
+  const marke = nutzer ? await schulMarke(nutzer.id) : null;
+  const schulFarbe = akzentVariablen(marke?.akzentfarbe);
 
   return (
-    <html lang="de" data-stil={STANDARD_STIL} data-theme={dataTheme} className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}>
+    <html
+      lang="de"
+      data-stil={STANDARD_STIL}
+      data-theme={dataTheme}
+      data-schule={schulFarbe ? "" : undefined}
+      style={schulFarbe ?? undefined}
+      className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}
+    >
       <body>
         <Hinweisleisten
           banner={banner ? { text: banner.text, art: banner.art } : null}
@@ -112,6 +125,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             gruppen={gruppen}
             faecher={faecher.map((f) => f.slug)}
             befehle={befehle}
+            schule={marke ? { name: marke.name, slug: marke.slug, logo: marke.logo } : null}
           />
         )}
         {nutzer && !nutzer.email ? (

@@ -2135,6 +2135,19 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
   .matura-kopf { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
 .seiten-prep ol { max-height: 238px; overflow-y: auto; scrollbar-width: thin; }
+/* Etappe 2: Schulwahl (components/SchulWahl.tsx – Vorschläge wie .nutzer-suche) */
+.schulwahl { display: grid; gap: 8px; min-width: 0; }
+.schulwahl .nutzer-suche { max-width: none; }
+.schulwahl .nutzer-treffer li > span:first-child { flex: 1 1 auto; }
+.schulwahl-gewaehlt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); min-width: 0; }
+.schulwahl-gewaehlt > span { display: grid; min-width: 0; }
+.schulwahl-gewaehlt b { overflow-wrap: anywhere; }
+.schulwahl-gewaehlt small { color: var(--muted); font-size: 13px; }
+.schulwahl-ohne { justify-self: start; }
+.meine-schulen { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.meine-schulen > li { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.meine-schulen .reihe { gap: 8px; }
+
 
 /* „Mit der KI besprechen“ (neue Seite mit KI, Eigener Wunsch im Baukasten) */
 .ki-klaeren { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); min-width: 0; }

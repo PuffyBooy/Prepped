@@ -24,7 +24,7 @@ export default function NameFormular({ vorname, nachname, nummer, pflicht = fals
     >
       <h2>{pflicht ? "Wie heißt du?" : "Name"}</h2>
       <p className="leise klein">
-        {pflicht ? "Damit dich deine Lehrkraft findet. Nur Lehrkräfte und der Admin sehen ihn." : "Lehrkräfte finden dich damit beim Hinzufügen."} Deine Nummer:{" "}
+        {pflicht ? "Damit dich deine Lehrkraft findet. Nur Lehrkräfte und der Admin sehen ihn." : "Lehrkräfte finden dich damit beim Hinzufügen."} Deine feste Nummer (deine öffentliche ID, eindeutig, ändert sich nie):{" "}
         <b className="mono">#{nummer}</b>
       </p>
       <div className="reihe">

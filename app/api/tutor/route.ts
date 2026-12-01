@@ -15,6 +15,7 @@ import { z } from "zod";
 import { chatAnlegen, chatLesen, eigenerChat, nachrichtenSpeichern } from "@/lib/chats";
 import { frageBuchen, frageStornieren, frageTokens } from "@/lib/tutor-kontingent";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
+import { kiFuerSchuleErlaubt } from "@/lib/schul-verwaltung";
 import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { bereichLesen, faecherLesen } from "@/lib/inhalte";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
@@ -116,6 +117,11 @@ export async function POST(anfrage: Request) {
   const tutorEinstellungen = await tutorEinstellungenLesen();
   if (!tutorEinstellungen.apiKeyVorhanden) {
     return fehler(503, "Der Tutor ist noch nicht eingerichtet (der Admin muss den API-Key eintragen).");
+  }
+
+  // Etappe 2: Die Schule (Hauptschule) hat die KI für ihre Personen ausgeschaltet (Schule verwalten → Einstellungen)
+  if (nutzer.rolle !== "admin" && !(await kiFuerSchuleErlaubt(nutzer.id))) {
+    return fehler(403, "Deine Schule hat den KI-Tutor ausgeschaltet.");
   }
 
   // Ohne Einwilligung (Übermittlung an den KI-Anbieter) keine Frage weiterleiten

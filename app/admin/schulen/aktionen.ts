@@ -1,0 +1,188 @@
+"use server";
+/**
+ * Server-Funktionen für Admin → Schulen. JEDE Funktion prüft zuerst mit adminPflicht(), dass wirklich der Admin sie aufruft.
+ */
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { anfrageStatusSetzen } from "@/lib/anfragen";
+import { einladungMitMail } from "@/lib/einladung-verschicken";
+import { pruefeFormular, pruefeZahl } from "@/lib/eingaben";
+import { protokollieren } from "@/lib/protokoll";
+import { SCHUL_STATUS, schuleZuId, schwelleSetzen } from "@/lib/schulen";
+import { personFinden, schulAdminSetzen, schuleNeuAnlegen, schuleSpeichern } from "@/lib/schulen-admin";
+import { adminPflicht } from "@/lib/session";
+import { Client } from "pg";
+import { QUELLE_NAME, quelleHolen, standAusEbene, verzeichnisImportieren } from "@/lib/schulverzeichnis";
+import { offeneRegistrierungSetzen } from "@/lib/schulwahl";
+
+export type SchulErgebnis = { ok: boolean; text: string; link?: string; code?: string };
+
+const wer = (ich: { id: string; benutzername: string }) => ({ id: ich.id, name: ich.benutzername });
+
+export async function schwelleSpeichern(_v: SchulErgebnis | null, formular: FormData): Promise<SchulErgebnis> {
+  pruefeFormular(formular);
+  const ich = await adminPflicht();
+  const n = Number.parseInt(String(formular.get("schwelle") ?? ""), 10);
+  if (!Number.isFinite(n) || n < 1 || n > 100000) return { ok: false, text: "Bitte eine Zahl ab 1 eingeben." };
+  await schwelleSetzen(n);
+  await protokollieren("info", "einstellungen", `Schwelle für Schulen auf ${n} aktive Schüler gesetzt`, wer(ich));
+  revalidatePath("/admin/schulen");
+  revalidatePath("/admin");
+  return { ok: true, text: `Gespeichert: Hinweis ab ${n} aktiven Schülern.` };
+}
+
+const grunddaten = {
+  name: z.string().trim().min(2, "Bitte den Namen der Schule angeben.").max(200),
+  ort: z.string().trim().max(120),
+  plz: z.string().trim().regex(/^(\d{4})?$/, "Die PLZ hat in Österreich 4 Ziffern."),
+  bundesland: z.string().trim().max(40),
+  schultyp: z.string().trim().max(40),
+};
+const neuSchema = z.object({ ...grunddaten, anfrage: z.coerce.number().int().min(0).default(0) });
+const bearbeitenSchema = z.object({
+  ...grunddaten,
+  status: z.enum(SCHUL_STATUS),
+  offiziell: z.boolean(),
+  subdomain: z.string().max(80),
+  mailDomains: z.string().max(1000),
+});
+
+const text = (f: FormData, k: string) => String(f.get(k) ?? "");
+
+export async function schuleBearbeiten(schuleId: number, _v: SchulErgebnis | null, formular: FormData): Promise<SchulErgebnis> {
+  schuleId = pruefeZahl(schuleId, "id");
+  pruefeFormular(formular);
+  const ich = await adminPflicht();
+  if (!(await schuleZuId(schuleId))) return { ok: false, text: "Diese Schule gibt es nicht." };
+  const g = bearbeitenSchema.safeParse({
+    name: text(formular, "name"),
+    ort: text(formular, "ort"),
+    plz: text(formular, "plz"),
+    bundesland: text(formular, "bundesland"),
+    schultyp: text(formular, "schultyp"),
+    status: text(formular, "status"),
+    offiziell: formular.get("offiziell") === "on",
+    subdomain: text(formular, "subdomain"),
+    mailDomains: text(formular, "mailDomains"),
+  });
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  const r = await schuleSpeichern(schuleId, g.data);
+  if (!r.ok) return { ok: false, text: r.fehler };
+  await protokollieren("info", "einstellungen", `Schule #${schuleId} (${g.data.name}) bearbeitet`, wer(ich));
+  revalidatePath("/admin/schulen", "layout");
+  return { ok: true, text: "Gespeichert." };
+}
+
+export async function schuleAnlegen(_v: SchulErgebnis | null, formular: FormData): Promise<SchulErgebnis> {
+  pruefeFormular(formular);
+  const ich = await adminPflicht();
+  const g = neuSchema.safeParse({
+    name: text(formular, "name"),
+    ort: text(formular, "ort"),
+    plz: text(formular, "plz"),
+    bundesland: text(formular, "bundesland"),
+    schultyp: text(formular, "schultyp"),
+    anfrage: formular.get("anfrage") || 0,
+  });
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  const id = await schuleNeuAnlegen(g.data);
+  if (g.data.anfrage) {
+    await anfrageStatusSetzen(g.data.anfrage, "in Kontakt");
+    revalidatePath("/admin/anfragen");
+  }
+  await protokollieren("info", "einstellungen", `Schule #${id} (${g.data.name}) angelegt`, wer(ich));
+  revalidatePath("/admin/schulen");
+  redirect(`/admin/schulen/${id}?neu=1`);
+}
+
+/** Schulanfrage → bestehende Schule übernehmen: Anfrage „in Kontakt“, weiter zur Schule */
+export async function anfrageSchuleUebernehmen(anfrageId: number, schuleId: number): Promise<void> {
+  anfrageId = pruefeZahl(anfrageId, "anfrage");
+  schuleId = pruefeZahl(schuleId, "schule");
+  await adminPflicht();
+  if (!(await schuleZuId(schuleId))) return;
+  await anfrageStatusSetzen(anfrageId, "in Kontakt");
+  revalidatePath("/admin/anfragen");
+  redirect(`/admin/schulen/${schuleId}`);
+}
+
+/**
+ * Schul-Admin einladen: Gibt es die Person schon (Benutzername, #Nummer oder E-Mail), wird sie sofort Schul-Admin
+ * der Schule. Sonst gibt es einen Einladungslink als Lehrkraft (bei E-Mail auch per Mail) – nach der Registrierung
+ * hier nochmal eintragen. (Einladungen können keine Schule tragen; so bleibt lib/einladungen.ts unverändert.)
+ */
+export async function schulAdminEinladen(schuleId: number, _v: SchulErgebnis | null, formular: FormData): Promise<SchulErgebnis> {
+  schuleId = pruefeZahl(schuleId, "id");
+  pruefeFormular(formular);
+  const ich = await adminPflicht();
+  const s = await schuleZuId(schuleId);
+  if (!s) return { ok: false, text: "Diese Schule gibt es nicht." };
+  const eingabe = text(formular, "person").trim().slice(0, 200);
+  if (eingabe.length < 2) return { ok: false, text: "Bitte Benutzername, Nummer oder E-Mail angeben." };
+  const p = await personFinden(eingabe);
+  if (p) {
+    const r = await schulAdminSetzen(schuleId, p.id);
+    if (!r.ok) return { ok: false, text: r.fehler };
+    await protokollieren("info", "konten", `${p.benutzername ?? "#" + p.nummer} ist jetzt Schul-Admin von ${s.name}`, wer(ich));
+    revalidatePath(`/admin/schulen/${schuleId}`);
+    return { ok: true, text: `${p.benutzername ?? "#" + p.nummer} ist jetzt Schul-Admin von ${s.name}.` };
+  }
+  const email = eingabe.includes("@") ? eingabe : "";
+  if (email && !z.string().email().safeParse(email).success) return { ok: false, text: "Die E-Mail-Adresse stimmt nicht." };
+  if (!email) return { ok: false, text: `Niemand mit „${eingabe}“ gefunden. Für neue Personen bitte die E-Mail-Adresse angeben.` };
+  const e = await einladungMitMail(ich, {
+    rolle: "lehrkraft",
+    klasseId: null,
+    klasseName: null,
+    email,
+    notiz: `Schul-Admin ${s.name}`.slice(0, 120),
+    maxNutzungen: 1,
+    tage: 14,
+  });
+  return {
+    ...e,
+    text: `${e.text} Noch kein Account mit dieser Adresse – nach der Registrierung hier nochmal eintragen, dann wird die Person Schul-Admin.`,
+  };
+}
+
+/**
+ * Schulverzeichnis jetzt von Statistik Austria holen und abgleichen (wie scripts/schulverzeichnis.ts).
+ * „trocken“: nur zählen, nichts schreiben. Eigene Verbindung, damit der Abgleich in EINER Transaktion läuft.
+ */
+export async function verzeichnisAktualisieren(_v: SchulErgebnis | null, formular: FormData): Promise<SchulErgebnis> {
+  pruefeFormular(formular);
+  const ich = await adminPflicht();
+  const trocken = formular.get("trocken") === "1";
+  let q: { csv: string; ebene: string };
+  try {
+    q = await quelleHolen();
+  } catch (e) {
+    return { ok: false, text: `Statistik Austria war nicht erreichbar: ${e instanceof Error ? e.message : e}` };
+  }
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  try {
+    await client.connect();
+    const r = await verzeichnisImportieren(client, { csv: q.csv, quelle: `${QUELLE_NAME}, ${q.ebene}`, stand: standAusEbene(q.ebene), trocken });
+    const text = `${trocken ? "Trockenlauf (nichts geschrieben): " : ""}${r.neu} neu · ${r.geaendert} geändert · ${r.aufgelassen} aufgelassen · ${r.unveraendert} unverändert (${q.ebene}).`;
+    if (!trocken) await protokollieren("info", "einstellungen", `Schulverzeichnis aktualisiert: ${text}`, wer(ich));
+    revalidatePath("/admin/schulen");
+    return { ok: true, text };
+  } catch (e) {
+    return { ok: false, text: e instanceof Error ? e.message : String(e) };
+  } finally {
+    await client.end().catch(() => undefined);
+  }
+}
+
+/** Registrieren ohne Code erlauben (an) oder wie früher nur mit Code (aus) */
+export async function offeneRegistrierungSpeichern(_v: SchulErgebnis | null, formular: FormData): Promise<SchulErgebnis> {
+  pruefeFormular(formular);
+  const ich = await adminPflicht();
+  const an = formular.get("offen") === "1";
+  await offeneRegistrierungSetzen(an);
+  await protokollieren("info", "einstellungen", `Registrieren ohne Code ${an ? "erlaubt" : "gesperrt (nur mit Code)"}`, wer(ich));
+  revalidatePath("/admin/einladungen");
+  revalidatePath("/registrieren");
+  return { ok: true, text: an ? "Gespeichert: Registrieren geht auch ohne Code." : "Gespeichert: Registrieren nur mit Code." };
+}

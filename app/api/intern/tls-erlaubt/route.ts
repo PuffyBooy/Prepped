@@ -13,6 +13,7 @@
  * zusätzlich für Anfragen aus dem Internet (lib/intern.ts). In proxy.ts ausgenommen (kein Login, keine Bremse pro IP).
  */
 import { nichtGefunden as nein, vomServer } from "@/lib/intern";
+import { schuleZuSubdomain } from "@/lib/schulen";
 import { basisUrl } from "@/lib/suchmaschinen";
 
 export const dynamic = "force-dynamic";
@@ -30,12 +31,11 @@ function basisDomain() {
 }
 
 /**
- * Etappe 2: Subdomains von Schulen (<kurzname>.prepped.at), sobald es die Schulen-Tabelle gibt –
- * erlaubt nur, wenn die Schule existiert und `offiziell = true` ist. Bis dahin: keine.
+ * Etappe 2: Subdomains von Schulen (<kurzname>.prepped.at) – erlaubt nur, wenn eine Schule mit dieser Subdomain
+ * existiert und `offiziell = true` ist (lib/schulen.ts schuleZuSubdomain). Geroutet wird nach Host noch nicht.
  */
 async function schulSubdomainErlaubt(subdomain: string): Promise<boolean> {
-  void subdomain;
-  return false;
+  return (await schuleZuSubdomain(subdomain)) !== null;
 }
 
 export async function GET(anfrage: Request) {

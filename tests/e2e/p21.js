@@ -74,7 +74,7 @@ const einzeilig = (p) => p.evaluate(() => [...document.querySelectorAll('.unten-
   await a.locator('.unten-leiste [data-menue="admin"]').click();
   const kacheln = (await a.locator('.unten-blatt .blatt-kachel').allTextContents()).map((x) => x.trim());
   pruef(kacheln.join() === 'Übersicht,Schulen,Inhalte,Personen,KI,Postfach,Server,System', 'Blatt „Admin“: ' + kacheln.join(' · '));
-  await a.locator('.blatt-kachel', { hasText: 'Schulen' }).click(); await a.waitForURL(/\/admin\/klassen$/);
+  await a.locator('.blatt-kachel', { hasText: 'Schulen' }).click(); await a.waitForURL(/\/admin\/schulen$/);
   pruef((await aktiv(a)).join() === 'Admin', 'Admin-Seite → „Admin“ markiert');
   pruef(await a.evaluate(() => document.documentElement.scrollWidth) <= 375, 'nichts ragt seitlich hinaus');
 
