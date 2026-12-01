@@ -9,7 +9,7 @@
  * mit dessen Schriften, Formeln und Symbolen –, damit hier nichts Altes mehr ausgeliefert wird. Ohne Einwilligung
  * meldet CookieBanner.tsx den Service Worker ganz ab.
  */
-const SPEICHER = "prepped-v2";
+const SPEICHER = "prepped-v3";
 const DAUERHAFT = [/^\/_next\/static\//, /^\/fonts\//, /^\/katex\//, /^\/icon-\d+\.png$/, /^\/apple-touch-icon\.png$/, /^\/prepped-inhalt\.css$/];
 
 self.addEventListener("install", () => self.skipWaiting());

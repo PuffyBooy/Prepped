@@ -45,6 +45,9 @@ export default function SeitenListe({ themaId, seiten }: { themaId: string; seit
           <Link className="knopf klein" href={`/unterricht/stoff/seite/${s.id}`}>
             Bearbeiten
           </Link>
+          <Link className="knopf geist klein" href={`/baukasten/${s.id}`} title="Im neuen Baukasten bearbeiten (Layouts, Vorlagen, Geräte-Vorschau)">
+            Baukasten
+          </Link>
         </li>
       ))}
     </ul>

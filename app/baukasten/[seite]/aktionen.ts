@@ -1,0 +1,118 @@
+"use server";
+/**
+ * Server-Funktionen des Baukastens (/baukasten/<seite>): Autospeichern mit Layout-Blöcken, Versionen, KI.
+ * Rechte wie beim alten Editor (app/unterricht/stoff/aktionen.ts → seitePruefen): Lehrkraft/Admin und
+ * darfThemaBearbeiten (Admin alles, Lehrkräfte ihre eigenen Themen).
+ */
+import { revalidatePath } from "next/cache";
+import { bloeckeFlach, seitenBloeckeSchema, webLinkLesen, type SeitenBlock } from "@/lib/bloecke";
+import { KI_AKTIONEN, kiBaustein, type KiAktion, type KiBausteinErgebnis } from "@/lib/baukasten/ki";
+import { pruefeAuswahl, pruefeWahr, pruefeZahl, pruefeZahlen } from "@/lib/eingaben";
+import { fehlerText, NutzerFehler } from "@/lib/fehler";
+import { fachLesen } from "@/lib/inhalte";
+import { budgetStand } from "@/lib/ki-bau";
+import { darfMaterialVerwalten, materialLesen } from "@/lib/material";
+import { demoGesperrt, lehrkraftPflicht } from "@/lib/session";
+import { darfThemaBearbeiten, seiteBaukastenSpeichern, seiteRohLesen, versionenLesen, versionRohLesen } from "@/lib/stoff";
+import { bremse, warteText } from "@/lib/versuchsbremse";
+import { datumMitZeit } from "@/lib/zeit";
+
+async function seitePruefen(seiteId: number) {
+  const ich = await lehrkraftPflicht();
+  const s = Number.isInteger(seiteId) && seiteId > 0 ? await seiteRohLesen(seiteId) : null;
+  if (!s || !(await darfThemaBearbeiten(ich, s.themaId))) throw new NutzerFehler("Diese Seite gehört nicht dir.");
+  return { ich, s };
+}
+
+export type Versionen = { id: number; text: string }[];
+export type SpeichernErgebnis = { ok: boolean; text: string; version?: boolean; versionen?: Versionen };
+
+async function versionenListe(seiteId: number): Promise<Versionen> {
+  return (await versionenLesen(seiteId)).map((v) => ({ id: v.id, text: `${datumMitZeit(v.erstelltAm)} – „${v.titel}“${v.grund ? ` (${v.grund})` : ""}` }));
+}
+
+/** Prüft und bereinigt die Blöcke (Schema mit Layouts, Links nur http/https) */
+function bloeckePruefen(daten: unknown): { ok: true; bloecke: SeitenBlock[] } | { ok: false; text: string } {
+  const g = seitenBloeckeSchema.safeParse(daten);
+  if (!g.success) return { ok: false, text: `Speichern geht nicht: ${g.error.issues[0].path.join(".")} – ${g.error.issues[0].message}` };
+  // Links nur mit http(s) – sonst könnte ein „javascript:“-Link auf der Seite landen (auch in Spalten, Tabs …)
+  for (const b of bloeckeFlach(g.data)) {
+    if (b.typ !== "link" || !b.url.trim()) continue;
+    const l = webLinkLesen(b.url);
+    if (!l) return { ok: false, text: `Speichern geht nicht: Der Link „${b.url.slice(0, 60)}“ ist keine gültige Adresse (https://…).` };
+    b.url = l.url;
+  }
+  return { ok: true, bloecke: g.data };
+}
+
+/** Autospeichern (und Strg+S mit `version`: die alte Fassung kommt sicher in die Versionen) */
+export async function baukastenSpeichernAktion(seiteId: number, daten: unknown, version: boolean): Promise<SpeichernErgebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts; die Blöcke prüft das zod-Schema
+  seiteId = pruefeZahl(seiteId, "seiteId");
+  version = pruefeWahr(version, "version");
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  try {
+    const { ich, s } = await seitePruefen(seiteId);
+    const g = bloeckePruefen(daten);
+    if (!g.ok) return g;
+    const r = await seiteBaukastenSpeichern(ich, seiteId, g.bloecke, { version, grund: version ? "gesichert" : "Baukasten" });
+    if (r.geaendert) {
+      revalidatePath(`/${s.themaId}`, "layout");
+      revalidatePath(`/unterricht/stoff/seite/${seiteId}`);
+      revalidatePath(`/unterricht/stoff/thema/${s.themaId}`);
+    }
+    return { ok: true, text: "Gespeichert.", version: r.version, versionen: r.version ? await versionenListe(seiteId) : undefined };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "baukasten") };
+  }
+}
+
+export async function baukastenVersionenAktion(seiteId: number): Promise<Versionen> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  seiteId = pruefeZahl(seiteId, "seiteId");
+  await seitePruefen(seiteId);
+  return versionenListe(seiteId);
+}
+
+/** Eine Version mit ihren Layout-Blöcken holen (der Baukasten setzt sie ein und speichert mit Version) */
+export async function baukastenVersionHolenAktion(seiteId: number, versionId: number) {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  seiteId = pruefeZahl(seiteId, "seiteId");
+  versionId = pruefeZahl(versionId, "versionId");
+  await seitePruefen(seiteId);
+  return versionRohLesen(seiteId, versionId);
+}
+
+/** KI am gewählten Block: Antwort als Blöcke (Structured Output), der Baukasten setzt sie ein */
+export async function baukastenKiAktion(
+  seiteId: number,
+  aktion: KiAktion,
+  auswahl: unknown,
+  materialIds: number[],
+): Promise<{ ok: true; ergebnis: KiBausteinErgebnis } | { ok: false; text: string }> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  seiteId = pruefeZahl(seiteId, "seiteId");
+  aktion = pruefeAuswahl(aktion, Object.keys(KI_AKTIONEN) as KiAktion[], "aktion");
+  materialIds = pruefeZahlen(materialIds, "materialIds");
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  try {
+    const { ich, s } = await seitePruefen(seiteId);
+    const g = bloeckePruefen([auswahl]);
+    if (!g.ok) return { ok: false, text: "Der gewählte Block ist nicht gültig." };
+    const warten = bremse("kiSeiten", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
+    const budget = await budgetStand(ich);
+    if (!budget.aktiv) return { ok: false, text: budget.grund };
+    for (const id of materialIds.slice(0, 20)) {
+      const m = await materialLesen(id);
+      if (!m || !darfMaterialVerwalten(ich, m)) return { ok: false, text: "Dieses Material gehört nicht dir." };
+    }
+    const fach = await fachLesen(s.themaId.split("/")[0]);
+    const ergebnis = await kiBaustein(ich, { aktion, auswahl: g.bloecke[0], seitenTitel: s.titel, fach: fach?.name ?? s.themaId.split("/")[0], umfeld: bloeckeFlach(s.bloecke), materialIds: materialIds.slice(0, 20) });
+    return { ok: true, ergebnis };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "baukasten-ki") };
+  }
+}
