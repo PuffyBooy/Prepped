@@ -116,7 +116,7 @@ async function hochladenUndBauen(p, uid, dateien, wer) {
   pruef(kt.includes('P74 Kurvendiskussion') && kt.includes('P74 Planeten') && kt.includes('neues Fach') && kt.includes('neues Thema'), 'Karte zeigt beide Themen, „neues Thema“ und „neues Fach“');
   pruef(kt.includes('P74 Astronomie') && kt.includes('Mathematik'), 'Karte zeigt die Fächer');
   pruef(/heft/.test(kt) && /arbeitsblatt/.test(kt), 'Karte zeigt die zugeordneten Dateien');
-  pruef(/10\.\s?11\./.test(kt), 'Karte zeigt das Datum des Mathe-Themas');
+  pruef(/10\.\s?(11\.|Nov)/.test(kt), 'Karte zeigt das Datum des Mathe-Themas');
   pruef(/\$/.test(await karteA.locator('.bau-kosten').first().innerText().catch(() => '')), 'Kosten in der Karte (.bau-kosten)');
   pruef(await thema(karteA, mathe.themaId).getAttribute('data-status') === 'entwurf' && await thema(karteA, astro.themaId).getAttribute('data-status') === 'entwurf', 'data-status="entwurf" je Thema');
   await sa.goto(B + '/mathematik');
