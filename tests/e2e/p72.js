@@ -113,7 +113,8 @@ const START = [
     pruef(await l.locator('.bkx-menue').isVisible(), '„/“ öffnet das Block-Menü');
     await l.locator('.bkx-menue input').fill('aufklap');
     await l.locator('.bkx-menue input').press('Enter');
-    await l.waitForTimeout(500);
+    // auf langsamen Rechnern (CI) dauert das Einfügen länger als ein fester Halbsekunden-Schlaf
+    await l.locator('.bkx-blatt .bk-aufklappen').first().waitFor({ timeout: 10000 }).catch(() => {});
     pruef((await l.locator('.bkx-menue').count()) === 0 && (await l.locator('.bkx-blatt .bk-aufklappen').count()) === 1, 'Aufklappen eingefügt');
     await gespeichert(l);
     pruef(JSON.stringify(bloecke(seite)).includes('"typ":"aufklappen"'), 'gespeichert mit Aufklappen');

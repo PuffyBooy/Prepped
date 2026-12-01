@@ -97,6 +97,8 @@
 .bkx-ki .knopf { justify-content: flex-start; background: var(--card); }
 .bkx-ki p { margin: 0; }
 .bkx-ki-upload { display: grid; gap: 6px; padding: 8px; border-radius: 10px; background: var(--card); max-height: 240px; overflow: auto; }
+.bkx-ki-wunsch { display: grid; gap: 6px; padding: 8px; border-radius: 10px; background: var(--card); }
+.bkx-ki-wunsch .ki-klaeren { border: 0; padding: 0; background: none; }
 
 /* „/“-Menü */
 .bkx-menue-huelle { position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, 0.3); display: grid; justify-items: center; align-items: start; padding: 12vh 16px 16px; }

@@ -396,6 +396,7 @@ export async function leistungMessen() {
 export const ZWECK_NAME: Record<string, string> = {
   seite_neu: "Seiten bauen",
   stoff_plan: "Stoff hochladen (Plan)",
+  stoff_chat: "Stoff hochladen (Gespräch)",
   seite_aendern: "Seiten ändern",
   termine_import: "Termine einlesen",
   tutor: "Tutor",
