@@ -481,8 +481,68 @@ export const schule = pgTable("schule", {
   mailDomains: text("mail_domains").array().notNull().default(sql`'{}'::text[]`),
   verzeichnisStand: date("verzeichnis_stand", { mode: "string" }),
   /** Löschfristen, KI an/aus, Upload-Limits, AVV-Modus, Verantwortliche/Impressum */
-  einstellungen: jsonb("einstellungen").$type<Record<string, unknown>>().notNull().default({}),
+  einstellungen: jsonb("einstellungen").$type<SchulEinstellungen>().notNull().default({}),
   erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  /** Etappe 2: eigene Akzentfarbe (#rrggbb, nur offizielle Schulen; null = Standard) */
+  akzentfarbe: text("akzentfarbe"),
+  /** Etappe 2: Adresse und Webseite aus dem Schulverzeichnis */
+  strasse: text("strasse").notNull().default(""),
+  webseite: text("webseite").notNull().default(""),
+  /** Schulart laut Verzeichnis (Rohwert, z. B. „Allgemeinbildende höhere Schule“) */
+  schulart: text("schulart").notNull().default(""),
+  /** im Verzeichnis nicht mehr enthalten (aufgelassen) – wird nie gelöscht, solange sie benutzt wird */
+  aufgelassenAm: date("aufgelassen_am", { mode: "string" }),
+  /** Schul-Code: damit bestätigen Schüler und Lehrkräfte, dass sie an dieser Schule sind (null = keiner) */
+  code: text("code").unique(),
+});
+
+/** Einstellungen einer Schule (vom Schul-Admin bzw. Plattform-Admin; fehlt ein Wert, gilt die Vorgabe der Plattform) */
+export type SchulEinstellungen = {
+  /** KI für Personen dieser Schule an (Vorgabe) oder aus */
+  ki?: boolean;
+  /** größte Datei beim Hochladen in MB (null = Vorgabe der Plattform) */
+  uploadMaxMb?: number | null;
+  /** Löschfristen in Monaten (null = Vorgabe) */
+  loeschfristMonate?: { mitschriften?: number | null; abgaben?: number | null; tutorChats?: number | null };
+  /** AVV-Modus: Schule ist Verantwortliche, Prepped Auftragsverarbeiter */
+  avv?: boolean;
+  /** Verantwortliche/Impressum der Schule (nur offizielle Schulen) */
+  verantwortlich?: string;
+};
+
+/**
+ * Wer gehört zu welcher Schule (Etappe 2). Eine Person kann an mehreren Schulen sein.
+ * rolle: schueler | lehrkraft | schul_admin | botschafter.
+ * bestaetigtDurch: mail_domain | code | lehrkraft | admin | null (= nur selbst angegeben, unbestätigt).
+ */
+export const schulMitglied = pgTable(
+  "schul_mitglied",
+  {
+    schuleId: integer("schule_id")
+      .notNull()
+      .references(() => schule.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    rolle: text("rolle").notNull().default("schueler"),
+    bestaetigtDurch: text("bestaetigt_durch"),
+    bestaetigtAm: zeit("bestaetigt_am"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.schuleId, t.userId] }), index("schul_mitglied_user_idx").on(t.userId)],
+);
+
+/** Protokoll der Importe des Schulverzeichnisses (scripts/schulverzeichnis.ts) */
+export const schulverzeichnisImport = pgTable("schulverzeichnis_import", {
+  id: serial("id").primaryKey(),
+  quelle: text("quelle").notNull(),
+  stand: date("stand", { mode: "string" }),
+  am: zeit("am").notNull().defaultNow(),
+  neu: integer("neu").notNull().default(0),
+  geaendert: integer("geaendert").notNull().default(0),
+  aufgelassen: integer("aufgelassen").notNull().default(0),
+  unveraendert: integer("unveraendert").notNull().default(0),
+  hinweis: text("hinweis").notNull().default(""),
 });
 
 /** Was die Mitglieder einer Gruppe dürfen (der Gruppen-Admin darf immer alles). Fehlt ein Eintrag, gilt „alle“. */
