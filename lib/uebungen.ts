@@ -5,7 +5,7 @@ import "server-only";
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { bloeckeSchema, bloeckeZuText, einzelBlock, kiBloeckeUebernehmen, kiSeiteLesen, UEBUNGS_TYPEN, type Block, type BlockTyp } from "@/lib/bloecke";
+import { blockSchema, bloeckeSchema, bloeckeZuText, einzelBlock, kiBloeckeUebernehmen, kiSeiteLesen, UEBUNGS_TYPEN, type Block, type BlockTyp } from "@/lib/bloecke";
 import { db } from "@/lib/db";
 import { alsNutzer } from "@/lib/db/rls";
 import { fehlerheft, kiNutzung, uebungsset, uebungsVersuch } from "@/lib/db/schema";
@@ -429,7 +429,7 @@ export async function fehlerheftLesen(userId: string, erledigt = false) {
     .orderBy(desc(fehlerheft.aktualisiertAm))
     .limit(erledigt ? 50 : 300);
   return zeilen.map((z) => {
-    const g = bloeckeSchema.element.safeParse(z.block);
+    const g = blockSchema.safeParse(z.block);
     return { ...z, block: g.success ? g.data : null };
   });
 }

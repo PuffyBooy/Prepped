@@ -152,6 +152,24 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:v
   <h1>Integralrechnung Übungsbox</h1>
   <p class="lead">Rechne auf Papier mit und tipp dann dein Ergebnis ein. Jede Übung erfindet bei „Neue Aufgabe“ ein neues Beispiel. Brüche wie <span class="mono">8/3</span>, Dezimalzahlen mit Komma (auf 2 Stellen gerundet) und <span class="mono">pi</span> bzw. <span class="mono">e</span> sind erlaubt. Dein Punktestand bleibt in diesem Browser gespeichert.</p>
 </header>
+<!-- rechte Spalte des Übungsblatts (public/prepped-inhalt.js stellt sie neben die Aufgaben) -->
+<template id="prepped-rand">
+  <div class="p-rand-karte">
+    <h4>Spickzettel</h4>
+    <div style="display:grid;gap:8px;font-size:15px">
+      <span>\(x^n \;\to\; \dfrac{x^{n+1}}{n+1}\)</span>
+      <span>\(\sin x \;\to\; -\cos x\)</span>
+      <span>\(\cos x \;\to\; \sin x\)</span>
+      <span>\(e^x \;\to\; e^x\)</span>
+      <span>\(\frac1x \;\to\; \ln|x|\)</span>
+    </div>
+  </div>
+  <div class="p-rand-karte">
+    <h4>So schreibst du</h4>
+    <span class="mono" style="font-size:13px;line-height:1.7">x^3 · 1/2*x^2 · sqrt(x)<br>sin(x) · e^x · ln(x)</span>
+    <span class="leise" style="font-size:13px">„+ c“ darfst du weglassen.</span>
+  </div>
+</template>
 <nav class="toc" aria-label="Abschnitte">
   <a href="#stamm">Stammfunktion</a><a href="#bestimmt">Bestimmtes Integral</a><a href="#summen">Unter-/Obersumme</a><a href="#flaeche">Fläche &amp; x-Achse</a><a href="#zwei">Zwei Kurven</a><a href="#volumen">Rotationsvolumen</a><a href="#anwendung">Anwendungen</a><a href="#subst">Substitution</a><a href="#partiell">Partielle Integration</a><a href="#buch">Aufgaben aus dem Buch</a>
 </nav>

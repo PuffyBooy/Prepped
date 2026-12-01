@@ -130,6 +130,9 @@ export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Ver
   const [offen, setOffen] = useState(true);
   const [rahmen, setRahmen] = useState<DOMRect | null>(null);
   const weiterKnopf = useRef<HTMLButtonElement>(null);
+  // echte Höhe der Karte (am Handy oft höher als die angenommenen 230 px)
+  const karte = useRef<HTMLDivElement>(null);
+  const [kartenHoehe, setKartenHoehe] = useState(230);
   // erst im Browser zeigen (am Server gibt es kein document.body)
   const imBrowser = useSyncExternalStore(
     () => () => {},
@@ -144,6 +147,7 @@ export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Ver
   const messen = useCallback(() => {
     const el = finden(liste[nr]?.ziele);
     setRahmen(el ? el.getBoundingClientRect() : null);
+    if (karte.current) setKartenHoehe(Math.max(230, karte.current.offsetHeight));
   }, [nr, liste]);
 
   // zum markierten Teil scrollen, dann messen; bei Scrollen/Größe nachmessen
@@ -190,7 +194,8 @@ export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Ver
     const unten = rahmen.bottom + RAND + 12;
     const platzUnten = window.innerHeight - unten;
     const platzOben = rahmen.top - RAND - 12;
-    kartenStil = platzUnten > 230 ? { top: unten } : platzOben > 230 ? { bottom: window.innerHeight - platzOben } : { bottom: 16 };
+    const platz = kartenHoehe + 8;
+    kartenStil = platzUnten > platz ? { top: unten } : platzOben > platz ? { bottom: window.innerHeight - platzOben } : { bottom: 16 };
   }
 
   // direkt in <body>: Animationen der Seite (transform) würden „position: fixed“ sonst an die Seite binden
@@ -205,7 +210,7 @@ export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Ver
       ) : (
         <div className="tour-schatten" aria-hidden />
       )}
-      <div className={`tour-karte${rahmen ? "" : " mitte"}`} style={kartenStil} role="dialog" aria-modal="false" aria-labelledby="tour-titel">
+      <div ref={karte} className={`tour-karte${rahmen ? "" : " mitte"}`} style={kartenStil} role="dialog" aria-modal="false" aria-labelledby="tour-titel">
         {liste.length > 1 && (
           <span className="leise klein">
             {nr + 1} von {liste.length}
