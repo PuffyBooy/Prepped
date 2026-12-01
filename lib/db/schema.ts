@@ -1063,10 +1063,15 @@ export const stoffBau = pgTable(
   {
     id: serial("id").primaryKey(),
     userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
-    fach: text("fach").notNull(),
+    /** null = die KI erkennt das Fach (pro Thema, auch mehrere Fächer in einem Stapel) */
+    fach: text("fach"),
     stufe: integer("stufe"),
     wofuer: text("wofuer").notNull().default(""),
     pruefungId: integer("pruefung_id").references(() => pruefung.id, { onDelete: "set null" }),
+    /** Lehrkraft: optionaler Kurs, dem die freigegebenen Themen zugewiesen werden */
+    kursId: integer("kurs_id").references(() => kurs.id, { onDelete: "set null" }),
+    /** Kosten des Stapels in Millionstel Dollar (Plan-Aufrufe + Seiten) */
+    kostenMikro: bigint("kosten_mikro", { mode: "number" }).notNull().default(0),
     hinweis: text("hinweis").notNull().default(""),
     materialIds: jsonb("material_ids").notNull().default([]),
     status: text("status").notNull().default("plant"),

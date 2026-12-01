@@ -44,7 +44,7 @@ const aufraeumen = () => sql(`delete from stoff_seite where thema_id like 'gesch
   await a.waitForTimeout(3000); console.log('   Meldung:', await a.locator('form .meldung').allTextContents());
   pruef(await warte(() => sql("select status from stoff_bau where fach='geschichte' order by id desc limit 1") === 'fertig'), 'KI hat Stoff gebaut');
   await a.reload();
-  await a.locator('.bau-karte').first().getByRole('button', { name: 'Übernehmen' }).click(); await a.waitForTimeout(2000);
+  await a.locator('.bau-karte').first().getByRole('button', { name: 'Alle freigeben' }).click(); await a.waitForTimeout(2000);
   await s.goto(B + '/faecher');
   pruef((await s.locator('main').innerText()).includes('Geschichte'), 'jetzt sieht die 9a das Fach');
   aufraeumen();

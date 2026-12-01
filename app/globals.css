@@ -1407,6 +1407,13 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .bau-karte.fertig { border: 2px solid var(--ink); }
 .bau-thema { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 4px; }
 .bau-thema p { margin: 0; }
+.bau-kopf { justify-content: space-between; }
+.bau-kopf > b, .bau-thema, .bau-dateien, .bau-kosten { min-width: 0; overflow-wrap: anywhere; }
+.bau-thema-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.bau-knoepfe { gap: 8px; margin-top: 4px; }
+.bau-knoepfe .feld { max-width: 360px; }
+.bau-nochmal { gap: 6px; }
+.bau-schaetzung { margin: 0; }
 .abzeichen.warn { background: var(--warn-soft); color: var(--warn); }
 .fehler-text { color: var(--warn); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

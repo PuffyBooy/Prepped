@@ -40,7 +40,7 @@ import { KONTEXT_MAX, KONTEXT_MIN, kiApiKey, kiEinstellungenSpeichern, tutorEins
 import { darfKurs, klassenErlaubt, kursAnlegen, themaInfoSetzen } from "@/lib/kurse";
 import { gleichnamigeKlasse, klasseOhneLehrkraftAnlegen, klasseStufeSetzen, stufeAusName } from "@/lib/klassen";
 import { vorschlagAblehnen, vorschlagAnnehmen } from "@/lib/vorschlaege";
-import { stoffBauStarten, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
+import { stapelGrenzen, stoffBauStarten, stoffBauThemaFreigeben, stoffBauThemaNochmal, stoffBauThemaVerwerfen, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht, lehrkraftPflicht } from "@/lib/session";
 import { jobAbbrechen, jobNochmal } from "@/lib/jobs";
@@ -830,7 +830,8 @@ export async function kursNeuAktion(_v: Ergebnis | null, f: FormData): Promise<E
 /* ---------- Stoff hochladen: KI baut Stoff ---------- */
 
 const stoffBauSchema = z.object({
-  fach: z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/, "Bitte ein Fach wählen."),
+  // "" = die KI erkennt das Fach
+  fach: z.string().regex(/^([a-z0-9][a-z0-9-]{0,40})?$/, "Dieses Fach gibt es nicht."),
   stufe: z.number().int().min(1).max(MAX_STUFE).nullable(),
   wofuer: z.string().trim().max(120, "„Wofür“: höchstens 120 Zeichen."),
   pruefungId: z.number().int().positive().nullable(),
@@ -845,18 +846,23 @@ export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
   const g = stoffBauSchema.safeParse(daten);
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   if (!(await tutorEinstellungenLesen()).apiKeyVorhanden) return { ok: false, text: "Die KI ist noch nicht eingerichtet (System → KI)." };
-  const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
-  if (!faecher.some((f) => f.slug === g.data.fach)) return { ok: false, text: "Dieses Fach gibt es nicht." };
+  const grenzen = stapelGrenzen(ich);
+  if (g.data.materialIds.length > grenzen.maxDateien) return { ok: false, text: `Höchstens ${grenzen.maxDateien} Dateien auf einmal.` };
+  const fach = g.data.fach || null;
+  if (fach) {
+    const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
+    if (!faecher.some((f) => f.slug === fach)) return { ok: false, text: "Dieses Fach gibt es nicht." };
+  }
   const meine = await db.select({ id: material.id }).from(material).where(and(inArray(material.id, g.data.materialIds), eq(material.besitzerId, ich.id)));
   if (meine.length !== new Set(g.data.materialIds).size) return { ok: false, text: "Einige Dateien gibt es nicht mehr. Bitte neu hochladen." };
   let wofuer = g.data.wofuer;
   if (g.data.pruefungId) {
     const [p] = await db.select().from(pruefung).where(eq(pruefung.id, g.data.pruefungId));
-    if (!p || p.fach !== g.data.fach) return { ok: false, text: "Diese Prüfung passt nicht zum Fach." };
+    if (!p || (fach && p.fach !== fach)) return { ok: false, text: "Diese Prüfung passt nicht zum Fach." };
     if (!wofuer) wofuer = p.titel;
   }
-  const id = await stoffBauStarten(ich, { ...g.data, wofuer });
-  await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (${g.data.fach}, ${g.data.materialIds.length} Dateien)`, wer(ich));
+  const id = await stoffBauStarten(ich, { ...g.data, fach, wofuer });
+  await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (${fach ?? "Fach erkennt die KI"}, ${g.data.materialIds.length} Dateien)`, wer(ich));
   revalidatePath("/admin/hochladen");
   return { ok: true, text: "Läuft. Die KI liest jetzt das Material – das dauert ein paar Minuten." };
 }
@@ -867,6 +873,33 @@ export async function stoffBauEntscheiden(id: number, uebernehmen: boolean): Pro
   uebernehmen = pruefeWahr(uebernehmen, "uebernehmen");
   const ich = await adminPflicht();
   const r = uebernehmen ? await stoffBauUebernehmen(ich, id) : await stoffBauVerwerfen(ich, id);
+  revalidatePath("/", "layout");
+  return r;
+}
+
+/** Ein Thema eines Stapels: freigeben, verwerfen oder mit Hinweis nochmal bauen */
+export async function stoffBauThemaAktion(
+  id: number,
+  themaId: string,
+  was: "freigeben" | "verwerfen" | "nochmal",
+  opt?: { kursId?: number | null; hinweis?: string },
+): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  themaId = pruefeText(themaId, "themaId", 200);
+  was = pruefeAuswahl(was, ["freigeben", "verwerfen", "nochmal"] as const, "was");
+  const hinweis = pruefeTextOderNull(opt?.hinweis ?? null, "hinweis", 1000) ?? "";
+  const ich = await adminPflicht();
+  if (was === "nochmal") {
+    const warten = bremse("stoffBau", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
+  }
+  const r =
+    was === "freigeben"
+      ? await stoffBauThemaFreigeben(ich, id, themaId)
+      : was === "verwerfen"
+        ? await stoffBauThemaVerwerfen(ich, id, themaId)
+        : await stoffBauThemaNochmal(ich, id, themaId, hinweis);
   revalidatePath("/", "layout");
   return r;
 }
