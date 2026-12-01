@@ -1,214 +1,224 @@
-// Etappe 2 · Schulwahl (docs/plan-mega.md „Etappe 2“: „Registrierung: Schule suchen (Name/Ort) oder ‚ohne Schule‘;
-// Bestätigung per Schul-Mail-Domain oder Code“) – app/api/schulen/suche, components/SchulWahl.tsx,
-// app/registrieren, app/konto/MeineSchulen.tsx, lib/schulwahl.ts:
-// - Suche ohne Login: höchstens 15 Schulen, nur id/slug/name/ort/plz/schultyp/offiziell (keine Codes, keine Mail-Domains)
-// - Registrieren ohne Code (offene Registrierung), mit Schule aus der Suche (Klick und Tastatur); Schul-Mail → bestätigt
-// - falscher Schul-Code: Fehlermeldung, kein Account; gleicher Benutzername (auch anders geschrieben): abgelehnt
-// - offene Registrierung aus: Code-Feld wieder Pflicht
-// - Klassen-Code einer Klasse mit Schule → auch an der Schule, bestätigt durch die Lehrkraft
-// - Konto: Schulen mit Rolle und Bestätigung, Schule mit Code hinzufügen, „Code eingeben“, Hauptschule, Verlassen
-// - Handy (390 px): Schulwahl ohne waagrechtes Scrollen
+// Stoff einfach hochladen – die KI erkennt Fach und Themen, jedes Thema wird einzeln freigegeben (lib/stoff-bau.ts,
+// app/admin/hochladen, app/unterricht/stoff/hochladen, components/StoffHochladen*; KI-Antworten: planAntwort in mock.js):
+// 1 Admin ohne Fach: zwei Dateien → zwei Themen in zwei Fächern (eins davon neu), Datum aus dem Material, Dateien am Thema,
+//   Kostenschätzung vor dem Start, Kosten in der Karte
+// 2 Einzeln entscheiden: Mathe-Thema freigeben (Schüler sieht es), Astronomie verwerfen (Thema, neues Fach weg, Datei ohne Thema)
+// 3 „Nochmal mit Hinweis“ an einem Thema: alte Entwurfs-Seiten weg, neue Seiten mit dem Hinweis gebaut
+// 4 Lehrkraft unter /unterricht/stoff/hochladen: Thema gehört ihr, Freigeben mit Kurs → kurs_thema, nur der Kurs sieht es
+// 5 Handy (390 px): beide Hochlade-Seiten ohne waagrechtes Scrollen
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
-const B = 'http://localhost:3000';
+const fs = require('fs');
+const B = 'http://localhost:3000', S = __dirname + '/shots/';
 let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
-const sql = (q) => execFileSync('psql', [DB, '-At'], { input: q + ';' }).toString().trim();
-const warte = async (f, ms = 8000) => { const ende = Date.now() + ms; while (Date.now() < ende) { try { if (await f()) return true; } catch {} await new Promise((r) => setTimeout(r, 200)); } return false; };
-const haupt = async (z) => (await z.locator('.abzeichen', { hasText: 'Hauptschule' }).count()) === 1;
+const sql = (q) => execFileSync('psql', [DB, '-At', '-v', 'ON_ERROR_STOP=1'], { input: q + ';' }).toString().trim();
+async function neu(b, opt = {}) {
+  const ctx = await b.newContext({ viewport: { width: 1300, height: 900 }, ...opt });
+  await ctx.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]);
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => { fail++; console.log('  PAGEERROR', e.message); });
+  p.on('dialog', (d) => d.accept());
+  return p;
+}
+async function login(b, n, pw, opt) {
+  const p = await neu(b, opt);
+  await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]');
+  await p.waitForURL(B + '/', { timeout: 15000 });
+  return p;
+}
 const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ');
-const fehler = [];
+const warte = async (f, ms = 60000) => { const ende = Date.now() + ms; while (Date.now() < ende) { if (await f()) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; };
+const ragtRaus = (p) => p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 
-async function neu(b, opt = { viewport: { width: 1300, height: 900 } }) {
-  const c = await b.newContext(opt);
-  await c.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]);
-  const p = await c.newPage();
-  p.on('pageerror', (e) => fehler.push(String(e)));
-  return p;
+const ADMIN = sql(`select id from "user" where username='admin'`);
+const LEHRERIN = sql(`select id from "user" where username='lehrerin'`);
+const letzterBau = (uid) => Number(sql(`select coalesce(max(id),0) from stoff_bau where user_id='${uid}'`));
+const bauStatus = (id) => sql(`select status from stoff_bau where id=${id}`);
+const planVon = (id) => JSON.parse(sql(`select plan from stoff_bau where id=${id}`) || 'null');
+const materialVon = (id) => sql(`select string_agg(x, ',') from stoff_bau, jsonb_array_elements_text(material_ids) x where id=${id}`).split(',').filter(Boolean);
+const promptLetzt = () => { try { return JSON.parse(fs.readFileSync(__dirname + '/mock-plan.json', 'utf8')).texte || ''; } catch { return ''; } };
+/** Seiten-ids eines Themas im Plan (seiteId im Plan, sonst die Seite seines KI-Auftrags) */
+const seitenVon = (bauId, themaId) => ((planVon(bauId)?.themen ?? []).find((t) => t.themaId === themaId)?.seiten ?? [])
+  .map((s) => s.seiteId || (s.auftragId ? Number(sql(`select coalesce(seite_id, 0) from ki_auftrag where id=${s.auftragId}`)) : 0));
+const thema = (karte, themaId) => karte.locator(`.bau-thema[data-thema="${themaId}"]`);
+const statusWird = (loc, s) => warte(async () => (await loc.getAttribute('data-status').catch(() => null)) === s, 15000);
+const MATERIAL = new Set(); // alle Dateien, die dieser Test hochlädt (zum Aufräumen)
+
+/** alle Themen, Seiten und Fächer dieses Tests weg (Themen „P74 …“, Fach „P74 Astronomie“) */
+function themenWeg() {
+  sql(`delete from kurs_thema where thema_id like '%/p74-%';
+    delete from ki_auftrag where thema_id like '%/p74-%';
+    delete from stoff_seite where thema_id like '%/p74-%';
+    delete from thema_info where thema_id like '%/p74-%';
+    delete from material where thema_id like '%/p74-%';
+    delete from stoff_thema where slug like 'p74-%' or fach in (select slug from fach_info where name like 'P74%');
+    delete from fach_info where name like 'P74%'`);
+}
+function aufraeumen() {
+  for (const id of sql(`select string_agg(x, ',') from stoff_bau, jsonb_array_elements_text(material_ids) x where user_id in ('${ADMIN}', '${LEHRERIN}')`).split(',').filter(Boolean)) MATERIAL.add(id);
+  themenWeg();
+  if (MATERIAL.size) try { sql(`delete from material where id in (${[...MATERIAL].join(',')})`); } catch (e) { console.log('  (Material nicht gelöscht:', String(e.message).split('\n')[0], ')'); }
+  sql(`delete from stoff_bau where user_id in ('${ADMIN}', '${LEHRERIN}'); delete from rate_limit`);
 }
 
-/** Schule im Suchfeld suchen und wählen – per Klick oder mit ↓/Enter */
-async function schuleWaehlen(p, feld, suche, name, tastatur = false) {
-  await p.fill(feld, suche);
-  const option = p.locator('[role=listbox] [role=option]', { hasText: name });
-  await option.first().waitFor({ timeout: 8000 });
-  if (tastatur) {
-    const alle = await p.locator('[role=listbox] [role=option]').allInnerTexts();
-    const i = alle.findIndex((t) => t.includes(name));
-    for (let k = 0; k < i; k++) await p.press(feld, 'ArrowDown');
-    await p.press(feld, 'Enter');
-  } else {
-    await option.first().click();
-  }
-  await p.locator('.schulwahl-gewaehlt', { hasText: name }).first().waitFor({ timeout: 4000 });
+/** Dateien wählen, Kostenschätzung prüfen, „Mach daraus Stoff“, warten bis fertig → id des Stapels */
+async function hochladenUndBauen(p, uid, dateien, wer) {
+  await p.locator('label.haken input[type=checkbox]:not(#h-gleich)').check();
+  await p.locator('#h-gleich').check(); // alter Ablauf: ohne Rückfragen gleich bauen (sonst startet der Chat, p75)
+  await p.setInputFiles('#h-dateien', dateien);
+  await p.waitForSelector(`text=${dateien.length} ${dateien.length === 1 ? 'Datei' : 'Dateien'} bereit`, { timeout: 20000 });
+  const schaetzung = await p.locator('.bau-schaetzung').first().innerText().catch(() => '');
+  pruef(/\$/.test(schaetzung) && /ca\.|grob|etwa/i.test(schaetzung), `${wer}: grobe Kostenschätzung vor dem Start („${schaetzung.replace(/\s+/g, ' ').trim()}“)`);
+  const vorher = letzterBau(uid);
+  try { fs.unlinkSync(__dirname + '/mock-plan.json'); } catch {}
+  await p.getByRole('button', { name: 'Mach daraus Stoff' }).click();
+  pruef(await warte(() => letzterBau(uid) > vorher, 15000), `${wer}: Stapel angelegt`);
+  const id = letzterBau(uid);
+  materialVon(id).forEach((m) => MATERIAL.add(m));
+  pruef(await warte(() => bauStatus(id) === 'fertig', 120000), `${wer}: Plan und Seiten fertig (Status ${bauStatus(id)})`);
+  return id;
 }
-
-/** Registrierungsformular ausfüllen und abschicken (ohne Klassen-Code, wenn code leer) */
-async function registrieren(b, d) {
-  const p = await neu(b);
-  await p.goto(B + '/registrieren');
-  await p.fill('#vorname', d.vorname); await p.fill('#nachname', 'Test');
-  await p.fill('#benutzername', d.benutzername); await p.fill('#email', d.email);
-  await p.fill('#passwort', 'p74passwort1'); await p.fill('#passwort2', 'p74passwort1');
-  if (d.code) await p.fill('#klassenCode', d.code);
-  if (d.schule) await schuleWaehlen(p, '#schulSuche', d.suche, d.schule, d.tastatur);
-  if (d.schulCode) await p.fill('#schulCode', d.schulCode);
-  await p.locator('input[name=hinweisGelesen]').check();
-  await p.getByRole('button', { name: 'Account anlegen' }).click();
-  return p;
-}
-const weg = (p) => p.waitForURL((u) => !u.pathname.startsWith('/registrieren'), { timeout: 15000 }).then(() => true, () => false);
-const fehlerText = async (p) => { await p.locator('.meldung.fehler').first().waitFor({ timeout: 10000 }).catch(() => {}); return (await p.locator('.meldung.fehler').count()) ? text(p, '.meldung.fehler') : ''; };
-
-const EMAILS = "'p74.mia@testschule.at','p74.ben@example.org','p74.falsch@example.org','p74.dup@example.org','p74.klasse@example.org','p74.zu@example.org'";
-const UID = (name) => `(select id from "user" where username='${name}')`;
 
 (async () => {
-  sql(`delete from rate_limit; delete from login_fehlversuch`);
-  sql(`delete from "user" where email in (${EMAILS}) or username in ('p74.mia','p74.ben','p74.falsch','p74.klasse','p74.zu')`);
-  sql(`delete from schule where slug like 'p74-%'`);
-  sql(`delete from einstellung where schluessel='registrierung_offen'`);
-  sql(`insert into schule (slug, name, ort, plz, schultyp, status, mail_domains, code) values
-    ('p74-testschule', 'P74 Testschule Gymnasium', 'Teststadt', '1234', 'AHS', 'inoffiziell', '{testschule.at}', 's-test1234'),
-    ('p74-zweite', 'P74 Zweite Mittelschule', 'Anderort', '5678', 'MS', 'verzeichnis', '{}', 's-p74zweite')`);
-  const S1 = sql(`select id from schule where slug='p74-testschule'`);
-  const S2 = sql(`select id from schule where slug='p74-zweite'`);
-  // eine Klasse mit Code, die für den Test zur zweiten Schule gehört (danach wieder wie vorher)
-  const [klasseId, klassenCode, klasseSchuleVorher] = sql(`select id, code, coalesce(schule_id::text, '') from klasse where code is not null order by id limit 1`).split('|');
+  aufraeumen();
   const b = await chromium.launch();
-  try {
-    console.log('1 Suche ohne Login');
-    const api = await (await b.newContext()).request.get(B + '/api/schulen/suche?q=' + encodeURIComponent('P74'));
-    const j = api.status() === 200 ? await api.json() : { schulen: [] };
-    pruef(api.status() === 200 && j.schulen.length === 2, `GET /api/schulen/suche ohne Login: 200, 2 Schulen (${api.status()}, ${j.schulen.length})`);
-    const schluessel = Object.keys(j.schulen[0] ?? {}).sort().join(',');
-    pruef(schluessel === 'id,name,offiziell,ort,plz,schultyp,slug', 'nur das Nötigste: ' + schluessel);
-    pruef(!JSON.stringify(j).includes('s-test1234') && !JSON.stringify(j).includes('testschule.at'), 'kein Schul-Code, keine Mail-Domain in der Antwort');
-    pruef(/private/.test(api.headers()['cache-control'] ?? ''), 'cache-control: ' + api.headers()['cache-control']);
-    const ort = await (await (await b.newContext()).request.get(B + '/api/schulen/suche?q=Anderort')).json();
-    pruef(ort.schulen.some((s) => s.slug === 'p74-zweite'), 'Suche nach dem Ort findet die Schule');
-    const kurz = await (await (await b.newContext()).request.get(B + '/api/schulen/suche?q=P')).json();
-    pruef(kurz.schulen.length === 0, 'ein Zeichen: keine Treffer');
+  const HEFT = __dirname + '/heft.png', BLATT = __dirname + '/dateien/arbeitsblatt.pdf';
 
-    console.log('2 Falscher Schul-Code: Fehler, kein Account');
-    const f = await registrieren(b, { vorname: 'Falk', benutzername: 'p74.falsch', email: 'p74.falsch@example.org', schule: 'P74 Testschule Gymnasium', suche: 'P74 Testschule', schulCode: 'falsch999' });
-    pruef((await fehlerText(f)).includes('Schul-Code stimmt nicht'), 'Fehlermeldung „Der Schul-Code stimmt nicht.“');
-    pruef(sql(`select count(*) from "user" where username='p74.falsch' or email='p74.falsch@example.org'`) === '0', 'kein Account angelegt');
+  console.log('1 Admin: ohne Fach hochladen – die KI erkennt Fach und Themen');
+  const a = await login(b, 'admin', 'testtest1234');
+  const sa = await login(b, 'schueler.a', 'schueler.apass1');
+  const sc = await login(b, 'schueler.c', 'schueler.cpass1');
+  await a.goto(B + '/admin/hochladen');
+  pruef(await a.locator('#h-fach').inputValue() === '', 'Fach steht auf „KI erkennt das Fach“');
+  pruef((await a.locator('#h-fach option').first().innerText()).includes('KI erkennt'), 'erste Fach-Option: „KI erkennt das Fach“');
+  const bauA = await hochladenUndBauen(a, ADMIN, [HEFT, BLATT], 'Admin');
+  const prompt = promptLetzt();
+  const mids = materialVon(bauA);
+  pruef(prompt.includes('Fächer (Ordnername: Name):') && /mathematik: Mathematik/.test(prompt) && !prompt.includes('alle Themen in dieses Fach'), 'KI bekommt die Liste aller Fächer (statt eines festen Fachs)');
+  pruef(mids.length === 2 && mids.every((id) => prompt.includes(`material-id="${id}"`)), 'jede Datei ist mit ihrer material-id gekennzeichnet');
+  const planA = planVon(bauA);
+  const themenA = planA?.themen ?? [];
+  const mathe = themenA.find((t) => t.titel === 'P74 Kurvendiskussion') ?? {};
+  const astro = themenA.find((t) => t.titel === 'P74 Planeten') ?? {};
+  pruef(themenA.length === 2 && mathe.fach === 'mathematik' && astro.fach && astro.fach !== 'mathematik', `zwei Themen in zwei Fächern (${themenA.map((t) => t.themaId).join(', ')})`);
+  pruef(String(mathe.themaId).startsWith('mathematik/p74-kurvendiskussion') && mathe.neu === true, 'Mathe-Thema neu angelegt');
+  pruef(astro.fachNeu === true && sql(`select name from fach_info where slug='${astro.fach}'`) === 'P74 Astronomie', `neues Fach angelegt (${astro.fach})`);
+  pruef(String(astro.themaId).startsWith(astro.fach + '/'), 'Astronomie-Thema liegt im neuen Fach');
+  pruef(mathe.datum === '2026-11-10' && sql(`select datum from stoff_thema where fach||'/'||slug='${mathe.themaId}'`) === '2026-11-10', 'Datum aus dem Material (2026-11-10)');
+  pruef(sql(`select count(*) from material where id in (${mids.join(',')}) and thema_id is null`) === '0', 'keine Datei mehr ohne Thema');
+  const amThema = (t) => (t.materialIds ?? []).length > 0 && (t.materialIds ?? []).every((m) => sql(`select thema_id from material where id=${m}`) === t.themaId);
+  pruef(amThema(mathe) && amThema(astro), `Dateien hängen am jeweiligen Thema (material.thema_id: ${mathe.materialIds} / ${astro.materialIds})`);
+  pruef(themenA.every((t) => t.status === 'entwurf' && t.seiten.length > 0), 'beide Themen als Entwurf mit Seiten');
+  await a.reload();
+  const karteA = a.locator('.bau-karte').first();
+  const kt = (await karteA.innerText()).replace(/\s+/g, ' ');
+  pruef(kt.includes('P74 Kurvendiskussion') && kt.includes('P74 Planeten') && kt.includes('neues Fach') && kt.includes('neues Thema'), 'Karte zeigt beide Themen, „neues Thema“ und „neues Fach“');
+  pruef(kt.includes('P74 Astronomie') && kt.includes('Mathematik'), 'Karte zeigt die Fächer');
+  pruef(/heft/.test(kt) && /arbeitsblatt/.test(kt), 'Karte zeigt die zugeordneten Dateien');
+  pruef(/10\.\s?(11\.|Nov)/.test(kt), 'Karte zeigt das Datum des Mathe-Themas');
+  pruef(/\$/.test(await karteA.locator('.bau-kosten').first().innerText().catch(() => '')), 'Kosten in der Karte (.bau-kosten)');
+  pruef(await thema(karteA, mathe.themaId).getAttribute('data-status') === 'entwurf' && await thema(karteA, astro.themaId).getAttribute('data-status') === 'entwurf', 'data-status="entwurf" je Thema');
+  await sa.goto(B + '/mathematik');
+  pruef(!(await text(sa)).includes('P74 Kurvendiskussion'), 'vor dem Freigeben für Schüler unsichtbar');
+  await a.screenshot({ path: S + 'p74-admin-plan.png', fullPage: true });
 
-    console.log('3 Gleicher Benutzername (auch anders geschrieben)');
-    const d = await registrieren(b, { vorname: 'Dora', benutzername: 'Schueler.A', email: 'p74.dup@example.org' });
-    pruef((await fehlerText(d)).includes('Diesen Benutzernamen gibt es schon'), '„Schueler.A“ abgelehnt: „Diesen Benutzernamen gibt es schon“');
-    pruef(sql(`select count(*) from "user" where email='p74.dup@example.org'`) === '0', 'kein Account angelegt');
+  console.log('2 Einzeln entscheiden: freigeben und verwerfen');
+  await thema(karteA, mathe.themaId).getByRole('button', { name: 'Freigeben', exact: true }).click();
+  pruef(await statusWird(thema(karteA, mathe.themaId), 'freigegeben'), 'Mathe-Thema: data-status="freigegeben"');
+  pruef((await thema(karteA, mathe.themaId).innerText()).includes('freigegeben'), 'Status-Text „freigegeben“');
+  pruef(sql(`select coalesce(besitzer_id,'-') from thema_info where thema_id='${mathe.themaId}'`) === '-', 'freigegebenes Thema ist allgemein (kein Besitzer)');
+  pruef(sql(`select count(*) from stoff_seite where thema_id='${mathe.themaId}' and not sichtbar`) === '0' && Number(sql(`select count(*) from stoff_seite where thema_id='${mathe.themaId}' and sichtbar`)) === mathe.seiten.length, 'alle Seiten des Themas sichtbar');
+  pruef(bauStatus(bauA) === 'fertig', 'Stapel bleibt offen, solange ein Thema wartet');
+  await sa.goto(B + '/mathematik');
+  pruef((await text(sa)).includes('P74 Kurvendiskussion'), 'Schüler sieht das freigegebene Thema');
+  const astroDateien = (astro.materialIds ?? []).filter((m) => mids.includes(String(m)));
+  await thema(karteA, astro.themaId).getByRole('button', { name: 'Verwerfen' }).click();
+  pruef(await statusWird(thema(karteA, astro.themaId), 'verworfen'), 'Astronomie-Thema: data-status="verworfen"');
+  pruef((await thema(karteA, astro.themaId).innerText()).includes('verworfen'), 'Status-Text „verworfen“');
+  pruef(sql(`select count(*) from stoff_thema where fach='${astro.fach}'`) === '0' && sql(`select count(*) from stoff_seite where thema_id like '${astro.fach}/%'`) === '0', 'verworfen: Thema und Seiten weg');
+  pruef(sql(`select count(*) from fach_info where slug='${astro.fach}'`) === '0', 'verworfen: leeres neues Fach gelöscht');
+  pruef(astroDateien.length > 0 && sql(`select count(*) from material where id in (${astroDateien.join(',') || 0}) and thema_id is not null`) === '0', 'verworfen: Datei wieder ohne Thema');
+  pruef(sql(`select count(*) from material where thema_id='${mathe.themaId}'`) !== '0', 'Datei des freigegebenen Themas bleibt dort');
+  pruef(await warte(() => bauStatus(bauA) === 'erledigt', 10000), 'Stapel erledigt, wenn alle Themen entschieden sind');
+  await a.screenshot({ path: S + 'p74-admin-entschieden.png', fullPage: true });
 
-    console.log('4 Registrieren ohne Code, Schule per Klick, Schul-Mail → bestätigt');
-    const m = await registrieren(b, { vorname: 'Mia', benutzername: 'p74.mia', email: 'p74.mia@testschule.at', schule: 'P74 Testschule Gymnasium', suche: 'Testschule Teststadt' });
-    pruef(await weg(m), 'ohne Code registriert (weiter auf ' + new URL(m.url()).pathname + ')');
-    pruef(sql(`select role from "user" where username='p74.mia'`) === 'mitglied', 'Rolle: Schüler');
-    pruef(sql(`select count(*) from klassen_mitglied where user_id=${UID('p74.mia')}`) === '0', 'in keiner Klasse');
-    pruef(sql(`select rolle||' '||coalesce(bestaetigt_durch,'-') from schul_mitglied where schule_id=${S1} and user_id=${UID('p74.mia')}`) === 'schueler mail_domain', 'schul_mitglied: Schüler, bestätigt per Mail-Domain');
-    pruef(sql(`select haupt_schule_id from "user" where username='p74.mia'`) === S1, 'Hauptschule gesetzt');
-    pruef(sql(`select status from schule where id=${S1}`) === 'inoffiziell', 'Schule bleibt inoffiziell');
+  console.log('3 Nochmal mit Hinweis');
+  await a.goto(B + '/admin/hochladen');
+  const bauC = await hochladenUndBauen(a, ADMIN, [HEFT], 'Admin (2. Stapel)');
+  const matheC = (planVon(bauC)?.themen ?? []).find((t) => t.titel === 'P74 Kurvendiskussion' || t.themaId?.startsWith('mathematik/p74-')) ?? { seiten: [] };
+  const alteSeiten = seitenVon(bauC, matheC.themaId).filter(Boolean);
+  pruef(alteSeiten.length === matheC.seiten.length && alteSeiten.length > 0, `Entwurfs-Seiten gebaut (${alteSeiten.join(', ')})`);
+  await a.reload();
+  const karteC = a.locator('.bau-karte').first();
+  const tC = thema(karteC, matheC.themaId);
+  await tC.getByRole('button', { name: 'Nochmal mit Hinweis' }).click();
+  await tC.locator('textarea[name=nochmal]').fill('P74 mehr Übungen');
+  await tC.getByRole('button', { name: 'Nochmal bauen' }).click();
+  const neueSeiten = () => seitenVon(bauC, matheC.themaId);
+  pruef(await warte(() => bauStatus(bauC) === 'fertig' && sql(`select count(*) from stoff_seite where id in (${alteSeiten.join(',') || 0})`) === '0'
+    && neueSeiten().length > 0 && neueSeiten().every((id) => id && !alteSeiten.includes(id)), 120000), 'läuft neu, danach neue Seiten statt der alten');
+  pruef(sql(`select count(*) from stoff_seite where id in (${alteSeiten.join(',') || 0})`) === '0', 'alte Entwurfs-Seiten gelöscht');
+  const titel = sql(`select string_agg(titel, ' | ') from stoff_seite where id in (${neueSeiten().filter(Boolean).join(',') || 0})`);
+  pruef(titel.includes('P74 mehr Übungen'), `neue Seiten mit dem Hinweis gebaut (${titel})`);
+  pruef(sql(`select count(*) from stoff_seite where id in (${neueSeiten().filter(Boolean).join(',') || 0}) and sichtbar`) === '0', 'neue Seiten noch Entwurf');
+  await a.reload();
+  pruef(await thema(a.locator('.bau-karte').first(), matheC.themaId).getAttribute('data-status') === 'entwurf', 'Thema bleibt Entwurf');
+  await a.screenshot({ path: S + 'p74-nochmal.png', fullPage: true });
+  await a.locator('.bau-karte').first().getByRole('button', { name: 'Alle übrigen verwerfen' }).click();
+  pruef(await warte(() => bauStatus(bauC) === 'erledigt', 15000), '„Alle übrigen verwerfen“: Stapel erledigt');
+  pruef(sql(`select count(*) from stoff_seite where id in (${neueSeiten().filter(Boolean).join(',') || 0})`) === '0' && sql(`select count(*) from fach_info where name like 'P74%'`) === '0', 'Entwürfe und neues Fach wieder weg');
+  themenWeg(); // das freigegebene Admin-Thema weg, damit die Lehrkraft ein eigenes bekommt
 
-    console.log('5 Konto: Schule ansehen, zweite Schule mit Code, Hauptschule, Verlassen');
-    await m.goto(B + '/konto');
-    const z1 = m.locator('#schulen li[data-schule="p74-testschule"]');
-    pruef((await z1.innerText()).includes('P74 Testschule Gymnasium') && (await z1.innerText()).includes('Schüler:in'), 'Schule mit Rolle „Schüler:in“');
-    pruef((await z1.innerText()).includes('bestätigt (per Schul-Mail)') && (await haupt(z1)), 'bestätigt (per Schul-Mail), Hauptschule');
-    pruef((await z1.locator('a').first().getAttribute('href')) === '/schule/p74-testschule', 'Link auf /schule/p74-testschule');
-    await m.fill('#schule-hinzu-suche', 'P74');
-    await m.locator('#schulen [role=option]', { hasText: 'P74 Zweite' }).first().waitFor({ timeout: 8000 });
-    pruef((await m.locator('#schulen [role=option]', { hasText: 'P74 Testschule' }).count()) === 0, 'eigene Schule wird nicht nochmal angeboten');
-    await schuleWaehlen(m, '#schule-hinzu-suche', 'P74', 'P74 Zweite Mittelschule');
-    await m.fill('#schule-hinzu-code', 'falsch999');
-    await m.getByRole('button', { name: 'Schule hinzufügen' }).click();
-    pruef(await warte(async () => (await text(m, '#schulen')).includes('Schul-Code stimmt nicht')), 'falscher Code: Fehlermeldung');
-    pruef(sql(`select count(*) from schul_mitglied where schule_id=${S2} and user_id=${UID('p74.mia')}`) === '0', 'nicht hinzugefügt');
-    await m.fill('#schule-hinzu-code', 'S-P74ZWEITE');
-    await m.getByRole('button', { name: 'Schule hinzufügen' }).click();
-    pruef(await warte(async () => (await text(m, '#schulen')).includes('Hinzugefügt und bestätigt')), 'mit Code (groß geschrieben) hinzugefügt und bestätigt');
-    pruef(sql(`select coalesce(bestaetigt_durch,'-') from schul_mitglied where schule_id=${S2} and user_id=${UID('p74.mia')}`) === 'code', 'schul_mitglied: bestätigt per Code');
-    const z2 = m.locator('#schulen li[data-schule="p74-zweite"]');
-    await z2.waitFor({ timeout: 8000 });
-    pruef((await z2.innerText()).includes('bestätigt (per Code)') && !(await haupt(z2)), 'zweite Schule: bestätigt (per Code), nicht Hauptschule');
-    await z2.getByRole('button', { name: 'Als Hauptschule' }).click();
-    pruef(await warte(() => sql(`select haupt_schule_id from "user" where username='p74.mia'`) === S2), 'Hauptschule gewechselt');
-    pruef(await warte(async () => (await haupt(z2)) && !(await haupt(z1))), 'Markierung „Hauptschule“ gewandert');
-    await z1.getByRole('button', { name: 'Verlassen' }).click();
-    pruef((await z1.innerText()).includes('wirklich verlassen'), 'Verlassen fragt erst nach');
-    await m.waitForTimeout(500);
-    pruef(sql(`select count(*) from schul_mitglied where schule_id=${S1} and user_id=${UID('p74.mia')}`) === '1', 'noch nichts passiert');
-    await z1.getByRole('button', { name: 'Ja, verlassen' }).click();
-    pruef(await warte(() => sql(`select count(*) from schul_mitglied where schule_id=${S1} and user_id=${UID('p74.mia')}`) === '0'), 'Schule verlassen');
-    pruef(await warte(async () => (await m.locator('#schulen li[data-schule="p74-testschule"]').count()) === 0), 'aus der Liste verschwunden');
-    pruef(sql(`select haupt_schule_id from "user" where username='p74.mia'`) === S2, 'Hauptschule bleibt die zweite');
+  console.log('4 Lehrkraft: eigener Stoff, Freigeben mit Kurs');
+  const l = await login(b, 'lehrerin', 'lehrerin1234');
+  await l.goto(B + '/unterricht/stoff');
+  pruef(await l.locator('a[href="/unterricht/stoff/hochladen"]').count() > 0, 'Link „Stoff hochladen“ auf /unterricht/stoff');
+  await l.locator('a[href="/unterricht/stoff/hochladen"]').first().click();
+  await l.waitForURL(/\/unterricht\/stoff\/hochladen/);
+  pruef(await l.locator('#h-stufe').count() === 0 && await l.locator('#h-kurs').count() === 1, 'Lehrkraft: ohne „Für welche Klasse“, mit Kurs-Auswahl');
+  pruef(await l.locator('#h-fach').inputValue() === '', 'Fach steht auf „KI erkennt das Fach“');
+  const bauL = await hochladenUndBauen(l, LEHRERIN, [HEFT], 'Lehrkraft');
+  const promptL = promptLetzt();
+  pruef(promptL.includes('Fächer (Ordnername: Name):') && materialVon(bauL).every((id) => promptL.includes(`material-id="${id}"`)), 'Lehrkraft: KI bekommt Fächerliste und material-ids');
+  const matheL = (planVon(bauL)?.themen ?? []).find((t) => t.fach === 'mathematik') ?? {};
+  pruef(String(matheL.themaId).startsWith('mathematik/p74-kurvendiskussion'), 'Mathe-Thema der Lehrkraft: ' + matheL.themaId);
+  pruef(sql(`select besitzer_id from thema_info where thema_id='${matheL.themaId}'`) === LEHRERIN, 'Thema gehört der Lehrkraft (thema_info.besitzer_id)');
+  await sa.goto(B + '/mathematik');
+  pruef(!(await text(sa)).includes('P74 Kurvendiskussion'), 'vor dem Freigeben für schueler.a unsichtbar');
+  await l.reload();
+  const karteL = l.locator('.bau-karte').first();
+  const tL = thema(karteL, matheL.themaId);
+  pruef(await tL.locator('select[name=kurs]').count() === 1, 'Kurs-Auswahl beim Thema');
+  await tL.locator('select[name=kurs]').selectOption('2');
+  await l.screenshot({ path: S + 'p74-lehrkraft.png', fullPage: true });
+  await tL.getByRole('button', { name: 'Freigeben', exact: true }).click();
+  pruef(await statusWird(tL, 'freigegeben'), 'Lehrkraft: data-status="freigegeben"');
+  pruef(sql(`select count(*) from kurs_thema where kurs_id=2 and thema_id='${matheL.themaId}'`) === '1', 'kurs_thema-Eintrag für Kurs 2');
+  pruef(sql(`select besitzer_id from thema_info where thema_id='${matheL.themaId}'`) === LEHRERIN, 'Thema bleibt ihr eigenes');
+  pruef(sql(`select count(*) from stoff_seite where thema_id='${matheL.themaId}' and not sichtbar`) === '0', 'Seiten sichtbar');
+  await sa.goto(B + '/mathematik');
+  pruef((await text(sa)).includes('P74 Kurvendiskussion'), 'schueler.a (Kurs 2) sieht das Thema');
+  await sc.goto(B + '/mathematik').catch(() => {});
+  pruef(!(await sc.content()).includes('P74 Kurvendiskussion'), 'schueler.c (8c) sieht es nicht');
+  await karteL.getByRole('button', { name: 'Alle übrigen verwerfen' }).click();
+  pruef(await warte(() => bauStatus(bauL) === 'erledigt', 15000), 'Lehrkraft: Rest verworfen, Stapel erledigt');
+  pruef(sql(`select count(*) from fach_info where name like 'P74%'`) === '0', 'neues Fach der Lehrkraft wieder weg');
 
-    console.log('6 Schule per Tastatur, ohne Bestätigung → im Konto mit „Code eingeben“ bestätigen');
-    const n = await registrieren(b, { vorname: 'Ben', benutzername: 'p74.ben', email: 'p74.ben@example.org', schule: 'P74 Testschule Gymnasium', suche: 'P74', tastatur: true });
-    pruef(await weg(n), 'registriert (Schule mit ↓/Enter gewählt)');
-    pruef(sql(`select coalesce(bestaetigt_durch,'-') from schul_mitglied where schule_id=${S1} and user_id=${UID('p74.ben')}`) === '-', 'schul_mitglied: noch nicht bestätigt');
-    await n.goto(B + '/konto');
-    const zb = n.locator('#schulen li[data-schule="p74-testschule"]');
-    pruef((await zb.innerText()).includes('noch nicht bestätigt') && (await zb.innerText()).includes('@testschule.at'), '„noch nicht bestätigt“ mit Hinweis auf die Schul-Mail');
-    await zb.getByRole('button', { name: 'Code eingeben' }).click();
-    await zb.locator('input').fill('falsch999');
-    await zb.getByRole('button', { name: 'Bestätigen' }).click();
-    pruef(await warte(async () => (await zb.innerText()).includes('Schul-Code stimmt nicht')), 'falscher Code: Fehlermeldung');
-    await zb.locator('input').fill('s-test1234');
-    await zb.getByRole('button', { name: 'Bestätigen' }).click();
-    pruef(await warte(() => sql(`select coalesce(bestaetigt_durch,'-') from schul_mitglied where schule_id=${S1} and user_id=${UID('p74.ben')}`) === 'code'), 'mit Code bestätigt');
-    pruef(await warte(async () => (await zb.innerText()).includes('bestätigt (per Code)')), 'Konto zeigt „bestätigt (per Code)“');
+  console.log('5 Handy');
+  const ha = await login(b, 'admin', 'testtest1234', { viewport: { width: 390, height: 844 } });
+  await ha.goto(B + '/admin/hochladen');
+  pruef(!(await ragtRaus(ha)), 'Handy /admin/hochladen: nichts ragt raus');
+  await ha.screenshot({ path: S + 'p74-handy-admin.png', fullPage: true });
+  const hl = await login(b, 'lehrerin', 'lehrerin1234', { viewport: { width: 390, height: 844 } });
+  await hl.goto(B + '/unterricht/stoff/hochladen');
+  pruef(!(await ragtRaus(hl)), 'Handy /unterricht/stoff/hochladen: nichts ragt raus');
+  await hl.screenshot({ path: S + 'p74-handy-lehrkraft.png', fullPage: true });
 
-    console.log('7 Klassen-Code einer Klasse mit Schule → bestätigt durch die Lehrkraft');
-    sql(`update klasse set schule_id=${S2} where id=${klasseId}`);
-    const k = await registrieren(b, { vorname: 'Kai', benutzername: 'p74.klasse', email: 'p74.klasse@example.org', code: klassenCode });
-    pruef(await weg(k), 'mit Klassen-Code registriert');
-    pruef(sql(`select count(*) from klassen_mitglied where klasse_id=${klasseId} and user_id=${UID('p74.klasse')}`) === '1', 'in der Klasse');
-    pruef(sql(`select rolle||' '||coalesce(bestaetigt_durch,'-') from schul_mitglied where schule_id=${S2} and user_id=${UID('p74.klasse')}`) === 'schueler lehrkraft', 'an der Schule der Klasse, bestätigt durch die Lehrkraft');
-    sql(`update klasse set schule_id=${klasseSchuleVorher || 'null'} where id=${klasseId}`);
-
-    console.log('8 Offene Registrierung aus: Code ist Pflicht');
-    sql(`insert into einstellung (schluessel, wert) values ('registrierung_offen', 'nein') on conflict (schluessel) do update set wert='nein'`);
-    const zu = await neu(b);
-    await zu.goto(B + '/registrieren');
-    pruef((await zu.locator('#klassenCode').getAttribute('required')) !== null, 'Code-Feld ist Pflicht');
-    // die Browser-Prüfung umgehen: der Server lehnt trotzdem ab
-    await zu.evaluate(() => document.querySelector('#klassenCode').removeAttribute('required'));
-    await zu.fill('#vorname', 'Zoe'); await zu.fill('#nachname', 'Test'); await zu.fill('#benutzername', 'p74.zu'); await zu.fill('#email', 'p74.zu@example.org');
-    await zu.fill('#passwort', 'p74passwort1'); await zu.fill('#passwort2', 'p74passwort1'); await zu.locator('input[name=hinweisGelesen]').check();
-    await zu.getByRole('button', { name: 'Account anlegen' }).click();
-    pruef((await fehlerText(zu)).includes('Code'), 'ohne Code abgelehnt');
-    pruef(sql(`select count(*) from "user" where username='p74.zu'`) === '0', 'kein Account');
-    sql(`delete from einstellung where schluessel='registrierung_offen'`);
-    const auf = await neu(b);
-    await auf.goto(B + '/registrieren');
-    pruef((await auf.locator('#klassenCode').getAttribute('required')) === null && (await text(auf, 'form')).includes('Optional'), 'wieder offen: Code optional');
-
-    console.log('9 Handy (390 px)');
-    const h = await neu(b, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-    await h.goto(B + '/registrieren');
-    await h.fill('#schulSuche', 'P74');
-    await h.locator('[role=listbox] [role=option]').first().waitFor({ timeout: 8000 });
-    pruef((await h.locator('#schulSuche').getAttribute('aria-expanded')) === 'true', 'combobox: aria-expanded');
-    pruef((await h.locator('[role=listbox] [role=option]', { hasText: 'Ohne Schule' }).count()) === 1, '„Ohne Schule“ in der Liste');
-    pruef((await h.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, 'kein waagrechtes Scrollen mit offener Liste');
-    await h.locator('[role=listbox] [role=option]', { hasText: 'Ohne Schule' }).click();
-    pruef((await h.locator('input[name=schuleId]').inputValue()) === '' && (await text(h, '.schulwahl-gewaehlt')).includes('Ohne Schule'), '„Ohne Schule“ gewählt (Feld leer)');
-    await h.getByRole('button', { name: 'Ändern' }).click();
-    await schuleWaehlen(h, '#schulSuche', 'P74 Zweite', 'P74 Zweite Mittelschule');
-    pruef((await h.locator('input[name=schuleId]').inputValue()) === S2, 'Schule gewählt: verstecktes Feld schuleId = ' + S2);
-    pruef((await h.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, 'kein waagrechtes Scrollen mit gewählter Schule');
-
-    pruef(fehler.length === 0, 'keine Fehler im Browser' + (fehler.length ? ': ' + fehler.join(' | ') : ''));
-  } catch (e) {
-    fail++;
-    console.log('ABBRUCH', e);
-  }
-  sql(`delete from einstellung where schluessel='registrierung_offen'`);
-  if (klasseSchuleVorher !== undefined) sql(`update klasse set schule_id=${klasseSchuleVorher || 'null'} where id=${klasseId}`);
-  sql(`delete from "user" where email in (${EMAILS}) or username in ('p74.mia','p74.ben','p74.falsch','p74.klasse','p74.zu')`);
-  sql(`delete from schule where slug like 'p74-%'`);
+  console.log('6 Aufräumen');
+  aufraeumen();
+  pruef(sql(`select count(*) from stoff_thema where slug like 'p74-%'`) === '0' && sql(`select count(*) from fach_info where name like 'P74%'`) === '0', 'eigene Daten gelöscht');
+  console.log(`\n${ok} ok, ${fail} fehlgeschlagen`);
   await b.close();
-  console.log(`${ok} ok, ${fail} fehlgeschlagen`);
-  process.exit(fail ? 1 : 0);
-})();
+})().catch((e) => { console.error(e); try { aufraeumen(); } catch {} process.exit(1); });

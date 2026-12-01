@@ -1,6 +1,90 @@
 const http = require('http');
 const fs = require('fs');
 let n = 0;
+/** Antwort für eine normale neue Seite (Seitenbau ohne besonderen Fall) */
+function standardSeite() {
+  return { titel: 'Lineare Funktionen', beschreibung: 'Alles zu k und d', hinweis: 'Seite 2 war unscharf.', bloecke: [
+    { typ: 'ueberschrift', text: 'Was ist eine lineare Funktion?' },
+    { typ: 'text', md: 'Eine lineare Funktion hat die Form $f(x) = k \\cdot x + d$.\n\n| k | Steigung |\n|---|---|\n| d | Abschnitt |' },
+    { typ: 'kasten', art: 'merke', titel: 'Steigung', md: '$k = \\frac{\\Delta y}{\\Delta x}$' },
+    { typ: 'lernkarten', titel: 'Begriffe', karten: [{ vorne: 'Was ist k?', hinten: 'die Steigung' }, { vorne: 'Was ist d?', hinten: 'der y-Abschnitt' }] },
+    { typ: 'quiz', titel: 'Kurz-Check', fragen: [{ frage: 'Steigung von $f(x)=3x+1$?', antworten: ['1', '3', '4'], richtig: 1, erklaerung: 'k = 3' }] },
+    { typ: 'aufgaben', titel: 'Übungen', aufgaben: [{ frage: 'Bestimme k für (0|1) und (2|5).', loesung: '$k = \\frac{5-1}{2-0} = 2$' }] },
+    { typ: 'behalten', id: 'gibtsnicht' },
+  ] };
+}
+/**
+ * Plan „Stoff hochladen → KI macht Themen“ (lib/stoff-bau.ts). Jeder Plan-Prompt wird an mock-plan.json angehängt
+ * ({ texte: letzter Prompt, alle: [alle Prompts] }) – bei großen Stapeln gibt es mehrere Runden.
+ *  - Fach fest vorgegeben („Fach: Name (slug) – alle Themen in dieses Fach.“): Integralrechnung (bestehend, wenn es sie gibt)
+ *    + „Flächen unter Kurven“ (neu, stoff + probetest), alle Dateien beim neuen Thema (p17)
+ *  - ohne Fach („Fächer (Ordnername: Name):“): „P74 Kurvendiskussion“ in mathematik (Datum 2026-11-10, erste Datei)
+ *    + „P74 Planeten“ im neuen Fach „P74 Astronomie“ (übrige Dateien) (p74)
+ */
+function planAntwort(texte) {
+  const datei = __dirname + '/mock-plan.json';
+  let alle = [];
+  try { alle = JSON.parse(fs.readFileSync(datei, 'utf8')).alle || []; } catch { alle = []; }
+  alle.push(texte.slice(0, 20000));
+  fs.writeFileSync(datei, JSON.stringify({ texte: texte.slice(0, 20000), alle }));
+  const ids = [...new Set([...texte.matchAll(/material-id="(\d+)"/g)].map((m) => Number(m[1])))];
+  const fest = /Fach: .*\(([\w-]+)\) – alle Themen in dieses Fach\./.exec(texte);
+  if (fest) {
+    const best = /- (integralrechnung): /.exec(texte);
+    return { hinweis: 'Ein Foto war schief, aber lesbar.', themen: [
+      { fach: fest[1], fachNeu: '', titel: 'Integralrechnung', beschreibung: 'Grundlagen', bestehend: best ? best[1] : '', datum: '', pruefung: 0, dateien: [], seiten: [{ art: 'uebungen', schwerpunkt: 'Stammfunktionen üben' }] },
+      { fach: fest[1], fachNeu: '', titel: 'Flächen unter Kurven', beschreibung: 'Bestimmtes Integral als Fläche', bestehend: '', datum: '', pruefung: 0, dateien: ids, seiten: [{ art: 'stoff', schwerpunkt: 'Fläche zwischen Graph und x-Achse' }, { art: 'probetest', schwerpunkt: 'Test wie die Schularbeit' }] },
+    ] };
+  }
+  // ohne Fach: in späteren Runden kennt die KI die schon angelegten Themen (und das neue Fach) – dann „bestehend“ nehmen
+  const kurve = /- ((?:[\w-]+\/)?p74-kurvendiskussion[\w-]*): /.exec(texte);
+  const planet = /- ((?:[\w-]+\/)?p74-planeten[\w-]*): /.exec(texte);
+  const astro = /- ([\w-]+): P74 Astronomie\b/.exec(texte);
+  return { hinweis: 'P74 Zwei Fächer erkannt.', themen: [
+    { fach: 'mathematik', fachNeu: '', titel: 'P74 Kurvendiskussion', beschreibung: 'Extremstellen und Wendepunkte', bestehend: kurve ? kurve[1] : '', datum: '2026-11-10', pruefung: 0, dateien: ids.slice(0, 1), seiten: [{ art: 'stoff', schwerpunkt: 'Extremstellen finden' }, { art: 'uebungen', schwerpunkt: 'Kurvendiskussion üben' }] },
+    { fach: astro ? astro[1] : '', fachNeu: astro ? '' : 'P74 Astronomie', titel: 'P74 Planeten', beschreibung: 'Das Sonnensystem', bestehend: planet ? planet[1] : '', datum: '', pruefung: 0, dateien: ids.slice(1), seiten: [{ art: 'stoff', schwerpunkt: 'Die acht Planeten' }] },
+  ] };
+}
+/**
+ * P75: Mit der KI klären, bevor sie baut. Jeder Klär-Prompt wird an mock-klaeren.json angehängt (Liste
+ * [{ art: "stapel" | "seite", texte, cache: [Index der Inhaltsteile mit cache_control je Nachricht], rollen }]).
+ *  - Stapel-Chat (System „Du klärst mit der Person, was sie bauen will.“): erste Runde Nachricht + Frage nach dem Probetest,
+ *    Vorschlag „P75 Kurvendiskussion“ (stoff); hat die Person „P75 ja, mit Probetest“ geschrieben → stoff + probetest, bereit
+ *  - Seiten-Chat (System „Du klärst kurz mit der Lehrkraft, was auf die Seite soll.“): Frage nach der Klasse; steht
+ *    „P75 für die 8. Klasse“ im Prompt → bereit mit Auftrag „P75 Auftrag: Seite für die 8. Klasse“
+ */
+function klaerenText(j) {
+  const sys = Array.isArray(j.system) ? j.system.map((b) => b.text || '').join('\n') : String(j.system || '');
+  const teil = (c) => (Array.isArray(c) ? c.filter((b) => b.type === 'text').map((b) => b.text).join('\n') : String(c || ''));
+  return { sys, texte: (j.messages || []).map((m) => teil(m.content)).join('\n') + '\n' + sys };
+}
+function klaerenAntwort(j) {
+  const { sys, texte } = klaerenText(j);
+  const stapelChat = texte.includes('Du klärst mit der Person, was sie bauen will.');
+  const seitenChat = texte.includes('Du klärst kurz mit der Lehrkraft, was auf die Seite soll.');
+  if (!stapelChat && !seitenChat) return null;
+  const datei = __dirname + '/mock-klaeren.json';
+  let alle = [];
+  try { alle = JSON.parse(fs.readFileSync(datei, 'utf8')); if (!Array.isArray(alle)) alle = []; } catch { alle = []; }
+  alle.push({ art: stapelChat ? 'stapel' : 'seite', texte: texte.slice(0, 20000), system: sys.slice(0, 3000), rollen: (j.messages || []).map((m) => m.role),
+    cache: (j.messages || []).map((m) => (Array.isArray(m.content) ? m.content.map((x, i) => (x.cache_control ? i : -1)).filter((i) => i >= 0) : [])),
+    effort: j.output_config?.effort || null, model: j.model, hatFormat: !!j.output_config?.format });
+  fs.writeFileSync(datei, JSON.stringify(alle));
+  if (seitenChat) {
+    if (texte.includes('P75 für die 8. Klasse')) return { nachricht: 'P75 Alles klar, für die 8. Klasse.', fragen: [], bereit: true, auftrag: 'P75 Auftrag: Seite für die 8. Klasse' };
+    return { nachricht: 'P75 Für welche Klasse ist die Seite?', fragen: ['P75 Welche Klasse?'], bereit: false, auftrag: 'Eine Seite aus dem gewählten Material.' };
+  }
+  const ids = [...new Set([...texte.matchAll(/material-id="(\d+)"/g)].map((m) => Number(m[1])))];
+  const kurve = /- ((?:[\w-]+\/)?p75-kurvendiskussion[\w-]*): /.exec(texte);
+  const mitTest = texte.includes('P75 ja, mit Probetest');
+  const seiten = [{ art: 'stoff', schwerpunkt: 'Extremstellen finden' }, ...(mitTest ? [{ art: 'probetest', schwerpunkt: 'Test wie die Schularbeit' }] : [])];
+  return {
+    nachricht: mitTest ? 'P75 Gut, mit Probetest.' : 'P75 Ich sehe Mathematik: Kurvendiskussion.',
+    fragen: mitTest ? [] : ['P75 Soll ich auch einen Probetest bauen?'],
+    themen: [{ fach: 'mathematik', fachNeu: '', titel: 'P75 Kurvendiskussion', beschreibung: 'Extremstellen und Wendepunkte', bestehend: kurve ? kurve[1] : '', datum: '', pruefung: 0, dateien: ids, seiten }],
+    hinweis: '', bereit: mitTest, wuensche: mitTest ? 'mit Probetest' : '',
+  };
+}
 function seiteJson(j, kopf) {
   const inhalt = j.messages[0].content;
   const sys = Array.isArray(j.system) ? j.system.map(b => b.text).join('\n') : (j.system || '');
@@ -8,11 +92,20 @@ function seiteJson(j, kopf) {
   fs.writeFileSync(__dirname + '/mock-letzt.json', JSON.stringify({ model: j.model, betas: String(kopf['anthropic-beta'] || '').split(','), fallbacks: j.fallbacks, typen: Array.isArray(inhalt) ? inhalt.map(b => b.type) : ['text'], texte: texte.slice(0, 60000), hatFormat: !!j.output_config?.format, cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', laenge: (x.text || '').length, nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 40)) } : null).filter(Boolean) }));
   // Zwischenspeicher-Markierungen aller JSON-Anfragen mitschreiben (p43: „Gleich dazu“ teilt das Material)
   fs.appendFileSync(__dirname + '/mock-cache.log', JSON.stringify({ anfang: texte.slice(0, 60), typen: (Array.isArray(inhalt) ? inhalt : []).map((x) => x.type + (x.cache_control ? '*' : '') + ':' + String(x.text || '').slice(0, 25)), cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 30)) } : null).filter(Boolean) }) + '\n');
+  // P75: Klären vor dem Bauen (vor allen anderen Fällen: der Stapel-Chat liest dasselbe Material wie der Plan)
+  const klaeren = klaerenAntwort(j);
+  if (klaeren) return klaeren;
+  // Plan für „Stoff hochladen“ (vor den anderen Fällen: der Prompt nennt z. B. auch das heutige Datum)
+  if (texte.includes('Ordne das Material in Themen und plane die Seiten.')) return planAntwort(texte);
+  // P74: „Nochmal mit Hinweis“ an einem Thema – der Zusatzhinweis steht im normalen Seitenbau-Auftrag
+  if (texte.includes('P74 mehr Übungen')) return { ...standardSeite(), titel: 'P74 mehr Übungen (neu gebaut)', hinweis: '' };
   // P72: KI im Baukasten (Structured Output, nur Blöcke)
   if (texte.includes('Du bist die Baukasten-KI')) {
     if (texte.includes('Erzeuge eine passende Übung')) return { hinweis: '', bloecke: [{ typ: 'quiz', titel: 'P72 KI-Übung', fragen: [{ frage: 'P72 Was gilt?', antworten: ['$a^2$', '$2a$'], richtig: 0, erklaerung: 'P72 weil.' }] }] };
     return { hinweis: 'P72 Hinweis der KI.', bloecke: [{ typ: 'text', md: 'P72 von der KI **verbessert**: $x^2$.' }] };
   }
+  // P75: Seite aus dem geklärten Auftrag („Neue Seite mit KI“ → „Mit der KI besprechen“ → „Jetzt bauen“)
+  if (texte.includes('P75 Auftrag')) return { ...standardSeite(), titel: 'P75 Seite geklärt', hinweis: '' };
   // P53: zu lange Seite – abgeschnitten (max_tokens), Fortsetzung liefert den Rest
   if (texte.includes('P53LANG') || texte.includes('P53IMMER')) {
     const datei = __dirname + '/mock-p53.json';
@@ -130,14 +223,6 @@ function seiteJson(j, kopf) {
       { datum: 'kein Datum', klasse: '9a', fach: 'M', art: 'Sonstiges', titel: 'kaputt', notiz: '' },
     ] };
   }
-  if (texte.includes('Ordne das Material in Themen und plane die Seiten.')) {
-    const best = /- (integralrechnung): /.exec(texte);
-    fs.writeFileSync(__dirname + '/mock-plan.json', JSON.stringify({ texte: texte.slice(0, 20000) }));
-    return { hinweis: 'Ein Foto war schief, aber lesbar.', themen: [
-      { titel: 'Integralrechnung', beschreibung: 'Grundlagen', bestehend: best ? best[1] : '', seiten: [{ art: 'uebungen', schwerpunkt: 'Stammfunktionen üben' }] },
-      { titel: 'Flächen unter Kurven', beschreibung: 'Bestimmtes Integral als Fläche', bestehend: '', seiten: [{ art: 'stoff', schwerpunkt: 'Fläche zwischen Graph und x-Achse' }, { art: 'probetest', schwerpunkt: 'Test wie die Schularbeit' }] },
-    ] };
-  }
   const m = /Bestehende Seite „[^“]*“ \(Bausteine mit id\):\n(\[.*\])/.exec(texte);
   if (m) {
     const alt = JSON.parse(m[1]);
@@ -148,15 +233,7 @@ function seiteJson(j, kopf) {
   }
   const dazu = /Passend zur neuen Seite/.test(texte) ? (texte.includes('Erstelle Lernkarten') ? 'P43 Lernkarten' : texte.includes('Erstelle abwechslungsreiche Übungen') ? 'P43 Übungen' : 'P43 anderes') : null;
   if (dazu) fs.appendFileSync(__dirname + '/mock-dazu.log', dazu + '\n');
-  return { titel: dazu || 'Lineare Funktionen', beschreibung: 'Alles zu k und d', hinweis: 'Seite 2 war unscharf.', bloecke: [
-    { typ: 'ueberschrift', text: 'Was ist eine lineare Funktion?' },
-    { typ: 'text', md: 'Eine lineare Funktion hat die Form $f(x) = k \\cdot x + d$.\n\n| k | Steigung |\n|---|---|\n| d | Abschnitt |' },
-    { typ: 'kasten', art: 'merke', titel: 'Steigung', md: '$k = \\frac{\\Delta y}{\\Delta x}$' },
-    { typ: 'lernkarten', titel: 'Begriffe', karten: [{ vorne: 'Was ist k?', hinten: 'die Steigung' }, { vorne: 'Was ist d?', hinten: 'der y-Abschnitt' }] },
-    { typ: 'quiz', titel: 'Kurz-Check', fragen: [{ frage: 'Steigung von $f(x)=3x+1$?', antworten: ['1', '3', '4'], richtig: 1, erklaerung: 'k = 3' }] },
-    { typ: 'aufgaben', titel: 'Übungen', aufgaben: [{ frage: 'Bestimme k für (0|1) und (2|5).', loesung: '$k = \\frac{5-1}{2-0} = 2$' }] },
-    { typ: 'behalten', id: 'gibtsnicht' },
-  ] };
+  return { ...standardSeite(), titel: dazu || 'Lineare Funktionen' };
 }
 // Batch-Schnittstelle („Stapel“, lib/ki-stapel.ts): fertig 2 Sekunden nach dem Abschicken
 const stapel = new Map();
@@ -200,7 +277,7 @@ http.createServer((req, res) => {
     const formatObjekte = (JSON.stringify(j.output_config?.format || '').match(/"type":"object"/g) || []).length;
     if (formatObjekte > 20) { fs.writeFileSync(__dirname + '/mock-grammatik.json', JSON.stringify({ objekte: formatObjekte })); res.writeHead(400, { 'content-type': 'application/json', 'x-should-retry': 'false' }); res.end(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.' } })); return; }
     const sysText = Array.isArray(j.system) ? j.system.map((x) => x.text).join('\n') : String(j.system || '');
-    const alsJson = j.output_config?.format || sysText.includes('Antwortformat: Antworte NUR mit einem einzigen JSON-Objekt');
+    const alsJson = j.output_config?.format || sysText.includes('Antwortformat: Antworte NUR mit einem einzigen JSON-Objekt') || /Du klärst (mit der Person|kurz mit der Lehrkraft)/.test(sysText);
     // ohne Structured Outputs: wie ein Modell, das LaTeX-Backslashes nicht verdoppelt und einen Code-Zaun schreibt
     const sj = alsJson ? seiteJson(j, req.headers) : null;
     const stopGrund = sj && sj.__stop ? sj.__stop : 'end_turn';

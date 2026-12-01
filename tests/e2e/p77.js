@@ -1,5 +1,5 @@
 // Etappe 2 · Schulverzeichnis-Import (scripts/schulverzeichnis.ts, lib/schulverzeichnis.ts) und Trennung der Schulen
-// in der Datenbank (RLS auf schul_mitglied, drizzle/0044_schulen.sql):
+// in der Datenbank (RLS auf schul_mitglied, drizzle/0046_schulen.sql):
 // - Import aus einer CSV im Format von Statistik Austria: nur AHS, MS, BHS; Gemeinde im Namen, Bundesland aus der Kennzahl
 // - Update: neu / geändert / aufgelassen – nichts wird gelöscht, offizielle Schulen behalten ihren Namen
 // - Schutz gegen eine viel zu kurze Liste; Protokoll in schulverzeichnis_import
