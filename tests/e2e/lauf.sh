@@ -9,6 +9,8 @@
 #   tests/e2e/lauf.sh --ohne-build …  ohne vorher „npm run build“
 #   tests/e2e/lauf.sh --frisch …      Testdatenbank und uploads/ auf die Grunddaten zurücksetzen
 #                                     (LÖSCHT alles in der Testdatenbank und im Ordner uploads/ – so läuft es in der CI)
+#   tests/e2e/lauf.sh --teil 2/4 …    nur Teil 2 von 4 der (gewählten oder aller) Tests – die CI lässt die Teile
+#                                     nebeneinander laufen; verteilt nach Laufzeit (tests/e2e/dauer.json)
 #
 # Datenbank: TEST_DATABASE_URL (Standard postgres://sl:sl@localhost:5432/sl). Nie gegen eine echte Datenbank laufen lassen.
 set -uo pipefail
@@ -18,16 +20,28 @@ cd "$REPO"
 
 BAUEN=1
 FRISCH=0
+TEIL=
 NUMMERN=()
-for a in "$@"; do
-  case "$a" in
+while [ $# -gt 0 ]; do
+  case "$1" in
     --ohne-build) BAUEN=0 ;;
     --frisch) FRISCH=1 ;;
-    *) NUMMERN+=("$a") ;;
+    --teil) TEIL=${2:-}; shift ;;
+    --teil=*) TEIL=${1#--teil=} ;;
+    *) NUMMERN+=("$1") ;;
   esac
+  shift
 done
 # ohne Nummern: alle Tests p<n>.js im Ordner, der Reihe nach
 [ ${#NUMMERN[@]} -eq 0 ] && NUMMERN=($(ls "$HIER" | sed -nE 's/^p([0-9]+)\.js$/\1/p' | sort -n))
+# --teil K/N: davon nur Teil K (aufsteigend; die Verteilung macht tests/e2e/auswahl.mjs)
+if [ -n "$TEIL" ]; then
+  [[ $TEIL =~ ^[0-9]+/[0-9]+$ ]] || { echo "--teil erwartet K/N, z. B. --teil 2/4"; exit 2; }
+  TEIL_NUMMERN=$(node "$HIER/auswahl.mjs" --teil "$TEIL" "${NUMMERN[@]}") || exit 2
+  NUMMERN=($TEIL_NUMMERN)
+  echo "Teil $TEIL: ${NUMMERN[*]:-(keine Tests)}"
+  [ ${#NUMMERN[@]} -eq 0 ] && exit 0
+fi
 
 export TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgres://sl:sl@localhost:5432/sl}
 export DATABASE_URL=$TEST_DATABASE_URL
@@ -49,6 +63,10 @@ if [ $FRISCH = 1 ]; then
   psql "$TEST_DATABASE_URL" -qc "drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public;" >/dev/null || exit 1
   npm run -s db:migrate || exit 1
   psql "$TEST_DATABASE_URL" -q -v ON_ERROR_STOP=1 -f "$HIER/basis/daten.sql" >/dev/null || exit 1
+  # Die Grunddaten stammen vom 23.11.2026. Prüfungstermine mit dem heutigen Tag mitschieben (Wiener Zeit, wie die App),
+  # sonst liegen „kommende“ Prüfungen irgendwann in der Vergangenheit und Tests wie p39/p50 werden mit dem Kalender rot.
+  psql "$TEST_DATABASE_URL" -q -v ON_ERROR_STOP=1 -c \
+    "update pruefung set datum = datum + ((now() at time zone 'Europe/Vienna')::date - date '2026-11-23')" >/dev/null || exit 1
   # das Sprachmodell der Bedeutungssuche (uploads/.modelle, ~130 MB) bleibt – sonst jedes Mal neu herunterladen
   find "$REPO/uploads" -mindepth 1 -maxdepth 1 ! -name .modelle -exec rm -rf {} + 2>/dev/null || true
   mkdir -p "$REPO/uploads"
@@ -94,6 +112,11 @@ lauf() {
   if [ $code != 0 ]; then
     FEHLER+=("p$n")
     grep "✗\|ABBRUCH" "$LOGS/p$n.log" | head -8 | sed 's/^/      /'
+    # in der CI sind die Log-Dateien nur als Artefakt da – die wichtigsten Zeilen gleich hier zeigen
+    if [ -n "${CI:-}" ]; then
+      echo "      --- letzte Zeilen p$n.log ---"; tail -25 "$LOGS/p$n.log" | sed 's/^/      /'
+      echo "      --- Fehler im Server-Log ---"; grep -iE "error|fehler|unhandled" "$HIER/server.log" | tail -15 | cut -c1-300 | sed 's/^/      /'
+    fi
   fi
 }
 

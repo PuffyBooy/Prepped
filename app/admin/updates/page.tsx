@@ -18,7 +18,7 @@ export default async function UpdatesSeite() {
   const testStartet = t?.zustand === "startet";
   // nach „Zurück“ ist die aufgehobene Version die neuere – derselbe Knopf bringt sie wieder
   const wieder = s?.updateOk === "1" && (s.updateText ?? "").startsWith("Zurück");
-  const aktiv = Boolean(auftrag.laeuft || auftrag.jetzt || auftrag.zurueck || auftrag.test || testStartet);
+  const aktiv = Boolean(auftrag.laeuft || auftrag.jetzt || auftrag.zurueck || auftrag.test || testStartet || t?.nachziehenArt === "baut");
 
   return (
     <>
@@ -51,11 +51,17 @@ export default async function UpdatesSeite() {
               </p>
             )}
             {s.updateFehler && <p className="meldung fehler klein">Das letzte automatische Update ist fehlgeschlagen ({s.updateFehler}) – die bisherige Version läuft weiter.</p>}
+            {s.updateWartet && neu.length > 0 && (
+              <p className={`meldung ${s.updateWartetArt === "rot" ? "fehler" : ""} klein`} id="update-wartet">
+                {s.updateWartet}
+              </p>
+            )}
           </>
         )}
         <p className="leise klein">
           Bei jedem Update sichert der Server zuerst die Datenbank, baut die neue Version und startet sie neben der alten. Erst wenn sie antwortet, wird
-          umgeschaltet – Besucher merken nichts. Die vorige Version bleibt für den Rückweg aufgehoben.
+          umgeschaltet – Besucher merken nichts. Die vorige Version bleibt für den Rückweg aufgehoben. Automatisch kommt eine neue Version erst, wenn
+          die Tests auf GitHub für sie grün sind; „Jetzt aktualisieren“ wartet nicht darauf.
         </p>
         <h3>Wann?</h3>
         <ModusWahl modus={modus} />
@@ -106,6 +112,23 @@ export default async function UpdatesSeite() {
             Mitschriften und Protokolle fehlen, KI und Mail sind aus. Admin und Lehrkräfte melden sich wie gewohnt an. Braucht zusätzlich ca. 400 MB
             Arbeitsspeicher, solange es läuft.
           </p>
+          {t?.zweig && t.zustand !== "aus" && (
+            <p className="klein">
+              Folgt dem Zweig <b className="mono">{t.zweig}</b>
+              {t.commit ? (
+                <>
+                  {" "}
+                  (Stand <span className="mono">{t.commit}</span>)
+                </>
+              ) : null}{" "}
+              und zieht neue Commits automatisch nach – die Daten bleiben dabei.
+            </p>
+          )}
+          {t?.zweig && t.nachziehen && (
+            <p className={`meldung ${t.nachziehenArt === "fehler" ? "fehler" : ""} klein`} id="testsystem-nachziehen">
+              {t.nachziehen}
+            </p>
+          )}
           {t && t.zustand !== "aus" && (
             <p className={`meldung ${t.zustand === "fehler" ? "fehler" : t.laeuft ? "ok" : ""} klein`} id="testsystem-zustand">
               {t.laeuft ? (
@@ -120,7 +143,19 @@ export default async function UpdatesSeite() {
               )}
             </p>
           )}
-          <TestsystemKnoepfe laeuft={testLaeuft} neuMoeglich={neu.length > 0} angefordert={auftrag.test?.was ?? null} />
+          <TestsystemKnoepfe
+            laeuft={testLaeuft}
+            neuMoeglich={neu.length > 0}
+            angefordert={auftrag.test?.was ?? null}
+            testZweig={t?.standardZweig ?? ""}
+            folgtZweig={Boolean(t?.zweig && testLaeuft)}
+          />
+          {t?.standardZweig && (
+            <p className="leise klein">
+              <b>Test-Zweig:</b> Was auf den Zweig <span className="mono">{t.zweig || t.standardZweig}</span> kommt, erscheint hier nach ein paar Minuten
+              (bauen dauert auf dem Server ca. 10–15 Minuten). Die Daten bleiben beim Nachziehen erhalten; „Neu befüllen“ holt eine frische Kopie.
+            </p>
+          )}
           <p className="leise klein">
             Erreichbar unter <span className="mono">test.</span>deiner Domain (dafür einen DNS-Eintrag auf diesen Server anlegen). Mit nginx einmalig am
             Server: <span className="mono">sudo bash scripts/nginx-einrichten.sh --test</span>. Mit dem mitgelieferten Caddy geht es von selbst.
