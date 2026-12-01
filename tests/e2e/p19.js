@@ -37,14 +37,15 @@ const aufraeumen = () => sql(`delete from stoff_seite where thema_id like 'gesch
   await a.waitForURL(/hochladen\?fach=geschichte/);
   pruef(await a.locator('#h-fach').inputValue() === 'geschichte', 'Fach ist schon ausgewählt');
   await a.selectOption('#h-stufe', '8');
-  await a.locator('label.haken input[type=checkbox]').check();
+  await a.locator('label.haken input[type=checkbox]:not(#h-gleich)').check();
+  await a.locator('#h-gleich').check(); // alter Ablauf: ohne Rückfragen gleich bauen (sonst startet der Chat, p75)
   await a.setInputFiles('#h-dateien', __dirname + '/heft.png');
   await a.waitForSelector('text=1 Datei bereit', { timeout: 15000 });
   await a.getByRole('button', { name: 'Mach daraus Stoff' }).click();
   await a.waitForTimeout(3000); console.log('   Meldung:', await a.locator('form .meldung').allTextContents());
   pruef(await warte(() => sql("select status from stoff_bau where fach='geschichte' order by id desc limit 1") === 'fertig'), 'KI hat Stoff gebaut');
   await a.reload();
-  await a.locator('.bau-karte').first().getByRole('button', { name: 'Übernehmen' }).click(); await a.waitForTimeout(2000);
+  await a.locator('.bau-karte').first().getByRole('button', { name: 'Alle freigeben' }).click(); await a.waitForTimeout(2000);
   await s.goto(B + '/faecher');
   pruef((await s.locator('main').innerText()).includes('Geschichte'), 'jetzt sieht die 9a das Fach');
   aufraeumen();

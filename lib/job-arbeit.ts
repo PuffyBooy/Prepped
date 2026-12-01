@@ -34,6 +34,10 @@ export const JOB_ARBEIT: Record<JobArt, (d: Record<string, unknown>, k: JobKonte
     const { bauAusfuehren } = await import("@/lib/stoff-bau");
     await bauAusfuehren(zahl(d.id), nutzer(d.ich), k);
   },
+  stoff_chat: async (d, k) => {
+    const { stapelKlaeren } = await import("@/lib/stoff-bau");
+    await stapelKlaeren(zahl(d.id), nutzer(d.ich), k);
+  },
   mitschrift_text: async (d, k) => {
     const { mitschriftAbschreiben } = await import("@/lib/mitschrift-text");
     await mitschriftAbschreiben(zahl(d.id), nutzer(d.ich), k, d);
@@ -72,6 +76,11 @@ export async function jobAufgegeben(j: JobZeile, text: string) {
     case "stoff_bau":
       await db.update(stoffBau).set({ status: "fehler", fehler: text, fertigAm: new Date() }).where(eq(stoffBau.id, zahl(d.id)));
       break;
+    case "stoff_chat": {
+      const { klaerenAufgegeben } = await import("@/lib/stoff-bau");
+      await klaerenAufgegeben(zahl(d.id), text);
+      break;
+    }
     case "transkript":
       await db.update(material).set({ transkriptStatus: "fehler", transkriptFehler: text, transkriptAm: new Date() }).where(eq(material.id, zahl(d.id)));
       break;

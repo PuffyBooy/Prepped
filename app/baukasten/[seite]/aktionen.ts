@@ -5,12 +5,13 @@
  * darfThemaBearbeiten (Admin alles, Lehrkräfte ihre eigenen Themen).
  */
 import { revalidatePath } from "next/cache";
-import { bloeckeFlach, seitenBloeckeSchema, webLinkLesen, type SeitenBlock } from "@/lib/bloecke";
+import { bloeckeFlach, bloeckeZuText, seitenBloeckeSchema, webLinkLesen, type SeitenBlock } from "@/lib/bloecke";
 import { KI_AKTIONEN, kiBaustein, type KiAktion, type KiBausteinErgebnis } from "@/lib/baukasten/ki";
-import { pruefeAuswahl, pruefeWahr, pruefeZahl, pruefeZahlen } from "@/lib/eingaben";
+import { pruefeAuswahl, pruefeText, pruefeWahr, pruefeZahl, pruefeZahlen } from "@/lib/eingaben";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { fachLesen } from "@/lib/inhalte";
 import { budgetStand } from "@/lib/ki-bau";
+import { baukastenKlaerKontext, kiKlaeren, klaerVerlaufSchema, type KlaerAntwort } from "@/lib/ki-klaeren";
 import { darfMaterialVerwalten, materialLesen } from "@/lib/material";
 import { demoGesperrt, lehrkraftPflicht } from "@/lib/session";
 import { darfThemaBearbeiten, seiteBaukastenSpeichern, seiteRohLesen, versionenLesen, versionRohLesen } from "@/lib/stoff";
@@ -90,11 +91,13 @@ export async function baukastenKiAktion(
   aktion: KiAktion,
   auswahl: unknown,
   materialIds: number[],
+  wunsch = "",
 ): Promise<{ ok: true; ergebnis: KiBausteinErgebnis } | { ok: false; text: string }> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   seiteId = pruefeZahl(seiteId, "seiteId");
   aktion = pruefeAuswahl(aktion, Object.keys(KI_AKTIONEN) as KiAktion[], "aktion");
   materialIds = pruefeZahlen(materialIds, "materialIds");
+  wunsch = pruefeText(wunsch, "wunsch", 4000);
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   try {
@@ -110,8 +113,42 @@ export async function baukastenKiAktion(
       if (!m || !darfMaterialVerwalten(ich, m)) return { ok: false, text: "Dieses Material gehört nicht dir." };
     }
     const fach = await fachLesen(s.themaId.split("/")[0]);
-    const ergebnis = await kiBaustein(ich, { aktion, auswahl: g.bloecke[0], seitenTitel: s.titel, fach: fach?.name ?? s.themaId.split("/")[0], umfeld: bloeckeFlach(s.bloecke), materialIds: materialIds.slice(0, 20) });
+    const ergebnis = await kiBaustein(ich, { aktion, auswahl: g.bloecke[0], seitenTitel: s.titel, fach: fach?.name ?? s.themaId.split("/")[0], umfeld: bloeckeFlach(s.bloecke), materialIds: materialIds.slice(0, 20), wunsch });
     return { ok: true, ergebnis };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "baukasten-ki") };
+  }
+}
+
+/** „Eigener Wunsch …“: eine Runde mit der KI klären (Rückfragen zum gewählten Block), danach baukastenKiAktion("wunsch") */
+export async function baukastenKlaerenAktion(seiteId: number, auswahl: unknown, wunsch: string, verlauf: unknown): Promise<{ ok: true; antwort: KlaerAntwort } | { ok: false; text: string }> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts; der Verlauf per zod
+  seiteId = pruefeZahl(seiteId, "seiteId");
+  wunsch = pruefeText(wunsch, "wunsch", 4000).trim();
+  const v = klaerVerlaufSchema.safeParse(verlauf);
+  if (!v.success) return { ok: false, text: v.error.issues[0].message };
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  try {
+    const { ich, s } = await seitePruefen(seiteId);
+    const g = bloeckePruefen([auswahl]);
+    if (!g.ok) return { ok: false, text: "Der gewählte Block ist nicht gültig." };
+    if (wunsch.length < 3) return { ok: false, text: "Bitte beschreibe kurz, was die KI tun soll." };
+    // eigener Zähler (gesprächsartig, nicht die Bau-Grenze „kiSeiten“ verbrauchen)
+    const warten = bremse("tutor", `klaeren:${ich.id}`);
+    if (warten) return { ok: false, text: warteText(warten) };
+    const budget = await budgetStand(ich);
+    if (!budget.aktiv) return { ok: false, text: budget.grund };
+    const fach = await fachLesen(s.themaId.split("/")[0]);
+    const kontext = baukastenKlaerKontext({
+      fach: fach?.name ?? s.themaId.split("/")[0],
+      seitenTitel: s.titel,
+      seitenText: bloeckeZuText(bloeckeFlach(s.bloecke)),
+      blockText: bloeckeZuText(bloeckeFlach(g.bloecke)) || JSON.stringify(g.bloecke[0]),
+      wunsch,
+    });
+    const antwort = await kiKlaeren(ich, { kontext, verlauf: v.data, zweck: "baukasten_klaeren" });
+    return { ok: true, antwort };
   } catch (e) {
     return { ok: false, text: fehlerText(e, "baukasten-ki") };
   }

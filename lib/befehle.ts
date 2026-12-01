@@ -30,6 +30,7 @@ export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { t
     seiten.push(
       { titel: "Unterricht", unter: "Kurse, Klassen", href: "/unterricht", symbol: "🏫" },
       { titel: "Mein Stoff", unter: "Baukasten: Themen, Seiten, KI", href: "/unterricht/stoff", symbol: "🧱" },
+      { titel: "Stoff hochladen", unter: "Mein Stoff – die KI macht Themen daraus", href: "/unterricht/stoff/hochladen", symbol: "⬆️" },
       { titel: "Mediathek", href: "/unterricht/material", symbol: "📎" },
       { titel: "Termine", unter: "Schularbeitsplan einlesen", href: "/unterricht/termine", symbol: "🗓️" },
       { titel: "Einreichungen", unter: "Uploads der Schüler", href: "/unterricht/einreichungen", symbol: "📥" },

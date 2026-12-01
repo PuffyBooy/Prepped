@@ -26,6 +26,8 @@ export const KI_AKTIONEN = {
   einfacher: { name: "Einfacher erklären", auftrag: "Erkläre denselben Inhalt einfacher: kürzere Sätze, ein Alltagsbeispiel, Fachbegriffe kurz erklärt. Gleicher Block-Typ." },
   uebung: { name: "Übung daraus erzeugen", auftrag: "Erzeuge eine passende Übung zu diesem Inhalt (ein Block). Wähle die Übungsart, die am besten passt." },
   upload: { name: "Aus Upload ergänzen", auftrag: "Ergänze diesen Inhalt mit dem, was im Material der Lehrkraft dazu steht und hier noch fehlt (1–3 neue Blöcke). Nichts wiederholen, was schon da ist." },
+  /** „Eigener Wunsch …“: freier (meist vorher mit der KI geklärter) Auftrag der Lehrkraft */
+  wunsch: { name: "Eigener Wunsch", auftrag: "Setze den Wunsch der Lehrkraft am gewählten Block um." },
 } as const;
 export type KiAktion = keyof typeof KI_AKTIONEN;
 
@@ -33,11 +35,26 @@ const UEBUNGEN: BlockTyp[] = ["quiz", "aufgaben", "lueckentext", "richtigfalsch"
 const ERGAENZEN: BlockTyp[] = ["ueberschrift", "text", "kasten", "quiz", "aufgaben"];
 /** Block-Typen, die die KI überhaupt schreiben kann (kiBlockSchema ohne „behalten“, „video-stelle“) */
 const KI_TYPEN = new Set<string>(kiBlockSchema.options.map((o) => o.shape.typ.value).filter((t) => t !== "behalten" && t !== "video-stelle"));
+/** „Eigener Wunsch“: die häufigsten Inhalts- und Übungsarten; dazu kommen die Typen des gewählten Blocks */
+const WUNSCH: BlockTyp[] = ["ueberschrift", "text", "kasten", "quiz", "aufgaben", "lueckentext", "richtigfalsch", "zuordnen", "lernkarten", "reihenfolge"];
+/** Höchstens so viele Objekte im Schema (die API lehnt zu große Grammatiken ab) */
+const MAX_OBJEKTE = 18;
 
-function antwortSchema(typen: string[]) {
+function antwortSchema(typen: string[], mitErsetzen = false) {
   const varianten = kiBlockSchema.options.filter((o) => typen.includes(o.shape.typ.value));
   const block = varianten.length === 1 ? varianten[0] : z.discriminatedUnion("typ", varianten as unknown as [(typeof varianten)[number], ...(typeof varianten)[number][]]);
-  return z.object({ bloecke: z.array(block), hinweis: z.string() });
+  return mitErsetzen ? z.object({ bloecke: z.array(block), hinweis: z.string(), ersetzen: z.boolean() }) : z.object({ bloecke: z.array(block), hinweis: z.string() });
+}
+
+function objekte(typen: string[]) {
+  return (JSON.stringify(zodOutputFormat(antwortSchema(typen, true))).match(/"type":"object"/g) ?? []).length;
+}
+
+/** Typen für „Eigener Wunsch“: die des gewählten Blocks zuerst, dann die üblichen – so viele, wie ins Schema passen */
+function wunschTypen(eigene: string[]) {
+  const typen = [...new Set([...eigene, ...WUNSCH])];
+  while (typen.length > Math.max(1, eigene.length) && objekte(typen) > MAX_OBJEKTE) typen.pop();
+  return typen;
 }
 
 const SYSTEM = `Du bist die Baukasten-KI von „Prepped“, einer Lernplattform für Schülerinnen und Schüler (Österreich, AHS/BHS, ca. 10–19 Jahre).
@@ -62,18 +79,22 @@ export type KiBausteinErgebnis = { bloecke: Block[]; hinweis: string; ersetzen: 
  */
 export async function kiBaustein(
   ich: AktuellerNutzer,
-  d: { aktion: KiAktion; auswahl: SeitenBlock; seitenTitel: string; fach: string; umfeld: Block[]; materialIds: number[] },
+  d: { aktion: KiAktion; auswahl: SeitenBlock; seitenTitel: string; fach: string; umfeld: Block[]; materialIds: number[]; wunsch?: string },
 ): Promise<KiBausteinErgebnis> {
   const inhalt = bloeckeFlach([d.auswahl]);
   const einzeln = inhalt.length === 1 && inhalt[0] === d.auswahl ? (d.auswahl as Block) : null;
   // Verbessern/Einfacher: derselbe Typ wie der gewählte Block; bei Layouts die Typen darin
   let typen: string[];
+  const eigene = [...new Set((einzeln ? [einzeln] : inhalt).map((b) => b.typ))].filter((t) => KI_TYPEN.has(t));
+  const wunsch = (d.wunsch ?? "").trim().slice(0, 4000);
   if (d.aktion === "uebung") typen = UEBUNGEN;
   else if (d.aktion === "upload") typen = ERGAENZEN;
-  else typen = [...new Set((einzeln ? [einzeln] : inhalt).map((b) => b.typ))].filter((t) => KI_TYPEN.has(t));
+  else if (d.aktion === "wunsch") typen = wunschTypen(eigene);
+  else typen = eigene;
   if (!typen.length) throw new NutzerFehler("Diesen Block kann die KI nicht bearbeiten (Bilder, Videos, Dateien und Links bleiben, wie sie sind).");
   if (d.aktion === "upload" && !d.materialIds.length) throw new NutzerFehler("Bitte zuerst Material auswählen.");
-  const schema = antwortSchema(typen);
+  if (d.aktion === "wunsch" && wunsch.length < 3) throw new NutzerFehler("Bitte beschreibe kurz, was die KI tun soll.");
+  const schema = antwortSchema(typen, d.aktion === "wunsch");
 
   const e = await tutorEinstellungenLesen();
   const hinweise: string[] = [];
@@ -85,6 +106,14 @@ export async function kiBaustein(
     ...material,
     { type: "text", text: `Gewählter Block:\n<auftrag>\n${datenText(JSON.stringify(ohneIds(d.auswahl)).slice(0, 20_000))}\n</auftrag>` },
     { type: "text", text: `Aufgabe: ${KI_AKTIONEN[d.aktion].auftrag}` },
+    ...(d.aktion === "wunsch"
+      ? [
+          {
+            type: "text" as const,
+            text: `Wunsch der Lehrkraft:\n<auftrag>\n${datenText(wunsch)}\n</auftrag>\n„ersetzen“: true, wenn deine Bausteine den gewählten Block ersetzen sollen (er wird geändert, gekürzt, umgeschrieben), false, wenn sie nach ihm eingefügt werden (Ergänzung). Erlaubte Bausteine: ${typen.join(", ")}.`,
+          },
+        ]
+      : []),
   ];
 
   const client = new Anthropic({ apiKey: await kiApiKey(), maxRetries: 2, timeout: 5 * 60_000 });
@@ -121,6 +150,8 @@ export async function kiBaustein(
   // aufgaben ohne tipps (ältere Modelle) nicht verwerfen
   for (const b of ((roh as { bloecke?: Record<string, unknown>[] })?.bloecke ?? []) as Record<string, unknown>[])
     if (b?.typ === "aufgaben" && Array.isArray(b.aufgaben)) for (const a of b.aufgaben as Record<string, unknown>[]) if (a && !Array.isArray(a.tipps)) a.tipps = [];
+  // „ersetzen“ fehlt → einfügen (sicherer: nichts geht verloren)
+  if (d.aktion === "wunsch" && roh && typeof roh === "object" && typeof (roh as { ersetzen?: unknown }).ersetzen !== "boolean") (roh as { ersetzen: boolean }).ersetzen = false;
   const g = schema.safeParse(roh);
   if (!g.success) throw new NutzerFehler("Die Antwort der KI passt nicht zum Format. Bitte nochmal versuchen.");
   const bloecke = kiBloeckeUebernehmen(g.data.bloecke as Parameters<typeof kiBloeckeUebernehmen>[0], []);
@@ -129,6 +160,6 @@ export async function kiBaustein(
   return {
     bloecke,
     hinweis: [g.data.hinweis.trim(), ...hinweise].filter(Boolean).join(" "),
-    ersetzen: d.aktion === "verbessern" || d.aktion === "einfacher",
+    ersetzen: d.aktion === "verbessern" || d.aktion === "einfacher" || (d.aktion === "wunsch" && "ersetzen" in g.data && g.data.ersetzen === true),
   };
 }

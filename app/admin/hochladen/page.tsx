@@ -1,5 +1,6 @@
-import { stufeName } from "@/lib/stufen";
 import Link from "next/link";
+import StoffBauKarten from "@/components/StoffBauKarten";
+import { HochladenFormular } from "@/components/StoffHochladen";
 import { faecherLesen } from "@/lib/inhalte";
 import { kurseDerLehrkraft } from "@/lib/kurse";
 import { MATERIAL_ACCEPT, maxDateiMb } from "@/lib/material";
@@ -7,23 +8,15 @@ import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { adminPflicht } from "@/lib/session";
 import { stoffBauListe } from "@/lib/stoff-bau";
 import { tutorEinstellungenLesen } from "@/lib/tutor";
-import { datumKurz, datumMitZeit } from "@/lib/zeit";
-import { BauEntscheiden, HochladenFormular, NeuLaden } from "./HochladenTeile";
+import { datumKurz } from "@/lib/zeit";
+import { kostenSchaetzungAktion } from "@/app/unterricht/stoff/hochladen/schaetzung";
+import { stoffBauChatAktion, stoffBauEntscheiden, stoffBauStartenAktion, stoffBauThemaAktion } from "../aktionen";
 
 export const metadata = { title: "Stoff hochladen" };
 
-const STATUS: Record<string, string> = {
-  plant: "Die KI liest das Material …",
-  baut: "Seiten werden gebaut …",
-  fertig: "Fertig – bitte ansehen",
-  uebernommen: "Übernommen",
-  verworfen: "Verworfen",
-  fehler: "Fehler",
-};
-
 /**
- * Admin → Stoff → Hochladen: Fotos/PDFs hochladen, „Mach daraus Stoff“. Die KI ordnet das Material in Themen, baut passende Seiten
- * (Zusammenfassung, Übungen, Lernkarten, Probetest) als Entwurf; erst „Übernehmen“ macht sie für die Stufe sichtbar.
+ * Admin → Stoff → Hochladen: einfach alles hochladen (Mitschriften, PDFs, Fotos, Word …). Die KI erkennt Fach und Themen,
+ * baut passende Seiten als Entwurf; jedes Thema wird einzeln freigegeben (allgemeiner Stoff der Stufe) oder verworfen.
  */
 export default async function HochladenSeite({ searchParams }: { searchParams: Promise<{ fach?: string }> }) {
   const { fach: startFach } = await searchParams;
@@ -37,13 +30,12 @@ export default async function HochladenSeite({ searchParams }: { searchParams: P
   ]);
   const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
   const kommend = aufteilen(pruefungen).kommend;
-  const laeuft = liste.some((b) => b.status === "plant" || b.status === "baut");
 
   return (
     <div className="stapel" style={{ gap: 20 }}>
       <p className="leise">
-        Lade Fotos oder PDFs hoch (Heft, Tafelbild, Arbeitsblatt). Die KI ordnet alles in Themen und baut, was passt: Zusammenfassung, Übungen,
-        Lernkarten, Probetest. Du siehst es zuerst als Entwurf – sichtbar wird es erst mit „Übernehmen“.
+        Lade einfach alles hoch, was du hast: Mitschriften, PDFs, Fotos vom Heft oder der Tafel, Word, PowerPoint. Die KI erkennt selbst Fach und Themen und
+        baut passende Seiten (Zusammenfassung, Übungen, Lernkarten, Probetest). Vorher sagt dir die KI, was sie sieht und bauen würde, und fragt nach – gebaut wird erst mit „Jetzt bauen“. Zuerst ist alles ein Entwurf. Du gibst jedes Thema einzeln frei oder verwirfst es.
       </p>
       {!ki.apiKeyVorhanden && (
         <p className="meldung fehler">
@@ -59,49 +51,10 @@ export default async function HochladenSeite({ searchParams }: { searchParams: P
         accept={MATERIAL_ACCEPT}
         maxMb={await maxDateiMb(ich.rolle)}
         aus={!ki.apiKeyVorhanden}
+        starten={stoffBauStartenAktion}
+        schaetzen={kostenSchaetzungAktion}
       />
-
-      {laeuft && <NeuLaden />}
-      {liste.length > 0 && (
-        <section className="stapel" style={{ gap: 12 }}>
-          <h2>Zuletzt</h2>
-          {liste.map((b) => (
-            <article key={b.id} className={`panel stapel bau-karte${b.status === "fertig" ? " fertig" : ""}`} style={{ gap: 10 }}>
-              <div className="reihe" style={{ justifyContent: "space-between" }}>
-                <b>
-                  {faecher.find((f) => f.slug === b.fach)?.name ?? b.fach}
-                  {b.stufe ? ` · ${stufeName(b.stufe)}` : ""}
-                  {b.wofuer ? ` · für ${b.wofuer}` : ""}
-                </b>
-                <span className={`abzeichen${b.status === "fertig" ? " lime" : b.status === "fehler" ? " warn" : " grau"}`}>{STATUS[b.status] ?? b.status}</span>
-              </div>
-              <p className="leise klein">
-                {datumMitZeit(b.erstelltAm)} · {Array.isArray(b.materialIds) ? b.materialIds.length : 0} Dateien
-              </p>
-              {b.fehler && <p className="meldung fehler klein">{b.fehler}</p>}
-              {b.plan?.hinweis && <p className="klein">💬 {b.plan.hinweis}</p>}
-              {b.plan?.themen.map((t) => (
-                <div key={t.themaId} className="bau-thema">
-                  <p>
-                    <b>{t.titel}</b> {t.neu ? <span className="abzeichen grau">neues Thema</span> : <span className="abzeichen grau">kommt dazu</span>}
-                  </p>
-                  <ul className="einfach-liste klein">
-                    {t.seiten.map((s, i) => (
-                      <li key={i}>
-                        {s.seiteId ? <Link href={`/unterricht/stoff/seite/${s.seiteId}`}>{s.titel}</Link> : <span>{s.titel}</span>}{" "}
-                        <span className="leise">
-                          {s.status === "uebernommen" || s.seiteId ? "✓" : s.status === "fehler" ? `– ${s.hinweis || "Fehler"}` : s.status === "laeuft" ? "– wird gebaut …" : "– wartet"}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-              {(b.status === "fertig" || b.status === "fehler") && <BauEntscheiden id={b.id} fertig={b.status === "fertig"} />}
-            </article>
-          ))}
-        </section>
-      )}
+      <StoffBauKarten liste={liste} themaAktion={stoffBauThemaAktion} entscheiden={stoffBauEntscheiden} chatAktion={stoffBauChatAktion} />
     </div>
   );
 }

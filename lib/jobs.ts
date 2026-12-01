@@ -22,11 +22,13 @@ import { jobEinstellungenLesen, jobZeitlimitMs, prozessRolle } from "@/lib/job-e
  * Die Arbeit selbst steht in lib/job-arbeit.ts.
  */
 
-export type JobArt = "ki_seite" | "stoff_bau" | "mitschrift_text" | "gleich_dazu" | "transkript" | "pdf_auszug" | "podcast" | "bedeutung" | "verkleinern";
+export type JobArt = "ki_seite" | "stoff_bau" | "stoff_chat" | "mitschrift_text" | "gleich_dazu" | "transkript" | "pdf_auszug" | "podcast" | "bedeutung" | "verkleinern";
 
 export const JOB_ARTEN: Record<JobArt, { name: string; gleichzeitig: number; prioritaet: number; maxVersuche: number }> = {
   ki_seite: { name: "KI-Seitenbau", gleichzeitig: 2, prioritaet: 1, maxVersuche: 3 },
-  stoff_bau: { name: "Stoff hochladen (Admin)", gleichzeitig: 1, prioritaet: 2, maxVersuche: 3 },
+  stoff_bau: { name: "Stoff hochladen (KI macht Themen)", gleichzeitig: 1, prioritaet: 2, maxVersuche: 3 },
+  // eigene Art: eine Antwort im Gespräch soll nicht warten, bis ein anderer Stapel fertig gebaut ist
+  stoff_chat: { name: "Stoff hochladen (Gespräch mit der KI)", gleichzeitig: 2, prioritaet: 1, maxVersuche: 3 },
   mitschrift_text: { name: "Mitschrift abschreiben", gleichzeitig: 2, prioritaet: 2, maxVersuche: 3 },
   gleich_dazu: { name: "Lernkarten, Übungen, Hörfassung", gleichzeitig: 1, prioritaet: 3, maxVersuche: 3 },
   transkript: { name: "Video-Transkript", gleichzeitig: 1, prioritaet: 4, maxVersuche: 3 },
