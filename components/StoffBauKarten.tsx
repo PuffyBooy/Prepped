@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { StoffBauEintrag } from "@/lib/stoff-bau";
 import { stufeName } from "@/lib/stufen";
 import { datumKurz, datumMitZeit } from "@/lib/zeit";
-import { BauEntscheiden, dollarText, NeuLaden, ThemaKnoepfe, type EntscheidenAktion, type KursWahl, type ThemaAktion } from "./StoffHochladen";
+import { dollarText } from "@/lib/dollar-text";
+import { BauEntscheiden, NeuLaden, ThemaKnoepfe, type EntscheidenAktion, type KursWahl, type ThemaAktion } from "./StoffHochladen";
 
 const STAPEL_STATUS: Record<string, string> = {
   plant: "Die KI liest das Material …",
