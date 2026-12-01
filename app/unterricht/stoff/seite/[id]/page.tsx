@@ -5,6 +5,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Editor from "./Editor";
 import PodcastPlayer from "@/components/PodcastPlayer";
+import PlusSperre from "@/components/PlusSperre";
+import { plusAnzeige } from "@/lib/plaene";
 import { podcastLesen } from "@/lib/podcast";
 import { podcastsBereit } from "@/lib/stimme";
 import { istLayout, verwendeteMaterialien } from "@/lib/bloecke";
@@ -24,6 +26,8 @@ type Props = { params: Promise<{ id: string }> };
 /** Baukasten-Editor für eine Seite */
 export default async function SeiteBearbeiten({ params }: Props) {
   const ich = await lehrkraftPflicht();
+  // Etappe 3: Hörfassung ist Plus (lib/plaene.ts)
+  const plus = await plusAnzeige(ich);
   const id = Number.parseInt((await params).id, 10);
   const s = Number.isInteger(id) && id > 0 ? await seiteLesen(id) : null;
   if (!s) notFound();
@@ -72,6 +76,7 @@ export default async function SeiteBearbeiten({ params }: Props) {
       </header>
       {/* Hörfassung: schon vor der Freigabe anhören (Schüler:innen hören sie erst, wenn die Seite sichtbar ist) */}
       {!vorschlag && (stimme || hoer) && (
+        <PlusSperre funktion="podcast" erlaubt={plus.frei.podcast} titel={plus.titel} abzeichen={plus.plus.podcast}>
         <PodcastPlayer
           themaId={s.themaId}
           themaTitel={s.titel}
@@ -81,6 +86,7 @@ export default async function SeiteBearbeiten({ params }: Props) {
           verwalten={!ich.demo}
           stimmen={{ a: "Lehrerin", b: "Schüler" }}
         />
+        </PlusSperre>
       )}
       <Editor
         seiteId={s.id}

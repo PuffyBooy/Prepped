@@ -11,6 +11,7 @@ import { pruefeFormular, pruefeZahl } from "@/lib/eingaben";
 import { protokollieren } from "@/lib/protokoll";
 import { SCHUL_STATUS, schuleZuId, schwelleSetzen } from "@/lib/schulen";
 import { personFinden, schulAdminSetzen, schuleNeuAnlegen, schuleSpeichern } from "@/lib/schulen-admin";
+import { schulKiBudgetSetzen } from "@/lib/plaene-admin";
 import { adminPflicht } from "@/lib/session";
 import { Client } from "pg";
 import { QUELLE_NAME, quelleHolen, standAusEbene, verzeichnisImportieren } from "@/lib/schulverzeichnis";
@@ -185,4 +186,24 @@ export async function offeneRegistrierungSpeichern(_v: SchulErgebnis | null, for
   revalidatePath("/admin/einladungen");
   revalidatePath("/registrieren");
   return { ok: true, text: an ? "Gespeichert: Registrieren geht auch ohne Code." : "Gespeichert: Registrieren nur mit Code." };
+}
+
+/** Etappe 3: KI-Monatsbudget der Schule in Dollar (schule.einstellungen.kiBudgetDollar; leer = keins) */
+export async function kiBudgetSpeichern(schuleId: number, _v: SchulErgebnis | null, formular: FormData): Promise<SchulErgebnis> {
+  schuleId = pruefeZahl(schuleId, "id");
+  pruefeFormular(formular);
+  const ich = await adminPflicht();
+  const roh = text(formular, "kiBudgetDollar").trim().replace(",", ".");
+  let dollar: number | null = null;
+  if (roh) {
+    const n = Number(roh);
+    if (!Number.isFinite(n) || n < 0 || n > 1_000_000) return { ok: false, text: "Bitte einen Betrag in Dollar eingeben (oder leer lassen)." };
+    dollar = Math.round(n * 100) / 100;
+  }
+  const s = await schuleZuId(schuleId);
+  if (!s || !(await schulKiBudgetSetzen(schuleId, dollar))) return { ok: false, text: "Diese Schule gibt es nicht." };
+  const betrag = dollar === null ? "keins" : `${dollar} $ pro Monat`;
+  await protokollieren("info", "ki", `KI-Budget von ${s.name} (#${schuleId}): ${betrag}`, wer(ich));
+  revalidatePath(`/admin/schulen/${schuleId}`);
+  return { ok: true, text: dollar === null ? "Gespeichert: kein eigenes KI-Budget." : `Gespeichert: ${betrag}.` };
 }

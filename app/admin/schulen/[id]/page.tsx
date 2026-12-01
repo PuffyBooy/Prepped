@@ -4,9 +4,11 @@ import { seitenUrl } from "@/lib/mail";
 import { idAusText } from "@/lib/eingaben";
 import { AKTIV_TAGE, mitgliederDerSchule, SCHUL_ROLLEN, SCHUL_STATUS, schuleZuId, schwelleLesen, STATUS_TEXT, type SchulRolle, type SchulStatus } from "@/lib/schulen";
 import { kontaktVorlage, schulZahlen } from "@/lib/schulen-admin";
+import { planDerSchule } from "@/lib/plaene-admin";
+import { einstellungenVon } from "@/lib/schul-verwaltung";
 import { adminPflicht } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
-import { KontaktVorlage, SchulAdminFormular, SchuleFormular } from "../Formulare";
+import { KiBudgetFormular, KontaktVorlage, SchulAdminFormular, SchuleFormular } from "../Formulare";
 
 export const metadata = { title: "Schule" };
 
@@ -17,7 +19,7 @@ export default async function SchuleSeite({ params, searchParams }: { params: Pr
   const s = id ? await schuleZuId(id) : null;
   if (!s) notFound();
   const neu = (await searchParams).neu === "1";
-  const [zahlen, mitglieder, schwelle, adresse] = await Promise.all([schulZahlen(s.id), mitgliederDerSchule(s.id), schwelleLesen(), seitenUrl()]);
+  const [zahlen, mitglieder, schwelle, adresse, plaene] = await Promise.all([schulZahlen(s.id), mitgliederDerSchule(s.id), schwelleLesen(), seitenUrl(), planDerSchule(s.id)]);
   const vorlage = kontaktVorlage(s, zahlen, adresse.replace(/^https?:\/\//, ""));
   const name = (m: (typeof mitglieder)[number]) => [m.vorname, m.nachname].filter(Boolean).join(" ") || m.benutzername || `#${m.nummer}`;
 
@@ -98,6 +100,30 @@ export default async function SchuleSeite({ params, searchParams }: { params: Pr
           Eine Vorlage für die erste Mail an die Schule – nur mit Zahlen, ohne Namen.{s.webseite && <> Webseite der Schule: {s.webseite}</>}
         </p>
         <KontaktVorlage betreff={vorlage.betreff} text={vorlage.text} />
+      </section>
+
+      <section className="panel stapel" id="plan">
+        <h2>Plan und KI-Budget</h2>
+        <p className="klein" id="schul-plan">
+          {plaene.length > 0 ? (
+            <>
+              Plan:{" "}
+              {plaene.map((p, i) => (
+                <span key={p.id}>
+                  {i > 0 && ", "}
+                  <b>{p.planName}</b> {p.bis ? `bis ${datumKurz(p.bis)}` : "ohne Ende"}
+                  {!p.aktiv && " (Plan ist aus)"}
+                </span>
+              ))}
+              . Gilt für bestätigte Mitglieder. <Link href="/admin/plaene#zuweisungen">Pläne verwalten</Link>
+            </>
+          ) : (
+            <>
+              Kein Plan. <Link href={`/admin/plaene?schule=${s.id}#zuweisungen`}>Plan geben</Link>
+            </>
+          )}
+        </p>
+        <KiBudgetFormular id={s.id} wert={einstellungenVon(s).kiBudgetDollar ?? null} />
       </section>
 
       <section className="panel stapel">

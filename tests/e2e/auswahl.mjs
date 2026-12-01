@@ -107,6 +107,9 @@ const OHNE_TESTS = [
 const FESTE_TESTS = [
   [/^(lib\/stoff-bau\.ts|app\/admin\/hochladen\/|app\/unterricht\/stoff\/hochladen\/|components\/StoffHochladen|components\/StoffBauKarten)/, [17, 19, 74, 75], "Stoff hochladen → KI macht Themen (mit Chat)"],
   [/^(lib\/ki-klaeren\.ts|app\/unterricht\/stoff\/klaeren-aktionen\.ts|app\/unterricht\/stoff\/NeueSeite\.tsx)$/, [75], "Mit der KI klären, bevor sie baut"],
+  [/^(lib\/kostenbremse\.ts|lib\/tutor-kontingent\.ts|app\/admin\/nutzung\/|app\/api\/zeitplan\/)/, [81], "KI-Kostenbremse (Drosselung, Admin → Nutzung)"],
+  [/^(lib\/plaene-admin\.ts|app\/admin\/plaene\/)/, [80], "Admin → Pläne (Startphase, Pläne, Zuweisungen, Einlösecodes)"],
+  [/^(lib\/plaene(-katalog|-mail)?\.ts|components\/(PlusAbzeichen|PlusSperre|StartphaseHinweis)\.tsx|app\/konto\/(Plan\.tsx|plan-aktionen\.ts))$/, [82], "Plus für Nutzer (Sperre, Code einlösen, Startphase-Banner)"],
 ];
 
 const CODE = /\.(tsx?|jsx?|mjs|cjs|mts|css)$/;

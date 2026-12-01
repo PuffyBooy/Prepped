@@ -44,7 +44,7 @@ import {
 } from "@/lib/stoff";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeTextOderNull, pruefeWahr, pruefeZahl, pruefeZahlen } from "@/lib/eingaben";
-import { stapelGrenzen, stoffBauAbbrechen, stoffBauAntworten, stoffBauBauen, stoffBauStarten, stoffBauThemaFreigeben, stoffBauThemaNochmal, stoffBauThemaVerwerfen, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
+import { stapelGrenzen, stapelStartGrund, stoffBauAbbrechen, stoffBauAntworten, stoffBauBauen, stoffBauStarten, stoffBauThemaFreigeben, stoffBauThemaNochmal, stoffBauThemaVerwerfen, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 
 export type Ergebnis = { ok: boolean; text: string; id?: number };
@@ -428,8 +428,11 @@ export async function lehrerStoffBauStartenAktion(daten: unknown): Promise<Ergeb
   if (warten) return { ok: false, text: warteText(warten) };
   const g = lehrerStoffBauSchema.safeParse(daten);
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
-  const grenzen = stapelGrenzen(ich);
+  const grenzen = await stapelGrenzen(ich);
   if (g.data.materialIds.length > grenzen.maxDateien) return { ok: false, text: `Höchstens ${grenzen.maxDateien} Dateien auf einmal.` };
+  // Etappe 3: Stapel pro Monat laut Plan
+  const zuViele = await stapelStartGrund(ich, grenzen);
+  if (zuViele) return { ok: false, text: zuViele };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const fach = g.data.fach || null;

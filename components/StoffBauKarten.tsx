@@ -69,6 +69,7 @@ export default function StoffBauKarten({
   entscheiden,
   chatAktion,
   kurse,
+  nochmalPlus,
 }: {
   liste: StoffBauEintrag[];
   themaAktion: ThemaAktion;
@@ -77,6 +78,8 @@ export default function StoffBauKarten({
   chatAktion: ChatAktion;
   /** nur Lehrkraft: Kurse für die Auswahl beim Freigeben */
   kurse?: KursWahl[];
+  /** Etappe 3: „Nochmal mit Hinweis“ ist Plus (frei = darf die Person, titel = Abzeichen) */
+  nochmalPlus?: { frei: boolean; titel: string | null };
 }) {
   if (liste.length === 0) return null;
   const laeuft = liste.some((b) => b.status === "plant" || b.status === "baut" || b.status === "denkt");
@@ -155,7 +158,7 @@ export default function StoffBauKarten({
                     ))}
                   </ul>
                   {status === "entwurf" && b.status !== "plant" && (
-                    <ThemaKnoepfe bauId={b.id} themaId={t.themaId} aktion={themaAktion} bereit={bereit} kurse={kurse} kursVorauswahl={vorauswahl} />
+                    <ThemaKnoepfe bauId={b.id} themaId={t.themaId} aktion={themaAktion} bereit={bereit} kurse={kurse} kursVorauswahl={vorauswahl} nochmalPlus={nochmalPlus} />
                   )}
                 </div>
               );

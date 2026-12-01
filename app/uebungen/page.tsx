@@ -7,6 +7,8 @@ import { inhaltOptionen } from "@/lib/zugang";
 import { nutzerPflicht } from "@/lib/session";
 import { fehlerheftLesen, setsLesen } from "@/lib/uebungen";
 import { datumMitZeit } from "@/lib/zeit";
+import PlusAbzeichen from "@/components/PlusAbzeichen";
+import { plusAnzeige } from "@/lib/plaene";
 
 export const metadata: Metadata = { title: "Üben" };
 
@@ -22,7 +24,7 @@ export default async function UebungenSeite() {
       </main>
     );
   }
-  const [sets, offen, faecher] = await Promise.all([setsLesen(ich.id), fehlerheftLesen(ich.id), faecherLesen({ auchUnsichtbare: true })]);
+  const [sets, offen, faecher, plus] = await Promise.all([setsLesen(ich.id), fehlerheftLesen(ich.id), faecherLesen({ auchUnsichtbare: true }), plusAnzeige(ich)]);
   const fachName = (slug: string) => faecher.find((f) => f.slug === slug)?.name ?? slug;
   const zuletzt = await zuletztGelernt(ich.id, await faecherLesen(await inhaltOptionen(ich)), 6);
 
@@ -38,14 +40,14 @@ export default async function UebungenSeite() {
           <span className="uebung-kachel-symbol" aria-hidden>
             ✦
           </span>
-          <b>Neues Übungsset</b>
+          <b>Neues Übungsset {plus.plus.ki_uebungen && <PlusAbzeichen titel={plus.titel} />}</b>
           <span>Thema wählen, Übungsarten, Schwierigkeit – die KI baut dir Aufgaben.</span>
         </Link>
         <Link href="/uebungen/matura" className="uebung-kachel">
           <span className="uebung-kachel-symbol" aria-hidden>
             🎓
           </span>
-          <b>Matura-Training</b>
+          <b>Matura-Training {plus.plus.matura && <PlusAbzeichen titel={plus.titel} />}</b>
           <span>Aufgaben wie bei der Matura – Mathe, Sprachen, Deutsch, Latein, mündlich.</span>
         </Link>
         <Link href="/uebungen/fehlerheft" className="uebung-kachel">

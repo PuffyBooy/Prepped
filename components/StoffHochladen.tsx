@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { verkleinern } from "@/lib/browser/bild";
 import { hochladen } from "@/app/unterricht/stoff/MaterialHochladen";
+import PlusAbzeichen from "@/components/PlusAbzeichen";
 
 /**
  * Gemeinsame Bausteine für „Stoff hochladen → die KI macht Themen daraus“: Admin (/admin/hochladen) und Lehrkraft
@@ -33,6 +34,21 @@ export type SchaetzungAktion = (dateien: { groesse: number; typ: string }[]) => 
 import { dollarText } from "@/lib/dollar-text";
 
 type Fach = { slug: string; name: string };
+
+/**
+ * Etappe 3: Grenzen des Stapels laut Plan (lib/stoff-bau.ts stapelGrenzen) für die Anzeige. plus = diese Funktion ist
+ * Plus (Abzeichen), mehrSeiten/nochmal = die Person darf sie gerade.
+ */
+export type StapelAnzeige = {
+  maxDateien: number;
+  proMonat: number;
+  diesenMonat: number;
+  mehrSeiten: boolean;
+  nochmal: boolean;
+  plus: { mehrSeiten: boolean; nochmal: boolean };
+  plusTitel: string;
+};
+const UNBEGRENZT = 100_000;
 type Pruefung = { id: number; fach: string; text: string };
 export type KursWahl = { id: number; name: string; fach: string };
 type Datei = { name: string; prozent: number; groesse: number; typ: string; id?: number; fehler?: string };
@@ -49,6 +65,7 @@ export function HochladenFormular({
   kurse,
   starten: startAktion,
   schaetzen,
+  grenzen,
 }: {
   faecher: Fach[];
   pruefungen: Pruefung[];
@@ -60,6 +77,8 @@ export function HochladenFormular({
   kurse?: KursWahl[];
   starten: StartAktion;
   schaetzen: SchaetzungAktion;
+  /** Etappe 3: Grenzen laut Plan (ohne Angabe: keine Anzeige) */
+  grenzen?: StapelAnzeige;
 }) {
   const router = useRouter();
   const eingabe = useRef<HTMLInputElement>(null);
@@ -82,6 +101,8 @@ export function HochladenFormular({
 
   const fertige = dateien.filter((d) => d.id);
   const ids = fertige.map((d) => d.id!);
+  const monatVoll = Boolean(grenzen && grenzen.proMonat < UNBEGRENZT && grenzen.diesenMonat >= grenzen.proMonat);
+  const zuVieleDateien = Boolean(grenzen && ids.length > grenzen.maxDateien);
   const nutzlast = JSON.stringify(fertige.map((d) => ({ groesse: d.groesse, typ: d.typ })));
 
   // Grobe Kostenschätzung, sobald sich die fertigen Dateien ändern
@@ -206,6 +227,7 @@ export function HochladenFormular({
         </div>
       </div>
 
+      {grenzen && <StapelGrenzenZeile g={grenzen} />}
       <label className="haken klein">
         <input type="checkbox" checked={erlaubt} onChange={(e) => setErlaubt(e.target.checked)} />
         <span>Ich darf dieses Material verwenden (selbst erstellt, frei lizenziert oder kleine Teile für den Unterricht, § 42g UrhG).</span>
@@ -242,9 +264,19 @@ export function HochladenFormular({
           Kosten siehst du danach beim Stapel.
         </p>
       )}
+      {zuVieleDateien && grenzen && (
+        <p className="meldung fehler klein">
+          Höchstens {grenzen.maxDateien} Dateien pro Stapel – bitte {ids.length - grenzen.maxDateien} entfernen oder auf mehrere Stapel aufteilen.
+        </p>
+      )}
+      {monatVoll && grenzen && (
+        <p className="meldung fehler klein" data-stapel-voll="">
+          Du hast diesen Monat schon {grenzen.diesenMonat} von {grenzen.proMonat} Stapeln hochgeladen. Nächsten Monat geht es weiter – mit Plus sind es mehr (Konto → Plan).
+        </p>
+      )}
       {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{ergebnis.text}</p>}
       <div className="reihe">
-        <button className="knopf" type="submit" disabled={aus || laedt || startet || ids.length === 0}>
+        <button className="knopf" type="submit" disabled={aus || laedt || startet || ids.length === 0 || monatVoll || zuVieleDateien}>
           {startet ? "Startet …" : "Mach daraus Stoff"}
         </button>
         {ids.length > 0 && (
@@ -254,6 +286,36 @@ export function HochladenFormular({
         )}
       </div>
     </form>
+  );
+}
+
+/** Etappe 3: „2 von 3 Stapeln diesen Monat · bis zu 10 Dateien · Seiten: Zusammenfassung, Lernkarten, Übungen (Plus) …“ */
+function StapelGrenzenZeile({ g }: { g: StapelAnzeige }) {
+  const seite = (name: string) => (
+    <span key={name} className={g.mehrSeiten ? undefined : "leise"}>
+      {name}
+      {g.plus.mehrSeiten && (
+        <>
+          {" "}
+          <PlusAbzeichen titel={g.plusTitel} />
+        </>
+      )}
+    </span>
+  );
+  return (
+    <p className="bau-grenzen leise klein" data-stapel-grenzen="">
+      {g.proMonat < UNBEGRENZT && (
+        <>
+          <b data-stapel-monat="">
+            {g.diesenMonat} von {g.proMonat} Stapeln diesen Monat
+          </b>
+          {" · "}
+        </>
+      )}
+      {g.maxDateien < 100 && <>bis zu {g.maxDateien} Dateien pro Stapel · </>}
+      Seiten: Zusammenfassung, Lernkarten, {seite("Übungen")}, {seite("Probetest")}
+      {!g.mehrSeiten && <> – Übungen und Probetest kann Plus</>}
+    </p>
   );
 }
 
@@ -275,6 +337,7 @@ export function ThemaKnoepfe({
   bereit,
   kurse,
   kursVorauswahl,
+  nochmalPlus,
 }: {
   bauId: number;
   themaId: string;
@@ -284,6 +347,8 @@ export function ThemaKnoepfe({
   /** nur Lehrkraft: Kurs-Auswahl beim Freigeben */
   kurse?: KursWahl[];
   kursVorauswahl?: number | null;
+  /** Etappe 3: „Nochmal mit Hinweis“ ist Plus – titel fürs Abzeichen, frei = darf die Person es */
+  nochmalPlus?: { frei: boolean; titel: string | null };
 }) {
   const router = useRouter();
   const [e, setE] = useState<Antwort | null>(null);
@@ -326,8 +391,16 @@ export function ThemaKnoepfe({
         <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => los("verwerfen")}>
           Verwerfen
         </button>
-        <button type="button" className="knopf geist klein" disabled={laeuft || !bereit} aria-expanded={nochmal} onClick={() => setNochmal((x) => !x)}>
+        <button
+          type="button"
+          className="knopf geist klein"
+          disabled={laeuft || !bereit || nochmalPlus?.frei === false}
+          aria-expanded={nochmal}
+          title={nochmalPlus?.frei === false ? "Das kann Plus – Code einlösen unter Konto → Plan" : undefined}
+          onClick={() => setNochmal((x) => !x)}
+        >
           Nochmal mit Hinweis
+          {nochmalPlus?.titel && <PlusAbzeichen titel={nochmalPlus.titel} />}
         </button>
       </div>
       {nochmal && (

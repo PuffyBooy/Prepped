@@ -16,9 +16,16 @@ import { istFehlerart } from "@/lib/fehlerarten";
 import { maturaFach } from "@/lib/matura";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { inhaltOptionen } from "@/lib/zugang";
+import { plusGrund } from "@/lib/plaene";
+import type { Funktion } from "@/lib/plaene-katalog";
 import type { BlockTyp } from "@/lib/bloecke";
 
 type Ergebnis = { ok: boolean; text: string; id?: number };
+
+/** Welche Plus-Funktion ein Set braucht: Matura-Training, Probe-Schularbeit (Probetest) oder eigene Übungen */
+function setFunktion(fokus: string | null): Funktion {
+  return fokus?.startsWith("matura:") ? "matura" : fokus === "fehler" ? "probetest" : "ki_uebungen";
+}
 
 /** Neues Übungsset: wird im Hintergrund gebaut, die Seite des Sets fragt nach dem Stand. */
 export async function setNeuAktion(fach: string, themen: string[], arten: string[], schwierigkeit: string, anzahl: number, pruefungId: number | null): Promise<Ergebnis> {
@@ -35,6 +42,9 @@ export async function setNeuAktion(fach: string, themen: string[], arten: string
   if (!themen.length || themen.length > 8) return { ok: false, text: "Bitte 1 bis 8 Themen wählen." };
   const gueltig = arten.filter((a): a is BlockTyp => SET_ARTEN.some((x) => x.typ === a));
   if (!gueltig.length) return { ok: false, text: "Bitte mindestens eine Übungsart wählen." };
+  // Etappe 3: eigene Übungen mit KI sind Plus (lib/plaene.ts)
+  const plus = await plusGrund(ich, "ki_uebungen");
+  if (plus) return { ok: false, text: plus };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("uebungsset", ich.id);
@@ -68,6 +78,9 @@ export async function fehlerSetAktion(art: string | null, fach: string | null): 
   if (demo) return { ok: false, text: demo };
   if (art !== null && !istFehlerart(art)) return { ok: false, text: "Diese Fehlerart gibt es nicht." };
   if (art === null && !fach) return { ok: false, text: "Bitte ein Fach wählen." };
+  // Etappe 3: gezielt üben = eigene Übungen mit KI, Probe-Schularbeit = Probetest (beides Plus, lib/plaene.ts)
+  const plus = await plusGrund(ich, art === null ? "probetest" : "ki_uebungen");
+  if (plus) return { ok: false, text: plus };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("fehlerSet", ich.id);
@@ -96,6 +109,9 @@ export async function maturaSetAktion(fach: string, teil: string, bereich: strin
   if (!f || !f.teile.some((t) => t.id === teil)) return { ok: false, text: "Bitte Fach und Teil wählen." };
   if (bereich && !f.bereiche?.some((b) => b.id === bereich)) return { ok: false, text: "Diesen Bereich gibt es nicht." };
   if (niveau && !f.niveaus?.includes(niveau)) return { ok: false, text: "Dieses Niveau gibt es nicht." };
+  // Etappe 3: Matura-Training ist Plus (lib/plaene.ts)
+  const plus = await plusGrund(ich, "matura");
+  if (plus) return { ok: false, text: plus };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("uebungsset", ich.id);
@@ -156,6 +172,9 @@ export async function setMehrAktion(id: number): Promise<Ergebnis> {
   const set = await setLesen(ich.id, id);
   if (!set) return { ok: false, text: "Dieses Set gibt es nicht." };
   if (set.status === "laeuft" || set.status === "wartet") return { ok: false, text: "Die KI arbeitet schon daran." };
+  // Etappe 3: „Mehr Aufgaben“ baut wieder mit der KI – je nach Art des Sets Plus (lib/plaene.ts)
+  const plus = await plusGrund(ich, setFunktion(set.fokus));
+  if (plus) return { ok: false, text: plus };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("uebungsset", ich.id);

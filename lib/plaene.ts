@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { einloeseCode, einloesung, klassenMitglied, plan, planZuweisung, schulMitglied, user } from "@/lib/db/schema";
 import { lesen, schreiben } from "@/lib/einstellungen";
 import { heuteInWien } from "@/lib/zeit";
-import { FUNKTIONS_LISTE, GRENZEN_LISTE, type Aufgabe, type Funktion, type Grenze, type PlanInfo, type PlanQuelle } from "@/lib/plaene-katalog";
+import { FUNKTIONS_LISTE, GRENZEN_LISTE, plusText, plusTitel, type Aufgabe, type Funktion, type Grenze, type PlanInfo, type PlanQuelle, type PlusAnzeige } from "@/lib/plaene-katalog";
 
 /**
  * Etappe 3: Pläne (Gratis, Plus, Schul-Plan …), Startphase, Gründer-Vorteil und Einlösecodes.
@@ -229,6 +229,29 @@ async function istGruender(userId: string, s: StartphaseStand) {
   return !!z && heuteInWien(z.am) <= s.bis;
 }
 
+/* ------------------------------ Sperren (Server und Oberfläche) ------------------------------ */
+
+/** null = erlaubt; sonst ein freundlicher Text („… gehört zu Plus. Unter Konto → Plan …“) */
+export async function plusGrund(ich: Person, funktion: Funktion): Promise<string | null> {
+  return (await darf(ich, funktion)).erlaubt ? null : plusText(funktion);
+}
+
+/** Für Seiten: was die Person darf, welche Funktionen Plus sind (Abzeichen) und der Tooltip dazu */
+export async function plusAnzeige(ich: Person): Promise<PlusAnzeige> {
+  const [stand, gratis] = await Promise.all([planVon(ich), planNach("gratis")]);
+  const g = flagsVon(gratis);
+  return {
+    frei: stand.flags,
+    plus: Object.fromEntries(FUNKTIONS_LISTE.map((f) => [f, !g[f]])) as Record<Funktion, boolean>,
+    titel: plusTitel(stand.startphase),
+  };
+}
+
+/** Bis wann der Gründer-Vorteil gilt (YYYY-MM-DD), null = kein Gründer-Vorteil eingestellt */
+export function gruenderBis(s: { bis: string; gruenderMonate: number }) {
+  return s.gruenderMonate > 0 ? monatePlus(s.bis, s.gruenderMonate) : null;
+}
+
 /* ------------------------------ Zuweisen ------------------------------ */
 
 export async function zuweisen(z: { planId: number; zielArt: "person" | "klasse" | "schule"; zielId: string; bis: Date | null; grund?: string; notiz?: string; codeId?: number | null; erstelltVon?: string | null }) {
@@ -346,3 +369,10 @@ export function monatePlus(iso: string, n: number) {
   return ziel.toISOString().slice(0, 10);
 }
 
+
+/** Grenze für jemanden ohne eigene Zuweisung (Gratis, in der Startphase mindestens wie Plus) – für Übersichten */
+export async function standardGrenze(name: Grenze): Promise<number> {
+  const [gratis, plus, s] = await Promise.all([planNach("gratis"), planNach("plus"), startphaseStand()]);
+  const g = limitsVon(gratis)[name];
+  return s.aktiv && plus ? Math.max(g, limitsVon(plus)[name]) : g;
+}

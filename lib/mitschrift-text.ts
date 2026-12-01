@@ -35,6 +35,8 @@ export async function mitschriftTextVormerken(id: number, ich: AktuellerNutzer) 
   if (!m || m.art !== "datei" || m.text) return;
   const ki = MATERIAL_TYPEN[endung(m.dateiname)]?.ki;
   if (ki !== "pdf" && ki !== "bild" && ki !== "goodnotes") return;
+  // Kostenbremse: bei 100 % und „Uploads pausieren“ nicht abschreiben (die Mitschrift selbst bleibt gespeichert)
+  if (await (await import("@/lib/kostenbremse")).uploadSperre(ich)) return;
   await jobEinreihen("mitschrift_text", { id, ich }, { schluessel: `mitschrift_text:${id}`, userId: ich.id });
 }
 

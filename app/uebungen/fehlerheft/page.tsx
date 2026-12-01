@@ -9,6 +9,9 @@ import { FEHLERARTEN, istFehlerart } from "@/lib/fehlerarten";
 import { fachNamen } from "@/lib/inhalte";
 import { datumMitZeit } from "@/lib/zeit";
 import { FehlerLoeschen, FehlerSetKnopf, FehlerUeben } from "./FehlerTeile";
+import { PlusHinweis } from "@/components/PlusSperre";
+import PlusSperre from "@/components/PlusSperre";
+import { plusAnzeige } from "@/lib/plaene";
 
 export const metadata: Metadata = { title: "Fehlerheft" };
 
@@ -22,7 +25,9 @@ export default async function FehlerheftSeite() {
       </main>
     );
   }
-  const [offen, erledigt, typisch, namen] = await Promise.all([fehlerheftLesen(ich.id), fehlerheftLesen(ich.id, true), typischeFehler(ich.id), fachNamen()]);
+  const [offen, erledigt, typisch, namen, plus] = await Promise.all([fehlerheftLesen(ich.id), fehlerheftLesen(ich.id, true), typischeFehler(ich.id), fachNamen(), plusAnzeige(ich)]);
+  // Etappe 3: gezielt üben (eigene Übungen mit KI) und Probe-Schularbeit (Probetest) sind Plus
+  const abzeichen = (f: "ki_uebungen" | "probetest") => (plus.plus[f] ? plus.titel : null);
   // Fächer mit offenen Fehlern (für die Probe-Schularbeit)
   const faecher = [...new Set(offen.map((f) => (f.themaId ?? "").split("/")[0]).filter(Boolean))].map((slug) => ({ slug, name: namen.get(slug) ?? slug }));
   const gruppen = new Map<string, typeof offen>();
@@ -60,20 +65,27 @@ export default async function FehlerheftSeite() {
                       </span>
                     </div>
                     <span className="klein">💡 {FEHLERARTEN[t.art].tipp}</span>
-                    {t.offen > 0 && <FehlerSetKnopf art={t.art} text={`Gezielt üben: ${FEHLERARTEN[t.art].name}`} />}
+                    {t.offen > 0 &&
+                      (plus.frei.ki_uebungen ? (
+                        <FehlerSetKnopf art={t.art} text={`Gezielt üben: ${FEHLERARTEN[t.art].name}`} plus={abzeichen("ki_uebungen")} />
+                      ) : (
+                        <PlusHinweis funktion="ki_uebungen" titel={plus.titel} text={`Gezielt üben: ${FEHLERARTEN[t.art].name}`} />
+                      ))}
                   </li>
                 ))}
               </ul>
             </section>
           )}
           {faecher.length > 0 && (
-            <section className="panel stapel" id="probe">
-              <h2 style={{ fontSize: 20 }}>Probe-Schularbeit aus deinen Fehlern</h2>
-              <p className="leise klein" style={{ margin: 0 }}>
-                Die KI baut eine Schularbeit mit neuen Aufgaben, die genau deine Fehler trainieren. Am besten im Prüfungsmodus mit Uhr machen.
-              </p>
-              <FehlerSetKnopf art={null} faecher={faecher} text="Probe-Schularbeit bauen" />
-            </section>
+            <PlusSperre funktion="probetest" erlaubt={plus.frei.probetest} titel={plus.titel}>
+              <section className="panel stapel" id="probe">
+                <h2 style={{ fontSize: 20 }}>Probe-Schularbeit aus deinen Fehlern</h2>
+                <p className="leise klein" style={{ margin: 0 }}>
+                  Die KI baut eine Schularbeit mit neuen Aufgaben, die genau deine Fehler trainieren. Am besten im Prüfungsmodus mit Uhr machen.
+                </p>
+                <FehlerSetKnopf art={null} faecher={faecher} text="Probe-Schularbeit bauen" plus={abzeichen("probetest")} />
+              </section>
+            </PlusSperre>
           )}
           {[...gruppen.entries()].map(([titel, liste]) => (
             <section key={titel} className="stapel" style={{ gap: 10 }}>

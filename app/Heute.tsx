@@ -1,3 +1,4 @@
+import { StartphaseHinweis } from "@/components/StartphaseHinweis";
 import Link from "next/link";
 import StartFrage from "./StartFrage";
 import ErklaerKnopf from "@/components/ErklaerKnopf";
@@ -38,6 +39,7 @@ function Kopf({ ich, unter }: { ich: AktuellerNutzer; unter: string }) {
         {ich.vorname ? `, ${ich.vorname}` : ""}.
       </h1>
       <p className="lead">{unter}</p>
+      {!ich.demo && <StartphaseHinweis ich={ich} />}
     </header>
   );
 }

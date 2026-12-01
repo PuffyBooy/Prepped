@@ -9,6 +9,9 @@ import MerkStern from "@/components/MerkStern";
 import WunschFormular from "@/components/WunschFormular";
 import ErklaerKnopf from "@/components/ErklaerKnopf";
 import PodcastPlayer from "@/components/PodcastPlayer";
+import PlusAbzeichen from "@/components/PlusAbzeichen";
+import PlusSperre from "@/components/PlusSperre";
+import { plusAnzeige } from "@/lib/plaene";
 import { podcastLesen, podcastReparieren } from "@/lib/podcast";
 import { podcastsBereit } from "@/lib/stimme";
 import { fachLesen, themaLesen } from "@/lib/inhalte";
@@ -44,6 +47,9 @@ export default async function ThemaSeite({ params }: Props) {
   // ältere Podcasts einmal säubern (Länge/Kapitel in Safari und Firefox), sonst unverändert
   const podcast = podcastRoh?.datei && podcastRoh.status === "fertig" ? await podcastReparieren(podcastRoh) : podcastRoh;
   const verwalten = (nutzer.rolle === "lehrkraft" || nutzer.rolle === "admin") && !nutzer.demo && !nutzer.ansichtVon;
+  // Etappe 3: Podcast und eigene Übungen sind Plus (lib/plaene.ts)
+  const plus = await plusAnzeige(nutzer);
+  const podcastSichtbar = Boolean(podcast?.datei) || (bereit && !nutzer.demo && !nutzer.ansichtVon);
   // Seiten mit Unterordner (z. B. „Übungen“) gruppiert anzeigen, Seiten ohne Ordner zuerst
   const gruppen: { ordner: string; bereiche: Bereich[] }[] = [];
   for (const b of thema.bereiche) {
@@ -85,12 +91,13 @@ export default async function ThemaSeite({ params }: Props) {
         {thema.beschreibung && <p className="lead">{thema.beschreibung}</p>}
         <div className="reihe" style={{ gap: 8 }}>
           <Link href={`/uebungen/neu?fach=${fach.slug}&thema=${thema.slug}`} className="knopf geist klein">
-            🎯 Eigene Übungen bauen
+            🎯 Eigene Übungen bauen{plus.plus.ki_uebungen && <PlusAbzeichen titel={plus.titel} />}
           </Link>
           {!nutzer.ansichtVon && <ErklaerKnopf fach={fach.slug} thema={thema.titel} />}
         </div>
       </header>
 
+      <PlusSperre funktion="podcast" erlaubt={plus.frei.podcast || !podcastSichtbar} titel={plus.titel} abzeichen={podcastSichtbar && plus.plus.podcast}>
       <PodcastPlayer
         themaId={thema.id}
         themaTitel={thema.titel}
@@ -99,6 +106,7 @@ export default async function ThemaSeite({ params }: Props) {
         verwalten={verwalten}
         stimmen={{ a: "Lehrerin", b: "Schüler" }}
       />
+      </PlusSperre>
 
       {thema.bereiche.length === 0 ? (
         <p className="panel leise">In diesem Thema gibt es noch keine Bereiche.</p>

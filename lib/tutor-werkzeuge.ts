@@ -16,6 +16,8 @@ import { datenText } from "@/lib/ki-sicher";
 import { demoSperre, type AktuellerNutzer } from "@/lib/session";
 import type { BlockTyp } from "@/lib/bloecke";
 import { zeichnungPruefen } from "@/lib/zeichnung";
+import { darf } from "@/lib/plaene";
+import { FUNKTIONEN, type Funktion } from "@/lib/plaene-katalog";
 import type { AbgabeKarte, AbhakenKarte, FehlerKarte, Karte, SetKarte } from "@/lib/tutor-teile";
 
 /**
@@ -354,6 +356,14 @@ async function bauenErlaubt(ich: AktuellerNutzer, schluessel: "uebungsset" | "fe
   return warten ? warteText(warten) : null;
 }
 
+/** Freundliche Rückgabe „ist Plus“: die KI soll es kurz sagen und auf Konto → Plan verweisen, nicht nochmal versuchen */
+const istPlus = (funktion: Funktion): WerkzeugErgebnis => ({
+  text: `Das geht nicht: „${FUNKTIONEN[funktion].name}“ ist Plus, und die Person hat Plus gerade nicht. Sag ihr freundlich in ein, zwei Sätzen, dass das zu Plus gehört und dass sie unter Mein Konto → Plan einen Code einlösen kann. Hilf ihr dann ohne das Werkzeug weiter (z. B. stell selbst ein paar Übungsfragen im Chat). Nicht nochmal versuchen.`,
+  fehler: true,
+  karten: [],
+  fertig: "Ist eine Plus-Funktion",
+});
+
 const geht = (grund: string): WerkzeugErgebnis => ({
   text: `Konnte nicht erstellt werden: ${grund} Sag das der Person klar und freundlich in einem Satz (nichts erfinden, nicht nochmal versuchen).`,
   fehler: true,
@@ -410,6 +420,8 @@ const BAU_HINWEIS =
 async function setErstellen(ich: AktuellerNutzer, name: string, e: Eingabe, ort: WerkzeugOrt): Promise<WerkzeugErgebnis> {
   const stoff = await stoffFinden(ich, e, ort);
   if ("fehler" in stoff) return { text: stoff.fehler, fehler: true, karten: [], fertig: "Hat den Stoff nicht gefunden" };
+  // Etappe 3: Erstellen ist Plus (lib/plaene.ts) – freundlich zurück an die KI
+  if (!(await darf(ich, "ki_uebungen")).erlaubt) return istPlus("ki_uebungen");
   const grund = await bauenErlaubt(ich, "uebungsset");
   if (grund) return geht(grund);
   const sorte = name === "lernkarten_erstellen" ? "lernkarten" : name === "zusammenfassung_erstellen" ? "zusammenfassung" : "uebungen";
@@ -467,6 +479,9 @@ async function gezieltErstellen(ich: AktuellerNutzer, e: Eingabe): Promise<Werkz
     if (!f) return { text: `Für eine Probe-Schularbeit brauche ich das Fach. Fächer: ${faecher.map((x) => x.name).join(", ")}`, fehler: true, karten: [], fertig: "Konnte nichts erstellen" };
     fach = f.slug;
   }
+  // Etappe 3: gezielt üben = eigene Übungen mit KI, Probe-Schularbeit = Probetest (beides Plus)
+  const funktion: Funktion = art === null ? "probetest" : "ki_uebungen";
+  if (!(await darf(ich, funktion)).erlaubt) return istPlus(funktion);
   const grund = await bauenErlaubt(ich, "fehlerSet");
   if (grund) return geht(grund);
   let id: number;

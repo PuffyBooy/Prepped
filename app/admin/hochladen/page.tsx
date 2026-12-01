@@ -6,7 +6,7 @@ import { kurseDerLehrkraft } from "@/lib/kurse";
 import { MATERIAL_ACCEPT, maxDateiMb } from "@/lib/material";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { adminPflicht } from "@/lib/session";
-import { stoffBauListe } from "@/lib/stoff-bau";
+import { stapelAnzeige, stoffBauListe } from "@/lib/stoff-bau";
 import { tutorEinstellungenLesen } from "@/lib/tutor";
 import { datumKurz } from "@/lib/zeit";
 import { kostenSchaetzungAktion } from "@/app/unterricht/stoff/hochladen/schaetzung";
@@ -28,6 +28,8 @@ export default async function HochladenSeite({ searchParams }: { searchParams: P
     tutorEinstellungenLesen(),
     kurseDerLehrkraft(ich),
   ]);
+  // Etappe 3: Grenzen laut Plan (der Admin hat alles – zeigt nur die Plus-Abzeichen)
+  const grenzen = await stapelAnzeige(ich);
   const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
   const kommend = aufteilen(pruefungen).kommend;
 
@@ -53,8 +55,9 @@ export default async function HochladenSeite({ searchParams }: { searchParams: P
         aus={!ki.apiKeyVorhanden}
         starten={stoffBauStartenAktion}
         schaetzen={kostenSchaetzungAktion}
+        grenzen={grenzen}
       />
-      <StoffBauKarten liste={liste} themaAktion={stoffBauThemaAktion} entscheiden={stoffBauEntscheiden} chatAktion={stoffBauChatAktion} />
+      <StoffBauKarten nochmalPlus={{ frei: grenzen.nochmal, titel: grenzen.plus.nochmal ? grenzen.plusTitel : null }} liste={liste} themaAktion={stoffBauThemaAktion} entscheiden={stoffBauEntscheiden} chatAktion={stoffBauChatAktion} />
     </div>
   );
 }

@@ -8,6 +8,8 @@
  */
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { NutzerFehler } from "@/lib/fehler";
+import { darf } from "@/lib/plaene";
+import { plusText } from "@/lib/plaene-katalog";
 import { nutzerLesen } from "@/lib/session";
 import { aufnahmenHeute, SPRACHE_MAX_BYTES, SPRACHE_PRO_TAG, spracheAbschreiben, tutorSpracheBereit } from "@/lib/tutor-sprache";
 import { bremse, warteText } from "@/lib/versuchsbremse";
@@ -24,6 +26,8 @@ export async function POST(anfrage: Request) {
   const warten = bremse("tutorSprache", nutzer.id);
   if (warten) return new Response(JSON.stringify({ fehler: warteText(warten) }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(warten) } });
 
+  // Etappe 3: mit dem Tutor sprechen ist Plus (lib/plaene.ts)
+  if (!(await darf(nutzer, "tutor_muendlich")).erlaubt) return fehler(403, plusText("tutor_muendlich"), { plus: "tutor_muendlich" });
   if (!(await tutorSpracheBereit())) return fehler(503, "Die Spracheingabe ist gerade ausgeschaltet. Bitte tippe deine Antwort.");
   // Die Aufnahme geht an ElevenLabs: nur mit derselben Einwilligung wie der Tutor (der Hinweis nennt die Spracheingabe)
   if (!(await kiEinwilligungLesen(nutzer.id)).erteilt) return fehler(403, "Bitte stimme zuerst dem Hinweis zum KI-Tutor zu.", { einwilligung: false });

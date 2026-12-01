@@ -41,6 +41,9 @@ import { kiNutzung } from "@/lib/db/schema";
 import { kostenMikro } from "@/lib/ki-bau";
 import { teilAnhaengen, teileFuerKi, teileKuerzen, type Ereignis, type Teil } from "@/lib/tutor-teile";
 import { neuerZaehler, tutorWerkzeuge, WERKZEUG_TEXT, werkzeugAusfuehren } from "@/lib/tutor-werkzeuge";
+import { darf } from "@/lib/plaene";
+import { plusText } from "@/lib/plaene-katalog";
+import { MUENDLICH, MUENDLICH_ALLGEMEIN, MUENDLICH_STIMME, MUENDLICH_STIMME_ALLGEMEIN } from "@/lib/tutor-start";
 import { quellenLesen, WEBSUCHE_ANGEBOT_REGEL, WEBSUCHE_AUFTRAG, WEBSUCHE_FRAGE, type Quelle } from "@/lib/websuche";
 
 /** Höchstens so viele Anfragen an die KI pro Frage (Werkzeuge, Websuche-Pausen) */
@@ -98,6 +101,9 @@ const anfrageSchema = z.object({
     .nullish(),
 });
 
+/** Startbitten für „Mündlich prüfen“ (Plus: tutor_muendlich) */
+const MUENDLICH_BITTEN = new Set([MUENDLICH, MUENDLICH_ALLGEMEIN, MUENDLICH_STIMME, MUENDLICH_STIMME_ALLGEMEIN]);
+
 /** Text, wenn jemand nur ein Foto ohne Frage schickt */
 const NUR_FOTO = "Schau dir bitte mein Foto an und hilf mir dabei.";
 
@@ -153,6 +159,10 @@ export async function POST(anfrage: Request) {
   }
   const bild = geprueft.data.bild ?? null;
 
+  // Etappe 3: Plus-Funktionen (lib/plaene.ts) – Foto an den Tutor, „Mündlich prüfen“. Vor dem Buchen der Frage.
+  if (bild && !(await darf(nutzer, "tutor_foto")).erlaubt) return fehler(403, plusText("tutor_foto"), { plus: "tutor_foto" });
+  if (MUENDLICH_BITTEN.has(letzte.text) && !(await darf(nutzer, "tutor_muendlich")).erlaubt) return fehler(403, plusText("tutor_muendlich"), { plus: "tutor_muendlich" });
+
   // Gespräch: weiterführen (nur das eigene!) oder neu anlegen
   let chatId = geprueft.data.chatId ? await eigenerChat(nutzer.id, geprueft.data.chatId) : null;
   const frueher = chatId ? ((await chatLesen(nutzer.id, chatId))?.nachrichten ?? []) : [];
@@ -173,7 +183,7 @@ export async function POST(anfrage: Request) {
   const limit = ergebnis.limit;
 
   if (!ergebnis.erlaubt) {
-    return fehler(429, `Du hast heute schon alle ${limit} Fragen gestellt. Morgen geht es weiter!`, {
+    return fehler(429, ("grund" in ergebnis && ergebnis.grund) || `Du hast heute schon alle ${limit} Fragen gestellt. Morgen geht es weiter!`, {
       uebrig: 0,
       limit,
     });
