@@ -1009,6 +1009,10 @@ export const stoffBau = pgTable(
     materialIds: jsonb("material_ids").notNull().default([]),
     status: text("status").notNull().default("plant"),
     plan: jsonb("plan"),
+    /** Gespräch vor dem Bauen (Status denkt/klaert): [{ von: "ki" | "ich", text, fragen?, zeit }] */
+    chat: jsonb("chat").notNull().default([]),
+    /** letzter Vorschlag der KI im Gespräch ({ themen, hinweis, wuensche, bereit }) – „Jetzt bauen“ setzt ihn ohne neuen Plan-Aufruf um */
+    vorschlag: jsonb("vorschlag"),
     fehler: text("fehler"),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     fertigAm: zeit("fertig_am"),

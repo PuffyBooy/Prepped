@@ -7,11 +7,12 @@ import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { seiteSichtbarAktion } from "@/app/unterricht/stoff/aktionen";
+import KiKlaeren from "@/app/unterricht/stoff/KiKlaeren";
 import { baukastenConfig } from "@/lib/baukasten/puck-config";
 import { ausPuck, LAYOUT_KOMPONENTEN, zuPuck, type PuckDaten } from "@/lib/baukasten/umwandler";
 import { VORLAGEN } from "@/lib/baukasten/vorlagen";
 import { BLOCK_TYPEN, bloeckeFlach, LAYOUT_TYPEN, neueId, type SeitenBlock } from "@/lib/bloecke";
-import { baukastenKiAktion, baukastenSpeichernAktion, baukastenVersionenAktion, baukastenVersionHolenAktion, type Versionen } from "./aktionen";
+import { baukastenKiAktion, baukastenKlaerenAktion, baukastenSpeichernAktion, baukastenVersionenAktion, baukastenVersionHolenAktion, type Versionen } from "./aktionen";
 
 /**
  * Der Baukasten (Puck): Palette | Leinwand | Eigenschaften, oben Geräte-Vorschau, Rückgängig/Wiederholen,
@@ -617,6 +618,17 @@ function KiBereich({ seite, ki, eigenesMaterial, setMeldung }: { seite: Seite; k
   const [laeuft, setLaeuft] = useState<string | null>(null);
   const [material, setMaterial] = useState<number[]>([]);
   const [uploadOffen, setUploadOffen] = useState(false);
+  // „Eigener Wunsch …“: freier Text, erst mit der KI klären (Chat) oder gleich ausführen
+  const [wunschOffen, setWunschOffen] = useState(false);
+  const [wunsch, setWunsch] = useState("");
+  const [klaeren, setKlaeren] = useState<{ wunsch: string; block: SeitenBlock } | null>(null);
+  const auswahlId = selected?.props.id as string | undefined;
+  const [gewaehlt, setGewaehlt] = useState(auswahlId);
+  if (auswahlId !== gewaehlt) {
+    // anderer Block gewählt: das Gespräch gehört zum alten Block
+    setGewaehlt(auswahlId);
+    setKlaeren(null);
+  }
   if (!selected) return null;
   let block: SeitenBlock | null = null;
   try {
@@ -627,11 +639,11 @@ function KiBereich({ seite, ki, eigenesMaterial, setMeldung }: { seite: Seite; k
   const nurMedien = block ? bloeckeFlach([block]).every((b) => ["bild", "video", "video-stelle", "datei", "link"].includes(b.typ)) : true;
   const layout = istLayoutTyp(selected.type);
 
-  const los = async (aktion: "verbessern" | "einfacher" | "uebung" | "upload") => {
+  const los = async (aktion: "verbessern" | "einfacher" | "uebung" | "upload" | "wunsch", auftrag = "") => {
     if (!block) return;
     setLaeuft(aktion);
     setMeldung("");
-    const r = await baukastenKiAktion(seite.id, aktion, block, aktion === "upload" ? material : []).catch(() => ({ ok: false as const, text: "Keine Verbindung zum Server." }));
+    const r = await baukastenKiAktion(seite.id, aktion, block, aktion === "upload" ? material : [], aktion === "wunsch" ? auftrag : "").catch(() => ({ ok: false as const, text: "Keine Verbindung zum Server." }));
     setLaeuft(null);
     if (!r.ok) return setMeldung(r.text);
     const neu = zuPuck(r.ergebnis.bloecke).content.map((e) => ({ ...e, props: { ...e.props, id: `${e.type}-${neueId()}` } }));
@@ -665,6 +677,46 @@ function KiBereich({ seite, ki, eigenesMaterial, setMeldung }: { seite: Seite; k
       <button type="button" className="knopf geist klein" aria-expanded={uploadOffen} disabled={!ki.aktiv || Boolean(laeuft)} onClick={() => setUploadOffen((o) => !o)}>
         {laeuft === "upload" ? "KI arbeitet …" : "Aus Upload ergänzen"}
       </button>
+      <button type="button" className="knopf geist klein" aria-expanded={wunschOffen} disabled={!ki.aktiv || Boolean(laeuft) || nurMedien} onClick={() => setWunschOffen((o) => !o)}>
+        {laeuft === "wunsch" ? "KI arbeitet …" : "Eigener Wunsch …"}
+      </button>
+      {wunschOffen && !nurMedien && (
+        <div className="bkx-ki-wunsch">
+          {klaeren ? (
+            <KiKlaeren
+              fragen={(verlauf) => baukastenKlaerenAktion(seite.id, klaeren.block, klaeren.wunsch, verlauf)}
+              onBauen={(auftrag) => {
+                setKlaeren(null);
+                setWunsch("");
+                void los("wunsch", auftrag);
+              }}
+              onAbbrechen={() => setKlaeren(null)}
+            />
+          ) : (
+            <>
+              <label htmlFor="bkx-wunsch" className="klein">
+                Was soll die KI mit diesem Block tun?
+              </label>
+              <textarea
+                className="eingabe"
+                id="bkx-wunsch"
+                name="wunsch"
+                rows={3}
+                maxLength={2000}
+                value={wunsch}
+                onChange={(e) => setWunsch(e.target.value)}
+                placeholder="z. B. Mach daraus eine Tabelle mit Beispielen und füge 3 Übungen an."
+              />
+              <button type="button" className="knopf klein" disabled={wunsch.trim().length < 3 || Boolean(laeuft) || !block} onClick={() => block && setKlaeren({ wunsch: wunsch.trim(), block })}>
+                💬 Mit der KI besprechen
+              </button>
+              <button type="button" className="knopf geist klein" disabled={wunsch.trim().length < 3 || Boolean(laeuft)} onClick={() => void los("wunsch", wunsch.trim())}>
+                Gleich bauen
+              </button>
+            </>
+          )}
+        </div>
+      )}
       {uploadOffen && (
         <div className="bkx-ki-upload">
           {eigenesMaterial.length === 0 ? (

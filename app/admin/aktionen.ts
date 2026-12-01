@@ -40,7 +40,7 @@ import { KONTEXT_MAX, KONTEXT_MIN, kiApiKey, kiEinstellungenSpeichern, tutorEins
 import { darfKurs, klassenErlaubt, kursAnlegen, themaInfoSetzen } from "@/lib/kurse";
 import { gleichnamigeKlasse, klasseOhneLehrkraftAnlegen, klasseStufeSetzen, stufeAusName } from "@/lib/klassen";
 import { vorschlagAblehnen, vorschlagAnnehmen } from "@/lib/vorschlaege";
-import { stapelGrenzen, stoffBauStarten, stoffBauThemaFreigeben, stoffBauThemaNochmal, stoffBauThemaVerwerfen, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
+import { stapelGrenzen, stoffBauAbbrechen, stoffBauAntworten, stoffBauBauen, stoffBauStarten, stoffBauThemaFreigeben, stoffBauThemaNochmal, stoffBauThemaVerwerfen, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht, lehrkraftPflicht } from "@/lib/session";
 import { jobAbbrechen, jobNochmal } from "@/lib/jobs";
@@ -835,6 +835,8 @@ const stoffBauSchema = z.object({
   pruefungId: z.number().int().positive().nullable(),
   hinweis: z.string().trim().max(1000, "Hinweis: höchstens 1000 Zeichen."),
   materialIds: z.array(z.number().int().positive()).min(1, "Bitte zuerst Dateien hochladen.").max(100, "Höchstens 100 Dateien auf einmal."),
+  /** true = ohne Rückfragen gleich bauen; false = zuerst mit der KI klären */
+  gleich: z.boolean().default(false),
 });
 
 export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
@@ -862,7 +864,28 @@ export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
   const id = await stoffBauStarten(ich, { ...g.data, fach, wofuer });
   await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (${fach ?? "Fach erkennt die KI"}, ${g.data.materialIds.length} Dateien)`, wer(ich));
   revalidatePath("/admin/hochladen");
-  return { ok: true, text: "Läuft. Die KI liest jetzt das Material – das dauert ein paar Minuten." };
+  return {
+    ok: true,
+    text: g.data.gleich
+      ? "Läuft. Die KI liest jetzt das Material – das dauert ein paar Minuten."
+      : "Die KI liest jetzt das Material und meldet sich unten mit ihrem Vorschlag und Rückfragen.",
+  };
+}
+
+/** Gespräch mit der KI vor dem Bauen: antworten, „Jetzt bauen“ oder abbrechen */
+export async function stoffBauChatAktion(id: number, was: "antworten" | "bauen" | "abbrechen", text?: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  was = pruefeAuswahl(was, ["antworten", "bauen", "abbrechen"] as const, "was");
+  const antwort = pruefeTextOderNull(text ?? null, "text", 2000) ?? "";
+  const ich = await adminPflicht();
+  if (was !== "abbrechen") {
+    const warten = bremse(was === "antworten" ? "stoffBauChat" : "stoffBau", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
+  }
+  const r = was === "antworten" ? await stoffBauAntworten(ich, id, antwort) : was === "bauen" ? await stoffBauBauen(ich, id) : await stoffBauAbbrechen(ich, id);
+  revalidatePath("/admin/hochladen");
+  return r;
 }
 
 export async function stoffBauEntscheiden(id: number, uebernehmen: boolean): Promise<Ergebnis> {

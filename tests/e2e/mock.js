@@ -45,6 +45,46 @@ function planAntwort(texte) {
     { fach: astro ? astro[1] : '', fachNeu: astro ? '' : 'P74 Astronomie', titel: 'P74 Planeten', beschreibung: 'Das Sonnensystem', bestehend: planet ? planet[1] : '', datum: '', pruefung: 0, dateien: ids.slice(1), seiten: [{ art: 'stoff', schwerpunkt: 'Die acht Planeten' }] },
   ] };
 }
+/**
+ * P75: Mit der KI klären, bevor sie baut. Jeder Klär-Prompt wird an mock-klaeren.json angehängt (Liste
+ * [{ art: "stapel" | "seite", texte, cache: [Index der Inhaltsteile mit cache_control je Nachricht], rollen }]).
+ *  - Stapel-Chat (System „Du klärst mit der Person, was sie bauen will.“): erste Runde Nachricht + Frage nach dem Probetest,
+ *    Vorschlag „P75 Kurvendiskussion“ (stoff); hat die Person „P75 ja, mit Probetest“ geschrieben → stoff + probetest, bereit
+ *  - Seiten-Chat (System „Du klärst kurz mit der Lehrkraft, was auf die Seite soll.“): Frage nach der Klasse; steht
+ *    „P75 für die 8. Klasse“ im Prompt → bereit mit Auftrag „P75 Auftrag: Seite für die 8. Klasse“
+ */
+function klaerenText(j) {
+  const sys = Array.isArray(j.system) ? j.system.map((b) => b.text || '').join('\n') : String(j.system || '');
+  const teil = (c) => (Array.isArray(c) ? c.filter((b) => b.type === 'text').map((b) => b.text).join('\n') : String(c || ''));
+  return { sys, texte: (j.messages || []).map((m) => teil(m.content)).join('\n') + '\n' + sys };
+}
+function klaerenAntwort(j) {
+  const { sys, texte } = klaerenText(j);
+  const stapelChat = texte.includes('Du klärst mit der Person, was sie bauen will.');
+  const seitenChat = texte.includes('Du klärst kurz mit der Lehrkraft, was auf die Seite soll.');
+  if (!stapelChat && !seitenChat) return null;
+  const datei = __dirname + '/mock-klaeren.json';
+  let alle = [];
+  try { alle = JSON.parse(fs.readFileSync(datei, 'utf8')); if (!Array.isArray(alle)) alle = []; } catch { alle = []; }
+  alle.push({ art: stapelChat ? 'stapel' : 'seite', texte: texte.slice(0, 20000), system: sys.slice(0, 3000), rollen: (j.messages || []).map((m) => m.role),
+    cache: (j.messages || []).map((m) => (Array.isArray(m.content) ? m.content.map((x, i) => (x.cache_control ? i : -1)).filter((i) => i >= 0) : [])),
+    effort: j.output_config?.effort || null, model: j.model, hatFormat: !!j.output_config?.format });
+  fs.writeFileSync(datei, JSON.stringify(alle));
+  if (seitenChat) {
+    if (texte.includes('P75 für die 8. Klasse')) return { nachricht: 'P75 Alles klar, für die 8. Klasse.', fragen: [], bereit: true, auftrag: 'P75 Auftrag: Seite für die 8. Klasse' };
+    return { nachricht: 'P75 Für welche Klasse ist die Seite?', fragen: ['P75 Welche Klasse?'], bereit: false, auftrag: 'Eine Seite aus dem gewählten Material.' };
+  }
+  const ids = [...new Set([...texte.matchAll(/material-id="(\d+)"/g)].map((m) => Number(m[1])))];
+  const kurve = /- ((?:[\w-]+\/)?p75-kurvendiskussion[\w-]*): /.exec(texte);
+  const mitTest = texte.includes('P75 ja, mit Probetest');
+  const seiten = [{ art: 'stoff', schwerpunkt: 'Extremstellen finden' }, ...(mitTest ? [{ art: 'probetest', schwerpunkt: 'Test wie die Schularbeit' }] : [])];
+  return {
+    nachricht: mitTest ? 'P75 Gut, mit Probetest.' : 'P75 Ich sehe Mathematik: Kurvendiskussion.',
+    fragen: mitTest ? [] : ['P75 Soll ich auch einen Probetest bauen?'],
+    themen: [{ fach: 'mathematik', fachNeu: '', titel: 'P75 Kurvendiskussion', beschreibung: 'Extremstellen und Wendepunkte', bestehend: kurve ? kurve[1] : '', datum: '', pruefung: 0, dateien: ids, seiten }],
+    hinweis: '', bereit: mitTest, wuensche: mitTest ? 'mit Probetest' : '',
+  };
+}
 function seiteJson(j, kopf) {
   const inhalt = j.messages[0].content;
   const sys = Array.isArray(j.system) ? j.system.map(b => b.text).join('\n') : (j.system || '');
@@ -52,6 +92,9 @@ function seiteJson(j, kopf) {
   fs.writeFileSync(__dirname + '/mock-letzt.json', JSON.stringify({ model: j.model, betas: String(kopf['anthropic-beta'] || '').split(','), fallbacks: j.fallbacks, typen: Array.isArray(inhalt) ? inhalt.map(b => b.type) : ['text'], texte: texte.slice(0, 60000), hatFormat: !!j.output_config?.format, cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', laenge: (x.text || '').length, nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 40)) } : null).filter(Boolean) }));
   // Zwischenspeicher-Markierungen aller JSON-Anfragen mitschreiben (p43: „Gleich dazu“ teilt das Material)
   fs.appendFileSync(__dirname + '/mock-cache.log', JSON.stringify({ anfang: texte.slice(0, 60), typen: (Array.isArray(inhalt) ? inhalt : []).map((x) => x.type + (x.cache_control ? '*' : '') + ':' + String(x.text || '').slice(0, 25)), cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 30)) } : null).filter(Boolean) }) + '\n');
+  // P75: Klären vor dem Bauen (vor allen anderen Fällen: der Stapel-Chat liest dasselbe Material wie der Plan)
+  const klaeren = klaerenAntwort(j);
+  if (klaeren) return klaeren;
   // Plan für „Stoff hochladen“ (vor den anderen Fällen: der Prompt nennt z. B. auch das heutige Datum)
   if (texte.includes('Ordne das Material in Themen und plane die Seiten.')) return planAntwort(texte);
   // P74: „Nochmal mit Hinweis“ an einem Thema – der Zusatzhinweis steht im normalen Seitenbau-Auftrag
@@ -61,6 +104,8 @@ function seiteJson(j, kopf) {
     if (texte.includes('Erzeuge eine passende Übung')) return { hinweis: '', bloecke: [{ typ: 'quiz', titel: 'P72 KI-Übung', fragen: [{ frage: 'P72 Was gilt?', antworten: ['$a^2$', '$2a$'], richtig: 0, erklaerung: 'P72 weil.' }] }] };
     return { hinweis: 'P72 Hinweis der KI.', bloecke: [{ typ: 'text', md: 'P72 von der KI **verbessert**: $x^2$.' }] };
   }
+  // P75: Seite aus dem geklärten Auftrag („Neue Seite mit KI“ → „Mit der KI besprechen“ → „Jetzt bauen“)
+  if (texte.includes('P75 Auftrag')) return { ...standardSeite(), titel: 'P75 Seite geklärt', hinweis: '' };
   // P53: zu lange Seite – abgeschnitten (max_tokens), Fortsetzung liefert den Rest
   if (texte.includes('P53LANG') || texte.includes('P53IMMER')) {
     const datei = __dirname + '/mock-p53.json';
@@ -217,7 +262,7 @@ http.createServer((req, res) => {
     const formatObjekte = (JSON.stringify(j.output_config?.format || '').match(/"type":"object"/g) || []).length;
     if (formatObjekte > 20) { fs.writeFileSync(__dirname + '/mock-grammatik.json', JSON.stringify({ objekte: formatObjekte })); res.writeHead(400, { 'content-type': 'application/json', 'x-should-retry': 'false' }); res.end(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.' } })); return; }
     const sysText = Array.isArray(j.system) ? j.system.map((x) => x.text).join('\n') : String(j.system || '');
-    const alsJson = j.output_config?.format || sysText.includes('Antwortformat: Antworte NUR mit einem einzigen JSON-Objekt');
+    const alsJson = j.output_config?.format || sysText.includes('Antwortformat: Antworte NUR mit einem einzigen JSON-Objekt') || /Du klärst (mit der Person|kurz mit der Lehrkraft)/.test(sysText);
     // ohne Structured Outputs: wie ein Modell, das LaTeX-Backslashes nicht verdoppelt und einen Code-Zaun schreibt
     const sj = alsJson ? seiteJson(j, req.headers) : null;
     const stopGrund = sj && sj.__stop ? sj.__stop : 'end_turn';

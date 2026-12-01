@@ -18,6 +18,8 @@ import { DATEN_REGEL, datenAttribut } from "@/lib/ki-sicher";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
 
+type Inhalt = Anthropic.Beta.BetaContentBlockParam;
+
 /**
  * „Stoff hochladen → die KI macht Themen daraus“ – für den allgemeinen Stoff (Admin) und für Lehrkräfte (eigene Themen):
  * 1. Die KI liest das Material (große Stapel in Runden), erkennt Fach (oder schlägt ein neues vor), ordnet es in Themen
@@ -49,6 +51,17 @@ export type PlanThema = {
 /** runden = wie viele Planungs-Runden schon fertig sind (nach einem Neustart geht es dort weiter) */
 export type Plan = { hinweis: string; themen: PlanThema[]; runden?: number };
 
+/** Eine Nachricht im Gespräch vor dem Bauen */
+export type ChatNachricht = { von: "ki" | "ich"; text: string; fragen?: string[]; zeit: string };
+
+/** Vorschlag der KI im Gespräch, aufbereitet für die Anzeige */
+export type VorschlagAnzeige = {
+  hinweis: string;
+  wuensche: string;
+  bereit: boolean;
+  themen: { titel: string; beschreibung: string; fachName: string; fachNeu: boolean; neu: boolean; datum: string; seitenArten: string[]; dateiNamen: string[] }[];
+};
+
 export type StoffBauEintrag = {
   id: number;
   status: string;
@@ -59,6 +72,12 @@ export type StoffBauEintrag = {
   erstelltAm: Date;
   dateien: number;
   kostenMikro: number;
+  /** Gespräch vor dem Bauen (leer bei „Ohne Rückfragen gleich bauen“) */
+  chat: ChatNachricht[];
+  /** letzter Vorschlag der KI im Gespräch */
+  vorschlag: VorschlagAnzeige | null;
+  /** darf die Person noch antworten (höchstens CHAT_RUNDEN Antworten) */
+  darfAntworten: boolean;
   plan: null | {
     hinweis: string;
     // Omit: sonst ergäbe PlanSeite[] & (PlanSeite & …)[] beim .map() nur PlanSeite
@@ -150,6 +169,71 @@ const planLesen = z.object({
   hinweis: z.string().catch(""),
 });
 type KiThema = z.infer<typeof planLesen>["themen"][number];
+
+/* ------------------------------ Gespräch-Schema ------------------------------ */
+
+/** höchstens so viele Antworten der Person im Gespräch, danach nur noch bauen oder abbrechen */
+const CHAT_RUNDEN = 12;
+
+/** Antwort der KI im Gespräch: Nachricht, Rückfragen und der aktuelle Vorschlag (dasselbe Themen-Schema wie der Plan) */
+const chatSchema = z.object({
+  nachricht: z.string(),
+  fragen: z.array(z.string()),
+  themen: planSchema.shape.themen,
+  hinweis: z.string(),
+  /** true, wenn die KI ohne weitere Fragen gut bauen kann */
+  bereit: z.boolean(),
+  /** kurze Zusammenfassung, was die Person insgesamt will (geht in jeden Seitenauftrag) */
+  wuensche: z.string(),
+});
+
+/** Nachsichtig lesen (wie planLesen) – auch für den gespeicherten Vorschlag */
+const vorschlagSchemaLesen = z.object({
+  themen: planLesen.shape.themen,
+  hinweis: z.string().catch(""),
+  wuensche: z.string().catch(""),
+  bereit: z.boolean().catch(false),
+});
+const chatLesen = vorschlagSchemaLesen.extend({
+  nachricht: z.string().catch(""),
+  fragen: z.array(z.unknown()).catch([]),
+});
+type Vorschlag = z.infer<typeof vorschlagSchemaLesen>;
+
+function vorschlagLesen(roh: unknown): Vorschlag | null {
+  if (!roh || typeof roh !== "object") return null;
+  const g = vorschlagSchemaLesen.safeParse(roh);
+  return g.success ? g.data : null;
+}
+
+function chatNormal(roh: unknown): ChatNachricht[] {
+  return (Array.isArray(roh) ? roh : [])
+    .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
+    .filter((x) => (x.von === "ki" || x.von === "ich") && typeof x.text === "string")
+    .map((x) => ({
+      von: x.von as "ki" | "ich",
+      text: String(x.text),
+      ...(Array.isArray(x.fragen) ? { fragen: x.fragen.filter((f): f is string => typeof f === "string") } : {}),
+      zeit: typeof x.zeit === "string" ? x.zeit : "",
+    }));
+}
+
+function chatSystemText(g: StapelGrenzen) {
+  return `${systemText(g)}
+
+Du klärst mit der Person, was sie bauen will. Gebaut wird erst, wenn sie „Jetzt bauen“ drückt – bis dahin sprichst du mit ihr.
+- „nachricht“: kurz (2–5 Sätze), freundlich, per du. Beim ersten Mal: was du im Material siehst (Fach, Inhalte, Niveau,
+  was unleserlich ist) und was du bauen würdest. Später: geh auf die Antwort ein und sag, was du am Vorschlag geändert hast.
+- „fragen“: 0–4 konkrete Rückfragen, die das Ergebnis wirklich besser machen (z. B. Schwerpunkt, Niveau, welche Seiten,
+  wie schwer der Probetest sein soll, ob etwas weggelassen werden soll). Keine Fragen, deren Antwort im Material oder in
+  den Angaben steht. Leer, wenn alles klar ist.
+- „themen“: dein aktueller Vorschlag – nach denselben Regeln wie oben. Nimm die Wünsche der Person auf.
+- „hinweis“: was unklar oder unleserlich war (leer, wenn alles passt).
+- „bereit“: true, wenn du ohne weitere Antworten gut bauen kannst.
+- „wuensche“: alles, was die Person bisher gewünscht hat, kurz zusammengefasst (für die KI, die danach die Seiten baut,
+  z. B. „mehr leichte Übungen, Probetest wie die Schularbeit, ohne Beweise“). Leer, wenn sie noch nichts gewünscht hat.
+Antwortet die Person nicht auf alle Fragen, triff sinnvolle Annahmen und frag nicht dauernd nach.`;
+}
 
 function systemText(g: StapelGrenzen) {
   return `Du ordnest Unterrichtsmaterial für „Prepped“, eine Lernplattform für Schülerinnen und Schüler (Österreich, AHS/BHS).
@@ -278,8 +362,19 @@ async function fachLoeschenWennLeer(slug: string) {
 
 export async function stoffBauStarten(
   ich: AktuellerNutzer,
-  d: { fach: string | null; stufe: number | null; wofuer: string; pruefungId: number | null; hinweis: string; materialIds: number[]; kursId?: number | null },
+  d: {
+    fach: string | null;
+    stufe: number | null;
+    wofuer: string;
+    pruefungId: number | null;
+    hinweis: string;
+    materialIds: number[];
+    kursId?: number | null;
+    /** true = ohne Rückfragen gleich planen und bauen (Teil 1); false = zuerst mit der KI klären (Status denkt → klaert) */
+    gleich?: boolean;
+  },
 ): Promise<number> {
+  const gleich = d.gleich !== false;
   const [neu] = await db
     .insert(stoffBau)
     .values({
@@ -291,10 +386,153 @@ export async function stoffBauStarten(
       hinweis: d.hinweis,
       materialIds: d.materialIds,
       kursId: d.kursId ?? null,
+      status: gleich ? "plant" : "denkt",
     })
     .returning({ id: stoffBau.id });
-  await jobEinreihen("stoff_bau", { id: neu.id, ich }, { schluessel: `stoff_bau:${neu.id}`, userId: ich.id });
+  if (gleich) await jobEinreihen("stoff_bau", { id: neu.id, ich }, { schluessel: `stoff_bau:${neu.id}`, userId: ich.id });
+  else await klaerenEinreihen(neu.id, ich, 0);
   return neu.id;
+}
+
+/* ------------------------------ Klären (Gespräch vor dem Bauen) ------------------------------ */
+
+/** Gesprächs-Aufruf als Job einreihen; eigener Schlüssel je Runde (der Job der letzten Runde kann noch „läuft“ sein) */
+async function klaerenEinreihen(id: number, ich: AktuellerNutzer, runde: number) {
+  await jobEinreihen("stoff_chat", { id, ich }, { schluessel: `stoff_chat:${id}:${runde}`, userId: ich.id });
+}
+
+/**
+ * Job „stoff_chat“: Die KI liest das Material (die erste Runde voll, von weiteren Dateien nur die Titel), den bisherigen
+ * Verlauf und ihren letzten Vorschlag und antwortet mit Nachricht, Rückfragen und neuem Vorschlag. Status denkt → klaert.
+ */
+export async function stapelKlaeren(id: number, ich: AktuellerNutzer, k?: JobKontext) {
+  const [b] = await db.select().from(stoffBau).where(eq(stoffBau.id, id));
+  if (!b || b.status !== "denkt") return;
+  try {
+    const g = stapelGrenzen(ich);
+    const alle = zahlen(b.materialIds).slice(0, g.maxDateien);
+    if (!alle.length) throw new NutzerFehler("Kein Material ausgewählt.");
+    const ersteRunde = alle.slice(0, g.dateienProRunde);
+    const rest = alle.slice(g.dateienProRunde);
+    const kx = await rundeKontext(b, { hinweis: "", themen: [] }, ich);
+    const hinweise: string[] = [];
+    const teile = await materialTeile(ersteRunde, hinweise, { kennzeichnen: true });
+    if (!teile.length) throw new NutzerFehler(hinweise.join(" ") || "Kein lesbares Material.");
+    // Prompt-Caching: alles bis zum Ende des Materials bleibt in jeder Runde gleich
+    const letzter = teile[teile.length - 1] as Inhalt & { cache_control?: { type: "ephemeral" } };
+    letzter.cache_control = { type: "ephemeral" };
+    const dateien = await db.select({ id: material.id, titel: material.titel }).from(material).where(inArray(material.id, alle));
+    const titel = new Map(dateien.map((m) => [m.id, m.titel]));
+    const liste = (x: number[]) => x.filter((m) => titel.has(m)).map((m) => `- ${m}: ${datenAttribut(titel.get(m) ?? "")}`).join("\n");
+    const kopf = kopfText(
+      b,
+      kx,
+      rest.length
+        ? `Dateien, die unten beiliegen (material-id: Titel):\n${liste(ersteRunde)}\nWeitere Dateien – du siehst hier nur den Titel, beim Bauen wird auch ihr Inhalt gelesen (material-id: Titel):\n${liste(rest)}`
+        : `Dateien (material-id: Titel):\n${liste(ersteRunde)}`,
+    );
+
+    const chat = chatNormal(b.chat);
+    const antworten = chat.filter((n) => n.von === "ich").length;
+    const alt = vorschlagLesen(b.vorschlag);
+    const verlauf = chat.map((n) => (n.von === "ich" ? `Person: ${n.text}` : `KI: ${[n.text, ...(n.fragen ?? []).map((f) => `- ${f}`)].join("\n")}`)).join("\n\n");
+    const schluss = [
+      chat.length ? `Bisheriges Gespräch:\n${verlauf}` : "Das ist der Anfang des Gesprächs: Sag, was du im Material siehst und was du bauen würdest, und frag nach, was unklar ist.",
+      alt ? `Dein letzter Vorschlag (JSON):\n${JSON.stringify({ themen: alt.themen, hinweis: alt.hinweis, wuensche: alt.wuensche })}` : "",
+      antworten >= CHAT_RUNDEN ? "Das war die letzte Antwort der Person – stell keine Fragen mehr und mach einen fertigen Vorschlag." : "",
+      "Antworte mit Nachricht, Rückfragen und deinem aktuellen Vorschlag.",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    const roh = await kiFragen(b, ich, "stoff_chat", {
+      system: chatSystemText(g),
+      inhalt: [{ type: "text", text: kopf }, ...teile, { type: "text", text: schluss }],
+      schema: chatSchema,
+    });
+    const gelesen = chatLesen.safeParse(roh ?? {});
+    if (!gelesen.success || (!gelesen.data.nachricht.trim() && !gelesen.data.themen.length)) throw new NutzerFehler("Die KI hat nicht brauchbar geantwortet. Bitte nochmal versuchen.");
+    const a = gelesen.data;
+    const fragen = a.fragen.filter((f): f is string => typeof f === "string" && f.trim().length > 0).map((f) => f.trim().slice(0, 500)).slice(0, 6);
+    const nachricht: ChatNachricht = { von: "ki", text: (a.nachricht.trim() || "Hier ist mein Vorschlag.").slice(0, 4000), ...(fragen.length ? { fragen } : {}), zeit: new Date().toISOString() };
+    // ohne Themen bleibt der alte Vorschlag stehen
+    const vorschlag: Vorschlag = a.themen.length
+      ? { themen: a.themen.slice(0, g.maxThemen), hinweis: [a.hinweis.trim(), ...hinweise].filter(Boolean).join(" ").slice(0, 2000), wuensche: a.wuensche.trim().slice(0, 2000), bereit: a.bereit }
+      : (alt ?? { themen: [], hinweis: a.hinweis.trim(), wuensche: a.wuensche.trim(), bereit: false });
+    // nur, wenn inzwischen niemand abgebrochen hat
+    await db
+      .update(stoffBau)
+      .set({ chat: [...chat, nachricht], vorschlag, status: "klaert", fehler: null })
+      .where(and(eq(stoffBau.id, id), eq(stoffBau.status, "denkt")));
+  } catch (err) {
+    if (k && !k.letzterVersuch && istVoruebergehend(err)) throw err;
+    const text = err instanceof Anthropic.APIError ? fehlerText(err, "stoff-bau", `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.`) : fehlerText(err, "stoff-bau");
+    await klaerenAufgegeben(id, text);
+    await protokollieren("warnung", "ki", `Stoff-Bau #${id}: Gespräch fehlgeschlagen: ${text}`.slice(0, 900), { id: ich.id, name: ich.benutzername });
+  }
+}
+
+/** Gesprächs-Aufruf endgültig fehlgeschlagen: mit Vorschlag zurück zu „klaert“ (man kann nochmal schreiben oder bauen), sonst Fehler */
+export async function klaerenAufgegeben(id: number, text: string) {
+  const [b] = await db.select({ status: stoffBau.status, vorschlag: stoffBau.vorschlag }).from(stoffBau).where(eq(stoffBau.id, id));
+  if (!b || b.status !== "denkt") return;
+  const weiter = Boolean(vorschlagLesen(b.vorschlag)?.themen.length);
+  await db
+    .update(stoffBau)
+    .set(weiter ? { status: "klaert", fehler: text } : { status: "fehler", fehler: text, fertigAm: new Date() })
+    .where(and(eq(stoffBau.id, id), eq(stoffBau.status, "denkt")));
+}
+
+/** Die Person antwortet im Gespräch → Nachricht anhängen, Status denkt, die KI antwortet (Job) */
+export async function stoffBauAntworten(ich: AktuellerNutzer, id: number, text: string): Promise<Ergebnis> {
+  const t = text.trim().slice(0, 2000);
+  if (!t) return { ok: false, text: "Bitte schreib zuerst etwas." };
+  const b = await bauLesen(id, ich.id);
+  if (!b) return { ok: false, text: "Diesen Stapel gibt es nicht." };
+  if (b.status === "denkt") return { ok: false, text: "Die KI denkt noch – bitte warten." };
+  if (b.status !== "klaert") return { ok: false, text: "Das Gespräch ist schon vorbei." };
+  const chat = chatNormal(b.chat);
+  const runde = chat.filter((n) => n.von === "ich").length;
+  if (runde >= CHAT_RUNDEN) return { ok: false, text: `Genug besprochen (höchstens ${CHAT_RUNDEN} Antworten) – jetzt bauen oder abbrechen.` };
+  const neu = await db
+    .update(stoffBau)
+    .set({ chat: [...chat, { von: "ich", text: t, zeit: new Date().toISOString() } satisfies ChatNachricht], status: "denkt", fehler: null })
+    .where(and(eq(stoffBau.id, id), eq(stoffBau.status, "klaert")))
+    .returning({ id: stoffBau.id });
+  if (!neu.length) return { ok: false, text: "Das Gespräch hat sich inzwischen geändert – bitte neu laden." };
+  await klaerenEinreihen(id, ich, runde + 1);
+  return { ok: true, text: "Gesendet. Die KI liest und denkt …" };
+}
+
+/** „Jetzt bauen“: den Vorschlag aus dem Gespräch umsetzen (ohne neuen Plan-Aufruf) und die Seiten bauen */
+export async function stoffBauBauen(ich: AktuellerNutzer, id: number): Promise<Ergebnis> {
+  const b = await bauLesen(id, ich.id);
+  if (!b) return { ok: false, text: "Diesen Stapel gibt es nicht." };
+  if (b.status === "denkt") return { ok: false, text: "Die KI denkt noch – bitte warten." };
+  if (b.status !== "klaert") return { ok: false, text: "Wird schon gebaut oder ist erledigt." };
+  if (!vorschlagLesen(b.vorschlag)?.themen.length) return { ok: false, text: "Es gibt noch keinen Vorschlag. Schreib der KI zuerst, was du willst." };
+  const neu = await db
+    .update(stoffBau)
+    .set({ status: "plant", fehler: null })
+    .where(and(eq(stoffBau.id, id), eq(stoffBau.status, "klaert")))
+    .returning({ id: stoffBau.id });
+  if (!neu.length) return { ok: false, text: "Wird schon gebaut." };
+  await jobEinreihen("stoff_bau", { id, ich }, { schluessel: `stoff_bau:${id}`, userId: ich.id });
+  return { ok: true, text: "Läuft. Die KI legt die Themen an und baut die Seiten – das dauert ein paar Minuten." };
+}
+
+/** „Abbrechen“ im Gespräch: nichts wurde angelegt, der Stapel ist verworfen */
+export async function stoffBauAbbrechen(ich: AktuellerNutzer, id: number): Promise<Ergebnis> {
+  const b = await bauLesen(id, ich.id);
+  if (!b) return { ok: false, text: "Diesen Stapel gibt es nicht." };
+  if (b.status !== "klaert" && b.status !== "denkt") return { ok: false, text: "Das geht nur, solange ihr noch redet." };
+  const neu = await db
+    .update(stoffBau)
+    .set({ status: "verworfen", fertigAm: new Date() })
+    .where(and(eq(stoffBau.id, id), inArray(stoffBau.status, ["klaert", "denkt"])))
+    .returning({ id: stoffBau.id });
+  if (!neu.length) return { ok: false, text: "Wird schon gebaut." };
+  return { ok: true, text: "Abgebrochen." };
 }
 
 /* ------------------------------ Planen ------------------------------ */
@@ -313,8 +551,11 @@ export async function bauAusfuehren(id: number, ich: AktuellerNutzer, k?: JobKon
     for (let i = 0; i < ids.length; i += g.dateienProRunde) runden.push(ids.slice(i, i + g.dateienProRunde));
     if (!runden.length) throw new NutzerFehler("Kein Material ausgewählt.");
     const plan: Plan = planNormal(b.plan, b) ?? { hinweis: "", themen: [], runden: 0 };
+    const vorschlag = vorschlagLesen(b.vorschlag);
     for (let r = plan.runden ?? 0; r < runden.length; r++) {
-      await rundePlanen(b, plan, ich, g, runden[r], r, runden.length);
+      // aus dem Gespräch: der Vorschlag ist die erste Runde (ohne neuen Plan-Aufruf); weitere Runden planen wie bisher, mit den Wünschen
+      if (r === 0 && vorschlag?.themen.length) await vorschlagUmsetzen(b, plan, ich, g, ids, vorschlag);
+      else await rundePlanen(b, plan, ich, g, runden[r], r, runden.length);
       plan.runden = r + 1;
       await planSpeichern(id, plan);
     }
@@ -338,11 +579,22 @@ export async function bauAusfuehren(id: number, ich: AktuellerNutzer, k?: JobKon
   }
 }
 
-/** Eine Runde: ein Planungsaufruf für einen Teil des Materials, dann Themen, Material und Seiten-Aufträge anlegen */
-async function rundePlanen(b: typeof stoffBau.$inferSelect, plan: Plan, ich: AktuellerNutzer, g: StapelGrenzen, ids: number[], runde: number, rundenGesamt: number) {
+/** Was eine Runde (Plan-Aufruf oder Gespräch) und das Umsetzen eines Vorschlags über Fächer, Themen und Prüfungen wissen müssen */
+type RundeKontext = {
+  admin: boolean;
+  wer: string;
+  heute: string;
+  faecher: Awaited<ReturnType<typeof faecherLesen>>;
+  fachName: Map<string, string>;
+  fest: string | null;
+  bekannt: Map<string, BekanntesThema>;
+  pruefungen: (typeof pruefung.$inferSelect)[];
+  pruefungNachId: Map<number, typeof pruefung.$inferSelect>;
+  formPruefung: typeof pruefung.$inferSelect | undefined;
+};
+
+async function rundeKontext(b: typeof stoffBau.$inferSelect, plan: Plan, ich: AktuellerNutzer): Promise<RundeKontext> {
   const admin = ich.rolle === "admin";
-  const heute = heuteInWien();
-  const e = await tutorEinstellungenLesen();
   const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
   const fachName = new Map(faecher.map((f) => [f.slug, f.name]));
   const fest = b.fach && fachName.has(b.fach) ? b.fach : null;
@@ -361,21 +613,26 @@ async function rundePlanen(b: typeof stoffBau.$inferSelect, plan: Plan, ich: Akt
     bekannt.set(t.themaId, { id: t.themaId, fach, slug, titel: t.titel });
   }
   const pruefungen = await kommendePruefungen(ich);
-  const pruefungNachId = new Map(pruefungen.map((p) => [p.id, p]));
   const [formPruefung] = b.pruefungId ? await db.select().from(pruefung).where(eq(pruefung.id, b.pruefungId)) : [];
+  return {
+    admin,
+    wer: admin ? "des Admins" : "der Lehrkraft",
+    heute: heuteInWien(),
+    faecher,
+    fachName,
+    fest,
+    bekannt,
+    pruefungen,
+    pruefungNachId: new Map(pruefungen.map((p) => [p.id, p])),
+    formPruefung,
+  };
+}
 
-  const hinweise: string[] = [];
-  const teile = await materialTeile(ids, hinweise, { kennzeichnen: true });
-  if (!teile.length) {
-    if (rundenGesamt === 1) throw new NutzerFehler(hinweise.join(" ") || "Kein lesbares Material.");
-    plan.hinweis = [plan.hinweis, ...hinweise].filter(Boolean).join(" ");
-    return;
-  }
-  const dateien = await db.select().from(material).where(inArray(material.id, ids));
-  const wer = admin ? "des Admins" : "der Lehrkraft";
-  const themenListe = [...bekannt.values()];
-
-  const kopf = [
+/** Der Kopf der Anfrage: Fächer, bestehende Themen, Datum, Prüfungen, Dateien, Hinweis (gleich für Plan-Aufruf und Gespräch) */
+function kopfText(b: typeof stoffBau.$inferSelect, k: RundeKontext, dateienText: string, extra: string[] = []) {
+  const { fest, fachName, faecher } = k;
+  const themenListe = [...k.bekannt.values()];
+  return [
     fest
       ? `Fach: ${fachName.get(fest)} (${fest}) – alle Themen in dieses Fach.`
       : `Fächer (Ordnername: Name):\n${faecher.map((f) => `- ${f.slug}: ${f.name}`).join("\n")}\nPasst keins, lass „fach“ leer und schlag in „fachNeu“ ein neues Fach vor.`,
@@ -388,48 +645,96 @@ async function rundePlanen(b: typeof stoffBau.$inferSelect, plan: Plan, ich: Akt
       : themenListe.length
         ? `Bestehende Themen (Fach/Ordnername: Titel):\n${themenListe.slice(0, 400).map((t) => `- ${t.id}: ${datenAttribut(t.titel)}`).join("\n")}`
         : "Es gibt noch keine passenden Themen.",
-    `Heutiges Datum: ${heute}`,
-    pruefungen.length
-      ? `Kommende Prüfungen (id: Fach – Titel, Datum):\n${pruefungen.map((p) => `- ${p.id}: ${fachName.get(p.fach) ?? p.fach} – ${datenAttribut(p.titel)}, ${p.datum}`).join("\n")}`
+    `Heutiges Datum: ${k.heute}`,
+    k.pruefungen.length
+      ? `Kommende Prüfungen (id: Fach – Titel, Datum):\n${k.pruefungen.map((p) => `- ${p.id}: ${fachName.get(p.fach) ?? p.fach} – ${datenAttribut(p.titel)}, ${p.datum}`).join("\n")}`
       : "Keine kommenden Prüfungen bekannt („pruefung“ = 0).",
-    formPruefung ? `Gewählte Prüfung: ${datenAttribut(formPruefung.titel)} (id ${formPruefung.id}) – gilt für alle Themen im Fach ${fachName.get(formPruefung.fach) ?? formPruefung.fach}.` : "",
-    `Dateien (material-id: Titel):\n${dateien.map((m) => `- ${m.id}: ${datenAttribut(m.titel)}`).join("\n")}`,
-    rundenGesamt > 1
-      ? `Das ist Teil ${runde + 1} von ${rundenGesamt} des Materials. Themen aus früheren Teilen stehen oben bei den bestehenden Themen – nimm sie als „bestehend“, statt sie doppelt anzulegen.`
+    k.formPruefung
+      ? `Gewählte Prüfung: ${datenAttribut(k.formPruefung.titel)} (id ${k.formPruefung.id}) – gilt für alle Themen im Fach ${fachName.get(k.formPruefung.fach) ?? k.formPruefung.fach}.`
       : "",
-    b.hinweis ? `Hinweis ${wer}: ${b.hinweis}` : "",
+    dateienText,
+    ...extra,
+    b.hinweis ? `Hinweis ${k.wer}: ${b.hinweis}` : "",
   ]
     .filter(Boolean)
     .join("\n");
+}
 
+/** Text für jeden Seiten-Auftrag: Schwerpunkt, wofür, Hinweis aus dem Formular, Wünsche aus dem Gespräch, ggf. Zusatz */
+function auftragText(b: typeof stoffBau.$inferSelect, wer: string, schwerpunkt: string, zusatz = "") {
+  const wuensche = vorschlagLesen(b.vorschlag)?.wuensche ?? "";
+  return [
+    schwerpunkt,
+    b.wofuer ? `Der Stoff ist für: ${b.wofuer}.` : "",
+    b.hinweis ? `Hinweis ${wer}: ${b.hinweis}` : "",
+    wuensche ? `Wünsche ${wer} (aus dem Gespräch mit der KI vor dem Bauen): ${wuensche}` : "",
+    zusatz,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** Ein Aufruf der KI mit Structured Output; zählt die Nutzung und rechnet sie dem Stapel an. Gibt das gelesene JSON zurück (oder null). */
+async function kiFragen(
+  b: typeof stoffBau.$inferSelect,
+  ich: AktuellerNutzer,
+  zweck: string,
+  a: { system: string; inhalt: Inhalt[]; schema: z.ZodType },
+): Promise<unknown> {
+  const e = await tutorEinstellungenLesen();
   const vorher = await letzteNutzungId();
   const client = new Anthropic({ apiKey: await kiApiKey(), maxRetries: 2, timeout: 10 * 60_000 });
   const antwort = await client.beta.messages
     .stream({
       model: e.modellSeiten,
       max_tokens: 16000,
-      system: systemText(g),
-      messages: [{ role: "user", content: [{ type: "text", text: kopf }, ...teile, { type: "text", text: "Ordne das Material in Themen und plane die Seiten." }] }],
-      output_config: { effort: e.effortSeiten, format: zodOutputFormat(planSchema) },
+      system: a.system,
+      messages: [{ role: "user", content: a.inhalt }],
+      output_config: { effort: e.effortSeiten, format: zodOutputFormat(a.schema) },
     })
     .finalMessage();
   await db.insert(kiNutzung).values({
     userId: ich.id,
-    zweck: "stoff_plan",
+    zweck,
     modell: antwort.model,
     eingabeTokens: antwort.usage.input_tokens + (antwort.usage.cache_read_input_tokens ?? 0) + (antwort.usage.cache_creation_input_tokens ?? 0),
     ausgabeTokens: antwort.usage.output_tokens,
     kostenMikro: kostenMikro(antwort.model, antwort.usage),
   });
-  // Plan-Aufruf und ggf. das Abschreiben großer PDFs gehören zu diesem Stapel
+  // der Aufruf und ggf. das Abschreiben großer PDFs gehören zu diesem Stapel
   await kostenAnrechnen(b.id, ich.id, vorher);
   if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat das Material abgelehnt.");
-  let roh: unknown = null;
   try {
-    roh = JSON.parse(antwort.content.map((x) => (x.type === "text" ? x.text : "")).join(""));
+    return JSON.parse(antwort.content.map((x) => (x.type === "text" ? x.text : "")).join(""));
   } catch {
-    roh = null;
+    return null;
   }
+}
+
+/** Eine Runde: ein Planungsaufruf für einen Teil des Materials, dann Themen, Material und Seiten-Aufträge anlegen */
+async function rundePlanen(b: typeof stoffBau.$inferSelect, plan: Plan, ich: AktuellerNutzer, g: StapelGrenzen, ids: number[], runde: number, rundenGesamt: number) {
+  const k = await rundeKontext(b, plan, ich);
+  const hinweise: string[] = [];
+  const teile = await materialTeile(ids, hinweise, { kennzeichnen: true });
+  if (!teile.length) {
+    if (rundenGesamt === 1) throw new NutzerFehler(hinweise.join(" ") || "Kein lesbares Material.");
+    plan.hinweis = [plan.hinweis, ...hinweise].filter(Boolean).join(" ");
+    return;
+  }
+  const dateien = await db.select().from(material).where(inArray(material.id, ids));
+  const wuensche = vorschlagLesen(b.vorschlag)?.wuensche ?? "";
+  const kopf = kopfText(b, k, `Dateien (material-id: Titel):\n${dateien.map((m) => `- ${m.id}: ${datenAttribut(m.titel)}`).join("\n")}`, [
+    rundenGesamt > 1
+      ? `Das ist Teil ${runde + 1} von ${rundenGesamt} des Materials. Themen aus früheren Teilen stehen oben bei den bestehenden Themen – nimm sie als „bestehend“, statt sie doppelt anzulegen.`
+      : "",
+    wuensche ? `Wünsche ${k.wer} (aus dem Gespräch vor dem Bauen): ${wuensche}` : "",
+  ]);
+
+  const roh = await kiFragen(b, ich, "stoff_plan", {
+    system: systemText(g),
+    inhalt: [{ type: "text", text: kopf }, ...teile, { type: "text", text: "Ordne das Material in Themen und plane die Seiten." }],
+    schema: planSchema,
+  });
   const gelesen = planLesen.safeParse(roh ?? {});
   const kiThemen = gelesen.success ? gelesen.data.themen : [];
   plan.hinweis = [plan.hinweis, gelesen.success ? gelesen.data.hinweis.trim() : "", ...hinweise].filter(Boolean).join(" ");
@@ -438,6 +743,24 @@ async function rundePlanen(b: typeof stoffBau.$inferSelect, plan: Plan, ich: Akt
     plan.hinweis = [plan.hinweis, `Teil ${runde + 1}: kein brauchbarer Plan.`].join(" ");
     return;
   }
+  await themenUmsetzen(b, plan, ich, g, k, ids, kiThemen);
+}
+
+/** Vorschlag aus dem Gespräch umsetzen: wie eine Plan-Runde, nur ohne KI-Aufruf. Er darf alle Dateien des Stapels nennen. */
+async function vorschlagUmsetzen(b: typeof stoffBau.$inferSelect, plan: Plan, ich: AktuellerNutzer, g: StapelGrenzen, ids: number[], v: Vorschlag) {
+  const k = await rundeKontext(b, plan, ich);
+  plan.hinweis = [plan.hinweis, v.hinweis.trim()].filter(Boolean).join(" ");
+  await themenUmsetzen(b, plan, ich, g, k, ids, v.themen);
+}
+
+/**
+ * Themen der KI umsetzen – gemeinsam für den Plan-Aufruf (Teil 1) und den Vorschlag aus dem Gespräch:
+ * Fächer finden oder anlegen, Themen anlegen (als unsichtbarer Entwurf) oder bestehende nehmen, Material zuordnen,
+ * pro Thema die Seiten-Aufträge anlegen. `ids` = Dateien, die die Themen nennen dürfen.
+ */
+async function themenUmsetzen(b: typeof stoffBau.$inferSelect, plan: Plan, ich: AktuellerNutzer, g: StapelGrenzen, k: RundeKontext, ids: number[], kiThemen: KiThema[]) {
+  const { faecher, fachName, fest, bekannt, heute, pruefungNachId, formPruefung } = k;
+  const dateien = await db.select().from(material).where(inArray(material.id, ids));
 
   // neue Fächer: Name → Slug (innerhalb des Stapels nur einmal anlegen)
   const fachSlugs = new Set([...faecher.map((f) => f.slug)]);
@@ -547,7 +870,7 @@ async function rundePlanen(b: typeof stoffBau.$inferSelect, plan: Plan, ich: Akt
       if (pt.seiten.length >= g.maxSeiten) break;
       const s = seiteSchemaLesen.safeParse(roheSeite);
       if (!s.success || !g.seitenArten.includes(s.data.art)) continue;
-      const auftrag = [s.data.schwerpunkt, b.wofuer ? `Der Stoff ist für: ${b.wofuer}.` : "", b.hinweis ? `Hinweis ${wer}: ${b.hinweis}` : ""].filter(Boolean).join("\n");
+      const auftrag = auftragText(b, k.wer, s.data.schwerpunkt);
       const auftragId = await auftragAnlegen(ich, { art: "neu", themaId: pt.themaId, vorlage: s.data.art, auftrag, materialIds: meine.length ? meine : ids });
       pt.seiten.push({ vorlage: s.data.art, schwerpunkt: s.data.schwerpunkt, auftragId, seiteId: null });
     }
@@ -625,7 +948,9 @@ export async function stoffBauListe(userId: string): Promise<StoffBauEintrag[]> 
   const plaene = new Map(liste.map((b) => [b.id, planNormal(b.plan, b)]));
   const alle = [...plaene.values()].flatMap((p) => p?.themen ?? []);
   const auftragIds = alle.flatMap((t) => t.seiten.map((s) => s.auftragId).filter((x): x is number => Boolean(x)));
-  const materialIds = [...new Set(alle.flatMap((t) => t.materialIds))];
+  // Vorschlag nur im Gespräch zeigen (danach steht alles im Plan)
+  const vorschlaege = new Map(liste.map((b) => [b.id, b.status === "denkt" || b.status === "klaert" ? vorschlagLesen(b.vorschlag) : null]));
+  const materialIds = [...new Set([...alle.flatMap((t) => t.materialIds), ...[...vorschlaege.values()].flatMap((v) => (v?.themen ?? []).flatMap((t) => zahlen(t.dateien)))])];
   const pruefungIds = [...new Set(alle.map((t) => t.pruefungId).filter((x): x is number => Boolean(x)))];
   const [auftraege, dateien, pruefungen, faecher] = await Promise.all([
     auftragIds.length
@@ -640,8 +965,36 @@ export async function stoffBauListe(userId: string): Promise<StoffBauEintrag[]> 
   const pruefungText = new Map(pruefungen.map((p) => [p.id, `${p.titel} (${p.datum.split("-").reverse().join(".")})`]));
   const fachName = new Map(faecher.map((f) => [f.slug, f.name]));
   const fachAnzeige = (slug: string) => fachName.get(slug) ?? slug.charAt(0).toUpperCase() + slug.slice(1);
+  const heute = heuteInWien();
+  const vorschlagAnzeige = (b: (typeof liste)[number], v: Vorschlag | null): VorschlagAnzeige | null =>
+    v && {
+      hinweis: v.hinweis,
+      wuensche: v.wuensche,
+      bereit: v.bereit,
+      themen: v.themen.map((t) => {
+        const slug = (b.fach || t.fach.trim().toLowerCase() || t.bestehend.trim().split("/")[0] || "").toLowerCase();
+        const fachNeu = !b.fach && !fachName.has(slug) && Boolean(t.fachNeu.trim());
+        const datum = t.datum.trim() && datumPruefen(t.datum, heute) === t.datum.trim() ? t.datum.trim() : "";
+        return {
+          titel: t.titel.trim() || "Neues Thema",
+          beschreibung: t.beschreibung.trim(),
+          fachName: fachNeu ? `neues Fach: ${t.fachNeu.trim()}` : slug ? fachAnzeige(slug) : "Fach unklar",
+          fachNeu,
+          neu: !t.bestehend.trim(),
+          datum,
+          seitenArten: t.seiten
+            .map((x) => seiteSchemaLesen.safeParse(x))
+            .filter((x) => x.success)
+            .map((x) => VORLAGEN[x.data.art]?.name ?? x.data.art),
+          dateiNamen: zahlen(t.dateien)
+            .map((x) => dateiName.get(x))
+            .filter((x): x is string => Boolean(x)),
+        };
+      }),
+    };
   return liste.map((b) => {
     const plan = plaene.get(b.id) ?? null;
+    const chat = chatNormal(b.chat);
     return {
       id: b.id,
       status: b.status,
@@ -652,6 +1005,9 @@ export async function stoffBauListe(userId: string): Promise<StoffBauEintrag[]> 
       erstelltAm: b.erstelltAm,
       dateien: zahlen(b.materialIds).length,
       kostenMikro: Number(b.kostenMikro ?? 0),
+      chat,
+      vorschlag: vorschlagAnzeige(b, vorschlaege.get(b.id) ?? null),
+      darfAntworten: b.status === "klaert" && chat.filter((n) => n.von === "ich").length < CHAT_RUNDEN,
       plan: plan
         ? {
             hinweis: plan.hinweis,
@@ -811,9 +1167,7 @@ export async function stoffBauThemaNochmal(ich: AktuellerNutzer, bauId: number, 
   for (const s of t.seiten) {
     if (s.seiteId) await seiteLoeschen(s.seiteId);
     if (s.auftragId) await db.update(kiAuftrag).set({ status: "verworfen" }).where(eq(kiAuftrag.id, s.auftragId));
-    const auftrag = [s.schwerpunkt, b.wofuer ? `Der Stoff ist für: ${b.wofuer}.` : "", b.hinweis ? `Hinweis ${wer}: ${b.hinweis}` : "", zusatz ? `Beim ersten Versuch passte etwas nicht. Bitte so: ${zusatz}` : ""]
-      .filter(Boolean)
-      .join("\n");
+    const auftrag = auftragText(b, wer, s.schwerpunkt, zusatz ? `Beim ersten Versuch passte etwas nicht. Bitte so: ${zusatz}` : "");
     const auftragId = await auftragAnlegen(ich, { art: "neu", themaId: t.themaId, vorlage: s.vorlage, auftrag, materialIds: t.materialIds.length ? t.materialIds : alleIds });
     neueSeiten.push({ vorlage: s.vorlage, schwerpunkt: s.schwerpunkt, auftragId, seiteId: null });
   }

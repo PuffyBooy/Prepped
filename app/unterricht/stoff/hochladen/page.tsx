@@ -10,7 +10,7 @@ import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { lehrkraftPflicht } from "@/lib/session";
 import { stoffBauListe } from "@/lib/stoff-bau";
 import { datumKurz } from "@/lib/zeit";
-import { lehrerStoffBauEntscheiden, lehrerStoffBauStartenAktion, lehrerStoffBauThemaAktion } from "../aktionen";
+import { lehrerStoffBauChatAktion, lehrerStoffBauEntscheiden, lehrerStoffBauStartenAktion, lehrerStoffBauThemaAktion } from "../aktionen";
 import { kostenSchaetzungAktion } from "./schaetzung";
 
 export const metadata: Metadata = { title: "Stoff hochladen" };
@@ -40,7 +40,7 @@ export default async function LehrerHochladenSeite({ searchParams }: { searchPar
         <h1>Stoff hochladen</h1>
         <p className="lead">
           Lade einfach alles hoch, was du hast: Mitschriften, PDFs, Fotos vom Heft oder der Tafel, Word, PowerPoint. Die KI erkennt selbst Fach und Themen und baut
-          passende Seiten. Zuerst ist alles ein Entwurf. Du gibst jedes Thema einzeln frei und kannst es dabei gleich einem Kurs zuweisen.
+          passende Seiten. Vorher sagt dir die KI, was sie sieht und bauen würde, und fragt nach – gebaut wird erst mit „Jetzt bauen“. Zuerst ist alles ein Entwurf. Du gibst jedes Thema einzeln frei und kannst es dabei gleich einem Kurs zuweisen.
         </p>
       </header>
 
@@ -65,7 +65,7 @@ export default async function LehrerHochladenSeite({ searchParams }: { searchPar
         starten={lehrerStoffBauStartenAktion}
         schaetzen={kostenSchaetzungAktion}
       />
-      <StoffBauKarten liste={liste} themaAktion={lehrerStoffBauThemaAktion} entscheiden={lehrerStoffBauEntscheiden} kurse={kursWahl} />
+      <StoffBauKarten liste={liste} themaAktion={lehrerStoffBauThemaAktion} entscheiden={lehrerStoffBauEntscheiden} chatAktion={lehrerStoffBauChatAktion} kurse={kursWahl} />
     </main>
   );
 }
