@@ -2,9 +2,9 @@
 /**
  * Baut die Daten für einen Übersetzungs-Trainer (z. B. Latein).
  *
- *   node scripts/uebersetzung-bauen.mjs inhalte/latein/christen-im-roemischen-reich/uebersetzen
+ *   node scripts/uebersetzung-bauen.mjs inhalte/<fach>/<thema>/<bereich>
  *
- * Liest alle Dateien <ordner>/texte/*.json (ein Text pro Datei, Format siehe NEUES-THEMA.md),
+ * Liest alle Dateien <ordner>/texte/*.json (ein Text pro Datei, Format siehe docs/uebersetzung-format.md),
  * prüft sie grob und schreibt:
  *   - <ordner>/texte.json      (alle Texte in einer Datei, die die Seite lädt)
  *   - in <ordner>/index.html zwischen <!-- LESETEXT:ANFANG … --> und <!-- LESETEXT:ENDE -->

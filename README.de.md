@@ -34,8 +34,7 @@ Prepped ist eine Lernseite, die eine Schule auf ihrem eigenen Server betreibt. D
 Lernkarten, Übungen oder ein Probetest. Schüler:innen sehen, welche Prüfungen anstehen und was dafür zu lernen ist,
 und können einem KI-Tutor Fragen zum Stoff stellen. Lehrkräfte verwalten Klassen und Kurse, geben Aufgabenblätter aus
 und bauen Lernseiten im Browser, auf Wunsch mit KI. Entstanden ist Prepped für eine einzelne Schule (Sacré Coeur);
-der [Mega-Plan](docs/plan-mega.md) beschreibt den Weg zu einer Plattform für viele Schulen auf `prepped.at`,
-mit Sacré Coeur unter `sacrecoeur.prepped.at`.
+jetzt wird daraus eine Plattform für viele Schulen auf `prepped.at`, mit Sacré Coeur unter `sacrecoeur.prepped.at`.
 
 ## Funktionen
 
@@ -156,7 +155,7 @@ Testsystem) läuft wie früher alles in einem Prozess. Details: [docs/entwicklun
 
 Das Auto-Update (`scripts/auto-update.sh`) holt den Zweig, der am Server ausgecheckt ist (oder `AUTO_UPDATE_ZWEIG`).
 
-**Zwei Installationen auf einem Server** (Etappe 0b des [Mega-Plans](docs/plan-mega.md)): Sacré Coeur
+**Zwei Installationen auf einem Server:** Sacré Coeur
 (`~/SacreLernen`, Zweig `sacre-coeur`, Port 3010) und das neue Prepped (`~/Prepped`, Zweig `main`, Port 3020) laufen
 nebeneinander, jede mit eigenen Containern, Datenbank, Backups und Auto-Update (`prepped-update@<name>`, gebaut wird
 nacheinander). Alle Namen hängen an `COMPOSE_PROJECT_NAME` (`scripts/installation.sh`); ohne Angabe bleibt alles wie
@@ -218,14 +217,13 @@ Format des Übersetzungs-Trainers: [docs/uebersetzung-format.md](docs/uebersetzu
 ├── components/     Bausteine der Oberfläche (Kopfzeile, Tutor, Navigation, Seiten-Bausteine)
 ├── lib/            Logik: Datenbank, Login, Inhalte, KI, Jobs, Sicherheit
 ├── drizzle/        Datenbank-Migrationen (SQL), laufen beim Deploy
-├── inhalte/        Lerninhalte als HTML: ein Ordner pro Fach, darin pro Thema
-├── vorlagen/       Vorlagen für neue Themen-Seiten
+├── inhalte/        optionale HTML-Themen (hier leer): ein Ordner pro Fach, darin pro Thema
 ├── public/         Statische Dateien: Schriften, KaTeX, Icons, Formelsammlung, Service Worker
 ├── demo/           Klick-Demo für GitHub Pages (Nachbau ohne Server)
 ├── weiche/         Caddy-Weiche für Updates ohne Ausfall
 ├── scripts/        Installieren, Deploy, Backup, Härten, Testsystem, Hilfsprogramme
 ├── tests/e2e/      Playwright-Browser-Tests und Test-Server
-├── docs/           Dokumentation und Pläne
+├── docs/           Dokumentation
 ├── .github/        CI-Workflows und Dependabot
 ├── docker-compose.yml      App, PostgreSQL, Weiche, Caddy
 ├── docker-compose.dev.yml  Datenbank für die lokale Entwicklung
@@ -262,8 +260,6 @@ Alle Einzelheiten (Rate-Limits, Header-Tabelle, Umgang mit Prompt-Injection, Sch
 | [docs/entwicklung.md](docs/entwicklung.md) | Projektaufbau, Datenbank-Tabellen, lokal entwickeln, Tests, Klick-Demo, Technik-Entscheidungen |
 | [docs/email.md](docs/email.md) | E-Mail-Versand einrichten |
 | [NEUES-THEMA.md](NEUES-THEMA.md) | neues Thema als HTML-Seiten anlegen |
-| [docs/plan-mega.md](docs/plan-mega.md) | Plan: Prepped für alle Schulen |
-| [docs/umbau-plan.md](docs/umbau-plan.md), [docs/plattform-plan.md](docs/plattform-plan.md) | frühere Pläne |
 
 ## 📄 Lizenz
 

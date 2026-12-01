@@ -37,7 +37,7 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
   (oder per Datei `inhalte/<fach>/pruefungen.json`, siehe [NEUES-THEMA.md](../NEUES-THEMA.md)).
   Optional **nur für bestimmte Klassen**: Dann sehen sie nur Schüler dieser Klassen (auch ohne das Fach), und nur die
   bekommen die Erinnerungs-Mails. Nichts angehakt = für alle mit dem Fach.
-- **Probetest:** ein Bereich `probetest` im Thema (z. B. bei den Kohlenwasserstoffen), wie eine
+- **Probetest:** ein Bereich `probetest` im Thema, wie eine
   kleine Schularbeit mit Zeitlimit, Punkten, ungefährer Note und Lösungen. Läuft nur im Browser.
 - **Klasse ▾** (oben in der Leiste):
   - **Wünsche:** Die Klasse schreibt rein, welcher Stoff noch fehlt, und drückt „Ich auch“.
@@ -48,14 +48,10 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
 - **KI-Tutor:** Gespräche werden gespeichert (nur für dich, Konto-Menü → „Meine Tutor-Chats“),
   man kann ein **Foto vom Heft** mitschicken, sich **Übungsfragen** stellen lassen und im
   Probetest bei falschen Antworten „**Erklär mir den Fehler**“ drücken.
-- **Latein: Übersetzungs-Trainer:** Jedes Wort lässt sich antippen und zeigt Grundform, Bedeutung,
-  Form und Satzglied. Dazu kommen die Einrückmethode, farbige Satzglieder, die eigene Übersetzung,
-  Tipps, Musterübersetzung, „Tutor: prüf meine Übersetzung“ und ein Satzglied-Quiz. Die Vokabeln
-  der Texte stehen im Karteikasten. Neue Texte: siehe NEUES-THEMA.md.
-- **Mathematik:** Stoff, Lernkarten, Übungen mit Zufallsaufgaben (Eingabe von Termen, Lösungsweg
-  Schritt für Schritt) und Probetest; Formeln werden mit KaTeX gesetzt (selbst ausgeliefert, kein CDN).
-- **Latein: Übungen zur Schularbeit:** Arbeitsblätter mit Lösungen, Syntax-Training (HS/GS/sK),
-  Verbformen und Partizipien zum Ausfüllen mit Prüfen-Knopf und ein Probetest im Schularbeits-Stil.
+- **Übersetzungs-Trainer (z. B. Latein):** Texte als Daten mit Grundform, Bedeutung, Form und Satzglied zu jedem Wort,
+  Einrückmethode und Musterübersetzung (Format: [uebersetzung-format.md](uebersetzung-format.md), siehe
+  [NEUES-THEMA.md](../NEUES-THEMA.md)).
+- **Formeln** werden mit KaTeX gesetzt (selbst ausgeliefert, kein CDN).
 - **Formelsammlung** pro Fach (oben im Fach als Knopf 📐), **Lernkarten mit Karteikasten**
   (falsche Karten kommen öfter dran) und ein **Merkzettel ⭐** für Themen und Bereiche.
 
@@ -116,8 +112,6 @@ Passwörter und Keys liegen verschlüsselt in der Datenbank. **Admin → Protoko
 beim Login, Mail bei Passwort- und Adressänderung). Anmelden mit Benutzername oder E-Mail. Ältere Accounts ohne
 Adresse werden beim nächsten Login gebeten, eine nachzutragen. Lehrkräfte legen Schüler mit E-Mail an; die bekommen
 einen Link zum Passwort-Festlegen.
-
-Der ganze Umbau-Plan: [docs/umbau-plan.md](umbau-plan.md).
 
 ## Stufen, Kurse und Stoff
 

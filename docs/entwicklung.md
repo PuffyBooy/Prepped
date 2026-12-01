@@ -17,9 +17,8 @@ die Klick-Demo und warum Prepped technisch so gebaut ist.
 ## Was wo liegt
 
 ```
-SacreLernen/
-├── inhalte/              ← DIE LERNINHALTE: ein Ordner pro Fach, darin ein Ordner pro Thema
-├── vorlagen/             ← Original-Vorlagen für neue Themen-Seiten (Design-Beispiel)
+Prepped/
+├── inhalte/              ← optionale HTML-Themen (im Repository leer): ein Ordner pro Fach, darin pro Thema
 ├── demo/                 ← Klick-Demo für GitHub Pages (Nachbau zum Anschauen, ohne Server)
 ├── app/                  ← die Seiten der Webseite (Next.js)
 │   ├── login/ registrieren/ konto/
@@ -42,7 +41,7 @@ SacreLernen/
 ├── docker-compose.yml    ← App + PostgreSQL + Caddy (HTTPS)
 ├── Caddyfile             ← Webserver-Einstellungen
 ├── .env.example          ← Vorlage für die Einstellungen (mit Erklärungen)
-└── NEUES-THEMA.md        ← Anleitung: neues Thema hinzufügen
+└── NEUES-THEMA.md        ← Anleitung: HTML-Thema in inhalte/ anlegen
 ```
 
 ### Datenbank-Tabellen

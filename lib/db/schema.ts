@@ -458,7 +458,7 @@ export const mitschrift = pgTable(
 /* ------------------------------------------------------------------ */
 
 /**
- * Eine Schule (Etappe 1: nur die Tabelle; Schulverzeichnis, Schul-Admins und RLS kommen in Etappe 2, docs/plan-mega.md 4.1).
+ * Eine Schule (Etappe 1: nur die Tabelle; Schulverzeichnis, Schul-Admins und RLS kommen in Etappe 2).
  * Klassen, Gruppen und Kurse ohne Schule haben schule_id = null („ohne Schule“).
  */
 export const schule = pgTable("schule", {
@@ -491,7 +491,7 @@ export type GruppenRechteEinstellung = { einladen?: "alle" | "admins"; pruefunge
 /**
  * Eine Klasse (z. B. "7B", Schuljahr "2026/27") – oder eine Gruppe (art = "gruppe"): von Schülern selbst angelegt,
  * ohne Lehrkraft. Mit dem Code treten Schüler selbst bei. Mitglieder, Codes, Einladungen, Prüfungen pro Klasse
- * funktionieren für beide; Kurse, Abgaben und Freigaben gibt es nur für art = "klasse" (docs/plan-mega.md 4.2).
+ * funktionieren für beide; Kurse, Abgaben und Freigaben gibt es nur für art = "klasse".
  */
 export const klasse = pgTable(
   "klasse",

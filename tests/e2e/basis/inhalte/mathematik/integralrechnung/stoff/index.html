@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integralrechnung – Kompletter Stoff</title>
+<link rel="stylesheet" href="/katex/katex.min.css">
+<script defer src="/katex/katex.min.js"></script>
+<script defer src="/katex/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+body{margin:0;background:var(--paper,#f2f2ec);color:var(--ink,#111);font-family:var(--f-body,system-ui,sans-serif);line-height:1.55}
+.wrap{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+h1,h2{font-family:var(--f-display,system-ui,sans-serif)}
+.karte,details{background:var(--card,#fff);border:1px solid var(--line,#e4e4de);border-radius:12px;padding:12px 16px;margin:12px 0}
+summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Integralrechnung</h1>
+<p>Testinhalt für die Browser-Tests. Hier geht es darum, wie man die Fläche unter einer Kurve berechnet.</p>
+<h2>Stammfunktion</h2>
+<p>Eine Funktion \(F\) heißt Stammfunktion von \(f\), wenn \(F'(x) = f(x)\) gilt. Zu \(f(x) = x^2\) passt zum Beispiel \(F(x) = \frac{x^3}{3}\). Jede andere Stammfunktion unterscheidet sich davon nur um eine Konstante \(c\).</p>
+<h2>Bestimmtes Integral</h2>
+<p>Das bestimmte Integral von \(a\) bis \(b\) rechnet man mit einer Stammfunktion aus:</p>
+<p>\[\int_a^b f(x)\,\mathrm{d}x = F(b) - F(a)\]</p>
+<p>Beispiel: \(\int_0^3 x^2\,\mathrm{d}x = 9 - 0 = 9\).</p>
+<h2>Fläche unter einer Kurve</h2>
+<p>Liegt der Graph von \(f\) zwischen \(a\) und \(b\) oberhalb der x-Achse, dann ist das bestimmte Integral genau der Flächeninhalt zwischen Kurve und x-Achse. Liegt ein Stück unterhalb, zählt es negativ – dann rechnet man die Teilflächen getrennt und nimmt jeweils den Betrag.</p>
+<h2>Unter- und Obersumme</h2>
+<p>Bevor man Stammfunktionen kennt, kann man eine Fläche mit Rechtecken schätzen. Man teilt das Intervall \([a; b]\) in \(n\) gleich breite Streifen der Breite \(\Delta x = \frac{b-a}{n}\). Nimmt man in jedem Streifen den kleinsten Funktionswert als Rechteckhöhe, erhält man die Untersumme; mit dem größten Funktionswert die Obersumme. Die gesuchte Fläche liegt immer dazwischen.</p>
+<p>Je mehr Streifen man nimmt, desto näher rücken Unter- und Obersumme zusammen. Ihr gemeinsamer Grenzwert für \(n \to \infty\) ist das bestimmte Integral. Diese Idee erklärt auch das Zeichen \(\int\): Es ist ein langgezogenes S und steht für „Summe“.</p>
+<h2>Rechenregeln</h2>
+<ul>
+<li>Konstante Faktoren darf man vor das Integral ziehen: \(\int_a^b k \cdot f(x)\,\mathrm{d}x = k \cdot \int_a^b f(x)\,\mathrm{d}x\).</li>
+<li>Summen integriert man gliedweise: \(\int_a^b (f(x) + g(x))\,\mathrm{d}x = \int_a^b f(x)\,\mathrm{d}x + \int_a^b g(x)\,\mathrm{d}x\).</li>
+<li>Intervalle kann man aufteilen: \(\int_a^b f(x)\,\mathrm{d}x = \int_a^c f(x)\,\mathrm{d}x + \int_c^b f(x)\,\mathrm{d}x\).</li>
+<li>Vertauscht man die Grenzen, ändert sich das Vorzeichen: \(\int_b^a f(x)\,\mathrm{d}x = -\int_a^b f(x)\,\mathrm{d}x\).</li>
+<li>Sind beide Grenzen gleich, ist das Integral null.</li>
+</ul>
+<h2>Wichtige Stammfunktionen</h2>
+<ul>
+<li>\(f(x) = k\) hat die Stammfunktion \(F(x) = k \cdot x\).</li>
+<li>\(f(x) = x^n\) mit \(n \ne -1\) hat \(F(x) = \frac{x^{n+1}}{n+1}\).</li>
+<li>\(f(x) = \frac{1}{x}\) hat \(F(x) = \ln|x|\).</li>
+<li>\(f(x) = \mathrm{e}^x\) hat \(F(x) = \mathrm{e}^x\).</li>
+<li>\(f(x) = \sin x\) hat \(F(x) = -\cos x\), und \(f(x) = \cos x\) hat \(F(x) = \sin x\).</li>
+</ul>
+<p>Ob eine Stammfunktion stimmt, prüft man am einfachsten durch Ableiten: Kommt wieder \(f\) heraus, passt sie.</p>
+<h2>Fläche zwischen zwei Kurven</h2>
+<p>Für die Fläche zwischen den Graphen von \(f\) und \(g\) sucht man zuerst die Schnittstellen, also die Lösungen von \(f(x) = g(x)\). Zwischen zwei benachbarten Schnittstellen integriert man die Differenz \(f(x) - g(x)\) und nimmt den Betrag. Am Ende addiert man alle Teilflächen.</p>
+<p>Beispiel: \(f(x) = x\) und \(g(x) = x^2\) schneiden sich bei 0 und 1. Dazwischen liegt \(f\) oben, also ist die Fläche \(\int_0^1 (x - x^2)\,\mathrm{d}x = \frac{1}{2} - \frac{1}{3} = \frac{1}{6}\).</p>
+<h2>Typische Fehler</h2>
+<ul>
+<li>Teilflächen unterhalb der x-Achse nicht getrennt rechnen – dann heben sich positive und negative Stücke auf und das Ergebnis ist zu klein.</li>
+<li>Beim Einsetzen die untere Grenze vergessen: Es heißt immer \(F(b) - F(a)\), auch wenn \(F(a)\) nicht null ist.</li>
+<li>Beim Integrieren den Exponenten nicht erhöhen oder nicht durch den neuen Exponenten dividieren.</li>
+<li>Bei Flächen zwischen Kurven nicht prüfen, welcher Graph oben liegt.</li>
+</ul>
+<h2>Anwendungen</h2>
+<p>Integrale tauchen überall dort auf, wo sich etwas laufend ändert und man den Gesamtwert wissen will. Kennt man zum Beispiel die Geschwindigkeit eines Autos in jedem Moment, liefert das Integral über die Zeit den zurückgelegten Weg. Kennt man die Zuflussrate eines Wassertanks, liefert das Integral die Wassermenge, die insgesamt dazugekommen ist.</p>
+<p>Auch Mittelwerte lassen sich so berechnen: Der Mittelwert einer Funktion auf \([a; b]\) ist \(\frac{1}{b-a} \int_a^b f(x)\,\mathrm{d}x\). Anschaulich ist das die Höhe eines Rechtecks über \([a; b]\), das dieselbe Fläche hat wie die Fläche unter der Kurve.</p>
+<h2>Kurz zusammengefasst</h2>
+<p>Ableiten und Integrieren sind Umkehrungen voneinander. Wer eine Funktion integrieren soll, sucht eine Funktion, deren Ableitung die gegebene ist. Das bestimmte Integral ist eine Zahl, das unbestimmte Integral eine ganze Schar von Funktionen, die sich nur um eine Konstante unterscheiden.</p>
+<p>Für Flächen gilt: Skizze machen, Nullstellen oder Schnittstellen bestimmen, Teilflächen einzeln berechnen, Beträge addieren. Mit dieser Reihenfolge vermeidet man die meisten Fehler und kann das Ergebnis an der Skizze grob überprüfen.</p>
+</div>
+</body>
+</html>

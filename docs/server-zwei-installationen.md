@@ -2,8 +2,7 @@
 
 Sacré Coeur und das neue Prepped laufen auf demselben Server nebeneinander – jede als eigene Installation mit eigenen
 Containern, eigener Datenbank, eigenen Geheimnissen, Backups und eigenem Auto-Update. Vorne sitzt **ein** gemeinsamer
-Eingang (Caddy auf Port 80/443), der die Anfragen nach Adresse verteilt. Hintergrund: [plan-mega.md](plan-mega.md),
-Abschnitt 5 (Etappe 0b).
+Eingang (Caddy auf Port 80/443), der die Anfragen nach Adresse verteilt (Etappe 0b).
 
 ```
                 Internet :80/:443
@@ -191,7 +190,7 @@ Die Grenzen sind Obergrenzen, keine Reservierung. Bekommt das neue Prepped mehr 
 ## Etappe 0c: Sacré Coeur zieht nach sacrecoeur.prepped.at
 
 Ziel: `prepped.at` gehört danach dem neuen Prepped, Sacré Coeur läuft unter `sacrecoeur.prepped.at` – ohne dass
-jemand abgemeldet wird oder alte Links ins Leere gehen (Plan: [plan-mega.md](plan-mega.md) 5.4 und 5.5).
+jemand abgemeldet wird oder alte Links ins Leere gehen.
 
 ### Was dazugekommen ist
 

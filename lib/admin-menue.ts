@@ -1,5 +1,5 @@
 /**
- * Das Admin-Menü (Plattform-Admin), gruppiert nach der Skizze in docs/plan-mega.md (Etappe 1):
+ * Das Admin-Menü (Plattform-Admin), gruppiert nach Bereichen (Etappe 1):
  * Übersicht · Schulen · Inhalte · Personen · KI · Postfach, unten die Technik (Server · System).
  * Bereiche mit mehreren Seiten zeigen oben Tabs. Wird von der Seitenleiste (Client) und vom Kopf der Admin-Seiten benutzt.
  * Was es noch nicht gibt (Verzeichnis-Import, Botschafter, Pläne, Meldungen, Vorlagen & Stile …), kommt mit seiner Etappe dazu.

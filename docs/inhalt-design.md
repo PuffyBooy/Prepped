@@ -40,7 +40,7 @@ fonts.googleapis.com, cdn.jsdelivr.net o. Ä. Die Demo schreibt diese Pfade beim
 | Baustein | Aussehen |
 |---|---|
 | Seitenrahmen `.wrap` | `max-width` 860–960 px, `padding: 32px 16px 80px`, `gap` 20–28 px |
-| Kopf | Oben eine **Kicker-Zeile** (13 px, 600, Großbuchstaben, `letter-spacing:.12em`, `--muted`), z. B. „CHEMIE · KOHLENWASSERSTOFFE · LERNKARTEN“; dann `h1`; darunter `.lead` (18 px, `--muted`, max. 60ch) |
+| Kopf | Oben eine **Kicker-Zeile** (13 px, 600, Großbuchstaben, `letter-spacing:.12em`, `--muted`), z. B. „MATHE · PROZENTRECHNUNG · ÜBUNGEN“; dann `h1`; darunter `.lead` (18 px, `--muted`, max. 60ch) |
 | Überschriften | `--f-display`; `h1` 800, `clamp(34px,6vw,54px)`, `letter-spacing:-.04em`, `line-height:1.04`; `h2` 700, `clamp(24px,4vw,30px)`, `letter-spacing:-.02em`; `h3` 700, 19 px |
 | Text | `--f-body`, 16.5–17 px, `line-height:1.6` |
 | Karte / Kasten | `background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px 22px` – **kein** Schatten, kein farbiger Rand links |

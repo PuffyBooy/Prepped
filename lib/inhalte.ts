@@ -26,7 +26,9 @@ import { dbStoffLaden, type DbSeiteKurz, type DbThema } from "@/lib/stoff";
  * Seiten aus Bausteinen. Die liegen in der Datenbank und werden hier eingemischt – gleiche Adressen, gleiche Regeln.
  */
 
-export const INHALTE_ORDNER = path.join(process.cwd(), "inhalte");
+// INHALTE_ORDNER (Umgebung) zeigt auf einen anderen Ordner – die Browser-Tests nehmen so ihre eigenen Test-Inhalte
+// (tests/e2e/basis/inhalte). Wird beim Start gelesen, nicht beim Bauen.
+export const INHALTE_ORDNER = process.env.INHALTE_ORDNER || path.join(process.cwd(), "inhalte");
 
 // Ordnernamen: nur Kleinbuchstaben, Ziffern und Bindestriche. Das verhindert auch,
 // dass jemand über die Adresse mit "../" aus dem Ordner ausbricht.
