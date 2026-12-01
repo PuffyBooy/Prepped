@@ -114,7 +114,7 @@ function aufraeumen() {
     pruef(/^#[0-9a-f]{6}$/i.test(varC) && varC.toLowerCase() !== '#ffd700', '--schule gesetzt und lesbar angepasst (' + varC + ')');
     const a = await login(b, 'schueler.a', 'schueler.apass1');
     pruef((await a.locator('.kopf .kopf-schule').count()) === 0, 'schueler.a (inoffizielle Schule): kein Schullogo/-name');
-    pruef((await a.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--schule').trim())) === '', 'schueler.a: kein --schule');
+    pruef((await a.evaluate(() => document.documentElement.hasAttribute('data-schule') || getComputedStyle(document.documentElement).getPropertyValue('--schule-hell').trim() !== '')) === false, 'schueler.a: keine Schulfarbe (kein data-schule, --schule bleibt die Limette)');
 
     console.log('5 Letzter Schul-Admin bleibt');
     await l.goto(B + '/schule/p75-offiziell/verwalten');

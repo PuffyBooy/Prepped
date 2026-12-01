@@ -100,7 +100,7 @@ const SKZ = "('101011','101012','101016','601018','901026','901027','901030','30
     console.log('  ✗ Abbruch:', e.message);
   } finally {
     sql(`delete from schul_mitglied where schule_id in (select id from schule where skz in ${SKZ}); delete from schule where skz in ${SKZ}; delete from schulverzeichnis_import`);
-    console.log(`\n${ok} ok, ${fail} Fehler`);
+    console.log(`\n${ok} ok, ${fail} fehlgeschlagen`);
     process.exit(fail ? 1 : 0);
   }
 })();

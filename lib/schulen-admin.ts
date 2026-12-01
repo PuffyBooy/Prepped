@@ -61,7 +61,7 @@ export async function schulenNachAktiven(filter: SchulFilter = {}): Promise<{ ze
       schultyp: schule.schultyp,
       status: schule.status,
       offiziell: schule.offiziell,
-      mitglieder: sql<number>`(select count(*)::int from schul_mitglied m join "user" u on u.id = m.user_id where m.schule_id = ${schule.id} and u.demo_welt is null)`,
+      mitglieder: sql<number>`(select count(*)::int from schul_mitglied m join "user" u on u.id = m.user_id where m.schule_id = "schule"."id" and u.demo_welt is null)`,
     })
     .from(schule)
     .where(and(...bedingungen));
