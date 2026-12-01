@@ -49,6 +49,8 @@ export const GRENZEN = {
   kiSeiten: { max: 20, minuten: 60 },
   termineAuslesen: { max: 10, minuten: 60 },
   stoffBau: { max: 20, minuten: 60 },
+  // Gespräch vor dem Bauen: höchstens 12 Antworten je Stapel, also großzügiger
+  stoffBauChat: { max: 60, minuten: 60 },
   kiTest: { max: 10, minuten: 60 },
   uebungBewerten: { max: 10, minuten: 1 },
   rechnungFoto: { max: 6, minuten: 10 },

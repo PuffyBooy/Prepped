@@ -1414,6 +1414,27 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .bau-knoepfe .feld { max-width: 360px; }
 .bau-nochmal { gap: 6px; }
 .bau-schaetzung { margin: 0; }
+/* Stapel: Gespräch mit der KI vor dem Bauen – Chat links, Vorschlag rechts; am Handy untereinander */
+.bau-chat-raster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 900px) { .bau-chat-raster { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; } }
+.bau-chat, .bau-vorschlag-spalte { gap: 10px; min-width: 0; }
+.bau-chat-verlauf { display: grid; gap: 8px; max-height: 560px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.bau-nachricht { min-width: 0; max-width: 92%; padding: 10px 12px; border-radius: var(--r-kasten); border: 1px solid var(--line); overflow-wrap: anywhere; white-space: pre-wrap; }
+.bau-nachricht p { margin: 0; }
+.bau-nachricht.ki { justify-self: start; background: var(--paper-2); }
+.bau-nachricht.ich { justify-self: end; background: var(--accent-soft); }
+.bau-nachricht-wer { display: block; margin-bottom: 2px; }
+.bau-fragen { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; white-space: normal; }
+.bau-chat-denkt { margin: 0; animation: bau-chat-puls 1.4s ease-in-out infinite; }
+@keyframes bau-chat-puls { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .bau-chat-denkt { animation: none; } }
+.bau-chat-eingabe { gap: 6px; }
+.bau-chat-eingabe textarea { width: 100%; resize: vertical; }
+.bau-vorschlag { gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-kasten); min-width: 0; }
+.bau-vorschlag h3 { font-size: 16px; }
+.bau-vorschlag p { margin: 0; overflow-wrap: anywhere; }
+.bau-vorschlag-thema { display: grid; gap: 3px; border-top: 1px solid var(--line); padding-top: 8px; min-width: 0; }
+.bau-chat-rueckblick p { margin: 4px 0 0; overflow-wrap: anywhere; }
 .abzeichen.warn { background: var(--warn-soft); color: var(--warn); }
 .fehler-text { color: var(--warn); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -2114,3 +2135,21 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
   .matura-kopf { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
 .seiten-prep ol { max-height: 238px; overflow-y: auto; scrollbar-width: thin; }
+
+/* „Mit der KI besprechen“ (neue Seite mit KI, Eigener Wunsch im Baukasten) */
+.ki-klaeren { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); min-width: 0; }
+.ki-klaeren-verlauf { display: grid; gap: 8px; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
+.ki-klaeren-nachricht { max-width: 92%; padding: 8px 12px; border-radius: 12px; overflow-wrap: anywhere; min-width: 0; }
+.ki-klaeren-nachricht p { margin: 0; white-space: pre-wrap; }
+.ki-klaeren-nachricht.ki { justify-self: start; background: var(--accent-soft); border-bottom-left-radius: 4px; }
+.ki-klaeren-nachricht.ich { justify-self: end; background: var(--paper); border: 1px solid var(--line); border-bottom-right-radius: 4px; }
+.ki-klaeren-wer { display: block; font-size: 12px; color: var(--muted); font-family: var(--f-mono); }
+.ki-klaeren-fragen { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 2px; }
+.ki-klaeren-denkt { margin: 0; animation: ki-klaeren-puls 1.4s ease-in-out infinite; }
+@keyframes ki-klaeren-puls { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .ki-klaeren-denkt { animation: none; } }
+.ki-klaeren-auftrag { border-left: 3px solid var(--lime); padding: 4px 10px; font-size: 14px; overflow-wrap: anywhere; }
+.ki-klaeren-auftrag summary { cursor: pointer; font-weight: 600; }
+.ki-klaeren-auftrag p { margin: 4px 0 0; white-space: pre-wrap; }
+.ki-klaeren textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
+.ki-klaeren-knoepfe { flex-wrap: wrap; gap: 8px; }

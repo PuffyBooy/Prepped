@@ -105,7 +105,8 @@ const OHNE_TESTS = [
  * z. B. weil eine neue Datei noch nicht in git ist, oder weil eine geteilte Datei sonst „alle“ auslöst).
  */
 const FESTE_TESTS = [
-  [/^(lib\/stoff-bau\.ts|app\/admin\/hochladen\/|app\/unterricht\/stoff\/hochladen\/|components\/StoffHochladen)/, [17, 19, 74], "Stoff hochladen → KI macht Themen"],
+  [/^(lib\/stoff-bau\.ts|app\/admin\/hochladen\/|app\/unterricht\/stoff\/hochladen\/|components\/StoffHochladen|components\/StoffBauKarten)/, [17, 19, 74, 75], "Stoff hochladen → KI macht Themen (mit Chat)"],
+  [/^(lib\/ki-klaeren\.ts|app\/unterricht\/stoff\/klaeren-aktionen\.ts|app\/unterricht\/stoff\/NeueSeite\.tsx)$/, [75], "Mit der KI klären, bevor sie baut"],
 ];
 
 const CODE = /\.(tsx?|jsx?|mjs|cjs|mts|css)$/;

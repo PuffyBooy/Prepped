@@ -126,7 +126,8 @@ const warte = async (f, ms = 60000) => { const ende = Date.now() + ms; while (Da
   await a.selectOption('#h-fach', 'mathematik');
   await a.selectOption('#h-stufe', '8');
   await a.selectOption('#h-pruefung', SA);
-  await a.locator('label.haken input[type=checkbox]').check();
+  await a.locator('label.haken input[type=checkbox]:not(#h-gleich)').check();
+  await a.locator('#h-gleich').check(); // alter Ablauf: ohne Rückfragen gleich bauen (sonst startet der Chat, p75)
   await a.setInputFiles('#h-dateien', __dirname + '/heft.png');
   await a.waitForSelector('text=1 Datei bereit', { timeout: 15000 });
   const bau0 = bauId();
@@ -165,7 +166,8 @@ const warte = async (f, ms = 60000) => { const ende = Date.now() + ms; while (Da
   // verwerfen: ein Thema einzeln, den Rest mit „Alle übrigen verwerfen“
   await a.goto(B + '/admin/hochladen');
   await a.selectOption('#h-fach', 'mathematik');
-  await a.locator('label.haken input[type=checkbox]').check();
+  await a.locator('label.haken input[type=checkbox]:not(#h-gleich)').check();
+  await a.locator('#h-gleich').check(); // alter Ablauf: ohne Rückfragen gleich bauen (sonst startet der Chat, p75)
   await a.setInputFiles('#h-dateien', __dirname + '/heft.png');
   await a.waitForSelector('text=1 Datei bereit', { timeout: 15000 });
   await a.getByRole('button', { name: 'Mach daraus Stoff' }).click();

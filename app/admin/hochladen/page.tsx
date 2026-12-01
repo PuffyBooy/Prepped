@@ -10,7 +10,7 @@ import { stoffBauListe } from "@/lib/stoff-bau";
 import { tutorEinstellungenLesen } from "@/lib/tutor";
 import { datumKurz } from "@/lib/zeit";
 import { kostenSchaetzungAktion } from "@/app/unterricht/stoff/hochladen/schaetzung";
-import { stoffBauEntscheiden, stoffBauStartenAktion, stoffBauThemaAktion } from "../aktionen";
+import { stoffBauChatAktion, stoffBauEntscheiden, stoffBauStartenAktion, stoffBauThemaAktion } from "../aktionen";
 
 export const metadata = { title: "Stoff hochladen" };
 
@@ -35,7 +35,7 @@ export default async function HochladenSeite({ searchParams }: { searchParams: P
     <div className="stapel" style={{ gap: 20 }}>
       <p className="leise">
         Lade einfach alles hoch, was du hast: Mitschriften, PDFs, Fotos vom Heft oder der Tafel, Word, PowerPoint. Die KI erkennt selbst Fach und Themen und
-        baut passende Seiten (Zusammenfassung, Übungen, Lernkarten, Probetest). Zuerst ist alles ein Entwurf. Du gibst jedes Thema einzeln frei oder verwirfst es.
+        baut passende Seiten (Zusammenfassung, Übungen, Lernkarten, Probetest). Vorher sagt dir die KI, was sie sieht und bauen würde, und fragt nach – gebaut wird erst mit „Jetzt bauen“. Zuerst ist alles ein Entwurf. Du gibst jedes Thema einzeln frei oder verwirfst es.
       </p>
       {!ki.apiKeyVorhanden && (
         <p className="meldung fehler">
@@ -54,7 +54,7 @@ export default async function HochladenSeite({ searchParams }: { searchParams: P
         starten={stoffBauStartenAktion}
         schaetzen={kostenSchaetzungAktion}
       />
-      <StoffBauKarten liste={liste} themaAktion={stoffBauThemaAktion} entscheiden={stoffBauEntscheiden} />
+      <StoffBauKarten liste={liste} themaAktion={stoffBauThemaAktion} entscheiden={stoffBauEntscheiden} chatAktion={stoffBauChatAktion} />
     </div>
   );
 }

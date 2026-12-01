@@ -65,7 +65,8 @@ function aufraeumen() {
 
 /** Dateien wählen, Kostenschätzung prüfen, „Mach daraus Stoff“, warten bis fertig → id des Stapels */
 async function hochladenUndBauen(p, uid, dateien, wer) {
-  await p.locator('label.haken input[type=checkbox]').check();
+  await p.locator('label.haken input[type=checkbox]:not(#h-gleich)').check();
+  await p.locator('#h-gleich').check(); // alter Ablauf: ohne Rückfragen gleich bauen (sonst startet der Chat, p75)
   await p.setInputFiles('#h-dateien', dateien);
   await p.waitForSelector(`text=${dateien.length} ${dateien.length === 1 ? 'Datei' : 'Dateien'} bereit`, { timeout: 20000 });
   const schaetzung = await p.locator('.bau-schaetzung').first().innerText().catch(() => '');

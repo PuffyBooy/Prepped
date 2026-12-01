@@ -2,7 +2,7 @@
 import Auswahl from "@/components/Auswahl";
 import { STUFEN, stufeName } from "@/lib/stufen";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { verkleinern } from "@/lib/browser/bild";
 import { hochladen } from "@/app/unterricht/stoff/MaterialHochladen";
 
@@ -12,10 +12,22 @@ import { hochladen } from "@/app/unterricht/stoff/MaterialHochladen";
  */
 
 export type Antwort = { ok: boolean; text: string };
-export type StartDaten = { fach: string; stufe?: number | null; kursId?: number | null; pruefungId: number | null; wofuer: string; hinweis: string; materialIds: number[] };
+export type StartDaten = {
+  fach: string;
+  stufe?: number | null;
+  kursId?: number | null;
+  pruefungId: number | null;
+  wofuer: string;
+  hinweis: string;
+  materialIds: number[];
+  /** true = ohne Rückfragen gleich bauen; false = zuerst mit der KI klären */
+  gleich: boolean;
+};
 export type StartAktion = (daten: StartDaten) => Promise<Antwort>;
 export type EntscheidenAktion = (id: number, uebernehmen: boolean) => Promise<Antwort>;
 export type ThemaAktion = (id: number, themaId: string, was: "freigeben" | "verwerfen" | "nochmal", opt?: { kursId?: number | null; hinweis?: string }) => Promise<Antwort>;
+export type ChatAktion = (id: number, was: "antworten" | "bauen" | "abbrechen", text?: string) => Promise<Antwort>;
+export type ChatNachrichtAnzeige = { von: "ki" | "ich"; text: string; fragen?: string[] };
 export type SchaetzungAktion = (dateien: { groesse: number; typ: string }[]) => Promise<{ vonMikro: number; bisMikro: number }>;
 
 import { dollarText } from "@/lib/dollar-text";
@@ -59,6 +71,7 @@ export function HochladenFormular({
   const [wofuer, setWofuer] = useState("");
   const [hinweis, setHinweis] = useState("");
   const [erlaubt, setErlaubt] = useState(false);
+  const [gleich, setGleich] = useState(false);
   const [dateien, setDateien] = useState<Datei[]>([]);
   const [laedt, setLaedt] = useState(false);
   const [ergebnis, setErgebnis] = useState<Antwort | null>(null);
@@ -118,6 +131,7 @@ export function HochladenFormular({
             wofuer,
             hinweis,
             materialIds: ids,
+            gleich,
           });
           setErgebnis(r);
           if (r.ok) {
@@ -215,6 +229,12 @@ export function HochladenFormular({
         </label>
         <textarea id="h-hinweis" className="eingabe" rows={2} maxLength={1000} value={hinweis} placeholder="z. B. „Stunde vom 10.11., Schwerpunkt Flächen unter Kurven“" onChange={(e) => setHinweis(e.target.value)} />
       </div>
+      <label className="haken klein">
+        <input id="h-gleich" type="checkbox" checked={gleich} onChange={(e) => setGleich(e.target.checked)} />
+        <span>
+          Ohne Rückfragen gleich bauen <span className="leise">(sonst sagt dir die KI zuerst, was sie sieht und bauen würde, und fragt nach)</span>
+        </span>
+      </label>
       {ids.length > 0 && schaetzung && (
         <p className="bau-schaetzung leise klein">
           Grobe Schätzung der KI-Kosten: ca.{" "}
@@ -366,6 +386,147 @@ export function BauEntscheiden({ id, fertig, aktion }: { id: number; fertig: boo
         </button>
       </div>
       {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}
+    </div>
+  );
+}
+
+/**
+ * Gespräch mit der KI vor dem Bauen (Stapel im Status denkt/klaert): links der Chat, rechts der Vorschlag (am Handy untereinander).
+ * Die eigene Nachricht steht sofort da, darunter „Die KI liest und denkt …“, bis die Antwort kommt (NeuLaden).
+ */
+export function BauChat({
+  id,
+  status,
+  chat,
+  darfAntworten,
+  hatVorschlag,
+  vorschlag,
+  aktion,
+}: {
+  id: number;
+  status: string;
+  chat: ChatNachrichtAnzeige[];
+  darfAntworten: boolean;
+  hatVorschlag: boolean;
+  /** der Vorschlag, schon fertig gezeichnet (Server-Komponente) */
+  vorschlag: ReactNode;
+  aktion: ChatAktion;
+}) {
+  const router = useRouter();
+  const [text, setText] = useState("");
+  // die eigene Nachricht, bis sie vom Server zurückkommt (ab = so viele eigene Nachrichten gab es beim Senden)
+  const [wartend, setWartend] = useState<{ text: string; ab: number } | null>(null);
+  const [e, setE] = useState<Antwort | null>(null);
+  const [laeuft, uebergang] = useTransition();
+  const ende = useRef<HTMLDivElement>(null);
+  const eigene = chat.filter((n) => n.von === "ich").length;
+  const zeigeWartend = wartend !== null && eigene <= wartend.ab;
+  const denkt = status === "denkt" || zeigeWartend;
+  const anzahl = chat.length + (zeigeWartend ? 1 : 0);
+
+  useEffect(() => {
+    ende.current?.scrollIntoView({ block: "nearest" });
+  }, [anzahl, denkt]);
+
+  const senden = () => {
+    const t = text.trim();
+    if (!t || denkt || !darfAntworten) return;
+    setWartend({ text: t.slice(0, 2000), ab: eigene });
+    setText("");
+    setE(null);
+    uebergang(async () => {
+      const r = await aktion(id, "antworten", t);
+      if (!r.ok) {
+        setWartend(null);
+        setText(t);
+        setE(r);
+      }
+      router.refresh();
+    });
+  };
+  const los = (was: "bauen" | "abbrechen") =>
+    uebergang(async () => {
+      const r = await aktion(id, was);
+      setE(r);
+      router.refresh();
+    });
+
+  return (
+    <div className="bau-chat-raster">
+      {zeigeWartend && <NeuLaden />}
+      <div className="bau-chat stapel">
+        <div className="bau-chat-verlauf" aria-live="polite">
+          {chat.map((n, i) => (
+            <div key={i} className={`bau-nachricht ${n.von}`}>
+              <span className="bau-nachricht-wer leise klein">{n.von === "ki" ? "KI" : "Du"}</span>
+              <p>{n.text}</p>
+              {n.fragen && n.fragen.length > 0 && (
+                <ul className="bau-fragen">
+                  {n.fragen.map((f, j) => (
+                    <li key={j}>{f}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+          {zeigeWartend && (
+            <div className="bau-nachricht ich">
+              <span className="bau-nachricht-wer leise klein">Du</span>
+              <p>{wartend?.text}</p>
+            </div>
+          )}
+          {denkt && <p className="bau-chat-denkt leise klein">Die KI liest und denkt …</p>}
+          <div ref={ende} />
+        </div>
+        {darfAntworten || denkt ? (
+          <form
+            className="stapel bau-chat-eingabe"
+            onSubmit={(x) => {
+              x.preventDefault();
+              senden();
+            }}
+          >
+            <label className="klein" htmlFor={`antwort-${id}`}>
+              Deine Antwort <span className="leise">(Strg+Enter sendet)</span>
+            </label>
+            <textarea
+              id={`antwort-${id}`}
+              name="antwort"
+              className="eingabe"
+              rows={3}
+              maxLength={2000}
+              value={text}
+              placeholder="z. B. „Mehr leichte Übungen, den Probetest wie die Schularbeit, Kapitel 3 weglassen.“"
+              onChange={(x) => setText(x.target.value)}
+              onKeyDown={(x) => {
+                if (x.key === "Enter" && (x.ctrlKey || x.metaKey)) {
+                  x.preventDefault();
+                  senden();
+                }
+              }}
+            />
+            <div className="reihe">
+              <button type="submit" className="knopf klein" disabled={laeuft || denkt || !darfAntworten || !text.trim()}>
+                Senden
+              </button>
+            </div>
+          </form>
+        ) : (
+          <p className="leise klein">Genug besprochen – jetzt bauen oder abbrechen.</p>
+        )}
+      </div>
+      <div className="bau-vorschlag-spalte stapel">
+        {vorschlag}
+        <div className="reihe">
+          <button type="button" className="knopf" disabled={laeuft || denkt || !hatVorschlag} onClick={() => los("bauen")}>
+            Jetzt bauen
+          </button>
+          <button type="button" className="knopf geist" disabled={laeuft} onClick={() => los("abbrechen")}>
+            Abbrechen
+          </button>
+        </div>
+        {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}
+      </div>
     </div>
   );
 }

@@ -1,7 +1,10 @@
 "use client";
 import Auswahl from "@/components/Auswahl";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
+import type { Vorlage } from "@/lib/ki-bau";
 import { kiSeiteNeuAktion, seiteNeuAktion, type Ergebnis } from "./aktionen";
+import KiKlaeren from "./KiKlaeren";
+import { seiteKlaerenAktion } from "./klaeren-aktionen";
 
 type Props = {
   themaId: string;
@@ -28,6 +31,32 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
   const dazu = DAZU.filter((d) => (!d.stimme || stimme) && d.id !== vorlage);
   const [leer, leerAktion, leerLaeuft] = useActionState<Ergebnis | null, FormData>(seiteNeuAktion, null);
   const [kiErg, kiAktion, kiLaeuft] = useActionState<Ergebnis | null, FormData>(kiSeiteNeuAktion, null);
+  // „Mit der KI besprechen“: kleiner Chat im Formular, danach „Jetzt bauen“ mit dem präzisierten Auftrag
+  const [auftrag, setAuftrag] = useState("");
+  const [klaeren, setKlaeren] = useState<{ vorlage: string; auftrag: string; materialIds: number[] } | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  // wie vorher (unkontrolliertes Feld, das React nach dem Absenden leert): nach dem Start ist der Auftrag wieder leer
+  const [gesehen, setGesehen] = useState(kiErg);
+  if (kiErg !== gesehen) {
+    setGesehen(kiErg);
+    if (kiErg?.ok) setAuftrag("");
+  }
+  const besprechen = () => {
+    const f = formRef.current;
+    if (!f) return;
+    const fd = new FormData(f);
+    setKlaeren({ vorlage, auftrag: auftrag.trim(), materialIds: fd.getAll("material").map(Number).filter((n) => n > 0) });
+  };
+  const jetztBauen = (praezise: string) => {
+    const f = formRef.current;
+    if (!f) return;
+    setAuftrag(praezise);
+    setKlaeren(null);
+    const fd = new FormData(f);
+    fd.set("auftrag", praezise);
+    fd.delete("klaeren");
+    startTransition(() => kiAktion(fd));
+  };
   // Videos (auch YouTube-Links) über ihr Transkript; sonstige Links nicht
   const lesbar = material.filter((m) => (m.art !== "link" && m.art !== "video") || m.video);
 
@@ -69,7 +98,7 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
       ) : !ki.aktiv ? (
         <p className="meldung fehler klein">{ki.grund}</p>
       ) : (
-        <form action={kiAktion} className="stapel" style={{ gap: 10 }}>
+        <form ref={formRef} action={kiAktion} className="stapel" style={{ gap: 10 }}>
           <input type="hidden" name="themaId" value={themaId} />
           <div className="formular-raster">
             <div className="feld">
@@ -115,6 +144,8 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
               name="auftrag"
               rows={3}
               maxLength={4000}
+              value={auftrag}
+              onChange={(e) => setAuftrag(e.target.value)}
               placeholder="z. B. Nur Kapitel 2 und 3. Viele Beispiele mit Rechenweg. Niveau: 6. Klasse."
             />
           </div>
@@ -134,13 +165,26 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
               <span className="hilfe">Läuft nach der Seite automatisch weiter und zählt zum KI-Budget. Alles bleibt Entwurf, bis du es freigibst.</span>
             </fieldset>
           )}
+          {klaeren && (
+            <KiKlaeren
+              fragen={(verlauf) => seiteKlaerenAktion(themaId, klaeren.vorlage as Vorlage, klaeren.auftrag, klaeren.materialIds, verlauf)}
+              onBauen={jetztBauen}
+              onAbbrechen={() => setKlaeren(null)}
+            />
+          )}
           {kiErg && <p className={`meldung ${kiErg.ok ? "ok" : "fehler"} klein`}>{kiErg.text}</p>}
-          <div className="reihe">
-            <button className="knopf" type="submit" disabled={kiLaeuft}>
-              ✨ Seite bauen lassen
-            </button>
-            <span className="leise klein">{ki.stand}</span>
-          </div>
+          {!klaeren && (
+            <div className="reihe">
+              <button className="knopf" type="button" disabled={kiLaeuft} onClick={besprechen}>
+                💬 Mit der KI besprechen
+              </button>
+              <button className="knopf geist" type="submit" disabled={kiLaeuft}>
+                ✨ Seite bauen lassen <span className="leise klein">(Gleich bauen, ohne Rückfragen)</span>
+              </button>
+              <span className="leise klein">{ki.stand}</span>
+            </div>
+          )}
+          {!klaeren && <p className="leise klein">Besprechen: Die KI sagt kurz, was sie bauen würde, und fragt nach – gebaut wird erst mit „Jetzt bauen“.</p>}
           <p className="leise klein">Die neue Seite ist zuerst ein Entwurf: Schüler sehen sie erst, wenn du sie im Editor freigibst.</p>
         </form>
       )}

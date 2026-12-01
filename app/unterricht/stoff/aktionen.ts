@@ -44,7 +44,7 @@ import {
 } from "@/lib/stoff";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeTextOderNull, pruefeWahr, pruefeZahl, pruefeZahlen } from "@/lib/eingaben";
-import { stapelGrenzen, stoffBauStarten, stoffBauThemaFreigeben, stoffBauThemaNochmal, stoffBauThemaVerwerfen, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
+import { stapelGrenzen, stoffBauAbbrechen, stoffBauAntworten, stoffBauBauen, stoffBauStarten, stoffBauThemaFreigeben, stoffBauThemaNochmal, stoffBauThemaVerwerfen, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 
 export type Ergebnis = { ok: boolean; text: string; id?: number };
@@ -411,6 +411,8 @@ const lehrerStoffBauSchema = z.object({
   hinweis: z.string().trim().max(1000, "Hinweis: höchstens 1000 Zeichen."),
   materialIds: z.array(z.number().int().positive()).min(1, "Bitte zuerst Dateien hochladen.").max(500),
   kursId: z.number().int().positive().nullable().optional(),
+  /** true = ohne Rückfragen gleich bauen; false = zuerst mit der KI klären */
+  gleich: z.boolean().default(false),
 });
 
 function stoffBauNeuLaden() {
@@ -452,10 +454,36 @@ export async function lehrerStoffBauStartenAktion(daten: unknown): Promise<Ergeb
     if (fach && p.fach !== fach) return { ok: false, text: "Diese Prüfung passt nicht zum Fach." };
     if (!wofuer) wofuer = p.titel;
   }
-  const id = await stoffBauStarten(ich, { fach, stufe: null, wofuer, pruefungId: g.data.pruefungId, hinweis: g.data.hinweis, materialIds: g.data.materialIds, kursId });
+  const id = await stoffBauStarten(ich, { fach, stufe: null, wofuer, pruefungId: g.data.pruefungId, hinweis: g.data.hinweis, materialIds: g.data.materialIds, kursId, gleich: g.data.gleich });
   await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (Lehrkraft, ${fach ?? "Fach erkennt die KI"}, ${g.data.materialIds.length} Dateien)`, wer(ich));
   stoffBauNeuLaden();
-  return { ok: true, text: "Läuft. Die KI liest jetzt das Material – das dauert ein paar Minuten.", id };
+  return {
+    ok: true,
+    text: g.data.gleich
+      ? "Läuft. Die KI liest jetzt das Material – das dauert ein paar Minuten."
+      : "Die KI liest jetzt das Material und meldet sich unten mit ihrem Vorschlag und Rückfragen.",
+    id,
+  };
+}
+
+/** Gespräch mit der KI vor dem Bauen: antworten, „Jetzt bauen“ oder abbrechen (Budget bei jeder Antwort und beim Bauen) */
+export async function lehrerStoffBauChatAktion(id: number, was: "antworten" | "bauen" | "abbrechen", text?: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  was = pruefeAuswahl(was, ["antworten", "bauen", "abbrechen"] as const, "was");
+  const antwort = pruefeTextOderNull(text ?? null, "text", 2000) ?? "";
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const ich = await lehrkraftPflicht();
+  if (was !== "abbrechen") {
+    const warten = bremse(was === "antworten" ? "stoffBauChat" : "stoffBau", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
+    const budget = await budgetStand(ich);
+    if (!budget.aktiv) return { ok: false, text: budget.grund };
+  }
+  const r = was === "antworten" ? await stoffBauAntworten(ich, id, antwort) : was === "bauen" ? await stoffBauBauen(ich, id) : await stoffBauAbbrechen(ich, id);
+  stoffBauNeuLaden();
+  return r;
 }
 
 export async function lehrerStoffBauEntscheiden(id: number, uebernehmen: boolean): Promise<Ergebnis> {
