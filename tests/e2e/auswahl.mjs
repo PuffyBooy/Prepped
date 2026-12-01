@@ -100,6 +100,14 @@ const OHNE_TESTS = [
   /^tests\/e2e\/(basis-sichern\.sh|dauer\.json)$/,
 ];
 
+/**
+ * Feste Zuordnung zusätzlich zum Import-Graph: Dateien → Tests, die sie sicher prüfen (auch wenn der Graph sie nicht findet,
+ * z. B. weil eine neue Datei noch nicht in git ist, oder weil eine geteilte Datei sonst „alle“ auslöst).
+ */
+const FESTE_TESTS = [
+  [/^(lib\/stoff-bau\.ts|app\/admin\/hochladen\/|app\/unterricht\/stoff\/hochladen\/|components\/StoffHochladen)/, [17, 19, 74], "Stoff hochladen → KI macht Themen"],
+];
+
 const CODE = /\.(tsx?|jsx?|mjs|cjs|mts|css)$/;
 const ENDUNGEN = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".json", ".css"];
 
@@ -240,6 +248,9 @@ function auswaehlen(geaendert) {
 
     if (OHNE_TESTS.some((m) => m.test(datei))) { zeilen.push({ datei, ergebnis: "keine (nicht von der App benutzt)" }); continue; }
 
+    const fest = FESTE_TESTS.filter(([m]) => m.test(datei)).flatMap(([, nummern, grund]) => nummern.filter((n) => tests.includes(n)).map((n) => [n, grund]));
+    for (const [n, grund] of fest) waehle(n, grund);
+
     // sonstige Dateien in tests/e2e (Testdateien, Hilfsskripte): Tests, die sie beim Namen nennen
     if (datei.startsWith("tests/e2e/") && !CODE.test(datei)) {
       const name = path.posix.basename(datei);
@@ -309,6 +320,7 @@ function auswaehlen(geaendert) {
 
     const seitenKurz = [...new Set(seiten)].sort();
     if (unzuordenbar) { zeilen.push({ datei, ergebnis: "alle – betrifft die Startseite /" }); alle ??= `${datei} (Startseite)`; continue; }
+    if (!seitenKurz.length && !treffer.size && fest.length) { zeilen.push({ datei, ergebnis: fest.map(([n]) => "p" + n).join(" ") + " (feste Zuordnung)" }); continue; }
     if (!seitenKurz.length && !treffer.size) { zeilen.push({ datei, ergebnis: "alle – keiner Seite zuzuordnen" }); alle ??= `${datei} (keiner Seite zuzuordnen)`; continue; }
     if (treffer.size > ANTEIL_ALLE * tests.length) {
       zeilen.push({ datei, ergebnis: `alle – träfe ${treffer.size} von ${tests.length} Tests` }); alle ??= `${datei} (träfe über 40 % der Tests)`; continue;

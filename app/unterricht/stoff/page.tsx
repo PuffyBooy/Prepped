@@ -45,6 +45,15 @@ export default async function StoffUebersicht() {
 
       <section className="panel reihe" style={{ justifyContent: "space-between" }}>
         <span>
+          <b>Viel Material auf einmal?</b> <span className="leise">Mitschriften, PDFs, Fotos: die KI erkennt Fach und Themen und baut Seiten als Entwurf.</span>
+        </span>
+        <Link href="/unterricht/stoff/hochladen" className="knopf">
+          Stoff hochladen – die KI macht Themen daraus
+        </Link>
+      </section>
+
+      <section className="panel reihe" style={{ justifyContent: "space-between" }}>
+        <span>
           <b>KI-Seitenbau:</b>{" "}
           {budget.aktiv ? (
             budget.budget === null ? (

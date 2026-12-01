@@ -1,0 +1,111 @@
+import Link from "next/link";
+import type { StoffBauEintrag } from "@/lib/stoff-bau";
+import { stufeName } from "@/lib/stufen";
+import { datumKurz, datumMitZeit } from "@/lib/zeit";
+import { BauEntscheiden, dollarText, NeuLaden, ThemaKnoepfe, type EntscheidenAktion, type KursWahl, type ThemaAktion } from "./StoffHochladen";
+
+const STAPEL_STATUS: Record<string, string> = {
+  plant: "Die KI liest das Material …",
+  baut: "Seiten werden gebaut …",
+  fertig: "Fertig, bitte ansehen",
+  erledigt: "Erledigt",
+  uebernommen: "Übernommen",
+  verworfen: "Verworfen",
+  fehler: "Fehler",
+};
+
+function seitenStand(s: { status?: string; seiteId: number | null; hinweis?: string }) {
+  if (s.status === "fehler") return `Fehler${s.hinweis ? `: ${s.hinweis}` : ""}`;
+  if (s.status === "laeuft") return "wird gebaut …";
+  if (s.status === "wartet") return "wartet";
+  if (s.status === "verworfen") return "verworfen";
+  if (s.status === "uebernommen" || s.seiteId) return "✓ fertig";
+  return s.status;
+}
+
+/**
+ * Die Stapel („Zuletzt“) mit jedem Thema einzeln: Fach, neu/kommt dazu, Datum, Prüfung, Dateien, Seiten mit Stand
+ * und den Knöpfen Freigeben/Verwerfen/Nochmal. Gleich für Admin und Lehrkraft; die Aktionen kommen als Props.
+ */
+export default function StoffBauKarten({
+  liste,
+  themaAktion,
+  entscheiden,
+  kurse,
+}: {
+  liste: StoffBauEintrag[];
+  themaAktion: ThemaAktion;
+  entscheiden: EntscheidenAktion;
+  /** nur Lehrkraft: Kurse für die Auswahl beim Freigeben */
+  kurse?: KursWahl[];
+}) {
+  if (liste.length === 0) return null;
+  const laeuft = liste.some((b) => b.status === "plant" || b.status === "baut");
+  return (
+    <section className="stapel" style={{ gap: 12 }}>
+      {laeuft && <NeuLaden />}
+      <h2>Zuletzt</h2>
+      {liste.map((b) => {
+        const themen = b.plan?.themen ?? [];
+        const offen = themen.filter((t) => (t.status ?? "entwurf") === "entwurf");
+        const faecherImStapel = [...new Set(themen.map((t) => t.fachName || t.fach).filter(Boolean))];
+        const kopf = b.fach ? (themen.find((t) => t.fach === b.fach)?.fachName ?? b.fach) : faecherImStapel.length ? faecherImStapel.join(", ") : "Fach erkennt die KI";
+        return (
+          <article key={b.id} className={`panel stapel bau-karte${b.status === "fertig" ? " fertig" : ""}`} style={{ gap: 10 }}>
+            <div className="reihe bau-kopf">
+              <b>
+                {kopf}
+                {b.stufe ? ` · ${stufeName(b.stufe)}` : ""}
+                {b.wofuer ? ` · für ${b.wofuer}` : ""}
+              </b>
+              <span className={`abzeichen${b.status === "fertig" ? " lime" : b.status === "fehler" ? " warn" : " grau"}`}>{STAPEL_STATUS[b.status] ?? b.status}</span>
+            </div>
+            <p className="leise klein">
+              {datumMitZeit(b.erstelltAm)} · {b.dateien} {b.dateien === 1 ? "Datei" : "Dateien"}
+              {themen.length > 0 && ` · ${themen.length} ${themen.length === 1 ? "Thema" : "Themen"}`}
+            </p>
+            {b.fehler && <p className="meldung fehler klein">{b.fehler}</p>}
+            {b.plan?.hinweis && <p className="klein">💬 {b.plan.hinweis}</p>}
+            {themen.map((t) => {
+              const status = t.status ?? "entwurf";
+              const bereit = b.status !== "plant" && t.seiten.every((s) => s.status !== "wartet" && s.status !== "laeuft");
+              const passende = kurse?.filter((k) => k.fach === t.fach) ?? [];
+              const vorauswahl = t.kursId ?? (passende.length === 1 ? passende[0].id : null);
+              return (
+                <div key={t.themaId} className="bau-thema" data-thema={t.themaId} data-status={status}>
+                  <p className="bau-thema-kopf">
+                    <b>{t.titel}</b> <span className="abzeichen grau">{t.neu ? "neues Thema" : "kommt dazu"}</span>
+                    {t.fachNeu && <span className="abzeichen lime">neues Fach</span>}
+                    {status === "freigegeben" && <span className="abzeichen gruen">freigegeben</span>}
+                    {status === "verworfen" && <span className="abzeichen warn">verworfen</span>}
+                  </p>
+                  <p className="leise klein">
+                    {t.fachName || t.fach}
+                    {t.datum ? ` · ${datumKurz(t.datum)}` : ""}
+                    {t.pruefungText ? ` · für ${t.pruefungText}` : ""}
+                  </p>
+                  {t.dateiNamen?.length > 0 && <p className="leise klein bau-dateien">Dateien: {t.dateiNamen.join(", ")}</p>}
+                  <ul className="einfach-liste klein">
+                    {t.seiten.map((s, i) => (
+                      <li key={i}>
+                        {s.seiteId && status !== "verworfen" ? <Link href={`/unterricht/stoff/seite/${s.seiteId}`}>{s.titel}</Link> : <span>{s.titel}</span>}{" "}
+                        <span className="leise">· {seitenStand(s)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {status === "entwurf" && b.status !== "plant" && (
+                    <ThemaKnoepfe bauId={b.id} themaId={t.themaId} aktion={themaAktion} bereit={bereit} kurse={kurse} kursVorauswahl={vorauswahl} />
+                  )}
+                </div>
+              );
+            })}
+            {(offen.length > 0 || b.status === "fehler") && b.status !== "plant" && (
+              <BauEntscheiden id={b.id} fertig={b.status === "fertig" && offen.length > 0} aktion={entscheiden} />
+            )}
+            <p className="bau-kosten leise klein">KI-Kosten für diesen Stapel: {dollarText(b.kostenMikro ?? 0)}</p>
+          </article>
+        );
+      })}
+    </section>
+  );
+}

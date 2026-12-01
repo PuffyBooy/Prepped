@@ -26,7 +26,7 @@ export type JobArt = "ki_seite" | "stoff_bau" | "mitschrift_text" | "gleich_dazu
 
 export const JOB_ARTEN: Record<JobArt, { name: string; gleichzeitig: number; prioritaet: number; maxVersuche: number }> = {
   ki_seite: { name: "KI-Seitenbau", gleichzeitig: 2, prioritaet: 1, maxVersuche: 3 },
-  stoff_bau: { name: "Stoff hochladen (Admin)", gleichzeitig: 1, prioritaet: 2, maxVersuche: 3 },
+  stoff_bau: { name: "Stoff hochladen (KI macht Themen)", gleichzeitig: 1, prioritaet: 2, maxVersuche: 3 },
   mitschrift_text: { name: "Mitschrift abschreiben", gleichzeitig: 2, prioritaet: 2, maxVersuche: 3 },
   gleich_dazu: { name: "Lernkarten, Übungen, Hörfassung", gleichzeitig: 1, prioritaet: 3, maxVersuche: 3 },
   transkript: { name: "Video-Transkript", gleichzeitig: 1, prioritaet: 4, maxVersuche: 3 },
