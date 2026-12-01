@@ -235,6 +235,20 @@ Die vorige Version bleibt als Image `sacrelernen-app:vorher` (allgemein `<instal
   Chats, Abgaben, Mitschriften; KI und Mail aus). Erreichbar unter `test.DEINE-DOMAIN` (DNS-Eintrag nötig); mit
   nginx einmalig `sudo bash scripts/nginx-einrichten.sh --test`, mit dem mitgelieferten Caddy von selbst. Braucht
   ca. 400 MB zusätzlichen Arbeitsspeicher, solange es läuft; „Löschen“ räumt alles davon weg.
+- *Test-Zweig ansehen* – das Testsystem mit einem eigenen Zweig von GitHub (`TEST_ZWEIG` in der `.env`, sonst `test`,
+  bzw. `test-sc`, wenn am Server `sacre-coeur` ausgecheckt ist). Danach **folgt** es dem Zweig: Bei jedem Lauf des
+  Auto-Updates schaut `scripts/testsystem.sh nachziehen` im Hintergrund nach, ob es dort einen neuen Commit gibt, baut
+  ihn (ca. 10–15 Minuten auf dem kleinen Server), lässt die Migrationen laufen und startet die App des Testsystems neu –
+  die Daten bleiben. Gebaut wird nie gleichzeitig mit einem echten Update (gemeinsame Sperre; ist sie belegt, beim
+  nächsten Lauf). Ein Commit, der sich nicht bauen oder starten lässt, wird nicht ständig neu versucht – erst der
+  nächste auf dem Zweig. Von Hand: `bash scripts/testsystem.sh start-zweig [ZWEIG]` bzw. `… nachziehen`.
+
+**Erst grüne Tests, dann einspielen:** Das Auto-Update spielt einen neuen Stand erst ein, wenn auf GitHub der Check
+„Tests fertig“ für genau diesen Commit grün ist (öffentliche GitHub-API, kein Schlüssel nötig). Solange die Tests
+laufen, wartet es; sind sie rot, bleibt die bisherige Version (Hinweis unter Admin → Updates, im Protokoll nur einmal).
+Gibt es 3 Stunden nach dem Commit gar keinen Testlauf, oder ist GitHub seit 3 Stunden nicht erreichbar, wird trotzdem
+eingespielt (steht im Protokoll). „Jetzt aktualisieren“ und „Zurück“ warten nicht. Abschalten:
+`AUTO_UPDATE_TESTS_ABWARTEN=nein` in der `.env`.
 
 - Was passiert ist: `journalctl -u prepped-update@sacrelernen -n 50` (live: `-f` statt `-n 50`). Der Name hinter
   dem `@` ist der der Installation (`COMPOSE_PROJECT_NAME`, sonst der Ordnername klein geschrieben); ein älterer

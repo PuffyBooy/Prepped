@@ -16,6 +16,8 @@ const LAEUFT = datei(".update-laeuft");
 const TEST = datei(".testsystem-auftrag");
 
 export type UpdateModus = "auto" | "knopf";
+/** Aufträge ans Testsystem (scripts/testsystem.sh): start-zweig = Test-Zweig von GitHub, der danach von selbst nachzieht */
+export type TestsystemAuftrag = "start" | "start-neu" | "start-zweig" | "stopp";
 
 export async function updateModusLesen(): Promise<UpdateModus> {
   try {
@@ -43,7 +45,7 @@ const seit = (d: string) =>
 
 export const updateAnfordern = () => auftrag(JETZT);
 export const zurueckZurVorigenAnfordern = () => auftrag(ZURUECK);
-export const testsystemAnfordern = (was: "start" | "start-neu" | "stopp") => auftrag(TEST, was);
+export const testsystemAnfordern = (was: TestsystemAuftrag) => auftrag(TEST, was);
 
 export async function updateAuftraege() {
   const [jetzt, zurueck, laeuft, test] = await Promise.all([seit(JETZT), seit(ZURUECK), seit(LAEUFT), seit(TEST)]);

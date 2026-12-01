@@ -68,10 +68,24 @@ export function ZurueckKnopf({ vorher, wieder = false, angefordert }: { vorher: 
   );
 }
 
-export function TestsystemKnoepfe({ laeuft: aktiv, neuMoeglich, angefordert }: { laeuft: boolean; neuMoeglich: boolean; angefordert: string | null }) {
+export function TestsystemKnoepfe({
+  laeuft: aktiv,
+  neuMoeglich,
+  angefordert,
+  testZweig,
+  folgtZweig,
+}: {
+  laeuft: boolean;
+  neuMoeglich: boolean;
+  angefordert: string | null;
+  /** Zweig für „Test-Zweig ansehen“ (leer: Server meldet ihn noch nicht) */
+  testZweig: string;
+  /** das Testsystem folgt diesem Zweig schon */
+  folgtZweig: boolean;
+}) {
   const [e, setE] = useState<Ergebnis | null>(null);
   const [laeuft, starten] = useTransition();
-  const los = (was: "start" | "start-neu" | "stopp") => starten(async () => setE(await testsystemAktion(was)));
+  const los = (was: "start" | "start-neu" | "start-zweig" | "stopp") => starten(async () => setE(await testsystemAktion(was)));
   if (angefordert) return <p className="meldung klein">Angefordert ({angefordert === "stopp" ? "löschen" : "starten"}) – der Server beginnt in den nächsten 2 Minuten.</p>;
   return (
     <div className="stapel" style={{ gap: 8 }}>
@@ -82,6 +96,11 @@ export function TestsystemKnoepfe({ laeuft: aktiv, neuMoeglich, angefordert }: {
         {neuMoeglich && (
           <button type="button" className="knopf geist" disabled={laeuft} onClick={() => los("start-neu")}>
             Mit der neuen Version starten
+          </button>
+        )}
+        {testZweig && (
+          <button type="button" className="knopf geist" disabled={laeuft} onClick={() => los("start-zweig")}>
+            {folgtZweig ? `Neu befüllen (Zweig ${testZweig})` : `Test-Zweig ansehen (${testZweig})`}
           </button>
         )}
         {aktiv && (

@@ -88,12 +88,14 @@ done <backups/.update-neu
 UPDATE_NEU+="]"
 VORHER_BILD=false; docker image inspect "$BILD:vorher" >/dev/null 2>&1 && VORHER_BILD=true
 
-# Testsystem (Admin → Updates): starten/löschen im Hintergrund (Bauen und Kopieren dauert)
-if im_app 'test -f /app/uploads/.testsystem-auftrag'; then
+# Testsystem (Admin → Updates): starten/löschen im Hintergrund (Bauen und Kopieren dauert).
+# Arbeitet gerade schon etwas am Testsystem (z. B. nachziehen baut den Test-Zweig), bleibt der Auftrag liegen
+# und kommt beim nächsten Lauf dran – statt verloren zu gehen.
+if im_app 'test -f /app/uploads/.testsystem-auftrag' && flock -n backups/.testsystem.lock true; then
   T_AUFTRAG="$(im_app 'cat /app/uploads/.testsystem-auftrag' | tr -dc 'a-z-')"
   im_app 'rm -f /app/uploads/.testsystem-auftrag'
   case "$T_AUFTRAG" in
-    start | start-neu | stopp) ( exec 9>&-; setsid nohup flock -n backups/.testsystem.lock bash scripts/testsystem.sh "$T_AUFTRAG" >>backups/testsystem.log 2>&1 </dev/null & ) ;;
+    start | start-neu | start-zweig | stopp) ( exec 9>&-; setsid nohup flock -n backups/.testsystem.lock bash scripts/testsystem.sh "$T_AUFTRAG" >>backups/testsystem.log 2>&1 </dev/null & ) ;;
   esac
 fi
 
@@ -166,12 +168,16 @@ read -r PLATTE_GESAMT PLATTE_FREI < <(df -B1 --output=size,avail "$PROJEKT" | ta
 read -r RAM_GESAMT RAM_FREI < <(free -b | awk '/^Mem:/ {print $2, $7}')
 SWAP_GESAMT="$(free -b | awk '/^Swap:/ {print $2}')"
 UPDATE_FEHLER=""; [[ -f .auto-update-fehlgeschlagen ]] && UPDATE_FEHLER="$(head -c 12 .auto-update-fehlgeschlagen)"
+# Warum ein neuer Stand noch nicht eingespielt ist (auto-update.sh: wartet auf die Tests auf GitHub oder sie sind rot)
+uw() { grep -E "^$1=" backups/.update-wartet 2>/dev/null | head -1 | cut -d= -f2- | cut -c1-300; }
 
 STATUS="{\"zeit\":\"$(date -Is)\",\
 \"commit\":\"$(git rev-parse --short HEAD 2>/dev/null)\",\
 \"commitZeit\":\"$(git log -1 --format=%cI 2>/dev/null)\",\
 \"commitText\":\"$(json "$(git log -1 --format=%s 2>/dev/null)")\",\
 \"updateFehler\":\"$(json "$UPDATE_FEHLER")\",\
+\"updateWartet\":\"$(json "$(uw TEXT)")\",\
+\"updateWartetArt\":\"$(json "$(uw ART)")\",\
 \"backupAnzahl\":${ANZAHL:-0},\
 \"backupLetztes\":\"$LETZTES_ZEIT\",\
 \"backupDbGroesse\":${DB_GROESSE:-0},\

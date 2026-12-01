@@ -10,8 +10,9 @@ Eingang (Caddy auf Port 80/443), der die Anfragen nach Adresse verteilt (Etappe 
         ┌──────────────┴──────────────┐
         │ Eingang (~/eingang, Caddy)   │  Zertifikate „on demand“, nur für erlaubte Adressen
         └──────┬───────────────┬──────┘
- test.prepped.at,│               │ sacrecoeur.prepped.at, test-sc.prepped.at,
- später Schulen  │               │ prepped.at (bis zum Umschalten in Etappe 0c)
+ später Schulen  │               │ sacrecoeur.prepped.at, test-sc.prepped.at,
+ (test.prepped.at│               │ prepped.at (bis zum Umschalten in Etappe 0c)
+  → 3030)        │               │
         127.0.0.1:3020    127.0.0.1:3010 (Testsystem 3011)
      ┌───────────────┐   ┌──────────────────┐
      │ ~/Prepped      │   │ ~/SacreLernen     │
@@ -42,7 +43,8 @@ Alles, was es auf dem Server nur einmal geben darf, hängt am Namen der Installa
 | Image | `sacrelernen-app` (wie bisher) | `prepped-app` |
 | Port (nur 127.0.0.1) | 3010 | 3020 |
 | Auto-Update | `prepped-update@sacrelernen` (Zweig `sacre-coeur`) | `prepped-update@prepped` (Zweig `main`) |
-| Testsystem | Projekt `sacrelernen-test`, Port 3011, `test-sc.prepped.at` | Projekt `prepped-test`, Port 3030 |
+| Testsystem | Projekt `sacrelernen-test`, Port 3011, `test-sc.prepped.at` | Projekt `prepped-test`, Port 3030, `test.prepped.at` (ab 0c) |
+| Test-Zweig („Test-Zweig ansehen“) | `test-sc` | `test` |
 | Backups (in `backups/`) | `sacrelernen-….dump`, `mitschriften-….tar.gz` (wie bisher) | `prepped-….dump`, `prepped-mitschriften-….tar.gz` |
 | Verschlüsselte Sicherung | `<zielordner>/verschluesselt` (wie bisher) | `<zielordner>/verschluesselt-prepped` |
 | Adresse | `prepped.at` → ab 0c `sacrecoeur.prepped.at` | `test.prepped.at` → ab 0c `prepped.at` |
@@ -122,9 +124,22 @@ HAUPT_ZIEL=sc        # prepped.at → Sacré Coeur; „prepped“ = neues Preppe
 SC_PORT=3010
 SC_TEST_PORT=3011
 PREPPED_PORT=3020
+PREPPED_TEST_PORT=3030   # optional (Standard): test.prepped.at → Testsystem des neuen Prepped, sobald HAUPT_ZIEL=prepped
 ```
 
 Nach einer Änderung: `cd ~/eingang && docker compose up -d`.
+
+`test.prepped.at` geht bei `HAUPT_ZIEL=prepped` auf das Testsystem des neuen Prepped (Port 3030, Admin → Updates →
+Testsystem), vorher (`HAUPT_ZIEL=sc`) noch auf das neue Prepped selbst. Ist das Testsystem aus, kommt dort eine kurze
+Meldung. Das Testsystem kann einem Zweig folgen (Admin → Updates → „Test-Zweig ansehen“: `test` beim neuen Prepped,
+`test-sc` bei Sacré Coeur) – siehe [betrieb.md](betrieb.md#automatisch-aktualisieren-bei-jedem-push-auf-github).
+
+**Eingang nach einer Änderung an `eingang/` auf main aktualisieren** (das Skript kopiert `Caddyfile` und
+`docker-compose.yml` nach `~/eingang`, prüft sie und startet den Eingang neu – etwa 2 Sekunden Pause):
+
+```bash
+sudo bash ~/Prepped/scripts/zweite-installation.sh
+```
 
 ## Prüfen
 
@@ -312,5 +327,5 @@ up -d`, `cd ~/eingang && docker compose up -d`. Vorbereiten rückgängig: die Ko
 zurück nach `.env` (in beiden Ordnern) und jeweils `docker compose up -d`. Daten zurück (selten nötig):
 `bash scripts/restore.sh` mit der Sicherung vom Umschalten in `backups/`.
 
-Danach noch offen: `test.prepped.at` auf das Testsystem des neuen Prepped (Eingang), Schul-Subdomains in Etappe 2
+Danach noch offen: Schul-Subdomains in Etappe 2
 (der ask-Endpunkt hat dafür schon die Stelle `schulSubdomainErlaubt`).

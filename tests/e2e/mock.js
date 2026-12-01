@@ -340,7 +340,7 @@ http.createServer((req, res) => {
     }
     const sys50 = String(JSON.stringify(j.system || ''));
     if (JSON.stringify(j.messages || '').includes('P50VIDEO')) {
-      fs.writeFileSync(__dirname + '/mock-p50-tutor.json', JSON.stringify({ system: sys50.slice(0, 200000) }));
+      fs.writeFileSync(__dirname + '/mock-p50-tutor.json', JSON.stringify({ system: sys50 }));
       const v = /<video titel=\\"([^\\"]+)\\" link=\\"(\/video\/\d+)\\">/.exec(sys50);
       const t50 = v ? `Das erklärt dein Lehrer im Video: [Im Video „${v[1]}“ ab 0:47](${v[2]}?t=47).` : 'P50 kein Video im Material.';
       for (const teil of [t50.slice(0, 20), t50.slice(20)]) ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: teil } });

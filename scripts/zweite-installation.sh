@@ -544,7 +544,7 @@ ENV
   dc "$EINGANG" pull -q >/dev/null 2>&1 || true
   PRUEFUNG="$(mktemp)"
   if ! dc "$EINGANG" run --rm --no-deps -T --entrypoint sh caddy -c \
-    'case "$HAUPT_ZIEL" in prepped) HAUPT_PORT=$PREPPED_PORT ;; *) HAUPT_PORT=$SC_PORT ;; esac; export HAUPT_PORT; caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile' >"$PRUEFUNG" 2>&1; then
+    'case "$HAUPT_ZIEL" in prepped) HAUPT_PORT=$PREPPED_PORT NEU_TEST_PORT=$PREPPED_TEST_PORT ;; *) HAUPT_PORT=$SC_PORT NEU_TEST_PORT=$PREPPED_PORT ;; esac; export HAUPT_PORT NEU_TEST_PORT; caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile' >"$PRUEFUNG" 2>&1; then
     tail -5 "$PRUEFUNG"
     abbruch "Die Konfiguration des Eingangs ist fehlerhaft – nichts umgestellt."
   fi
@@ -561,7 +561,8 @@ ENV
   LAEUFT_EINGANG="$(dc "$EINGANG" ps -q --status running caddy 2>/dev/null || true)"
   SC_CADDY="$(dc "$SC" ps -q caddy 2>/dev/null || true)"
   if [[ -n $LAEUFT_EINGANG ]]; then
-    dc "$EINGANG" up -d >/dev/null
+    # neue Dateien: neu erstellen – ein geänderter Caddyfile allein startet den Container sonst nicht neu
+    if [[ $NEUE_DATEIEN == 1 ]]; then dc "$EINGANG" up -d --force-recreate >/dev/null; else dc "$EINGANG" up -d >/dev/null; fi
     [[ $NEUE_DATEIEN == 1 ]] && ok "Eingang mit neuer Konfiguration neu gestartet" || ok "Eingang läuft schon"
   else
     echo
