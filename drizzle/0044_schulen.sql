@@ -3,7 +3,7 @@
 -- Nur ergänzend: die alte Version läuft damit weiter.
 --
 -- Zurück (Umkehr-SQL, nur nach backup.sh und mit der alten Version):
---   DROP TABLE "schul_mitglied"; DROP TABLE "schulverzeichnis_import";
+--   DROP FUNCTION IF EXISTS prepped_schul_admin(integer); DROP TABLE "schul_mitglied"; DROP TABLE "schulverzeichnis_import";
 --   ALTER TABLE "schule" DROP COLUMN "akzentfarbe", DROP COLUMN "strasse", DROP COLUMN "webseite", DROP COLUMN "schulart",
 --     DROP COLUMN "aufgelassen_am", DROP COLUMN "code";
 --   DELETE FROM drizzle.__drizzle_migrations WHERE id = (SELECT max(id) FROM drizzle.__drizzle_migrations);
@@ -44,3 +44,21 @@ INSERT INTO "schul_mitglied" ("schule_id", "user_id", "rolle")
   SELECT u."haupt_schule_id", u."id", CASE WHEN u."role" = 'lehrkraft' THEN 'lehrkraft' ELSE 'schueler' END
   FROM "user" u WHERE u."haupt_schule_id" IS NOT NULL
   ON CONFLICT DO NOTHING;
+--> statement-breakpoint
+-- RLS (lib/db/rls.ts): Schul-Mitgliedschaften. Sehen: die Person selbst, Schul-Admins DIESER Schule, der Admin.
+-- Ändern: Schul-Admins dieser Schule und der Admin; die Person selbst nur die eigene Zeile und nie als Schul-Admin
+-- (niemand macht sich selbst zum Schul-Admin). Eine Schule sieht so nie die Mitglieder einer anderen.
+CREATE OR REPLACE FUNCTION prepped_schul_admin(s integer) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT prepped_ich() IS NOT NULL AND EXISTS (
+    SELECT 1 FROM schul_mitglied m WHERE m.schule_id = s AND m.user_id = prepped_ich() AND m.rolle = 'schul_admin')
+$$;--> statement-breakpoint
+ALTER TABLE schul_mitglied ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+CREATE POLICY lesen ON schul_mitglied FOR SELECT TO prepped_nutzer
+  USING (user_id = prepped_ich() OR prepped_ist_admin() OR prepped_schul_admin(schule_id));--> statement-breakpoint
+CREATE POLICY anlegen ON schul_mitglied FOR INSERT TO prepped_nutzer
+  WITH CHECK (prepped_ist_admin() OR prepped_schul_admin(schule_id) OR (user_id = prepped_ich() AND rolle <> 'schul_admin'));--> statement-breakpoint
+CREATE POLICY aendern ON schul_mitglied FOR UPDATE TO prepped_nutzer
+  USING (prepped_ist_admin() OR prepped_schul_admin(schule_id) OR user_id = prepped_ich())
+  WITH CHECK (prepped_ist_admin() OR prepped_schul_admin(schule_id) OR (user_id = prepped_ich() AND rolle <> 'schul_admin'));--> statement-breakpoint
+CREATE POLICY loeschen ON schul_mitglied FOR DELETE TO prepped_nutzer
+  USING (prepped_ist_admin() OR prepped_schul_admin(schule_id) OR user_id = prepped_ich());

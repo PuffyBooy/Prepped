@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { schule, schulMitglied, user } from "@/lib/db/schema";
 import { lesen, schreiben } from "@/lib/einstellungen";
 import type { AktuellerNutzer } from "@/lib/session";
+import { slugAus } from "@/lib/schul-text";
 
 /**
  * Schulen (Etappe 2, docs/plan-mega.md): Verzeichnis, Mitgliedschaften, Bestätigung, Schul-Admins, Aussehen.
@@ -61,21 +62,7 @@ export async function schwelleSetzen(n: number) {
 
 /* ---------- Hilfen ---------- */
 
-/** URL-Teil aus einem Namen: „BRG Wien 18, Schopenhauerstraße“ → „brg-wien-18-schopenhauerstrasse“ */
-export function slugAus(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/ä/g, "ae")
-    .replace(/ö/g, "oe")
-    .replace(/ü/g, "ue")
-    .replace(/ß/g, "ss")
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 70)
-    .replace(/-+$/g, "");
-}
+export { slugAus } from "@/lib/schul-text";
 
 /** Freier Slug für eine neue Schule (Name, bei Bedarf mit Ort, dann mit Zahl) */
 export async function freierSlug(name: string, ort = ""): Promise<string> {

@@ -1,0 +1,8 @@
+FID,SKZ,GMNR,GEMNAME,BEZEICHNUNG,ERHALTER,TYP,geom
+SCHULEN_2024_25.1,101011,10101,Eisenstadt,Volksschule,öffentl.,VS,POINT (16.5 47.8)
+SCHULEN_2024_25.2,101012,10101,Eisenstadt,Mittelschule,öffentl.,NMSH,POINT (16.5 47.8)
+SCHULEN_2024_25.3,101016,10101,Eisenstadt,"Bundesgymnasium, Bundesrealgymnasium Eisenstadt",öffentl.,AHS,POINT (16.5 47.8)
+SCHULEN_2024_25.4,601018,60101,Graz,Bundeshandelsakademie und Bundeshandelsschule Graz,öffentl.,BMHSK,POINT (15.4 47.0)
+SCHULEN_2024_25.5,901026,90101,Wien,"BRG 1, Stubenbastei",öffentl.,AHS,POINT (16.3 48.2)
+SCHULEN_2024_25.6,901027,90101,Wien,Private Mittelschule,privat,NMSH,POINT (16.3 48.2)
+SCHULEN_2024_25.7,901030,90101,Wien,Schule für Gesundheits- und Krankenpflege,öffentl.,GKS,POINT (16.3 48.2)
