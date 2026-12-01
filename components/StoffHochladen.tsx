@@ -18,15 +18,13 @@ export type EntscheidenAktion = (id: number, uebernehmen: boolean) => Promise<An
 export type ThemaAktion = (id: number, themaId: string, was: "freigeben" | "verwerfen" | "nochmal", opt?: { kursId?: number | null; hinweis?: string }) => Promise<Antwort>;
 export type SchaetzungAktion = (dateien: { groesse: number; typ: string }[]) => Promise<{ vonMikro: number; bisMikro: number }>;
 
+import { dollarText } from "@/lib/dollar-text";
+
 type Fach = { slug: string; name: string };
 type Pruefung = { id: number; fach: string; text: string };
 export type KursWahl = { id: number; name: string; fach: string };
 type Datei = { name: string; prozent: number; groesse: number; typ: string; id?: number; fehler?: string };
 
-/** 1234567 Millionstel → „1,23 $“ */
-export function dollarText(mikro: number) {
-  return `${(mikro / 1_000_000).toFixed(2).replace(".", ",")} $`;
-}
 
 /** Formular: Fach (oder „KI erkennt das Fach“), Stufe (Admin) bzw. Kurs (Lehrkraft), wofür, Dateien, Hinweis → „Mach daraus Stoff“ */
 export function HochladenFormular({
