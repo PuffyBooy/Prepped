@@ -112,6 +112,11 @@ lauf() {
   if [ $code != 0 ]; then
     FEHLER+=("p$n")
     grep "✗\|ABBRUCH" "$LOGS/p$n.log" | head -8 | sed 's/^/      /'
+    # in der CI sind die Log-Dateien nur als Artefakt da – die wichtigsten Zeilen gleich hier zeigen
+    if [ -n "${CI:-}" ]; then
+      echo "      --- letzte Zeilen p$n.log ---"; tail -25 "$LOGS/p$n.log" | sed 's/^/      /'
+      echo "      --- Fehler im Server-Log ---"; grep -iE "error|fehler|unhandled" "$HIER/server.log" | tail -15 | cut -c1-300 | sed 's/^/      /'
+    fi
   fi
 }
 
