@@ -502,6 +502,8 @@ export type SchulEinstellungen = {
   ki?: boolean;
   /** größte Datei beim Hochladen in MB (null = Vorgabe der Plattform) */
   uploadMaxMb?: number | null;
+  /** Etappe 3: eigenes KI-Monatsbudget der Schule in Dollar (Kostenbremse pro Schule; null/fehlt = keins) */
+  kiBudgetDollar?: number | null;
   /** Löschfristen in Monaten (null = Vorgabe) */
   loeschfristMonate?: { mitschriften?: number | null; abgaben?: number | null; tutorChats?: number | null };
   /** AVV-Modus: Schule ist Verantwortliche, Prepped Auftragsverarbeiter */
@@ -1420,4 +1422,103 @@ export const podcast = pgTable(
     aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("podcast_thema_seite_idx").on(t.themaId, t.seiteId)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Etappe 3: Pläne, Einlösecodes, KI-Kostenbremse (lib/plaene.ts)      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Ein Plan (Gratis, Plus, Schul-Plan …). Was er darf, steht in flags (Funktion → an/aus) und limits (Grenze → Zahl);
+ * welche KI-Modelle er nutzt, in modelle (Aufgabe → Modell, leer = Vorgabe aus Admin → KI). Alles im Admin änderbar.
+ * art: person | schule. rang: der höhere Rang gewinnt, wenn jemand mehrere Pläne hat.
+ */
+export const plan = pgTable("plan", {
+  id: serial("id").primaryKey(),
+  schluessel: text("schluessel").notNull().unique(),
+  name: text("name").notNull(),
+  beschreibung: text("beschreibung").notNull().default(""),
+  art: text("art").notNull().default("person"),
+  rang: integer("rang").notNull().default(0),
+  flags: jsonb("flags").$type<Record<string, boolean>>().notNull().default({}),
+  limits: jsonb("limits").$type<Record<string, number>>().notNull().default({}),
+  modelle: jsonb("modelle").$type<Record<string, string>>().notNull().default({}),
+  aktiv: boolean("aktiv").notNull().default(true),
+  erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+});
+
+/**
+ * Wer welchen Plan hat (zusätzlich zu Gratis). ziel_art: person | klasse | schule; ziel_id = user.id bzw. Zahl als Text.
+ * grund: manuell | code | gruender | kauf (kauf: später der Zahlungsanbieter, extern_id = seine Nummer).
+ * bis = null: ohne Ende.
+ */
+export const planZuweisung = pgTable(
+  "plan_zuweisung",
+  {
+    id: serial("id").primaryKey(),
+    planId: integer("plan_id")
+      .notNull()
+      .references(() => plan.id, { onDelete: "cascade" }),
+    zielArt: text("ziel_art").notNull(),
+    zielId: text("ziel_id").notNull(),
+    von: zeit("von").notNull().defaultNow(),
+    bis: zeit("bis"),
+    grund: text("grund").notNull().default("manuell"),
+    notiz: text("notiz").notNull().default(""),
+    codeId: integer("code_id"),
+    externId: text("extern_id"),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("plan_zuweisung_ziel_idx").on(t.zielArt, t.zielId)],
+);
+
+/** Einlösecode für einen Plan (vom Admin erzeugt). laufzeit_tage = wie lange der Plan nach dem Einlösen gilt. */
+export const einloeseCode = pgTable("einloese_code", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  planId: integer("plan_id")
+    .notNull()
+    .references(() => plan.id, { onDelete: "cascade" }),
+  laufzeitTage: integer("laufzeit_tage").notNull().default(30),
+  maxEinloesungen: integer("max_einloesungen").notNull().default(1),
+  eingeloest: integer("eingeloest").notNull().default(0),
+  /** bis wann der Code eingelöst werden kann (null = ohne Ende) */
+  gueltigBis: date("gueltig_bis", { mode: "string" }),
+  notiz: text("notiz").notNull().default(""),
+  aktiv: boolean("aktiv").notNull().default(true),
+  erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+  erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+});
+
+/** Wer welchen Code eingelöst hat (jede Person einen Code nur einmal) */
+export const einloesung = pgTable(
+  "einloesung",
+  {
+    codeId: integer("code_id")
+      .notNull()
+      .references(() => einloeseCode.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    am: zeit("am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.codeId, t.userId] })],
+);
+
+/**
+ * KI-Kostenbremse pro Monat: gesamt (ziel_id = '') oder pro Schule (ziel_id = schule.id).
+ * Merkt sich, ob die 80-%-Mail schon raus ist und ob gerade gedrosselt wird. monat = 'YYYY-MM' (Wiener Zeit).
+ */
+export const kiBudget = pgTable(
+  "ki_budget",
+  {
+    zielArt: text("ziel_art").notNull(),
+    zielId: text("ziel_id").notNull().default(""),
+    monat: text("monat").notNull(),
+    gewarnt80: boolean("gewarnt_80").notNull().default(false),
+    gedrosselt: boolean("gedrosselt").notNull().default(false),
+    aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.zielArt, t.zielId, t.monat] })],
 );

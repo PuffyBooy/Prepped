@@ -330,6 +330,13 @@
       "when": 1796154103508,
       "tag": "0046_schulen",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796159107153,
+      "tag": "0047_plaene",
+      "breakpoints": true
     }
   ]
 }
