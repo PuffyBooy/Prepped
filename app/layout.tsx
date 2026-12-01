@@ -12,6 +12,7 @@ import { postfachNeu } from "@/lib/postfach";
 import { faecherLesen } from "@/lib/inhalte";
 import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import Hinweisleisten from "@/components/Hinweisleisten";
+import { StartphaseBanner } from "@/components/StartphaseHinweis";
 import { offeneBlaetterAnzahl } from "@/lib/abgaben";
 import { offeneEinreichungen } from "@/lib/einreichungen";
 import { meineGruppenFuerNav } from "@/lib/klassen";
@@ -108,6 +109,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           demo={demoInfo}
           ansicht={nutzer?.ansichtVon ? { name: nutzer.benutzername, rolle: { admin: "Admin", lehrkraft: "Lehrkraft", mitglied: "Schüler:in" }[nutzer.rolle] } : null}
         />
+        {/* Etappe 3: Vorankündigung „Startphase endet“ (neben dem Admin-Banner, ändert ihn nicht) */}
+        {nutzer && !nutzer.demo && <StartphaseBanner ich={nutzer} />}
         {nutzer && (
           <Kopfzeile
             nutzer={nutzer}

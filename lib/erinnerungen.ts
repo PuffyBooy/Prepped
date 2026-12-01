@@ -29,6 +29,7 @@ export const ERINNERUNG_ARTEN = {
   abgabe: { name: "Abgaben", hilfe: "1 Tag vor dem Ende einer Abgabefrist, wenn noch Beispiele fehlen" },
   lehrkraft: { name: "Prüfungen meiner Kurse (Lehrkräfte)", hilfe: "14 und 7 Tage vorher, mit dem Stand des Stoffs" },
   mitteilung: { name: "Mitteilungen aus meinen Kursen", hilfe: "wenn eine Lehrkraft eine Nachricht an den Kurs auch per Mail schickt" },
+  plan: { name: "Hinweise zu meinem Plan", hilfe: "einmal, bevor die Startphase endet und Plus-Funktionen einen Code brauchen" },
 } as const;
 export type ErinnerungArt = keyof typeof ERINNERUNG_ARTEN;
 
@@ -45,7 +46,7 @@ export async function erinnerungEinstellungenLesen(): Promise<ErinnerungEinstell
   try {
     roh = JSON.parse((await lesen(SCHLUESSEL)) ?? "{}");
   } catch {}
-  return { pruefung: roh.pruefung ?? true, abgabe: roh.abgabe ?? true, lehrkraft: roh.lehrkraft ?? true, mitteilung: roh.mitteilung ?? true };
+  return { pruefung: roh.pruefung ?? true, abgabe: roh.abgabe ?? true, lehrkraft: roh.lehrkraft ?? true, mitteilung: roh.mitteilung ?? true, plan: roh.plan ?? true };
 }
 
 export async function erinnerungEinstellungenSpeichern(e: ErinnerungEinstellungen) {
@@ -343,7 +344,9 @@ async function erinnerungenVerschickenIntern({ immer = false } = {}): Promise<Er
 
 /** Alte Einträge (älter als 60 Tage) löschen */
 export async function erinnerungenAufraeumen() {
-  await db.delete(erinnerungVersand).where(lte(erinnerungVersand.gesendetAm, sql`now() - interval '60 days'`));
+  // „startphase“ (Vorankündigung, lib/plaene-mail.ts) länger aufheben: der Vorlauf kann länger als 60 Tage sein
+  await db.delete(erinnerungVersand).where(and(lte(erinnerungVersand.gesendetAm, sql`now() - interval '60 days'`), sql`${erinnerungVersand.art} <> 'startphase'`));
+  await db.delete(erinnerungVersand).where(and(eq(erinnerungVersand.art, "startphase"), lte(erinnerungVersand.gesendetAm, sql`now() - interval '2 years'`)));
 }
 
 /** Für die Termine-Übersicht: welche Erinnerungen zu einer Prüfung schon rausgingen */

@@ -19,6 +19,7 @@ import { demoAufraeumen } from "@/lib/demo";
 import { protokollAufraeumen } from "@/lib/protokoll";
 import { alsSystem } from "@/lib/db/rls";
 import { monatsberichtWennFaellig } from "@/lib/monatsbericht";
+import { startphaseMailsWennFaellig } from "@/lib/plaene-mail";
 
 /**
  * Datensparsamkeit: löscht bzw. anonymisiert alte Daten.
@@ -125,4 +126,6 @@ export function aufraeumenWennFaellig() {
   zuletzt = jetzt;
   datenAufraeumen().catch((e) => console.warn("[aufraeumen] fehlgeschlagen:", e));
   alsSystem(() => monatsberichtWennFaellig()).catch((e) => console.warn("[monatsbericht] fehlgeschlagen:", e));
+  // Etappe 3: Vorankündigung „Startphase endet“ (einmal pro Person, lib/plaene-mail.ts)
+  startphaseMailsWennFaellig().catch((e) => console.warn("[startphase-mail] fehlgeschlagen:", e));
 }

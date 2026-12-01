@@ -27,6 +27,7 @@ import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { frageBuchen, frageStornieren, frageTokens } from "@/lib/tutor-kontingent";
 import { fehlerEintragen, quelleLesen } from "@/lib/uebungen";
 import { bremse, warteText } from "@/lib/versuchsbremse";
+import { plusGrund } from "@/lib/plaene";
 
 const MAX_BILD = 4 * 1024 * 1024;
 
@@ -36,6 +37,9 @@ async function kiVorbereiten(art: "rechnungFoto" | "textKorrektur", themaId: str
   const demo = demoSperre(ich);
   if (demo) return { fehler: demo } as const;
   if (ich.ansichtVon) return { fehler: "Beim „Als Nutzer ansehen“ geht das nicht." } as const;
+  // Etappe 3: KI-Lernhilfen (Foto der Rechnung prüfen, Text korrigieren) gehören zu „Eigene Übungen mit KI“ (Plus)
+  const plus = await plusGrund(ich, "ki_uebungen");
+  if (plus) return { fehler: plus } as const;
   if (!(await kiEinwilligungLesen(ich.id)).erteilt) return { fehler: "Bitte stimme zuerst im Tutor dem Hinweis zur KI zu." } as const;
   const e = await tutorEinstellungenLesen();
   if (!e.apiKeyVorhanden) return { fehler: "Die KI ist noch nicht eingerichtet." } as const;

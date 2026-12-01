@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { tutorFrage } from "@/lib/db/schema";
 import { tageslimitFuer } from "@/lib/einstellungen";
+import { bremseFuer } from "@/lib/kostenbremse";
 import { heuteInWien } from "@/lib/zeit";
 
 /**
@@ -10,10 +11,13 @@ import { heuteInWien } from "@/lib/zeit";
  * Eine Frage wird VOR dem KI-Aufruf gebucht; die Sperre (advisory lock) verhindert, dass zwei gleichzeitige Anfragen
  * das Limit austricksen. Schlägt der Aufruf fehl, wird sie wieder storniert.
  */
-export async function frageBuchen(userId: string, themaId: string): Promise<{ erlaubt: false; bisher: number; limit: number } | { erlaubt: true; bisher: number; limit: number; id: number }> {
+export async function frageBuchen(
+  userId: string,
+  themaId: string,
+): Promise<{ erlaubt: false; bisher: number; limit: number; grund?: string } | { erlaubt: true; bisher: number; limit: number; id: number }> {
   const limit = await tageslimitFuer(userId);
   const tag = heuteInWien();
-  return db.transaction(async (tx) => {
+  const ergebnis = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${userId}))`);
     const [zeile] = await tx
       .select({ anzahl: sql<number>`count(*)::int` })
@@ -24,6 +28,10 @@ export async function frageBuchen(userId: string, themaId: string): Promise<{ er
     const [neu] = await tx.insert(tutorFrage).values({ userId, themaId, tag }).returning({ id: tutorFrage.id });
     return { erlaubt: true as const, bisher: bisher + 1, limit, id: neu.id };
   });
+  if (ergebnis.erlaubt) return ergebnis;
+  // Kostenbremse (lib/kostenbremse.ts): freundlicher Satz statt „alle Fragen gestellt“, wenn gerade gedrosselt wird
+  const b = await bremseFuer(userId);
+  return b.gedrosselt ? { ...ergebnis, grund: `${b.grund} Bis dahin gibt es ${b.drosselFragen === 1 ? "eine Tutor-Frage" : `${b.drosselFragen} Tutor-Fragen`} pro Tag.` } : ergebnis;
 }
 
 /** Fehlgeschlagene Anfragen zählen nicht zum Tageslimit */

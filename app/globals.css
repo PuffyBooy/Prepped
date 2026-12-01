@@ -2166,3 +2166,35 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .ki-klaeren-auftrag p { margin: 4px 0 0; white-space: pre-wrap; }
 .ki-klaeren textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
 .ki-klaeren-knoepfe { flex-wrap: wrap; gap: 8px; }
+
+/* ---------- Etappe 3: Plus, Startphase, Gründer (components/PlusAbzeichen.tsx, components/PlusSperre.tsx) ---------- */
+.plus-abzeichen { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; padding: 1px 7px; border-radius: 999px; background: var(--lime); color: #111111; font-family: var(--f-mono); font-size: 11px; font-weight: 800; letter-spacing: 0.02em; line-height: 16px; white-space: nowrap; cursor: help; }
+.plus-abzeichen::before { content: "+"; font-weight: 800; }
+.gruender-abzeichen { display: inline-flex; align-items: center; vertical-align: middle; padding: 1px 8px; border-radius: 999px; border: 1.5px solid var(--ink); color: var(--ink); background: transparent; font-family: var(--f-mono); font-size: 11px; font-weight: 800; line-height: 15px; white-space: nowrap; cursor: help; }
+.gruender-abzeichen::before { content: "★ "; color: var(--ink); }
+.plus-frei { position: relative; }
+.plus-frei-abzeichen { position: absolute; top: 8px; right: 8px; z-index: 1; }
+.plus-sperre { position: relative; display: grid; min-height: 280px; border-radius: 20px; overflow: hidden; }
+.plus-sperre > * { grid-area: 1 / 1; }
+.plus-sperre-vorschau { max-height: 520px; overflow: hidden; filter: grayscale(1) blur(2.5px); opacity: 0.45; pointer-events: none; user-select: none; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+.plus-sperre > .plus-karte { align-self: center; justify-self: center; margin: 16px; }
+.plus-karte { display: grid; gap: 6px; justify-items: start; max-width: 420px; padding: 16px 18px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.plus-karte p { margin: 0; }
+.plus-karte-kopf { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 8px; }
+.plus-karte-name { font-family: var(--f-display); font-size: 19px; }
+.plus-karte-satz { font-weight: 700; }
+.plus-karte .knopf { margin-top: 4px; }
+.startphase-hinweis { justify-self: start; width: fit-content; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); font-size: 14px; text-decoration: none; }
+a.startphase-hinweis:hover, a.startphase-hinweis:focus-visible { outline: 2px solid var(--lime); }
+.banner-leiste.startphase { background: color-mix(in srgb, var(--lime) 28%, var(--card)); color: var(--ink); }
+.banner-leiste.startphase a { color: inherit; font-weight: 700; }
+.plan-funktionen { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.plan-funktionen li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; align-items: start; }
+.plan-funktionen li > span:first-child { font-weight: 800; }
+.plan-funktionen li.aus { color: var(--muted); }
+.plan-grenzen { margin: 0; font-size: 14px; color: var(--muted); }
+@media print { .plus-sperre-vorschau { display: none; } }
+.knopf .plus-abzeichen { margin-left: 6px; }
+.plus-hinweis { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 14px; }
+.bau-grenzen { margin: 0; }
+.tutor-eingabe .plus-karte { max-width: none; box-shadow: none; padding: 12px 14px; }

@@ -2,7 +2,7 @@
 import Auswahl from "@/components/Auswahl";
 import { useActionState, useState } from "react";
 import KopierKnopf from "../einladungen/KopierKnopf";
-import { offeneRegistrierungSpeichern, schulAdminEinladen, schuleAnlegen, schuleBearbeiten, schwelleSpeichern, verzeichnisAktualisieren, type SchulErgebnis } from "./aktionen";
+import { kiBudgetSpeichern, offeneRegistrierungSpeichern, schulAdminEinladen, schuleAnlegen, schuleBearbeiten, schwelleSpeichern, verzeichnisAktualisieren, type SchulErgebnis } from "./aktionen";
 
 type Aktion = (v: SchulErgebnis | null, f: FormData) => Promise<SchulErgebnis>;
 
@@ -253,6 +253,26 @@ export function OffeneRegistrierungFormular({ an }: { an: boolean }) {
           Speichern
         </button>
       </div>
+      <Meldung e={e} />
+    </form>
+  );
+}
+
+/** Etappe 3: KI-Monatsbudget der Schule (leer = keins) */
+export function KiBudgetFormular({ id, wert }: { id: number; wert: number | null }) {
+  const [e, aktion, laeuft] = useActionState<SchulErgebnis | null, FormData>(kiBudgetSpeichern.bind(null, id) as Aktion, null);
+  return (
+    <form action={aktion} className="stapel" style={{ gap: 8 }} id="ki-budget">
+      <div className="reihe" style={{ gap: 8, alignItems: "end" }}>
+        <div className="feld">
+          <label htmlFor="s-ki-budget">KI-Budget der Schule pro Monat ($)</label>
+          <input className="eingabe mono" id="s-ki-budget" name="kiBudgetDollar" type="number" min={0} max={1000000} step={0.01} defaultValue={wert ?? ""} placeholder="keins" style={{ width: 160 }} />
+        </div>
+        <button className="knopf" type="submit" disabled={laeuft}>
+          Speichern
+        </button>
+      </div>
+      <span className="hilfe">Leer = kein eigenes Budget. Ist es aufgebraucht, bremst die KI für Personen dieser Schule bis zum nächsten Monat.</span>
       <Meldung e={e} />
     </form>
   );

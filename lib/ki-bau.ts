@@ -79,6 +79,10 @@ export async function budgetStand(ich: AktuellerNutzer): Promise<BudgetStand> {
   const verbraucht = await verbrauchDiesenMonat(ich.id);
   if (!e.apiKeyVorhanden) return { aktiv: false, grund: "Die KI ist noch nicht eingerichtet (Admin → System → KI).", verbraucht, budget: null };
   if (ich.rolle === "admin") return { aktiv: true, grund: "", verbraucht, budget: null };
+  // Kostenbremse (Etappe 3): Gesamtbudget oder Budget der Schule aufgebraucht → KI macht Pause (dynamisch: Kreis-Import)
+  const { bremseFuer } = await import("@/lib/kostenbremse");
+  const bremse = await bremseFuer(ich.id, ich.rolle);
+  if (bremse.gedrosselt) return { aktiv: false, grund: bremse.grund, verbraucht, budget: null };
   // Schüler:innen haben ein eigenes, kleineres Budget (Übungssets, Podcasts)
   const schueler = ich.rolle === "mitglied";
   const budget = Math.round((schueler ? e.budgetSchueler : e.budgetLehrkraft) * 1_000_000);

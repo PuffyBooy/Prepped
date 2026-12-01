@@ -5,7 +5,7 @@ import RolleWaehlen from "./RolleWaehlen";
 import TutorFreischalten from "./TutorFreischalten";
 import { db } from "@/lib/db";
 import { klasse, klassenMitglied, seitenaufruf, tutorFrage, tutorFreischaltung, user } from "@/lib/db/schema";
-import { tageslimitLesen } from "@/lib/einstellungen";
+import { standardGrenze } from "@/lib/plaene";
 import { faecherLesen } from "@/lib/inhalte";
 import { kurseDerLehrkraft } from "@/lib/kurse";
 import { istPlatzhalterEmail } from "@/lib/passwort";
@@ -46,7 +46,7 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
     .where(eq(tutorFrage.tag, heute))
     .groupBy(tutorFrage.userId)
     .as("h");
-  const standardLimit = await tageslimitLesen();
+  const standardLimit = await standardGrenze("tutor_fragen_tag");
 
   const nutzer = await db
     .select({
@@ -96,7 +96,7 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
         Sperren meldet sofort ab und verhindert neue Logins. Löschen entfernt den Account; die Statistik pro Thema bleibt
         erhalten. Als „Lehrkraft“ kann jemand Klassen anlegen und Aufgabenblätter verwalten (unter „Meine Kurse“). „Passwort zurücksetzen“ erzeugt ein neues Passwort, das du der Person persönlich gibst. Unter „Tutor heute“
         schaltest du einzelnen Personen mehr KI-Fragen frei: „+10 heute“ gilt nur bis Mitternacht, „eigenes Limit“ dauerhaft
-        statt des Klassen-Standards ({standardLimit} pro Tag, änderbar unter Einstellungen).
+        statt des Standards aus dem Plan (jetzt pro Plan unter Admin → Pläne; bei aufgebrauchtem KI-Budget drosselt die Kostenbremse).
       </p>
       <form className="reihe" role="search" style={{ marginBlock: 8 }}>
         <input className="eingabe" style={{ maxWidth: 360 }} type="search" name="q" defaultValue={q} placeholder="Suchen: Name, Benutzername, E-Mail oder #Nummer" aria-label="Nutzer suchen" />

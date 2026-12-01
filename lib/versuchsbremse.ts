@@ -60,6 +60,9 @@ export const GRENZEN = {
   podcast: { max: 6, minuten: 60 },
   stimmprobe: { max: 10, minuten: 60 },
   monatsbericht: { max: 5, minuten: 60 },
+  // Einlösecodes (Konto → Plan): gegen Durchprobieren – pro Person und pro IP
+  planCode: { max: 6, minuten: 15 },
+  planCodeIp: { max: 30, minuten: 15 },
   // E-Mails (kosten bzw. können Postfächer zuschütten)
   anfrage: { max: 3, minuten: 60 },
   mitteilungMail: { max: 10, minuten: 60 },

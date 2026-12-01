@@ -1,9 +1,10 @@
 /**
  * Das Admin-Menü (Plattform-Admin), gruppiert nach Bereichen (Etappe 1):
- * Übersicht · Schulen · Inhalte · Personen · KI · Postfach, unten die Technik (Server · System).
+ * Übersicht · Schulen · Inhalte · Personen · Pläne · KI · Postfach, unten die Technik (Server · System).
  * Bereiche mit mehreren Seiten zeigen oben Tabs. Wird von der Seitenleiste (Client) und vom Kopf der Admin-Seiten benutzt.
- * Was es noch nicht gibt (Verzeichnis-Import, Botschafter, Pläne, Meldungen, Vorlagen & Stile …), kommt mit seiner Etappe dazu.
+ * Was es noch nicht gibt (Verzeichnis-Import, Botschafter, Meldungen, Vorlagen & Stile …), kommt mit seiner Etappe dazu.
  * Klassen, Kurse und Prüfungen stehen bis zum Schul-Admin (Etappe 2) unter „Schulen“.
+ * Etappe 3: „Pläne“ (/admin/plaene: Startphase, Pläne, Zuweisungen, Einlösecodes).
  * Etappe 2: „Schulen“ beginnt mit „Alle Schulen“ (/admin/schulen: nach aktiven Schülern, Schwelle, CSV, Schule bearbeiten).
  */
 
@@ -42,6 +43,7 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
       { href: "/admin/einladungen", name: "Einladungen & Codes" },
     ],
   },
+  { name: "Pläne", href: "/admin/plaene", seiten: [{ href: "/admin/plaene", name: "Pläne" }] },
   { name: "KI", href: "/admin/ki", seiten: [{ href: "/admin/ki", name: "KI" }] },
   {
     name: "Postfach",

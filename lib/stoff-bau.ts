@@ -13,7 +13,9 @@ import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
 import { dbThemaAnlegen, dbThemaLesen, dbThemaLoeschen, eigeneThemaIds, fachAnlegen, freierSlug, seiteEinstellungen, seiteLoeschen, slugAus } from "@/lib/stoff";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
-import { heuteInWien } from "@/lib/zeit";
+import { heuteInWien, wienZuDate } from "@/lib/zeit";
+import { planVon, plusAnzeige } from "@/lib/plaene";
+import { plusText } from "@/lib/plaene-katalog";
 import { DATEN_REGEL, datenAttribut } from "@/lib/ki-sicher";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
@@ -89,12 +91,69 @@ type Ergebnis = { ok: boolean; text: string };
 
 /* ------------------------------ Grenzen und Kosten ------------------------------ */
 
-export type StapelGrenzen = { maxDateien: number; dateienProRunde: number; maxThemen: number; maxSeiten: number; seitenArten: readonly Vorlage[] };
+export type StapelGrenzen = {
+  maxDateien: number;
+  dateienProRunde: number;
+  maxThemen: number;
+  maxSeiten: number;
+  seitenArten: readonly Vorlage[];
+  /** „Nochmal mit Hinweis“ erlaubt (Plus: stapel_nochmal) */
+  nochmal: boolean;
+  /** so viele Stapel pro Monat (Plan: stapel_pro_monat) */
+  proMonat: number;
+};
 
-/** Alle Grenzen eines Stapels an einer Stelle (später je nach Paket/Freemium unterschiedlich) */
-export function stapelGrenzen(ich: AktuellerNutzer): StapelGrenzen {
-  void ich;
-  return { maxDateien: 100, dateienProRunde: 12, maxThemen: 12, maxSeiten: 4, seitenArten: SEITEN_ARTEN };
+/** Seitenarten ohne Plus „Hochladen: Übungen und Probetests“ (stapel_mehr_seiten) */
+const SEITEN_ARTEN_GRATIS = ["stoff", "lernkarten"] as const satisfies readonly Vorlage[];
+
+/**
+ * Alle Grenzen eines Stapels an einer Stelle – aus dem Plan der Person (Etappe 3, lib/plaene.ts): Dateien pro Stapel,
+ * Seitenarten (Übungen und Probetest nur mit stapel_mehr_seiten), „Nochmal mit Hinweis“ (stapel_nochmal) und Stapel pro
+ * Monat. Der Admin hat alles (planVon), höchstens 100 Dateien pro Stapel (mehr kann das Formular nicht).
+ */
+export async function stapelGrenzen(ich: AktuellerNutzer): Promise<StapelGrenzen> {
+  const stand = await planVon(ich);
+  return {
+    maxDateien: Math.max(1, Math.min(100, stand.limits.stapel_max_dateien)),
+    dateienProRunde: 12,
+    maxThemen: 12,
+    maxSeiten: 4,
+    seitenArten: stand.flags.stapel_mehr_seiten ? SEITEN_ARTEN : SEITEN_ARTEN_GRATIS,
+    nochmal: stand.flags.stapel_nochmal,
+    proMonat: stand.limits.stapel_pro_monat,
+  };
+}
+
+/** Stapel, die diese Person im laufenden Monat (Wiener Zeit) gestartet hat – ohne die, die mit einem Fehler endeten */
+export async function stapelDiesenMonat(userId: string): Promise<number> {
+  const monatsanfang = wienZuDate(`${heuteInWien().slice(0, 7)}-01T00:00`) ?? new Date();
+  const [z] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(stoffBau)
+    .where(and(eq(stoffBau.userId, userId), gte(stoffBau.erstelltAm, monatsanfang), sql`${stoffBau.status} <> 'fehler'`));
+  return z?.n ?? 0;
+}
+
+/** Für die Seiten „Stoff hochladen“: Grenzen laut Plan, Stapel diesen Monat und welche Teile Plus sind (Abzeichen) */
+export async function stapelAnzeige(ich: AktuellerNutzer) {
+  const [g, schon, plus] = await Promise.all([stapelGrenzen(ich), stapelDiesenMonat(ich.id), plusAnzeige(ich)]);
+  return {
+    maxDateien: g.maxDateien,
+    proMonat: g.proMonat,
+    diesenMonat: schon,
+    mehrSeiten: g.seitenArten.includes("uebungen"),
+    nochmal: g.nochmal,
+    plus: { mehrSeiten: plus.plus.stapel_mehr_seiten, nochmal: plus.plus.stapel_nochmal },
+    plusTitel: plus.titel,
+  };
+}
+
+/** Darf diese Person jetzt einen neuen Stapel starten? null = ja, sonst ein freundlicher Text (Plan: stapel_pro_monat) */
+export async function stapelStartGrund(ich: AktuellerNutzer, g?: StapelGrenzen): Promise<string | null> {
+  const grenzen = g ?? (await stapelGrenzen(ich));
+  const schon = await stapelDiesenMonat(ich.id);
+  if (schon < grenzen.proMonat) return null;
+  return `Du hast diesen Monat schon ${schon} von ${grenzen.proMonat} Stapeln hochgeladen. Nächsten Monat geht es weiter – mit Plus sind es mehr (Konto → Plan).`;
 }
 
 /**
@@ -235,6 +294,18 @@ Du klärst mit der Person, was sie bauen will. Gebaut wird erst, wenn sie „Jet
 Antwortet die Person nicht auf alle Fragen, triff sinnvolle Annahmen und frag nicht dauernd nach.`;
 }
 
+const SEITEN_ART_TEXT: Record<(typeof SEITEN_ARTEN)[number], string> = {
+  stoff: "„stoff“ (Zusammenfassung zum Lernen)",
+  uebungen: "„uebungen“ (Aufgaben mit Lösung)",
+  lernkarten: "„lernkarten“ (Begriffe, Vokabeln, Formeln)",
+  probetest: "„probetest“ (wie eine Schularbeit)",
+};
+
+/** Die erlaubten Seitenarten für den Prompt (Etappe 3: ohne Plus nur Stoff und Lernkarten) */
+function seitenArtenText(g: StapelGrenzen) {
+  return SEITEN_ARTEN.filter((a) => g.seitenArten.includes(a)).map((a) => SEITEN_ART_TEXT[a]).join(", ");
+}
+
 function systemText(g: StapelGrenzen) {
   return `Du ordnest Unterrichtsmaterial für „Prepped“, eine Lernplattform für Schülerinnen und Schüler (Österreich, AHS/BHS).
 Aus dem Material sollen Lernseiten werden. Deine Aufgabe ist nur der Plan, die Seiten baut danach ein anderer Schritt.
@@ -250,9 +321,8 @@ Aus dem Material sollen Lernseiten werden. Deine Aufgabe ist nur der Plan, die S
 - „pruefung“: Gehört das Thema zu einer der genannten kommenden Prüfungen, deren id, sonst 0.
 - „dateien“: die material-ids der Dateien, die zu diesem Thema gehören (eine Datei darf zu mehreren Themen gehören).
   Jede Datei sollte zu mindestens einem Thema gehören.
-- Plane pro Thema die Seiten, die zum Material passen (höchstens ${g.maxSeiten}): „stoff“ (Zusammenfassung zum Lernen),
-  „uebungen“ (Aufgaben mit Lösung), „lernkarten“ (Begriffe, Vokabeln, Formeln), „probetest“ (wie eine Schularbeit).
-  Nicht jedes Thema braucht alles: Vokabeln eher Lernkarten, Mathematik eher Übungen und Probetest.
+- Plane pro Thema die Seiten, die zum Material passen (höchstens ${g.maxSeiten}): ${seitenArtenText(g)}.
+  ${g.seitenArten.includes("probetest") ? "Nicht jedes Thema braucht alles: Vokabeln eher Lernkarten, Mathematik eher Übungen und Probetest." : "Andere Seitenarten (Übungen, Probetest) gibt es hier nicht – plane nur diese. Vokabeln eher Lernkarten."}
 - „schwerpunkt“: ein bis zwei Sätze, was genau auf die Seite soll (welcher Teil des Materials).
 - „titel“ kurz, „beschreibung“ ein Satz. Deutsch, österreichische Schulbegriffe.
 - „hinweis“: was unklar oder unleserlich war (leer, wenn alles passt).
@@ -374,6 +444,12 @@ export async function stoffBauStarten(
     gleich?: boolean;
   },
 ): Promise<number> {
+  // Kostenbremse: bei 100 % und „Uploads pausieren“ keine neuen Stapel (lib/kostenbremse.ts)
+  const sperre = await (await import("@/lib/kostenbremse")).uploadSperre(ich);
+  if (sperre) throw new NutzerFehler(sperre);
+  // Etappe 3: Stapel pro Monat laut Plan (stapel_pro_monat)
+  const zuViele = await stapelStartGrund(ich);
+  if (zuViele) throw new NutzerFehler(zuViele);
   const gleich = d.gleich !== false;
   const [neu] = await db
     .insert(stoffBau)
@@ -409,7 +485,7 @@ export async function stapelKlaeren(id: number, ich: AktuellerNutzer, k?: JobKon
   const [b] = await db.select().from(stoffBau).where(eq(stoffBau.id, id));
   if (!b || b.status !== "denkt") return;
   try {
-    const g = stapelGrenzen(ich);
+    const g = await stapelGrenzen(ich);
     const alle = zahlen(b.materialIds).slice(0, g.maxDateien);
     if (!alle.length) throw new NutzerFehler("Kein Material ausgewählt.");
     const ersteRunde = alle.slice(0, g.dateienProRunde);
@@ -545,7 +621,7 @@ export async function bauAusfuehren(id: number, ich: AktuellerNutzer, k?: JobKon
   try {
     // nach einem Neustart (oder „nochmal“): der Plan steht schon – nur die fehlenden Seiten bauen
     if (b.status === "baut" && b.plan && typeof b.plan === "object") return await seitenBauen(id, ich);
-    const g = stapelGrenzen(ich);
+    const g = await stapelGrenzen(ich);
     const ids = zahlen(b.materialIds).slice(0, g.maxDateien);
     const runden: number[][] = [];
     for (let i = 0; i < ids.length; i += g.dateienProRunde) runden.push(ids.slice(i, i + g.dateienProRunde));
@@ -1158,6 +1234,8 @@ export async function stoffBauThemaNochmal(ich: AktuellerNutzer, bauId: number, 
   const r = await themaZumEntscheiden(ich, bauId, themaId);
   if ("fehler" in r) return { ok: false, text: r.fehler ?? "" };
   const { b, t, laufend } = r;
+  // Etappe 3: „Nochmal mit Hinweis“ ist Plus (stapel_nochmal)
+  if (!(await stapelGrenzen(ich)).nochmal) return { ok: false, text: plusText("stapel_nochmal") };
   if (laufend) return { ok: false, text: "Die Seiten dieses Themas werden noch gebaut – bitte warten." };
   if (!t.seiten.length) return { ok: false, text: "Für dieses Thema sind keine Seiten geplant." };
   const zusatz = hinweis.trim().slice(0, 1000);

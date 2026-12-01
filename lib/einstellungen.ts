@@ -1,7 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { einstellung, tutorFreischaltung } from "@/lib/db/schema";
+import { einstellung, tutorFreischaltung, user } from "@/lib/db/schema";
 import { heuteInWien } from "@/lib/zeit";
 
 /**
@@ -42,6 +42,7 @@ export async function klassenCodeSetzen(code: string) {
   await schreiben(SCHLUESSEL.klassenCode, code.trim());
 }
 
+/** Altes globales Tageslimit – gilt seit Etappe 3 nicht mehr (jetzt pro Plan unter Admin → Pläne), bleibt nur zum Anzeigen. */
 export async function tageslimitLesen(): Promise<number> {
   const wert = await lesen(SCHLUESSEL.tutorTageslimit);
   const zahl = wert === null ? NaN : Number.parseInt(wert, 10);
@@ -65,10 +66,19 @@ export async function freischaltungLesen(userId: string): Promise<Freischaltung>
   };
 }
 
-/** Das Tageslimit, das heute für diese Person gilt: eigenes Limit (oder Klassen-Standard) plus Bonus für heute. */
+/**
+ * Das Tageslimit, das heute für diese Person gilt (Etappe 3): Grundlimit aus dem Plan (Admin → Pläne, Grenze
+ * „tutor_fragen_tag“) – ein eigenes Limit vom Admin hat Vorrang –, plus Bonus für heute. Drosselt die Kostenbremse
+ * (lib/kostenbremse.ts), höchstens deren Drossel-Limit. Das alte globale Tageslimit (tageslimitLesen) gilt nicht mehr.
+ */
 export async function tageslimitFuer(userId: string): Promise<number> {
-  const [standard, f] = await Promise.all([tageslimitLesen(), freischaltungLesen(userId)]);
-  return (f.eigenesLimit ?? standard) + f.bonusHeute;
+  // dynamisch: lib/plaene.ts und lib/kostenbremse.ts lesen ihre Einstellungen über diese Datei
+  const [{ grenze }, { bremseFuer }] = await Promise.all([import("@/lib/plaene"), import("@/lib/kostenbremse")]);
+  const [z] = await db.select({ rolle: user.role }).from(user).where(eq(user.id, userId));
+  const ich = { id: userId, rolle: z?.rolle ?? "mitglied" };
+  const [planLimit, f, b] = await Promise.all([grenze(ich, "tutor_fragen_tag"), freischaltungLesen(userId), bremseFuer(userId, ich.rolle)]);
+  const limit = (f.eigenesLimit ?? planLimit) + f.bonusHeute;
+  return b.gedrosselt ? Math.min(limit, b.drosselFragen) : limit;
 }
 
 /** Eigenes Tageslimit setzen (null = wieder Klassen-Standard). */

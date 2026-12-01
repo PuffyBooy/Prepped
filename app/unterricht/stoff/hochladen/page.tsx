@@ -8,7 +8,7 @@ import { kurseDerLehrkraft } from "@/lib/kurse";
 import { MATERIAL_ACCEPT, maxDateiMb } from "@/lib/material";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { lehrkraftPflicht } from "@/lib/session";
-import { stoffBauListe } from "@/lib/stoff-bau";
+import { stapelAnzeige, stoffBauListe } from "@/lib/stoff-bau";
 import { datumKurz } from "@/lib/zeit";
 import { lehrerStoffBauChatAktion, lehrerStoffBauEntscheiden, lehrerStoffBauStartenAktion, lehrerStoffBauThemaAktion } from "../aktionen";
 import { kostenSchaetzungAktion } from "./schaetzung";
@@ -24,6 +24,8 @@ export default async function LehrerHochladenSeite({ searchParams }: { searchPar
   const ich = await lehrkraftPflicht();
   const namen = await fachNamen();
   const [kurse, liste, budget, maxMb] = await Promise.all([kurseDerLehrkraft(ich, namen), stoffBauListe(ich.id), budgetStand(ich), maxDateiMb(ich.rolle)]);
+  // Etappe 3: Grenzen laut Plan (Stapel pro Monat, Dateien, Übungen/Probetest, Nochmal)
+  const grenzen = await stapelAnzeige(ich);
   const kursIds = new Set(kurse.map((k) => k.id));
   const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
   const pruefungen = aufteilen(await pruefungenLesen({ auchUnsichtbare: true, nurKurse: true, kursIds })).kommend.filter((p) => p.dbId && p.kursId && kursIds.has(p.kursId));
@@ -64,8 +66,9 @@ export default async function LehrerHochladenSeite({ searchParams }: { searchPar
         aus={!budget.aktiv}
         starten={lehrerStoffBauStartenAktion}
         schaetzen={kostenSchaetzungAktion}
+        grenzen={grenzen}
       />
-      <StoffBauKarten liste={liste} themaAktion={lehrerStoffBauThemaAktion} entscheiden={lehrerStoffBauEntscheiden} chatAktion={lehrerStoffBauChatAktion} kurse={kursWahl} />
+      <StoffBauKarten nochmalPlus={{ frei: grenzen.nochmal, titel: grenzen.plus.nochmal ? grenzen.plusTitel : null }} liste={liste} themaAktion={lehrerStoffBauThemaAktion} entscheiden={lehrerStoffBauEntscheiden} chatAktion={lehrerStoffBauChatAktion} kurse={kursWahl} />
     </main>
   );
 }

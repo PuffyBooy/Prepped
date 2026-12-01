@@ -1,5 +1,6 @@
 "use client";
 import { AUTO_SPEICHERN } from "@/lib/browser/auto-speichern";
+import Link from "next/link";
 import { useActionState } from "react";
 import { chatAufbewahrungSpeichern, klassenCodeSpeichern, tageslimitSpeichern, type Ergebnis } from "../aktionen";
 
@@ -42,7 +43,9 @@ export function TageslimitFormular({ limit, standardLimit }: { limit: number; st
     <form className="stapel" action={aktion} {...AUTO_SPEICHERN}>
       <h3>Fragen pro Person und Tag</h3>
       <p className="leise klein">
-        Standard {standardLimit}. 0 schaltet den Tutor für alle ab. Einzelnen Personen gibst du unter „Nutzer“ mehr.
+        Gilt nicht mehr: Die Tutor-Fragen pro Tag stehen jetzt pro Plan unter <Link href="/admin/plaene">Admin → Pläne</Link>. Bei
+        aufgebrauchtem KI-Budget drosselt die Kostenbremse (<Link href="/admin/nutzung">Admin → Nutzung</Link>). Einzelnen Personen gibst du
+        weiterhin unter „Nutzer“ mehr. (Alter Wert, Standard {standardLimit}.)
       </p>
       <div className="reihe">
         <input className="eingabe mono" style={{ maxWidth: 120 }} id="tageslimit" name="tageslimit" aria-label="Fragen pro Tag" type="number" min={0} max={1000} defaultValue={limit} required />
