@@ -18,7 +18,7 @@ const aufraeumen = () => sql(`delete from kurs where id in (select kurs_id from 
   console.log('1 Menü');
   await a.goto(B + '/admin');
   const links = await a.locator('.admin-leiste-gross a').evaluateAll(l => l.map(x => [x.getAttribute('href'), x.firstChild.textContent.trim()]));
-  pruef(links.map(l => l[1]).join(',') === 'Übersicht,Schulen,Inhalte,Personen,KI,Postfach,Server,System', 'Menü: ' + links.map(l => l[1]).join(' · '));
+  pruef(links.map(l => l[1]).join(',') === 'Übersicht,Schulen,Inhalte,Personen,Pläne,KI,Postfach,Server,System', 'Menü: ' + links.map(l => l[1]).join(' · '));
   let alleGut = true;
   for (const [href, name] of links) {
     const r = await a.goto(B + href);
