@@ -12,7 +12,7 @@
 
 **Prepped** is a learning platform that a school runs on its own server. Study material, flashcards, practice tests and exam planning live in one place, and an **AI tutor** answers questions about exactly the lesson a student is looking at. Teachers manage classes, hand out worksheets and build interactive study pages in the browser, with AI if they want.
 
-It started as a project for my own school (Sacré Coeur Vienna) and now runs at **[prepped.at](https://prepped.at)**. The [roadmap](docs/plan-mega.md) turns it into one platform for many schools.
+It started as a project for my own school (Sacré Coeur Vienna) and now runs at **[prepped.at](https://prepped.at)**.
 
 <table>
 <tr>
@@ -169,14 +169,14 @@ On GitHub, every pull request and push to `main` runs type-checking, lint (zero 
 ├── components/     UI building blocks (header, tutor, navigation, page blocks)
 ├── lib/            logic: database, auth, content, AI, jobs, security
 ├── drizzle/        database migrations (SQL)
-├── inhalte/        learning content as HTML, one folder per subject and topic
+├── inhalte/        optional HTML topics (empty here), one folder per subject and topic
 ├── public/         static files: fonts, KaTeX, icons, formula sheet, service worker
 ├── demo/           click demo for GitHub Pages (no server needed)
 ├── weiche/         Caddy switch for zero-downtime updates
 ├── eingang/        shared entrance for several installations
 ├── scripts/        install, deploy, backup, hardening, staging, tools
 ├── tests/e2e/      Playwright tests and mock servers
-└── docs/           documentation and plans (German)
+└── docs/           documentation (German)
 ```
 
 ## 📚 Documentation
@@ -192,7 +192,6 @@ The detailed documentation is in German.
 | [docs/entwicklung.md](docs/entwicklung.md) | architecture, database tables, local development, tests, click demo |
 | [docs/email.md](docs/email.md) | email setup |
 | [NEUES-THEMA.md](NEUES-THEMA.md) | adding a new topic as HTML pages |
-| [docs/plan-mega.md](docs/plan-mega.md) | roadmap: Prepped for every school |
 
 ## 📄 License
 

@@ -39,6 +39,8 @@ export BASIS_DOMAIN=prepped.at
 export ANTHROPIC_BASE_URL=http://127.0.0.1:4010
 export ELEVENLABS_BASE_URL=http://127.0.0.1:4011
 export UPLOAD_ORDNER=$REPO/uploads
+# eigene kleine Test-Inhalte statt des Ordners inhalte/ (tests/e2e/basis/inhalte/README.md)
+export INHALTE_ORDNER=$HIER/basis/inhalte
 export NEXT_TELEMETRY_DISABLED=1
 # KI-Stapel (Batch) im Test nach 3 Sekunden statt 2 Minuten nachsehen
 export KI_STAPEL_PAUSE_MS=3000

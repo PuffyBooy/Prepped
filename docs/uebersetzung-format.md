@@ -1,7 +1,6 @@
 # Datenformat für den Übersetzungs-Trainer (JSON)
 
-Vorbild: `inhalte/latein/christen-im-roemischen-reich/uebersetzen/texte/*.json`.
-Nach jeder Änderung: `node scripts/uebersetzung-bauen.mjs <bereich-ordner>` (siehe NEUES-THEMA.md).
+Nach jeder Änderung: `node scripts/uebersetzung-bauen.mjs <bereich-ordner>` (siehe [NEUES-THEMA.md](../NEUES-THEMA.md)).
 
 Eine Datei pro Text, z. B. `uebersetzen/texte/brand-roms.json`:
 

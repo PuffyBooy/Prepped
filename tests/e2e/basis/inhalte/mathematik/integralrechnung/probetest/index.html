@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integralrechnung – Probetest</title>
+<link rel="stylesheet" href="/katex/katex.min.css">
+<script defer src="/katex/katex.min.js"></script>
+<script defer src="/katex/contrib/auto-render.min.js"></script>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper,#f2f2ec);color:var(--ink,#111);font-family:var(--f-body,system-ui,sans-serif);line-height:1.55}
+.wrap{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+.kicker{font-size:13px;color:var(--muted,#55554f);margin:0}
+.lead,.leise{color:var(--muted,#55554f)}
+.panel,.aufgabe{background:var(--card,#fff);border:1px solid var(--line,#e4e4de);border-radius:16px;padding:16px;min-width:0}
+.wahl{display:grid;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:inherit;border-radius:10px;padding:8px 14px;cursor:pointer;border:1px solid var(--ink,#111);background:var(--ink,#111);color:var(--paper,#fff)}
+.leiste{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--paper,#f2f2ec);padding:8px 0;z-index:2}
+.uhr{font-variant-numeric:tabular-nums;font-weight:700}
+.kopf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.pkt{font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line,#e4e4de)}
+.kat{font-size:13px;color:var(--muted,#55554f)}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:8px;min-width:0}
+fieldset label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line,#e4e4de);border-radius:10px;padding:8px 12px;cursor:pointer;min-width:0}
+.offen input{font:inherit;padding:6px 10px;border:1px solid var(--line,#e4e4de);border-radius:10px;width:10em;max-width:100%}
+.loesung{margin-top:8px;color:var(--good,#1e7a3c)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header data-hilfsmittel="Taschenrechner, Papier" data-notengrenzen="88,75,63,50">
+  <p class="kicker">Mathematik · Integralrechnung · Probetest</p>
+  <h1>Probetest Integralrechnung</h1>
+  <p class="lead">Testinhalt: ein kurzer Test mit Zeitlimit. Teil 1 zum Ankreuzen, Teil 2 zum Rechnen. Zuerst alles bearbeiten, dann abgeben.</p>
+</header>
+
+<section id="start" class="panel">
+  <h2>Los geht's</h2>
+  <div class="wahl" role="radiogroup" aria-label="Länge">
+    <label><input type="radio" name="laenge" value="kurz"> Kurz <small>3 + 1 Aufgaben · 25 min</small></label>
+    <label><input type="radio" name="laenge" value="normal" checked> Normal <small>4 + 2 Aufgaben · 50 min</small></label>
+  </div>
+  <label><input type="checkbox" id="mitZeit" checked> Mit Zeitlimit</label>
+  <div class="row"><button type="button" id="los">Probetest starten</button></div>
+</section>
+
+<section id="test" hidden style="display:grid;gap:14px;min-width:0">
+  <div class="leiste">
+    <span class="uhr" id="uhr" aria-live="off">–</span>
+    <span id="fortschritt">0 / 0 bearbeitet</span>
+    <button type="button" id="abgeben">Abgeben</button>
+  </div>
+  <div id="aufgaben" style="display:grid;gap:14px;min-width:0"></div>
+</section>
+
+<section id="ergebnis" hidden class="panel" aria-live="polite">
+  <h2>Ergebnis</h2>
+  <p><b id="ergPunkte">–</b> · ungefähre Note: <b id="ergNote">–</b></p>
+  <div class="row"><button type="button" id="nochmal">Neuer Versuch</button></div>
+</section>
+</div>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const zufall = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const mischen = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((x) => x[1]);
+  const mathe = (el) => { if (window.renderMathInElement) try { window.renderMathInElement(el, { delimiters: [{ left: "\\(", right: "\\)", display: false }], throwOnError: false }); } catch (e) { /* TeX bleibt lesbar */ } };
+  // Teil 1: genau eine Antwort richtig (die erste in der Liste, wird gemischt)
+  const TEIL1 = [
+    () => ({ titel: "Stammfunktion", frage: "Welche Funktion ist eine Stammfunktion von \\(f(x) = 3x^2\\)?", optionen: ["\\(x^3\\)", "\\(6x\\)", "\\(3x^3\\)", "\\(x^2\\)"] }),
+    () => ({ titel: "Hauptsatz", frage: "Womit ermittelt man \\(\\int_a^b f(x)\\,\\mathrm{d}x\\)?", optionen: ["\\(F(b) - F(a)\\)", "\\(F(a) - F(b)\\)", "\\(f(b) - f(a)\\)", "\\(F(a) \\cdot F(b)\\)"] }),
+    () => ({ titel: "Deutung", frage: "Was bedeutet \\(\\int_a^b f(x)\\,\\mathrm{d}x &lt; 0\\) für eine stetige Funktion?", optionen: ["Mehr Fläche liegt unter als über der x-Achse.", "Die Funktion hat keine Nullstelle.", "Die Funktion ist überall negativ.", "Das Integral existiert nicht."] }),
+    () => ({ titel: "Rechenregel", frage: "Was ergibt \\(\\int_a^a f(x)\\,\\mathrm{d}x\\)?", optionen: ["0", "\\(f(a)\\)", "\\(F(a)\\)", "1"] }),
+  ];
+  // Teil 2: eine Zahl ausrechnen
+  const TEIL2 = [
+    () => { const b = zufall(2, 4); return { titel: "Fläche", frage: `Berechne die Fläche unter \\(f(x) = 2x\\) zwischen 0 und ${b}.`, soll: b * b }; },
+    () => { const b = 3 * zufall(1, 2); return { titel: "Integral", frage: `Berechne \\(\\int_0^{${b}} x^2\\,\\mathrm{d}x\\).`, soll: b ** 3 / 3 }; },
+  ];
+  const LAENGE = { kurz: { min: 25, t1: 3, t2: 1 }, normal: { min: 50, t1: 4, t2: 2 } };
+  let aufgaben = [], ende = 0, takt = null;
+
+  function html(a, i) {
+    const feld = a.teil === 1
+      ? `<fieldset><legend class="leise">Genau eine Antwort ist richtig.</legend>${a.reihe.map((k) => `<label><input type="radio" name="a${i}" value="${k}"><span>${a.optionen[k]}</span></label>`).join("")}</fieldset>`
+      : `<p class="offen"><label>Ergebnis: <input type="text" inputmode="decimal" name="a${i}" autocomplete="off"></label></p>`;
+    return `<article class="aufgabe t${a.teil}" id="auf-${i}">
+      <div class="kopf"><span class="nr">Aufgabe ${i + 1}</span><span class="pkt">${a.punkte} P.</span><span class="kat">${a.titel}</span></div>
+      <p>${a.frage}</p>${feld}<div class="loesung" hidden></div></article>`;
+  }
+  function fortschritt() {
+    const n = aufgaben.filter((a, i) => [...document.querySelectorAll(`#auf-${i} input`)].some((x) => (x.type === "radio" ? x.checked : x.value.trim()))).length;
+    $("fortschritt").textContent = `${n} / ${aufgaben.length} bearbeitet`;
+  }
+  function uhr() {
+    if (!$("mitZeit").checked) { $("uhr").textContent = "ohne Zeitlimit"; return; }
+    const rest = Math.max(0, Math.round((ende - Date.now()) / 1000));
+    $("uhr").textContent = `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, "0")}`;
+    if (rest === 0) abgeben();
+  }
+  function starten() {
+    const l = LAENGE[document.querySelector('input[name="laenge"]:checked').value];
+    aufgaben = [
+      ...mischen(TEIL1).slice(0, l.t1).map((g) => { const a = g(); return { ...a, teil: 1, punkte: 1, reihe: mischen([0, 1, 2, 3]) }; }),
+      ...mischen(TEIL2).slice(0, l.t2).map((g) => ({ ...g(), teil: 2, punkte: 3 })),
+    ];
+    $("start").hidden = true; $("ergebnis").hidden = true; $("test").hidden = false;
+    $("aufgaben").innerHTML = aufgaben.map(html).join("");
+    mathe($("aufgaben"));
+    ende = Date.now() + l.min * 60000;
+    clearInterval(takt); takt = setInterval(uhr, 1000); uhr();
+    fortschritt();
+  }
+  function abgeben() {
+    clearInterval(takt);
+    let punkte = 0, max = 0;
+    aufgaben.forEach((a, i) => {
+      max += a.punkte;
+      const el = $("auf-" + i), l = el.querySelector(".loesung");
+      if (a.teil === 1) {
+        const x = el.querySelector("input:checked");
+        if (x && Number(x.value) === 0) punkte += a.punkte;
+        l.innerHTML = "Richtig: " + a.optionen[0];
+      } else {
+        const w = Number(el.querySelector("input").value.replace(",", "."));
+        if (Math.abs(w - a.soll) < 0.01) punkte += a.punkte;
+        l.textContent = "Richtig: " + Math.round(a.soll * 100) / 100;
+      }
+      l.hidden = false;
+      el.querySelectorAll("input").forEach((x) => (x.disabled = true));
+    });
+    mathe($("aufgaben"));
+    const prozent = (punkte / max) * 100;
+    $("ergPunkte").textContent = `${punkte} / ${max} Punkte`;
+    $("ergNote").textContent = prozent >= 88 ? "Sehr gut" : prozent >= 75 ? "Gut" : prozent >= 63 ? "Befriedigend" : prozent >= 50 ? "Genügend" : "Nicht genügend";
+    $("ergebnis").hidden = false; $("start").hidden = false;
+  }
+  $("los").addEventListener("click", starten);
+  $("abgeben").addEventListener("click", abgeben);
+  $("nochmal").addEventListener("click", starten);
+  $("aufgaben").addEventListener("input", fortschritt);
+  $("aufgaben").addEventListener("change", fortschritt);
+})();
+</script>
+</body>
+</html>

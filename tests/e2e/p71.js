@@ -1,4 +1,4 @@
-// Navigation pro Rolle (Etappe 1, docs/plan-mega.md „Skizze der Navigation“, lib/navigation.ts):
+// Navigation pro Rolle (Etappe 1, lib/navigation.ts):
 // - Schüler: Heute | Lernen ▾ | + Hochladen | Gruppen ▾ | Tutor | Konto ▾; Handy unten Heute · Lernen · (+) · Gruppen · Tutor
 // - Lehrkraft: Unterricht ▾ | Stoff ▾ | Abgaben | Postfach | Tutor | Konto ▾; Admin dazu „Admin“; „Schule ▾“ erst mit Schul-Admin
 // - keine toten Links: jeder Menü-Link liefert 200 (auch nach gewollter Weiterleitung), Sprungmarken gibt es auf der Seite

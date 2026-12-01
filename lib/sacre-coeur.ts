@@ -1,5 +1,5 @@
 /**
- * Nachbarschaft zu Sacré Coeur (Etappe 0c, docs/plan-mega.md 5.4/5.5, docs/server-zwei-installationen.md).
+ * Nachbarschaft zu Sacré Coeur (Etappe 0c, docs/server-zwei-installationen.md).
  *
  * Bis zum Umschalten lief Sacré Coeur unter prepped.at, danach unter sacrecoeur.prepped.at, und prepped.at gehört
  * dem neuen Prepped. Damit dabei niemand verloren geht:

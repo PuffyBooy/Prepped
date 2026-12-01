@@ -11,10 +11,10 @@ The only exception is viewing and forking the repository on GitHub to the
 extent required by the GitHub Terms of Service.
 
 LEARNING CONTENT
-Some learning material in `inhalte/` is based on or quotes third-party
-sources such as textbooks, worksheets and official exam documents (for
-example the SRDP formula sheet in `public/formelsammlung/`). The rights to
-that material remain with its respective owners.
+Some learning material in this repository is based on or quotes third-party
+sources such as official exam documents (for example the SRDP formula sheet
+in `public/formelsammlung/`). The rights to that material remain with its
+respective owners.
 
 THIRD-PARTY COMPONENTS
 Third-party libraries, fonts and other components included in or used by

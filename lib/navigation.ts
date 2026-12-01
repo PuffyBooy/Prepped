@@ -2,7 +2,7 @@ import type { SymbolName } from "@/components/nav/Symbol";
 import type { Rolle } from "@/lib/session";
 
 /**
- * Die Navigation pro Rolle (Etappe 1, docs/plan-mega.md „Skizze der Navigation“). Nur Daten – die Kopfzeile
+ * Die Navigation pro Rolle (Etappe 1). Nur Daten – die Kopfzeile
  * (components/Kopfzeile.tsx) zeigt sie breit oben, die Leiste unten (components/nav/UntenLeiste.tsx) am Handy.
  *
  * Schüler:      Heute | Lernen ▾ | [+ Hochladen] | Gruppen ▾ | Tutor | Konto ▾      Handy unten: Heute · Lernen · (+) · Gruppen · Tutor

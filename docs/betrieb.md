@@ -45,14 +45,14 @@ absichtlich nur mit Domain und HTTPS.
 #### Keine Domain? Kostenlose Subdomain
 
 Bei [DuckDNS](https://www.duckdns.org) bekommst du kostenlos eine Adresse wie
-`sacrelernen.duckdns.org`:
+`meineschule.duckdns.org`:
 
 1. Auf duckdns.org mit GitHub oder Google anmelden.
-2. Einen Namen eintragen (z. B. `sacrelernen`) und auf **add domain** klicken.
+2. Einen Namen eintragen (z. B. `meineschule`) und auf **add domain** klicken.
 3. Bei **current ip** die IP-Adresse deines Servers eintragen und **update ip** klicken.
 
 Fertig, die Domain zeigt jetzt auf deinen Server. Du kannst Schritt 1 überspringen.
-Bei `install.sh` gibst du dann `sacrelernen.duckdns.org` als Domain an.
+Bei `install.sh` gibst du dann `meineschule.duckdns.org` als Domain an.
 
 > **Oracle Cloud (Gratis-Server):** Ubuntu und Oracle Linux gehen beide; `install.sh` und `haerten.sh` erkennen das
 > System selbst (apt/ufw bzw. dnf/firewalld/dnf-automatic, fail2ban aus EPEL). Zusätzlich in der Oracle-Konsole unter
@@ -290,7 +290,7 @@ bash scripts/backup.sh
 
 Das speichert die Datenbank (Accounts, Einstellungen, Statistik, Wünsche, Chats …) als Datei in
 `backups/` und – je nach Einstellung – alle hochgeladenen Dateien als `backups/mitschriften-….tar.gz`.
-Die Lerninhalte brauchen kein Backup, die liegen ja im Git.
+HTML-Themen aus `inhalte/` brauchen kein Backup, die liegen ja im Git.
 
 **Wie lange, wie oft – wenig Platz am Server:** Unter **Admin → Einstellungen → Zustand & Backup → „Aufheben“**:
 

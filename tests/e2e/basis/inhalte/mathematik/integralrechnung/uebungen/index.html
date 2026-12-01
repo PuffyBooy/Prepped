@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integralrechnung – Übungen</title>
+<link rel="stylesheet" href="/katex/katex.min.css">
+<script defer src="/katex/katex.min.js"></script>
+<script defer src="/katex/contrib/auto-render.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper,#f2f2ec);color:var(--ink,#111);font-family:var(--f-body,system-ui,sans-serif);line-height:1.55}
+.wrap{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+.kicker{font-size:13px;color:var(--muted,#55554f);margin:0}
+.lead,.leise{color:var(--muted,#55554f)}
+.mono{font-family:var(--f-mono,ui-monospace,monospace)}
+section{margin:28px 0}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.head h2{margin:0;font-size:20px}
+.tag{font-weight:700;border:1px solid var(--line,#e4e4de);border-radius:8px;padding:2px 8px}
+.score{font-size:13px;font-weight:700;margin-left:auto;white-space:nowrap}
+.regel{background:var(--card,#fff);border:1px solid var(--line,#e4e4de);border-radius:12px;padding:12px 16px;margin:12px 0}
+.panel{background:var(--card,#fff);border:1px solid var(--line,#e4e4de);border-radius:16px;padding:16px}
+.task{font-size:18px;min-width:0;overflow-wrap:anywhere}
+.felder{display:grid;gap:10px;margin:10px 0}
+.feld{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.feld input{font:inherit;padding:8px 10px;border:1px solid var(--line,#e4e4de);border-radius:10px;min-width:0;width:12em;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row button{font:inherit;border-radius:10px;padding:8px 14px;cursor:pointer;border:1px solid var(--ink,#111);background:var(--ink,#111);color:var(--paper,#fff)}
+.row button.ghost{background:transparent;color:inherit;border-color:var(--line,#e4e4de)}
+.fbx.ok{color:var(--good,#1e7a3c)} .fbx.no{color:var(--warn,#c8341b)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <p class="kicker">Mathematik · Integralrechnung · Übungen</p>
+  <h1>Übungen Integralrechnung</h1>
+  <p class="lead">Testinhalt: Rechne auf Papier mit und tipp dein Ergebnis ein. „Neue Aufgabe“ würfelt neue Zahlen. Brüche wie <span class="mono">8/3</span> und Dezimalzahlen mit Komma sind erlaubt.</p>
+</header>
+<!-- rechte Spalte des Übungsblatts (public/prepped-inhalt.js stellt sie neben die Aufgaben) -->
+<template id="prepped-rand">
+  <div class="p-rand-karte">
+    <h4>Spickzettel</h4>
+    <div style="display:grid;gap:8px;font-size:15px">
+      <span>\(x^n \;\to\; \frac{x^{n+1}}{n+1}\)</span>
+      <span>\(k \;\to\; k \cdot x\)</span>
+      <span>\(\int_a^b f = F(b) - F(a)\)</span>
+    </div>
+  </div>
+  <div class="p-rand-karte">
+    <h4>So schreibst du</h4>
+    <span class="mono" style="font-size:13px;line-height:1.7">12 · 2,5 · 8/3</span>
+    <span class="leise" style="font-size:13px">Auf 2 Nachkommastellen runden reicht.</span>
+  </div>
+</template>
+
+<section id="stamm">
+  <div class="head"><span class="tag">A</span><h2>Stammfunktion auswerten</h2><span class="score" data-score="A">0 / 0 richtig</span></div>
+  <div class="regel"><p>Potenzregel: aus \(x^n\) wird \(\frac{x^{n+1}}{n+1}\). Konstante Faktoren bleiben stehen.</p></div>
+  <div class="panel uebung" data-art="A"></div>
+</section>
+<section id="linear">
+  <div class="head"><span class="tag">B</span><h2>Integral einer Geraden</h2><span class="score" data-score="B">0 / 0 richtig</span></div>
+  <div class="regel"><p>\(\int_a^b k\,x\,\mathrm{d}x = \frac{k}{2}\,(b^2 - a^2)\)</p></div>
+  <div class="panel uebung" data-art="B"></div>
+</section>
+<section id="parabel">
+  <div class="head"><span class="tag">C</span><h2>Integral einer Parabel</h2><span class="score" data-score="C">0 / 0 richtig</span></div>
+  <div class="regel"><p>\(\int_0^b x^2\,\mathrm{d}x = \frac{b^3}{3}\)</p></div>
+  <div class="panel uebung" data-art="C"></div>
+</section>
+<section id="dreieck">
+  <div class="head"><span class="tag">D</span><h2>Fläche unter einer Geraden</h2><span class="score" data-score="D">0 / 0 richtig</span></div>
+  <div class="regel"><p>Unter \(f(x) = m\,x\) von 0 bis \(b\) liegt ein Dreieck mit Fläche \(\frac{m\,b^2}{2}\).</p></div>
+  <div class="panel uebung" data-art="D"></div>
+</section>
+<section id="zwei">
+  <div class="head"><span class="tag">E</span><h2>Fläche zwischen Gerade und Parabel</h2><span class="score" data-score="E">0 / 0 richtig</span></div>
+  <div class="regel"><p>Schnittstellen suchen, dann „oben minus unten“ integrieren.</p></div>
+  <div class="panel uebung" data-art="E"></div>
+</section>
+<section id="mittel">
+  <div class="head"><span class="tag">F</span><h2>Mittelwert einer Funktion</h2><span class="score" data-score="F">0 / 0 richtig</span></div>
+  <div class="regel"><p>Mittelwert auf \([a; b]\): \(\frac{1}{b-a}\int_a^b f(x)\,\mathrm{d}x\)</p></div>
+  <div class="panel uebung" data-art="F"></div>
+</section>
+</div>
+<script>
+(function () {
+  const zufall = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const bruch = (z, n) => (z % n === 0 ? String(z / n) : z + "/" + n);
+  // Aufgaben: Text, Eingabe-Beschriftung, richtige Zahl, Lösung als Text
+  const ARTEN = {
+    A: () => { const k = zufall(1, 4) * 3, x = zufall(1, 3); return { text: `Zu \\(f(x) = ${k}x^2\\) gehört die Stammfunktion \\(F\\) mit \\(F(0) = 0\\). Berechne \\(F(${x})\\).`, label: "F =", soll: (k / 3) * x ** 3, loesung: `F(x) = ${k / 3}x^3, also F(${x}) = ${(k / 3) * x ** 3}` }; },
+    B: () => { const k = zufall(1, 5) * 2, a = zufall(0, 2), b = a + zufall(1, 3); return { text: `Berechne \\(\\int_{${a}}^{${b}} ${k}x\\,\\mathrm{d}x\\).`, label: "I =", soll: (k / 2) * (b * b - a * a), loesung: `${k / 2} · (${b}² − ${a}²) = ${(k / 2) * (b * b - a * a)}` }; },
+    C: () => { const b = zufall(1, 4); return { text: `Berechne \\(\\int_0^{${b}} x^2\\,\\mathrm{d}x\\).`, label: "I =", soll: b ** 3 / 3, loesung: `${b}³/3 = ${bruch(b ** 3, 3)}` }; },
+    D: () => { const m = zufall(1, 4), b = zufall(2, 5); return { text: `Wie groß ist die Fläche unter \\(f(x) = ${m}x\\) zwischen 0 und ${b}?`, label: "A =", soll: (m * b * b) / 2, loesung: `${m} · ${b}² / 2 = ${bruch(m * b * b, 2)}` }; },
+    E: () => { const k = zufall(1, 3); return { text: `Die Gerade \\(g(x) = ${k}x\\) und die Parabel \\(p(x) = x^2\\) schneiden sich bei 0 und ${k}. Wie groß ist die Fläche dazwischen?`, label: "A =", soll: k ** 3 / 6, loesung: `∫ (${k}x − x²) dx von 0 bis ${k} = ${bruch(k ** 3, 6)}` }; },
+    F: () => { const b = zufall(1, 4) * 3; return { text: `Welchen Mittelwert hat \\(f(x) = x^2\\) auf \\([0; ${b}]\\)?`, label: "m =", soll: (b * b) / 3, loesung: `${b}²/3 = ${(b * b) / 3}` }; },
+  };
+  const SCHLUESSEL = "prepped-test-integral-uebungen";
+  let stand = {};
+  try { stand = JSON.parse(localStorage.getItem(SCHLUESSEL) || "{}") || {}; } catch (e) { stand = {}; }
+  const speichern = () => { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(stand)); } catch (e) { /* privates Fenster */ } };
+  const punkteZeigen = (art) => { const p = stand[art] || { r: 0, t: 0 }; document.querySelectorAll(`[data-score="${art}"]`).forEach((el) => (el.textContent = `${p.r} / ${p.t} richtig`)); };
+  const mathe = (el) => { if (window.renderMathInElement) try { window.renderMathInElement(el, { delimiters: [{ left: "\\(", right: "\\)", display: false }], throwOnError: false }); } catch (e) { /* TeX bleibt lesbar */ } };
+  // Zahl aus der Eingabe: Komma oder Punkt, auch als Bruch a/b; sonst NaN
+  function zahl(s) {
+    const t = s.trim().replace(",", ".");
+    const m = /^(-?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(t);
+    if (m) return Number(m[1]) / Number(m[2]);
+    return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+  }
+
+  function baue(host) {
+    const art = host.dataset.art;
+    host.innerHTML = `
+      <div class="task" aria-live="polite"></div>
+      <div class="felder"></div>
+      <div class="row">
+        <button type="button" data-k="pruefen">Prüfen</button>
+        <button type="button" class="ghost" data-k="neu">Neue Aufgabe</button>
+        <button type="button" class="ghost" data-k="weg">Lösung</button>
+        <span class="fbx" aria-live="polite"></span>
+      </div>
+      <div class="meldung" hidden></div>
+      <div class="sol" hidden></div>`;
+    const q = (s) => host.querySelector(s);
+    let auf = null, gezaehlt = false;
+    function neu() {
+      auf = ARTEN[art]();
+      gezaehlt = false;
+      q(".task").innerHTML = auf.text;
+      q(".felder").innerHTML = `<div class="feld"><span class="lab">${auf.label}</span><input type="text" inputmode="decimal" autocomplete="off" aria-label="Ergebnis"></div>`;
+      q(".fbx").textContent = ""; q(".fbx").className = "fbx";
+      q(".meldung").hidden = true; q(".sol").hidden = true;
+      q(".sol").textContent = "Lösung: " + auf.loesung;
+      mathe(host);
+    }
+    function pruefen() {
+      const roh = q(".felder input").value;
+      if (!roh.trim()) { q(".fbx").textContent = "Füll zuerst alle Felder aus."; q(".fbx").className = "fbx fb no"; return; }
+      const wert = zahl(roh);
+      const ok = Math.abs(wert - auf.soll) < 0.01;
+      if (!gezaehlt) {
+        gezaehlt = true;
+        const p = stand[art] || { r: 0, t: 0 }; p.t++; if (ok) p.r++; stand[art] = p; speichern(); punkteZeigen(art);
+      }
+      q(".fbx").textContent = ok ? "Richtig!" : "Noch nicht"; q(".fbx").className = "fbx fb " + (ok ? "ok" : "no");
+      const m = q(".meldung");
+      m.hidden = !Number.isNaN(wert); m.textContent = "Das ist keine Zahl. Schreib zum Beispiel 12, 2,5 oder 8/3.";
+      if (ok) q(".sol").hidden = false;
+    }
+    host.addEventListener("click", (e) => {
+      const k = e.target.closest("button")?.dataset.k;
+      if (k === "pruefen") pruefen(); else if (k === "neu") neu(); else if (k === "weg") q(".sol").hidden = !q(".sol").hidden;
+    });
+    host.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); pruefen(); } });
+    neu();
+    punkteZeigen(art);
+  }
+  document.querySelectorAll(".panel.uebung").forEach(baue);
+  window.addEventListener("load", () => document.querySelectorAll(".regel, .panel.uebung").forEach(mathe));
+})();
+</script>
+</body>
+</html>

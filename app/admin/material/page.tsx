@@ -31,7 +31,7 @@ export default async function MaterialSeite() {
   const [e, stimme, kosten, ersparnis] = await Promise.all([materialEinstellungenLesen(), stimmEinstellungenLesen(), transkriptKostenMonat(), verkleinernErsparnis()]);
   const noetig = nginxGrenzeMb(e.videoMaxMb, e.mbLehrkraft);
   const nginx = await nginxStand(noetig);
-  const befehl = `cd ~/SacreLernen && sudo bash scripts/nginx-upload-groesse.sh ${noetig}`;
+  const befehl = `sudo bash scripts/nginx-upload-groesse.sh ${noetig}`;
   return (
     <div className="stapel">
       <section className="panel stapel">
@@ -78,7 +78,7 @@ export default async function MaterialSeite() {
                 : "nginx ist davor, aber seine Upload-Grenze ist unbekannt (ältere Einrichtung). Bitte einmal neu einstellen."}
             </p>
             <p className="leise klein" style={{ margin: 0 }}>
-              Am Server im Terminal ausführen (danach diese Seite neu laden):
+              Am Server im Terminal im Ordner der Installation ausführen (danach diese Seite neu laden):
             </p>
             <pre className="befehl mono">{befehl}</pre>
           </div>

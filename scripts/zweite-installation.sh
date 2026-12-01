@@ -374,7 +374,7 @@ fi
 WEB="$(ss -tlnpH '( sport = :80 or sport = :443 )' 2>/dev/null | grep -oE '"[^"]+"' | tr -d '"' | sort -u | tr '\n' ' ' || true)"
 if [[ -n $WEB && ! $WEB =~ ^((docker-proxy|caddy|docker)[[:space:]]*)+$ ]]; then
   abbruch "Port 80/443 belegt „$WEB“ (kein Docker/Caddy). Mit nginx o. Ä. davor passt der Eingang so nicht –
-  siehe docs/plan-mega.md Abschnitt 5.2 (Caddy vorne und nginx dahinter, oder nginx mit Wildcard-Zertifikat)."
+  dann Caddy vorne und nginx dahinter, oder nginx mit Wildcard-Zertifikat."
 fi
 ok "Port 80/443: ${WEB:-frei}"
 

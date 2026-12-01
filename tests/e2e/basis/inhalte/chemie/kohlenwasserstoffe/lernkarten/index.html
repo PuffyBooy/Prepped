@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lernkarten Kohlenwasserstoffe</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper,#f2f2ec);color:var(--ink,#111);font-family:var(--f-body,system-ui,sans-serif);line-height:1.5}
+.wrap{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+.kicker{font-size:13px;color:var(--muted,#55554f);margin:0}
+.lead,.leise{color:var(--muted,#55554f)}
+.faecher{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:8px 0}
+.faecher li{border:1px solid var(--line,#e4e4de);border-radius:10px;padding:6px;text-align:center;font-size:13px}
+.faecher li b{display:block;font-size:17px}
+.zeile{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:10px 0}
+.karte{display:block;width:100%;min-height:180px;font:inherit;text-align:left;cursor:pointer;background:var(--card,#fff);color:inherit;border:1px solid var(--line,#e4e4de);border-radius:18px;padding:18px}
+.karte .seite,.karte .text,.karte .kat{display:block}
+.karte .hinten,.karte.umgedreht .vorne{display:none}
+.karte.umgedreht .hinten{display:block}
+.karte .kat{font-size:12px;color:var(--muted,#55554f)}
+.karte .text{font-size:20px;margin:12px 0;overflow-wrap:anywhere}
+.knoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+button.gross{font:inherit;font-weight:600;border-radius:14px;padding:12px 8px;min-height:56px;cursor:pointer;border:1px solid var(--line,#e4e4de);background:transparent;color:inherit}
+.gross .lang,.gross .kurz,.gross .wann{display:block}.gross .kurz{display:none}.gross .wann{font-size:12px;font-weight:500;opacity:.72;margin-top:3px;white-space:nowrap}
+@media (max-width:560px){.gross .lang{display:none}.gross .kurz{display:block}.gross .wann{font-size:11.5px}}
+button.nochmal{color:var(--warn,#c8341b)} button.gewusst{color:var(--good,#1e7a3c)}
+.fachinfo{font-size:14px;color:var(--muted,#55554f);min-height:1.5em}
+details.alle{margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <p class="kicker">Chemie · Kohlenwasserstoffe · Lernkarten</p>
+  <h1>Lernkarten Kohlenwasserstoffe</h1>
+  <p class="lead">Testinhalt: Frage lesen, Antwort überlegen, Karte umdrehen und ehrlich bewerten.</p>
+</header>
+<section class="kasten" aria-labelledby="kastenTitel">
+  <h2 id="kastenTitel">Dein Karteikasten</h2>
+  <p class="leise">Jede Karte liegt in einem von 5 Fächern. Gewusst: ein Fach weiter, kommt später wieder (Fach 2 nach 1 Tag, Fach 3 nach 3, Fach 4 nach 7, Fach 5 nach 14). Nicht gewusst: zurück in Fach 1.</p>
+  <ul class="faecher" id="faecher" aria-label="Karten pro Fach"></ul>
+  <div class="zeile"><span id="faelligText" aria-live="polite"></span><span class="stand" id="stand" aria-live="polite"></span></div>
+</section>
+<div id="lernen">
+  <div class="buehne">
+    <button type="button" class="karte" id="karte" aria-label="Karte umdrehen">
+      <span class="seite vorne"><span class="kat" id="katVorne"></span><span class="text" id="frage"></span><span class="kat">Tippen zum Umdrehen</span></span>
+      <span class="seite hinten"><span class="kat">Antwort</span><span class="text" id="antwort"></span></span>
+    </button>
+  </div>
+  <div class="knoepfe">
+    <button type="button" class="gross nochmal" id="nochmal" disabled><span class="lang">✗ Wusste ich nicht</span><span class="kurz" aria-hidden="true">✗ Nochmal</span><small class="wann" id="wannNochmal"></small></button>
+    <button type="button" class="gross wackelig" id="wackelig" disabled><span>~ Wackelig</span><small class="wann" id="wannWackelig"></small></button>
+    <button type="button" class="gross gewusst" id="gewusst" disabled><span class="lang">✓ Wusste ich</span><span class="kurz" aria-hidden="true">✓ Gewusst</span><small class="wann" id="wannGewusst"></small></button>
+  </div>
+  <p class="fachinfo" id="fachInfo" aria-live="polite"></p>
+</div>
+<div id="ende" hidden><h2>Runde geschafft!</h2><button type="button" class="gross" id="neustart">Alle nochmal</button></div>
+<details class="alle">
+  <summary>Alle Karten als Liste</summary>
+  <div id="liste">
+    <section data-kat="Grundlagen"><h3>Grundlagen</h3><dl>
+      <div class="k"><dt>Welche Bindungen haben Alkane?</dt><dd>Nur Einfachbindungen.</dd></div>
+      <div class="k"><dt>Summenformel von Propan?</dt><dd>C<sub>3</sub>H<sub>8</sub></dd></div>
+      <div class="k"><dt>Was entsteht bei vollständiger Verbrennung?</dt><dd>Kohlendioxid und Wasser.</dd></div>
+    </dl></section>
+  </div>
+</details>
+</div>
+<script>
+// Karteikasten (Leitner-System), Stand nur in diesem Browser
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const SCHLUESSEL = "prepped-test-kw-lernkarten";
+  const ABSTAND = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 14 }; // Tage bis zur nächsten Wiederholung je Fach
+  const tex = (el) => { if (el && window.renderMathInElement) try { window.renderMathInElement(el, { delimiters: [{ left: "\\(", right: "\\)", display: false }], throwOnError: false }); } catch (e) { /* TeX bleibt lesbar */ } };
+  const zwei = (n) => String(n).padStart(2, "0");
+  const tagText = (d) => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
+  const heute = () => tagText(new Date());
+  const plusTage = (n) => { const d = new Date(); return tagText(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
+  function wannText(tag) {
+    const [y, m, t] = tag.split("-").map(Number), d = new Date();
+    const n = Math.round((new Date(y, m - 1, t) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+    return n <= 0 ? "heute" : n === 1 ? "morgen" : `in ${n} Tagen`;
+  }
+  let kasten = {};
+  try { kasten = JSON.parse(localStorage.getItem(SCHLUESSEL) || "{}") || {}; } catch (e) { kasten = {}; }
+  const sichern = () => { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(kasten)); } catch (e) { /* privates Fenster */ } };
+
+  const ALLE = [];
+  document.querySelectorAll("#liste section").forEach((sek, s) => sek.querySelectorAll(".k").forEach((k, i) =>
+    ALLE.push({ id: "k" + s + "-" + i, kat: sek.dataset.kat, frage: k.querySelector("dt").innerHTML, antwort: k.querySelector("dd").innerHTML })));
+  const fachVon = (k) => (kasten[k.id] ? kasten[k.id].fach : 0);
+  const istFaellig = (k) => !kasten[k.id] || kasten[k.id].faellig <= heute();
+  let stapel = [], pos = 0;
+
+  function uebersicht() {
+    const zahl = [0, 0, 0, 0, 0, 0];
+    ALLE.forEach((k) => zahl[fachVon(k)]++);
+    $("faecher").innerHTML = [1, 2, 3, 4, 5].map((f) => `<li class="fach" aria-label="Fach ${f}: ${zahl[f]} Karten"><b>${zahl[f]}</b><span>Fach ${f}</span></li>`).join("");
+    $("faelligText").textContent = `Heute fällig: ${ALLE.filter(istFaellig).length} · neu: ${zahl[0]}`;
+  }
+  function zeigen() {
+    if (pos >= stapel.length) { $("lernen").hidden = true; $("ende").hidden = false; return; }
+    const k = stapel[pos], f = fachVon(k);
+    $("karte").classList.remove("umgedreht");
+    $("katVorne").textContent = `${k.kat} · ${pos + 1}/${stapel.length} · ${f ? "Fach " + f : "neu"}`;
+    $("frage").innerHTML = k.frage; $("antwort").innerHTML = k.antwort;
+    tex($("frage")); tex($("antwort"));
+    ["nochmal", "wackelig", "gewusst"].forEach((id) => ($(id).disabled = true));
+    // unter den Knöpfen: wann die Karte wiederkommt (gleiche Regeln wie werten())
+    const alt = f || 1;
+    $("wannNochmal").textContent = "heute nochmal";
+    $("wannWackelig").textContent = `${alt <= 2 ? "bleibt in" : "zurück in"} Fach ${Math.min(alt, 2)}`;
+    $("wannGewusst").textContent = kasten[k.id] && !istFaellig(k) ? `bleibt in Fach ${alt}` : `${wannText(plusTage(ABSTAND[Math.min(5, alt + 1)]))} wieder`;
+    $("stand").textContent = `${pos + 1} / ${stapel.length}`;
+  }
+  function umdrehen() {
+    if (pos >= stapel.length) return;
+    $("karte").classList.toggle("umgedreht");
+    ["nochmal", "wackelig", "gewusst"].forEach((id) => ($(id).disabled = false));
+  }
+  // stufe: 0 = wusste ich nicht, 1 = wackelig, 2 = wusste ich
+  function werten(stufe) {
+    const k = stapel[pos], alt = fachVon(k) || 1, warNeu = !kasten[k.id];
+    let info;
+    if (stufe === 2 && !istFaellig(k)) info = `Noch nicht fällig: bleibt in Fach ${alt}, wieder dran ${wannText(kasten[k.id].faellig)}.`;
+    else {
+      const neu = stufe === 0 ? 1 : stufe === 1 ? Math.min(alt, 2) : Math.min(5, alt + 1);
+      kasten[k.id] = { fach: neu, faellig: plusTage(ABSTAND[neu]) };
+      sichern();
+      info = `${warNeu ? "Neue Karte" : "Fach " + alt} → Fach ${neu}, wieder dran ${wannText(kasten[k.id].faellig)}.`;
+    }
+    $("fachInfo").textContent = "Letzte Karte: " + info;
+    pos++;
+    uebersicht();
+    zeigen();
+  }
+  function start() { stapel = ALLE.slice(); pos = 0; $("lernen").hidden = false; $("ende").hidden = true; uebersicht(); zeigen(); }
+  $("karte").addEventListener("click", umdrehen);
+  $("nochmal").addEventListener("click", () => werten(0));
+  $("wackelig").addEventListener("click", () => werten(1));
+  $("gewusst").addEventListener("click", () => werten(2));
+  $("neustart").addEventListener("click", start);
+  start();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => tex($("liste")));
+  else tex($("liste"));
+  window.addEventListener("load", () => { tex($("liste")); tex($("frage")); tex($("antwort")); });
+})();
+</script>
+</body>
+</html>

@@ -119,7 +119,7 @@ export default async function AdminPruefungenSeite({ searchParams }: Props) {
 
       <p className="leise klein">
         Prüfungen kannst du auch in einer Datei festlegen: <span className="mono">inhalte/&lt;fach&gt;/pruefungen.json</span> (siehe
-        NEUES-THEMA.md). Die erscheinen hier als „aus Datei“ und werden dort geändert.
+        NEUES-THEMA.md im Repository). Die erscheinen hier als „aus Datei“ und werden dort geändert.
       </p>
     </div>
   );

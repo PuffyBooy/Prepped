@@ -10,7 +10,7 @@ import { heuteInWien } from "@/lib/zeit";
 
 /**
  * Gruppen: Schüler legen selbst eine Gruppe an (Lerngruppe, Klasse ohne Lehrkraft …), andere treten mit dem Code
- * oder dem Link bei. Technisch ist eine Gruppe eine Zeile in „klasse“ mit art = "gruppe" (docs/plan-mega.md 4.2) –
+ * oder dem Link bei. Technisch ist eine Gruppe eine Zeile in „klasse“ mit art = "gruppe" –
  * Mitglieder, Codes, Prüfungen pro Klasse, Kalender und Suche funktionieren dadurch wie bei Klassen.
  *
  * WER WAS DARF steht an EINER Stelle: gruppenRechte(). Jede Seite und jede Server-Funktion unter /gruppen

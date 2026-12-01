@@ -1,4 +1,4 @@
-// Gemeinsamer Login und Altlasten vom Umzug von Sacré Coeur (Etappe 0c, docs/plan-mega.md 5.4/5.5, lib/sacre-coeur.ts):
+// Gemeinsamer Login und Altlasten vom Umzug von Sacré Coeur (Etappe 0c, lib/sacre-coeur.ts):
 // - Anmelden mit einem Namen, den es nur bei Sacré Coeur gibt → weiter zur Login-Seite dort, nur der Name vorausgefüllt;
 //   das Passwort geht nie zu Sacré Coeur; „gibt es nirgends“ und „falsches Passwort“ sehen gleich aus
 // - alte Links (Einladung, Passwort, E-Mail bestätigen, unbekannte Fächer) → mit gleichem Pfad zu Sacré Coeur
