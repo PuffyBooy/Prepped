@@ -2,9 +2,13 @@
 import { useActionState } from "react";
 import { registrieren, type RegistrierenStatus } from "./aktionen";
 import { useBotSchutz } from "@/lib/browser/botschutz";
+import SchulWahl from "@/components/SchulWahl";
 
-/** Mit `einladung` (Token aus dem Einladungslink) entfällt das Feld für den Klassen-Code. */
-export default function RegistrierenFormular({ einladung }: { einladung?: string } = {}) {
+/**
+ * Mit `einladung` (Token aus dem Einladungslink) entfällt das Feld für den Klassen-Code.
+ * `codeNoetig`: offene Registrierung aus (Admin-Schalter) – dann muss ein Code angegeben werden.
+ */
+export default function RegistrierenFormular({ einladung, codeNoetig = true }: { einladung?: string; codeNoetig?: boolean } = {}) {
   const botLoesung = useBotSchutz();
   // vor dem Absenden die Bot-Schutz-Aufgabe lösen (meist schon fertig) und mitschicken – geprüft wird am Server
   const [status, aktion, laeuft] = useActionState<RegistrierenStatus, FormData>(async (vorher, daten) => {
@@ -63,11 +67,25 @@ export default function RegistrierenFormular({ einladung }: { einladung?: string
       </div>
       {!einladung && (
         <div className="feld">
-          <label htmlFor="klassenCode">Code</label>
-          <input className="eingabe mono" id="klassenCode" name="klassenCode" autoComplete="off" autoCapitalize="none" required />
-          <span className="hilfe">Von deiner Lehrkraft oder Schule – bringt dich gleich in die richtige Klasse.</span>
+          <label htmlFor="klassenCode">Code{codeNoetig ? "" : " (optional)"}</label>
+          <input className="eingabe mono" id="klassenCode" name="klassenCode" autoComplete="off" autoCapitalize="none" maxLength={60} required={codeNoetig} />
+          <span className="hilfe">
+            {codeNoetig
+              ? "Von deiner Lehrkraft oder Schule – bringt dich gleich in die richtige Klasse."
+              : "Optional – von deiner Lehrkraft oder Schule, bringt dich gleich in die richtige Klasse."}
+          </span>
         </div>
       )}
+      <div className="feld">
+        <label htmlFor="schulSuche">Deine Schule (optional)</label>
+        <SchulWahl id="schulSuche" name="schuleId" ohneSchule />
+        <span className="hilfe">Name, Ort oder PLZ eintippen und auswählen – oder „Ohne Schule“. Mit deiner Schul-Mail-Adresse ist die Schule gleich bestätigt.</span>
+      </div>
+      <div className="feld">
+        <label htmlFor="schulCode">Schul-Code (falls du einen hast)</label>
+        <input className="eingabe mono" id="schulCode" name="schulCode" autoComplete="off" autoCapitalize="none" maxLength={40} />
+        <span className="hilfe">Bestätigt, dass du an der gewählten Schule bist. Bekommst du von deiner Schule.</span>
+      </div>
       <div className="hinweis stapel" style={{ gap: 8 }}>
         <b>Hinweis zur Statistik</b>
         <span>

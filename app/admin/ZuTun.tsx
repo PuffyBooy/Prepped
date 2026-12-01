@@ -5,6 +5,7 @@ import { lehrerFrage, mitschrift, schulAnfrage, user, wunsch } from "@/lib/db/sc
 import { gueltigeEinladungen } from "@/lib/einladungen";
 import { mailBereit, mailEinstellungenLesen } from "@/lib/mail";
 import { problemeLetzteWoche } from "@/lib/protokoll";
+import { schulenUeberSchwelle } from "@/lib/schulen-admin";
 import { fehlendeAngaben } from "@/lib/rechtliches";
 import { statusLesen } from "@/lib/system";
 
@@ -13,7 +14,7 @@ const n = sql<number>`count(*)::int`;
 
 /** Oben im Admin-Bereich: was gerade Aufmerksamkeit braucht, mit Link dorthin. */
 export default async function ZuTun() {
-  const [anfragen, wuensche, mitschriften, fragen, neueNutzer, einladungen, fehlt, mail, mailAn, probleme, system] = await Promise.all([
+  const [anfragen, wuensche, mitschriften, fragen, neueNutzer, einladungen, fehlt, mail, mailAn, probleme, system, schulen] = await Promise.all([
     anzahl(db.select({ n }).from(schulAnfrage).where(eq(schulAnfrage.status, "neu"))),
     anzahl(db.select({ n }).from(wunsch).where(and(eq(wunsch.status, "offen"), sql`not exists (select 1 from "user" u where u.id = ${wunsch.userId} and u.demo_welt is not null)`))),
     anzahl(db.select({ n }).from(mitschrift).where(eq(mitschrift.status, "neu"))),
@@ -25,6 +26,7 @@ export default async function ZuTun() {
     mailBereit(),
     problemeLetzteWoche(),
     statusLesen(),
+    schulenUeberSchwelle().catch(() => 0),
   ]);
   const systemFehler = system.kacheln.filter((k) => k.ampel === "fehler").map((k) => k.name);
 
@@ -37,6 +39,7 @@ export default async function ZuTun() {
     { zahl: einladungen, text: einladungen === 1 ? "gültige Einladung" : "gültige Einladungen", href: "/admin/einladungen", wichtig: false },
   ];
   const hinweise = [
+    schulen > 0 && { text: `${schulen === 1 ? "Eine Schule ist" : `${schulen} Schulen sind`} über der Schwelle aktiver Schüler (noch nicht offiziell)`, href: "/admin/schulen?ueber=1" },
     systemFehler.length > 0 && { text: `System: Problem bei ${systemFehler.join(", ")}`, href: "/admin/system" },
     fehlt.length > 0 && { text: `Impressum unvollständig: ${fehlt.join(", ")}`, href: "/admin/rechtliches" },
     !mailAn && { text: "E-Mail ist nicht eingerichtet: Willkommens-Mails, „Passwort vergessen“ und Einladungen gehen nicht raus", href: "/admin/email" },

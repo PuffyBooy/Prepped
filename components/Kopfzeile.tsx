@@ -31,6 +31,8 @@ type Props = {
   faecher: string[];
   /** Einträge für die Schnellsuche (Strg+K) */
   befehle: Befehl[];
+  /** Hauptschule, wenn sie offiziell ist: Name und Logo neben dem Prepped-Logo (lib/schulen.ts schulMarke) */
+  schule?: { name: string; slug: string; logo: string | null } | null;
 };
 
 const ADMIN_SYMBOL: Record<string, SymbolName> = {
@@ -161,7 +163,7 @@ function PersonSymbol() {
  * Breit: Logo · Hauptpunkte (Menüs klappen auf) · Suche · Glocke · Hell/Dunkel · Konto ▾.
  * Handy: oben Logo · Suche · Glocke · Konto ▾, unten die Leiste; Menüpunkte öffnen dort ein Blatt von unten.
  */
-export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle }: Props) {
+export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null }: Props) {
   const nav = navigation(nutzer.rolle, {
     zahlen: { offeneAbgaben, postfachNeu, zurFreigabe },
     gruppen,
@@ -176,6 +178,15 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
           <Link href="/" className="logo" aria-label={nutzer.rolle === "mitglied" ? "Zu Heute" : "Zur Startseite"}>
             <Logo groesse={30} />
           </Link>
+          {schule && (
+            <Link href={`/schule/${schule.slug}`} className="kopf-schule" title={schule.name}>
+              {schule.logo && (
+                // eslint-disable-next-line @next/next/no-img-element -- kleines, geprüftes Schullogo (/api/schulen/<id>/logo)
+                <img src={schule.logo} alt={`Logo ${schule.name}`} height={28} />
+              )}
+              <span className="kopf-schule-name">{schule.name}</span>
+            </Link>
+          )}
 
           <nav className="kopf-nav nav-breit" aria-label="Hauptmenü">
             {nav.oben.map((p) => (

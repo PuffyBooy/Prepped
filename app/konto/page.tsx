@@ -8,6 +8,8 @@ import KalenderAbo from "./KalenderAbo";
 import Beitreten from "@/app/abgaben/Beitreten";
 import PasswortAendern from "./PasswortAendern";
 import ZweiFaktor from "./ZweiFaktor";
+import MeineSchulen from "./MeineSchulen";
+import { SCHUL_ROLLEN, schulenDerPerson } from "@/lib/schulen";
 import { zweiFaktorAn } from "@/lib/zwei-faktor";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
@@ -24,11 +26,12 @@ const ROLLE_TEXT = { admin: "Admin", lehrkraft: "Lehrkraft", mitglied: "Schüler
 export default async function KontoSeite() {
   const nutzer = await nutzerPflicht();
   const lehrkraft = nutzer.rolle !== "mitglied";
-  const [ki, klassen, abgemeldet, zweiFaktor] = await Promise.all([
+  const [ki, klassen, abgemeldet, zweiFaktor, schulen] = await Promise.all([
     kiEinwilligungLesen(nutzer.id),
     lehrkraft ? klassenDerLehrkraft(nutzer) : klassenDesSchuelers(nutzer.id),
     abmeldungenLesen(nutzer.id),
     zweiFaktorAn(nutzer.id),
+    schulenDerPerson(nutzer.id),
   ]);
   // beim „Als Nutzer ansehen“ den geheimen Kalender-Link der Person nicht zeigen
   const kalender = nutzer.ansichtVon ? null : await kalenderTokenLesen(nutzer.id);
@@ -85,6 +88,19 @@ export default async function KontoSeite() {
 
       <NameFormular vorname={nutzer.vorname} nachname={nutzer.nachname} nummer={nutzer.nummer} />
       <EmailFormular email={nutzer.email} bestaetigt={nutzer.emailBestaetigt} />
+      <MeineSchulen
+        nurAnsehen={Boolean(nutzer.ansichtVon)}
+        schulen={schulen.map((m) => ({
+          id: m.schule.id,
+          slug: m.schule.slug,
+          name: m.schule.name,
+          ort: [m.schule.plz, m.schule.ort].filter(Boolean).join(" "),
+          rolleText: SCHUL_ROLLEN[m.rolle] ?? m.rolle,
+          bestaetigtDurch: m.bestaetigtDurch,
+          haupt: m.haupt,
+          mailDomains: m.schule.mailDomains,
+        }))}
+      />
       <Erinnerungen arten={arten.map((a) => ({ art: a, ...ERINNERUNG_ARTEN[a], an: !abgemeldet.has(a) }))} hatEmail={Boolean(nutzer.email)} />
       {!nutzer.ansichtVon && <KalenderAbo start={kalenderUrl} />}
       {!nutzer.ansichtVon && <Beitreten id="code" titel="Code einlösen" text="Klassen-Code oder Zugangscode – bringt dich in eine Klasse oder gibt dir eine neue Rolle." />}
