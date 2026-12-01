@@ -126,6 +126,10 @@ Wants=network-online.target
 Type=oneshot
 # ein Build darf dauern (auch mal nach dem der anderen Installation), aber nicht ewig hängen
 TimeoutStartSec=45min
+# Nur das Skript selbst beenden, wenn der Lauf vorbei ist – nicht, was es im Hintergrund gestartet hat (Testsystem
+# starten/nachziehen aus Admin → Updates dauert 10–20 Minuten; mit dem Standard „control-group“ würde systemd es mit
+# dem Ende des 2-Minuten-Laufs abschießen, und die Anzeige bliebe für immer beim letzten Schritt stehen)
+KillMode=process
 # Benutzer, Ordner und Befehl stehen pro Installation in prepped-update@<name>.service.d/installation.conf
 EOF
 
