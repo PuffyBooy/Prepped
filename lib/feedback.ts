@@ -51,6 +51,7 @@ export const FUNKTION_NAMEN: Record<string, string> = {
   wuensche: "Wünsche",
   fragen: "Fragen",
   hilfe: "Hilfe",
+  kontakt: "Kontaktformular",
   schule: "Schulseite",
   lernkarten: "Lernkarten",
   kalender: "Kalender",
@@ -126,6 +127,15 @@ export async function feedbackAnlegen(d: { userId: string; text: string; seite: 
   return z;
 }
 
+/** Etappe 6: Nachricht über das Kontaktformular der öffentlichen Seite /kontakt (ohne Konto) – landet im Feedback-Postfach */
+export async function kontaktAnlegen(d: { name: string; email: string; text: string; userId?: string | null }) {
+  const [z] = await db
+    .insert(feedback)
+    .values({ userId: d.userId ?? null, text: d.text.slice(0, TEXT_MAX), seite: "/kontakt", funktion: "kontakt", kontaktName: d.name.slice(0, 120), kontaktEmail: d.email.slice(0, 200) })
+    .returning({ id: feedback.id });
+  return z;
+}
+
 export async function feedbackNeuAnzahl() {
   const [z] = await db.select({ n: count() }).from(feedback).where(eq(feedback.status, "neu"));
   return z?.n ?? 0;
@@ -148,6 +158,8 @@ export async function feedbackLesen({ status, funktion, seite = 0 }: { status?: 
         funktion: feedback.funktion,
         geraet: feedback.geraet,
         bild: feedback.bild,
+        kontaktName: feedback.kontaktName,
+        kontaktEmail: feedback.kontaktEmail,
         status: feedback.status,
         antwort: feedback.antwort,
         beantwortetAm: feedback.beantwortetAm,
@@ -173,7 +185,7 @@ export async function feedbackLesen({ status, funktion, seite = 0 }: { status?: 
     zahlen.alle += s.n;
   }
   return {
-    eintraege: zeilen.slice(0, PRO_SEITE).map((z) => ({ ...z, email: z.email && !istPlatzhalterEmail(z.email) ? z.email : null })),
+    eintraege: zeilen.slice(0, PRO_SEITE).map((z) => ({ ...z, email: z.email && !istPlatzhalterEmail(z.email) ? z.email : z.kontaktEmail || null })),
     mehr: zeilen.length > PRO_SEITE,
     zahlen,
     funktionen: jeFunktion,
@@ -202,6 +214,18 @@ export function mailFeedbackAntwort(d: { name: string; text: string; antwort: st
   });
 }
 
+export function mailKontaktAntwort(d: { name: string; text: string; antwort: string }): MailInhalt {
+  const kurz = d.text.length > 300 ? `${d.text.slice(0, 300)} …` : d.text;
+  return mailBauen({
+    betreff: "Antwort auf deine Nachricht an Prepped",
+    vorschau: d.antwort.slice(0, 120),
+    ueberzeile: "Kontakt",
+    titel: "Danke für deine Nachricht!",
+    absaetze: [`Hallo ${d.name},`, `du hast uns geschrieben:\n„${kurz}“`, `Unsere Antwort:\n${d.antwort}`],
+    grund: "Du bekommst diese Mail, weil du uns über das Kontaktformular auf prepped.at geschrieben hast.",
+  });
+}
+
 /** Antwort speichern, Status „erledigt“, Mail an die Person (wenn echte Adresse). Gibt zurück, ob eine Mail rausging. */
 export async function feedbackAntworten(id: number, antwort: string, vonId: string): Promise<{ mail: boolean; userId: string | null } | null> {
   const f = await feedbackZuId(id);
@@ -209,7 +233,10 @@ export async function feedbackAntworten(id: number, antwort: string, vonId: stri
   const text = antwort.trim().slice(0, ANTWORT_MAX);
   await db.update(feedback).set({ antwort: text, status: "erledigt", beantwortetAm: new Date(), beantwortetVon: vonId }).where(eq(feedback.id, id));
   let mail = false;
-  if (f.userId) {
+  if (!f.userId && f.kontaktEmail) {
+    // Kontaktformular ohne Konto: Antwort an die angegebene Adresse (ohne Link ins Postfach)
+    mail = await mailEinreihen(f.kontaktEmail, mailKontaktAntwort({ name: f.kontaktName, text: f.text, antwort: text }), "feedback");
+  } else if (f.userId) {
     const [u] = await db
       .select({ email: user.email, demo: user.demoWelt, vorname: user.vorname, benutzername: user.displayUsername, username: user.username })
       .from(user)

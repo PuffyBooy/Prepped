@@ -47,3 +47,18 @@
 
 /* „Be prepped“ am Ende der Startseite: Wortmarke in Schriftgröße */
 .oe .o-schluss .o-be .logo-marke { height: 1.05em; width: auto; transform: translateY(.2em); color: var(--tinte); }
+
+/* Rechts-Check R6: Hinweis unter 14, klein unter dem Text */
+.oe .o-u14 { display: block; margin-top: 8px; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.oe .o-farbig .o-u14 { color: #2f2f2b; }
+
+/* Anfrage/Kontakt gesendet */
+.oe .o-danke { display: grid; gap: 8px; align-content: start; }
+.oe .o-danke b { font: 800 28px/1.1 var(--display); letter-spacing: -.02em; }
+.oe .o-formular .o-knopf[disabled] { opacity: .7; cursor: progress; }
+/* Auswahl (components/Auswahl.tsx) in Formularen der öffentlichen Seiten */
+.oe .o-feld .auswahl { width: 100%; }
+
+/* Kontakt: Datenschutz-Hinweis unter dem Knopf (Rechts-Check R3) */
+.oe .o-kt-ds { margin-top: 14px; font-size: 13px; color: var(--muted); max-width: 52ch; }
+.oe .o-kt-ds a { text-decoration: underline; }

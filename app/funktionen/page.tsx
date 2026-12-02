@@ -3,7 +3,7 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil, PlusAbz } from "@/components/oeffentlich/Symbole";
-import { startphaseOeffentlich } from "@/lib/oeffentlich";
+import { oeffentlicheLage, UNTER14_TEXT } from "@/lib/oeffentlich";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 
 export const metadata: Metadata = oeffentlicheSeite({
@@ -15,7 +15,7 @@ export const metadata: Metadata = oeffentlicheSeite({
 
 /** Funktionen (Etappe 6): alles, was Prepped kann, in fünf Bereichen. */
 export default async function FunktionenSeite() {
-  const sp = await startphaseOeffentlich();
+  const { sp, unter14 } = await oeffentlicheLage();
   return (
     <OeffentlicherRahmen seite="funktionen" familie="f1" aktiv="funktionen">
     <section className="o-held-f" aria-labelledby="titel">
@@ -682,7 +682,8 @@ export default async function FunktionenSeite() {
         </h2>
         {sp && (
           <p className="o-lead" data-startphase="">
-            Alles davon kannst du bis {sp.bis} gratis ausprobieren. Auch Plus.
+            Alles davon kannst du bis {sp.bis} gratis ausprobieren. Auch Plus. Es startet kein Abo.
+            {unter14 && <small className="o-u14">{UNTER14_TEXT}</small>}
           </p>
         )}
         <div className="o-aktionen">

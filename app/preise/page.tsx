@@ -3,7 +3,7 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
-import { demoAn, startphaseOeffentlich } from "@/lib/oeffentlich";
+import { KEIN_ABO, oeffentlicheLage, startphaseOeffentlich, UNTER14_TEXT } from "@/lib/oeffentlich";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * bis dahin „Preis folgt“. Alles zur Startphase nur, solange sie läuft (Datum aus dem Admin).
  */
 export default async function PreiseSeite() {
-  const [sp, demo] = await Promise.all([startphaseOeffentlich(), demoAn()]);
+  const { sp, demo, unter14 } = await oeffentlicheLage();
   return (
     <OeffentlicherRahmen seite="preise" familie="f1" aktiv="preise">
     <section className="o-held-seite" aria-labelledby="titel">
@@ -63,7 +63,8 @@ export default async function PreiseSeite() {
                   {" "}
                   Wer sich bis dahin registriert, bekommt danach <b>{sp.gruenderMonate} Monate Plus</b>.
                 </>
-              )}
+              )}{" "}
+              {KEIN_ABO}
             </p>
           ) : (
             <p className="o-unter">Der Gratis-Plan reicht für den Alltag. Plus ist für die heiße Phase vor Schularbeit und Matura.</p>
@@ -77,6 +78,7 @@ export default async function PreiseSeite() {
               Pläne vergleichen
             </a>
           </div>
+          {sp && unter14 && <small className="o-u14">{UNTER14_TEXT}</small>}
         </div>
         {sp && (
         <div className="o-ticket-buehne" aria-hidden="true">
@@ -414,7 +416,7 @@ export default async function PreiseSeite() {
             </h2>
           </div>
           <p className="o-lead">
-            Wer sich bis {sp.bis} registriert, bekommt nach der Startphase noch {sp.gruenderMonate} Monate Plus geschenkt. Automatisch.
+            Wer sich bis {sp.bis} registriert, bekommt nach der Startphase noch {sp.gruenderMonate} Monate Plus geschenkt. Automatisch, ohne Zahlungsdaten. Die {sp.gruenderMonate} Monate enden von selbst, es startet kein Abo.
           </p>
         </div>
         <div className="o-zeitleiste">
@@ -445,7 +447,7 @@ export default async function PreiseSeite() {
             <div>
               <small>Dann</small>
               <b>Du entscheidest</b>
-              <span>Gratis-Plan oder Plus.</span>
+              <span>Gratis-Plan bleibt, Plus nur, wenn du (bzw. deine Eltern) es aktiv buchst.</span>
             </div>
           </div>
         </div>
@@ -886,13 +888,16 @@ export default async function PreiseSeite() {
             <>
               <details open>
                 <summary>Was kostet Prepped jetzt?</summary>
-                <p>Nichts. In der Startphase bis {sp.bis} ist alles gratis, auch alle Plus-Funktionen.</p>
+                <p>
+                  Nichts. In der Startphase bis {sp.bis} ist alles gratis, auch alle Plus-Funktionen. {KEIN_ABO}
+                  {unter14 && ` ${UNTER14_TEXT}`}
+                </p>
               </details>
               <details>
                 <summary>Was passiert nach dem {sp.bis}?</summary>
                 <p>
                   Den Gratis-Plan gibt es weiter. Für Plus gibt es dann einen Preis, den wir vorher hier bekannt geben.
-                  {sp.gruenderMonate > 0 && ` Wenn du dich bis ${sp.tagMonatLang} registriert hast, bekommst du zuerst noch ${sp.gruenderMonate} Monate Plus geschenkt.`}
+                  {sp.gruenderMonate > 0 && ` Wenn du dich bis ${sp.bis} registriert hast, bekommst du zuerst noch ${sp.gruenderMonate} Monate Plus geschenkt. Ohne Zahlungsdaten, es startet kein Abo.`}
                 </p>
               </details>
             </>

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { schulAnfrage } from "@/lib/db/schema";
 
-export const ROLLEN = ["Lehrkraft", "Schulleitung", "Administration/IT", "Schülerin/Schüler", "Eltern", "Sonstiges"] as const;
+export const ROLLEN = ["Lehrkraft", "Schulleitung", "Administration/IT", "Bildungsdirektion / Träger", "Schülerin/Schüler", "Eltern", "Sonstiges"] as const;
 export const ANFRAGE_STATUS = ["neu", "in Kontakt", "erledigt"] as const;
 export const ANFRAGE_AUFBEWAHRUNG_MONATE = 12;
 

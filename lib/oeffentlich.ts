@@ -1,6 +1,7 @@
 import "server-only";
 import { startphaseStand } from "@/lib/plaene";
-import { schalterAn } from "@/lib/schalter";
+import { kiAnbieterLesen } from "@/lib/rechtliches";
+import { schalterAn, schalterStufe } from "@/lib/schalter";
 
 /**
  * Bausteine für die öffentlichen Seiten (Etappe 6: Startseite, Preise, FAQ …).
@@ -41,3 +42,23 @@ export async function startphaseOeffentlich(): Promise<OeffentlicheStartphase | 
 export function demoAn() {
   return schalterAn("demo", null);
 }
+
+/** Was die öffentlichen Texte wissen müssen (Rechts-Check Etappe 6, R2/R6) */
+export type OeffentlicheLage = {
+  sp: OeffentlicheStartphase | null;
+  /** KI-Anfragen gehen an Anthropic in den USA (Admin → Rechtliches → KI-Region) */
+  kiUsa: boolean;
+  /** Eltern-Zustimmung unter 14 ist eingeschaltet (Schalter „eltern_zustimmung“ nicht aus) */
+  unter14: boolean;
+  demo: boolean;
+};
+
+export async function oeffentlicheLage(): Promise<OeffentlicheLage> {
+  const [sp, ki, stufe, demo] = await Promise.all([startphaseOeffentlich(), kiAnbieterLesen(), schalterStufe("eltern_zustimmung"), demoAn()]);
+  return { sp, kiUsa: ki.usa, unter14: stufe !== "aus", demo };
+}
+
+/** Hinweis für unter 14 (R6), wo „alles drin, auch Plus“ steht */
+export const UNTER14_TEXT = "Unter 14? Die KI-Funktionen schalten wir frei, sobald deine Eltern per Mail zugestimmt haben. Alles andere geht sofort.";
+/** Hinweis zum Gratis-Zeitraum (R5) */
+export const KEIN_ABO = "Es startet kein Abo.";

@@ -163,6 +163,11 @@ export async function schalterAn(schluessel: SchalterSchluessel, ich: { id: stri
   return false;
 }
 
+/** Eingestellte Stufe eines Schalters (ohne Person) – z. B. ob eine Einschränkung überhaupt irgendwo gilt */
+export async function schalterStufe(schluessel: SchalterSchluessel): Promise<SchalterStufe> {
+  return (await alleZeilen()).get(schluessel)?.stufe ?? SCHALTER[schluessel].vorgabe;
+}
+
 /** Tester ein/aus (Admin) */
 export async function testerSetzen(userId: string, tester: boolean) {
   await db.update(user).set({ tester }).where(eq(user.id, userId));

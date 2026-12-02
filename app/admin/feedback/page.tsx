@@ -75,6 +75,10 @@ export default async function FeedbackSeite({ searchParams }: { searchParams: Pr
                   <Link href={personPfad(e.nummer)} data-feld="person">
                     <b>{e.name}</b> <span className="mono">#{e.nummer}</span>
                   </Link>
+                ) : e.kontaktEmail ? (
+                  <span data-feld="person">
+                    <b>{e.kontaktName || "(ohne Namen)"}</b> <span className="mono">{e.kontaktEmail}</span>
+                  </span>
                 ) : (
                   <span>(gelöschte Person)</span>
                 )}

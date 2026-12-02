@@ -1631,6 +1631,9 @@ export const feedback = pgTable(
     geraet: text("geraet").notNull().default(""),
     /** Bild im Upload-Ordner (feedback/…), leer = keins */
     bild: text("bild").notNull().default(""),
+    /** Etappe 6: Nachricht über das Kontaktformular (/kontakt) ohne Konto – Name und Adresse für die Antwort */
+    kontaktName: text("kontakt_name").notNull().default(""),
+    kontaktEmail: text("kontakt_email").notNull().default(""),
     status: text("status").notNull().default("neu"),
     antwort: text("antwort").notNull().default(""),
     beantwortetAm: zeit("beantwortet_am"),

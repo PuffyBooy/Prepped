@@ -4,14 +4,15 @@ import Fragen from "@/components/oeffentlich/Fragen";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
 import type { Frage } from "@/lib/faq";
-import type { OeffentlicheStartphase } from "@/lib/oeffentlich";
+import { KEIN_ABO, UNTER14_TEXT, type OeffentlicheLage } from "@/lib/oeffentlich";
 
 /**
  * Öffentliche Startseite (ohne Login), Etappe 6: für Schüler:innen und Eltern. Entwurf „A+C“ (Texte von Alex abgestimmt).
  * Server-Komponente; Bewegung nur per CSS (components/oeffentlich/css), mit prefers-reduced-motion abgeschaltet.
  * „Finde deine Schule“ führt auf /schulen?q=… . Startphase-Hinweise nur, solange sie läuft (Datum aus dem Admin).
  */
-export default function Landing({ sp, fragen }: { sp: OeffentlicheStartphase | null; fragen: Frage[] }) {
+export default function Landing({ lage, fragen }: { lage: OeffentlicheLage; fragen: Frage[] }) {
+  const { sp } = lage;
   return (
     <OeffentlicherRahmen seite="start">
     <section className="o-held" aria-labelledby="titel">
@@ -820,7 +821,8 @@ export default function Landing({ sp, fragen }: { sp: OeffentlicheStartphase | n
           </div>
           {sp && (
             <p className="o-lead" data-startphase="">
-              Bis {sp.bis} kannst du alles nutzen, auch Plus.
+              Bis {sp.bis} kannst du alles nutzen, auch Plus. {KEIN_ABO}
+              {lage.unter14 && <small className="o-u14">{UNTER14_TEXT}</small>}
             </p>
           )}
         </div>
@@ -828,7 +830,7 @@ export default function Landing({ sp, fragen }: { sp: OeffentlicheStartphase | n
           <div className="o-startphase o-farbig" data-startphase="">
             <span className="o-gross">Gründer-Vorteil</span>
             <p>
-              Registrier dich bis {sp.bis} und du bekommst danach noch <b>{sp.gruenderMonate} Monate Plus geschenkt</b>.
+              Registrier dich bis {sp.bis} und du bekommst danach noch <b>{sp.gruenderMonate} Monate Plus geschenkt</b>. Ohne Zahlungsdaten, es startet kein Abo.
             </p>
           </div>
         )}
@@ -895,7 +897,7 @@ export default function Landing({ sp, fragen }: { sp: OeffentlicheStartphase | n
             </ul>
             {sp ? (
               <Link className="o-knopf" href="/registrieren">
-                Plus gratis testen
+                Plus gratis nutzen
               </Link>
             ) : (
               <Link className="o-knopf" href="/preise">

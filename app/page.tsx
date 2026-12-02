@@ -7,7 +7,7 @@ import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { nutzerLesen } from "@/lib/session";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import { startFragen } from "@/lib/faq";
-import { startphaseOeffentlich } from "@/lib/oeffentlich";
+import { oeffentlicheLage, startphaseOeffentlich } from "@/lib/oeffentlich";
 
 /** Ohne Login ist „/“ die öffentliche Startseite – die darf in Suchmaschinen auftauchen. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,12 +25,12 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function Startseite({ searchParams }: Props) {
   const nutzer = await nutzerLesen();
   if (!nutzer) {
-    const sp = await startphaseOeffentlich();
-    const fragen = startFragen(sp);
+    const lage = await oeffentlicheLage();
+    const fragen = startFragen(lage);
     return (
       <>
         <StrukturDaten fragen={fragen} pfad="/" mitMarke />
-        <Landing sp={sp} fragen={fragen} />
+        <Landing lage={lage} fragen={fragen} />
       </>
     );
   }
