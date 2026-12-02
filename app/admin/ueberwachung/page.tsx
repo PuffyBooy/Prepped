@@ -4,7 +4,8 @@ import { ALARM_REGELN, alarmKonfigLesen, alarmZustandLesen, type AlarmRegel } fr
 import { langsameAbfragen, rangliste, verlauf, ZEITRAEUME, type Zeitraum } from "@/lib/messung";
 import { seitenUrl } from "@/lib/mail";
 import { adminPflicht } from "@/lib/session";
-import { AbfragenZuruecksetzen, AlarmeJetzt, AlarmFormular, HerzschlagFormular } from "./Formulare";
+import { AbfragenZuruecksetzen, AlarmeJetzt, AlarmFormular, HerzschlagFormular, SammlerFormular } from "./Formulare";
+import { dsnLesen } from "@/lib/fehler-sammler";
 import { herzschlagUrlLesen } from "@/lib/herzschlag";
 import Verlauf from "./Verlauf";
 
@@ -20,7 +21,7 @@ export default async function UeberwachungSeite({ searchParams }: Props) {
   await adminPflicht();
   const p = await searchParams;
   const z: Zeitraum = p.z && p.z in ZEITRAEUME ? (p.z as Zeitraum) : "24h";
-  const [punkte, seiten, extern, abfragen, konfig, zustand, gesundUrl, herzschlagUrl] = await Promise.all([
+  const [punkte, seiten, extern, abfragen, konfig, zustand, gesundUrl, herzschlagUrl, sammlerDsn] = await Promise.all([
     verlauf(z),
     rangliste(z, "anfrage"),
     rangliste(z, "extern"),
@@ -29,6 +30,7 @@ export default async function UeberwachungSeite({ searchParams }: Props) {
     alarmZustandLesen(),
     seitenUrl("/api/gesund"),
     herzschlagUrlLesen(),
+    dsnLesen(),
   ]);
   const reihe = (f: (q: (typeof punkte)[number]) => number | null) => punkte.map((q) => ({ t: q.t, v: f(q) }));
   const aktiv = (Object.keys(zustand) as AlarmRegel[]).filter((r) => zustand[r]);
@@ -212,6 +214,13 @@ export default async function UeberwachungSeite({ searchParams }: Props) {
           dir dafür gibt (leer = aus). Es wird nur diese Adresse aufgerufen, ohne Daten.
         </p>
         <HerzschlagFormular url={herzschlagUrl} />
+        <h3 id="fehler-sammler">Fehler-Sammler</h3>
+        <p className="leise klein">
+          Unerwartete Fehler aus Server und Browser gehen zusätzlich an einen Sentry-kompatiblen Dienst (Sentry mit EU-Standort oder GlitchTip). Dort siehst du
+          sie gruppiert, mit Stelle im Code, Seite und Browser, und bekommst eine Mail. Es werden keine Namen, Konten, IP-Adressen oder Eingaben geschickt.
+          Trag den DSN aus den Projekt-Einstellungen des Dienstes ein (leer = aus).
+        </p>
+        <SammlerFormular dsn={sammlerDsn} />
       </section>
     </>
   );

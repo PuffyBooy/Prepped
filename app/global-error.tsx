@@ -1,11 +1,17 @@
 "use client";
 import Link from "next/link";
+import { useEffect } from "react";
+import { fehlerSenden } from "@/components/FehlerMelder";
 
 /**
  * Letztes Netz: ein Fehler im Grundgerüst der Seite (Layout). Ersetzt die ganze Seite, darum mit eigenem <html>.
  * Keine Details – nur eine allgemeine Meldung und die Fehler-Nr.; alles andere steht im Server-Log (instrumentation.ts).
  */
 export default function GlobalerFehler({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  // Fehler im Browser (ohne digest) an den Fehler-Sammler; Server-Fehler meldet der Server selbst
+  useEffect(() => {
+    if (!error.digest) fehlerSenden(error);
+  }, [error]);
   return (
     <html lang="de">
       <body style={{ fontFamily: "system-ui, sans-serif", background: "#f2f2ec", color: "#111111", margin: 0 }}>

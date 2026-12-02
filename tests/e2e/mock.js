@@ -268,6 +268,8 @@ http.createServer((req, res) => {
   let body = ''; req.on('data', c => body += c); req.on('end', () => (fs.existsSync(__dirname + '/mock-langsam') && body.includes('Du erstellst Übungen f') ? setTimeout(los, 8000) : los()));
   const los = () => {
     n++;
+    // Fehler-Sammler (lib/fehler-sammler.ts, Sentry-Envelope): nur mitschreiben
+    if (/^\/api\/\d+\/envelope\/?$/.test(req.url)) { fs.appendFileSync(__dirname + '/mock-sentry.log', body + '\n'); res.writeHead(200, { 'content-type': 'application/json' }); res.end('{}'); return; }
     const j = JSON.parse(body || '{}');
     if (stapelRoute(req, res, j)) return;
     if (j.messages && !j.output_config?.format) fs.writeFileSync(__dirname + '/mock-tutor.json', JSON.stringify({ n: j.messages.length, system: String(JSON.stringify(j.system)).length, systemText: String(JSON.stringify(j.system)).slice(0, 200000), nachrichten: j.messages }));

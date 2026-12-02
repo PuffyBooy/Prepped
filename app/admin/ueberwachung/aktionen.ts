@@ -8,6 +8,7 @@ import { abfragenZuruecksetzen } from "@/lib/messung";
 import { protokollieren } from "@/lib/protokoll";
 import { adminPflicht } from "@/lib/session";
 import { herzschlagSenden, herzschlagUrlSpeichern } from "@/lib/herzschlag";
+import { dsnSpeichern, fehlerMelden } from "@/lib/fehler-sammler";
 
 type Ergebnis = { ok: boolean; text: string };
 
@@ -64,4 +65,20 @@ export async function herzschlagSpeichernAktion(_v: Ergebnis | null, f: FormData
   return r.ok
     ? { ok: true, text: "Gespeichert und gleich einmal gemeldet – der Dienst hat geantwortet. Ab jetzt alle 5 Minuten." }
     : { ok: false, text: `Gespeichert, aber der Dienst hat nicht geantwortet (${r.status || "keine Verbindung"}). Bitte die Adresse prüfen.` };
+}
+
+/** Fehler-Sammler (Sentry/GlitchTip): DSN speichern und einen Testfehler schicken */
+export async function sammlerSpeichernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  pruefeFormular(f);
+  const ich = await adminPflicht();
+  const dsn = String(f.get("dsn") ?? "");
+  const fehler = await dsnSpeichern(dsn);
+  if (fehler) return { ok: false, text: fehler };
+  await protokollieren("info", "einstellungen", "Fehler-Sammler gespeichert", { id: ich.id, name: ich.benutzername });
+  revalidatePath("/admin/ueberwachung");
+  if (!dsn.trim()) return { ok: true, text: "Gespeichert. Fehler-Sammler ist aus." };
+  const ok = await fehlerMelden({ quelle: "server", art: "Testfehler", text: `Testfehler aus Prepped (Admin → Überwachung, ${new Date().toISOString()})`, ort: "Admin → Überwachung" });
+  return ok
+    ? { ok: true, text: "Gespeichert. Ein Testfehler ist beim Dienst angekommen – schau dort nach." }
+    : { ok: false, text: "Gespeichert, aber der Dienst hat den Testfehler nicht angenommen. Bitte den DSN prüfen." };
 }

@@ -61,6 +61,26 @@ const mails = () => { try { return fs.readFileSync(MAILS, 'utf8').trim().split('
     await a.fill('#herzschlag-url', '');
     await a.click('form:has(#herzschlag-url) button[type=submit]');
     pruef(await a.locator('form:has(#herzschlag-url) .meldung', { hasText: 'Heartbeat ist aus' }).waitFor({ timeout: 10000 }).then(() => true, () => false), 'Heartbeat: leer = aus');
+    // Fehler-Sammler (lib/fehler-sammler.ts): Test-Dienst im KI-Mock nimmt Sentry-Envelopes an
+    const SENTRY = __dirname + '/mock-sentry.log';
+    const sentry = () => { try { return fs.readFileSync(SENTRY, 'utf8'); } catch { return ''; } };
+    fs.rmSync(SENTRY, { force: true });
+    await a.fill('#sammler-dsn', 'kein dsn');
+    await a.click('form:has(#sammler-dsn) button[type=submit]');
+    pruef(await a.locator('form:has(#sammler-dsn) .meldung', { hasText: 'kein gültiger DSN' }).waitFor({ timeout: 10000 }).then(() => true, () => false), 'Fehler-Sammler: ungültiger DSN abgelehnt');
+    await a.fill('#sammler-dsn', 'http://p56schluessel@127.0.0.1:4010/42');
+    await a.click('form:has(#sammler-dsn) button[type=submit]');
+    pruef(await a.locator('form:has(#sammler-dsn) .meldung', { hasText: 'Testfehler ist beim Dienst angekommen' }).waitFor({ timeout: 10000 }).then(() => true, () => false), 'Fehler-Sammler: Testfehler angekommen');
+    pruef(sentry().includes('Testfehler aus Prepped') && sentry().includes('sentry_key') === false && sentry().includes('"dsn":"http://p56schluessel@127.0.0.1:4010/42"'), 'Fehler-Sammler: Envelope mit Kopf und Ereignis');
+    // Browser-Fehler → /api/fehler → Dienst (ohne Eingaben, Pfad ohne Abfrage-Teil)
+    await a.goto(B + '/admin/ueberwachung?geheim=1');
+    await a.waitForFunction(() => window.__fehlerSammler === true, null, { timeout: 10000 }).catch(() => {});
+    await a.evaluate(() => { setTimeout(() => { throw new Error('P56 Browserfehler'); }, 0); });
+    pruef(await warte(() => sentry().includes('P56 Browserfehler'), 10000), 'Fehler-Sammler: Browser-Fehler gemeldet');
+    pruef(!sentry().includes('geheim=1'), 'Fehler-Sammler: ohne Abfrage-Teil der Adresse');
+    await a.fill('#sammler-dsn', '');
+    await a.click('form:has(#sammler-dsn) button[type=submit]');
+    pruef(await a.locator('form:has(#sammler-dsn) .meldung', { hasText: 'Fehler-Sammler ist aus' }).waitFor({ timeout: 10000 }).then(() => true, () => false), 'Fehler-Sammler: leer = aus');
     await a.goto(B + '/admin/ueberwachung?z=6h');
     pruef((await a.locator('nav[aria-label=Zeitraum] a[aria-current=page]').innerText()).includes('6 Stunden'), 'Zeitraum wählbar');
 
@@ -88,6 +108,7 @@ const mails = () => { try { return fs.readFileSync(MAILS, 'utf8').trim().split('
     pruef(await warte(() => mails().slice(n1).some((m) => /Entwarnung/.test(m.msg || '')), 30000), 'Entwarnung per Mail');
     await a.reload();
     pruef((await a.locator('#alarme-aktiv').count()) === 0, 'kein aktiver Alarm mehr');
+    a.__fehler = a.__fehler.filter((x) => !x.includes('P56 Browserfehler')); // absichtlich ausgelöst (Fehler-Sammler)
     pruef(l.__fehler.length + a.__fehler.length === 0, 'keine Fehler im Browser' + (a.__fehler.length ? ': ' + a.__fehler.join(' | ') : ''));
   } catch (e) {
     console.log('ABBRUCH', e);

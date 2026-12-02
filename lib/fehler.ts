@@ -53,4 +53,8 @@ export function fehlerKurz(e: unknown): string {
 /** Fehler mit Nummer ins Admin-Protokoll (stört nie die eigentliche Antwort) */
 export function fehlerProtokollieren(nr: string, ort: string, e: unknown) {
   void protokollieren("fehler", "system", `Fehler-Nr. ${nr} · ${ort.slice(0, 160)} · ${fehlerKurz(e)}`).catch(() => {});
+  // und an den Fehler-Sammler (Sentry/GlitchTip), falls im Admin eingetragen
+  void import("@/lib/fehler-sammler")
+    .then(({ fehlerMelden, meldungAusFehler }) => fehlerMelden(meldungAusFehler(e, { ort, nummer: nr })))
+    .catch(() => {});
 }
