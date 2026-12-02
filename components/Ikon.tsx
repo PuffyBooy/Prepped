@@ -347,8 +347,8 @@ export const PFADE: Record<IkonName, React.ReactNode> = {
       <path d="M10 20.5v-5h4v5" />
     </>
   ),
-  // Etappe 6.3 (Mitgliedschaft, Feedback): Schloss, Sanduhr, Uhr, Käfer (Fehler), Herz (Lob), Abspielen, Liste,
-  sanduhr: <path d="M6.5 3.5h11M6.5 20.5h11M7.5 3.5c0 4.5 4.5 5.5 4.5 8.5s-4.5 4-4.5 8.5M16.5 3.5c0 4.5-4.5 5.5-4.5 8.5s4.5 4 4.5 8.5" />,,
+  // Etappe 6.3 (Mitgliedschaft, Feedback): Schloss, Sanduhr, Uhr, Käfer (Fehler), Herz (Lob), Abspielen, Liste
+  sanduhr: <path d="M6.5 3.5h11M6.5 20.5h11M7.5 3.5c0 4.5 4.5 5.5 4.5 8.5s-4.5 4-4.5 8.5M16.5 3.5c0 4.5-4.5 5.5-4.5 8.5s4.5 4 4.5 8.5" />,
   kaefer: (
     <>
       <rect x="7" y="8" width="10" height="13" rx="5" />
