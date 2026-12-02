@@ -6,8 +6,11 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { FORMELSAMMLUNG } from "@/lib/formelsammlung";
 import { nutzerLesen } from "@/lib/session";
+import { funktionApiSperre } from "@/lib/funktion-pflicht";
 
 export async function GET(anfrage: Request) {
+  const sperre = await funktionApiSperre("formelsammlung");
+  if (sperre) return sperre;
   if (!(await nutzerLesen())) return new Response("Bitte melde dich an.", { status: 401 });
   let daten: Buffer;
   try {

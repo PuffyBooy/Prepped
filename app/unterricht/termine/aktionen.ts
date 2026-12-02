@@ -8,6 +8,7 @@ import { ARTEN } from "@/lib/pruefungen";
 import { protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht } from "@/lib/session";
 import { termineAnlegen } from "@/lib/termine-import";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 const listeSchema = z
   .array(
@@ -25,6 +26,7 @@ const listeSchema = z
   .max(200);
 
 export async function termineUebernehmen(liste: unknown): Promise<{ ok: boolean; text: string }> {
+  await funktionPflicht("termine");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();

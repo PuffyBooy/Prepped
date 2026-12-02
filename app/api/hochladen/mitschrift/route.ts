@@ -6,10 +6,13 @@
  */
 import { fehlerAntwort, uploadAntwort, vorpruefen } from "@/lib/hochladen";
 import { mitschriftAngabenPruefen, mitschriftAusStrom, mitschriftNachher } from "@/lib/mitschriften-hochladen";
+import { funktionApiSperre } from "@/lib/funktion-pflicht";
 
 export async function PUT(anfrage: Request) {
   const { ich, fehler } = await vorpruefen(anfrage);
   if (!ich) return fehler;
+  const sperre = await funktionApiSperre("mitschriften");
+  if (sperre) return sperre;
   const p = new URL(anfrage.url).searchParams;
   const name = p.get("name") ?? "";
   if (!anfrage.body) return uploadAntwort(400, { ok: false, text: "Bitte eine Datei auswählen." });

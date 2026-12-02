@@ -9,7 +9,7 @@ import NameFormular from "@/app/konto/NameFormular";
 import Fusszeile from "@/components/Fusszeile";
 import Kopfzeile from "@/components/Kopfzeile";
 import FeedbackKnopf from "@/components/FeedbackKnopf";
-import { istTester, schalterAn } from "@/lib/schalter";
+import { aktiveFunktionen, istTester, schalterAn } from "@/lib/schalter";
 import { postfachNeu } from "@/lib/postfach";
 import { faecherLesen } from "@/lib/inhalte";
 import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
@@ -85,15 +85,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const fehlerSammler = await sammlerAn();
   const demoBis = nutzer?.demo ? (await demoWeltLesen(nutzer.demo))?.bis : null;
   const demoInfo = nutzer?.demo && demoBis ? { lehrkraft: nutzer.rolle !== "mitglied", minuten: restMinuten(demoBis) } : null;
-  const [offeneAbgaben, befehle, postfachZahl, zurFreigabe, gruppen] = nutzer
+  // Feature-Schalter (lib/schalter.ts): Links zu abgeschalteten Funktionen fehlen in Menüs und Schnellsuche
+  const funktionen = nutzer ? await aktiveFunktionen(nutzer) : null;
+  const [offeneAbgaben, befehle, postfachZahl, zurFreigabe, gruppen] = nutzer && funktionen
     ? await Promise.all([
-        nutzer.rolle === "mitglied" ? offeneBlaetterAnzahl(nutzer.id) : Promise.resolve(0),
+        nutzer.rolle === "mitglied" && funktionen.has("abgaben") ? offeneBlaetterAnzahl(nutzer.id) : Promise.resolve(0),
         befehleLesen(nutzer, faecher, alleKommend.slice(0, 20), new Map(faecher.map((f) => [f.slug, f.name]))),
-        postfachNeu(nutzer),
+        funktionen.has("postfach") ? postfachNeu(nutzer) : Promise.resolve(0),
         // Lehrkräfte: Einreichungen von Schülern, die noch auf Freigabe warten (Zahl bei „Stoff“)
-        nutzer.rolle === "mitglied" ? Promise.resolve(0) : offeneEinreichungen(nutzer),
+        nutzer.rolle === "mitglied" || !funktionen.has("stoff") ? Promise.resolve(0) : offeneEinreichungen(nutzer),
         // Schüler: Klassen und Gruppen fürs Menü „Gruppen“
-        nutzer.rolle === "mitglied" ? meineGruppenFuerNav(nutzer.id) : Promise.resolve([]),
+        nutzer.rolle === "mitglied" && funktionen.has("gruppen") ? meineGruppenFuerNav(nutzer.id) : Promise.resolve([]),
       ])
     : [0, [], 0, 0, []];
   // Etappe 2: Logo, Name und Akzentfarbe der Hauptschule (nur offizielle Schulen; lib/stile/schule.css)
@@ -139,6 +141,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             befehle={befehle}
             schule={marke ? { name: marke.name, slug: marke.slug, logo: marke.logo } : null}
             tester={tester}
+            funktionen={funktionen ? [...funktionen] : undefined}
           />
         )}
         {nutzer && !nutzer.email ? (

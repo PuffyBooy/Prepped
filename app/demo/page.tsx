@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
 import { DEMO_STUNDEN } from "@/lib/demo";
@@ -19,9 +18,8 @@ export const metadata: Metadata = oeffentlicheSeite({
 
 /** Demo (Etappe 6, Vorlage demo): Rolle wählen, eigene Beispielklasse starten (DemoWahl → demoStarten), Rundgang-Vorschau. */
 export default async function DemoSeite() {
-  const [{ sp, demo }, ich] = await Promise.all([oeffentlicheLage(), nutzerLesen()]);
-  // Schalter „demo“ (Admin → Schalter): aus = Seite gibt es nicht
-  if (!demo) notFound();
+  // Schalter „demo“ aus: app/demo/layout.tsx zeigt stattdessen „Gerade abgeschaltet“
+  const [{ sp }, ich] = await Promise.all([oeffentlicheLage(), nutzerLesen()]);
   return (
     <OeffentlicherRahmen seite="demo" familie="f2">
       <section className="o-seitenheld o-mitte" aria-labelledby="titel">

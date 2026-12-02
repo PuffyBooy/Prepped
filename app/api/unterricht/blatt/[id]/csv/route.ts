@@ -2,10 +2,13 @@
 import { blattCsv, blattLesen, darfBlatt } from "@/lib/abgaben";
 import { nutzerLesen } from "@/lib/session";
 import { idAusText } from "@/lib/eingaben";
+import { funktionApiSperre } from "@/lib/funktion-pflicht";
 
 export async function GET(_anfrage: Request, { params }: { params: Promise<{ id: string }> }) {
   const ich = await nutzerLesen();
   if (!ich) return new Response("Bitte melde dich an.", { status: 401 });
+  const sperre = await funktionApiSperre("unterricht");
+  if (sperre) return sperre;
   const id = idAusText((await params).id);
   const blatt = id ? await blattLesen(id) : null;
   if (!blatt || !(await darfBlatt(ich, blatt))) return new Response("Nicht gefunden.", { status: 404 });

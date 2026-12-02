@@ -15,11 +15,14 @@ export default function ChallengeProbetest({
   challenge,
   quelle,
   kiQuelle,
+  beta = true,
   children,
 }: {
   challenge: { id: number; titel: string; tage: number; laeuft: boolean; klasseId: number; gruppe: string; mein: { prozent: number; versuche: number } | null };
   quelle: string | null;
   kiQuelle: string | null;
+  /** false, wenn Challenges „Dauerhaft für alle“ sind (dann ohne „Beta“) */
+  beta?: boolean;
   children: React.ReactNode;
 }) {
   const ergebnisse = useRef(new Map<string, UebungsErgebnis>());
@@ -52,7 +55,7 @@ export default function ChallengeProbetest({
       <section className="panel stapel" style={{ gap: 6, marginBottom: 16 }} data-test="challenge-leiste">
         <div className="reihe" style={{ gap: 8 }}>
           <b>{challenge.titel}</b>
-          <BetaAbzeichen titel="Neue Funktion: Challenges (noch im Test)" />
+          {beta && <BetaAbzeichen titel="Neue Funktion: Challenges (noch im Test)" />}
           <span className="abzeichen">{challenge.laeuft ? ende : "vorbei"}</span>
         </div>
         <span className="leise klein">

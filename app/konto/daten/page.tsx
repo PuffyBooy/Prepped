@@ -3,7 +3,7 @@ import Link from "next/link";
 import ElternBereich from "@/components/ElternBereich";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { elternAnzeige, elternPflichtAn } from "@/lib/eltern";
-import { schalterAn } from "@/lib/schalter";
+import { istBeta, schalterAn } from "@/lib/schalter";
 import { lernenZeigenLesen } from "@/lib/wer-lernt-was";
 import BereichKopf, { NurAnsehenHinweis } from "../BereichKopf";
 import LernenZeigen from "../LernenZeigen";
@@ -19,6 +19,7 @@ export default async function DatenSeite() {
   const eltern = elternAn ? await elternAnzeige(nutzer.id) : null;
   // Etappe 5: „In meinen Gruppen zeigen, was ich lerne“ (Schalter „wer_lernt_was“)
   const lernenZeigen = (await schalterAn("wer_lernt_was", nutzer)) ? await lernenZeigenLesen(nutzer.id) : null;
+  const lernenBeta = await istBeta("wer_lernt_was");
   return (
     <div className="konto-seite">
       {nutzer.ansichtVon && <NurAnsehenHinweis benutzername={nutzer.benutzername} />}
@@ -36,7 +37,7 @@ export default async function DatenSeite() {
           )
         }
       />
-      {lernenZeigen !== null && <LernenZeigen an={lernenZeigen} />}
+      {lernenZeigen !== null && <LernenZeigen an={lernenZeigen} beta={lernenBeta} />}
       <p className="leise klein">
         Mehr dazu in der <Link href="/datenschutz">Datenschutzerklärung</Link>.
       </p>

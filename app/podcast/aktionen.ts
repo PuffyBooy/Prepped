@@ -10,6 +10,7 @@ import { podcastsBereit } from "@/lib/stimme";
 import { plusGrund } from "@/lib/plaene";
 import { kiSperrGrund } from "@/lib/eltern";
 import { bremse, warteText } from "@/lib/versuchsbremse";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 const THEMA = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 
@@ -21,6 +22,7 @@ async function seiteOk(ich: AktuellerNutzer, themaId: string, seiteId: number) {
 }
 
 export async function podcastErstellen(themaId: string, seiteId = 0): Promise<{ ok: boolean; text: string }> {
+  await funktionPflicht("podcast");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   themaId = pruefeText(themaId, "themaId", 120);
   seiteId = seiteId ? pruefeZahl(seiteId, "seiteId") : 0;
@@ -53,6 +55,7 @@ export async function podcastErstellen(themaId: string, seiteId = 0): Promise<{ 
 }
 
 export async function podcastStatus(themaId: string, seiteId = 0): Promise<string | null> {
+  await funktionPflicht("podcast");
   themaId = pruefeText(themaId, "themaId", 120);
   seiteId = seiteId ? pruefeZahl(seiteId, "seiteId") : 0;
   const ich = await nutzerPflicht();
@@ -61,6 +64,7 @@ export async function podcastStatus(themaId: string, seiteId = 0): Promise<strin
 }
 
 export async function podcastEntfernen(themaId: string, seiteId = 0): Promise<{ ok: boolean; text: string }> {
+  await funktionPflicht("podcast");
   themaId = pruefeText(themaId, "themaId", 120);
   seiteId = seiteId ? pruefeZahl(seiteId, "seiteId") : 0;
   const ich = await lehrkraftPflicht();

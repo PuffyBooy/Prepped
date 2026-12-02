@@ -11,6 +11,7 @@ import { materialHochladen } from "@/lib/material";
 import { nachDemHochladen } from "@/lib/material-nachher";
 import { gruppeAusParam, gruppenDateiErlaubt, gruppenUploadGrund } from "@/lib/schueler-upload";
 import { darfThemaBearbeiten } from "@/lib/stoff";
+import { funktionApiSperre } from "@/lib/funktion-pflicht";
 
 const antwort = (status: number, ok: boolean, text: string, id?: number) => Response.json({ ok, text, id }, { status });
 
@@ -21,6 +22,8 @@ export async function PUT(anfrage: Request) {
   const p = new URL(anfrage.url).searchParams;
   const gruppe = gruppeAusParam(p.get("gruppe"));
   if (gruppe === null && ich.rolle !== "lehrkraft" && ich.rolle !== "admin") return antwort(403, false, "Nur für Lehrkräfte.");
+  const sperre = await funktionApiSperre(gruppe === null ? "stoff" : "gruppen");
+  if (sperre) return sperre;
   const name = p.get("name") ?? "";
   const themaId = p.get("thema") || null;
   if (gruppe !== null) {

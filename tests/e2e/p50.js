@@ -220,6 +220,9 @@ const STT = __dirname + '/mock-stt.json';
     else sql(`delete from einstellung where schluessel='material_konfig'`);
     sql(`delete from tutor_frage where user_id='${A}' and erstellt_am > now() - interval '10 minutes'`);
     await b.close();
+    // Material-Einstellungen sind am Server 5 s zwischengespeichert (lib/material-einstellungen.ts): abwarten, damit der
+    // nächste Test nicht noch „Transkript aus“ sieht (p54 direkt danach war sonst rot)
+    await new Promise((r) => setTimeout(r, 6000));
   }
   console.log(`\n${ok} ok, ${fail} fehlgeschlagen`);
   process.exit(fail ? 1 : 0);

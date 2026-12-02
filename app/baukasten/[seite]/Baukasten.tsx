@@ -23,7 +23,7 @@ import { baukastenKiAktion, baukastenKlaerenAktion, baukastenSpeichernAktion, ba
  * Veröffentlichen/Verstecken und alten Editor (Lehrkraft-Funktionen), „Zurück“ führt zur Lernseite.
  */
 
-type Seite = { id: number; titel: string; themaId: string; slug: string; sichtbar: boolean; fach: string; thema: string; gruppeId: number | null };
+type Seite = { id: number; titel: string; themaId: string; slug: string; sichtbar: boolean; fach: string; thema: string; gruppeId: number | null; beta?: boolean };
 type Props = {
   seite: Seite;
   start: SeitenBlock[];
@@ -346,7 +346,7 @@ function Oberflaeche({
           <div className="bkx-leiste-titel">
             <b>
               {seite.titel}
-              {seite.gruppeId !== null && <BetaAbzeichen titel="Neu: Lernstoff der Gruppe selbst nachbessern" />}
+              {seite.gruppeId !== null && seite.beta !== false && <BetaAbzeichen titel="Neu: Lernstoff der Gruppe selbst nachbessern" />}
             </b>
             <span className={`bkx-status bkx-status-${status.art}`} role="status" aria-live="polite" data-speichern={status.art}>
               {statusText}

@@ -1,4 +1,4 @@
-import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SchalterBeta from "@/components/SchalterBeta";
 import { anzahlEingeladen, einladeCodeVon } from "@/lib/einladungslinks";
 import { qrSvg } from "@/lib/einladungen";
 import { seitenUrl } from "@/lib/mail";
@@ -21,7 +21,7 @@ export default async function EinladeLink({ nutzer }: { nutzer: AktuellerNutzer 
   return (
     <section className="konto-karte" id="einladen" data-einladecode={code ?? ""}>
       <h2>
-        Freund:innen einladen <BetaAbzeichen titel="Neue Funktion, noch nicht für alle" />
+        Freund:innen einladen <SchalterBeta schalter="einladungslinks" titel="Neue Funktion, noch nicht für alle" />
       </h2>
       <p className="leise klein">Dein persönlicher Link. Wer sich darüber anmeldet, wird bei dir gezählt. Es gibt dafür keine Belohnung – nur die Freude am gemeinsamen Lernen.</p>
       {code ? (

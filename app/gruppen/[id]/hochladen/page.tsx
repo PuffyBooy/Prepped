@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SchalterBeta from "@/components/SchalterBeta";
 import StoffBauKarten from "@/components/StoffBauKarten";
 import { HochladenFormular } from "@/components/StoffHochladen";
 import { idAusText } from "@/lib/eingaben";
@@ -54,7 +54,7 @@ export default async function GruppeHochladenSeite({ params }: Props) {
         </Link>
         <div className="reihe" style={{ gap: 8 }}>
           <span className="tag">Gruppe</span>
-          <BetaAbzeichen />
+          <SchalterBeta schalter="schueler_upload" />
         </div>
         <h1>Unterlagen hochladen</h1>
         <p className="lead">

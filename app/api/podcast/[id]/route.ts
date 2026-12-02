@@ -10,10 +10,13 @@ import { podcastNachId, podcastPfad, themaFuer } from "@/lib/podcast";
 import { nutzerLesen } from "@/lib/session";
 import { plusGrund } from "@/lib/plaene";
 import { seiteLesen } from "@/lib/stoff";
+import { funktionApiSperre } from "@/lib/funktion-pflicht";
 
 export async function GET(anfrage: Request, { params }: { params: Promise<{ id: string }> }) {
   const ich = await nutzerLesen();
   if (!ich) return new Response("Bitte melde dich an.", { status: 401 });
+  const sperre = await funktionApiSperre("podcast");
+  if (sperre) return sperre;
   // Etappe 3: Podcasts und Hörfassungen anhören ist Plus (lib/plaene.ts)
   const plus = await plusGrund(ich, "podcast");
   if (plus) return new Response(plus, { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } });

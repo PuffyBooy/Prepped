@@ -1,5 +1,5 @@
 import Link from "next/link";
-import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SchalterBeta from "@/components/SchalterBeta";
 import type { GruppenRechte } from "@/lib/gruppen";
 import type { faecherLesen } from "@/lib/inhalte";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -45,7 +45,7 @@ export default async function GruppeTeilen({ ich, g, rechte, faecher }: Props) {
       {vonParallel.length > 0 && (
         <div className="stapel" id="von-parallelgruppen">
           <h2>
-            Von Parallelgruppen geteilt <BetaAbzeichen titel="Neue Funktion – noch im Test" />
+            Von Parallelgruppen geteilt <SchalterBeta schalter="teilen" titel="Neue Funktion – noch im Test" />
           </h2>
           <p className="leise klein">Diese Themen haben andere Gruppen eurer Schulstufe freigegeben. Du kannst damit lernen, aber nichts ändern.</p>
           <ul className="wunsch-liste">
@@ -67,7 +67,7 @@ export default async function GruppeTeilen({ ich, g, rechte, faecher }: Props) {
       {admin && (
         <div className="panel stapel" id="teilen-verwalten" style={{ gap: 12 }}>
           <h2>
-            Teilen <BetaAbzeichen titel="Neue Funktion – noch im Test" />
+            Teilen <SchalterBeta schalter="teilen" titel="Neue Funktion – noch im Test" />
           </h2>
           <div className="stapel" style={{ gap: 6 }}>
             <b>Mit Parallelgruppen teilen</b>

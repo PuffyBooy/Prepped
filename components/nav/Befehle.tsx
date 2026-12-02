@@ -27,8 +27,9 @@ const LIVE_SYMBOL: Record<string, string> = { personen: "👤", schulen: "🏫",
  * Unten immer „Im ganzen Stoff suchen“ (Volltextsuche).
  * Admin (adminSuche): zusätzlich Personen, Schulen, Klassen und Kurse live über /api/admin/suche (Etappe 3c) und
  * „In allem suchen (Admin)“ → /admin/suche?q=….
+ * stoffSuche=false (Feature-Schalter „Suche im Stoff“ aus): ohne „Im ganzen Stoff suchen“.
  */
-export default function Befehle({ eintraege, adminSuche = false }: { eintraege: Befehl[]; adminSuche?: boolean }) {
+export default function Befehle({ eintraege, adminSuche = false, stoffSuche = true }: { eintraege: Befehl[]; adminSuche?: boolean; stoffSuche?: boolean }) {
   const router = useRouter();
   const [offen, setOffen] = useState(false);
   const [text, setText] = useState("");
@@ -99,7 +100,7 @@ export default function Befehle({ eintraege, adminSuche = false }: { eintraege: 
     ? [
         ...treffer,
         ...liveTreffer,
-        { titel: `Im ganzen Stoff suchen: „${q}“`, href: `/suche?q=${encodeURIComponent(q)}`, symbol: "🔎" },
+        ...(stoffSuche ? [{ titel: `Im ganzen Stoff suchen: „${q}“`, href: `/suche?q=${encodeURIComponent(q)}`, symbol: "🔎" }] : []),
         ...(adminSuche ? [{ titel: `In allem suchen (Admin): „${q}“`, unter: "Personen, Schulen, Klassen, Kurse, Themen, Seiten", href: `/admin/suche?q=${encodeURIComponent(q)}`, symbol: "🗂️" }] : []),
       ]
     : treffer;

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SchalterBeta from "@/components/SchalterBeta";
 import { GRUPPEN_PASS_MAX, GRUPPEN_PASS_MIN, gruppenMitPass, gruppenPassAbLesen } from "@/lib/gruppen-pass";
 import GruppenPassFormular from "./GruppenPass";
 
@@ -12,7 +12,7 @@ export default async function GruppenPassBereich() {
   return (
     <section className="panel stapel" id="gruppen-pass">
       <h2>
-        Gruppen-Pass <BetaAbzeichen titel="Hinter dem Schalter „Einladungslinks und Gruppen-Pass“" />
+        Gruppen-Pass <SchalterBeta schalter="einladungslinks" titel="Hinter dem Schalter „Einladungslinks und Gruppen-Pass“" />
       </h2>
       <p className="leise klein">
         Hat eine Gruppe (von Schüler:innen angelegt) mindestens so viele Mitglieder mit bestätigter E-Mail, gilt für alle in der Gruppe der Plan

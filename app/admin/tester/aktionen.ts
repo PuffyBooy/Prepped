@@ -12,7 +12,8 @@ import { pruefeText, pruefeWahr } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
 import { nutzerSuchen, type NutzerTreffer } from "@/lib/nutzer-suche";
 import { protokollieren } from "@/lib/protokoll";
-import { SCHALTER, SCHALTER_LISTE, schalterSpeichern, schalterStand, STUFE_TEXT, STUFEN, testerSetzen } from "@/lib/schalter";
+import { SCHALTER, SCHALTER_LISTE, schalterSpeichern, schalterStand, STUFE_TEXT, STUFEN, testerSetzen, type SchalterStufe } from "@/lib/schalter";
+import { NOTFALL_TEXT } from "./verlauf";
 import { schuleZuId } from "@/lib/schulen";
 import { adminPflicht } from "@/lib/session";
 
@@ -26,6 +27,14 @@ const schalterSchema = z.object({
   schuleId: z.number().int().positive().nullable(),
 });
 
+/** Besondere Schritte bekommen einen eigenen Text (Protokoll und Meldung); sonst nur „vorher → nachher“ */
+function schalterAenderung(vorher: SchalterStufe | undefined, neu: SchalterStufe): string | null {
+  if (neu === "fertig") return vorher === "aus" ? "Wieder eingeschaltet" : "Dauerhaft freigegeben";
+  if (vorher === "fertig" && neu === "aus") return NOTFALL_TEXT;
+  if (vorher === "fertig") return "Zurück in den Test genommen";
+  return null;
+}
+
 /** Stufe eines Feature-Schalters speichern (bei „Eine Schule“ mit Schule) */
 export async function schalterSetzen(daten: unknown): Promise<Ergebnis> {
   try {
@@ -38,17 +47,19 @@ export async function schalterSetzen(daten: unknown): Promise<Ergebnis> {
       if (!s) return { ok: false, text: "Bitte eine Schule wählen." };
       schulName = s.name;
     }
-    const vorher = (await schalterStand()).find((s) => s.schluessel === schluessel);
+    const vorher = (await schalterStand()).find((s) => s.schluessel === schluessel)?.stufe;
     await schalterSpeichern(schluessel, d.stufe, d.stufe === "schule" ? d.schuleId : null, ich.id);
+    const was = schalterAenderung(vorher, d.stufe);
+    // ziel_id = Schlüssel des Schalters: so findet der „Verlauf“ auf der Admin-Seite die Einträge sicher
     await protokollieren(
-      "info",
+      d.stufe === "aus" && vorher === "fertig" ? "warnung" : "info",
       "schalter",
-      `Feature-Schalter „${SCHALTER[schluessel].name}“: ${vorher ? STUFE_TEXT[vorher.stufe] : "?"} → ${STUFE_TEXT[d.stufe]}${schulName ? ` (${schulName})` : ""}`,
+      `Feature-Schalter „${SCHALTER[schluessel].name}“: ${was ? `${was} (` : ""}${vorher ? STUFE_TEXT[vorher] : "?"} → ${STUFE_TEXT[d.stufe]}${schulName ? ` (${schulName})` : ""}${was ? ")" : ""}`,
       wer(ich),
-      { schuleId: d.stufe === "schule" ? d.schuleId : null },
+      { schuleId: d.stufe === "schule" ? d.schuleId : null, zielId: schluessel },
     );
     revalidatePath("/", "layout");
-    return { ok: true, text: "Gespeichert." };
+    return { ok: true, text: was ? `${was}.` : "Gespeichert." };
   } catch (e) {
     return { ok: false, text: fehlerText(e, "admin") };
   }

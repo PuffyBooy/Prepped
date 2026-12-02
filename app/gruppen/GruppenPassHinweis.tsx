@@ -1,4 +1,4 @@
-import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SchalterBeta from "@/components/SchalterBeta";
 import { gruppenPassStand } from "@/lib/gruppen-pass";
 import { schalterAn } from "@/lib/schalter";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -21,7 +21,7 @@ export default async function GruppenPassHinweis({ ich, klasseId }: { ich: Aktue
           bestätigter E-Mail).
         </>
       )}{" "}
-      <BetaAbzeichen titel="Neue Funktion, noch nicht für alle" />
+      <SchalterBeta schalter="einladungslinks" titel="Neue Funktion, noch nicht für alle" />
     </p>
   );
 }

@@ -13,6 +13,7 @@ import { darfMaterialVerwalten, materialLesen } from "@/lib/material";
 import { demoGesperrt, lehrkraftPflicht } from "@/lib/session";
 import { darfThemaBearbeiten } from "@/lib/stoff";
 import { bremse, warteText } from "@/lib/versuchsbremse";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 const THEMA_ID = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/;
 
@@ -20,6 +21,7 @@ export type KlaerErgebnis = { ok: true; antwort: KlaerAntwort } | { ok: false; t
 
 /** Eine Runde „Mit der KI besprechen“ für eine neue Seite */
 export async function seiteKlaerenAktion(themaId: string, vorlage: Vorlage, auftrag: string, materialIds: number[], verlauf: unknown): Promise<KlaerErgebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts; der Verlauf per zod
   themaId = pruefeText(themaId, "themaId", 200);
   vorlage = pruefeAuswahl(vorlage, Object.keys(VORLAGEN) as Vorlage[], "vorlage");

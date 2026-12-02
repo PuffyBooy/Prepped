@@ -9,10 +9,12 @@ import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
 import { headers } from "next/headers";
 import { pruefeFormular, pruefeText, pruefeTextOderNull, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 export type Ergebnis = { ok: boolean; text: string; verspaetet?: boolean };
 
 export async function beitretenAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await funktionPflicht("abgaben");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
   const demo = await demoGesperrt();
@@ -36,6 +38,7 @@ async function meinBlattPruefen(blattId: number) {
 }
 
 export async function abhakenAktion(blattId: number, beispiel: string, erledigt: boolean): Promise<Ergebnis> {
+  await funktionPflicht("abgaben");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   blattId = pruefeZahl(blattId, "blattId");
   beispiel = pruefeText(beispiel, "beispiel");
@@ -50,6 +53,7 @@ export async function abhakenAktion(blattId: number, beispiel: string, erledigt:
 }
 
 export async function frageAktion(blattId: number, beispiel: string, text: string | null): Promise<Ergebnis> {
+  await funktionPflicht("abgaben");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   blattId = pruefeZahl(blattId, "blattId");
   beispiel = pruefeText(beispiel, "beispiel");
@@ -65,6 +69,7 @@ export async function frageAktion(blattId: number, beispiel: string, text: strin
 }
 
 export async function kommentarAktion(blattId: number, text: string): Promise<Ergebnis> {
+  await funktionPflicht("abgaben");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   blattId = pruefeZahl(blattId, "blattId");
   text = pruefeText(text, "text");
@@ -80,6 +85,7 @@ export async function kommentarAktion(blattId: number, text: string): Promise<Er
 
 /** Eigene hochgeladene Datei wieder löschen (solange das Blatt nicht gesperrt ist). */
 export async function abgabeDateiEntfernen(id: number): Promise<Ergebnis> {
+  await funktionPflicht("abgaben");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const ich = await nutzerPflicht();

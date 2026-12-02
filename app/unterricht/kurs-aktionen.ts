@@ -34,6 +34,7 @@ import { lehrkraftPflicht } from "@/lib/session";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { pruefeFormular, pruefeText, pruefeWahr, pruefeZahl, pruefeZahlOderNull, pruefeZahlen } from "@/lib/eingaben";
 import { fehlerText as sichererFehlerText, NutzerFehler } from "@/lib/fehler";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 export type Ergebnis = { ok: boolean; text: string; link?: string; code?: string };
 
@@ -58,6 +59,7 @@ const kursSchema = z.object({
 });
 
 export async function kursAnlegenAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
   const ich = await lehrkraftPflicht();
@@ -74,6 +76,7 @@ export async function kursAnlegenAktion(_vorher: Ergebnis | null, formular: Form
 }
 
 export async function kursAendernAktion(kursId: number, name: string, klassenIds: number[]): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   kursId = pruefeZahl(kursId, "kursId");
   name = pruefeText(name, "name");
@@ -94,6 +97,7 @@ export async function kursAendernAktion(kursId: number, name: string, klassenIds
 }
 
 export async function kursLoeschenAktion(kursId: number): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   kursId = pruefeZahl(kursId, "kursId");
   let admin = false;
@@ -112,6 +116,7 @@ export async function kursLoeschenAktion(kursId: number): Promise<Ergebnis> {
 }
 
 export async function kursLehrkraftDazuAktion(kursId: number, benutzername: string): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   kursId = pruefeZahl(kursId, "kursId");
   benutzername = pruefeText(benutzername, "benutzername");
@@ -129,6 +134,7 @@ export async function kursLehrkraftDazuAktion(kursId: number, benutzername: stri
 }
 
 export async function kursLehrkraftEntfernenAktion(kursId: number, userId: string): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   kursId = pruefeZahl(kursId, "kursId");
   userId = pruefeText(userId, "userId");
@@ -147,6 +153,7 @@ export async function kursLehrkraftEntfernenAktion(kursId: number, userId: strin
 
 /** Stoff (Thema "fach/thema") dem Kurs zuweisen oder wegnehmen. */
 export async function stoffZuweisenAktion(kursId: number, themaId: string, an: boolean): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   kursId = pruefeZahl(kursId, "kursId");
   themaId = pruefeText(themaId, "themaId");
@@ -170,6 +177,7 @@ export async function stoffZuweisenAktion(kursId: number, themaId: string, an: b
 
 /** Ein Thema einer (kommenden) Prüfung des Kurses zuordnen – oder keiner. Die Schüler sehen dann „für 1. Schularbeit“. */
 export async function stoffPruefungAktion(kursId: number, themaId: string, pruefungId: number | null): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   kursId = pruefeZahl(kursId, "kursId");
   themaId = pruefeText(themaId, "themaId");
@@ -199,6 +207,7 @@ export async function stoffPruefungAktion(kursId: number, themaId: string, pruef
 
 /** „Wie Mathe 8b“: die Zuweisungen im Fach aus einem anderen eigenen Kurs übernehmen. */
 export async function stoffUebernehmenAktion(kursId: number, vonKursId: number): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   kursId = pruefeZahl(kursId, "kursId");
   vonKursId = pruefeZahl(vonKursId, "vonKursId");
@@ -242,6 +251,7 @@ const pruefungKursSchema = z.object({
 
 /** Prüfung im Kurs anlegen oder ändern (id im Formular). Sehen nur die Schüler dieses Kurses. */
 export async function kursPruefungSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
   const kursId = Number(formular.get("kursId"));
@@ -292,6 +302,7 @@ export async function kursPruefungSpeichern(_vorher: Ergebnis | null, formular: 
 }
 
 export async function kursPruefungLoeschen(kursId: number, id: number): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   kursId = pruefeZahl(kursId, "kursId");
   id = pruefeZahl(id, "id");
@@ -328,6 +339,7 @@ const einladungSchema = z.object({
  * Der Admin bekommt bei einer Lehrkraft-Einladung eine Benachrichtigung; alles steht im Protokoll.
  */
 export async function einladungLehrkraft(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
   const demo = await demoGesperrt();
@@ -358,6 +370,7 @@ export async function einladungLehrkraft(_vorher: Ergebnis | null, formular: For
 }
 
 export async function einladungWiderrufenLehrkraft(id: number): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const demo = await demoGesperrt();
@@ -377,6 +390,7 @@ export async function einladungWiderrufenLehrkraft(id: number): Promise<Ergebnis
 /* ---------- Mitteilungen an den Kurs ---------- */
 
 export async function mitteilungSchicken(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(f);
   const kursId = Number(f.get("kursId"));
@@ -402,6 +416,7 @@ export async function mitteilungSchicken(_v: Ergebnis | null, f: FormData): Prom
 }
 
 export async function mitteilungEntfernen(id: number): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const m = await mitteilungLesen(id);

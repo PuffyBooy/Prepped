@@ -1,7 +1,9 @@
 import "server-only";
 import { startphaseStand } from "@/lib/plaene";
 import { kiAnbieterLesen } from "@/lib/rechtliches";
-import { schalterAn, schalterStufe } from "@/lib/schalter";
+import { pfadAn } from "@/lib/funktion-pfade";
+import { aktiveFunktionen, schalterStufe } from "@/lib/schalter";
+import { nutzerLesen } from "@/lib/session";
 
 /**
  * Bausteine für die öffentlichen Seiten (Etappe 6: Startseite, Preise, FAQ …).
@@ -38,9 +40,12 @@ export async function startphaseOeffentlich(): Promise<OeffentlicheStartphase | 
   return { bis: datumLang(s.bis), kurz: `${t}.${m}.${j}`, tagMonat: `${t}.${m}.`, jahr: String(j), tagMonatLang: `${t}. ${MONATE[m - 1]}`, gruenderMonate: s.gruenderMonate };
 }
 
-/** Ist die Demo ohne Login eingeschaltet? (Feature-Schalter „demo“, Admin → System → Funktionen) */
-export function demoAn() {
-  return schalterAn("demo", null);
+/**
+ * Ist die Demo für die Person (ohne Login: für alle) erreichbar? Schalter „demo“ aus lib/schalter.ts über
+ * lib/funktion-pfade.ts – so verschwinden die Demo-Links genau dann, wenn app/demo/layout.tsx die Seite sperrt.
+ */
+export async function demoAn() {
+  return pfadAn("/demo", [...(await aktiveFunktionen(await nutzerLesen()))]);
 }
 
 /** Was die öffentlichen Texte wissen müssen (Rechts-Check Etappe 6, R2/R6) */

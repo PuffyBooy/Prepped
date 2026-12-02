@@ -19,6 +19,7 @@ import { demoGesperrt, nutzerPflicht } from "@/lib/session";
 import { seiteBaukastenSpeichern, seiteRohLesen, versionenLesen, versionRohLesen } from "@/lib/stoff";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { datumMitZeit } from "@/lib/zeit";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 async function seitePruefen(seiteId: number) {
   const ich = await nutzerPflicht();
@@ -52,6 +53,7 @@ function bloeckePruefen(daten: unknown): { ok: true; bloecke: SeitenBlock[] } | 
 
 /** Autospeichern (und Strg+S mit `version`: die alte Fassung kommt sicher in die Versionen) */
 export async function baukastenSpeichernAktion(seiteId: number, daten: unknown, version: boolean): Promise<SpeichernErgebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts; die Blöcke prüft das zod-Schema
   seiteId = pruefeZahl(seiteId, "seiteId");
   version = pruefeWahr(version, "version");
@@ -74,6 +76,7 @@ export async function baukastenSpeichernAktion(seiteId: number, daten: unknown, 
 }
 
 export async function baukastenVersionenAktion(seiteId: number): Promise<Versionen> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   seiteId = pruefeZahl(seiteId, "seiteId");
   await seitePruefen(seiteId);
@@ -82,6 +85,7 @@ export async function baukastenVersionenAktion(seiteId: number): Promise<Version
 
 /** Eine Version mit ihren Layout-Blöcken holen (der Baukasten setzt sie ein und speichert mit Version) */
 export async function baukastenVersionHolenAktion(seiteId: number, versionId: number) {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   seiteId = pruefeZahl(seiteId, "seiteId");
   versionId = pruefeZahl(versionId, "versionId");
@@ -97,6 +101,7 @@ export async function baukastenKiAktion(
   materialIds: number[],
   wunsch = "",
 ): Promise<{ ok: true; ergebnis: KiBausteinErgebnis } | { ok: false; text: string }> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   seiteId = pruefeZahl(seiteId, "seiteId");
   aktion = pruefeAuswahl(aktion, Object.keys(KI_AKTIONEN) as KiAktion[], "aktion");
@@ -126,6 +131,7 @@ export async function baukastenKiAktion(
 
 /** „Eigener Wunsch …“: eine Runde mit der KI klären (Rückfragen zum gewählten Block), danach baukastenKiAktion("wunsch") */
 export async function baukastenKlaerenAktion(seiteId: number, auswahl: unknown, wunsch: string, verlauf: unknown): Promise<{ ok: true; antwort: KlaerAntwort } | { ok: false; text: string }> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts; der Verlauf per zod
   seiteId = pruefeZahl(seiteId, "seiteId");
   wunsch = pruefeText(wunsch, "wunsch", 4000).trim();
