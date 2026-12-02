@@ -130,7 +130,11 @@ function aufraeumen() {
 
     console.log('3 Strg+K beim Admin');
     await a.goto(B + '/admin');
-    await a.keyboard.press('Control+k');
+    // Strg+K wirkt erst, wenn die Seite im Browser fertig geladen ist (Tastatur-Handler) – bis dahin nochmal drücken
+    for (let i = 0; i < 10; i++) {
+      await a.keyboard.press('Control+k');
+      if (await a.waitForFunction(() => document.activeElement?.classList.contains('befehle-eingabe'), null, { timeout: 3000 }).then(() => true, () => false)) break;
+    }
     await a.waitForFunction(() => document.activeElement?.classList.contains('befehle-eingabe'));
     await a.keyboard.type('Tester');
     pruef((await a.locator('.befehle-liste').innerText()).includes('Tester & Schalter'), 'Strg+K kennt „Tester & Schalter“');
