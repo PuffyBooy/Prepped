@@ -222,7 +222,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
       <section className="stapel" id="kalender">
         <div className="reihe" style={{ justifyContent: "space-between" }}>
           <h2>Kalender</h2>
-          <Link href="/konto#kalender" className="klein">
+          <Link href="/konto/benachrichtigungen#kalender" className="klein">
             Im eigenen Kalender abonnieren →
           </Link>
         </div>

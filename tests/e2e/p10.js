@@ -18,7 +18,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
 
   console.log('1 Kalender-Abo');
   const sa = await login(b, 'schueler.a', 'schueler.apass1');
-  await sa.goto(B + '/konto');
+  await sa.goto(B + '/konto/benachrichtigungen');
   await sa.getByRole('button', { name: 'Kalender-Link erstellen' }).click();
   await sa.waitForSelector('text=Im Kalender abonnieren', { timeout: 8000 });
   const url = await sa.locator('input[aria-label="Kalender-Link"]').inputValue();
@@ -35,7 +35,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   await sa.getByRole('button', { name: 'Neuen Link erstellen' }).click(); await sa.waitForTimeout(1500);
   pruef((await fetch(url)).status === 404, 'alter Link gilt nach „Neuen Link erstellen“ nicht mehr');
   const sc = await login(b, 'schueler.c', 'schueler.cpass1');
-  await sc.goto(B + '/konto'); await sc.getByRole('button', { name: 'Kalender-Link erstellen' }).click(); await sc.waitForSelector('text=Im Kalender abonnieren');
+  await sc.goto(B + '/konto/benachrichtigungen'); await sc.getByRole('button', { name: 'Kalender-Link erstellen' }).click(); await sc.waitForSelector('text=Im Kalender abonnieren');
   const icsC = await (await fetch(await sc.locator('input[aria-label="Kalender-Link"]').inputValue())).text();
   pruef(!icsC.includes('Test Funktionen'), 'schueler.c: keine Prüfungen fremder Kurse');
 

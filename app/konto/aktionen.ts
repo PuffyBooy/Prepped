@@ -31,7 +31,7 @@ export async function kiEinwilligen(): Promise<{ ok: true }> {
 export async function kiWiderrufen(): Promise<{ ok: true }> {
   const ich = await nutzerPflicht();
   await kiEinwilligungWiderrufen(ich.id);
-  revalidatePath("/konto");
+  revalidatePath("/konto", "layout");
   return { ok: true };
 }
 
@@ -103,7 +103,7 @@ export async function erinnerungSetzen(art: string, an: boolean) {
   const ich = await nutzerPflicht();
   if (!Object.hasOwn(ERINNERUNG_ARTEN, art)) return;
   await abmeldungSetzen(ich.id, art as ErinnerungArt, !an);
-  revalidatePath("/konto");
+  revalidatePath("/konto", "layout");
 }
 
 /** Kalender-Abo: neuen geheimen Link erstellen (der alte gilt dann nicht mehr) oder ausschalten */
@@ -111,14 +111,14 @@ export async function kalenderLinkNeu(): Promise<{ url: string }> {
   const ich = await nutzerPflicht();
   const token = await kalenderTokenNeu(ich.id);
   await protokollieren("info", "konten", "Kalender-Abo-Link erstellt", { id: ich.id, name: ich.benutzername });
-  revalidatePath("/konto");
+  revalidatePath("/konto", "layout");
   return { url: await seitenUrl(`/api/kalender/${token}.ics`) };
 }
 
 export async function kalenderLinkAus(): Promise<void> {
   const ich = await nutzerPflicht();
   await kalenderTokenLoeschen(ich.id);
-  revalidatePath("/konto");
+  revalidatePath("/konto", "layout");
 }
 
 const nameTeil = z
@@ -157,5 +157,5 @@ export async function passkeyProtokoll(art: "angelegt" | "entfernt"): Promise<vo
   // „angelegt“ nur, wenn wirklich gerade ein Passkey dazugekommen ist
   if (art === "angelegt" && (await passkeyAnzahl(ich.id, new Date(Date.now() - 5 * 60 * 1000))) === 0) return;
   await protokollieren("info", "konten", `${ich.benutzername}: Passkey ${art}`, { id: ich.id, name: ich.benutzername });
-  revalidatePath("/konto");
+  revalidatePath("/konto", "layout");
 }

@@ -58,7 +58,7 @@ const einzeilig = (p) => p.evaluate(() => [...document.querySelectorAll('.unten-
   await s.screenshot({ path: S + 'p21-dunkel-konto.png' });
   await s.getByRole('radio', { name: 'Automatisch' }).click();
   const konto = await s.locator('.kopf [data-menue="konto"] .menue-liste').innerText();
-  pruef(['Profil', 'Meine Chats', 'Meine Daten', 'Einstellungen', 'Hilfe', 'Abmelden'].every(x => konto.includes(x)), 'Konto-Menü: ' + konto.replace(/\s+/g, ' '));
+  pruef(['Mein Konto', 'Meine Chats', 'Merkzettel', 'Plan & Codes', 'Einstellungen', 'Hilfe', 'Abmelden'].every(x => konto.includes(x)), 'Konto-Menü: ' + konto.replace(/\s+/g, ' '));
   await s.keyboard.press('Escape');
   await knopf.click();
   await s.locator('.blatt-kachel', { hasText: 'Merkzettel' }).click(); await s.waitForURL(/merkzettel/);

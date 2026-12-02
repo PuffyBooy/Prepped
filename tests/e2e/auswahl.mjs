@@ -112,6 +112,7 @@ const FESTE_TESTS = [
   [/^(lib\/plaene-admin\.ts|app\/admin\/plaene\/)/, [80], "Admin → Pläne (Startphase, Pläne, Zuweisungen, Einlösecodes)"],
   [/^(lib\/plaene(-katalog|-mail)?\.ts|components\/(PlusAbzeichen|PlusSperre|StartphaseHinweis)\.tsx|app\/konto\/(Plan\.tsx|plan-aktionen\.ts))$/, [82], "Plus für Nutzer (Sperre, Code einlösen, Startphase-Banner)"],
   [/^(lib\/passkeys\.ts|app\/konto\/Passkeys\.tsx)$/, [88], "Passkeys (Konto, Anmelden, Admin entfernt)"],
+  [/^(app\/konto\/|lib\/konto-bereiche\.ts|lib\/geraete\.ts)/, [92], "Konto neu (Übersicht, Bereiche, Code, Geräte)"],
   [/^(lib\/meldungen\.ts|app\/admin\/meldungen\/|components\/(FehlerMelden\.tsx|fehler-melden\.css)|app\/\[fach\]\/\[thema\]\/\[bereich\]\/melden-aktion\.ts)/, [90], "Fehler melden (Lernseite, Admin → Meldungen, Postfach)"],
 ];
 

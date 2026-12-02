@@ -85,7 +85,7 @@ const C = "(select id from \"user\" where username='schueler.c')";
 
   console.log('3 Code einlösen → sofort Lehrkraft');
   const c = await login(b, 'schueler.c', 'schueler.cpass1');
-  await c.goto(B + '/konto');
+  await c.goto(B + '/konto/schule');
   await c.locator('#code input[name=code]').fill('falsch12');
   await c.locator('#code').getByRole('button', { name: 'Einlösen' }).click(); await c.waitForTimeout(1200);
   pruef((await text(c, '#code')).includes('gibt es nicht'), 'falscher Code: Fehlermeldung');

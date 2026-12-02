@@ -37,7 +37,7 @@ export async function mitteilungAnlegen(kursId: number, von: { id: string; benut
     const ids = (await kursSchueler(kursId)).map((s) => s.userId);
     const aus = await abgemeldet("mitteilung", ids);
     const url = await seitenUrl("/");
-    const abmelden = await seitenUrl("/konto#erinnerungen");
+    const abmelden = await seitenUrl("/konto/benachrichtigungen#erinnerungen");
     for (const u of await empfaenger(ids.filter((id) => !aus.has(id)))) {
       const ok = await mailEinreihen(
         u.email,

@@ -55,7 +55,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   await g.locator('button.beispiel-haken[aria-pressed="false"]').first().click();
   await g.waitForTimeout(1200);
   pruef(Number(sql(`select count(*) from abgabe a join "user" u on u.id=a.user_id where u.username like 'demo-%-anna' and u.demo_welt=${welt}`)) === vorher + 1, 'Hausübung abhaken geht');
-  await g.goto(B + '/konto');
+  await g.goto(B + '/konto/schule');
   await g.locator('#code input[name=code]').fill('MATHE9A');
   await g.locator('#code').getByRole('button', { name: 'Einlösen' }).click(); await g.waitForTimeout(1200);
   pruef((await text(g, '#code')).includes('In der Demo geht das nicht'), 'Codes einlösen gesperrt');

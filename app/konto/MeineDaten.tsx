@@ -6,7 +6,7 @@ import { kiWiderrufen, kontoEndgueltigLoeschen } from "./aktionen";
 type Props = { kiErteiltAm: string | null; istAdmin: boolean; benutzername: string };
 
 /** Datenschutz im Konto: KI-Einwilligung widerrufen, Daten herunterladen, Konto löschen. */
-export default function MeineDaten({ kiErteiltAm, istAdmin, benutzername }: Props) {
+export default function MeineDaten({ kiErteiltAm, istAdmin, benutzername, nachKi }: Props & { nachKi?: React.ReactNode }) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
@@ -14,7 +14,7 @@ export default function MeineDaten({ kiErteiltAm, istAdmin, benutzername }: Prop
 
   return (
     <>
-      <section className="panel">
+      <section className="panel sprung-ziel" id="ki">
         <h2>KI-Tutor</h2>
         {kiErteiltAm ? (
           <>
@@ -42,6 +42,8 @@ export default function MeineDaten({ kiErteiltAm, istAdmin, benutzername }: Prop
         )}
       </section>
 
+      {nachKi}
+
       <section className="panel sprung-ziel" id="meine-daten">
         <h2>Meine Daten</h2>
         <p>Lade alles herunter, was am Server über dich gespeichert ist: Konto, Sitzungen, Tutor-Gespräche, Wünsche, Fragen, Mitschriften.</p>
@@ -50,7 +52,7 @@ export default function MeineDaten({ kiErteiltAm, istAdmin, benutzername }: Prop
         </a>
       </section>
 
-      <section className="panel">
+      <section className="panel sprung-ziel konto-gefahr" id="loeschen">
         <h2>Konto löschen</h2>
         {istAdmin ? (
           <p className="leise">Das Admin-Konto kann sich nicht selbst löschen.</p>

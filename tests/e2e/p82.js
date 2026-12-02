@@ -58,7 +58,7 @@ function aufraeumen() {
     const sperre = a.locator('[data-plus-sperre="matura"]');
     pruef(await sperre.isVisible(), 'Matura-Training: Sperre sichtbar');
     pruef((await sperre.innerText()).includes('Das kann Plus') && (await sperre.innerText()).includes('Matura-Training'), 'Karte: Name der Funktion und „Das kann Plus“');
-    pruef((await sperre.locator('a', { hasText: 'Code einlösen' }).getAttribute('href')) === '/konto#plan', 'Knopf „Code einlösen“ → /konto#plan');
+    pruef((await sperre.locator('a', { hasText: 'Code einlösen' }).getAttribute('href')) === '/konto/plan', 'Knopf „Code einlösen“ → /konto/plan');
     pruef((await sperre.locator('.plus-sperre-vorschau[inert][aria-hidden="true"]').count()) === 1, 'Vorschau ist inert und aria-hidden');
     await a.goto(B + '/uebungen');
     const abz = a.locator('.uebung-kachel .plus-abzeichen').first();
@@ -72,7 +72,9 @@ function aufraeumen() {
     j = await r.json().catch(() => ({}));
     pruef(r.status() === 403 && j.plus === 'tutor_muendlich', 'Server: Spracheingabe → 403 (Plus)');
 
+    // alter Link aus Mails/Lesezeichen: /konto#plan führt in den Bereich „Plan & Codes“ (app/konto/AnkerWeiche.tsx)
     await a.goto(B + '/konto#plan');
+    pruef(await a.waitForURL(/\/konto\/plan$/, { timeout: 10000 }).then(() => true, () => false), 'alter Link /konto#plan → /konto/plan (' + a.url() + ')');
     const plan = a.locator('#plan');
     pruef((await plan.locator('[data-plan-name]').innerText()).trim() === 'Gratis', 'Konto → Plan: Gratis');
     pruef((await plan.locator('[data-funktion="matura"]').getAttribute('data-frei')) === 'nein', 'Konto → Plan: Matura-Training gesperrt');
@@ -93,7 +95,7 @@ function aufraeumen() {
     pruef(/Eingelöst/.test(await plan.locator('.meldung').innerText()), 'richtiger Code (klein, mit Strichen): „Eingelöst!“');
     pruef(sql(`select count(*) from plan_zuweisung where ziel_art = 'person' and ziel_id = '${sa}' and grund = 'code'`) === '1', 'plan_zuweisung angelegt (grund code)');
     pruef(sql(`select eingeloest from einloese_code where code = '${CODE}'`) === '1', 'Code als eingelöst gezählt');
-    await a.goto(B + '/konto#plan');
+    await a.goto(B + '/konto/plan');
     pruef(/Plus/.test(await plan.locator('[data-plan-name]').innerText()) && /Einlösecode/.test(await plan.locator('[data-plan-quelle]').innerText()), 'Konto → Plan: Plus über „Einlösecode“, mit „gültig bis“');
     pruef((await plan.locator('[data-funktion="matura"]').getAttribute('data-frei')) === 'ja', 'Konto → Plan: Matura-Training frei');
     await a.goto(B + '/uebungen/matura');
@@ -117,8 +119,9 @@ function aufraeumen() {
     pruef((await c.locator('.uebung-kachel .plus-abzeichen').first().getAttribute('title')) === `Startphase: Plus gratis bis ${deutsch(bis)}`, 'Plus-Abzeichen bleibt, Tooltip „Startphase: Plus gratis bis …“');
     await c.goto(B + '/uebungen/matura');
     pruef((await c.locator('[data-plus-sperre]').count()) === 0, 'Startphase: Matura-Training frei');
-    await c.goto(B + '/konto#plan');
-    pruef((await c.locator('main header .gruender-abzeichen').count()) === 1, 'Konto: Gründer-Abzeichen');
+    await c.goto(B + '/konto');
+    pruef((await c.locator('.konto-profilkopf .gruender-abzeichen').count()) === 1, 'Konto: Gründer-Abzeichen');
+    await c.goto(B + '/konto/plan');
     pruef((await c.locator('#plan').innerText()).includes(`Startphase: Plus gratis bis ${deutsch(bis)}`), 'Konto → Plan: Startphase-Hinweis');
     await a.goto(B + '/');
     pruef((await a.locator('[data-startphase-banner]').count()) === 0, 'schueler.a (Plan per Code über das Ende hinaus): kein Banner');

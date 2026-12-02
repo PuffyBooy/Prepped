@@ -47,7 +47,7 @@ export async function sicherheitPruefen(): Promise<Pruefung[]> {
     ampel: zf.admins > 0 && zf.adminsAn === zf.admins ? "gut" : "warnung",
     wert: `Admin ${zf.adminsAn} von ${zf.admins}`,
     hilfe: `Lehrkräfte ${zf.lehrkraefteAn} von ${zf.lehrkraefte}. Freiwillig – für Admins empfohlen, weil sie alles sehen.`,
-    link: { href: "/konto#zwei-faktor", text: "Für mich einschalten" },
+    link: { href: "/konto/sicherheit#zwei-faktor", text: "Für mich einschalten" },
   });
 
   // 2. HTTPS

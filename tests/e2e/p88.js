@@ -1,6 +1,6 @@
 // Passkeys (Face ID, Fingerabdruck, Windows Hello) – app/konto/Passkeys.tsx, lib/passkeys.ts, @better-auth/passkey:
 // - virtueller Authenticator über CDP (WebAuthn.addVirtualAuthenticator) – wie ein Handy mit Fingerabdruck
-// - schueler.c: /konto → Abschnitt „Passkeys“ mit Erklärung, „Passkey hinzufügen“ → steht in der Liste (Name vom Gerät,
+// - schueler.c: /konto/sicherheit → Abschnitt „Passkeys“ mit Erklärung, „Passkey hinzufügen“ → steht in der Liste (Name vom Gerät,
 //   „angelegt am“), eine Zeile in der Tabelle passkey, Protokoll „schueler.c: Passkey angelegt“; nochmal → „schon eingetragen“
 // - fremde Personen: ohne Login 401, schueler.a kann den Passkey nicht löschen
 // - abmelden, /login → „#mit-passkey“ → angemeldet auf „/“
@@ -62,9 +62,9 @@ const angemeldet = async (p) => !(await p.request.get(B + '/konto')).url().inclu
     const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
       options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
     });
-    await p.goto(B + '/konto');
+    await p.goto(B + '/konto/sicherheit');
     const box = p.locator('#passkeys');
-    pruef(await box.isVisible(), 'Abschnitt „Passkeys“ im Konto');
+    pruef(await box.isVisible(), 'Abschnitt „Passkeys“ im Konto (Anmeldung & Sicherheit)');
     const txt = await box.innerText();
     pruef(txt.includes('ohne Passwort') && txt.includes('Das Geheimnis bleibt auf deinem Gerät'), 'Erklärung steht da');
     const reihenfolge = await p.evaluate(() => { const a = document.getElementById('passkeys'), z = document.getElementById('zwei-faktor'); return Boolean(a && z && a.compareDocumentPosition(z) & Node.DOCUMENT_POSITION_FOLLOWING); });
@@ -115,10 +115,11 @@ const angemeldet = async (p) => !(await p.request.get(B + '/konto')).url().inclu
     pruef(new URL(p.url()).pathname === '/', 'landet auf „/“');
     pruef(await angemeldet(p), 'angemeldet');
     await p.goto(B + '/konto');
-    pruef((await p.locator('h1').innerText()).includes('schueler.c'), 'als schueler.c angemeldet');
+    pruef((await p.locator('.konto-profilkopf').innerText()).includes('@schueler.c'), 'als schueler.c angemeldet');
     pruef(Number(sql(`select count(*) from session where user_id = '${sc}' and created_at >= '${start}'`)) >= 1, 'neue Sitzung angelegt (die alte ist mit dem Abmelden gelöscht)');
 
     console.log('4 Umbenennen');
+    await p.goto(B + '/konto/sicherheit');
     const box2 = p.locator('#passkeys');
     const z2 = box2.locator(`li[data-passkey="${pkId}"]`);
     await z2.locator('button', { hasText: 'Umbenennen' }).click();
@@ -147,7 +148,7 @@ const angemeldet = async (p) => !(await p.request.get(B + '/konto')).url().inclu
 
     console.log('6 Admin entfernt alle Passkeys');
     await passwortLogin(p, 'schueler.c', 'schueler.cpass1');
-    await p.goto(B + '/konto');
+    await p.goto(B + '/konto/sicherheit');
     await p.locator('#passkey-hinzufuegen:not([disabled])').waitFor({ timeout: 10000 });
     await p.locator('#passkey-hinzufuegen').click();
     pruef(await warte(() => sql(`select count(*) from passkey where user_id = '${sc}'`) === '1'), 'wieder ein Passkey angelegt');

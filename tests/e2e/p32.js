@@ -26,6 +26,9 @@ async function login(b, n, pw) {
   const token = sql(`select s.token from session s join "user" u on u.id=s.user_id where u.username='schueler.a' order by s.created_at desc limit 1`);
   const html = await (await s.context().request.get(B + '/konto')).text();
   pruef(!html.includes(token), 'Sitzungs-Token steht nirgends in der Seite');
+  // Konto → Sicherheit listet die angemeldeten Geräte (Sitzungen) – auch dort nie der Token
+  const sicher = await (await s.context().request.get(B + '/konto/sicherheit')).text();
+  pruef(sicher.includes('Angemeldete Geräte') && !sicher.includes(token), 'Konto → Sicherheit (Geräte): kein Sitzungs-Token in der Seite');
   const cookie = (await s.context().cookies()).find((c) => c.name.includes('session_token'));
   pruef(!!cookie && cookie.httpOnly, 'Sitzung nur im httpOnly-Cookie');
 

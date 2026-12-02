@@ -23,7 +23,7 @@ import {
  */
 export function mailBeispiele(seite: string): { schluessel: string; name: string; mail: MailInhalt }[] {
   const s = seite.replace(/\/+$/, "");
-  const abmelden = `${s}/konto#erinnerungen`;
+  const abmelden = `${s}/konto/benachrichtigungen#erinnerungen`;
   const liste: [string, string, MailInhalt][] = [
     ["willkommen", "Willkommen (Schüler:in)", mailWillkommen("lena.huber", `${s}/`, `${s}/email-bestaetigen?token=beispiel`, "mitglied", { code: "481907", minuten: 10 })],
     ["willkommen-lehrkraft", "Willkommen (Lehrkraft)", mailWillkommen("m.berger", `${s}/`, `${s}/email-bestaetigen?token=beispiel`, "lehrkraft")],
@@ -129,8 +129,8 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
         tage: 30,
         gruenderBisText: "30.11.2027",
         funktionen: ["Fotos im Tutor", "Eigene Übungen mit KI", "Probetests", "Podcasts und Hörfassung"],
-        url: `${s}/konto#plan`,
-        abmeldenUrl: `${s}/konto#erinnerungen`,
+        url: `${s}/konto/plan`,
+        abmeldenUrl: `${s}/konto/benachrichtigungen#erinnerungen`,
       }),
     ],
     [

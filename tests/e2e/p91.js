@@ -110,7 +110,7 @@ function aufraeumen() {
     pruef(r.st === 403 && r.j.kiSperre === 'eltern' && /Eltern/.test(r.j.fehler || ''), `API: ${r.st} ${r.j.kiSperre} (${r.j.fehler})`);
 
     console.log('3 Konto → Alter und Eltern: Mail an die Eltern');
-    await k.goto(B + '/konto#eltern');
+    await k.goto(B + '/konto/daten#eltern');
     const bereich = k.locator('#eltern');
     await bereich.waitFor({ timeout: 10000 });
     pruef((await text(k, '#eltern')).includes('unter 14'), 'Bereich „Alter und Eltern“: unter 14');
@@ -154,7 +154,7 @@ function aufraeumen() {
     pruef((await k.locator('.tutor-ki-sperre').count()) === 0 && (await k.locator('.tutor-eingabe textarea').count()) === 1, 'kein Hinweis mehr, Eingabefeld da');
     r = await tutorFragen(k);
     pruef(r.st !== 403, `API nicht mehr gesperrt (${r.st})`);
-    await k.goto(B + '/konto#eltern');
+    await k.goto(B + '/konto/daten#eltern');
     pruef((await text(k, '#eltern')).includes('zugestimmt'), 'Konto: „Deine Eltern haben am … zugestimmt“');
 
     console.log('6 Admin sieht den Stand');

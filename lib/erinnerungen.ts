@@ -209,7 +209,7 @@ async function erinnerungenVerschickenIntern({ immer = false } = {}): Promise<Er
         const aus = await abgemeldet("pruefung", ids);
         const stand = await stoffStand(p.fach, p.themen);
         const url = await seitenUrl(`/pruefungen/${p.id}`);
-        const abmelden = await seitenUrl("/konto#erinnerungen");
+        const abmelden = await seitenUrl("/konto/benachrichtigungen#erinnerungen");
         const liste = await empfaenger(ids.filter((id) => !aus.has(id)));
         // Punkte der Checkliste auf der Prüfungsseite: alle Bereiche ohne Nachschlage-Themen
         const punkte = stand.filter((t) => !t.nachschlagen).flatMap((t) => t.bereiche.map((b) => b.id));
@@ -261,7 +261,7 @@ async function erinnerungenVerschickenIntern({ immer = false } = {}): Promise<Er
             if (!(await einmal("lehrkraft", p.id, u.id, String(l)))) continue;
             await mailEinreihen(
               u.email,
-              mailLehrkraftPruefung({ name: u.name, art: p.art, titel: p.titel, kurs: kurs.anzeige, datumText, tage, themen: stand, url, abmeldenUrl: await seitenUrl("/konto#erinnerungen") }),
+              mailLehrkraftPruefung({ name: u.name, art: p.art, titel: p.titel, kurs: kurs.anzeige, datumText, tage, themen: stand, url, abmeldenUrl: await seitenUrl("/konto/benachrichtigungen#erinnerungen") }),
               "erinnerung-lehrkraft",
             );
             ergebnis.lehrkraefte++;
@@ -322,7 +322,7 @@ async function erinnerungenVerschickenIntern({ immer = false } = {}): Promise<Er
             gesamt: z.stand.gesamt,
             offen: nochOffen,
             url,
-            abmeldenUrl: await seitenUrl("/konto#erinnerungen"),
+            abmeldenUrl: await seitenUrl("/konto/benachrichtigungen#erinnerungen"),
           }),
           "erinnerung-abgabe",
         );
