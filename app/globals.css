@@ -40,7 +40,7 @@ a { color: var(--accent); }
 .panel {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--r-karte);
   padding: 18px;
   display: grid;
   gap: 12px;
@@ -57,15 +57,22 @@ a { color: var(--accent); }
 
 /* ---------- Kopfzeile ---------- */
 .kopf {
+  /* Etappe 6: Leiste in Papier (leicht durchscheinend), aktiver Punkt = 3-px-Strich unten (hell Tinte, dunkel Limette, mit Schule: Schulfarbe) */
+  --kopf-strich: var(--ink);
   position: sticky;
   top: 0;
   z-index: 50;
   height: var(--kopf-hoehe);
-  background: var(--card);
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
   border-bottom: 1px solid var(--line);
   padding-top: env(safe-area-inset-top, 0px);
   box-sizing: content-box;
 }
+:root[data-theme="dark"] .kopf { --kopf-strich: var(--lime); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .kopf { --kopf-strich: var(--lime); } }
+:root[data-schule] .kopf.kopf { --kopf-strich: var(--schule); }
 .kopf-innen {
   height: var(--kopf-hoehe);
   max-width: 1200px;
@@ -78,19 +85,19 @@ a { color: var(--accent); }
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-family: var(--f-display);
-  font-weight: 800;
-  font-size: 23px;
-  letter-spacing: -0.05em;
   color: var(--ink);
   text-decoration: none;
-  margin-right: 6px;
+  margin-right: 10px;
   white-space: nowrap;
+  border-radius: 6px;
 }
-.logo svg { flex: none; }
-.logo-haken rect { fill: var(--lime); stroke: var(--ink); }
-.logo-haken path { stroke: #111111; }
+.logo:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 4px; }
+/* Logo (components/Logo.tsx, Form in lib/logo.ts): Schrift in der Textfarbe, Schatten des Kästchens in Tinte
+   (dunkel: Papier), Funken in --haken (hell Tinte, dunkel Limette). Kästchen, Haken und Versatz bleiben fest. */
+.logo-marke { display: block; flex: none; overflow: visible; }
+.logo-marke .logo-schrift { fill: currentColor; }
+.logo-marke .logo-schatten { fill: var(--logo-schatten, var(--ink)); }
+.logo-marke .logo-funken { stroke: var(--haken); }
 .kopf-abstand { flex: 1; min-width: 4px; }
 .konto-name { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
 .konto-symbol { display: none; }
@@ -112,10 +119,20 @@ a { color: var(--accent); }
   user-select: none;
   white-space: nowrap;
 }
-.nav-menue-knopf::after { content: "▾"; font-size: 12px; opacity: 0.7; transition: transform 0.15s; }
+.nav-menue-knopf::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  opacity: 0.7;
+  transition: transform 0.15s;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 .nav-menue-knopf[aria-expanded="true"]::after { transform: rotate(180deg); }
-.nav-menue-knopf:hover, .nav-menue-knopf[aria-expanded="true"], .nav-menue-knopf.hier { background: var(--accent-soft); color: var(--accent); }
-.nav-menue-knopf:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+.nav-menue-knopf:hover, .nav-menue-knopf[aria-expanded="true"] { background: var(--flaeche); color: var(--ink); }
+.nav-menue-knopf.hier { color: var(--ink); font-weight: 600; }
+.nav-menue-knopf:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
 .nav-menue-knopf .zaehler { margin-left: 0; }
 .menue-liste[hidden] { display: none; }
 .menue-liste {
@@ -126,9 +143,9 @@ a { color: var(--accent); }
   max-width: min(340px, calc(100vw - 24px));
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-  padding: 6px;
+  border-radius: var(--r-kasten);
+  box-shadow: var(--shadow-sanft);
+  padding: 8px;
   display: grid;
   gap: 2px;
   z-index: 60;
@@ -149,11 +166,12 @@ a { color: var(--accent); }
   cursor: pointer;
 }
 .menue-liste a:hover, .menue-liste button:hover, .menue-liste a:focus-visible, .menue-liste button:focus-visible {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--flaeche);
+  color: var(--ink);
   outline: none;
 }
-.menue-liste .aktiv { color: var(--accent); font-weight: 700; }
+.menue-liste a:focus-visible, .menue-liste button:focus-visible { box-shadow: inset 0 0 0 2px var(--lime-tief); }
+.menue-liste .aktiv { color: var(--ink); font-weight: 700; }
 .menue-trenner { height: 1px; background: var(--line); margin: 4px 6px; }
 .menue-titel { padding: 6px 12px 2px; font-size: 12px; color: var(--muted); font-family: var(--f-mono); }
 
@@ -170,13 +188,13 @@ a { color: var(--accent); }
   gap: 6px;
   border: 1.5px solid var(--line);
   background: var(--card);
-  border-radius: 999px;
+  border-radius: var(--r-klein);
   padding: 0 12px;
   height: 36px;
   color: var(--muted);
   margin-right: 4px;
 }
-.kopf-suche:focus-within { border-color: var(--accent); color: var(--accent); }
+.kopf-suche:focus-within { border-color: var(--ink); color: var(--ink); }
 .kopf-suche input { border: 0; background: none; font: inherit; font-size: 15px; color: var(--ink); width: 170px; outline: none; }
 .menue-liste.breit { min-width: 280px; max-height: min(70vh, 560px); overflow-y: auto; }
 .menue-gruppe { display: grid; padding: 2px 0 6px; }
@@ -245,28 +263,50 @@ a { color: var(--accent); }
 mark { background: var(--pi-soft); color: var(--ink); border-radius: 3px; padding: 0 2px; }
 
 /* ---------- Knöpfe und Formulare ---------- */
+/*
+ * Knöpfe (Etappe 6, Styleguide V1). Pro Bildschirm EINE Hauptaktion in Limette, sonst Tinte, Hell oder Geist.
+ *   .knopf            Tinte: schwarz (dunkel: Papier), harter Schatten in Limette tief – Standard für Speichern, Anlegen …
+ *   .knopf.lime       Hauptaktion: Limette (mit Schule: Schulfarbe), Rand und harter Schatten in Tinte
+ *   .knopf.hell       weiß mit 2-px-Rand und hartem Schatten
+ *   .knopf.geist      nur Linie, ohne Schatten (Nebenaktionen, Zeilen-Aktionen)
+ *   .knopf.warn       Geist in Rot (Löschen, Sperren)
+ *   Größen: .knopf.klein (Mini), .knopf.gross (Seiten-Hauptaktion)
+ */
 .knopf, button.knopf {
+  --knopf-tiefe: 3px;
+  --knopf-farbe-schatten: var(--lime-tief);
   font: inherit;
+  font-family: var(--f-display);
   font-size: 15px;
-  font-weight: 600;
-  border-radius: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  border-radius: var(--r-klein);
   padding: 9px 16px;
   cursor: pointer;
-  border: 1.5px solid var(--accent);
-  background: var(--accent);
-  color: var(--card);
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   justify-content: center;
   white-space: nowrap;
+  box-shadow: var(--knopf-tiefe) var(--knopf-tiefe) 0 var(--knopf-farbe-schatten);
 }
-.knopf.geist { background: transparent; color: var(--accent); }
-.knopf.warn { background: transparent; color: var(--warn); border-color: var(--warn); }
-.knopf.klein { font-size: 13px; padding: 5px 11px; border-radius: 10px; }
-.knopf:disabled { opacity: 0.55; cursor: default; }
-.knopf:focus-visible, .rund:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+.knopf.lime, .knopf.lime-knopf { --knopf-farbe-schatten: var(--knopf-schatten); background: var(--schule); color: var(--schule-text); border-color: #111111; }
+:root[data-theme="dark"] .knopf.lime, :root[data-theme="dark"] .knopf.lime-knopf { border-color: var(--schule); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knopf.lime, :root:not([data-theme="light"]) .knopf.lime-knopf { border-color: var(--schule); } }
+.knopf.hell { --knopf-farbe-schatten: var(--knopf-schatten); background: var(--card); color: var(--ink); border-color: var(--rand); }
+.knopf.geist { background: transparent; color: var(--ink); border: 1.5px solid var(--linie2); box-shadow: none; }
+.knopf.warn { background: transparent; color: var(--warn); border: 1.5px solid color-mix(in srgb, var(--warn) 50%, transparent); box-shadow: none; }
+.knopf.klein { --knopf-tiefe: 2px; font-size: 13.5px; padding: 5px 11px; border-radius: var(--r-mini); gap: 5px; }
+.knopf.gross { --knopf-tiefe: 4px; font-size: 16px; padding: 13px 22px; border-radius: var(--r-kasten); gap: 9px; }
+.knopf .nav-symbol, .knopf .ikon { width: 18px; height: 18px; }
+.knopf.klein .nav-symbol, .knopf.klein .ikon { width: 15px; height: 15px; }
+.knopf:disabled, .knopf[aria-disabled="true"] { opacity: 0.55; cursor: default; }
+.knopf:focus-visible, .rund:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 3px; }
 .rund {
   width: 38px;
   height: 38px;
@@ -284,19 +324,27 @@ mark { background: var(--pi-soft); color: var(--ink); border-radius: 3px; paddin
 .feld { display: grid; gap: 6px; align-content: start; }
 .feld label { font-weight: 700; font-size: 15px; }
 .feld .hilfe { font-size: 13px; color: var(--muted); }
+/* Felder (Etappe 6): weiß mit 2-px-Rand; grau nur, wenn gesperrt */
 input.eingabe, textarea.eingabe, select.eingabe, button.eingabe {
   font: inherit;
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1.5px solid var(--line);
-  background: var(--paper);
+  padding: 9px 12px;
+  border-radius: var(--r-klein);
+  border: 2px solid var(--rand);
+  background: var(--card);
   color: var(--ink);
 }
+.eingabe::placeholder { color: var(--leise); }
 input.eingabe:focus-visible, textarea.eingabe:focus-visible, select.eingabe:focus-visible, button.eingabe:focus-visible {
-  outline: 3px solid var(--accent-soft);
-  border-color: var(--accent);
+  outline: 3px solid var(--lime-tief);
+  outline-offset: 2px;
 }
+input.eingabe:disabled, textarea.eingabe:disabled, select.eingabe:disabled, button.eingabe:disabled, input.eingabe[readonly], textarea.eingabe[readonly] {
+  background: var(--flaeche);
+  border-color: var(--line);
+  color: var(--muted);
+}
+input.eingabe[aria-invalid="true"], textarea.eingabe[aria-invalid="true"] { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 6%, var(--card)); }
 .meldung { font-weight: 700; padding: 8px 14px; border-radius: 12px; font-size: 15px; }
 .meldung.ok { background: var(--good-soft); color: var(--good); }
 .meldung.fehler { background: var(--warn-soft); color: var(--warn); }
@@ -307,6 +355,69 @@ input.eingabe:focus-visible, textarea.eingabe:focus-visible, select.eingabe:focu
   padding: 12px 14px;
   font-size: 14px;
 }
+
+/* ---------- Etappe 6: gemeinsame Bausteine aus dem Styleguide ---------- */
+/* Sticker: NUR für den einen Höhepunkt einer Seite (Countdown, nächste Prüfung, gewählte Option …) */
+.sticker {
+  background: var(--card);
+  color: var(--ink);
+  border: 2px solid var(--rand);
+  border-radius: var(--r-karte);
+  padding: 22px 24px;
+  box-shadow: var(--schatten-sticker);
+  transform: rotate(-0.8deg);
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.sticker.gerade { transform: none; }
+.sticker.rechts { transform: rotate(0.8deg); }
+/* farbige Sticker: Text bleibt immer Tinte */
+.sticker.lime, .sticker.sky, .sticker.peach, .sticker.lila { --ink: #111111; --muted: #2f2f2b; --card: #ffffff; --line: rgba(0, 0, 0, 0.14); --haken: #111111; color: #111111; border-color: #111111; }
+.sticker.lime { background: var(--lime); }
+.sticker.sky { background: var(--sky); }
+.sticker.peach { background: var(--peach); }
+.sticker.lila { background: var(--lila); }
+@media (max-width: 560px) { .sticker { padding: 18px; } }
+@media (prefers-reduced-motion: reduce) { .sticker { transform: none; } }
+
+/* Hinweis-Kachel mit Limetten-Strich links (statt Limetten-Fläche) */
+.strich-kachel { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--lime); border-radius: var(--r-kasten); padding: 14px 16px; display: grid; gap: 6px; }
+
+/* Symbol-Kachel: Strich-Icon (components/Ikon.tsx) in einer 40-px-Fläche */
+.ikon-kachel { width: 40px; height: 40px; border-radius: var(--r-klein); background: var(--flaeche); color: var(--ink); display: grid; place-items: center; flex: none; }
+.ikon-kachel.lime { background: var(--lime); color: #111111; }
+.ikon-kachel.tinte { background: #111111; color: var(--lime); }
+.ikon-kachel .ikon { width: 20px; height: 20px; }
+
+/* Häkchen-Kästchen wie im Logo: Limette, Tinte-Rand (dunkel: Limette); .leer = noch offen */
+.haken-box { display: inline-grid; place-items: center; width: 1.15em; height: 1.15em; border: 2px solid var(--ink); border-radius: 0.28em; background: var(--lime); flex: none; vertical-align: -0.2em; }
+.haken-box::after { content: ""; width: 0.62em; height: 0.34em; border: solid #111111; border-width: 0 0 0.14em 0.14em; transform: translateY(-0.06em) rotate(-45deg); }
+.haken-box.leer { background: var(--card); }
+.haken-box.leer::after { display: none; }
+:root[data-theme="dark"] .haken-box { border-color: var(--lime); }
+:root[data-theme="dark"] .haken-box.leer { border-color: var(--linie2); background: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .haken-box { border-color: var(--lime); }
+  :root:not([data-theme="light"]) .haken-box.leer { border-color: var(--linie2); background: transparent; }
+}
+
+/* Abzeichen mit einer Bedeutung: .abz (Tinte-Rand), .abz.neu (Limette, höchstens 30 Tage), .abz.leise, .abz.test (Himmel), .abz.sa (Pfirsich), .abz.live
+   – Plus, Beta, Gründer und Startphase haben eigene Klassen (unten bei Etappe 3) und sehen genauso aus */
+.abz { display: inline-flex; align-items: center; gap: 6px; font-family: var(--f-mono); font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: 0.02em; padding: 5px 9px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); white-space: nowrap; vertical-align: middle; }
+.abz.neu { background: var(--lime); color: #111111; border-color: #111111; }
+.abz.leise { border-color: var(--line); color: var(--muted); background: transparent; }
+.abz.test { background: var(--sky); color: #111111; border-color: #111111; }
+.abz.sa { background: var(--peach); color: #111111; border-color: #111111; }
+.abz.live { border-color: color-mix(in srgb, var(--good) 45%, transparent); color: var(--good); background: transparent; }
+.abz.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.abz.warn { border-color: color-mix(in srgb, var(--warn) 50%, transparent); color: var(--warn); background: transparent; }
+
+/* Leerer Zustand: gestrichelter Rahmen, Strich-Icon, ein Satz, ein Geist-Knopf (components/LeerZustand.tsx) */
+.leer-zustand { border: 1.5px dashed var(--linie2); border-radius: var(--r-karte); padding: 24px; display: grid; justify-items: start; gap: 10px; }
+.leer-zustand .ikon-kachel { background: var(--card); border: 1px solid var(--line); }
+.leer-zustand b { font-family: var(--f-display); font-size: 17px; font-weight: 750; letter-spacing: -0.015em; }
+.leer-zustand p { color: var(--muted); font-size: 15px; margin: 0; }
 
 /* ---------- Login / Registrieren ---------- */
 .zentriert {
@@ -493,7 +604,8 @@ input.eingabe:focus-visible, textarea.eingabe:focus-visible, select.eingabe:focu
   .thema-leiste { padding-right: 96px; }
   .konto-name { display: none; }
   .konto-symbol { display: inline-block; }
-  .logo { font-size: 18px; margin-right: 2px; }
+  .logo { margin-right: 2px; }
+  .kopf .logo-marke { height: 22px; width: auto; }
   .nav-menue-knopf { padding: 7px 9px; }
   .thema-leiste .titel b { font-size: 16px; }
 }
@@ -525,7 +637,7 @@ main.seite.admin-rahmen { max-width: 1240px; grid-template-columns: 236px minmax
 .admin-leiste a { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 34px; padding: 5px 12px; border-radius: 10px; text-decoration: none; color: var(--ink); font-size: 15px; }
 .admin-leiste a:hover { background: var(--card); }
 .admin-leiste a.aktiv { background: var(--ink); color: var(--paper); font-weight: 600; }
-.admin-zahl { min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 999px; background: var(--lime); color: #111; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.admin-zahl { min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 999px; border: 1.5px solid #111; background: var(--lime); color: #111; font-family: var(--f-mono); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .admin-inhalt { min-width: 0; }
 .admin-kopf { display: grid; gap: 4px; }
 .admin-kopf h1 { margin: 0; }
@@ -581,13 +693,34 @@ main.seite.admin-rahmen { max-width: 1240px; grid-template-columns: 236px minmax
   display: inline-flex;
   align-items: center;
   padding: 7px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-mini);
   font-size: 15px;
   color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
 }
-.kopf-link:hover, .kopf-link[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.kopf-link:hover { background: var(--flaeche); color: var(--ink); }
+.kopf-link[aria-current="page"] { color: var(--ink); font-weight: 600; }
+.kopf-link:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+/* Etappe 6: Punkte der Leiste oben über die ganze Höhe, der aktive mit Strich unten (wie die Website-Navigation) */
+.kopf-nav { align-self: stretch; }
+.kopf-nav > .kopf-link, .kopf-nav > .nav-menue { position: relative; height: 100%; }
+.kopf-nav > .kopf-link, .kopf-nav > .nav-menue > .nav-menue-knopf { height: 100%; border-radius: 0; background: none; }
+.kopf-nav > .kopf-link:hover, .kopf-nav > .nav-menue > .nav-menue-knopf:hover { background: none; color: var(--ink); }
+.kopf-nav > .nav-menue > .nav-menue-knopf { color: var(--muted); }
+.kopf-nav > .kopf-link { color: var(--muted); }
+.kopf-nav > .kopf-link[aria-current="page"], .kopf-nav > .nav-menue > .nav-menue-knopf.hier, .kopf-nav > .nav-menue > .nav-menue-knopf[aria-expanded="true"] { color: var(--ink); }
+.kopf-nav > .kopf-link[aria-current="page"]::before, .kopf-nav > .nav-menue > .nav-menue-knopf.hier::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--kopf-strich);
+}
+.kopf-nav > .kopf-link:focus-visible, .kopf-nav > .nav-menue > .nav-menue-knopf:focus-visible { outline-offset: -6px; border-radius: var(--r-klein); }
 
 /* Tutor: frühere Gespräche, Foto, Schnellknöpfe, „für den Lehrer merken“ */
 .tutor-liste { display: grid; gap: 8px; }
@@ -709,9 +842,11 @@ input[type="file"].eingabe { padding: 8px; }
   color: var(--muted);
   border-top: 1px solid var(--line);
 }
-.fusszeile nav { display: flex; gap: 16px; }
-.fusszeile a { color: var(--muted); }
-.fusszeile a:hover { color: var(--ink); }
+.fusszeile { align-items: center; font-size: 14px; }
+.fusszeile nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.fusszeile nav a, .fusszeile nav .link-knopf { color: var(--muted); text-decoration: none; font-size: 14px; }
+.fusszeile nav a:hover, .fusszeile nav .link-knopf:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.fusszeile-logo { color: var(--ink); margin: 0; }
 /* Auf den Lernseiten (Rahmen über die ganze Höhe) keine Fußzeile – dort stören sie nur */
 body:has(.thema-layout) .fusszeile { display: none; }
 .tutor-einwilligung { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: var(--accent-soft); }
@@ -833,11 +968,13 @@ td.mitte, th.mitte { text-align: center; }
 /* Feinschliff                                                         */
 /* ------------------------------------------------------------------ */
 /* Knöpfe: kleine Rückmeldung beim Drüberfahren und Drücken */
-.knopf { transition: transform 0.12s, box-shadow 0.15s, background-color 0.15s; }
-.knopf:hover:not(:disabled) { box-shadow: 0 0 0 4px var(--accent-soft); }
-.knopf.geist:hover:not(:disabled) { background: var(--accent-soft); }
-.knopf.warn:hover:not(:disabled) { background: var(--warn-soft); box-shadow: none; }
-.knopf:active:not(:disabled) { transform: translateY(1px); }
+.knopf { transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s, border-color 0.15s; }
+/* harter Schatten: beim Drüberfahren hebt sich der Knopf, beim Drücken sinkt er ein */
+.knopf:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: calc(var(--knopf-tiefe) + 1px) calc(var(--knopf-tiefe) + 1px) 0 var(--knopf-farbe-schatten); }
+.knopf:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--knopf-farbe-schatten); }
+.knopf.geist:hover:not(:disabled) { transform: none; box-shadow: none; border-color: var(--ink); background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.knopf.warn:hover:not(:disabled) { transform: none; box-shadow: none; border-color: var(--warn); background: var(--warn-soft); }
+.knopf.geist:active:not(:disabled), .knopf.warn:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
 
 /* Seitentitel mit Textmarker in Limette (wie auf der Startseite) */
 .seite > header h1 {
@@ -863,8 +1000,8 @@ td.mitte, th.mitte { text-align: center; }
 /* Panels etwas plastischer */
 .panel { box-shadow: 0 1px 2px rgba(17, 17, 17, 0.04); }
 
-/* Leere Zustände („Noch keine …“) freundlicher */
-p.panel.leise { text-align: center; padding: 28px 18px; border-style: dashed; background: transparent; }
+/* Leere Zustände („Noch keine …“): wie .leer-zustand – gestrichelt, linksbündig */
+p.panel.leise { padding: 22px 24px; border: 1.5px dashed var(--linie2); background: transparent; box-shadow: none; }
 
 /* Tabellen: Zeile beim Drüberfahren markieren */
 tbody tr { transition: background-color 0.1s; }
@@ -872,6 +1009,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 
 @media (prefers-reduced-motion: reduce) {
   .knopf, .kachel, .thema-eintrag, .klassen-karte, .blatt-karte, .kachel .symbol, .kachel h2::after { transition: none; }
+  .knopf:hover:not(:disabled), .knopf:active:not(:disabled), .kopf-hochladen:hover, .kopf-hochladen:active { transform: none; }
   .kachel:hover, .thema-eintrag:hover, .klassen-karte:hover, .blatt-karte:hover, .kachel:hover .symbol { transform: none; }
 }
 .farbwahl { justify-self: start; width: fit-content; }
@@ -1108,7 +1246,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 button.kopf-suche { font: inherit; cursor: pointer; }
 .kopf-suche kbd, .befehle-fuss kbd { font-family: var(--f-mono); font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; color: var(--muted); background: var(--paper); }
 .kopf-suche .leise { min-width: 110px; text-align: left; }
-.zaehler { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 5px; border-radius: 9px; background: var(--lime); color: #111; font-size: 11px; font-weight: 800; font-family: var(--f-mono); }
+.zaehler { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; margin-left: 5px; border-radius: 999px; border: 1.5px solid #111; background: var(--lime); color: #111; font-size: 11px; font-weight: 700; font-family: var(--f-mono); line-height: 1; }
 /* Leiste unten (Handy): vier Ziele + „Mehr“, Strich-Symbole, aktive Seite mit Lime-Pille */
 .unten-leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; height: var(--unten-hoehe); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--card); border-top: 1px solid var(--line); }
 .unten-leiste-innen { height: 100%; max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 max(4px, env(safe-area-inset-left, 0px)) 0 max(4px, env(safe-area-inset-right, 0px)); }
@@ -1155,11 +1293,18 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .menue-zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; font-size: 15px; }
 .sprung-ziel { scroll-margin-top: calc(var(--kopf-hoehe) + 16px); }
 /* „+ Hochladen“ (Schüler): der hervorgehobene Knopf in der Leiste oben und in der Mitte der Leiste unten */
-.kopf-hochladen { display: inline-flex; align-items: center; gap: 4px; margin: 0 4px; padding: 7px 14px; border-radius: 999px; background: var(--lime); color: #111; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; }
-.kopf-hochladen:hover, .kopf-hochladen[aria-current="page"] { box-shadow: inset 0 0 0 1.5px #111; }
-.kopf-hochladen:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
-.unten-leiste .unten-hochladen .unten-symbol { width: 44px; height: 30px; background: var(--lime); color: #111; border-radius: 14px; }
-.unten-leiste .unten-hochladen[aria-current="page"] .unten-symbol { box-shadow: inset 0 0 0 1.5px #111; }
+/* Etappe 6: Tinte-Mini-Knopf mit Limetten-Schatten (die Limette gehört der Hauptaktion der Seite); mit Schule: Schatten in der Schulfarbe */
+.kopf-hochladen { --hochladen-schatten: var(--lime-tief); display: inline-flex; align-items: center; gap: 6px; margin: 0 6px 0 10px; padding: 7px 12px; border-radius: var(--r-mini); border: 2px solid var(--ink); background: var(--ink); color: var(--paper); font-family: var(--f-display); font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; box-shadow: 2px 2px 0 var(--hochladen-schatten); transition: transform 0.15s, box-shadow 0.15s; }
+:root[data-schule] .kopf-hochladen { --hochladen-schatten: var(--schule); }
+.kopf-hochladen .nav-symbol { width: 16px; height: 16px; }
+.kopf-hochladen:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--hochladen-schatten); }
+.kopf-hochladen:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--hochladen-schatten); }
+.kopf-hochladen[aria-current="page"] { box-shadow: 0 0 0 var(--hochladen-schatten); }
+.kopf-hochladen:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 3px; }
+.unten-leiste .unten-hochladen .unten-symbol { width: 44px; height: 32px; background: var(--ink); color: var(--lime); border-radius: var(--r-klein); }
+:root[data-theme="dark"] .unten-leiste .unten-hochladen .unten-symbol { color: #111111; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .unten-leiste .unten-hochladen .unten-symbol { color: #111111; } }
+.unten-leiste .unten-hochladen[aria-current="page"] .unten-symbol { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--lime-tief); }
 .blatt-symbol { position: relative; display: grid; place-items: center; }
 .blatt-symbol .zaehler { position: absolute; top: -6px; right: -14px; margin: 0; }
 .menue-mit-symbol .nav-symbol { flex: none; color: var(--muted); }
@@ -1216,11 +1361,6 @@ button.kopf-suche { font: inherit; cursor: pointer; }
   main.seite > :nth-child(3) { animation-delay: 0.08s; }
   main.seite > :nth-child(4) { animation-delay: 0.12s; }
   main.seite > :nth-child(n + 5) { animation-delay: 0.16s; }
-
-  /* Knöpfe: kleiner Druck, Glanz beim Drüberfahren */
-  .knopf { transition: transform 0.15s cubic-bezier(0.3, 1.5, 0.5, 1), box-shadow 0.2s, background-color 0.2s, color 0.2s; }
-  .knopf:hover:not(:disabled) { transform: translateY(-1px); }
-  .knopf:active:not(:disabled) { transform: scale(0.97); }
 
   /* Leiste: Markierung gleitet */
   .kopf-link, .nav-menue-knopf { transition: background-color 0.2s, color 0.2s, transform 0.15s; }
@@ -1282,7 +1422,7 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .auth.mit-schule { --auth-marke: color-mix(in srgb, var(--schule-hell, #1f4fa8) 72%, #000000); --auth-marke-text: #ffffff; }
 .auth.mit-schule .auth-marke::after { background: radial-gradient(circle, rgba(255, 255, 255, 0.14), transparent 65%); }
 .auth-logo { color: var(--auth-marke-text); position: relative; z-index: 1; }
-.auth-logo .logo-haken rect { stroke: var(--auth-marke-text); }
+.auth-marke { --logo-schatten: var(--auth-marke-text); --haken: #c6f432; }
 .auth-handy { display: none; }
 .auth-spruch { align-self: center; display: grid; gap: 30px; position: relative; z-index: 1; }
 .auth-spruch h2 { font-size: clamp(52px, 6vw, 84px); letter-spacing: -0.055em; line-height: 0.95; font-weight: 800; color: var(--auth-marke-text); }
@@ -1392,7 +1532,7 @@ button.kopf-suche { font: inherit; cursor: pointer; }
   .auth-spruch, .auth-fuss, .auth-mit-prepped { display: none; }
   .auth-handy { display: inline; font-size: 13px; opacity: 0.75; position: relative; z-index: 1; text-align: right; }
   .auth-logo { font-size: 21px; }
-  .auth-logo svg { width: 26px; height: 26px; }
+  .auth-logo svg { width: auto; height: 26px; }
   .auth-wappen { width: 40px; height: 40px; border-radius: 10px; }
   .auth-schule strong { font-size: 16px; }
   .auth-schule small { font-size: 12px; }
@@ -1449,8 +1589,8 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 }
 
 /* Glocke (Postfach) oben */
-.glocke { position: relative; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 999px; color: var(--ink); text-decoration: none; }
-.glocke:hover { background: var(--accent-soft); }
+.glocke { position: relative; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: var(--r-klein); color: var(--ink); text-decoration: none; }
+.glocke:hover { background: var(--flaeche); }
 .glocke .zaehler { position: absolute; top: -2px; right: -4px; margin: 0; }
 
 /* Startseite: Zeile über dem Tutor */
@@ -1574,6 +1714,11 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .admin-unten { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; }
 .admin-leiste a { font-size: 15.5px; min-height: 40px; }
 .admin-anzahl { color: var(--muted); font-size: 13px; font-family: var(--f-mono); }
+/* Etappe 6: Strich-Icon vor jedem Bereich */
+.admin-leiste-name { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.admin-leiste-name .ikon { flex: none; color: var(--muted); }
+.admin-leiste a.aktiv .admin-leiste-name .ikon { color: inherit; }
+.admin-leiste a:hover { background: var(--flaeche); }
 .admin-leiste a.aktiv .admin-anzahl { color: var(--paper); opacity: 0.75; }
 .admin-kopf { display: grid; gap: 12px; }
 .admin-kopf-zeile { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
@@ -1609,7 +1754,6 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .fach-zeile:first-of-type { border-top: 0; }
 .fach-zeile-titel { flex: 1 1 220px; display: grid; gap: 2px; min-width: 0; }
 .admin-spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
-.knopf.lime-knopf { background: var(--lime); color: #111; border-color: var(--lime); }
 @media (max-width: 860px) {
   .admin-leiste-gross .admin-leiste { min-height: 0; }
   .admin-unten { margin-top: 0; }
@@ -2267,9 +2411,12 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .ki-klaeren-knoepfe { flex-wrap: wrap; gap: 8px; }
 
 /* ---------- Etappe 3: Plus, Startphase, Gründer (components/PlusAbzeichen.tsx, components/PlusSperre.tsx) ---------- */
-.plus-abzeichen { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; padding: 1px 7px; border-radius: 999px; background: var(--lime); color: #111111; font-family: var(--f-mono); font-size: 11px; font-weight: 800; letter-spacing: 0.02em; line-height: 16px; white-space: nowrap; cursor: help; }
+/* Etappe 6: Plus = schwarz mit Limetten-„+ Plus“, immer gleich (dunkel mit Limetten-Rand) */
+.plus-abzeichen { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; padding: 2px 8px; border-radius: 999px; border: 1.5px solid #111111; background: #111111; color: var(--lime); font-family: var(--f-display); font-size: 12px; font-weight: 800; letter-spacing: -0.01em; line-height: 16px; white-space: nowrap; cursor: help; }
 .plus-abzeichen::before { content: "+"; font-weight: 800; }
-.gruender-abzeichen { display: inline-flex; align-items: center; vertical-align: middle; padding: 1px 8px; border-radius: 999px; border: 1.5px solid var(--ink); color: var(--ink); background: transparent; font-family: var(--f-mono); font-size: 11px; font-weight: 800; line-height: 15px; white-space: nowrap; cursor: help; }
+:root[data-theme="dark"] .plus-abzeichen { border-color: var(--lime); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .plus-abzeichen { border-color: var(--lime); } }
+.gruender-abzeichen { display: inline-flex; align-items: center; vertical-align: middle; padding: 1px 8px; border-radius: 999px; border: 1.5px solid var(--ink); color: var(--ink); background: var(--card); font-family: var(--f-mono); font-size: 11px; font-weight: 700; line-height: 15px; white-space: nowrap; cursor: help; }
 .gruender-abzeichen::before { content: "★ "; color: var(--ink); }
 .plus-frei { position: relative; }
 .plus-frei-abzeichen { position: absolute; top: 8px; right: 8px; z-index: 1; }
@@ -2283,8 +2430,12 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .plus-karte-name { font-family: var(--f-display); font-size: 19px; }
 .plus-karte-satz { font-weight: 700; }
 .plus-karte .knopf { margin-top: 4px; }
-.startphase-hinweis { justify-self: start; width: fit-content; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); font-size: 14px; text-decoration: none; }
-a.startphase-hinweis:hover, a.startphase-hinweis:focus-visible { outline: 2px solid var(--lime); }
+/* Startphase: Limetten-Abzeichen mit Häkchen-Kästchen („Startphase: Plus gratis bis …“) */
+.startphase-hinweis { justify-self: start; width: fit-content; display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 4px 11px 4px 6px; border-radius: 999px; border: 1.5px solid #111111; background: var(--lime); color: #111111; font-family: var(--f-display); font-size: 13.5px; font-weight: 800; letter-spacing: -0.01em; text-decoration: none; }
+.startphase-hinweis .haken-box { font-size: 14px; border-width: 1.5px; border-color: #111111; background: #ffffff; }
+.startphase-hinweis .haken-box::after { border-color: #111111; }
+a.startphase-hinweis:hover { box-shadow: 2px 2px 0 #111111; }
+a.startphase-hinweis:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
 .banner-leiste.startphase { background: color-mix(in srgb, var(--lime) 28%, var(--card)); color: var(--ink); }
 .banner-leiste.startphase a { color: inherit; font-weight: 700; }
 .plan-funktionen { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -2299,7 +2450,7 @@ a.startphase-hinweis:hover, a.startphase-hinweis:focus-visible { outline: 2px so
 .tutor-eingabe .plus-karte { max-width: none; box-shadow: none; padding: 12px 14px; }
 
 /* ---------- Etappe 3c: Beta-Abzeichen (Tester), Feedback-Knopf, Feedback-Postfach, Tester & Schalter ---------- */
-.beta-abzeichen { display: inline-flex; align-items: center; vertical-align: middle; padding: 1px 7px; border-radius: 999px; background: var(--ink); color: var(--card); font-family: var(--f-mono); font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; line-height: 16px; white-space: nowrap; cursor: help; text-transform: uppercase; }
+.beta-abzeichen { display: inline-flex; align-items: center; vertical-align: middle; padding: 1px 7px; border-radius: 999px; border: 1.5px solid #111111; background: var(--lila); color: #111111; font-family: var(--f-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; line-height: 15px; white-space: nowrap; cursor: help; text-transform: uppercase; }
 .konto-beta { margin-left: 6px; }
 @media (max-width: 560px) { .konto-beta { display: none; } }
 /* Über dem Tutor-Knopf (breit unten rechts) und am Handy über der Leiste unten; unter Tutor-Fenster und Blase */

@@ -108,7 +108,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   console.log('5 Navigation');
   const sa = await login(b, 'schueler.a', 'schueler.apass1');
   let nav = await text(sa, '.kopf-nav');
-  pruef(/^Heute Lernen( \d+)? \+ Hochladen Gruppen Tutor$/.test(nav), 'Schüler: ' + nav);
+  pruef(/^Heute Lernen( \d+)? Hochladen Gruppen Tutor$/.test(nav), 'Schüler: ' + nav);
   await sa.locator('.kopf-nav [data-menue="lernen"] > button').click();
   let mehr = await text(sa, '.kopf-nav [data-menue="lernen"] .menue-liste');
   pruef(mehr.includes('Alle Fächer') && mehr.includes('Merkzettel') && !mehr.includes('Unterricht'), 'Schüler-„Lernen“: Fächer, Merkzettel …');

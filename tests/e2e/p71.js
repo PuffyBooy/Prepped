@@ -47,7 +47,7 @@ async function keineTotenLinks(p, links, wer) {
   try {
     console.log('1 Schüler am Computer');
     const s = await login(b, 'schueler.a', 'schueler.apass1');
-    pruef(/^Heute Lernen( \d+)? \+ Hochladen Gruppen Tutor$/.test(await text(s, '.kopf-nav')), 'Leiste: ' + (await text(s, '.kopf-nav')));
+    pruef(/^Heute Lernen( \d+)? Hochladen Gruppen Tutor$/.test(await text(s, '.kopf-nav')), 'Leiste: ' + (await text(s, '.kopf-nav')));
     pruef((await s.locator('.kopf-nav a[href="/"]').getAttribute('aria-current')) === 'page', '„Heute“ = Startseite, markiert');
     pruef((await s.locator('.kopf-nav a.kopf-hochladen').getAttribute('href')) === '/mitschriften', '„+ Hochladen“ → Mitschrift hochladen');
     const lernen = s.locator('.kopf-nav [data-menue="lernen"] > button');
