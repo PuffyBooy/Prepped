@@ -109,3 +109,39 @@
 .neu-raster a:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 1100px) { .neu-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .neu-band { padding: 18px; } .neu-raster { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Mitschrift hochladen ---------- */
+.mitschriften-seite { gap: 22px; }
+.ablage { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 34px 20px 28px; border: 2px dashed var(--linie2); border-radius: var(--r-karte); background: var(--flaeche); cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.ablage:hover, .ablage.drueber { border-color: var(--ink); }
+.ablage.drueber { background: color-mix(in srgb, var(--lime) 18%, var(--card)); }
+.ablage.gewaehlt { border-style: solid; border-color: var(--ink); background: var(--card); }
+.feld:has(#ms-datei:focus-visible) .ablage { outline: 3px solid var(--lime-tief); outline-offset: 3px; }
+.ablage-ikonen { display: flex; gap: 8px; margin-bottom: 4px; }
+.ablage-ikonen .ikon-kachel { background: var(--card); border: 1px solid var(--line); }
+.ablage b { font: 750 19px/1.25 var(--f-display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.ablage-text { color: var(--muted); font-size: 15px; }
+.ablage .knopf { margin-top: 6px; pointer-events: none; }
+.mitschrift-hinweis { font-size: 15px; max-width: none; }
+.datei-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.datei-zeile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+.datei-was { display: grid; gap: 3px; min-width: 0; }
+.datei-name { font: 700 16px/1.3 var(--f-display); color: var(--ink); overflow-wrap: anywhere; }
+a.datei-name:hover { text-decoration: underline; }
+.datei-was small { color: var(--muted); font-size: 12.5px; }
+.datei-was p { margin: 4px 0 0; font-size: 14.5px; color: var(--muted); }
+.datei-was p.datei-antwort { color: var(--ink); padding-left: 10px; border-left: 3px solid var(--lime); }
+.datei-status { display: grid; justify-items: end; gap: 8px; }
+.abz .haken-box { font-size: 12px; border-width: 1.5px; border-color: #111111; background: #ffffff; }
+.abz .haken-box::after { border-color: #111111; }
+@media (max-width: 640px) {
+  .datei-zeile { grid-template-columns: auto minmax(0, 1fr); }
+  .datei-status { grid-column: 2; justify-items: start; }
+}
+
+/* Häkchen-Kästchen: die Etappe-6-Form gilt für alle <span class="haken-box"> (globals.css hat weiter unten noch eine
+   ältere Regel für Eingabe-Kästchen); .leer = offen, .an = erledigt (wie ohne Zusatz) */
+span.haken-box { width: 1.15em; height: 1.15em; border: 2px solid var(--ink); border-radius: 0.28em; background: var(--lime); cursor: inherit; }
+span.haken-box.an { background-image: none; }
+span.haken-box.leer { background: var(--card); }
+.ablage .ablage-text { font-weight: 400; }

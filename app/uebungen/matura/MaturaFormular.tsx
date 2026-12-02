@@ -54,7 +54,7 @@ export default function MaturaFormular({ faecher, rand }: { faecher: Fach[]; ran
           <div className="matura-faecher" role="radiogroup" aria-labelledby="m-fach-titel">
             {faecher.map((f) => (
               <button key={f.id} type="button" role="radio" aria-checked={f.id === fach.id} className={`matura-fach${f.id === fach.id ? " aktiv" : ""}`} onClick={() => wechseln(f.id)}>
-                <span className={`haken-box${f.id === fach.id ? " an" : ""}`} aria-hidden />
+                <span className={`haken-box${f.id === fach.id ? " an" : " leer"}`} aria-hidden />
                 <b>{f.name}</b>
                 <span className="leise klein">{f.kurz}</span>
               </button>
