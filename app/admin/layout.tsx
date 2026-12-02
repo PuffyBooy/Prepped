@@ -14,6 +14,8 @@ import { workerZustand } from "@/lib/job-einstellungen";
 import { feedbackNeuAnzahl } from "@/lib/feedback";
 import { meldungenOffenAnzahl } from "@/lib/meldungen";
 import Link from "next/link";
+import { tutorEinstellungenLesen } from "@/lib/tutor";
+import { mailBereit } from "@/lib/mail";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -30,6 +32,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const feedbackZahl = feedbackNeuAnzahl().catch(() => 0);
   // Etappe 4: offene Meldungen („Fehler melden“)
   const meldungenZahl = meldungenOffenAnzahl().catch(() => 0);
+  // Status-Abzeichen neben der Überschrift auf „KI“ und „E-Mail“
+  const statusZahl = Promise.all([tutorEinstellungenLesen().then((e) => e.apiKeyVorhanden).catch(() => false), mailBereit().catch(() => false)]);
   const [anfragen, mitschriften, wuensche, vorschlaege, faecher, klassen, personen, lehrkraefte, worker] = await Promise.all([
     anzahl(db.select({ n }).from(schulAnfrage).where(eq(schulAnfrage.status, "neu"))),
     anzahl(db.select({ n }).from(mitschrift).where(eq(mitschrift.status, "neu"))),
@@ -47,7 +51,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // Seite mit eigenem Worker: meldet er sich nicht, deutlich oben auf jeder Admin-Seite
     workerZustand().catch(() => null),
   ]);
-  const [feedback, meldungen] = await Promise.all([feedbackZahl, meldungenZahl]);
+  const [feedback, meldungen, [kiAn, mailAn]] = await Promise.all([feedbackZahl, meldungenZahl, statusZahl]);
   const zaehler = { anfragen, mitschriften, wuensche, vorschlaege, feedback, meldungen, postfach: anfragen + mitschriften + wuensche + vorschlaege + feedback + meldungen };
   const neu = (
     <Suspense>
@@ -65,7 +69,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <AdminNavigation zaehler={zaehler} anzahl={{ Inhalte: faecher.length, Personen: personen, Klassen: klassen.filter((k) => k.art === "klasse").length }} />
       <div className="admin-inhalt stapel">
         <AdminSuche />
-        <AdminKopf zaehler={zaehler} neu={neu} />
+        <AdminKopf zaehler={zaehler} neu={neu} status={{ ki: Boolean(kiAn), mail: Boolean(mailAn) }} />
         {worker?.still && (
           <p className="meldung fehler" role="alert" id="worker-still">
             Hintergrund-Arbeit steht: {worker.text} Transkripte, PDFs, KI-Seitenbau und der Zeitplan bleiben liegen.{" "}

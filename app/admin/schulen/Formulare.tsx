@@ -217,12 +217,12 @@ export function KontaktVorlage({ betreff, text }: { betreff: string; text: strin
 }
 
 /** Schulverzeichnis von Statistik Austria holen (mit Trockenlauf) */
-export function VerzeichnisFormular() {
+export function VerzeichnisFormular({ haupt = false }: { haupt?: boolean }) {
   const [e, aktion, laeuft] = useActionState<SchulErgebnis | null, FormData>(verzeichnisAktualisieren, null);
   return (
     <form action={aktion} className="stapel" style={{ gap: 8 }} id="verzeichnis">
       <div className="reihe" style={{ gap: 12, alignItems: "center" }}>
-        <button className="knopf" type="submit" disabled={laeuft}>
+        <button className={haupt ? "knopf lime" : "knopf"} type="submit" disabled={laeuft}>
           {laeuft ? "Wird geholt …" : "Verzeichnis aktualisieren"}
         </button>
         <label className="reihe" style={{ gap: 6 }}>

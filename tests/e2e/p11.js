@@ -47,6 +47,7 @@ const C = 'tznc4rBnB2lFDtDJ7BWzrkMVWIeK80oO';
   sql(`delete from klassen_mitglied where klasse_id=15 and user_id='${C}'`);
 
   console.log('2 E-Mail bestätigen (Admin)');
+  sql(`update "user" set email_verified=false where id='${C}'`); // unabhängig davon, was frühere Tests mit schueler.c gemacht haben
   await a.goto(B + '/admin/nutzer');
   const zeile = a.locator('tr', { hasText: 'schueler.c' });
   pruef((await zeile.innerText()).includes('unbestätigt'), 'unbestätigte Adresse markiert');

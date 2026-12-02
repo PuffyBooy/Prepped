@@ -48,6 +48,7 @@ const aufraeumen = () => sql(`delete from kurs where id in (select kurs_id from 
   const kid = sql("select id from klasse where name='5b'");
   pruef(a.url().endsWith('/admin/klassen/' + kid) && sql(`select stufe from klasse where id=${kid}`) === '5', 'Klasse 5b angelegt, gleich auf ihrer Seite');
   pruef(sql(`select count(*) from klassen_mitglied where klasse_id=${kid}`) === '0', 'ohne Lehrkraft (Admin ist nicht Mitglied)');
+  await a.getByRole('tab', { name: /^Kurse/ }).click(); // Klassen-Seite in Reitern: Schüler · Kurse · Einladen · Mehr
   pruef((await text(a)).includes('Noch keine Kurse'), 'Klassen-Seite: noch keine Kurse');
 
   console.log('3 Kurs aus der Klasse');
@@ -61,6 +62,7 @@ const aufraeumen = () => sql(`delete from kurs where id in (select kurs_id from 
   pruef(sql(`select fach from kurs where id=${kursId}`) === 'mathematik' && sql(`select count(*) from kurs_lehrkraft where kurs_id=${kursId}`) === '0', 'Kurs Mathematik 5b angelegt, noch ohne Lehrkraft');
   pruef((await text(a)).includes('Mathematik 5b') && (await text(a)).includes('noch keine') && (await a.locator('.admin-leiste-gross a.aktiv').getAttribute('href')) === '/admin/schulen', 'Kurs-Seite im Admin (Bereich „Schulen“)');
   await a.goto(B + '/admin/klassen/' + kid);
+  await a.getByRole('tab', { name: /^Kurse/ }).click();
   pruef((await text(a)).includes('Mathematik 5b'), 'Kurs steht bei der Klasse');
   await a.goto(B + '/admin/kurse');
   pruef((await text(a)).includes('Mathematik 5b'), 'Kurs steht in der Kursliste');

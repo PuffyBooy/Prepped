@@ -80,7 +80,7 @@ export function AdminNavigation({ zaehler, anzahl }: { zaehler: Zaehler; anzahl:
 }
 
 /** Kopf jeder Admin-Seite: Brotkrume, Überschrift (außer auf Detailseiten), „+ Neu“ und Tabs des Bereichs */
-export function AdminKopf({ zaehler, neu }: { zaehler: Zaehler; neu: React.ReactNode }) {
+export function AdminKopf({ zaehler, neu, status }: { zaehler: Zaehler; neu: React.ReactNode; status?: { ki: boolean; mail: boolean } }) {
   const pfad = usePathname();
   const aktiv = adminSeiteZu(pfad);
   const bereich = aktiv?.bereich;
@@ -98,7 +98,13 @@ export function AdminKopf({ zaehler, neu }: { zaehler: Zaehler; neu: React.React
               </>
             )}
           </p>
-          {!aktiv?.detail && <h1>{pfad === "/admin/suche" ? "Suche" : bereich?.href === "/admin" || !bereich ? "Übersicht" : tabs ? (aktiv?.seite.name === tabs[0].name ? bereich.name : aktiv?.seite.name) : bereich.name}</h1>}
+          {!aktiv?.detail && (
+            <div className="la-h1-zeile">
+              <h1>{pfad === "/admin/suche" ? "Suche" : bereich?.href === "/admin" || !bereich ? "Übersicht" : tabs ? (aktiv?.seite.name === tabs[0].name ? bereich.name : aktiv?.seite.name) : bereich.name}</h1>
+              {status && pfad === "/admin/ki" && <span className={`abz ${status.ki ? "live" : "warn la-punkt"}`} id="kopf-status">{status.ki ? "KI ist an" : "KI ist aus"}</span>}
+              {status && pfad === "/admin/email" && <span className={`abz ${status.mail ? "live" : "warn la-punkt"}`} id="kopf-status">{status.mail ? "E-Mail ist an" : "nicht eingerichtet"}</span>}
+            </div>
+          )}
         </div>
         {neu}
       </div>

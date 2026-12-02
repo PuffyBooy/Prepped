@@ -1,4 +1,5 @@
 import { desc, gte, sql } from "drizzle-orm";
+import ReiterGruppe from "@/components/ReiterGruppe";
 import { db } from "@/lib/db";
 import { seitenaufruf, tutorFrage, user } from "@/lib/db/schema";
 import { faecherLesen } from "@/lib/inhalte";
@@ -21,11 +22,10 @@ function letzteTage(anzahl: number): string[] {
 }
 
 /** Eine Aufschlüsselung der KI-Kosten des Monats (nach Tag, Schule, Plan, Aufgabe oder Modell) */
-function PostenTabelle({ titel, spalte, posten, id }: { titel: string; spalte: string; posten: Posten[]; id: string }) {
+function PostenTabelle({ spalte, posten, id }: { spalte: string; posten: Posten[]; id: string }) {
   const max = Math.max(1, ...posten.map((p) => p.kosten));
   return (
     <div className="stapel" style={{ gap: 6 }} id={id}>
-      <h3>{titel}</h3>
       {posten.length === 0 ? (
         <p className="leise klein">Noch nichts.</p>
       ) : (
@@ -45,7 +45,7 @@ function PostenTabelle({ titel, spalte, posten, id }: { titel: string; spalte: s
                   <td className="zahl mono">{dollar(p.kosten)}</td>
                   <td>
                     <div className="balken" aria-hidden>
-                      <i style={{ width: `${(p.kosten / max) * 100}%` }} />
+                      <i style={{ width: `${(p.kosten / max) * 100}%`, background: "var(--lime)" }} />
                     </div>
                   </td>
                 </tr>
@@ -190,11 +190,24 @@ export default async function StatistikSeite() {
           Plan grob: bester gültiger Plan aus den Zuweisungen (Person, Klasse, bestätigte Schule), sonst Gratis – ohne Gründer-Vorteil. Schule:
           bestätigte Hauptschule, sonst die erste bestätigte Schule.
         </p>
-        <PostenTabelle id="kosten-aufgabe" titel="Nach Aufgabe" spalte="Aufgabe" posten={kosten.aufgaben} />
-        <PostenTabelle id="kosten-modell" titel="Nach Modell" spalte="Modell" posten={kosten.modelle} />
-        <PostenTabelle id="kosten-schule" titel="Nach Schule" spalte="Schule" posten={kosten.schulen} />
-        <PostenTabelle id="kosten-plan" titel="Nach Plan" spalte="Plan" posten={kosten.plaene} />
-        <PostenTabelle id="kosten-tag" titel="Nach Tag" spalte="Tag" posten={kosten.tage} />
+        <ReiterGruppe
+          label="KI-Kosten aufschlüsseln"
+          reiter={[
+            { id: "aufgabe", text: "Nach Aufgabe" },
+            { id: "modell", text: "Nach Modell" },
+            { id: "schule", text: "Nach Schule" },
+            { id: "plan", text: "Nach Plan" },
+            { id: "tag", text: "Nach Tag" },
+          ]}
+        >
+          {[
+            <PostenTabelle key="aufgabe" id="kosten-aufgabe" spalte="Aufgabe" posten={kosten.aufgaben} />,
+            <PostenTabelle key="modell" id="kosten-modell" spalte="Modell" posten={kosten.modelle} />,
+            <PostenTabelle key="schule" id="kosten-schule" spalte="Schule" posten={kosten.schulen} />,
+            <PostenTabelle key="plan" id="kosten-plan" spalte="Plan" posten={kosten.plaene} />,
+            <PostenTabelle key="tag" id="kosten-tag" spalte="Tag" posten={kosten.tage} />,
+          ]}
+        </ReiterGruppe>
       </section>
 
       <div className="zahlen">

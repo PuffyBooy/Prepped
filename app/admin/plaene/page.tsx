@@ -45,14 +45,25 @@ export default async function PlaeneSeite({ searchParams }: { searchParams: Prom
 
   return (
     <div className="stapel" style={{ gap: 20 }}>
-      <section className="panel stapel" id="startphase">
-        <h2>Startphase</h2>
-        <p className="klein" id="startphase-stand" data-aktiv={stand.aktiv ? "ja" : "nein"}>
-          <b>{standText}</b>
-          {stand.vorankuendigung && " Banner und Mail zum Ende laufen schon."}
-        </p>
+      <section className="sticker gerade la-startphase stapel" id="startphase">
+        <div className="la-sp-kopf">
+          <div>
+            <span className="la-kicker">Startphase</span>
+            <p className="klein" id="startphase-stand" data-aktiv={stand.aktiv ? "ja" : "nein"}>
+              <b>{standText}</b>
+              {stand.vorankuendigung && " Banner und Mail zum Ende laufen schon."}
+            </p>
+          </div>
+          {startphase.an && stand.aktiv && (
+            <div className="la-sp-zahl" aria-hidden>
+              <b>{stand.tageRest}</b>
+              <span>{stand.tageRest === 1 ? "Tag" : "Tage"}</span>
+            </div>
+          )}
+        </div>
         <p className="leise klein">
           In der Startphase hat jede:r alles aus Plus. Die KI-Grenzen pro Tag und die Kostenbremse gelten trotzdem.
+          {startphase.gruenderMonate > 0 && ` Gründer-Vorteil: Wer bis zum Ende registriert ist, hat danach noch ${startphase.gruenderMonate} ${startphase.gruenderMonate === 1 ? "Monat" : "Monate"} Plus.`}
         </p>
         <StartphaseFormular w={startphase} />
       </section>
