@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { altersFrageBeantworten, elternMailSchicken, elternZustimmungZuruecknehmen } from "@/app/konto/eltern-aktionen";
 import type { ElternAnzeige } from "@/lib/eltern";
 import { datumKurz } from "@/lib/zeit";
@@ -28,6 +28,15 @@ export default function ElternBereich({ start, imTutor = false, frei }: { start:
         if (elternFrei(r.stand)) frei?.();
       }
     });
+  }
+
+  const emailFeld = useRef<HTMLInputElement>(null);
+  function senden() {
+    const feld = emailFeld.current;
+    if (!feld) return;
+    if (!feld.reportValidity()) return;
+    const email = feld.value;
+    ausfuehren(() => elternMailSchicken(email));
   }
 
   const frage = stand.mind14 === null || aendern;
@@ -86,15 +95,8 @@ export default function ElternBereich({ start, imTutor = false, frei }: { start:
                 )}
               </div>
             ) : (
-              <form
-                className="stapel"
-                style={{ gap: 8 }}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const email = String(new FormData(e.currentTarget).get("elternEmail") ?? "");
-                  ausfuehren(() => elternMailSchicken(email));
-                }}
-              >
+              // kein <form>: der Bereich steht im Tutor innerhalb dessen Formular (verschachtelte Formulare sind ungültig)
+              <div className="stapel" style={{ gap: 8 }}>
                 <p className="klein" id="eltern-status">
                   {stand.angefragtAm
                     ? `Wir haben deinen Eltern am ${datumKurz(stand.angefragtAm)} eine Mail geschickt${stand.elternEmail ? ` (an ${stand.elternEmail})` : ""}. ${stand.linkOffen ? "Sobald sie zustimmen, kannst du die KI-Funktionen nutzen." : "Der Link darin ist abgelaufen – schick einfach eine neue Mail."}`
@@ -106,6 +108,7 @@ export default function ElternBereich({ start, imTutor = false, frei }: { start:
                     style={{ maxWidth: 320 }}
                     name="elternEmail"
                     id="eltern-email"
+                    ref={emailFeld}
                     type="email"
                     required
                     maxLength={200}
@@ -113,12 +116,18 @@ export default function ElternBereich({ start, imTutor = false, frei }: { start:
                     defaultValue={stand.elternEmail ?? ""}
                     placeholder="eltern@beispiel.at"
                     aria-label="E-Mail deiner Eltern"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        senden();
+                      }
+                    }}
                   />
-                  <button className="knopf" type="submit" id="eltern-senden" disabled={laeuft}>
+                  <button className="knopf" type="button" id="eltern-senden" disabled={laeuft} onClick={senden}>
                     {stand.angefragtAm ? "Erneut senden" : "Mail an meine Eltern"}
                   </button>
                 </div>
-              </form>
+              </div>
             ))}
         </>
       )}

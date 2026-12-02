@@ -90,6 +90,8 @@ async function hochladen(p, datei, hinweis) {
     // Schalter auf „tester“ (Vorgabe), nur schueler.a ist Tester
     sql(`insert into funktion_schalter (schluessel, stufe) values ('schueler_upload', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
     sql(`update "user" set tester = (username = 'schueler.a') where username in ('schueler.a', 'schueler.c')`);
+    // Tester sehen auch die Eltern-Zustimmung (eltern_zustimmung, Vorgabe tester): schueler.a ist mindestens 14
+    sql(`update "user" set mind14 = true where username = 'schueler.a'`);
     const G = Number(sql(`insert into klasse (name, schuljahr, code, art, besitzer_id) values ('p89-Lerngruppe', '2026/27', 'P89T-ESTG', 'gruppe', '${A}') returning id`).split('\n')[0]);
     sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) values (${G}, '${A}', 'gruppen_admin'), (${G}, '${C}', 'schueler')`);
 
@@ -141,12 +143,12 @@ async function hochladen(p, datei, hinweis) {
     pruef((await link.count()) === 1, 'Seite verlinkt die Vorschau der Gruppe');
     await link.click();
     await a.waitForURL(new RegExp(`/gruppen/${G}/hochladen/vorschau/\\d+`));
-    pruef((await text(a)).includes('Entwurf') && (await a.locator('.bk-seite').count()) === 1, 'Vorschau zeigt den Entwurf');
+    pruef(((await a.locator('main').first().textContent()) ?? '').includes('Entwurf') && (await a.locator('.bk-seite').count()) === 1, 'Vorschau zeigt den Entwurf');
     await a.goBack();
 
     console.log('3 Für die Gruppe freigeben');
     await a.goto(B + `/gruppen/${G}/hochladen`);
-    await a.locator('.bau-karte').first().getByRole('button', { name: 'Für die Gruppe freigeben' }).click();
+    await a.locator('.bau-karte').first().getByRole('button', { name: 'Für die Gruppe freigeben', exact: true }).click();
     pruef(await warte(() => sql(`select ki from thema_info where thema_id='${themaId}'`) === 't', 20000), 'thema_info.ki = true');
     pruef(sql(`select besitzer_id from thema_info where thema_id='${themaId}'`) === A, 'Besitzer = schueler.a');
     pruef(sql(`select klasse_id from thema_info where thema_id='${themaId}'`) === String(G), 'klasse_id = Gruppe');
@@ -164,9 +166,9 @@ async function hochladen(p, datei, hinweis) {
     const lt = await l.goto(B + `/${themaId}`);
     pruef(lt.status() === 404, `lehrerin: Thema nicht gefunden (${lt.status()})`);
     await l.goto(B + '/suche?q=' + encodeURIComponent('P89 Bruchrechnen'));
-    pruef(!(await text(l)).includes('P89 Bruchrechnen'), 'lehrerin: nicht in der Suche');
+    pruef((await l.locator(`main a[href^="/${themaId}"]`).count()) === 0, 'lehrerin: nicht in der Suche');
     await c.goto(B + '/suche?q=' + encodeURIComponent('P89 Bruchrechnen'));
-    pruef((await text(c)).includes('P89 Bruchrechnen'), 'schueler.c: in der Suche');
+    pruef((await c.locator(`main a[href^="/${themaId}"]`).count()) > 0, 'schueler.c: in der Suche');
     const adm = await login(b, 'admin', 'testtest1234');
     seiten.push(adm);
     const at = await adm.goto(B + `/${themaId}`);
@@ -211,7 +213,7 @@ async function hochladen(p, datei, hinweis) {
     fail++;
   } finally {
     aufraeumen();
-    sql(`update "user" set tester = false where username in ('schueler.a', 'schueler.c')`);
+    sql(`update "user" set tester = false, mind14 = null where username in ('schueler.a', 'schueler.c')`);
     sql(`delete from funktion_schalter where schluessel = 'schueler_upload'`);
     weg(VORPRUEFUNG);
     fs.rmSync(ORDNER, { recursive: true, force: true });

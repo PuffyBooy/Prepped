@@ -98,7 +98,7 @@ function aufraeumen() {
     pruef(angefragt === '' && !mails().slice(mv).some((m) => m.to.includes(ELTERN)), 'Schalter für die Person noch aus → keine Mail an die Eltern');
 
     console.log('2 Schalter an (Tester): Tutor gesperrt');
-    sql(`update "user" set tester = true where username = '${NAME}'`);
+    sql(`update "user" set tester = true, tour_gesehen_am = now(), hinweise_gesehen = '["*"]'::jsonb where username = '${NAME}'`);
     sql(`insert into ki_einwilligung (user_id, version) select id, '${FASSUNG}' from "user" where username = '${NAME}' on conflict (user_id) do update set version = excluded.version`);
     await k.goto(B + '/tutor');
     const sperre = k.locator('.tutor-ki-sperre');
