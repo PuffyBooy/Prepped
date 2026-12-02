@@ -90,7 +90,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   const mv = mails().length;
   await g.fill('textarea[name=text]', 'Demo-Mitteilung per Mail');
   await g.locator('input[name=perMail]').check().catch(() => {});
-  await g.getByRole('button', { name: '📣 Mitteilung schicken' }).click(); await g.waitForTimeout(2500);
+  await g.getByRole('button', { name: 'Mitteilung schicken' }).click(); await g.waitForTimeout(2500);
   pruef(sql(`select count(*) from kurs_mitteilung where kurs_id=${kursId}`) === '2', 'Mitteilung gespeichert');
   pruef(!mails().slice(mv).some(m => m.to.includes('demo.invalid')), 'keine Mails aus der Demo');
   const up = await g.request.put(B + '/api/material/hochladen?name=x.pdf&urheberrecht=1', { data: Buffer.from('%PDF-1.4') });

@@ -95,7 +95,7 @@ export default async function StoffUebersicht() {
                 {meine.map((f) => [
                   <tr key={f.slug} className="la-gruppe">
                     <td colSpan={5}>
-                      <span className="abz fach fach-farbe" style={fachStil(f.slug)}>
+                      <span className="abz la-fach fach-farbe" style={fachStil(f.slug)}>
                         {f.name}
                       </span>
                     </td>
@@ -129,7 +129,7 @@ export default async function StoffUebersicht() {
                               </span>
                             ))}
                             {zu.length === 0 && !infos.get(t.id)?.fuerAlle && infos.get(t.id)?.besitzerId && (
-                              <span className="abz gold" title="Schüler sehen es erst, wenn es einem Kurs zugewiesen ist">
+                              <span className="abz la-gold" title="Schüler sehen es erst, wenn es einem Kurs zugewiesen ist">
                                 noch keinem Kurs zugewiesen
                               </span>
                             )}

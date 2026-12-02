@@ -116,7 +116,7 @@ export default async function UnterrichtSeite() {
               <>
                 Du unterrichtest{" "}
                 {meineFaecher.map(([slug, name]) => (
-                  <span key={slug} className="abz fach fach-farbe" style={fachStil(slug)}>
+                  <span key={slug} className="abz la-fach fach-farbe" style={fachStil(slug)}>
                     {name}
                   </span>
                 ))}{" "}
@@ -156,7 +156,7 @@ export default async function UnterrichtSeite() {
                 return (
                   <article key={k.id} className="la-kachel la-kurs">
                     <div className="la-meta">
-                      <span className="abz fach fach-farbe" style={fachStil(k.fach)}>
+                      <span className="abz la-fach fach-farbe" style={fachStil(k.fach)}>
                         {namen.get(k.fach) ?? k.fach}
                       </span>
                       {k.klassen.map((x) => (
@@ -175,7 +175,7 @@ export default async function UnterrichtSeite() {
                     </div>
                     {p && (
                       <div className="la-naechst">
-                        <span className="abz gold">{abstandText(p.datum)}</span>
+                        <span className="abz la-gold">{abstandText(p.datum)}</span>
                         <b>{p.titel}</b>
                       </div>
                     )}
@@ -303,7 +303,7 @@ export default async function UnterrichtSeite() {
                               {kursName.get(kid) ?? `Kurs ${kid}`}
                             </span>
                           ))}
-                          {zu.length === 0 && !infos.get(t.id)?.fuerAlle && <span className="abz gold">keinem Kurs zugewiesen</span>}
+                          {zu.length === 0 && !infos.get(t.id)?.fuerAlle && <span className="abz la-gold">keinem Kurs zugewiesen</span>}
                         </span>
                         <Link className="knopf geist klein" href={`/unterricht/stoff/thema/${t.id}`}>
                           Bearbeiten
@@ -348,11 +348,11 @@ export default async function UnterrichtSeite() {
                             {mails ? ` · ${mails} ${mails === 1 ? "Mail" : "Mails"} geplant` : ""}
                           </p>
                           {t.length === 0 ? (
-                            <span className="abz warn">kein Stoff zugeordnet</span>
+                            <span className="abz warn la-punkt">kein Stoff zugeordnet</span>
                           ) : ohne.length ? (
-                            <span className="abz warn">ohne Seiten: {ohne.map((x) => x.titel).join(", ")}</span>
+                            <span className="abz warn la-punkt">ohne Seiten: {ohne.map((x) => x.titel).join(", ")}</span>
                           ) : (
-                            <span className="abz gut">{t.map((x) => x.titel).join(", ")}</span>
+                            <span className="abz la-gut">{t.map((x) => x.titel).join(", ")}</span>
                           )}
                         </div>
                       </div>

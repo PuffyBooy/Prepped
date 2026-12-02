@@ -31,19 +31,28 @@ main.seite.la-seite { max-width: var(--inhalt-breite); gap: 0; padding-top: 36px
 }
 
 /* ---------- Reiter statt Chip-Reihe ---------- */
-.la-reiter { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 0 0 28px; overflow-x: auto; scrollbar-width: none; }
+.la-reiter { min-width: 0; max-width: 100%; display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 0 0 28px; overflow-x: auto; scrollbar-width: none; }
 .la-reiter a { padding: 12px 14px; font-size: 15px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; position: relative; display: inline-flex; gap: 8px; align-items: center; }
 .la-reiter a:hover { color: var(--ink); }
 .la-reiter a[aria-current="page"], .la-reiter a.an { color: var(--ink); font-weight: 700; }
 .la-reiter a[aria-current="page"]::after, .la-reiter a.an::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--ink); }
+.la-reiter button { all: unset; box-sizing: border-box; cursor: pointer; padding: 12px 14px; font-size: 15px; font-weight: 600; color: var(--muted); white-space: nowrap; position: relative; }
+.la-reiter button:hover { color: var(--ink); }
+.la-reiter button:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: -3px; border-radius: 8px; }
+.la-reiter button.an { color: var(--ink); font-weight: 700; }
+.la-reiter button.an::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--ink); }
+.la-reiter-gruppe { min-width: 0; }
+.la-reiter-gruppe .la-reiter { margin-bottom: 16px; }
 .la-reiter small { font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-weight: 600; }
+.la-reiter.la-sprung { position: sticky; top: var(--kopf-hoehe); z-index: 6; background: var(--paper); margin-bottom: 20px; }
 
 /* ---------- Abzeichen (ergänzt .abz aus globals.css) ---------- */
-.abz.gold { border-color: color-mix(in srgb, var(--gold) 50%, transparent); color: var(--gold); background: transparent; }
-.abz.gold::before, .abz.warn::before, .abz.gut::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
-.abz.gut { border-color: color-mix(in srgb, var(--good) 50%, transparent); color: var(--good); background: transparent; }
-.abz.fach { border: 1px solid var(--linie2); font-family: var(--f-body); font-weight: 600; font-size: 12.5px; background: transparent; letter-spacing: 0; }
-.abz.fach::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--fach, #2f62c8); flex: none; }
+/* Abzeichen-Varianten nur für die la-Seiten (bewusst nicht global): gold = offen/abgelaufen, gut = erledigt, fach = Fachpunkt */
+.abz.la-gold { border-color: color-mix(in srgb, var(--gold) 50%, transparent); color: var(--gold); background: transparent; }
+.abz.la-gold::before, .abz.la-punkt::before, .abz.la-gut::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.abz.la-gut { border-color: color-mix(in srgb, var(--good) 50%, transparent); color: var(--good); background: transparent; }
+.abz.la-fach { border: 1px solid var(--linie2); font-family: var(--f-body); font-weight: 600; font-size: 12.5px; background: transparent; letter-spacing: 0; }
+.abz.la-fach::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--fach, #2f62c8); flex: none; }
 .abz.leise { border-color: var(--linie2); }
 
 /* ---------- Karten, Abschnitte, Leer-Zustand ---------- */
@@ -53,6 +62,7 @@ main.seite.la-seite { max-width: var(--inhalt-breite); gap: 0; padding-top: 36px
 .la-a-kopf { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 16px; margin-bottom: 16px; flex-wrap: wrap; }
 .la-a-kopf p { color: var(--muted); font-size: 15px; margin-top: 6px; }
 .la-leer { border: 1.5px dashed var(--linie2); border-radius: var(--r-karte); padding: 24px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.la-schulen-leer { flex-direction: column; align-items: flex-start; }
 .la-leer b { color: var(--ink); font-family: var(--f-display); font-size: 17px; display: block; margin-bottom: 2px; }
 .la-tlink { font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--linie2); text-underline-offset: 3px; text-decoration-thickness: 2px; }
 .la-tlink:hover { text-decoration-color: var(--lime-tief); }
@@ -124,6 +134,35 @@ table.la-tab { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .la-termin > div { min-width: 0; }
 .la-termin .abz { white-space: normal; max-width: 100%; overflow-wrap: anywhere; line-height: 1.35; border-radius: 10px; }
 .la-u-rail > * { min-width: 0; }
+.la-termin-liste { list-style: none; margin: 0; padding: 0; }
+.la-termin-zeile { grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; padding: 12px 0; }
+.la-termin-zeile p { margin-bottom: 0; }
+.knopf.la-loeschen { color: var(--warn); }
+.la-warn-kachel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 18px 20px; border: 2px solid var(--warn); border-radius: var(--r-karte); background: color-mix(in srgb, var(--warn) 7%, var(--card)); }
+.la-warn-ikon { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.la-warn-kachel b { font-family: var(--f-display); font-size: 17px; }
+.la-warn-kachel p { color: var(--muted); font-size: 14.5px; margin: 4px 0 10px; }
+.la-befehl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.la-befehl code { font-family: var(--f-mono); font-size: 13.5px; background: var(--flaeche); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; overflow-wrap: anywhere; }
+.la-startphase { padding: 24px 26px; }
+.la-sp-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.la-sp-kopf #startphase-stand { font-size: 17px; margin-top: 6px; }
+.la-sp-zahl { text-align: right; flex: none; }
+.la-sp-zahl b { display: block; font-family: var(--f-display); font-size: 52px; font-weight: 850; line-height: 0.9; letter-spacing: -0.05em; }
+.la-sp-zahl span { font-family: var(--f-mono); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.la-code { display: grid; gap: 8px; justify-items: start; padding: 24px 26px; }
+.la-code .la-code-wert { font-size: clamp(40px, 7vw, 64px); font-weight: 800; letter-spacing: 0.04em; line-height: 1; }
+.la-h1-zeile { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.la-h1-zeile .abz { font-size: 12.5px; }
+.la-tab .la-unter-text { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; font-weight: 400; }
+.la-termine-tab .abz { white-space: normal; line-height: 1.35; border-radius: 10px; }
+@media (max-width: 900px) {
+  .la-termine-tab thead { display: none; }
+  .la-termine-tab, .la-termine-tab tbody, .la-termine-tab tr, .la-termine-tab td { display: block; }
+  .la-termine-tab tr { border-bottom: 1px solid var(--line); padding: 12px 0; }
+  .la-termine-tab td { border: 0; padding: 4px 0; text-align: left; }
+  .la-termine-tab td[data-titel]::before { content: attr(data-titel); display: block; font-family: var(--f-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+}
 .la-datum { border: 2px solid var(--rand); border-radius: 14px; text-align: center; padding: 6px 0 7px; background: var(--card); }
 .la-datum b { display: block; font-family: var(--f-display); font-size: 24px; font-weight: 850; line-height: 1; letter-spacing: -0.04em; }
 .la-datum span { font-family: var(--f-mono); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }

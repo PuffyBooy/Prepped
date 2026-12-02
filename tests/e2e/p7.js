@@ -108,7 +108,7 @@ const betreff = (m) => { const x = /^Subject: (.*(?:\r?\n[ \t].*)*)/m.exec(m.msg
   await a.goto(B + '/admin/protokoll');
   pruef((await text(a)).includes('Erinnerungen verschickt') && (await text(a)).includes('Prüfungstermine aus dem Schularbeitsplan'), 'Protokoll-Einträge');
   await l.goto(B + '/unterricht/termine');
-  pruef((await text(l)).includes('✓ Lineare Funktionen') && (await text(l)).includes('Mails'), 'Termine-Liste: Stoff ok und Versand-Zahl');
+  pruef((await text(l, '.la-termine-tab .abz.la-gut')).includes('Lineare Funktionen') && (await text(l)).includes('Mails'), 'Termine-Liste: Stoff ok und Versand-Zahl');
   await l.screenshot({ path: S + 'p7-termine.png', fullPage: true });
   console.log(`\n${ok} ok, ${fail} fehlgeschlagen`);
   await b.close();

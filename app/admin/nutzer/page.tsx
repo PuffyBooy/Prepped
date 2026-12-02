@@ -209,7 +209,7 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                       <span>
                         {n.email}
                         <br />
-                        {n.emailBestaetigt ? <span className="abz live">bestätigt</span> : <span className="abz gold">unbestätigt</span>}
+                        {n.emailBestaetigt ? <span className="abz live">bestätigt</span> : <span className="abz la-gold">unbestätigt</span>}
                       </span>
                     )}
                   </td>

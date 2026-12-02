@@ -3,6 +3,8 @@ import Auswahl from "@/components/Auswahl";
 import { stufeName } from "@/lib/stufen";
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
+
+const MONATE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 import { nutzerSuchenAktion } from "./aktionen";
 import NutzerSuche from "@/components/NutzerSuche";
 import { AUTO_SPEICHERN } from "@/lib/browser/auto-speichern";
@@ -267,17 +269,24 @@ export function KursPruefungen({
   return (
     <div className="stapel">
       {pruefungen.length > 0 && (
-        <ul className="stapel" style={{ gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
+        <ul className="la-termin-liste">
           {pruefungen.map((p) => (
-            <li key={p.id} className="reihe" style={{ justifyContent: "space-between" }}>
-              <span>
-                <span className="abzeichen">{p.art}</span> <b>{p.titel}</b> <span className="mono klein">{p.datum}</span>
-                {p.themen.length > 0 && <span className="leise klein"> · {p.themen.length} Themen</span>}
-                {p.klassen.length > 0 && <span className="leise klein"> · nur {p.klassen.join(", ")}</span>}
+            <li key={p.id} className="la-termin la-termin-zeile">
+              <span className="la-datum" title={p.datum}>
+                <b>{Number(p.datum.slice(8, 10))}</b>
+                <span>{MONATE[Number(p.datum.slice(5, 7)) - 1]}</span>
               </span>
+              <div>
+                <h3>{p.titel}</h3>
+                <p>
+                  {p.art}
+                  {p.themen.length > 0 && ` · ${p.themen.length} ${p.themen.length === 1 ? "Thema" : "Themen"}`}
+                  {p.klassen.length > 0 && ` · nur ${p.klassen.join(", ")}`}
+                </p>
+              </div>
               <button
                 type="button"
-                className="knopf warn klein"
+                className="knopf geist klein la-loeschen"
                 onClick={() => {
                   if (!window.confirm(`Prüfung „${p.titel}“ löschen?`)) return;
                   starten(async () => {
@@ -451,7 +460,7 @@ export function KursMitteilungen({ kursId, liste }: { kursId: number; liste: { i
         </label>
         {erg && <p className={`meldung ${erg.ok ? "ok" : "fehler"} klein`}>{erg.text}</p>}
         <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
-          📣 Mitteilung schicken
+          Mitteilung schicken
         </button>
       </form>
       {liste.length > 0 && (

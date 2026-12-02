@@ -45,7 +45,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   const vorher = mails().length;
   await l.fill('textarea[name=text]', 'Morgen bitte Taschenrechner mitnehmen!');
   await l.locator('input[name=perMail]').check();
-  await l.getByRole('button', { name: '📣 Mitteilung schicken' }).click();
+  await l.getByRole('button', { name: 'Mitteilung schicken' }).click();
   await l.waitForSelector('text=auch per Mail an', { timeout: 8000 });
   pruef(true, 'Mitteilung verschickt');
   await l.waitForTimeout(2500);

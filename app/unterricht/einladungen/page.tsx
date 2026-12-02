@@ -87,7 +87,7 @@ export default async function LehrkraftEinladungen() {
                       </td>
                       <td className="klein">{e.notiz || "–"}</td>
                       <td>
-                        <span className={`abz ${st === "gueltig" ? "live" : st === "abgelaufen" ? "gold" : "leise"}`}>{STATUS_TEXT[st]}</span>
+                        <span className={`abz ${st === "gueltig" ? "live" : st === "abgelaufen" ? "la-gold" : "leise"}`}>{STATUS_TEXT[st]}</span>
                       </td>
                       <td className="zahl">
                         {e.nutzungen}/{e.maxNutzungen === 0 ? "∞" : e.maxNutzungen}
