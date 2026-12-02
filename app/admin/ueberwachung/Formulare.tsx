@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
-import { abfragenZuruecksetzenAktion, alarmeJetztAktion, alarmeSpeichernAktion, herzschlagSpeichernAktion } from "./aktionen";
+import { abfragenZuruecksetzenAktion, alarmeJetztAktion, alarmeSpeichernAktion, herzschlagSpeichernAktion, sammlerSpeichernAktion } from "./aktionen";
 
 type Regel = { id: string; name: string; hilfe: string; an: boolean; schwelle: number; einheit?: string; schwelleName?: string; min?: number; max?: number; aktiv: string | null };
 
@@ -88,6 +88,22 @@ export function HerzschlagFormular({ url }: { url: string }) {
       <input className="eingabe" id="herzschlag-url" name="url" type="url" placeholder="https://…" defaultValue={url} style={{ minWidth: 280, flex: 1 }} />
       <button className="knopf" type="submit" disabled={laeuft}>
         Übernehmen und testen
+      </button>
+      {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</span>}
+    </form>
+  );
+}
+
+export function SammlerFormular({ dsn }: { dsn: string }) {
+  const [e, aktion, laeuft] = useActionState(sammlerSpeichernAktion, null);
+  return (
+    <form action={aktion} className="reihe" style={{ gap: 8, flexWrap: "wrap" }}>
+      <label className="klein" htmlFor="sammler-dsn">
+        DSN
+      </label>
+      <input className="eingabe" id="sammler-dsn" name="dsn" type="text" placeholder="https://…@….ingest.de.sentry.io/…" defaultValue={dsn} style={{ minWidth: 280, flex: 1 }} autoComplete="off" />
+      <button className="knopf" type="submit" disabled={laeuft}>
+        Übernehmen und Testfehler schicken
       </button>
       {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</span>}
     </form>

@@ -14,6 +14,8 @@ import { postfachNeu } from "@/lib/postfach";
 import { faecherLesen } from "@/lib/inhalte";
 import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import Hinweisleisten from "@/components/Hinweisleisten";
+import FehlerMelder from "@/components/FehlerMelder";
+import { sammlerAn } from "@/lib/fehler-sammler";
 import { StartphaseBanner } from "@/components/StartphaseHinweis";
 import { offeneBlaetterAnzahl } from "@/lib/abgaben";
 import { offeneEinreichungen } from "@/lib/einreichungen";
@@ -79,6 +81,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const alleKommend = aufteilen(pruefungen).kommend;
   const kommend = alleKommend.slice(0, 6);
   const banner = await bannerLesen();
+  // Fehler-Sammler (Admin → Überwachung): Browser-Fehler melden, falls eingetragen
+  const fehlerSammler = await sammlerAn();
   const demoBis = nutzer?.demo ? (await demoWeltLesen(nutzer.demo))?.bis : null;
   const demoInfo = nutzer?.demo && demoBis ? { lehrkraft: nutzer.rolle !== "mitglied", minuten: restMinuten(demoBis) } : null;
   const [offeneAbgaben, befehle, postfachZahl, zurFreigabe, gruppen] = nutzer
@@ -108,6 +112,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}
     >
       <body>
+        <FehlerMelder an={fehlerSammler} />
         <Hinweisleisten
           banner={banner ? { text: banner.text, art: banner.art } : null}
           demo={demoInfo}

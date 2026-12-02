@@ -408,3 +408,14 @@ Prüfdienst einrichten (z. B. UptimeRobot oder Better Stack):
    Adresse, die der Dienst dafür gibt, unter **Admin → Server → Überwachung → Von außen prüfen** eintragen. Prepped
    meldet sich dann alle 5 Minuten aus dem Zeitplan (im Worker). Bleibt das aus – Server aus, Datenbank weg, Worker
    hängt –, schickt der Dienst eine Nachricht. Nur https-Adressen; leer = aus (`lib/herzschlag.ts`).
+
+## Fehler-Sammler (Sentry oder GlitchTip)
+
+Unerwartete Fehler aus Server und Browser gehen zusätzlich an einen Sentry-kompatiblen Dienst, wenn unter
+**Admin → Server → Überwachung → Fehler-Sammler** ein DSN eingetragen ist (`lib/fehler-sammler.ts`). Ohne fremdes SDK
+und ohne fremdes Skript im Browser: der Browser meldet an `/api/fehler`, der Server schickt weiter. Geschickt werden
+nur Fehlerart, Meldung, Stacktrace, Pfad (ohne Abfrage-Teil), Browser und Fehler-Nr. – keine Personen, IPs oder
+Eingaben. Höchstens 30 Meldungen pro Minute, dieselbe Meldung einmal pro Minute.
+
+Einrichten: bei Sentry ein Projekt (Plattform „Node.js“, Datenstandort EU) bzw. bei GlitchTip anlegen, den DSN aus den
+Projekt-Einstellungen kopieren und im Admin eintragen. „Übernehmen und Testfehler schicken“ prüft die Verbindung.
