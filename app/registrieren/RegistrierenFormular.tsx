@@ -178,7 +178,7 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true }: {
         <div className="feld">
           <label htmlFor="email">E-Mail-Adresse</label>
           <input className="eingabe" id="email" name="email" type="email" autoComplete="email" required maxLength={200} />
-          <span className="hilfe">Für den Anmelde-Code, „Passwort vergessen“ und Nachrichten deiner Lehrkraft. Wird nicht weitergegeben.</span>
+          <span className="hilfe">Für den Anmelde-Code, „Passwort vergessen“ und Nachrichten deiner Lehrkraft. Wir verkaufen deine Adresse nicht und schicken keine Werbung.</span>
         </div>
         <div className="feld">
           <label htmlFor="passwort">Passwort</label>
@@ -269,6 +269,13 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true }: {
             {status.fehler}
           </p>
         )}
+        <p className="leise klein reg-zustimmung">
+          Mit dem Anlegen akzeptierst du die{" "}
+          <a href="/datenschutz" target="_blank" rel="noopener">
+            Datenschutzerklärung
+          </a>
+          .
+        </p>
         <button className="auth-knopf" type="submit" disabled={laeuft}>
           {laeuft ? (
             "Einen Moment …"
