@@ -3,7 +3,7 @@ import { and, count, desc, eq, gte, inArray, ne, sql, type SQL } from "drizzle-o
 import { db } from "@/lib/db";
 import { klasse, meldung, stoffBau, stoffSeite, themaInfo, themaSichtbarkeit, user } from "@/lib/db/schema";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
-import { mailBauen, type MailInhalt } from "@/lib/mail-vorlagen";
+import { mailMeldungAntwort } from "@/lib/mail-vorlagen";
 import { anzeigeNameSql } from "@/lib/nutzer-suche";
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import { seiteEinstellungen } from "@/lib/stoff";
@@ -205,19 +205,6 @@ export async function meldungInhaltAusblenden(m: { themaId: string; seiteId: num
   return "thema";
 }
 
-export function mailMeldungAntwort(d: { name: string; text: string; entscheidung: string; antwort: string; url: string }): MailInhalt {
-  const kurz = d.text.length > 300 ? `${d.text.slice(0, 300)} …` : d.text;
-  return mailBauen({
-    betreff: "Antwort auf deine Meldung",
-    vorschau: d.antwort.slice(0, 120),
-    ueberzeile: "Fehler melden",
-    titel: "Danke für deine Meldung!",
-    absaetze: [`Hallo ${d.name},`, ...(kurz ? [`du hast uns geschrieben:\n„${kurz}“`] : []), d.entscheidung, `Begründung:\n${d.antwort}`],
-    knopf: ["Zu meinem Postfach", d.url],
-    grund: "Du bekommst diese Mail, weil du in Prepped einen Fehler gemeldet hast.",
-  });
-}
-
 /**
  * Entscheidung speichern: Status, Begründung (optional), wer und wann. Mit Begründung bekommt die Person eine Mail
  * (wenn echte Adresse); im Postfach steht die Entscheidung immer. Gibt zurück, ob eine Mail rausging.
@@ -244,7 +231,7 @@ export async function meldungEntscheiden(
         mailMeldungAntwort({
           name: u.vorname || u.benutzername || u.username || "",
           text: m.text,
-          entscheidung: ENTSCHEIDUNG_TEXT[status],
+          status,
           antwort: text,
           url: await seitenUrl("/postfach"),
         }),

@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { kursLehrkraft, mitschrift, user } from "@/lib/db/schema";
 import { darfKurs, kurseDerLehrkraft, kursLesen } from "@/lib/kurse";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
-import { mailBauen } from "@/lib/mail-vorlagen";
+import { mailAnLehrkraft, mailEinreichungEntschieden } from "@/lib/mail-vorlagen";
 import { materialAusDatei, materialLesen } from "@/lib/material";
 import { verkleinernEinreihen } from "@/lib/verkleinern";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
@@ -77,10 +77,20 @@ export async function offeneEinreichungen(ich: AktuellerNutzer) {
   return z?.n ?? 0;
 }
 
-/** Mail an alle Lehrkräfte eines Kurses (mit echter E-Mail-Adresse) */
+/** Mail an alle Lehrkräfte eines Kurses (mit echter E-Mail-Adresse). absaetze[0] steht nach „Hallo …,“ (klein anfangen). */
 export async function anKursLehrkraefte(
   kursId: number,
-  m: { betreff: (kurs: string) => string; titel: string; absaetze: (kurs: string) => string[]; knopf: string; pfad: string; art: string },
+  m: {
+    betreff: (kurs: string) => string;
+    ueberzeile: (kurs: string) => string;
+    titel: string;
+    absaetze: (kurs: string) => string[];
+    fakten?: [string, string][];
+    zitat?: string;
+    knopf: string;
+    pfad: string;
+    art: string;
+  },
 ) {
   const k = await kursLesen(kursId);
   const kursName = k?.anzeige ?? "deinem Kurs";
@@ -94,7 +104,16 @@ export async function anKursLehrkraefte(
     if (!l.email || istPlatzhalterEmail(l.email)) continue;
     await mailEinreihen(
       l.email,
-      mailBauen({ betreff: m.betreff(kursName), vorschau: m.absaetze(kursName)[0], ueberzeile: kursName, titel: m.titel, absaetze: [`Hallo ${l.name},`, ...m.absaetze(kursName)], knopf: [m.knopf, link] }),
+      mailAnLehrkraft({
+        name: l.name,
+        betreff: m.betreff(kursName),
+        ueberzeile: m.ueberzeile(kursName),
+        titel: m.titel,
+        absaetze: m.absaetze(kursName),
+        fakten: m.fakten,
+        zitat: m.zitat,
+        knopf: [m.knopf, link],
+      }),
       m.art,
     );
   }
@@ -103,13 +122,12 @@ export async function anKursLehrkraefte(
 /** Mail an die Lehrkräfte eines Kurses: neue Einreichung */
 export async function lehrkraefteBenachrichtigen(kursId: number, von: string, dateiname: string, notiz: string) {
   await anKursLehrkraefte(kursId, {
-    betreff: (kurs) => `Neue Einreichung in ${kurs}`,
-    titel: "Neue Einreichung",
-    absaetze: (kurs) => [
-      `${von} hat in ${kurs} „${dateiname}“ hochgeladen.${notiz ? `\n\nNotiz: ${notiz}` : ""}`,
-      "Du kannst die Datei ansehen und annehmen (sie kommt dann in deine Mediathek) oder ablehnen.",
-    ],
-    knopf: "Einreichungen ansehen",
+    betreff: (kurs) => `${von} hat etwas für ${kurs} hochgeladen`,
+    ueberzeile: (kurs) => `Einreichung · ${kurs}`,
+    titel: "Neue Einreichung.",
+    absaetze: (kurs) => [`${von} hat in ${kurs} eine Datei hochgeladen. Du kannst sie annehmen (dann landet sie in deiner Mediathek) oder ablehnen.`],
+    fakten: [["Datei", dateiname], ...(notiz ? ([["Notiz", notiz]] as [string, string][]) : [])],
+    knopf: "Einreichung ansehen",
     pfad: "/unterricht/einreichungen",
     art: "einreichung",
   });
@@ -146,19 +164,7 @@ async function entscheidungMailen(userId: string | null, dateiname: string, ange
   if (!u?.email || istPlatzhalterEmail(u.email)) return;
   await mailEinreihen(
     u.email,
-    mailBauen({
-      betreff: angenommen ? `Danke! „${dateiname}“ wurde angenommen` : `„${dateiname}“ wurde nicht übernommen`,
-      ueberzeile: "Einreichung",
-      titel: angenommen ? "Deine Einreichung wurde angenommen" : "Deine Einreichung wurde nicht übernommen",
-      absaetze: [
-        `Hallo ${u.name},`,
-        angenommen
-          ? `deine Lehrkraft hat „${dateiname}“ angenommen. Daraus kann jetzt Lernstoff für alle entstehen. Danke!`
-          : `deine Lehrkraft hat „${dateiname}“ nicht übernommen.`,
-      ],
-      hinweis: antwort ? [`Nachricht: ${antwort}`, angenommen ? "erfolg" : "info"] : undefined,
-      knopf: ["Meine Uploads ansehen", await seitenUrl("/mitschriften")],
-    }),
+    mailEinreichungEntschieden({ name: u.name, dateiname, angenommen, antwort, url: await seitenUrl("/mitschriften") }),
     "einreichung-entschieden",
   );
 }

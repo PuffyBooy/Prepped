@@ -2,7 +2,7 @@
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { adminBenachrichtigen, mailEinreihen } from "@/lib/mail";
-import { mailBauen } from "@/lib/mail-vorlagen";
+import { mailBauen, roh } from "@/lib/mail-vorlagen";
 import { anfrageSchema, anfrageSpeichern } from "@/lib/anfragen";
 import { bremse, ipAusHeadern } from "@/lib/versuchsbremse";
 import { botPruefenFormular } from "@/lib/botschutz";
@@ -49,12 +49,13 @@ export async function anfrageSenden(_vorher: AnfrageErgebnis, formular: FormData
     mailEinreihen(
       a.email,
       mailBauen({
-        betreff: "Deine Anfrage bei Prepped",
-        vorschau: "Danke – wir melden uns in den nächsten Tagen.",
+        betreff: `Anfrage für ${a.schule} ist angekommen`,
+        vorschau: "Wir melden uns in den nächsten Tagen.",
         ueberzeile: "Anfrage",
-        titel: "Anfrage angekommen",
-        absaetze: [`Hallo ${a.name},`, `danke für deine Anfrage für ${a.schule}. Wir melden uns in den nächsten Tagen.`],
-        fakten: [["Schule", `${a.schule}${a.ort ? `, ${a.ort}` : ""}`]],
+        titel: "Angekommen. Wir melden uns.",
+        absaetze: [`Hallo ${roh(a.name)}, danke für die Anfrage. Wir sehen sie uns an und melden uns in den nächsten Tagen.`],
+        fakten: [["Schule", `${a.schule}${a.ort ? `, ${a.ort}` : ""}`], ...(a.nachricht ? ([["Deine Nachricht", a.nachricht]] as [string, string][]) : [])],
+        nachsatz: "Noch etwas vergessen? Antworte einfach auf diese Mail.",
       }),
       "anfrage-bestaetigung",
     ).then(() => undefined),

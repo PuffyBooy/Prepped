@@ -153,12 +153,11 @@ export function berichtMail(b: Bericht, url: string): MailInhalt {
     betreff: `[Prepped] Monatsbericht ${name}`,
     vorschau: `${b.personen.aktiv} aktiv, KI ${dollar(b.ki.summe)}${sorgen.length ? " – bitte kurz ansehen" : " – alles in Ordnung"}`,
     ueberzeile: "Admin · Monatsbericht",
-    titel: `Monatsbericht ${name}`,
-    absaetze: ["So lief Prepped im letzten Monat. Nur Zahlen – Details findest du im Admin-Bereich."],
-    hinweis: sorgen.length ? [sorgen.join("\n"), "gefahr"] : ["Alles in Ordnung: Backups laufen, keine Fehler im Protokoll.", "erfolg"],
-    fortschritt: b.personen.gesamt ? { wert: b.personen.aktiv, von: b.personen.gesamt, text: `${zahl(b.personen.aktiv)} von ${zahl(b.personen.gesamt)} Personen waren aktiv` } : undefined,
+    titel: `So lief der ${name}.`,
+    hinweis: sorgen.length ? [`**Bitte kurz ansehen:**\n${sorgen.join("\n")}`, "gefahr", "puls"] : ["Alles in Ordnung: Backups laufen, keine Fehler im Protokoll.", "erfolg"],
+    hinweisOben: true,
+    fortschritt: b.personen.gesamt ? { wert: b.personen.aktiv, von: b.personen.gesamt, text: "Aktive Personen" } : undefined,
     fakten: [
-      ["Aktive Personen", `${zahl(b.personen.aktiv)} von ${zahl(b.personen.gesamt)}`],
       ["Neue Accounts", neu],
       ["Neue Kurse", `${zahl(b.kurse.neu)} (insgesamt ${zahl(b.kurse.gesamt)})`],
       ["Neue Lernseiten", zahl(b.inhalte.seitenNeu)],
@@ -172,6 +171,7 @@ export function berichtMail(b: Bericht, url: string): MailInhalt {
       ["Backup", b.backup.text],
     ],
     knopf: ["Admin-Bereich öffnen", url],
+    linkZeigen: false,
     grund: "Diese Mail kommt jeden Monatsersten. Abschalten unter Admin → E-Mail → Monatsbericht.",
   });
 }

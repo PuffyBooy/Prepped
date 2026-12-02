@@ -160,7 +160,7 @@ async function stufe(admin, wert) {
     await e2.locator('button[type=submit]', { hasText: 'Antwort schicken' }).click();
     pruef(await warte(() => sql(`select status from feedback where id = ${fid}`) === 'erledigt'), 'nach der Antwort: Status erledigt');
     pruef(sql(`select antwort from feedback where id = ${fid}`) === 'P84 Danke, ist behoben.', 'Antwort gespeichert');
-    pruef(await warte(() => mails().slice(vorMails).some((m) => (m.to || '').includes('a@x.at') && /Antwort auf dein Feedback/.test(m.msg) && m.msg.includes('P84 Danke, ist behoben.')), 20000), 'Mail an a@x.at mit der Antwort');
+    pruef(await warte(() => mails().slice(vorMails).some((m) => (m.to || '').includes('a@x.at') && /Wir haben dein Feedback gelesen/.test(m.msg) && m.msg.includes('P84 Danke, ist behoben.')), 20000), 'Mail an a@x.at mit der Antwort');
     pruef(sql(`select count(*) from protokoll where bereich = 'feedback' and text like 'Feedback #${fid} beantwortet%' and ziel_id = '${sa}'`) === '1', 'Protokoll: beantwortet (mit ziel_id)');
     await a.goto(B + '/postfach');
     pruef((await a.locator('main').innerText()).includes('Antwort auf dein Feedback') && (await a.locator('main').innerText()).includes('P84 Danke, ist behoben.'), 'Postfach von schueler.a: Antwort sichtbar');

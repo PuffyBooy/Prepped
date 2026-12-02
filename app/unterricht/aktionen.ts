@@ -170,15 +170,13 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
           await mailEinreihen(
             e.email,
             mailBauen({
-              betreff: `Du bist jetzt in der Klasse ${k?.name ?? ""}`,
+              betreff: `Du bist jetzt in der ${k?.name ?? "Klasse"}`,
+              vorschau: `${ich.benutzername} hat dich aufgenommen. Stoff und Prüfungen siehst du ab sofort.`,
               ueberzeile: "Klasse",
-              titel: `Willkommen in der Klasse ${k?.name ?? ""}`,
-              absaetze: [`Hallo ${e.benutzername},`, `${ich.benutzername} hat dich in die Klasse ${k?.name ?? ""} aufgenommen. Du siehst jetzt den Stoff, die Prüfungen und die Abgaben der Kurse dieser Klasse.`],
-              fakten: [
-                ["Klasse", k?.name ?? ""],
-                ["Aufgenommen von", ich.benutzername],
-              ],
-              knopf: ["Zu Prepped", await seitenUrl("/kurse")],
+              titel: `Willkommen in der ${k?.name ?? "Klasse"}.`,
+              absaetze: [`Hallo ${e.benutzername}, ${ich.benutzername} hat dich in die Klasse ${k?.name ?? ""} aufgenommen. Stoff, Prüfungen und Abgaben der Kurse siehst du ab jetzt bei dir.`],
+              knopf: ["Zu meinen Kursen", await seitenUrl("/kurse")],
+              linkZeigen: false,
             }),
             "klasse-aufgenommen",
           );
