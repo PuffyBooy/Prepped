@@ -10,6 +10,8 @@ import { abstandText, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { adminPflicht } from "@/lib/session";
 import { STUFEN, stufeName } from "@/lib/stufen";
 import { datumKurz } from "@/lib/zeit";
+import { kurzIdAnzeigen } from "@/lib/kurz-id";
+import { dbStoffLaden } from "@/lib/stoff";
 
 type Props = { params: Promise<{ fach: string }>; searchParams: Promise<{ tab?: string }> };
 
@@ -47,6 +49,8 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
     { titel: "Für alle Klassen (ohne Stufe)", themen: allgemein.filter((t) => !infos.get(t.id)?.stufe) },
   ].filter((g) => g.themen.length > 0);
 
+  // Etappe 8: T-ID der Themen aus der Datenbank (Themen aus Dateien haben keine)
+  const themaKurz = new Map((await dbStoffLaden()).themen.map((t) => [`${t.fach}/${t.slug}`, t.kurzId]));
   const zeile = (t: (typeof themen)[number], lehrkraft?: string) => {
     const info = infos.get(t.id);
     const ks = (zuweisungen.get(t.id) ?? []).map((id) => kursName.get(id)).filter(Boolean);
@@ -56,6 +60,7 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
           <b>{t.titel}</b>
           <span className="leise klein">
             {t.bereiche.length} {t.bereiche.length === 1 ? "Seite" : "Seiten"}
+            {themaKurz.get(t.id) && <span className="mono"> · {kurzIdAnzeigen("T", themaKurz.get(t.id)!)}</span>}
             {lehrkraft && ` · ${lehrkraft}`}
             {ks.length > 0 && ` · im Unterricht bei ${ks.join(", ")}`}
           </span>

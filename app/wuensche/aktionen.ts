@@ -16,12 +16,13 @@ import { idAusText, pruefeFormular, pruefeWahr, pruefeZahl } from "@/lib/eingabe
 import { fehlerText } from "@/lib/fehler";
 import { gruppeMitRechten, gruppePruefen } from "@/lib/gruppen";
 import { funktionPflicht } from "@/lib/funktion-pflicht";
+import { gruppenSeitenNeuLaden } from "@/lib/gruppen-link";
 
 export type WunschErgebnis = { ok: boolean; text: string };
 
 function neuLaden(klasseId?: number | null) {
   revalidatePath("/wuensche");
-  if (klasseId) revalidatePath(`/gruppen/${klasseId}`);
+  if (klasseId) gruppenSeitenNeuLaden();
   revalidatePath("/admin/wuensche");
   revalidatePath("/unterricht/rueckmeldungen");
 }

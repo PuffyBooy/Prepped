@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { rolleIn } from "@/lib/gruppen";
 import { klasseZuCode } from "@/lib/klassen";
+import { gruppenPfad } from "@/lib/kurz-id";
 import { nutzerPflicht } from "@/lib/session";
 import { CodeEinloesen } from "../Teile";
 
@@ -33,7 +34,7 @@ export default async function BeitretenSeite({ searchParams }: Props) {
       {schonDrin && k ? (
         <section className="panel stapel">
           <p>Du bist schon in {wohin}.</p>
-          <Link href={`/gruppen/${k.id}`} className="knopf" style={{ justifySelf: "start" }}>
+          <Link href={gruppenPfad(k)} className="knopf" style={{ justifySelf: "start" }}>
             Zur {k.art === "gruppe" ? "Gruppe" : "Klasse"}
           </Link>
         </section>

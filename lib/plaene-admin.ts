@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-or
 import { db } from "@/lib/db";
 import { einloeseCode, einloesung, klasse, plan, planZuweisung, schule, user, type SchulEinstellungen } from "@/lib/db/schema";
 import { anzeigeNameSql } from "@/lib/nutzer-suche";
+import { schulenJePerson } from "@/lib/schul-filter";
 
 /**
  * Etappe 3: Abfragen für Admin → Pläne (app/admin/plaene) und das KI-Budget auf der Admin-Seite einer Schule.
@@ -41,6 +42,31 @@ async function zielNamen(ziele: { zielArt: string; zielId: string }[]) {
   for (const x of k) namen.set(`klasse:${x.id}`, x.name);
   for (const x of s) namen.set(`schule:${x.id}`, x.ort ? `${x.name}, ${x.ort}` : x.name);
   return namen;
+}
+
+/**
+ * Etappe 8 (Schul-Filter in Admin → Pläne): zu welchen Schulen jede Zuweisung gehört – Schule: sie selbst,
+ * Klasse: deren Schule, Person: Hauptschule und Mitgliedschaften (lib/schul-filter.ts). Schlüssel: Zuweisungs-id.
+ */
+export async function schulenDerZuweisungen(zeilen: { id: number; zielArt: string; zielId: string }[]): Promise<Map<number, { ids: number[]; name: string | null }>> {
+  const klassen = [...new Set(zeilen.filter((z) => z.zielArt === "klasse").map((z) => Number(z.zielId)).filter(Number.isSafeInteger))];
+  const personen = [...new Set(zeilen.filter((z) => z.zielArt === "person").map((z) => z.zielId))];
+  const [k, p] = await Promise.all([
+    klassen.length ? db.select({ id: klasse.id, schuleId: klasse.schuleId }).from(klasse).where(inArray(klasse.id, klassen)) : [],
+    schulenJePerson(personen),
+  ]);
+  const klasseSchule = new Map(k.map((x) => [x.id, x.schuleId]));
+  const ids = new Map<number, number[]>();
+  for (const z of zeilen) {
+    if (z.zielArt === "schule") ids.set(z.id, [Number(z.zielId)].filter(Number.isSafeInteger));
+    else if (z.zielArt === "klasse") ids.set(z.id, [klasseSchule.get(Number(z.zielId))].filter((x): x is number => typeof x === "number"));
+    else ids.set(z.id, p.get(z.zielId) ?? []);
+  }
+  const alle = [...new Set([...ids.values()].flat())];
+  const namen = new Map(
+    (alle.length ? await db.select({ id: schule.id, name: schule.name }).from(schule).where(inArray(schule.id, alle)) : []).map((x) => [x.id, x.name]),
+  );
+  return new Map([...ids].map(([id, l]) => [id, { ids: l, name: l.length ? (namen.get(l[0]) ?? null) : null }]));
 }
 
 /** Alle gerade gültigen Zuweisungen (ohne Ende oder Ende in der Zukunft), neueste zuerst */

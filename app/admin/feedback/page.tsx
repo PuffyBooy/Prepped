@@ -1,14 +1,16 @@
 import Link from "next/link";
-import { FEEDBACK_STATUS, feedbackLesen, funktionName, STATUS_TEXT, type FeedbackStatus } from "@/lib/feedback";
+import SchulFilter from "@/components/SchulFilter";
+import { FEEDBACK_SORTIERUNG, FEEDBACK_STATUS, feedbackLesen, funktionName, STATUS_TEXT, type FeedbackSortierung, type FeedbackStatus } from "@/lib/feedback";
+import { schulenMitPersonen, schulFilterLesen } from "@/lib/schul-filter";
 import { adminPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
 import FeedbackVerwalten from "./FeedbackVerwalten";
 
 export const metadata = { title: "Feedback" };
 
-type Filter = { status?: string; funktion?: string; seite?: string };
+type Filter = { status?: string; funktion?: string; seite?: string; schule?: string; sort?: string };
 
-const personPfad = (nummer: number) => `/admin/nutzer?q=${encodeURIComponent(`#${nummer}`)}`;
+const personPfad = (kurzId: string) => `/admin/nutzer/${kurzId.toLowerCase()}`;
 
 /**
  * Admin → Postfach → Feedback (Etappe 3c): was über den Feedback-Knopf hereinkommt, neueste zuerst.
@@ -20,13 +22,21 @@ export default async function FeedbackSeite({ searchParams }: { searchParams: Pr
   const status: FeedbackStatus | "alle" = p.status === "alle" || (FEEDBACK_STATUS as readonly string[]).includes(p.status ?? "") ? (p.status as FeedbackStatus | "alle") : "neu";
   const funktion = typeof p.funktion === "string" && /^[\wäöüß-]{1,40}$/.test(p.funktion) ? p.funktion : "";
   const seite = Math.max(0, Number.parseInt(p.seite ?? "0", 10) || 0);
-  const { eintraege, mehr, zahlen, funktionen } = await feedbackLesen({ status: status === "alle" ? undefined : status, funktion: funktion || undefined, seite });
+  // Etappe 8: nach Schule filtern und sortieren
+  const schule = schulFilterLesen(p.schule);
+  const sortierung: FeedbackSortierung = p.sort && p.sort in FEEDBACK_SORTIERUNG ? (p.sort as FeedbackSortierung) : "neu";
+  const [{ eintraege, mehr, zahlen, funktionen }, schulen] = await Promise.all([
+    feedbackLesen({ status: status === "alle" ? undefined : status, funktion: funktion || undefined, seite, schule, sortierung }),
+    schulenMitPersonen(),
+  ]);
 
   const link = (aend: Filter) => {
-    const f: Filter = { status, funktion: funktion || undefined, ...aend };
+    const f: Filter = { status, funktion: funktion || undefined, schule: p.schule, sort: sortierung === "neu" ? undefined : sortierung, ...aend };
     const q = new URLSearchParams();
     if (f.status && f.status !== "neu") q.set("status", f.status);
     if (f.funktion) q.set("funktion", f.funktion);
+    if (f.schule) q.set("schule", f.schule);
+    if (f.sort && f.sort !== "neu") q.set("sort", f.sort);
     if (f.seite && f.seite !== "0") q.set("seite", f.seite);
     const t = q.toString();
     return `/admin/feedback${t ? `?${t}` : ""}`;
@@ -61,6 +71,18 @@ export default async function FeedbackSeite({ searchParams }: { searchParams: Pr
         </nav>
       )}
 
+      <div className="reihe" style={{ gap: 8, alignItems: "flex-start" }}>
+        <SchulFilter schulen={schulen} wert={schule === null ? "" : String(schule)} />
+        <nav className="feedback-filter" aria-label="Sortieren">
+          <span className="leise klein">Sortieren:</span>
+          {(Object.keys(FEEDBACK_SORTIERUNG) as FeedbackSortierung[]).map((s) => (
+            <Link key={s} href={link({ sort: s, seite: undefined })} className="knopf geist klein" aria-current={s === sortierung ? "page" : undefined} data-sort={s}>
+              {FEEDBACK_SORTIERUNG[s]}
+            </Link>
+          ))}
+        </nav>
+      </div>
+
       {eintraege.length === 0 ? (
         <p className="leise">{status === "neu" ? "Kein neues Feedback." : "Nichts gefunden."}</p>
       ) : (
@@ -71,8 +93,8 @@ export default async function FeedbackSeite({ searchParams }: { searchParams: Pr
                 <span className="abzeichen grau" data-feld="status">
                   {STATUS_TEXT[e.status as FeedbackStatus] ?? e.status}
                 </span>
-                {e.userId && e.nummer ? (
-                  <Link href={personPfad(e.nummer)} data-feld="person">
+                {e.userId && e.nummer && e.kurzId ? (
+                  <Link href={personPfad(e.kurzId)} data-feld="person">
                     <b>{e.name}</b> <span className="mono">#{e.nummer}</span>
                   </Link>
                 ) : e.kontaktEmail ? (
@@ -82,6 +104,7 @@ export default async function FeedbackSeite({ searchParams }: { searchParams: Pr
                 ) : (
                   <span>(gelöschte Person)</span>
                 )}
+                {e.schule && <span data-feld="schule">{e.schule}</span>}
                 <span data-feld="funktion">{funktionName(e.funktion)}</span>
                 <span className="mono" data-feld="seite" title="Seite">
                   {e.seite}

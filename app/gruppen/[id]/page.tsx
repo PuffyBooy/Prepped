@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import Auswahl from "@/components/Auswahl";
 import GruppenKalender from "@/components/GruppenKalender";
 import PruefungKarte from "@/components/PruefungKarte";
 import WerLerntWas from "@/components/WerLerntWas";
 import ChallengeAbschnitt from "@/components/challenge/ChallengeAbschnitt";
-import { idAusText } from "@/lib/eingaben";
 import { qrSvg } from "@/lib/einladungen";
-import { gruppeMitRechten, offizielleKlassenDerPerson, ROLLEN_TEXT, schuljahrVon } from "@/lib/gruppen";
+import { offizielleKlassenDerPerson, ROLLEN_TEXT, schuljahrVon } from "@/lib/gruppen";
 import { faecherLesen, fachNamen } from "@/lib/inhalte";
 import { kurseDerKlasse, themaInfosLesen } from "@/lib/kurse";
 import { lehrerFragenLesen } from "@/lib/lehrerfragen";
@@ -23,6 +21,8 @@ import { gruppenThemen, werLerntWas } from "@/lib/wer-lernt-was";
 import { wuenscheLesen } from "@/lib/wuensche";
 import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
+import { gruppeAusLink, sucheText } from "@/lib/gruppen-link";
+import { gruppenPfad } from "@/lib/kurz-id";
 import GruppenPassHinweis from "../GruppenPassHinweis";
 import { Einladen, GruppeBearbeiten, MitgliedKnoepfe, PruefungEintragen, PruefungLoeschen, Verlassen } from "../Teile";
 import GruppeTeilen from "./Teilen";
@@ -40,10 +40,10 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ q?: stri
  */
 export default async function GruppenUebersicht({ params, searchParams }: Props) {
   const ich = await nutzerPflicht();
-  const z = await gruppeMitRechten(ich, idAusText((await params).id) ?? 0);
-  if (!z) notFound();
-  const { g, rolle, rechte, verknuepft } = z;
   const sp = await searchParams;
+  const z = await gruppeAusLink(ich, (await params).id, "", sucheText(sp));
+  const { g, rolle, rechte, verknuepft } = z;
+  const pfad = gruppenPfad(g);
   const q = (sp.q ?? "").trim().slice(0, 100);
   const fachFilter = (sp.fach ?? "").slice(0, 60);
   const istGruppe = g.art === "gruppe";
@@ -129,7 +129,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
         )}
       </header>
 
-      <form className="reihe" role="search" action={`/gruppen/${g.id}`}>
+      <form className="reihe" role="search" action={pfad}>
         <input
           className="eingabe"
           type="search"
@@ -151,7 +151,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
           Suchen
         </button>
         {filterAktiv && (
-          <Link href={`/gruppen/${g.id}`} className="klein">
+          <Link href={pfad} className="klein">
             Filter löschen
           </Link>
         )}
@@ -209,7 +209,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
           <div className="reihe" style={{ justifyContent: "space-between" }}>
             <h2>Lernstoff der Gruppe</h2>
             {uploadAn && (
-              <Link href={`/gruppen/${g.id}/hochladen`} className="knopf klein" data-test="unterlagen-hochladen">
+              <Link href={`${pfad}/hochladen`} className="knopf klein" data-test="unterlagen-hochladen">
                 + Unterlagen hochladen
               </Link>
             )}

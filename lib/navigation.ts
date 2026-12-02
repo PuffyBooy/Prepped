@@ -1,6 +1,7 @@
 import type { SymbolName } from "@/components/nav/Symbol";
 import type { Rolle } from "@/lib/session";
 import { pfadAn } from "@/lib/funktion-pfade";
+import { gruppenPfad } from "@/lib/kurz-id";
 
 /**
  * Die Navigation pro Rolle (Etappe 1). Nur Daten – die Kopfzeile
@@ -33,7 +34,7 @@ export type NavPunkt =
       auch?: string[];
     };
 
-export type NavGruppe = { id: number; name: string };
+export type NavGruppe = { id: number; name: string; kurzId: string };
 export type NavZahlen = { offeneAbgaben: number; postfachNeu: number; zurFreigabe: number };
 export type Navigation = { oben: NavPunkt[]; unten: NavPunkt[]; konto: NavEintrag[] };
 
@@ -42,7 +43,7 @@ const SCHUL_ADMIN_ROLLE = "schuladmin";
 export const istSchulAdmin = (rolle: string) => rolle === SCHUL_ADMIN_ROLLE;
 
 /** Adressen der Gruppen (Etappe 1, Gruppen-Teil) */
-export const GRUPPEN = { liste: "/gruppen", neu: "/gruppen/neu", beitreten: "/gruppen/beitreten", eine: (id: number) => `/gruppen/${id}` };
+export const GRUPPEN = { liste: "/gruppen", neu: "/gruppen/neu", beitreten: "/gruppen/beitreten", eine: (g: { name: string; kurzId: string }) => gruppenPfad(g) };
 
 /** Die Ziele eines Menüs, z. B. um festzustellen, ob man gerade „darin“ ist */
 export const menueHrefs = (p: NavPunkt) => (p.art === "menue" ? [...p.abschnitte.flatMap((a) => a.eintraege.map((e) => e.href)), ...(p.auch ?? [])] : [p.href]);
@@ -79,7 +80,7 @@ function gruppen(meine: NavGruppe[]): NavPunkt {
     text: "Gruppen",
     symbol: "klassen",
     abschnitte: [
-      ...(meine.length ? [{ titel: "Meine Gruppen & Klassen", eintraege: meine.map((g) => ({ href: GRUPPEN.eine(g.id), text: g.name, symbol: "klassen" as const })) }] : []),
+      ...(meine.length ? [{ titel: "Meine Gruppen & Klassen", eintraege: meine.map((g) => ({ href: GRUPPEN.eine(g), text: g.name, symbol: "klassen" as const })) }] : []),
       {
         eintraege: [
           { href: GRUPPEN.liste, text: "Alle meine Gruppen", kurz: "Alle Gruppen", symbol: "klassen" },

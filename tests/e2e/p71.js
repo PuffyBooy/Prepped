@@ -84,9 +84,10 @@ async function keineTotenLinks(p, links, wer) {
     await s.keyboard.press('Escape');
 
     console.log('3 Gruppen-Menü');
-    const meine = sql(`select k.id || ':' || k.name from klassen_mitglied m join klasse k on k.id = m.klasse_id join "user" u on u.id = m.user_id where u.username = 'schueler.a' order by k.name`).split('\n').filter(Boolean);
+    // Etappe 8: Links /gruppen/<name>-<kurzid> (lib/kurz-id.ts gruppenPfad) – hier nur die Kurz-ID am Ende geprüft
+    const meine = sql(`select lower(k.kurz_id) || ':' || k.name from klassen_mitglied m join klasse k on k.id = m.klasse_id join "user" u on u.id = m.user_id where u.username = 'schueler.a' order by k.name`).split('\n').filter(Boolean);
     const gLinks = await s.locator('.kopf-nav [data-menue="gruppen"] a').evaluateAll((as) => as.map((a) => a.getAttribute('href') + ':' + a.textContent.trim()));
-    pruef(meine.length > 0 && meine.every((m) => { const [id, name] = m.split(':'); return gLinks.includes(`/gruppen/${id}:${name}`); }), 'meine Klassen aus klassen_mitglied → /gruppen/<id>: ' + meine.join(', '));
+    pruef(meine.length > 0 && meine.every((m) => { const [id, name] = m.split(':'); return gLinks.some((l) => l.startsWith('/gruppen/') && l.endsWith(`-${id}:${name}`)); }), 'meine Klassen aus klassen_mitglied → /gruppen/<name>-<kurzid>: ' + meine.join(', '));
     pruef(['/gruppen', '/gruppen/neu', '/gruppen/beitreten', '/wuensche', '/fragen'].every((h) => gLinks.some((x) => x.startsWith(h + ':'))), 'Gruppen ▾: Liste, Neue Gruppe, Code einlösen, Wünsche & Fragen');
     const konto = s.locator('.kopf [data-menue="konto"] > button');
     await konto.click();

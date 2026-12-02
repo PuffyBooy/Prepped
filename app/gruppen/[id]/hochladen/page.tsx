@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import SchalterBeta from "@/components/SchalterBeta";
 import StoffBauKarten from "@/components/StoffBauKarten";
 import { HochladenFormular } from "@/components/StoffHochladen";
-import { idAusText } from "@/lib/eingaben";
 import { kiSperrGrund } from "@/lib/eltern";
-import { gruppeMitRechten } from "@/lib/gruppen";
+import { gruppeAusLink } from "@/lib/gruppen-link";
+import { gruppenPfad } from "@/lib/kurz-id";
 import { uploadSperre } from "@/lib/kostenbremse";
 import { MATERIAL_TYPEN, maxDateiMb } from "@/lib/material";
 import { schuelerUploadAn } from "@/lib/schueler-upload";
@@ -32,8 +32,8 @@ type Props = { params: Promise<{ id: string }> };
  */
 export default async function GruppeHochladenSeite({ params }: Props) {
   const ich = await nutzerPflicht();
-  const z = await gruppeMitRechten(ich, idAusText((await params).id) ?? 0);
-  if (!z || z.g.art !== "gruppe" || !z.rechte.beitragen || !(await schuelerUploadAn(ich))) notFound();
+  const z = await gruppeAusLink(ich, (await params).id, "/hochladen");
+  if (z.g.art !== "gruppe" || !z.rechte.beitragen || !(await schuelerUploadAn(ich))) notFound();
   const { g } = z;
   const [liste, grenzen, maxMb, eltern, sperre] = await Promise.all([
     stoffBauListe(ich.id, { klasseId: g.id }),
@@ -49,7 +49,7 @@ export default async function GruppeHochladenSeite({ params }: Props) {
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
-        <Link href={`/gruppen/${g.id}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
+        <Link href={gruppenPfad(g)} className="knopf geist klein" style={{ justifySelf: "start" }}>
           ← {g.name}
         </Link>
         <div className="reihe" style={{ gap: 8 }}>
@@ -91,7 +91,7 @@ export default async function GruppeHochladenSeite({ params }: Props) {
       />
       <StoffBauKarten
         gruppe
-        seitenLink={`/gruppen/${g.id}/hochladen/vorschau/`}
+        seitenLink={`${gruppenPfad(g)}/hochladen/vorschau/`}
         nochmalPlus={{ frei: grenzen.nochmal, titel: grenzen.plus.nochmal ? grenzen.plusTitel : null }}
         liste={liste}
         themaAktion={gruppeStapelThemaAktion.bind(null, g.id)}

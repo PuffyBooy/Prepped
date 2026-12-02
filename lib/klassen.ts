@@ -81,7 +81,7 @@ export async function klassenDesSchuelers(userId: string) {
 /** Alle Klassen und Gruppen, in denen diese Person Mitglied ist (gleich in welcher Rolle) – fürs Menü „Gruppen“ */
 export async function meineGruppenFuerNav(userId: string) {
   return db
-    .select({ id: klasse.id, name: klasse.name })
+    .select({ id: klasse.id, name: klasse.name, kurzId: klasse.kurzId })
     .from(klasse)
     .innerJoin(klassenMitglied, eq(klassenMitglied.klasseId, klasse.id))
     .where(eq(klassenMitglied.userId, userId))
@@ -213,7 +213,7 @@ export async function codeErneuern(klasseId: number) {
 export async function klasseZuCode(code: string) {
   const c = codeNormalisieren(code);
   if (c.length !== 9) return null;
-  const [k] = await db.select({ id: klasse.id, name: klasse.name, art: klasse.art }).from(klasse).where(eq(klasse.code, c));
+  const [k] = await db.select({ id: klasse.id, name: klasse.name, art: klasse.art, kurzId: klasse.kurzId }).from(klasse).where(eq(klasse.code, c));
   return k ?? null;
 }
 

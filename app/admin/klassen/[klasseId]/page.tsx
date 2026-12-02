@@ -8,6 +8,8 @@ import { aktiveLinks } from "@/app/unterricht/einladenDaten";
 import { CodeKarte, KlassenEinstellungen, LehrkraftDazu, MitgliedAktionen, SchuelerAnlegen } from "@/app/unterricht/KlassenVerwaltung";
 import { fachNamen } from "@/lib/inhalte";
 import { klasseLesen } from "@/lib/klassen";
+import { gruppenPfad, kurzIdAnzeigen } from "@/lib/kurz-id";
+import KopierWert from "@/components/KopierWert";
 import { kurseDerKlasse } from "@/lib/kurse";
 import { adminPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
@@ -32,6 +34,9 @@ export default async function KlasseAdminSeite({ params }: Props) {
         <div className="stapel" style={{ gap: 2 }}>
           <h1>{k.name}</h1>
           {k.schuljahr && <p className="leise">{k.schuljahr}</p>}
+          <p className="klein">
+            <KopierWert wert={kurzIdAnzeigen("G", k.kurzId)} name="G-ID" /> <Link href={gruppenPfad(k)}>Seite der {k.art === "gruppe" ? "Gruppe" : "Klasse"} →</Link>
+          </p>
         </div>
         <div className="reihe">
           <StufeWahl klasseId={k.id} wert={k.stufe} label={`Stufe der Klasse ${k.name}`} leer="keine Stufe" />

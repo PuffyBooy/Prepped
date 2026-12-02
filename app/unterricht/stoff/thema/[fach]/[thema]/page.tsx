@@ -18,6 +18,7 @@ import { darfThemaBearbeiten, dbThemaLesen, seitenDesThemas } from "@/lib/stoff"
 import { datumKurz, datumMitZeit } from "@/lib/zeit";
 import SeitenTour from "@/components/SeitenTour";
 import { hinweisOffen } from "@/lib/start";
+import { kurzIdAnzeigen } from "@/lib/kurz-id";
 
 export const metadata: Metadata = { title: "Thema bearbeiten" };
 
@@ -61,6 +62,7 @@ export default async function ThemaVerwalten({ params }: Props) {
         </div>
         <p className="reihe" style={{ gap: 6 }}>
           <span className="leise klein mono">{datumKurz(thema.datum)}</span>
+          {dbThema && <span className="leise klein mono">{kurzIdAnzeigen("T", dbThema.kurzId)}</span>}
           {!thema.sichtbar && <span className="abzeichen grau">Entwurf</span>}
           {kursIds.map((k) => (
             <span key={k} className="abzeichen">
@@ -98,7 +100,7 @@ export default async function ThemaVerwalten({ params }: Props) {
         />
         <SeitenListe
           themaId={themaId}
-          seiten={seiten.map((s) => ({ id: s.id, titel: s.titel, ordner: s.ordner, sichtbar: s.sichtbar, slug: s.slug, geaendert: datumMitZeit(s.aktualisiertAm) }))}
+          seiten={seiten.map((s) => ({ id: s.id, titel: s.titel, ordner: s.ordner, sichtbar: s.sichtbar, slug: s.slug, geaendert: datumMitZeit(s.aktualisiertAm), kurzId: s.kurzId }))}
         />
         {dateiSeiten.length > 0 && (
           <details>

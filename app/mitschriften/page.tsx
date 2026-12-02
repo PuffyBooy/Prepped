@@ -12,6 +12,7 @@ import { wunschZiele } from "@/lib/wuensche";
 import { datumKurz } from "@/lib/zeit";
 import Hochladen from "./Hochladen";
 import MitschriftKnoepfe from "./MitschriftKnoepfe";
+import { gruppenPfad } from "@/lib/kurz-id";
 
 export const metadata: Metadata = { title: "Mitschrift hochladen" };
 
@@ -40,7 +41,7 @@ export default async function MitschriftenSeite({ searchParams }: Props) {
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
         {gruppe && (
-          <Link href={`/gruppen/${gruppe.g.id}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
+          <Link href={gruppenPfad(gruppe.g)} className="knopf geist klein" style={{ justifySelf: "start" }}>
             ← {gruppe.g.name}
           </Link>
         )}

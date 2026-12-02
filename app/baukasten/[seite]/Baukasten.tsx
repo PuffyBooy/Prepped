@@ -23,7 +23,7 @@ import { baukastenKiAktion, baukastenKlaerenAktion, baukastenSpeichernAktion, ba
  * Veröffentlichen/Verstecken und alten Editor (Lehrkraft-Funktionen), „Zurück“ führt zur Lernseite.
  */
 
-type Seite = { id: number; titel: string; themaId: string; slug: string; sichtbar: boolean; fach: string; thema: string; gruppeId: number | null; beta?: boolean };
+type Seite = { id: number; titel: string; themaId: string; slug: string; sichtbar: boolean; fach: string; thema: string; gruppeId: number | null; /** Etappe 8: Pfad der Gruppe (lib/gruppen-link.ts) */ gruppenLink?: string | null; beta?: boolean };
 type Props = {
   seite: Seite;
   start: SeitenBlock[];
@@ -737,7 +737,7 @@ function KiBereich({ seite, ki, eigenesMaterial, setMeldung }: { seite: Seite; k
           {eigenesMaterial.length === 0 ? (
             <p className="leise klein">
               Noch kein Material in diesem Thema.{" "}
-              {seite.gruppeId ? <Link href={`/gruppen/${seite.gruppeId}/hochladen`}>Unterlagen hochladen</Link> : <Link href={`/unterricht/stoff/thema/${seite.themaId}`}>Material hochladen</Link>}
+              {seite.gruppeId ? <Link href={`${seite.gruppenLink ?? "/gruppen"}/hochladen`}>Unterlagen hochladen</Link> : <Link href={`/unterricht/stoff/thema/${seite.themaId}`}>Material hochladen</Link>}
             </p>
           ) : (
             <>

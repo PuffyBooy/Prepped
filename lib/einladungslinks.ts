@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { schulMitglied, user } from "@/lib/db/schema";
 import { codeNormalisieren, codeZufall } from "@/lib/plaene";
 import { schalterAn } from "@/lib/schalter";
+import { personInSchule, schulNameSql, type SchulWahlWert } from "@/lib/schul-filter";
 
 /**
  * Etappe 5 (Schalter „einladungslinks“): persönlicher Einladungslink /e/<code> für jede Person.
@@ -97,19 +98,48 @@ export async function anzahlEingeladen(userId: string): Promise<number> {
 
 /* ------------------------------ Admin ------------------------------ */
 
-export type EinladerZeile = { id: string; benutzername: string | null; vorname: string; nachname: string; nummer: number; anzahl: number; letzte: Date | null };
+export type EinladerZeile = { id: string; kurzId: string; benutzername: string | null; vorname: string; nachname: string; nummer: number; anzahl: number; letzte: Date | null; schule: string | null };
 
-/** Wer hat wie viele eingeladen (Top n) */
-export async function topEinlader(n = 50): Promise<EinladerZeile[]> {
-  const r = await db.execute<{ id: string; username: string | null; vorname: string; nachname: string; nummer: number; anzahl: number; letzte: string | null }>(sql`
-    select e.id, e.username, e.vorname, e.nachname, e.nummer, count(*)::int as anzahl, max(n.created_at) as letzte
+/** Etappe 8: Sortierung der Liste im Admin */
+export const EINLADER_SORTIERUNG = ["anzahl", "letzte", "person", "schule"] as const;
+
+/**
+ * Wer hat wie viele eingeladen (Top n). Etappe 8: optional nur Einladende einer Schule (lib/schul-filter.ts) und
+ * sortiert nach Anzahl (Vorgabe), letzter Einladung, Person oder Schule.
+ */
+export async function topEinlader(
+  n = 50,
+  { schule = null, nach = "anzahl", auf = false }: { schule?: SchulWahlWert; nach?: (typeof EINLADER_SORTIERUNG)[number]; auf?: boolean } = {},
+): Promise<EinladerZeile[]> {
+  const richtung = sql.raw(auf ? "asc" : "desc");
+  const ordnung =
+    nach === "letzte"
+      ? sql`letzte ${richtung} nulls last, anzahl desc`
+      : nach === "person"
+        ? sql`lower(coalesce(nullif(trim(e.nachname || ' ' || e.vorname), ''), e.username)) ${richtung} nulls last`
+        : nach === "schule"
+          ? sql`schule ${richtung} nulls last, anzahl desc`
+          : sql`anzahl ${richtung}, letzte desc`;
+  const r = await db.execute<{ id: string; kurz_id: string; username: string | null; vorname: string; nachname: string; nummer: number; anzahl: number; letzte: string | null; schule: string | null }>(sql`
+    select e.id, e.kurz_id, e.username, e.vorname, e.nachname, e.nummer, count(*)::int as anzahl, max(n.created_at) as letzte, ${schulNameSql(sql`e.id`)} as schule
     from "user" n
     join "user" e on e.id = n.eingeladen_von
+    where ${personInSchule(sql`e.id`, schule) ?? sql`true`}
     group by e.id
-    order by anzahl desc, letzte desc
+    order by ${ordnung}
     limit ${n}
   `);
-  return r.rows.map((z) => ({ id: z.id, benutzername: z.username, vorname: z.vorname, nachname: z.nachname, nummer: Number(z.nummer), anzahl: Number(z.anzahl), letzte: z.letzte ? new Date(z.letzte) : null }));
+  return r.rows.map((z) => ({
+    id: z.id,
+    kurzId: z.kurz_id,
+    benutzername: z.username,
+    vorname: z.vorname,
+    nachname: z.nachname,
+    nummer: Number(z.nummer),
+    anzahl: Number(z.anzahl),
+    letzte: z.letzte ? new Date(z.letzte) : null,
+    schule: z.schule,
+  }));
 }
 
 /** Summen für die Admin-Übersicht */

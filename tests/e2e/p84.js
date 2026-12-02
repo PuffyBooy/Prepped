@@ -138,7 +138,7 @@ async function stufe(admin, wert) {
     pruef(await eintrag.isVisible(), 'Feedback in der Liste');
     const et = await eintrag.innerText();
     pruef(et.includes('P84 Beim Speichern passiert nichts.') && et.includes('/uebungen') && et.includes('1300 px') && et.includes('Übungen'), 'Zeile: Text, Seite, Gerät, Funktion');
-    pruef((await eintrag.locator('[data-feld="person"]').getAttribute('href')).startsWith('/admin/nutzer?q='), 'Person verlinkt');
+    pruef((await eintrag.locator('[data-feld="person"]').getAttribute('href')).startsWith('/admin/nutzer/'), 'Person verlinkt (Personenkarte)');
     const img = eintrag.locator('.feedback-bild img');
     pruef(await img.isVisible(), 'Bild-Vorschau sichtbar');
     await img.scrollIntoViewIfNeeded();

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { meineGruppen, ROLLEN_TEXT } from "@/lib/gruppen";
+import { gruppenPfad } from "@/lib/kurz-id";
 import { istLehrkraft, nutzerPflicht } from "@/lib/session";
 import { CodeEinloesen, NeueGruppe } from "./Teile";
 
@@ -38,7 +39,7 @@ export default async function GruppenSeite() {
           <ul className="klassen-liste" data-test="gruppen-liste">
             {gruppen.map((g) => (
               <li key={g.id}>
-                <Link href={`/gruppen/${g.id}`} className="panel klassen-karte">
+                <Link href={gruppenPfad(g)} className="panel klassen-karte">
                   <b>{g.name}</b>
                   <span className="leise klein">
                     {g.mitglieder} {g.mitglieder === 1 ? "Mitglied" : "Mitglieder"} · {ROLLEN_TEXT[g.rolle] ?? g.rolle}
@@ -58,7 +59,7 @@ export default async function GruppenSeite() {
           <ul className="klassen-liste" data-test="klassen-liste">
             {klassen.map((k) => (
               <li key={k.id}>
-                <Link href={`/gruppen/${k.id}`} className="panel klassen-karte">
+                <Link href={gruppenPfad(k)} className="panel klassen-karte">
                   <b>{k.name}</b>
                   <span className="leise klein">
                     Klasse{k.schuljahr ? ` · ${k.schuljahr}` : ""}

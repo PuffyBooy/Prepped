@@ -3,7 +3,6 @@
  * Etappe 5: Server-Funktionen für Challenges (lib/challenges.ts). Jede prüft am Server: angemeldet, keine Demo,
  * Schalter „challenges“, Rechte in der Gruppe (lib/gruppen.ts). Beim „Als Nutzer ansehen“ sperrt lib/session.ts.
  */
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { challengeAnlegen, challengeErgebnisSpeichern, challengeLoeschen } from "@/lib/challenges";
 import { pruefeFormular, pruefeText, pruefeZahl } from "@/lib/eingaben";
@@ -11,6 +10,7 @@ import { fehlerText } from "@/lib/fehler";
 import { demoSperre, nutzerPflicht } from "@/lib/session";
 import { versuchErlaubt } from "@/lib/versuchsbremse";
 import { funktionPflicht } from "@/lib/funktion-pflicht";
+import { gruppenSeitenNeuLaden } from "@/lib/gruppen-link";
 
 export type ChallengeErgebnis = { ok: boolean; text: string };
 
@@ -37,7 +37,7 @@ export async function challengeStartenAktion(klasseId: number, _vorher: Challeng
       titel: pruefeText(formular.get("titel") ?? "", "titel", 200),
       bis: pruefeText(formular.get("bis") ?? "", "bis", 20),
     });
-    revalidatePath(`/gruppen/${klasseId}`);
+    gruppenSeitenNeuLaden();
     return { ok: true, text: "Challenge gestartet." };
   });
 }
@@ -46,8 +46,8 @@ export async function challengeLoeschenAktion(challengeId: number): Promise<Chal
   await funktionPflicht("gruppen");
   challengeId = pruefeZahl(challengeId, "challengeId");
   return sicher(async (ich) => {
-    const klasseId = await challengeLoeschen(ich, challengeId);
-    revalidatePath(`/gruppen/${klasseId}`);
+    await challengeLoeschen(ich, challengeId);
+    gruppenSeitenNeuLaden();
     return { ok: true, text: "Challenge gelöscht." };
   });
 }
@@ -67,7 +67,7 @@ export async function challengeAbgebenAktion(challengeId: number, antworten: unk
   return sicher(async (ich): Promise<AbgabeErgebnis> => {
     if (!versuchErlaubt(`challenge-abgabe:${ich.id}`, 30, 60)) return { ok: false, text: "Zu viele Abgaben. Bitte warte ein bisschen." };
     const r = await challengeErgebnisSpeichern(ich, challengeId, g.data);
-    revalidatePath(`/gruppen/${r.klasseId}`);
+    gruppenSeitenNeuLaden();
     return { ok: true, text: "Abgegeben.", punkte: r.punkte, max: r.max, prozent: r.prozent, bestes: r.bestes, versuche: r.versuche };
   });
 }

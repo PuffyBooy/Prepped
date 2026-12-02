@@ -31,8 +31,11 @@ const inTagen = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0
     pruef((await a.locator('h1').innerText()) === 'Gruppen', '/gruppen lädt');
     await a.locator('#neue-gruppe input[name=name]').fill('p70-Lerngruppe');
     await a.locator('#neue-gruppe button[type=submit]').click();
-    await a.waitForURL(/\/gruppen\/\d+$/);
-    const G = Number(a.url().split('/').pop());
+    // Etappe 8: Gruppen-Links sind /gruppen/<name>-<kurzid> (lib/kurz-id.ts gruppenPfad)
+    await a.waitForURL(/\/gruppen\/p70-lerngruppe-[0-9a-z]{6,7}$/);
+    const G = Number(sql(`select id from klasse where name = 'p70-Lerngruppe'`));
+    const GP = '/gruppen/p70-lerngruppe-' + sql(`select lower(kurz_id) from klasse where id = ${G}`);
+    pruef(new URL(a.url()).pathname === GP, 'neue Gruppe: Link mit Name und Kurz-ID');
     const [art, besitzer, schule, code] = sql(`select art, besitzer_id, coalesce(schule_id::text, 'null'), code from klasse where id=${G}`).split('|');
     pruef(art === 'gruppe' && besitzer === id('schueler.a') && schule === 'null', 'art = gruppe, Besitzerin = Ersteller, ohne Schule');
     pruef(sql(`select rolle from klassen_mitglied where klasse_id=${G} and user_id='${id('schueler.a')}'`) === 'gruppen_admin', 'Ersteller ist Gruppen-Admin');
@@ -54,14 +57,14 @@ const inTagen = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0
     pruef((await c.locator('h1').innerText()) === 'p70-Lerngruppe beitreten', 'Link zeigt, welcher Gruppe man beitritt');
     pruef(sql(`select count(*) from klassen_mitglied where klasse_id=${G}`) === '1', 'der Link allein tritt noch nicht bei');
     await c.getByRole('button', { name: 'Beitreten' }).click();
-    await c.waitForURL(B + `/gruppen/${G}`);
+    await c.waitForURL(B + GP);
     pruef(sql(`select rolle from klassen_mitglied where klasse_id=${G} and user_id='${id('schueler.c')}'`) === 'schueler', 'Mitglied (Rolle schueler)');
 
     console.log('4 Per Code beitreten (lehrer.b, Code klein und ohne Bindestrich)');
     await lb.goto(B + '/gruppen');
     await lb.locator('#code-einloesen input[name=code]').fill(code.replace('-', '').toLowerCase());
     await lb.locator('#code-einloesen button[type=submit]').click();
-    await lb.waitForURL(B + `/gruppen/${G}`);
+    await lb.waitForURL(B + GP);
     pruef(sql(`select count(*) from klassen_mitglied where klasse_id=${G}`) === '3', 'drei Mitglieder');
     await lb.goto(B + '/gruppen');
     pruef(/p70-Lerngruppe/.test(await lb.locator('[data-test=gruppen-liste]').innerText()), '/gruppen listet die Gruppe');
