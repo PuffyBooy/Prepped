@@ -89,3 +89,22 @@
 .oe-rechtliches .o-text .klein { font-size: 14.5px; }
 .oe-rechtliches .o-text a { color: var(--tinte); text-decoration-color: var(--lime-tief); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @media (max-width: 560px) { .oe-rechtliches .o-text .rechts-liste { grid-template-columns: 1fr; gap: 2px; } .oe-rechtliches .o-text .rechts-liste dd { margin-bottom: 10px; } }
+
+/* Hilfe: alle Anleitungen als aufklappbare Zeilen (Sprungziele #id) */
+.oe-hilfe .o-hi-alle { padding-top: 0; }
+.oe-hilfe .o-hi-thema { scroll-margin-top: 96px; }
+.oe-hilfe .o-hi-thema + .o-hi-thema { margin-top: 44px; }
+.oe-hilfe .o-hi-thema > h2 { font-size: clamp(24px, 2.6vw, 30px); letter-spacing: -.035em; margin-bottom: 14px; }
+.oe-hilfe .o-hi-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 10px 18px; align-items: start; }
+.oe-hilfe .o-ar-zeile { background: var(--karte); border: 1.5px solid var(--linie); border-radius: 18px; scroll-margin-top: 96px; }
+.oe-hilfe .o-ar-zeile[open] { border: 2px solid var(--rand); box-shadow: 5px 5px 0 var(--schatten); grid-column: 1 / -1; }
+.oe-hilfe .o-ar-zeile summary { list-style: none; cursor: pointer; padding: 16px 48px 16px 20px; position: relative; display: grid; gap: 4px; }
+.oe-hilfe .o-ar-zeile summary::-webkit-details-marker { display: none; }
+.oe-hilfe .o-ar-zeile summary::after { content: "+"; position: absolute; right: 18px; top: 14px; font: 700 22px/1 var(--display); color: var(--muted); }
+.oe-hilfe .o-ar-zeile[open] summary::after { content: "–"; }
+.oe-hilfe .o-ar-zeile h3 { font-size: 18px; letter-spacing: -.02em; margin: 0; }
+.oe-hilfe .o-ar-zeile .o-ar-kurz { font-size: 14.5px; color: var(--muted); margin: 0; }
+.oe-hilfe .o-ar-zeile .o-ar-schritte { padding: 0 20px 6px; margin: 0; }
+.oe-hilfe .o-ar-zeile .o-ar-fuss { padding: 6px 20px 18px; margin: 0; }
+.oe-hilfe .o-kw-still { cursor: default; }
+.oe-hilfe .o-hi-karten #tutor { margin-top: 0; }
