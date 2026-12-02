@@ -7,6 +7,7 @@ import { pruefeFormular } from "@/lib/eingaben";
 import { abfragenZuruecksetzen } from "@/lib/messung";
 import { protokollieren } from "@/lib/protokoll";
 import { adminPflicht } from "@/lib/session";
+import { herzschlagSenden, herzschlagUrlSpeichern } from "@/lib/herzschlag";
 
 type Ergebnis = { ok: boolean; text: string };
 
@@ -48,4 +49,19 @@ export async function abfragenZuruecksetzenAktion(): Promise<Ergebnis> {
   }
   revalidatePath("/admin/ueberwachung");
   return { ok: true, text: "Zurückgesetzt – ab jetzt wird neu gezählt." };
+}
+
+/** Überwachung von außen: Heartbeat-Adresse speichern und gleich einmal melden */
+export async function herzschlagSpeichernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  pruefeFormular(f);
+  const ich = await adminPflicht();
+  const fehler = await herzschlagUrlSpeichern(String(f.get("url") ?? ""));
+  if (fehler) return { ok: false, text: fehler };
+  await protokollieren("info", "einstellungen", "Heartbeat-Adresse gespeichert", { id: ich.id, name: ich.benutzername });
+  revalidatePath("/admin/ueberwachung");
+  const r = await herzschlagSenden();
+  if (!r) return { ok: true, text: "Gespeichert. Heartbeat ist aus." };
+  return r.ok
+    ? { ok: true, text: "Gespeichert und gleich einmal gemeldet – der Dienst hat geantwortet. Ab jetzt alle 5 Minuten." }
+    : { ok: false, text: `Gespeichert, aber der Dienst hat nicht geantwortet (${r.status || "keine Verbindung"}). Bitte die Adresse prüfen.` };
 }

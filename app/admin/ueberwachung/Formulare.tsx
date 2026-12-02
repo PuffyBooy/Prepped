@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
-import { abfragenZuruecksetzenAktion, alarmeJetztAktion, alarmeSpeichernAktion } from "./aktionen";
+import { abfragenZuruecksetzenAktion, alarmeJetztAktion, alarmeSpeichernAktion, herzschlagSpeichernAktion } from "./aktionen";
 
 type Regel = { id: string; name: string; hilfe: string; an: boolean; schwelle: number; einheit?: string; schwelleName?: string; min?: number; max?: number; aktiv: string | null };
 
@@ -75,5 +75,21 @@ export function AbfragenZuruecksetzen() {
       </button>
       {e && <span className={`klein ${e.ok ? "" : "fehler"}`}>{e.text}</span>}
     </div>
+  );
+}
+
+export function HerzschlagFormular({ url }: { url: string }) {
+  const [e, aktion, laeuft] = useActionState(herzschlagSpeichernAktion, null);
+  return (
+    <form action={aktion} className="reihe" style={{ gap: 8, flexWrap: "wrap" }}>
+      <label className="klein" htmlFor="herzschlag-url">
+        Heartbeat-Adresse
+      </label>
+      <input className="eingabe" id="herzschlag-url" name="url" type="url" placeholder="https://…" defaultValue={url} style={{ minWidth: 280, flex: 1 }} />
+      <button className="knopf" type="submit" disabled={laeuft}>
+        Übernehmen und testen
+      </button>
+      {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</span>}
+    </form>
   );
 }

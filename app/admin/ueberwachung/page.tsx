@@ -4,7 +4,8 @@ import { ALARM_REGELN, alarmKonfigLesen, alarmZustandLesen, type AlarmRegel } fr
 import { langsameAbfragen, rangliste, verlauf, ZEITRAEUME, type Zeitraum } from "@/lib/messung";
 import { seitenUrl } from "@/lib/mail";
 import { adminPflicht } from "@/lib/session";
-import { AbfragenZuruecksetzen, AlarmeJetzt, AlarmFormular } from "./Formulare";
+import { AbfragenZuruecksetzen, AlarmeJetzt, AlarmFormular, HerzschlagFormular } from "./Formulare";
+import { herzschlagUrlLesen } from "@/lib/herzschlag";
 import Verlauf from "./Verlauf";
 
 export const metadata: Metadata = { title: "Überwachung" };
@@ -19,7 +20,7 @@ export default async function UeberwachungSeite({ searchParams }: Props) {
   await adminPflicht();
   const p = await searchParams;
   const z: Zeitraum = p.z && p.z in ZEITRAEUME ? (p.z as Zeitraum) : "24h";
-  const [punkte, seiten, extern, abfragen, konfig, zustand, gesundUrl] = await Promise.all([
+  const [punkte, seiten, extern, abfragen, konfig, zustand, gesundUrl, herzschlagUrl] = await Promise.all([
     verlauf(z),
     rangliste(z, "anfrage"),
     rangliste(z, "extern"),
@@ -27,6 +28,7 @@ export default async function UeberwachungSeite({ searchParams }: Props) {
     alarmKonfigLesen(),
     alarmZustandLesen(),
     seitenUrl("/api/gesund"),
+    herzschlagUrlLesen(),
   ]);
   const reihe = (f: (q: (typeof punkte)[number]) => number | null) => punkte.map((q) => ({ t: q.t, v: f(q) }));
   const aktiv = (Object.keys(zustand) as AlarmRegel[]).filter((r) => zustand[r]);
@@ -204,6 +206,12 @@ export default async function UeberwachungSeite({ searchParams }: Props) {
         <p className="mono klein" id="gesund-adresse">
           {gesundUrl}
         </p>
+        <p className="leise klein">
+          Zusätzlich kann sich Prepped alle 5 Minuten selbst beim Prüfdienst melden („Heartbeat“ bzw. „Cron-Monitor“, z. B. bei UptimeRobot oder Better Stack).
+          Bleibt die Meldung aus, weil Server, Datenbank oder Zeitplan hängen, schickt der Dienst dir eine Nachricht. Trag hier die Adresse ein, die der Dienst
+          dir dafür gibt (leer = aus). Es wird nur diese Adresse aufgerufen, ohne Daten.
+        </p>
+        <HerzschlagFormular url={herzschlagUrl} />
       </section>
     </>
   );
