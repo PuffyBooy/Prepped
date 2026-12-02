@@ -1,26 +1,27 @@
 /**
- * Das Prepped-Logo (Etappe 6, Richtung 8 „Sticker“): ein leicht gedrehtes Limetten-Kästchen mit Haken und hartem Schatten,
- * kleine Funkenstriche, daneben die Wortmarke „prepped“ (Inter Tight Black) mit Limetten-Versatz.
+ * Das Prepped-Logo (Etappe 6, Richtung 8c „Sticker“): ein um 6° gedrehtes Limetten-Kästchen mit kräftigem Haken und
+ * hartem Schatten, daneben die Wortmarke „prepped“ (Inter Tight Extrabold) mit feiner Limetten-Unterkante.
  *
  * EINZIGE Quelle der Form. components/Logo.tsx, app/opengraph-image.tsx, app/icon.svg und die PNG-Symbole in public/
  * (scripts/logo-bilder.ts) bauen alles hieraus. Ändert sich das Logo: Werte hier tauschen, dann
  * `npx tsx scripts/logo-bilder.ts` – fertig.
  *
  * Die Teile tragen Klassen (logo-schatten, logo-funken, logo-schrift), damit die App sie per CSS umfärben kann
- * (dunkel: Schatten und Schrift Papier, Funken Limette – app/globals.css). Die Farben in den Attributen gelten für Hell
+ * (dunkel: Schatten und Schrift Papier, Funken Limette – app/globals.css; 8c hat keine Funken). Die Farben in den Attributen gelten für Hell
  * und überall dort, wo kein CSS greift (Vorschaubild, Symbole). Die Schrift ist als Umriss hinterlegt
- * (Inter Tight 900, 46 px, Laufweite −2), damit das Logo überall gleich aussieht.
+ * (Inter Tight 800, 46 px, Laufweite −1,8), damit das Logo überall gleich aussieht.
  */
 
 export const FARBE = { tinte: "#111111", papier: "#f2f2ec", limette: "#c6f432" } as const;
 
 /** Das Kästchen im Raster 100 × 100 */
 export const ZEICHEN = {
-  drehung: "rotate(-9 50 52)",
-  schatten: { x: 30, y: 32, b: 50, h: 50, rx: 12 },
+  drehung: "rotate(-6 50 52)",
+  schatten: { x: 29, y: 31, b: 50, h: 50, rx: 12 },
   kasten: { x: 24, y: 26, b: 50, h: 50, rx: 12 },
-  haken: "M36 52 L45.5 61 L63 41",
-  funken: "M77 19 L81 12 M83 26 L91 23 M70 14 L70.5 7",
+  haken: "M36.5 52 L45.5 60.5 L62 41.5",
+  /** Funkenstriche (leer = keine) */
+  funken: "",
   funkenStrich: 4,
 } as const;
 
@@ -29,34 +30,35 @@ type Linien = { rand: number; haken: number };
 
 /** Wortmarke: Kästchen (68 px im Raster 257.53 × 64) + Schrift */
 export const WORTMARKE = {
-  /** mit Funken und Versatz */
-  viewBox: { x: 12.5, y: 0, b: 241, h: 61 },
+  /** mit Versatz (und Funken, falls die Form welche hat) */
+  viewBox: { x: 13.5, y: 10.5, b: 237.5, h: 50 },
   /** schlicht (kleine Größen, z. B. Kopfzeile): ohne Funken und Versatz, enger zugeschnitten */
-  viewBoxSchlicht: { x: 12.5, y: 10.5, b: 238, h: 47.5 },
-  zeichen: { x: 0, y: -3, groesse: 68, linien: { rand: 5, haken: 9 } as Linien },
+  viewBoxSchlicht: { x: 13.5, y: 10.5, b: 237.5, h: 47.5 },
+  zeichen: { x: 0, y: -4, groesse: 72, linien: { rand: 4.5, haken: 11 } as Linien },
   /** „prepped“ als Umriss */
-  schrift: "M79.75 57.39V22.89H88.69V27.29H88.92Q89.41 26.01 90.35 24.93Q91.3 23.85 92.7 23.21Q94.1 22.57 95.97 22.57Q98.46 22.57 100.7 23.9Q102.93 25.22 104.35 28.07Q105.76 30.91 105.76 35.47Q105.76 39.8 104.41 42.65Q103.07 45.51 100.82 46.91Q98.57 48.31 95.88 48.31Q94.13 48.31 92.75 47.73Q91.36 47.15 90.4 46.15Q89.43 45.15 88.92 43.87H88.78V57.39ZM92.55 41.4Q93.81 41.4 94.68 40.69Q95.54 39.98 96 38.65Q96.46 37.31 96.46 35.47Q96.46 33.6 96 32.27Q95.54 30.93 94.68 30.21Q93.81 29.49 92.55 29.49Q91.32 29.49 90.42 30.21Q89.52 30.93 89.04 32.27Q88.56 33.6 88.56 35.47Q88.56 37.29 89.04 38.61Q89.52 39.94 90.42 40.67Q91.32 41.4 92.55 41.4ZM106.37 48V22.89H115.13V27.7H115.4Q116.07 25.02 117.56 23.8Q119.06 22.57 121.06 22.57Q121.64 22.57 122.22 22.66Q122.81 22.75 123.35 22.93V30.62Q122.67 30.37 121.7 30.27Q120.72 30.17 120.02 30.17Q118.7 30.17 117.64 30.76Q116.59 31.36 115.99 32.42Q115.4 33.49 115.4 34.93V48ZM133.84 48.45Q129.82 48.45 126.91 46.91Q124 45.37 122.45 42.47Q120.9 39.58 120.9 35.51Q120.9 31.63 122.46 28.72Q124.02 25.81 126.87 24.19Q129.73 22.57 133.61 22.57Q136.46 22.57 138.77 23.46Q141.07 24.35 142.71 26.02Q144.35 27.7 145.22 30.08Q146.1 32.46 146.1 35.47V37.53H123.68V32.59H141.88L137.65 33.62Q137.65 32.1 137.21 31.05Q136.76 30.01 135.88 29.46Q135 28.91 133.7 28.91Q132.4 28.91 131.52 29.46Q130.65 30.01 130.2 31.05Q129.75 32.1 129.75 33.62V37.22Q129.75 38.7 130.28 39.8Q130.8 40.9 131.77 41.51Q132.74 42.12 134.02 42.12Q134.94 42.12 135.69 41.86Q136.44 41.6 136.98 41.1Q137.52 40.61 137.79 39.91H146.01Q145.58 42.52 144.02 44.44Q142.46 46.36 139.89 47.4Q137.32 48.45 133.84 48.45ZM146.62 57.39V22.89H155.55V27.29H155.78Q156.27 26.01 157.22 24.93Q158.16 23.85 159.56 23.21Q160.97 22.57 162.83 22.57Q165.33 22.57 167.56 23.9Q169.79 25.22 171.21 28.07Q172.62 30.91 172.62 35.47Q172.62 39.8 171.28 42.65Q169.93 45.51 167.68 46.91Q165.44 48.31 162.74 48.31Q160.99 48.31 159.61 47.73Q158.23 47.15 157.26 46.15Q156.3 45.15 155.78 43.87H155.64V57.39ZM159.42 41.4Q160.68 41.4 161.54 40.69Q162.41 39.98 162.87 38.65Q163.33 37.31 163.33 35.47Q163.33 33.6 162.87 32.27Q162.41 30.93 161.54 30.21Q160.68 29.49 159.42 29.49Q158.18 29.49 157.28 30.21Q156.39 30.93 155.9 32.27Q155.42 33.6 155.42 35.47Q155.42 37.29 155.9 38.61Q156.39 39.94 157.28 40.67Q158.18 41.4 159.42 41.4ZM173.23 57.39V22.89H182.17V27.29H182.39Q182.89 26.01 183.83 24.93Q184.78 23.85 186.18 23.21Q187.58 22.57 189.45 22.57Q191.94 22.57 194.18 23.9Q196.41 25.22 197.83 28.07Q199.24 30.91 199.24 35.47Q199.24 39.8 197.89 42.65Q196.54 45.51 194.3 46.91Q192.05 48.31 189.36 48.31Q187.61 48.31 186.22 47.73Q184.84 47.15 183.88 46.15Q182.91 45.15 182.39 43.87H182.26V57.39ZM186.03 41.4Q187.29 41.4 188.16 40.69Q189.02 39.98 189.48 38.65Q189.94 37.31 189.94 35.47Q189.94 33.6 189.48 32.27Q189.02 30.93 188.16 30.21Q187.29 29.49 186.03 29.49Q184.8 29.49 183.9 30.21Q183 30.93 182.52 32.27Q182.04 33.6 182.04 35.47Q182.04 37.29 182.52 38.61Q183 39.94 183.9 40.67Q184.8 41.4 186.03 41.4ZM211.88 48.45Q207.86 48.45 204.96 46.91Q202.05 45.37 200.5 42.47Q198.95 39.58 198.95 35.51Q198.95 31.63 200.51 28.72Q202.07 25.81 204.92 24.19Q207.77 22.57 211.66 22.57Q214.51 22.57 216.81 23.46Q219.12 24.35 220.76 26.02Q222.4 27.7 223.27 30.08Q224.15 32.46 224.15 35.47V37.53H201.73V32.59H219.93L215.7 33.62Q215.7 32.1 215.25 31.05Q214.8 30.01 213.93 29.46Q213.05 28.91 211.75 28.91Q210.45 28.91 209.57 29.46Q208.7 30.01 208.25 31.05Q207.8 32.1 207.8 33.62V37.22Q207.8 38.7 208.32 39.8Q208.85 40.9 209.82 41.51Q210.78 42.12 212.06 42.12Q212.99 42.12 213.74 41.86Q214.49 41.6 215.03 41.1Q215.57 40.61 215.84 39.91H224.06Q223.63 42.52 222.07 44.44Q220.51 46.36 217.94 47.4Q215.37 48.45 211.88 48.45ZM233.65 48.31Q230.98 48.31 228.72 46.91Q226.46 45.51 225.11 42.65Q223.77 39.8 223.77 35.47Q223.77 30.91 225.18 28.07Q226.6 25.22 228.84 23.9Q231.09 22.57 233.56 22.57Q235.42 22.57 236.83 23.21Q238.23 23.85 239.19 24.93Q240.14 26.01 240.61 27.29H240.75V14.53H249.78V48H240.84V43.87H240.61Q240.09 45.15 239.13 46.15Q238.16 47.15 236.79 47.73Q235.42 48.31 233.65 48.31ZM236.97 41.4Q238.21 41.4 239.11 40.67Q240 39.94 240.49 38.61Q240.97 37.29 240.97 35.47Q240.97 33.6 240.49 32.27Q240 30.93 239.11 30.21Q238.21 29.49 236.97 29.49Q235.74 29.49 234.86 30.21Q233.99 30.93 233.52 32.27Q233.06 33.6 233.06 35.47Q233.06 37.31 233.52 38.65Q233.99 39.98 234.86 40.69Q235.74 41.4 236.97 41.4Z",
-  versatz: { dx: 3, dy: 3, strich: 1 },
+  schrift: "M81.9 57.39V22.89H89.78V27.21H90.05Q90.53 26.06 91.44 24.99Q92.35 23.92 93.76 23.25Q95.17 22.57 97.15 22.57Q99.78 22.57 102.05 23.95Q104.32 25.33 105.72 28.18Q107.12 31.04 107.12 35.48Q107.12 39.74 105.78 42.61Q104.43 45.48 102.15 46.92Q99.87 48.36 97.09 48.36Q95.21 48.36 93.81 47.73Q92.41 47.1 91.48 46.09Q90.55 45.08 90.05 43.92H89.88V57.39ZM94.33 42.13Q95.82 42.13 96.83 41.31Q97.85 40.48 98.38 38.98Q98.91 37.47 98.91 35.47Q98.91 33.45 98.38 31.95Q97.85 30.45 96.84 29.63Q95.83 28.8 94.33 28.8Q92.87 28.8 91.83 29.61Q90.79 30.42 90.24 31.92Q89.69 33.41 89.69 35.47Q89.69 37.49 90.25 38.98Q90.8 40.48 91.84 41.3Q92.88 42.13 94.33 42.13ZM108.15 48V22.89H115.89V27.5H116.16Q116.84 24.99 118.4 23.78Q119.95 22.57 122 22.57Q122.56 22.57 123.15 22.64Q123.74 22.71 124.24 22.86V29.79Q123.66 29.58 122.74 29.48Q121.82 29.38 121.1 29.38Q119.68 29.38 118.55 30.01Q117.42 30.64 116.78 31.76Q116.14 32.88 116.14 34.37V48ZM134.86 48.47Q130.92 48.47 128.07 46.91Q125.21 45.36 123.69 42.46Q122.17 39.56 122.17 35.54Q122.17 31.66 123.69 28.74Q125.22 25.83 128.01 24.2Q130.8 22.57 134.58 22.57Q137.26 22.57 139.48 23.41Q141.71 24.25 143.34 25.88Q144.97 27.52 145.86 29.9Q146.75 32.29 146.75 35.39V37.38H124.94V32.76H142.95L139.22 33.84Q139.22 32.12 138.7 30.89Q138.19 29.66 137.17 29Q136.16 28.33 134.65 28.33Q133.15 28.33 132.12 29Q131.09 29.67 130.55 30.87Q130.02 32.07 130.02 33.71V37.02Q130.02 38.78 130.64 40.05Q131.26 41.33 132.39 42.02Q133.51 42.71 135.01 42.71Q136.04 42.71 136.89 42.41Q137.74 42.12 138.35 41.55Q138.96 40.97 139.27 40.16L146.59 40.37Q146.14 42.83 144.61 44.66Q143.09 46.48 140.62 47.47Q138.15 48.47 134.86 48.47ZM147.7 57.39V22.89H155.59V27.21H155.85Q156.34 26.06 157.24 24.99Q158.15 23.92 159.56 23.25Q160.97 22.57 162.95 22.57Q165.58 22.57 167.85 23.95Q170.12 25.33 171.52 28.18Q172.92 31.04 172.92 35.48Q172.92 39.74 171.58 42.61Q170.23 45.48 167.95 46.92Q165.67 48.36 162.89 48.36Q161.01 48.36 159.61 47.73Q158.21 47.1 157.28 46.09Q156.35 45.08 155.85 43.92H155.68V57.39ZM160.13 42.13Q161.62 42.13 162.63 41.31Q163.65 40.48 164.18 38.98Q164.71 37.47 164.71 35.47Q164.71 33.45 164.18 31.95Q163.65 30.45 162.64 29.63Q161.63 28.8 160.13 28.8Q158.67 28.8 157.63 29.61Q156.6 30.42 156.05 31.92Q155.5 33.41 155.5 35.47Q155.5 37.49 156.05 38.98Q156.6 40.48 157.64 41.3Q158.68 42.13 160.13 42.13ZM173.95 57.39V22.89H181.84V27.21H182.11Q182.59 26.06 183.5 24.99Q184.4 23.92 185.81 23.25Q187.22 22.57 189.21 22.57Q191.83 22.57 194.1 23.95Q196.37 25.33 197.77 28.18Q199.18 31.04 199.18 35.48Q199.18 39.74 197.83 42.61Q196.48 45.48 194.21 46.92Q191.93 48.36 189.14 48.36Q187.26 48.36 185.86 47.73Q184.47 47.1 183.54 46.09Q182.61 45.08 182.11 43.92H181.94V57.39ZM186.38 42.13Q187.87 42.13 188.89 41.31Q189.9 40.48 190.43 38.98Q190.97 37.47 190.97 35.47Q190.97 33.45 190.44 31.95Q189.91 30.45 188.89 29.63Q187.88 28.8 186.38 28.8Q184.92 28.8 183.89 29.61Q182.85 30.42 182.3 31.92Q181.75 33.41 181.75 35.47Q181.75 37.49 182.3 38.98Q182.85 40.48 183.89 41.3Q184.93 42.13 186.38 42.13ZM211.94 48.47Q208 48.47 205.14 46.91Q202.29 45.36 200.77 42.46Q199.24 39.56 199.24 35.54Q199.24 31.66 200.77 28.74Q202.3 25.83 205.09 24.2Q207.87 22.57 211.66 22.57Q214.33 22.57 216.56 23.41Q218.79 24.25 220.42 25.88Q222.05 27.52 222.93 29.9Q223.82 32.29 223.82 35.39V37.38H202.02V32.76H220.03L216.3 33.84Q216.3 32.12 215.78 30.89Q215.26 29.66 214.25 29Q213.24 28.33 211.73 28.33Q210.23 28.33 209.2 29Q208.16 29.67 207.63 30.87Q207.1 32.07 207.1 33.71V37.02Q207.1 38.78 207.72 40.05Q208.34 41.33 209.46 42.02Q210.59 42.71 212.08 42.71Q213.12 42.71 213.97 42.41Q214.82 42.12 215.43 41.55Q216.04 40.97 216.35 40.16L223.67 40.37Q223.21 42.83 221.69 44.66Q220.16 46.48 217.7 47.47Q215.23 48.47 211.94 48.47ZM233.85 48.36Q231.08 48.36 228.79 46.92Q226.51 45.48 225.16 42.61Q223.81 39.74 223.81 35.48Q223.81 31.04 225.22 28.18Q226.62 25.33 228.9 23.95Q231.17 22.57 233.78 22.57Q235.77 22.57 237.18 23.25Q238.59 23.92 239.5 24.99Q240.42 26.06 240.88 27.21H241.05V14.53H249.04V48H241.15V43.92H240.88Q240.38 45.08 239.45 46.09Q238.52 47.1 237.14 47.73Q235.75 48.36 233.85 48.36ZM236.61 42.13Q238.06 42.13 239.1 41.3Q240.14 40.48 240.69 38.98Q241.24 37.49 241.24 35.47Q241.24 33.41 240.69 31.92Q240.15 30.42 239.11 29.61Q238.07 28.8 236.61 28.8Q235.13 28.8 234.11 29.63Q233.08 30.45 232.55 31.95Q232.02 33.45 232.02 35.47Q232.02 37.47 232.56 38.98Q233.09 40.48 234.11 41.31Q235.14 42.13 236.61 42.13Z",
+  /** Limetten-Versatz: nur als feine Unterkante */
+  versatz: { dx: 0, dy: 2.6, strich: 0.6 },
 } as const;
 
 /** Nur das Kästchen auf einer Fläche 100 × 100 – App-Symbol und Favicon */
-export type SymbolForm = { rundung: number; verschieben: string; linien: Linien; funken: boolean };
+export type SymbolForm = { rundung: number; verschieben: string; linien: Linien; funken: boolean; schatten: boolean };
 /** App-Symbol (ab 180 px) */
-export const SYMBOL: SymbolForm = { rundung: 22.5, verschieben: "translate(-1 1)", linien: { rand: 4.5, haken: 8.5 }, funken: true };
-/** Favicon (16–32 px): größer, kräftiger, ohne Funken */
-export const FAVICON: SymbolForm = { rundung: 20, verschieben: "translate(50 50) scale(1.3) translate(-52 -54)", linien: { rand: 6, haken: 11 }, funken: false };
+export const SYMBOL: SymbolForm = { rundung: 22.5, verschieben: "translate(-2.5 -2.5)", linien: { rand: 4.5, haken: 11 }, funken: true, schatten: true };
+/** Favicon (16–32 px): größer, kräftiger, ohne Funken und ohne Schatten */
+export const FAVICON: SymbolForm = { rundung: 20, verschieben: "translate(50 50) scale(1.32) translate(-49 -51)", linien: { rand: 6, haken: 14 }, funken: false, schatten: false };
 
 const z = ZEICHEN;
 
 /** Kästchen (Raster 100) als SVG-Teile */
-export function zeichenTeile({ linien, funken }: { linien: Linien; funken: boolean }) {
+export function zeichenTeile({ linien, funken, schatten = true }: { linien: Linien; funken: boolean; schatten?: boolean }) {
   return (
     `<g transform="${z.drehung}">` +
-    `<rect class="logo-schatten" x="${z.schatten.x}" y="${z.schatten.y}" width="${z.schatten.b}" height="${z.schatten.h}" rx="${z.schatten.rx}" fill="${FARBE.tinte}"/>` +
+    (schatten ? `<rect class="logo-schatten" x="${z.schatten.x}" y="${z.schatten.y}" width="${z.schatten.b}" height="${z.schatten.h}" rx="${z.schatten.rx}" fill="${FARBE.tinte}"/>` : "") +
     `<rect x="${z.kasten.x}" y="${z.kasten.y}" width="${z.kasten.b}" height="${z.kasten.h}" rx="${z.kasten.rx}" fill="${FARBE.limette}" stroke="${FARBE.tinte}" stroke-width="${linien.rand}"/>` +
     `<path d="${z.haken}" fill="none" stroke="${FARBE.tinte}" stroke-width="${linien.haken}" stroke-linecap="round" stroke-linejoin="round"/>` +
     `</g>` +
-    (funken ? `<path class="logo-funken" d="${z.funken}" fill="none" stroke="${FARBE.tinte}" stroke-width="${z.funkenStrich}" stroke-linecap="round"/>` : "")
+    (funken && z.funken ? `<path class="logo-funken" d="${z.funken}" fill="none" stroke="${FARBE.tinte}" stroke-width="${z.funkenStrich}" stroke-linecap="round"/>` : "")
   );
 }
 
@@ -93,7 +95,7 @@ export function symbolSvg(s: SymbolForm, { groesse = 512, vollflaeche = false, m
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${groesse}" height="${groesse}">` +
     `<rect width="100" height="100"${vollflaeche ? "" : ` rx="${s.rundung}"`} fill="${FARBE.papier}"/>` +
-    `<g transform="${verschieben}">${zeichenTeile({ linien: s.linien, funken: s.funken })}</g></svg>`
+    `<g transform="${verschieben}">${zeichenTeile({ linien: s.linien, funken: s.funken, schatten: s.schatten })}</g></svg>`
   );
 }
 
