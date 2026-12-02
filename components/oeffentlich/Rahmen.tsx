@@ -67,6 +67,22 @@ async function OeffentlicherKopf({ aktiv }: { aktiv?: NavPunkt }) {
           ))}
         </nav>
         <div className="o-kopf-rechts">
+          {/* Schmale Fenster: Menü statt Leiste (ohne JavaScript, details/summary) */}
+          <details className="o-menue" key={aktiv ?? "keine"}>
+            <summary aria-label="Menü">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </summary>
+            <nav aria-label="Menü">
+              {NAV.map((n) => (
+                <Link key={n.id} href={n.href} aria-current={n.id === aktiv ? "page" : undefined}>
+                  {n.text}
+                </Link>
+              ))}
+              <Link href="/login">Anmelden</Link>
+            </nav>
+          </details>
           <FarbmodusKnopf start={modus} className="o-modus" />
           <Link className="o-anmelden" href="/login">
             Anmelden
