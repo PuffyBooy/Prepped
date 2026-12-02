@@ -37,7 +37,7 @@ export const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 // Diese Adressen gehören der Seite selbst und können kein Fach sein.
 export const RESERVIERT = new Set([
   "admin", "api", "konto", "login", "registrieren", "pruefungen", "suche", "wuensche", "chats", "fragen", "mitschriften", "merkzettel",
-  "kurse", "unterricht", "abgaben", "einladung", "passwort-vergessen", "passwort-neu", "email-bestaetigen", "datenschutz", "impressum", "anfrage",
+  "kurse", "unterricht", "abgaben", "einladung", "passwort-vergessen", "passwort-neu", "email-bestaetigen", "eltern", "datenschutz", "impressum", "anfrage",
 ]);
 
 const fachSchema = z.object({

@@ -58,7 +58,7 @@ export const SC_ALTES_COOKIE = "better-auth.session_token";
  * tests/e2e/p68.js prüft, dass die Liste zu app/ passt.
  */
 export const EIGENE_ADRESSEN = new Set([
-  "abgaben", "admin", "anfrage", "api", "baukasten", "chats", "datenschutz", "demo", "einladung", "email-bestaetigen", "faecher", "formelsammlung", "fragen", "gruppen",
+  "abgaben", "admin", "anfrage", "api", "baukasten", "chats", "datenschutz", "demo", "einladung", "eltern", "email-bestaetigen", "faecher", "formelsammlung", "fragen", "gruppen",
   "hilfe", "impressum", "konto", "kurse", "login", "merkzettel", "mitschriften", "passwort-neu", "passwort-vergessen", "podcast", "postfach",
   "pruefungen", "registrieren", "schule", "suche", "tour", "tutor", "uebungen", "unterricht", "video", "wuensche",
 ]);
