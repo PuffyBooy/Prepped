@@ -1,0 +1,76 @@
+/* Öffentliche Schulseite (app/schule/[slug]/page.tsx), Vorlage runde-3/3-oeffentlich/schulseite.html. Alles unter .oe-schulseite.
+   Schulfarbe: der Rahmen setzt bei offiziellen Schulen mit Farbe data-schule und --akzent = --schule (Kopf-Band und Haupt-Knöpfe). */
+.oe-schulseite main{padding-bottom:40px}
+.oe-schulseite .o-zurueck{display:inline-flex;gap:8px;align-items:center;font-weight:600;font-size:15px;color:var(--muted);text-decoration:none;margin:32px 0 20px}
+.oe-schulseite .o-zurueck:hover{color:var(--tinte)}
+.oe-schulseite .o-schulkopf{position:relative;background:var(--karte);border:2px solid var(--rand);border-radius:32px;box-shadow:6px 7px 0 var(--schatten);overflow:hidden}
+.oe-schulseite .o-farbband{height:120px;background:var(--flaeche);border-bottom:1px solid var(--linie);position:relative;overflow:hidden}
+.oe-schulseite .o-mit-farbe .o-farbband{background:var(--schule);border-bottom:0}
+.oe-schulseite .o-mit-farbe .o-farbband::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,transparent 0 22px,rgba(255,255,255,.08) 22px 44px)}
+.oe-schulseite .o-inhalt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:28px;align-items:end;padding:26px 40px 36px;position:relative}
+.oe-schulseite .o-inhalt:not(:has(.o-schullogo)){grid-template-columns:minmax(0,1fr) auto}
+.oe-schulseite .o-schullogo{margin-top:-90px;align-self:start;width:128px;height:128px;border-radius:30px;background:var(--karte);border:2px solid var(--rand);display:grid;place-items:center;box-shadow:4px 4px 0 var(--schatten);overflow:hidden}
+.oe-schulseite .o-schullogo img{max-width:96px;max-height:96px;width:auto;height:auto;object-fit:contain}
+.oe-schulseite .o-schulname{min-width:0}
+.oe-schulseite .o-schulname .o-etikett{transform:rotate(-1.5deg);margin-top:-8px}
+.oe-schulseite .o-schulname .o-etikett .o-box{font-size:16px;border-width:1.5px}
+.oe-schulseite .o-schulkopf h1{font:850 clamp(40px,5.4vw,72px)/.95 var(--display);letter-spacing:-.055em;margin-top:14px;overflow-wrap:anywhere;text-wrap:balance}
+.oe-schulseite .o-meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px;color:var(--muted);font-size:15.5px}
+.oe-schulseite .o-art{font:600 12.5px/1 var(--mono);border:1px solid var(--linie);border-radius:99px;padding:6px 10px;color:var(--tinte)}
+.oe-schulseite .o-aktionen{display:flex;flex-direction:column;gap:12px;align-items:stretch;min-width:260px}
+.oe-schulseite .o-hinweis-inoff{margin:0 40px 32px;font-size:15px;padding:12px 14px;border-radius:12px;background:var(--flaeche);border-left:4px solid var(--leise);color:var(--tinte);font-weight:600}
+.oe-schulseite .o-mitglied{margin-top:20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px 24px;border:1.5px dashed var(--feld-rand);border-radius:22px;padding:18px 22px}
+.oe-schulseite .o-mitglied p{display:flex;align-items:center;gap:10px}
+.oe-schulseite .o-mitglied .o-box{font-size:18px}
+.oe-schulseite .o-reihe{display:flex;gap:10px;flex-wrap:wrap}
+.oe-schulseite .o-abschnitt{padding:96px 0 0}
+.oe-schulseite .o-kopfzeile{display:flex;justify-content:space-between;align-items:flex-end;gap:24px 56px;flex-wrap:wrap;margin-bottom:40px}
+.oe-schulseite .o-kopfzeile h2{margin-top:14px;max-width:18ch}
+.oe-schulseite .o-kopfzeile .o-lead{max-width:420px}
+.oe-schulseite .o-nutzt{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.oe-schulseite .o-kachel{background:var(--karte);border:1.5px solid var(--linie);border-radius:var(--r);padding:26px;display:grid;gap:12px;align-content:start;min-width:0}
+.oe-schulseite .o-kachel h3{font-size:24px;letter-spacing:-.03em}
+.oe-schulseite .o-kachel p{color:var(--muted);font-size:15.5px}
+.oe-schulseite .o-klabel{font:600 11.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
+.oe-schulseite .o-k-stoff{grid-column:span 7}
+.oe-schulseite .o-k-best{grid-column:span 5}
+.oe-schulseite .o-k-best.o-sticker{border:2px solid var(--rand);box-shadow:5px 5px 0 var(--schatten);transform:rotate(.6deg)}
+.oe-schulseite .o-k-gruppe{grid-column:span 12}
+.oe-schulseite .o-wege{display:grid;gap:10px}
+.oe-schulseite .o-weg{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1.5px dashed var(--feld-rand);border-radius:14px;font-size:15px}
+.oe-schulseite .o-weg code{font:600 14px var(--mono);background:var(--flaeche);padding:3px 7px;border-radius:7px;margin-right:4px}
+.oe-schulseite .o-weg .o-box{font-size:18px;border-width:1.5px}
+.oe-schulseite .o-bei-titel{margin:16px 0 40px;max-width:18ch}
+.oe-schulseite .o-schritte{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.oe-schulseite .o-schritt{background:var(--karte2);border:1px solid var(--linie);border-radius:var(--r);padding:26px;display:grid;gap:10px;align-content:start}
+.oe-schulseite .o-schritt .o-nr{font:850 52px/1 var(--display);color:var(--lime);letter-spacing:-.05em}
+.oe-schulseite .o-schritt h3{font-size:24px}
+.oe-schulseite .o-schritt p{color:var(--muted);font-size:15.5px}
+.oe-schulseite .o-nacht .o-knopf{margin-top:36px}
+.oe-schulseite .o-unten{padding:40px 0 0;display:grid;gap:8px;font-size:14px;color:var(--muted)}
+.oe-schulseite .o-unten a{color:var(--tinte);font-weight:600}
+@media (max-width:1100px){
+  .oe-schulseite .o-inhalt,.oe-schulseite .o-inhalt:not(:has(.o-schullogo)){grid-template-columns:auto minmax(0,1fr)}
+  .oe-schulseite .o-inhalt:not(:has(.o-schullogo)){grid-template-columns:minmax(0,1fr)}
+  .oe-schulseite .o-aktionen{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}
+  .oe-schulseite .o-k-stoff,.oe-schulseite .o-k-best,.oe-schulseite .o-k-gruppe{grid-column:span 12}
+}
+@media (max-width:860px){.oe-schulseite .o-schritte{grid-template-columns:1fr}}
+@media (max-width:560px){
+  .oe-schulseite .o-zurueck{margin:20px 0 14px}
+  .oe-schulseite .o-schulkopf{border-radius:24px;box-shadow:4px 5px 0 var(--schatten)}
+  .oe-schulseite .o-farbband{height:84px}
+  .oe-schulseite .o-inhalt,.oe-schulseite .o-inhalt:not(:has(.o-schullogo)){grid-template-columns:1fr;padding:18px 20px 22px;gap:14px}
+  .oe-schulseite .o-schullogo{margin-top:-62px;width:88px;height:88px;border-radius:22px}
+  .oe-schulseite .o-schullogo img{max-width:66px;max-height:66px}
+  .oe-schulseite .o-schulname .o-etikett{margin-top:0}
+  .oe-schulseite .o-schulkopf h1{margin-top:10px}
+  .oe-schulseite .o-aktionen{flex-direction:column;min-width:0}
+  .oe-schulseite .o-aktionen .o-knopf{width:100%}
+  .oe-schulseite .o-hinweis-inoff{margin:0 20px 22px}
+  .oe-schulseite .o-abschnitt{padding-top:64px}
+  .oe-schulseite .o-kachel{padding:20px}
+  .oe-schulseite .o-k-best.o-sticker{transform:none}
+}
+.oe-schulseite .o-schritt:nth-child(2),.oe-schulseite .o-schritt:nth-child(2) h3,.oe-schulseite .o-schritt:nth-child(2) p,.oe-schulseite .o-schritt:nth-child(2) .o-nr{color:#111}
+.oe-schulseite .o-schritt:nth-child(2){border-color:#111}
