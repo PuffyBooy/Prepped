@@ -27,7 +27,7 @@ function totp(geheimnis, versatz = 0) {
 }
 
 async function neu(b) { const c = await b.newContext({ viewport: { width: 1200, height: 900 } }); await c.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await c.newPage(); p.__fehler = []; p.on('pageerror', (e) => p.__fehler.push(String(e))); p.on('dialog', (d) => d.accept()); return p; }
-async function passwort(p, n, pw) { await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); }
+async function passwort(p, n, pw) { await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]'); }
 
 (async () => {
   sql(`delete from rate_limit; delete from login_fehlversuch`);

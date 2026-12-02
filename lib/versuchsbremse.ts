@@ -43,6 +43,14 @@ export const GRENZEN = {
   passwortVergessenIp: { max: 5, minuten: 15 },
   passwortVergessenKonto: { max: 3, minuten: 60 },
   passwortNeu: { max: 10, minuten: 15 },
+  // Registrieren: „Benutzername frei?“ beim Tippen, pro IP
+  benutzernameFrei: { max: 60, minuten: 5 },
+  // „Neuen Code schicken“ beim Bestätigen der E-Mail, pro Person
+  bestaetigungsCode: { max: 5, minuten: 60 },
+  // Anmelden mit Code per Mail (app/login/aktionen.ts): Codes anfordern pro IP (Schul-WLAN!) und pro Konto, Codes prüfen pro IP
+  anmeldeCodeIp: { max: 30, minuten: 15 },
+  anmeldeCodeKonto: { max: 5, minuten: 60 },
+  anmeldeCodePruefen: { max: 60, minuten: 15 },
   // KI (kostet pro Anfrage)
   tutor: { max: 10, minuten: 1 },
   tutorSprache: { max: 12, minuten: 1 },

@@ -5,7 +5,7 @@ import RolleWaehlen from "./RolleWaehlen";
 import TutorFreischalten from "./TutorFreischalten";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
 import { db } from "@/lib/db";
-import { klasse, klassenMitglied, seitenaufruf, tutorFrage, tutorFreischaltung, user } from "@/lib/db/schema";
+import { klasse, klassenMitglied, passkey, seitenaufruf, tutorFrage, tutorFreischaltung, user } from "@/lib/db/schema";
 import { standardGrenze } from "@/lib/plaene";
 import { faecherLesen } from "@/lib/inhalte";
 import { kurseDerLehrkraft } from "@/lib/kurse";
@@ -62,6 +62,7 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
       rolle: user.role,
       gesperrt: user.banned,
       zweiFaktor: user.twoFactorEnabled,
+      passkeys: sql<number>`(select count(*)::int from ${passkey} where ${passkey.userId} = ${user.id})`,
       tester: user.tester,
       registriert: user.createdAt,
       letzterLogin: user.lastLoginAt,
@@ -175,7 +176,7 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                   />
                 </td>
                 <td>
-                  <NutzerAktionen userId={n.id} name={n.name || n.username || ""} gesperrt={Boolean(n.gesperrt)} istIch={n.id === ich.id} hatEmail={!istPlatzhalterEmail(n.email)} istAdmin={n.rolle === "admin"} bestaetigt={Boolean(n.emailBestaetigt)} zweiFaktor={Boolean(n.zweiFaktor)} tester={n.tester} />
+                  <NutzerAktionen userId={n.id} name={n.name || n.username || ""} gesperrt={Boolean(n.gesperrt)} istIch={n.id === ich.id} hatEmail={!istPlatzhalterEmail(n.email)} istAdmin={n.rolle === "admin"} bestaetigt={Boolean(n.emailBestaetigt)} zweiFaktor={Boolean(n.zweiFaktor)} passkeys={Number(n.passkeys)} tester={n.tester} />
                 </td>
               </tr>
             ))}

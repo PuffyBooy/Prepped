@@ -24,7 +24,7 @@ async function login(b, n, pw) {
   const p = await c.newPage();
   p.__fehler = [];
   p.on('pageerror', (e) => p.__fehler.push(String(e)));
-  await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]');
+  await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]');
   await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }); await p.waitForTimeout(300);
   return p;
 }

@@ -25,7 +25,15 @@ const ERLAUBT = new Set([
   "/two-factor/generate-backup-codes",
   "/two-factor/verify-totp",
   "/two-factor/verify-backup-code",
+  // Passkeys (app/konto/Passkeys.tsx, Login): anlegen, umbenennen, entfernen nur mit Sitzung (prüft das Plugin);
+  // anmelden mit der Antwort des Geräts. Die Liste lädt der Server selbst (lib/passkeys.ts).
+  "/passkey/verify-registration",
+  "/passkey/verify-authentication",
+  "/passkey/delete-passkey",
+  "/passkey/update-passkey",
 ]);
+/** GET: nur die „Aufgaben“ für das Gerät (Challenge) – geben nichts über Sitzungen heraus */
+const ERLAUBT_GET = new Set(["/passkey/generate-register-options", "/passkey/generate-authenticate-options"]);
 const ENTFERNEN = new Set(["token", "session", "user"]);
 
 const roh = toNextJsHandler(auth);
@@ -55,7 +63,9 @@ export async function POST(anfrage: Request) {
   return schlank(await roh.POST(anfrage));
 }
 
-export async function GET() {
+export async function GET(anfrage: Request) {
+  // ohne „schlank“: die Optionen zum Anlegen enthalten ein Feld user (Name fürs Gerät) – das braucht der Browser
+  if (ERLAUBT_GET.has(pfad(anfrage))) return roh.GET(anfrage);
   // Der Browser liest über /api/auth nichts – die Sitzung prüft der Server (lib/session.ts).
   return new Response("Nicht gefunden", { status: 404 });
 }

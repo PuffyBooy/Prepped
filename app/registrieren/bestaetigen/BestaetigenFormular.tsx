@@ -1,0 +1,92 @@
+"use client";
+import Link from "next/link";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { codeBestaetigen, neuenCodeSchicken, type BestaetigenStatus, type NeuerCodeStatus } from "./aktionen";
+import CodeEingabe from "@/components/CodeEingabe";
+
+/** Code aus der Mail eingeben, „Neuen Code schicken“ (mit Wartezeit) und „Später bestätigen“. */
+export default function BestaetigenFormular({ email, weiter, minuten }: { email: string; weiter: string; minuten: number }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [status, aktion, laeuft] = useActionState<BestaetigenStatus & { nr?: number }, FormData>(
+    // nr zählt die Versuche: nach jedem Fehler ein frisches (leeres) Code-Feld
+    async (vorher, daten) => ({ ...(await codeBestaetigen(vorher, daten)), nr: (vorher.nr ?? 0) + 1 }),
+    {},
+  );
+  const [neu, setNeu] = useState<NeuerCodeStatus>({});
+  const [schickt, starte] = useTransition();
+  // Sekunden bis „Neuen Code schicken“ wieder geht
+  const [rest, setRest] = useState(0);
+
+  useEffect(() => {
+    if (rest <= 0) return;
+    const t = setTimeout(() => setRest((r) => r - 1), 1000);
+    return () => clearTimeout(t);
+  }, [rest]);
+
+  function schicken() {
+    starte(async () => {
+      const r = await neuenCodeSchicken();
+      setNeu(r);
+      if (r.warte) setRest(r.warte);
+    });
+  }
+
+  return (
+    <form ref={formRef} className="auth-formular" action={aktion}>
+      <input type="hidden" name="weiter" value={weiter} />
+      <div className="auth-post">
+        <div className="brief">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect x="3" y="5" width="18" height="14" rx="3" />
+            <path d="M4 7l8 6 8-6" />
+          </svg>
+        </div>
+        <p>
+          Gesendet an <b style={{ overflowWrap: "anywhere" }}>{email}</b>
+          <br />
+          <span className="leise">Kommt meist in wenigen Sekunden. Keine Mail? Schau im Spam-Ordner nach.</span>
+        </p>
+      </div>
+      {/* nach einem falschen Code ein neues Feld (leer, Kästchen rot) */}
+      <CodeEingabe key={status.nr ?? 0} falsch={Boolean(status.falsch)} onVoll={() => formRef.current?.requestSubmit()} />
+      <div className="auth-zeile">
+        <span>
+          Gültig für <b>{minuten} Minuten</b>
+        </span>
+        {rest > 0 ? (
+          <span>
+            Neu senden in <b>0:{String(rest).padStart(2, "0")}</b>
+          </span>
+        ) : (
+          <button type="button" className="link" id="neuer-code" onClick={schicken} disabled={schickt}>
+            {schickt ? "Wird geschickt …" : "Neuen Code schicken"}
+          </button>
+        )}
+      </div>
+      {status.fehler && (
+        <p className="meldung fehler" role="alert">
+          {status.fehler}
+        </p>
+      )}
+      {(neu.ok || neu.fehler) && (
+        <p className={`meldung ${neu.ok ? "ok" : "fehler"}`} role="status">
+          {neu.ok ?? neu.fehler}
+        </p>
+      )}
+      <button className="auth-knopf" type="submit" disabled={laeuft}>
+        {laeuft ? (
+          "Einen Moment …"
+        ) : (
+          <>
+            Bestätigen <span className="pfeil">→</span>
+          </>
+        )}
+      </button>
+      <div className="auth-links">
+        <Link href={weiter} id="spaeter">
+          Später bestätigen
+        </Link>
+      </div>
+    </form>
+  );
+}

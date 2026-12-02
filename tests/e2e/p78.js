@@ -44,13 +44,20 @@ async function schuleWaehlen(p, feld, suche, name, tastatur = false) {
   await p.locator('.schulwahl-gewaehlt', { hasText: name }).first().waitFor({ timeout: 4000 });
 }
 
-/** Registrierungsformular ausfüllen und abschicken (ohne Klassen-Code, wenn code leer) */
+/** Registrieren, Schritt 1 (Konto) ausfüllen und „Weiter“ */
+async function schritt1(p, d) {
+  await p.fill('#vorname', d.vorname); await p.fill('#nachname', 'Test');
+  await p.fill('#benutzername', d.benutzername); await p.fill('#email', d.email);
+  await p.fill('#passwort', 'p74passwort1');
+  await p.click('#weiter');
+}
+
+/** Registrierungsformular ausfüllen (beide Schritte) und abschicken (ohne Klassen-Code, wenn code leer) */
 async function registrieren(b, d) {
   const p = await neu(b);
   await p.goto(B + '/registrieren');
-  await p.fill('#vorname', d.vorname); await p.fill('#nachname', 'Test');
-  await p.fill('#benutzername', d.benutzername); await p.fill('#email', d.email);
-  await p.fill('#passwort', 'p74passwort1'); await p.fill('#passwort2', 'p74passwort1');
+  await schritt1(p, d);
+  await p.locator('#schulSuche').waitFor({ state: 'visible', timeout: 8000 });
   if (d.code) await p.fill('#klassenCode', d.code);
   if (d.schule) await schuleWaehlen(p, '#schulSuche', d.suche, d.schule, d.tastatur);
   if (d.schulCode) await p.fill('#schulCode', d.schulCode);
@@ -58,7 +65,12 @@ async function registrieren(b, d) {
   await p.getByRole('button', { name: 'Account anlegen' }).click();
   return p;
 }
-const weg = (p) => p.waitForURL((u) => !u.pathname.startsWith('/registrieren'), { timeout: 15000 }).then(() => true, () => false);
+/** registriert? Dann kommt Schritt 3 (E-Mail bestätigen) – „Später bestätigen“ und weiter */
+const weg = async (p) => {
+  if (!(await p.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 }).then(() => true, () => false))) return false;
+  await p.click('#spaeter');
+  return p.waitForURL((u) => !u.pathname.startsWith('/registrieren'), { timeout: 15000 }).then(() => true, () => false);
+};
 const fehlerText = async (p) => { await p.locator('.meldung.fehler').first().waitFor({ timeout: 10000 }).catch(() => {}); return (await p.locator('.meldung.fehler').count()) ? text(p, '.meldung.fehler') : ''; };
 
 const EMAILS = "'p74.mia@testschule.at','p74.ben@example.org','p74.falsch@example.org','p74.dup@example.org','p74.klasse@example.org','p74.zu@example.org'";
@@ -96,9 +108,18 @@ const UID = (name) => `(select id from "user" where username='${name}')`;
     pruef((await fehlerText(f)).includes('Schul-Code stimmt nicht'), 'Fehlermeldung „Der Schul-Code stimmt nicht.“');
     pruef(sql(`select count(*) from "user" where username='p74.falsch' or email='p74.falsch@example.org'`) === '0', 'kein Account angelegt');
 
-    console.log('3 Gleicher Benutzername (auch anders geschrieben)');
-    const d = await registrieren(b, { vorname: 'Dora', benutzername: 'Schueler.A', email: 'p74.dup@example.org' });
-    pruef((await fehlerText(d)).includes('Diesen Benutzernamen gibt es schon'), '„Schueler.A“ abgelehnt: „Diesen Benutzernamen gibt es schon“');
+    console.log('3 Gleicher Benutzername (auch anders geschrieben): schon beim Tippen „schon vergeben“');
+    const d = await neu(b);
+    await d.goto(B + '/registrieren');
+    await d.fill('#benutzername', 'Schueler.A');
+    await d.locator('.reg-vergeben').waitFor({ timeout: 5000 }).catch(() => {});
+    pruef((await text(d, 'label[for=benutzername]')).includes('schon vergeben') && (await text(d, '#benutzername-hilfe')).includes('Diesen Benutzernamen gibt es schon'), '„Schueler.A“: „schon vergeben“ hinter dem Label');
+    await schritt1(d, { vorname: 'Dora', benutzername: 'Schueler.A', email: 'p74.dup@example.org' });
+    await d.waitForTimeout(800);
+    pruef(await d.locator('#vorname').isVisible() && !(await d.locator('#schulSuche').isVisible()), '„Weiter“ bleibt in Schritt 1');
+    await d.fill('#benutzername', 'p74.frei');
+    await d.locator('.reg-frei').waitFor({ timeout: 5000 }).catch(() => {});
+    pruef((await text(d, 'label[for=benutzername]')).includes('frei'), 'anderer Name: „✓ frei“');
     pruef(sql(`select count(*) from "user" where email='p74.dup@example.org'`) === '0', 'kein Account angelegt');
 
     console.log('4 Registrieren ohne Code, Schule per Klick, Schul-Mail → bestätigt');
@@ -174,19 +195,20 @@ const UID = (name) => `(select id from "user" where username='${name}')`;
     pruef((await zu.locator('#klassenCode').getAttribute('required')) !== null, 'Code-Feld ist Pflicht');
     // die Browser-Prüfung umgehen: der Server lehnt trotzdem ab
     await zu.evaluate(() => document.querySelector('#klassenCode').removeAttribute('required'));
-    await zu.fill('#vorname', 'Zoe'); await zu.fill('#nachname', 'Test'); await zu.fill('#benutzername', 'p74.zu'); await zu.fill('#email', 'p74.zu@example.org');
-    await zu.fill('#passwort', 'p74passwort1'); await zu.fill('#passwort2', 'p74passwort1'); await zu.locator('input[name=hinweisGelesen]').check();
+    await schritt1(zu, { vorname: 'Zoe', benutzername: 'p74.zu', email: 'p74.zu@example.org' });
+    await zu.locator('input[name=hinweisGelesen]').check();
     await zu.getByRole('button', { name: 'Account anlegen' }).click();
     pruef((await fehlerText(zu)).includes('Code'), 'ohne Code abgelehnt');
     pruef(sql(`select count(*) from "user" where username='p74.zu'`) === '0', 'kein Account');
     sql(`delete from einstellung where schluessel='registrierung_offen'`);
     const auf = await neu(b);
     await auf.goto(B + '/registrieren');
-    pruef((await auf.locator('#klassenCode').getAttribute('required')) === null && (await text(auf, 'form')).includes('Optional'), 'wieder offen: Code optional');
+    pruef((await auf.locator('#klassenCode').getAttribute('required')) === null && (await auf.locator('form').first().textContent()).includes('Optional'), 'wieder offen: Code optional');
 
     console.log('9 Handy (390 px)');
     const h = await neu(b, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await h.goto(B + '/registrieren');
+    await schritt1(h, { vorname: 'Hanna', benutzername: 'p74.handy', email: 'p74.handy@example.org' });
     await h.fill('#schulSuche', 'P74');
     await h.locator('[role=listbox] [role=option]').first().waitFor({ timeout: 8000 });
     pruef((await h.locator('#schulSuche').getAttribute('aria-expanded')) === 'true', 'combobox: aria-expanded');

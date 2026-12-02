@@ -17,7 +17,8 @@ import { kiEinwilligungErteilen, kiEinwilligungWiderrufen } from "@/lib/einwilli
 import { abmeldungSetzen, ERINNERUNG_ARTEN, type ErinnerungArt } from "@/lib/erinnerungen";
 import { kontoLoeschen } from "@/lib/meine-daten";
 import { nutzerPflicht } from "@/lib/session";
-import { pruefeFormular, pruefeText, pruefeWahr } from "@/lib/eingaben";
+import { passkeyAnzahl } from "@/lib/passkeys";
+import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeWahr } from "@/lib/eingaben";
 
 /** Einwilligung in den KI-Tutor geben (aus dem Tutor-Fenster heraus). */
 export async function kiEinwilligen(): Promise<{ ok: true }> {
@@ -140,4 +141,21 @@ export async function nameSpeichern(vorname: string, nachname: string): Promise<
   await db.update(user).set({ vorname: v.data, nachname: n.data, updatedAt: new Date() }).where(eq(user.id, ich.id));
   revalidatePath("/", "layout");
   return { ok: true, text: "Gespeichert." };
+}
+
+/**
+ * Passkey angelegt oder entfernt → Eintrag ins Protokoll. Das Anlegen und Entfernen selbst macht der Browser über
+ * authClient.passkey (Better Auth); danach ruft app/konto/Passkeys.tsx diese Funktion auf.
+ */
+export async function passkeyProtokoll(art: "angelegt" | "entfernt"): Promise<void> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  art = pruefeAuswahl(art, ["angelegt", "entfernt"] as const, "art");
+  const ich = await nutzerPflicht();
+  if (ich.demo || ich.ansichtVon) return;
+  // nicht beliebig oft (das Protokoll soll nicht volllaufen)
+  if (!versuchErlaubt(`passkey-protokoll:${ich.id}`, 20, 60)) return;
+  // „angelegt“ nur, wenn wirklich gerade ein Passkey dazugekommen ist
+  if (art === "angelegt" && (await passkeyAnzahl(ich.id, new Date(Date.now() - 5 * 60 * 1000))) === 0) return;
+  await protokollieren("info", "konten", `${ich.benutzername}: Passkey ${art}`, { id: ich.id, name: ich.benutzername });
+  revalidatePath("/konto");
 }

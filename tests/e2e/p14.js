@@ -10,12 +10,12 @@ const sql = (q) => execSync(`psql ${DB} -At -c "${q.replace(/"/g, '\\"')}"`).toS
 const qp = (s) => s.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
 const mails = () => { try { return fs.readFileSync(__dirname + '/mails.log', 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse).map(m => ({ ...m, msg: qp(m.msg) })); } catch { return []; } };
 async function neu(b, opt = {}) { const ctx = await b.newContext({ viewport: { width: 1300, height: 900 }, ...opt }); await ctx.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await ctx.newPage(); p.on('pageerror', e => { fail++; console.log('  PAGEERROR', e.message); }); p.on('dialog', d => d.accept()); return p; }
-async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/', { timeout: 15000 }); return p; }
+async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/', { timeout: 15000 }); return p; }
 const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ');
 
 (async () => {
   sql("delete from rate_limit");
-  const welten0 = Number(sql('select count(*) from demo_welt'));
+  const welten0 = Number(sql('select coalesce(max(id), 0) from demo_welt'));
   const b = await chromium.launch();
 
   console.log('1 Login-Seite neu');
@@ -23,7 +23,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   await g.goto(B + '/login');
   pruef((await text(g, '.auth-marke')).includes('Be prepared.') && (await g.locator('.auth-marke a[href="/demo"]').count()) === 1, 'Login: Marke mit „Be prepared.“ und Demo-Link');
   await g.goto(B + '/registrieren');
-  pruef(await g.locator('.auth-marke').count() === 1 && (await text(g)).includes('Registrieren'), 'Registrieren im gleichen Rahmen');
+  pruef(await g.locator('.auth-marke').count() === 1 && (await text(g)).includes('Konto anlegen'), 'Registrieren im gleichen Rahmen');
 
   console.log('2 Demo als Schüler:in');
   await g.goto(B + '/demo');
@@ -32,7 +32,8 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   await g.getByRole('button', { name: /Als Schüler/ }).click();
   await g.waitForURL(B + '/', { timeout: 20000 });
   const welt = Number(sql("select demo_welt from \"user\" where username like 'demo-%-anna' order by created_at desc limit 1"));
-  pruef(welt > 0 && Number(sql('select count(*) from demo_welt')) === welten0 + 1, 'eigene Demo-Welt angelegt: #' + welt);
+  // zählt nur Welten seit Testbeginn (abgelaufene alte Welten räumt der Demo-Start nebenbei weg)
+  pruef(welt > welten0 && Number(sql(`select count(*) from demo_welt where id > ${welten0}`)) === 1, 'eigene Demo-Welt angelegt: #' + welt);
   pruef(sql(`select count(*) from "user" where demo_welt=${welt}`) === '8', '8 Demo-Personen (Lehrkraft, Anna, 6 Mitschüler)');
   let t = await text(g, 'body');
   pruef(t.includes('Demo als Schüler:in') && t.includes('gelöscht'), 'Demo-Leiste oben');

@@ -10,7 +10,7 @@ const qp = (s) => s.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => 
 const mails = () => { try { return fs.readFileSync(__dirname + '/mails.log', 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse).map(m => ({ ...m, msg: qp(m.msg) })); } catch { return []; } };
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
 async function neu(b, opt = {}) { const ctx = await b.newContext({ viewport: { width: 1300, height: 850 }, userAgent: UA, ...opt }); const p = await ctx.newPage(); p.on('pageerror', e => { fail++; console.log('  PAGEERROR', e.message); }); p.on('dialog', d => d.accept()); return p; }
-async function login(b, n, pw) { const p = await neu(b); await p.context().addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/', { timeout: 15000 }); return p; }
+async function login(b, n, pw) { const p = await neu(b); await p.context().addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/', { timeout: 15000 }); return p; }
 const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ');
 
 (async () => {
@@ -130,7 +130,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   pruef(!nav.includes('Fächer'), 'kein Fächer-Menü mehr');
   const hs = await neu(b, { viewport: { width: 390, height: 844 } });
   await hs.context().addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]);
-  await hs.goto(B + '/login'); await hs.fill('#benutzername', 'lehrerin'); await hs.fill('#passwort', 'lehrerin1234'); await hs.click('button[type=submit]'); await hs.waitForURL(B + '/');
+  await hs.goto(B + '/login'); await hs.fill('#benutzername', 'lehrerin'); await hs.click('#mit-passwort'); await hs.fill('#passwort', 'lehrerin1234'); await hs.click('button[type=submit]'); await hs.waitForURL(B + '/');
   const unten = (await text(hs, '.unten-leiste')).replace(/[^\wäöüÄÖÜ]+/g, ' ').trim();
   pruef(/^Unterricht Stoff Abgaben Tutor$/.test(unten), 'Handy-Leiste der Lehrkraft: ' + unten);
 

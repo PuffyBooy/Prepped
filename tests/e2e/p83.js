@@ -22,7 +22,7 @@ async function login(b, n, pw) {
   const p = await c.newPage();
   p.__fehler = [];
   p.on('pageerror', (e) => p.__fehler.push(String(e)));
-  await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]');
+  await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]');
   await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }); await p.waitForTimeout(300);
   return p;
 }
@@ -130,7 +130,11 @@ function aufraeumen() {
 
     console.log('3 Strg+K beim Admin');
     await a.goto(B + '/admin');
-    await a.keyboard.press('Control+k');
+    // Strg+K wirkt erst, wenn die Seite im Browser fertig geladen ist (Tastatur-Handler) – bis dahin nochmal drücken
+    for (let i = 0; i < 10; i++) {
+      await a.keyboard.press('Control+k');
+      if (await a.waitForFunction(() => document.activeElement?.classList.contains('befehle-eingabe'), null, { timeout: 3000 }).then(() => true, () => false)) break;
+    }
     await a.waitForFunction(() => document.activeElement?.classList.contains('befehle-eingabe'));
     await a.keyboard.type('Tester');
     pruef((await a.locator('.befehle-liste').innerText()).includes('Tester & Schalter'), 'Strg+K kennt „Tester & Schalter“');

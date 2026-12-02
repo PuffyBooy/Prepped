@@ -13,13 +13,14 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { admin, twoFactor, username } from "better-auth/plugins";
+import { admin, emailOTP, twoFactor, username } from "better-auth/plugins";
+import { passkey } from "@better-auth/passkey";
 import { adminAc, userAc } from "better-auth/plugins/admin/access";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { authSchema, loginFehlversuch, user } from "@/lib/db/schema";
-import { bestaetigungsMail, passwortGeaendertMail, passwortVergessenMail } from "@/lib/konto-mails";
-import { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, passwortHashen, passwortPruefen } from "@/lib/passwort";
+import { anmeldeCodeMail, bestaetigungsMail, passwortGeaendertMail, passwortVergessenMail } from "@/lib/konto-mails";
+import { BENUTZERNAME_MUSTER, CODE_MINUTEN, MIN_PASSWORT_LAENGE, passwortHashen, passwortPruefen } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
 import { botPruefen } from "@/lib/botschutz";
 import { mindestensWarten } from "@/lib/intern";
@@ -27,13 +28,42 @@ import { COOKIE_PRAEFIX } from "@/lib/login-cookie";
 import { kontoBeiSacreCoeur, scAbfrageAn } from "@/lib/sacre-coeur-abfrage";
 import { ipAusHeadern } from "@/lib/versuchsbremse";
 
-export { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, platzhalterEmail } from "@/lib/passwort";
+export { BENUTZERNAME_MUSTER, CODE_MINUTEN, MIN_PASSWORT_LAENGE, platzhalterEmail } from "@/lib/passwort";
 
 // Login-Sperre pro Benutzername: nach 5 Fehlversuchen in 15 Minuten ist 15 Minuten Pause.
 const MAX_FEHLVERSUCHE = 5;
 const SPERRZEIT_MINUTEN = 15;
 
 const basisUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+
+/** Ist das Anmelden mit diesem Namen (Benutzername oder E-Mail, klein geschrieben) gerade gesperrt? Gilt für Passwort UND Code. */
+export async function anmeldenGesperrt(name: string): Promise<boolean> {
+  const seit = new Date(Date.now() - SPERRZEIT_MINUTEN * 60 * 1000);
+  const [zeile] = await db
+    .select({ anzahl: sql<number>`count(*)::int` })
+    .from(loginFehlversuch)
+    .where(and(eq(loginFehlversuch.benutzername, name), gt(loginFehlversuch.erstelltAm, seit)));
+  return (zeile?.anzahl ?? 0) >= MAX_FEHLVERSUCHE;
+}
+
+/** Fehlversuch merken (falsches Passwort oder falscher Code); beim fünften ins Protokoll. */
+export async function fehlversuchMerken(name: string, was = "falsche Passwörter") {
+  await db.insert(loginFehlversuch).values({ benutzername: name });
+  const seit = new Date(Date.now() - SPERRZEIT_MINUTEN * 60 * 1000);
+  const [z] = await db
+    .select({ anzahl: sql<number>`count(*)::int` })
+    .from(loginFehlversuch)
+    .where(and(eq(loginFehlversuch.benutzername, name), gt(loginFehlversuch.erstelltAm, seit)));
+  if ((z?.anzahl ?? 0) === MAX_FEHLVERSUCHE) {
+    await protokollieren("warnung", "anmeldung", `${name}: ${MAX_FEHLVERSUCHE} ${was}, ${SPERRZEIT_MINUTEN} Minuten gesperrt`);
+  }
+}
+
+export async function fehlversucheLoeschen(name: string) {
+  await db.delete(loginFehlversuch).where(eq(loginFehlversuch.benutzername, name));
+}
+
+export const SPERRE_TEXT = `Zu viele falsche Versuche. Bitte warte ${SPERRZEIT_MINUTEN} Minuten.`;
 
 // Gemeinsamer Login mit Sacré Coeur (lib/sacre-coeur-abfrage.ts): Mindestdauer dieses Schritts, ob gefragt wurde oder
 // nicht – länger als die Antwort von Sacré Coeur (dort mind. 300 ms) samt Weg über das Docker-Netz.
@@ -57,11 +87,30 @@ async function kontoHier(name: string) {
  * „falsches Passwort“ ist sie gleich, und dieser Schritt dauert in beiden Fällen gleich lang (SC_SCHRITT_MS).
  */
 async function sacreCoeurPruefen(name: string, kopf: Headers | undefined) {
-  if (!scAbfrageAn() || !name || name.length > 200) return;
+  if (await nurBeiSacreCoeur(name, kopf)) throw new APIError("UNAUTHORIZED", { message: "Dein Konto ist bei Sacré Coeur – du wirst dorthin weitergeleitet.", code: "SACRE_COEUR" });
+}
+
+/**
+ * Gibt es den Namen nur bei Sacré Coeur (nicht hier)? Dauert immer mindestens SC_SCHRITT_MS – auch für „Code per
+ * Mail“ (app/login/aktionen.ts), damit die Antwortzeit nicht verrät, ob es den Namen hier gibt.
+ */
+export async function nurBeiSacreCoeur(name: string, kopf: Headers | undefined): Promise<boolean> {
+  if (!scAbfrageAn() || !name || name.length > 200) return false;
   const beginn = Date.now();
   const da = !(await kontoHier(name)) && (await kontoBeiSacreCoeur(name, kopf ? ipAusHeadern(kopf) : "unbekannt"));
-  if (da) throw new APIError("UNAUTHORIZED", { message: "Dein Konto ist bei Sacré Coeur – du wirst dorthin weitergeleitet.", code: "SACRE_COEUR" });
-  await mindestensWarten(beginn, SC_SCHRITT_MS);
+  if (!da) await mindestensWarten(beginn, SC_SCHRITT_MS);
+  return da;
+}
+
+/**
+ * Das Zwei-Faktor-Plugin fragt nur nach Passwort-Anmeldungen nach dem App-Code. Wer Zwei-Faktor an hat, soll auch nach
+ * dem Code per Mail noch den App-Code eingeben – sonst wäre die Mail allein genug. Darum gilt sein Haken nach der
+ * Anmeldung auch für „/sign-in/email-otp“. (Passkeys zählen schon als zwei Faktoren: Gerät + Fingerabdruck/PIN.)
+ */
+function zweiFaktorAuchNachCode<T extends ReturnType<typeof twoFactor>>(plugin: T): T {
+  const wege = new Set(["/sign-in/email", "/sign-in/username", "/sign-in/phone-number", "/sign-in/email-otp"]);
+  for (const h of plugin.hooks?.after ?? []) h.matcher = (c: { path?: string }) => wege.has(c.path ?? "");
+  return plugin;
 }
 
 export const auth = betterAuth({
@@ -84,6 +133,16 @@ export const auth = betterAuth({
     "/reset-password",
     "/send-verification-email",
     "/verify-email",
+    // Code per Mail: nur über unsere Server-Funktionen (Bot-Schutz, Bremse, Sperre wie beim Passwort)
+    "/email-otp/send-verification-otp",
+    "/email-otp/check-verification-otp",
+    "/email-otp/verify-email",
+    "/sign-in/email-otp",
+    "/email-otp/request-password-reset",
+    "/forget-password/email-otp",
+    "/email-otp/reset-password",
+    "/email-otp/request-email-change",
+    "/email-otp/change-email",
   ],
 
   emailAndPassword: {
@@ -107,7 +166,8 @@ export const auth = betterAuth({
   },
 
   emailVerification: {
-    sendOnSignUp: true,
+    // die Willkommens-Mail (mit Code und Link) schickt app/registrieren/aktionen.ts selbst
+    sendOnSignUp: false,
     autoSignInAfterVerification: false,
     expiresIn: 60 * 60 * 24,
     sendVerificationEmail: async ({ user: u, token }) => {
@@ -150,6 +210,8 @@ export const auth = betterAuth({
       // Zwei-Faktor: Das Plugin erlaubt sonst nur 3 Anfragen pro 10 Sekunden und IP – im Schul-WLAN zu knapp.
       // Geschützt wird pro Account (5 falsche Codes → 15 Minuten Pause, accountLockout unten) und per fail2ban.
       "/two-factor/*": { window: 300, max: 60 },
+      // Passkeys: Anmelden und Anlegen (Schul-WLAN wie oben)
+      "/passkey/*": { window: 300, max: 60 },
     },
   },
 
@@ -177,16 +239,7 @@ export const auth = betterAuth({
       }
       const name = String(ctx.body?.username ?? ctx.body?.email ?? "").toLowerCase();
       if (!name) return;
-      const seit = new Date(Date.now() - SPERRZEIT_MINUTEN * 60 * 1000);
-      const [zeile] = await db
-        .select({ anzahl: sql<number>`count(*)::int` })
-        .from(loginFehlversuch)
-        .where(and(eq(loginFehlversuch.benutzername, name), gt(loginFehlversuch.erstelltAm, seit)));
-      if ((zeile?.anzahl ?? 0) >= MAX_FEHLVERSUCHE) {
-        throw new APIError("TOO_MANY_REQUESTS", {
-          message: `Zu viele falsche Versuche. Bitte warte ${SPERRZEIT_MINUTEN} Minuten.`,
-        });
-      }
+      if (await anmeldenGesperrt(name)) throw new APIError("TOO_MANY_REQUESTS", { message: SPERRE_TEXT });
       // nur Anmeldungen aus dem Browser (nicht z. B. die Demo am Server)
       if (ctx.request) await sacreCoeurPruefen(name, ctx.headers);
     }),
@@ -208,19 +261,8 @@ export const auth = betterAuth({
       if (ctx.path !== "/sign-in/username" && ctx.path !== "/sign-in/email") return;
       const name = String(ctx.body?.username ?? ctx.body?.email ?? "").toLowerCase();
       if (!name) return;
-      if (isAPIError(ctx.context.returned)) {
-        await db.insert(loginFehlversuch).values({ benutzername: name });
-        const seit = new Date(Date.now() - SPERRZEIT_MINUTEN * 60 * 1000);
-        const [z] = await db
-          .select({ anzahl: sql<number>`count(*)::int` })
-          .from(loginFehlversuch)
-          .where(and(eq(loginFehlversuch.benutzername, name), gt(loginFehlversuch.erstelltAm, seit)));
-        if ((z?.anzahl ?? 0) === MAX_FEHLVERSUCHE) {
-          await protokollieren("warnung", "anmeldung", `${name}: ${MAX_FEHLVERSUCHE} falsche Passwörter, ${SPERRZEIT_MINUTEN} Minuten gesperrt`);
-        }
-      } else {
-        await db.delete(loginFehlversuch).where(eq(loginFehlversuch.benutzername, name));
-      }
+      if (isAPIError(ctx.context.returned)) await fehlversuchMerken(name);
+      else await fehlversucheLoeschen(name);
     }),
   },
 
@@ -260,10 +302,30 @@ export const auth = betterAuth({
     }),
     // Zwei-Faktor-Anmeldung, freiwillig (Konto → Sicherheit): App-Code (TOTP) oder einmaliger Ersatzcode.
     // Das Geheimnis liegt verschlüsselt in two_factor; nach 5 falschen Codes 15 Minuten Pause.
-    twoFactor({
-      issuer: "Prepped",
-      backupCodeOptions: { amount: 10, length: 10 },
-      accountLockout: { enabled: true, maxFailedAttempts: 5, durationSeconds: 15 * 60 },
+    zweiFaktorAuchNachCode(
+      twoFactor({
+        issuer: "Prepped",
+        backupCodeOptions: { amount: 10, length: 10 },
+        accountLockout: { enabled: true, maxFailedAttempts: 5, durationSeconds: 15 * 60 },
+      }),
+    ),
+    // Anmelden mit einem 6-stelligen Code per Mail (app/login/aktionen.ts) und E-Mail bestätigen mit Code nach dem
+    // Registrieren. Nur über unsere Server-Funktionen (Wege oben in disabledPaths gesperrt); nie ein neues Konto.
+    emailOTP({
+      otpLength: 6,
+      expiresIn: CODE_MINUTEN * 60,
+      allowedAttempts: 3,
+      disableSignUp: true,
+      storeOTP: "hashed",
+      sendVerificationOTP: async ({ email, otp, type }) => {
+        await anmeldeCodeMail(email, otp, type === "email-verification" ? "bestaetigen" : "anmelden");
+      },
+    }),
+    // Passkeys (Face ID, Fingerabdruck, Windows Hello): im Konto anlegen, dann ohne Passwort anmelden
+    passkey({
+      rpID: new URL(basisUrl).hostname,
+      rpName: "Prepped",
+      origin: new URL(basisUrl).origin,
     }),
     // muss das letzte Plugin sein: setzt Cookies auch aus Server-Funktionen
     nextCookies(),

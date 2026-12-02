@@ -1,6 +1,6 @@
 "use server";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { APIError } from "better-auth/api";
+import { APIError, createEmailVerificationToken } from "better-auth/api";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -21,7 +21,8 @@ import {
   nutzungZurueckgeben,
 } from "@/lib/einladungen";
 import { klasseZuCode } from "@/lib/klassen";
-import { ipAusHeadern, bremse } from "@/lib/versuchsbremse";
+import { ipAusHeadern, bremse, warteSekunden } from "@/lib/versuchsbremse";
+import { willkommensMail } from "@/lib/konto-mails";
 import { botPruefenFormular } from "@/lib/botschutz";
 import { pruefeFormular } from "@/lib/eingaben";
 import { alsNutzer } from "@/lib/db/rls";
@@ -36,6 +37,8 @@ import {
 
 export type RegistrierenStatus = {
   fehler?: string;
+  /** zu welchem Schritt der Oberfläche der Fehler gehört (1 = Konto, 2 = Schule und Klasse) */
+  schritt?: 1 | 2;
   benutzername?: string;
   email?: string;
   vorname?: string;
@@ -65,7 +68,8 @@ const eingabeSchema = z
         `Das Passwort braucht mindestens ${MIN_PASSWORT_LAENGE} Zeichen.`,
       )
       .max(128),
-    passwort2: z.string(),
+    // „Passwort wiederholen“ gibt es im Formular nicht mehr – schickt es jemand trotzdem mit, muss es gleich sein
+    passwort2: z.string().optional(),
     vorname: z
       .string()
       .trim()
@@ -84,7 +88,7 @@ const eingabeSchema = z
       message: "Bitte bestätige den Hinweis zur Statistik.",
     }),
   })
-  .refine((d) => d.passwort === d.passwort2, {
+  .refine((d) => d.passwort2 === undefined || d.passwort === d.passwort2, {
     message: "Die beiden Passwörter sind nicht gleich.",
     path: ["passwort2"],
   });
@@ -126,7 +130,7 @@ export async function registrieren(
     benutzername: benutzernameRoh,
     email: formular.get("email") ?? "",
     passwort: formular.get("passwort"),
-    passwort2: formular.get("passwort2"),
+    passwort2: formular.get("passwort2") ?? undefined,
     vorname: formular.get("vorname") ?? "",
     nachname: formular.get("nachname") ?? "",
     // mit Einladung braucht es keinen Code
@@ -134,9 +138,11 @@ export async function registrieren(
     hinweisGelesen: formular.get("hinweisGelesen"),
   });
   if (!geprueft.success) {
+    const fehler = geprueft.error.issues[0];
+    const feld = String(fehler?.path[0] ?? "");
     return {
-      fehler:
-        geprueft.error.issues[0]?.message ?? "Bitte prüfe deine Eingaben.",
+      fehler: fehler?.message ?? "Bitte prüfe deine Eingaben.",
+      schritt: feld === "klassenCode" || feld === "hinweisGelesen" ? 2 : 1,
       benutzername: benutzernameRoh,
       email: String(formular.get("email") ?? ""),
       vorname: String(formular.get("vorname") ?? ""),
@@ -158,6 +164,7 @@ export async function registrieren(
     return {
       fehler:
         "Mit dieser E-Mail-Adresse gibt es schon einen Account. Passwort vergessen? Dann über „Passwort vergessen“ ein neues festlegen.",
+      schritt: 1,
       ...zurueck,
     };
 
@@ -168,11 +175,12 @@ export async function registrieren(
     return {
       fehler:
         "Bitte wähle zuerst deine Schule aus – der Schul-Code gehört zu ihr.",
+      schritt: 2,
       ...zurueck,
     };
   if (schuleId) {
     const w = await schulWahlPruefen(schuleId, schulCode);
-    if (!w.ok) return { fehler: w.fehler, ...zurueck };
+    if (!w.ok) return { fehler: w.fehler, schritt: 2, ...zurueck };
   }
 
   // ohne Code: nur bei offener Registrierung
@@ -180,6 +188,7 @@ export async function registrieren(
   if (ohneCode && !(await offeneRegistrierungLesen()))
     return {
       fehler: "Bitte gib den Code von deiner Lehrkraft oder Schule ein.",
+      schritt: 2,
       ...zurueck,
     };
 
@@ -194,6 +203,7 @@ export async function registrieren(
       return {
         fehler:
           "Dieser Einladungslink ist nicht mehr gültig. Bitte frag nach einem neuen.",
+        schritt: 2,
         ...zurueck,
       };
   } else if (!ohneCode) {
@@ -207,7 +217,7 @@ export async function registrieren(
         Boolean(richtigerCode) && gleich(d.klassenCode, richtigerCode!);
       klassenTreffer = allgemeinOk ? null : await klasseZuCode(d.klassenCode);
       if (!allgemeinOk && !klassenTreffer) {
-        return { fehler: "Der Code stimmt nicht.", ...zurueck };
+        return { fehler: "Der Code stimmt nicht.", schritt: 2, ...zurueck };
       }
     }
   }
@@ -247,11 +257,12 @@ export async function registrieren(
         return {
           fehler:
             "Diesen Benutzernamen gibt es schon. Nimm bitte einen anderen.",
+          schritt: 1,
           ...zurueck,
         };
       }
       if (code.includes("PASSWORD"))
-        return { fehler: "Das Passwort ist zu kurz oder zu lang.", ...zurueck };
+        return { fehler: "Das Passwort ist zu kurz oder zu lang.", schritt: 1, ...zurueck };
     }
     console.error("[registrieren]", e);
     return {
@@ -312,11 +323,55 @@ export async function registrieren(
       { text: "Nutzer ansehen", pfad: "/admin/nutzer" },
     ),
   );
-  redirect(
+  // Willkommens-Mail mit 6-stelligem Code (für /registrieren/bestaetigen) und Bestätigungs-Link als zweitem Weg.
+  // Better Auth schickt beim Anlegen nichts selbst (emailVerification.sendOnSignUp: false in lib/auth.ts).
+  try {
+    const code = await auth.api.createVerificationOTP({
+      body: { email: d.email, type: "email-verification" },
+    });
+    // Link-Token wie bei Better Auth selbst (signiert, an die Person gebunden)
+    const token = await createEmailVerificationToken(
+      (await auth.$context).secret,
+      d.email,
+      undefined,
+      auth.options.emailVerification?.expiresIn,
+      { userId: neueId },
+    );
+    await willkommensMail(
+      { id: neueId, email: d.email, name: d.benutzername, username: d.benutzername },
+      token,
+      code,
+    );
+    // gerade ein Code verschickt: „Neuen Code schicken“ erst nach der Wartezeit (app/registrieren/bestaetigen/aktionen.ts)
+    warteSekunden(`bestaetigungsCodeWarte:${neueId}`, 1, 0.75);
+  } catch (e) {
+    console.error("[registrieren] Willkommens-Mail:", e);
+  }
+
+  const ziel =
     einl?.rolle === "lehrkraft"
       ? "/unterricht"
       : einl?.klasseId || klassenTreffer
         ? "/abgaben"
-        : "/",
-  );
+        : "/";
+  // Schritt 3: E-Mail mit dem Code bestätigen (oder „Später bestätigen“ → ziel)
+  redirect(`/registrieren/bestaetigen?weiter=${encodeURIComponent(ziel)}`);
+}
+
+export type NameStand = "frei" | "vergeben" | "ungueltig" | "unbekannt";
+
+/**
+ * Prüfung beim Tippen (Registrieren, Schritt 1): Gibt es den Benutzernamen schon?
+ * Pro IP gebremst (GRENZEN.benutzernameFrei); ist die Grenze erreicht, kommt „unbekannt“ (dann prüft das Absenden).
+ */
+export async function benutzernameFrei(name: string): Promise<NameStand> {
+  const n = typeof name === "string" ? name.trim().toLowerCase() : "";
+  if (!BENUTZERNAME_MUSTER.test(n)) return "ungueltig";
+  if (bremse("benutzernameFrei", ipAusHeadern(await headers()))) return "unbekannt";
+  const [da] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.username, n))
+    .limit(1);
+  return da ? "vergeben" : "frei";
 }

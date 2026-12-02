@@ -8,6 +8,8 @@ import { hash, verify } from "@node-rs/argon2";
 /** Benutzernamen: 3–30 Zeichen, nur Buchstaben a–z, Ziffern, Punkt, Unterstrich, Bindestrich. */
 export const BENUTZERNAME_MUSTER = /^[a-z0-9._-]{3,30}$/;
 export const MIN_PASSWORT_LAENGE = 8;
+/** Gültigkeit des 6-stelligen Codes per Mail (Anmelden und E-Mail bestätigen), lib/auth.ts */
+export const CODE_MINUTEN = 10;
 
 /** Aus dem Benutzernamen wird eine Platzhalter-Adresse (".invalid" ist eine reservierte Endung, die es nie gibt). */
 export function platzhalterEmail(benutzername: string) {

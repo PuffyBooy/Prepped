@@ -26,7 +26,7 @@ async function neu(b, opt = {}) {
 }
 async function login(b, n, pw, opt) {
   const p = await neu(b, opt);
-  await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]');
+  await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]');
   await p.waitForURL(B + '/', { timeout: 15000 });
   return p;
 }
