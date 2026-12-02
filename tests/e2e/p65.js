@@ -42,7 +42,7 @@ const meta = (p, sel) => p.locator(sel).first().getAttribute('content').catch(()
     const start = await p.goto(B + '/');
     pruef(/Schularbeit/.test(await p.title()) && /Matura/.test(await p.title()), `Titel mit Suchbegriffen („${await p.title()}“)`);
     const beschreibung = await meta(p, 'meta[name=description]');
-    pruef(beschreibung && beschreibung.length <= 160 && /Schularbeit/.test(beschreibung) && /KI-Tutor/.test(beschreibung), `Beschreibung ≤ 160 Zeichen (${beschreibung?.length})`);
+    pruef(beschreibung && beschreibung.length <= 160 && /Lernseite/.test(beschreibung) && /KI-Tutor/.test(beschreibung), `Beschreibung ≤ 160 Zeichen (${beschreibung?.length})`);
     pruef((await meta(p, 'meta[name=robots]')) === 'index, follow', 'index, follow');
     pruef((await p.locator('link[rel=canonical]').getAttribute('href')) === B, 'canonical = Startseite');
     pruef((await meta(p, 'meta[property="og:site_name"]')) === 'Prepped' && (await meta(p, 'meta[property="og:locale"]')) === 'de_AT', 'og:site_name, og:locale');

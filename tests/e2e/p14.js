@@ -27,9 +27,9 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
 
   console.log('2 Demo als Schüler:in');
   await g.goto(B + '/demo');
-  pruef((await text(g)).includes('Probier es aus.') && await g.locator('.dm-rolle').count() === 2, 'Demo-Startseite mit zwei Rollen');
+  pruef((await text(g)).includes('Probier es aus.') && await g.locator('.o-dm-rolle').count() === 2, 'Demo-Startseite mit zwei Rollen');
   pruef((await g.locator('a[href="/demo/rundgang"]').count()) >= 1, 'Link zum Rundgang');
-  await g.getByRole('button', { name: /Als Schüler/ }).click();
+  await g.getByRole('button', { name: /Demo starten als Schüler/ }).click();
   await g.waitForURL(B + '/', { timeout: 20000 });
   const welt = Number(sql("select demo_welt from \"user\" where username like 'demo-%-anna' order by created_at desc limit 1"));
   // zählt nur Welten seit Testbeginn (abgelaufene alte Welten räumt der Demo-Start nebenbei weg)
@@ -122,11 +122,11 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   pruef(sql("select count(*) from wunsch where text='Demo-Wunsch xyz123'") === '0', 'auch der Wunsch ist weg');
   // Ablauf: alte Welt wird beim nächsten Start gelöscht
   const g2 = await neu(b);
-  await g2.goto(B + '/demo'); await g2.getByRole('button', { name: /Als Lehrkraft/ }).click(); await g2.waitForURL(/\/unterricht$/, { timeout: 20000 });
+  await g2.goto(B + '/demo'); await g2.getByText('Als Lehrkraft', { exact: true }).click(); await g2.getByRole('button', { name: /Demo starten als Lehrkraft/ }).click(); await g2.waitForURL(/\/unterricht$/, { timeout: 20000 });
   const w2 = Number(sql("select max(id) from demo_welt"));
   sql(`update demo_welt set bis = now() - interval '1 minute' where id=${w2}`);
   const g3 = await neu(b);
-  await g3.goto(B + '/demo'); await g3.getByRole('button', { name: /Als Schüler/ }).click(); await g3.waitForURL(B + '/', { timeout: 20000 });
+  await g3.goto(B + '/demo'); await g3.getByRole('button', { name: /Demo starten als Schüler/ }).click(); await g3.waitForURL(B + '/', { timeout: 20000 });
   pruef(sql(`select count(*) from "user" where demo_welt=${w2}`) === '0', 'abgelaufene Demo wird automatisch gelöscht');
   await g3.getByRole('button', { name: 'Demo beenden' }).click(); await g3.waitForURL(B + '/');
 
