@@ -20,11 +20,11 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   console.log('1 Startseite');
   const g = await neu(b);
   await g.goto(B + '/');
-  pruef((await g.locator('h1').innerText()).replace(/\s+/g, ' ').includes('Prepped. Be prepared.'), 'Spruch „Prepped. Be prepared.“');
-  pruef((await g.locator('.lp-held').getByRole('link', { name: /Demo ausprobieren/ }).getAttribute('href')) === '/demo', 'Knopf „Demo ausprobieren“ → /demo');
-  pruef((await g.locator('#tutor').getByRole('link', { name: /Demo ausprobieren/ }).getAttribute('href')) === '/demo', 'Abschnitt KI-Tutor: „Demo ausprobieren“ → /demo');
-  pruef((await g.getByRole('link', { name: /Zeig mir, wie es geht/ }).getAttribute('href')) === '/demo/rundgang', 'unten: „Zeig mir, wie es geht“ → Rundgang');
-  pruef(await g.locator('.lp-bento .lp-karte').count() === 6 && await g.locator('.lp-schritte li').count() === 3, 'Funktionen und Schritte für Lehrkräfte');
+  // Etappe 6: neue Startseite (Vorlage ac)
+  pruef((await g.locator('h1').innerText()).replace(/\s+/g, ' ').includes('Schularbeit am Freitag? Passt.'), 'Spruch „Schularbeit am Freitag? Passt.“');
+  pruef((await g.locator('.o-held').getByRole('link', { name: /Kostenlos starten/ }).getAttribute('href')) === '/registrieren', 'Knopf „Kostenlos starten“ → /registrieren');
+  pruef((await g.locator('.o-schulsuche').getAttribute('action')) === '/schulen', 'Schulsuche führt auf /schulen');
+  pruef((await g.locator('.o-fuss a[href="/fuer-schulen"]').count()) >= 1 && (await g.locator('.o-fuss a[href="/impressum"]').count()) === 1 && (await g.locator('.o-fuss a[href="/datenschutz"]').count()) === 1, 'Fußzeile: Für Schulen, Impressum, Datenschutz');
 
   console.log('2 Cookie-Banner');
   pruef(await g.locator('.cookie-banner').isVisible(), 'Banner erscheint beim ersten Besuch');
@@ -39,7 +39,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   pruef(!(await g.context().cookies()).some(c => c.name === 'prepped_besucher'), 'kein Besucher-Cookie');
   pruef(!(await g.locator('.cookie-banner').count()), 'Banner kommt nicht wieder');
   await g.goto(B + '/');
-  await g.locator('.fusszeile').getByRole('button', { name: 'Cookies' }).click();
+  await g.locator('.o-fuss').getByRole('button', { name: 'Cookies' }).click();
   pruef(await g.locator('.cookie-banner input[type=checkbox]').count() === 3, 'Fußzeile „Cookies“ öffnet die Auswahl');
   await g.locator('.cookie-banner label', { hasText: 'Statistik' }).locator('input').check();
   await g.getByRole('button', { name: 'Auswahl speichern' }).click();
@@ -50,13 +50,13 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   pruef((await g.context().cookies()).some(c => c.name === 'prepped_besucher' && c.httpOnly), 'Besucher-Cookie gesetzt (httpOnly)');
   pruef(sql('select count(distinct besucher) from besuch') === '1', 'gleicher Besucher wird wiedererkannt');
   pruef(await g.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length) === 0, 'ohne „Schneller laden“ kein Service Worker');
-  await g.locator('.fusszeile').getByRole('button', { name: 'Cookies' }).click();
+  await g.locator('.o-fuss').getByRole('button', { name: 'Cookies' }).click();
   await g.getByRole('button', { name: 'Alle erlauben' }).click();
   await g.waitForTimeout(2500);
   pruef(await g.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length) === 1, '„Schneller laden“: Service Worker aktiv');
   await g.reload(); await g.waitForTimeout(2000);
   pruef(await g.evaluate(async () => (await caches.keys()).includes('prepped-v3')), 'Dateien werden zwischengespeichert');
-  await g.locator('.fusszeile').getByRole('button', { name: 'Cookies' }).click();
+  await g.locator('.o-fuss').getByRole('button', { name: 'Cookies' }).click();
   await g.locator('.cookie-banner').getByRole('button', { name: 'Nur nötige' }).click();
   await g.waitForTimeout(2000);
   pruef(await g.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length) === 0 && !(await g.evaluate(async () => (await caches.keys()).length)), 'Widerruf: Service Worker und Speicher gelöscht');
@@ -65,7 +65,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   pruef(bot === 204 && sql("select count(*) from besuch where pfad='/x'") === '0', 'Bots werden nicht gezählt');
 
   console.log('3 Anfrage');
-  await g.goto(B + '/#anfrage');
+  await g.goto(B + '/fuer-schulen#anfrage');
   const vorher = mails().length;
   await g.fill('#anfrage-schule', 'BRG Test');
   await g.fill('#anfrage-name', 'Frau Test');

@@ -277,7 +277,7 @@ function aufraeumen() {
     console.log('11 Demo');
     demo = await neu(b);
     await demo.goto(B + '/demo');
-    await demo.getByRole('button', { name: /Als Schüler/ }).click();
+    await demo.getByRole('button', { name: /Demo starten als Schüler/ }).click();
     await demo.waitForURL(B + '/', { timeout: 20000 });
     await demo.goto(B + '/konto');
     const cd = (await checks(demo)).map(([k]) => k);

@@ -21,7 +21,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   console.log('1 Login-Seite neu');
   const g = await neu(b);
   await g.goto(B + '/login');
-  pruef((await text(g, '.auth-marke')).includes('Be prepared.') && (await g.locator('.auth-marke a[href="/demo"]').count()) === 1, 'Login: Marke mit „Be prepared.“ und Demo-Link');
+  pruef((await text(g, '.auth-marke')).includes('Be prepped.') && (await g.locator('.auth-marke a[href="/demo"]').count()) === 1, 'Login: Marke mit „Be prepped.“ und Demo-Link');
   await g.goto(B + '/registrieren');
   pruef(await g.locator('.auth-marke').count() === 1 && (await text(g)).includes('Konto anlegen'), 'Registrieren im gleichen Rahmen');
 

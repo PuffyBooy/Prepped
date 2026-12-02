@@ -127,9 +127,9 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     console.log('5 Datenschutz');
     const d = await neu(b);
     await d.goto(B + '/datenschutz');
-    const ids = await d.locator('nav.inhalt-nav ol a').evaluateAll((as) => as.map((x) => x.getAttribute('href').slice(1)));
+    const ids = await d.locator('nav.o-toc ol li:not(.o-kurz) a').evaluateAll((as) => as.map((x) => x.getAttribute('href').slice(1)));
     pruef(ids.length === 13, `Inhaltsverzeichnis mit ${ids.length} Punkten`);
-    const nummern = await d.locator('main h2').evaluateAll((hs) => hs.map((h) => h.textContent).filter((t) => /^\d+\./.test(t)).map((t) => parseInt(t, 10)));
+    const nummern = await d.locator('main h2 .o-n').evaluateAll((ns) => ns.map((n) => parseInt(n.textContent, 10)));
     pruef(JSON.stringify(nummern) === JSON.stringify([...Array(13)].map((_, i) => i + 1)), 'Überschriften 1–13 passen zum Inhaltsverzeichnis');
     let alle = true;
     for (const id of ids) if (!(await d.locator(`#${id}`).count())) alle = false;

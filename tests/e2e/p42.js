@@ -30,7 +30,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     pruef((await g.locator('.hilfe-karte').count()) === 1 && (await g.locator('.hilfe-karte h3').innerText()) === 'Prüfungen im Handy-Kalender', 'Suche findet „Prüfungen im Handy-Kalender“');
     await g.fill('#hilfe-suche', 'xyzunbekannt');
     pruef((await g.locator('main').innerText()).includes('Dazu gibt es noch keine Anleitung'), 'nichts gefunden: Hinweis auf Tutor');
-    pruef((await g.locator('footer a[href="/hilfe"]').count()) === 1, 'Fußzeile verlinkt die Hilfe');
+    pruef((await g.locator('.o-fuss a[href="/hilfe"]').count()) === 1, 'Fußzeile verlinkt die Hilfe');
     await g.context().close();
 
     const s = await login(b, 'schueler.a', 'schueler.apass1');

@@ -48,7 +48,7 @@ const mails = () => fs.existsSync(__dirname + '/mails.log') ? fs.readFileSync(__
   const a = await (await b.newContext()).newPage();
   const anfragen0 = Number(sql('select count(*) from schul_anfrage'));
   for (let i = 0; i < 4; i++) {
-    await a.goto(B + '/?n=' + i + '#anfrage'); await a.fill('#anfrage-schule', 'P27 Schule ' + i); await a.fill('#anfrage-name', 'Test'); await a.fill('#anfrage-email', 'p27@example.org');
+    await a.goto(B + '/fuer-schulen?n=' + i + '#anfrage'); await a.fill('#anfrage-schule', 'P27 Schule ' + i); await a.fill('#anfrage-name', 'Test'); await a.fill('#anfrage-email', 'p27@example.org');
     await a.locator('input[name=datenschutz]').check(); await a.locator('form').filter({ has: a.locator('#anfrage-schule') }).locator('button[type=submit]').click(); await a.waitForTimeout(1200);
   }
   pruef(Number(sql('select count(*) from schul_anfrage')) - anfragen0 === 3, 'Anfrageformular (Mail an den Admin): höchstens 3 pro Stunde und IP');

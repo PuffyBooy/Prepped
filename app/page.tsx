@@ -14,7 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
   if (await nutzerLesen()) return { title: "Heute" };
   return oeffentlicheSeite({
     titel: "Prepped: Lernen für Schularbeit, Test und Matura",
-    beschreibung: `Foto vom Stoff hochladen, Prepped macht daraus Lernseite, Lernkarten und Übungen. Checkliste, Probetest mit Note, KI-Tutor und Challenges mit Freund:innen.${(await startphaseOeffentlich()) ? " In der Startphase gratis." : ""}`,
+    // Vorlage ohne „Challenges mit Freund:innen“ – Suchmaschinen zeigen höchstens ~160 Zeichen
+    beschreibung: `Foto vom Stoff hochladen, Prepped macht daraus Lernseite, Lernkarten und Übungen. Checkliste, Probetest mit Note und KI-Tutor.${(await startphaseOeffentlich()) ? " In der Startphase gratis." : ""}`,
     pfad: "/",
   });
 }

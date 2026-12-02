@@ -40,7 +40,7 @@ const login = (ctx, h) => ctx.request.post(B + '/api/auth/sign-in/username', { h
   const p = await (await b.newContext()).newPage();
   let anfrage = null;
   p.on('request', (q) => { if (q.method() === 'POST' && q.headers()['next-action'] && !anfrage) anfrage = { headers: q.headers(), body: q.postData() }; });
-  await p.goto(B + '/?p28#anfrage'); await p.fill('#anfrage-schule', 'P28 Schule'); await p.fill('#anfrage-name', 'Test'); await p.fill('#anfrage-email', 'p28@example.org');
+  await p.goto(B + '/fuer-schulen?p28#anfrage'); await p.fill('#anfrage-schule', 'P28 Schule'); await p.fill('#anfrage-name', 'Test'); await p.fill('#anfrage-email', 'p28@example.org');
   await p.locator('input[name=datenschutz]').check(); await p.locator('form').filter({ has: p.locator('#anfrage-schule') }).locator('button[type=submit]').click();
   await p.waitForTimeout(2500);
   pruef(sql(`select count(*) from schul_anfrage where schule='P28 Schule'`) === '1', 'normal über das Formular: Anfrage kommt an');
@@ -49,15 +49,15 @@ const login = (ctx, h) => ctx.request.post(B + '/api/auth/sign-in/username', { h
     // Lösung entfernen und dieselbe Anfrage als Bot erneut schicken
     const ohne = anfrage.body.replace(/------[^\r\n]*\r\nContent-Disposition: form-data; name="\d*_?bot_(aufgabe|loesung)"\r\n\r\n[^\r\n]*\r\n/g, '');
     const h = { ...anfrage.headers }; delete h['content-length']; delete h.cookie;
-    const antwort = await (await b.newContext()).request.post(B + '/?p28#anfrage', { headers: h, data: ohne });
+    const antwort = await (await b.newContext()).request.post(B + '/fuer-schulen?p28#anfrage', { headers: h, data: ohne });
     const text = await antwort.text();
     pruef(text.includes('Sicherheitsprüfung') && sql(`select count(*) from schul_anfrage where schule='P28 Schule'`) === '1', 'ohne Lösung: Server lehnt ab, keine zweite Anfrage gespeichert');
-    const nochmal = await (await b.newContext()).request.post(B + '/?p28#anfrage', { headers: h, data: anfrage.body });
+    const nochmal = await (await b.newContext()).request.post(B + '/fuer-schulen?p28#anfrage', { headers: h, data: anfrage.body });
     pruef((await nochmal.text()).includes('Sicherheitsprüfung'), 'mitgeschnittene Lösung nochmal benutzen: abgelehnt');
   }
   // Honigtopf
   const hp = await (await b.newContext()).newPage();
-  await hp.goto(B + '/?p28b#anfrage'); await hp.fill('#anfrage-schule', 'P28 Honig'); await hp.fill('#anfrage-name', 'Bot'); await hp.fill('#anfrage-email', 'bot@example.org');
+  await hp.goto(B + '/fuer-schulen?p28b#anfrage'); await hp.fill('#anfrage-schule', 'P28 Honig'); await hp.fill('#anfrage-name', 'Bot'); await hp.fill('#anfrage-email', 'bot@example.org');
   await hp.evaluate(() => { document.querySelector('input[name=webseite]').value = 'http://spam.example'; });
   await hp.locator('input[name=datenschutz]').check(); await hp.locator('form').filter({ has: hp.locator('#anfrage-schule') }).locator('button[type=submit]').click(); await hp.waitForTimeout(2500);
   pruef(sql(`select count(*) from schul_anfrage where schule='P28 Honig'`) === '0', 'Honigtopf ausgefüllt: nichts gespeichert');
@@ -82,7 +82,7 @@ const login = (ctx, h) => ctx.request.post(B + '/api/auth/sign-in/username', { h
   const t1 = Date.now(); await m.click('button[type=submit]'); await m.waitForURL(B + '/'); 
   pruef(true, `Login über das Formular klappt (${Date.now() - t1} ms bis zur Startseite)`);
   const d = await (await b.newContext()).newPage();
-  await d.goto(B + '/demo'); await d.getByRole('button', { name: /Als Schüler/ }).click();
+  await d.goto(B + '/demo'); await d.getByRole('button', { name: /Demo starten als Schüler/ }).click();
   await d.waitForURL((u) => !u.pathname.startsWith('/demo'), { timeout: 30000 }).catch(() => {});
   pruef(!d.url().includes('/demo'), 'Demo starten klappt');
 
