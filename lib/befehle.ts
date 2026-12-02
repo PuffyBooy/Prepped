@@ -25,7 +25,7 @@ export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { t
     { titel: "Fragen für den Lehrer", href: "/fragen", symbol: "🧑‍🏫" },
     { titel: "Mitschrift hochladen", href: "/mitschriften", symbol: "📤" },
     { titel: "Mein Konto", unter: "Profil, Schule, Plan, Sicherheit, Erinnerungen, Daten", href: "/konto", symbol: "👤" },
-    { titel: "Plan und Codes", unter: "Mein Konto · Plus, Code einlösen", href: "/konto/plan", symbol: "⭐" },
+    { titel: "Mitgliedschaft", unter: "Mein Konto · Plan, Plus und was drin ist", href: "/konto/plan", symbol: "⭐" },
     { titel: "Anmeldung und Sicherheit", unter: "Mein Konto · E-Mail, Passwort, Passkeys, Zwei-Faktor, Geräte", href: "/konto/sicherheit", symbol: "🔒" },
     { titel: "Benachrichtigungen", unter: "Mein Konto · Erinnerungen per Mail, Kalender-Abo", href: "/konto/benachrichtigungen", symbol: "🔔" },
     { titel: "Meine Daten", unter: "Mein Konto · herunterladen, KI-Zustimmung, Konto löschen", href: "/konto/daten", symbol: "🗂️" },

@@ -356,9 +356,9 @@ async function bauenErlaubt(ich: AktuellerNutzer, schluessel: "uebungsset" | "fe
   return warten ? warteText(warten) : null;
 }
 
-/** Freundliche Rückgabe „ist Plus“: die KI soll es kurz sagen und auf Konto → Plan verweisen, nicht nochmal versuchen */
+/** Freundliche Rückgabe „ist Plus“: die KI soll es kurz sagen und auf Konto → Mitgliedschaft verweisen, nicht nochmal versuchen */
 const istPlus = (funktion: Funktion): WerkzeugErgebnis => ({
-  text: `Das geht nicht: „${FUNKTIONEN[funktion].name}“ ist Plus, und die Person hat Plus gerade nicht. Sag ihr freundlich in ein, zwei Sätzen, dass das zu Plus gehört und dass sie unter Mein Konto → Plan einen Code einlösen kann. Hilf ihr dann ohne das Werkzeug weiter (z. B. stell selbst ein paar Übungsfragen im Chat). Nicht nochmal versuchen.`,
+  text: `Das geht nicht: „${FUNKTIONEN[funktion].name}“ ist Plus, und die Person hat Plus gerade nicht. Sag ihr freundlich in ein, zwei Sätzen, dass das zu Plus gehört und dass sie unter Mein Konto → Mitgliedschaft sieht, was Plus kann (einen Code löst sie unter Mein Konto → Schule & Klassen ein). Hilf ihr dann ohne das Werkzeug weiter (z. B. stell selbst ein paar Übungsfragen im Chat). Nicht nochmal versuchen.`,
   fehler: true,
   karten: [],
   fertig: "Ist eine Plus-Funktion",

@@ -2,9 +2,9 @@
 // components/StartphaseHinweis.tsx):
 // - Startphase aus (und kein Gründer-Vorteil): schueler.a sieht beim Matura-Training die Sperre „Das kann Plus“ mit
 //   „Code einlösen“ (Vorschau inert), Plus-Abzeichen unter „Üben“; der Server lehnt „Mündlich prüfen“ und die
-//   Spracheingabe ab (403, plus: tutor_muendlich); Konto → Plan zeigt Gratis; der Admin darf alles
-// - Einlösecode (per SQL angelegt): falscher Code → Fehlermeldung, richtiger → „Eingelöst“, plan_zuweisung (grund code),
-//   Konto → Plan zeigt Plus und „Einlösecode“, Matura-Training frei, der Server lehnt nicht mehr ab
+//   Spracheingabe ab (403, plus: tutor_muendlich); Konto → Mitgliedschaft (/konto/plan) zeigt Gratis; der Admin darf alles
+// - Einlösecode (per SQL angelegt, eingelöst im Code-Feld unter Konto → Schule & Klassen): falscher Code → Fehlermeldung,
+//   richtiger → „Eingelöst“, plan_zuweisung (grund code), Konto → Mitgliedschaft zeigt Plus und „Einlösecode“, Matura-Training frei, der Server lehnt nicht mehr ab
 // - Startphase an mit Ende in 10 Tagen: schueler.c sieht den Banner „Die Startphase endet am …“ (mit Gründer-Vorteil),
 //   auf der Startseite „Startphase: Plus gratis bis …“, das Abzeichen hat diesen Tooltip, Matura-Training frei,
 //   Gründer-Abzeichen im Konto; schueler.a (Plan per Code über das Ende hinaus) sieht keinen Banner
@@ -58,7 +58,7 @@ function aufraeumen() {
     const sperre = a.locator('[data-plus-sperre="matura"]');
     pruef(await sperre.isVisible(), 'Matura-Training: Sperre sichtbar');
     pruef((await sperre.innerText()).includes('Das kann Plus') && (await sperre.innerText()).includes('Matura-Training'), 'Karte: Name der Funktion und „Das kann Plus“');
-    pruef((await sperre.locator('a', { hasText: 'Code einlösen' }).getAttribute('href')) === '/konto/plan', 'Knopf „Code einlösen“ → /konto/plan');
+    pruef((await sperre.locator('a', { hasText: 'Code einlösen' }).getAttribute('href')) === '/konto/schule#code' && (await sperre.locator('a', { hasText: 'Mehr zu Plus' }).getAttribute('href')) === '/konto/plan', 'Knöpfe „Code einlösen“ → /konto/schule#code, „Mehr zu Plus“ → /konto/plan');
     pruef((await sperre.locator('.plus-sperre-vorschau[inert][aria-hidden="true"]').count()) === 1, 'Vorschau ist inert und aria-hidden');
     await a.goto(B + '/uebungen');
     const abz = a.locator('.uebung-kachel .plus-abzeichen').first();
@@ -72,7 +72,7 @@ function aufraeumen() {
     j = await r.json().catch(() => ({}));
     pruef(r.status() === 403 && j.plus === 'tutor_muendlich', 'Server: Spracheingabe → 403 (Plus)');
 
-    // alter Link aus Mails/Lesezeichen: /konto#plan führt in den Bereich „Plan & Codes“ (app/konto/AnkerWeiche.tsx)
+    // alter Link aus Mails/Lesezeichen: /konto#plan führt in den Bereich „Mitgliedschaft“ (app/konto/AnkerWeiche.tsx)
     await a.goto(B + '/konto#plan');
     pruef(await a.waitForURL(/\/konto\/plan$/, { timeout: 10000 }).then(() => true, () => false), 'alter Link /konto#plan → /konto/plan (' + a.url() + ')');
     const plan = a.locator('#plan');
@@ -83,16 +83,18 @@ function aufraeumen() {
     await admin.goto(B + '/uebungen/matura');
     pruef((await admin.locator('[data-plus-sperre]').count()) === 0, 'Admin: keine Sperre (Admin darf alles)');
 
-    console.log('2 Code einlösen unter Konto → Plan');
+    console.log('2 Code einlösen (Konto → Schule & Klassen, ein Feld für alle Codes)');
     sql(`insert into einloese_code (code, plan_id, laufzeit_tage, max_einloesungen, notiz) values ('${CODE}', (select id from plan where schluessel = 'plus'), 30, 1, 'P82 Test')`);
-    await a.fill('#plan-code', 'P82-FALSCH-00');
-    await plan.locator('button[type=submit]').click();
-    await plan.locator('.meldung.fehler').waitFor({ timeout: 10000 });
-    pruef(/gibt es nicht/.test(await plan.locator('.meldung').innerText()), 'falscher Code: „Diesen Code gibt es nicht“');
-    await a.fill('#plan-code', 'p82p-lus7-kq4');
-    await plan.locator('button[type=submit]').click();
-    await plan.locator('.meldung.ok').waitFor({ timeout: 10000 });
-    pruef(/Eingelöst/.test(await plan.locator('.meldung').innerText()), 'richtiger Code (klein, mit Strichen): „Eingelöst!“');
+    await a.goto(B + '/konto/schule');
+    const feld = a.locator('#code');
+    await feld.locator('input[name=code]').fill('P82-FALSCH-00');
+    await feld.locator('button[type=submit]').click();
+    await feld.locator('.meldung.fehler').waitFor({ timeout: 10000 });
+    pruef(/gibt es nicht/.test(await feld.locator('.meldung').innerText()), 'falscher Code: „Diesen Code gibt es nicht“');
+    await feld.locator('input[name=code]').fill('p82p-lus7-kq4');
+    await feld.locator('button[type=submit]').click();
+    await feld.locator('.meldung.ok').waitFor({ timeout: 10000 });
+    pruef(/Eingelöst/.test(await feld.locator('.meldung').innerText()), 'richtiger Code (klein, mit Strichen): „Eingelöst!“');
     pruef(sql(`select count(*) from plan_zuweisung where ziel_art = 'person' and ziel_id = '${sa}' and grund = 'code'`) === '1', 'plan_zuweisung angelegt (grund code)');
     pruef(sql(`select eingeloest from einloese_code where code = '${CODE}'`) === '1', 'Code als eingelöst gezählt');
     await a.goto(B + '/konto/plan');
@@ -122,7 +124,7 @@ function aufraeumen() {
     await c.goto(B + '/konto');
     pruef((await c.locator('.konto-profilkopf .gruender-abzeichen').count()) === 1, 'Konto: Gründer-Abzeichen');
     await c.goto(B + '/konto/plan');
-    pruef((await c.locator('#plan').innerText()).includes(`Startphase: Plus gratis bis ${deutsch(bis)}`), 'Konto → Plan: Startphase-Hinweis');
+    pruef((await c.locator('#plan').innerText()).includes(`Startphase: Plus ist bis ${deutsch(bis)} für alle offen`), 'Konto → Mitgliedschaft: Startphase-Hinweis');
     await a.goto(B + '/');
     pruef((await a.locator('[data-startphase-banner]').count()) === 0, 'schueler.a (Plan per Code über das Ende hinaus): kein Banner');
     await admin.goto(B + '/');

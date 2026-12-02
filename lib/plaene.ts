@@ -240,7 +240,7 @@ async function istGruender(userId: string, s: StartphaseStand) {
 
 /* ------------------------------ Sperren (Server und Oberfläche) ------------------------------ */
 
-/** null = erlaubt; sonst ein freundlicher Text („… gehört zu Plus. Unter Konto → Plan …“) */
+/** null = erlaubt; sonst ein freundlicher Text („… gehört zu Plus. Mehr dazu unter Konto → Mitgliedschaft.“) */
 export async function plusGrund(ich: Person, funktion: Funktion): Promise<string | null> {
   return (await darf(ich, funktion)).erlaubt ? null : plusText(funktion);
 }

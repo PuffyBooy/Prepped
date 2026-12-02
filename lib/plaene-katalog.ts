@@ -61,7 +61,7 @@ export function datumDeutsch(iso: string) {
 
 /** Tooltip am Plus-Abzeichen: in der Startphase „Startphase: Plus gratis bis …“, sonst ein kurzer Satz */
 export function plusTitel(startphase: { aktiv: boolean; bis: string | null }) {
-  return startphase.aktiv ? startphaseText(startphase.bis) : "Plus-Funktion – unter Konto → Plan mit einem Code freischalten";
+  return startphase.aktiv ? startphaseText(startphase.bis) : "Plus-Funktion – mehr unter Konto → Mitgliedschaft";
 }
 
 /**
@@ -72,5 +72,5 @@ export type PlusAnzeige = { frei: Record<Funktion, boolean>; plus: Record<Funkti
 
 /** Freundlicher Text, wenn eine Plus-Funktion gesperrt ist (Server-Fehler, Tutor-Werkzeuge) */
 export function plusText(f: Funktion) {
-  return `${FUNKTIONEN[f].name} gehört zu Plus. Unter Konto → Plan kannst du einen Code einlösen.`;
+  return `${FUNKTIONEN[f].name} gehört zu Plus. Mehr dazu unter Konto → Mitgliedschaft.`;
 }
