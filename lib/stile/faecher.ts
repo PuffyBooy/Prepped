@@ -2,7 +2,7 @@
  * Fachfarben (Etappe 1b): NUR für den kleinen Punkt vor dem Fachnamen (Variable --fach).
  * Knöpfe, Häkchen und Kästen bleiben in allen Fächern gleich (schwarz, weiß, Limette).
  *
- * Jede Farbe hat ≥ 4,5 : 1 Kontrast zur Karte (hell: #ffffff, dunkel: #1c1c1a) – geprüft in tests/e2e/p73.js.
+ * Jede Farbe hat ≥ 4,5 : 1 Kontrast zur Karte (hell: #ffffff, dunkel: #1a1b17) – geprüft in tests/e2e/p73.js.
  * Werte aus den Entwürfen (etappe-1b-entwuerfe/html/stile.css); Fächer ohne Eintrag bekommen
  * anhand ihres Namens immer dieselbe Farbe aus der Liste.
  */

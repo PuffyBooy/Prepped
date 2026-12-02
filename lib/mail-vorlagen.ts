@@ -26,8 +26,8 @@ const FEST = "Menlo,Consolas,'Courier New',monospace";
 
 /** Dunkelmodus: einmal geschrieben, für prefers-color-scheme und für Outlook ([data-ogsc]) verpackt */
 const DUNKEL = [
-  ".m-grund{background:#121211 !important}",
-  ".m-karte{background:#1c1c1a !important;border-color:#2e2e2a !important}",
+  ".m-grund{background:#0e0f0c !important}",
+  ".m-karte{background:#1a1b17 !important;border-color:#2c2d27 !important}",
   ".m-t{color:#f2f2ec !important}",
   ".m-l{color:#a8a8a0 !important}",
   ".m-ln{border-color:#2e2e2a !important}",
@@ -199,9 +199,11 @@ export function mailBauen(t: MailTeile): MailInhalt {
       : `${t.grund ? `${h(t.grund)} ` : "Automatische Nachricht von Prepped. Du kannst auf diese Mail antworten. "}`) +
     `${fussLink(`${seite}/impressum`, "Impressum")} · ${fussLink(`${seite}/datenschutz`, "Datenschutz")}<br><b>Prepped.</b> Be prepared.`;
 
+  // Logo (Etappe 6, lib/logo.ts) in HTML nachgebaut – SVG und Bilder zeigen viele Mail-Programme nicht oder erst nach Klick:
+  // Limetten-Kästchen mit Haken und hartem Schatten, daneben „prepped“ in Extrabold
   const logo =
-    `<span style="display:inline-block;width:24px;height:24px;line-height:22px;text-align:center;background:${F.limette};border:2px solid #111111;border-radius:7px;font-family:${SCHRIFT};font-size:15px;font-weight:800;color:#111111;vertical-align:middle;">&#10003;</span>` +
-    `<span class="m-t" style="font-family:${SCHRIFT_T};font-size:22px;font-weight:800;letter-spacing:-1px;color:${F.tinte};vertical-align:middle;padding-left:8px;">prepped</span>`;
+    `<span style="display:inline-block;width:24px;height:24px;line-height:22px;text-align:center;background:${F.limette};border:2px solid #111111;border-radius:7px;box-shadow:2px 2px 0 #111111;font-family:${SCHRIFT};font-size:15px;font-weight:900;color:#111111;vertical-align:middle;">&#10003;</span>` +
+    `<span class="m-t" style="font-family:${SCHRIFT_T};font-size:22px;font-weight:800;letter-spacing:-1px;color:${F.tinte};vertical-align:middle;padding-left:10px;">prepped</span>`;
 
   const html =
     `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +

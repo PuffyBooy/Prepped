@@ -54,7 +54,7 @@ const tokensVon = (frame) => frame.evaluate((t) => { const s = getComputedStyle(
   try {
     console.log('1 Fachfarben: ≥ 4,5:1 in Hell und Dunkel');
     const farben = [...fs.readFileSync(__dirname + '/../../lib/stile/faecher.ts', 'utf8').matchAll(/(\w+): \{ hell: "(#[0-9a-f]{6})", dunkel: "(#[0-9a-f]{6})" \}/g)];
-    const schwach = farben.filter((m) => kontrast(m[2], '#ffffff') < 4.5 || kontrast(m[2], '#f2f2ec') < 4.5 || kontrast(m[3], '#1c1c1a') < 4.5 || kontrast(m[3], '#121211') < 4.5).map((m) => m[1]);
+    const schwach = farben.filter((m) => kontrast(m[2], '#ffffff') < 4.5 || kontrast(m[2], '#f2f2ec') < 4.5 || kontrast(m[3], '#1a1b17') < 4.5 || kontrast(m[3], '#0e0f0c') < 4.5).map((m) => m[1]);
     pruef(farben.length >= 7 && schwach.length === 0, `${farben.length} Fachfarben, alle ≥ 4,5:1` + (schwach.length ? ': zu schwach ' + schwach.join(', ') : ''));
     const mathe = farben.find((m) => m[1] === 'mathematik');
 
@@ -162,7 +162,7 @@ const tokensVon = (frame) => frame.evaluate((t) => { const s = getComputedStyle(
     await modus('dark');
     const dunkelApp = await tokensVon(s.mainFrame());
     const dunkelRahmen = await tokensVon(rahmenDoc(s));
-    pruef(dunkelApp[0] === '#121211' && JSON.stringify(dunkelApp) === JSON.stringify(dunkelRahmen), 'dunkel: App = iframe (' + dunkelApp.slice(0, 3).join(' ') + ' …)' + (JSON.stringify(dunkelApp) !== JSON.stringify(dunkelRahmen) ? ' iframe: ' + dunkelRahmen.join(' ') : ''));
+    pruef(dunkelApp[0] === '#0e0f0c' && JSON.stringify(dunkelApp) === JSON.stringify(dunkelRahmen), 'dunkel: App = iframe (' + dunkelApp.slice(0, 3).join(' ') + ' …)' + (JSON.stringify(dunkelApp) !== JSON.stringify(dunkelRahmen) ? ' iframe: ' + dunkelRahmen.join(' ') : ''));
     pruef((await f.locator('header .kicker .p-fachpunkt').evaluate((e) => getComputedStyle(e).backgroundColor)) === rgb(mathe[3]), 'dunkel: Fachpunkt hell genug (' + mathe[3] + ')');
     pruef((await f.locator('h1 .p-mark').evaluate((e) => getComputedStyle(e).color)) === 'rgb(198, 244, 50)', 'dunkel: Titel-Markierung leuchtet limettengrün');
     await modus('auto');

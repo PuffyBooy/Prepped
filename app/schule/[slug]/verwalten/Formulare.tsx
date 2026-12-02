@@ -49,7 +49,7 @@ function useAktion() {
 function Vorschau({ farbe }: { farbe: string }) {
   const modi = [
     { name: "Hell", dunkel: false, flaeche: "#ffffff", schrift: "#111111" },
-    { name: "Dunkel", dunkel: true, flaeche: "#1c1c1a", schrift: "#f2f2ec" },
+    { name: "Dunkel", dunkel: true, flaeche: "#1a1b17", schrift: "#f2f2ec" },
   ];
   return (
     <div className="schul-vorschau" aria-label="Vorschau der Akzentfarbe">

@@ -1,6 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import Ikon from "@/components/Ikon";
 
 const TEXT_MAX = 2000;
 const BILD_MAX_MB = 5;
@@ -94,7 +95,7 @@ export default function FeedbackKnopf() {
         }}
         title="Feedback geben: Was klappt, was nicht?"
       >
-        <span aria-hidden>💬</span> Feedback
+        <Ikon name="tutor" groesse={16} /> Feedback
       </button>
       {offen && (
         <div className="feedback-fenster" role="dialog" aria-labelledby={titelId}>

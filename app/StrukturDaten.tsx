@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { FRAGEN } from "./Landing";
+import { fragenLesen } from "./Landing";
 import { basis } from "@/lib/suchmaschinen";
 
 /**
@@ -10,6 +10,7 @@ export default async function StrukturDaten() {
   // Nonce dieser Anfrage aus der CSP (proxy.ts) – JSON-LD läuft nicht, aber so passt es zur Regel für <script>
   const nonce = (await headers()).get("content-security-policy")?.match(/'nonce-([^']+)'/)?.[1];
   const url = basis();
+  const fragen = await fragenLesen();
   const daten = {
     "@context": "https://schema.org",
     "@graph": [
@@ -31,7 +32,7 @@ export default async function StrukturDaten() {
         "@type": "FAQPage",
         "@id": `${url}/#fragen`,
         inLanguage: "de-AT",
-        mainEntity: FRAGEN.map((q) => ({ "@type": "Question", name: q.f, acceptedAnswer: { "@type": "Answer", text: q.a } })),
+        mainEntity: fragen.map((q) => ({ "@type": "Question", name: q.f, acceptedAnswer: { "@type": "Answer", text: q.a } })),
       },
     ],
   };

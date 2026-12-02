@@ -10,16 +10,19 @@
  *   Personen + „Tester & Schalter“, Postfach + „Feedback“, neuer Bereich „Medien“ (Medienablage + Einstellungen,
  *   ersetzt „System → Material & Videos“), Protokoll filterbar nach Schule/Person.
  * Etappe 4: Postfach + „Meldungen“ (Fehler melden auf Lernseiten, Vorprüfung des Schüler-Uploads).
+ * Etappe 6: jeder Bereich hat ein Strich-Icon (components/Ikon.tsx) – Seitenleiste und Admin-Blatt am Handy.
  */
+import type { IkonName } from "@/components/Ikon";
 
 export type AdminZaehler = "postfach" | "anfragen" | "mitschriften" | "wuensche" | "vorschlaege" | "feedback" | "meldungen";
 export type AdminSeite = { href: string; name: string; zaehler?: AdminZaehler };
-export type AdminBereich = { name: string; href: string; seiten: AdminSeite[]; zaehler?: AdminZaehler; unten?: boolean };
+export type AdminBereich = { name: string; href: string; symbol: IkonName; seiten: AdminSeite[]; zaehler?: AdminZaehler; unten?: boolean };
 
 export const ADMIN_BEREICHE: AdminBereich[] = [
-  { name: "Übersicht", href: "/admin", seiten: [{ href: "/admin", name: "Übersicht" }] },
+  { name: "Übersicht", symbol: "uebersicht", href: "/admin", seiten: [{ href: "/admin", name: "Übersicht" }] },
   {
     name: "Schulen",
+    symbol: "schule",
     href: "/admin/schulen",
     zaehler: "anfragen",
     seiten: [
@@ -32,6 +35,7 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
   },
   {
     name: "Personen",
+    symbol: "personen",
     href: "/admin/nutzer",
     seiten: [
       { href: "/admin/nutzer", name: "Alle Personen" },
@@ -40,9 +44,10 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
       { href: "/admin/tester", name: "Tester & Schalter" },
     ],
   },
-  { name: "Pläne", href: "/admin/plaene", seiten: [{ href: "/admin/plaene", name: "Pläne" }] },
+  { name: "Pläne", symbol: "stern", href: "/admin/plaene", seiten: [{ href: "/admin/plaene", name: "Pläne" }] },
   {
     name: "Postfach",
+    symbol: "postfach",
     href: "/admin/postfach",
     zaehler: "postfach",
     seiten: [
@@ -54,9 +59,10 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
       { href: "/admin/meldungen", name: "Meldungen", zaehler: "meldungen" },
     ],
   },
-  { name: "KI", href: "/admin/ki", seiten: [{ href: "/admin/ki", name: "KI" }] },
+  { name: "KI", symbol: "ki", href: "/admin/ki", seiten: [{ href: "/admin/ki", name: "KI" }] },
   {
     name: "Inhalte",
+    symbol: "faecher",
     href: "/admin/faecher",
     seiten: [
       { href: "/admin/faecher", name: "Alle Fächer" },
@@ -66,6 +72,7 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
   },
   {
     name: "Medien",
+    symbol: "bild",
     href: "/admin/medien",
     seiten: [
       { href: "/admin/medien", name: "Medienablage" },
@@ -74,6 +81,7 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
   },
   {
     name: "Server",
+    symbol: "server",
     href: "/admin/system",
     unten: true,
     seiten: [
@@ -85,6 +93,7 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
   },
   {
     name: "System",
+    symbol: "einstellungen",
     href: "/admin/email",
     unten: true,
     seiten: [

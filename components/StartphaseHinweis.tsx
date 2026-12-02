@@ -19,7 +19,7 @@ export async function StartphaseBanner({ ich }: { ich: Person | null }) {
   const g = stand.gruender ? gruenderBis(sp) : null;
   return (
     <div className="banner-leiste startphase" role="note" data-startphase-banner="">
-      ✨ Die Startphase endet am {datumDeutsch(sp.bis)} – danach brauchst du für Plus-Funktionen einen Code.{" "}
+      Die Startphase endet am {datumDeutsch(sp.bis)} – danach brauchst du für Plus-Funktionen einen Code.{" "}
       {g ? <>Gründer-Vorteil: Weil du von Anfang an dabei bist, hast du Plus noch bis {datumDeutsch(g)}. </> : null}
       <Link href="/konto/plan">Mehr zu deinem Plan</Link>
     </div>
@@ -35,7 +35,8 @@ export async function StartphaseHinweis({ ich }: { ich: Person }) {
   if (stand.quelle !== "startphase") return null;
   return (
     <Link href="/konto/plan" className="startphase-hinweis" data-startphase-hinweis="">
-      ✨ {startphaseText(sp.bis)}
+      <span className="haken-box" aria-hidden />
+      {startphaseText(sp.bis)}
     </Link>
   );
 }

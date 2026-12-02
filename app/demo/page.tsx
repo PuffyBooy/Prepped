@@ -22,7 +22,7 @@ export default async function DemoSeite() {
         <header className="lp-kopf">
           <div className="lp-innen lp-kopf-innen">
             <Link href="/" className="logo" aria-label="Prepped Startseite">
-              <Logo groesse={30} />
+              <Logo hoehe={30} />
             </Link>
             <nav className="lp-nav" aria-label="Demo">
               <span className="leise">Demo</span>

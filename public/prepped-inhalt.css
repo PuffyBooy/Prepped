@@ -36,15 +36,35 @@ html:root {
   --fach: var(--fach-hell, #55554f);
   --schule: var(--lime);
   --schule-text: #111111;
+  /* Etappe 6: Radien und Sticker-Tokens wie lib/stile/checkliste.css */
+  --r-karte: 22px;
+  --r-kasten: 16px;
+  --r-klein: 12px;
+  --r-mini: 10px;
+  --r-gross: 28px;
+  --flaeche: #f2f2ec;
+  --linie2: #d6d6cf;
+  --leise: #8a8a82;
+  --rand: #111111;
+  --schatten: #111111;
+  --knopf-schatten: #111111;
+  --lime-tief: #a9d915;
+  --haken: #111111;
+  --nacht: #0e0f0c;
+  --sky: #cfe6ff;
+  --peach: #ffd9bf;
+  --lila: #e3dcff;
+  --schatten-sticker: 5px 6px 0 var(--schatten);
+  --schatten-knopf: 4px 4px 0 var(--knopf-schatten);
 }
 @media (prefers-color-scheme: dark) {
   html:root:not([data-theme="light"]) {
-    --paper: #121211;
+    --paper: #0e0f0c;
     --grid: transparent;
     --ink: #f2f2ec;
-    --muted: #a8a8a0;
-    --card: #1c1c1a;
-    --line: #2e2e2a;
+    --muted: #a3a398;
+    --card: #1a1b17;
+    --line: #2c2d27;
     --accent: #c6f432;
     --accent-soft: rgba(198, 244, 50, 0.16);
     --pi: #ff8a6b;
@@ -53,20 +73,27 @@ html:root {
     --good-soft: rgba(111, 208, 140, 0.14);
     --warn: #ff7a5c;
     --warn-soft: rgba(255, 122, 92, 0.14);
-    --paper-2: #191917;
+    --paper-2: #22231e;
     --lime: #c6f432;
     --shadow-sanft: 0 14px 34px -12px rgba(0, 0, 0, 0.6);
-    --merke-bg: color-mix(in srgb, #c6f432 12%, #1c1c1a);
+    --merke-bg: color-mix(in srgb, #c6f432 12%, #1a1b17);
     --fach: var(--fach-dunkel, #a8a8a0);
+    --flaeche: #22231e;
+    --linie2: #3a3b34;
+    --leise: #75756c;
+    --rand: #f2f2ec;
+    --schatten: #3e4a14;
+    --knopf-schatten: #5f7a0c;
+    --haken: #c6f432;
   }
 }
 html:root[data-theme="dark"] {
-  --paper: #121211;
+  --paper: #0e0f0c;
   --grid: transparent;
   --ink: #f2f2ec;
-  --muted: #a8a8a0;
-  --card: #1c1c1a;
-  --line: #2e2e2a;
+  --muted: #a3a398;
+  --card: #1a1b17;
+  --line: #2c2d27;
   --accent: #c6f432;
   --accent-soft: rgba(198, 244, 50, 0.16);
   --pi: #ff8a6b;
@@ -75,11 +102,18 @@ html:root[data-theme="dark"] {
   --good-soft: rgba(111, 208, 140, 0.14);
   --warn: #ff7a5c;
   --warn-soft: rgba(255, 122, 92, 0.14);
-  --paper-2: #191917;
+  --paper-2: #22231e;
   --lime: #c6f432;
   --shadow-sanft: 0 14px 34px -12px rgba(0, 0, 0, 0.6);
-  --merke-bg: color-mix(in srgb, #c6f432 12%, #1c1c1a);
+  --merke-bg: color-mix(in srgb, #c6f432 12%, #1a1b17);
   --fach: var(--fach-dunkel, #a8a8a0);
+  --flaeche: #22231e;
+  --linie2: #3a3b34;
+  --leise: #75756c;
+  --rand: #f2f2ec;
+  --schatten: #3e4a14;
+  --knopf-schatten: #5f7a0c;
+  --haken: #c6f432;
 }
 
 /* ================================================================== */

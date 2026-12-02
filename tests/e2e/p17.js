@@ -56,7 +56,7 @@ const warte = async (f, ms = 60000) => { const ende = Date.now() + ms; while (Da
   await sa.goto(B + '/');
   pruef(await sa.locator('.heute').count() === 1 && await sa.locator('#start-frage').count() === 1, 'Start = „Heute“ mit Frage an den Tutor');
   pruef((await text(sa, 'section[aria-label="Als Nächstes"]')).includes('Schularbeit'), '„Als Nächstes“ zeigt die Schularbeit');
-  pruef((await text(sa, '.kopf-nav')).replace(/\d/g, '').replace(/\s+/g, ' ').includes('Heute Lernen + Hochladen Gruppen Tutor'), 'Leiste: ' + (await text(sa, '.kopf-nav')));
+  pruef((await text(sa, '.kopf-nav')).replace(/\d/g, '').replace(/\s+/g, ' ').includes('Heute Lernen Hochladen Gruppen Tutor'), 'Leiste: ' + (await text(sa, '.kopf-nav')));
   await sa.goto(B + '/faecher');
   pruef((await text(sa)).includes('Mathematik') && (await text(sa)).includes('im Unterricht'), 'Fächer-Seite mit „im Unterricht“');
   await sa.goto(B + '/mathematik');

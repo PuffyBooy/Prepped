@@ -26,7 +26,7 @@ export default async function EinladungSeite({ params }: Props) {
       <div className="karte-schmal stapel">
         <div className="reihe" style={{ justifyContent: "space-between" }}>
           <Link href="/" className="logo" aria-label="Prepped Startseite">
-            <Logo groesse={34} />
+            <Logo hoehe={32} />
           </Link>
           <FarbmodusWahl />
         </div>

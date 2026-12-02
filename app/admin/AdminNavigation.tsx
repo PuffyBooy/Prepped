@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Ikon from "@/components/Ikon";
 import { ADMIN_BEREICHE, adminSeiteZu, type AdminZaehler } from "@/lib/admin-menue";
 
 type Zaehler = Partial<Record<AdminZaehler, number>>;
@@ -14,7 +15,10 @@ export function AdminNavigation({ zaehler, anzahl }: { zaehler: Zaehler; anzahl:
     const hier = aktiv?.bereich.name === b.name;
     return (
       <Link key={b.name} href={b.href} className={hier ? "aktiv" : undefined} aria-current={hier ? "page" : undefined}>
-        <span>{b.name}</span>
+        <span className="admin-leiste-name">
+          <Ikon name={b.symbol} groesse={18} />
+          {b.name}
+        </span>
         {n > 0 ? <span className="admin-zahl">{n}</span> : anzahl[b.name] !== undefined ? <span className="admin-anzahl">{anzahl[b.name]}</span> : null}
       </Link>
     );
