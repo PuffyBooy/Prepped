@@ -9,7 +9,11 @@ import { funktionSchalter, schulMitglied, user } from "@/lib/db/schema";
  *   aus    – niemand (auch der Admin nicht, außer zum Ausprobieren über „nur Tester“)
  *   tester – nur die Tester-Gruppe (und der Admin)
  *   schule – eine Schule (ihre Mitglieder), dazu Tester und Admin
- *   alle   – alle
+ *   alle   – alle (Funktion noch mit „Beta“-Abzeichen)
+ *   fertig – dauerhaft für alle: wie „alle“, aber ohne „Beta“-Abzeichen. So stehen auch die alten, längst
+ *            fertigen Funktionen in der Liste (Vorgabe „fertig“), damit man sie im Notfall abschalten kann.
+ *
+ * Nie hinter einen Schalter: Login, Registrieren, Konto, Admin, Passwort, Rechtliches – sonst sperrt man sich aus.
  *
  * Welche Schalter es gibt, steht hier in SCHALTER (Code). Die Stufe steht in der Tabelle funktion_schalter
  * (Admin → Personen → Tester & Schalter). Fehlt eine Zeile, gilt die Vorgabe aus SCHALTER.
@@ -20,7 +24,7 @@ import { funktionSchalter, schulMitglied, user } from "@/lib/db/schema";
  *   3. Funktion mit <BetaAbzeichen /> markieren, solange sie nicht für alle ist
  */
 
-export const STUFEN = ["aus", "tester", "schule", "alle"] as const;
+export const STUFEN = ["aus", "tester", "schule", "alle", "fertig"] as const;
 export type SchalterStufe = (typeof STUFEN)[number];
 
 export const STUFE_TEXT: Record<SchalterStufe, string> = {
@@ -28,9 +32,22 @@ export const STUFE_TEXT: Record<SchalterStufe, string> = {
   tester: "Nur Tester",
   schule: "Eine Schule",
   alle: "Alle",
+  fertig: "Dauerhaft für alle",
 };
 
-export type SchalterInfo = { name: string; beschreibung: string; vorgabe: SchalterStufe };
+/** Bereiche, nach denen die Admin-Seite die Schalter gruppiert */
+export const GRUPPEN = {
+  neu: "Neue Funktionen",
+  lernen: "Lernen",
+  ki: "KI",
+  gruppen: "Gruppen und Teilen",
+  unterricht: "Unterricht (Lehrkräfte)",
+  schule: "Schulen",
+  sonstiges: "Sonstiges",
+} as const;
+export type SchalterGruppe = keyof typeof GRUPPEN;
+
+export type SchalterInfo = { name: string; beschreibung: string; vorgabe: SchalterStufe; gruppe?: SchalterGruppe };
 
 export const SCHALTER = {
   feedback_knopf: {
@@ -151,11 +168,17 @@ const schulenVon = cache(async (userId: string): Promise<Set<number>> => {
 export async function schalterAn(schluessel: SchalterSchluessel, ich: { id: string; rolle: string } | null): Promise<boolean> {
   const w = (await alleZeilen()).get(schluessel);
   const stufe = w?.stufe ?? SCHALTER[schluessel].vorgabe;
-  if (stufe === "alle") return true;
+  if (stufe === "alle" || stufe === "fertig") return true;
   if (stufe === "aus" || !ich) return false;
   if (ich.rolle === "admin" || (await istTester(ich.id))) return true;
   if (stufe === "schule" && w?.schuleId) return (await schulenVon(ich.id)).has(w.schuleId);
   return false;
+}
+
+/** Gehört an diese Funktion noch ein „Beta“-Abzeichen? (alles außer „fertig“) */
+export async function istBeta(schluessel: SchalterSchluessel): Promise<boolean> {
+  const w = (await alleZeilen()).get(schluessel);
+  return (w?.stufe ?? SCHALTER[schluessel].vorgabe) !== "fertig";
 }
 
 /** Tester ein/aus (Admin) */
