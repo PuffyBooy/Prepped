@@ -88,7 +88,7 @@ const aufraeumen = () => sql(`delete from kurs where id in (select kurs_id from 
 
   console.log('5 Postfach und Handy');
   await a.goto(B + '/admin/postfach');
-  pruef((await a.locator('.admin-postfach-karte').count()) === 4, 'Postfach: vier Karten');
+  pruef((await a.locator('.admin-postfach-karte').count()) === 5, 'Postfach: fünf Karten (mit Feedback)');
   const h = await login(b, 'admin', 'testtest1234', { viewport: { width: 390, height: 844 } });
   await h.goto(B + '/admin/kurse?neu=kurs');
   await h.waitForSelector('#neu-kfach');

@@ -158,7 +158,7 @@ export default function AdminSuche() {
                       role="option"
                       aria-selected={nr === auswahl}
                       className={`admin-suche-eintrag${nr === auswahl ? " aktiv" : ""}`}
-                      onMouseEnter={() => setAuswahl(nr)}
+                      onMouseMove={() => nr !== auswahl && setAuswahl(nr)}
                     >
                       <Link href={t.href} className="admin-suche-link" onClick={() => setOffen(false)}>
                         <b>{t.titel}</b>
