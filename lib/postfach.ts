@@ -6,6 +6,7 @@ import { abhakenErlaubt, meineBlaetter } from "@/lib/abgaben";
 import { offeneEinreichungen } from "@/lib/einreichungen";
 import { kurseDerLehrkraft, kurseDesSchuelers } from "@/lib/kurse";
 import { mitteilungenLesen } from "@/lib/mitteilungen";
+import { feedbackAntwortenFuer } from "@/lib/feedback";
 import type { AktuellerNutzer } from "@/lib/session";
 
 /**
@@ -43,7 +44,8 @@ export async function postfachGelesen(userId: string) {
 
 export async function postfachLesen(ich: AktuellerNutzer): Promise<PostfachEintrag[]> {
   const bis = await gelesenBis(ich.id);
-  const liste = ich.rolle === "mitglied" ? await fuerSchueler(ich) : await fuerLehrkraft(ich);
+  const [rolleListe, feedback] = await Promise.all([ich.rolle === "mitglied" ? fuerSchueler(ich) : fuerLehrkraft(ich), feedbackAntworten(ich)]);
+  const liste = [...rolleListe, ...feedback];
   return liste
     .map((e) => ({ ...e, neu: e.art !== "frist" && (!bis || e.zeit > bis) }))
     .sort((a, b) => (a.art === "frist" ? 0 : 1) - (b.art === "frist" ? 0 : 1) || b.zeit.getTime() - a.zeit.getTime());
@@ -53,6 +55,19 @@ export async function postfachLesen(ich: AktuellerNutzer): Promise<PostfachEintr
 export async function postfachNeu(ich: AktuellerNutzer) {
   if (ich.ansichtVon) return 0;
   return (await postfachLesen(ich)).filter((e) => e.neu).length;
+}
+
+/** Etappe 3c: Antworten des Admins auf eigenes Feedback (alle Rollen) */
+async function feedbackAntworten(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag, "neu">[]> {
+  const zeilen = await feedbackAntwortenFuer(ich.id, seit());
+  return zeilen.map((f) => ({
+    id: `fb${f.id}`,
+    art: "antwort" as const,
+    titel: "Antwort auf dein Feedback",
+    text: `„${f.text.length > 140 ? `${f.text.slice(0, 140)} …` : f.text}“ – ${f.antwort}`,
+    href: "/postfach?art=antwort",
+    zeit: f.am ?? new Date(),
+  }));
 }
 
 async function fuerSchueler(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag, "neu">[]> {

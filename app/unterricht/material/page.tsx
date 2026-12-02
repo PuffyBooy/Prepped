@@ -85,7 +85,8 @@ export default async function MediathekSeite() {
           {istAdmin && (
             <>
               {" "}
-              Einstellungen: <Link href="/admin/material#verkleinern">Admin → Material &amp; Videos</Link>.
+              Alle Dateien verwalten: <Link href="/admin/medien">Admin → Medienablage</Link> · Einstellungen:{" "}
+              <Link href="/admin/material#verkleinern">Admin → Medien → Einstellungen</Link>.
             </>
           )}
         </p>

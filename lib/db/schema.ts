@@ -80,6 +80,8 @@ export const user = pgTable("user", {
   twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   /** Schule, zu der die Person hauptsächlich gehört (null = ohne Schule). Neue Gruppen bekommen diese Schule. */
   hauptSchuleId: integer("haupt_schule_id").references((): AnyPgColumn => schule.id, { onDelete: "set null" }),
+  /** Tester-Gruppe (Etappe 3c): sieht Funktionen auf „nur Tester“, ein Beta-Abzeichen und den Feedback-Knopf */
+  tester: boolean("tester").notNull().default(false),
 });
 
 /** Zwei-Faktor-Anmeldung (Better Auth, twoFactor-Plugin): Geheimnis der Authenticator-App (verschlüsselt) und Ersatzcodes */
@@ -730,8 +732,17 @@ export const protokoll = pgTable(
     werId: text("wer_id").references(() => user.id, { onDelete: "set null" }),
     wer: text("wer").notNull().default(""),
     ip: text("ip").notNull().default(""),
+    /** Etappe 3c: betroffene Schule und Person (zum Filtern „alles zu dieser Schule/Person“) */
+    schuleId: integer("schule_id"),
+    zielId: text("ziel_id"),
   },
-  (t) => [index("protokoll_zeit_idx").on(t.zeit), index("protokoll_bereich_idx").on(t.bereich, t.zeit)],
+  (t) => [
+    index("protokoll_zeit_idx").on(t.zeit),
+    index("protokoll_bereich_idx").on(t.bereich, t.zeit),
+    index("protokoll_schule_idx").on(t.schuleId, t.zeit),
+    index("protokoll_ziel_idx").on(t.zielId, t.zeit),
+    index("protokoll_wer_idx").on(t.werId, t.zeit),
+  ],
 );
 
 /**
@@ -1091,6 +1102,9 @@ export const material = pgTable(
   (t) => [
     index("material_besitzer_idx").on(t.besitzerId, t.erstelltAm),
     index("material_thema_idx").on(t.themaId),
+    // Etappe 3c (Medienablage): „neueste zuerst“ und Fach-Ordner (thema_id LIKE 'fach/%')
+    index("material_erstellt_idx").on(t.erstelltAm, t.id), // rückwärts gelesen = neueste zuerst
+    index("material_thema_muster_idx").on(t.themaId.op("text_pattern_ops")),
     index("material_sha256_idx").on(t.sha256),
     index("material_datei_idx").on(t.datei),
   ],
@@ -1521,4 +1535,43 @@ export const kiBudget = pgTable(
     aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.zielArt, t.zielId, t.monat] })],
+);
+
+/**
+ * Feature-Schalter (Etappe 3c, lib/schalter.ts): für jede neue Funktion, wer sie sieht.
+ * stufe: aus | tester | schule (nur schule_id, plus Tester) | alle. Welche Schalter es gibt, steht im Code (SCHALTER).
+ */
+export const funktionSchalter = pgTable("funktion_schalter", {
+  schluessel: text("schluessel").primaryKey(),
+  stufe: text("stufe").notNull().default("aus"),
+  schuleId: integer("schule_id").references(() => schule.id, { onDelete: "set null" }),
+  geaendertAm: zeit("geaendert_am").notNull().defaultNow(),
+  geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
+});
+
+/**
+ * Feedback (Etappe 3c, lib/feedback.ts): Text + automatisch Seite, Gerät/Browser, optional ein Bild.
+ * status: neu | arbeit | erledigt. Die Antwort geht als Mitteilung (und Mail, wenn vorhanden) an die Person.
+ */
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    text: text("text").notNull(),
+    /** Pfad der Seite, auf der der Knopf gedrückt wurde (ohne Abfrage) */
+    seite: text("seite").notNull().default(""),
+    /** Funktion/Bereich, aus dem Pfad abgeleitet (zum Gruppieren) */
+    funktion: text("funktion").notNull().default(""),
+    /** kurz: Gerät · Browser · Bildschirm */
+    geraet: text("geraet").notNull().default(""),
+    /** Bild im Upload-Ordner (feedback/…), leer = keins */
+    bild: text("bild").notNull().default(""),
+    status: text("status").notNull().default("neu"),
+    antwort: text("antwort").notNull().default(""),
+    beantwortetAm: zeit("beantwortet_am"),
+    beantwortetVon: text("beantwortet_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("feedback_status_idx").on(t.status, t.erstelltAm), index("feedback_funktion_idx").on(t.funktion)],
 );

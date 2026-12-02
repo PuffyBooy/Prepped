@@ -55,7 +55,7 @@ export async function aussehenSpeichern(schuleId: number, name: string, farbe: s
   if (farbe && farbe.trim() && !f) return { ok: false, text: "Die Farbe bitte als #rrggbb angeben (z. B. #1d4ed8)." };
   await db.update(schule).set({ name, akzentfarbe: f }).where(eq(schule.id, s.id));
   const teile = [name !== s.name ? `Name „${s.name}“ → „${name}“` : null, f !== s.akzentfarbe ? `Akzentfarbe ${f ?? "zurückgesetzt"}` : null].filter(Boolean);
-  if (teile.length) await protokollieren("info", "einstellungen", `Schule „${s.name}“ (#${s.id}): ${teile.join(", ")}`, wer(ich));
+  if (teile.length) await protokollieren("info", "schulen", `Schule „${s.name}“ (#${s.id}): ${teile.join(", ")}`, wer(ich), { schuleId: s.id });
   fertig(s);
   return { ok: true, text: "Gespeichert." };
 }
@@ -70,7 +70,7 @@ export async function logoHochladen(formular: FormData): Promise<Ergebnis> {
   if (!(datei instanceof File)) return { ok: false, text: "Bitte eine Bilddatei wählen." };
   const r = await logoSpeichern(s.id, datei);
   if (!r.ok) return { ok: false, text: r.fehler };
-  await protokollieren("info", "einstellungen", `Schule „${s.name}“ (#${s.id}): neues Logo (${Math.round(datei.size / 1024)} KB)`, wer(ich));
+  await protokollieren("info", "schulen", `Schule „${s.name}“ (#${s.id}): neues Logo (${Math.round(datei.size / 1024)} KB)`, wer(ich), { schuleId: s.id });
   fertig(s);
   return { ok: true, text: "Logo gespeichert." };
 }
@@ -79,7 +79,7 @@ export async function logoLoeschen(schuleId: number): Promise<Ergebnis> {
   const z = await zugang(schuleId);
   if (!z) return NEIN;
   await logoEntfernen(z.s.id);
-  await protokollieren("info", "einstellungen", `Schule „${z.s.name}“ (#${z.s.id}): Logo entfernt`, wer(z.ich));
+  await protokollieren("info", "schulen", `Schule „${z.s.name}“ (#${z.s.id}): Logo entfernt`, wer(z.ich), { schuleId: z.s.id });
   fertig(z.s);
   return { ok: true, text: "Logo entfernt." };
 }
@@ -111,7 +111,7 @@ export async function rolleAendern(schuleId: number, userId: string, rolle: stri
     if (sperre) return { ok: false, text: sperre };
   }
   await mitgliedSetzen(s.id, userId, { rolle: rolle as SchulRolle });
-  await protokollieren("info", "einstellungen", `Schule „${s.name}“ (#${s.id}): Rolle von ${userId} ${alt} → ${rolle}`, wer(ich));
+  await protokollieren("info", "schulen", `Schule „${s.name}“ (#${s.id}): Rolle von ${userId} ${alt} → ${rolle}`, wer(ich), { schuleId: s.id, zielId: userId });
   fertig(s);
   return { ok: true, text: "Rolle geändert." };
 }
@@ -124,7 +124,7 @@ export async function bestaetigungAendern(schuleId: number, userId: string, an: 
   const { ich, s } = z;
   if (!(await rolleAnSchule(s.id, userId))) return { ok: false, text: "Diese Person ist nicht an der Schule." };
   await mitgliedSetzen(s.id, userId, { bestaetigt: an ? "admin" : null });
-  await protokollieren("info", "einstellungen", `Schule „${s.name}“ (#${s.id}): ${userId} ${an ? "bestätigt" : "Bestätigung entfernt"}`, wer(ich));
+  await protokollieren("info", "schulen", `Schule „${s.name}“ (#${s.id}): ${userId} ${an ? "bestätigt" : "Bestätigung entfernt"}`, wer(ich), { schuleId: s.id, zielId: userId });
   fertig(s);
   return { ok: true, text: an ? "Bestätigt." : "Bestätigung entfernt." };
 }
@@ -138,7 +138,7 @@ export async function mitgliedEntfernen(schuleId: number, userId: string): Promi
   const sperre = await letzterAdminSperre(ich, s.id, userId);
   if (sperre) return { ok: false, text: sperre };
   await schuleVerlassen(userId, s.id);
-  await protokollieren("info", "einstellungen", `Schule „${s.name}“ (#${s.id}): ${userId} aus der Schule entfernt`, wer(ich));
+  await protokollieren("info", "schulen", `Schule „${s.name}“ (#${s.id}): ${userId} aus der Schule entfernt`, wer(ich), { schuleId: s.id, zielId: userId });
   fertig(s);
   return { ok: true, text: "Aus der Schule entfernt." };
 }
@@ -153,7 +153,7 @@ export async function domainsSpeichern(schuleId: number, text: string): Promise<
   const domains = domainsAus(text);
   const verworfen = text.split(/[\s,;]+/).filter(Boolean).length - domains.length;
   await db.update(schule).set({ mailDomains: domains }).where(eq(schule.id, s.id));
-  await protokollieren("info", "einstellungen", `Schule „${s.name}“ (#${s.id}): Mail-Domains ${domains.join(", ") || "(keine)"}`, wer(ich));
+  await protokollieren("info", "schulen", `Schule „${s.name}“ (#${s.id}): Mail-Domains ${domains.join(", ") || "(keine)"}`, wer(ich), { schuleId: s.id });
   fertig(s);
   return { ok: true, text: `Gespeichert: ${domains.join(", ") || "keine Domains"}.` + (verworfen > 0 ? ` ${verworfen} ungültige Angabe(n) weggelassen.` : "") };
 }
@@ -162,7 +162,7 @@ export async function codeErzeugen(schuleId: number): Promise<Ergebnis> {
   const z = await zugang(schuleId);
   if (!z) return NEIN;
   await schulCodeNeu(z.s.id);
-  await protokollieren("info", "einstellungen", `Schule „${z.s.name}“ (#${z.s.id}): neuer Schul-Code`, wer(z.ich));
+  await protokollieren("info", "schulen", `Schule „${z.s.name}“ (#${z.s.id}): neuer Schul-Code`, wer(z.ich), { schuleId: z.s.id });
   fertig(z.s);
   return { ok: true, text: "Neuer Schul-Code erzeugt. Der alte gilt nicht mehr." };
 }
@@ -171,7 +171,7 @@ export async function codeLoeschen(schuleId: number): Promise<Ergebnis> {
   const z = await zugang(schuleId);
   if (!z) return NEIN;
   await db.update(schule).set({ code: null }).where(eq(schule.id, z.s.id));
-  await protokollieren("info", "einstellungen", `Schule „${z.s.name}“ (#${z.s.id}): Schul-Code gelöscht`, wer(z.ich));
+  await protokollieren("info", "schulen", `Schule „${z.s.name}“ (#${z.s.id}): Schul-Code gelöscht`, wer(z.ich), { schuleId: z.s.id });
   fertig(z.s);
   return { ok: true, text: "Schul-Code gelöscht." };
 }
@@ -203,7 +203,7 @@ export async function einstellungenSpeichern(schuleId: number, e: EinstellungenE
   if (!z) return NEIN;
   const { ich, s } = z;
   await db.update(schule).set({ einstellungen: { ...(s.einstellungen ?? {}), ...werte } }).where(eq(schule.id, s.id));
-  await protokollieren("info", "einstellungen", `Schule „${s.name}“ (#${s.id}): Einstellungen ${JSON.stringify(werte)}`, wer(ich));
+  await protokollieren("info", "schulen", `Schule „${s.name}“ (#${s.id}): Einstellungen ${JSON.stringify(werte)}`, wer(ich), { schuleId: s.id });
   fertig(s);
   return { ok: true, text: "Einstellungen gespeichert." };
 }

@@ -8,6 +8,8 @@ import { planDerSchule } from "@/lib/plaene-admin";
 import { einstellungenVon } from "@/lib/schul-verwaltung";
 import { adminPflicht } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
+import { bezugNamen, protokollKurz } from "@/lib/protokoll";
+import ProtokollListe from "../../protokoll/Liste";
 import { KiBudgetFormular, KontaktVorlage, SchulAdminFormular, SchuleFormular } from "../Formulare";
 
 export const metadata = { title: "Schule" };
@@ -19,7 +21,15 @@ export default async function SchuleSeite({ params, searchParams }: { params: Pr
   const s = id ? await schuleZuId(id) : null;
   if (!s) notFound();
   const neu = (await searchParams).neu === "1";
-  const [zahlen, mitglieder, schwelle, adresse, plaene] = await Promise.all([schulZahlen(s.id), mitgliederDerSchule(s.id), schwelleLesen(), seitenUrl(), planDerSchule(s.id)]);
+  const [zahlen, mitglieder, schwelle, adresse, plaene, letzte] = await Promise.all([
+    schulZahlen(s.id),
+    mitgliederDerSchule(s.id),
+    schwelleLesen(),
+    seitenUrl(),
+    planDerSchule(s.id),
+    protokollKurz({ schuleId: s.id }, 5),
+  ]);
+  const letzteNamen = await bezugNamen(letzte);
   const vorlage = kontaktVorlage(s, zahlen, adresse.replace(/^https?:\/\//, ""));
   const name = (m: (typeof mitglieder)[number]) => [m.vorname, m.nachname].filter(Boolean).join(" ") || m.benutzername || `#${m.nummer}`;
 
@@ -124,6 +134,15 @@ export default async function SchuleSeite({ params, searchParams }: { params: Pr
           )}
         </p>
         <KiBudgetFormular id={s.id} wert={einstellungenVon(s).kiBudgetDollar ?? null} />
+      </section>
+
+      <section className="panel stapel" id="protokoll">
+        <h2>Protokoll</h2>
+        <p className="klein">
+          <Link href={`/admin/protokoll?schule=${s.id}`}>Protokoll zu dieser Schule →</Link>
+          <span className="leise"> – wer hat wann was an dieser Schule geändert oder freigegeben.</span>
+        </p>
+        {letzte.length ? <ProtokollListe eintraege={letzte} namen={letzteNamen} kurz /> : <p className="leise klein">Noch keine Einträge zu dieser Schule.</p>}
       </section>
 
       <section className="panel stapel">

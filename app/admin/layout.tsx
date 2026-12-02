@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { AdminKopf, AdminNavigation } from "./AdminNavigation";
 import NeuMenue from "./NeuMenue";
+import AdminSuche from "./AdminSuche";
 import { db } from "@/lib/db";
 import { klasse, mitschrift, schulAnfrage, user, wunsch } from "@/lib/db/schema";
 import { faecherLesen } from "@/lib/inhalte";
@@ -10,6 +11,7 @@ import { lehrkraefteLesen } from "@/lib/kurse";
 import { offeneVorschlaege } from "@/lib/vorschlaege";
 import { adminPflicht } from "@/lib/session";
 import { workerZustand } from "@/lib/job-einstellungen";
+import { feedbackNeuAnzahl } from "@/lib/feedback";
 import Link from "next/link";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -23,6 +25,8 @@ const anzahl = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await adminPflicht();
+  // Etappe 3c: neues Feedback (läuft neben den anderen Abfragen)
+  const feedbackZahl = feedbackNeuAnzahl().catch(() => 0);
   const [anfragen, mitschriften, wuensche, vorschlaege, faecher, klassen, personen, lehrkraefte, worker] = await Promise.all([
     anzahl(db.select({ n }).from(schulAnfrage).where(eq(schulAnfrage.status, "neu"))),
     anzahl(db.select({ n }).from(mitschrift).where(eq(mitschrift.status, "neu"))),
@@ -40,7 +44,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // Seite mit eigenem Worker: meldet er sich nicht, deutlich oben auf jeder Admin-Seite
     workerZustand().catch(() => null),
   ]);
-  const zaehler = { anfragen, mitschriften, wuensche, vorschlaege, postfach: anfragen + mitschriften + wuensche + vorschlaege };
+  const feedback = await feedbackZahl;
+  const zaehler = { anfragen, mitschriften, wuensche, vorschlaege, feedback, postfach: anfragen + mitschriften + wuensche + vorschlaege + feedback };
   const neu = (
     <Suspense>
       <NeuMenue
@@ -56,6 +61,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <main className="seite admin-rahmen">
       <AdminNavigation zaehler={zaehler} anzahl={{ Inhalte: faecher.length, Personen: personen }} />
       <div className="admin-inhalt stapel">
+        <AdminSuche />
         <AdminKopf zaehler={zaehler} neu={neu} />
         {worker?.still && (
           <p className="meldung fehler" role="alert" id="worker-still">

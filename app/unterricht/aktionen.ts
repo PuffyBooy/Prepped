@@ -32,7 +32,7 @@ import { istPlatzhalterEmail } from "@/lib/passwort";
 import { zugangMailSchicken } from "@/lib/konto-mails";
 import { mailBereit, mailEinreihen, seitenUrl } from "@/lib/mail";
 import { mailBauen } from "@/lib/mail-vorlagen";
-import { protokollieren } from "@/lib/protokoll";
+import { klassenBezug, protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht, type AktuellerNutzer } from "@/lib/session";
 import { wienZuDate } from "@/lib/zeit";
 import { bremse, warteText } from "@/lib/versuchsbremse";
@@ -71,6 +71,7 @@ export async function klasseAnlegenAktion(_vorher: Ergebnis | null, formular: Fo
     "klassen",
     k.bestehend ? `${ich.benutzername} ist der bestehenden Klasse ${k.name} beigetreten (wollte ${g.data.name} anlegen)` : `Klasse ${g.data.name} angelegt`,
     { id: ich.id, name: ich.benutzername },
+    await klassenBezug(k.id),
   );
   revalidatePath("/unterricht");
   redirect(k.bestehend ? `/unterricht/${k.id}?schon=1` : `/unterricht/${k.id}`);
@@ -101,9 +102,9 @@ export async function klasseLoeschenAktion(klasseId: number): Promise<Ergebnis> 
   let admin = false;
   try {
     const ich = await klassePruefen(klasseId);
-    const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
+    const [k] = await db.select({ name: klasse.name, schuleId: klasse.schuleId }).from(klasse).where(eq(klasse.id, klasseId));
     await klasseLoeschen(klasseId);
-    await protokollieren("warnung", "klassen", `Klasse ${k?.name ?? klasseId} gelöscht`, { id: ich.id, name: ich.benutzername });
+    await protokollieren("warnung", "klassen", `Klasse ${k?.name ?? klasseId} gelöscht`, { id: ich.id, name: ich.benutzername }, { schuleId: k?.schuleId ?? null });
     admin = ich.rolle === "admin";
   } catch (e) {
     return { ok: false, text: fehlerText(e) };
@@ -118,7 +119,7 @@ export async function codeErneuernAktion(klasseId: number): Promise<Ergebnis> {
   try {
     const ich = await klassePruefen(klasseId);
     await codeErneuern(klasseId);
-    await protokollieren("info", "klassen", `Neuer Klassen-Code für Klasse #${klasseId}`, { id: ich.id, name: ich.benutzername });
+    await protokollieren("info", "klassen", `Neuer Klassen-Code für Klasse #${klasseId}`, { id: ich.id, name: ich.benutzername }, await klassenBezug(klasseId));
     revalidatePath(`/unterricht/${klasseId}`);
     return { ok: true, text: "Neuer Code. Der alte gilt nicht mehr." };
   } catch (e) {
@@ -158,7 +159,7 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
       if (e.bestehend) {
         // schon vorhandener Account: nur aufnehmen und Bescheid geben
         aufgenommen.push(e.benutzername);
-        await protokollieren("info", "konten", `${ich.benutzername} hat ${e.benutzername} in die Klasse ${k?.name ?? klasseId} aufgenommen`, { id: ich.id, name: ich.benutzername });
+        await protokollieren("info", "konten", `${ich.benutzername} hat ${e.benutzername} in die Klasse ${k?.name ?? klasseId} aufgenommen`, { id: ich.id, name: ich.benutzername }, await klassenBezug(klasseId, e.userId));
         if (mailAn && !istPlatzhalterEmail(e.email)) {
           await mailEinreihen(
             e.email,
@@ -178,7 +179,7 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
         }
         continue;
       }
-      await protokollieren("info", "konten", `${ich.benutzername} hat ${e.benutzername} angelegt (Klasse ${k?.name ?? klasseId})`, { id: ich.id, name: ich.benutzername });
+      await protokollieren("info", "konten", `${ich.benutzername} hat ${e.benutzername} angelegt (Klasse ${k?.name ?? klasseId})`, { id: ich.id, name: ich.benutzername }, await klassenBezug(klasseId, e.userId));
       if (mailAn && (await zugangMailSchicken({ id: e.userId, email: e.email, benutzername: e.benutzername }, ich.benutzername, k?.name ?? null))) {
         perMail.push(`${e.benutzername} (${e.email})`);
       } else {
@@ -220,7 +221,7 @@ export async function passwortNeuAktion(klasseId: number, userId: string): Promi
       if (!pruef.ok) return { ok: false, text: pruef.text };
       const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
       await zugangMailSchicken({ id: userId, email: u.email, benutzername: u.name ?? "" }, ich.benutzername, k?.name ?? null);
-      await protokollieren("info", "konten", `${ich.benutzername} hat ${u.name} einen Link zum Passwort-Festlegen geschickt`, { id: ich.id, name: ich.benutzername });
+      await protokollieren("info", "konten", `${ich.benutzername} hat ${u.name} einen Link zum Passwort-Festlegen geschickt`, { id: ich.id, name: ich.benutzername }, await klassenBezug(klasseId, userId));
       return { ok: true, text: `Link zum Passwort-Festlegen an ${u.email} geschickt (das bisherige Passwort gilt nicht mehr).` };
     }
     const e = await schuelerPasswortNeu(klasseId, userId);
@@ -240,7 +241,7 @@ export async function mitgliedEntfernenAktion(klasseId: number, userId: string):
     if (userId === ich.id) return { ok: false, text: "Dich selbst kannst du nicht entfernen." };
     const [u] = await db.select({ name: user.username }).from(user).where(eq(user.id, userId));
     await mitgliedEntfernen(klasseId, userId);
-    await protokollieren("info", "klassen", `${u?.name ?? userId} aus Klasse #${klasseId} entfernt`, { id: ich.id, name: ich.benutzername });
+    await protokollieren("info", "klassen", `${u?.name ?? userId} aus Klasse #${klasseId} entfernt`, { id: ich.id, name: ich.benutzername }, await klassenBezug(klasseId, userId));
     revalidatePath(`/unterricht/${klasseId}`);
     return { ok: true, text: "Aus der Klasse entfernt." };
   } catch (e) {
@@ -257,7 +258,7 @@ export async function lehrkraftHinzufuegenAktion(klasseId: number, benutzername:
   try {
     const ich = await klassePruefen(klasseId);
     const e = await lehrkraftHinzufuegen(klasseId, benutzername);
-    if (e.ok) await protokollieren("info", "klassen", `${benutzername} als Lehrkraft zu Klasse #${klasseId} dazugenommen`, { id: ich.id, name: ich.benutzername });
+    if (e.ok) await protokollieren("info", "klassen", `${benutzername} als Lehrkraft zu Klasse #${klasseId} dazugenommen`, { id: ich.id, name: ich.benutzername }, await klassenBezug(klasseId));
     revalidatePath(`/unterricht/${klasseId}`);
     return e;
   } catch (e) {
@@ -396,7 +397,7 @@ export async function schuljahrWechselnAktion(klasseId: number, name: string, sc
     await protokollieren("info", "klassen", `Schuljahreswechsel: ${alt?.name ?? klasseId} → ${g.data.name} (${g.data.schuljahr || "ohne Schuljahr"})${archivieren ? ", Aufgabenblätter archiviert" : ""}`, {
       id: ich.id,
       name: ich.benutzername,
-    });
+    }, await klassenBezug(klasseId));
     revalidatePath(`/unterricht/${klasseId}`);
     return { ok: true, text: `Erledigt: Die Klasse heißt jetzt ${g.data.name}.` };
   } catch (e) {
@@ -477,7 +478,7 @@ export async function klassenEinladungZurueckziehen(id: number): Promise<Ergebni
   const [e] = await db.select({ klasseId: einladung.klasseId, von: einladung.erstelltVon }).from(einladung).where(eq(einladung.id, id));
   if (!e || (e.von !== ich.id && !(e.klasseId && (await darfKlasseEinladen(ich, e.klasseId))))) return { ok: false, text: "Diesen Link gibt es nicht." };
   await einladungWiderrufen(id);
-  await protokollieren("info", "einladungen", `${ich.benutzername} hat Einladung #${id} zurückgezogen`, { id: ich.id, name: ich.benutzername });
+  await protokollieren("info", "einladungen", `${ich.benutzername} hat Einladung #${id} zurückgezogen`, { id: ich.id, name: ich.benutzername }, await klassenBezug(e.klasseId));
   if (e.klasseId) revalidatePath(`/unterricht/${e.klasseId}`);
   revalidatePath("/unterricht/einladungen");
   return { ok: true, text: "Zurückgezogen – der Link geht nicht mehr." };

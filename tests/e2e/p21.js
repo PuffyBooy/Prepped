@@ -73,7 +73,7 @@ const einzeilig = (p) => p.evaluate(() => [...document.querySelectorAll('.unten-
   const a = await login(b, 'admin', 'testtest1234', 'iPhone SE');
   await a.locator('.unten-leiste [data-menue="admin"]').click();
   const kacheln = (await a.locator('.unten-blatt .blatt-kachel').allTextContents()).map((x) => x.trim());
-  pruef(kacheln.join() === 'Übersicht,Schulen,Inhalte,Personen,Pläne,KI,Postfach,Server,System', 'Blatt „Admin“: ' + kacheln.join(' · '));
+  pruef(kacheln.join() === 'Übersicht,Schulen,Personen,Pläne,Postfach,KI,Inhalte,Medien,Server,System', 'Blatt „Admin“: ' + kacheln.join(' · '));
   await a.locator('.blatt-kachel', { hasText: 'Schulen' }).click(); await a.waitForURL(/\/admin\/schulen$/);
   pruef((await aktiv(a)).join() === 'Admin', 'Admin-Seite → „Admin“ markiert');
   pruef(await a.evaluate(() => document.documentElement.scrollWidth) <= 375, 'nichts ragt seitlich hinaus');

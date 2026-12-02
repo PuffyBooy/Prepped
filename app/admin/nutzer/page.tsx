@@ -3,6 +3,7 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import NutzerAktionen from "./NutzerAktionen";
 import RolleWaehlen from "./RolleWaehlen";
 import TutorFreischalten from "./TutorFreischalten";
+import BetaAbzeichen from "@/components/BetaAbzeichen";
 import { db } from "@/lib/db";
 import { klasse, klassenMitglied, seitenaufruf, tutorFrage, tutorFreischaltung, user } from "@/lib/db/schema";
 import { standardGrenze } from "@/lib/plaene";
@@ -61,6 +62,7 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
       rolle: user.role,
       gesperrt: user.banned,
       zweiFaktor: user.twoFactorEnabled,
+      tester: user.tester,
       registriert: user.createdAt,
       letzterLogin: user.lastLoginAt,
       aufrufe: sql<number>`coalesce(${aufrufe.anzahl}, 0)`,
@@ -131,7 +133,11 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                   <b>{[n.vorname, n.nachname].filter(Boolean).join(" ") || <span className="leise">(kein Name)</span>}</b>{" "}
                   <span className="mono leise klein">#{n.nummer}</span>
                   <div className="mono klein">{n.name || n.username}</div>
+                  <Link href={`/admin/protokoll?person=${encodeURIComponent(n.id)}`} className="klein leise" data-protokoll-person={n.id}>
+                    Protokoll zu dieser Person →
+                  </Link>
                   {n.gesperrt && <span className="abzeichen grau">gesperrt</span>}
+                  {n.tester && <BetaAbzeichen titel="Tester: sieht neue Funktionen zuerst" />}
                 </td>
                 <td className="klein">
                   {istPlatzhalterEmail(n.email) ? (
@@ -169,7 +175,7 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                   />
                 </td>
                 <td>
-                  <NutzerAktionen userId={n.id} name={n.name || n.username || ""} gesperrt={Boolean(n.gesperrt)} istIch={n.id === ich.id} hatEmail={!istPlatzhalterEmail(n.email)} istAdmin={n.rolle === "admin"} bestaetigt={Boolean(n.emailBestaetigt)} zweiFaktor={Boolean(n.zweiFaktor)} />
+                  <NutzerAktionen userId={n.id} name={n.name || n.username || ""} gesperrt={Boolean(n.gesperrt)} istIch={n.id === ich.id} hatEmail={!istPlatzhalterEmail(n.email)} istAdmin={n.rolle === "admin"} bestaetigt={Boolean(n.emailBestaetigt)} zweiFaktor={Boolean(n.zweiFaktor)} tester={n.tester} />
                 </td>
               </tr>
             ))}

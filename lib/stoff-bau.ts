@@ -9,7 +9,7 @@ import { faecherLesen, RESERVIERT } from "@/lib/inhalte";
 import { auftragAnlegen, auftragAusfuehren, kostenMikro, materialTeile, VORLAGEN, type Vorlage } from "@/lib/ki-bau";
 import { kurseDerLehrkraft, themaInfoSetzen, themaZuweisen } from "@/lib/kurse";
 import { dateiLoeschenWennFrei, materialUebernehmen } from "@/lib/material";
-import { protokollieren } from "@/lib/protokoll";
+import { kursBezug, protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
 import { dbThemaAnlegen, dbThemaLesen, dbThemaLoeschen, eigeneThemaIds, fachAnlegen, freierSlug, seiteEinstellungen, seiteLoeschen, slugAus } from "@/lib/stoff";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
@@ -1194,7 +1194,7 @@ export async function stoffBauThemaFreigeben(ich: AktuellerNutzer, bauId: number
   await protokollieren("info", "stoff", `Stoff-Bau #${bauId}: ${t.themaId} freigegeben (${seitenIds.length} Seiten)${admin && b.stufe ? `, Stufe ${b.stufe}` : ""}`, {
     id: ich.id,
     name: ich.benutzername,
-  });
+  }, kursId ? await kursBezug(kursId) : undefined);
   return { ok: true, text: `Freigegeben – ${seitenIds.length} ${seitenIds.length === 1 ? "Seite ist" : "Seiten sind"} jetzt da.` };
 }
 

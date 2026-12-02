@@ -2,7 +2,7 @@ import "server-only";
 import { einladungAnlegen, einladungPfad, zugangscodeAnzeige, zugangscodeWaehlen } from "@/lib/einladungen";
 import { adminBenachrichtigen, mailEinreihen, seitenUrl } from "@/lib/mail";
 import { mailEinladung } from "@/lib/mail-vorlagen";
-import { protokollieren } from "@/lib/protokoll";
+import { klassenBezug, protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 
@@ -34,6 +34,7 @@ export async function einladungMitMail(
     "einladungen",
     `${ich.benutzername} hat eine Einladung als ${rolle} erstellt${d.klasseName ? ` (Klasse ${d.klasseName})` : ""}${d.email ? ` für ${d.email}` : ""}`,
     { id: ich.id, name: ich.benutzername },
+    await klassenBezug(d.klasseId),
   );
   if (d.rolle === "lehrkraft" && ich.rolle !== "admin") {
     await adminBenachrichtigen("einladung", `${ich.benutzername} lädt eine Lehrkraft ein`, `${ich.benutzername} hat eine Einladung als Lehrkraft erstellt${d.email ? ` für ${d.email}` : ""}.`, {
