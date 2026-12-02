@@ -2,40 +2,79 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Ikon from "@/components/Ikon";
-import { ADMIN_BEREICHE, adminSeiteZu, type AdminZaehler } from "@/lib/admin-menue";
+import { ADMIN_BEREICHE, adminSeiteZu, type AdminBereich, type AdminZaehler } from "@/lib/admin-menue";
 
 type Zaehler = Partial<Record<AdminZaehler, number>>;
+type Eintrag = Pick<AdminBereich, "name" | "href" | "symbol" | "zaehler">;
 
-/** Seitenleiste des Admin-Bereichs: Bereiche nach lib/admin-menue.ts, unten Server und System. Am Handy oben als aufklappbares Menü. */
+/** Klassen hat in lib/admin-menue.ts keinen eigenen Bereich (Reiter unter Schulen), steht aber in der Leiste unter „Menschen“ */
+const KLASSEN: Eintrag = { name: "Klassen", href: "/admin/klassen", symbol: "klassen" };
+/** Etappe 6.3: vier Gruppen statt einer langen Liste (Server/System wandern aus dem Abseits in „Technik“) */
+const GRUPPEN: { name: string; eintraege: string[] }[] = [
+  { name: "Betrieb", eintraege: ["Übersicht", "Postfach"] },
+  { name: "Menschen", eintraege: ["Schulen", "Personen", "Klassen"] },
+  { name: "Angebot", eintraege: ["Pläne", "KI", "Inhalte", "Medien"] },
+  { name: "Technik", eintraege: ["Server", "System"] },
+];
+
+function gruppen(): { name: string; eintraege: Eintrag[] }[] {
+  const alle = new Map<string, Eintrag>([...ADMIN_BEREICHE.map((b) => [b.name, b] as const), [KLASSEN.name, KLASSEN]]);
+  const liste = GRUPPEN.map((g) => ({ name: g.name, eintraege: g.eintraege.map((n) => alle.get(n)).filter((e): e is Eintrag => Boolean(e)) }));
+  // ein neuer Bereich ohne Gruppe landet unter „Betrieb“
+  const vergeben = new Set(GRUPPEN.flatMap((g) => g.eintraege));
+  liste[0].eintraege.push(...ADMIN_BEREICHE.filter((b) => !vergeben.has(b.name)));
+  return liste;
+}
+
+/** Seitenleiste des Admin-Bereichs in vier Gruppen (Icons links, Zahl rechts). Am Handy eine waagrecht wischbare Pillen-Reihe. */
 export function AdminNavigation({ zaehler, anzahl }: { zaehler: Zaehler; anzahl: Record<string, number> }) {
   const pfad = usePathname();
   const aktiv = adminSeiteZu(pfad);
-  const eintrag = (b: (typeof ADMIN_BEREICHE)[number]) => {
-    const n = b.zaehler ? (zaehler[b.zaehler] ?? 0) : 0;
-    const hier = aktiv?.bereich.name === b.name;
+  const inKlassen = pfad === KLASSEN.href || pfad.startsWith(KLASSEN.href + "/");
+  const istHier = (e: Eintrag) => (e === KLASSEN ? inKlassen : !inKlassen && aktiv?.bereich.name === e.name);
+  const zahl = (e: Eintrag) => {
+    const n = e.zaehler ? (zaehler[e.zaehler] ?? 0) : 0;
+    return n > 0 ? <span className="admin-zahl">{n}</span> : anzahl[e.name] !== undefined ? <span className="admin-anzahl">{anzahl[e.name]}</span> : null;
+  };
+  const eintrag = (e: Eintrag) => {
+    const hier = istHier(e);
     return (
-      <Link key={b.name} href={b.href} className={hier ? "aktiv" : undefined} aria-current={hier ? "page" : undefined}>
+      <Link key={e.name} href={e.href} className={hier ? "aktiv" : undefined} aria-current={hier ? "page" : undefined}>
         <span className="admin-leiste-name">
-          <Ikon name={b.symbol} groesse={18} />
-          {b.name}
+          <Ikon name={e.symbol} groesse={18} />
+          {e.name}
         </span>
-        {n > 0 ? <span className="admin-zahl">{n}</span> : anzahl[b.name] !== undefined ? <span className="admin-anzahl">{anzahl[b.name]}</span> : null}
+        {zahl(e)}
       </Link>
     );
   };
-  const liste = (
-    <nav className="admin-leiste" aria-label="Admin-Menü">
-      <div className="admin-gruppe">{ADMIN_BEREICHE.filter((b) => !b.unten).map(eintrag)}</div>
-      <div className="admin-gruppe admin-unten">{ADMIN_BEREICHE.filter((b) => b.unten).map(eintrag)}</div>
-    </nav>
-  );
+  const liste = gruppen();
   return (
     <>
-      <div className="admin-leiste-gross">{liste}</div>
-      <details className="admin-leiste-klein">
-        <summary>Admin{aktiv && aktiv.bereich.href !== "/admin" ? ` › ${aktiv.bereich.name}` : ""}</summary>
-        {liste}
-      </details>
+      <div className="admin-leiste-gross">
+        <nav className="admin-leiste" aria-label="Admin-Menü">
+          {liste.map((g) => (
+            <div key={g.name} className="admin-gruppe">
+              <p className="admin-gruppe-name">{g.name}</p>
+              {g.eintraege.map(eintrag)}
+            </div>
+          ))}
+        </nav>
+      </div>
+      <nav className="la-admin-pillen" aria-label="Admin-Menü">
+        {liste
+          .flatMap((g) => g.eintraege)
+          .map((e) => {
+            const hier = istHier(e);
+            return (
+              <Link key={e.name} href={e.href} className={hier ? "aktiv" : undefined} aria-current={hier ? "page" : undefined}>
+                <Ikon name={e.symbol} groesse={16} />
+                {e.name}
+                {e.zaehler && (zaehler[e.zaehler] ?? 0) > 0 && <span className="admin-zahl">{zaehler[e.zaehler]}</span>}
+              </Link>
+            );
+          })}
+      </nav>
     </>
   );
 }
@@ -50,7 +89,7 @@ export function AdminKopf({ zaehler, neu }: { zaehler: Zaehler; neu: React.React
     <header className="admin-kopf">
       <div className="admin-kopf-zeile">
         <div className="stapel" style={{ gap: 2, minWidth: 0 }}>
-          <p className="brotkrumen klein">
+          <p className="la-kicker brotkrumen">
             <Link href="/admin">Admin</Link>
             {bereich && bereich.href !== "/admin" && (
               <>

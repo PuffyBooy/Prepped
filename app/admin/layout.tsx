@@ -41,7 +41,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ),
     offeneVorschlaege(),
     faecherLesen({ auchUnsichtbare: true, auchLeere: true }),
-    db.select({ id: klasse.id, name: klasse.name }).from(klasse).where(isNull(klasse.demoWelt)).orderBy(asc(klasse.name)),
+    db.select({ id: klasse.id, name: klasse.name, art: klasse.art }).from(klasse).where(isNull(klasse.demoWelt)).orderBy(asc(klasse.name)),
     anzahl(db.select({ n }).from(user).where(isNull(user.demoWelt))),
     lehrkraefteLesen(),
     // Seite mit eigenem Worker: meldet er sich nicht, deutlich oben auf jeder Admin-Seite
@@ -54,7 +54,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <NeuMenue
         daten={{
           faecher: faecher.map((f) => ({ slug: f.slug, name: f.name })),
-          klassen: klassen.sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true })),
+          klassen: klassen.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true })),
           lehrkraefte: lehrkraefte.filter((l) => l.rolle === "lehrkraft" || l.rolle === "admin").map((l) => ({ id: l.id, name: l.name })),
         }}
       />
@@ -62,13 +62,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   );
   return (
     <main className="seite admin-rahmen">
-      <AdminNavigation zaehler={zaehler} anzahl={{ Inhalte: faecher.length, Personen: personen }} />
+      <AdminNavigation zaehler={zaehler} anzahl={{ Inhalte: faecher.length, Personen: personen, Klassen: klassen.filter((k) => k.art === "klasse").length }} />
       <div className="admin-inhalt stapel">
         <AdminSuche />
         <AdminKopf zaehler={zaehler} neu={neu} />
         {worker?.still && (
           <p className="meldung fehler" role="alert" id="worker-still">
-            ⚠ Hintergrund-Arbeit steht: {worker.text} Transkripte, PDFs, KI-Seitenbau und der Zeitplan bleiben liegen.{" "}
+            Hintergrund-Arbeit steht: {worker.text} Transkripte, PDFs, KI-Seitenbau und der Zeitplan bleiben liegen.{" "}
             <Link href="/admin/jobs">Zum Hintergrund</Link>
           </p>
         )}

@@ -51,6 +51,7 @@ const C = 'tznc4rBnB2lFDtDJ7BWzrkMVWIeK80oO';
   const zeile = a.locator('tr', { hasText: 'schueler.c' });
   pruef((await zeile.innerText()).includes('unbestätigt'), 'unbestätigte Adresse markiert');
   vorher = mails().length;
+  await zeile.locator('.la-menue > summary').click(); // Aktionen stecken im ⋯-Menü der Zeile
   await zeile.getByRole('button', { name: /Bestätigung schicken/ }).click();
   await a.waitForTimeout(3000);
   pruef(mails().slice(vorher).some(m => m.to.includes('c@x.at') && m.msg.includes('tige deine E-Mail-Adresse')), 'Bestätigungs-Mail verschickt');

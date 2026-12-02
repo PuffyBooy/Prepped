@@ -18,7 +18,7 @@ const aufraeumen = () => sql(`delete from kurs where id in (select kurs_id from 
   console.log('1 Menü');
   await a.goto(B + '/admin');
   const links = await a.locator('.admin-leiste-gross a').evaluateAll(l => l.map(x => [x.getAttribute('href'), x.firstChild.textContent.trim()]));
-  pruef(links.map(l => l[1]).join(',') === 'Übersicht,Schulen,Personen,Pläne,Postfach,KI,Inhalte,Medien,Server,System', 'Menü: ' + links.map(l => l[1]).join(' · '));
+  pruef(links.map(l => l[1]).join(',') === 'Übersicht,Postfach,Schulen,Personen,Klassen,Pläne,KI,Inhalte,Medien,Server,System', 'Menü: ' + links.map(l => l[1]).join(' · '));
   let alleGut = true;
   for (const [href, name] of links) {
     const r = await a.goto(B + href);
@@ -36,7 +36,7 @@ const aufraeumen = () => sql(`delete from kurs where id in (select kurs_id from 
   await a.goto(B + '/admin/themen');
   pruef(a.url().endsWith('/admin/faecher'), 'alte Themen-Adresse → Fächer');
   await a.goto(B + '/admin');
-  pruef((await text(a, '#uebersicht-bestand')).includes('Fächer') && (await a.locator('#uebersicht-bestand .admin-kachel').count()) === 4, 'Übersicht: Kacheln Fächer, Klassen, Kurse, Personen');
+  pruef((await text(a, '#uebersicht-bestand')).includes('Fächer') && (await a.locator('#uebersicht-bestand .la-bestand-kachel').count()) === 4, 'Übersicht: Kacheln Fächer, Klassen, Kurse, Personen');
 
   console.log('2 Klasse über „+ Neu“');
   await a.getByRole('button', { name: '+ Neu' }).click();
