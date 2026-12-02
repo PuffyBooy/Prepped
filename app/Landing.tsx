@@ -4,6 +4,7 @@ import AnfrageFormular from "./AnfrageFormular";
 import TutorVorfuehrung from "./TutorVorfuehrung";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
 import Logo from "@/components/Logo";
+import { kiAnbieterLesen } from "@/lib/rechtliches";
 
 /**
  * Öffentliche Startseite (ohne Login). Eingeloggte sehen stattdessen den großen Tutor (app/page.tsx).
@@ -36,13 +37,26 @@ const TUTOR_AUCH = [
   { titel: "Hilft auch bei Prepped selbst", text: "„Wo finde ich …?“ mit Link zur Seite." },
 ];
 
-/** auch für die Suchmaschinen (FAQPage in app/StrukturDaten.tsx) */
-export const FRAGEN = [
-  { f: "Was kostet Prepped?", a: "Hängt davon ab, wie viele Klassen mitmachen und wie viel der KI-Tutor genutzt wird. Schreibt uns, dann machen wir ein Angebot." },
-  { f: "Braucht man eine App?", a: "Nein. Prepped läuft im Browser – am Handy, Tablet und Laptop. Wer will, legt es als App auf den Startbildschirm." },
-  { f: "Was passiert mit den Daten?", a: "Server in der EU, keine Werbung, keine fremden Tracker. Lernfortschritt bleibt am Gerät. Alle können ihre Daten herunterladen und das Konto löschen." },
-  { f: "Ersetzt Prepped den Unterricht?", a: "Nein. Prepped ist zum Üben und Wiederholen. Noten gibt weiterhin die Lehrkraft." },
-];
+/**
+ * Antwort „Was passiert mit den Daten?“ – hängt davon ab, wo der KI-Tutor läuft (Admin → Rechtliches → KI-Region,
+ * lib/rechtliches.ts kiAnbieterLesen). Ohne EU-Anbieter verarbeitet Anthropic die Tutor-Fragen auch außerhalb der EU.
+ */
+function datenAntwort(kiInEu: boolean) {
+  return kiInEu
+    ? "Keine Werbung, keine fremden Tracker. Die App läuft auf Servern in der EU, auch die Fragen an den KI-Tutor werden in der EU verarbeitet – Details in der Datenschutzerklärung. Alle können ihre Daten herunterladen und das Konto löschen."
+    : "Keine Werbung, keine fremden Tracker. Die App läuft auf Servern in der EU. Fragen an den KI-Tutor werden von Anthropic verarbeitet, auch außerhalb der EU – Details in der Datenschutzerklärung. Alle können ihre Daten herunterladen und das Konto löschen.";
+}
+
+/** Die Fragen unten auf der Startseite – auch für die Suchmaschinen (FAQPage in app/StrukturDaten.tsx) */
+export async function fragenLesen() {
+  const ki = await kiAnbieterLesen();
+  return [
+    { f: "Was kostet Prepped?", a: "Hängt davon ab, wie viele Klassen mitmachen und wie viel der KI-Tutor genutzt wird. Schreibt uns, dann machen wir ein Angebot." },
+    { f: "Braucht man eine App?", a: "Nein. Prepped läuft im Browser – am Handy, Tablet und Laptop. Wer will, legt es als App auf den Startbildschirm." },
+    { f: "Was passiert mit den Daten?", a: datenAntwort(!ki.usa) },
+    { f: "Ersetzt Prepped den Unterricht?", a: "Nein. Prepped ist zum Üben und Wiederholen. Noten gibt weiterhin die Lehrkraft." },
+  ];
+}
 
 function Mini({ art }: { art: (typeof SCHUELER)[number]["bild"] }) {
   switch (art) {
@@ -103,7 +117,8 @@ function Mini({ art }: { art: (typeof SCHUELER)[number]["bild"] }) {
   }
 }
 
-export default function Landing() {
+export default async function Landing() {
+  const fragen = await fragenLesen();
   return (
     <div className="lp">
       <header className="lp-kopf">
@@ -148,7 +163,6 @@ export default function Landing() {
               </a>
             </div>
             <ul className="lp-fakten lp-auf lp-v5">
-              <li>Server in der EU</li>
               <li>Ohne App</li>
               <li>Ohne Werbung</li>
             </ul>
@@ -291,7 +305,6 @@ export default function Landing() {
               </p>
             </div>
             <ul className="lp-haken lp-zeigen">
-              <li>Server in der EU</li>
               <li>Keine Werbung, keine fremden Tracker</li>
               <li>Lernfortschritt bleibt am Gerät</li>
               <li>KI-Tutor nur mit Einwilligung</li>
@@ -306,7 +319,7 @@ export default function Landing() {
             <h2>Kurz beantwortet.</h2>
           </div>
           <div className="lp-fragen lp-zeigen">
-            {FRAGEN.map((q) => (
+            {fragen.map((q) => (
               <details key={q.f}>
                 <summary>{q.f}</summary>
                 <p>{q.a}</p>
