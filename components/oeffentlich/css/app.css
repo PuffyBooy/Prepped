@@ -73,3 +73,19 @@
 .oe-schule-finden .o-tipps a:hover { border-color: var(--tinte); }
 /* f3 kennt keinen absolut gesetzten Sticker (Basis der Startseite schon) */
 .oe-schule-finden .o-seite-r .o-sticker { position: relative; }
+
+/* Impressum/Datenschutz: bestehender Inhalt (App-Klassen) im neuen Rahmen */
+.oe-rechtliches .o-text section { scroll-margin-top: 96px; }
+.oe-rechtliches .o-text > section.stapel { display: block; }
+.oe-rechtliches .o-text .stapel > * + * { margin-top: 0; }
+.oe-rechtliches .o-text ul, .oe-rechtliches .o-text ol { padding-left: 1.2em; margin: 0 0 14px; }
+.oe-rechtliches .o-text li + li { margin-top: 6px; }
+.oe-rechtliches .o-kurz-box ul { list-style: disc; padding-left: 1.2em; display: block; }
+.oe-rechtliches .o-kurz-box li { display: list-item; }
+.oe-rechtliches .o-text .rechts-liste { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 8px 20px; margin: 0 0 16px; }
+.oe-rechtliches .o-text .rechts-liste dt { font: 600 12px/1.9 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.oe-rechtliches .o-text .rechts-liste dd { margin: 0; }
+.oe-rechtliches .o-text .leise { color: var(--muted); }
+.oe-rechtliches .o-text .klein { font-size: 14.5px; }
+.oe-rechtliches .o-text a { color: var(--tinte); text-decoration-color: var(--lime-tief); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+@media (max-width: 560px) { .oe-rechtliches .o-text .rechts-liste { grid-template-columns: 1fr; gap: 2px; } .oe-rechtliches .o-text .rechts-liste dd { margin-bottom: 10px; } }
