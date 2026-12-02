@@ -147,9 +147,6 @@ export default async function FachSeite({ params }: Props) {
             </details>
           )}
 
-          <Link href={`/wuensche?fuer=${fach.slug}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
-            💡 Fehlt ein Thema? Wünsch es dir
-          </Link>
         </div>
 
         <aside className="stapel" style={{ gap: 14, alignContent: "start" }}>

@@ -56,7 +56,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   pruef(await h.locator('.unten-blatt').count() === 0, 'Blatt schließt beim Seitenwechsel');
   pruef(await h.locator('.unten-leiste [data-menue="lernen"].hier').count() === 1, 'unten: „Lernen“ markiert');
   await h.locator('.unten-leiste [data-menue="gruppen"]').click();
-  pruef((await text(h, '.unten-blatt')).includes('Stoff wünschen'), '„Gruppen“: Stoff wünschen');
+  pruef((await text(h, '.unten-blatt')).includes('Meine Kurse') && !(await text(h, '.unten-blatt')).includes('Stoff wünschen'), '„Gruppen“: Meine Kurse, kein „Stoff wünschen“ mehr');
   await h.locator('.unten-blatt button[aria-label="Schließen"]').click();
   await h.locator('.unten-leiste a', { hasText: 'Tutor' }).click(); await h.waitForURL(/\/tutor/);
   pruef(await h.locator('.unten-leiste a[aria-current="page"]', { hasText: 'Tutor' }).count() === 1, 'unten: aktive Seite markiert');

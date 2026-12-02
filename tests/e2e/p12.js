@@ -114,7 +114,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   pruef(mehr.includes('Alle Fächer') && mehr.includes('Merkzettel') && !mehr.includes('Unterricht'), 'Schüler-„Lernen“: Fächer, Merkzettel …');
   await sa.locator('.kopf-nav [data-menue="gruppen"] > button').click();
   mehr = await text(sa, '.kopf-nav [data-menue="gruppen"] .menue-liste');
-  pruef(mehr.includes('Stoff wünschen') && mehr.includes('Code einlösen'), 'Schüler-„Gruppen“: Code einlösen, Stoff wünschen …');
+  pruef(mehr.includes('Meine Kurse') && !mehr.includes('Stoff wünschen') && !mehr.includes('Code einlösen'), 'Schüler-„Gruppen“: Meine Kurse, ohne „Stoff wünschen“ und „Code einlösen“ …');
   const l = await login(b, 'lehrerin', 'lehrerin1234');
   nav = await text(l, '.kopf-nav');
   pruef(/^Unterricht Stoff( \d+)? Abgaben Postfach( \d+)? Tutor$/.test(nav), 'Lehrkraft: ' + nav);

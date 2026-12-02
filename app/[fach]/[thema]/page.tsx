@@ -6,7 +6,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import MerkStern from "@/components/MerkStern";
-import WunschFormular from "@/components/WunschFormular";
 import ErklaerKnopf from "@/components/ErklaerKnopf";
 import PodcastPlayer from "@/components/PodcastPlayer";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
@@ -137,15 +136,6 @@ export default async function ThemaSeite({ params }: Props) {
         ))
       )}
 
-      {an.has("wuensche_fragen") && (
-        <details className="panel wunsch-box">
-          <summary>💡 Fehlt dir hier was? Stoff wünschen</summary>
-          <WunschFormular fest={{ wert: `${fach.slug}/${thema.slug}`, name: thema.titel }} kompakt />
-          <Link href="/wuensche" className="klein" style={{ justifySelf: "start" }}>
-            Alle Wünsche ansehen →
-          </Link>
-        </details>
-      )}
       {nutzer.rolle === "mitglied" && (await hinweisOffen(nutzer, "thema")) && <SeitenTour id="thema" />}
     </main>
   );

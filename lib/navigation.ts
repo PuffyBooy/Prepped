@@ -72,7 +72,7 @@ function lernen(z: NavZahlen, fachPfade: string[]): NavPunkt {
   };
 }
 
-function gruppen(meine: NavGruppe[]): NavPunkt {
+function gruppen(meine: NavGruppe[], mitLehrkraft: boolean): NavPunkt {
   return {
     art: "menue",
     id: "gruppen",
@@ -84,15 +84,9 @@ function gruppen(meine: NavGruppe[]): NavPunkt {
         eintraege: [
           { href: GRUPPEN.liste, text: "Alle meine Gruppen", kurz: "Alle Gruppen", symbol: "klassen" },
           { href: GRUPPEN.neu, text: "Neue Gruppe", symbol: "einladungen" },
-          { href: GRUPPEN.beitreten, text: "Code einlösen", symbol: "einladungen" },
+          // „Code einlösen“ steht jetzt auf „Meine Kurse“ (/kurse); „Stoff wünschen“ gibt es in der Oberfläche nicht mehr
           { href: "/kurse", text: "Meine Kurse", symbol: "kurse" },
-        ],
-      },
-      {
-        titel: "Wünsche & Fragen",
-        eintraege: [
-          { href: "/wuensche", text: "Stoff wünschen", symbol: "wuensche" },
-          { href: "/fragen", text: "Frage an die Lehrkraft", kurz: "Frage stellen", symbol: "frage" },
+          ...(mitLehrkraft ? [{ href: "/fragen", text: "Frage an die Lehrkraft", kurz: "Frage stellen", symbol: "frage" as const }] : []),
         ],
       },
     ],
@@ -189,6 +183,8 @@ type Daten = {
   adminBereiche: { name: string; href: string; symbol: SymbolName }[];
   /** eingeschaltete Feature-Schalter (lib/schalter.ts aktiveFunktionen); Links zu abgeschalteten Funktionen fallen weg */
   funktionen?: string[];
+  /** Schüler:in hat eine Lehrkraft (lib/kurse.ts hatLehrkraft) – sonst kein „Frage an die Lehrkraft“ */
+  mitLehrkraft?: boolean;
 };
 
 /** Links zu abgeschalteten Funktionen entfernen (lib/funktion-pfade.ts); leere Abschnitte und Menüs fallen mit weg */
@@ -207,13 +203,13 @@ export function navigation(rolle: Rolle | string, daten: Daten): Navigation {
   return { oben: nurAktive(nav.oben, f), unten: nurAktive(nav.unten, f), konto: nav.konto.filter((e) => pfadAn(e.href, f)) };
 }
 
-function navigationRoh(rolle: Rolle | string, { zahlen: z, gruppen: meineGruppen, fachPfade, adminBereiche }: Daten): Navigation {
+function navigationRoh(rolle: Rolle | string, { zahlen: z, gruppen: meineGruppen, fachPfade, adminBereiche, mitLehrkraft = true }: Daten): Navigation {
   const tutor: NavPunkt = { art: "link", id: "tutor", href: "/tutor", text: "Tutor", symbol: "tutor" };
   if (rolle === "mitglied") {
     const heute: NavPunkt = { art: "link", id: "heute", href: "/", text: "Heute", symbol: "start" };
     const hoch: NavPunkt = { art: "hochladen", id: "hochladen", href: "/mitschriften", text: "Hochladen", symbol: "hochladen" };
     const l = lernen(z, fachPfade);
-    const g = gruppen(meineGruppen);
+    const g = gruppen(meineGruppen, mitLehrkraft);
     return { oben: [heute, l, hoch, g, tutor], unten: [heute, l, hoch, g, tutor], konto: konto("mitglied") };
   }
   const st = stoff(z);

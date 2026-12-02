@@ -30,6 +30,7 @@ import "@/lib/stile/schule.css";
 import "./globals.css";
 import "./app-schueler.css";
 import { inhaltOptionen } from "@/lib/zugang";
+import { hatLehrkraft } from "@/lib/kurse";
 import { STANDARD_STIL } from "@/lib/stile";
 import { schulMarke } from "@/lib/schulen";
 import { akzentVariablen } from "@/lib/schul-verwaltung";
@@ -88,10 +89,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const demoInfo = nutzer?.demo && demoBis ? { lehrkraft: nutzer.rolle !== "mitglied", minuten: restMinuten(demoBis) } : null;
   // Feature-Schalter (lib/schalter.ts): Links zu abgeschalteten Funktionen fehlen in Menüs und Schnellsuche
   const funktionen = nutzer ? await aktiveFunktionen(nutzer) : null;
+  // „Frage an die Lehrkraft“ nur für Schüler:innen, die wirklich eine Lehrkraft haben
+  const mitLehrkraft = nutzer?.rolle === "mitglied" ? await hatLehrkraft(nutzer.id) : true;
   const [offeneAbgaben, befehle, postfachZahl, zurFreigabe, gruppen] = nutzer && funktionen
     ? await Promise.all([
         nutzer.rolle === "mitglied" && funktionen.has("abgaben") ? offeneBlaetterAnzahl(nutzer.id) : Promise.resolve(0),
-        befehleLesen(nutzer, faecher, alleKommend.slice(0, 20), new Map(faecher.map((f) => [f.slug, f.name]))),
+        befehleLesen(nutzer, faecher, alleKommend.slice(0, 20), new Map(faecher.map((f) => [f.slug, f.name])), mitLehrkraft),
         funktionen.has("postfach") ? postfachNeu(nutzer) : Promise.resolve(0),
         // Lehrkräfte: Einreichungen von Schülern, die noch auf Freigabe warten (Zahl bei „Stoff“)
         nutzer.rolle === "mitglied" || !funktionen.has("stoff") ? Promise.resolve(0) : offeneEinreichungen(nutzer),
@@ -143,6 +146,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             schule={marke ? { name: marke.name, slug: marke.slug, logo: marke.logo } : null}
             tester={tester}
             funktionen={funktionen ? [...funktionen] : undefined}
+            mitLehrkraft={mitLehrkraft}
           />
         )}
         {nutzer && !nutzer.email ? (

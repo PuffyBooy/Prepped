@@ -91,6 +91,25 @@ export async function kursIdsDesSchuelers(userId: string): Promise<number[]> {
   return z.map((x) => x.id);
 }
 
+/**
+ * Hat die Schüler:in eine Lehrkraft? (ein Kurs ihrer Klassen mit Lehrkraft, oder eine Lehrkraft als Mitglied in einer
+ * ihrer Klassen). Nur dann zeigt die Oberfläche „Frage an die Lehrkraft“.
+ */
+export async function hatLehrkraft(userId: string): Promise<boolean> {
+  const kurse = await kursIdsDesSchuelers(userId);
+  if (kurse.length) {
+    const [k] = await db.select({ id: kursLehrkraft.kursId }).from(kursLehrkraft).where(inArray(kursLehrkraft.kursId, kurse)).limit(1);
+    if (k) return true;
+  }
+  const meine = db.select({ id: klassenMitglied.klasseId }).from(klassenMitglied).where(eq(klassenMitglied.userId, userId));
+  const [l] = await db
+    .select({ id: klassenMitglied.klasseId })
+    .from(klassenMitglied)
+    .where(and(inArray(klassenMitglied.klasseId, meine), eq(klassenMitglied.rolle, "lehrkraft")))
+    .limit(1);
+  return Boolean(l);
+}
+
 export async function kurseDesSchuelers(userId: string, fachNamen?: Map<string, string>) {
   return details(await kursIdsDesSchuelers(userId), fachNamen);
 }

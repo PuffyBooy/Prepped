@@ -87,7 +87,8 @@ async function keineTotenLinks(p, links, wer) {
     const meine = sql(`select k.id || ':' || k.name from klassen_mitglied m join klasse k on k.id = m.klasse_id join "user" u on u.id = m.user_id where u.username = 'schueler.a' order by k.name`).split('\n').filter(Boolean);
     const gLinks = await s.locator('.kopf-nav [data-menue="gruppen"] a').evaluateAll((as) => as.map((a) => a.getAttribute('href') + ':' + a.textContent.trim()));
     pruef(meine.length > 0 && meine.every((m) => { const [id, name] = m.split(':'); return gLinks.includes(`/gruppen/${id}:${name}`); }), 'meine Klassen aus klassen_mitglied → /gruppen/<id>: ' + meine.join(', '));
-    pruef(['/gruppen', '/gruppen/neu', '/gruppen/beitreten', '/wuensche', '/fragen'].every((h) => gLinks.some((x) => x.startsWith(h + ':'))), 'Gruppen ▾: Liste, Neue Gruppe, Code einlösen, Wünsche & Fragen');
+    // Etappe 6.3: „Stoff wünschen“ ist aus der Oberfläche raus, „Code einlösen“ steht auf „Meine Kurse“; die Frage an die Lehrkraft nur mit Lehrkraft (schueler.a hat eine)
+    pruef(['/gruppen', '/gruppen/neu', '/kurse', '/fragen'].every((h) => gLinks.some((x) => x.startsWith(h + ':'))) && !gLinks.some((x) => x.startsWith('/wuensche') || x.startsWith('/gruppen/beitreten')), 'Gruppen ▾: Liste, Neue Gruppe, Meine Kurse, Frage an die Lehrkraft');
     const konto = s.locator('.kopf [data-menue="konto"] > button');
     await konto.click();
     const k = await text(s, '.kopf [data-menue="konto"] .menue-liste');

@@ -41,6 +41,8 @@ type Props = {
   tester?: boolean;
   /** eingeschaltete Feature-Schalter (lib/schalter.ts aktiveFunktionen): Links zu abgeschalteten Funktionen fehlen */
   funktionen?: string[];
+  /** Schüler:in hat eine Lehrkraft (sonst fehlt „Frage an die Lehrkraft“ im Menü „Gruppen“) */
+  mitLehrkraft?: boolean;
 };
 
 /** Admin-Bereiche fürs Blatt „Admin“ am Handy (gleiche Reihenfolge wie die Seitenleiste) */
@@ -158,13 +160,14 @@ function PersonSymbol({ nutzer }: { nutzer: AktuellerNutzer }) {
  * Breit: Logo · Hauptpunkte (Menüs klappen auf) · Suche · Glocke · Hell/Dunkel · Konto ▾.
  * Handy: oben Logo · Suche · Glocke · Konto ▾, unten die Leiste; Menüpunkte öffnen dort ein Blatt von unten.
  */
-export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null, tester = false, funktionen }: Props) {
+export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null, tester = false, funktionen, mitLehrkraft = true }: Props) {
   const nav = navigation(nutzer.rolle, {
     zahlen: { offeneAbgaben, postfachNeu, zurFreigabe },
     gruppen,
     fachPfade: faecher.map((f) => `/${f}`),
     adminBereiche: nutzer.rolle === "admin" ? adminLinks() : [],
     funktionen,
+    mitLehrkraft,
   });
   const an = (k: string) => !funktionen || funktionen.includes(k);
   const rolle = ROLLE_TEXT[nutzer.rolle];
