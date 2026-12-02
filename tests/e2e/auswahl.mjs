@@ -105,7 +105,8 @@ const OHNE_TESTS = [
  * z. B. weil eine neue Datei noch nicht in git ist, oder weil eine geteilte Datei sonst „alle“ auslöst).
  */
 const FESTE_TESTS = [
-  [/^(lib\/stoff-bau\.ts|app\/admin\/hochladen\/|app\/unterricht\/stoff\/hochladen\/|components\/StoffHochladen|components\/StoffBauKarten)/, [17, 19, 74, 75], "Stoff hochladen → KI macht Themen (mit Chat)"],
+  [/^(lib\/stoff-bau\.ts|app\/admin\/hochladen\/|app\/unterricht\/stoff\/hochladen\/|components\/StoffHochladen|components\/StoffBauKarten)/, [17, 19, 74, 75, 89], "Stoff hochladen → KI macht Themen (mit Chat)"],
+  [/^(lib\/vorpruefung\.ts|lib\/schueler-upload\.ts|app\/gruppen\/\[id\]\/hochladen\/|app\/api\/material\/(hochladen|teile)\/|lib\/browser\/bild\.ts)/, [89], "Schüler-Upload in Gruppen (Vorprüfung, Gruppen-Stoff)"],
   [/^(lib\/ki-klaeren\.ts|app\/unterricht\/stoff\/klaeren-aktionen\.ts|app\/unterricht\/stoff\/NeueSeite\.tsx)$/, [75], "Mit der KI klären, bevor sie baut"],
   [/^(lib\/kostenbremse\.ts|lib\/tutor-kontingent\.ts|app\/admin\/nutzung\/|app\/api\/zeitplan\/)/, [81], "KI-Kostenbremse (Drosselung, Admin → Nutzung)"],
   [/^(lib\/plaene-admin\.ts|app\/admin\/plaene\/)/, [80], "Admin → Pläne (Startphase, Pläne, Zuweisungen, Einlösecodes)"],

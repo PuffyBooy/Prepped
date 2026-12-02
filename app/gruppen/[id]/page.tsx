@@ -7,11 +7,12 @@ import { idAusText } from "@/lib/eingaben";
 import { qrSvg } from "@/lib/einladungen";
 import { gruppeMitRechten, offizielleKlassenDerPerson, ROLLEN_TEXT, schuljahrVon } from "@/lib/gruppen";
 import { faecherLesen, fachNamen } from "@/lib/inhalte";
-import { kurseDerKlasse } from "@/lib/kurse";
+import { kurseDerKlasse, themaInfosLesen } from "@/lib/kurse";
 import { lehrerFragenLesen } from "@/lib/lehrerfragen";
 import { seitenUrl } from "@/lib/mail";
 import { groesseText, mitschriftenLesen } from "@/lib/mitschriften";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
+import { schuelerUploadAn } from "@/lib/schueler-upload";
 import { nutzerPflicht } from "@/lib/session";
 import { wuenscheLesen } from "@/lib/wuensche";
 import { datumKurz } from "@/lib/zeit";
@@ -25,6 +26,8 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ q?: stri
 /**
  * Übersicht einer Gruppe (oder Klasse): nächste Prüfung oben, darunter die Fächer, Kalender, Wünsche & Fragen, Dateien,
  * Archiv (vergangene Prüfungen nach Schuljahr) und die Mitglieder. Suche und Fach-Filter über ?q= und ?fach=.
+ * Etappe 4: „Lernstoff der Gruppe“ (Themen aus dem Schüler-Upload, thema_info.klasse_id) und – mit Schalter
+ * „schueler_upload“ und Recht „beitragen“ – der Weg zu „Unterlagen hochladen“ (/gruppen/[id]/hochladen).
  * Wer was sehen und ändern darf: lib/gruppen.ts (gruppenRechte) – Fremde bekommen „nicht gefunden“.
  */
 export default async function GruppenUebersicht({ params, searchParams }: Props) {
@@ -36,12 +39,15 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
   const q = (sp.q ?? "").trim().slice(0, 100);
   const fachFilter = (sp.fach ?? "").slice(0, 60);
   const istGruppe = g.art === "gruppe";
+  // Suche und Filter (Fach) – gelten für Prüfungen, Wünsche, Fragen, Dateien und den Lernstoff der Gruppe
+  const passtFach = (fach: string | null) => !fachFilter || fach === fachFilter;
+  const passtText = (...texte: (string | null | undefined)[]) => !q || texte.some((t) => t?.toLowerCase().includes(q.toLowerCase()));
   const wort = istGruppe ? "Gruppe" : "Klasse";
 
   const optionen = await inhaltOptionen(ich);
   // Prüfungen: die der Gruppe/Klasse, der verknüpften Klasse und (bei Klassen) der Kurse dieser Klassen
   const klassenIds = new Set([g.id, ...(verknuepft ? [verknuepft.id] : [])]);
-  const [alle, namen, faecher, kurse, kurseVerknuepft, wuensche, fragen, dateien, meineKlassen] = await Promise.all([
+  const [alle, namen, faecher, kurse, kurseVerknuepft, wuensche, fragen, dateien, meineKlassen, infos, uploadAn] = await Promise.all([
     pruefungenLesen(optionen),
     fachNamen(),
     faecherLesen(optionen),
@@ -51,13 +57,19 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
     lehrerFragenLesen(ich.id, { klasseId: g.id, demo: ich.demo }),
     mitschriftenLesen(ich.id, { klasseId: g.id }),
     rechte.verknuepfen ? offizielleKlassenDerPerson(ich.id) : Promise.resolve([]),
+    themaInfosLesen(),
+    istGruppe && rechte.beitragen ? schuelerUploadAn(ich) : Promise.resolve(false),
   ]);
+  // Lernstoff der Gruppe: freigegebene Themen aus dem Schüler-Upload (lib/zugang.ts zeigt sie nur Mitgliedern und dem Admin)
+  const gruppenStoff = faecher
+    .flatMap((f) => f.themen.filter((t) => t.sichtbar && infos.get(t.id)?.klasseId === g.id).map((t) => ({ id: t.id, titel: t.titel, href: `/${f.slug}/${t.slug}`, fach: f.slug, fachName: f.name })))
+    .filter((t) => passtFach(t.fach) && passtText(t.titel, t.fachName))
+    .sort((a, b) => a.fachName.localeCompare(b.fachName, "de") || a.titel.localeCompare(b.titel, "de"));
   const kursIds = new Set([...kurse, ...kurseVerknuepft].map((k) => k.id));
   const pruefungen = alle.filter((p) => p.klassen.some((k) => klassenIds.has(k.id)) || (p.kursId !== null && kursIds.has(p.kursId)));
 
   // Suche und Filter (Fach) – gelten für Prüfungen, Wünsche, Fragen und Dateien
-  const passt = (fach: string | null, ...texte: (string | null | undefined)[]) =>
-    (!fachFilter || fach === fachFilter) && (!q || texte.some((t) => t?.toLowerCase().includes(q.toLowerCase())));
+  const passt = (fach: string | null, ...texte: (string | null | undefined)[]) => passtFach(fach) && passtText(...texte);
   const gefiltert = pruefungen.filter((p) => passt(p.fach, p.titel, p.notiz, p.fachName, p.art, ...p.themen.map((t) => t.titel)));
   const { kommend, frueher } = aufteilen(gefiltert);
   const naechste = kommend[0] ?? null;
@@ -174,6 +186,38 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
           </ul>
         )}
       </section>
+
+      {(gruppenStoff.length > 0 || uploadAn) && (
+        <section className="stapel" id="lernstoff">
+          <div className="reihe" style={{ justifyContent: "space-between" }}>
+            <h2>Lernstoff der Gruppe</h2>
+            {uploadAn && (
+              <Link href={`/gruppen/${g.id}/hochladen`} className="knopf klein" data-test="unterlagen-hochladen">
+                + Unterlagen hochladen
+              </Link>
+            )}
+          </div>
+          {gruppenStoff.length === 0 ? (
+            <p className="panel leise">
+              {filterAktiv ? "Nichts gefunden." : "Noch kein Lernstoff. Lade Fotos vom Heft oder Mitschriften hoch – die KI macht Lernseiten für eure Gruppe daraus."}
+            </p>
+          ) : (
+            <ul className="wunsch-liste">
+              {gruppenStoff.map((t) => (
+                <li key={t.id} className="wunsch" data-thema={t.id}>
+                  <div className="wunsch-kopf">
+                    <span className="abzeichen grau">{t.fachName}</span>
+                    <span className="leise klein">von KI erstellt</span>
+                  </div>
+                  <Link href={t.href} className="wunsch-text" style={{ fontWeight: 700 }}>
+                    {t.titel}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <section className="stapel" id="kalender">
         <div className="reihe" style={{ justifyContent: "space-between" }}>

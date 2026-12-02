@@ -75,6 +75,11 @@ function klaerenAntwort(j) {
     return { nachricht: 'P75 Für welche Klasse ist die Seite?', fragen: ['P75 Welche Klasse?'], bereit: false, auftrag: 'Eine Seite aus dem gewählten Material.' };
   }
   const ids = [...new Set([...texte.matchAll(/material-id="(\d+)"/g)].map((m) => Number(m[1])))];
+  // P89: Schüler-Upload in einer Gruppe (Hinweis „P89 …“) – ein Thema in Mathematik, gleich bereit
+  if (texte.includes('P89 Bruchrechnen')) {
+    return { nachricht: 'P89 Ich sehe Bruchrechnen.', fragen: [], hinweis: '', bereit: true, wuensche: '',
+      themen: [{ fach: 'mathematik', fachNeu: '', titel: 'P89 Bruchrechnen', beschreibung: 'Brüche kürzen und erweitern', bestehend: '', datum: '', pruefung: 0, dateien: ids, seiten: [{ art: 'stoff', schwerpunkt: 'Brüche kürzen' }] }] };
+  }
   const kurve = /- ((?:[\w-]+\/)?p75-kurvendiskussion[\w-]*): /.exec(texte);
   const mitTest = texte.includes('P75 ja, mit Probetest');
   const seiten = [{ art: 'stoff', schwerpunkt: 'Extremstellen finden' }, ...(mitTest ? [{ art: 'probetest', schwerpunkt: 'Test wie die Schularbeit' }] : [])];
@@ -85,6 +90,29 @@ function klaerenAntwort(j) {
     hinweis: '', bereit: mitTest, wuensche: mitTest ? 'mit Probetest' : '',
   };
 }
+/**
+ * P89 (Etappe 4): Vorprüfung beim Schüler-Upload (System „Du prüfst hochgeladene Unterlagen“, Haiku). Jeder Aufruf wird an
+ * mock-vorpruefung.json angehängt ([{ model, texte, ids }]). Standard „ok“; eine Datei mit „p89-selfie“ im Titel → abgelehnt
+ * (Personen erkennbar), „p89-unsicher“ → unsicher (dann legt der Server eine Meldung an).
+ */
+function vorpruefungAntwort(j, texte) {
+  const datei = __dirname + '/mock-vorpruefung.json';
+  let alle = [];
+  try { alle = JSON.parse(fs.readFileSync(datei, 'utf8')); if (!Array.isArray(alle)) alle = []; } catch { alle = []; }
+  const ids = [...new Set([...texte.matchAll(/material-id="(\d+)"/g)].map((m) => Number(m[1])))];
+  alle.push({ model: j.model, ids, texte: texte.slice(0, 5000), hatFormat: !!j.output_config?.format });
+  fs.writeFileSync(datei, JSON.stringify(alle));
+  const titel = (id) => ((new RegExp(`- ${id}: ([^\n]*)`).exec(texte) || [])[1] || '').toLowerCase();
+  const dateien = ids.map((id) => {
+    const t = titel(id);
+    if (t.includes('p89-selfie')) return { id, urteil: 'ablehnen', grund: 'Foto einer Person (Selfie).' };
+    if (t.includes('p89-unsicher')) return { id, urteil: 'unsicher', grund: 'Nicht sicher, ob das Schulstoff ist.' };
+    return { id, urteil: 'ok', grund: '' };
+  });
+  const ab = dateien.some((d) => d.urteil === 'ablehnen');
+  const un = dateien.some((d) => d.urteil === 'unsicher');
+  return { schulstoff: un ? 'unsicher' : 'ja', personen: ab ? 'ja' : 'nein', unpassend: 'nein', urteil: ab ? 'ablehnen' : un ? 'unsicher' : 'ok', grund: ab ? 'Selfie' : un ? 'P89 unklar' : '', dateien };
+}
 function seiteJson(j, kopf) {
   const inhalt = j.messages[0].content;
   const sys = Array.isArray(j.system) ? j.system.map(b => b.text).join('\n') : (j.system || '');
@@ -92,6 +120,8 @@ function seiteJson(j, kopf) {
   fs.writeFileSync(__dirname + '/mock-letzt.json', JSON.stringify({ model: j.model, betas: String(kopf['anthropic-beta'] || '').split(','), fallbacks: j.fallbacks, typen: Array.isArray(inhalt) ? inhalt.map(b => b.type) : ['text'], texte: texte.slice(0, 60000), hatFormat: !!j.output_config?.format, cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', laenge: (x.text || '').length, nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 40)) } : null).filter(Boolean) }));
   // Zwischenspeicher-Markierungen aller JSON-Anfragen mitschreiben (p43: „Gleich dazu“ teilt das Material)
   fs.appendFileSync(__dirname + '/mock-cache.log', JSON.stringify({ anfang: texte.slice(0, 60), typen: (Array.isArray(inhalt) ? inhalt : []).map((x) => x.type + (x.cache_control ? '*' : '') + ':' + String(x.text || '').slice(0, 25)), cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 30)) } : null).filter(Boolean) }) + '\n');
+  // P89: Vorprüfung beim Schüler-Upload (vor dem Klären: sie liest dasselbe Material)
+  if (sys.includes('Du prüfst hochgeladene Unterlagen')) return vorpruefungAntwort(j, texte);
   // P75: Klären vor dem Bauen (vor allen anderen Fällen: der Stapel-Chat liest dasselbe Material wie der Plan)
   const klaeren = klaerenAntwort(j);
   if (klaeren) return klaeren;

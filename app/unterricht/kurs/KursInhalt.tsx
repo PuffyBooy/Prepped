@@ -26,7 +26,10 @@ import { datumMitZeit } from "@/lib/zeit";
 export default async function KursInhalt({ ich, kursId, admin = false }: { ich: AktuellerNutzer; kursId: number; admin?: boolean }) {
   if (!Number.isInteger(kursId) || kursId <= 0 || !(await darfKurs(ich, kursId))) notFound();
   // Demo: nur der allgemeine Stoff (nichts, was Lehrkräfte selbst angelegt haben)
-  const faecher = await faecherLesen(ich.demo ? await inhaltOptionen(ich) : { auchUnsichtbare: true });
+  const alleFaecher = await faecherLesen(ich.demo ? await inhaltOptionen(ich) : { auchUnsichtbare: true });
+  // Etappe 4: Stoff einer Gruppe (Schüler-Upload) gehört nicht in Kurse – hier gar nicht zeigen
+  const gruppenStoff = new Set([...(await themaInfosLesen()).values()].filter((i) => i.klasseId).map((i) => i.themaId));
+  const faecher = alleFaecher.map((f) => ({ ...f, themen: f.themen.filter((t) => !gruppenStoff.has(t.id)) }));
   const namen = new Map(faecher.map((f) => [f.slug, f.name]));
   const k = await kursLesen(kursId, namen);
   if (!k) notFound();

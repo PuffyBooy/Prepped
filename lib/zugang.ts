@@ -10,7 +10,9 @@ import type { AktuellerNutzer } from "@/lib/session";
 
 /**
  * Wer welchen Stoff sieht:
- * - Admin und Lehrkräfte: alles (Lehrkräfte brauchen den Überblick, um Stoff zuzuweisen).
+ * - Admin und Lehrkräfte: alles (Lehrkräfte brauchen den Überblick, um Stoff zuzuweisen) – außer Stoff einer Gruppe.
+ * - Stoff einer Gruppe (Etappe 4, Schüler-Upload: thema_info.klasse_id): nur die Mitglieder dieser Gruppe und der Admin,
+ *   auch keine anderen Lehrkräfte. Das gilt vor allen anderen Regeln.
  * - Schüler:
  *   - allgemeiner Stoff (gehört niemandem): der ihrer Schulstufe und aller Stufen davor; Stoff ohne Stufe sieht jeder.
  *     Wer in keiner Klasse mit Stufe ist, sieht allen allgemeinen Stoff.
@@ -38,7 +40,14 @@ export const zugangLesen = cache(async (nutzer: AktuellerNutzer | null): Promise
   const stufeVon = new Map(infos.filter((i) => i.stufe !== null && !i.besitzerId).map((i) => [i.themaId, i.stufe as number]));
   const themaStufe = (id: string) => stufeVon.get(id) ?? null;
   const gruppenIds = new Set(nutzer ? await gruppenIdsDerPerson(nutzer.id) : []);
-  if (!nutzer || nutzer.rolle !== "mitglied") return { themaErlaubt: () => true, kursIds: null, klassenIds: null, gruppenIds, stufe: null, imUnterricht: new Set(), themaStufe };
+  // Stoff einer Gruppe: themaId → Gruppe (der Admin sieht ihn wie alles andere)
+  const gruppeVon = new Map(infos.filter((i) => i.klasseId !== null).map((i) => [i.themaId, i.klasseId as number]));
+  const gruppeErlaubt = (id: string) => {
+    const g = gruppeVon.get(id);
+    return g === undefined ? null : gruppenIds.has(g);
+  };
+  if (nutzer?.rolle === "admin") return { themaErlaubt: () => true, kursIds: null, klassenIds: null, gruppenIds, stufe: null, imUnterricht: new Set(), themaStufe };
+  if (!nutzer || nutzer.rolle !== "mitglied") return { themaErlaubt: (id) => gruppeErlaubt(id) ?? true, kursIds: null, klassenIds: null, gruppenIds, stufe: null, imUnterricht: new Set(), themaStufe };
   const [kursIds, zuweisungen, klassen] = await Promise.all([
     kursIdsDesSchuelers(nutzer.id),
     db.select({ themaId: kursThema.themaId, kursId: kursThema.kursId }).from(kursThema),
@@ -52,6 +61,8 @@ export const zugangLesen = cache(async (nutzer: AktuellerNutzer | null): Promise
   const erlaubt = new Set(zuweisungen.filter((z) => meine.has(z.kursId)).map((z) => z.themaId));
   return {
     themaErlaubt: (id) => {
+      const g = gruppeErlaubt(id);
+      if (g !== null) return g;
       if (fuerAlle.has(id) || erlaubt.has(id)) return true;
       if (mitBesitzer.has(id)) return false;
       const st = stufeVon.get(id);

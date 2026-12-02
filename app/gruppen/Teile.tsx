@@ -323,7 +323,7 @@ export function GruppeBearbeiten({
               }}
             >
               <span>
-                Wirklich löschen? Mitglieder, Prüfungen, Wünsche und Fragen der Gruppe sind danach weg (geteilte Dateien bleiben bei der Person, die sie
+                Wirklich löschen? Mitglieder, Prüfungen, Wünsche, Fragen und der Lernstoff der Gruppe sind danach weg (geteilte Dateien bleiben bei der Person, die sie
                 hochgeladen hat). Zum Bestätigen den Namen <b>{name}</b> eintippen:
               </span>
               <input

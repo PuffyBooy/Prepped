@@ -8,8 +8,8 @@ import { hochladen } from "@/app/unterricht/stoff/MaterialHochladen";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
 
 /**
- * Gemeinsame Bausteine für „Stoff hochladen → die KI macht Themen daraus“: Admin (/admin/hochladen) und Lehrkraft
- * (/unterricht/stoff/hochladen). Die Server-Aktionen kommen als Props, damit jede Seite ihre eigenen (mit eigener Rechteprüfung) nutzt.
+ * Gemeinsame Bausteine für „Stoff hochladen → die KI macht Themen daraus“: Admin (/admin/hochladen), Lehrkraft
+ * (/unterricht/stoff/hochladen) und – Etappe 4 – Schüler in einer Gruppe (/gruppen/[id]/hochladen, Prop gruppeId). Die Server-Aktionen kommen als Props, damit jede Seite ihre eigenen (mit eigener Rechteprüfung) nutzt.
  */
 
 export type Antwort = { ok: boolean; text: string };
@@ -54,7 +54,11 @@ export type KursWahl = { id: number; name: string; fach: string };
 type Datei = { name: string; prozent: number; groesse: number; typ: string; id?: number; fehler?: string };
 
 
-/** Formular: Fach (oder „KI erkennt das Fach“), Stufe (Admin) bzw. Kurs (Lehrkraft), wofür, Dateien, Hinweis → „Mach daraus Stoff“ */
+/**
+ * Formular: Fach (oder „KI erkennt das Fach“), Stufe (Admin) bzw. Kurs (Lehrkraft), wofür, Dateien, Hinweis → „Mach daraus Stoff“.
+ * Gruppe (gruppeId): ohne Fach, Stufe, Kurs und Prüfung – nur Dateien, „wofür“ und Hinweis; Fotos werden immer im Browser
+ * neu gespeichert (ohne Standort- und Kamera-Daten).
+ */
 export function HochladenFormular({
   faecher,
   pruefungen,
@@ -66,6 +70,7 @@ export function HochladenFormular({
   starten: startAktion,
   schaetzen,
   grenzen,
+  gruppeId,
 }: {
   faecher: Fach[];
   pruefungen: Pruefung[];
@@ -76,9 +81,12 @@ export function HochladenFormular({
   /** nur Lehrkraft: ihre Kurse (dann ohne „Für welche Klasse?“) */
   kurse?: KursWahl[];
   starten: StartAktion;
-  schaetzen: SchaetzungAktion;
+  /** grobe Kostenschätzung (ohne: keine Anzeige) */
+  schaetzen?: SchaetzungAktion;
   /** Etappe 3: Grenzen laut Plan (ohne Angabe: keine Anzeige) */
   grenzen?: StapelAnzeige;
+  /** Etappe 4: Schüler-Upload in dieser Gruppe */
+  gruppeId?: number;
 }) {
   const router = useRouter();
   const eingabe = useRef<HTMLInputElement>(null);
@@ -108,7 +116,7 @@ export function HochladenFormular({
   // Grobe Kostenschätzung, sobald sich die fertigen Dateien ändern
   useEffect(() => {
     const liste = JSON.parse(nutzlast) as { groesse: number; typ: string }[];
-    if (!liste.length) return;
+    if (!liste.length || !schaetzen) return;
     let aktuell = true;
     schaetzen(liste)
       .then((s) => aktuell && setSchaetzung(s))
@@ -123,7 +131,7 @@ export function HochladenFormular({
     setLaedt(true);
     let index = dateien.length - 1;
     for (const roh of [...liste]) {
-      const datei = await verkleinern(roh);
+      const datei = await verkleinern(roh, { immer: Boolean(gruppeId) });
       index++;
       const hier = index;
       setDateien((d) => [...d, { name: datei.name, prozent: 0, groesse: datei.size, typ: datei.type }]);
@@ -132,7 +140,8 @@ export function HochladenFormular({
         setzen({ fehler: `zu groß (höchstens ${maxMb} MB)` });
         continue;
       }
-      const r = await hochladen(datei, `/api/material/hochladen?${new URLSearchParams({ name: datei.name, urheberrecht: "1" })}`, (prozent) => setzen({ prozent }));
+      const p = new URLSearchParams({ name: datei.name, urheberrecht: "1", ...(gruppeId ? { gruppe: String(gruppeId) } : {}) });
+      const r = await hochladen(datei, `/api/material/hochladen?${p}`, (prozent) => setzen({ prozent }));
       setzen({ prozent: 100, id: r.ok ? r.id : undefined, fehler: r.ok ? undefined : r.text });
     }
     setLaedt(false);
@@ -165,6 +174,8 @@ export function HochladenFormular({
       }}
     >
       <div className="formular-raster">
+        {!gruppeId && (
+          <>
         <div className="feld">
           <label htmlFor="h-fach">Fach</label>
           <Auswahl id="h-fach" className="eingabe" value={fach} onChange={(e) => (setFach(e.target.value), setPruefung(""), setKurs(""))}>
@@ -219,9 +230,11 @@ export function HochladenFormular({
             ))}
           </Auswahl>
         </div>
+          </>
+        )}
         <div className="feld">
           <label htmlFor="h-wofuer">
-            oder als Text <span className="leise">optional</span>
+            {gruppeId ? "Wofür?" : "oder als Text"} <span className="leise">optional</span>
           </label>
           <input id="h-wofuer" className="eingabe" value={wofuer} maxLength={120} placeholder="z. B. 2. Schularbeit, Jänner" onChange={(e) => setWofuer(e.target.value)} />
         </div>
@@ -230,10 +243,14 @@ export function HochladenFormular({
       {grenzen && <StapelGrenzenZeile g={grenzen} />}
       <label className="haken klein">
         <input type="checkbox" checked={erlaubt} onChange={(e) => setErlaubt(e.target.checked)} />
-        <span>Ich darf dieses Material verwenden (selbst erstellt, frei lizenziert oder kleine Teile für den Unterricht, § 42g UrhG).</span>
+        <span>
+          {gruppeId
+            ? "Das sind meine eigenen Unterlagen oder Schulstoff aus dem Unterricht – keine Fotos von Personen."
+            : "Ich darf dieses Material verwenden (selbst erstellt, frei lizenziert oder kleine Teile für den Unterricht, § 42g UrhG)."}
+        </span>
       </label>
       <div className="feld">
-        <label htmlFor="h-dateien">Fotos, PDFs, Word, PowerPoint, Mitschriften</label>
+        <label htmlFor="h-dateien">{gruppeId ? "Fotos, PDFs, Word, PowerPoint, GoodNotes" : "Fotos, PDFs, Word, PowerPoint, Mitschriften"}</label>
         <input ref={eingabe} id="h-dateien" className="eingabe" type="file" multiple accept={accept} disabled={!erlaubt || laedt || aus} onChange={(e) => dazu(e.target.files)} />
       </div>
       {dateien.length > 0 && (
@@ -338,6 +355,7 @@ export function ThemaKnoepfe({
   kurse,
   kursVorauswahl,
   nochmalPlus,
+  freigebenText = "Freigeben",
 }: {
   bauId: number;
   themaId: string;
@@ -349,6 +367,8 @@ export function ThemaKnoepfe({
   kursVorauswahl?: number | null;
   /** Etappe 3: „Nochmal mit Hinweis“ ist Plus – titel fürs Abzeichen, frei = darf die Person es */
   nochmalPlus?: { frei: boolean; titel: string | null };
+  /** Etappe 4: in der Gruppe „Für die Gruppe freigeben“ */
+  freigebenText?: string;
 }) {
   const router = useRouter();
   const [e, setE] = useState<Antwort | null>(null);
@@ -386,7 +406,7 @@ export function ThemaKnoepfe({
       )}
       <div className="reihe">
         <button type="button" className="knopf klein" disabled={laeuft || !bereit} onClick={() => los("freigeben")}>
-          Freigeben
+          {freigebenText}
         </button>
         <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => los("verwerfen")}>
           Verwerfen
@@ -431,7 +451,7 @@ export function ThemaKnoepfe({
 }
 
 /** Unten in der Stapel-Karte: „Alle freigeben“ und „Alle übrigen verwerfen“ */
-export function BauEntscheiden({ id, fertig, aktion }: { id: number; fertig: boolean; aktion: EntscheidenAktion }) {
+export function BauEntscheiden({ id, fertig, aktion, freigebenText = "Alle freigeben" }: { id: number; fertig: boolean; aktion: EntscheidenAktion; freigebenText?: string }) {
   const router = useRouter();
   const [e, setE] = useState<Antwort | null>(null);
   const [laeuft, uebergang] = useTransition();
@@ -446,7 +466,7 @@ export function BauEntscheiden({ id, fertig, aktion }: { id: number; fertig: boo
       <div className="reihe">
         {fertig && (
           <button type="button" className="knopf" disabled={laeuft} onClick={() => los(true)}>
-            Alle freigeben
+            {freigebenText}
           </button>
         )}
         <button

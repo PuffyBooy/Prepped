@@ -1,10 +1,10 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { and, desc, eq, gt, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { fachInfo, kiAuftrag, kiNutzung, kurs, material, pruefung, stoffBau, stoffThema } from "@/lib/db/schema";
+import { fachInfo, kiAuftrag, kiNutzung, kurs, material, pruefung, stoffBau, stoffThema, themaInfo } from "@/lib/db/schema";
 import { faecherLesen, RESERVIERT } from "@/lib/inhalte";
 import { auftragAnlegen, auftragAusfuehren, kostenMikro, materialTeile, VORLAGEN, type Vorlage } from "@/lib/ki-bau";
 import { kurseDerLehrkraft, themaInfoSetzen, themaZuweisen } from "@/lib/kurse";
@@ -19,6 +19,7 @@ import { plusText } from "@/lib/plaene-katalog";
 import { DATEN_REGEL, datenAttribut } from "@/lib/ki-sicher";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
+import { vorpruefungAusfuehren } from "@/lib/vorpruefung";
 
 type Inhalt = Anthropic.Beta.BetaContentBlockParam;
 
@@ -28,6 +29,8 @@ type Inhalt = Anthropic.Beta.BetaContentBlockParam;
  *    (bestehende oder neue), erkennt Datum, Prüfung und welche Datei zu welchem Thema gehört, und plant pro Thema die Seiten.
  * 2. Jede Seite baut der normale KI-Seitenbau (lib/ki-bau.ts), eine nach der anderen, als Entwurf.
  * 3. Jedes Thema wird einzeln freigegeben, verworfen oder mit einem Hinweis nochmal gebaut.
+ * Etappe 4: auch Schüler laden in einer Gruppe hoch (stoff_bau.klasse_id, /gruppen/[id]/hochladen). Dann läuft vorher die
+ * Vorprüfung (lib/vorpruefung.ts), die Themen gehören der Gruppe (thema_info.klasse_id) und nur deren Mitglieder sehen sie.
  */
 
 const SEITEN_ARTEN = ["stoff", "uebungen", "lernkarten", "probetest"] as const satisfies readonly Vorlage[];
@@ -442,6 +445,8 @@ export async function stoffBauStarten(
     kursId?: number | null;
     /** true = ohne Rückfragen gleich planen und bauen (Teil 1); false = zuerst mit der KI klären (Status denkt → klaert) */
     gleich?: boolean;
+    /** Etappe 4: Schüler-Upload in dieser Gruppe (die aufrufende Aktion prüft Recht und Schalter) */
+    klasseId?: number | null;
   },
 ): Promise<number> {
   // Kostenbremse: bei 100 % und „Uploads pausieren“ keine neuen Stapel (lib/kostenbremse.ts)
@@ -462,6 +467,7 @@ export async function stoffBauStarten(
       hinweis: d.hinweis,
       materialIds: d.materialIds,
       kursId: d.kursId ?? null,
+      klasseId: d.klasseId ?? null,
       status: gleich ? "plant" : "denkt",
     })
     .returning({ id: stoffBau.id });
@@ -485,6 +491,8 @@ export async function stapelKlaeren(id: number, ich: AktuellerNutzer, k?: JobKon
   const [b] = await db.select().from(stoffBau).where(eq(stoffBau.id, id));
   if (!b || b.status !== "denkt") return;
   try {
+    // Etappe 4: Schüler-Upload – zuerst die Vorprüfung (einmal); abgelehnt → Stapel steht schon auf „fehler“
+    if (await vorpruefungAusfuehren(b, ich)) return;
     const g = await stapelGrenzen(ich);
     const alle = zahlen(b.materialIds).slice(0, g.maxDateien);
     if (!alle.length) throw new NutzerFehler("Kein Material ausgewählt.");
@@ -619,6 +627,8 @@ export async function bauAusfuehren(id: number, ich: AktuellerNutzer, k?: JobKon
   const [b] = await db.select().from(stoffBau).where(eq(stoffBau.id, id));
   if (!b || (b.status !== "plant" && b.status !== "baut")) return;
   try {
+    // Etappe 4: Schüler-Upload ohne Gespräch – zuerst die Vorprüfung (einmal); abgelehnt → Stapel steht schon auf „fehler“
+    if (b.status === "plant" && (await vorpruefungAusfuehren(b, ich))) return;
     // nach einem Neustart (oder „nochmal“): der Plan steht schon – nur die fehlenden Seiten bauen
     if (b.status === "baut" && b.plan && typeof b.plan === "object") return await seitenBauen(id, ich);
     const g = await stapelGrenzen(ich);
@@ -670,14 +680,17 @@ type RundeKontext = {
 };
 
 async function rundeKontext(b: typeof stoffBau.$inferSelect, plan: Plan, ich: AktuellerNutzer): Promise<RundeKontext> {
-  const admin = ich.rolle === "admin";
+  // Etappe 4: Schüler-Upload in einer Gruppe – auch für den Admin wie eine Person in der Gruppe
+  const gruppe = b.klasseId ?? null;
+  const admin = ich.rolle === "admin" && !gruppe;
   const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
   const fachName = new Map(faecher.map((f) => [f.slug, f.name]));
   const fest = b.fach && fachName.has(b.fach) ? b.fach : null;
   if (b.fach && !fest) throw new NutzerFehler("Dieses Fach gibt es nicht mehr.");
 
-  // bestehende Themen: Admin alle (des Fachs), Lehrkraft nur ihre eigenen; dazu die Themen aus früheren Runden
-  const eigene = admin ? null : await eigeneThemaIds(ich);
+  // bestehende Themen: Admin alle (des Fachs), Lehrkraft nur ihre eigenen, Gruppe nur die eigenen dieser Gruppe;
+  // dazu die Themen aus früheren Runden
+  const eigene = admin ? null : gruppe ? await eigeneGruppenThemaIds(ich, gruppe) : await eigeneThemaIds(ich);
   const bekannt = new Map<string, BekanntesThema>();
   for (const f of faecher) {
     if (fest && f.slug !== fest) continue;
@@ -688,11 +701,11 @@ async function rundeKontext(b: typeof stoffBau.$inferSelect, plan: Plan, ich: Ak
     const [fach, slug] = t.themaId.split("/");
     bekannt.set(t.themaId, { id: t.themaId, fach, slug, titel: t.titel });
   }
-  const pruefungen = await kommendePruefungen(ich);
-  const [formPruefung] = b.pruefungId ? await db.select().from(pruefung).where(eq(pruefung.id, b.pruefungId)) : [];
+  const pruefungen = gruppe ? [] : await kommendePruefungen(ich);
+  const [formPruefung] = b.pruefungId && !gruppe ? await db.select().from(pruefung).where(eq(pruefung.id, b.pruefungId)) : [];
   return {
     admin,
-    wer: admin ? "des Admins" : "der Lehrkraft",
+    wer: werText(ich, b),
     heute: heuteInWien(),
     faecher,
     fachName,
@@ -704,6 +717,21 @@ async function rundeKontext(b: typeof stoffBau.$inferSelect, plan: Plan, ich: Ak
   };
 }
 
+/** „des Admins“, „der Lehrkraft“ oder (Schüler-Upload in einer Gruppe) „der Person“ – für Prompts und Aufträge */
+function werText(ich: AktuellerNutzer, b: { klasseId: number | null }) {
+  if (b.klasseId) return "der Person";
+  return ich.rolle === "admin" ? "des Admins" : "der Lehrkraft";
+}
+
+/** Themen dieser Person in dieser Gruppe (Schüler-Upload): nur dazu darf neues Material „dazukommen“ */
+async function eigeneGruppenThemaIds(ich: AktuellerNutzer, klasseId: number): Promise<Set<string>> {
+  const z = await db
+    .select({ id: themaInfo.themaId })
+    .from(themaInfo)
+    .where(and(eq(themaInfo.besitzerId, ich.id), eq(themaInfo.klasseId, klasseId)));
+  return new Set(z.map((x) => x.id));
+}
+
 /** Der Kopf der Anfrage: Fächer, bestehende Themen, Datum, Prüfungen, Dateien, Hinweis (gleich für Plan-Aufruf und Gespräch) */
 function kopfText(b: typeof stoffBau.$inferSelect, k: RundeKontext, dateienText: string, extra: string[] = []) {
   const { fest, fachName, faecher } = k;
@@ -713,6 +741,7 @@ function kopfText(b: typeof stoffBau.$inferSelect, k: RundeKontext, dateienText:
       ? `Fach: ${fachName.get(fest)} (${fest}) – alle Themen in dieses Fach.`
       : `Fächer (Ordnername: Name):\n${faecher.map((f) => `- ${f.slug}: ${f.name}`).join("\n")}\nPasst keins, lass „fach“ leer und schlag in „fachNeu“ ein neues Fach vor.`,
     b.stufe ? `Für die ${b.stufe}. Klasse Gymnasium (AHS)` : "",
+    b.klasseId ? "Das Material hat eine Schülerin oder ein Schüler hochgeladen. Die Seiten sind zum Lernen für ihre Lerngruppe." : "",
     b.wofuer ? `Wofür: ${b.wofuer}` : "",
     fest
       ? themenListe.length
@@ -913,6 +942,8 @@ async function themenUmsetzen(b: typeof stoffBau.$inferSelect, plan: Plan, ich: 
         // Entwurf: bis zur Freigabe für Schüler unsichtbar
         await db.update(stoffThema).set({ sichtbar: false }).where(eq(stoffThema.id, neu.id));
         themaId = `${f.fach}/${slug}`;
+        // Etappe 4: Schüler-Upload – das Thema gehört gleich der Gruppe (auch als Entwurf; wird mit der Gruppe gelöscht)
+        if (b.klasseId) await themaInfoSetzen(themaId, { klasseId: b.klasseId });
         bekannt.set(themaId, { id: themaId, fach: f.fach, slug, titel: titel || "Neues Thema" });
       }
       // Prüfung: die im Formular gewählte gilt für alle Themen ihres Fachs; sonst die der KI (wenn sie passt)
@@ -1019,8 +1050,14 @@ async function seitenBauen(id: number, ich: AktuellerNutzer) {
 /* ------------------------------ Liste ------------------------------ */
 
 /** Die letzten Stapel mit dem Stand jeder Seite, Fach-Namen, Prüfung, Dateinamen und Kosten */
-export async function stoffBauListe(userId: string): Promise<StoffBauEintrag[]> {
-  const liste = await db.select().from(stoffBau).where(eq(stoffBau.userId, userId)).orderBy(desc(stoffBau.erstelltAm)).limit(10);
+export async function stoffBauListe(userId: string, opt: { klasseId?: number } = {}): Promise<StoffBauEintrag[]> {
+  // Etappe 4: mit klasseId nur die Stapel dieser Gruppe, sonst nur die ohne Gruppe (Admin/Lehrkraft)
+  const liste = await db
+    .select()
+    .from(stoffBau)
+    .where(and(eq(stoffBau.userId, userId), opt.klasseId ? eq(stoffBau.klasseId, opt.klasseId) : isNull(stoffBau.klasseId)))
+    .orderBy(desc(stoffBau.erstelltAm))
+    .limit(10);
   const plaene = new Map(liste.map((b) => [b.id, planNormal(b.plan, b)]));
   const alle = [...plaene.values()].flatMap((p) => p?.themen ?? []);
   const auftragIds = alle.flatMap((t) => t.seiten.map((s) => s.auftragId).filter((x): x is number => Boolean(x)));
@@ -1143,12 +1180,16 @@ async function themaStatusSetzen(bauId: number, themaId: string, status: ThemaSt
  * Ein Thema freigeben.
  * Admin: Seiten sichtbar, neues Thema sichtbar + allgemein (gehört niemandem) mit Stufe und „wofür“, Prüfung verknüpfen.
  * Lehrkraft: Thema bleibt ihres, Seiten + Thema sichtbar, optional einem ihrer Kurse zuweisen; Prüfung nur aus ihren Kursen.
+ * Gruppe (Etappe 4, Schüler-Upload): „Für die Gruppe freigeben“ – Seiten + Thema sichtbar, das Thema gehört der Person, die
+ * hochgeladen hat, und der Gruppe (thema_info.klasse_id); nur deren Mitglieder sehen es (lib/zugang.ts). Kein Kurs, keine Prüfung.
+ * Immer: thema_info.ki = true (von der KI erstellt).
  */
 export async function stoffBauThemaFreigeben(ich: AktuellerNutzer, bauId: number, themaId: string, opt: { kursId?: number | null } = {}): Promise<Ergebnis> {
   const r = await themaZumEntscheiden(ich, bauId, themaId);
   if ("fehler" in r) return { ok: false, text: r.fehler ?? "" };
   const { b, t, laufend } = r;
   if (laufend) return { ok: false, text: "Die Seiten dieses Themas werden noch gebaut – bitte warten." };
+  if (b.klasseId) return gruppenThemaFreigeben(ich, b, t);
   const admin = ich.rolle === "admin";
   const [fach, slug] = t.themaId.split("/");
 
@@ -1174,10 +1215,10 @@ export async function stoffBauThemaFreigeben(ich: AktuellerNutzer, bauId: number
   if (t.neu) {
     const th = await dbThemaLesen(fach, slug);
     if (th) await db.update(stoffThema).set({ sichtbar: true }).where(eq(stoffThema.id, th.id));
-    if (admin) await themaInfoSetzen(t.themaId, { besitzerId: null, stufe: b.stufe, wofuer: b.wofuer });
-    else if (b.wofuer) await themaInfoSetzen(t.themaId, { wofuer: b.wofuer });
-  } else if (b.wofuer) {
-    await themaInfoSetzen(t.themaId, { wofuer: b.wofuer });
+    if (admin) await themaInfoSetzen(t.themaId, { besitzerId: null, stufe: b.stufe, wofuer: b.wofuer, ki: true });
+    else await themaInfoSetzen(t.themaId, { ...(b.wofuer ? { wofuer: b.wofuer } : {}), ki: true });
+  } else {
+    await themaInfoSetzen(t.themaId, { ...(b.wofuer ? { wofuer: b.wofuer } : {}), ki: true });
   }
   if (kursId) await themaZuweisen(kursId, t.themaId, true);
 
@@ -1196,6 +1237,25 @@ export async function stoffBauThemaFreigeben(ich: AktuellerNutzer, bauId: number
     name: ich.benutzername,
   }, kursId ? await kursBezug(kursId) : undefined);
   return { ok: true, text: `Freigegeben – ${seitenIds.length} ${seitenIds.length === 1 ? "Seite ist" : "Seiten sind"} jetzt da.` };
+}
+
+/** Etappe 4: Thema eines Schüler-Uploads für die Gruppe freigeben (siehe stoffBauThemaFreigeben) */
+async function gruppenThemaFreigeben(ich: AktuellerNutzer, b: typeof stoffBau.$inferSelect, t: PlanThema): Promise<Ergebnis> {
+  const [fach, slug] = t.themaId.split("/");
+  const seitenIds = t.seiten.map((s) => s.seiteId).filter((x): x is number => Boolean(x));
+  if (!seitenIds.length) return { ok: false, text: "Für dieses Thema wurde keine Seite gebaut – verwerfen oder nochmal bauen." };
+  for (const sid of seitenIds) await seiteEinstellungen(sid, { sichtbar: true });
+  const th = await dbThemaLesen(fach, slug);
+  if (th && !th.sichtbar) await db.update(stoffThema).set({ sichtbar: true }).where(eq(stoffThema.id, th.id));
+  await themaInfoSetzen(t.themaId, { besitzerId: ich.id, klasseId: b.klasseId, ki: true, fuerAlle: false, stufe: null, ...(b.wofuer ? { wofuer: b.wofuer } : {}) });
+  const auftragIds = t.seiten.map((s) => s.auftragId).filter((x): x is number => Boolean(x));
+  if (auftragIds.length) await db.update(kiAuftrag).set({ status: "uebernommen" }).where(inArray(kiAuftrag.id, auftragIds));
+  await themaStatusSetzen(b.id, t.themaId, "freigegeben");
+  await protokollieren("info", "stoff", `Stoff-Bau #${b.id}: ${t.themaId} für die Gruppe ${b.klasseId} freigegeben (${seitenIds.length} Seiten)`, {
+    id: ich.id,
+    name: ich.benutzername,
+  });
+  return { ok: true, text: `Für die Gruppe freigegeben – ${seitenIds.length} ${seitenIds.length === 1 ? "Seite ist" : "Seiten sind"} jetzt da.` };
 }
 
 /** Ein Thema verwerfen: gebaute Seiten löschen, neues Thema löschen, Material zurücksetzen, leeres neues Fach löschen */
@@ -1239,7 +1299,7 @@ export async function stoffBauThemaNochmal(ich: AktuellerNutzer, bauId: number, 
   if (laufend) return { ok: false, text: "Die Seiten dieses Themas werden noch gebaut – bitte warten." };
   if (!t.seiten.length) return { ok: false, text: "Für dieses Thema sind keine Seiten geplant." };
   const zusatz = hinweis.trim().slice(0, 1000);
-  const wer = ich.rolle === "admin" ? "des Admins" : "der Lehrkraft";
+  const wer = werText(ich, b);
   const alleIds = zahlen(b.materialIds);
   const neueSeiten: PlanSeite[] = [];
   for (const s of t.seiten) {
@@ -1297,4 +1357,29 @@ export async function stoffBauUebernehmen(ich: AktuellerNutzer, id: number): Pro
 /** „Alle übrigen verwerfen“: alle noch offenen Entwürfe verwerfen */
 export async function stoffBauVerwerfen(ich: AktuellerNutzer, id: number): Promise<Ergebnis> {
   return alleEntscheiden(ich, id, false);
+}
+
+/* ------------------------------ Gruppen (Etappe 4) ------------------------------ */
+
+/** Gehört dieser Stapel dieser Person UND dieser Gruppe? (Server-Aktionen unter /gruppen/[id]/hochladen) */
+export async function stapelInGruppe(id: number, userId: string, klasseId: number) {
+  const [b] = await db
+    .select({ id: stoffBau.id })
+    .from(stoffBau)
+    .where(and(eq(stoffBau.id, id), eq(stoffBau.userId, userId), eq(stoffBau.klasseId, klasseId)));
+  return Boolean(b);
+}
+
+/**
+ * Darf diese Seite in der Vorschau der Gruppe gezeigt werden? Nur Seiten, die die KI für diese Person gebaut hat, in
+ * einem Thema dieser Gruppe (auch Entwürfe – dafür ist die Vorschau da).
+ */
+export async function seiteInEigenemStapel(seiteId: number, userId: string, klasseId: number) {
+  const [a] = await db
+    .select({ id: kiAuftrag.id })
+    .from(kiAuftrag)
+    .innerJoin(themaInfo, eq(themaInfo.themaId, kiAuftrag.themaId))
+    .where(and(eq(kiAuftrag.seiteId, seiteId), eq(kiAuftrag.userId, userId), eq(themaInfo.klasseId, klasseId)))
+    .limit(1);
+  return Boolean(a);
 }

@@ -157,18 +157,23 @@ export async function kursSchueler(kursId: number) {
 
 /* ---------------------------- Stoff (Themen) ---------------------------- */
 
-export type ThemaInfo = { themaId: string; besitzerId: string | null; fuerAlle: boolean; stufe: number | null; wofuer: string };
+/** klasseId: Etappe 4 – Stoff einer Gruppe (Schüler-Upload), nur deren Mitglieder sehen ihn (lib/zugang.ts) */
+export type ThemaInfo = { themaId: string; besitzerId: string | null; fuerAlle: boolean; stufe: number | null; wofuer: string; klasseId: number | null };
 
 export async function themaInfosLesen(): Promise<Map<string, ThemaInfo>> {
   const z = await db.select().from(themaInfo);
-  return new Map(z.map((x) => [x.themaId, { themaId: x.themaId, besitzerId: x.besitzerId, fuerAlle: x.fuerAlle, stufe: x.stufe, wofuer: x.wofuer }]));
+  return new Map(z.map((x) => [x.themaId, { themaId: x.themaId, besitzerId: x.besitzerId, fuerAlle: x.fuerAlle, stufe: x.stufe, wofuer: x.wofuer, klasseId: x.klasseId }]));
 }
 
-export async function themaInfoSetzen(themaId: string, d: { besitzerId?: string | null; fuerAlle?: boolean; stufe?: number | null; wofuer?: string }) {
+/** klasseId = Stoff einer Gruppe (Etappe 4), ki = von der KI erstellt */
+export async function themaInfoSetzen(
+  themaId: string,
+  d: { besitzerId?: string | null; fuerAlle?: boolean; stufe?: number | null; wofuer?: string; klasseId?: number | null; ki?: boolean },
+) {
   const set = Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined));
   await db
     .insert(themaInfo)
-    .values({ themaId, besitzerId: d.besitzerId ?? null, fuerAlle: d.fuerAlle ?? false, stufe: d.stufe ?? null, wofuer: d.wofuer ?? "" })
+    .values({ themaId, besitzerId: d.besitzerId ?? null, fuerAlle: d.fuerAlle ?? false, stufe: d.stufe ?? null, wofuer: d.wofuer ?? "", klasseId: d.klasseId ?? null, ki: d.ki ?? false })
     .onConflictDoUpdate({ target: themaInfo.themaId, set: { ...set, aktualisiertAm: new Date() } });
 }
 
@@ -177,6 +182,8 @@ export async function themaInfoSetzen(themaId: string, d: { besitzerId?: string 
  * ihren eigenen und „für alle“ freigegebenen.
  */
 export function darfThemaZuweisen(nutzer: AktuellerNutzer, info: ThemaInfo | undefined) {
+  // Etappe 4: Stoff einer Gruppe bleibt in der Gruppe (auch nicht über einen Kurs)
+  if (info?.klasseId) return false;
   if (nutzer.rolle === "admin") return true;
   if (nutzer.rolle !== "lehrkraft") return false;
   return !info?.besitzerId || info.besitzerId === nutzer.id || info.fuerAlle;
