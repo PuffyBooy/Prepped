@@ -33,6 +33,7 @@ export const dbStoffLaden = cache(async () => {
         aktualisiertVon: stoffSeite.aktualisiertVon,
         erstelltAm: stoffSeite.erstelltAm,
         aktualisiertAm: stoffSeite.aktualisiertAm,
+        kurzId: stoffSeite.kurzId,
       })
       .from(stoffSeite),
   ]);
