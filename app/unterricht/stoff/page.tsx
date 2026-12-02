@@ -1,15 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { NeuesThema } from "./ThemaFormulare";
+import Ikon from "@/components/Ikon";
 import { faecherLesen, fachNamen } from "@/lib/inhalte";
 import { budgetStand, dollar } from "@/lib/ki-bau";
 import { kurseDerLehrkraft, themaInfosLesen, themenZuweisungen } from "@/lib/kurse";
 import { lehrkraftPflicht } from "@/lib/session";
+import { fachStil } from "@/lib/stile/faecher";
 import { heuteInWien } from "@/lib/zeit";
 
 export const metadata: Metadata = { title: "Mein Stoff" };
 
-/** Übersicht für Lehrkräfte: eigene Themen, neues Thema anlegen, KI-Budget, Material. */
+const MONATE = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+
+/**
+ * Übersicht für Lehrkräfte (Etappe 6.3, Vorlage stoff.html): die eigenen Themen als Tabelle nach Fach, darunter „Neues Thema“
+ * als Sticker (einziger Limetten-Knopf) mit dem KI-Budget daneben. „Stoff hochladen“ hat hier keinen Einstieg mehr
+ * (Schüler:innen laden selbst hoch); die Seite /unterricht/stoff/hochladen bleibt erreichbar.
+ */
 export default async function StoffUebersicht() {
   const ich = await lehrkraftPflicht();
   const [faecher, namen, infos, zuweisungen, budget] = await Promise.all([
@@ -24,101 +32,165 @@ export default async function StoffUebersicht() {
   const meine = faecher
     .map((f) => ({ ...f, themen: f.themen.filter((t) => ich.rolle === "admin" || infos.get(t.id)?.besitzerId === ich.id) }))
     .filter((f) => f.themen.length > 0);
+  const anzahl = meine.reduce((n, f) => n + f.themen.length, 0);
+  const heute = heuteInWien();
+  const monat = MONATE[Number(heute.slice(5, 7)) - 1];
 
   return (
-    <main className="seite">
-      <header className="stapel" style={{ gap: 6 }}>
-        <Link href="/unterricht" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Unterricht
-        </Link>
-        <span className="tag">Baukasten</span>
-        <h1>Mein Stoff</h1>
-        <p className="lead">Themen, Material und Lernseiten – selbst gebaut oder mit KI.</p>
+    <main className="seite la-seite">
+      <Link href="/unterricht" className="la-zurueck">
+        <Ikon name="zurueck" />
+        Unterricht
+      </Link>
+      <header className="la-skopf">
+        <div>
+          <span className="la-kicker">Baukasten</span>
+          <h1>
+            <span className="la-hl">Mein Stoff</span>
+          </h1>
+          <p className="la-unter">Themen, Material und Lernseiten. Selbst gebaut oder mit KI.</p>
+        </div>
       </header>
 
-      <nav className="sprung-nav" aria-label="Bereiche">
-        <a href="#themen">Meine Themen</a>
+      <nav className="la-reiter" aria-label="Bereiche">
+        <a href="#themen" className="an">
+          {ich.rolle === "admin" ? "Alle Themen" : "Meine Themen"} <small>{anzahl}</small>
+        </a>
         <a href="#neu">Neues Thema</a>
         <Link href="/unterricht/material">Mediathek</Link>
         <Link href="/unterricht/einreichungen">Einreichungen von Schülern</Link>
       </nav>
 
-      <section className="panel reihe" style={{ justifyContent: "space-between" }}>
-        <span>
-          <b>Viel Material auf einmal?</b> <span className="leise">Mitschriften, PDFs, Fotos: die KI erkennt Fach und Themen und baut Seiten als Entwurf.</span>
-        </span>
-        <Link href="/unterricht/stoff/hochladen" className="knopf">
-          Stoff hochladen – die KI macht Themen daraus
-        </Link>
-      </section>
-
-      <section className="panel reihe" style={{ justifyContent: "space-between" }}>
-        <span>
-          <b>KI-Seitenbau:</b>{" "}
-          {budget.aktiv ? (
-            budget.budget === null ? (
-              <>diesen Monat {dollar(budget.verbraucht)} verbraucht (Admin: ohne Limit)</>
-            ) : (
-              <>
-                {dollar(budget.verbraucht)} von {dollar(budget.budget)} diesen Monat verbraucht
-              </>
-            )
-          ) : (
-            <span className="leise">{budget.grund}</span>
-          )}
-        </span>
-        {budget.budget !== null && budget.budget > 0 && <progress max={budget.budget} value={Math.min(budget.verbraucht, budget.budget)} style={{ width: 180 }} />}
-      </section>
-
-      <section id="themen" className="stapel einstellung-bereich">
-        <h2>{ich.rolle === "admin" ? "Alle Themen" : "Meine Themen"}</h2>
+      <section id="themen" className="la-abschnitt einstellung-bereich">
+        <div className="la-a-kopf">
+          <div>
+            <h2>{ich.rolle === "admin" ? "Alle Themen" : "Meine Themen"}</h2>
+            <p>Zuweisen kannst du ein Thema auf der Seite eines Kurses.</p>
+          </div>
+        </div>
         {meine.length === 0 ? (
-          <p className="panel leise">Du hast noch keine Themen. Leg unten eins an – oder der Admin ordnet dir bestehenden Stoff zu.</p>
-        ) : (
-          meine.map((f) => (
-            <div key={f.slug} className="stapel" style={{ gap: 8 }}>
-              <h3 className="ordner-titel">{f.name}</h3>
-              <ul className="seiten-liste">
-                {f.themen.map((t) => (
-                  <li key={t.id}>
-                    <div className="titel">
-                      <Link href={`/unterricht/stoff/thema/${t.id}`}>
-                        <b>{t.titel}</b>
-                      </Link>
-                      <span className="leise klein">
-                        {t.bereiche.length} {t.bereiche.length === 1 ? "Seite" : "Seiten"}
-                        {t.quelle === "datei" ? " · aus Dateien" : ""}
-                        {!t.sichtbar ? " · Entwurf" : ""}
-                      </span>
-                    </div>
-                    {(zuweisungen.get(t.id) ?? []).map((kid) => (
-                      <span key={kid} className="abzeichen grau">
-                        {kursName.get(kid) ?? `Kurs ${kid}`}
-                      </span>
-                    ))}
-                    {(zuweisungen.get(t.id) ?? []).length === 0 && !infos.get(t.id)?.fuerAlle && infos.get(t.id)?.besitzerId && (
-                      <span className="abzeichen grau" title="Schüler sehen es erst, wenn es einem Kurs zugewiesen ist">
-                        noch keinem Kurs zugewiesen
-                      </span>
-                    )}
-                    <Link className="knopf klein" href={`/unterricht/stoff/thema/${t.id}`}>
-                      Bearbeiten
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+          <div className="la-leer">
+            <div>
+              <b>Du hast noch keine Themen.</b>Leg unten eins an. Bestehenden Stoff ordnet dir der Admin zu.
             </div>
-          ))
+            <a href="#neu" className="knopf geist klein">
+              Neues Thema
+            </a>
+          </div>
+        ) : (
+          <div className="la-kachel">
+            <table className="la-tab la-themen-tab">
+              <thead>
+                <tr>
+                  <th>Thema</th>
+                  <th className="r">Seiten</th>
+                  <th>Quelle</th>
+                  <th>Kurs</th>
+                  <th>
+                    <span className="sr-only">Aktion</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {meine.map((f) => [
+                  <tr key={f.slug} className="la-gruppe">
+                    <td colSpan={5}>
+                      <span className="abz fach fach-farbe" style={fachStil(f.slug)}>
+                        {f.name}
+                      </span>
+                    </td>
+                  </tr>,
+                  ...f.themen.map((t) => {
+                    const zu = zuweisungen.get(t.id) ?? [];
+                    return (
+                      <tr key={t.id}>
+                        <td>
+                          <Link href={`/unterricht/stoff/thema/${t.id}`}>
+                            <b>{t.titel}</b>
+                          </Link>
+                          {!t.sichtbar && (
+                            <>
+                              {" "}
+                              <span className="abz leise">Entwurf</span>
+                            </>
+                          )}
+                        </td>
+                        <td className="r m" data-titel="Seiten">
+                          {t.bereiche.length}
+                        </td>
+                        <td className="leise" data-titel="Quelle">
+                          {t.quelle === "datei" ? "aus Dateien" : "–"}
+                        </td>
+                        <td data-titel="Kurs">
+                          <span className="la-zuw">
+                            {zu.map((kid) => (
+                              <span key={kid} className="abz leise">
+                                {kursName.get(kid) ?? `Kurs ${kid}`}
+                              </span>
+                            ))}
+                            {zu.length === 0 && !infos.get(t.id)?.fuerAlle && infos.get(t.id)?.besitzerId && (
+                              <span className="abz gold" title="Schüler sehen es erst, wenn es einem Kurs zugewiesen ist">
+                                noch keinem Kurs zugewiesen
+                              </span>
+                            )}
+                          </span>
+                        </td>
+                        <td className="la-aktion">
+                          <Link className="knopf geist klein" href={`/unterricht/stoff/thema/${t.id}`}>
+                            <Ikon name="stift" groesse={15} />
+                            Bearbeiten
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  }),
+                ])}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
-      <section id="neu" className="panel einstellung-bereich">
-        <h2>Neues Thema</h2>
-        <NeuesThema
-          faecher={[...namen].map(([slug, name]) => ({ slug, name })).sort((a, b) => a.name.localeCompare(b.name, "de"))}
-          kurse={kurse.map((k) => ({ id: k.id, name: k.anzeige, fach: k.fach }))}
-          heute={heuteInWien()}
-        />
+      <section id="neu" className="la-abschnitt einstellung-bereich">
+        <div className="la-a-kopf">
+          <div>
+            <h2>Neues Thema</h2>
+            <p>Leer anfangen und Seiten selbst bauen, mit oder ohne KI.</p>
+          </div>
+        </div>
+        <div className="la-stoff-oben">
+          <div className="sticker gerade la-formular">
+            <NeuesThema
+              faecher={[...namen].map(([slug, name]) => ({ slug, name })).sort((a, b) => a.name.localeCompare(b.name, "de"))}
+              kurse={kurse.map((k) => ({ id: k.id, name: k.anzeige, fach: k.fach }))}
+              heute={heute}
+            />
+          </div>
+          <section className="la-kachel la-budget" aria-label="KI-Seitenbau">
+          <span className="la-kicker">KI-Seitenbau · {monat}</span>
+          {budget.aktiv ? (
+            <>
+              <div className="la-gross">
+                {dollar(budget.verbraucht)}
+                {budget.budget !== null && <small>von {dollar(budget.budget)}</small>}
+              </div>
+              {budget.budget !== null && budget.budget > 0 && (
+                <div className="la-meter">
+                  <i style={{ width: `${Math.min(100, Math.round((budget.verbraucht / budget.budget) * 100))}%` }} />
+                </div>
+              )}
+              <p>{budget.budget === null ? "Diesen Monat verbraucht (Admin: ohne Limit)." : "Diesen Monat verbraucht."}</p>
+              {budget.budget !== null && (
+                <div className="la-frei">
+                  Noch frei <b>{dollar(Math.max(0, budget.budget - budget.verbraucht))}</b>
+                </div>
+              )}
+            </>
+          ) : (
+            <p>{budget.grund}</p>
+          )}
+          </section>
+        </div>
       </section>
     </main>
   );

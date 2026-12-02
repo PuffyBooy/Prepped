@@ -28,6 +28,7 @@ import { basisUrl, OG_STANDARD } from "@/lib/suchmaschinen";
 import "@/lib/stile/checkliste.css";
 import "@/lib/stile/schule.css";
 import "./globals.css";
+import "./lehrkraft-admin.css";
 import { inhaltOptionen } from "@/lib/zugang";
 import { STANDARD_STIL } from "@/lib/stile";
 import { schulMarke } from "@/lib/schulen";

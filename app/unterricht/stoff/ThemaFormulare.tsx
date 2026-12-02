@@ -1,6 +1,7 @@
 "use client";
 import Info from "@/components/Info";
 import Auswahl from "@/components/Auswahl";
+import Ikon from "@/components/Ikon";
 import { useActionState, useState, useTransition } from "react";
 import { themaAendernAktion, themaAnlegenAktion, themaLoeschenAktion, type Ergebnis } from "./aktionen";
 
@@ -99,7 +100,7 @@ export function NeuesThema({ faecher, kurse, heute }: { faecher: { slug: string;
       </div>
       <div className="feld">
         <label htmlFor="nt-beschreibung">Beschreibung (optional)</label>
-        <input className="eingabe" id="nt-beschreibung" name="beschreibung" maxLength={400} placeholder="ein Satz für die Übersicht" />
+        <input className="eingabe" id="nt-beschreibung" name="beschreibung" maxLength={400} placeholder="Ein Satz für die Übersicht" />
       </div>
       {passendeKurse.length > 0 && (
         <div className="feld">
@@ -116,7 +117,8 @@ export function NeuesThema({ faecher, kurse, heute }: { faecher: { slug: string;
         </div>
       )}
       {erg && !erg.ok && <p className="meldung fehler klein">{erg.text}</p>}
-      <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
+      <button className="knopf lime" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
+        <Ikon name="plus" groesse={18} />
         Thema anlegen
       </button>
     </form>
