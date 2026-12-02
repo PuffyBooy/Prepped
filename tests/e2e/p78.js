@@ -132,7 +132,7 @@ const UID = (name) => `(select id from "user" where username='${name}')`;
     pruef(sql(`select status from schule where id=${S1}`) === 'inoffiziell', 'Schule bleibt inoffiziell');
 
     console.log('5 Konto: Schule ansehen, zweite Schule mit Code, Hauptschule, Verlassen');
-    await m.goto(B + '/konto');
+    await m.goto(B + '/konto/schule');
     const z1 = m.locator('#schulen li[data-schule="p74-testschule"]');
     pruef((await z1.innerText()).includes('P74 Testschule Gymnasium') && (await z1.innerText()).includes('Schüler:in'), 'Schule mit Rolle „Schüler:in“');
     pruef((await z1.innerText()).includes('bestätigt (per Schul-Mail)') && (await haupt(z1)), 'bestätigt (per Schul-Mail), Hauptschule');
@@ -168,7 +168,7 @@ const UID = (name) => `(select id from "user" where username='${name}')`;
     const n = await registrieren(b, { vorname: 'Ben', benutzername: 'p74.ben', email: 'p74.ben@example.org', schule: 'P74 Testschule Gymnasium', suche: 'P74', tastatur: true });
     pruef(await weg(n), 'registriert (Schule mit ↓/Enter gewählt)');
     pruef(sql(`select coalesce(bestaetigt_durch,'-') from schul_mitglied where schule_id=${S1} and user_id=${UID('p74.ben')}`) === '-', 'schul_mitglied: noch nicht bestätigt');
-    await n.goto(B + '/konto');
+    await n.goto(B + '/konto/schule');
     const zb = n.locator('#schulen li[data-schule="p74-testschule"]');
     pruef((await zb.innerText()).includes('noch nicht bestätigt') && (await zb.innerText()).includes('@testschule.at'), '„noch nicht bestätigt“ mit Hinweis auf die Schul-Mail');
     await zb.getByRole('button', { name: 'Code eingeben' }).click();

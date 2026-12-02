@@ -111,7 +111,7 @@ export default async function TerminePage() {
           </div>
         )}
         <p className="leise klein">
-          Stoff ordnest du einer Prüfung auf der Kursseite zu (Prüfungen → Themen anhaken). Erinnerungen abbestellen: <Link href="/konto#erinnerungen">Mein Konto</Link>.
+          Stoff ordnest du einer Prüfung auf der Kursseite zu (Prüfungen → Themen anhaken). Erinnerungen abbestellen: <Link href="/konto/benachrichtigungen#erinnerungen">Mein Konto</Link>.
         </p>
       </section>
 

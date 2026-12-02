@@ -76,7 +76,7 @@ export default async function SchulSeite({ params }: Props) {
           )}
           <div className="reihe" style={{ gap: 8 }}>
             {rolle && (
-              <Link href="/konto#schulen" className="knopf geist klein">
+              <Link href="/konto/schule#schulen" className="knopf geist klein">
                 Meine Schule im Konto
               </Link>
             )}

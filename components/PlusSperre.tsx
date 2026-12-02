@@ -60,7 +60,7 @@ export function PlusKarte({ funktion, titel, schliessen }: { funktion: Funktion;
       <b className="plus-karte-name">{f.name}</b>
       <p className="leise klein">{f.text}</p>
       <p className="plus-karte-satz">Das kann Plus</p>
-      <Link href="/konto#plan" className="knopf klein">
+      <Link href="/konto/plan" className="knopf klein">
         Code einlösen
       </Link>
     </div>
@@ -71,7 +71,7 @@ export function PlusKarte({ funktion, titel, schliessen }: { funktion: Funktion;
 export function PlusHinweis({ funktion, titel, text }: { funktion: Funktion; titel?: string; text?: string }) {
   return (
     <span className="plus-hinweis" data-plus-sperre={funktion}>
-      <PlusAbzeichen titel={titel} /> <b>{text ?? FUNKTIONEN[funktion].name}</b>: Das kann Plus · <Link href="/konto#plan">Code einlösen</Link>
+      <PlusAbzeichen titel={titel} /> <b>{text ?? FUNKTIONEN[funktion].name}</b>: Das kann Plus · <Link href="/konto/plan">Code einlösen</Link>
     </span>
   );
 }

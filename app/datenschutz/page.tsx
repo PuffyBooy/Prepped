@@ -125,7 +125,7 @@ export default async function DatenschutzSeite() {
           </li>
           <li>Tutor-Gespräche werden nach {chatTage} Tagen ohne neue Nachricht automatisch gelöscht. Du kannst sie jederzeit selbst löschen.</li>
           <li>
-            Unter <Link href="/konto">Mein Konto</Link> kannst du alle deine Daten herunterladen und dein Konto löschen.
+            Unter <Link href="/konto/daten">Mein Konto → Daten &amp; Privatsphäre</Link> kannst du alle deine Daten herunterladen und dein Konto löschen.
           </li>
         </ul>
       </section>
@@ -572,14 +572,14 @@ export default async function DatenschutzSeite() {
         <h2>11. Deine Rechte</h2>
         <ul>
           <li>
-            <b>Auskunft</b> und Kopie deiner Daten (Art. 15 DSGVO) – am schnellsten unter <Link href="/konto">Mein Konto</Link> → „Meine Daten
+            <b>Auskunft</b> und Kopie deiner Daten (Art. 15 DSGVO) – am schnellsten unter <Link href="/konto/daten">Mein Konto</Link> → „Meine Daten
             herunterladen“.
           </li>
           <li>
             <b>Berichtigung</b> (Art. 16) – vieles kannst du unter „Mein Konto“ selbst ändern.
           </li>
           <li>
-            <b>Löschung</b> (Art. 17) – <Link href="/konto">Mein Konto</Link> → „Konto löschen“; Tutor-Gespräche und Übungen auch einzeln.
+            <b>Löschung</b> (Art. 17) – <Link href="/konto/daten">Mein Konto</Link> → „Konto löschen“; Tutor-Gespräche und Übungen auch einzeln.
           </li>
           <li>
             <b>Einschränkung</b> der Verarbeitung (Art. 18) und <b>Datenübertragbarkeit</b> (Art. 20) – der Download ist eine maschinenlesbare
@@ -589,7 +589,7 @@ export default async function DatenschutzSeite() {
             <b>Widerspruch</b> (Art. 21) gegen Verarbeitungen aus berechtigtem Interesse.
           </li>
           <li>
-            <b>Widerruf</b> deiner Einwilligung (Art. 7 Abs. 3) – KI unter <Link href="/konto">Mein Konto</Link>, Cookies über „Cookies“ unten auf
+            <b>Widerruf</b> deiner Einwilligung (Art. 7 Abs. 3) – KI unter <Link href="/konto/daten">Mein Konto</Link>, Cookies über „Cookies“ unten auf
             jeder Seite. Was bis dahin passiert ist, bleibt rechtmäßig.
           </li>
         </ul>

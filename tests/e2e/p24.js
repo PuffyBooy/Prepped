@@ -16,7 +16,7 @@ const mails = () => fs.existsSync(__dirname + '/mails.log') ? fs.readFileSync(__
 
   console.log('1 Kalender-Abo');
   const s = await login(b, 'schueler.a', 'schueler.apass1');
-  await s.goto(B + '/konto');
+  await s.goto(B + '/konto/benachrichtigungen');
   const neu = s.getByRole('button', { name: /Link erstellen|Neuen Link/ }).first();
   await neu.click(); await s.waitForTimeout(1500);
   const feld = await s.locator('input[aria-label="Kalender-Link"]').inputValue().catch(() => '');

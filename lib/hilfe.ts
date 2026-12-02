@@ -234,7 +234,7 @@ export const HILFE: HilfeArtikel[] = [
       "Die 10 Ersatzcodes ausdrucken oder im Passwort-Manager speichern – jeder hilft einmal, falls das Handy weg ist.",
       "Handy weg und keine Ersatzcodes? Der Admin kann die Zwei-Faktor-Anmeldung zurücksetzen.",
     ],
-    link: { href: "/konto#zwei-faktor", text: "Einschalten" },
+    link: { href: "/konto/sicherheit#zwei-faktor", text: "Einschalten" },
     stichworte: "2fa zwei faktor authenticator totp code sicherheit handy ersatzcodes",
   },
   {
@@ -248,7 +248,7 @@ export const HILFE: HilfeArtikel[] = [
       "Für jedes Gerät (Handy, Laptop) einen eigenen Passkey anlegen. „Umbenennen“ und „Entfernen“ gehen in „Mein Konto“.",
       "Gerät verloren? Den Passkey in „Mein Konto“ entfernen – oder der Admin entfernt alle Passkeys für dich.",
     ],
-    link: { href: "/konto#passkeys", text: "Passkey anlegen" },
+    link: { href: "/konto/sicherheit#passkeys", text: "Passkey anlegen" },
     stichworte: "passkey face id fingerabdruck touch id windows hello pin ohne passwort anmelden login",
   },
   {

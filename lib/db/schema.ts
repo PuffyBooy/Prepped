@@ -95,6 +95,8 @@ export const user = pgTable("user", {
   elternAngefragtAm: zeit("eltern_angefragt_am"),
   /** wann die Eltern zugestimmt haben (null = noch nicht) */
   elternOkAm: zeit("eltern_ok_am"),
+  /** Konto neu: Farbe des Profilbilds (Initialen, kein Foto) – Schlüssel aus lib/konto-bereiche.ts BILD_FARBEN, null = Standard */
+  bildFarbe: text("bild_farbe"),
 });
 
 /** Passkeys (Better Auth, @better-auth/passkey): öffentlicher Schlüssel eines Geräts – das Geheimnis bleibt am Gerät */

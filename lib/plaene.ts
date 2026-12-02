@@ -376,3 +376,11 @@ export async function standardGrenze(name: Grenze): Promise<number> {
   const g = limitsVon(gratis)[name];
   return s.aktiv && plus ? Math.max(g, limitsVon(plus)[name]) : g;
 }
+
+/** Konto neu (ein Feld für alle Codes): gibt es diesen Plus-Code? Sonst ist es ein Klassen-, Gruppen- oder Zugangscode. */
+export async function istPlanCode(roh: string): Promise<boolean> {
+  const code = codeNormalisieren(roh);
+  if (code.length < 6) return false;
+  const [c] = await db.select({ id: einloeseCode.id }).from(einloeseCode).where(eq(einloeseCode.code, code));
+  return Boolean(c);
+}

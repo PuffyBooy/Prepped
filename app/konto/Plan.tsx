@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import PlusAbzeichen, { GruenderAbzeichen } from "@/components/PlusAbzeichen";
 import { datumDeutsch, startphaseText } from "@/lib/plaene-katalog";
-import { planCodeEinloesen } from "./plan-aktionen";
+import { codeEinloesenAlle } from "./konto-aktionen";
 
 export type PlanAnsicht = {
   name: string;
@@ -18,6 +18,8 @@ export type PlanAnsicht = {
   gruenderBis: string | null;
   funktionen: { schluessel: string; name: string; text: string; frei: boolean }[];
   grenzen: { name: string; wert: number; einheit: string }[];
+  /** Konto neu: wie viel davon heute / diesen Monat schon verbraucht ist */
+  verbrauch: { name: string; schon: number; von: number }[];
 };
 
 /** Konto → Plan: aktueller Plan, Quelle, gültig bis, was Plus kann, Code einlösen */
@@ -27,8 +29,8 @@ export default function Plan({ plan, plusTitel, nurAnsehen }: { plan: PlanAnsich
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const [laeuft, starten] = useTransition();
   return (
-    <section className="panel stapel sprung-ziel" id="plan" style={{ gap: 12 }}>
-      <h2>Plan</h2>
+    <section className="konto-karte konto-plan sprung-ziel" id="plan">
+      <span className="konto-eyebrow">Dein Plan</span>
       <div className="reihe" style={{ gap: 8 }}>
         <span className="abzeichen" data-plan-name="">
           {plan.name}
@@ -53,6 +55,22 @@ export default function Plan({ plan, plusTitel, nurAnsehen }: { plan: PlanAnsich
         <p className="leise klein" style={{ margin: 0 }}>
           <b>Gründer-Vorteil:</b> Weil du von Anfang an dabei bist, hast du Plus auch nach der Startphase noch bis {datumDeutsch(plan.gruenderBis)}.
         </p>
+      )}
+
+      {plan.verbrauch.length > 0 && (
+        <div className="konto-verbrauch">
+          {plan.verbrauch.map((v) => (
+            <div key={v.name} data-verbrauch={v.name}>
+              <div className="konto-verbrauch-zeile">
+                <span>{v.name}</span>
+                <b className="mono">{v.von >= 100_000 ? `${v.schon} / ∞` : `${v.schon} / ${v.von}`}</b>
+              </div>
+              <div className="konto-balken">
+                <i style={{ width: `${v.von >= 100_000 ? 0 : Math.min(100, Math.round((v.schon / Math.max(1, v.von)) * 100))}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
       )}
 
       <div className="stapel" style={{ gap: 6 }}>
@@ -80,7 +98,7 @@ export default function Plan({ plan, plusTitel, nurAnsehen }: { plan: PlanAnsich
           onSubmit={(e) => {
             e.preventDefault();
             starten(async () => {
-              const r = await planCodeEinloesen(code);
+              const r = await codeEinloesenAlle(code);
               setMeldung(r);
               if (r.ok) {
                 setCode("");
@@ -90,7 +108,7 @@ export default function Plan({ plan, plusTitel, nurAnsehen }: { plan: PlanAnsich
           }}
         >
           <label htmlFor="plan-code">
-            <b>Code einlösen</b> <span className="leise klein">– z. B. von deiner Schule oder aus einer Aktion</span>
+            <b>Code einlösen</b> <span className="leise klein">– Plus-Code, Klassen-Code oder Zugangscode, alles hier</span>
           </label>
           <div className="reihe" style={{ gap: 8 }}>
             <input

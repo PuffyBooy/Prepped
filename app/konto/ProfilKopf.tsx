@@ -1,0 +1,29 @@
+import { GruenderAbzeichen } from "@/components/PlusAbzeichen";
+import { BILD_FARBEN, initialen, type BildFarbe } from "@/lib/konto-bereiche";
+import { ROLLE_TEXT } from "./konto-daten";
+import type { AktuellerNutzer } from "@/lib/session";
+
+/** Profilkopf: Bild mit Initialen, Name, @Benutzername, Nummer, Rolle, Gründer-Abzeichen, Schule und Klassen */
+export default function ProfilKopf({ nutzer, farbe, gruender, zeile }: { nutzer: AktuellerNutzer; farbe: BildFarbe; gruender: boolean; zeile: string }) {
+  const f = BILD_FARBEN[farbe];
+  const name = [nutzer.vorname, nutzer.nachname].filter(Boolean).join(" ");
+  return (
+    <div className="konto-karte konto-profilkopf">
+      <span className="konto-bild" style={{ background: f.farbe, color: f.text }} aria-hidden>
+        {initialen(nutzer)}
+      </span>
+      <div>
+        <h2>{name || nutzer.benutzername}</h2>
+        <p className="konto-profil-unter">
+          {name && <span className="leise">@{nutzer.benutzername}</span>}
+          <span className="konto-nummer mono">#{nutzer.nummer}</span>
+          <span className="konto-tag" data-rolle={nutzer.rolle}>
+            {ROLLE_TEXT[nutzer.rolle]}
+          </span>
+          {gruender && <GruenderAbzeichen />}
+        </p>
+        {zeile && <p className="leise klein">{zeile}</p>}
+      </div>
+    </div>
+  );
+}

@@ -244,7 +244,7 @@ einen Link zum Passwort-Festlegen.
 - **Einführungs-Tour:** Neue Accounts bekommen beim ersten Besuch der Startseite eine kurze Tour (Schüler:innen
   11 Schritte, Lehrkräfte 10, Admin 11): Stelle für Stelle markiert und erklärt, am Handy die Leiste unten. Überspringen
   jederzeit, die Seite bleibt bedienbar. Wer schon einen Account hatte, sieht sie nicht; nochmal ansehen unter
-  *Mein Konto → Tour nochmal ansehen* (`/?tour=1`).
+  *Mein Konto → Darstellung & Hilfe → Tour nochmal ansehen* (`/?tour=1`).
 - **Startseite „Heute“:** Begrüßung und ein Feld „Frag den Tutor“ (mit Vorschlägen wie „Was kommt bei … dran?“).
   Schüler: *Als Nächstes* (offene Abgaben, Prüfungen), *Weiterlernen* (zuletzt geöffnete Themen, direkt zur letzten Seite),
   *Üben* (neues Übungsset für die nächste Prüfung, Fehlerheft) und neue Mitteilungen. Lehrkräfte: Neues im Postfach,
@@ -271,6 +271,11 @@ einen Link zum Passwort-Festlegen.
   Startseite, Lehrkräfte haben am Handy oben die Glocke). „Mehr“ öffnet ein Blatt von unten mit den übrigen Seiten,
   beim Admin zusätzlich allen Admin-Bereichen, dazu Konto, Hell/Dunkel und Abmelden. Schließen mit ×, Tippen daneben,
   Esc oder nach unten wischen. Markiert ist immer genau die Seite, auf der man ist (bei Seiten aus „Mehr“ der Knopf „Mehr“).
+- **Mein Konto** (`/konto`): Übersicht mit Profilkopf (Initialen auf einer wählbaren Farbe, kein Foto), Konto-Check
+  (E-Mail, Schule, Erinnerungen, Passkey, Zwei-Faktor) und sieben Bereichen mit eigener Adresse: Profil, Schule &
+  Klassen, Plan & Codes, Anmeldung & Sicherheit (mit angemeldeten Geräten), Benachrichtigungen, Darstellung & Hilfe,
+  Daten & Privatsphäre (mit „Alter und Eltern“). Am Computer Menü links, am Handy eine Liste. Ein Feld „Code einlösen“
+  nimmt alle Codes (Plus, Klasse, Gruppe, Zugang). Alte Links wie `/konto#plan` leiten weiter (`lib/konto-bereiche.ts`).
 - **Schnellsuche:** `Strg+K` (Mac: `⌘K`) oder `/` – Seiten, Fächer, Themen, Prüfungen und Kurse finden und mit
   Enter öffnen; unten immer „Im ganzen Stoff suchen“.
 - **Tutor:** Fenster klein, breit oder Vollbild (wird gemerkt); Antworten mit Formatierung und Formeln (KaTeX).
@@ -286,7 +291,7 @@ einen Link zum Passwort-Festlegen.
   bleibt zum Wiederholen) und markiert, was heute dran ist.
 - **Mitteilungen pro Kurs:** Lehrkräfte schreiben auf der Kursseite eine kurze Nachricht an alle Schüler
   („Morgen Taschenrechner mitnehmen“), auf Wunsch auch per Mail. Steht 3 Wochen im Postfach, auf der Fach-Seite und bei „Meine Kurse“.
-- **Kalender-Abo:** *Mein Konto → Kalender-Abo* erstellt einen geheimen Link (`webcal://…/api/kalender/<token>.ics`) für
+- **Kalender-Abo:** *Mein Konto → Benachrichtigungen → Kalender-Abo* erstellt einen geheimen Link (`webcal://…/api/kalender/<token>.ics`) für
   iPhone, Android/Google, Outlook: Prüfungen ganztägig mit Erinnerung am Vortag, Abgabefristen. Neu erstellen macht
   den alten Link ungültig.
 - **Vorlesen:** Knopf „🔊 Vorlesen“ auf jeder Lernseite (Sprachausgabe des Geräts, Tempo einstellbar).
@@ -428,7 +433,7 @@ dort „Nochmal“ starten, wartende abbrechen. Abgearbeitet wird im App-Prozess
   - Lehrkräfte: 14 und 7 Tage vor einer Prüfung, mit dem Stand des Stoffs („Stoff fehlt“ bzw. „bereit“)
   - Admin: 14 und 7 Tage vorher, wenn zu einer Prüfung noch Stoff oder Seiten fehlen
 - Ein- und ausschalten: *Admin → Einstellungen → E-Mail → Erinnerungen* (dort auch „Fällige jetzt verschicken“).
-  Jede Person kann sie unter *Mein Konto → Erinnerungen* abbestellen.
+  Jede Person kann sie unter *Mein Konto → Benachrichtigungen* abbestellen.
 - Ein Takt im Server (`instrumentation.ts` → `/api/zeitplan`) prüft alle 5 Minuten – auch wenn niemand die Seite benutzt.
 
 ## Einladungslinks

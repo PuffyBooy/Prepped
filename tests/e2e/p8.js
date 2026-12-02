@@ -69,7 +69,7 @@ const START = Date.now();
   await a.goto(B + '/chats'); pruef((await text(a)).includes('Tutor-Chats sind privat'), 'Tutor-Chats bleiben privat');
   const datenExport = await a.request.get(B + '/api/konto/daten'); pruef(datenExport.status() === 403, 'Datenexport gesperrt');
   await a.goto(B + '/admin/system'); pruef(!a.url().includes('/admin'), 'kein Zugang zum Admin-Bereich während der Ansicht');
-  await a.goto(B + '/konto');
+  await a.goto(B + '/konto/benachrichtigungen');
   await a.locator('#erinnerungen label', { hasText: 'Prüfungen' }).locator('input').first().uncheck();
   await a.waitForTimeout(1500);
   pruef(sql("select count(*) from mail_abmeldung") === '0', 'Server-Funktion gesperrt (Erinnerung nicht abbestellt)');
@@ -86,7 +86,7 @@ const START = Date.now();
   pruef(await a.locator('.ansicht-leiste').count() === 0 && (await text(a)).includes('Nutzer'), 'zurück als Admin');
   await a.goto(B + '/admin/protokoll');
   pruef((await text(a)).includes('Admin sieht Prepped als schueler.a an') && (await text(a)).includes('Ansicht als schueler.a beendet'), 'Protokoll: Ansicht begonnen und beendet');
-  await a.goto(B + '/konto'); await a.locator('#erinnerungen label', { hasText: 'Prüfungen' }).locator('input').first().uncheck(); await a.waitForTimeout(1500);
+  await a.goto(B + '/konto/benachrichtigungen'); await a.locator('#erinnerungen label', { hasText: 'Prüfungen' }).locator('input').first().uncheck(); await a.waitForTimeout(1500);
   pruef(sql("select count(*) from mail_abmeldung") === '1', 'als Admin funktionieren Server-Funktionen wieder');
   sql("delete from mail_abmeldung");
 

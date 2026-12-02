@@ -60,12 +60,12 @@ const betreff = (m) => { const x = /^Subject: (.*(?:\r?\n[ \t].*)*)/m.exec(m.msg
   sql("update pruefung set themen='[\"lineare-funktionen\"]' where titel='1. Schularbeit' and kurs_id=2");
   sql("insert into aufgabenblatt (kurs_id, titel, eingabe, beispiele, frist, schwelle) values (2, 'HÜ Funktionen', '1-2', '[{\"id\":\"a1\",\"teile\":[]},{\"id\":\"a2\",\"teile\":[]}]', now() + interval '12 hours', 100)");
   const sa = await login(b, 'schueler.a', 'schueler.apass1');
-  await sa.goto(B + '/konto');
+  await sa.goto(B + '/konto/benachrichtigungen');
   pruef((await text(sa)).includes('Erinnerungen per E-Mail') && !(await text(sa)).includes('Prüfungen meiner Kurse'), 'Konto: Erinnerungen (ohne Lehrkraft-Option)');
   await sa.locator('#erinnerungen label', { hasText: 'Abgaben' }).locator('input').uncheck();
   await sa.waitForTimeout(1200);
   pruef(sql("select art from mail_abmeldung") === 'abgabe', 'Abgabe-Erinnerungen abbestellt');
-  await l.goto(B + '/konto'); pruef((await text(l)).includes('Prüfungen meiner Kurse'), 'Lehrerin sieht Lehrkraft-Option');
+  await l.goto(B + '/konto/benachrichtigungen'); pruef((await text(l)).includes('Prüfungen meiner Kurse'), 'Lehrerin sieht Lehrkraft-Option');
 
   const a = await login(b, 'admin', 'testtest1234');
   await a.goto(B + '/admin/einstellungen');
@@ -89,7 +89,7 @@ const betreff = (m) => { const x = /^Subject: (.*(?:\r?\n[ \t].*)*)/m.exec(m.msg
   await a.getByRole('button', { name: 'Fällige jetzt verschicken' }).click();
   await a.waitForSelector('text=Gerade ist nichts fällig', { timeout: 20000 });
   pruef(true, 'zweiter Lauf: nichts doppelt');
-  await sa.goto(B + '/konto'); await sa.locator('#erinnerungen label', { hasText: 'Abgaben' }).locator('input').check(); await sa.waitForTimeout(1200);
+  await sa.goto(B + '/konto/benachrichtigungen'); await sa.locator('#erinnerungen label', { hasText: 'Abgaben' }).locator('input').check(); await sa.waitForTimeout(1200);
   const v2 = mails().length;
   await a.getByRole('button', { name: 'Fällige jetzt verschicken' }).click();
   await a.waitForSelector('text=1 Abgabe-Erinnerungen', { timeout: 20000 });

@@ -41,7 +41,7 @@ function status(extra = {}) {
     pruef((await a.locator('.admin-tabs').innerText()).includes('Sicherheit'), 'Tab „Sicherheit“');
     let z = await ampel(a, 'zwei-faktor');
     pruef(z.klasse.includes('warnung') && z.text.includes('Admin 0 von'), 'Zwei-Faktor: Admin ohne → gelb (freiwillig, nie rot)');
-    pruef((await a.locator('[data-pruefung="zwei-faktor"] a').getAttribute('href')) === '/konto#zwei-faktor', 'Weg dorthin: Konto');
+    pruef((await a.locator('[data-pruefung="zwei-faktor"] a').getAttribute('href')) === '/konto/sicherheit#zwei-faktor', 'Weg dorthin: Konto → Sicherheit');
     z = await ampel(a, 'https');
     pruef(z.klasse.includes('fehler') && z.text.includes('kein HTTPS'), 'Test-Server ohne HTTPS → rot');
     pruef((await ampel(a, 'fail2ban')).klasse.includes('gut') && (await ampel(a, 'fail2ban')).text.includes('SSH + Lernseite'), 'Sperren: SSH + Lernseite → grün');

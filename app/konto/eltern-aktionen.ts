@@ -25,7 +25,7 @@ export async function altersFrageBeantworten(ja: boolean): Promise<Antwort> {
   const p = await ichPruefen();
   if ("fehler" in p) return { ok: false, text: p.fehler };
   await mind14Setzen(p.ich, ja);
-  revalidatePath("/konto");
+  revalidatePath("/konto", "layout");
   revalidatePath("/tutor");
   return {
     ok: true,
@@ -40,7 +40,7 @@ export async function elternMailSchicken(email: string): Promise<Antwort> {
   const p = await ichPruefen();
   if ("fehler" in p) return { ok: false, text: p.fehler };
   const r = await elternMailAnfordern(p.ich, email);
-  revalidatePath("/konto");
+  revalidatePath("/konto", "layout");
   return { ...r, stand: await elternAnzeige(p.ich.id) };
 }
 
@@ -49,7 +49,7 @@ export async function elternZustimmungZuruecknehmen(): Promise<Antwort> {
   const p = await ichPruefen();
   if ("fehler" in p) return { ok: false, text: p.fehler };
   await elternWiderrufen(p.ich);
-  revalidatePath("/konto");
+  revalidatePath("/konto", "layout");
   revalidatePath("/tutor");
   return { ok: true, text: "Die Zustimmung ist zurückgenommen. Die KI-Funktionen sind wieder gesperrt.", stand: await elternAnzeige(p.ich.id) };
 }

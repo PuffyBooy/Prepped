@@ -240,7 +240,7 @@ Prepped ist darauf ausgelegt, mit möglichst wenig Daten auszukommen und sie am 
 
 - Keine externen Schriften, Skripte oder CDNs; strenge Sicherheits-Header mit Content-Security-Policy (Nonce).
 - Datenschutzerklärung und Impressum werden im Admin-Panel gepflegt; „Meine Daten herunterladen“ und „Konto löschen“
-  unter *Mein Konto*.
+  unter *Mein Konto → Daten & Privatsphäre*.
 - KI-Fragen gehen erst nach Einwilligung an Anthropic (USA); Tutor-Chats sieht nur die Person selbst, mit einstellbarer
   Löschfrist.
 - Geheimnisse nur in `.env` am Server; Passwörter als argon2id-Hash, Keys und Mail-Inhalte verschlüsselt in der Datenbank.

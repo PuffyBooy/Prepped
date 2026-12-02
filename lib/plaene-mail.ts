@@ -56,8 +56,8 @@ async function startphaseMailsIntern(): Promise<number> {
   ).filter((u) => !schon.has(u.id) && u.email && !istPlatzhalterEmail(u.email) && !u.gesperrt);
   const aus = await abgemeldet("plan", kandidaten.map((u) => u.id));
 
-  const url = await seitenUrl("/konto#plan");
-  const abmeldenUrl = await seitenUrl("/konto#erinnerungen");
+  const url = await seitenUrl("/konto/plan");
+  const abmeldenUrl = await seitenUrl("/konto/benachrichtigungen#erinnerungen");
   let n = 0;
   for (const u of kandidaten) {
     if (aus.has(u.id)) continue;

@@ -61,11 +61,11 @@ async function markiert(p, sel) {
     pruef((await s.locator('.tour').count()) === 0, 'nach Neuladen keine Tour mehr');
 
     console.log('3 Nochmal ansehen');
-    await s.goto(B + '/konto');
-    await s.getByRole('link', { name: '🧭 Tour nochmal ansehen' }).click();
+    await s.goto(B + '/konto/darstellung');
+    await s.getByRole('link', { name: 'Tour nochmal ansehen' }).click();
     await s.waitForURL(B + '/?tour=1');
     await s.locator('.tour-karte').waitFor();
-    pruef(true, '„Mein Konto → Tour nochmal ansehen“ startet sie');
+    pruef(true, '„Mein Konto → Darstellung & Hilfe → Tour nochmal ansehen“ startet sie');
     await s.keyboard.press('Escape');
     await s.waitForURL(B + '/');
     pruef((await s.locator('.tour').count()) === 0, 'Esc beendet, Adresse wieder „/“');

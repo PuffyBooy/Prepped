@@ -39,7 +39,7 @@ async function passwort(p, n, pw) { await p.goto(B + '/login'); await p.fill('#b
     const l = await neu(b);
     await passwort(l, 'lehrerin', 'lehrerin1234');
     await l.waitForURL(B + '/');
-    await l.goto(B + '/konto');
+    await l.goto(B + '/konto/sicherheit');
     const z = l.locator('#zwei-faktor');
     pruef((await z.innerText()).includes('Freiwillig'), 'Abschnitt im Konto, freiwillig');
     await l.fill('#zf-passwort', 'falsch12345');

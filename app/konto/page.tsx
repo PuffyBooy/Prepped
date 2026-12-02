@@ -1,174 +1,110 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import MeineDaten from "./MeineDaten";
-import EmailFormular from "./EmailFormular";
-import NameFormular from "./NameFormular";
-import Erinnerungen from "./Erinnerungen";
-import KalenderAbo from "./KalenderAbo";
-import Beitreten from "@/app/abgaben/Beitreten";
-import PasswortAendern from "./PasswortAendern";
-import ZweiFaktor from "./ZweiFaktor";
-import Passkeys from "./Passkeys";
-import MeineSchulen from "./MeineSchulen";
-import ElternBereich from "@/components/ElternBereich";
-import { elternAnzeige, elternPflichtAn } from "@/lib/eltern";
-import Plan, { type PlanAnsicht } from "./Plan";
-import { GruenderAbzeichen } from "@/components/PlusAbzeichen";
-import { gruenderBis, planNach, planVon, plusAnzeige, zuweisungenVon } from "@/lib/plaene";
-import { FUNKTIONEN, FUNKTIONS_LISTE, GRENZEN, GRENZEN_LISTE, type PlanQuelle } from "@/lib/plaene-katalog";
-import { SCHUL_ROLLEN, schulenDerPerson } from "@/lib/schulen";
-import { zweiFaktorAn } from "@/lib/zwei-faktor";
-import { passkeysVon } from "@/lib/passkeys";
-import FarbmodusWahl from "@/components/FarbmodusWahl";
+import { abmeldungenLesen } from "@/lib/erinnerungen";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { kalenderTokenLesen } from "@/lib/kalender";
-import { seitenUrl } from "@/lib/mail";
-import { abmeldungenLesen, ERINNERUNG_ARTEN, type ErinnerungArt } from "@/lib/erinnerungen";
-import { klassenDerLehrkraft, klassenDesSchuelers } from "@/lib/klassen";
-import { nutzerPflicht } from "@/lib/session";
+import { KONTO_BEREICHE } from "@/lib/konto-bereiche";
+import { datumDeutsch } from "@/lib/plaene-katalog";
+import { NurAnsehenHinweis } from "./BereichKopf";
+import KontoSymbol from "./KontoSymbol";
+import ProfilKopf from "./ProfilKopf";
+import { bildFarbeVon, erinnerungsArten, kontoCheck, kontoKlassen, kontoNutzer, kontoPlan, kontoSchulen } from "./konto-daten";
 
 export const metadata: Metadata = { title: "Mein Konto" };
 
-const ROLLE_TEXT = { admin: "Admin", lehrkraft: "Lehrkraft", mitglied: "Schüler:in" } as const;
-
-const QUELLE_TEXT: Record<PlanQuelle, string> = { admin: "als Admin", zuweisung: "zugewiesen", gruender: "Gründer-Vorteil", startphase: "Startphase", gratis: "Gratis-Plan" };
-
-/** Etappe 3: Daten für Konto → Plan (lib/plaene.ts) */
-async function planAnsicht(ich: { id: string; rolle: string }): Promise<PlanAnsicht> {
-  const [stand, gratis] = await Promise.all([planVon(ich), planNach("gratis")]);
-  let quelle = QUELLE_TEXT[stand.quelle];
-  if (stand.quelle === "zuweisung") {
-    const [beste] = await zuweisungenVon(ich.id);
-    if (beste) quelle = beste.z.grund === "code" ? "Einlösecode" : beste.z.zielArt === "schule" ? "über deine Schule" : beste.z.zielArt === "klasse" ? "über deine Klasse" : "vom Admin zugewiesen";
-  }
-  const gf = (gratis?.flags ?? {}) as Record<string, boolean>;
-  return {
-    name: stand.quelle === "startphase" ? "Plus (Startphase)" : stand.plan.name,
-    quelle,
-    bis: stand.bis,
-    admin: stand.quelle === "admin",
-    startphase: { aktiv: stand.startphase.aktiv, bis: stand.startphase.bis, vorankuendigung: stand.startphase.vorankuendigung },
-    gruender: stand.gruender,
-    gruenderBis: stand.gruender ? gruenderBis(stand.startphase) : null,
-    // „Was Plus kann“: alle Funktionen, die im Gratis-Plan aus sind
-    funktionen: FUNKTIONS_LISTE.filter((f) => !gf[f]).map((f) => ({ schluessel: f, ...FUNKTIONEN[f], frei: stand.flags[f] })),
-    grenzen: GRENZEN_LISTE.map((g) => ({ name: GRENZEN[g].name, einheit: GRENZEN[g].einheit, wert: stand.limits[g] })),
-  };
-}
-
-export default async function KontoSeite() {
-  const nutzer = await nutzerPflicht();
+/** Konto neu: Übersicht – Profilkopf, Konto-Check und je Bereich ein kurzer Stand */
+export default async function KontoUebersicht() {
+  const nutzer = await kontoNutzer();
   const lehrkraft = nutzer.rolle !== "mitglied";
-  const [ki, klassen, abgemeldet, zweiFaktor, schulen, plan, plus, passkeys] = await Promise.all([
-    kiEinwilligungLesen(nutzer.id),
-    lehrkraft ? klassenDerLehrkraft(nutzer) : klassenDesSchuelers(nutzer.id),
+  const [farbe, check, plan, schulen, klassen, abgemeldet, ki, kalender] = await Promise.all([
+    bildFarbeVon(nutzer.id),
+    kontoCheck(nutzer),
+    kontoPlan(nutzer),
+    kontoSchulen(nutzer.id),
+    kontoKlassen(nutzer),
     abmeldungenLesen(nutzer.id),
-    zweiFaktorAn(nutzer.id),
-    schulenDerPerson(nutzer.id),
-    planAnsicht(nutzer),
-    plusAnzeige(nutzer),
-    // Passkeys nur für die Person selbst (nicht beim „Ansehen als“, nicht in der Demo – wie Zwei-Faktor unten)
-    nutzer.ansichtVon || nutzer.demo ? [] : passkeysVon(nutzer.id),
+    kiEinwilligungLesen(nutzer.id),
+    nutzer.ansichtVon ? null : kalenderTokenLesen(nutzer.id),
   ]);
-  // Etappe 4: Alter und Eltern (nur Schüler:innen, wenn der Schalter „eltern_zustimmung“ für sie an ist)
-  const eltern = (await elternPflichtAn(nutzer)) ? await elternAnzeige(nutzer.id) : null;
-  // beim „Als Nutzer ansehen“ den geheimen Kalender-Link der Person nicht zeigen
-  const kalender = nutzer.ansichtVon ? null : await kalenderTokenLesen(nutzer.id);
-  const kalenderUrl = kalender ? await seitenUrl(`/api/kalender/${kalender.token}.ics`) : null;
-  const arten = (Object.keys(ERINNERUNG_ARTEN) as ErinnerungArt[]).filter((a) => (a === "lehrkraft" ? lehrkraft : a === "plan" ? nutzer.rolle !== "admin" : true));
+  const haupt = schulen.find((s) => s.haupt) ?? schulen[0];
+  const zeile = [haupt?.schule.name, klassen.length ? `${lehrkraft ? "unterrichtet " : ""}${klassen.map((k) => k.name).join(", ")}` : ""].filter(Boolean).join(" · ");
+  const erledigt = check.filter((p) => p.erledigt).length;
+  const arten = erinnerungsArten(nutzer);
+  const mailsAn = nutzer.email ? arten.filter((a) => !abgemeldet.has(a)).length : 0;
+  const offenSicher = check.filter((p) => p.bereich === "sicherheit" && !p.erledigt).length;
+  const planName = plan.quelle === "startphase" ? "Plus (Startphase)" : plan.plan.name;
+
+  const stand: Record<string, string> = {
+    profil: `Name, @${nutzer.benutzername}, Nummer #${nutzer.nummer}`,
+    schule: [schulen.length ? schulen.map((s) => s.schule.name).join(", ") : "Noch keine Schule", klassen.length ? `${klassen.length} ${klassen.length === 1 ? "Klasse" : "Klassen"}` : ""].filter(Boolean).join(" · "),
+    plan: plan.quelle === "admin" ? "Als Admin ist alles frei" : `${planName}${plan.bis ? ` bis ${datumDeutsch(plan.bis)}` : ""}`,
+    sicherheit: offenSicher ? `${offenSicher} ${offenSicher === 1 ? "Tipp" : "Tipps"} offen` : nutzer.demo ? "In der Demo ausgeblendet" : "Alles erledigt",
+    benachrichtigungen: [nutzer.email ? `${mailsAn} von ${arten.length} Mails an` : "Keine E-Mail eingetragen", kalender ? "Kalender verbunden" : ""].filter(Boolean).join(" · "),
+    darstellung: "Hell oder dunkel · Tour · Hilfe",
+    daten: `${ki.erteilt ? "KI-Tutor erlaubt" : "KI-Tutor noch nicht erlaubt"} · Daten laden · löschen`,
+  };
+
   return (
-    <main className="seite" style={{ maxWidth: 640 }}>
-      <header className="stapel" style={{ gap: 6 }}>
-        <span className="tag">Mein Konto</span>
-        <h1>{nutzer.benutzername}</h1>
-        <p className="reihe" style={{ gap: 8 }}>
-          <span className="abzeichen">{ROLLE_TEXT[nutzer.rolle]}</span>
-          {plan.gruender && <GruenderAbzeichen />}
-          {klassen.length > 0 && (
-            <span className="leise klein">
-              {lehrkraft ? "unterrichtet" : "in"} {klassen.map((k) => k.name).join(", ")}
-            </span>
-          )}
-        </p>
+    <div className="konto-seite">
+      {nutzer.ansichtVon && <NurAnsehenHinweis benutzername={nutzer.benutzername} />}
+      <header className="konto-kopf">
+        <span className="konto-eyebrow">Mein Konto</span>
+        <h1>
+          Hallo <mark>{nutzer.vorname || nutzer.benutzername}</mark>
+        </h1>
       </header>
+      <ProfilKopf nutzer={nutzer} farbe={farbe} gruender={plan.gruender} zeile={zeile} />
 
-      <section className="panel sprung-ziel" id="einstellungen">
-        <h2>Darstellung</h2>
-        <p className="leise klein">Automatisch richtet sich nach deinem Gerät (hell am Tag, dunkel wenn dein Handy auf dunkel steht).</p>
-        <FarbmodusWahl mitText />
-      </section>
-
-      <section className="panel">
-        <h2>Schnell erreichbar</h2>
-        <div className="reihe" style={{ gap: 8 }}>
-          <Link href="/?tour=1" className="knopf geist klein">
-            🧭 Tour nochmal ansehen
-          </Link>
-          {lehrkraft && (
-            <Link href="/unterricht" className="knopf geist klein">
-              🏫 Unterricht
-            </Link>
-          )}
-          <Link href="/abgaben" className="knopf geist klein">
-            ✅ Abgaben
-          </Link>
-          <Link href="/merkzettel" className="knopf geist klein">
-            ⭐ Merkzettel
-          </Link>
-          <Link href="/chats" className="knopf geist klein">
-            💬 Tutor-Chats
-          </Link>
-          {nutzer.rolle === "admin" && (
-            <Link href="/admin" className="knopf geist klein">
-              Admin-Bereich
-            </Link>
-          )}
+      <section className="konto-karte konto-check" id="konto-check" aria-labelledby="konto-check-titel">
+        <div>
+          <span className="konto-eyebrow" id="konto-check-titel">
+            Konto-Check
+          </span>
+          <p className="konto-check-zahl">
+            {erledigt}
+            <small> / {check.length}</small>
+          </p>
+          <div className="konto-balken" role="progressbar" aria-valuemin={0} aria-valuemax={check.length} aria-valuenow={erledigt} aria-label="Konto-Check">
+            <i style={{ width: `${Math.round((erledigt / Math.max(1, check.length)) * 100)}%` }} />
+          </div>
+          <p className="leise klein">
+            {erledigt === check.length ? "Alles erledigt. Dein Konto ist gut geschützt." : check.length - erledigt === 1 ? "Ein kleiner Schritt fehlt noch." : `${check.length - erledigt} kleine Schritte fehlen noch.`}
+          </p>
         </div>
+        <ul className="konto-liste">
+          {check.map((p) => (
+            <li key={p.schluessel} className={p.erledigt ? "ja" : ""} data-check={p.schluessel} data-erledigt={p.erledigt ? "ja" : "nein"}>
+              <span className="konto-box" aria-hidden />
+              <span className="t">
+                {p.text}
+                <span className="sr-only">{p.erledigt ? " (erledigt)" : " (offen)"}</span>
+              </span>
+              {!p.erledigt && !nutzer.ansichtVon && (
+                <Link href={p.href} className="knopf geist klein">
+                  Los
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <Plan plan={plan} plusTitel={plus.titel} nurAnsehen={Boolean(nutzer.ansichtVon) || Boolean(nutzer.demo)} />
-      <NameFormular vorname={nutzer.vorname} nachname={nutzer.nachname} nummer={nutzer.nummer} />
-      <EmailFormular email={nutzer.email} bestaetigt={nutzer.emailBestaetigt} />
-      <MeineSchulen
-        nurAnsehen={Boolean(nutzer.ansichtVon)}
-        schulen={schulen.map((m) => ({
-          id: m.schule.id,
-          slug: m.schule.slug,
-          name: m.schule.name,
-          ort: [m.schule.plz, m.schule.ort].filter(Boolean).join(" "),
-          rolleText: SCHUL_ROLLEN[m.rolle] ?? m.rolle,
-          bestaetigtDurch: m.bestaetigtDurch,
-          haupt: m.haupt,
-          mailDomains: m.schule.mailDomains,
-        }))}
-      />
-      {eltern && (
-        <section className="panel sprung-ziel" id="eltern">
-          <h2>Alter und Eltern</h2>
-          <ElternBereich start={eltern} />
-        </section>
-      )}
-      <Erinnerungen arten={arten.map((a) => ({ art: a, ...ERINNERUNG_ARTEN[a], an: !abgemeldet.has(a) }))} hatEmail={Boolean(nutzer.email)} />
-      {!nutzer.ansichtVon && <KalenderAbo start={kalenderUrl} />}
-      {!nutzer.ansichtVon && <Beitreten id="code" titel="Code einlösen" text="Klassen-Code oder Zugangscode – bringt dich in eine Klasse oder gibt dir eine neue Rolle." />}
-      <PasswortAendern />
-      <p className="leise klein">Passwort vergessen? Über „Passwort vergessen“ beim Login bekommst du einen Link an deine E-Mail-Adresse.</p>
-      {!nutzer.ansichtVon && !nutzer.demo && (
-        <section className="panel" id="passkeys">
-          <h2>Passkeys</h2>
-          <Passkeys passkeys={passkeys} />
-        </section>
-      )}
-      {!nutzer.ansichtVon && !nutzer.demo && (
-        <section className="panel" id="zwei-faktor">
-          <h2>Zwei-Faktor-Anmeldung</h2>
-          <ZweiFaktor aktiv={zweiFaktor} />
-        </section>
-      )}
-      <MeineDaten kiErteiltAm={ki.erteilt && ki.am ? ki.am.toISOString() : null} istAdmin={nutzer.rolle === "admin"} benutzername={nutzer.benutzername} />
-      <p className="leise klein">
-        Mehr dazu in der <Link href="/datenschutz">Datenschutzerklärung</Link>.
-      </p>
-    </main>
+      <div className="konto-kacheln">
+        {KONTO_BEREICHE.map((b) => (
+          <Link key={b.slug} href={`/konto/${b.slug}`} className="konto-kachel" data-kachel={b.slug}>
+            <span className="konto-sym-box">
+              <KontoSymbol name={b.symbol} />
+            </span>
+            <span>
+              <b>{b.titel}</b>
+              <span>{stand[b.slug]}</span>
+            </span>
+            <span className="konto-pfeil" aria-hidden>
+              ›
+            </span>
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }

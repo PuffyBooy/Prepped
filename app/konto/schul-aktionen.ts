@@ -36,7 +36,7 @@ export async function schuleHinzufuegen(_vorher: SchulErgebnis | null, formular:
     id: ich.id,
     name: ich.benutzername,
   }, { schuleId });
-  revalidatePath("/konto");
+  revalidatePath("/konto", "layout");
   return { ok: true, text: r.bestaetigt ? `Hinzugefügt und bestätigt (${BESTAETIGT_TEXT[r.bestaetigt]}).` : "Hinzugefügt. Bestätigen kannst du die Schule mit dem Schul-Code oder deiner Schul-Mail-Adresse." };
 }
 
@@ -54,7 +54,7 @@ export async function schulCodeEinloesen(schuleId: number, code: string): Promis
   // ohne Rolle: die bisherige Rolle an der Schule bleibt
   const r = await schuleBeitreten(ich.id, schuleId, { code: c });
   if (!r.ok) return { ok: false, text: r.fehler };
-  revalidatePath("/konto");
+  revalidatePath("/konto", "layout");
   return { ok: true, text: "Bestätigt." };
 }
 
