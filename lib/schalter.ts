@@ -253,20 +253,23 @@ export function istStufe(s: string): s is SchalterStufe {
 type Stand = { stufe: SchalterStufe; schuleId: number | null; geaendertAm: Date | null; geaendertVon: string | null };
 
 // kleine Tabelle, wird bei jeder Seite gebraucht → 30 Sekunden merken (Speichern leert den Speicher)
-let zwischen: { bis: number; werte: Map<string, Stand> } | null = null;
+// Auf globalThis, nicht im Modul: Next.js lädt dieses Modul für Seiten, API-Routen und Server-Funktionen getrennt.
+// So sehen alle denselben Stand, und Speichern im Admin leert den Speicher überall.
+const speicher = globalThis as unknown as { __schalterZwischen?: { bis: number; werte: Map<string, Stand> } | null };
 
 export function schalterCacheLeeren() {
-  zwischen = null;
+  speicher.__schalterZwischen = null;
 }
 
 async function alleZeilen(): Promise<Map<string, Stand>> {
+  const zwischen = speicher.__schalterZwischen;
   if (zwischen && zwischen.bis > Date.now()) return zwischen.werte;
   const zeilen = await db.select().from(funktionSchalter);
   const werte = new Map<string, Stand>();
   for (const z of zeilen) {
     werte.set(z.schluessel, { stufe: istStufe(z.stufe) ? z.stufe : "aus", schuleId: z.schuleId, geaendertAm: z.geaendertAm, geaendertVon: z.geaendertVon });
   }
-  zwischen = { bis: Date.now() + 30_000, werte };
+  speicher.__schalterZwischen = { bis: Date.now() + 30_000, werte };
   return werte;
 }
 
