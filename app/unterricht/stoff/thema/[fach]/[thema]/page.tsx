@@ -71,7 +71,7 @@ export default async function ThemaVerwalten({ params }: Props) {
               {meineKurse.get(k) ?? `Kurs ${k}`}
             </span>
           ))}
-          {kursIds.length === 0 && <span className="abz la-gold">keinem Kurs zugewiesen – zuweisen auf der Kursseite</span>}
+          {kursIds.length === 0 && <span className="abz la-gold" title="Zuweisen auf der Seite eines Kurses">keinem Kurs zugewiesen</span>}
         </p>
       </header>
 
