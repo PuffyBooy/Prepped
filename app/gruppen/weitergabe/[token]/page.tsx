@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SchalterBeta from "@/components/SchalterBeta";
 import { nutzerPflicht } from "@/lib/session";
 import { stufeName } from "@/lib/stufen";
 import { teilenAn, weitergabeVorschlag, weitergabeZuToken } from "@/lib/teilen";
@@ -32,7 +32,7 @@ export default async function WeitergabeSeite({ params }: Props) {
         </Link>
         <div className="reihe" style={{ gap: 8 }}>
           <span className="abzeichen">Weitergabe</span>
-          <BetaAbzeichen titel="Neue Funktion – noch im Test" />
+          <SchalterBeta schalter="teilen" titel="Neue Funktion – noch im Test" />
         </div>
         <h1>Gruppe übernehmen</h1>
       </header>

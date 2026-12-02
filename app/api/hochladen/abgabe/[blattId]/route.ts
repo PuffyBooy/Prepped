@@ -6,10 +6,13 @@
 import { abgabeDateiAusStrom, abgabeDateiPruefen } from "@/lib/abgaben";
 import { idAusText } from "@/lib/eingaben";
 import { fehlerAntwort, uploadAntwort, vorpruefen } from "@/lib/hochladen";
+import { funktionApiSperre } from "@/lib/funktion-pflicht";
 
 export async function PUT(anfrage: Request, { params }: { params: Promise<{ blattId: string }> }) {
   const { ich, fehler } = await vorpruefen(anfrage);
   if (!ich) return fehler;
+  const sperre = await funktionApiSperre("abgaben");
+  if (sperre) return sperre;
   const name = new URL(anfrage.url).searchParams.get("name") ?? "";
   if (!anfrage.body) return uploadAntwort(400, { ok: false, text: "Bitte eine Datei auswählen." });
   try {

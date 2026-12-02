@@ -32,6 +32,7 @@ import { protokollieren } from "@/lib/protokoll";
 import { pruefungSchema } from "@/lib/pruefungen";
 import { demoSperre, nutzerPflicht } from "@/lib/session";
 import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 export type Ergebnis = { ok: boolean; text: string; /** danach dorthin (z. B. die neue Gruppe) */ ziel?: string };
 
@@ -60,6 +61,7 @@ async function sicher(ort: string, f: (ich: Awaited<ReturnType<typeof nutzerPfli
 
 /** Neue Gruppe anlegen (Formularfeld "name") – wer sie anlegt, ist Gruppen-Admin */
 export async function gruppeAnlegenAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   pruefeFormular(formular);
   return weiter(
     await sicher("gruppen", async (ich) => {
@@ -74,6 +76,7 @@ export async function gruppeAnlegenAktion(_vorher: Ergebnis | null, formular: Fo
 
 /** Code einlösen (Gruppe, Klasse oder Zugangscode einer Einladung) – danach in die Gruppe */
 export async function gruppeBeitretenAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   pruefeFormular(formular);
   return weiter(
     await sicher("gruppen", async (ich) => {
@@ -89,6 +92,7 @@ export async function gruppeBeitretenAktion(_vorher: Ergebnis | null, formular: 
 }
 
 export async function gruppeUmbenennenAktion(klasseId: number, name: string, schuljahr: string): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   name = pruefeText(name, "name", 200);
   schuljahr = pruefeText(schuljahr, "schuljahr", 40);
@@ -102,6 +106,7 @@ export async function gruppeUmbenennenAktion(klasseId: number, name: string, sch
 
 /** Löschen – nur mit dem Namen der Gruppe als Bestätigung (die Seite fragt danach) */
 export async function gruppeLoeschenAktion(klasseId: number, bestaetigung: string): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   bestaetigung = pruefeText(bestaetigung, "bestaetigung", 200);
   return weiter(
@@ -117,6 +122,7 @@ export async function gruppeLoeschenAktion(klasseId: number, bestaetigung: strin
 }
 
 export async function gruppeVerlassenAktion(klasseId: number): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   return weiter(
     await sicher("gruppen", async (ich) => {
@@ -130,6 +136,7 @@ export async function gruppeVerlassenAktion(klasseId: number): Promise<Ergebnis>
 }
 
 export async function mitgliedEntfernenAktion(klasseId: number, userId: string): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   userId = pruefeText(userId, "userId", 100);
   return sicher("gruppen", async (ich) => {
@@ -142,6 +149,7 @@ export async function mitgliedEntfernenAktion(klasseId: number, userId: string):
 }
 
 export async function gruppenAdminAktion(klasseId: number, userId: string, admin: boolean): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   userId = pruefeText(userId, "userId", 100);
   admin = pruefeWahr(admin, "admin");
@@ -154,6 +162,7 @@ export async function gruppenAdminAktion(klasseId: number, userId: string, admin
 }
 
 export async function gruppenCodeNeuAktion(klasseId: number): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   return sicher("gruppen", async (ich) => {
     const { g } = await gruppePruefen(ich, klasseId, "mitgliederVerwalten");
@@ -165,6 +174,7 @@ export async function gruppenCodeNeuAktion(klasseId: number): Promise<Ergebnis> 
 }
 
 export async function gruppenRechteAktion(klasseId: number, einladen: string, pruefungen: string): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   const e = pruefeAuswahl(einladen, ["alle", "admins"] as const, "einladen");
   const p = pruefeAuswahl(pruefungen, ["alle", "admins"] as const, "pruefungen");
@@ -178,6 +188,7 @@ export async function gruppenRechteAktion(klasseId: number, einladen: string, pr
 
 /** Mit einer offiziellen Klasse verknüpfen, in der man selbst ist (null = Verknüpfung lösen) */
 export async function gruppeVerknuepfenAktion(klasseId: number, mitKlasseId: number | null): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   mitKlasseId = pruefeZahlOderNull(mitKlasseId, "mitKlasseId");
   return sicher("gruppen", async (ich) => {
@@ -193,6 +204,7 @@ export async function gruppeVerknuepfenAktion(klasseId: number, mitKlasseId: num
 
 /** Prüfung/Termin für die Gruppe eintragen (Felder: fach, art, titel, datum, notiz, themen – mehrfach, optional) */
 export async function gruppenPruefungAktion(klasseId: number, _vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   pruefeFormular(formular);
   return sicher("gruppen", async (ich) => {
@@ -219,6 +231,7 @@ export async function gruppenPruefungAktion(klasseId: number, _vorher: Ergebnis 
 
 /** Prüfung der Gruppe löschen: wer sie eingetragen hat oder der Gruppen-Admin */
 export async function gruppenPruefungLoeschenAktion(klasseId: number, pruefungId: number): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   pruefungId = pruefeZahl(pruefungId, "pruefungId");
   return sicher("gruppen", async (ich) => {

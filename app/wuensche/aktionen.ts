@@ -15,6 +15,7 @@ import { WUNSCH_MAX_PRO_TAG, wuenscheHeute, wunschSchema, zielPruefen } from "@/
 import { idAusText, pruefeFormular, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
 import { gruppeMitRechten, gruppePruefen } from "@/lib/gruppen";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 export type WunschErgebnis = { ok: boolean; text: string };
 
@@ -27,6 +28,7 @@ function neuLaden(klasseId?: number | null) {
 
 /** Neuer Wunsch aus dem Formular (Felder "text" und "fuer"). */
 export async function wunschAbschicken(_vorher: WunschErgebnis | null, formular: FormData): Promise<WunschErgebnis> {
+  await funktionPflicht("wuensche_fragen");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
   const ich = await nutzerPflicht();
@@ -79,6 +81,7 @@ export async function wunschAbschicken(_vorher: WunschErgebnis | null, formular:
 
 /** „Ich auch“ an- oder abschalten (nur bei offenen Wünschen anderer). */
 export async function wunschStimmen(id: number, an: boolean): Promise<void> {
+  await funktionPflicht("wuensche_fragen");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   an = pruefeWahr(an, "an");
@@ -109,6 +112,7 @@ export async function wunschStimmen(id: number, an: boolean): Promise<void> {
 
 /** Eigenen, noch offenen Wunsch zurückziehen. */
 export async function wunschZurueckziehen(id: number): Promise<void> {
+  await funktionPflicht("wuensche_fragen");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const ich = await nutzerPflicht();

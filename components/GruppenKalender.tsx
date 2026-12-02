@@ -1,5 +1,5 @@
 import Link from "next/link";
-import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SchalterBeta from "@/components/SchalterBeta";
 import MeinLernplan from "@/components/MeinLernplan";
 import { ART_KURZ, type Art } from "@/lib/pruefungen";
 import { countdownText, kalenderMonate, type KalenderPruefung } from "@/lib/pruefungskalender";
@@ -23,7 +23,7 @@ export default function GruppenKalender({ pruefungen, mitLernplan, filterAktiv }
     <section className="stapel" id="naechste" data-test="pruefungskalender">
       <div className="reihe" style={{ gap: 8 }}>
         <h2>Prüfungskalender</h2>
-        <BetaAbzeichen titel="Neu: Prüfungskalender mit Countdown und Lernplan" />
+        <SchalterBeta schalter="pruefungskalender" titel="Neu: Prüfungskalender mit Countdown und Lernplan" />
       </div>
 
       <div className="panel kalender-karte">

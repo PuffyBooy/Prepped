@@ -46,6 +46,7 @@ import { darf } from "@/lib/plaene";
 import { plusText } from "@/lib/plaene-katalog";
 import { MUENDLICH, MUENDLICH_ALLGEMEIN, MUENDLICH_STIMME, MUENDLICH_STIMME_ALLGEMEIN } from "@/lib/tutor-start";
 import { quellenLesen, WEBSUCHE_ANGEBOT_REGEL, WEBSUCHE_AUFTRAG, WEBSUCHE_FRAGE, type Quelle } from "@/lib/websuche";
+import { funktionApiSperre } from "@/lib/funktion-pflicht";
 
 /** Höchstens so viele Anfragen an die KI pro Frage (Werkzeuge, Websuche-Pausen) */
 const MAX_RUNDEN = 6;
@@ -115,6 +116,8 @@ function fehler(status: number, nachricht: string, extra: Record<string, unknown
 export async function POST(anfrage: Request) {
   const nutzer = await nutzerLesen();
   if (!nutzer) return fehler(401, "Bitte melde dich an.");
+  const abgeschaltet = await funktionApiSperre("ki_tutor");
+  if (abgeschaltet) return abgeschaltet;
   if (nutzer.demo) return fehler(403, "In der Demo antwortet der KI-Tutor nicht – an eurer Schule schon: mit Tipps zu genau eurem Stoff.");
   // kostet pro Anfrage: kurze Bremse zusätzlich zum Tageslimit (auch gegen viele gleichzeitige Anfragen)
   const warten = bremse("tutor", nutzer.id);

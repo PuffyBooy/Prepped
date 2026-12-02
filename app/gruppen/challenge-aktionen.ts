@@ -10,6 +10,7 @@ import { pruefeFormular, pruefeText, pruefeZahl } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
 import { demoSperre, nutzerPflicht } from "@/lib/session";
 import { versuchErlaubt } from "@/lib/versuchsbremse";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 export type ChallengeErgebnis = { ok: boolean; text: string };
 
@@ -26,6 +27,7 @@ async function sicher<T extends ChallengeErgebnis>(f: (ich: Awaited<ReturnType<t
 
 /** „Challenge starten“ (Formular: seite, titel, bis) */
 export async function challengeStartenAktion(klasseId: number, _vorher: ChallengeErgebnis | null, formular: FormData): Promise<ChallengeErgebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   pruefeFormular(formular);
   return sicher(async (ich) => {
@@ -41,6 +43,7 @@ export async function challengeStartenAktion(klasseId: number, _vorher: Challeng
 }
 
 export async function challengeLoeschenAktion(challengeId: number): Promise<ChallengeErgebnis> {
+  await funktionPflicht("gruppen");
   challengeId = pruefeZahl(challengeId, "challengeId");
   return sicher(async (ich) => {
     const klasseId = await challengeLoeschen(ich, challengeId);
@@ -57,6 +60,7 @@ export type AbgabeErgebnis = ChallengeErgebnis & { punkte?: number; max?: number
 
 /** Probetest im Rahmen einer Challenge abgeben: die Punkte rechnet der Server (lib/challenges.ts probetestWerten) */
 export async function challengeAbgebenAktion(challengeId: number, antworten: unknown): Promise<AbgabeErgebnis> {
+  await funktionPflicht("gruppen");
   challengeId = pruefeZahl(challengeId, "challengeId");
   const g = antwortenSchema.safeParse(antworten);
   if (!g.success) return { ok: false, text: "Die Antworten konnten nicht gelesen werden." };

@@ -11,6 +11,7 @@ import { nutzerPflicht } from "@/lib/session";
 import { idAusText, pruefeFormular, pruefeText, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
 import { gruppeMitRechten, gruppePruefen } from "@/lib/gruppen";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 export type FragenErgebnis = { ok: boolean; text: string };
 
@@ -51,6 +52,7 @@ async function anlegen(fuer: string, rohText: unknown, gruppeRoh: unknown = null
 
 /** Aus dem Formular auf /fragen (Felder "fuer" und "text"). */
 export async function lehrerFrageAbschicken(_vorher: FragenErgebnis | null, formular: FormData): Promise<FragenErgebnis> {
+  await funktionPflicht("wuensche_fragen");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
   return anlegen(String(formular.get("fuer") ?? ""), formular.get("text"), formular.get("gruppe"));
@@ -58,6 +60,7 @@ export async function lehrerFrageAbschicken(_vorher: FragenErgebnis | null, form
 
 /** Aus dem Tutor-Chat: eine eigene Frage für den Lehrer merken. bereich = "fach/thema/bereich". */
 export async function lehrerFrageAusChat(bereich: string, text: string): Promise<FragenErgebnis> {
+  await funktionPflicht("wuensche_fragen");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   bereich = pruefeText(bereich, "bereich");
   text = pruefeText(text, "text");
@@ -77,6 +80,7 @@ async function darf(id: number) {
 }
 
 export async function lehrerFrageGeklaert(id: number, geklaert: boolean) {
+  await funktionPflicht("wuensche_fragen");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   geklaert = pruefeWahr(geklaert, "geklaert");
@@ -91,6 +95,7 @@ export async function lehrerFrageGeklaert(id: number, geklaert: boolean) {
 }
 
 export async function lehrerFrageLoeschen(id: number) {
+  await funktionPflicht("wuensche_fragen");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   if (!(await darf(id))) return;

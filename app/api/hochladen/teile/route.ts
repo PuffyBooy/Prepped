@@ -11,6 +11,7 @@ import { idAusText } from "@/lib/eingaben";
 import { fehlerAntwort, UploadFehler, uploadAntwort, vorpruefen } from "@/lib/hochladen";
 import { mitschriftAngabenPruefen, mitschriftNachher } from "@/lib/mitschriften-hochladen";
 import { teilAnhaengen, teilUploadAnlegen, teilUploadStand } from "@/lib/teil-upload";
+import { funktionApiSperre } from "@/lib/funktion-pflicht";
 
 export async function POST(anfrage: Request) {
   const { ich, fehler } = await vorpruefen(anfrage);
@@ -22,11 +23,15 @@ export async function POST(anfrage: Request) {
   const basis = { dateiname: name, schluessel, groesse: Number(p.get("groesse")), titel: "", themaId: null, urheberrecht: false };
   try {
     if (p.get("zweck") === "mitschrift") {
+      const sperre = await funktionApiSperre("mitschriften");
+      if (sperre) return sperre;
       const mitschrift = { fuer: p.get("fuer") ?? "", kurs: p.get("kurs") ?? "", notiz: p.get("notiz") ?? "", gruppe: p.get("gruppe") ?? "" };
       await mitschriftAngabenPruefen(ich, name, mitschrift);
       return uploadAntwort(200, { ok: true, ...(await teilUploadAnlegen(ich, { ...basis, zweck: "mitschrift", mitschrift })) });
     }
     if (p.get("zweck") === "abgabe") {
+      const sperre = await funktionApiSperre("abgaben");
+      if (sperre) return sperre;
       const a = await abgabeDateiPruefen(ich, idAusText(p.get("blatt")), name);
       return uploadAntwort(200, { ok: true, ...(await teilUploadAnlegen(ich, { ...basis, zweck: "abgabe", blattId: a.blattId })) });
     }

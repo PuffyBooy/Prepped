@@ -1,5 +1,5 @@
 import Link from "next/link";
-import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SchalterBeta from "@/components/SchalterBeta";
 import { abstandText } from "@/lib/pruefungen";
 import { TAGE, type LernEintrag } from "@/lib/wer-lernt-was";
 import { heuteInWien } from "@/lib/zeit";
@@ -14,7 +14,7 @@ export default function WerLerntWas({ eintraege, ichId }: { eintraege: LernEintr
       <div className="reihe" style={{ justifyContent: "space-between" }}>
         <div className="reihe" style={{ gap: 8 }}>
           <h2>Wer lernt was</h2>
-          <BetaAbzeichen titel="Neu: Wer lernt was" />
+          <SchalterBeta schalter="wer_lernt_was" titel="Neu: Wer lernt was" />
         </div>
         <Link href="/konto/daten#lernen-zeigen" className="klein">
           Für mich ausschalten →

@@ -35,11 +35,11 @@ import SeitenKopf from "@/components/seite/SeitenKopf";
 import GleichUeben from "@/components/seite/GleichUeben";
 import FehlerMelden, { KiHinweis } from "@/components/FehlerMelden";
 import { themaKiInfo } from "@/lib/meldungen";
-import { schalterAn } from "@/lib/schalter";
+import { istBeta, schalterAn } from "@/lib/schalter";
 import ChallengeProbetest from "@/components/challenge/ChallengeProbetest";
 import { challengeFuerSeite } from "@/lib/challenges";
 import Link from "next/link";
-import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SchalterBeta from "@/components/SchalterBeta";
 import { darfGruppenSeiteBearbeiten } from "@/lib/baukasten-schueler";
 
 type Props = {
@@ -80,6 +80,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   // Seite aus dem Baukasten: direkt anzeigen, mit Layout-Blöcken (Seiten aus Dateien laufen im Rahmen über /api/inhalt)
   const seite = bereich.quelle === "seite" && bereich.seiteId ? await seiteRohLesen(bereich.seiteId) : null;
   const challenge = seite && challengeId && !nutzer.ansichtVon ? await challengeFuerSeite(nutzer, challengeId, seite.id) : null;
+  const challengeBeta = challenge ? await istBeta("challenges") : true;
   if (seite && !nutzer.ansichtVon) await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
   const materialien = seite ? await materialInfos(verwendeteMaterialien(bloeckeFlach(seite.bloecke))) : {};
   // Lehrkräfte (nicht Admin) auf allgemeinem Stoff: Änderung vorschlagen statt selbst ändern
@@ -96,6 +97,8 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   // Etappe 3: Plus (Hörfassung, Foto/Mündlich im Tutor) – lib/plaene.ts
   const plus = await plusAnzeige(nutzer);
   const hoerSichtbar = Boolean(hoer?.datei) || (stimmeBereit && lehrkraft);
+  // Feature-Schalter (lib/schalter.ts): Podcast und KI-Tutor können abgeschaltet sein
+  const [podcastAn, tutorAn] = await Promise.all([schalterAn("podcast", nutzer), schalterAn("ki_tutor", nutzer)]);
   const info = await seitenInfo(
     fach,
     thema,
@@ -124,7 +127,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         {vorschlagen && <VorschlagKnopf themaId={thema.id} seiteId={seite?.id ?? null} />}
         {gruppenBearbeiten && seite && (
           <Link href={`/baukasten/${seite.id}`} className="knopf geist klein" title="Diese Seite im Baukasten nachbessern (für die ganze Gruppe)">
-            ✎ Bearbeiten <BetaAbzeichen titel="Neu: Lernstoff der Gruppe selbst nachbessern" />
+            ✎ Bearbeiten <SchalterBeta schalter="baukasten_schueler" titel="Neu: Lernstoff der Gruppe selbst nachbessern" />
           </Link>
         )}
         {melden && <FehlerMelden fach={fach.slug} thema={thema.slug} bereich={bereich.slug} />}
@@ -154,33 +157,36 @@ export default async function BereichSeite({ params, searchParams }: Props) {
             <div className="raster">
               <div className="bk-rahmen">
                 {/* Ergebnisse der Übungen: Falsches landet im Fehlerheft (nur Schüler:innen, nicht beim „Als Nutzer ansehen“) */}
-                <PlusSperre funktion="podcast" erlaubt={plus.frei.podcast || !hoerSichtbar} titel={plus.titel} abzeichen={hoerSichtbar && plus.plus.podcast}>
-                <PodcastPlayer
-                  themaId={thema.id}
-                  themaTitel={bereich.titel}
-                  seiteId={seite.id}
-                  podcast={
-                    hoer
-                      ? {
-                          id: hoer.id,
-                          status: hoer.status,
-                          titel: hoer.titel,
-                          dauerSek: hoer.dauerSek,
-                          skript: hoer.skript,
-                          fehler: hoer.fehler,
-                          datei: Boolean(hoer.datei),
-                          version: hoer.aktualisiertAm.getTime(),
-                        }
-                      : null
-                  }
-                  bereit={stimmeBereit && lehrkraft}
-                  verwalten={lehrkraft}
-                  stimmen={{ a: "Lehrerin", b: "Schüler" }}
-                />
-                </PlusSperre>
+                {podcastAn && (
+                  <PlusSperre funktion="podcast" erlaubt={plus.frei.podcast || !hoerSichtbar} titel={plus.titel} abzeichen={hoerSichtbar && plus.plus.podcast}>
+                  <PodcastPlayer
+                    themaId={thema.id}
+                    themaTitel={bereich.titel}
+                    seiteId={seite.id}
+                    podcast={
+                      hoer
+                        ? {
+                            id: hoer.id,
+                            status: hoer.status,
+                            titel: hoer.titel,
+                            dauerSek: hoer.dauerSek,
+                            skript: hoer.skript,
+                            fehler: hoer.fehler,
+                            datei: Boolean(hoer.datei),
+                            version: hoer.aktualisiertAm.getTime(),
+                          }
+                        : null
+                    }
+                    bereit={stimmeBereit && lehrkraft}
+                    verwalten={lehrkraft}
+                    stimmen={{ a: "Lehrerin", b: "Schüler" }}
+                  />
+                  </PlusSperre>
+                )}
                 {challenge ? (
                   <ChallengeProbetest
                     challenge={challenge}
+                    beta={challengeBeta}
                     quelle={nutzer.rolle === "mitglied" && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
                     kiQuelle={!nutzer.demo && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
                   >
@@ -195,7 +201,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
                 </ErgebnisSammler>
                 )}
               </div>
-              <GleichUeben info={info} tutor={!nutzer.ansichtVon} />
+              <GleichUeben info={info} tutor={!nutzer.ansichtVon && tutorAn} />
             </div>
           </div>
         </div>
@@ -203,7 +209,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         <ThemenRahmen src={`/api/inhalt/${fach.slug}/${thema.slug}/${bereich.slug}/index.html`} titel={bereich.titel} />
       )}
       {/* Tutor-Chats sind privat – beim „Als Nutzer ansehen“ gibt es keinen Tutor */}
-      {!nutzer.ansichtVon && (
+      {!nutzer.ansichtVon && tutorAn && (
         <Tutor
           bereichId={bereich.id}
           titel={thema.titel}

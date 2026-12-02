@@ -12,6 +12,7 @@ import { nachDemHochladen } from "@/lib/material-nachher";
 import { gruppeAusParam, gruppenDateiErlaubt, gruppenUploadGrund } from "@/lib/schueler-upload";
 import { darfThemaBearbeiten } from "@/lib/stoff";
 import { teilAnhaengen, teilUploadAnlegen, teilUploadStand } from "@/lib/teil-upload";
+import { funktionApiSperre } from "@/lib/funktion-pflicht";
 
 const json = (status: number, x: Record<string, unknown>) => Response.json(x, { status });
 
@@ -31,6 +32,8 @@ export async function POST(anfrage: Request) {
   const gruppe = gruppeAusParam(p.get("gruppe"));
   const { ich, fehler } = await wer(anfrage, gruppe !== null);
   if (!ich) return fehler;
+  const sperre = await funktionApiSperre(gruppe === null ? "stoff" : "gruppen");
+  if (sperre) return sperre;
   if (gruppe !== null) {
     const grund = await gruppenUploadGrund(ich, gruppe);
     if (grund) return json(403, { ok: false, text: grund });

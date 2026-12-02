@@ -5,6 +5,8 @@
 import { alsNutzer, alsSystem } from "@/lib/db/rls";
 import { kalenderBauen, nutzerZuToken } from "@/lib/kalender";
 import { bremse, ipAusHeadern, zuVieleAnfragen } from "@/lib/versuchsbremse";
+import { abgeschaltetAntwort } from "@/lib/funktion-pflicht";
+import { schalterAn } from "@/lib/schalter";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,8 @@ export async function GET(anfrage: Request, { params }: { params: Promise<{ toke
   // Token nachschlagen geht nur als System; den Kalender baut die App dann mit den Rechten dieser Person
   const nutzer = await alsSystem(() => nutzerZuToken(token));
   if (!nutzer) return new Response("Diesen Kalender gibt es nicht (mehr).", { status: 404 });
+  // Feature-Schalter „Prüfungen & Kalender“ (lib/schalter.ts), mit der Person zum Token (Kalender-Apps haben kein Login)
+  if (!(await schalterAn("pruefungen", nutzer))) return abgeschaltetAntwort();
   return new Response(await alsNutzer(nutzer, () => kalenderBauen(nutzer)), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",

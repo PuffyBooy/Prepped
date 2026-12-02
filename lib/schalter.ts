@@ -22,6 +22,11 @@ import { funktionSchalter, schulMitglied, user } from "@/lib/db/schema";
  *   1. Eintrag in SCHALTER (Schlüssel, Name, Beschreibung, Vorgabe)
  *   2. im Code: `if (await schalterAn("mein_schluessel", ich)) …` bzw. für Server-Komponenten genauso
  *   3. Funktion mit <BetaAbzeichen /> markieren, solange sie nicht für alle ist
+ *
+ * Ganze Bereiche sperren (vor allem die alten Funktionen mit Vorgabe „fertig“):
+ *   Seiten:            layout.tsx im Ordner mit <NurWennAn schalter="…"> (components/Abgeschaltet.tsx)
+ *   API-Routen:        funktionApiSperre("…") · Server-Funktionen: funktionPflicht("…") (lib/funktion-pflicht.ts)
+ *   Links in Menüs und Schnellsuche: Pfad in lib/funktion-pfade.ts eintragen (die Kopfzeile bekommt aktiveFunktionen)
  */
 
 export const STUFEN = ["aus", "tester", "schule", "alle", "fertig"] as const;
@@ -54,51 +59,183 @@ export const SCHALTER = {
     name: "Feedback-Knopf",
     beschreibung: "Knopf „Feedback“ unten rechts: Text, Seite und Gerät gehen ins Feedback-Postfach im Admin.",
     vorgabe: "tester",
+    gruppe: "neu",
   },
   schueler_upload: {
     name: "Schüler-Upload in Gruppen",
     beschreibung: "In einer Gruppe Unterlagen hochladen (Fotos, PDF, Word, GoodNotes): Vorprüfung, dann baut die KI Lernseite, Lernkarten, Übungen und Probetest für die Gruppe.",
     vorgabe: "tester",
+    gruppe: "neu",
   },
   fehler_melden: {
     name: "Fehler melden",
     beschreibung: "Knopf „Fehler melden“ und Hinweis „Von KI erstellt“ auf Lernseiten; Meldungen landen im Admin unter Postfach → Meldungen.",
     vorgabe: "tester",
+    gruppe: "neu",
   },
   eltern_zustimmung: {
     name: "Eltern-Zustimmung unter 14",
     beschreibung: "Frage „Bist du mindestens 14?“; unter 14 gehen KI-Funktionen (Tutor, Upload) erst nach der Zustimmung der Eltern per Mail-Link.",
     vorgabe: "tester",
+    gruppe: "neu",
   },
   teilen: {
     name: "Teilen mit Parallelgruppen und nächstem Jahrgang",
     beschreibung: "Gruppen-Admins geben Themen ihrer Gruppe für die Parallelgruppen derselben Schule und Stufe frei (nur lesen) und geben die Gruppe per Link an den nächsten Jahrgang weiter (Kopie der Themen).",
     vorgabe: "tester",
+    gruppe: "neu",
   },
   pruefungskalender: {
     name: "Prüfungskalender in Gruppen",
     beschreibung: "Kalender mit Countdown in jeder Gruppe und ein Lernplan pro Person für die Prüfungen der Gruppe.",
     vorgabe: "tester",
+    gruppe: "neu",
   },
   wer_lernt_was: {
     name: "Wer lernt was",
     beschreibung: "In der Gruppe sieht man, wer in den letzten 7 Tagen welches Thema geübt hat (nur Thema, keine Punkte; im Konto abschaltbar).",
     vorgabe: "tester",
+    gruppe: "neu",
   },
   challenges: {
     name: "Challenges",
     beschreibung: "Ein Probetest, den die Gruppe bis zu einem Datum gemeinsam macht, mit Rangliste (nur wer mitmacht, keine Preise).",
     vorgabe: "tester",
+    gruppe: "neu",
   },
   einladungslinks: {
     name: "Einladungslinks und Gruppen-Pass",
     beschreibung: "Persönlicher Einladungslink für jede Person (Zahlen im Admin), Botschafter-Liste pro Schule und Gruppen-Pass (Plus für alle) ab einer Mindestzahl Mitglieder.",
     vorgabe: "tester",
+    gruppe: "neu",
   },
   baukasten_schueler: {
     name: "Baukasten für Schüler",
     beschreibung: "Wer in einer Gruppe hochgeladen hat und die Gruppen-Admins können die Lernseiten der Gruppe im Baukasten nachbessern.",
     vorgabe: "tester",
+    gruppe: "neu",
+  },
+  // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
+  // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
+  pruefungen: {
+    name: "Prüfungen & Kalender",
+    beschreibung: "Seiten „Prüfungen“ mit Lernplan, die nächsten Prüfungen im Menü „Lernen“ und das Kalender-Abo.",
+    vorgabe: "fertig",
+    gruppe: "lernen",
+  },
+  uebungen: {
+    name: "Übungen",
+    beschreibung: "Eigene Übungssets bauen und üben (/uebungen) – aus ist damit auch Fehlerheft und Matura.",
+    vorgabe: "fertig",
+    gruppe: "lernen",
+  },
+  fehlerheft: {
+    name: "Fehlerheft",
+    beschreibung: "Falsche Antworten werden gesammelt und können wiederholt werden.",
+    vorgabe: "fertig",
+    gruppe: "lernen",
+  },
+  matura: {
+    name: "Matura-Training",
+    beschreibung: "Aufgaben im Matura-Format bauen lassen.",
+    vorgabe: "fertig",
+    gruppe: "lernen",
+  },
+  formelsammlung: {
+    name: "Formelsammlung",
+    beschreibung: "Die offizielle Formelsammlung (PDF) und der Knopf dazu bei Mathe-Themen.",
+    vorgabe: "fertig",
+    gruppe: "lernen",
+  },
+  merkzettel: {
+    name: "Merkzettel",
+    beschreibung: "Die Seite „Merkzettel“ und die Links dorthin.",
+    vorgabe: "fertig",
+    gruppe: "lernen",
+  },
+  podcast: {
+    name: "Podcast",
+    beschreibung: "Podcast zu Themen und Lernseiten: anhören und erstellen.",
+    vorgabe: "fertig",
+    gruppe: "lernen",
+  },
+  mitschriften: {
+    name: "Mitschriften hochladen",
+    beschreibung: "Schüler laden Mitschriften und Fotos hoch (Knopf „Hochladen“).",
+    vorgabe: "fertig",
+    gruppe: "lernen",
+  },
+  abgaben: {
+    name: "Abgaben (Schüler)",
+    beschreibung: "Aufgabenblätter abhaken, Fragen stellen und Dateien abgeben.",
+    vorgabe: "fertig",
+    gruppe: "lernen",
+  },
+  suche: {
+    name: "Suche im Stoff",
+    beschreibung: "Volltextsuche im ganzen Stoff (/suche); die Schnellsuche Strg+K bleibt.",
+    vorgabe: "fertig",
+    gruppe: "lernen",
+  },
+  ki_tutor: {
+    name: "KI-Tutor",
+    beschreibung: "Tutor, Tutor-Chats, Spracheingabe und die KI-Hilfen bei Übungen (Antwort bewerten, Rechnung prüfen).",
+    vorgabe: "fertig",
+    gruppe: "ki",
+  },
+  gruppen: {
+    name: "Gruppen",
+    beschreibung: "Gruppen anlegen, beitreten und alles auf den Gruppenseiten.",
+    vorgabe: "fertig",
+    gruppe: "gruppen",
+  },
+  kurse: {
+    name: "Meine Kurse (Schüler)",
+    beschreibung: "Die Seite „Meine Kurse“ für Schüler.",
+    vorgabe: "fertig",
+    gruppe: "gruppen",
+  },
+  wuensche_fragen: {
+    name: "Wünsche & Fragen",
+    beschreibung: "Stoff wünschen, Fragen an die Lehrkraft und die Liste dazu bei den Lehrkräften.",
+    vorgabe: "fertig",
+    gruppe: "gruppen",
+  },
+  unterricht: {
+    name: "Unterricht (Lehrkräfte)",
+    beschreibung: "Der ganze Bereich „Unterricht“: Klassen, Kurse, Aufgabenblätter, Einladungen, Abgaben der Schüler.",
+    vorgabe: "fertig",
+    gruppe: "unterricht",
+  },
+  stoff: {
+    name: "Stoff & Baukasten",
+    beschreibung: "Stoff der Lehrkräfte: Themen und Seiten bearbeiten, Baukasten, Material hochladen, Einreichungen freigeben.",
+    vorgabe: "fertig",
+    gruppe: "unterricht",
+  },
+  termine: {
+    name: "Termine einlesen",
+    beschreibung: "Lehrkräfte lesen einen Schularbeitsplan ein und übernehmen die Termine.",
+    vorgabe: "fertig",
+    gruppe: "unterricht",
+  },
+  schulseiten: {
+    name: "Schulseiten",
+    beschreibung: "Die öffentliche Seite einer Schule (/schule/…); „Schule verwalten“ bleibt.",
+    vorgabe: "fertig",
+    gruppe: "schule",
+  },
+  postfach: {
+    name: "Postfach",
+    beschreibung: "Postfach und Glocke mit neuen Nachrichten.",
+    vorgabe: "fertig",
+    gruppe: "sonstiges",
+  },
+  demo: {
+    name: "Demo",
+    beschreibung: "Neue Demo starten und der Rundgang (/demo); eine laufende Demo kann man trotzdem beenden.",
+    vorgabe: "fertig",
+    gruppe: "sonstiges",
   },
 } satisfies Record<string, SchalterInfo>;
 
@@ -192,4 +329,10 @@ export async function testerListe() {
     .from(user)
     .where(eq(user.tester, true))
     .orderBy(user.nachname, user.vorname);
+}
+
+/** Welche Schalter sind für diese Person an? (einmal für die Kopfzeile, Menüs und Schnellsuche) */
+export async function aktiveFunktionen(ich: { id: string; rolle: string } | null): Promise<Set<SchalterSchluessel>> {
+  const an = await Promise.all(SCHALTER_LISTE.map(async (k) => [k, await schalterAn(k, ich)] as const));
+  return new Set(an.filter(([, ja]) => ja).map(([k]) => k));
 }

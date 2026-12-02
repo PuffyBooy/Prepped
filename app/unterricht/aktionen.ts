@@ -38,6 +38,7 @@ import { wienZuDate } from "@/lib/zeit";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeTexte, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 import { fehlerText as sichererFehlerText, NutzerFehler } from "@/lib/fehler";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 export type Ergebnis = { ok: boolean; text: string; passwoerter?: { name: string; passwort: string }[] };
 
@@ -60,6 +61,7 @@ const klassenSchema = z.object({
 });
 
 export async function klasseAnlegenAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
   const ich = await lehrkraftPflicht();
@@ -78,6 +80,7 @@ export async function klasseAnlegenAktion(_vorher: Ergebnis | null, formular: Fo
 }
 
 export async function klasseAendernAktion(klasseId: number, name: string, schuljahr: string): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   klasseId = pruefeZahl(klasseId, "klasseId");
   name = pruefeText(name, "name");
@@ -97,6 +100,7 @@ export async function klasseAendernAktion(klasseId: number, name: string, schulj
 }
 
 export async function klasseLoeschenAktion(klasseId: number): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   klasseId = pruefeZahl(klasseId, "klasseId");
   let admin = false;
@@ -114,6 +118,7 @@ export async function klasseLoeschenAktion(klasseId: number): Promise<Ergebnis> 
 }
 
 export async function codeErneuernAktion(klasseId: number): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   klasseId = pruefeZahl(klasseId, "klasseId");
   try {
@@ -132,6 +137,7 @@ export async function codeErneuernAktion(klasseId: number): Promise<Ergebnis> {
  * Ist E-Mail eingerichtet, bekommt jede Person einen Link zum Passwort-Festlegen; sonst zeigen wir Startpasswörter.
  */
 export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   klasseId = pruefeZahl(klasseId, "klasseId");
   eingabe = pruefeText(eingabe, "eingabe");
@@ -205,6 +211,7 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
 }
 
 export async function passwortNeuAktion(klasseId: number, userId: string): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   klasseId = pruefeZahl(klasseId, "klasseId");
   userId = pruefeText(userId, "userId");
@@ -233,6 +240,7 @@ export async function passwortNeuAktion(klasseId: number, userId: string): Promi
 }
 
 export async function mitgliedEntfernenAktion(klasseId: number, userId: string): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   klasseId = pruefeZahl(klasseId, "klasseId");
   userId = pruefeText(userId, "userId");
@@ -250,6 +258,7 @@ export async function mitgliedEntfernenAktion(klasseId: number, userId: string):
 }
 
 export async function lehrkraftHinzufuegenAktion(klasseId: number, benutzername: string): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   klasseId = pruefeZahl(klasseId, "klasseId");
   benutzername = pruefeText(benutzername, "benutzername");
@@ -291,6 +300,7 @@ async function blattPruefen(blattId: number) {
 
 /** Blatt anlegen (für einen Kurs oder eine Klasse; ohne blattId) oder ändern. */
 export async function blattSpeichernAktion(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
   const kursId = Number(formular.get("kursId") || 0);
@@ -344,6 +354,7 @@ export async function blattSpeichernAktion(_vorher: Ergebnis | null, formular: F
 }
 
 export async function blattLoeschenAktion(blattId: number): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   blattId = pruefeZahl(blattId, "blattId");
   let zurueck = "/unterricht";
@@ -360,6 +371,7 @@ export async function blattLoeschenAktion(blattId: number): Promise<Ergebnis> {
 }
 
 export async function frageBeantwortetAktion(blattId: number, userId: string, beispiel: string, wert: boolean): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   blattId = pruefeZahl(blattId, "blattId");
   userId = pruefeText(userId, "userId");
@@ -376,6 +388,7 @@ export async function frageBeantwortetAktion(blattId: number, userId: string, be
 }
 
 export async function schuljahrWechselnAktion(klasseId: number, name: string, schuljahr: string, archivieren: boolean): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   klasseId = pruefeZahl(klasseId, "klasseId");
   name = pruefeText(name, "name");
@@ -409,6 +422,7 @@ export async function schuljahrWechselnAktion(klasseId: number, name: string, sc
 
 /** Für das Suchfeld beim Hinzufügen. Lehrkräfte sehen E-Mail-Adressen nur gekürzt. */
 export async function nutzerSuchenAktion(suche: string, art: "schueler" | "lehrkraft", ohne: string[] = []): Promise<NutzerTreffer[]> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   suche = pruefeText(suche, "suche");
   art = pruefeAuswahl(art, ["schueler", "lehrkraft"] as const, "art");
@@ -421,6 +435,7 @@ export async function nutzerSuchenAktion(suche: string, art: "schueler" | "lehrk
 
 /** Neuen Schüler-Account anlegen: Vorname, Nachname, E-Mail */
 export async function schuelerNeuAktion(klasseId: number, d: { vorname: string; nachname: string; email: string }): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   klasseId = pruefeZahl(klasseId, "klasseId");
   const g = z
@@ -450,6 +465,7 @@ async function darfKlasseEinladen(ich: AktuellerNutzer, klasseId: number) {
 export type KlassenEinladungErgebnis = Ergebnis & { link?: string; code?: string; qr?: string };
 
 export async function klassenEinladungErstellen(klasseId: number, tage: number, maxNutzungen: number): Promise<KlassenEinladungErgebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   klasseId = pruefeZahl(klasseId, "klasseId");
   tage = pruefeZahl(tage, "tage");
@@ -470,6 +486,7 @@ export async function klassenEinladungErstellen(klasseId: number, tage: number, 
 
 /** Link einer Klasse zurückziehen (auch Links von Kolleg:innen derselben Klasse) */
 export async function klassenEinladungZurueckziehen(id: number): Promise<Ergebnis> {
+  await funktionPflicht("unterricht");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const demo = await demoGesperrt();

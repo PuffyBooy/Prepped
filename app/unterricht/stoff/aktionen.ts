@@ -46,6 +46,7 @@ import { bremse, warteText } from "@/lib/versuchsbremse";
 import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeTextOderNull, pruefeWahr, pruefeZahl, pruefeZahlen } from "@/lib/eingaben";
 import { stapelGrenzen, stapelStartGrund, stoffBauAbbrechen, stoffBauAntworten, stoffBauBauen, stoffBauStarten, stoffBauThemaFreigeben, stoffBauThemaNochmal, stoffBauThemaVerwerfen, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 export type Ergebnis = { ok: boolean; text: string; id?: number };
 
@@ -81,6 +82,7 @@ const themaSchema = z.object({
 });
 
 export async function themaAnlegenAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(f);
   const demo = await demoGesperrt();
@@ -115,6 +117,7 @@ export async function themaAnlegenAktion(_v: Ergebnis | null, f: FormData): Prom
 }
 
 export async function themaAendernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(f);
   const demo = await demoGesperrt();
@@ -133,6 +136,7 @@ export async function themaAendernAktion(_v: Ergebnis | null, f: FormData): Prom
 }
 
 export async function themaLoeschenAktion(themaId: string): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   themaId = pruefeText(themaId, "themaId");
   const demo = await demoGesperrt();
@@ -152,6 +156,7 @@ export async function themaLoeschenAktion(themaId: string): Promise<Ergebnis> {
 const ordnerSchema = z.string().trim().max(40, "Ordner: höchstens 40 Zeichen.");
 
 export async function seiteNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(f);
   const demo = await demoGesperrt();
@@ -181,6 +186,7 @@ const seiteSchema = z.object({
 
 /** Editor: ganze Seite speichern (Bausteine als JSON) */
 export async function seiteSpeichernAktion(seiteId: number, daten: unknown, ki = false): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   seiteId = pruefeZahl(seiteId, "seiteId");
   ki = ki === undefined ? false : pruefeWahr(ki, "ki");
@@ -210,6 +216,7 @@ async function istAllgemein(themaId: string) {
 
 /** Lehrkraft schickt eine neue Fassung einer allgemeinen Seite als Vorschlag – gilt erst nach Freigabe durch den Admin. */
 export async function vorschlagSchickenAktion(seiteId: number, daten: unknown, notiz: string): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   seiteId = pruefeZahl(seiteId, "seiteId");
   notiz = pruefeText(notiz, "notiz");
@@ -234,6 +241,7 @@ export async function vorschlagSchickenAktion(seiteId: number, daten: unknown, n
 
 /** Nur ein Hinweis (z. B. Fehler auf einer Seite aus einer Datei, die man nicht im Baukasten ändern kann) */
 export async function vorschlagHinweisAktion(themaId: string, text: string): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   themaId = pruefeText(themaId, "themaId");
   text = pruefeText(text, "text");
@@ -249,6 +257,7 @@ export async function vorschlagHinweisAktion(themaId: string, text: string): Pro
 }
 
 export async function seiteSichtbarAktion(seiteId: number, sichtbar: boolean): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   seiteId = pruefeZahl(seiteId, "seiteId");
   sichtbar = pruefeWahr(sichtbar, "sichtbar");
@@ -262,6 +271,7 @@ export async function seiteSichtbarAktion(seiteId: number, sichtbar: boolean): P
 }
 
 export async function seiteVerschiebenAktion(seiteId: number, richtung: -1 | 1): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   seiteId = pruefeZahl(seiteId, "seiteId");
   richtung = pruefeAuswahl(richtung, [-1, 1] as const, "richtung");
@@ -279,6 +289,7 @@ export async function seiteVerschiebenAktion(seiteId: number, richtung: -1 | 1):
 }
 
 export async function seiteLoeschenAktion(seiteId: number): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   seiteId = pruefeZahl(seiteId, "seiteId");
   const demo = await demoGesperrt();
@@ -291,6 +302,7 @@ export async function seiteLoeschenAktion(seiteId: number): Promise<Ergebnis> {
 }
 
 export async function versionHolenAktion(seiteId: number, versionId: number) {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   seiteId = pruefeZahl(seiteId, "seiteId");
   versionId = pruefeZahl(versionId, "versionId");
@@ -315,6 +327,7 @@ async function materialIdsPruefen(ich: AktuellerNutzer, ids: number[]) {
 }
 
 export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(f);
   const demo = await demoGesperrt();
@@ -358,6 +371,7 @@ export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promis
 }
 
 export async function kiSeiteAendernAktion(seiteId: number, auftrag: string, materialIds: number[]): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   seiteId = pruefeZahl(seiteId, "seiteId");
   auftrag = pruefeText(auftrag, "auftrag");
@@ -382,6 +396,7 @@ export async function kiSeiteAendernAktion(seiteId: number, auftrag: string, mat
 
 /** Stand eines KI-Auftrags (der Editor fragt alle paar Sekunden nach) */
 export async function auftragAbfragen(id: number): Promise<{ status: string; fehler: string | null; ergebnis: KiErgebnis | null; seiteId: number | null } | null> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const ich = await lehrkraftPflicht();
@@ -391,6 +406,7 @@ export async function auftragAbfragen(id: number): Promise<{ status: string; feh
 }
 
 export async function auftragErledigt(id: number, uebernommen: boolean): Promise<void> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   uebernommen = pruefeWahr(uebernommen, "uebernommen");
@@ -421,6 +437,7 @@ function stoffBauNeuLaden() {
 }
 
 export async function lehrerStoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
@@ -471,6 +488,7 @@ export async function lehrerStoffBauStartenAktion(daten: unknown): Promise<Ergeb
 
 /** Gespräch mit der KI vor dem Bauen: antworten, „Jetzt bauen“ oder abbrechen (Budget bei jeder Antwort und beim Bauen) */
 export async function lehrerStoffBauChatAktion(id: number, was: "antworten" | "bauen" | "abbrechen", text?: string): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   was = pruefeAuswahl(was, ["antworten", "bauen", "abbrechen"] as const, "was");
@@ -490,6 +508,7 @@ export async function lehrerStoffBauChatAktion(id: number, was: "antworten" | "b
 }
 
 export async function lehrerStoffBauEntscheiden(id: number, uebernehmen: boolean): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   uebernehmen = pruefeWahr(uebernehmen, "uebernehmen");
@@ -509,6 +528,7 @@ export async function lehrerStoffBauThemaAktion(
   was: "freigeben" | "verwerfen" | "nochmal",
   opt?: { kursId?: number | null; hinweis?: string },
 ): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   themaId = pruefeText(themaId, "themaId", 200);
@@ -539,6 +559,7 @@ export async function lehrerStoffBauThemaAktion(
 /* ------------------------------ Material ------------------------------ */
 
 export async function linkAnlegenAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(f);
   const demo = await demoGesperrt();
@@ -563,6 +584,7 @@ export async function linkAnlegenAktion(_v: Ergebnis | null, f: FormData): Promi
 }
 
 export async function materialAendernAktion(id: number, d: { titel?: string; themaId?: string | null; mitschrift?: boolean; mitschriftDatum?: string | null }): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge, Format) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const g = z
@@ -607,6 +629,7 @@ export async function materialAendernAktion(id: number, d: { titel?: string; the
 }
 
 export async function materialLoeschenAktion(id: number): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const demo = await demoGesperrt();
@@ -626,6 +649,7 @@ export async function materialLoeschenAktion(id: number): Promise<Ergebnis> {
  * direkt angezeigt wird (und heruntergeladen werden kann). Gibt die id der Seite zurück.
  */
 export async function pdfSeiteAktion(id: number): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const demo = await demoGesperrt();
@@ -650,6 +674,7 @@ export async function pdfSeiteAktion(id: number): Promise<Ergebnis> {
 
 /** Mediathek: Material in ein weiteres Thema übernehmen (gleiche Datei, kein zusätzlicher Platz) */
 export async function materialUebernehmenAktion(id: number, themaId: string): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge, Format) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   themaId = pruefeText(themaId, "themaId");
@@ -670,6 +695,7 @@ export async function materialUebernehmenAktion(id: number, themaId: string): Pr
 
 /** Mediathek: gleiche Dateien zusammenlegen (eine Datei für alle Einträge) */
 export async function doppelteZusammenlegenAktion(sha256: string): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge, Format) – lib/eingaben.ts
   sha256 = pruefeText(sha256, "sha256");
   if (!/^[0-9a-f]{64}$/.test(sha256)) return { ok: false, text: "Ungültige Eingabe." };
@@ -699,6 +725,7 @@ function materialSeitenNeu(m: { themaId: string | null }) {
 
 /** Transkript zum Ansehen/Korrigieren laden */
 export async function transkriptLesenAktion(id: number): Promise<{ ok: boolean; text: string; transkript?: string }> {
+  await funktionPflicht("stoff");
   const { m } = await transkriptMaterial(id);
   if (!m) return { ok: false, text: "Dieses Material gehört nicht dir." };
   return { ok: true, text: "", transkript: m.transkript ?? "" };
@@ -706,6 +733,7 @@ export async function transkriptLesenAktion(id: number): Promise<{ ok: boolean; 
 
 /** Transkript speichern (korrigiert oder bei Links von Hand eingefügt). Leer = Transkript löschen. */
 export async function transkriptSpeichernAktion(id: number, roh: string): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   if (typeof roh !== "string" || roh.length > TRANSKRIPT_MAX_ZEICHEN + 10_000) return { ok: false, text: "Das Transkript ist zu lang." };
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
@@ -724,6 +752,7 @@ export async function transkriptSpeichernAktion(id: number, roh: string): Promis
 
 /** Video (nochmal) transkribieren lassen – kostet wieder */
 export async function transkriptNeuAktion(id: number): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const { m } = await transkriptMaterial(id);
@@ -741,6 +770,7 @@ export async function transkriptNeuAktion(id: number): Promise<Ergebnis> {
 
 /** Großes PDF (nochmal) für die KI aufbereiten – kostet */
 export async function auszugNeuAktion(id: number): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const { ich, m } = await transkriptMaterial(id);

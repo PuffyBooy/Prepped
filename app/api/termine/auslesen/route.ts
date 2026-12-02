@@ -13,6 +13,7 @@ import { planAuslesen, xlsxZuText, zuordnen } from "@/lib/termine-import";
 import { bremse, zuVieleAnfragen } from "@/lib/versuchsbremse";
 import { FALSCHER_INHALT, fileInhaltPasst } from "@/lib/dateipruefung";
 import { fehlerText } from "@/lib/fehler";
+import { funktionApiSperre } from "@/lib/funktion-pflicht";
 
 const MAX_MB = 15;
 const antwort = (status: number, daten: object) => Response.json(daten, { status });
@@ -20,6 +21,8 @@ const antwort = (status: number, daten: object) => Response.json(daten, { status
 export async function POST(anfrage: Request) {
   const ich = await nutzerLesen();
   if (!ich) return antwort(401, { ok: false, text: "Bitte melde dich an." });
+  const sperre = await funktionApiSperre("termine");
+  if (sperre) return sperre;
   if (ich.demo) return antwort(403, { ok: false, text: "In der Demo geht das nicht – an eurer Schule schon." });
   if (ich.rolle !== "lehrkraft" && ich.rolle !== "admin") return antwort(403, { ok: false, text: "Nur für Lehrkräfte." });
   const warten = bremse("termineAuslesen", ich.id);

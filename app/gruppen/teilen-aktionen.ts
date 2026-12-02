@@ -16,6 +16,7 @@ import { gueltigeStufe } from "@/lib/stufen";
 import { gruppeStufeSetzen, teilenAn, themaTeilen, weitergabeAnlegen, weitergabeEinloesen, weitergabenLoeschen } from "@/lib/teilen";
 import { versuchErlaubt } from "@/lib/versuchsbremse";
 import { datumKurz } from "@/lib/zeit";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 export type TeilenErgebnis = { ok: boolean; text: string; /** nur beim Erstellen: der Link (wird nur jetzt gezeigt) */ link?: string };
 
@@ -36,6 +37,7 @@ const wer = (ich: AktuellerNutzer) => ({ id: ich.id, name: ich.benutzername });
 
 /** Thema für die Parallelgruppen freigeben (an = true) oder die Freigabe zurücknehmen */
 export async function themaTeilenAktion(klasseId: number, themaId: string, an: boolean): Promise<TeilenErgebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   themaId = pruefeText(themaId, "themaId", 200);
   an = pruefeWahr(an, "an");
@@ -56,6 +58,7 @@ export async function themaTeilenAktion(klasseId: number, themaId: string, an: b
 
 /** Schulstufe der Gruppe festlegen (null = keine) */
 export async function gruppeStufeAktion(klasseId: number, stufe: number | null): Promise<TeilenErgebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   stufe = pruefeZahlOderNull(stufe, "stufe");
   const s = gueltigeStufe(stufe);
@@ -70,6 +73,7 @@ export async function gruppeStufeAktion(klasseId: number, stufe: number | null):
 
 /** Neuen Weitergabe-Link erstellen – der Link wird nur in dieser Antwort gezeigt */
 export async function weitergabeLinkAktion(klasseId: number): Promise<TeilenErgebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   return sicher(async (ich) => {
     await gruppePruefen(ich, klasseId, "teilen");
@@ -83,6 +87,7 @@ export async function weitergabeLinkAktion(klasseId: number): Promise<TeilenErge
 
 /** Alle offenen Weitergabe-Links der Gruppe ungültig machen */
 export async function weitergabenLoeschenAktion(klasseId: number): Promise<TeilenErgebnis> {
+  await funktionPflicht("gruppen");
   klasseId = pruefeZahl(klasseId, "klasseId");
   return sicher(async (ich) => {
     await gruppePruefen(ich, klasseId, "teilen");
@@ -95,6 +100,7 @@ export async function weitergabenLoeschenAktion(klasseId: number): Promise<Teile
 
 /** Link einlösen: neue Gruppe mit einer Kopie der Themen – danach in die neue Gruppe */
 export async function weitergabeEinloesenAktion(token: string, name: string, stufe: number | null): Promise<TeilenErgebnis> {
+  await funktionPflicht("gruppen");
   token = pruefeText(token, "token", 100);
   name = pruefeText(name, "name", 200);
   stufe = pruefeZahlOderNull(stufe, "stufe");

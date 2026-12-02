@@ -20,6 +20,7 @@ import { plusGrund } from "@/lib/plaene";
 import { kiSperrGrund } from "@/lib/eltern";
 import type { Funktion } from "@/lib/plaene-katalog";
 import type { BlockTyp } from "@/lib/bloecke";
+import { funktionAn, funktionPflicht } from "@/lib/funktion-pflicht";
 
 type Ergebnis = { ok: boolean; text: string; id?: number };
 
@@ -30,6 +31,7 @@ function setFunktion(fokus: string | null): Funktion {
 
 /** Neues Übungsset: wird im Hintergrund gebaut, die Seite des Sets fragt nach dem Stand. */
 export async function setNeuAktion(fach: string, themen: string[], arten: string[], schwierigkeit: string, anzahl: number, pruefungId: number | null): Promise<Ergebnis> {
+  await funktionPflicht("uebungen");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   fach = pruefeText(fach, "fach", 60);
   themen = pruefeTexte(themen, "themen", 120);
@@ -75,6 +77,7 @@ export async function setNeuAktion(fach: string, themen: string[], arten: string
  * Wird im Hintergrund gebaut wie ein normales Set.
  */
 export async function fehlerSetAktion(art: string | null, fach: string | null): Promise<Ergebnis> {
+  await funktionPflicht("fehlerheft");
   art = art === null ? null : pruefeText(art, "art", 40);
   fach = fach === null ? null : pruefeText(fach, "fach", 60);
   const ich = await nutzerPflicht();
@@ -104,6 +107,7 @@ export async function fehlerSetAktion(art: string | null, fach: string | null): 
 
 /** Matura-Training: Set im Format der Matura (Fach, Teil, optional Bereich/Niveau/Thema) */
 export async function maturaSetAktion(fach: string, teil: string, bereich: string, niveau: string, thema: string): Promise<Ergebnis> {
+  await funktionPflicht("matura");
   fach = pruefeText(fach, "fach", 40);
   teil = pruefeText(teil, "teil", 40);
   bereich = pruefeText(bereich, "bereich", 20);
@@ -138,6 +142,7 @@ export async function maturaSetAktion(fach: string, teil: string, bereich: strin
 
 /** Stand eines Sets (für die Seite, solange die KI baut) */
 export async function setStatus(id: number): Promise<{ status: string; fehler: string | null } | null> {
+  await funktionPflicht("uebungen");
   id = pruefeZahl(id, "id");
   const ich = await nutzerPflicht();
   const [s] = await db.select({ status: uebungsset.status, fehler: uebungsset.fehler }).from(uebungsset).where(and(eq(uebungsset.id, id), eq(uebungsset.userId, ich.id)));
@@ -146,6 +151,7 @@ export async function setStatus(id: number): Promise<{ status: string; fehler: s
 
 /** Kurzansicht eines fertigen Sets für die Karte im Tutor: Titel, Anzahl, 2 Lernkarten bzw. 3 Stichpunkte der Zusammenfassung */
 export async function setVorschau(id: number): Promise<{ titel: string; status: string; fehler: string | null; karten: number; vorne: { vorne: string; hinten: string }[]; punkte: string[] } | null> {
+  await funktionPflicht("uebungen");
   id = pruefeZahl(id, "id");
   const ich = await nutzerPflicht();
   const set = await setLesen(ich.id, id);
@@ -175,6 +181,7 @@ export async function setVorschau(id: number): Promise<{ titel: string; status: 
 
 /** „Mehr Aufgaben dazu“ bzw. nach einem Fehler nochmal bauen */
 export async function setMehrAktion(id: number): Promise<Ergebnis> {
+  await funktionPflicht("uebungen");
   id = pruefeZahl(id, "id");
   const ich = await nutzerPflicht();
   const demo = demoSperre(ich);
@@ -200,6 +207,7 @@ export async function setMehrAktion(id: number): Promise<Ergebnis> {
 }
 
 export async function setLoeschen(id: number): Promise<Ergebnis> {
+  await funktionPflicht("uebungen");
   id = pruefeZahl(id, "id");
   const ich = await nutzerPflicht();
   await db.delete(uebungsset).where(and(eq(uebungsset.id, id), eq(uebungsset.userId, ich.id)));
@@ -229,6 +237,8 @@ export async function ergebnisseMelden(quelle: string, liste: unknown): Promise<
   if (!g.success) return { neu: 0 };
   const ich = await nutzerPflicht();
   if (ich.rolle !== "mitglied") return { neu: 0 };
+  // Fehlerheft abgeschaltet (lib/schalter.ts): still nichts sammeln, die Lernseite läuft normal weiter
+  if (!(await funktionAn("fehlerheft"))) return { neu: 0 };
   const neu = await ergebnisseSpeichern(ich, quelle, g.data);
   if (neu) revalidatePath("/uebungen");
   return { neu };
@@ -236,6 +246,7 @@ export async function ergebnisseMelden(quelle: string, liste: unknown): Promise<
 
 /** Prüfungsmodus abgegeben: Ergebnis mit Note speichern */
 export async function versuchSpeichern(setId: number, richtig: number, gesamt: number, dauerSek: number): Promise<{ note: number | null }> {
+  await funktionPflicht("uebungen");
   setId = pruefeZahl(setId, "setId");
   richtig = pruefeZahl(richtig, "richtig");
   gesamt = pruefeZahl(gesamt, "gesamt");
@@ -252,6 +263,7 @@ export async function versuchSpeichern(setId: number, richtig: number, gesamt: n
 
 /** Im Fehlerheft geübt */
 export async function fehlerGeuebtAktion(id: number, richtig: boolean): Promise<void> {
+  await funktionPflicht("fehlerheft");
   id = pruefeZahl(id, "id");
   richtig = pruefeWahr(richtig, "richtig");
   const ich = await nutzerPflicht();
@@ -259,6 +271,7 @@ export async function fehlerGeuebtAktion(id: number, richtig: boolean): Promise<
 }
 
 export async function fehlerLoeschenAktion(id: number): Promise<void> {
+  await funktionPflicht("fehlerheft");
   id = pruefeZahl(id, "id");
   const ich = await nutzerPflicht();
   await db.delete(fehlerheft).where(and(eq(fehlerheft.id, id), eq(fehlerheft.userId, ich.id)));

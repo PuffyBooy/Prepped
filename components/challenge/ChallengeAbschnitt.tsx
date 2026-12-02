@@ -1,5 +1,5 @@
 import Link from "next/link";
-import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SchalterBeta from "@/components/SchalterBeta";
 import { challengesAn, challengesDerGruppe, MAX_LAUFEND, MAX_TAGE, probetestAuswahl, tagePlus, VORGABE_TAGE, type Challenge } from "@/lib/challenges";
 import type { GruppenRechte } from "@/lib/gruppen";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -26,7 +26,7 @@ export default async function ChallengeAbschnitt({ ich, klasseId, art, rechte }:
     <section className="stapel" id="challenges" data-test="challenges">
       <div className="reihe" style={{ justifyContent: "space-between" }}>
         <h2>
-          Challenges <BetaAbzeichen titel="Neue Funktion: Challenges (noch im Test)" />
+          Challenges <SchalterBeta schalter="challenges" titel="Neue Funktion: Challenges (noch im Test)" />
         </h2>
       </div>
       <p className="leise klein" style={{ margin: 0 }}>

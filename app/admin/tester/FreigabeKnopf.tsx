@@ -1,0 +1,68 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { schalterSetzen, type Ergebnis } from "./aktionen";
+
+/**
+ * Knopf mit Rückfrage direkt am Knopf (kein Browser-Fenster): 1. Klick fragt „Wirklich …?“, 2. Klick speichert.
+ * Für „Dauerhaft freigeben“, „Zurück in den Test“, „Notfall: abschalten“ und „Wieder einschalten“.
+ */
+export default function FreigabeKnopf({
+  schluessel,
+  stufe,
+  text,
+  frage,
+  art = "geist",
+  aktion,
+}: {
+  schluessel: string;
+  stufe: "aus" | "tester" | "fertig";
+  text: string;
+  frage: string;
+  art?: "geist" | "warn" | "haupt";
+  /** kurzer Name für Tests: data-aktion */
+  aktion: string;
+}) {
+  const router = useRouter();
+  const [laeuft, starten] = useTransition();
+  const [fragen, setFragen] = useState(false);
+  const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
+  const klasse = `knopf klein${art === "haupt" ? "" : ` ${art}`}`;
+
+  function speichern() {
+    starten(async () => {
+      const e = await schalterSetzen({ schluessel, stufe, schuleId: null });
+      setErgebnis(e);
+      setFragen(false);
+      if (e.ok) router.refresh();
+    });
+  }
+
+  return (
+    <span className="freigabe-knopf" data-aktion={aktion}>
+      {fragen ? (
+        <>
+          <button type="button" className={`knopf klein${art === "geist" ? "" : " warn"}`} data-bestaetigen="" disabled={laeuft} onClick={speichern}>
+            {laeuft ? "Speichert …" : frage}
+          </button>
+          <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => setFragen(false)}>
+            Abbrechen
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          className={klasse}
+          disabled={laeuft}
+          onClick={() => {
+            setErgebnis(null);
+            setFragen(true);
+          }}
+        >
+          {text}
+        </button>
+      )}
+      {ergebnis && !ergebnis.ok && <span className="meldung fehler klein">{ergebnis.text}</span>}
+    </span>
+  );
+}

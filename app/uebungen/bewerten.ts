@@ -14,6 +14,7 @@ import { nutzerPflicht } from "@/lib/session";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { frageBuchen, frageStornieren, frageTokens } from "@/lib/tutor-kontingent";
 import { bremse, warteText } from "@/lib/versuchsbremse";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 const bewertungSchema = z.object({
   /** 0 = falsch/fehlt, 1 = Ansatz, 2 = fast, 3 = richtig und vollständig */
@@ -29,6 +30,7 @@ Vergleiche mit der Musterlösung: Stimmt der Inhalt? Fehlt etwas Wichtiges? Ist 
 ${DATEN_REGEL}`;
 
 export async function antwortBewerten(frage: string, muster: string, antwort: string): Promise<{ ok: boolean; text: string; punkte?: number }> {
+  await funktionPflicht("ki_tutor");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   frage = pruefeText(frage, "frage", 4000);
   muster = pruefeText(muster, "muster", 6000);

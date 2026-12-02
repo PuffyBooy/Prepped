@@ -1,5 +1,5 @@
 import Link from "next/link";
-import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SchalterBeta from "@/components/SchalterBeta";
 import { einladungsSummen, topEinlader } from "@/lib/einladungslinks";
 import { adminPflicht } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
@@ -17,7 +17,7 @@ export default async function EinladungslinksSeite() {
     <div className="stapel" style={{ gap: 20 }}>
       <section className="panel stapel" id="einladungslinks">
         <h2>
-          Persönliche Einladungslinks <BetaAbzeichen titel="Hinter dem Schalter „Einladungslinks und Gruppen-Pass“" />
+          Persönliche Einladungslinks <SchalterBeta schalter="einladungslinks" titel="Hinter dem Schalter „Einladungslinks und Gruppen-Pass“" />
         </h2>
         <p className="leise klein">
           Jede Person hat im Konto (Schule &amp; Klassen) einen eigenen Link. Wer sich darüber registriert, wird ihr zugeordnet. Sichtbar je nach{" "}

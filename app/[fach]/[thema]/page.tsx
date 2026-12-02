@@ -18,6 +18,7 @@ import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { abstandText, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import type { Bereich } from "@/lib/inhalte";
 import { nutzerPflicht } from "@/lib/session";
+import { aktiveFunktionen } from "@/lib/schalter";
 import { darfThemaBearbeiten } from "@/lib/stoff";
 import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
@@ -50,6 +51,8 @@ export default async function ThemaSeite({ params }: Props) {
   // Etappe 3: Podcast und eigene Übungen sind Plus (lib/plaene.ts)
   const plus = await plusAnzeige(nutzer);
   const podcastSichtbar = Boolean(podcast?.datei) || (bereit && !nutzer.demo && !nutzer.ansichtVon);
+  // Feature-Schalter (lib/schalter.ts): Knöpfe und Kästen abgeschalteter Funktionen fehlen
+  const an = await aktiveFunktionen(nutzer);
   // Seiten mit Unterordner (z. B. „Übungen“) gruppiert anzeigen, Seiten ohne Ordner zuerst
   const gruppen: { ordner: string; bereiche: Bereich[] }[] = [];
   for (const b of thema.bereiche) {
@@ -67,7 +70,7 @@ export default async function ThemaSeite({ params }: Props) {
             ← {fach.name}
           </Link>
           <div className="reihe" style={{ gap: 8 }}>
-            {istMathe(fach.slug) && <FormelsammlungKnopf />}
+            {istMathe(fach.slug) && an.has("formelsammlung") && <FormelsammlungKnopf />}
             {bearbeiten && (
               <Link href={`/unterricht/stoff/thema/${fach.slug}/${thema.slug}`} className="knopf geist klein">
                 ✎ Thema bearbeiten
@@ -76,7 +79,7 @@ export default async function ThemaSeite({ params }: Props) {
           </div>
         </div>
         <div className="reihe" style={{ gap: 8 }}>
-          {kommend.map((p) => (
+          {an.has("pruefungen") && kommend.map((p) => (
             <Link key={p.id} href={`/pruefungen/${p.id}`} className="abzeichen" style={{ textDecoration: "none" }}>
               {p.titel}: {datumKurz(p.datum)} ({abstandText(p.datum)})
             </Link>
@@ -90,23 +93,27 @@ export default async function ThemaSeite({ params }: Props) {
         </div>
         {thema.beschreibung && <p className="lead">{thema.beschreibung}</p>}
         <div className="reihe" style={{ gap: 8 }}>
-          <Link href={`/uebungen/neu?fach=${fach.slug}&thema=${thema.slug}`} className="knopf geist klein">
-            🎯 Eigene Übungen bauen{plus.plus.ki_uebungen && <PlusAbzeichen titel={plus.titel} />}
-          </Link>
-          {!nutzer.ansichtVon && <ErklaerKnopf fach={fach.slug} thema={thema.titel} />}
+          {an.has("uebungen") && (
+            <Link href={`/uebungen/neu?fach=${fach.slug}&thema=${thema.slug}`} className="knopf geist klein">
+              🎯 Eigene Übungen bauen{plus.plus.ki_uebungen && <PlusAbzeichen titel={plus.titel} />}
+            </Link>
+          )}
+          {!nutzer.ansichtVon && an.has("ki_tutor") && <ErklaerKnopf fach={fach.slug} thema={thema.titel} />}
         </div>
       </header>
 
-      <PlusSperre funktion="podcast" erlaubt={plus.frei.podcast || !podcastSichtbar} titel={plus.titel} abzeichen={podcastSichtbar && plus.plus.podcast}>
-      <PodcastPlayer
-        themaId={thema.id}
-        themaTitel={thema.titel}
-        podcast={podcast ? { id: podcast.id, status: podcast.status, titel: podcast.titel, dauerSek: podcast.dauerSek, skript: podcast.skript, fehler: podcast.fehler, datei: Boolean(podcast.datei), version: podcast.aktualisiertAm.getTime() } : null}
-        bereit={bereit && !nutzer.demo && !nutzer.ansichtVon}
-        verwalten={verwalten}
-        stimmen={{ a: "Lehrerin", b: "Schüler" }}
-      />
-      </PlusSperre>
+      {an.has("podcast") && (
+        <PlusSperre funktion="podcast" erlaubt={plus.frei.podcast || !podcastSichtbar} titel={plus.titel} abzeichen={podcastSichtbar && plus.plus.podcast}>
+        <PodcastPlayer
+          themaId={thema.id}
+          themaTitel={thema.titel}
+          podcast={podcast ? { id: podcast.id, status: podcast.status, titel: podcast.titel, dauerSek: podcast.dauerSek, skript: podcast.skript, fehler: podcast.fehler, datei: Boolean(podcast.datei), version: podcast.aktualisiertAm.getTime() } : null}
+          bereit={bereit && !nutzer.demo && !nutzer.ansichtVon}
+          verwalten={verwalten}
+          stimmen={{ a: "Lehrerin", b: "Schüler" }}
+        />
+        </PlusSperre>
+      )}
 
       {thema.bereiche.length === 0 ? (
         <p className="panel leise">In diesem Thema gibt es noch keine Bereiche.</p>
@@ -130,13 +137,15 @@ export default async function ThemaSeite({ params }: Props) {
         ))
       )}
 
-      <details className="panel wunsch-box">
-        <summary>💡 Fehlt dir hier was? Stoff wünschen</summary>
-        <WunschFormular fest={{ wert: `${fach.slug}/${thema.slug}`, name: thema.titel }} kompakt />
-        <Link href="/wuensche" className="klein" style={{ justifySelf: "start" }}>
-          Alle Wünsche ansehen →
-        </Link>
-      </details>
+      {an.has("wuensche_fragen") && (
+        <details className="panel wunsch-box">
+          <summary>💡 Fehlt dir hier was? Stoff wünschen</summary>
+          <WunschFormular fest={{ wert: `${fach.slug}/${thema.slug}`, name: thema.titel }} kompakt />
+          <Link href="/wuensche" className="klein" style={{ justifySelf: "start" }}>
+            Alle Wünsche ansehen →
+          </Link>
+        </details>
+      )}
       {nutzer.rolle === "mitglied" && (await hinweisOffen(nutzer, "thema")) && <SeitenTour id="thema" />}
     </main>
   );
