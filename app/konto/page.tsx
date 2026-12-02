@@ -10,6 +10,8 @@ import PasswortAendern from "./PasswortAendern";
 import ZweiFaktor from "./ZweiFaktor";
 import Passkeys from "./Passkeys";
 import MeineSchulen from "./MeineSchulen";
+import ElternBereich from "@/components/ElternBereich";
+import { elternAnzeige, elternPflichtAn } from "@/lib/eltern";
 import Plan, { type PlanAnsicht } from "./Plan";
 import { GruenderAbzeichen } from "@/components/PlusAbzeichen";
 import { gruenderBis, planNach, planVon, plusAnzeige, zuweisungenVon } from "@/lib/plaene";
@@ -68,6 +70,8 @@ export default async function KontoSeite() {
     // Passkeys nur für die Person selbst (nicht beim „Ansehen als“, nicht in der Demo – wie Zwei-Faktor unten)
     nutzer.ansichtVon || nutzer.demo ? [] : passkeysVon(nutzer.id),
   ]);
+  // Etappe 4: Alter und Eltern (nur Schüler:innen, wenn der Schalter „eltern_zustimmung“ für sie an ist)
+  const eltern = (await elternPflichtAn(nutzer)) ? await elternAnzeige(nutzer.id) : null;
   // beim „Als Nutzer ansehen“ den geheimen Kalender-Link der Person nicht zeigen
   const kalender = nutzer.ansichtVon ? null : await kalenderTokenLesen(nutzer.id);
   const kalenderUrl = kalender ? await seitenUrl(`/api/kalender/${kalender.token}.ics`) : null;
@@ -138,6 +142,12 @@ export default async function KontoSeite() {
           mailDomains: m.schule.mailDomains,
         }))}
       />
+      {eltern && (
+        <section className="panel sprung-ziel" id="eltern">
+          <h2>Alter und Eltern</h2>
+          <ElternBereich start={eltern} />
+        </section>
+      )}
       <Erinnerungen arten={arten.map((a) => ({ art: a, ...ERINNERUNG_ARTEN[a], an: !abgemeldet.has(a) }))} hatEmail={Boolean(nutzer.email)} />
       {!nutzer.ansichtVon && <KalenderAbo start={kalenderUrl} />}
       {!nutzer.ansichtVon && <Beitreten id="code" titel="Code einlösen" text="Klassen-Code oder Zugangscode – bringt dich in eine Klasse oder gibt dir eine neue Rolle." />}

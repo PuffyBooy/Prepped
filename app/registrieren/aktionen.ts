@@ -26,6 +26,8 @@ import { willkommensMail } from "@/lib/konto-mails";
 import { botPruefenFormular } from "@/lib/botschutz";
 import { pruefeFormular } from "@/lib/eingaben";
 import { alsNutzer } from "@/lib/db/rls";
+import { elternEmailMerken, elternEmailPruefen, elternMailAnfordern } from "@/lib/eltern";
+import { schalterAn } from "@/lib/schalter";
 import { schuleBeitreten, type SchulRolle } from "@/lib/schulen";
 import {
   offeneRegistrierungLesen,
@@ -156,6 +158,12 @@ export async function registrieren(
     vorname: d.vorname,
     nachname: d.nachname,
   };
+  // Etappe 4: „Bist du mindestens 14?“ (freiwillig, ohne Antwort = später fragen) und die Adresse der Eltern (optional)
+  const mind14Roh = formular.get("mind14");
+  const mind14 = mind14Roh === "ja" ? true : mind14Roh === "nein" ? false : null;
+  const elternRoh = mind14 === false ? String(formular.get("elternEmail") ?? "").trim() : "";
+  const eltern = elternRoh ? elternEmailPruefen(elternRoh, d.email) : null;
+  if (eltern && "fehler" in eltern) return { fehler: `E-Mail deiner Eltern: ${eltern.fehler}`, schritt: 2, ...zurueck };
   const [schonDa] = await db
     .select({ id: user.id })
     .from(user)
@@ -301,6 +309,23 @@ export async function registrieren(
     );
   } catch (e) {
     console.error("[registrieren] Schule:", e);
+  }
+
+  // Etappe 4: Alter und Eltern (nur Schüler:innen). Die Mail an die Eltern geht nur, wenn der Schalter
+  // „eltern_zustimmung“ für die Person an ist – sonst wird die Adresse nur gemerkt (Konto → Alter und Eltern).
+  if (mind14 !== null && (einl?.rolle ?? "mitglied") === "mitglied") {
+    try {
+      await db.update(user).set({ mind14 }).where(eq(user.id, neueId));
+      if (eltern && "email" in eltern) {
+        if (await schalterAn("eltern_zustimmung", { id: neueId, rolle: "mitglied" })) {
+          await elternMailAnfordern({ id: neueId, benutzername: d.benutzername, vorname: d.vorname, email: d.email }, eltern.email);
+        } else {
+          await elternEmailMerken(neueId, eltern.email);
+        }
+      }
+    } catch (e) {
+      console.error("[registrieren] Alter/Eltern:", e);
+    }
   }
 
   const wie = einl

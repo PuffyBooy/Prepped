@@ -17,6 +17,7 @@ import { maturaFach } from "@/lib/matura";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { inhaltOptionen } from "@/lib/zugang";
 import { plusGrund } from "@/lib/plaene";
+import { kiSperrGrund } from "@/lib/eltern";
 import type { Funktion } from "@/lib/plaene-katalog";
 import type { BlockTyp } from "@/lib/bloecke";
 
@@ -45,6 +46,9 @@ export async function setNeuAktion(fach: string, themen: string[], arten: string
   // Etappe 3: eigene Übungen mit KI sind Plus (lib/plaene.ts)
   const plus = await plusGrund(ich, "ki_uebungen");
   if (plus) return { ok: false, text: plus };
+  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts)
+  const eltern = await kiSperrGrund(ich);
+  if (eltern) return { ok: false, text: eltern };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("uebungsset", ich.id);
@@ -81,6 +85,9 @@ export async function fehlerSetAktion(art: string | null, fach: string | null): 
   // Etappe 3: gezielt üben = eigene Übungen mit KI, Probe-Schularbeit = Probetest (beides Plus, lib/plaene.ts)
   const plus = await plusGrund(ich, art === null ? "probetest" : "ki_uebungen");
   if (plus) return { ok: false, text: plus };
+  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts)
+  const eltern = await kiSperrGrund(ich);
+  if (eltern) return { ok: false, text: eltern };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("fehlerSet", ich.id);
@@ -112,6 +119,9 @@ export async function maturaSetAktion(fach: string, teil: string, bereich: strin
   // Etappe 3: Matura-Training ist Plus (lib/plaene.ts)
   const plus = await plusGrund(ich, "matura");
   if (plus) return { ok: false, text: plus };
+  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts)
+  const eltern = await kiSperrGrund(ich);
+  if (eltern) return { ok: false, text: eltern };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("uebungsset", ich.id);
@@ -175,6 +185,9 @@ export async function setMehrAktion(id: number): Promise<Ergebnis> {
   // Etappe 3: „Mehr Aufgaben“ baut wieder mit der KI – je nach Art des Sets Plus (lib/plaene.ts)
   const plus = await plusGrund(ich, setFunktion(set.fokus));
   if (plus) return { ok: false, text: plus };
+  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts)
+  const eltern = await kiSperrGrund(ich);
+  if (eltern) return { ok: false, text: eltern };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("uebungsset", ich.id);
