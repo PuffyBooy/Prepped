@@ -11,12 +11,13 @@ import { datumKurz } from "@/lib/zeit";
 import { bezugNamen, protokollKurz } from "@/lib/protokoll";
 import ProtokollListe from "../../protokoll/Liste";
 import { KiBudgetFormular, KontaktVorlage, SchulAdminFormular, SchuleFormular } from "../Formulare";
+import BotschafterBereich from "@/app/schule/[slug]/verwalten/Botschafter";
 
 export const metadata = { title: "Schule" };
 
 /** Admin → Schulen → eine Schule: Angaben bearbeiten, Mitglieder (Zahlen + Liste), kontaktieren, Schul-Admin einladen. */
 export default async function SchuleSeite({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ neu?: string }> }) {
-  await adminPflicht();
+  const ich = await adminPflicht();
   const id = idAusText((await params).id);
   const s = id ? await schuleZuId(id) : null;
   if (!s) notFound();
@@ -103,6 +104,8 @@ export default async function SchuleSeite({ params, searchParams }: { params: Pr
           </details>
         )}
       </section>
+
+      <BotschafterBereich schuleId={s.id} ich={ich} nurAnsehen={Boolean(ich.ansichtVon)} />
 
       <section className="panel stapel" id="kontakt">
         <h2>Kontakt</h2>

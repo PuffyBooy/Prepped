@@ -36,6 +36,7 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
     seiten: [
       { href: "/admin/nutzer", name: "Alle Personen" },
       { href: "/admin/einladungen", name: "Einladungen & Codes" },
+      { href: "/admin/einladungslinks", name: "Einladungslinks" },
       { href: "/admin/tester", name: "Tester & Schalter" },
     ],
   },

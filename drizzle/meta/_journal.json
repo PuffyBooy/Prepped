@@ -365,6 +365,13 @@
       "when": 1796212408945,
       "tag": "0051_konto_neu",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796219696689,
+      "tag": "0052_etappe5",
+      "breakpoints": true
     }
   ]
 }

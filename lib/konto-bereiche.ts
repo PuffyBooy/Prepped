@@ -29,6 +29,7 @@ export const KONTO_ANKER: Record<string, string> = {
   profil: "/konto/profil",
   schulen: "/konto/schule#schulen",
   code: "/konto/schule#code",
+  einladen: "/konto/schule#einladen",
   plan: "/konto/plan",
   "e-mail": "/konto/sicherheit#e-mail",
   email: "/konto/sicherheit#e-mail",

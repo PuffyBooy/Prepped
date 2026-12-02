@@ -3,7 +3,10 @@ import Link from "next/link";
 import ElternBereich from "@/components/ElternBereich";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { elternAnzeige, elternPflichtAn } from "@/lib/eltern";
+import { schalterAn } from "@/lib/schalter";
+import { lernenZeigenLesen } from "@/lib/wer-lernt-was";
 import BereichKopf, { NurAnsehenHinweis } from "../BereichKopf";
+import LernenZeigen from "../LernenZeigen";
 import MeineDaten from "../MeineDaten";
 import { kontoNutzer } from "../konto-daten";
 
@@ -14,6 +17,8 @@ export default async function DatenSeite() {
   const [ki, elternAn] = await Promise.all([kiEinwilligungLesen(nutzer.id), elternPflichtAn(nutzer)]);
   // Etappe 4: Alter und Eltern (nur Schüler:innen, wenn der Schalter „eltern_zustimmung“ für sie an ist)
   const eltern = elternAn ? await elternAnzeige(nutzer.id) : null;
+  // Etappe 5: „In meinen Gruppen zeigen, was ich lerne“ (Schalter „wer_lernt_was“)
+  const lernenZeigen = (await schalterAn("wer_lernt_was", nutzer)) ? await lernenZeigenLesen(nutzer.id) : null;
   return (
     <div className="konto-seite">
       {nutzer.ansichtVon && <NurAnsehenHinweis benutzername={nutzer.benutzername} />}
@@ -31,6 +36,7 @@ export default async function DatenSeite() {
           )
         }
       />
+      {lernenZeigen !== null && <LernenZeigen an={lernenZeigen} />}
       <p className="leise klein">
         Mehr dazu in der <Link href="/datenschutz">Datenschutzerklärung</Link>.
       </p>

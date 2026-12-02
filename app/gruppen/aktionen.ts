@@ -24,7 +24,10 @@ import {
   pruefungLoeschen,
   pruefungNurInGruppe,
 } from "@/lib/gruppen";
-import { fachNamen } from "@/lib/inhalte";
+import { faecherLesen, fachNamen } from "@/lib/inhalte";
+import { themaInfosLesen } from "@/lib/kurse";
+import { pruefungsThemenAuswahl, themenZurWahl } from "@/lib/pruefungskalender";
+import { inhaltOptionen } from "@/lib/zugang";
 import { protokollieren } from "@/lib/protokoll";
 import { pruefungSchema } from "@/lib/pruefungen";
 import { demoSperre, nutzerPflicht } from "@/lib/session";
@@ -188,7 +191,7 @@ export async function gruppeVerknuepfenAktion(klasseId: number, mitKlasseId: num
   });
 }
 
-/** Prüfung/Termin für die Gruppe eintragen (Felder: fach, art, titel, datum, notiz) */
+/** Prüfung/Termin für die Gruppe eintragen (Felder: fach, art, titel, datum, notiz, themen – mehrfach, optional) */
 export async function gruppenPruefungAktion(klasseId: number, _vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
   klasseId = pruefeZahl(klasseId, "klasseId");
   pruefeFormular(formular);
@@ -204,7 +207,10 @@ export async function gruppenPruefungAktion(klasseId: number, _vorher: Ergebnis 
     if (!g.success) return { ok: false, text: "Bitte Art, Titel (bis 80 Zeichen) und Datum angeben." };
     const fach = String(formular.get("fach") ?? "");
     if (!(await fachNamen()).has(fach)) return { ok: false, text: "Bitte ein Fach wählen." };
-    await gruppenPruefungAnlegen(klasseId, ich.id, { ...g.data, fach });
+    // Prüfungskalender: angekreuzte Themen (nur Stoff, den die Person sieht, und kein Lernstoff anderer Gruppen)
+    const roh = formular.getAll("themen");
+    const themen = roh.length ? pruefungsThemenAuswahl(roh, themenZurWahl(await faecherLesen(await inhaltOptionen(ich)), await themaInfosLesen(), klasseId), fach) : [];
+    await gruppenPruefungAnlegen(klasseId, ich.id, { ...g.data, fach, themen });
     neuLaden(klasseId);
     revalidatePath("/pruefungen");
     return { ok: true, text: "Eingetragen." };

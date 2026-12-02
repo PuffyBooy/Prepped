@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import Auswahl from "@/components/Auswahl";
+import PruefungThemenWahl, { type ThemaZurWahl } from "@/components/PruefungThemenWahl";
 import {
   gruppeAnlegenAktion,
   gruppeBeitretenAktion,
@@ -352,8 +353,10 @@ export function GruppeBearbeiten({
 const ARTEN = ["Schularbeit", "Test", "Stundenwiederholung", "Mündliche Prüfung", "Sonstiges"];
 
 /** Prüfung oder Termin für die Gruppe eintragen */
-export function PruefungEintragen({ klasseId, faecher }: { klasseId: number; faecher: { slug: string; name: string }[] }) {
+export function PruefungEintragen({ klasseId, faecher, themen }: { klasseId: number; faecher: { slug: string; name: string }[]; themen?: ThemaZurWahl[] }) {
   const [ergebnis, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(gruppenPruefungAktion.bind(null, klasseId), null);
+  // Prüfungskalender (Schalter): Themen des gewählten Fachs zum Ankreuzen
+  const [fach, setFach] = useState("");
   return (
     <details className="panel" id="pruefung-eintragen">
       <summary style={{ cursor: "pointer", fontWeight: 700 }}>+ Prüfung oder Termin eintragen</summary>
@@ -361,7 +364,7 @@ export function PruefungEintragen({ klasseId, faecher }: { klasseId: number; fae
         <div className="formular-raster">
           <div className="feld">
             <label htmlFor="gp-fach">Fach</label>
-            <Auswahl className="eingabe" id="gp-fach" name="fach" defaultValue="">
+            <Auswahl className="eingabe" id="gp-fach" name="fach" defaultValue="" onChange={(e) => setFach(e.target.value)}>
               <option value="">Fach wählen …</option>
               {faecher.map((f) => (
                 <option key={f.slug} value={f.slug}>
@@ -393,6 +396,7 @@ export function PruefungEintragen({ klasseId, faecher }: { klasseId: number; fae
             <input className="eingabe" id="gp-notiz" name="notiz" maxLength={500} placeholder="z. B. Kapitel 3 und 4" />
           </div>
         </div>
+        {themen && <PruefungThemenWahl themen={themen} fach={fach} />}
         <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
           Eintragen
         </button>

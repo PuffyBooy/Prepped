@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import PrepListe, { type PrepPunkt } from "@/components/PrepListe";
+import PrepListe from "@/components/PrepListe";
 import { tageBis } from "@/lib/erinnerungen";
+import { prepPunkte } from "@/lib/lernplan";
 import { abstandText, pruefungLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
 import { datumKurz, heuteInWien } from "@/lib/zeit";
@@ -23,9 +24,7 @@ export default async function PruefungSeite({ params }: Props) {
   // Hat ein Thema einen Bereich „probetest“, gibt es oben einen eigenen Knopf dafür
   // Checkliste mit Lernplan: ein Punkt pro Bereich (ohne Nachschlage-Themen) – nur solange die Prüfung noch kommt
   const tage = tageBis(p.datum, heuteInWien());
-  const punkte: PrepPunkt[] = p.themen
-    .filter((t) => !t.nachschlagen)
-    .flatMap((t) => t.bereiche.map((b) => ({ id: b.id, titel: b.titel, unter: t.titel, href: `/${b.fach}/${b.thema}/${b.slug}` })));
+  const punkte = prepPunkte(p);
   const probetests = p.themen.flatMap((thema) => thema.bereiche.filter((b) => b.slug === "probetest").map((bereich) => ({ thema, bereich })));
 
   return (

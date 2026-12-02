@@ -1,0 +1,90 @@
+import "server-only";
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { themaInfo, type material } from "@/lib/db/schema";
+import { kiSperrGrund } from "@/lib/eltern";
+import { gruppeMitRechten } from "@/lib/gruppen";
+import { budgetStand } from "@/lib/ki-bau";
+import { darfMaterialVerwalten } from "@/lib/material";
+import { plusGrund } from "@/lib/plaene";
+import { schalterAn } from "@/lib/schalter";
+import type { AktuellerNutzer } from "@/lib/session";
+import { darfThemaBearbeiten } from "@/lib/stoff";
+
+/**
+ * Etappe 5: Baukasten für Schüler (Schalter „baukasten_schueler“). Die EINE Stelle, an der entschieden wird, wer eine
+ * Seite im Baukasten (/baukasten/<seite>) bearbeiten darf – für die Seite, alle Server-Funktionen des Baukastens und den
+ * Knopf „Bearbeiten“ auf der Lernseite.
+ *   - wie bisher: Admin und Lehrkräfte auf ihren eigenen Themen (lib/stoff.ts darfThemaBearbeiten)
+ *   - NEU, nur mit Schalter: Lernstoff einer Gruppe (thema_info.klasse_id, Gruppe mit art „gruppe“, aus dem Schüler-Upload)
+ *       · die Person, die hochgeladen hat (thema_info.besitzerId), solange sie in der Gruppe ist
+ *       · die Gruppen-Admins dieser Gruppe – aber nur freigegebene (sichtbare) Seiten, keine Entwürfe anderer
+ *     Andere Mitglieder dürfen nicht bearbeiten (sie haben „Fehler melden“). Nicht in der Demo, nicht beim „Ansehen als“.
+ * Was Schüler im Baukasten NICHT dürfen: veröffentlichen/verstecken, alter Editor (beides Lehrkraft-Aktionen) und
+ * die KI nur mit Plus („Eigene Übungen mit KI“), Eltern-OK und solange Kostenbremse/Budget es erlauben (kiGrund).
+ */
+
+export type BaukastenZugang =
+  | { art: "lehrkraft" }
+  | { art: "gruppe"; klasseId: number; rolle: "hochgeladen" | "gruppen_admin" };
+
+/** Darf diese Person (Schüler:in) die Seite als Gruppen-Lernstoff bearbeiten? null = nein */
+export async function darfGruppenSeiteBearbeiten(
+  ich: AktuellerNutzer,
+  s: { themaId: string; sichtbar: boolean },
+): Promise<Extract<BaukastenZugang, { art: "gruppe" }> | null> {
+  if (ich.demo || ich.ansichtVon) return null;
+  const [info] = await db
+    .select({ klasseId: themaInfo.klasseId, besitzerId: themaInfo.besitzerId })
+    .from(themaInfo)
+    .where(eq(themaInfo.themaId, s.themaId));
+  if (!info?.klasseId) return null;
+  if (!(await schalterAn("baukasten_schueler", ich))) return null;
+  // Rechte in der Gruppe nur über lib/gruppen.ts (Demo-Welt, Mitgliedschaft)
+  const z = await gruppeMitRechten(ich, info.klasseId);
+  if (!z || z.g.art !== "gruppe" || !z.rolle) return null;
+  if (info.besitzerId === ich.id)
+    return { art: "gruppe", klasseId: info.klasseId, rolle: "hochgeladen" };
+  if (z.rolle === "gruppen_admin" && s.sichtbar)
+    return { art: "gruppe", klasseId: info.klasseId, rolle: "gruppen_admin" };
+  return null;
+}
+
+/** Wer darf die Seite im Baukasten bearbeiten – Lehrkraft-Weg (wie bisher) oder Gruppen-Weg (neu)? null = niemand */
+export async function baukastenZugang(
+  ich: AktuellerNutzer,
+  s: { themaId: string; sichtbar: boolean },
+): Promise<BaukastenZugang | null> {
+  if (await darfThemaBearbeiten(ich, s.themaId)) return { art: "lehrkraft" };
+  return darfGruppenSeiteBearbeiten(ich, s);
+}
+
+/**
+ * Darf die KI im Baukasten laufen? null = ja, sonst ein freundlicher Text. Für alle: KI eingerichtet, Kostenbremse und
+ * Monatsbudget (lib/ki-bau.ts budgetStand). Auf dem Gruppen-Weg zusätzlich Eltern-Zustimmung (lib/eltern.ts) und Plus
+ * („Eigene Übungen mit KI“, lib/plaene.ts) – wie beim Gruppen-Upload (lib/schueler-upload.ts).
+ */
+export async function baukastenKiGrund(
+  ich: AktuellerNutzer,
+  zugang: BaukastenZugang,
+): Promise<string | null> {
+  if (ich.demo) return "In der Demo ist die KI im Baukasten aus.";
+  if (zugang.art === "gruppe") {
+    const eltern = await kiSperrGrund(ich);
+    if (eltern) return eltern;
+    const plus = await plusGrund(ich, "ki_uebungen");
+    if (plus) return plus;
+  }
+  const budget = await budgetStand(ich);
+  return budget.aktiv ? null : budget.grund;
+}
+
+/** Darf diese Person das Material im Baukasten verwenden (KI „aus Material“)? Gruppen-Weg: nur eigene Dateien */
+export function darfMaterialImBaukasten(
+  ich: AktuellerNutzer,
+  m: typeof material.$inferSelect,
+  zugang: BaukastenZugang,
+) {
+  if (zugang.art === "gruppe") return m.besitzerId === ich.id;
+  return darfMaterialVerwalten(ich, m);
+}

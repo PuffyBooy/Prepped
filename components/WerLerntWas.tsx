@@ -1,0 +1,48 @@
+import Link from "next/link";
+import BetaAbzeichen from "@/components/BetaAbzeichen";
+import { abstandText } from "@/lib/pruefungen";
+import { TAGE, type LernEintrag } from "@/lib/wer-lernt-was";
+import { heuteInWien } from "@/lib/zeit";
+
+/**
+ * Etappe 5 · „Wer lernt was“ in der Gruppe (Schalter „wer_lernt_was“, Daten: lib/wer-lernt-was.ts). Nur Name, Thema und
+ * wann – keine Punkte, keine Ergebnisse. Wer das nicht will, schaltet es im Konto unter „Daten & Privatsphäre“ aus.
+ */
+export default function WerLerntWas({ eintraege, ichId }: { eintraege: LernEintrag[]; ichId: string }) {
+  return (
+    <section className="stapel" id="wer-lernt-was" data-test="wer-lernt-was">
+      <div className="reihe" style={{ justifyContent: "space-between" }}>
+        <div className="reihe" style={{ gap: 8 }}>
+          <h2>Wer lernt was</h2>
+          <BetaAbzeichen titel="Neu: Wer lernt was" />
+        </div>
+        <Link href="/konto/daten#lernen-zeigen" className="klein">
+          Für mich ausschalten →
+        </Link>
+      </div>
+      {eintraege.length === 0 ? (
+        <p className="panel leise">In den letzten {TAGE} Tagen hat noch niemand hier ein Thema geöffnet.</p>
+      ) : (
+        <ul className="wunsch-liste">
+          {eintraege.map((e) => (
+            <li key={e.userId} className="wunsch" data-person={e.userId}>
+              <div className="wunsch-kopf">
+                <b>{e.name}</b>
+                {e.userId === ichId && <span className="leise klein">(du)</span>}
+              </div>
+              <span className="wunsch-text">
+                {e.themen.map((t, i) => (
+                  <span key={t.id} data-thema={t.id}>
+                    {i > 0 && " · "}
+                    <Link href={t.href}>{t.titel}</Link> <span className="leise klein">{abstandText(heuteInWien(t.zuletzt))}</span>
+                  </span>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="leise klein">Nur Themen der letzten {TAGE} Tage, die alle hier sehen dürfen – keine Punkte oder Ergebnisse.</p>
+    </section>
+  );
+}

@@ -97,6 +97,12 @@ export const user = pgTable("user", {
   elternOkAm: zeit("eltern_ok_am"),
   /** Konto neu: Farbe des Profilbilds (Initialen, kein Foto) – Schlüssel aus lib/konto-bereiche.ts BILD_FARBEN, null = Standard */
   bildFarbe: text("bild_farbe"),
+  /** Etappe 5 (Schalter wer_lernt_was): in den eigenen Gruppen zeigen, welches Thema ich gerade lerne (im Konto abschaltbar) */
+  lernenZeigen: boolean("lernen_zeigen").notNull().default(true),
+  /** Etappe 5 (Schalter einladungslinks): persönlicher Einladungscode für /e/<code> (wird beim ersten Anzeigen erzeugt) */
+  einladeCode: text("einlade_code").unique(),
+  /** Etappe 5: über wessen persönlichen Einladungslink sich die Person registriert hat */
+  eingeladenVon: text("eingeladen_von").references((): AnyPgColumn => user.id, { onDelete: "set null" }),
 });
 
 /** Passkeys (Better Auth, @better-auth/passkey): öffentlicher Schlüssel eines Geräts – das Geheimnis bleibt am Gerät */
@@ -615,6 +621,8 @@ export const klasse = pgTable(
     rechte: jsonb("rechte").$type<GruppenRechteEinstellung>().notNull().default({}),
     /** Gruppe: mit dieser offiziellen Klasse verknüpft (die Inhalte bleiben in der Gruppe) */
     verknuepftMitKlasseId: integer("verknuepft_mit_klasse_id").references((): AnyPgColumn => klasse.id, { onDelete: "set null" }),
+    /** Etappe 5: Gruppe wurde vom vorigen Jahrgang übernommen (Weitergabe-Link) – von dieser Gruppe */
+    vorgaengerId: integer("vorgaenger_id").references((): AnyPgColumn => klasse.id, { onDelete: "set null" }),
   },
   (t) => [index("klasse_art_idx").on(t.art), index("klasse_schule_idx").on(t.schuleId)],
 );
@@ -960,6 +968,15 @@ export const themaInfo = pgTable("thema_info", {
   klasseId: integer("klasse_id").references((): AnyPgColumn => klasse.id, { onDelete: "set null" }),
   /** Etappe 4: von der KI erstellt → Hinweis „Von KI erstellt – kann Fehler enthalten“ */
   ki: boolean("ki").notNull().default(false),
+  /**
+   * Etappe 5 (Schalter teilen): wer Gruppen-Stoff sieht – "gruppe" (nur die Gruppe) | "parallel" (dazu alle Gruppen und
+   * Klassen derselben Schule und Schulstufe, nur lesen). Nur der Gruppen-Admin gibt frei.
+   */
+  teilen: text("teilen").notNull().default("gruppe"),
+  geteiltVon: text("geteilt_von").references(() => user.id, { onDelete: "set null" }),
+  geteiltAm: zeit("geteilt_am"),
+  /** Etappe 5: Kopie aus diesem Thema (Weitergabe an den nächsten Jahrgang) */
+  herkunftThemaId: text("herkunft_thema_id"),
   aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
 });
 
@@ -1652,4 +1669,69 @@ export const meldung = pgTable(
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
   (t) => [index("meldung_status_idx").on(t.status, t.erstelltAm), index("meldung_thema_idx").on(t.themaId)],
+);
+
+/**
+ * Etappe 5 (Schalter teilen): Weitergabe einer Gruppe an den nächsten Jahrgang. Der Gruppen-Admin erzeugt einen Link
+ * (/gruppen/weitergabe/<token>); wer ihn öffnet, legt eine neue Gruppe an (oder wählt eine eigene) und bekommt eine
+ * KOPIE der Themen – ohne Mitglieder, Fortschritt und Prüfungen. Einmal einlösbar, 60 Tage gültig.
+ */
+export const weitergabe = pgTable(
+  "weitergabe",
+  {
+    id: serial("id").primaryKey(),
+    vonKlasseId: integer("von_klasse_id")
+      .notNull()
+      .references(() => klasse.id, { onDelete: "cascade" }),
+    /** SHA-256 des Tokens (hex) – der Token selbst wird nur einmal angezeigt */
+    tokenHash: text("token_hash").notNull().unique(),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    gueltigBis: zeit("gueltig_bis").notNull(),
+    eingeloestKlasseId: integer("eingeloest_klasse_id").references(() => klasse.id, { onDelete: "set null" }),
+    eingeloestVon: text("eingeloest_von").references(() => user.id, { onDelete: "set null" }),
+    eingeloestAm: zeit("eingeloest_am"),
+  },
+  (t) => [index("weitergabe_klasse_idx").on(t.vonKlasseId)],
+);
+
+/**
+ * Etappe 5 (Schalter challenges): ein Probetest, den eine Gruppe bis zu einem Datum gemeinsam macht. Rangliste nur mit
+ * Personen, die mitgemacht haben. Keine Preise (Gewinnspiele erst mit eigenen Teilnahmebedingungen, Etappe 7).
+ */
+export const challenge = pgTable(
+  "challenge",
+  {
+    id: serial("id").primaryKey(),
+    klasseId: integer("klasse_id")
+      .notNull()
+      .references(() => klasse.id, { onDelete: "cascade" }),
+    themaId: text("thema_id").notNull(),
+    /** die Probetest-Seite */
+    seiteId: integer("seite_id").references(() => stoffSeite.id, { onDelete: "cascade" }),
+    titel: text("titel").notNull().default(""),
+    /** letzter Tag (Wien), an dem Ergebnisse zählen */
+    bis: date("bis", { mode: "string" }).notNull(),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("challenge_klasse_idx").on(t.klasseId, t.bis)],
+);
+
+/** Bestes Ergebnis einer Person in einer Challenge (punkte von maxPunkte), mit Zahl der Versuche */
+export const challengeErgebnis = pgTable(
+  "challenge_ergebnis",
+  {
+    challengeId: integer("challenge_id")
+      .notNull()
+      .references(() => challenge.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    punkte: doublePrecision("punkte").notNull().default(0),
+    maxPunkte: doublePrecision("max_punkte").notNull().default(0),
+    versuche: integer("versuche").notNull().default(1),
+    erledigtAm: zeit("erledigt_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.challengeId, t.userId] })],
 );

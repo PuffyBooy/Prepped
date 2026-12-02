@@ -211,6 +211,70 @@ export const HILFE: HilfeArtikel[] = [
     stichworte: "kalender abo ical termine handy",
   },
   {
+    id: "gruppen-baukasten",
+    gruppe: "schueler",
+    titel: "Lernstoff der Gruppe nachbessern",
+    kurz: "Wer die Unterlagen hochgeladen hat und die Gruppen-Admins können die Lernseiten der Gruppe im Baukasten ändern (Beta).",
+    schritte: [
+      "Lernseite der Gruppe öffnen → „✎ Bearbeiten“. Die anderen Mitglieder sehen stattdessen „Fehler melden“.",
+      "Im Baukasten Blöcke ändern, verschieben oder neu einfügen – gespeichert wird von selbst. Unter „Versionen“ holst du frühere Fassungen zurück.",
+      "Die KI-Knöpfe gehen nur mit Plus („Eigene Übungen mit KI“) und, wenn du unter 14 bist, mit dem OK deiner Eltern.",
+    ],
+    stichworte: "gruppe baukasten bearbeiten ändern korrigieren lernseite fehler",
+  },
+  {
+    id: "gruppen-challenges",
+    gruppe: "schueler",
+    titel: "Challenges in der Gruppe",
+    kurz: "Einen Probetest bis zu einem Datum gemeinsam machen – mit Rangliste (Beta, ohne Preise).",
+    schritte: [
+      "Gruppe öffnen → „Challenges“ → „+ Challenge starten“: Probetest wählen, Titel und Enddatum (höchstens 60 Tage). Pro Gruppe laufen höchstens 3.",
+      "„Mitmachen“ öffnet den Probetest. Bei jeder Übung „Prüfen“ (bei Aufgaben Lösung aufklappen und selbst einschätzen), dann unten „Ergebnis abgeben“.",
+      "Dein bestes Ergebnis zählt, jede Abgabe ist ein Versuch. In der Rangliste steht nur, wer mitgemacht hat.",
+      "Löschen kann, wer die Challenge gestartet hat, und der Gruppen-Admin.",
+    ],
+    stichworte: "challenge wettbewerb rangliste probetest gruppe gemeinsam",
+  },
+  {
+    id: "gruppen-kalender",
+    gruppe: "schueler",
+    titel: "Prüfungskalender und Lernplan in der Gruppe",
+    kurz: "Oben in der Gruppe: wie lange es noch bis zur nächsten Prüfung ist, ein Monatskalender und dein Lernplan (Beta).",
+    schritte: [
+      "Gruppe öffnen → „Prüfungskalender“: Countdown („noch 5 Tage“), Monatsansicht und alle kommenden Prüfungen.",
+      "Beim Eintragen einer Prüfung („+ Prüfung oder Termin eintragen“) unter „Was kommt dran?“ die Themen ankreuzen – auch den Lernstoff der Gruppe.",
+      "Bei jeder Prüfung steht „Mein Lernplan“: was heute dran ist und wie viel du schon abgehakt hast. Abhaken auf der Prüfungsseite – das gilt nur für dich und nur auf diesem Gerät.",
+    ],
+    stichworte: "kalender countdown lernplan checkliste prüfung termin gruppe",
+  },
+  {
+    id: "gruppen-wer-lernt-was",
+    gruppe: "schueler",
+    titel: "Wer lernt was",
+    kurz: "In der Gruppe siehst du, wer in den letzten 7 Tagen welches Thema geöffnet oder geübt hat – ohne Punkte (Beta).",
+    schritte: [
+      "Gruppe öffnen → „Wer lernt was“: Name, Thema und wann (z. B. „vor 2 Tagen“), höchstens 3 Themen pro Person.",
+      "Es erscheinen nur Themen, die alle in der Gruppe sehen dürfen – nichts aus anderen Gruppen oder Kursen.",
+      "Nicht gezeigt werden willst du? Mein Konto → Daten & Privatsphäre → „In meinen Gruppen zeigen, was ich lerne“ ausschalten.",
+    ],
+    link: { href: "/konto/daten#lernen-zeigen", text: "Einstellung im Konto" },
+    stichworte: "wer lernt was aktivität mitglieder privatsphäre thema gruppe",
+  },
+  {
+    id: "gruppen-teilen",
+    gruppe: "schueler",
+    titel: "Lernstoff teilen und weitergeben",
+    kurz: "Gruppen-Admins geben Themen für Parallelgruppen frei oder geben die Gruppe an den nächsten Jahrgang weiter (Beta).",
+    schritte: [
+      "Gruppe öffnen → „Teilen“ → beim Thema „Für Parallelgruppen freigeben“. Parallelgruppen sind Gruppen und Klassen derselben Schule und Schulstufe – sie können das Thema nur lesen.",
+      "Ohne Schule oder Schulstufe gibt es keine Parallelgruppen. Die Stufe stellst du dort unter „Schulstufe der Gruppe“ ein.",
+      "Was andere Gruppen deiner Stufe freigegeben haben, steht in deiner Gruppe unter „Von Parallelgruppen geteilt“.",
+      "„Link für den nächsten Jahrgang erstellen“: Wer den Link öffnet, legt eine neue Gruppe mit einer Kopie der Themen an (ohne Mitglieder, Fortschritt, Prüfungen und Dateien). Der Link gilt 60 Tage und nur einmal.",
+    ],
+    link: { href: "/gruppen", text: "Zu den Gruppen" },
+    stichworte: "teilen parallelgruppe parallelklasse freigeben weitergeben jahrgang nächstes jahr kopie link",
+  },
+  {
     id: "konto",
     gruppe: "schueler",
     titel: "Mein Konto",
@@ -272,6 +336,18 @@ export const HILFE: HilfeArtikel[] = [
     kurz: "Prepped lässt sich wie eine App auf den Startbildschirm legen.",
     schritte: ["iPhone: in Safari Teilen → „Zum Home-Bildschirm“.", "Android: im Browser-Menü „App installieren“ oder „Zum Startbildschirm hinzufügen“."],
     stichworte: "app installieren handy startbildschirm",
+  },
+  {
+    id: "einladen",
+    gruppe: "schueler",
+    titel: "Freund:innen einladen und Gruppen-Pass",
+    kurz: "Mit deinem persönlichen Link lädst du andere zu Prepped ein. Große Gruppen bekommen den Gruppen-Pass (Plus für alle).",
+    schritte: [
+      "Konto → Schule & Klassen → „Freund:innen einladen“: Link kopieren oder den QR-Code zeigen. Dort steht auch, wie viele sich darüber angemeldet haben.",
+      "Gruppen-Pass: Hat deine Gruppe genug Mitglieder mit bestätigter E-Mail, haben alle in der Gruppe Plus. Wie viele noch fehlen, steht oben in der Gruppe.",
+    ],
+    link: { href: "/konto/schule#einladen", text: "Mein Einladungslink" },
+    stichworte: "einladen einladungslink freunde link qr botschafter gruppen-pass plus gruppe",
   },
 
   /* ------------------------------ Lehrkräfte ------------------------------ */
@@ -560,6 +636,20 @@ export const HILFE: HilfeArtikel[] = [
     ],
     link: { href: "/admin/meldungen", text: "Admin → Meldungen" },
     stichworte: "fehler melden meldung ki falsch unpassend urheberrecht ausblenden dsa",
+  },
+  {
+    id: "admin-einladungslinks",
+    gruppe: "admin",
+    titel: "Einladungslinks, Botschafter:innen und Gruppen-Pass",
+    kurz: "Wer wie viele über den persönlichen Link eingeladen hat, Botschafter:innen pro Schule und die Schwelle für den Gruppen-Pass.",
+    schritte: [
+      "Admin → Personen → Einladungslinks: die 50 Personen mit den meisten Einladungen und die Summe.",
+      "Botschafter:innen: bei der Schule (Admin → Schulen oder „Schule verwalten“) eine Person wählen und „Zur Botschafter:in machen“.",
+      "Gruppen-Pass: Admin → Pläne → „Gruppen-Pass ab … Mitgliedern“ (Vorgabe 10). Was der Pass kann, steht im Plan „Gruppen-Pass“.",
+      "Wer das alles sieht, stellst du beim Schalter „Einladungslinks und Gruppen-Pass“ unter Tester & Schalter ein.",
+    ],
+    link: { href: "/admin/einladungslinks", text: "Admin → Einladungslinks" },
+    stichworte: "einladungslink einladen botschafter gruppen-pass schwelle werbung",
   },
 ];
 

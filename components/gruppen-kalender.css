@@ -1,0 +1,20 @@
+/* Etappe 5 · Prüfungskalender in der Gruppe (components/GruppenKalender.tsx, components/MeinLernplan.tsx) */
+.kalender-karte { display: grid; gap: 16px; }
+.kalender-countdown { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.kalender-countdown-zahl { font-family: var(--f-display); font-weight: 800; font-size: clamp(26px, 4.5vw, 38px); line-height: 1.1; }
+.kalender-monate { display: flex; flex-wrap: wrap; gap: 20px; }
+.kalender-monat { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.kalender-monat caption { text-align: left; font-weight: 700; padding-bottom: 6px; }
+.kalender-monat th { font-size: 12px; font-weight: 600; color: var(--muted); padding: 2px 0; width: 36px; }
+.kalender-tag { text-align: center; padding: 2px; height: 34px; }
+.kalender-tag > span, .kalender-tag > a { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; font-size: 14px; }
+.kalender-tag.heute > span, .kalender-tag.heute > a { outline: 2px solid var(--ink); outline-offset: -2px; font-weight: 700; }
+.kalender-tag.pruefung > a { background: var(--lime); color: var(--lime-text, #111); font-weight: 800; text-decoration: none; }
+.kalender-tag.fremd > span { color: var(--muted); }
+.mein-lernplan { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2, transparent); }
+.mein-lernplan-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.mein-lernplan .prep-balken { width: 100px; }
+@media (max-width: 480px) {
+  .kalender-monat th { width: auto; }
+  .kalender-tag > span, .kalender-tag > a { width: 26px; height: 26px; font-size: 13px; }
+}

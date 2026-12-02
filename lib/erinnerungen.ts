@@ -13,6 +13,7 @@ import { protokollieren } from "@/lib/protokoll";
 import { heuteInWien, ZEITZONE } from "@/lib/zeit";
 import { alsSystem } from "@/lib/db/rls";
 import { klassenDerPruefungen } from "@/lib/pruefungen";
+import { proTagFuer } from "@/lib/lernplan";
 
 /**
  * Erinnerungen per Mail (laufen regelmäßig im Hintergrund, siehe lib/zeitplan.ts):
@@ -139,7 +140,7 @@ async function geoeffneteBereiche(userIds: string[], bereichIds: string[]) {
 const wochentag = (datum: string) => new Date(`${datum}T12:00:00Z`).toLocaleDateString("de-AT", { timeZone: ZEITZONE, weekday: "long" });
 
 /**
- * Lernplan wie in der Checkliste auf der Prüfungsseite (components/PrepListe.tsx): die offenen Punkte gleichmäßig
+ * Lernplan wie in der Checkliste auf der Prüfungsseite (lib/lernplan.ts, components/PrepListe.tsx): die offenen Punkte gleichmäßig
  * auf die Tage bis zur Prüfung verteilen, der letzte Tag bleibt zum Wiederholen. „Offen“ heißt hier: noch nicht geöffnet
  * (was abgehakt ist, steht nur im Browser).
  */
@@ -150,7 +151,7 @@ export function lernplanZeilen(datum: string, art: string, tage: number, punkte:
   const lerntage = tage - 1;
   const zeilen: [string, string][] = [];
   if (offen > 0) {
-    const proTag = Math.max(1, Math.ceil(offen / lerntage));
+    const proTag = proTagFuer(offen, tage) ?? 1;
     zeilen.push(["Heute", `${proTag} ${proTag === 1 ? "Punkt" : "Punkte"} aus der Checkliste`]);
     if (lerntage > 1 && offen > proTag) zeilen.push(["Danach", `jeden Tag etwa ${proTag}, bis alles durch ist`]);
   } else {

@@ -36,10 +36,15 @@ import GleichUeben from "@/components/seite/GleichUeben";
 import FehlerMelden, { KiHinweis } from "@/components/FehlerMelden";
 import { themaKiInfo } from "@/lib/meldungen";
 import { schalterAn } from "@/lib/schalter";
+import ChallengeProbetest from "@/components/challenge/ChallengeProbetest";
+import { challengeFuerSeite } from "@/lib/challenges";
+import Link from "next/link";
+import BetaAbzeichen from "@/components/BetaAbzeichen";
+import { darfGruppenSeiteBearbeiten } from "@/lib/baukasten-schueler";
 
 type Props = {
   params: Promise<{ fach: string; thema: string; bereich: string }>;
-  searchParams: Promise<{ chat?: string }>;
+  searchParams: Promise<{ chat?: string; challenge?: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -69,13 +74,18 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const unsichtbar = !thema.sichtbar || !bereich.sichtbar;
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt((await searchParams).chat ?? "", 10) || null;
+  // Etappe 5: ?challenge=12 – Probetest im Rahmen einer Challenge der Gruppe (lib/challenges.ts prüft Schalter, Mitglied, Seite)
+  const challengeId = Number.parseInt((await searchParams).challenge ?? "", 10) || 0;
 
   // Seite aus dem Baukasten: direkt anzeigen, mit Layout-Blöcken (Seiten aus Dateien laufen im Rahmen über /api/inhalt)
   const seite = bereich.quelle === "seite" && bereich.seiteId ? await seiteRohLesen(bereich.seiteId) : null;
+  const challenge = seite && challengeId && !nutzer.ansichtVon ? await challengeFuerSeite(nutzer, challengeId, seite.id) : null;
   if (seite && !nutzer.ansichtVon) await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
   const materialien = seite ? await materialInfos(verwendeteMaterialien(bloeckeFlach(seite.bloecke))) : {};
   // Lehrkräfte (nicht Admin) auf allgemeinem Stoff: Änderung vorschlagen statt selbst ändern
   const vorschlagen = nutzer.rolle === "lehrkraft" && !nutzer.demo && !(await themaInfosLesen()).get(thema.id)?.besitzerId;
+  // Etappe 5 (Schalter baukasten_schueler): Gruppen-Lernstoff – wer hochgeladen hat und Gruppen-Admins bearbeiten im Baukasten
+  const gruppenBearbeiten = seite ? await darfGruppenSeiteBearbeiten(nutzer, seite) : null;
   // Text zum Vorlesen (höchstens ca. 30 Minuten Sprechzeit)
   const vorleseText = (await bereichTextLesen(bereich).catch(() => "")).slice(0, 30_000);
   // Hörfassung der Seite (ElevenLabs): alle hören sie, erstellen/neu erzeugen nur Lehrkräfte und Admin
@@ -112,6 +122,11 @@ export default async function BereichSeite({ params, searchParams }: Props) {
     <main className="thema-layout fach-farbe" style={fachStil(fach.slug)} data-art={info.bereich.art}>
       <SeitenLeiste info={info} unsichtbar={unsichtbar}>
         {vorschlagen && <VorschlagKnopf themaId={thema.id} seiteId={seite?.id ?? null} />}
+        {gruppenBearbeiten && seite && (
+          <Link href={`/baukasten/${seite.id}`} className="knopf geist klein" title="Diese Seite im Baukasten nachbessern (für die ganze Gruppe)">
+            ✎ Bearbeiten <BetaAbzeichen titel="Neu: Lernstoff der Gruppe selbst nachbessern" />
+          </Link>
+        )}
         {melden && <FehlerMelden fach={fach.slug} thema={thema.slug} bereich={bereich.slug} />}
         <Vorlesen text={vorleseText} />
         <MerkStern
@@ -163,12 +178,22 @@ export default async function BereichSeite({ params, searchParams }: Props) {
                   stimmen={{ a: "Lehrerin", b: "Schüler" }}
                 />
                 </PlusSperre>
+                {challenge ? (
+                  <ChallengeProbetest
+                    challenge={challenge}
+                    quelle={nutzer.rolle === "mitglied" && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
+                    kiQuelle={!nutzer.demo && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
+                  >
+                    <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
+                  </ChallengeProbetest>
+                ) : (
                 <ErgebnisSammler
                   quelle={nutzer.rolle === "mitglied" && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
                   kiQuelle={!nutzer.demo && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
                 >
                   <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
                 </ErgebnisSammler>
+                )}
               </div>
               <GleichUeben info={info} tutor={!nutzer.ansichtVon} />
             </div>

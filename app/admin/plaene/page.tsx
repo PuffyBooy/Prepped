@@ -7,6 +7,7 @@ import { adminPflicht } from "@/lib/session";
 import { KI_MODELLE } from "@/lib/tutor";
 import { datumKurz, heuteInWien } from "@/lib/zeit";
 import { BeendenKnopf, CodeAktivKnopf, CodesFormular, PlanFormular, StartphaseFormular, ZuweisenFormular } from "./Formulare";
+import GruppenPassBereich from "./GruppenPassBereich";
 
 export const metadata = { title: "Pläne" };
 
@@ -81,6 +82,8 @@ export default async function PlaeneSeite({ searchParams }: { searchParams: Prom
           </details>
         ))}
       </section>
+
+      <GruppenPassBereich />
 
       <section className="panel stapel" id="zuweisungen">
         <h2>Zuweisungen</h2>

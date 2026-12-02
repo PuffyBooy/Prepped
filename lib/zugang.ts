@@ -6,6 +6,7 @@ import { kursLehrkraft, kursThema, stoffThema, themaInfo } from "@/lib/db/schema
 import { kursIdsDesSchuelers } from "@/lib/kurse";
 import { gruppenIdsDerPerson } from "@/lib/gruppen";
 import { klassenDesSchuelers } from "@/lib/klassen";
+import { parallelGeteilteThemen } from "@/lib/teilen";
 import type { AktuellerNutzer } from "@/lib/session";
 
 /**
@@ -13,6 +14,8 @@ import type { AktuellerNutzer } from "@/lib/session";
  * - Admin und Lehrkräfte: alles (Lehrkräfte brauchen den Überblick, um Stoff zuzuweisen) – außer Stoff einer Gruppe.
  * - Stoff einer Gruppe (Etappe 4, Schüler-Upload: thema_info.klasse_id): nur die Mitglieder dieser Gruppe und der Admin,
  *   auch keine anderen Lehrkräfte. Das gilt vor allen anderen Regeln.
+ *   Etappe 5 (Schalter teilen, lib/teilen.ts): hat der Gruppen-Admin das Thema für die Parallelgruppen freigegeben
+ *   (thema_info.teilen = "parallel"), lesen es auch die Mitglieder der Gruppen und Klassen derselben Schule und Stufe.
  * - Schüler:
  *   - allgemeiner Stoff (gehört niemandem): der ihrer Schulstufe und aller Stufen davor; Stoff ohne Stufe sieht jeder.
  *     Wer in keiner Klasse mit Stufe ist, sieht allen allgemeinen Stoff.
@@ -42,9 +45,11 @@ export const zugangLesen = cache(async (nutzer: AktuellerNutzer | null): Promise
   const gruppenIds = new Set(nutzer ? await gruppenIdsDerPerson(nutzer.id) : []);
   // Stoff einer Gruppe: themaId → Gruppe (der Admin sieht ihn wie alles andere)
   const gruppeVon = new Map(infos.filter((i) => i.klasseId !== null).map((i) => [i.themaId, i.klasseId as number]));
+  // Etappe 5: von einer Parallelgruppe freigegeben (nur lesen – Bearbeiten hängt weiter an der Mitgliedschaft)
+  const parallel = nutzer && nutzer.rolle !== "admin" ? await parallelGeteilteThemen(nutzer, infos) : new Set<string>();
   const gruppeErlaubt = (id: string) => {
     const g = gruppeVon.get(id);
-    return g === undefined ? null : gruppenIds.has(g);
+    return g === undefined ? null : gruppenIds.has(g) || parallel.has(id);
   };
   if (nutzer?.rolle === "admin") return { themaErlaubt: () => true, kursIds: null, klassenIds: null, gruppenIds, stufe: null, imUnterricht: new Set(), themaStufe };
   if (!nutzer || nutzer.rolle !== "mitglied") return { themaErlaubt: (id) => gruppeErlaubt(id) ?? true, kursIds: null, klassenIds: null, gruppenIds, stufe: null, imUnterricht: new Set(), themaStufe };

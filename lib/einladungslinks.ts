@@ -1,0 +1,141 @@
+import "server-only";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { cookies } from "next/headers";
+import { db } from "@/lib/db";
+import { schulMitglied, user } from "@/lib/db/schema";
+import { codeNormalisieren, codeZufall } from "@/lib/plaene";
+import { schalterAn } from "@/lib/schalter";
+
+/**
+ * Etappe 5 (Schalter „einladungslinks“): persönlicher Einladungslink /e/<code> für jede Person.
+ *   - Der Code (8 Zeichen ohne Verwechsler, wie die Plus-Codes) entsteht beim ersten Anzeigen im Konto.
+ *   - /e/<code> merkt sich den Code 30 Tage im Cookie EINLADER_COOKIE und schickt zum Registrieren
+ *     (ist das Registrieren ohne Code aus, nur ein Hinweis – der Link gibt keinen Zugang, er ordnet nur zu).
+ *   - Nach dem Registrieren (app/registrieren/aktionen.ts) steht in user.eingeladenVon, wer eingeladen hat.
+ *   - Keine Belohnung. Ungültige Codes und Selbst-Einladungen werden still übergangen.
+ * Botschafter:innen (Schulrolle „botschafter“, lib/schulen.ts) sind einfach Personen, deren Einladungen die Schule sieht.
+ */
+
+export const EINLADER_COOKIE = "prepped_einlader";
+export const EINLADER_TAGE = 30;
+const CODE_LAENGE = 8;
+
+/** Code aus der Adresse oder dem Cookie: nur Großbuchstaben/Ziffern, genau 8 Zeichen – sonst null */
+export function einladeCodeAus(roh: string | null | undefined): string | null {
+  const c = codeNormalisieren(String(roh ?? "").slice(0, 40));
+  return c.length === CODE_LAENGE ? c : null;
+}
+
+/** Den eigenen Code lesen; gibt es noch keinen, wird einer erzeugt (erstelle = false: nur lesen, z. B. „Als Nutzer ansehen“) */
+export async function einladeCodeVon(userId: string, erstelle = true): Promise<string | null> {
+  const [z] = await db.select({ code: user.einladeCode }).from(user).where(eq(user.id, userId));
+  if (!z) return null;
+  if (z.code || !erstelle) return z.code;
+  for (let versuch = 0; versuch < 5; versuch++) {
+    try {
+      const [neu] = await db
+        .update(user)
+        .set({ einladeCode: codeZufall() })
+        .where(and(eq(user.id, userId), isNull(user.einladeCode)))
+        .returning({ code: user.einladeCode });
+      if (neu?.code) return neu.code;
+      // gleichzeitig schon vergeben (zweiter Tab): den nehmen
+      const [da] = await db.select({ code: user.einladeCode }).from(user).where(eq(user.id, userId));
+      if (da?.code) return da.code;
+    } catch {
+      // Code gibt es schon bei jemand anderem (unique) – nochmal würfeln
+    }
+  }
+  return null;
+}
+
+/** Wem gehört dieser Code? (gesperrte Konten zählen nicht) */
+export async function einladerZuCode(roh: string): Promise<{ id: string; rolle: string } | null> {
+  const code = einladeCodeAus(roh);
+  if (!code) return null;
+  const [z] = await db.select({ id: user.id, rolle: user.role, gesperrt: user.banned }).from(user).where(eq(user.einladeCode, code));
+  if (!z || z.gesperrt) return null;
+  return { id: z.id, rolle: z.rolle };
+}
+
+/** Gilt der Link? Es gibt den Code, und für die einladende Person ist der Schalter an. */
+export async function einladerGueltig(roh: string): Promise<{ id: string; rolle: string } | null> {
+  const e = await einladerZuCode(roh);
+  if (!e || !(await schalterAn("einladungslinks", e))) return null;
+  return e;
+}
+
+/**
+ * Nach einer erfolgreichen Registrierung: Cookie lesen, Einladung zuordnen (nur einmal, nie sich selbst), Cookie löschen.
+ * Fehler hier dürfen das Registrieren nie stören.
+ */
+export async function einladungZuordnen(neueId: string): Promise<string | null> {
+  try {
+    const kekse = await cookies();
+    const roh = kekse.get(EINLADER_COOKIE)?.value;
+    if (!roh) return null;
+    kekse.delete(EINLADER_COOKIE);
+    const e = await einladerGueltig(roh);
+    if (!e || e.id === neueId) return null;
+    const [z] = await db
+      .update(user)
+      .set({ eingeladenVon: e.id })
+      .where(and(eq(user.id, neueId), isNull(user.eingeladenVon)))
+      .returning({ id: user.id });
+    return z ? e.id : null;
+  } catch (f) {
+    console.error("[einladungslinks] zuordnen:", f);
+    return null;
+  }
+}
+
+/** Wie viele haben sich über den Link dieser Person angemeldet? */
+export async function anzahlEingeladen(userId: string): Promise<number> {
+  const [z] = await db.select({ n: sql<number>`count(*)::int` }).from(user).where(eq(user.eingeladenVon, userId));
+  return z?.n ?? 0;
+}
+
+/* ------------------------------ Admin ------------------------------ */
+
+export type EinladerZeile = { id: string; benutzername: string | null; vorname: string; nachname: string; nummer: number; anzahl: number; letzte: Date | null };
+
+/** Wer hat wie viele eingeladen (Top n) */
+export async function topEinlader(n = 50): Promise<EinladerZeile[]> {
+  const r = await db.execute<{ id: string; username: string | null; vorname: string; nachname: string; nummer: number; anzahl: number; letzte: string | null }>(sql`
+    select e.id, e.username, e.vorname, e.nachname, e.nummer, count(*)::int as anzahl, max(n.created_at) as letzte
+    from "user" n
+    join "user" e on e.id = n.eingeladen_von
+    group by e.id
+    order by anzahl desc, letzte desc
+    limit ${n}
+  `);
+  return r.rows.map((z) => ({ id: z.id, benutzername: z.username, vorname: z.vorname, nachname: z.nachname, nummer: Number(z.nummer), anzahl: Number(z.anzahl), letzte: z.letzte ? new Date(z.letzte) : null }));
+}
+
+/** Summen für die Admin-Übersicht */
+export async function einladungsSummen(): Promise<{ eingeladen: number; einlader: number; mitCode: number }> {
+  const [z] = await db
+    .select({
+      eingeladen: sql<number>`count(*) filter (where ${user.eingeladenVon} is not null)::int`,
+      einlader: sql<number>`count(distinct ${user.eingeladenVon})::int`,
+      mitCode: sql<number>`count(*) filter (where ${user.einladeCode} is not null)::int`,
+    })
+    .from(user);
+  return { eingeladen: z?.eingeladen ?? 0, einlader: z?.einlader ?? 0, mitCode: z?.mitCode ?? 0 };
+}
+
+/* ------------------------------ Botschafter:innen ------------------------------ */
+
+export type BotschafterZeile = { id: string; benutzername: string | null; vorname: string; nachname: string; nummer: number; anzahl: number };
+
+/** Botschafter:innen einer Schule mit der Zahl ihrer Einladungen (über den persönlichen Link) */
+export async function botschafterDerSchule(schuleId: number): Promise<BotschafterZeile[]> {
+  const eingeladen = sql<number>`(select count(*)::int from "user" n where n.eingeladen_von = ${user.id})`;
+  const zeilen = await db
+    .select({ id: user.id, benutzername: user.username, vorname: user.vorname, nachname: user.nachname, nummer: user.nummer, anzahl: eingeladen })
+    .from(schulMitglied)
+    .innerJoin(user, eq(user.id, schulMitglied.userId))
+    .where(and(eq(schulMitglied.schuleId, schuleId), eq(schulMitglied.rolle, "botschafter")))
+    .orderBy(desc(eingeladen), user.nachname, user.vorname);
+  return zeilen.map((z) => ({ ...z, anzahl: Number(z.anzahl) }));
+}

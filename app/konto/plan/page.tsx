@@ -11,12 +11,12 @@ import { kontoNutzer, kontoPlan } from "../konto-daten";
 
 export const metadata: Metadata = { title: "Plan und Codes – Mein Konto" };
 
-const QUELLE_TEXT: Record<PlanQuelle, string> = { admin: "als Admin", zuweisung: "zugewiesen", gruender: "Gründer-Vorteil", startphase: "Startphase", gratis: "Gratis-Plan" };
+const QUELLE_TEXT: Record<PlanQuelle, string> = { admin: "als Admin", zuweisung: "zugewiesen", gruppen_pass: "Gruppen-Pass", gruender: "Gründer-Vorteil", startphase: "Startphase", gratis: "Gratis-Plan" };
 
 /** Etappe 3: Daten für Konto → Plan (lib/plaene.ts), dazu (Konto neu) der Verbrauch heute und diesen Monat */
 async function planAnsicht(ich: AktuellerNutzer): Promise<PlanAnsicht> {
   const [stand, gratis] = await Promise.all([kontoPlan(ich), planNach("gratis")]);
-  let quelle = QUELLE_TEXT[stand.quelle];
+  let quelle = stand.grund || QUELLE_TEXT[stand.quelle];
   if (stand.quelle === "zuweisung") {
     const [beste] = await zuweisungenVon(ich.id);
     if (beste) quelle = beste.z.grund === "code" ? "Einlösecode" : beste.z.zielArt === "schule" ? "über deine Schule" : beste.z.zielArt === "klasse" ? "über deine Klasse" : "vom Admin zugewiesen";

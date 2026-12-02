@@ -4,6 +4,7 @@ import { and, asc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-o
 import { db } from "@/lib/db";
 import { einloeseCode, einloesung, klassenMitglied, plan, planZuweisung, schulMitglied, user } from "@/lib/db/schema";
 import { lesen, schreiben } from "@/lib/einstellungen";
+import { gruppenPassVon } from "@/lib/gruppen-pass";
 import { heuteInWien } from "@/lib/zeit";
 import { FUNKTIONS_LISTE, GRENZEN_LISTE, plusText, plusTitel, type Aufgabe, type Funktion, type Grenze, type PlanInfo, type PlanQuelle, type PlusAnzeige } from "@/lib/plaene-katalog";
 
@@ -13,6 +14,8 @@ import { FUNKTIONS_LISTE, GRENZEN_LISTE, plusText, plusTitel, type Aufgabe, type
  * Wer was darf, entscheidet planVon():
  *   1. Admin → alles
  *   2. der beste gültige Plan aus plan_zuweisung (Person, eine ihrer Klassen, eine ihrer BESTÄTIGTEN Schulen)
+ *   2b. Etappe 5: Gruppen-Pass (lib/gruppen-pass.ts, Schalter „einladungslinks“) – Plan „gruppen_pass“, wenn eine Gruppe der
+ *       Person genug Mitglieder mit bestätigter E-Mail hat; gegen eine Zuweisung gewinnt der höhere Rang
  *   3. Gründer-Vorteil: wer sich bis zum Ende der Startphase registriert hat, hat danach noch n Monate Plus
  *   4. sonst Gratis
  * In der Startphase gilt zusätzlich alles aus Plus (Funktionen frei, Grenzen mindestens wie Plus) – die KI-Limits
@@ -101,6 +104,8 @@ export type PlanStand = {
   modelle: Record<string, string>;
   startphase: StartphaseStand;
   gruender: boolean;
+  /** Etappe 5: Grund zum Anzeigen, z. B. „Gruppen-Pass (Gruppe 4B Mathe)“ (sonst leer) */
+  grund?: string;
 };
 
 type Person = { id: string; rolle: string };
@@ -139,7 +144,7 @@ export async function planVon(ich: Person): Promise<PlanStand> {
   const plus = plaene.find((p) => p.schluessel === "plus") ?? null;
   const gruender = await istGruender(ich.id, startphase);
 
-  const fertig = (p: PlanZeile | null, quelle: PlanQuelle, bis: string | null): PlanStand => {
+  const fertig = (p: PlanZeile | null, quelle: PlanQuelle, bis: string | null, grund?: string): PlanStand => {
     let flags = flagsVon(p);
     let limits = limitsVon(p);
     // Startphase: alles aus Plus ist frei (Grenzen mindestens wie Plus)
@@ -158,6 +163,7 @@ export async function planVon(ich: Person): Promise<PlanStand> {
       modelle: (p?.modelle ?? {}) as Record<string, string>,
       startphase,
       gruender,
+      ...(grund ? { grund } : {}),
     };
   };
 
@@ -175,8 +181,11 @@ export async function planVon(ich: Person): Promise<PlanStand> {
     };
   }
 
-  const [beste] = await zuweisungenVon(ich.id);
-  if (beste && beste.p.rang > (gratis?.rang ?? 0)) return fertig(beste.p, "zuweisung", beste.z.bis ? heuteInWien(beste.z.bis) : null);
+  const [[beste], pass] = await Promise.all([zuweisungenVon(ich.id), gruppenPassVon(ich.id, ich.rolle)]);
+  const passPlan = pass ? (plaene.find((p) => p.schluessel === "gruppen_pass" && p.aktiv) ?? null) : null;
+  const gratisRang = gratis?.rang ?? 0;
+  if (beste && beste.p.rang > gratisRang && (!passPlan || beste.p.rang >= passPlan.rang)) return fertig(beste.p, "zuweisung", beste.z.bis ? heuteInWien(beste.z.bis) : null);
+  if (pass && passPlan && passPlan.rang > gratisRang) return fertig(passPlan, "gruppen_pass", null, `Gruppen-Pass (Gruppe ${pass.name})`);
 
   if (gruender && !startphase.aktiv && plus && startphase.gruenderMonate > 0) {
     const bis = monatePlus(startphase.bis, startphase.gruenderMonate);
