@@ -12,11 +12,11 @@ const sql = (q) => execFileSync('psql', [DB, '-At'], { input: q + ';' }).toStrin
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 const mails = () => (fs.existsSync(__dirname + '/mails.log') ? fs.readFileSync(__dirname + '/mails.log', 'utf8') : '');
 
-/** neuester Anmelde-Code an diese Adresse (aus dem Betreff „123456 ist dein Anmelde-Code“) */
+/** neuester Anmelde-Code an diese Adresse (aus dem Betreff „123456 – dein Code für Prepped“, roh oder Q-kodiert) */
 async function codeAus(adresse, vorher) {
   for (let i = 0; i < 40; i++) {
     const neu = mails().slice(vorher).split('\n').filter((z) => z.includes(adresse));
-    const treffer = neu.map((z) => /(\d{6}) ist dein Anmelde-Code/.exec(z)).filter(Boolean);
+    const treffer = neu.map((z) => /(\d{6})[ _](?:=E2=80=93|–)[ _]dein[ _]Code/.exec(z)).filter(Boolean);
     if (treffer.length) return treffer[treffer.length - 1][1];
     await warte(250);
   }

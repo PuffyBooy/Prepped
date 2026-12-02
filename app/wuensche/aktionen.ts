@@ -65,9 +65,11 @@ export async function wunschAbschicken(_vorher: WunschErgebnis | null, formular:
     kursId
       ? anKursLehrkraefte(kursId, {
           betreff: (kurs) => `Neuer Stoff-Wunsch in ${kurs}`,
-          titel: "Neuer Stoff-Wunsch",
-          absaetze: (kurs) => [`${ich.benutzername} aus ${kurs} wünscht sich (${wo}):`, geprueft.data.text],
-          knopf: "Wünsche & Fragen ansehen",
+          ueberzeile: (kurs) => `Wunsch · ${kurs}`,
+          titel: "Jemand wünscht sich Stoff.",
+          absaetze: (kurs) => [`${ich.benutzername} aus ${kurs} wünscht sich etwas (${wo}):`],
+          zitat: geprueft.data.text,
+          knopf: "Wünsche ansehen",
           pfad: "/unterricht/rueckmeldungen",
           art: "wunsch",
         })

@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { feedback, user } from "@/lib/db/schema";
 import { inhaltPasst } from "@/lib/dateipruefung";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
-import { mailBauen, type MailInhalt } from "@/lib/mail-vorlagen";
+import { mailFeedbackAntwort, mailKontaktAntwort } from "@/lib/mail-vorlagen";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
 import { anzeigeNameSql } from "@/lib/nutzer-suche";
 import { istPlatzhalterEmail } from "@/lib/passwort";
@@ -199,31 +199,6 @@ export async function feedbackZuId(id: number) {
 
 export async function feedbackStatusSetzen(id: number, status: FeedbackStatus) {
   await db.update(feedback).set({ status }).where(eq(feedback.id, id));
-}
-
-export function mailFeedbackAntwort(d: { name: string; text: string; antwort: string; url: string }): MailInhalt {
-  const kurz = d.text.length > 300 ? `${d.text.slice(0, 300)} …` : d.text;
-  return mailBauen({
-    betreff: "Antwort auf dein Feedback",
-    vorschau: d.antwort.slice(0, 120),
-    ueberzeile: "Feedback",
-    titel: "Danke für dein Feedback!",
-    absaetze: [`Hallo ${d.name},`, `du hast uns geschrieben:\n„${kurz}“`, `Unsere Antwort:\n${d.antwort}`],
-    knopf: ["Zu meinem Postfach", d.url],
-    grund: "Du bekommst diese Mail, weil du in Prepped Feedback geschickt hast.",
-  });
-}
-
-export function mailKontaktAntwort(d: { name: string; text: string; antwort: string }): MailInhalt {
-  const kurz = d.text.length > 300 ? `${d.text.slice(0, 300)} …` : d.text;
-  return mailBauen({
-    betreff: "Antwort auf deine Nachricht an Prepped",
-    vorschau: d.antwort.slice(0, 120),
-    ueberzeile: "Kontakt",
-    titel: "Danke für deine Nachricht!",
-    absaetze: [`Hallo ${d.name},`, `du hast uns geschrieben:\n„${kurz}“`, `Unsere Antwort:\n${d.antwort}`],
-    grund: "Du bekommst diese Mail, weil du uns über das Kontaktformular auf prepped.at geschrieben hast.",
-  });
 }
 
 /** Antwort speichern, Status „erledigt“, Mail an die Person (wenn echte Adresse). Gibt zurück, ob eine Mail rausging. */

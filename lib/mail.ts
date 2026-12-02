@@ -268,15 +268,22 @@ export async function adminBenachrichtigen(ereignis: Ereignis, betreff: string, 
   try {
     const e = await mailEinstellungenLesen();
     if (!e.empfaenger || !e.ereignisse[ereignis]) return;
-    const { mailBauen } = await import("@/lib/mail-vorlagen");
+    const { mailBauen, roh } = await import("@/lib/mail-vorlagen");
+    const teile = text.split(/\n{2,}/).map(roh);
+    // Alarm: der erste Absatz steht oben als Hinweis (rot bzw. bei Entwarnung grün)
+    const alarm = ereignis === "alarm" && teile.length > 0;
     await mailEinreihen(
       e.empfaenger,
       mailBauen({
         betreff: `[Prepped] ${betreff}`,
+        vorschau: teile[0]?.slice(0, 120),
         ueberzeile: `Admin · ${EREIGNISSE[ereignis].name}`,
         titel: betreff,
-        absaetze: text.split(/\n{2,}/),
+        hinweis: alarm ? [teile[0], betreff.startsWith("Entwarnung") ? "erfolg" : "gefahr", "puls"] : undefined,
+        hinweisOben: alarm,
+        absaetze: alarm ? teile.slice(1) : teile,
         knopf: link ? [link.text, await seitenUrl(link.pfad)] : undefined,
+        linkZeigen: false,
         grund: "Benachrichtigung an den Admin. Abschalten unter Admin → E-Mail → Benachrichtigungen an dich.",
       }),
       `admin:${ereignis}`,

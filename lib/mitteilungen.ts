@@ -5,7 +5,7 @@ import { kursMitteilung, user } from "@/lib/db/schema";
 import { abgemeldet, empfaenger } from "@/lib/erinnerungen";
 import { kursLesen, kursSchueler } from "@/lib/kurse";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
-import { mailBauen } from "@/lib/mail-vorlagen";
+import { mailBauen, roh } from "@/lib/mail-vorlagen";
 
 /**
  * Mitteilungen pro Kurs: Die Lehrkraft schreibt eine kurze Nachricht an alle Schüler eines Kurses
@@ -45,10 +45,10 @@ export async function mitteilungAnlegen(kursId: number, von: { id: string; benut
           betreff: `${k?.anzeige ?? "Dein Kurs"}: ${text.length > 60 ? text.slice(0, 57) + "…" : text}`,
           vorschau: text.slice(0, 120),
           ueberzeile: k?.anzeige ? `Mitteilung · ${k.anzeige}` : "Mitteilung",
-          titel: `Mitteilung aus ${k?.anzeige ?? "deinem Kurs"}`,
-          absaetze: [`Hallo ${u.name},`, `${von.benutzername} schreibt an ${k?.anzeige ?? "deinen Kurs"}:`],
-          hinweis: [text, "info"],
-          knopf: ["Zu Prepped", url],
+          titel: `Neues aus ${k?.anzeige ?? "deinem Kurs"}.`,
+          nachricht: { label: `${von.benutzername} schreibt`, text: roh(text), gross: text.length <= 140 },
+          knopf: ["In Prepped öffnen", url],
+          linkZeigen: false,
           abmelden,
           abmeldenText: "Mitteilungen per Mail abbestellen",
           grund: `Du bekommst diese Mail, weil du ${k?.anzeige ? `im Kurs ${k.anzeige}` : "in diesem Kurs"} bist.`,

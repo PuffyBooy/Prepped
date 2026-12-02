@@ -79,10 +79,10 @@ const betreff = (m) => { const x = /^Subject: (.*(?:\r?\n[ \t].*)*)/m.exec(m.msg
   const neueMails = mails().slice(vorher);
   const an = (adr) => neueMails.filter(x => x.to.includes(adr)).map(betreff);
   console.log('    Schüler:', an('a@x.at')); console.log('    Lehrerin:', an('lehrerin@schule.at')); console.log('    Admin:', an('chef@prepped.at'));
-  pruef(an('a@x.at').some(s => s.includes('Test Funktionen in 3 Tagen')) && an('a@x.at').some(s => s.includes('1. Schularbeit in 7 Tagen')), 'Schüler: Erinnerung 3 und 7 Tage vorher');
+  pruef(an('a@x.at').some(s => s.includes('Noch 3 Tage bis Test Funktionen')) && an('a@x.at').some(s => s.includes('Noch 7 Tage bis 1. Schularbeit')), 'Schüler: Erinnerung 3 und 7 Tage vorher');
   pruef(neueMails.some(x => x.to.includes('a@x.at') && x.msg.includes('Lineare Funktionen')), 'Schüler-Mail nennt den Stoff');
   pruef(!neueMails.some(x => x.to.includes('c@x.at')), 'schueler.c (anderer Kurs) bekommt nichts');
-  pruef(an('lehrerin@schule.at').some(s => s.startsWith('Stoff fehlt: Test Funktionen')) && an('lehrerin@schule.at').some(s => s.startsWith('1. Schularbeit in 7 Tagen')), 'Lehrerin: „Stoff fehlt“ bzw. „bereit“');
+  pruef(an('lehrerin@schule.at').some(s => /^Test Funktionen in \d+ Tagen: (noch kein Stoff|bei \d+ Themen? fehlen)/.test(s)) && an('lehrerin@schule.at').some(s => s.startsWith('1. Schularbeit in 7 Tagen')), 'Lehrerin: „Stoff fehlt“ bzw. „bereit“');
   pruef(an('chef@prepped.at').some(s => s.includes('Stoff fehlt: Test Funktionen')), 'Admin: Mail „Stoff fehlt“');
   pruef(!an('a@x.at').some(s => s.includes('HÜ Funktionen')), 'abbestellte Abgabe-Erinnerung nicht verschickt');
 

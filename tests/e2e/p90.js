@@ -152,7 +152,7 @@ async function melden(p, grund, text) {
     pruef(sql(`select antwort from meldung where id = ${mid}`) === 'P90 Danke! Die Seite ist ausgeblendet, bis sie korrigiert ist.', 'Begründung gespeichert');
     // das Protokoll schreibt die Aktion erst nach der Mail an die Person – darauf warten
     pruef(await warte(() => sql(`select count(*) from protokoll where bereich = 'meldungen' and text like 'Meldung #${mid}: ausgeblendet%' and ziel_id = '${sa}'`) === '1'), 'Protokoll: ausgeblendet (mit ziel_id)');
-    pruef(await warte(() => mails().slice(vorMails).some((m) => (m.to || '').includes('a@x.at') && /Antwort auf deine Meldung/.test(m.msg) && m.msg.includes('P90 Danke!')), 20000), 'Mail an a@x.at mit der Begründung');
+    pruef(await warte(() => mails().slice(vorMails).some((m) => (m.to || '').includes('a@x.at') && /Zu deinem gemeldeten Fehler/.test(m.msg) && m.msg.includes('P90 Danke!')), 20000), 'Mail an a@x.at mit der Begründung');
     pruef(Number(offen()) === Number(n) - 1, 'eine offene Meldung weniger');
 
     console.log('5 schueler.a: Seite weg, Antwort im Postfach');

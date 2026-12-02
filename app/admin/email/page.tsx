@@ -67,7 +67,16 @@ export default async function EmailSeite() {
       <section className="panel stapel" id="vorschau">
         <h2>Vorschau aller Mails</h2>
         <p className="leise klein">So sehen die automatischen Mails aus – mit Beispieldaten. Es wird nichts verschickt.</p>
-        <MailVorschau mails={mailBeispiele(seite).map((b) => ({ schluessel: b.schluessel, name: b.name, betreff: b.mail.betreff, html: b.mail.html, text: b.mail.text }))} />
+        {/* Bilder der Mails (public/mail) in der Vorschau von hier laden – die eingetragene Adresse kann eine andere sein */}
+        <MailVorschau
+          mails={mailBeispiele(seite).map((b) => ({
+            schluessel: b.schluessel,
+            name: b.name,
+            betreff: b.mail.betreff,
+            html: b.mail.html.split(`${seite.replace(/\/+$/, "")}/mail/`).join("/mail/"),
+            text: b.mail.text,
+          }))}
+        />
       </section>
       <section className="panel stapel">
         <h2>Zuletzt verschickt</h2>
