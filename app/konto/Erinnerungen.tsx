@@ -13,9 +13,10 @@ export default function Erinnerungen({ arten, hatEmail }: { arten: Art[]; hatEma
       <h2>Erinnerungen per E-Mail</h2>
       {!hatEmail && <p className="meldung fehler klein">Trag oben eine E-Mail-Adresse ein, sonst können wir dich nicht erinnern.</p>}
       {liste.map((a) => (
-        <label key={a.art} className="haken">
+        <label key={a.art} className="schalter-zeile">
           <input
             type="checkbox"
+            role="switch"
             checked={a.an}
             onChange={(e) => {
               const an = e.target.checked;

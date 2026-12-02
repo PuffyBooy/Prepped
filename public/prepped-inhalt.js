@@ -92,8 +92,36 @@
     h1.appendChild(neu("mark", "p-mark", t.slice(i + 2)));
   }
 
-  function chip(text, cls) {
-    return neu("span", "p-chip" + (cls ? " " + cls : ""), text);
+  function chip(text, cls, ikon) {
+    var c = neu("span", "p-chip" + (cls ? " " + cls : ""));
+    if (ikon) c.appendChild(strichIkon(ikon));
+    c.appendChild(document.createTextNode(text));
+    return c;
+  }
+
+  /* Strich-Icons wie components/Ikon.tsx (statt Glyphen ◷ ☑ ▭ ✎ →) */
+  var IKON_PFADE = {
+    uhr: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M10 3h4"/>',
+    liste: '<path d="M9.5 7h10M9.5 12h10M9.5 17h10"/><path d="M4 7l1.2 1.2L7 6.2M4 12l1.2 1.2L7 11.2M4 17l1.2 1.2L7 16.2"/>',
+    kalender: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+    karten: '<rect x="3.5" y="6.5" width="13" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11"/>',
+    ziel: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8"/>',
+    stoff: '<path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z"/><path d="M3.5 12.2l8.5 4.5 8.5-4.5M3.5 16.2l8.5 4.5 8.5-4.5"/>',
+    weiter: '<path d="M9.5 6l6 6-6 6"/>',
+    flagge: '<path d="M5.5 21V4.5M5.5 4.5h11l-2.2 4 2.2 4h-11"/>',
+  };
+  function strichIkon(name) {
+    var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("class", "p-ikon");
+    s.setAttribute("aria-hidden", "true");
+    s.setAttribute("fill", "none");
+    s.setAttribute("stroke", "currentColor");
+    s.setAttribute("stroke-width", "1.8");
+    s.setAttribute("stroke-linecap", "round");
+    s.setAttribute("stroke-linejoin", "round");
+    s.innerHTML = IKON_PFADE[name] || IKON_PFADE.stoff;
+    return s;
   }
 
   function fristText() {
@@ -109,7 +137,7 @@
     rand.setAttribute("aria-label", "Gleich üben");
     var andere = info ? info.reiter.filter(function (r) { return !r.aktiv; }).slice(0, 4) : [];
     var UNTER = { lernkarten: "umdrehen und bewerten", uebungen: "immer neue Zahlen", probetest: "mit Uhr und Note", stoff: "zum Nachschlagen" };
-    var SYM = { lernkarten: "▭", uebungen: "✎", probetest: "◷", stoff: "≡" };
+    var SYM = { lernkarten: "karten", uebungen: "ziel", probetest: "uhr", stoff: "stoff" };
     if (andere.length) {
       var k = neu("div", "p-rand-karte");
       k.appendChild(neu("h4", null, "Gleich üben"));
@@ -117,12 +145,14 @@
         var a = neu("a", "p-lern-link");
         a.href = r.href;
         a.target = "_top";
-        var s = neu("span", "p-sym", SYM[r.art] || "≡");
+        var s = neu("span", "p-sym");
+        s.appendChild(strichIkon(SYM[r.art] || "stoff"));
         s.setAttribute("aria-hidden", "true");
         var t = neu("span");
         t.appendChild(neu("b", null, r.titel));
         t.appendChild(neu("small", null, UNTER[r.art] || "öffnen"));
-        var pf = neu("span", "p-pfeil", "→");
+        var pf = neu("span", "p-pfeil");
+        pf.appendChild(strichIkon("weiter"));
         pf.setAttribute("aria-hidden", "true");
         a.appendChild(s);
         a.appendChild(t);
@@ -179,10 +209,10 @@
 
     var woerter = (wrap.textContent || "").split(/\s+/).length;
     var meta = neu("div", "p-meta");
-    meta.appendChild(chip("◷ ca. " + Math.max(1, Math.round(woerter / 180)) + " Min."));
-    meta.appendChild(chip("☑ " + abschnitte.length + (abschnitte.length === 1 ? " Abschnitt" : " Abschnitte")));
+    meta.appendChild(chip("ca. " + Math.max(1, Math.round(woerter / 180)) + " Min.", null, "uhr"));
+    meta.appendChild(chip(abschnitte.length + (abschnitte.length === 1 ? " Abschnitt" : " Abschnitte"), null, "liste"));
     var frist = fristText();
-    if (frist) meta.appendChild(chip("⚑ " + frist, "p-frist"));
+    if (frist) meta.appendChild(chip(frist, "p-frist", "kalender"));
     links.appendChild(meta);
 
     var schluessel = "prepped-seite-" + (info ? info.bereich.id : location.pathname);
@@ -197,7 +227,6 @@
     pk.appendChild(stand);
     prep.appendChild(pk);
     var ol = neu("ol");
-    prep.appendChild(ol);
     var balken = neu("div", "p-balken");
     balken.setAttribute("role", "progressbar");
     balken.setAttribute("aria-label", "Abgehakt");
@@ -206,6 +235,7 @@
     var fuell = neu("i");
     balken.appendChild(fuell);
     prep.appendChild(balken);
+    prep.appendChild(ol);
     kopf.appendChild(prep);
 
     var zeilen = [];
@@ -271,7 +301,19 @@
 
     var toc = $(".wrap > nav.toc");
     if (toc) toc.classList.add("p-weg");
-    rasterBauen(wrap, toc || kopf, randSpalte());
+    var rand = randSpalte();
+    rasterBauen(wrap, toc || kopf, rand);
+    // Etappe 6.3: am Desktop steht die Prep-Liste oben in der rechten Spalte, am Handy im Kopf
+    if (rand.parentElement && window.matchMedia) {
+      var breit = window.matchMedia("(min-width: 861px)");
+      var platzieren = function () {
+        if (breit.matches) rand.insertBefore(prep, rand.firstChild);
+        else kopf.appendChild(prep);
+        kopf.classList.toggle("p-prep-rechts", breit.matches);
+      };
+      platzieren();
+      if (breit.addEventListener) breit.addEventListener("change", platzieren);
+    }
     return true;
   }
 
@@ -403,6 +445,102 @@
     return true;
   }
 
+  /* ---------- Probetest-Start (Etappe 6): Options-Kacheln, Schalter „Mit Zeitlimit“, „So läuft's“ ---------- */
+  function startBauen() {
+    var start = $("#start");
+    var radios = start ? $$('input[name="laenge"]', start) : [];
+    if (!start || !radios.length || start.classList.contains("p-start")) return;
+    start.classList.add("p-start");
+    var kopf = $(".wrap > header");
+    var h1 = kopf ? $("h1", kopf) : null;
+    if (h1 && !h1.children.length && /^Probetest\s+\S/.test(h1.textContent)) {
+      var rest = h1.textContent.replace(/^Probetest\s+/, "");
+      h1.textContent = "Probetest ";
+      h1.appendChild(neu("mark", "p-mark", rest));
+    }
+    var wahl = radios[0].closest(".wahl") || radios[0].parentElement.parentElement;
+    wahl.classList.add("p-optionen");
+    radios.forEach(function (r) {
+      var lab = r.closest("label");
+      if (!lab) return;
+      var klein = $("small", lab);
+      var name = "";
+      Array.prototype.forEach.call(lab.childNodes, function (n) {
+        if (n.nodeType === 3) name += n.textContent;
+      });
+      name = name.trim();
+      var teile = klein ? klein.textContent.split("·").map(function (t) { return t.trim(); }).filter(Boolean) : [];
+      lab.classList.add("p-option");
+      lab.textContent = "";
+      lab.appendChild(r);
+      lab.appendChild(neu("b", "p-option-name", name));
+      var chips = neu("span", "p-option-chips");
+      teile.forEach(function (t) { chips.appendChild(neu("span", "p-mono-chip", t)); });
+      lab.appendChild(chips);
+      r.setAttribute("data-p-name", name);
+      r.setAttribute("data-p-teile", teile.join("|"));
+    });
+    var zeit = $("#mitZeit");
+    var zeitLabel = zeit ? zeit.closest("label") : null;
+    if (zeitLabel) {
+      zeitLabel.classList.add("p-schalter-zeile");
+      zeit.setAttribute("role", "switch");
+      var txt = "";
+      Array.prototype.forEach.call(zeitLabel.childNodes, function (n) {
+        if (n.nodeType === 3) txt += n.textContent;
+      });
+      zeitLabel.textContent = "";
+      zeitLabel.appendChild(zeit);
+      var t = neu("span", "p-schalter-text");
+      t.appendChild(neu("b", null, txt.trim() || "Mit Zeitlimit"));
+      t.appendChild(neu("small", null, "Die Uhr läuft wie bei der Schularbeit."));
+      zeitLabel.appendChild(t);
+    }
+    var knopf = $("#los");
+    var summe = neu("span", "p-start-summe");
+    if (knopf) {
+      knopf.classList.add("p-los");
+      knopf.parentElement.classList.add("p-los-zeile");
+      knopf.insertAdjacentElement("afterend", summe);
+    }
+    function summeZeigen() {
+      var r = $('input[name="laenge"]:checked', start);
+      if (!r) return;
+      var teile = (r.getAttribute("data-p-teile") || "").split("|");
+      var aufgaben = teile[0] ? teile[0].match(/\d+/g) : null;
+      var anzahl = aufgaben ? aufgaben.reduce(function (a, b) { return a + Number(b); }, 0) : 0;
+      var min = teile.filter(function (x) { return /min/.test(x); })[0];
+      summe.textContent = [r.getAttribute("data-p-name"), anzahl ? anzahl + " Aufgaben" : null, zeit && !zeit.checked ? "ohne Zeitlimit" : min].filter(Boolean).join(" · ");
+    }
+    start.addEventListener("change", summeZeigen);
+    summeZeigen();
+
+    var raster = neu("div", "p-start-raster");
+    start.parentElement.insertBefore(raster, start);
+    raster.appendChild(start);
+    var so = neu("aside", "p-so-laeuft");
+    so.setAttribute("aria-label", "So läuft's");
+    so.appendChild(neu("h4", null, "So läuft's"));
+    var ol = neu("ol");
+    [
+      ["Bearbeiten", "Alle Aufgaben in Ruhe lösen. Was du nochmal ansehen willst, markierst du."],
+      ["Uhr im Blick", "Mit Zeitlimit läuft oben die Uhr. Ist die Zeit um, wird abgegeben."],
+      ["Abgeben", "Erst wenn alles bearbeitet ist."],
+      ["Note und Lösungen", "Du siehst deine Punkte, die ungefähre Note und jeden Lösungsweg."],
+    ].forEach(function (z) {
+      var li = neu("li");
+      li.appendChild(neu("b", null, z[0]));
+      li.appendChild(neu("span", null, z[1]));
+      ol.appendChild(li);
+    });
+    so.appendChild(ol);
+    var noten = neu("div", "p-noten");
+    noten.setAttribute("aria-hidden", "true");
+    ["1", "2", "3", "4", "5"].forEach(function (n, i) { noten.appendChild(neu("span", i === 0 ? "an" : null, n)); });
+    so.appendChild(noten);
+    raster.appendChild(so);
+  }
+
   /* ---------- Probetest: Prüfungskopf, Aufgaben-Leiste, „Später ansehen“ ---------- */
   function probetest() {
     var test = $("#test");
@@ -411,6 +549,7 @@
     var aufgaben = $("#aufgaben");
     if (!leiste || !uhr || !aufgaben) return false;
     root.classList.add("p-probetest");
+    startBauen();
     var kopf = $(".wrap > header");
     var grenzen = ((kopf && kopf.getAttribute("data-notengrenzen")) || "88,75,63,50").split(",").map(Number);
     var hilfsmittel = kopf ? kopf.getAttribute("data-hilfsmittel") : null;
@@ -516,7 +655,9 @@
         // „Später ansehen“
         var kp = $(".kopf", a);
         if (kp && !$(".p-spaeter", kp)) {
-          var sp = neu("button", "p-spaeter", "⚑ Später ansehen");
+          var sp = neu("button", "p-spaeter");
+          sp.appendChild(strichIkon("flagge"));
+          sp.appendChild(document.createTextNode("Später ansehen"));
           sp.type = "button";
           sp.setAttribute("aria-pressed", "false");
           sp.addEventListener("click", function () {

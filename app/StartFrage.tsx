@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import Ikon, { type IkonName } from "@/components/Ikon";
 import { ERKLAER_PLAN, MUENDLICH_ALLGEMEIN, START_FRAGE, UEBUNGSFRAGEN_ALLGEMEIN } from "@/lib/tutor-start";
 
 /** Wechselnde Beispiele im leeren Feld – zeigen, was der Tutor kann */
@@ -8,10 +9,10 @@ const BEISPIELE = ["z. B. „Stell mir 5 Fragen zu …“", "„Was kommt bei de
 const WECHSEL_MS = 3500;
 
 /** Dieselben Schnellstarts wie in der Tutor-Begrüßung (components/Tutor.tsx) */
-const SCHNELL = [
-  { text: "🎯 Übungsfragen", frage: UEBUNGSFRAGEN_ALLGEMEIN },
-  { text: "🎤 Mündlich prüfen", frage: MUENDLICH_ALLGEMEIN },
-  { text: "📅 Was kommt als Nächstes?", frage: ERKLAER_PLAN },
+const SCHNELL: { text: string; ikon: IkonName; frage: string }[] = [
+  { text: "Übungsfragen", ikon: "ziel", frage: UEBUNGSFRAGEN_ALLGEMEIN },
+  { text: "Mündlich prüfen", ikon: "mikrofon", frage: MUENDLICH_ALLGEMEIN },
+  { text: "Was kommt als Nächstes?", ikon: "kalender", frage: ERKLAER_PLAN },
 ];
 
 const BEWEGUNG = "(prefers-reduced-motion: reduce)";
@@ -60,6 +61,9 @@ export default function StartFrage({ vorschlaege }: { vorschlaege: string[] }) {
         Frag den Tutor – zu deinem ganzen Stoff
       </label>
       <div className="start-frage-feld">
+        <span className="ikon-kachel tinte" aria-hidden>
+          <Ikon name="tutor" />
+        </span>
         <input
           id="start-frage"
           className="eingabe"
@@ -77,6 +81,7 @@ export default function StartFrage({ vorschlaege }: { vorschlaege: string[] }) {
       <div className="start-frage-vorschlaege">
         {SCHNELL.map((s) => (
           <button key={s.text} type="button" className="start-chip" onClick={() => los(s.frage)}>
+            <Ikon name={s.ikon} groesse={16} />
             {s.text}
           </button>
         ))}

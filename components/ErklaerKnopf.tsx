@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { erklaerStart, START_FRAGE } from "@/lib/tutor-start";
+import Ikon from "@/components/Ikon";
 
 /** „Erklär's mir“ starten: Tutor-Seite öffnen, die Startnachricht wird dort gleich abgeschickt (components/Tutor.tsx). */
 export default function ErklaerKnopf({ fach, thema, className = "knopf geist klein", children }: { fach: string; thema: string; className?: string; children?: React.ReactNode }) {
@@ -17,7 +18,11 @@ export default function ErklaerKnopf({ fach, thema, className = "knopf geist kle
         router.push(`/tutor?neu=1&fach=${encodeURIComponent(fach)}`);
       }}
     >
-      {children ?? <>🗣️ Erklär&apos;s mir</>}
+      {children ?? (
+        <>
+          <Ikon name="tutor" groesse={16} /> Erklär&apos;s mir
+        </>
+      )}
     </button>
   );
 }

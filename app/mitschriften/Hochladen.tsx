@@ -3,6 +3,7 @@ import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { hochladen } from "@/lib/browser/hochladen";
+import Ikon from "@/components/Ikon";
 
 type Ziel = { wert: string; name: string; themen: { wert: string; name: string }[] };
 type Zeile = { name: string; status: "wartet" | "laeuft" | "ok" | "fehler"; text?: string; prozent?: number };
@@ -35,6 +36,9 @@ export default function Hochladen({
   const [notiz, setNotiz] = useState("");
   const [zeilen, setZeilen] = useState<Zeile[]>([]);
   const [laeuft, setLaeuft] = useState(false);
+  const [gewaehlt, setGewaehlt] = useState<string[]>([]);
+  const [drueber, setDrueber] = useState(false);
+  const merken = () => setGewaehlt([...(dateiRef.current?.files ?? [])].map((d) => d.name));
 
   async function los(e: React.FormEvent) {
     e.preventDefault();
@@ -67,11 +71,49 @@ export default function Hochladen({
     }
     setLaeuft(false);
     if (dateiRef.current) dateiRef.current.value = "";
+    setGewaehlt([]);
     router.refresh();
   }
 
   return (
-    <form onSubmit={los} className="stapel" style={{ gap: 12 }}>
+    <form onSubmit={los} className="stapel" style={{ gap: 16 }}>
+      <div className="feld">
+        <label
+          htmlFor="ms-datei"
+          className={`ablage${drueber ? " drueber" : ""}${gewaehlt.length ? " gewaehlt" : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDrueber(true);
+          }}
+          onDragLeave={() => setDrueber(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDrueber(false);
+            if (dateiRef.current && e.dataTransfer.files.length) {
+              dateiRef.current.files = e.dataTransfer.files;
+              merken();
+            }
+          }}
+        >
+          <span className="ablage-ikonen" aria-hidden>
+            <span className="ikon-kachel">
+              <Ikon name="kamera" />
+            </span>
+            <span className="ikon-kachel">
+              <Ikon name="datei" />
+            </span>
+          </span>
+          <b>{gewaehlt.length ? (gewaehlt.length === 1 ? gewaehlt[0] : `${gewaehlt.length} Dateien gewählt`) : "Dateien hierher ziehen oder auswählen"}</b>
+          <span className="ablage-text">{gewaehlt.length ? "Andere wählen? Einfach nochmal tippen." : "Foto vom Heft, PDF oder Arbeitsblatt. Mehrere auf einmal gehen auch."}</span>
+          <span className="knopf hell klein" aria-hidden>
+            Dateien wählen
+          </span>
+        </label>
+        <input ref={dateiRef} className="sr-only" id="ms-datei" type="file" multiple accept={accept} required onChange={merken} />
+        <span className="hilfe">
+          {erlaubtText}, höchstens {maxMb} MB pro Datei. Bei GoodNotes am besten „Exportieren → PDF“, die .goodnotes-Datei geht aber auch.
+        </span>
+      </div>
       <div className="formular-raster">
         {kurse.length > 0 && (
           <div className="feld">
@@ -107,13 +149,6 @@ export default function Hochladen({
           <input className="eingabe" id="ms-notiz" value={notiz} onChange={(e) => setNotiz(e.target.value.slice(0, 500))} placeholder="z. B. Mitschrift vom 12.11., Seite 2 fehlt" />
         </div>
       </div>
-      <div className="feld">
-        <label htmlFor="ms-datei">Dateien</label>
-        <input ref={dateiRef} className="eingabe" id="ms-datei" type="file" multiple accept={accept} required />
-        <span className="hilfe">
-          {erlaubtText}, höchstens {maxMb} MB pro Datei. Bei GoodNotes am besten „Exportieren → PDF“, die .goodnotes-Datei geht aber auch.
-        </span>
-      </div>
       {zeilen.length > 0 && (
         <ul className="upload-liste" aria-live="polite">
           {zeilen.map((z, i) => (
@@ -124,7 +159,8 @@ export default function Hochladen({
           ))}
         </ul>
       )}
-      <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
+      <button className="knopf lime gross" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
+        <Ikon name="hochladen" />
         {laeuft ? "Lädt hoch …" : "Hochladen"}
       </button>
     </form>

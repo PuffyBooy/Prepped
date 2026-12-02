@@ -143,7 +143,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
 
     console.log('8 So sieht\'s die Klasse');
     await l.goto(`${B}/unterricht/kurs/${kid}`);
-    await l.getByRole('link', { name: "👀 So sieht's die Klasse" }).click();
+    await l.getByRole('link', { name: "So sieht's die Klasse" }).click();
     await l.waitForURL(/\/vorschau$/);
     txt = await l.locator('main').innerText();
     pruef(txt.includes('Vorschau') && txt.includes('Im Unterricht') && (await l.locator('.themen-zeile').count()) > 0, 'Vorschau: Im Unterricht mit dem zugewiesenen Stoff');

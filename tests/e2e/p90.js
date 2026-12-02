@@ -131,8 +131,8 @@ async function melden(p, grund, text) {
     console.log('4 Admin: Postfach → Meldungen');
     const n = offen();
     await admin.goto(B + '/admin');
-    pruef((await admin.locator('[data-kachel="meldungen"] .admin-kachel-haupt b').innerText()).trim() === n && Number(n) >= 1, `Kachel „offene Meldungen“: ${n}`);
-    pruef((await admin.locator('[data-kachel="meldungen"].wichtig').count()) === 1, 'Kachel hervorgehoben');
+    pruef((await admin.locator('.zu-tun li[data-kachel="meldungen"] b').innerText()).trim() === n && Number(n) >= 1, `Kachel „offene Meldungen“: ${n}`);
+    pruef((await admin.locator('.zu-tun li[data-kachel="meldungen"]').count()) === 1, 'Meldungen stehen als offene Zeile in „Zu tun“');
     await admin.goto(B + '/admin/meldungen');
     pruef((await admin.locator('.admin-tabs a[href="/admin/meldungen"] .admin-zahl').innerText()).trim() === n, `Zähler am Tab „Meldungen“: ${n}`);
     pruef((await admin.locator('[data-status="neu"] [data-zahl]').innerText()).trim() === n, 'Filter „Neu“ mit Zahl');

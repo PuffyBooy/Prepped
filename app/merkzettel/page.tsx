@@ -10,10 +10,11 @@ export default async function MerkzettelSeite() {
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
-        <h1>Merkzettel</h1>
-        <p className="lead">
-          Was du mit ☆ markiert hast. Gilt nur in diesem Browser.
-        </p>
+        <p className="kicker">Lernen</p>
+        <h1>
+          <span className="mark">Merkzettel</span>
+        </h1>
+        <p className="lead">Was du mit „Merken“ markiert hast. Gilt nur in diesem Browser.</p>
       </header>
       <Merkliste />
     </main>

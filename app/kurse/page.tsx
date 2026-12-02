@@ -8,6 +8,7 @@ import { datumMitZeit } from "@/lib/zeit";
 import { abstandText, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
 import { inhaltOptionen } from "@/lib/zugang";
+import LeerZustand from "@/components/LeerZustand";
 
 export const metadata: Metadata = { title: "Meine Kurse" };
 
@@ -28,15 +29,24 @@ export default async function KurseSeite() {
 
   return (
     <main className="seite">
-      <header className="stapel" style={{ gap: 6 }}>
-        <span className="tag">Kurse</span>
-        <h1>Meine Kurse</h1>
+      <header className="stapel kurse-kopf" style={{ gap: 6 }}>
+        <span className="kicker">Kurse</span>
+        <h1>
+          Meine <span className="mark">Kurse</span>
+        </h1>
         <p className="lead">Stoff, Prüfungen und Abgaben.</p>
+        {ich.rolle === "mitglied" && kurse.length > 0 && (
+          <Link href="/gruppen/beitreten" className="knopf geist klein" style={{ justifySelf: "start" }}>
+            Code einlösen
+          </Link>
+        )}
       </header>
       {kurse.length === 0 ? (
-        <p className="panel leise">
-          {ich.rolle === "mitglied" ? "Du bist noch in keinem Kurs. Tritt unter „Abgaben“ mit dem Klassen-Code deiner Lehrkraft bei." : "Noch keine Kurse. Unter „Unterricht“ legst du welche an."}
-        </p>
+        ich.rolle === "mitglied" ? (
+          <LeerZustand ikon="kurse" text="Du bist noch in keinem Kurs. Mit dem Klassen-Code deiner Lehrkraft kommst du hinein." knopf={{ href: "/gruppen/beitreten", text: "Code einlösen" }} />
+        ) : (
+          <p className="panel leise">Noch keine Kurse. Unter „Unterricht“ legst du welche an.</p>
+        )
       ) : (
         kurse.map((k) => {
           const naechste = kommend.find((p) => p.kursId === k.id);
@@ -65,7 +75,7 @@ export default async function KurseSeite() {
                 .slice(0, 3)
                 .map((m) => (
                   <p key={m.id} className="mitteilung">
-                    📣 {m.text}
+                    {m.text}
                     <small>
                       {m.von} · {datumMitZeit(m.erstelltAm)}
                     </small>

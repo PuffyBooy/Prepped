@@ -2,17 +2,19 @@ import Link from "next/link";
 import { abstandText, type Pruefung } from "@/lib/pruefungen";
 import { datumKurz } from "@/lib/zeit";
 
-/** Eine Prüfung (Schularbeit, Test …) als Karte: Art, Datum, Titel und die Themen zum direkten Anklicken. */
-export default function PruefungKarte({ p, mitFach = false, vorbei = false }: { p: Pruefung; mitFach?: boolean; vorbei?: boolean }) {
+/**
+ * Eine Prüfung (Schularbeit, Test …) als Karte: Art, Datum, Titel und die Themen zum direkten Anklicken.
+ * hervor: die nächste Prüfung einer Seite als Sticker (nur eine pro Seite).
+ */
+export default function PruefungKarte({ p, mitFach = false, vorbei = false, hervor = false }: { p: Pruefung; mitFach?: boolean; vorbei?: boolean; hervor?: boolean }) {
   return (
-    <section className={`pruefung-karte${vorbei ? " vorbei" : ""}`}>
+    <section className={`pruefung-karte${vorbei ? " vorbei" : ""}${hervor ? " hervor" : ""}`}>
       <Link href={`/pruefungen/${p.id}`} className="pruefung-kopf">
         <div className="reihe" style={{ gap: 8 }}>
-          <span className={`abzeichen art-${p.art === "Schularbeit" ? "sa" : "test"}`}>{p.art}</span>
-          <span className="mono klein">
-            {datumKurz(p.datum)} · {abstandText(p.datum)}
-          </span>
+          <span className={`abz ${p.art === "Schularbeit" ? "sa" : "test"}`}>{p.art}</span>
+          <span className={`abz ${hervor ? "neu" : "leise"}`}>{abstandText(p.datum)}</span>
         </div>
+        <span className="mono klein pruefung-datum">{datumKurz(p.datum)}</span>
         <h3>
           {mitFach && <span className="leise">{p.fachName}: </span>}
           {p.titel}
@@ -28,9 +30,7 @@ export default function PruefungKarte({ p, mitFach = false, vorbei = false }: { 
           ))}
         </nav>
       ) : (
-        <p className="leise klein" style={{ padding: "0 18px 14px" }}>
-          Noch keine Themen ausgewählt.
-        </p>
+        <p className="leise klein pruefung-leer">Noch keine Themen ausgewählt.</p>
       )}
     </section>
   );

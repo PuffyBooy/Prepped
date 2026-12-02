@@ -288,7 +288,7 @@ export function HochladenFormular({
       )}
       {monatVoll && grenzen && (
         <p className="meldung fehler klein" data-stapel-voll="">
-          Du hast diesen Monat schon {grenzen.diesenMonat} von {grenzen.proMonat} Stapeln hochgeladen. Nächsten Monat geht es weiter – mit Plus sind es mehr (Konto → Plan).
+          Du hast diesen Monat schon {grenzen.diesenMonat} von {grenzen.proMonat} Stapeln hochgeladen. Nächsten Monat geht es weiter – mit Plus sind es mehr (Konto → Mitgliedschaft).
         </p>
       )}
       {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{ergebnis.text}</p>}
@@ -416,7 +416,7 @@ export function ThemaKnoepfe({
           className="knopf geist klein"
           disabled={laeuft || !bereit || nochmalPlus?.frei === false}
           aria-expanded={nochmal}
-          title={nochmalPlus?.frei === false ? "Das kann Plus – Code einlösen unter Konto → Plan" : undefined}
+          title={nochmalPlus?.frei === false ? "Das kann Plus – mehr unter Konto → Mitgliedschaft" : undefined}
           onClick={() => setNochmal((x) => !x)}
         >
           Nochmal mit Hinweis

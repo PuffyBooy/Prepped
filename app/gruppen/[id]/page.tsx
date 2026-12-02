@@ -10,7 +10,7 @@ import { idAusText } from "@/lib/eingaben";
 import { qrSvg } from "@/lib/einladungen";
 import { gruppeMitRechten, offizielleKlassenDerPerson, ROLLEN_TEXT, schuljahrVon } from "@/lib/gruppen";
 import { faecherLesen, fachNamen } from "@/lib/inhalte";
-import { kurseDerKlasse, themaInfosLesen } from "@/lib/kurse";
+import { hatLehrkraft, kurseDerKlasse, themaInfosLesen } from "@/lib/kurse";
 import { lehrerFragenLesen } from "@/lib/lehrerfragen";
 import { seitenUrl } from "@/lib/mail";
 import { groesseText, mitschriftenLesen } from "@/lib/mitschriften";
@@ -20,7 +20,6 @@ import { istBeta, schalterAn } from "@/lib/schalter";
 import { schuelerUploadAn } from "@/lib/schueler-upload";
 import { nutzerPflicht } from "@/lib/session";
 import { gruppenThemen, werLerntWas } from "@/lib/wer-lernt-was";
-import { wuenscheLesen } from "@/lib/wuensche";
 import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
 import GruppenPassHinweis from "../GruppenPassHinweis";
@@ -55,18 +54,19 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
   const optionen = await inhaltOptionen(ich);
   // Prüfungen: die der Gruppe/Klasse, der verknüpften Klasse und (bei Klassen) der Kurse dieser Klassen
   const klassenIds = new Set([g.id, ...(verknuepft ? [verknuepft.id] : [])]);
-  const [alle, namen, faecher, kurse, kurseVerknuepft, wuensche, fragen, dateien, meineKlassen, infos, uploadAn] = await Promise.all([
+  const [alle, namen, faecher, kurse, kurseVerknuepft, fragen, dateien, meineKlassen, infos, uploadAn, mitLehrkraft] = await Promise.all([
     pruefungenLesen(optionen),
     fachNamen(),
     faecherLesen(optionen),
     istGruppe ? Promise.resolve([]) : kurseDerKlasse(g.id),
     verknuepft ? kurseDerKlasse(verknuepft.id) : Promise.resolve([]),
-    wuenscheLesen(ich.id, { klasseId: g.id, demo: ich.demo }),
     lehrerFragenLesen(ich.id, { klasseId: g.id, demo: ich.demo }),
     mitschriftenLesen(ich.id, { klasseId: g.id }),
     rechte.verknuepfen ? offizielleKlassenDerPerson(ich.id) : Promise.resolve([]),
     themaInfosLesen(),
     istGruppe && rechte.beitragen ? schuelerUploadAn(ich) : Promise.resolve(false),
+    // „Fragen für den Lehrer“ nur, wenn es eine Lehrkraft gibt (Schüler:innen ohne Lehrkraft sehen es nicht)
+    ich.rolle === "mitglied" ? hatLehrkraft(ich.id) : Promise.resolve(true),
   ]);
   // Lernstoff der Gruppe: freigegebene Themen aus dem Schüler-Upload (lib/zugang.ts zeigt sie nur Mitgliedern und dem Admin)
   const gruppenStoff = faecher
@@ -91,7 +91,6 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
   const fachListe = fachSlugs.map((slug) => ({ slug, name: namen.get(slug) ?? slug })).sort((a, b) => a.name.localeCompare(b.name, "de"));
   const sichtbar = new Set(faecher.map((f) => f.slug));
 
-  const offeneWuensche = wuensche.filter((w) => w.status === "offen" && passt(w.fach, w.text, w.wofuer));
   const offeneFragen = fragen.filter((f) => f.status === "offen" && passt(f.fach, f.text, f.fachName, f.themaTitel));
   const dateienGefiltert = dateien.filter((d) => passt(d.fach, d.dateiname, d.notiz, d.wofuer));
 
@@ -286,32 +285,22 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
       {lernenAn && <WerLerntWas eintraege={lernen} ichId={ich.id} />}
 
       <section className="stapel" id="wuensche-fragen">
-        <h2>Wünsche & Fragen</h2>
+        <h2>{mitLehrkraft ? "Fragen & Merkzettel" : "Merkzettel"}</h2>
         <div className="formular-raster">
-          <div className="panel stapel" style={{ gap: 6 }}>
-            <b>Stoff wünschen</b>
-            <span className="leise klein">{offeneWuensche.length} offen</span>
-            {offeneWuensche.slice(0, 3).map((w) => (
-              <span key={w.id} className="klein">
-                „{w.text}“
-              </span>
-            ))}
-            <Link href={`/wuensche?gruppe=${g.id}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
-              Wünsche der {wort}
-            </Link>
-          </div>
-          <div className="panel stapel" style={{ gap: 6 }}>
-            <b>Fragen für den Lehrer</b>
-            <span className="leise klein">{offeneFragen.length} offen</span>
-            {offeneFragen.slice(0, 3).map((f) => (
-              <span key={f.id} className="klein">
-                „{f.text}“
-              </span>
-            ))}
-            <Link href={`/fragen?gruppe=${g.id}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
-              Fragen der {wort}
-            </Link>
-          </div>
+          {mitLehrkraft && (
+            <div className="panel stapel" style={{ gap: 6 }}>
+              <b>Fragen für den Lehrer</b>
+              <span className="leise klein">{offeneFragen.length} offen</span>
+              {offeneFragen.slice(0, 3).map((f) => (
+                <span key={f.id} className="klein">
+                  „{f.text}“
+                </span>
+              ))}
+              <Link href={`/fragen?gruppe=${g.id}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
+                Fragen der {wort}
+              </Link>
+            </div>
+          )}
           <div className="panel stapel" style={{ gap: 6 }}>
             <b>Merkzettel</b>
             <span className="leise klein">Was du mit ☆ markiert hast (liegt nur in deinem Browser).</span>

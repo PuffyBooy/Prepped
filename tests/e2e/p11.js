@@ -47,10 +47,12 @@ const C = 'tznc4rBnB2lFDtDJ7BWzrkMVWIeK80oO';
   sql(`delete from klassen_mitglied where klasse_id=15 and user_id='${C}'`);
 
   console.log('2 E-Mail bestätigen (Admin)');
+  sql(`update "user" set email_verified=false where id='${C}'`); // unabhängig davon, was frühere Tests mit schueler.c gemacht haben
   await a.goto(B + '/admin/nutzer');
   const zeile = a.locator('tr', { hasText: 'schueler.c' });
   pruef((await zeile.innerText()).includes('unbestätigt'), 'unbestätigte Adresse markiert');
   vorher = mails().length;
+  await zeile.locator('.la-menue > summary').click(); // Aktionen stecken im ⋯-Menü der Zeile
   await zeile.getByRole('button', { name: /Bestätigung schicken/ }).click();
   await a.waitForTimeout(3000);
   pruef(mails().slice(vorher).some(m => m.to.includes('c@x.at') && m.msg.includes('Ist das deine Adresse?')), 'Bestätigungs-Mail verschickt');

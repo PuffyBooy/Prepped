@@ -1,6 +1,7 @@
 import { inhaltOptionen } from "@/lib/zugang";
 import type { Metadata } from "next";
 import Link from "next/link";
+import Ikon from "@/components/Ikon";
 import { and, gte, inArray, lte, sql } from "drizzle-orm";
 import TermineImport from "./TermineImport";
 import { db } from "@/lib/db";
@@ -43,31 +44,38 @@ export default async function TerminePage() {
   const versand = await versandZuPruefungen(liste.map((p) => p.id));
 
   return (
-    <main className="seite">
-      <header className="stapel" style={{ gap: 6 }}>
-        <Link href="/unterricht" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Unterricht
-        </Link>
-        <h1>Termine</h1>
-        <p className="lead">
-          Schularbeiten und Tests deiner Kurse. Erinnerungen gehen automatisch raus.
-        </p>
+    <main className="seite la-seite">
+      <Link href="/unterricht" className="la-zurueck">
+        <Ikon name="zurueck" />
+        Unterricht
+      </Link>
+      <header className="la-skopf">
+        <div>
+          <span className="la-kicker">Prüfungen</span>
+          <h1>Termine</h1>
+          <p className="la-unter">Schularbeiten und Tests deiner Kurse. Erinnerungen gehen automatisch raus.</p>
+        </div>
       </header>
 
-      <section className="panel stapel">
-        <h2>Kommende Prüfungen</h2>
+      <section className="la-kachel la-abschnitt">
+        <div className="la-a-kopf">
+          <div>
+            <h2>Kommende Prüfungen</h2>
+            <p>Stoff ordnest du einer Prüfung auf der Kursseite zu.</p>
+          </div>
+        </div>
         {liste.length === 0 ? (
           <p className="leise">Noch keine Termine. Trag sie auf der Kursseite ein oder lies unten den Schularbeitsplan ein.</p>
         ) : (
           <div className="tabelle-wrap">
-            <table>
+            <table className="la-tab la-termine-tab">
               <thead>
                 <tr>
                   <th>Datum</th>
                   <th>Kurs</th>
                   <th>Prüfung</th>
                   <th>Stoff</th>
-                  <th>Erinnert</th>
+                  <th className="r">Erinnert</th>
                 </tr>
               </thead>
               <tbody>
@@ -77,32 +85,29 @@ export default async function TerminePage() {
                   const ohne = t.filter((x) => !x.sichtbar || x.bereiche.filter((b) => b.sichtbar).length === 0);
                   return (
                     <tr key={p.id}>
-                      <td className="mono klein">
-                        {datumKurz(p.datum)}
-                        <br />
-                        <span className="leise">{abstandText(p.datum)}</span>
+                      <td data-titel="Datum">
+                        <b>{datumKurz(p.datum)}</b>
+                        <small className="la-unter-text">{abstandText(p.datum)}</small>
                       </td>
-                      <td>
+                      <td data-titel="Kurs">
                         <Link href={`/unterricht/kurs/${p.kursId}#pruefungen`}>{kursName.get(p.kursId!) ?? "Kurs"}</Link>
                       </td>
-                      <td>
+                      <td data-titel="Prüfung">
                         <b>{p.titel}</b> <span className="leise klein">{p.art}</span>
-                        {p.notiz && <div className="leise klein">{p.notiz}</div>}
+                        {p.notiz && <small className="la-unter-text">{p.notiz}</small>}
                       </td>
-                      <td className="klein">
+                      <td data-titel="Stoff">
                         {t.length === 0 ? (
-                          <span className="abzeichen" style={{ background: "var(--warn-soft)", color: "var(--warn)" }}>
-                            kein Stoff zugeordnet
-                          </span>
+                          <span className="abz warn la-punkt">kein Stoff zugeordnet</span>
                         ) : ohne.length ? (
-                          <span className="abzeichen" style={{ background: "var(--warn-soft)", color: "var(--warn)" }}>
-                            ohne Seiten: {ohne.map((x) => x.titel).join(", ")}
-                          </span>
+                          <span className="abz warn la-punkt">ohne Seiten: {ohne.map((x) => x.titel).join(", ")}</span>
                         ) : (
-                          <span className="abzeichen gruen">✓ {t.map((x) => x.titel).join(", ")}</span>
+                          <span className="abz la-gut">{t.map((x) => x.titel).join(", ")}</span>
                         )}
                       </td>
-                      <td className="klein leise">{versand.get(p.id) ? `${versand.get(p.id)} Mails` : "–"}</td>
+                      <td data-titel="Erinnert" className="r m">
+                        {versand.get(p.id) ? `${versand.get(p.id)} Mails` : "–"}
+                      </td>
                     </tr>
                   );
                 })}
@@ -111,11 +116,11 @@ export default async function TerminePage() {
           </div>
         )}
         <p className="leise klein">
-          Stoff ordnest du einer Prüfung auf der Kursseite zu (Prüfungen → Themen anhaken). Erinnerungen abbestellen: <Link href="/konto/benachrichtigungen#erinnerungen">Mein Konto</Link>.
+          Erinnerungen abbestellen: <Link href="/konto/benachrichtigungen#erinnerungen">Mein Konto</Link>.
         </p>
       </section>
 
-      <section className="panel stapel">
+      <section className="la-kachel la-abschnitt stapel">
         <h2>Schularbeitsplan einlesen</h2>
         <p className="leise klein">
           Die KI liest die Termine aus und schlägt passende Kurse vor (Klasse + Fach). Du prüfst alles, bevor es übernommen wird. Übernehmen kannst du nur

@@ -25,7 +25,7 @@ export async function bildFarbeSetzen(farbe: string): Promise<{ ok: boolean; tex
 }
 
 /**
- * Ein Feld für alle Codes: zuerst nachsehen, ob es ein Plus-Code ist (dann wie Konto → Plan), sonst Klasse, Gruppe oder
+ * Ein Feld für alle Codes: zuerst nachsehen, ob es ein Plus-Code ist (dann wie früher unter Konto → Plan), sonst Klasse, Gruppe oder
  * Zugangscode (wie „Klasse beitreten“). Beide Wege haben ihre eigene Versuchsbremse; dazu hier eine gemeinsame.
  */
 export async function codeEinloesenAlle(code: string): Promise<{ ok: boolean; text: string }> {

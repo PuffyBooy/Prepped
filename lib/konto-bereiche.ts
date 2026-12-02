@@ -15,7 +15,7 @@ export type KontoBereich = {
 export const KONTO_BEREICHE: KontoBereich[] = [
   { slug: "profil", titel: "Profil", text: "So kennen dich andere in Prepped.", symbol: "profil" },
   { slug: "schule", titel: "Schule & Klassen", text: "Wo du lernst und in welchen Klassen und Gruppen du bist.", symbol: "schule" },
-  { slug: "plan", titel: "Plan & Codes", text: "Dein Plan, was er kann, und Codes einlösen.", symbol: "plan" },
+  { slug: "plan", titel: "Mitgliedschaft", text: "Dein Plan, was drin ist und was noch kommt.", symbol: "plan" },
   { slug: "sicherheit", titel: "Anmeldung & Sicherheit", text: "Wie du dich anmeldest und wie dein Konto geschützt ist.", symbol: "sicher" },
   { slug: "benachrichtigungen", titel: "Benachrichtigungen", text: "Wann Prepped dir eine Mail schickt, und dein Kalender.", symbol: "glocke" },
   { slug: "darstellung", titel: "Darstellung & Hilfe", text: "Hell oder dunkel, Tour und Hilfe.", symbol: "farbe" },
@@ -31,6 +31,7 @@ export const KONTO_ANKER: Record<string, string> = {
   code: "/konto/schule#code",
   einladen: "/konto/schule#einladen",
   plan: "/konto/plan",
+  mitgliedschaft: "/konto/plan",
   "e-mail": "/konto/sicherheit#e-mail",
   email: "/konto/sicherheit#e-mail",
   passwort: "/konto/sicherheit#passwort",

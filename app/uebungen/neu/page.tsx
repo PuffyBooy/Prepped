@@ -26,11 +26,13 @@ export default async function NeuSeite({ searchParams }: Props) {
 
   return (
     <main className="seite" style={{ maxWidth: 760 }}>
-      <Link href="/uebungen" className="knopf geist klein" style={{ justifySelf: "start" }}>
-        ← Üben
-      </Link>
       <header className="stapel" style={{ gap: 6 }}>
-        <h1>Neues Übungsset {plus.plus.ki_uebungen && <PlusAbzeichen titel={plus.titel} />}</h1>
+        <p className="kicker brotkrumen">
+          <Link href="/uebungen">Üben</Link> <span aria-hidden>/</span> Neues Übungsset
+        </p>
+        <h1>
+          Neues <span className="mark">Übungsset</span> {plus.plus.ki_uebungen && <PlusAbzeichen titel={plus.titel} />}
+        </h1>
         <p className="lead">Die KI baut dir Übungen aus genau dem Stoff, den du gerade lernst.</p>
       </header>
       {gesperrt ? (

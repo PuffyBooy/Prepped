@@ -1,9 +1,9 @@
 /**
- * Feedback schicken: POST /api/feedback (multipart: text, seite, breite, optional bild). Etappe 3c, lib/feedback.ts.
+ * Feedback schicken: POST /api/feedback (multipart: text, seite, breite, optional art idee/fehler/lob und bild). Etappe 3c, lib/feedback.ts.
  * Nur angemeldete Personen, für die der Schalter feedback_knopf an ist; nicht in der Demo und nicht beim „Ansehen als“.
  * Bremse pro Person (lib/versuchsbremse.ts feedback). Bild: PNG/JPEG/WebP, höchstens 5 MB, Inhalt geprüft.
  */
-import { BILD_MAX_MB, feedbackAnlegen, feedbackBildSpeichern, funktionName, geraetAus, TEXT_MAX } from "@/lib/feedback";
+import { BILD_MAX_MB, feedbackAnlegen, feedbackMitArt, feedbackBildSpeichern, funktionName, geraetAus, TEXT_MAX } from "@/lib/feedback";
 import { protokollieren } from "@/lib/protokoll";
 import { schalterAn } from "@/lib/schalter";
 import { demoSperre, nutzerLesen } from "@/lib/session";
@@ -36,7 +36,7 @@ export async function POST(anfrage: Request) {
   }
   const breite = Number(f.get("breite"));
   const geraet = geraetAus(anfrage.headers.get("user-agent") ?? "", Number.isFinite(breite) ? breite : null);
-  const neu = await feedbackAnlegen({ userId: ich.id, text, seite: String(f.get("seite") ?? "/"), geraet, bild });
+  const neu = await feedbackAnlegen({ userId: ich.id, text: feedbackMitArt(String(f.get("art") ?? ""), text), seite: String(f.get("seite") ?? "/"), geraet, bild });
   await protokollieren("info", "feedback", `Feedback #${neu.id} zu „${funktionName(neu.funktion)}“${bild ? " (mit Bild)" : ""}`, { id: ich.id, name: ich.benutzername }, { zielId: ich.id });
   return antwort(200, { ok: true, text: "Danke! Dein Feedback ist angekommen." });
 }

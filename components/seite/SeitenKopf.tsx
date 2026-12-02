@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Ikon from "@/components/Ikon";
 
 type Props = {
   fach: string;
@@ -85,9 +86,9 @@ export default function SeitenKopf({ fach, kicker, titel, vorspann, frist, schlu
         </h1>
         {vorspann && <p className="vorspann">{vorspann}</p>}
         <div className="meta">
-          {minuten && <span className="chip">◷ ca. {minuten} Min.</span>}
-          {punkte.length > 0 && <span className="chip">☑ {punkte.length} {punkte.length === 1 ? "Abschnitt" : "Abschnitte"}</span>}
-          {frist && <span className="chip frist">⚑ {frist}</span>}
+          {minuten && <span className="chip"><Ikon name="uhr" groesse={15} /> ca. {minuten} Min.</span>}
+          {punkte.length > 0 && <span className="chip"><Ikon name="haken" groesse={15} /> {punkte.length} {punkte.length === 1 ? "Abschnitt" : "Abschnitte"}</span>}
+          {frist && <span className="chip frist"><Ikon name="kalender" groesse={15} /> {frist}</span>}
         </div>
       </div>
       {punkte.length > 0 && (
@@ -97,6 +98,13 @@ export default function SeitenKopf({ fach, kicker, titel, vorspann, frist, schlu
             <b>
               {fertig} / {punkte.length}
             </b>
+          </div>
+          <div className="balken" role="progressbar" aria-valuemin={0} aria-valuemax={punkte.length} aria-valuenow={fertig} aria-label="Abgehakt">
+            <i
+              style={{
+                width: `${punkte.length ? (fertig / punkte.length) * 100 : 0}%`,
+              }}
+            />
           </div>
           <ol>
             {punkte.map((p, i) => {
@@ -111,13 +119,6 @@ export default function SeitenKopf({ fach, kicker, titel, vorspann, frist, schlu
               );
             })}
           </ol>
-          <div className="balken" role="progressbar" aria-valuemin={0} aria-valuemax={punkte.length} aria-valuenow={fertig} aria-label="Abgehakt">
-            <i
-              style={{
-                width: `${punkte.length ? (fertig / punkte.length) * 100 : 0}%`,
-              }}
-            />
-          </div>
         </section>
       )}
     </header>

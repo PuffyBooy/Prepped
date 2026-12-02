@@ -1,0 +1,220 @@
+/* Etappe 6.3: Konto → Mitgliedschaft (Entwurf runde-5/plan-6-shop-a2, Funktionen „Artikel a“). Tokens: lib/stile/checkliste.css */
+
+.ms-seite { max-width: none; gap: 0; }
+.ms-seite > .konto-hinweis { margin-bottom: 16px; }
+.ms-seite .konto-kopf h1 { margin-bottom: 2px; }
+.ms-lead { font-size: 17px; max-width: 60ch; margin: 0; }
+
+/* ---------- Pakete ---------- */
+.ms-pakete { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: stretch; margin-top: 34px; }
+.ms-paket {
+  position: relative; display: grid; grid-template-rows: auto auto auto 1fr auto; gap: 12px; min-width: 0;
+  padding: 20px 18px 18px; border-radius: var(--r-gross); background: var(--card); border: 1px solid var(--line);
+}
+.ms-paket > * { min-width: 0; }
+.ms-paket.mein { border: 2px solid var(--rand); }
+.ms-fuer { display: block; font: 700 10.5px/1.3 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.ms-paket h2 { font-size: 26px; font-weight: 850; letter-spacing: -0.045em; margin: 6px 0 0; display: flex; align-items: center; gap: 8px; line-height: 1.05; overflow-wrap: anywhere; }
+.ms-preis { font: 850 20px/1 var(--f-display); letter-spacing: -0.035em; }
+.ms-unter { font: 600 11.5px/1.35 var(--f-mono); color: var(--muted); margin-top: 6px; }
+.ms-status { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-zeichen { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; border: 1.5px solid var(--linie2); background: var(--flaeche); color: var(--ink); margin-bottom: 8px; }
+.ms-zeichen.peach { background: var(--peach); border-color: #111111; color: #111111; }
+.ms-zeichen.sky { background: var(--sky); border-color: #111111; color: #111111; }
+.ms-liste { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: grid; gap: 8px; align-content: start; }
+.ms-liste li { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; line-height: 1.35; }
+.ms-liste li .ikon { width: 16px; height: 16px; color: var(--good); margin-top: 1px; flex: none; }
+.ms-paket .knopf { width: 100%; padding-inline: 10px; }
+.ms-knopf-info { pointer-events: none; }
+.knopf.ms-bald, .knopf.ms-bald:disabled { background: var(--flaeche); color: var(--muted); border: 1.5px dashed var(--linie2); box-shadow: none; cursor: not-allowed; opacity: 1; transform: none; }
+
+/* „Dein Plan“-Marke oben an der Karte */
+.ms-marke {
+  position: absolute; top: -13px; left: 16px; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
+  font: 800 12.5px/1 var(--f-display); padding: 6px 10px; border-radius: 99px; background: var(--ink); color: var(--paper); white-space: nowrap;
+}
+.ms-marke .ikon { color: var(--lime); }
+
+/* Plus: die eine Sticker-Karte der Seite (immer dunkel) */
+.ms-paket.ms-plus {
+  --ink: #f2f2ec; --muted: #a3a398; --line: #2c2d27; --linie2: #3a3b34; --flaeche: #22231e; --paper: #0e0f0c; --good: var(--lime);
+  background: #0e0f0c; color: #f2f2ec; border: 2px solid #111111; box-shadow: 5px 6px 0 var(--schatten); transform: rotate(-0.6deg);
+}
+:root[data-theme="dark"] .ms-paket.ms-plus { border-color: #f2f2ec; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ms-paket.ms-plus { border-color: #f2f2ec; } }
+.ms-plus-z { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--lime); color: #111111; border: 2px solid #111111; }
+.ms-paket.ms-plus .ms-marke { background: var(--lime); color: #111111; border: 1.5px solid #111111; }
+.ms-paket.ms-plus .ms-marke .ikon { color: #111111; }
+.ms-stempel {
+  position: absolute; top: 14px; right: -10px; transform: rotate(8deg); background: var(--lila); color: #111111; border: 2px solid #111111;
+  font: 800 10.5px/1 var(--f-mono); letter-spacing: 0.06em; padding: 6px 9px; border-radius: 8px; text-transform: uppercase;
+}
+
+/* Zeile unter den Paketen (Schule / Schul-Plan / Admin) */
+.ms-schulzeile { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 16px; border-radius: 16px; border: 1.5px dashed var(--linie2); font-size: 14.5px; }
+.ms-schulzeile > .ikon { color: var(--muted); flex: none; }
+.ms-schulzeile a { margin-left: auto; font-weight: 650; color: var(--ink); text-decoration: none; display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+.ms-schulzeile a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ms-schulzeile.mein { border: 2px solid var(--rand); background: var(--card); }
+.ms-marke-klein { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font: 800 12px/1 var(--f-display); padding: 6px 9px; border-radius: 99px; background: var(--ink); color: var(--paper); white-space: nowrap; }
+.ms-marke-klein .ikon { color: var(--lime); }
+
+/* ---------- Etiketten ---------- */
+.ms-et { display: inline-flex; align-items: center; gap: 5px; font: 700 11.5px/1.2 var(--f-mono); padding: 6px 8px; border-radius: 8px; border: 1.5px solid; white-space: nowrap; }
+.ms-et .ikon { flex: none; }
+.ms-et.inklusive { border-color: var(--linie2); color: var(--muted); }
+.ms-et.aktiv, .ms-et.ablauf { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.ms-et.aktiv .ikon, .ms-et.ablauf .ikon { color: var(--lime); }
+.ms-et.zu { border-style: dashed; border-color: var(--linie2); color: var(--muted); }
+.ms-paket .ms-et { white-space: normal; }
+
+/* ---------- Zeitleiste ---------- */
+.ms-zeit {
+  margin-top: 22px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 26px; align-items: center; padding: 22px 24px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte);
+}
+.ms-tage { font: 850 52px/0.85 var(--f-display); letter-spacing: -0.05em; }
+.ms-tage small { display: block; font: 700 11px var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
+.ms-zl { display: grid; gap: 8px; }
+.ms-st { display: grid; gap: 8px; min-width: 0; }
+.ms-st i { display: block; height: 12px; border-radius: 99px; border: 1.5px solid var(--ink); background: var(--card); position: relative; }
+.ms-st.voll i { background: var(--lime); border-color: #111111; }
+.ms-st.halb i { background: linear-gradient(90deg, var(--lime) 0 var(--p, 45%), var(--card) var(--p, 45%)); }
+.ms-st.leise i { border-style: dashed; border-color: var(--linie2); background: transparent; }
+.ms-st b { font: 750 13.5px/1.2 var(--f-display); letter-spacing: -0.01em; }
+.ms-st small { display: block; font: 600 11.5px/1.3 var(--f-mono); color: var(--muted); margin-top: 2px; }
+.ms-jetzt { position: absolute; top: -7px; width: 3px; height: 23px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
+
+/* ---------- Plus-Funktionen ---------- */
+.ms-kopf2 { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin: 46px 0 14px; flex-wrap: wrap; }
+.ms-kopf2 h2 { font-size: 26px; font-weight: 850; letter-spacing: -0.04em; margin: 0; }
+.ms-kopf2 p { color: var(--muted); font-size: 15px; margin: 4px 0 0; }
+.ms-reiter { display: flex; gap: 6px; flex-wrap: wrap; }
+.ms-reiter button {
+  font: 600 13.5px var(--f-body); padding: 7px 11px; border-radius: 10px; color: var(--muted); border: 1px solid var(--line);
+  background: var(--card); display: inline-flex; gap: 6px; align-items: center; cursor: pointer;
+}
+.ms-reiter button b { font: 700 11px var(--f-mono); color: var(--leise); }
+.ms-reiter button.an { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.ms-reiter button.an b { color: var(--paper); opacity: 0.7; }
+.ms-reiter button:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+
+.ms-kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.ms-kacheln[data-filter="aktiv"] [data-frei="nein"],
+.ms-kacheln[data-filter="zu"] [data-frei="ja"],
+.ms-kacheln:not([data-filter="alle"]) .ms-wunsch { display: none; }
+.ms-kachel {
+  display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; padding: 10px 10px 14px; border-radius: var(--r-karte);
+  background: var(--card); border: 1px solid var(--line); position: relative; overflow: hidden; min-width: 0;
+  --f: var(--flaeche);
+}
+.ms-kachel.sky { --f: var(--sky); }
+.ms-kachel.peach { --f: var(--peach); }
+.ms-kachel.lila { --f: var(--lila); }
+.ms-vorschau {
+  height: 150px; border-radius: 16px; background: var(--f); display: grid; place-items: center; position: relative; overflow: hidden; border: 1.5px solid #111111;
+  /* in der Vorschau immer helle Farben, auch im Dunkelmodus */
+  --card: #ffffff; --ink: #111111; --paper: #f2f2ec; --line: #d6d6cf; --muted: #55554f; --leise: #8a8a82; color: #111111;
+}
+.ms-bild { display: grid; place-items: center; width: 100%; height: 100%; }
+.ms-grp { position: absolute; left: 10px; top: 10px; z-index: 1; font: 700 10px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; background: rgba(255, 255, 255, 0.7); padding: 5px 7px; border-radius: 6px; color: #111111; }
+.ms-kachel h3 { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; margin: 6px 4px 0; line-height: 1.2; }
+.ms-kachel p { font-size: 13.5px; color: var(--muted); line-height: 1.4; margin: 0 4px; }
+.ms-fuss { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 4px 0; padding-top: 10px; border-top: 1px dashed var(--line); }
+.ms-nutz { font: 600 11.5px var(--f-mono); color: var(--muted); }
+.ms-sperre { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, #f2f2ec 45%, transparent); backdrop-filter: blur(3px) grayscale(1); -webkit-backdrop-filter: blur(3px) grayscale(1); }
+.ms-sperre span { width: 42px; height: 42px; border-radius: 50%; background: #111111; color: #f2f2ec; display: grid; place-items: center; }
+.ms-kachel[data-frei="nein"] .ms-vorschau { border: 1.5px dashed var(--linie2); }
+.ms-kachel[data-frei="nein"] h3 { color: var(--muted); }
+.ms-wunsch .ms-vorschau { background: var(--flaeche); border: 1.5px dashed var(--linie2); }
+.ms-wunsch-satz { font: 600 13px/1.4 var(--f-mono); color: #55554f; text-align: center; padding: 0 20px; }
+
+/* kleine gezeichnete Vorschauen */
+.vs-chat { display: grid; gap: 6px; width: 82%; }
+.vs-chat i { display: block; height: 18px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+.vs-chat i.ich { justify-self: end; width: 55%; background: var(--ink); border-color: var(--ink); }
+.vs-chat .vs-zahl { justify-self: start; font: 850 30px/1 var(--f-display); letter-spacing: -0.04em; }
+.vs-chat .vs-zahl small { font: 600 11px var(--f-mono); color: var(--muted); letter-spacing: 0; margin-left: 4px; }
+.vs-foto {
+  width: 130px; height: 92px; border: 1.5px solid #111111; border-radius: 6px; transform: rotate(-4deg); display: grid; place-items: center;
+  font: italic 500 19px Georgia, "Times New Roman", serif; color: #111111; position: relative; background: repeating-linear-gradient(#ffffff 0 15px, #d9e6f5 15px 16px);
+}
+.vs-foto::before, .vs-foto::after { content: ""; position: absolute; width: 16px; height: 16px; border: 2.5px solid var(--lime-tief); }
+.vs-foto::before { top: -8px; left: -8px; border-right: 0; border-bottom: 0; }
+.vs-foto::after { bottom: -8px; right: -8px; border-left: 0; border-top: 0; }
+.vs-welle { display: flex; gap: 4px; align-items: center; height: 60px; }
+.vs-welle i { width: 6px; border-radius: 3px; background: var(--ink); }
+.vs-karten { position: relative; width: 150px; height: 84px; }
+.vs-karten div { position: absolute; inset: 0; border-radius: 12px; border: 1.5px solid var(--ink); background: var(--card); display: grid; place-items: center; font: 700 13px var(--f-display); }
+.vs-karten div:nth-child(1) { transform: rotate(-8deg) translate(-10px, 4px); background: var(--sky); }
+.vs-karten div:nth-child(2) { transform: rotate(5deg) translate(8px, 2px); background: var(--peach); }
+.vs-karten div:nth-child(3) { padding: 10px; text-align: center; }
+.vs-test { width: 118px; height: 100px; background: var(--card); border: 1.5px solid var(--ink); border-radius: 8px; padding: 12px; display: grid; gap: 7px; align-content: start; position: relative; transform: rotate(2deg); }
+.vs-test i { display: block; height: 6px; border-radius: 3px; background: var(--line); }
+.vs-test b { position: absolute; right: -14px; bottom: -12px; width: 48px; height: 48px; border-radius: 50%; border: 2.5px solid #c8341b; color: #c8341b; display: grid; place-items: center; font: italic 700 24px Georgia, serif; transform: rotate(-10deg); background: var(--card); }
+.vs-matura, .vs-seiten { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 0 10px; }
+.vs-matura span, .vs-seiten span { font: 700 12px var(--f-mono); padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--card); }
+.vs-matura span.an, .vs-seiten span.an { background: var(--ink); color: var(--paper); }
+.vs-pod { width: 84%; display: grid; gap: 8px; }
+.vs-pod .z { display: flex; gap: 10px; align-items: center; }
+.vs-pod .rund-knopf { width: 38px; height: 38px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; flex: none; }
+.vs-pod .rund-knopf .ikon { fill: currentColor; }
+.vs-pod b { display: block; font: 700 13px var(--f-display); }
+.vs-pod small { display: block; font: 600 11px var(--f-mono); color: var(--muted); }
+.vs-pod .balken { height: 7px; border-radius: 99px; border: 1px solid var(--ink); background: var(--card); overflow: hidden; }
+.vs-pod .balken i { display: block; width: 37%; height: 100%; background: var(--lime); }
+.vs-stapel { display: flex; gap: 18px; align-items: flex-end; }
+.vs-stapel .s { display: grid; justify-items: center; gap: 6px; font: 700 11px var(--f-mono); color: var(--muted); }
+.vs-stapel .turm { display: grid; gap: 2px; }
+.vs-stapel .turm i { display: block; width: 54px; height: 4px; border-radius: 2px; background: var(--ink); }
+.vs-stapel .s.wenig .turm i { background: var(--leise); }
+.vs-nochmal { display: grid; gap: 8px; width: 80%; }
+.vs-nochmal span { font: 500 12.5px/1.3 var(--f-body); background: var(--card); border: 1.5px solid var(--ink); border-radius: 10px; padding: 8px 10px; }
+.vs-nochmal b { justify-self: end; font: 700 12px var(--f-display); background: var(--ink); color: var(--paper); border-radius: 9px; padding: 7px 10px; }
+
+/* ---------- Grundpaket ---------- */
+.ms-zwischen { font: 700 12px var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 30px 0 10px; display: flex; align-items: center; gap: 10px; }
+.ms-zwischen::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.ms-grund { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; padding: 6px 22px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte); }
+.ms-grund > div { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.ms-grund > div:last-child, .ms-grund > div:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+.ms-kz { width: 36px; height: 36px; border-radius: 11px; background: var(--flaeche); display: grid; place-items: center; flex: none; color: var(--ink); }
+.ms-grund-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ms-grund-text b { font: 700 14.5px/1.25 var(--f-display); letter-spacing: -0.01em; }
+.ms-grund-text small { font: 600 11.5px var(--f-mono); color: var(--muted); }
+.ms-hinweis { margin-top: 18px; display: flex; gap: 14px; align-items: center; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte); }
+.ms-hinweis b { font: 750 15.5px var(--f-display); }
+.ms-hinweis p { font-size: 14px; color: var(--muted); margin: 2px 0 0; }
+
+/* ---------- schmaler ---------- */
+@media (max-width: 1240px) {
+  .ms-pakete { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; }
+}
+@media (max-width: 899px) {
+  /* Pakete zum Wischen, Plus zuerst */
+  .ms-pakete { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 22px -16px 0; padding: 18px 16px 14px; scrollbar-width: none; scroll-padding-left: 16px; }
+  .ms-pakete::-webkit-scrollbar { display: none; }
+  .ms-paket { flex: 0 0 78%; scroll-snap-align: start; }
+  .ms-paket.ms-plus { order: -1; transform: none; box-shadow: 4px 5px 0 var(--schatten); }
+  .ms-stempel { right: 8px; }
+  .ms-zeit { grid-template-columns: 1fr; gap: 16px; padding: 18px; }
+  .ms-tage { display: flex; align-items: baseline; gap: 10px; font-size: 44px; }
+  .ms-tage small { margin: 0; }
+  .ms-zl { grid-template-columns: 1fr !important; gap: 10px; }
+  .ms-st { grid-template-columns: 64px 1fr; align-items: center; gap: 12px; }
+  .ms-schulzeile { flex-wrap: wrap; }
+  .ms-schulzeile a { margin-left: 30px; }
+  .ms-kacheln { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ms-kachel { padding: 8px 8px 12px; }
+  .ms-vorschau { height: 96px; border-radius: 12px; }
+  .ms-grp { display: none; }
+  .ms-kachel h3 { font-size: 14.5px; }
+  .ms-kachel p { display: none; }
+  .ms-wunsch p { display: block; font-size: 12.5px; }
+  .ms-fuss { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .ms-et { font-size: 10px; padding: 5px 6px; white-space: normal; }
+  .ms-kopf2 { margin-top: 34px; }
+  .ms-grund { grid-template-columns: 1fr; padding: 4px 16px; }
+  .ms-grund > div:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid var(--line); }
+  .ms-bild { transform: scale(0.66); }
+}

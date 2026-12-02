@@ -29,9 +29,7 @@ export default async function EmailSeite() {
   ]);
   return (
     <div className="stapel">
-      <p className={`status-punkt ${mailAn ? "ok" : "fehlt"}`}>
-        <span aria-hidden>{mailAn ? "✓" : "!"}</span> {mailAn ? `E-Mail ist an (${zugang.absender})` : "E-Mail ist noch nicht eingerichtet"}
-      </p>
+      <p className="leise">{mailAn ? `Absender: ${zugang.absender}` : "E-Mail ist noch nicht eingerichtet: Zugang unten eintragen."}</p>
       <section className="panel stapel">
         <MailZugangFormular
           werte={{
