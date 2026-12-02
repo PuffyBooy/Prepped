@@ -57,7 +57,7 @@
 .oe .o-box.o-leer svg{display:none}
 .oe .o-nacht .o-box{border-color:var(--lime)}
 .oe .o-nacht .o-box.o-leer{border-color:var(--linie2);background:transparent}
-.oe .o-kopf{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--seite) 84%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid color-mix(in srgb,var(--linie) 80%,transparent)}
+.oe .o-kopf{position:sticky;top:0;z-index:50;background:var(--seite);border-bottom:1px solid color-mix(in srgb,var(--linie) 80%,transparent)}
 .oe .o-kopf .o-innen{display:flex;align-items:center;gap:28px;min-height:72px}
 .oe .o-logo{display:inline-flex;align-items:center;text-decoration:none;color:var(--tinte);line-height:0}
 .oe .o-wortmarke{height:34px;width:auto;aspect-ratio:201.84/64;overflow:visible;display:block}
@@ -69,6 +69,14 @@
 .oe .o-nav a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px;background:var(--lime);transform:scaleX(0);transform-origin:left;transition:transform .2s}
 .oe .o-nav a:hover::after{transform:scaleX(1)}
 .oe .o-kopf-rechts{display:flex;align-items:center;gap:16px}
+.oe .o-menue{display:none}
+.oe .o-kopf .o-innen{position:relative}
+.oe .o-menue summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:40px;height:40px;border:2px solid var(--tinte);border-radius:12px}
+.oe .o-menue summary::-webkit-details-marker{display:none}
+.oe .o-menue[open] summary{background:var(--lime);color:#111}
+.oe .o-menue nav{position:absolute;right:max(24px,env(safe-area-inset-right));top:calc(100% - 4px);min-width:220px;max-width:calc(100vw - 32px);display:flex;flex-direction:column;padding:8px;background:var(--karte,#fff);border:2px solid var(--tinte);border-radius:16px;box-shadow:4px 4px 0 var(--tinte);z-index:60}
+.oe .o-menue nav a{padding:11px 12px;border-radius:10px;text-decoration:none;font-weight:600}
+.oe .o-menue nav a:hover,.oe .o-menue nav a[aria-current=page]{background:color-mix(in srgb,var(--lime) 45%,transparent)}
 .oe .o-anmelden{font-weight:600;font-size:15.5px;text-decoration:none}
 .oe .o-modus{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--linie);background:var(--karte);color:var(--tinte);display:grid;place-items:center;cursor:pointer;padding:0}
 .oe .o-modus svg{width:19px;height:19px}
@@ -167,7 +175,7 @@
   .oe .o-mark::before{animation:o-markieren .55s cubic-bezier(.6,0,.3,1) .35s both}
   .oe .o-mark .o-haken path{animation:o-haken .45s ease-out 1s both}
   .oe .o-etikett{animation:o-wackeln 3s ease-in-out infinite}
-  .oe .o-band-spur{animation:o-band 38s linear infinite}
+  .oe .o-band-spur{animation:o-band 38s linear infinite;will-change:transform}
   .oe .o-live::before{animation:o-puls 1.6s infinite}
 }
 .oe section{scroll-margin-top:80px}
@@ -424,6 +432,7 @@
 }
 @media (max-width:1100px){
   .oe .o-nav{display:none}
+  .oe .o-menue{display:block}
   .oe .o-kopf .o-innen{justify-content:space-between}
   .oe .o-held .o-innen{grid-template-columns:minmax(0,1fr)}
   .oe .o-buehne{max-width:640px;width:100%;margin:10px auto 0}
@@ -445,10 +454,12 @@
 @media (max-width:560px){
   .oe{font-size:16px}
   .oe .o-innen{padding-inline:16px}
+  .oe .o-menue nav{right:16px}
   .oe .o-kopf .o-innen{min-height:62px;gap:10px}
   .oe .o-wortmarke{height:28px}
   .oe .o-kopf-rechts{gap:10px}
-  .oe .o-anmelden{font-size:13.5px}
+  .oe .o-anmelden{display:none}
+  .oe .o-menue summary{width:34px;height:34px;border-radius:10px}
   .oe .o-modus{width:34px;height:34px;border-radius:10px}
   .oe .o-modus svg{width:17px;height:17px}
   .oe .o-kopf .o-knopf.o-klein{padding:9px 10px;font-size:13px;border-radius:10px;box-shadow:2px 2px 0 var(--knopf-schatten)}

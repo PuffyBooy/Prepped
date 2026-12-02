@@ -37,6 +37,20 @@ const STARTPHASE = (wert) => sql(`insert into einstellung (schluessel, wert) val
       await p.goto(B + pfad);
       pruef((await p.locator('h1').count()) === 1 && (await p.locator('footer a[href="/impressum"]:visible').count()) === 1 && (await p.locator('footer a[href="/datenschutz"]:visible').count()) === 1, `${pfad}: ein h1, Impressum und Datenschutz in der Fußzeile`);
     }
+    console.log('1b Schmale Fenster (Tablet, Handy): Menü statt Leiste, führt zur Seite; Favicon da');
+    for (const breite of [900, 390]) {
+      const m = await neu(b, breite);
+      await m.goto(B + '/preise');
+      const leisteWeg = !(await m.locator('.o-nav').isVisible());
+      await m.click('.o-menue summary');
+      await m.click('.o-menue nav a[href="/faq"]');
+      await m.waitForURL(B + '/faq');
+      const breiteOk = await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+      pruef(leisteWeg && breiteOk, `${breite} px: Menü führt zu /faq, Leiste versteckt ${leisteWeg ? 'ja' : 'nein'}, kein Seitwärts-Scrollen ${breiteOk ? 'ja' : 'nein'}`);
+      await m.context().close();
+    }
+    const ico = await r.get('/favicon.ico');
+    pruef(ico.status() === 200 && (ico.headers()['content-type'] || '').includes('icon'), `/favicon.ico: ${ico.status()} ${ico.headers()['content-type']}`);
     await p.goto(B + '/registrieren');
     pruef(!(await p.locator('main').innerText()).includes('Wird nicht weitergegeben'), 'Registrieren: kein „Wird nicht weitergegeben“ (R4)');
     await p.goto(B + '/schule/gibt-es-nicht-p98');
