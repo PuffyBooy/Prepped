@@ -62,7 +62,7 @@ function mischen(hex: string, ziel: number, anteil: number): string {
  */
 export function schulAkzent(farbe: string, dunkel = false): CSSProperties {
   if (!/^#[0-9a-f]{6}$/i.test(farbe)) return {};
-  const hintergrund = dunkel ? "#1c1c1a" : "#ffffff";
+  const hintergrund = dunkel ? "#1a1b17" : "#ffffff";
   let f = farbe;
   for (let i = 1; i <= 20 && kontrast(f, hintergrund) < 4.5; i++) f = mischen(farbe, dunkel ? 255 : 0, i * 0.05);
   const text = kontrast(f, "#ffffff") >= kontrast(f, "#111111") ? "#ffffff" : "#111111";
