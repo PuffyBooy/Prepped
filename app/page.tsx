@@ -6,13 +6,15 @@ import StrukturDaten from "./StrukturDaten";
 import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { nutzerLesen } from "@/lib/session";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
+import { startFragen } from "@/lib/faq";
+import { startphaseOeffentlich } from "@/lib/oeffentlich";
 
 /** Ohne Login ist „/“ die öffentliche Startseite – die darf in Suchmaschinen auftauchen. */
 export async function generateMetadata(): Promise<Metadata> {
   if (await nutzerLesen()) return { title: "Heute" };
   return oeffentlicheSeite({
-    titel: "Prepped – Lernplattform für Schulen in Österreich",
-    beschreibung: "Schularbeit und Test vorbereiten: Checkliste, Lernseiten, Lernkarten, Übungen, Probetest wie die Schularbeit und ein KI-Tutor, der nur euren Stoff kennt.",
+    titel: "Prepped: Lernen für Schularbeit, Test und Matura",
+    beschreibung: `Foto vom Stoff hochladen, Prepped macht daraus Lernseite, Lernkarten und Übungen. Checkliste, Probetest mit Note, KI-Tutor und Challenges mit Freund:innen.${(await startphaseOeffentlich()) ? " In der Startphase gratis." : ""}`,
     pfad: "/",
   });
 }
@@ -22,13 +24,16 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 /** Nach dem Login: „Heute“ – was gerade wichtig ist. Ohne Login: die öffentliche Startseite. */
 export default async function Startseite({ searchParams }: Props) {
   const nutzer = await nutzerLesen();
-  if (!nutzer)
+  if (!nutzer) {
+    const sp = await startphaseOeffentlich();
+    const fragen = startFragen(sp);
     return (
       <>
-        <StrukturDaten />
-        <Landing />
+        <StrukturDaten fragen={fragen} pfad="/" mitMarke />
+        <Landing sp={sp} fragen={fragen} />
       </>
     );
+  }
   // früher war der Tutor die Startseite – alte Links (/?chat=12, /?neu=1&fach=…) führen jetzt zu /tutor
   const sp = await searchParams;
   const alt = new URLSearchParams();

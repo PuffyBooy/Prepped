@@ -1,0 +1,48 @@
+/* Anpassungen der öffentlichen Seiten an die App (Etappe 6). Die übrigen Dateien hier stammen aus den Entwürfen. */
+
+/* Regeln der App (app/globals.css), die sonst durchschlagen */
+.oe { min-height: 100dvh; }
+.oe p { max-width: none; }
+.oe a { color: inherit; }
+.oe main { display: block; }
+
+/* Logo (components/Logo.tsx): Schatten und Schrift in der Textfarbe des Bereichs */
+.oe .logo-marke { --logo-schatten: var(--tinte); height: 34px; width: auto; }
+.oe .o-fuss .logo-marke { height: 30px; }
+@media (max-width: 560px) {
+  .oe .o-kopf .logo-marke { height: 21px; }
+  .oe .o-kopf .o-innen { padding-inline: 16px; }
+}
+@media (max-width: 370px) { .oe .o-anmelden { display: none; } }
+
+/* Farbmodus-Knopf (components/FarbmodusKnopf.tsx) */
+.oe .o-modus svg { width: 19px; height: 19px; }
+@media (max-width: 560px) { .oe .o-modus svg { width: 17px; height: 17px; } }
+
+/* Cookies-Link (components/CookieLink.tsx) wie die anderen Links der Fußzeile */
+.oe .o-fuss-spalten .link-knopf { all: unset; cursor: pointer; font: inherit; color: inherit; }
+.oe .o-fuss-spalten .link-knopf:hover { text-decoration: underline; text-decoration-color: var(--lime-tief); text-decoration-thickness: 3px; }
+.oe .o-fuss-spalten .link-knopf:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 3px; }
+
+/* Aktiver Punkt im Kopf */
+.oe .o-nav a[aria-current="page"] { font-weight: 650; }
+.oe .o-nav a[aria-current="page"]::after { transform: scaleX(1); }
+
+/* Einblenden beim Scrollen: reines CSS (statt Skript in den Entwürfen), nur wo der Browser es kann */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .oe .o-auf { animation: o-auftauchen linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+  }
+}
+@keyframes o-auftauchen {
+  from { opacity: 0; transform: translateY(30px) rotate(var(--rot, 0deg)); }
+  to { opacity: 1; transform: rotate(var(--rot, 0deg)); }
+}
+
+/* Formulare der öffentlichen Seiten: Meldungen */
+.oe .o-meldung { border-radius: 14px; padding: 12px 14px; font-size: 15px; border: 1.5px solid var(--rand); background: var(--karte); }
+.oe .o-meldung.o-fehler { border-color: #c2410c; color: #c2410c; }
+.oe .o-honig { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* „Be prepped“ am Ende der Startseite: Wortmarke in Schriftgröße */
+.oe .o-schluss .o-be .logo-marke { height: 1.05em; width: auto; transform: translateY(.2em); color: var(--tinte); }

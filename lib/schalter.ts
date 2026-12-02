@@ -33,6 +33,11 @@ export const STUFE_TEXT: Record<SchalterStufe, string> = {
 export type SchalterInfo = { name: string; beschreibung: string; vorgabe: SchalterStufe };
 
 export const SCHALTER = {
+  demo: {
+    name: "Demo ohne Login",
+    beschreibung: "Die Demo unter /demo (Beispielklasse ohne Anmeldung) und die Links darauf auf den öffentlichen Seiten. Nur „Alle“ oder „Aus“ sind sinnvoll.",
+    vorgabe: "alle",
+  },
   feedback_knopf: {
     name: "Feedback-Knopf",
     beschreibung: "Knopf „Feedback“ unten rechts: Text, Seite und Gerät gehen ins Feedback-Postfach im Admin.",

@@ -849,6 +849,8 @@ input[type="file"].eingabe { padding: 8px; }
 .fusszeile-logo { color: var(--ink); margin: 0; }
 /* Auf den Lernseiten (Rahmen über die ganze Höhe) keine Fußzeile – dort stören sie nur */
 body:has(.thema-layout) .fusszeile { display: none; }
+/* Öffentliche Seiten (components/oeffentlich/Rahmen.tsx) bringen ihre eigene Fußzeile mit */
+body:has(.oe) > .fusszeile { display: none; }
 .tutor-einwilligung { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: var(--accent-soft); }
 .tutor-einwilligung p { max-width: none; }
 .tutor-einwilligung .knopf { justify-self: start; }
