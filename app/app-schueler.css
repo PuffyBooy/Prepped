@@ -1,0 +1,111 @@
+/*
+ * Etappe 6.3 – App-Seiten für Schüler:innen (Vorlage: etappe-6-entwuerfe/runde-3/4-app-schueler).
+ * Nur Bausteine, die es in app/globals.css noch nicht gibt; Tokens aus lib/stile/checkliste.css.
+ * Wird in app/layout.tsx direkt nach globals.css geladen.
+ */
+
+/* ---------- Kopfzeile ---------- */
+/* Konto: rundes Profilbild mit Initialen + Vorname (am Handy nur das Bild) */
+.konto-avatar { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--lime); color: #111111; border: 1.5px solid #111111; font-family: var(--f-display); font-size: 12px; font-weight: 800; letter-spacing: 0; flex: none; }
+.kopf [data-menue="konto"] > .nav-menue-knopf { padding: 3px 10px 3px 3px; border: 1.5px solid var(--line); background: var(--card); }
+.kopf [data-menue="konto"] > .nav-menue-knopf:hover, .kopf [data-menue="konto"] > .nav-menue-knopf[aria-expanded="true"] { border-color: var(--ink); background: var(--card); }
+@media (max-width: 820px) {
+  .kopf [data-menue="konto"] > .nav-menue-knopf { padding: 2px; border: 0; background: none; }
+  .kopf [data-menue="konto"] > .nav-menue-knopf::after { display: none; }
+}
+
+/* Menü „Lernen“: breit als Karte mit zwei Spalten – links die Ziele, rechts die kommenden Prüfungen */
+.menue-liste.breit:has(> .menue-rechts) { grid-template-columns: minmax(230px, 1.1fr) minmax(210px, 1fr); gap: 6px; min-width: 520px; max-width: min(640px, calc(100vw - 24px)); padding: 12px; border-radius: var(--r-karte); }
+.menue-links { display: grid; align-content: start; }
+.menue-rechts { display: grid; align-content: start; gap: 2px; background: var(--flaeche); border-radius: var(--r-kasten); padding: 4px 6px 10px; }
+.menue-rechts .menue-titel { padding: 10px 10px 6px; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11.5px; }
+.menue-liste .menue-rechts a.menue-zweizeilig { padding: 9px 10px; border-radius: 12px; }
+.menue-liste .menue-rechts a.menue-zweizeilig:hover { background: var(--card); }
+.menue-rechts .menue-zweizeilig span { font-family: var(--f-display); font-weight: 750; letter-spacing: -0.01em; }
+.menue-liste a.menue-mit-symbol { border-radius: 12px; font-weight: 600; }
+.menue-liste a.menue-mit-symbol[aria-current="page"] { background: var(--flaeche); }
+
+/* ---------- Gemeinsam: Seitenkopf ---------- */
+/* Markierung auf einem Wort im h1 (statt auf dem ganzen Titel); dunkel: Limetten-Schrift */
+.mark { background: linear-gradient(var(--lime), var(--lime)) no-repeat 0 84% / 100% 0.36em; padding: 0 0.04em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+:root[data-theme="dark"] .mark { background: none; color: var(--lime); padding: 0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mark { background: none; color: var(--lime); padding: 0; } }
+.seite > header h1:has(.mark) { background: none; }
+/* Mono-Kicker über dem h1 (Datum, Brotkrumen, Fach-Punkt) */
+.kicker { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 600 12.5px/1.3 var(--f-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.kicker a { color: inherit; text-decoration: none; }
+.kicker a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.kicker .fach-punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--fach, var(--accent)); }
+/* „Alle … →“ rechts in Kachel-Köpfen */
+.mehr-link { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.mehr-link:hover { color: var(--ink); }
+/* App-Kachel (weiß, 1 px Linie, Radius 22, kein Schatten) */
+.app-kachel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte); padding: 22px 24px; display: grid; gap: 14px; min-width: 0; }
+@media (max-width: 640px) { .app-kachel { padding: 18px; } }
+.app-kachel-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.app-kachel-kopf h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.03em; margin: 0; }
+
+/* ---------- Heute (Schüler:innen) ---------- */
+.heute-schueler { gap: 28px; }
+.heute-kopf > span:first-child, .heute-kopf-text > span:first-child { font: 600 12.5px/1.3 var(--f-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.heute-kopf-text { display: grid; gap: 2px; justify-items: start; align-content: center; min-width: 0; }
+.heute-kopf.mit-sticker { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 40px; align-items: center; padding-top: 8px; }
+.heute-kopf.mit-sticker h1 { margin: 10px 0 6px; }
+.heute-kopf .startphase-hinweis { margin-top: 8px; }
+@media (max-width: 900px) { .heute-kopf.mit-sticker { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+
+/* Countdown-Sticker (components/Countdown.tsx) */
+.countdown { gap: 14px; text-decoration: none; }
+.countdown-oben { display: flex; align-items: flex-end; gap: 16px; }
+.countdown-tage { font: 850 76px/0.85 var(--f-display); letter-spacing: -0.06em; }
+.countdown-tage.heute { font-size: 56px; }
+.countdown-tage small { display: block; font: 800 22px/1 var(--f-display); letter-spacing: -0.03em; margin-top: 6px; }
+.countdown-was { font: 700 16px/1.3 var(--f-display); padding-bottom: 4px; min-width: 0; overflow-wrap: anywhere; }
+.countdown-was span { display: block; font: 500 14px/1.4 var(--f-body); color: var(--muted); margin-top: 2px; }
+.countdown-unter { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1.5px solid rgba(0, 0, 0, 0.18); padding-top: 14px; font-size: 14px; }
+.countdown-unter p { color: #2f2f2b; margin: 0; }
+.sticker.lime .knopf:not(.lime) { background: #111111; color: #ffffff; border-color: #111111; --knopf-farbe-schatten: rgba(0, 0, 0, 0.25); }
+@media (max-width: 640px) { .countdown-tage { font-size: 64px; } }
+
+/* Frag den Tutor: eigene Kachel */
+.heute-tutor { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte); padding: 22px 24px; display: grid; gap: 14px; }
+.heute-tutor .heute-karte-kopf h2, .heute-schueler .heute-karte-kopf h2, .neu-band .heute-karte-kopf h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.03em; }
+.heute-tutor .start-frage-feld { border: 2px solid var(--rand); border-radius: var(--r-kasten); box-shadow: none; align-items: center; padding: 6px 6px 6px 10px; }
+.heute-tutor .start-frage-feld .ikon-kachel { width: 34px; height: 34px; border-radius: 10px; }
+.start-frage-vorschlaege .start-chip { display: inline-flex; align-items: center; gap: 7px; }
+.start-chip .ikon { color: var(--muted); flex: none; }
+@media (max-width: 640px) { .heute-tutor { padding: 18px; } .heute-tutor .start-frage-feld .ikon-kachel { display: none; } .start-frage-vorschlaege .start-chip { white-space: normal; text-align: left; } }
+
+/* drei gleich breite Spalten: Als Nächstes · Weiterlernen · Üben */
+.heute-raster.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 1100px) { .heute-raster.drei { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .heute-raster.drei { grid-template-columns: minmax(0, 1fr); } }
+.heute-schueler .heute-karte { border-radius: var(--r-karte); padding: 22px 24px; gap: 14px; }
+@media (max-width: 640px) { .heute-schueler .heute-karte { padding: 18px; } }
+.heute-schueler .heute-karte-kopf a { display: inline-flex; gap: 4px; font-size: 14px; font-weight: 600; }
+.heute-schueler .heute-zeile:hover, .heute-schueler .heute-zeile:focus-visible { background: var(--flaeche); }
+.heute-schueler .heute-wann { font: 700 12px/1 var(--f-mono); padding: 7px 6px; min-width: 92px; border: 0; border-radius: 9px; background: var(--flaeche); color: var(--muted); }
+.heute-schueler .heute-wann.lime { background: var(--lime); color: #111111; }
+.heute-schueler .heute-symbol { width: 40px; height: 40px; border-radius: var(--r-klein); border: 0; background: var(--flaeche); font: italic 600 20px var(--f-display); }
+.heute-schueler .heute-was b { font-family: var(--f-display); font-weight: 700; letter-spacing: -0.015em; }
+.heute-schueler .heute-was b, .heute-schueler .heute-was small { white-space: normal; }
+.heute-pfeil { margin-left: auto; flex: none; color: var(--leise, var(--muted)); }
+.heute-schueler .heute-knoepfe { grid-template-columns: minmax(0, 1fr); }
+.heute-schueler .heute-gross { padding: 12px; border-radius: 16px; }
+.heute-schueler .heute-gross > span:first-child { font-size: inherit; }
+.heute-schueler .heute-gross > .ikon-kachel:not(.lime) { background: var(--flaeche); color: var(--ink); }
+.heute-schueler .heute-gross b { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-family: var(--f-display); letter-spacing: -0.01em; }
+.heute-schueler .heute-gross > span:nth-child(2) { display: grid; min-width: 0; flex: 1; }
+.heute-schueler .heute-gross > span:last-child { display: grid; }
+
+/* „Neu bei Prepped“: kompakt in vier Spalten unten (app/Neuigkeiten.tsx) */
+.neu-band { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte); padding: 22px 24px; display: grid; gap: 16px; }
+.neu-band h2 { display: flex; gap: 10px; align-items: center; }
+.neu-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.neu-raster li { display: grid; gap: 6px; align-content: start; padding-left: 14px; border-left: 3px solid var(--lime); }
+.neu-raster b { font: 750 15.5px/1.25 var(--f-display); }
+.neu-raster p { font-size: 14px; color: var(--muted); line-height: 1.45; margin: 0; }
+.neu-raster a { display: inline-flex; gap: 4px; align-items: center; font-weight: 650; font-size: 14px; color: var(--ink); text-decoration: none; }
+.neu-raster a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1100px) { .neu-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .neu-band { padding: 18px; } .neu-raster { grid-template-columns: minmax(0, 1fr); } }

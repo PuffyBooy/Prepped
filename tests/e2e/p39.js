@@ -69,7 +69,7 @@ async function login(b, n, pw, opt = { viewport: { width: 1200, height: 900 } })
     const anzahl = await s.locator('.tutor-verlauf').getByText('P39 Was ist eine Stammfunktion?').count();
     pruef(anzahl === 1, 'nach Neuladen nicht nochmal geschickt');
     await s.goto(B + '/');
-    await s.locator('.start-frage-vorschlaege').getByRole('button', { name: '🎯 Übungsfragen' }).click();
+    await s.locator('.start-frage-vorschlaege').getByRole('button', { name: 'Übungsfragen', exact: true }).click();
     await s.waitForURL(/\/tutor/);
     await s.locator('.tutor-verlauf').getByText('Stell mir bitte 5 Übungsfragen').waitFor({ timeout: 10000 });
     pruef(true, 'Vorschlag-Knopf schickt die Frage');

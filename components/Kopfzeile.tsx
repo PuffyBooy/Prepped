@@ -15,6 +15,7 @@ import { menueHrefs, navigation, type NavEintrag, type NavGruppe, type NavPunkt 
 import type { AktuellerNutzer } from "@/lib/session";
 import Logo from "@/components/Logo";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
+import { initialen } from "@/lib/konto-bereiche";
 
 export type NavPruefung = { id: string; titel: string; artKurz: string; fachName: string; datumKurz: string };
 
@@ -68,12 +69,11 @@ function MenueEintrag({ e }: { e: NavEintrag }) {
   );
 }
 
-/** Kommende Prüfungen (im Menü „Lernen“) */
+/** Kommende Prüfungen (im Menü „Lernen“, breit als rechte Spalte) */
 function PruefungenListe({ pruefungen }: { pruefungen: NavPruefung[] }) {
   if (pruefungen.length === 0) return null;
   return (
-    <>
-      <div className="menue-trenner" />
+    <div className="menue-rechts" role="group" aria-label="Als Nächstes">
       <span className="menue-titel">Als Nächstes</span>
       {pruefungen.slice(0, 3).map((p) => (
         <Link key={p.id} href={`/pruefungen/${p.id}`} className="menue-zweizeilig">
@@ -85,7 +85,7 @@ function PruefungenListe({ pruefungen }: { pruefungen: NavPruefung[] }) {
           </small>
         </Link>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -118,15 +118,17 @@ function Punkt({ p, pruefungen }: { p: NavPunkt; pruefungen: NavPruefung[] }) {
       }
       label={p.zahl ? `${p.text}, ${p.zahl} offen` : undefined}
     >
-      {p.abschnitte.map((a, i) => (
-        <div key={i} className="menue-gruppe" role="group" aria-label={a.titel ?? p.text}>
-          {i > 0 && <div className="menue-trenner" />}
-          {a.titel && <span className="menue-titel">{a.titel}</span>}
-          {a.eintraege.map((e) => (
-            <MenueEintrag key={e.href} e={e} />
-          ))}
-        </div>
-      ))}
+      <div className="menue-links">
+        {p.abschnitte.map((a, i) => (
+          <div key={i} className="menue-gruppe" role="group" aria-label={a.titel ?? p.text}>
+            {i > 0 && <div className="menue-trenner" />}
+            {a.titel && <span className="menue-titel">{a.titel}</span>}
+            {a.eintraege.map((e) => (
+              <MenueEintrag key={e.href} e={e} />
+            ))}
+          </div>
+        ))}
+      </div>
       {p.id === "lernen" && <PruefungenListe pruefungen={pruefungen} />}
     </NavMenue>
   );
@@ -142,10 +144,12 @@ function Glocke({ zahl }: { zahl: number }) {
   );
 }
 
-/** Personen-Symbol: wird am Handy statt des Benutzernamens angezeigt (Platz sparen). */
-function PersonSymbol() {
+/** Rundes Profilbild mit Initialen (am Handy steht nur das, ohne Namen) */
+function PersonSymbol({ nutzer }: { nutzer: AktuellerNutzer }) {
   return (
-    <Ikon name="konto" groesse={20} className="konto-symbol" strich={2} />
+    <span className="konto-avatar" aria-hidden>
+      {initialen(nutzer)}
+    </span>
   );
 }
 
@@ -216,9 +220,9 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
             hrefs={nav.konto.map((k) => k.href)}
             titel={
               <>
+                <PersonSymbol nutzer={nutzer} />
                 <span className={nutzer.vorname ? "konto-name" : "mono konto-name"}>{nutzer.vorname || nutzer.benutzername}</span>
                 {tester && <BetaAbzeichen className="konto-beta" />}
-                <PersonSymbol />
               </>
             }
             label={`Konto: ${nutzer.benutzername}`}

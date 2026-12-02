@@ -50,9 +50,39 @@ export type IkonName =
   | "server"
   | "ki"
   | "bild"
-  | "schule";
+  | "schule"
+  | "weiter"
+  | "kalender"
+  | "datei"
+  | "kamera"
+  | "uhr";
 
 export const PFADE: Record<IkonName, React.ReactNode> = {
+  weiter: <path d="M9.5 6l6 6-6 6" />,
+  kalender: (
+    <>
+      <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+      <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+    </>
+  ),
+  datei: (
+    <>
+      <path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3.5V8h4.5M9 13h6M9 16.5h4" />
+    </>
+  ),
+  kamera: (
+    <>
+      <path d="M4 8.5a2 2 0 0 1 2-2h2l1.5-2h5L16 6.5h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  uhr: (
+    <>
+      <circle cx="12" cy="13" r="7.5" />
+      <path d="M12 9.5V13l2.5 1.5M10 3h4" />
+    </>
+  ),
   start: (
     <>
       <path d="M3.5 10.5 12 3.5l8.5 7" />
