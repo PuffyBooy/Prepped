@@ -1,6 +1,10 @@
 import Ikon from "@/components/Ikon";
 import { StartphaseHinweis } from "@/components/StartphaseHinweis";
 import Link from "next/link";
+import Countdown from "@/components/Countdown";
+import Ikon from "@/components/Ikon";
+import LeerZustand from "@/components/LeerZustand";
+import PlusAbzeichen from "@/components/PlusAbzeichen";
 import StartFrage from "./StartFrage";
 import ErklaerKnopf from "@/components/ErklaerKnopf";
 import { abhakenErlaubt, meineBlaetter } from "@/lib/abgaben";
@@ -30,19 +34,34 @@ function fristText(d: Date, jetzt: number) {
   return d.getTime() < jetzt ? "vorbei" : tage < 1 ? "Heute" : tage < 2 ? "Morgen" : KURZ.format(d);
 }
 
-function Kopf({ ich, unter }: { ich: AktuellerNutzer; unter: string }) {
+function Kopf({ ich, unter, rechts }: { ich: AktuellerNutzer; unter: string; rechts?: React.ReactNode }) {
   const jetzt = new Date();
-  return (
-    <header className="heute-kopf">
+  const text = (
+    <>
       <span className="leise">{TAG.format(jetzt)}</span>
       <h1>
         {gruss(jetzt)}
-        {ich.vorname ? `, ${ich.vorname}` : ""}.
+        {ich.vorname ? (
+          <>
+            , <span className="mark">{ich.vorname}.</span>
+          </>
+        ) : (
+          "."
+        )}
       </h1>
       <p className="lead">{unter}</p>
       {!ich.demo && <StartphaseHinweis ich={ich} />}
-    </header>
+    </>
   );
+  // Schüler:innen: Text links, Countdown-Sticker rechts (Etappe 6)
+  if (rechts !== undefined)
+    return (
+      <header className="heute-kopf mit-sticker">
+        <div className="heute-kopf-text">{text}</div>
+        {rechts}
+      </header>
+    );
+  return <header className="heute-kopf">{text}</header>;
 }
 
 function Karte({ titel, mehr, children, className = "" }: { titel: string; mehr?: { href: string; text: string }; children: React.ReactNode; className?: string }) {
@@ -61,10 +80,10 @@ function Karte({ titel, mehr, children, className = "" }: { titel: string; mehr?
   );
 }
 
-function PruefungZeile({ p }: { p: Pruefung }) {
+function PruefungZeile({ p, bald = true }: { p: Pruefung; bald?: boolean }) {
   return (
     <Link href={`/pruefungen/${p.id}`} className="heute-zeile">
-      <span className="heute-wann lime">{abstandText(p.datum)}</span>
+      <span className={bald ? "heute-wann lime" : "heute-wann"}>{abstandText(p.datum)}</span>
       <span className="heute-was">
         <b>{p.titel || ART_KURZ[p.art]}</b>
         <small>
@@ -110,26 +129,37 @@ async function FuerSchueler({ ich, oben }: { ich: AktuellerNutzer; oben: React.R
     .slice(0, 4);
   const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
   const naechste = kommend[0];
+  const abstand = naechste ? abstandText(naechste.datum) : "";
   const unter = naechste
-    ? `Nächste Prüfung: ${naechste.titel || ART_KURZ[naechste.art]} ${naechste.fachName} – ${klein(abstandText(naechste.datum))}.`
+    ? `Nächste Prüfung: ${naechste.titel || ART_KURZ[naechste.art]} in ${naechste.fachName}. ${abstand.charAt(0).toUpperCase() + abstand.slice(1)}.`
     : offen.length
       ? `${offen.length === 1 ? "Ein Aufgabenblatt ist" : `${offen.length} Aufgabenblätter sind`} noch offen.`
-      : "Keine Prüfung in Sicht – gute Zeit zum Wiederholen.";
+      : "Keine Prüfung in Sicht. Gute Zeit zum Wiederholen.";
   const vorschlaege = [
     naechste ? `Was kommt bei ${naechste.titel || ART_KURZ[naechste.art]} ${naechste.fachName} dran?` : null,
     zuletzt[0] ? `Erklär mir ${zuletzt[0].thema.titel} nochmal einfach.` : null,
   ].filter((x): x is string => Boolean(x));
 
   return (
-    <main className="seite seite-breit heute">
-      <Kopf ich={ich} unter={unter} />
-      {oben}
-      {!ich.ansichtVon && <StartFrage vorschlaege={vorschlaege} />}
+    <main className="seite seite-breit heute heute-schueler">
+      <Kopf ich={ich} unter={unter} rechts={naechste ? <Countdown p={naechste} /> : null} />
+      {!ich.ansichtVon && (
+        <section className="heute-tutor" aria-label="Frag den Tutor">
+          <div className="heute-karte-kopf">
+            <h2>Frag den Tutor</h2>
+            <Link href="/chats" className="mehr-link">
+              Meine Chats
+              <Ikon name="pfeil" groesse={16} />
+            </Link>
+          </div>
+          <StartFrage vorschlaege={vorschlaege} />
+        </section>
+      )}
 
-      <div className="heute-raster">
+      <div className="heute-raster drei">
         <Karte titel="Als Nächstes" mehr={{ href: "/pruefungen", text: "Alle Prüfungen" }}>
           {kommend.length === 0 && offen.length === 0 ? (
-            <p className="leise">Keine Prüfungen und keine offenen Abgaben. 🎉</p>
+            <LeerZustand ikon="kalender" text="Keine Prüfungen und keine offenen Abgaben." knopf={{ href: "/pruefungen", text: "Zum Kalender" }} />
           ) : (
             <div className="heute-liste">
               {offen.map((b) => (
@@ -144,8 +174,8 @@ async function FuerSchueler({ ich, oben }: { ich: AktuellerNutzer; oben: React.R
                   </span>
                 </Link>
               ))}
-              {kommend.map((p) => (
-                <PruefungZeile key={p.id} p={p} />
+              {kommend.map((p, i) => (
+                <PruefungZeile key={p.id} p={p} bald={i === 0} />
               ))}
             </div>
           )}
@@ -153,15 +183,13 @@ async function FuerSchueler({ ich, oben }: { ich: AktuellerNutzer; oben: React.R
 
         <Karte titel="Weiterlernen" mehr={{ href: "/faecher", text: "Alle Fächer" }}>
           {zuletzt.length === 0 ? (
-            <p className="leise">
-              Du hast noch kein Thema geöffnet. <Link href="/faecher">Zu den Fächern</Link>
-            </p>
+            <LeerZustand ikon="faecher" text="Du hast noch kein Thema geöffnet." knopf={{ href: "/faecher", text: "Zu den Fächern" }} />
           ) : (
             <div className="heute-liste">
               {zuletzt.map(({ thema, fach, bereich }) => (
                 <Link key={thema.id} href={bereich ? `/${bereich.id}` : `/${thema.id}`} className="heute-zeile">
                   <span className="heute-symbol" aria-hidden>
-                    {fach.symbol || "📘"}
+                    {fach.symbol || <Ikon name="faecher" />}
                   </span>
                   <span className="heute-was">
                     <b>{thema.titel}</b>
@@ -170,6 +198,7 @@ async function FuerSchueler({ ich, oben }: { ich: AktuellerNutzer; oben: React.R
                       {bereich ? ` · weiter bei „${bereich.titel}“` : ""}
                     </small>
                   </span>
+                  <Ikon name="weiter" className="heute-pfeil" />
                 </Link>
               ))}
             </div>
@@ -179,27 +208,38 @@ async function FuerSchueler({ ich, oben }: { ich: AktuellerNutzer; oben: React.R
         <Karte titel="Üben" mehr={{ href: "/uebungen", text: "Alle Übungen" }}>
           <div className="heute-knoepfe">
             <Link href={naechste?.quelle === "admin" ? `/uebungen/neu?pruefung=${naechste.id}` : "/uebungen/neu"} className="heute-gross">
-              <span aria-hidden>🎯</span>
+              <span className="ikon-kachel lime" aria-hidden>
+                <Ikon name="ziel" />
+              </span>
               <span>
-                <b>Neues Übungsset</b>
+                <b>
+                  Neues Übungsset <PlusAbzeichen />
+                </b>
                 <small>{naechste ? `für ${naechste.titel || ART_KURZ[naechste.art]} ${naechste.fachName}` : "aus deinem Stoff"}</small>
               </span>
+              <Ikon name="weiter" className="heute-pfeil" />
             </Link>
             {zuletzt[0] && (
               <ErklaerKnopf fach={zuletzt[0].fach.slug} thema={zuletzt[0].thema.titel} className="heute-gross">
-                <span aria-hidden>🗣️</span>
+                <span className="ikon-kachel" aria-hidden>
+                  <Ikon name="mikrofon" />
+                </span>
                 <span>
                   <b>Erklär&apos;s mir</b>
                   <small>{zuletzt[0].thema.titel} erklären</small>
                 </span>
+                <Ikon name="weiter" className="heute-pfeil" />
               </ErklaerKnopf>
             )}
             <Link href="/uebungen/fehlerheft" className="heute-gross">
-              <span aria-hidden>✏️</span>
+              <span className="ikon-kachel" aria-hidden>
+                <Ikon name="stift" />
+              </span>
               <span>
                 <b>Fehlerheft</b>
                 <small>{fehler === 0 ? "nichts offen" : fehler === 1 ? "1 Aufgabe offen" : `${fehler} Aufgaben offen`}</small>
               </span>
+              <Ikon name="weiter" className="heute-pfeil" />
             </Link>
           </div>
           {sets.length > 0 && (
@@ -207,7 +247,7 @@ async function FuerSchueler({ ich, oben }: { ich: AktuellerNutzer; oben: React.R
               {sets.slice(0, 3).map((s) => (
                 <Link key={s.id} href={`/uebungen/${s.id}`} className="heute-zeile">
                   <span className="heute-symbol" aria-hidden>
-                    📝
+                    <Ikon name="ueben" />
                   </span>
                   <span className="heute-was">
                     <b>{s.titel}</b>
@@ -225,7 +265,7 @@ async function FuerSchueler({ ich, oben }: { ich: AktuellerNutzer; oben: React.R
               {mitteilungen.slice(0, 3).map((m) => (
                 <div key={m.id} className="heute-mitteilung">
                   <small>
-                    📣 {kursName.get(m.kursId) ?? "Kurs"} · {m.von} · {datumKurz(m.erstelltAm)}
+                    {kursName.get(m.kursId) ?? "Kurs"} · {m.von} · {datumKurz(m.erstelltAm)}
                   </small>
                   <p>{m.text}</p>
                 </div>
@@ -234,6 +274,7 @@ async function FuerSchueler({ ich, oben }: { ich: AktuellerNutzer; oben: React.R
           </Karte>
         )}
       </div>
+      {oben}
     </main>
   );
 }

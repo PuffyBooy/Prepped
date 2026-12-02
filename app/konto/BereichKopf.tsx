@@ -10,7 +10,10 @@ export default function BereichKopf({ slug }: { slug: string }) {
         ‹ Konto
       </Link>
       <span className="konto-eyebrow">Mein Konto · {b.titel}</span>
-      <h1>{b.titel}</h1>
+      <h1>
+        {b.titel.includes(" ") ? b.titel.slice(0, b.titel.lastIndexOf(" ") + 1) : ""}
+        <span className="mark">{b.titel.includes(" ") ? b.titel.slice(b.titel.lastIndexOf(" ") + 1) : b.titel}</span>
+      </h1>
       <p className="leise">{b.text}</p>
     </header>
   );

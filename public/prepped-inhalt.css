@@ -346,3 +346,98 @@ html.p-lernkarten .seite.hinten .kat { order: -2; }
 html.p-lernkarten .seite.hinten .tipp { order: -1; align-self: start; font-weight: 600; }
 html.p-uebungen .regel { font-size: 15.5px; }
 .p-prep ol { max-height: 238px; overflow-y: auto; scrollbar-width: thin; }
+
+/* ================================================================== */
+/* Etappe 6.3 · Probetest-Start (public/prepped-inhalt.js startBauen)   */
+/* ================================================================== */
+html.p-probetest .wrap > header h1 { font-size: clamp(36px, 5vw, 58px); font-weight: 850; letter-spacing: -0.05em; line-height: 1; margin: 12px 0; }
+html.p-probetest .wrap > header .lead { font-size: 18px; max-width: 46em; }
+html.p-probetest .wrap > header .kicker { text-transform: uppercase; }
+.p-start-raster { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; align-items: start; margin-top: 28px; }
+.p-start-raster:has(> #start[hidden]) { display: none; }
+html.p-fein #start.p-start { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte, 22px); padding: 26px 28px; display: grid; gap: 22px; }
+html.p-fein #start.p-start h2 { margin: 0; font: 800 28px/1.05 var(--f-display); letter-spacing: -0.04em; }
+.p-optionen { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px !important; }
+.p-option { position: relative; display: grid; gap: 14px; padding: 20px 22px; border-radius: 18px; border: 2px solid var(--line); background: var(--card); cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; }
+.p-option:hover { border-color: var(--linie2); }
+.p-option:has(input:checked) { border-color: var(--rand); box-shadow: var(--schatten-sticker); transform: rotate(-0.6deg); }
+.p-option:has(input:focus-visible) { outline: 3px solid var(--lime-tief); outline-offset: 3px; }
+.p-option input { position: absolute; top: 20px; right: 20px; margin: 0; width: 24px; height: 24px; appearance: none; -webkit-appearance: none; border-radius: 50%; border: 2px solid var(--linie2); background: var(--card); cursor: pointer; }
+.p-option input:checked { border-color: var(--rand); background: radial-gradient(circle, var(--ink) 0 4.5px, var(--lime) 5px); }
+.p-option-name { font: 800 24px/1 var(--f-display); letter-spacing: -0.04em; padding-right: 36px; }
+.p-option-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.p-mono-chip { font: 600 12.5px/1 var(--f-mono, ui-monospace, monospace); padding: 7px 9px; border-radius: 8px; background: var(--flaeche); color: var(--ink); white-space: nowrap; }
+.p-schalter-zeile { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 16px; background: var(--flaeche); cursor: pointer; }
+.p-schalter-zeile input { appearance: none; -webkit-appearance: none; position: relative; flex: none; margin: 0; width: 46px; height: 26px; border-radius: 999px; border: 2px solid var(--linie2); background: var(--card); cursor: pointer; transition: background-color 0.15s; }
+.p-schalter-zeile input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--leise); transition: left 0.15s; }
+.p-schalter-zeile input:checked { background: var(--lime); border-color: #111; }
+.p-schalter-zeile input:checked::after { left: 22px; background: #111; }
+.p-schalter-zeile input:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 3px; }
+.p-schalter-text { display: grid; gap: 1px; }
+.p-schalter-text b { font: 700 16px var(--f-display); }
+.p-schalter-text small { color: var(--muted); font-size: 14px; }
+.p-los-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 0 !important; }
+html.p-fein button.p-los { display: inline-flex; align-items: center; gap: 10px; font: 750 17px/1 var(--f-display); letter-spacing: -0.01em; padding: 15px 22px; border-radius: 16px; border: 2px solid #111; background: var(--lime); color: #111; box-shadow: 4px 4px 0 var(--knopf-schatten); transition: transform 0.15s, box-shadow 0.15s; }
+html.p-fein button.p-los::after { content: "→"; font-weight: 700; }
+html.p-fein button.p-los:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--knopf-schatten); }
+html.p-fein button.p-los:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--knopf-schatten); }
+html.p-fein button.p-los:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 3px; }
+.p-start-summe { color: var(--muted); font-size: 14.5px; }
+.p-so-laeuft { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte, 22px); padding: 22px 24px; display: grid; gap: 16px; }
+.p-so-laeuft h4 { margin: 0; font: 700 12px/1 var(--f-mono, monospace); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.p-so-laeuft ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: schritt; }
+.p-so-laeuft li { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 12px; counter-increment: schritt; font-size: 15px; line-height: 1.4; }
+.p-so-laeuft li::before { content: counter(schritt); grid-row: span 2; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--flaeche); font: 700 12.5px/1 var(--f-mono, monospace); }
+.p-so-laeuft li b { font: 750 16px/1.25 var(--f-display); letter-spacing: -0.015em; }
+.p-so-laeuft li span { color: var(--muted); }
+.p-noten { display: flex; gap: 6px; }
+.p-noten span { width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--line); display: grid; place-items: center; font: 800 18px/1 var(--f-display); }
+.p-noten span.an { background: #111; color: var(--lime); border-color: #111; }
+@media (max-width: 900px) {
+  .p-start-raster { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 18px; }
+  html.p-fein #start.p-start { padding: 20px 18px; }
+  html.p-probetest .wrap > header h1 { font-size: 38px; }
+  html.p-fein button.p-los { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .p-option:has(input:checked) { transform: none; } }
+
+/* ---------- Etappe 6.3 · Lernseite: Prep-Liste ohne Innen-Scroll, Fortschritt im Kopf, Abschnitte mit Trennlinie ---------- */
+.p-ikon { width: 15px; height: 15px; flex: none; }
+.p-chip .p-ikon { margin-right: 1px; }
+html.p-fein header.p-kopfteil { align-items: start; }
+.p-prep ol { max-height: none; overflow: visible; }
+.p-prep .p-balken { height: 8px; margin: 2px 4px 12px; background: var(--card); border: 1.5px solid var(--ink); box-sizing: border-box; }
+.p-prep .p-balken i { background: var(--lime); }
+.p-prep-kopf { font-family: var(--f-display); font-size: 17px; font-weight: 800; letter-spacing: -0.02em; text-transform: none; color: var(--ink); margin-bottom: 10px; }
+.p-prep-kopf b { font: 700 12.5px/1 var(--f-mono, monospace); letter-spacing: 0.04em; }
+.p-prep li.p-hier { background: var(--flaeche, var(--paper-2)); }
+html.p-stoff .p-haupt > section.ch { margin: 0; padding: 30px 0 32px; border-top: 1px solid var(--line); }
+html.p-stoff .p-haupt > section.ch:first-child { border-top: 0; padding-top: 6px; }
+html.p-stoff .p-haupt > section.ch > p:last-child, html.p-stoff .p-haupt > section.ch > ul:last-child { margin-bottom: 0; }
+html.p-stoff .ch-head { margin-bottom: 14px; }
+/* Formel-Block als Panel, Merke-Zeile mit Limetten-Strich */
+html.p-fein .ch .katex-display { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 16px; margin: 16px 0; }
+html.p-fein .merke, html.p-fein .regel { border-left: 4px solid var(--lime); background: color-mix(in srgb, var(--lime) 10%, var(--card)); }
+.p-lern-link .p-sym .p-ikon { width: 18px; height: 18px; }
+.p-lern-link .p-pfeil { display: inline-flex; color: var(--ink); }
+.p-lern-link .p-pfeil .p-ikon { width: 16px; height: 16px; }
+@media (max-width: 860px) {
+  html.p-stoff .p-haupt > section.ch { padding: 24px 0 26px; }
+}
+html.p-fein header.p-kopfteil.p-prep-rechts { grid-template-columns: minmax(0, 1fr); padding-bottom: 22px; }
+.p-rand:has(> .p-prep) { position: static; }
+.p-rand > .p-prep { box-shadow: none; }
+html.p-stoff .ch-head h2 { margin: 0; }
+html.p-stoff .p-haupt > section.ch { padding: 26px 0 28px; }
+html.p-stoff .p-haupt > section.ch > p:first-of-type { margin-top: 0; }
+
+/* ---------- Etappe 6.3 · Lernkarten: Karte als Sticker, „Wusste ich“ Limette, Rest Geist ---------- */
+html.p-lernkarten .karte { border: 2px solid var(--rand, var(--ink)); border-radius: 22px; box-shadow: var(--schatten-sticker, 4px 4px 0 var(--ink)); }
+html.p-lernkarten .karte .seite { box-shadow: none; }
+html.p-lernkarten .knoepfe button.gross { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+html.p-lernkarten .knoepfe button.gross:not(:disabled):hover { border-color: var(--ink); }
+html.p-lernkarten .knoepfe button.gross.gewusst { background: var(--lime); color: #111; border: 2px solid #111; box-shadow: 3px 3px 0 #111; }
+html.p-lernkarten .knoepfe button.gross:disabled { opacity: 0.5; }
+/* Übungen: „Prüfen“ Limette, „Neue Aufgabe“/„Lösung“ Geist */
+html.p-uebungen .row button[data-k="pruefen"] { background: var(--lime); color: #111; border: 2px solid #111; font-weight: 700; box-shadow: 2px 2px 0 #111; }
+html.p-uebungen .row button.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }

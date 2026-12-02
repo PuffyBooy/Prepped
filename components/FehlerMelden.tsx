@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { fehlerMeldenAktion } from "@/app/[fach]/[thema]/[bereich]/melden-aktion";
 import "./fehler-melden.css";
+import Ikon from "@/components/Ikon";
 
 const TEXT_MAX = 1000;
 const GRUENDE = [
@@ -84,7 +85,7 @@ export default function FehlerMelden({ fach, thema, bereich }: { fach: string; t
           if (ergebnis?.ok) setErgebnis(null);
         }}
       >
-        <span aria-hidden>⚑</span>
+        <Ikon name="flagge" groesse={16} />
         <span className="fehler-melden-text">Fehler melden</span>
       </button>
       {offen && (

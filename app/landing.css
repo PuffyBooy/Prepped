@@ -6,12 +6,10 @@
 .lp { --lp-breite: 1180px; overflow-x: clip; }
 .lp-innen { max-width: var(--lp-breite); margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 
-/* ---------- Kopf (Glas) ---------- */
+/* ---------- Kopf (deckend, ohne Blur: ruhigeres Scrollen) ---------- */
 .lp-kopf {
   position: sticky; top: 0; z-index: 50;
-  background: color-mix(in srgb, var(--card) 78%, transparent);
-  backdrop-filter: saturate(1.6) blur(14px);
-  -webkit-backdrop-filter: saturate(1.6) blur(14px);
+  background: var(--card);
   border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   padding-top: env(safe-area-inset-top, 0px);
 }

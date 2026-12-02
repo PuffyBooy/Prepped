@@ -8,7 +8,14 @@ import type { AktuellerNutzer } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 
 /** Alles, was die Schnellsuche (Strg+K) findet: Seiten, Fächer, Themen, Prüfungen, Kurse der Lehrkraft. */
-export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { themen: Thema[] })[], pruefungen: Pruefung[], fachNamen: Map<string, string>): Promise<Befehl[]> {
+export async function befehleLesen(
+  nutzer: AktuellerNutzer,
+  faecher: (Fach & { themen: Thema[] })[],
+  pruefungen: Pruefung[],
+  fachNamen: Map<string, string>,
+  /** Schüler:innen ohne Lehrkraft sehen „Fragen für den Lehrer“ nicht (lib/kurse.ts hatLehrkraft) */
+  mitLehrkraft = true,
+): Promise<Befehl[]> {
   const seiten: Befehl[] = [
     { titel: "Heute", unter: "Startseite", href: "/", symbol: "☀️" },
     { titel: "Tutor", unter: "Fragen zum ganzen Stoff", href: "/tutor", symbol: "💬" },
@@ -21,8 +28,7 @@ export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { t
     { titel: "Formelsammlung", unter: "Mathematik, offiziell (Matura)", href: "/formelsammlung", symbol: "📐" },
     { titel: "Merkzettel", href: "/merkzettel", symbol: "⭐" },
     { titel: "Meine Tutor-Chats", href: "/chats", symbol: "💬" },
-    { titel: "Stoff wünschen", href: "/wuensche", symbol: "💡" },
-    { titel: "Fragen für den Lehrer", href: "/fragen", symbol: "🧑‍🏫" },
+    ...(mitLehrkraft ? [{ titel: "Fragen für den Lehrer", href: "/fragen", symbol: "🧑‍🏫" }] : []),
     { titel: "Mitschrift hochladen", href: "/mitschriften", symbol: "📤" },
     { titel: "Mein Konto", unter: "Profil, Schule, Plan, Sicherheit, Erinnerungen, Daten", href: "/konto", symbol: "👤" },
     { titel: "Mitgliedschaft", unter: "Mein Konto · Plan, Plus und was drin ist", href: "/konto/plan", symbol: "⭐" },

@@ -224,7 +224,7 @@ function aufraeumen() {
     let dunkel = true;
     for (const pfad of ['/konto', ...BEREICHE.map(([s]) => '/konto/' + s)]) {
       await d.goto(B + pfad);
-      const hell = await d.locator('.konto-karte, .panel, .ms-paket').first().evaluate((e) => { const [r, g, bl] = getComputedStyle(e).backgroundColor.match(/\d+/g).map(Number); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; });
+      const hell = await d.locator('.konto-karte, .panel, .ms-paket, .app-kachel').first().evaluate((e) => { const [r, g, bl] = getComputedStyle(e).backgroundColor.match(/\d+/g).map(Number); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; });
       if (hell > 110) { dunkel = false; console.log('    hell:', pfad, hell); }
     }
     await d.goto(B + '/konto');

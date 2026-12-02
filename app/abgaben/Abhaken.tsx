@@ -111,9 +111,7 @@ export default function Abhaken(p: Props) {
     return (
       <li key={b.id} className={`beispiel-kachel${istBonus ? " bonus" : ""}${e ? " erledigt" : ""}${f ? " mit-frage" : ""}`}>
         <button type="button" className="beispiel-haken" aria-pressed={Boolean(e)} disabled={gesperrt} onClick={() => umschalten(b.id)}>
-          <span className="kaestchen" aria-hidden>
-            {e ? "✓" : ""}
-          </span>
+          <span className={`haken-box${e ? " an" : " leer"}`} aria-hidden />
           <span className="mono">{beispielText(b)}</span>
           {e?.verspaetet && <small className="leise">verspätet</small>}
         </button>
@@ -187,9 +185,9 @@ export default function Abhaken(p: Props) {
             ? jetzt === null
               ? " "
               : rest
-                ? `⏳ ${rest}`
+                ? rest
                 : gesperrt
-                  ? "🔒 Frist vorbei, das Blatt ist gesperrt."
+                  ? "Frist vorbei, das Blatt ist gesperrt."
                   : "Frist vorbei: was du jetzt abhakst, wird als „verspätet“ markiert."
             : "Ohne Frist."}
         </span>
@@ -241,7 +239,7 @@ export default function Abhaken(p: Props) {
           />
         </div>
         <div className="reihe">
-          <button type="submit" className="knopf geist klein">
+          <button type="submit" className="knopf klein">
             Kommentar speichern
           </button>
           {meldung?.ok && <span className="meldung ok klein">{meldung.text}</span>}

@@ -56,7 +56,7 @@ export default function NeuFormular({
 
   return (
     <form
-      className="panel stapel"
+      className="app-kachel stapel app-formular"
       onSubmit={(e) => {
         e.preventDefault();
         setMeldung(null);
@@ -160,7 +160,7 @@ export default function NeuFormular({
           {meldung}
         </p>
       )}
-      <button className="knopf" type="submit" disabled={laeuft || !themen.length || !gewaehlt.length} style={{ justifySelf: "start" }}>
+      <button className="knopf lime gross" type="submit" disabled={laeuft || !themen.length || !gewaehlt.length} style={{ justifySelf: "start" }}>
         {laeuft ? "Wird gestartet …" : "Übungsset bauen"}
       </button>
       <p className="leise klein" style={{ margin: 0 }}>

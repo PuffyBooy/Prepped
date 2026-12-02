@@ -2,6 +2,7 @@ import SeitenTour from "@/components/SeitenTour";
 import { hinweisOffen } from "@/lib/start";
 import type { Metadata } from "next";
 import Link from "next/link";
+import LeerZustand from "@/components/LeerZustand";
 import Md from "@/components/bloecke/Md";
 import { nutzerPflicht } from "@/lib/session";
 import { fehlerheftLesen, typischeFehler } from "@/lib/uebungen";
@@ -21,7 +22,7 @@ export default async function FehlerheftSeite() {
   if (ich.ansichtVon) {
     return (
       <main className="seite" style={{ maxWidth: 560 }}>
-        <p className="panel">🔒 Das Fehlerheft ist privat – auch beim „Als Nutzer ansehen“ nicht sichtbar.</p>
+        <LeerZustand ikon="schloss" text="Das Fehlerheft ist privat – auch beim „Als Nutzer ansehen“ nicht sichtbar." />
       </main>
     );
   }
@@ -36,16 +37,18 @@ export default async function FehlerheftSeite() {
 
   return (
     <main className="seite" style={{ maxWidth: 820 }}>
-      <Link href="/uebungen" className="knopf geist klein" style={{ justifySelf: "start" }}>
-        ← Üben
-      </Link>
       <header className="stapel" style={{ gap: 6 }}>
-        <h1>Fehlerheft</h1>
+        <p className="kicker brotkrumen">
+          <Link href="/uebungen">Üben</Link> <span aria-hidden>/</span> Fehlerheft
+        </p>
+        <h1>
+          <span className="mark">Fehlerheft</span>
+        </h1>
         <p className="lead">Hier landet alles, was du bei Übungen falsch hattest. Übe es nochmal – was du dann richtig hast, ist erledigt.</p>
       </header>
 
       {offen.length === 0 ? (
-        <p className="panel leise">Nichts offen. 🎉 Falsche Antworten aus Übungen und Übungssets landen automatisch hier.</p>
+        <LeerZustand ikon="haken" text="Nichts offen – falsche Antworten aus Übungen landen automatisch hier." knopf={{ href: "/uebungen/neu", text: "Übungsset bauen" }} />
       ) : (
         <>
           <FehlerUeben eintraege={ueben.map((f) => ({ id: f.id, block: f.block!, titel: f.titel }))} />

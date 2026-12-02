@@ -195,11 +195,11 @@ export const HILFE: HilfeArtikel[] = [
   {
     id: "lehrkraft-fragen",
     gruppe: "schueler",
-    titel: "Lehrkraft fragen, Stoff wünschen, Mitschrift hochladen",
-    kurz: "Unter „Gruppen“: Frage an die Lehrkraft, Stoff wünschen; Mitschriften über „+ Hochladen“.",
-    schritte: ["„Frage an die Lehrkraft“: kommt bei der Lehrkraft deines Kurses an.", "„Stoff wünschen“: zum Beispiel mehr Übungen zu einem Thema.", "„Mitschrift hochladen“: deine Mitschrift als Foto/PDF für die Lehrkraft."],
+    titel: "Lehrkraft fragen, Mitschrift hochladen",
+    kurz: "Unter „Gruppen“: Frage an die Lehrkraft (wenn du in einem Kurs mit Lehrkraft bist); Mitschriften über „+ Hochladen“.",
+    schritte: ["„Frage an die Lehrkraft“: kommt bei der Lehrkraft deines Kurses an. Den Punkt gibt es nur, wenn du eine Lehrkraft hast.", "„Mitschrift hochladen“: deine Mitschrift als Foto/PDF für die Lehrkraft."],
     link: { href: "/fragen", text: "Frage stellen" },
-    stichworte: "frage wunsch mitschrift hochladen lehrer",
+    stichworte: "frage mitschrift hochladen lehrer",
   },
   {
     id: "kalender",

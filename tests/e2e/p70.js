@@ -101,9 +101,10 @@ const inTagen = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0
     pruef(/p70-Test Funktionen/.test(await a.locator('#naechste').innerText()), 'Suche + Fach-Filter findet sie');
 
     console.log('7 Wunsch und Frage in der Gruppe');
+    // Etappe 6.3: kein Link mehr in der Oberfläche („Stoff wünschen“ ist raus), die Seite selbst gibt es weiter
     await c.goto(B + `/gruppen/${G}`);
-    await c.getByRole('link', { name: 'Wünsche der Gruppe' }).click();
-    await c.waitForURL(B + `/wuensche?gruppe=${G}`);
+    pruef((await c.getByRole('link', { name: 'Wünsche der Gruppe' }).count()) === 0, 'Gruppenseite: kein Link „Wünsche der Gruppe“ mehr');
+    await c.goto(B + `/wuensche?gruppe=${G}`);
     await c.fill('#wunsch-text', 'p70 Bitte Lernkarten zu linearen Funktionen');
     await c.getByRole('button', { name: 'Wunsch abschicken' }).click();
     await c.locator('.meldung.ok').waitFor();
@@ -121,7 +122,7 @@ const inTagen = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0
     pruef(sql(`select klasse_id from lehrer_frage where text like 'p70 Was%'`) === String(G), 'Frage hat klasse_id der Gruppe');
     await c.goto(B + `/gruppen/${G}`);
     const wf = await c.locator('#wuensche-fragen').innerText();
-    pruef(/p70 Was ist die Steigung/.test(wf) && /p70 Bitte Lernkarten/.test(wf), 'Gruppenseite zeigt Wunsch und Frage');
+    pruef(/p70 Was ist die Steigung/.test(wf) && !/p70 Bitte Lernkarten/.test(wf), 'Gruppenseite zeigt die Frage (Wünsche nicht mehr)');
     await fremd.goto(B + '/fragen');
     pruef(!/p70 Was ist die Steigung/.test(await fremd.locator('main').innerText()), 'Fremde sehen die Frage nicht unter /fragen');
 

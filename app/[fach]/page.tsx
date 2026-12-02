@@ -2,6 +2,7 @@ import { stufeName } from "@/lib/stufen";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Ikon from "@/components/Ikon";
 import PruefungKarte from "@/components/PruefungKarte";
 import { fachLesen, themenLesen } from "@/lib/inhalte";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
@@ -11,6 +12,7 @@ import { inhaltOptionen, zugangLesen } from "@/lib/zugang";
 import { abhakenErlaubt, meineBlaetter } from "@/lib/abgaben";
 import { kurseDesSchuelers } from "@/lib/kurse";
 import { mitteilungenLesen } from "@/lib/mitteilungen";
+import { fachStil } from "@/lib/stile/faecher";
 
 type Props = { params: Promise<{ fach: string }> };
 
@@ -60,45 +62,50 @@ export default async function FachSeite({ params }: Props) {
     return (
       <li key={t.id}>
         <Link href={`/${fach.slug}/${t.slug}`} className="themen-zeile">
-          <span className="nr mono">{i + 1}</span>
+          <span className="nr mono">{String(i + 1).padStart(2, "0")}</span>
           <span className="inhalt">
             <b>{t.titel}</b>
             {t.beschreibung && <span className="leise klein">{t.beschreibung}</span>}
           </span>
           <span className="rechts">
-            {!t.sichtbar && <span className="abzeichen grau">unsichtbar</span>}
-            {mitStufe && st && <span className="abzeichen grau">{stufeName(st)}</span>}
+            {!t.sichtbar && <span className="abz leise">unsichtbar</span>}
+            {mitStufe && st && <span className="abz leise">{stufeName(st)}</span>}
             {kommend
               .filter((p) => p.themen.some((x) => x.id === t.id))
               .slice(0, 2)
               .map((p) => (
-                <span key={p.id} className="abzeichen" title={`${p.art} am ${datumKurz(p.datum)}`}>
+                <span key={p.id} className={`abz ${p.art === "Schularbeit" ? "sa" : "test"}`} title={`${p.art} am ${datumKurz(p.datum)}`}>
                   für {p.titel}
                 </span>
               ))}
           </span>
+          <Ikon name="weiter" className="themen-pfeil" />
         </Link>
       </li>
     );
   };
 
   return (
-    <main className="seite seite-breit fach-seite">
+    <main className="seite seite-breit fach-seite fach-farbe" style={fachStil(fach.slug)}>
       <header className="stapel" style={{ gap: 6 }}>
-        <p className="brotkrumen klein">
+        <p className="kicker brotkrumen">
+          <span className="fach-punkt" aria-hidden />
           <Link href="/faecher">Fächer</Link> <span aria-hidden>/</span> {fach.name}
         </p>
-        <div className="reihe" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
+        <div className="fach-kopf">
           <div className="stapel" style={{ gap: 4 }}>
-            <h1>{fach.name}</h1>
+            <h1>
+              <span className="mark">{fach.name}</span>
+            </h1>
             {schueler && (
-              <p className="leise">
+              <p className="lead">
                 {meineStufe ? stufeName(meineStufe) : "Alle Klassen"}
                 {kurs && <> · Kurs {kurs.anzeige}{kurs.lehrkraefte.length > 0 && <> mit {kurs.lehrkraefte.map((l) => l.name).join(", ")}</>}</>}
               </p>
             )}
           </div>
-          <Link href={`/tutor?neu=1&fach=${fach.slug}`} className="knopf">
+          <Link href={`/tutor?neu=1&fach=${fach.slug}`} className="knopf hell klein">
+            <Ikon name="tutor" />
             Tutor für {fach.name}
           </Link>
         </div>
@@ -108,9 +115,10 @@ export default async function FachSeite({ params }: Props) {
               <Link
                 key={t.id}
                 href={t.bereiche.length === 1 ? `/${fach.slug}/${t.slug}/${t.bereiche[0].slug}` : `/${fach.slug}/${t.slug}`}
-                className="knopf geist"
+                className="knopf geist klein"
               >
-                📐 {t.titel}
+                <Ikon name="formel" />
+                {t.titel}
               </Link>
             ))}
           </div>
@@ -120,10 +128,10 @@ export default async function FachSeite({ params }: Props) {
       <div className="fach-raster">
         <div className="stapel" style={{ gap: 22 }}>
           {imUnterricht.length > 0 && (
-            <section className="panel stapel im-unterricht" aria-labelledby="h-unterricht">
+            <section className="stapel im-unterricht" aria-labelledby="h-unterricht">
               <div className="reihe" style={{ gap: 10 }}>
                 <h2 id="h-unterricht">Im Unterricht</h2>
-                <span className="abzeichen lime">{kurs?.lehrkraefte.length ? `von ${kurs.lehrkraefte.map((l) => l.name).join(", ")}` : "aus deinem Kurs"}</span>
+                <span className="abz leise">{kurs?.lehrkraefte.length ? `von ${kurs.lehrkraefte.map((l) => l.name).join(", ")}` : "aus deinem Kurs"}</span>
               </div>
               <ol className="themen-liste">{imUnterricht.map((t, i) => zeile(t, i))}</ol>
             </section>
@@ -139,7 +147,7 @@ export default async function FachSeite({ params }: Props) {
           </section>
 
           {frueher.length > 0 && (
-            <details className="panel wiederholen">
+            <details className="app-kachel wiederholen">
               <summary>
                 <b>Wiederholen:</b> {fruehereStufen.map((s) => `${s}.`).join(", ")} Klasse ({frueher.length} {frueher.length === 1 ? "Thema" : "Themen"})
               </summary>
@@ -147,31 +155,35 @@ export default async function FachSeite({ params }: Props) {
             </details>
           )}
 
-          <Link href={`/wuensche?fuer=${fach.slug}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
-            💡 Fehlt ein Thema? Wünsch es dir
-          </Link>
         </div>
 
         <aside className="stapel" style={{ gap: 14, alignContent: "start" }}>
+          {kommend.slice(0, 2).map((p, i) => (
+            <PruefungKarte key={p.id} p={p} hervor={i === 0} />
+          ))}
           {offeneBlaetter.length > 0 && (
-            <section className="panel stapel" style={{ gap: 8 }}>
-              <h2 className="klein-titel">Abgaben in {fach.name}</h2>
+            <section className="app-kachel fach-abgaben" aria-labelledby="h-abgaben">
+              <h2 id="h-abgaben" className="kicker">
+                Abgaben in {fach.name}
+              </h2>
               {offeneBlaetter.map((b) => (
-                <Link key={b.blatt.id} href={`/abgaben/${b.blatt.id}`} className="reihe" style={{ justifyContent: "space-between" }}>
-                  <span>{b.blatt.titel}</span>
-                  <span className="mono klein">
-                    {b.stand.erledigt} / {b.stand.gesamt}
+                <Link key={b.blatt.id} href={`/abgaben/${b.blatt.id}`} className="fach-abgabe">
+                  <span className="fach-abgabe-zeile">
+                    <b>{b.blatt.titel}</b>
+                    <span className="mono klein">
+                      {b.stand.erledigt} / {b.stand.gesamt}
+                    </span>
+                  </span>
+                  <span className="fortschritt-balken duenn" aria-hidden>
+                    <i style={{ width: `${b.stand.gesamt ? Math.round((100 * b.stand.erledigt) / b.stand.gesamt) : 0}%` }} />
                   </span>
                 </Link>
               ))}
             </section>
           )}
-          {kommend.slice(0, 2).map((p) => (
-            <PruefungKarte key={p.id} p={p} />
-          ))}
           {mitteilung && (
-            <section className="panel stapel" style={{ gap: 4 }}>
-              <h2 className="klein-titel">Mitteilung</h2>
+            <section className="app-kachel" style={{ gap: 6 }}>
+              <h2 className="kicker">Mitteilung</h2>
               <p>{mitteilung.text}</p>
               <p className="leise klein">
                 {mitteilung.von} · {datumKurz(mitteilung.erstelltAm)}

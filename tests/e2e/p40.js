@@ -55,8 +55,8 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     console.log("3 Erklär's mir");
     sql(`delete from rate_limit`);
     await s.goto(B + '/mathematik/integralrechnung');
-    pruef((await s.getByRole('button', { name: "🗣️ Erklär's mir" }).count()) === 1, 'Knopf auf der Themenseite');
-    await s.getByRole('button', { name: "🗣️ Erklär's mir" }).click();
+    pruef((await s.getByRole('button', { name: "Erklär's mir", exact: true }).count()) === 1, 'Knopf auf der Themenseite');
+    await s.getByRole('button', { name: "Erklär's mir", exact: true }).click();
     await s.waitForURL(/\/tutor\?neu=1&fach=mathematik/);
     await s.locator('.tutor-verlauf').getByText("🗣️ Erklär's mir: Ich erkläre dir jetzt das Thema „Integralrechnung“").waitFor({ timeout: 10000 });
     pruef(true, 'Startnachricht im Tutor abgeschickt');
@@ -68,7 +68,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     await s.locator('.tutor-eingabe').getByRole('button', { name: 'Senden' }).click();
     await s.locator('.tutor-erklaer-ende').waitFor({ timeout: 15000 });
     pruef(true, '„Fertig – wie war ich?“ erscheint');
-    await s.getByRole('button', { name: '✅ Fertig – wie war ich?' }).click();
+    await s.getByRole('button', { name: 'Fertig – wie war ich?' }).click();
     await s.locator('.tutor-verlauf').getByText('🗣️ Fertig – wie gut war meine Erklärung?').waitFor({ timeout: 10000 });
     await s.waitForTimeout(2500);
     pruef((await s.locator('.tutor-erklaer-ende').count()) === 0, 'nach der Rückmeldung kein „Fertig“ mehr');

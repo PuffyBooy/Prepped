@@ -57,9 +57,76 @@ export type IkonName =
   | "kaefer"
   | "herz"
   | "play"
-  | "liste";
+  | "liste"
+  | "weiter"
+  | "kalender"
+  | "datei"
+  | "kamera"
+  | "punkte"
+  | "kopfhoerer"
+  | "lautsprecher"
+  | "flagge"
+  | "licht";
 
 export const PFADE: Record<IkonName, React.ReactNode> = {
+  weiter: <path d="M9.5 6l6 6-6 6" />,
+  kopfhoerer: (
+    <>
+      <path d="M4 15.5V12a8 8 0 0 1 16 0v3.5" />
+      <rect x="3.5" y="14" width="4.5" height="6.5" rx="1.8" />
+      <rect x="16" y="14" width="4.5" height="6.5" rx="1.8" />
+    </>
+  ),
+  lautsprecher: (
+    <>
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+      <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+    </>
+  ),
+  schloss: (
+    <>
+      <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+      <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />
+    </>
+  ),
+  flagge: <path d="M5.5 21V4.5M5.5 4.5h11l-2.2 4 2.2 4h-11" />,
+  licht: (
+    <>
+      <path d="M9 17.5h6M10 20.5h4" />
+      <path d="M12 3.5a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V17h5.2v-.7c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.5z" />
+    </>
+  ),
+  punkte: (
+    <>
+      <circle cx="5.5" cy="12" r="1.2" />
+      <circle cx="12" cy="12" r="1.2" />
+      <circle cx="18.5" cy="12" r="1.2" />
+    </>
+  ),
+  kalender: (
+    <>
+      <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+      <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+    </>
+  ),
+  datei: (
+    <>
+      <path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3.5V8h4.5M9 13h6M9 16.5h4" />
+    </>
+  ),
+  kamera: (
+    <>
+      <path d="M4 8.5a2 2 0 0 1 2-2h2l1.5-2h5L16 6.5h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  uhr: (
+    <>
+      <circle cx="12" cy="13" r="7.5" />
+      <path d="M12 9.5V13l2.5 1.5M10 3h4" />
+    </>
+  ),
   start: (
     <>
       <path d="M3.5 10.5 12 3.5l8.5 7" />
@@ -280,20 +347,8 @@ export const PFADE: Record<IkonName, React.ReactNode> = {
       <path d="M10 20.5v-5h4v5" />
     </>
   ),
-  // Etappe 6.3 (Mitgliedschaft, Feedback): Schloss, Sanduhr, Uhr, Käfer (Fehler), Herz (Lob), Abspielen, Liste
-  schloss: (
-    <>
-      <rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" />
-      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5" />
-    </>
-  ),
-  sanduhr: <path d="M6.5 3.5h11M6.5 20.5h11M7.5 3.5c0 4.5 4.5 5.5 4.5 8.5s-4.5 4-4.5 8.5M16.5 3.5c0 4.5-4.5 5.5-4.5 8.5s4.5 4 4.5 8.5" />,
-  uhr: (
-    <>
-      <circle cx="12" cy="13" r="8" />
-      <path d="M12 9v4l2.5 2.5M9.5 2.5h5" />
-    </>
-  ),
+  // Etappe 6.3 (Mitgliedschaft, Feedback): Schloss, Sanduhr, Uhr, Käfer (Fehler), Herz (Lob), Abspielen, Liste,
+  sanduhr: <path d="M6.5 3.5h11M6.5 20.5h11M7.5 3.5c0 4.5 4.5 5.5 4.5 8.5s-4.5 4-4.5 8.5M16.5 3.5c0 4.5-4.5 5.5-4.5 8.5s4.5 4 4.5 8.5" />,,
   kaefer: (
     <>
       <rect x="7" y="8" width="10" height="13" rx="5" />

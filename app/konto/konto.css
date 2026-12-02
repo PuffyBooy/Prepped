@@ -10,7 +10,7 @@
   align-items: start;
 }
 .konto-inhalt { min-width: 0; }
-.konto-seite { display: grid; gap: 20px; min-width: 0; max-width: 800px; }
+.konto-seite { display: grid; gap: 20px; min-width: 0; max-width: 880px; }
 
 /* ---------- Menü links ---------- */
 .konto-menue { position: sticky; top: calc(var(--kopf-hoehe, 60px) + 20px); display: grid; gap: 2px; }
@@ -24,7 +24,7 @@
 }
 .konto-menue-punkt .konto-sym { color: var(--muted); flex: none; }
 .konto-menue-punkt:hover { background: color-mix(in srgb, var(--card) 70%, transparent); }
-.konto-menue-punkt.an { background: var(--card); box-shadow: var(--shadow-sanft); font-weight: 700; }
+.konto-menue-punkt.an { background: var(--card); border: 1px solid var(--line); font-weight: 700; padding: 8px 11px; }
 .konto-menue-punkt.an .konto-sym { color: var(--ink); }
 .konto-punkt { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); flex: none; }
 .konto-menue-trenner { border-top: 1px solid var(--line); margin: 10px 12px; }
@@ -35,7 +35,7 @@
 /* ---------- Kopf einer Seite ---------- */
 .konto-kopf { display: grid; gap: 6px; }
 .konto-eyebrow { font: 700 12px var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.konto-kopf h1 { font-size: clamp(30px, 5vw, 42px); }
+.konto-kopf h1 { font-size: clamp(34px, 5vw, 52px); font-weight: 850; letter-spacing: -0.05em; }
 .konto-kopf h1 mark { background: linear-gradient(transparent 58%, var(--accent-soft) 58%); color: inherit; padding: 0 2px; }
 .konto-zurueck { display: none; color: var(--muted); font-weight: 600; text-decoration: none; font-size: 15px; }
 .konto-hinweis { padding: 12px 14px; border-radius: 12px; background: var(--gold-soft); font-size: 14.5px; max-width: none; }
@@ -44,7 +44,7 @@
 .konto-karte,
 .konto-seite .panel {
   background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte, 18px);
-  box-shadow: var(--shadow-sanft); padding: 22px 24px; display: grid; gap: 14px; min-width: 0;
+  padding: 22px 24px; display: grid; gap: 14px; min-width: 0;
 }
 .konto-karte h2,
 .konto-seite .panel h2 { font-size: 20px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -68,7 +68,7 @@
 .konto-zeile-text span { font-size: 14px; color: var(--muted); }
 .konto-zeile-rechts { display: flex; align-items: center; gap: 8px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
 .konto-sym-box { width: 40px; height: 40px; border-radius: 11px; background: var(--paper-2); display: grid; place-items: center; flex: none; color: var(--ink); font-weight: 800; }
-.konto-pfeil { margin-left: auto; color: var(--muted); font-size: 22px; line-height: 1; }
+.konto-pfeil { margin-left: auto; color: var(--muted); font-size: 22px; line-height: 1; flex: none; }
 
 /* ---------- Profilbild und Profilkopf ---------- */
 .konto-bild {
@@ -83,10 +83,14 @@
 .konto-profilkopf { display: flex; gap: 22px; align-items: center; }
 .konto-profilkopf h2 { font-size: 28px; letter-spacing: -0.04em; }
 .konto-profil-unter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 6px; max-width: none; }
-.konto-nummer { font-weight: 700; font-size: 13.5px; background: var(--paper-2); padding: 3px 8px; border-radius: 7px; }
+.konto-nummer { font-weight: 700; font-size: 12.5px; border: 1px solid var(--line); padding: 3px 8px; border-radius: 999px; }
+.konto-profilkopf .konto-bild { border: 2px solid var(--rand); }
 
-/* ---------- Konto-Check ---------- */
+/* ---------- Konto-Check (Sticker: der Höhepunkt der Übersicht) ---------- */
 .konto-check { grid-template-columns: 1fr 1.4fr; gap: 24px; align-items: center; }
+.konto-check .fortschritt-balken { margin-bottom: 10px; }
+.konto-liste li .haken-box { font-size: 20px; }
+.konto-liste li.ja { background: transparent; }
 .konto-check-zahl { font: 800 46px var(--f-display); letter-spacing: -0.05em; margin: 4px 0 8px; }
 .konto-check-zahl small { font-size: 22px; color: var(--muted); }
 .konto-balken { height: 8px; border-radius: 999px; background: var(--paper-2); overflow: hidden; margin-bottom: 10px; }
@@ -101,10 +105,11 @@
 
 /* ---------- Kacheln der Übersicht ---------- */
 .konto-kacheln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.konto-kachel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; gap: 14px; align-items: center; text-decoration: none; color: var(--ink); min-width: 0; }
+.konto-kachel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte, 22px); padding: 18px 20px; display: flex; gap: 14px; align-items: center; text-decoration: none; color: var(--ink); min-width: 0; }
 .konto-kachel:hover { border-color: var(--ink); }
 .konto-kachel > span:nth-child(2) { min-width: 0; }
-.konto-kachel b { display: block; font-family: var(--f-display); font-size: 17px; letter-spacing: -0.01em; }
+.konto-kachel b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--f-display); font-size: 17px; font-weight: 750; letter-spacing: -0.02em; }
+.konto-kachel .konto-pfeil { flex: none; }
 .konto-kachel span span { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
 
 /* ---------- Profil, Code ---------- */
