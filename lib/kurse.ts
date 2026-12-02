@@ -96,18 +96,20 @@ export async function kursIdsDesSchuelers(userId: string): Promise<number[]> {
  * ihrer Klassen). Nur dann zeigt die Oberfläche „Frage an die Lehrkraft“.
  */
 export async function hatLehrkraft(userId: string): Promise<boolean> {
-  const kurse = await kursIdsDesSchuelers(userId);
-  if (kurse.length) {
-    const [k] = await db.select({ id: kursLehrkraft.kursId }).from(kursLehrkraft).where(inArray(kursLehrkraft.kursId, kurse)).limit(1);
-    if (k) return true;
-  }
-  const meine = db.select({ id: klassenMitglied.klasseId }).from(klassenMitglied).where(eq(klassenMitglied.userId, userId));
-  const [l] = await db
-    .select({ id: klassenMitglied.klasseId })
-    .from(klassenMitglied)
-    .where(and(inArray(klassenMitglied.klasseId, meine), eq(klassenMitglied.rolle, "lehrkraft")))
-    .limit(1);
-  return Boolean(l);
+  // eine einzige exists-Abfrage (läuft im Layout bei jedem Seitenaufruf von Schüler:innen)
+  const r = await db.execute<{ ja: boolean }>(sql`select (
+    exists (
+      select 1 from kurs_klasse kk
+      join kurs_lehrkraft kl on kl.kurs_id = kk.kurs_id
+      join klassen_mitglied m on m.klasse_id = kk.klasse_id and m.rolle = 'schueler'
+      where m.user_id = ${userId}
+    ) or exists (
+      select 1 from klassen_mitglied ich
+      join klassen_mitglied l on l.klasse_id = ich.klasse_id and l.rolle = 'lehrkraft'
+      where ich.user_id = ${userId}
+    )
+  ) as ja`);
+  return Boolean(r.rows[0]?.ja);
 }
 
 export async function kurseDesSchuelers(userId: string, fachNamen?: Map<string, string>) {

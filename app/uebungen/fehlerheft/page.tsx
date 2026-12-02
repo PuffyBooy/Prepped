@@ -22,7 +22,7 @@ export default async function FehlerheftSeite() {
   if (ich.ansichtVon) {
     return (
       <main className="seite" style={{ maxWidth: 560 }}>
-        <p className="panel">🔒 Das Fehlerheft ist privat – auch beim „Als Nutzer ansehen“ nicht sichtbar.</p>
+        <LeerZustand ikon="schloss" text="Das Fehlerheft ist privat – auch beim „Als Nutzer ansehen“ nicht sichtbar." />
       </main>
     );
   }

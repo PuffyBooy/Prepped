@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import LeerZustand from "@/components/LeerZustand";
 import { nutzerPflicht } from "@/lib/session";
 import { suchen } from "@/lib/suche";
 import { bedeutungSuchen } from "@/lib/bedeutung";
@@ -26,7 +27,9 @@ export default async function SuchSeite({ searchParams }: Props) {
   return (
     <main className="seite" style={{ maxWidth: 820 }}>
       <header className="stapel" style={{ gap: 12 }}>
-        <h1>Suche</h1>
+        <h1>
+          <span className="mark">Suche</span>
+        </h1>
         <form action="/suche" className="suchform" role="search">
           <input className="eingabe" type="search" name="q" defaultValue={q} placeholder="z. B. Hückel, Addition, Schularbeit …" autoFocus aria-label="Suchbegriff" />
           <button className="knopf" type="submit">
@@ -36,7 +39,7 @@ export default async function SuchSeite({ searchParams }: Props) {
         {q && begriffe.length === 0 && <p className="leise">Bitte mindestens 2 Buchstaben eingeben.</p>}
       </header>
 
-      {nichts && <p className="panel leise">Nichts gefunden für „{q}“. Probier ein anderes Wort oder nur einen Teil davon.</p>}
+      {nichts && <LeerZustand ikon="suche" text={<>Nichts gefunden für „{q}“ – probier ein anderes Wort.</>} knopf={{ href: "/faecher", text: "Zu den Fächern" }} />}
 
       {treffer.length > 0 && (
         <section className="stapel">
@@ -44,10 +47,12 @@ export default async function SuchSeite({ searchParams }: Props) {
           <ul className="such-liste">
             {treffer.map((t) => (
               <li key={t.art + t.href}>
-                <Link href={t.href}>
-                  <span className="abzeichen grau">{t.art}</span>
-                  <b>{t.titel}</b>
-                  <span className="leise klein">{t.unter}</span>
+                <Link href={t.href} className="such-zeile">
+                  <span className="such-art mono">{t.art}</span>
+                  <span className="such-inhalt">
+                    <b>{t.titel}</b>
+                    <span className="leise klein">{t.unter}</span>
+                  </span>
                 </Link>
               </li>
             ))}

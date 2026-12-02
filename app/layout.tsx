@@ -34,6 +34,7 @@ import { hatLehrkraft } from "@/lib/kurse";
 import { STANDARD_STIL } from "@/lib/stile";
 import { schulMarke } from "@/lib/schulen";
 import { akzentVariablen } from "@/lib/schul-verwaltung";
+import { bildFarbeVon } from "@/app/konto/konto-daten";
 
 // Die Schriften von „Prepped“. Next.js lädt sie beim Bauen herunter und liefert
 // sie selbst aus (der Browser muss dafür nicht zu Google).
@@ -103,7 +104,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       ])
     : [0, [], 0, 0, []];
   // Etappe 2: Logo, Name und Akzentfarbe der Hauptschule (nur offizielle Schulen; lib/stile/schule.css)
-  const marke = nutzer ? await schulMarke(nutzer.id) : null;
+  const [marke, bildFarbe] = nutzer ? await Promise.all([schulMarke(nutzer.id), bildFarbeVon(nutzer.id)]) : [null, undefined];
   // Etappe 3c: Tester-Abzeichen und Feedback-Knopf (Feature-Schalter, lib/schalter.ts); nicht in der Demo und nicht beim „Ansehen als“
   const [tester, feedbackKnopf] = nutzer && !nutzer.demo && !nutzer.ansichtVon ? await Promise.all([istTester(nutzer.id), schalterAn("feedback_knopf", nutzer)]) : [false, false];
   const schulFarbe = akzentVariablen(marke?.akzentfarbe);
@@ -147,6 +148,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             tester={tester}
             funktionen={funktionen ? [...funktionen] : undefined}
             mitLehrkraft={mitLehrkraft}
+            bildFarbe={bildFarbe}
           />
         )}
         {nutzer && !nutzer.email ? (

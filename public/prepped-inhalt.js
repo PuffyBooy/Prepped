@@ -108,6 +108,7 @@
     ziel: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8"/>',
     stoff: '<path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z"/><path d="M3.5 12.2l8.5 4.5 8.5-4.5M3.5 16.2l8.5 4.5 8.5-4.5"/>',
     weiter: '<path d="M9.5 6l6 6-6 6"/>',
+    flagge: '<path d="M5.5 21V4.5M5.5 4.5h11l-2.2 4 2.2 4h-11"/>',
   };
   function strichIkon(name) {
     var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -654,7 +655,9 @@
         // „Später ansehen“
         var kp = $(".kopf", a);
         if (kp && !$(".p-spaeter", kp)) {
-          var sp = neu("button", "p-spaeter", "⚑ Später ansehen");
+          var sp = neu("button", "p-spaeter");
+          sp.appendChild(strichIkon("flagge"));
+          sp.appendChild(document.createTextNode("Später ansehen"));
           sp.type = "button";
           sp.setAttribute("aria-pressed", "false");
           sp.addEventListener("click", function () {

@@ -13,7 +13,7 @@ import ChatLoeschen from "./ChatLoeschen";
 function PrivatHinweis() {
   return (
     <main className="seite" style={{ maxWidth: 560 }}>
-      <p className="panel">🔒 Tutor-Chats sind privat – auch beim „Als Nutzer ansehen“ nicht sichtbar.</p>
+      <LeerZustand ikon="schloss" text="Tutor-Chats sind privat – auch beim „Als Nutzer ansehen“ nicht sichtbar." />
     </main>
   );
 }

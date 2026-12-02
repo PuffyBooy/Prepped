@@ -56,10 +56,41 @@ export type IkonName =
   | "datei"
   | "kamera"
   | "uhr"
-  | "punkte";
+  | "punkte"
+  | "kopfhoerer"
+  | "lautsprecher"
+  | "schloss"
+  | "flagge"
+  | "licht";
 
 export const PFADE: Record<IkonName, React.ReactNode> = {
   weiter: <path d="M9.5 6l6 6-6 6" />,
+  kopfhoerer: (
+    <>
+      <path d="M4 15.5V12a8 8 0 0 1 16 0v3.5" />
+      <rect x="3.5" y="14" width="4.5" height="6.5" rx="1.8" />
+      <rect x="16" y="14" width="4.5" height="6.5" rx="1.8" />
+    </>
+  ),
+  lautsprecher: (
+    <>
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+      <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+    </>
+  ),
+  schloss: (
+    <>
+      <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+      <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />
+    </>
+  ),
+  flagge: <path d="M5.5 21V4.5M5.5 4.5h11l-2.2 4 2.2 4h-11" />,
+  licht: (
+    <>
+      <path d="M9 17.5h6M10 20.5h4" />
+      <path d="M12 3.5a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V17h5.2v-.7c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.5z" />
+    </>
+  ),
   punkte: (
     <>
       <circle cx="5.5" cy="12" r="1.2" />

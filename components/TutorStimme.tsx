@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Md from "@/components/bloecke/Md";
 import { vorlesen, vorlesenMoeglich, vorlesenStoppen } from "@/lib/browser/vorlesen";
+import Ikon from "@/components/Ikon";
 
 export const MAX_SEK = 90;
 const BALKEN = 9;
@@ -317,7 +318,7 @@ export function Anhoeren({ text, klein = true }: { text: string; klein?: boolean
         if (vorlesen(text, () => setAn(false))) setAn(true);
       }}
     >
-      {an ? "⏹ stopp" : "🔊 anhören"}
+      <Ikon name="lautsprecher" groesse={15} /> {an ? "stopp" : "anhören"}
     </button>
   );
 }
@@ -366,7 +367,7 @@ export function StimmKarte({ frage, nummer, von, antworten, tippen, gesperrt }: 
         </span>
         {kannLesen && (
           <button type="button" className="ts-anhoeren gross" onClick={() => (liest ? vorlesenStoppen() : vorlesenStarten())} aria-pressed={liest}>
-            {liest ? "🔊 Tutor liest vor … ⏹" : "🔊 Nochmal vorlesen"}
+            <Ikon name="lautsprecher" groesse={16} /> {liest ? "Tutor liest vor … stopp" : "Nochmal vorlesen"}
           </button>
         )}
       </div>

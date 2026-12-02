@@ -22,7 +22,7 @@ export default async function UebungenSeite() {
   if (ich.ansichtVon) {
     return (
       <main className="seite" style={{ maxWidth: 560 }}>
-        <p className="panel">🔒 Eigene Übungen sind privat – auch beim „Als Nutzer ansehen“ nicht sichtbar.</p>
+        <LeerZustand ikon="schloss" text="Eigene Übungen sind privat – auch beim „Als Nutzer ansehen“ nicht sichtbar." />
       </main>
     );
   }

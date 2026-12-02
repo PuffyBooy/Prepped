@@ -269,3 +269,61 @@ span.haken-box.leer { background: var(--card); }
   .chat-zeile { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 12px 12px 16px; }
   .chat-zeile-knopf { display: none; }
 }
+.podcast-symbol { color: #111111; } .podcast-symbol svg { width: 24px; height: 24px; }
+
+/* ---------- Tutor: Vorschlags-Kachel als Sticker, Strich-Icons, Chatliste mit Mono-Datum ---------- */
+.tutor-kachel.haupt { background: var(--card); color: var(--ink); border: 2px solid var(--rand); box-shadow: var(--schatten-sticker); transform: rotate(-0.6deg); }
+.tutor-kachel.haupt span:not(.sym) { color: var(--muted); opacity: 1; }
+.tutor-kachel.haupt:hover:not(:disabled) { transform: rotate(-0.6deg) translateY(-2px); box-shadow: var(--schatten-sticker); border-color: var(--rand); }
+.tutor-kachel .sym { background: var(--flaeche); color: var(--ink); }
+.tutor-kachel.haupt .sym { background: var(--lime); color: #111111; }
+.tutor-kachel .sym svg { width: 19px; height: 19px; }
+.tutor-seite-chat small { font-family: var(--f-mono); font-size: 11.5px; }
+@media (prefers-reduced-motion: reduce) { .tutor-kachel.haupt, .tutor-kachel.haupt:hover:not(:disabled) { transform: none; } }
+
+/* ---------- Fächer: Fach-Punkt statt Glyphe, Kachel-Radius 22 ---------- */
+.fach-karte { border-radius: var(--r-karte); padding: 22px 24px; gap: 8px; }
+.fach-karte-name { display: flex; align-items: center; gap: 10px; }
+.fach-karte-name .fach-punkt { width: 11px; height: 11px; border-radius: 50%; margin: 0; }
+.fach-karte .abz { justify-self: start; }
+
+/* ---------- Formulare (Neues Übungsset, Matura): Felder mit 2-px-Rand, Häkchen-Kästchen statt Browser-Checkbox ---------- */
+.app-formular .eingabe, .app-formular select { border-width: 2px; border-color: var(--linie2); }
+.app-formular .eingabe:focus, .app-formular select:focus { border-color: var(--ink); }
+.app-formular label.haken input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; margin: 0; flex: none; width: 1.15em; height: 1.15em; border: 2px solid var(--ink); border-radius: 0.28em;
+  background: var(--card); cursor: pointer; display: inline-grid; place-items: center;
+}
+.app-formular label.haken input[type="checkbox"]:checked {
+  background: var(--lime) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23111' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/80% no-repeat;
+  border-color: #111111;
+}
+.app-formular label.haken input[type="checkbox"]:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+
+/* ---------- Matura-Training: gewähltes Fach als Sticker, Segment mit Tinte-Pille, Limetten-Knopf ---------- */
+.matura-seite .matura-fach.aktiv { border: 2px solid var(--rand); box-shadow: var(--schatten-sticker); transform: rotate(-0.6deg); }
+.segment { background: var(--flaeche); }
+.segment label.an { background: var(--ink); color: var(--paper); box-shadow: none; }
+.knopf.lime.haupt-aktion, :root[data-theme="dark"] .knopf.lime.haupt-aktion { background: var(--lime); border-color: var(--rand); color: #111111; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knopf.lime.haupt-aktion { background: var(--lime); border-color: var(--rand); color: #111111; } }
+@media (prefers-reduced-motion: reduce) { .matura-seite .matura-fach.aktiv { transform: none; } }
+
+/* ---------- Abgabe (HÜ): Häkchen-Kästchen, Limetten-Balken mit Rand ---------- */
+.beispiel-haken .haken-box { font-size: 20px; flex: none; }
+.beispiel-kachel { border-radius: var(--r-kasten, 16px); }
+.beispiel-kachel.erledigt { background: var(--card); border-color: var(--ink); }
+.fortschritt { height: 14px; background: var(--card); border: 1.5px solid var(--ink); box-sizing: border-box; }
+.fortschritt > div { border-right: 1.5px solid var(--ink); }
+.fortschritt > div[style*="width: 0%"] { border-right: 0; }
+
+/* ---------- Suche: kompakte Zeilen mit Mono-Etikett links, Treffer in Limette ---------- */
+.such-liste { gap: 6px; }
+.such-liste a { border-radius: 14px; padding: 10px 14px; }
+.such-liste a:hover, .such-liste a:focus-visible { border-color: var(--ink); }
+.such-liste a.such-zeile { grid-template-columns: 104px minmax(0, 1fr); align-items: baseline; gap: 12px; }
+.such-art { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.such-inhalt { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; min-width: 0; }
+.ausschnitt mark { background: color-mix(in srgb, var(--lime) 55%, transparent); color: var(--ink); }
+:root[data-theme="dark"] .ausschnitt mark { background: none; color: var(--lime); font-weight: 600; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ausschnitt mark { background: none; color: var(--lime); font-weight: 600; } }
+@media (max-width: 560px) { .such-liste a.such-zeile { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
