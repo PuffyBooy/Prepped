@@ -403,6 +403,102 @@
     return true;
   }
 
+  /* ---------- Probetest-Start (Etappe 6): Options-Kacheln, Schalter „Mit Zeitlimit“, „So läuft's“ ---------- */
+  function startBauen() {
+    var start = $("#start");
+    var radios = start ? $$('input[name="laenge"]', start) : [];
+    if (!start || !radios.length || start.classList.contains("p-start")) return;
+    start.classList.add("p-start");
+    var kopf = $(".wrap > header");
+    var h1 = kopf ? $("h1", kopf) : null;
+    if (h1 && !h1.children.length && /^Probetest\s+\S/.test(h1.textContent)) {
+      var rest = h1.textContent.replace(/^Probetest\s+/, "");
+      h1.textContent = "Probetest ";
+      h1.appendChild(neu("mark", "p-mark", rest));
+    }
+    var wahl = radios[0].closest(".wahl") || radios[0].parentElement.parentElement;
+    wahl.classList.add("p-optionen");
+    radios.forEach(function (r) {
+      var lab = r.closest("label");
+      if (!lab) return;
+      var klein = $("small", lab);
+      var name = "";
+      Array.prototype.forEach.call(lab.childNodes, function (n) {
+        if (n.nodeType === 3) name += n.textContent;
+      });
+      name = name.trim();
+      var teile = klein ? klein.textContent.split("·").map(function (t) { return t.trim(); }).filter(Boolean) : [];
+      lab.classList.add("p-option");
+      lab.textContent = "";
+      lab.appendChild(r);
+      lab.appendChild(neu("b", "p-option-name", name));
+      var chips = neu("span", "p-option-chips");
+      teile.forEach(function (t) { chips.appendChild(neu("span", "p-mono-chip", t)); });
+      lab.appendChild(chips);
+      r.setAttribute("data-p-name", name);
+      r.setAttribute("data-p-teile", teile.join("|"));
+    });
+    var zeit = $("#mitZeit");
+    var zeitLabel = zeit ? zeit.closest("label") : null;
+    if (zeitLabel) {
+      zeitLabel.classList.add("p-schalter-zeile");
+      zeit.setAttribute("role", "switch");
+      var txt = "";
+      Array.prototype.forEach.call(zeitLabel.childNodes, function (n) {
+        if (n.nodeType === 3) txt += n.textContent;
+      });
+      zeitLabel.textContent = "";
+      zeitLabel.appendChild(zeit);
+      var t = neu("span", "p-schalter-text");
+      t.appendChild(neu("b", null, txt.trim() || "Mit Zeitlimit"));
+      t.appendChild(neu("small", null, "Die Uhr läuft wie bei der Schularbeit."));
+      zeitLabel.appendChild(t);
+    }
+    var knopf = $("#los");
+    var summe = neu("span", "p-start-summe");
+    if (knopf) {
+      knopf.classList.add("p-los");
+      knopf.parentElement.classList.add("p-los-zeile");
+      knopf.insertAdjacentElement("afterend", summe);
+    }
+    function summeZeigen() {
+      var r = $('input[name="laenge"]:checked', start);
+      if (!r) return;
+      var teile = (r.getAttribute("data-p-teile") || "").split("|");
+      var aufgaben = teile[0] ? teile[0].match(/\d+/g) : null;
+      var anzahl = aufgaben ? aufgaben.reduce(function (a, b) { return a + Number(b); }, 0) : 0;
+      var min = teile.filter(function (x) { return /min/.test(x); })[0];
+      summe.textContent = [r.getAttribute("data-p-name"), anzahl ? anzahl + " Aufgaben" : null, zeit && !zeit.checked ? "ohne Zeitlimit" : min].filter(Boolean).join(" · ");
+    }
+    start.addEventListener("change", summeZeigen);
+    summeZeigen();
+
+    var raster = neu("div", "p-start-raster");
+    start.parentElement.insertBefore(raster, start);
+    raster.appendChild(start);
+    var so = neu("aside", "p-so-laeuft");
+    so.setAttribute("aria-label", "So läuft's");
+    so.appendChild(neu("h4", null, "So läuft's"));
+    var ol = neu("ol");
+    [
+      ["Bearbeiten", "Alle Aufgaben in Ruhe lösen. Was du nochmal ansehen willst, markierst du."],
+      ["Uhr im Blick", "Mit Zeitlimit läuft oben die Uhr. Ist die Zeit um, wird abgegeben."],
+      ["Abgeben", "Erst wenn alles bearbeitet ist."],
+      ["Note und Lösungen", "Du siehst deine Punkte, die ungefähre Note und jeden Lösungsweg."],
+    ].forEach(function (z) {
+      var li = neu("li");
+      li.appendChild(neu("b", null, z[0]));
+      li.appendChild(neu("span", null, z[1]));
+      ol.appendChild(li);
+    });
+    so.appendChild(ol);
+    var noten = neu("div", "p-noten");
+    noten.setAttribute("aria-hidden", "true");
+    ["1", "2", "3", "4", "5"].forEach(function (n, i) { noten.appendChild(neu("span", i === 0 ? "an" : null, n)); });
+    so.appendChild(noten);
+    raster.appendChild(so);
+  }
+
   /* ---------- Probetest: Prüfungskopf, Aufgaben-Leiste, „Später ansehen“ ---------- */
   function probetest() {
     var test = $("#test");
@@ -411,6 +507,7 @@
     var aufgaben = $("#aufgaben");
     if (!leiste || !uhr || !aufgaben) return false;
     root.classList.add("p-probetest");
+    startBauen();
     var kopf = $(".wrap > header");
     var grenzen = ((kopf && kopf.getAttribute("data-notengrenzen")) || "88,75,63,50").split(",").map(Number);
     var hilfsmittel = kopf ? kopf.getAttribute("data-hilfsmittel") : null;
