@@ -38,6 +38,8 @@ export const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 export const RESERVIERT = new Set([
   "admin", "api", "konto", "login", "registrieren", "pruefungen", "suche", "wuensche", "chats", "fragen", "mitschriften", "merkzettel",
   "kurse", "unterricht", "abgaben", "einladung", "passwort-vergessen", "passwort-neu", "email-bestaetigen", "eltern", "datenschutz", "impressum", "anfrage", "e",
+  // Etappe 6: öffentliche Seiten
+  "demo", "hilfe", "preise", "funktionen", "so-funktionierts", "fuer-schulen", "faq", "kontakt", "presse", "schulen", "schule",
 ]);
 
 const fachSchema = z.object({

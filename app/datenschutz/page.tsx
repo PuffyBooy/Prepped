@@ -7,7 +7,8 @@ import { chatAufbewahrungLesen } from "@/lib/einstellungen";
 import { transkriptBereit } from "@/lib/transkript";
 import { betreiberArt, betreiberLesen, DATENSCHUTZ_STAND, kiAnbieterLesen, PLATZHALTER } from "@/lib/rechtliches";
 import { podcastsBereit } from "@/lib/stimme";
-import { datumKurz } from "@/lib/zeit";
+import { datumLang } from "@/lib/oeffentlich";
+import RechtsRahmen from "@/components/oeffentlich/RechtsRahmen";
 
 export const metadata: Metadata = oeffentlicheSeite({
   titel: "Datenschutz · Prepped",
@@ -22,7 +23,7 @@ function Gruppe({ id, titel, zeilen }: { id: string; titel: string; zeilen: Zeil
   return (
     <div className="stapel" style={{ gap: 8 }}>
       <h3 id={id}>{titel}</h3>
-      <div className="tabelle-wrap">
+      <div className="o-tabelle">
         <table>
           <thead>
             <tr>
@@ -88,29 +89,15 @@ export default async function DatenschutzSeite() {
   const einwilligung = "Art. 6 Abs. 1 lit. a DSGVO (Einwilligung)";
 
   return (
-    <main className="seite rechtstext">
-      <header className="stapel" style={{ gap: 8 }}>
-        <span className="tag">Datenschutz</span>
-        <h1>Datenschutzerklärung</h1>
-        <p className="lead">Was Prepped speichert, wofür, wie lange – und was du tun kannst.</p>
-        <p className="leise klein">Stand: {datumKurz(DATENSCHUTZ_STAND)}</p>
-      </header>
-
-      <nav className="panel inhalt-nav" aria-label="Inhalt">
-        <b>Inhalt</b>
-        <p style={{ margin: "8px 0 0" }}>
-          <a href="#kurz">Kurz gesagt</a>
-        </p>
-        <ol>
-          {INHALT.map(([id, titel]) => (
-            <li key={id}>
-              <a href={`#${id}`}>{titel}</a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
-      <section className="panel merke-kasten" id="kurz">
+    <RechtsRahmen
+      aktiv="datenschutz"
+      titel="Datenschutzerklärung"
+      lead="Was Prepped speichert, wofür, wie lange – und was du tun kannst."
+      stand={datumLang(DATENSCHUTZ_STAND)}
+      kurz="kurz"
+      inhalt={INHALT}
+    >
+      <section className="o-kurz-box" id="kurz">
         <h2>Kurz gesagt</h2>
         <ul>
           <li>Wir speichern nur, was Prepped zum Lernen braucht. Keine Werbung, keine fremden Analyse-Dienste, kein Verkauf von Daten.</li>
@@ -131,7 +118,9 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel" id="verantwortlich">
-        <h2>1. Wer ist verantwortlich?</h2>
+        <h2>
+          <span className="o-n">01</span>
+          Wer ist verantwortlich?</h2>
         <p>
           <b>{b.name ?? PLATZHALTER}</b>
           {b.beschreibung ? ` (${b.beschreibung})` : ""}
@@ -156,7 +145,9 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel" id="daten">
-        <h2>2. Welche Daten, wofür und wie lange?</h2>
+        <h2>
+          <span className="o-n">02</span>
+          Welche Daten, wofür und wie lange?</h2>
         <p>Je nachdem, was du in Prepped machst, verarbeiten wir folgende Daten:</p>
 
         <Gruppe
@@ -332,7 +323,9 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel" id="sichtbar">
-        <h2>3. Wer sieht was?</h2>
+        <h2>
+          <span className="o-n">03</span>
+          Wer sieht was?</h2>
         <ul>
           <li>
             <b>Nur du:</b> deine Tutor-Gespräche, Übungssets, Ergebnisse und dein Fehlerheft – auch der Admin nicht.
@@ -350,7 +343,9 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel" id="ki">
-        <h2>4. KI-Funktionen{ki.usa ? " und Übermittlung in die USA" : ""}</h2>
+        <h2>
+          <span className="o-n">04</span>
+          KI-Funktionen{ki.usa ? " und Übermittlung in die USA" : ""}</h2>
         <p>
           Der Tutor ist eine künstliche Intelligenz, kein Mensch. Wenn du ihm schreibst, gehen deine Nachricht, der bisherige Verlauf des Gesprächs,
           ein mitgeschicktes Foto und der passende Lernstoff an <b>{ki.name}</b>. Dein Benutzername und dein Name werden nicht mitgeschickt.
@@ -442,7 +437,9 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel" id="teams">
-        <h2>5. Microsoft Teams</h2>
+        <h2>
+          <span className="o-n">05</span>
+          Microsoft Teams</h2>
         <p>
           Lehrkräfte können ein Aufgabenblatt aus Prepped als Link in eine <b>Teams-Aufgabe</b> einbinden. Dabei gibt Prepped keine Daten an
           Microsoft weiter: In Teams steht nur der Link mit der Nummer des Blatts, Titel und Anleitung, die die Lehrkraft selbst abschickt. Wer den
@@ -452,7 +449,9 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel" id="cookies">
-        <h2>6. Cookies und Speicher im Browser</h2>
+        <h2>
+          <span className="o-n">06</span>
+          Cookies und Speicher im Browser</h2>
         <p>
           <b>Immer</b> (technisch nötig, ohne Einwilligung nach § 165 Abs. 3 TKG 2021):
         </p>
@@ -506,7 +505,9 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel" id="empfaenger">
-        <h2>7. Empfänger und Auftragsverarbeiter</h2>
+        <h2>
+          <span className="o-n">07</span>
+          Empfänger und Auftragsverarbeiter</h2>
         <p>In unserem Auftrag und nach unseren Weisungen (Art. 28 DSGVO, mit Vertrag zur Auftragsverarbeitung):</p>
         <ul>
           <li>
@@ -544,7 +545,9 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel" id="pflicht">
-        <h2>8. Musst du Daten angeben?</h2>
+        <h2>
+          <span className="o-n">08</span>
+          Musst du Daten angeben?</h2>
         <p>
           Für ein Konto brauchen wir einen Benutzernamen, eine E-Mail-Adresse und ein Passwort – ohne sie geht kein Login. Alles andere ist
           freiwillig: KI-Funktionen, Fotos, Mitschriften, Statistik-Cookies. Wer sie nicht nutzt, kann Prepped trotzdem verwenden.
@@ -552,7 +555,9 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel" id="automatisch">
-        <h2>9. Automatisierte Entscheidungen</h2>
+        <h2>
+          <span className="o-n">09</span>
+          Automatisierte Entscheidungen</h2>
         <p>
           Es gibt keine automatisierten Entscheidungen und kein Profiling im Sinn von Art. 22 DSGVO. Wenn die KI eine Übung bewertet, ist das nur
           eine Übungshilfe für dich – Noten und alles, was im Unterricht zählt, entscheiden Lehrkräfte.
@@ -560,7 +565,9 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel" id="sicherheit">
-        <h2>10. Sicherheit</h2>
+        <h2>
+          <span className="o-n">10</span>
+          Sicherheit</h2>
         <p>
           Verbindung nur verschlüsselt (HTTPS), Passwörter nur als Argon2-Hash, Schutz gegen Passwort-Raten, strenge Sicherheits-Header, getrennte
           Zugriffsrechte in der Datenbank (jede Person sieht nur ihre eigenen privaten Daten), Datenbank nicht aus dem Internet erreichbar,
@@ -569,7 +576,9 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel" id="rechte">
-        <h2>11. Deine Rechte</h2>
+        <h2>
+          <span className="o-n">11</span>
+          Deine Rechte</h2>
         <ul>
           <li>
             <b>Auskunft</b> und Kopie deiner Daten (Art. 15 DSGVO) – am schnellsten unter <Link href="/konto/daten">Mein Konto</Link> → „Meine Daten
@@ -601,7 +610,9 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel" id="kinder">
-        <h2>12. Kinder und Jugendliche</h2>
+        <h2>
+          <span className="o-n">12</span>
+          Kinder und Jugendliche</h2>
         <p>
           In Österreich darf man ab 14 Jahren selbst in die Datenverarbeitung einwilligen (§ 4 Abs. 4 DSG). Bist du jünger, brauchen wir für die
           KI-Funktionen und die Statistik-Cookies die Einwilligung deiner Eltern – bitte nutze sie dann erst, wenn sie zugestimmt haben. Eltern
@@ -610,7 +621,9 @@ export default async function DatenschutzSeite() {
       </section>
 
       <section className="stapel" id="aenderungen">
-        <h2>13. Änderungen</h2>
+        <h2>
+          <span className="o-n">13</span>
+          Änderungen</h2>
         <p>
           Wenn sich etwas Wesentliches ändert, zum Beispiel ein Dienst dazukommt, passen wir diese Seite an. Betrifft die Änderung die
           KI-Funktionen, fragen wir dich vor der nächsten KI-Frage erneut um deine Einwilligung.
@@ -619,6 +632,6 @@ export default async function DatenschutzSeite() {
           Siehe auch: <Link href="/impressum">Impressum</Link>
         </p>
       </section>
-    </main>
+    </RechtsRahmen>
   );
 }

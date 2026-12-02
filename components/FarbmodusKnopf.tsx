@@ -48,7 +48,7 @@ export function farbmodusSetzen(neu: Modus) {
 }
 
 /** Knopf oben rechts: wechselt zwischen automatisch, hell und dunkel. */
-export default function FarbmodusKnopf({ start }: { start: Modus }) {
+export default function FarbmodusKnopf({ start, className = "rund" }: { start: Modus; className?: string }) {
   const [modus, setModus] = useState<Modus>(start);
 
   function wechseln() {
@@ -67,7 +67,7 @@ export default function FarbmodusKnopf({ start }: { start: Modus }) {
   return (
     <button
       type="button"
-      className="rund"
+      className={className}
       onClick={wechseln}
       title={`Farben: ${NAME[modus]} (klicken zum Wechseln)`}
       aria-label={`Farbmodus: ${NAME[modus]}. Klicken zum Wechseln.`}

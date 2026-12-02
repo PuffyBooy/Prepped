@@ -236,6 +236,7 @@ export async function mailsAufraeumen() {
 export const EREIGNISSE = {
   registrierung: { schluessel: "mail_bei_registrierung", name: "Neue Registrierung", hilfe: "Jemand legt sich selbst einen Account an (mit Code oder Einladung)." },
   anfrage: { schluessel: "mail_bei_anfrage", name: "Neue Schul-Anfrage", hilfe: "Jemand füllt auf der Startseite „Als Schule anfragen“ aus." },
+  kontakt: { schluessel: "mail_bei_kontakt", name: "Neue Kontakt-Nachricht", hilfe: "Jemand schreibt über das Formular auf /kontakt (landet auch unter Postfach → Feedback)." },
   einladung: { schluessel: "mail_bei_einladung", name: "Einladung angenommen", hilfe: "Eine eingeladene Lehrkraft oder ein Schüler hat sich registriert." },
   wunsch: { schluessel: "mail_bei_wunsch", name: "Neuer Stoff-Wunsch", hilfe: "Jemand wünscht sich neuen Stoff." },
   mitschrift: { schluessel: "mail_bei_mitschrift", name: "Neue Mitschrift", hilfe: "Jemand lädt eine Mitschrift hoch." },
@@ -243,7 +244,7 @@ export const EREIGNISSE = {
   alarm: { schluessel: "mail_bei_alarm", name: "Server-Alarm", hilfe: "Festplatte fast voll, viele Fehler, Backup zu alt … (Regeln unter Admin → Überwachung)" },
 } as const;
 export type Ereignis = keyof typeof EREIGNISSE;
-const STANDARD_AN: Ereignis[] = ["registrierung", "anfrage", "einladung", "termine", "alarm"];
+const STANDARD_AN: Ereignis[] = ["registrierung", "anfrage", "kontakt", "einladung", "termine", "alarm"];
 const EMPFAENGER_SCHLUESSEL = "mail_admin_empfaenger";
 
 export type MailEinstellungen = { empfaenger: string; ereignisse: Record<Ereignis, boolean> };

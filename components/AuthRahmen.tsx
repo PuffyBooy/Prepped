@@ -1,6 +1,8 @@
 import Link from "next/link";
-import FarbmodusWahl from "@/components/FarbmodusWahl";
+import { cookies } from "next/headers";
+import FarbmodusKnopf from "@/components/FarbmodusKnopf";
 import Logo from "@/components/Logo";
+import { demoAn } from "@/lib/oeffentlich";
 import { akzentVariablen } from "@/lib/schul-verwaltung";
 
 /** Ein Punkt der Liste links: erledigt (ja), gerade dran (jetzt) oder offen */
@@ -12,18 +14,20 @@ export type AuthSchule = { name: string; slug: string; logo: string | null; akze
 const STANDARD_LISTE: AuthPunkt[] = [{ text: "Vokabeln", stand: "ja" }, { text: "Übersetzen", stand: "ja" }, { text: "Probetest" }];
 
 /**
- * Login, Registrieren, Passwort vergessen: links die Marke (dunkel, „Be prepared.“ mit kleiner Checkliste – beim
+ * Login, Registrieren, Passwort vergessen: links die Marke (dunkel, „Be prepped.“ mit kleiner Checkliste – beim
  * Registrieren die Schritte), rechts das Formular. Mit `schule` Logo, Name und Farbe der Schule. Am Handy wird die
  * Marke zu einer schmalen Leiste oben (`handy` = kurzer Text rechts darin).
+ * Etappe 6: Look der öffentlichen Seiten (Vorlage anmelden/registrieren) – Formular als Sticker-Karte, Limetten-Knopf;
+ * Logik und Felder der Formulare bleiben unverändert. Impressum/Datenschutz/Cookies stehen in der Fußzeile darunter.
  */
-export default function AuthRahmen({
+export default async function AuthRahmen({
   titel,
   unter,
   children,
   liste = STANDARD_LISTE,
   schule,
   fuss,
-  handy = "Be prepared.",
+  handy = "Be prepped.",
   vorTitel,
 }: {
   /** ohne Titel: das Formular bringt ihn selbst mit (z. B. Login, der Titel wechselt je Schritt) */
@@ -38,6 +42,9 @@ export default function AuthRahmen({
   vorTitel?: React.ReactNode;
 }) {
   const farbe = schule ? akzentVariablen(schule.akzentfarbe) : null;
+  const wert = (await cookies()).get("farbmodus")?.value;
+  const modus = wert === "light" || wert === "dark" ? wert : "auto";
+  const demo = fuss ? false : await demoAn();
   return (
     <main className={`auth${schule ? " mit-schule" : ""}`} style={farbe ?? undefined} {...(farbe ? { "data-schule": "" } : {})}>
       <aside className="auth-marke">
@@ -64,7 +71,7 @@ export default function AuthRahmen({
         <span className="auth-handy">{handy}</span>
         <div className="auth-spruch">
           <h2>
-            Be <span>prepared.</span>
+            Be <span className="auth-mark">prepped.</span>
           </h2>
           <ul className="auth-liste" aria-hidden={liste === STANDARD_LISTE}>
             {liste.map((p) => (
@@ -83,17 +90,25 @@ export default function AuthRahmen({
           </p>
         ) : (
           <p className="auth-fuss">
-            {fuss ?? (
-              <>
-                Noch keine Schule dabei? <Link href="/demo">Demo ausprobieren</Link>
-              </>
-            )}
+            {fuss ??
+              (demo ? (
+                <>
+                  Noch keine Schule dabei? <Link href="/demo">Demo ausprobieren</Link>
+                </>
+              ) : (
+                <>
+                  Noch keine Schule dabei? <Link href="/schulen">Finde deine Schule</Link>
+                </>
+              ))}
           </p>
         )}
       </aside>
       <section className="auth-form">
         <div className="auth-ecke">
-          <FarbmodusWahl />
+          <Link href="/" className="auth-zurueck">
+            ← Zur Startseite
+          </Link>
+          <FarbmodusKnopf start={modus} />
         </div>
         <div className="auth-inhalt">
           {vorTitel}

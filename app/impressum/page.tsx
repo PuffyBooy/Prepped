@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import Link from "next/link";
+import RechtsRahmen from "@/components/oeffentlich/RechtsRahmen";
 import { betreiberArt, betreiberLesen, PLATZHALTER, STANDARD_BLATTLINIE } from "@/lib/rechtliches";
 
 export const metadata: Metadata = oeffentlicheSeite({
@@ -26,17 +27,19 @@ export default async function ImpressumSeite() {
   const b = await betreiberLesen();
   const art = betreiberArt(b);
   const fehlt = (w: string | null) => w ?? <span className="leise">{PLATZHALTER}</span>;
+  const inhalt = [
+    ["betreiber", "Medieninhaber und Betreiber"],
+    ["offenlegung", "Offenlegung nach § 25 Mediengesetz"],
+    ["haftung", "Haftung für Inhalte"],
+    ["links", "Links zu anderen Seiten"],
+    ["urheberrecht", "Urheberrecht"],
+    ...(b.hosting ? [["hosting", "Hosting"] as const] : []),
+  ] as const;
   const rolle = art === "schule" ? "Schule" : art === "verein" ? "Verein" : art === "unternehmen" ? "Unternehmen" : "Betreiber";
 
   return (
-    <main className="seite rechtstext">
-      <header className="stapel" style={{ gap: 8 }}>
-        <span className="tag">Impressum</span>
-        <h1>Impressum</h1>
-        <p className="lead">Angaben nach § 5 E-Commerce-Gesetz und Offenlegung nach § 25 Mediengesetz.</p>
-      </header>
-
-      <section className="panel stapel">
+    <RechtsRahmen aktiv="impressum" titel="Impressum" lead="Angaben nach § 5 E-Commerce-Gesetz und Offenlegung nach § 25 Mediengesetz." inhalt={inhalt}>
+      <section className="stapel" id="betreiber">
         <h2>Medieninhaber und Betreiber</h2>
         <dl className="rechts-liste">
           <Zeile name={rolle}>
@@ -88,12 +91,12 @@ export default async function ImpressumSeite() {
           )}
         </dl>
         <p className="leise klein" style={{ margin: 0 }}>
-          Schnell erreichbar per E-Mail{b.telefon ? " oder Telefon" : ""}. Schulen können uns auch über das <Link href="/#anfrage">Anfrageformular</Link>{" "}
+          Schnell erreichbar per E-Mail{b.telefon ? " oder Telefon" : ""}. Schulen können uns auch über das <Link href="/fuer-schulen#anfrage">Anfrageformular</Link>{" "}
           schreiben.
         </p>
       </section>
 
-      <section className="stapel">
+      <section className="stapel" id="offenlegung">
         <h2>Offenlegung nach § 25 Mediengesetz</h2>
         <dl className="rechts-liste">
           <Zeile name="Medieninhaber">
@@ -106,7 +109,7 @@ export default async function ImpressumSeite() {
         </dl>
       </section>
 
-      <section className="stapel">
+      <section className="stapel" id="haftung">
         <h2>Haftung für Inhalte</h2>
         <p>
           Die Lernmaterialien werden sorgfältig erstellt – von Lehrkräften und zum Teil mit Hilfe von KI. Trotzdem können sie Fehler enthalten und
@@ -118,7 +121,7 @@ export default async function ImpressumSeite() {
         </p>
       </section>
 
-      <section className="stapel">
+      <section className="stapel" id="links">
         <h2>Links zu anderen Seiten</h2>
         <p>
           Lernseiten können Links zu anderen Websites enthalten (z. B. GeoGebra, Wikipedia, Videos). Für deren Inhalte sind die jeweiligen Anbieter
@@ -126,7 +129,7 @@ export default async function ImpressumSeite() {
         </p>
       </section>
 
-      <section className="stapel">
+      <section className="stapel" id="urheberrecht">
         <h2>Urheberrecht</h2>
         <p>
           Lernseiten, Übungen und Materialien sind urheberrechtlich geschützt und für den Unterricht an der jeweiligen Schule gedacht. Weitergeben,
@@ -136,7 +139,7 @@ export default async function ImpressumSeite() {
       </section>
 
       {b.hosting && (
-        <section className="stapel">
+        <section className="stapel" id="hosting">
           <h2>Hosting</h2>
           <p>{b.hosting}</p>
         </section>
@@ -145,6 +148,6 @@ export default async function ImpressumSeite() {
       <p className="leise klein">
         Siehe auch: <Link href="/datenschutz">Datenschutzerklärung</Link>
       </p>
-    </main>
+    </RechtsRahmen>
   );
 }

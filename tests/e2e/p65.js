@@ -29,7 +29,7 @@ const meta = (p, sel) => p.locator(sel).first().getAttribute('content').catch(()
     const sm = await r.get('/sitemap.xml');
     const smText = await sm.text();
     pruef(sm.status() === 200 && /xml/.test(sm.headers()['content-type']), `sitemap.xml: 200, XML (${sm.status()})`);
-    for (const pfad of ['/demo', '/demo/rundgang', '/hilfe', '/datenschutz', '/impressum']) pruef(smText.includes(`<loc>${B}${pfad}</loc>`), `Sitemap enthält ${pfad}`);
+    for (const pfad of ['/demo', '/demo/rundgang', '/hilfe', '/datenschutz', '/impressum', '/preise', '/funktionen', '/so-funktionierts', '/fuer-schulen', '/faq', '/schulen', '/kontakt', '/presse']) pruef(smText.includes(`<loc>${B}${pfad}</loc>`), `Sitemap enthält ${pfad}`);
     pruef(smText.includes(`<loc>${B}</loc>`) && !/\/login|\/admin|\/konto/.test(smText), 'Startseite drin, private Seiten nicht');
 
     console.log('2 Startseite ohne Login: Titel, canonical, Open Graph, JSON-LD');
@@ -40,9 +40,9 @@ const meta = (p, sel) => p.locator(sel).first().getAttribute('content').catch(()
     p.on('pageerror', (e) => fehler.push(String(e)));
     p.on('console', (m) => { if (m.type() === 'error') fehler.push(m.text()); });
     const start = await p.goto(B + '/');
-    pruef(/Österreich/.test(await p.title()), `Titel mit Suchbegriffen („${await p.title()}“)`);
+    pruef(/Schularbeit/.test(await p.title()) && /Matura/.test(await p.title()), `Titel mit Suchbegriffen („${await p.title()}“)`);
     const beschreibung = await meta(p, 'meta[name=description]');
-    pruef(beschreibung && beschreibung.length <= 160 && /Schularbeit/.test(beschreibung) && /KI-Tutor/.test(beschreibung), `Beschreibung ≤ 160 Zeichen (${beschreibung?.length})`);
+    pruef(beschreibung && beschreibung.length <= 160 && /Lernseite/.test(beschreibung) && /KI-Tutor/.test(beschreibung), `Beschreibung ≤ 160 Zeichen (${beschreibung?.length})`);
     pruef((await meta(p, 'meta[name=robots]')) === 'index, follow', 'index, follow');
     pruef((await p.locator('link[rel=canonical]').getAttribute('href')) === B, 'canonical = Startseite');
     pruef((await meta(p, 'meta[property="og:site_name"]')) === 'Prepped' && (await meta(p, 'meta[property="og:locale"]')) === 'de_AT', 'og:site_name, og:locale');
@@ -65,7 +65,7 @@ const meta = (p, sel) => p.locator(sel).first().getAttribute('content').catch(()
     const typen = (daten?.['@graph'] || []).map((x) => x['@type']);
     pruef(daten?.['@context'] === 'https://schema.org' && ['Organization', 'WebSite', 'WebApplication', 'FAQPage'].every((t) => typen.includes(t)), `JSON-LD lesbar: ${typen.join(', ')}`);
     const faq = daten?.['@graph']?.find((x) => x['@type'] === 'FAQPage');
-    const fragenSeite = await p.locator('#fragen summary').allInnerTexts();
+    const fragenSeite = await p.locator('#faq summary').allInnerTexts();
     pruef(faq && faq.mainEntity.length === fragenSeite.length && faq.mainEntity.every((q, i) => q.name === fragenSeite[i] && q.acceptedAnswer.text.length > 10), `FAQ = Fragen auf der Seite (${fragenSeite.length})`);
     const app = daten?.['@graph']?.find((x) => x['@type'] === 'WebApplication');
     pruef(app?.applicationCategory === 'EducationalApplication' && !app.offers, 'Lernplattform ohne erfundenen Preis');

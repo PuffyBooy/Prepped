@@ -15,7 +15,7 @@ async function login(b, n, pw) { const c = await b.newContext(); await c.addCook
   console.log('1 Demo-Lehrkraft will eine echte Klasse an ihren Kurs hängen');
   const d = await (await b.newContext()).newPage();
   await d.context().addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]);
-  await d.goto(B + '/demo'); await d.getByRole('button', { name: /Als Lehrkraft/ }).click();
+  await d.goto(B + '/demo'); await d.getByText('Als Lehrkraft', { exact: true }).click(); await d.getByRole('button', { name: /Demo starten als Lehrkraft/ }).click();
   await d.waitForURL((u) => !u.pathname.startsWith('/demo'), { timeout: 30000 });
   const welt = sql(`select max(id) from demo_welt`);
   const echt = sql(`select id from klasse where demo_welt is null order by id limit 1`);

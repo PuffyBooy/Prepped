@@ -315,6 +315,11 @@ export async function schalterAn(schluessel: SchalterSchluessel, ich: { id: stri
   return false;
 }
 
+/** Eingestellte Stufe eines Schalters (ohne Person) – z. B. ob eine Einschränkung überhaupt irgendwo gilt */
+export async function schalterStufe(schluessel: SchalterSchluessel): Promise<SchalterStufe> {
+  return (await alleZeilen()).get(schluessel)?.stufe ?? SCHALTER[schluessel].vorgabe;
+}
+
 /** Gehört an diese Funktion noch ein „Beta“-Abzeichen? (alles außer „fertig“) */
 export async function istBeta(schluessel: SchalterSchluessel): Promise<boolean> {
   const w = (await alleZeilen()).get(schluessel);
