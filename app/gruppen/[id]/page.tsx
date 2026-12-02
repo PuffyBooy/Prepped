@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Auswahl from "@/components/Auswahl";
+import GruppenKalender from "@/components/GruppenKalender";
 import PruefungKarte from "@/components/PruefungKarte";
+import WerLerntWas from "@/components/WerLerntWas";
+import ChallengeAbschnitt from "@/components/challenge/ChallengeAbschnitt";
 import { idAusText } from "@/lib/eingaben";
 import { qrSvg } from "@/lib/einladungen";
 import { gruppeMitRechten, offizielleKlassenDerPerson, ROLLEN_TEXT, schuljahrVon } from "@/lib/gruppen";
@@ -12,12 +15,17 @@ import { lehrerFragenLesen } from "@/lib/lehrerfragen";
 import { seitenUrl } from "@/lib/mail";
 import { groesseText, mitschriftenLesen } from "@/lib/mitschriften";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
+import { kalenderPruefungen, themenZurWahl } from "@/lib/pruefungskalender";
+import { schalterAn } from "@/lib/schalter";
 import { schuelerUploadAn } from "@/lib/schueler-upload";
 import { nutzerPflicht } from "@/lib/session";
+import { gruppenThemen, werLerntWas } from "@/lib/wer-lernt-was";
 import { wuenscheLesen } from "@/lib/wuensche";
 import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
+import GruppenPassHinweis from "../GruppenPassHinweis";
 import { Einladen, GruppeBearbeiten, MitgliedKnoepfe, PruefungEintragen, PruefungLoeschen, Verlassen } from "../Teile";
+import GruppeTeilen from "./Teilen";
 
 export const metadata: Metadata = { title: "Gruppe" };
 
@@ -73,6 +81,9 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
   const gefiltert = pruefungen.filter((p) => passt(p.fach, p.titel, p.notiz, p.fachName, p.art, ...p.themen.map((t) => t.titel)));
   const { kommend, frueher } = aufteilen(gefiltert);
   const naechste = kommend[0] ?? null;
+  // Etappe 5: Prüfungskalender (Countdown, Monat, „Mein Lernplan“) und „Wer lernt was“ (nur Mitglieder einer Gruppe)
+  const [kalenderAn, lernenAn] = await Promise.all([schalterAn("pruefungskalender", ich), istGruppe && rolle ? schalterAn("wer_lernt_was", ich) : false]);
+  const lernen = lernenAn ? await werLerntWas(g.mitglieder, gruppenThemen(faecher, infos, g.id)) : [];
 
   // Fächer der Gruppe: aus Prüfungen und Kursen
   const fachSlugs = [...new Set([...pruefungen.map((p) => p.fach), ...kurse.map((k) => k.fach), ...kurseVerknuepft.map((k) => k.fach)])];
@@ -109,6 +120,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
             verknüpft mit der Klasse <b>{verknuepft.name}</b>
           </p>
         )}
+        {istGruppe && <GruppenPassHinweis ich={ich} klasseId={g.id} />}
         {!istGruppe && rolle === "lehrkraft" && (
           <Link href={`/unterricht/${g.id}`} className="klein">
             Klasse verwalten (Unterricht) →
@@ -144,14 +156,18 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
         )}
       </form>
 
-      <section className="stapel" id="naechste">
-        <h2>Nächste Prüfung</h2>
-        {naechste ? (
-          <PruefungKarte p={naechste} mitFach />
-        ) : (
-          <p className="panel leise">{filterAktiv ? "Nichts gefunden." : "Gerade steht keine Prüfung an."}</p>
-        )}
-      </section>
+      {kalenderAn ? (
+        <GruppenKalender pruefungen={kalenderPruefungen(kommend)} mitLernplan={rolle !== null && rolle !== "lehrkraft"} filterAktiv={filterAktiv} />
+      ) : (
+        <section className="stapel" id="naechste">
+          <h2>Nächste Prüfung</h2>
+          {naechste ? (
+            <PruefungKarte p={naechste} mitFach />
+          ) : (
+            <p className="panel leise">{filterAktiv ? "Nichts gefunden." : "Gerade steht keine Prüfung an."}</p>
+          )}
+        </section>
+      )}
 
       <section className="stapel" id="faecher">
         <h2>Fächer</h2>
@@ -219,6 +235,12 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
         </section>
       )}
 
+      {/* Etappe 5: Teilen mit Parallelgruppen und nächstem Jahrgang (Schalter „teilen“, ./Teilen.tsx) */}
+      <GruppeTeilen ich={ich} g={g} rechte={rechte} faecher={faecher} />
+
+      {/* Etappe 5: Challenges (Schalter „challenges“, components/challenge/ChallengeAbschnitt.tsx) */}
+      <ChallengeAbschnitt ich={ich} klasseId={g.id} art={g.art} rechte={rechte} />
+
       <section className="stapel" id="kalender">
         <div className="reihe" style={{ justifyContent: "space-between" }}>
           <h2>Kalender</h2>
@@ -254,9 +276,12 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
           <PruefungEintragen
             klasseId={g.id}
             faecher={[...namen.entries()].map(([slug, name]) => ({ slug, name })).sort((x, y) => x.name.localeCompare(y.name, "de"))}
+            themen={kalenderAn ? themenZurWahl(faecher, infos, g.id) : undefined}
           />
         )}
       </section>
+
+      {lernenAn && <WerLerntWas eintraege={lernen} ichId={ich.id} />}
 
       <section className="stapel" id="wuensche-fragen">
         <h2>Wünsche & Fragen</h2>

@@ -28,6 +28,7 @@ import { pruefeFormular } from "@/lib/eingaben";
 import { alsNutzer } from "@/lib/db/rls";
 import { elternEmailMerken, elternEmailPruefen, elternMailAnfordern } from "@/lib/eltern";
 import { schalterAn } from "@/lib/schalter";
+import { einladungZuordnen } from "@/lib/einladungslinks";
 import { schuleBeitreten, type SchulRolle } from "@/lib/schulen";
 import {
   offeneRegistrierungLesen,
@@ -278,6 +279,9 @@ export async function registrieren(
       ...zurueck,
     };
   }
+
+  // Etappe 5: über einen persönlichen Einladungslink (/e/<code>) gekommen? → user.eingeladenVon (lib/einladungslinks.ts)
+  await einladungZuordnen(neueId);
 
   // Schulen: die gewählte (bestätigt per Schul-Code oder Schul-Mail) und die Schule der Klasse aus dem Code bzw. der
   // Einladung (in eine Klasse gesetzt von einer Lehrkraft = bestätigt). Scheitert das, bleibt der Account trotzdem.

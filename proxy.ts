@@ -94,7 +94,7 @@ function pruefen(anfrage: NextRequest) {
     if (warten) return zuVieleAnfragen(warten, false);
   }
   // Kalender-Abo (/api/kalender/<geheimes Token>.ics) holen Kalender-Apps ohne Login ab
-  const oeffentlich = OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/api/kalender/") ||
+  const oeffentlich = OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/e/") || pathname.startsWith("/api/kalender/") ||
     // Etappe 2: öffentliche Schulseite (Verwalten prüft die Seite selbst) und Schul-Logos
     (pathname.startsWith("/schule/") && !pathname.endsWith("/verwalten")) || /^\/api\/schulen\/\d+\/logo$/.test(pathname);
   const sc = zuSacreCoeur(anfrage, oeffentlich);

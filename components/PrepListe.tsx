@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { checklisteSchluessel, lernplanRechnen, type PrepPunkt } from "@/lib/lernplan";
 
-export type PrepPunkt = { id: string; titel: string; unter: string; href: string };
+export type { PrepPunkt };
 
 type Props = {
   pruefungId: string;
@@ -14,12 +15,11 @@ type Props = {
 };
 
 /**
- * Die Checkliste für die nächste Prüfung: jeder Bereich der Prüfungsthemen ist ein Punkt zum Abhaken.
- * Was abgehakt ist, bleibt NUR im Browser (localStorage) – am Server wird kein Lernfortschritt gespeichert.
+ * Was in der Checkliste einer Prüfung abgehakt ist – NUR im Browser (localStorage). Auch für „Mein Lernplan“ im
+ * Prüfungskalender der Gruppe (components/MeinLernplan.tsx), damit beide dieselben Häkchen sehen.
  */
-export default function PrepListe({ pruefungId, titel, datumText, punkte, tage, eingebettet = false }: Props & { eingebettet?: boolean }) {
-  const Titel = eingebettet ? "h2" : "h1";
-  const schluessel = `prepped-liste-${pruefungId}`;
+export function useAbgehakt(pruefungId: string) {
+  const schluessel = checklisteSchluessel(pruefungId);
   const [erledigt, setErledigt] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -46,17 +46,23 @@ export default function PrepListe({ pruefungId, titel, datumText, punkte, tage, 
       return neu;
     });
   }
+  return { erledigt, umschalten };
+}
 
-  const fertig = punkte.filter((p) => erledigt.has(p.id)).length;
-  const offen = punkte.length - fertig;
-  const naechster = punkte.find((p) => !erledigt.has(p.id));
-  const prozent = punkte.length ? Math.round((fertig / punkte.length) * 100) : 0;
+/**
+ * Die Checkliste für die nächste Prüfung: jeder Bereich der Prüfungsthemen ist ein Punkt zum Abhaken.
+ * Was abgehakt ist, bleibt NUR im Browser (localStorage) – am Server wird kein Lernfortschritt gespeichert.
+ * Punkte und Lernplan rechnet lib/lernplan.ts.
+ */
+export default function PrepListe({ pruefungId, titel, datumText, punkte, tage, eingebettet = false }: Props & { eingebettet?: boolean }) {
+  const Titel = eingebettet ? "h2" : "h1";
+  const { erledigt, umschalten } = useAbgehakt(pruefungId);
 
   // Lernplan: die offenen Punkte gleichmäßig auf die Tage bis zur Prüfung verteilen; der letzte Tag bleibt zum Wiederholen frei
-  const offenePunkte = punkte.filter((p) => !erledigt.has(p.id));
-  const lerntage = tage !== undefined && tage >= 2 ? tage - 1 : null;
-  const proTag = lerntage ? Math.max(1, Math.ceil(offenePunkte.length / lerntage)) : 0;
-  const heute = new Set(offenePunkte.slice(0, proTag).map((p) => p.id));
+  const plan = lernplanRechnen(punkte, erledigt, tage);
+  const { fertig, offen, naechster, prozent, proTag } = plan;
+  const lerntage = proTag > 0;
+  const heute = new Set(plan.heute.map((p) => p.id));
 
   return (
     <section className="prep-stapel">

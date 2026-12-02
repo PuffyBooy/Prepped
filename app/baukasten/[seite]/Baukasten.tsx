@@ -4,6 +4,7 @@ import "@puckeditor/core/puck.css";
 import "../baukasten.css";
 import { createUsePuck, Puck, useGetPuck, type ComponentData, type Config } from "@puckeditor/core";
 import Link from "next/link";
+import BetaAbzeichen from "@/components/BetaAbzeichen";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { seiteSichtbarAktion } from "@/app/unterricht/stoff/aktionen";
@@ -18,9 +19,11 @@ import { baukastenKiAktion, baukastenKlaerenAktion, baukastenSpeichernAktion, ba
  * Der Baukasten (Puck): Palette | Leinwand | Eigenschaften, oben Geräte-Vorschau, Rückgängig/Wiederholen,
  * Versionen, Vorschau und Veröffentlichen. Speichert von selbst (kurz nach jeder Änderung) die Blöcke mit
  * Layout-Blöcken; Strg+S speichert sofort und sichert die alte Fassung als Version.
+ * Etappe 5: seite.gruppeId gesetzt = Schüler:in bearbeitet Gruppen-Lernstoff (lib/baukasten-schueler.ts) – dann ohne
+ * Veröffentlichen/Verstecken und alten Editor (Lehrkraft-Funktionen), „Zurück“ führt zur Lernseite.
  */
 
-type Seite = { id: number; titel: string; themaId: string; slug: string; sichtbar: boolean; fach: string; thema: string };
+type Seite = { id: number; titel: string; themaId: string; slug: string; sichtbar: boolean; fach: string; thema: string; gruppeId: number | null };
 type Props = {
   seite: Seite;
   start: SeitenBlock[];
@@ -333,11 +336,18 @@ function Oberflaeche({
     <Kontext.Provider value={{ seite, config, suche, einfuegen }}>
       <div className="bkx-voll" data-geraet={geraet}>
         <header className="bkx-leiste">
-          <Link href={`/unterricht/stoff/thema/${seite.themaId}`} className="knopf geist klein" aria-label="Zurück zum Thema">
+          <Link
+            href={seite.gruppeId ? `/${seite.themaId}/${seite.slug}` : `/unterricht/stoff/thema/${seite.themaId}`}
+            className="knopf geist klein"
+            aria-label={seite.gruppeId ? "Zurück zur Lernseite" : "Zurück zum Thema"}
+          >
             ←
           </Link>
           <div className="bkx-leiste-titel">
-            <b>{seite.titel}</b>
+            <b>
+              {seite.titel}
+              {seite.gruppeId !== null && <BetaAbzeichen titel="Neu: Lernstoff der Gruppe selbst nachbessern" />}
+            </b>
             <span className={`bkx-status bkx-status-${status.art}`} role="status" aria-live="polite" data-speichern={status.art}>
               {statusText}
             </span>
@@ -393,21 +403,26 @@ function Oberflaeche({
           <Link href={`/${seite.themaId}/${seite.slug}`} target="_blank" className="knopf geist klein">
             Vorschau
           </Link>
-          <Link href={`/unterricht/stoff/seite/${seite.id}`} className="knopf geist klein" title="Der bisherige Editor (Layout-Blöcke werden dort aufgelöst)">
-            Alter Editor
-          </Link>
-          <button
-            type="button"
-            className={`knopf klein${sichtbar ? " geist" : ""}`}
-            onClick={async () => {
-              await speichern(false);
-              const r = await seiteSichtbarAktion(seite.id, !sichtbar);
-              if (r.ok) setSichtbar(!sichtbar);
-              setMeldung(r.text);
-            }}
-          >
-            {sichtbar ? "Verstecken" : "Veröffentlichen"}
-          </button>
+          {/* Alter Editor und Veröffentlichen/Verstecken nur für Lehrkräfte (die Aktionen prüfen das auch am Server) */}
+          {seite.gruppeId === null && (
+            <>
+              <Link href={`/unterricht/stoff/seite/${seite.id}`} className="knopf geist klein" title="Der bisherige Editor (Layout-Blöcke werden dort aufgelöst)">
+                Alter Editor
+              </Link>
+              <button
+                type="button"
+                className={`knopf klein${sichtbar ? " geist" : ""}`}
+                onClick={async () => {
+                  await speichern(false);
+                  const r = await seiteSichtbarAktion(seite.id, !sichtbar);
+                  if (r.ok) setSichtbar(!sichtbar);
+                  setMeldung(r.text);
+                }}
+              >
+                {sichtbar ? "Verstecken" : "Veröffentlichen"}
+              </button>
+            </>
+          )}
         </header>
 
         <aside className="bkx-palette" aria-label="Blöcke">
@@ -721,7 +736,8 @@ function KiBereich({ seite, ki, eigenesMaterial, setMeldung }: { seite: Seite; k
         <div className="bkx-ki-upload">
           {eigenesMaterial.length === 0 ? (
             <p className="leise klein">
-              Noch kein Material in diesem Thema. <Link href={`/unterricht/stoff/thema/${seite.themaId}`}>Material hochladen</Link>
+              Noch kein Material in diesem Thema.{" "}
+              {seite.gruppeId ? <Link href={`/gruppen/${seite.gruppeId}/hochladen`}>Unterlagen hochladen</Link> : <Link href={`/unterricht/stoff/thema/${seite.themaId}`}>Material hochladen</Link>}
             </p>
           ) : (
             <>

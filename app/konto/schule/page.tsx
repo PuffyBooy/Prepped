@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SCHUL_ROLLEN } from "@/lib/schulen";
 import BereichKopf, { NurAnsehenHinweis } from "../BereichKopf";
 import CodeEinloesen from "../CodeEinloesen";
+import EinladeLink from "../EinladeLink";
 import KontoSymbol from "../KontoSymbol";
 import MeineSchulen from "../MeineSchulen";
 import { kontoKlassen, kontoNutzer, kontoSchulen } from "../konto-daten";
@@ -49,6 +50,7 @@ export default async function SchulSeite() {
           </div>
         )}
       </section>
+      <EinladeLink nutzer={nutzer} />
       {!nutzer.ansichtVon && <CodeEinloesen text="Ein Feld für alle Codes: Klassen-Code, Gruppen-Code, Zugangscode oder Plus-Code. Prepped erkennt selbst, was es ist." />}
     </div>
   );

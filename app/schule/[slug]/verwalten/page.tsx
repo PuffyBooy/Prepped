@@ -5,6 +5,7 @@ import { darfSchuleVerwalten, mitgliederDerSchule, schuleZuSlug, STATUS_TEXT, ty
 import { einstellungenVon } from "@/lib/schul-verwaltung";
 import { nutzerPflicht } from "@/lib/session";
 import { AussehenFormular, BestaetigungFormular, EinstellungenFormular, PersonenListe } from "./Formulare";
+import BotschafterBereich from "./Botschafter";
 
 export const metadata: Metadata = { title: "Schule verwalten", robots: { index: false, follow: false } };
 
@@ -69,6 +70,8 @@ export default async function SchuleVerwalten({ params }: { params: Promise<{ sl
           }))}
         />
       </section>
+
+      <BotschafterBereich schuleId={s.id} ich={ich} nurAnsehen={nurAnsehen} />
 
       <section className="panel stapel" id="bestaetigung">
         <h2>Bestätigung</h2>

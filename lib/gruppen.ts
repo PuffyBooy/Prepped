@@ -39,6 +39,8 @@ export type GruppenRechte = {
   /** mit einer offiziellen Klasse verknüpfen */
   verknuepfen: boolean;
   verlassen: boolean;
+  /** Etappe 5 (Schalter teilen, lib/teilen.ts): Themen für Parallelgruppen freigeben, Weitergabe-Link erstellen */
+  teilen: boolean;
 };
 
 const NICHTS: GruppenRechte = {
@@ -51,11 +53,12 @@ const NICHTS: GruppenRechte = {
   mitgliederVerwalten: false,
   verknuepfen: false,
   verlassen: false,
+  teilen: false,
 };
 
 /**
  * Die eine Stelle, an der entschieden wird, wer eine Gruppe (oder Klasse) unter /gruppen sehen und ändern darf.
- *   - Gruppe, Gruppen-Admin:  alles
+ *   - Gruppe, Gruppen-Admin:  alles (auch teilen: Parallelgruppen, Weitergabe an den nächsten Jahrgang)
  *   - Gruppe, Mitglied:       sehen, beitragen, verlassen; einladen und Prüfungen eintragen, wenn der Admin es nicht abgedreht hat
  *   - Gruppe, Plattform-Admin (nicht Mitglied): sehen, umbenennen, löschen, Mitglieder verwalten (Moderation)
  *   - Klasse (offiziell): Mitglieder sehen und tragen bei; Verwalten bleibt unter /unterricht (Lehrkräfte), Code nur für Lehrkräfte
@@ -84,6 +87,7 @@ export function gruppenRechte(
       mitgliederVerwalten: true,
       verknuepfen: true,
       verlassen: true,
+      teilen: true,
     };
   }
   if (meineRolle) {

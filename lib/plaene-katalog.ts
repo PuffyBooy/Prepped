@@ -33,7 +33,7 @@ export const AUFGABEN = {
 export type Aufgabe = keyof typeof AUFGABEN;
 
 /** Woher jemand seine Rechte hat */
-export type PlanQuelle = "admin" | "zuweisung" | "gruender" | "startphase" | "gratis";
+export type PlanQuelle = "admin" | "zuweisung" | "gruppen_pass" | "gruender" | "startphase" | "gratis";
 
 /** Was im Browser über den eigenen Plan bekannt sein darf */
 export type PlanInfo = {

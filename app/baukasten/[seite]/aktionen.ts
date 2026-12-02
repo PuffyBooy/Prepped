@@ -3,26 +3,30 @@
  * Server-Funktionen des Baukastens (/baukasten/<seite>): Autospeichern mit Layout-Blöcken, Versionen, KI.
  * Rechte wie beim alten Editor (app/unterricht/stoff/aktionen.ts → seitePruefen): Lehrkraft/Admin und
  * darfThemaBearbeiten (Admin alles, Lehrkräfte ihre eigenen Themen).
+ * Etappe 5 (Schalter „baukasten_schueler“): auf Gruppen-Lernstoff auch Schüler:innen – geprüft an EINER Stelle,
+ * lib/baukasten-schueler.ts (baukastenZugang); die KI dann nur mit Plus, Eltern-OK und Budget (baukastenKiGrund).
  */
 import { revalidatePath } from "next/cache";
 import { bloeckeFlach, bloeckeZuText, seitenBloeckeSchema, webLinkLesen, type SeitenBlock } from "@/lib/bloecke";
+import { baukastenKiGrund, baukastenZugang, darfMaterialImBaukasten } from "@/lib/baukasten-schueler";
 import { KI_AKTIONEN, kiBaustein, type KiAktion, type KiBausteinErgebnis } from "@/lib/baukasten/ki";
 import { pruefeAuswahl, pruefeText, pruefeWahr, pruefeZahl, pruefeZahlen } from "@/lib/eingaben";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { fachLesen } from "@/lib/inhalte";
-import { budgetStand } from "@/lib/ki-bau";
 import { baukastenKlaerKontext, kiKlaeren, klaerVerlaufSchema, type KlaerAntwort } from "@/lib/ki-klaeren";
-import { darfMaterialVerwalten, materialLesen } from "@/lib/material";
-import { demoGesperrt, lehrkraftPflicht } from "@/lib/session";
-import { darfThemaBearbeiten, seiteBaukastenSpeichern, seiteRohLesen, versionenLesen, versionRohLesen } from "@/lib/stoff";
+import { materialLesen } from "@/lib/material";
+import { demoGesperrt, nutzerPflicht } from "@/lib/session";
+import { seiteBaukastenSpeichern, seiteRohLesen, versionenLesen, versionRohLesen } from "@/lib/stoff";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { datumMitZeit } from "@/lib/zeit";
 
 async function seitePruefen(seiteId: number) {
-  const ich = await lehrkraftPflicht();
+  const ich = await nutzerPflicht();
   const s = Number.isInteger(seiteId) && seiteId > 0 ? await seiteRohLesen(seiteId) : null;
-  if (!s || !(await darfThemaBearbeiten(ich, s.themaId))) throw new NutzerFehler("Diese Seite gehört nicht dir.");
-  return { ich, s };
+  // Wer darf: lib/baukasten-schueler.ts (Lehrkraft/Admin wie bisher, mit Schalter auch Schüler:innen auf Gruppen-Lernstoff)
+  const zugang = s ? await baukastenZugang(ich, s) : null;
+  if (!s || !zugang) throw new NutzerFehler("Diese Seite gehört nicht dir.");
+  return { ich, s, zugang };
 }
 
 export type Versionen = { id: number; text: string }[];
@@ -101,16 +105,16 @@ export async function baukastenKiAktion(
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   try {
-    const { ich, s } = await seitePruefen(seiteId);
+    const { ich, s, zugang } = await seitePruefen(seiteId);
     const g = bloeckePruefen([auswahl]);
     if (!g.ok) return { ok: false, text: "Der gewählte Block ist nicht gültig." };
     const warten = bremse("kiSeiten", ich.id);
     if (warten) return { ok: false, text: warteText(warten) };
-    const budget = await budgetStand(ich);
-    if (!budget.aktiv) return { ok: false, text: budget.grund };
+    const kiGrund = await baukastenKiGrund(ich, zugang);
+    if (kiGrund) return { ok: false, text: kiGrund };
     for (const id of materialIds.slice(0, 20)) {
       const m = await materialLesen(id);
-      if (!m || !darfMaterialVerwalten(ich, m)) return { ok: false, text: "Dieses Material gehört nicht dir." };
+      if (!m || !darfMaterialImBaukasten(ich, m, zugang)) return { ok: false, text: "Dieses Material gehört nicht dir." };
     }
     const fach = await fachLesen(s.themaId.split("/")[0]);
     const ergebnis = await kiBaustein(ich, { aktion, auswahl: g.bloecke[0], seitenTitel: s.titel, fach: fach?.name ?? s.themaId.split("/")[0], umfeld: bloeckeFlach(s.bloecke), materialIds: materialIds.slice(0, 20), wunsch });
@@ -130,15 +134,15 @@ export async function baukastenKlaerenAktion(seiteId: number, auswahl: unknown, 
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   try {
-    const { ich, s } = await seitePruefen(seiteId);
+    const { ich, s, zugang } = await seitePruefen(seiteId);
     const g = bloeckePruefen([auswahl]);
     if (!g.ok) return { ok: false, text: "Der gewählte Block ist nicht gültig." };
     if (wunsch.length < 3) return { ok: false, text: "Bitte beschreibe kurz, was die KI tun soll." };
     // eigener Zähler (gesprächsartig, nicht die Bau-Grenze „kiSeiten“ verbrauchen)
     const warten = bremse("tutor", `klaeren:${ich.id}`);
     if (warten) return { ok: false, text: warteText(warten) };
-    const budget = await budgetStand(ich);
-    if (!budget.aktiv) return { ok: false, text: budget.grund };
+    const kiGrund = await baukastenKiGrund(ich, zugang);
+    if (kiGrund) return { ok: false, text: kiGrund };
     const fach = await fachLesen(s.themaId.split("/")[0]);
     const kontext = baukastenKlaerKontext({
       fach: fach?.name ?? s.themaId.split("/")[0],
