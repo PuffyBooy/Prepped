@@ -1,5 +1,9 @@
 import Link from "next/link";
+import Avatar from "@/components/Avatar";
 import SchalterBeta from "@/components/SchalterBeta";
+import type { PersonBild } from "@/lib/avatar";
+import { bilderVon } from "@/lib/profil";
+import { schalterAn } from "@/lib/schalter";
 import { challengesAn, challengesDerGruppe, MAX_LAUFEND, MAX_TAGE, probetestAuswahl, tagePlus, VORGABE_TAGE, type Challenge } from "@/lib/challenges";
 import type { GruppenRechte } from "@/lib/gruppen";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -18,6 +22,9 @@ export default async function ChallengeAbschnitt({ ich, klasseId, art, rechte }:
     rechte.beitragen && !ich.demo ? probetestAuswahl(ich, klasseId) : Promise.resolve([]),
   ]);
   const heute = heuteInWien();
+  // Etappe 8 (Schalter „avatar“): Profilbilder in der Rangliste
+  const avatarAn = await schalterAn("avatar", ich);
+  const bilder = avatarAn ? await bilderVon([...laufend, ...beendet].flatMap((c) => c.rangliste.map((r) => r.userId)), true) : new Map<string, PersonBild>();
   const darfLoeschen = (c: Challenge) => !ich.demo && !ich.ansichtVon && (rechte.mitgliederVerwalten || (rechte.beitragen && c.erstelltVon === ich.id));
   const mitmachen = rechte.beitragen && !ich.ansichtVon;
   if (!laufend.length && !beendet.length && !rechte.beitragen) return null;
@@ -56,7 +63,7 @@ export default async function ChallengeAbschnitt({ ich, klasseId, art, rechte }:
                   {darfLoeschen(c) && <ChallengeLoeschen id={c.id} titel={c.titel} />}
                 </span>
               </div>
-              {c.rangliste.length > 0 && <Rangliste c={c} ichId={ich.id} />}
+              {c.rangliste.length > 0 && <Rangliste c={c} ichId={ich.id} bilder={bilder} />}
             </li>
           ))}
         </ul>
@@ -82,7 +89,7 @@ export default async function ChallengeAbschnitt({ ich, klasseId, art, rechte }:
                   </span>
                   {darfLoeschen(c) && <ChallengeLoeschen id={c.id} titel={c.titel} />}
                 </div>
-                {c.rangliste.length ? <Rangliste c={c} ichId={ich.id} /> : <span className="leise klein">Niemand hat mitgemacht.</span>}
+                {c.rangliste.length ? <Rangliste c={c} ichId={ich.id} bilder={bilder} /> : <span className="leise klein">Niemand hat mitgemacht.</span>}
               </div>
             ))}
           </div>
@@ -93,7 +100,7 @@ export default async function ChallengeAbschnitt({ ich, klasseId, art, rechte }:
 }
 
 /** Rangliste: Platz, Name, Prozent, Versuche – Platz 1–3 hervorgehoben, die eigene Zeile markiert */
-function Rangliste({ c, ichId }: { c: Challenge; ichId: string }) {
+function Rangliste({ c, ichId, bilder }: { c: Challenge; ichId: string; bilder: Map<string, PersonBild> }) {
   // gleiche Prozent = gleicher Platz (Platz = 1 + wie viele besser sind)
   const zeilen = c.rangliste.map((r) => ({ ...r, platz: 1 + c.rangliste.filter((x) => x.prozent > r.prozent).length }));
   return (
@@ -119,8 +126,13 @@ function Rangliste({ c, ichId }: { c: Challenge; ichId: string }) {
               >
                 <td className="zahl">{r.platz <= 3 ? <span className="abzeichen">{r.platz}.</span> : `${r.platz}.`}</td>
                 <td>
-                  {r.name}
-                  {ich && <span className="leise"> (du)</span>}
+                  <span className="person-zeile" style={{ gap: 8 }}>
+                    {bilder.get(r.userId) && <Avatar bild={bilder.get(r.userId)!} groesse={22} />}
+                    <span>
+                      {r.name}
+                      {ich && <span className="leise"> (du)</span>}
+                    </span>
+                  </span>
                 </td>
                 <td className="zahl">{r.prozent} %</td>
                 <td className="zahl">{r.versuche}</td>

@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
    * Sicherheits-Header für jede Antwort (README → „Sicherheits-Header“). Die Content-Security-Policy der Seiten kommt
    * pro Anfrage mit Nonce aus proxy.ts (lib/csp.ts); Dateien und Lernseiten setzen ihre eigene in der Route.
    */
+  /** Etappe 8: /@lena.maier ist das Mini-Profil (app/profil/[benutzername]; „@“ geht als Ordnername nicht, das sind Slots) */
+  async rewrites() {
+    return [{ source: "/@:benutzername", destination: "/profil/:benutzername" }];
+  },
   async headers() {
     return [
       {

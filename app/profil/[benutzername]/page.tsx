@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import Avatar from "@/components/Avatar";
+import SchalterBeta from "@/components/SchalterBeta";
+import { gruppenPfad } from "@/lib/kurz-id";
+import { miniProfil } from "@/lib/profil";
+import { schalterAn } from "@/lib/schalter";
+import { nutzerPflicht } from "@/lib/session";
+
+// nie in Suchmaschinen (Kinderprofile gehören nicht ins offene Netz) – das Layout der App sperrt schon alles, hier ausdrücklich
+export const metadata: Metadata = { title: "Profil", robots: { index: false, follow: false } };
+
+type Props = { params: Promise<{ benutzername: string }> };
+
+/**
+ * Etappe 8 · Mini-Profil (/@lena.maier → /profil/lena.maier, Rewrite in next.config.ts). Schalter „mini_profil“.
+ * Nur für Eingeloggte, die mit der Person in mindestens einer Gruppe oder Klasse sind – sonst „nicht gefunden“.
+ * Zeigt Avatar, Name, @Benutzername, Klassen, Schule, Lerntage (falls welche und erlaubt) und gemeinsame Gruppen.
+ * Keine Noten, keine Fehlerquoten. Ein früherer Benutzername (90 Tage reserviert) leitet auf den heutigen weiter.
+ */
+export default async function ProfilSeite({ params }: Props) {
+  const ich = await nutzerPflicht();
+  const roh = decodeURIComponent((await params).benutzername ?? "").slice(0, 60);
+  const p = await miniProfil(ich, roh, await schalterAn("avatar", ich));
+  if (!p) notFound();
+  if ("weiter" in p) redirect(`/@${p.weiter}`);
+  // andere Schreibweise (Lena.Maier, lena_maier) → die richtige Adresse
+  if (roh !== p.benutzername && roh.replace(/^@/, "") !== p.benutzername) redirect(`/@${p.benutzername}`);
+  return (
+    <main className="seite profil-seite" data-profil={p.benutzername}>
+      <section className="panel profil-karte">
+        <div className="reihe" style={{ justifyContent: "flex-end" }}>
+          <SchalterBeta schalter="mini_profil" titel="Neu: Mini-Profil" />
+        </div>
+        <Avatar bild={p.bild} groesse={120} titel={`Profilbild von ${p.name}`} className="profil-bild" />
+        <div className="profil-name">
+          <h1>{p.name}</h1>
+          <p className="mono leise">@{p.benutzername}</p>
+        </div>
+        {(p.klassen.length > 0 || p.schule) && (
+          <ul className="profil-chips" aria-label="Klasse und Schule">
+            {p.klassen.map((k) => (
+              <li key={k} className="mono">
+                {k}
+              </li>
+            ))}
+            {p.schule && <li className="mono">{p.schule}</li>}
+          </ul>
+        )}
+        {p.lernen && (
+          <div className="profil-zahlen" data-test="lernen">
+            {p.lernen.serie > 1 && (
+              <div>
+                <b>{p.lernen.serie}</b>
+                <span>Tage Serie</span>
+              </div>
+            )}
+            <div>
+              <b>{p.lernen.tage}</b>
+              <span>{p.lernen.tage === 1 ? "Lerntag" : "Lerntage"} (30 Tage)</span>
+            </div>
+          </div>
+        )}
+        {p.ichSelbst ? (
+          <p className="leise klein">
+            So sehen dich Leute aus deinen Gruppen. Profilbild und Name änderst du im <Link href="/konto/profil">Konto</Link>.
+          </p>
+        ) : (
+          <div className="stapel" style={{ gap: 8, justifyItems: "center" }}>
+            <h2 className="profil-titel">Gemeinsam</h2>
+            <ul className="profil-chips" data-test="gemeinsam">
+              {p.gemeinsam.map((g) => (
+                <li key={g.id}>
+                  <Link href={gruppenPfad(g)}>{g.name}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+      <p className="leise klein" style={{ textAlign: "center", margin: "0 auto" }}>
+        Profile sehen nur Leute aus gemeinsamen Gruppen und Klassen. Keine Noten, keine Ergebnisse.
+      </p>
+    </main>
+  );
+}

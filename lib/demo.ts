@@ -26,7 +26,7 @@ import { demoThemaErlaubtAus } from "@/lib/zugang";
 import { aufgabenZerlegen } from "@/lib/aufgaben-parser";
 import { faecherLesen } from "@/lib/inhalte";
 import { neuerCode } from "@/lib/klassen";
-import { passwortHashen } from "@/lib/passwort";
+import { benutzernameSchluessel, passwortHashen } from "@/lib/passwort";
 import { heuteInWien } from "@/lib/zeit";
 import { alsSystem } from "@/lib/db/rls";
 import { lesbar, verschluesseln } from "@/lib/geheim";
@@ -108,6 +108,7 @@ async function demoAnlegenIntern(): Promise<DemoZugang | null> {
       emailVerified: true,
       username: benutzername,
       displayUsername: benutzername,
+      benutzernameSchluessel: benutzernameSchluessel(benutzername),
       role,
       vorname,
       nachname,

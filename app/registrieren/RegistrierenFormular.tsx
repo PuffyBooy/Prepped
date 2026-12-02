@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { startTransition, useActionState, useRef, useState } from "react";
-import { benutzernameFrei, type NameStand, registrieren, type RegistrierenStatus } from "./aktionen";
+import { benutzernameFrei, type NamePruefungLive, type NameStand, registrieren, type RegistrierenStatus } from "./aktionen";
 import { useBotSchutz } from "@/lib/browser/botschutz";
 import SchulWahl from "@/components/SchulWahl";
 
@@ -21,7 +21,7 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true }: {
   const [schritt, setSchritt] = useState<1 | 2>(1);
   const [zeigen, setZeigen] = useState(false);
   // Ergebnis der Prüfung „Benutzername frei?“ – gilt nur, solange der Name im Feld gleich ist
-  const [nameStand, setNameStand] = useState<{ name: string; stand: NameStand } | null>(null);
+  const [nameStand, setNameStand] = useState<({ name: string } & NamePruefungLive) | null>(null);
   const [nameFeld, setNameFeld] = useState("");
   // Etappe 4: „Bist du mindestens 14?“ (freiwillig – ohne Antwort fragt Prepped vor der ersten KI-Nutzung)
   const [mind14, setMind14] = useState<"" | "ja" | "nein">("");
@@ -46,9 +46,10 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true }: {
   async function namePruefen(name: string): Promise<NameStand> {
     const n = normal(name);
     if (nameStand?.name === n) return nameStand.stand;
-    const stand = await benutzernameFrei(n).catch((): NameStand => "unbekannt");
-    setNameStand({ name: n, stand });
-    return stand;
+    // Etappe 8: auch „zu ähnlich“ (lena_maier, wenn es lena.maier gibt) und gesperrte Wörter – mit Vorschlägen aus dem Namen
+    const r = await benutzernameFrei(n, feld("vorname")?.value ?? "", feld("nachname")?.value ?? "").catch((): NamePruefungLive => ({ stand: "unbekannt" }));
+    setNameStand({ name: n, ...r });
+    return r.stand;
   }
 
   function nameGetippt(e: React.ChangeEvent<HTMLInputElement>) {
@@ -109,7 +110,19 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true }: {
   }
 
   const n = normal(nameFeld);
-  const stand = nameStand && nameStand.name === n && n ? nameStand.stand : null;
+  const pruefung = nameStand && nameStand.name === n && n ? nameStand : null;
+  const stand = pruefung?.stand ?? null;
+  // Vorschläge: beim Tippen, sonst aus der Antwort des Absendens (Name dort abgelehnt)
+  const vorschlaege = stand === "vergeben" ? (pruefung?.vorschlaege ?? []) : status.fehler && status.schritt === 1 && normal(status.benutzername ?? "") === n ? (status.vorschlaege ?? []) : [];
+
+  function vorschlagNehmen(v: string) {
+    const f = feld("benutzername");
+    if (!f) return;
+    f.value = v;
+    setNameFeld(v);
+    void namePruefen(v);
+    f.focus();
+  }
 
   return (
     <form ref={formRef} className={`auth-formular reg-formular${einladung ? " panel" : ""}`} data-aktiv={schritt} onSubmit={absenden} noValidate>
@@ -172,8 +185,20 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true }: {
             aria-describedby="benutzername-hilfe"
           />
           <span className="hilfe" id="benutzername-hilfe" aria-live="polite">
-            {stand === "vergeben" ? "Diesen Benutzernamen gibt es schon. Nimm bitte einen anderen." : "Zum Anmelden. 3–30 Zeichen: Buchstaben, Ziffern, Punkt, Unterstrich, Bindestrich."}
+            {stand === "vergeben"
+              ? (pruefung?.text ?? "Diesen Benutzernamen gibt es schon. Nimm bitte einen anderen.")
+              : "Zum Anmelden. 3–30 Zeichen: Buchstaben, Ziffern, Punkt, Unterstrich, Bindestrich."}
           </span>
+          {vorschlaege.length > 0 && (
+            <div className="name-vorschlaege" data-test="name-vorschlaege">
+              <span className="leise klein">Noch frei:</span>
+              {vorschlaege.map((v) => (
+                <button key={v} type="button" className="name-vorschlag mono" onClick={() => vorschlagNehmen(v)}>
+                  {v}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div className="feld">
           <label htmlFor="email">E-Mail-Adresse</label>
