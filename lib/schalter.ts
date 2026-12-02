@@ -53,6 +53,36 @@ export const SCHALTER = {
     beschreibung: "Frage „Bist du mindestens 14?“; unter 14 gehen KI-Funktionen (Tutor, Upload) erst nach der Zustimmung der Eltern per Mail-Link.",
     vorgabe: "tester",
   },
+  teilen: {
+    name: "Teilen mit Parallelgruppen und nächstem Jahrgang",
+    beschreibung: "Gruppen-Admins geben Themen ihrer Gruppe für die Parallelgruppen derselben Schule und Stufe frei (nur lesen) und geben die Gruppe per Link an den nächsten Jahrgang weiter (Kopie der Themen).",
+    vorgabe: "tester",
+  },
+  pruefungskalender: {
+    name: "Prüfungskalender in Gruppen",
+    beschreibung: "Kalender mit Countdown in jeder Gruppe und ein Lernplan pro Person für die Prüfungen der Gruppe.",
+    vorgabe: "tester",
+  },
+  wer_lernt_was: {
+    name: "Wer lernt was",
+    beschreibung: "In der Gruppe sieht man, wer in den letzten 7 Tagen welches Thema geübt hat (nur Thema, keine Punkte; im Konto abschaltbar).",
+    vorgabe: "tester",
+  },
+  challenges: {
+    name: "Challenges",
+    beschreibung: "Ein Probetest, den die Gruppe bis zu einem Datum gemeinsam macht, mit Rangliste (nur wer mitmacht, keine Preise).",
+    vorgabe: "tester",
+  },
+  einladungslinks: {
+    name: "Einladungslinks und Gruppen-Pass",
+    beschreibung: "Persönlicher Einladungslink für jede Person (Zahlen im Admin), Botschafter-Liste pro Schule und Gruppen-Pass (Plus für alle) ab einer Mindestzahl Mitglieder.",
+    vorgabe: "tester",
+  },
+  baukasten_schueler: {
+    name: "Baukasten für Schüler",
+    beschreibung: "Wer in einer Gruppe hochgeladen hat und die Gruppen-Admins können die Lernseiten der Gruppe im Baukasten nachbessern.",
+    vorgabe: "tester",
+  },
 } satisfies Record<string, SchalterInfo>;
 
 export type SchalterSchluessel = keyof typeof SCHALTER;
