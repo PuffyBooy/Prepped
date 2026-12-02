@@ -26,6 +26,8 @@ import { nutzerPflicht } from "@/lib/session";
 import { fragenHeute, tutorEinstellungenLesen } from "@/lib/tutor";
 import { tutorSpracheBereit } from "@/lib/tutor-sprache";
 import { inhaltOptionen } from "@/lib/zugang";
+import { plusAnzeige } from "@/lib/plaene";
+import PlusSperre from "@/components/PlusSperre";
 import { seitenInfo } from "@/lib/stile/seite";
 import { fachStil } from "@/lib/stile/faecher";
 import SeitenLeiste from "@/components/seite/SeitenLeiste";
@@ -78,6 +80,9 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const [hoer, stimmeBereit] = seite ? await Promise.all([podcastLesen(thema.id, seite.id), podcastsBereit()]) : [null, false];
 
   const optionen = await inhaltOptionen(nutzer);
+  // Etappe 3: Plus (Hörfassung, Foto/Mündlich im Tutor) – lib/plaene.ts
+  const plus = await plusAnzeige(nutzer);
+  const hoerSichtbar = Boolean(hoer?.datei) || (stimmeBereit && lehrkraft);
   const info = await seitenInfo(
     fach,
     thema,
@@ -124,6 +129,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
             <div className="raster">
               <div className="bk-rahmen">
                 {/* Ergebnisse der Übungen: Falsches landet im Fehlerheft (nur Schüler:innen, nicht beim „Als Nutzer ansehen“) */}
+                <PlusSperre funktion="podcast" erlaubt={plus.frei.podcast || !hoerSichtbar} titel={plus.titel} abzeichen={hoerSichtbar && plus.plus.podcast}>
                 <PodcastPlayer
                   themaId={thema.id}
                   themaTitel={bereich.titel}
@@ -146,6 +152,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
                   verwalten={lehrkraft}
                   stimmen={{ a: "Lehrerin", b: "Schüler" }}
                 />
+                </PlusSperre>
                 <ErgebnisSammler
                   quelle={nutzer.rolle === "mitglied" && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
                   kiQuelle={!nutzer.demo && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
@@ -174,6 +181,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
           chatTage={chatTage}
           knopfHinweis={await hinweisOffen(nutzer, "tutor-knopf")}
           stimme={!nutzer.demo && (await tutorSpracheBereit())}
+          plus={plus}
         />
       )}
     </main>

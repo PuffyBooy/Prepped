@@ -396,3 +396,26 @@ bash scripts/restore.sh backups/sacrelernen-2026-11-05_030000.dump
 Ohne Dateiname zeigt das Skript alle vorhandenen Backups an. Vor dem Einspielen macht es zur
 Sicherheit noch ein Backup vom jetzigen Stand. Gibt es eine Mitschriften-Sicherung mit demselben
 Zeitstempel, wird die gleich mit eingespielt.
+
+## Überwachung von außen
+
+Fällt der ganze Server aus, kann Prepped selbst keine Alarm-Mail mehr schicken. Darum zusätzlich einen kostenlosen
+Prüfdienst einrichten (z. B. UptimeRobot oder Better Stack):
+
+1. **Seite erreichbar:** einen HTTP-Monitor auf `https://<domain>/api/gesund` (antwortet „ok“, solange App und Datenbank
+   laufen; verrät sonst nichts). Für eine zweite Installation (z. B. Sacré Coeur) einen zweiten Monitor.
+2. **Zeitplan läuft (Heartbeat):** beim Dienst einen „Heartbeat“ bzw. „Cron-Monitor“ mit 5 Minuten Takt anlegen und die
+   Adresse, die der Dienst dafür gibt, unter **Admin → Server → Überwachung → Von außen prüfen** eintragen. Prepped
+   meldet sich dann alle 5 Minuten aus dem Zeitplan (im Worker). Bleibt das aus – Server aus, Datenbank weg, Worker
+   hängt –, schickt der Dienst eine Nachricht. Nur https-Adressen; leer = aus (`lib/herzschlag.ts`).
+
+## Fehler-Sammler (Sentry oder GlitchTip)
+
+Unerwartete Fehler aus Server und Browser gehen zusätzlich an einen Sentry-kompatiblen Dienst, wenn unter
+**Admin → Server → Überwachung → Fehler-Sammler** ein DSN eingetragen ist (`lib/fehler-sammler.ts`). Ohne fremdes SDK
+und ohne fremdes Skript im Browser: der Browser meldet an `/api/fehler`, der Server schickt weiter. Geschickt werden
+nur Fehlerart, Meldung, Stacktrace, Pfad (ohne Abfrage-Teil), Browser und Fehler-Nr. – keine Personen, IPs oder
+Eingaben. Höchstens 30 Meldungen pro Minute, dieselbe Meldung einmal pro Minute.
+
+Einrichten: bei Sentry ein Projekt (Plattform „Node.js“, Datenstandort EU) bzw. bei GlitchTip anlegen, den DSN aus den
+Projekt-Einstellungen kopieren und im Admin eintragen. „Übernehmen und Testfehler schicken“ prüft die Verbindung.

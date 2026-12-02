@@ -5,6 +5,9 @@ import { faecherLesen } from "@/lib/inhalte";
 import { heuteInWien } from "@/lib/zeit";
 import Besucher from "../Besucher";
 import { adminPflicht } from "@/lib/session";
+import { dollar } from "@/lib/ki-bau";
+import { aufschluesselung, bremseStand, type BudgetZeile, type Posten } from "@/lib/kostenbremse";
+import BremseFormular from "./BremseFormular";
 
 const TAGE = 14;
 const zahl = (n: number) => n.toLocaleString("de-AT");
@@ -17,7 +20,65 @@ function letzteTage(anzahl: number): string[] {
   return [...new Set(tage)];
 }
 
-/** Statistik: Seitenaufrufe pro Thema und Nutzer, KI-Fragen pro Nutzer und Tag, Token-Verbrauch. */
+/** Eine Aufschlüsselung der KI-Kosten des Monats (nach Tag, Schule, Plan, Aufgabe oder Modell) */
+function PostenTabelle({ titel, spalte, posten, id }: { titel: string; spalte: string; posten: Posten[]; id: string }) {
+  const max = Math.max(1, ...posten.map((p) => p.kosten));
+  return (
+    <div className="stapel" style={{ gap: 6 }} id={id}>
+      <h3>{titel}</h3>
+      {posten.length === 0 ? (
+        <p className="leise klein">Noch nichts.</p>
+      ) : (
+        <div className="tabelle-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{spalte}</th>
+                <th className="zahl">Kosten</th>
+                <th style={{ width: "30%" }} />
+              </tr>
+            </thead>
+            <tbody>
+              {posten.map((p) => (
+                <tr key={p.name}>
+                  <td>{p.name}</td>
+                  <td className="zahl mono">{dollar(p.kosten)}</td>
+                  <td>
+                    <div className="balken" aria-hidden>
+                      <i style={{ width: `${(p.kosten / max) * 100}%` }} />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BudgetZeileAnzeige({ z }: { z: BudgetZeile }) {
+  return (
+    <tr data-budget={z.art === "gesamt" ? "gesamt" : `schule-${z.id}`}>
+      <td>{z.name}</td>
+      <td className="zahl mono">
+        {dollar(z.verbraucht)} / {z.budget > 0 ? dollar(z.budget) : "kein Budget"}
+      </td>
+      <td className="zahl mono">{z.budget > 0 ? `${z.prozent} %` : "–"}</td>
+      <td>
+        {z.budget > 0 && (
+          <div className="balken" aria-hidden>
+            <i style={{ width: `${Math.min(100, z.prozent)}%` }} />
+          </div>
+        )}
+      </td>
+      <td>{z.gedrosselt ? <span className="abzeichen warn">gedrosselt</span> : <span className="leise">nein</span>}</td>
+    </tr>
+  );
+}
+
+/** Statistik: KI-Kostenbremse und -Kosten des Monats, Seitenaufrufe pro Thema und Nutzer, KI-Fragen pro Nutzer und Tag, Token-Verbrauch. */
 export const metadata = { title: "Nutzung" };
 
 export default async function StatistikSeite() {
@@ -26,7 +87,9 @@ export default async function StatistikSeite() {
   const tage = letzteTage(TAGE);
   const nutzerName = sql<string | null>`coalesce(${user.displayUsername}, ${user.username})`;
 
-  const [summen, proThema, proNutzer, fragenTage, tokenProNutzer, faecher] = await Promise.all([
+  const [stand, kosten, summen, proThema, proNutzer, fragenTage, tokenProNutzer, faecher] = await Promise.all([
+    bremseStand(),
+    aufschluesselung(),
     db
       .select({
         nutzer: sql<number>`(select count(*)::int from ${user})`,
@@ -87,8 +150,53 @@ export default async function StatistikSeite() {
   const matrixZeilen = [...matrix.entries()].sort((a, b) => a[0].localeCompare(b[0], "de"));
   const tagKurz = (t: string) => `${Number(t.slice(8, 10))}.${Number(t.slice(5, 7))}.`;
 
+  const monatName = new Date(`${stand.monat}-15T12:00:00Z`).toLocaleDateString("de-AT", { month: "long", year: "numeric" });
+
   return (
     <div className="stapel" style={{ gap: 20 }}>
+      <section className="panel stapel" id="kostenbremse">
+        <h2>KI-Kostenbremse · {monatName}</h2>
+        <p className="leise klein">
+          Kosten aus allen KI-Aufrufen plus Tutor-Fragen (geschätzt mit dem Preis von {kosten.tutorModell}). Ist das Gesamtbudget oder das
+          Budget einer Schule verbraucht, drosselt Prepped bis zum Monatsende: höchstens {stand.einstellung.drosselFragen} Tutor-Fragen pro
+          Tag, kein KI-Bau{stand.einstellung.uploadsPausieren ? ", keine neuen Hochlade-Stapel" : ""}. Der Admin ist ausgenommen. Das Budget
+          einer Schule stellst du bei der Schule ein. {stand.einstellung.an ? "" : "Die Bremse ist gerade AUS – es wird nie gedrosselt."}
+        </p>
+        <div className="tabelle-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Budget</th>
+                <th className="zahl">verbraucht / Budget</th>
+                <th className="zahl">Anteil</th>
+                <th style={{ width: "25%" }} />
+                <th>gedrosselt</th>
+              </tr>
+            </thead>
+            <tbody>
+              <BudgetZeileAnzeige z={stand.gesamt} />
+              {stand.schulen.map((z) => (
+                <BudgetZeileAnzeige key={z.id} z={z} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <BremseFormular w={stand.einstellung} />
+      </section>
+
+      <section className="panel stapel" id="ki-kosten-monat">
+        <h2>KI-Kosten diesen Monat</h2>
+        <p className="leise klein">
+          Plan grob: bester gültiger Plan aus den Zuweisungen (Person, Klasse, bestätigte Schule), sonst Gratis – ohne Gründer-Vorteil. Schule:
+          bestätigte Hauptschule, sonst die erste bestätigte Schule.
+        </p>
+        <PostenTabelle id="kosten-aufgabe" titel="Nach Aufgabe" spalte="Aufgabe" posten={kosten.aufgaben} />
+        <PostenTabelle id="kosten-modell" titel="Nach Modell" spalte="Modell" posten={kosten.modelle} />
+        <PostenTabelle id="kosten-schule" titel="Nach Schule" spalte="Schule" posten={kosten.schulen} />
+        <PostenTabelle id="kosten-plan" titel="Nach Plan" spalte="Plan" posten={kosten.plaene} />
+        <PostenTabelle id="kosten-tag" titel="Nach Tag" spalte="Tag" posten={kosten.tage} />
+      </section>
+
       <div className="zahlen">
         <div className="zahl-kachel">
           <b>{zahl(s.nutzer)}</b>

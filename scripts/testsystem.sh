@@ -291,6 +291,12 @@ status() {
   t="$(grep -E '^TEXT=' "$STATUS" 2>/dev/null | cut -d= -f2-)"
   zeit="$(grep -E '^ZEIT=' "$STATUS" 2>/dev/null | cut -d= -f2-)"
   v="$(grep -E '^VERSION=' "$STATUS" 2>/dev/null | cut -d= -f2-)"
+  # „startet …“, aber niemand arbeitet mehr am Testsystem (Sperre frei): der Vorgang wurde abgebrochen
+  # (z. B. Server-Neustart oder früher von systemd beendet) – nicht ewig „startet“ anzeigen, sondern neu starten lassen
+  if [[ $z == startet ]] && flock -n backups/.testsystem.lock true 2>/dev/null; then
+    z=fehler
+    t="Abgebrochen bei „${t}“ – bitte das Testsystem neu starten."
+  fi
   [[ -z $FREMD ]] && tc ps --status running -q app 2>/dev/null | grep -q . && laeuft=true
   local nz_art=ok
   [[ $T_NACHZIEHEN == Baue* ]] && nz_art=baut
@@ -299,6 +305,10 @@ status() {
   printf '{"zustand":"%s","text":"%s","zeit":"%s","version":"%s","port":%s,"laeuft":%s,"adresse":"https://%s","zweig":"%s","commit":"%s","nachziehen":"%s","nachziehenArt":"%s","standardZweig":"%s"}\n' \
     "${z:-aus}" "$(j "$t")" "$zeit" "$(j "$v")" "$TEST_PORT" "$laeuft" "$TEST_DOMAIN" "$(j "$T_ZWEIG")" "${T_COMMIT:0:7}" "$(j "$T_NACHZIEHEN")" "$nz_art" "$(j "$(standard_zweig)")"
 }
+
+# von außen beendet (systemd, kill, Strg+C): Status nicht auf „startet …“ stehen lassen
+abgebrochen() { trap - TERM INT HUP; merken fehler "Abgebrochen (von außen beendet) – bitte das Testsystem neu starten."; exit 1; }
+case "${1:-}" in start | start-neu | start-zweig) trap abgebrochen TERM INT HUP ;; esac
 
 case "${1:-}" in
   start) start ;;

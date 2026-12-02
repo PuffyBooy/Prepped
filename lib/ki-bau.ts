@@ -79,6 +79,10 @@ export async function budgetStand(ich: AktuellerNutzer): Promise<BudgetStand> {
   const verbraucht = await verbrauchDiesenMonat(ich.id);
   if (!e.apiKeyVorhanden) return { aktiv: false, grund: "Die KI ist noch nicht eingerichtet (Admin → System → KI).", verbraucht, budget: null };
   if (ich.rolle === "admin") return { aktiv: true, grund: "", verbraucht, budget: null };
+  // Kostenbremse (Etappe 3): Gesamtbudget oder Budget der Schule aufgebraucht → KI macht Pause (dynamisch: Kreis-Import)
+  const { bremseFuer } = await import("@/lib/kostenbremse");
+  const bremse = await bremseFuer(ich.id, ich.rolle);
+  if (bremse.gedrosselt) return { aktiv: false, grund: bremse.grund, verbraucht, budget: null };
   // Schüler:innen haben ein eigenes, kleineres Budget (Übungssets, Podcasts)
   const schueler = ich.rolle === "mitglied";
   const budget = Math.round((schueler ? e.budgetSchueler : e.budgetLehrkraft) * 1_000_000);
@@ -390,9 +394,14 @@ function tagText(iso: string | null) {
 /**
  * Das Material als Nachrichtenteile: PDFs und Bilder direkt, Word/PowerPoint als Text, Videos als Transkript mit
  * Zeitmarken. Mitschriften aus dem Unterricht sind als solche markiert. `original`: auch bei vorhandenem Text das
- * Original schicken (zum Abschreiben einer Mitschrift).
+ * Original schicken (zum Abschreiben einer Mitschrift). `kennzeichnen`: jedes Material mit seiner material-id
+ * kennzeichnen (Stoff-Bau: die KI sagt, welche Datei zu welchem Thema gehört).
  */
-export async function materialTeile(ids: number[], hinweise: string[], opt: { original?: boolean; kontext?: MaterialKontext; aufbereiten?: boolean } = {}): Promise<Inhalt[]> {
+export async function materialTeile(
+  ids: number[],
+  hinweise: string[],
+  opt: { original?: boolean; kontext?: MaterialKontext; aufbereiten?: boolean; kennzeichnen?: boolean } = {},
+): Promise<Inhalt[]> {
   if (!ids.length) return [];
   const liste = await db.select().from(material).where(inArray(material.id, ids));
   // Mitschriften zuerst – sie sind die Hauptquelle
@@ -402,8 +411,11 @@ export async function materialTeile(ids: number[], hinweise: string[], opt: { or
   let bilder = 0;
   // was nicht mehr in diese Anfrage passt: wird vorher abgeschrieben (lib/pdf-auszug.ts)
   const ueberlauf: typeof liste = [];
+  const idAttr = (m: { id: number }) => (opt.kennzeichnen ? ` material-id="${m.id}"` : "");
+  // vor PDFs und Bildern (die selbst keinen Text tragen): ein Text-Teil mit der material-id
+  const kopfTeil = (m: (typeof liste)[number], kopf: string) => (opt.kennzeichnen ? `<datei material-id="${m.id}" titel="${datenAttribut(m.titel)}"> ${kopf}` : kopf);
   const auszugTeil = (m: (typeof liste)[number], mitschrift: string) =>
-    ({ type: "text", text: `<material titel="${datenAttribut(m.titel)}" art="${mitschrift ? `${mitschrift}, ` : ""}Auszug – von der KI abgeschrieben${m.seiten ? `, ${m.seiten} Seiten` : ""}">\n${datenText(m.auszug ?? "")}\n</material>` }) as Inhalt;
+    ({ type: "text", text: `<material${idAttr(m)} titel="${datenAttribut(m.titel)}" art="${mitschrift ? `${mitschrift}, ` : ""}Auszug – von der KI abgeschrieben${m.seiten ? `, ${m.seiten} Seiten` : ""}">\n${datenText(m.auszug ?? "")}\n</material>` }) as Inhalt;
   for (const m of liste) {
     const info = MATERIAL_TYPEN[endung(m.dateiname)];
     const mitschrift = m.mitschrift ? `Mitschrift aus dem Unterricht${m.mitschriftDatum ? ` vom ${tagText(m.mitschriftDatum)}` : ""}` : "";
@@ -424,7 +436,7 @@ export async function materialTeile(ids: number[], hinweise: string[], opt: { or
     const textNehmen = Boolean(m.text) && !opt.original && !(m.mitschrift && (info?.ki === "pdf" || info?.ki === "bild" || info?.ki === "goodnotes"));
     try {
       if (textNehmen && m.text) {
-        teile.push({ type: "text", text: `<material titel="${datenAttribut(m.titel)}"${mitschrift ? ` art="${mitschrift}"` : ""}>\n${datenText(m.text)}\n</material>` });
+        teile.push({ type: "text", text: `<material${idAttr(m)} titel="${datenAttribut(m.titel)}"${mitschrift ? ` art="${mitschrift}"` : ""}>\n${datenText(m.text)}\n</material>` });
       } else if (info?.ki === "pdf" && m.datei) {
         // große PDFs (oder kein Platz mehr in dieser Anfrage): der von der KI abgeschriebene Auszug
         const zuGross = brauchtAuszug(m.groesse, m.seiten) || pdfSumme + m.groesse > MAX_PDF_BYTES;
@@ -446,7 +458,7 @@ export async function materialTeile(ids: number[], hinweise: string[], opt: { or
         }
         pdfSumme += m.groesse;
         const daten = (await fs.readFile(materialPfad(m))).toString("base64");
-        teile.push({ type: "text", text: kopf + ":" });
+        teile.push({ type: "text", text: kopfTeil(m, kopf) + ":" });
         teile.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: daten }, title: m.titel });
       } else if (info?.ki === "bild" && m.datei) {
         if (m.groesse > MAX_BILD_BYTES) {
@@ -463,7 +475,7 @@ export async function materialTeile(ids: number[], hinweise: string[], opt: { or
         pdfSumme += m.groesse;
         bilder++;
         const daten = (await fs.readFile(materialPfad(m))).toString("base64");
-        teile.push({ type: "text", text: kopf + ":" });
+        teile.push({ type: "text", text: kopfTeil(m, kopf) + ":" });
         teile.push({ type: "image", source: { type: "base64", media_type: info.typ as "image/jpeg" | "image/png" | "image/webp" | "image/gif", data: daten } });
       } else if (info?.ki === "goodnotes" && m.datei) {
         const anhaenge = await goodnotesAnhaenge(materialPfad(m));
@@ -472,11 +484,11 @@ export async function materialTeile(ids: number[], hinweise: string[], opt: { or
           if (a.typ === "application/pdf") {
             if (pdfSumme + a.daten.length > MAX_PDF_BYTES) continue;
             pdfSumme += a.daten.length;
-            teile.push({ type: "text", text: `${kopf}, eingebettetes PDF:` });
+            teile.push({ type: "text", text: `${kopfTeil(m, kopf)}, eingebettetes PDF:` });
             teile.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: a.daten.toString("base64") }, title: m.titel });
           } else {
             if (a.daten.length > MAX_BILD_BYTES || genommen >= 20) continue;
-            teile.push({ type: "text", text: `${kopf}, eingebettetes Bild:` });
+            teile.push({ type: "text", text: `${kopfTeil(m, kopf)}, eingebettetes Bild:` });
             teile.push({ type: "image", source: { type: "base64", media_type: a.typ, data: a.daten.toString("base64") } });
           }
           genommen++;

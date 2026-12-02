@@ -25,7 +25,7 @@ async function nginxStand(noetig: number) {
   return { art: "kein-nginx", grenze: null } as const;
 }
 
-/** Admin → System → Material & Videos */
+/** Admin → Medien → Einstellungen (früher System → Material & Videos); die Dateien selbst: /admin/medien */
 export default async function MaterialSeite() {
   await adminPflicht();
   const [e, stimme, kosten, ersparnis] = await Promise.all([materialEinstellungenLesen(), stimmEinstellungenLesen(), transkriptKostenMonat(), verkleinernErsparnis()]);
@@ -48,7 +48,7 @@ export default async function MaterialSeite() {
         <h2>Mediathek</h2>
         <p style={{ margin: 0 }}>
           Verkleinern hat bisher <b>{groesse(ersparnis.gespart)}</b> gespart ({ersparnis.dateien} {ersparnis.dateien === 1 ? "Datei" : "Dateien"}).{" "}
-          <Link href="/unterricht/material">Zur Mediathek →</Link>
+          <Link href="/admin/medien">Zur Medienablage →</Link>
         </p>
         <p className="leise klein" style={{ margin: 0 }}>
           Neue Uploads werden von selbst verkleinert. Ältere Dateien (von vor dem Update, oder nach einem Fehler) kannst du hier nachträglich verkleinern

@@ -18,7 +18,7 @@ const aufraeumen = () => sql(`delete from kurs where id in (select kurs_id from 
   console.log('1 Menü');
   await a.goto(B + '/admin');
   const links = await a.locator('.admin-leiste-gross a').evaluateAll(l => l.map(x => [x.getAttribute('href'), x.firstChild.textContent.trim()]));
-  pruef(links.map(l => l[1]).join(',') === 'Übersicht,Schulen,Inhalte,Personen,KI,Postfach,Server,System', 'Menü: ' + links.map(l => l[1]).join(' · '));
+  pruef(links.map(l => l[1]).join(',') === 'Übersicht,Schulen,Personen,Pläne,Postfach,KI,Inhalte,Medien,Server,System', 'Menü: ' + links.map(l => l[1]).join(' · '));
   let alleGut = true;
   for (const [href, name] of links) {
     const r = await a.goto(B + href);
@@ -29,14 +29,14 @@ const aufraeumen = () => sql(`delete from kurs where id in (select kurs_id from 
   pruef(alleGut, 'jede Seite öffnet, Menüpunkt markiert');
   await a.goto(B + '/admin/email');
   let tabs = await a.locator('.admin-tabs a').allTextContents();
-  pruef(tabs.join(',') === 'E-Mail,Material & Videos,Sicherheit,Impressum & Datenschutz,Nutzung,Protokoll', 'System: ' + tabs.join(' · '));
+  pruef(tabs.join(',') === 'E-Mail,Sicherheit,Impressum & Datenschutz,Nutzung,Protokoll', 'System: ' + tabs.join(' · '));
   await a.goto(B + '/admin/system');
   tabs = await a.locator('.admin-tabs a').allTextContents();
   pruef(tabs.join(',') === 'Zustand & Backup,Hintergrund,Updates,Überwachung', 'Server: ' + tabs.join(' · '));
   await a.goto(B + '/admin/themen');
   pruef(a.url().endsWith('/admin/faecher'), 'alte Themen-Adresse → Fächer');
   await a.goto(B + '/admin');
-  pruef((await text(a, '.admin-kacheln')).includes('Fächer') && (await a.locator('.admin-kachel').count()) === 4, 'Übersicht: Kacheln Fächer, Klassen, Kurse, Personen');
+  pruef((await text(a, '#uebersicht-bestand')).includes('Fächer') && (await a.locator('#uebersicht-bestand .admin-kachel').count()) === 4, 'Übersicht: Kacheln Fächer, Klassen, Kurse, Personen');
 
   console.log('2 Klasse über „+ Neu“');
   await a.getByRole('button', { name: '+ Neu' }).click();
@@ -59,7 +59,7 @@ const aufraeumen = () => sql(`delete from kurs where id in (select kurs_id from 
   await a.waitForURL(/\/admin\/kurse\/\d+$/, { timeout: 8000 });
   const kursId = a.url().split('/').pop();
   pruef(sql(`select fach from kurs where id=${kursId}`) === 'mathematik' && sql(`select count(*) from kurs_lehrkraft where kurs_id=${kursId}`) === '0', 'Kurs Mathematik 5b angelegt, noch ohne Lehrkraft');
-  pruef((await text(a)).includes('Mathematik 5b') && (await text(a)).includes('noch keine') && (await a.locator('.admin-leiste-gross a.aktiv').getAttribute('href')) === '/admin/klassen', 'Kurs-Seite im Admin (Bereich „Schulen“)');
+  pruef((await text(a)).includes('Mathematik 5b') && (await text(a)).includes('noch keine') && (await a.locator('.admin-leiste-gross a.aktiv').getAttribute('href')) === '/admin/schulen', 'Kurs-Seite im Admin (Bereich „Schulen“)');
   await a.goto(B + '/admin/klassen/' + kid);
   pruef((await text(a)).includes('Mathematik 5b'), 'Kurs steht bei der Klasse');
   await a.goto(B + '/admin/kurse');
@@ -88,7 +88,7 @@ const aufraeumen = () => sql(`delete from kurs where id in (select kurs_id from 
 
   console.log('5 Postfach und Handy');
   await a.goto(B + '/admin/postfach');
-  pruef((await a.locator('.admin-postfach-karte').count()) === 4, 'Postfach: vier Karten');
+  pruef((await a.locator('.admin-postfach-karte').count()) === 5, 'Postfach: fünf Karten (mit Feedback)');
   const h = await login(b, 'admin', 'testtest1234', { viewport: { width: 390, height: 844 } });
   await h.goto(B + '/admin/kurse?neu=kurs');
   await h.waitForSelector('#neu-kfach');

@@ -8,11 +8,15 @@ import { Readable } from "node:stream";
 import { idAusText } from "@/lib/eingaben";
 import { podcastNachId, podcastPfad, themaFuer } from "@/lib/podcast";
 import { nutzerLesen } from "@/lib/session";
+import { plusGrund } from "@/lib/plaene";
 import { seiteLesen } from "@/lib/stoff";
 
 export async function GET(anfrage: Request, { params }: { params: Promise<{ id: string }> }) {
   const ich = await nutzerLesen();
   if (!ich) return new Response("Bitte melde dich an.", { status: 401 });
+  // Etappe 3: Podcasts und Hörfassungen anhören ist Plus (lib/plaene.ts)
+  const plus = await plusGrund(ich, "podcast");
+  if (plus) return new Response(plus, { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   const id = idAusText((await params).id);
   const p = id ? await podcastNachId(id) : null;
   if (!p?.datei || !(await themaFuer(ich, p.themaId))) return new Response("Nicht gefunden.", { status: 404 });

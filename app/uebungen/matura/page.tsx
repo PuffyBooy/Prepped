@@ -4,6 +4,9 @@ import { budgetStand } from "@/lib/ki-bau";
 import { MATURA_FAECHER, MATURA_LINK } from "@/lib/matura";
 import { nutzerPflicht } from "@/lib/session";
 import MaturaFormular from "./MaturaFormular";
+import PlusAbzeichen from "@/components/PlusAbzeichen";
+import PlusSperre from "@/components/PlusSperre";
+import { plusAnzeige } from "@/lib/plaene";
 import { FORMELSAMMLUNG } from "@/lib/formelsammlung";
 import SeitenTour from "@/components/SeitenTour";
 import { hinweisOffen } from "@/lib/start";
@@ -13,7 +16,7 @@ export const metadata: Metadata = { title: "Matura-Training" };
 /** Matura-Training: Aufgaben im Format der standardisierten Matura (SRDP), von der KI neu gebaut */
 export default async function MaturaSeite() {
   const ich = await nutzerPflicht();
-  const budget = await budgetStand(ich);
+  const [budget, plus] = await Promise.all([budgetStand(ich), plusAnzeige(ich)]);
   const gesperrt = ich.demo ? "In der Demo geht das nicht – an eurer Schule schon." : ich.ansichtVon ? "Beim „Als Nutzer ansehen“ geht das nicht." : !budget.aktiv ? budget.grund : null;
   const links = (
     <>
@@ -68,7 +71,7 @@ export default async function MaturaSeite() {
             <span className="fach-punkt" aria-hidden style={{ background: "var(--ink)" }} />
             <b>Matura</b> · Training
           </span>
-          <h1>Matura-Training</h1>
+          <h1>Matura-Training {plus.plus.matura && <PlusAbzeichen titel={plus.titel} />}</h1>
           <p className="vorspann">Aufgaben wie bei der Matura – in den echten Formaten, aber jedes Mal neu. Am besten im Prüfungsmodus mit Uhr.</p>
         </div>
         <p className="matura-band">
@@ -84,6 +87,7 @@ export default async function MaturaSeite() {
           </div>
         </>
       ) : (
+        <PlusSperre funktion="matura" erlaubt={plus.frei.matura} titel={plus.titel}>
         <MaturaFormular
           faecher={MATURA_FAECHER.map((f) => ({
             id: f.id,
@@ -96,8 +100,9 @@ export default async function MaturaSeite() {
           }))}
           rand={links}
         />
+        </PlusSperre>
       )}
-      {!gesperrt && (await hinweisOffen(ich, "matura")) && <SeitenTour id="matura" />}
+      {!gesperrt && plus.frei.matura && (await hinweisOffen(ich, "matura")) && <SeitenTour id="matura" />}
     </main>
   );
 }

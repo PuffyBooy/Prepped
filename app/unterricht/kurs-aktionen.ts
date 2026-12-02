@@ -29,7 +29,7 @@ import {
 } from "@/lib/kurse";
 import { mitteilungAnlegen, mitteilungLesen, mitteilungLoeschen } from "@/lib/mitteilungen";
 import { ARTEN, pruefungKlassenSetzen } from "@/lib/pruefungen";
-import { protokollieren } from "@/lib/protokoll";
+import { kursBezug, protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht } from "@/lib/session";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { pruefeFormular, pruefeText, pruefeWahr, pruefeZahl, pruefeZahlOderNull, pruefeZahlen } from "@/lib/eingaben";
@@ -68,7 +68,7 @@ export async function kursAnlegenAktion(_vorher: Ergebnis | null, formular: Form
   const lehrkraftId = ich.rolle === "admin" ? String(formular.get("lehrkraft") || "") || null : null;
   const id = await kursAnlegen(ich, { ...g.data, lehrkraftId });
   const k = await kursLesen(id, await fachNamen());
-  await protokollieren("info", "klassen", `Kurs ${k?.anzeige ?? id} angelegt`, wer(ich));
+  await protokollieren("info", "klassen", `Kurs ${k?.anzeige ?? id} angelegt`, wer(ich), await kursBezug(id));
   revalidatePath("/unterricht");
   redirect(`/unterricht/kurs/${id}`);
 }
@@ -85,7 +85,7 @@ export async function kursAendernAktion(kursId: number, name: string, klassenIds
     if (!g.data.klassenIds.length) return { ok: false, text: "Ein Kurs braucht mindestens eine Klasse." };
     if (!(await klassenErlaubt(ich, g.data.klassenIds))) return { ok: false, text: "Diese Klasse gibt es nicht." };
     await kursAendern(kursId, g.data);
-    await protokollieren("info", "klassen", `Kurs #${kursId} geändert`, wer(ich));
+    await protokollieren("info", "klassen", `Kurs #${kursId} geändert`, wer(ich), await kursBezug(kursId));
     revalidatePath(`/unterricht/kurs/${kursId}`);
     return { ok: true, text: "Gespeichert." };
   } catch (e) {
@@ -100,8 +100,9 @@ export async function kursLoeschenAktion(kursId: number): Promise<Ergebnis> {
   try {
     const ich = await kursPruefen(kursId);
     const k = await kursLesen(kursId, await fachNamen());
+    const bezug = await kursBezug(kursId);
     await kursLoeschen(kursId);
-    await protokollieren("warnung", "klassen", `Kurs ${k?.anzeige ?? kursId} gelöscht (mit seinen Aufgabenblättern und Prüfungen)`, wer(ich));
+    await protokollieren("warnung", "klassen", `Kurs ${k?.anzeige ?? kursId} gelöscht (mit seinen Aufgabenblättern und Prüfungen)`, wer(ich), bezug);
     admin = ich.rolle === "admin";
   } catch (e) {
     return { ok: false, text: fehlerText(e) };
@@ -119,7 +120,7 @@ export async function kursLehrkraftDazuAktion(kursId: number, benutzername: stri
   try {
     const ich = await kursPruefen(kursId);
     const e = await kursLehrkraftDazu(kursId, benutzername);
-    if (e.ok) await protokollieren("info", "klassen", `${benutzername} unterrichtet jetzt auch Kurs #${kursId}`, wer(ich));
+    if (e.ok) await protokollieren("info", "klassen", `${benutzername} unterrichtet jetzt auch Kurs #${kursId}`, wer(ich), await kursBezug(kursId));
     revalidatePath(`/unterricht/kurs/${kursId}`);
     return e;
   } catch (e) {
@@ -136,7 +137,7 @@ export async function kursLehrkraftEntfernenAktion(kursId: number, userId: strin
     const k = await kursLesen(kursId);
     if (k && k.lehrkraefte.length <= 1) return { ok: false, text: "Ein Kurs braucht mindestens eine Lehrkraft." };
     await kursLehrkraftEntfernen(kursId, userId);
-    await protokollieren("info", "klassen", `Lehrkraft aus Kurs #${kursId} genommen`, wer(ich));
+    await protokollieren("info", "klassen", `Lehrkraft aus Kurs #${kursId} genommen`, wer(ich), await kursBezug(kursId, userId));
     revalidatePath(`/unterricht/kurs/${kursId}`);
     return { ok: true, text: "Entfernt." };
   } catch (e) {
@@ -158,7 +159,7 @@ export async function stoffZuweisenAktion(kursId: number, themaId: string, an: b
     // Demo: nur allgemeiner Stoff (nichts, was Lehrkräfte selbst angelegt haben)
     if (ich.demo && !(await zugangLesen(ich)).themaErlaubt(themaId)) return { ok: false, text: "In der Demo geht nur der allgemeine Stoff." };
     await themaZuweisen(kursId, themaId, an);
-    await protokollieren("info", "stoff", `${themaId} ${an ? "→" : "weg von"} Kurs #${kursId}`, wer(ich));
+    await protokollieren("info", "stoff", `${themaId} ${an ? "→" : "weg von"} Kurs #${kursId}`, wer(ich), await kursBezug(kursId));
     revalidatePath(`/unterricht/kurs/${kursId}`);
     revalidatePath("/", "layout");
     return { ok: true, text: an ? "Zugewiesen." : "Weggenommen." };
@@ -393,7 +394,7 @@ export async function mitteilungSchicken(_v: Ergebnis | null, f: FormData): Prom
     if (warten) return { ok: false, text: warteText(warten) };
   }
   const r = await mitteilungAnlegen(kursId, ich, text, perMail);
-  await protokollieren("info", "klassen", `Mitteilung an Kurs #${kursId}${perMail ? ` (per Mail an ${r.mails})` : ""}: „${text.slice(0, 80)}“`, wer(ich));
+  await protokollieren("info", "klassen", `Mitteilung an Kurs #${kursId}${perMail ? ` (per Mail an ${r.mails})` : ""}: „${text.slice(0, 80)}“`, wer(ich), await kursBezug(kursId));
   revalidatePath(`/unterricht/kurs/${kursId}`);
   revalidatePath("/");
   revalidatePath("/kurse");

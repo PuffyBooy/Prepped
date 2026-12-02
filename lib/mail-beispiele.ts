@@ -8,6 +8,7 @@ import {
   mailPasswortGeaendert,
   mailPasswortVergessen,
   mailPruefungBald,
+  mailStartphaseEndet,
   mailTest,
   mailWillkommen,
   mailZugangAngelegt,
@@ -111,6 +112,19 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
         ],
         url: `${s}/unterricht/kurs/1#pruefungen`,
         abmeldenUrl: abmelden,
+      }),
+    ],
+    [
+      "startphase",
+      "Startphase endet (Plan)",
+      mailStartphaseEndet({
+        name: "Lena",
+        bisText: "31.8.2027",
+        tage: 30,
+        gruenderBisText: "30.11.2027",
+        funktionen: ["Fotos im Tutor", "Eigene Übungen mit KI", "Probetests", "Podcasts und Hörfassung"],
+        url: `${s}/konto#plan`,
+        abmeldenUrl: `${s}/konto#erinnerungen`,
       }),
     ],
     [

@@ -1,4 +1,5 @@
 import AnfrageVerwalten from "./AnfrageVerwalten";
+import SchuleZuAnfrage from "./SchuleZuAnfrage";
 import { ANFRAGE_AUFBEWAHRUNG_MONATE, anfragenLesen } from "@/lib/anfragen";
 import { adminPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
@@ -32,6 +33,7 @@ export default async function AdminAnfragenSeite() {
             </p>
             {a.nachricht && <p className="wunsch-text">{a.nachricht}</p>}
             <AnfrageVerwalten id={a.id} status={a.status} />
+            {a.status !== "erledigt" && <SchuleZuAnfrage id={a.id} schule={a.schule} ort={a.ort} />}
           </li>
         ))}
       </ul>

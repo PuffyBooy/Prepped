@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { mitschrift, schulAnfrage, wunsch } from "@/lib/db/schema";
 import { offeneVorschlaege } from "@/lib/vorschlaege";
+import { feedbackNeuAnzahl } from "@/lib/feedback";
 import { adminPflicht } from "@/lib/session";
 
 export const metadata = { title: "Postfach" };
@@ -13,7 +14,7 @@ const n = sql<number>`count(*)::int`;
 export default async function PostfachAdmin() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
-  const [[anfragen], vorschlaege, [mitschriften], [wuensche]] = await Promise.all([
+  const [[anfragen], vorschlaege, [mitschriften], [wuensche], feedback] = await Promise.all([
     db.select({ n }).from(schulAnfrage).where(eq(schulAnfrage.status, "neu")),
     offeneVorschlaege(),
     db.select({ n }).from(mitschrift).where(eq(mitschrift.status, "neu")),
@@ -21,12 +22,14 @@ export default async function PostfachAdmin() {
       .select({ n })
       .from(wunsch)
       .where(and(eq(wunsch.status, "offen"), sql`not exists (select 1 from "user" u where u.id = ${wunsch.userId} and u.demo_welt is not null)`)),
+    feedbackNeuAnzahl(),
   ]);
   const karten = [
     { href: "/admin/anfragen", titel: "Anfragen von Schulen", zahl: anfragen.n, text: "über das Formular auf der Startseite" },
     { href: "/admin/vorschlaege", titel: "Vorschläge", zahl: vorschlaege, text: "Lehrkräfte wollen allgemeinen Stoff ändern" },
     { href: "/admin/mitschriften", titel: "Mitschriften", zahl: mitschriften.n, text: "von Schülern hochgeladen" },
     { href: "/admin/wuensche", titel: "Wünsche", zahl: wuensche.n, text: "Stoff, der fehlt" },
+    { href: "/admin/feedback", titel: "Feedback", zahl: feedback, text: "über den Feedback-Knopf" },
   ];
   return (
     <div className="admin-kacheln">

@@ -8,6 +8,12 @@ import KalenderAbo from "./KalenderAbo";
 import Beitreten from "@/app/abgaben/Beitreten";
 import PasswortAendern from "./PasswortAendern";
 import ZweiFaktor from "./ZweiFaktor";
+import MeineSchulen from "./MeineSchulen";
+import Plan, { type PlanAnsicht } from "./Plan";
+import { GruenderAbzeichen } from "@/components/PlusAbzeichen";
+import { gruenderBis, planNach, planVon, plusAnzeige, zuweisungenVon } from "@/lib/plaene";
+import { FUNKTIONEN, FUNKTIONS_LISTE, GRENZEN, GRENZEN_LISTE, type PlanQuelle } from "@/lib/plaene-katalog";
+import { SCHUL_ROLLEN, schulenDerPerson } from "@/lib/schulen";
 import { zweiFaktorAn } from "@/lib/zwei-faktor";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
@@ -21,19 +27,47 @@ export const metadata: Metadata = { title: "Mein Konto" };
 
 const ROLLE_TEXT = { admin: "Admin", lehrkraft: "Lehrkraft", mitglied: "Schüler:in" } as const;
 
+const QUELLE_TEXT: Record<PlanQuelle, string> = { admin: "als Admin", zuweisung: "zugewiesen", gruender: "Gründer-Vorteil", startphase: "Startphase", gratis: "Gratis-Plan" };
+
+/** Etappe 3: Daten für Konto → Plan (lib/plaene.ts) */
+async function planAnsicht(ich: { id: string; rolle: string }): Promise<PlanAnsicht> {
+  const [stand, gratis] = await Promise.all([planVon(ich), planNach("gratis")]);
+  let quelle = QUELLE_TEXT[stand.quelle];
+  if (stand.quelle === "zuweisung") {
+    const [beste] = await zuweisungenVon(ich.id);
+    if (beste) quelle = beste.z.grund === "code" ? "Einlösecode" : beste.z.zielArt === "schule" ? "über deine Schule" : beste.z.zielArt === "klasse" ? "über deine Klasse" : "vom Admin zugewiesen";
+  }
+  const gf = (gratis?.flags ?? {}) as Record<string, boolean>;
+  return {
+    name: stand.quelle === "startphase" ? "Plus (Startphase)" : stand.plan.name,
+    quelle,
+    bis: stand.bis,
+    admin: stand.quelle === "admin",
+    startphase: { aktiv: stand.startphase.aktiv, bis: stand.startphase.bis, vorankuendigung: stand.startphase.vorankuendigung },
+    gruender: stand.gruender,
+    gruenderBis: stand.gruender ? gruenderBis(stand.startphase) : null,
+    // „Was Plus kann“: alle Funktionen, die im Gratis-Plan aus sind
+    funktionen: FUNKTIONS_LISTE.filter((f) => !gf[f]).map((f) => ({ schluessel: f, ...FUNKTIONEN[f], frei: stand.flags[f] })),
+    grenzen: GRENZEN_LISTE.map((g) => ({ name: GRENZEN[g].name, einheit: GRENZEN[g].einheit, wert: stand.limits[g] })),
+  };
+}
+
 export default async function KontoSeite() {
   const nutzer = await nutzerPflicht();
   const lehrkraft = nutzer.rolle !== "mitglied";
-  const [ki, klassen, abgemeldet, zweiFaktor] = await Promise.all([
+  const [ki, klassen, abgemeldet, zweiFaktor, schulen, plan, plus] = await Promise.all([
     kiEinwilligungLesen(nutzer.id),
     lehrkraft ? klassenDerLehrkraft(nutzer) : klassenDesSchuelers(nutzer.id),
     abmeldungenLesen(nutzer.id),
     zweiFaktorAn(nutzer.id),
+    schulenDerPerson(nutzer.id),
+    planAnsicht(nutzer),
+    plusAnzeige(nutzer),
   ]);
   // beim „Als Nutzer ansehen“ den geheimen Kalender-Link der Person nicht zeigen
   const kalender = nutzer.ansichtVon ? null : await kalenderTokenLesen(nutzer.id);
   const kalenderUrl = kalender ? await seitenUrl(`/api/kalender/${kalender.token}.ics`) : null;
-  const arten = (Object.keys(ERINNERUNG_ARTEN) as ErinnerungArt[]).filter((a) => (a === "lehrkraft" ? lehrkraft : true));
+  const arten = (Object.keys(ERINNERUNG_ARTEN) as ErinnerungArt[]).filter((a) => (a === "lehrkraft" ? lehrkraft : a === "plan" ? nutzer.rolle !== "admin" : true));
   return (
     <main className="seite" style={{ maxWidth: 640 }}>
       <header className="stapel" style={{ gap: 6 }}>
@@ -41,6 +75,7 @@ export default async function KontoSeite() {
         <h1>{nutzer.benutzername}</h1>
         <p className="reihe" style={{ gap: 8 }}>
           <span className="abzeichen">{ROLLE_TEXT[nutzer.rolle]}</span>
+          {plan.gruender && <GruenderAbzeichen />}
           {klassen.length > 0 && (
             <span className="leise klein">
               {lehrkraft ? "unterrichtet" : "in"} {klassen.map((k) => k.name).join(", ")}
@@ -83,8 +118,22 @@ export default async function KontoSeite() {
         </div>
       </section>
 
+      <Plan plan={plan} plusTitel={plus.titel} nurAnsehen={Boolean(nutzer.ansichtVon) || Boolean(nutzer.demo)} />
       <NameFormular vorname={nutzer.vorname} nachname={nutzer.nachname} nummer={nutzer.nummer} />
       <EmailFormular email={nutzer.email} bestaetigt={nutzer.emailBestaetigt} />
+      <MeineSchulen
+        nurAnsehen={Boolean(nutzer.ansichtVon)}
+        schulen={schulen.map((m) => ({
+          id: m.schule.id,
+          slug: m.schule.slug,
+          name: m.schule.name,
+          ort: [m.schule.plz, m.schule.ort].filter(Boolean).join(" "),
+          rolleText: SCHUL_ROLLEN[m.rolle] ?? m.rolle,
+          bestaetigtDurch: m.bestaetigtDurch,
+          haupt: m.haupt,
+          mailDomains: m.schule.mailDomains,
+        }))}
+      />
       <Erinnerungen arten={arten.map((a) => ({ art: a, ...ERINNERUNG_ARTEN[a], an: !abgemeldet.has(a) }))} hatEmail={Boolean(nutzer.email)} />
       {!nutzer.ansichtVon && <KalenderAbo start={kalenderUrl} />}
       {!nutzer.ansichtVon && <Beitreten id="code" titel="Code einlösen" text="Klassen-Code oder Zugangscode – bringt dich in eine Klasse oder gibt dir eine neue Rolle." />}

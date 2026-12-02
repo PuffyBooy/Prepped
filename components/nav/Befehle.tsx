@@ -19,16 +19,22 @@ export function befehleOeffnen() {
   window.dispatchEvent(new Event("befehle-oeffnen"));
 }
 
+type LiveGruppe = { id: string; name: string; eintraege: { titel: string; unter: string; href: string }[] };
+const LIVE_SYMBOL: Record<string, string> = { personen: "👤", schulen: "🏫", klassen: "👥", kurse: "🎓" };
+
 /**
  * Schnellsuche mit Strg+K (Mac: ⌘K) oder „/“: Seiten, Fächer, Themen, Prüfungen und Kurse finden und mit Enter öffnen.
  * Unten immer „Im ganzen Stoff suchen“ (Volltextsuche).
+ * Admin (adminSuche): zusätzlich Personen, Schulen, Klassen und Kurse live über /api/admin/suche (Etappe 3c) und
+ * „In allem suchen (Admin)“ → /admin/suche?q=….
  */
-export default function Befehle({ eintraege }: { eintraege: Befehl[] }) {
+export default function Befehle({ eintraege, adminSuche = false }: { eintraege: Befehl[]; adminSuche?: boolean }) {
   const router = useRouter();
   const [offen, setOffen] = useState(false);
   const [text, setText] = useState("");
   const [auswahl, setAuswahl] = useState(0);
   const eingabe = useRef<HTMLInputElement>(null);
+  const [live, setLive] = useState<{ q: string; liste: Befehl[] }>({ q: "", liste: [] });
 
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
@@ -37,7 +43,8 @@ export default function Befehle({ eintraege }: { eintraege: Befehl[] }) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOffen((o) => !o);
-      } else if (e.key === "/" && !imFeld) {
+      } else if (e.key === "/" && !imFeld && !document.getElementById("admin-suche-feld")) {
+        // im Admin-Bereich gehört „/“ dem Suchfeld oben (app/admin/AdminSuche.tsx)
         e.preventDefault();
         setOffen(true);
       }
@@ -61,7 +68,41 @@ export default function Befehle({ eintraege }: { eintraege: Befehl[] }) {
     // Treffer am Wortanfang zuerst
     return t ? liste.sort((a, b) => Number(!normal(a.titel).startsWith(t)) - Number(!normal(b.titel).startsWith(t))).slice(0, 12) : liste;
   }, [text, eintraege]);
-  const alle: Befehl[] = text.trim() ? [...treffer, { titel: `Im ganzen Stoff suchen: „${text.trim()}“`, href: `/suche?q=${encodeURIComponent(text.trim())}`, symbol: "🔎" }] : treffer;
+
+  // Admin: Personen/Schulen/Klassen/Kurse live dazu (entprellt, je Gruppe höchstens 3)
+  useEffect(() => {
+    const q = text.trim();
+    if (!adminSuche || !offen || q.length < 2) return;
+    const abbruch = new AbortController();
+    const t = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/admin/suche?q=${encodeURIComponent(q)}`, { signal: abbruch.signal });
+        if (!r.ok) return;
+        const j = (await r.json()) as { gruppen?: LiveGruppe[] };
+        const liste = (j.gruppen ?? [])
+          .filter((g) => LIVE_SYMBOL[g.id])
+          .flatMap((g) => g.eintraege.slice(0, 3).map((e) => ({ titel: e.titel, unter: `${g.name} · ${e.unter}`, href: e.href, symbol: LIVE_SYMBOL[g.id] })));
+        setLive({ q, liste });
+      } catch {
+        // abgebrochen – nichts tun
+      }
+    }, 250);
+    return () => {
+      clearTimeout(t);
+      abbruch.abort();
+    };
+  }, [text, offen, adminSuche]);
+
+  const q = text.trim();
+  const liveTreffer = adminSuche && live.q === q ? live.liste.filter((l) => !treffer.some((t) => t.href === l.href)) : [];
+  const alle: Befehl[] = q
+    ? [
+        ...treffer,
+        ...liveTreffer,
+        { titel: `Im ganzen Stoff suchen: „${q}“`, href: `/suche?q=${encodeURIComponent(q)}`, symbol: "🔎" },
+        ...(adminSuche ? [{ titel: `In allem suchen (Admin): „${q}“`, unter: "Personen, Schulen, Klassen, Kurse, Themen, Seiten", href: `/admin/suche?q=${encodeURIComponent(q)}`, symbol: "🗂️" }] : []),
+      ]
+    : treffer;
 
   if (!offen) return null;
   const schliessen = () => {

@@ -60,7 +60,7 @@ export const SC_ALTES_COOKIE = "better-auth.session_token";
 export const EIGENE_ADRESSEN = new Set([
   "abgaben", "admin", "anfrage", "api", "baukasten", "chats", "datenschutz", "demo", "einladung", "email-bestaetigen", "faecher", "formelsammlung", "fragen", "gruppen",
   "hilfe", "impressum", "konto", "kurse", "login", "merkzettel", "mitschriften", "passwort-neu", "passwort-vergessen", "podcast", "postfach",
-  "pruefungen", "registrieren", "suche", "tour", "tutor", "uebungen", "unterricht", "video", "wuensche",
+  "pruefungen", "registrieren", "schule", "suche", "tour", "tutor", "uebungen", "unterricht", "video", "wuensche",
 ]);
 
 /** Erstes Stück eines Pfads, wenn er zu einem Fach gehören würde (/<fach>/<thema>…), sonst null */

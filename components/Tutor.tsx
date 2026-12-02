@@ -30,6 +30,9 @@ import { KarteAnsicht, WerkzeugZeile } from "@/components/TutorKarten";
 import { Anhoeren, AufnahmeLeiste, mikroGrund, StimmKarte, useAufnahme } from "@/components/TutorStimme";
 import { vorlesenFreischalten } from "@/lib/browser/vorlesen";
 import { teilAnhaengen, type AbhakenKarte, type Ereignis, type Teil } from "@/lib/tutor-teile";
+import PlusAbzeichen from "@/components/PlusAbzeichen";
+import { PlusKarte } from "@/components/PlusSperre";
+import type { Funktion, PlusAnzeige } from "@/lib/plaene-katalog";
 
 /** teile: Antwort mit Werkzeugen (Text, ✓-Zeilen, Karten), sonst nur text */
 type Nachricht = { rolle: "user" | "assistant"; text: string; mitFoto?: boolean; vorschau?: string; teile?: Teil[] | null };
@@ -67,6 +70,8 @@ type Props = {
   knopfHinweis?: boolean;
   /** Spracheingabe an (ElevenLabs-Key da, Admin hat sie nicht ausgeschaltet): 🎙 im Eingabefeld, „Mündlich prüfen“ mit Stimme */
   stimme?: boolean;
+  /** Etappe 3: was die Person darf und was Plus ist (Foto, Mündlich) – ohne Angabe ist alles frei */
+  plus?: PlusAnzeige | null;
 };
 
 /** Beispiel-Fragen unter den Kacheln: Tipp füllt das Eingabefeld vor, man schreibt selbst weiter */
@@ -78,15 +83,26 @@ const BEISPIELE = [
 const NICHT_WEITER = "Ich komm hier nicht weiter: ";
 
 /** Kachel in der Begrüßung: Name ist nur der Titel (z. B. „Mündlich prüfen“), die Zeile darunter ist die Beschreibung */
-function Kachel({ sym, titel, text, haupt = false, onClick, disabled }: { sym: string; titel: string; text: string; haupt?: boolean; onClick: () => void; disabled: boolean }) {
+function Kachel({ sym, titel, text, haupt = false, onClick, disabled, plus }: { sym: string; titel: string; text: string; haupt?: boolean; onClick: () => void; disabled: boolean; plus?: string | null }) {
   const id = useId();
   return (
     <button type="button" className={haupt ? "tutor-kachel haupt" : "tutor-kachel"} onClick={onClick} disabled={disabled} aria-labelledby={id + "t"} aria-describedby={id + "b"}>
       <span className="sym" aria-hidden="true">
         {sym}
       </span>
-      <b id={id + "t"}>{titel}</b>
-      <span id={id + "b"}>{text}</span>
+      <b id={id + "t"}>
+        {titel}
+        {plus && (
+          <>
+            {" "}
+            <PlusAbzeichen titel={plus} still />
+          </>
+        )}
+      </b>
+      <span id={id + "b"}>
+        {text}
+        {plus && <span className="sr-only"> – {plus.startsWith("Startphase") ? `Plus, ${plus}` : "Plus"}</span>}
+      </span>
     </button>
   );
 }
@@ -120,7 +136,13 @@ async function fotoVerkleinern(datei: File): Promise<Foto> {
  * Gespräche werden am Server gespeichert (nur für dich sichtbar) und lassen sich später weiterführen.
  * Seiten im Rahmen (z. B. der Probetest) können per postMessage eine Frage schicken („Erklär mir den Fehler“).
  */
-export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null, einwilligung, kiAnbieter, chatTage, seite = false, frisch = false, knopfHinweis = false, stimme = false }: Props) {
+export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null, einwilligung, kiAnbieter, chatTage, seite = false, frisch = false, knopfHinweis = false, stimme: stimmeAn = false, plus = null }: Props) {
+  // Etappe 3: Foto und Mündlich (mit Stimme) sind Plus – gesperrt zeigt der Tutor „Das kann Plus“ statt der Funktion
+  const fotoFrei = plus?.frei.tutor_foto ?? true;
+  const muendlichFrei = plus?.frei.tutor_muendlich ?? true;
+  const stimme = stimmeAn && muendlichFrei;
+  const plusTitel = (f: Funktion) => (plus?.plus[f] ? plus.titel : null);
+  const [sperre, setSperre] = useState<Funktion | null>(null);
   const router = useRouter();
   const allgemein = bereichId.startsWith("allgemein/");
   const themaId = bereichId.split("/").slice(0, 2).join("/");
@@ -319,7 +341,9 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         if (!antwort.ok || !antwort.body) {
           const daten = await antwort.json().catch(() => ({}));
           if (typeof daten.uebrig === "number") setUebrig(daten.uebrig);
-          setFehler(daten.fehler ?? "Das hat leider nicht geklappt.");
+          // Plus-Funktion gesperrt: Karte „Das kann Plus“ statt einer Fehlermeldung
+          if (daten.plus === "tutor_foto" || daten.plus === "tutor_muendlich") setSperre(daten.plus);
+          else setFehler(daten.fehler ?? "Das hat leider nicht geklappt.");
           setVerlauf(v);
           if (text === undefined) {
             setEingabe(frage === NUR_FOTO ? "" : frage);
@@ -495,7 +519,9 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           sym="🎤"
           titel="Mündlich prüfen"
           text="Eine Frage nach der anderen, wie bei der Prüfung"
+          plus={plusTitel("tutor_muendlich")}
           onClick={() => {
+            if (!muendlichFrei) return setSperre("tutor_muendlich");
             // mit Stimme nur, wenn der Browser aufnehmen kann – sonst gleich wie bisher getippt
             if (stimme && !mikroGrund()) setMuendlichWahl(true);
             else void fragen(allgemein ? MUENDLICH_ALLGEMEIN : MUENDLICH);
@@ -506,7 +532,9 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           sym="📷"
           titel="Foto schicken"
           text="Heft fotografieren, ich schau es mir an"
+          plus={plusTitel("tutor_foto")}
           onClick={() => {
+            if (!fotoFrei) return setSperre("tutor_foto");
             setUeberblick(false);
             dateiRef.current?.click();
           }}
@@ -824,6 +852,8 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           <p className="meldung fehler">Du hast heute alle {limit} Fragen verbraucht. Morgen geht es weiter!</p>
         ) : (
           <>
+            {/* Etappe 3: gesperrte Plus-Funktion (Foto, Mündlich) – statt einer Fehlermeldung „Das kann Plus“ */}
+            {sperre && <PlusKarte funktion={sperre} titel={plus?.titel} schliessen={() => setSperre(null)} />}
             {foto && (
               <div className="tutor-foto-vorschau">
                 {/* eslint-disable-next-line @next/next/no-img-element -- lokale Vorschau */}
@@ -879,7 +909,14 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                     🎙
                   </button>
                 )}
-                <button type="button" className="rund" onClick={() => dateiRef.current?.click()} aria-label="Foto anhängen" title="Foto vom Heft anhängen" disabled={laeuft}>
+                <button
+                  type="button"
+                  className="rund"
+                  onClick={() => (fotoFrei ? dateiRef.current?.click() : setSperre("tutor_foto"))}
+                  aria-label="Foto anhängen"
+                  title={fotoFrei ? "Foto vom Heft anhängen" : "Foto vom Heft anhängen – Plus"}
+                  disabled={laeuft}
+                >
                   📷
                 </button>
                 <button type="submit" className="knopf klein" disabled={laeuft || sprache.zustand !== "aus" || (!eingabe.trim() && !foto)}>

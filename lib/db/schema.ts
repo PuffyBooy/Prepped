@@ -80,6 +80,8 @@ export const user = pgTable("user", {
   twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   /** Schule, zu der die Person hauptsächlich gehört (null = ohne Schule). Neue Gruppen bekommen diese Schule. */
   hauptSchuleId: integer("haupt_schule_id").references((): AnyPgColumn => schule.id, { onDelete: "set null" }),
+  /** Tester-Gruppe (Etappe 3c): sieht Funktionen auf „nur Tester“, ein Beta-Abzeichen und den Feedback-Knopf */
+  tester: boolean("tester").notNull().default(false),
 });
 
 /** Zwei-Faktor-Anmeldung (Better Auth, twoFactor-Plugin): Geheimnis der Authenticator-App (verschlüsselt) und Ersatzcodes */
@@ -481,8 +483,70 @@ export const schule = pgTable("schule", {
   mailDomains: text("mail_domains").array().notNull().default(sql`'{}'::text[]`),
   verzeichnisStand: date("verzeichnis_stand", { mode: "string" }),
   /** Löschfristen, KI an/aus, Upload-Limits, AVV-Modus, Verantwortliche/Impressum */
-  einstellungen: jsonb("einstellungen").$type<Record<string, unknown>>().notNull().default({}),
+  einstellungen: jsonb("einstellungen").$type<SchulEinstellungen>().notNull().default({}),
   erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  /** Etappe 2: eigene Akzentfarbe (#rrggbb, nur offizielle Schulen; null = Standard) */
+  akzentfarbe: text("akzentfarbe"),
+  /** Etappe 2: Adresse und Webseite aus dem Schulverzeichnis */
+  strasse: text("strasse").notNull().default(""),
+  webseite: text("webseite").notNull().default(""),
+  /** Schulart laut Verzeichnis (Rohwert, z. B. „Allgemeinbildende höhere Schule“) */
+  schulart: text("schulart").notNull().default(""),
+  /** im Verzeichnis nicht mehr enthalten (aufgelassen) – wird nie gelöscht, solange sie benutzt wird */
+  aufgelassenAm: date("aufgelassen_am", { mode: "string" }),
+  /** Schul-Code: damit bestätigen Schüler und Lehrkräfte, dass sie an dieser Schule sind (null = keiner) */
+  code: text("code").unique(),
+});
+
+/** Einstellungen einer Schule (vom Schul-Admin bzw. Plattform-Admin; fehlt ein Wert, gilt die Vorgabe der Plattform) */
+export type SchulEinstellungen = {
+  /** KI für Personen dieser Schule an (Vorgabe) oder aus */
+  ki?: boolean;
+  /** größte Datei beim Hochladen in MB (null = Vorgabe der Plattform) */
+  uploadMaxMb?: number | null;
+  /** Etappe 3: eigenes KI-Monatsbudget der Schule in Dollar (Kostenbremse pro Schule; null/fehlt = keins) */
+  kiBudgetDollar?: number | null;
+  /** Löschfristen in Monaten (null = Vorgabe) */
+  loeschfristMonate?: { mitschriften?: number | null; abgaben?: number | null; tutorChats?: number | null };
+  /** AVV-Modus: Schule ist Verantwortliche, Prepped Auftragsverarbeiter */
+  avv?: boolean;
+  /** Verantwortliche/Impressum der Schule (nur offizielle Schulen) */
+  verantwortlich?: string;
+};
+
+/**
+ * Wer gehört zu welcher Schule (Etappe 2). Eine Person kann an mehreren Schulen sein.
+ * rolle: schueler | lehrkraft | schul_admin | botschafter.
+ * bestaetigtDurch: mail_domain | code | lehrkraft | admin | null (= nur selbst angegeben, unbestätigt).
+ */
+export const schulMitglied = pgTable(
+  "schul_mitglied",
+  {
+    schuleId: integer("schule_id")
+      .notNull()
+      .references(() => schule.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    rolle: text("rolle").notNull().default("schueler"),
+    bestaetigtDurch: text("bestaetigt_durch"),
+    bestaetigtAm: zeit("bestaetigt_am"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.schuleId, t.userId] }), index("schul_mitglied_user_idx").on(t.userId)],
+);
+
+/** Protokoll der Importe des Schulverzeichnisses (scripts/schulverzeichnis.ts) */
+export const schulverzeichnisImport = pgTable("schulverzeichnis_import", {
+  id: serial("id").primaryKey(),
+  quelle: text("quelle").notNull(),
+  stand: date("stand", { mode: "string" }),
+  am: zeit("am").notNull().defaultNow(),
+  neu: integer("neu").notNull().default(0),
+  geaendert: integer("geaendert").notNull().default(0),
+  aufgelassen: integer("aufgelassen").notNull().default(0),
+  unveraendert: integer("unveraendert").notNull().default(0),
+  hinweis: text("hinweis").notNull().default(""),
 });
 
 /** Was die Mitglieder einer Gruppe dürfen (der Gruppen-Admin darf immer alles). Fehlt ein Eintrag, gilt „alle“. */
@@ -668,8 +732,17 @@ export const protokoll = pgTable(
     werId: text("wer_id").references(() => user.id, { onDelete: "set null" }),
     wer: text("wer").notNull().default(""),
     ip: text("ip").notNull().default(""),
+    /** Etappe 3c: betroffene Schule und Person (zum Filtern „alles zu dieser Schule/Person“) */
+    schuleId: integer("schule_id"),
+    zielId: text("ziel_id"),
   },
-  (t) => [index("protokoll_zeit_idx").on(t.zeit), index("protokoll_bereich_idx").on(t.bereich, t.zeit)],
+  (t) => [
+    index("protokoll_zeit_idx").on(t.zeit),
+    index("protokoll_bereich_idx").on(t.bereich, t.zeit),
+    index("protokoll_schule_idx").on(t.schuleId, t.zeit),
+    index("protokoll_ziel_idx").on(t.zielId, t.zeit),
+    index("protokoll_wer_idx").on(t.werId, t.zeit),
+  ],
 );
 
 /**
@@ -1029,6 +1102,9 @@ export const material = pgTable(
   (t) => [
     index("material_besitzer_idx").on(t.besitzerId, t.erstelltAm),
     index("material_thema_idx").on(t.themaId),
+    // Etappe 3c (Medienablage): „neueste zuerst“ und Fach-Ordner (thema_id LIKE 'fach/%')
+    index("material_erstellt_idx").on(t.erstelltAm, t.id), // rückwärts gelesen = neueste zuerst
+    index("material_thema_muster_idx").on(t.themaId.op("text_pattern_ops")),
     index("material_sha256_idx").on(t.sha256),
     index("material_datei_idx").on(t.datei),
   ],
@@ -1063,14 +1139,23 @@ export const stoffBau = pgTable(
   {
     id: serial("id").primaryKey(),
     userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
-    fach: text("fach").notNull(),
+    /** null = die KI erkennt das Fach (pro Thema, auch mehrere Fächer in einem Stapel) */
+    fach: text("fach"),
     stufe: integer("stufe"),
     wofuer: text("wofuer").notNull().default(""),
     pruefungId: integer("pruefung_id").references(() => pruefung.id, { onDelete: "set null" }),
+    /** Lehrkraft: optionaler Kurs, dem die freigegebenen Themen zugewiesen werden */
+    kursId: integer("kurs_id").references(() => kurs.id, { onDelete: "set null" }),
+    /** Kosten des Stapels in Millionstel Dollar (Plan-Aufrufe + Seiten) */
+    kostenMikro: bigint("kosten_mikro", { mode: "number" }).notNull().default(0),
     hinweis: text("hinweis").notNull().default(""),
     materialIds: jsonb("material_ids").notNull().default([]),
     status: text("status").notNull().default("plant"),
     plan: jsonb("plan"),
+    /** Gespräch vor dem Bauen (Status denkt/klaert): [{ von: "ki" | "ich", text, fragen?, zeit }] */
+    chat: jsonb("chat").notNull().default([]),
+    /** letzter Vorschlag der KI im Gespräch ({ themen, hinweis, wuensche, bereit }) – „Jetzt bauen“ setzt ihn ohne neuen Plan-Aufruf um */
+    vorschlag: jsonb("vorschlag"),
     fehler: text("fehler"),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     fertigAm: zeit("fertig_am"),
@@ -1351,4 +1436,142 @@ export const podcast = pgTable(
     aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("podcast_thema_seite_idx").on(t.themaId, t.seiteId)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Etappe 3: Pläne, Einlösecodes, KI-Kostenbremse (lib/plaene.ts)      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Ein Plan (Gratis, Plus, Schul-Plan …). Was er darf, steht in flags (Funktion → an/aus) und limits (Grenze → Zahl);
+ * welche KI-Modelle er nutzt, in modelle (Aufgabe → Modell, leer = Vorgabe aus Admin → KI). Alles im Admin änderbar.
+ * art: person | schule. rang: der höhere Rang gewinnt, wenn jemand mehrere Pläne hat.
+ */
+export const plan = pgTable("plan", {
+  id: serial("id").primaryKey(),
+  schluessel: text("schluessel").notNull().unique(),
+  name: text("name").notNull(),
+  beschreibung: text("beschreibung").notNull().default(""),
+  art: text("art").notNull().default("person"),
+  rang: integer("rang").notNull().default(0),
+  flags: jsonb("flags").$type<Record<string, boolean>>().notNull().default({}),
+  limits: jsonb("limits").$type<Record<string, number>>().notNull().default({}),
+  modelle: jsonb("modelle").$type<Record<string, string>>().notNull().default({}),
+  aktiv: boolean("aktiv").notNull().default(true),
+  erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+});
+
+/**
+ * Wer welchen Plan hat (zusätzlich zu Gratis). ziel_art: person | klasse | schule; ziel_id = user.id bzw. Zahl als Text.
+ * grund: manuell | code | gruender | kauf (kauf: später der Zahlungsanbieter, extern_id = seine Nummer).
+ * bis = null: ohne Ende.
+ */
+export const planZuweisung = pgTable(
+  "plan_zuweisung",
+  {
+    id: serial("id").primaryKey(),
+    planId: integer("plan_id")
+      .notNull()
+      .references(() => plan.id, { onDelete: "cascade" }),
+    zielArt: text("ziel_art").notNull(),
+    zielId: text("ziel_id").notNull(),
+    von: zeit("von").notNull().defaultNow(),
+    bis: zeit("bis"),
+    grund: text("grund").notNull().default("manuell"),
+    notiz: text("notiz").notNull().default(""),
+    codeId: integer("code_id"),
+    externId: text("extern_id"),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("plan_zuweisung_ziel_idx").on(t.zielArt, t.zielId)],
+);
+
+/** Einlösecode für einen Plan (vom Admin erzeugt). laufzeit_tage = wie lange der Plan nach dem Einlösen gilt. */
+export const einloeseCode = pgTable("einloese_code", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  planId: integer("plan_id")
+    .notNull()
+    .references(() => plan.id, { onDelete: "cascade" }),
+  laufzeitTage: integer("laufzeit_tage").notNull().default(30),
+  maxEinloesungen: integer("max_einloesungen").notNull().default(1),
+  eingeloest: integer("eingeloest").notNull().default(0),
+  /** bis wann der Code eingelöst werden kann (null = ohne Ende) */
+  gueltigBis: date("gueltig_bis", { mode: "string" }),
+  notiz: text("notiz").notNull().default(""),
+  aktiv: boolean("aktiv").notNull().default(true),
+  erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+  erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+});
+
+/** Wer welchen Code eingelöst hat (jede Person einen Code nur einmal) */
+export const einloesung = pgTable(
+  "einloesung",
+  {
+    codeId: integer("code_id")
+      .notNull()
+      .references(() => einloeseCode.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    am: zeit("am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.codeId, t.userId] })],
+);
+
+/**
+ * KI-Kostenbremse pro Monat: gesamt (ziel_id = '') oder pro Schule (ziel_id = schule.id).
+ * Merkt sich, ob die 80-%-Mail schon raus ist und ob gerade gedrosselt wird. monat = 'YYYY-MM' (Wiener Zeit).
+ */
+export const kiBudget = pgTable(
+  "ki_budget",
+  {
+    zielArt: text("ziel_art").notNull(),
+    zielId: text("ziel_id").notNull().default(""),
+    monat: text("monat").notNull(),
+    gewarnt80: boolean("gewarnt_80").notNull().default(false),
+    gedrosselt: boolean("gedrosselt").notNull().default(false),
+    aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.zielArt, t.zielId, t.monat] })],
+);
+
+/**
+ * Feature-Schalter (Etappe 3c, lib/schalter.ts): für jede neue Funktion, wer sie sieht.
+ * stufe: aus | tester | schule (nur schule_id, plus Tester) | alle. Welche Schalter es gibt, steht im Code (SCHALTER).
+ */
+export const funktionSchalter = pgTable("funktion_schalter", {
+  schluessel: text("schluessel").primaryKey(),
+  stufe: text("stufe").notNull().default("aus"),
+  schuleId: integer("schule_id").references(() => schule.id, { onDelete: "set null" }),
+  geaendertAm: zeit("geaendert_am").notNull().defaultNow(),
+  geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
+});
+
+/**
+ * Feedback (Etappe 3c, lib/feedback.ts): Text + automatisch Seite, Gerät/Browser, optional ein Bild.
+ * status: neu | arbeit | erledigt. Die Antwort geht als Mitteilung (und Mail, wenn vorhanden) an die Person.
+ */
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    text: text("text").notNull(),
+    /** Pfad der Seite, auf der der Knopf gedrückt wurde (ohne Abfrage) */
+    seite: text("seite").notNull().default(""),
+    /** Funktion/Bereich, aus dem Pfad abgeleitet (zum Gruppieren) */
+    funktion: text("funktion").notNull().default(""),
+    /** kurz: Gerät · Browser · Bildschirm */
+    geraet: text("geraet").notNull().default(""),
+    /** Bild im Upload-Ordner (feedback/…), leer = keins */
+    bild: text("bild").notNull().default(""),
+    status: text("status").notNull().default("neu"),
+    antwort: text("antwort").notNull().default(""),
+    beantwortetAm: zeit("beantwortet_am"),
+    beantwortetVon: text("beantwortet_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("feedback_status_idx").on(t.status, t.erstelltAm), index("feedback_funktion_idx").on(t.funktion)],
 );

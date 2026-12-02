@@ -8,10 +8,15 @@ import EmailFormular from "@/app/konto/EmailFormular";
 import NameFormular from "@/app/konto/NameFormular";
 import Fusszeile from "@/components/Fusszeile";
 import Kopfzeile from "@/components/Kopfzeile";
+import FeedbackKnopf from "@/components/FeedbackKnopf";
+import { istTester, schalterAn } from "@/lib/schalter";
 import { postfachNeu } from "@/lib/postfach";
 import { faecherLesen } from "@/lib/inhalte";
 import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import Hinweisleisten from "@/components/Hinweisleisten";
+import FehlerMelder from "@/components/FehlerMelder";
+import { sammlerAn } from "@/lib/fehler-sammler";
+import { StartphaseBanner } from "@/components/StartphaseHinweis";
 import { offeneBlaetterAnzahl } from "@/lib/abgaben";
 import { offeneEinreichungen } from "@/lib/einreichungen";
 import { meineGruppenFuerNav } from "@/lib/klassen";
@@ -21,9 +26,12 @@ import { nutzerLesen } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 import { basisUrl, OG_STANDARD } from "@/lib/suchmaschinen";
 import "@/lib/stile/checkliste.css";
+import "@/lib/stile/schule.css";
 import "./globals.css";
 import { inhaltOptionen } from "@/lib/zugang";
 import { STANDARD_STIL } from "@/lib/stile";
+import { schulMarke } from "@/lib/schulen";
+import { akzentVariablen } from "@/lib/schul-verwaltung";
 
 // Die Schriften von „Prepped“. Next.js lädt sie beim Bauen herunter und liefert
 // sie selbst aus (der Browser muss dafür nicht zu Google).
@@ -73,6 +81,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const alleKommend = aufteilen(pruefungen).kommend;
   const kommend = alleKommend.slice(0, 6);
   const banner = await bannerLesen();
+  // Fehler-Sammler (Admin → Überwachung): Browser-Fehler melden, falls eingetragen
+  const fehlerSammler = await sammlerAn();
   const demoBis = nutzer?.demo ? (await demoWeltLesen(nutzer.demo))?.bis : null;
   const demoInfo = nutzer?.demo && demoBis ? { lehrkraft: nutzer.rolle !== "mitglied", minuten: restMinuten(demoBis) } : null;
   const [offeneAbgaben, befehle, postfachZahl, zurFreigabe, gruppen] = nutzer
@@ -86,15 +96,30 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         nutzer.rolle === "mitglied" ? meineGruppenFuerNav(nutzer.id) : Promise.resolve([]),
       ])
     : [0, [], 0, 0, []];
+  // Etappe 2: Logo, Name und Akzentfarbe der Hauptschule (nur offizielle Schulen; lib/stile/schule.css)
+  const marke = nutzer ? await schulMarke(nutzer.id) : null;
+  // Etappe 3c: Tester-Abzeichen und Feedback-Knopf (Feature-Schalter, lib/schalter.ts); nicht in der Demo und nicht beim „Ansehen als“
+  const [tester, feedbackKnopf] = nutzer && !nutzer.demo && !nutzer.ansichtVon ? await Promise.all([istTester(nutzer.id), schalterAn("feedback_knopf", nutzer)]) : [false, false];
+  const schulFarbe = akzentVariablen(marke?.akzentfarbe);
 
   return (
-    <html lang="de" data-stil={STANDARD_STIL} data-theme={dataTheme} className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}>
+    <html
+      lang="de"
+      data-stil={STANDARD_STIL}
+      data-theme={dataTheme}
+      data-schule={schulFarbe ? "" : undefined}
+      style={schulFarbe ?? undefined}
+      className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}
+    >
       <body>
+        <FehlerMelder an={fehlerSammler} />
         <Hinweisleisten
           banner={banner ? { text: banner.text, art: banner.art } : null}
           demo={demoInfo}
           ansicht={nutzer?.ansichtVon ? { name: nutzer.benutzername, rolle: { admin: "Admin", lehrkraft: "Lehrkraft", mitglied: "Schüler:in" }[nutzer.rolle] } : null}
         />
+        {/* Etappe 3: Vorankündigung „Startphase endet“ (neben dem Admin-Banner, ändert ihn nicht) */}
+        {nutzer && !nutzer.demo && <StartphaseBanner ich={nutzer} />}
         {nutzer && (
           <Kopfzeile
             nutzer={nutzer}
@@ -112,6 +137,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             gruppen={gruppen}
             faecher={faecher.map((f) => f.slug)}
             befehle={befehle}
+            schule={marke ? { name: marke.name, slug: marke.slug, logo: marke.logo } : null}
+            tester={tester}
           />
         )}
         {nutzer && !nutzer.email ? (
@@ -127,6 +154,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ) : (
           children
         )}
+        {feedbackKnopf && <FeedbackKnopf />}
         <Fusszeile />
         <CookieBanner start={cookieWahl} />
       </body>

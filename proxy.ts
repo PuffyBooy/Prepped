@@ -17,7 +17,7 @@ import { SC_ALTES_COOKIE, SC_COOKIES, scAdresse } from "@/lib/sacre-coeur";
 /** gesetzt, solange der Admin die Seite als andere Person ansieht (app/admin/aktionen.ts) */
 const ANSICHT_COOKIE = "prepped_ansicht";
 
-const OEFFENTLICH = ["/", "/demo", "/demo/rundgang", "/api/besuch", "/api/botschutz", "/login", "/registrieren", "/datenschutz", "/impressum", "/hilfe", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen"];
+const OEFFENTLICH = ["/", "/demo", "/demo/rundgang", "/api/besuch", "/api/botschutz", "/api/schulen/suche", "/login", "/registrieren", "/datenschutz", "/impressum", "/hilfe", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen"];
 
 /**
  * Seiten bekommen eine CSP mit Nonce (lib/csp.ts). Der Nonce steht auch im Anfrage-Header, damit Next.js ihn an
@@ -94,7 +94,9 @@ function pruefen(anfrage: NextRequest) {
     if (warten) return zuVieleAnfragen(warten, false);
   }
   // Kalender-Abo (/api/kalender/<geheimes Token>.ics) holen Kalender-Apps ohne Login ab
-  const oeffentlich = OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/api/kalender/");
+  const oeffentlich = OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/api/kalender/") ||
+    // Etappe 2: öffentliche Schulseite (Verwalten prüft die Seite selbst) und Schul-Logos
+    (pathname.startsWith("/schule/") && !pathname.endsWith("/verwalten")) || /^\/api\/schulen\/\d+\/logo$/.test(pathname);
   const sc = zuSacreCoeur(anfrage, oeffentlich);
   if (sc) return sc;
   if (oeffentlich) return weiter(anfrage);
@@ -135,5 +137,5 @@ export const config = {
   // Upload im Speicher puffern. Was er sonst für /api/ tut (Bremse pro IP, Login, „Als Nutzer ansehen“ = nur lesen),
   // machen diese Routen selbst über vorpruefen() in lib/hochladen.ts. /api/zeitplan ist der interne Takt (geheimer Schlüssel statt Login).
   // /api/intern/tls-erlaubt fragt der Eingang (Caddy) vor jedem neuen Zertifikat – ohne Login, antwortet nur dem Server selbst.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|api/material/hochladen|api/material/teile|api/hochladen|api/zeitplan|api/gesund|api/intern/tls-erlaubt).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|api/material/hochladen|api/material/teile|api/hochladen|api/zeitplan|api/gesund|api/fehler|api/intern/tls-erlaubt).*)"],
 };

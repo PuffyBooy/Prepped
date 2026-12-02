@@ -49,6 +49,8 @@ export const GRENZEN = {
   kiSeiten: { max: 20, minuten: 60 },
   termineAuslesen: { max: 10, minuten: 60 },
   stoffBau: { max: 20, minuten: 60 },
+  // Gespräch vor dem Bauen: höchstens 12 Antworten je Stapel, also großzügiger
+  stoffBauChat: { max: 60, minuten: 60 },
   kiTest: { max: 10, minuten: 60 },
   uebungBewerten: { max: 10, minuten: 1 },
   rechnungFoto: { max: 6, minuten: 10 },
@@ -58,8 +60,13 @@ export const GRENZEN = {
   podcast: { max: 6, minuten: 60 },
   stimmprobe: { max: 10, minuten: 60 },
   monatsbericht: { max: 5, minuten: 60 },
+  // Einlösecodes (Konto → Plan): gegen Durchprobieren – pro Person und pro IP
+  planCode: { max: 6, minuten: 15 },
+  planCodeIp: { max: 30, minuten: 15 },
   // E-Mails (kosten bzw. können Postfächer zuschütten)
   anfrage: { max: 3, minuten: 60 },
+  // Feedback-Knopf (Etappe 3c): pro Person
+  feedback: { max: 10, minuten: 10 },
   mitteilungMail: { max: 10, minuten: 60 },
   schuelerAnlegen: { max: 10, minuten: 60 },
   einladungMail: { max: 30, minuten: 60 },

@@ -530,3 +530,37 @@ export function mailLehrkraftPruefung(d: {
     grund: `Du bekommst diese Erinnerung, weil du ${d.kurs} unterrichtest.`,
   });
 }
+
+/** Etappe 3: Vorankündigung „Die Startphase endet“ (einmal pro Person, lib/plaene-mail.ts) */
+export function mailStartphaseEndet(d: {
+  name: string;
+  /** letzter Tag der Startphase, z. B. „31.8.2027“ */
+  bisText: string;
+  tage: number;
+  /** Gründer-Vorteil: Plus noch bis … (null = kein Gründer-Vorteil) */
+  gruenderBisText: string | null;
+  /** Plus-Funktionen (Name) */
+  funktionen: string[];
+  url: string;
+  abmeldenUrl: string;
+}): MailInhalt {
+  return mailBauen({
+    betreff: `Die Startphase von Prepped endet am ${d.bisText}`,
+    vorschau: d.gruenderBisText ? `Als Gründer:in hast du Plus noch bis ${d.gruenderBisText}.` : "Danach brauchst du für Plus-Funktionen einen Code.",
+    ueberzeile: "Dein Plan",
+    titel: `Die Startphase endet in ${d.tage} ${d.tage === 1 ? "Tag" : "Tagen"}`,
+    unterzeile: `Letzter Tag: ${d.bisText}`,
+    absaetze: [
+      `Hallo ${d.name},`,
+      `in der Startphase ist bei Prepped alles frei, auch die Plus-Funktionen. Die Startphase endet am ${d.bisText} – danach brauchst du für Plus-Funktionen einen Code. Den Stoff, die Lernseiten und Lernkarten gibt es weiter gratis.`,
+    ],
+    liste: d.funktionen.length ? { titel: "Das kann Plus", eintraege: d.funktionen.map((text) => ({ text })) } : undefined,
+    hinweis: d.gruenderBisText
+      ? [`Gründer-Vorteil: Weil du von Anfang an dabei bist, hast du Plus nach der Startphase noch bis ${d.gruenderBisText} – ohne Code.`, "erfolg"]
+      : ["Einen Code bekommst du zum Beispiel von deiner Schule. Du löst ihn unter Mein Konto → Plan ein.", "info"],
+    knopf: ["Zu meinem Plan", d.url],
+    abmelden: d.abmeldenUrl,
+    abmeldenText: "Hinweise zum Plan abbestellen",
+    grund: "Du bekommst diese Mail einmal, weil du Prepped in der Startphase nutzt.",
+  });
+}

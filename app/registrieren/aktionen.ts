@@ -12,13 +12,35 @@ import { auth, BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { klassenMitglied, user } from "@/lib/db/schema";
 import { klassenCodeLesen } from "@/lib/einstellungen";
-import { EINLADUNG_ROLLEN, type Einladung, einladungAnwenden, type EinladungRolle, nutzungReservieren, nutzungZurueckgeben } from "@/lib/einladungen";
+import {
+  EINLADUNG_ROLLEN,
+  type Einladung,
+  einladungAnwenden,
+  type EinladungRolle,
+  nutzungReservieren,
+  nutzungZurueckgeben,
+} from "@/lib/einladungen";
 import { klasseZuCode } from "@/lib/klassen";
 import { ipAusHeadern, bremse } from "@/lib/versuchsbremse";
 import { botPruefenFormular } from "@/lib/botschutz";
 import { pruefeFormular } from "@/lib/eingaben";
+import { alsNutzer } from "@/lib/db/rls";
+import { schuleBeitreten, type SchulRolle } from "@/lib/schulen";
+import {
+  offeneRegistrierungLesen,
+  schulCodeAusFormular,
+  schuleDerKlasse,
+  schulIdAusFormular,
+  schulWahlPruefen,
+} from "@/lib/schulwahl";
 
-export type RegistrierenStatus = { fehler?: string; benutzername?: string; email?: string; vorname?: string; nachname?: string };
+export type RegistrierenStatus = {
+  fehler?: string;
+  benutzername?: string;
+  email?: string;
+  vorname?: string;
+  nachname?: string;
+};
 
 const eingabeSchema = z
   .object({
@@ -26,16 +48,46 @@ const eingabeSchema = z
       .string()
       .trim()
       .toLowerCase()
-      .regex(BENUTZERNAME_MUSTER, "Benutzername: 3–30 Zeichen, nur a–z, 0–9, Punkt, Unterstrich oder Bindestrich."),
-    email: z.string().trim().toLowerCase().email("Bitte eine gültige E-Mail-Adresse angeben.").max(200),
-    passwort: z.string().min(MIN_PASSWORT_LAENGE, `Das Passwort braucht mindestens ${MIN_PASSWORT_LAENGE} Zeichen.`).max(128),
+      .regex(
+        BENUTZERNAME_MUSTER,
+        "Benutzername: 3–30 Zeichen, nur a–z, 0–9, Punkt, Unterstrich oder Bindestrich.",
+      ),
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .email("Bitte eine gültige E-Mail-Adresse angeben.")
+      .max(200),
+    passwort: z
+      .string()
+      .min(
+        MIN_PASSWORT_LAENGE,
+        `Das Passwort braucht mindestens ${MIN_PASSWORT_LAENGE} Zeichen.`,
+      )
+      .max(128),
     passwort2: z.string(),
-    vorname: z.string().trim().min(1, "Bitte gib deinen Vornamen ein.").max(60).regex(/^[\p{L}][\p{L}\p{M} .'-]*$/u, "Vorname: bitte nur Buchstaben."),
-    nachname: z.string().trim().min(1, "Bitte gib deinen Nachnamen ein.").max(60).regex(/^[\p{L}][\p{L}\p{M} .'-]*$/u, "Nachname: bitte nur Buchstaben."),
-    klassenCode: z.string().trim().min(1, "Bitte gib den Klassen-Code ein."),
-    hinweisGelesen: z.literal("ja", { message: "Bitte bestätige den Hinweis zur Statistik." }),
+    vorname: z
+      .string()
+      .trim()
+      .min(1, "Bitte gib deinen Vornamen ein.")
+      .max(60)
+      .regex(/^[\p{L}][\p{L}\p{M} .'-]*$/u, "Vorname: bitte nur Buchstaben."),
+    nachname: z
+      .string()
+      .trim()
+      .min(1, "Bitte gib deinen Nachnamen ein.")
+      .max(60)
+      .regex(/^[\p{L}][\p{L}\p{M} .'-]*$/u, "Nachname: bitte nur Buchstaben."),
+    // leer = ohne Code (nur bei offener Registrierung, siehe unten)
+    klassenCode: z.string().trim().max(60, "Der Code ist zu lang."),
+    hinweisGelesen: z.literal("ja", {
+      message: "Bitte bestätige den Hinweis zur Statistik.",
+    }),
   })
-  .refine((d) => d.passwort === d.passwort2, { message: "Die beiden Passwörter sind nicht gleich.", path: ["passwort2"] });
+  .refine((d) => d.passwort === d.passwort2, {
+    message: "Die beiden Passwörter sind nicht gleich.",
+    path: ["passwort2"],
+  });
 
 /** Vergleicht zwei Texte so, dass man an der Antwortzeit nicht erkennt, wie viel gestimmt hat. */
 function gleich(a: string, b: string) {
@@ -46,9 +98,14 @@ function gleich(a: string, b: string) {
 
 /**
  * Server-Funktion für das Registrieren-Formular. Prüft ZUERST den Klassen-Code
- * oder – bei einem Einladungslink (Feld "einladung") – die Einladung.
+ * oder – bei einem Einladungslink (Feld "einladung") – die Einladung. Ohne Code geht es nur, wenn die offene
+ * Registrierung an ist (Admin-Schalter, lib/schulwahl.ts). Die Schule (optional) und ihr Schul-Code werden ebenfalls
+ * vorher geprüft, damit bei einem falschen Schul-Code kein Account entsteht.
  */
-export async function registrieren(_vorher: RegistrierenStatus, formular: FormData): Promise<RegistrierenStatus> {
+export async function registrieren(
+  _vorher: RegistrierenStatus,
+  formular: FormData,
+): Promise<RegistrierenStatus> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
   const h = await headers();
@@ -59,7 +116,10 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
   const bot = botPruefenFormular(formular);
   if (bot) return { fehler: bot, benutzername: benutzernameRoh };
   if (bremse("registrieren", ipAusHeadern(h))) {
-    return { fehler: "Zu viele Versuche. Bitte warte 15 Minuten.", benutzername: benutzernameRoh };
+    return {
+      fehler: "Zu viele Versuche. Bitte warte 15 Minuten.",
+      benutzername: benutzernameRoh,
+    };
   }
 
   const geprueft = eingabeSchema.safeParse({
@@ -70,12 +130,13 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
     vorname: formular.get("vorname") ?? "",
     nachname: formular.get("nachname") ?? "",
     // mit Einladung braucht es keinen Code
-    klassenCode: token ? "einladung" : formular.get("klassenCode"),
+    klassenCode: token ? "einladung" : (formular.get("klassenCode") ?? ""),
     hinweisGelesen: formular.get("hinweisGelesen"),
   });
   if (!geprueft.success) {
     return {
-      fehler: geprueft.error.issues[0]?.message ?? "Bitte prüfe deine Eingaben.",
+      fehler:
+        geprueft.error.issues[0]?.message ?? "Bitte prüfe deine Eingaben.",
       benutzername: benutzernameRoh,
       email: String(formular.get("email") ?? ""),
       vorname: String(formular.get("vorname") ?? ""),
@@ -83,25 +144,67 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
     };
   }
   const d = geprueft.data;
-  const zurueck = { benutzername: d.benutzername, email: d.email, vorname: d.vorname, nachname: d.nachname };
-  const [schonDa] = await db.select({ id: user.id }).from(user).where(eq(user.email, d.email));
-  if (schonDa) return { fehler: "Mit dieser E-Mail-Adresse gibt es schon einen Account. Passwort vergessen? Dann über „Passwort vergessen“ ein neues festlegen.", ...zurueck };
+  const zurueck = {
+    benutzername: d.benutzername,
+    email: d.email,
+    vorname: d.vorname,
+    nachname: d.nachname,
+  };
+  const [schonDa] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, d.email));
+  if (schonDa)
+    return {
+      fehler:
+        "Mit dieser E-Mail-Adresse gibt es schon einen Account. Passwort vergessen? Dann über „Passwort vergessen“ ein neues festlegen.",
+      ...zurueck,
+    };
+
+  // Schule (optional): vorher prüfen, damit ein falscher Schul-Code keinen Account anlegt
+  const schuleId = schulIdAusFormular(formular.get("schuleId"));
+  const schulCode = schulCodeAusFormular(formular.get("schulCode"));
+  if (schulCode && !schuleId)
+    return {
+      fehler:
+        "Bitte wähle zuerst deine Schule aus – der Schul-Code gehört zu ihr.",
+      ...zurueck,
+    };
+  if (schuleId) {
+    const w = await schulWahlPruefen(schuleId, schulCode);
+    if (!w.ok) return { fehler: w.fehler, ...zurueck };
+  }
+
+  // ohne Code: nur bei offener Registrierung
+  const ohneCode = !token && d.klassenCode === "";
+  if (ohneCode && !(await offeneRegistrierungLesen()))
+    return {
+      fehler: "Bitte gib den Code von deiner Lehrkraft oder Schule ein.",
+      ...zurueck,
+    };
 
   let einl: Einladung | null = null;
   let perCode = false;
   let klassenTreffer: { id: number; name: string } | null = null;
+  let neueId = "";
   if (token) {
     // Nutzung gleich reservieren (scheitert das Anlegen, wird sie unten zurückgegeben)
     einl = await nutzungReservieren(token);
-    if (!einl) return { fehler: "Dieser Einladungslink ist nicht mehr gültig. Bitte frag nach einem neuen.", ...zurueck };
-  } else {
+    if (!einl)
+      return {
+        fehler:
+          "Dieser Einladungslink ist nicht mehr gültig. Bitte frag nach einem neuen.",
+        ...zurueck,
+      };
+  } else if (!ohneCode) {
     // Gültig ist ein Zugangscode (bringt Rolle und/oder Klasse), der allgemeine Code (Admin → Einladungen & Codes)
     // oder der Code einer Klasse (dann gleich beitreten).
     einl = await nutzungReservieren(d.klassenCode, true);
     perCode = Boolean(einl);
     if (!einl) {
       const richtigerCode = await klassenCodeLesen();
-      const allgemeinOk = Boolean(richtigerCode) && gleich(d.klassenCode, richtigerCode!);
+      const allgemeinOk =
+        Boolean(richtigerCode) && gleich(d.klassenCode, richtigerCode!);
       klassenTreffer = allgemeinOk ? null : await klasseZuCode(d.klassenCode);
       if (!allgemeinOk && !klassenTreffer) {
         return { fehler: "Der Code stimmt nicht.", ...zurueck };
@@ -123,30 +226,84 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
       },
       headers: h,
     });
+    neueId = neu.user.id;
     if (einl) {
       await einladungAnwenden(neu.user.id, einl);
     } else if (klassenTreffer) {
-      await db.insert(klassenMitglied).values({ klasseId: klassenTreffer.id, userId: neu.user.id, rolle: "schueler" }).onConflictDoNothing();
+      await db
+        .insert(klassenMitglied)
+        .values({
+          klasseId: klassenTreffer.id,
+          userId: neu.user.id,
+          rolle: "schueler",
+        })
+        .onConflictDoNothing();
     }
   } catch (e) {
     if (einl) await nutzungZurueckgeben(einl.id);
     if (e instanceof APIError) {
       const code = (e.body as { code?: string } | undefined)?.code ?? "";
       if (code.includes("USERNAME") || code.includes("USER_ALREADY_EXISTS")) {
-        return { fehler: "Diesen Benutzernamen gibt es schon. Nimm bitte einen anderen.", ...zurueck };
+        return {
+          fehler:
+            "Diesen Benutzernamen gibt es schon. Nimm bitte einen anderen.",
+          ...zurueck,
+        };
       }
-      if (code.includes("PASSWORD")) return { fehler: "Das Passwort ist zu kurz oder zu lang.", ...zurueck };
+      if (code.includes("PASSWORD"))
+        return { fehler: "Das Passwort ist zu kurz oder zu lang.", ...zurueck };
     }
     console.error("[registrieren]", e);
-    return { fehler: "Das hat nicht geklappt. Versuch es bitte nochmal.", ...zurueck };
+    return {
+      fehler: "Das hat nicht geklappt. Versuch es bitte nochmal.",
+      ...zurueck,
+    };
+  }
+
+  // Schulen: die gewählte (bestätigt per Schul-Code oder Schul-Mail) und die Schule der Klasse aus dem Code bzw. der
+  // Einladung (in eine Klasse gesetzt von einer Lehrkraft = bestätigt). Scheitert das, bleibt der Account trotzdem.
+  try {
+    const schulRolle: SchulRolle =
+      einl?.rolle === "lehrkraft" ? "lehrkraft" : "schueler";
+    // Die Anfrage hat noch kein Login-Cookie: für die Regeln (RLS auf schul_mitglied) ausdrücklich als die neue Person
+    await alsNutzer(
+      {
+        id: neueId,
+        rolle: einl?.rolle === "lehrkraft" ? "lehrkraft" : "mitglied",
+      },
+      async () => {
+        if (schuleId)
+          await schuleBeitreten(neueId, schuleId, {
+            rolle: schulRolle,
+            email: d.email,
+            code: schulCode || null,
+          });
+        const klasseId = einl?.klasseId ?? klassenTreffer?.id ?? null;
+        const klassenSchule = klasseId ? await schuleDerKlasse(klasseId) : null;
+        if (klassenSchule)
+          await schuleBeitreten(neueId, klassenSchule, {
+            rolle: schulRolle,
+            email: d.email,
+            bestaetigt: "lehrkraft",
+          });
+      },
+    );
+  } catch (e) {
+    console.error("[registrieren] Schule:", e);
   }
 
   const wie = einl
     ? `${perCode ? "mit einem Zugangscode" : "über einen Einladungslink"} als ${EINLADUNG_ROLLEN[einl.rolle as EinladungRolle] ?? einl.rolle}${einl.notiz ? ` („${einl.notiz}“)` : ""}`
     : klassenTreffer
       ? `mit dem Code der Klasse ${klassenTreffer.name}`
-      : "mit dem allgemeinen Klassen-Code";
-  await protokollieren("info", einl ? "einladungen" : "konten", `${d.benutzername} hat sich ${wie} registriert`);
+      : ohneCode
+        ? "ohne Code"
+        : "mit dem allgemeinen Klassen-Code";
+  await protokollieren(
+    "info",
+    einl ? "einladungen" : "konten",
+    `${d.benutzername} hat sich ${wie} registriert`,
+  );
   after(() =>
     adminBenachrichtigen(
       einl ? "einladung" : "registrierung",
@@ -155,5 +312,11 @@ export async function registrieren(_vorher: RegistrierenStatus, formular: FormDa
       { text: "Nutzer ansehen", pfad: "/admin/nutzer" },
     ),
   );
-  redirect(einl?.rolle === "lehrkraft" ? "/unterricht" : einl?.klasseId || klassenTreffer ? "/abgaben" : "/");
+  redirect(
+    einl?.rolle === "lehrkraft"
+      ? "/unterricht"
+      : einl?.klasseId || klassenTreffer
+        ? "/abgaben"
+        : "/",
+  );
 }

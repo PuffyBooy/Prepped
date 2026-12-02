@@ -2,10 +2,11 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { alsNutzerAnsehen, bestaetigungSchicken, emailAlsBestaetigt, nutzerEntsperren, nutzerLoeschen, nutzerSperren, passwortZuruecksetzen, resetLinkSchicken, zweiFaktorZuruecksetzenAktion, type Ergebnis } from "../aktionen";
+import { testerSchalten } from "../tester/aktionen";
 
-type Props = { userId: string; name: string; gesperrt: boolean; istIch: boolean; hatEmail: boolean; istAdmin: boolean; bestaetigt?: boolean; zweiFaktor?: boolean };
+type Props = { userId: string; name: string; gesperrt: boolean; istIch: boolean; hatEmail: boolean; istAdmin: boolean; bestaetigt?: boolean; zweiFaktor?: boolean; tester?: boolean };
 
-export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmail, istAdmin, bestaetigt = true, zweiFaktor = false }: Props) {
+export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmail, istAdmin, bestaetigt = true, zweiFaktor = false, tester = false }: Props) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
@@ -72,6 +73,16 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
             🔐 Zwei-Faktor zurücksetzen
           </button>
         )}
+        <button
+          type="button"
+          className={`knopf klein ${tester ? "" : "geist"}`}
+          disabled={laeuft}
+          aria-pressed={tester}
+          title={tester ? "Ist Tester: sieht neue Funktionen zuerst. Klicken = aus der Tester-Gruppe nehmen" : "In die Tester-Gruppe aufnehmen (sieht Funktionen auf „Nur Tester“)"}
+          onClick={() => ausfuehren(() => testerSchalten(userId, !tester))}
+        >
+          🧪 Tester
+        </button>
         {!istIch &&
           (gesperrt ? (
             <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => ausfuehren(() => nutzerEntsperren(userId))}>

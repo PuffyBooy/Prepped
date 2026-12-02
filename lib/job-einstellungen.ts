@@ -28,6 +28,7 @@ export const MINUTEN = { min: 1, max: 24 * 60 } as const;
 export const STANDARD_MINUTEN: Record<JobArt, number> = {
   ki_seite: 20,
   stoff_bau: 20,
+  stoff_chat: 10,
   mitschrift_text: 20,
   gleich_dazu: 20,
   transkript: 240,

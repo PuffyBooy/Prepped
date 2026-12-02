@@ -11,9 +11,9 @@ import { z } from "zod";
 import { bloeckeSchema, neueId, videoLinkLesen, webLinkLesen } from "@/lib/bloecke";
 import { fachLesen, RESERVIERT, SLUG, themaLesen } from "@/lib/inhalte";
 import { auftragAnlegen, auftragLesen, auftragStarten, auftragStatus, budgetStand, VORLAGEN, type KiErgebnis, type Vorlage } from "@/lib/ki-bau";
-import { darfKurs } from "@/lib/kurse";
+import { darfKurs, kurseDerLehrkraft } from "@/lib/kurse";
 import { darfMaterialVerwalten, doppelteZusammenlegen, linkAnlegen, materialAendern, materialLesen, materialLoeschen, materialUebernehmen } from "@/lib/material";
-import { material as materialTabelle } from "@/lib/db/schema";
+import { material as materialTabelle, pruefung as pruefungTabelle } from "@/lib/db/schema";
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { TRANSKRIPT_MAX_ZEICHEN, transkriptAusfuehren, transkriptBereit, transkriptSaeubern, transkriptVormerken } from "@/lib/transkript";
@@ -43,7 +43,8 @@ import {
   versionLesen,
 } from "@/lib/stoff";
 import { bremse, warteText } from "@/lib/versuchsbremse";
-import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeWahr, pruefeZahl, pruefeZahlen } from "@/lib/eingaben";
+import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeTextOderNull, pruefeWahr, pruefeZahl, pruefeZahlen } from "@/lib/eingaben";
+import { stapelGrenzen, stapelStartGrund, stoffBauAbbrechen, stoffBauAntworten, stoffBauBauen, stoffBauStarten, stoffBauThemaFreigeben, stoffBauThemaNochmal, stoffBauThemaVerwerfen, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 
 export type Ergebnis = { ok: boolean; text: string; id?: number };
@@ -398,6 +399,141 @@ export async function auftragErledigt(id: number, uebernommen: boolean): Promise
   if (!a || a.userId !== ich.id) return;
   await auftragStatus(id, uebernommen ? "uebernommen" : "verworfen");
   revalidatePath(`/unterricht/stoff/thema/${a.themaId}`);
+}
+
+/* ------------------------------ Stoff hochladen: die KI macht Themen ------------------------------ */
+
+const lehrerStoffBauSchema = z.object({
+  // "" = die KI erkennt das Fach
+  fach: z.string().regex(/^([a-z0-9][a-z0-9-]{0,40})?$/, "Dieses Fach gibt es nicht."),
+  wofuer: z.string().trim().max(120, "„Wofür“: höchstens 120 Zeichen."),
+  pruefungId: z.number().int().positive().nullable(),
+  hinweis: z.string().trim().max(1000, "Hinweis: höchstens 1000 Zeichen."),
+  materialIds: z.array(z.number().int().positive()).min(1, "Bitte zuerst Dateien hochladen.").max(500),
+  kursId: z.number().int().positive().nullable().optional(),
+  /** true = ohne Rückfragen gleich bauen; false = zuerst mit der KI klären */
+  gleich: z.boolean().default(false),
+});
+
+function stoffBauNeuLaden() {
+  revalidatePath("/unterricht/stoff/hochladen");
+  revalidatePath("/unterricht/stoff");
+}
+
+export async function lehrerStoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const ich = await lehrkraftPflicht();
+  const warten = bremse("stoffBau", ich.id);
+  if (warten) return { ok: false, text: warteText(warten) };
+  const g = lehrerStoffBauSchema.safeParse(daten);
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  const grenzen = await stapelGrenzen(ich);
+  if (g.data.materialIds.length > grenzen.maxDateien) return { ok: false, text: `Höchstens ${grenzen.maxDateien} Dateien auf einmal.` };
+  // Etappe 3: Stapel pro Monat laut Plan
+  const zuViele = await stapelStartGrund(ich, grenzen);
+  if (zuViele) return { ok: false, text: zuViele };
+  const budget = await budgetStand(ich);
+  if (!budget.aktiv) return { ok: false, text: budget.grund };
+  const fach = g.data.fach || null;
+  if (fach && !(await fachLesen(fach))) return { ok: false, text: "Dieses Fach gibt es nicht." };
+  try {
+    await materialIdsPruefen(ich, [...new Set(g.data.materialIds)]);
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "stoff") };
+  }
+  const kurse = await kurseDerLehrkraft(ich);
+  const kursId = g.data.kursId ?? null;
+  if (kursId) {
+    const k = kurse.find((x) => x.id === kursId);
+    if (!k) return { ok: false, text: "Diesen Kurs unterrichtest du nicht." };
+    if (fach && k.fach !== fach) return { ok: false, text: "Dieser Kurs passt nicht zum Fach." };
+  }
+  let wofuer = g.data.wofuer;
+  if (g.data.pruefungId) {
+    const [p] = await db.select().from(pruefungTabelle).where(eq(pruefungTabelle.id, g.data.pruefungId));
+    // nur Prüfungen der eigenen Kurse (Admin: alle)
+    if (!p || (ich.rolle !== "admin" && !kurse.some((k) => k.id === p.kursId))) return { ok: false, text: "Diese Prüfung gibt es in deinen Kursen nicht." };
+    if (fach && p.fach !== fach) return { ok: false, text: "Diese Prüfung passt nicht zum Fach." };
+    if (!wofuer) wofuer = p.titel;
+  }
+  const id = await stoffBauStarten(ich, { fach, stufe: null, wofuer, pruefungId: g.data.pruefungId, hinweis: g.data.hinweis, materialIds: g.data.materialIds, kursId, gleich: g.data.gleich });
+  await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (Lehrkraft, ${fach ?? "Fach erkennt die KI"}, ${g.data.materialIds.length} Dateien)`, wer(ich));
+  stoffBauNeuLaden();
+  return {
+    ok: true,
+    text: g.data.gleich
+      ? "Läuft. Die KI liest jetzt das Material – das dauert ein paar Minuten."
+      : "Die KI liest jetzt das Material und meldet sich unten mit ihrem Vorschlag und Rückfragen.",
+    id,
+  };
+}
+
+/** Gespräch mit der KI vor dem Bauen: antworten, „Jetzt bauen“ oder abbrechen (Budget bei jeder Antwort und beim Bauen) */
+export async function lehrerStoffBauChatAktion(id: number, was: "antworten" | "bauen" | "abbrechen", text?: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  was = pruefeAuswahl(was, ["antworten", "bauen", "abbrechen"] as const, "was");
+  const antwort = pruefeTextOderNull(text ?? null, "text", 2000) ?? "";
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const ich = await lehrkraftPflicht();
+  if (was !== "abbrechen") {
+    const warten = bremse(was === "antworten" ? "stoffBauChat" : "stoffBau", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
+    const budget = await budgetStand(ich);
+    if (!budget.aktiv) return { ok: false, text: budget.grund };
+  }
+  const r = was === "antworten" ? await stoffBauAntworten(ich, id, antwort) : was === "bauen" ? await stoffBauBauen(ich, id) : await stoffBauAbbrechen(ich, id);
+  stoffBauNeuLaden();
+  return r;
+}
+
+export async function lehrerStoffBauEntscheiden(id: number, uebernehmen: boolean): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  uebernehmen = pruefeWahr(uebernehmen, "uebernehmen");
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const ich = await lehrkraftPflicht();
+  const r = uebernehmen ? await stoffBauUebernehmen(ich, id) : await stoffBauVerwerfen(ich, id);
+  stoffBauNeuLaden();
+  revalidatePath("/", "layout");
+  return r;
+}
+
+/** Ein Thema eines Stapels: freigeben (optional mit Kurs), verwerfen oder mit Hinweis nochmal bauen */
+export async function lehrerStoffBauThemaAktion(
+  id: number,
+  themaId: string,
+  was: "freigeben" | "verwerfen" | "nochmal",
+  opt?: { kursId?: number | null; hinweis?: string },
+): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  themaId = pruefeText(themaId, "themaId", 200);
+  was = pruefeAuswahl(was, ["freigeben", "verwerfen", "nochmal"] as const, "was");
+  const hinweis = pruefeTextOderNull(opt?.hinweis ?? null, "hinweis", 1000) ?? "";
+  const kursRoh = opt?.kursId;
+  const kursId = kursRoh === undefined ? undefined : kursRoh === null ? null : pruefeZahl(kursRoh, "kursId");
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const ich = await lehrkraftPflicht();
+  if (was === "nochmal") {
+    const warten = bremse("stoffBau", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
+    const budget = await budgetStand(ich);
+    if (!budget.aktiv) return { ok: false, text: budget.grund };
+  }
+  const r =
+    was === "freigeben"
+      ? await stoffBauThemaFreigeben(ich, id, themaId, kursId === undefined ? {} : { kursId })
+      : was === "verwerfen"
+        ? await stoffBauThemaVerwerfen(ich, id, themaId)
+        : await stoffBauThemaNochmal(ich, id, themaId, hinweis);
+  stoffBauNeuLaden();
+  revalidatePath("/", "layout");
+  return r;
 }
 
 /* ------------------------------ Material ------------------------------ */

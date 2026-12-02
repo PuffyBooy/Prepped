@@ -10,6 +10,7 @@ import type { AktuellerNutzer } from "@/lib/session";
 import { fragenHeute, tutorEinstellungenLesen } from "@/lib/tutor";
 import { tutorSpracheBereit } from "@/lib/tutor-sprache";
 import { inhaltOptionen } from "@/lib/zugang";
+import { plusAnzeige } from "@/lib/plaene";
 
 export type TutorParams = { chat?: string; fach?: string; neu?: string };
 
@@ -92,6 +93,7 @@ export default async function TutorAnsicht({ ich, sp, oben }: { ich: AktuellerNu
           kiAnbieter={anbieter.name}
           chatTage={chatTage}
           stimme={!ich.demo && (await tutorSpracheBereit())}
+          plus={await plusAnzeige(ich)}
         />
       </div>
     </main>

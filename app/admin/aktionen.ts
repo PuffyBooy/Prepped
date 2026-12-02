@@ -11,7 +11,7 @@ import { z } from "zod";
 import { gueltigeStufe, MAX_STUFE } from "@/lib/stufen";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { klasse, material, pruefung, themaSichtbarkeit, user, wunsch, session } from "@/lib/db/schema";
+import { einladung, klasse, material, pruefung, themaSichtbarkeit, user, wunsch, session } from "@/lib/db/schema";
 import { ANFRAGE_STATUS, anfrageLoeschen, anfrageStatusSetzen } from "@/lib/anfragen";
 import { datenAufraeumen } from "@/lib/aufraeumen";
 import { betreiberSpeichern, type Betreiber } from "@/lib/rechtliches";
@@ -35,12 +35,12 @@ import { einladungMitMail } from "@/lib/einladung-verschicken";
 import { monatsberichtSchalten, monatsberichtSenden, vormonat } from "@/lib/monatsbericht";
 import { EREIGNISSE, type Ereignis, mailBereit, mailEinstellungenSpeichern, mailErneut, mailKonfigSpeichern, mailSofort, seitenUrl } from "@/lib/mail";
 import { mailTest, ROLLE_TEXT } from "@/lib/mail-vorlagen";
-import { protokollieren } from "@/lib/protokoll";
+import { klassenBezug, protokollieren } from "@/lib/protokoll";
 import { KONTEXT_MAX, KONTEXT_MIN, kiApiKey, kiEinstellungenSpeichern, tutorEinstellungenLesen, VERLAUF_MAX, VERLAUF_MIN } from "@/lib/tutor";
 import { darfKurs, klassenErlaubt, kursAnlegen, themaInfoSetzen } from "@/lib/kurse";
 import { gleichnamigeKlasse, klasseOhneLehrkraftAnlegen, klasseStufeSetzen, stufeAusName } from "@/lib/klassen";
 import { vorschlagAblehnen, vorschlagAnnehmen } from "@/lib/vorschlaege";
-import { stoffBauStarten, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
+import { stapelGrenzen, stapelStartGrund, stoffBauAbbrechen, stoffBauAntworten, stoffBauBauen, stoffBauStarten, stoffBauThemaFreigeben, stoffBauThemaNochmal, stoffBauThemaVerwerfen, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht, lehrkraftPflicht } from "@/lib/session";
 import { jobAbbrechen, jobNochmal } from "@/lib/jobs";
@@ -94,7 +94,7 @@ export async function nutzerSperren(userId: string): Promise<Ergebnis> {
     const name = await nameVon(userId);
     // banUser meldet den Nutzer auch sofort auf allen Geräten ab
     await auth.api.banUser({ body: { userId, banReason: "vom Admin gesperrt" }, headers: await headers() });
-    await protokollieren("warnung", "konten", `${name} gesperrt`, wer(ich));
+    await protokollieren("warnung", "konten", `${name} gesperrt`, wer(ich), { zielId: userId });
     revalidatePath("/admin/nutzer");
     return { ok: true, text: "Gesperrt." };
   } catch (e) {
@@ -107,7 +107,7 @@ export async function nutzerEntsperren(userId: string): Promise<Ergebnis> {
   userId = pruefeText(userId, "userId");
   try {
     const ich = await adminPflicht();
-    await protokollieren("info", "konten", `${await nameVon(userId)} entsperrt`, wer(ich));
+    await protokollieren("info", "konten", `${await nameVon(userId)} entsperrt`, wer(ich), { zielId: userId });
     await auth.api.unbanUser({ body: { userId }, headers: await headers() });
     revalidatePath("/admin/nutzer");
     return { ok: true, text: "Entsperrt." };
@@ -121,7 +121,7 @@ export async function nutzerLoeschen(userId: string): Promise<Ergebnis> {
   userId = pruefeText(userId, "userId");
   try {
     const ich = await nichtIchSelbst(userId);
-    await protokollieren("warnung", "konten", `${await nameVon(userId)} gelöscht`, wer(ich));
+    await protokollieren("warnung", "konten", `${await nameVon(userId)} gelöscht`, wer(ich), { zielId: userId });
     // Seitenaufrufe und Tutor-Fragen bleiben (ohne Namen) für die Gesamtstatistik erhalten.
     await auth.api.removeUser({ body: { userId }, headers: await headers() });
     revalidatePath("/admin/nutzer");
@@ -140,7 +140,7 @@ export async function rolleSetzen(userId: string, rolle: string): Promise<Ergebn
     const ich = await nichtIchSelbst(userId);
     const r = z.enum(["mitglied", "lehrkraft", "admin"]).parse(rolle);
     await auth.api.setRole({ body: { userId, role: r }, headers: await headers() });
-    await protokollieren("info", "konten", `Rolle von ${await nameVon(userId)} → ${ROLLE_TEXT[r] ?? r}`, wer(ich));
+    await protokollieren("info", "konten", `Rolle von ${await nameVon(userId)} → ${ROLLE_TEXT[r] ?? r}`, wer(ich), { zielId: userId });
     revalidatePath("/admin/nutzer");
     return { ok: true, text: "Rolle geändert." };
   } catch (e) {
@@ -158,7 +158,7 @@ export async function passwortZuruecksetzen(userId: string): Promise<Ergebnis> {
     await auth.api.setUserPassword({ body: { userId, newPassword: passwort }, headers: h });
     // alte Sessions beenden, damit sich wirklich nur noch mit dem neuen Passwort einloggen lässt
     await auth.api.revokeUserSessions({ body: { userId }, headers: h });
-    await protokollieren("info", "konten", `Neues Passwort für ${await nameVon(userId)} vergeben`, wer(ich));
+    await protokollieren("info", "konten", `Neues Passwort für ${await nameVon(userId)} vergeben`, wer(ich), { zielId: userId });
     return { ok: true, text: "Neues Passwort (nur jetzt sichtbar!):", passwort };
   } catch (e) {
     return { ok: false, text: fehlerText(e) };
@@ -177,7 +177,7 @@ export async function resetLinkSchicken(userId: string): Promise<Ergebnis> {
     if (!u || istPlatzhalterEmail(u.email)) return { ok: false, text: "Diese Person hat noch keine E-Mail-Adresse." };
     if (!(await mailBereit())) return { ok: false, text: "Der E-Mail-Versand ist noch nicht eingerichtet (Admin → System → E-Mail)." };
     await auth.api.requestPasswordReset({ body: { email: u.email, redirectTo: "/passwort-neu" } });
-    await protokollieren("info", "konten", `Link zum Passwort-Setzen an ${u.n} geschickt`, wer(ich));
+    await protokollieren("info", "konten", `Link zum Passwort-Setzen an ${u.n} geschickt`, wer(ich), { zielId: userId });
     return { ok: true, text: `Link an ${u.email} geschickt.` };
   } catch (e) {
     return { ok: false, text: fehlerText(e) };
@@ -387,18 +387,20 @@ export async function anfrageStatusAendern(id: number, status: (typeof ANFRAGE_S
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   status = pruefeAuswahl(status, ANFRAGE_STATUS, "status");
-  await adminPflicht();
+  const ich = await adminPflicht();
   if (!Number.isInteger(id) || !ANFRAGE_STATUS.includes(status)) return;
   await anfrageStatusSetzen(id, status);
+  await protokollieren("info", "schulen", `Schulanfrage #${id}: Status „${status}“`, wer(ich));
   revalidatePath("/admin/anfragen");
 }
 
 export async function anfrageEntfernen(id: number): Promise<void> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
-  await adminPflicht();
+  const ich = await adminPflicht();
   if (!Number.isInteger(id)) return;
   await anfrageLoeschen(id);
+  await protokollieren("info", "schulen", `Schulanfrage #${id} gelöscht`, wer(ich));
   revalidatePath("/admin/anfragen");
 }
 
@@ -494,8 +496,9 @@ export async function einladungWiderrufenAktion(id: number): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const ich = await adminPflicht();
+  const [ein] = await db.select({ klasseId: einladung.klasseId }).from(einladung).where(eq(einladung.id, id));
   await einladungWiderrufen(id);
-  await protokollieren("info", "einladungen", `Einladung #${id} widerrufen`, wer(ich));
+  await protokollieren("info", "einladungen", `Einladung #${id} widerrufen`, wer(ich), await klassenBezug(ein?.klasseId));
   revalidatePath("/admin/einladungen");
   return { ok: true, text: "Widerrufen. Der Link geht nicht mehr." };
 }
@@ -504,8 +507,9 @@ export async function einladungLoeschenAktion(id: number): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const ich = await adminPflicht();
+  const [ein] = await db.select({ klasseId: einladung.klasseId }).from(einladung).where(eq(einladung.id, id));
   await einladungLoeschen(id);
-  await protokollieren("info", "einladungen", `Einladung #${id} gelöscht`, wer(ich));
+  await protokollieren("info", "einladungen", `Einladung #${id} gelöscht`, wer(ich), await klassenBezug(ein?.klasseId));
   revalidatePath("/admin/einladungen");
   return { ok: true, text: "Gelöscht." };
 }
@@ -677,7 +681,7 @@ export async function stoffBesitzerSetzen(themaIds: string[], besitzerId: string
     if (!u || (u.rolle !== "lehrkraft" && u.rolle !== "admin")) return { ok: false, text: "Das ist keine Lehrkraft." };
   }
   for (const id of ids) await themaInfoSetzen(id, { besitzerId });
-  await protokollieren("info", "stoff", `${ids.length === 1 ? ids[0] : `${ids.length} Themen`} → ${besitzerId ? `gehört jetzt ${await nameVon(besitzerId)}` : "niemandem zugeordnet"}`, wer(ich));
+  await protokollieren("info", "stoff", `${ids.length === 1 ? ids[0] : `${ids.length} Themen`} → ${besitzerId ? `gehört jetzt ${await nameVon(besitzerId)}` : "niemandem zugeordnet"}`, wer(ich), { zielId: besitzerId });
   revalidatePath("/admin/stoff");
   revalidatePath("/", "layout");
   return { ok: true, text: "Gespeichert." };
@@ -707,10 +711,10 @@ export async function klasseStufeAendern(klasseId: number, stufe: number | null)
   const ich = await adminPflicht();
   const s = stufeWert(stufe);
   if (s === undefined) return { ok: false, text: "Bitte 1. bis 8. Klasse wählen." };
-  const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
+  const [k] = await db.select({ name: klasse.name, schuleId: klasse.schuleId }).from(klasse).where(eq(klasse.id, klasseId));
   if (!k) return { ok: false, text: "Diese Klasse gibt es nicht mehr." };
   await klasseStufeSetzen(klasseId, s);
-  await protokollieren("info", "klassen", `Klasse ${k.name}: Stufe ${s ?? "keine"}`, wer(ich));
+  await protokollieren("info", "klassen", `Klasse ${k.name}: Stufe ${s ?? "keine"}`, wer(ich), { schuleId: k.schuleId });
   revalidatePath("/", "layout");
   return { ok: true, text: "Gespeichert." };
 }
@@ -740,7 +744,7 @@ export async function vorschlagEntscheiden(id: number, annehmen: boolean, antwor
   const ich = await adminPflicht();
   const r = annehmen ? await vorschlagAnnehmen(ich, id, antwort) : await vorschlagAblehnen(id, antwort);
   if (!r.ok) return r;
-  await protokollieren("info", "stoff", `Vorschlag zu ${r.themaId} ${annehmen ? "angenommen" : "abgelehnt"}`, wer(ich));
+  await protokollieren("info", "stoff", `Vorschlag zu ${r.themaId} ${annehmen ? "angenommen und freigegeben" : "abgelehnt"}`, wer(ich), { zielId: r.vonId });
   revalidatePath("/", "layout");
   return { ok: true, text: annehmen ? "Übernommen – gilt jetzt für alle." : "Abgelehnt." };
 }
@@ -815,14 +819,14 @@ export async function kursNeuAktion(_v: Ergebnis | null, f: FormData): Promise<E
   const lehrkraftId = String(f.get("lehrkraft") ?? "");
   const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
   if (!faecher.some((x) => x.slug === fach)) return { ok: false, text: "Bitte ein Fach wählen." };
-  const [k] = await db.select({ id: klasse.id, name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
+  const [k] = await db.select({ id: klasse.id, name: klasse.name, schuleId: klasse.schuleId }).from(klasse).where(eq(klasse.id, klasseId));
   if (!k) return { ok: false, text: "Bitte eine Klasse wählen." };
   if (lehrkraftId) {
     const [u] = await db.select({ rolle: user.role }).from(user).where(eq(user.id, lehrkraftId));
     if (!u || (u.rolle !== "lehrkraft" && u.rolle !== "admin")) return { ok: false, text: "Das ist keine Lehrkraft." };
   }
   const id = await kursAnlegen(ich, { fach, name: "", klassenIds: [k.id], lehrkraftId: lehrkraftId || null, ohneLehrkraft: !lehrkraftId });
-  await protokollieren("info", "klassen", `Kurs ${fach} ${k.name} angelegt`, wer(ich));
+  await protokollieren("info", "klassen", `Kurs ${fach} ${k.name} angelegt`, wer(ich), { schuleId: k.schuleId, zielId: lehrkraftId || null });
   revalidatePath("/", "layout");
   return { ok: true, text: "Kurs ist angelegt.", link: `/admin/kurse/${id}` };
 }
@@ -830,12 +834,15 @@ export async function kursNeuAktion(_v: Ergebnis | null, f: FormData): Promise<E
 /* ---------- Stoff hochladen: KI baut Stoff ---------- */
 
 const stoffBauSchema = z.object({
-  fach: z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/, "Bitte ein Fach wählen."),
+  // "" = die KI erkennt das Fach
+  fach: z.string().regex(/^([a-z0-9][a-z0-9-]{0,40})?$/, "Dieses Fach gibt es nicht."),
   stufe: z.number().int().min(1).max(MAX_STUFE).nullable(),
   wofuer: z.string().trim().max(120, "„Wofür“: höchstens 120 Zeichen."),
   pruefungId: z.number().int().positive().nullable(),
   hinweis: z.string().trim().max(1000, "Hinweis: höchstens 1000 Zeichen."),
   materialIds: z.array(z.number().int().positive()).min(1, "Bitte zuerst Dateien hochladen.").max(100, "Höchstens 100 Dateien auf einmal."),
+  /** true = ohne Rückfragen gleich bauen; false = zuerst mit der KI klären */
+  gleich: z.boolean().default(false),
 });
 
 export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
@@ -845,20 +852,49 @@ export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
   const g = stoffBauSchema.safeParse(daten);
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   if (!(await tutorEinstellungenLesen()).apiKeyVorhanden) return { ok: false, text: "Die KI ist noch nicht eingerichtet (System → KI)." };
-  const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
-  if (!faecher.some((f) => f.slug === g.data.fach)) return { ok: false, text: "Dieses Fach gibt es nicht." };
+  const grenzen = await stapelGrenzen(ich);
+  if (g.data.materialIds.length > grenzen.maxDateien) return { ok: false, text: `Höchstens ${grenzen.maxDateien} Dateien auf einmal.` };
+  // Etappe 3: Stapel pro Monat laut Plan
+  const zuViele = await stapelStartGrund(ich, grenzen);
+  if (zuViele) return { ok: false, text: zuViele };
+  const fach = g.data.fach || null;
+  if (fach) {
+    const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
+    if (!faecher.some((f) => f.slug === fach)) return { ok: false, text: "Dieses Fach gibt es nicht." };
+  }
   const meine = await db.select({ id: material.id }).from(material).where(and(inArray(material.id, g.data.materialIds), eq(material.besitzerId, ich.id)));
   if (meine.length !== new Set(g.data.materialIds).size) return { ok: false, text: "Einige Dateien gibt es nicht mehr. Bitte neu hochladen." };
   let wofuer = g.data.wofuer;
   if (g.data.pruefungId) {
     const [p] = await db.select().from(pruefung).where(eq(pruefung.id, g.data.pruefungId));
-    if (!p || p.fach !== g.data.fach) return { ok: false, text: "Diese Prüfung passt nicht zum Fach." };
+    if (!p || (fach && p.fach !== fach)) return { ok: false, text: "Diese Prüfung passt nicht zum Fach." };
     if (!wofuer) wofuer = p.titel;
   }
-  const id = await stoffBauStarten(ich, { ...g.data, wofuer });
-  await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (${g.data.fach}, ${g.data.materialIds.length} Dateien)`, wer(ich));
+  const id = await stoffBauStarten(ich, { ...g.data, fach, wofuer });
+  await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (${fach ?? "Fach erkennt die KI"}, ${g.data.materialIds.length} Dateien)`, wer(ich));
   revalidatePath("/admin/hochladen");
-  return { ok: true, text: "Läuft. Die KI liest jetzt das Material – das dauert ein paar Minuten." };
+  return {
+    ok: true,
+    text: g.data.gleich
+      ? "Läuft. Die KI liest jetzt das Material – das dauert ein paar Minuten."
+      : "Die KI liest jetzt das Material und meldet sich unten mit ihrem Vorschlag und Rückfragen.",
+  };
+}
+
+/** Gespräch mit der KI vor dem Bauen: antworten, „Jetzt bauen“ oder abbrechen */
+export async function stoffBauChatAktion(id: number, was: "antworten" | "bauen" | "abbrechen", text?: string): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  was = pruefeAuswahl(was, ["antworten", "bauen", "abbrechen"] as const, "was");
+  const antwort = pruefeTextOderNull(text ?? null, "text", 2000) ?? "";
+  const ich = await adminPflicht();
+  if (was !== "abbrechen") {
+    const warten = bremse(was === "antworten" ? "stoffBauChat" : "stoffBau", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
+  }
+  const r = was === "antworten" ? await stoffBauAntworten(ich, id, antwort) : was === "bauen" ? await stoffBauBauen(ich, id) : await stoffBauAbbrechen(ich, id);
+  revalidatePath("/admin/hochladen");
+  return r;
 }
 
 export async function stoffBauEntscheiden(id: number, uebernehmen: boolean): Promise<Ergebnis> {
@@ -871,13 +907,40 @@ export async function stoffBauEntscheiden(id: number, uebernehmen: boolean): Pro
   return r;
 }
 
+/** Ein Thema eines Stapels: freigeben, verwerfen oder mit Hinweis nochmal bauen */
+export async function stoffBauThemaAktion(
+  id: number,
+  themaId: string,
+  was: "freigeben" | "verwerfen" | "nochmal",
+  opt?: { kursId?: number | null; hinweis?: string },
+): Promise<Ergebnis> {
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  id = pruefeZahl(id, "id");
+  themaId = pruefeText(themaId, "themaId", 200);
+  was = pruefeAuswahl(was, ["freigeben", "verwerfen", "nochmal"] as const, "was");
+  const hinweis = pruefeTextOderNull(opt?.hinweis ?? null, "hinweis", 1000) ?? "";
+  const ich = await adminPflicht();
+  if (was === "nochmal") {
+    const warten = bremse("stoffBau", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
+  }
+  const r =
+    was === "freigeben"
+      ? await stoffBauThemaFreigeben(ich, id, themaId)
+      : was === "verwerfen"
+        ? await stoffBauThemaVerwerfen(ich, id, themaId)
+        : await stoffBauThemaNochmal(ich, id, themaId, hinweis);
+  revalidatePath("/", "layout");
+  return r;
+}
+
 /* ---------- Erinnerungen ---------- */
 
 export async function erinnerungenSpeichernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(f);
   const ich = await adminPflicht();
-  const e = { pruefung: f.get("pruefung") === "ja", abgabe: f.get("abgabe") === "ja", lehrkraft: f.get("lehrkraft") === "ja", mitteilung: f.get("mitteilung") === "ja" };
+  const e = { pruefung: f.get("pruefung") === "ja", abgabe: f.get("abgabe") === "ja", lehrkraft: f.get("lehrkraft") === "ja", mitteilung: f.get("mitteilung") === "ja", plan: f.get("plan") === "ja" };
   await erinnerungEinstellungenSpeichern(e);
   await protokollieren("info", "mail", `Erinnerungen: Prüfungen ${e.pruefung ? "an" : "aus"}, Abgaben ${e.abgabe ? "an" : "aus"}, Lehrkräfte ${e.lehrkraft ? "an" : "aus"}`, wer(ich));
   revalidatePath("/admin", "layout");
@@ -937,7 +1000,7 @@ export async function alsNutzerAnsehen(userId: string): Promise<Ergebnis> {
   }
   // Hinweis für proxy.ts: solange gesetzt, wird alles abgelehnt, was etwas ändert
   (await cookies()).set("prepped_ansicht", "1", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 30 * 60 });
-  await protokollieren("warnung", "konten", `Admin sieht Prepped als ${u.name} an (nur lesen, 30 Minuten)`, wer(ich));
+  await protokollieren("warnung", "konten", `Admin sieht Prepped als ${u.name} an (nur lesen, 30 Minuten)`, wer(ich), { zielId: userId });
   redirect("/");
 }
 
@@ -1009,7 +1072,7 @@ export async function bestaetigungSchicken(userId: string): Promise<Ergebnis> {
   if (!u || istPlatzhalterEmail(u.email)) return { ok: false, text: "Diese Person hat keine E-Mail-Adresse." };
   if (!(await mailBereit())) return { ok: false, text: "E-Mail ist nicht eingerichtet (Admin → System → E-Mail)." };
   await auth.api.sendVerificationEmail({ body: { email: u.email } });
-  await protokollieren("info", "konten", `Bestätigungs-Mail an ${u.name} geschickt`, wer(ich));
+  await protokollieren("info", "konten", `Bestätigungs-Mail an ${u.name} geschickt`, wer(ich), { zielId: userId });
   return { ok: true, text: `Mail an ${u.email} ist unterwegs.` };
 }
 
@@ -1020,7 +1083,7 @@ export async function emailAlsBestaetigt(userId: string): Promise<Ergebnis> {
   const ich = await adminPflicht();
   const [u] = await db.update(user).set({ emailVerified: true }).where(eq(user.id, userId)).returning({ name: user.username });
   if (!u) return { ok: false, text: "Diese Person gibt es nicht." };
-  await protokollieren("info", "konten", `E-Mail von ${u.name} von Hand als bestätigt markiert`, wer(ich));
+  await protokollieren("info", "konten", `E-Mail von ${u.name} von Hand als bestätigt markiert`, wer(ich), { zielId: userId });
   revalidatePath("/admin/nutzer");
   return { ok: true, text: "Als bestätigt markiert." };
 }
@@ -1256,7 +1319,7 @@ export async function zweiFaktorZuruecksetzenAktion(userId: string): Promise<Erg
     await zweiFaktorZuruecksetzen(userId);
     // alle Sitzungen beenden – wer den Account gerade benutzt, muss sich neu anmelden
     await db.delete(session).where(eq(session.userId, userId));
-    await protokollieren("warnung", "konten", `${name}: Zwei-Faktor-Anmeldung vom Admin zurückgesetzt`, wer(ich));
+    await protokollieren("warnung", "konten", `${name}: Zwei-Faktor-Anmeldung vom Admin zurückgesetzt`, wer(ich), { zielId: userId });
     revalidatePath("/admin/nutzer");
     return { ok: true, text: "Zurückgesetzt. Die Person meldet sich jetzt nur mit dem Passwort an und kann es neu einrichten." };
   } catch (e) {

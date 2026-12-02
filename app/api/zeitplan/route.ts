@@ -11,6 +11,8 @@ import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { jobsAbarbeiten } from "@/lib/jobs";
 import { sammlungSpeichern, systemMessen, type Sammlung } from "@/lib/messung";
 import { alarmeAuswerten, workerWachen } from "@/lib/alarme";
+import { pruefen as kostenbremsePruefen } from "@/lib/kostenbremse";
+import { herzschlagSenden } from "@/lib/herzschlag";
 import { lebenszeichenSchreiben, prozessRolle } from "@/lib/job-einstellungen";
 import { alsSystem } from "@/lib/db/rls";
 import { taktMerken } from "@/lib/system";
@@ -60,6 +62,10 @@ export async function GET(anfrage: Request) {
   if (Date.now() - alarmZuletzt > 4.5 * 60_000) {
     alarmZuletzt = Date.now();
     await alsSystem(() => alarmeAuswerten()).catch((e) => console.warn("[alarme] fehlgeschlagen:", e));
+    // KI-Kostenbremse: Stand des Monats festhalten, Warn-/Drossel-Mails an den Admin (lib/kostenbremse.ts)
+    await kostenbremsePruefen().catch((e) => console.warn("[kostenbremse] fehlgeschlagen:", e));
+    // Überwachung von außen: „ich lebe noch“ an UptimeRobot/Better Stack (lib/herzschlag.ts)
+    await herzschlagSenden().catch(() => null);
   }
   return new Response("ok");
 }

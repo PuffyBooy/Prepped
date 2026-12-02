@@ -109,7 +109,7 @@ export default async function KiSeite() {
           ElevenLabs mit dem Key oben.
         </p>
         <p className="klein" style={{ margin: 0 }}>
-          <Link href="/admin/material">Ein/aus, Sprache und Video-Grenze: Material & Videos →</Link>
+          <Link href="/admin/material">Ein/aus, Sprache und Video-Grenze: Medien → Einstellungen →</Link>
         </p>
       </section>
       <p className="klein">

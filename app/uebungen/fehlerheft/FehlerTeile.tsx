@@ -1,4 +1,5 @@
 "use client";
+import PlusAbzeichen from "@/components/PlusAbzeichen";
 import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
@@ -76,7 +77,7 @@ export function FehlerLoeschen({ id }: { id: number }) {
 }
 
 /** Knopf: Set aus den eigenen Fehlern bauen lassen (gezielt eine Fehlerart, oder Probe-Schularbeit für ein Fach) */
-export function FehlerSetKnopf({ art, faecher, text }: { art: string | null; faecher?: { slug: string; name: string }[]; text: string }) {
+export function FehlerSetKnopf({ art, faecher, text, plus }: { art: string | null; faecher?: { slug: string; name: string }[]; text: string; /** Tooltip fürs Plus-Abzeichen (null = keins) */ plus?: string | null }) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [fach, setFach] = useState(faecher?.[0]?.slug ?? "");
@@ -105,6 +106,7 @@ export function FehlerSetKnopf({ art, faecher, text }: { art: string | null; fae
         }
       >
         {laeuft ? "Wird angelegt …" : text}
+        {plus && !laeuft && <PlusAbzeichen titel={plus} />}
       </button>
       {meldung && <span className="meldung fehler klein">{meldung}</span>}
     </div>
