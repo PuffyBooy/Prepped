@@ -1,0 +1,66 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import Auswahl from "@/components/Auswahl";
+import SchulWahl, { type SchulVorschlag } from "@/components/SchulWahl";
+import { schalterSetzen, type Ergebnis } from "./aktionen";
+
+const STUFEN = [
+  ["aus", "Aus"],
+  ["tester", "Nur Tester"],
+  ["schule", "Eine Schule"],
+  ["alle", "Alle"],
+] as const;
+type Stufe = (typeof STUFEN)[number][0];
+
+/** Stufe eines Feature-Schalters wählen; bei „Eine Schule“ zuerst die Schule suchen, dann speichern. */
+export default function SchalterZeile({ schluessel, name, stufe, schuleId, schulName }: { schluessel: string; name: string; stufe: Stufe; schuleId: number | null; schulName: string | null }) {
+  const router = useRouter();
+  const [laeuft, starten] = useTransition();
+  const [wahl, setWahl] = useState<Stufe>(stufe);
+  const [schule, setSchule] = useState<SchulVorschlag | null>(null);
+  const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
+
+  function speichern(neu: Stufe, schulId: number | null) {
+    starten(async () => {
+      const e = await schalterSetzen({ schluessel, stufe: neu, schuleId: schulId });
+      setErgebnis(e);
+      if (e.ok) router.refresh();
+    });
+  }
+
+  return (
+    <div className="stapel" style={{ gap: 6, minWidth: 240 }}>
+      <Auswahl
+        className="eingabe"
+        aria-label={`Wer sieht ${name}?`}
+        name={`stufe-${schluessel}`}
+        value={wahl}
+        disabled={laeuft}
+        onChange={(e) => {
+          const neu = e.target.value as Stufe;
+          setWahl(neu);
+          setErgebnis(null);
+          // „Eine Schule“ erst speichern, wenn die Schule gewählt ist
+          if (neu !== "schule") speichern(neu, null);
+        }}
+      >
+        {STUFEN.map(([w, t]) => (
+          <option key={w} value={w}>
+            {t}
+          </option>
+        ))}
+      </Auswahl>
+      {wahl === "schule" && (
+        <div className="stapel" style={{ gap: 6 }}>
+          {stufe === "schule" && schulName && !schule && <span className="klein">Jetzt: <b>{schulName}</b></span>}
+          <SchulWahl id={`schule-${schluessel}`} name={`schule-${schluessel}`} onWahl={setSchule} gesperrt={laeuft} />
+          <button type="button" className="knopf klein" disabled={laeuft || !(schule ?? schuleId)} onClick={() => speichern("schule", schule?.id ?? schuleId)}>
+            Für diese Schule speichern
+          </button>
+        </div>
+      )}
+      {ergebnis && <span className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{ergebnis.text}</span>}
+    </div>
+  );
+}

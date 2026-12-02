@@ -12,6 +12,7 @@ import { ADMIN_BEREICHE } from "@/lib/admin-menue";
 import { menueHrefs, navigation, type NavEintrag, type NavGruppe, type NavPunkt } from "@/lib/navigation";
 import type { AktuellerNutzer } from "@/lib/session";
 import Logo from "@/components/Logo";
+import BetaAbzeichen from "@/components/BetaAbzeichen";
 
 export type NavPruefung = { id: string; titel: string; artKurz: string; fachName: string; datumKurz: string };
 
@@ -33,6 +34,8 @@ type Props = {
   befehle: Befehl[];
   /** Hauptschule, wenn sie offiziell ist: Name und Logo neben dem Prepped-Logo (lib/schulen.ts schulMarke) */
   schule?: { name: string; slug: string; logo: string | null } | null;
+  /** Etappe 3c: in der Tester-Gruppe (lib/schalter.ts) – „Beta“-Abzeichen neben dem Namen */
+  tester?: boolean;
 };
 
 const ADMIN_SYMBOL: Record<string, SymbolName> = {
@@ -165,7 +168,7 @@ function PersonSymbol() {
  * Breit: Logo · Hauptpunkte (Menüs klappen auf) · Suche · Glocke · Hell/Dunkel · Konto ▾.
  * Handy: oben Logo · Suche · Glocke · Konto ▾, unten die Leiste; Menüpunkte öffnen dort ein Blatt von unten.
  */
-export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null }: Props) {
+export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null, tester = false }: Props) {
   const nav = navigation(nutzer.rolle, {
     zahlen: { offeneAbgaben, postfachNeu, zurFreigabe },
     gruppen,
@@ -225,6 +228,7 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
             titel={
               <>
                 <span className={nutzer.vorname ? "konto-name" : "mono konto-name"}>{nutzer.vorname || nutzer.benutzername}</span>
+                {tester && <BetaAbzeichen className="konto-beta" />}
                 <PersonSymbol />
               </>
             }
@@ -232,6 +236,12 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
           >
             <span className="menue-titel">
               {nutzer.benutzername} · {rolle}
+              {tester && (
+                <>
+                  {" "}
+                  <BetaAbzeichen />
+                </>
+              )}
             </span>
             {nav.konto.map((e) => (
               <MenueEintrag key={e.href} e={e} />
@@ -250,7 +260,7 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
       <div className="nav-schmal-block">
         <UntenLeiste punkte={nav.unten} />
       </div>
-      <Befehle eintraege={befehle} />
+      <Befehle eintraege={befehle} adminSuche={nutzer.rolle === "admin" && !nutzer.ansichtVon} />
     </>
   );
 }

@@ -23,12 +23,14 @@ import {
   tutorNachricht,
   user,
   wunsch,
+  feedback,
   uebungsset,
   uebungsVersuch,
   fehlerheft,
   wunschStimme,
 } from "@/lib/db/schema";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
+import { feedbackBildPfad } from "@/lib/feedback";
 
 /** Alles, was am Server über eine Person gespeichert ist (Art. 15 und 20 DSGVO). Passwort-Hashes sind nicht dabei. */
 export async function meineDatenSammeln(userId: string) {
@@ -92,6 +94,7 @@ export async function meineDatenSammeln(userId: string) {
     uebungsVersuche: (await db.select().from(uebungsVersuch).where(eq(uebungsVersuch.userId, userId))).map((v) => ({ set: v.setId, richtig: v.richtig, gesamt: v.gesamt, note: v.note, wann: v.erstelltAm })),
     fehlerheft: (await db.select().from(fehlerheft).where(eq(fehlerheft.userId, userId))).map((f) => ({ titel: f.titel, frage: f.frage, deine: f.deine, loesung: f.loesung, wieOft: f.wieOft, erledigt: f.erledigt, wann: f.aktualisiertAm })),
     wuensche: await db.select().from(wunsch).where(eq(wunsch.userId, userId)),
+    feedback: (await db.select().from(feedback).where(eq(feedback.userId, userId))).map((f) => ({ text: f.text, seite: f.seite, geraet: f.geraet, mitBild: Boolean(f.bild), status: f.status, antwort: f.antwort, wann: f.erstelltAm })),
     wunschStimmen: await db.select().from(wunschStimme).where(eq(wunschStimme.userId, userId)),
     fragenAnLehrkraft: await db.select().from(lehrerFrage).where(eq(lehrerFrage.userId, userId)),
     klassen: await db
@@ -137,13 +140,19 @@ export async function meineDatenSammeln(userId: string) {
  */
 export async function kontoLoeschen(userId: string) {
   const dateien = await db.select({ datei: mitschrift.datei }).from(mitschrift).where(eq(mitschrift.userId, userId));
+  const feedbackBilder = await db.select({ bild: feedback.bild }).from(feedback).where(eq(feedback.userId, userId));
   await db.transaction(async (tx) => {
     await tx.delete(mitschrift).where(eq(mitschrift.userId, userId));
     await tx.delete(lehrerFrage).where(eq(lehrerFrage.userId, userId));
     await tx.delete(wunsch).where(eq(wunsch.userId, userId));
+    await tx.delete(feedback).where(eq(feedback.userId, userId));
     await tx.update(seitenaufruf).set({ userId: null }).where(eq(seitenaufruf.userId, userId));
     await tx.update(tutorFrage).set({ userId: null }).where(eq(tutorFrage.userId, userId));
     await tx.delete(user).where(eq(user.id, userId));
   });
   for (const d of dateien) await fs.rm(path.join(UPLOAD_ORDNER, path.basename(d.datei)), { force: true });
+  for (const f of feedbackBilder) {
+    const b = f.bild ? feedbackBildPfad(f.bild) : null;
+    if (b) await fs.rm(b.pfad, { force: true });
+  }
 }

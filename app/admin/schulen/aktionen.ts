@@ -55,7 +55,8 @@ export async function schuleBearbeiten(schuleId: number, _v: SchulErgebnis | nul
   schuleId = pruefeZahl(schuleId, "id");
   pruefeFormular(formular);
   const ich = await adminPflicht();
-  if (!(await schuleZuId(schuleId))) return { ok: false, text: "Diese Schule gibt es nicht." };
+  const vorher = await schuleZuId(schuleId);
+  if (!vorher) return { ok: false, text: "Diese Schule gibt es nicht." };
   const g = bearbeitenSchema.safeParse({
     name: text(formular, "name"),
     ort: text(formular, "ort"),
@@ -70,7 +71,12 @@ export async function schuleBearbeiten(schuleId: number, _v: SchulErgebnis | nul
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const r = await schuleSpeichern(schuleId, g.data);
   if (!r.ok) return { ok: false, text: r.fehler };
-  await protokollieren("info", "einstellungen", `Schule #${schuleId} (${g.data.name}) bearbeitet`, wer(ich));
+  // Was sich geändert hat, kurz dazuschreiben (Status, offiziell, Name) – damit man im Protokoll sieht, wer was freigegeben hat
+  const teile: string[] = [];
+  if (vorher.name !== g.data.name) teile.push(`Name „${vorher.name}“ → „${g.data.name}“`);
+  if (vorher.status !== g.data.status) teile.push(`Status ${vorher.status} → ${g.data.status}`);
+  if (Boolean(vorher.offiziell) !== g.data.offiziell) teile.push(g.data.offiziell ? "jetzt offiziell" : "nicht mehr offiziell");
+  await protokollieren("info", "schulen", `Schule #${schuleId} (${g.data.name}) bearbeitet${teile.length ? `: ${teile.join(", ")}` : ""}`, wer(ich), { schuleId });
   revalidatePath("/admin/schulen", "layout");
   return { ok: true, text: "Gespeichert." };
 }
@@ -92,7 +98,7 @@ export async function schuleAnlegen(_v: SchulErgebnis | null, formular: FormData
     await anfrageStatusSetzen(g.data.anfrage, "in Kontakt");
     revalidatePath("/admin/anfragen");
   }
-  await protokollieren("info", "einstellungen", `Schule #${id} (${g.data.name}) angelegt`, wer(ich));
+  await protokollieren("info", "einstellungen", `Schule #${id} (${g.data.name}) angelegt`, wer(ich), { schuleId: id });
   revalidatePath("/admin/schulen");
   redirect(`/admin/schulen/${id}?neu=1`);
 }
@@ -101,9 +107,11 @@ export async function schuleAnlegen(_v: SchulErgebnis | null, formular: FormData
 export async function anfrageSchuleUebernehmen(anfrageId: number, schuleId: number): Promise<void> {
   anfrageId = pruefeZahl(anfrageId, "anfrage");
   schuleId = pruefeZahl(schuleId, "schule");
-  await adminPflicht();
-  if (!(await schuleZuId(schuleId))) return;
+  const ich = await adminPflicht();
+  const s = await schuleZuId(schuleId);
+  if (!s) return;
   await anfrageStatusSetzen(anfrageId, "in Kontakt");
+  await protokollieren("info", "schulen", `Schulanfrage #${anfrageId} der Schule ${s.name} (#${schuleId}) zugeordnet`, wer(ich), { schuleId });
   revalidatePath("/admin/anfragen");
   redirect(`/admin/schulen/${schuleId}`);
 }
@@ -125,7 +133,7 @@ export async function schulAdminEinladen(schuleId: number, _v: SchulErgebnis | n
   if (p) {
     const r = await schulAdminSetzen(schuleId, p.id);
     if (!r.ok) return { ok: false, text: r.fehler };
-    await protokollieren("info", "konten", `${p.benutzername ?? "#" + p.nummer} ist jetzt Schul-Admin von ${s.name}`, wer(ich));
+    await protokollieren("info", "konten", `${p.benutzername ?? "#" + p.nummer} ist jetzt Schul-Admin von ${s.name}`, wer(ich), { schuleId, zielId: p.id });
     revalidatePath(`/admin/schulen/${schuleId}`);
     return { ok: true, text: `${p.benutzername ?? "#" + p.nummer} ist jetzt Schul-Admin von ${s.name}.` };
   }
@@ -203,7 +211,7 @@ export async function kiBudgetSpeichern(schuleId: number, _v: SchulErgebnis | nu
   const s = await schuleZuId(schuleId);
   if (!s || !(await schulKiBudgetSetzen(schuleId, dollar))) return { ok: false, text: "Diese Schule gibt es nicht." };
   const betrag = dollar === null ? "keins" : `${dollar} $ pro Monat`;
-  await protokollieren("info", "ki", `KI-Budget von ${s.name} (#${schuleId}): ${betrag}`, wer(ich));
+  await protokollieren("info", "ki", `KI-Budget von ${s.name} (#${schuleId}): ${betrag}`, wer(ich), { schuleId });
   revalidatePath(`/admin/schulen/${schuleId}`);
   return { ok: true, text: dollar === null ? "Gespeichert: kein eigenes KI-Budget." : `Gespeichert: ${betrag}.` };
 }

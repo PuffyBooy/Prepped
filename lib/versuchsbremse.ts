@@ -65,6 +65,8 @@ export const GRENZEN = {
   planCodeIp: { max: 30, minuten: 15 },
   // E-Mails (kosten bzw. können Postfächer zuschütten)
   anfrage: { max: 3, minuten: 60 },
+  // Feedback-Knopf (Etappe 3c): pro Person
+  feedback: { max: 10, minuten: 10 },
   mitteilungMail: { max: 10, minuten: 60 },
   schuelerAnlegen: { max: 10, minuten: 60 },
   einladungMail: { max: 30, minuten: 60 },

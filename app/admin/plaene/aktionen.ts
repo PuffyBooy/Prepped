@@ -11,12 +11,28 @@ import { codeAktivSetzen, ZIEL_ARTEN, ZIEL_TEXT, zielName, type ZielArt } from "
 import { AUFGABEN, FUNKTIONS_LISTE, GRENZEN_LISTE } from "@/lib/plaene-katalog";
 import { protokollieren } from "@/lib/protokoll";
 import { adminPflicht } from "@/lib/session";
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { klasse, planZuweisung } from "@/lib/db/schema";
 import { datumKurz, heuteInWien, wienZuDate } from "@/lib/zeit";
 
 export type PlanErgebnis = { ok: boolean; text: string; codes?: string[] };
 
 const wer = (ich: { id: string; benutzername: string }) => ({ id: ich.id, name: ich.benutzername });
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+/** Worauf sich eine Plan-Zuweisung bezieht – für die Filter im Protokoll (Person → zielId, Schule/Klasse → schuleId) */
+async function zuweisungBezug(art: string, zielId: string): Promise<{ schuleId?: number | null; zielId?: string | null }> {
+  if (art === "person") return { zielId };
+  const n = Number(zielId);
+  if (!Number.isSafeInteger(n) || n <= 0) return {};
+  if (art === "schule") return { schuleId: n };
+  if (art === "klasse") {
+    const [k] = await db.select({ schuleId: klasse.schuleId }).from(klasse).where(eq(klasse.id, n));
+    return { schuleId: k?.schuleId ?? null };
+  }
+  return {};
+}
+
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
 const datumGueltig = (d: string) => DATUM.test(d) && !Number.isNaN(Date.parse(d + "T00:00:00Z"));
 
@@ -46,7 +62,7 @@ export async function startphaseAktion(_v: PlanErgebnis | null, formular: FormDa
   await startphaseSpeichern(g.data);
   await protokollieren(
     "info",
-    "einstellungen",
+    "plaene",
     `Startphase ${g.data.an ? "an" : "aus"}, bis ${g.data.bis}, Vorlauf ${g.data.vorlaufTage} Tage, Gründer-Vorteil ${g.data.gruenderMonate} Monate`,
     wer(ich),
   );
@@ -83,7 +99,7 @@ export async function planAktion(planId: number, _v: PlanErgebnis | null, formul
     else delete modelle[a];
   }
   await planSpeichern(planId, { name, beschreibung, aktiv: formular.get("aktiv") === "on", flags, limits, modelle });
-  await protokollieren("info", "einstellungen", `Plan „${name}“ (${p.schluessel}) geändert`, wer(ich));
+  await protokollieren("info", "plaene", `Plan „${name}“ (${p.schluessel}) geändert`, wer(ich));
   neuLaden();
   return { ok: true, text: `„${name}“ gespeichert.` };
 }
@@ -122,7 +138,7 @@ export async function zuweisenAktion(_v: PlanErgebnis | null, formular: FormData
   const notiz = text(formular, "notiz").slice(0, 300);
   await zuweisen({ planId: p.id, zielArt: art, zielId, bis, notiz, grund: "manuell", erstelltVon: ich.id });
   const bisWort = bis ? `bis ${datumKurz(bis)}` : "ohne Ende";
-  await protokollieren("info", "konten", `Plan „${p.name}“ an ${ZIEL_TEXT[art]} ${name} gegeben (${bisWort})`, wer(ich));
+  await protokollieren("info", "plaene", `Plan „${p.name}“ an ${ZIEL_TEXT[art]} ${name} gegeben (${bisWort})`, wer(ich), await zuweisungBezug(art, zielId));
   neuLaden();
   return { ok: true, text: `${name} hat jetzt ${p.name} (${bisWort}).` };
 }
@@ -130,8 +146,10 @@ export async function zuweisenAktion(_v: PlanErgebnis | null, formular: FormData
 export async function zuweisungBeendenAktion(id: number): Promise<PlanErgebnis> {
   id = pruefeZahl(id, "id");
   const ich = await adminPflicht();
+  const [zw] = await db.select({ zielArt: planZuweisung.zielArt, zielId: planZuweisung.zielId }).from(planZuweisung).where(eq(planZuweisung.id, id));
   await zuweisungBeenden(id);
-  await protokollieren("info", "konten", `Plan-Zuweisung #${id} beendet`, wer(ich));
+  const zielText = zw ? ` (${ZIEL_TEXT[zw.zielArt as ZielArt] ?? zw.zielArt} ${(await zielName(zw.zielArt as ZielArt, zw.zielId)) ?? zw.zielId})` : "";
+  await protokollieren("info", "plaene", `Plan-Zuweisung #${id} beendet (Plan entzogen)${zielText}`, wer(ich), zw ? await zuweisungBezug(zw.zielArt, zw.zielId) : undefined);
   neuLaden();
   return { ok: true, text: "Beendet." };
 }
@@ -165,7 +183,7 @@ export async function codesAktion(_v: PlanErgebnis | null, formular: FormData): 
   if (!p) return { ok: false, text: "Bitte einen Plan wählen." };
   const codes = await codesErzeugen({ ...g.data, gueltigBis: g.data.gueltigBis || null, erstelltVon: ich.id });
   if (!codes.length) return { ok: false, text: "Es konnten keine Codes erzeugt werden. Bitte nochmal versuchen." };
-  await protokollieren("info", "einladungen", `${codes.length} Einlösecode(s) für „${p.name}“ erzeugt (${g.data.laufzeitTage} Tage${g.data.notiz ? ", " + g.data.notiz : ""})`, wer(ich));
+  await protokollieren("info", "plaene", `${codes.length} Einlösecode(s) für „${p.name}“ erzeugt (${g.data.laufzeitTage} Tage${g.data.notiz ? ", " + g.data.notiz : ""})`, wer(ich));
   neuLaden();
   return { ok: true, text: `${codes.length} ${codes.length === 1 ? "Code" : "Codes"} für ${p.name} erzeugt.`, codes: codes.map(codeAnzeigen) };
 }
@@ -176,7 +194,7 @@ export async function codeAktivAktion(id: number, aktiv: boolean): Promise<PlanE
   const ich = await adminPflicht();
   const code = await codeAktivSetzen(id, aktiv);
   if (!code) return { ok: false, text: "Diesen Code gibt es nicht." };
-  await protokollieren("info", "einladungen", `Einlösecode ${codeAnzeigen(code)} ${aktiv ? "wieder aktiviert" : "deaktiviert"}`, wer(ich));
+  await protokollieren("info", "plaene", `Einlösecode ${codeAnzeigen(code)} ${aktiv ? "wieder aktiviert" : "deaktiviert"}`, wer(ich));
   neuLaden();
   return { ok: true, text: aktiv ? "Aktiviert." : "Deaktiviert." };
 }

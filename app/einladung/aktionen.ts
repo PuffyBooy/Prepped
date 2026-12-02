@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { einladungAnwenden, nutzungReservieren } from "@/lib/einladungen";
 import { adminBenachrichtigen } from "@/lib/mail";
-import { protokollieren } from "@/lib/protokoll";
+import { klassenBezug, protokollieren } from "@/lib/protokoll";
 import { nutzerPflicht } from "@/lib/session";
 import { pruefeText } from "@/lib/eingaben";
 
@@ -18,7 +18,7 @@ export async function einladungAnnehmen(token: string): Promise<{ fehler: string
   const e = await nutzungReservieren(String(token));
   if (!e) return { fehler: "Dieser Einladungslink ist nicht mehr gültig." };
   await einladungAnwenden(ich.id, e);
-  await protokollieren("info", "einladungen", `${ich.benutzername} hat eine Einladung (${e.rolle}) mit dem bestehenden Account angenommen`, { id: ich.id, name: ich.benutzername });
+  await protokollieren("info", "einladungen", `${ich.benutzername} hat eine Einladung (${e.rolle}) mit dem bestehenden Account angenommen`, { id: ich.id, name: ich.benutzername }, await klassenBezug(e.klasseId));
   after(() =>
     adminBenachrichtigen("einladung", `Einladung angenommen: ${ich.benutzername}`, `${ich.benutzername} hat eine Einladung mit dem bestehenden Account angenommen.`, {
       text: "Nutzer ansehen",

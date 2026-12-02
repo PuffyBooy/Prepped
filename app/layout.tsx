@@ -8,6 +8,8 @@ import EmailFormular from "@/app/konto/EmailFormular";
 import NameFormular from "@/app/konto/NameFormular";
 import Fusszeile from "@/components/Fusszeile";
 import Kopfzeile from "@/components/Kopfzeile";
+import FeedbackKnopf from "@/components/FeedbackKnopf";
+import { istTester, schalterAn } from "@/lib/schalter";
 import { postfachNeu } from "@/lib/postfach";
 import { faecherLesen } from "@/lib/inhalte";
 import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
@@ -92,6 +94,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     : [0, [], 0, 0, []];
   // Etappe 2: Logo, Name und Akzentfarbe der Hauptschule (nur offizielle Schulen; lib/stile/schule.css)
   const marke = nutzer ? await schulMarke(nutzer.id) : null;
+  // Etappe 3c: Tester-Abzeichen und Feedback-Knopf (Feature-Schalter, lib/schalter.ts); nicht in der Demo und nicht beim „Ansehen als“
+  const [tester, feedbackKnopf] = nutzer && !nutzer.demo && !nutzer.ansichtVon ? await Promise.all([istTester(nutzer.id), schalterAn("feedback_knopf", nutzer)]) : [false, false];
   const schulFarbe = akzentVariablen(marke?.akzentfarbe);
 
   return (
@@ -129,6 +133,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             faecher={faecher.map((f) => f.slug)}
             befehle={befehle}
             schule={marke ? { name: marke.name, slug: marke.slug, logo: marke.logo } : null}
+            tester={tester}
           />
         )}
         {nutzer && !nutzer.email ? (
@@ -144,6 +149,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ) : (
           children
         )}
+        {feedbackKnopf && <FeedbackKnopf />}
         <Fusszeile />
         <CookieBanner start={cookieWahl} />
       </body>

@@ -36,7 +36,7 @@ const aufraeumen = () => sql(`delete from kurs where id in (select kurs_id from 
   await a.goto(B + '/admin/themen');
   pruef(a.url().endsWith('/admin/faecher'), 'alte Themen-Adresse → Fächer');
   await a.goto(B + '/admin');
-  pruef((await text(a, '.admin-kacheln')).includes('Fächer') && (await a.locator('.admin-kachel').count()) === 4, 'Übersicht: Kacheln Fächer, Klassen, Kurse, Personen');
+  pruef((await text(a, '#uebersicht-bestand')).includes('Fächer') && (await a.locator('#uebersicht-bestand .admin-kachel').count()) === 4, 'Übersicht: Kacheln Fächer, Klassen, Kurse, Personen');
 
   console.log('2 Klasse über „+ Neu“');
   await a.getByRole('button', { name: '+ Neu' }).click();

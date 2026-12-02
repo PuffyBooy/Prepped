@@ -41,7 +41,7 @@ export async function bremseSpeichern(_v: BremseErgebnis | null, formular: FormD
   await pruefen().catch((err) => console.warn("[kostenbremse] Prüfung fehlgeschlagen:", err));
   await protokollieren(
     "info",
-    "ki",
+    "plaene",
     `Kostenbremse: ${e.an ? "an" : "aus"}, Budget ${e.budgetDollar} $, Warnung ab ${e.warnProzent} %, ${e.drosselFragen} Fragen bei Drosselung, Uploads ${e.uploadsPausieren ? "pausieren" : "weiter"}`,
     { id: ich.id, name: ich.benutzername },
   );

@@ -1102,6 +1102,9 @@ export const material = pgTable(
   (t) => [
     index("material_besitzer_idx").on(t.besitzerId, t.erstelltAm),
     index("material_thema_idx").on(t.themaId),
+    // Etappe 3c (Medienablage): „neueste zuerst“ und Fach-Ordner (thema_id LIKE 'fach/%')
+    index("material_erstellt_idx").on(t.erstelltAm, t.id), // rückwärts gelesen = neueste zuerst
+    index("material_thema_muster_idx").on(t.themaId.op("text_pattern_ops")),
     index("material_sha256_idx").on(t.sha256),
     index("material_datei_idx").on(t.datei),
   ],

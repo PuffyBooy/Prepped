@@ -55,7 +55,7 @@ export function AdminKopf({ zaehler, neu }: { zaehler: Zaehler; neu: React.React
               </>
             )}
           </p>
-          {!aktiv?.detail && <h1>{bereich?.href === "/admin" || !bereich ? "Übersicht" : tabs ? (aktiv?.seite.name === tabs[0].name ? bereich.name : aktiv?.seite.name) : bereich.name}</h1>}
+          {!aktiv?.detail && <h1>{pfad === "/admin/suche" ? "Suche" : bereich?.href === "/admin" || !bereich ? "Übersicht" : tabs ? (aktiv?.seite.name === tabs[0].name ? bereich.name : aktiv?.seite.name) : bereich.name}</h1>}
         </div>
         {neu}
       </div>

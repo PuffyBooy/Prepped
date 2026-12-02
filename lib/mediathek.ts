@@ -62,13 +62,39 @@ export async function mediathekPlatz(ich: AktuellerNutzer) {
   };
 }
 
+/** Alle materialId-Werte aller Lernseiten (Bausteine mit materialId, auch in Layout-Blöcken): Alias s = Seite, v = Wert */
+const SEITEN_MATERIAL = sql`${stoffSeite} s, jsonb_path_query(case when jsonb_typeof(s.bloecke) = 'array' then s.bloecke else '[]'::jsonb end, 'strict $.**.materialId') v`;
+const MATERIAL_ID = sql`(v #>> '{}')`;
+const idListe = (ids: number[]) => sql.raw(`ARRAY[${ids.map((i) => Math.trunc(i)).join(",")}]::int[]`);
+
 /** Auf wie vielen Lernseiten kommt jedes Material vor? (Bausteine mit materialId, auch in Layout-Blöcken) */
 export async function materialVerwendung(ids: number[]): Promise<Map<number, number>> {
   if (!ids.length) return new Map();
   const z = await db.execute<{ id: number; n: number }>(sql`
-    select (v #>> '{}')::int as id, count(distinct s.id)::int as n
-    from ${stoffSeite} s, jsonb_path_query(case when jsonb_typeof(s.bloecke) = 'array' then s.bloecke else '[]'::jsonb end, 'strict $.**.materialId') v
-    where (v #>> '{}') ~ '^[0-9]+$' and (v #>> '{}')::int = any(${sql.raw(`ARRAY[${ids.map((i) => Math.trunc(i)).join(",")}]::int[]`)})
+    select ${MATERIAL_ID}::int as id, count(distinct s.id)::int as n
+    from ${SEITEN_MATERIAL}
+    where ${MATERIAL_ID} ~ '^[0-9]+$' and ${MATERIAL_ID}::int = any(${idListe(ids)})
     group by 1`);
   return new Map(z.rows.map((r) => [Number(r.id), Number(r.n)]));
 }
+
+export type Fundort = { seiteId: number; themaId: string; slug: string; titel: string; sichtbar: boolean };
+
+/** Wo genau wird jedes Material verwendet? (Lernseiten mit Thema – für „wo verwendet“ in der Medienablage) */
+export async function materialFundorte(ids: number[]): Promise<Map<number, Fundort[]>> {
+  if (!ids.length) return new Map();
+  const z = await db.execute<{ id: number; seite_id: number; thema_id: string; slug: string; titel: string; sichtbar: boolean }>(sql`
+    select distinct ${MATERIAL_ID}::int as id, s.id as seite_id, s.thema_id, s.slug, s.titel, s.sichtbar
+    from ${SEITEN_MATERIAL}
+    where ${MATERIAL_ID} ~ '^[0-9]+$' and ${MATERIAL_ID}::int = any(${idListe(ids)})
+    order by s.thema_id, s.titel`);
+  const aus = new Map<number, Fundort[]>();
+  for (const r of z.rows) {
+    const id = Number(r.id);
+    aus.set(id, [...(aus.get(id) ?? []), { seiteId: Number(r.seite_id), themaId: r.thema_id, slug: r.slug, titel: r.titel, sichtbar: Boolean(r.sichtbar) }]);
+  }
+  return aus;
+}
+
+/** SQL-Teilabfrage: ids aller Materialien, die auf irgendeiner Lernseite vorkommen (für „Unbenutzt“) */
+export const verwendeteMaterialIds = sql`(select distinct ${MATERIAL_ID}::int from ${SEITEN_MATERIAL} where ${MATERIAL_ID} ~ '^[0-9]+$')`;

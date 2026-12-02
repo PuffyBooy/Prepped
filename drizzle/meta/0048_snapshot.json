@@ -1,5 +1,5 @@
 {
-  "id": "089995fb-1991-4dcd-baae-c2152ed8cfa7",
+  "id": "14690dd3-8a96-42f8-80fe-fdfcc87a7543",
   "prevId": "40f903eb-9abd-4bc2-8e6a-c1e7231566bf",
   "version": "7",
   "dialect": "postgresql",
@@ -3707,6 +3707,43 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "material_erstellt_idx": {
+          "name": "material_erstellt_idx",
+          "columns": [
+            {
+              "expression": "erstellt_am",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "material_thema_muster_idx": {
+          "name": "material_thema_muster_idx",
+          "columns": [
+            {
+              "expression": "thema_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_pattern_ops"
             }
           ],
           "isUnique": false,

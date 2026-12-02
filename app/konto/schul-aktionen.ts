@@ -35,7 +35,7 @@ export async function schuleHinzufuegen(_vorher: SchulErgebnis | null, formular:
   await protokollieren("info", "konten", `${ich.benutzername} hat die Schule ${s?.name ?? schuleId} hinzugefügt${r.bestaetigt ? ` (bestätigt ${BESTAETIGT_TEXT[r.bestaetigt]})` : ""}`, {
     id: ich.id,
     name: ich.benutzername,
-  });
+  }, { schuleId });
   revalidatePath("/konto");
   return { ok: true, text: r.bestaetigt ? `Hinzugefügt und bestätigt (${BESTAETIGT_TEXT[r.bestaetigt]}).` : "Hinzugefügt. Bestätigen kannst du die Schule mit dem Schul-Code oder deiner Schul-Mail-Adresse." };
 }
@@ -79,7 +79,7 @@ export async function schuleVerlassenAktion(schuleId: number): Promise<SchulErge
   if (!rolle) return { ok: false, text: "An dieser Schule bist du nicht." };
   await schuleVerlassen(ich.id, schuleId);
   const s = await schuleZuId(schuleId);
-  await protokollieren("info", "konten", `${ich.benutzername} hat die Schule ${s?.name ?? schuleId} verlassen`, { id: ich.id, name: ich.benutzername });
+  await protokollieren("info", "konten", `${ich.benutzername} hat die Schule ${s?.name ?? schuleId} verlassen`, { id: ich.id, name: ich.benutzername }, { schuleId });
   revalidatePath("/", "layout");
   return { ok: true, text: "Schule verlassen." };
 }

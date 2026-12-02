@@ -438,13 +438,13 @@ export const HILFE: HilfeArtikel[] = [
     id: "material-videos",
     gruppe: "admin",
     titel: "Videos: Größe und Transkription einstellen",
-    kurz: "Admin → System → Material & Videos: größtes Video (Standard 500 MB) und größte andere Datei (Standard 30 MB), Transkription ein/aus, Sprache.",
+    kurz: "Admin → Medien → Einstellungen: größtes Video (Standard 500 MB) und größte andere Datei (Standard 30 MB), Transkription ein/aus, Sprache.",
     schritte: [
       "Die Video-Grenze gilt sofort. Läuft nginx vor Prepped, zeigt die Seite, ob nginx mitmacht – sonst steht dort der Befehl für den Server.",
       "Die Transkription braucht den ElevenLabs-Key (Admin → KI → Podcasts). Kosten zählen zum KI-Budget der Lehrkraft und stehen unter Admin → KI.",
       "PDFs über 20 MB oder 100 Seiten bereitet die KI beim Hochladen einmal in Teilen auf – dann liest sie beim Seitenbau das ganze Dokument.",
     ],
-    link: { href: "/admin/material", text: "Zu Material & Videos" },
+    link: { href: "/admin/material", text: "Zu den Medien-Einstellungen" },
     stichworte: "video pdf datei grenze mb nginx upload transkription elevenlabs sprache groß buch",
   },
   {
@@ -492,6 +492,32 @@ export const HILFE: HilfeArtikel[] = [
     schritte: ["Admin → Personen: suchen, Rolle ändern, mehr Tutor-Fragen freischalten.", "Admin → Personen → Einladungen & Codes: Codes für Klassen oder Lehrkräfte.", "„Als Nutzer ansehen“ zeigt Prepped so, wie die Person es sieht (nur ansehen)."],
     link: { href: "/admin/nutzer", text: "Admin → Personen" },
     stichworte: "nutzer personen rolle code einladung klassen",
+  },
+  {
+    id: "admin-schalter",
+    gruppe: "admin",
+    titel: "Feature-Schalter & Tester",
+    kurz: "Neue Funktionen zuerst nur Testern zeigen, dann einer Schule, dann allen.",
+    schritte: [
+      "Admin → Personen → Tester & Schalter: bei jeder Funktion wählen, wer sie sieht – Aus, Nur Tester, Eine Schule (Schule suchen, dann speichern) oder Alle.",
+      "Darunter die Tester-Gruppe: Person suchen und „+ Tester“ – oder unter Alle Personen den Knopf „🧪 Tester“.",
+      "Tester sehen oben neben ihrem Namen das Abzeichen „Beta“. Jede Änderung steht im Protokoll.",
+    ],
+    link: { href: "/admin/tester", text: "Admin → Tester & Schalter" },
+    stichworte: "feature schalter tester beta freischalten funktion stufe",
+  },
+  {
+    id: "admin-feedback",
+    gruppe: "admin",
+    titel: "Feedback",
+    kurz: "Was über den Knopf „Feedback“ hereinkommt – mit Seite, Gerät und Bild.",
+    schritte: [
+      "Admin → Postfach → Feedback: neueste zuerst, filtern nach Status (Neu, In Arbeit, Erledigt) und Funktion.",
+      "Status ändern oder „Antworten“: Die Person bekommt die Antwort per Mail (wenn sie eine echte Adresse hat) und in ihrem Postfach; das Feedback ist dann erledigt.",
+      "Wer den Knopf sieht, stellst du beim Schalter „Feedback-Knopf“ unter Tester & Schalter ein.",
+    ],
+    link: { href: "/admin/feedback", text: "Admin → Feedback" },
+    stichworte: "feedback rückmeldung fehler melden bildschirmfoto postfach",
   },
 ];
 
