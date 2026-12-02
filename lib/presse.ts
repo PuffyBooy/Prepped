@@ -9,9 +9,11 @@ type Logo = { svg: () => string; breite: number; hoehe: number; hintergrund?: st
 const WM_HOEHE = 256;
 const WM_BREITE = Math.round(WM_HOEHE * wortmarkeRahmen().verhaeltnis);
 
-/** Für dunklen Grund: Schatten und Schrift in Papier (wie app/globals.css im Dunkelmodus) */
+/** Für dunklen Grund: Schatten und Schrift in Papier, Funken in Limette (wie app/globals.css im Dunkelmodus) */
 function aufDunkel(svg: string) {
-  return svg.replace(/(class="logo-(?:schatten|schrift)"[^>]*?)fill="#111111"/g, `$1fill="${FARBE.papier}"`);
+  return svg
+    .replace(/(class="logo-(?:schatten|schrift)"[^>]*?)fill="#111111"/g, `$1fill="${FARBE.papier}"`)
+    .replace(/(class="logo-funken"[^>]*?)stroke="#111111"/g, `$1stroke="${FARBE.limette}"`);
 }
 
 export const PRESSE_LOGOS: Record<string, Logo> = {
