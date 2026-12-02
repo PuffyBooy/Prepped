@@ -3,7 +3,6 @@ import { alsDatenUrl } from "@/lib/logo";
 import { PRESSE_LOGOS, presseDatei, presseDateien } from "@/lib/presse";
 
 export const dynamic = "force-static";
-export const dynamicParams = false;
 export const generateStaticParams = () => presseDateien().map((datei) => ({ datei }));
 
 /** Logo-Downloads für /presse: SVG direkt aus lib/logo.ts, PNG daraus gerendert (transparenter Hintergrund). */

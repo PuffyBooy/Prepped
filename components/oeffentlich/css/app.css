@@ -67,3 +67,9 @@
 .oe-presse .o-lg-ic svg { display: block; }
 .oe-presse .o-lg-fav span svg { display: block; }
 .oe-presse .o-lg-fav .o-lg-fav-gross svg { width: 64px; height: 64px; }
+
+/* Schule finden: Beispiele sind Links (Vorlage: Knöpfe) */
+.oe-schule-finden .o-tipps a { font: 600 13px/1 var(--mono); border: 1.5px solid var(--linie); background: var(--karte); color: var(--tinte); border-radius: 99px; padding: 8px 12px; text-decoration: none; }
+.oe-schule-finden .o-tipps a:hover { border-color: var(--tinte); }
+/* f3 kennt keinen absolut gesetzten Sticker (Basis der Startseite schon) */
+.oe-schule-finden .o-seite-r .o-sticker { position: relative; }

@@ -55,14 +55,17 @@ export default async function PresseSeite() {
             </span>
           </h1>
           <p className="o-unter o-pr-text">
-            Prepped ist eine Lern-Web-App für Schüler:innen in Österreich, von der Unterstufe bis zur Matura. Aus einem Foto vom Schulstoff macht Prepped Lernseiten, Lernkarten, Übungen und Probetests mit Note. Der KI-Tutor kennt den eigenen Stoff und hilft mit Tipps statt fertigen Lösungen.
+            Prepped ist eine Lern-Web-App für Schüler:innen in Österreich, von der Unterstufe bis zur Matura. Aus einem Foto vom Schulstoff macht Prepped
+            Lernseiten, Lernkarten, Übungen und Probetests mit Note. Der KI-Tutor kennt den eigenen Stoff und hilft mit Tipps statt fertigen Lösungen.
           </p>
           <div className="o-aktionen o-pr-aktionen">
             <a className="o-knopf" href="#logos">
               <Runter />
               Logos herunterladen
             </a>
-            <a className="o-knopf o-hell" href="#kontakt">Pressekontakt</a>
+            <a className="o-knopf o-hell" href="#kontakt">
+              Pressekontakt
+            </a>
           </div>
         </div>
       </section>
@@ -103,7 +106,12 @@ export default async function PresseSeite() {
               </figcaption>
             </figure>
             <figure className="o-lg-k o-lg-klein">
-              <div className="o-lg-flaeche o-lg-ic" dangerouslySetInnerHTML={{ __html: symbolSvg(SYMBOL, { groesse: 104 }) }} />
+              <div
+                className="o-lg-flaeche o-lg-ic"
+                dangerouslySetInnerHTML={{
+                  __html: symbolSvg(SYMBOL, { groesse: 104 }),
+                }}
+              />
               <figcaption>
                 <b>App-Icon</b>
                 <span>512 × 512</span>
@@ -112,8 +120,17 @@ export default async function PresseSeite() {
             </figure>
             <figure className="o-lg-k o-lg-klein">
               <div className="o-lg-flaeche o-lg-fav">
-                <span className="o-lg-fav-gross" dangerouslySetInnerHTML={{ __html: symbolSvg(FAVICON, { groesse: 64 }) }} />
-                <span dangerouslySetInnerHTML={{ __html: symbolSvg(FAVICON, { groesse: 32 }) }} />
+                <span
+                  className="o-lg-fav-gross"
+                  dangerouslySetInnerHTML={{
+                    __html: symbolSvg(FAVICON, { groesse: 64 }),
+                  }}
+                />
+                <span
+                  dangerouslySetInnerHTML={{
+                    __html: symbolSvg(FAVICON, { groesse: 32 }),
+                  }}
+                />
               </div>
               <figcaption>
                 <b>Favicon</b>
