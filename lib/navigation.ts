@@ -1,5 +1,6 @@
 import type { SymbolName } from "@/components/nav/Symbol";
 import type { Rolle } from "@/lib/session";
+import { pfadAn } from "@/lib/funktion-pfade";
 
 /**
  * Die Navigation pro Rolle (Etappe 1). Nur Daten – die Kopfzeile
@@ -186,9 +187,27 @@ type Daten = {
   fachPfade: string[];
   /** Bereiche des Admin-Menüs (Blatt „Admin“ am Handy) */
   adminBereiche: { name: string; href: string; symbol: SymbolName }[];
+  /** eingeschaltete Feature-Schalter (lib/schalter.ts aktiveFunktionen); Links zu abgeschalteten Funktionen fallen weg */
+  funktionen?: string[];
 };
 
-export function navigation(rolle: Rolle | string, { zahlen: z, gruppen: meineGruppen, fachPfade, adminBereiche }: Daten): Navigation {
+/** Links zu abgeschalteten Funktionen entfernen (lib/funktion-pfade.ts); leere Abschnitte und Menüs fallen mit weg */
+function nurAktive(punkte: NavPunkt[], funktionen: string[] | undefined): NavPunkt[] {
+  if (!funktionen) return punkte;
+  return punkte.flatMap((p): NavPunkt[] => {
+    if (p.art !== "menue") return pfadAn(p.href, funktionen) ? [p] : [];
+    const abschnitte = p.abschnitte.map((a) => ({ ...a, eintraege: a.eintraege.filter((e) => pfadAn(e.href, funktionen)) })).filter((a) => a.eintraege.length > 0);
+    return abschnitte.length ? [{ ...p, abschnitte }] : [];
+  });
+}
+
+export function navigation(rolle: Rolle | string, daten: Daten): Navigation {
+  const nav = navigationRoh(rolle, daten);
+  const f = daten.funktionen;
+  return { oben: nurAktive(nav.oben, f), unten: nurAktive(nav.unten, f), konto: nav.konto.filter((e) => pfadAn(e.href, f)) };
+}
+
+function navigationRoh(rolle: Rolle | string, { zahlen: z, gruppen: meineGruppen, fachPfade, adminBereiche }: Daten): Navigation {
   const tutor: NavPunkt = { art: "link", id: "tutor", href: "/tutor", text: "Tutor", symbol: "tutor" };
   if (rolle === "mitglied") {
     const heute: NavPunkt = { art: "link", id: "heute", href: "/", text: "Heute", symbol: "start" };

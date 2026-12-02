@@ -1,4 +1,4 @@
-import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SchalterBeta from "@/components/SchalterBeta";
 import { botschafterDerSchule } from "@/lib/einladungslinks";
 import { schalterAn } from "@/lib/schalter";
 import { mitgliederDerSchule } from "@/lib/schulen";
@@ -21,7 +21,7 @@ export default async function BotschafterBereich({ schuleId, ich, nurAnsehen }: 
   return (
     <section className="panel stapel" id="botschafter">
       <h2>
-        Botschafter:innen ({liste.length}) <BetaAbzeichen titel="Neue Funktion, noch nicht für alle" />
+        Botschafter:innen ({liste.length}) <SchalterBeta schalter="einladungslinks" titel="Neue Funktion, noch nicht für alle" />
       </h2>
       <p className="leise klein" style={{ margin: 0 }}>
         Botschafter:innen erzählen an der Schule von Prepped. Gezählt wird, wie viele sich über ihren persönlichen Einladungslink (Konto → Schule &amp; Klassen)

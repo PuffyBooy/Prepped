@@ -10,6 +10,7 @@ import { lehrkraftPflicht } from "@/lib/session";
 import { darfThemaBearbeiten } from "@/lib/stoff";
 import { pruefeText, pruefeZahl } from "@/lib/eingaben";
 import { NutzerFehler } from "@/lib/fehler";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 export type Ergebnis = { ok: boolean; text: string };
 
@@ -31,6 +32,7 @@ function neuLaden() {
 }
 
 export async function annehmenAktion(id: number, themaId: string, antwort: string): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   themaId = pruefeText(themaId, "themaId");
@@ -48,6 +50,7 @@ export async function annehmenAktion(id: number, themaId: string, antwort: strin
 }
 
 export async function ablehnenAktion(id: number, antwort: string): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   antwort = pruefeText(antwort, "antwort");

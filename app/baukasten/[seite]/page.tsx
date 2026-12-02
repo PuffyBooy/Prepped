@@ -5,6 +5,7 @@ import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { baukastenKiGrund, baukastenZugang } from "@/lib/baukasten-schueler";
 import { themaInfosLesen } from "@/lib/kurse";
 import { materialInfos, meinMaterial } from "@/lib/material";
+import { istBeta } from "@/lib/schalter";
 import { nutzerPflicht } from "@/lib/session";
 import { seiteRohLesen, versionenLesen } from "@/lib/stoff";
 import { datumMitZeit } from "@/lib/zeit";
@@ -44,6 +45,7 @@ export default async function BaukastenSeite({ params }: Props) {
   // Material, das schon auf der Seite ist, aber nicht in der eigenen Liste (z. B. von einer anderen Lehrkraft)
   const fehlend = verwendeteMaterialien(bloeckeFlach(s.bloecke)).filter((mid) => !material.some((m) => m.id === mid));
   const extra = await materialInfos(fehlend);
+  const beta = zugang.art === "gruppe" ? await istBeta("baukasten_schueler") : false;
   const materialien = Object.fromEntries([
     ...material.map((m) => [m.id, { id: m.id, titel: m.titel, dateiname: m.dateiname, typ: m.typ, art: m.art, groesse: m.groesse, url: m.url ?? undefined }] as const),
     ...Object.values(extra).map((m) => [m.id, m] as const),
@@ -51,7 +53,7 @@ export default async function BaukastenSeite({ params }: Props) {
 
   return (
     <Baukasten
-      seite={{ id: s.id, titel: s.titel, themaId: s.themaId, slug: s.slug, sichtbar: s.sichtbar, fach: fach?.name ?? fachSlug, thema: thema?.titel ?? themaSlug, gruppeId: zugang.art === "gruppe" ? zugang.klasseId : null }}
+      seite={{ id: s.id, titel: s.titel, themaId: s.themaId, slug: s.slug, sichtbar: s.sichtbar, fach: fach?.name ?? fachSlug, thema: thema?.titel ?? themaSlug, gruppeId: zugang.art === "gruppe" ? zugang.klasseId : null, beta }}
       start={s.bloecke}
       materialien={materialien}
       eigenesMaterial={material.map((m) => ({ id: m.id, titel: m.titel || m.dateiname }))}

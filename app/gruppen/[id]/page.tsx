@@ -16,7 +16,7 @@ import { seitenUrl } from "@/lib/mail";
 import { groesseText, mitschriftenLesen } from "@/lib/mitschriften";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
 import { kalenderPruefungen, themenZurWahl } from "@/lib/pruefungskalender";
-import { schalterAn } from "@/lib/schalter";
+import { istBeta, schalterAn } from "@/lib/schalter";
 import { schuelerUploadAn } from "@/lib/schueler-upload";
 import { nutzerPflicht } from "@/lib/session";
 import { gruppenThemen, werLerntWas } from "@/lib/wer-lernt-was";
@@ -83,6 +83,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
   const naechste = kommend[0] ?? null;
   // Etappe 5: Prüfungskalender (Countdown, Monat, „Mein Lernplan“) und „Wer lernt was“ (nur Mitglieder einer Gruppe)
   const [kalenderAn, lernenAn] = await Promise.all([schalterAn("pruefungskalender", ich), istGruppe && rolle ? schalterAn("wer_lernt_was", ich) : false]);
+  const kalenderBeta = await istBeta("pruefungskalender");
   const lernen = lernenAn ? await werLerntWas(g.mitglieder, gruppenThemen(faecher, infos, g.id)) : [];
 
   // Fächer der Gruppe: aus Prüfungen und Kursen
@@ -277,6 +278,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
             klasseId={g.id}
             faecher={[...namen.entries()].map(([slug, name]) => ({ slug, name })).sort((x, y) => x.name.localeCompare(y.name, "de"))}
             themen={kalenderAn ? themenZurWahl(faecher, infos, g.id) : undefined}
+            beta={kalenderBeta}
           />
         )}
       </section>

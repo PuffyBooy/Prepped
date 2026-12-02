@@ -14,6 +14,7 @@ import { plusText } from "@/lib/plaene-katalog";
 import { nutzerLesen } from "@/lib/session";
 import { aufnahmenHeute, SPRACHE_MAX_BYTES, SPRACHE_PRO_TAG, spracheAbschreiben, tutorSpracheBereit } from "@/lib/tutor-sprache";
 import { bremse, warteText } from "@/lib/versuchsbremse";
+import { funktionApiSperre } from "@/lib/funktion-pflicht";
 
 function fehler(status: number, nachricht: string, extra: Record<string, unknown> = {}) {
   return Response.json({ fehler: nachricht, ...extra }, { status });
@@ -22,6 +23,8 @@ function fehler(status: number, nachricht: string, extra: Record<string, unknown
 export async function POST(anfrage: Request) {
   const nutzer = await nutzerLesen();
   if (!nutzer) return fehler(401, "Bitte melde dich an.");
+  const abgeschaltet = await funktionApiSperre("ki_tutor");
+  if (abgeschaltet) return abgeschaltet;
   if (nutzer.demo) return fehler(403, "In der Demo gibt es keine Spracheingabe.");
   if (nutzer.ansichtVon) return fehler(403, "Beim „Als Nutzer ansehen“ gibt es keine Spracheingabe.");
   const warten = bremse("tutorSprache", nutzer.id);

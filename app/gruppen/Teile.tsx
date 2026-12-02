@@ -353,7 +353,7 @@ export function GruppeBearbeiten({
 const ARTEN = ["Schularbeit", "Test", "Stundenwiederholung", "Mündliche Prüfung", "Sonstiges"];
 
 /** Prüfung oder Termin für die Gruppe eintragen */
-export function PruefungEintragen({ klasseId, faecher, themen }: { klasseId: number; faecher: { slug: string; name: string }[]; themen?: ThemaZurWahl[] }) {
+export function PruefungEintragen({ klasseId, faecher, themen, beta = true }: { klasseId: number; faecher: { slug: string; name: string }[]; themen?: ThemaZurWahl[]; beta?: boolean }) {
   const [ergebnis, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(gruppenPruefungAktion.bind(null, klasseId), null);
   // Prüfungskalender (Schalter): Themen des gewählten Fachs zum Ankreuzen
   const [fach, setFach] = useState("");
@@ -396,7 +396,7 @@ export function PruefungEintragen({ klasseId, faecher, themen }: { klasseId: num
             <input className="eingabe" id="gp-notiz" name="notiz" maxLength={500} placeholder="z. B. Kapitel 3 und 4" />
           </div>
         </div>
-        {themen && <PruefungThemenWahl themen={themen} fach={fach} />}
+        {themen && <PruefungThemenWahl themen={themen} fach={fach} beta={beta} />}
         <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
           Eintragen
         </button>

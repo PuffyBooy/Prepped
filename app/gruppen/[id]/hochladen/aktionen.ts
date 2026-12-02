@@ -30,6 +30,7 @@ import {
 } from "@/lib/stoff-bau";
 import { tutorEinstellungenLesen } from "@/lib/tutor";
 import { bremse, warteText } from "@/lib/versuchsbremse";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 type Ergebnis = { ok: boolean; text: string; id?: number };
 
@@ -65,6 +66,7 @@ async function sicher(klasseId: unknown, ort: string, opt: { ki?: boolean }, f: 
 
 /** Stapel starten (Formular): eigene Dateien, Grenzen laut Plan, dann Vorprüfung + Klär-Chat im Hintergrund */
 export async function gruppeStapelStartenAktion(klasseId: number, daten: unknown): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   return sicher(klasseId, "gruppe-hochladen", { ki: true }, async (ich, gruppe) => {
     const warten = bremse("stoffBau", ich.id);
     if (warten) return { ok: false, text: warteText(warten) };
@@ -104,6 +106,7 @@ export async function gruppeStapelStartenAktion(klasseId: number, daten: unknown
 
 /** Gespräch mit der KI vor dem Bauen: antworten, „Jetzt bauen“ oder abbrechen */
 export async function gruppeStapelChatAktion(klasseId: number, id: number, was: "antworten" | "bauen" | "abbrechen", text?: string): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   id = pruefeZahl(id, "id");
   was = pruefeAuswahl(was, ["antworten", "bauen", "abbrechen"] as const, "was");
   const antwort = pruefeTextOderNull(text ?? null, "text", 2000) ?? "";
@@ -119,6 +122,7 @@ export async function gruppeStapelChatAktion(klasseId: number, id: number, was: 
 
 /** „Alle für die Gruppe freigeben“ bzw. „Alle übrigen verwerfen“ */
 export async function gruppeStapelEntscheidenAktion(klasseId: number, id: number, uebernehmen: boolean): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   id = pruefeZahl(id, "id");
   uebernehmen = pruefeWahr(uebernehmen, "uebernehmen");
   return sicher(klasseId, "gruppe-hochladen", {}, async (ich, gruppe) => {
@@ -135,6 +139,7 @@ export async function gruppeStapelThemaAktion(
   was: "freigeben" | "verwerfen" | "nochmal",
   opt?: { kursId?: number | null; hinweis?: string },
 ): Promise<Ergebnis> {
+  await funktionPflicht("gruppen");
   id = pruefeZahl(id, "id");
   themaId = pruefeText(themaId, "themaId", 200);
   was = pruefeAuswahl(was, ["freigeben", "verwerfen", "nochmal"] as const, "was");

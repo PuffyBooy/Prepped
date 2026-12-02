@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { akzentVariablen, schuleGenutzt } from "@/lib/schul-verwaltung";
 import { darfSchuleVerwalten, rolleAnSchule, schuleZuSlug, SCHUL_ROLLEN } from "@/lib/schulen";
 import { nutzerLesen } from "@/lib/session";
+import Abgeschaltet from "@/components/Abgeschaltet";
+import { schalterAn } from "@/lib/schalter";
 
 /**
  * Öffentliche Seite einer Schule (Etappe 2): ohne Login erreichbar (proxy.ts), vorerst nie in Suchmaschinen.
@@ -28,6 +30,8 @@ export default async function SchulSeite({ params }: Props) {
   const s = await schuleZuSlug((await params).slug);
   if (!s) notFound();
   const ich = await nutzerLesen();
+  // Feature-Schalter „Schulseiten“ (lib/schalter.ts); „Schule verwalten“ (/schule/…/verwalten) bleibt erreichbar
+  if (!(await schalterAn("schulseiten", ich))) return <Abgeschaltet />;
   const [genutzt, rolle, verwalten] = await Promise.all([
     schuleGenutzt(s.id),
     ich ? rolleAnSchule(s.id, ich.id) : Promise.resolve(null),

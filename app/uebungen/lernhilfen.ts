@@ -29,6 +29,7 @@ import { fehlerEintragen, quelleLesen } from "@/lib/uebungen";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { plusGrund } from "@/lib/plaene";
 import { kiSperrGrund } from "@/lib/eltern";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 const MAX_BILD = 4 * 1024 * 1024;
 
@@ -90,6 +91,7 @@ export type FotoErgebnis = { ok: boolean; text: string; status?: "richtig" | "fe
 
 /** Foto der eigenen Rechnung zu einer Aufgabe (Baustein „rechnen“ oder „aufgaben“) prüfen lassen */
 export async function rechnungPruefen(f: FormData): Promise<FotoErgebnis> {
+  await funktionPflicht("ki_tutor");
   pruefeFormular(f);
   const quelle = pruefeText(f.get("quelle"), "quelle", 40);
   const blockId = pruefeText(f.get("blockId"), "blockId", 60);
@@ -204,6 +206,7 @@ Ist der Text sehr kurz, in der falschen Sprache oder passt er nicht zur Aufgabe,
 ${DATEN_REGEL}`;
 
 export async function textKorrigieren(quelle: string, blockId: string, text: string): Promise<{ ok: boolean; text: string; korrektur?: Korrektur }> {
+  await funktionPflicht("ki_tutor");
   quelle = pruefeText(quelle, "quelle", 40);
   blockId = pruefeText(blockId, "blockId", 60);
   text = pruefeText(text, "text", 12_000).trim();

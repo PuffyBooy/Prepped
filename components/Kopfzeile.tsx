@@ -9,6 +9,7 @@ import SuchKnopf from "@/components/nav/SuchKnopf";
 import UntenLeiste from "@/components/nav/UntenLeiste";
 import NavSymbol, { type SymbolName } from "@/components/nav/Symbol";
 import { ADMIN_BEREICHE } from "@/lib/admin-menue";
+import { pfadAn } from "@/lib/funktion-pfade";
 import { menueHrefs, navigation, type NavEintrag, type NavGruppe, type NavPunkt } from "@/lib/navigation";
 import type { AktuellerNutzer } from "@/lib/session";
 import Logo from "@/components/Logo";
@@ -36,6 +37,8 @@ type Props = {
   schule?: { name: string; slug: string; logo: string | null } | null;
   /** Etappe 3c: in der Tester-Gruppe (lib/schalter.ts) – „Beta“-Abzeichen neben dem Namen */
   tester?: boolean;
+  /** eingeschaltete Feature-Schalter (lib/schalter.ts aktiveFunktionen): Links zu abgeschalteten Funktionen fehlen */
+  funktionen?: string[];
 };
 
 const ADMIN_SYMBOL: Record<string, SymbolName> = {
@@ -168,13 +171,15 @@ function PersonSymbol() {
  * Breit: Logo · Hauptpunkte (Menüs klappen auf) · Suche · Glocke · Hell/Dunkel · Konto ▾.
  * Handy: oben Logo · Suche · Glocke · Konto ▾, unten die Leiste; Menüpunkte öffnen dort ein Blatt von unten.
  */
-export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null, tester = false }: Props) {
+export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null, tester = false, funktionen }: Props) {
   const nav = navigation(nutzer.rolle, {
     zahlen: { offeneAbgaben, postfachNeu, zurFreigabe },
     gruppen,
     fachPfade: faecher.map((f) => `/${f}`),
     adminBereiche: nutzer.rolle === "admin" ? adminLinks() : [],
+    funktionen,
   });
+  const an = (k: string) => !funktionen || funktionen.includes(k);
   const rolle = ROLLE_TEXT[nutzer.rolle];
   return (
     <>
@@ -184,7 +189,8 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
             <Logo groesse={30} />
           </Link>
           {schule && (
-            <Link href={`/schule/${schule.slug}`} className="kopf-schule" title={schule.name}>
+            // Feature-Schalter „Schulseiten“ aus: Logo und Name bleiben, nur ohne Link
+            <Link href={an("schulseiten") ? `/schule/${schule.slug}` : "/"} className="kopf-schule" title={schule.name}>
               {schule.logo && (
                 // eslint-disable-next-line @next/next/no-img-element -- kleines, geprüftes Schullogo (/api/schulen/<id>/logo)
                 <img src={schule.logo} alt={`Logo ${schule.name}`} height={28} />
@@ -195,7 +201,7 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
 
           <nav className="kopf-nav nav-breit" aria-label="Hauptmenü">
             {nav.oben.map((p) => (
-              <Punkt key={p.id} p={p} pruefungen={pruefungen} />
+              <Punkt key={p.id} p={p} pruefungen={an("pruefungen") ? pruefungen : []} />
             ))}
           </nav>
 
@@ -208,7 +214,7 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
             <SuchKnopf />
           </span>
 
-          {nutzer.rolle === "mitglied" ? (
+          {!an("postfach") ? null : nutzer.rolle === "mitglied" ? (
             <Glocke zahl={postfachNeu} />
           ) : (
             // Lehrkräfte haben das Postfach oben in der Leiste; am Handy nicht in der Leiste unten, darum dort die Glocke
@@ -260,7 +266,7 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
       <div className="nav-schmal-block">
         <UntenLeiste punkte={nav.unten} />
       </div>
-      <Befehle eintraege={befehle} adminSuche={nutzer.rolle === "admin" && !nutzer.ansichtVon} />
+      <Befehle eintraege={befehle.filter((b) => pfadAn(b.href, funktionen))} adminSuche={nutzer.rolle === "admin" && !nutzer.ansichtVon} stoffSuche={an("suche")} />
     </>
   );
 }

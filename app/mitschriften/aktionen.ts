@@ -8,6 +8,7 @@ import { mitschriftEntfernen, mitschriftLesen } from "@/lib/mitschriften";
 import { adminPflicht, nutzerPflicht } from "@/lib/session";
 import { pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 import { protokollieren } from "@/lib/protokoll";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 function neuLaden() {
   revalidatePath("/mitschriften");
@@ -16,6 +17,7 @@ function neuLaden() {
 
 /** Löschen: die eigene, noch nicht verarbeitete Datei – oder jede, wenn man Admin ist. */
 export async function mitschriftLoeschen(id: number) {
+  await funktionPflicht("mitschriften");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const ich = await nutzerPflicht();
@@ -31,6 +33,7 @@ export async function mitschriftLoeschen(id: number) {
 
 /** Admin: als verarbeitet markieren (oder zurück auf neu). */
 export async function mitschriftStatus(id: number, verarbeitet: boolean) {
+  await funktionPflicht("mitschriften");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   verarbeitet = pruefeWahr(verarbeitet, "verarbeitet");

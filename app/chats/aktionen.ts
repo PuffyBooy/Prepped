@@ -6,11 +6,13 @@ import { demoGesperrt, nutzerPflicht } from "@/lib/session";
 import { pruefeText, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 import { abgabeSetzen, blattLesen, darfBlattSehen, meineBlaetter } from "@/lib/abgaben";
 import type { AbhakenKarte } from "@/lib/tutor-teile";
+import { funktionPflicht } from "@/lib/funktion-pflicht";
 
 const THEMA = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 
 /** Frühere Gespräche zu einem Thema ("fach/thema") für die Liste im Chatfenster. */
 export async function chatsZumThema(thema: string) {
+  await funktionPflicht("ki_tutor");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   thema = pruefeText(thema, "thema");
   const ich = await nutzerPflicht();
@@ -20,6 +22,7 @@ export async function chatsZumThema(thema: string) {
 
 /** Ein eigenes Gespräch laden, um es weiterzuführen. */
 export async function chatOeffnen(id: number) {
+  await funktionPflicht("ki_tutor");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const ich = await nutzerPflicht();
@@ -29,6 +32,7 @@ export async function chatOeffnen(id: number) {
 }
 
 export async function chatLoeschen(id: number) {
+  await funktionPflicht("ki_tutor");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   id = pruefeZahl(id, "id");
   const ich = await nutzerPflicht();
@@ -38,6 +42,7 @@ export async function chatLoeschen(id: number) {
 }
 
 export async function alleChatsLoeschen() {
+  await funktionPflicht("ki_tutor");
   const ich = await nutzerPflicht();
   await chatsLoeschen(ich.id, "alle");
   revalidatePath("/chats");
@@ -49,6 +54,7 @@ export async function alleChatsLoeschen() {
  * mit denselben Prüfungen wie auf der Seite „Abgaben“ (abgabeSetzen: Beispiel auf dem Blatt, Frist/Sperre).
  */
 export async function abhakenBestaetigen(chatId: number, karteId: string, ja: boolean): Promise<{ ok: boolean; karte?: AbhakenKarte; text?: string }> {
+  await funktionPflicht("ki_tutor");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   chatId = pruefeZahl(chatId, "chatId");
   karteId = pruefeText(karteId, "karteId", 40);
