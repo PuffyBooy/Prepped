@@ -515,7 +515,7 @@ export const HILFE: HilfeArtikel[] = [
     gruppe: "lehrkraft",
     titel: "Fragen, Wünsche und Mitschriften",
     kurz: "Was deine Schüler:innen schicken, siehst du im Postfach.",
-    schritte: ["„Postfach“ zeigt Neues. Dazu „Unterricht“ → „Wünsche & Fragen“ und „Stoff“ → „Zur Freigabe“ (Einreichungen).", "Fragen beantworten oder als geklärt markieren, Mitschriften annehmen."],
+    schritte: ["„Postfach“ zeigt Neues: Fragen, Wünsche und Einreichungen. Einreichungen findest du auch unter „Stoff“ → „Zur Freigabe“.", "Fragen beantworten oder als geklärt markieren, Mitschriften annehmen."],
     link: { href: "/postfach", text: "Zum Postfach" },
     stichworte: "fragen wünsche einreichungen mitschriften",
   },

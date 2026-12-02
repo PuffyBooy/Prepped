@@ -1,3 +1,4 @@
+import Ikon from "@/components/Ikon";
 import { StartphaseHinweis } from "@/components/StartphaseHinweis";
 import Link from "next/link";
 import StartFrage from "./StartFrage";
@@ -255,7 +256,7 @@ async function FuerLehrkraft({ ich, oben }: { ich: AktuellerNutzer; oben: React.
     <main className="seite seite-breit heute">
       <Kopf ich={ich} unter={unter} />
       {oben}
-      {!ich.ansichtVon && <StartFrage vorschlaege={[]} />}
+      {/* Etappe 6.3: der Tutor ist für Lehrkräfte nachrangig – nur im Menü, keine Frage-Eingabe auf der Übersicht */}
 
       <div className="heute-raster">
         <Karte titel="Postfach" mehr={{ href: "/postfach", text: "Alles ansehen" }}>
@@ -266,7 +267,7 @@ async function FuerLehrkraft({ ich, oben }: { ich: AktuellerNutzer; oben: React.
               {neu.slice(0, 5).map((e) => (
                 <Link key={e.id} href={e.href} className="heute-zeile">
                   <span className="heute-symbol" aria-hidden>
-                    {e.art === "frage" ? "❓" : e.art === "wunsch" ? "💡" : e.art === "einreichung" ? "📥" : e.art === "vorschlag" ? "🧱" : "✉️"}
+                    <Ikon name={e.art === "frage" ? "frage" : e.art === "wunsch" ? "wuensche" : e.art === "einreichung" ? "einreichungen" : e.art === "vorschlag" ? "stoff" : "postfach"} />
                   </span>
                   <span className="heute-was">
                     <b>{e.titel}</b>
@@ -289,7 +290,7 @@ async function FuerLehrkraft({ ich, oben }: { ich: AktuellerNutzer; oben: React.
               {kurse.slice(0, 6).map((k) => (
                 <Link key={k.id} href={`/unterricht/kurs/${k.id}`} className="heute-zeile">
                   <span className="heute-symbol" aria-hidden>
-                    🏫
+                    <Ikon name="kurse" />
                   </span>
                   <span className="heute-was">
                     <b>{k.anzeige}</b>
@@ -319,21 +320,21 @@ async function FuerLehrkraft({ ich, oben }: { ich: AktuellerNutzer; oben: React.
         <Karte titel="Schnell erledigt">
           <div className="heute-knoepfe">
             <Link href="/unterricht/stoff" className="heute-gross">
-              <span aria-hidden>🧱</span>
+              <Ikon name="stoff" />
               <span>
                 <b>Lernseite bauen</b>
                 <small>aus deinem Material, mit KI</small>
               </span>
             </Link>
             <Link href="/unterricht" className="heute-gross">
-              <span aria-hidden>📝</span>
+              <Ikon name="stift" />
               <span>
                 <b>Aufgabenblatt</b>
                 <small>oder Mitteilung an einen Kurs</small>
               </span>
             </Link>
             <Link href="/unterricht/termine" className="heute-gross">
-              <span aria-hidden>🗓️</span>
+              <Ikon name="termine" />
               <span>
                 <b>Termine einlesen</b>
                 <small>Schularbeitsplan als Foto/PDF</small>
@@ -341,7 +342,7 @@ async function FuerLehrkraft({ ich, oben }: { ich: AktuellerNutzer; oben: React.
             </Link>
             {ich.rolle === "admin" ? (
               <Link href="/admin" className="heute-gross">
-                <span aria-hidden>⚙️</span>
+                <Ikon name="einstellungen" />
                 <span>
                   <b>Admin</b>
                   <small>Übersicht, Personen, System</small>
@@ -349,7 +350,7 @@ async function FuerLehrkraft({ ich, oben }: { ich: AktuellerNutzer; oben: React.
               </Link>
             ) : (
               <Link href="/unterricht/einladungen" className="heute-gross">
-                <span aria-hidden>✉️</span>
+                <Ikon name="einladungen" />
                 <span>
                   <b>Einladen</b>
                   <small>Schüler:innen per Link oder Code</small>

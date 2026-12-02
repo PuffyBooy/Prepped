@@ -131,9 +131,10 @@ async function keineTotenLinks(p, links, wer) {
     await lk.locator('.kopf-nav [data-menue="unterricht"] > button').click();
     const u = await text(lk, '.kopf-nav [data-menue="unterricht"] .menue-liste');
     pruef(['Meine Klassen', 'Meine Kurse', 'Prüfungen & Termine', 'Schüler einladen'].every((x) => u.includes(x)), 'Unterricht ▾: ' + u);
+    pruef(!u.includes('Wünsche & Fragen'), 'Unterricht ▾ ohne „Wünsche & Fragen“ (Etappe 6.3)');
     await lk.locator('.kopf-nav [data-menue="stoff"] > button').click();
     const st = await text(lk, '.kopf-nav [data-menue="stoff"] .menue-liste');
-    pruef(['Hochladen', 'Baukasten', 'Material', 'Zur Freigabe'].every((x) => st.includes(x)), 'Stoff ▾: ' + st);
+    pruef(['Neues Thema', 'Baukasten', 'Material', 'Zur Freigabe'].every((x) => st.includes(x)) && !st.includes('Hochladen'), 'Stoff ▾: ' + st);
     pruef((await lk.locator('.kopf [data-menue="schule"]').count()) === 0, 'kein „Schule ▾“ (Rolle Schul-Admin gibt es noch nicht)');
     await keineTotenLinks(lk, await kopfLinks(lk), 'Lehrkraft');
     fehler.push(...lk.__fehler);
@@ -145,7 +146,7 @@ async function keineTotenLinks(p, links, wer) {
     await keineTotenLinks(a, await kopfLinks(a), 'Admin (Kopfzeile)');
     await a.goto(B + '/admin');
     const bereiche = await a.locator('.admin-leiste-gross a').evaluateAll((as) => as.map((x) => x.firstChild.textContent.trim()));
-    pruef(bereiche.join(',') === 'Übersicht,Schulen,Personen,Pläne,Postfach,KI,Inhalte,Medien,Server,System', 'Seitenleiste: ' + bereiche.join(' · '));
+    pruef(bereiche.join(',') === 'Übersicht,Postfach,Schulen,Personen,Klassen,Pläne,KI,Inhalte,Medien,Server,System', 'Seitenleiste: ' + bereiche.join(' · '));
     // alle Seiten des bisherigen Admin-Menüs (vor Etappe 1) – keine darf verloren gehen
     const ALT = ['/admin', '/admin/faecher', '/admin/hochladen', '/admin/stoff', '/admin/klassen', '/admin/kurse', '/admin/nutzer', '/admin/einladungen', '/admin/pruefungen',
       '/admin/postfach', '/admin/anfragen', '/admin/vorschlaege', '/admin/mitschriften', '/admin/wuensche', '/admin/email', '/admin/ki', '/admin/material', '/admin/system',

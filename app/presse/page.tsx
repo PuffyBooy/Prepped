@@ -4,7 +4,7 @@ import Logo from "@/components/Logo";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok } from "@/components/oeffentlich/Symbole";
 import { FAVICON, SYMBOL, symbolSvg } from "@/lib/logo";
-import { betreiberLesen } from "@/lib/rechtliches";
+import { KONTAKT_MAIL } from "@/lib/kontakt";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 
 export const metadata: Metadata = oeffentlicheSeite({
@@ -35,9 +35,9 @@ function Downloads({ name }: { name: string }) {
   );
 }
 
-/** Presse (Etappe 6): Kurztext, Logos zum Herunterladen, Beispiel-Screenshots, Pressekontakt (E-Mail aus dem Impressum). */
+/** Presse (Etappe 6): Kurztext, Logos zum Herunterladen, Beispiel-Screenshots, Pressekontakt (öffentliche Adresse aus lib/kontakt.ts, nicht die Impressums-Mail). */
 export default async function PresseSeite() {
-  const email = (await betreiberLesen()).email?.trim() || null;
+  const email: string | null = KONTAKT_MAIL;
   return (
     <OeffentlicherRahmen seite="presse" familie="f2">
       <section className="o-seitenheld o-mitte" aria-labelledby="titel">

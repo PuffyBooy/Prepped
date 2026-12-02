@@ -33,9 +33,7 @@ export default async function KiSeite() {
   ]);
   return (
     <div className="stapel">
-      <p className={`status-punkt ${werte.apiKeyVorhanden ? "ok" : "fehlt"}`}>
-        <span aria-hidden>{werte.apiKeyVorhanden ? "✓" : "!"}</span> {werte.apiKeyVorhanden ? "KI ist an" : "KI ist aus: es fehlt der API-Key"}
-      </p>
+      {!werte.apiKeyVorhanden && <p className="leise">Es fehlt der API-Key. Ohne ihn laufen Tutor und Seitenbau nicht.</p>}
       <section className="panel stapel">
         <KiFormular werte={werte} modelle={KI_MODELLE.map((m) => ({ ...m }))} elevenKey={stimme.keyVorhanden} />
         <p className="leise klein">Verarbeitung: {ki.name}.</p>

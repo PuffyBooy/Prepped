@@ -174,9 +174,9 @@ async function hochladenUndBauen(p, uid, dateien, wer) {
   console.log('4 Lehrkraft: eigener Stoff, Freigeben mit Kurs');
   const l = await login(b, 'lehrerin', 'lehrerin1234');
   await l.goto(B + '/unterricht/stoff');
-  pruef(await l.locator('a[href="/unterricht/stoff/hochladen"]').count() > 0, 'Link „Stoff hochladen“ auf /unterricht/stoff');
-  await l.locator('a[href="/unterricht/stoff/hochladen"]').first().click();
-  await l.waitForURL(/\/unterricht\/stoff\/hochladen/);
+  // Etappe 6.3: kein Einstieg mehr in der Oberfläche (Schüler:innen laden selbst hoch) – die Seite selbst bleibt erreichbar
+  pruef(await l.locator('main a[href="/unterricht/stoff/hochladen"]').count() === 0, 'kein Link „Stoff hochladen“ mehr auf /unterricht/stoff');
+  await l.goto(B + '/unterricht/stoff/hochladen');
   pruef(await l.locator('#h-stufe').count() === 0 && await l.locator('#h-kurs').count() === 1, 'Lehrkraft: ohne „Für welche Klasse“, mit Kurs-Auswahl');
   pruef(await l.locator('#h-fach').inputValue() === '', 'Fach steht auf „KI erkennt das Fach“');
   const bauL = await hochladenUndBauen(l, LEHRERIN, [HEFT], 'Lehrkraft');

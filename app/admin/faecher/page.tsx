@@ -6,6 +6,7 @@ import { faecherLesen } from "@/lib/inhalte";
 import { themaInfosLesen } from "@/lib/kurse";
 import { stufeName } from "@/lib/stufen";
 import { adminPflicht } from "@/lib/session";
+import { fachStil } from "@/lib/stile/faecher";
 
 export const metadata = { title: "Fächer" };
 
@@ -39,8 +40,8 @@ export default async function FaecherSeite() {
             const anzahlKurse = kurse.filter((k) => k.fach === f.slug).length;
             return (
               <Link key={f.slug} href={`/admin/faecher/${f.slug}`} className="fach-karte">
-                <span className="fach-karte-name">
-                  {f.symbol ? `${f.symbol} ` : ""}
+                <span className="fach-karte-name" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <span className="la-fachpunkt fach-farbe" style={fachStil(f.slug)} aria-hidden />
                   {f.name}
                 </span>
                 <span className="leise klein">
@@ -48,7 +49,7 @@ export default async function FaecherSeite() {
                   {vonLehrkraeften > 0 && ` (${vonLehrkraeften} von Lehrkräften)`} · {anzahlKurse} {anzahlKurse === 1 ? "Kurs" : "Kurse"}
                 </span>
                 {stufen.length > 0 && <span className="leise klein">{stufen.length === 1 ? stufeName(stufen[0]) : `${stufen[0]}. bis ${stufeName(stufen[stufen.length - 1])}`}</span>}
-                {themen.length === 0 && <span className="abzeichen grau">noch leer</span>}
+                {themen.length === 0 && <span className="abz leise">noch leer</span>}
               </Link>
             );
           })}

@@ -14,6 +14,7 @@ import {
   type Ergebnis,
 } from "./aktionen";
 import NutzerSuche from "@/components/NutzerSuche";
+import KopierKnopf from "@/app/admin/einladungen/KopierKnopf";
 
 /** Kleiner Helfer: Server-Funktion ausführen, Ergebnis merken, Seite neu laden. */
 function useAktion() {
@@ -60,15 +61,16 @@ export function Meldung({ ergebnis }: { ergebnis: Ergebnis | null }) {
 export function CodeKarte({ klasseId, code }: { klasseId: number; code: string }) {
   const { laeuft, ergebnis, ausfuehren } = useAktion();
   return (
-    <section className="panel code-karte">
-      <span className="leise klein">Klassen-Code</span>
-      <b className="mono code-gross" style={{ userSelect: "all" }}>
+    <section className="sticker gerade code-karte la-code">
+      <span className="la-kicker">Klassen-Code</span>
+      <b className="mono code-gross la-code-wert" style={{ userSelect: "all" }}>
         {code}
       </b>
       <p className="klein leise">
         Mit diesem Code registrieren sich Schüler selbst oder treten unter „Abgaben“ mit ihrem bestehenden Account bei.
       </p>
       <div className="reihe">
+        <KopierKnopf text={code} klein beschriftung="Code kopieren" />
         <button
           type="button"
           className="knopf geist klein"

@@ -34,11 +34,9 @@ export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { t
     seiten.push(
       { titel: "Unterricht", unter: "Kurse, Klassen", href: "/unterricht", symbol: "🏫" },
       { titel: "Mein Stoff", unter: "Baukasten: Themen, Seiten, KI", href: "/unterricht/stoff", symbol: "🧱" },
-      { titel: "Stoff hochladen", unter: "Mein Stoff – die KI macht Themen daraus", href: "/unterricht/stoff/hochladen", symbol: "⬆️" },
       { titel: "Mediathek", href: "/unterricht/material", symbol: "📎" },
       { titel: "Termine", unter: "Schularbeitsplan einlesen", href: "/unterricht/termine", symbol: "🗓️" },
       { titel: "Einreichungen", unter: "Uploads der Schüler", href: "/unterricht/einreichungen", symbol: "📥" },
-      { titel: "Wünsche & Fragen", unter: "aus meinen Kursen", href: "/unterricht/rueckmeldungen", symbol: "💬" },
       { titel: "Einladungen", unter: "Schüler und Lehrkräfte einladen", href: "/unterricht/einladungen", symbol: "✉️" },
       { titel: "Kurs anlegen", href: "/unterricht/kurs-neu", symbol: "➕" },
     );

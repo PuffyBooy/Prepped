@@ -4,6 +4,8 @@ import { istBeispielkurs } from "@/lib/beispielkurs";
 import { aktiveLinks } from "../einladenDaten";
 import { inhaltOptionen } from "@/lib/zugang";
 import Link from "next/link";
+import Ikon from "@/components/Ikon";
+import SprungReiter from "@/components/SprungReiter";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import BlaetterBereich from "../BlaetterBereich";
@@ -91,7 +93,7 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
             ← Meine Kurse
           </Link>
         )}
-        <span className="tag">Kurs</span>
+        <span className="la-kicker">Kurs</span>
         <h1>{k.anzeige}</h1>
         <p className="reihe" style={{ gap: 8 }}>
           {k.klassen.map((x) => (
@@ -104,13 +106,14 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
           </span>
         </p>
         <Link href={`/unterricht/kurs/${k.id}/vorschau`} className="knopf geist klein" style={{ justifySelf: "start" }}>
-          👀 So sieht&apos;s die Klasse
+          <Ikon name="ueben" groesse={15} />
+          So sieht&apos;s die Klasse
         </Link>
       </header>
       {beispiel && (
         <div className="meldung ok beispiel-hinweis" role="note">
           <span>
-            🧪 <b>Beispielkurs</b> – die Schüler:innen sind erfunden und können sich nicht anmelden. Probier alles aus: Stoff zuweisen, Aufgabenblätter,
+            <b>Beispielkurs</b> – die Schüler:innen sind erfunden und können sich nicht anmelden. Probier alles aus: Stoff zuweisen, Aufgabenblätter,
             Mitteilungen. Echte Schüler:innen sehen nichts davon.
           </span>
           {!admin && (
@@ -123,18 +126,20 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
         </div>
       )}
 
-      <nav className="sprung-nav" aria-label="Bereiche des Kurses">
-        <a href="#mitteilungen">Mitteilungen</a>
-        <a href="#stoff">Stoff</a>
-        <a href="#abgaben">Abgaben</a>
-        <a href="#pruefungen">Prüfungen</a>
-        <a href="#schueler">Schüler &amp; einladen</a>
-        <a href="#einstellungen">Einstellungen</a>
-      </nav>
+      <SprungReiter
+        label="Bereiche des Kurses"
+        reiter={[
+          { id: "mitteilungen", text: "Mitteilungen" },
+          { id: "stoff", text: "Stoff" },
+          { id: "abgaben", text: "Abgaben" },
+          { id: "pruefungen", text: "Prüfungen", zahl: pruefungen.length },
+          { id: "schueler", text: "Schüler & einladen", zahl: schueler.length },
+          { id: "einstellungen", text: "Einstellungen" },
+        ]}
+      />
 
       <section id="mitteilungen" className="panel einstellung-bereich">
         <header>
-          <span className="tag">📣</span>
           <h2>Mitteilungen</h2>
         </header>
         <p className="leise klein">Eine kurze Nachricht an alle Schüler des Kurses. Sie steht 3 Wochen im Postfach der Schüler, auf der Fach-Seite und bei „Meine Kurse“ (die neueste eine Woche lang auch auf der Startseite).</p>
@@ -146,7 +151,6 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
 
       <section id="stoff" className="panel einstellung-bereich">
         <header>
-          <span className="tag">1</span>
           <h2>Stoff</h2>
         </header>
         <p className="leise klein">
@@ -178,7 +182,6 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
 
       <section id="pruefungen" className="panel einstellung-bereich">
         <header>
-          <span className="tag">3</span>
           <h2>Prüfungen</h2>
         </header>
         <p className="leise klein">
@@ -196,7 +199,6 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
 
       <section id="schueler" className="panel einstellung-bereich">
         <header>
-          <span className="tag">4</span>
           <h2>Schüler ({schueler.length})</h2>
         </header>
         <div className="stapel" style={{ gap: 6 }}>
@@ -230,7 +232,6 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
 
       <section id="einstellungen" className="panel einstellung-bereich">
         <header>
-          <span className="tag">5</span>
           <h2>Einstellungen</h2>
         </header>
         <KursEinstellungen

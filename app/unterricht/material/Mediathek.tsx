@@ -104,7 +104,7 @@ export function PlatzBalken({ zeilen, gesamt }: { zeilen: { name: string; bytes:
             {z.name}
           </span>
           <span className="balken" aria-hidden>
-            <span style={{ width: `${Math.max(2, (z.bytes / max) * 100)}%`, background: "var(--accent)" }} />
+            <span style={{ width: `${Math.max(2, (z.bytes / max) * 100)}%`, background: "var(--lime)" }} />
           </span>
           <span className="klein" style={{ textAlign: "right" }}>
             {groesse(z.bytes) || "0 KB"}

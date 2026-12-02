@@ -2,7 +2,8 @@ import Link from "next/link";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import NutzerAktionen from "./NutzerAktionen";
 import RolleWaehlen from "./RolleWaehlen";
-import TutorFreischalten from "./TutorFreischalten";
+import TutorFreischalten, { TutorLimit } from "./TutorFreischalten";
+import Ikon from "@/components/Ikon";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
 import { db } from "@/lib/db";
 import { klasse, klassenMitglied, passkey, seitenaufruf, tutorFrage, tutorFreischaltung, user } from "@/lib/db/schema";
@@ -13,9 +14,22 @@ import { istPlatzhalterEmail } from "@/lib/passwort";
 import { adminPflicht } from "@/lib/session";
 import { datumKurz, datumMitZeit, heuteInWien } from "@/lib/zeit";
 
-export default async function NutzerSeite({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+const ROLLEN_FILTER = [
+  { wert: "", text: "Alle" },
+  { wert: "mitglied", text: "Schüler" },
+  { wert: "lehrkraft", text: "Lehrkräfte" },
+  { wert: "admin", text: "Admin" },
+];
+
+/**
+ * Admin › Personen (Etappe 6.3, Vorlage nutzer.html): Suche und Rollen-Filter, Erklärung aufklappbar, 8 Spalten.
+ * Passwort, Sperren, Löschen, Tester und eigenes Tutor-Limit stehen im Zeilenmenü „⋯“. Unter 900 px werden die Zeilen Karten.
+ */
+export default async function NutzerSeite({ searchParams }: { searchParams: Promise<{ q?: string; rolle?: string }> }) {
   const ich = await adminPflicht();
-  const q = String((await searchParams).q ?? "").trim().slice(0, 60);
+  const sp = await searchParams;
+  const q = String(sp.q ?? "").trim().slice(0, 60);
+  const rolle = ROLLEN_FILTER.some((r) => r.wert === sp.rolle) ? String(sp.rolle) : "";
   // Suche: jedes Wort muss in Vorname, Nachname, Benutzername oder E-Mail vorkommen; „#1042“ sucht die Nummer
   const nr = /^#?(\d{1,9})$/.exec(q);
   const woerter = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 4);
@@ -81,8 +95,21 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
     .leftJoin(fragen, sql`${fragen.userId} = ${user.id}`)
     .leftJoin(fragenHeute, sql`${fragenHeute.userId} = ${user.id}`)
     .leftJoin(tutorFreischaltung, eq(tutorFreischaltung.userId, user.id))
-    .where(and(suchFilter, isNull(user.demoWelt)))
+    .where(and(suchFilter, isNull(user.demoWelt), rolle ? eq(user.role, rolle) : undefined))
     .orderBy(desc(user.lastLoginAt), user.username);
+  // Zahlen für die Rollen-Pillen (mit derselben Suche)
+  const proRolle = await db
+    .select({ rolle: user.role, n: sql<number>`count(*)::int` })
+    .from(user)
+    .where(and(suchFilter, isNull(user.demoWelt)))
+    .groupBy(user.role);
+  const zahlRolle = (r: string) => proRolle.filter((x) => !r || x.rolle === r).reduce((a, x) => a + x.n, 0);
+  const link = (r: string) => {
+    const p = new URLSearchParams();
+    if (q) p.set("q", q);
+    if (r) p.set("rolle", r);
+    return `/admin/nutzer${p.size ? `?${p}` : ""}`;
+  };
 
   // Wer unterrichtet was (Lehrkräfte: Kurse = Fach + Klasse, beliebig viele) und wer ist in welcher Klasse
   const faecher = await faecherLesen({ auchUnsichtbare: true });
@@ -96,106 +123,154 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
   for (const m of mitglied) klassenVon.set(m.userId, [...(klassenVon.get(m.userId) ?? []), m.name]);
 
   return (
-    <section className="panel">
-      <h2>Nutzer ({nutzer.length})</h2>
-      <p className="leise klein">
-        Sperren meldet sofort ab und verhindert neue Logins. Löschen entfernt den Account; die Statistik pro Thema bleibt
-        erhalten. Als „Lehrkraft“ kann jemand Klassen anlegen und Aufgabenblätter verwalten (unter „Meine Kurse“). „Passwort zurücksetzen“ erzeugt ein neues Passwort, das du der Person persönlich gibst. Unter „Tutor heute“
-        schaltest du einzelnen Personen mehr KI-Fragen frei: „+10 heute“ gilt nur bis Mitternacht, „eigenes Limit“ dauerhaft
-        statt des Standards aus dem Plan (jetzt pro Plan unter Admin → Pläne; bei aufgebrauchtem KI-Budget drosselt die Kostenbremse).
-      </p>
-      <form className="reihe" role="search" style={{ marginBlock: 8 }}>
-        <input className="eingabe" style={{ maxWidth: 360 }} type="search" name="q" defaultValue={q} placeholder="Suchen: Name, Benutzername, E-Mail oder #Nummer" aria-label="Nutzer suchen" />
-        <button className="knopf geist klein" type="submit">
-          Suchen
-        </button>
+    <section className="stapel" style={{ gap: 16 }}>
+      <div className="la-p-filter">
+        <form className="la-suchfeld" role="search">
+          <Ikon name="suche" />
+          <input type="search" name="q" defaultValue={q} placeholder="Name, Benutzername, E-Mail oder #Nummer" aria-label="Nutzer suchen" />
+          {rolle && <input type="hidden" name="rolle" value={rolle} />}
+        </form>
+        <nav className="la-pillen" aria-label="Nach Rolle filtern">
+          {ROLLEN_FILTER.map((r) => (
+            <Link key={r.wert || "alle"} href={link(r.wert)} aria-current={rolle === r.wert ? "true" : undefined}>
+              {r.text} <small>{zahlRolle(r.wert)}</small>
+            </Link>
+          ))}
+        </nav>
         {q && (
-          <Link href="/admin/nutzer" className="klein">
+          <Link href={rolle ? `/admin/nutzer?rolle=${rolle}` : "/admin/nutzer"} className="klein la-tlink">
             alle zeigen
           </Link>
         )}
-      </form>
-      <div className="tabelle-wrap">
-        <table>
+      </div>
+      <details className="la-aufklapp">
+        <summary>
+          <Ikon name="frage" />
+          Was bedeuten Sperren, Löschen und „Tutor heute“?
+        </summary>
+        <p>
+          Sperren meldet sofort ab und verhindert neue Logins. Löschen entfernt den Account; die Statistik pro Thema bleibt erhalten. Als „Lehrkraft“ kann
+          jemand Klassen anlegen und Aufgabenblätter verwalten. „Passwort erzeugen“ macht ein neues Passwort, das du der Person persönlich gibst. Unter
+          „Tutor heute“ schaltest du mehr KI-Fragen frei: „+10“ gilt nur bis Mitternacht, ein eigenes Limit (im Menü „⋯“) dauerhaft statt des Standards aus
+          dem Plan (Admin → Pläne). Bei aufgebrauchtem KI-Budget drosselt die Kostenbremse.
+        </p>
+      </details>
+      <div className="la-kachel la-p-tabelle">
+        <table className="la-tab la-p-tab">
           <thead>
             <tr>
-              <th>Name</th>
+              <th>Person</th>
               <th>E-Mail</th>
               <th>Rolle</th>
-              <th>Registriert</th>
               <th>Letzter Login</th>
-              <th className="zahl">Aufrufe</th>
-              <th className="zahl">KI-Fragen</th>
+              <th className="r">Aufrufe</th>
+              <th className="r" title="KI-Fragen insgesamt">
+                KI
+              </th>
               <th>Tutor heute</th>
-              <th>Aktionen</th>
+              <th>
+                <span className="sr-only">Aktionen</span>
+              </th>
             </tr>
           </thead>
           <tbody>
-            {nutzer.map((n) => (
-              <tr key={n.id} style={n.gesperrt ? { opacity: 0.6 } : undefined}>
-                <td>
-                  <b>{[n.vorname, n.nachname].filter(Boolean).join(" ") || <span className="leise">(kein Name)</span>}</b>{" "}
-                  <span className="mono leise klein">#{n.nummer}</span>
-                  <div className="mono klein">{n.name || n.username}</div>
-                  <Link href={`/admin/protokoll?person=${encodeURIComponent(n.id)}`} className="klein leise" data-protokoll-person={n.id}>
-                    Protokoll zu dieser Person →
-                  </Link>
-                  {n.gesperrt && <span className="abzeichen grau">gesperrt</span>}
-                  {n.tester && <BetaAbzeichen titel="Tester: sieht neue Funktionen zuerst" />}
-                  {/* Etappe 4 (lib/eltern.ts): unter 14 – Stand der Eltern-Zustimmung */}
-                  {n.rolle === "mitglied" && n.mind14 === false && (
-                    <div className="klein leise" data-eltern-admin={n.id}>
-                      unter 14 · Eltern:{" "}
-                      {n.elternOkAm
-                        ? `zugestimmt am ${datumKurz(n.elternOkAm)}`
-                        : n.elternAngefragtAm
-                          ? `ausstehend (Mail am ${datumKurz(n.elternAngefragtAm)})`
-                          : "ausstehend (noch keine Mail)"}
-                    </div>
-                  )}
-                </td>
-                <td className="klein">
-                  {istPlatzhalterEmail(n.email) ? (
-                    <span className="leise">– noch keine –</span>
-                  ) : (
-                    <>
-                      <span className="mono">{n.email}</span>
-                      {n.emailBestaetigt ? " ✓" : <span className="leise"> (unbestätigt)</span>}
-                    </>
-                  )}
-                </td>
-                <td>
-                  <RolleWaehlen userId={n.id} rolle={n.rolle} istIch={n.id === ich.id} />
-                  {kurseVon.get(n.id)?.length ? (
-                    <div className="leise klein" title="Kurse dieser Lehrkraft">
-                      {kurseVon.get(n.id)!.join(", ")}
-                    </div>
-                  ) : klassenVon.get(n.id)?.length ? (
-                    <div className="leise klein" title="Klassen">
-                      Klasse {klassenVon.get(n.id)!.sort().join(", ")}
-                    </div>
-                  ) : null}
-                </td>
-                <td className="klein">{datumKurz(n.registriert)}</td>
-                <td className="klein">{datumMitZeit(n.letzterLogin)}</td>
-                <td className="zahl">{n.aufrufe}</td>
-                <td className="zahl">{n.fragen}</td>
-                <td>
-                  <TutorFreischalten
-                    userId={n.id}
-                    heute={n.heute}
-                    standardLimit={standardLimit}
-                    eigenesLimit={n.eigenesLimit ?? null}
-                    bonusHeute={n.bonusTag === heute ? (n.bonus ?? 0) : 0}
-                  />
-                </td>
-                <td>
-                  <NutzerAktionen userId={n.id} name={n.name || n.username || ""} gesperrt={Boolean(n.gesperrt)} istIch={n.id === ich.id} hatEmail={!istPlatzhalterEmail(n.email)} istAdmin={n.rolle === "admin"} bestaetigt={Boolean(n.emailBestaetigt)} zweiFaktor={Boolean(n.zweiFaktor)} passkeys={Number(n.passkeys)} tester={n.tester} />
-                </td>
-              </tr>
-            ))}
+            {nutzer.map((n) => {
+              const name = n.name || n.username || "";
+              const bonusHeute = n.bonusTag === heute ? (n.bonus ?? 0) : 0;
+              return (
+                <tr key={n.id} style={n.gesperrt ? { opacity: 0.6 } : undefined}>
+                  <td className="la-name">
+                    <b>{[n.vorname, n.nachname].filter(Boolean).join(" ") || <span className="leise">(kein Name)</span>}</b>
+                    <span className="mono">
+                      #{n.nummer} · {name}
+                    </span>
+                    {(n.gesperrt || n.tester) && (
+                      <span className="reihe" style={{ gap: 6, marginTop: 6 }}>
+                        {n.gesperrt && <span className="abz warn">gesperrt</span>}
+                        {n.tester && <BetaAbzeichen titel="Tester: sieht neue Funktionen zuerst" />}
+                      </span>
+                    )}
+                    {/* Etappe 4 (lib/eltern.ts): unter 14 – Stand der Eltern-Zustimmung */}
+                    {n.rolle === "mitglied" && n.mind14 === false && (
+                      <span className="la-unter-text" data-eltern-admin={n.id}>
+                        unter 14 · Eltern:{" "}
+                        {n.elternOkAm
+                          ? `zugestimmt am ${datumKurz(n.elternOkAm)}`
+                          : n.elternAngefragtAm
+                            ? `ausstehend (Mail am ${datumKurz(n.elternAngefragtAm)})`
+                            : "ausstehend (noch keine Mail)"}
+                      </span>
+                    )}
+                  </td>
+                  <td className="la-mail" data-titel="E-Mail">
+                    {istPlatzhalterEmail(n.email) ? (
+                      <span className="leise">– noch keine –</span>
+                    ) : (
+                      <span>
+                        {n.email}
+                        <br />
+                        {n.emailBestaetigt ? <span className="abz live">bestätigt</span> : <span className="abz la-gold">unbestätigt</span>}
+                      </span>
+                    )}
+                  </td>
+                  <td className="la-rolle" data-titel="Rolle">
+                    <span>
+                      <RolleWaehlen userId={n.id} rolle={n.rolle} istIch={n.id === ich.id} />
+                      {kurseVon.get(n.id)?.length ? (
+                        <span className="la-unter-text" title="Kurse dieser Lehrkraft">
+                          {kurseVon.get(n.id)!.join(", ")}
+                        </span>
+                      ) : klassenVon.get(n.id)?.length ? (
+                        <span className="la-unter-text" title="Klassen">
+                          Klasse {klassenVon.get(n.id)!.sort().join(", ")}
+                        </span>
+                      ) : null}
+                    </span>
+                  </td>
+                  <td className="la-login" data-titel="Letzter Login">
+                    <span>
+                      {datumMitZeit(n.letzterLogin)}
+                      <small>seit {datumKurz(n.registriert)}</small>
+                    </span>
+                  </td>
+                  <td className="r m" data-titel="Aufrufe">
+                    {n.aufrufe}
+                  </td>
+                  <td className="r m" data-titel="KI-Fragen">
+                    {n.fragen}
+                  </td>
+                  <td data-titel="Tutor heute">
+                    <TutorFreischalten userId={n.id} heute={n.heute} standardLimit={standardLimit} eigenesLimit={n.eigenesLimit ?? null} bonusHeute={bonusHeute} />
+                  </td>
+                  <td className="la-menue-zelle">
+                    <NutzerAktionen
+                      userId={n.id}
+                      name={name}
+                      gesperrt={Boolean(n.gesperrt)}
+                      istIch={n.id === ich.id}
+                      hatEmail={!istPlatzhalterEmail(n.email)}
+                      istAdmin={n.rolle === "admin"}
+                      bestaetigt={Boolean(n.emailBestaetigt)}
+                      zweiFaktor={Boolean(n.zweiFaktor)}
+                      passkeys={Number(n.passkeys)}
+                      tester={n.tester}
+                      protokoll={`/admin/protokoll?person=${encodeURIComponent(n.id)}`}
+                    >
+                      <TutorLimit userId={n.id} standardLimit={standardLimit} eigenesLimit={n.eigenesLimit ?? null} bonusHeute={bonusHeute} />
+                    </NutzerAktionen>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
+        {nutzer.length === 0 ? (
+          <p className="la-p-fuss">Niemand gefunden.</p>
+        ) : (
+          <p className="la-p-fuss">
+            {nutzer.length} von {zahlRolle("")} {zahlRolle("") === 1 ? "Person" : "Personen"}
+          </p>
+        )}
       </div>
     </section>
   );

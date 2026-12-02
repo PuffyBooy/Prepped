@@ -14,6 +14,8 @@ import { workerZustand } from "@/lib/job-einstellungen";
 import { feedbackNeuAnzahl } from "@/lib/feedback";
 import { meldungenOffenAnzahl } from "@/lib/meldungen";
 import Link from "next/link";
+import { tutorEinstellungenLesen } from "@/lib/tutor";
+import { mailBereit } from "@/lib/mail";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -30,6 +32,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const feedbackZahl = feedbackNeuAnzahl().catch(() => 0);
   // Etappe 4: offene Meldungen („Fehler melden“)
   const meldungenZahl = meldungenOffenAnzahl().catch(() => 0);
+  // Status-Abzeichen neben der Überschrift auf „KI“ und „E-Mail“
+  const statusZahl = Promise.all([tutorEinstellungenLesen().then((e) => e.apiKeyVorhanden).catch(() => false), mailBereit().catch(() => false)]);
   const [anfragen, mitschriften, wuensche, vorschlaege, faecher, klassen, personen, lehrkraefte, worker] = await Promise.all([
     anzahl(db.select({ n }).from(schulAnfrage).where(eq(schulAnfrage.status, "neu"))),
     anzahl(db.select({ n }).from(mitschrift).where(eq(mitschrift.status, "neu"))),
@@ -41,20 +45,20 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ),
     offeneVorschlaege(),
     faecherLesen({ auchUnsichtbare: true, auchLeere: true }),
-    db.select({ id: klasse.id, name: klasse.name }).from(klasse).where(isNull(klasse.demoWelt)).orderBy(asc(klasse.name)),
+    db.select({ id: klasse.id, name: klasse.name, art: klasse.art }).from(klasse).where(isNull(klasse.demoWelt)).orderBy(asc(klasse.name)),
     anzahl(db.select({ n }).from(user).where(isNull(user.demoWelt))),
     lehrkraefteLesen(),
     // Seite mit eigenem Worker: meldet er sich nicht, deutlich oben auf jeder Admin-Seite
     workerZustand().catch(() => null),
   ]);
-  const [feedback, meldungen] = await Promise.all([feedbackZahl, meldungenZahl]);
+  const [feedback, meldungen, [kiAn, mailAn]] = await Promise.all([feedbackZahl, meldungenZahl, statusZahl]);
   const zaehler = { anfragen, mitschriften, wuensche, vorschlaege, feedback, meldungen, postfach: anfragen + mitschriften + wuensche + vorschlaege + feedback + meldungen };
   const neu = (
     <Suspense>
       <NeuMenue
         daten={{
           faecher: faecher.map((f) => ({ slug: f.slug, name: f.name })),
-          klassen: klassen.sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true })),
+          klassen: klassen.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true })),
           lehrkraefte: lehrkraefte.filter((l) => l.rolle === "lehrkraft" || l.rolle === "admin").map((l) => ({ id: l.id, name: l.name })),
         }}
       />
@@ -62,13 +66,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   );
   return (
     <main className="seite admin-rahmen">
-      <AdminNavigation zaehler={zaehler} anzahl={{ Inhalte: faecher.length, Personen: personen }} />
+      <AdminNavigation zaehler={zaehler} anzahl={{ Inhalte: faecher.length, Personen: personen, Klassen: klassen.filter((k) => k.art === "klasse").length }} />
       <div className="admin-inhalt stapel">
         <AdminSuche />
-        <AdminKopf zaehler={zaehler} neu={neu} />
+        <AdminKopf zaehler={zaehler} neu={neu} status={{ ki: Boolean(kiAn), mail: Boolean(mailAn) }} />
         {worker?.still && (
           <p className="meldung fehler" role="alert" id="worker-still">
-            ⚠ Hintergrund-Arbeit steht: {worker.text} Transkripte, PDFs, KI-Seitenbau und der Zeitplan bleiben liegen.{" "}
+            Hintergrund-Arbeit steht: {worker.text} Transkripte, PDFs, KI-Seitenbau und der Zeitplan bleiben liegen.{" "}
             <Link href="/admin/jobs">Zum Hintergrund</Link>
           </p>
         )}

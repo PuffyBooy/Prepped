@@ -258,7 +258,9 @@ function aufraeumen() {
 
     console.log('10 Als Nutzer ansehen');
     await ad.goto(B + '/admin/nutzer');
-    await ad.locator('tr', { hasText: 'a@x.at' }).getByRole('button', { name: '👁 Ansehen' }).click();
+    const zeileA = ad.locator('tr', { hasText: 'a@x.at' });
+    await zeileA.locator('.la-menue > summary').click(); // Aktionen stecken im ⋯-Menü der Zeile
+    await zeileA.getByRole('button', { name: 'Ansehen', exact: true }).click();
     await ad.waitForSelector('.ansicht-leiste', { timeout: 15000 });
     await ad.goto(B + '/konto');
     pruef((await text(ad, '.konto-hinweis')).includes('Du siehst das Konto von @schueler.a'), 'Hinweis „Du siehst das Konto von @schueler.a“');

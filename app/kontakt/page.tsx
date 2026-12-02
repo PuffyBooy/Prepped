@@ -3,6 +3,7 @@ import Link from "next/link";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken } from "@/components/oeffentlich/Symbole";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
+import { KONTAKT_MAIL } from "@/lib/kontakt";
 import KontaktFormular from "./KontaktFormular";
 
 export const metadata: Metadata = oeffentlicheSeite({
@@ -43,6 +44,10 @@ export default function KontaktSeite() {
                 <Link href="/fuer-schulen#anfrage">Für Schulen</Link>.
               </p>
             </div>
+            <p className="o-kt-weiter" id="kontakt-mail">
+              {"Oder schreib direkt an "}
+              <a href={`mailto:${KONTAKT_MAIL}`}>{KONTAKT_MAIL}</a>
+            </p>
             <p className="o-kt-weiter">
               {"Vielleicht schon beantwortet: "}
               <Link href="/faq">FAQ</Link>

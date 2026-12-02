@@ -11,20 +11,51 @@ type Props = {
   bonusHeute: number;
 };
 
-/** Mehr Tutor-Fragen für eine Person: Extra-Fragen nur für heute oder ein dauerhaft eigenes Tageslimit. */
-export default function TutorFreischalten({ userId, heute, standardLimit, eigenesLimit, bonusHeute }: Props) {
+function useAktion() {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
-  const [eingabe, setEingabe] = useState(eigenesLimit === null ? "" : String(eigenesLimit));
-  const limit = (eigenesLimit ?? standardLimit) + bonusHeute;
-
-  function ausfuehren(aktion: () => Promise<Ergebnis>) {
+  const ausfuehren = (aktion: () => Promise<Ergebnis>) =>
     starten(async () => {
       setErgebnis(await aktion());
       router.refresh();
     });
-  }
+  return { laeuft, ergebnis, setErgebnis, ausfuehren };
+}
+
+/** Spalte „Tutor heute“: Balken, gestellte/erlaubte Fragen und „+10“ (Extra-Fragen nur für heute). */
+export default function TutorFreischalten({ userId, heute, standardLimit, eigenesLimit, bonusHeute }: Props) {
+  const { laeuft, ergebnis, ausfuehren } = useAktion();
+  const limit = (eigenesLimit ?? standardLimit) + bonusHeute;
+  const anteil = limit > 0 ? Math.min(100, Math.round((heute / limit) * 100)) : 100;
+  return (
+    <div>
+      <div className="la-tutor">
+        <span className="la-meter" aria-hidden>
+          <i style={{ width: `${anteil}%` }} />
+        </span>
+        <span className="m" title="heute gestellte Fragen / Tageslimit">
+          {heute}/{limit}
+        </span>
+        <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => ausfuehren(() => bonusGeben(userId, 10))} title="10 Fragen mehr, nur heute" aria-label="+10 heute">
+          +10
+        </button>
+      </div>
+      {(eigenesLimit !== null || bonusHeute > 0) && (
+        <div className="la-tutor-extra">
+          {eigenesLimit !== null && <span className="abz leise">eigenes Limit {eigenesLimit}</span>}
+          {bonusHeute > 0 && <span className="abz leise">+{bonusHeute} heute</span>}
+        </div>
+      )}
+      {ergebnis && !ergebnis.ok && <span className="meldung fehler klein">{ergebnis.text}</span>}
+    </div>
+  );
+}
+
+/** Im Zeilenmenü: dauerhaft eigenes Tageslimit (leer = Standard aus dem Plan) und „+ heute“ zurücknehmen. */
+export function TutorLimit({ userId, standardLimit, eigenesLimit, bonusHeute }: Omit<Props, "heute">) {
+  const { laeuft, ergebnis, setErgebnis, ausfuehren } = useAktion();
+  const [eingabe, setEingabe] = useState(eigenesLimit === null ? "" : String(eigenesLimit));
 
   function limitSpeichern() {
     const text = eingabe.trim();
@@ -37,50 +68,35 @@ export default function TutorFreischalten({ userId, heute, standardLimit, eigene
   }
 
   return (
-    <div className="stapel" style={{ gap: 6, minWidth: 170 }}>
-      <span className="klein">
-        <b className="mono">
-          {heute} / {limit}
-        </b>{" "}
-        {eigenesLimit !== null && <span className="abzeichen">eigenes Limit {eigenesLimit}</span>}{" "}
-        {bonusHeute > 0 && <span className="abzeichen">+{bonusHeute} heute</span>}
-      </span>
-      <div className="reihe" style={{ gap: 6, flexWrap: "nowrap" }}>
-        <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => ausfuehren(() => bonusGeben(userId, 10))}>
-          +10 heute
-        </button>
-        {bonusHeute > 0 && (
-          <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => ausfuehren(() => bonusGeben(userId, 0))}>
-            Zurücknehmen
-          </button>
-        )}
-      </div>
+    <>
       <form
-        className="reihe"
-        style={{ gap: 6, flexWrap: "nowrap" }}
         onSubmit={(e) => {
           e.preventDefault();
           limitSpeichern();
         }}
       >
-        <span className="klein leise">Limit</span>
+        <span>Eigenes Tutor-Limit</span>
         <input
           className="eingabe mono klein"
           type="number"
           min={0}
           max={1000}
           placeholder={String(standardLimit)}
-          title="Eigenes Tageslimit (leer = Klassen-Standard)"
+          title="Eigenes Tageslimit (leer = Standard aus dem Plan)"
           aria-label="Eigenes Tageslimit"
           value={eingabe}
           onChange={(e) => setEingabe(e.target.value)}
-          style={{ width: 76 }}
         />
         <button type="submit" className="knopf geist klein" disabled={laeuft}>
           Speichern
         </button>
       </form>
+      {bonusHeute > 0 && (
+        <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => bonusGeben(userId, 0))}>
+          Extra-Fragen von heute zurücknehmen
+        </button>
+      )}
       {ergebnis && <span className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{ergebnis.text}</span>}
-    </div>
+    </>
   );
 }

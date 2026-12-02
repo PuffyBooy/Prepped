@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Ikon from "@/components/Ikon";
+import KopierKnopf from "../einladungen/KopierKnopf";
 import { BackupAufhebenFormular, BackupDownload, BackupKnopf, BackupZielFormular, BannerFormular, Funktionstest, LeistungMessen } from "./SystemKnoepfe";
 import { ResticKnoepfe, ZurueckFormular } from "./Sicherung";
 import { resticAngefordert, zurueckAngefordert } from "@/lib/sicherung";
@@ -110,10 +112,19 @@ export default async function SystemSeite() {
             </p>
           </>
         ) : (
-          <p className="meldung fehler klein">
-            Der Server meldet sich nicht. Backups und dieser Zustand laufen über das automatische Update – einmal am Server{" "}
-            <span className="mono">sudo bash scripts/auto-update-einrichten.sh</span> ausführen (siehe README).
-          </p>
+          <div className="la-warn-kachel" role="alert">
+            <span className="la-warn-ikon" aria-hidden>
+              <Ikon name="warnung" groesse={20} />
+            </span>
+            <div>
+              <b>Der Server meldet sich nicht.</b>
+              <p>Backups und dieser Zustand laufen über das automatische Update. Einmal am Server ausführen (siehe README):</p>
+              <div className="la-befehl">
+                <code>sudo bash scripts/auto-update-einrichten.sh</code>
+                <KopierKnopf text="sudo bash scripts/auto-update-einrichten.sh" beschriftung="Befehl kopieren" />
+              </div>
+            </div>
+          </div>
         )}
         <BackupKnopf angefordert={Boolean(angefordert)} />
         <h3>Aufheben</h3>

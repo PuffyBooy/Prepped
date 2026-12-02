@@ -41,13 +41,13 @@ export default async function KlassenSeite({ params, searchParams }: Props) {
         )}
       </header>
 
+      <CodeKarte klasseId={k.id} code={k.code} />
+
       <section className="panel einstellung-bereich" id="einladen">
         <h2>Schüler einladen</h2>
         <p className="leise klein">Link, Code oder QR-Code – wer sich damit registriert, ist sofort in der Klasse {k.name}.</p>
         <SchuelerEinladen klassen={[{ id: k.id, name: k.name }]} aktiv={await aktiveLinks([{ id: k.id, name: k.name }])} />
       </section>
-
-      <CodeKarte klasseId={k.id} code={k.code} />
 
       <section className="stapel">
         <div className="reihe" style={{ justifyContent: "space-between" }}>

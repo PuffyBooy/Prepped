@@ -159,6 +159,7 @@ const angemeldet = async (p) => !(await p.request.get(B + '/konto')).url().inclu
     pruef((await knopf.count()) === 1, 'Admin sieht „Passkeys entfernen“');
     const zeileA = admin.locator('tr', { hasText: 'schueler.a' }).first();
     if (await zeileA.count()) pruef((await zeileA.locator('button', { hasText: 'Passkeys entfernen' }).count()) === 0, 'ohne Passkeys kein Knopf');
+    await zeileC.locator('.la-menue > summary').click(); // Aktionen stecken im ⋯-Menü der Zeile
     await knopf.click();
     pruef(await warte(() => sql(`select count(*) from passkey where user_id = '${sc}'`) === '0'), 'alle Passkeys gelöscht');
     pruef(await warte(() => sql(`select count(*) from protokoll where text like 'schueler.c: alle Passkeys vom Admin entfernt%' and ziel_id = '${sc}' and zeit >= '${start}'`) === '1'), 'Protokoll mit ziel_id');

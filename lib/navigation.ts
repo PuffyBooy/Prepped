@@ -112,7 +112,6 @@ const unterricht: NavPunkt = {
         { href: "/unterricht/termine", text: "Prüfungen & Termine", kurz: "Termine", symbol: "termine" },
         { href: "/pruefungen", text: "Alle Prüfungen", kurz: "Prüfungen", symbol: "pruefungen" },
         { href: "/unterricht/einladungen", text: "Schüler einladen", symbol: "einladungen" },
-        { href: "/unterricht/rueckmeldungen", text: "Wünsche & Fragen", symbol: "wuensche" },
       ],
     },
   ],
@@ -128,7 +127,7 @@ function stoff(z: NavZahlen): NavPunkt {
     abschnitte: [
       {
         eintraege: [
-          { href: "/unterricht/stoff#neu", text: "Hochladen", symbol: "hochladen" },
+          { href: "/unterricht/stoff#neu", text: "Neues Thema", symbol: "plus" },
           { href: "/unterricht/stoff", text: "Baukasten", symbol: "stoff" },
           { href: "/unterricht/material", text: "Material", symbol: "material" },
           { href: "/unterricht/einreichungen", text: "Zur Freigabe", symbol: "einreichungen", zahl: z.zurFreigabe },

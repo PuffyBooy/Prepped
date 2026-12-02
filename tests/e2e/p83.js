@@ -28,7 +28,9 @@ async function login(b, n, pw) {
 }
 const uid = (n) => sql(`select id from "user" where username = '${n}'`);
 const SCHULE = 'P83 Testgymnasium Prüfstadt';
-const kachelZahl = async (p, id) => (await p.locator(`[data-kachel="${id}"] .admin-kachel-haupt b`).innerText()).trim();
+const kachelZahl = async (p, id) => (await p.locator(`[data-kachel="${id}"] b`).first().innerText()).trim();
+// Link einer Kachel: entweder die Kachel selbst (Heute, „Alles ruhig“) oder der Knopf in der Zu-tun-Zeile
+const kachelLink = (p, id) => p.locator(`a[data-kachel="${id}"], [data-kachel="${id}"] a`).first();
 const ganz = (t) => Number(String(t).replace(/[^\d]/g, ''));
 
 // dieselben Zählungen wie lib/admin-uebersicht.ts
@@ -61,7 +63,9 @@ function aufraeumen() {
     const a = await login(b, 'admin', 'testtest1234');
     await a.goto(B + '/admin');
     const ids = await a.locator('#uebersicht-heute [data-kachel]').evaluateAll((k) => k.map((x) => x.dataset.kachel));
-    pruef(ids.join() === 'aktiv,ki,schulen,anfragen,vorschlaege,mitschriften,wuensche,feedback,meldungen,probleme', 'zehn Kacheln oben: ' + ids.join(' · '));
+    pruef(ids.join() === 'aktiv,ki,schulen,einladungen', 'vier Kacheln „Heute“: ' + ids.join(' · '));
+    const zuTunIds = (await a.locator('.zu-tun [data-kachel]').evaluateAll((k) => k.map((x) => x.dataset.kachel))).sort();
+    pruef(zuTunIds.join() === 'anfragen,feedback,fragen,meldungen,mitschriften,probleme,vorschlaege,wuensche', '„Zu tun“ deckt alle Listen ab (offen oder „alles ruhig“): ' + zuTunIds.join(' · '));
     const aktiv = ganz(await kachelZahl(a, 'aktiv'));
     pruef(aktiv >= 1 && String(aktiv) === sqlAktiv(HEUTE), `Schüler heute aktiv: ${aktiv} (wie per SQL, mindestens Anna)`);
     const aktivText = await a.locator('[data-kachel="aktiv"]').innerText();
@@ -70,19 +74,24 @@ function aufraeumen() {
     pruef(/\d+,\d\d \$/.test(ki) && ki.includes('KI-Kosten heute') && /Monat \d+,\d\d \$/.test(ki), 'KI-Kosten heute und im Monat in $: ' + ki.replace(/\s+/g, ' '));
     pruef(/%|Bremse aus|kein Gesamtbudget/.test(ki), 'Stand der Kostenbremse sichtbar');
     pruef(String(ganz(await kachelZahl(a, 'feedback'))) === sqlFeedback() && Number(sqlFeedback()) >= 1, 'neues Feedback zählt mit: ' + sqlFeedback());
-    pruef((await a.locator('[data-kachel="feedback"].wichtig').count()) === 1, 'Feedback-Kachel hervorgehoben (es gibt Neues)');
+    pruef((await a.locator('.zu-tun li[data-kachel="feedback"]').count()) === 1, 'Feedback steht als offene Zeile in „Zu tun“ (es gibt Neues)');
     pruef(String(ganz(await kachelZahl(a, 'schulen'))) === sqlNeueSchulen() && Number(sqlNeueSchulen()) >= 1, 'neue Schulen (7 Tage): ' + sqlNeueSchulen());
     pruef(String(ganz(await kachelZahl(a, 'anfragen'))) === sqlAnfragen(), 'offene Schul-Anfragen wie per SQL: ' + sqlAnfragen());
-    const hrefs = await a.locator('#uebersicht-heute .admin-kachel-haupt').evaluateAll((l) => l.map((x) => x.getAttribute('href')));
-    pruef(hrefs.join() === '/admin/nutzer,/admin/nutzung#kostenbremse,/admin/schulen,/admin/anfragen,/admin/vorschlaege,/admin/mitschriften,/admin/wuensche,/admin/feedback,/admin/meldungen,/admin/protokoll?stufe=fehler',
-      'jede Kachel verlinkt ihre Liste');
-    pruef((await a.locator('#uebersicht-bestand .admin-kachel').count()) === 4 && (await a.locator('#uebersicht-bestand .admin-kachel-neu', { hasText: '+ neu' }).count()) === 4, 'unten: Bestand mit „+ neu“');
+    const ziele = {
+      aktiv: '/admin/nutzer', ki: '/admin/nutzung#kostenbremse', schulen: '/admin/schulen', einladungen: '/admin/einladungen',
+      anfragen: '/admin/anfragen', vorschlaege: '/admin/vorschlaege', mitschriften: '/admin/mitschriften', wuensche: '/admin/wuensche',
+      feedback: '/admin/feedback', meldungen: '/admin/meldungen', probleme: '/admin/protokoll?stufe=fehler',
+    };
+    const falsch = [];
+    for (const [id, ziel] of Object.entries(ziele)) if ((await kachelLink(a, id).getAttribute('href')) !== ziel) falsch.push(id);
+    pruef(falsch.length === 0, 'jede Kachel verlinkt ihre Liste' + (falsch.length ? ' – falsch: ' + falsch.join(', ') : ''));
+    pruef((await a.locator('#uebersicht-bestand .la-bestand-kachel').count()) === 4 && (await a.locator('#uebersicht-bestand .la-bestand-neu', { hasText: 'neu' }).count()) === 4, 'unten: Bestand mit „+ neu“');
     pruef((await a.locator('.zu-tun').count()) === 1, '„Zu tun“ bleibt');
-    await a.locator('[data-kachel="feedback"] a').click();
+    await kachelLink(a, 'feedback').click();
     await a.waitForURL(/\/admin\/feedback$/, { timeout: 8000 });
     pruef(true, 'Klick auf Feedback → /admin/feedback');
     await a.goto(B + '/admin');
-    await a.locator('[data-kachel="aktiv"] a').click();
+    await kachelLink(a, 'aktiv').click();
     await a.waitForURL(/\/admin\/nutzer$/, { timeout: 8000 });
     pruef((await a.locator('main').innerText()).includes('Albrecht'), 'Klick auf aktive Schüler → Personen-Liste');
 

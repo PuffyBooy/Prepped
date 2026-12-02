@@ -122,6 +122,7 @@ async function passwort(p, n, pw) { await p.goto(B + '/login'); await p.fill('#b
     await passwort(a, 'admin', 'testtest1234');
     await a.waitForURL(B + '/');
     await a.goto(B + '/admin/nutzer?q=lehrerin');
+    await a.locator('tr', { hasText: 'lehrerin' }).first().locator('.la-menue > summary').click(); // Aktionen stecken im ⋯-Menü der Zeile
     const knopf = a.getByRole('button', { name: /Zwei-Faktor zurücksetzen/ }).first();
     pruef((await knopf.count()) === 1, 'Knopf bei Personen mit Zwei-Faktor');
     await knopf.click();
