@@ -1,4 +1,3 @@
-import Ikon from "@/components/Ikon";
 import { StartphaseHinweis } from "@/components/StartphaseHinweis";
 import Link from "next/link";
 import Countdown from "@/components/Countdown";
