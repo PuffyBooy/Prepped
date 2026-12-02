@@ -3,6 +3,7 @@
 /* Regeln der App (app/globals.css), die sonst durchschlagen */
 .oe { min-height: 100dvh; }
 .oe p { max-width: none; }
+.oe h1, .oe h2, .oe h3 { text-wrap: wrap; }
 .oe a { color: inherit; }
 .oe main { display: block; }
 

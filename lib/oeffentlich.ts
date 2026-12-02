@@ -15,12 +15,26 @@ export function datumLang(iso: string) {
   return `${t}. ${MONATE[m - 1]} ${j}`;
 }
 
-export type OeffentlicheStartphase = { bis: string; gruenderMonate: number };
+export type OeffentlicheStartphase = {
+  /** „31. August 2027“ */
+  bis: string;
+  /** „31.8.2027“ */
+  kurz: string;
+  /** „31.8.“ und „2027“ (Ticket auf /preise) */
+  tagMonat: string;
+  jahr: string;
+  /** „31. August“ */
+  tagMonatLang: string;
+  /** Gründer-Vorteil: Monate Plus nach dem Ende (0 = aus) */
+  gruenderMonate: number;
+};
 
 /** Läuft die Startphase gerade? Dann Datum (lang) und Gründer-Monate, sonst null (alle Startphase-Hinweise ausblenden). */
 export async function startphaseOeffentlich(): Promise<OeffentlicheStartphase | null> {
   const s = await startphaseStand();
-  return s.aktiv ? { bis: datumLang(s.bis), gruenderMonate: s.gruenderMonate } : null;
+  if (!s.aktiv) return null;
+  const [j, m, t] = s.bis.split("-").map(Number);
+  return { bis: datumLang(s.bis), kurz: `${t}.${m}.${j}`, tagMonat: `${t}.${m}.`, jahr: String(j), tagMonatLang: `${t}. ${MONATE[m - 1]}`, gruenderMonate: s.gruenderMonate };
 }
 
 /** Ist die Demo ohne Login eingeschaltet? (Feature-Schalter „demo“, Admin → System → Funktionen) */

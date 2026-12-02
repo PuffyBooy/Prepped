@@ -17,7 +17,9 @@ import { SC_ALTES_COOKIE, SC_COOKIES, scAdresse } from "@/lib/sacre-coeur";
 /** gesetzt, solange der Admin die Seite als andere Person ansieht (app/admin/aktionen.ts) */
 const ANSICHT_COOKIE = "prepped_ansicht";
 
-const OEFFENTLICH = ["/", "/demo", "/demo/rundgang", "/api/besuch", "/api/botschutz", "/api/schulen/suche", "/login", "/registrieren", "/datenschutz", "/impressum", "/hilfe", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen", "/eltern/bestaetigen"];
+const OEFFENTLICH = ["/", "/demo", "/demo/rundgang", "/api/besuch", "/api/botschutz", "/api/schulen/suche", "/login", "/registrieren", "/datenschutz", "/impressum", "/hilfe", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen", "/eltern/bestaetigen",
+  // Etappe 6: öffentliche Seiten (components/oeffentlich)
+  "/preise", "/funktionen", "/so-funktionierts", "/fuer-schulen", "/anfrage", "/faq", "/kontakt", "/presse", "/schulen"];
 
 /**
  * Seiten bekommen eine CSP mit Nonce (lib/csp.ts). Der Nonce steht auch im Anfrage-Header, damit Next.js ihn an
@@ -94,7 +96,7 @@ function pruefen(anfrage: NextRequest) {
     if (warten) return zuVieleAnfragen(warten, false);
   }
   // Kalender-Abo (/api/kalender/<geheimes Token>.ics) holen Kalender-Apps ohne Login ab
-  const oeffentlich = OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/e/") || pathname.startsWith("/api/kalender/") ||
+  const oeffentlich = OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/e/") || pathname.startsWith("/api/kalender/") || pathname.startsWith("/presse/") ||
     // Etappe 2: öffentliche Schulseite (Verwalten prüft die Seite selbst) und Schul-Logos
     (pathname.startsWith("/schule/") && !pathname.endsWith("/verwalten")) || /^\/api\/schulen\/\d+\/logo$/.test(pathname);
   const sc = zuSacreCoeur(anfrage, oeffentlich);
