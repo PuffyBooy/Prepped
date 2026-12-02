@@ -739,7 +739,10 @@ function kopfText(b: typeof stoffBau.$inferSelect, k: RundeKontext, dateienText:
   return [
     fest
       ? `Fach: ${fachName.get(fest)} (${fest}) – alle Themen in dieses Fach.`
-      : `Fächer (Ordnername: Name):\n${faecher.map((f) => `- ${f.slug}: ${f.name}`).join("\n")}\nPasst keins, lass „fach“ leer und schlag in „fachNeu“ ein neues Fach vor.`,
+      : b.klasseId
+        ? // Schüler-Upload: keine neuen Fächer (ein Fach gilt für die ganze Plattform) – immer das am besten passende wählen
+          `Fächer (Ordnername: Name):\n${faecher.map((f) => `- ${f.slug}: ${f.name}`).join("\n")}\nWähle immer das am besten passende Fach aus dieser Liste, „fachNeu“ bleibt leer.`
+        : `Fächer (Ordnername: Name):\n${faecher.map((f) => `- ${f.slug}: ${f.name}`).join("\n")}\nPasst keins, lass „fach“ leer und schlag in „fachNeu“ ein neues Fach vor.`,
     b.stufe ? `Für die ${b.stufe}. Klasse Gymnasium (AHS)` : "",
     b.klasseId ? "Das Material hat eine Schülerin oder ein Schüler hochgeladen. Die Seiten sind zum Lernen für ihre Lerngruppe." : "",
     b.wofuer ? `Wofür: ${b.wofuer}` : "",
@@ -884,6 +887,8 @@ async function themenUmsetzen(b: typeof stoffBau.$inferSelect, plan: Plan, ich: 
     if (!name) return null;
     const vorhanden = nachName.get(name.toLowerCase()) ?? neueFaecher.get(name.toLowerCase());
     if (vorhanden) return { fach: vorhanden, neu: neueFaecher.has(name.toLowerCase()) };
+    // Schüler-Upload: kein neues Fach für die ganze Plattform anlegen
+    if (b.klasseId) return null;
     const neuSlug = freierSlug(slugAus(name) === "seite" ? "fach" : slugAus(name), fachSlugs, RESERVIERT);
     await fachAnlegen(ich, neuSlug, name);
     fachSlugs.add(neuSlug);
