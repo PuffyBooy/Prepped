@@ -1275,8 +1275,8 @@ button.kopf-suche { font: inherit; cursor: pointer; }
    Formular. Über eine Schulseite: Logo, Name und Farbe der Schule (--auth-marke, --schule). Am Handy wird die Marke
    zu einer schmalen Leiste oben. */
 .auth { --auth-marke: #111111; --auth-marke-text: #f2f2ec; min-height: 100dvh; display: grid; grid-template-columns: minmax(340px, 0.85fr) 1.15fr; }
-:root[data-theme="dark"] .auth { --auth-marke: #000000; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .auth { --auth-marke: #000000; } }
+:root[data-theme="dark"] .auth:not(.mit-schule) { --auth-marke: #000000; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .auth:not(.mit-schule) { --auth-marke: #000000; } }
 .auth-marke { background: var(--auth-marke); color: var(--auth-marke-text); padding: clamp(24px, 4vw, 48px); display: grid; grid-template-rows: auto 1fr auto; gap: 24px; position: relative; overflow: hidden; }
 .auth-marke::after { content: ""; position: absolute; width: 460px; height: 460px; right: -150px; bottom: -170px; border-radius: 50%; background: radial-gradient(circle, rgba(198, 244, 50, 0.32), transparent 65%); pointer-events: none; }
 .auth.mit-schule { --auth-marke: color-mix(in srgb, var(--schule-hell, #1f4fa8) 72%, #000000); --auth-marke-text: #ffffff; }

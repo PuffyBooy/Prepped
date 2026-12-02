@@ -284,11 +284,11 @@ export default function LoginFormular({
           <p>
             {name.includes("@") ? (
               <>
-                Wir haben einen 6-stelligen Code an <b>{name}</b> geschickt.
+                Gesendet an <b>{name}</b>
               </>
             ) : (
               <>
-                Wir haben einen 6-stelligen Code an die E-Mail-Adresse von <b>{name}</b> geschickt.
+                Gesendet an die E-Mail-Adresse von <b>{name}</b>
               </>
             )}
             <br />
