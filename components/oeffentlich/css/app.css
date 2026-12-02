@@ -62,3 +62,8 @@
 /* Kontakt: Datenschutz-Hinweis unter dem Knopf (Rechts-Check R3) */
 .oe .o-kt-ds { margin-top: 14px; font-size: 13px; color: var(--muted); max-width: 52ch; }
 .oe .o-kt-ds a { text-decoration: underline; }
+
+/* Presse: Symbole kommen als SVG aus lib/logo.ts (in einem span) */
+.oe-presse .o-lg-ic svg { display: block; }
+.oe-presse .o-lg-fav span svg { display: block; }
+.oe-presse .o-lg-fav .o-lg-fav-gross svg { width: 64px; height: 64px; }
