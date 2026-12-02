@@ -15,7 +15,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
 
 (async () => {
   sql("delete from rate_limit");
-  const welten0 = Number(sql('select count(*) from demo_welt'));
+  const welten0 = Number(sql('select coalesce(max(id), 0) from demo_welt'));
   const b = await chromium.launch();
 
   console.log('1 Login-Seite neu');
@@ -32,7 +32,8 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   await g.getByRole('button', { name: /Als Schüler/ }).click();
   await g.waitForURL(B + '/', { timeout: 20000 });
   const welt = Number(sql("select demo_welt from \"user\" where username like 'demo-%-anna' order by created_at desc limit 1"));
-  pruef(welt > 0 && Number(sql('select count(*) from demo_welt')) === welten0 + 1, 'eigene Demo-Welt angelegt: #' + welt);
+  // zählt nur Welten seit Testbeginn (abgelaufene alte Welten räumt der Demo-Start nebenbei weg)
+  pruef(welt > welten0 && Number(sql(`select count(*) from demo_welt where id > ${welten0}`)) === 1, 'eigene Demo-Welt angelegt: #' + welt);
   pruef(sql(`select count(*) from "user" where demo_welt=${welt}`) === '8', '8 Demo-Personen (Lehrkraft, Anna, 6 Mitschüler)');
   let t = await text(g, 'body');
   pruef(t.includes('Demo als Schüler:in') && t.includes('gelöscht'), 'Demo-Leiste oben');
