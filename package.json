@@ -14,11 +14,11 @@
     "schulen:import": "tsx scripts/schulverzeichnis.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.10.0",
+    "@anthropic-ai/sdk": "^1.16.0",
     "@better-auth/passkey": "^1.7.29",
     "@huggingface/transformers": "^4.3.2",
     "@node-rs/argon2": "^2.2.2",
-    "@puckeditor/core": "0.24.0",
+    "@puckeditor/core": "0.24.2",
     "@tiptap/core": "3.35.1",
     "@tiptap/extension-bold": "3.35.1",
     "@tiptap/extension-code": "3.35.1",
@@ -39,7 +39,7 @@
     "mammoth": "^1.13.0",
     "next": "16.4.6",
     "node-html-parser": "^9.0.7",
-    "nodemailer": "^10.6.0",
+    "nodemailer": "^10.6.2",
     "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
