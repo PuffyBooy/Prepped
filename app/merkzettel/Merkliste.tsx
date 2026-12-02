@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useMemo } from "react";
+import Ikon from "@/components/Ikon";
+import LeerZustand from "@/components/LeerZustand";
 import { merkzettelSchreiben, useMerkzettelRoh, type MerkEintrag } from "@/components/MerkStern";
 
 const gueltig = (e: unknown): e is MerkEintrag => {
@@ -27,9 +29,7 @@ export default function Merkliste() {
 
   if (liste.length === 0) {
     return (
-      <p className="panel leise">
-        Noch nichts gemerkt. Drück bei einem Thema oder Bereich auf <b>☆ Merken</b>, dann landet es hier.
-      </p>
+      <LeerZustand ikon="stern" text="Noch nichts gemerkt – tipp bei einem Thema auf „Merken“." knopf={{ href: "/faecher", text: "Zu den Fächern" }} />
     );
   }
   return (
@@ -41,7 +41,7 @@ export default function Merkliste() {
             <span className="leise klein mono">{new Date(e.zeit).toLocaleDateString("de-AT", { day: "numeric", month: "short" })}</span>
           </div>
           <Link href={e.href} className="wunsch-text" style={{ fontWeight: 700 }}>
-            ★ {e.titel}
+            <Ikon name="stern" groesse={16} /> {e.titel}
           </Link>
           <input
             className="eingabe klein-eingabe"

@@ -134,9 +134,6 @@
 .plan-zahl { gap: 8px; }
 .plan-zahl-wert { font: 850 40px/1 var(--f-display); letter-spacing: -0.05em; }
 .plan-zahl-wert small { font-size: 20px; color: var(--muted); letter-spacing: -0.02em; }
-.fortschritt-balken { height: 12px; border-radius: 999px; background: var(--card); border: 1.5px solid var(--ink); overflow: hidden; }
-.fortschritt-balken i { display: block; height: 100%; background: var(--lime); border-right: 1.5px solid var(--ink); }
-.fortschritt-balken i[style*="width: 0%"] { border-right: 0; }
 .plan-seite .app-kachel h2, .plan-h2 { font-size: 21px; letter-spacing: -0.03em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .plan-seite .plan-funktionen { gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
 .plan-seite .plan-funktionen li { grid-template-columns: auto minmax(0, 1fr); gap: 12px; font-size: 15px; }

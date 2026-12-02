@@ -400,3 +400,44 @@ html.p-fein button.p-los:focus-visible { outline: 3px solid var(--lime-tief); ou
   html.p-fein button.p-los { width: 100%; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .p-option:has(input:checked) { transform: none; } }
+
+/* ---------- Etappe 6.3 · Lernseite: Prep-Liste ohne Innen-Scroll, Fortschritt im Kopf, Abschnitte mit Trennlinie ---------- */
+.p-ikon { width: 15px; height: 15px; flex: none; }
+.p-chip .p-ikon { margin-right: 1px; }
+html.p-fein header.p-kopfteil { align-items: start; }
+.p-prep ol { max-height: none; overflow: visible; }
+.p-prep .p-balken { height: 8px; margin: 2px 4px 12px; background: var(--card); border: 1.5px solid var(--ink); box-sizing: border-box; }
+.p-prep .p-balken i { background: var(--lime); }
+.p-prep-kopf { font-family: var(--f-display); font-size: 17px; font-weight: 800; letter-spacing: -0.02em; text-transform: none; color: var(--ink); margin-bottom: 10px; }
+.p-prep-kopf b { font: 700 12.5px/1 var(--f-mono, monospace); letter-spacing: 0.04em; }
+.p-prep li.p-hier { background: var(--flaeche, var(--paper-2)); }
+html.p-stoff .p-haupt > section.ch { margin: 0; padding: 30px 0 32px; border-top: 1px solid var(--line); }
+html.p-stoff .p-haupt > section.ch:first-child { border-top: 0; padding-top: 6px; }
+html.p-stoff .p-haupt > section.ch > p:last-child, html.p-stoff .p-haupt > section.ch > ul:last-child { margin-bottom: 0; }
+html.p-stoff .ch-head { margin-bottom: 14px; }
+/* Formel-Block als Panel, Merke-Zeile mit Limetten-Strich */
+html.p-fein .ch .katex-display { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 16px; margin: 16px 0; }
+html.p-fein .merke, html.p-fein .regel { border-left: 4px solid var(--lime); background: color-mix(in srgb, var(--lime) 10%, var(--card)); }
+.p-lern-link .p-sym .p-ikon { width: 18px; height: 18px; }
+.p-lern-link .p-pfeil { display: inline-flex; color: var(--ink); }
+.p-lern-link .p-pfeil .p-ikon { width: 16px; height: 16px; }
+@media (max-width: 860px) {
+  html.p-stoff .p-haupt > section.ch { padding: 24px 0 26px; }
+}
+html.p-fein header.p-kopfteil.p-prep-rechts { grid-template-columns: minmax(0, 1fr); padding-bottom: 22px; }
+.p-rand:has(> .p-prep) { position: static; }
+.p-rand > .p-prep { box-shadow: none; }
+html.p-stoff .ch-head h2 { margin: 0; }
+html.p-stoff .p-haupt > section.ch { padding: 26px 0 28px; }
+html.p-stoff .p-haupt > section.ch > p:first-of-type { margin-top: 0; }
+
+/* ---------- Etappe 6.3 · Lernkarten: Karte als Sticker, „Wusste ich“ Limette, Rest Geist ---------- */
+html.p-lernkarten .karte { border: 2px solid var(--rand, var(--ink)); border-radius: 22px; box-shadow: var(--schatten-sticker, 4px 4px 0 var(--ink)); }
+html.p-lernkarten .karte .seite { box-shadow: none; }
+html.p-lernkarten .knoepfe button.gross { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+html.p-lernkarten .knoepfe button.gross:not(:disabled):hover { border-color: var(--ink); }
+html.p-lernkarten .knoepfe button.gross.gewusst { background: var(--lime); color: #111; border: 2px solid #111; box-shadow: 3px 3px 0 #111; }
+html.p-lernkarten .knoepfe button.gross:disabled { opacity: 0.5; }
+/* Übungen: „Prüfen“ Limette, „Neue Aufgabe“/„Lösung“ Geist */
+html.p-uebungen .row button[data-k="pruefen"] { background: var(--lime); color: #111; border: 2px solid #111; font-weight: 700; box-shadow: 2px 2px 0 #111; }
+html.p-uebungen .row button.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }

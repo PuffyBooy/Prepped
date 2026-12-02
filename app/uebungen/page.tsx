@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ErklaerKnopf from "@/components/ErklaerKnopf";
+import Ikon from "@/components/Ikon";
+import LeerZustand from "@/components/LeerZustand";
 import { faecherLesen } from "@/lib/inhalte";
 import { zuletztGelernt } from "@/lib/start";
 import { inhaltOptionen } from "@/lib/zugang";
@@ -31,28 +33,31 @@ export default async function UebungenSeite() {
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
-        <h1>Üben</h1>
+        <p className="kicker">Lernen</p>
+        <h1>
+          <span className="mark">Üben</span>
+        </h1>
         <p className="lead">Lass dir aus deinem Stoff ein Übungsset bauen – so oft du willst, mit Prüfungsmodus. Was du falsch hattest, sammelt dein Fehlerheft.</p>
       </header>
 
       <div className="uebung-kacheln">
         <Link href="/uebungen/neu" className="uebung-kachel haupt">
           <span className="uebung-kachel-symbol" aria-hidden>
-            ✦
+            <Ikon name="funken" />
           </span>
           <b>Neues Übungsset {plus.plus.ki_uebungen && <PlusAbzeichen titel={plus.titel} />}</b>
           <span>Thema wählen, Übungsarten, Schwierigkeit – die KI baut dir Aufgaben.</span>
         </Link>
         <Link href="/uebungen/matura" className="uebung-kachel">
           <span className="uebung-kachel-symbol" aria-hidden>
-            🎓
+            <Ikon name="matura" />
           </span>
           <b>Matura-Training {plus.plus.matura && <PlusAbzeichen titel={plus.titel} />}</b>
           <span>Aufgaben wie bei der Matura – Mathe, Sprachen, Deutsch, Latein, mündlich.</span>
         </Link>
         <Link href="/uebungen/fehlerheft" className="uebung-kachel">
           <span className="uebung-kachel-symbol" aria-hidden>
-            ✎
+            <Ikon name="stift" />
           </span>
           <b>Fehlerheft</b>
           <span>{offen.length ? `${offen.length} ${offen.length === 1 ? "Aufgabe" : "Aufgaben"} zum Wiederholen` : "Noch leer – gut so!"}</span>
@@ -61,7 +66,12 @@ export default async function UebungenSeite() {
 
       <section className="panel stapel erklaer-kasten" aria-label="Erklär's mir">
         <div className="stapel" style={{ gap: 4 }}>
-          <h2 style={{ margin: 0 }}>🗣️ Erklär&apos;s mir</h2>
+          <h2 className="reihe" style={{ margin: 0, gap: 10 }}>
+            <span className="ikon-kachel" aria-hidden>
+              <Ikon name="mikrofon" />
+            </span>
+            Erklär&apos;s mir
+          </h2>
           <p className="leise" style={{ margin: 0 }}>
             Dreh den Spieß um: Du erklärst ein Thema, Mia aus deiner Klasse (die KI) versteht es noch nicht und fragt nach. Am Ende sagt sie dir, was gut
             war und was gefehlt hat. Wer erklären kann, hat&apos;s verstanden.
@@ -85,7 +95,7 @@ export default async function UebungenSeite() {
       <section className="stapel" style={{ gap: 10 }}>
         <h2>Meine Übungssets</h2>
         {sets.length === 0 ? (
-          <p className="panel leise">Noch keine. Starte mit „Neues Übungsset“.</p>
+          <LeerZustand ikon="ziel" text="Noch keine Übungssets." knopf={{ href: "/uebungen/neu", text: "Übungsset bauen" }} />
         ) : (
           <ul className="wunsch-liste">
             {sets.map((s) => (

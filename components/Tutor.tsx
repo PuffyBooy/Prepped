@@ -30,6 +30,7 @@ import { KarteAnsicht, WerkzeugZeile } from "@/components/TutorKarten";
 import { Anhoeren, AufnahmeLeiste, mikroGrund, StimmKarte, useAufnahme } from "@/components/TutorStimme";
 import { vorlesenFreischalten } from "@/lib/browser/vorlesen";
 import { teilAnhaengen, type AbhakenKarte, type Ereignis, type Teil } from "@/lib/tutor-teile";
+import Ikon from "@/components/Ikon";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
 import { PlusKarte } from "@/components/PlusSperre";
 import type { Funktion, PlusAnzeige } from "@/lib/plaene-katalog";
@@ -492,7 +493,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           </div>
         )}
         <button type="button" className="knopf tutor-knopf" onClick={oeffnen} aria-haspopup="dialog">
-          💬 <span className="ausblenden-mobil">Frag den </span>Tutor
+          <Ikon name="tutor" groesse={18} /> <span className="ausblenden-mobil">Frag den </span>Tutor
         </button>
       </>
     );

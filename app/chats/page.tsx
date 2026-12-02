@@ -5,6 +5,8 @@ import { chatAufbewahrungLesen } from "@/lib/einstellungen";
 import { faecherLesen } from "@/lib/inhalte";
 import { nutzerPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
+import Ikon from "@/components/Ikon";
+import LeerZustand from "@/components/LeerZustand";
 import ChatLoeschen from "./ChatLoeschen";
 
 /** Beim „Als Nutzer ansehen“ bleiben Tutor-Gespräche privat */
@@ -41,39 +43,49 @@ export default async function ChatsSeite() {
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
-        <h1>Meine Tutor-Chats</h1>
+        <p className="kicker">Konto</p>
+        <h1>
+          Meine <span className="mark">Tutor-Chats</span>
+        </h1>
         <p className="lead">
           Nur du siehst sie. Nach {chatTage} Tagen ohne neue Nachricht werden sie gelöscht.
         </p>
       </header>
 
       {chats.length === 0 ? (
-        <p className="panel leise">Noch keine Gespräche. Öffne ein Thema und klick rechts unten auf „Frag den Tutor“.</p>
+        <LeerZustand ikon="tutor" text="Noch keine Gespräche mit dem Tutor." knopf={{ href: "/tutor", text: "Zum Tutor" }} />
       ) : (
         <>
           {[...gruppen.entries()].map(([gruppe, liste]) => (
             <section key={gruppe} className="stapel" style={{ gap: 10 }}>
               <h2>{gruppe}</h2>
-              <ul className="wunsch-liste">
+              <ul className="chat-liste">
                 {liste.map((c) => (
-                  <li key={c.id} className="wunsch">
-                    <div className="wunsch-kopf">
-                      <span className="abzeichen grau">{name(c.bereich).bereich}</span>
-                      <span className="leise klein mono">{datumMitZeit(c.aktualisiertAm)}</span>
-                      <span className="leise klein">{c.anzahl} {c.anzahl === 1 ? "Nachricht" : "Nachrichten"}</span>
-                    </div>
-                    <Link href={`/chats/${c.id}`} className="wunsch-text" style={{ fontWeight: 700 }}>
-                      {c.titel}
+                  <li key={c.id} className="chat-zeile">
+                    <span className="chat-zeile-text">
+                      {/* die ganze Zeile öffnet das Gespräch (Link über die Zeile gespannt) */}
+                      <Link href={`/chats/${c.id}`} className="chat-zeile-link">
+                        {c.titel}
+                      </Link>
+                      <span className="chat-zeile-meta">
+                        <span className="abz leise">{name(c.bereich).bereich}</span>
+                        <span className="mono klein">{datumMitZeit(c.aktualisiertAm)}</span>
+                        <span className="leise klein">
+                          {c.anzahl} {c.anzahl === 1 ? "Nachricht" : "Nachrichten"}
+                        </span>
+                      </span>
+                    </span>
+                    <Link href={c.bereich.startsWith("allgemein/") ? `/tutor?chat=${c.id}` : `/${c.bereich}?chat=${c.id}`} className="knopf geist klein chat-zeile-knopf">
+                      Weiterchatten
                     </Link>
-                    <div className="reihe" style={{ gap: 6 }}>
-                      <Link href={`/chats/${c.id}`} className="knopf geist klein">
-                        Ansehen
-                      </Link>
-                      <Link href={c.bereich.startsWith("allgemein/") ? `/tutor?chat=${c.id}` : `/${c.bereich}?chat=${c.id}`} className="knopf geist klein">
-                        Weiterchatten
-                      </Link>
-                      <ChatLoeschen id={c.id} />
-                    </div>
+                    <details className="chat-zeile-menue">
+                      <summary aria-label={`Mehr zu „${c.titel}“`}>
+                        <Ikon name="punkte" groesse={20} strich={2.2} />
+                      </summary>
+                      <div className="chat-zeile-menue-inhalt">
+                        <ChatLoeschen id={c.id} />
+                      </div>
+                    </details>
                   </li>
                 ))}
               </ul>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LeerZustand from "@/components/LeerZustand";
 import PruefungKarte from "@/components/PruefungKarte";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
@@ -14,16 +15,19 @@ export default async function PruefungenSeite() {
   return (
     <main className="seite">
       <header>
-        <h1>Prüfungen</h1>
+        <p className="kicker">Lernen</p>
+        <h1>
+          <span className="mark">Prüfungen</span>
+        </h1>
         <p className="lead">Was wann drankommt.</p>
       </header>
 
       <section className="stapel">
         <h2>Kommende</h2>
         {kommend.length === 0 ? (
-          <p className="panel leise">Gerade steht keine Prüfung an.</p>
+          <LeerZustand ikon="pruefungen" text="Gerade steht keine Prüfung an." knopf={{ href: "/faecher", text: "Zu den Fächern" }} />
         ) : (
-          kommend.map((p) => <PruefungKarte key={p.id} p={p} mitFach />)
+          kommend.map((p, i) => <PruefungKarte key={p.id} p={p} mitFach hervor={i === 0} />)
         )}
       </section>
 

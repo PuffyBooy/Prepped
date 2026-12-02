@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import LeerZustand from "@/components/LeerZustand";
 import { after } from "next/server";
 import { POSTFACH_ARTEN, postfachGelesen, postfachLesen, type PostfachArt } from "@/lib/postfach";
 import { nutzerPflicht } from "@/lib/session";
@@ -30,7 +31,9 @@ export default async function PostfachSeite({ searchParams }: Props) {
   return (
     <main className="seite seite-breit postfach">
       <header className="stapel" style={{ gap: 6 }}>
-        <h1>Postfach</h1>
+        <h1>
+          <span className="mark">Postfach</span>
+        </h1>
         <p className="lead">{ich.rolle === "mitglied" ? "Mitteilungen, Antworten und Fristen an einem Ort." : "Fragen, Wünsche und Einreichungen aus deinen Kursen."}</p>
       </header>
       <div className="postfach-raster">
@@ -47,12 +50,16 @@ export default async function PostfachSeite({ searchParams }: Props) {
           ))}
         </nav>
         <div className="stapel" style={{ gap: 18 }}>
-          {liste.length === 0 && <p className="panel leise">Nichts Neues. Alles erledigt.</p>}
-          {[...gruppen.entries()].map(([g, eintraege]) => (
+          {liste.length === 0 && <LeerZustand ikon="postfach" text="Nichts Neues. Alles erledigt." knopf={{ href: "/", text: "Zu Heute" }} />}
+          {[...gruppen.entries()].map(([g, eintraege], gi) => (
             <section key={g} className="stapel" style={{ gap: 8 }}>
               <h2 className="klein-titel">{g}</h2>
-              {eintraege.map((e) => (
-                <Link key={e.id} href={e.href} className={`postfach-eintrag${e.art === "frist" ? " frist" : ""}${e.neu ? " neu" : ""}`}>
+              {eintraege.map((e, i) => (
+                <Link
+                  key={e.id}
+                  href={e.href}
+                  className={`postfach-eintrag${e.art === "frist" ? " frist" : ""}${e.art === "frist" && gi === 0 && i === 0 ? " hervor" : ""}${e.neu ? " neu" : ""}`}
+                >
                   <span className="punkt" aria-label={e.neu ? "neu" : undefined} />
                   <span className="inhalt">
                     <b>{e.titel}</b>

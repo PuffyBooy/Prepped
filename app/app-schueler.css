@@ -35,7 +35,7 @@
 .kicker { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 600 12.5px/1.3 var(--f-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .kicker a { color: inherit; text-decoration: none; }
 .kicker a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.kicker .fach-punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--fach, var(--accent)); }
+.kicker .fach-punkt { width: 9px; height: 9px; border-radius: 50%; margin: 0; background: var(--fach, var(--accent)); }
 /* „Alle … →“ rechts in Kachel-Köpfen */
 .mehr-link { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .mehr-link:hover { color: var(--ink); }
@@ -145,3 +145,127 @@ span.haken-box { width: 1.15em; height: 1.15em; border: 2px solid var(--ink); bo
 span.haken-box.an { background-image: none; }
 span.haken-box.leer { background: var(--card); }
 .ablage .ablage-text { font-weight: 400; }
+
+/* ---------- Fortschrittsbalken (Konto, Plan, Fach, Abgaben) ---------- */
+.fortschritt-balken { display: block; height: 12px; border-radius: 999px; background: var(--card); border: 1.5px solid var(--ink); overflow: hidden; }
+.fortschritt-balken.duenn { height: 8px; }
+.fortschritt-balken i { display: block; height: 100%; background: var(--lime); border-right: 1.5px solid var(--ink); }
+.fortschritt-balken i[style*="width: 0%"], .fortschritt-balken i[style*="width:0%"] { border-right: 0; }
+
+/* ---------- Prüfungs-Karten: Kachel, die nächste als Sticker ---------- */
+.pruefung-karte { border: 1px solid var(--line); border-radius: var(--r-karte); }
+.pruefung-karte .pruefung-kopf { padding: 20px 22px 12px; gap: 8px; }
+.pruefung-karte .pruefung-kopf h3 { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+.pruefung-karte .pruefung-datum { color: var(--ink); font-weight: 700; }
+.pruefung-karte .bereich-chips { padding: 0 22px 20px; }
+.pruefung-karte .pruefung-leer { padding: 0 22px 20px; margin: 0; }
+.pruefung-karte.hervor { border: 2px solid var(--rand); box-shadow: var(--schatten-sticker); transform: rotate(-0.8deg); margin: 4px 4px 8px 0; }
+.pruefung-karte.vorbei { opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) { .pruefung-karte.hervor { transform: none; } }
+
+/* ---------- Fach-Seite ---------- */
+.fach-seite .fach-kopf { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.fach-seite .fach-kopf .lead { margin-top: 2px; }
+.fach-seite .brotkrumen a { color: inherit; }
+.fach-seite h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; }
+.fach-seite .im-unterricht { border: 0; }
+.fach-seite .themen-liste { gap: 12px; }
+.fach-seite .themen-zeile { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 18px; border-radius: var(--r-karte); padding: 20px 22px; }
+.fach-seite .themen-zeile:hover, .fach-seite .themen-zeile:focus-visible { border-color: var(--ink); }
+.fach-seite .themen-zeile .nr { width: 44px; height: 44px; border-radius: 12px; background: var(--flaeche); color: var(--ink); font: 700 15px var(--f-mono); }
+.fach-seite .themen-zeile .inhalt b { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
+.fach-seite .themen-zeile .inhalt .leise { font-size: 15px; }
+.fach-seite .themen-pfeil { width: 20px; height: 20px; color: var(--ink); }
+.fach-seite .fach-raster { grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; }
+.fach-seite aside { gap: 18px !important; }
+.fach-abgaben { gap: 10px; }
+.fach-abgaben .kicker, .fach-seite aside h2.kicker { font-size: 12.5px; letter-spacing: 0.08em; margin: 0; }
+.fach-abgabe { display: grid; gap: 8px; color: var(--ink); text-decoration: none; }
+.fach-abgabe-zeile { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.fach-abgabe-zeile b { font-family: var(--f-display); font-size: 18px; letter-spacing: -0.02em; }
+.fach-abgabe:hover b { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 860px) { .fach-seite .fach-raster { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .fach-seite .themen-zeile { grid-template-columns: auto minmax(0, 1fr) auto; padding: 16px; gap: 14px; }
+  .fach-seite .themen-zeile .rechts { grid-column: 2; grid-row: 2; justify-content: flex-start; }
+  .fach-seite .themen-zeile .themen-pfeil { grid-column: 3; grid-row: 1; }
+  .fach-seite .themen-zeile .nr { width: 38px; height: 38px; }
+}
+.fach-seite .themen-zeile .rechts:empty { display: none; }
+
+/* ---------- Themen-Leiste der Lernseite: aktiver Reiter = Tinte-Pille, am Handy Reiter in eigener Zeile ---------- */
+.leiste-weg .leiste-fach { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
+.leiste-weg .leiste-fach svg { width: 16px; height: 16px; }
+.leiste-weg .zurueck { color: var(--ink); font-weight: 600; }
+.leiste-weg .trenn { color: var(--muted); font-size: 15px; }
+.typ-reiter { gap: 4px; margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line); }
+.typ-reiter a { padding: 6px 13px; font-weight: 600; color: var(--muted); }
+.typ-reiter a:hover, .typ-reiter a:focus-visible { background: var(--flaeche); color: var(--ink); }
+.typ-reiter a.hier, .typ-reiter a.hier:hover { background: var(--ink); color: var(--paper); }
+@media (max-width: 860px) {
+  .thema-leiste-innen { flex-wrap: wrap; row-gap: 0; }
+  .thema-leiste-innen > .leiste-weg { flex: 1 1 0; min-width: 0; }
+  .thema-leiste-innen > .leiste-abstand { display: none; }
+  .typ-reiter { display: flex; order: 10; flex: 1 0 100%; margin: 0 0 8px; padding: 0; border-left: 0; }
+  .typ-reiter a { padding: 6px 12px; font-size: 14px; }
+}
+
+/* ---------- Lernseite aus dem Baukasten: gleiche Regeln wie im Rahmen (public/prepped-inhalt.css) ---------- */
+.lern-seite .chip .ikon { flex: none; }
+.kopfteil { align-items: start; }
+.seiten-prep ol { max-height: none; overflow: visible; }
+.seiten-prep .balken { height: 8px; margin: 2px 4px 12px; background: var(--card); border: 1.5px solid var(--ink); }
+.seiten-prep .balken i { background: var(--lime); }
+.seiten-prep-kopf { font: 800 17px/1.2 var(--f-display); letter-spacing: -0.02em; text-transform: none; color: var(--ink); margin-bottom: 10px; }
+.seiten-prep-kopf b { font: 700 12.5px/1 var(--f-mono); letter-spacing: 0.04em; }
+.seiten-prep li.hier { background: var(--flaeche); }
+.lern-seite .bk-seite .bk-abschnitt + .bk-abschnitt { border-top: 1px solid var(--line); padding-top: 30px; }
+.lern-link .pfeil { color: var(--ink); }
+.tutor-knopf .ikon { flex: none; }
+
+/* ---------- Üben: Nacht-Kachel mit Limetten-Text, Strich-Icons ---------- */
+.uebung-kachel { border-radius: var(--r-karte); padding: 20px 22px; gap: 8px; }
+.uebung-kachel.haupt { background: #111111; color: #f2f2ec; border-color: #111111; }
+.uebung-kachel.haupt b { color: var(--lime); }
+.uebung-kachel-symbol svg { width: 22px; height: 22px; }
+.uebung-kachel:not(.haupt) .uebung-kachel-symbol { background: var(--flaeche); color: var(--ink); }
+:root[data-theme="dark"] .uebung-kachel.haupt { border-color: var(--line); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .uebung-kachel.haupt { border-color: var(--line); } }
+
+/* ---------- Postfach: „Bald fällig“ – die erste Frist als Sticker, weitere mit Limetten-Strich ---------- */
+.postfach-eintrag { border-radius: var(--r-kasten, 16px); }
+.postfach-eintrag.frist { background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--lime); }
+.postfach-eintrag.frist small { color: var(--muted); font-family: var(--f-mono); }
+.postfach-eintrag.frist.hervor { border: 2px solid var(--rand); box-shadow: var(--schatten-sticker); transform: rotate(-0.6deg); margin: 2px 4px 6px 0; }
+.postfach-eintrag.frist.hervor small { color: var(--ink); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .postfach-eintrag.frist.hervor { transform: none; } }
+
+/* ---------- Schalter (Styleguide): Checkbox mit role="switch", z. B. Erinnerungen per E-Mail ---------- */
+.schalter-zeile { display: flex; align-items: center; gap: 14px; padding: 10px 0; cursor: pointer; }
+.schalter-zeile + .schalter-zeile { border-top: 1px solid var(--line); }
+.schalter-zeile input[role="switch"] { appearance: none; -webkit-appearance: none; position: relative; flex: none; margin: 0; width: 46px; height: 26px; border-radius: 999px; border: 2px solid var(--linie2); background: var(--card); cursor: pointer; transition: background-color 0.15s; }
+.schalter-zeile input[role="switch"]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--leise); transition: left 0.15s; }
+.schalter-zeile input[role="switch"]:checked { background: var(--lime); border-color: #111111; }
+.schalter-zeile input[role="switch"]:checked::after { left: 22px; background: #111111; }
+.schalter-zeile input[role="switch"]:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .schalter-zeile input[role="switch"], .schalter-zeile input[role="switch"]::after { transition: none; } }
+
+/* ---------- Meine Tutor-Chats: ganze Zeile klickbar, Löschen im Drei-Punkte-Menü ---------- */
+.chat-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.chat-zeile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 14px 16px 14px 20px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-kasten, 16px); }
+.chat-zeile:hover { border-color: var(--ink); }
+.chat-zeile-text { display: grid; gap: 6px; min-width: 0; }
+.chat-zeile-link { font-weight: 700; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.chat-zeile-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.chat-zeile-link:focus-visible { outline: none; }
+.chat-zeile:has(.chat-zeile-link:focus-visible) { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.chat-zeile-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chat-zeile-knopf, .chat-zeile-menue { position: relative; z-index: 1; }
+.chat-zeile-menue summary { list-style: none; cursor: pointer; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--muted); }
+.chat-zeile-menue summary::-webkit-details-marker { display: none; }
+.chat-zeile-menue summary:hover, .chat-zeile-menue[open] summary { background: var(--flaeche); color: var(--ink); }
+.chat-zeile-menue-inhalt { position: absolute; right: 0; top: calc(100% + 6px); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; box-shadow: var(--shadow); z-index: 5; }
+@media (max-width: 560px) {
+  .chat-zeile { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 12px 12px 16px; }
+  .chat-zeile-knopf { display: none; }
+}

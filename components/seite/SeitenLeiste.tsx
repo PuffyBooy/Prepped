@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Ikon from "@/components/Ikon";
 import type { ReactNode } from "react";
 import type { SeitenInfo } from "@/lib/stile/seite";
 
@@ -12,7 +13,7 @@ export default function SeitenLeiste({ info, unsichtbar, children }: { info: Sei
       <div className="thema-leiste-innen">
         <nav className="leiste-weg" aria-label="Weg">
           <Link href={`/${info.fach.slug}`} className="leiste-fach">
-            <span aria-hidden>←</span> {info.fach.name}
+            <Ikon name="zurueck" /> {info.fach.name}
           </Link>
           <span className="trenn" aria-hidden>
             /

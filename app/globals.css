@@ -57,15 +57,13 @@ a { color: var(--accent); }
 
 /* ---------- Kopfzeile ---------- */
 .kopf {
-  /* Etappe 6: Leiste in Papier (leicht durchscheinend), aktiver Punkt = 3-px-Strich unten (hell Tinte, dunkel Limette, mit Schule: Schulfarbe) */
+  /* Etappe 6: Leiste in Papier (deckend, ohne Blur: ruhigeres Scrollen), aktiver Punkt = 3-px-Strich unten (hell Tinte, dunkel Limette, mit Schule: Schulfarbe) */
   --kopf-strich: var(--ink);
   position: sticky;
   top: 0;
   z-index: 50;
   height: var(--kopf-hoehe);
-  background: color-mix(in srgb, var(--paper) 90%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
+  background: var(--paper);
   border-bottom: 1px solid var(--line);
   padding-top: env(safe-area-inset-top, 0px);
   box-sizing: content-box;
@@ -940,7 +938,7 @@ td.mitte, th.mitte { text-align: center; }
 .link-kasten { font-family: var(--f-mono); font-size: 13px; padding: 6px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); word-break: break-all; user-select: all; font-weight: 500; color: var(--ink); }
 
 /* Admin: Einstellungen */
-.sprung-nav { display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: calc(var(--kopf-hoehe) + 8px); z-index: 5; padding: 6px; border-radius: 14px; background: color-mix(in srgb, var(--paper) 85%, transparent); backdrop-filter: blur(8px); }
+.sprung-nav { display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: calc(var(--kopf-hoehe) + 8px); z-index: 5; padding: 6px; border-radius: 14px; background: var(--paper); }
 .sprung-nav a { text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
 .sprung-nav a:hover { border-color: var(--ink); }
 .einstellung-bereich { scroll-margin-top: calc(var(--kopf-hoehe) + 70px); gap: 16px; }
@@ -1177,7 +1175,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 .bk-einfuegen { display: flex; justify-content: center; }
 .bk-einfuegen .auswahl { max-width: 260px; }
 .bk-einfuegen .auswahl-knopf { font-size: 14px; padding: 5px 8px; }
-.bk-leiste { position: sticky; top: calc(var(--kopf-hoehe) + 6px); z-index: 6; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 8px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(8px); }
+.bk-leiste { position: sticky; top: calc(var(--kopf-hoehe) + 6px); z-index: 6; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
 .bk-leiste .platz { margin-left: auto; }
 .symbol-knopf { all: unset; cursor: pointer; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); font-size: 14px; }
 .symbol-knopf:hover:not(:disabled) { border-color: var(--ink); }

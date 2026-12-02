@@ -55,10 +55,18 @@ export type IkonName =
   | "kalender"
   | "datei"
   | "kamera"
-  | "uhr";
+  | "uhr"
+  | "punkte";
 
 export const PFADE: Record<IkonName, React.ReactNode> = {
   weiter: <path d="M9.5 6l6 6-6 6" />,
+  punkte: (
+    <>
+      <circle cx="5.5" cy="12" r="1.2" />
+      <circle cx="12" cy="12" r="1.2" />
+      <circle cx="18.5" cy="12" r="1.2" />
+    </>
+  ),
   kalender: (
     <>
       <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
