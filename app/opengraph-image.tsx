@@ -1,40 +1,46 @@
 import { ImageResponse } from "next/og";
+import { FARBE, alsDatenUrl, wortmarkeRahmen, wortmarkeSvg } from "@/lib/logo";
 
 /**
  * Vorschaubild, wenn jemand einen Link zu Prepped teilt (WhatsApp, Teams, Google …), 1200 × 630.
  * Wird beim Bauen einmal erzeugt – ohne Login, ohne Cookies. Schrift: die eingebaute von next/og
- * (unsere Schriften liegen nur als woff2 vor, das kann der Bild-Erzeuger nicht lesen).
+ * (unsere Schriften liegen nur als woff2 vor, das kann der Bild-Erzeuger nicht lesen). Das Logo kommt als SVG-Bild
+ * aus lib/logo.ts (Schrift als Umriss) und sieht darum genau so aus wie in der App.
+ * Etappe 6: Look aus dem Styleguide – Papier, Tinte, Limette, Sticker mit 2-px-Rand und hartem Schatten.
  */
 export const alt = "Prepped – Lernplattform für Schulen. Be prepared."; // gleich wie BILD in lib/suchmaschinen.ts
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const PAPIER = "#f2f2ec";
-const TINTE = "#111111";
-const LIME = "#c6f432";
+const { tinte: TINTE, papier: PAPIER, limette: LIME } = FARBE;
+const LOGO_HOEHE = 76;
+const LOGO_BREITE = Math.round(LOGO_HOEHE * wortmarkeRahmen().verhaeltnis);
 
 export default function Bild() {
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "72px 80px", background: PAPIER, color: TINTE }}>
-        {/* Logo: abgehaktes Kästchen und Schriftzug wie components/Logo.tsx */}
-        <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-          <svg width="76" height="76" viewBox="0 0 54 54">
-            <rect x="3" y="3" width="48" height="48" rx="12" fill={LIME} stroke={TINTE} strokeWidth="4" />
-            <path d="M15 28l8 8 16-18" fill="none" stroke={TINTE} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span style={{ fontSize: 64, letterSpacing: "-0.04em" }}>prepped</span>
-        </div>
+        <img src={alsDatenUrl(wortmarkeSvg({ hoehe: LOGO_HOEHE }))} width={LOGO_BREITE} height={LOGO_HOEHE} alt="" />
         <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
-          <div style={{ display: "flex", fontSize: 112, lineHeight: 1, letterSpacing: "-0.055em" }}>
+          <div style={{ display: "flex", fontSize: 112, fontWeight: 800, lineHeight: 1, letterSpacing: "-0.055em" }}>
             Be&nbsp;
             <span style={{ display: "flex", padding: "0 10px", backgroundImage: `linear-gradient(to bottom, transparent 62%, ${LIME} 62%, ${LIME} 94%, transparent 94%)` }}>prepared.</span>
           </div>
-          <div style={{ display: "flex", fontSize: 40, lineHeight: 1.25, color: "#3a3a36", maxWidth: 940 }}>Der Stoff eurer Klasse, fertig zum Lernen. Bis zur nächsten Prüfung.</div>
+          <div style={{ display: "flex", fontSize: 40, lineHeight: 1.25, color: "#55554f", maxWidth: 940 }}>Der Stoff eurer Klasse, fertig zum Lernen. Bis zur nächsten Prüfung.</div>
         </div>
-        <div style={{ display: "flex", gap: 14, fontSize: 26 }}>
-          {["Lernplattform für Schulen in Österreich", "Lernkarten", "Probetest", "KI-Tutor"].map((t) => (
-            <span key={t} style={{ display: "flex", padding: "8px 18px", borderRadius: 99, border: `2px solid ${TINTE}` }}>
+        <div style={{ display: "flex", gap: 16, fontSize: 26, fontWeight: 700 }}>
+          {["Lernplattform für Schulen in Österreich", "Lernkarten", "Probetest", "KI-Tutor"].map((t, i) => (
+            <span
+              key={t}
+              style={{
+                display: "flex",
+                padding: "8px 18px",
+                borderRadius: 12,
+                border: `2px solid ${TINTE}`,
+                background: i === 0 ? LIME : "#ffffff",
+                boxShadow: `4px 4px 0 ${TINTE}`,
+              }}
+            >
               {t}
             </span>
           ))}

@@ -58,7 +58,7 @@ export default function AuthRahmen({
           </Link>
         ) : (
           <Link href="/" className="logo auth-logo" aria-label="Zur Startseite">
-            <Logo groesse={32} />
+            <Logo hoehe={32} />
           </Link>
         )}
         <span className="auth-handy">{handy}</span>
@@ -78,7 +78,7 @@ export default function AuthRahmen({
           <p className="auth-mit-prepped">
             Eine Lernplattform von{" "}
             <Link href="/" className="logo">
-              <Logo groesse={20} />
+              <Logo hoehe={17} schlicht />
             </Link>
           </p>
         ) : (

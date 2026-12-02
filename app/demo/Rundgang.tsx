@@ -207,7 +207,7 @@ export default function Rundgang({ angemeldet }: { angemeldet: boolean }) {
       {intro && (
         <div className="dm-intro" onClick={() => setIntro(false)} role="presentation">
           <div className="dm-intro-logo">
-            <Logo groesse={64} />
+            <Logo hoehe={60} />
           </div>
           <div className="dm-intro-balken">
             <i />
@@ -220,7 +220,7 @@ export default function Rundgang({ angemeldet }: { angemeldet: boolean }) {
         <header className="lp-kopf">
           <div className="lp-innen lp-kopf-innen">
             <Link href="/" className="logo" aria-label="Prepped Startseite">
-              <Logo groesse={30} />
+              <Logo hoehe={30} />
             </Link>
             <nav className="lp-nav" aria-label="Demo">
               <span className="leise">So funktioniert Prepped</span>

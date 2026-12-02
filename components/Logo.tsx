@@ -1,12 +1,22 @@
-/** Das Prepped-Logo: ein abgehaktes Kästchen in Limettengrün und der Schriftzug „prepped“. */
-export default function Logo({ groesse = 30 }: { groesse?: number }) {
+import { wortmarkeRahmen, wortmarkeTeile } from "@/lib/logo";
+
+/**
+ * Das Prepped-Logo: Sticker-Kästchen mit Haken + Wortmarke „prepped“ (Form: lib/logo.ts, die einzige Quelle).
+ * hoehe = Höhe der ganzen Marke in px. schlicht = ohne Funken und Limetten-Versatz (kleine Größen, Kopfzeile).
+ * Farben für Dunkel und farbige Flächen: app/globals.css (.logo-marke …).
+ */
+export default function Logo({ hoehe = 28, schlicht = false }: { hoehe?: number; schlicht?: boolean }) {
+  const r = wortmarkeRahmen(schlicht);
   return (
-    <>
-      <svg className="logo-haken" width={groesse} height={groesse} viewBox="0 0 54 54" aria-hidden="true">
-        <rect x="3" y="3" width="48" height="48" rx="12" strokeWidth="4" />
-        <path d="M15 28l8 8 16-18" fill="none" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span>prepped</span>
-    </>
+    <svg
+      className="logo-marke"
+      width={Math.round(hoehe * r.verhaeltnis)}
+      height={hoehe}
+      viewBox={r.viewBox}
+      role="img"
+      aria-label="prepped"
+      // Teile kommen als fester SVG-Text aus lib/logo.ts (keine Eingaben von außen)
+      dangerouslySetInnerHTML={{ __html: wortmarkeTeile({ schlicht }) }}
+    />
   );
 }

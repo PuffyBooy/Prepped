@@ -351,7 +351,6 @@
 /* Lade-Intro */
 .dm-intro { position: fixed; inset: 0; z-index: 200; background: var(--paper); display: grid; place-content: center; justify-items: center; gap: 22px; cursor: pointer; animation: dm-weg 0.6s 1.7s cubic-bezier(0.7, 0, 0.3, 1) forwards; }
 .dm-intro-logo { display: flex; align-items: center; gap: 12px; font-family: var(--f-display); font-weight: 800; font-size: 44px; letter-spacing: -0.04em; animation: dm-logo 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.dm-intro-logo .logo-haken path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: lp-strich 0.5s 0.45s ease forwards; }
 .dm-intro-balken { width: 180px; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .dm-intro-balken i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: left; animation: dm-laden 1.2s 0.3s cubic-bezier(0.6, 0, 0.2, 1) both; }
 .dm-intro-spruch { font-family: var(--f-display); font-weight: 700; font-size: 20px; color: var(--muted); animation: lp-auf 0.6s 0.9s both; }

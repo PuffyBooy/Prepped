@@ -68,7 +68,7 @@ export default function DemoStart({ laeuft }: { laeuft: boolean }) {
       {wird && (
         <div className="dm-intro dm-laedt" role="status" aria-live="polite">
           <div className="dm-intro-logo">
-            <Logo groesse={64} />
+            <Logo hoehe={60} />
           </div>
           <div className="dm-intro-balken">
             <i />
