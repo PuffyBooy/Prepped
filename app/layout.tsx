@@ -158,7 +158,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           children
         )}
         {feedbackKnopf && <FeedbackKnopf />}
-        <Fusszeile />
+        <Fusszeile feedback={Boolean(feedbackKnopf)} />
         <CookieBanner start={cookieWahl} />
       </body>
     </html>
