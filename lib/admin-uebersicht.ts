@@ -41,6 +41,8 @@ export type AdminUebersicht = {
   mitschriften: number;
   wuensche: number;
   feedback: number;
+  /** Etappe 4: offene Meldungen („Fehler melden“) */
+  meldungen: number;
   probleme: number;
 };
 
@@ -76,7 +78,7 @@ async function kiKostenHeute() {
 
 /** Zähler fürs Postfach und Co. – dieselben Bedingungen wie in app/admin/layout.tsx */
 async function zaehler() {
-  const r = await db.execute<{ schulen: string; anfragen: string; mitschriften: string; wuensche: string; feedback: string }>(sql`
+  const r = await db.execute<{ schulen: string; anfragen: string; mitschriften: string; wuensche: string; feedback: string; meldungen: string }>(sql`
     select
       (select count(*) from (
         select m.schule_id from schul_mitglied m join "user" u on u.id = m.user_id
@@ -86,7 +88,9 @@ async function zaehler() {
       (select count(*) from wunsch w where w.status = 'offen'
         and not exists (select 1 from "user" u where u.id = w.user_id and u.demo_welt is not null))::text as wuensche,
       (select count(*) from feedback f where f.status = 'neu'
-        and not exists (select 1 from "user" u where u.id = f.user_id and u.demo_welt is not null))::text as feedback`);
+        and not exists (select 1 from "user" u where u.id = f.user_id and u.demo_welt is not null))::text as feedback,
+      (select count(*) from meldung m where m.status = 'neu'
+        and not exists (select 1 from "user" u where u.id = m.user_id and u.demo_welt is not null))::text as meldungen`);
   const z = r.rows[0];
   return {
     neueSchulen: zahl(z?.schulen),
@@ -94,6 +98,7 @@ async function zaehler() {
     mitschriften: zahl(z?.mitschriften),
     wuensche: zahl(z?.wuensche),
     feedback: zahl(z?.feedback),
+    meldungen: zahl(z?.meldungen),
   };
 }
 

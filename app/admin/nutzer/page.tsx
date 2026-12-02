@@ -64,6 +64,9 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
       zweiFaktor: user.twoFactorEnabled,
       passkeys: sql<number>`(select count(*)::int from ${passkey} where ${passkey.userId} = ${user.id})`,
       tester: user.tester,
+      mind14: user.mind14,
+      elternOkAm: user.elternOkAm,
+      elternAngefragtAm: user.elternAngefragtAm,
       registriert: user.createdAt,
       letzterLogin: user.lastLoginAt,
       aufrufe: sql<number>`coalesce(${aufrufe.anzahl}, 0)`,
@@ -139,6 +142,17 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                   </Link>
                   {n.gesperrt && <span className="abzeichen grau">gesperrt</span>}
                   {n.tester && <BetaAbzeichen titel="Tester: sieht neue Funktionen zuerst" />}
+                  {/* Etappe 4 (lib/eltern.ts): unter 14 – Stand der Eltern-Zustimmung */}
+                  {n.rolle === "mitglied" && n.mind14 === false && (
+                    <div className="klein leise" data-eltern-admin={n.id}>
+                      unter 14 · Eltern:{" "}
+                      {n.elternOkAm
+                        ? `zugestimmt am ${datumKurz(n.elternOkAm)}`
+                        : n.elternAngefragtAm
+                          ? `ausstehend (Mail am ${datumKurz(n.elternAngefragtAm)})`
+                          : "ausstehend (noch keine Mail)"}
+                    </div>
+                  )}
                 </td>
                 <td className="klein">
                   {istPlatzhalterEmail(n.email) ? (

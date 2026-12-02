@@ -82,6 +82,19 @@ export const user = pgTable("user", {
   hauptSchuleId: integer("haupt_schule_id").references((): AnyPgColumn => schule.id, { onDelete: "set null" }),
   /** Tester-Gruppe (Etappe 3c): sieht Funktionen auf „nur Tester“, ein Beta-Abzeichen und den Feedback-Knopf */
   tester: boolean("tester").notNull().default(false),
+  /**
+   * Etappe 4 (lib/eltern.ts): „Bist du mindestens 14?“ – null = noch nicht gefragt, true = ja, false = nein.
+   * Unter 14 braucht die KI-Verarbeitung die Zustimmung der Eltern (Mail mit Bestätigungslink). Kein Geburtsdatum.
+   */
+  mind14: boolean("mind14"),
+  /** Mail-Adresse der Eltern (nur unter 14) */
+  elternEmail: text("eltern_email"),
+  /** Zustimmungslink: Hash des Tokens (sha256, hex) und Ablauf */
+  elternTokenHash: text("eltern_token_hash"),
+  elternTokenBis: zeit("eltern_token_bis"),
+  elternAngefragtAm: zeit("eltern_angefragt_am"),
+  /** wann die Eltern zugestimmt haben (null = noch nicht) */
+  elternOkAm: zeit("eltern_ok_am"),
 });
 
 /** Passkeys (Better Auth, @better-auth/passkey): öffentlicher Schlüssel eines Geräts – das Geheimnis bleibt am Gerät */
@@ -938,6 +951,13 @@ export const themaInfo = pgTable("thema_info", {
   stufe: integer("stufe"),
   /** optional: wofür der Stoff ist, z. B. „2. Schularbeit“ */
   wofuer: text("wofuer").notNull().default(""),
+  /**
+   * Etappe 4: Stoff einer Gruppe (aus dem Schüler-Upload) – nur die Mitglieder dieser Gruppe sehen ihn. besitzerId ist
+   * dabei die Person, die hochgeladen hat (so bleibt der Stoff verborgen, auch wenn die Gruppe gelöscht wird).
+   */
+  klasseId: integer("klasse_id").references((): AnyPgColumn => klasse.id, { onDelete: "set null" }),
+  /** Etappe 4: von der KI erstellt → Hinweis „Von KI erstellt – kann Fehler enthalten“ */
+  ki: boolean("ki").notNull().default(false),
   aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
 });
 
@@ -1167,6 +1187,10 @@ export const stoffBau = pgTable(
     pruefungId: integer("pruefung_id").references(() => pruefung.id, { onDelete: "set null" }),
     /** Lehrkraft: optionaler Kurs, dem die freigegebenen Themen zugewiesen werden */
     kursId: integer("kurs_id").references(() => kurs.id, { onDelete: "set null" }),
+    /** Etappe 4: Schüler-Upload in dieser Gruppe – freigegebene Themen gehören der Gruppe (thema_info.klasse_id) */
+    klasseId: integer("klasse_id").references((): AnyPgColumn => klasse.id, { onDelete: "cascade" }),
+    /** Etappe 4: Ergebnis der Vorprüfung (lib/vorpruefung.ts): { ok, unsicher, grund, dateien: [{ id, ok, grund }] } */
+    vorpruefung: jsonb("vorpruefung"),
     /** Kosten des Stapels in Millionstel Dollar (Plan-Aufrufe + Seiten) */
     kostenMikro: bigint("kosten_mikro", { mode: "number" }).notNull().default(0),
     hinweis: text("hinweis").notNull().default(""),
@@ -1595,4 +1619,35 @@ export const feedback = pgTable(
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
   (t) => [index("feedback_status_idx").on(t.status, t.erstelltAm), index("feedback_funktion_idx").on(t.funktion)],
+);
+
+/**
+ * Etappe 4: „Fehler melden“ (lib/meldungen.ts) – Meldungen zu Stoff (meist von der KI erstellt) und automatische
+ * Meldungen der Vorprüfung. Warteschlange im Admin (Postfach → Meldungen).
+ *   grund:  falsch | unpassend | urheberrecht | anderes | vorpruefung
+ *   quelle: person | vorpruefung
+ *   status: neu | ausgeblendet | erledigt | abgelehnt
+ */
+export const meldung = pgTable(
+  "meldung",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    themaId: text("thema_id").notNull(),
+    seiteId: integer("seite_id").references(() => stoffSeite.id, { onDelete: "set null" }),
+    /** Gruppe, wenn der Stoff einer Gruppe gehört */
+    klasseId: integer("klasse_id").references((): AnyPgColumn => klasse.id, { onDelete: "set null" }),
+    stoffBauId: integer("stoff_bau_id").references(() => stoffBau.id, { onDelete: "set null" }),
+    grund: text("grund").notNull().default("falsch"),
+    quelle: text("quelle").notNull().default("person"),
+    text: text("text").notNull().default(""),
+    /** Pfad der Seite, auf der gemeldet wurde */
+    pfad: text("pfad").notNull().default(""),
+    status: text("status").notNull().default("neu"),
+    antwort: text("antwort").notNull().default(""),
+    bearbeitetAm: zeit("bearbeitet_am"),
+    bearbeitetVon: text("bearbeitet_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("meldung_status_idx").on(t.status, t.erstelltAm), index("meldung_thema_idx").on(t.themaId)],
 );

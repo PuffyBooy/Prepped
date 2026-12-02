@@ -8,6 +8,7 @@ import { demoSperre, lehrkraftPflicht, nutzerPflicht, type AktuellerNutzer } fro
 import { seiteLesen } from "@/lib/stoff";
 import { podcastsBereit } from "@/lib/stimme";
 import { plusGrund } from "@/lib/plaene";
+import { kiSperrGrund } from "@/lib/eltern";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 
 const THEMA = /^[a-z0-9-]+\/[a-z0-9-]+$/;
@@ -31,6 +32,9 @@ export async function podcastErstellen(themaId: string, seiteId = 0): Promise<{ 
   // Etappe 3: Podcasts und Hörfassungen sind Plus (lib/plaene.ts)
   const plus = await plusGrund(ich, "podcast");
   if (plus) return { ok: false, text: plus };
+  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts)
+  const eltern = await kiSperrGrund(ich);
+  if (eltern) return { ok: false, text: eltern };
   const thema = await themaFuer(ich, themaId);
   if (!thema || !(await seiteOk(ich, themaId, seiteId))) return { ok: false, text: "Dieses Thema gibt es für dich nicht." };
   // Hörfassungen erstellen Lehrkräfte (oder sie entstehen beim Seitenbau automatisch)

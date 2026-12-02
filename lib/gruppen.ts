@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { klasse, klassenMitglied, pruefung, pruefungKlasse, user, type GruppenRechteEinstellung } from "@/lib/db/schema";
+import { klasse, klassenMitglied, pruefung, pruefungKlasse, themaInfo, user, type GruppenRechteEinstellung } from "@/lib/db/schema";
 import { codeEinloesen } from "@/lib/einladungen";
 import { NutzerFehler } from "@/lib/fehler";
 import { beitreten, klasseLesen, neuerCode } from "@/lib/klassen";
@@ -231,14 +231,29 @@ export async function gruppeUmbenennen(klasseId: number, nameRoh: string, schulj
 /**
  * Gruppe löschen: Mitglieder, Wünsche und Fragen der Gruppe gehen mit (Datenbank: cascade), geteilte Dateien bleiben
  * bei der Person, die sie hochgeladen hat. Prüfungen, die NUR für diese Gruppe galten, werden mitgelöscht – sonst wären
- * sie danach „für alle“.
+ * sie danach „für alle“. Etappe 4: Der Lernstoff der Gruppe (Schüler-Upload, thema_info.klasse_id) wird samt Seiten
+ * gelöscht – auch Entwürfe; das hochgeladene Material bleibt bei der Person, die es hochgeladen hat.
  */
 export async function gruppeLoeschen(klasseId: number) {
+  await gruppenStoffLoeschen(klasseId);
   await db.transaction(async (tx) => {
     await tx.execute(sql`delete from "pruefung" p where exists (select 1 from "pruefung_klasse" pk where pk."pruefung_id" = p."id" and pk."klasse_id" = ${klasseId})
       and not exists (select 1 from "pruefung_klasse" pk where pk."pruefung_id" = p."id" and pk."klasse_id" <> ${klasseId})`);
     await tx.delete(klasse).where(and(eq(klasse.id, klasseId), eq(klasse.art, "gruppe")));
   });
+}
+
+/** Alle Themen, die dieser Gruppe gehören (thema_info.klasse_id), mit Seiten löschen (lib/stoff.ts dbThemaLoeschen) */
+export async function gruppenStoffLoeschen(klasseId: number) {
+  const { dbThemaLesen, dbThemaLoeschen } = await import("@/lib/stoff");
+  const ids = await db.select({ themaId: themaInfo.themaId }).from(themaInfo).where(eq(themaInfo.klasseId, klasseId));
+  for (const { themaId } of ids) {
+    const [fach, slug] = themaId.split("/");
+    const t = fach && slug ? await dbThemaLesen(fach, slug) : null;
+    if (t) await dbThemaLoeschen(t);
+    else await db.delete(themaInfo).where(eq(themaInfo.themaId, themaId));
+  }
+  return ids.length;
 }
 
 /**

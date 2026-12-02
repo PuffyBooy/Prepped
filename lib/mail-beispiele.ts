@@ -4,6 +4,7 @@ import {
   mailEinladung,
   mailEmailBestaetigen,
   mailEmailGeaendert,
+  mailElternZustimmung,
   mailLehrkraftPruefung,
   mailPasswortGeaendert,
   mailPasswortVergessen,
@@ -31,6 +32,11 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
     ["passwort-geaendert", "Passwort geändert", mailPasswortGeaendert("lena.huber", `${s}/passwort-vergessen`)],
     ["email-geaendert", "E-Mail-Adresse geändert", mailEmailGeaendert("lena.huber", "lena.alt@example.at", "lena@example.at")],
     ["zugang", "Zugang angelegt", mailZugangAngelegt("ben.gruber", "m.berger", "6B", `${s}/passwort-neu?token=beispiel&neu=1`, "mitglied")],
+    [
+      "eltern",
+      "Eltern-Zustimmung (unter 14)",
+      mailElternZustimmung({ kind: "Lena", benutzername: "lena.huber", anbieter: "Anthropic PBC, San Francisco, USA (KI-Modell „Claude“)", url: `${s}/eltern/bestaetigen?token=beispiel`, tage: 14 }),
+    ],
     ["einladung", "Einladung", mailEinladung("m.berger", "Schüler:in", "6B", 7, `${s}/einladung/beispiel`, "K7QX-4P2M")],
     [
       "pruefung",

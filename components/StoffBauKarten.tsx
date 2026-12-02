@@ -62,6 +62,8 @@ function Vorschlag({ v }: { v: VorschlagAnzeige | null }) {
 /**
  * Die Stapel („Zuletzt“) mit jedem Thema einzeln: Fach, neu/kommt dazu, Datum, Prüfung, Dateien, Seiten mit Stand
  * und den Knöpfen Freigeben/Verwerfen/Nochmal. Gleich für Admin und Lehrkraft; die Aktionen kommen als Props.
+ * Etappe 4 (gruppe): Schüler-Upload in einer Gruppe – „Für die Gruppe freigeben“, Seiten öffnen die Vorschau der Gruppe
+ * (seitenLink), keine Kosten.
  */
 export default function StoffBauKarten({
   liste,
@@ -70,6 +72,8 @@ export default function StoffBauKarten({
   chatAktion,
   kurse,
   nochmalPlus,
+  gruppe = false,
+  seitenLink = "/unterricht/stoff/seite/",
 }: {
   liste: StoffBauEintrag[];
   themaAktion: ThemaAktion;
@@ -80,6 +84,10 @@ export default function StoffBauKarten({
   kurse?: KursWahl[];
   /** Etappe 3: „Nochmal mit Hinweis“ ist Plus (frei = darf die Person, titel = Abzeichen) */
   nochmalPlus?: { frei: boolean; titel: string | null };
+  /** Etappe 4: Stapel eines Schüler-Uploads in einer Gruppe */
+  gruppe?: boolean;
+  /** wohin eine gebaute Seite führt (davor kommt die Seiten-id) */
+  seitenLink?: string;
 }) {
   if (liste.length === 0) return null;
   const laeuft = liste.some((b) => b.status === "plant" || b.status === "baut" || b.status === "denkt");
@@ -152,21 +160,30 @@ export default function StoffBauKarten({
                   <ul className="einfach-liste klein">
                     {t.seiten.map((s, i) => (
                       <li key={i}>
-                        {s.seiteId && status !== "verworfen" ? <Link href={`/unterricht/stoff/seite/${s.seiteId}`}>{s.titel}</Link> : <span>{s.titel}</span>}{" "}
+                        {s.seiteId && status !== "verworfen" ? <Link href={`${seitenLink}${s.seiteId}`}>{s.titel}</Link> : <span>{s.titel}</span>}{" "}
                         <span className="leise">· {seitenStand(s)}</span>
                       </li>
                     ))}
                   </ul>
                   {status === "entwurf" && b.status !== "plant" && (
-                    <ThemaKnoepfe bauId={b.id} themaId={t.themaId} aktion={themaAktion} bereit={bereit} kurse={kurse} kursVorauswahl={vorauswahl} nochmalPlus={nochmalPlus} />
+                    <ThemaKnoepfe
+                      bauId={b.id}
+                      themaId={t.themaId}
+                      aktion={themaAktion}
+                      bereit={bereit}
+                      kurse={kurse}
+                      kursVorauswahl={vorauswahl}
+                      nochmalPlus={nochmalPlus}
+                      freigebenText={gruppe ? "Für die Gruppe freigeben" : undefined}
+                    />
                   )}
                 </div>
               );
             })}
             {(offen.length > 0 || b.status === "fehler") && b.status !== "plant" && (
-              <BauEntscheiden id={b.id} fertig={b.status === "fertig" && offen.length > 0} aktion={entscheiden} />
+              <BauEntscheiden id={b.id} fertig={b.status === "fertig" && offen.length > 0} aktion={entscheiden} freigebenText={gruppe ? "Alle für die Gruppe freigeben" : undefined} />
             )}
-            <p className="bau-kosten leise klein">KI-Kosten für diesen Stapel: {dollarText(b.kostenMikro ?? 0)}</p>
+            {!gruppe && <p className="bau-kosten leise klein">KI-Kosten für diesen Stapel: {dollarText(b.kostenMikro ?? 0)}</p>}
           </article>
         );
       })}

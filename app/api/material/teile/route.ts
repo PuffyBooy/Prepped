@@ -5,26 +5,38 @@
  *   PATCH ?id=…&offset=…  (Körper: der nächste Teil, höchstens 16 MB)  → { offset } oder am Ende { fertig, id, text }
  * Wie /api/material/hochladen in proxy.ts ausgenommen (sonst puffert der Proxy die Teile im Speicher).
  * Mitschriften und Abgaben in Teilen: /api/hochladen/teile.
+ * Etappe 4: POST mit &gruppe=123 auch für Schüler (lib/schueler-upload.ts); GET/PATCH gehen nur an eigene Uploads.
  */
 import { fehlerAntwort, UploadFehler, vorpruefen } from "@/lib/hochladen";
 import { nachDemHochladen } from "@/lib/material-nachher";
+import { gruppeAusParam, gruppenDateiErlaubt, gruppenUploadGrund } from "@/lib/schueler-upload";
 import { darfThemaBearbeiten } from "@/lib/stoff";
 import { teilAnhaengen, teilUploadAnlegen, teilUploadStand } from "@/lib/teil-upload";
 
 const json = (status: number, x: Record<string, unknown>) => Response.json(x, { status });
 
-/** Anmeldung, Demo, „Als Nutzer ansehen“, Bremse (lib/hochladen.ts) – und nur Lehrkräfte */
-async function wer(anfrage: Request) {
+/**
+ * Anmeldung, Demo, „Als Nutzer ansehen“, Bremse (lib/hochladen.ts) – und nur Lehrkräfte. alle = true: auch Schüler
+ * (GET/PATCH: teilUploadStand/teilAnhaengen gehen nur an eigene Uploads, und anlegen kann ein Schüler nur mit ?gruppe=…)
+ */
+async function wer(anfrage: Request, alle = false) {
   const { ich, fehler } = await vorpruefen(anfrage);
   if (!ich) return { fehler };
-  if (ich.rolle !== "lehrkraft" && ich.rolle !== "admin") return { fehler: json(403, { ok: false, text: "Nur für Lehrkräfte." }) };
+  if (!alle && ich.rolle !== "lehrkraft" && ich.rolle !== "admin") return { fehler: json(403, { ok: false, text: "Nur für Lehrkräfte." }) };
   return { ich };
 }
 
 export async function POST(anfrage: Request) {
-  const { ich, fehler } = await wer(anfrage);
-  if (!ich) return fehler;
   const p = new URL(anfrage.url).searchParams;
+  const gruppe = gruppeAusParam(p.get("gruppe"));
+  const { ich, fehler } = await wer(anfrage, gruppe !== null);
+  if (!ich) return fehler;
+  if (gruppe !== null) {
+    const grund = await gruppenUploadGrund(ich, gruppe);
+    if (grund) return json(403, { ok: false, text: grund });
+    if (p.get("thema")) return json(400, { ok: false, text: "In der Gruppe ohne Thema hochladen." });
+    if (!gruppenDateiErlaubt(p.get("name") ?? "")) return json(415, { ok: false, text: "Dieser Dateityp geht hier nicht – keine Videos." });
+  }
   const name = p.get("name") ?? "";
   const titel = p.get("titel") ?? "";
   const themaId = p.get("thema") || null;
@@ -44,14 +56,14 @@ export async function POST(anfrage: Request) {
 }
 
 export async function GET(anfrage: Request) {
-  const { ich, fehler } = await wer(anfrage);
+  const { ich, fehler } = await wer(anfrage, true);
   if (!ich) return fehler;
   const s = await teilUploadStand(ich, new URL(anfrage.url).searchParams.get("id") ?? "");
   return s ? json(200, { ok: true, ...s }) : json(404, { ok: false, text: "Diesen Upload gibt es nicht (mehr). Bitte neu starten." });
 }
 
 export async function PATCH(anfrage: Request) {
-  const { ich, fehler } = await wer(anfrage);
+  const { ich, fehler } = await wer(anfrage, true);
   if (!ich) return fehler;
   const p = new URL(anfrage.url).searchParams;
   const offset = p.get("offset") ?? "";

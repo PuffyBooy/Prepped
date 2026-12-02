@@ -1,0 +1,44 @@
+/* Etappe 4: „Von KI erstellt“ und „Fehler melden“ auf Lernseiten (components/FehlerMelden.tsx) */
+
+/* schmale Zeile unter der Leiste, bündig mit dem Inhalt (wie .thema-leiste-innen) */
+.ki-hinweis {
+  flex: none;
+  width: 100%;
+  max-width: calc(var(--inhalt-breite) + 32px);
+  margin: 8px auto 0;
+  padding: 0 max(16px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 12px/1.4 var(--f-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ki-hinweis-punkt { width: 8px; height: 8px; flex: none; border-radius: 2px; border: 1.5px solid currentColor; }
+
+.fehler-melden-knopf { flex: none; white-space: nowrap; }
+@media (max-width: 560px) {
+  .fehler-melden-knopf .fehler-melden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+.fehler-melden-fenster {
+  position: fixed; z-index: 85;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  top: calc(var(--kopf-hoehe) + 58px);
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100dvh - var(--kopf-hoehe) - 80px); overflow-y: auto;
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
+  padding: 14px 16px 16px; display: grid; gap: 10px;
+}
+.fehler-melden-fenster textarea { resize: vertical; min-height: 80px; }
+.fehler-melden-gruende { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; }
+.fehler-melden-gruende legend { padding: 0; margin-bottom: 4px; }
+.fehler-melden-grund { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14.5px; }
+.fehler-melden-grund:has(input:checked) { border-color: var(--ink); background: var(--paper); font-weight: 600; }
+.fehler-melden-grund input { accent-color: var(--ink); margin: 0; }
+@media print { .ki-hinweis, .fehler-melden-knopf, .fehler-melden-fenster { display: none !important; } }
+
+/* Admin → Postfach → Meldungen */
+.meldung-ort { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 14px; }
+.meldung-stapel { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--paper); font-size: 14px; overflow-wrap: anywhere; }

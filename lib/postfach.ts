@@ -7,6 +7,7 @@ import { offeneEinreichungen } from "@/lib/einreichungen";
 import { kurseDerLehrkraft, kurseDesSchuelers } from "@/lib/kurse";
 import { mitteilungenLesen } from "@/lib/mitteilungen";
 import { feedbackAntwortenFuer } from "@/lib/feedback";
+import { meldungAntwortenFuer } from "@/lib/meldungen";
 import type { AktuellerNutzer } from "@/lib/session";
 
 /**
@@ -44,8 +45,12 @@ export async function postfachGelesen(userId: string) {
 
 export async function postfachLesen(ich: AktuellerNutzer): Promise<PostfachEintrag[]> {
   const bis = await gelesenBis(ich.id);
-  const [rolleListe, feedback] = await Promise.all([ich.rolle === "mitglied" ? fuerSchueler(ich) : fuerLehrkraft(ich), feedbackAntworten(ich)]);
-  const liste = [...rolleListe, ...feedback];
+  const [rolleListe, feedback, meldungen] = await Promise.all([
+    ich.rolle === "mitglied" ? fuerSchueler(ich) : fuerLehrkraft(ich),
+    feedbackAntworten(ich),
+    meldungAntworten(ich),
+  ]);
+  const liste = [...rolleListe, ...feedback, ...meldungen];
   return liste
     .map((e) => ({ ...e, neu: e.art !== "frist" && (!bis || e.zeit > bis) }))
     .sort((a, b) => (a.art === "frist" ? 0 : 1) - (b.art === "frist" ? 0 : 1) || b.zeit.getTime() - a.zeit.getTime());
@@ -67,6 +72,19 @@ async function feedbackAntworten(ich: AktuellerNutzer): Promise<Omit<PostfachEin
     text: `„${f.text.length > 140 ? `${f.text.slice(0, 140)} …` : f.text}“ – ${f.antwort}`,
     href: "/postfach?art=antwort",
     zeit: f.am ?? new Date(),
+  }));
+}
+
+/** Etappe 4: Entscheidung des Admins zu eigenen Meldungen („Fehler melden“, lib/meldungen.ts) – mit Begründung */
+async function meldungAntworten(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag, "neu">[]> {
+  const zeilen = await meldungAntwortenFuer(ich.id, seit());
+  return zeilen.map((m) => ({
+    id: `me${m.id}`,
+    art: "antwort" as const,
+    titel: "Antwort auf deine Meldung",
+    text: [m.text && `„${m.text.length > 140 ? `${m.text.slice(0, 140)} …` : m.text}“`, m.entscheidung, m.antwort && `Begründung: ${m.antwort}`].filter(Boolean).join(" – "),
+    href: "/postfach?art=antwort",
+    zeit: m.am ?? new Date(),
   }));
 }
 

@@ -148,6 +148,8 @@ async function keineTotenLinks(p, links, wer) {
     const ALT = ['/admin', '/admin/faecher', '/admin/hochladen', '/admin/stoff', '/admin/klassen', '/admin/kurse', '/admin/nutzer', '/admin/einladungen', '/admin/pruefungen',
       '/admin/postfach', '/admin/anfragen', '/admin/vorschlaege', '/admin/mitschriften', '/admin/wuensche', '/admin/email', '/admin/ki', '/admin/material', '/admin/system',
       '/admin/jobs', '/admin/updates', '/admin/ueberwachung', '/admin/sicherheit', '/admin/rechtliches', '/admin/nutzung', '/admin/protokoll'];
+    // dazu neue Unterpunkte im Postfach (Etappe 3c: Feedback, Etappe 4: Meldungen)
+    ALT.push('/admin/feedback', '/admin/meldungen');
     const fehlt = [];
     const erreichbar = new Set();
     for (const href of ALT) {
