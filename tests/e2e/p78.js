@@ -210,7 +210,9 @@ const UID = (name) => `(select id from "user" where username='${name}')`;
     await h.goto(B + '/registrieren');
     await schritt1(h, { vorname: 'Hanna', benutzername: 'p74.handy', email: 'p74.handy@example.org' });
     await h.fill('#schulSuche', 'P74');
-    await h.locator('[role=listbox] [role=option]').first().waitFor({ timeout: 8000 });
+    // auf echte Treffer warten: „Ohne Schule“ steht schon während „Sucht …“ in der Liste und rutscht nach unten,
+    // sobald die Antwort kommt – ein Klick genau dann trifft ein Element, das sich bewegt (CI: Timeout)
+    await h.locator('[role=listbox] [role=option]', { hasText: 'P74' }).first().waitFor({ timeout: 8000 });
     pruef((await h.locator('#schulSuche').getAttribute('aria-expanded')) === 'true', 'combobox: aria-expanded');
     pruef((await h.locator('[role=listbox] [role=option]', { hasText: 'Ohne Schule' }).count()) === 1, '„Ohne Schule“ in der Liste');
     pruef((await h.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, 'kein waagrechtes Scrollen mit offener Liste');
