@@ -52,6 +52,15 @@ const mails = () => { try { return fs.readFileSync(MAILS, 'utf8').trim().split('
     pruef((await a.locator('#langsam').innerText()).includes('/p56'), 'langsamste Seiten');
     pruef((await a.locator('#extern').innerText()).includes('api.anthropic.com') && (await a.locator('#extern').innerText()).includes('5,0 s'), 'externe Dienste mit 95-%-Zeit');
     pruef((await a.locator('#gesund-adresse').innerText()).endsWith('/api/gesund'), 'Adresse für die Prüfung von außen');
+    // Heartbeat (lib/herzschlag.ts): nur https, leer = aus
+    await a.fill('#herzschlag-url', 'http://beispiel.invalid/ping');
+    await a.click('form:has(#herzschlag-url) button[type=submit]');
+    await a.waitForTimeout(800);
+    pruef(/https:\/\//.test(await a.locator('form:has(#herzschlag-url) .meldung').innerText().catch(() => '')) || (await a.locator('#herzschlag-url:invalid').count()) === 1, 'Heartbeat: http-Adresse abgelehnt');
+    pruef(sql(`select coalesce((select wert from einstellung where schluessel='herzschlag_url'), '')`) === '', 'Heartbeat: nichts gespeichert');
+    await a.fill('#herzschlag-url', '');
+    await a.click('form:has(#herzschlag-url) button[type=submit]');
+    pruef(await a.locator('form:has(#herzschlag-url) .meldung', { hasText: 'Heartbeat ist aus' }).waitFor({ timeout: 10000 }).then(() => true, () => false), 'Heartbeat: leer = aus');
     await a.goto(B + '/admin/ueberwachung?z=6h');
     pruef((await a.locator('nav[aria-label=Zeitraum] a[aria-current=page]').innerText()).includes('6 Stunden'), 'Zeitraum wählbar');
 
