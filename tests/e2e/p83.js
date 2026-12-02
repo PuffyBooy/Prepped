@@ -1,7 +1,7 @@
 // Etappe 3c · Admin-Zentrale: Start-Übersicht und globale Suche (app/admin/page.tsx, lib/admin-uebersicht.ts,
 // app/admin/AdminSuche.tsx, app/api/admin/suche/route.ts, lib/admin-suche.ts, app/admin/suche/page.tsx, Strg+K):
-// - Übersicht: oben 9 Kacheln „auf einen Blick“ (aktive Schüler, KI-Kosten mit Kostenbremse, neue Schulen, Anfragen,
-//   Vorschläge, Mitschriften, Wünsche, Feedback, Probleme) mit denselben Zahlen wie per SQL; ein neues Feedback (per SQL)
+// - Übersicht: oben 10 Kacheln „auf einen Blick“ (aktive Schüler, KI-Kosten mit Kostenbremse, neue Schulen, Anfragen,
+//   Vorschläge, Mitschriften, Wünsche, Feedback, Meldungen, Probleme) mit denselben Zahlen wie per SQL; ein neues Feedback (per SQL)
 //   zählt mit und färbt die Kachel; Kachel-Links führen zur Liste; unten klein der Bestand mit „+ neu“
 // - Suchfeld: „/“ springt hinein (Strg+K-Dialog geht dabei nicht auf), „Albrecht“ zeigt live Anna Albrecht unter
 //   Personen, Pfeil + Enter öffnet die Person in der Personen-Liste; eine Schule (per SQL) mit Schnellaktion
@@ -61,7 +61,7 @@ function aufraeumen() {
     const a = await login(b, 'admin', 'testtest1234');
     await a.goto(B + '/admin');
     const ids = await a.locator('#uebersicht-heute [data-kachel]').evaluateAll((k) => k.map((x) => x.dataset.kachel));
-    pruef(ids.join() === 'aktiv,ki,schulen,anfragen,vorschlaege,mitschriften,wuensche,feedback,probleme', 'neun Kacheln oben: ' + ids.join(' · '));
+    pruef(ids.join() === 'aktiv,ki,schulen,anfragen,vorschlaege,mitschriften,wuensche,feedback,meldungen,probleme', 'zehn Kacheln oben: ' + ids.join(' · '));
     const aktiv = ganz(await kachelZahl(a, 'aktiv'));
     pruef(aktiv >= 1 && String(aktiv) === sqlAktiv(HEUTE), `Schüler heute aktiv: ${aktiv} (wie per SQL, mindestens Anna)`);
     const aktivText = await a.locator('[data-kachel="aktiv"]').innerText();
@@ -74,7 +74,7 @@ function aufraeumen() {
     pruef(String(ganz(await kachelZahl(a, 'schulen'))) === sqlNeueSchulen() && Number(sqlNeueSchulen()) >= 1, 'neue Schulen (7 Tage): ' + sqlNeueSchulen());
     pruef(String(ganz(await kachelZahl(a, 'anfragen'))) === sqlAnfragen(), 'offene Schul-Anfragen wie per SQL: ' + sqlAnfragen());
     const hrefs = await a.locator('#uebersicht-heute .admin-kachel-haupt').evaluateAll((l) => l.map((x) => x.getAttribute('href')));
-    pruef(hrefs.join() === '/admin/nutzer,/admin/nutzung#kostenbremse,/admin/schulen,/admin/anfragen,/admin/vorschlaege,/admin/mitschriften,/admin/wuensche,/admin/feedback,/admin/protokoll?stufe=fehler',
+    pruef(hrefs.join() === '/admin/nutzer,/admin/nutzung#kostenbremse,/admin/schulen,/admin/anfragen,/admin/vorschlaege,/admin/mitschriften,/admin/wuensche,/admin/feedback,/admin/meldungen,/admin/protokoll?stufe=fehler',
       'jede Kachel verlinkt ihre Liste');
     pruef((await a.locator('#uebersicht-bestand .admin-kachel').count()) === 4 && (await a.locator('#uebersicht-bestand .admin-kachel-neu', { hasText: '+ neu' }).count()) === 4, 'unten: Bestand mit „+ neu“');
     pruef((await a.locator('.zu-tun').count()) === 1, '„Zu tun“ bleibt');

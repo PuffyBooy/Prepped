@@ -13,6 +13,7 @@ import {
   klasse,
   klassenMitglied,
   lehrerFrage,
+  meldung,
   mitschrift,
   protokoll,
   seitenaufruf,
@@ -95,6 +96,8 @@ export async function meineDatenSammeln(userId: string) {
     fehlerheft: (await db.select().from(fehlerheft).where(eq(fehlerheft.userId, userId))).map((f) => ({ titel: f.titel, frage: f.frage, deine: f.deine, loesung: f.loesung, wieOft: f.wieOft, erledigt: f.erledigt, wann: f.aktualisiertAm })),
     wuensche: await db.select().from(wunsch).where(eq(wunsch.userId, userId)),
     feedback: (await db.select().from(feedback).where(eq(feedback.userId, userId))).map((f) => ({ text: f.text, seite: f.seite, geraet: f.geraet, mitBild: Boolean(f.bild), status: f.status, antwort: f.antwort, wann: f.erstelltAm })),
+    // Etappe 4: „Fehler melden“
+    meldungen: (await db.select().from(meldung).where(eq(meldung.userId, userId))).map((m) => ({ grund: m.grund, text: m.text, seite: m.pfad, status: m.status, antwort: m.antwort, wann: m.erstelltAm })),
     wunschStimmen: await db.select().from(wunschStimme).where(eq(wunschStimme.userId, userId)),
     fragenAnLehrkraft: await db.select().from(lehrerFrage).where(eq(lehrerFrage.userId, userId)),
     klassen: await db

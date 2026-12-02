@@ -2,16 +2,17 @@
  * Das Admin-Menü (Plattform-Admin), gruppiert nach Bereichen (Etappe 1):
  * Übersicht · Schulen · Inhalte · Personen · Pläne · KI · Postfach, unten die Technik (Server · System).
  * Bereiche mit mehreren Seiten zeigen oben Tabs. Wird von der Seitenleiste (Client) und vom Kopf der Admin-Seiten benutzt.
- * Was es noch nicht gibt (Verzeichnis-Import, Botschafter, Meldungen, Vorlagen & Stile …), kommt mit seiner Etappe dazu.
+ * Was es noch nicht gibt (Verzeichnis-Import, Botschafter, Vorlagen & Stile …), kommt mit seiner Etappe dazu.
  * Klassen, Kurse und Prüfungen stehen bis zum Schul-Admin (Etappe 2) unter „Schulen“.
  * Etappe 3: „Pläne“ (/admin/plaene: Startphase, Pläne, Zuweisungen, Einlösecodes).
  * Etappe 2: „Schulen“ beginnt mit „Alle Schulen“ (/admin/schulen: nach aktiven Schülern, Schwelle, CSV, Schule bearbeiten).
  * Etappe 3c (Admin-Zentrale): Reihenfolge nach Wichtigkeit bei vielen Schulen – Lernstoff rückt nach unten.
  *   Personen + „Tester & Schalter“, Postfach + „Feedback“, neuer Bereich „Medien“ (Medienablage + Einstellungen,
  *   ersetzt „System → Material & Videos“), Protokoll filterbar nach Schule/Person.
+ * Etappe 4: Postfach + „Meldungen“ (Fehler melden auf Lernseiten, Vorprüfung des Schüler-Uploads).
  */
 
-export type AdminZaehler = "postfach" | "anfragen" | "mitschriften" | "wuensche" | "vorschlaege" | "feedback";
+export type AdminZaehler = "postfach" | "anfragen" | "mitschriften" | "wuensche" | "vorschlaege" | "feedback" | "meldungen";
 export type AdminSeite = { href: string; name: string; zaehler?: AdminZaehler };
 export type AdminBereich = { name: string; href: string; seiten: AdminSeite[]; zaehler?: AdminZaehler; unten?: boolean };
 
@@ -49,6 +50,7 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
       { href: "/admin/mitschriften", name: "Mitschriften", zaehler: "mitschriften" },
       { href: "/admin/wuensche", name: "Wünsche", zaehler: "wuensche" },
       { href: "/admin/feedback", name: "Feedback", zaehler: "feedback" },
+      { href: "/admin/meldungen", name: "Meldungen", zaehler: "meldungen" },
     ],
   },
   { name: "KI", href: "/admin/ki", seiten: [{ href: "/admin/ki", name: "KI" }] },

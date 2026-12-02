@@ -50,6 +50,7 @@ export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { t
       { titel: "Tester & Schalter", unter: "Admin → Personen – Tester, Feature-Schalter", href: "/admin/tester", symbol: "🧪" },
       { titel: "Pläne", unter: "Admin – Startphase, Pläne, Einlösecodes", href: "/admin/plaene", symbol: "💳" },
       { titel: "Feedback", unter: "Admin → Postfach – Rückmeldungen aus der App", href: "/admin/feedback", symbol: "📣" },
+      { titel: "Meldungen", unter: "Admin → Postfach – gemeldete Fehler auf Lernseiten", href: "/admin/meldungen", symbol: "⚑" },
       { titel: "Medienablage", unter: "Admin → Medien – Bilder, Videos, Dateien", href: "/admin/medien", symbol: "🖼️" },
       { titel: "Admin-Suche", unter: "Admin – Personen, Schulen, Klassen, Kurse, Themen finden", href: "/admin/suche", symbol: "🗂️" },
       { titel: "Stoff hochladen", unter: "Admin – KI macht Themen daraus", href: "/admin/hochladen", symbol: "⬆️" },

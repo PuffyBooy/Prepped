@@ -545,7 +545,21 @@ export const HILFE: HilfeArtikel[] = [
       "Wer den Knopf sieht, stellst du beim Schalter „Feedback-Knopf“ unter Tester & Schalter ein.",
     ],
     link: { href: "/admin/feedback", text: "Admin → Feedback" },
-    stichworte: "feedback rückmeldung fehler melden bildschirmfoto postfach",
+    stichworte: "feedback rückmeldung bildschirmfoto postfach",
+  },
+  {
+    id: "admin-meldungen",
+    gruppe: "admin",
+    titel: "Meldungen (Fehler melden)",
+    kurz: "Was über „Fehler melden“ auf Lernseiten hereinkommt – und was die Vorprüfung beim Schüler-Upload meldet.",
+    schritte: [
+      "Admin → Postfach → Meldungen: neueste zuerst, filtern nach Status (Neu, Ausgeblendet, Erledigt, Abgelehnt).",
+      "„Ausblenden“ macht die Seite mit einem Klick unsichtbar (ohne Seite: das ganze Thema). Zum Korrigieren: „Im Baukasten bearbeiten“.",
+      "„Erledigt“ oder „Ablehnen“ – jeweils mit Begründung, wenn du willst. Die meldende Person sieht die Entscheidung im Postfach, mit Begründung auch per Mail.",
+      "Wer den Knopf sieht, stellst du beim Schalter „Fehler melden“ unter Tester & Schalter ein.",
+    ],
+    link: { href: "/admin/meldungen", text: "Admin → Meldungen" },
+    stichworte: "fehler melden meldung ki falsch unpassend urheberrecht ausblenden dsa",
   },
 ];
 

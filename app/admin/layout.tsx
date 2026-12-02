@@ -12,6 +12,7 @@ import { offeneVorschlaege } from "@/lib/vorschlaege";
 import { adminPflicht } from "@/lib/session";
 import { workerZustand } from "@/lib/job-einstellungen";
 import { feedbackNeuAnzahl } from "@/lib/feedback";
+import { meldungenOffenAnzahl } from "@/lib/meldungen";
 import Link from "next/link";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -27,6 +28,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   await adminPflicht();
   // Etappe 3c: neues Feedback (läuft neben den anderen Abfragen)
   const feedbackZahl = feedbackNeuAnzahl().catch(() => 0);
+  // Etappe 4: offene Meldungen („Fehler melden“)
+  const meldungenZahl = meldungenOffenAnzahl().catch(() => 0);
   const [anfragen, mitschriften, wuensche, vorschlaege, faecher, klassen, personen, lehrkraefte, worker] = await Promise.all([
     anzahl(db.select({ n }).from(schulAnfrage).where(eq(schulAnfrage.status, "neu"))),
     anzahl(db.select({ n }).from(mitschrift).where(eq(mitschrift.status, "neu"))),
@@ -44,8 +47,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // Seite mit eigenem Worker: meldet er sich nicht, deutlich oben auf jeder Admin-Seite
     workerZustand().catch(() => null),
   ]);
-  const feedback = await feedbackZahl;
-  const zaehler = { anfragen, mitschriften, wuensche, vorschlaege, feedback, postfach: anfragen + mitschriften + wuensche + vorschlaege + feedback };
+  const [feedback, meldungen] = await Promise.all([feedbackZahl, meldungenZahl]);
+  const zaehler = { anfragen, mitschriften, wuensche, vorschlaege, feedback, meldungen, postfach: anfragen + mitschriften + wuensche + vorschlaege + feedback + meldungen };
   const neu = (
     <Suspense>
       <NeuMenue

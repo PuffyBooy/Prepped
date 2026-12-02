@@ -14,7 +14,7 @@ type Kachel = { id: string; zahl: string; text: string; unter?: React.ReactNode;
 
 /**
  * Admin-Übersicht (Etappe 3c: Admin-Zentrale für große Mengen): oben das Wichtigste auf einen Blick – aktive Schüler,
- * KI-Kosten mit Kostenbremse, neue Schulen und Anfragen, offene Freigaben, Feedback, Probleme im Protokoll –, jede
+ * KI-Kosten mit Kostenbremse, neue Schulen und Anfragen, offene Freigaben, Feedback, Meldungen (Etappe 4), Probleme im Protokoll –, jede
  * Kachel ein Link zur passenden Liste. Darunter „Zu tun“ und klein der Bestand (Fächer, Klassen, Kurse, Personen) mit „+ neu“.
  * Alle Zahlen kommen als count/sum aus der Datenbank (lib/admin-uebersicht.ts).
  */
@@ -57,6 +57,7 @@ export default async function AdminStart() {
     { id: "mitschriften", zahl: zahl(u.mitschriften), text: u.mitschriften === 1 ? "neue Mitschrift" : "neue Mitschriften", href: "/admin/mitschriften", wichtig: u.mitschriften > 0 },
     { id: "wuensche", zahl: zahl(u.wuensche), text: u.wuensche === 1 ? "offener Wunsch" : "offene Wünsche", href: "/admin/wuensche" },
     { id: "feedback", zahl: zahl(u.feedback), text: "neues Feedback", href: "/admin/feedback", wichtig: u.feedback > 0 },
+    { id: "meldungen", zahl: zahl(u.meldungen), text: u.meldungen === 1 ? "offene Meldung" : "offene Meldungen", href: "/admin/meldungen", wichtig: u.meldungen > 0 },
     { id: "probleme", zahl: zahl(u.probleme), text: u.probleme === 1 ? "Problem im Protokoll (7 Tage)" : "Probleme im Protokoll (7 Tage)", href: "/admin/protokoll?stufe=fehler", wichtig: u.probleme > 0 },
   ];
   const bestand = [

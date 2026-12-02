@@ -33,6 +33,9 @@ import { fachStil } from "@/lib/stile/faecher";
 import SeitenLeiste from "@/components/seite/SeitenLeiste";
 import SeitenKopf from "@/components/seite/SeitenKopf";
 import GleichUeben from "@/components/seite/GleichUeben";
+import FehlerMelden, { KiHinweis } from "@/components/FehlerMelden";
+import { themaKiInfo } from "@/lib/meldungen";
+import { schalterAn } from "@/lib/schalter";
 
 type Props = {
   params: Promise<{ fach: string; thema: string; bereich: string }>;
@@ -99,11 +102,17 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       ? `${info.pruefung.art === "Sonstiges" ? info.pruefung.titel : info.pruefung.art} ${info.pruefung.tage === 0 ? "heute" : info.pruefung.tage === 1 ? "morgen" : `in ${info.pruefung.tage} Tagen`}`
       : null;
   const artName = info.reiter.find((r) => r.aktiv)?.titel ?? bereich.titel;
+  // Etappe 4: Hinweis „Von KI erstellt“ (thema_info.ki) und Knopf „Fehler melden“ (Schalter fehler_melden; nicht in der Demo, nicht beim „Ansehen als“)
+  const [kiInfo, melden] = await Promise.all([
+    themaKiInfo(thema.id),
+    !nutzer.demo && !nutzer.ansichtVon ? schalterAn("fehler_melden", nutzer) : false,
+  ]);
 
   return (
     <main className="thema-layout fach-farbe" style={fachStil(fach.slug)} data-art={info.bereich.art}>
       <SeitenLeiste info={info} unsichtbar={unsichtbar}>
         {vorschlagen && <VorschlagKnopf themaId={thema.id} seiteId={seite?.id ?? null} />}
+        {melden && <FehlerMelden fach={fach.slug} thema={thema.slug} bereich={bereich.slug} />}
         <Vorlesen text={vorleseText} />
         <MerkStern
           klein
@@ -115,6 +124,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
           }}
         />
       </SeitenLeiste>
+      {kiInfo.ki && <KiHinweis />}
       {seite ? (
         <div className="bk-scroll">
           <div className="lern-seite">

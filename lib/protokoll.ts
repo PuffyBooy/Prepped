@@ -25,6 +25,7 @@ export const BEREICHE = {
   plaene: "Pläne",
   schalter: "Feature-Schalter",
   feedback: "Feedback",
+  meldungen: "Meldungen",
   medien: "Medien",
   system: "System",
 } as const;
