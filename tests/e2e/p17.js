@@ -7,7 +7,7 @@ let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
 const sql = (q) => execSync(`psql ${DB} -At -c "${q.replace(/"/g, '\\"')}"`).toString().trim();
 async function neu(b, opt = {}) { const ctx = await b.newContext({ viewport: { width: 1300, height: 900 }, ...opt }); await ctx.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await ctx.newPage(); p.on('pageerror', e => { fail++; console.log('  PAGEERROR', e.message); }); p.on('dialog', d => d.accept(d.type() === 'prompt' ? 'Tippfehler korrigiert' : undefined)); return p; }
-async function login(b, n, pw, opt) { const p = await neu(b, opt); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/', { timeout: 15000 }); return p; }
+async function login(b, n, pw, opt) { const p = await neu(b, opt); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/', { timeout: 15000 }); return p; }
 const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ');
 const warte = async (f, ms = 60000) => { const ende = Date.now() + ms; while (Date.now() < ende) { if (f()) return true; await new Promise(r => setTimeout(r, 1000)); } return false; };
 

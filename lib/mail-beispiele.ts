@@ -24,7 +24,7 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
   const s = seite.replace(/\/+$/, "");
   const abmelden = `${s}/konto#erinnerungen`;
   const liste: [string, string, MailInhalt][] = [
-    ["willkommen", "Willkommen (Schüler:in)", mailWillkommen("lena.huber", `${s}/`, `${s}/email-bestaetigen?token=beispiel`, "mitglied")],
+    ["willkommen", "Willkommen (Schüler:in)", mailWillkommen("lena.huber", `${s}/`, `${s}/email-bestaetigen?token=beispiel`, "mitglied", { code: "481907", minuten: 10 })],
     ["willkommen-lehrkraft", "Willkommen (Lehrkraft)", mailWillkommen("m.berger", `${s}/`, `${s}/email-bestaetigen?token=beispiel`, "lehrkraft")],
     ["bestaetigen", "E-Mail bestätigen", mailEmailBestaetigen("lena.huber", `${s}/email-bestaetigen?token=beispiel`)],
     ["passwort", "Passwort vergessen", mailPasswortVergessen("lena.huber", `${s}/passwort-neu?token=beispiel`)],

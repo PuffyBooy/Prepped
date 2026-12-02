@@ -6,7 +6,7 @@ const B = 'http://localhost:3000';
 let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
 const sql = (q) => execSync(`psql ${DB} -At -c "${q.replace(/"/g, '\\"')}"`).toString().trim();
-async function login(b, n, pw) { const c = await b.newContext(); if (!n) return c; const p = await c.newPage(); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/'); await p.close(); return c; }
+async function login(b, n, pw) { const c = await b.newContext(); if (!n) return c; const p = await c.newPage(); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/'); await p.close(); return c; }
 const ADMIN_SEITEN = ['', 'faecher', 'faecher/mathematik', 'klassen', 'klassen/15', 'kurse', 'kurse/2', 'nutzer', 'einladungen', 'pruefungen', 'postfach', 'anfragen', 'vorschlaege', 'mitschriften', 'wuensche', 'hochladen', 'stoff', 'email', 'ki', 'system', 'rechtliches', 'nutzung', 'protokoll'];
 
 (async () => {

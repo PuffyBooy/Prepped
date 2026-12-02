@@ -110,6 +110,7 @@ const FESTE_TESTS = [
   [/^(lib\/kostenbremse\.ts|lib\/tutor-kontingent\.ts|app\/admin\/nutzung\/|app\/api\/zeitplan\/)/, [81], "KI-Kostenbremse (Drosselung, Admin → Nutzung)"],
   [/^(lib\/plaene-admin\.ts|app\/admin\/plaene\/)/, [80], "Admin → Pläne (Startphase, Pläne, Zuweisungen, Einlösecodes)"],
   [/^(lib\/plaene(-katalog|-mail)?\.ts|components\/(PlusAbzeichen|PlusSperre|StartphaseHinweis)\.tsx|app\/konto\/(Plan\.tsx|plan-aktionen\.ts))$/, [82], "Plus für Nutzer (Sperre, Code einlösen, Startphase-Banner)"],
+  [/^(lib\/passkeys\.ts|app\/konto\/Passkeys\.tsx)$/, [88], "Passkeys (Konto, Anmelden, Admin entfernt)"],
 ];
 
 const CODE = /\.(tsx?|jsx?|mjs|cjs|mts|css)$/;

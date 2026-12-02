@@ -10,7 +10,7 @@ let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
 const sql = (q) => execFileSync('psql', [DB, '-At'], { input: q + ';' }).toString().trim();
 async function neu(b, opt = {}) { const c = await b.newContext({ viewport: { width: 1200, height: 900 }, ...opt }); await c.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await c.newPage(); p.__fehler = []; p.on('pageerror', (e) => p.__fehler.push(String(e))); p.on('dialog', (d) => d.accept()); return p; }
-async function login(b, n, pw, opt) { const p = await neu(b, opt); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/'); await p.waitForTimeout(400); return p; }
+async function login(b, n, pw, opt) { const p = await neu(b, opt); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/'); await p.waitForTimeout(400); return p; }
 const warte = async (f, ms = 30000) => { const ende = Date.now() + ms; while (Date.now() < ende) { if (f()) return true; await new Promise((r) => setTimeout(r, 300)); } return false; };
 const THEMA = 'mathematik/lineare-funktionen';
 const STT = __dirname + '/mock-stt.json';
@@ -44,12 +44,12 @@ const STT = __dirname + '/mock-stt.json';
     await a.waitForTimeout(800);
     pruef(JSON.parse(sql(`select wert from einstellung where schluessel='material_konfig'`)).videoMaxMb === 50, 'Grenze 50 MB gespeichert');
     const n1 = await neu(b, { extraHTTPHeaders: { 'x-prepped-upload-max': '40' } });
-    await n1.goto(B + '/login'); await n1.fill('#benutzername', 'admin'); await n1.fill('#passwort', 'testtest1234'); await n1.click('button[type=submit]'); await n1.waitForURL(B + '/');
+    await n1.goto(B + '/login'); await n1.fill('#benutzername', 'admin'); await n1.click('#mit-passwort'); await n1.fill('#passwort', 'testtest1234'); await n1.click('button[type=submit]'); await n1.waitForURL(B + '/');
     await n1.goto(B + '/admin/material');
     const t1 = await n1.locator('#nginx').innerText();
     pruef(t1.includes('nginx davor erlaubt nur 40 MB') && t1.includes('sudo bash scripts/nginx-upload-groesse.sh 210'), 'nginx zu klein: Hinweis mit Befehl (größte Grenze: Lehrkräfte 200 MB, + 10)');
     const n2 = await neu(b, { extraHTTPHeaders: { 'x-real-ip': '203.0.113.5' } });
-    await n2.goto(B + '/login'); await n2.fill('#benutzername', 'admin'); await n2.fill('#passwort', 'testtest1234'); await n2.click('button[type=submit]'); await n2.waitForURL(B + '/');
+    await n2.goto(B + '/login'); await n2.fill('#benutzername', 'admin'); await n2.click('#mit-passwort'); await n2.fill('#passwort', 'testtest1234'); await n2.click('button[type=submit]'); await n2.waitForURL(B + '/');
     await n2.goto(B + '/admin/material');
     pruef((await n2.locator('#nginx').innerText()).includes('Grenze ist unbekannt'), 'ältere nginx-Einrichtung: Grenze unbekannt');
     await n1.context().close(); await n2.context().close();

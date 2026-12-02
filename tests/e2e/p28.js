@@ -67,8 +67,8 @@ const login = (ctx, h) => ctx.request.post(B + '/api/auth/sign-in/username', { h
   await rg.goto(B + '/registrieren');
   await rg.evaluate(() => { document.querySelector('input[name=webseite]').value = 'x'; });
   await rg.fill('#vorname', 'Bot'); await rg.fill('#nachname', 'Test'); await rg.fill('#benutzername', 'p28.bot');
-  await rg.fill('#email', 'p28bot@example.org'); await rg.fill('#passwort', 'langesPasswort1'); await rg.fill('#passwort2', 'langesPasswort1');
-  await rg.fill('#klassenCode', 'IRGENDWAS'); await rg.locator('input[name=hinweisGelesen]').check();
+  await rg.fill('#email', 'p28bot@example.org'); await rg.fill('#passwort', 'langesPasswort1');
+  await rg.click('#weiter'); await rg.fill('#klassenCode', 'IRGENDWAS'); await rg.locator('input[name=hinweisGelesen]').check();
   await rg.locator('form button[type=submit]').click(); await rg.waitForTimeout(2500);
   pruef((await rg.locator('main').innerText()).includes('Sicherheitsprüfung') && sql(`select count(*) from "user" where username='p28.bot'`) === '0', 'Registrieren mit ausgefülltem Honigtopf: abgelehnt, kein Konto');
   const pv = await (await b.newContext()).newPage();
@@ -78,7 +78,7 @@ const login = (ctx, h) => ctx.request.post(B + '/api/auth/sign-in/username', { h
 
   console.log('4 Normale Menschen merken nichts');
   const m = await (await b.newContext()).newPage();
-  await m.goto(B + '/login'); await m.fill('#benutzername', 'schueler.a'); await m.fill('#passwort', 'schueler.apass1');
+  await m.goto(B + '/login'); await m.fill('#benutzername', 'schueler.a'); await m.click('#mit-passwort'); await m.fill('#passwort', 'schueler.apass1');
   const t1 = Date.now(); await m.click('button[type=submit]'); await m.waitForURL(B + '/'); 
   pruef(true, `Login über das Formular klappt (${Date.now() - t1} ms bis zur Startseite)`);
   const d = await (await b.newContext()).newPage();

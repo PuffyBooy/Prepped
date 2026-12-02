@@ -11,7 +11,7 @@ const S = path.join(__dirname, 'shots') + '/';
 let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
 const sql = (q) => execFileSync('psql', [DB, '-At'], { input: q + ';' }).toString().trim();
-async function login(b, n, pw, viewport = { width: 1200, height: 900 }) { const c = await b.newContext({ viewport }); await c.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await c.newPage(); p.__fehler = []; p.on('pageerror', (e) => p.__fehler.push(String(e))); p.on('dialog', (d) => d.accept()); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/'); return p; }
+async function login(b, n, pw, viewport = { width: 1200, height: 900 }) { const c = await b.newContext({ viewport }); await c.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await c.newPage(); p.__fehler = []; p.on('pageerror', (e) => p.__fehler.push(String(e))); p.on('dialog', (d) => d.accept()); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/'); return p; }
 const id = (name) => sql(`select id from "user" where username='${name}'`);
 const aufraeumen = () => sql(`delete from pruefung where titel like 'p70-%'; delete from wunsch where text like 'p70%'; delete from lehrer_frage where text like 'p70%'; delete from mitschrift where dateiname like 'p70-%'; delete from klasse where name like 'p70-%'`);
 const inTagen = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);

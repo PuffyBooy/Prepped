@@ -15,7 +15,7 @@ export default function Formular() {
   }, null);
   if (status?.ok) return <p className="meldung ok">{status.text}</p>;
   return (
-    <form className="panel" action={aktion}>
+    <form className="auth-formular" action={aktion}>
       {/* Honigtopf: für Menschen unsichtbar – Bots füllen es aus (lib/botschutz.ts) */}
       <input name="webseite" tabIndex={-1} autoComplete="off" aria-hidden="true" className="honigtopf" />
       <div className="feld">
@@ -27,7 +27,7 @@ export default function Formular() {
           {status.text}
         </p>
       )}
-      <button className="knopf" type="submit" disabled={laeuft}>
+      <button className="auth-knopf" type="submit" disabled={laeuft}>
         {laeuft ? "Einen Moment …" : "Link schicken"}
       </button>
     </form>

@@ -9,7 +9,7 @@ const sql = (q) => execSync(`psql ${DB} -At -c "${q.replace(/"/g, '\\"')}"`).toS
 const qp = (s) => s.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
 const mails = () => { try { return fs.readFileSync(__dirname + '/mails.log', 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse).map(m => ({ ...m, msg: qp(m.msg) })); } catch { return []; } };
 async function neu(b, opt = {}) { const ctx = await b.newContext({ viewport: { width: 1300, height: 900 }, ...opt }); await ctx.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await ctx.newPage(); p.on('pageerror', e => { fail++; console.log('  PAGEERROR', e.message); }); p.on('dialog', d => d.accept()); return p; }
-async function login(b, n, pw, ziel = B + '/') { const p = await neu(b); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(ziel, { timeout: 15000 }); return p; }
+async function login(b, n, pw, ziel = B + '/') { const p = await neu(b); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(ziel, { timeout: 15000 }); return p; }
 const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ');
 const C = "(select id from \"user\" where username='schueler.c')";
 
@@ -52,11 +52,32 @@ const C = "(select id from \"user\" where username='schueler.c')";
   await r.goto(B + '/registrieren');
   await r.fill('#vorname', 'Mia'); await r.fill('#nachname', 'Neumann');
   await r.fill('#benutzername', 'mia.neu'); await r.fill('#email', 'mia.neu@x.at');
-  await r.fill('#passwort', 'miapasswort1'); await r.fill('#passwort2', 'miapasswort1');
+  await r.fill('#passwort', 'miapasswort1');
+  pruef(await r.locator('#passwort2').count() === 0, 'kein „Passwort wiederholen“ mehr');
+  await r.locator('.reg-frei').waitFor({ timeout: 5000 }).catch(() => {});
+  pruef((await text(r, 'label[for=benutzername]')).includes('frei'), 'Benutzername beim Tippen geprüft: „✓ frei“');
+  await r.click('#weiter');
+  await r.locator('#klassenCode').waitFor({ state: 'visible', timeout: 5000 });
+  pruef((await text(r, 'h1')) === 'Schule und Klasse' && !(await r.locator('#vorname').isVisible()), 'Schritt 2: Schule und Klasse (Schritt 1 ausgeblendet)');
   await r.fill('#klassenCode', 'Mathe 9a');
   await r.locator('input[name=hinweisGelesen]').check();
-  await r.getByRole('button', { name: /Registrieren|Account anlegen/ }).click();
+  const mv = mails().length;
+  await r.getByRole('button', { name: /Account anlegen/ }).click();
+  await r.waitForURL(/\/registrieren\/bestaetigen\?weiter=%2Fabgaben$/, { timeout: 15000 });
+  pruef((await text(r)).includes('mia.neu@x.at'), 'Schritt 3: „Gesendet an“ mit der eigenen Adresse');
+  // Willkommens-Mail mit dem 6-stelligen Code (und dem Link als zweitem Weg)
+  let willkommen = null;
+  for (let i = 0; i < 20 && !willkommen; i++) { willkommen = mails().slice(mv).find(m => m.to.includes('mia.neu@x.at') && m.msg.includes('Willkommen')); if (!willkommen) await r.waitForTimeout(300); }
+  const mcode = willkommen?.msg.match(/-Code: (\d{6})/)?.[1];
+  pruef(!!mcode && willkommen.msg.includes('email-bestaetigen?token='), 'Willkommens-Mail mit Code und Bestätigungs-Link');
+  pruef(sql("select email_verified from \"user\" where username='mia.neu'") === 'f', 'noch nicht bestätigt');
+  // 6 Ziffern = gleich abgeschickt (CodeEingabe onVoll)
+  await r.locator('#code').fill(mcode === '000000' ? '111111' : '000000');
+  await r.locator('.meldung.fehler').waitFor({ timeout: 8000 }).catch(() => {});
+  pruef((await text(r)).includes('Der Code stimmt nicht') && (await r.locator('.code-eingabe.falsch').count()) === 1, 'falscher Code: „Der Code stimmt nicht.“, Kästchen rot');
+  await r.locator('#code').fill(mcode || '');
   await r.waitForURL(/\/abgaben$/, { timeout: 15000 });
+  pruef(sql("select email_verified from \"user\" where username='mia.neu'") === 't', 'Code aus der Mail: E-Mail bestätigt, weiter zu /abgaben');
   pruef(sql("select k.name from klassen_mitglied km join klasse k on k.id=km.klasse_id join \"user\" u on u.id=km.user_id where u.username='mia.neu'") === '9a', 'Mia ist sofort in der 9a');
   pruef(sql("select vorname||' '||nachname||' '||role from \"user\" where username='mia.neu'") === 'Mia Neumann mitglied', 'Name gespeichert, Rolle Schüler');
   pruef(Number(sql("select nummer from \"user\" where username='mia.neu'")) > 1005, 'eigene Nummer vergeben');

@@ -84,6 +84,27 @@ export const user = pgTable("user", {
   tester: boolean("tester").notNull().default(false),
 });
 
+/** Passkeys (Better Auth, @better-auth/passkey): öffentlicher Schlüssel eines Geräts – das Geheimnis bleibt am Gerät */
+export const passkey = pgTable(
+  "passkey",
+  {
+    id: text("id").primaryKey(),
+    name: text("name"),
+    publicKey: text("public_key").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    credentialID: text("credential_id").notNull(),
+    counter: integer("counter").notNull(),
+    deviceType: text("device_type").notNull(),
+    backedUp: boolean("backed_up").notNull(),
+    transports: text("transports"),
+    createdAt: zeit("created_at"),
+    aaguid: text("aaguid"),
+  },
+  (t) => [index("passkey_user_idx").on(t.userId), uniqueIndex("passkey_credential_idx").on(t.credentialID)],
+);
+
 /** Zwei-Faktor-Anmeldung (Better Auth, twoFactor-Plugin): Geheimnis der Authenticator-App (verschlüsselt) und Ersatzcodes */
 export const twoFactor = pgTable(
   "two_factor",
@@ -1254,7 +1275,7 @@ export const kursMitteilung = pgTable(
   (t) => [index("kurs_mitteilung_kurs_idx").on(t.kursId, t.erstelltAm)],
 );
 
-export const authSchema = { user, session, account, verification, rateLimit, twoFactor };
+export const authSchema = { user, session, account, verification, rateLimit, twoFactor, passkey };
 
 /**
  * Besucherstatistik – nur mit Einwilligung („Statistik“ im Cookie-Banner).

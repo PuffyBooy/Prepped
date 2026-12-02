@@ -6,7 +6,7 @@ let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
 const sql = (q) => execSync(`psql ${DB} -At -c "${q.replace(/"/g, '\\"')}"`).toString().trim();
 async function neu(b, opt = {}) { const ctx = await b.newContext({ viewport: { width: 1300, height: 900 }, ...opt }); await ctx.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await ctx.newPage(); p.on('pageerror', e => { fail++; console.log('  PAGEERROR', e.message); }); p.on('dialog', d => d.accept()); return p; }
-async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/', { timeout: 15000 }); return p; }
+async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/', { timeout: 15000 }); return p; }
 const text = async (p, sel = 'main') => (await (typeof sel === 'string' ? p.locator(sel).first() : p).innerText()).replace(/\s+/g, ' ');
 const C = "(select id from \"user\" where username='schueler.c')";
 
@@ -40,9 +40,12 @@ const C = "(select id from \"user\" where username='schueler.c')";
   await r.goto(link);
   await r.fill('#vorname', 'Lia'); await r.fill('#nachname', 'Link');
   await r.fill('#benutzername', 'lia.link'); await r.fill('#email', 'lia@x.at');
-  await r.fill('#passwort', 'liapasswort1'); await r.fill('#passwort2', 'liapasswort1');
+  await r.fill('#passwort', 'liapasswort1');
+  await r.click('#weiter');
   await r.locator('input[name=hinweisGelesen]').check();
   await r.locator('button[type=submit]').click();
+  await r.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 });
+  await r.click('#spaeter');
   await r.waitForURL(/\/abgaben$/, { timeout: 15000 });
   pruef(sql("select k.name from klassen_mitglied km join klasse k on k.id=km.klasse_id join \"user\" u on u.id=km.user_id where u.username='lia.link'") === '9a', 'Lia ist sofort in der 9a');
   await r.goto(B + '/kurse');

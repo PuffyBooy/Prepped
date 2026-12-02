@@ -2,7 +2,7 @@ const { chromium, devices } = require('playwright');
 const B = 'http://localhost:3000', S = __dirname + '/shots/';
 let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
-async function login(b, n, pw, dev = 'iPhone 13') { const ctx = await b.newContext({ ...devices[dev] }); await ctx.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await ctx.newPage(); p.on('pageerror', e => { fail++; console.log('  PAGEERROR', e.message); }); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/', { timeout: 15000 }); return p; }
+async function login(b, n, pw, dev = 'iPhone 13') { const ctx = await b.newContext({ ...devices[dev] }); await ctx.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await ctx.newPage(); p.on('pageerror', e => { fail++; console.log('  PAGEERROR', e.message); }); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/', { timeout: 15000 }); return p; }
 // markiert: Link mit aria-current oder Menü-Knopf mit „hier“ (die Seite liegt in seinem Blatt)
 const aktiv = (p) => p.locator('.unten-leiste a[aria-current="page"] .unten-text, .unten-leiste button.hier .unten-text').allTextContents();
 const einzeilig = (p) => p.evaluate(() => [...document.querySelectorAll('.unten-text')].every(t => t.getBoundingClientRect().height < 20 && t.scrollWidth <= t.clientWidth + 1));
@@ -81,7 +81,7 @@ const einzeilig = (p) => p.evaluate(() => [...document.querySelectorAll('.unten-
   console.log('4 Desktop');
   const d = await (await b.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
   await d.context().addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]);
-  await d.goto(B + '/login'); await d.fill('#benutzername', 'lehrerin'); await d.fill('#passwort', 'lehrerin1234'); await d.click('button[type=submit]'); await d.waitForURL(B + '/');
+  await d.goto(B + '/login'); await d.fill('#benutzername', 'lehrerin'); await d.click('#mit-passwort'); await d.fill('#passwort', 'lehrerin1234'); await d.click('button[type=submit]'); await d.waitForURL(B + '/');
   pruef(await d.locator('.unten-leiste').isHidden(), 'keine Leiste unten');
   await d.locator('.kopf [data-menue="stoff"] > button').click();
   pruef(await d.locator('.kopf [data-menue="stoff"] .menue-mit-symbol svg').count() === 6, 'Menü „Stoff“ mit gleichen Symbolen wie am Handy');

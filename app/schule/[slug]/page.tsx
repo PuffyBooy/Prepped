@@ -116,7 +116,7 @@ export default async function SchulSeite({ params }: Props) {
               <Link href="/registrieren" className={`knopf${akzent ? " schul-knopf" : ""}`}>
                 Registrieren
               </Link>
-              <Link href="/login" className="knopf geist">
+              <Link href={offiziell ? `/login?schule=${s.slug}` : "/login"} className="knopf geist">
                 Anmelden
               </Link>
             </p>

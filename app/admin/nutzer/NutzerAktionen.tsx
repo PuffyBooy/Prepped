@@ -1,12 +1,12 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { alsNutzerAnsehen, bestaetigungSchicken, emailAlsBestaetigt, nutzerEntsperren, nutzerLoeschen, nutzerSperren, passwortZuruecksetzen, resetLinkSchicken, zweiFaktorZuruecksetzenAktion, type Ergebnis } from "../aktionen";
+import { alsNutzerAnsehen, bestaetigungSchicken, emailAlsBestaetigt, nutzerEntsperren, nutzerLoeschen, nutzerSperren, passkeysEntfernenAktion, passwortZuruecksetzen, resetLinkSchicken, zweiFaktorZuruecksetzenAktion, type Ergebnis } from "../aktionen";
 import { testerSchalten } from "../tester/aktionen";
 
-type Props = { userId: string; name: string; gesperrt: boolean; istIch: boolean; hatEmail: boolean; istAdmin: boolean; bestaetigt?: boolean; zweiFaktor?: boolean; tester?: boolean };
+type Props = { userId: string; name: string; gesperrt: boolean; istIch: boolean; hatEmail: boolean; istAdmin: boolean; bestaetigt?: boolean; zweiFaktor?: boolean; passkeys?: number; tester?: boolean };
 
-export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmail, istAdmin, bestaetigt = true, zweiFaktor = false, tester = false }: Props) {
+export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmail, istAdmin, bestaetigt = true, zweiFaktor = false, passkeys = 0, tester = false }: Props) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
@@ -71,6 +71,17 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
             onClick={() => ausfuehren(() => zweiFaktorZuruecksetzenAktion(userId), `Zwei-Faktor-Anmeldung von ${name} ausschalten? Nur tun, wenn du sicher bist, dass es wirklich die Person ist (z. B. persönlich nachgefragt).`)}
           >
             🔐 Zwei-Faktor zurücksetzen
+          </button>
+        )}
+        {passkeys > 0 && !istIch && (
+          <button
+            type="button"
+            className="knopf geist klein"
+            disabled={laeuft}
+            title="Gerät verloren oder gestohlen? Entfernt alle Passkeys der Person. Danach meldet sie sich mit dem Passwort an und kann neue anlegen."
+            onClick={() => ausfuehren(() => passkeysEntfernenAktion(userId), `Alle Passkeys von ${name} entfernen (${passkeys})? Nur tun, wenn du sicher bist, dass es wirklich die Person ist (z. B. persönlich nachgefragt).`)}
+          >
+            🔑 Passkeys entfernen
           </button>
         )}
         <button

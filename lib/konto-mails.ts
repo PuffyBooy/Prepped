@@ -4,8 +4,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { user, verification } from "@/lib/db/schema";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
-import { mailEmailBestaetigen, mailPasswortGeaendert, mailPasswortVergessen, mailWillkommen, mailZugangAngelegt } from "@/lib/mail-vorlagen";
-import { istPlatzhalterEmail } from "@/lib/passwort";
+import { mailAnmeldeCode, mailEmailBestaetigen, mailPasswortGeaendert, mailPasswortVergessen, mailWillkommen, mailZugangAngelegt } from "@/lib/mail-vorlagen";
+import { CODE_MINUTEN, istPlatzhalterEmail } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
 
 /**
@@ -34,16 +34,34 @@ export async function passwortGeaendertMail(u: Nutzer) {
   await mailEinreihen(u.email, mailPasswortGeaendert(name(u), await seitenUrl("/passwort-vergessen")), "passwort-geaendert");
 }
 
-/** Bestätigungslink. Direkt nach dem Registrieren als Willkommens-Mail, sonst als eigene Bestätigungs-Mail. */
+/**
+ * 6-stelliger Code per Mail (Better Auth, emailOTP in lib/auth.ts): zum Anmelden oder zum Bestätigen der Adresse.
+ * Sofort verschickt (über die Warteschlange, gleich nach der Antwort). Platzhalter-Adressen bekommen nichts.
+ */
+export async function anmeldeCodeMail(email: string, code: string, art: "anmelden" | "bestaetigen") {
+  if (istPlatzhalterEmail(email)) return;
+  const [u] = await db.select({ id: user.id, username: user.username, name: user.name }).from(user).where(eq(user.email, email.toLowerCase())).limit(1);
+  if (!u) return;
+  const wer = u.username || u.name;
+  await mailEinreihen(email, mailAnmeldeCode(wer, code, art, CODE_MINUTEN), art === "anmelden" ? "anmelde-code" : "bestaetigungs-code");
+  await protokollieren("info", "anmeldung", `${art === "anmelden" ? "Anmelde-Code" : "Bestätigungs-Code"} an ${wer} geschickt`, { id: u.id, name: wer });
+}
+
+/** Bestätigungslink (Konto → „Bestätigungs-Mail erneut“, neue Adresse, Admin). Nach dem Registrieren: willkommensMail. */
 export async function bestaetigungsMail(u: Nutzer, token: string) {
   if (istPlatzhalterEmail(u.email)) return;
   const link = await seitenUrl(`/email-bestaetigen?token=${encodeURIComponent(token)}`);
-  const neu = u.createdAt && Date.now() - new Date(u.createdAt).getTime() < 5 * 60 * 1000;
-  await mailEinreihen(
-    u.email,
-    neu ? mailWillkommen(name(u), await seitenUrl(), link, await rolleVon(u.id)) : mailEmailBestaetigen(name(u), link),
-    neu ? "willkommen" : "email-bestaetigen",
-  );
+  await mailEinreihen(u.email, mailEmailBestaetigen(name(u), link), "email-bestaetigen");
+}
+
+/**
+ * Willkommens-Mail direkt nach dem Registrieren (app/registrieren/aktionen.ts): oben der 6-stellige Code für
+ * /registrieren/bestaetigen, darunter der Bestätigungs-Link als zweiter Weg.
+ */
+export async function willkommensMail(u: Nutzer, token: string, code: string) {
+  if (istPlatzhalterEmail(u.email)) return;
+  const link = await seitenUrl(`/email-bestaetigen?token=${encodeURIComponent(token)}`);
+  await mailEinreihen(u.email, mailWillkommen(name(u), await seitenUrl(), link, await rolleVon(u.id), { code, minuten: CODE_MINUTEN }), "willkommen");
 }
 
 /**

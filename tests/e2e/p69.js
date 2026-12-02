@@ -96,7 +96,7 @@ function jwt(geheimnis, nutzlast) {
     await k.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: N }]);
     const p = await k.newPage();
     const login = async (name, pw = PASSWORT, start = '/login') => {
-      await p.goto(N + start); await p.fill('#benutzername', name); await p.fill('#passwort', pw); await p.click('button[type=submit]');
+      await p.goto(N + start); await p.fill('#benutzername', name); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]');
     };
     await login('nur-bei-sc');
     await p.waitForURL((u) => u.origin === SC, { timeout: 15000 });

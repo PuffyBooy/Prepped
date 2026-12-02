@@ -9,7 +9,7 @@ let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
 const sql = (q) => execFileSync('psql', [DB, '-At'], { input: q + ';' }).toString().trim();
 const lit = (t) => `$P33$${t}$P33$`;
-async function login(b, n, pw) { const c = await b.newContext(); await c.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await c.newPage(); p.__dialoge = []; p.on('dialog', (d) => { p.__dialoge.push(d.message()); d.dismiss().catch(() => {}); }); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/'); return p; }
+async function login(b, n, pw) { const c = await b.newContext(); await c.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await c.newPage(); p.__dialoge = []; p.on('dialog', (d) => { p.__dialoge.push(d.message()); d.dismiss().catch(() => {}); }); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/'); return p; }
 
 (async () => {
   sql(`delete from rate_limit; delete from tutor_frage where user_id=(select id from "user" where username='schueler.a') and tag=(now() at time zone 'Europe/Vienna')::date`);

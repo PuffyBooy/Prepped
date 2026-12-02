@@ -45,6 +45,7 @@ import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht, lehrkraftPflicht } from "@/lib/session";
 import { jobAbbrechen, jobNochmal } from "@/lib/jobs";
 import { zweiFaktorZuruecksetzen } from "@/lib/zwei-faktor";
+import { passkeysEntfernen } from "@/lib/passkeys";
 import { bannerSpeichern } from "@/lib/banner";
 import {
   backupAnfordern,
@@ -1322,6 +1323,23 @@ export async function zweiFaktorZuruecksetzenAktion(userId: string): Promise<Erg
     await protokollieren("warnung", "konten", `${name}: Zwei-Faktor-Anmeldung vom Admin zurückgesetzt`, wer(ich), { zielId: userId });
     revalidatePath("/admin/nutzer");
     return { ok: true, text: "Zurückgesetzt. Die Person meldet sich jetzt nur mit dem Passwort an und kann es neu einrichten." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
+}
+
+/** Admin → Personen: alle Passkeys einer Person entfernen (Gerät verloren oder gestohlen) */
+export async function passkeysEntfernenAktion(userId: string): Promise<Ergebnis> {
+  userId = pruefeText(userId, "userId");
+  try {
+    const ich = await nichtIchSelbst(userId);
+    const name = await nameVon(userId);
+    const anzahl = await passkeysEntfernen(userId);
+    // alle Sitzungen beenden – wer mit dem verlorenen Gerät angemeldet ist, fliegt raus
+    await db.delete(session).where(eq(session.userId, userId));
+    await protokollieren("warnung", "konten", `${name}: alle Passkeys vom Admin entfernt (${anzahl})`, wer(ich), { zielId: userId });
+    revalidatePath("/admin/nutzer");
+    return { ok: true, text: anzahl ? `${anzahl === 1 ? "1 Passkey" : `${anzahl} Passkeys`} entfernt. Die Person meldet sich jetzt mit dem Passwort an.` : "Die Person hatte keine Passkeys." };
   } catch (e) {
     return { ok: false, text: fehlerText(e) };
   }

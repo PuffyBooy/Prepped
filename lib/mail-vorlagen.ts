@@ -84,6 +84,8 @@ export type MailTeile = {
   fakten?: [string, string, boolean?][];
   /** frühere Schreibweise für fakten */
   tabelle?: [string, string, boolean?][];
+  /** großer Code zum Abtippen (z. B. Anmelde-Code), darunter klein die Gültigkeit */
+  code?: { wert: string; info?: string };
   /** hervorgehobener Absatz */
   hinweis?: [string, "erfolg" | "gefahr" | "info"];
   knopf?: [string, string] | { text: string; url: string };
@@ -116,6 +118,15 @@ export function mailBauen(t: MailTeile): MailInhalt {
     inhalt +=
       `<table ${TABELLE} style="margin:6px 0 6px;border-collapse:separate;"><tr>${zellen}</tr></table>` +
       `<p class="m-l" style="margin:0 0 20px;${stil(14, F.leise, "font-weight:600;")}">${h(t.fortschritt.text)}</p>`;
+  }
+
+  if (t.code) {
+    inhalt +=
+      `<table ${TABELLE} style="margin:4px 0 ${t.code.info ? 8 : 20}px;"><tr>` +
+      `<td class="m-kasten" align="center" style="background:${F.kasten};border-left:6px solid ${F.limette};border-radius:12px;padding:18px 12px;">` +
+      `<span class="m-t" style="font-family:${FEST};font-size:38px;line-height:44px;font-weight:700;letter-spacing:10px;color:${F.tinte};">${h(t.code.wert)}</span>` +
+      `</td></tr></table>` +
+      (t.code.info ? `<p class="m-l" style="margin:0 0 20px;${stil(14, F.leise)}">${h(t.code.info)}</p>` : "");
   }
 
   if (t.liste?.eintraege.length) {
@@ -216,6 +227,7 @@ export function mailBauen(t: MailTeile): MailInhalt {
   if (t.unterzeile) text += `${t.unterzeile}\n`;
   text += "\n";
   for (const a of t.absaetze ?? []) text += `${a}\n\n`;
+  if (t.code) text += `    ${t.code.wert}\n${t.code.info ? `${t.code.info}\n` : ""}\n`;
   if (t.fortschritt && t.fortschritt.von > 0) text += `Stand: ${t.fortschritt.text}\n\n`;
   if (t.liste?.eintraege.length) {
     text += `${t.liste.titel}:\n`;
@@ -266,18 +278,24 @@ export function ersteSchritte(rolle: string | null | undefined): string {
 }
 const TOUR_TEXT = "Beim ersten Login zeigt dir eine kurze Tour, wo alles ist. Antworten auf Fragen findest du jederzeit unter „Hilfe“.";
 
-export function mailWillkommen(name: string, url: string, bestaetigenUrl?: string, rolle?: string | null): MailInhalt {
+/**
+ * Willkommen nach dem Registrieren. Mit `bestaetigen` steht oben der 6-stellige Code zum Bestätigen der E-Mail
+ * (Seite /registrieren/bestaetigen); der Link (bestaetigenUrl) bleibt als zweiter Weg.
+ */
+export function mailWillkommen(name: string, url: string, bestaetigenUrl?: string, rolle?: string | null, bestaetigen?: { code: string; minuten: number }): MailInhalt {
   const lehrkraft = rolle === "lehrkraft" || rolle === "admin";
   return mailBauen({
     betreff: "Willkommen bei Prepped",
-    vorschau: "Dein Account ist bereit – so startest du in 3 Schritten.",
+    vorschau: bestaetigen ? `Dein Bestätigungs-Code: ${bestaetigen.code}` : "Dein Account ist bereit – so startest du in 3 Schritten.",
     ueberzeile: "Willkommen",
     titel: `Willkommen, ${name}!`,
     absaetze: [
       lehrkraft
         ? "Dein Account bei Prepped ist angelegt. Hier verwaltest du Kurse, baust Lernstoff (auch mit KI), stellst Aufgabenblätter und siehst, wo deine Klasse Fragen hat."
         : "Dein Account bei Prepped ist angelegt. Hier findest du Stoff, Lernkarten, Übungen und Probetests für deine nächsten Prüfungen, dazu einen KI-Tutor und deine Abgaben.",
+      ...(bestaetigen ? ["Bestätige zuerst deine E-Mail-Adresse. Gib dafür diesen Code bei Prepped ein:"] : []),
     ],
+    code: bestaetigen ? { wert: bestaetigen.code, info: `Er gilt ${bestaetigen.minuten} Minuten und nur einmal. Oder bestätige mit dem Knopf unten.` } : undefined,
     liste: {
       titel: "So startest du",
       eintraege: [
@@ -289,6 +307,25 @@ export function mailWillkommen(name: string, url: string, bestaetigenUrl?: strin
     fakten: [["Benutzername", name, true]],
     knopf: bestaetigenUrl ? ["E-Mail bestätigen", bestaetigenUrl] : ["Zu Prepped", url],
     nachsatz: bestaetigenUrl ? "Der Link gilt 24 Stunden. Funktioniert der Knopf nicht, kopier diese Adresse in den Browser:" : undefined,
+  });
+}
+
+/** 6-stelliger Code per Mail: zum Anmelden (statt Passwort) oder um die E-Mail-Adresse zu bestätigen */
+export function mailAnmeldeCode(name: string, code: string, art: "anmelden" | "bestaetigen", minuten: number): MailInhalt {
+  const anmelden = art === "anmelden";
+  return mailBauen({
+    betreff: `${code} ist dein ${anmelden ? "Anmelde-Code" : "Bestätigungs-Code"}`,
+    vorschau: `Gib den Code bei Prepped ein. Er gilt ${minuten} Minuten.`,
+    ueberzeile: anmelden ? "Anmelden" : "E-Mail bestätigen",
+    titel: anmelden ? "Dein Anmelde-Code" : "Dein Bestätigungs-Code",
+    absaetze: [`Hallo ${name}, gib diesen Code bei Prepped ein:`],
+    code: { wert: code, info: `Er gilt ${minuten} Minuten und nur einmal.` },
+    hinweis: [
+      anmelden
+        ? "Du wolltest dich nicht anmelden? Dann ignoriere diese Mail einfach, ohne den Code kommt niemand in deinen Account. Gib den Code nie an andere weiter, auch nicht an Lehrkräfte."
+        : "Du hast dich nicht bei Prepped registriert? Dann ignoriere diese Mail einfach.",
+      "info",
+    ],
   });
 }
 

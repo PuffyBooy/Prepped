@@ -10,7 +10,7 @@ async function login(b, n, pw) {
   const c = await b.newContext(); await c.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]);
   const p = await c.newPage(); p.__antworten = [];
   p.on('response', async (r) => { if (r.url().includes('/api/auth/')) { try { p.__antworten.push([r.url(), r.status(), await r.text()]); } catch {} } });
-  await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/');
+  await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/');
   return p;
 }
 

@@ -8,6 +8,7 @@ import KalenderAbo from "./KalenderAbo";
 import Beitreten from "@/app/abgaben/Beitreten";
 import PasswortAendern from "./PasswortAendern";
 import ZweiFaktor from "./ZweiFaktor";
+import Passkeys from "./Passkeys";
 import MeineSchulen from "./MeineSchulen";
 import Plan, { type PlanAnsicht } from "./Plan";
 import { GruenderAbzeichen } from "@/components/PlusAbzeichen";
@@ -15,6 +16,7 @@ import { gruenderBis, planNach, planVon, plusAnzeige, zuweisungenVon } from "@/l
 import { FUNKTIONEN, FUNKTIONS_LISTE, GRENZEN, GRENZEN_LISTE, type PlanQuelle } from "@/lib/plaene-katalog";
 import { SCHUL_ROLLEN, schulenDerPerson } from "@/lib/schulen";
 import { zweiFaktorAn } from "@/lib/zwei-faktor";
+import { passkeysVon } from "@/lib/passkeys";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { kalenderTokenLesen } from "@/lib/kalender";
@@ -55,7 +57,7 @@ async function planAnsicht(ich: { id: string; rolle: string }): Promise<PlanAnsi
 export default async function KontoSeite() {
   const nutzer = await nutzerPflicht();
   const lehrkraft = nutzer.rolle !== "mitglied";
-  const [ki, klassen, abgemeldet, zweiFaktor, schulen, plan, plus] = await Promise.all([
+  const [ki, klassen, abgemeldet, zweiFaktor, schulen, plan, plus, passkeys] = await Promise.all([
     kiEinwilligungLesen(nutzer.id),
     lehrkraft ? klassenDerLehrkraft(nutzer) : klassenDesSchuelers(nutzer.id),
     abmeldungenLesen(nutzer.id),
@@ -63,6 +65,8 @@ export default async function KontoSeite() {
     schulenDerPerson(nutzer.id),
     planAnsicht(nutzer),
     plusAnzeige(nutzer),
+    // Passkeys nur für die Person selbst (nicht beim „Ansehen als“, nicht in der Demo – wie Zwei-Faktor unten)
+    nutzer.ansichtVon || nutzer.demo ? [] : passkeysVon(nutzer.id),
   ]);
   // beim „Als Nutzer ansehen“ den geheimen Kalender-Link der Person nicht zeigen
   const kalender = nutzer.ansichtVon ? null : await kalenderTokenLesen(nutzer.id);
@@ -139,6 +143,12 @@ export default async function KontoSeite() {
       {!nutzer.ansichtVon && <Beitreten id="code" titel="Code einlösen" text="Klassen-Code oder Zugangscode – bringt dich in eine Klasse oder gibt dir eine neue Rolle." />}
       <PasswortAendern />
       <p className="leise klein">Passwort vergessen? Über „Passwort vergessen“ beim Login bekommst du einen Link an deine E-Mail-Adresse.</p>
+      {!nutzer.ansichtVon && !nutzer.demo && (
+        <section className="panel" id="passkeys">
+          <h2>Passkeys</h2>
+          <Passkeys passkeys={passkeys} />
+        </section>
+      )}
       {!nutzer.ansichtVon && !nutzer.demo && (
         <section className="panel" id="zwei-faktor">
           <h2>Zwei-Faktor-Anmeldung</h2>
