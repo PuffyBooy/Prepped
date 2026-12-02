@@ -114,9 +114,9 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
 
     console.log('6 Willkommens-Mail');
     const m = JSON.parse(execFileSync('npx', ['tsx', __dirname + '/mail42.ts'], { cwd: REPO }).toString());
-    pruef(m.s.includes('So startest du') && m.s.includes('„Fächer“') && m.html, 'Schüler-Mail mit drei ersten Schritten');
-    pruef(m.l.includes('„Meine Kurse“') && m.l.includes('Lernseite bauen') && !m.l.includes('„Fächer“ dein erstes'), 'Lehrkraft-Mail mit eigenen Schritten');
-    pruef(m.z.includes('So startest du'), 'auch die Zugangs-Mail (Account von der Lehrkraft)');
+    pruef(m.s.includes('Foto vom Stoff machen') && m.s.includes('Prüfung eintragen') && m.s.includes('Den Tutor fragen') && m.html, 'Schüler-Mail mit drei ersten Schritten');
+    pruef(m.l.includes('Kurs anlegen') && m.l.includes('Material hochladen') && !m.l.includes('Foto vom Stoff machen'), 'Lehrkraft-Mail mit eigenen Schritten');
+    pruef(m.z.includes('Passwort festlegen') && m.z.includes('Angelegt von'), 'Zugangs-Mail (Account von der Lehrkraft): Passwort festlegen');
 
     console.log('7 Beispielkurs');
     sql(`update "user" set hinweise_gesehen='["*"]' where username='lehrerin'`);
