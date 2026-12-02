@@ -6,9 +6,12 @@
  * Klassen, Kurse und Prüfungen stehen bis zum Schul-Admin (Etappe 2) unter „Schulen“.
  * Etappe 3: „Pläne“ (/admin/plaene: Startphase, Pläne, Zuweisungen, Einlösecodes).
  * Etappe 2: „Schulen“ beginnt mit „Alle Schulen“ (/admin/schulen: nach aktiven Schülern, Schwelle, CSV, Schule bearbeiten).
+ * Etappe 3c (Admin-Zentrale): Reihenfolge nach Wichtigkeit bei vielen Schulen – Lernstoff rückt nach unten.
+ *   Personen + „Tester & Schalter“, Postfach + „Feedback“, neuer Bereich „Medien“ (Medienablage + Einstellungen,
+ *   ersetzt „System → Material & Videos“), Protokoll filterbar nach Schule/Person.
  */
 
-export type AdminZaehler = "postfach" | "anfragen" | "mitschriften" | "wuensche" | "vorschlaege";
+export type AdminZaehler = "postfach" | "anfragen" | "mitschriften" | "wuensche" | "vorschlaege" | "feedback";
 export type AdminSeite = { href: string; name: string; zaehler?: AdminZaehler };
 export type AdminBereich = { name: string; href: string; seiten: AdminSeite[]; zaehler?: AdminZaehler; unten?: boolean };
 
@@ -27,24 +30,15 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
     ],
   },
   {
-    name: "Inhalte",
-    href: "/admin/faecher",
-    seiten: [
-      { href: "/admin/faecher", name: "Alle Fächer" },
-      { href: "/admin/stoff", name: "Alle Themen" },
-      { href: "/admin/hochladen", name: "Stoff hochladen" },
-    ],
-  },
-  {
     name: "Personen",
     href: "/admin/nutzer",
     seiten: [
       { href: "/admin/nutzer", name: "Alle Personen" },
       { href: "/admin/einladungen", name: "Einladungen & Codes" },
+      { href: "/admin/tester", name: "Tester & Schalter" },
     ],
   },
   { name: "Pläne", href: "/admin/plaene", seiten: [{ href: "/admin/plaene", name: "Pläne" }] },
-  { name: "KI", href: "/admin/ki", seiten: [{ href: "/admin/ki", name: "KI" }] },
   {
     name: "Postfach",
     href: "/admin/postfach",
@@ -54,6 +48,25 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
       { href: "/admin/vorschlaege", name: "Vorschläge", zaehler: "vorschlaege" },
       { href: "/admin/mitschriften", name: "Mitschriften", zaehler: "mitschriften" },
       { href: "/admin/wuensche", name: "Wünsche", zaehler: "wuensche" },
+      { href: "/admin/feedback", name: "Feedback", zaehler: "feedback" },
+    ],
+  },
+  { name: "KI", href: "/admin/ki", seiten: [{ href: "/admin/ki", name: "KI" }] },
+  {
+    name: "Inhalte",
+    href: "/admin/faecher",
+    seiten: [
+      { href: "/admin/faecher", name: "Alle Fächer" },
+      { href: "/admin/stoff", name: "Alle Themen" },
+      { href: "/admin/hochladen", name: "Stoff hochladen" },
+    ],
+  },
+  {
+    name: "Medien",
+    href: "/admin/medien",
+    seiten: [
+      { href: "/admin/medien", name: "Medienablage" },
+      { href: "/admin/material", name: "Einstellungen" },
     ],
   },
   {
@@ -73,7 +86,6 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
     unten: true,
     seiten: [
       { href: "/admin/email", name: "E-Mail" },
-      { href: "/admin/material", name: "Material & Videos" },
       { href: "/admin/sicherheit", name: "Sicherheit" },
       { href: "/admin/rechtliches", name: "Impressum & Datenschutz" },
       { href: "/admin/nutzung", name: "Nutzung" },

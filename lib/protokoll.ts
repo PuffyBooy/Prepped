@@ -21,6 +21,11 @@ export const BEREICHE = {
   einstellungen: "Einstellungen",
   mail: "E-Mail",
   ki: "KI",
+  schulen: "Schulen",
+  plaene: "Pläne",
+  schalter: "Feature-Schalter",
+  feedback: "Feedback",
+  medien: "Medien",
   system: "System",
 } as const;
 export type Bereich = keyof typeof BEREICHE;
@@ -44,8 +49,14 @@ async function ipAusAnfrage() {
   }
 }
 
-/** Eintrag schreiben. `wer`: { id, name } der handelnden Person (oder null für System). */
-export async function protokollieren(stufe: Stufe, bereich: Bereich, text: string, wer?: { id: string; name: string } | null) {
+/** Worauf sich ein Eintrag bezieht (Etappe 3c): Schule und/oder betroffene Person – damit „alles zu dieser Schule/Person“ geht. */
+export type Bezug = { schuleId?: number | null; zielId?: string | null };
+
+/**
+ * Eintrag schreiben. `wer`: { id, name } der handelnden Person (oder null für System).
+ * `bezug`: betroffene Schule/Person (optional, für die Filter im Protokoll).
+ */
+export async function protokollieren(stufe: Stufe, bereich: Bereich, text: string, wer?: { id: string; name: string } | null, bezug?: Bezug) {
   try {
     await db.insert(protokoll).values({
       stufe,
@@ -54,6 +65,8 @@ export async function protokollieren(stufe: Stufe, bereich: Bereich, text: strin
       werId: wer?.id ?? null,
       wer: (wer?.name ?? "").slice(0, 120),
       ip: await ipAusAnfrage(),
+      schuleId: bezug?.schuleId ?? null,
+      zielId: bezug?.zielId ?? null,
     });
   } catch (e) {
     console.error("[protokoll]", e);
@@ -62,8 +75,28 @@ export async function protokollieren(stufe: Stufe, bereich: Bereich, text: strin
 
 export type Eintrag = typeof protokoll.$inferSelect;
 
-export async function protokollLesen({ stufe, bereich, suche, seite = 0 }: { stufe?: string; bereich?: string; suche?: string; seite?: number }) {
+/**
+ * Protokoll lesen, neueste zuerst, 100 pro Seite. Filter: Stufe, Bereich, Suchtext, Schule (schuleId),
+ * Person (personId: was sie getan hat ODER was sie betrifft).
+ */
+export async function protokollLesen({
+  stufe,
+  bereich,
+  suche,
+  seite = 0,
+  schuleId,
+  personId,
+}: {
+  stufe?: string;
+  bereich?: string;
+  suche?: string;
+  seite?: number;
+  schuleId?: number | null;
+  personId?: string | null;
+}) {
   const bed: SQL[] = [];
+  if (schuleId) bed.push(eq(protokoll.schuleId, schuleId));
+  if (personId) bed.push(sql`(${protokoll.werId} = ${personId} or ${protokoll.zielId} = ${personId})`);
   if (stufe && (STUFEN as readonly string[]).includes(stufe)) bed.push(eq(protokoll.stufe, stufe));
   if (bereich && Object.hasOwn(BEREICHE, bereich)) bed.push(eq(protokoll.bereich, bereich));
   if (suche?.trim()) {

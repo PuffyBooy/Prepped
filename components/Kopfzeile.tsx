@@ -40,6 +40,8 @@ const ADMIN_SYMBOL: Record<string, SymbolName> = {
   Schulen: "klassen",
   Inhalte: "faecher",
   Personen: "personen",
+  Pläne: "stern",
+  Medien: "material",
   KI: "tutor",
   Postfach: "postfach",
   Server: "einstellungen",

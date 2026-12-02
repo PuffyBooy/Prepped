@@ -143,7 +143,7 @@ async function keineTotenLinks(p, links, wer) {
     await keineTotenLinks(a, await kopfLinks(a), 'Admin (Kopfzeile)');
     await a.goto(B + '/admin');
     const bereiche = await a.locator('.admin-leiste-gross a').evaluateAll((as) => as.map((x) => x.firstChild.textContent.trim()));
-    pruef(bereiche.join(',') === 'Übersicht,Schulen,Inhalte,Personen,Pläne,KI,Postfach,Server,System', 'Seitenleiste: ' + bereiche.join(' · '));
+    pruef(bereiche.join(',') === 'Übersicht,Schulen,Personen,Pläne,Postfach,KI,Inhalte,Medien,Server,System', 'Seitenleiste: ' + bereiche.join(' · '));
     // alle Seiten des bisherigen Admin-Menüs (vor Etappe 1) – keine darf verloren gehen
     const ALT = ['/admin', '/admin/faecher', '/admin/hochladen', '/admin/stoff', '/admin/klassen', '/admin/kurse', '/admin/nutzer', '/admin/einladungen', '/admin/pruefungen',
       '/admin/postfach', '/admin/anfragen', '/admin/vorschlaege', '/admin/mitschriften', '/admin/wuensche', '/admin/email', '/admin/ki', '/admin/material', '/admin/system',
