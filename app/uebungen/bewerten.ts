@@ -7,6 +7,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
+import { kiSperrGrund } from "@/lib/eltern";
 import { pruefeText } from "@/lib/eingaben";
 import { DATEN_REGEL, datenText } from "@/lib/ki-sicher";
 import { nutzerPflicht } from "@/lib/session";
@@ -35,6 +36,9 @@ export async function antwortBewerten(frage: string, muster: string, antwort: st
   const ich = await nutzerPflicht();
   if (antwort.trim().length < 3) return { ok: false, text: "Schreib zuerst eine Antwort." };
   if (!(await kiEinwilligungLesen(ich.id)).erteilt) return { ok: false, text: "Bitte stimme zuerst im Tutor dem Hinweis zur KI zu." };
+  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts)
+  const eltern = await kiSperrGrund(ich);
+  if (eltern) return { ok: false, text: eltern };
   const e = await tutorEinstellungenLesen();
   if (!e.apiKeyVorhanden) return { ok: false, text: "Die KI ist noch nicht eingerichtet." };
   const warten = bremse("uebungBewerten", ich.id);

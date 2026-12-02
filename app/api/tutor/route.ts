@@ -15,6 +15,7 @@ import { z } from "zod";
 import { chatAnlegen, chatLesen, eigenerChat, nachrichtenSpeichern } from "@/lib/chats";
 import { frageBuchen, frageStornieren, frageTokens } from "@/lib/tutor-kontingent";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
+import { elternAnzeige, kiSperre } from "@/lib/eltern";
 import { kiFuerSchuleErlaubt } from "@/lib/schul-verwaltung";
 import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { bereichLesen, faecherLesen } from "@/lib/inhalte";
@@ -134,6 +135,9 @@ export async function POST(anfrage: Request) {
   if (!(await kiEinwilligungLesen(nutzer.id)).erteilt) {
     return fehler(403, "Bitte stimme zuerst dem Hinweis zum KI-Tutor zu.", { einwilligung: false });
   }
+  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts) – der Tutor zeigt dann Frage bzw. Eltern-Formular
+  const sperre = await kiSperre(nutzer);
+  if (sperre) return fehler(403, sperre.text, { kiSperre: sperre.art, eltern: await elternAnzeige(nutzer.id) });
 
   const geprueft = anfrageSchema.safeParse(await anfrage.json().catch(() => null));
   if (!geprueft.success) return fehler(400, "Ungültige Anfrage.");

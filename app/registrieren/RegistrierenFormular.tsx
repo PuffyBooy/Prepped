@@ -23,6 +23,8 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true }: {
   // Ergebnis der Prüfung „Benutzername frei?“ – gilt nur, solange der Name im Feld gleich ist
   const [nameStand, setNameStand] = useState<{ name: string; stand: NameStand } | null>(null);
   const [nameFeld, setNameFeld] = useState("");
+  // Etappe 4: „Bist du mindestens 14?“ (freiwillig – ohne Antwort fragt Prepped vor der ersten KI-Nutzung)
+  const [mind14, setMind14] = useState<"" | "ja" | "nein">("");
   const uhr = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // vor dem Absenden die Bot-Schutz-Aufgabe lösen (meist schon fertig) und mitschicken – geprüft wird am Server
@@ -223,6 +225,29 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true }: {
           <input className="eingabe mono" id="schulCode" name="schulCode" autoComplete="off" autoCapitalize="none" maxLength={40} />
           <span className="hilfe">Bestätigt, dass du an der gewählten Schule bist. Bekommst du von deiner Schule.</span>
         </div>
+        <fieldset className="feld reg-alter" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          <legend style={{ padding: 0, fontWeight: 700, marginBottom: 6 }}>
+            Bist du mindestens 14 Jahre alt? <span className="leise klein">für Schüler:innen</span>
+          </legend>
+          <div className="reihe" style={{ gap: 16 }}>
+            <label className="reihe" style={{ gap: 6, fontWeight: 500, justifyContent: "flex-start" }}>
+              <input type="radio" name="mind14" value="ja" checked={mind14 === "ja"} onChange={() => setMind14("ja")} /> Ja
+            </label>
+            <label className="reihe" style={{ gap: 6, fontWeight: 500, justifyContent: "flex-start" }}>
+              <input type="radio" name="mind14" value="nein" checked={mind14 === "nein"} onChange={() => setMind14("nein")} /> Nein
+            </label>
+          </div>
+          <span className="hilfe">Unter 14 brauchen die KI-Funktionen (z. B. der Tutor) die Zustimmung deiner Eltern. Alles andere geht sofort. Wir speichern kein Geburtsdatum.</span>
+        </fieldset>
+        {mind14 === "nein" && (
+          <div className="feld">
+            <label htmlFor="elternEmail">
+              E-Mail deiner Eltern <span className="leise klein">optional</span>
+            </label>
+            <input className="eingabe" id="elternEmail" name="elternEmail" type="email" autoComplete="off" maxLength={200} placeholder="eltern@beispiel.at" />
+            <span className="hilfe">Deine Eltern bekommen eine Mail und können mit einem Klick zustimmen. Geht auch später unter „Mein Konto“.</span>
+          </div>
+        )}
         <div className="hinweis stapel" style={{ gap: 8 }}>
           <b>Hinweis zur Statistik</b>
           <span>

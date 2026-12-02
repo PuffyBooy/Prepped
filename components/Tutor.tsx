@@ -33,6 +33,8 @@ import { teilAnhaengen, type AbhakenKarte, type Ereignis, type Teil } from "@/li
 import PlusAbzeichen from "@/components/PlusAbzeichen";
 import { PlusKarte } from "@/components/PlusSperre";
 import type { Funktion, PlusAnzeige } from "@/lib/plaene-katalog";
+import ElternBereich from "@/components/ElternBereich";
+import type { ElternAnzeige } from "@/lib/eltern";
 
 /** teile: Antwort mit Werkzeugen (Text, ✓-Zeilen, Karten), sonst nur text */
 type Nachricht = { rolle: "user" | "assistant"; text: string; mitFoto?: boolean; vorschau?: string; teile?: Teil[] | null };
@@ -72,6 +74,8 @@ type Props = {
   stimme?: boolean;
   /** Etappe 3: was die Person darf und was Plus ist (Foto, Mündlich) – ohne Angabe ist alles frei */
   plus?: PlusAnzeige | null;
+  /** Etappe 4 (lib/eltern.ts): KI gesperrt – erst „Bist du mindestens 14?“ beantworten bzw. die Eltern zustimmen lassen */
+  kiSperre?: ElternAnzeige | null;
 };
 
 /** Beispiel-Fragen unter den Kacheln: Tipp füllt das Eingabefeld vor, man schreibt selbst weiter */
@@ -136,7 +140,7 @@ async function fotoVerkleinern(datei: File): Promise<Foto> {
  * Gespräche werden am Server gespeichert (nur für dich sichtbar) und lassen sich später weiterführen.
  * Seiten im Rahmen (z. B. der Probetest) können per postMessage eine Frage schicken („Erklär mir den Fehler“).
  */
-export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null, einwilligung, kiAnbieter, chatTage, seite = false, frisch = false, knopfHinweis = false, stimme: stimmeAn = false, plus = null }: Props) {
+export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null, einwilligung, kiAnbieter, chatTage, seite = false, frisch = false, knopfHinweis = false, stimme: stimmeAn = false, plus = null, kiSperre = null }: Props) {
   // Etappe 3: Foto und Mündlich (mit Stimme) sind Plus – gesperrt zeigt der Tutor „Das kann Plus“ statt der Funktion
   const fotoFrei = plus?.frei.tutor_foto ?? true;
   const muendlichFrei = plus?.frei.tutor_muendlich ?? true;
@@ -158,6 +162,8 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   const [liste, setListe] = useState<ChatEintrag[] | null>(null);
   const [gemerkt, setGemerkt] = useState<Record<number, string>>({});
   const [zugestimmt, setZugestimmt] = useState(einwilligung);
+  // Etappe 4: Alter/Eltern-Zustimmung fehlt (kommt von der Seite oder als Antwort der API, z. B. auf Lernseiten)
+  const [elternSperre, setElternSperre] = useState<ElternAnzeige | null>(kiSperre);
   const [alterBestaetigt, setAlterBestaetigt] = useState(false);
   const [stimmeZu, setStimmeZu] = useState(false);
   // „Was kann der Tutor?“ im laufenden Gespräch: Kacheln unten im Verlauf nochmal zeigen
@@ -343,6 +349,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           if (typeof daten.uebrig === "number") setUebrig(daten.uebrig);
           // Plus-Funktion gesperrt: Karte „Das kann Plus“ statt einer Fehlermeldung
           if (daten.plus === "tutor_foto" || daten.plus === "tutor_muendlich") setSperre(daten.plus);
+          else if (daten.kiSperre && daten.eltern) setElternSperre(daten.eltern);
           else setFehler(daten.fehler ?? "Das hat leider nicht geklappt.");
           setVerlauf(v);
           if (text === undefined) {
@@ -491,7 +498,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
     );
   }
 
-  const kannFragen = eingerichtet && uebrig > 0 && zugestimmt;
+  const kannFragen = eingerichtet && uebrig > 0 && zugestimmt && !elternSperre;
 
   /** Text ins Eingabefeld schreiben (nicht abschicken), Cursor ans Ende */
   function vorbefuellen(text: string) {
@@ -822,6 +829,11 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
       >
         {!eingerichtet ? (
           <p className="meldung fehler">Der Tutor ist noch nicht eingerichtet.</p>
+        ) : elternSperre ? (
+          <div className="tutor-einwilligung tutor-ki-sperre">
+            <b>Kurz noch, bevor du loslegst</b>
+            <ElternBereich start={elternSperre} imTutor frei={() => setElternSperre(null)} />
+          </div>
         ) : !zugestimmt ? (
           <div className="tutor-einwilligung">
             <b>Bevor du loslegst</b>

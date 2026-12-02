@@ -430,6 +430,32 @@ export function mailTest(name: string, url: string): MailInhalt {
   });
 }
 
+/**
+ * Etappe 4: Bitte an die Eltern (Kind unter 14), der KI-Nutzung zuzustimmen (lib/eltern.ts). Der Knopf führt zur
+ * Seite /eltern/bestaetigen – zugestimmt wird erst dort mit einem Knopf, nicht schon beim Öffnen des Links.
+ */
+export function mailElternZustimmung(d: { kind: string; benutzername: string; anbieter: string; sprache?: boolean; url: string; tage: number }): MailInhalt {
+  return mailBauen({
+    betreff: `Ihre Zustimmung für ${d.kind} bei Prepped`,
+    vorschau: `${d.kind} möchte die KI-Funktionen von Prepped nutzen. Dafür brauchen wir Ihre Zustimmung.`,
+    ueberzeile: "Eltern-Zustimmung",
+    titel: "Darf Ihr Kind die KI-Funktionen nutzen?",
+    absaetze: [
+      "Guten Tag!",
+      `${d.kind} lernt mit Prepped, einer Lernplattform für die Schule: mit Lernseiten, Lernkarten, Übungen und einem KI-Tutor, der bei Fragen zum Stoff hilft. ${d.kind} hat angegeben, noch nicht 14 Jahre alt zu sein. Nach dem Datenschutzrecht (DSGVO) brauchen wir deshalb Ihre Zustimmung, bevor ${d.kind} die KI-Funktionen nutzt.`,
+      `Was an die KI geht: Fragen an den Tutor, der Gesprächsverlauf, mitgeschickte Fotos, Antworten bei KI-Übungen und hochgeladene Unterlagen – jeweils mit dem passenden Lernstoff. Der Name Ihres Kindes wird nicht mitgeschickt. Die KI betreibt ${d.anbieter}.${d.anbieter.includes("USA") ? " Die Daten werden in den USA verarbeitet (abgesichert mit EU-Standardvertragsklauseln); laut Anbieter werden sie nicht zum Trainieren verwendet und nach spätestens 30 Tagen gelöscht." : ""}${d.sprache ? " Sprachaufnahmen (wenn Ihr Kind mit dem Tutor spricht) gehen zum Abschreiben an ElevenLabs Inc. (USA) und werden nicht gespeichert." : ""}`,
+    ],
+    fakten: [
+      ["Benutzername", d.benutzername, true],
+      ["Ohne Zustimmung", "alles außer KI (Lernseiten, Lernkarten, Gruppen)"],
+    ],
+    hinweis: ["Sie können die Zustimmung jederzeit zurücknehmen: Ihr Kind kann das unter „Mein Konto“, oder Sie schreiben uns (Kontakt im Impressum).", "info"],
+    knopf: ["Ansehen und zustimmen", d.url],
+    nachsatz: `Der Link gilt ${d.tage} Tage. Erst auf der Seite entscheiden Sie mit einem Klick. Wissen Sie nichts davon? Dann ignorieren Sie diese Mail einfach. Funktioniert der Knopf nicht, kopieren Sie diese Adresse in den Browser:`,
+    grund: "Sie bekommen diese Mail, weil Ihr Kind Ihre Adresse bei Prepped als Eltern-Adresse eingetragen hat.",
+  });
+}
+
 /* ---------------------------- Erinnerungen ---------------------------- */
 
 const IN_TAGEN = (tage: number) => (tage === 1 ? "morgen" : `in ${tage} Tagen`);

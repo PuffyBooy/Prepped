@@ -4,6 +4,7 @@ import FachWahl from "./FachWahl";
 import { chatsLesen } from "@/lib/chats";
 import { chatAufbewahrungLesen, tageslimitFuer } from "@/lib/einstellungen";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
+import { elternAnzeige, kiSperre } from "@/lib/eltern";
 import { faecherLesen } from "@/lib/inhalte";
 import { kiAnbieterLesen } from "@/lib/rechtliches";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -28,7 +29,7 @@ export default async function TutorAnsicht({ ich, sp, oben }: { ich: AktuellerNu
   const optionen = await inhaltOptionen(ich);
   const faecher = (await faecherLesen(optionen)).filter((f) => f.themen.length);
   const startChat = Number(sp.chat) || null;
-  const [chats, limit, gestellt, einwilligung, chatTage, einst, anbieter] = await Promise.all([
+  const [chats, limit, gestellt, einwilligung, chatTage, einst, anbieter, sperre] = await Promise.all([
     ich.ansichtVon ? Promise.resolve([]) : chatsLesen(ich.id, { thema: "allgemein", max: 60 }),
     tageslimitFuer(ich.id),
     fragenHeute(ich.id),
@@ -36,6 +37,7 @@ export default async function TutorAnsicht({ ich, sp, oben }: { ich: AktuellerNu
     chatAufbewahrungLesen(),
     tutorEinstellungenLesen(),
     kiAnbieterLesen(),
+    kiSperre(ich),
   ]);
   // Fach: aus dem gewählten Gespräch, sonst aus der Adresse
   const offen = startChat ? chats.find((c) => c.id === startChat) : null;
@@ -94,6 +96,7 @@ export default async function TutorAnsicht({ ich, sp, oben }: { ich: AktuellerNu
           chatTage={chatTage}
           stimme={!ich.demo && (await tutorSpracheBereit())}
           plus={await plusAnzeige(ich)}
+          kiSperre={sperre ? await elternAnzeige(ich.id) : null}
         />
       </div>
     </main>

@@ -28,6 +28,7 @@ import { frageBuchen, frageStornieren, frageTokens } from "@/lib/tutor-kontingen
 import { fehlerEintragen, quelleLesen } from "@/lib/uebungen";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { plusGrund } from "@/lib/plaene";
+import { kiSperrGrund } from "@/lib/eltern";
 
 const MAX_BILD = 4 * 1024 * 1024;
 
@@ -40,6 +41,9 @@ async function kiVorbereiten(art: "rechnungFoto" | "textKorrektur", themaId: str
   // Etappe 3: KI-Lernhilfen (Foto der Rechnung prüfen, Text korrigieren) gehören zu „Eigene Übungen mit KI“ (Plus)
   const plus = await plusGrund(ich, "ki_uebungen");
   if (plus) return { fehler: plus } as const;
+  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts)
+  const eltern = await kiSperrGrund(ich);
+  if (eltern) return { fehler: eltern } as const;
   if (!(await kiEinwilligungLesen(ich.id)).erteilt) return { fehler: "Bitte stimme zuerst im Tutor dem Hinweis zur KI zu." } as const;
   const e = await tutorEinstellungenLesen();
   if (!e.apiKeyVorhanden) return { fehler: "Die KI ist noch nicht eingerichtet." } as const;
