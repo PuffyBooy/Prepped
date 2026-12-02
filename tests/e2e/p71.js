@@ -118,7 +118,8 @@ async function keineTotenLinks(p, links, wer) {
     const gk = h.locator('.unten-leiste [data-menue="gruppen"]');
     await gk.click();
     pruef((await gk.getAttribute('aria-expanded')) === 'true' && (await text(h, '#unten-blatt-titel')) === 'Gruppen', 'Gruppen öffnet sein Blatt');
-    pruef((await text(h, '.unten-blatt')).includes('Code einlösen'), 'Blatt: Code einlösen');
+    // Etappe 6.3: „Code einlösen“ steht jetzt auf „Meine Kurse“
+    pruef((await text(h, '.unten-blatt')).includes('Meine Kurse'), 'Blatt: Meine Kurse');
     await h.keyboard.press('Escape');
     pruef((await h.locator('.unten-blatt').count()) === 0 && (await gk.getAttribute('aria-expanded')) === 'false', 'Esc schließt das Blatt');
     await h.locator('.kopf [data-menue="konto"] > button').click();
