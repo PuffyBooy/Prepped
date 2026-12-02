@@ -156,7 +156,7 @@ export async function stapelStartGrund(ich: AktuellerNutzer, g?: StapelGrenzen):
   const grenzen = g ?? (await stapelGrenzen(ich));
   const schon = await stapelDiesenMonat(ich.id);
   if (schon < grenzen.proMonat) return null;
-  return `Du hast diesen Monat schon ${schon} von ${grenzen.proMonat} Stapeln hochgeladen. Nächsten Monat geht es weiter – mit Plus sind es mehr (Konto → Plan).`;
+  return `Du hast diesen Monat schon ${schon} von ${grenzen.proMonat} Stapeln hochgeladen. Nächsten Monat geht es weiter – mit Plus sind es mehr (Konto → Mitgliedschaft).`;
 }
 
 /**

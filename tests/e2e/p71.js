@@ -91,7 +91,7 @@ async function keineTotenLinks(p, links, wer) {
     const konto = s.locator('.kopf [data-menue="konto"] > button');
     await konto.click();
     const k = await text(s, '.kopf [data-menue="konto"] .menue-liste');
-    pruef(['Mein Konto', 'Meine Chats', 'Merkzettel', 'Plan & Codes', 'Einstellungen', 'Hilfe', 'Abmelden'].every((x) => k.includes(x)), 'Konto ▾: ' + k);
+    pruef(['Mein Konto', 'Meine Chats', 'Merkzettel', 'Mitgliedschaft', 'Einstellungen', 'Hilfe', 'Abmelden'].every((x) => k.includes(x)), 'Konto ▾: ' + k);
     const kLinks = await s.locator('.kopf [data-menue="konto"] .menue-liste a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
     pruef(['/konto', '/chats', '/merkzettel', '/konto/plan', '/konto/darstellung', '/hilfe'].every((h) => kLinks.includes(h)), 'Konto ▾ führt in die Konto-Bereiche: ' + kLinks.join(' '));
     await s.keyboard.press('Escape');

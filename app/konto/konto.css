@@ -107,30 +107,13 @@
 .konto-kachel b { display: block; font-family: var(--f-display); font-size: 17px; letter-spacing: -0.01em; }
 .konto-kachel span span { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
 
-/* ---------- Profil, Code, Plan ---------- */
+/* ---------- Profil, Code ---------- */
 .konto-sicht { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .konto-sicht th { text-align: left; font: 700 11.5px var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0 12px 8px 0; }
 .konto-sicht td { padding: 9px 12px 9px 0; border-top: 1px solid var(--line); vertical-align: top; }
 .konto-sicht td:last-child { color: var(--muted); }
 .konto-code-zeile { display: flex; gap: 10px; flex-wrap: wrap; }
 .konto-code-zeile .eingabe { flex: 1; min-width: 180px; letter-spacing: 0.08em; }
-
-.konto-plan { background: #111; color: #f2f2ec; border-color: #111; position: relative; overflow: hidden; }
-.konto-plan::after { content: ""; position: absolute; width: 380px; height: 380px; right: -120px; top: -160px; border-radius: 50%; background: radial-gradient(circle, rgba(198, 244, 50, 0.3), transparent 65%); pointer-events: none; }
-.konto-plan > * { position: relative; z-index: 1; }
-.konto-plan .leise, .konto-plan .konto-eyebrow, .konto-plan .plan-grenzen, .konto-plan .plan-funktionen li.aus { color: #a8a8a0; }
-.konto-plan a { color: #f2f2ec; }
-.konto-plan h3 { color: #f2f2ec; }
-.konto-plan .eingabe { background: #1a1b17; border-color: #3a3a35; color: #f2f2ec; }
-.konto-plan .knopf { background: var(--lime); border-color: var(--lime); color: #111; }
-.konto-plan .abzeichen[data-plan-name] { background: var(--lime); color: #111; font-size: 15px; padding: 4px 12px; }
-.konto-verbrauch { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.konto-verbrauch-zeile { display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px; }
-.konto-plan .konto-balken { background: rgba(255, 255, 255, 0.12); margin: 6px 0 0; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .konto-plan { background: #1a1b17; border-color: #2c2d27; }
-}
-:root[data-theme="dark"] .konto-plan { background: #1a1b17; border-color: #2c2d27; }
 
 /* ---------- Geräte ---------- */
 .geraete { display: grid; gap: 4px; }
@@ -152,7 +135,6 @@
   .konto-kachel:first-child { border-top: 0; }
   .konto-kachel .konto-sym-box { width: 36px; height: 36px; background: none; }
   .konto-kachel b { font-family: var(--f-body); font-size: 16px; font-weight: 600; }
-  .konto-verbrauch { grid-template-columns: minmax(0, 1fr); }
   .konto-zeile { flex-wrap: wrap; }
   .konto-zeile-rechts { width: 100%; justify-content: flex-start; padding-left: 54px; }
   .konto-zeile-link .konto-pfeil { margin-left: 0; }

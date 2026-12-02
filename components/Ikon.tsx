@@ -50,7 +50,14 @@ export type IkonName =
   | "server"
   | "ki"
   | "bild"
-  | "schule";
+  | "schule"
+  | "schloss"
+  | "sanduhr"
+  | "uhr"
+  | "kaefer"
+  | "herz"
+  | "play"
+  | "liste";
 
 export const PFADE: Record<IkonName, React.ReactNode> = {
   start: (
@@ -271,6 +278,35 @@ export const PFADE: Record<IkonName, React.ReactNode> = {
     <>
       <path d="M3 20.5h18M5 20.5V10l7-5.5 7 5.5v10.5" />
       <path d="M10 20.5v-5h4v5" />
+    </>
+  ),
+  // Etappe 6.3 (Mitgliedschaft, Feedback): Schloss, Sanduhr, Uhr, Käfer (Fehler), Herz (Lob), Abspielen, Liste
+  schloss: (
+    <>
+      <rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" />
+      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5" />
+    </>
+  ),
+  sanduhr: <path d="M6.5 3.5h11M6.5 20.5h11M7.5 3.5c0 4.5 4.5 5.5 4.5 8.5s-4.5 4-4.5 8.5M16.5 3.5c0 4.5-4.5 5.5-4.5 8.5s4.5 4 4.5 8.5" />,
+  uhr: (
+    <>
+      <circle cx="12" cy="13" r="8" />
+      <path d="M12 9v4l2.5 2.5M9.5 2.5h5" />
+    </>
+  ),
+  kaefer: (
+    <>
+      <rect x="7" y="8" width="10" height="13" rx="5" />
+      <path d="M12 12v9M9 5.5 10.5 8M15 5.5 13.5 8M3.5 13H7M17 13h3.5M4.5 8.5 7 10M19.5 8.5 17 10M4.5 18.5 7 17M19.5 18.5 17 17" />
+    </>
+  ),
+  herz: <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" />,
+  play: <path d="M8 5.5v13l10.5-6.5z" />,
+  liste: (
+    <>
+      <rect x="3.5" y="4" width="6" height="6" rx="1.5" />
+      <rect x="3.5" y="14" width="6" height="6" rx="1.5" />
+      <path d="M13 7h7.5M13 17h7.5" />
     </>
   ),
 };

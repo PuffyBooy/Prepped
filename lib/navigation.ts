@@ -164,7 +164,7 @@ export function adminPunkt(bereiche: { name: string; href: string; symbol: Symbo
 }
 
 /**
- * Konto ▾ – Mein Konto · Meine Chats · Merkzettel · Plan & Codes · Einstellungen · Hilfe (Abmelden hängt die Kopfzeile an).
+ * Konto ▾ – Mein Konto · Meine Chats · Merkzettel · Mitgliedschaft · Einstellungen · Hilfe (Abmelden hängt die Kopfzeile an).
  * Konto neu: die früheren „Schnell erreichbar“-Links der Konto-Seite stehen hier.
  */
 function konto(rolle: Rolle): NavEintrag[] {
@@ -172,7 +172,7 @@ function konto(rolle: Rolle): NavEintrag[] {
     { href: "/konto", text: "Mein Konto", symbol: "konto" },
     ...(rolle === "mitglied" ? [{ href: "/chats", text: "Meine Chats", symbol: "tutor" as const }] : []),
     { href: "/merkzettel", text: "Merkzettel", symbol: "stern" },
-    ...(rolle !== "admin" ? [{ href: "/konto/plan", text: "Plan & Codes", symbol: "plus" as const }] : []),
+    ...(rolle !== "admin" ? [{ href: "/konto/plan", text: "Mitgliedschaft", symbol: "plus" as const }] : []),
     { href: "/konto/darstellung", text: "Einstellungen", symbol: "einstellungen" },
     { href: "/hilfe", text: "Hilfe", symbol: "frage" },
   ];
