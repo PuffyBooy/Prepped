@@ -103,6 +103,14 @@ export const user = pgTable("user", {
   einladeCode: text("einlade_code").unique(),
   /** Etappe 5: über wessen persönlichen Einladungslink sich die Person registriert hat */
   eingeladenVon: text("eingeladen_von").references((): AnyPgColumn => user.id, { onDelete: "set null" }),
+  /** Etappe 8: öffentliche Kurz-ID (6 Zeichen, angezeigt als P-XXXXXX, lib/kurz-id.ts) – zufällig, nicht erratbar, ändert sich nie */
+  kurzId: text("kurz_id").notNull().unique().default(sql`prepped_kurz_id()`),
+  /** Etappe 8: Benutzername ohne Punkt/Unterstrich/Bindestrich (lena.maier = lena_maier = lenamaier) – gegen Verwechsler; null = alte Doppelte */
+  benutzernameSchluessel: text("benutzername_schluessel").unique(),
+  /** Etappe 8: wann der Benutzername zuletzt geändert wurde (Umbenennen höchstens 1× pro Monat) */
+  benutzernameGeaendertAm: zeit("benutzername_geaendert_am"),
+  /** Etappe 8: Avatar aus dem Baukasten (lib/avatar.ts), null = Initialen auf bildFarbe */
+  avatar: jsonb("avatar").$type<Record<string, string>>(),
 });
 
 /** Passkeys (Better Auth, @better-auth/passkey): öffentlicher Schlüssel eines Geräts – das Geheimnis bleibt am Gerät */
@@ -538,6 +546,8 @@ export const schule = pgTable("schule", {
   aufgelassenAm: date("aufgelassen_am", { mode: "string" }),
   /** Schul-Code: damit bestätigen Schüler und Lehrkräfte, dass sie an dieser Schule sind (null = keiner) */
   code: text("code").unique(),
+  /** Etappe 8: öffentliche Kurz-ID (S-XXXXXX, lib/kurz-id.ts) */
+  kurzId: text("kurz_id").notNull().unique().default(sql`prepped_kurz_id()`),
 });
 
 /** Einstellungen einer Schule (vom Schul-Admin bzw. Plattform-Admin; fehlt ein Wert, gilt die Vorgabe der Plattform) */
@@ -623,6 +633,8 @@ export const klasse = pgTable(
     verknuepftMitKlasseId: integer("verknuepft_mit_klasse_id").references((): AnyPgColumn => klasse.id, { onDelete: "set null" }),
     /** Etappe 5: Gruppe wurde vom vorigen Jahrgang übernommen (Weitergabe-Link) – von dieser Gruppe */
     vorgaengerId: integer("vorgaenger_id").references((): AnyPgColumn => klasse.id, { onDelete: "set null" }),
+    /** Etappe 8: öffentliche Kurz-ID (G-XXXXXX, lib/kurz-id.ts) */
+    kurzId: text("kurz_id").notNull().unique().default(sql`prepped_kurz_id()`),
   },
   (t) => [index("klasse_art_idx").on(t.art), index("klasse_schule_idx").on(t.schuleId)],
 );
@@ -1051,6 +1063,8 @@ export const stoffThema = pgTable(
     erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+    /** Etappe 8: öffentliche Kurz-ID (T-XXXXXX, lib/kurz-id.ts) */
+    kurzId: text("kurz_id").notNull().unique().default(sql`prepped_kurz_id()`),
   },
   (t) => [uniqueIndex("stoff_thema_fach_slug_idx").on(t.fach, t.slug)],
 );
@@ -1076,6 +1090,8 @@ export const stoffSeite = pgTable(
     aktualisiertVon: text("aktualisiert_von").references(() => user.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+    /** Etappe 8: öffentliche Kurz-ID (L-XXXXXX, lib/kurz-id.ts) */
+    kurzId: text("kurz_id").notNull().unique().default(sql`prepped_kurz_id()`),
   },
   (t) => [uniqueIndex("stoff_seite_thema_idx").on(t.themaId, t.slug)],
 );
@@ -1737,4 +1753,49 @@ export const challengeErgebnis = pgTable(
     erledigtAm: zeit("erledigt_am").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.challengeId, t.userId] })],
+);
+
+/**
+ * Etappe 8: frühere Benutzernamen. Bleiben 90 Tage reserviert (niemand anderer bekommt sie) und leiten /@alt weiter.
+ * schluessel = Name ohne . _ - (wie user.benutzername_schluessel).
+ */
+export const benutzernameVerlauf = pgTable(
+  "benutzername_verlauf",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    schluessel: text("schluessel").notNull(),
+    /** bis wann der alte Name reserviert bleibt */
+    reserviertBis: zeit("reserviert_bis").notNull(),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("benutzername_verlauf_schluessel_idx").on(t.schluessel), index("benutzername_verlauf_user_idx").on(t.userId)],
+);
+
+/**
+ * Etappe 8: Einladung in eine Gruppe über den genauen Benutzernamen. Die eingeladene Person muss annehmen.
+ * status: "offen" | "angenommen" | "abgelehnt" | "zurueckgezogen"
+ */
+export const gruppenAnfrage = pgTable(
+  "gruppen_anfrage",
+  {
+    id: serial("id").primaryKey(),
+    klasseId: integer("klasse_id")
+      .notNull()
+      .references(() => klasse.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    vonId: text("von_id").references(() => user.id, { onDelete: "set null" }),
+    status: text("status").notNull().default("offen"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    beantwortetAm: zeit("beantwortet_am"),
+  },
+  (t) => [
+    uniqueIndex("gruppen_anfrage_offen_idx").on(t.klasseId, t.userId).where(sql`status = 'offen'`),
+    index("gruppen_anfrage_user_idx").on(t.userId),
+  ],
 );
