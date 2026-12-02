@@ -351,6 +351,13 @@
       "when": 1796202524332,
       "tag": "0049_passkeys",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796207161127,
+      "tag": "0050_schueler_weg",
+      "breakpoints": true
     }
   ]
 }

@@ -38,6 +38,21 @@ export const SCHALTER = {
     beschreibung: "Knopf „Feedback“ unten rechts: Text, Seite und Gerät gehen ins Feedback-Postfach im Admin.",
     vorgabe: "tester",
   },
+  schueler_upload: {
+    name: "Schüler-Upload in Gruppen",
+    beschreibung: "In einer Gruppe Unterlagen hochladen (Fotos, PDF, Word, GoodNotes): Vorprüfung, dann baut die KI Lernseite, Lernkarten, Übungen und Probetest für die Gruppe.",
+    vorgabe: "tester",
+  },
+  fehler_melden: {
+    name: "Fehler melden",
+    beschreibung: "Knopf „Fehler melden“ und Hinweis „Von KI erstellt“ auf Lernseiten; Meldungen landen im Admin unter Postfach → Meldungen.",
+    vorgabe: "tester",
+  },
+  eltern_zustimmung: {
+    name: "Eltern-Zustimmung unter 14",
+    beschreibung: "Frage „Bist du mindestens 14?“; unter 14 gehen KI-Funktionen (Tutor, Upload) erst nach der Zustimmung der Eltern per Mail-Link.",
+    vorgabe: "tester",
+  },
 } satisfies Record<string, SchalterInfo>;
 
 export type SchalterSchluessel = keyof typeof SCHALTER;
