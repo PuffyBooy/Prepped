@@ -209,7 +209,12 @@ const UID = (name) => `(select id from "user" where username='${name}')`;
     const h = await neu(b, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await h.goto(B + '/registrieren');
     await schritt1(h, { vorname: 'Hanna', benutzername: 'p74.handy', email: 'p74.handy@example.org' });
+    // wie registrieren(): erst Schritt 2 abwarten; klappt es nicht, steht im Log, was die Seite zeigt
+    if (!(await h.locator('#schulSuche').waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false)))
+      console.log('      Seite nach Schritt 1:', (await h.locator('main').textContent().catch(() => '')).replace(/\s+/g, ' ').slice(0, 600));
     await h.fill('#schulSuche', 'P74');
+    if (!(await h.locator('[role=listbox] [role=option]', { hasText: 'P74' }).first().waitFor({ timeout: 8000 }).then(() => true, () => false)))
+      console.log('      Liste:', (await h.locator('[role=listbox]').textContent().catch(() => '(keine)')), '| API:', (await h.request.get(B + '/api/schulen/suche?q=P74').then((r) => r.status() + ' ' + r.statusText(), (e) => String(e))));
     // auf echte Treffer warten: „Ohne Schule“ steht schon während „Sucht …“ in der Liste und rutscht nach unten,
     // sobald die Antwort kommt – ein Klick genau dann trifft ein Element, das sich bewegt (CI: Timeout)
     await h.locator('[role=listbox] [role=option]', { hasText: 'P74' }).first().waitFor({ timeout: 8000 });
