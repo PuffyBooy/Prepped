@@ -1868,19 +1868,38 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .rechtstext section[id], .rechtstext h3[id] { scroll-margin-top: 80px; }
 
 /* Einführungs-Tour für neue Accounts (components/Tour.tsx) – blockiert nichts, die Seite bleibt bedienbar */
+/* Einführungs-Tour (components/Tour.tsx) – im Look von Etappe 6: Karte mit Rand und Sticker-Schatten, Begrüßung und Abschluss in Limette */
 .tour { position: fixed; inset: 0; z-index: 120; pointer-events: none; }
-.tour-licht { position: fixed; border-radius: 16px; box-shadow: 0 0 0 3px var(--lime), 0 0 0 9999px rgba(17, 17, 17, 0.45); transition: top 0.25s, left 0.25s, width 0.25s, height 0.25s; }
-.tour-schatten { position: fixed; inset: 0; background: rgba(17, 17, 17, 0.45); }
-.tour-karte { pointer-events: auto; position: fixed; left: 50%; transform: translateX(-50%); width: min(400px, calc(100vw - 32px)); display: grid; gap: 6px; padding: 18px; border-radius: 18px; background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.25); animation: tour-rein 0.2s ease-out; }
+.tour-licht { position: fixed; border-radius: 16px; box-shadow: 0 0 0 3px var(--lime), 0 0 0 6px #111111, 0 0 0 9999px rgba(17, 17, 17, 0.5); transition: top 0.25s, left 0.25s, width 0.25s, height 0.25s; }
+.tour-schatten { position: fixed; inset: 0; background: rgba(17, 17, 17, 0.5); }
+.tour-karte { pointer-events: auto; position: fixed; left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; display: grid; gap: 8px; padding: 20px 22px 18px; border-radius: var(--r-karte); background: var(--card); color: var(--ink); border: 2px solid var(--rand); box-shadow: var(--schatten-sticker); animation: tour-rein 0.2s ease-out; }
 .tour-karte.mitte { top: 50%; transform: translate(-50%, -50%); }
-.tour-karte b { font-family: var(--f-display); font-size: 20px; }
+.tour-kopf { display: flex; align-items: center; gap: 10px; }
+.tour-symbol { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--lime); color: #111111; border: 1.5px solid #111111; flex: none; }
+.tour-zaehler { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
+.tour-neu { margin-left: auto; padding: 2px 8px; border-radius: 999px; border: 1.5px solid #111111; background: var(--lila); color: #111111; font: 700 10.5px/15px var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.tour-karte #tour-titel { font-family: var(--f-display); font-size: 21px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
 .tour-karte p { margin: 0; color: var(--muted); }
-.tour-punkte { display: flex; gap: 5px; margin-top: 4px; }
-.tour-punkte i { width: 6px; height: 6px; border-radius: 99px; background: var(--line); }
-.tour-punkte i.an { width: 18px; background: var(--lime); }
-.tour-knoepfe { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.tour-liste { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+.tour-liste li { position: relative; padding-left: 16px; }
+.tour-liste li::before { content: ""; position: absolute; left: 2px; top: 0.55em; width: 7px; height: 7px; border-radius: 2px; background: var(--lime); outline: 1.5px solid #111111; }
+.tour-liste b { color: var(--ink); }
+.tour-links { display: grid; gap: 8px; margin-top: 6px; }
+.tour-link { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-kasten); border: 1.5px solid #111111; background: #ffffff; color: #111111; font-weight: 600; text-decoration: none; }
+.tour-link:hover { background: #111111; color: #ffffff; }
+.tour-fortschritt { height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.tour-fortschritt i { display: block; height: 100%; background: var(--lime); border-radius: 99px; transition: width 0.25s; }
+.tour-knoepfe { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+/* Begrüßung und Abschluss: Limetten-Sticker, leicht schräg */
+.tour-karte.start, .tour-karte.ende { --ink: #111111; --muted: #2f2f2b; --line: rgba(0, 0, 0, 0.16); background: var(--lime); color: #111111; border-color: #111111; padding: 26px 26px 20px; }
+.tour-karte.mitte.start, .tour-karte.mitte.ende { transform: translate(-50%, -50%) rotate(-0.8deg); }
+.tour-karte.start .tour-symbol, .tour-karte.ende .tour-symbol { width: 48px; height: 48px; border-radius: 14px; background: #111111; color: var(--lime); }
+.tour-karte.start #tour-titel, .tour-karte.ende #tour-titel { font-size: 28px; letter-spacing: -0.04em; }
+.tour-karte.start .tour-fortschritt i, .tour-karte.ende .tour-fortschritt i { background: #111111; }
+.tour-karte.start .knopf:not(.geist), .tour-karte.ende .knopf:not(.geist) { background: #111111; color: #ffffff; border-color: #111111; --knopf-farbe-schatten: rgba(0, 0, 0, 0.25); }
+.tour-karte.start .knopf.geist { color: #111111; }
 @keyframes tour-rein { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .tour-licht { transition: none; } .tour-karte { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tour-licht, .tour-fortschritt i { transition: none; } .tour-karte { animation: none; } }
 
 /* „Was ist neu?“ (app/Neuigkeiten.tsx) */
 .neu-kasten { display: grid; gap: 8px; padding: 16px 18px; border-radius: 18px; background: var(--accent-soft); border: 1px solid var(--line); }
