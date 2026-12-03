@@ -7,7 +7,7 @@ import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 
 const BASIS = oeffentlicheSeite({
   titel: "Finde deine Schule · Prepped",
-  beschreibung: "Alle Schulen aus dem österreichischen Schulverzeichnis. Such nach Name, Ort, PLZ oder Schulkennzahl.",
+  beschreibung: "Alle Schulen aus dem österreichischen Schulverzeichnis. Such nach Name, Ort, PLZ, Adresse oder Schulkennzahl.",
   pfad: "/schulen",
 });
 
@@ -59,7 +59,7 @@ export default async function SchulenSeite({ searchParams }: Props) {
               <MarkHaken />
             </span>
           </h1>
-          <p className="o-lead">Alle Schulen aus dem österreichischen Schulverzeichnis. Such nach Name, Ort, PLZ oder Schulkennzahl.</p>
+          <p className="o-lead">Alle Schulen aus dem österreichischen Schulverzeichnis. Such nach Name, Ort, PLZ, Adresse oder Schulkennzahl – Akzente und kleine Tippfehler sind egal.</p>
           <form className="o-suche-gross" role="search" action="/schulen">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
@@ -68,7 +68,7 @@ export default async function SchulenSeite({ searchParams }: Props) {
             <label className="o-nur-sr" htmlFor="q">
               Schule suchen
             </label>
-            <input id="q" name="q" defaultValue={q} autoComplete="off" maxLength={100} placeholder="Name, Ort, PLZ oder Schulkennzahl" />
+            <input id="q" name="q" defaultValue={q} autoComplete="off" maxLength={100} placeholder="Name, Ort, PLZ, Adresse oder Schulkennzahl" />
             <button className="o-knopf" type="submit">
               Suchen
             </button>
@@ -107,7 +107,7 @@ export default async function SchulenSeite({ searchParams }: Props) {
                           </h3>
                           <div className="o-meta">
                             {s.schultyp && <span className="o-art">{s.schultyp}</span>}
-                            <span>{[[s.plz, s.ort].filter(Boolean).join(" "), s.bundesland].filter(Boolean).join(", ")}</span>
+                            <span>{[s.strasse, [s.plz, s.ort].filter(Boolean).join(" "), s.bundesland].filter(Boolean).join(", ")}</span>
                             {s.offiziell && (
                               <span className="o-offiziell">
                                 <Ok />
@@ -127,7 +127,7 @@ export default async function SchulenSeite({ searchParams }: Props) {
             </>
           ) : (
             <div className="o-ergebnis-kopf">
-              <h2 id="t-erg">Tipp oben Name, Ort, PLZ oder Schulkennzahl ein.</h2>
+              <h2 id="t-erg">Tipp oben Name, Ort, PLZ, Adresse oder Schulkennzahl ein.</h2>
             </div>
           )}
           <p className="o-quelle">

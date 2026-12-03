@@ -175,6 +175,7 @@ export type SchulDaten = {
   name: string;
   ort: string;
   plz: string;
+  strasse: string;
   bundesland: string;
   schultyp: string;
   status: SchulStatus;
@@ -206,6 +207,7 @@ export async function schuleSpeichern(id: number, d: SchulDaten): Promise<{ ok: 
       name: d.name,
       ort: d.ort,
       plz: d.plz,
+      strasse: d.strasse,
       bundesland: d.bundesland,
       schultyp: d.schultyp,
       status: d.status,
@@ -218,11 +220,11 @@ export async function schuleSpeichern(id: number, d: SchulDaten): Promise<{ ok: 
 }
 
 /** Neue Schule, die nicht im Verzeichnis steht (z. B. Privatschule): Status „inoffiziell“ */
-export async function schuleNeuAnlegen(d: Pick<SchulDaten, "name" | "ort" | "plz" | "bundesland" | "schultyp">): Promise<number> {
+export async function schuleNeuAnlegen(d: Pick<SchulDaten, "name" | "ort" | "plz" | "strasse" | "bundesland" | "schultyp">): Promise<number> {
   const slug = await freierSlug(d.name, d.ort);
   const [neu] = await db
     .insert(schule)
-    .values({ slug, name: d.name, ort: d.ort, plz: d.plz, bundesland: d.bundesland, schultyp: d.schultyp, status: "inoffiziell", offiziell: false })
+    .values({ slug, name: d.name, ort: d.ort, plz: d.plz, strasse: d.strasse, bundesland: d.bundesland, schultyp: d.schultyp, status: "inoffiziell", offiziell: false })
     .returning({ id: schule.id });
   return neu.id;
 }

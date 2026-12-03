@@ -9,11 +9,13 @@
  *
  * Spalten: FID, SKZ (Schulkennzahl, 6 Ziffern), GMNR, GEMNAME, BEZEICHNUNG, ERHALTER, TYP, geom.
  * Eine Ebene pro Schuljahr (SCHULEN_2024_25 …). Was im neuesten Jahr fehlt, gilt als aufgelassen.
- * Keine Postleitzahl und keine Adresse in der Quelle – gesucht wird über Name und Gemeinde.
+ * Keine Postleitzahl und keine Adresse in der Quelle – gesucht wird über Name und Gemeinde. Ausnahme Wien: Die
+ * Gemeindekennziffer nennt den Bezirk (91801 = 18. Bezirk), daraus folgt die PLZ (1180). Straße/PLZ sonst im Admin.
  *
  * Diese Datei ist ohne Datenbank und ohne „server-only“, damit scripts/schulverzeichnis.ts sie benutzen kann.
  */
 import { slugAus } from "./schul-text";
+import { wienPlzAusGemeinde } from "./schulsuche";
 
 export const QUELLE_NAME = "Statistik Austria – Schulen in Österreich (CC BY 4.0)";
 export const NAMENSNENNUNG = "Datenquelle: Statistik Austria – data.statistik.gv.at";
@@ -88,6 +90,8 @@ export type VerzeichnisSchule = {
   skz: string;
   name: string;
   ort: string;
+  /** nur in Wien bekannt (aus dem Bezirk), sonst "" */
+  plz: string;
   bundesland: string;
   schultyp: "AHS" | "MS" | "BHS";
   schulart: string;
@@ -144,7 +148,7 @@ export function nameMitOrt(bezeichnung: string, gemeinde: string): string {
 export function schulenAusCsv(text: string): { schulen: VerzeichnisSchule[]; uebersprungen: number; fehlendeSpalten: string[] } {
   const [kopf, ...rest] = csvLesen(text);
   const spalte = (n: string) => (kopf ?? []).findIndex((k) => k.trim().toUpperCase() === n);
-  const idx = { skz: spalte("SKZ"), gem: spalte("GEMNAME"), bez: spalte("BEZEICHNUNG"), typ: spalte("TYP"), erh: spalte("ERHALTER") };
+  const idx = { skz: spalte("SKZ"), gem: spalte("GEMNAME"), bez: spalte("BEZEICHNUNG"), typ: spalte("TYP"), erh: spalte("ERHALTER"), gmnr: spalte("GMNR") };
   const fehlendeSpalten = Object.entries({ SKZ: idx.skz, GEMNAME: idx.gem, BEZEICHNUNG: idx.bez, TYP: idx.typ })
     .filter(([, i]) => i < 0)
     .map(([n]) => n);
@@ -166,6 +170,7 @@ export function schulenAusCsv(text: string): { schulen: VerzeichnisSchule[]; ueb
       skz,
       name: nameMitOrt(bez, ort).slice(0, 200),
       ort: ort.slice(0, 120),
+      plz: (idx.gmnr >= 0 && wienPlzAusGemeinde(ohneLeer(z[idx.gmnr] ?? ""))) || "",
       bundesland: BUNDESLAENDER[skz[0]] ?? "",
       schultyp,
       schulart: [TYP_TEXT[typ] ?? typ, /priv/i.test(erhalter) ? "privat" : ""].filter(Boolean).join(", "),
@@ -181,6 +186,7 @@ export type BestehendeSchule = {
   slug: string;
   name: string;
   ort: string;
+  plz: string;
   bundesland: string;
   schultyp: string;
   schulart: string;
@@ -214,6 +220,8 @@ export function abgleichen(verzeichnis: VerzeichnisSchule[], bestand: Bestehende
     const set: Abgleich["geaendert"][number]["set"] = {};
     if (!b.offiziell && b.name !== v.name) set.name = v.name;
     if (b.ort !== v.ort) set.ort = v.ort;
+    // PLZ nur ergänzen, nie überschreiben (im Admin von Hand eingetragen geht vor)
+    if (!b.plz && v.plz) set.plz = v.plz;
     if (b.bundesland !== v.bundesland) set.bundesland = v.bundesland;
     if (b.schultyp !== v.schultyp) set.schultyp = v.schultyp;
     if (b.schulart !== v.schulart) set.schulart = v.schulart;
@@ -284,7 +292,7 @@ export async function verzeichnisImportieren(
   if (fehlendeSpalten.length) throw new Error(`In der Datei fehlen Spalten: ${fehlendeSpalten.join(", ")}`);
   if (!schulen.length) throw new Error("Keine passende Schule (AHS, MS, BHS) in der Datei.");
   const r = await db.query(
-    `select id, skz, slug, name, ort, bundesland, schultyp, schulart, offiziell, aufgelassen_am::text as aufgelassen_am from schule`,
+    `select id, skz, slug, name, ort, plz, bundesland, schultyp, schulart, offiziell, aufgelassen_am::text as aufgelassen_am from schule`,
   );
   const bestand: BestehendeSchule[] = r.rows.map((z) => ({
     id: Number(z.id),
@@ -292,6 +300,7 @@ export async function verzeichnisImportieren(
     slug: String(z.slug),
     name: String(z.name),
     ort: String(z.ort),
+    plz: String(z.plz ?? ""),
     bundesland: String(z.bundesland),
     schultyp: String(z.schultyp),
     schulart: String(z.schulart),
@@ -314,19 +323,19 @@ export async function verzeichnisImportieren(
   };
   if (opt.trocken) return ergebnis;
 
-  const SPALTEN: Record<string, string> = { name: "name", ort: "ort", bundesland: "bundesland", schultyp: "schultyp", schulart: "schulart", aufgelassenAm: "aufgelassen_am" };
+  const SPALTEN: Record<string, string> = { name: "name", ort: "ort", plz: "plz", bundesland: "bundesland", schultyp: "schultyp", schulart: "schulart", aufgelassenAm: "aufgelassen_am" };
   try {
     await db.query("begin");
     for (let i = 0; i < a.neu.length; i += 500) {
       const teil = a.neu.slice(i, i + 500);
       const werte: unknown[] = [];
       const platz = teil.map((s, j) => {
-        werte.push(s.skz, s.slug, s.name, s.ort, s.bundesland, s.schultyp, s.schulart, opt.stand);
-        const b = j * 8;
-        return `($${b + 1}, $${b + 2}, $${b + 3}, $${b + 4}, $${b + 5}, $${b + 6}, $${b + 7}, $${b + 8}::date, 'verzeichnis')`;
+        werte.push(s.skz, s.slug, s.name, s.ort, s.plz, s.bundesland, s.schultyp, s.schulart, opt.stand);
+        const b = j * 9;
+        return `($${b + 1}, $${b + 2}, $${b + 3}, $${b + 4}, $${b + 5}, $${b + 6}, $${b + 7}, $${b + 8}, $${b + 9}::date, 'verzeichnis')`;
       });
       await db.query(
-        `insert into schule (skz, slug, name, ort, bundesland, schultyp, schulart, verzeichnis_stand, status) values ${platz.join(", ")}
+        `insert into schule (skz, slug, name, ort, plz, bundesland, schultyp, schulart, verzeichnis_stand, status) values ${platz.join(", ")}
          on conflict (skz) do nothing`,
         werte,
       );

@@ -95,7 +95,7 @@ const UID = (name) => `(select id from "user" where username='${name}')`;
     const j = api.status() === 200 ? await api.json() : { schulen: [] };
     pruef(api.status() === 200 && j.schulen.length === 2, `GET /api/schulen/suche ohne Login: 200, 2 Schulen (${api.status()}, ${j.schulen.length})`);
     const schluessel = Object.keys(j.schulen[0] ?? {}).sort().join(',');
-    pruef(schluessel === 'id,name,offiziell,ort,plz,schultyp,slug', 'nur das Nötigste: ' + schluessel);
+    pruef(schluessel === 'id,name,offiziell,ort,plz,schultyp,slug,strasse', 'nur das Nötigste: ' + schluessel);
     pruef(!JSON.stringify(j).includes('s-test1234') && !JSON.stringify(j).includes('testschule.at'), 'kein Schul-Code, keine Mail-Domain in der Antwort');
     pruef(/private/.test(api.headers()['cache-control'] ?? ''), 'cache-control: ' + api.headers()['cache-control']);
     const ort = await (await (await b.newContext()).request.get(B + '/api/schulen/suche?q=Anderort')).json();

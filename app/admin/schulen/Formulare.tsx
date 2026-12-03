@@ -51,7 +51,7 @@ export function SchwelleFormular({ wert, tage }: { wert: number; tage: number })
 const BUNDESLAENDER = ["Burgenland", "Kärnten", "Niederösterreich", "Oberösterreich", "Salzburg", "Steiermark", "Tirol", "Vorarlberg", "Wien"];
 const SCHULTYPEN = ["AHS", "BHS", "MS", "PTS", "BMS", "Berufsschule", "Privatschule", "Sonstige"];
 
-type Grund = { name: string; ort: string; plz: string; bundesland: string; schultyp: string };
+type Grund = { name: string; ort: string; plz: string; strasse?: string; bundesland: string; schultyp: string };
 
 function GrundFelder({ w }: { w: Grund }) {
   return (
@@ -67,6 +67,10 @@ function GrundFelder({ w }: { w: Grund }) {
       <div className="feld">
         <label htmlFor="s-plz">PLZ</label>
         <input className="eingabe" id="s-plz" name="plz" defaultValue={w.plz} inputMode="numeric" pattern="\d{4}" maxLength={4} />
+      </div>
+      <div className="feld">
+        <label htmlFor="s-strasse">Straße und Hausnummer</label>
+        <input className="eingabe" id="s-strasse" name="strasse" defaultValue={w.strasse ?? ""} maxLength={160} placeholder="z. B. Schopenhauerstraße 49" />
       </div>
       <div className="feld">
         <label htmlFor="s-bundesland">Bundesland</label>

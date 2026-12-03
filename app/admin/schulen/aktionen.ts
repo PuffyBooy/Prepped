@@ -37,6 +37,7 @@ const grunddaten = {
   name: z.string().trim().min(2, "Bitte den Namen der Schule angeben.").max(200),
   ort: z.string().trim().max(120),
   plz: z.string().trim().regex(/^(\d{4})?$/, "Die PLZ hat in Österreich 4 Ziffern."),
+  strasse: z.string().trim().max(160),
   bundesland: z.string().trim().max(40),
   schultyp: z.string().trim().max(40),
 };
@@ -61,6 +62,7 @@ export async function schuleBearbeiten(schuleId: number, _v: SchulErgebnis | nul
     name: text(formular, "name"),
     ort: text(formular, "ort"),
     plz: text(formular, "plz"),
+    strasse: text(formular, "strasse"),
     bundesland: text(formular, "bundesland"),
     schultyp: text(formular, "schultyp"),
     status: text(formular, "status"),
@@ -88,6 +90,7 @@ export async function schuleAnlegen(_v: SchulErgebnis | null, formular: FormData
     name: text(formular, "name"),
     ort: text(formular, "ort"),
     plz: text(formular, "plz"),
+    strasse: text(formular, "strasse"),
     bundesland: text(formular, "bundesland"),
     schultyp: text(formular, "schultyp"),
     anfrage: formular.get("anfrage") || 0,

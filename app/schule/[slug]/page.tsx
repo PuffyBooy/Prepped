@@ -53,7 +53,7 @@ export default async function SchulSeite({ params }: Props) {
   ]);
   const offiziell = s.offiziell;
   const akzent = offiziell ? akzentVariablen(s.akzentfarbe) : null;
-  const ortZeile = [[s.plz, s.ort].filter(Boolean).join(" "), s.bundesland].filter(Boolean).join(", ");
+  const ortZeile = [s.strasse, [s.plz, s.ort].filter(Boolean).join(" "), s.bundesland].filter(Boolean).join(", ");
   const nochNiemand = !genutzt && s.status === "verzeichnis";
   const domains = offiziell ? s.mailDomains.filter(Boolean) : [];
   const mitCode = Boolean(s.code);
