@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { benutzernameVerlauf, user } from "@/lib/db/schema";
 import { NutzerFehler } from "@/lib/fehler";
 import { BENUTZERNAME_MUSTER, benutzernameSchluessel } from "@/lib/passwort";
+import { benutzernameUnpassend } from "@/lib/namenspruefung";
 import { protokollieren } from "@/lib/protokoll";
 
 export { benutzernameSchluessel } from "@/lib/passwort";
@@ -34,80 +35,13 @@ export const VERGEBEN_TEXT = "Diesen Benutzernamen gibt es schon. Nimm bitte ein
 export const RESERVIERT_TEXT = "Dieser Benutzername ist gerade reserviert (jemand hat ihn vor Kurzem abgelegt). Nimm bitte einen anderen.";
 export const UNGUELTIG_TEXT = "Benutzername: 3–30 Zeichen, nur a–z, 0–9, Punkt, Unterstrich oder Bindestrich.";
 
-/** Namen, die nach Personal, Prepped oder Technik klingen – als Teilwort gesperrt (lehrer.max, prepped_team …) */
-const ROLLEN_TEILE = [
-  "admin",
-  "lehrer",
-  "lehrkraft",
-  "prepped",
-  "support",
-  "moderator",
-  "direktor",
-  "direktion",
-  "schulleit",
-  "sekretariat",
-  "offiziell",
-  "official",
-  "teacher",
-  "sacrecoeur",
-];
-/** nur als ganzer Name gesperrt (als Teilwort zu häufig in echten Namen) */
-const ROLLEN_GANZ = ["mod", "root", "system", "hilfe", "help", "login", "konto", "profil", "preise", "matura", "gruppen", "schule", "team", "null", "undefined", "anonym"];
-/** Kurze Liste grober Schimpfwörter (Teilwort, auch mit 0→o, 1→i, 3→e, 4→a, 5→s geschrieben) */
-const SCHIMPF_TEILE = [
-  "arsch",
-  "fick",
-  "fotze",
-  "hure",
-  "nutte",
-  "wichs",
-  "schlampe",
-  "missgeburt",
-  "spast",
-  "behindert",
-  "schwuchtel",
-  "kanake",
-  "hitler",
-  "heilhitl",
-  "scheiss",
-  "scheis",
-  "pisser",
-  "bastard",
-  "idiot",
-  "porno",
-  "penis",
-  "vagina",
-  "kacke",
-  "opfer",
-  "fuck",
-  "bitch",
-];
-const SCHIMPF_GANZ = ["nazi", "nazis", "sau", "depp", "sex"];
-/** harmlose Wörter, in denen ein Teilwort steckt (Marschall, Dopfer …) – werden vor der Prüfung entfernt */
-const HARMLOS = ["marsch", "barsch", "darsch", "kopfer", "topfer", "dopfer", "stopfer", "sopfer", "hopfer"];
-
-function entleeten(s: string) {
-  return s.replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s").replace(/7/g, "t");
-}
-
 /**
- * Gesperrter Name (Schimpfwort oder Rolle)? Gibt den Grund als Text zurück, sonst null. Reine Funktion.
- * Gilt nur für neue Namen (Registrieren, Umbenennen) – bestehende Konten wie „admin“ bleiben, wie sie sind.
+ * Gesperrter Name (Schimpfwort, Sexuelles, Hass, NS-Code, Rolle …)? Gibt den Text für die Person zurück, sonst null.
+ * Wortlisten und Regeln (Leetspeak, Umlaute, Trenner): lib/namenspruefung.ts. Gilt nur für neue Namen (Registrieren,
+ * Umbenennen) – bestehende Konten prüft Admin → Personen → Namen prüfen.
  */
 export function verbotenerName(name: string): string | null {
-  const k = benutzernameSchluessel(name);
-  const formen = [...new Set([k, entleeten(k), k.replace(/\d+/g, ""), entleeten(k).replace(/\d+/g, "")])];
-  const rolle = "Namen wie „admin“, „lehrer“ oder „prepped“ sind für das Team und Lehrkräfte reserviert. Nimm bitte einen anderen.";
-  const grob = "Diesen Benutzernamen können wir nicht annehmen. Nimm bitte einen anderen.";
-  for (const f of formen) {
-    if (ROLLEN_GANZ.includes(f)) return rolle;
-    if (ROLLEN_TEILE.some((w) => f.includes(w))) return rolle;
-    if (SCHIMPF_GANZ.includes(f)) return grob;
-    let rest = f;
-    for (const h of HARMLOS) rest = rest.split(h).join("_");
-    if (SCHIMPF_TEILE.some((w) => rest.includes(w))) return grob;
-  }
-  return null;
+  return benutzernameUnpassend(name)?.text ?? null;
 }
 
 /** SQL: der plattgedrückte username (für Konten ohne gespeicherten Schlüssel) */
