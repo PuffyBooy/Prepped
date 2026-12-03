@@ -145,7 +145,8 @@ const inTagen = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0
     await a.goto(B + `/gruppen/${G}`);
     await a.locator('#bearbeiten input[aria-label=Name]').fill('p70-Lerngruppe Mathe');
     await a.getByRole('button', { name: 'Umbenennen' }).click();
-    await a.locator('#bearbeiten .meldung.ok').waitFor();
+    // Etappe 8: der Link hängt am Namen – nach dem Umbenennen geht die Seite gleich auf den neuen Pfad
+    await a.waitForURL((u) => u.pathname.startsWith('/gruppen/p70-lerngruppe-mathe-'));
     pruef(sql(`select name from klasse where id=${G}`) === 'p70-Lerngruppe Mathe', 'umbenannt');
     // Mitglieder dürfen keine Prüfungen mehr eintragen
     await a.getByLabel('Prüfungen und Termine eintragen').uncheck();

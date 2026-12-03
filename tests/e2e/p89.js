@@ -71,7 +71,7 @@ function aufraeumen() {
 
 /** Datei wählen, Haken, Hinweis, „Mach daraus Stoff“ → id des neuen Stapels */
 async function hochladen(p, datei, hinweis) {
-  await p.locator('label.haken input[type=checkbox]:not(#h-gleich)').check();
+  await p.locator('main label.haken input[type=checkbox]:not(#h-gleich)').check();
   await p.setInputFiles('#h-dateien', [datei]);
   await p.waitForSelector('text=1 Datei bereit', { timeout: 20000 });
   await p.fill('#h-hinweis', hinweis);
