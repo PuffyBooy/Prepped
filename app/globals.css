@@ -2445,6 +2445,9 @@ a.startphase-hinweis:focus-visible { outline: 3px solid var(--lime-tief); outlin
 .plan-grenzen { margin: 0; font-size: 14px; color: var(--muted); }
 @media print { .plus-sperre-vorschau { display: none; } }
 .knopf .plus-abzeichen { margin-left: 6px; }
+/* Etappe 15: Plus-Abzeichen an späteren Plus-Funktionen (PlusMarke, lib/plus-funktionen.ts) und KI-Zähler */
+.plus-marke { font-size: 11px; padding: 1px 7px; }
+.ki-zaehler { font-family: var(--f-mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
 .plus-hinweis { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 14px; }
 .bau-grenzen { margin: 0; }
 .tutor-eingabe .plus-karte { max-width: none; box-shadow: none; padding: 12px 14px; }
@@ -2770,3 +2773,258 @@ tr.schalter-abgeschaltet td:first-child { box-shadow: inset 4px 0 0 var(--warn);
 .einlade-sticker li[data-stufe="5"] { background: var(--peach); }
 .einlade-sticker li[data-stufe="10"] { background: var(--lila); }
 @media (prefers-reduced-motion: reduce) { .einlade-sticker li { transform: none; } }
+/* ---------- Etappe 11: Sprachen – Vokabeln & Verben (Schalter sprachen_trainer, components/sprachen/) ----------
+ * Etappe-6-Sticker-Look mit der ruhigen Farbregel aus Etappe 10: Tinte und Fläche, EINE Akzentfarbe (--fach, Fach-Typ
+ * „sprache“), Limette nur für Fortschritt und Markierung; richtig/falsch in --good/--warn, „fast richtig“ in der Akzentfarbe.
+ */
+.sp-klein { font: 600 11px/1.3 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.sp-zwischen { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* Einstieg auf der Themen-Seite */
+.sp-einstieg { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 18px; border: 2px solid var(--rand); border-radius: var(--r-kasten); background: var(--card); box-shadow: 4px 4px 0 var(--fach); }
+.sp-einstieg h2 { font: 800 19px/1.2 var(--f-display); margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sp-einstieg-symbol { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--fach); color: var(--fach); display: grid; place-items: center; }
+@media (max-width: 560px) { .sp-einstieg { grid-template-columns: auto minmax(0, 1fr); } .sp-einstieg > .knopf { grid-column: 1 / -1; justify-self: start; } }
+
+/* Übersicht */
+.sp-uebersicht { display: grid; gap: 34px; }
+.sp-abschnitt-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 2px solid var(--fach); }
+.sp-abschnitt-kopf h2 { font: 800 22px/1.2 var(--f-display); margin: 0; }
+.sp-richtung { gap: 8px; align-items: center; }
+.sp-listen { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.sp-liste { border: 2px solid var(--rand); border-radius: var(--r-kasten); background: var(--card); padding: 14px 16px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.sp-liste header { display: grid; gap: 6px; }
+.sp-liste h3 { font: 800 17px/1.25 var(--f-display); margin: 0; overflow-wrap: anywhere; }
+.sp-faecher { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.sp-fach { display: grid; justify-items: center; gap: 1px; padding: 5px 2px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--flaeche); }
+.sp-fach b { font: 800 16px/1.1 var(--f-display); }
+.sp-fach small { font: 600 9.5px/1.2 var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
+.sp-fach.neu { background: var(--card); border-style: dashed; }
+.sp-fach[data-fach="5"] { border-color: var(--fach); }
+
+/* Abfrage */
+.sp-abfrage { display: grid; gap: 14px; max-width: 560px; width: 100%; justify-self: center; }
+.sp-karte-rahmen { border: 2px solid var(--rand); border-radius: var(--r-kasten); background: var(--card); padding: 18px; }
+.sp-karte-rahmen h3 { font: 800 20px/1.2 var(--f-display); margin: 0; }
+.sp-balken { height: 10px; border-radius: 99px; background: var(--flaeche); border: 2px solid var(--rand); overflow: hidden; }
+.sp-balken i { display: block; height: 100%; background: var(--lime); transition: width 0.25s; }
+.sp-vkarte { background: var(--card); border: 2px solid var(--rand); border-radius: 18px; box-shadow: 4px 5px 0 var(--fach); padding: 20px 16px 16px; transform: rotate(-1.2deg); text-align: center; display: grid; gap: 8px; justify-items: center; margin: 4px 6px 8px; }
+.sp-frage { font: 850 clamp(24px, 6vw, 32px)/1.15 var(--f-display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .sp-vkarte { transform: none; } .sp-balken i { transition: none; } }
+.sp-eingabe { font-size: 18px; font-weight: 600; }
+.sp-eingabe.richtig { border-color: var(--good); background: var(--good-soft); }
+.sp-eingabe.fast { border-color: var(--fach); }
+.sp-eingabe.falsch { border-color: var(--warn); background: var(--warn-soft); }
+.sp-tasten { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-tasten button { min-width: 34px; height: 34px; display: inline-grid; place-items: center; border: 2px solid var(--rand); border-radius: 8px; background: var(--card); color: var(--ink); font: 700 16px var(--f-body); box-shadow: 2px 2px 0 var(--schatten); cursor: pointer; padding: 0 6px; }
+.sp-tasten button:active { transform: translate(2px, 2px); box-shadow: none; }
+.sp-tasten button:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.sp-ergebnis { border-radius: var(--r-mini); padding: 10px 12px; display: grid; gap: 4px; justify-items: start; font-size: 15px; border: 2px solid var(--line); }
+.sp-ergebnis.richtig { border-color: color-mix(in srgb, var(--good) 45%, transparent); background: var(--good-soft); }
+.sp-ergebnis.richtig > b { color: var(--good); }
+.sp-ergebnis.fast { background: var(--flaeche); border-color: var(--flaeche); border-left: 6px solid var(--fach); }
+.sp-ergebnis.falsch { border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: var(--warn-soft); }
+.sp-ergebnis.falsch > b { color: var(--warn); }
+.sp-ergebnis s { opacity: 0.7; }
+.sp-leiter { display: flex; gap: 4px; }
+.sp-leiter span { flex: 1; text-align: center; font: 700 11px/1 var(--f-mono); padding: 5px 0; border-radius: 6px; border: 2px solid var(--line); color: var(--muted); }
+.sp-leiter span.vorbei { border-color: var(--linie2); color: var(--ink); }
+.sp-leiter span.an { border-color: #111111; background: var(--lime); color: #111111; }
+
+/* Konjugation */
+.sp-konjugation { display: grid; gap: 14px; min-width: 0; }
+.sp-konj-kopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sp-konj-kopf h3 { font: 850 26px/1.15 var(--f-display); margin: 0; }
+.sp-bedeutung { font: 600 15px var(--f-body); }
+.sp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-chip { font: 700 13px/1 var(--f-body); padding: 7px 11px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; }
+.sp-chip.an { border-color: var(--rand); color: var(--ink); box-shadow: inset 0 -3px 0 var(--fach); }
+.sp-chip:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.sp-feld-titel { font-weight: 700; font-size: 15px; }
+.sp-tabelle-rahmen { overflow-x: auto; max-width: 100%; }
+.sp-tabelle { border-collapse: separate; border-spacing: 6px 6px; margin: -6px; min-width: 100%; }
+.sp-tabelle thead th { font: 700 11px/1.2 var(--f-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); text-align: left; padding: 0 4px 4px; border-bottom: 2px solid var(--fach); white-space: nowrap; }
+.sp-tabelle tbody th { font: 600 14px var(--f-body); color: var(--muted); text-align: left; white-space: nowrap; padding-right: 6px; }
+.sp-tabelle td { vertical-align: top; min-width: 130px; }
+.sp-luecke { display: block; width: 100%; box-sizing: border-box; border: 2px solid var(--linie2); border-radius: 8px; padding: 7px 9px; font: 700 15px var(--f-body); background: var(--card); color: var(--ink); }
+.sp-luecke:focus-visible { outline: none; border-color: var(--rand); box-shadow: 2px 2px 0 var(--schatten); }
+.sp-feld-richtig .sp-luecke { border-color: var(--good); color: var(--good); }
+.sp-feld-fast .sp-luecke { border-color: var(--fach); }
+.sp-feld-falsch .sp-luecke { border-color: var(--warn); color: var(--warn); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.sp-korrektur { display: block; font: 700 13px/1.3 var(--f-body); margin-top: 3px; color: var(--ink); }
+.sp-feld-falsch .sp-korrektur::before { content: "→ "; color: var(--warn); }
+.sp-regel { border-left: 4px solid var(--fach); background: var(--flaeche); border-radius: 0 var(--r-mini) var(--r-mini) 0; padding: 8px 12px; font-size: 14.5px; }
+.sp-regel b { font-family: var(--f-display); }
+
+/* Verben-Liste */
+.sp-verben { display: flex; flex-wrap: wrap; gap: 10px; }
+.sp-verb { display: inline-flex; align-items: center; gap: 2px; border: 2px solid var(--rand); border-radius: var(--r-klein); background: var(--card); box-shadow: 3px 3px 0 var(--fach); }
+.sp-verb-knopf { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 2px; padding: 9px 12px; }
+.sp-verb-knopf b { font: 800 17px/1.2 var(--f-display); }
+.sp-verb-knopf small { font-size: 12.5px; color: var(--muted); }
+.sp-verb-knopf:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; border-radius: var(--r-klein); }
+.sp-verb-weg { width: 30px; height: 30px; margin-right: 4px; }
+
+/* Formulare */
+.sp-formular { max-width: 720px; }
+.sp-formular h3 { font: 800 20px/1.2 var(--f-display); margin: 0; }
+.sp-textfeld { font-family: var(--f-mono); font-size: 14px; line-height: 1.5; }
+.sp-haken { gap: 8px; align-items: center; font-size: 15px; cursor: pointer; }
+.sp-haken input { width: 18px; height: 18px; accent-color: var(--fach); }
+.sp-reiter { margin-bottom: 2px; }
+/* ---------- Etappe 13: Fach-Bausteine (Schalter faecher_bausteine, components/bloecke/FaecherBausteine.tsx) ----------
+ * Ruhige Farbregel wie Etappe 10: Tinte für Text und Linien, Fläche/Karte für Felder, EINE Akzentfarbe (--fach);
+ * Grün/Rot nur als Rückmeldung (richtig/falsch), Limette nur für Fokus und Markierung. Keine neuen Farben.
+ */
+.fb { background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r-kasten); padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.fb h3 { margin: 0; font: 800 18px/1.25 var(--f-display); }
+.fb-kopf { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+.fb-hilfe { margin: 0; font-size: 14px; color: var(--muted); }
+.fb-ergebnis { font-family: var(--f-display); }
+.fb button:focus-visible, .fb [tabindex="0"]:focus-visible, .fb select:focus-visible, .fb textarea:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.fb-nr { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 13px; border: 2px solid var(--fach); background: var(--card); font: 700 13px/1 var(--f-mono); color: var(--ink); flex: none; }
+.fb-ersatz { border-left: 3px solid var(--line); padding: 2px 0 2px 14px; }
+
+/* Ursache → Folge: senkrechte Kette mit Pfeilen, Art als kleines Etikett */
+.fb-kette-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+.fb-glied { position: relative; display: grid; gap: 6px; }
+.fb-glied:not(:last-child)::after { content: "↓"; position: absolute; left: 18px; bottom: -21px; font: 700 15px/1 var(--f-body); color: var(--fach); }
+.fb-art { justify-self: start; font: 700 11.5px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding-bottom: 4px; border-bottom: 2px solid var(--fach); }
+.fb-glied[data-art="ausloeser"] .fb-glied-knopf, .fb-glied[data-art="ausloeser"] .fb-glied-fest { border-width: 2px; border-color: var(--fach); box-shadow: 3px 3px 0 var(--fach); }
+.fb-glied-knopf, .fb-glied-fest { display: flex; gap: 10px; align-items: center; justify-content: space-between; width: 100%; text-align: left; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font: 600 15.5px/1.35 var(--f-body); }
+.fb-glied-knopf { cursor: pointer; }
+.fb-glied-knopf:hover { border-color: var(--ink); }
+.fb-glied-warum { font: 700 12.5px/1 var(--f-mono); color: var(--muted); white-space: nowrap; }
+.fb-glied-erklaerung { margin-left: 14px; padding: 8px 12px; border-left: 3px solid var(--fach); background: var(--flaeche); border-radius: 0 10px 10px 0; font-size: 15px; }
+
+/* Personen-Karte */
+.fb-person-kopf { display: flex; gap: 14px; align-items: center; }
+.fb-monogramm { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; border: 2.5px solid var(--fach); background: var(--flaeche); font: 800 18px/1 var(--f-display); flex: none; }
+.fb-person-zeit { margin: 2px 0 0; font: 600 13.5px/1.3 var(--f-mono); color: var(--muted); }
+.fb-person-daten { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 14px; font-size: 15px; }
+.fb-person-daten dt { font: 700 11.5px/1.6 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.fb-person-daten dd { margin: 0; }
+.fb-person-daten ul { margin: 0; padding-left: 1.1em; display: grid; gap: 3px; }
+.fb-person-daten li::marker { color: var(--fach); }
+.fb-zitat { margin: 0; padding: 10px 14px; border-left: 4px solid var(--fach); background: var(--flaeche); border-radius: 0 12px 12px 0; }
+.fb-zitat blockquote { margin: 0; font: italic 600 16px/1.45 var(--f-body); }
+.fb-zitat figcaption { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.fb-person-achtung { margin: 0; font-size: 14.5px; padding: 8px 12px; border: 1.5px dashed var(--linie2, var(--line)); border-radius: 10px; }
+@media (max-width: 560px) { .fb-person-daten { grid-template-columns: 1fr; gap: 2px; } .fb-person-daten dd { margin-bottom: 8px; } }
+
+/* Pro/Contra, Perspektiven */
+.fb-spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; }
+.fb-spalte { padding: 12px 14px; display: grid; gap: 8px; align-content: start; border-right: 1.5px solid var(--line); min-width: 0; }
+.fb-spalte:last-child { border-right: 0; }
+.fb-spalte h4 { margin: 0; font: 700 12.5px/1.3 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; justify-self: start; padding-bottom: 5px; border-bottom: 2px solid var(--fach); }
+.fb-spalte ul { margin: 0; padding-left: 1.1em; display: grid; gap: 5px; font-size: 15px; }
+.fb-spalte li::marker { color: var(--fach); }
+.fb-fazit { display: grid; gap: 4px; padding: 10px 12px; background: var(--flaeche); border-radius: 10px; font-size: 15px; }
+@media (max-width: 560px) { .fb-spalte { border-right: 0; border-bottom: 1.5px solid var(--line); } .fb-spalte:last-child { border-bottom: 0; } }
+
+/* Zeitstrahl-Quiz: senkrechte Achse mit Punkten, Einträge verschiebbar */
+.fb-zeit-liste { list-style: none; margin: 0; padding: 0 !important; display: grid; gap: 8px !important; position: relative; }
+.fb-zeit-liste::before { content: ""; position: absolute; left: 13px; top: 10px; bottom: 10px; width: 2px; background: var(--rand); }
+.fb-zeit-ereignis { position: relative; display: flex; gap: 10px; align-items: center; padding: 8px 10px 8px 34px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper); cursor: grab; }
+.fb-zeit-ereignis.gezogen { opacity: 0.5; }
+.fb-zeit-ereignis.richtig { border-color: var(--good); background: var(--good-soft); cursor: default; }
+.fb-zeit-ereignis.falsch { border-color: var(--warn); background: var(--warn-soft); cursor: default; }
+.fb-zeit-punkt { position: absolute; left: 7px; top: 50%; margin-top: -7px; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--fach); background: var(--card); }
+.fb-zeit-text { flex: 1 1 200px; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.fb-zeit-datum { font: 700 13px/1.3 var(--f-mono); }
+
+/* Begriffe-Memo: offene Kärtchen, Begriffe fett, Erklärungen normal */
+.fb-memo-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 8px; }
+.fb-memo-karte { display: grid; gap: 4px; align-content: start; text-align: left; padding: 10px 12px; min-height: 64px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font: 500 14.5px/1.35 var(--f-body); cursor: pointer; }
+.fb-memo-karte[data-art="begriff"] { font-weight: 750; border-width: 2px; }
+.fb-memo-karte:hover:not(:disabled) { border-color: var(--ink); }
+.fb-memo-karte.gewaehlt { border-color: var(--fach); box-shadow: 3px 3px 0 var(--fach); background: var(--card); }
+.fb-memo-karte.gefunden { border-color: var(--good); background: var(--good-soft); cursor: default; }
+.fb-memo-karte.falsch { border-color: var(--warn); background: var(--warn-soft); }
+.fb-memo-art { font: 700 10.5px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.fb-memo-meldung { margin: 0; min-height: 1.4em; font-size: 14.5px; }
+
+/* Quellen-Arbeit */
+.fb-quelle-text { margin: 0; padding: 12px 16px; background: var(--flaeche); border-left: 4px solid var(--fach); border-radius: 0 12px 12px 0; }
+.fb-quelle-text blockquote { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 16px; line-height: 1.55; }
+.fb-quelle-text figcaption { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.fb-quelle-fragen { margin: 0; padding-left: 22px; display: grid; gap: 14px; }
+.fb-quelle-fragen li { display: grid; gap: 6px; }
+.fb-quelle-fragen li::marker { font: 700 13px var(--f-mono); color: var(--fach); }
+.fb-quelle-fragen textarea { width: 100%; min-height: 56px; }
+.fb-aufdecken { justify-self: start; }
+.fb-muster { padding: 8px 12px; border: 1.5px solid var(--line); border-left: 4px solid var(--fach); border-radius: 0 10px 10px 0; background: var(--card); font-size: 15px; }
+
+/* Beschriftung: Schema aus den Daten (SVG) und nummerierte Liste */
+.fb-schema { width: 100%; max-width: 420px; height: auto; justify-self: center; }
+.fb-schema .fb-schicht { fill: var(--flaeche); stroke: var(--ink); stroke-width: 1.5; }
+.fb-schema .fb-schicht.zwei { fill: var(--card); }
+.fb-schema .fb-leitlinie { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.fb-marke circle { fill: var(--card); stroke: var(--fach); stroke-width: 2.5; }
+.fb-marke text, .fb-knoten text { font: 700 12px var(--f-mono); fill: var(--ink); }
+.fb-marke.richtig circle { stroke: var(--good); fill: var(--good-soft); }
+.fb-marke.falsch circle { stroke: var(--warn); fill: var(--warn-soft); }
+.fb-schema-mitte { font: 700 13px var(--f-display); fill: var(--ink); }
+.fb-schema-liste { list-style: none; margin: 0; padding: 0 !important; display: grid; gap: 8px !important; }
+.fb-schema-liste li { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 220px); gap: 6px 10px; align-items: center; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper); }
+.fb-schema-liste li.richtig { border-color: var(--good); background: var(--good-soft); }
+.fb-schema-liste li.falsch { border-color: var(--warn); background: var(--warn-soft); }
+.fb-schema-liste li .bk-luecke-loesung { grid-column: 2 / -1; }
+.fb-schema-liste select { width: 100%; min-width: 0; }
+.fb-schema-hinweis { font-size: 15px; }
+@media (max-width: 560px) { .fb-schema-liste li { grid-template-columns: auto minmax(0, 1fr); } .fb-schema-liste select { grid-column: 1 / -1; } }
+
+/* Ablauf / Kreislauf */
+.fb-kreis { width: 100%; max-width: 240px; height: auto; justify-self: center; }
+.fb-bogen { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+.fb-pfeilspitze { fill: var(--ink); }
+.fb-knoten circle { fill: var(--card); stroke: var(--rand); stroke-width: 2; }
+.fb-knoten.offen circle { stroke: var(--fach); stroke-width: 3; fill: var(--flaeche); }
+.fb-ablauf { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.fb-ablauf li { position: relative; display: grid; gap: 6px; }
+.fb-ablauf li:not(:last-child)::after { content: "↓"; position: absolute; left: 20px; bottom: -17px; font: 700 14px/1 var(--f-body); color: var(--fach); }
+.fb-kreislauf.kreis .fb-ablauf li:last-child::after { content: "↺ zurück zu 1"; position: static; font: 600 12.5px/1 var(--f-mono); color: var(--muted); padding-left: 8px; }
+.fb-schritt-knopf { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 8px 12px; border: 1.5px dashed var(--line); border-radius: 12px; background: var(--paper); color: var(--muted); font: 600 15px/1.35 var(--f-body); cursor: pointer; }
+.fb-ablauf li.offen .fb-schritt-knopf { border-style: solid; color: var(--ink); }
+.fb-schritt-knopf:hover { border-color: var(--ink); }
+.fb-schritt-text { margin-left: 18px; padding: 6px 12px; border-left: 3px solid var(--fach); font-size: 15px; }
+/* ---------- Etappe 17: Prepped als App (components/AppHinweis.tsx) ---------- */
+.app-hinweis {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-karte);
+  background: var(--card);
+  min-width: 0;
+}
+.app-hinweis-symbol { width: 44px; height: 44px; border-radius: 11px; display: block; align-self: start; }
+.app-hinweis-text { display: grid; gap: 2px; min-width: 0; }
+.app-hinweis-text .app-schritte { margin-top: 4px; }
+.app-hinweis-weg {
+  align-self: start;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--r-mini);
+  background: transparent;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.app-hinweis-weg:hover { background: var(--paper); color: var(--ink); }
+.app-schritte { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
+.app-teilen { vertical-align: -3px; }
+@media (max-width: 520px) {
+  .app-hinweis { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .app-hinweis .knopf { grid-column: 2 / 3; justify-self: start; }
+  .app-hinweis-weg { grid-column: 3; grid-row: 1; }
+}
+/* Handy: Farbmodus-Wahl im Konto passt in die Karte (360 px) */
+@media (max-width: 480px) {
+  .farbwahl.mit-text { width: 100%; }
+  .farbwahl.mit-text button { flex: 1 1 0; min-width: 0; padding: 8px 6px; justify-content: center; }
+}

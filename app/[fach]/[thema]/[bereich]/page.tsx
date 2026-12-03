@@ -1,7 +1,9 @@
 import VorschlagKnopf from "./VorschlagKnopf";
 import { themaInfosLesen } from "@/lib/kurse";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import OfflineMerken from "@/components/OfflineMerken";
 import MerkStern from "@/components/MerkStern";
 import PodcastPlayer from "@/components/PodcastPlayer";
 import Vorlesen from "@/components/Vorlesen";
@@ -46,6 +48,8 @@ import { ansichtenPruefen, istAnsicht, startAnsicht, FACH_TYP_ANSICHT } from "@/
 import { ansichtLesen } from "@/lib/ansichten-speicher";
 import { fachTypLesen } from "@/lib/fach-typ-speicher";
 import { fachTypStil } from "@/lib/fach-typ";
+import { MatheInteraktiv } from "@/components/bloecke/mathe-kontext";
+import { FaecherBausteineAn } from "@/components/bloecke/faecher-kontext";
 
 type Props = {
   params: Promise<{ fach: string; thema: string; bereich: string }>;
@@ -86,7 +90,9 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const seite = bereich.quelle === "seite" && bereich.seiteId ? await seiteRohLesen(bereich.seiteId) : null;
   const challenge = seite && challengeId && !nutzer.ansichtVon ? await challengeFuerSeite(nutzer, challengeId, seite.id) : null;
   const challengeBeta = challenge ? await istBeta("challenges") : true;
-  if (seite && !nutzer.ansichtVon) await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
+  // Etappe 17: Abruf des Service Workers zum Offline-Speichern (public/sw.js) ist kein Besuch
+  const offlineAbruf = (await headers()).get("x-prepped-offline") === "1";
+  if (seite && !nutzer.ansichtVon && !offlineAbruf) await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
   const materialien = seite ? await materialInfos(verwendeteMaterialien(bloeckeFlach(seite.bloecke))) : {};
   // Lehrkräfte (nicht Admin) auf allgemeinem Stoff: Änderung vorschlagen statt selbst ändern
   const vorschlagen = nutzer.rolle === "lehrkraft" && !nutzer.demo && !(await themaInfosLesen()).get(thema.id)?.besitzerId;
@@ -121,14 +127,22 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       : null;
   const artName = info.reiter.find((r) => r.aktiv)?.titel ?? bereich.titel;
   // Etappe 4: Hinweis „Von KI erstellt“ (thema_info.ki) und Knopf „Fehler melden“ (Schalter fehler_melden; nicht in der Demo, nicht beim „Ansehen als“)
-  const [kiInfo, melden] = await Promise.all([
+  // Etappe 17: „Prepped als App“ – diese Seite fürs Lesen ohne Netz speichern (nicht in der Demo, nicht beim „Ansehen als“)
+  const [kiInfo, melden, offline] = await Promise.all([
     themaKiInfo(thema.id),
     !nutzer.demo && !nutzer.ansichtVon ? schalterAn("fehler_melden", nutzer) : false,
+    !nutzer.demo && !nutzer.ansichtVon ? schalterAn("app_installieren", nutzer) : false,
   ]);
 
   // Etappe 10 (Schalter lernseiten_ansichten): Umschalter Spickzettel/Kapitel/Zeitstrahl, ruhige Farbregel mit der
   // Akzentfarbe des Fach-Typs (lib/fach-typ.ts). Nicht im Rahmen einer Challenge (dort bleibt der Probetest wie er ist).
   const ansichten = seite && !challenge && (await schalterAn("lernseiten_ansichten", nutzer)) ? await ansichtenDaten(nutzer.id, seite, fach) : null;
+  // Etappe 11 (Schalter sprachen_trainer): bei Sprach-Fächern „Vokabeln & Verben“ in „Gleich üben“
+  const sprachen = seite && (await schalterAn("sprachen_trainer", nutzer)) && (await fachTypLesen(fach)).typ === "sprache" ? `/sprachen/${fach.slug}/${thema.slug}` : null;
+  // Etappe 12 (Schalter mathe_interaktiv): Mathe-Bausteine interaktiv, sonst als Text (Aufgabe + Lösung)
+  const mathe = seite ? await schalterAn("mathe_interaktiv", nutzer) : false;
+  // Etappe 13 (Schalter faecher_bausteine): Fach-Bausteine als Übung – ohne Schalter als Text
+  const faecherAn = seite ? await schalterAn("faecher_bausteine", nutzer) : false;
 
   return (
     <main
@@ -156,8 +170,11 @@ export default async function BereichSeite({ params, searchParams }: Props) {
           }}
         />
       </SeitenLeiste>
+      {offline && <OfflineMerken />}
       {kiInfo.ki && <KiHinweis />}
       {seite ? (
+        <MatheInteraktiv an={mathe}>
+        <FaecherBausteineAn an={faecherAn}>
         <div className="bk-scroll">
           <div className="lern-seite">
             <SeitenKopf
@@ -227,10 +244,12 @@ export default async function BereichSeite({ params, searchParams }: Props) {
                 </ErgebnisSammler>
                 )}
               </div>
-              <GleichUeben info={info} tutor={!nutzer.ansichtVon && tutorAn} />
+              <GleichUeben info={info} tutor={!nutzer.ansichtVon && tutorAn} sprachen={sprachen} />
             </div>
           </div>
         </div>
+        </FaecherBausteineAn>
+        </MatheInteraktiv>
       ) : (
         <ThemenRahmen src={`/api/inhalt/${fach.slug}/${thema.slug}/${bereich.slug}/index.html`} titel={bereich.titel} />
       )}
@@ -249,6 +268,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
           knopfHinweis={await hinweisOffen(nutzer, "tutor-knopf")}
           stimme={!nutzer.demo && (await tutorSpracheBereit())}
           plus={plus}
+          kiZaehler={await schalterAn("baukasten_modi", nutzer)}
         />
       )}
     </main>

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
+import { AppAbschnitt } from "@/components/AppHinweis";
+import { schalterAn } from "@/lib/schalter";
 import BereichKopf from "../BereichKopf";
 import KontoSymbol from "../KontoSymbol";
 import { kontoNutzer } from "../konto-daten";
@@ -8,7 +10,9 @@ import { kontoNutzer } from "../konto-daten";
 export const metadata: Metadata = { title: "Darstellung und Hilfe – Mein Konto" };
 
 export default async function DarstellungSeite() {
-  await kontoNutzer();
+  const ich = await kontoNutzer();
+  // Etappe 17 (Schalter „app_installieren“): Abschnitt „Prepped als App“
+  const app = !ich.demo && !ich.ansichtVon && (await schalterAn("app_installieren", ich));
   return (
     <div className="konto-seite">
       <BereichKopf slug="darstellung" />
@@ -19,6 +23,15 @@ export default async function DarstellungSeite() {
         </div>
         <FarbmodusWahl mitText />
       </section>
+      {app && (
+        <section className="konto-karte sprung-ziel" id="app">
+          <div>
+            <h2>Prepped als App</h2>
+            <p className="leise klein">Leg Prepped auf den Startbildschirm deines Handys – dann startet es wie eine App, ohne Browser-Leiste.</p>
+          </div>
+          <AppAbschnitt />
+        </section>
+      )}
       <section className="konto-karte" id="hilfe">
         <h2>Hilfe</h2>
         <div className="konto-zeilen">

@@ -332,10 +332,15 @@ export const HILFE: HilfeArtikel[] = [
   {
     id: "app",
     gruppe: "schueler",
-    titel: "Als App aufs Handy",
-    kurz: "Prepped lässt sich wie eine App auf den Startbildschirm legen.",
-    schritte: ["iPhone: in Safari Teilen → „Zum Home-Bildschirm“.", "Android: im Browser-Menü „App installieren“ oder „Zum Startbildschirm hinzufügen“."],
-    stichworte: "app installieren handy startbildschirm",
+    titel: "Prepped als App",
+    kurz: "Prepped lässt sich wie eine App auf den Startbildschirm legen – ohne App-Store.",
+    schritte: [
+      "iPhone/iPad: in Safari Teilen (Kästchen mit Pfeil nach oben) → „Zum Home-Bildschirm“ → Hinzufügen.",
+      "Android: im Chrome-Menü (⋮) „App installieren“ oder „Zum Startbildschirm hinzufügen“.",
+      "Computer: in Chrome oder Edge rechts in der Adressleiste auf „Installieren“.",
+      "Ohne Netz: Lernseiten, die du zuletzt geöffnet hast, kannst du weiterlesen (sofern für dich schon freigeschaltet). Sie liegen nur auf deinem Gerät und werden beim Abmelden gelöscht.",
+    ],
+    stichworte: "app installieren handy startbildschirm home-bildschirm offline pwa iphone android",
   },
   {
     id: "einladen",

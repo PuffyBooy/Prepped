@@ -3,7 +3,8 @@
  * Editor-Felder der Übungen (Lückentext, Zuordnen, Reihenfolge, Richtig/Falsch, Rechnen, Fehler finden,
  * In eigenen Worten, Vokabeln). Die übrigen Bausteine stehen in Editor.tsx.
  */
-import { KRITERIEN_STANDARD, lueckenTeilen, type Block } from "@/lib/bloecke";
+import { blockSchema, istFaecherTyp, KRITERIEN_STANDARD, lueckenTeilen, type Block } from "@/lib/bloecke";
+import { useState } from "react";
 import { funktionPruefen, rechenaufgabePruefen } from "@/lib/rechnen";
 import { listeAendern, ListenKnoepfe, Textfeld, Zeile } from "./EditorTeile";
 
@@ -359,7 +360,49 @@ export default function UebungFelder({ b, setze }: Props) {
         </>
       );
     }
+    case "rechenweg":
+    case "variante":
+    case "graph":
+    case "waage":
+      // Etappe 12: Mathe-Bausteine bearbeitet man im neuen Baukasten
+      return <span className="hilfe">Diesen Mathe-Baustein bearbeitest du im neuen Baukasten.</span>;
     default:
-      return null;
+      return istFaecherTyp(b.typ) ? <DatenFeld b={b} setze={setze} /> : null;
   }
+}
+
+/**
+ * Etappe 13: Fach-Bausteine (Ursache → Folge, Personen-Karte …) haben ihre Formulare im neuen Baukasten. Hier im
+ * alten Editor lassen sie sich als Daten (JSON) bearbeiten; übernommen wird nur, was zum Baustein passt.
+ */
+function DatenFeld({ b, setze }: Props) {
+  const { id: _id, typ: _typ, ...daten } = b;
+  void _id;
+  void _typ;
+  const [text, setText] = useState(() => JSON.stringify(daten, null, 2));
+  const [fehler, setFehler] = useState("");
+  return (
+    <>
+      <span className="hilfe">Dieser Baustein lässt sich bequemer im neuen Baukasten bearbeiten. Hier: die Daten direkt (JSON).</span>
+      <textarea
+        className="eingabe mono"
+        rows={Math.min(20, text.split("\n").length + 1)}
+        value={text}
+        aria-label="Daten des Bausteins (JSON)"
+        onChange={(e) => {
+          setText(e.target.value);
+          try {
+            const g = blockSchema.safeParse({ ...JSON.parse(e.target.value), id: b.id, typ: b.typ });
+            if (g.success) {
+              setFehler("");
+              setze(g.data);
+            } else setFehler("Passt noch nicht zum Baustein: " + g.error.issues.map((x) => x.path.join(".") || x.message).slice(0, 3).join(", "));
+          } catch {
+            setFehler("Kein gültiges JSON.");
+          }
+        }}
+      />
+      {fehler && <span className="meldung fehler klein">{fehler}</span>}
+    </>
+  );
 }

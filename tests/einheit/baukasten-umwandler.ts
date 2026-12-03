@@ -198,6 +198,27 @@ const beispiele: Record<Block["typ"], Block> = {
     titel: "Skript",
     anzeigen: true,
   },
+  rechenweg: {
+    id: "rw",
+    typ: "rechenweg",
+    titel: "Gleichung",
+    aufgabe: "Löse $3x+4=10$",
+    schritte: [{ rechnung: "$3x = 6$", warum: "−4 auf beiden Seiten", ergebnis: "3x = 6" }],
+  },
+  variante: {
+    id: "va",
+    typ: "variante",
+    titel: "",
+    aufgabe: "x² {+=-(a+b)}x {+=a*b} = 0",
+    variablen: [{ name: "a", min: 1, max: 5, schritt: 1 }],
+    ergebnisse: [{ name: "x₁", formel: "a" }],
+    einheit: "",
+    stellen: 0,
+    ganzzahlig: true,
+    schritte: [{ rechnung: "x = {a}", warum: "" }],
+  },
+  graph: { id: "gr", typ: "graph", titel: "", text: "", art: "quadratisch", k: 0, d: 0, a: 1, b: -2, c: -3, xMin: -5, xMax: 5, yMin: -5, yMax: 5 },
+  waage: { id: "wa", typ: "waage", titel: "", text: "", links: "3x + 4", rechts: "10" },
   link: {
     id: "li",
     typ: "link",
@@ -205,6 +226,15 @@ const beispiele: Record<Block["typ"], Block> = {
     titel: "",
     text: "",
   },
+  // Etappe 13: Fach-Bausteine
+  kette: { id: "ke", typ: "kette", titel: "Erster Weltkrieg", glieder: [{ art: "ursache", titel: "Bündnisse", erklaerung: "" }, { art: "folge", titel: "Krieg", erklaerung: "**warum**" }] },
+  person: { id: "pe", typ: "person", name: "Joseph II.", zeit: "1741–1790", rolle: "Kaiser", bekannt: "Toleranzpatent", fakten: ["1781"], zitat: "", zitatQuelle: "", achtung: "" },
+  vergleich: { id: "ve", typ: "vergleich", titel: "", spalten: [{ titel: "Pro", punkte: ["a"] }, { titel: "Contra", punkte: ["b"] }], fazit: "" },
+  zeitquiz: { id: "zq", typ: "zeitquiz", titel: "", ereignisse: [{ datum: "1914", text: "A" }, { datum: "1917", text: "B" }, { datum: "1918", text: "C" }] },
+  memo: { id: "me", typ: "memo", titel: "", paare: [{ begriff: "A", erklaerung: "1" }, { begriff: "B", erklaerung: "2" }] },
+  quelle: { id: "qu", typ: "quelle", titel: "Q1", text: "„Text“", herkunft: "Franz Joseph, 1914", fragen: [{ frage: "Nenne den Verfasser.", muster: "Franz Joseph" }] },
+  beschriftung: { id: "be", typ: "beschriftung", titel: "", form: "schichten", mitte: "Zelle", teile: [{ begriff: "Zellwand", hinweis: "außen" }, { begriff: "Zellkern", hinweis: "innen" }] },
+  kreislauf: { id: "kr", typ: "kreislauf", titel: "", kreis: true, schritte: [{ titel: "Verdunsten", text: "" }, { titel: "Regen", text: "" }] },
 };
 
 for (const { typ } of BLOCK_TYPEN) {

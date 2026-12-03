@@ -6,7 +6,8 @@ import { baukastenKiGrund, baukastenZugang } from "@/lib/baukasten-schueler";
 import { themaInfosLesen } from "@/lib/kurse";
 import { materialInfos, meinMaterial } from "@/lib/material";
 import { gruppenPfadVon } from "@/lib/gruppen-link";
-import { istBeta } from "@/lib/schalter";
+import { istBeta, schalterAn } from "@/lib/schalter";
+import { kiZaehler, modusLesen, plusPhase } from "@/lib/baukasten-modus";
 import { nutzerPflicht } from "@/lib/session";
 import { seiteRohLesen, versionenLesen } from "@/lib/stoff";
 import { datumMitZeit } from "@/lib/zeit";
@@ -46,8 +47,16 @@ export default async function BaukastenSeite({ params }: Props) {
   // Material, das schon auf der Seite ist, aber nicht in der eigenen Liste (z. B. von einer anderen Lehrkraft)
   const fehlend = verwendeteMaterialien(bloeckeFlach(s.bloecke)).filter((mid) => !material.some((m) => m.id === mid));
   const extra = await materialInfos(fehlend);
+  // Etappe 12: Mathe-Bausteine nur mit Schalter mathe_interaktiv
+  const mathe = await schalterAn("mathe_interaktiv", ich);
+  // Etappe 13: Fach-Bausteine nur mit Schalter in der Auswahl
+  const faecher = await schalterAn("faecher_bausteine", ich);
   const beta = zugang.art === "gruppe" ? await istBeta("baukasten_schueler") : false;
   const gruppenLink = zugang.art === "gruppe" ? await gruppenPfadVon(zugang.klasseId) : null;
+  // Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler (zählt nur auf dem Gruppen-Weg), Plus-Abzeichen
+  const modi = (await schalterAn("baukasten_modi", ich))
+    ? { modus: await modusLesen(ich), zaehler: zugang.art === "gruppe" ? await kiZaehler(ich.id) : null, phase: await plusPhase() }
+    : null;
   const materialien = Object.fromEntries([
     ...material.map((m) => [m.id, { id: m.id, titel: m.titel, dateiname: m.dateiname, typ: m.typ, art: m.art, groesse: m.groesse, url: m.url ?? undefined }] as const),
     ...Object.values(extra).map((m) => [m.id, m] as const),
@@ -62,6 +71,9 @@ export default async function BaukastenSeite({ params }: Props) {
       versionen={versionen.map((v) => ({ id: v.id, text: `${datumMitZeit(v.erstelltAm)} – „${v.titel}“${v.grund ? ` (${v.grund})` : ""}` }))}
       ki={{ aktiv: !kiGrund, grund: kiGrund ?? "" }}
       gespeichertAm={s.aktualisiertAm.toISOString()}
+      mathe={mathe}
+      faecher={faecher}
+      modi={modi}
     />
   );
 }

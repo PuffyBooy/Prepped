@@ -18,6 +18,9 @@ import {
   protokoll,
   seitenaufruf,
   seitenAnsicht,
+  verbTabelle,
+  vokabelListe,
+  vokabelStand,
   session,
   tutorChat,
   tutorFrage,
@@ -87,6 +90,10 @@ export async function meineDatenSammeln(userId: string) {
     })),
     // Etappe 10: gewählte Ansicht pro Lernseite
     seitenAnsichten: (await db.select().from(seitenAnsicht).where(eq(seitenAnsicht.userId, userId))).map((a) => ({ seite: a.seiteId, ansicht: a.ansicht, geaendert: a.geaendertAm })),
+    // Etappe 11: eigene Vokabellisten, Verb-Tabellen und der Lernstand (Leitner-Fach je Wort und Richtung)
+    vokabellisten: (await db.select().from(vokabelListe).where(eq(vokabelListe.userId, userId))).map((l) => ({ thema: l.themaId, titel: l.titel, geteilt: l.geteilt, vokabeln: l.eintraege, erstellt: l.erstelltAm })),
+    vokabelLernstand: (await db.select().from(vokabelStand).where(eq(vokabelStand.userId, userId))).map((s) => ({ liste: s.listeId, wort: s.eintragId, richtung: s.richtung, fach: s.fach, faellig: s.faelligAm, richtig: s.richtig, falsch: s.falsch })),
+    verbTabellen: (await db.select().from(verbTabelle).where(eq(verbTabelle.userId, userId))).map((v) => ({ thema: v.themaId, verb: v.verb, bedeutung: v.bedeutung, zeiten: v.zeiten, erstellt: v.erstelltAm })),
     protokoll: (await db.select().from(protokoll).where(eq(protokoll.werId, userId))).map((p) => ({ zeit: p.zeit, bereich: p.bereich, text: p.text, ip: p.ip })),
     uebungssets: (await db.select().from(uebungsset).where(eq(uebungsset.userId, userId))).map((u) => ({
       titel: u.titel,

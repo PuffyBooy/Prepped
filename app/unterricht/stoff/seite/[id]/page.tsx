@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Editor from "./Editor";
+import { FaecherBausteineAn } from "@/components/bloecke/faecher-kontext";
+import { schalterAn } from "@/lib/schalter";
 import PodcastPlayer from "@/components/PodcastPlayer";
 import PlusSperre from "@/components/PlusSperre";
 import { plusAnzeige } from "@/lib/plaene";
@@ -88,6 +90,8 @@ export default async function SeiteBearbeiten({ params }: Props) {
         />
         </PlusSperre>
       )}
+      {/* Etappe 13: Fach-Bausteine in Auswahl und Vorschau nur mit Schalter faecher_bausteine */}
+      <FaecherBausteineAn an={await schalterAn("faecher_bausteine", ich)}>
       <Editor
         seiteId={s.id}
         themaId={s.themaId}
@@ -112,6 +116,7 @@ export default async function SeiteBearbeiten({ params }: Props) {
         laufenderAuftrag={laufend?.id ?? null}
         vorschlag={vorschlag}
       />
+      </FaecherBausteineAn>
       {(await hinweisOffen(ich, "editor")) && <SeitenTour id="editor" />}
     </main>
   );

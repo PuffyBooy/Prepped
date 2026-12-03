@@ -5,9 +5,10 @@ import { zeitLesen, zeitText } from "@/lib/zeitmarken";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import BloeckeAnzeige, { type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
-import { BLOCK_TYPEN, KASTEN_ARTEN, KASTEN_NAME, leererBlock, neueId, videoLinkLesen, webLinkLesen, type Block, type BlockTyp } from "@/lib/bloecke";
+import { BLOCK_TYPEN, istFaecherTyp, MATHE_TYPEN, KASTEN_ARTEN, KASTEN_NAME, leererBlock, neueId, videoLinkLesen, webLinkLesen, type Block, type BlockTyp } from "@/lib/bloecke";
 import { listeAendern, ListenKnoepfe, Textfeld, Zeile } from "./EditorTeile";
 import UebungFelder, { TippFelder } from "./UebungFelder";
+import { useFaecherAn } from "@/components/bloecke/faecher-kontext";
 import { auftragAbfragen, auftragErledigt, kiSeiteAendernAktion, seiteLoeschenAktion, seiteSpeichernAktion, versionHolenAktion, vorschlagSchickenAktion } from "../../aktionen";
 
 export type EditorMaterial = MaterialInfo & { url: string; kiLesbar: boolean };
@@ -241,6 +242,8 @@ export default function Editor(p: Props) {
 }
 
 function Einfuegen({ onWahl }: { onWahl: (t: BlockTyp) => void }) {
+  // Etappe 13: Fach-Bausteine nur mit Schalter faecher_bausteine
+  const faecher = useFaecherAn();
   return (
     <div className="bk-einfuegen">
       <Auswahl
@@ -252,7 +255,8 @@ function Einfuegen({ onWahl }: { onWahl: (t: BlockTyp) => void }) {
         }}
       >
         <option value="">+ Baustein einfügen …</option>
-        {BLOCK_TYPEN.map((t) => (
+        {/* Etappe 12: die Mathe-Bausteine gibt es nur im neuen Baukasten; Etappe 13: Fach-Bausteine nur mit Schalter */}
+        {BLOCK_TYPEN.filter((t) => !MATHE_TYPEN.includes(t.typ) && (faecher || !istFaecherTyp(t.typ))).map((t) => (
           <option key={t.typ} value={t.typ}>
             {t.name} – {t.hilfe}
           </option>

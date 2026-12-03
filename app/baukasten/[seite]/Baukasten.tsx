@@ -10,9 +10,14 @@ import type { MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { seiteSichtbarAktion } from "@/app/unterricht/stoff/aktionen";
 import KiKlaeren from "@/app/unterricht/stoff/KiKlaeren";
 import { baukastenConfig } from "@/lib/baukasten/puck-config";
+import { MatheInteraktiv } from "@/components/bloecke/mathe-kontext";
+import { FaecherBausteineAn } from "@/components/bloecke/faecher-kontext";
 import { ausPuck, LAYOUT_KOMPONENTEN, zuPuck, type PuckDaten } from "@/lib/baukasten/umwandler";
 import { VORLAGEN } from "@/lib/baukasten/vorlagen";
 import { BLOCK_TYPEN, bloeckeFlach, LAYOUT_TYPEN, neueId, type SeitenBlock } from "@/lib/bloecke";
+import { EINFACH_TYPEN, EinfachKi, KiZaehlerAnzeige, ModusSchalter, type Modi } from "./Einfach";
+import { PlusMarke } from "@/components/PlusAbzeichen";
+import { baukastenKiZaehlerAktion } from "./modus-aktionen";
 import { baukastenKiAktion, baukastenKlaerenAktion, baukastenSpeichernAktion, baukastenVersionenAktion, baukastenVersionHolenAktion, type Versionen } from "./aktionen";
 
 /**
@@ -32,6 +37,12 @@ type Props = {
   versionen: Versionen;
   ki: { aktiv: boolean; grund: string };
   gespeichertAm: string;
+  /** Etappe 12: Schalter mathe_interaktiv – Mathe-Bausteine in der Palette und interaktiv in der Vorschau */
+  mathe?: boolean;
+  /** Etappe 13: Schalter faecher_bausteine */
+  faecher?: boolean;
+  /** Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler, Plus-Abzeichen; null/fehlt = wie bisher (Profi) */
+  modi?: Modi | null;
 };
 
 type Status = { art: "gespeichert" | "ungespeichert" | "speichert" | "fehler"; text?: string; am?: number };
@@ -133,11 +144,13 @@ const Kontext = createContext<{
   config: Config;
   suche: string;
   einfuegen: (eintraege: ComponentData[]) => void;
+  /** Etappe 15: Einfach-Modus – Palette und „/“-Menü nur mit EINFACH_TYPEN */
+  einfach?: boolean;
 } | null>(null);
 const useBk = () => useContext(Kontext)!;
 
-export default function Baukasten({ seite, start, materialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm }: Props) {
-  const config = useMemo(() => baukastenConfig(materialien), [materialien]);
+export default function Baukasten({ seite, start, materialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, modi = null }: Props) {
+  const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher }), [materialien, mathe, faecher]);
   const [startDaten] = useState<PuckDaten>(() => zuPuck(start));
   const [status, setStatus] = useState<Status>({ art: "gespeichert", am: new Date(gespeichertAm).getTime() });
   const [versionen, setVersionen] = useState(startVersionen);
@@ -199,6 +212,8 @@ export default function Baukasten({ seite, start, materialien, eigenesMaterial, 
   }, []);
 
   return (
+    <MatheInteraktiv an={mathe}>
+    <FaecherBausteineAn an={faecher}>
     <Puck config={config} data={startDaten} onChange={geaendert} iframe={{ enabled: false }} dictionary={WOERTER} overrides={{ drawerItem: PalettenEintrag }}>
       <Oberflaeche
         seite={seite}
@@ -209,8 +224,11 @@ export default function Baukasten({ seite, start, materialien, eigenesMaterial, 
         setVersionen={setVersionen}
         eigenesMaterial={eigenesMaterial}
         ki={ki}
+        modi={modi}
       />
     </Puck>
+    </FaecherBausteineAn>
+    </MatheInteraktiv>
   );
 }
 
@@ -225,6 +243,7 @@ function Oberflaeche({
   setVersionen,
   eigenesMaterial,
   ki,
+  modi,
 }: {
   seite: Seite;
   config: Config;
@@ -234,6 +253,7 @@ function Oberflaeche({
   setVersionen: (v: Versionen) => void;
   eigenesMaterial: { id: number; titel: string }[];
   ki: Props["ki"];
+  modi: Modi | null;
 }) {
   const dispatch = usePuck((s) => s.dispatch);
   const history = usePuck((s) => s.history);
@@ -250,6 +270,10 @@ function Oberflaeche({
   // erst nach dem Laden (sonst passt der Text vom Server nicht zum Browser)
   const [jetzt, setJetzt] = useState<number | null>(null);
   const leinwand = useRef<HTMLDivElement>(null);
+  // Etappe 15: Einfach/Profi (ohne Schalter immer Profi) und KI-Zähler
+  const [modus, setModus] = useState(modi?.modus ?? "profi");
+  const einfach = modi !== null && modus === "einfach";
+  const [zaehler, setZaehler] = useState(modi?.zaehler ?? null);
 
   useEffect(() => {
     const anfang = setTimeout(() => setJetzt(Date.now()), 0);
@@ -333,8 +357,8 @@ function Oberflaeche({
   const hilfeTyp = selected?.type ?? "";
 
   return (
-    <Kontext.Provider value={{ seite, config, suche, einfuegen }}>
-      <div className="bkx-voll" data-geraet={geraet}>
+    <Kontext.Provider value={{ seite, config, suche, einfuegen, einfach }}>
+      <div className="bkx-voll" data-geraet={einfach ? "computer" : geraet} data-modus={modi ? modus : undefined}>
         <header className="bkx-leiste">
           <Link
             href={seite.gruppeId ? `/${seite.themaId}/${seite.slug}` : `/unterricht/stoff/thema/${seite.themaId}`}
@@ -360,6 +384,7 @@ function Oberflaeche({
               ↷
             </button>
           </div>
+          {!einfach && (
           <div className="bkx-geraete" role="radiogroup" aria-label="Vorschau-Breite">
             {GERAETE.map((g) => (
               <button key={g.id} type="button" role="radio" aria-checked={geraet === g.id} className={geraet === g.id ? "aktiv" : ""} onClick={() => setGeraet(g.id)}>
@@ -367,7 +392,10 @@ function Oberflaeche({
               </button>
             ))}
           </div>
+          )}
           <span className="bkx-luecke" />
+          {modi && <ModusSchalter modus={modus} setModus={setModus} />}
+          {!einfach && (
           <div className="bkx-versionen-wrap">
             <button
               type="button"
@@ -400,15 +428,18 @@ function Oberflaeche({
               </div>
             )}
           </div>
+          )}
           <Link href={`/${seite.themaId}/${seite.slug}`} target="_blank" className="knopf geist klein">
             Vorschau
           </Link>
           {/* Alter Editor und Veröffentlichen/Verstecken nur für Lehrkräfte (die Aktionen prüfen das auch am Server) */}
           {seite.gruppeId === null && (
             <>
+              {!einfach && (
               <Link href={`/unterricht/stoff/seite/${seite.id}`} className="knopf geist klein" title="Der bisherige Editor (Layout-Blöcke werden dort aufgelöst)">
                 Alter Editor
               </Link>
+              )}
               <button
                 type="button"
                 className={`knopf klein${sichtbar ? " geist" : ""}`}
@@ -426,6 +457,8 @@ function Oberflaeche({
         </header>
 
         <aside className="bkx-palette" aria-label="Blöcke">
+          {!einfach && (
+          <>
           <label className="bkx-suche">
             <span className="sr-only">Block suchen</span>
             <input type="search" placeholder="Block suchen" value={suche} onChange={(e) => setSuche(e.target.value)} />
@@ -444,14 +477,21 @@ function Oberflaeche({
               </button>
             ))}
           </div>
+          </>
+          )}
           <div className="bkx-palette-inhalt">
-            {links === "bloecke" && (
+            {einfach ? (
+              <>
+                <p className="leise klein">Tippe einen Baustein an – er kommt nach dem gewählten Block.</p>
+                <Puck.Components />
+              </>
+            ) : links === "bloecke" && (
               <>
                 <p className="leise klein">Ziehen oder anklicken – neue Blöcke kommen in den gewählten Layout-Block bzw. nach dem gewählten Block.</p>
                 <Puck.Components />
               </>
             )}
-            {links === "vorlagen" && (
+            {!einfach && links === "vorlagen" && (
               <ul className="bkx-vorlagen">
                 {VORLAGEN.map((v) => (
                   <li key={v.id}>
@@ -464,7 +504,7 @@ function Oberflaeche({
                 ))}
               </ul>
             )}
-            {links === "gliederung" && <Puck.Outline />}
+            {!einfach && links === "gliederung" && <Puck.Outline />}
           </div>
         </aside>
 
@@ -473,7 +513,24 @@ function Oberflaeche({
             {breite.name}
             {breite.breite ? ` · ${breite.breite} px` : ""} · {anzahl} {anzahl === 1 ? "Block" : "Blöcke"}
           </p>
-          <div className="bkx-blatt" style={breite.breite ? { width: breite.breite } : undefined}>
+          {einfach && modi && (
+            <EinfachKi
+              seiteId={seite.id}
+              ki={ki}
+              phase={modi.phase}
+              zaehler={zaehler}
+              setZaehler={setZaehler}
+              leer={anzahl === 0}
+              vorher={() => speichern(false)}
+              einsetzen={(bloecke) => {
+                const daten = structuredClone(getPuck().appState.data) as PuckDaten;
+                daten.content = zuPuck(bloecke).content.map((e) => ({ ...e, props: { ...e.props, id: `${e.type}-${neueId()}` } }));
+                dispatch({ type: "setData", data: daten, recordHistory: true });
+              }}
+              setMeldung={setMeldung}
+            />
+          )}
+          <div className="bkx-blatt" style={!einfach && breite.breite ? { width: breite.breite } : undefined}>
             <div className="bkx-blatt-kopf">
               <span className="tag">
                 {seite.fach} · {seite.thema}
@@ -503,19 +560,21 @@ function Oberflaeche({
                 <span className="leise">{HILFE[selected.type === "spalten2" || selected.type === "spalten3" ? selected.type : hilfeTyp] ?? ""}</span>
               </header>
               <Puck.Fields />
-              <KiBereich seite={seite} ki={ki} eigenesMaterial={eigenesMaterial} setMeldung={setMeldung} />
+              {!einfach && <KiBereich seite={seite} ki={ki} eigenesMaterial={eigenesMaterial} setMeldung={setMeldung} modi={modi} zaehler={zaehler} setZaehler={setZaehler} />}
+              {!einfach && (
               <dl className="bkx-eig-fuss">
                 <dt>Block-Typ</dt>
                 <dd>
                   <code>{selected.type}</code>
                 </dd>
               </dl>
+              )}
             </>
           ) : (
             <div className="bkx-eig-leer">
               <b>Kein Block gewählt</b>
               <p className="leise">Klick einen Block auf der Leinwand an, um ihn zu bearbeiten. Neue Blöcke: links ziehen oder anklicken, oder die Taste „/“.</p>
-              <p className="leise">Strg+Z rückgängig · Strg+Y wiederholen · Strg+S speichern und Version sichern · Entf löscht den gewählten Block.</p>
+              {!einfach && <p className="leise">Strg+Z rückgängig · Strg+Y wiederholen · Strg+S speichern und Version sichern · Entf löscht den gewählten Block.</p>}
             </div>
           )}
         </aside>
@@ -538,8 +597,10 @@ function vorZeit(ms: number) {
 
 /** Ein Eintrag der Palette: ziehen (Puck) oder anklicken (einfügen); die Suche blendet aus */
 function PalettenEintrag({ name }: { children: ReactNode; name: string }) {
-  const { config, suche, einfuegen } = useBk();
+  const { config, suche, einfuegen, einfach } = useBk();
   const label = String(config.components[name]?.label ?? name);
+  // Etappe 15: im Einfach-Modus nur die wenigen Bausteine (ausgeblendet wie bei der Suche)
+  if (einfach && !EINFACH_TYPEN.includes(name)) return <div className="bkx-pal" hidden />;
   const s = suche.trim().toLowerCase();
   // ausgeblendet per CSS (.bkx-palette … :has([hidden])) – Puck braucht für jeden Eintrag ein Element
   if (s && !label.toLowerCase().includes(s) && !name.includes(s)) return <div className="bkx-pal" hidden />;
@@ -566,17 +627,18 @@ function PalettenEintrag({ name }: { children: ReactNode; name: string }) {
 /* ------------------------------ „/“-Menü ------------------------------ */
 
 function BlockMenue({ schliessen }: { schliessen: () => void }) {
-  const { config, einfuegen } = useBk();
+  const { config, einfuegen, einfach } = useBk();
   const [s, setS] = useState("");
   const [markiert, setMarkiert] = useState(0);
   const alle = useMemo(
     () =>
       Object.entries(config.categories ?? {}).flatMap(([, k]) =>
+        k.visible === false ? [] :
         (k.components ?? []).map((typ) => ({ typ: String(typ), name: String(config.components[String(typ)]?.label ?? typ), gruppe: k.title ?? "" })),
       ),
     [config],
   );
-  const treffer = alle.filter((x) => !s.trim() || x.name.toLowerCase().includes(s.trim().toLowerCase()) || x.typ.includes(s.trim().toLowerCase()));
+  const treffer = alle.filter((x) => !einfach || EINFACH_TYPEN.includes(x.typ)).filter((x) => !s.trim() || x.name.toLowerCase().includes(s.trim().toLowerCase()) || x.typ.includes(s.trim().toLowerCase()));
   const nehmen = (typ: string) => {
     einfuegen([neuerEintrag(config, typ)]);
     schliessen();
@@ -626,7 +688,24 @@ function BlockMenue({ schliessen }: { schliessen: () => void }) {
 
 /* ------------------------------ KI ------------------------------ */
 
-function KiBereich({ seite, ki, eigenesMaterial, setMeldung }: { seite: Seite; ki: Props["ki"]; eigenesMaterial: { id: number; titel: string }[]; setMeldung: (t: string) => void }) {
+function KiBereich({
+  seite,
+  ki,
+  eigenesMaterial,
+  setMeldung,
+  modi = null,
+  zaehler = null,
+  setZaehler,
+}: {
+  seite: Seite;
+  ki: Props["ki"];
+  eigenesMaterial: { id: number; titel: string }[];
+  setMeldung: (t: string) => void;
+  /** Etappe 15: Plus-Abzeichen und KI-Zähler */
+  modi?: Modi | null;
+  zaehler?: { uebrig: number; limit: number } | null;
+  setZaehler?: (z: { uebrig: number; limit: number }) => void;
+}) {
   const selected = usePuck((s) => s.selectedItem);
   const dispatch = usePuck((s) => s.dispatch);
   const getPuck = useGetPuck();
@@ -660,6 +739,8 @@ function KiBereich({ seite, ki, eigenesMaterial, setMeldung }: { seite: Seite; k
     setMeldung("");
     const r = await baukastenKiAktion(seite.id, aktion, block, aktion === "upload" ? material : [], aktion === "wunsch" ? auftrag : "").catch(() => ({ ok: false as const, text: "Keine Verbindung zum Server." }));
     setLaeuft(null);
+    // Etappe 15: KI-Zähler nachziehen (ein Fehlversuch zählt nicht)
+    if (zaehler && setZaehler) void baukastenKiZaehlerAktion().then(setZaehler, () => {});
     if (!r.ok) return setMeldung(r.text);
     const neu = zuPuck(r.ergebnis.bloecke).content.map((e) => ({ ...e, props: { ...e.props, id: `${e.type}-${neueId()}` } }));
     const daten = structuredClone(getPuck().appState.data) as PuckDaten;
@@ -684,6 +765,12 @@ function KiBereich({ seite, ki, eigenesMaterial, setMeldung }: { seite: Seite; k
   return (
     <section className="bkx-ki" aria-label="KI für diesen Block">
       <span className="tag">KI für diesen Block</span>
+      {modi && (
+        <span className="bkx-ki-plus">
+          <PlusMarke funktion="baukasten_ki" phase={modi.phase} />
+          <KiZaehlerAnzeige zaehler={zaehler} />
+        </span>
+      )}
       {!ki.aktiv && <p className="leise klein">{ki.grund}</p>}
       {nurMedien && ki.aktiv && <p className="leise klein">Bilder, Videos, Dateien und Links bearbeitet die KI nicht.</p>}
       {knopf("verbessern", "Verbessern")}

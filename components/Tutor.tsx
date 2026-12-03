@@ -77,6 +77,8 @@ type Props = {
   plus?: PlusAnzeige | null;
   /** Etappe 4 (lib/eltern.ts): KI gesperrt – erst „Bist du mindestens 14?“ beantworten bzw. die Eltern zustimmen lassen */
   kiSperre?: ElternAnzeige | null;
+  /** Etappe 15 (Schalter baukasten_modi): Zähler als „heute noch X von Y“ (data-ki-zaehler), sonst wie bisher */
+  kiZaehler?: boolean;
 };
 
 /** Beispiel-Fragen unter den Kacheln: Tipp füllt das Eingabefeld vor, man schreibt selbst weiter */
@@ -141,7 +143,7 @@ async function fotoVerkleinern(datei: File): Promise<Foto> {
  * Gespräche werden am Server gespeichert (nur für dich sichtbar) und lassen sich später weiterführen.
  * Seiten im Rahmen (z. B. der Probetest) können per postMessage eine Frage schicken („Erklär mir den Fehler“).
  */
-export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null, einwilligung, kiAnbieter, chatTage, seite = false, frisch = false, knopfHinweis = false, stimme: stimmeAn = false, plus = null, kiSperre = null }: Props) {
+export default function Tutor({ bereichId, titel, uebrigStart, limit, eingerichtet, startChat = null, einwilligung, kiAnbieter, chatTage, seite = false, frisch = false, knopfHinweis = false, stimme: stimmeAn = false, plus = null, kiSperre = null, kiZaehler = false }: Props) {
   // Etappe 3: Foto und Mündlich (mit Stimme) sind Plus – gesperrt zeigt der Tutor „Das kann Plus“ statt der Funktion
   const fotoFrei = plus?.frei.tutor_foto ?? true;
   const muendlichFrei = plus?.frei.tutor_muendlich ?? true;
@@ -905,9 +907,15 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               disabled={laeuft}
             />
             <div className="tutor-fuss">
-              <span>
-                Noch {uebrig} von {limit} Fragen heute
-              </span>
+              {kiZaehler ? (
+                <span className="ki-zaehler" data-ki-zaehler={uebrig} title="KI-Fragen heute (Tutor und KI im Baukasten zusammen)">
+                  heute noch {uebrig} von {limit} Fragen
+                </span>
+              ) : (
+                <span>
+                  Noch {uebrig} von {limit} Fragen heute
+                </span>
+              )}
               <span className="reihe" style={{ gap: 6, flexWrap: "nowrap" }}>
                 <input ref={dateiRef} type="file" accept="image/*" hidden onChange={fotoGewaehlt} />
                 {stimme && !(stimmFrage && stimmStand) && (

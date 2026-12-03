@@ -108,3 +108,21 @@ export function vorlesenFreischalten() {
     window.speechSynthesis.speak(u);
   } catch {}
 }
+
+/**
+ * Etappe 11 (Vokabeltrainer): ein Wort oder eine Verbform in der Fremdsprache vorlesen – mit einer Stimme dieser Sprache
+ * (z. B. „es-ES“), wenn das Gerät eine hat; sonst entscheidet das Gerät anhand von lang. false = Gerät kann nicht vorlesen.
+ */
+export function wortVorlesen(text: string, lang: string, tempo = 0.9): boolean {
+  if (!vorlesenMoeglich() || !text.trim()) return false;
+  vorlesenStoppen();
+  const u = new SpeechSynthesisUtterance(text.trim());
+  u.lang = lang;
+  const stimmen = window.speechSynthesis.getVoices();
+  const basis = lang.split("-")[0];
+  const v = stimmen.find((s) => s.lang === lang) ?? stimmen.find((s) => s.lang.startsWith(basis));
+  if (v) u.voice = v;
+  u.rate = tempo;
+  window.speechSynthesis.speak(u);
+  return true;
+}

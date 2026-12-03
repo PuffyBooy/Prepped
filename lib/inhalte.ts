@@ -42,6 +42,8 @@ export const RESERVIERT = new Set([
   "demo", "hilfe", "preise", "funktionen", "so-funktionierts", "fuer-schulen", "faq", "kontakt", "presse", "schulen", "schule",
   // Etappe 8: Kurzlinks auf Gruppen (/g/<kurzid>) und die Gruppen selbst
   "g", "gruppen",
+  // Etappe 11: Vokabeln & Verben (/sprachen/<fach>/<thema>)
+  "sprachen",
 ]);
 
 const fachSchema = z.object({
