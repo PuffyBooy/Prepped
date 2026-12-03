@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { klasse, klassenMitglied, user } from "@/lib/db/schema";
 import { fachNamen } from "@/lib/inhalte";
 import { kurseDerLehrkraft } from "@/lib/kurse";
+import { kurzIdAnzeigen } from "@/lib/kurz-id";
 import { adminPflicht } from "@/lib/session";
 import StufeWahl from "../StufeWahl";
 
@@ -22,6 +23,7 @@ export default async function KlassenSeite() {
       .select({
         id: klasse.id,
         name: klasse.name,
+        kurzId: klasse.kurzId,
         schuljahr: klasse.schuljahr,
         stufe: klasse.stufe,
         schueler: sql<number>`(select count(*)::int from ${klassenMitglied} m where m.klasse_id = ${klasse.id} and m.rolle = 'schueler')`,
@@ -87,6 +89,7 @@ export default async function KlassenSeite() {
                       <td>
                         <b>{k.name}</b>
                         {k.schuljahr && <span className="leise klein"> · {k.schuljahr}</span>}
+                        <div className="mono leise klein">{kurzIdAnzeigen("G", k.kurzId)}</div>
                       </td>
                       <td>
                         <StufeWahl klasseId={k.id} wert={k.stufe} label={`Stufe der Klasse ${k.name}`} leer="keine" />

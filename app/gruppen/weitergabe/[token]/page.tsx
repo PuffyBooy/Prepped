@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SchalterBeta from "@/components/SchalterBeta";
+import { gruppenPfadVon } from "@/lib/gruppen-link";
 import { nutzerPflicht } from "@/lib/session";
 import { stufeName } from "@/lib/stufen";
 import { teilenAn, weitergabeVorschlag, weitergabeZuToken } from "@/lib/teilen";
@@ -64,7 +65,7 @@ export default async function WeitergabeSeite({ params }: Props) {
               : "Dieser Link gilt nicht mehr. Bitte frag den Gruppen-Admin nach einem neuen."}
           </p>
           {z.status === "eingeloest" && z.w.eingeloestVon === ich.id && z.w.eingeloestKlasseId && (
-            <Link href={`/gruppen/${z.w.eingeloestKlasseId}`} className="knopf geist" style={{ justifySelf: "start" }}>
+            <Link href={(await gruppenPfadVon(z.w.eingeloestKlasseId)) ?? "/gruppen"} className="knopf geist" style={{ justifySelf: "start" }}>
               Zu deiner Gruppe
             </Link>
           )}

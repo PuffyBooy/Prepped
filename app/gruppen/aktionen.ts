@@ -33,12 +33,13 @@ import { pruefungSchema } from "@/lib/pruefungen";
 import { demoSperre, nutzerPflicht } from "@/lib/session";
 import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
 import { funktionPflicht } from "@/lib/funktion-pflicht";
+import { gruppenPfadVon, gruppenSeitenNeuLaden } from "@/lib/gruppen-link";
 
 export type Ergebnis = { ok: boolean; text: string; /** danach dorthin (z. B. die neue Gruppe) */ ziel?: string };
 
 function neuLaden(klasseId?: number) {
   revalidatePath("/gruppen");
-  if (klasseId) revalidatePath(`/gruppen/${klasseId}`);
+  if (klasseId) gruppenSeitenNeuLaden();
 }
 
 /** Hat es geklappt und gibt es ein Ziel (neue Gruppe, beigetreten, gelöscht …), geht es dorthin – sonst die Meldung zurück */
@@ -69,7 +70,7 @@ export async function gruppeAnlegenAktion(_vorher: Ergebnis | null, formular: Fo
       const id = await gruppeAnlegen(ich, pruefeText(formular.get("name") ?? "", "name", 200));
       await protokollieren("info", "klassen", `${ich.benutzername} hat eine Gruppe angelegt (#${id})`, { id: ich.id, name: ich.benutzername });
       neuLaden(id);
-      return { ok: true, text: "Gruppe angelegt.", ziel: `/gruppen/${id}` };
+      return { ok: true, text: "Gruppe angelegt.", ziel: (await gruppenPfadVon(id)) ?? "/gruppen" };
     }),
   );
 }
@@ -86,7 +87,7 @@ export async function gruppeBeitretenAktion(_vorher: Ergebnis | null, formular: 
       }
       const z = await mitCodeBeitreten(ich, pruefeText(formular.get("code") ?? "", "code", 40));
       if (z.ok) revalidatePath("/", "layout");
-      return { ok: z.ok, text: z.text, ziel: z.ok && z.klasseId ? `/gruppen/${z.klasseId}` : undefined };
+      return { ok: z.ok, text: z.text, ziel: z.ok && z.klasseId ? ((await gruppenPfadVon(z.klasseId)) ?? undefined) : undefined };
     }),
   );
 }
@@ -96,12 +97,17 @@ export async function gruppeUmbenennenAktion(klasseId: number, name: string, sch
   klasseId = pruefeZahl(klasseId, "klasseId");
   name = pruefeText(name, "name", 200);
   schuljahr = pruefeText(schuljahr, "schuljahr", 40);
-  return sicher("gruppen", async (ich) => {
-    await gruppePruefen(ich, klasseId, "umbenennen");
-    await gruppeUmbenennen(klasseId, name, schuljahr);
-    neuLaden(klasseId);
-    return { ok: true, text: "Gespeichert." };
-  });
+  return weiter(
+    await sicher("gruppen", async (ich) => {
+      await gruppePruefen(ich, klasseId, "umbenennen");
+      const vorher = await gruppenPfadVon(klasseId);
+      await gruppeUmbenennen(klasseId, name, schuljahr);
+      neuLaden(klasseId);
+      // Etappe 8: der Link hängt am Namen – geändert, dann gleich auf den neuen (der alte leitet weiter, lib/gruppen-link.ts)
+      const nachher = await gruppenPfadVon(klasseId);
+      return { ok: true, text: "Gespeichert.", ziel: nachher && nachher !== vorher ? nachher : undefined };
+    }),
+  );
 }
 
 /** Löschen – nur mit dem Namen der Gruppe als Bestätigung (die Seite fragt danach) */

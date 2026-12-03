@@ -17,6 +17,7 @@ import { gruppeStufeSetzen, teilenAn, themaTeilen, weitergabeAnlegen, weitergabe
 import { versuchErlaubt } from "@/lib/versuchsbremse";
 import { datumKurz } from "@/lib/zeit";
 import { funktionPflicht } from "@/lib/funktion-pflicht";
+import { gruppenPfadVon, gruppenSeitenNeuLaden } from "@/lib/gruppen-link";
 
 export type TeilenErgebnis = { ok: boolean; text: string; /** nur beim Erstellen: der Link (wird nur jetzt gezeigt) */ link?: string };
 
@@ -51,7 +52,7 @@ export async function themaTeilenAktion(klasseId: number, themaId: string, an: b
       wer(ich),
       await klassenBezug(klasseId),
     );
-    revalidatePath(`/gruppen/${klasseId}`);
+    gruppenSeitenNeuLaden();
     return { ok: true, text: an ? "Für die Parallelgruppen freigegeben." : "Freigabe zurückgenommen – nur noch eure Gruppe sieht das Thema." };
   });
 }
@@ -66,7 +67,7 @@ export async function gruppeStufeAktion(klasseId: number, stufe: number | null):
   return sicher(async (ich) => {
     await gruppePruefen(ich, klasseId, "teilen");
     await gruppeStufeSetzen(klasseId, s);
-    revalidatePath(`/gruppen/${klasseId}`);
+    gruppenSeitenNeuLaden();
     return { ok: true, text: "Gespeichert." };
   });
 }
@@ -80,7 +81,7 @@ export async function weitergabeLinkAktion(klasseId: number): Promise<TeilenErge
     if (!versuchErlaubt(`weitergabe:${ich.id}`, 10, 24 * 60)) return { ok: false, text: "Du hast heute schon viele Links erstellt. Morgen geht's weiter." };
     const { token, gueltigBis } = await weitergabeAnlegen(ich, klasseId);
     await protokollieren("info", "klassen", `${ich.benutzername} hat einen Weitergabe-Link für die Gruppe #${klasseId} erstellt`, wer(ich), await klassenBezug(klasseId));
-    revalidatePath(`/gruppen/${klasseId}`);
+    gruppenSeitenNeuLaden();
     return { ok: true, text: `Link erstellt – gültig bis ${datumKurz(gueltigBis)}, einmal einlösbar.`, link: await seitenUrl(`/gruppen/weitergabe/${token}`) };
   });
 }
@@ -93,7 +94,7 @@ export async function weitergabenLoeschenAktion(klasseId: number): Promise<Teile
     await gruppePruefen(ich, klasseId, "teilen");
     await weitergabenLoeschen(klasseId);
     await protokollieren("info", "klassen", `${ich.benutzername} hat die offenen Weitergabe-Links der Gruppe #${klasseId} gelöscht`, wer(ich), await klassenBezug(klasseId));
-    revalidatePath(`/gruppen/${klasseId}`);
+    gruppenSeitenNeuLaden();
     return { ok: true, text: "Die offenen Links gelten nicht mehr." };
   });
 }
@@ -118,7 +119,7 @@ export async function weitergabeEinloesenAktion(token: string, name: string, stu
     );
     revalidatePath("/gruppen");
     revalidatePath("/", "layout");
-    return { ok: true, text: `/gruppen/${r.klasseId}` };
+    return { ok: true, text: (await gruppenPfadVon(r.klasseId)) ?? "/gruppen" };
   });
   if (e.ok) redirect(e.text);
   return e;

@@ -1,18 +1,26 @@
 import Link from "next/link";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql, type SQL } from "drizzle-orm";
 import NutzerAktionen from "./NutzerAktionen";
 import RolleWaehlen from "./RolleWaehlen";
 import TutorFreischalten, { TutorLimit } from "./TutorFreischalten";
 import Ikon from "@/components/Ikon";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SchulFilter from "@/components/SchulFilter";
+import SortierKopf from "@/components/SortierKopf";
 import { db } from "@/lib/db";
 import { klasse, klassenMitglied, passkey, seitenaufruf, tutorFrage, tutorFreischaltung, user } from "@/lib/db/schema";
 import { standardGrenze } from "@/lib/plaene";
 import { faecherLesen } from "@/lib/inhalte";
 import { kurseDerLehrkraft } from "@/lib/kurse";
+import { kurzIdAnzeigen } from "@/lib/kurz-id";
+import { nutzerSuchBedingung } from "@/lib/nutzer-suche";
 import { istPlatzhalterEmail } from "@/lib/passwort";
+import { personInSchule, schulenMitPersonen, schulFilterLesen, schulNameSql } from "@/lib/schul-filter";
+import { sortierungLesen } from "@/lib/sortierung";
 import { adminPflicht } from "@/lib/session";
 import { datumKurz, datumMitZeit, heuteInWien } from "@/lib/zeit";
+
+const SPALTEN = ["name", "schule", "rolle", "registriert", "login", "aufrufe", "fragen"] as const;
 
 const ROLLEN_FILTER = [
   { wert: "", text: "Alle" },
@@ -21,27 +29,23 @@ const ROLLEN_FILTER = [
   { wert: "admin", text: "Admin" },
 ];
 
+type Sp = { q?: string; rolle?: string; schule?: string; sort?: string; richtung?: string };
+
 /**
- * Admin › Personen (Etappe 6.3, Vorlage nutzer.html): Suche und Rollen-Filter, Erklärung aufklappbar, 8 Spalten.
+ * Admin › Personen (Etappe 6.3, Vorlage nutzer.html): Suche, Rollen- und Schul-Filter, sortierbare Spalten, Erklärung aufklappbar.
  * Passwort, Sperren, Löschen, Tester und eigenes Tutor-Limit stehen im Zeilenmenü „⋯“. Unter 900 px werden die Zeilen Karten.
  */
-export default async function NutzerSeite({ searchParams }: { searchParams: Promise<{ q?: string; rolle?: string }> }) {
+export default async function NutzerSeite({ searchParams }: { searchParams: Promise<Sp> }) {
   const ich = await adminPflicht();
   const sp = await searchParams;
   const q = String(sp.q ?? "").trim().slice(0, 60);
   const rolle = ROLLEN_FILTER.some((r) => r.wert === sp.rolle) ? String(sp.rolle) : "";
-  // Suche: jedes Wort muss in Vorname, Nachname, Benutzername oder E-Mail vorkommen; „#1042“ sucht die Nummer
-  const nr = /^#?(\d{1,9})$/.exec(q);
-  const woerter = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 4);
-  const muster = (w: string) => `%${w.replace(/[\\%_]/g, (z) => `\\${z}`)}%`;
-  const suchFilter = !q
-    ? undefined
-    : nr
-      ? sql`${user.nummer} = ${Number(nr[1])}`
-      : sql.join(
-          woerter.map((w) => sql`(${user.vorname} ilike ${muster(w)} or ${user.nachname} ilike ${muster(w)} or ${user.username} ilike ${muster(w)} or ${user.email} ilike ${muster(w)})`),
-          sql` and `,
-        );
+  // Suche (lib/nutzer-suche.ts): Name, @Benutzername, frühere Benutzernamen, E-Mail, #Nummer oder P-ID; „#1042“ genau die Nummer
+  const suchFilter = q ? (nutzerSuchBedingung(q, true) ?? sql`false`) : undefined;
+  // Etappe 8: nach Schule filtern, Spalten sortierbar (Vorgabe: zuletzt angemeldet zuerst)
+  const schulWahl = schulFilterLesen(sp.schule);
+  const sortierung = sortierungLesen(sp, SPALTEN, { nach: "login", richtung: "ab" });
+  const params = { q: q || undefined, rolle: rolle || undefined, schule: sp.schule, sort: sp.sort, richtung: sp.richtung };
 
   // Alle Nutzer mit Zahlen zu Aufrufen und Tutor-Fragen
   const aufrufe = db
@@ -83,6 +87,8 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
       elternAngefragtAm: user.elternAngefragtAm,
       registriert: user.createdAt,
       letzterLogin: user.lastLoginAt,
+      kurzId: user.kurzId,
+      schule: schulNameSql(user.id),
       aufrufe: sql<number>`coalesce(${aufrufe.anzahl}, 0)`,
       fragen: sql<number>`coalesce(${fragen.anzahl}, 0)`,
       heute: sql<number>`coalesce(${fragenHeute.anzahl}, 0)`,
@@ -95,19 +101,23 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
     .leftJoin(fragen, sql`${fragen.userId} = ${user.id}`)
     .leftJoin(fragenHeute, sql`${fragenHeute.userId} = ${user.id}`)
     .leftJoin(tutorFreischaltung, eq(tutorFreischaltung.userId, user.id))
-    .where(and(suchFilter, isNull(user.demoWelt), rolle ? eq(user.role, rolle) : undefined))
-    .orderBy(desc(user.lastLoginAt), user.username);
-  // Zahlen für die Rollen-Pillen (mit derselben Suche)
+    .where(and(suchFilter, isNull(user.demoWelt), personInSchule(user.id, schulWahl), rolle ? eq(user.role, rolle) : undefined))
+    .orderBy(...reihenfolge(sortierung.nach, sortierung.richtung === "auf", { aufrufe: aufrufe.anzahl, fragen: fragen.anzahl }), asc(user.username));
+  const schulen = await schulenMitPersonen();
+  // Zahlen für die Rollen-Pillen (mit derselben Suche und Schule)
   const proRolle = await db
     .select({ rolle: user.role, n: sql<number>`count(*)::int` })
     .from(user)
-    .where(and(suchFilter, isNull(user.demoWelt)))
+    .where(and(suchFilter, isNull(user.demoWelt), personInSchule(user.id, schulWahl)))
     .groupBy(user.role);
   const zahlRolle = (r: string) => proRolle.filter((x) => !r || x.rolle === r).reduce((a, x) => a + x.n, 0);
   const link = (r: string) => {
     const p = new URLSearchParams();
     if (q) p.set("q", q);
     if (r) p.set("rolle", r);
+    if (sp.schule) p.set("schule", sp.schule);
+    if (sp.sort) p.set("sort", sp.sort);
+    if (sp.richtung) p.set("richtung", sp.richtung);
     return `/admin/nutzer${p.size ? `?${p}` : ""}`;
   };
 
@@ -127,8 +137,11 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
       <div className="la-p-filter">
         <form className="la-suchfeld" role="search">
           <Ikon name="suche" />
-          <input type="search" name="q" defaultValue={q} placeholder="Name, Benutzername, E-Mail oder #Nummer" aria-label="Nutzer suchen" />
+          <input type="search" name="q" defaultValue={q} placeholder="Name, @Benutzername, Mail, #Nummer oder P-ID" aria-label="Nutzer suchen" />
           {rolle && <input type="hidden" name="rolle" value={rolle} />}
+          {sp.schule && <input type="hidden" name="schule" value={sp.schule} />}
+          {sp.sort && <input type="hidden" name="sort" value={sp.sort} />}
+          {sp.richtung && <input type="hidden" name="richtung" value={sp.richtung} />}
         </form>
         <nav className="la-pillen" aria-label="Nach Rolle filtern">
           {ROLLEN_FILTER.map((r) => (
@@ -137,7 +150,8 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
             </Link>
           ))}
         </nav>
-        {q && (
+        <SchulFilter schulen={schulen} wert={schulWahl === null ? "" : String(schulWahl)} />
+        {(q || sp.schule) && (
           <Link href={rolle ? `/admin/nutzer?rolle=${rolle}` : "/admin/nutzer"} className="klein la-tlink">
             alle zeigen
           </Link>
@@ -159,14 +173,25 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
         <table className="la-tab la-p-tab">
           <thead>
             <tr>
-              <th>Person</th>
+              <SortierKopf nach="name" aktuell={sortierung} pfad="/admin/nutzer" params={params}>
+                Person
+              </SortierKopf>
               <th>E-Mail</th>
-              <th>Rolle</th>
-              <th>Letzter Login</th>
-              <th className="r">Aufrufe</th>
-              <th className="r" title="KI-Fragen insgesamt">
+              <SortierKopf nach="schule" aktuell={sortierung} pfad="/admin/nutzer" params={params}>
+                Schule
+              </SortierKopf>
+              <SortierKopf nach="rolle" aktuell={sortierung} pfad="/admin/nutzer" params={params}>
+                Rolle
+              </SortierKopf>
+              <SortierKopf nach="login" aktuell={sortierung} pfad="/admin/nutzer" params={params} erst="ab">
+                Letzter Login
+              </SortierKopf>
+              <SortierKopf nach="aufrufe" aktuell={sortierung} pfad="/admin/nutzer" params={params} erst="ab" className="r">
+                Aufrufe
+              </SortierKopf>
+              <SortierKopf nach="fragen" aktuell={sortierung} pfad="/admin/nutzer" params={params} erst="ab" className="r">
                 KI
-              </th>
+              </SortierKopf>
               <th>Tutor heute</th>
               <th>
                 <span className="sr-only">Aktionen</span>
@@ -180,9 +205,11 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
               return (
                 <tr key={n.id} style={n.gesperrt ? { opacity: 0.6 } : undefined}>
                   <td className="la-name">
-                    <b>{[n.vorname, n.nachname].filter(Boolean).join(" ") || <span className="leise">(kein Name)</span>}</b>
+                    <Link href={`/admin/nutzer/${n.kurzId.toLowerCase()}`} data-person-link={n.nummer}>
+                      <b>{[n.vorname, n.nachname].filter(Boolean).join(" ") || <span className="leise">(kein Name)</span>}</b>
+                    </Link>
                     <span className="mono">
-                      #{n.nummer} · {name}
+                      #{n.nummer} · {kurzIdAnzeigen("P", n.kurzId)} · {name}
                     </span>
                     {(n.gesperrt || n.tester) && (
                       <span className="reihe" style={{ gap: 6, marginTop: 6 }}>
@@ -212,6 +239,9 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                         {n.emailBestaetigt ? <span className="abz live">bestätigt</span> : <span className="abz la-gold">unbestätigt</span>}
                       </span>
                     )}
+                  </td>
+                  <td className="la-schule" data-titel="Schule">
+                    {n.schule ?? <span className="leise">–</span>}
                   </td>
                   <td className="la-rolle" data-titel="Rolle">
                     <span>
@@ -274,4 +304,25 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
       </div>
     </section>
   );
+}
+
+/** ORDER BY für die gewählte Spalte (null-Werte immer ans Ende) */
+function reihenfolge(nach: (typeof SPALTEN)[number], auf: boolean, zahlen: { aufrufe: SQL | unknown; fragen: SQL | unknown }): SQL[] {
+  const r = (x: SQL) => (auf ? sql`${x} asc nulls last` : sql`${x} desc nulls last`);
+  switch (nach) {
+    case "name":
+      return [r(sql`lower(coalesce(nullif(trim(${user.nachname} || ' ' || ${user.vorname}), ''), ${user.username}))`)];
+    case "schule":
+      return [r(sql`${schulNameSql(user.id)}`), sql`${user.nachname} asc`];
+    case "rolle":
+      return [r(sql`${user.role}`)];
+    case "registriert":
+      return [r(sql`${user.createdAt}`)];
+    case "aufrufe":
+      return [r(sql`coalesce(${zahlen.aufrufe}, 0)`)];
+    case "fragen":
+      return [r(sql`coalesce(${zahlen.fragen}, 0)`)];
+    default:
+      return [r(sql`${user.lastLoginAt}`)];
+  }
 }

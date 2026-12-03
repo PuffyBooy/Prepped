@@ -144,3 +144,20 @@
   .konto-zeile-rechts { width: 100%; justify-content: flex-start; padding-left: 54px; }
   .konto-zeile-link .konto-pfeil { margin-left: 0; }
 }
+
+/* Etappe 8: Avatar statt Initialen (components/Avatar.tsx) und Avatar-Baukasten */
+.konto-avatar { width: 40px; height: 40px; }
+.konto-avatar.gross { width: 84px; height: 84px; }
+.avatar-bau { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 22px; align-items: start; }
+.avatar-bau-vorschau { display: grid; justify-items: center; gap: 10px; }
+.avatar-reiter { display: flex; flex-wrap: wrap; gap: 4px; border: 2px solid var(--ink); border-radius: 12px; padding: 3px; width: fit-content; }
+.avatar-reiter button { border: 0; background: none; font: 700 13px var(--f-mono); padding: 6px 10px; border-radius: 8px; cursor: pointer; color: var(--ink); }
+.avatar-reiter button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+.avatar-wahl { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.avatar-wahl button { border: 1.5px solid var(--line); background: var(--card); border-radius: 14px; padding: 6px; cursor: pointer; display: grid; justify-items: center; gap: 2px; font-size: 12px; color: var(--muted); min-width: 64px; }
+.avatar-wahl button[aria-checked="true"] { border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--schatten); color: var(--ink); }
+.avatar-wahl button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+.avatar-farbe { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink); display: block; }
+@media (max-width: 640px) {
+  .avatar-bau { grid-template-columns: minmax(0, 1fr); }
+}

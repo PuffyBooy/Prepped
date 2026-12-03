@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { schulMitglied, schule, schulverzeichnisImport, user } from "@/lib/db/schema";
+import { kurzIdLesen } from "@/lib/kurz-id";
 import {
   AKTIV_TAGE,
   aktiveSchuelerProSchule,
@@ -28,7 +29,7 @@ export const SCHULTYPEN = ["AHS", "BHS", "MS", "PTS", "BMS", "Berufsschule", "Pr
 /** Diese Subdomains sind für Prepped selbst reserviert */
 const RESERVIERTE_SUBDOMAINS = new Set(["www", "app", "admin", "api", "mail", "smtp", "static", "cdn", "schule", "schulen", "hilfe", "status", "demo", "test", "dev"]);
 
-export type SchulZeile = Pick<Schule, "id" | "slug" | "skz" | "name" | "ort" | "plz" | "bundesland" | "schultyp" | "status" | "offiziell"> & {
+export type SchulZeile = Pick<Schule, "id" | "kurzId" | "slug" | "skz" | "name" | "ort" | "plz" | "bundesland" | "schultyp" | "status" | "offiziell"> & {
   mitglieder: number;
   aktive: number;
   ueber: boolean;
@@ -47,11 +48,15 @@ export async function schulenNachAktiven(filter: SchulFilter = {}): Promise<{ ze
 
   const bedingungen = [or(ne(schule.status, "verzeichnis"), sql`exists (select 1 from schul_mitglied m where m.schule_id = ${schule.id})`)];
   const q = (filter.q ?? "").trim().slice(0, 100).replace(/[%_\\]/g, "");
-  if (q) bedingungen.push(or(ilike(schule.name, `%${q}%`), ilike(schule.ort, `%${q}%`), ilike(schule.plz, `${q}%`), eq(schule.skz, q)));
+  // Etappe 8: auch die S-ID (S-R3D7KV, Groß/klein egal)
+  const kurz = kurzIdLesen(q);
+  const perKurz = kurz && (!kurz.art || kurz.art === "S") ? eq(schule.kurzId, kurz.id) : undefined;
+  if (q) bedingungen.push(or(ilike(schule.name, `%${q}%`), ilike(schule.ort, `%${q}%`), ilike(schule.plz, `${q}%`), eq(schule.skz, q), perKurz));
   if (filter.status && (SCHUL_STATUS as readonly string[]).includes(filter.status)) bedingungen.push(eq(schule.status, filter.status));
   const roh = await db
     .select({
       id: schule.id,
+      kurzId: schule.kurzId,
       slug: schule.slug,
       skz: schule.skz,
       name: schule.name,

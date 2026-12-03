@@ -10,7 +10,7 @@ import PlusAbzeichen from "@/components/PlusAbzeichen";
 import { NurAnsehenHinweis } from "./BereichKopf";
 import KontoSymbol from "./KontoSymbol";
 import ProfilKopf from "./ProfilKopf";
-import { bildFarbeVon, erinnerungsArten, kontoCheck, kontoKlassen, kontoNutzer, kontoPlan, kontoSchulen } from "./konto-daten";
+import { bildFarbeVon, erinnerungsArten, kontoAvatar, kontoCheck, kontoKlassen, kontoNutzer, kontoPlan, kontoSchulen } from "./konto-daten";
 
 export const metadata: Metadata = { title: "Mein Konto" };
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Mein Konto" };
 export default async function KontoUebersicht() {
   const nutzer = await kontoNutzer();
   const lehrkraft = nutzer.rolle !== "mitglied";
-  const [farbe, check, plan, schulen, klassen, abgemeldet, ki, kalender] = await Promise.all([
+  const [farbe, check, plan, schulen, klassen, abgemeldet, ki, kalender, avatar] = await Promise.all([
     bildFarbeVon(nutzer.id),
     kontoCheck(nutzer),
     kontoPlan(nutzer),
@@ -27,6 +27,7 @@ export default async function KontoUebersicht() {
     abmeldungenLesen(nutzer.id),
     kiEinwilligungLesen(nutzer.id),
     nutzer.ansichtVon ? null : kalenderTokenLesen(nutzer.id),
+    kontoAvatar(nutzer),
   ]);
   const haupt = schulen.find((s) => s.haupt) ?? schulen[0];
   const zeile = [haupt?.schule.name, klassen.length ? `${lehrkraft ? "unterrichtet " : ""}${klassen.map((k) => k.name).join(", ")}` : ""].filter(Boolean).join(" · ");
@@ -57,7 +58,7 @@ export default async function KontoUebersicht() {
           Hallo <span className="mark">{nutzer.vorname || nutzer.benutzername}</span>
         </h1>
       </header>
-      <ProfilKopf nutzer={nutzer} farbe={farbe} gruender={plan.gruender} zeile={zeile} />
+      <ProfilKopf nutzer={nutzer} farbe={farbe} gruender={plan.gruender} zeile={zeile} avatar={avatar.avatar} />
 
       <section className="sticker konto-check" id="konto-check" aria-labelledby="konto-check-titel">
         <div>

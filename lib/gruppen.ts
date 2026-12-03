@@ -138,6 +138,8 @@ export async function gruppePruefen(ich: AktuellerNutzer, klasseId: number, rech
 export type MeineGruppe = {
   id: number;
   name: string;
+  /** Etappe 8: für den Link (gruppenPfad in lib/kurz-id.ts) */
+  kurzId: string;
   schuljahr: string;
   art: GruppenArt;
   rolle: RolleInGruppe;
@@ -151,6 +153,7 @@ export async function meineGruppen(userId: string): Promise<MeineGruppe[]> {
     .select({
       id: klasse.id,
       name: klasse.name,
+      kurzId: klasse.kurzId,
       schuljahr: klasse.schuljahr,
       art: klasse.art,
       rolle: klassenMitglied.rolle,

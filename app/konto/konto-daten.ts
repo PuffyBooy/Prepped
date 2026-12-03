@@ -4,6 +4,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
 import { bildFarbeOder, type BildFarbe } from "@/lib/konto-bereiche";
+import { avatarLesen, type Avatar } from "@/lib/avatar";
+import { schalterAn } from "@/lib/schalter";
 import { abmeldungenLesen, ERINNERUNG_ARTEN, type ErinnerungArt } from "@/lib/erinnerungen";
 import { klassenDerLehrkraft, klassenDesSchuelers } from "@/lib/klassen";
 import { passkeysVon } from "@/lib/passkeys";
@@ -24,6 +26,14 @@ export const kontoNutzer = cache(async (): Promise<AktuellerNutzer> => nutzerPfl
 export const bildFarbeVon = cache(async (userId: string): Promise<BildFarbe> => {
   const [z] = await db.select({ f: user.bildFarbe }).from(user).where(eq(user.id, userId));
   return bildFarbeOder(z?.f);
+});
+
+/** Etappe 8: Avatar (nur mit Schalter „avatar“) – an: Schalter an, avatar: gespeicherter Avatar oder null */
+export const kontoAvatar = cache(async (n: AktuellerNutzer): Promise<{ an: boolean; avatar: Avatar | null }> => {
+  const an = await schalterAn("avatar", n);
+  if (!an) return { an, avatar: null };
+  const [z] = await db.select({ a: user.avatar }).from(user).where(eq(user.id, n.id));
+  return { an, avatar: avatarLesen(z?.a) };
 });
 
 export const kontoSchulen = cache(async (userId: string) => schulenDerPerson(userId));

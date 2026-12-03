@@ -18,7 +18,7 @@ export default function ChallengeProbetest({
   beta = true,
   children,
 }: {
-  challenge: { id: number; titel: string; tage: number; laeuft: boolean; klasseId: number; gruppe: string; mein: { prozent: number; versuche: number } | null };
+  challenge: { id: number; titel: string; tage: number; laeuft: boolean; klasseId: number; gruppe: string; gruppenLink: string; mein: { prozent: number; versuche: number } | null };
   quelle: string | null;
   kiQuelle: string | null;
   /** false, wenn Challenges „Dauerhaft für alle“ sind (dann ohne „Beta“) */
@@ -59,7 +59,7 @@ export default function ChallengeProbetest({
           <span className="abzeichen">{challenge.laeuft ? ende : "vorbei"}</span>
         </div>
         <span className="leise klein">
-          Challenge der Gruppe <Link href={`/gruppen/${challenge.klasseId}#challenges`}>{challenge.gruppe}</Link>.{" "}
+          Challenge der Gruppe <Link href={`${challenge.gruppenLink}#challenges`}>{challenge.gruppe}</Link>.{" "}
           {challenge.laeuft
             ? "Bearbeite die Aufgaben und drück bei jeder Übung „Prüfen“ (bei Aufgaben: Lösung aufklappen und selbst einschätzen). Dann unten „Ergebnis abgeben“. Dein bestes Ergebnis zählt."
             : "Diese Challenge ist vorbei – du kannst den Probetest weiter üben, Ergebnisse zählen nicht mehr."}
@@ -89,7 +89,7 @@ export default function ChallengeProbetest({
                 <button type="button" className="knopf klein" onClick={nochmal}>
                   Neuer Versuch
                 </button>
-                <Link href={`/gruppen/${challenge.klasseId}#challenges`} className="knopf geist klein">
+                <Link href={`${challenge.gruppenLink}#challenges`} className="knopf geist klein">
                   Zur Rangliste
                 </Link>
               </div>

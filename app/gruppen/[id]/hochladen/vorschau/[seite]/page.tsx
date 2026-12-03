@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
 import { bloeckeFlach, verwendeteMaterialien } from "@/lib/bloecke";
 import { idAusText } from "@/lib/eingaben";
-import { gruppeMitRechten } from "@/lib/gruppen";
+import { gruppeAusLink } from "@/lib/gruppen-link";
+import { gruppenPfad } from "@/lib/kurz-id";
 import { materialInfos } from "@/lib/material";
 import { schuelerUploadAn } from "@/lib/schueler-upload";
 import { nutzerPflicht } from "@/lib/session";
@@ -23,9 +24,9 @@ type Props = { params: Promise<{ id: string; seite: string }> };
 export default async function GruppeVorschau({ params }: Props) {
   const ich = await nutzerPflicht();
   const p = await params;
-  const z = await gruppeMitRechten(ich, idAusText(p.id) ?? 0);
   const seiteId = idAusText(p.seite) ?? 0;
-  if (!z || z.g.art !== "gruppe" || !z.rechte.beitragen || !(await schuelerUploadAn(ich)) || !seiteId) notFound();
+  const z = await gruppeAusLink(ich, p.id, `/hochladen/vorschau/${seiteId}`);
+  if (z.g.art !== "gruppe" || !z.rechte.beitragen || !(await schuelerUploadAn(ich)) || !seiteId) notFound();
   if (!(await seiteInEigenemStapel(seiteId, ich.id, z.g.id))) notFound();
   const seite = await seiteRohLesen(seiteId);
   if (!seite) notFound();
@@ -34,7 +35,7 @@ export default async function GruppeVorschau({ params }: Props) {
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
-        <Link href={`/gruppen/${z.g.id}/hochladen`} className="knopf geist klein" style={{ justifySelf: "start" }}>
+        <Link href={`${gruppenPfad(z.g)}/hochladen`} className="knopf geist klein" style={{ justifySelf: "start" }}>
           ← Unterlagen hochladen
         </Link>
         <span className="tag">{seite.sichtbar ? "Vorschau" : "Entwurf – nur du siehst das"}</span>

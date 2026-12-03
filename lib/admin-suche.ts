@@ -3,6 +3,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { ADMIN_BEREICHE } from "@/lib/admin-menue";
 import { faecherLesen } from "@/lib/inhalte";
+import { kurzIdAnzeigen, kurzIdLesen, type KurzIdArt } from "@/lib/kurz-id";
 import { nutzerSuchen } from "@/lib/nutzer-suche";
 import { STATUS_TEXT, type SchulStatus } from "@/lib/schulen";
 import { normal, suchbegriffe } from "@/lib/suche";
@@ -13,6 +14,7 @@ import { normal, suchbegriffe } from "@/lib/suche";
  * Nur für den Admin (die Aufrufer prüfen das). Demo-Accounts und Demo-Klassen/-Kurse kommen nie vor.
  * Mehrere Wörter: jedes Wort muss irgendwo vorkommen („anna 9a“ geht nicht über Gruppen hinweg, „anna alb“ schon).
  * Eingaben werden für ilike maskiert (\ % _), jede Abfrage hat ein Limit.
+ * Etappe 8: Kurz-IDs – P-… findet Personen, G-… Gruppen und Klassen, S-… Schulen (Groß/klein egal, auch ohne Vorsatz).
  */
 
 export type SuchAktion = { text: string; href: string };
@@ -35,24 +37,31 @@ function woerterAus(q: string) {
 const muster = (w: string) => `%${w.replace(/[\\%_]/g, (z) => `\\${z}`)}%`;
 /** jedes Wort muss in einer der Spalten vorkommen */
 const jedesWort = (woerter: string[], spalten: (w: string) => SQL) => sql.join(woerter.map((w) => sql`(${spalten(w)})`), sql` and `);
+/** Kurz-ID aus der Eingabe, wenn sie zu dieser Art passt (ohne Vorsatz passt jede) */
+function kurzFuer(q: string, art: KurzIdArt): string | null {
+  const k = kurzIdLesen(q);
+  return k && (!k.art || k.art === art) ? k.id : null;
+}
+/** Wörter oder (falls die Eingabe eine passende Kurz-ID ist) genau diese ID */
+const oderKurz = (woerterBed: SQL, spalte: SQL, kurz: string | null) => (kurz ? sql`(${spalte} = ${kurz} or (${woerterBed}))` : woerterBed);
 
 async function personen(q: string, grenze: number): Promise<SuchEintrag[]> {
   const treffer = await nutzerSuchen(q, "alle", [], { mitEmail: true, grenze, auchGesperrte: true });
   return treffer.map((t) => ({
     titel: t.name,
-    unter: [ROLLE[t.rolle] ?? t.rolle, t.benutzername && `@${t.benutzername}`, `#${t.nummer}`, t.email, t.klassen.join(", "), t.gesperrt && "gesperrt"]
+    unter: [ROLLE[t.rolle] ?? t.rolle, t.benutzername && `@${t.benutzername}`, `#${t.nummer}`, kurzIdAnzeigen("P", t.kurzId), t.email, t.klassen.join(", "), t.gesperrt && "gesperrt"]
       .filter(Boolean)
       .join(" · "),
-    href: `/admin/nutzer?q=${encodeURIComponent(`#${t.nummer}`)}`,
+    href: `/admin/nutzer/${t.kurzId.toLowerCase()}`,
     aktionen: [{ text: "Protokoll", href: `/admin/protokoll?person=${encodeURIComponent(t.id)}` }],
   }));
 }
 
-async function schulen(woerter: string[], grenze: number): Promise<SuchEintrag[]> {
-  const bed = jedesWort(woerter, (w) => sql`s.name ilike ${muster(w)} or s.ort ilike ${muster(w)} or s.plz ilike ${`${w.replace(/[\\%_]/g, "")}%`} or s.skz = ${w}`);
+async function schulen(woerter: string[], grenze: number, kurz: string | null): Promise<SuchEintrag[]> {
+  const bed = oderKurz(jedesWort(woerter, (w) => sql`s.name ilike ${muster(w)} or s.ort ilike ${muster(w)} or s.plz ilike ${`${w.replace(/[\\%_]/g, "")}%`} or s.skz = ${w}`), sql`s.kurz_id`, kurz);
   // benutzte Schulen (mit Mitgliedern oder nicht mehr nur aus dem Verzeichnis) zuerst, dann die übrigen aus dem Verzeichnis
-  const r = await db.execute<{ id: number; name: string; ort: string; plz: string; skz: string | null; status: string; offiziell: boolean; mitglieder: number; benutzt: boolean }>(sql`
-    select s.id, s.name, s.ort, s.plz, s.skz, s.status, s.offiziell,
+  const r = await db.execute<{ id: number; name: string; ort: string; plz: string; skz: string | null; kurz_id: string; status: string; offiziell: boolean; mitglieder: number; benutzt: boolean }>(sql`
+    select s.id, s.name, s.ort, s.plz, s.skz, s.kurz_id, s.status, s.offiziell,
       (select count(*)::int from schul_mitglied m join "user" u on u.id = m.user_id where m.schule_id = s.id and u.demo_welt is null) as mitglieder,
       (s.status <> 'verzeichnis' or exists (select 1 from schul_mitglied m where m.schule_id = s.id)) as benutzt
     from schule s
@@ -64,6 +73,7 @@ async function schulen(woerter: string[], grenze: number): Promise<SuchEintrag[]
     unter: [
       [s.plz, s.ort].filter(Boolean).join(" "),
       s.skz && `SKZ ${s.skz}`,
+      kurzIdAnzeigen("S", s.kurz_id),
       STATUS_TEXT[s.status as SchulStatus] ?? s.status,
       s.benutzt && `${s.mitglieder} ${s.mitglieder === 1 ? "Mitglied" : "Mitglieder"}`,
     ]
@@ -74,10 +84,14 @@ async function schulen(woerter: string[], grenze: number): Promise<SuchEintrag[]
   }));
 }
 
-async function klassen(woerter: string[], grenze: number): Promise<SuchEintrag[]> {
-  const bed = jedesWort(woerter, (w) => sql`k.name ilike ${muster(w)} or s.name ilike ${muster(w)} or k.code = ${w.toUpperCase()} or k.code = ${w}`);
-  const r = await db.execute<{ id: number; name: string; art: string; stufe: number | null; schule: string | null; mitglieder: number }>(sql`
-    select k.id, k.name, k.art, k.stufe, s.name as schule,
+async function klassen(woerter: string[], grenze: number, kurz: string | null): Promise<SuchEintrag[]> {
+  const bed = oderKurz(
+    jedesWort(woerter, (w) => sql`k.name ilike ${muster(w)} or s.name ilike ${muster(w)} or k.code = ${w.toUpperCase()} or k.code = ${w}`),
+    sql`k.kurz_id`,
+    kurz,
+  );
+  const r = await db.execute<{ id: number; name: string; art: string; stufe: number | null; schule: string | null; kurz_id: string; mitglieder: number }>(sql`
+    select k.id, k.name, k.art, k.stufe, s.name as schule, k.kurz_id,
       (select count(*)::int from klassen_mitglied km where km.klasse_id = k.id) as mitglieder
     from klasse k left join schule s on s.id = k.schule_id
     where k.demo_welt is null and ${bed}
@@ -85,7 +99,7 @@ async function klassen(woerter: string[], grenze: number): Promise<SuchEintrag[]
     limit ${grenze}`);
   return r.rows.map((k) => ({
     titel: k.name,
-    unter: [k.art === "gruppe" ? "Gruppe" : k.stufe ? `Klasse · ${k.stufe}. Stufe` : "Klasse", k.schule, `${k.mitglieder} ${k.mitglieder === 1 ? "Mitglied" : "Mitglieder"}`]
+    unter: [k.art === "gruppe" ? "Gruppe" : k.stufe ? `Klasse · ${k.stufe}. Stufe` : "Klasse", kurzIdAnzeigen("G", k.kurz_id), k.schule, `${k.mitglieder} ${k.mitglieder === 1 ? "Mitglied" : "Mitglieder"}`]
       .filter(Boolean)
       .join(" · "),
     href: `/admin/klassen/${k.id}`,
@@ -170,8 +184,8 @@ export async function adminSuchen(eingabe: string, grenze = 8): Promise<SuchGrup
   const fachName = new Map(faecher.map((f) => [f.slug, f.name]));
   const [p, s, k, ku] = await Promise.all([
     personen(q, g),
-    nurNummer ? Promise.resolve([]) : schulen(woerter, g),
-    nurNummer ? Promise.resolve([]) : klassen(woerter, g),
+    nurNummer ? Promise.resolve([]) : schulen(woerter, g, kurzFuer(q, "S")),
+    nurNummer ? Promise.resolve([]) : klassen(woerter, g, kurzFuer(q, "G")),
     nurNummer ? Promise.resolve([]) : kurse(woerter, g, fachName),
   ]);
   const gruppen: SuchGruppe[] = [

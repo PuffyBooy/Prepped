@@ -31,6 +31,7 @@ import {
 import { tutorEinstellungenLesen } from "@/lib/tutor";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { funktionPflicht } from "@/lib/funktion-pflicht";
+import { gruppenSeitenNeuLaden } from "@/lib/gruppen-link";
 
 type Ergebnis = { ok: boolean; text: string; id?: number };
 
@@ -42,11 +43,6 @@ const startSchema = z.object({
   gleich: z.boolean().default(false),
 });
 
-function neuLaden(klasseId: number) {
-  revalidatePath(`/gruppen/${klasseId}/hochladen`);
-  revalidatePath(`/gruppen/${klasseId}`);
-}
-
 /** Rahmen: angemeldet, keine Demo, Recht in der Gruppe (ki: auch Eltern-Zustimmung), Fehler als Text zurück */
 async function sicher(klasseId: unknown, ort: string, opt: { ki?: boolean }, f: (ich: AktuellerNutzer, gruppe: number) => Promise<Ergebnis>): Promise<Ergebnis> {
   const gruppe = pruefeZahl(klasseId, "gruppe");
@@ -57,7 +53,7 @@ async function sicher(klasseId: unknown, ort: string, opt: { ki?: boolean }, f: 
     const grund = await gruppenUploadGrund(ich, gruppe, opt);
     if (grund) return { ok: false, text: grund };
     const r = await f(ich, gruppe);
-    neuLaden(gruppe);
+    gruppenSeitenNeuLaden();
     return r;
   } catch (e) {
     return { ok: false, text: fehlerText(e, ort) };

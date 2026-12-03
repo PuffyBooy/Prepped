@@ -14,6 +14,7 @@ import Ikon from "@/components/Ikon";
 import LeerZustand from "@/components/LeerZustand";
 import Hochladen from "./Hochladen";
 import MitschriftKnoepfe from "./MitschriftKnoepfe";
+import { gruppenPfad } from "@/lib/kurz-id";
 
 export const metadata: Metadata = { title: "Mitschrift hochladen" };
 
@@ -44,7 +45,7 @@ export default async function MitschriftenSeite({ searchParams }: Props) {
         <span className="kicker">
           {gruppe ? (
             <>
-              <Link href={`/gruppen/${gruppe.g.id}`}>← {gruppe.g.name}</Link> · Teilen
+              <Link href={gruppenPfad(gruppe.g)}>← {gruppe.g.name}</Link> · Teilen
             </>
           ) : (
             "Hochladen"

@@ -23,6 +23,8 @@ import { meineGruppenFuerNav } from "@/lib/klassen";
 import { bannerLesen } from "@/lib/banner";
 import { befehleLesen } from "@/lib/befehle";
 import { nutzerLesen } from "@/lib/session";
+import { bildVon } from "@/lib/profil";
+import { GERAET_COOKIE } from "@/lib/geraet-merken";
 import { datumKurz } from "@/lib/zeit";
 import { basisUrl, OG_STANDARD } from "@/lib/suchmaschinen";
 import "@/lib/stile/checkliste.css";
@@ -109,6 +111,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Etappe 3c: Tester-Abzeichen und Feedback-Knopf (Feature-Schalter, lib/schalter.ts); nicht in der Demo und nicht beim „Ansehen als“
   const [tester, feedbackKnopf] = nutzer && !nutzer.demo && !nutzer.ansichtVon ? await Promise.all([istTester(nutzer.id), schalterAn("feedback_knopf", nutzer)]) : [false, false];
   const schulFarbe = akzentVariablen(marke?.akzentfarbe);
+  // Etappe 8: Profilbild in der Kopfzeile (Schalter „avatar“) und „Auf diesem Gerät vergessen“ beim Abmelden
+  const kopfBild = nutzer && funktionen?.has("avatar") ? await bildVon(nutzer.id, true) : null;
+  const geraetGemerkt = glas.has(GERAET_COOKIE);
 
   return (
     <html
@@ -148,6 +153,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             schule={marke ? { name: marke.name, slug: marke.slug, logo: marke.logo } : null}
             tester={tester}
             funktionen={funktionen ? [...funktionen] : undefined}
+            bild={kopfBild}
+            geraetGemerkt={geraetGemerkt}
             mitLehrkraft={mitLehrkraft}
             bildFarbe={bildFarbe}
           />

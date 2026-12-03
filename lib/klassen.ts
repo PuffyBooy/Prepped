@@ -4,7 +4,8 @@ import { randomInt, randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { abgabe, abgabeFrage, abgabeKommentar, account, aufgabenblatt, klasse, klassenMitglied, session, user } from "@/lib/db/schema";
-import { lesbaresPasswort, passwortHashen } from "@/lib/passwort";
+import { benutzernameFrei } from "@/lib/benutzername";
+import { benutzernameSchluessel, lesbaresPasswort, passwortHashen } from "@/lib/passwort";
 import type { AktuellerNutzer } from "@/lib/session";
 import { NutzerFehler } from "@/lib/fehler";
 
@@ -25,6 +26,11 @@ export type Mitglied = {
   rolle: "schueler" | "lehrkraft" | "gruppen_admin";
   vonLehrkraftAngelegt: boolean;
   letzterLogin: Date | null;
+  /** Etappe 8: fürs Profilbild (lib/avatar.ts personBild) */
+  vorname: string;
+  nachname: string;
+  avatar: unknown;
+  bildFarbe: string | null;
 };
 
 // ohne 0/O und 1/I/L, damit man den Code gut von der Tafel abschreiben kann
@@ -81,7 +87,7 @@ export async function klassenDesSchuelers(userId: string) {
 /** Alle Klassen und Gruppen, in denen diese Person Mitglied ist (gleich in welcher Rolle) – fürs Menü „Gruppen“ */
 export async function meineGruppenFuerNav(userId: string) {
   return db
-    .select({ id: klasse.id, name: klasse.name })
+    .select({ id: klasse.id, name: klasse.name, kurzId: klasse.kurzId })
     .from(klasse)
     .innerJoin(klassenMitglied, eq(klassenMitglied.klasseId, klasse.id))
     .where(eq(klassenMitglied.userId, userId))
@@ -179,6 +185,10 @@ export async function klasseLesen(klasseId: number) {
       rolle: klassenMitglied.rolle,
       vonLehrkraftAngelegt: klassenMitglied.vonLehrkraftAngelegt,
       letzterLogin: user.lastLoginAt,
+      vorname: user.vorname,
+      nachname: user.nachname,
+      avatar: user.avatar,
+      bildFarbe: user.bildFarbe,
     })
     .from(klassenMitglied)
     .innerJoin(user, eq(user.id, klassenMitglied.userId))
@@ -213,7 +223,7 @@ export async function codeErneuern(klasseId: number) {
 export async function klasseZuCode(code: string) {
   const c = codeNormalisieren(code);
   if (c.length !== 9) return null;
-  const [k] = await db.select({ id: klasse.id, name: klasse.name, art: klasse.art }).from(klasse).where(eq(klasse.code, c));
+  const [k] = await db.select({ id: klasse.id, name: klasse.name, art: klasse.art, kurzId: klasse.kurzId }).from(klasse).where(eq(klasse.code, c));
   return k ?? null;
 }
 
@@ -225,14 +235,17 @@ export async function beitreten(userId: string, code: string) {
   return k;
 }
 
-/** Aus einer E-Mail-Adresse einen freien Benutzernamen machen: anna.huber@… → anna.huber (oder anna.huber2 …) */
+/**
+ * Aus dem Namen einen freien Benutzernamen machen: anna.huber (oder anna.huber2 …). Frei heißt (Etappe 8,
+ * lib/benutzername.ts): auch kein anders geschriebener Zwilling (anna_huber) und kein reservierter alter Name.
+ */
 async function freierBenutzername(wunsch: string) {
   let basis = wunsch.toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 26);
   if (basis.length < 3) basis = `${basis}schueler`.slice(0, 26);
   for (let i = 0; i < 50; i++) {
     const kandidat = i === 0 ? basis : `${basis}${i + 1}`;
-    const [da] = await db.select({ id: user.id }).from(user).where(eq(user.username, kandidat));
-    if (!da) return kandidat;
+    // nur „frei?“ – gesperrte Wörter nicht: die Lehrkraft legt Konten mit echten Namen an
+    if (await benutzernameFrei(kandidat)) return kandidat;
   }
   return `${basis.slice(0, 20)}${randomInt(1000, 9999)}`;
 }
@@ -294,6 +307,7 @@ export async function schuelerAnlegen(klasseId: number, zeile: string): Promise<
       emailVerified: false,
       username: benutzername,
       displayUsername: benutzername,
+      benutzernameSchluessel: benutzernameSchluessel(benutzername),
       role: "mitglied",
       vorname,
       nachname,

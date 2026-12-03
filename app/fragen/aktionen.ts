@@ -12,6 +12,7 @@ import { idAusText, pruefeFormular, pruefeText, pruefeWahr, pruefeZahl } from "@
 import { fehlerText } from "@/lib/fehler";
 import { gruppeMitRechten, gruppePruefen } from "@/lib/gruppen";
 import { funktionPflicht } from "@/lib/funktion-pflicht";
+import { gruppenSeitenNeuLaden } from "@/lib/gruppen-link";
 
 export type FragenErgebnis = { ok: boolean; text: string };
 
@@ -45,7 +46,7 @@ async function anlegen(fuer: string, rohText: unknown, gruppeRoh: unknown = null
   const kursId = ich.rolle === "mitglied" ? await kursFuerFach(ich.id, ziel.fach) : null;
   await fragenAnlegen(ich.id, ziel, t.data, kursId, klasseId);
   revalidatePath("/fragen");
-  if (klasseId) revalidatePath(`/gruppen/${klasseId}`);
+  if (klasseId) gruppenSeitenNeuLaden();
   revalidatePath("/unterricht/rueckmeldungen");
   return { ok: true, text: "Gemerkt! Die Frage steht jetzt auf der Liste für den Lehrer." };
 }

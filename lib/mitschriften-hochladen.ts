@@ -16,6 +16,7 @@ import { adminBenachrichtigen } from "@/lib/mail";
 import { maxDateiMb } from "@/lib/material-einstellungen";
 import { endung, ERLAUBT, ERLAUBT_TEXT, hochgeladenHeute, MAX_PRO_TAG, mitschriftEintragen, UPLOAD_ORDNER } from "@/lib/mitschriften";
 import type { AktuellerNutzer } from "@/lib/session";
+import { gruppenSeitenNeuLaden } from "@/lib/gruppen-link";
 
 /**
  * Mitschrift hochladen – am Stück (app/api/hochladen/mitschrift) oder in Teilen (app/api/hochladen/teile):
@@ -92,7 +93,7 @@ export async function mitschriftAusDatei(ich: AktuellerNutzer, name: string, a: 
 /** Nach dem Speichern: Listen neu laden, Lehrkräfte des Kurses bzw. den Admin benachrichtigen → Text für den Client */
 export function mitschriftNachher(ich: AktuellerNutzer, name: string, a: MitschriftAngaben) {
   revalidatePath("/mitschriften");
-  if (a.klasseId) revalidatePath(`/gruppen/${a.klasseId}`);
+  if (a.klasseId) gruppenSeitenNeuLaden();
   revalidatePath("/admin/mitschriften");
   revalidatePath("/unterricht/einreichungen");
   after(() =>

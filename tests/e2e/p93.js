@@ -177,8 +177,9 @@ function aufraeumen() {
     pruef((await c.locator('#wg-stufe').inputValue()) === '6', 'Stufe + 1 vorgeschlagen');
     await c.fill('#wg-name', '6a P93-Neu');
     await c.click('[data-test=weitergabe-einloesen]');
-    await c.waitForURL(/\/gruppen\/\d+$/, { timeout: 20000 });
-    const N = Number(c.url().split('/').pop());
+    // Etappe 8: Gruppen-Links sind /gruppen/<name>-<kurzid>
+    await c.waitForURL(/\/gruppen\/6a-p93-neu-[0-9a-z]{6,7}$/, { timeout: 20000 });
+    const N = Number(sql(`select id from klasse where kurz_id = '${c.url().split('-').pop().toUpperCase()}'`));
     const k = sql(`select name || '|' || coalesce(vorgaenger_id::text, '') || '|' || coalesce(schule_id::text, '') || '|' || coalesce(stufe::text, '') || '|' || art || '|' || schuljahr from klasse where id = ${N}`);
     const sjStart = new Date().getMonth() >= 8 ? new Date().getFullYear() : new Date().getFullYear() - 1;
     pruef(k === `6a P93-Neu|${G1}|${S}|6|gruppe|${sjStart}/${String((sjStart + 1) % 100).padStart(2, '0')}`, `neue Gruppe (${k})`);

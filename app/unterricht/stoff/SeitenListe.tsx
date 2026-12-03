@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useTransition } from "react";
+import { kurzIdAnzeigen } from "@/lib/kurz-id";
 import { seiteSichtbarAktion, seiteVerschiebenAktion } from "./aktionen";
 
-type Seite = { id: number; titel: string; ordner: string; sichtbar: boolean; slug: string; geaendert: string };
+type Seite = { id: number; titel: string; ordner: string; sichtbar: boolean; slug: string; geaendert: string; /** Etappe 8: L-… */ kurzId?: string };
 
 /** Seiten aus dem Baukasten in einem Thema: freigeben, Reihenfolge, bearbeiten */
 export default function SeitenListe({ themaId, seiten }: { themaId: string; seiten: Seite[] }) {
@@ -31,6 +32,7 @@ export default function SeitenListe({ themaId, seiten }: { themaId: string; seit
             <b>{s.titel}</b>
             <span className="leise klein">
               {s.ordner ? `📁 ${s.ordner} · ` : ""}geändert {s.geaendert}
+              {s.kurzId && <span className="mono"> · {kurzIdAnzeigen("L", s.kurzId)}</span>}
             </span>
           </div>
           <label className="haken klein" title="Schüler sehen die Seite nur, wenn sie freigegeben ist">

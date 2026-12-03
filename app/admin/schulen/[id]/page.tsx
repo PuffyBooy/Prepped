@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { seitenUrl } from "@/lib/mail";
+import KopierWert from "@/components/KopierWert";
+import { kurzIdAnzeigen } from "@/lib/kurz-id";
 import { idAusText } from "@/lib/eingaben";
 import { AKTIV_TAGE, mitgliederDerSchule, SCHUL_ROLLEN, SCHUL_STATUS, schuleZuId, schwelleLesen, STATUS_TEXT, type SchulRolle, type SchulStatus } from "@/lib/schulen";
 import { kontaktVorlage, schulZahlen } from "@/lib/schulen-admin";
@@ -47,6 +49,9 @@ export default async function SchuleSeite({ params, searchParams }: { params: Pr
           {s.skz ? ` · SKZ ${s.skz}` : " · nicht im Schulverzeichnis"} · {STATUS_TEXT[s.status as SchulStatus] ?? s.status}
           {s.offiziell && " · offiziell"}
           {s.aufgelassenAm && ` · laut Verzeichnis aufgelassen (${datumKurz(s.aufgelassenAm)})`}
+        </p>
+        <p className="klein">
+          <KopierWert wert={kurzIdAnzeigen("S", s.kurzId)} name="S-ID" />
         </p>
         <p className="reihe klein" style={{ gap: 12 }}>
           <Link href={`/schule/${s.slug}`}>Öffentliche Seite</Link>

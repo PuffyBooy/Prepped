@@ -33,6 +33,7 @@ export const dbStoffLaden = cache(async () => {
         aktualisiertVon: stoffSeite.aktualisiertVon,
         erstelltAm: stoffSeite.erstelltAm,
         aktualisiertAm: stoffSeite.aktualisiertAm,
+        kurzId: stoffSeite.kurzId,
       })
       .from(stoffSeite),
   ]);
@@ -165,6 +166,7 @@ export async function seitenDesThemas(themaId: string) {
       reihenfolge: stoffSeite.reihenfolge,
       sichtbar: stoffSeite.sichtbar,
       aktualisiertAm: stoffSeite.aktualisiertAm,
+      kurzId: stoffSeite.kurzId,
     })
     .from(stoffSeite)
     .where(eq(stoffSeite.themaId, themaId))

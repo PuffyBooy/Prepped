@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AutoFilter from "@/components/AutoFilter";
 import Auswahl from "@/components/Auswahl";
+import { kurzIdAnzeigen } from "@/lib/kurz-id";
 import { AKTIV_TAGE, SCHUL_STATUS, STATUS_TEXT, type SchulStatus } from "@/lib/schulen";
 import { schulenNachAktiven, verzeichnisUeberblick } from "@/lib/schulen-admin";
 import { adminPflicht } from "@/lib/session";
@@ -93,7 +94,7 @@ export default async function SchulenSeite({ searchParams }: { searchParams: Pro
           </span>
         </div>
         <AutoFilter action="/admin/schulen" className="reihe filter-leiste">
-          <input className="eingabe" type="search" name="q" defaultValue={q} placeholder="Name oder Ort" aria-label="Schule suchen" style={{ flex: "1 1 200px" }} />
+          <input className="eingabe" type="search" name="q" defaultValue={q} placeholder="Name, Ort oder S-ID" aria-label="Schule suchen" style={{ flex: "1 1 200px" }} />
           <Auswahl className="eingabe" name="status" defaultValue={status} aria-label="Status" style={{ flex: "0 0 auto", width: "auto" }}>
             <option value="">alle Stati</option>
             {SCHUL_STATUS.map((s) => (
@@ -128,7 +129,8 @@ export default async function SchulenSeite({ searchParams }: { searchParams: Pro
                     <td>
                       <Link href={`/admin/schulen/${z.id}`}>
                         <b>{z.name}</b>
-                      </Link>
+                      </Link>{" "}
+                      <span className="mono leise klein">{kurzIdAnzeigen("S", z.kurzId)}</span>
                       {z.ueber && (
                         <>
                           {" "}

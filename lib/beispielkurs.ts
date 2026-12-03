@@ -14,6 +14,7 @@ import { alsSystem } from "@/lib/db/rls";
 import { DEMO_MAIL_DOMAIN, demoStoff, MITSCHUELER, tagPlus, weltLoeschen } from "@/lib/demo";
 import { verschluesseln } from "@/lib/geheim";
 import { neuerCode } from "@/lib/klassen";
+import { benutzernameSchluessel } from "@/lib/passwort";
 
 /** Noch zwei erfundene Namen dazu, damit die Übersicht nach einer echten Klasse aussieht */
 const SCHUELER = [...MITSCHUELER, ["Anna", "Berger"], ["Jonas", "Lechner"]] as const;
@@ -58,7 +59,7 @@ export function beispielkursAnlegen(lehrerId: string): Promise<number> {
       await tx.insert(user).values(
         SCHUELER.map(([vorname, nachname], i) => {
           const name = `beispiel-${kennung}-${vorname.toLowerCase()}`;
-          return { id: ids[i], name, email: `${name}@${DEMO_MAIL_DOMAIN}`, emailVerified: true, username: name, displayUsername: name, role: "mitglied", vorname, nachname, demoWelt: welt };
+          return { id: ids[i], name, email: `${name}@${DEMO_MAIL_DOMAIN}`, emailVerified: true, username: name, displayUsername: name, benutzernameSchluessel: benutzernameSchluessel(name), role: "mitglied", vorname, nachname, demoWelt: welt };
         }),
       );
 

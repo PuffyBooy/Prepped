@@ -15,6 +15,8 @@ import { menueHrefs, navigation, type NavEintrag, type NavGruppe, type NavPunkt 
 import type { AktuellerNutzer } from "@/lib/session";
 import Logo from "@/components/Logo";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
+import Avatar from "@/components/Avatar";
+import type { PersonBild } from "@/lib/avatar";
 import { BILD_FARBEN, initialen, type BildFarbe } from "@/lib/konto-bereiche";
 
 export type NavPruefung = { id: string; titel: string; artKurz: string; fachName: string; datumKurz: string };
@@ -41,6 +43,10 @@ type Props = {
   tester?: boolean;
   /** eingeschaltete Feature-Schalter (lib/schalter.ts aktiveFunktionen): Links zu abgeschalteten Funktionen fehlen */
   funktionen?: string[];
+  /** Etappe 8: Profilbild (Schalter „avatar“ an – sonst null, dann das Personen-Symbol wie bisher) */
+  bild?: PersonBild | null;
+  /** Etappe 8: dieses Gerät merkt sich die Person (lib/geraet-merken.ts) – Haken „Auf diesem Gerät vergessen“ beim Abmelden */
+  geraetGemerkt?: boolean;
   /** Schüler:in hat eine Lehrkraft (sonst fehlt „Frage an die Lehrkraft“ im Menü „Gruppen“) */
   mitLehrkraft?: boolean;
   /** Farbe des Profilbilds (Konto → Profil) */
@@ -164,7 +170,7 @@ function PersonSymbol({ nutzer, farbe }: { nutzer: AktuellerNutzer; farbe?: Bild
  * Breit: Logo · Hauptpunkte (Menüs klappen auf) · Suche · Glocke · Hell/Dunkel · Konto ▾.
  * Handy: oben Logo · Suche · Glocke · Konto ▾, unten die Leiste; Menüpunkte öffnen dort ein Blatt von unten.
  */
-export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null, tester = false, funktionen, mitLehrkraft = true, bildFarbe }: Props) {
+export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null, tester = false, funktionen, bild = null, geraetGemerkt = false, mitLehrkraft = true, bildFarbe }: Props) {
   const nav = navigation(nutzer.rolle, {
     zahlen: { offeneAbgaben, postfachNeu, zurFreigabe },
     gruppen,
@@ -227,7 +233,7 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
             hrefs={nav.konto.map((k) => k.href)}
             titel={
               <>
-                <PersonSymbol nutzer={nutzer} farbe={bildFarbe} />
+                {bild ? <Avatar bild={bild} groesse={28} className="kopf-avatar" /> : <PersonSymbol nutzer={nutzer} farbe={bildFarbe} />}
                 <span className={nutzer.vorname ? "konto-name" : "mono konto-name"}>{nutzer.vorname || nutzer.benutzername}</span>
                 {tester && <BetaAbzeichen className="konto-beta" />}
               </>
@@ -253,7 +259,7 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
               </div>
             </div>
             <div className="menue-trenner" />
-            <Abmelden />
+            <Abmelden gemerkt={geraetGemerkt} />
           </NavMenue>
         </div>
       </header>

@@ -2,7 +2,9 @@ import { BesitzerWahl, FuerAlle } from "./StoffZeile";
 import StufeWahl from "../StufeWahl";
 import { faecherLesen } from "@/lib/inhalte";
 import { kurseDerLehrkraft, lehrkraefteLesen, themaInfosLesen, themenZuweisungen } from "@/lib/kurse";
+import { kurzIdAnzeigen } from "@/lib/kurz-id";
 import { adminPflicht } from "@/lib/session";
+import { dbStoffLaden } from "@/lib/stoff";
 
 export const metadata = { title: "Zuordnung & Stufen" };
 
@@ -14,6 +16,8 @@ export default async function StoffSeite() {
   const [infos, zuweisungen, lehrkraefte, kurse] = await Promise.all([themaInfosLesen(), themenZuweisungen(), lehrkraefteLesen(), kurseDerLehrkraft(ich, namen)]);
   const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
   const lk = lehrkraefte.map((l) => ({ id: l.id, name: l.name }));
+  // Etappe 8: T-ID der Themen aus der Datenbank
+  const themaKurz = new Map((await dbStoffLaden()).themen.map((t) => [`${t.fach}/${t.slug}`, t.kurzId]));
 
   return (
     <div className="stapel">
@@ -61,7 +65,10 @@ export default async function StoffSeite() {
                   const allgemein = !info?.besitzerId;
                   return (
                     <tr key={t.id}>
-                      <td>{t.titel}</td>
+                      <td>
+                        {t.titel}
+                        {themaKurz.get(t.id) && <span className="mono leise klein"> {kurzIdAnzeigen("T", themaKurz.get(t.id)!)}</span>}
+                      </td>
                       <td>
                         <BesitzerWahl themaIds={[t.id]} wert={info?.besitzerId ?? ""} lehrkraefte={lk} label={`Lehrkraft für ${t.titel}`} />
                       </td>

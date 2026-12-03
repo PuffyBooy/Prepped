@@ -14,6 +14,7 @@ import { seitenArt } from "@/lib/stile/seite";
 import { seiteRohLesen } from "@/lib/stoff";
 import { heuteInWien } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
+import { gruppenPfad } from "@/lib/kurz-id";
 
 /**
  * Etappe 5 (Schalter „challenges“): Challenge = ein Probetest, den eine Gruppe bis zu einem Datum gemeinsam macht.
@@ -199,7 +200,7 @@ export async function challengeLoeschen(ich: AktuellerNutzer, challengeId: numbe
 
 /* ------------------------------ Mitmachen ------------------------------ */
 
-export type ChallengeAufSeite = { id: number; titel: string; bis: string; tage: number; laeuft: boolean; klasseId: number; gruppe: string; mein: { prozent: number; versuche: number } | null };
+export type ChallengeAufSeite = { id: number; titel: string; bis: string; tage: number; laeuft: boolean; klasseId: number; gruppe: string; /** Etappe 8: Link zur Gruppe */ gruppenLink: string; mein: { prozent: number; versuche: number } | null };
 
 /**
  * Für die Probetest-Seite (?challenge=ID): die Challenge, wenn der Schalter an ist, die Person Mitglied der Gruppe ist
@@ -229,6 +230,7 @@ export async function challengeFuerSeite(ich: AktuellerNutzer, challengeId: numb
     laeuft: tage >= 0,
     klasseId: c.c.klasseId,
     gruppe: c.gruppe,
+    gruppenLink: gruppenPfad(z.g),
     mein: m ? { prozent: prozentVon(m.punkte, m.max), versuche: m.versuche } : null,
   };
 }

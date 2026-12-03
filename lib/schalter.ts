@@ -115,6 +115,24 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  avatar: {
+    name: "Avatar-Baukasten",
+    beschreibung: "Profilbild aus Bausteinen (Form, Farbe, Figur, Extra, Muster) statt Initialen – im Konto unter Profil, angezeigt in Kopfzeile, Gruppen und Ranglisten.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  mini_profil: {
+    name: "Mini-Profil",
+    beschreibung: "Kleines Profil unter /@benutzername (Avatar, Klasse, Schule, Lerntage, gemeinsame Gruppen) – nur für Leute aus gemeinsamen Gruppen; Namen in Mitgliederlisten verlinken darauf.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  gruppe_einladen_name: {
+    name: "In Gruppe einladen per Benutzername",
+    beschreibung: "Wer in einer Gruppe einladen darf, tippt den genauen Benutzernamen ein und schickt eine Anfrage; die Person nimmt im Postfach oder unter Gruppen an oder lehnt ab.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {

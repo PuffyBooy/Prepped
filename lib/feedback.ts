@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { and, count, desc, eq, gte, ne, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ne, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { feedback, user } from "@/lib/db/schema";
 import { inhaltPasst } from "@/lib/dateipruefung";
@@ -11,6 +11,7 @@ import { mailFeedbackAntwort, mailKontaktAntwort } from "@/lib/mail-vorlagen";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
 import { anzeigeNameSql } from "@/lib/nutzer-suche";
 import { istPlatzhalterEmail } from "@/lib/passwort";
+import { personInSchule, schulNameSql, type SchulWahlWert } from "@/lib/schul-filter";
 
 /**
  * Feedback (Etappe 3c): Knopf „Feedback“ unten rechts (components/FeedbackKnopf.tsx, hinter dem Schalter feedback_knopf).
@@ -150,10 +151,40 @@ export async function feedbackNeuAnzahl() {
 export const PRO_SEITE = 50;
 
 /** Liste für den Admin, neueste zuerst; dazu Zähler je Status und je Funktion (für den gewählten Status) */
-export async function feedbackLesen({ status, funktion, seite = 0 }: { status?: string; funktion?: string; seite?: number }) {
+/** Etappe 8: Sortierung der Feedback-Liste */
+export const FEEDBACK_SORTIERUNG = { neu: "Neueste", alt: "Älteste", person: "Person", schule: "Schule", funktion: "Funktion" } as const;
+export type FeedbackSortierung = keyof typeof FEEDBACK_SORTIERUNG;
+
+export async function feedbackLesen({
+  status,
+  funktion,
+  seite = 0,
+  schule = null,
+  sortierung = "neu",
+}: {
+  status?: string;
+  funktion?: string;
+  seite?: number;
+  /** Etappe 8: nur Feedback von Personen dieser Schule (lib/schul-filter.ts); Kontaktformular ohne Konto zählt als „ohne Schule“ */
+  schule?: SchulWahlWert;
+  sortierung?: FeedbackSortierung;
+}) {
   const st = (FEEDBACK_STATUS as readonly string[]).includes(status ?? "") ? (status as FeedbackStatus) : null;
-  const statusBed: SQL | undefined = st ? eq(feedback.status, st) : undefined;
+  const schulBed: SQL | undefined =
+    schule === null ? undefined : schule === "ohne" ? sql`(${feedback.userId} is null or ${personInSchule(feedback.userId, "ohne")})` : personInSchule(feedback.userId, schule);
+  const statusBed: SQL | undefined = and(st ? eq(feedback.status, st) : undefined, schulBed);
   const bed = and(statusBed, funktion ? eq(feedback.funktion, funktion) : undefined);
+  const schulName = schulNameSql(feedback.userId);
+  const reihenfolge: SQL[] =
+    sortierung === "alt"
+      ? [asc(feedback.erstelltAm), asc(feedback.id)]
+      : sortierung === "person"
+        ? [sql`lower(coalesce(${anzeigeNameSql}, ${feedback.kontaktName})) asc nulls last`, desc(feedback.erstelltAm)]
+        : sortierung === "schule"
+          ? [sql`${schulName} asc nulls last`, desc(feedback.erstelltAm)]
+          : sortierung === "funktion"
+            ? [asc(feedback.funktion), desc(feedback.erstelltAm)]
+            : [desc(feedback.erstelltAm), desc(feedback.id)];
   const [zeilen, jeStatus, jeFunktion] = await Promise.all([
     db
       .select({
@@ -175,14 +206,16 @@ export async function feedbackLesen({ status, funktion, seite = 0 }: { status?: 
         nummer: user.nummer,
         rolle: user.role,
         email: user.email,
+        kurzId: user.kurzId,
+        schule: schulName,
       })
       .from(feedback)
       .leftJoin(user, eq(user.id, feedback.userId))
       .where(bed)
-      .orderBy(desc(feedback.erstelltAm), desc(feedback.id))
+      .orderBy(...reihenfolge)
       .limit(PRO_SEITE + 1)
       .offset(Math.max(0, seite) * PRO_SEITE),
-    db.select({ status: feedback.status, n: count() }).from(feedback).groupBy(feedback.status),
+    db.select({ status: feedback.status, n: count() }).from(feedback).where(schulBed).groupBy(feedback.status),
     db.select({ funktion: feedback.funktion, n: count() }).from(feedback).where(statusBed).groupBy(feedback.funktion).orderBy(desc(count())),
   ]);
   const zahlen: Record<FeedbackStatus | "alle", number> = { neu: 0, arbeit: 0, erledigt: 0, alle: 0 };

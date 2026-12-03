@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import Auswahl from "@/components/Auswahl";
+import Avatar from "@/components/Avatar";
 import GruppenKalender from "@/components/GruppenKalender";
 import PruefungKarte from "@/components/PruefungKarte";
 import WerLerntWas from "@/components/WerLerntWas";
 import ChallengeAbschnitt from "@/components/challenge/ChallengeAbschnitt";
-import { idAusText } from "@/lib/eingaben";
 import { qrSvg } from "@/lib/einladungen";
-import { gruppeMitRechten, offizielleKlassenDerPerson, ROLLEN_TEXT, schuljahrVon } from "@/lib/gruppen";
+import { offizielleKlassenDerPerson, ROLLEN_TEXT, schuljahrVon } from "@/lib/gruppen";
 import { faecherLesen, fachNamen } from "@/lib/inhalte";
 import { hatLehrkraft, kurseDerKlasse, themaInfosLesen } from "@/lib/kurse";
 import { lehrerFragenLesen } from "@/lib/lehrerfragen";
@@ -22,8 +21,13 @@ import { nutzerPflicht } from "@/lib/session";
 import { gruppenThemen, werLerntWas } from "@/lib/wer-lernt-was";
 import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
+import { gruppeAusLink, sucheText } from "@/lib/gruppen-link";
+import { gruppenPfad } from "@/lib/kurz-id";
+import { personBild } from "@/lib/avatar";
+import { offeneAnfragenDerGruppe } from "@/lib/gruppen-anfrage";
 import GruppenPassHinweis from "../GruppenPassHinweis";
 import { Einladen, GruppeBearbeiten, MitgliedKnoepfe, PruefungEintragen, PruefungLoeschen, Verlassen } from "../Teile";
+import { NameEinladen } from "../NameEinladen";
 import GruppeTeilen from "./Teilen";
 
 export const metadata: Metadata = { title: "Gruppe" };
@@ -39,10 +43,10 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ q?: stri
  */
 export default async function GruppenUebersicht({ params, searchParams }: Props) {
   const ich = await nutzerPflicht();
-  const z = await gruppeMitRechten(ich, idAusText((await params).id) ?? 0);
-  if (!z) notFound();
-  const { g, rolle, rechte, verknuepft } = z;
   const sp = await searchParams;
+  const z = await gruppeAusLink(ich, (await params).id, "", sucheText(sp));
+  const { g, rolle, rechte, verknuepft } = z;
+  const pfad = gruppenPfad(g);
   const q = (sp.q ?? "").trim().slice(0, 100);
   const fachFilter = (sp.fach ?? "").slice(0, 60);
   const istGruppe = g.art === "gruppe";
@@ -85,6 +89,14 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
   const [kalenderAn, lernenAn] = await Promise.all([schalterAn("pruefungskalender", ich), istGruppe && rolle ? schalterAn("wer_lernt_was", ich) : false]);
   const kalenderBeta = await istBeta("pruefungskalender");
   const lernen = lernenAn ? await werLerntWas(g.mitglieder, gruppenThemen(faecher, infos, g.id)) : [];
+  // Etappe 8: Profilbilder, Mini-Profil (/@name) und „Einladen per Benutzername“ (je ein Schalter)
+  const [avatarAn, profilAn, nameEinladenAn] = await Promise.all([
+    schalterAn("avatar", ich),
+    schalterAn("mini_profil", ich),
+    istGruppe && rechte.einladen && !ich.demo ? schalterAn("gruppe_einladen_name", ich) : false,
+  ]);
+  const bilder = Object.fromEntries(g.mitglieder.map((m) => [m.userId, personBild(m, avatarAn)]));
+  const offeneAnfragen = nameEinladenAn ? await offeneAnfragenDerGruppe(g.id) : [];
 
   // Fächer der Gruppe: aus Prüfungen und Kursen
   const fachSlugs = [...new Set([...pruefungen.map((p) => p.fach), ...kurse.map((k) => k.fach), ...kurseVerknuepft.map((k) => k.fach)])];
@@ -128,7 +140,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
         )}
       </header>
 
-      <form className="reihe" role="search" action={`/gruppen/${g.id}`}>
+      <form className="reihe" role="search" action={pfad}>
         <input
           className="eingabe"
           type="search"
@@ -150,7 +162,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
           Suchen
         </button>
         {filterAktiv && (
-          <Link href={`/gruppen/${g.id}`} className="klein">
+          <Link href={pfad} className="klein">
             Filter löschen
           </Link>
         )}
@@ -208,7 +220,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
           <div className="reihe" style={{ justifyContent: "space-between" }}>
             <h2>Lernstoff der Gruppe</h2>
             {uploadAn && (
-              <Link href={`/gruppen/${g.id}/hochladen`} className="knopf klein" data-test="unterlagen-hochladen">
+              <Link href={`${pfad}/hochladen`} className="knopf klein" data-test="unterlagen-hochladen">
                 + Unterlagen hochladen
               </Link>
             )}
@@ -282,7 +294,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
         )}
       </section>
 
-      {lernenAn && <WerLerntWas eintraege={lernen} ichId={ich.id} />}
+      {lernenAn && <WerLerntWas eintraege={lernen} ichId={ich.id} bilder={avatarAn ? bilder : undefined} profile={profilAn ? Object.fromEntries(g.mitglieder.map((m) => [m.userId, m.benutzername])) : undefined} />}
 
       <section className="stapel" id="wuensche-fragen">
         <h2>{mitLehrkraft ? "Fragen & Merkzettel" : "Merkzettel"}</h2>
@@ -368,14 +380,24 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
         <ul className="stapel" style={{ gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
           {g.mitglieder.map((m) => (
             <li key={m.userId} className="reihe" style={{ justifyContent: "space-between" }}>
-              <span>
-                <b>{m.name}</b> <span className="mono leise klein">#{m.nummer}</span>
+              <span className="person-zeile">
+                {avatarAn && <Avatar bild={bilder[m.userId]} groesse={30} />}
+                <span>
+                {profilAn ? (
+                  <Link href={`/@${m.benutzername}`} className="profil-link" data-test="profil-link">
+                    <b>{m.name}</b>
+                  </Link>
+                ) : (
+                  <b>{m.name}</b>
+                )}{" "}
+                <span className="mono leise klein">#{m.nummer}</span>
                 {m.rolle !== "schueler" && (
                   <span className="abzeichen grau" style={{ marginLeft: 6 }}>
                     {ROLLEN_TEXT[m.rolle] ?? m.rolle}
                   </span>
                 )}
                 {m.userId === ich.id && <span className="leise klein"> (du)</span>}
+                </span>
               </span>
               {istGruppe && rechte.mitgliederVerwalten && m.userId !== ich.id && (
                 <MitgliedKnoepfe klasseId={g.id} userId={m.userId} name={m.name} istAdmin={m.rolle === "gruppen_admin"} />
@@ -391,6 +413,9 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
       </section>
 
       {istGruppe && rechte.einladen && <Einladen klasseId={g.id} code={g.code} link={link} qr={await qrSvg(link)} neuErlaubt={rechte.mitgliederVerwalten} />}
+
+      {/* Etappe 8: Einladen per genauem Benutzernamen (Schalter „gruppe_einladen_name“, lib/gruppen-anfrage.ts) */}
+      {nameEinladenAn && <NameEinladen klasseId={g.id} offen={offeneAnfragen} avatarAn={avatarAn} beta={await istBeta("gruppe_einladen_name")} />}
 
       {istGruppe && (rechte.umbenennen || rechte.loeschen) && (
         <GruppeBearbeiten

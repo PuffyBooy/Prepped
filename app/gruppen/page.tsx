@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { meineGruppen, ROLLEN_TEXT } from "@/lib/gruppen";
+import { gruppenPfad } from "@/lib/kurz-id";
+import { meineAnfragen } from "@/lib/gruppen-anfrage";
+import { schalterAn } from "@/lib/schalter";
+import { datumKurz } from "@/lib/zeit";
+import { AnfrageKnoepfe } from "./NameEinladen";
 import { istLehrkraft, nutzerPflicht } from "@/lib/session";
 import { CodeEinloesen, NeueGruppe } from "./Teile";
 
@@ -12,6 +17,8 @@ export default async function GruppenSeite() {
   const alle = await meineGruppen(ich.id);
   const gruppen = alle.filter((g) => g.art === "gruppe");
   const klassen = alle.filter((g) => g.art === "klasse");
+  // Etappe 8: Einladungen per Benutzername an mich (Schalter „gruppe_einladen_name“, lib/gruppen-anfrage.ts)
+  const anfragen = (await schalterAn("gruppe_einladen_name", ich)) ? await meineAnfragen(ich) : [];
 
   return (
     <main className="seite">
@@ -19,6 +26,26 @@ export default async function GruppenSeite() {
         <h1>Gruppen</h1>
         <p className="lead">Deine Gruppen und Klassen: Prüfungen, Fächer, Fragen und Dateien an einem Ort.</p>
       </header>
+
+      {anfragen.length > 0 && (
+        <section className="stapel" id="anfragen" data-test="anfragen">
+          <h2>Einladungen</h2>
+          <ul className="stapel" style={{ gap: 8, listStyle: "none", margin: 0, padding: 0 }}>
+            {anfragen.map((a) => (
+              <li key={a.id} className="panel reihe" style={{ justifyContent: "space-between" }} data-anfrage={a.id}>
+                <span>
+                  <b>{a.gruppe}</b>
+                  <span className="leise klein">
+                    {" "}
+                    · {a.von ? `@${a.von} hat dich eingeladen` : "Einladung"} · {datumKurz(a.erstelltAm)}
+                  </span>
+                </span>
+                <AnfrageKnoepfe id={a.id} gruppe={a.gruppe} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="stapel">
         <div className="reihe" style={{ justifyContent: "space-between" }}>
@@ -38,7 +65,7 @@ export default async function GruppenSeite() {
           <ul className="klassen-liste" data-test="gruppen-liste">
             {gruppen.map((g) => (
               <li key={g.id}>
-                <Link href={`/gruppen/${g.id}`} className="panel klassen-karte">
+                <Link href={gruppenPfad(g)} className="panel klassen-karte">
                   <b>{g.name}</b>
                   <span className="leise klein">
                     {g.mitglieder} {g.mitglieder === 1 ? "Mitglied" : "Mitglieder"} · {ROLLEN_TEXT[g.rolle] ?? g.rolle}
@@ -58,7 +85,7 @@ export default async function GruppenSeite() {
           <ul className="klassen-liste" data-test="klassen-liste">
             {klassen.map((k) => (
               <li key={k.id}>
-                <Link href={`/gruppen/${k.id}`} className="panel klassen-karte">
+                <Link href={gruppenPfad(k)} className="panel klassen-karte">
                   <b>{k.name}</b>
                   <span className="leise klein">
                     Klasse{k.schuljahr ? ` · ${k.schuljahr}` : ""}

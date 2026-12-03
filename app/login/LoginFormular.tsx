@@ -2,11 +2,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Avatar from "@/components/Avatar";
 import CodeEingabe from "@/components/CodeEingabe";
+import type { PersonBild } from "@/lib/avatar";
 import { authClient } from "@/lib/auth-client";
 import { useBotSchutz } from "@/lib/browser/botschutz";
 import { sichererPfad } from "@/lib/weiter";
 import { codeAnmelden, codeSchicken } from "./aktionen";
+import { geraetMerkenAktion, geraetVergessenAktion } from "./geraet-aktionen";
 
 type Schritt = "start" | "passwort" | "code" | "zweiFaktor";
 
@@ -50,6 +53,9 @@ function Kopf({ titel, children }: { titel: string; children?: React.ReactNode }
  * nur dort, geht es dorthin, mit vorausgefülltem Namen (Passwort bzw. Code werden hier verworfen).
  * `microsoft`: vorbereiteter Platz für „Mit Microsoft anmelden“ (noch nicht gebaut; ohne Angabe nicht sichtbar).
  * `schule`: Name der Schule, wenn man über deren Seite kommt (nur für Texte).
+ * `gemerkt` (Etappe 8, lib/geraet-merken.ts): dieses Gerät kennt die Person vom letzten Anmelden – „Willkommen zurück“
+ * mit Avatar, Name vorausgefüllt, „Nicht du?“ vergisst es. Nach jedem Anmelden merkt sich das Gerät die Person neu.
+ * Der Avatar kommt NUR aus diesem Cookie, nie vom Server zu einem eingetippten Namen.
  */
 export default function LoginFormular({
   meldung,
@@ -57,16 +63,19 @@ export default function LoginFormular({
   sacreCoeur,
   microsoft,
   schule,
+  gemerkt: gemerktStart = null,
 }: {
   meldung?: string;
   weiter?: string | null;
   sacreCoeur?: string | null;
   microsoft?: { href: string; text: string } | null;
   schule?: { name: string; slug: string } | null;
+  gemerkt?: { benutzername: string; vorname: string; bild: PersonBild } | null;
 }) {
   const router = useRouter();
   const [schritt, setSchritt] = useState<Schritt>("start");
-  const [name, setName] = useState("");
+  const [gemerkt, setGemerkt] = useState(gemerktStart);
+  const [name, setName] = useState(gemerktStart?.benutzername ?? "");
   const [fehler, setFehler] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(meldung ?? null);
   const [codeFalsch, setCodeFalsch] = useState(false);
@@ -89,10 +98,24 @@ export default function LoginFormular({
     return () => clearTimeout(t);
   }, [warten]);
 
-  function weiterleiten() {
+  async function weiterleiten() {
+    // dieses Gerät merkt sich die Person für „Willkommen zurück“ (darf nie das Anmelden aufhalten)
+    await geraetMerkenAktion().catch(() => {});
     // zurück zur Seite, von der man kam (nochmal geprüft: nur eigene Seiten)
     router.push(sichererPfad(weiter) ?? "/");
     router.refresh();
+  }
+
+  /** „Nicht du?“: Gerät vergisst die Person, Feld leer */
+  function nichtDu() {
+    setGemerkt(null);
+    setName("");
+    const feld = document.getElementById("benutzername") as HTMLInputElement | null;
+    if (feld) {
+      feld.value = "";
+      feld.focus();
+    }
+    void geraetVergessenAktion().catch(() => {});
   }
 
   function zuSacreCoeur(wer: string) {
@@ -166,7 +189,7 @@ export default function LoginFormular({
       return;
     }
     if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) return wechseln("zweiFaktor");
-    weiterleiten();
+    await weiterleiten();
   }
 
   async function mailCodePruefen(code: string) {
@@ -181,7 +204,7 @@ export default function LoginFormular({
       return setFehler(r.fehler);
     }
     if (r.zweiFaktor) return wechseln("zweiFaktor");
-    weiterleiten();
+    await weiterleiten();
   }
 
   async function zweiFaktorPruefen(e: React.FormEvent<HTMLFormElement>) {
@@ -202,7 +225,7 @@ export default function LoginFormular({
       else setFehler("Der Code stimmt nicht (oder ist abgelaufen). Bitte den aktuellen Code aus der App eingeben.");
       return;
     }
-    weiterleiten();
+    await weiterleiten();
   }
 
   async function mitPasskey() {
@@ -216,7 +239,7 @@ export default function LoginFormular({
       if (/abort|cancel|not allowed|NotAllowed/i.test(m) || !r) return setInfo("Kein Passkey ausgewählt. Du kannst dich auch mit Code oder Passwort anmelden.");
       return setFehler(r.error?.status === 403 ? m || "Dein Account ist gesperrt." : "Mit diesem Passkey hat es nicht geklappt. Hast du ihn schon im Konto angelegt?");
     }
-    weiterleiten();
+    await weiterleiten();
   }
 
   const meldungen = (
@@ -232,9 +255,13 @@ export default function LoginFormular({
 
   const wer = (abbrechen = "ändern") => (
     <div className="auth-wer">
-      <span className="avatar" aria-hidden>
-        {name.slice(0, 1)}
-      </span>
+      {gemerkt && gemerkt.benutzername === name ? (
+        <Avatar bild={gemerkt.bild} groesse={40} className="auth-wer-bild" />
+      ) : (
+        <span className="avatar" aria-hidden>
+          {name.slice(0, 1)}
+        </span>
+      )}
       <div>
         <b>{name}</b>
         <small>{name.includes("@") ? "E-Mail-Adresse" : "Benutzername"}</small>
@@ -362,8 +389,24 @@ export default function LoginFormular({
 
   return (
     <>
-      <Kopf titel="Anmelden">{schule ? `Für Schülerinnen, Schüler und Lehrkräfte: ${schule.name}.` : "Schön, dass du da bist."}</Kopf>
+      {gemerkt ? (
+        <Kopf titel={gemerkt.vorname ? `Willkommen zurück, ${gemerkt.vorname}` : "Willkommen zurück"} />
+      ) : (
+        <Kopf titel="Anmelden">{schule ? `Für Schülerinnen, Schüler und Lehrkräfte: ${schule.name}.` : "Schön, dass du da bist."}</Kopf>
+      )}
       <form className="auth-formular" onSubmit={startAbsenden}>
+        {gemerkt && (
+          <div className="auth-wer" data-test="gemerkt">
+            <Avatar bild={gemerkt.bild} groesse={44} className="auth-wer-bild" />
+            <div>
+              <b>@{gemerkt.benutzername}</b>
+              <small>Auf diesem Gerät gemerkt</small>
+            </div>
+            <button type="button" className="link" id="nicht-du" onClick={nichtDu}>
+              Nicht du?
+            </button>
+          </div>
+        )}
         {meldungen}
         <div className="feld">
           <label htmlFor="benutzername">Benutzername oder E-Mail</label>

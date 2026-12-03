@@ -8,6 +8,8 @@ import { zweiFaktorAn } from "@/lib/zwei-faktor";
 import BereichKopf, { NurAnsehenHinweis } from "../BereichKopf";
 import EmailFormular from "../EmailFormular";
 import Geraete from "../Geraete";
+import GeraetVergessen from "../GeraetVergessen";
+import { geraetLesen } from "@/lib/geraet-merken";
 import KontoSymbol from "../KontoSymbol";
 import Passkeys from "../Passkeys";
 import PasswortAendern from "../PasswortAendern";
@@ -22,6 +24,8 @@ export default async function SicherheitSeite() {
   const nutzer = await kontoNutzer();
   // Passkeys, Zwei-Faktor und Geräte nur für die Person selbst (nicht beim „Ansehen als“, nicht in der Demo)
   const selbst = !nutzer.ansichtVon && !nutzer.demo;
+  // Etappe 8: merkt sich dieses Gerät die Person für „Willkommen zurück“? (lib/geraet-merken.ts)
+  const gemerkt = selbst ? await geraetLesen() : null;
   const [passkeys, zweiFaktor, geraete, [pw]] = await Promise.all([
     selbst ? passkeysVon(nutzer.id) : [],
     selbst ? zweiFaktorAn(nutzer.id) : false,
@@ -111,6 +115,7 @@ export default async function SicherheitSeite() {
           <h2>Angemeldete Geräte</h2>
           <p className="leise klein">Hier bist du gerade angemeldet. Kennst du ein Gerät nicht, melde es ab und ändere dein Passwort.</p>
           <Geraete geraete={geraete.map((g) => ({ id: g.id, geraet: g.geraet, browser: g.browser, aktuell: g.aktuell, zuletztText: `angemeldet ${zuletztText(g.erstellt).replace("jetzt aktiv", "gerade eben")}` }))} />
+          {gemerkt && <GeraetVergessen benutzername={gemerkt.benutzername} />}
         </section>
       )}
     </div>

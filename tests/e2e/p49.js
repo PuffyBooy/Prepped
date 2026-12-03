@@ -46,6 +46,8 @@ const MM = __dirname + '/mock-matura.json';
     pruef((await s.locator('.befehle').innerText()).includes('Mathematik, offiziell'), 'Strg+K findet die Formelsammlung');
     await s.keyboard.press('Escape');
     await s.goto(B + '/hilfe#formelsammlung');
+    // der Artikel klappt erst nach dem Laden der Seite auf (HilfeListe liest den #-Teil im Browser) – darauf warten
+    await s.locator('#formelsammlung', { hasText: 'Kapitel antippen' }).waitFor({ timeout: 10000 }).catch(() => {});
     pruef((await s.locator('#formelsammlung').innerText()).includes('Kapitel antippen'), 'Hilfe-Artikel');
 
     console.log('3 Knöpfe bei Mathe, nicht bei anderen Fächern');

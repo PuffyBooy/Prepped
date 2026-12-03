@@ -71,7 +71,7 @@ function aufraeumen() {
 
 /** Datei wählen, Haken, Hinweis, „Mach daraus Stoff“ → id des neuen Stapels */
 async function hochladen(p, datei, hinweis) {
-  await p.locator('label.haken input[type=checkbox]:not(#h-gleich)').check();
+  await p.locator('main label.haken input[type=checkbox]:not(#h-gleich)').check();
   await p.setInputFiles('#h-dateien', [datei]);
   await p.waitForSelector('text=1 Datei bereit', { timeout: 20000 });
   await p.fill('#h-hinweis', hinweis);
@@ -93,6 +93,8 @@ async function hochladen(p, datei, hinweis) {
     // Tester sehen auch die Eltern-Zustimmung (eltern_zustimmung, Vorgabe tester): schueler.a ist mindestens 14
     sql(`update "user" set mind14 = true where username = 'schueler.a'`);
     const G = Number(sql(`insert into klasse (name, schuljahr, code, art, besitzer_id) values ('p89-Lerngruppe', '2026/27', 'P89T-ESTG', 'gruppe', '${A}') returning id`).split('\n')[0]);
+    // Etappe 8: Gruppen-Links /gruppen/<name>-<kurzid>
+    const GP = '/gruppen/p89-lerngruppe-' + sql(`select lower(kurz_id) from klasse where id = ${G}`);
     sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) values (${G}, '${A}', 'gruppen_admin'), (${G}, '${C}', 'schueler')`);
 
     console.log('1 Schalter und Recht: nur Tester mit „beitragen“ sehen „Unterlagen hochladen“');
@@ -112,7 +114,7 @@ async function hochladen(p, datei, hinweis) {
 
     console.log('2 Hochladen, Vorprüfung ok, Klären, bauen');
     await a.click('[data-test=unterlagen-hochladen]');
-    await a.waitForURL(B + `/gruppen/${G}/hochladen`);
+    await a.waitForURL(B + GP + '/hochladen');
     const kopf = await text(a);
     pruef(kopf.includes('Keine Fotos von Personen') && kopf.includes('KI') && kopf.includes('Fehler enthalten'), 'Hinweistext (eigene Unterlagen, keine Personen, KI kann Fehler machen)');
     pruef((await a.locator('#h-fach').count()) === 0 && (await a.locator('#h-kurs').count()) === 0 && (await a.locator('#h-stufe').count()) === 0, 'kein Fach-, Kurs- oder Stufen-Feld');
@@ -139,10 +141,10 @@ async function hochladen(p, datei, hinweis) {
     const vorC = await c.goto(B + `/${themaId}`);
     pruef(vorC.status() === 404, `vor der Freigabe sieht schueler.c es nicht (${vorC.status()})`);
     await a.reload();
-    const link = a.locator('.bau-karte').first().locator(`a[href^="/gruppen/${G}/hochladen/vorschau/"]`).first();
+    const link = a.locator('.bau-karte').first().locator(`a[href^="${GP}/hochladen/vorschau/"]`).first();
     pruef((await link.count()) === 1, 'Seite verlinkt die Vorschau der Gruppe');
     await link.click();
-    await a.waitForURL(new RegExp(`/gruppen/${G}/hochladen/vorschau/\\d+`));
+    await a.waitForURL(new RegExp(`${GP}/hochladen/vorschau/\\d+`));
     pruef(((await a.locator('main').first().textContent()) ?? '').includes('Entwurf') && (await a.locator('.bk-seite').count()) === 1, 'Vorschau zeigt den Entwurf');
     await a.goBack();
 
