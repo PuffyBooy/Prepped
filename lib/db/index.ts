@@ -16,11 +16,31 @@ import * as schema from "./schema";
 // eine neue Verbindung aufgemacht wird, merken wir uns den Pool global.
 const globalFuerDb = globalThis as unknown as { pgPool?: Pool };
 
+/** Zahl aus der Umgebung (ganze Zahl > 0), sonst der Standard */
+function zahlAusUmgebung(name: string, standard: number): number {
+  const n = Number(process.env[name]);
+  return Number.isInteger(n) && n > 0 ? n : standard;
+}
+const worker = (process.env.PREPPED_ROLLE ?? "").trim().toLowerCase() === "worker";
+
+/**
+ * Schutz, damit ein langsamer Bereich nicht die ganze App mitreißt:
+ * - connectionTimeoutMillis: Sind alle Verbindungen belegt, wartet eine Anfrage höchstens 10 s auf eine freie und
+ *   bekommt dann einen Fehler – statt ewig zu hängen, während sich dahinter alle anderen Seiten stauen.
+ * - statement_timeout: Eine einzelne Abfrage darf auf der Seite höchstens 30 s laufen (im Worker 10 min, dort laufen
+ *   Importe und große Jobs). Danach bricht Postgres sie ab und die Verbindung ist wieder frei.
+ * - idle_in_transaction_session_timeout: Eine offene Transaktion, in der 60 s nichts passiert, wird beendet (hält
+ *   sonst Sperren und eine Verbindung fest).
+ * Einstellbar über DB_VERBINDUNGEN, DB_WARTEN_MS, DB_ABFRAGE_LIMIT_MS (.env.example).
+ */
 const pool =
   globalFuerDb.pgPool ??
   new Pool({
     connectionString: process.env.DATABASE_URL,
-    max: 10,
+    max: zahlAusUmgebung("DB_VERBINDUNGEN", 10),
+    connectionTimeoutMillis: zahlAusUmgebung("DB_WARTEN_MS", 10_000),
+    statement_timeout: zahlAusUmgebung("DB_ABFRAGE_LIMIT_MS", worker ? 10 * 60_000 : 30_000),
+    idle_in_transaction_session_timeout: 60_000,
   });
 
 if (process.env.NODE_ENV !== "production") globalFuerDb.pgPool = pool;

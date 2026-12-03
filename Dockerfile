@@ -9,7 +9,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 # Bedeutungssuche (lib/bedeutung.ts) rechnet auf der CPU – keine Grafikkarten-Treiber (CUDA) herunterladen
 ENV npm_config_onnxruntime_node_install_cuda=skip
-RUN npm ci
+# „nice“: Das Bauen läuft auf demselben Server wie die laufenden Seiten (prepped.at und sacrecoeur). Mit niedriger
+# Priorität bekommt es nur die Rechenzeit, die die Seiten gerade nicht brauchen – die Seiten ruckeln beim Update nicht.
+RUN nice -n 19 npm ci
 
 # 2) Webseite bauen
 FROM abhaengigkeiten AS bauen
@@ -25,7 +27,7 @@ ARG GIT_COMMIT= SENTRY_ORG= SENTRY_PROJECT= SENTRY_URL= SENTRY_REPO=
 RUN --mount=type=secret,id=sentry_auth_token \
     SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" \
     SENTRY_RELEASE="$GIT_COMMIT" \
-    BETTER_AUTH_SECRET=nur-zum-bauen-kein-echtes-geheimnis-0000000000 npm run build \
+    BETTER_AUTH_SECRET=nur-zum-bauen-kein-echtes-geheimnis-0000000000 nice -n 19 npm run build \
  && npm prune --omit=dev \
  && chmod -R a+rX inhalte   # Inhalte müssen für den Benutzer "node" lesbar sein
 
