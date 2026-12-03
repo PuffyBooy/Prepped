@@ -117,7 +117,8 @@ services:
   worker:
     # dasselbe Image wie app, ohne Port und nicht an der Weiche; startet beim Testsystem nicht mit
     image: ${APP_BILD:-${COMPOSE_PROJECT_NAME:-sacrelernen}-app}:${APP_TAG:-latest}
-    # nie aus dem Internet holen: das Image baut deploy.sh lokal (docker compose build app)
+    # nie selbst aus dem Internet holen: das Image legt deploy.sh lokal an (am Server gebaut oder, mit APP_BILD_QUELLE,
+    # fertig von GitHub geholt und umbenannt – docs/server-image-von-github.md)
     pull_policy: never
     restart: unless-stopped
     depends_on:

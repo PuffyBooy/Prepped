@@ -1,0 +1,83 @@
+# Baut das fertige Docker-Image der App auf GitHub statt am Server und legt es in die GitHub-Paketablage (ghcr.io).
+#
+# Warum: Bauen am Server (1 CPU) hat nach jedem Merge minutenlang die CPU belegt, und beide Seiten ruckelten. Mit
+# APP_BILD_QUELLE in der .env lädt scripts/deploy.sh nur noch das fertige Image herunter (docs/server-image-von-github.md).
+#
+# Wann: bei jedem Push auf main, sacre-coeur, test und test-sc (und von Hand über „Run workflow“).
+# Läuft gleichzeitig mit den Tests (tests.yml). Eingespielt wird trotzdem erst, wenn „Tests fertig“ grün ist –
+# darauf wartet scripts/auto-update.sh wie bisher, danach zusätzlich auf dieses Image.
+#
+# Ergebnis: ghcr.io/<besitzer>/prepped:<voller Commit-SHA> und :<zweig> (z. B. :main). Das Repository ist privat,
+# darum ist auch das Paket privat; der Server meldet sich mit einem Schlüssel an, der nur lesen darf.
+#
+# Prozessor: Das Image muss zum Prozessor des Servers passen (am Server: uname -m). Standard ist linux/arm64 für einen
+# Oracle-Ampere-Server („aarch64“), gebaut direkt auf einem ARM-Rechner von GitHub (schnell, ohne Nachahmung).
+# Zeigt uname -m „x86_64“ (Intel/AMD): Repository → Settings → Secrets and variables → Actions → Variables →
+# New repository variable  BILD_PLATTFORM = linux/amd64.
+name: Image
+
+on:
+  push:
+    branches: [main, sacre-coeur, test, test-sc]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  bauen:
+    name: Image bauen
+    runs-on: ${{ (vars.BILD_PLATTFORM || 'linux/arm64') == 'linux/amd64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Name und Tags
+        id: name
+        env:
+          BESITZER: ${{ github.repository_owner }}
+          ZWEIG: ${{ github.ref_name }}
+        run: |
+          # ghcr.io verlangt Kleinbuchstaben; ein Zweig-Name darf im Tag nur a–z A–Z 0–9 . _ - enthalten
+          bild="ghcr.io/${BESITZER,,}/prepped"
+          tag_zweig="$(printf '%s' "$ZWEIG" | tr -c 'A-Za-z0-9._-' '-' | cut -c1-120)"
+          {
+            echo "bild=$bild"
+            echo "tags<<ENDE"
+            echo "$bild:$GITHUB_SHA"
+            echo "$bild:$tag_zweig"
+            echo "ENDE"
+          } >>"$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: ${{ vars.BILD_PLATTFORM || 'linux/arm64' }}
+          push: true
+          tags: ${{ steps.name.outputs.tags }}
+          # Commit für die App (z. B. Sentry-Release); ein Dockerfile ohne „ARG GIT_COMMIT“ ignoriert ihn
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          # schlichtes Image ohne Zusatz-Einträge (Herkunftsnachweis) – der Server lädt es nur herunter
+          provenance: false
+          # Zwischenstände (npm ci usw.) im Cache von GitHub Actions: ohne Änderung an package-lock.json geht es schneller
+          cache-from: type=gha,scope=image-${{ vars.BILD_PLATTFORM || 'linux/arm64' }}
+          cache-to: type=gha,mode=max,scope=image-${{ vars.BILD_PLATTFORM || 'linux/arm64' }}
+
+      - name: Zusammenfassung
+        env:
+          BILD: ${{ steps.name.outputs.bild }}
+        run: |
+          echo "Image fertig: \`$BILD:$GITHUB_SHA\` (auch \`:$GITHUB_REF_NAME\`)" >>"$GITHUB_STEP_SUMMARY"
