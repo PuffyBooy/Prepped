@@ -240,9 +240,9 @@ async function vergleichen(seite, ist, soll) {
               .map((e) => ({ e, r: e.getBoundingClientRect() }))
               .filter(({ r }) => r.right + scrollX >= x0 && r.left + scrollX <= x1 && r.bottom + scrollY >= y0 && r.top + scrollY <= y1)
               .slice(0, 12).map(({ e }) => (e.textContent || '').trim().slice(0, 50)), [bx0, by0, bx1, by1]);
-            console.log(`    anders im Bereich x ${bx0}–${bx1}, y ${by0}–${by1}: ${texte.join(' | ')}`);
+            v.wo = ` – anders bei x ${bx0}–${bx1}, y ${by0}–${by1}: ${texte.join(' | ')}`;
           } else vergleich.ok++;
-          pruef(gut, `${s.name} ${fh} ${w} px: wie das Referenzbild (${v.anders} Pixel = ${(anteil * 100).toFixed(3)} % anders${gleicheGroesse ? '' : `, Größe ${v.ist.join('×')} statt ${v.soll.join('×')}`})`);
+          pruef(gut, `${s.name} ${fh} ${w} px: wie das Referenzbild (${v.anders} Pixel = ${(anteil * 100).toFixed(3)} % anders${gleicheGroesse ? '' : `, Größe ${v.ist.join('×')} statt ${v.soll.join('×')}`})${v.wo || ''}`);
         }
       }
       for (const p of Object.values(seiten)) {
