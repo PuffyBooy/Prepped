@@ -1,56 +1,26 @@
 "use client";
 
 import "katex/dist/katex.min.css";
-import Link from "next/link";
-import { sichererPfad } from "@/lib/weiter";
-import ReactMarkdown from "react-markdown";
-import rehypeKatex from "rehype-katex";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
+import dynamic from "next/dynamic";
+
+/** Markdown und KaTeX erst laden, wenn wirklich etwas anzuzeigen ist (eigener Programmteil, components/bloecke/MdInhalt.tsx) */
+const laden = () => import("./MdInhalt");
+const MdInhalt = dynamic(laden);
+
+/** Schon vorher laden, z. B. beim Öffnen des Tutors – dann erscheint die erste Antwort ohne Wartezeit */
+export function mdVorladen() {
+  void laden().catch(() => {});
+}
 
 /**
  * Markdown mit Formeln ($x^2$, $$\int …$$) und Tabellen. Rohes HTML wird nicht ausgeführt (sicher für Texte von
  * Lehrkräften und der KI). Links öffnen in einem neuen Tab.
- */
-/**
+ *
  * `kiAntwort`: Text, den die KI geschrieben hat (Tutor). Er gilt als nicht vertrauenswürdig – ein manipuliertes Dokument
  * könnte die KI dazu bringen, einen Phishing-Link auszugeben. Links werden darum nicht klickbar, sondern als Text mit
  * Ziel-Adresse gezeigt.
  */
 export default function Md({ text, inline = false, kiAntwort = false }: { text: string; inline?: boolean; kiAntwort?: boolean }) {
   if (!text.trim()) return null;
-  return (
-    <div className={inline ? "md md-inline" : "md"}>
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: "ignore" }]]}
-        components={{
-          a: ({ href, children }) =>
-            // KI-Antworten: nur Links auf eigene Seiten sind anklickbar (z. B. [Abgaben](/abgaben)), fremde bleiben Text
-            kiAntwort && href && sichererPfad(href) ? (
-              <Link href={href} className="md-link-intern">
-                {children}
-              </Link>
-            ) : kiAntwort ? (
-              <span className="md-link-text">
-                {children}
-                {href && href !== String(children) ? ` (${href})` : ""}
-              </span>
-            ) : (
-              <a href={href} target="_blank" rel="noopener noreferrer nofollow">
-                {children}
-              </a>
-            ),
-          img: () => null,
-          table: ({ children }) => (
-            <div className="tabelle-wrap">
-              <table>{children}</table>
-            </div>
-          ),
-        }}
-      >
-        {text}
-      </ReactMarkdown>
-    </div>
-  );
+  return <MdInhalt text={text} inline={inline} kiAntwort={kiAntwort} />;
 }
