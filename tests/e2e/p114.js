@@ -170,14 +170,14 @@ async function vergleichen(seite, ist, soll) {
     const da = pixel(a), db = pixel(b);
     const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
     const aus = x.createImageData(w, h);
-    let anders = 0;
+    let anders = 0, x0 = w, y0 = h, x1 = -1, y1 = -1;
     for (let i = 0; i < da.data.length; i += 4) {
       const d = Math.abs(da.data[i] - db.data[i]) + Math.abs(da.data[i + 1] - db.data[i + 1]) + Math.abs(da.data[i + 2] - db.data[i + 2]);
-      if (d > schwelle) { anders++; aus.data[i] = 255; aus.data[i + 1] = 0; aus.data[i + 2] = 0; aus.data[i + 3] = 255; }
+      if (d > schwelle) { anders++; const px = (i / 4) % w, py = Math.floor(i / 4 / w); if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; aus.data[i] = 255; aus.data[i + 1] = 0; aus.data[i + 2] = 0; aus.data[i + 3] = 255; }
       else { const g = 255 - (255 - (da.data[i] * 0.3 + da.data[i + 1] * 0.59 + da.data[i + 2] * 0.11)) * 0.25; aus.data[i] = aus.data[i + 1] = aus.data[i + 2] = g; aus.data[i + 3] = 255; }
     }
     x.putImageData(aus, 0, 0);
-    return { ist: [a.width, a.height], soll: [b.width, b.height], anders, gesamt: w * h, diff: c.toDataURL('image/png').split(',')[1] };
+    return { ist: [a.width, a.height], soll: [b.width, b.height], anders, box: [x0, y0, x1, y1], gesamt: w * h, diff: c.toDataURL('image/png').split(',')[1] };
   }, { ist: ist.toString('base64'), soll: soll.toString('base64'), schwelle: PIXEL_SCHWELLE });
   return { ...r, diff: Buffer.from(r.diff, 'base64') };
 }
@@ -233,6 +233,14 @@ async function vergleichen(seite, ist, soll) {
           if (!gut) {
             fs.writeFileSync(path.join(SHOTS, `p114-${datei.replace('.png', '')}-ist.png`), ist);
             fs.writeFileSync(path.join(SHOTS, `p114-${datei.replace('.png', '')}-diff.png`), v.diff);
+            // was steht dort, wo es anders ist (für die Fehlersuche im Log, ohne die Bilder herunterzuladen)
+            const [bx0, by0, bx1, by1] = v.box;
+            const texte = await p.evaluate(([x0, y0, x1, y1]) => [...document.querySelectorAll('body *')]
+              .filter((e) => e.children.length === 0 && (e.textContent || '').trim())
+              .map((e) => ({ e, r: e.getBoundingClientRect() }))
+              .filter(({ r }) => r.right + scrollX >= x0 && r.left + scrollX <= x1 && r.bottom + scrollY >= y0 && r.top + scrollY <= y1)
+              .slice(0, 12).map(({ e }) => (e.textContent || '').trim().slice(0, 50)), [bx0, by0, bx1, by1]);
+            console.log(`    anders im Bereich x ${bx0}–${bx1}, y ${by0}–${by1}: ${texte.join(' | ')}`);
           } else vergleich.ok++;
           pruef(gut, `${s.name} ${fh} ${w} px: wie das Referenzbild (${v.anders} Pixel = ${(anteil * 100).toFixed(3)} % anders${gleicheGroesse ? '' : `, Größe ${v.ist.join('×')} statt ${v.soll.join('×')}`})`);
         }
