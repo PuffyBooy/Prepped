@@ -1,0 +1,30 @@
+/* Gruppen: Start ohne Gruppe (app/gruppen/page.tsx) und „Erste Schritte“ im Gruppendetail (app/gruppen/[id]/page.tsx) */
+
+/* zwei große Karten „Gruppe gründen“ / „Mit Code beitreten“ */
+.gruppen-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.gruppen-start > * { min-width: 0; }
+.start-karte { gap: 12px; padding: 22px; align-content: start; }
+.start-karte h2 { font-size: clamp(24px, 3.4vw, 30px); letter-spacing: -0.03em; margin-top: 4px; }
+.start-karte p { margin: 0; }
+.start-karte .eingabe { width: 100%; }
+.start-karte .knopf { justify-self: start; }
+.start-karte .knopf .ikon { width: 18px; height: 18px; }
+
+/* „Gruppe, Klasse, Kurs – was ist was?“ */
+#was-ist-was h2 { font-size: 22px; letter-spacing: -0.02em; }
+.begriff-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.begriff { display: flex; gap: 14px; align-items: flex-start; }
+.begriff > span:last-child { display: grid; gap: 4px; min-width: 0; }
+.begriff b { font-size: 16.5px; }
+
+/* „Erste Schritte in deiner Gruppe“ (nur Gruppen-Admin, bis alles erledigt ist) */
+.erste-schritte-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.erste-schritte-kopf .mono { color: var(--muted); font-size: 13.5px; }
+.erste-schritte { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.erste-schritte a { display: flex; gap: 14px; align-items: center; height: 100%; text-decoration: none; color: inherit; border: 1.5px solid var(--line); }
+.erste-schritte a:hover { border-color: var(--ink); }
+.erste-schritte .naechster a { border: 2px solid var(--ink); }
+.erste-schritte a > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.erste-schritte b { font-size: 16px; }
+.erste-schritte .erledigt a { opacity: 0.6; }
+.erste-schritte .erledigt b { text-decoration: line-through; text-decoration-thickness: 1.5px; }

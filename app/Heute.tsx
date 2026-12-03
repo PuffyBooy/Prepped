@@ -9,6 +9,8 @@ import ErklaerKnopf from "@/components/ErklaerKnopf";
 import { abhakenErlaubt, meineBlaetter } from "@/lib/abgaben";
 import { faecherLesen, fachNamen } from "@/lib/inhalte";
 import { hatLehrkraft, kurseDerLehrkraft, kurseDesSchuelers } from "@/lib/kurse";
+import LosLegen from "@/components/LosLegen";
+import { losLegenFuer, losLegenUnter } from "@/lib/loslegen";
 import { mitteilungenLesen } from "@/lib/mitteilungen";
 import { postfachLesen } from "@/lib/postfach";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
@@ -23,6 +25,8 @@ import { setsLesen } from "@/lib/uebungen";
 import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
 import TageszielRing from "@/components/TageszielRing";
+import ErsteSchritte from "@/components/ErsteSchritte";
+import { ersteSchritteStand } from "@/lib/erste-schritte";
 import { dranbleibenStand } from "@/lib/dranbleiben";
 import { planVon, startphaseStand } from "@/lib/plaene";
 
@@ -151,11 +155,18 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
   const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
   const naechste = kommend[0];
   const abstand = naechste ? abstandText(naechste.datum) : "";
+  // „Erste Schritte“ (lib/erste-schritte.ts): nur für das eigene Konto, bis alles erledigt oder ausgeblendet ist
+  const schritte = ich.ansichtVon || ich.demo ? null : await ersteSchritteStand(ich.id, { sets: sets.length, kommendePruefungen: kommend.length });
+  const schritteOffen = schritte && !schritte.ausgeblendet ? [schritte.klasse, schritte.foto, schritte.uebung, schritte.pruefung].filter((x) => !x).length : 0;
   const unter = naechste
     ? `Nächste Prüfung: ${naechste.titel || ART_KURZ[naechste.art]} in ${naechste.fachName}. ${abstand.charAt(0).toUpperCase() + abstand.slice(1)}.`
     : offen.length
       ? `${offen.length === 1 ? "Ein Aufgabenblatt ist" : `${offen.length} Aufgabenblätter sind`} noch offen.`
-      : "Keine Prüfung in Sicht. Gute Zeit zum Wiederholen.";
+      : schritteOffen === 4
+        ? "Schön, dass du da bist. Vier kurze Schritte, dann ist Prepped startklar."
+        : schritteOffen > 0
+          ? `Noch ${schritteOffen === 1 ? "ein Schritt" : `${schritteOffen} Schritte`}, dann ist alles startklar.`
+          : "Keine Prüfung in Sicht. Gute Zeit zum Wiederholen.";
   const vorschlaege = [
     naechste ? `Was kommt bei ${naechste.titel || ART_KURZ[naechste.art]} ${naechste.fachName} dran?` : null,
     zuletzt[0] ? `Erklär mir ${zuletzt[0].thema.titel} nochmal einfach.` : null,
@@ -165,6 +176,7 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
     <main className="seite seite-breit heute heute-schueler">
       <Kopf ich={ich} unter={unter} rechts={naechste ? <Countdown p={naechste} /> : null} />
       {app}
+      {schritte && schritteOffen > 0 && <ErsteSchritte erledigt={schritte} />}
       {!ich.ansichtVon && (
         <section className="heute-tutor" aria-label="Frag den Tutor">
           <div className="heute-karte-kopf">
@@ -181,7 +193,13 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
       <div className="heute-raster drei">
         <Karte titel="Als Nächstes" mehr={{ href: "/pruefungen", text: "Alle Prüfungen" }}>
           {kommend.length === 0 && offen.length === 0 ? (
-            <LeerZustand ikon="kalender" text="Keine Prüfungen und keine offenen Abgaben." knopf={{ href: "/pruefungen", text: "Zum Kalender" }} />
+            <LeerZustand
+              ikon="kalender"
+              titel="Noch nichts geplant"
+              text={schritte?.klasse ? "Trag deine nächste Schularbeit ein. Prüfungen und Aufgaben deiner Klasse tauchen auch hier auf." : "Trag deine nächste Schularbeit ein. Aufgaben deiner Klasse tauchen dann auch hier auf."}
+              knopf={ich.ansichtVon || ich.demo ? { href: "/pruefungen", text: "Alle Prüfungen" } : { href: "/pruefungen/eintragen", text: "Prüfung eintragen", ikon: "plus" }}
+              neben={schritte && !schritte.klasse ? { href: "/gruppen/beitreten", text: "Klasse beitreten" } : undefined}
+            />
           ) : (
             <div className="heute-liste">
               {offen.map((b) => (
@@ -205,7 +223,7 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
 
         <Karte titel="Weiterlernen" mehr={{ href: "/faecher", text: "Alle Fächer" }}>
           {zuletzt.length === 0 ? (
-            <LeerZustand ikon="faecher" text="Du hast noch kein Thema geöffnet." knopf={{ href: "/faecher", text: "Zu den Fächern" }} />
+            <LeerZustand ikon="faecher" titel="Noch nichts angefangen" text="Öffne ein Thema – hier machst du dann weiter, wo du aufgehört hast." knopf={{ href: "/faecher", text: "Fach aussuchen" }} />
           ) : (
             <div className="heute-liste">
               {zuletzt.map(({ thema, fach, bereich }) => (
@@ -324,12 +342,18 @@ async function FuerLehrkraft({ ich, oben, app }: { ich: AktuellerNutzer; oben: R
   // Admin sieht hier nur Kurse, in denen er selbst unterrichtet – alle Kurse stehen im Admin-Bereich
   const kurse = ich.rolle === "admin" ? kurseAlle.filter((k) => k.lehrkraefte.some((l) => l.id === ich.id)) : kurseAlle;
   const neu = postfach.filter((e) => e.neu);
-  const kommend = aufteilen(pruefungen).kommend.slice(0, 4);
-  const unter = neu.length
-    ? `${neu.length === 1 ? "Ein neuer Eintrag" : `${neu.length} neue Einträge`} im Postfach.`
-    : kommend[0]
-      ? `Nächste Prüfung: ${kommend[0].titel || ART_KURZ[kommend[0].art]} ${kommend[0].fachName} – ${klein(abstandText(kommend[0].datum))}.`
-      : "Alles erledigt. Schönen Tag!";
+  // Unter /pruefungen sehen Lehrkräfte alle Prüfungen der Schule – hier nur die der eigenen Kurse und die ohne Kurs (für alle/Klassen)
+  const meineKursIds = new Set(kurse.map((k) => k.id));
+  const kommend = aufteilen(pruefungen.filter((p) => !p.kursId || meineKursIds.has(p.kursId))).kommend.slice(0, 4);
+  // „So legst du los“ (lib/loslegen.ts): solange offen, zählt der Untertitel die offenen Schritte
+  const los = await losLegenFuer(ich, kurse);
+  const unter = los
+    ? losLegenUnter(los)
+    : neu.length
+      ? `${neu.length === 1 ? "Ein neuer Eintrag" : `${neu.length} neue Einträge`} im Postfach.`
+      : kommend[0]
+        ? `Nächste Prüfung: ${kommend[0].titel || ART_KURZ[kommend[0].art]} ${kommend[0].fachName} – ${klein(abstandText(kommend[0].datum))}.`
+        : "Alles erledigt. Schönen Tag!";
 
   return (
     <main className="seite seite-breit heute">
@@ -337,6 +361,7 @@ async function FuerLehrkraft({ ich, oben, app }: { ich: AktuellerNutzer; oben: R
       {app}
       {oben}
       {/* Etappe 6.3: der Tutor ist für Lehrkräfte nachrangig – nur im Menü, keine Frage-Eingabe auf der Übersicht */}
+      {los && <LosLegen stand={los} />}
 
       <div className="heute-raster">
         <Karte titel="Postfach" mehr={{ href: "/postfach", text: "Alles ansehen" }}>
@@ -359,31 +384,34 @@ async function FuerLehrkraft({ ich, oben, app }: { ich: AktuellerNutzer; oben: R
           )}
         </Karte>
 
-        <Karte titel="Meine Kurse" mehr={{ href: "/unterricht", text: "Unterricht" }}>
-          {kurse.length === 0 ? (
-            <p className="leise">
-              Noch keine Kurse. <Link href="/unterricht/kurs-neu">Kurs anlegen</Link> – oder erst mal mit einem{" "}
-              <Link href="/unterricht#kurse">Beispielkurs</Link> ausprobieren.
-            </p>
-          ) : (
-            <div className="heute-liste">
-              {kurse.slice(0, 6).map((k) => (
-                <Link key={k.id} href={`/unterricht/kurs/${k.id}`} className="heute-zeile">
-                  <span className="heute-symbol" aria-hidden>
-                    <Ikon name="kurse" />
-                  </span>
-                  <span className="heute-was">
-                    <b>{k.anzeige}</b>
-                    <small>
-                      {k.themen.length === 1 ? "1 Thema" : `${k.themen.length} Themen`}
-                      {k.klassen.length ? ` · ${k.klassen.map((x) => x.name).join(", ")}` : ""}
-                    </small>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </Karte>
+        {/* ohne Kurs steht „Kurs anlegen“ schon in „So legst du los“ */}
+        {(kurse.length > 0 || !los) && (
+          <Karte titel="Meine Kurse" mehr={{ href: "/unterricht", text: "Unterricht" }}>
+            {kurse.length === 0 ? (
+              <p className="leise">
+                Noch keine Kurse. <Link href="/unterricht/kurs-neu">Kurs anlegen</Link> – oder erst mal mit einem{" "}
+                <Link href="/unterricht#kurse">Beispielkurs</Link> ausprobieren.
+              </p>
+            ) : (
+              <div className="heute-liste">
+                {kurse.slice(0, 6).map((k) => (
+                  <Link key={k.id} href={`/unterricht/kurs/${k.id}`} className="heute-zeile">
+                    <span className="heute-symbol" aria-hidden>
+                      <Ikon name="kurse" />
+                    </span>
+                    <span className="heute-was">
+                      <b>{k.anzeige}</b>
+                      <small>
+                        {k.themen.length === 1 ? "1 Thema" : `${k.themen.length} Themen`}
+                        {k.klassen.length ? ` · ${k.klassen.map((x) => x.name).join(", ")}` : ""}
+                      </small>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </Karte>
+        )}
 
         <Karte titel="Nächste Prüfungen" mehr={{ href: "/pruefungen", text: "Alle" }}>
           {kommend.length === 0 ? (

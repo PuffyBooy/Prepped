@@ -7,10 +7,12 @@ import { themaInfosLesen } from "@/lib/kurse";
 import { materialInfos, meinMaterial } from "@/lib/material";
 import { gruppenPfadVon } from "@/lib/gruppen-link";
 import { istBeta, schalterAn } from "@/lib/schalter";
-import { kiZaehler, modusLesen, plusPhase } from "@/lib/baukasten-modus";
+import { kiZaehler, modusBeimOeffnen, plusPhase } from "@/lib/baukasten-modus";
 import { nutzerPflicht } from "@/lib/session";
 import { seiteRohLesen, versionenLesen } from "@/lib/stoff";
 import { datumMitZeit } from "@/lib/zeit";
+import SeitenTour from "@/components/SeitenTour";
+import { hinweisOffen, startStand } from "@/lib/start";
 import Baukasten from "./Baukasten";
 
 export const metadata: Metadata = { title: "Baukasten" };
@@ -55,14 +57,18 @@ export default async function BaukastenSeite({ params }: Props) {
   const gruppenLink = zugang.art === "gruppe" ? await gruppenPfadVon(zugang.klasseId) : null;
   // Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler (zählt nur auf dem Gruppen-Weg), Plus-Abzeichen
   const modi = (await schalterAn("baukasten_modi", ich))
-    ? { modus: await modusLesen(ich), zaehler: zugang.art === "gruppe" ? await kiZaehler(ich.id) : null, phase: await plusPhase() }
+    ? { modus: await modusBeimOeffnen(ich, s.id), zaehler: zugang.art === "gruppe" ? await kiZaehler(ich.id) : null, phase: await plusPhase() }
     : null;
   const materialien = Object.fromEntries([
     ...material.map((m) => [m.id, { id: m.id, titel: m.titel, dateiname: m.dateiname, typ: m.typ, art: m.art, groesse: m.groesse, url: m.url ?? undefined }] as const),
     ...Object.values(extra).map((m) => [m.id, m] as const),
   ]);
 
+  // Mini-Tour beim ersten Öffnen (neue Lehrkräfte) – erst nach der Einführung auf der Startseite, nie gleichzeitig
+  const tour = zugang.art !== "gruppe" && (await hinweisOffen(ich, "baukasten")) && !(await startStand(ich.id)).tourOffen;
+
   return (
+    <>
     <Baukasten
       seite={{ id: s.id, titel: s.titel, themaId: s.themaId, slug: s.slug, sichtbar: s.sichtbar, fach: fach?.name ?? fachSlug, thema: thema?.titel ?? themaSlug, gruppeId: zugang.art === "gruppe" ? zugang.klasseId : null, gruppenLink, beta }}
       start={s.bloecke}
@@ -75,5 +81,7 @@ export default async function BaukastenSeite({ params }: Props) {
       faecher={faecher}
       modi={modi}
     />
+    {tour && <SeitenTour id="baukasten" />}
+    </>
   );
 }

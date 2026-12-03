@@ -100,7 +100,13 @@ export default async function DranbleibenSeite() {
         {kommend.length > 0 ? (
           <LernplanAnlegen pruefungen={kommend.map((p) => ({ id: p.id, text: `${p.fachName}: ${p.titel} (${p.datum.split("-").reverse().join(".")})`, hatPlan: plaene.some((x) => x.pruefungRef === p.id) }))} />
         ) : (
-          <p className="panel leise">Keine kommende Prüfung mit Themen. Trag sie unter <Link href="/pruefungen">Prüfungen</Link> ein oder frag deine Lehrkraft.</p>
+          <LeerZustand
+            ikon="pruefungen"
+            titel="Keine Prüfung mit Themen"
+            text="Trag deine nächste Prüfung ein und wähl aus, was drankommt – dann gibt's hier einen Lernplan."
+            knopf={{ href: "/pruefungen/eintragen", text: "Prüfung eintragen", ikon: "plus" }}
+            neben={{ href: "/pruefungen", text: "Alle Prüfungen" }}
+          />
         )}
         {plaene.map((plan) => (
           <LernplanAnsicht key={plan.pruefungRef} plan={plan} heute={heute} />

@@ -2,6 +2,7 @@ import { inhaltOptionen } from "@/lib/zugang";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Ikon from "@/components/Ikon";
+import LeerZustand from "@/components/LeerZustand";
 import { and, gte, inArray, lte, sql } from "drizzle-orm";
 import TermineImport from "./TermineImport";
 import { db } from "@/lib/db";
@@ -65,7 +66,13 @@ export default async function TerminePage() {
           </div>
         </div>
         {liste.length === 0 ? (
-          <p className="leise">Noch keine Termine. Trag sie auf der Kursseite ein oder lies unten den Schularbeitsplan ein.</p>
+          <LeerZustand
+            ikon="termine"
+            titel="Noch keine Termine"
+            text={kurse.length ? "Lies den Schularbeitsplan ein – die Termine landen dann in deinen Kursen. Einzelne trägst du auf der Kursseite ein." : "Lies den Schularbeitsplan ein – die Termine landen dann in deinen Kursen."}
+            knopf={{ href: "#plan", text: "Schularbeitsplan einlesen" }}
+            neben={kurse.length ? undefined : { href: "/unterricht/kurs-neu", text: "Erst Kurs anlegen" }}
+          />
         ) : (
           <div className="tabelle-wrap">
             <table className="la-tab la-termine-tab">
@@ -120,7 +127,7 @@ export default async function TerminePage() {
         </p>
       </section>
 
-      <section className="la-kachel la-abschnitt stapel">
+      <section className="la-kachel la-abschnitt stapel" id="plan">
         <h2>Schularbeitsplan einlesen</h2>
         <p className="leise klein">
           Die KI liest die Termine aus und schlägt passende Kurse vor (Klasse + Fach). Du prüfst alles, bevor es übernommen wird. Übernehmen kannst du nur

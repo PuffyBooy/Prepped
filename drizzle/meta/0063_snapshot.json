@@ -1,5 +1,5 @@
 {
-  "id": "1c5e9524-8efe-4e45-a25f-99991571eb1f",
+  "id": "265cb9f8-4588-422d-9226-0481dde74580",
   "prevId": "cef0b4fc-4b75-419f-9248-c74218fc2640",
   "version": "7",
   "dialect": "postgresql",
@@ -2147,27 +2147,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "feedback_user_idx": {
-          "name": "feedback_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "beantwortet_am",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -3996,27 +3975,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "lehrer_frage_kurs_idx": {
-          "name": "lehrer_frage_kurs_idx",
-          "columns": [
-            {
-              "expression": "kurs_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -4823,27 +4781,6 @@
           "columns": [
             {
               "expression": "thema_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "meldung_user_idx": {
-          "name": "meldung_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "bearbeitet_am",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -6398,6 +6335,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "nur_fuer": {
+          "name": "nur_fuer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "notenschluessel": {
           "name": "notenschluessel",
           "type": "jsonb",
@@ -6448,6 +6391,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "pruefung_nur_fuer_idx": {
+          "name": "pruefung_nur_fuer_idx",
+          "columns": [
+            {
+              "expression": "nur_fuer",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -6457,6 +6415,19 @@
           "tableTo": "kurs",
           "columnsFrom": [
             "kurs_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "pruefung_nur_fuer_user_id_fk": {
+          "name": "pruefung_nur_fuer_user_id_fk",
+          "tableFrom": "pruefung",
+          "tableTo": "user",
+          "columnsFrom": [
+            "nur_fuer"
           ],
           "columnsTo": [
             "id"
@@ -8171,27 +8142,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "stoff_vorschlag_von_idx": {
-          "name": "stoff_vorschlag_von_idx",
-          "columns": [
-            {
-              "expression": "von_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "erledigt_am",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -9360,53 +9310,7 @@
           "notNull": false
         }
       },
-      "indexes": {
-        "user_username_lower_idx": {
-          "name": "user_username_lower_idx",
-          "columns": [
-            {
-              "expression": "lower(\"username\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "user_email_lower_idx": {
-          "name": "user_email_lower_idx",
-          "columns": [
-            {
-              "expression": "lower(\"email\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "user_username_platt_idx": {
-          "name": "user_username_platt_idx",
-          "columns": [
-            {
-              "expression": "regexp_replace(lower(\"username\"), '[._-]', '', 'g')",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "user_haupt_schule_id_schule_id_fk": {
           "name": "user_haupt_schule_id_schule_id_fk",
@@ -10176,27 +10080,6 @@
           "columns": [
             {
               "expression": "klasse_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "wunsch_kurs_idx": {
-          "name": "wunsch_kurs_idx",
-          "columns": [
-            {
-              "expression": "kurs_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

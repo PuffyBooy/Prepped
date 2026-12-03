@@ -15,11 +15,11 @@ const einzeilig = (p) => p.evaluate(() => [...document.querySelectorAll('.unten-
     const l = await login(b, 'lehrerin', 'lehrerin1234', dev);
     pruef(await einzeilig(l), dev + ': alle Beschriftungen einzeilig, nichts abgeschnitten');
     await l.goto(B + '/unterricht/stoff');
-    pruef((await aktiv(l)).join() === 'Stoff', dev + ': bei Stoff nur „Stoff“ markiert (nicht auch „Unterricht“): ' + (await aktiv(l)));
+    pruef((await aktiv(l)).join() === 'Baukasten', dev + ': bei Stoff nur „Baukasten“ markiert (nicht auch „Unterricht“): ' + (await aktiv(l)));
     await l.goto(B + '/unterricht/kurs/2');
     pruef((await aktiv(l)).join() === 'Unterricht', dev + ': Kursseite → „Unterricht“: ' + (await aktiv(l)));
     await l.goto(B + '/unterricht/material');
-    pruef((await aktiv(l)).join() === 'Stoff', dev + ': Mediathek → „Stoff“');
+    pruef((await aktiv(l)).join() === 'Baukasten', dev + ': Mediathek → „Baukasten“');
     await l.goto(B + '/unterricht/texte');
     pruef((await aktiv(l)).join() === 'Abgaben', dev + ': Texte → „Abgaben“');
     await l.context().close();

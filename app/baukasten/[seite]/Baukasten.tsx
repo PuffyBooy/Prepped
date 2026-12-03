@@ -5,6 +5,7 @@ import "../baukasten.css";
 import { createUsePuck, Puck, useGetPuck, type ComponentData, type Config } from "@puckeditor/core";
 import Link from "next/link";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
+import Ikon from "@/components/Ikon";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { seiteSichtbarAktion } from "@/app/unterricht/stoff/aktionen";
@@ -69,16 +70,16 @@ const WOERTER = {
   "header-publish": "Veröffentlichen",
   "header-undo": "Rückgängig",
   "header-redo": "Wiederholen",
-  "action-selectparent": "Übergeordneten Block wählen",
+  "action-selectparent": "Übergeordneten Baustein wählen",
   "action-drag": "Ziehen zum Verschieben",
   "action-duplicate": "Verdoppeln",
   "action-delete": "Löschen",
   "label-page": "Seite",
-  "label-component": "Block",
-  "outline-empty": "Noch keine Blöcke",
+  "label-component": "Baustein",
+  "outline-empty": "Noch keine Bausteine",
   "outline-item-collapse": "Zuklappen",
   "outline-item-expand": "Aufklappen",
-  "outline-header-title": "Gliederung",
+  "outline-header-title": "Aufbau",
   "outline-header-collapseall": "Alle zuklappen",
   "outline-item-duplicate": "Verdoppeln",
   "outline-item-delete": "Löschen",
@@ -274,6 +275,10 @@ function Oberflaeche({
   const [modus, setModus] = useState(modi?.modus ?? "profi");
   const einfach = modi !== null && modus === "einfach";
   const [zaehler, setZaehler] = useState(modi?.zaehler ?? null);
+  // Start-Panel „Womit willst du anfangen?“ auf der leeren Seite; „Leer starten“ blendet es aus, Bausteine auch
+  const [startZu, setStartZu] = useState(false);
+  // Schüler:innen: „Mit KI“ im Start-Panel öffnet den KI-Knopf aus dem Einfach-Modus (auch in Profi)
+  const [kiOffen, setKiOffen] = useState(false);
 
   useEffect(() => {
     const anfang = setTimeout(() => setJetzt(Date.now()), 0);
@@ -313,7 +318,7 @@ function Oberflaeche({
     [dispatch, getPuck],
   );
 
-  // Tastenkürzel: Strg+S speichert sofort (mit Version), „/“ öffnet das Block-Menü. Strg+Z/Y hat Puck selbst.
+  // Tastenkürzel: Strg+S speichert sofort (mit Version), „/“ öffnet das Baustein-Menü. Strg+Z/Y hat Puck selbst.
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
@@ -353,8 +358,22 @@ function Oberflaeche({
         ? "Ungespeicherte Änderungen"
         : status.art === "fehler"
           ? `Nicht gespeichert: ${status.text}`
-          : `${status.text ?? "Gespeichert"}${jetzt === null ? "" : ` · ${vorZeit(jetzt - (status.am ?? jetzt))}`}`;
+          : `${status.text ?? `${sichtbar ? "Veröffentlicht" : "Entwurf"} · gespeichert`}${jetzt === null ? "" : ` · ${vorZeit(jetzt - (status.am ?? jetzt))}`}`;
   const hilfeTyp = selected?.type ?? "";
+  const startPanel = anzahl === 0 && !startZu;
+  // „Mit KI aus Material“: Lehrkräfte → KI aus Material auf der Seite des Themas; Schüler:innen → KI-Knopf (Einfach)
+  const kiWeg: StartKi =
+    seite.gruppeId === null
+      ? { href: `/unterricht/stoff/thema/${seite.themaId}#neu` }
+      : modi && ki.aktiv
+        ? {
+            onClick: () => {
+              setStartZu(true);
+              setKiOffen(true);
+              setTimeout(() => document.querySelector<HTMLInputElement>(".bkx-einfach-thema input")?.focus(), 50);
+            },
+          }
+        : null;
 
   return (
     <Kontext.Provider value={{ seite, config, suche, einfuegen, einfach }}>
@@ -406,13 +425,13 @@ function Oberflaeche({
                 if (!versionenOffen) setVersionen(await baukastenVersionenAktion(seite.id));
               }}
             >
-              Versionen
+              Verlauf
             </button>
             {versionenOffen && (
-              <div className="bkx-versionen panel" role="dialog" aria-label="Versionen">
+              <div className="bkx-versionen panel" role="dialog" aria-label="Verlauf">
                 <p className="leise">Frühere Fassungen dieser Seite (die letzten 30). Strg+S sichert die jetzige Fassung.</p>
                 {versionen.length === 0 ? (
-                  <p className="leise">Noch keine Versionen.</p>
+                  <p className="leise">Noch nichts im Verlauf.</p>
                 ) : (
                   <ul>
                     {versionen.map((v) => (
@@ -432,17 +451,14 @@ function Oberflaeche({
           <Link href={`/${seite.themaId}/${seite.slug}`} target="_blank" className="knopf geist klein">
             Vorschau
           </Link>
-          {/* Alter Editor und Veröffentlichen/Verstecken nur für Lehrkräfte (die Aktionen prüfen das auch am Server) */}
+          {/* Veröffentlichen/Verstecken nur für Lehrkräfte (die Aktionen prüfen das auch am Server). Der alte Editor hat
+              keinen Knopf mehr, seine Adresse /unterricht/stoff/seite/<id> bleibt (Vorschläge, Links von früher). */}
           {seite.gruppeId === null && (
             <>
-              {!einfach && (
-              <Link href={`/unterricht/stoff/seite/${seite.id}`} className="knopf geist klein" title="Der bisherige Editor (Layout-Blöcke werden dort aufgelöst)">
-                Alter Editor
-              </Link>
-              )}
               <button
                 type="button"
-                className={`knopf klein${sichtbar ? " geist" : ""}`}
+                className={`knopf klein${sichtbar ? " geist" : " lime"}`}
+                data-veroeffentlichen=""
                 onClick={async () => {
                   await speichern(false);
                   const r = await seiteSichtbarAktion(seite.id, !sichtbar);
@@ -456,20 +472,20 @@ function Oberflaeche({
           )}
         </header>
 
-        <aside className="bkx-palette" aria-label="Blöcke">
+        <aside className="bkx-palette" aria-label="Bausteine">
           {!einfach && (
           <>
           <label className="bkx-suche">
-            <span className="sr-only">Block suchen</span>
-            <input type="search" placeholder="Block suchen" value={suche} onChange={(e) => setSuche(e.target.value)} />
-            <kbd title="Taste / öffnet das Block-Menü">/</kbd>
+            <span className="sr-only">Baustein suchen</span>
+            <input type="search" placeholder="Baustein suchen" value={suche} onChange={(e) => setSuche(e.target.value)} />
+            <kbd title="Taste / öffnet das Baustein-Menü">/</kbd>
           </label>
           <div className="bkx-reiter" role="tablist">
             {(
               [
-                ["bloecke", "Blöcke"],
+                ["bloecke", "Bausteine"],
                 ["vorlagen", "Vorlagen"],
-                ["gliederung", "Gliederung"],
+                ["gliederung", "Aufbau"],
               ] as const
             ).map(([id, name]) => (
               <button key={id} type="button" role="tab" aria-selected={links === id} onClick={() => setLinks(id)}>
@@ -482,12 +498,12 @@ function Oberflaeche({
           <div className="bkx-palette-inhalt">
             {einfach ? (
               <>
-                <p className="leise klein">Tippe einen Baustein an – er kommt nach dem gewählten Block.</p>
+                <p className="leise klein">Tippe einen Baustein an – er kommt nach dem gewählten.</p>
                 <Puck.Components />
               </>
             ) : links === "bloecke" && (
               <>
-                <p className="leise klein">Ziehen oder anklicken – neue Blöcke kommen in den gewählten Layout-Block bzw. nach dem gewählten Block.</p>
+                <p className="leise klein">Antippen oder auf die Seite ziehen.</p>
                 <Puck.Components />
               </>
             )}
@@ -511,9 +527,9 @@ function Oberflaeche({
         <main className="bkx-leinwand" ref={leinwand}>
           <p className="bkx-leinwand-info leise">
             {breite.name}
-            {breite.breite ? ` · ${breite.breite} px` : ""} · {anzahl} {anzahl === 1 ? "Block" : "Blöcke"}
+            {breite.breite ? ` · ${breite.breite} px` : ""} · {anzahl} {anzahl === 1 ? "Baustein" : "Bausteine"}
           </p>
-          {einfach && modi && (
+          {modi && (einfach || kiOffen) && !startPanel && (
             <EinfachKi
               seiteId={seite.id}
               ki={ki}
@@ -537,10 +553,15 @@ function Oberflaeche({
               </span>
               <h1>{seite.titel}</h1>
             </div>
-            <Puck.Preview />
-            <button type="button" className="bkx-neu" onClick={() => setMenue(true)}>
-              Tippe <kbd>/</kbd> für einen neuen Block{ki.aktiv ? " – oder frag rechts die KI" : ""}.
-            </button>
+            {startPanel && <StartPanel ki={kiWeg} leer={() => setStartZu(true)} lehrkraft={seite.gruppeId === null} />}
+            {/* Puck braucht die Ablage auch, solange das Start-Panel davor steht – nur ausgeblendet */}
+            <div className="bkx-start-huelle" hidden={startPanel}>
+              <Puck.Preview />
+              <button type="button" className="bkx-neu" data-ki={ki.aktiv && !einfach ? "ja" : "nein"} onClick={() => setMenue(true)}>
+                Tippe <kbd>/</kbd> für einen neuen Baustein
+                {ki.aktiv && !einfach ? " – KI-Hilfe gibt's rechts, sobald du etwas anklickst" : ""}.
+              </button>
+            </div>
           </div>
           {meldung && (
             <p className="bkx-meldung" role="status">
@@ -561,20 +582,17 @@ function Oberflaeche({
               </header>
               <Puck.Fields />
               {!einfach && <KiBereich seite={seite} ki={ki} eigenesMaterial={eigenesMaterial} setMeldung={setMeldung} modi={modi} zaehler={zaehler} setZaehler={setZaehler} />}
-              {!einfach && (
-              <dl className="bkx-eig-fuss">
-                <dt>Block-Typ</dt>
-                <dd>
-                  <code>{selected.type}</code>
-                </dd>
-              </dl>
-              )}
             </>
           ) : (
             <div className="bkx-eig-leer">
-              <b>Kein Block gewählt</b>
-              <p className="leise">Klick einen Block auf der Leinwand an, um ihn zu bearbeiten. Neue Blöcke: links ziehen oder anklicken, oder die Taste „/“.</p>
-              {!einfach && <p className="leise">Strg+Z rückgängig · Strg+Y wiederholen · Strg+S speichern und Version sichern · Entf löscht den gewählten Block.</p>}
+              <b>Nichts ausgewählt</b>
+              <p className="leise">Klick auf der Seite etwas an – hier kannst du es dann ändern.</p>
+              {!einfach && (
+                <details className="bkx-kuerzel">
+                  <summary>? Tastenkürzel</summary>
+                  <p className="leise">/ neuer Baustein · Strg+Z rückgängig · Strg+Y wiederholen · Strg+S speichern und in den Verlauf · Entf löscht den gewählten Baustein.</p>
+                </details>
+              )}
             </div>
           )}
         </aside>
@@ -591,6 +609,93 @@ function vorZeit(ms: number) {
   const m = Math.round(s / 60);
   if (m < 60) return `vor ${m} min`;
   return `vor ${Math.round(m / 60)} h`;
+}
+
+/* ------------------------------ Start-Panel ------------------------------ */
+
+/** „Mit KI aus Material“: Link (Lehrkraft) oder Knopf (Schüler:in); null = gibt es nicht */
+type StartKi = { href: string } | { onClick: () => void } | null;
+
+/** Erstes Öffnen einer leeren Seite: „Womit willst du anfangen?“ – KI, leer, Vorlagen (nur Lehrkräfte) und drei Tipps */
+function StartPanel({ ki, leer, lehrkraft }: { ki: StartKi; leer: () => void; lehrkraft: boolean }) {
+  const { einfuegen } = useBk();
+  const kiInhalt = (
+    <>
+      <span className="ikon-kachel lime">
+        <Ikon name="kamera" />
+      </span>
+      <span>
+        <b>Mit KI aus Material</b>
+        <span className="leise">Foto, PDF oder Folien – die KI baut einen Entwurf.</span>
+      </span>
+    </>
+  );
+  return (
+    <section className="bkx-start" aria-labelledby="bkx-start-titel" data-start-panel>
+      <h2 id="bkx-start-titel">Womit willst du anfangen?</h2>
+      <p className="leise">
+        {lehrkraft ? "Alles lässt sich danach ändern. Deine Klasse sieht nichts, bis du veröffentlichst." : "Alles lässt sich danach ändern."}
+      </p>
+      <div className="bkx-start-wege">
+        {ki &&
+          ("href" in ki ? (
+            <Link href={ki.href} className="bkx-start-weg sticker gerade" data-weg="ki">
+              {kiInhalt}
+            </Link>
+          ) : (
+            <button type="button" className="bkx-start-weg sticker gerade" data-weg="ki" onClick={ki.onClick}>
+              {kiInhalt}
+            </button>
+          ))}
+        <button type="button" className="bkx-start-weg" data-weg="leer" onClick={leer}>
+          <span className="ikon-kachel">
+            <Ikon name="stift" />
+          </span>
+          <span>
+            <b>Leer starten</b>
+            <span className="leise">Baustein für Baustein selbst bauen.</span>
+          </span>
+        </button>
+      </div>
+      {lehrkraft && (
+        <>
+          <p className="bkx-start-trenner">Oder mit einer Vorlage</p>
+          <ul className="bkx-start-vorlagen">
+            {VORLAGEN.map((v) => (
+              <li key={v.id}>
+                <button type="button" data-vorlage={v.id} onClick={() => einfuegen(zuPuck(v.bloecke()).content)}>
+                  <span className="bkx-skizze" aria-hidden>
+                    {v.skizze.map((zeile, i) => (
+                      <span key={i}>
+                        {zeile.map((teil, j) => (
+                          <i key={j} className={teil} />
+                        ))}
+                      </span>
+                    ))}
+                  </span>
+                  <b>{v.name}</b>
+                  <span className="leise">{v.kurz}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <ul className="bkx-start-tipps">
+        <li>
+          <kbd>/</kbd> Tippe /, um einen Baustein einzufügen
+        </li>
+        <li>
+          <Ikon name="stift" groesse={16} /> Klick auf etwas, um es zu ändern
+        </li>
+        {lehrkraft && (
+          <li>
+            <Ikon name="haken" groesse={16} /> Veröffentlichen, wenn du fertig bist
+          </li>
+        )}
+      </ul>
+    </section>
+  );
 }
 
 /* ------------------------------ Palette ------------------------------ */
@@ -645,12 +750,12 @@ function BlockMenue({ schliessen }: { schliessen: () => void }) {
   };
   return (
     <div className="bkx-menue-huelle" onMouseDown={(e) => e.target === e.currentTarget && schliessen()}>
-      <div className="bkx-menue panel" role="dialog" aria-label="Block einfügen">
+      <div className="bkx-menue panel" role="dialog" aria-label="Baustein einfügen">
         <input
           autoFocus
           type="search"
-          placeholder="Block einfügen – tippen zum Suchen"
-          aria-label="Block suchen"
+          placeholder="Baustein einfügen – tippen zum Suchen"
+          aria-label="Baustein suchen"
           value={s}
           onChange={(e) => {
             setS(e.target.value);
@@ -670,7 +775,7 @@ function BlockMenue({ schliessen }: { schliessen: () => void }) {
             }
           }}
         />
-        <ul role="listbox" aria-label="Blöcke">
+        <ul role="listbox" aria-label="Bausteine">
           {treffer.map((x, i) => (
             <li key={x.typ} role="option" aria-selected={i === markiert}>
               <button type="button" data-typ={x.typ} onMouseEnter={() => setMarkiert(i)} onClick={() => nehmen(x.typ)}>
@@ -679,7 +784,7 @@ function BlockMenue({ schliessen }: { schliessen: () => void }) {
               </button>
             </li>
           ))}
-          {!treffer.length && <li className="leise">Kein Block gefunden.</li>}
+          {!treffer.length && <li className="leise">Kein Baustein gefunden.</li>}
         </ul>
       </div>
     </div>
@@ -753,7 +858,7 @@ function KiBereich({
       if (slot) slot.splice(0, slot.length, ...neu);
     } else f.liste.splice(f.index + 1, 0, ...neu);
     dispatch({ type: "setData", data: daten, recordHistory: true });
-    setMeldung(`KI: ${r.ergebnis.bloecke.length} ${r.ergebnis.bloecke.length === 1 ? "Block" : "Blöcke"} ${r.ergebnis.ersetzen ? "ersetzt" : "eingefügt"} – Strg+Z macht es rückgängig.${r.ergebnis.hinweis ? ` Hinweis: ${r.ergebnis.hinweis}` : ""}`);
+    setMeldung(`KI: ${r.ergebnis.bloecke.length} ${r.ergebnis.bloecke.length === 1 ? "Baustein" : "Bausteine"} ${r.ergebnis.ersetzen ? "ersetzt" : "eingefügt"} – Strg+Z macht es rückgängig.${r.ergebnis.hinweis ? ` Hinweis: ${r.ergebnis.hinweis}` : ""}`);
   };
 
   const knopf = (aktion: "verbessern" | "einfacher" | "uebung", name: string, aus = false) => (
@@ -763,8 +868,8 @@ function KiBereich({
   );
 
   return (
-    <section className="bkx-ki" aria-label="KI für diesen Block">
-      <span className="tag">KI für diesen Block</span>
+    <section className="bkx-ki" aria-label="KI für diesen Baustein">
+      <span className="tag">KI für diesen Baustein</span>
       {modi && (
         <span className="bkx-ki-plus">
           <PlusMarke funktion="baukasten_ki" phase={modi.phase} />
@@ -797,7 +902,7 @@ function KiBereich({
           ) : (
             <>
               <label htmlFor="bkx-wunsch" className="klein">
-                Was soll die KI mit diesem Block tun?
+                Was soll die KI mit diesem Baustein tun?
               </label>
               <textarea
                 className="eingabe"

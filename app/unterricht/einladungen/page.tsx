@@ -5,6 +5,7 @@ import EinladungFormular from "@/app/admin/einladungen/EinladungFormular";
 import KopierKnopf from "@/app/admin/einladungen/KopierKnopf";
 import { einladungLehrkraft } from "../kurs-aktionen";
 import Widerrufen from "./Widerrufen";
+import LeerZustand from "@/components/LeerZustand";
 import { db } from "@/lib/db";
 import { einladung, klasse } from "@/lib/db/schema";
 import { EINLADUNG_ROLLEN, type EinladungRolle, zugangscodeAnzeige, einladungPfad, einladungStatus, STATUS_TEXT } from "@/lib/einladungen";
@@ -48,11 +49,18 @@ export default async function LehrkraftEinladungen() {
           Schüler in deine Klassen, Lehrkräfte zu Prepped. Wer den Link öffnet, legt einen Account an und ist gleich dabei.
         </p>
       </header>
-      <EinladungFormular klassen={[...auswahl.entries()].map(([id, name]) => ({ id, name }))} mailAn={mailAn} aktion={einladungLehrkraft} />
+      <div id="einladen">
+        <EinladungFormular klassen={[...auswahl.entries()].map(([id, name]) => ({ id, name }))} mailAn={mailAn} aktion={einladungLehrkraft} />
+      </div>
       <section className="panel">
         <h2>Deine Einladungen ({meine.length})</h2>
         {meine.length === 0 ? (
-          <p className="leise">Noch keine.</p>
+          <LeerZustand
+            ikon="einladungen"
+            titel="Noch keine Einladung"
+            text={auswahl.size ? "Erstell oben einen Link oder Code – wer ihn öffnet, ist gleich in der Klasse." : "Schüler:innen lädst du in einen Kurs ein. Leg dafür zuerst einen Kurs an."}
+            knopf={auswahl.size ? { href: "#einladen", text: "Einladung erstellen" } : { href: "/unterricht/kurs-neu", text: "Kurs anlegen" }}
+          />
         ) : (
           <div className="tabelle-wrap">
             <table>

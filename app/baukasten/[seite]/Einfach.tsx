@@ -93,7 +93,7 @@ export function EinfachKi({
   const [laeuft, setLaeuft] = useState(false);
   const aus = zaehler !== null && zaehler.uebrig <= 0;
   const los = async () => {
-    if (!leer && !window.confirm("Die KI baut aus dieser Seite eine Lernseite und ersetzt dabei die Blöcke. Rückgängig (Strg+Z) geht danach. Weiter?")) return;
+    if (!leer && !window.confirm("Die KI baut aus dieser Seite eine Lernseite und ersetzt dabei die Bausteine. Rückgängig (Strg+Z) geht danach. Weiter?")) return;
     setLaeuft(true);
     setMeldung("");
     await vorher();
@@ -107,7 +107,7 @@ export function EinfachKi({
     if (zaehler) setZaehler(r.zaehler);
     einsetzen(r.ergebnis.bloecke);
     setMeldung(
-      `KI: Lernseite mit ${r.ergebnis.bloecke.length} Blöcken gebaut – Strg+Z macht es rückgängig.${r.ergebnis.hinweis ? ` Hinweis: ${r.ergebnis.hinweis}` : ""}`,
+      `KI: Lernseite mit ${r.ergebnis.bloecke.length} Bausteinen gebaut – Strg+Z macht es rückgängig.${r.ergebnis.hinweis ? ` Hinweis: ${r.ergebnis.hinweis}` : ""}`,
     );
   };
   return (

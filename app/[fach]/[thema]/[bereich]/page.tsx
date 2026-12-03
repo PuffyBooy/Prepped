@@ -1,3 +1,4 @@
+import Ikon from "@/components/Ikon";
 import VorschlagKnopf from "./VorschlagKnopf";
 import { themaInfosLesen } from "@/lib/kurse";
 import type { Metadata } from "next";
@@ -192,7 +193,8 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         {vorschlagen && <VorschlagKnopf themaId={thema.id} seiteId={seite?.id ?? null} />}
         {gruppenBearbeiten && seite && (
           <Link href={`/baukasten/${seite.id}`} className="knopf geist klein" title="Diese Seite im Baukasten nachbessern (für die ganze Gruppe)">
-            ✎ Bearbeiten <SchalterBeta schalter="baukasten_schueler" titel="Neu: Lernstoff der Gruppe selbst nachbessern" />
+            <Ikon name="stift" groesse={15} />
+            Seite nachbessern <SchalterBeta schalter="baukasten_schueler" titel="Neu: Lernstoff der Gruppe selbst nachbessern" />
           </Link>
         )}
         {melden && <FehlerMelden fach={fach.slug} thema={thema.slug} bereich={bereich.slug} />}

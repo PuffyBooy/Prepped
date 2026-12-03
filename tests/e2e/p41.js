@@ -102,7 +102,7 @@ async function markiert(p, sel) {
     pruef((await titel(l)) === 'Unterricht' && (await markiert(l, '.kopf-nav [data-menue="unterricht"] > button')), 'Schritt „Unterricht“ markiert das Menü');
     await l.getByRole('button', { name: 'Weiter' }).click();
     await l.waitForTimeout(350);
-    pruef((await titel(l)) === 'Stoff' && (await markiert(l, '.kopf-nav [data-menue="stoff"] > button')), 'dann „Stoff“');
+    pruef((await titel(l)) === 'Baukasten' && (await markiert(l, '.kopf-nav [data-menue="stoff"] > button')), 'dann „Baukasten“');
     await l.getByRole('button', { name: 'Weiter' }).click();
     await l.waitForTimeout(350);
     pruef((await titel(l)) === 'Abgaben' && (await markiert(l, '.kopf-nav a[href="/unterricht/texte"]')), 'dann „Abgaben“');

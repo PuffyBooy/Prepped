@@ -157,3 +157,43 @@
 .bkx-palette-inhalt { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .bkx-palette-inhalt [class*="_Drawer_"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .bkx-palette-inhalt [class*="_ComponentList-content_"] { padding: 0; }
+
+/* Start-Panel auf der leeren Seite (Baukasten.tsx StartPanel): „Womit willst du anfangen?“ */
+.bkx-start-huelle { display: contents; }
+.bkx-start-huelle[hidden] { display: none; }
+.bkx-start { display: grid; gap: 14px; margin-top: 10px; }
+.bkx-start h2 { margin: 0; font-family: var(--f-display); font-size: clamp(22px, 3vw, 30px); font-weight: 850; letter-spacing: -0.04em; line-height: 1.1; }
+.bkx-start > p { margin: 0; font-size: 16px; }
+.bkx-start-wege { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 4px; }
+.bkx-start-weg { font: inherit; color: var(--ink); text-decoration: none; text-align: left; cursor: pointer; display: flex; gap: 14px; align-items: center; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.bkx-start-weg.sticker { border: 2px solid var(--rand); }
+.bkx-start-weg:hover { border-color: var(--ink); }
+.bkx-start-weg:focus-visible, .bkx-start-vorlagen button:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.bkx-start-weg .ikon-kachel { width: 46px; height: 46px; }
+.bkx-start-weg b { display: block; font-family: var(--f-display); font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.bkx-start-weg .leise { display: block; font-size: 14.5px; margin-top: 2px; }
+.bkx-start-trenner { display: flex; align-items: center; gap: 12px; margin: 8px 0 0; font-family: var(--f-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.bkx-start-trenner::after { content: ""; flex: 1; border-top: 1.5px dashed var(--linie2); }
+.bkx-start-vorlagen { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.bkx-start-vorlagen button { font: inherit; color: var(--ink); text-align: left; cursor: pointer; width: 100%; height: 100%; display: grid; align-content: start; gap: 4px; padding: 10px 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.bkx-start-vorlagen button:hover { border-color: var(--ink); }
+.bkx-start-vorlagen b { font-size: 15px; line-height: 1.25; margin-top: 6px; }
+.bkx-start-vorlagen .leise { font-size: 13px; line-height: 1.35; }
+.bkx-skizze { display: grid; gap: 5px; align-content: start; height: 92px; padding: 10px; border-radius: 10px; background: var(--paper-2, var(--flaeche)); box-sizing: border-box; overflow: hidden; }
+.bkx-skizze > span { display: flex; gap: 5px; }
+.bkx-skizze i { flex: 1; height: 6px; border-radius: 3px; background: var(--linie2); }
+.bkx-skizze i.titel { flex: 0 0 48%; height: 8px; background: color-mix(in srgb, var(--ink) 70%, transparent); }
+.bkx-skizze i.kurz { flex: 0 0 60%; }
+.bkx-skizze i.reiter { flex: 0 0 28%; height: 8px; background: color-mix(in srgb, var(--ink) 70%, transparent); }
+.bkx-skizze i.lime, .bkx-skizze i.sky, .bkx-skizze i.peach, .bkx-skizze i.lila { height: 14px; border-radius: 4px; }
+.bkx-skizze i.lime { background: color-mix(in srgb, var(--lime) 75%, transparent); }
+.bkx-skizze i.sky { background: color-mix(in srgb, var(--sky) 85%, transparent); }
+.bkx-skizze i.peach { background: color-mix(in srgb, var(--peach) 85%, transparent); height: 20px; }
+.bkx-skizze i.lila { background: color-mix(in srgb, var(--lila) 85%, transparent); }
+.bkx-start-tipps { list-style: none; margin: 6px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 15px; color: var(--muted); }
+.bkx-start-tipps li { display: inline-flex; align-items: center; gap: 8px; }
+.bkx-start-tipps kbd { font-family: var(--f-mono); font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; color: var(--ink); }
+.bkx-start-tipps .ikon { color: var(--ink); }
+/* rechts: Tastenkürzel nur auf Wunsch */
+.bkx-kuerzel summary { cursor: pointer; font-size: 13.5px; color: var(--muted); }
+.bkx-kuerzel p { margin: 6px 0 0; font-size: 13.5px; }

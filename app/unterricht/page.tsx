@@ -4,6 +4,8 @@ import Link from "next/link";
 import { and, gte, inArray, lte, sql } from "drizzle-orm";
 import KlasseAnlegen from "./KlasseAnlegen";
 import Ikon, { type IkonName } from "@/components/Ikon";
+import FreigebenKnopf from "@/components/FreigebenKnopf";
+import LeerZustand from "@/components/LeerZustand";
 import { db } from "@/lib/db";
 import { pruefung } from "@/lib/db/schema";
 import { kursUebersicht } from "@/lib/abgaben";
@@ -15,6 +17,7 @@ import { klassenDerLehrkraft } from "@/lib/klassen";
 import { beispielkursAnlegenAktion } from "./beispiel-aktionen";
 import { beispielkursVon } from "@/lib/beispielkurs";
 import { kurseDerLehrkraft, themaInfosLesen, themenZuweisungen } from "@/lib/kurse";
+import { losLegenStand } from "@/lib/loslegen";
 import { abstandText } from "@/lib/pruefungen";
 import { aktiveFunktionen } from "@/lib/schalter";
 import { lehrkraftPflicht } from "@/lib/session";
@@ -27,6 +30,14 @@ const MONATE = ["Jän", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep",
 const tageBis = (datum: string, heute: string) => Math.round((Date.parse(datum + "T00:00:00Z") - Date.parse(heute + "T00:00:00Z")) / 86_400_000);
 /** Bei sehr vielen Kursen (Admin sieht alle) keine Zahlen je Kurs laden */
 const MAX_KURSE_MIT_ZAHLEN = 12;
+
+/** Die Kette, in der man den Unterricht einrichtet (gleiche Schritte wie „So legst du los“ auf Heute) */
+const KETTE = [
+  ["Kurs", "Fach + Klasse, z. B. Mathematik 8a."],
+  ["Schüler:innen", "Kommen mit Code oder Link in den Kurs."],
+  ["Stoff", "Themen und Lernseiten, die du baust."],
+  ["Freigeben", "Stoff dem Kurs zuweisen – dann sehen sie ihn."],
+] as const;
 
 /**
  * Startseite für Lehrkräfte (Etappe 6.3, Vorlage unterricht.html): links Kurse, Klassen und Mein Stoff,
@@ -48,7 +59,7 @@ export default async function UnterrichtSeite() {
   ]);
   const an = [...funktionen] as string[];
   const heute = heuteInWien();
-  const [termine, uebersichten, beispielDa] = await Promise.all([
+  const [termine, uebersichten, beispielDa, los] = await Promise.all([
     kurse.length
       ? db
           .select()
@@ -67,7 +78,12 @@ export default async function UnterrichtSeite() {
       : Promise.resolve([]),
     kurse.length <= MAX_KURSE_MIT_ZAHLEN ? Promise.all(kurse.map((k) => kursUebersicht(k.id))) : Promise.resolve(null),
     ich.demo || ich.ansichtVon ? Promise.resolve(true) : beispielkursVon(ich.id).then(Boolean),
+    ich.rolle === "lehrkraft" && !ich.demo ? losLegenStand(ich.id, kurse) : Promise.resolve(null),
   ]);
+  // Neue Lehrkräfte: nummerierte Kette, bis alle vier Schritte erledigt sind
+  const kette = los && los.offen > 0 ? los : null;
+  // Kurse zum Freigeben (ohne Beispielkurs)
+  const echteKurse = los ? los.kurse : kurse;
   const bald = termine.filter((p) => tageBis(p.datum, heute) <= 14).slice(0, 4);
   const versand = await versandZuPruefungen(bald.map((p) => p.id));
 
@@ -129,7 +145,7 @@ export default async function UnterrichtSeite() {
                 .{" "}
               </>
             )}
-            Kurse, Klassen, Stoff und Abgaben an einem Ort.
+            {kette ? "Hier richtest du deinen Unterricht ein – in dieser Reihenfolge:" : "Kurse, Klassen, Stoff und Abgaben an einem Ort."}
           </p>
         </div>
         <div className="la-aktionen">
@@ -140,16 +156,42 @@ export default async function UnterrichtSeite() {
         </div>
       </header>
 
+      {kette && (
+        <section className="la-kachel kette" aria-label="So richtest du deinen Unterricht ein" data-test="kette">
+          {KETTE.map(([titel, text], i) => (
+            <div key={titel} className={i === kette.jetzt ? "kette-glied jetzt" : "kette-glied"} data-fertig={kette.fertig[i] ? "ja" : "nein"}>
+              <span className="kette-nr">
+                {kette.fertig[i] ? <span className="haken-box" aria-hidden /> : <span className="los-nr">{i + 1}</span>}
+                {kette.fertig[i] ? "Erledigt" : i === kette.jetzt ? "Jetzt" : "Danach"}
+              </span>
+              <b>{titel}</b>
+              <span className="t">{text}</span>
+            </div>
+          ))}
+        </section>
+      )}
+
       <div className="la-u-raster">
         <div className="la-u-haupt">
           <section className="la-abschnitt" id="kurse">
             <div className="la-a-kopf">
               <div>
-                <h2>Kurse</h2>
-                <p>Ein Kurs ist ein Fach in einer oder mehreren Klassen.</p>
+                <h2>
+                  {kette && <span className="los-nr">1</span>}
+                  Kurse
+                </h2>
+                <p>{kette ? "Ein Kurs ist ein Fach in einer Klasse. Im Kurs lädst du ein (2) und gibst Stoff frei (4)." : "Ein Kurs ist ein Fach in einer oder mehreren Klassen."}</p>
               </div>
             </div>
             <div className="la-kurse">
+              {echteKurse.length === 0 && !ich.demo && (
+                <LeerZustand
+                  ikon="kurse"
+                  titel="Noch kein Kurs"
+                  text="Leg deinen ersten Kurs an, z. B. „Mathematik 8a“. Danach lädst du die Klasse ein."
+                  knopf={{ href: "/unterricht/kurs-neu", text: "Kurs anlegen" }}
+                />
+              )}
               {kurse.map((k, i) => {
                 const u = uebersichten?.[i];
                 const p = naechste(k.id);
@@ -195,27 +237,88 @@ export default async function UnterrichtSeite() {
                 <form action={beispielkursAnlegenAktion} className="la-probe">
                   <span className="la-kicker">Zum Ausprobieren</span>
                   <h3>Beispielkurs anlegen</h3>
-                  <p>Mit erfundenen Schüler:innen, Aufgabenblättern und Abgaben. Echte Schüler:innen sehen nichts davon. Löschen geht mit einem Klick.</p>
+                  <p>Mit erfundenen Schüler:innen und Abgaben – zum Reinschauen. Echte Schüler:innen sehen nichts davon, löschen geht mit einem Klick.</p>
                   <button type="submit" className="knopf hell klein">
                     Beispielkurs anlegen
                   </button>
                 </form>
               )}
-              {kurse.length === 0 && beispielDa && (
-                <div className="la-leer">
-                  <div>
-                    <b>Noch keine Kurse.</b>Ein Kurs ist ein Fach in einer Klasse, z. B. „Mathematik 8a“.
-                  </div>
-                </div>
+            </div>
+          </section>
+
+          <section className="la-abschnitt" id="stoff">
+            <div className="la-a-kopf">
+              <div>
+                <h2>
+                  {kette && <span className="los-nr">3</span>}
+                  Baukasten
+                </h2>
+                <p>Themen und Lernseiten, die du baust. Deine Schüler:innen sehen sie erst, wenn du sie einem Kurs zuweist.</p>
+              </div>
+              {stoffAn && (
+                <Link href="/unterricht/stoff" className="knopf hell klein">
+                  <Ikon name="stift" groesse={15} />
+                  Baukasten öffnen
+                </Link>
               )}
             </div>
+            {meinStoff.length === 0 ? (
+              <div className="la-leer">
+                <div>
+                  <b>Noch kein Thema.</b>
+                  {ich.rolle === "admin" ? "Zuordnen: Admin → Inhalte." : "Ein Thema sammelt Lernseiten, Lernkarten und Übungen zu einem Kapitel."}
+                </div>
+                {stoffAn && (
+                  <Link href="/unterricht/stoff#neu" className="knopf hell klein">
+                    <Ikon name="plus" groesse={15} />
+                    Erstes Thema anlegen
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <div className="la-kachel">
+                <ul className="la-stoff-liste">
+                  {meinStoff.map((t) => {
+                    const zu = zuweisungen.get(t.id) ?? [];
+                    const unsichtbar = zu.length === 0 && !infos.get(t.id)?.fuerAlle;
+                    return (
+                      <li key={t.id}>
+                        <span className="ikon-kachel">
+                          <Ikon name="stoff" />
+                        </span>
+                        <div>
+                          <Link className="la-t" href={`/unterricht/stoff/thema/${t.id}`}>
+                            {t.titel}
+                          </Link>
+                          <small>
+                            {t.fachName} · {t.bereiche.length} {t.bereiche.length === 1 ? "Seite" : "Seiten"}
+                          </small>
+                          {unsichtbar && <span className="frei-zeile">Deine Schüler:innen sehen das noch nicht.</span>}
+                        </div>
+                        <span className="la-zuweisung">
+                          {zu.map((kid) => (
+                            <span key={kid} className="abz leise">
+                              {kursName.get(kid) ?? `Kurs ${kid}`}
+                            </span>
+                          ))}
+                          {unsichtbar && <FreigebenKnopf themaId={t.id} kurse={echteKurse.map((k) => ({ id: k.id, anzeige: k.anzeige }))} />}
+                        </span>
+                        <Link className="knopf geist klein" href={`/unterricht/stoff/thema/${t.id}`}>
+                          Bearbeiten
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
           </section>
 
           <section className="la-abschnitt" id="klassen">
             <div className="la-a-kopf">
               <div>
                 <h2>Klassen</h2>
-                <p>Klassen, die du verwaltest: Schüler, Klassen-Code, neues Schuljahr.</p>
+                <p>Nur für Klassenvorstände: deine Stammklasse mit Schülerliste und Klassen-Code.</p>
               </div>
             </div>
             {klassen.length > 0 && (
@@ -252,68 +355,6 @@ export default async function UnterrichtSeite() {
               )}
               <KlasseAnlegen />
             </details>
-          </section>
-
-          <section className="la-abschnitt" id="stoff">
-            <div className="la-a-kopf">
-              <div>
-                <h2>Mein Stoff</h2>
-                <p>Stoff, der dir gehört. Zuweisen kannst du ihn auf der Seite eines Kurses.</p>
-              </div>
-              {stoffAn && (
-                <Link href="/unterricht/stoff" className="knopf hell klein">
-                  <Ikon name="stift" groesse={15} />
-                  Baukasten öffnen
-                </Link>
-              )}
-            </div>
-            {meinStoff.length === 0 ? (
-              <div className="la-leer">
-                <div>
-                  <b>Dir gehört noch kein Stoff.</b>
-                  {ich.rolle === "admin" ? "Zuordnen: Admin → Inhalte." : "Leg im Baukasten dein erstes Thema an."}
-                </div>
-                {stoffAn && (
-                  <Link href="/unterricht/stoff#neu" className="knopf geist klein">
-                    Neues Thema
-                  </Link>
-                )}
-              </div>
-            ) : (
-              <div className="la-kachel">
-                <ul className="la-stoff-liste">
-                  {meinStoff.map((t) => {
-                    const zu = zuweisungen.get(t.id) ?? [];
-                    return (
-                      <li key={t.id}>
-                        <span className="ikon-kachel">
-                          <Ikon name="stoff" />
-                        </span>
-                        <div>
-                          <Link className="la-t" href={`/unterricht/stoff/thema/${t.id}`}>
-                            {t.titel}
-                          </Link>
-                          <small>
-                            {t.fachName} · {t.bereiche.length} {t.bereiche.length === 1 ? "Seite" : "Seiten"}
-                          </small>
-                        </div>
-                        <span className="la-zuweisung">
-                          {zu.map((kid) => (
-                            <span key={kid} className="abz leise">
-                              {kursName.get(kid) ?? `Kurs ${kid}`}
-                            </span>
-                          ))}
-                          {zu.length === 0 && !infos.get(t.id)?.fuerAlle && <span className="abz la-gold">keinem Kurs zugewiesen</span>}
-                        </span>
-                        <Link className="knopf geist klein" href={`/unterricht/stoff/thema/${t.id}`}>
-                          Bearbeiten
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
           </section>
         </div>
 

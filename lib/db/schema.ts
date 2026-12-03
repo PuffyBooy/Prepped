@@ -358,12 +358,17 @@ export const pruefung = pgTable(
     notiz: text("notiz").notNull().default(""),
     // gehört zu einem Kurs (sehen nur dessen Schüler); leer = für alle (wie früher)
     kursId: integer("kurs_id").references(() => kurs.id, { onDelete: "cascade" }),
+    /**
+     * Eigene Prüfung einer Schülerin/eines Schülers (/pruefungen → „Prüfung eintragen“): sieht NUR diese Person –
+     * nicht Lehrkraft, Gruppe oder Admin. null = normale Prüfung (Kurs, Klasse oder für alle wie oben).
+     */
+    nurFuer: text("nur_fuer").references(() => user.id, { onDelete: "cascade" }),
     /** Etappe 14: Notenschlüssel der Lehrkraft – ab wie viel Prozent Note 1, 2, 3, 4 (null = Standard, lib/notenschluessel.ts) */
     notenschluessel: jsonb("notenschluessel").$type<number[]>(),
     erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
-  (t) => [index("pruefung_datum_idx").on(t.datum), index("pruefung_kurs_idx").on(t.kursId)],
+  (t) => [index("pruefung_datum_idx").on(t.datum), index("pruefung_kurs_idx").on(t.kursId), index("pruefung_nur_fuer_idx").on(t.nurFuer)],
 );
 
 /**

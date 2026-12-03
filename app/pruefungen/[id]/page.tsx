@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import LeerZustand from "@/components/LeerZustand";
 import PrepListe from "@/components/PrepListe";
 import { tageBis } from "@/lib/erinnerungen";
 import { prepPunkte } from "@/lib/lernplan";
@@ -12,6 +13,7 @@ import { funktionAn } from "@/lib/funktion-pflicht";
 import { darfPruefungsSchluessel, pruefungsSchluessel } from "@/lib/probeschularbeit";
 import { LernplanKnopf } from "@/app/uebungen/dranbleiben/DranbleibenTeile";
 import LehrkraftSchluessel from "@/app/uebungen/probeschularbeit/LehrkraftSchluessel";
+import { EigenePruefungLoeschen } from "../EigenePruefung";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -44,6 +46,11 @@ export default async function PruefungSeite({ params }: Props) {
         </Link>
         <div className="reihe" style={{ gap: 8 }}>
           <span className="abzeichen">{p.art}</span>
+          {p.eigen && (
+            <span className="abzeichen" data-test="nur-fuer-dich">
+              Nur für dich
+            </span>
+          )}
           <Link href={`/${p.fach}`} className="leise klein">
             {p.fachName}
           </Link>
@@ -70,6 +77,14 @@ export default async function PruefungSeite({ params }: Props) {
             </Link>
           )}
           {zielAn && tage >= 1 && kommt && nutzer.rolle === "mitglied" && <LernplanKnopf pruefungId={p.id} />}
+          {p.eigen && p.dbId && (
+            <>
+              <Link href={`/pruefungen/eintragen?id=${p.dbId}`} className="knopf geist" data-test="eigene-pruefung-aendern">
+                Ändern
+              </Link>
+              <EigenePruefungLoeschen id={p.dbId} titel={p.titel} nachher="/pruefungen" />
+            </>
+          )}
         </div>
       </header>
       {schluesselRecht && p.dbId && <LehrkraftSchluessel dbId={p.dbId} start={lehrkraftSchluessel} />}
@@ -80,7 +95,12 @@ export default async function PruefungSeite({ params }: Props) {
 
       <section className="stapel">
         <h2>Das kommt dran</h2>
-        {p.themen.length === 0 && <p className="panel leise">Für diese Prüfung sind noch keine Themen ausgewählt.</p>}
+        {p.themen.length === 0 &&
+          (p.eigen && p.dbId ? (
+            <LeerZustand ikon="faecher" titel="Noch keine Themen" text="Wähl aus, was drankommt – dann gibt's hier eine Checkliste zum Lernen." knopf={{ href: `/pruefungen/eintragen?id=${p.dbId}`, text: "Themen wählen" }} />
+          ) : (
+            <p className="panel leise">Für diese Prüfung sind noch keine Themen ausgewählt.</p>
+          ))}
         {p.themen.map((t) => (
           <section key={t.id} className="thema-karte">
             <Link href={`/${t.fach}/${t.slug}`} className="thema-karte-kopf">

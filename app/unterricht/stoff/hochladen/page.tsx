@@ -36,7 +36,7 @@ export default async function LehrerHochladenSeite({ searchParams }: { searchPar
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
         <Link href="/unterricht/stoff" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Mein Stoff
+          ← Baukasten
         </Link>
         <span className="tag">Baukasten</span>
         <h1>Stoff hochladen</h1>

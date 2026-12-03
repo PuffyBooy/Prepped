@@ -115,7 +115,7 @@ async function stufe(admin, wert) {
     const knopf = (p) => p.locator(`a[href="/baukasten/${S1}"]`);
     await hoch.goto(B + LERNSEITE);
     pruef((await hoch.locator('main').innerText()).includes('P97 Inhalt aus dem Upload'), 'p97.hoch sieht die Lernseite der Gruppe');
-    pruef((await knopf(hoch).count()) === 1 && (await knopf(hoch).innerText()).includes('Bearbeiten'), 'p97.hoch (hat hochgeladen): „✎ Bearbeiten“');
+    pruef((await knopf(hoch).count()) === 1 && (await knopf(hoch).innerText()).includes('Seite nachbessern'), 'p97.hoch (hat hochgeladen): „Seite nachbessern“');
     pruef((await knopf(hoch).locator('[data-beta]').count()) === 1, 'Knopf mit Beta-Abzeichen');
     await gadmin.goto(B + LERNSEITE);
     pruef((await knopf(gadmin).count()) === 1, 'p97.admin (Gruppen-Admin): „✎ Bearbeiten“');
@@ -140,7 +140,7 @@ async function stufe(admin, wert) {
     pruef(json(S1) !== vorher && json(S1).includes('raster'), 'Vorlage eingesetzt und gespeichert');
     pruef(sql(`select aktualisiert_von from stoff_seite where id = ${S1}`) === HOCH, 'aktualisiert_von = p97.hoch');
     pruef(sql(`select count(*) from stoff_seite_version where seite_id = ${S1} and von = '${HOCH}' and bloecke::text like '%P97 Inhalt%'`) === '1', 'alte Fassung als Version von p97.hoch');
-    await hoch.getByRole('button', { name: 'Versionen' }).click();
+    await hoch.getByRole('button', { name: 'Verlauf' }).click();
     await hoch.waitForSelector('.bkx-versionen li', { timeout: 10000 });
     await hoch.locator('.bkx-versionen li').last().getByRole('button', { name: 'Zurückholen' }).click();
     await hoch.waitForTimeout(800);
@@ -170,13 +170,13 @@ async function stufe(admin, wert) {
     const eltern = sql(`select coalesce((select stufe from funktion_schalter where schluessel = 'eltern_zustimmung'), 'tester')`);
     await hoch.goto(B + '/baukasten/' + S1);
     await hoch.waitForSelector('.bkx-neu', { timeout: 60000 });
-    const kiVorher = (await hoch.locator('.bkx-neu').innerText()).includes('frag rechts die KI');
+    const kiVorher = (await hoch.locator('.bkx-neu').getAttribute('data-ki')) === 'ja';
     sql(`update "user" set mind14 = false, eltern_ok_am = null where id = '${HOCH}'`);
     if (eltern === 'aus') console.log('  (Schalter eltern_zustimmung aus – Prüfung übersprungen)');
     else {
       await hoch.reload();
       await hoch.waitForSelector('.bkx-neu', { timeout: 60000 });
-      pruef(!(await hoch.locator('.bkx-neu').innerText()).includes('frag rechts die KI'), `unter 14 ohne Eltern-OK: keine KI (vorher ${kiVorher ? 'mit' : 'ohne'} KI)`);
+      pruef((await hoch.locator('.bkx-neu').getAttribute('data-ki')) !== 'ja', `unter 14 ohne Eltern-OK: keine KI (vorher ${kiVorher ? 'mit' : 'ohne'} KI)`);
     }
     sql(`update "user" set mind14 = true where id = '${HOCH}'`);
 

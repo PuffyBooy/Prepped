@@ -2,6 +2,7 @@
  * Erzeugt alle Logo-Dateien aus lib/logo.ts (der einzigen Quelle der Logo-Form):
  *   app/icon.svg                  Favicon (Next.js liefert es als <link rel="icon"> aus)
  *   app/favicon.ico               Favicon für Browser, die trotzdem /favicon.ico abfragen (16, 32, 48 px)
+ *   public/favicon-96.png         Favicon als PNG, 96 px (Google zeigt es im Suchergebnis; will ein Vielfaches von 48 px)
  *   public/icon-192.png, -512.png App-Symbol (abgerundet, Ecken durchsichtig; app/manifest.ts)
  *   public/icon-maskable-512.png  App-Symbol für Android (Fläche bis zum Rand, Zeichen in der Schutzzone)
  *   public/apple-touch-icon.png   iPhone (180 px, Fläche bis zum Rand – iOS rundet selbst)
@@ -50,6 +51,7 @@ async function main() {
   writeFileSync(join(REPO, "app/icon.svg"), symbolSvg(FAVICON, { groesse: 32 }) + "\n");
   console.log("app/icon.svg");
   await ico(symbolSvg(FAVICON, { groesse: 48 }), [16, 32, 48], "app/favicon.ico");
+  await png(symbolSvg(FAVICON, { groesse: 96 }), 96, "favicon-96.png");
   await png(symbolSvg(SYMBOL, { groesse: 192 }), 192, "icon-192.png");
   await png(symbolSvg(SYMBOL, { groesse: 512 }), 512, "icon-512.png");
   await png(symbolSvg(SYMBOL, { groesse: 512, vollflaeche: true, massstab: 0.7 }), 512, "icon-maskable-512.png");

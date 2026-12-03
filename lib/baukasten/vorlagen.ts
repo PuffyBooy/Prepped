@@ -4,7 +4,18 @@ import { neueId, type SeitenBlock } from "@/lib/bloecke";
  * Vorlagen im Baukasten: fertige Gerüste aus Layout- und Inhalts-Blöcken. Jede Vorlage baut bei jedem Aufruf neue
  * ids, damit man sie mehrmals einsetzen kann. Die Inhalte sind Platzhalter zum Überschreiben.
  */
-export type Vorlage = { id: string; name: string; hilfe: string; bloecke: () => SeitenBlock[] };
+export type Vorlage = {
+  id: string;
+  name: string;
+  hilfe: string;
+  /** kurzer Satz für die Karte im Start-Panel des Baukastens */
+  kurz: string;
+  /** Mini-Skizze fürs Start-Panel: Zeilen von oben nach unten, die Teile einer Zeile stehen nebeneinander */
+  skizze: SkizzenTeil[][];
+  bloecke: () => SeitenBlock[];
+};
+/** titel: dunkler Balken · zeile/kurz: Textzeile (voll/kurz) · Farben: Kasten in der Farbe · reiter: Tab-Kopf */
+export type SkizzenTeil = "titel" | "zeile" | "kurz" | "reiter" | "lime" | "sky" | "peach" | "lila";
 
 const text = (md: string): SeitenBlock => ({ id: neueId(), typ: "text", md });
 const titel = (t: string): SeitenBlock => ({ id: neueId(), typ: "ueberschrift", text: t });
@@ -14,6 +25,8 @@ export const VORLAGEN: Vorlage[] = [
     id: "lernseite",
     name: "Lernseite klassisch",
     hilfe: "Erklärung, Merke-Kasten, Beispiel, kurzes Quiz",
+    kurz: "Erklärung, Merke-Kasten, Beispiel, Quiz",
+    skizze: [["titel"], ["zeile"], ["lime"], ["kurz"], ["sky"]],
     bloecke: () => [
       {
         id: neueId(),
@@ -42,6 +55,8 @@ export const VORLAGEN: Vorlage[] = [
     id: "zwei-spalten",
     name: "Erklärung + Beispiel",
     hilfe: "2 Spalten: links die Regel, rechts ein Beispiel (am Handy untereinander)",
+    kurz: "Links die Regel, rechts ein Beispiel",
+    skizze: [["titel"], ["zeile", "sky"], ["lime", "sky"]],
     bloecke: () => [
       titel("Neues Thema"),
       {
@@ -58,6 +73,8 @@ export const VORLAGEN: Vorlage[] = [
     id: "begriffe",
     name: "Begriffe als Karten",
     hilfe: "Karten-Raster mit drei Begriffen und Lernkarten dazu",
+    kurz: "Drei Begriffe plus Lernkarten",
+    skizze: [["titel"], ["peach", "peach", "peach"], ["lila"]],
     bloecke: () => [
       titel("Wichtige Begriffe"),
       {
@@ -76,6 +93,8 @@ export const VORLAGEN: Vorlage[] = [
     id: "uebung",
     name: "Übungsblatt mit Lösungen",
     hilfe: "Tabs Aufgaben/Lösungen und aufklappbare Tipps",
+    kurz: "Aufgaben, Lösungen, Tipps",
+    skizze: [["titel"], ["reiter", "kurz"], ["zeile"], ["kurz"], ["lime"]],
     bloecke: () => [
       titel("Übung"),
       {
