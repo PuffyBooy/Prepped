@@ -50,11 +50,15 @@ export function fehlerKurz(e: unknown): string {
   return text.slice(0, 700);
 }
 
-/** Fehler mit Nummer ins Admin-Protokoll (stört nie die eigentliche Antwort) */
-export function fehlerProtokollieren(nr: string, ort: string, e: unknown) {
+/**
+ * Fehler mit Nummer ins Admin-Protokoll (stört nie die eigentliche Antwort). `melden: false`, wenn der Fehler schon auf
+ * anderem Weg an den Fehler-Sammler geht (instrumentation.ts → onRequestError über das Sentry-SDK).
+ */
+export function fehlerProtokollieren(nr: string, ort: string, e: unknown, melden = true) {
   void protokollieren("fehler", "system", `Fehler-Nr. ${nr} · ${ort.slice(0, 160)} · ${fehlerKurz(e)}`).catch(() => {});
-  // und an den Fehler-Sammler (Sentry/GlitchTip), falls im Admin eingetragen
+  if (!melden) return;
+  // und an den Fehler-Sammler (Sentry/GlitchTip), falls eingetragen
   void import("@/lib/fehler-sammler")
-    .then(({ fehlerMelden, meldungAusFehler }) => fehlerMelden(meldungAusFehler(e, { ort, nummer: nr })))
+    .then(({ fehlerMelden, meldungAusFehler }) => fehlerMelden(meldungAusFehler(e, { ort, nummer: nr }), e))
     .catch(() => {});
 }

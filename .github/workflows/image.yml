@@ -65,8 +65,16 @@ jobs:
           push: true
           tags: ${{ steps.name.outputs.tags }}
           # Commit für die App (z. B. Sentry-Release); ein Dockerfile ohne „ARG GIT_COMMIT“ ignoriert ihn
+          # Fehler-Sammler (Sentry): Source Maps nur, wenn im Repo das Secret SENTRY_AUTH_TOKEN und die Variablen
+          # SENTRY_ORG/SENTRY_PROJECT (ggf. SENTRY_URL, SENTRY_REPO) gesetzt sind – sonst normaler Build
           build-args: |
             GIT_COMMIT=${{ github.sha }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+            SENTRY_URL=${{ vars.SENTRY_URL }}
+            SENTRY_REPO=${{ vars.SENTRY_REPO }}
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}

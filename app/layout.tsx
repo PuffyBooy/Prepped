@@ -18,7 +18,7 @@ import { faecherLesen } from "@/lib/inhalte";
 import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import Hinweisleisten from "@/components/Hinweisleisten";
 import FehlerMelder from "@/components/FehlerMelder";
-import { sammlerAn } from "@/lib/fehler-sammler";
+import { browserKonfig, nutzerKennung } from "@/lib/fehler-sammler";
 import { StartphaseBanner } from "@/components/StartphaseHinweis";
 import { offeneBlaetterAnzahl } from "@/lib/abgaben";
 import { offeneEinreichungen } from "@/lib/einreichungen";
@@ -92,8 +92,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const [[faecher, pruefungen], banner, fehlerSammler, demoBis, funktionen, mitLehrkraft, [marke, bildFarbe], [tester, feedbackKnopf]] = await Promise.all([
     nutzer ? inhaltOptionen(nutzer).then((optionen) => Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)])) : Promise.resolve([[], []] as [Awaited<ReturnType<typeof faecherLesen>>, Awaited<ReturnType<typeof pruefungenLesen>>]),
     bannerLesen(),
-    // Fehler-Sammler (Admin → Überwachung): Browser-Fehler melden, falls eingetragen
-    sammlerAn(),
+    // Fehler-Sammler (Admin → Überwachung): Sentry im Browser nachladen, falls eingetragen (instrumentation-client.ts)
+    browserKonfig(),
     nutzer?.demo ? demoWeltLesen(nutzer.demo).then((w) => w?.bis) : Promise.resolve(null),
     // Feature-Schalter (lib/schalter.ts): Links zu abgeschalteten Funktionen fehlen in Menüs und Schnellsuche
     nutzer ? aktiveFunktionen(nutzer) : Promise.resolve(null),
@@ -137,7 +137,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}
     >
       <body>
-        <FehlerMelder an={fehlerSammler} />
+        {fehlerSammler && (
+          <>
+            {/* React hängt das <meta> in den <head>; instrumentation-client.ts liest es vor dem Start der App */}
+            <meta name="prepped-fehler" content={JSON.stringify(fehlerSammler)} />
+            <FehlerMelder kennung={nutzer ? nutzerKennung(nutzer.ansichtVon ?? nutzer.id) : null} rolle={nutzer ? (nutzer.ansichtVon ? "admin" : nutzer.rolle) : undefined} />
+          </>
+        )}
         {/* Rückmeldung nach dem Tippen auf einen Link, bis die nächste Seite da ist */}
         <Unterwegs />
         <Hinweisleisten

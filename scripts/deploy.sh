@@ -136,8 +136,10 @@ else
     docker tag "$BILD:geholt" "$BILD:latest"
     docker rmi "$BILD:geholt" >/dev/null 2>&1 || true
   else
-    # GIT_COMMIT wie auf GitHub (z. B. für Sentry); ein Dockerfile ohne „ARG GIT_COMMIT“ ignoriert ihn
-    docker compose build --build-arg GIT_COMMIT="$(git rev-parse HEAD)" app
+    # GIT_COMMIT wie auf GitHub (Sentry-Release); ohne SENTRY_AUTH_TOKEN (.env) baut es ohne Source-Map-Upload.
+    # Das Token geht als Build-Secret hinein (docker-compose.yml), nicht ins Image.
+    SENTRY_AUTH_TOKEN="${SENTRY_AUTH_TOKEN:-$(sed -n 's/^SENTRY_AUTH_TOKEN=//p' .env 2>/dev/null | tail -n 1 | tr -d "\"'")}" \
+      docker compose build --build-arg GIT_COMMIT="$(git rev-parse HEAD)" app
   fi
   printf '%s %s\n' "$(git rev-parse --short HEAD)" "$(git log -1 --format=%s | tr -d '\n' | cut -c1-120)" >backups/.update-version
 

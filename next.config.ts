@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const produktion = process.env.NODE_ENV === "production";
 
@@ -68,4 +69,38 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+/**
+ * Fehler-Sammler (Sentry, lib/sentry-server.ts / lib/sentry-browser.ts): Beim Bauen lädt @sentry/nextjs die Source Maps
+ * hoch – damit Stacktraces in Sentry auf den echten Code zeigen – und legt das Release an (Git-Commit). Nur, wenn beim
+ * Bauen SENTRY_AUTH_TOKEN, SENTRY_ORG und SENTRY_PROJECT gesetzt sind (.env.example → Fehler-Sammler); sonst wird ganz
+ * normal ohne Source Maps gebaut. Hochgeladene Source Maps werden danach gelöscht – sie werden nie ausgeliefert.
+ * Der Docker-Build hat kein .git: den Commit gibt scripts/deploy.sh als GIT_COMMIT mit (Dockerfile → SENTRY_RELEASE).
+ */
+const sentryToken = process.env.SENTRY_AUTH_TOKEN?.trim();
+const sentryHochladen = Boolean(sentryToken && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT);
+const release = process.env.SENTRY_RELEASE?.trim() || process.env.GIT_COMMIT?.trim() || undefined;
+
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: sentryHochladen ? sentryToken : undefined,
+  // Sentry mit EU-Standort: https://de.sentry.io (Standard: sentry.io)
+  sentryUrl: process.env.SENTRY_URL || undefined,
+  silent: !sentryHochladen,
+  telemetry: false,
+  release: {
+    name: release,
+    create: sentryHochladen,
+    finalize: sentryHochladen,
+    // Commits verknüpfen („Suspect Commits“), nur mit SENTRY_REPO (z. B. alex/prepped) und GitHub-Integration in Sentry
+    setCommits: sentryHochladen && release && process.env.SENTRY_REPO ? { repo: process.env.SENTRY_REPO, commit: release, ignoreMissing: true } : false,
+  },
+  sourcemaps: sentryHochladen ? { deleteSourcemapsAfterUpload: true } : { disable: true },
+  // auch Code aus node_modules im Browser (Next.js, React) bekommt Source Maps
+  widenClientFileUpload: true,
+  // Seitennamen macht der Server (lib/sentry-saeubern.ts) aus den Routen – keine Routen-Liste im Browser-Code
+  routeManifestInjection: false,
+  // pg & Co. misst das SDK zur Laufzeit (instrumentation.ts startet es vor der Datenbank)
+  buildTimeInstrumentation: false,
+  bundleSizeOptimizations: { excludeDebugStatements: true, excludeReplayIframe: true, excludeReplayShadowDom: true },
+});
