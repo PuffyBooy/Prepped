@@ -1,6 +1,7 @@
 import "../etappe14.css";
 import type { Metadata } from "next";
 import Link from "next/link";
+import LeerZustand from "@/components/LeerZustand";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
 import PlusSperre from "@/components/PlusSperre";
 import { and, eq } from "drizzle-orm";
@@ -56,7 +57,14 @@ export default async function ProbeStartSeite({ searchParams }: Props) {
       {gesperrt ? (
         <p className="panel meldung fehler">{gesperrt}</p>
       ) : faecher.length === 0 ? (
-        <p className="panel leise">Du hast noch keinen Stoff, aus dem man eine Probeschularbeit bauen könnte.</p>
+        <LeerZustand
+          ikon="stoff"
+          lime
+          titel="Noch kein Stoff da"
+          text="Für eine Probeschularbeit braucht die KI Stoff – aus deinen Mitschriften oder von deiner Klasse."
+          knopf={{ href: "/mitschriften", text: "Mitschrift hochladen", ikon: "hochladen" }}
+          neben={{ href: "/faecher", text: "Fächer ansehen" }}
+        />
       ) : (
         <PlusSperre funktion="probetest" erlaubt={plus.frei.probetest} titel={plus.titel}>
           <StartFormular

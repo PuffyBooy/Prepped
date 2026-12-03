@@ -418,7 +418,8 @@ async function kostenAnrechnen(id: number, userId: string, vorher: number) {
 /** Kommende Prüfungen, die diese Person sieht (Admin alle, Lehrkraft die ihrer Kurse) */
 async function kommendePruefungen(ich: AktuellerNutzer) {
   const heute = heuteInWien();
-  if (ich.rolle === "admin") return db.select().from(pruefung).where(gte(pruefung.datum, heute)).orderBy(pruefung.datum).limit(60);
+  // ohne eigene Prüfungen von Schüler:innen (nur_fuer) – die sieht nur die Person selbst
+  if (ich.rolle === "admin") return db.select().from(pruefung).where(and(gte(pruefung.datum, heute), isNull(pruefung.nurFuer))).orderBy(pruefung.datum).limit(60);
   const kursIds = (await kurseDerLehrkraft(ich)).map((k) => k.id);
   if (!kursIds.length) return [];
   return db.select().from(pruefung).where(and(gte(pruefung.datum, heute), inArray(pruefung.kursId, kursIds))).orderBy(pruefung.datum).limit(60);
@@ -716,7 +717,7 @@ async function rundeKontext(b: typeof stoffBau.$inferSelect, plan: Plan, ich: Ak
     bekannt.set(t.themaId, { id: t.themaId, fach, slug, titel: t.titel });
   }
   const pruefungen = gruppe ? [] : await kommendePruefungen(ich);
-  const [formPruefung] = b.pruefungId && !gruppe ? await db.select().from(pruefung).where(eq(pruefung.id, b.pruefungId)) : [];
+  const [formPruefung] = b.pruefungId && !gruppe ? await db.select().from(pruefung).where(and(eq(pruefung.id, b.pruefungId), isNull(pruefung.nurFuer))) : [];
   return {
     admin,
     wer: werText(ich, b),
@@ -1089,7 +1090,7 @@ export async function stoffBauListe(userId: string, opt: { klasseId?: number } =
       ? db.select({ id: kiAuftrag.id, status: kiAuftrag.status, seiteId: kiAuftrag.seiteId, ergebnis: kiAuftrag.ergebnis, fehler: kiAuftrag.fehler }).from(kiAuftrag).where(inArray(kiAuftrag.id, auftragIds))
       : [],
     materialIds.length ? db.select({ id: material.id, titel: material.titel, dateiname: material.dateiname }).from(material).where(inArray(material.id, materialIds)) : [],
-    pruefungIds.length ? db.select({ id: pruefung.id, titel: pruefung.titel, datum: pruefung.datum }).from(pruefung).where(inArray(pruefung.id, pruefungIds)) : [],
+    pruefungIds.length ? db.select({ id: pruefung.id, titel: pruefung.titel, datum: pruefung.datum }).from(pruefung).where(and(inArray(pruefung.id, pruefungIds), isNull(pruefung.nurFuer))) : [],
     db.select({ slug: fachInfo.slug, name: fachInfo.name }).from(fachInfo),
   ]);
   const nachId = new Map(auftraege.map((a) => [a.id, a]));
@@ -1244,7 +1245,7 @@ export async function stoffBauThemaFreigeben(ich: AktuellerNutzer, bauId: number
   // Prüfung verknüpfen (Admin: passt zum Fach; Lehrkraft: zusätzlich aus einem ihrer Kurse)
   if (t.pruefungId) {
     const [p] = await db.select().from(pruefung).where(eq(pruefung.id, t.pruefungId));
-    if (p && p.fach === fach && (admin || (p.kursId !== null && kursIds.includes(p.kursId)))) {
+    if (p && p.nurFuer === null && p.fach === fach && (admin || (p.kursId !== null && kursIds.includes(p.kursId)))) {
       await db.update(pruefung).set({ themen: [...new Set([...p.themen, slug])] }).where(eq(pruefung.id, p.id));
     }
   }

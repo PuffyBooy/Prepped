@@ -1,7 +1,7 @@
 import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { klasse, pruefung, pruefungKlasse } from "@/lib/db/schema";
@@ -13,6 +13,8 @@ import { heuteInWien } from "@/lib/zeit";
  *
  * Sie kommen aus zwei Quellen, die zusammengeführt werden:
  *   1. Admin-Bereich → Tabelle "pruefung" in der Datenbank (per Klick anlegen, ohne Deploy)
+ *      Dort stehen auch die eigenen Prüfungen von Schüler:innen (nur_fuer = ihre id): die liefert pruefungenLesen
+ *      NUR mit optionen.nutzerId derselben Person – nie an Lehrkraft, Gruppe oder Admin.
  *   2. Datei inhalte/<fach>/pruefungen.json (im Git, wird mit deploy.sh aktualisiert)
  *
  * Beispiel pruefungen.json:
@@ -56,8 +58,10 @@ export type Pruefung = {
   notiz: string;
   /** Ordnernamen der Themen, wie gespeichert */
   themenSlugs: string[];
-  /** Kurs, zu dem die Prüfung gehört (null = für alle) */
+  /** Kurs, zu dem die Prüfung gehört (null = für alle bzw. eigene Prüfung) */
   kursId: number | null;
+  /** Eigene Prüfung der Person (nur sie sieht sie, sie darf sie ändern und löschen) */
+  eigen: boolean;
   /** Nur für diese Klassen/Gruppen (leer = für alle Klassen des Kurses bzw. alle mit dem Fach) */
   klassen: { id: number; name: string; art: string }[];
   /** Die Themen, die es gibt und die der Nutzer sehen darf, in der Reihenfolge des Fachs */
@@ -72,6 +76,8 @@ type Optionen = {
   klassenIds?: Set<number> | null;
   /** Gruppen der Person: Prüfungen, die nur für Gruppen gelten, sehen nur deren Mitglieder (und der Admin mit auchUnsichtbare) */
   gruppenIds?: Set<number> | null;
+  /** Wer schaut: nur dann kommen ihre eigenen Prüfungen dazu (nie beim „Ansehen als“ – das setzt inhaltOptionen) */
+  nutzerId?: string | null;
   /** Demo: keine Termine aus dem Ordner inhalte/ (das sind die echten Termine der Schule) */
   nurKurse?: boolean;
 };
@@ -128,16 +134,23 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
         themenSlugs: p.themen,
         themen: aufloesen(f.slug, p.themen),
         kursId: null,
+        eigen: false,
         klassen: [],
       }),
     );
   }
 
-  // Prüfungen aus Demo-Kursen nur für die Demo selbst (dort sind kursIds gesetzt)
+  // Prüfungen aus Demo-Kursen nur für die Demo selbst (dort sind kursIds gesetzt).
+  // Eigene Prüfungen (nur_fuer) nur für diese eine Person – auch auchUnsichtbare (Admin) ändert daran nichts.
   const zeilen = await db
     .select()
     .from(pruefung)
-    .where(optionen.kursIds ? undefined : sql`not exists (select 1 from kurs k where k.id = ${pruefung.kursId} and k.demo_welt is not null)`)
+    .where(
+      and(
+        optionen.nutzerId ? or(isNull(pruefung.nurFuer), eq(pruefung.nurFuer, optionen.nutzerId)) : isNull(pruefung.nurFuer),
+        optionen.kursIds ? undefined : sql`not exists (select 1 from kurs k where k.id = ${pruefung.kursId} and k.demo_welt is not null)`,
+      ),
+    )
     .orderBy(asc(pruefung.datum));
   const klassenVon = await klassenDerPruefungen(zeilen.map((z) => z.id));
   // Fachname auch für Fächer, die die Person sonst nicht sieht (Prüfung ausdrücklich für ihre Klasse)
@@ -145,7 +158,8 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
   for (const z of zeilen) {
     const f = fachMap.get(z.fach);
     const kl = klassenVon.get(z.id) ?? [];
-    const meineKlasse = kl.some((k) => optionen.klassenIds?.has(k.id) || optionen.gruppenIds?.has(k.id));
+    const eigen = z.nurFuer !== null && z.nurFuer === optionen.nutzerId;
+    const meineKlasse = eigen || kl.some((k) => optionen.klassenIds?.has(k.id) || optionen.gruppenIds?.has(k.id));
     // nur für Gruppen: sehen nur deren Mitglieder – auch Lehrkräfte nicht (die sonst alle Prüfungen sehen)
     if (kl.length && kl.every((k) => k.art === "gruppe") && !optionen.auchUnsichtbare && !kl.some((k) => optionen.gruppenIds?.has(k.id))) continue;
     // Fach gibt es (für Mitglieder) nicht – außer die Prüfung ist ausdrücklich für die eigene Klasse
@@ -168,6 +182,7 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
       themenSlugs: z.themen,
       themen: aufloesen(z.fach, z.themen),
       kursId: z.kursId,
+      eigen,
       klassen: kl,
     });
   }
@@ -194,6 +209,21 @@ export async function pruefungKlassenSetzen(pruefungId: number, klassenIds: numb
   await db.delete(pruefungKlasse).where(eq(pruefungKlasse.pruefungId, pruefungId));
   const ids = [...new Set(klassenIds)];
   if (ids.length) await db.insert(pruefungKlasse).values(ids.map((klasseId) => ({ pruefungId, klasseId })));
+}
+
+/** Eigene Prüfung lesen (nur die der Person selbst) – zum Bearbeiten */
+export async function eigenePruefungLesen(nutzerId: string, id: number) {
+  const [p] = await db
+    .select()
+    .from(pruefung)
+    .where(and(eq(pruefung.id, id), eq(pruefung.nurFuer, nutzerId)));
+  return p ?? null;
+}
+
+/** Wie viele eigene Prüfungen die Person hat (Obergrenze beim Anlegen) */
+export async function eigenePruefungenZaehlen(nutzerId: string) {
+  const [z] = await db.select({ n: sql<number>`count(*)::int` }).from(pruefung).where(eq(pruefung.nurFuer, nutzerId));
+  return z?.n ?? 0;
 }
 
 /** Teilt in kommende (ab heute, nächste zuerst) und frühere (neueste zuerst). */

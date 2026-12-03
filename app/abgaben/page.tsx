@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Beitreten from "./Beitreten";
+import LeerZustand from "@/components/LeerZustand";
 import { fristVorbei, meineBlaetter } from "@/lib/abgaben";
 import { klassenDesSchuelers } from "@/lib/klassen";
 import { nutzerPflicht } from "@/lib/session";
@@ -41,15 +42,17 @@ export default async function AbgabenSeite() {
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
-        <h1>Abgaben</h1>
+        <h1>
+          <span className="mark">Abgaben</span>
+        </h1>
         <p className="lead">Hak ab, was du gerechnet hast. Hängst du, stell eine Frage.</p>
         {klassen.length > 0 && <p className="leise klein">Deine Klassen: {klassen.map((k) => k.name).join(", ")}</p>}
       </header>
 
       {klassen.length === 0 ? (
-        <p className="panel leise">Du bist noch in keiner Klasse. Tritt unten mit dem Code deiner Lehrkraft bei.</p>
+        <Beitreten gross titel="Tritt deiner Klasse bei" text="Hier landen die Aufgabenblätter deiner Lehrkraft. Gib dafür ihren Klassen-Code ein." />
       ) : blaetter.length === 0 ? (
-        <p className="panel leise">Noch keine Aufgabenblätter. 🎉</p>
+        <LeerZustand ikon="abgaben" titel="Gerade nichts abzugeben" text="Sobald deine Lehrkraft ein Aufgabenblatt austeilt, steht es hier." />
       ) : (
         <>
           {offen.length > 0 && (
@@ -67,7 +70,7 @@ export default async function AbgabenSeite() {
         </>
       )}
 
-      <Beitreten />
+      {klassen.length > 0 && <Beitreten />}
     </main>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
+import "./baukasten-start.css";
 import Auswahl from "@/components/Auswahl";
+import Ikon from "@/components/Ikon";
 import { startTransition, useActionState, useRef, useState } from "react";
 import type { Vorlage } from "@/lib/ki-bau";
 import { kiSeiteNeuAktion, seiteNeuAktion, type Ergebnis } from "./aktionen";
@@ -24,7 +26,7 @@ const DAZU = [
   { id: "podcast", name: "Podcast fürs Thema", info: "Gespräch Lehrerin/Schüler", stimme: true },
 ] as const;
 
-/** Neue Seite: leer (selbst bauen) oder von der KI aus Material bauen lassen */
+/** Neue Seite: von der KI aus Material bauen lassen oder selbst bauen (öffnet den Baukasten /baukasten/<id>) */
 export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, stimme = false }: Props) {
   const [art, setArt] = useState<"ki" | "leer">("ki");
   const [vorlage, setVorlage] = useState("stoff");
@@ -62,13 +64,32 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
 
   return (
     <div className="stapel">
-      <div className="reihe" role="tablist" style={{ gap: 6 }}>
-        <button type="button" role="tab" aria-selected={art === "ki"} className={`knopf klein${art === "ki" ? "" : " geist"}`} onClick={() => setArt("ki")}>
-          ✨ Mit KI aus Material
-        </button>
-        <button type="button" role="tab" aria-selected={art === "leer"} className={`knopf klein${art === "leer" ? "" : " geist"}`} onClick={() => setArt("leer")}>
-          Leere Seite
-        </button>
+      <div className="ns-wahl" role="radiogroup" aria-label="Wie entsteht die Seite?">
+        {(
+          [
+            ["ki", "kamera", "Mit KI aus Material", "Foto, PDF oder Folien – die KI baut einen Entwurf."],
+            ["leer", "stift", "Selbst bauen", "Öffnet den Baukasten. Dort wählst du eine Vorlage oder startest leer."],
+          ] as const
+        ).map(([id, ikon, titel, text]) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={art === id}
+            className={`ns-karte${art === id ? " sticker gerade an" : ""}`}
+            data-art={id}
+            onClick={() => setArt(id)}
+          >
+            <span className="ns-punkt" aria-hidden />
+            <span className={`ikon-kachel${art === id ? " lime" : ""}`}>
+              <Ikon name={ikon} />
+            </span>
+            <span>
+              <b>{titel}</b>
+              <span className="leise">{text}</span>
+            </span>
+          </button>
+        ))}
       </div>
 
       <datalist id="ordner-liste">
@@ -82,18 +103,23 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
           <input type="hidden" name="themaId" value={themaId} />
           <div className="formular-raster">
             <div className="feld">
-              <label htmlFor="ns-titel">Titel</label>
-              <input className="eingabe" id="ns-titel" name="titel" required maxLength={120} placeholder="z. B. Übungen zu Kapitel 3" />
+              <label htmlFor="ns-titel">Wie heißt die Seite?</label>
+              <input className="eingabe" id="ns-titel" name="titel" required maxLength={120} placeholder="z. B. Lichtreaktion" />
             </div>
             <div className="feld">
-              <label htmlFor="ns-ordner">Ordner (optional)</label>
+              <label htmlFor="ns-ordner">
+                Unterpunkt <span className="leise">(optional)</span>
+              </label>
               <input className="eingabe" id="ns-ordner" name="ordner" list="ordner-liste" maxLength={40} placeholder="z. B. Übungen" />
+              <span className="hilfe">Fasst mehrere Seiten im Thema zusammen.</span>
             </div>
           </div>
           {leer && !leer.ok && <p className="meldung fehler klein">{leer.text}</p>}
-          <button className="knopf" type="submit" disabled={leerLaeuft} style={{ justifySelf: "start" }}>
-            Seite anlegen und bearbeiten
+          <button className="knopf lime" type="submit" disabled={leerLaeuft} style={{ justifySelf: "start" }}>
+            <Ikon name="pfeil" groesse={18} />
+            Seite anlegen und im Baukasten öffnen
           </button>
+          <p className="leise klein">Bleibt ein Entwurf, bis du sie veröffentlichst.</p>
         </form>
       ) : !ki.aktiv ? (
         <p className="meldung fehler klein">{ki.grund}</p>
@@ -112,8 +138,11 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
               </Auswahl>
             </div>
             <div className="feld">
-              <label htmlFor="ki-ordner">Ordner (optional)</label>
+              <label htmlFor="ki-ordner">
+                Unterpunkt <span className="leise">(optional)</span>
+              </label>
               <input className="eingabe" id="ki-ordner" name="ordner" list="ordner-liste" maxLength={40} placeholder="z. B. Übungen" />
+              <span className="hilfe">Fasst mehrere Seiten im Thema zusammen.</span>
             </div>
           </div>
           <div className="feld">

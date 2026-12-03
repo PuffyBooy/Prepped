@@ -1,0 +1,44 @@
+/* Leerer Baukasten (BaukastenStart.tsx): drei Wege zur ersten Lernseite + 3-Schritte-Streifen */
+.bks { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte); padding: 32px; display: grid; gap: 24px; min-width: 0; }
+.bks-kopf { display: flex; gap: 16px; align-items: flex-start; }
+.bks-kopf .bks-kachel { width: 52px; height: 52px; border-radius: 14px; }
+.bks-kopf .bks-kachel .ikon { width: 24px; height: 24px; }
+.bks-kopf h2 { font-size: 30px; font-weight: 850; letter-spacing: -0.045em; line-height: 1.08; margin: 0; }
+.bks-kopf p { color: var(--muted); font-size: 17px; margin: 8px 0 0; max-width: 62ch; }
+
+.bks-wege { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.bks-weg { border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 8px; align-content: start; grid-template-rows: auto auto 1fr auto; background: var(--card); min-width: 0; }
+.bks-weg.sticker { border: 2px solid var(--rand); padding: 20px; }
+.bks-weg.an:not(.sticker) { border-color: var(--ink); }
+.bks-weg b { font-family: var(--f-display); font-size: 19px; font-weight: 800; letter-spacing: -0.02em; margin-top: 8px; }
+.bks-weg p { color: var(--muted); font-size: 15px; margin: 0; }
+.bks-weg .knopf { justify-self: start; margin-top: 10px; }
+
+.bks-formular { border: 1.5px dashed var(--linie2); border-radius: 18px; padding: 18px 20px; display: grid; gap: 12px; }
+.bks-frage { margin: 0; font-size: 15.5px; }
+
+.bks-schritte { list-style: none; margin: 0; padding: 20px 0 0; border-top: 1.5px dashed var(--linie2); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.bks-schritte li { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.bks-schritte b { font-size: 16px; }
+.bks-schritte p { color: var(--muted); font-size: 14.5px; margin: 4px 0 0; }
+.bks-nr { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font-family: var(--f-mono); font-size: 13px; font-weight: 700; }
+.bks-nr.an { background: var(--lime); color: #111111; border-color: #111111; }
+
+@media (max-width: 860px) {
+  .bks { padding: 22px 18px; gap: 20px; }
+  .bks-kopf { flex-direction: column; gap: 14px; }
+  .bks-kopf h2 { font-size: 26px; }
+  .bks-kopf p { font-size: 16px; }
+  .bks-wege, .bks-schritte { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* „Neue Seite“ (NeueSeite.tsx): zwei Auswahl-Karten statt Reiter */
+.ns-wahl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.ns-karte { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: auto auto 1fr; gap: 14px; align-items: start; padding: 18px 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--ink); min-width: 0; }
+.ns-karte.sticker { border: 2px solid var(--rand); padding: 18px 20px; box-shadow: var(--schatten-sticker); }
+.ns-karte:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.ns-karte b { display: block; font-family: var(--f-display); font-size: 18px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px; }
+.ns-karte .leise { display: block; font-size: 15px; }
+.ns-punkt { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--muted); margin-top: 3px; box-sizing: border-box; }
+.ns-karte.an .ns-punkt { border: 5px solid var(--ink); }
+@media (max-width: 700px) { .ns-wahl { grid-template-columns: minmax(0, 1fr); } }

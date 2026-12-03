@@ -74,7 +74,7 @@ const START = [
     pruef((await l.locator('.bkx-blatt').innerText()).includes('P72 Erster Absatz'), 'Leinwand zeigt die Blöcke der Seite');
     pruef((await l.locator('.bkx-blatt .katex').count()) >= 1, 'Formel mit KaTeX gesetzt');
     pruef((await l.locator(PAL).count()) === 27, `Palette: ${await l.locator(PAL).count()} Einträge (6 Layouts + 21 Blöcke)`);
-    pruef((await l.locator('.bkx-leinwand-info').innerText()).includes('2 Blöcke'), 'Anzahl der Blöcke: ' + (await l.locator('.bkx-leinwand-info').innerText()));
+    pruef((await l.locator('.bkx-leinwand-info').innerText()).includes('2 Bausteine'), 'Anzahl der Bausteine: ' + (await l.locator('.bkx-leinwand-info').innerText()));
     await l.fill('.bkx-suche input', 'lück');
     pruef((await l.locator(PAL + ':not([hidden])').count()) === 1, 'Suche in der Palette: „lück“ → nur Lückentext');
     await l.fill('.bkx-suche input', '');
@@ -145,7 +145,7 @@ const START = [
     await l.waitForTimeout(1800);
     await gespeichert(l);
     pruef(json(seite) === vorher, 'nach Rückgängig gespeichert wie vorher');
-    await l.getByRole('tab', { name: 'Blöcke' }).click();
+    await l.getByRole('tab', { name: 'Bausteine' }).click();
 
     console.log('7 Lernseite zeigt die Layouts');
     const ls = await login(b, 'lehrerin', 'lehrerin1234');
@@ -202,7 +202,7 @@ const START = [
     const nNachher = Number(sql(`select count(*) from stoff_seite_version where seite_id = ${seite}`));
     pruef(nNachher >= 1 && nNachher >= nVorher, `Versionen: ${nVorher} → ${nNachher}`);
     // die erste Fassung (vor dem Baukasten) zurückholen
-    await l.getByRole('button', { name: 'Versionen' }).click();
+    await l.getByRole('button', { name: 'Verlauf' }).click();
     await l.waitForSelector('.bkx-versionen li');
     const erste = sql(`select id from stoff_seite_version where seite_id = ${seite} and bloecke::text not like '%spalten%' order by erstellt_am asc limit 1`);
     pruef(Boolean(erste), 'es gibt eine Version ohne Spalten (die Ausgangsseite)');

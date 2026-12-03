@@ -116,7 +116,7 @@ const zaehlerIn = async (p, sel) => { const z = p.locator(`${sel} [data-ki-zaehl
     pruef((await s.locator('.bkx-modus [data-modus="einfach"]').getAttribute('aria-checked')) === 'true', 'Umschalter oben: „Einfach“ gewählt');
     const pe = await palette(s);
     pruef(JSON.stringify(pe) === JSON.stringify(EINFACH), `reduzierte Palette: ${pe.join(', ')}`);
-    pruef((await s.getByRole('tab', { name: 'Vorlagen' }).count()) === 0 && (await s.getByRole('button', { name: 'Versionen' }).count()) === 0 && (await s.locator('.bkx-geraete').count()) === 0, 'keine Vorlagen, Versionen, Geräte-Vorschau');
+    pruef((await s.getByRole('tab', { name: 'Vorlagen' }).count()) === 0 && (await s.getByRole('button', { name: 'Verlauf' }).count()) === 0 && (await s.locator('.bkx-geraete').count()) === 0, 'keine Vorlagen, Versionen, Geräte-Vorschau');
     pruef((await s.locator('[data-ki-lernseite]').innerText()).includes('Mach daraus eine Lernseite'), 'großer KI-Knopf „Mach daraus eine Lernseite“');
     const marke = s.locator('[data-plus-marke="baukasten_lernseite"]');
     const markeText = (await marke.count()) ? await marke.innerText() : '';
@@ -131,7 +131,7 @@ const zaehlerIn = async (p, sel) => { const z = p.locator(`${sel} [data-ki-zaehl
     await warte(async () => (await modus(s)) === 'profi', 5000);
     const pp = await palette(s);
     pruef((await modus(s)) === 'profi' && pp.length > EINFACH.length && pp.includes('spalten2'), `Profi: alle Bausteine (${pp.length})`);
-    pruef((await s.getByRole('tab', { name: 'Vorlagen' }).count()) === 1 && (await s.getByRole('button', { name: 'Versionen' }).count()) === 1, 'Profi: Vorlagen und Versionen');
+    pruef((await s.getByRole('tab', { name: 'Vorlagen' }).count()) === 1 && (await s.getByRole('button', { name: 'Verlauf' }).count()) === 1, 'Profi: Vorlagen und Versionen');
     pruef(await warte(async () => sql(`select baukasten_modus from "user" where id = '${SID}'`) === 'profi', 10000), 'Wahl gespeichert (user.baukasten_modus = profi)');
     await baukasten(s, S);
     pruef((await modus(s)) === 'profi', 'nach Neuladen noch Profi');

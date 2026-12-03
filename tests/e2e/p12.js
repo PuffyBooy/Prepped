@@ -114,10 +114,10 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   pruef(mehr.includes('Alle Fächer') && mehr.includes('Merkzettel') && !mehr.includes('Unterricht'), 'Schüler-„Lernen“: Fächer, Merkzettel …');
   await sa.locator('.kopf-nav [data-menue="gruppen"] > button').click();
   mehr = await text(sa, '.kopf-nav [data-menue="gruppen"] .menue-liste');
-  pruef(mehr.includes('Meine Kurse') && !mehr.includes('Stoff wünschen') && !mehr.includes('Code einlösen'), 'Schüler-„Gruppen“: Meine Kurse, ohne „Stoff wünschen“ und „Code einlösen“ …');
+  pruef(mehr.includes('Meine Kurse') && !mehr.includes('Stoff wünschen') && mehr.includes('Mit Code beitreten'), 'Schüler-„Gruppen“: Meine Kurse, Mit Code beitreten, ohne „Stoff wünschen“ …');
   const l = await login(b, 'lehrerin', 'lehrerin1234');
   nav = await text(l, '.kopf-nav');
-  pruef(/^Unterricht Stoff( \d+)? Abgaben Postfach( \d+)? Tutor$/.test(nav), 'Lehrkraft: ' + nav);
+  pruef(/^Unterricht Baukasten( \d+)? Abgaben Postfach( \d+)? Tutor$/.test(nav), 'Lehrkraft: ' + nav);
   await l.locator('.kopf-nav [data-menue="unterricht"] > button').click();
   mehr = await text(l, '.kopf-nav [data-menue="unterricht"] .menue-liste');
   pruef(mehr.includes('Termine') && mehr.includes('Schüler einladen') && !mehr.includes('Stoff wünschen'), 'Lehrkraft-„Unterricht“: Termine, Einladen …');
@@ -126,13 +126,13 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   pruef(mehr.includes('Zur Freigabe') && mehr.includes('Material'), 'Lehrkraft-„Stoff“: Zur Freigabe, Material …');
   const a = await login(b, 'admin', 'testtest1234');
   nav = await text(a, '.kopf-nav');
-  pruef(/^Unterricht Stoff( \d+)? Abgaben Postfach( \d+)? Tutor Admin$/.test(nav), 'Admin: ' + nav);
+  pruef(/^Unterricht Baukasten( \d+)? Abgaben Postfach( \d+)? Tutor Admin$/.test(nav), 'Admin: ' + nav);
   pruef(!nav.includes('Fächer'), 'kein Fächer-Menü mehr');
   const hs = await neu(b, { viewport: { width: 390, height: 844 } });
   await hs.context().addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]);
   await hs.goto(B + '/login'); await hs.fill('#benutzername', 'lehrerin'); await hs.click('#mit-passwort'); await hs.fill('#passwort', 'lehrerin1234'); await hs.click('button[type=submit]'); await hs.waitForURL(B + '/');
   const unten = (await text(hs, '.unten-leiste')).replace(/[^\wäöüÄÖÜ]+/g, ' ').trim();
-  pruef(/^Unterricht Stoff Abgaben Tutor$/.test(unten), 'Handy-Leiste der Lehrkraft: ' + unten);
+  pruef(/^Unterricht Baukasten Abgaben Tutor$/.test(unten), 'Handy-Leiste der Lehrkraft: ' + unten);
 
   console.log('6 Admin-Statistik, Datenschutz');
   await a.goto(B + '/admin/nutzung');

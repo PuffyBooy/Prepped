@@ -4,15 +4,34 @@ import { datumKurz } from "@/lib/zeit";
 
 /**
  * Eine Prüfung (Schularbeit, Test …) als Karte: Art, Datum, Titel und die Themen zum direkten Anklicken.
+ * Eigene Prüfungen (p.eigen) tragen „Nur für dich“.
  * hervor: die nächste Prüfung einer Seite als Sticker (nur eine pro Seite).
  */
-export default function PruefungKarte({ p, mitFach = false, vorbei = false, hervor = false }: { p: Pruefung; mitFach?: boolean; vorbei?: boolean; hervor?: boolean }) {
+export default function PruefungKarte({
+  p,
+  mitFach = false,
+  vorbei = false,
+  hervor = false,
+  children,
+}: {
+  p: Pruefung;
+  mitFach?: boolean;
+  vorbei?: boolean;
+  hervor?: boolean;
+  /** unter der Karte, z. B. „Ändern“/„Löschen“ bei eigenen Prüfungen */
+  children?: React.ReactNode;
+}) {
   return (
     <section className={`pruefung-karte${vorbei ? " vorbei" : ""}${hervor ? " hervor" : ""}`}>
       <Link href={`/pruefungen/${p.id}`} className="pruefung-kopf">
         <div className="reihe" style={{ gap: 8 }}>
           <span className={`abz ${p.art === "Schularbeit" ? "sa" : "test"}`}>{p.art}</span>
           <span className={`abz ${hervor ? "neu" : "leise"}`}>{abstandText(p.datum)}</span>
+          {p.eigen && (
+            <span className="abz leise" data-test="nur-fuer-dich">
+              Nur für dich
+            </span>
+          )}
         </div>
         <span className="mono klein pruefung-datum">{datumKurz(p.datum)}</span>
         <h3>
@@ -32,6 +51,7 @@ export default function PruefungKarte({ p, mitFach = false, vorbei = false, herv
       ) : (
         <p className="leise klein pruefung-leer">Noch keine Themen ausgewählt.</p>
       )}
+      {children}
     </section>
   );
 }

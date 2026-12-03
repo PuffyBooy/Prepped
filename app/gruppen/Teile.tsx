@@ -1,7 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import Auswahl from "@/components/Auswahl";
+import Ikon from "@/components/Ikon";
 import PruefungThemenWahl, { type ThemaZurWahl } from "@/components/PruefungThemenWahl";
 import {
   gruppeAnlegenAktion,
@@ -44,24 +45,45 @@ function Meldung({ ergebnis }: { ergebnis: Ergebnis | null }) {
   );
 }
 
-/** „Neue Gruppe“: nur ein Name – wer sie anlegt, ist Gruppen-Admin */
-export function NeueGruppe({ id = "neue-gruppe" }: { id?: string }) {
+/**
+ * „Neue Gruppe“: nur ein Name – wer sie anlegt, ist Gruppen-Admin.
+ * `gross`: große Karte „Gruppe gründen“ mit lime Knopf (oben auf /gruppen, solange es noch keine Gruppe gibt)
+ */
+export function NeueGruppe({ id = "neue-gruppe", gross = false }: { id?: string; gross?: boolean }) {
   const [ergebnis, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(gruppeAnlegenAktion, null);
+  const feld = (
+    <input
+      className="eingabe"
+      name="name"
+      placeholder="z. B. Lerngruppe Mathe"
+      aria-label="Name der Gruppe"
+      minLength={2}
+      maxLength={60}
+      required
+      style={gross ? undefined : { maxWidth: 320 }}
+    />
+  );
+  if (gross)
+    return (
+      <form className="panel stapel start-karte" action={aktion} id={id} data-test="gruppe-gruenden">
+        <span className="ikon-kachel lime" aria-hidden>
+          <Ikon name="plus" />
+        </span>
+        <h2>Gruppe gründen</h2>
+        <p className="leise">Für deine Lerngruppe oder ein Projekt. Danach lädst du die anderen mit einem Code ein.</p>
+        {feld}
+        <button className="knopf lime" type="submit" disabled={laeuft}>
+          {laeuft ? "Einen Moment …" : (<><Ikon name="plus" groesse={18} /> Gruppe gründen</>)}
+        </button>
+        <Meldung ergebnis={ergebnis} />
+      </form>
+    );
   return (
     <form className="panel stapel" action={aktion} id={id} style={{ gap: 10 }}>
       <h2>Neue Gruppe</h2>
       <p className="leise klein">Für eure Lerngruppe, eine Klasse ohne Lehrkraft oder ein Projekt. Du bist danach Gruppen-Admin und lädst die anderen ein.</p>
       <div className="reihe">
-        <input
-          className="eingabe"
-          name="name"
-          placeholder="z. B. Lerngruppe Mathe"
-          aria-label="Name der Gruppe"
-          minLength={2}
-          maxLength={60}
-          required
-          style={{ maxWidth: 320 }}
-        />
+        {feld}
         <button className="knopf" type="submit" disabled={laeuft}>
           {laeuft ? "Einen Moment …" : "Gruppe anlegen"}
         </button>
@@ -71,29 +93,51 @@ export function NeueGruppe({ id = "neue-gruppe" }: { id?: string }) {
   );
 }
 
-/** „Code einlösen“: Code einer Gruppe oder Klasse (oder Zugangscode einer Einladung) */
-export function CodeEinloesen({ code = "", id = "code-einloesen", titel = "Code einlösen" }: { code?: string; id?: string; titel?: string }) {
+/**
+ * „Code einlösen“: Code einer Gruppe oder Klasse (oder Zugangscode einer Einladung).
+ * `gross`: große Karte „Mit Code beitreten“ neben „Gruppe gründen“ (oben auf /gruppen ohne Gruppe)
+ */
+export function CodeEinloesen({ code = "", id = "code-einloesen", titel = "Code einlösen", gross = false }: { code?: string; id?: string; titel?: string; gross?: boolean }) {
   const [ergebnis, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(gruppeBeitretenAktion, null);
+  const feld = (
+    <input
+      className="eingabe mono"
+      name="code"
+      defaultValue={code}
+      placeholder="ABCD-EFGH"
+      aria-label="Code"
+      autoComplete="off"
+      autoCapitalize="characters"
+      maxLength={30}
+      style={gross ? { textTransform: "uppercase" } : { maxWidth: 220, textTransform: "uppercase" }}
+      required
+    />
+  );
+  const knopf = (
+    <button className="knopf" type="submit" disabled={laeuft}>
+      {laeuft ? "Einen Moment …" : "Beitreten"}
+    </button>
+  );
+  if (gross)
+    return (
+      <form className="panel stapel start-karte" action={aktion} id={id} data-test="mit-code-beitreten">
+        <span className="ikon-kachel" aria-hidden>
+          <Ikon name="einladungen" />
+        </span>
+        <h2>Mit Code beitreten</h2>
+        <p className="leise">Code von deiner Gruppe oder Lehrkraft? Dann bist du gleich drin – auch in deiner Klasse.</p>
+        {feld}
+        {knopf}
+        <Meldung ergebnis={ergebnis} />
+      </form>
+    );
   return (
     <form className="panel stapel" action={aktion} id={id} style={{ gap: 10 }}>
       <h2>{titel}</h2>
       <p className="leise klein">Den Code bekommst du von der Gruppe oder deiner Lehrkraft (z. B. ABCD-EFGH).</p>
       <div className="reihe">
-        <input
-          className="eingabe mono"
-          name="code"
-          defaultValue={code}
-          placeholder="ABCD-EFGH"
-          aria-label="Code"
-          autoComplete="off"
-          autoCapitalize="characters"
-          maxLength={30}
-          style={{ maxWidth: 220, textTransform: "uppercase" }}
-          required
-        />
-        <button className="knopf" type="submit" disabled={laeuft}>
-          {laeuft ? "Einen Moment …" : "Beitreten"}
-        </button>
+        {feld}
+        {knopf}
       </div>
       <Meldung ergebnis={ergebnis} />
     </form>
@@ -357,8 +401,26 @@ export function PruefungEintragen({ klasseId, faecher, themen, beta = true }: { 
   const [ergebnis, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(gruppenPruefungAktion.bind(null, klasseId), null);
   // Prüfungskalender (Schalter): Themen des gewählten Fachs zum Ankreuzen
   const [fach, setFach] = useState("");
+  // Links auf #pruefung-eintragen (Leerzustand, „Erste Schritte“) klappen das Formular auf
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const auf = () => {
+      if (location.hash === "#pruefung-eintragen" && ref.current) ref.current.open = true;
+    };
+    const klick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement).closest?.("a");
+      if (a?.getAttribute("href")?.endsWith("#pruefung-eintragen") && ref.current) ref.current.open = true;
+    };
+    auf();
+    window.addEventListener("hashchange", auf);
+    document.addEventListener("click", klick);
+    return () => {
+      window.removeEventListener("hashchange", auf);
+      document.removeEventListener("click", klick);
+    };
+  }, []);
   return (
-    <details className="panel" id="pruefung-eintragen">
+    <details className="panel" id="pruefung-eintragen" ref={ref}>
       <summary style={{ cursor: "pointer", fontWeight: 700 }}>+ Prüfung oder Termin eintragen</summary>
       <form action={aktion} className="stapel" style={{ gap: 10, marginTop: 12 }}>
         <div className="formular-raster">

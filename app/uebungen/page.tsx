@@ -15,6 +15,7 @@ import { funktionAn } from "@/lib/funktion-pflicht";
 import { dranbleibenStand } from "@/lib/dranbleiben";
 import TageszielRing from "@/components/TageszielRing";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
+import SeitenHinweis from "@/components/SeitenHinweis";
 
 export const metadata: Metadata = { title: "Üben" };
 
@@ -46,6 +47,10 @@ export default async function UebungenSeite() {
         </h1>
         <p className="lead">Lass dir aus deinem Stoff ein Übungsset bauen – so oft du willst, mit Prüfungsmodus. Was du falsch hattest, sammelt dein Fehlerheft.</p>
       </header>
+
+      <SeitenHinweis id="uebungen">
+        Fang mit <b>Neues Übungsset</b> an: Thema wählen, los. Was du falsch hast, übst du später im Fehlerheft nach.
+      </SeitenHinweis>
 
       <div className="uebung-kacheln">
         <Link href="/uebungen/neu" className="uebung-kachel haupt">

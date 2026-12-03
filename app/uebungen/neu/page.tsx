@@ -10,6 +10,7 @@ import NeuFormular from "./NeuFormular";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
 import PlusSperre from "@/components/PlusSperre";
 import { plusAnzeige } from "@/lib/plaene";
+import LeerZustand from "@/components/LeerZustand";
 
 export const metadata: Metadata = { title: "Neues Übungsset" };
 
@@ -37,8 +38,15 @@ export default async function NeuSeite({ searchParams }: Props) {
       </header>
       {gesperrt ? (
         <p className="panel meldung fehler">{gesperrt}</p>
-      ) : faecher.length === 0 ? (
-        <p className="panel leise">Du hast noch keinen Stoff, aus dem man üben könnte.</p>
+      ) : faecher.every((f) => f.themen.length === 0) ? (
+        <LeerZustand
+          ikon="stoff"
+          lime
+          titel="Lad zuerst Stoff hoch"
+          text="Die KI baut Übungen aus deinen Mitschriften oder dem Stoff deiner Klasse. Ein Foto vom Heft reicht schon."
+          knopf={{ href: "/mitschriften", text: "Mitschrift hochladen", ikon: "hochladen" }}
+          neben={{ href: "/faecher", text: "Fächer ansehen" }}
+        />
       ) : (
         <PlusSperre funktion="ki_uebungen" erlaubt={plus.frei.ki_uebungen} titel={plus.titel}>
         <NeuFormular

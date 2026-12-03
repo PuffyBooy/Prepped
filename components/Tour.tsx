@@ -211,7 +211,7 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
       symbol: "kurse",
     });
   if (an("stoff")) {
-    liste.push({ titel: "Stoff", text: stoffText, ziele: menue("stoff"), symbol: "stoff" });
+    liste.push({ titel: "Baukasten", text: stoffText, ziele: menue("stoff"), symbol: "stoff" });
     if (bauNeu.length) liste.push({ titel: "Neu im Baukasten", text: "Diese Funktionen sind ganz neu – probier sie aus:", punkte: bauNeu, ziele: menue("stoff"), symbol: "funken", neu: true });
   }
   liste.push({ titel: "Abgaben", text: "Was deine Schüler:innen bei Schreibaufgaben geschrieben haben – mit der Korrektur der KI.", ziele: link("/unterricht/texte"), symbol: "abgaben" });

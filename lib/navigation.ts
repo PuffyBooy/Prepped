@@ -8,7 +8,7 @@ import { gruppenPfad } from "@/lib/kurz-id";
  * (components/Kopfzeile.tsx) zeigt sie breit oben, die Leiste unten (components/nav/UntenLeiste.tsx) am Handy.
  *
  * Schüler:      Heute | Lernen ▾ | [+ Hochladen] | Gruppen ▾ | Tutor | Konto ▾      Handy unten: Heute · Lernen · (+) · Gruppen · Tutor
- * Lehrkraft:    Unterricht ▾ | Stoff ▾ | Abgaben | Postfach | Tutor | Konto ▾      Handy unten: Unterricht · Stoff · Abgaben · Tutor
+ * Lehrkraft:    Unterricht ▾ | Baukasten ▾ | Abgaben | Postfach | Tutor | Konto ▾  Handy unten: Unterricht · Baukasten · Abgaben · Tutor
  * Admin:        wie Lehrkraft, dazu „Admin“ (Seitenleiste in lib/admin-menue.ts; am Handy unten ein Blatt mit den Bereichen)
  * Schul-Admin:  wie Lehrkraft, dazu „Schule ▾“ – die Rolle gibt es noch nicht (Etappe 2), das Menü ist vorbereitet.
  *
@@ -16,7 +16,8 @@ import { gruppenPfad } from "@/lib/kurz-id";
  * Konto, Vorlagen …), fehlt bis dahin. Die Gruppen-Seiten (/gruppen…) kommen mit dem Gruppen-Teil von Etappe 1.
  */
 
-export type NavEintrag = { href: string; text: string; kurz?: string; symbol: SymbolName; zahl?: number };
+/** unter: zweite Zeile im Aufklapp-Menü (klein, grau) – am Handy weggelassen */
+export type NavEintrag = { href: string; text: string; kurz?: string; symbol: SymbolName; zahl?: number; unter?: string };
 export type NavAbschnitt = { titel?: string; eintraege: NavEintrag[] };
 /** link: ein Ziel · menue: klappt auf (breit) bzw. öffnet ein Blatt (Handy) · hochladen: der hervorgehobene Knopf */
 export type NavPunkt =
@@ -34,7 +35,7 @@ export type NavPunkt =
       auch?: string[];
     };
 
-export type NavGruppe = { id: number; name: string; kurzId: string };
+export type NavGruppe = { id: number; name: string; kurzId: string; art?: string };
 export type NavZahlen = { offeneAbgaben: number; postfachNeu: number; zurFreigabe: number };
 export type Navigation = { oben: NavPunkt[]; unten: NavPunkt[]; konto: NavEintrag[] };
 
@@ -77,21 +78,38 @@ function lernen(z: NavZahlen, fachPfade: string[]): NavPunkt {
   };
 }
 
+/**
+ * Gruppen ▾ in zwei Abschnitten: „Zusammen lernen“ (eigene Gruppen, gründen, mit Code beitreten) und „Schule“
+ * (Klasse, Kurse, Frage an die Lehrkraft) – jeweils mit einer Zeile Erklärung. „Meine Klasse“ nur, wenn es eine gibt.
+ */
 function gruppen(meine: NavGruppe[], mitLehrkraft: boolean): NavPunkt {
+  const klassen = meine.filter((g) => g.art === "klasse");
+  const klasse: NavEintrag[] =
+    klassen.length === 1
+      ? [{ href: GRUPPEN.eine(klassen[0]), text: "Meine Klasse", unter: "Deine Schulklasse und ihre Termine", symbol: "schule" }]
+      : klassen.length > 1
+        ? [{ href: `${GRUPPEN.liste}#klassen`, text: "Meine Klassen", unter: "Deine Schulklassen und ihre Termine", symbol: "schule" }]
+        : [];
   return {
     art: "menue",
     id: "gruppen",
     text: "Gruppen",
     symbol: "klassen",
     abschnitte: [
-      ...(meine.length ? [{ titel: "Meine Gruppen & Klassen", eintraege: meine.map((g) => ({ href: GRUPPEN.eine(g), text: g.name, symbol: "klassen" as const })) }] : []),
       {
+        titel: "Zusammen lernen",
         eintraege: [
-          { href: GRUPPEN.liste, text: "Alle meine Gruppen", kurz: "Alle Gruppen", symbol: "klassen" },
-          { href: GRUPPEN.neu, text: "Neue Gruppe", symbol: "einladungen" },
-          // „Code einlösen“ steht jetzt auf „Meine Kurse“ (/kurse); „Stoff wünschen“ gibt es in der Oberfläche nicht mehr
-          { href: "/kurse", text: "Meine Kurse", symbol: "kurse" },
-          ...(mitLehrkraft ? [{ href: "/fragen", text: "Frage an die Lehrkraft", kurz: "Frage stellen", symbol: "frage" as const }] : []),
+          { href: GRUPPEN.liste, text: "Meine Gruppen", unter: "Lerngruppen mit Freund:innen", symbol: "personen" },
+          { href: GRUPPEN.neu, text: "Gruppe gründen", kurz: "Gründen", unter: "Du lädst die anderen ein", symbol: "plus" },
+          { href: GRUPPEN.beitreten, text: "Mit Code beitreten", kurz: "Mit Code", unter: "Code von Gruppe oder Lehrkraft", symbol: "einladungen" },
+        ],
+      },
+      {
+        titel: "Schule",
+        eintraege: [
+          ...klasse,
+          { href: "/kurse", text: "Meine Kurse", unter: "Fächer mit Stoff & Abgaben der Lehrkraft", symbol: "kurse" },
+          ...(mitLehrkraft ? [{ href: "/fragen", text: "Frage an die Lehrkraft", kurz: "Frage stellen", unter: "Was im Unterricht unklar war", symbol: "frage" as const }] : []),
         ],
       },
     ],
@@ -120,14 +138,16 @@ function stoff(z: NavZahlen): NavPunkt {
   return {
     art: "menue",
     id: "stoff",
-    text: "Stoff",
+    // „Baukasten“: ein Name für Menü, Seite (/unterricht/stoff) und Editor (/baukasten/<seite>)
+    text: "Baukasten",
     symbol: "stoff",
     zahl: z.zurFreigabe,
+    auch: ["/baukasten"],
     abschnitte: [
       {
         eintraege: [
           { href: "/unterricht/stoff#neu", text: "Neues Thema", symbol: "plus" },
-          { href: "/unterricht/stoff", text: "Baukasten", symbol: "stoff" },
+          { href: "/unterricht/stoff", text: "Meine Themen", symbol: "stoff" },
           { href: "/unterricht/material", text: "Material", symbol: "material" },
           { href: "/unterricht/einreichungen", text: "Zur Freigabe", symbol: "einreichungen", zahl: z.zurFreigabe },
           { href: "/faecher", text: "Fächer (Schüler-Sicht)", kurz: "Schüler-Sicht", symbol: "faecher" },

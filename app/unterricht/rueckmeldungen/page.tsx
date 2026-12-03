@@ -68,7 +68,7 @@ export default async function RueckmeldungenSeite() {
           </ul>
         )}
         <p className="leise klein">
-          Tipp: Material zum Wunsch hochladen und die KI eine Seite bauen lassen – unter <Link href="/unterricht/stoff">Mein Stoff</Link>.
+          Tipp: Material zum Wunsch hochladen und die KI eine Seite bauen lassen – unter <Link href="/unterricht/stoff">Baukasten</Link>.
         </p>
       </section>
 

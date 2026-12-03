@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { KorrekturAnzeige } from "@/components/bloecke/Lernhilfen";
+import LeerZustand from "@/components/LeerZustand";
 import { lehrkraftPflicht } from "@/lib/session";
 import { texteFuerLehrkraft } from "@/lib/schreiben";
 import { datumMitZeit } from "@/lib/zeit";
@@ -22,9 +23,12 @@ export default async function TexteSeite() {
         <p className="lead">Was deine Schüler:innen bei Schreibaufgaben geschrieben haben – mit der Korrektur der KI. Die Punkte sind ein Vorschlag, keine Note.</p>
       </header>
       {anzahl === 0 ? (
-        <p className="panel leise">
-          Noch keine Texte. Leg auf einer Lernseite den Baustein „Schreibaufgabe (KI-Korrektur)“ an – sobald jemand korrigieren lässt, steht der Text hier.
-        </p>
+        <LeerZustand
+          ikon="stift"
+          titel="Noch keine Texte"
+          text="Hier landen Schreibaufgaben deiner Schüler:innen samt KI-Korrektur. Dafür braucht eine Lernseite den Baustein „Schreibaufgabe“."
+          knopf={{ href: "/unterricht/stoff", text: "Schreibaufgabe einbauen" }}
+        />
       ) : (
         gruppen.map((g) => (
           <section key={g.seiteId} className="panel stapel">

@@ -3,7 +3,7 @@
  * Server-Funktionen für den Admin-Bereich.
  * JEDE Funktion prüft zuerst mit adminPflicht(), dass wirklich der Admin sie aufruft.
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -314,7 +314,8 @@ export async function pruefungSpeichern(_vorher: Ergebnis | null, formular: Form
   const id = Number.parseInt(String(formular.get("id") ?? ""), 10);
   let gespeichert: number;
   if (Number.isInteger(id) && id > 0) {
-    const geaendert = await db.update(pruefung).set(werte).where(eq(pruefung.id, id)).returning({ id: pruefung.id });
+    // eigene Prüfungen von Schüler:innen (nur_fuer) fasst der Admin nicht an
+    const geaendert = await db.update(pruefung).set(werte).where(and(eq(pruefung.id, id), isNull(pruefung.nurFuer))).returning({ id: pruefung.id });
     if (geaendert.length === 0) return { ok: false, text: "Diese Prüfung gibt es nicht mehr." };
     gespeichert = id;
   } else {
@@ -377,7 +378,7 @@ export async function pruefungLoeschen(id: number): Promise<Ergebnis> {
   id = pruefeZahl(id, "id");
   await adminPflicht();
   if (!Number.isInteger(id) || id <= 0) return { ok: false, text: "Ungültige Prüfung." };
-  await db.delete(pruefung).where(eq(pruefung.id, id));
+  await db.delete(pruefung).where(and(eq(pruefung.id, id), isNull(pruefung.nurFuer)));
   revalidatePath("/", "layout");
   return { ok: true, text: "Gelöscht." };
 }
@@ -867,7 +868,7 @@ export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
   if (meine.length !== new Set(g.data.materialIds).size) return { ok: false, text: "Einige Dateien gibt es nicht mehr. Bitte neu hochladen." };
   let wofuer = g.data.wofuer;
   if (g.data.pruefungId) {
-    const [p] = await db.select().from(pruefung).where(eq(pruefung.id, g.data.pruefungId));
+    const [p] = await db.select().from(pruefung).where(and(eq(pruefung.id, g.data.pruefungId), isNull(pruefung.nurFuer)));
     if (!p || (fach && p.fach !== fach)) return { ok: false, text: "Diese Prüfung passt nicht zum Fach." };
     if (!wofuer) wofuer = p.titel;
   }

@@ -1,3 +1,4 @@
+import "./gruppen.css";
 import { NurWennAn } from "@/components/Abgeschaltet";
 
 /** Gruppen: nur, wenn der Feature-Schalter „gruppen“ an ist (lib/schalter.ts) */

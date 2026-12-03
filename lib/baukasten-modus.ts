@@ -1,7 +1,7 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { user } from "@/lib/db/schema";
+import { stoffSeite, user } from "@/lib/db/schema";
 import { tageslimitFuer } from "@/lib/einstellungen";
 import { startphaseStand } from "@/lib/plaene";
 import type { BaukastenZugang } from "@/lib/baukasten-schueler";
@@ -13,6 +13,8 @@ import { fragenHeute } from "@/lib/tutor";
 /**
  * Etappe 15 (Schalter „baukasten_modi“): Baukasten-Modus pro Person, Startphase fürs Plus-Abzeichen und der KI-Zähler.
  *   Modus: gemerkt in user.baukasten_modus; ohne Wahl starten Lehrkräfte und Admin in „profi“, alle anderen in „einfach“.
+ *   Ausnahme (anfängerfreundlich): neue Lehrkräfte ohne eigene Seiten starten beim ersten Öffnen in „einfach“ – das wird
+ *   gleich gemerkt, Profi bleibt einen Klick entfernt (modusBeimOeffnen).
  *   KI-Zähler: die vorhandene Tagesgrenze aus dem Plan („tutor_fragen_tag“, lib/einstellungen.ts tageslimitFuer – mit
  *   eigenem Limit, Bonus und Kostenbremse) minus die heute gebuchten Fragen (tutor_frage). Tutor-Fragen und die KI-Knöpfe
  *   der Schüler:innen im Baukasten zählen in dasselbe Tageskontingent; ein Fehlversuch der KI zählt nie.
@@ -28,6 +30,25 @@ export function vorgabeModus(rolle: string): BaukastenModus {
 export async function modusLesen(ich: { id: string; rolle: string }): Promise<BaukastenModus> {
   const [z] = await db.select({ m: user.baukastenModus }).from(user).where(eq(user.id, ich.id));
   return z?.m === "einfach" || z?.m === "profi" ? z.m : vorgabeModus(ich.rolle);
+}
+
+/**
+ * Modus beim Öffnen einer Seite im Baukasten: wie modusLesen, aber eine Lehrkraft ohne gemerkten Modus und ohne andere
+ * eigene Seiten (= neu) startet in „einfach“. Das wird gemerkt (nicht beim „Ansehen als“/Demo), damit es beim nächsten
+ * Mal nicht plötzlich wechselt.
+ */
+export async function modusBeimOeffnen(ich: { id: string; rolle: string; ansichtVon?: unknown; demo?: unknown }, seiteId: number): Promise<BaukastenModus> {
+  const [z] = await db.select({ m: user.baukastenModus }).from(user).where(eq(user.id, ich.id));
+  if (z?.m === "einfach" || z?.m === "profi") return z.m;
+  if (ich.rolle !== "lehrkraft") return vorgabeModus(ich.rolle);
+  const [andere] = await db
+    .select({ id: stoffSeite.id })
+    .from(stoffSeite)
+    .where(and(eq(stoffSeite.erstelltVon, ich.id), ne(stoffSeite.id, seiteId)))
+    .limit(1);
+  if (andere) return vorgabeModus(ich.rolle);
+  if (!ich.ansichtVon && !ich.demo) await modusMerken(ich.id, "einfach");
+  return "einfach";
 }
 
 export async function modusMerken(userId: string, modus: BaukastenModus) {

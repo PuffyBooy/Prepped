@@ -80,7 +80,24 @@ export default async function MitschriftenSeite({ searchParams }: Props) {
       <section className="stapel">
         <h2>{gruppe ? "Dateien der Gruppe" : "Deine Dateien"}</h2>
         {meine.length === 0 ? (
-          <LeerZustand ikon="datei" text="Noch nichts hochgeladen. Deine Dateien stehen dann hier, mit dem Stand der Prüfung." />
+          <LeerZustand
+            ikon="hochladen"
+            titel="Noch keine Dateien"
+            text={
+              gruppe
+                ? "Was ihr hier teilt, steht dann in dieser Liste. Sobald eine Lehrkraft daraus Lernstoff macht, bekommt die Datei einen Haken."
+                : "Was du oben hochlädst, steht dann hier. Sobald deine Lehrkraft daraus Lernstoff macht, bekommt die Datei einen Haken."
+            }
+          >
+            {(!gruppe || gruppe.rechte.beitragen) && (
+              <div className="leer-knoepfe">
+                <label htmlFor="ms-datei" className="knopf lime klein" style={{ cursor: "pointer" }}>
+                  <Ikon name="hochladen" groesse={16} />
+                  Erste Datei wählen
+                </label>
+              </div>
+            )}
+          </LeerZustand>
         ) : (
           <ul className="datei-liste">
             {meine.map((m) => (
