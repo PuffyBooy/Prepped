@@ -37,7 +37,9 @@ const BREITEN = [1440, 1024, 820, 390];
 const BILD_BREITEN = [1440, 820, 390];
 // ab so viel Farbunterschied (Summe |ΔR|+|ΔG|+|ΔB|, 0–765) zählt ein Pixel als anders; ab diesem Anteil anderer Pixel rot
 const PIXEL_SCHWELLE = 60;
-const ANTEIL_ERLAUBT = 0.0005;
+// 1 %: GitHub tauscht das Runner-Image laufend aus, neue Versionen zeichnen Schrift (v. a. fett) minimal anders
+// (z. B. Ubuntu-Image 20261122 → 20261129: Personen 0,5 % anders). Echte Layoutfehler fangen die Layout-Regeln.
+const ANTEIL_ERLAUBT = 0.01;
 const PIXEL_ERLAUBT = 150; // mindestens so viele dürfen es immer sein (kleine Handy-Bilder)
 
 // eigene Personen mit festen Daten (lange Namen und Mails, damit Umbrüche geprüft werden); Kurz-IDs nur aus
