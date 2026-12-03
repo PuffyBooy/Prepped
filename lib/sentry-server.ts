@@ -1,0 +1,104 @@
+import "server-only";
+import * as Sentry from "@sentry/nextjs";
+import { dsnZerlegen, raten, umgebung, zielJetzt } from "@/lib/fehler-sammler";
+import { DATEN_SAMMELN, IGNORIEREN, istLaerm } from "@/lib/sentry-filter";
+import { ereignisSaeubern } from "@/lib/sentry-saeubern";
+
+/**
+ * Fehler-Sammler am Server mit dem offiziellen Sentry-SDK (@sentry/nextjs): Fehler mit Stacktrace (Source Maps),
+ * Leistungsdaten (wie lange Seiten, Server-Funktionen, Routen und Datenbank-Abfragen brauchen) und Releases.
+ *
+ * Gestartet von instrumentation.ts – nur, wenn beim Start ein DSN da ist (SENTRY_DSN oder Admin → Überwachung).
+ * Ändert der Admin den DSN später, schickt der Transport unten gleich an den neuen; ist er leer, geht nichts mehr raus.
+ * Wird der DSN erst nach dem Start eingetragen, meldet lib/fehler-sammler.ts Fehler bis zum nächsten Neustart selbst.
+ *
+ * Datenschutz: dataCollection fast aus (keine IP, keine Cookies, keine Kopfzeilen, keine Abfrage-Werte), alles läuft durch lib/sentry-saeubern.ts
+ * (keine Abfrage-Teile, Pfade als Route, keine E-Mails). Personen nur als undurchsichtige Kennung (lib/fehler-sammler.ts).
+ */
+
+/** Wege von außen (lib/fehler-sammler.ts, lib/session.ts), ohne @sentry/nextjs selbst zu laden */
+export type SentryServer = {
+  melden: (e: unknown, tags: Record<string, string>) => string;
+  nutzer: (kennung: string | null, rolle?: string) => void;
+};
+
+/** Interne Aufrufe und Dateien: keine Leistungsdaten (der Takt ruft /api/zeitplan alle 15 s auf) */
+const OHNE_MESSUNG = /\/api\/(zeitplan|gesund|fehler|intern\/)|\/_next\/|\/(sw\.js|manifest\.webmanifest|favicon\.ico|robots\.txt|sitemap\.xml)|\.(js|css|png|svg|ico|woff2?)$/;
+
+export function starten(dsn: string) {
+  const g = globalThis as { __preppedSentryServer?: SentryServer };
+  if (g.__preppedSentryServer) return;
+  Sentry.init({
+    dsn,
+    environment: umgebung(),
+    release: process.env.SENTRY_RELEASE || undefined,
+    dataCollection: DATEN_SAMMELN,
+    includeLocalVariables: false,
+    tracesSampler: (ctx) => (OHNE_MESSUNG.test(ctx.name ?? "") ? 0 : ctx.inheritOrSampleWith(raten().leistung / 100)),
+    ignoreErrors: IGNORIEREN,
+    initialScope: { tags: { quelle: "server", rolle_prozess: (process.env.PREPPED_ROLLE ?? "").trim() || "alles" } },
+    beforeSend: (e) => (istLaerm(e) ? null : (ereignisSaeubern(e as unknown as Record<string, unknown>) as unknown as typeof e)),
+    beforeSendTransaction: (e) => ereignisSaeubern(e as unknown as Record<string, unknown>) as unknown as typeof e,
+    beforeBreadcrumb: (b) => (b.category === "console" && b.level !== "error" && b.level !== "warning" ? null : b),
+    transport: (optionen: Parameters<typeof Sentry.makeNodeTransport>[0]) =>
+      Sentry.createTransport(optionen, async (anfrage) => {
+        // immer an den aktuell eingetragenen DSN (Admin kann ihn ändern); leer = nichts senden
+        const z = await zielJetzt();
+        if (!z) return {};
+        let body = anfrage.body;
+        if (z.dsn !== dsn) body = kopfAnpassen(body, z.dsn);
+        try {
+          const r = await Sentry.suppressTracing(() =>
+            fetch(z.url, {
+              method: "POST",
+              headers: { "content-type": "application/x-sentry-envelope", "x-sentry-auth": z.auth },
+              body: body as BodyInit,
+              signal: AbortSignal.timeout(10_000),
+            }),
+          );
+          return {
+            statusCode: r.status,
+            headers: { "x-sentry-rate-limits": r.headers.get("x-sentry-rate-limits"), "retry-after": r.headers.get("retry-after") },
+          };
+        } catch {
+          return {};
+        }
+      }),
+  });
+  g.__preppedSentryServer = {
+    melden: (e, tags) => Sentry.withScope((s) => (s.setTags(tags), Sentry.captureException(e))),
+    nutzer: (kennung, rolle) => {
+      const s = Sentry.getIsolationScope();
+      s.setUser(kennung ? { id: kennung } : null);
+      if (rolle) s.setTag("rolle", rolle);
+    },
+  };
+  console.log(`[fehler-sammler] Sentry am Server aktiv (${umgebung()}, Release ${process.env.SENTRY_RELEASE?.slice(0, 7) || "unbekannt"}, Leistungsdaten ${raten().leistung} %)`);
+}
+
+/** Envelope-Kopf auf einen anderen DSN umschreiben (Admin hat ihn nach dem Start geändert) */
+function kopfAnpassen(body: string | Uint8Array, neu: string): string | Uint8Array {
+  const text = typeof body === "string" ? body : null;
+  const b = text === null ? Buffer.from(body) : Buffer.from(text, "utf8");
+  const nl = b.indexOf(0x0a);
+  if (nl === -1) return body;
+  try {
+    const kopf = JSON.parse(b.subarray(0, nl).toString("utf8"));
+    kopf.dsn = neu;
+    const schluessel = dsnZerlegen(neu)?.schluessel;
+    if (kopf.trace && schluessel) kopf.trace.public_key = schluessel;
+    return Buffer.concat([Buffer.from(JSON.stringify(kopf)), b.subarray(nl)]);
+  } catch {
+    return body;
+  }
+}
+
+/** Fehler aus instrumentation.ts → onRequestError, mit der Fehler-Nr. (digest), die die Person sieht */
+export function anfrageFehler(fehler: unknown, anfrage: Parameters<typeof Sentry.captureRequestError>[1], kontext: Parameters<typeof Sentry.captureRequestError>[2], nummer: string) {
+  Sentry.withScope((s) => {
+    if (nummer !== "-") s.setTag("fehler_nr", nummer);
+    // Kopfzeilen (Cookies, Login) gehen nicht mit – nur der Browser
+    const ua = anfrage.headers["user-agent"];
+    Sentry.captureRequestError(fehler, { ...anfrage, path: anfrage.path.split("?")[0], headers: ua ? { "user-agent": ua } : {} }, kontext);
+  });
+}

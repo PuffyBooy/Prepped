@@ -4,8 +4,8 @@ import { ALARM_REGELN, alarmKonfigLesen, alarmZustandLesen, type AlarmRegel } fr
 import { langsameAbfragen, rangliste, verlauf, ZEITRAEUME, type Zeitraum } from "@/lib/messung";
 import { seitenUrl } from "@/lib/mail";
 import { adminPflicht } from "@/lib/session";
-import { AbfragenZuruecksetzen, AlarmeJetzt, AlarmFormular, HerzschlagFormular, SammlerFormular } from "./Formulare";
-import { dsnLesen } from "@/lib/fehler-sammler";
+import { AbfragenZuruecksetzen, AlarmeJetzt, AlarmFormular, HerzschlagFormular, SammlerFormular, SammlerRatenFormular } from "./Formulare";
+import { dsnAusUmgebung, dsnLesen, ratenLesen, serverSdk, zielJetzt } from "@/lib/fehler-sammler";
 import { herzschlagUrlLesen } from "@/lib/herzschlag";
 import Verlauf from "./Verlauf";
 
@@ -21,7 +21,7 @@ export default async function UeberwachungSeite({ searchParams }: Props) {
   await adminPflicht();
   const p = await searchParams;
   const z: Zeitraum = p.z && p.z in ZEITRAEUME ? (p.z as Zeitraum) : "24h";
-  const [punkte, seiten, extern, abfragen, konfig, zustand, gesundUrl, herzschlagUrl, sammlerDsn] = await Promise.all([
+  const [punkte, seiten, extern, abfragen, konfig, zustand, gesundUrl, herzschlagUrl, sammlerDsn, sammlerRaten, sammlerZiel] = await Promise.all([
     verlauf(z),
     rangliste(z, "anfrage"),
     rangliste(z, "extern"),
@@ -31,7 +31,10 @@ export default async function UeberwachungSeite({ searchParams }: Props) {
     seitenUrl("/api/gesund"),
     herzschlagUrlLesen(),
     dsnLesen(),
+    ratenLesen(),
+    zielJetzt(),
   ]);
+  const dsnUmgebung = dsnAusUmgebung();
   const reihe = (f: (q: (typeof punkte)[number]) => number | null) => punkte.map((q) => ({ t: q.t, v: f(q) }));
   const aktiv = (Object.keys(zustand) as AlarmRegel[]).filter((r) => zustand[r]);
 
@@ -220,7 +223,26 @@ export default async function UeberwachungSeite({ searchParams }: Props) {
           sie gruppiert, mit Stelle im Code, Seite und Browser, und bekommst eine Mail. Es werden keine Namen, Konten, IP-Adressen oder Eingaben geschickt.
           Trag den DSN aus den Projekt-Einstellungen des Dienstes ein (leer = aus).
         </p>
+        <p className="leise klein">
+          Dazu kommen <b>Leistungsdaten</b> (wie lange Seiten laden, Web Vitals wie LCP/INP/CLS, langsame Server-Anfragen und Datenbank-Abfragen) und – nur
+          bei Personen, die im Cookie-Banner „Statistik“ erlaubt haben – <b>Session-Replays</b>: eine Aufnahme der Seite, in der alle Texte und Eingaben
+          unkenntlich sind und Bilder fehlen. Personen erscheinen dort nur als zufällig wirkende Kennung.
+        </p>
+        {dsnUmgebung !== undefined && (
+          <p className="meldung klein" id="sammler-umgebung">
+            {dsnUmgebung ? "Der DSN kommt aus der Umgebungsvariable SENTRY_DSN – das Feld unten gilt erst, wenn sie leer ist." : "Abgeschaltet über SENTRY_DSN=aus."}
+          </p>
+        )}
         <SammlerFormular dsn={sammlerDsn} />
+        {sammlerZiel && (
+          <p className="leise klein" id="sammler-status">
+            {serverSdk()
+              ? "Am Server läuft das Sentry-SDK (Fehler mit Stacktrace, Leistungsdaten, Datenbank-Abfragen)."
+              : "Am Server läuft das Sentry-SDK erst nach dem nächsten Neustart (Update) – bis dahin werden Fehler einfach weitergeleitet, Leistungsdaten gibt es nur aus dem Browser."}
+            {process.env.SENTRY_RELEASE ? ` Release ${process.env.SENTRY_RELEASE.slice(0, 7)}.` : ""}
+          </p>
+        )}
+        <SammlerRatenFormular {...sammlerRaten} />
       </section>
     </>
   );

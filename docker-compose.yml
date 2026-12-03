@@ -52,7 +52,19 @@ services:
       retries: 20
 
   app:
-    build: .
+    build:
+      context: .
+      # Fehler-Sammler (Sentry, .env.example): Release = Git-Commit (setzt scripts/deploy.sh), Source Maps hochladen nur
+      # mit SENTRY_AUTH_TOKEN/SENTRY_ORG/SENTRY_PROJECT in der .env. Das Token geht als Build-Secret hinein – es landet
+      # weder im Image noch in dessen Verlauf.
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
+        SENTRY_ORG: ${SENTRY_ORG:-}
+        SENTRY_PROJECT: ${SENTRY_PROJECT:-}
+        SENTRY_URL: ${SENTRY_URL:-}
+        SENTRY_REPO: ${SENTRY_REPO:-}
+      secrets:
+        - sentry_auth_token
     # Image pro Installation: <COMPOSE_PROJECT_NAME>-app (~/SacreLernen ohne Angabe: sacrelernen-app wie bisher).
     # Die Skripte geben es als APP_BILD mit (scripts/installation.sh), damit auch das Testsystem dasselbe nimmt.
     # APP_TAG nur fürs Testsystem (scripts/testsystem.sh), sonst „latest“
@@ -98,6 +110,8 @@ services:
       APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}
       APPLE_CLIENT_SECRET: ${APPLE_CLIENT_SECRET:-}
       APPLE_APP_BUNDLE_IDENTIFIER: ${APPLE_APP_BUNDLE_IDENTIFIER:-}
+      # Fehler-Sammler (Sentry, optional): DSN hier statt im Admin; SENTRY_DSN=aus schaltet ihn ganz ab
+      SENTRY_DSN: ${SENTRY_DSN:-}
       # Suchmaschinen (optional, siehe README → Suchmaschinen)
       SUCHMASCHINEN: ${SUCHMASCHINEN:-}
       GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
@@ -170,6 +184,11 @@ services:
       - ./weiche/test:/etc/caddy/test:ro,z
       - caddy-daten:/data
       - caddy-config:/config
+
+# Build-Secret für den Source-Map-Upload (leer = ohne Upload bauen)
+secrets:
+  sentry_auth_token:
+    environment: SENTRY_AUTH_TOKEN
 
 volumes:
   db-daten:

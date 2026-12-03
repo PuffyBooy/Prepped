@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
-import { abfragenZuruecksetzenAktion, alarmeJetztAktion, alarmeSpeichernAktion, herzschlagSpeichernAktion, sammlerSpeichernAktion } from "./aktionen";
+import { abfragenZuruecksetzenAktion, alarmeJetztAktion, alarmeSpeichernAktion, herzschlagSpeichernAktion, sammlerRatenAktion, sammlerSpeichernAktion } from "./aktionen";
 
 type Regel = { id: string; name: string; hilfe: string; an: boolean; schwelle: number; einheit?: string; schwelleName?: string; min?: number; max?: number; aktiv: string | null };
 
@@ -106,6 +106,36 @@ export function SammlerFormular({ dsn }: { dsn: string }) {
         Übernehmen und Testfehler schicken
       </button>
       {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</span>}
+    </form>
+  );
+}
+
+/** Fehler-Sammler: wie viel Leistungsdaten und Session-Replays (Prozent) */
+export function SammlerRatenFormular({ leistung, replay, replayFehler }: { leistung: number; replay: number; replayFehler: number }) {
+  const [e, aktion, laeuft] = useActionState(sammlerRatenAktion, null);
+  const feld = (id: string, name: string, wert: number, hilfe: string) => (
+    <label className="stapel klein" style={{ gap: 4, minWidth: 180, flex: 1 }} htmlFor={id}>
+      <span>
+        <b>{name}</b> <span className="leise">{hilfe}</span>
+      </span>
+      <span className="reihe" style={{ gap: 6 }}>
+        <input className="eingabe" id={id} name={id} type="number" min={0} max={100} step={0.5} defaultValue={wert} style={{ width: 90 }} />%
+      </span>
+    </label>
+  );
+  return (
+    <form action={aktion} className="stapel" style={{ gap: 10 }}>
+      <div className="reihe" style={{ gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
+        {feld("sammler-leistung", "Leistungsdaten", leistung, "Anteil der Seitenaufrufe mit Ladezeiten, Web Vitals, Server- und Datenbank-Zeiten")}
+        {feld("sammler-replay", "Replay: Sitzungen", replay, "Anteil aller Sitzungen, die ganz aufgenommen werden")}
+        {feld("sammler-replay-fehler", "Replay: bei Fehlern", replayFehler, "Anteil der Sitzungen, von denen bei einem Fehler die letzte Minute davor bleibt")}
+      </div>
+      <div className="reihe" style={{ gap: 8 }}>
+        <button className="knopf geist" type="submit" disabled={laeuft}>
+          Anteile speichern
+        </button>
+        {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</span>}
+      </div>
     </form>
   );
 }

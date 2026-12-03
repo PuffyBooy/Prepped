@@ -100,7 +100,9 @@ else
     docker tag "$BILD:latest" "$BILD:vorher"
     if [[ -s backups/.update-version ]]; then cp backups/.update-version backups/.update-vorher; else printf '%s\n' "$ALT_VERSION" >backups/.update-vorher; fi
   fi
-  docker compose build app
+  # Fehler-Sammler (Sentry): Commit als Release; ohne SENTRY_AUTH_TOKEN in der .env baut es ohne Source-Map-Upload
+  GIT_COMMIT="$(git rev-parse HEAD)" SENTRY_AUTH_TOKEN="${SENTRY_AUTH_TOKEN:-$(sed -n 's/^SENTRY_AUTH_TOKEN=//p' .env 2>/dev/null | tail -n 1 | tr -d "\"'")}" \
+    docker compose build app
   printf '%s %s\n' "$(git rev-parse --short HEAD)" "$(git log -1 --format=%s | tr -d '\n' | cut -c1-120)" >backups/.update-version
 
   schritt "4/5 Datenbank starten und Migrationen ausführen"
