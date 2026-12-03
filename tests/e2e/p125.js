@@ -63,7 +63,7 @@ function aufraeumen() {
   aufraeumen();
   sql(`insert into "user" (id, name, email, email_verified, username, display_username, role, vorname, nachname, tester, mind14, tour_gesehen_am, hinweise_gesehen)
     values ('${ID}', 'p125.lehrer', 'p125.lehrer@example.org', true, 'p125.lehrer', 'p125.lehrer', 'lehrkraft', 'P125', 'Lehrer', true, true, now(), '[]'::jsonb)`);
-  sql(`insert into account (id, account_id, provider_id, user_id, password) select '${ID}-acc', '${ID}', 'credential', '${ID}', password from account where provider_id = 'credential' and user_id = (select id from "user" where username = 'neu.lehrkraft')`);
+  sql(`insert into account (id, account_id, provider_id, user_id, password) select '${ID}-acc', '${ID}', 'credential', '${ID}', password from account where provider_id = 'credential' and user_id = (select id from "user" where username = 'lehrerin')`);
 
   const b = await chromium.launch();
   const seiten = [];

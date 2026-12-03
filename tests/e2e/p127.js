@@ -53,8 +53,8 @@ function aufraeumen() {
   for (const [n, rolle] of [['p127.l', 'lehrkraft'], ['p127.s', 'mitglied']]) {
     const id = n.replace('.', '_') + '-id';
     sql(`insert into "user" (id, name, email, email_verified, username, display_username, role, vorname, nachname, haupt_schule_id, tester, mind14, tour_gesehen_am, hinweise_gesehen)
-      select '${id}', '${n}', '${n}@example.org', true, '${n}', '${n}', '${rolle}', 'P127', '${n.split('.')[1]}', haupt_schule_id, false, true, now(), '["*"]'::jsonb from "user" where username = 'neu.lehrkraft'`);
-    sql(`insert into account (id, account_id, provider_id, user_id, password) select '${id}-acc', '${id}', 'credential', '${id}', password from account where provider_id = 'credential' and user_id = (select id from "user" where username = 'neu.lehrkraft')`);
+      select '${id}', '${n}', '${n}@example.org', true, '${n}', '${n}', '${rolle}', 'P127', '${n.split('.')[1]}', haupt_schule_id, false, true, now(), '["*"]'::jsonb from "user" where username = 'lehrerin'`);
+    sql(`insert into account (id, account_id, provider_id, user_id, password) select '${id}-acc', '${id}', 'credential', '${id}', password from account where provider_id = 'credential' and user_id = (select id from "user" where username = 'lehrerin')`);
   }
   const KL = sql(`insert into klasse (name, code, stufe) values ('P127 8x', 'P127' || substr(md5(random()::text), 1, 6), 8) returning id`).split('\n')[0];
   // fremde Prüfungen eines anderen Kurses (z. B. lehrerin) dürfen auf „Heute“ nicht auftauchen

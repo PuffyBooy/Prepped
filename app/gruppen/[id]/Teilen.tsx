@@ -14,6 +14,8 @@ type Props = {
   rechte: GruppenRechte;
   /** die Fächer mit den Themen, die die Person sehen darf (lib/zugang.ts) */
   faecher: Awaited<ReturnType<typeof faecherLesen>>;
+  /** Gruppe hat noch nichts (Seite zeigt „Erste Schritte“): dann kein „Teilen“-Kasten */
+  leer?: boolean;
 };
 
 /**
@@ -22,9 +24,10 @@ type Props = {
  *   - Gruppen-Admin: Themen der Gruppe für die Parallelgruppen freigeben, Schulstufe, Weitergabe-Link an den nächsten Jahrgang
  * Schalter aus → nichts.
  */
-export default async function GruppeTeilen({ ich, g, rechte, faecher }: Props) {
+export default async function GruppeTeilen({ ich, g, rechte, faecher, leer = false }: Props) {
   if (!(await teilenAn(ich))) return null;
-  const admin = g.art === "gruppe" && rechte.teilen;
+  // leere Gruppe: nichts zum Teilen anbieten – von Parallelgruppen Geteiltes aber trotzdem zeigen
+  const admin = !leer && g.art === "gruppe" && rechte.teilen;
   const themen = faecher.flatMap((f) => f.themen.filter((t) => t.sichtbar).map((t) => ({ id: t.id, titel: t.titel, href: `/${f.slug}/${t.slug}`, fachName: f.name })));
   const nachId = new Map(themen.map((t) => [t.id, t]));
   const sortiert = <T extends { fachName: string; titel: string }>(l: T[]) => l.sort((a, b) => a.fachName.localeCompare(b.fachName, "de") || a.titel.localeCompare(b.titel, "de"));

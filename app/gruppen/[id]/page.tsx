@@ -317,7 +317,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
       )}
 
       {/* Etappe 5: Teilen mit Parallelgruppen und nächstem Jahrgang (Schalter „teilen“, ./Teilen.tsx) */}
-      {!leer && <GruppeTeilen ich={ich} g={g} rechte={rechte} faecher={faecher} />}
+      <GruppeTeilen ich={ich} g={g} rechte={rechte} faecher={faecher} leer={leer} />
 
       {/* Etappe 5: Challenges (Schalter „challenges“, components/challenge/ChallengeAbschnitt.tsx) */}
       <ChallengeAbschnitt ich={ich} klasseId={g.id} art={g.art} rechte={rechte} />
