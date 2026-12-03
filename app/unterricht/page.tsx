@@ -251,7 +251,7 @@ export default async function UnterrichtSeite() {
               <div>
                 <h2>
                   {kette && <span className="los-nr">3</span>}
-                  Mein Stoff
+                  Baukasten
                 </h2>
                 <p>Themen und Lernseiten, die du baust. Deine Schüler:innen sehen sie erst, wenn du sie einem Kurs zuweist.</p>
               </div>

@@ -37,7 +37,7 @@ export default async function MediathekSeite() {
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
         <Link href="/unterricht/stoff" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Mein Stoff
+          ← Baukasten
         </Link>
         <h1>Mediathek</h1>
         <p className="lead">{istAdmin ? "Alle Unterlagen, Videos und Links – von allen Lehrkräften." : "Deine Unterlagen, Videos und Links an einem Ort."}</p>
