@@ -53,7 +53,13 @@ export default async function ChatsSeite() {
       </header>
 
       {chats.length === 0 ? (
-        <LeerZustand ikon="tutor" text="Noch keine Gespräche mit dem Tutor." knopf={{ href: "/tutor", text: "Zum Tutor" }} />
+        <LeerZustand
+          ikon="tutor"
+          titel="Noch keine Chats"
+          text="Frag den Tutor, wenn du hängst – zum ganzen Stoff oder direkt auf einer Lernseite. Deine Gespräche landen dann hier."
+          knopf={{ href: "/tutor?neu=1", text: "Tutor fragen" }}
+          neben={{ href: "/faecher", text: "Zu den Fächern" }}
+        />
       ) : (
         <>
           {[...gruppen.entries()].map(([gruppe, liste]) => (

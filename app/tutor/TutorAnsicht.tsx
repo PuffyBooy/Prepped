@@ -1,6 +1,8 @@
 import Link from "next/link";
+import LeerZustand from "@/components/LeerZustand";
 import Tutor from "@/components/Tutor";
 import FachWahl from "./FachWahl";
+import BeispielFragen from "./BeispielFragen";
 import { chatsLesen } from "@/lib/chats";
 import { chatAufbewahrungLesen, tageslimitFuer } from "@/lib/einstellungen";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
@@ -50,7 +52,7 @@ export default async function TutorAnsicht({ ich, sp, oben }: { ich: AktuellerNu
   if (ich.ansichtVon) {
     return (
       <main className="seite">
-        <p className="panel leise">Tutor-Gespräche sind privat – beim „Als Nutzer ansehen“ gibt es keinen Tutor.</p>
+        <LeerZustand ikon="schloss" text="Tutor-Gespräche sind privat – beim „Als Nutzer ansehen“ gibt es keinen Tutor." />
       </main>
     );
   }
@@ -64,7 +66,7 @@ export default async function TutorAnsicht({ ich, sp, oben }: { ich: AktuellerNu
         </Link>
         <FachWahl key={fachSlug} wert={fachSlug} faecher={faecher.map((f) => ({ slug: f.slug, name: f.name }))} />
         <nav className="tutor-seite-chats">
-          {chats.length === 0 && <p className="leise klein">Noch keine Gespräche.</p>}
+          {chats.length === 0 && <BeispielFragen />}
           {[...gruppen.entries()].map(([g, liste]) => (
             <div key={g} className="stapel" style={{ gap: 2 }}>
               <span className="menue-titel">{g}</span>

@@ -43,7 +43,13 @@ export default async function KurseSeite() {
       </header>
       {kurse.length === 0 ? (
         ich.rolle === "mitglied" ? (
-          <LeerZustand ikon="kurse" text="Du bist noch in keinem Kurs. Mit dem Klassen-Code deiner Lehrkraft kommst du hinein." knopf={{ href: "/gruppen/beitreten", text: "Code einlösen" }} />
+          <LeerZustand
+            ikon="kurse"
+            titel="Noch in keinem Kurs"
+            text="Mit dem Code deiner Lehrkraft kommst du in ihren Kurs – mit Stoff, Prüfungen und Abgaben."
+            knopf={{ href: "/gruppen/beitreten", text: "Code eingeben" }}
+            neben={{ href: "/faecher", text: "Erst mal allein lernen" }}
+          />
         ) : (
           <LeerZustand
             ikon="kurse"
