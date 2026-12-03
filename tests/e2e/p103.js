@@ -91,7 +91,7 @@ function aufraeumen() {
     pruef((await text(r, '#benutzername-hilfe')).includes('reserviert'), '„lehrer.p103“: Rollen-Wort abgelehnt');
     await r.fill('#benutzername', 'p103.arsch');
     await r.waitForTimeout(900);
-    pruef((await text(r, '#benutzername-hilfe')).includes('nicht annehmen'), 'Schimpfwort abgelehnt');
+    pruef((await text(r, '#benutzername-hilfe')).includes('passt leider nicht'), 'Schimpfwort abgelehnt');
     await r.locator('[data-test="name-vorschlaege"] .name-vorschlag').first().click();
     await r.waitForTimeout(900);
     pruef((await r.locator('.reg-frei').count()) === 1, 'Vorschlag angeklickt → „✓ frei“');
