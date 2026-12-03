@@ -14,7 +14,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
 
 (async () => {
   sql(`delete from rate_limit; delete from login_fehlversuch`);
-  sql(`insert into ki_einwilligung (user_id, version) select id, '2026-11-29' from "user" where username='schueler.a' on conflict (user_id) do update set version=excluded.version`);
+  sql(`insert into ki_einwilligung (user_id, version) select id, '2026-12-03' from "user" where username='schueler.a' on conflict (user_id) do update set version=excluded.version`);
   const alt = sql(`select username||'|'||created_at||'|'||coalesce(neuigkeiten_gesehen_am::text,'')||'|'||hinweise_gesehen::text from "user" where username in ('schueler.a','schueler.c','lehrerin')`);
   sql(`delete from demo_welt where beispiel and lehrer_id=(select id from "user" where username='lehrerin')`);
   const b = await chromium.launch();

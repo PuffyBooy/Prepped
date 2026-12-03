@@ -5,6 +5,7 @@ import { z } from "zod";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { pruefeAuswahl, pruefeText, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 import { budgetStand } from "@/lib/ki-bau";
+import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
 import { kiSperrGrund } from "@/lib/eltern";
 import { funktionPflicht } from "@/lib/funktion-pflicht";
 import { demoSperre, nutzerPflicht } from "@/lib/session";
@@ -42,10 +43,12 @@ function pfad(themaId: string) {
   return `/sprachen/${themaId}`;
 }
 
-/** KI-Funktionen: Kostenbremse, Budget, Eltern-Zustimmung unter 14 und Versuchsbremse wie bei den Übungssets */
+/** KI-Funktionen: Kostenbremse, Budget, Eltern-Zustimmung unter 14, KI-Einwilligung für Schüler:innen (der „Wunsch“ bzw. das Verb geht an die KI) und Versuchsbremse wie bei den Übungssets */
 async function kiErlaubt(ich: Awaited<ReturnType<typeof nutzerPflicht>>): Promise<string | null> {
   const eltern = await kiSperrGrund(ich);
   if (eltern) return eltern;
+  const einwilligung = await schuelerKiEinwilligungGrund(ich);
+  if (einwilligung) return einwilligung;
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return budget.grund;
   const warten = bremse("uebungsset", ich.id);

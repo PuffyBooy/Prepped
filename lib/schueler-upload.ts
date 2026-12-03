@@ -1,4 +1,5 @@
 import "server-only";
+import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
 import { kiSperrGrund } from "@/lib/eltern";
 import { gruppeMitRechten } from "@/lib/gruppen";
 import { uploadSperre } from "@/lib/kostenbremse";
@@ -22,7 +23,9 @@ export async function schuelerUploadAn(ich: AktuellerNutzer) {
 /**
  * Darf diese Person in dieser Gruppe hochladen bzw. Stapel bearbeiten? null = ja, sonst ein freundlicher Text.
  * Prüft Schalter, Gruppe (nur art „gruppe“, Recht „beitragen“), „Als Nutzer ansehen“ und die Kostenbremse.
- * Mit ki = true zusätzlich die Eltern-Zustimmung (lib/eltern.ts kiSperrGrund) – vor allem, was die KI startet.
+ * Mit ki = true zusätzlich die Eltern-Zustimmung (lib/eltern.ts kiSperrGrund) und die KI-Einwilligung (Schüler:innen,
+ * lib/einwilligung.ts) – vor allem, was die KI startet, und schon beim Hochladen selbst: die Dateien sind nur für die KI
+ * da (Vorprüfung, Seitenbau), große PDFs gehen gleich danach an die KI (lib/material-nachher.ts → lib/pdf-auszug.ts).
  */
 export async function gruppenUploadGrund(ich: AktuellerNutzer, klasseId: number, opt: { ki?: boolean } = {}): Promise<string | null> {
   if (!(await schuelerUploadAn(ich))) return "Hochladen in Gruppen ist noch nicht freigeschaltet.";
@@ -36,6 +39,8 @@ export async function gruppenUploadGrund(ich: AktuellerNutzer, klasseId: number,
   if (opt.ki) {
     const eltern = await kiSperrGrund(ich);
     if (eltern) return eltern;
+    const einwilligung = await schuelerKiEinwilligungGrund(ich);
+    if (einwilligung) return einwilligung;
   }
   return null;
 }

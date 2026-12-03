@@ -63,7 +63,7 @@ function aufraeumen() {
     sql(`insert into "user" (id, name, email, email_verified, username, display_username, role, vorname, nachname, haupt_schule_id, tester, mind14, tour_gesehen_am, hinweise_gesehen)
       select '${id}-id', '${n}', '${n}@example.org', true, '${n}', '${n}', 'mitglied', 'P109', '${n.split('.')[1]}', haupt_schule_id, ${tester}, true, now(), '["*"]'::jsonb from "user" where username = 'schueler.a'`);
     sql(`insert into account (id, account_id, provider_id, user_id, password) select '${id}-acc', '${id}-id', 'credential', '${id}-id', password from account where provider_id = 'credential' and user_id = (select id from "user" where username = 'schueler.a')`);
-    sql(`insert into ki_einwilligung (user_id, version) values ('${id}-id', '2026-11-29')`);
+    sql(`insert into ki_einwilligung (user_id, version) values ('${id}-id', '2026-12-03')`);
     // dieselben Klassen wie schueler.a: „Lineare Funktionen“ gehört einer Lehrkraft und ist nur für deren Klassen sichtbar
     sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) select klasse_id, '${id}-id', rolle from klassen_mitglied where user_id = (select id from "user" where username = 'schueler.a')`);
   }

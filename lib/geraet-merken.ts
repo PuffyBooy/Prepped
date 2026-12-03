@@ -8,13 +8,18 @@ import { BILD_FARBEN } from "@/lib/konto-bereiche";
 import { BENUTZERNAME_MUSTER } from "@/lib/passwort";
 
 /**
- * Etappe 8 · „Willkommen zurück, Lena“: Nach dem Anmelden merkt sich DIESES Gerät Benutzername, Vorname und Avatar
- * (Cookie, 180 Tage). Die Login-Seite zeigt dann oben den Avatar und füllt den Namen vor; „Nicht du?“ löscht es,
- * ebenso der Haken „Auf diesem Gerät vergessen“ beim Abmelden und Konto → Sicherheit → Geräte.
+ * Etappe 8 · „Willkommen zurück, Lena“: NUR wenn man beim Anmelden „Auf diesem Gerät merken“ anhakt (Opt-in, Vorgabe
+ * aus – app/login/LoginFormular.tsx), merkt sich DIESES Gerät Benutzername, Vorname und Avatar (Cookie prepped_geraet,
+ * 180 Tage, httpOnly). Die Login-Seite zeigt dann oben den Avatar und füllt den Namen vor; „Nicht du?“ löscht es,
+ * ebenso der Haken „Auf diesem Gerät vergessen“ beim Abmelden, Konto → Sicherheit → Geräte und ein Anmelden ohne
+ * Häkchen. Ist das Cookie schon da, frischen Anmelden (mit Häkchen), neuer Avatar und neuer Benutzername es auf.
+ * Anmelden mit Google/Apple setzt es nie (dort gibt es kein Häkchen).
  *
  * Datenschutz: Nur was im Cookie dieses Geräts steht, wird gezeigt. Der Server holt NIE den Avatar zu einem
  * eingetippten Namen – sonst könnte jeder durch Ausprobieren Profilbilder und Vornamen sehen.
- * Kein Passwort, kein Token: Das Cookie meldet niemanden an. Technisch nötig für die Funktion, keine Statistik.
+ * Kein Passwort, kein Token: Das Cookie meldet niemanden an. Keine Statistik. Mitgelesen wird es nur noch beim
+ * Registrieren über einen Einladungslink (lib/einladen-programm.ts: gleiches Gerät wie die einladende Person?) – ohne
+ * Cookie entfällt dieser Abgleich einfach.
  */
 
 export const GERAET_COOKIE = "prepped_geraet";

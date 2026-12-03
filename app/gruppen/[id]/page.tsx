@@ -18,7 +18,7 @@ import { kalenderPruefungen, themenZurWahl } from "@/lib/pruefungskalender";
 import { istBeta, schalterAn } from "@/lib/schalter";
 import { schuelerUploadAn } from "@/lib/schueler-upload";
 import { nutzerPflicht } from "@/lib/session";
-import { gruppenThemen, werLerntWas } from "@/lib/wer-lernt-was";
+import { gruppenThemen, lernenZeigenLesen, werLerntWas } from "@/lib/wer-lernt-was";
 import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
 import { gruppeAusLink, sucheText } from "@/lib/gruppen-link";
@@ -88,7 +88,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
   // Etappe 5: Prüfungskalender (Countdown, Monat, „Mein Lernplan“) und „Wer lernt was“ (nur Mitglieder einer Gruppe)
   const [kalenderAn, lernenAn] = await Promise.all([schalterAn("pruefungskalender", ich), istGruppe && rolle ? schalterAn("wer_lernt_was", ich) : false]);
   const kalenderBeta = await istBeta("pruefungskalender");
-  const lernen = lernenAn ? await werLerntWas(g.mitglieder, gruppenThemen(faecher, infos, g.id)) : [];
+  const [lernen, ichZeige] = lernenAn ? await Promise.all([werLerntWas(g.mitglieder, gruppenThemen(faecher, infos, g.id)), lernenZeigenLesen(ich.id)]) : [[], false];
   // Etappe 8: Profilbilder, Mini-Profil (/@name) und „Einladen per Benutzername“ (je ein Schalter)
   const [avatarAn, profilAn, nameEinladenAn] = await Promise.all([
     schalterAn("avatar", ich),
@@ -294,7 +294,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
         )}
       </section>
 
-      {lernenAn && <WerLerntWas eintraege={lernen} ichId={ich.id} bilder={avatarAn ? bilder : undefined} profile={profilAn ? Object.fromEntries(g.mitglieder.map((m) => [m.userId, m.benutzername])) : undefined} />}
+      {lernenAn && <WerLerntWas eintraege={lernen} ichId={ich.id} ichZeige={ichZeige} bilder={avatarAn ? bilder : undefined} profile={profilAn ? Object.fromEntries(g.mitglieder.map((m) => [m.userId, m.benutzername])) : undefined} />}
 
       <section className="stapel" id="wuensche-fragen">
         <h2>{mitLehrkraft ? "Fragen & Merkzettel" : "Merkzettel"}</h2>

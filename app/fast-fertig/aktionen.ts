@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
 import { benutzernamePruefen, benutzernameSchluessel, VERGEBEN_TEXT } from "@/lib/benutzername";
+import { klarnameFehler } from "@/lib/namenspruefung";
 import { elternEmailMerken, elternEmailPruefen, elternMailAnfordern } from "@/lib/eltern";
 import { einladungZuordnen } from "@/lib/einladungslinks";
 import { BENUTZERNAME_MUSTER } from "@/lib/passwort";
@@ -43,6 +44,8 @@ export async function fastFertig(_vorher: FastFertigStatus, formular: FormData):
   const eltern = elternRoh ? elternEmailPruefen(elternRoh, ich.email) : null;
   if (eltern && "fehler" in eltern) return { fehler: `E-Mail deiner Eltern: ${eltern.fehler}` };
 
+  const klarFehler = klarnameFehler(d.vorname, d.nachname);
+  if (klarFehler) return { fehler: klarFehler };
   const p = await benutzernamePruefen(d.benutzername, { vorname: d.vorname, nachname: d.nachname, eigeneId: ich.id });
   if (!p.ok) return { fehler: p.fehler, vorschlaege: p.vorschlaege };
   try {

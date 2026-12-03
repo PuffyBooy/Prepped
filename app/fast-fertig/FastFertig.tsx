@@ -113,6 +113,10 @@ export default function FastFertig({ vorname, nachname, email }: { vorname: stri
           <a href="/datenschutz" target="_blank" rel="noopener">
             Datenschutzerklärung
           </a>
+          . Mit dem Weitermachen akzeptierst du die{" "}
+          <a href="/nutzungsbedingungen" target="_blank" rel="noopener">
+            Nutzungsbedingungen
+          </a>
           .
         </span>
         <label className="reihe" style={{ gap: 8, fontWeight: 700, justifyContent: "flex-start" }}>

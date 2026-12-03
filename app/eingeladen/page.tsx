@@ -66,7 +66,7 @@ export default async function EingeladenSeite() {
             <SozialKnoepfe anbieter={anbieter} oder={null} />
           </>
         )}
-        <p className="leise klein">{vorname || "Die Person, die dich eingeladen hat,"} sieht nur deinen Vornamen und ob du schon gelernt hast. Sonst nichts.</p>
+        <p className="leise klein">{vorname || "Die Person, die dich eingeladen hat,"} sieht nur deinen Vornamen, ob deine Anmeldung fertig ist und an wie vielen Tagen du gelernt hast. Sonst nichts.</p>
       </div>
     </AuthRahmen>
   );

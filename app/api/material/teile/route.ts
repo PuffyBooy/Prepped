@@ -35,7 +35,8 @@ export async function POST(anfrage: Request) {
   const sperre = await funktionApiSperre(gruppe === null ? "stoff" : "gruppen");
   if (sperre) return sperre;
   if (gruppe !== null) {
-    const grund = await gruppenUploadGrund(ich, gruppe);
+    // ki: true – die Dateien gehen an die KI (Vorprüfung, große PDFs gleich nach dem Upload): Eltern-OK und KI-Einwilligung
+    const grund = await gruppenUploadGrund(ich, gruppe, { ki: true });
     if (grund) return json(403, { ok: false, text: grund });
     if (p.get("thema")) return json(400, { ok: false, text: "In der Gruppe ohne Thema hochladen." });
     if (!gruppenDateiErlaubt(p.get("name") ?? "")) return json(415, { ok: false, text: "Dieser Dateityp geht hier nicht – keine Videos." });

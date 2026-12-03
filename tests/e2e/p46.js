@@ -14,7 +14,7 @@ const konfig = () => JSON.parse(sql(`select wert from einstellung where schluess
 (async () => {
   sql(`delete from rate_limit; delete from login_fehlversuch`);
   const A = sql(`select id from "user" where username='schueler.a'`);
-  sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-11-29') on conflict (user_id) do update set version=excluded.version`);
+  sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-12-03') on conflict (user_id) do update set version=excluded.version`);
   sql(`delete from ki_nutzung where zweck='websuche'`);
   const vorKosten = sql(`select coalesce(max(id),0) from ki_nutzung`);
   const altKonfig = sql(`select wert from einstellung where schluessel='ki_konfig'`);

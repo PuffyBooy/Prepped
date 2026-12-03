@@ -3,7 +3,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
 import { lernenZeigenSetzen } from "./lernen-aktionen";
 
-/** Etappe 5 · Schalter „In meinen Gruppen zeigen, was ich lerne“ (user.lernen_zeigen, Vorgabe an; lib/wer-lernt-was.ts) */
+/** Etappe 5 · Schalter „In meinen Gruppen zeigen, was ich lerne“ (user.lernen_zeigen, Vorgabe aus; lib/wer-lernt-was.ts) */
 export default function LernenZeigen({ an: start, beta = true }: { an: boolean; beta?: boolean }) {
   const [, starten] = useTransition();
   const [an, setzen] = useOptimistic(start);
@@ -29,7 +29,10 @@ export default function LernenZeigen({ an: start, beta = true }: { an: boolean; 
         />
         <span>
           <b>In meinen Gruppen zeigen, was ich lerne</b>{" "}
-          <span className="leise klein">– die anderen Mitglieder sehen, welches Thema du in den letzten 7 Tagen geöffnet oder geübt hast. Nie Punkte oder Ergebnisse.</span>
+          <span className="leise klein">
+            – die anderen Mitglieder sehen, welches Thema du in den letzten 7 Tagen geöffnet oder geübt hast, und auf deinem Profil, an wie vielen Tagen du
+            gelernt hast. Nie Punkte oder Ergebnisse. Aus, bis du es hier einschaltest.
+          </span>
         </span>
       </label>
       {meldung && (

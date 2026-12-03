@@ -27,12 +27,12 @@ const ZUSTAND: Record<MeineEinladung["zustand"], string> = {
 };
 
 function wasFehlt(e: MeineEinladung): string {
-  if (e.zustand === "echt") return "Mail bestätigt und an 3 Tagen gelernt.";
+  if (e.zustand === "echt") return `Anmeldung fertig und an ${LERNTAGE} Tagen gelernt.`;
   if (e.zustand === "monat") return `Echt dabei – diesen Monat sind schon ${MONATS_GRENZE} gezählt.`;
   if (e.zustand === "pruefung") return "Wir schauen uns diese Einladung kurz an.";
   if (e.zustand === "gesperrt" || e.zustand === "abgelaufen") return e.zustand === "abgelaufen" ? `Nicht an ${LERNTAGE} Tagen in ${FRIST_TAGE} Tagen gelernt.` : "Diese Einladung zählt nicht.";
-  if (!e.mailOk) return "Angemeldet, Mail noch nicht bestätigt.";
-  if (e.elternFehlt) return "Wartet auf die Zustimmung der Eltern.";
+  // neutral: ob die Mail oder (unter 14) die Eltern-Zustimmung fehlt, verraten wir nicht (kein Hinweis aufs Alter)
+  if (!e.startklar) return "Angemeldet, aber noch nicht ganz startklar.";
   const fehlt = LERNTAGE - e.lerntage;
   return `Noch ${fehlt} ${fehlt === 1 ? "Lerntag" : "Lerntage"}, ${e.tageRest} ${e.tageRest === 1 ? "Tag" : "Tage"} Zeit.`;
 }
@@ -40,7 +40,7 @@ function wasFehlt(e: MeineEinladung): string {
 /**
  * Etappe 9 · „Freunde einladen“ (Schalter „einladen_programm“, lib/einladen-programm.ts; Entwurf ideen.html#einladen):
  * Wunsch-Link /e/<benutzername> und Kurz-Link /e/<code>, QR, Fortschritt zur nächsten Stufe, Liste der Einladungen
- * (nur Vorname und die drei Schritte), Belohnungen und Plus-Guthaben (läuft erst nach der Startphase).
+ * (nur Vorname, ob die Anmeldung fertig ist, und die Lerntage – wie auf /eingeladen versprochen), Belohnungen und Plus-Guthaben (läuft erst nach der Startphase).
  */
 export default async function FreundeSeite() {
   const ich = await nutzerPflicht();
@@ -214,12 +214,12 @@ export default async function FreundeSeite() {
       <section className="panel stapel" id="freunde-regeln">
         <h2>Wann zählt eine Einladung?</h2>
         <p>
-          Erst, wenn die Person echt dabei ist: Mail bestätigt und an {LERNTAGE} verschiedenen Tagen gelernt, innerhalb von {FRIST_TAGE} Tagen nach der Anmeldung.
+          Erst, wenn die Person echt dabei ist: Anmeldung fertig (Mail bestätigt) und an {LERNTAGE} verschiedenen Tagen gelernt, innerhalb von {FRIST_TAGE} Tagen nach der Anmeldung.
           Ein Lerntag ist ein Tag mit einer geöffneten Lernseite oder einer Übung.
         </p>
         <p className="leise klein">
           Pro Monat zählen höchstens {MONATS_GRENZE} Einladungen, der Rest im nächsten Monat. Eingeladene sehen von dir nur Vorname und Profilbild. Du siehst von
-          ihnen nur den Vornamen und ob sie schon gelernt haben. Eigene Zweit-Konten zählen nicht.
+          ihnen nur den Vornamen, ob die Anmeldung fertig ist und an wie vielen Tagen sie gelernt haben. Eigene Zweit-Konten zählen nicht.
         </p>
         <p className="leise klein">
           Deinen alten Link findest du weiter unter <Link href="/konto/schule#einladen">Konto → Schule &amp; Klassen</Link>.

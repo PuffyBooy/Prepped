@@ -27,7 +27,7 @@ async function fragen(p, text) {
   const A = sql(`select id from "user" where username='schueler.a'`);
   // eigenes Blatt im Mathe-Kurs von schueler.a (Kurs 2), Frist morgen – am Ende wieder weg
   const BLATT = Number(sql(`insert into aufgabenblatt (titel, eingabe, beispiele, frist, kurs_id, schwelle) values ('HÜ P67 · Geraden', '7.31, 7.32', '[{"id":"7.31","teile":[]},{"id":"7.32","teile":[]}]', now() + interval '1 day', 2, 50) returning id`).split('\n')[0]);
-  const einwilligen = () => sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-11-29') on conflict (user_id) do update set version=excluded.version`);
+  const einwilligen = () => sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-12-03') on conflict (user_id) do update set version=excluded.version`);
   sql(`delete from rate_limit; delete from tutor_frage where user_id='${A}'`);
   einwilligen();
   const b = await chromium.launch();
