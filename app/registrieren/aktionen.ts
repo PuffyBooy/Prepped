@@ -22,6 +22,7 @@ import {
 } from "@/lib/einladungen";
 import { klasseZuCode } from "@/lib/klassen";
 import { benutzernamePruefen, VERGEBEN_TEXT } from "@/lib/benutzername";
+import { klarnameFehler } from "@/lib/namenspruefung";
 import { ipAusHeadern, bremse, warteSekunden } from "@/lib/versuchsbremse";
 import { willkommensMail } from "@/lib/konto-mails";
 import { botPruefenFormular } from "@/lib/botschutz";
@@ -168,6 +169,9 @@ export async function registrieren(
   const elternRoh = mind14 === false ? String(formular.get("elternEmail") ?? "").trim() : "";
   const eltern = elternRoh ? elternEmailPruefen(elternRoh, d.email) : null;
   if (eltern && "fehler" in eltern) return { fehler: `E-Mail deiner Eltern: ${eltern.fehler}`, schritt: 2, ...zurueck };
+  // Vor- und Nachname: keine Beleidigungen, NS-Wörter oder „Admin“ (lib/namenspruefung.ts)
+  const klarFehler = klarnameFehler(d.vorname, d.nachname);
+  if (klarFehler) return { fehler: klarFehler, schritt: 1, ...zurueck };
   // Etappe 8: Benutzername frei, nicht zu ähnlich (lena.maier = lena_maier), nicht reserviert, kein gesperrtes Wort
   const namePruefung = await benutzernamePruefen(d.benutzername, { vorname: d.vorname, nachname: d.nachname });
   if (!namePruefung.ok) return { fehler: namePruefung.fehler, schritt: 1, vorschlaege: namePruefung.vorschlaege, ...zurueck };
