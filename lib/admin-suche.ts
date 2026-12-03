@@ -5,7 +5,7 @@ import { ADMIN_BEREICHE } from "@/lib/admin-menue";
 import { faecherLesen } from "@/lib/inhalte";
 import { kurzIdAnzeigen, kurzIdLesen, type KurzIdArt } from "@/lib/kurz-id";
 import { nutzerSuchen } from "@/lib/nutzer-suche";
-import { STATUS_TEXT, type SchulStatus } from "@/lib/schulen";
+import { schulIdsSuchen, STATUS_TEXT, type SchulStatus } from "@/lib/schulen";
 import { normal, suchbegriffe } from "@/lib/suche";
 
 /**
@@ -57,8 +57,13 @@ async function personen(q: string, grenze: number): Promise<SuchEintrag[]> {
   }));
 }
 
-async function schulen(woerter: string[], grenze: number, kurz: string | null): Promise<SuchEintrag[]> {
-  const bed = oderKurz(jedesWort(woerter, (w) => sql`s.name ilike ${muster(w)} or s.ort ilike ${muster(w)} or s.plz ilike ${`${w.replace(/[\\%_]/g, "")}%`} or s.skz = ${w}`), sql`s.kurz_id`, kurz);
+/** Schulen über die Schulsuche (lib/schulsuche.ts: Akzente, Adresse, Tippfehler egal), dazu die genaue Kurz-ID */
+async function schulen(q: string, grenze: number, kurz: string | null): Promise<SuchEintrag[]> {
+  const ids = await schulIdsSuchen(q, Math.max(grenze * 3, 20));
+  if (!ids.length && !kurz) return [];
+  const feld = `{${ids.join(",")}}`; // nur ganze Zahlen – als ein Parameter (Postgres-Array)
+  const bed = kurz ? sql`(s.kurz_id = ${kurz} or s.id = any(${feld}::int[]))` : sql`s.id = any(${feld}::int[])`;
+  const reihe = sql`array_position(${feld}::int[], s.id)`;
   // benutzte Schulen (mit Mitgliedern oder nicht mehr nur aus dem Verzeichnis) zuerst, dann die übrigen aus dem Verzeichnis
   const r = await db.execute<{ id: number; name: string; ort: string; plz: string; skz: string | null; kurz_id: string; status: string; offiziell: boolean; mitglieder: number; benutzt: boolean }>(sql`
     select s.id, s.name, s.ort, s.plz, s.skz, s.kurz_id, s.status, s.offiziell,
@@ -66,7 +71,7 @@ async function schulen(woerter: string[], grenze: number, kurz: string | null): 
       (s.status <> 'verzeichnis' or exists (select 1 from schul_mitglied m where m.schule_id = s.id)) as benutzt
     from schule s
     where ${bed}
-    order by benutzt desc, s.offiziell desc, s.aufgelassen_am is not null, s.name
+    order by benutzt desc, s.offiziell desc, s.aufgelassen_am is not null, ${reihe} nulls first, s.name
     limit ${grenze}`);
   return r.rows.map((s) => ({
     titel: s.name,
@@ -184,7 +189,7 @@ export async function adminSuchen(eingabe: string, grenze = 8): Promise<SuchGrup
   const fachName = new Map(faecher.map((f) => [f.slug, f.name]));
   const [p, s, k, ku] = await Promise.all([
     personen(q, g),
-    nurNummer ? Promise.resolve([]) : schulen(woerter, g, kurzFuer(q, "S")),
+    nurNummer ? Promise.resolve([]) : schulen(q, g, kurzFuer(q, "S")),
     nurNummer ? Promise.resolve([]) : klassen(woerter, g, kurzFuer(q, "G")),
     nurNummer ? Promise.resolve([]) : kurse(woerter, g, fachName),
   ]);

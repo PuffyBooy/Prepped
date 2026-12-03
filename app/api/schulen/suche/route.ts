@@ -8,7 +8,7 @@ import { schulenSuchen } from "@/lib/schulen";
 export async function GET(anfrage: Request) {
   const q = (new URL(anfrage.url).searchParams.get("q") ?? "").slice(0, 100);
   const treffer = await schulenSuchen(q, 15);
-  const schulen = treffer.map((s) => ({ id: s.id, slug: s.slug, name: s.name, ort: s.ort, plz: s.plz, schultyp: s.schultyp, offiziell: s.offiziell }));
+  const schulen = treffer.map((s) => ({ id: s.id, slug: s.slug, name: s.name, ort: s.ort, plz: s.plz, strasse: s.strasse, schultyp: s.schultyp, offiziell: s.offiziell }));
   return Response.json(
     { schulen },
     { headers: { "cache-control": "private, max-age=60", "x-robots-tag": "noindex" } },

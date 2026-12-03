@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 
-export type SchulVorschlag = { id: number; slug: string; name: string; ort: string; plz: string; schultyp: string; offiziell: boolean };
+export type SchulVorschlag = { id: number; slug: string; name: string; ort: string; plz: string; strasse?: string; schultyp: string; offiziell: boolean };
 
 type Props = {
   /** Name des versteckten Felds mit der Schul-Id („“ = ohne Schule) */
@@ -20,10 +20,10 @@ type Props = {
 const OHNE = "ohne" as const;
 type Wahl = SchulVorschlag | typeof OHNE | null;
 
-const ort = (s: SchulVorschlag) => [s.plz, s.ort].filter(Boolean).join(" ");
+const ort = (s: SchulVorschlag) => [s.strasse, [s.plz, s.ort].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 
 /**
- * Schule suchen und wählen (Name, Ort, PLZ oder Schulkennzahl): Vorschläge aus /api/schulen/suche, auswählen mit
+ * Schule suchen und wählen (Name, Ort, PLZ, Adresse oder Schulkennzahl; Akzente und kleine Tippfehler egal): Vorschläge aus /api/schulen/suche, auswählen mit
  * Klick oder ↑ ↓ Enter. Die Wahl steht im versteckten Feld `name` (Schul-Id, leer = ohne Schule).
  */
 export default function SchulWahl({ name = "schuleId", id, ohneSchule = false, ohne = [], onWahl, gesperrt }: Props) {
@@ -119,7 +119,7 @@ export default function SchulWahl({ name = "schuleId", id, ohneSchule = false, o
               aria-expanded={listeOffen}
               aria-controls={liste}
               aria-activedescendant={listeOffen && optionen[markiert] ? `${liste}-${markiert}` : undefined}
-              placeholder="Name, Ort oder PLZ deiner Schule"
+              placeholder="Name, Ort, PLZ oder Adresse deiner Schule"
               autoComplete="off"
               enterKeyHint="search"
               maxLength={100}

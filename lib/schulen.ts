@@ -1,11 +1,12 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { and, asc, eq, ilike, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { schule, schulMitglied, user } from "@/lib/db/schema";
 import { lesen, schreiben } from "@/lib/einstellungen";
 import type { AktuellerNutzer } from "@/lib/session";
 import { slugAus } from "@/lib/schul-text";
+import { schulenFinden, suchIndex, wienBezirk, type SuchSchule } from "@/lib/schulsuche";
 
 /**
  * Schulen (Etappe 2, docs/plan-mega.md): Verzeichnis, Mitgliedschaften, Bestätigung, Schul-Admins, Aussehen.
@@ -121,42 +122,115 @@ export function istOffiziell(s: Pick<Schule, "offiziell">): boolean {
 
 /* ---------- Lesen ---------- */
 
-export type SchulTreffer = Pick<Schule, "id" | "slug" | "name" | "ort" | "plz" | "bundesland" | "schultyp" | "offiziell" | "status">;
-const TREFFER = {
-  id: schule.id,
-  slug: schule.slug,
-  name: schule.name,
-  ort: schule.ort,
-  plz: schule.plz,
-  bundesland: schule.bundesland,
-  schultyp: schule.schultyp,
-  offiziell: schule.offiziell,
-  status: schule.status,
-};
+export type SchulTreffer = Pick<Schule, "id" | "slug" | "name" | "ort" | "plz" | "strasse" | "bundesland" | "schultyp" | "offiziell" | "status">;
+
+/* Suche im Speicher (lib/schulsuche.ts): alle Schulen (~2.500) einmal laden, dann ohne Datenbank suchen – Akzente,
+ * Umlaute, Bindestriche und kleine Tippfehler egal, auch nach Adresse, PLZ und Wiener Bezirk. Vor jeder Suche prüft
+ * ein billiger Fingerabdruck (Anzahl + Prüfsumme der gesuchten Spalten, ~1 ms), ob sich etwas geändert hat (Import,
+ * Admin, Schul-Admin, andere Server-Prozesse) – dann wird neu geladen. */
+type SuchEintrag = SuchSchule & { treffer: SchulTreffer; aufgelassen: boolean };
+type SuchDaten = { alle: ReturnType<typeof suchIndex>; offen: ReturnType<typeof suchIndex>; nachId: Map<number, SuchEintrag> };
+let suchStand: { abdruck: string; laden: Promise<SuchDaten> } | null = null;
+
+async function suchAbdruck(): Promise<string> {
+  const r = await db.execute<{ n: number; summe: string }>(sql`
+    select count(*)::int as n, coalesce(sum(hashtext(concat_ws('|', id, name, ort, plz, strasse, bundesland, schultyp, schulart, skz, kurz_id,
+      offiziell, status, aufgelassen_am))::bigint), 0)::text as summe
+    from schule`);
+  const z = r.rows[0];
+  return `${z?.n ?? 0}:${z?.summe ?? 0}`;
+}
+
+async function suchDaten(): Promise<SuchDaten> {
+  const abdruck = await suchAbdruck();
+  if (suchStand && suchStand.abdruck === abdruck) return suchStand.laden;
+  const laden = (async () => {
+    const zeilen = await db
+      .select({
+        id: schule.id,
+        slug: schule.slug,
+        name: schule.name,
+        ort: schule.ort,
+        plz: schule.plz,
+        strasse: schule.strasse,
+        bundesland: schule.bundesland,
+        schultyp: schule.schultyp,
+        schulart: schule.schulart,
+        skz: schule.skz,
+        kurzId: schule.kurzId,
+        offiziell: schule.offiziell,
+        status: schule.status,
+        aufgelassenAm: schule.aufgelassenAm,
+      })
+      .from(schule);
+    const eintraege: SuchEintrag[] = zeilen.map((z) => {
+      const b = /wien/i.test(z.ort) || z.bundesland === "Wien" ? wienBezirk(z.plz) : null;
+      return {
+        id: z.id,
+        name: z.name,
+        ort: z.ort,
+        plz: z.plz,
+        strasse: z.strasse,
+        bundesland: z.bundesland,
+        bezirk: b ? `${b.nummer}. Bezirk ${b.name}` : undefined,
+        skz: z.skz,
+        kurzId: z.kurzId,
+        schultyp: z.schultyp,
+        schulart: z.schulart,
+        // offizielle und schon genutzte Schulen zuerst
+        rang: z.offiziell ? 0 : z.status !== "verzeichnis" ? 1 : 2,
+        aufgelassen: z.aufgelassenAm !== null,
+        treffer: {
+          id: z.id,
+          slug: z.slug,
+          name: z.name,
+          ort: z.ort,
+          plz: z.plz,
+          strasse: z.strasse,
+          bundesland: z.bundesland,
+          schultyp: z.schultyp,
+          offiziell: z.offiziell,
+          status: z.status,
+        },
+      };
+    });
+    return {
+      alle: suchIndex(eintraege),
+      offen: suchIndex(eintraege.filter((e) => !e.aufgelassen)),
+      nachId: new Map(eintraege.map((e) => [e.id, e])),
+    };
+  })();
+  suchStand = { abdruck, laden };
+  laden.catch(() => {
+    if (suchStand?.laden === laden) suchStand = null;
+  });
+  return laden;
+}
 
 /**
- * Schule suchen (Name, Ort, PLZ oder Schulkennzahl) – für Registrierung und Konto. Aufgelassene Schulen nicht.
- * Jedes Wort muss irgendwo vorkommen („brg wien“ findet „BRG 18 … Wien“).
+ * Schule suchen (Name, Ort, PLZ, Adresse, Wiener Bezirk oder Schulkennzahl) – für Registrierung, Konto und /schulen.
+ * Aufgelassene Schulen nicht. Jedes Wort muss irgendwo vorkommen („brg wien“ findet „BRG 18 … Wien“), Akzente und
+ * Tippfehler sind egal („sacre coeur“ findet „Sacré-Cœur“).
  */
 export async function schulenSuchen(q: string, grenze = 15): Promise<SchulTreffer[]> {
-  const woerter = q
-    .trim()
-    .slice(0, 100)
-    .split(/\s+/)
-    .map((w) => w.replace(/[%_\\]/g, ""))
-    .filter((w) => w.length >= 1)
-    .slice(0, 6);
-  if (!woerter.length || q.trim().length < 2) return [];
-  const bedingungen = woerter.map((w) =>
-    or(ilike(schule.name, `%${w}%`), ilike(schule.ort, `%${w}%`), ilike(schule.plz, `${w}%`), eq(schule.skz, w)),
-  );
-  return db
-    .select(TREFFER)
-    .from(schule)
-    .where(and(isNull(schule.aufgelassenAm), ...bedingungen))
-    // offizielle und schon genutzte Schulen zuerst, dann nach Name
-    .orderBy(sql`case when ${schule.offiziell} then 0 when ${schule.status} <> 'verzeichnis' then 1 else 2 end`, asc(schule.name))
-    .limit(Math.max(1, Math.min(50, grenze)));
+  const t = q.trim().slice(0, 100);
+  if (t.length < 2) return [];
+  const d = await suchDaten();
+  return schulenFinden(d.offen, t, Math.max(1, Math.min(50, grenze))).map((s) => d.nachId.get(s.id)!.treffer);
+}
+
+/** Wie schulenSuchen, aber mit aufgelassenen Schulen und nur die Ids in Trefferreihenfolge (Admin-Suche) */
+export async function schulIdsSuchen(q: string, grenze = 15): Promise<number[]> {
+  const t = q.trim().slice(0, 100);
+  if (t.length < 2) return [];
+  const d = await suchDaten();
+  return schulenFinden(d.alle, t, Math.max(1, Math.min(50, grenze))).map((s) => s.id);
+}
+
+/** Neuester Stichtag des BEV-Adressregisters, aus dem Schuladressen stammen (für die Namensnennung), sonst null */
+export async function adressenStichtag(): Promise<string | null> {
+  const [z] = await db.select({ s: sql<string | null>`max(${schule.adresseStand})::text` }).from(schule);
+  return z?.s ?? null;
 }
 
 export async function schuleZuSlug(slug: string): Promise<Schule | null> {

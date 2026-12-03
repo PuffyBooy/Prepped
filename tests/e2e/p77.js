@@ -42,6 +42,7 @@ const SKZ = "('101011','101012','101016','601018','901026','901027','901030','30
     pruef(sql(`select slug from schule where skz = '901026'`) === 'brg-1-stubenbastei-wien', 'Slug aus Name und Ort');
     pruef(sql(`select verzeichnis_stand from schule where skz = '901026'`) === '2024-09-01', 'Stand aus der Ebene (Schuljahr 2024/25)');
     pruef(sql(`select schulart from schule where skz = '901027'`).includes('privat'), 'Privatschule erkennbar');
+    pruef(sql(`select plz from schule where skz = '901026'`) === '1010' && sql(`select plz from schule where skz = '101012'`) === '', 'Wien: PLZ aus dem Bezirk (Gemeindekennziffer 90101 → 1010), sonst keine');
 
     console.log('2 Gleiche Datei nochmal: nichts geändert');
     r = importieren('--datei', 'tests/e2e/basis/schulverzeichnis.csv');
