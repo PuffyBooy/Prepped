@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Auswahl from "@/components/Auswahl";
 import Avatar from "@/components/Avatar";
+import Ikon, { type IkonName } from "@/components/Ikon";
+import LeerZustand from "@/components/LeerZustand";
 import GruppenKalender from "@/components/GruppenKalender";
 import PruefungKarte from "@/components/PruefungKarte";
 import WerLerntWas from "@/components/WerLerntWas";
@@ -114,6 +116,32 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
     p.quelle === "admin" && p.kursId === null && p.klassen.length === 1 && p.klassen[0].id === g.id && (rechte.mitgliederVerwalten || rechte.pruefungen);
   const link = rechte.einladen && istGruppe ? await seitenUrl(`/gruppen/beitreten?code=${encodeURIComponent(g.code)}`) : "";
   const filterAktiv = Boolean(q || fachFilter);
+  // Leere Gruppe (noch keine Prüfung, kein Lernstoff, keine Datei): Suche, „Teilen“ und „Wer lernt was“ bleiben weg
+  const stoffAnzahl = faecher.reduce((n, f) => n + f.themen.filter((t) => t.sichtbar && infos.get(t.id)?.klasseId === g.id).length, 0);
+  const leer = istGruppe && !filterAktiv && pruefungen.length === 0 && stoffAnzahl === 0 && dateien.length === 0;
+  // „Erste Schritte in deiner Gruppe“ für den Gruppen-Admin – verschwindet, wenn alle drei erledigt sind
+  const schritte: { titel: string; text: React.ReactNode; href: string; ikon: IkonName; fertig: boolean }[] =
+    istGruppe && rolle === "gruppen_admin"
+      ? [
+          {
+            titel: "Leute einladen",
+            text: (
+              <>
+                Code <b className="mono">{g.code}</b> weitergeben
+              </>
+            ),
+            href: "#einladen",
+            ikon: "personen",
+            fertig: g.mitglieder.length > 1,
+          },
+          { titel: "Prüfung eintragen", text: "Dann seht ihr alle den Countdown", href: "#pruefung-eintragen", ikon: "kalender", fertig: pruefungen.length > 0 },
+          uploadAn
+            ? { titel: "Stoff hochladen", text: "Foto vom Heft – die KI macht Lernseiten", href: `${pfad}/hochladen`, ikon: "hochladen", fertig: stoffAnzahl > 0 || dateien.length > 0 }
+            : { titel: "Mitschrift teilen", text: "Alle in der Gruppe können sie öffnen", href: `/mitschriften?gruppe=${g.id}`, ikon: "hochladen", fertig: stoffAnzahl > 0 || dateien.length > 0 },
+        ]
+      : [];
+  const erledigt = schritte.filter((x) => x.fertig).length;
+  const naechster = schritte.find((x) => !x.fertig);
 
   return (
     <main className="seite">
@@ -140,6 +168,33 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
         )}
       </header>
 
+      {schritte.length > 0 && erledigt < schritte.length && (
+        <section className="stapel" id="erste-schritte" data-test="erste-schritte" style={{ gap: 12 }}>
+          <div className="erste-schritte-kopf">
+            <h2>Erste Schritte in deiner Gruppe</h2>
+            <span className="mono">
+              {erledigt} von {schritte.length} erledigt
+            </span>
+          </div>
+          <ol className="erste-schritte">
+            {schritte.map((x) => (
+              <li key={x.titel} className={x.fertig ? "erledigt" : x === naechster ? "naechster" : undefined} data-fertig={x.fertig || undefined}>
+                <Link href={x.href} className="panel">
+                  <span className={x === naechster ? "ikon-kachel lime" : "ikon-kachel"} aria-hidden>
+                    <Ikon name={x.fertig ? "haken" : x.ikon} />
+                  </span>
+                  <span>
+                    <b>{x.titel}</b>
+                    <span className="leise klein">{x.fertig ? "Erledigt" : x.text}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {!leer && (
       <form className="reihe" role="search" action={pfad}>
         <input
           className="eingabe"
@@ -167,6 +222,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
           </Link>
         )}
       </form>
+      )}
 
       {kalenderAn ? (
         <GruppenKalender pruefungen={kalenderPruefungen(kommend)} mitLernplan={rolle !== null && rolle !== "lehrkraft"} filterAktiv={filterAktiv} />
@@ -184,7 +240,12 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
       <section className="stapel" id="faecher">
         <h2>Fächer</h2>
         {fachListe.length === 0 ? (
-          <p className="panel leise">Noch keine Fächer – sie erscheinen, sobald eine Prüfung eingetragen ist.</p>
+          <LeerZustand
+            ikon="faecher"
+            titel="Noch keine Fächer"
+            text="Ein Fach taucht hier auf, sobald ihr die erste Prüfung darin eintragt."
+            knopf={rechte.pruefungen ? { href: "#pruefung-eintragen", text: "+ Prüfung eintragen" } : undefined}
+          />
         ) : (
           <ul className="klassen-liste">
             {fachListe
@@ -219,16 +280,24 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
         <section className="stapel" id="lernstoff">
           <div className="reihe" style={{ justifyContent: "space-between" }}>
             <h2>Lernstoff der Gruppe</h2>
-            {uploadAn && (
+            {uploadAn && (gruppenStoff.length > 0 || filterAktiv) && (
               <Link href={`${pfad}/hochladen`} className="knopf klein" data-test="unterlagen-hochladen">
                 + Unterlagen hochladen
               </Link>
             )}
           </div>
-          {gruppenStoff.length === 0 ? (
-            <p className="panel leise">
-              {filterAktiv ? "Nichts gefunden." : "Noch kein Lernstoff. Lade Fotos vom Heft oder Mitschriften hoch – die KI macht Lernseiten für eure Gruppe daraus."}
-            </p>
+          {gruppenStoff.length === 0 && filterAktiv ? (
+            <p className="panel leise">Nichts gefunden.</p>
+          ) : gruppenStoff.length === 0 ? (
+            <LeerZustand ikon="stoff" titel="Noch kein Lernstoff" text="Lad Fotos vom Heft oder Mitschriften hoch – die KI macht Lernseiten für alle daraus.">
+              {uploadAn && (
+                <div className="leer-knoepfe">
+                  <Link href={`${pfad}/hochladen`} className="knopf lime klein" data-test="unterlagen-hochladen">
+                    + Unterlagen hochladen
+                  </Link>
+                </div>
+              )}
+            </LeerZustand>
           ) : (
             <ul className="wunsch-liste">
               {gruppenStoff.map((t) => (
@@ -248,7 +317,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
       )}
 
       {/* Etappe 5: Teilen mit Parallelgruppen und nächstem Jahrgang (Schalter „teilen“, ./Teilen.tsx) */}
-      <GruppeTeilen ich={ich} g={g} rechte={rechte} faecher={faecher} />
+      {!leer && <GruppeTeilen ich={ich} g={g} rechte={rechte} faecher={faecher} />}
 
       {/* Etappe 5: Challenges (Schalter „challenges“, components/challenge/ChallengeAbschnitt.tsx) */}
       <ChallengeAbschnitt ich={ich} klasseId={g.id} art={g.art} rechte={rechte} />
@@ -260,8 +329,15 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
             Im eigenen Kalender abonnieren →
           </Link>
         </div>
-        {kommend.length === 0 ? (
-          <p className="panel leise">Keine Termine.</p>
+        {kommend.length === 0 && filterAktiv ? (
+          <p className="panel leise">Nichts gefunden.</p>
+        ) : kommend.length === 0 ? (
+          <LeerZustand
+            ikon="kalender"
+            titel="Noch keine Termine"
+            text="Tragt Schularbeiten und Tests ein, dann sieht jede:r den Countdown."
+            knopf={rechte.pruefungen ? { href: "#pruefung-eintragen", text: "+ Prüfung eintragen" } : undefined}
+          />
         ) : (
           <ul className="wunsch-liste">
             {kommend.map((p) => (
@@ -294,7 +370,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
         )}
       </section>
 
-      {lernenAn && <WerLerntWas eintraege={lernen} ichId={ich.id} bilder={avatarAn ? bilder : undefined} profile={profilAn ? Object.fromEntries(g.mitglieder.map((m) => [m.userId, m.benutzername])) : undefined} />}
+      {lernenAn && !leer && <WerLerntWas eintraege={lernen} ichId={ich.id} bilder={avatarAn ? bilder : undefined} profile={profilAn ? Object.fromEntries(g.mitglieder.map((m) => [m.userId, m.benutzername])) : undefined} />}
 
       <section className="stapel" id="wuensche-fragen">
         <h2>{mitLehrkraft ? "Fragen & Merkzettel" : "Merkzettel"}</h2>
@@ -326,14 +402,21 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
       <section className="stapel" id="dateien">
         <div className="reihe" style={{ justifyContent: "space-between" }}>
           <h2>Dateien</h2>
-          {rechte.beitragen && (
+          {rechte.beitragen && dateien.length > 0 && (
             <Link href={`/mitschriften?gruppe=${g.id}`} className="knopf klein">
               + Mitschrift teilen
             </Link>
           )}
         </div>
-        {dateienGefiltert.length === 0 ? (
-          <p className="panel leise">{filterAktiv ? "Nichts gefunden." : `Noch keine Dateien in der ${wort}.`}</p>
+        {dateienGefiltert.length === 0 && (filterAktiv || dateien.length > 0) ? (
+          <p className="panel leise">Nichts gefunden.</p>
+        ) : dateienGefiltert.length === 0 ? (
+          <LeerZustand
+            ikon="datei"
+            titel="Noch keine Dateien"
+            text={`Teil deine Mitschrift – alle in der ${wort} können sie dann öffnen.`}
+            knopf={rechte.beitragen ? { href: `/mitschriften?gruppe=${g.id}`, text: "+ Mitschrift teilen" } : undefined}
+          />
         ) : (
           <ul className="wunsch-liste">
             {dateienGefiltert.slice(0, 10).map((d) => (

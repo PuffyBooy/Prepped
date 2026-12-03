@@ -1,0 +1,12 @@
+/* „Neu hier? … Kurz zeigen ×“ (components/SeitenHinweisZeile.tsx) */
+.seiten-hinweis { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 12px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte); }
+.seiten-hinweis > p { flex: 1; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; min-width: 0; }
+.seiten-hinweis > p b { color: var(--ink); }
+.seiten-hinweis-knoepfe { display: flex; align-items: center; gap: 6px; flex: none; }
+.seiten-hinweis-zu { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: var(--r-mini); background: transparent; color: var(--muted); cursor: pointer; }
+.seiten-hinweis-zu:hover, .seiten-hinweis-zu:focus-visible { background: var(--flaeche); color: var(--ink); }
+@media (max-width: 600px) {
+  .seiten-hinweis { flex-wrap: wrap; align-items: flex-start; }
+  .seiten-hinweis > p { flex-basis: calc(100% - 60px); }
+  .seiten-hinweis-knoepfe { margin-left: 54px; }
+}

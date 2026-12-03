@@ -90,11 +90,47 @@ export const SEITEN_TOUREN = {
     },
     { titel: "Echte Aufgaben", text: "Die echten Klausuren mit Lösungen gibt's beim Bildungsministerium. Deine Lehrkraft kann sie in Prepped auch interaktiv machen.", ziele: [{ sel: 'main a[href^="https://www.matura.gv.at"]' }] },
   ],
+  // Startet nicht von selbst, sondern über „Neu hier? Kurz zeigen“ (components/SeitenHinweis.tsx)
+  gruppen: [
+    {
+      titel: "Deine Gruppen",
+      text: "Hier stehen deine Gruppen. Tipp eine an: Prüfungstermine, Lernstoff und Dateien der Gruppe liegen dort.",
+      ziele: [{ sel: '[data-test="gruppen-liste"]' }],
+      optional: true,
+    },
+    { titel: "Gruppe gründen", text: "Name eintippen, fertig. Danach lädst du die anderen mit einem Code ein.", ziele: [{ sel: "#neue-gruppe" }] },
+    { titel: "Mit Code beitreten", text: "Code von Freund:innen oder deiner Lehrkraft hier eintippen – dann bist du sofort drin.", ziele: [{ sel: "#code-einloesen" }] },
+    {
+      titel: "Gruppe, Klasse, Kurs",
+      text: "Gruppen gründet ihr selbst. Klassen und Kurse legt deine Lehrkraft an – du kommst per Code rein.",
+      ziele: [{ sel: "#was-ist-was" }],
+      optional: true,
+    },
+  ],
+  uebungen: [
+    { titel: "Neues Übungsset", text: "Thema wählen, Übungsarten und Schwierigkeit – die KI baut dir Aufgaben. So oft du willst.", ziele: [{ sel: "main .uebung-kachel.haupt" }] },
+    { titel: "Fehlerheft", text: "Was du falsch hattest, landet hier. Übst du es nochmal richtig, ist es erledigt.", ziele: [{ sel: 'main .uebung-kachel[href="/uebungen/fehlerheft"]' }] },
+    {
+      titel: "Matura-Training",
+      text: "Aufgaben in den Formaten der echten Matura – Mathe, Sprachen, Deutsch, Latein und mündlich.",
+      ziele: [{ sel: 'main .uebung-kachel[href="/uebungen/matura"]' }],
+      optional: true,
+    },
+  ],
 } satisfies Record<string, Schritt[]>;
 
 export type SeitenTourId = keyof typeof SEITEN_TOUREN;
 
-export default function SeitenTour({ id }: { id: SeitenTourId }) {
-  const liste = useMemo(() => SEITEN_TOUREN[id], [id]);
-  return <TourAblauf liste={liste} onEnde={() => void hinweisGesehen(id).catch(() => {})} />;
+/** `onEnde`: zusätzlich nach dem Ende (z. B. die Zeile „Neu hier?“ ausblenden) */
+export default function SeitenTour({ id, onEnde }: { id: SeitenTourId; onEnde?: () => void }) {
+  const liste = useMemo<Schritt[]>(() => SEITEN_TOUREN[id], [id]);
+  return (
+    <TourAblauf
+      liste={liste}
+      onEnde={() => {
+        void hinweisGesehen(id).catch(() => {});
+        onEnde?.();
+      }}
+    />
+  );
 }

@@ -85,11 +85,11 @@ async function keineTotenLinks(p, links, wer) {
 
     console.log('3 Gruppen-Menü');
     // Etappe 8: Links /gruppen/<name>-<kurzid> (lib/kurz-id.ts gruppenPfad) – hier nur die Kurz-ID am Ende geprüft
-    const meine = sql(`select lower(k.kurz_id) || ':' || k.name from klassen_mitglied m join klasse k on k.id = m.klasse_id join "user" u on u.id = m.user_id where u.username = 'schueler.a' order by k.name`).split('\n').filter(Boolean);
+    // Anfängerfreundlich (p128): Abschnitte „Zusammen lernen“ (Meine Gruppen · Gruppe gründen · Mit Code beitreten) und
+    // „Schule“ (Meine Klasse · Meine Kurse · Frage an die Lehrkraft – nur mit Lehrkraft, schueler.a hat eine); einzelne Gruppen stehen auf /gruppen
     const gLinks = await s.locator('.kopf-nav [data-menue="gruppen"] a').evaluateAll((as) => as.map((a) => a.getAttribute('href') + ':' + a.textContent.trim()));
-    pruef(meine.length > 0 && meine.every((m) => { const [id, name] = m.split(':'); return gLinks.some((l) => l.startsWith('/gruppen/') && l.endsWith(`-${id}:${name}`)); }), 'meine Klassen aus klassen_mitglied → /gruppen/<name>-<kurzid>: ' + meine.join(', '));
-    // Etappe 6.3: „Stoff wünschen“ ist aus der Oberfläche raus, „Code einlösen“ steht auf „Meine Kurse“; die Frage an die Lehrkraft nur mit Lehrkraft (schueler.a hat eine)
-    pruef(['/gruppen', '/gruppen/neu', '/kurse', '/fragen'].every((h) => gLinks.some((x) => x.startsWith(h + ':'))) && !gLinks.some((x) => x.startsWith('/wuensche') || x.startsWith('/gruppen/beitreten')), 'Gruppen ▾: Liste, Neue Gruppe, Meine Kurse, Frage an die Lehrkraft');
+    pruef(['/gruppen', '/gruppen/neu', '/gruppen/beitreten', '/kurse', '/fragen'].every((h) => gLinks.some((x) => x.startsWith(h + ':'))) && !gLinks.some((x) => x.startsWith('/wuensche')), 'Gruppen ▾: Meine Gruppen, Gruppe gründen, Mit Code beitreten, Meine Kurse, Frage an die Lehrkraft');
+    pruef(gLinks.some((x) => /^\/gruppen\/.+-[a-z0-9]+:Meine Klasse/.test(x)), 'Gruppen ▾: Meine Klasse → /gruppen/<name>-<kurzid>');
     const konto = s.locator('.kopf [data-menue="konto"] > button');
     await konto.click();
     const k = await text(s, '.kopf [data-menue="konto"] .menue-liste');

@@ -1291,6 +1291,9 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .menue-liste a.menue-mit-symbol { display: flex; align-items: center; gap: 10px; }
 .menue-liste a.menue-mit-symbol[aria-current="page"] { font-weight: 700; }
 .menue-mit-symbol .menue-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menue-mit-symbol .menue-zweizeilig { flex: 1; min-width: 0; padding: 2px 0; }
+.menue-mit-symbol .menue-zweizeilig small { font-weight: 400; white-space: normal; }
+.nav-menue[data-menue="gruppen"] .menue-liste.breit { min-width: 340px; }
 .menue-liste .menue-zeile .farbwahl button { display: inline-flex; width: auto; padding: 5px 8px; }
 .menue-zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; font-size: 15px; }
 .sprung-ziel { scroll-margin-top: calc(var(--kopf-hoehe) + 16px); }

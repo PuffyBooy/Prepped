@@ -73,7 +73,14 @@ function MenueEintrag({ e }: { e: NavEintrag }) {
   return (
     <NavLink href={e.href} className="menue-mit-symbol">
       <NavSymbol name={e.symbol} groesse={18} />
-      <span className="menue-text">{e.text}</span>
+      {e.unter ? (
+        <span className="menue-zweizeilig">
+          <span className="menue-text">{e.text}</span>
+          <small>{e.unter}</small>
+        </span>
+      ) : (
+        <span className="menue-text">{e.text}</span>
+      )}
       <Zaehler zahl={e.zahl} titel={e.zahl ? `${e.zahl} offen` : undefined} />
     </NavLink>
   );
