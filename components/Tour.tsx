@@ -331,14 +331,19 @@ export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Ver
     const el = finden(liste[nr]?.ziele);
     el?.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
     // im nächsten Bild messen (nach dem Scrollen)
-    const bild = requestAnimationFrame(messen);
+    let bild = requestAnimationFrame(messen);
     weiterKnopf.current?.focus({ preventScroll: true });
-    window.addEventListener("resize", messen);
-    window.addEventListener("scroll", messen, true);
+    // beim Scrollen höchstens einmal pro Bild messen (getBoundingClientRect + Neuzeichnen bei jedem Scroll-Ereignis ruckelt)
+    const nachmessen = () => {
+      cancelAnimationFrame(bild);
+      bild = requestAnimationFrame(messen);
+    };
+    window.addEventListener("resize", nachmessen, { passive: true });
+    window.addEventListener("scroll", nachmessen, { capture: true, passive: true });
     return () => {
       cancelAnimationFrame(bild);
-      window.removeEventListener("resize", messen);
-      window.removeEventListener("scroll", messen, true);
+      window.removeEventListener("resize", nachmessen);
+      window.removeEventListener("scroll", nachmessen, true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei Schrittwechsel
   }, [nr, offen, messen, imBrowser]);
