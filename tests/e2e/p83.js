@@ -111,9 +111,10 @@ function aufraeumen() {
     await a.keyboard.press('ArrowDown');
     pruef((await a.locator('#admin-suche-liste [aria-selected="true"]').innerText()).includes('Anna Albrecht'), 'Pfeil runter wählt den ersten Treffer');
     await a.keyboard.press('Enter');
-    await a.waitForURL(/\/admin\/nutzer\?q=%231002$/, { timeout: 8000 });
-    const liste = await a.locator('main table').first().innerText();
-    pruef(liste.includes('Albrecht') && !liste.includes('Clever'), 'Enter öffnet die Person in der Personen-Liste (nur sie)');
+    // Etappe 8: Enter öffnet die Personenkarte /admin/nutzer/<kurz-id>
+    await a.waitForURL(/\/admin\/nutzer\/[0-9a-z]{6,7}$/, { timeout: 8000 });
+    const karte = await a.locator('main').innerText();
+    pruef(karte.includes('Albrecht') && karte.includes('#1002'), 'Enter öffnet die Personenkarte von Anna Albrecht');
 
     await a.locator('#admin-suche-feld').fill('Testgymnasium Prüfstadt');
     const schulen = a.locator('#admin-suche-liste [data-gruppe="schulen"]');
