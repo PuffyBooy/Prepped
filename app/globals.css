@@ -1603,6 +1603,14 @@ button.kopf-suche { font: inherit; cursor: pointer; }
   .tutor-seite-chats, .tutor-seite-liste > .klein { display: none; }
   .tutor-seite-fach { flex: 1 1 140px; min-width: 0; }
   .tutor-seite-fach label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  /* Handy: kein eigener Scroll-Kasten im Kasten – die Seite selbst scrollt (wie in Chat-Apps), das Fragefeld bleibt
+     unten über der Leiste stehen. Vorher war der Verlauf nur ein schmaler Streifen, und Wischen bewegte oft die Seite statt das Gespräch. */
+  .tutor-seite { height: auto; min-height: calc(100dvh - var(--kopf-hoehe) - var(--unten-hoehe)); grid-template-rows: auto 1fr; }
+  .tutor-seite-chat-bereich { display: block; min-height: 0; }
+  .tutor-fenster.seite { height: auto; min-height: 100%; overflow: visible; border: 0; background: transparent; }
+  .tutor-fenster.seite .tutor-kopf { padding-left: 4px; padding-right: 0; }
+  .tutor-fenster.seite .tutor-verlauf { overflow: visible; padding: 14px 0; }
+  .tutor-fenster.seite .tutor-eingabe { position: sticky; bottom: var(--unten-hoehe); z-index: 5; background: var(--paper); margin: 0 -16px; width: auto; padding: 10px 16px; }
 }
 
 /* Glocke (Postfach) oben */

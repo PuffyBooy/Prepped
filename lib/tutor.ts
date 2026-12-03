@@ -41,8 +41,10 @@ export type KiEinstellungen = {
   kontextZeichen: number;
   /** Wie viele Nachrichten des Gesprächs mitgeschickt werden */
   verlauf: number;
-  /** Der Tutor darf anbieten, im Internet zu suchen (gesucht wird erst, wenn die Person zustimmt) */
+  /** Der Tutor darf im Internet suchen – er entscheidet selbst, wann es hilft (lib/websuche.ts) */
   websuche: boolean;
+  /** Höchstens so viele Internet-Suchen pro Person und Tag (danach antwortet der Tutor ohne Suche) */
+  websucheProTag: number;
   /** Nur auf diesen Seiten suchen (z. B. „de.wikipedia.org“), leer = überall */
   websucheSeiten: string[];
   /** Nicht eilige Arbeit (Mitschriften abschreiben) über die Batch-Schnittstelle: halber Preis, dauert Minuten bis Stunden */
@@ -55,6 +57,7 @@ export const KONTEXT_MIN = 20_000;
 export const KONTEXT_MAX = 600_000;
 export const VERLAUF_MIN = 2;
 export const VERLAUF_MAX = 40;
+export const WEBSUCHE_PRO_TAG_MAX = 100;
 const KI = { key: "ki_api_key", konfig: "ki_konfig" };
 
 let kiCache: { zeit: number; e: KiEinstellungen; key: string } | null = null;
@@ -80,6 +83,7 @@ async function kiLaden() {
     kontextZeichen: typeof c.kontextZeichen === "number" ? Math.min(KONTEXT_MAX, Math.max(KONTEXT_MIN, c.kontextZeichen)) : 160_000,
     verlauf: typeof c.verlauf === "number" ? Math.min(VERLAUF_MAX, Math.max(VERLAUF_MIN, c.verlauf)) : 12,
     websuche: c.websuche !== false,
+    websucheProTag: typeof c.websucheProTag === "number" ? Math.min(WEBSUCHE_PRO_TAG_MAX, Math.max(0, c.websucheProTag)) : 10,
     websucheSeiten: Array.isArray(c.websucheSeiten) ? c.websucheSeiten.filter((x): x is string => typeof x === "string").slice(0, 30) : [],
     stapel: c.stapel !== false,
     spracheingabe: c.spracheingabe !== false,

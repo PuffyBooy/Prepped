@@ -584,9 +584,10 @@ export default async function DatenschutzSeite() {
         </p>
         <ul>
           <li>
-            <b>Websuche im Tutor:</b> steht etwas nicht im Lernstoff, kann der Tutor anbieten, im Internet nachzusehen. Gesucht wird{" "}
-            <b>nur, wenn du auf „🔎 Im Internet suchen“ tippst</b>. Dann sucht die KI (Anthropic, mit einem Suchanbieter) mit einem kurzen Suchbegriff –
-            ohne deinen Namen. Die Quellen stehen unter der Antwort. Der Admin kann die Websuche ausschalten oder auf bestimmte Seiten beschränken.
+            <b>Websuche im Tutor:</b> bei aktuellen Themen, bei Fakten, die die KI nicht sicher weiß, oder wenn du Quellen brauchst, sucht der Tutor{" "}
+            <b>selbst im Internet</b>. Dann sucht die KI (Anthropic, mit einem Suchanbieter) mit einem kurzen Suchbegriff, den sie aus deiner Frage
+            bildet – ohne deinen Namen. Die Quellen stehen unter der Antwort. Pro Person und Tag gibt es ein Limit an Suchen. Der Admin kann die
+            Websuche ausschalten oder auf bestimmte Seiten beschränken.
           </li>
           <li>
             <b>„Erklär&apos;s mir“ und „Mündlich prüfen“</b> sind Gespräche mit dem Tutor wie alle anderen – was du erklärst, geht an die KI.

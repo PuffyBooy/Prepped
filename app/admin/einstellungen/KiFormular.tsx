@@ -19,6 +19,7 @@ type Props = {
     kontextZeichen: number;
     verlauf: number;
     websuche: boolean;
+    websucheProTag: number;
     websucheSeiten: string[];
     stapel: boolean;
     spracheingabe: boolean;
@@ -124,13 +125,19 @@ export default function KiFormular({ werte, modelle, elevenKey = false }: Props)
       <label className="haken">
         <input type="checkbox" name="websuche" value="ja" defaultChecked={werte.websuche} />
         <span>
-          Tutor darf anbieten, im Internet zu suchen
+          Tutor darf im Internet suchen
           <Info>
-            Steht zu einer Frage nichts im Lernstoff, fragt der Tutor: „Soll ich im Internet nachsehen?“ Gesucht wird erst, wenn die Person auf „🔎 Im
-            Internet suchen“ tippt. Die Antwort zeigt die Quellen. Kostet zusätzlich etwa 1 Cent pro Suche und zählt als Tutor-Frage.
+            Der Tutor entscheidet selbst, wann eine Suche hilft: bei aktuellen Themen, bei Fakten, die er nicht sicher weiß, wenn jemand Quellen braucht
+            oder darum bittet. Höchstens 3 Suchen pro Frage. Die Antwort zeigt die Quellen. Kostet zusätzlich etwa 1 Cent pro Suche; die Frage zählt wie
+            jede andere Tutor-Frage.
           </Info>
         </span>
       </label>
+      <div className="feld">
+        <label htmlFor="k-websuche-tag">Internet-Suchen pro Person und Tag</label>
+        <input className="eingabe mono" id="k-websuche-tag" name="websucheProTag" type="number" min={0} max={100} defaultValue={werte.websucheProTag} />
+        <span className="hilfe">Danach antwortet der Tutor für den Rest des Tages ohne Internet. 10 Suchen kosten höchstens etwa 10 Cent.</span>
+      </div>
       <div className="feld">
         <label htmlFor="k-websuche-seiten">Nur auf diesen Seiten suchen (optional)</label>
         <textarea className="eingabe mono" id="k-websuche-seiten" name="websucheSeiten" rows={2} defaultValue={werte.websucheSeiten.join("\n")} placeholder={"de.wikipedia.org\nwww.statistik.at"} />
