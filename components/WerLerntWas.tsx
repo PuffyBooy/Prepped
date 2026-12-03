@@ -8,16 +8,20 @@ import { heuteInWien } from "@/lib/zeit";
 
 /**
  * Etappe 5 · „Wer lernt was“ in der Gruppe (Schalter „wer_lernt_was“, Daten: lib/wer-lernt-was.ts). Nur Name, Thema und
- * wann – keine Punkte, keine Ergebnisse. Wer das nicht will, schaltet es im Konto unter „Daten & Privatsphäre“ aus.
+ * wann – keine Punkte, keine Ergebnisse. Zu sehen ist nur, wer es im Konto unter „Daten & Privatsphäre“ eingeschaltet hat
+ * (Vorgabe aus); wer es aus hat, bekommt hier einen Link zum Einschalten.
  */
 export default function WerLerntWas({
   eintraege,
   ichId,
+  ichZeige,
   bilder,
   profile,
 }: {
   eintraege: LernEintrag[];
   ichId: string;
+  /** zeige ich selbst, was ich lerne? (user.lernen_zeigen) – sonst Link zum Einschalten */
+  ichZeige: boolean;
   /** Etappe 8 (Schalter „avatar“): Profilbild je Person */
   bilder?: Record<string, PersonBild>;
   /** Etappe 8 (Schalter „mini_profil“): Benutzername je Person → Link auf /@name */
@@ -30,8 +34,8 @@ export default function WerLerntWas({
           <h2>Wer lernt was</h2>
           <SchalterBeta schalter="wer_lernt_was" titel="Neu: Wer lernt was" />
         </div>
-        <Link href="/konto/daten#lernen-zeigen" className="klein">
-          Für mich ausschalten →
+        <Link href="/konto/daten#lernen-zeigen" className="klein" data-test="lernen-zeigen-link">
+          {ichZeige ? "Für mich ausschalten →" : "Du kannst zeigen, woran du lernst →"}
         </Link>
       </div>
       {eintraege.length === 0 ? (

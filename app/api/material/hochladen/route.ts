@@ -27,7 +27,8 @@ export async function PUT(anfrage: Request) {
   const name = p.get("name") ?? "";
   const themaId = p.get("thema") || null;
   if (gruppe !== null) {
-    const grund = await gruppenUploadGrund(ich, gruppe);
+    // ki: true – die Dateien gehen an die KI (Vorprüfung, große PDFs gleich nach dem Upload): Eltern-OK und KI-Einwilligung
+    const grund = await gruppenUploadGrund(ich, gruppe, { ki: true });
     if (grund) return antwort(403, false, grund);
     if (themaId) return antwort(400, false, "In der Gruppe ohne Thema hochladen.");
     if (!gruppenDateiErlaubt(name)) return antwort(415, false, "Dieser Dateityp geht hier nicht. Erlaubt: Fotos, PDF, Word, PowerPoint, GoodNotes, Text – keine Videos.");

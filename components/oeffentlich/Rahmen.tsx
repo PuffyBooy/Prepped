@@ -127,6 +127,7 @@ function OeffentlicherFuss() {
             <p className="o-fuss-titel">Rechtliches</p>
             <Link href="/impressum">Impressum</Link>
             <Link href="/datenschutz">Datenschutz</Link>
+            <Link href="/nutzungsbedingungen">Nutzungsbedingungen</Link>
             <CookieLink />
           </div>
         </nav>

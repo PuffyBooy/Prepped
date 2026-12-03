@@ -20,6 +20,7 @@ import { DATEN_REGEL, datenAttribut } from "@/lib/ki-sicher";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
 import { vorpruefungAusfuehren } from "@/lib/vorpruefung";
+import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
 
 type Inhalt = Anthropic.Beta.BetaContentBlockParam;
 
@@ -484,6 +485,17 @@ async function klaerenEinreihen(id: number, ich: AktuellerNutzer, runde: number)
 }
 
 /**
+ * Schüler-Upload in einer Gruppe: Material, Hinweise und Antworten im Gespräch gehen an die KI – nur mit KI-Einwilligung
+ * (lib/einwilligung.ts). Die Server-Aktionen prüfen das schon vorher (lib/schueler-upload.ts); hier nochmal im Job, falls
+ * die Einwilligung inzwischen widerrufen wurde. Lehrkräfte/Admins: keine Prüfung (Rechtsgrundlage Unterricht).
+ */
+async function einwilligungImJob(b: typeof stoffBau.$inferSelect, ich: AktuellerNutzer) {
+  if (!b.klasseId) return;
+  const grund = await schuelerKiEinwilligungGrund(ich);
+  if (grund) throw new NutzerFehler(grund);
+}
+
+/**
  * Job „stoff_chat“: Die KI liest das Material (die erste Runde voll, von weiteren Dateien nur die Titel), den bisherigen
  * Verlauf und ihren letzten Vorschlag und antwortet mit Nachricht, Rückfragen und neuem Vorschlag. Status denkt → klaert.
  */
@@ -491,6 +503,7 @@ export async function stapelKlaeren(id: number, ich: AktuellerNutzer, k?: JobKon
   const [b] = await db.select().from(stoffBau).where(eq(stoffBau.id, id));
   if (!b || b.status !== "denkt") return;
   try {
+    await einwilligungImJob(b, ich);
     // Etappe 4: Schüler-Upload – zuerst die Vorprüfung (einmal); abgelehnt → Stapel steht schon auf „fehler“
     if (await vorpruefungAusfuehren(b, ich)) return;
     const g = await stapelGrenzen(ich);
@@ -627,6 +640,7 @@ export async function bauAusfuehren(id: number, ich: AktuellerNutzer, k?: JobKon
   const [b] = await db.select().from(stoffBau).where(eq(stoffBau.id, id));
   if (!b || (b.status !== "plant" && b.status !== "baut")) return;
   try {
+    await einwilligungImJob(b, ich);
     // Etappe 4: Schüler-Upload ohne Gespräch – zuerst die Vorprüfung (einmal); abgelehnt → Stapel steht schon auf „fehler“
     if (b.status === "plant" && (await vorpruefungAusfuehren(b, ich))) return;
     // nach einem Neustart (oder „nochmal“): der Plan steht schon – nur die fehlenden Seiten bauen

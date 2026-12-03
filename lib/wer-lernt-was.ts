@@ -17,7 +17,7 @@ import type { ThemaInfo } from "@/lib/kurse";
  * Datenschutz:
  * - Nur Mitglieder der Gruppe sehen den Abschnitt (die Seite prüft das über lib/gruppen.ts: rolle). Erst danach liest
  *   diese Datei mit alsSystem() – die Tabellen haben RLS (jede Person sieht sonst nur ihre eigenen Zeilen).
- * - Wer im Konto „In meinen Gruppen zeigen, was ich lerne“ ausschaltet (user.lernen_zeigen = false), kommt nicht vor.
+ * - Nur wer im Konto „In meinen Gruppen zeigen, was ich lerne“ einschaltet (user.lernen_zeigen, Vorgabe aus), kommt vor.
  * - Nur Themen, die die ganze Gruppe sehen darf: Lernstoff DIESER Gruppe (thema_info.klasse_id) oder allgemeiner Stoff,
  *   der niemandem gehört bzw. „für alle“ freigegeben ist – und den auch die ansehende Person sieht (faecher mit ihren
  *   Rechten gelesen). Stoff aus Kursen einer Lehrkraft, Lernstoff anderer Gruppen (auch von Parallelgruppen geteilt)
@@ -100,8 +100,8 @@ export async function werLerntWas(mitglieder: { userId: string; name: string }[]
     .sort((a, b) => b.themen[0].zuletzt.getTime() - a.themen[0].zuletzt.getTime());
 }
 
-/** Konto: zeigt diese Person ihren Gruppen, was sie lernt? (user.lernen_zeigen, Vorgabe an) */
+/** Konto: zeigt diese Person ihren Gruppen, was sie lernt? (user.lernen_zeigen, Vorgabe aus – erst nach Einschalten) */
 export async function lernenZeigenLesen(userId: string): Promise<boolean> {
   const [z] = await db.select({ an: user.lernenZeigen }).from(user).where(eq(user.id, userId));
-  return z?.an ?? true;
+  return z?.an ?? false;
 }

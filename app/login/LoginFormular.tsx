@@ -54,7 +54,8 @@ function Kopf({ titel, children }: { titel: string; children?: React.ReactNode }
  * `microsoft`: vorbereiteter Platz für „Mit Microsoft anmelden“ (noch nicht gebaut; ohne Angabe nicht sichtbar).
  * `schule`: Name der Schule, wenn man über deren Seite kommt (nur für Texte).
  * `gemerkt` (Etappe 8, lib/geraet-merken.ts): dieses Gerät kennt die Person vom letzten Anmelden – „Willkommen zurück“
- * mit Avatar, Name vorausgefüllt, „Nicht du?“ vergisst es. Nach jedem Anmelden merkt sich das Gerät die Person neu.
+ * mit Avatar, Name vorausgefüllt, „Nicht du?“ vergisst es. Gemerkt wird nur mit dem Häkchen „Auf diesem Gerät merken“
+ * (Vorgabe aus; schon angehakt nur, wenn das Gerät die Person bereits kennt). Ohne Häkchen wird nichts gespeichert.
  * Der Avatar kommt NUR aus diesem Cookie, nie vom Server zu einem eingetippten Namen.
  */
 export default function LoginFormular({
@@ -86,6 +87,8 @@ export default function LoginFormular({
   const [warten, setWarten] = useState(0);
   const [passkeyGeht, setPasskeyGeht] = useState(false);
   const [zeigen, setZeigen] = useState(false);
+  // Opt-in „Auf diesem Gerät merken“: aus, außer das Gerät kennt die Person schon (dann wird es nur aufgefrischt)
+  const [merken, setMerken] = useState(Boolean(gemerktStart));
   const botLoesung = useBotSchutz();
 
   // Passkey-Knopf nur, wenn der Browser Passkeys kann
@@ -102,8 +105,8 @@ export default function LoginFormular({
   }, [warten]);
 
   async function weiterleiten() {
-    // dieses Gerät merkt sich die Person für „Willkommen zurück“ (darf nie das Anmelden aufhalten)
-    await geraetMerkenAktion().catch(() => {});
+    // nur mit Häkchen merkt sich dieses Gerät die Person für „Willkommen zurück“ (darf nie das Anmelden aufhalten)
+    await geraetMerkenAktion(merken).catch(() => {});
     // zurück zur Seite, von der man kam (nochmal geprüft: nur eigene Seiten)
     router.push(sichererPfad(weiter) ?? "/");
     router.refresh();
@@ -112,6 +115,7 @@ export default function LoginFormular({
   /** „Nicht du?“: Gerät vergisst die Person, Feld leer */
   function nichtDu() {
     setGemerkt(null);
+    setMerken(false);
     setName("");
     const feld = document.getElementById("benutzername") as HTMLInputElement | null;
     if (feld) {
@@ -245,6 +249,16 @@ export default function LoginFormular({
     await weiterleiten();
   }
 
+  // eine Wahl für alle Schritte (Name, Passwort, Code, Passkey) – angezeigt auf jedem Schritt, der anmeldet
+  const merkenHaken = (
+    <label className="haken klein" data-test="geraet-merken">
+      <input type="checkbox" id="geraet-merken" checked={merken} onChange={(e) => setMerken(e.target.checked)} />
+      <span>
+        Auf diesem Gerät merken <span className="leise">– beim nächsten Mal steht hier „Willkommen zurück“ mit deinem Namen. Nicht auf geteilten Geräten.</span>
+      </span>
+    </label>
+  );
+
   const meldungen = (
     <>
       {info && <p className="meldung ok">{info}</p>}
@@ -325,6 +339,8 @@ export default function LoginFormular({
             <span className="leise">Kommt meist in wenigen Sekunden.</span>
           </p>
         </div>
+        {/* vor dem Code: ein voller Code meldet sofort an */}
+        {merkenHaken}
         <CodeEingabe label="Code aus der Mail" falsch={codeFalsch} onVoll={(c) => void mailCodePruefen(c)} />
         <div className="auth-zeile">
           <span>
@@ -378,6 +394,7 @@ export default function LoginFormular({
             </button>
           </div>
         </div>
+        {merkenHaken}
         {meldungen}
         <button className="auth-knopf" type="submit" disabled={laedt}>
           {laedt ? "Einen Moment …" : "Anmelden"} <span className="pfeil">→</span>
@@ -446,6 +463,7 @@ export default function LoginFormular({
             maxLength={200}
           />
         </div>
+        {merkenHaken}
         <button className="auth-knopf" type="submit" id="code-schicken" disabled={laedt}>
           {BRIEF} {laedt ? "Einen Moment …" : "Code per Mail schicken"}
         </button>

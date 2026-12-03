@@ -4,7 +4,7 @@ import Drucken from "./Drucken";
 import { Ok } from "./Symbole";
 
 /**
- * Gemeinsamer Rahmen für Impressum und Datenschutz (Etappe 6, Vorlage rechtliches): Reiter, Titel, Stand, Drucken,
+ * Gemeinsamer Rahmen für Impressum, Datenschutz und Nutzungsbedingungen (Etappe 6, Vorlage rechtliches): Reiter, Titel, Stand, Drucken,
  * Inhaltsverzeichnis links, Text rechts. Der Inhalt selbst bleibt in den Seiten (Etappe 7 überarbeitet ihn).
  */
 export default function RechtsRahmen({
@@ -16,7 +16,7 @@ export default function RechtsRahmen({
   inhalt,
   children,
 }: {
-  aktiv: "impressum" | "datenschutz";
+  aktiv: "impressum" | "datenschutz" | "nutzungsbedingungen";
   titel: string;
   lead: string;
   /** schon formatiert, z. B. „29. November 2026“ */
@@ -29,6 +29,7 @@ export default function RechtsRahmen({
   const reiter = [
     ["impressum", "/impressum", "Impressum"],
     ["datenschutz", "/datenschutz", "Datenschutz"],
+    ["nutzungsbedingungen", "/nutzungsbedingungen", "Nutzungsbedingungen"],
   ] as const;
   return (
     <OeffentlicherRahmen seite="rechtliches" familie="f3">

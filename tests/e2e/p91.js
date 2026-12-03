@@ -28,7 +28,7 @@ const EMAIL = 'p91.kind@example.org';
 const ELTERN = 'p91.eltern@example.org';
 const UID = `(select id from "user" where username = '${NAME}')`;
 // Fassung der KI-Einwilligung (lib/rechtliches.ts EINWILLIGUNG_FASSUNG) – damit der Tutor nicht zuerst danach fragt
-const FASSUNG = '2026-11-29';
+const FASSUNG = '2026-12-03';
 
 async function neu(b, opt = {}) {
   const c = await b.newContext({ viewport: { width: 1200, height: 900 }, ...opt });

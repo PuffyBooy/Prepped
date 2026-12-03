@@ -17,6 +17,7 @@ export default function Fusszeile({ feedback = false }: { feedback?: boolean }) 
         {feedback && <FeedbackLink />}
         <Link href="/hilfe">Hilfe</Link>
         <Link href="/datenschutz">Datenschutz</Link>
+        <Link href="/nutzungsbedingungen">Nutzungsbedingungen</Link>
         <Link href="/impressum">Impressum</Link>
         <CookieLink />
       </nav>

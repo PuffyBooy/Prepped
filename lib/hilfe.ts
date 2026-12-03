@@ -255,7 +255,7 @@ export const HILFE: HilfeArtikel[] = [
     schritte: [
       "Gruppe öffnen → „Wer lernt was“: Name, Thema und wann (z. B. „vor 2 Tagen“), höchstens 3 Themen pro Person.",
       "Es erscheinen nur Themen, die alle in der Gruppe sehen dürfen – nichts aus anderen Gruppen oder Kursen.",
-      "Nicht gezeigt werden willst du? Mein Konto → Daten & Privatsphäre → „In meinen Gruppen zeigen, was ich lerne“ ausschalten.",
+      "Du selbst erscheinst erst, wenn du es einschaltest: Mein Konto → Daten & Privatsphäre → „In meinen Gruppen zeigen, was ich lerne“ (jederzeit wieder aus).",
     ],
     link: { href: "/konto/daten#lernen-zeigen", text: "Einstellung im Konto" },
     stichworte: "wer lernt was aktivität mitglieder privatsphäre thema gruppe",

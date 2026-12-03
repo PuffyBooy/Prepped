@@ -2,6 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { themaInfo, type material } from "@/lib/db/schema";
+import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
 import { kiSperrGrund } from "@/lib/eltern";
 import { gruppeMitRechten } from "@/lib/gruppen";
 import { budgetStand } from "@/lib/ki-bau";
@@ -61,8 +62,10 @@ export async function baukastenZugang(
 
 /**
  * Darf die KI im Baukasten laufen? null = ja, sonst ein freundlicher Text. Für alle: KI eingerichtet, Kostenbremse und
- * Monatsbudget (lib/ki-bau.ts budgetStand). Auf dem Gruppen-Weg zusätzlich Eltern-Zustimmung (lib/eltern.ts) und Plus
+ * Monatsbudget (lib/ki-bau.ts budgetStand). Auf dem Gruppen-Weg zusätzlich Eltern-Zustimmung (lib/eltern.ts), die
+ * KI-Einwilligung (Schüler:innen, lib/einwilligung.ts – Seitentext, Wunsch und eigene Dateien gehen an die KI) und Plus
  * („Eigene Übungen mit KI“, lib/plaene.ts) – wie beim Gruppen-Upload (lib/schueler-upload.ts).
+ * Gilt für alle KI-Wege im Baukasten: KI am Block, „Eigener Wunsch“ (Klären) und „Mach daraus eine Lernseite“.
  */
 export async function baukastenKiGrund(
   ich: AktuellerNutzer,
@@ -72,6 +75,8 @@ export async function baukastenKiGrund(
   if (zugang.art === "gruppe") {
     const eltern = await kiSperrGrund(ich);
     if (eltern) return eltern;
+    const einwilligung = await schuelerKiEinwilligungGrund(ich);
+    if (einwilligung) return einwilligung;
     const plus = await plusGrund(ich, "ki_uebungen");
     if (plus) return plus;
   }

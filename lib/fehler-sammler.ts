@@ -78,6 +78,28 @@ export type FehlerMeldung = {
 let fenster = { start: 0, anzahl: 0 };
 const zuletzt = new Map<string, number>();
 
+/**
+ * Pfade mit Personen-Kennungen oder geheimen Tokens vor dem Senden durch Platzhalter ersetzen – der Fehler-Dienst soll
+ * weder Benutzernamen noch Einladungs-/Kalender-Tokens sehen (z. B. /profil/anna → /profil/[name]).
+ */
+const KENNUNGEN: [RegExp, string][] = [
+  [/^\/@[^/]+/, "/@[name]"],
+  [/^\/profil\/[^/]+/, "/profil/[name]"],
+  [/^\/e\/[^/]+/, "/e/[code]"],
+  [/^\/einladung\/[^/]+/, "/einladung/[token]"],
+  [/^\/eltern\/(?!bestaetigen(?:\/|$))[^/]+/, "/eltern/[token]"],
+  [/^\/gruppen\/weitergabe\/[^/]+/, "/gruppen/weitergabe/[token]"],
+  [/^\/gruppen\/(?!weitergabe(?:\/|$))[^/]+/, "/gruppen/[id]"],
+  [/^\/g\/[^/]+/, "/g/[id]"],
+  [/^\/api\/kalender\/[^/]+/, "/api/kalender/[token]"],
+  [/^\/admin\/nutzer\/[^/]+/, "/admin/nutzer/[id]"],
+];
+
+export function pfadOhneKennung(pfad: string): string {
+  for (const [muster, ersatz] of KENNUNGEN) if (muster.test(pfad)) return pfad.replace(muster, ersatz);
+  return pfad;
+}
+
 /** Fehler melden (stört nie; ohne DSN nichts). Gibt zurück, ob der Dienst angenommen hat. */
 export async function fehlerMelden(m: FehlerMeldung): Promise<boolean> {
   try {
@@ -92,7 +114,7 @@ export async function fehlerMelden(m: FehlerMeldung): Promise<boolean> {
     if (zuletzt.size > 500) zuletzt.clear();
 
     const id = randomUUID().replace(/-/g, "");
-    const pfad = (m.pfad ?? "").split("?")[0].split("#")[0].slice(0, 300);
+    const pfad = pfadOhneKennung((m.pfad ?? "").split("?")[0].split("#")[0]).slice(0, 300);
     const ereignis = {
       event_id: id,
       timestamp: jetzt / 1000,
