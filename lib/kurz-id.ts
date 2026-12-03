@@ -36,8 +36,8 @@ export function kurzIdLesen(roh: string): { art?: KurzIdArt; id: string } | null
   if (!m) return null;
   const id = m[2];
   for (const z of id) if (!KURZ_ID_ZEICHEN.includes(z)) return null;
-  // ohne Vorsatz nur, wenn es nicht wie ein gewöhnliches Wort aussieht: mindestens eine Ziffer
-  if (!m[1] && !/[2-9]/.test(id)) return null;
+  // Ohne Vorsatz auch ganz ohne Ziffer (rund jede sechste ID hat keine): Aufrufer verknüpfen das mit „oder“ (Suche) oder
+  // verlangen einen genauen Treffer (Personenkarte), ein gewöhnliches Wort schadet also nicht
   return { art: (m[1] as KurzIdArt | undefined) ?? undefined, id };
 }
 
