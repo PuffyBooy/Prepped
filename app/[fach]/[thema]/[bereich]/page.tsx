@@ -69,80 +69,117 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function BereichSeite({ params, searchParams }: Props) {
   const nutzer = await nutzerPflicht();
   const { fach: fachSlug, thema: themaSlug, bereich: bereichSlug } = await params;
-  const fach = await fachLesen(fachSlug);
-  const gefunden = fach ? await bereichLesen(fach.slug, themaSlug, bereichSlug, await inhaltOptionen(nutzer)) : null;
+  // Leistung: unabhängige Abfragen gleichzeitig statt nacheinander (die Seite hatte ~20 Runden zur Datenbank hintereinander)
+  const [fach, optionen] = await Promise.all([fachLesen(fachSlug), inhaltOptionen(nutzer)]);
+  const gefunden = fach ? await bereichLesen(fach.slug, themaSlug, bereichSlug, optionen) : null;
   if (!fach || !gefunden) notFound();
   const { thema, bereich } = gefunden;
 
-  const [limit, gestellt, einwilligung, chatTage] = await Promise.all([
-    tageslimitFuer(nutzer.id),
-    fragenHeute(nutzer.id),
-    kiEinwilligungLesen(nutzer.id),
-    chatAufbewahrungLesen(),
-  ]);
   const unsichtbar = !thema.sichtbar || !bereich.sichtbar;
-  // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
-  const startChat = Number.parseInt((await searchParams).chat ?? "", 10) || null;
-  // Etappe 5: ?challenge=12 – Probetest im Rahmen einer Challenge der Gruppe (lib/challenges.ts prüft Schalter, Mitglied, Seite)
-  const challengeId = Number.parseInt((await searchParams).challenge ?? "", 10) || 0;
-
   // Seite aus dem Baukasten: direkt anzeigen, mit Layout-Blöcken (Seiten aus Dateien laufen im Rahmen über /api/inhalt)
-  const seite = bereich.quelle === "seite" && bereich.seiteId ? await seiteRohLesen(bereich.seiteId) : null;
-  const challenge = seite && challengeId && !nutzer.ansichtVon ? await challengeFuerSeite(nutzer, challengeId, seite.id) : null;
-  const challengeBeta = challenge ? await istBeta("challenges") : true;
-  // Etappe 17: Abruf des Service Workers zum Offline-Speichern (public/sw.js) ist kein Besuch
-  const offlineAbruf = (await headers()).get("x-prepped-offline") === "1";
-  if (seite && !nutzer.ansichtVon && !offlineAbruf) await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
-  const materialien = seite ? await materialInfos(verwendeteMaterialien(bloeckeFlach(seite.bloecke))) : {};
-  // Lehrkräfte (nicht Admin) auf allgemeinem Stoff: Änderung vorschlagen statt selbst ändern
-  const vorschlagen = nutzer.rolle === "lehrkraft" && !nutzer.demo && !(await themaInfosLesen()).get(thema.id)?.besitzerId;
-  // Etappe 5 (Schalter baukasten_schueler): Gruppen-Lernstoff – wer hochgeladen hat und Gruppen-Admins bearbeiten im Baukasten
-  const gruppenBearbeiten = seite ? await darfGruppenSeiteBearbeiten(nutzer, seite) : null;
-  // Text zum Vorlesen (höchstens ca. 30 Minuten Sprechzeit)
-  const vorleseText = (await bereichTextLesen(bereich).catch(() => "")).slice(0, 30_000);
+  const seiteP = bereich.quelle === "seite" && bereich.seiteId ? seiteRohLesen(bereich.seiteId) : Promise.resolve(null);
+  const suche = searchParams;
+  // Etappe 5: ?challenge=12 – Probetest im Rahmen einer Challenge der Gruppe (lib/challenges.ts prüft Schalter, Mitglied, Seite)
+  const challengeP = Promise.all([seiteP, suche]).then(([seite, sp]) => {
+    const challengeId = Number.parseInt(sp.challenge ?? "", 10) || 0;
+    return seite && challengeId && !nutzer.ansichtVon ? challengeFuerSeite(nutzer, challengeId, seite.id) : null;
+  });
   // Hörfassung der Seite (ElevenLabs): alle hören sie, erstellen/neu erzeugen nur Lehrkräfte und Admin
   const lehrkraft = nutzer.rolle !== "mitglied" && !nutzer.demo && !nutzer.ansichtVon;
-  const [hoer, stimmeBereit] = seite ? await Promise.all([podcastLesen(thema.id, seite.id), podcastsBereit()]) : [null, false];
-
-  const optionen = await inhaltOptionen(nutzer);
-  // Etappe 3: Plus (Hörfassung, Foto/Mündlich im Tutor) – lib/plaene.ts
-  const plus = await plusAnzeige(nutzer);
+  const [
+    [limit, gestellt, einwilligung, chatTage],
+    sp,
+    seite,
+    challenge,
+    challengeBeta,
+    materialien,
+    vorschlagen,
+    gruppenBearbeiten,
+    vorleseText,
+    [hoer, stimmeBereit],
+    plus,
+    [podcastAn, tutorAn],
+    info,
+    [kiInfo, melden, offline],
+    ansichten,
+    sprachen,
+    mathe,
+    faecherAn,
+  ] = await Promise.all([
+    Promise.all([tageslimitFuer(nutzer.id), fragenHeute(nutzer.id), kiEinwilligungLesen(nutzer.id), chatAufbewahrungLesen()]),
+    suche,
+    seiteP,
+    challengeP,
+    challengeP.then((challenge) => (challenge ? istBeta("challenges") : true)),
+    seiteP.then((seite) => (seite ? materialInfos(verwendeteMaterialien(bloeckeFlach(seite.bloecke))) : {})),
+    // Lehrkräfte (nicht Admin) auf allgemeinem Stoff: Änderung vorschlagen statt selbst ändern
+    nutzer.rolle === "lehrkraft" && !nutzer.demo ? themaInfosLesen().then((infos) => !infos.get(thema.id)?.besitzerId) : false,
+    // Etappe 5 (Schalter baukasten_schueler): Gruppen-Lernstoff – wer hochgeladen hat und Gruppen-Admins bearbeiten im Baukasten
+    seiteP.then((seite) => (seite ? darfGruppenSeiteBearbeiten(nutzer, seite) : null)),
+    // Text zum Vorlesen (höchstens ca. 30 Minuten Sprechzeit)
+    bereichTextLesen(bereich)
+      .catch(() => "")
+      .then((t) => t.slice(0, 30_000)),
+    seiteP.then((seite) => (seite ? Promise.all([podcastLesen(thema.id, seite.id), podcastsBereit()]) : Promise.all([null, false]))),
+    // Etappe 3: Plus (Hörfassung, Foto/Mündlich im Tutor) – lib/plaene.ts
+    plusAnzeige(nutzer),
+    // Feature-Schalter (lib/schalter.ts): Podcast und KI-Tutor können abgeschaltet sein
+    Promise.all([schalterAn("podcast", nutzer), schalterAn("ki_tutor", nutzer)]),
+    seitenInfo(
+      fach,
+      thema,
+      bereich,
+      {
+        vorname: nutzer.vorname,
+        nachname: nutzer.nachname,
+        name: nutzer.benutzername,
+      },
+      optionen,
+    ),
+    // Etappe 4: Hinweis „Von KI erstellt“ (thema_info.ki) und Knopf „Fehler melden“ (Schalter fehler_melden; nicht in der Demo, nicht beim „Ansehen als“)
+    // Etappe 17: „Prepped als App“ – diese Seite fürs Lesen ohne Netz speichern (nicht in der Demo, nicht beim „Ansehen als“)
+    Promise.all([
+      themaKiInfo(thema.id),
+      !nutzer.demo && !nutzer.ansichtVon ? schalterAn("fehler_melden", nutzer) : false,
+      !nutzer.demo && !nutzer.ansichtVon ? schalterAn("app_installieren", nutzer) : false,
+    ]),
+    // Etappe 10 (Schalter lernseiten_ansichten): Umschalter Spickzettel/Kapitel/Zeitstrahl, ruhige Farbregel mit der
+    // Akzentfarbe des Fach-Typs (lib/fach-typ.ts). Nicht im Rahmen einer Challenge (dort bleibt der Probetest wie er ist).
+    Promise.all([seiteP, challengeP]).then(async ([seite, challenge]) =>
+      seite && !challenge && (await schalterAn("lernseiten_ansichten", nutzer)) ? ansichtenDaten(nutzer.id, seite, fach) : null,
+    ),
+    // Etappe 11 (Schalter sprachen_trainer): bei Sprach-Fächern „Vokabeln & Verben“ in „Gleich üben“
+    seiteP.then(async (seite) =>
+      seite && (await schalterAn("sprachen_trainer", nutzer)) && (await fachTypLesen(fach)).typ === "sprache" ? `/sprachen/${fach.slug}/${thema.slug}` : null,
+    ),
+    // Etappe 12 (Schalter mathe_interaktiv): Mathe-Bausteine interaktiv, sonst als Text (Aufgabe + Lösung)
+    seiteP.then((seite) => (seite ? schalterAn("mathe_interaktiv", nutzer) : false)),
+    // Etappe 13 (Schalter faecher_bausteine): Fach-Bausteine als Übung – ohne Schalter als Text
+    seiteP.then((seite) => (seite ? schalterAn("faecher_bausteine", nutzer) : false)),
+    // Etappe 17: Abruf des Service Workers zum Offline-Speichern (public/sw.js) ist kein Besuch
+    Promise.all([seiteP, headers()]).then(async ([seite, h]) => {
+      if (seite && !nutzer.ansichtVon && h.get("x-prepped-offline") !== "1") await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
+    }),
+  ]);
+  // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
+  const startChat = Number.parseInt(sp.chat ?? "", 10) || null;
   const hoerSichtbar = Boolean(hoer?.datei) || (stimmeBereit && lehrkraft);
-  // Feature-Schalter (lib/schalter.ts): Podcast und KI-Tutor können abgeschaltet sein
-  const [podcastAn, tutorAn] = await Promise.all([schalterAn("podcast", nutzer), schalterAn("ki_tutor", nutzer)]);
-  const info = await seitenInfo(
-    fach,
-    thema,
-    bereich,
-    {
-      vorname: nutzer.vorname,
-      nachname: nutzer.nachname,
-      name: nutzer.benutzername,
-    },
-    optionen,
-  );
   const frist =
     info.pruefung && info.pruefung.tage >= 0
       ? `${info.pruefung.art === "Sonstiges" ? info.pruefung.titel : info.pruefung.art} ${info.pruefung.tage === 0 ? "heute" : info.pruefung.tage === 1 ? "morgen" : `in ${info.pruefung.tage} Tagen`}`
       : null;
   const artName = info.reiter.find((r) => r.aktiv)?.titel ?? bereich.titel;
-  // Etappe 4: Hinweis „Von KI erstellt“ (thema_info.ki) und Knopf „Fehler melden“ (Schalter fehler_melden; nicht in der Demo, nicht beim „Ansehen als“)
-  // Etappe 17: „Prepped als App“ – diese Seite fürs Lesen ohne Netz speichern (nicht in der Demo, nicht beim „Ansehen als“)
-  const [kiInfo, melden, offline] = await Promise.all([
-    themaKiInfo(thema.id),
-    !nutzer.demo && !nutzer.ansichtVon ? schalterAn("fehler_melden", nutzer) : false,
-    !nutzer.demo && !nutzer.ansichtVon ? schalterAn("app_installieren", nutzer) : false,
-  ]);
-
-  // Etappe 10 (Schalter lernseiten_ansichten): Umschalter Spickzettel/Kapitel/Zeitstrahl, ruhige Farbregel mit der
-  // Akzentfarbe des Fach-Typs (lib/fach-typ.ts). Nicht im Rahmen einer Challenge (dort bleibt der Probetest wie er ist).
-  const ansichten = seite && !challenge && (await schalterAn("lernseiten_ansichten", nutzer)) ? await ansichtenDaten(nutzer.id, seite, fach) : null;
-  // Etappe 11 (Schalter sprachen_trainer): bei Sprach-Fächern „Vokabeln & Verben“ in „Gleich üben“
-  const sprachen = seite && (await schalterAn("sprachen_trainer", nutzer)) && (await fachTypLesen(fach)).typ === "sprache" ? `/sprachen/${fach.slug}/${thema.slug}` : null;
-  // Etappe 12 (Schalter mathe_interaktiv): Mathe-Bausteine interaktiv, sonst als Text (Aufgabe + Lösung)
-  const mathe = seite ? await schalterAn("mathe_interaktiv", nutzer) : false;
-  // Etappe 13 (Schalter faecher_bausteine): Fach-Bausteine als Übung – ohne Schalter als Text
-  const faecherAn = seite ? await schalterAn("faecher_bausteine", nutzer) : false;
+  // Für den Tutor (unten): ebenfalls gleichzeitig statt einzeln beim Aufbau
+  const tutorDaten =
+    !nutzer.ansichtVon && tutorAn
+      ? await Promise.all([
+          tutorEinstellungenLesen(),
+          kiAnbieterLesen(),
+          hinweisOffen(nutzer, "tutor-knopf"),
+          !nutzer.demo && tutorSpracheBereit(),
+          schalterAn("baukasten_modi", nutzer),
+        ])
+      : null;
 
   return (
     <main
@@ -254,21 +291,21 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         <ThemenRahmen src={`/api/inhalt/${fach.slug}/${thema.slug}/${bereich.slug}/index.html`} titel={bereich.titel} />
       )}
       {/* Tutor-Chats sind privat – beim „Als Nutzer ansehen“ gibt es keinen Tutor */}
-      {!nutzer.ansichtVon && tutorAn && (
+      {tutorDaten && (
         <Tutor
           bereichId={bereich.id}
           titel={thema.titel}
           uebrigStart={Math.max(0, limit - gestellt)}
           limit={limit}
-          eingerichtet={(await tutorEinstellungenLesen()).apiKeyVorhanden}
+          eingerichtet={tutorDaten[0].apiKeyVorhanden}
           startChat={startChat}
           einwilligung={einwilligung.erteilt}
-          kiAnbieter={(await kiAnbieterLesen()).name}
+          kiAnbieter={tutorDaten[1].name}
           chatTage={chatTage}
-          knopfHinweis={await hinweisOffen(nutzer, "tutor-knopf")}
-          stimme={!nutzer.demo && (await tutorSpracheBereit())}
+          knopfHinweis={tutorDaten[2]}
+          stimme={tutorDaten[3]}
           plus={plus}
-          kiZaehler={await schalterAn("baukasten_modi", nutzer)}
+          kiZaehler={tutorDaten[4]}
         />
       )}
     </main>

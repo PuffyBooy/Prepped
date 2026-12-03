@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { cache } from "react";
 import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { abgabe, abgabeDatei, abgabeFrage, abgabeKommentar, aufgabenblatt, klasse, klassenMitglied, user } from "@/lib/db/schema";
@@ -306,8 +307,8 @@ export async function blattCsv(blatt: Blatt) {
 /* ----------------------------- Schüler ----------------------------- */
 
 /** Alle (nicht archivierten) Blätter aus meinen Kursen und Klassen, mit meinem Stand. */
-/** Blätter dieser Person mit ihrem Stand (ohne Kurs-/Klassennamen) */
-async function meineBlaetterRoh(userId: string) {
+/** Blätter dieser Person mit ihrem Stand (ohne Kurs-/Klassennamen) – pro Anfrage einmal (Kopfzeile, Postfach, Seite) */
+const meineBlaetterRoh = cache(async (userId: string) => {
   const [kursIds, klassen] = await Promise.all([
     kursIdsDesSchuelers(userId),
     db
@@ -339,15 +340,14 @@ async function meineBlaetterRoh(userId: string) {
     // abgehakt: alle eigenen Haken (Pflicht und Bonus), z. B. für die Karte im Tutor
     return { blatt, stand: standBerechnen(erledigt, blatt.beispiele.length, blatt.schwelle), bonus: bonusVerdient(blatt.bonus, (id) => meine.has(id)), abgehakt: [...meine] };
   });
-}
+});
 
 export async function meineBlaetter(userId: string) {
   const liste = await meineBlaetterRoh(userId);
-  const orte = new Map<string, string>();
-  for (const { blatt: b } of liste) {
-    const schl = `${b.kursId}:${b.klasseId}`;
-    if (!orte.has(schl)) orte.set(schl, await blattOrt(b));
-  }
+  // Kurs- bzw. Klassenname je Ort einmal, alle gleichzeitig
+  const einzeln = new Map<string, (typeof liste)[number]["blatt"]>();
+  for (const { blatt: b } of liste) if (!einzeln.has(`${b.kursId}:${b.klasseId}`)) einzeln.set(`${b.kursId}:${b.klasseId}`, b);
+  const orte = new Map(await Promise.all([...einzeln].map(async ([schl, b]) => [schl, await blattOrt(b)] as const)));
   return liste.map((x) => ({ ...x, klasseName: orte.get(`${x.blatt.kursId}:${x.blatt.klasseId}`) ?? "" }));
 }
 

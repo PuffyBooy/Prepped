@@ -1,5 +1,6 @@
 import "server-only";
 import { randomInt } from "node:crypto";
+import { cache as proAnfrage } from "react";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { einloeseCode, einloesung, klassenMitglied, plan, planZuweisung, schulMitglied, user } from "@/lib/db/schema";
@@ -138,11 +139,22 @@ export async function zuweisungenVon(userId: string) {
 }
 
 export async function planVon(ich: Person): Promise<PlanStand> {
-  const plaene = await plaeneLesen();
-  const startphase = await startphaseStand();
+  return planVonGemerkt(ich.id, ich.rolle);
+}
+
+/**
+ * Pro Anfrage einmal je Person (Banner, Hinweis, Plus-Anzeige, Grenzen … fragen alle danach) und die Abfragen
+ * gleichzeitig statt nacheinander. Server-Funktionen und Routen rechnen weiter jedes Mal frisch.
+ */
+const planVonGemerkt = proAnfrage(async (id: string, rolle: string): Promise<PlanStand> => {
+  const ich: Person = { id, rolle };
+  const [plaene, startphase] = await Promise.all([plaeneLesen(), startphaseStand()]);
   const gratis = plaene.find((p) => p.schluessel === "gratis") ?? null;
   const plus = plaene.find((p) => p.schluessel === "plus") ?? null;
-  const gruender = await istGruender(ich.id, startphase);
+  const [gruender, [[beste], pass]] = await Promise.all([
+    istGruender(ich.id, startphase),
+    ich.rolle === "admin" ? Promise.resolve([[], null] as const) : Promise.all([zuweisungenVon(ich.id), gruppenPassVon(ich.id, ich.rolle)]),
+  ]);
 
   const fertig = (p: PlanZeile | null, quelle: PlanQuelle, bis: string | null, grund?: string): PlanStand => {
     let flags = flagsVon(p);
@@ -181,7 +193,6 @@ export async function planVon(ich: Person): Promise<PlanStand> {
     };
   }
 
-  const [[beste], pass] = await Promise.all([zuweisungenVon(ich.id), gruppenPassVon(ich.id, ich.rolle)]);
   const passPlan = pass ? (plaene.find((p) => p.schluessel === "gruppen_pass" && p.aktiv) ?? null) : null;
   const gratisRang = gratis?.rang ?? 0;
   if (beste && beste.p.rang > gratisRang && (!passPlan || beste.p.rang >= passPlan.rang)) return fertig(beste.p, "zuweisung", beste.z.bis ? heuteInWien(beste.z.bis) : null);
@@ -193,7 +204,7 @@ export async function planVon(ich: Person): Promise<PlanStand> {
   }
   if (startphase.aktiv) return fertig(gratis, "startphase", startphase.bis);
   return fertig(gratis, "gratis", null);
-}
+});
 
 /** Darf diese Person die Funktion nutzen? durchStartphase = nur wegen der Startphase frei (später Plus) */
 export async function darf(ich: Person, funktion: Funktion): Promise<{ erlaubt: boolean; durchStartphase: boolean; stand: PlanStand }> {
