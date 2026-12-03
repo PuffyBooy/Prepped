@@ -55,6 +55,8 @@ Version“ und die Sicherung am zweiten Server finden alles wieder. Der einzige 
 
 Gebaut wird nie gleichzeitig (1 CPU): Beide Auto-Updates teilen sich die Sperre `~/.prepped-bauen.lock`. Baut gerade
 die eine, kommt die andere zwei Minuten später dran.
+Noch besser: gar nicht am Server bauen, sondern das fertige Image von GitHub holen –
+[server-image-von-github.md](server-image-von-github.md).
 
 ## Vorher: DNS und Oracle
 

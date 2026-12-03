@@ -31,6 +31,11 @@
 # „Jetzt aktualisieren“ und „Zurück“ im Admin warten nicht. Abschalten: AUTO_UPDATE_TESTS_ABWARTEN=nein in der .env.
 # Abgefragt wird die öffentliche GitHub-API ohne Schlüssel (höchstens alle 4 Minuten, nur solange etwas Neues wartet).
 #
+# Fertiges Image von GitHub (APP_BILD_QUELLE in der .env, docs/server-image-von-github.md): Nach grünen Tests wird
+# zusätzlich gewartet, bis GitHub das Image für den Commit fertig gebaut hat (alle 2 Minuten nachsehen, Hinweis im Admin) –
+# deploy.sh lädt es dann nur noch herunter. Ist es nach 30 Minuten noch nicht da, versucht deploy.sh es ein letztes Mal
+# und meldet den Grund (z. B. Anmeldung bei ghcr.io abgelaufen); die bisherige Version läuft weiter.
+#
 # Testsystem, das einem Zweig folgt (Admin → Updates → „Test-Zweig ansehen“): Am Ende jedes Laufs schaut
 # scripts/testsystem.sh nachziehen im Hintergrund nach neuen Commits auf diesem Zweig und spielt sie dort ein.
 # =====================================================================
@@ -56,6 +61,8 @@ WARTET=backups/.update-wartet
 # Merkzettel der GitHub-Abfrage: <commit> <ergebnis> <zeit der abfrage>; seit wann GitHub nicht antwortet
 TESTS_STAND=backups/.update-tests
 GITHUB_WEG=backups/.update-github-weg
+# seit wann auf das fertige Image gewartet wird: <commit> <zeit>
+BILD_WARTET=backups/.update-bild-wartet
 TESTS_ABWARTEN="${AUTO_UPDATE_TESTS_ABWARTEN:-$(_inst_wert AUTO_UPDATE_TESTS_ABWARTEN)}"
 mkdir -p backups
 
@@ -149,6 +156,24 @@ tests_gruen() { # commit
   return 1
 }
 
+# Ist das fertige Image von GitHub für diesen Commit da? 0 = einspielen, 1 = warten (nur mit APP_BILD_QUELLE)
+bild_bereit() { # commit
+  local sha=$1 jetzt alt_sha="" seit=""
+  jetzt=$(date +%s)
+  if bild_da "$sha"; then rm -f "$BILD_WARTET"; return 0; fi
+  [[ -f $BILD_WARTET ]] && read -r alt_sha seit <"$BILD_WARTET" || true
+  if [[ $alt_sha != "$sha" || ! $seit =~ ^[0-9]+$ ]]; then seit=$jetzt; printf '%s %s\n' "$sha" "$jetzt" >"$BILD_WARTET"; fi
+  if (( jetzt - seit >= 1800 )); then
+    echo "Das Image für ${sha:0:7} ist seit 30 Minuten nicht auf GitHub abrufbar – letzter Versuch, deploy.sh meldet den Grund."
+    rm -f "$BILD_WARTET"
+    # nicht nochmal 20 Minuten warten
+    export APP_BILD_WARTEN=60
+    return 0
+  fi
+  warten_merken wartet "Neuer Stand ${sha:0:7} wartet auf das fertige Image von GitHub (wird dort gebaut, dauert ein paar Minuten)."
+  return 1
+}
+
 AKTUELL="$(git rev-parse --abbrev-ref HEAD)"
 AUF_ZWEIG=0
 if [[ "$AKTUELL" == "$ZWEIG" ]]; then
@@ -195,6 +220,8 @@ case "${TESTS_ABWARTEN,,}" in
   nein | aus | no | false | 0) rm -f "$WARTET" ;;
   *) if [[ $JETZT == 0 ]] && ! tests_gruen "$NEU"; then exit 0; fi ;;
 esac
+# Fertiges Image von GitHub: erst einspielen, wenn es da ist („Jetzt aktualisieren“: deploy.sh wartet selbst darauf)
+if [[ -n $BILD_QUELLE && $JETZT == 0 ]] && ! bild_bereit "$NEU"; then exit 0; fi
 # Baut gerade eine andere Installation auf diesem Server? Dann beim nächsten Lauf (in 2 Minuten) –
 # so wartet nicht ein Dienst eine halbe Stunde auf den anderen. deploy.sh nimmt die Sperre dann selbst.
 if ! flock -n "$BAU_SPERRE" true 2>/dev/null; then
@@ -203,7 +230,7 @@ if ! flock -n "$BAU_SPERRE" true 2>/dev/null; then
   NACHZIEHEN=0
   exit 0
 fi
-rm -f backups/.update-jetzt "$WARTET"
+rm -f backups/.update-jetzt "$WARTET" "$BILD_WARTET"
 
 echo "Neuer Stand auf GitHub: ${LOKAL:0:7} → ${NEU:0:7}"
 git log --oneline "$LOKAL..$NEU" | head -10 || true

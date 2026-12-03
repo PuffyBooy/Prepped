@@ -42,6 +42,21 @@ NACHZIEHEN_FEHLER=backups/.testsystem-nachziehen-fehlgeschlagen
 # Namen und Ports dieser Installation: TEST_PROJEKT, TEST_NETZ, TEST_PORT, TEST_DOMAIN, BILD, BAU_SPERRE
 . scripts/installation.sh
 
+# Image $BILD:test für den Code in $CODE: mit APP_BILD_QUELLE fertig von GitHub (bis <sekunden> darauf warten), sonst –
+# oder wenn GitHub es nicht hat, z. B. für einen anderen Zweig – am Server bauen (mit der gemeinsamen Bau-Sperre;
+# „ohne-sperre“, wenn der Aufrufer sie schon hält)
+test_bild() { # sekunden [ohne-sperre]
+  if [[ -n $BILD_QUELLE ]]; then
+    bild_holen "$(git -C "$CODE" rev-parse HEAD)" test "$1" && return 0
+    echo "$BILD_FEHLER – baue stattdessen am Server."
+  fi
+  if [[ ${2:-} == ohne-sperre ]]; then
+    docker build -q -t "$BILD:test" "$CODE"
+  else
+    flock -w 3600 "$BAU_SPERRE" docker build -q -t "$BILD:test" "$CODE"
+  fi
+}
+
 wert() { grep -E "^$1=" .env 2>/dev/null | cut -d= -f2- | tr -d '\r'; }
 DOMAIN="$(wert DOMAIN)"
 PG_USER="$(wert POSTGRES_USER)"; PG_USER="${PG_USER:-sacrelernen}"
@@ -166,8 +181,14 @@ start() { # "" | neu | zweig ZWEIG
     else merken startet "Baue die neue Version von GitHub …"; fi
     zweig_holen "$zweig" || { merken fehler "Zweig „$zweig“ ließ sich nicht von GitHub holen (gibt es ihn dort?)."; return 1; }
     code_holen "origin/$zweig" || { merken fehler "Neue Version ließ sich nicht holen."; return 1; }
-    # nie gleichzeitig mit einem Update (auch nicht dem einer anderen Installation): gemeinsame Sperre wie deploy.sh
-    if ! flock -w 3600 "$BAU_SPERRE" docker build -q -t "$BILD:test" "$CODE" >backups/.testsystem-build.log 2>&1; then
+    # nie gleichzeitig mit einem Update (auch nicht dem einer anderen Installation): gemeinsame Sperre wie deploy.sh.
+    # Fertiges Image von GitHub: für die Zweige, die GitHub baut, bis zu 20 Minuten darauf warten
+    local warten=0
+    if [[ -n $BILD_QUELLE ]] && bild_zweig "$zweig"; then
+      warten=1200
+      bild_da "$(git -C "$CODE" rev-parse HEAD)" || merken startet "Warte auf das fertige Image von GitHub (wird dort gebaut) …"
+    fi
+    if ! test_bild "$warten" >backups/.testsystem-build.log 2>&1; then
       merken fehler "Die neue Version lässt sich nicht bauen: $(tail -n 3 backups/.testsystem-build.log | tr '\n' ' ')"
       return 1
     fi
@@ -237,11 +258,18 @@ nachziehen() {
   # diesen Stand schon probiert und fehlgeschlagen: erst der nächste Push auf den Zweig wieder
   [[ "$(cat "$NACHZIEHEN_FEHLER" 2>/dev/null)" != "$neu" ]] || return 0
   kurz=${neu:0:7}
+  # Fertiges Image von GitHub: kurz nach dem Push ist es evtl. noch nicht fertig – dann beim nächsten Lauf (in 2 Minuten)
+  # statt am Server zu bauen. Nach 30 Minuten ohne Image wird doch am Server gebaut.
+  if [[ -n $BILD_QUELLE ]] && bild_zweig "$T_ZWEIG" && ! bild_da "$neu" &&
+    (( $(date +%s) - $(git log -1 --format=%ct "$neu" 2>/dev/null || echo 0) < 1800 )); then
+    return 0
+  fi
   # gemeinsame Sperre wie deploy.sh – ist sie belegt (Update, andere Installation), beim nächsten Mal
   exec 7>>"$BAU_SPERRE"
   flock -n 7 || { exec 7>&-; return 0; }
   echo "$(date -Is) Testsystem: Zweig $T_ZWEIG ${T_COMMIT:0:7} → $kurz"
-  T_NACHZIEHEN="Baue $kurz vom Zweig $T_ZWEIG (dauert ca. 10–15 Minuten) …"
+  if bild_da "$neu"; then T_NACHZIEHEN="Hole $kurz vom Zweig $T_ZWEIG (fertig gebaut auf GitHub) …"
+  else T_NACHZIEHEN="Baue $kurz vom Zweig $T_ZWEIG (dauert ca. 10–15 Minuten) …"; fi
   merken laeuft "$(sw TEXT)" "$(sw VERSION)"
   scheitern() { # text
     exec 7>&-
@@ -252,7 +280,7 @@ nachziehen() {
     return 1
   }
   code_holen "$neu" || { scheitern "ließ sich nicht holen"; return 1; }
-  if ! docker build -q -t "$BILD:test" "$CODE" >backups/.testsystem-build.log 2>&1; then
+  if ! test_bild 0 ohne-sperre >backups/.testsystem-build.log 2>&1; then
     scheitern "lässt sich nicht bauen ($(tail -n 3 backups/.testsystem-build.log | tr '\n' ' ' | cut -c1-200))"; return 1
   fi
   exec 7>&-

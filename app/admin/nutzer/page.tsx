@@ -209,7 +209,7 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                       <b>{[n.vorname, n.nachname].filter(Boolean).join(" ") || <span className="leise">(kein Name)</span>}</b>
                     </Link>
                     <span className="mono">
-                      #{n.nummer} · {kurzIdAnzeigen("P", n.kurzId)} · {name}
+                      <span>#{n.nummer}</span> <span>·&nbsp;{kurzIdAnzeigen("P", n.kurzId)}</span> <span>·&nbsp;{name}</span>
                     </span>
                     {(n.gesperrt || n.tester) && (
                       <span className="reihe" style={{ gap: 6, marginTop: 6 }}>
@@ -259,7 +259,15 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                   </td>
                   <td className="la-login" data-titel="Letzter Login">
                     <span>
-                      {datumMitZeit(n.letzterLogin)}
+                      {/* Datum und Uhrzeit bleiben je für sich ganz; umbrochen wird nur dazwischen */}
+                      {datumMitZeit(n.letzterLogin)
+                        .split(", ")
+                        .map((teil, i, alle) => (
+                          <span key={i}>
+                            {teil}
+                            {i < alle.length - 1 ? ", " : ""}
+                          </span>
+                        ))}
                       <small>seit {datumKurz(n.registriert)}</small>
                     </span>
                   </td>

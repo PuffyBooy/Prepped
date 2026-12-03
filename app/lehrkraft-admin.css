@@ -118,7 +118,8 @@ table.la-tab { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .la-stoff-liste li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .la-stoff-liste li:last-child { border-bottom: 0; padding-bottom: 0; }
 .la-stoff-liste li:first-child { padding-top: 0; }
-.la-stoff-liste .la-zuweisung { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.la-stoff-liste .la-zuweisung { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+.la-stoff-liste .la-zuweisung .abz { max-width: 100%; white-space: normal; line-height: 1.25; }
 .la-stoff-liste a.la-t { font-family: var(--f-display); font-size: 17px; font-weight: 750; letter-spacing: -0.02em; text-decoration: none; color: var(--ink); }
 .la-stoff-liste a.la-t:hover { text-decoration: underline; }
 .la-stoff-liste small { display: block; color: var(--muted); font-size: 13.5px; }
@@ -184,7 +185,7 @@ table.la-tab { width: 100%; border-collapse: collapse; font-size: 14.5px; }
   .la-u-rail { position: static; order: -1; }
   .la-kurse { grid-template-columns: minmax(0, 1fr); }
   .la-stoff-liste li { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .la-stoff-liste li .la-zuweisung { grid-column: 2; justify-content: flex-start; }
+  .la-stoff-liste li .la-zuweisung { grid-column: 2 / -1; justify-content: flex-start; }
   .la-stoff-liste li > .knopf { grid-row: 1; grid-column: 3; }
   .la-werkzeuge { grid-template-columns: 1fr 1fr; margin: 0 -6px; }
   .la-werkzeuge a { padding: 10px 6px; font-size: 14px; gap: 8px; }
@@ -319,21 +320,29 @@ table.la-tab { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .la-pillen a small { font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-weight: 600; }
 .la-pillen a[aria-current="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .la-pillen a[aria-current="true"] small { color: var(--paper); opacity: 0.75; }
-.la-p-tabelle { padding: 20px 24px; }
+.la-p-tabelle { padding: 20px 24px; container: la-personen / inline-size; }
 .la-p-tab td { vertical-align: top; }
+/* neun Spalten müssen in ~890 px passen (Kachel ab 1440 px Fenster; darunter Karten, siehe @container unten): engere Abstände, Umbrüche nur an sinnvollen Stellen */
+.la-p-tab th, .la-p-tab td { padding-left: 8px; padding-right: 8px; }
+.la-p-tab th { letter-spacing: 0.04em; }
+.la-p-tab td.la-name { min-width: 8.5rem; }
+.la-p-tab .la-name .mono { overflow-wrap: anywhere; }
+.la-p-tab .la-name .mono > span:not(:last-child) { white-space: nowrap; }
+.la-p-tab .la-tutor { flex-wrap: wrap; gap: 6px; }
+.la-p-tab .la-tutor .la-meter { width: 40px; }
 .la-p-tab .la-name b { font-family: var(--f-display); font-size: 16px; font-weight: 800; letter-spacing: -0.02em; display: block; }
 .la-p-tab .la-name .mono { font-size: 13px; color: var(--muted); }
 .la-p-tab .la-unter-text { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
 .la-p-tab .la-mail { font-family: var(--f-mono); font-size: 12.5px; overflow-wrap: anywhere; }
 .la-p-tab .la-mail .abz { margin-top: 6px; }
-.la-p-tab .la-rolle .auswahl, .la-p-tab .la-rolle select { width: auto; min-width: 8.5rem; }
-.la-p-tab .la-login { white-space: nowrap; }
+.la-p-tab .la-rolle .auswahl, .la-p-tab .la-rolle select { width: auto; min-width: 7.5rem; }
+.la-p-tab .la-login span > span, .la-p-tab .la-login small { white-space: nowrap; }
 .la-p-tab .la-login small { display: block; color: var(--muted); font-size: 13px; }
 .la-tutor { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .la-tutor .la-meter { width: 48px; flex: none; }
 .la-tutor .m { font-size: 13px; color: var(--muted); }
 .la-tutor-extra { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
-.la-p-fuss { color: var(--muted); font-size: 14px; padding-top: 16px; border-top: 1px solid var(--line); margin-top: 4px; }
+.la-p-fuss { color: var(--muted); font-size: 14px; padding-top: 16px; border-top: 1px solid var(--line); margin-top: 4px; max-width: none; }
 .la-meldung-zeile td { padding-top: 0; }
 
 /* Zeilen-Menü „⋯“ (components: app/admin/nutzer/ZeilenMenue.tsx) */
@@ -361,16 +370,21 @@ table.la-tab { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 @media (max-width: 900px) {
   .la-p-tabelle { padding: 4px 16px; }
   .la-suchfeld { flex: 1 1 100%; }
+}
+/* Karten statt Tabelle, sobald die Tabelle nicht mehr in die Kachel passt – nach der Breite der Kachel (Container),
+   nicht des Fensters: mit der Admin-Seitenleiste ist die Kachel bei 1024–1300 px Fensterbreite nur ~650–800 px breit */
+@container la-personen (max-width: 880px) {
   .la-p-tab thead { display: none; }
   .la-p-tab, .la-p-tab tbody, .la-p-tab tr, .la-p-tab td { display: block; }
   .la-p-tab tr { border-bottom: 1px solid var(--line); padding: 14px 0; position: relative; }
   .la-p-tab tr:last-child { border-bottom: 0; }
-  .la-p-tab td { border: 0; padding: 4px 0; }
+  .la-p-tab td, .la-p-tab td:first-child, .la-p-tab td:last-child { border: 0; padding: 4px 0; }
   .la-p-tab td[data-titel] { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; text-align: right; }
-  .la-p-tab td[data-titel]::before { content: attr(data-titel); font-family: var(--f-mono); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); text-align: left; padding-top: 3px; }
-  .la-p-tab td.la-name { padding-right: 48px; }
+  .la-p-tab td[data-titel]::before { content: attr(data-titel); flex: none; font-family: var(--f-mono); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); text-align: left; padding-top: 3px; }
+  .la-p-tab td.la-name { padding-right: 48px; min-width: 0; }
   .la-p-tab td.la-menue-zelle { position: absolute; top: 12px; right: 0; padding: 0; }
-  .la-p-tab .la-tutor { justify-content: flex-end; }
+  .la-p-tab .la-tutor { justify-content: flex-end; flex-wrap: nowrap; }
+  .la-p-tab .la-mail > span { min-width: 0; }
 }
 
 /* ---------- Kleine Anpassungen ---------- */

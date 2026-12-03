@@ -12,6 +12,8 @@
 #   tests/e2e/lauf.sh --teil 2/4 …    nur Teil 2 von 4 der (gewählten oder aller) Tests – die CI lässt die Teile
 #                                     nebeneinander laufen; verteilt nach Laufzeit (tests/e2e/dauer.json)
 #
+#   BILDER_NEU=1 tests/e2e/lauf.sh 114  Referenzbilder der Layout-Prüfung neu machen (tests/e2e/p114.js, tests/e2e/bilder/p114/)
+#
 # Datenbank: TEST_DATABASE_URL (Standard postgres://sl:sl@localhost:5432/sl). Nie gegen eine echte Datenbank laufen lassen.
 set -uo pipefail
 HIER=$(cd "$(dirname "$0")" && pwd)
