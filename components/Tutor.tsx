@@ -282,10 +282,27 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
     return () => clearTimeout(t);
   }, [seite, startChat, chatLaden]);
 
+  const anzahlRef = useRef(0);
   useEffect(() => {
+    const v = verlaufRef.current;
+    if (!v) return;
     // leeres Gespräch: oben bleiben, damit Begrüßung und erste Kacheln sichtbar sind (nicht ans Ende springen)
     const leer = verlauf.length === 0 && !liste;
-    verlaufRef.current?.scrollTo({ top: leer ? 0 : verlaufRef.current.scrollHeight });
+    // Neue Nachricht (oder Gespräch geladen): ans Ende. Läuft nur die Antwort weiter, nur mitscrollen, wenn man schon unten ist –
+    // sonst kann man während der Antwort nicht hoch- und wieder runterscrollen.
+    const neu = verlauf.length !== anzahlRef.current;
+    anzahlRef.current = verlauf.length;
+    if (getComputedStyle(v).overflowY !== "visible") {
+      if (leer) v.scrollTo({ top: 0 });
+      else if (neu || v.scrollHeight - v.scrollTop - v.clientHeight < 160) v.scrollTo({ top: v.scrollHeight });
+      return;
+    }
+    // Tutor-Seite am Handy: die Seite selbst scrollt, das Fragefeld steht unten (globals.css) – Ende des Verlaufs darüber zeigen
+    if (leer) return;
+    const feld = v.nextElementSibling instanceof HTMLElement ? v.nextElementSibling.offsetHeight : 0;
+    const unten = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--unten-hoehe")) || 0;
+    const abstand = v.getBoundingClientRect().bottom - (window.innerHeight - unten - feld);
+    if (abstand > 0 && (neu || abstand < 160)) window.scrollTo({ top: window.scrollY + abstand });
   }, [verlauf, offen, liste, ueberblick]);
 
   useEffect(() => {

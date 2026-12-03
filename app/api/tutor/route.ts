@@ -45,7 +45,8 @@ import { neuerZaehler, tutorWerkzeuge, WERKZEUG_TEXT, werkzeugAusfuehren } from 
 import { darf } from "@/lib/plaene";
 import { plusText } from "@/lib/plaene-katalog";
 import { MUENDLICH, MUENDLICH_ALLGEMEIN, MUENDLICH_STIMME, MUENDLICH_STIMME_ALLGEMEIN } from "@/lib/tutor-start";
-import { quellenLesen, WEBSUCHE_ANGEBOT_REGEL, WEBSUCHE_AUFTRAG, WEBSUCHE_FRAGE, type Quelle } from "@/lib/websuche";
+import { quellenLesen, WEBSUCHE_LIMIT_REGEL, WEBSUCHE_REGEL, type Quelle } from "@/lib/websuche";
+import { and, eq, sql } from "drizzle-orm";
 import { funktionApiSperre } from "@/lib/funktion-pflicht";
 
 /** Höchstens so viele Anfragen an die KI pro Frage (Werkzeuge, Websuche-Pausen) */
@@ -57,13 +58,25 @@ const MAX_WERKZEUGE_RUNDE = 8;
 /** Websuche kostet bei Anthropic 10 $ pro 1000 Suchen = 10 000 Millionstel Dollar pro Suche */
 const SUCHE_MIKRO = 10_000;
 
+/** Höchstens so viele Internet-Suchen pro Frage */
+const SUCHEN_PRO_FRAGE = 3;
+
+/** Wie oft hat die Person heute (Wiener Zeit) schon im Internet gesucht? (ki_nutzung „websuche“, 1 Suche = SUCHE_MIKRO) */
+async function suchenHeute(userId: string, tag: string) {
+  const [z] = await db
+    .select({ n: sql<number>`coalesce(sum(${kiNutzung.kostenMikro}), 0)::bigint` })
+    .from(kiNutzung)
+    .where(and(eq(kiNutzung.userId, userId), eq(kiNutzung.zweck, "websuche"), sql`(${kiNutzung.erstelltAm} at time zone 'Europe/Vienna')::date = ${tag}::date`));
+  return Math.ceil(Number(z?.n ?? 0) / SUCHE_MIKRO);
+}
+
 /** Neuere Modelle haben die Websuche mit Filterung (web_search_20260209), ältere die einfache */
-function suchWerkzeug(modell: string, seiten: string[]): Anthropic.Messages.ToolUnion {
+function suchWerkzeug(modell: string, seiten: string[], maxSuchen: number): Anthropic.Messages.ToolUnion {
   const neu = /^claude-(fable|mythos|opus-5|opus-4-[678]|sonnet-5|sonnet-4-6)/.test(modell);
   return {
     type: neu ? "web_search_20260209" : "web_search_20250305",
     name: "web_search",
-    max_uses: 3,
+    max_uses: maxSuchen,
     user_location: { type: "approximate", country: "AT", timezone: "Europe/Vienna" },
     ...(seiten.length ? { allowed_domains: seiten } : {}),
   } as Anthropic.Messages.ToolUnion;
@@ -232,9 +245,11 @@ export async function POST(anfrage: Request) {
     });
     hinweis = `Heute ist ${tag}.`;
   }
-  // Websuche: anbieten (wenn eingeschaltet) – oder suchen, wenn die Person es mit dem Knopf erlaubt hat
-  const suche = tutorEinstellungen.websuche && letzte.text.startsWith(WEBSUCHE_FRAGE);
-  if (tutorEinstellungen.websuche) hinweis += `\n\n${suche ? WEBSUCHE_AUFTRAG : WEBSUCHE_ANGEBOT_REGEL}`;
+  // Websuche (wenn eingeschaltet): Der Tutor bekommt das Suchwerkzeug bei jeder Frage und entscheidet selbst, wann eine
+  // Suche hilft (lib/websuche.ts). Höchstens SUCHEN_PRO_FRAGE pro Frage und websucheProTag pro Person und Tag.
+  const suchenUebrig = tutorEinstellungen.websuche ? Math.max(0, tutorEinstellungen.websucheProTag - (await suchenHeute(nutzer.id, tag).catch(() => 0))) : 0;
+  const suche = suchenUebrig > 0;
+  if (tutorEinstellungen.websuche) hinweis += `\n\n${suche ? WEBSUCHE_REGEL : WEBSUCHE_LIMIT_REGEL}`;
   // Die letzte Frage bekommt das Foto (falls eins dabei ist) vor den Text
   const nachrichten: Anthropic.MessageParam[] = verlauf.map((n, i) =>
     i === verlauf.length - 1 && bild
@@ -255,7 +270,7 @@ export async function POST(anfrage: Request) {
   // Werkzeuge (lib/tutor-werkzeuge.ts): Abgaben, Fehlerheft, Prüfungen (nur auf Lernseiten – beim allgemeinen Tutor stehen sie schon
   // im Systemprompt) und „abhaken?“-Karte. Die Websuche bleibt das erste Werkzeug.
   const werkzeuge: Anthropic.Messages.ToolUnion[] = [
-    ...(suche ? [suchWerkzeug(tutorEinstellungen.modell, tutorEinstellungen.websucheSeiten)] : []),
+    ...(suche ? [suchWerkzeug(tutorEinstellungen.modell, tutorEinstellungen.websucheSeiten, Math.min(SUCHEN_PRO_FRAGE, suchenUebrig))] : []),
     ...tutorWerkzeuge({ pruefungen: !allgemein }),
   ];
 
@@ -369,7 +384,7 @@ export async function POST(anfrage: Request) {
           verlaufKi.push({ role: "user", content: ergebnisse });
         }
         senden("", true);
-        if (suche) {
+        if (suchen) {
           const quellen = quellenAus(bloecke);
           if (quellen.length) ereignis({ t: "text", d: `\n\n[[QUELLEN:${JSON.stringify(quellen)}]]` });
         }

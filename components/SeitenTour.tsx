@@ -12,7 +12,7 @@ export const SEITEN_TOUREN = {
     { titel: "Deine Gespräche", text: "Links stehen deine bisherigen Gespräche – „+ Neues Gespräch“ startet frisch.", ziele: [{ sel: ".tutor-seite-liste" }] },
     {
       titel: "Fach wählen",
-      text: "Wähl ein Fach, dann sucht der Tutor nur dort und antwortet genauer. Steht etwas nicht im Stoff, fragt er, ob er im Internet nachsehen soll – gesucht wird nur, wenn du zustimmst.",
+      text: "Wähl ein Fach, dann sucht der Tutor nur dort und antwortet genauer. Brauchst du etwas Aktuelles oder Quellen, sucht er selbst im Internet und zeigt dir die Quellen.",
       ziele: [{ sel: "#tutor-fach" }],
     },
     { titel: "Fragen oder Schnellstart", text: "Tipp unten deine Frage ein – mit 📷 auch ein Foto aus dem Heft. Oder tipp auf eine Kachel, z. B. „Mündlich prüfen“ oder „Übungsfragen“.", ziele: [{ sel: ".tutor-schnell" }, { sel: ".tutor-eingabe" }] },
