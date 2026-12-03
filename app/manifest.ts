@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { BESCHREIBUNG } from "@/lib/suchmaschinen";
 
 /**
  * Prepped lässt sich am Handy „zum Startbildschirm hinzufügen“ und startet dann wie eine App (ohne Browser-Leiste).
@@ -10,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Prepped",
     short_name: "Prepped",
-    description: "Lernen für die nächste Prüfung: Stoff, Lernkarten, Übungen, Abgaben und ein KI-Tutor.",
+    description: BESCHREIBUNG,
     lang: "de-AT",
     start_url: "/",
     scope: "/",

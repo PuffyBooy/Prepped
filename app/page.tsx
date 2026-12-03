@@ -13,9 +13,9 @@ import { oeffentlicheLage, startphaseOeffentlich } from "@/lib/oeffentlich";
 export async function generateMetadata(): Promise<Metadata> {
   if (await nutzerLesen()) return { title: "Heute" };
   return oeffentlicheSeite({
-    titel: "Prepped: Lernen für Schularbeit, Test und Matura",
+    titel: "Prepped – Lernplattform für Schulen in Österreich: Schularbeit & Matura",
     // Vorlage ohne „Challenges mit Freund:innen“ – Suchmaschinen zeigen höchstens ~160 Zeichen
-    beschreibung: `Foto vom Stoff hochladen, Prepped macht daraus Lernseite, Lernkarten und Übungen. Checkliste, Probetest mit Note und KI-Tutor.${(await startphaseOeffentlich()) ? " In der Startphase gratis." : ""}`,
+    beschreibung: `Stoff fotografieren, Prepped macht Lernseite, Lernkarten und Übungen daraus. Mit Probetest und KI-Tutor, für Schularbeit und Matura.${(await startphaseOeffentlich()) ? " In der Startphase gratis." : ""}`,
     pfad: "/",
   });
 }

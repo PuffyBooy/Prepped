@@ -27,7 +27,7 @@ import { nutzerLesen } from "@/lib/session";
 import { bildVon } from "@/lib/profil";
 import { GERAET_COOKIE } from "@/lib/geraet-merken";
 import { datumKurz } from "@/lib/zeit";
-import { basisUrl, OG_STANDARD } from "@/lib/suchmaschinen";
+import { BESCHREIBUNG, basisUrl, OG_STANDARD } from "@/lib/suchmaschinen";
 import "@/lib/stile/checkliste.css";
 import "@/lib/stile/schule.css";
 import "./globals.css";
@@ -52,8 +52,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     // Grundlage für alle Adressen in den Metadaten (canonical, og:image …)
     metadataBase: basisUrl(),
-    title: { default: "Prepped", template: "%s · Prepped" },
-    description: "Lernmaterial zum Wiederholen und Üben",
+    title: { default: "Prepped – Lernplattform für Schulen in Österreich", template: "%s · Prepped" },
+    description: BESCHREIBUNG,
     // Standard: nicht in Suchmaschinen. Öffentliche Seiten schalten es selbst ein (lib/suchmaschinen.ts oeffentlicheSeite).
     robots: { index: false, follow: false },
     openGraph: { ...OG_STANDARD },

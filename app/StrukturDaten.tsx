@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { antwortText, type Frage } from "@/lib/faq";
-import { basis } from "@/lib/suchmaschinen";
+import { BESCHREIBUNG, basis } from "@/lib/suchmaschinen";
 
 /**
  * Strukturierte Daten (JSON-LD) für Suchmaschinen. Auf der Startseite (mitMarke): wer Prepped ist, die Website und die
@@ -13,8 +13,28 @@ export default async function StrukturDaten({ fragen, pfad, mitMarke = false }: 
   const seite = url + (pfad === "/" ? "/" : pfad);
   const marke = mitMarke
     ? [
-        { "@type": "Organization", "@id": `${url}/#organisation`, name: "Prepped", url: `${url}/`, logo: `${url}/icon-512.png` },
-        { "@type": "WebSite", "@id": `${url}/#website`, name: "Prepped", url: `${url}/`, inLanguage: "de-AT", publisher: { "@id": `${url}/#organisation` } },
+        {
+          "@type": "Organization",
+          "@id": `${url}/#organisation`,
+          name: "Prepped",
+          url: `${url}/`,
+          // Google zeigt das Logo im Suchergebnis und im Knowledge Panel: quadratisch, mindestens 112 px (public/, aus lib/logo.ts)
+          logo: { "@type": "ImageObject", "@id": `${url}/#logo`, url: `${url}/icon-512.png`, contentUrl: `${url}/icon-512.png`, width: 512, height: 512, caption: "Prepped" },
+          image: { "@id": `${url}/#logo` },
+          description: BESCHREIBUNG,
+          slogan: "Be prepared.",
+          areaServed: { "@type": "Country", name: "Österreich" },
+        },
+        {
+          "@type": "WebSite",
+          "@id": `${url}/#website`,
+          name: "Prepped",
+          alternateName: "Prepped – Lernplattform für Schulen in Österreich",
+          url: `${url}/`,
+          description: BESCHREIBUNG,
+          inLanguage: "de-AT",
+          publisher: { "@id": `${url}/#organisation` },
+        },
         {
           "@type": "WebApplication",
           "@id": `${url}/#app`,
@@ -23,7 +43,9 @@ export default async function StrukturDaten({ fragen, pfad, mitMarke = false }: 
           applicationCategory: "EducationalApplication",
           operatingSystem: "Web",
           inLanguage: "de-AT",
-          description: "Lern-App für Schularbeit, Test und Matura: Foto vom Stoff hochladen, Prepped macht daraus Lernseite, Lernkarten und Übungen. Dazu Checkliste, Probetest mit Note und ein KI-Tutor.",
+          description: "Lernplattform für Schulen in Österreich, für Schularbeit, Test und Matura: Foto vom Stoff hochladen, Prepped macht daraus Lernseite, Lernkarten und Übungen. Dazu Checkliste, Probetest mit Note und ein KI-Tutor.",
+          image: `${url}/icon-512.png`,
+          countriesSupported: "AT",
           audience: { "@type": "EducationalAudience", educationalRole: ["student", "teacher"] },
           publisher: { "@id": `${url}/#organisation` },
         },

@@ -1,12 +1,12 @@
 <p align="right"><sub><b>🇬🇧 English</b> · <a href="README.de.md">🇦🇹 Deutsch</a></sub></p>
 
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="Prepped: self-hosted learning platform for schools, with an AI tutor" width="100%">
+  <img src="docs/assets/banner.svg" alt="Prepped: learning platform for schools in Austria, with an AI tutor" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://prepped.at"><img src="https://img.shields.io/badge/Live-prepped.at-ff7a59?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live at prepped.at"></a>
-  <a href="https://puffybooy.github.io/Prepped/"><img src="https://img.shields.io/badge/Try_the-click_demo-0f1b33?style=for-the-badge&logo=githubpages&logoColor=white" alt="Click demo"></a>
+  <a href="https://prepped.at"><img src="https://img.shields.io/badge/Live-prepped.at-c6f432?style=for-the-badge&logo=googlechrome&logoColor=c6f432&labelColor=111111" alt="Live at prepped.at"></a>
+  <a href="https://puffybooy.github.io/Prepped/"><img src="https://img.shields.io/badge/Try_the-click_demo-111111?style=for-the-badge&logo=githubpages&logoColor=c6f432" alt="Click demo"></a>
   <a href="https://github.com/PuffyBooy/Prepped/actions/workflows/tests.yml"><img src="https://github.com/PuffyBooy/Prepped/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
 </p>
 
