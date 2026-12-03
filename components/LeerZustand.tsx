@@ -20,7 +20,7 @@ export default function LeerZustand({
   ikon: IkonName;
   titel?: string;
   text: React.ReactNode;
-  knopf?: { href: string; text: string };
+  knopf?: { href: string; text: string; ikon?: IkonName };
   neben?: { href: string; text: string };
   lime?: boolean;
   className?: string;
@@ -37,6 +37,7 @@ export default function LeerZustand({
         <div className="leer-knoepfe">
           {knopf && (
             <Link href={knopf.href} className="knopf lime klein">
+              {knopf.ikon && <Ikon name={knopf.ikon} groesse={16} />}
               {knopf.text}
             </Link>
           )}
