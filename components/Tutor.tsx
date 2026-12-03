@@ -5,7 +5,6 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Md from "@/components/bloecke/Md";
 import { quellenHost, quellenLesen, websucheAngebot, WEBSUCHE_FRAGE } from "@/lib/websuche";
 import {
-  ERKLAER_ANFANG,
   ERKLAER_ENDE,
   ERKLAER_PLAN,
   erklaerLaeuft,
@@ -17,14 +16,12 @@ import {
   MUENDLICH_STIMME,
   MUENDLICH_STIMME_ALLGEMEIN,
   muendlichStimmeStand,
-  START_BITTEN,
   START_FRAGE,
   UEBUNGSFRAGEN,
   UEBUNGSFRAGEN_ALLGEMEIN,
 } from "@/lib/tutor-start";
 import { chatOeffnen, chatsZumThema } from "@/app/chats/aktionen";
 import { kiEinwilligen } from "@/app/konto/aktionen";
-import { lehrerFrageAusChat } from "@/app/fragen/aktionen";
 import { hinweisGesehen } from "@/app/tour/aktionen";
 import { KarteAnsicht, WerkzeugZeile } from "@/components/TutorKarten";
 import { Anhoeren, AufnahmeLeiste, mikroGrund, StimmKarte, useAufnahme } from "@/components/TutorStimme";
@@ -163,7 +160,6 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   const [uebrig, setUebrig] = useState(uebrigStart);
   const [fehler, setFehler] = useState<string | null>(null);
   const [liste, setListe] = useState<ChatEintrag[] | null>(null);
-  const [gemerkt, setGemerkt] = useState<Record<number, string>>({});
   const [zugestimmt, setZugestimmt] = useState(einwilligung);
   // Etappe 4: Alter/Eltern-Zustimmung fehlt (kommt von der Seite oder als Antwort der API, z. B. auf Lernseiten)
   const [elternSperre, setElternSperre] = useState<ElternAnzeige | null>(kiSperre);
@@ -477,11 +473,6 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
     }
   }
 
-  async function fuerLehrer(i: number, text: string) {
-    const e = await lehrerFrageAusChat(bereichId, text).catch(() => ({ ok: false, text: "Hat nicht geklappt." }));
-    setGemerkt((g) => ({ ...g, [i]: e.ok ? "✓ für den Lehrer gemerkt" : e.text }));
-  }
-
   if (!offen) {
     return (
       <>
@@ -765,17 +756,6 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                   </>
                 ) : (
                   n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")
-                )}
-                {n.rolle === "user" && n.text && !START_BITTEN.has(n.text) && !n.text.startsWith("Probetest ") && !n.text.startsWith(WEBSUCHE_FRAGE) && !n.text.startsWith(ERKLAER_ANFANG) && n.text !== ERKLAER_ENDE && (
-                  <div className="tutor-merken">
-                    {gemerkt[i] ? (
-                      <small>{gemerkt[i]}</small>
-                    ) : (
-                      <button type="button" onClick={() => fuerLehrer(i, n.text)} title="Diese Frage auf die Liste für die nächste Stunde setzen">
-                        <Ikon name="personen" groesse={15} /> Für den Lehrer merken
-                      </button>
-                    )}
-                  </div>
                 )}
               </div>
               ),

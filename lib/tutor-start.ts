@@ -1,7 +1,7 @@
 /** Frage von der Startseite, die auf der Tutor-Seite gleich abgeschickt wird (sessionStorage, nur in diesem Tab) */
 export const START_FRAGE = "prepped-tutor-startfrage";
 
-/** Schnellstart-Fragen (Tutor-Begrüßung und Startseite „Heute“). Solche Fragen bieten kein „Für den Lehrer merken“ an. */
+/** Schnellstart-Fragen (Tutor-Begrüßung und Startseite „Heute“). */
 export const UEBUNGSFRAGEN = "Stell mir bitte 5 Übungsfragen zu diesem Thema, von leicht bis schwer, ohne die Lösungen. Ich antworte dann und du korrigierst.";
 export const UEBUNGSFRAGEN_ALLGEMEIN = "Stell mir bitte 5 Übungsfragen zum Stoff meiner nächsten Prüfung, von leicht bis schwer, ohne die Lösungen. Ich antworte dann und du korrigierst.";
 export const ERKLAER_PLAN = "Was kommt bei meiner nächsten Prüfung dran, und womit sollte ich heute anfangen?";
@@ -38,8 +38,6 @@ export const MUENDLICH_STIMME_ALLGEMEIN = MUENDLICH_ALLGEMEIN + STIMME_ZUSATZ;
 /** Fragen bei „Mündlich prüfen“ */
 export const MUENDLICH_FRAGEN = 5;
 
-/** Startbitten, bei denen der Chat kein „Für den Lehrer merken“ anbietet */
-export const START_BITTEN = new Set([UEBUNGSFRAGEN, UEBUNGSFRAGEN_ALLGEMEIN, ERKLAER_PLAN, MUENDLICH, MUENDLICH_ALLGEMEIN, MUENDLICH_STIMME, MUENDLICH_STIMME_ALLGEMEIN]);
 
 /**
  * Läuft „Mündlich prüfen“ mit Stimme? Dann: die wievielte Frage gerade dran ist (1 …). Nach der 5. Antwort (oder wenn

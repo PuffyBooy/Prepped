@@ -72,7 +72,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     await s.locator('.tutor-verlauf').getByText('🗣️ Fertig – wie gut war meine Erklärung?').waitFor({ timeout: 10000 });
     await s.waitForTimeout(2500);
     pruef((await s.locator('.tutor-erklaer-ende').count()) === 0, 'nach der Rückmeldung kein „Fertig“ mehr');
-    pruef((await s.locator('.tutor-verlauf .tutor-merken').count()) === 1, '„Für den Lehrer merken“ nur bei der echten Erklärung');
+    pruef((await s.locator('.tutor-verlauf .tutor-merken').count()) === 0, 'kein „Für den Lehrer merken“ mehr im Tutor');
     await s.goto(B + '/mathematik/integralrechnung/stoff');
     await s.locator('.tutor-knopf, button[aria-label*="Tutor"]').first().click().catch(() => {});
     await s.waitForTimeout(800);

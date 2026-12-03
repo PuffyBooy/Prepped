@@ -8,7 +8,7 @@ import { lehrerFrage } from "@/lib/db/schema";
 import { FRAGEN_MAX_PRO_TAG, frageBesitzer, fragenAnlegen, fragenHeuteGestellt, fragenZielPruefen } from "@/lib/lehrerfragen";
 import { darfKurs, kursFuerFach } from "@/lib/kurse";
 import { nutzerPflicht } from "@/lib/session";
-import { idAusText, pruefeFormular, pruefeText, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
+import { idAusText, pruefeFormular, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
 import { gruppeMitRechten, gruppePruefen } from "@/lib/gruppen";
 import { funktionPflicht } from "@/lib/funktion-pflicht";
@@ -57,16 +57,6 @@ export async function lehrerFrageAbschicken(_vorher: FragenErgebnis | null, form
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
   return anlegen(String(formular.get("fuer") ?? ""), formular.get("text"), formular.get("gruppe"));
-}
-
-/** Aus dem Tutor-Chat: eine eigene Frage für den Lehrer merken. bereich = "fach/thema/bereich". */
-export async function lehrerFrageAusChat(bereich: string, text: string): Promise<FragenErgebnis> {
-  await funktionPflicht("wuensche_fragen");
-  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
-  bereich = pruefeText(bereich, "bereich");
-  text = pruefeText(text, "text");
-  const m = /^([a-z0-9-]+)\/([a-z0-9-]+)\/[a-z0-9-]+$/.exec(bereich);
-  return anlegen(m ? `${m[1]}/${m[2]}` : "", text.slice(0, 1000));
 }
 
 /** „Geklärt“ an/aus oder löschen: die Person, die gefragt hat, die Lehrkräfte des Kurses, der Gruppen-Admin und der Admin. */
