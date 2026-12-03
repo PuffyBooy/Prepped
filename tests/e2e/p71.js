@@ -1,6 +1,6 @@
 // Navigation pro Rolle (Etappe 1, lib/navigation.ts):
 // - Schüler: Heute | Lernen ▾ | + Hochladen | Gruppen ▾ | Tutor | Konto ▾; Handy unten Heute · Lernen · (+) · Gruppen · Tutor
-// - Lehrkraft: Unterricht ▾ | Stoff ▾ | Abgaben | Postfach | Tutor | Konto ▾; Admin dazu „Admin“; „Schule ▾“ erst mit Schul-Admin
+// - Lehrkraft: Unterricht ▾ | Baukasten ▾ | Abgaben | Postfach | Tutor | Konto ▾; Admin dazu „Admin“; „Schule ▾“ erst mit Schul-Admin
 // - keine toten Links: jeder Menü-Link liefert 200 (auch nach gewollter Weiterleitung), Sprungmarken gibt es auf der Seite
 //   (die Gruppen-Seiten /gruppen… kommen aus dem Gruppen-Teil von Etappe 1 und werden hier nicht geöffnet)
 // - Tastatur: ↓ öffnet und fokussiert, ↑/↓ wandern, Esc schließt und gibt den Fokus zurück, Tab hinaus schließt
@@ -130,21 +130,21 @@ async function keineTotenLinks(p, links, wer) {
 
     console.log('5 Lehrkraft');
     const lk = await login(b, 'lehrerin', 'lehrerin1234');
-    pruef(/^Unterricht Stoff( \d+)? Abgaben Postfach( \d+)? Tutor$/.test(await text(lk, '.kopf-nav')), 'Leiste: ' + (await text(lk, '.kopf-nav')));
+    pruef(/^Unterricht Baukasten( \d+)? Abgaben Postfach( \d+)? Tutor$/.test(await text(lk, '.kopf-nav')), 'Leiste: ' + (await text(lk, '.kopf-nav')));
     await lk.locator('.kopf-nav [data-menue="unterricht"] > button').click();
     const u = await text(lk, '.kopf-nav [data-menue="unterricht"] .menue-liste');
     pruef(['Meine Klassen', 'Meine Kurse', 'Prüfungen & Termine', 'Schüler einladen'].every((x) => u.includes(x)), 'Unterricht ▾: ' + u);
     pruef(!u.includes('Wünsche & Fragen'), 'Unterricht ▾ ohne „Wünsche & Fragen“ (Etappe 6.3)');
     await lk.locator('.kopf-nav [data-menue="stoff"] > button').click();
     const st = await text(lk, '.kopf-nav [data-menue="stoff"] .menue-liste');
-    pruef(['Neues Thema', 'Baukasten', 'Material', 'Zur Freigabe'].every((x) => st.includes(x)) && !st.includes('Hochladen'), 'Stoff ▾: ' + st);
+    pruef(['Neues Thema', 'Meine Themen', 'Material', 'Zur Freigabe'].every((x) => st.includes(x)) && !st.includes('Hochladen'), 'Baukasten ▾: ' + st);
     pruef((await lk.locator('.kopf [data-menue="schule"]').count()) === 0, 'kein „Schule ▾“ (Rolle Schul-Admin gibt es noch nicht)');
     await keineTotenLinks(lk, await kopfLinks(lk), 'Lehrkraft');
     fehler.push(...lk.__fehler);
 
     console.log('6 Admin');
     const a = await login(b, 'admin', 'testtest1234');
-    pruef(/^Unterricht Stoff( \d+)? Abgaben Postfach( \d+)? Tutor Admin$/.test(await text(a, '.kopf-nav')), 'Leiste: ' + (await text(a, '.kopf-nav')));
+    pruef(/^Unterricht Baukasten( \d+)? Abgaben Postfach( \d+)? Tutor Admin$/.test(await text(a, '.kopf-nav')), 'Leiste: ' + (await text(a, '.kopf-nav')));
     pruef((await a.locator('.kopf [data-menue="schule"]').count()) === 0, 'kein „Schule ▾“');
     await keineTotenLinks(a, await kopfLinks(a), 'Admin (Kopfzeile)');
     await a.goto(B + '/admin');
@@ -169,7 +169,7 @@ async function keineTotenLinks(p, links, wer) {
     await a.goto(B + '/admin/kurse');
     pruef((await a.locator('.admin-leiste-gross a.aktiv').innerText()).startsWith('Schulen') && (await text(a, '.admin-tabs')).includes('Kurse'), 'Kurse: Bereich „Schulen“, Tab „Kurse“');
     const ha = await login(b, 'admin', 'testtest1234', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-    pruef((await ha.locator('.unten-leiste .unten-text').allTextContents()).join(' · ') === 'Unterricht · Stoff · Abgaben · Tutor · Admin', 'Admin am Handy: Admin-Blatt unten');
+    pruef((await ha.locator('.unten-leiste .unten-text').allTextContents()).join(' · ') === 'Unterricht · Baukasten · Abgaben · Tutor · Admin', 'Admin am Handy: Admin-Blatt unten');
     fehler.push(...a.__fehler, ...ha.__fehler);
 
     pruef(fehler.length === 0, 'keine JS-Fehler ' + fehler.join(' | '));

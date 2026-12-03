@@ -47,6 +47,7 @@ import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeTextOderNull, pruefeWa
 import { stapelGrenzen, stapelStartGrund, stoffBauAbbrechen, stoffBauAntworten, stoffBauBauen, stoffBauStarten, stoffBauThemaFreigeben, stoffBauThemaNochmal, stoffBauThemaVerwerfen, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { funktionPflicht } from "@/lib/funktion-pflicht";
+import { heuteInWien } from "@/lib/zeit";
 
 export type Ergebnis = { ok: boolean; text: string; id?: number };
 
@@ -88,6 +89,13 @@ export async function themaAnlegenAktion(_v: Ergebnis | null, f: FormData): Prom
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   const ich = await lehrkraftPflicht();
+  const t = await themaAusFormular(ich, f);
+  if ("text" in t) return t;
+  redirect(`/unterricht/stoff/thema/${t.themaId}`);
+}
+
+/** Thema aus den Feldern fach/fachName/titel/datum/beschreibung/kurs anlegen (Formular „Neues Thema“ und die Start-Karten) */
+async function themaAusFormular(ich: AktuellerNutzer, f: FormData): Promise<{ ok: false; text: string } | { themaId: string }> {
   const g = themaSchema.safeParse({ titel: f.get("titel"), datum: f.get("datum"), beschreibung: f.get("beschreibung") ?? "" });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   let fach = String(f.get("fach") ?? "");
@@ -113,7 +121,28 @@ export async function themaAnlegenAktion(_v: Ergebnis | null, f: FormData): Prom
   await dbThemaAnlegen(ich, fach, slug, g.data, kursId);
   await protokollieren("info", "stoff", `Thema „${g.data.titel}“ (${fach}/${slug}) angelegt${kursId ? ` und Kurs #${kursId} zugewiesen` : ""}`, wer(ich));
   revalidatePath("/unterricht/stoff");
-  redirect(`/unterricht/stoff/thema/${fach}/${slug}`);
+  return { themaId: `${fach}/${slug}` };
+}
+
+/**
+ * Start-Karten im leeren Baukasten: Thema und gleich die erste Seite in einem Schritt.
+ *   weg „material“: nur das Thema, dann auf dessen Seite zum Material und „Mit KI aus Material“
+ *   weg „vorlage“/„leer“: Thema + leere Seite (Titel wie das Thema), dann in den Baukasten (dort Vorlage oder leer)
+ */
+export async function themaUndSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
+  pruefeFormular(f);
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const ich = await lehrkraftPflicht();
+  const weg = pruefeAuswahl(String(f.get("weg") ?? ""), ["material", "vorlage", "leer"], "weg");
+  if (!f.get("datum")) f.set("datum", heuteInWien());
+  const t = await themaAusFormular(ich, f);
+  if ("text" in t) return t;
+  if (weg === "material") redirect(`/unterricht/stoff/thema/${t.themaId}#material`);
+  const id = await seiteErstellen(ich, t.themaId, String(f.get("titel") ?? "").trim(), "");
+  redirect(`/baukasten/${id}`);
 }
 
 export async function themaAendernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
@@ -167,13 +196,20 @@ export async function seiteNeuAktion(_v: Ergebnis | null, f: FormData): Promise<
   if (titel.length < 2 || titel.length > 120) return { ok: false, text: "Bitte einen Titel eingeben." };
   const ordner = ordnerSchema.safeParse(f.get("ordner") ?? "");
   if (!ordner.success) return { ok: false, text: ordner.error.issues[0].message };
+  const id = await seiteErstellen(ich, themaId, titel, ordner.data);
+  // gleich in den Baukasten (der alte Editor bleibt unter /unterricht/stoff/seite/<id> erreichbar)
+  redirect(`/baukasten/${id}`);
+}
+
+/** Leere Seite im Thema anlegen (freie Adresse aus dem Titel) */
+async function seiteErstellen(ich: AktuellerNutzer, themaId: string, titel: string, ordner: string) {
   const [fach, slug] = themaId.split("/");
   const t = await themaLesen(fach, slug, { auchUnsichtbare: true });
   const belegt = new Set([...(t?.bereiche.map((b) => b.slug) ?? []), ...(await seitenDesThemas(themaId)).map((s) => s.slug)]);
-  const id = await seiteAnlegen(ich, themaId, { slug: freierSlug(slugAus(titel), belegt), titel, ordner: ordner.data });
+  const id = await seiteAnlegen(ich, themaId, { slug: freierSlug(slugAus(titel), belegt), titel, ordner });
   await protokollieren("info", "stoff", `Seite „${titel}“ in ${themaId} angelegt`, wer(ich));
   neuLaden(themaId);
-  redirect(`/unterricht/stoff/seite/${id}`);
+  return id;
 }
 
 const seiteSchema = z.object({

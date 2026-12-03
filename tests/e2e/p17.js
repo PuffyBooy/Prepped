@@ -75,7 +75,7 @@ const warte = async (f, ms = 60000) => { const ende = Date.now() + ms; while (Da
 
   console.log('4 Lehrkraft: Leiste, Stoff zuweisen, Postfach');
   const l = await login(b, 'lehrerin', 'lehrerin1234');
-  pruef((await text(l, '.kopf-nav')).replace(/\d/g, '').replace(/\s+/g, ' ').includes('Unterricht Stoff Abgaben Postfach Tutor'), 'Leiste: ' + (await text(l, '.kopf-nav')));
+  pruef((await text(l, '.kopf-nav')).replace(/\d/g, '').replace(/\s+/g, ' ').includes('Unterricht Baukasten Abgaben Postfach Tutor'), 'Leiste: ' + (await text(l, '.kopf-nav')));
   await l.goto(B + '/unterricht/kurs/2#stoff');
   pruef(await l.locator('.dran-liste li').count() >= 2, '„Was ist gerade dran?“ mit dem Stoff des Fachs');
   await l.selectOption('select[aria-label="Prüfung für Integralrechnung"]', SA); await l.waitForTimeout(1500);
