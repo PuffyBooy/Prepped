@@ -8,7 +8,7 @@ import { useState } from "react";
 export default function KopierWert({ wert, anzeige, name }: { wert: string; anzeige?: string; name: string }) {
   const [kopiert, setKopiert] = useState(false);
   return (
-    <span className="reihe" style={{ gap: 6, flexWrap: "nowrap", display: "inline-flex" }}>
+    <span className="kopier-wert">
       <code className="mono" data-kennung={name}>
         {anzeige ?? wert}
       </code>
