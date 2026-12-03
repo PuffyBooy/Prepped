@@ -31,6 +31,7 @@ const PFADE: [pfad: string, schalter: string][] = [
   ["/postfach", "postfach"],
   ["/demo", "demo"],
   ["/profil", "mini_profil"],
+  ["/freunde", "einladen_programm"],
 ];
 
 /** Alle Schalter, die für diese Adresse an sein müssen (z. B. /uebungen/fehlerheft → uebungen und fehlerheft) */

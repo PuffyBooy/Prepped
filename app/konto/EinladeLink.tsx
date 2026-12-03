@@ -5,6 +5,7 @@ import { seitenUrl } from "@/lib/mail";
 import { codeAnzeigen } from "@/lib/plaene";
 import { schalterAn } from "@/lib/schalter";
 import type { AktuellerNutzer } from "@/lib/session";
+import Link from "next/link";
 import Kopieren from "./Kopieren";
 
 /**
@@ -16,6 +17,8 @@ export default async function EinladeLink({ nutzer }: { nutzer: AktuellerNutzer 
   if (nutzer.demo || !(await schalterAn("einladungslinks", nutzer))) return null;
   const code = await einladeCodeVon(nutzer.id, !nutzer.ansichtVon);
   const anzahl = await anzahlEingeladen(nutzer.id);
+  // Etappe 9: mit dem Einladungs-Programm gibt es Belohnungen – dann hierher verlinken (app/freunde)
+  const programm = await schalterAn("einladen_programm", nutzer);
   const link = code ? await seitenUrl(`/e/${code}`) : "";
   const qr = link ? await qrSvg(link) : "";
   return (
@@ -23,7 +26,13 @@ export default async function EinladeLink({ nutzer }: { nutzer: AktuellerNutzer 
       <h2>
         Freund:innen einladen <SchalterBeta schalter="einladungslinks" titel="Neue Funktion, noch nicht für alle" />
       </h2>
-      <p className="leise klein">Dein persönlicher Link. Wer sich darüber anmeldet, wird bei dir gezählt. Es gibt dafür keine Belohnung – nur die Freude am gemeinsamen Lernen.</p>
+      {programm ? (
+        <p className="leise klein" id="einladen-programm-link">
+          Dein persönlicher Link. Wunsch-Link, Fortschritt und Belohnungen findest du unter <Link href="/freunde">Freunde einladen</Link>.
+        </p>
+      ) : (
+        <p className="leise klein">Dein persönlicher Link. Wer sich darüber anmeldet, wird bei dir gezählt. Es gibt dafür keine Belohnung – nur die Freude am gemeinsamen Lernen.</p>
+      )}
       {code ? (
         <>
           <div className="reihe" style={{ gap: 8, flexWrap: "wrap" }}>

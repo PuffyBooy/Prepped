@@ -91,6 +91,13 @@ services:
       MAIL_ABSENDER: ${MAIL_ABSENDER:-}
       MAIL_ANTWORT_AN: ${MAIL_ANTWORT_AN:-}
       MAIL_ADMIN: ${MAIL_ADMIN:-}
+      # Anmelden mit Google/Apple (Etappe 9, lib/sozial-anbieter.ts). Leer = kein Knopf. Sichtbar zusätzlich nur über die
+      # Schalter google_login / apple_login im Admin.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}
+      APPLE_CLIENT_SECRET: ${APPLE_CLIENT_SECRET:-}
+      APPLE_APP_BUNDLE_IDENTIFIER: ${APPLE_APP_BUNDLE_IDENTIFIER:-}
       # Suchmaschinen (optional, siehe README → Suchmaschinen)
       SUCHMASCHINEN: ${SUCHMASCHINEN:-}
       GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}

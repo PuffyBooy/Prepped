@@ -2671,3 +2671,102 @@ tr.schalter-abgeschaltet td:first-child { box-shadow: inset 4px 0 0 var(--warn);
 /* eigener Haken (nicht .haken: das Menü hängt auf jeder Seite, Tests und Formulare suchen „label.haken“ im Inhalt) */
 .abmelden-vergessen { display: flex; gap: 8px; align-items: center; cursor: pointer; padding: 6px 12px; font-size: 13.5px; }
 .abmelden-vergessen input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+/* ---------- Etappe 10: Lernseiten-Ansichten (Schalter lernseiten_ansichten, components/ansichten/LernAnsichten.tsx) ----------
+ * Ruhige Farbregel (Entwurf runde-2 „designs“): Tinte für Text und Linien, Fläche für Karten, Limette nur für Haken und
+ * Markierung, und EINE Akzentfarbe pro Seite (--fach, aus dem Fach-Typ, lib/fach-typ.ts). Kästen unterscheiden sich
+ * durch Form und Symbol, nicht durch Farbe. Alles nur unter .ansicht-ruhig – ohne Schalter bleibt die alte Darstellung.
+ */
+.ansicht-ruhig .bk-kasten { background: var(--card); border: 1.5px solid var(--line); border-left-width: 1.5px; }
+.ansicht-ruhig .bk-kasten-titel { color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.ansicht-ruhig .bk-kasten-titel::before { font: 700 15px/1 var(--f-body); color: var(--fach); letter-spacing: 0; }
+.ansicht-ruhig .bk-merke { border: 2px solid var(--fach); box-shadow: 4px 4px 0 var(--fach); }
+.ansicht-ruhig .bk-merke .bk-kasten-titel::before { content: "★"; }
+.ansicht-ruhig .bk-beispiel { border: 2px dashed var(--linie2); }
+.ansicht-ruhig .bk-beispiel .bk-kasten-titel::before { content: "✎"; }
+.ansicht-ruhig .bk-achtung { background: var(--flaeche); border-color: var(--flaeche); border-left: 6px solid var(--fach); }
+.ansicht-ruhig .bk-achtung .bk-kasten-titel::before { content: "▲"; font-size: 12px; }
+.ansicht-ruhig aside.bk-tipp { border-left: 4px solid var(--fach); }
+.ansicht-ruhig aside.bk-tipp .bk-kasten-titel::before { content: "→"; }
+.ansicht-ruhig .bk-info .bk-kasten-titel::before { content: "i"; font-family: var(--f-mono); width: 16px; height: 16px; border: 1.5px solid var(--fach); border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; }
+.ansicht-ruhig .bk-tipp .bk-kasten-titel, .ansicht-ruhig .bk-achtung .bk-kasten-titel { color: var(--ink); }
+/* Hervorhebungen nur über Gewicht und Unterstreichen in der Akzentfarbe */
+.ansicht-ruhig .md strong { color: inherit; font-weight: 750; }
+.ansicht-ruhig .md a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--fach); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.ansicht-ruhig .md mark, .ansicht-ruhig .md u { background: none; color: inherit; text-decoration: underline; text-decoration-color: var(--fach); text-decoration-thickness: 2px; }
+.ansicht-ruhig .bk-tipps .bk-tipp { background: var(--flaeche); border-left-color: var(--fach); }
+.ansicht-ruhig .bk-aufgaben details[open] > .md { background: var(--flaeche); }
+
+/* Umschalter */
+.ansichten { display: grid; gap: 22px; }
+.ansicht-umschalter { display: flex; flex-wrap: wrap; gap: 4px; justify-self: start; background: var(--flaeche); border-radius: var(--r-klein); padding: 4px; max-width: 100%; }
+.ansicht-umschalter button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 2px solid transparent; border-radius: 9px;
+  background: transparent; color: var(--muted); font: 700 14px/1.2 var(--f-display); cursor: pointer;
+}
+.ansicht-umschalter button:hover:not(:disabled) { color: var(--ink); }
+.ansicht-umschalter button.an { background: var(--lime); color: #111111; border-color: #111111; }
+.ansicht-umschalter button:disabled { opacity: 0.4; cursor: not-allowed; }
+.ansicht-umschalter button:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+
+/* Kapitel: Inhaltsverzeichnis oben */
+.kapitel-inhalt { border: 1.5px solid var(--line); border-radius: var(--r-kasten); background: var(--card); padding: 14px 18px; display: grid; gap: 8px; margin-bottom: 8px; }
+.kapitel-inhalt-kopf { font: 700 12px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.kapitel-inhalt ol { margin: 0; padding-left: 1.6em; display: grid; gap: 4px; font-size: 15.5px; }
+.kapitel-inhalt li::marker { font: 700 12.5px var(--f-mono); color: var(--fach); }
+.kapitel-inhalt a { color: var(--ink); text-decoration: none; }
+.kapitel-inhalt a:hover, .kapitel-inhalt a:focus-visible { text-decoration: underline; text-decoration-color: var(--fach); text-decoration-thickness: 2px; }
+.kapitel-anker { scroll-margin-top: 16px; }
+
+/* Spickzettel: dichtes Raster, ein Kärtchen pro Abschnitt */
+.ansicht-spick { display: grid; gap: 28px; }
+.spick-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); border: 2px solid var(--rand); border-radius: var(--r-kasten); overflow: hidden; background: var(--card); }
+.spick-karte { padding: 14px 16px; border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line); display: grid; gap: 8px; align-content: start; font-size: 15px; line-height: 1.45; min-width: 0; }
+.spick-karte.ohne-titel { grid-column: 1 / -1; }
+.spick-karte h3 { font: 700 12px/1.3 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); margin: 0; padding-bottom: 6px; border-bottom: 2px solid var(--fach); justify-self: start; }
+.spick-karte h4 { margin: 4px 0 0; font: 700 14px var(--f-display); }
+.spick-punkte { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
+.spick-punkte li::marker { color: var(--fach); }
+.spick-punkte li.block { list-style: none; margin-left: -1.1em; }
+.spick-karte .bk-kasten { padding: 10px 12px; gap: 4px; font-size: 14.5px; }
+.spick-karte .bk-merke { box-shadow: 3px 3px 0 var(--fach); }
+.spick-karte .md p { margin: 0; }
+
+/* Zeitstrahl: senkrechte Achse, links das Datum */
+.ansicht-zeitstrahl { display: grid; gap: 18px; }
+.zs-rahmen { border: 2px solid var(--rand); border-radius: var(--r-kasten); padding: 14px 16px; display: grid; gap: 8px; background: var(--card); }
+.zs-rahmen h3, .zs-text h3 { font: 800 17px/1.25 var(--f-display); margin: 0; }
+.zs-achse { list-style: none; margin: 0; padding: 0; display: grid; }
+.zs-ereignis { display: grid; grid-template-columns: 112px 22px minmax(0, 1fr); gap: 0 12px; align-items: start; padding-bottom: 22px; position: relative; }
+.zs-ereignis::before { content: ""; position: absolute; left: calc(112px + 12px + 10px); top: 16px; bottom: -2px; width: 2px; background: var(--rand); }
+.zs-ereignis:last-child::before { display: none; }
+.zs-datum { font: 700 13px/1.3 var(--f-mono); text-align: right; padding-top: 3px; color: var(--ink); overflow-wrap: anywhere; }
+.zs-knoten { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--fach); background: var(--card); margin: 3px 0 0 3px; position: relative; z-index: 1; }
+.zs-ereignis.ohne-datum .zs-knoten { width: 10px; height: 10px; margin: 6px 0 0 6px; border-color: var(--rand); }
+.zs-text { display: grid; gap: 6px; font-size: 15.5px; line-height: 1.5; min-width: 0; }
+.zs-text .bk-kasten { padding: 10px 12px; font-size: 14.5px; }
+
+/* Übungen und Material unter Spickzettel/Zeitstrahl */
+.ansicht-ueben { display: grid; gap: 14px; padding-top: 18px; border-top: 1.5px solid var(--line); }
+.ansicht-ueben > h3 { font: 700 12px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+@media (max-width: 560px) {
+  .zs-ereignis { grid-template-columns: 74px 18px minmax(0, 1fr); gap: 0 8px; }
+  .zs-ereignis::before { left: calc(74px + 8px + 8px); }
+  .zs-datum { font-size: 11.5px; }
+  .ansicht-umschalter button { padding: 6px 9px; font-size: 13px; }
+}
+@media print { .ansicht-umschalter { display: none; } }
+
+/* ---------- Etappe 9: Einladungs-Programm (lib/einladen-programm.ts) ---------- */
+/* Profilrahmen ab Stufe 1 (Farbe aus BILD_FARBEN, ab Stufe 3 wählbar) – Ring um den Avatar */
+.einlade-rahmen { display: inline-grid; place-items: center; border-radius: 50%; padding: 4px; background: var(--rahmen, var(--lime)); border: 2px solid var(--rand); box-shadow: var(--schatten-sticker); }
+.einlade-rahmen > .avatar { display: block; }
+/* kleine Sticker der Leiter (Profil, Freunde einladen): Tinte-Rand, leicht gedreht wie die großen Sticker */
+.einlade-sticker { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; justify-content: center; }
+.einlade-sticker li { font: 700 13px var(--f-body); padding: 5px 11px; border-radius: 999px; border: 2px solid var(--rand); color: #111111; transform: rotate(-2deg); }
+.einlade-sticker li:nth-child(2n) { transform: rotate(2deg); }
+.einlade-sticker li[data-stufe="1"] { background: var(--lime); }
+.einlade-sticker li[data-stufe="5"] { background: var(--peach); }
+.einlade-sticker li[data-stufe="10"] { background: var(--lila); }
+@media (prefers-reduced-motion: reduce) { .einlade-sticker li { transform: none; } }

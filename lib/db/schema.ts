@@ -111,6 +111,8 @@ export const user = pgTable("user", {
   benutzernameGeaendertAm: zeit("benutzername_geaendert_am"),
   /** Etappe 8: Avatar aus dem Baukasten (lib/avatar.ts), null = Initialen auf bildFarbe */
   avatar: jsonb("avatar").$type<Record<string, string>>(),
+  /** Etappe 9 (Einladungs-Programm): Farbe des Profilrahmens (Schlüssel aus BILD_FARBEN) – ab Stufe 3 wählbar, null = Limette */
+  profilRahmen: text("profil_rahmen"),
 });
 
 /** Passkeys (Better Auth, @better-auth/passkey): öffentlicher Schlüssel eines Geräts – das Geheimnis bleibt am Gerät */
@@ -1092,9 +1094,42 @@ export const stoffSeite = pgTable(
     aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
     /** Etappe 8: öffentliche Kurz-ID (L-XXXXXX, lib/kurz-id.ts) */
     kurzId: text("kurz_id").notNull().unique().default(sql`prepped_kurz_id()`),
+    /** Etappe 10: Start-Ansicht, die die KI beim Bauen vorschlägt (spickzettel | kapitel | zeitstrahl, lib/ansichten.ts); null = keine */
+    ansichtVorschlag: text("ansicht_vorschlag"),
   },
   (t) => [uniqueIndex("stoff_seite_thema_idx").on(t.themaId, t.slug)],
 );
+
+/**
+ * Etappe 10: Ansicht, die eine Person für eine Lernseite gewählt hat (Spickzettel, Kapitel, Zeitstrahl –
+ * Schalter lernseiten_ansichten). Eine Zeile pro Person und Seite.
+ */
+export const seitenAnsicht = pgTable(
+  "seiten_ansicht",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    seiteId: integer("seite_id")
+      .notNull()
+      .references(() => stoffSeite.id, { onDelete: "cascade" }),
+    ansicht: text("ansicht").notNull(),
+    geaendertAm: zeit("geaendert_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.seiteId] })],
+);
+
+/**
+ * Etappe 10: Fach-Typ (sprache | mathe_naturwiss | text_gesellschaft | sonstiges, lib/fach-typ.ts), vom Admin oder
+ * einer Lehrkraft gesetzt. Fehlt die Zeile, wird der Typ aus dem Fachnamen abgeleitet. Gilt für Fächer aus der
+ * Datenbank und aus dem Ordner inhalte/ (darum nur der Slug, kein Fremdschlüssel).
+ */
+export const fachTyp = pgTable("fach_typ", {
+  slug: text("slug").primaryKey(),
+  typ: text("typ").notNull(),
+  geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
+  geaendertAm: zeit("geaendert_am").notNull().defaultNow(),
+});
 
 /** Frühere Fassungen einer Seite (zum Zurückholen, z. B. nach einer KI-Änderung) */
 export const stoffSeiteVersion = pgTable(
@@ -1798,4 +1833,69 @@ export const gruppenAnfrage = pgTable(
     uniqueIndex("gruppen_anfrage_offen_idx").on(t.klasseId, t.userId).where(sql`status = 'offen'`),
     index("gruppen_anfrage_user_idx").on(t.userId),
   ],
+);
+
+/* ------------------------------------------------------------------ */
+/* Etappe 9: Einladungs-Programm (lib/einladen-programm.ts)            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Bewertung einer Einladung über den persönlichen Link (user.eingeladen_von). Eine Zeile pro eingeladener Person,
+ * angelegt beim Registrieren (ältere Einladungen ohne Zeile gelten als „ok“).
+ * status: "ok" | "verdacht" (zählt erst nach Freigabe) | "frei" (Admin hat freigegeben) | "gesperrt" (zählt nie)
+ * echtAm: wann die Person „echt dabei“ war (Mail bestätigt + 3 Lerntage in 14 Tagen); gezaehltMonat: in welchem Monat
+ * sie bei der einladenden Person gezählt wurde (Obergrenze pro Monat).
+ */
+export const einladungWertung = pgTable(
+  "einladung_wertung",
+  {
+    eingeladenerId: text("eingeladener_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    einladerId: text("einlader_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("ok"),
+    /** Grund für den Verdacht (Gerät, Wegwerf-Mail, gleiche Mail …), sonst null */
+    verdacht: text("verdacht"),
+    echtAm: zeit("echt_am"),
+    gezaehltMonat: text("gezaehlt_monat"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    geprueftVon: text("geprueft_von"),
+    geprueftAm: zeit("geprueft_am"),
+  },
+  (t) => [index("einladung_wertung_einlader_idx").on(t.einladerId)],
+);
+
+/** Erreichte Stufen der Einladungs-Leiter (1, 3, 5, 10) – bleiben, auch wenn später eine Einladung gesperrt wird */
+export const einladeBelohnung = pgTable(
+  "einlade_belohnung",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    stufe: integer("stufe").notNull(),
+    erreichtAm: zeit("erreicht_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.stufe] })],
+);
+
+/**
+ * Plus-Guthaben (Tage). Wird nur gesammelt und angezeigt – einlösbar erst nach der Startphase (lib/plaene.ts,
+ * Vorgabe ab 1.9.2027); bis dahin ist ohnehin alles gratis. quelle macht jede Gutschrift eindeutig (z. B. „stufe:3“).
+ */
+export const plusGuthaben = pgTable(
+  "plus_guthaben",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tage: integer("tage").notNull(),
+    grund: text("grund").notNull(),
+    quelle: text("quelle").notNull(),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    eingeloestAm: zeit("eingeloest_am"),
+  },
+  (t) => [uniqueIndex("plus_guthaben_quelle_idx").on(t.userId, t.quelle)],
 );

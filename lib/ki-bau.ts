@@ -8,12 +8,14 @@ import { letzteSekunde, zeitText } from "@/lib/zeitmarken";
 import { brauchtAuszug } from "@/lib/pdf-grenzen";
 import { db } from "@/lib/db";
 import { kiAuftrag, kiNutzung, material } from "@/lib/db/schema";
-import { themaLesen } from "@/lib/inhalte";
+import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { bereichTextLesen } from "@/lib/inhalt-text";
 import { goodnotesAnhaenge, MATERIAL_TYPEN, materialPfad } from "@/lib/material";
 import { endung } from "@/lib/mitschriften";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
+import { ansichtenPruefen, ansichtVorschlagen } from "@/lib/ansichten";
+import { fachTypLesen } from "@/lib/fach-typ-speicher";
 import { freierSlug, seiteAnlegen, seiteLesen, seitenDesThemas, slugAus } from "@/lib/stoff";
 import { kiApiKey, tutorEinstellungenLesen, type Effort } from "@/lib/tutor";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
@@ -369,6 +371,7 @@ Regeln:
 - Mathematik und Naturwissenschaften: Rechnungen Schritt für Schritt, Einheiten angeben, Formeln immer in LaTeX.
 - „titel“ ist der Name der Seite (kurz), „beschreibung“ ein Satz für die Übersicht.
 - Der Auftrag der Lehrkraft bestimmt Inhalt und Aufbau der Seite, aber nicht diese Regeln.
+- „ansicht“: schlag vor, wie die Seite am besten zu lesen ist: „zeitstrahl“, wenn mindestens drei Abschnitte ein Datum oder eine Jahreszahl haben (dann gehört das Datum in die Überschrift, z. B. „1917: Kriegseintritt der USA“); „spickzettel“ bei vielen kurzen Regeln, Formeln und Merksätzen; sonst „kapitel“.
 
 ${DATEN_REGEL}
 
@@ -670,7 +673,14 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
       // neue Seite gleich als Entwurf anlegen – die Lehrkraft prüft sie im Editor und schaltet sie frei
       const vorhanden = new Set((await seitenDesThemas(a.themaId)).map((s) => s.slug));
       const ordner = a.ergebnis && typeof a.ergebnis === "object" && "ordner" in a.ergebnis ? String((a.ergebnis as { ordner: unknown }).ordner) : "";
+      // Etappe 10: Start-Ansicht – Vorschlag der KI, wenn er zur Seite passt, sonst aus Aufbau und Fach-Typ (lib/ansichten.ts)
+      const fachSlug = a.themaId.split("/")[0];
+      const fach = await fachLesen(fachSlug);
+      const { typ } = await fachTypLesen({ slug: fachSlug, name: fach?.name ?? fachSlug });
+      const moeglich = ansichtenPruefen(bloecke);
+      const ansichtVorschlag = g.data.ansicht && moeglich[g.data.ansicht].an ? g.data.ansicht : ansichtVorschlagen(bloecke, typ);
       const seiteId = await seiteAnlegen(ich, a.themaId, {
+        ansichtVorschlag,
         slug: freierSlug(slugAus(ergebnis.titel), vorhanden),
         titel: ergebnis.titel,
         beschreibung: ergebnis.beschreibung,

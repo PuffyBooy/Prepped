@@ -16,7 +16,7 @@ import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { kiAnbieterLesen } from "@/lib/rechtliches";
 import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
 import ErgebnisSammler from "@/components/bloecke/ErgebnisSammler";
-import { bloeckeFlach, verwendeteMaterialien } from "@/lib/bloecke";
+import { bloeckeFlach, verwendeteMaterialien, type SeitenBlock } from "@/lib/bloecke";
 import { db } from "@/lib/db";
 import { seitenaufruf } from "@/lib/db/schema";
 import { bereichLesen, fachLesen } from "@/lib/inhalte";
@@ -41,6 +41,11 @@ import { challengeFuerSeite } from "@/lib/challenges";
 import Link from "next/link";
 import SchalterBeta from "@/components/SchalterBeta";
 import { darfGruppenSeiteBearbeiten } from "@/lib/baukasten-schueler";
+import LernAnsichten from "@/components/ansichten/LernAnsichten";
+import { ansichtenPruefen, istAnsicht, startAnsicht, FACH_TYP_ANSICHT } from "@/lib/ansichten";
+import { ansichtLesen } from "@/lib/ansichten-speicher";
+import { fachTypLesen } from "@/lib/fach-typ-speicher";
+import { fachTypStil } from "@/lib/fach-typ";
 
 type Props = {
   params: Promise<{ fach: string; thema: string; bereich: string }>;
@@ -121,8 +126,17 @@ export default async function BereichSeite({ params, searchParams }: Props) {
     !nutzer.demo && !nutzer.ansichtVon ? schalterAn("fehler_melden", nutzer) : false,
   ]);
 
+  // Etappe 10 (Schalter lernseiten_ansichten): Umschalter Spickzettel/Kapitel/Zeitstrahl, ruhige Farbregel mit der
+  // Akzentfarbe des Fach-Typs (lib/fach-typ.ts). Nicht im Rahmen einer Challenge (dort bleibt der Probetest wie er ist).
+  const ansichten = seite && !challenge && (await schalterAn("lernseiten_ansichten", nutzer)) ? await ansichtenDaten(nutzer.id, seite, fach) : null;
+
   return (
-    <main className="thema-layout fach-farbe" style={fachStil(fach.slug)} data-art={info.bereich.art}>
+    <main
+      className={`thema-layout fach-farbe${ansichten ? " ansicht-ruhig" : ""}`}
+      style={ansichten ? fachTypStil(ansichten.typ) : fachStil(fach.slug)}
+      data-art={info.bereich.art}
+      data-fach-typ={ansichten?.typ}
+    >
       <SeitenLeiste info={info} unsichtbar={unsichtbar}>
         {vorschlagen && <VorschlagKnopf themaId={thema.id} seiteId={seite?.id ?? null} />}
         {gruppenBearbeiten && seite && (
@@ -197,7 +211,19 @@ export default async function BereichSeite({ params, searchParams }: Props) {
                   quelle={nutzer.rolle === "mitglied" && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
                   kiQuelle={!nutzer.demo && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
                 >
-                  <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
+                  {ansichten ? (
+                    <LernAnsichten
+                      seiteId={seite.id}
+                      bloecke={seite.bloecke}
+                      materialien={materialien}
+                      start={ansichten.start}
+                      verfuegbar={ansichten.verfuegbar}
+                      vorschlag={ansichten.vorschlag}
+                      merken={!nutzer.ansichtVon}
+                    />
+                  ) : (
+                    <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
+                  )}
                 </ErgebnisSammler>
                 )}
               </div>
@@ -227,4 +253,13 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       )}
     </main>
   );
+}
+
+/** Etappe 10: Fach-Typ, mögliche Ansichten und Start-Ansicht einer Lernseite (gewählt → KI-Vorschlag → Fach-Typ) */
+async function ansichtenDaten(userId: string, seite: { id: number; bloecke: SeitenBlock[]; ansichtVorschlag: string | null }, fach: { slug: string; name: string }) {
+  const [{ typ }, gewaehlt] = await Promise.all([fachTypLesen(fach), ansichtLesen(userId, seite.id)]);
+  const p = ansichtenPruefen(seite.bloecke);
+  const verfuegbar = { spickzettel: p.spickzettel, kapitel: p.kapitel, zeitstrahl: p.zeitstrahl };
+  const vorschlag = istAnsicht(seite.ansichtVorschlag) ? seite.ansichtVorschlag : FACH_TYP_ANSICHT[typ];
+  return { typ, verfuegbar, start: startAnsicht({ gewaehlt, vorschlag: seite.ansichtVorschlag, typ, verfuegbar }), vorschlag: verfuegbar[vorschlag].an ? vorschlag : null };
 }

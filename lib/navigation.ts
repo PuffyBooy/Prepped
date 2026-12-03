@@ -167,6 +167,8 @@ function konto(rolle: Rolle): NavEintrag[] {
     { href: "/konto", text: "Mein Konto", symbol: "konto" },
     ...(rolle === "mitglied" ? [{ href: "/chats", text: "Meine Chats", symbol: "tutor" as const }] : []),
     { href: "/merkzettel", text: "Merkzettel", symbol: "stern" },
+    // Etappe 9: Einladungs-Programm (Schalter „einladen_programm“, lib/funktion-pfade.ts)
+    ...(rolle === "mitglied" ? [{ href: "/freunde", text: "Freunde einladen", symbol: "einladungen" as const }] : []),
     ...(rolle !== "admin" ? [{ href: "/konto/plan", text: "Mitgliedschaft", symbol: "plus" as const }] : []),
     { href: "/konto/darstellung", text: "Einstellungen", symbol: "einstellungen" },
     { href: "/hilfe", text: "Hilfe", symbol: "frage" },

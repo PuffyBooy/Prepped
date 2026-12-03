@@ -15,6 +15,9 @@ import Passkeys from "../Passkeys";
 import PasswortAendern from "../PasswortAendern";
 import ZweiFaktor from "../ZweiFaktor";
 import { kontoNutzer } from "../konto-daten";
+import SozialVerbinden from "../SozialVerbinden";
+import { sozialSichtbar, verbundeneAnbieter } from "@/lib/sozial-login";
+import { ANBIETER_NAME } from "@/lib/sozial-anbieter";
 
 export const metadata: Metadata = { title: "Anmeldung und Sicherheit – Mein Konto" };
 
@@ -36,6 +39,9 @@ export default async function SicherheitSeite() {
       .where(and(eq(account.userId, nutzer.id), eq(account.providerId, "credential"))),
   ]);
   const codeLogin = Boolean(nutzer.email && nutzer.emailBestaetigt);
+  // Etappe 9: Google/Apple – Zeile, wenn verbunden oder für die Person sichtbar (Zugangsdaten + Schalter)
+  const [verbunden, sichtbar] = await Promise.all([verbundeneAnbieter(nutzer.id), selbst ? sozialSichtbar(nutzer) : Promise.resolve([])]);
+  const sozialZeilen = (["google", "apple"] as const).filter((a) => sichtbar.includes(a) || verbunden.some((v) => v.anbieter === a));
   return (
     <div className="konto-seite">
       {nutzer.ansichtVon && <NurAnsehenHinweis benutzername={nutzer.benutzername} />}
@@ -88,7 +94,25 @@ export default async function SicherheitSeite() {
               </div>
             </div>
           )}
+          {sozialZeilen.map((a) => {
+            const v = verbunden.find((x) => x.anbieter === a);
+            return (
+              <div className="konto-zeile" data-weg={a} key={a}>
+                <span className="konto-sym-box">
+                  <KontoSymbol name="ab" />
+                </span>
+                <div className="konto-zeile-text">
+                  <b>{ANBIETER_NAME[a]}</b>
+                  <span>{v ? `Verbunden seit ${DATUM.format(v.seit)}` : `Mit deinem ${ANBIETER_NAME[a]}-Konto anmelden, ohne Passwort`}</span>
+                </div>
+                <div className="konto-zeile-rechts">
+                  <SozialVerbinden anbieter={a} kontoId={v?.kontoId ?? null} darfVerbinden={selbst && sichtbar.includes(a)} />
+                </div>
+              </div>
+            );
+          })}
         </div>
+        {sozialZeilen.length > 0 && <p className="leise klein">Mindestens ein Anmeldeweg bleibt immer an.</p>}
       </section>
 
       <div className="sprung-ziel" id="passwort">

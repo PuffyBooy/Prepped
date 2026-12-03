@@ -17,6 +17,7 @@ import {
   mitschrift,
   protokoll,
   seitenaufruf,
+  seitenAnsicht,
   session,
   tutorChat,
   tutorFrage,
@@ -84,6 +85,8 @@ export async function meineDatenSammeln(userId: string) {
       bereich: a.themaId,
       zeit: a.erstelltAm,
     })),
+    // Etappe 10: gewählte Ansicht pro Lernseite
+    seitenAnsichten: (await db.select().from(seitenAnsicht).where(eq(seitenAnsicht.userId, userId))).map((a) => ({ seite: a.seiteId, ansicht: a.ansicht, geaendert: a.geaendertAm })),
     protokoll: (await db.select().from(protokoll).where(eq(protokoll.werId, userId))).map((p) => ({ zeit: p.zeit, bereich: p.bereich, text: p.text, ip: p.ip })),
     uebungssets: (await db.select().from(uebungsset).where(eq(uebungsset.userId, userId))).map((u) => ({
       titel: u.titel,

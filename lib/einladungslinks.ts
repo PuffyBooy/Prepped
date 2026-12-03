@@ -5,6 +5,9 @@ import { db } from "@/lib/db";
 import { schulMitglied, user } from "@/lib/db/schema";
 import { codeNormalisieren, codeZufall } from "@/lib/plaene";
 import { schalterAn } from "@/lib/schalter";
+import { personZuBenutzername } from "@/lib/benutzername";
+import { einladungWerten } from "@/lib/einladen-programm";
+import { geraetLesen } from "@/lib/geraet-merken";
 import { personInSchule, schulNameSql, type SchulWahlWert } from "@/lib/schul-filter";
 
 /**
@@ -14,6 +17,8 @@ import { personInSchule, schulNameSql, type SchulWahlWert } from "@/lib/schul-fi
  *     (ist das Registrieren ohne Code aus, nur ein Hinweis – der Link gibt keinen Zugang, er ordnet nur zu).
  *   - Nach dem Registrieren (app/registrieren/aktionen.ts) steht in user.eingeladenVon, wer eingeladen hat.
  *   - Keine Belohnung. Ungültige Codes und Selbst-Einladungen werden still übergangen.
+ * Etappe 9 (Schalter „einladen_programm“, lib/einladen-programm.ts): zusätzlich /e/<benutzername> als Wunsch-Link
+ * (der Code bleibt die Kurz-Variante), Startseite „… lädt dich ein“ (/eingeladen), Bewertung beim Zuordnen.
  * Botschafter:innen (Schulrolle „botschafter“, lib/schulen.ts) sind einfach Personen, deren Einladungen die Schule sieht.
  */
 
@@ -67,6 +72,28 @@ export async function einladerGueltig(roh: string): Promise<{ id: string; rolle:
 }
 
 /**
+ * Etappe 9: Link-Teil aus /e/<x> – zuerst der 8-stellige Code, sonst ein Benutzername (Wunsch-Link, auch ein früherer
+ * Name, solange er reserviert ist). Liefert die einladende Person mit ihrem Code (der kommt ins Cookie) oder null.
+ * Wunsch-Links gelten nur, wenn für die einladende Person das Programm an ist.
+ */
+export async function einladerAusLink(roh: string): Promise<{ id: string; rolle: string; code: string } | null> {
+  const code = einladeCodeAus(roh);
+  if (code) {
+    const e = await einladerGueltig(code);
+    if (e) return { ...e, code };
+  }
+  let p = await personZuBenutzername(String(roh ?? "").slice(0, 60));
+  if (p && "weiter" in p) p = await personZuBenutzername(p.weiter);
+  if (!p || "weiter" in p) return null;
+  const [z] = await db.select({ id: user.id, rolle: user.role, gesperrt: user.banned, demo: user.demoWelt }).from(user).where(eq(user.id, p.id));
+  if (!z || z.gesperrt || z.demo) return null;
+  const e = { id: z.id, rolle: z.rolle };
+  if (!(await schalterAn("einladungslinks", e)) || !(await schalterAn("einladen_programm", e))) return null;
+  const eigener = await einladeCodeVon(z.id);
+  return eigener ? { ...e, code: eigener } : null;
+}
+
+/**
  * Nach einer erfolgreichen Registrierung: Cookie lesen, Einladung zuordnen (nur einmal, nie sich selbst), Cookie löschen.
  * Fehler hier dürfen das Registrieren nie stören.
  */
@@ -75,6 +102,8 @@ export async function einladungZuordnen(neueId: string): Promise<string | null> 
     const kekse = await cookies();
     const roh = kekse.get(EINLADER_COOKIE)?.value;
     if (!roh) return null;
+    // Etappe 9: wer sich auf diesem Gerät zuletzt angemeldet hat (gegen Selbst-Einladungen), bevor sich etwas ändert
+    const geraet = await geraetLesen().catch(() => null);
     kekse.delete(EINLADER_COOKIE);
     const e = await einladerGueltig(roh);
     if (!e || e.id === neueId) return null;
@@ -83,6 +112,7 @@ export async function einladungZuordnen(neueId: string): Promise<string | null> 
       .set({ eingeladenVon: e.id })
       .where(and(eq(user.id, neueId), isNull(user.eingeladenVon)))
       .returning({ id: user.id });
+    if (z) await einladungWerten(neueId, e.id, geraet?.benutzername ?? null);
     return z ? e.id : null;
   } catch (f) {
     console.error("[einladungslinks] zuordnen:", f);

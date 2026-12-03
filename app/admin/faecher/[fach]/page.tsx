@@ -12,6 +12,8 @@ import { STUFEN, stufeName } from "@/lib/stufen";
 import { datumKurz } from "@/lib/zeit";
 import { kurzIdAnzeigen } from "@/lib/kurz-id";
 import { dbStoffLaden } from "@/lib/stoff";
+import FachTypWahl from "@/components/FachTypWahl";
+import { fachTypLesen } from "@/lib/fach-typ-speicher";
 
 type Props = { params: Promise<{ fach: string }>; searchParams: Promise<{ tab?: string }> };
 
@@ -35,6 +37,7 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
     kurseDerLehrkraft(ich),
     pruefungenLesen({ auchUnsichtbare: true }),
   ]);
+  const typ = await fachTypLesen(fach);
   const themen = alleThemen.filter((t) => !t.nachschlagen);
   const nachschlagen = alleThemen.filter((t) => t.nachschlagen);
   const lkName = new Map(lehrkraefte.map((l) => [l.id, l.name]));
@@ -97,6 +100,9 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
           </Link>
         </div>
       </div>
+
+      {/* Etappe 10: Typ des Fachs (Akzentfarbe und Standard-Ansicht der Lernseiten, lib/fach-typ.ts) */}
+      <FachTypWahl slug={slug} wert={typ.gesetzt ? typ.typ : null} abgeleitet={typ.abgeleitet} />
 
       <nav className="admin-tabs" aria-label="Bereiche des Fachs">
         <Link href={`/admin/faecher/${slug}`} className={tab === "stoff" ? "aktiv" : undefined} aria-current={tab === "stoff" ? "page" : undefined}>

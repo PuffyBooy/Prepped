@@ -64,6 +64,7 @@ export default function LoginFormular({
   microsoft,
   schule,
   gemerkt: gemerktStart = null,
+  oben,
 }: {
   meldung?: string;
   weiter?: string | null;
@@ -71,6 +72,8 @@ export default function LoginFormular({
   microsoft?: { href: string; text: string } | null;
   schule?: { name: string; slug: string } | null;
   gemerkt?: { benutzername: string; vorname: string; bild: PersonBild } | null;
+  /** Etappe 9: „Mit Google/Apple weiter“ (components/SozialKnoepfe.tsx) und deren Fehler – oben im ersten Schritt */
+  oben?: React.ReactNode;
 }) {
   const router = useRouter();
   const [schritt, setSchritt] = useState<Schritt>("start");
@@ -394,6 +397,7 @@ export default function LoginFormular({
       ) : (
         <Kopf titel="Anmelden">{schule ? `Für Schülerinnen, Schüler und Lehrkräfte: ${schule.name}.` : "Schön, dass du da bist."}</Kopf>
       )}
+      {oben}
       <form className="auth-formular" onSubmit={startAbsenden}>
         {gemerkt && (
           <div className="auth-wer" data-test="gemerkt">

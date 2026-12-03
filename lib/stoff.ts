@@ -34,6 +34,7 @@ export const dbStoffLaden = cache(async () => {
         erstelltAm: stoffSeite.erstelltAm,
         aktualisiertAm: stoffSeite.aktualisiertAm,
         kurzId: stoffSeite.kurzId,
+        ansichtVorschlag: stoffSeite.ansichtVorschlag,
       })
       .from(stoffSeite),
   ]);
@@ -176,7 +177,7 @@ export async function seitenDesThemas(themaId: string) {
 export async function seiteAnlegen(
   nutzer: AktuellerNutzer,
   themaId: string,
-  d: { slug: string; titel: string; beschreibung?: string; ordner?: string; bloecke?: Block[]; sichtbar?: boolean },
+  d: { slug: string; titel: string; beschreibung?: string; ordner?: string; bloecke?: Block[]; sichtbar?: boolean; ansichtVorschlag?: string | null },
 ) {
   const [max] = await db
     .select({ r: sql<number>`coalesce(max(${stoffSeite.reihenfolge}), 0)` })
@@ -192,6 +193,7 @@ export async function seiteAnlegen(
       ordner: d.ordner ?? "",
       bloecke: d.bloecke ?? [],
       sichtbar: d.sichtbar ?? false,
+      ansichtVorschlag: d.ansichtVorschlag ?? null,
       reihenfolge: Number(max?.r ?? 0) + 10,
       erstelltVon: nutzer.id,
       aktualisiertVon: nutzer.id,
