@@ -2,7 +2,7 @@
 import Auswahl from "@/components/Auswahl";
 import { useActionState, useState } from "react";
 import KopierKnopf from "../einladungen/KopierKnopf";
-import { kiBudgetSpeichern, offeneRegistrierungSpeichern, schulAdminEinladen, schuleAnlegen, schuleBearbeiten, schwelleSpeichern, verzeichnisAktualisieren, type SchulErgebnis } from "./aktionen";
+import { kiBudgetSpeichern, offeneRegistrierungSpeichern, schulAdminEinladen, schuleAnlegen, schuleBearbeiten, schwelleSpeichern, verzeichnisAktualisieren, adressenErgaenzen, type SchulErgebnis } from "./aktionen";
 
 type Aktion = (v: SchulErgebnis | null, f: FormData) => Promise<SchulErgebnis>;
 
@@ -236,6 +236,28 @@ export function VerzeichnisFormular({ haupt = false }: { haupt?: boolean }) {
       <span className="hilfe">
         AHS, BHS und Mittelschulen aus „Schulen in Österreich“ von Statistik Austria (CC BY 4.0). Neue Schulen kommen dazu, fehlende werden als
         aufgelassen markiert – gelöscht wird nichts.
+      </span>
+      <Meldung e={e} />
+    </form>
+  );
+}
+
+/** Adressen aus dem BEV-Adressregister ergänzen (im Hintergrund) */
+export function AdressenFormular() {
+  const [e, aktion, laeuft] = useActionState<SchulErgebnis | null, FormData>(adressenErgaenzen, null);
+  return (
+    <form action={aktion} className="stapel" style={{ gap: 8 }} id="adressen">
+      <div className="reihe" style={{ gap: 12, alignItems: "center" }}>
+        <button className="knopf" type="submit" disabled={laeuft}>
+          {laeuft ? "Wird gestartet …" : "Adressen ergänzen"}
+        </button>
+        <label className="reihe" style={{ gap: 6 }}>
+          <input type="checkbox" name="trocken" value="1" /> nur nachsehen (Trockenlauf)
+        </label>
+      </div>
+      <span className="hilfe">
+        Straße, Hausnummer und PLZ aus dem Österreichischen Adressregister des BEV (CC BY 4.0): die nächste Adresse beim Punkt der Schule in derselben
+        Gemeinde. Von Hand eingetragene Adressen bleiben. Neue Stichtage gibt es im April und Oktober.
       </span>
       <Meldung e={e} />
     </form>

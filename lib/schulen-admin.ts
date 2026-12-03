@@ -208,6 +208,8 @@ export async function schuleSpeichern(id: number, d: SchulDaten): Promise<{ ok: 
       ort: d.ort,
       plz: d.plz,
       strasse: d.strasse,
+      // von Hand geändert → gilt als gepflegt, der BEV-Abgleich überschreibt sie nicht mehr
+      adresseStand: sql`case when ${schule.strasse} = ${d.strasse} and ${schule.plz} = ${d.plz} then ${schule.adresseStand} else null end`,
       bundesland: d.bundesland,
       schultyp: d.schultyp,
       status: d.status,

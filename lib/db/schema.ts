@@ -554,6 +554,8 @@ export const schule = pgTable("schule", {
   code: text("code").unique(),
   /** Etappe 8: öffentliche Kurz-ID (S-XXXXXX, lib/kurz-id.ts) */
   kurzId: text("kurz_id").notNull().unique().default(sql`prepped_kurz_id()`),
+  /** Stichtag des BEV-Adressregisters, aus dem Straße und PLZ stammen (null = von Hand oder keine; dann nie überschrieben) */
+  adresseStand: date("adresse_stand", { mode: "string" }),
 });
 
 /** Einstellungen einer Schule (vom Schul-Admin bzw. Plattform-Admin; fehlt ein Wert, gilt die Vorgabe der Plattform) */

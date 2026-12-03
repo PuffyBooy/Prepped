@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
-import { schulenSuchen } from "@/lib/schulen";
+import { bevNamensnennung } from "@/lib/bev-adressen";
+import { adressenStichtag, schulenSuchen } from "@/lib/schulen";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 
 const BASIS = oeffentlicheSeite({
@@ -42,7 +43,7 @@ export default async function SchulenSeite({ searchParams }: Props) {
   const roh = (await searchParams).q;
   const q = (Array.isArray(roh) ? roh[0] : (roh ?? "")).slice(0, 100);
   const suche = q.trim().length >= 2 ? q.trim() : "";
-  const treffer = suche ? await schulenSuchen(suche, GRENZE) : [];
+  const [treffer, adressStand] = await Promise.all([suche ? schulenSuchen(suche, GRENZE) : Promise.resolve([]), adressenStichtag()]);
   const woerter = suche.split(/\s+/).filter((w) => w.length >= 2);
   return (
     <OeffentlicherRahmen seite="schule-finden" familie="f3">
@@ -131,8 +132,9 @@ export default async function SchulenSeite({ searchParams }: Props) {
             </div>
           )}
           <p className="o-quelle">
-            Namen und Orte aus dem Schulverzeichnis (CC BY 4.0). Schulen ohne Haken sind keine offiziellen Seiten der Schule, sie werden von Schüler:innen
-            genutzt.
+            Namen und Orte aus dem Schulverzeichnis (Statistik Austria, CC BY 4.0)
+            {adressStand ? <>, Adressen: {bevNamensnennung(adressStand)} (CC BY 4.0)</> : null}. Schulen ohne Haken sind keine offiziellen Seiten der
+            Schule, sie werden von Schüler:innen genutzt.
           </p>
         </div>
         <aside className="o-seite-r">

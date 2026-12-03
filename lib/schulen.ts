@@ -227,6 +227,12 @@ export async function schulIdsSuchen(q: string, grenze = 15): Promise<number[]> 
   return schulenFinden(d.alle, t, Math.max(1, Math.min(50, grenze))).map((s) => s.id);
 }
 
+/** Neuester Stichtag des BEV-Adressregisters, aus dem Schuladressen stammen (für die Namensnennung), sonst null */
+export async function adressenStichtag(): Promise<string | null> {
+  const [z] = await db.select({ s: sql<string | null>`max(${schule.adresseStand})::text` }).from(schule);
+  return z?.s ?? null;
+}
+
 export async function schuleZuSlug(slug: string): Promise<Schule | null> {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
   const [s] = await db.select().from(schule).where(eq(schule.slug, slug));

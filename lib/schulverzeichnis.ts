@@ -15,6 +15,7 @@
  * Diese Datei ist ohne Datenbank und ohne „server-only“, damit scripts/schulverzeichnis.ts sie benutzen kann.
  */
 import { slugAus } from "./schul-text";
+import { punktAusGeom, type SchulOrt } from "./bev-adressen";
 import { wienPlzAusGemeinde } from "./schulsuche";
 
 export const QUELLE_NAME = "Statistik Austria – Schulen in Österreich (CC BY 4.0)";
@@ -23,9 +24,9 @@ export const LIZENZ_URL = "https://creativecommons.org/licenses/by/4.0/deed.de";
 export const QUELLE_URL = "https://data.statistik.gv.at/web/meta.jsp?dataset=OGDEXT_SCHULSRV_1";
 export const WFS_URL = "https://www.statistik.at/gs-open/ATLAS_SCHULE_OPEN/ows";
 
-/** CSV einer Ebene (Schuljahr) */
-export function csvUrl(ebene: string): string {
-  return `${WFS_URL}?service=wfs&version=2.0.0&request=GetFeature&typeNames=ATLAS_SCHULE_OPEN:${encodeURIComponent(ebene)}&outputFormat=csv`;
+/** CSV einer Ebene (Schuljahr); mit `wgs84` die Punkte in Länge/Breite (für den Adress-Abgleich, lib/schul-adressen.ts) */
+export function csvUrl(ebene: string, wgs84 = false): string {
+  return `${WFS_URL}?service=wfs&version=2.0.0&request=GetFeature&typeNames=ATLAS_SCHULE_OPEN:${encodeURIComponent(ebene)}&outputFormat=csv${wgs84 ? "&srsName=EPSG:4326" : ""}`;
 }
 export const CAPABILITIES_URL = `${WFS_URL}?service=wfs&version=2.0.0&request=GetCapabilities`;
 
@@ -179,6 +180,26 @@ export function schulenAusCsv(text: string): { schulen: VerzeichnisSchule[]; ueb
   return { schulen: [...gesehen.values()], uebersprungen, fehlendeSpalten };
 }
 
+/**
+ * Lage der Schulen (Schulkennzahl, Gemeindekennziffer, WGS84-Punkt aus „geom“) – für den Adress-Abgleich mit dem
+ * BEV-Adressregister. Nur übernommene Schultypen, nur Zeilen mit brauchbarem Punkt.
+ */
+export function schulOrteAusCsv(text: string): SchulOrt[] {
+  const [kopf, ...rest] = csvLesen(text);
+  const spalte = (n: string) => (kopf ?? []).findIndex((k) => k.trim().toUpperCase() === n);
+  const idx = { skz: spalte("SKZ"), gmnr: spalte("GMNR"), typ: spalte("TYP"), geom: spalte("GEOM") };
+  if (Object.values(idx).some((i) => i < 0)) return [];
+  const orte = new Map<string, SchulOrt>();
+  for (const z of rest) {
+    const skz = ohneLeer(z[idx.skz] ?? "");
+    const gkz = ohneLeer(z[idx.gmnr] ?? "");
+    if (!/^\d{6}$/.test(skz) || !/^\d{5}$/.test(gkz) || !TYP_ZUORDNUNG[ohneLeer(z[idx.typ] ?? "").toUpperCase()]) continue;
+    const p = punktAusGeom(z[idx.geom] ?? "");
+    if (p) orte.set(skz, { skz, gkz, lon: p.lon, lat: p.lat });
+  }
+  return [...orte.values()];
+}
+
 /** Bestehende Zeile in der Datenbank (nur was der Abgleich braucht) */
 export type BestehendeSchule = {
   id: number;
@@ -265,7 +286,7 @@ export type ImportErgebnis = {
 };
 
 /** Neueste Ebene beim WFS-Dienst nachsehen und deren CSV holen */
-export async function quelleHolen(ebene?: string): Promise<{ csv: string; ebene: string }> {
+export async function quelleHolen(ebene?: string, wgs84 = false): Promise<{ csv: string; ebene: string }> {
   let e = ebene;
   if (!e) {
     const cap = await fetch(CAPABILITIES_URL, { signal: AbortSignal.timeout(60_000) });
@@ -274,7 +295,7 @@ export async function quelleHolen(ebene?: string): Promise<{ csv: string; ebene:
     if (!e) throw new Error("Keine Ebene SCHULEN_JJJJ_JJ beim Dienst gefunden.");
   }
   if (!/^SCHULEN_\d{4}_\d{2}$/.test(e)) throw new Error(`Ungültige Ebene: ${e}`);
-  const r = await fetch(csvUrl(e), { signal: AbortSignal.timeout(120_000) });
+  const r = await fetch(csvUrl(e, wgs84), { signal: AbortSignal.timeout(120_000) });
   if (!r.ok) throw new Error(`Statistik Austria antwortet mit ${r.status} (CSV ${e}).`);
   return { csv: await r.text(), ebene: e };
 }
