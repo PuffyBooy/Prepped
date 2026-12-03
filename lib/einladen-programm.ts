@@ -246,8 +246,11 @@ export type EinladungZustand = "echt" | "monat" | "laeuft" | "abgelaufen" | "pru
 export type MeineEinladung = {
   id: string;
   vorname: string;
-  mailOk: boolean;
-  elternFehlt: boolean;
+  /**
+   * Anmeldung fertig (Mail bestätigt und – unter 14 – Eltern-Zustimmung da). Bewusst nur EIN Wert: die einladende Person
+   * soll nicht erfahren, ob jemand unter 14 ist (Versprechen auf /eingeladen: Vorname, Anmeldung fertig, Lerntage).
+   */
+  startklar: boolean;
   lerntage: number;
   /** Tage, die von der Frist noch übrig sind (0 = vorbei) */
   tageRest: number;
@@ -305,8 +308,7 @@ export async function programmstand(userId: string): Promise<Programmstand> {
     einladungen: liste.map((z) => ({
       id: z.id,
       vorname: z.vorname.trim().split(/\s+/)[0] || "Jemand",
-      mailOk: z.email_verified,
-      elternFehlt: z.eltern_fehlt,
+      startklar: z.email_verified && !z.eltern_fehlt,
       lerntage: Math.min(z.lerntage, LERNTAGE),
       ...zustandVon(z),
     })),

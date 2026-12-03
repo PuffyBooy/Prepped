@@ -4,6 +4,7 @@ import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
 import { bevNamensnennung } from "@/lib/bev-adressen";
 import { adressenStichtag, schulenSuchen } from "@/lib/schulen";
+import { LIZENZ_URL, NAMENSNENNUNG, QUELLE_URL } from "@/lib/schulverzeichnis";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 
 const BASIS = oeffentlicheSeite({
@@ -132,9 +133,16 @@ export default async function SchulenSeite({ searchParams }: Props) {
             </div>
           )}
           <p className="o-quelle">
-            Namen und Orte aus dem Schulverzeichnis (Statistik Austria, CC BY 4.0)
-            {adressStand ? <>, Adressen: {bevNamensnennung(adressStand)} (CC BY 4.0)</> : null}. Schulen ohne Haken sind keine offiziellen Seiten der
-            Schule, sie werden von Schüler:innen genutzt.
+            Namen und Orte aus dem Schulverzeichnis (
+            <a href={QUELLE_URL} rel="noopener noreferrer" target="_blank">
+              {NAMENSNENNUNG}
+            </a>
+            ,{" "}
+            <a href={LIZENZ_URL} rel="noopener noreferrer license" target="_blank">
+              CC BY 4.0
+            </a>
+            ){adressStand ? <>, Adressen: {bevNamensnennung(adressStand)} (CC BY 4.0)</> : null}. Schulen ohne Haken sind keine offiziellen
+            Seiten der Schule, sie werden von Schüler:innen genutzt.
           </p>
         </div>
         <aside className="o-seite-r">

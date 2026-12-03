@@ -19,6 +19,7 @@ const SEITEN: { pfad: string; changeFrequency: "weekly" | "monthly" | "yearly"; 
   { pfad: "/presse", changeFrequency: "yearly", priority: 0.3 },
   { pfad: "/datenschutz", changeFrequency: "yearly", priority: 0.2 },
   { pfad: "/impressum", changeFrequency: "yearly", priority: 0.2 },
+  { pfad: "/nutzungsbedingungen", changeFrequency: "yearly", priority: 0.2 },
 ];
 
 /** /sitemap.xml – auf gesperrten Adressen leer */

@@ -39,7 +39,7 @@ function aufraeumen() {
 (async () => {
   sql(`delete from rate_limit; delete from login_fehlversuch`);
   aufraeumen();
-  sql(`insert into ki_einwilligung (user_id, version) select id, '2026-11-29' from "user" where username in ('schueler.a', 'admin') on conflict (user_id) do update set version = excluded.version`);
+  sql(`insert into ki_einwilligung (user_id, version) select id, '2026-12-03' from "user" where username in ('schueler.a', 'admin') on conflict (user_id) do update set version = excluded.version`);
   const sa = sql(`select id from "user" where username = 'schueler.a'`);
   const b = await chromium.launch();
   const fehler = [];

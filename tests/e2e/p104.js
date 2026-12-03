@@ -3,7 +3,7 @@
 // 1 Wunsch-Link /e/<benutzername> ohne Login → Startseite „Lena lädt dich ein“ (+7 Tage Plus), Cookie mit Lenas Code;
 //   ohne GOOGLE_CLIENT_ID kein Knopf „Mit Google weiter“ (Einladung, Anmelden, Registrieren)
 // 2 „Konto anlegen“ → Registrieren → eingeladen_von = Lena, Bewertung „ok“, Bonus 7 Tage Guthaben;
-//   Lena sieht unter „Freunde einladen“ 1 Einladung, 0 echt dabei, „Mail noch nicht bestätigt“
+//   Lena sieht unter „Freunde einladen“ 1 Einladung, 0 echt dabei, „noch nicht ganz startklar“
 // 3 per DB: Mail bestätigt + 3 Lerntage in der Frist → zählt echt, Stufe 1 geschafft, Sticker „Erste:r“, Guthaben 7 Tage;
 //   im Mini-Profil (gemeinsame Gruppe) sieht die Freundin den Sticker
 // 4 Selbst-Einladung vom selben Gerät (Cookie prepped_geraet von Lena) → „verdächtig“; Admin → Einladungs-Programm:
@@ -36,9 +36,12 @@ async function neu(b) {
   p.on('dialog', (d) => d.accept());
   return p;
 }
-async function login(b, n, pw) {
+// merken: Häkchen „Auf diesem Gerät merken“ (Opt-in, lib/geraet-merken.ts) – Teil 4 braucht Lenas gemerktes Gerät
+async function login(b, n, pw, merken = false) {
   const p = await neu(b);
-  await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]');
+  await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw);
+  if (merken) await p.check('#geraet-merken');
+  await p.click('button[type=submit]');
   await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 });
   await p.waitForTimeout(300);
   return p;
@@ -113,7 +116,7 @@ function aufraeumen() {
     pruef(sql(`select status || '|' || coalesce(verdacht, '') from einladung_wertung where eingeladener_id = '${FID}'`) === 'ok|', 'Bewertung „ok“, kein Verdacht');
     pruef(sql(`select coalesce(sum(tage), 0) from plus_guthaben where user_id = '${FID}' and quelle = 'eingeladen'`) === '7', 'Freundin: 7 Tage Plus-Guthaben');
 
-    const l = await login(b, L, 'schueler.apass1');
+    const l = await login(b, L, 'schueler.apass1', true);
     await l.goto(B + '/freunde');
     await l.locator('#freunde-leiter').waitFor({ timeout: 10000 });
     pruef((await text(l, '#wunsch-link')).endsWith('/e/' + L), 'Wunsch-Link /e/' + L);
@@ -122,7 +125,7 @@ function aufraeumen() {
     pruef((await text(l, '#freunde-anzahl')).startsWith('1'), '1 Einladung');
     pruef((await l.locator('#freunde-echt').getAttribute('data-echt')) === '0', 'noch 0 echt dabei');
     const zeile = await text(l, '#freunde-liste');
-    pruef(zeile.includes('Fiona') && zeile.includes('Mail noch nicht bestätigt'), 'Liste: Fiona, Mail noch nicht bestätigt');
+    pruef(zeile.includes('Fiona') && zeile.includes('noch nicht ganz startklar'), 'Liste: Fiona, noch nicht ganz startklar');
     pruef((await l.locator('#freunde-liste li[data-zustand="laeuft"]').count()) === 1, 'Zustand „läuft“');
     pruef((await l.locator('#freunde-leiter li[data-stufe="1"]').getAttribute('data-erreicht')) === 'nein', 'Stufe 1 noch nicht geschafft');
 

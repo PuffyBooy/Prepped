@@ -17,6 +17,7 @@ import { maturaFach } from "@/lib/matura";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { inhaltOptionen } from "@/lib/zugang";
 import { plusGrund } from "@/lib/plaene";
+import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
 import { kiSperrGrund } from "@/lib/eltern";
 import type { Funktion } from "@/lib/plaene-katalog";
 import type { BlockTyp } from "@/lib/bloecke";
@@ -52,6 +53,9 @@ export async function setNeuAktion(fach: string, themen: string[], arten: string
   // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts)
   const eltern = await kiSperrGrund(ich);
   if (eltern) return { ok: false, text: eltern };
+  // Themen, eigene Fehler bzw. das Wunsch-Thema gehen an den KI-Anbieter: Schüler:innen brauchen die KI-Einwilligung (lib/einwilligung.ts)
+  const einwilligung = await schuelerKiEinwilligungGrund(ich);
+  if (einwilligung) return { ok: false, text: einwilligung };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("uebungsset", ich.id);
@@ -92,6 +96,9 @@ export async function fehlerSetAktion(art: string | null, fach: string | null): 
   // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts)
   const eltern = await kiSperrGrund(ich);
   if (eltern) return { ok: false, text: eltern };
+  // Themen, eigene Fehler bzw. das Wunsch-Thema gehen an den KI-Anbieter: Schüler:innen brauchen die KI-Einwilligung (lib/einwilligung.ts)
+  const einwilligung = await schuelerKiEinwilligungGrund(ich);
+  if (einwilligung) return { ok: false, text: einwilligung };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("fehlerSet", ich.id);
@@ -127,6 +134,9 @@ export async function maturaSetAktion(fach: string, teil: string, bereich: strin
   // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts)
   const eltern = await kiSperrGrund(ich);
   if (eltern) return { ok: false, text: eltern };
+  // Themen, eigene Fehler bzw. das Wunsch-Thema gehen an den KI-Anbieter: Schüler:innen brauchen die KI-Einwilligung (lib/einwilligung.ts)
+  const einwilligung = await schuelerKiEinwilligungGrund(ich);
+  if (einwilligung) return { ok: false, text: einwilligung };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("uebungsset", ich.id);
@@ -196,6 +206,9 @@ export async function setMehrAktion(id: number): Promise<Ergebnis> {
   // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts)
   const eltern = await kiSperrGrund(ich);
   if (eltern) return { ok: false, text: eltern };
+  // Themen, eigene Fehler bzw. das Wunsch-Thema gehen an den KI-Anbieter: Schüler:innen brauchen die KI-Einwilligung (lib/einwilligung.ts)
+  const einwilligung = await schuelerKiEinwilligungGrund(ich);
+  if (einwilligung) return { ok: false, text: einwilligung };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   const warten = bremse("uebungsset", ich.id);

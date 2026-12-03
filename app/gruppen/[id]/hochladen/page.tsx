@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import SchalterBeta from "@/components/SchalterBeta";
 import StoffBauKarten from "@/components/StoffBauKarten";
 import { HochladenFormular } from "@/components/StoffHochladen";
+import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
 import { kiSperrGrund } from "@/lib/eltern";
 import { gruppeAusLink } from "@/lib/gruppen-link";
 import { gruppenPfad } from "@/lib/kurz-id";
@@ -35,16 +36,18 @@ export default async function GruppeHochladenSeite({ params }: Props) {
   const z = await gruppeAusLink(ich, (await params).id, "/hochladen");
   if (z.g.art !== "gruppe" || !z.rechte.beitragen || !(await schuelerUploadAn(ich))) notFound();
   const { g } = z;
-  const [liste, grenzen, maxMb, eltern, sperre] = await Promise.all([
+  const [liste, grenzen, maxMb, eltern, einwilligung, sperre] = await Promise.all([
     stoffBauListe(ich.id, { klasseId: g.id }),
     stapelAnzeige(ich),
     maxDateiMb(ich.rolle),
     kiSperrGrund(ich),
+    schuelerKiEinwilligungGrund(ich),
     uploadSperre(ich),
   ]);
-  // Eltern-Zustimmung fehlt (lib/eltern.ts) oder Kostenbremse: nicht starten, den Grund zeigen.
+  // Eltern-Zustimmung fehlt (lib/eltern.ts), KI-Einwilligung fehlt (lib/einwilligung.ts – die Dateien gehen an die KI)
+  // oder Kostenbremse: gar nicht erst hochladen lassen, den Grund zeigen. Die Upload-Adressen prüfen dasselbe.
   // Stapel pro Monat voll: das Formular zeigt die freundliche Meldung selbst (grenzen).
-  const gesperrt = eltern ?? sperre;
+  const gesperrt = eltern ?? einwilligung ?? sperre;
 
   return (
     <main className="seite">
@@ -76,6 +79,12 @@ export default async function GruppeHochladenSeite({ params }: Props) {
       {gesperrt && (
         <p className="meldung fehler" data-test="upload-gesperrt">
           {gesperrt}
+          {!eltern && einwilligung && (
+            <>
+              {" "}
+              <Link href="/tutor">Zum Tutor</Link>
+            </>
+          )}
         </p>
       )}
 

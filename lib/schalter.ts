@@ -93,7 +93,7 @@ export const SCHALTER = {
   },
   wer_lernt_was: {
     name: "Wer lernt was",
-    beschreibung: "In der Gruppe sieht man, wer in den letzten 7 Tagen welches Thema geübt hat (nur Thema, keine Punkte; im Konto abschaltbar).",
+    beschreibung: "In der Gruppe sieht man, wer in den letzten 7 Tagen welches Thema geübt hat (nur Thema, keine Punkte; nur wer es im Konto einschaltet – Vorgabe aus).",
     vorgabe: "tester",
     gruppe: "neu",
   },

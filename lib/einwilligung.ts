@@ -13,6 +13,23 @@ export async function kiEinwilligungLesen(userId: string): Promise<{ erteilt: bo
   return { erteilt: z?.version === EINWILLIGUNG_FASSUNG, am: z?.erteiltAm ?? null };
 }
 
+/** Dieselbe Meldung wie bei Übungen/Probeschularbeit: zugestimmt wird im Tutor (components/Tutor.tsx) */
+export const KI_EINWILLIGUNG_FEHLT = "Bitte stimme zuerst im Tutor dem Hinweis zur KI zu.";
+
+/** null = Einwilligung da, sonst die Meldung KI_EINWILLIGUNG_FEHLT */
+export async function kiEinwilligungGrund(userId: string): Promise<string | null> {
+  return (await kiEinwilligungLesen(userId)).erteilt ? null : KI_EINWILLIGUNG_FEHLT;
+}
+
+/**
+ * Für Funktionen, die Lehrkräfte UND Schüler:innen nutzen (Gruppen-Upload, Baukasten, Stoff-Bau): Schüler:innen
+ * (Rolle „mitglied“) brauchen die KI-Einwilligung, weil ihre Eingaben und Dateien an den KI-Anbieter gehen. Bei
+ * Lehrkräften und Admins ist die Rechtsgrundlage der Unterricht bzw. Vertrag – dort null.
+ */
+export async function schuelerKiEinwilligungGrund(ich: { id: string; rolle: string }): Promise<string | null> {
+  return ich.rolle === "mitglied" ? kiEinwilligungGrund(ich.id) : null;
+}
+
 export async function kiEinwilligungErteilen(userId: string) {
   await db
     .insert(kiEinwilligung)
