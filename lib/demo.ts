@@ -197,8 +197,10 @@ async function demoBeendenIntern(welt: number) {
 export async function demoWeltLesen(welt: number) {
   const [w] = await db.select().from(demoWelt).where(eq(demoWelt.id, welt));
   if (!w) return null;
-  const [l] = await db.select({ username: user.username }).from(user).where(eq(user.id, w.lehrerId));
-  const [s] = await db.select({ username: user.username }).from(user).where(eq(user.id, w.schuelerId));
+  const [[l], [s]] = await Promise.all([
+    db.select({ username: user.username }).from(user).where(eq(user.id, w.lehrerId)),
+    db.select({ username: user.username }).from(user).where(eq(user.id, w.schuelerId)),
+  ]);
   return { ...w, passwort: lesbar(w.passwort) ?? "", lehrer: l?.username ?? "", schueler: s?.username ?? "" };
 }
 
