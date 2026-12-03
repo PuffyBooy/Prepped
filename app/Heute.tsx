@@ -22,6 +22,8 @@ import { fehlerOffen, gruss, jetztMs, startStand, zuletztGelernt } from "@/lib/s
 import { setsLesen } from "@/lib/uebungen";
 import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
+import TageszielRing from "@/components/TageszielRing";
+import { dranbleibenStand } from "@/lib/dranbleiben";
 
 const TAG = new Intl.DateTimeFormat("de-AT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Vienna" });
 const KURZ = new Intl.DateTimeFormat("de-AT", { weekday: "short", day: "numeric", month: "numeric", timeZone: "Europe/Vienna" });
@@ -124,6 +126,8 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
     setsLesen(ich.id),
   ]);
   const [zuletzt, mitteilungen] = await Promise.all([zuletztGelernt(ich.id, faecher), mitteilungenLesen(kurse.map((k) => k.id), 14)]);
+  // Etappe 14: Tagesziel (Schalter „tagesziel“) als Zeile in der Kachel „Üben“
+  const ziel = !ich.ansichtVon && (await schalterAn("tagesziel", ich)) ? await dranbleibenStand(ich.id) : null;
   const jetzt = jetztMs();
   const kommend = aufteilen(pruefungen).kommend.slice(0, 4);
   const offen = blaetter
@@ -234,6 +238,20 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
                 </span>
                 <Ikon name="weiter" className="heute-pfeil" />
               </ErklaerKnopf>
+            )}
+            {ziel && (
+              <Link href="/uebungen/dranbleiben" className="heute-gross" data-test="heute-tagesziel">
+                <span className="ikon-kachel" aria-hidden>
+                  <TageszielRing prozent={ziel.prozent} ist={ziel.ziel.art === "minuten" ? ziel.heute.minuten : ziel.heute.aufgaben} ziel={ziel.ziel.menge} art={ziel.ziel.art} groesse={36} />
+                </span>
+                <span>
+                  <b>Tagesziel</b>
+                  <small>
+                    {ziel.heute.erreicht ? "geschafft" : `${ziel.prozent} %`} · Serie {ziel.serie} {ziel.serie === 1 ? "Tag" : "Tage"}
+                  </small>
+                </span>
+                <Ikon name="weiter" className="heute-pfeil" />
+              </Link>
             )}
             <Link href="/uebungen/fehlerheft" className="heute-gross">
               <span className="ikon-kachel" aria-hidden>

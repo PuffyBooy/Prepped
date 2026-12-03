@@ -11,6 +11,10 @@ import { fehlerheftLesen, setsLesen } from "@/lib/uebungen";
 import { datumMitZeit } from "@/lib/zeit";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
 import { plusAnzeige } from "@/lib/plaene";
+import { funktionAn } from "@/lib/funktion-pflicht";
+import { dranbleibenStand } from "@/lib/dranbleiben";
+import TageszielRing from "@/components/TageszielRing";
+import BetaAbzeichen from "@/components/BetaAbzeichen";
 
 export const metadata: Metadata = { title: "Üben" };
 
@@ -29,6 +33,9 @@ export default async function UebungenSeite() {
   const [sets, offen, faecher, plus] = await Promise.all([setsLesen(ich.id), fehlerheftLesen(ich.id), faecherLesen({ auchUnsichtbare: true }), plusAnzeige(ich)]);
   const fachName = (slug: string) => faecher.find((f) => f.slug === slug)?.name ?? slug;
   const zuletzt = await zuletztGelernt(ich.id, await faecherLesen(await inhaltOptionen(ich)), 6);
+  // Etappe 14: Probeschularbeit, Notenrechner, Dranbleiben – nur mit Schalter (lib/schalter.ts)
+  const [probeAn, rechnerAn, zielAn] = await Promise.all([funktionAn("probeschularbeit"), funktionAn("notenrechner"), funktionAn("tagesziel")]);
+  const stand = zielAn ? await dranbleibenStand(ich.id) : null;
 
   return (
     <main className="seite">
@@ -62,6 +69,41 @@ export default async function UebungenSeite() {
           <b>Fehlerheft</b>
           <span>{offen.length ? `${offen.length} ${offen.length === 1 ? "Aufgabe" : "Aufgaben"} zum Wiederholen` : "Noch leer – gut so!"}</span>
         </Link>
+        {probeAn && (
+          <Link href="/uebungen/probeschularbeit" className="uebung-kachel" data-test="einstieg-probeschularbeit">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="uhr" />
+            </span>
+            <b>
+              Probeschularbeit {plus.plus.probetest && <PlusAbzeichen titel={plus.titel} />} <BetaAbzeichen />
+            </b>
+            <span>Mit Uhr, Punkten und Note – aus deinem Stoff oder für eine Prüfung.</span>
+          </Link>
+        )}
+        {rechnerAn && (
+          <Link href="/uebungen/notenrechner" className="uebung-kachel" data-test="einstieg-notenrechner">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="liste" />
+            </span>
+            <b>
+              Notenrechner <BetaAbzeichen />
+            </b>
+            <span>Was brauche ich für den Zweier?</span>
+          </Link>
+        )}
+        {stand && (
+          <Link href="/uebungen/dranbleiben" className="uebung-kachel" data-test="einstieg-dranbleiben">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <TageszielRing prozent={stand.prozent} ist={stand.ziel.art === "minuten" ? stand.heute.minuten : stand.heute.aufgaben} ziel={stand.ziel.menge} art={stand.ziel.art} groesse={36} />
+            </span>
+            <b>
+              Dranbleiben <BetaAbzeichen />
+            </b>
+            <span>
+              Tagesziel {stand.prozent} % · Serie {stand.serie} {stand.serie === 1 ? "Tag" : "Tage"}
+            </span>
+          </Link>
+        )}
       </div>
 
       <section className="panel stapel erklaer-kasten" aria-label="Erklär's mir">

@@ -15,7 +15,7 @@ const chatC = sql(`select id from tutor_chat where titel='P22 Chat C'`);
 sql(`insert into tutor_nachricht (chat_id, rolle, text) values (${chatC}, 'user', 'P22 geheim')`);
 
 console.log('1 Grundsätzliches');
-pruef(sql(`select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relrowsecurity`) === '23', '23 Tabellen mit RLS (mit schul_mitglied)');
+pruef(sql(`select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relrowsecurity`) === '27', '27 Tabellen mit RLS (mit schul_mitglied und Etappe 14: probeschularbeit, notenrechner, lern_tag, dranbleiben)');
 pruef(sql(`select count(*) from pg_policies where schemaname='public' and (qual='true' or with_check='true')`) === '0', 'keine Regel mit USING (true)');
 pruef(sql(`select count(*) from pg_class c where c.relrowsecurity and not exists (select 1 from pg_policies p where p.tablename=c.relname)`) === '0', 'jede RLS-Tabelle hat eine Regel');
 pruef(sql(`select rolsuper::text || rolbypassrls::text from pg_roles where rolname='prepped_nutzer'`) === 'falsefalse', 'prepped_nutzer: kein Superuser, umgeht RLS nicht');

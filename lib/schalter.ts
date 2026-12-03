@@ -187,6 +187,24 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  probeschularbeit: {
+    name: "Probeschularbeit",
+    beschreibung: "Fach und Themen (oder eine Prüfung aus dem Kalender) und Dauer wählen, die KI stellt eine Schularbeit mit Punkten zusammen: Uhr, Abgabe, Punkte je Aufgabe, Note nach Notenschlüssel (änderbar, auch von der Lehrkraft bei der Prüfung), offene Antworten bewertet die KI; Falsches ins Fehlerheft.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  notenrechner: {
+    name: "Notenrechner „Was brauche ich für den Zweier?“",
+    beschreibung: "Pro Fach bisherige Noten eintragen (Schularbeiten, Tests, Mitarbeit mit Gewichtung): zeigt den Schnitt und welche Note bei der nächsten Schularbeit für die Zielnote nötig ist – als Satz, mit LBVO-Hinweis.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  tagesziel: {
+    name: "Dranbleiben: Tagesziel, Serie, Lernplan",
+    beschreibung: "Tagesziel (Minuten oder Aufgaben pro Tag) mit Fortschrittsring, Serie mit einem Joker-Tag pro Woche und Lernplan rückwärts ab einem Prüfungstermin (Lerntage mit Themen, abhakbar).",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {

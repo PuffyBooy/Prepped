@@ -65,6 +65,10 @@ function lernen(z: NavZahlen, fachPfade: string[]): NavPunkt {
           { href: "/uebungen", text: "Übungen", symbol: "ziel" },
           { href: "/uebungen/fehlerheft", text: "Fehlerheft", symbol: "stift" },
           { href: "/uebungen/matura", text: "Matura", symbol: "matura" },
+          // Etappe 14 (Schalter probeschularbeit, notenrechner, tagesziel – lib/funktion-pfade.ts blendet sie sonst aus)
+          { href: "/uebungen/probeschularbeit", text: "Probeschularbeit", symbol: "uhr" },
+          { href: "/uebungen/notenrechner", text: "Notenrechner", symbol: "liste" },
+          { href: "/uebungen/dranbleiben", text: "Dranbleiben", symbol: "flagge" },
           { href: "/formelsammlung", text: "Formelsammlung", symbol: "formel" },
           { href: "/merkzettel", text: "Merkzettel", symbol: "stern" },
         ],

@@ -9,7 +9,7 @@ import type { Block } from "@/lib/bloecke";
 import { fehlerGeuebtAktion, fehlerLoeschenAktion, fehlerSetAktion } from "../aktionen";
 
 /** Die offenen Fehler nochmal üben. Jede Aufgabe meldet sich; alles darin richtig → erledigt. */
-export function FehlerUeben({ eintraege }: { eintraege: { id: number; block: Block; titel: string }[] }) {
+export function FehlerUeben({ eintraege, fach = null }: { eintraege: { id: number; block: Block; titel: string }[]; /** Etappe 14: gefiltert auf ein Fach */ fach?: string | null }) {
   const router = useRouter();
   const [aktiv, setAktiv] = useState(false);
   const [erledigt, setErledigt] = useState<number[]>([]);
@@ -36,9 +36,11 @@ export function FehlerUeben({ eintraege }: { eintraege: { id: number; block: Blo
   if (!aktiv) {
     return (
       <section className="panel uebung-leiste">
-        <b>{eintraege.length === 1 ? "1 Aufgabe" : `${eintraege.length} Aufgaben`} zum Wiederholen</b>
+        <b>
+          {eintraege.length === 1 ? "1 Aufgabe" : `${eintraege.length} Aufgaben`} zum Wiederholen{fach ? ` in ${fach}` : ""}
+        </b>
         <button type="button" className="knopf klein" onClick={() => setAktiv(true)}>
-          Meine Fehler üben
+          {fach ? `Nur meine Fehler in ${fach} üben` : "Meine Fehler üben"}
         </button>
       </section>
     );
