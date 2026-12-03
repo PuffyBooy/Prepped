@@ -5,7 +5,7 @@
  *   npx tsx tests/einheit/namenspruefung.ts
  */
 import assert from "node:assert/strict";
-import { benutzernameUnpassend, klarnameUnpassend, type NamensGrund } from "@/lib/namenspruefung";
+import { benutzernameUnpassend, gruppennameUnpassend, klarnameUnpassend, type NamensGrund } from "@/lib/namenspruefung";
 
 let fehler = 0;
 function pruefe(beschreibung: string, f: () => void) {
@@ -43,6 +43,22 @@ const gesperrt: [string, NamensGrund][] = [
   ["depp", "beleidigung"],
   ["trottel.max", "beleidigung"],
   ["du-opfer", "beleidigung"],
+  // Türkisch, BKS, Polnisch, Arabisch
+  ["orospu.cocugu", "beleidigung"],
+  ["s1kt1r", "beleidigung"],
+  ["aminakoyim", "beleidigung"],
+  ["amk", "beleidigung"],
+  ["yarrak", "beleidigung"],
+  ["pezevenk", "beleidigung"],
+  ["pička", "beleidigung"],
+  ["pizda.max", "beleidigung"],
+  ["jebote", "beleidigung"],
+  ["kurva", "beleidigung"],
+  ["kurac", "beleidigung"],
+  ["govno", "beleidigung"],
+  ["kurwa", "beleidigung"],
+  ["sharmuta", "beleidigung"],
+  ["ustaša", "extremismus"],
   // Sexuelles
   ["pornoking", "sexuell"],
   ["p0rn", "sexuell"],
@@ -148,6 +164,28 @@ const erlaubt = [
   "noob",
   "killerbiene",
   "lehmann",
+  // Fehlalarme aus einer großen Wortliste (de/en/tr/bks/it/fr/es)
+  "cuenta",
+  "brochure",
+  "embouchure",
+  "şehitler",
+  "ignazio",
+  "nazionale",
+  "gimnazija",
+  "naziv",
+  "terapeut",
+  "trapped",
+  "rapper",
+  "sandwichs",
+  "tapisserie",
+  "trafficked",
+  "grafička",
+  "hürrem",
+  "stepenište",
+  "mood",
+  "yıldız",
+  "kuracak",
+  "gidiyarak",
 ];
 
 for (const [name, grund] of gesperrt) {
@@ -171,6 +209,12 @@ const klarGesperrt = ["Hitler", "Hurensohn", "Arschloch", "Fotze", "Wichser", "A
 for (const n of klarErlaubt) pruefe(`Klarname erlaubt: ${n}`, () => assert.equal(klarnameUnpassend(n), null, `${n}: ${klarnameUnpassend(n)?.wort}`));
 for (const n of klarGesperrt) pruefe(`Klarname gesperrt: ${n}`, () => assert.ok(klarnameUnpassend(n), `${n} sollte gesperrt sein`));
 
+// Gruppennamen: Sachbegriffe gehen, Beleidigungen und Parolen nicht
+const gruppeErlaubt = ["Holocaust-Referat", "Bio SS 2026", "Sexualkunde 4B", "Geschichte: Hitler und der 2. Weltkrieg", "Drogenprävention", "Amok-Übung", "Mathe Crew", "Chemie 7A", "Nazis im Unterricht"];
+const gruppeGesperrt = ["Hurensöhne", "Fuck Mathe", "Sieg Heil", "1488 Crew", "Arschloch-Gruppe", "Orospu Klub", "Porno Gruppe", "Bitches 4A", "F1ck die Schule"];
+for (const n of gruppeErlaubt) pruefe(`Gruppe erlaubt: ${n}`, () => assert.equal(gruppennameUnpassend(n), null, `${n}: ${gruppennameUnpassend(n)?.wort}`));
+for (const n of gruppeGesperrt) pruefe(`Gruppe gesperrt: ${n}`, () => assert.ok(gruppennameUnpassend(n), `${n} sollte gesperrt sein`));
+
 // Laufzeit: 10 000 Prüfungen (Admin-Check über alle Konten) deutlich unter 2 Sekunden
 pruefe("Laufzeit", () => {
   const t0 = performance.now();
@@ -183,4 +227,4 @@ if (fehler) {
   console.error(`\n${fehler} Prüfung(en) fehlgeschlagen.`);
   process.exit(1);
 }
-console.log(`Namenscheck: ${gesperrt.length + erlaubt.length + klarErlaubt.length + klarGesperrt.length + 1} Prüfungen ok.`);
+console.log(`Namenscheck: ${gesperrt.length + erlaubt.length + klarErlaubt.length + klarGesperrt.length + gruppeErlaubt.length + gruppeGesperrt.length + 1} Prüfungen ok.`);

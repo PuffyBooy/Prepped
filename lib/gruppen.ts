@@ -5,6 +5,7 @@ import { klasse, klassenMitglied, pruefung, pruefungKlasse, themaInfo, user, typ
 import { codeEinloesen } from "@/lib/einladungen";
 import { NutzerFehler } from "@/lib/fehler";
 import { beitreten, klasseLesen, neuerCode } from "@/lib/klassen";
+import { gruppennameUnpassend } from "@/lib/namenspruefung";
 import type { AktuellerNutzer } from "@/lib/session";
 import { heuteInWien } from "@/lib/zeit";
 
@@ -201,6 +202,9 @@ export function nameGueltig(roh: string): string {
   const name = roh.replace(/\s+/g, " ").trim();
   if (name.length < 2) throw new NutzerFehler("Der Name braucht mindestens 2 Zeichen.");
   if (name.length > NAME_MAX) throw new NutzerFehler(`Der Name darf höchstens ${NAME_MAX} Zeichen haben.`);
+  // keine Beleidigungen, Parolen oder Sexuelles (lib/namenspruefung.ts) – Sachbegriffe wie „Holocaust-Referat“ gehen
+  const unpassend = gruppennameUnpassend(name);
+  if (unpassend) throw new NutzerFehler(unpassend.text);
   return name;
 }
 

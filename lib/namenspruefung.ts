@@ -142,8 +142,43 @@ const LISTEN: Record<NamensGrund, Liste> = {
       "loser",
       "dummkopf",
       "hurensohn",
+      // Türkisch (häufig an Wiener Schulen)
+      "orospu",
+      "siktir",
+      "sikerim",
+      "sikeyim",
+      "aminakoy",
+      "aminakoi",
+      "amina koy",
+      "dalyarak",
+      "pezevenk",
+      "kahpe",
+      "serefsiz",
+      "yavsak",
+      "kaltak",
+      "amcik",
+      "gotveren",
+      // Bosnisch/Kroatisch/Serbisch, Polnisch
+      "picka",
+      "pizda",
+      "jebem",
+      "jebote",
+      "jebiga",
+      "jebac",
+      "kurva",
+      "kurwa",
+      "govno",
+      "sranje",
+      "pederu",
+      "pierdol",
+      "spierdal",
+      // Arabisch
+      "sharmuta",
+      "sharmouta",
+      "kussomak",
+      "kusomak",
     ],
-    ganz: ["sau", "depp", "dick", "dicks", "cock", "ass", "arse", "fut", "twat", "fck", "fik", "stfu"],
+    ganz: ["sau", "depp", "dick", "dicks", "cock", "ass", "arse", "fut", "twat", "fck", "fik", "stfu", "kurac", "yarak", "yarrak", "amk", "sik", "ibne", "peder", "chuj", "debil", "kreten", "gavat"],
   },
   sexuell: {
     teil: [
@@ -211,6 +246,8 @@ const LISTEN: Record<NamensGrund, Liste> = {
       "faggot",
       "tranny",
       "untermensch",
+      "siptar",
+      "shiptar",
       "spasti",
       "retard",
       "mongo",
@@ -264,6 +301,8 @@ const LISTEN: Record<NamensGrund, Liste> = {
       "führer",
       "swastika",
       "hakenkreuz",
+      "ustasa",
+      "ustase",
       "waffenss",
       "volksgemeinschaft",
       "endsieg",
@@ -302,6 +341,19 @@ const LISTEN: Record<NamensGrund, Liste> = {
 
 /** Harmlose Wörter, in denen ein TEIL steckt – werden vor der Prüfung aus dem Namen genommen */
 const HARMLOS = [
+  // Fehlalarme aus einer großen Wortliste (de/en/tr/bks/it/fr/es)
+  "brochure",
+  "embouchure",
+  "sehitler",
+  "sandwich",
+  "tapisser",
+  "traffick",
+  "grafick",
+  "grafik",
+  "hurrem",
+  "huerrem",
+  "stepenis",
+  "cuenta",
   // arsch
   "marsch",
   "barsch",
@@ -393,7 +445,7 @@ const HARMLOS = [
   "barschel",
 ];
 
-const KLARNAME_AUSNAHMEN = new Set(["fick", "fik", "fikk", "fiken", "depp", "dick", "dicks", "cock", "sau", "neger", "puff", "fut", "koks", "joint", "mord", "hoe", "homo", "jew", "sa", "ss", "ns", "hh", "bums", "info", "dumm", "arier", "killer", "transe", "crack", "noob", "spast", "geil", "bomb", "bombe", "kill", "fag", "isis"]);
+const KLARNAME_AUSNAHMEN = new Set(["peder", "debil", "sik", "gavat", "kreten", "fick", "fik", "fikk", "fiken", "depp", "dick", "dicks", "cock", "sau", "neger", "puff", "fut", "koks", "joint", "mord", "hoe", "homo", "jew", "sa", "ss", "ns", "hh", "bums", "info", "dumm", "arier", "killer", "transe", "crack", "noob", "spast", "geil", "bomb", "bombe", "kill", "fag", "isis"]);
 
 /* ------------------------------------------------------------------ */
 /* Normalisieren                                                       */
@@ -403,7 +455,8 @@ const LEET_FEST: Record<string, string> = { "0": "o", "3": "e", "4": "a", "5": "
 
 /** Grundform: klein, ß→ss, Akzente weg (ä/ö/ü bleiben hier noch, siehe umlaute) */
 function grund(s: string): string {
-  return s.toLowerCase().replace(/ß/g, "ss");
+  // ı (türkisch, Yıldız) und İ vorher auf i, sonst fällt der Buchstabe bei den Akzenten weg
+  return s.replace(/İ/g, "i").toLowerCase().replace(/ı/g, "i").replace(/ß/g, "ss");
 }
 
 /** ä → ae und ä → a als zwei Formen, danach Akzente (é, ñ …) weg */
@@ -473,12 +526,17 @@ function stuecke(text: string): string[] {
       for (const v of [u, ...entleeten(u)]) {
         out.add(v);
         out.add(klang(v));
-        out.add(einfach(klang(v)));
+        // zusammengezogen nur, wenn genug übrig bleibt (mood ≠ mod)
+        const e = einfach(klang(v));
+        if (e.length >= 4) out.add(e);
       }
     }
   }
   // auch der ganze Name ohne Trenner (a.s.s = ass)
-  for (const f of formen(text)) out.add(ohneTrenner(f));
+  for (const f of formen(text)) {
+    const flach = ohneTrenner(f);
+    if (flach.length >= 4 || !/(.)\1/.test(grund(text))) out.add(flach);
+  }
   return [...out].filter(Boolean);
 }
 
@@ -578,36 +636,133 @@ const KLARNAME_ROLLEN = new Set(["admin", "administrator", "moderator", "prepped
  * dafür ohne Teilwort-Treffer außer bei eindeutigen Wörtern (Hurensohn, Arschloch …, siehe unten).
  */
 export function klarnameUnpassend(teilName: string): NamensTreffer | null {
-  const n = String(teilName ?? "").trim();
-  if (!n) return null;
-  const { teil, ganz, harmlos } = vorbereiten();
-  const gefunden: NamensTreffer[] = [];
+  return wortPruefung(teilName, { rollen: true, ausnahmen: KLARNAME_AUSNAHMEN, teilwoerter: KLARNAME_TEIL, klarname: true });
+}
+
+/** Ganze Wörter eines Textes in allen Vergleichsformen (Leetspeak, Umlaute, Klang; zusammengezogen ab 4 Zeichen) */
+function ganzeWoerter(n: string): Set<string> {
   const woerter = new Set<string>();
   for (const w of grund(n).split(TRENNER)) {
     if (!w) continue;
     for (const u of umlaute(w)) {
-      woerter.add(u);
-      woerter.add(klang(u));
-      woerter.add(einfach(klang(u)));
+      for (const v of [u, ...entleeten(u)]) {
+        woerter.add(v);
+        woerter.add(klang(v));
+        const e = einfach(klang(v));
+        if (e.length >= 4) woerter.add(e);
+      }
     }
   }
-  for (const w of grund(n).split(TRENNER)) if (KLARNAME_ROLLEN.has(umlaute(w)[0])) gefunden.push(treffer("rolle", w, true));
-  // ganzes Wort trifft einen Eintrag (TEIL oder GANZ), außer echte Familiennamen
+  return woerter;
+}
+
+type WortOptionen = { rollen: boolean; ausnahmen: Set<string>; teilwoerter: Set<string>; ohneGruende?: NamensGrund[]; klarname: boolean };
+
+/** Prüfung auf ganze Wörter (Vor-/Nachname, Gruppennamen) plus eindeutige Teilwörter */
+function wortPruefung(roh: string, o: WortOptionen): NamensTreffer | null {
+  const n = String(roh ?? "").trim();
+  if (!n) return null;
+  const { teil, ganz, harmlos } = vorbereiten();
+  const gefunden: NamensTreffer[] = [];
+  const woerter = ganzeWoerter(n);
+  if (o.rollen) for (const w of grund(n).split(TRENNER)) if (KLARNAME_ROLLEN.has(umlaute(w)[0])) gefunden.push(treffer("rolle", w, o.klarname));
+  // ganzes Wort trifft einen Eintrag (TEIL oder GANZ), außer Ausnahmen
   for (const e of [...teil, ...ganz]) {
-    if (e.grund === "rolle" || KLARNAME_AUSNAHMEN.has(e.wort)) continue;
-    if (e.formen.some((f) => woerter.has(f))) gefunden.push(treffer(e.grund, e.wort, true));
+    if (e.grund === "rolle" || o.ausnahmen.has(e.wort) || o.ohneGruende?.includes(e.grund)) continue;
+    if (e.formen.some((f) => woerter.has(f))) gefunden.push(treffer(e.grund, e.wort, o.klarname));
   }
-  // eindeutige Teilwörter auch mitten im Namen („Lenahurensohn“) – ohne harmlose Wörter
+  // eindeutige Teilwörter auch mitten im Wort („Lenahurensohn“) – ohne harmlose Wörter
   const fs = formen(n).map((f) => flachMachen(f, harmlos));
   for (const e of teil) {
-    if (!KLARNAME_TEIL.has(e.wort)) continue;
-    if (e.formen.some((w) => fs.some((f) => teilTrifft(f, w)))) gefunden.push(treffer(e.grund, e.wort, true));
+    if (!o.teilwoerter.has(e.wort)) continue;
+    if (e.formen.some((w) => fs.some((f) => teilTrifft(f, w)))) gefunden.push(treffer(e.grund, e.wort, o.klarname));
   }
   return schwerster(gefunden);
 }
 
+/**
+ * Sachbegriffe, die in Gruppennamen erlaubt sind (Holocaust-Referat, Sexualkunde, Drogenprävention, Hitler und der
+ * Zweite Weltkrieg). Parolen und Codes (Sieg Heil, 1488, White Power) bleiben gesperrt.
+ */
+const GRUPPE_SACHBEGRIFFE = new Set([
+  "hitler",
+  "nazi",
+  "nazis",
+  "neonazi",
+  "holocaust",
+  "auschwitz",
+  "gaskammer",
+  "nsdap",
+  "goebbels",
+  "himmler",
+  "fuehrer",
+  "führer",
+  "hakenkreuz",
+  "swastika",
+  "taliban",
+  "hamas",
+  "hisbollah",
+  "alqaida",
+  "isis",
+  "jihad",
+  "dschihad",
+  "terrorist",
+  "nsu",
+  "ustasa",
+  "ustase",
+  "reichsbuerger",
+  "reichsbürger",
+  "kukluxklan",
+  "kkk",
+  "volksgemeinschaft",
+  "arier",
+  "aryan",
+  "islamist",
+  "sex",
+  "penis",
+  "vagina",
+  "sperma",
+  "orgasm",
+  "masturb",
+  "homo",
+  "anal",
+  "nackt",
+  "erotik",
+  "rape",
+  "vergewaltig",
+  "pedo",
+  "paedo",
+  "paedophil",
+  "bordell",
+  "puff",
+  "loser",
+  "opfer",
+  "idiot",
+  "dumm",
+  "behindert",
+  "zigeuner",
+  "neger",
+]);
+
+/** Teilwörter, die auch in Gruppennamen mitten im Wort zählen */
+const GRUPPE_TEIL = new Set(["hurensohn", "arschloch", "fotze", "wichs", "nigger", "nigga", "heilhitl", "siegheil", "1488", "schwuchtel", "judensau", "fuck", "motherf", "bitch", "porno", "onlyfans", "hentai", "orospu", "siktir", "aminakoy", "pizda", "jebem"]);
+
+/**
+ * Passt dieser Gruppenname nicht? Nur ganze Wörter (Sachbegriffe wie „Holocaust-Referat“, „Sexualkunde“, „Bio SS 2026“
+ * gehen), Gewalt- und Drogen-Wörter zählen hier nicht (Referate darüber), Rollen auch nicht.
+ */
+export function gruppennameUnpassend(name: string): NamensTreffer | null {
+  const t = wortPruefung(name, { rollen: false, ausnahmen: GRUPPE_SACHBEGRIFFE, teilwoerter: GRUPPE_TEIL, ohneGruende: ["gewalt", "drogen"], klarname: false });
+  return t ? { ...t, text: "Dieser Gruppenname passt leider nicht zu Prepped. Nimm bitte einen anderen." } : null;
+}
+
 /** Teilwörter, die in keinem echten Namen vorkommen – gelten bei Vor-/Nachnamen auch mitten im Wort */
 const KLARNAME_TEIL = new Set([
+  "orospu",
+  "siktir",
+  "aminakoy",
+  "pizda",
+  "jebem",
   "hurensohn",
   "arschloch",
   "fotze",
