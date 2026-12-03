@@ -1246,6 +1246,16 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 button.kopf-suche { font: inherit; cursor: pointer; }
 .kopf-suche kbd, .befehle-fuss kbd { font-family: var(--f-mono); font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; color: var(--muted); background: var(--paper); }
 .kopf-suche .leise { min-width: 110px; text-align: left; }
+.kopf-suche kbd { white-space: nowrap; }
+/* 981–1180 px: volle Leiste oben, aber wenig Platz – Tastenkürzel weg, Suchfeld so breit wie sein Text
+   (sonst ragt das Konto-Menü bei 1024 px über den Rand, und „Strg K“ bricht um) */
+@media (max-width: 1180px) {
+  .kopf-suche kbd { display: none; }
+  .kopf-suche .leise { min-width: 0; }
+}
+@media (max-width: 1080px) {
+  .kopf-nav > .kopf-link, .kopf-nav > .nav-menue > .nav-menue-knopf { padding-inline: 9px; }
+}
 .zaehler { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; margin-left: 5px; border-radius: 999px; border: 1.5px solid #111; background: var(--lime); color: #111; font-size: 11px; font-weight: 700; font-family: var(--f-mono); line-height: 1; }
 /* Leiste unten (Handy): vier Ziele + „Mehr“, Strich-Symbole, aktive Seite mit Lime-Pille */
 .unten-leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; height: var(--unten-hoehe); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--card); border-top: 1px solid var(--line); }
@@ -1761,7 +1771,10 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .fach-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink); }
 .fach-zeile:first-of-type { border-top: 0; }
 .fach-zeile-titel { flex: 1 1 220px; display: grid; gap: 2px; min-width: 0; }
-.admin-spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.admin-spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; align-items: start; }
+/* Kennung + „Kopieren“ (components/KopierWert.tsx): lange Werte (interne ID, Mail) umbrechen statt die Tabelle zu sprengen */
+.kopier-wert { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; max-width: 100%; vertical-align: middle; }
+.kopier-wert code { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 860px) {
   .admin-leiste-gross .admin-leiste { min-height: 0; }
   .admin-unten { margin-top: 0; }
