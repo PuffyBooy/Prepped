@@ -14,6 +14,8 @@ import { postfachLesen } from "@/lib/postfach";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
 import type { AktuellerNutzer } from "@/lib/session";
 import Tour from "@/components/Tour";
+import AppHinweis from "@/components/AppHinweis";
+import { schalterAn } from "@/lib/schalter";
 import Neuigkeiten from "./Neuigkeiten";
 import { neuigkeitenFuer } from "@/lib/neuigkeiten";
 import { fehlerOffen, gruss, jetztMs, startStand, zuletztGelernt } from "@/lib/start";
@@ -101,15 +103,17 @@ export default async function Heute({ ich, tourZeigen = false }: { ich: Aktuelle
   // „Was ist neu?“ nicht gleichzeitig mit der Einführung
   const neu = ich.ansichtVon || tour ? [] : neuigkeitenFuer(ich.rolle, stand.erstelltAm, stand.neuigkeitenGelesen);
   const oben = neu.length ? <Neuigkeiten liste={neu} /> : null;
+  // Etappe 17 (Schalter „app_installieren“): Hinweis „Prepped als App“ – nicht in der Demo und nicht beim „Ansehen als“
+  const app = !ich.demo && !ich.ansichtVon && (await schalterAn("app_installieren", ich)) ? <AppHinweis /> : null;
   return (
     <>
-      {ich.rolle === "mitglied" ? <FuerSchueler ich={ich} oben={oben} /> : <FuerLehrkraft ich={ich} oben={oben} />}
+      {ich.rolle === "mitglied" ? <FuerSchueler ich={ich} oben={oben} app={app} /> : <FuerLehrkraft ich={ich} oben={oben} app={app} />}
       {tour && <Tour rolle={ich.rolle} vorname={ich.vorname ?? ""} erzwungen={tourZeigen} />}
     </>
   );
 }
 
-async function FuerSchueler({ ich, oben }: { ich: AktuellerNutzer; oben: React.ReactNode }) {
+async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: React.ReactNode; app: React.ReactNode }) {
   const optionen = await inhaltOptionen(ich);
   const [faecher, pruefungen, blaetter, kurse, fehler, sets] = await Promise.all([
     faecherLesen(optionen),
@@ -142,6 +146,7 @@ async function FuerSchueler({ ich, oben }: { ich: AktuellerNutzer; oben: React.R
   return (
     <main className="seite seite-breit heute heute-schueler">
       <Kopf ich={ich} unter={unter} rechts={naechste ? <Countdown p={naechste} /> : null} />
+      {app}
       {!ich.ansichtVon && (
         <section className="heute-tutor" aria-label="Frag den Tutor">
           <div className="heute-karte-kopf">
@@ -278,7 +283,7 @@ async function FuerSchueler({ ich, oben }: { ich: AktuellerNutzer; oben: React.R
   );
 }
 
-async function FuerLehrkraft({ ich, oben }: { ich: AktuellerNutzer; oben: React.ReactNode }) {
+async function FuerLehrkraft({ ich, oben, app }: { ich: AktuellerNutzer; oben: React.ReactNode; app: React.ReactNode }) {
   const optionen = await inhaltOptionen(ich);
   const namen = await fachNamen();
   const [kurseAlle, pruefungen, postfach] = await Promise.all([kurseDerLehrkraft(ich, namen), pruefungenLesen(optionen), ich.ansichtVon ? Promise.resolve([]) : postfachLesen(ich)]);
@@ -295,6 +300,7 @@ async function FuerLehrkraft({ ich, oben }: { ich: AktuellerNutzer; oben: React.
   return (
     <main className="seite seite-breit heute">
       <Kopf ich={ich} unter={unter} />
+      {app}
       {oben}
       {/* Etappe 6.3: der Tutor ist für Lehrkräfte nachrangig – nur im Menü, keine Frage-Eingabe auf der Übersicht */}
 

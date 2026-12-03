@@ -1,0 +1,28 @@
+/* ------------------------------------------------------------------ */
+/* Etappe 15 (Schalter baukasten_modi): Einfach/Profi im Baukasten.      */
+/* Einfach: wenige Bausteine, große Knöpfe, keine Feinheiten.          */
+/* ------------------------------------------------------------------ */
+
+/* Umschalter oben rechts (wie die Geräte-Wahl, gewählt = schwarz) */
+.bkx-modus { display: flex; gap: 2px; padding: 3px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--card); }
+.bkx-modus button { font: inherit; font-family: var(--f-display); font-size: 14px; font-weight: 700; border: 0; background: transparent; color: var(--muted); padding: 5px 14px; border-radius: 999px; cursor: pointer; }
+.bkx-modus button.aktiv { background: var(--ink); color: var(--card); }
+.bkx-modus button:focus-visible { outline: 3px solid var(--accent-soft); }
+
+/* Einfach: Palette ohne Suche und Reiter, große Bausteine untereinander */
+.bkx-voll[data-modus="einfach"] .bkx-palette { grid-template-rows: minmax(0, 1fr); }
+.bkx-voll[data-modus="einfach"] .bkx-palette-inhalt { padding-top: 16px; }
+.bkx-voll[data-modus="einfach"] .bkx-palette-inhalt [class*="_Drawer_"] { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.bkx-voll[data-modus="einfach"] .bkx-palette-inhalt [class*="ComponentList-title"] { display: none; }
+.bkx-voll[data-modus="einfach"] .bkx-pal { font-family: var(--f-display); font-size: 17px; font-weight: 700; padding: 14px 16px; border-radius: 14px; border-width: 1.5px; cursor: pointer; }
+.bkx-voll[data-modus="einfach"] .bkx-pal:hover, .bkx-voll[data-modus="einfach"] .bkx-pal:focus-visible { background: color-mix(in srgb, var(--lime) 22%, var(--card)); }
+
+/* Einfach: der große KI-Knopf über der Seite */
+.bkx-einfach-ki { margin: 0 auto 16px; max-width: 900px; display: grid; gap: 10px; padding: 16px 18px; border: 1.5px solid var(--ink); border-radius: 20px; background: color-mix(in srgb, var(--lime) 14%, var(--card)); box-sizing: border-box; }
+.bkx-einfach-ki p { margin: 0; }
+.bkx-einfach-ki-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.bkx-einfach-thema { display: grid; gap: 4px; font-weight: 600; }
+.bkx-einfach-ki-knopf { font-size: 18px; padding: 14px 20px; justify-content: center; }
+
+/* Profi: Plus-Abzeichen und Zähler im KI-Bereich */
+.bkx-ki-plus { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

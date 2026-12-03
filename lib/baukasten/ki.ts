@@ -2,11 +2,11 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { bloeckeFlach, bloeckeZuText, kiBlockSchema, kiBloeckeUebernehmen, type Block, type BlockTyp, type SeitenBlock } from "@/lib/bloecke";
+import { bloeckeFlach, bloeckeZuText, kiBlockSchema, kiBloeckeUebernehmen, MATHE_TYPEN, type Block, type BlockTyp, type SeitenBlock } from "@/lib/bloecke";
 import { db } from "@/lib/db";
 import { kiNutzung } from "@/lib/db/schema";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
-import { BAUSTEINE_TEXT, kostenMikro, materialTeile } from "@/lib/ki-bau";
+import { BAUSTEINE_TEXT, kostenMikro, MATHE_BAUSTEINE_TEXT, materialTeile } from "@/lib/ki-bau";
 import { DATEN_REGEL, datenText } from "@/lib/ki-sicher";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -28,6 +28,12 @@ export const KI_AKTIONEN = {
   upload: { name: "Aus Upload ergänzen", auftrag: "Ergänze diesen Inhalt mit dem, was im Material der Lehrkraft dazu steht und hier noch fehlt (1–3 neue Blöcke). Nichts wiederholen, was schon da ist." },
   /** „Eigener Wunsch …“: freier (meist vorher mit der KI geklärter) Auftrag der Lehrkraft */
   wunsch: { name: "Eigener Wunsch", auftrag: "Setze den Wunsch der Lehrkraft am gewählten Block um." },
+  /** Etappe 15 (Einfach-Modus): „Mach daraus eine Lernseite“ – die ganze Seite (oder nur ein Thema) wird zur Lernseite */
+  lernseite: {
+    name: "Mach daraus eine Lernseite",
+    auftrag:
+      "Mach aus dem Inhalt im gewählten Block (Text der ganzen Seite oder nur ein Thema in ein paar Wörtern) eine vollständige, gut gegliederte Lernseite für Schülerinnen und Schüler: Überschriften für die Abschnitte, kurze klare Erklärungen, Merke-Kästen für Definitionen und Regeln, am Ende Lernkarten oder ein kurzes Quiz zur Selbstkontrolle. Was schon da ist, bleibt inhaltlich erhalten. Die Bausteine ersetzen die ganze Seite.",
+  },
 } as const;
 export type KiAktion = keyof typeof KI_AKTIONEN;
 
@@ -36,6 +42,8 @@ const ERGAENZEN: BlockTyp[] = ["ueberschrift", "text", "kasten", "quiz", "aufgab
 /** Block-Typen, die die KI überhaupt schreiben kann (kiBlockSchema ohne „behalten“, „video-stelle“) */
 const KI_TYPEN = new Set<string>(kiBlockSchema.options.map((o) => o.shape.typ.value).filter((t) => t !== "behalten" && t !== "video-stelle"));
 /** „Eigener Wunsch“: die häufigsten Inhalts- und Übungsarten; dazu kommen die Typen des gewählten Blocks */
+/** „Mach daraus eine Lernseite“: die Bausteine des Einfach-Modus (ohne Bild – das schreibt die KI nicht) */
+const LERNSEITE: BlockTyp[] = ["ueberschrift", "text", "kasten", "lernkarten", "quiz"];
 const WUNSCH: BlockTyp[] = ["ueberschrift", "text", "kasten", "quiz", "aufgaben", "lueckentext", "richtigfalsch", "zuordnen", "lernkarten", "reihenfolge"];
 /** Höchstens so viele Objekte im Schema (die API lehnt zu große Grammatiken ab) */
 const MAX_OBJEKTE = 18;
@@ -54,6 +62,13 @@ function objekte(typen: string[]) {
 function wunschTypen(eigene: string[]) {
   const typen = [...new Set([...eigene, ...WUNSCH])];
   while (typen.length > Math.max(1, eigene.length) && objekte(typen) > MAX_OBJEKTE) typen.pop();
+  return typen;
+}
+
+/** Typen für „Mach daraus eine Lernseite“: so viele aus LERNSEITE, wie ins Schema passen (Überschrift und Text immer) */
+function lernseiteTypen() {
+  const typen: string[] = [...LERNSEITE];
+  while (typen.length > 2 && objekte(typen) > MAX_OBJEKTE) typen.pop();
   return typen;
 }
 
@@ -90,6 +105,7 @@ export async function kiBaustein(
   if (d.aktion === "uebung") typen = UEBUNGEN;
   else if (d.aktion === "upload") typen = ERGAENZEN;
   else if (d.aktion === "wunsch") typen = wunschTypen(eigene);
+  else if (d.aktion === "lernseite") typen = lernseiteTypen();
   else typen = eigene;
   if (!typen.length) throw new NutzerFehler("Diesen Block kann die KI nicht bearbeiten (Bilder, Videos, Dateien und Links bleiben, wie sie sind).");
   if (d.aktion === "upload" && !d.materialIds.length) throw new NutzerFehler("Bitte zuerst Material auswählen.");
@@ -105,6 +121,8 @@ export async function kiBaustein(
     { type: "text", text: `<seite>\n${datenText(bloeckeZuText(d.umfeld).slice(0, 12_000))}\n</seite>` },
     ...material,
     { type: "text", text: `Gewählter Block:\n<auftrag>\n${datenText(JSON.stringify(ohneIds(d.auswahl)).slice(0, 20_000))}\n</auftrag>` },
+    // Etappe 12: Beschreibung der Mathe-Bausteine nur, wenn einer davon bearbeitet wird
+    ...(typen.some((t) => (MATHE_TYPEN as string[]).includes(t)) ? [{ type: "text" as const, text: MATHE_BAUSTEINE_TEXT }] : []),
     { type: "text", text: `Aufgabe: ${KI_AKTIONEN[d.aktion].auftrag}` },
     ...(d.aktion === "wunsch"
       ? [
@@ -160,6 +178,6 @@ export async function kiBaustein(
   return {
     bloecke,
     hinweis: [g.data.hinweis.trim(), ...hinweise].filter(Boolean).join(" "),
-    ersetzen: d.aktion === "verbessern" || d.aktion === "einfacher" || (d.aktion === "wunsch" && "ersetzen" in g.data && g.data.ersetzen === true),
+    ersetzen: d.aktion === "verbessern" || d.aktion === "einfacher" || d.aktion === "lernseite" || (d.aktion === "wunsch" && "ersetzen" in g.data && g.data.ersetzen === true),
   };
 }

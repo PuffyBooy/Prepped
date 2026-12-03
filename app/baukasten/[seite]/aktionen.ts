@@ -20,6 +20,7 @@ import { seiteBaukastenSpeichern, seiteRohLesen, versionenLesen, versionRohLesen
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { datumMitZeit } from "@/lib/zeit";
 import { funktionPflicht } from "@/lib/funktion-pflicht";
+import { kiBuchen } from "@/lib/baukasten-modus";
 
 async function seitePruefen(seiteId: number) {
   const ich = await nutzerPflicht();
@@ -104,7 +105,8 @@ export async function baukastenKiAktion(
   await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   seiteId = pruefeZahl(seiteId, "seiteId");
-  aktion = pruefeAuswahl(aktion, Object.keys(KI_AKTIONEN) as KiAktion[], "aktion");
+  // „lernseite“ nur über ./modus-aktionen.ts (Schalter baukasten_modi)
+  aktion = pruefeAuswahl(aktion, (Object.keys(KI_AKTIONEN) as KiAktion[]).filter((a) => a !== "lernseite"), "aktion");
   materialIds = pruefeZahlen(materialIds, "materialIds");
   wunsch = pruefeText(wunsch, "wunsch", 4000);
   const demo = await demoGesperrt();
@@ -122,7 +124,13 @@ export async function baukastenKiAktion(
       if (!m || !darfMaterialImBaukasten(ich, m, zugang)) return { ok: false, text: "Dieses Material gehört nicht dir." };
     }
     const fach = await fachLesen(s.themaId.split("/")[0]);
-    const ergebnis = await kiBaustein(ich, { aktion, auswahl: g.bloecke[0], seitenTitel: s.titel, fach: fach?.name ?? s.themaId.split("/")[0], umfeld: bloeckeFlach(s.bloecke), materialIds: materialIds.slice(0, 20), wunsch });
+    // Etappe 15 (Schalter baukasten_modi): Schüler:innen buchen ins KI-Tageskontingent, ein Fehlversuch wird storniert
+    const buchung = await kiBuchen(ich, zugang);
+    if (buchung && !buchung.ok) return { ok: false, text: buchung.text };
+    const ergebnis = await kiBaustein(ich, { aktion, auswahl: g.bloecke[0], seitenTitel: s.titel, fach: fach?.name ?? s.themaId.split("/")[0], umfeld: bloeckeFlach(s.bloecke), materialIds: materialIds.slice(0, 20), wunsch }).catch(async (e) => {
+      if (buchung?.ok) await buchung.stornieren();
+      throw e;
+    });
     return { ok: true, ergebnis };
   } catch (e) {
     return { ok: false, text: fehlerText(e, "baukasten-ki") };

@@ -99,6 +99,8 @@ export const user = pgTable("user", {
   bildFarbe: text("bild_farbe"),
   /** Etappe 5 (Schalter wer_lernt_was): in den eigenen Gruppen zeigen, welches Thema ich gerade lerne (im Konto abschaltbar) */
   lernenZeigen: boolean("lernen_zeigen").notNull().default(true),
+  /** Etappe 15 (Schalter baukasten_modi): Baukasten „einfach“ oder „profi“; null = Vorgabe (Lehrkraft/Admin Profi, sonst Einfach) */
+  baukastenModus: text("baukasten_modus"),
   /** Etappe 5 (Schalter einladungslinks): persönlicher Einladungscode für /e/<code> (wird beim ersten Anzeigen erzeugt) */
   einladeCode: text("einlade_code").unique(),
   /** Etappe 5: über wessen persönlichen Einladungslink sich die Person registriert hat */
@@ -1898,4 +1900,83 @@ export const plusGuthaben = pgTable(
     eingeloestAm: zeit("eingeloest_am"),
   },
   (t) => [uniqueIndex("plus_guthaben_quelle_idx").on(t.userId, t.quelle)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Etappe 11: Sprachen – Vokabeltrainer und Konjugation (Schalter sprachen_trainer, lib/sprachen.ts)   */
+/* ------------------------------------------------------------------ */
+
+/** Ein Eintrag einer Vokabelliste: wort = Fremdsprache, uebersetzung = Deutsch; id bleibt beim Bearbeiten gleich (Lernstand) */
+export type VokabelEintrag = { id: string; wort: string; uebersetzung: string };
+
+/**
+ * Vokabelliste zu einem Thema ("fach/thema"). Eigene Listen sieht nur, wer sie angelegt hat; geteilte Listen (von
+ * Lehrkraft/Admin, die das Thema bearbeiten dürfen) sehen alle, die das Thema sehen.
+ * quelle: "eingabe" (getippt bzw. eingefügt) | "ki" (aus den Lernseiten erzeugt).
+ */
+export const vokabelListe = pgTable(
+  "vokabel_liste",
+  {
+    id: serial("id").primaryKey(),
+    themaId: text("thema_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    geteilt: boolean("geteilt").notNull().default(false),
+    titel: text("titel").notNull(),
+    quelle: text("quelle").notNull().default("eingabe"),
+    /** Artikel (el/la, der/die/das …) beim Prüfen nicht verlangen */
+    artikelOptional: boolean("artikel_optional").notNull().default(true),
+    eintraege: jsonb("eintraege").$type<VokabelEintrag[]>().notNull().default([]),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+  },
+  (t) => [index("vokabel_liste_thema_idx").on(t.themaId), index("vokabel_liste_user_idx").on(t.userId)],
+);
+
+/**
+ * Lernstand pro Person, Wort und Richtung (Leitner-System mit 5 Fächern, lib/sprachen.ts → LEITNER_TAGE).
+ * richtung: "hin" (Fremdsprache → Deutsch) | "zurueck" (Deutsch → Fremdsprache).
+ */
+export const vokabelStand = pgTable(
+  "vokabel_stand",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    listeId: integer("liste_id")
+      .notNull()
+      .references(() => vokabelListe.id, { onDelete: "cascade" }),
+    eintragId: text("eintrag_id").notNull(),
+    richtung: text("richtung").notNull(),
+    fach: integer("fach").notNull().default(1),
+    faelligAm: zeit("faellig_am").notNull().defaultNow(),
+    richtig: integer("richtig").notNull().default(0),
+    falsch: integer("falsch").notNull().default(0),
+    geuebtAm: zeit("geuebt_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.listeId, t.eintragId, t.richtung] }), index("vokabel_stand_faellig_idx").on(t.userId, t.faelligAm)],
+);
+
+/** Eine Zeit einer Verb-Tabelle: formen in der Reihenfolge der personen; regel = ein Satz zur Bildung (optional) */
+export type VerbZeit = { name: string; formen: string[]; regel?: string };
+
+/** Verb-Tabelle (Person × Zeit) zu einem Thema – Sichtbarkeit wie bei vokabel_liste. quelle: "eingabe" | "ki" */
+export const verbTabelle = pgTable(
+  "verb_tabelle",
+  {
+    id: serial("id").primaryKey(),
+    themaId: text("thema_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    geteilt: boolean("geteilt").notNull().default(false),
+    verb: text("verb").notNull(),
+    bedeutung: text("bedeutung").notNull().default(""),
+    personen: jsonb("personen").$type<string[]>().notNull().default([]),
+    zeiten: jsonb("zeiten").$type<VerbZeit[]>().notNull().default([]),
+    quelle: text("quelle").notNull().default("eingabe"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("verb_tabelle_thema_idx").on(t.themaId)],
 );

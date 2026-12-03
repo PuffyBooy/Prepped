@@ -122,6 +122,16 @@ function seiteJson(j, kopf) {
   fs.appendFileSync(__dirname + '/mock-cache.log', JSON.stringify({ anfang: texte.slice(0, 60), typen: (Array.isArray(inhalt) ? inhalt : []).map((x) => x.type + (x.cache_control ? '*' : '') + ':' + String(x.text || '').slice(0, 25)), cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 30)) } : null).filter(Boolean) }) + '\n');
   // P89: Vorprüfung beim Schüler-Upload (vor dem Klären: sie liest dasselbe Material)
   if (sys.includes('Du prüfst hochgeladene Unterlagen')) return vorpruefungAntwort(j, texte);
+  // P106 (Etappe 11): Vokabelliste aus den Lernseiten bzw. Konjugationstabelle (Structured Output). Prompt → mock-sprachen.json
+  if (sys.includes('Du erstellst eine Vokabelliste') || sys.includes('Du konjugierst ein Verb')) {
+    fs.writeFileSync(__dirname + '/mock-sprachen.json', JSON.stringify({ system: sys.slice(0, 3000), texte: texte.slice(0, 20000), model: j.model }));
+    if (sys.includes('Du erstellst eine Vokabelliste')) return { titel: 'P106 KI-Liste', eintraege: [{ wort: 'el cuaderno', uebersetzung: 'das Heft' }, { wort: 'la goma', uebersetzung: 'der Radiergummi' }] };
+    const verb = (/<verb>([^<]*)<\/verb>/.exec(texte) || [])[1] || 'tener';
+    return { verb, bedeutung: 'haben', zeiten: [
+      { name: 'Presente', formen: ['tengo', 'tienes', 'tiene', 'tenemos', 'tenéis', 'tienen'], regel: 'P106 e → ie in der betonten Silbe, yo tengo ist unregelmäßig.' },
+      { name: 'Indefinido', formen: ['tuve', 'tuviste', 'tuvo', 'tuvimos', 'tuvisteis', 'tuvieron'], regel: 'P106 eigener Stamm tuv-.' },
+    ] };
+  }
   // P75: Klären vor dem Bauen (vor allen anderen Fällen: der Stapel-Chat liest dasselbe Material wie der Plan)
   const klaeren = klaerenAntwort(j);
   if (klaeren) return klaeren;

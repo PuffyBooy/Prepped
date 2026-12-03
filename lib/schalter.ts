@@ -157,6 +157,36 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  sprachen_trainer: {
+    name: "Sprachen: Vokabeln & Verben",
+    beschreibung: "Bei Sprach-Fächern (Fach-Typ „Sprache“) pro Thema ein Vokabeltrainer zum Tippen (beide Richtungen, tolerante Prüfung, Leitner-Wiederholung mit 5 Fächern, Vorlesen mit der Stimme des Geräts) und Konjugationstabellen zum Ausfüllen; Listen und Verben tippt man ein, fügt sie ein oder lässt sie von der KI erzeugen.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  mathe_interaktiv: {
+    name: "Mathe interaktiv",
+    beschreibung: "Neue Lernseiten-Bausteine für Mathe und Naturwissenschaften: Rechenweg Schritt für Schritt (auch selbst probieren), Varianten mit neuen Zahlen, Funktionsgraph mit Reglern, Gleichungs-Waage. Ohne Schalter stehen sie als Text (Aufgabe + Lösung) da und fehlen in der Baukasten-Palette.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  faecher_bausteine: {
+    name: "Fach-Bausteine (Geschichte, Bio …)",
+    beschreibung: "Neue Lernseiten-Bausteine: Ursache → Folge, Personen-Karte, Pro/Contra, Zeitstrahl-Quiz, Begriffe-Memo, Quellen-Arbeit, Beschriftung und Ablauf/Kreislauf. Ohne Schalter erscheinen sie als einfacher Text.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  baukasten_modi: {
+    name: "Baukasten Einfach/Profi und Plus-Abzeichen",
+    beschreibung: "Umschalter im Baukasten: Einfach (wenige Bausteine, große Knöpfe, KI-Knopf „Mach daraus eine Lernseite“) oder Profi (alles); Schüler:innen starten in Einfach, Lehrkräfte in Profi, die Wahl wird gemerkt. Dazu Abzeichen „Plus · gerade gratis“ an späteren Plus-Funktionen und der KI-Zähler „heute noch X von Y“.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  app_installieren: {
+    name: "Prepped als App",
+    beschreibung: "Hinweis „Zum Startbildschirm hinzufügen“ auf der Startseite (Android: Knopf, iPhone: kurze Anleitung) und Abschnitt „Prepped als App“ im Konto; dazu der Offline-Speicher: Seite „Du bist offline“ und die zuletzt geöffneten Lernseiten zum Lesen ohne Netz (wird beim Abmelden gelöscht).",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {

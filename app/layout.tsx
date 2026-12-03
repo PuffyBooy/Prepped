@@ -115,6 +115,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Etappe 8: Profilbild in der Kopfzeile (Schalter „avatar“) und „Auf diesem Gerät vergessen“ beim Abmelden
   const kopfBild = nutzer && funktionen?.has("avatar") ? await bildVon(nutzer.id, true) : null;
   const geraetGemerkt = glas.has(GERAET_COOKIE);
+  // Etappe 17 (Schalter „app_installieren“): Offline-Speicher von „Prepped als App“ – nie in der Demo und nie beim
+  // „Als Nutzer ansehen“ (sonst lägen Seiten einer anderen Person auf dem Gerät)
+  const appOffline = Boolean(nutzer && !nutzer.demo && !nutzer.ansichtVon && funktionen?.has("app_installieren"));
 
   return (
     <html
@@ -180,7 +183,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         {feedbackKnopf && <FeedbackKnopf />}
         <Fusszeile feedback={Boolean(feedbackKnopf)} />
-        <CookieBanner start={cookieWahl} />
+        <CookieBanner start={cookieWahl} app={appOffline} />
       </body>
     </html>
   );

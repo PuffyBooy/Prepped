@@ -5,7 +5,7 @@ import type { ComponentConfig, Config, CustomField, Field, Fields, SlotComponent
 import TextEditor from "@/components/baukasten/TextEditor";
 import { BlockAnzeige, type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "@/components/bloecke/Layouts";
-import { BLOCK_TYPEN, KASTEN_ARTEN, KASTEN_NAME, LAYOUT_TYPEN, leererBlock, type Block, type BlockTyp } from "@/lib/bloecke";
+import { BLOCK_TYPEN, FAECHER_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp } from "@/lib/bloecke";
 import { LAYOUT_KOMPONENTEN } from "./umwandler";
 
 /**
@@ -171,11 +171,105 @@ const FELDER: Record<BlockTyp, Fields> = {
     yMin: zahl("y von"),
     yMax: zahl("y bis"),
   },
+  // Etappe 12: Mathe-Bausteine (Schalter mathe_interaktiv)
+  rechenweg: {
+    titel: text("Titel"),
+    aufgabe: reichText("Aufgabe"),
+    schritte: liste(
+      "Schritte",
+      {
+        rechnung: lang("Rechnung (Formeln mit $…$)"),
+        warum: lang("Warum? (kurze Begründung)"),
+        ergebnis: text("Zwischenergebnis zum Selbst-Probieren (optional), z. B. 2x = 6"),
+      },
+      { rechnung: "", warum: "", ergebnis: "" },
+      (x) => x.rechnung,
+    ),
+  },
+  variante: {
+    titel: text("Titel"),
+    aufgabe: lang("Aufgabe mit {a}, {=a*b} und {+=a*b} (mit Vorzeichen: „+ 6“ / „− 6“)"),
+    variablen: liste("Variablen", { name: text("Name (ein Buchstabe)"), min: zahl("von"), max: zahl("bis"), schritt: zahl("Schritt", 0) }, { name: "a", min: 1, max: 10, schritt: 1 }, (v) => v.name),
+    ergebnisse: liste("Ergebnisse", { name: text("Name, z. B. x₁"), formel: text("Formel, z. B. a+b") }, { name: "x", formel: "" }, (e) => `${e.name} = ${e.formel}`),
+    einheit: text("Einheit"),
+    stellen: zahl("Nachkommastellen", 0, 6, 1),
+    ganzzahlig: janein("Nur Zahlen, bei denen es glatt aufgeht?"),
+    schritte: liste("Rechenweg (mit Platzhaltern)", { rechnung: lang("Rechnung"), warum: lang("Warum?") }, { rechnung: "", warum: "" }, (x) => x.rechnung),
+  },
+  graph: {
+    titel: text("Titel"),
+    text: lang("Arbeitsauftrag"),
+    art: {
+      type: "radio",
+      label: "Funktion",
+      options: [
+        { label: "linear: k·x + d", value: "linear" },
+        { label: "quadratisch: a·x² + b·x + c", value: "quadratisch" },
+      ],
+    },
+    k: zahl("Start k"),
+    d: zahl("Start d"),
+    a: zahl("Start a"),
+    b: zahl("Start b"),
+    c: zahl("Start c"),
+    xMin: zahl("x von"),
+    xMax: zahl("x bis"),
+    yMin: zahl("y von"),
+    yMax: zahl("y bis"),
+  },
+  waage: { titel: text("Titel"), text: lang("Arbeitsauftrag (optional)"), links: text("Linke Seite, z. B. 3x + 4"), rechts: text("Rechte Seite, z. B. 10") },
   bild: { materialId: zahl("Material", 1), beschriftung: text("Beschriftung") },
   video: { materialId: zahl("Material (leer bei Link)", 1), url: text("YouTube-/Vimeo-Link"), titel: text("Titel") },
   "video-stelle": { materialId: zahl("Material", 1), start: zahl("Start (Sekunden)", 0, 36_000, 1), titel: text("Titel") },
   datei: { materialId: zahl("Material", 1), titel: text("Titel"), anzeigen: janein("PDF direkt auf der Seite zeigen?") },
   link: { url: text("Adresse"), titel: text("Titel"), text: text("Beschreibung") },
+  // Etappe 13: Fach-Bausteine (Schalter faecher_bausteine)
+  kette: {
+    titel: text("Frage oder Titel (z. B. Wie kam es zum Ersten Weltkrieg?)"),
+    glieder: liste(
+      "Glieder der Kette (von oben nach unten)",
+      { art: { type: "select", label: "Art", options: KETTEN_ARTEN.map((a) => ({ label: KETTEN_NAME[a], value: a })) }, titel: text("Kurz"), erklaerung: lang("Erklärung (zum Aufklappen: warum führt das weiter?)") },
+      { art: "ursache", titel: "", erklaerung: "" },
+      (g) => g.titel,
+    ),
+  },
+  person: {
+    name: text("Name"),
+    zeit: text("Wann (Lebensdaten, Regierungszeit)"),
+    rolle: text("Rolle (z. B. Kaiser, Philosophin)"),
+    bekannt: lang("Wofür bekannt"),
+    fakten: textListe("Merken (höchstens 6)", 6),
+    zitat: lang("Zitat (optional)"),
+    zitatQuelle: text("Zitat: wann/wo"),
+    achtung: lang("Achtung: womit verwechselt man sie/ihn?"),
+  },
+  vergleich: {
+    titel: text("Titel"),
+    spalten: liste("Spalten (2 oder 3)", { titel: text("Überschrift (z. B. Pro, Contra, Sicht der Arbeiter)"), punkte: textListe("Punkte", 12) }, { titel: "", punkte: [""] }, (x) => x.titel),
+    fazit: lang("Fazit (optional)"),
+  },
+  zeitquiz: {
+    titel: text("Titel"),
+    ereignisse: liste("Ereignisse in der RICHTIGEN Reihenfolge (werden gemischt)", { datum: text("Datum/Jahr"), text: text("Ereignis") }, { datum: "", text: "" }, (e) => e.text),
+  },
+  memo: { titel: text("Titel"), paare: liste("Paare", { begriff: text("Begriff"), erklaerung: lang("Erklärung") }, { begriff: "", erklaerung: "" }, (p) => p.begriff) },
+  quelle: {
+    titel: text("Titel (z. B. Q1 · Manifest „An meine Völker!“)"),
+    text: reichText("Quellentext (gemeinfrei, gekürzt)"),
+    herkunft: text("Herkunft (wer, wann, wo)"),
+    fragen: liste("Leitfragen", { frage: lang("Frage (mit Operator: nenne, analysiere, beurteile …)"), muster: lang("Musterantwort") }, { frage: "", muster: "" }, (f) => f.frage),
+  },
+  beschriftung: {
+    titel: text("Titel"),
+    form: { type: "select", label: "Schema", options: SCHEMA_FORMEN.map((f) => ({ label: SCHEMA_NAME[f], value: f })) },
+    mitte: text("Beschriftung in der Mitte (optional)"),
+    teile: liste("Teile (Nummer = Reihenfolge)", { begriff: text("Begriff"), hinweis: text("Wo im Schema? (z. B. außen, umschließt alles)") }, { begriff: "", hinweis: "" }, (t) => t.begriff),
+  },
+  kreislauf: {
+    titel: text("Titel"),
+    kreis: janein("Kreislauf (nach dem letzten Schritt geht es von vorne los)?"),
+    schritte: liste("Schritte", { titel: text("Schritt"), text: lang("Erklärung") }, { titel: "", text: "" }, (x) => x.titel),
+  },
 };
 
 /* ------------------------------ Komponenten ------------------------------ */
@@ -275,8 +369,13 @@ const LAYOUTS: Record<(typeof LAYOUT_KOMPONENTEN)[number], ComponentConfig> = {
 const UEBUNGEN: BlockTyp[] = ["lernkarten", "quiz", "aufgaben", "lueckentext", "zuordnen", "reihenfolge", "richtigfalsch", "rechnen", "fehlersuche", "erklaeren", "vokabeln", "schreiben", "funktion"];
 const MEDIEN: BlockTyp[] = ["bild", "video", "video-stelle", "datei", "link"];
 
-/** Die Puck-Konfiguration; `materialien` wie bei BloeckeAnzeige (für Bilder, Videos, Dateien) */
-export function baukastenConfig(materialien: Record<number, MaterialInfo> = {}): Config {
+/**
+ * Die Puck-Konfiguration; `materialien` wie bei BloeckeAnzeige (für Bilder, Videos, Dateien).
+ * `mathe`: Schalter mathe_interaktiv – nur dann stehen die Mathe-Bausteine in der Palette (vorhandene bleiben bearbeitbar).
+ * Etappe 13: `faecher` = Schalter faecher_bausteine – dann gibt es die Gruppe „Fächer“. Ohne Schalter bleiben die
+ * Komponenten bekannt (vorhandene Blöcke lassen sich bearbeiten), stehen aber nicht in der Auswahl.
+ */
+export function baukastenConfig(materialien: Record<number, MaterialInfo> = {}, { mathe = false, faecher = false }: { mathe?: boolean; faecher?: boolean } = {}): Config {
   const components = {} as Record<PuckTyp, ComponentConfig>;
   for (const { typ } of BLOCK_TYPEN) components[typ] = inhaltsKomponente(typ, materialien);
   Object.assign(components, LAYOUTS);
@@ -287,6 +386,10 @@ export function baukastenConfig(materialien: Record<number, MaterialInfo> = {}):
       inhalt: { title: "Inhalt", components: ["ueberschrift", "text", "kasten"] },
       uebungen: { title: "Übungen", components: UEBUNGEN },
       medien: { title: "Medien", components: MEDIEN },
+      ...(mathe ? { mathe: { title: "Mathe", components: MATHE_TYPEN } } : {}),
+      faecher: { title: "Fächer", components: FAECHER_TYPEN, visible: faecher },
+      // ohne Schalter: die Mathe-Bausteine in keiner Gruppe – Puck sammelt sie unter „Weitere“, die bleibt verborgen
+      other: { visible: false },
     },
     root: { render: ({ children }: { children: ReactNode }) => <div className="bk-seite">{children}</div> },
   };

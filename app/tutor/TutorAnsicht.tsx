@@ -12,6 +12,7 @@ import { fragenHeute, tutorEinstellungenLesen } from "@/lib/tutor";
 import { tutorSpracheBereit } from "@/lib/tutor-sprache";
 import { inhaltOptionen } from "@/lib/zugang";
 import { plusAnzeige } from "@/lib/plaene";
+import { schalterAn } from "@/lib/schalter";
 
 export type TutorParams = { chat?: string; fach?: string; neu?: string };
 
@@ -97,6 +98,7 @@ export default async function TutorAnsicht({ ich, sp, oben }: { ich: AktuellerNu
           stimme={!ich.demo && (await tutorSpracheBereit())}
           plus={await plusAnzeige(ich)}
           kiSperre={sperre ? await elternAnzeige(ich.id) : null}
+          kiZaehler={await schalterAn("baukasten_modi", ich)}
         />
       </div>
     </main>

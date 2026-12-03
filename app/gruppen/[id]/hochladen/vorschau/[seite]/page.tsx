@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
+import { FaecherBausteineAn } from "@/components/bloecke/faecher-kontext";
+import { schalterAn } from "@/lib/schalter";
 import { bloeckeFlach, verwendeteMaterialien } from "@/lib/bloecke";
 import { idAusText } from "@/lib/eingaben";
 import { gruppeAusLink } from "@/lib/gruppen-link";
@@ -43,7 +45,9 @@ export default async function GruppeVorschau({ params }: Props) {
         <p className="leise klein">Von einer KI erstellt – kann Fehler enthalten. Vergleich die Seite mit deinen Unterlagen, bevor du sie freigibst.</p>
       </header>
       <div className="lern-seite">
-        <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
+        <FaecherBausteineAn an={await schalterAn("faecher_bausteine", ich)}>
+          <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
+        </FaecherBausteineAn>
       </div>
     </main>
   );

@@ -16,6 +16,7 @@ import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
 import { ansichtenPruefen, ansichtVorschlagen } from "@/lib/ansichten";
 import { fachTypLesen } from "@/lib/fach-typ-speicher";
+import { schalterAn } from "@/lib/schalter";
 import { freierSlug, seiteAnlegen, seiteLesen, seitenDesThemas, slugAus } from "@/lib/stoff";
 import { kiApiKey, tutorEinstellungenLesen, type Effort } from "@/lib/tutor";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
@@ -329,6 +330,24 @@ function steuerzeichenReparieren(w: unknown): unknown {
   return w;
 }
 
+/**
+ * Etappe 13 (Schalter faecher_bausteine): Fach-Bausteine für Geschichte, Geografie, Religion/Ethik, Psychologie/Philosophie,
+ * Biologie und Chemie. Steht am Ende von BAUSTEINE_TEXT; ist der Schalter für die Lehrkraft aus, sagt FAECHER_AUS der KI,
+ * dass sie sie nicht verwenden soll.
+ */
+export const FAECHER_BAUSTEINE_TEXT = `Fach-Bausteine (vor allem Geschichte, Geografie, Politische Bildung, Religion/Ethik, Philosophie/Psychologie, Biologie, Chemie – sparsam, wo sie zum Stoff passen; Fließtext bleibt „text“):
+- kette: Ursache → Wirkung. glieder in der richtigen Reihenfolge von oben nach unten, jedes mit art (ursache = langfristige Ursache, ausloeser, ereignis, folge), titel (kurz, 2–8 Wörter, gern mit Datum) und erklaerung (1–2 Sätze: warum führt das zum nächsten Glied?). 4–8 Glieder.
+- person: Personen-Karte. name, zeit (Lebensdaten bzw. Regierungszeit, z. B. „1741–1790“), rolle (kurz), bekannt (wofür bekannt, 1–2 Sätze), fakten (2–4 kurze Merkpunkte), zitat (nur ein echtes, belegtes Zitat, sonst leer) mit zitatQuelle (wann/wo), achtung (womit oft verwechselt, sonst leer).
+- vergleich: Pro/Contra oder Perspektiven (z. B. Sicht der Arbeiter / der Regierung): 2–3 spalten mit titel und 2–5 kurzen punkten; fazit (1–2 Sätze, sonst leer).
+- zeitquiz: Ereignisse sortieren. ereignisse in der RICHTIGEN zeitlichen Reihenfolge (werden gemischt angezeigt), je datum (z. B. „1914“, „28.6.1914“) und text (ohne Jahreszahl). 4–8 Ereignisse.
+- memo: Begriffe-Memo. paare mit begriff und erklaerung (kurz, eindeutig zuordenbar). 4–8 Paare.
+- quelle: Quellen-Arbeit. text = kurzer Quellentext (nur gemeinfrei bzw. aus dem Material, gekürzt, höchstens ca. 120 Wörter), herkunft (Verfasser, Datum, Anlass), fragen mit Operatoren von „nenne“ über „analysiere“ bis „beurteile“, jede mit muster (Musterantwort).
+- beschriftung: Beschriftungs-Übung (Biologie, Chemie, Geografie): form = schichten (Teile von außen nach innen, z. B. Zellwand → Zellkern, Erdkruste → Erdkern), punkte (Teile rund um eine Form) oder liste; mitte = kurze Beschriftung der Form (z. B. „Pflanzenzelle“); teile mit begriff und hinweis (wo im Schema bzw. woran man es erkennt, ohne den Begriff zu nennen). 3–8 Teile.
+- kreislauf: Ablauf oder Kreislauf (z. B. Wasserkreislauf, Zitronensäurezyklus, Gesetzgebung): kreis = true, wenn es nach dem letzten Schritt wieder von vorne beginnt; schritte mit titel (kurz) und text (1–2 Sätze). 3–8 Schritte.`;
+
+/** Hinweis an die KI, wenn der Schalter faecher_bausteine für die Lehrkraft aus ist */
+export const FAECHER_AUS = "Verwende die Fach-Bausteine kette, person, vergleich, zeitquiz, memo, quelle, beschriftung und kreislauf NICHT (noch nicht freigeschaltet) – nimm stattdessen text, kasten, zuordnen, reihenfolge oder aufgaben.";
+
 /** Beschreibung der Bausteine für die KI – gemeinsam für Seitenbau (hier) und Übungssets (lib/uebungen.ts) */
 
 export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte (kurz, ohne Nummer).
@@ -348,7 +367,19 @@ export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte 
 - schreiben: Schreibaufgabe (vor allem Fremdsprachen und Deutsch): auftrag mit Situation, Textsorte und Inhaltspunkten; sprache (z. B. „Spanisch“, leer = Deutsch); minWoerter/maxWoerter passend zur Schulstufe; kriterien (Beurteilung, z. B. Aufgabenerfüllung, Aufbau und Textstruktur, Wortschatz, Grammatik und Rechtschreibung). Die KI korrigiert später den Text der Schüler:innen.
 - funktion: Funktionsgraph mit Schiebereglern (Mathematik, nur wenn es zum Stoff passt): text = Arbeitsauftrag (was soll man beim Verschieben beobachten?); terme mit x und Parametern (Formel wie bei rechnen, z. B. „k*x+d“, „a*(x-b)^2+c“, „a*sin(b*x)“, „a*e^(b*x)“), name z. B. „f“; regler je Parameter (name ein Buchstabe außer x, min, max, schritt, start); Ausschnitt xMin/xMax/yMin/yMax so, dass man das Wichtige sieht.
 - video-stelle: Verweis auf eine Stelle in einem Video der Lehrkraft (nur wenn ein <video> mit Transkript im Material ist): materialId, start (Zeitmarke wie "12:34"), titel (worum es ab dort geht). Ein Klick spielt das Video genau ab dieser Stelle.
-- behalten: lässt einen vorhandenen Baustein (über seine id) unverändert stehen. Nur beim Ändern einer bestehenden Seite.`;
+- behalten: lässt einen vorhandenen Baustein (über seine id) unverändert stehen. Nur beim Ändern einer bestehenden Seite.
+${FAECHER_BAUSTEINE_TEXT}`;
+
+/**
+ * Etappe 12 (Schalter mathe_interaktiv): die Mathe-Bausteine. Steht nicht in BAUSTEINE_TEXT, sondern kommt nur dazu,
+ * wenn das Fach vom Typ Mathe & Naturwissenschaften ist und der Schalter für die Lehrkraft an ist (bzw. im Baukasten,
+ * wenn ein solcher Baustein gewählt ist). Ohne Schalter sehen Schüler:innen sie als Text (Aufgabe + Lösung).
+ */
+export const MATHE_BAUSTEINE_TEXT = `Mathe-Bausteine (Mathematik, Physik, Chemie – interaktiv; nutze sie, wo gerechnet wird, statt nur Text):
+- rechenweg: vollständig vorgerechnetes Musterbeispiel. aufgabe (Markdown/LaTeX); schritte: je Schritt rechnung (eine Zeile, LaTeX in $…$), warum (kurze Begründung in 1 Satz: WARUM man das macht) und ergebnis = das Zwischenergebnis dieses Schritts als einfacher Term oder Gleichung OHNE LaTeX (z. B. „3x = 6“, „x = 2“, „1/4“, „2x+3“) zum Selbst-Probieren; leer lassen, wenn es kein prüfbares Ergebnis gibt. 3–7 Schritte.
+- variante: dieselbe Aufgabe immer wieder mit neuen Zahlen. aufgabe mit Platzhaltern {a} (Wert), {=a*b} (berechnet), {+=formel} (mit Vorzeichen und Abstand, z. B. „x² {+=-(a+b)}x {+=a*b} = 0“ ergibt „x² − 5x + 6 = 0“); variablen wie bei rechnen; ergebnisse: 1–4 Ergebnisse mit name (z. B. „x₁“, „x₂“, „A“) und formel nur aus den Variablen (z. B. „a“, „a*b/2“); Vorlage am besten „rückwärts“ bauen (Lösungen als Variablen, Angabe daraus berechnet), damit es aufgeht; ganzzahlig = true, wenn nur glatte Ergebnisse vorkommen sollen; einheit; stellen; schritte = Rechenweg mit denselben Platzhaltern (rechnung, warum).
+- graph: lineare (art „linear“, f(x) = k·x + d mit Startwerten k, d) oder quadratische Funktion (art „quadratisch“, f(x) = a·x² + b·x + c mit a, b, c) mit Schiebereglern; die nicht benutzten Parameter 0; text = Arbeitsauftrag mit klarem Ziel (z. B. „Schieb die Parabel so, dass sie durch (1|0) und (4|0) geht.“); xMin/xMax/yMin/yMax so, dass man das Wichtige sieht.
+- waage: lineare Gleichung zum Umformen mit Knöpfen (auf beiden Seiten +, −, ·, ÷): links und rechts als einfache Terme in x ohne LaTeX (z. B. links „3x + 4“, rechts „10“ oder links „5x − 2“, rechts „3x + 6“), genau eine Lösung, möglichst ganzzahlig; text = kurzer Auftrag.`;
 
 /** Regel, wenn Videos mit Transkript im Material sind */
 export const VIDEO_REGEL = `Videos der Lehrkraft: Zu jedem <video> gibt es das Transkript mit Zeitmarken „[12:34] …“. Nutze den Inhalt wie anderes Material. Setze an passenden Stellen der Seite (meist direkt nach dem Abschnitt, um den es geht) einen Baustein video-stelle: materialId = die material-id des Videos, start = eine Zeitmarke aus dem Transkript, an der genau dieses Thema beginnt (z. B. "12:34"), titel = worum es ab dort geht (z. B. „Hauptsatz der Differential- und Integralrechnung“). Nur Zeitmarken, die im Transkript stehen; höchstens eine Video-Stelle pro Abschnitt.`;
@@ -584,7 +615,15 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
       ...teile,
     ];
     if (matKontext.mitschriften.length) inhalt.push({ type: "text", text: mitschriftRegel(matKontext.mitschriften) });
+    // Etappe 12: Mathe-Bausteine für Fächer vom Typ Mathe & Naturwissenschaften (Schalter mathe_interaktiv der Lehrkraft)
+    {
+      const fachSlug = a.themaId.split("/")[0];
+      const f = await fachLesen(fachSlug);
+      if ((await fachTypLesen({ slug: fachSlug, name: f?.name ?? fachSlug })).typ === "mathe_naturwiss" && (await schalterAn("mathe_interaktiv", ich))) inhalt.push({ type: "text", text: MATHE_BAUSTEINE_TEXT });
+    }
     if (matKontext.videos.size) inhalt.push({ type: "text", text: VIDEO_REGEL });
+    // Etappe 13: Fach-Bausteine nur mit Schalter faecher_bausteine
+    if (!(await schalterAn("faecher_bausteine", ich))) inhalt.push({ type: "text", text: FAECHER_AUS });
     if (opt.zwischenspeichern && teile.length) {
       const letzter = inhalt[inhalt.length - 1] as Inhalt & { cache_control?: { type: "ephemeral"; ttl?: "1h" | "5m" } };
       letzter.cache_control = { type: "ephemeral", ttl: "1h" };

@@ -1,5 +1,6 @@
 import { zeitLesen, zeitText } from "@/lib/zeitmarken";
 import { z } from "zod";
+import { eindeutigLoesbar, gleichungLesen } from "./mathe";
 import { funktionPruefen, rechenaufgabePruefen } from "./rechnen";
 
 /**
@@ -53,6 +54,23 @@ const vokabel = z.object({ wort: z.string().max(300), bedeutung: z.string().max(
 const regler = z.object({ name: z.string().regex(/^[a-wyz]$/), min: z.number().finite(), max: z.number().finite(), schritt: z.number().positive().max(1e6), start: z.number().finite() });
 const funktionsTerm = z.object({ term: z.string().max(200), name: z.string().max(40) });
 const grenze = z.number().finite().min(-1e6).max(1e6);
+/** Etappe 12: ein Schritt eines Rechenwegs – Rechnung (Markdown/LaTeX), kurze Begründung, optional das Zwischenergebnis zum Selbst-Probieren */
+const rechenSchritt = z.object({ rechnung: md, warum: z.string().max(2000), ergebnis: z.string().max(200) });
+const varianteSchritt = z.object({ rechnung: md, warum: z.string().max(2000) });
+const varianteErgebnis = z.object({ name: z.string().max(20), formel: z.string().max(300) });
+const parameter = z.number().finite().min(-1000).max(1000);
+/* Etappe 13 (Schalter faecher_bausteine): Bausteine für Geschichte und andere Merk-Fächer, dazu Bio/Chemie */
+export const KETTEN_ARTEN = ["ursache", "ausloeser", "ereignis", "folge"] as const;
+export const KETTEN_NAME: Record<(typeof KETTEN_ARTEN)[number], string> = { ursache: "Ursache", ausloeser: "Auslöser", ereignis: "Ereignis", folge: "Folge" };
+export const SCHEMA_FORMEN = ["schichten", "punkte", "liste"] as const;
+export const SCHEMA_NAME: Record<(typeof SCHEMA_FORMEN)[number], string> = { schichten: "Schichten (1 = außen)", punkte: "Punkte rund um eine Form", liste: "nur nummerierte Liste" };
+const kettenGlied = z.object({ art: z.enum(KETTEN_ARTEN), titel: z.string().max(300), erklaerung: md });
+const vergleichSpalte = z.object({ titel: kurz, punkte: z.array(z.string().max(1000)).max(12) });
+const zeitEreignis = z.object({ datum: z.string().max(60), text: z.string().max(500) });
+const memoPaar = z.object({ begriff: z.string().max(300), erklaerung: z.string().max(1000) });
+const quellenFrage = z.object({ frage: md, muster: md });
+const schemaTeil = z.object({ begriff: z.string().max(200), hinweis: z.string().max(500) });
+const ablaufSchritt = z.object({ titel: z.string().max(300), text: md });
 
 /** Beurteilungskriterien für Schreibaufgaben (angelehnt an die Matura-Raster) */
 export const KRITERIEN_STANDARD = ["Aufgabenerfüllung", "Aufbau und Textstruktur", "Wortschatz", "Grammatik und Rechtschreibung"];
@@ -88,6 +106,27 @@ export const blockSchema = z.discriminatedUnion("typ", [
   }),
   /** Funktionsgraph mit Schiebereglern für die Parameter */
   z.object({ id, typ: z.literal("funktion"), titel: kurz, text: md, terme: z.array(funktionsTerm).max(3), regler: z.array(regler).max(4), xMin: grenze, xMax: grenze, yMin: grenze, yMax: grenze }),
+  /* Etappe 12 (Schalter mathe_interaktiv): Mathe-Bausteine, ohne Schalter als einfacher Text (Aufgabe + Lösung) */
+  /** Rechenweg Schritt für Schritt: Schritte einzeln aufdecken, jeder mit Begründung; „selbst probieren“ prüft das Zwischenergebnis */
+  z.object({ id, typ: z.literal("rechenweg"), titel: kurz, aufgabe: md, schritte: z.array(rechenSchritt).max(20) }),
+  /** Dieselbe Aufgabe mit neuen Zahlen: Vorlage mit {a}, {=formel}, {+=formel} (mit Vorzeichen), Lösung per Formel */
+  z.object({
+    id,
+    typ: z.literal("variante"),
+    titel: kurz,
+    aufgabe: md,
+    variablen: z.array(variable).max(6),
+    ergebnisse: z.array(varianteErgebnis).max(4),
+    einheit: z.string().max(30),
+    stellen: z.number().int().min(0).max(6),
+    /** so lange neu würfeln, bis alle Ergebnisse ganze Zahlen sind („geht glatt auf“) */
+    ganzzahlig: z.boolean(),
+    schritte: z.array(varianteSchritt).max(20),
+  }),
+  /** Graph einer linearen (k·x + d) oder quadratischen (a·x² + b·x + c) Funktion mit Schiebereglern */
+  z.object({ id, typ: z.literal("graph"), titel: kurz, text: md, art: z.enum(["linear", "quadratisch"]), k: parameter, d: parameter, a: parameter, b: parameter, c: parameter, xMin: grenze, xMax: grenze, yMin: grenze, yMax: grenze }),
+  /** Gleichungs-Waage: lineare Gleichung links = rechts mit Knöpfen umformen */
+  z.object({ id, typ: z.literal("waage"), titel: kurz, text: md, links: z.string().max(120), rechts: z.string().max(120) }),
   z.object({ id, typ: z.literal("bild"), materialId: z.number().int().positive(), beschriftung: kurz }),
   z.object({ id, typ: z.literal("video"), materialId: z.number().int().positive().nullable(), url: z.string().max(500), titel: kurz }),
   /** Verweis auf eine Stelle in einem Video aus dem Material (hochgeladen oder YouTube/Vimeo-Link): spielt ab Sekunde `start` */
@@ -95,6 +134,23 @@ export const blockSchema = z.discriminatedUnion("typ", [
   /** Datei aus dem Material; bei PDFs mit `anzeigen` direkt auf der Seite (unverändert, zum Durchblättern) */
   z.object({ id, typ: z.literal("datei"), materialId: z.number().int().positive(), titel: kurz, anzeigen: z.boolean().optional() }),
   z.object({ id, typ: z.literal("link"), url: z.string().max(1000), titel: kurz, text: kurz }),
+  /* Etappe 13 (Schalter faecher_bausteine; ohne Schalter zeigt die Lernseite sie als Text) */
+  /** Ursache → Auslöser → Ereignis → Folge, jedes Glied mit aufklappbarer Erklärung */
+  z.object({ id, typ: z.literal("kette"), titel: kurz, glieder: z.array(kettenGlied).max(20) }),
+  /** Personen-Karte: wer, wann, wofür bekannt, Merkpunkte, Zitat, Verwechslungsgefahr */
+  z.object({ id, typ: z.literal("person"), name: kurz, zeit: kurz, rolle: kurz, bekannt: md, fakten: z.array(z.string().max(500)).max(6), zitat: z.string().max(1000), zitatQuelle: kurz, achtung: z.string().max(1000) }),
+  /** Pro/Contra bzw. Perspektiven nebeneinander (2–3 Spalten), dazu ein Fazit */
+  z.object({ id, typ: z.literal("vergleich"), titel: kurz, spalten: z.array(vergleichSpalte).max(3), fazit: md }),
+  /** Zeitstrahl-Quiz: Ereignisse in der RICHTIGEN Reihenfolge gespeichert, angezeigt gemischt (ohne Datum) */
+  z.object({ id, typ: z.literal("zeitquiz"), titel: kurz, ereignisse: z.array(zeitEreignis).max(20) }),
+  /** Begriffe-Memo: Begriff ↔ Erklärung als offene Kärtchen zusammenlegen */
+  z.object({ id, typ: z.literal("memo"), titel: kurz, paare: z.array(memoPaar).max(16) }),
+  /** Quellen-Arbeit: kurzer Quellentext, Herkunft, Leitfragen mit Musterantwort zum Aufdecken */
+  z.object({ id, typ: z.literal("quelle"), titel: kurz, text: md, herkunft: kurz, fragen: z.array(quellenFrage).max(10) }),
+  /** Beschriftung: nummeriertes Schema (aus den Daten gezeichnet), Begriffe den Nummern zuordnen */
+  z.object({ id, typ: z.literal("beschriftung"), titel: kurz, form: z.enum(SCHEMA_FORMEN), mitte: kurz, teile: z.array(schemaTeil).max(16) }),
+  /** Ablauf oder Kreislauf: Schritte als Pfeilfolge bzw. im Kreis, einzeln aufdeckbar */
+  z.object({ id, typ: z.literal("kreislauf"), titel: kurz, kreis: z.boolean(), schritte: z.array(ablaufSchritt).max(12) }),
 ]);
 
 export type Block = z.infer<typeof blockSchema>;
@@ -225,12 +281,33 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "vokabeln", name: "Vokabeltrainer", hilfe: "Wörter abfragen, beide Richtungen" },
   { typ: "schreiben", name: "Schreibaufgabe (KI-Korrektur)", hilfe: "Text schreiben, die KI korrigiert nach Kriterien" },
   { typ: "funktion", name: "Funktion mit Schiebereglern", hilfe: "Graph zeichnen, Parameter verschieben" },
+  { typ: "rechenweg", name: "Rechenweg Schritt für Schritt", hilfe: "Schritte einzeln aufdecken, mit Begründung – oder selbst probieren" },
+  { typ: "variante", name: "Varianten (neue Zahlen)", hilfe: "dieselbe Aufgabe mit neuen Zahlen, Lösung per Formel" },
+  { typ: "graph", name: "Funktionsgraph (linear/quadratisch)", hilfe: "Parameter k, d bzw. a, b, c mit Schiebereglern" },
+  { typ: "waage", name: "Gleichungs-Waage", hilfe: "Gleichung mit Knöpfen umformen: auf beiden Seiten −, +, ·, ÷" },
   { typ: "bild", name: "Bild", hilfe: "Foto oder Grafik aus dem Material" },
   { typ: "video", name: "Video", hilfe: "hochgeladenes Video oder YouTube/Vimeo" },
   { typ: "video-stelle", name: "Video-Stelle", hilfe: "springt im Video genau an eine Stelle (z. B. ab 12:34)" },
   { typ: "datei", name: "Datei / PDF", hilfe: "zum Herunterladen – PDFs auch direkt auf der Seite" },
   { typ: "link", name: "Link", hilfe: "Webseite, GoodNotes-Freigabe, GeoGebra, Cloud-Ordner …" },
+  // Etappe 13 (Schalter faecher_bausteine)
+  { typ: "kette", name: "Ursache → Folge", hilfe: "Kette mit Ursachen, Auslöser und Folgen, Erklärungen zum Aufklappen" },
+  { typ: "person", name: "Personen-Karte", hilfe: "Wer, wann, wofür bekannt, Zitat" },
+  { typ: "vergleich", name: "Pro/Contra, Perspektiven", hilfe: "zwei bis drei Spalten nebeneinander" },
+  { typ: "zeitquiz", name: "Zeitstrahl-Quiz", hilfe: "Ereignisse in die richtige Reihenfolge bringen" },
+  { typ: "memo", name: "Begriffe-Memo", hilfe: "Begriff und Erklärung zusammenlegen" },
+  { typ: "quelle", name: "Quellen-Arbeit", hilfe: "Quellentext mit Leitfragen und Musterantwort zum Aufdecken" },
+  { typ: "beschriftung", name: "Beschriftung", hilfe: "Begriffe einem nummerierten Schema zuordnen (Bio, Chemie …)" },
+  { typ: "kreislauf", name: "Ablauf / Kreislauf", hilfe: "Schritte als Pfeilfolge oder im Kreis, zum Aufdecken" },
 ];
+
+/** Etappe 12: die Mathe-Bausteine (Schalter mathe_interaktiv) */
+export const MATHE_TYPEN: BlockTyp[] = ["rechenweg", "variante", "graph", "waage"];
+/** Etappe 13: die Fach-Bausteine (Schalter faecher_bausteine) */
+export const FAECHER_TYPEN: BlockTyp[] = ["kette", "person", "vergleich", "zeitquiz", "memo", "quelle", "beschriftung", "kreislauf"];
+export function istFaecherTyp(typ: string): boolean {
+  return (FAECHER_TYPEN as string[]).includes(typ);
+}
 
 export function neueId() {
   return Math.random().toString(36).slice(2, 10);
@@ -286,6 +363,25 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
         yMin: -10,
         yMax: 10,
       };
+    case "rechenweg":
+      return { ...b, typ, titel: "", aufgabe: "", schritte: [{ rechnung: "", warum: "", ergebnis: "" }] };
+    case "variante":
+      return {
+        ...b,
+        typ,
+        titel: "",
+        aufgabe: "",
+        variablen: [{ name: "a", min: 1, max: 10, schritt: 1 }],
+        ergebnisse: [{ name: "x", formel: "" }],
+        einheit: "",
+        stellen: 2,
+        ganzzahlig: false,
+        schritte: [],
+      };
+    case "graph":
+      return { ...b, typ, titel: "", text: "", art: "linear", k: 1, d: 0, a: 1, b: 0, c: 0, xMin: -10, xMax: 10, yMin: -10, yMax: 10 };
+    case "waage":
+      return { ...b, typ, titel: "", text: "", links: "3x + 4", rechts: "10" };
     case "bild":
       return { ...b, typ, materialId: materialId ?? 0, beschriftung: "" };
     case "video":
@@ -296,6 +392,31 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
       return { ...b, typ, materialId: materialId ?? 0, titel: "" };
     case "link":
       return { ...b, typ, url: "", titel: "", text: "" };
+    case "kette":
+      return {
+        ...b,
+        typ,
+        titel: "",
+        glieder: [
+          { art: "ursache", titel: "", erklaerung: "" },
+          { art: "ausloeser", titel: "", erklaerung: "" },
+          { art: "folge", titel: "", erklaerung: "" },
+        ],
+      };
+    case "person":
+      return { ...b, typ, name: "", zeit: "", rolle: "", bekannt: "", fakten: [""], zitat: "", zitatQuelle: "", achtung: "" };
+    case "vergleich":
+      return { ...b, typ, titel: "", spalten: [{ titel: "Pro", punkte: [""] }, { titel: "Contra", punkte: [""] }], fazit: "" };
+    case "zeitquiz":
+      return { ...b, typ, titel: "", ereignisse: [{ datum: "", text: "" }, { datum: "", text: "" }, { datum: "", text: "" }] };
+    case "memo":
+      return { ...b, typ, titel: "", paare: [{ begriff: "", erklaerung: "" }, { begriff: "", erklaerung: "" }, { begriff: "", erklaerung: "" }] };
+    case "quelle":
+      return { ...b, typ, titel: "", text: "", herkunft: "", fragen: [{ frage: "", muster: "" }] };
+    case "beschriftung":
+      return { ...b, typ, titel: "", form: "schichten", mitte: "", teile: [{ begriff: "", hinweis: "" }, { begriff: "", hinweis: "" }, { begriff: "", hinweis: "" }] };
+    case "kreislauf":
+      return { ...b, typ, titel: "", kreis: true, schritte: [{ titel: "", text: "" }, { titel: "", text: "" }, { titel: "", text: "" }] };
   }
 }
 
@@ -361,6 +482,12 @@ export function bloeckeZuText(bloecke: Block[]): string {
       case "funktion":
         teile.push(`Funktion${b.titel ? `: ${b.titel}` : ""}: ${b.terme.map((t) => `${t.name || "f"}(x) = ${t.term}`).join("; ")}${b.regler.length ? ` (Schieberegler: ${b.regler.map((r) => `${r.name} von ${r.min} bis ${r.max}`).join(", ")})` : ""}${b.text ? `\n${b.text}` : ""}`);
         break;
+      case "rechenweg":
+      case "variante":
+      case "graph":
+      case "waage":
+        teile.push(matheText(b));
+        break;
       case "vokabeln":
         teile.push(`Vokabeln${b.titel ? `: ${b.titel}` : ""} (${b.links} – ${b.rechts})\n` + b.paare.map((x) => `- ${x.wort} = ${x.bedeutung}`).join("\n"));
         break;
@@ -379,9 +506,55 @@ export function bloeckeZuText(bloecke: Block[]): string {
       case "link":
         teile.push(`[Link: ${b.titel || b.url}${b.text ? ` – ${b.text}` : ""}]`);
         break;
+      default:
+        teile.push(faecherBausteinText(b));
     }
   }
   return teile.filter((t) => t.trim()).join("\n\n");
+}
+
+/**
+ * Etappe 13: Fach-Bausteine als lesbarer Markdown-Text – für den KI-Tutor, die Suche und als Ersatz auf der Lernseite,
+ * wenn der Schalter faecher_bausteine aus ist (dann sieht man den Inhalt als Liste statt einer Übung).
+ */
+export function faecherBausteinText(b: Block): string {
+  const kopf = (name: string, titel: string) => `**${name}${titel ? `: ${titel}` : ""}**`;
+  const zeilen = (liste: string[]) => liste.filter((x) => x.trim()).join("\n");
+  switch (b.typ) {
+    case "kette":
+      return zeilen([kopf("Ursache und Folge", b.titel), "", ...b.glieder.map((g) => `- ${KETTEN_NAME[g.art]}: ${g.titel}${g.erklaerung.trim() ? ` – ${g.erklaerung.replace(/\s+/g, " ")}` : ""}`)]);
+    case "person":
+      return zeilen([
+        kopf("Person", [b.name, b.zeit && `(${b.zeit})`].filter(Boolean).join(" ")),
+        "",
+        b.rolle && `- Rolle: ${b.rolle}`,
+        b.bekannt && `- Bekannt für: ${b.bekannt.replace(/\s+/g, " ")}`,
+        ...b.fakten.map((f) => f && `- ${f}`),
+        b.zitat && `- Zitat: „${b.zitat}“${b.zitatQuelle ? ` (${b.zitatQuelle})` : ""}`,
+        b.achtung && `- Achtung: ${b.achtung}`,
+      ]);
+    case "vergleich":
+      return zeilen([kopf("Vergleich", b.titel), "", ...b.spalten.flatMap((s) => [`- ${s.titel || "Spalte"}: ${s.punkte.filter((p) => p.trim()).join("; ")}`]), b.fazit && `\nFazit: ${b.fazit}`]);
+    case "zeitquiz":
+      return zeilen([kopf("Zeitstrahl", b.titel), "", ...b.ereignisse.map((e) => e.text && `- ${e.datum ? `${e.datum}: ` : ""}${e.text}`)]);
+    case "memo":
+      return zeilen([kopf("Begriffe", b.titel), "", ...b.paare.map((p) => p.begriff && `- ${p.begriff} – ${p.erklaerung}`)]);
+    case "quelle":
+      return zeilen([
+        kopf("Quelle", b.titel),
+        "",
+        ...b.text.split("\n").map((z) => `> ${z}`),
+        b.herkunft && `\n${b.herkunft}`,
+        "",
+        ...b.fragen.map((f, i) => f.frage && `${i + 1}. ${f.frage.replace(/\s+/g, " ")}${f.muster.trim() ? ` – Musterantwort: ${f.muster.replace(/\s+/g, " ")}` : ""}`),
+      ]);
+    case "beschriftung":
+      return zeilen([kopf("Beschriftung", b.titel), "", ...b.teile.map((t, i) => t.begriff && `${i + 1}. ${t.begriff}${t.hinweis ? ` – ${t.hinweis}` : ""}`)]);
+    case "kreislauf":
+      return zeilen([kopf(b.kreis ? "Kreislauf" : "Ablauf", b.titel), "", ...b.schritte.map((s, i) => s.titel && `${i + 1}. ${s.titel}${s.text.trim() ? ` – ${s.text.replace(/\s+/g, " ")}` : ""}`), b.kreis ? "(danach beginnt es wieder bei 1)" : ""]);
+    default:
+      return "";
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -527,6 +700,7 @@ const kiRegler = z.object({ name: z.string(), min: z.number(), max: z.number(), 
 const kiFehler = z.object({ angabe: z.string(), schritte: z.array(z.string()), fehler: z.number().int(), erklaerung: z.string() });
 const kiErklaeren = z.object({ frage: z.string(), muster: z.string() });
 const kiVokabel = z.object({ wort: z.string(), bedeutung: z.string() });
+const kiRechenSchritt = z.object({ rechnung: z.string(), warum: z.string(), ergebnis: z.string() });
 
 export const kiBlockSchema = z.discriminatedUnion("typ", [
   z.object({ typ: z.literal("ueberschrift"), text: z.string() }),
@@ -555,10 +729,34 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
     yMin: z.number(),
     yMax: z.number(),
   }),
+  // Etappe 12: Mathe-Bausteine (lib/ki-bau.ts MATHE_BAUSTEINE_TEXT)
+  z.object({ typ: z.literal("rechenweg"), titel: z.string(), aufgabe: z.string(), schritte: z.array(kiRechenSchritt) }),
+  z.object({
+    typ: z.literal("variante"),
+    titel: z.string(),
+    aufgabe: z.string(),
+    variablen: z.array(kiVariable),
+    ergebnisse: z.array(z.object({ name: z.string(), formel: z.string() })),
+    einheit: z.string(),
+    stellen: z.number().int(),
+    ganzzahlig: z.boolean(),
+    schritte: z.array(z.object({ rechnung: z.string(), warum: z.string() })),
+  }),
+  z.object({ typ: z.literal("graph"), titel: z.string(), text: z.string(), art: z.enum(["linear", "quadratisch"]), k: z.number(), d: z.number(), a: z.number(), b: z.number(), c: z.number(), xMin: z.number(), xMax: z.number(), yMin: z.number(), yMax: z.number() }),
+  z.object({ typ: z.literal("waage"), titel: z.string(), text: z.string(), links: z.string(), rechts: z.string() }),
   // Stelle in einem Video der Lehrkraft (nur mit Transkript im Material); start „12:34“, wird am Server geprüft
   z.object({ typ: z.literal("video-stelle"), materialId: z.number().int(), start: z.string(), titel: z.string() }),
   // einen vorhandenen Block unverändert lassen (Bilder, Videos, Dateien, Links, oder Text, der passt)
   z.object({ typ: z.literal("behalten"), id: z.string() }),
+  // Etappe 13: Fach-Bausteine (Geschichte und andere Merk-Fächer, Bio/Chemie)
+  z.object({ typ: z.literal("kette"), titel: z.string(), glieder: z.array(z.object({ art: z.enum(KETTEN_ARTEN), titel: z.string(), erklaerung: z.string() })) }),
+  z.object({ typ: z.literal("person"), name: z.string(), zeit: z.string(), rolle: z.string(), bekannt: z.string(), fakten: z.array(z.string()), zitat: z.string(), zitatQuelle: z.string(), achtung: z.string() }),
+  z.object({ typ: z.literal("vergleich"), titel: z.string(), spalten: z.array(z.object({ titel: z.string(), punkte: z.array(z.string()) })), fazit: z.string() }),
+  z.object({ typ: z.literal("zeitquiz"), titel: z.string(), ereignisse: z.array(z.object({ datum: z.string(), text: z.string() })) }),
+  z.object({ typ: z.literal("memo"), titel: z.string(), paare: z.array(z.object({ begriff: z.string(), erklaerung: z.string() })) }),
+  z.object({ typ: z.literal("quelle"), titel: z.string(), text: z.string(), herkunft: z.string(), fragen: z.array(z.object({ frage: z.string(), muster: z.string() })) }),
+  z.object({ typ: z.literal("beschriftung"), titel: z.string(), form: z.enum(SCHEMA_FORMEN), mitte: z.string(), teile: z.array(z.object({ begriff: z.string(), hinweis: z.string() })) }),
+  z.object({ typ: z.literal("kreislauf"), titel: z.string(), kreis: z.boolean(), schritte: z.array(z.object({ titel: z.string(), text: z.string() })) }),
 ]);
 
 export const kiSeiteSchema = z.object({
@@ -657,6 +855,25 @@ export function kiBlockSaeubern(b: Block): Block | null {
       if (!terme.length || !(b.xMin < b.xMax) || !(b.yMin < b.yMax)) return null;
       return { ...b, terme, regler };
     }
+    case "rechenweg": {
+      const schritte = b.schritte.filter((x) => x.rechnung.trim()).map((x) => ({ ...x, warum: x.warum.trim(), ergebnis: x.ergebnis.trim() }));
+      return b.aufgabe.trim() && schritte.length ? { ...b, schritte } : null;
+    }
+    case "variante": {
+      const variablen = b.variablen.map((v) => ({ ...v, name: v.name.trim().toLowerCase(), schritt: v.schritt > 0 ? v.schritt : 1 }));
+      const ergebnisse = b.ergebnisse.filter((e) => e.formel.trim() && !rechenaufgabePruefen({ variablen, ergebnis: e.formel })).slice(0, 4);
+      if (!b.aufgabe.trim() || !ergebnisse.length) return null;
+      return { ...b, variablen, ergebnisse, stellen: Math.min(6, Math.max(0, Math.round(b.stellen))), schritte: b.schritte.filter((x) => x.rechnung.trim()) };
+    }
+    case "graph": {
+      const fenster = b.xMin < b.xMax && b.yMin < b.yMax ? {} : { xMin: -10, xMax: 10, yMin: -10, yMax: 10 };
+      const p = (n: number) => Math.min(1000, Math.max(-1000, Number.isFinite(n) ? n : 0));
+      return { ...b, ...fenster, k: p(b.k), d: p(b.d), a: p(b.a), b: p(b.b), c: p(b.c) };
+    }
+    case "waage": {
+      const g = gleichungLesen(b.links, b.rechts);
+      return g && eindeutigLoesbar(g) ? b : null;
+    }
     case "lueckentext":
       return lueckenTeilen(b.text).some((t) => t.art === "luecke") ? b : null;
     case "zuordnen": {
@@ -688,6 +905,39 @@ export function kiBlockSaeubern(b: Block): Block | null {
     case "vokabeln": {
       const paare = b.paare.filter((p) => p.wort.trim() && p.bedeutung.trim());
       return paare.length ? { ...b, paare } : null;
+    }
+    // Etappe 13: Fach-Bausteine
+    case "kette": {
+      const glieder = b.glieder.filter((g) => g.titel.trim()).slice(0, 20);
+      return glieder.length >= 2 ? { ...b, glieder } : null;
+    }
+    case "person": {
+      if (!b.name.trim()) return null;
+      return { ...b, fakten: b.fakten.map((f) => f.trim()).filter(Boolean).slice(0, 6) };
+    }
+    case "vergleich": {
+      const spalten = b.spalten.map((s) => ({ ...s, punkte: s.punkte.map((p) => p.trim()).filter(Boolean).slice(0, 12) })).filter((s) => s.titel.trim() && s.punkte.length).slice(0, 3);
+      return spalten.length >= 2 ? { ...b, spalten } : null;
+    }
+    case "zeitquiz": {
+      const ereignisse = b.ereignisse.filter((e) => e.text.trim()).slice(0, 20);
+      return ereignisse.length >= 3 ? { ...b, ereignisse } : null;
+    }
+    case "memo": {
+      const paare = b.paare.filter((p) => p.begriff.trim() && p.erklaerung.trim()).slice(0, 16);
+      return paare.length >= 2 ? { ...b, paare } : null;
+    }
+    case "quelle": {
+      const fragen = b.fragen.filter((f) => f.frage.trim()).slice(0, 10);
+      return b.text.trim() ? { ...b, fragen } : null;
+    }
+    case "beschriftung": {
+      const teile = b.teile.filter((t) => t.begriff.trim()).slice(0, 16);
+      return teile.length >= 2 ? { ...b, teile } : null;
+    }
+    case "kreislauf": {
+      const schritte = b.schritte.filter((s) => s.titel.trim()).slice(0, 12);
+      return schritte.length >= 2 ? { ...b, schritte } : null;
     }
     default:
       return b;
@@ -730,5 +980,26 @@ export function einzelBlock(b: Block, nr: number): { block: Block; ganz: boolean
     }
     default:
       return null;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Etappe 12: Mathe-Bausteine als Text (für den Tutor, die Suche – und ohne Schalter) */
+/* ------------------------------------------------------------------ */
+
+type MatheBlock = Extract<Block, { typ: "rechenweg" | "variante" | "graph" | "waage" }>;
+
+/** Lesbarer Text eines Mathe-Bausteins: Aufgabe und Lösung (bei Varianten mit den Zahlen der ersten Variante) */
+export function matheText(b: MatheBlock): string {
+  const t = (name: string) => `${name}${b.titel ? `: ${b.titel}` : ""}`;
+  switch (b.typ) {
+    case "rechenweg":
+      return `${t("Rechenweg")}\n${b.aufgabe}\n${b.schritte.map((x, i) => `${i + 1}. ${x.rechnung}${x.warum ? ` (${x.warum})` : ""}`).join("\n")}`;
+    case "variante":
+      return `${t("Aufgabe mit neuen Zahlen")}\n${b.aufgabe}\nLösung: ${b.ergebnisse.map((e) => `${e.name || "Ergebnis"} = ${e.formel}`).join(", ")}${b.einheit ? ` ${b.einheit}` : ""}`;
+    case "graph":
+      return `${t("Funktionsgraph")}: ${b.art === "linear" ? `f(x) = k·x + d mit k = ${b.k}, d = ${b.d}` : `f(x) = a·x² + b·x + c mit a = ${b.a}, b = ${b.b}, c = ${b.c}`} (Schieberegler)${b.text ? `\n${b.text}` : ""}`;
+    case "waage":
+      return `${t("Gleichung umformen")}: ${b.links} = ${b.rechts}${b.text ? `\n${b.text}` : ""}`;
   }
 }

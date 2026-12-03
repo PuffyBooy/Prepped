@@ -25,6 +25,8 @@ import { aktiveFunktionen } from "@/lib/schalter";
 import { darfThemaBearbeiten } from "@/lib/stoff";
 import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
+import { fachTypLesen } from "@/lib/fach-typ-speicher";
+import SprachEinstieg from "@/components/sprachen/SprachEinstieg";
 
 type Props = { params: Promise<{ fach: string; thema: string }> };
 
@@ -56,6 +58,8 @@ export default async function ThemaSeite({ params }: Props) {
   const podcastSichtbar = Boolean(podcast?.datei) || (bereit && !nutzer.demo && !nutzer.ansichtVon);
   // Feature-Schalter (lib/schalter.ts): Knöpfe und Kästen abgeschalteter Funktionen fehlen
   const an = await aktiveFunktionen(nutzer);
+  // Etappe 11 (Schalter sprachen_trainer): bei Sprach-Fächern der Bereich „Vokabeln & Verben“
+  const sprachen = an.has("sprachen_trainer") && (await fachTypLesen(fach)).typ === "sprache";
   // Seiten mit Unterordner (z. B. „Übungen“) gruppiert anzeigen, Seiten ohne Ordner zuerst
   const gruppen: { ordner: string; bereiche: Bereich[] }[] = [];
   for (const b of thema.bereiche) {
@@ -120,6 +124,8 @@ export default async function ThemaSeite({ params }: Props) {
         />
         </PlusSperre>
       )}
+
+      {sprachen && <SprachEinstieg href={`/sprachen/${fach.slug}/${thema.slug}`} />}
 
       {thema.bereiche.length === 0 ? (
         <p className="panel leise">In diesem Thema gibt es noch keine Bereiche.</p>

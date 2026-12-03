@@ -7,7 +7,9 @@ import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutT
 import Md from "./Md";
 import { Erklaeren, Fehlersuche, Lueckentext, Rechnen, Reihenfolge, RichtigFalsch, Vokabeln, Zuordnen } from "./Uebungen";
 import { Aufgaben, Funktion, Schreiben } from "./Lernhilfen";
+import MatheBaustein from "./Mathe";
 import { useBeiAbgabe, useUebung } from "./uebung-kontext";
+import FaecherBaustein from "./FaecherBausteine";
 
 /** url: nur bei Links (YouTube/Vimeo für Video-Stellen) */
 export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number; url?: string };
@@ -103,6 +105,22 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
       return <Schreiben b={b} />;
     case "funktion":
       return <Funktion b={b} />;
+    // Etappe 12 (Schalter mathe_interaktiv, sonst als Text)
+    case "rechenweg":
+    case "variante":
+    case "graph":
+    case "waage":
+      return <MatheBaustein b={b} />;
+    // Etappe 13: Fach-Bausteine (ohne Schalter faecher_bausteine als Text)
+    case "kette":
+    case "person":
+    case "vergleich":
+    case "zeitquiz":
+    case "memo":
+    case "quelle":
+    case "beschriftung":
+    case "kreislauf":
+      return <FaecherBaustein b={b} />;
     case "bild": {
       const m = materialien[b.materialId];
       if (!m) return null;

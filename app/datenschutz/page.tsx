@@ -489,6 +489,11 @@ export default async function DatenschutzSeite() {
           Tutor-Fensters, Einstellungen der Lernseiten und eine Frage von der Startseite, bis der Tutor sie abschickt.
         </p>
         <p>
+          <b>Prepped als App:</b> Wo es für dich freigeschaltet ist, speichert ein Service Worker die Seite „Du bist offline“ und die Lernseiten,
+          die du zuletzt geöffnet hast (höchstens 30), samt den nötigen Programmteilen auf deinem Gerät – damit du sie ohne Netz lesen kannst.
+          Es wird nichts an uns geschickt. Beim Abmelden wird dieser Speicher gelöscht.
+        </p>
+        <p>
           <b>Schutz vor Bots:</b> Beim Anmelden, Registrieren und in offenen Formularen löst dein Browser kurz eine Rechenaufgabe, die unser eigener
           Server stellt und prüft – ohne Cookie, ohne Dritte.
         </p>

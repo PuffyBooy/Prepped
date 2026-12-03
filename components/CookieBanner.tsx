@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { COOKIE_WAHL, type CookieWahl, wahlLesen, wahlText } from "@/lib/cookie-wahl";
+import { dienstAnwenden } from "@/lib/app-dienst";
 
 /** Öffnet das Banner wieder (Link „Cookies“ in der Fußzeile) */
 export const COOKIE_EREIGNIS = "prepped-cookies-oeffnen";
@@ -12,23 +13,13 @@ function speichern(w: CookieWahl) {
   document.cookie = `${COOKIE_WAHL}=${wahlText(w)}; Max-Age=${60 * 60 * 24 * 365}; Path=/; SameSite=Lax${sicher}`;
 }
 
-/** „Schneller laden“: Service Worker speichert Schriften, Formeln und Programmteile am Gerät */
-async function cacheAnwenden(an: boolean) {
-  if (!("serviceWorker" in navigator)) return;
-  try {
-    if (an) await navigator.serviceWorker.register("/sw.js");
-    else {
-      for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
-      if ("caches" in window) for (const k of await caches.keys()) if (k.startsWith("prepped-")) await caches.delete(k);
-    }
-  } catch {}
-}
-
 /**
  * Cookie-Banner: „Alle erlauben“ und „Nur nötige“ gleich groß, Auswahl einzeln möglich.
  * Mit Einwilligung: anonyme Besucherstatistik (eigener Server) und „Schneller laden“.
+ * `app` (Etappe 17, Schalter „app_installieren“): Offline-Speicher von „Prepped als App“ – meldet den Service Worker
+ * auch ohne „Schneller laden“ an (lib/app-dienst.ts).
  */
-export default function CookieBanner({ start }: { start: string | null }) {
+export default function CookieBanner({ start, app = false }: { start: string | null; app?: boolean }) {
   const [wahl, setWahl] = useState<CookieWahl | null>(wahlLesen(start));
   const [offen, setOffen] = useState(!wahlLesen(start));
   const [einzeln, setEinzeln] = useState(false);
@@ -45,8 +36,8 @@ export default function CookieBanner({ start }: { start: string | null }) {
   }, []);
 
   useEffect(() => {
-    if (wahl) void cacheAnwenden(wahl.cache);
-  }, [wahl]);
+    void dienstAnwenden(wahl ? wahl.cache : null, app);
+  }, [wahl, app]);
 
   // Besucherstatistik: ein Eintrag pro Seite
   useEffect(() => {

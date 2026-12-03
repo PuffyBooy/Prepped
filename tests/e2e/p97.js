@@ -84,6 +84,8 @@ async function stufe(admin, wert) {
     sql(`insert into account (id, account_id, provider_id, user_id, password) select '${n.replace('.', '_')}-acc', '${n.replace('.', '_')}-id', 'credential', '${n.replace('.', '_')}-id', password from account where provider_id = 'credential' and user_id = (select id from "user" where username = 'schueler.a')`);
   }
   const HOCH = uid('p97.hoch'), ADMIN = uid('p97.admin'), MIT = uid('p97.mit');
+  // Etappe 15 (Schalter baukasten_modi): Tester-Schüler starten sonst in „Einfach“ (ohne Vorlagen/Versionen) – hier Profi
+  sql(`update "user" set baukasten_modus = 'profi' where username like 'p97.%'`);
   const G = Number(sql(`insert into klasse (name, schuljahr, code, art, besitzer_id) values ('p97-Lerngruppe', '2026/27', 'P97T-ESTG', 'gruppe', '${ADMIN}') returning id`).split('\n')[0]);
   sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) values (${G}, '${ADMIN}', 'gruppen_admin'), (${G}, '${HOCH}', 'schueler'), (${G}, '${MIT}', 'schueler')`);
   sql(`insert into stoff_thema (fach, slug, titel, datum, beschreibung, sichtbar, erstellt_von) values ('mathematik', 'p97-gruppe', 'P97 Gruppenstoff', '2026-12-01', '', true, '${HOCH}')`);
