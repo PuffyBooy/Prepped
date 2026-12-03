@@ -61,7 +61,16 @@ export async function generateMetadata(): Promise<Metadata> {
     ...(google ? { verification: { google } } : {}),
     // „Zum Startbildschirm hinzufügen“ (iPhone): eigenes Symbol, ohne Browser-Leiste
     appleWebApp: { capable: true, title: "Prepped", statusBarStyle: "default" },
-    icons: { apple: "/apple-touch-icon.png" },
+    // Ausdrücklich alle Favicons: setzt das Layout „icons“, fallen die Datei-Symbole aus app/ (icon.svg) sonst weg.
+    // Das 96-px-PNG ist fürs Google-Suchergebnis (will ein Vielfaches von 48 px).
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "48x48" },
+        { url: "/favicon-96.png", sizes: "96x96", type: "image/png" },
+        { url: "/icon.svg", type: "image/svg+xml" },
+      ],
+      apple: "/apple-touch-icon.png",
+    },
   };
 }
 
