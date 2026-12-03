@@ -87,7 +87,7 @@ export async function klassenDesSchuelers(userId: string) {
 /** Alle Klassen und Gruppen, in denen diese Person Mitglied ist (gleich in welcher Rolle) – fürs Menü „Gruppen“ */
 export async function meineGruppenFuerNav(userId: string) {
   return db
-    .select({ id: klasse.id, name: klasse.name, kurzId: klasse.kurzId })
+    .select({ id: klasse.id, name: klasse.name, kurzId: klasse.kurzId, art: klasse.art })
     .from(klasse)
     .innerJoin(klassenMitglied, eq(klassenMitglied.klasseId, klasse.id))
     .where(eq(klassenMitglied.userId, userId))
