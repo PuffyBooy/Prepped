@@ -234,7 +234,7 @@ async function vergleichen(seite, ist, soll) {
             fs.writeFileSync(path.join(SHOTS, `p114-${datei.replace('.png', '')}-ist.png`), ist);
             fs.writeFileSync(path.join(SHOTS, `p114-${datei.replace('.png', '')}-diff.png`), v.diff);
           } else vergleich.ok++;
-          pruef(gut, `${w} px: wie das Referenzbild (${v.anders} Pixel = ${(anteil * 100).toFixed(3)} % anders${gleicheGroesse ? '' : `, Größe ${v.ist.join('×')} statt ${v.soll.join('×')}`})`);
+          pruef(gut, `${s.name} ${fh} ${w} px: wie das Referenzbild (${v.anders} Pixel = ${(anteil * 100).toFixed(3)} % anders${gleicheGroesse ? '' : `, Größe ${v.ist.join('×')} statt ${v.soll.join('×')}`})`);
         }
       }
       for (const p of Object.values(seiten)) {
