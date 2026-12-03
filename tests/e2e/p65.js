@@ -69,13 +69,18 @@ const meta = (p, sel) => p.locator(sel).first().getAttribute('content').catch(()
     pruef(faq && faq.mainEntity.length === fragenSeite.length && faq.mainEntity.every((q, i) => q.name === fragenSeite[i] && q.acceptedAnswer.text.length > 10), `FAQ = Fragen auf der Seite (${fragenSeite.length})`);
     const app = daten?.['@graph']?.find((x) => x['@type'] === 'WebApplication');
     pruef(app?.applicationCategory === 'EducationalApplication' && !app.offers, 'Lernplattform ohne erfundenen Preis');
-    pruef(daten?.['@graph']?.find((x) => x['@type'] === 'Organization')?.logo === B + '/icon-512.png', 'Logo absolut');
+    pruef(daten?.['@graph']?.find((x) => x['@type'] === 'Organization')?.logo?.url === B + '/icon-512.png', 'Logo absolut');
     // Nonce: im rohen HTML gleich wie in der CSP der Antwort
     const roh = await r.get('/');
     const html = await roh.text();
     const nonce = /'nonce-([^']+)'/.exec(roh.headers()['content-security-policy'] || '')?.[1];
     pruef(nonce && html.includes(`<script type="application/ld+json" nonce="${nonce}">`), 'JSON-LD trägt den Nonce der Anfrage');
     pruef((await (await r.get('/icon-512.png')).body()).length > 1000, 'Logo-Datei lädt ohne Login');
+    // Favicon fürs Google-Suchergebnis: PNG in einem Vielfachen von 48 px, ohne Login abrufbar
+    const fav = await p.locator('link[rel=icon][type="image/png"]').first();
+    const favHref = await fav.getAttribute('href').catch(() => null);
+    const favAntwort = favHref ? await r.get(favHref.replace(B, '')) : null;
+    pruef(favAntwort?.status() === 200 && (await fav.getAttribute('sizes')) === '96x96' && favAntwort.headers()['content-type'] === 'image/png', `Favicon-PNG 96 px ohne Login (${favHref}, ${favAntwort?.status()})`);
     await p.screenshot({ path: S + 'p65-start.png' });
     const og = await c.newPage();
     await og.goto(ogBild);

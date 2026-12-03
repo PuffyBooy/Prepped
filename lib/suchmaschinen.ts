@@ -39,6 +39,13 @@ export function gesperrt(host: string) {
   return [host, basisUrl().hostname].some((h) => GESPERRT_VORNE.some((v) => h.toLowerCase().startsWith(v)));
 }
 
+/**
+ * Kurzbeschreibung von Prepped – Standard für Seiten ohne eigene Beschreibung, für das App-Manifest und die
+ * strukturierten Daten (app/StrukturDaten.tsx). Unter ~160 Zeichen, weil Google nicht mehr zeigt.
+ */
+export const BESCHREIBUNG =
+  "Lernplattform für Schulen in Österreich: Lernseiten, Lernkarten, Übungen, Probetest mit Note und KI-Tutor. Für Schularbeit, Test und Matura.";
+
 /** Gemeinsame Open-Graph-Angaben (Seiten, die openGraph setzen, ersetzen die aus dem Layout ganz – darum hier) */
 export const OG_STANDARD = { siteName: "Prepped", locale: "de_AT", type: "website" } as const;
 

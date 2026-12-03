@@ -27,7 +27,7 @@ import { nutzerLesen } from "@/lib/session";
 import { bildVon } from "@/lib/profil";
 import { GERAET_COOKIE } from "@/lib/geraet-merken";
 import { datumKurz } from "@/lib/zeit";
-import { basisUrl, OG_STANDARD } from "@/lib/suchmaschinen";
+import { BESCHREIBUNG, basisUrl, OG_STANDARD } from "@/lib/suchmaschinen";
 import "@/lib/stile/checkliste.css";
 import "@/lib/stile/schule.css";
 import "./globals.css";
@@ -52,8 +52,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     // Grundlage für alle Adressen in den Metadaten (canonical, og:image …)
     metadataBase: basisUrl(),
-    title: { default: "Prepped", template: "%s · Prepped" },
-    description: "Lernmaterial zum Wiederholen und Üben",
+    title: { default: "Prepped – Lernplattform für Schulen in Österreich", template: "%s · Prepped" },
+    description: BESCHREIBUNG,
     // Standard: nicht in Suchmaschinen. Öffentliche Seiten schalten es selbst ein (lib/suchmaschinen.ts oeffentlicheSeite).
     robots: { index: false, follow: false },
     openGraph: { ...OG_STANDARD },
@@ -61,7 +61,16 @@ export async function generateMetadata(): Promise<Metadata> {
     ...(google ? { verification: { google } } : {}),
     // „Zum Startbildschirm hinzufügen“ (iPhone): eigenes Symbol, ohne Browser-Leiste
     appleWebApp: { capable: true, title: "Prepped", statusBarStyle: "default" },
-    icons: { apple: "/apple-touch-icon.png" },
+    // Ausdrücklich alle Favicons: setzt das Layout „icons“, fallen die Datei-Symbole aus app/ (icon.svg) sonst weg.
+    // Das 96-px-PNG ist fürs Google-Suchergebnis (will ein Vielfaches von 48 px).
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "48x48" },
+        { url: "/favicon-96.png", sizes: "96x96", type: "image/png" },
+        { url: "/icon.svg", type: "image/svg+xml" },
+      ],
+      apple: "/apple-touch-icon.png",
+    },
   };
 }
 
