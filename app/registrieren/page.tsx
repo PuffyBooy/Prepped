@@ -5,6 +5,8 @@ import RegistrierenFormular from "./RegistrierenFormular";
 import AuthRahmen from "@/components/AuthRahmen";
 import { nutzerLesen } from "@/lib/session";
 import { offeneRegistrierungLesen } from "@/lib/schulwahl";
+import SozialKnoepfe from "@/components/SozialKnoepfe";
+import { sozialSichtbar } from "@/lib/sozial-login";
 
 // nicht in Suchmaschinen, aber Links von hier dürfen verfolgt werden
 export const metadata: Metadata = { title: "Registrieren", robots: { index: false, follow: true } };
@@ -17,6 +19,8 @@ export const metadata: Metadata = { title: "Registrieren", robots: { index: fals
 export default async function RegistrierenSeite() {
   if (await nutzerLesen()) redirect("/");
   const offen = await offeneRegistrierungLesen();
+  // Etappe 9: neues Konto mit Google/Apple nur, wenn Registrieren ohne Code offen ist (lib/auth.ts prüft es nochmal)
+  const anbieter = offen ? await sozialSichtbar() : [];
   return (
     <AuthRahmen
       liste={[{ text: "Dein Konto", stand: "jetzt" }, { text: "Schule und Klasse" }, { text: "E-Mail bestätigen" }]}
@@ -28,6 +32,12 @@ export default async function RegistrierenSeite() {
       }
     >
       <RegistrierenFormular codeNoetig={!offen} />
+      {anbieter.length > 0 && (
+        <div className="stapel" style={{ gap: 10, marginTop: 16 }}>
+          <div className="auth-oder">oder schneller</div>
+          <SozialKnoepfe anbieter={anbieter} oder={null} />
+        </div>
+      )}
     </AuthRahmen>
   );
 }

@@ -7,6 +7,8 @@
  * - Sessions liegen in der Datenbank, der Browser bekommt nur ein httpOnly-Cookie
  * - Rollen "mitglied", "lehrkraft" und "admin", Sperren von Nutzern (admin-Plugin)
  * - Login-Limit gegen Brute Force: pro IP-Adresse UND pro Benutzername
+ * - Etappe 9: Anmelden mit Google/Apple (socialProviders, nur mit Zugangsdaten in der Umgebung, lib/sozial-anbieter.ts),
+ *   Konten verknüpfen (automatisch nur bei gleicher, auf beiden Seiten bestätigter Mail; sonst im Konto unter Sicherheit)
  */
 import "server-only";
 import { betterAuth } from "better-auth";
@@ -27,6 +29,8 @@ import { mindestensWarten } from "@/lib/intern";
 import { COOKIE_PRAEFIX } from "@/lib/login-cookie";
 import { kontoBeiSacreCoeur, scAbfrageAn } from "@/lib/sacre-coeur-abfrage";
 import { ipAusHeadern } from "@/lib/versuchsbremse";
+import { anbieterKonfiguriert, istSozialAnbieter, sozialProviders } from "@/lib/sozial-anbieter";
+import { anbieterErlaubt } from "@/lib/sozial-login";
 
 export { BENUTZERNAME_MUSTER, CODE_MINUTEN, MIN_PASSWORT_LAENGE, platzhalterEmail } from "@/lib/passwort";
 
@@ -145,6 +149,23 @@ export const auth = betterAuth({
     "/email-otp/change-email",
   ],
 
+  // Etappe 9: Google/Apple – nur die Anbieter, deren Zugangsdaten gesetzt sind (lib/sozial-anbieter.ts)
+  socialProviders: sozialProviders(),
+  ...(anbieterKonfiguriert("apple") ? { trustedOrigins: ["https://appleid.apple.com"] } : {}),
+  account: {
+    accountLinking: {
+      enabled: true,
+      // automatisch verknüpft wird nur, wenn der Anbieter die Mail bestätigt UND sie bei uns bestätigt ist
+      // (kein Anbieter gilt „von sich aus“ als vertrauenswürdig)
+      trustedProviders: [],
+      requireLocalEmailVerified: true,
+      // bewusst im Konto verbinden (angemeldet): das Google-Konto darf eine andere Mail haben als das Prepped-Konto
+      allowDifferentEmails: true,
+      // der letzte Anmeldeweg lässt sich nicht trennen
+      allowUnlinkingAll: false,
+    },
+  },
+
   emailAndPassword: {
     enabled: true,
     minPasswordLength: MIN_PASSWORT_LAENGE,
@@ -233,6 +254,12 @@ export const auth = betterAuth({
   hooks: {
     // Vor jedem Login: ist dieser Benutzername gerade gesperrt?
     before: createAuthMiddleware(async (ctx) => {
+      // Etappe 9: Google/Apple nur, wenn konfiguriert und der Schalter nicht auf „Aus“ steht (lib/sozial-login.ts)
+      if (ctx.path === "/sign-in/social" || ctx.path === "/link-social") {
+        const a = ctx.body?.provider;
+        if (!istSozialAnbieter(a) || !(await anbieterErlaubt(a))) throw new APIError("FORBIDDEN", { message: "Diese Anmeldung ist gerade nicht möglich.", code: "ANBIETER_AUS" });
+        return;
+      }
       if (ctx.path !== "/sign-in/username" && ctx.path !== "/sign-in/email") return;
       // Bot-Schutz für Logins über das Internet (lib/botschutz.ts). Interne Aufrufe am Server (z. B. Demo) haben keinen ctx.request.
       if (ctx.request) {
@@ -260,6 +287,11 @@ export const auth = betterAuth({
         if (ctx.path === "/two-factor/disable") await protokollieren("warnung", "konten", `${wer.name}: Zwei-Faktor-Anmeldung ausgeschaltet`, wer);
         if (ctx.path === "/two-factor/generate-backup-codes") await protokollieren("info", "konten", `${wer.name}: neue Ersatzcodes für die Zwei-Faktor-Anmeldung`, wer);
       }
+      // Etappe 9: Google/Apple im Konto getrennt
+      if (ctx.path === "/unlink-account" && ich && !isAPIError(ctx.context.returned)) {
+        await protokollieren("info", "konten", `${ich.username ?? "?"}: Google/Apple getrennt`, { id: ich.id, name: ich.username ?? "" });
+        return;
+      }
       if (ctx.path !== "/sign-in/username" && ctx.path !== "/sign-in/email") return;
       const name = String(ctx.body?.username ?? ctx.body?.email ?? "").toLowerCase();
       if (!name) return;
@@ -278,7 +310,15 @@ export const auth = betterAuth({
       create: {
         before: async (neu) => {
           const name = (neu as { username?: string | null }).username;
-          return name ? { data: { ...neu, benutzernameSchluessel: benutzernameSchluessel(name) } } : undefined;
+          if (name) return { data: { ...neu, benutzernameSchluessel: benutzernameSchluessel(name) } };
+          // Etappe 9: ohne Benutzernamen kommt ein Konto nur über Google/Apple. Neue Konten gehen dort nur, wenn das
+          // Registrieren ohne Code offen ist (sonst würde der Klassen-Code umgangen). Den Namen gibt es danach auf
+          // „Fast fertig“ (app/FastFertig.tsx).
+          const { offeneRegistrierungLesen } = await import("@/lib/schulwahl");
+          if (!(await offeneRegistrierungLesen())) {
+            throw new APIError("FORBIDDEN", { message: "Neue Konten gehen gerade nur mit einem Code.", code: "NUR_MIT_CODE" });
+          }
+          return undefined;
         },
       },
       update: {

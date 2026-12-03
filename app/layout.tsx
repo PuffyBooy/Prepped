@@ -6,6 +6,7 @@ import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import EmailFormular from "@/app/konto/EmailFormular";
 import NameFormular from "@/app/konto/NameFormular";
+import FastFertig from "@/app/fast-fertig/FastFertig";
 import Fusszeile from "@/components/Fusszeile";
 import Kopfzeile from "@/components/Kopfzeile";
 import FeedbackKnopf from "@/components/FeedbackKnopf";
@@ -159,7 +160,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             bildFarbe={bildFarbe}
           />
         )}
-        {nutzer && !nutzer.email ? (
+        {nutzer && nutzer.ohneBenutzername && !nutzer.ansichtVon ? (
+          // Etappe 9: neues Konto über Google/Apple – zuerst Benutzername, Alter und Hinweis („Fast fertig“)
+          <main className="seite" style={{ maxWidth: 620 }}>
+            <FastFertig vorname={nutzer.vorname} nachname={nutzer.nachname} email={nutzer.email} />
+          </main>
+        ) : nutzer && !nutzer.email ? (
           // Ältere Accounts ohne E-Mail-Adresse: zuerst nachtragen, dann geht es weiter
           <main className="seite" style={{ maxWidth: 560 }}>
             <EmailFormular email={null} bestaetigt={false} pflicht />

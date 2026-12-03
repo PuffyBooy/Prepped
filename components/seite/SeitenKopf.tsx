@@ -15,9 +15,13 @@ type Props = {
 
 type Punkt = { nr: number; text: string };
 
-/** Abschnitte = Überschriften der Seite (h2.bk-ueberschrift); sie bekommen ein Kästchen (data-erledigt) */
+/**
+ * Abschnitte = Überschriften der Seite (h2.bk-ueberschrift); sie bekommen ein Kästchen (data-erledigt).
+ * Etappe 10: in Spickzettel und Zeitstrahl (components/ansichten/LernAnsichten.tsx) tragen sie data-abschnitt;
+ * beim Umschalten kommt das Ereignis „prepped:abschnitte“ und die Liste wird neu eingelesen.
+ */
 function abschnitte(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>(".bk-seite > h2.bk-ueberschrift")];
+  return [...document.querySelectorAll<HTMLElement>(".bk-seite > h2.bk-ueberschrift, [data-abschnitt]")];
 }
 
 /**
@@ -29,10 +33,17 @@ export default function SeitenKopf({ fach, kicker, titel, vorspann, frist, schlu
   const [punkte, setPunkte] = useState<Punkt[]>([]);
   const [erledigt, setErledigt] = useState<Set<number>>(new Set());
   const [minuten, setMinuten] = useState<number | null>(null);
+  const [stand, setStand] = useState(0);
+
+  useEffect(() => {
+    const neu = () => setStand((n) => n + 1);
+    window.addEventListener("prepped:abschnitte", neu);
+    return () => window.removeEventListener("prepped:abschnitte", neu);
+  }, []);
 
   useEffect(() => {
     const h = abschnitte();
-    const woerter = (document.querySelector(".bk-seite")?.textContent ?? "").split(/\s+/).length;
+    const woerter = (document.querySelector(".ansichten, .bk-seite")?.textContent ?? "").split(/\s+/).length;
     let gespeichert: number[] = [];
     try {
       gespeichert = JSON.parse(localStorage.getItem(schluessel) ?? "[]") as number[];
@@ -44,7 +55,7 @@ export default function SeitenKopf({ fach, kicker, titel, vorspann, frist, schlu
     setPunkte(h.map((el, nr) => ({ nr, text: el.textContent ?? "" })));
     setErledigt(new Set(gespeichert));
     setMinuten(Math.max(1, Math.round(woerter / 180)));
-  }, [schluessel]);
+  }, [schluessel, stand]);
 
   useEffect(() => {
     abschnitte().forEach((el, nr) => {

@@ -133,6 +133,30 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  lernseiten_ansichten: {
+    name: "Lernseiten-Ansichten",
+    beschreibung: "Umschalter auf Lernseiten: Spickzettel, Kapitel (mit Inhaltsverzeichnis) oder Zeitstrahl; die Wahl wird pro Seite gemerkt. Dazu die ruhige Farbregel (eine Akzentfarbe je Fach-Typ) und der Fach-Typ im Admin bzw. beim Thema.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  google_login: {
+    name: "Mit Google anmelden",
+    beschreibung: "Knopf „Mit Google weiter“ bei Anmelden und Registrieren (nur wenn GOOGLE_CLIENT_ID/-SECRET gesetzt sind), „Fast fertig“ für neue Konten und Google im Konto unter Sicherheit verbinden. Ohne Anmeldung zählt bei „Nur Tester“ die auf dem Gerät gemerkte Person.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  apple_login: {
+    name: "Mit Apple anmelden",
+    beschreibung: "Wie Google, aber mit Apple (APPLE_CLIENT_ID/-SECRET). Erst einschalten, wenn das Apple-Developer-Konto da ist.",
+    vorgabe: "aus",
+    gruppe: "neu",
+  },
+  einladen_programm: {
+    name: "Freunde einladen (Programm)",
+    beschreibung: "Seite „Freunde einladen“ mit Wunsch-Link /e/<benutzername>, Startseite „… lädt dich ein“, Stufen 1/3/5/10 (Sticker, Rahmen, Farben, Abzeichen) und Plus-Guthaben ab dem Ende der Startphase. Zählt erst, wenn die eingeladene Person echt dabei ist.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {

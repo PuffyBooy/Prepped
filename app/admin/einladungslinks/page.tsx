@@ -35,7 +35,11 @@ export default async function EinladungslinksSeite({ searchParams }: { searchPar
         </h2>
         <p className="leise klein">
           Jede Person hat im Konto (Schule &amp; Klassen) einen eigenen Link. Wer sich darüber registriert, wird ihr zugeordnet. Sichtbar je nach{" "}
-          <Link href="/admin/tester">Schalter „Einladungslinks und Gruppen-Pass“</Link>.
+          <Link href="/admin/tester">Schalter „Einladungslinks und Gruppen-Pass“</Link>. Wer echt dabei ist, Stufen und verdächtige Fälle:{" "}
+          <Link href="/admin/einladungslinks/programm" id="zum-programm">
+            Einladungs-Programm
+          </Link>
+          .
         </p>
         <p id="einladungen-summe">
           <b>{summen.eingeladen}</b> {summen.eingeladen === 1 ? "Person hat" : "Personen haben"} sich über einen Einladungslink registriert, eingeladen von{" "}

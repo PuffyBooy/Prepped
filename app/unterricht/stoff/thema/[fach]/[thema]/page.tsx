@@ -21,6 +21,9 @@ import SprungReiter from "@/components/SprungReiter";
 import { fachStil } from "@/lib/stile/faecher";
 import { hinweisOffen } from "@/lib/start";
 import { kurzIdAnzeigen } from "@/lib/kurz-id";
+import FachTypWahl from "@/components/FachTypWahl";
+import { darfFachTypAendern, fachTypLesen } from "@/lib/fach-typ-speicher";
+import { schalterAn } from "@/lib/schalter";
 
 export const metadata: Metadata = { title: "Thema bearbeiten" };
 
@@ -44,6 +47,8 @@ export default async function ThemaVerwalten({ params }: Props) {
     themenZuweisungen(),
     kurseDerLehrkraft(ich),
   ]);
+  // Etappe 10: Fach-Typ (Schalter lernseiten_ansichten; Admin und Lehrkräfte mit eigenem Thema im Fach)
+  const fachTyp = (await schalterAn("lernseiten_ansichten", ich)) && (await darfFachTypAendern(ich, fach.slug)) ? await fachTypLesen(fach) : null;
   const dateiSeiten = thema.bereiche.filter((b) => b.quelle === "datei");
   const ordner = [...new Set(seiten.map((s) => s.ordner).filter(Boolean))];
   const meineKurse = new Map(kurse.map((k) => [k.id, k.anzeige]));
@@ -55,8 +60,11 @@ export default async function ThemaVerwalten({ params }: Props) {
         <Link href="/unterricht/stoff" className="knopf geist klein" style={{ justifySelf: "start" }}>
           ← Mein Stoff
         </Link>
-        <span className="abz la-fach fach-farbe" style={{ ...fachStil(fach.slug), justifySelf: "start" }}>
-          {fach.name}
+        <span className="reihe" style={{ gap: 12 }}>
+          <span className="abz la-fach fach-farbe" style={fachStil(fach.slug)}>
+            {fach.name}
+          </span>
+          {fachTyp && <FachTypWahl slug={fach.slug} wert={fachTyp.gesetzt ? fachTyp.typ : null} abgeleitet={fachTyp.abgeleitet} />}
         </span>
         <div className="reihe" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
           <h1>{thema.titel}</h1>

@@ -567,6 +567,8 @@ export const kiSeiteSchema = z.object({
   bloecke: z.array(kiBlockSchema),
   /** kurze Notiz an die Lehrkraft: was gemacht wurde, was unsicher ist */
   hinweis: z.string(),
+  /** Etappe 10: passende Start-Ansicht der Lernseite (lib/ansichten.ts); fehlt sie, entscheidet der Server */
+  ansicht: z.enum(["spickzettel", "kapitel", "zeitstrahl"]).optional(),
 });
 export type KiSeite = z.infer<typeof kiSeiteSchema>;
 

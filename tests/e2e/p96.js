@@ -3,7 +3,7 @@
 // app/schule/[slug]/verwalten, app/gruppen/[id]):
 // - Konto → Schule & Klassen: Tester sieht „Freund:innen einladen“ mit Link /e/<code> (Code beim ersten Anzeigen angelegt,
 //   8 Zeichen), QR und „0 Personen“; beim zweiten Anzeigen derselbe Code
-// - /e/<code> ohne Login: merkt sich den Code (Cookie, httpOnly) und schickt zum Registrieren; Registrieren → eingeladen_von
+// - /e/<code> ohne Login: merkt sich den Code (Cookie, httpOnly) und schickt (seit Etappe 9 über /eingeladen) zum Registrieren; Registrieren → eingeladen_von
 //   gesetzt, Cookie weg; danach im Konto „1 Person hat sich …“; die neue Person (kein Tester) sieht den Bereich nicht
 // - ungültiger Code → Registrieren ohne Cookie; Registrieren ohne Code aus → Hinweis statt Weiterleitung (Cookie trotzdem)
 // - Admin → Personen → Einladungslinks: Zeile mit 1 Einladung
@@ -92,6 +92,9 @@ function aufraeumen() {
     console.log('2 /e/<code> → Registrieren, eingeladen_von gesetzt');
     const f = await neu(b);
     await f.goto(B + '/e/' + code);
+    // Etappe 9: mit dem Einladungs-Programm (Vorgabe „nur Tester“, Werber:in ist Tester) erst die Startseite „… lädt dich ein“
+    await f.waitForURL(/\/eingeladen$/, { timeout: 15000 });
+    await f.click('#eingeladen-registrieren');
     await f.waitForURL(/\/registrieren$/, { timeout: 15000 });
     const keks = await einladerCookie(f);
     pruef(Boolean(keks) && keks.value === code && keks.httpOnly, `Cookie gemerkt (httpOnly: ${keks?.httpOnly})`);
@@ -123,6 +126,8 @@ function aufraeumen() {
     pruef(!(await einladerCookie(x)), 'ungültiger Code: Registrieren, kein Cookie');
     sql(`update einstellung set wert = 'nein' where schluessel = 'registrierung_offen'`);
     await x.goto(B + '/e/' + code.toLowerCase());
+    await x.waitForURL(/\/eingeladen$/, { timeout: 15000 });
+    await x.click('#eingeladen-registrieren');
     await x.waitForURL(/\/e\/hinweis/, { timeout: 15000 });
     pruef((await text(x, '#einladung-hinweis')).includes('nur mit einem Code'), 'Registrieren ohne Code aus: Hinweis statt Weiterleitung');
     pruef((await einladerCookie(x))?.value === code, 'Zuordnung trotzdem gemerkt (Cookie, Code auch klein geschrieben erkannt)');

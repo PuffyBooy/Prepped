@@ -108,6 +108,8 @@ export async function kontenZusammenfuehren(behalten: string, aufloesen: string)
       }
       // „A hat A eingeladen“ ergibt keinen Sinn
       await tx.execute(sql`update "user" set eingeladen_von = null where id = ${behalten} and eingeladen_von = ${behalten}`);
+      // Etappe 9: ebenso die Bewertung dieser Einladung (lib/einladen-programm.ts)
+      await tx.execute(sql`delete from "einladung_wertung" where eingeladener_id = ${behalten} and einlader_id = ${behalten}`);
 
       // Benutzername von B: 90 Tage für A reserviert (wie beim Umbenennen)
       if (altName) {

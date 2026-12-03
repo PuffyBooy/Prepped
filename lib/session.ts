@@ -32,6 +32,8 @@ export type AktuellerNutzer = {
   demo: number | null;
   /** „Als Nutzer ansehen“: id des Admins, der gerade als diese Person schaut (nur lesen), sonst null */
   ansichtVon: string | null;
+  /** Etappe 9: neues Konto über Google/Apple, noch ohne Benutzernamen – zuerst „Fast fertig“ (app/layout.tsx) */
+  ohneBenutzername?: boolean;
 };
 
 export class NurAnsehenFehler extends Error {
@@ -72,6 +74,7 @@ export const nutzerLesen = cache(async (): Promise<AktuellerNutzer | null> => {
     nummer: Number((u as { nummer?: number }).nummer ?? 0),
     demo: (u as { demoWelt?: number | null }).demoWelt ?? null,
     ansichtVon,
+    ohneBenutzername: !u.username,
   };
 });
 
