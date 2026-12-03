@@ -1485,6 +1485,14 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .auth-wer b { display: block; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; }
 .auth-wer small { color: var(--muted); font-size: 13px; }
 .auth-wer .link { margin-left: auto; font-size: 14px; color: var(--muted); }
+.auth-wer-weiter { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+.auth-wer-weiter:hover .auth-wer-pfeil, .auth-wer-weiter:focus-visible .auth-wer-pfeil { color: var(--ink); transform: translateX(2px); }
+.auth-wer-weiter:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.auth-wer-weiter:disabled { cursor: wait; opacity: 0.7; }
+.auth-wer-text { display: block; min-width: 0; }
+.auth-wer-text small { display: block; }
+.auth-wer-pfeil { margin-left: auto; font-size: 22px; line-height: 1; color: var(--muted); transition: transform 0.15s; }
+.auth-wer:has(.auth-wer-weiter:hover) { border-color: var(--ink); }
 .auth-post { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
 .auth-post .brief { width: 44px; height: 44px; border-radius: 12px; background: var(--schule); color: var(--schule-text); display: grid; place-items: center; flex: none; }
 .auth-post .brief svg { width: 22px; height: 22px; }

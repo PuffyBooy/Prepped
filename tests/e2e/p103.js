@@ -213,6 +213,11 @@ function aufraeumen() {
     pruef((await text(g, 'h1')) === 'Willkommen zurück, Lena', 'Login-Seite: ' + (await text(g, 'h1')));
     pruef((await g.locator('[data-test="gemerkt"] svg[data-avatar^="sticker.rosa"]').count()) === 1, 'mit Avatar');
     pruef((await g.inputValue('#benutzername')) === 'p103.lena2', 'Benutzername vorausgefüllt');
+    // Karte antippen = als diese Person weiter (Code per Mail), auch wenn im Feld was anderes steht
+    await g.fill('#benutzername', 'jemand.anderer');
+    await g.click('#als-gemerkt-weiter');
+    pruef(await g.waitForSelector('#code', { timeout: 10000 }).then(() => true, () => false), 'Karte „Willkommen zurück“ anklickbar → Code-Schritt');
+    await g.goto(B + '/login');
     await g.click('#mit-passwort'); await g.fill('#passwort', PW); await g.click('button[type=submit]');
     pruef(await g.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }).then(() => true, () => false), 'mit vorausgefülltem Namen angemeldet');
     await g.waitForTimeout(300);
