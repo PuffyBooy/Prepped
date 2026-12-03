@@ -416,6 +416,8 @@ input.eingabe[aria-invalid="true"], textarea.eingabe[aria-invalid="true"] { bord
 .leer-zustand .ikon-kachel { background: var(--card); border: 1px solid var(--line); }
 .leer-zustand b { font-family: var(--f-display); font-size: 17px; font-weight: 750; letter-spacing: -0.015em; }
 .leer-zustand p { color: var(--muted); font-size: 15px; margin: 0; }
+.leer-zustand .ikon-kachel.lime { background: var(--lime); border-color: transparent; color: var(--ink); }
+.leer-zustand .leer-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
 
 /* ---------- Login / Registrieren ---------- */
 .zentriert {

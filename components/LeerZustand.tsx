@@ -2,14 +2,18 @@ import Link from "next/link";
 import Ikon, { type IkonName } from "@/components/Ikon";
 
 /**
- * Leerer Zustand (Etappe 6): gestrichelter Rahmen, Strich-Icon, ein Satz, ein Geist-Knopf zur nächsten Handlung.
- *   <LeerZustand ikon="stern" text="Noch nichts gemerkt." knopf={{ href: "/faecher", text: "Zu den Fächern" }} />
+ * Leerer Zustand: gestrichelter Rahmen, Strich-Icon, kurzer Titel, ein Satz, ein Hauptknopf (lime) zum ersten Schritt,
+ * optional ein Nebenknopf (Geist). `lime` färbt die Icon-Kachel, wenn hier etwas zu tun ist (z. B. Sackgasse).
+ *   <LeerZustand ikon="stern" titel="Noch nichts gemerkt" text="Tipp bei einem Thema auf „Merken“."
+ *     knopf={{ href: "/faecher", text: "Zu den Fächern" }} neben={{ href: "/suche", text: "Suchen" }} />
  */
 export default function LeerZustand({
   ikon,
   titel,
   text,
   knopf,
+  neben,
+  lime,
   className,
   children,
 }: {
@@ -17,20 +21,31 @@ export default function LeerZustand({
   titel?: string;
   text: React.ReactNode;
   knopf?: { href: string; text: string };
+  neben?: { href: string; text: string };
+  lime?: boolean;
   className?: string;
   children?: React.ReactNode;
 }) {
   return (
     <div className={className ? `leer-zustand ${className}` : "leer-zustand"}>
-      <span className="ikon-kachel">
+      <span className={lime ? "ikon-kachel lime" : "ikon-kachel"}>
         <Ikon name={ikon} />
       </span>
       {titel && <b>{titel}</b>}
       <p>{text}</p>
-      {knopf && (
-        <Link href={knopf.href} className="knopf geist klein">
-          {knopf.text}
-        </Link>
+      {(knopf || neben) && (
+        <div className="leer-knoepfe">
+          {knopf && (
+            <Link href={knopf.href} className="knopf lime klein">
+              {knopf.text}
+            </Link>
+          )}
+          {neben && (
+            <Link href={neben.href} className="knopf geist klein">
+              {neben.text}
+            </Link>
+          )}
+        </div>
       )}
       {children}
     </div>
