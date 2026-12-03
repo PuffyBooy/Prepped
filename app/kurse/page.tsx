@@ -45,7 +45,13 @@ export default async function KurseSeite() {
         ich.rolle === "mitglied" ? (
           <LeerZustand ikon="kurse" text="Du bist noch in keinem Kurs. Mit dem Klassen-Code deiner Lehrkraft kommst du hinein." knopf={{ href: "/gruppen/beitreten", text: "Code einlösen" }} />
         ) : (
-          <p className="panel leise">Noch keine Kurse. Unter „Unterricht“ legst du welche an.</p>
+          <LeerZustand
+            ikon="kurse"
+            titel="Noch kein Kurs"
+            text="Ein Kurs ist ein Fach in einer Klasse – hier findest du dann Stoff, Prüfungen und Abgaben."
+            knopf={{ href: "/unterricht/kurs-neu", text: "Kurs anlegen" }}
+            neben={{ href: "/unterricht#kurse", text: "Beispielkurs ausprobieren" }}
+          />
         )
       ) : (
         kurse.map((k) => {

@@ -376,3 +376,58 @@ table.la-tab { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 /* ---------- Kleine Anpassungen ---------- */
 /* Fach-Kacheln im Admin: Fachpunkt statt Emoji */
 .la-fachpunkt { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--fach, var(--muted)); flex: none; }
+
+/* ---------- Neue Lehrkräfte: „So legst du los“ (Heute, components/LosLegen.tsx) ---------- */
+.los-karte { gap: 14px; }
+.los-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; }
+.los-kopf h2 { margin: 0; font-size: 20px; }
+.los-rechts { display: inline-flex; align-items: baseline; gap: 14px; }
+.los-stand { font-family: var(--f-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.los-aus { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.los-aus:hover { color: var(--ink); }
+.los-balken { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.los-balken i { display: block; height: 100%; background: var(--lime); border-radius: 99px; transition: width 0.3s; }
+.los-liste { list-style: none; margin: 0; padding: 0; display: grid; }
+.los-schritt { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+.los-nr { width: 30px; height: 30px; border-radius: 99px; display: grid; place-items: center; border: 1.5px solid var(--linie2); font-weight: 750; font-size: 14px; font-family: var(--f-display); color: var(--muted); flex: none; }
+.los-schritt.jetzt .los-nr { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.los-schritt .haken-box { font-size: 26px; }
+.los-was b { display: block; font-size: 16px; }
+.los-was span { color: var(--muted); font-size: 14.5px; }
+.los-schritt.fertig .los-was b { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.los-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.los-knoepfe form { margin: 0; }
+.los-schritt.jetzt { background: var(--accent-soft); margin: 0 -12px; padding: 14px 12px; border-radius: 14px; border-top-color: transparent; }
+.los-schritt.jetzt + .los-schritt { border-top-color: transparent; }
+@media (max-width: 640px) {
+  .los-schritt { grid-template-columns: 30px minmax(0, 1fr); gap: 12px; }
+  .los-knoepfe { grid-column: 2; justify-content: flex-start; }
+}
+
+/* ---------- /unterricht: Kette Kurs → Schüler:innen → Stoff → Freigeben ---------- */
+.kette { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; overflow: hidden; margin-bottom: 28px; }
+.kette-glied { padding: 16px 18px; display: grid; gap: 4px; align-content: start; border-left: 1px solid var(--line); position: relative; }
+.kette-glied:first-child { border-left: 0; }
+.kette-nr { display: flex; align-items: center; gap: 8px; font-family: var(--f-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.kette-nr .los-nr { width: 24px; height: 24px; font-size: 12.5px; }
+.kette-nr .haken-box { font-size: 21px; }
+.kette-glied b { font-family: var(--f-display); font-size: 16.5px; }
+.kette-glied .t { color: var(--muted); font-size: 14px; }
+.kette-glied.jetzt { background: var(--accent-soft); }
+.kette-glied.jetzt .los-nr { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.kette-glied:not(:last-child)::after { content: ""; position: absolute; right: -7px; top: 22px; width: 12px; height: 12px; border-top: 1.5px solid var(--linie2); border-right: 1.5px solid var(--linie2); transform: rotate(45deg); background: var(--card); z-index: 1; }
+@media (max-width: 760px) {
+  .kette { grid-template-columns: 1fr 1fr; }
+  .kette-glied:nth-child(3) { border-left: 0; }
+  .kette-glied:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .kette-glied::after { display: none; }
+}
+.la-a-kopf h2 .los-nr { display: inline-grid; vertical-align: 4px; margin-right: 8px; width: 26px; height: 26px; font-size: 13px; }
+.la-kurse > .leer-zustand { margin: 0; }
+
+/* Stoff ohne Kurs: Hinweis statt Plakette, Knopf „Für Kurs freigeben“ (components/FreigebenKnopf.tsx) */
+.frei-zeile { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--ink); margin-top: 2px; }
+.frei-zeile::before { content: ""; width: 8px; height: 8px; border-radius: 99px; background: #b7791f; flex: none; }
+.frei-knopf { position: relative; display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.frei-knopf select { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 10px; border: 1.5px solid var(--rand); background: var(--card); color: var(--ink); max-width: 220px; }
+.frei-knopf .frei-fehler { color: var(--warn, #b42318); font-size: 13px; }

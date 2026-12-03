@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NeuesThema } from "./ThemaFormulare";
 import Ikon from "@/components/Ikon";
+import FreigebenKnopf from "@/components/FreigebenKnopf";
 import { faecherLesen, fachNamen } from "@/lib/inhalte";
 import { budgetStand, dollar } from "@/lib/ki-bau";
 import { kurseDerLehrkraft, themaInfosLesen, themenZuweisungen } from "@/lib/kurse";
@@ -129,9 +130,10 @@ export default async function StoffUebersicht() {
                               </span>
                             ))}
                             {zu.length === 0 && !infos.get(t.id)?.fuerAlle && infos.get(t.id)?.besitzerId && (
-                              <span className="abz la-gold" title="Schüler sehen es erst, wenn es einem Kurs zugewiesen ist">
-                                noch keinem Kurs zugewiesen
-                              </span>
+                              <>
+                                <span className="frei-zeile">Deine Schüler:innen sehen das noch nicht.</span>
+                                <FreigebenKnopf themaId={t.id} kurse={kurse.map((k) => ({ id: k.id, anzeige: k.anzeige }))} />
+                              </>
                             )}
                           </span>
                         </td>

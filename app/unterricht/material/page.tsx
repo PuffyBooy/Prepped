@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import MaterialHochladen from "../stoff/MaterialHochladen";
 import { Doppelte, MediathekListe, PlatzBalken } from "./Mediathek";
+import LeerZustand from "@/components/LeerZustand";
 import { faecherLesen } from "@/lib/inhalte";
 import { themaInfosLesen } from "@/lib/kurse";
 import { MATERIAL_ACCEPT, MATERIAL_TYPEN_TEXT, maxDateiMb, materialEintrag, maxVideoMb, meinMaterial } from "@/lib/material";
@@ -101,7 +102,7 @@ export default async function MediathekSeite() {
         </section>
       )}
 
-      <section className="panel stapel">
+      <section className="panel stapel" id="hochladen">
         <h2>Hochladen</h2>
         <MaterialHochladen themaId={null} accept={MATERIAL_ACCEPT} typenText={MATERIAL_TYPEN_TEXT} maxDateiMb={await maxDateiMb(ich.rolle)} maxVideoMb={await maxVideoMb()} transkriptAn={await transkriptBereit()} />
       </section>
@@ -109,7 +110,12 @@ export default async function MediathekSeite() {
       <section className="panel stapel" id="alles">
         <h2>Alles</h2>
         {liste.length === 0 ? (
-          <p className="leise">Noch kein Material.</p>
+          <LeerZustand
+            ikon="material"
+            titel="Noch kein Material"
+            text="Arbeitsblätter, Fotos, Videos und Links – lad sie oben hoch, die KI baut daraus Lernseiten."
+            knopf={{ href: "#hochladen", text: "Material hochladen" }}
+          />
         ) : (
           <MediathekListe liste={liste} themen={themen} faecher={faecher.filter((f) => imMaterial.has(f.slug)).map((f) => ({ id: f.slug, name: f.name }))} />
         )}

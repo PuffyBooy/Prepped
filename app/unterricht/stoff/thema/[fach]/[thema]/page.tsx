@@ -18,6 +18,7 @@ import { darfThemaBearbeiten, dbThemaLesen, seitenDesThemas } from "@/lib/stoff"
 import { datumKurz, datumMitZeit } from "@/lib/zeit";
 import SeitenTour from "@/components/SeitenTour";
 import SprungReiter from "@/components/SprungReiter";
+import FreigebenKnopf from "@/components/FreigebenKnopf";
 import { fachStil } from "@/lib/stile/faecher";
 import { hinweisOffen } from "@/lib/start";
 import { kurzIdAnzeigen } from "@/lib/kurz-id";
@@ -81,7 +82,12 @@ export default async function ThemaVerwalten({ params }: Props) {
               {meineKurse.get(k) ?? `Kurs ${k}`}
             </span>
           ))}
-          {kursIds.length === 0 && <span className="abz la-gold" title="Zuweisen auf der Seite eines Kurses">keinem Kurs zugewiesen</span>}
+          {kursIds.length === 0 && (
+            <>
+              <span className="frei-zeile">Deine Schüler:innen sehen das noch nicht.</span>
+              <FreigebenKnopf themaId={themaId} kurse={kurse.map((k) => ({ id: k.id, anzeige: k.anzeige }))} />
+            </>
+          )}
         </p>
       </header>
 

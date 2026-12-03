@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Entscheiden from "./Entscheiden";
 import Ikon from "@/components/Ikon";
+import LeerZustand from "@/components/LeerZustand";
 import { einreichungenFuerLehrkraft } from "@/lib/einreichungen";
 import { faecherLesen, fachNamen } from "@/lib/inhalte";
 import { themaInfosLesen } from "@/lib/kurse";
@@ -50,7 +51,16 @@ export default async function EinreichungenSeite({ searchParams }: { searchParam
       {!zeigeErledigt && (
         <section className="panel stapel">
           {offen.length === 0 ? (
-            <p className="leise">Nichts Neues.</p>
+            erledigt.length === 0 ? (
+              <LeerZustand
+                ikon="einreichungen"
+                titel="Noch nichts eingereicht"
+                text="Deine Schüler:innen können dir Fotos und Mitschriften schicken, sobald sie in einem Kurs sind."
+                knopf={{ href: "/unterricht/einladungen", text: "Schüler:innen einladen" }}
+              />
+            ) : (
+              <p className="leise">Nichts Neues.</p>
+            )
           ) : (
             <ul className="wunsch-liste">
               {offen.map((e) => (
