@@ -36,7 +36,7 @@ import { monatsberichtSchalten, monatsberichtSenden, vormonat } from "@/lib/mona
 import { EREIGNISSE, type Ereignis, mailBereit, mailEinstellungenSpeichern, mailErneut, mailKonfigSpeichern, mailSofort, seitenUrl } from "@/lib/mail";
 import { mailTest, ROLLE_TEXT } from "@/lib/mail-vorlagen";
 import { klassenBezug, protokollieren } from "@/lib/protokoll";
-import { KONTEXT_MAX, KONTEXT_MIN, kiApiKey, kiEinstellungenSpeichern, tutorEinstellungenLesen, VERLAUF_MAX, VERLAUF_MIN } from "@/lib/tutor";
+import { KONTEXT_MAX, KONTEXT_MIN, kiApiKey, kiEinstellungenSpeichern, tutorEinstellungenLesen, VERLAUF_MAX, VERLAUF_MIN, WEBSUCHE_PRO_TAG_MAX } from "@/lib/tutor";
 import { darfKurs, klassenErlaubt, kursAnlegen, themaInfoSetzen } from "@/lib/kurse";
 import { gleichnamigeKlasse, klasseOhneLehrkraftAnlegen, klasseStufeSetzen, stufeAusName } from "@/lib/klassen";
 import { vorschlagAblehnen, vorschlagAnnehmen } from "@/lib/vorschlaege";
@@ -610,6 +610,7 @@ const kiSchema = z.object({
   kontextZeichen: z.coerce.number().int().min(KONTEXT_MIN).max(KONTEXT_MAX),
   verlauf: z.coerce.number().int().min(VERLAUF_MIN, `Verlauf: ${VERLAUF_MIN} bis ${VERLAUF_MAX} Nachrichten.`).max(VERLAUF_MAX, `Verlauf: ${VERLAUF_MIN} bis ${VERLAUF_MAX} Nachrichten.`),
   websuche: z.boolean(),
+  websucheProTag: z.coerce.number().int().min(0, `Suchen pro Tag: 0 bis ${WEBSUCHE_PRO_TAG_MAX}.`).max(WEBSUCHE_PRO_TAG_MAX, `Suchen pro Tag: 0 bis ${WEBSUCHE_PRO_TAG_MAX}.`),
   stapel: z.boolean(),
   spracheingabe: z.boolean(),
   // Domains, eine pro Zeile oder mit Komma getrennt: nur Hostnamen (ohne https://, ohne Pfad)
@@ -637,6 +638,7 @@ export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData):
     kontextZeichen: formular.get("kontextZeichen") ?? 160000,
     verlauf: formular.get("verlauf") ?? 12,
     websuche: formular.get("websuche") === "ja",
+    websucheProTag: formular.get("websucheProTag") ?? 10,
     stapel: formular.get("stapel") === "ja",
     spracheingabe: formular.get("spracheingabe") === "ja",
     websucheSeiten: String(formular.get("websucheSeiten") ?? ""),

@@ -37,7 +37,7 @@ export const HILFE: HilfeArtikel[] = [
       "Links ein Fach wählen, dann sucht er nur dort. Mit 📷 schickst du ein Foto aus dem Heft.",
       "Knöpfe: „Mündlich prüfen“, „Übungsfragen stellen“. Auf jeder Lernseite gibt es den Tutor auch unten rechts.",
       "Pro Tag gibt es ein Limit an Fragen. Vor der ersten Frage musst du einmal zustimmen.",
-      "Steht etwas nicht im Lernstoff, fragt er: „Soll ich im Internet nachsehen?“ Erst wenn du auf „🔎 Im Internet suchen“ tippst, sucht er – die Quellen stehen dann darunter.",
+      "Bei aktuellen Themen, bei Fakten, die er nicht sicher weiß, oder wenn du Quellen brauchst, sucht er selbst im Internet – du musst nichts dazusagen. Die Quellen stehen dann unter der Antwort. Pro Tag gibt es ein Limit an Suchen.",
       "Er kann für dich nachschauen: „Wie viele Bsp muss ich noch machen?“ (deine Abgaben), „Was mach ich immer falsch?“ (dein Fehlerheft), auf Lernseiten auch deine Prüfungstermine. Das Ergebnis zeigt er als Karte.",
       "Sag „Hab 2.18 gerechnet, hak ab“: Er fragt mit einer Karte nach – abgehakt wird erst, wenn du auf „Ja, abhaken“ tippst.",
       "Er kann zeichnen: Funktionsgraphen mit Schiebereglern, Geometrie-Skizzen, Abläufe, Zeitstrahl, Balken- und Kreisdiagramme, Zahlenstrahl.",

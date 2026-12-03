@@ -67,7 +67,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     const neuK = s.locator('section[aria-label="Was ist neu?"]');
     pruef(await neuK.isVisible(), 'Kasten „Neu bei Prepped“ für bestehende Accounts');
     txt = await neuK.innerText();
-    pruef(txt.includes('Tutor sucht im Internet') && txt.includes('Tipps, Foto-Check') && !txt.includes('Teams') && !txt.includes('Schreibaufgaben und Funktionen'), 'Schülerin: nur Neuigkeiten für Schüler:innen');
+    pruef(txt.includes('Tutor sucht selbst im Internet') && txt.includes('Tipps, Foto-Check') && !txt.includes('Teams') && !txt.includes('Schreibaufgaben und Funktionen'), 'Schülerin: nur Neuigkeiten für Schüler:innen');
     await neuK.getByRole('button', { name: 'Alles klar' }).click();
     await s.waitForTimeout(800);
     await s.reload();

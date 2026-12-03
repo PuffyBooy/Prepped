@@ -104,7 +104,7 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
     if (an("ki_tutor"))
       liste.push({
         titel: "Frag den Tutor",
-        text: "Der KI-Tutor kennt den Stoff deiner Fächer und deine Prüfungstermine. Schick ihm ruhig ein Foto aus dem Heft. Steht etwas nicht im Stoff, fragt er dich, ob er im Internet nachsehen soll.",
+        text: "Der KI-Tutor kennt den Stoff deiner Fächer und deine Prüfungstermine. Schick ihm ruhig ein Foto aus dem Heft. Für Aktuelles oder Quellen sucht er selbst im Internet.",
         ziele: [{ sel: ".heute-tutor" }, ...TUTOR],
         symbol: "tutor",
       });
