@@ -21,6 +21,7 @@ import { kiSperrGrund } from "@/lib/eltern";
 import type { Funktion } from "@/lib/plaene-katalog";
 import type { BlockTyp } from "@/lib/bloecke";
 import { funktionAn, funktionPflicht } from "@/lib/funktion-pflicht";
+import { lernAktivitaet } from "@/lib/dranbleiben";
 
 type Ergebnis = { ok: boolean; text: string; id?: number };
 
@@ -236,6 +237,8 @@ export async function ergebnisseMelden(quelle: string, liste: unknown): Promise<
   const g = meldungSchema.safeParse(liste);
   if (!g.success) return { neu: 0 };
   const ich = await nutzerPflicht();
+  // Etappe 14: zählt fürs Tagesziel (nur mit Schalter „tagesziel“, lib/dranbleiben.ts)
+  if (!ich.ansichtVon) await lernAktivitaet(ich, { aufgaben: g.data.length });
   if (ich.rolle !== "mitglied") return { neu: 0 };
   // Fehlerheft abgeschaltet (lib/schalter.ts): still nichts sammeln, die Lernseite läuft normal weiter
   if (!(await funktionAn("fehlerheft"))) return { neu: 0 };
@@ -268,6 +271,7 @@ export async function fehlerGeuebtAktion(id: number, richtig: boolean): Promise<
   richtig = pruefeWahr(richtig, "richtig");
   const ich = await nutzerPflicht();
   await fehlerGeuebt(ich.id, id, richtig);
+  await lernAktivitaet(ich, { aufgaben: 1 });
 }
 
 export async function fehlerLoeschenAktion(id: number): Promise<void> {

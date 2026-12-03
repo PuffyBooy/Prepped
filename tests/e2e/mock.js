@@ -137,6 +137,26 @@ function seiteJson(j, kopf) {
   if (klaeren) return klaeren;
   // Plan für „Stoff hochladen“ (vor den anderen Fällen: der Prompt nennt z. B. auch das heutige Datum)
   if (texte.includes('Ordne das Material in Themen und plane die Seiten.')) return planAntwort(texte);
+  // P109 (Etappe 14): Probeschularbeit zusammenstellen – fünf gemischte Aufgaben (12 Punkte), dazu Bausteine, die nicht hingehören
+  if (texte.includes('Du stellst eine Probeschularbeit für')) {
+    fs.writeFileSync(__dirname + '/mock-probe.json', JSON.stringify({ texte: texte.slice(0, 60000) }));
+    return { titel: 'egal', beschreibung: 'Probeschularbeit', hinweis: '', bloecke: [
+      { typ: 'ueberschrift', text: 'Teil 1' },
+      { typ: 'quiz', titel: 'P109 Ankreuzen', fragen: [{ frage: 'P109 Was ist 2+2?', antworten: ['3', '4', '5'], richtig: 1, erklaerung: 'Zwei plus zwei.' }, { frage: 'P109 Was ist 3·3?', antworten: ['6', '9', '12'], richtig: 1, erklaerung: 'Drei mal drei.' }] },
+      { typ: 'richtigfalsch', titel: 'P109 Richtig oder falsch', aussagen: [{ aussage: 'P109 k ist die Steigung.', richtig: true, erklaerung: '' }, { aussage: 'P109 d ist die Steigung.', richtig: false, erklaerung: 'd ist der Abschnitt.' }] },
+      { typ: 'lernkarten', titel: 'P109 nicht erlaubt', karten: [{ vorne: 'x', hinten: 'y' }] },
+      { typ: 'lueckentext', titel: 'P109 Lücken', text: 'Bei f(x) = kx + d heißt k [[Steigung]] und d [[Abschnitt|y-Abschnitt]].' },
+      { typ: 'rechnen', titel: 'P109 Rechnen', aufgaben: [{ frage: 'P109 Rechne {a} + {b}', variablen: [{ name: 'a', min: 2, max: 9, schritt: 1 }, { name: 'b', min: 2, max: 9, schritt: 1 }], ergebnis: 'a+b', einheit: '', stellen: 0, loesung: '{=a+b}', tipps: [] }] },
+      { typ: 'erklaeren', titel: 'P109 Erkläre', fragen: [{ frage: 'P109 Erkläre, was die Steigung k angibt.', muster: 'k gibt an, um wie viel f(x) steigt, wenn x um 1 größer wird.' }] },
+    ] };
+  }
+  // P109: offene Antworten der Probeschularbeit bewerten (je <antwort nr="…">: 3 + 2 + 1 = 6 von 9)
+  if (texte.includes('offenen Antworten einer Probeschularbeit')) {
+    fs.writeFileSync(__dirname + '/mock-probe-bewertung.json', JSON.stringify({ texte: texte.slice(0, 20000) }));
+    const nrn = [...texte.matchAll(/<antwort nr="(\d+)">/g)].map((m) => Number(m[1]));
+    return { antworten: nrn.map((nr) => ({ nr, kriterien: [{ name: 'Inhalt', punkte: 3, kommentar: 'P109 stimmt.' }, { name: 'Vollständigkeit', punkte: 2, kommentar: 'P109 fast.' }, { name: 'Fachsprache', punkte: 1, kommentar: 'P109 Fachbegriffe fehlen.' }],
+      fehler: [{ original: 'geht rauf', korrektur: 'steigt', erklaerung: 'P109 Fachbegriff verwenden.', art: 'wortschatz' }], gesamteindruck: 'P109 Du hast die Idee verstanden.', verbessert: 'k gibt an, um wie viel f(x) steigt.' })) };
+  }
   // P74: „Nochmal mit Hinweis“ an einem Thema – der Zusatzhinweis steht im normalen Seitenbau-Auftrag
   if (texte.includes('P74 mehr Übungen')) return { ...standardSeite(), titel: 'P74 mehr Übungen (neu gebaut)', hinweis: '' };
   // P72: KI im Baukasten (Structured Output, nur Blöcke)

@@ -78,7 +78,7 @@ export type SetDaten = { fach: string; themen: string[]; arten: BlockTyp[]; schw
 export const ZUSAMMENFASSUNG = "zusammenfassung";
 
 /** Themen, die die Person sehen darf (null, wenn eines nicht passt) */
-async function themenPruefen(ich: AktuellerNutzer, fach: string, themen: string[]) {
+export async function themenPruefen(ich: AktuellerNutzer, fach: string, themen: string[]) {
   const optionen = await inhaltOptionen(ich);
   const liste = [];
   for (const id of themen) {
@@ -280,20 +280,21 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
 export type Meldung = { blockId: string; nr: number; frage: string; deine: string; loesung: string; richtig: boolean; tipps?: number; variante?: boolean };
 
 /** Woher kommt eine Übung? Liefert die Bausteine nur, wenn die Person sie sehen darf. */
-export async function quelleLesen(ich: AktuellerNutzer, quelle: string): Promise<{ bloecke: Block[]; themaId: string | null; titel: string } | null> {
+export async function quelleLesen(ich: AktuellerNutzer, quelle: string): Promise<{ bloecke: Block[]; themaId: string | null; titel: string; fach: string | null } | null> {
   const m = /^(set|seite):(\d{1,10})$/.exec(quelle);
   if (!m) return null;
   const id = Number(m[2]);
   if (m[1] === "set") {
     const s = await setLesen(ich.id, id);
-    return s ? { bloecke: s.bloecke, themaId: (s.themen as string[])[0] ?? null, titel: s.titel } : null;
+    // Etappe 14: Fach auch ohne Thema (Matura, Probeschularbeit) – damit das Fehlerheft für alle Fächer filtert
+    return s ? { bloecke: s.bloecke, themaId: (s.themen as string[])[0] ?? null, titel: s.titel, fach: s.fach || null } : null;
   }
   const s = await seiteLesen(id);
   if (!s) return null;
   const [fach, thema] = s.themaId.split("/");
   const b = await bereichLesen(fach, thema, s.slug, await inhaltOptionen(ich));
   if (!b || b.bereich.seiteId !== id) return null;
-  return { bloecke: s.bloecke, themaId: s.themaId, titel: `${b.thema.titel} · ${b.bereich.titel}` };
+  return { bloecke: s.bloecke, themaId: s.themaId, titel: `${b.thema.titel} · ${b.bereich.titel}`, fach };
 }
 
 /**
@@ -327,7 +328,7 @@ export async function ergebnisseSpeichern(ich: AktuellerNutzer, quelle: string, 
     const fehlerart = mitHilfe ? null : fehlerartErkennen(b.typ, m.deine, m.loesung);
     await db
       .insert(fehlerheft)
-      .values({ userId: ich.id, schluessel, quelle, themaId: q.themaId, titel: q.titel.slice(0, 200), frage: m.frage.slice(0, 2000), deine, loesung: m.loesung.slice(0, 2000), block: einzeln.block, fehlerart, tipps })
+      .values({ userId: ich.id, schluessel, quelle, themaId: q.themaId, fach: q.fach, titel: q.titel.slice(0, 200), frage: m.frage.slice(0, 2000), deine, loesung: m.loesung.slice(0, 2000), block: einzeln.block, fehlerart, tipps })
       .onConflictDoUpdate({
         target: [fehlerheft.userId, fehlerheft.schluessel],
         set: { deine, frage: m.frage.slice(0, 2000), loesung: m.loesung.slice(0, 2000), block: einzeln.block, fehlerart, tipps, erledigt: false, wieOft: sql`${fehlerheft.wieOft} + 1`, aktualisiertAm: new Date() },
@@ -343,13 +344,13 @@ export async function ergebnisseSpeichern(ich: AktuellerNutzer, quelle: string, 
  */
 export async function fehlerEintragen(
   ich: AktuellerNutzer,
-  e: { schluessel: string; quelle: string; themaId: string | null; titel: string; frage: string; deine: string; loesung: string; block: Block; fehlerart: Fehlerart | null },
+  e: { schluessel: string; quelle: string; themaId: string | null; fach?: string | null; titel: string; frage: string; deine: string; loesung: string; block: Block; fehlerart: Fehlerart | null },
 ) {
   if (ich.rolle !== "mitglied") return;
   const werte = { frage: e.frage.slice(0, 2000), deine: e.deine.slice(0, 1000), loesung: e.loesung.slice(0, 2000), block: e.block, fehlerart: e.fehlerart };
   await db
     .insert(fehlerheft)
-    .values({ userId: ich.id, schluessel: e.schluessel.slice(0, 300), quelle: e.quelle, themaId: e.themaId, titel: e.titel.slice(0, 200), ...werte })
+    .values({ userId: ich.id, schluessel: e.schluessel.slice(0, 300), quelle: e.quelle, themaId: e.themaId, fach: e.fach ?? (e.themaId?.split("/")[0] || null), titel: e.titel.slice(0, 200), ...werte })
     .onConflictDoUpdate({ target: [fehlerheft.userId, fehlerheft.schluessel], set: { ...werte, erledigt: false, wieOft: sql`${fehlerheft.wieOft} + 1`, aktualisiertAm: new Date() } });
 }
 
@@ -364,7 +365,7 @@ async function fehlerFuerSet(userId: string, fach: string, fokus: string) {
         eq(fehlerheft.userId, userId),
         eq(fehlerheft.erledigt, false),
         sql`${fehlerheft.aktualisiertAm} > now() - interval '90 days'`,
-        art ? eq(fehlerheft.fehlerart, art) : sql`split_part(coalesce(${fehlerheft.themaId}, ''), '/', 1) = ${fach}`,
+        art ? eq(fehlerheft.fehlerart, art) : sql`coalesce(${fehlerheft.fach}, split_part(coalesce(${fehlerheft.themaId}, ''), '/', 1)) = ${fach}`,
       ),
     )
     .orderBy(desc(fehlerheft.wieOft), desc(fehlerheft.aktualisiertAm))
@@ -381,14 +382,16 @@ async function fehlerFuerSet(userId: string, fach: string, fokus: string) {
  */
 export async function fehlerSetAnlegen(ich: AktuellerNutzer, d: { fach: string | null; art: Fehlerart | null }) {
   const offene = await db
-    .select({ themaId: fehlerheft.themaId, fehlerart: fehlerheft.fehlerart })
+    .select({ themaId: fehlerheft.themaId, fehlerart: fehlerheft.fehlerart, fach: fehlerheft.fach })
     .from(fehlerheft)
     .where(and(eq(fehlerheft.userId, ich.id), eq(fehlerheft.erledigt, false), sql`${fehlerheft.aktualisiertAm} > now() - interval '90 days'`));
-  const passend = offene.filter((z) => (d.art ? z.fehlerart === d.art : (z.themaId ?? "").split("/")[0] === d.fach));
+  // Fach des Eintrags: eigene Spalte (Etappe 14), sonst aus dem Thema
+  const fachVon = (z: { fach: string | null; themaId: string | null }) => z.fach || (z.themaId ?? "").split("/")[0];
+  const passend = offene.filter((z) => (d.art ? z.fehlerart === d.art : fachVon(z) === d.fach));
   if (!passend.length) throw new NutzerFehler("Im Fehlerheft ist dazu gerade nichts offen.");
   // Fach: angegeben oder das häufigste bei dieser Fehlerart
   const zaehler = new Map<string, number>();
-  for (const z of passend) if (z.themaId) zaehler.set(z.themaId.split("/")[0], (zaehler.get(z.themaId.split("/")[0]) ?? 0) + 1);
+  for (const z of passend) if (fachVon(z)) zaehler.set(fachVon(z), (zaehler.get(fachVon(z)) ?? 0) + 1);
   const fach = d.fach ?? [...zaehler.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
   const optionen = await inhaltOptionen(ich);
   const themen: string[] = [];
@@ -418,7 +421,7 @@ export async function fehlerSetAnlegen(ich: AktuellerNutzer, d: { fach: string |
 /** Die häufigsten Fehlerarten der letzten 60 Tage (offene zählen doppelt), z. B. für „Deine typischen Fehler“ */
 export async function typischeFehler(userId: string) {
   const zeilen = await db
-    .select({ art: fehlerheft.fehlerart, offen: sql<number>`count(*) filter (where not ${fehlerheft.erledigt})::int`, gesamt: sql<number>`sum(${fehlerheft.wieOft})::int`, faecher: sql<string[]>`array_agg(distinct split_part(coalesce(${fehlerheft.themaId}, ''), '/', 1))` })
+    .select({ art: fehlerheft.fehlerart, offen: sql<number>`count(*) filter (where not ${fehlerheft.erledigt})::int`, gesamt: sql<number>`sum(${fehlerheft.wieOft})::int`, faecher: sql<string[]>`array_agg(distinct coalesce(${fehlerheft.fach}, split_part(coalesce(${fehlerheft.themaId}, ''), '/', 1)))` })
     .from(fehlerheft)
     .where(and(eq(fehlerheft.userId, userId), sql`${fehlerheft.fehlerart} is not null`, sql`${fehlerheft.aktualisiertAm} > now() - interval '60 days'`))
     .groupBy(fehlerheft.fehlerart);

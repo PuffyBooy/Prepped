@@ -8,6 +8,10 @@ import { abstandText, pruefungLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
 import { datumKurz, heuteInWien } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
+import { funktionAn } from "@/lib/funktion-pflicht";
+import { darfPruefungsSchluessel, pruefungsSchluessel } from "@/lib/probeschularbeit";
+import { LernplanKnopf } from "@/app/uebungen/dranbleiben/DranbleibenTeile";
+import LehrkraftSchluessel from "@/app/uebungen/probeschularbeit/LehrkraftSchluessel";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -26,6 +30,11 @@ export default async function PruefungSeite({ params }: Props) {
   const tage = tageBis(p.datum, heuteInWien());
   const punkte = prepPunkte(p);
   const probetests = p.themen.flatMap((thema) => thema.bereiche.filter((b) => b.slug === "probetest").map((bereich) => ({ thema, bereich })));
+  // Etappe 14: Probeschularbeit und Lernplan rückwärts (Schalter probeschularbeit, tagesziel); Notenschlüssel der Lehrkraft
+  const [probeAn, zielAn] = await Promise.all([funktionAn("probeschularbeit"), funktionAn("tagesziel")]);
+  const kommt = p.datum >= heuteInWien() && p.themen.length > 0;
+  const schluesselRecht = probeAn && p.dbId !== null && !nutzer.ansichtVon && (await darfPruefungsSchluessel(nutzer, p.dbId));
+  const lehrkraftSchluessel = schluesselRecht && p.dbId ? ((await pruefungsSchluessel([p.dbId])).get(p.dbId) ?? null) : null;
 
   return (
     <main className="seite">
@@ -55,8 +64,15 @@ export default async function PruefungSeite({ params }: Props) {
               🎯 Übungsset für diese Prüfung
             </Link>
           )}
+          {probeAn && kommt && nutzer.rolle === "mitglied" && (
+            <Link href={`/uebungen/probeschularbeit?pruefung=${encodeURIComponent(p.id)}`} className="knopf geist" data-test="probe-knopf">
+              ⏱ Probeschularbeit
+            </Link>
+          )}
+          {zielAn && tage >= 1 && kommt && nutzer.rolle === "mitglied" && <LernplanKnopf pruefungId={p.id} />}
         </div>
       </header>
+      {schluesselRecht && p.dbId && <LehrkraftSchluessel dbId={p.dbId} start={lehrkraftSchluessel} />}
 
       {tage >= 0 && punkte.length > 0 && (
         <PrepListe eingebettet pruefungId={p.id} titel="Deine Checkliste" datumText={`${p.art} · ${datumKurz(p.datum)} · ${abstandText(p.datum)}`} tage={tage} punkte={punkte} />

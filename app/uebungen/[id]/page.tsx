@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { idAusText } from "@/lib/eingaben";
 import { nutzerPflicht } from "@/lib/session";
 import { setLesen, versucheLesen } from "@/lib/uebungen";
@@ -9,6 +9,7 @@ import SetAnsicht from "./SetAnsicht";
 import FormelsammlungKnopf from "@/components/FormelsammlungKnopf";
 import { istMathe } from "@/lib/formelsammlung";
 import { maturaAusFokus, maturaFach } from "@/lib/matura";
+import { PROBE_FOKUS, probeZuSet } from "@/lib/probeschularbeit";
 
 export const metadata: Metadata = { title: "Übungsset" };
 
@@ -20,6 +21,11 @@ export default async function SetSeite({ params }: Props) {
   if (!id || ich.ansichtVon) notFound();
   const set = await setLesen(ich.id, id);
   if (!set) notFound();
+  // Etappe 14: eine Probeschularbeit hat ihre eigene Seite (Uhr, Punkte, Note)
+  if (set.fokus === PROBE_FOKUS) {
+    const probe = await probeZuSet(ich.id, id);
+    if (probe) redirect(`/uebungen/probeschularbeit/${probe}`);
+  }
   const versuche = await versucheLesen(ich.id, id);
   const matura = maturaAusFokus(set.fokus);
   const mathe = istMathe(set.fach) || istMathe(matura ? maturaFach(matura.fach)?.fach : null);

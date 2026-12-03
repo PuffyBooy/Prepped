@@ -1,0 +1,112 @@
+/*
+ * Etappe 14 – Probeschularbeit, Notenrechner, Dranbleiben (Entwurf runde-2 „probe“, Runde 1 „Tagesziel und Serie“).
+ * Ruhige Farbregel: Tinte für Text, Linien und Fortschritt, Fläche für Karten, Limette nur für Haken/Markierung
+ * (erreichtes Tagesziel), Pastell (Pfirsich) nur für die eine schwächste Aufgabe. Kein Rot, keine Ampel.
+ * Nur Tokens aus lib/stile/checkliste.css. Wird von den Seiten und components/TageszielRing.tsx geladen.
+ */
+
+/* ---------- Filter-Chips (Fehlerheft nach Fach, Fach im Notenrechner) ---------- */
+.chip-link {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: 600 14px/1.2 var(--f-body); text-decoration: none; white-space: nowrap;
+}
+.chip-link:hover { border-color: var(--ink); }
+.chip-link.an { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.chip-link:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+
+/* ---------- Tagesziel: Ring ---------- */
+.tz-ring { position: relative; display: inline-grid; place-items: center; flex: none; }
+.tz-ring svg { display: block; transform: rotate(-90deg); }
+.tz-ring .tz-spur { stroke: var(--line); }
+.tz-ring .tz-wert { stroke: var(--ink); transition: stroke-dashoffset 0.4s ease; }
+.tz-ring.erreicht .tz-wert { stroke: var(--lime-tief); }
+.tz-ring-mitte { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; text-align: center; line-height: 1.05; }
+.tz-ring-mitte b { font: 800 22px/1 var(--f-display); letter-spacing: -0.03em; }
+.tz-ring-mitte small { font: 600 11px/1.2 var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.tz-ring.klein .tz-ring-mitte b { font-size: 13px; }
+.tz-ring.klein .tz-ring-mitte small { display: none; }
+@media (prefers-reduced-motion: reduce) { .tz-ring .tz-wert { transition: none; } }
+
+.tz-karte { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.tz-text { display: grid; gap: 6px; min-width: 0; flex: 1 1 220px; }
+.tz-text b { font: 750 19px/1.25 var(--f-display); letter-spacing: -0.02em; }
+
+/* Serie: die letzten 7 Tage als Punkte (geschafft = Tinte, Joker = gestrichelt mit Schneeflocke, heute = Rahmen) */
+.tz-serie { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.tz-serie i {
+  width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card);
+  display: inline-grid; place-items: center; font: 700 11px/1 var(--f-mono); font-style: normal; color: var(--muted);
+}
+.tz-serie i.an { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.tz-serie i.joker { border-style: dashed; border-color: var(--ink); color: var(--ink); }
+.tz-serie i.heute { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tz-zahl { font: 850 44px/0.9 var(--f-display); letter-spacing: -0.05em; }
+
+/* ---------- Lernplan rückwärts ---------- */
+.lp-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lp-tag { display: grid; grid-template-columns: auto 92px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-kasten); background: var(--card); }
+.lp-tag.heute { border: 2px solid var(--ink); }
+.lp-tag.erledigt .lp-inhalt { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--muted); }
+.lp-tag input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--lime-tief); }
+.lp-datum { font: 600 12.5px/1.4 var(--f-mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.lp-inhalt { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.lp-inhalt a { color: var(--ink); }
+@media (max-width: 520px) { .lp-tag { grid-template-columns: auto minmax(0, 1fr); } .lp-datum { grid-column: 2; } .lp-inhalt { grid-column: 2; } }
+
+/* ---------- Probeschularbeit ---------- */
+.ps-wahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ps-option { display: grid; gap: 4px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: var(--r-kasten); background: var(--card); cursor: pointer; text-align: left; font: inherit; color: var(--ink); }
+.ps-option b { font: 750 17px/1.2 var(--f-display); }
+.ps-option small { color: var(--muted); }
+.ps-option[aria-pressed="true"] { border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.ps-option:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+
+.ps-schluessel { width: 100%; border-collapse: collapse; font-size: 15px; }
+.ps-schluessel td, .ps-schluessel th { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.ps-schluessel th { font: 600 12px/1.2 var(--f-mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.ps-schluessel td:first-child { font: 800 17px/1 var(--f-display); width: 2.2em; }
+.ps-schluessel tr.ziel td { background: var(--flaeche); }
+.ps-schluessel input { width: 4.2em; }
+
+.ps-kopf { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.ps-note { width: 112px; height: 112px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; align-content: center; text-align: center; flex: none; box-shadow: var(--schatten-sticker); }
+.ps-note small { font: 600 11px/1 var(--f-mono); text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.8; }
+.ps-note b { font: 850 52px/0.95 var(--f-display); letter-spacing: -0.04em; }
+.ps-note span { font: 600 13px/1.2 var(--f-body); }
+.ps-punkte { font: 850 40px/1 var(--f-display); letter-spacing: -0.04em; }
+.ps-punkte small { font: 600 16px/1 var(--f-body); letter-spacing: 0; color: var(--muted); }
+
+.ps-balken { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
+.ps-balken > span { min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+.ps-balken > b { font: 700 14px/1 var(--f-mono); }
+.ps-balken > i { grid-column: 1 / -1; height: 10px; border-radius: 999px; background: var(--flaeche); overflow: hidden; display: block; }
+.ps-balken > i > em { display: block; height: 100%; background: var(--ink); border-radius: 999px; }
+.ps-balken.schwach > i > em { background: var(--peach); border: 1.5px solid var(--ink); }
+
+.ps-verlust { display: grid; gap: 10px; }
+.ps-verlust-p { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }
+.ps-minus { font: 800 15px/1 var(--f-mono); background: var(--flaeche); border-radius: var(--r-mini); padding: 6px 8px; }
+.ps-uhr { font: 800 22px/1 var(--f-mono); }
+.ps-uhr.knapp { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--ink); }
+.ps-hinweis { color: var(--muted); font-size: 13.5px; }
+
+/* ---------- Notenrechner ---------- */
+.nr-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.nr-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); font: 600 14px/1 var(--f-body); }
+.nr-chip.sa { background: var(--ink); color: var(--paper); }
+.nr-chip b { font: 800 16px/1 var(--f-display); min-width: 1.2em; text-align: center; }
+.nr-chip button { border: 0; background: none; color: inherit; cursor: pointer; font: 700 14px/1 var(--f-body); padding: 4px 6px; border-radius: 999px; }
+.nr-chip button:hover, .nr-chip button:focus-visible { background: color-mix(in srgb, currentColor 15%, transparent); outline: none; }
+.nr-ziel { display: inline-flex; gap: 6px; }
+.nr-ziel button { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: 800 18px/1 var(--f-display); cursor: pointer; }
+.nr-ziel button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.nr-ziel button:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.nr-aus { display: grid; gap: 8px; }
+.nr-satz { font: 750 21px/1.3 var(--f-display); letter-spacing: -0.02em; }
+.nr-satz em { font-style: normal; background: linear-gradient(var(--lime), var(--lime)) no-repeat 0 86% / 100% 0.36em; }
+.nr-neu { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+
+/* Ring als Symbol einer Kachel (Üben, Heute): nur der Ring, ohne Zahl */
+.uebung-kachel-symbol .tz-ring svg, .ikon-kachel .tz-ring svg { width: 34px; height: 34px; }
+.uebung-kachel-symbol .tz-ring-mitte, .ikon-kachel .tz-ring-mitte { display: none; }
+.uebung-kachel-symbol:has(.tz-ring), .ikon-kachel:has(.tz-ring) { background: var(--flaeche); }

@@ -348,6 +348,8 @@ export const pruefung = pgTable(
     notiz: text("notiz").notNull().default(""),
     // gehört zu einem Kurs (sehen nur dessen Schüler); leer = für alle (wie früher)
     kursId: integer("kurs_id").references(() => kurs.id, { onDelete: "cascade" }),
+    /** Etappe 14: Notenschlüssel der Lehrkraft – ab wie viel Prozent Note 1, 2, 3, 4 (null = Standard, lib/notenschluessel.ts) */
+    notenschluessel: jsonb("notenschluessel").$type<number[]>(),
     erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
@@ -1483,6 +1485,8 @@ export const fehlerheft = pgTable(
     quelle: text("quelle").notNull(),
     /** "fach/thema" (für die Gruppierung), falls bekannt */
     themaId: text("thema_id"),
+    /** Etappe 14: Fach (Slug) – auch für Aufgaben ohne Thema (Matura, Probeschularbeit), damit das Fehlerheft für alle Fächer filtert */
+    fach: text("fach"),
     titel: text("titel").notNull().default(""),
     frage: text("frage").notNull(),
     deine: text("deine").notNull().default(""),
@@ -1980,3 +1984,96 @@ export const verbTabelle = pgTable(
   },
   (t) => [index("verb_tabelle_thema_idx").on(t.themaId)],
 );
+
+/* ------------------------------------------------------------------ */
+/* Etappe 14: Probeschularbeit, Notenrechner, Dranbleiben             */
+/* Alle vier Tabellen gehören nur der Person selbst (RLS, drizzle/0059). */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Probeschularbeit: ein Übungsset (fokus „probeschularbeit“, Bausteine dort) plus Dauer, Notenschlüssel und Punkte je Aufgabe.
+ * aufgaben: [{ blockId, titel, typ, punkte }] – die Punkte vergibt der Server (lib/probeschularbeit.ts), nicht die KI.
+ * status: offen → abgegeben. ergebnis: Punkte je Aufgabe, Bewertung offener Antworten (wie Schreibversuch), verlorene Punkte.
+ */
+export const probeschularbeit = pgTable(
+  "probeschularbeit",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    setId: integer("set_id")
+      .notNull()
+      .references(() => uebungsset.id, { onDelete: "cascade" }),
+    fach: text("fach").notNull(),
+    minuten: integer("minuten").notNull(),
+    /** Prüfung aus dem Kalender („12“ oder „d-chemie-0“, wie lib/pruefungen.ts), sonst null */
+    pruefungRef: text("pruefung_ref"),
+    /** ab wie viel Prozent Note 1, 2, 3, 4 */
+    schluessel: jsonb("schluessel").$type<number[]>().notNull(),
+    aufgaben: jsonb("aufgaben").notNull().default([]),
+    maxPunkte: integer("max_punkte").notNull().default(0),
+    status: text("status").notNull().default("offen"),
+    gestartetAm: zeit("gestartet_am"),
+    abgegebenAm: zeit("abgegeben_am"),
+    punkte: integer("punkte"),
+    note: integer("note"),
+    dauerSek: integer("dauer_sek"),
+    ergebnis: jsonb("ergebnis"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("probeschularbeit_user_idx").on(t.userId, t.erstelltAm), uniqueIndex("probeschularbeit_set_idx").on(t.setId)],
+);
+
+/**
+ * Notenrechner „Was brauche ich für den Zweier?“: pro Person und Fach die bisherigen Noten (eintraege), Gewichtung je Art,
+ * Zielnote und der eigene Notenschlüssel (für die Probeschularbeit; null = Standard).
+ */
+export const notenrechner = pgTable(
+  "notenrechner",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    fach: text("fach").notNull(),
+    eintraege: jsonb("eintraege").notNull().default([]),
+    gewichte: jsonb("gewichte"),
+    ziel: integer("ziel").notNull().default(2),
+    schluessel: jsonb("schluessel").$type<number[]>(),
+    aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.fach] })],
+);
+
+/**
+ * Dranbleiben: ein Eintrag pro Person und Tag (Wiener Datum) – gelöste Aufgaben und Lernzeit in Sekunden.
+ * erreicht wird gesetzt, sobald das Tagesziel an diesem Tag geschafft ist (bleibt, auch wenn man das Ziel später ändert).
+ */
+export const lernTag = pgTable(
+  "lern_tag",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tag: date("tag", { mode: "string" }).notNull(),
+    aufgaben: integer("aufgaben").notNull().default(0),
+    sekunden: integer("sekunden").notNull().default(0),
+    erreicht: boolean("erreicht").notNull().default(false),
+    letzteAktivitaet: zeit("letzte_aktivitaet"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.tag] })],
+);
+
+/**
+ * Persönliche Einstellungen fürs Dranbleiben: Tagesziel (art „minuten“ oder „aufgaben“, menge) und die Lernpläne
+ * rückwärts ab einer Prüfung (lernplaene: [{ pruefungRef, titel, fach, datum, tage: [{ datum, punkte, wiederholen, erledigt }] }]).
+ */
+export const dranbleiben = pgTable("dranbleiben", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  zielArt: text("ziel_art").notNull().default("minuten"),
+  zielMenge: integer("ziel_menge").notNull().default(10),
+  lernplaene: jsonb("lernplaene").notNull().default([]),
+  aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
+});

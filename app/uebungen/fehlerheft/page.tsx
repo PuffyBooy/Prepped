@@ -1,3 +1,4 @@
+import "../etappe14.css";
 import SeitenTour from "@/components/SeitenTour";
 import { hinweisOffen } from "@/lib/start";
 import type { Metadata } from "next";
@@ -16,8 +17,10 @@ import { plusAnzeige } from "@/lib/plaene";
 
 export const metadata: Metadata = { title: "Fehlerheft" };
 
-/** Alles, was man bei Übungen falsch hatte – zum gezielten Wiederholen. */
-export default async function FehlerheftSeite() {
+type Props = { searchParams: Promise<{ fach?: string }> };
+
+/** Alles, was man bei Übungen falsch hatte – zum gezielten Wiederholen. Etappe 14: für alle Fächer, mit Fach-Filter. */
+export default async function FehlerheftSeite({ searchParams }: Props) {
   const ich = await nutzerPflicht();
   if (ich.ansichtVon) {
     return (
@@ -26,11 +29,19 @@ export default async function FehlerheftSeite() {
       </main>
     );
   }
-  const [offen, erledigt, typisch, namen, plus] = await Promise.all([fehlerheftLesen(ich.id), fehlerheftLesen(ich.id, true), typischeFehler(ich.id), fachNamen(), plusAnzeige(ich)]);
+  const [alleOffen, erledigt, typisch, namen, plus] = await Promise.all([fehlerheftLesen(ich.id), fehlerheftLesen(ich.id, true), typischeFehler(ich.id), fachNamen(), plusAnzeige(ich)]);
+  // Etappe 14: Fach je Eintrag (eigene Spalte, sonst aus dem Thema) – auch Matura und Probeschularbeit haben eins
+  const fachVon = (f: { fach: string | null; themaId: string | null }) => f.fach || (f.themaId ?? "").split("/")[0] || "";
+  const zaehler = new Map<string, number>();
+  for (const f of alleOffen) zaehler.set(fachVon(f), (zaehler.get(fachVon(f)) ?? 0) + 1);
+  const gewaehlt = (await searchParams).fach ?? "";
+  const filter = zaehler.has(gewaehlt) ? gewaehlt : "";
+  const offen = filter ? alleOffen.filter((f) => fachVon(f) === filter) : alleOffen;
+  const fachName = (slug: string) => (slug ? (namen.get(slug) ?? slug) : "Ohne Fach");
   // Etappe 3: gezielt üben (eigene Übungen mit KI) und Probe-Schularbeit (Probetest) sind Plus
   const abzeichen = (f: "ki_uebungen" | "probetest") => (plus.plus[f] ? plus.titel : null);
   // Fächer mit offenen Fehlern (für die Probe-Schularbeit)
-  const faecher = [...new Set(offen.map((f) => (f.themaId ?? "").split("/")[0]).filter(Boolean))].map((slug) => ({ slug, name: namen.get(slug) ?? slug }));
+  const faecher = [...new Set(offen.map(fachVon).filter(Boolean))].map((slug) => ({ slug, name: fachName(slug) }));
   const gruppen = new Map<string, typeof offen>();
   for (const f of offen) gruppen.set(f.titel || "Sonstiges", [...(gruppen.get(f.titel || "Sonstiges") ?? []), f]);
   const ueben = offen.filter((f) => f.block).slice(0, 40);
@@ -51,7 +62,21 @@ export default async function FehlerheftSeite() {
         <LeerZustand ikon="haken" text="Nichts offen – falsche Antworten aus Übungen landen automatisch hier." knopf={{ href: "/uebungen/neu", text: "Übungsset bauen" }} />
       ) : (
         <>
-          <FehlerUeben eintraege={ueben.map((f) => ({ id: f.id, block: f.block!, titel: f.titel }))} />
+          {zaehler.size > 1 && (
+            <nav className="reihe fehler-faecher" aria-label="Nach Fach filtern" style={{ gap: 8 }}>
+              <Link href="/uebungen/fehlerheft" className={`chip-link${filter ? "" : " an"}`} aria-current={filter ? undefined : "page"}>
+                Alle Fächer · {alleOffen.length}
+              </Link>
+              {[...zaehler.entries()]
+                .sort((a, b) => fachName(a[0]).localeCompare(fachName(b[0]), "de"))
+                .map(([slug, n]) => (
+                  <Link key={slug || "ohne"} href={`/uebungen/fehlerheft?fach=${encodeURIComponent(slug)}`} className={`chip-link${filter === slug ? " an" : ""}`} aria-current={filter === slug ? "page" : undefined} data-fach={slug}>
+                    {fachName(slug)} · {n}
+                  </Link>
+                ))}
+            </nav>
+          )}
+          <FehlerUeben eintraege={ueben.map((f) => ({ id: f.id, block: f.block!, titel: f.titel }))} fach={filter ? fachName(filter) : null} />
           {typisch.length > 0 && (
             <section className="panel fehler-typisch" id="typisch">
               <h2 style={{ fontSize: 20 }}>Deine typischen Fehler</h2>
