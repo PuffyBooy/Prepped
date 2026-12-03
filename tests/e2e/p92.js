@@ -2,14 +2,14 @@
 // - Übersicht /konto: Profilkopf, Konto-Check (email, schule, erinnerungen, passkey, zwei-faktor), 7 Kacheln, Menü links
 // - jede der 7 Bereichsseiten lädt mit ihrer Überschrift, das Menü markiert sie, die wichtigsten Abschnitte sind da
 // - alte Links /konto#erinnerungen, /konto#eltern, /konto#code führen in den passenden Bereich (app/konto/AnkerWeiche.tsx);
-//   Konto-Menü oben: „Plan & Codes“ → /konto/plan, „Einstellungen“ → /konto/darstellung
+//   Konto-Menü oben: „Mitgliedschaft“ → /konto/plan, „Einstellungen“ → /konto/darstellung
 // - Profilbild: Farbe wählen → user.bild_farbe gespeichert, nach dem Neuladen im Menü links und im Profilkopf
 // - ein Feld für alle Codes (Konto → Schule): Klassen-Code → in der Klasse, Plus-Code → Plan Plus über „Einlösecode“
 // - Geräte: dieselbe Person in zwei Browsern → 2 Zeilen, eine „dieses Gerät“; „Überall sonst abmelden“ beendet die andere
 //   Sitzung (dort dann /konto → /login); ein einzelnes Gerät abmelden geht auch
 // - Handy (390 px): Menü weg, Kacheln als Liste untereinander, in den Bereichen „‹ Konto“ zurück
 // - dunkel: alle Seiten ohne Fehler im Browser, Karten dunkel
-// - Lehrkraft: „Lehrkraft“ und „unterrichtet …“; Admin: Plan „alles frei“, kein Code-Feld, kein „Plan & Codes“ im Menü
+// - Lehrkraft: „Lehrkraft“ und „unterrichtet …“; Admin: Plan „alles frei“, kein Code-Feld, keine „Mitgliedschaft“ im Menü
 // - „Als Nutzer ansehen“ und Demo: Passkeys, Zwei-Faktor, Geräte und Code-Feld ausgeblendet, nichts änderbar
 // Am Ende: Klasse P92, Codes und Zuweisungen weg, Startphase-Einstellung und Profilbild-Farbe wie vorher, Demo beendet.
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
@@ -27,7 +27,8 @@ const uid = (n) => sql(`select id from "user" where username = '${n}'`);
 const BEREICHE = [
   ['profil', 'Profil', ['#bild', '#name', '#nummer', '#wer-sieht-was']],
   ['schule', 'Schule & Klassen', ['#schulen', '#klassen', '#code']],
-  ['plan', 'Plan & Codes', ['#plan', '#plan-code']],
+  // Mitgliedschaft (Etappe 6.3): Überschrift je nach Plan, darum Kopfzeile statt h1; Code einlösen unter Schule & Klassen
+  ['plan', 'Mitgliedschaft', ['#plan', '[data-paket="plus"]']],
   ['sicherheit', 'Anmeldung & Sicherheit', ['#e-mail', '#anmeldewege', '#passwort', '#passkeys', '#zwei-faktor', '#geraete']],
   ['benachrichtigungen', 'Benachrichtigungen', ['#erinnerungen', '#kalender']],
   ['darstellung', 'Darstellung & Hilfe', ['#einstellungen', '#hilfe']],
@@ -101,7 +102,7 @@ function aufraeumen() {
       const fehlt = [];
       for (const t of teile) if ((await a.locator(t).count()) === 0) fehlt.push(t);
       const an = await a.locator(`nav.konto-menue a[data-bereich="${slug}"]`).getAttribute('aria-current');
-      pruef(r.status() === 200 && h1 === titel && fehlt.length === 0 && an === 'page', `/konto/${slug}: „${h1}“, Menü markiert` + (fehlt.length ? ', fehlt: ' + fehlt.join(' ') : ''));
+      pruef(r.status() === 200 && (h1 === titel || (slug === 'plan' && (await text(a, '.konto-eyebrow')).toLowerCase().includes('mitgliedschaft'))) && fehlt.length === 0 && an === 'page', `/konto/${slug}: „${h1}“, Menü markiert` + (fehlt.length ? ', fehlt: ' + fehlt.join(' ') : ''));
     }
     await a.goto(B + '/konto/plan');
     pruef((await a.locator('#plan [data-verbrauch]').count()) === 2, 'Plan: Verbrauch (Tutor-Fragen heute, Hochlade-Stapel)');
@@ -117,7 +118,7 @@ function aufraeumen() {
     }
     await a.locator('.kopf [data-menue="konto"] > button').click();
     const kopf = await a.locator('.kopf [data-menue="konto"] .menue-liste a').evaluateAll((as) => as.map((x) => x.textContent.trim() + '>' + x.getAttribute('href')));
-    pruef(kopf.includes('Mein Konto>/konto') && kopf.includes('Plan & Codes>/konto/plan') && kopf.includes('Einstellungen>/konto/darstellung') && !kopf.some((x) => x.startsWith('Meine Daten')), 'Konto ▾: ' + kopf.join(' '));
+    pruef(kopf.includes('Mein Konto>/konto') && kopf.includes('Mitgliedschaft>/konto/plan') && kopf.includes('Einstellungen>/konto/darstellung') && !kopf.some((x) => x.startsWith('Meine Daten')), 'Konto ▾: ' + kopf.join(' '));
     await a.locator('.kopf [data-menue="konto"] .menue-liste a', { hasText: 'Einstellungen' }).click();
     await a.waitForURL(/\/konto\/darstellung$/, { timeout: 10000 }).catch(() => {});
     pruef(a.url().endsWith('/konto/darstellung') && (await text(a, 'h1')) === 'Darstellung & Hilfe', 'Konto ▾ → Einstellungen öffnet Darstellung & Hilfe');
@@ -164,7 +165,7 @@ function aufraeumen() {
     await a.goto(B + '/konto/plan');
     pruef(/Plus/.test(await text(a, '#plan [data-plan-name]')) && /Einlösecode/.test(await text(a, '#plan [data-plan-quelle]')), 'Konto → Plan: Plus über „Einlösecode“');
     await a.goto(B + '/konto');
-    pruef((await text(a, 'a.konto-kachel[data-kachel="plan"]')).includes('Plus'), 'Kachel „Plan & Codes“ zeigt Plus');
+    pruef((await text(a, 'a.konto-kachel[data-kachel="plan"]')).includes('Plus'), 'Kachel „Mitgliedschaft“ zeigt Plus');
     fehler.push(...a.__fehler);
 
     console.log('6 Angemeldete Geräte');
@@ -223,7 +224,7 @@ function aufraeumen() {
     let dunkel = true;
     for (const pfad of ['/konto', ...BEREICHE.map(([s]) => '/konto/' + s)]) {
       await d.goto(B + pfad);
-      const hell = await d.locator('.konto-karte, .panel').first().evaluate((e) => { const [r, g, bl] = getComputedStyle(e).backgroundColor.match(/\d+/g).map(Number); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; });
+      const hell = await d.locator('.konto-karte, .panel, .ms-paket, .app-kachel').first().evaluate((e) => { const [r, g, bl] = getComputedStyle(e).backgroundColor.match(/\d+/g).map(Number); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; });
       if (hell > 110) { dunkel = false; console.log('    hell:', pfad, hell); }
     }
     await d.goto(B + '/konto');
@@ -253,12 +254,14 @@ function aufraeumen() {
     pruef((await text(ad, 'a.konto-kachel[data-kachel="plan"]')).includes('Als Admin ist alles frei'), 'Admin: Kachel „Als Admin ist alles frei“');
     pruef(!(await checks(ad)).some(([k]) => k === 'schule'), 'Admin: Konto-Check ohne „Schule wählen“');
     await ad.locator('.kopf [data-menue="konto"] > button').click();
-    pruef(!(await text(ad, '.kopf [data-menue="konto"] .menue-liste')).includes('Plan & Codes'), 'Admin: kein „Plan & Codes“ im Konto-Menü');
+    pruef(!(await text(ad, '.kopf [data-menue="konto"] .menue-liste')).includes('Mitgliedschaft'), 'Admin: keine „Mitgliedschaft“ im Konto-Menü');
     await ad.keyboard.press('Escape');
 
     console.log('10 Als Nutzer ansehen');
     await ad.goto(B + '/admin/nutzer');
-    await ad.locator('tr', { hasText: 'a@x.at' }).getByRole('button', { name: '👁 Ansehen' }).click();
+    const zeileA = ad.locator('tr', { hasText: 'a@x.at' });
+    await zeileA.locator('.la-menue > summary').click(); // Aktionen stecken im ⋯-Menü der Zeile
+    await zeileA.getByRole('button', { name: 'Ansehen', exact: true }).click();
     await ad.waitForSelector('.ansicht-leiste', { timeout: 15000 });
     await ad.goto(B + '/konto');
     pruef((await text(ad, '.konto-hinweis')).includes('Du siehst das Konto von @schueler.a'), 'Hinweis „Du siehst das Konto von @schueler.a“');

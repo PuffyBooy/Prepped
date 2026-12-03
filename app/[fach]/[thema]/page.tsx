@@ -1,12 +1,15 @@
 import SeitenTour from "@/components/SeitenTour";
 import FormelsammlungKnopf from "@/components/FormelsammlungKnopf";
+import Ikon from "@/components/Ikon";
+import { ART_IKON } from "@/components/seite/artIkon";
+import { seitenArt } from "@/lib/stile/seite";
+import { fachStil } from "@/lib/stile/faecher";
 import { istMathe } from "@/lib/formelsammlung";
 import { hinweisOffen } from "@/lib/start";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import MerkStern from "@/components/MerkStern";
-import WunschFormular from "@/components/WunschFormular";
 import ErklaerKnopf from "@/components/ErklaerKnopf";
 import PodcastPlayer from "@/components/PodcastPlayer";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
@@ -63,24 +66,25 @@ export default async function ThemaSeite({ params }: Props) {
   gruppen.sort((a, b) => Number(Boolean(a.ordner)) - Number(Boolean(b.ordner)));
 
   return (
-    <main className="seite">
+    <main className="seite thema-seite fach-farbe" style={fachStil(fach.slug)}>
       <header className="stapel" style={{ gap: 8 }}>
         <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
-          <Link href={`/${fach.slug}`} className="knopf geist klein">
-            ← {fach.name}
-          </Link>
+          <p className="kicker brotkrumen">
+            <span className="fach-punkt" aria-hidden />
+            <Link href="/faecher">Fächer</Link> <span aria-hidden>/</span> <Link href={`/${fach.slug}`}>{fach.name}</Link>
+          </p>
           <div className="reihe" style={{ gap: 8 }}>
             {istMathe(fach.slug) && an.has("formelsammlung") && <FormelsammlungKnopf />}
             {bearbeiten && (
               <Link href={`/unterricht/stoff/thema/${fach.slug}/${thema.slug}`} className="knopf geist klein">
-                ✎ Thema bearbeiten
+                <Ikon name="stift" groesse={16} /> Thema bearbeiten
               </Link>
             )}
           </div>
         </div>
         <div className="reihe" style={{ gap: 8 }}>
           {an.has("pruefungen") && kommend.map((p) => (
-            <Link key={p.id} href={`/pruefungen/${p.id}`} className="abzeichen" style={{ textDecoration: "none" }}>
+            <Link key={p.id} href={`/pruefungen/${p.id}`} className={`abz ${p.art === "Schularbeit" ? "sa" : "test"}`} style={{ textDecoration: "none" }}>
               {p.titel}: {datumKurz(p.datum)} ({abstandText(p.datum)})
             </Link>
           ))}
@@ -88,14 +92,16 @@ export default async function ThemaSeite({ params }: Props) {
           <span className="leise klein mono">{datumKurz(thema.datum)}</span>
         </div>
         <div className="reihe" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-          <h1>{thema.titel}</h1>
+          <h1>
+            <span className="mark">{thema.titel}</span>
+          </h1>
           <MerkStern eintrag={{ id: thema.id, titel: thema.titel, unter: fach.name, href: `/${fach.slug}/${thema.slug}` }} />
         </div>
         {thema.beschreibung && <p className="lead">{thema.beschreibung}</p>}
         <div className="reihe" style={{ gap: 8 }}>
           {an.has("uebungen") && (
             <Link href={`/uebungen/neu?fach=${fach.slug}&thema=${thema.slug}`} className="knopf geist klein">
-              🎯 Eigene Übungen bauen{plus.plus.ki_uebungen && <PlusAbzeichen titel={plus.titel} />}
+              <Ikon name="ziel" groesse={16} /> Eigene Übungen bauen{plus.plus.ki_uebungen && <PlusAbzeichen titel={plus.titel} />}
             </Link>
           )}
           {!nutzer.ansichtVon && an.has("ki_tutor") && <ErklaerKnopf fach={fach.slug} thema={thema.titel} />}
@@ -120,12 +126,12 @@ export default async function ThemaSeite({ params }: Props) {
       ) : (
         gruppen.map((g) => (
           <section key={g.ordner || "-"} className="stapel" style={{ gap: 10 }}>
-            {g.ordner && <h2 className="ordner-titel">📁 {g.ordner}</h2>}
+            {g.ordner && <h2 className="ordner-titel">{g.ordner}</h2>}
             <div className="kacheln">
               {g.bereiche.map((b) => (
                 <Link key={b.id} href={`/${fach.slug}/${thema.slug}/${b.slug}`} className="kachel">
                   <span className="symbol" aria-hidden>
-                    {b.symbol ?? b.titel.charAt(0)}
+                    <Ikon name={ART_IKON[seitenArt(b.slug)]} />
                   </span>
                   <h2>{b.titel}</h2>
                   {b.beschreibung && <span className="leise klein">{b.beschreibung}</span>}
@@ -137,15 +143,6 @@ export default async function ThemaSeite({ params }: Props) {
         ))
       )}
 
-      {an.has("wuensche_fragen") && (
-        <details className="panel wunsch-box">
-          <summary>💡 Fehlt dir hier was? Stoff wünschen</summary>
-          <WunschFormular fest={{ wert: `${fach.slug}/${thema.slug}`, name: thema.titel }} kompakt />
-          <Link href="/wuensche" className="klein" style={{ justifySelf: "start" }}>
-            Alle Wünsche ansehen →
-          </Link>
-        </details>
-      )}
       {nutzer.rolle === "mitglied" && (await hinweisOffen(nutzer, "thema")) && <SeitenTour id="thema" />}
     </main>
   );

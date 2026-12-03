@@ -198,6 +198,7 @@ export default async function PersonSeite({ params }: { params: Promise<{ id: st
           zweiFaktor={p.zweiFaktor}
           passkeys={p.passkeys}
           tester={p.tester}
+          protokoll={`/admin/protokoll?person=${encodeURIComponent(p.id)}`}
         />
       </section>
 

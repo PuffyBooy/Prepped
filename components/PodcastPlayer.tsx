@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { podcastEntfernen, podcastErstellen, podcastStatus } from "@/app/podcast/aktionen";
+import Ikon from "@/components/Ikon";
 
 type Zeile = { kapitel: string; sprecher: "A" | "B"; text: string; start: number };
 /** version: ändert sich mit jeder neuen Datei – damit der Browser nach „Neu erzeugen“ nicht die alte aus dem Zwischenspeicher spielt */
@@ -57,7 +58,7 @@ export default function PodcastPlayer({ themaId, themaTitel, podcast, bereit, ve
     return (
       <section className="podcast podcast-leer">
         <span className="podcast-symbol" aria-hidden>
-          🎧
+          <Ikon name="kopfhoerer" />
         </span>
         <div className="stapel" style={{ gap: 4 }}>
           <b>{hoer ? "Hörfassung dieser Seite" : "Podcast zu diesem Thema"}</b>
@@ -79,7 +80,7 @@ export default function PodcastPlayer({ themaId, themaTitel, podcast, bereit, ve
     return (
       <section className="podcast podcast-leer" role="status">
         <span className="podcast-symbol" aria-hidden>
-          🎧
+          <Ikon name="kopfhoerer" />
         </span>
         <div className="stapel" style={{ gap: 6, flex: 1 }}>
           <b>{hoer ? "Die Hörfassung wird erstellt …" : "Der Podcast wird erstellt …"}</b>
@@ -181,7 +182,7 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen, seiteId }: {
           {spielt ? "❚❚" : "▶"}
         </button>
         <div className="stapel" style={{ gap: 2, minWidth: 0, flex: 1 }}>
-          <b className="podcast-titel">🎧 {p.titel || themaTitel}</b>
+          <b className="podcast-titel">{p.titel || themaTitel}</b>
           <span className="leise klein">
             {kapitel[aktuellesKapitel]?.titel ?? ""} · {zeit(jetzt)} / {zeit(dauer)}
           </span>

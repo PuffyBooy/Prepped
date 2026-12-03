@@ -30,6 +30,7 @@ import { KarteAnsicht, WerkzeugZeile } from "@/components/TutorKarten";
 import { Anhoeren, AufnahmeLeiste, mikroGrund, StimmKarte, useAufnahme } from "@/components/TutorStimme";
 import { vorlesenFreischalten } from "@/lib/browser/vorlesen";
 import { teilAnhaengen, type AbhakenKarte, type Ereignis, type Teil } from "@/lib/tutor-teile";
+import Ikon from "@/components/Ikon";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
 import { PlusKarte } from "@/components/PlusSperre";
 import type { Funktion, PlusAnzeige } from "@/lib/plaene-katalog";
@@ -87,7 +88,7 @@ const BEISPIELE = [
 const NICHT_WEITER = "Ich komm hier nicht weiter: ";
 
 /** Kachel in der Begrüßung: Name ist nur der Titel (z. B. „Mündlich prüfen“), die Zeile darunter ist die Beschreibung */
-function Kachel({ sym, titel, text, haupt = false, onClick, disabled, plus }: { sym: string; titel: string; text: string; haupt?: boolean; onClick: () => void; disabled: boolean; plus?: string | null }) {
+function Kachel({ sym, titel, text, haupt = false, onClick, disabled, plus }: { sym: React.ReactNode; titel: string; text: string; haupt?: boolean; onClick: () => void; disabled: boolean; plus?: string | null }) {
   const id = useId();
   return (
     <button type="button" className={haupt ? "tutor-kachel haupt" : "tutor-kachel"} onClick={onClick} disabled={disabled} aria-labelledby={id + "t"} aria-describedby={id + "b"}>
@@ -492,7 +493,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           </div>
         )}
         <button type="button" className="knopf tutor-knopf" onClick={oeffnen} aria-haspopup="dialog">
-          💬 <span className="ausblenden-mobil">Frag den </span>Tutor
+          <Ikon name="tutor" groesse={18} /> <span className="ausblenden-mobil">Frag den </span>Tutor
         </button>
       </>
     );
@@ -517,13 +518,13 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
     <div className="tutor-start">
       <div className="tutor-kacheln tutor-schnell">
         {allgemein ? (
-          <Kachel haupt sym="📅" titel="Was kommt als Nächstes?" text="Deine nächste Prüfung und wo du anfängst" onClick={() => fragen(ERKLAER_PLAN)} disabled={laeuft} />
+          <Kachel haupt sym={<Ikon name="kalender" />} titel="Was kommt als Nächstes?" text="Deine nächste Prüfung und wo du anfängst" onClick={() => fragen(ERKLAER_PLAN)} disabled={laeuft} />
         ) : (
-          <Kachel haupt sym="🗣️" titel="Erklär's mir" text="Du erklärst, Mia fragt nach" onClick={() => fragen(erklaerStart(titel))} disabled={laeuft} />
+          <Kachel haupt sym={<Ikon name="tutor" />} titel="Erklär's mir" text="Du erklärst, Mia fragt nach" onClick={() => fragen(erklaerStart(titel))} disabled={laeuft} />
         )}
-        <Kachel sym="🎯" titel="Übungsfragen" text="5 Fragen, leicht bis schwer" onClick={() => fragen(allgemein ? UEBUNGSFRAGEN_ALLGEMEIN : UEBUNGSFRAGEN)} disabled={laeuft} />
+        <Kachel sym={<Ikon name="ziel" />} titel="Übungsfragen" text="5 Fragen, leicht bis schwer" onClick={() => fragen(allgemein ? UEBUNGSFRAGEN_ALLGEMEIN : UEBUNGSFRAGEN)} disabled={laeuft} />
         <Kachel
-          sym="🎤"
+          sym={<Ikon name="mikrofon" />}
           titel="Mündlich prüfen"
           text="Eine Frage nach der anderen, wie bei der Prüfung"
           plus={plusTitel("tutor_muendlich")}
@@ -536,7 +537,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           disabled={laeuft}
         />
         <Kachel
-          sym="📷"
+          sym={<Ikon name="kamera" />}
           titel="Foto schicken"
           text="Heft fotografieren, ich schau es mir an"
           plus={plusTitel("tutor_foto")}
@@ -547,7 +548,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           }}
           disabled={laeuft}
         />
-        <Kachel sym="💡" titel="Ich komm nicht weiter" text="Tipps statt fertiger Lösung" onClick={() => vorbefuellen(NICHT_WEITER)} disabled={laeuft} />
+        <Kachel sym={<Ikon name="licht" />} titel="Ich komm nicht weiter" text="Tipps statt fertiger Lösung" onClick={() => vorbefuellen(NICHT_WEITER)} disabled={laeuft} />
       </div>
       <div className="tutor-beispiele">
         <span className="leise klein">Oder frag einfach, zum Beispiel</span>
@@ -566,7 +567,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   const muendlichFrage = (
     <div className="tutor-ueberblick ts-wahl" role="group" aria-label="Mündlich prüfen">
       <div className="tutor-ueberblick-kopf">
-        <b>🎤 Mündlich prüfen: Wie willst du antworten?</b>
+        <b>Mündlich prüfen: Wie willst du antworten?</b>
         <button type="button" className="rund" onClick={() => setMuendlichWahl(false)} aria-label="Zurück">
           ✕
         </button>
@@ -587,7 +588,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
             void fragen(allgemein ? MUENDLICH_STIMME_ALLGEMEIN : MUENDLICH_STIMME);
           }}
         >
-          🎙 Mit Stimme
+          <Ikon name="mikrofon" groesse={16} /> Mit Stimme
         </button>
         <button
           type="button"
@@ -638,7 +639,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         </div>
         {!seite && (
           <button type="button" className="rund" onClick={listeZeigen} aria-label="Frühere Gespräche" title="Frühere Gespräche" aria-pressed={Boolean(liste)}>
-            🕘
+            <Ikon name="uhr" groesse={18} />
           </button>
         )}
         {kannFragen && verlauf.length > 0 && !liste && (
@@ -650,7 +651,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
             aria-label="Was kann der Tutor?"
             title="Was kann der Tutor?"
           >
-            <span aria-hidden="true">✨</span>
+            <Ikon name="funken" groesse={16} />
             <span className="tutor-kann-text">Was kann der Tutor?</span>
           </button>
         )}
@@ -745,7 +746,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                   // eslint-disable-next-line @next/next/no-img-element -- lokale Vorschau (data:-URL), nichts zu optimieren
                   <img src={n.vorschau} alt="Dein Foto" className="tutor-foto" />
                 )}
-                {n.mitFoto && !n.vorschau && <span className="leise klein">📷 mit Foto (nicht gespeichert)</span>}
+                {n.mitFoto && !n.vorschau && <span className="leise klein">mit Foto (nicht gespeichert)</span>}
                 {n.rolle === "assistant" && n.text ? (
                   <>
                     <AntwortMitQuellen
@@ -769,7 +770,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                       <small>{gemerkt[i]}</small>
                     ) : (
                       <button type="button" onClick={() => fuerLehrer(i, n.text)} title="Diese Frage auf die Liste für die nächste Stunde setzen">
-                        🧑‍🏫 Für den Lehrer merken
+                        <Ikon name="personen" groesse={15} /> Für den Lehrer merken
                       </button>
                     )}
                   </div>
@@ -812,7 +813,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               <div className="tutor-erklaer-ende">
                 <span className="leise klein">Du erklärst gerade Mia. Wenn du fertig bist:</span>
                 <button type="button" className="knopf klein" onClick={() => fragen(ERKLAER_ENDE)}>
-                  ✅ Fertig – wie war ich?
+                  <Ikon name="haken" groesse={16} /> Fertig – wie war ich?
                 </button>
               </div>
             )}
@@ -918,7 +919,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                     title="Frage einsprechen (höchstens 90 Sekunden)"
                     disabled={laeuft || sprache.zustand === "schreibt" || sprache.zustand === "startet"}
                   >
-                    🎙
+                    <Ikon name="mikrofon" groesse={18} />
                   </button>
                 )}
                 <button
@@ -929,7 +930,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                   title={fotoFrei ? "Foto vom Heft anhängen" : "Foto vom Heft anhängen – Plus"}
                   disabled={laeuft}
                 >
-                  📷
+                  <Ikon name="kamera" groesse={18} />
                 </button>
                 <button type="submit" className="knopf klein" disabled={laeuft || sprache.zustand !== "aus" || (!eingabe.trim() && !foto)}>
                   {laeuft ? "…" : "Senden"}
@@ -955,7 +956,7 @@ export function AntwortMitQuellen({ text, letzte, laeuft, suchen }: { text: stri
       <Md text={anzeige} kiAntwort />
       {quellen.length > 0 && (
         <div className="tutor-quellen">
-          <b className="klein">🔎 Quellen aus dem Internet</b>
+          <b className="klein">Quellen aus dem Internet</b>
           <ul>
             {quellen.map((q) => (
               <li key={q.url}>
@@ -972,7 +973,7 @@ export function AntwortMitQuellen({ text, letzte, laeuft, suchen }: { text: stri
         <div className="tutor-websuche">
           <span className="klein">Dazu steht nichts im Lernstoff. Soll ich im Internet nachsehen?</span>
           <button type="button" className="knopf klein" onClick={() => suchen(begriff)}>
-            🔎 Im Internet suchen
+            <Ikon name="suche" groesse={16} /> Im Internet suchen
           </button>
           <span className="leise klein">Sucht nach „{begriff}“ · zählt als 1 Frage</span>
         </div>

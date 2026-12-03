@@ -1,5 +1,5 @@
 "use server";
-/** Konto → Plan: Einlösecode einlösen (lib/plaene.ts codeEinloesen) */
+/** Plus-Code einlösen (über das eine Code-Feld unter Konto → Schule & Klassen) (lib/plaene.ts codeEinloesen) */
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { pruefeText } from "@/lib/eingaben";

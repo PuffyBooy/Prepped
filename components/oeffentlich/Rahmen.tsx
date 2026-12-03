@@ -32,16 +32,22 @@ export default async function OeffentlicherRahmen({
   seite,
   familie,
   aktiv,
+  stil,
+  schule,
   children,
 }: {
   seite: string;
   familie?: "f1" | "f2" | "f3";
   aktiv?: NavPunkt;
+  /** zusätzliche CSS-Variablen für den ganzen Bereich (z. B. Schulfarbe auf der Schulseite) */
+  stil?: React.CSSProperties;
+  /** Schulseite einer offiziellen Schule mit eigener Farbe: setzt data-schule (lib/stile/schule.css) */
+  schule?: boolean;
   children: React.ReactNode;
 }) {
   const ich = await nutzerLesen();
   return (
-    <div className={`oe oe-${seite}${familie ? ` oe-${familie}` : ""}`}>
+    <div className={`oe oe-${seite}${familie ? ` oe-${familie}` : ""}`} style={stil} {...(schule ? { "data-schule": "" } : {})}>
       <SymbolDefs />
       {!ich && <OeffentlicherKopf aktiv={aktiv} />}
       <main id="inhalt">{children}</main>

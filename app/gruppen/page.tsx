@@ -24,7 +24,7 @@ export default async function GruppenSeite() {
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
         <h1>Gruppen</h1>
-        <p className="lead">Deine Gruppen und Klassen: Prüfungen, Fächer, Wünsche, Fragen und Dateien an einem Ort.</p>
+        <p className="lead">Deine Gruppen und Klassen: Prüfungen, Fächer, Fragen und Dateien an einem Ort.</p>
       </header>
 
       {anfragen.length > 0 && (

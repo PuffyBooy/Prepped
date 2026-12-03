@@ -17,6 +17,7 @@ import Logo from "@/components/Logo";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
 import Avatar from "@/components/Avatar";
 import type { PersonBild } from "@/lib/avatar";
+import { BILD_FARBEN, initialen, type BildFarbe } from "@/lib/konto-bereiche";
 
 export type NavPruefung = { id: string; titel: string; artKurz: string; fachName: string; datumKurz: string };
 
@@ -46,6 +47,10 @@ type Props = {
   bild?: PersonBild | null;
   /** Etappe 8: dieses Gerät merkt sich die Person (lib/geraet-merken.ts) – Haken „Auf diesem Gerät vergessen“ beim Abmelden */
   geraetGemerkt?: boolean;
+  /** Schüler:in hat eine Lehrkraft (sonst fehlt „Frage an die Lehrkraft“ im Menü „Gruppen“) */
+  mitLehrkraft?: boolean;
+  /** Farbe des Profilbilds (Konto → Profil) */
+  bildFarbe?: BildFarbe;
 };
 
 /** Admin-Bereiche fürs Blatt „Admin“ am Handy (gleiche Reihenfolge wie die Seitenleiste) */
@@ -74,12 +79,11 @@ function MenueEintrag({ e }: { e: NavEintrag }) {
   );
 }
 
-/** Kommende Prüfungen (im Menü „Lernen“) */
+/** Kommende Prüfungen (im Menü „Lernen“, breit als rechte Spalte) */
 function PruefungenListe({ pruefungen }: { pruefungen: NavPruefung[] }) {
   if (pruefungen.length === 0) return null;
   return (
-    <>
-      <div className="menue-trenner" />
+    <div className="menue-rechts" role="group" aria-label="Als Nächstes">
       <span className="menue-titel">Als Nächstes</span>
       {pruefungen.slice(0, 3).map((p) => (
         <Link key={p.id} href={`/pruefungen/${p.id}`} className="menue-zweizeilig">
@@ -91,7 +95,7 @@ function PruefungenListe({ pruefungen }: { pruefungen: NavPruefung[] }) {
           </small>
         </Link>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -124,15 +128,17 @@ function Punkt({ p, pruefungen }: { p: NavPunkt; pruefungen: NavPruefung[] }) {
       }
       label={p.zahl ? `${p.text}, ${p.zahl} offen` : undefined}
     >
-      {p.abschnitte.map((a, i) => (
-        <div key={i} className="menue-gruppe" role="group" aria-label={a.titel ?? p.text}>
-          {i > 0 && <div className="menue-trenner" />}
-          {a.titel && <span className="menue-titel">{a.titel}</span>}
-          {a.eintraege.map((e) => (
-            <MenueEintrag key={e.href} e={e} />
-          ))}
-        </div>
-      ))}
+      <div className="menue-links">
+        {p.abschnitte.map((a, i) => (
+          <div key={i} className="menue-gruppe" role="group" aria-label={a.titel ?? p.text}>
+            {i > 0 && <div className="menue-trenner" />}
+            {a.titel && <span className="menue-titel">{a.titel}</span>}
+            {a.eintraege.map((e) => (
+              <MenueEintrag key={e.href} e={e} />
+            ))}
+          </div>
+        ))}
+      </div>
       {p.id === "lernen" && <PruefungenListe pruefungen={pruefungen} />}
     </NavMenue>
   );
@@ -148,10 +154,14 @@ function Glocke({ zahl }: { zahl: number }) {
   );
 }
 
-/** Personen-Symbol: wird am Handy statt des Benutzernamens angezeigt (Platz sparen). */
-function PersonSymbol() {
+/** Rundes Profilbild mit Initialen (am Handy steht nur das, ohne Namen) */
+function PersonSymbol({ nutzer, farbe }: { nutzer: AktuellerNutzer; farbe?: BildFarbe }) {
+  // gewählte Farbe des Profilbilds (Konto → Profil); ohne Wahl Limette aus dem CSS
+  const f = farbe && farbe !== "limette" ? BILD_FARBEN[farbe] : null;
   return (
-    <Ikon name="konto" groesse={20} className="konto-symbol" strich={2} />
+    <span className="konto-avatar" aria-hidden style={f ? { background: f.farbe, color: f.text } : undefined}>
+      {initialen(nutzer)}
+    </span>
   );
 }
 
@@ -160,13 +170,14 @@ function PersonSymbol() {
  * Breit: Logo · Hauptpunkte (Menüs klappen auf) · Suche · Glocke · Hell/Dunkel · Konto ▾.
  * Handy: oben Logo · Suche · Glocke · Konto ▾, unten die Leiste; Menüpunkte öffnen dort ein Blatt von unten.
  */
-export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null, tester = false, funktionen, bild = null, geraetGemerkt = false }: Props) {
+export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null, tester = false, funktionen, bild = null, geraetGemerkt = false, mitLehrkraft = true, bildFarbe }: Props) {
   const nav = navigation(nutzer.rolle, {
     zahlen: { offeneAbgaben, postfachNeu, zurFreigabe },
     gruppen,
     fachPfade: faecher.map((f) => `/${f}`),
     adminBereiche: nutzer.rolle === "admin" ? adminLinks() : [],
     funktionen,
+    mitLehrkraft,
   });
   const an = (k: string) => !funktionen || funktionen.includes(k);
   const rolle = ROLLE_TEXT[nutzer.rolle];
@@ -222,9 +233,9 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
             hrefs={nav.konto.map((k) => k.href)}
             titel={
               <>
+                {bild ? <Avatar bild={bild} groesse={28} className="kopf-avatar" /> : <PersonSymbol nutzer={nutzer} farbe={bildFarbe} />}
                 <span className={nutzer.vorname ? "konto-name" : "mono konto-name"}>{nutzer.vorname || nutzer.benutzername}</span>
                 {tester && <BetaAbzeichen className="konto-beta" />}
-                {bild ? <Avatar bild={bild} groesse={28} className="kopf-avatar" /> : <PersonSymbol />}
               </>
             }
             label={`Konto: ${nutzer.benutzername}`}

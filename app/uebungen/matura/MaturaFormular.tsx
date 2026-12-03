@@ -37,7 +37,7 @@ export default function MaturaFormular({ faecher, rand }: { faecher: Fach[]; ran
   const teilName = fach.teile.find((t) => t.id === teil)?.name ?? "";
   return (
     <form
-      className="matura-raster"
+      className="matura-raster app-formular"
       onSubmit={(e) => {
         e.preventDefault();
         starten(async () => {
@@ -54,7 +54,7 @@ export default function MaturaFormular({ faecher, rand }: { faecher: Fach[]; ran
           <div className="matura-faecher" role="radiogroup" aria-labelledby="m-fach-titel">
             {faecher.map((f) => (
               <button key={f.id} type="button" role="radio" aria-checked={f.id === fach.id} className={`matura-fach${f.id === fach.id ? " aktiv" : ""}`} onClick={() => wechseln(f.id)}>
-                <span className={`haken-box${f.id === fach.id ? " an" : ""}`} aria-hidden />
+                <span className={`haken-box${f.id === fach.id ? " an" : " leer"}`} aria-hidden />
                 <b>{f.name}</b>
                 <span className="leise klein">{f.kurz}</span>
               </button>
@@ -106,7 +106,7 @@ export default function MaturaFormular({ faecher, rand }: { faecher: Fach[]; ran
             <b>wie Zentralmatura</b>
           </div>
           {meldung && <p className="meldung fehler klein">{meldung}</p>}
-          <button className="knopf haupt-aktion" type="submit" disabled={laeuft || (Boolean(fach.thema?.pflicht) && !thema.trim())}>
+          <button className="knopf lime haupt-aktion" type="submit" disabled={laeuft || (Boolean(fach.thema?.pflicht) && !thema.trim())}>
             {laeuft ? "Wird angelegt …" : "Matura-Set bauen →"}
           </button>
           {minuten && <span className="leise klein">Vorschlag für den Prüfungsmodus: {minuten} Minuten</span>}

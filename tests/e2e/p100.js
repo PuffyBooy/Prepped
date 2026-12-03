@@ -87,6 +87,9 @@ const STARTPHASE = (wert) => sql(`insert into einstellung (schluessel, wert) val
     const k = await neu(b);
     await k.goto(B + '/kontakt');
     pruef((await k.locator('.o-kt-ds a[href="/datenschutz"]').count()) === 1, 'Datenschutz-Hinweis mit Link (R3)');
+    pruef((await k.locator('#kontakt-mail a[href="mailto:hello@prepped.at"]').innerText()) === 'hello@prepped.at', 'Kontakt: „Oder schreib direkt an hello@prepped.at“');
+    const presse = await (await k.request.get(B + '/presse')).text();
+    pruef(presse.includes('href="mailto:hello@prepped.at?subject=Presseanfrage"'), 'Presse: Mail an hello@prepped.at mit Betreff Presseanfrage');
     await k.fill('#kt-name', 'Paula Presse');
     await k.fill('#kt-mail', 'paula@example.org');
     await k.fill('#kt-text', 'P98: Wie funktioniert der Schul-Plan genau?');

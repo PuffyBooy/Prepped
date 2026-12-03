@@ -2,6 +2,7 @@
 import Auswahl from "@/components/Auswahl";
 import { useEffect, useRef, useState } from "react";
 import { deutscheStimme, sprechbar, stuecke } from "@/lib/browser/vorlesen";
+import Ikon from "@/components/Ikon";
 
 /**
  * „Vorlesen“: liest den Text der Seite mit der Sprachausgabe des Geräts vor (nichts geht an einen fremden Dienst).
@@ -52,7 +53,7 @@ export default function Vorlesen({ text }: { text: string }) {
     <span className="vorlesen">
       {zustand === "aus" ? (
         <button type="button" className="knopf geist klein" onClick={start} title="Seite vorlesen lassen">
-          🔊 <span className="ausblenden-mobil">Vorlesen</span>
+          <Ikon name="lautsprecher" groesse={16} /> <span className="ausblenden-mobil">Vorlesen</span>
         </button>
       ) : (
         <>

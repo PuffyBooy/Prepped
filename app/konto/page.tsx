@@ -5,6 +5,8 @@ import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { kalenderTokenLesen } from "@/lib/kalender";
 import { KONTO_BEREICHE } from "@/lib/konto-bereiche";
 import { datumDeutsch } from "@/lib/plaene-katalog";
+import Ikon from "@/components/Ikon";
+import PlusAbzeichen from "@/components/PlusAbzeichen";
 import { NurAnsehenHinweis } from "./BereichKopf";
 import KontoSymbol from "./KontoSymbol";
 import ProfilKopf from "./ProfilKopf";
@@ -30,6 +32,8 @@ export default async function KontoUebersicht() {
   const haupt = schulen.find((s) => s.haupt) ?? schulen[0];
   const zeile = [haupt?.schule.name, klassen.length ? `${lehrkraft ? "unterrichtet " : ""}${klassen.map((k) => k.name).join(", ")}` : ""].filter(Boolean).join(" · ");
   const erledigt = check.filter((p) => p.erledigt).length;
+  // Eine Limette pro Bildschirm: nur der erste offene Schritt bekommt den Limetten-Knopf
+  const ersterOffen = check.find((p) => !p.erledigt)?.schluessel;
   const arten = erinnerungsArten(nutzer);
   const mailsAn = nutzer.email ? arten.filter((a) => !abgemeldet.has(a)).length : 0;
   const offenSicher = check.filter((p) => p.bereich === "sicherheit" && !p.erledigt).length;
@@ -51,12 +55,12 @@ export default async function KontoUebersicht() {
       <header className="konto-kopf">
         <span className="konto-eyebrow">Mein Konto</span>
         <h1>
-          Hallo <mark>{nutzer.vorname || nutzer.benutzername}</mark>
+          Hallo <span className="mark">{nutzer.vorname || nutzer.benutzername}</span>
         </h1>
       </header>
       <ProfilKopf nutzer={nutzer} farbe={farbe} gruender={plan.gruender} zeile={zeile} avatar={avatar.avatar} />
 
-      <section className="konto-karte konto-check" id="konto-check" aria-labelledby="konto-check-titel">
+      <section className="sticker konto-check" id="konto-check" aria-labelledby="konto-check-titel">
         <div>
           <span className="konto-eyebrow" id="konto-check-titel">
             Konto-Check
@@ -65,7 +69,7 @@ export default async function KontoUebersicht() {
             {erledigt}
             <small> / {check.length}</small>
           </p>
-          <div className="konto-balken" role="progressbar" aria-valuemin={0} aria-valuemax={check.length} aria-valuenow={erledigt} aria-label="Konto-Check">
+          <div className="fortschritt-balken" role="progressbar" aria-valuemin={0} aria-valuemax={check.length} aria-valuenow={erledigt} aria-label="Konto-Check">
             <i style={{ width: `${Math.round((erledigt / Math.max(1, check.length)) * 100)}%` }} />
           </div>
           <p className="leise klein">
@@ -75,13 +79,13 @@ export default async function KontoUebersicht() {
         <ul className="konto-liste">
           {check.map((p) => (
             <li key={p.schluessel} className={p.erledigt ? "ja" : ""} data-check={p.schluessel} data-erledigt={p.erledigt ? "ja" : "nein"}>
-              <span className="konto-box" aria-hidden />
+              <span className={p.erledigt ? "haken-box" : "haken-box leer"} aria-hidden />
               <span className="t">
                 {p.text}
                 <span className="sr-only">{p.erledigt ? " (erledigt)" : " (offen)"}</span>
               </span>
               {!p.erledigt && !nutzer.ansichtVon && (
-                <Link href={p.href} className="knopf geist klein">
+                <Link href={p.href} className={p.schluessel === ersterOffen ? "knopf lime klein" : "knopf geist klein"}>
                   Los
                 </Link>
               )}
@@ -97,12 +101,13 @@ export default async function KontoUebersicht() {
               <KontoSymbol name={b.symbol} />
             </span>
             <span>
-              <b>{b.titel}</b>
+              <b>
+                {b.titel}
+                {b.slug === "plan" && plan.plan.schluessel !== "gratis" && plan.quelle !== "admin" ? <PlusAbzeichen still /> : null}
+              </b>
               <span>{stand[b.slug]}</span>
             </span>
-            <span className="konto-pfeil" aria-hidden>
-              ›
-            </span>
+            <Ikon name="weiter" className="konto-pfeil" />
           </Link>
         ))}
       </div>

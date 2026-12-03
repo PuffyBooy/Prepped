@@ -50,7 +50,7 @@ const konfig = () => JSON.parse(sql(`select wert from einstellung where schluess
     pruef(!fs.existsSync(__dirname + '/mock-websuche.json'), 'noch keine Suche ohne Klick');
 
     console.log('3 Nach dem Klick wird gesucht');
-    await angebot.getByRole('button', { name: '🔎 Im Internet suchen' }).click();
+    await angebot.getByRole('button', { name: 'Im Internet suchen' }).click();
     const quellen = s.locator('.tutor-quellen');
     await quellen.waitFor({ timeout: 15000 });
     const ms = JSON.parse(fs.readFileSync(__dirname + '/mock-websuche.json', 'utf8'));

@@ -5,7 +5,7 @@ import { FUNKTIONEN, type Funktion } from "@/lib/plaene-katalog";
 /**
  * Etappe 3: Hülle um einen Bereich, der zu Plus gehört. Erlaubt → der Bereich ganz normal. Nicht erlaubt → statt einer
  * Fehlermeldung eine Vorschau (ausgegraut, unscharf, nicht klickbar und für Screenreader ausgeblendet) und darüber eine
- * Karte „Das kann Plus“ mit „Code einlösen“ (→ Konto → Plan). Gesperrt wird zusätzlich immer am Server (lib/plaene.ts).
+ * Karte „Das kann Plus“ mit „Mehr zu Plus“ (→ Konto → Mitgliedschaft) und „Code einlösen“ (→ Konto → Schule & Klassen, ein Feld für alle Codes). Gesperrt wird zusätzlich immer am Server (lib/plaene.ts).
  * Ohne Server-Code: geht in Server- und Browser-Komponenten.
  */
 export default function PlusSperre({
@@ -60,9 +60,14 @@ export function PlusKarte({ funktion, titel, schliessen }: { funktion: Funktion;
       <b className="plus-karte-name">{f.name}</b>
       <p className="leise klein">{f.text}</p>
       <p className="plus-karte-satz">Das kann Plus</p>
-      <Link href="/konto/plan" className="knopf klein">
-        Code einlösen
-      </Link>
+      <span className="reihe" style={{ gap: 8 }}>
+        <Link href="/konto/plan" className="knopf klein">
+          Mehr zu Plus
+        </Link>
+        <Link href="/konto/schule#code" className="knopf geist klein">
+          Code einlösen
+        </Link>
+      </span>
     </div>
   );
 }
@@ -71,7 +76,7 @@ export function PlusKarte({ funktion, titel, schliessen }: { funktion: Funktion;
 export function PlusHinweis({ funktion, titel, text }: { funktion: Funktion; titel?: string; text?: string }) {
   return (
     <span className="plus-hinweis" data-plus-sperre={funktion}>
-      <PlusAbzeichen titel={titel} /> <b>{text ?? FUNKTIONEN[funktion].name}</b>: Das kann Plus · <Link href="/konto/plan">Code einlösen</Link>
+      <PlusAbzeichen titel={titel} /> <b>{text ?? FUNKTIONEN[funktion].name}</b>: Das kann Plus · <Link href="/konto/plan">Mehr zu Plus</Link>
     </span>
   );
 }

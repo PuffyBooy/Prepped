@@ -17,6 +17,8 @@ import { podcastsBereit } from "@/lib/stimme";
 import { darfThemaBearbeiten, dbThemaLesen, seitenDesThemas } from "@/lib/stoff";
 import { datumKurz, datumMitZeit } from "@/lib/zeit";
 import SeitenTour from "@/components/SeitenTour";
+import SprungReiter from "@/components/SprungReiter";
+import { fachStil } from "@/lib/stile/faecher";
 import { hinweisOffen } from "@/lib/start";
 import { kurzIdAnzeigen } from "@/lib/kurz-id";
 
@@ -53,7 +55,9 @@ export default async function ThemaVerwalten({ params }: Props) {
         <Link href="/unterricht/stoff" className="knopf geist klein" style={{ justifySelf: "start" }}>
           ← Mein Stoff
         </Link>
-        <span className="tag">{fach.name}</span>
+        <span className="abz la-fach fach-farbe" style={{ ...fachStil(fach.slug), justifySelf: "start" }}>
+          {fach.name}
+        </span>
         <div className="reihe" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
           <h1>{thema.titel}</h1>
           <Link href={`/${themaId}`} className="knopf geist klein">
@@ -63,26 +67,28 @@ export default async function ThemaVerwalten({ params }: Props) {
         <p className="reihe" style={{ gap: 6 }}>
           <span className="leise klein mono">{datumKurz(thema.datum)}</span>
           {dbThema && <span className="leise klein mono">{kurzIdAnzeigen("T", dbThema.kurzId)}</span>}
-          {!thema.sichtbar && <span className="abzeichen grau">Entwurf</span>}
+          {!thema.sichtbar && <span className="abz leise">Entwurf</span>}
           {kursIds.map((k) => (
-            <span key={k} className="abzeichen">
+            <span key={k} className="abz leise">
               {meineKurse.get(k) ?? `Kurs ${k}`}
             </span>
           ))}
-          {kursIds.length === 0 && <span className="abzeichen grau">keinem Kurs zugewiesen – zuweisen auf der Kursseite</span>}
+          {kursIds.length === 0 && <span className="abz la-gold" title="Zuweisen auf der Seite eines Kurses">keinem Kurs zugewiesen</span>}
         </p>
       </header>
 
-      <nav className="sprung-nav" aria-label="Bereiche">
-        <a href="#seiten">Seiten</a>
-        <a href="#neu">Neue Seite</a>
-        <a href="#material">Material</a>
-        {dbThema && <a href="#einstellungen">Einstellungen</a>}
-      </nav>
+      <SprungReiter
+        label="Bereiche"
+        reiter={[
+          { id: "seiten", text: "Seiten", zahl: seiten.length },
+          { id: "neu", text: "Neue Seite" },
+          { id: "material", text: "Material", zahl: material.length },
+          ...(dbThema ? [{ id: "einstellungen", text: "Einstellungen" }] : []),
+        ]}
+      />
 
       <section id="seiten" className="panel einstellung-bereich">
         <header>
-          <span className="tag">1</span>
           <h2>Seiten</h2>
         </header>
         <KiAuftraege
@@ -118,7 +124,6 @@ export default async function ThemaVerwalten({ params }: Props) {
 
       <section id="neu" className="panel einstellung-bereich">
         <header>
-          <span className="tag">2</span>
           <h2>Neue Seite</h2>
         </header>
         <NeueSeite
@@ -137,7 +142,6 @@ export default async function ThemaVerwalten({ params }: Props) {
 
       <section id="material" className="panel einstellung-bereich">
         <header>
-          <span className="tag">3</span>
           <h2>Material</h2>
         </header>
         <p className="leise klein">
@@ -154,7 +158,6 @@ export default async function ThemaVerwalten({ params }: Props) {
       {dbThema && (
         <section id="einstellungen" className="panel einstellung-bereich">
           <header>
-            <span className="tag">4</span>
             <h2>Einstellungen</h2>
           </header>
           <ThemaBearbeiten

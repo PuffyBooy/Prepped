@@ -113,12 +113,14 @@ async function stufe(admin, wert) {
     await fenster.locator('.meldung.fehler').waitFor({ timeout: 10000 });
     pruef((await fenster.locator('.meldung.fehler').innerText()).includes('passt nicht'), 'umbenannte Datei abgelehnt');
     pruef(sql(`select count(*) from feedback where text = 'P84 falsches Bild'`) === '0', 'nichts gespeichert');
+    // Etappe 6.3: Art wählen (Idee / Fehler / Lob) – steht vorne im Text
+    await fenster.locator('[role=radio][data-art="fehler"]').click();
     await fenster.locator('textarea').fill('P84 Beim Speichern passiert nichts.');
     await fenster.locator('input[type=file]').setInputFiles(BILD);
     await fenster.locator('button[type=submit]').click();
     await fenster.getByText('Danke! Dein Feedback ist angekommen.').waitFor({ timeout: 10000 });
     pruef(true, '„Danke! Dein Feedback ist angekommen.“');
-    const [fid, seite, funktion, geraet, bild, status] = sql(`select id, seite, funktion, geraet, bild, status from feedback where text = 'P84 Beim Speichern passiert nichts.' and user_id = '${sa}'`).split('|');
+    const [fid, seite, funktion, geraet, bild, status] = sql(`select id, seite, funktion, geraet, bild, status from feedback where text = '[Fehler] P84 Beim Speichern passiert nichts.' and user_id = '${sa}'`).split('|');
     pruef(!!fid, 'Feedback gespeichert');
     pruef(seite === '/uebungen', 'Seite ohne Abfrage: /uebungen (' + seite + ')');
     pruef(funktion === 'uebungen', 'Funktion: uebungen');
@@ -137,7 +139,7 @@ async function stufe(admin, wert) {
     const eintrag = admin.locator(`[data-feedback="${fid}"]`);
     pruef(await eintrag.isVisible(), 'Feedback in der Liste');
     const et = await eintrag.innerText();
-    pruef(et.includes('P84 Beim Speichern passiert nichts.') && et.includes('/uebungen') && et.includes('1300 px') && et.includes('Übungen'), 'Zeile: Text, Seite, Gerät, Funktion');
+    pruef(et.includes('[Fehler] P84 Beim Speichern passiert nichts.') && et.includes('/uebungen') && et.includes('1300 px') && et.includes('Übungen'), 'Zeile: Text, Seite, Gerät, Funktion');
     pruef((await eintrag.locator('[data-feld="person"]').getAttribute('href')).startsWith('/admin/nutzer/'), 'Person verlinkt (Personenkarte)');
     const img = eintrag.locator('.feedback-bild img');
     pruef(await img.isVisible(), 'Bild-Vorschau sichtbar');

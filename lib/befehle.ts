@@ -8,7 +8,14 @@ import type { AktuellerNutzer } from "@/lib/session";
 import { datumKurz } from "@/lib/zeit";
 
 /** Alles, was die Schnellsuche (Strg+K) findet: Seiten, Fächer, Themen, Prüfungen, Kurse der Lehrkraft. */
-export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { themen: Thema[] })[], pruefungen: Pruefung[], fachNamen: Map<string, string>): Promise<Befehl[]> {
+export async function befehleLesen(
+  nutzer: AktuellerNutzer,
+  faecher: (Fach & { themen: Thema[] })[],
+  pruefungen: Pruefung[],
+  fachNamen: Map<string, string>,
+  /** Schüler:innen ohne Lehrkraft sehen „Fragen für den Lehrer“ nicht (lib/kurse.ts hatLehrkraft) */
+  mitLehrkraft = true,
+): Promise<Befehl[]> {
   const seiten: Befehl[] = [
     { titel: "Heute", unter: "Startseite", href: "/", symbol: "☀️" },
     { titel: "Tutor", unter: "Fragen zum ganzen Stoff", href: "/tutor", symbol: "💬" },
@@ -21,11 +28,10 @@ export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { t
     { titel: "Formelsammlung", unter: "Mathematik, offiziell (Matura)", href: "/formelsammlung", symbol: "📐" },
     { titel: "Merkzettel", href: "/merkzettel", symbol: "⭐" },
     { titel: "Meine Tutor-Chats", href: "/chats", symbol: "💬" },
-    { titel: "Stoff wünschen", href: "/wuensche", symbol: "💡" },
-    { titel: "Fragen für den Lehrer", href: "/fragen", symbol: "🧑‍🏫" },
+    ...(mitLehrkraft ? [{ titel: "Fragen für den Lehrer", href: "/fragen", symbol: "🧑‍🏫" }] : []),
     { titel: "Mitschrift hochladen", href: "/mitschriften", symbol: "📤" },
     { titel: "Mein Konto", unter: "Profil, Schule, Plan, Sicherheit, Erinnerungen, Daten", href: "/konto", symbol: "👤" },
-    { titel: "Plan und Codes", unter: "Mein Konto · Plus, Code einlösen", href: "/konto/plan", symbol: "⭐" },
+    { titel: "Mitgliedschaft", unter: "Mein Konto · Plan, Plus und was drin ist", href: "/konto/plan", symbol: "⭐" },
     { titel: "Anmeldung und Sicherheit", unter: "Mein Konto · E-Mail, Passwort, Passkeys, Zwei-Faktor, Geräte", href: "/konto/sicherheit", symbol: "🔒" },
     { titel: "Benachrichtigungen", unter: "Mein Konto · Erinnerungen per Mail, Kalender-Abo", href: "/konto/benachrichtigungen", symbol: "🔔" },
     { titel: "Meine Daten", unter: "Mein Konto · herunterladen, KI-Zustimmung, Konto löschen", href: "/konto/daten", symbol: "🗂️" },
@@ -34,11 +40,9 @@ export async function befehleLesen(nutzer: AktuellerNutzer, faecher: (Fach & { t
     seiten.push(
       { titel: "Unterricht", unter: "Kurse, Klassen", href: "/unterricht", symbol: "🏫" },
       { titel: "Mein Stoff", unter: "Baukasten: Themen, Seiten, KI", href: "/unterricht/stoff", symbol: "🧱" },
-      { titel: "Stoff hochladen", unter: "Mein Stoff – die KI macht Themen daraus", href: "/unterricht/stoff/hochladen", symbol: "⬆️" },
       { titel: "Mediathek", href: "/unterricht/material", symbol: "📎" },
       { titel: "Termine", unter: "Schularbeitsplan einlesen", href: "/unterricht/termine", symbol: "🗓️" },
       { titel: "Einreichungen", unter: "Uploads der Schüler", href: "/unterricht/einreichungen", symbol: "📥" },
-      { titel: "Wünsche & Fragen", unter: "aus meinen Kursen", href: "/unterricht/rueckmeldungen", symbol: "💬" },
       { titel: "Einladungen", unter: "Schüler und Lehrkräfte einladen", href: "/unterricht/einladungen", symbol: "✉️" },
       { titel: "Kurs anlegen", href: "/unterricht/kurs-neu", symbol: "➕" },
     );

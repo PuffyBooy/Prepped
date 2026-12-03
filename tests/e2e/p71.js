@@ -88,11 +88,12 @@ async function keineTotenLinks(p, links, wer) {
     const meine = sql(`select lower(k.kurz_id) || ':' || k.name from klassen_mitglied m join klasse k on k.id = m.klasse_id join "user" u on u.id = m.user_id where u.username = 'schueler.a' order by k.name`).split('\n').filter(Boolean);
     const gLinks = await s.locator('.kopf-nav [data-menue="gruppen"] a').evaluateAll((as) => as.map((a) => a.getAttribute('href') + ':' + a.textContent.trim()));
     pruef(meine.length > 0 && meine.every((m) => { const [id, name] = m.split(':'); return gLinks.some((l) => l.startsWith('/gruppen/') && l.endsWith(`-${id}:${name}`)); }), 'meine Klassen aus klassen_mitglied → /gruppen/<name>-<kurzid>: ' + meine.join(', '));
-    pruef(['/gruppen', '/gruppen/neu', '/gruppen/beitreten', '/wuensche', '/fragen'].every((h) => gLinks.some((x) => x.startsWith(h + ':'))), 'Gruppen ▾: Liste, Neue Gruppe, Code einlösen, Wünsche & Fragen');
+    // Etappe 6.3: „Stoff wünschen“ ist aus der Oberfläche raus, „Code einlösen“ steht auf „Meine Kurse“; die Frage an die Lehrkraft nur mit Lehrkraft (schueler.a hat eine)
+    pruef(['/gruppen', '/gruppen/neu', '/kurse', '/fragen'].every((h) => gLinks.some((x) => x.startsWith(h + ':'))) && !gLinks.some((x) => x.startsWith('/wuensche') || x.startsWith('/gruppen/beitreten')), 'Gruppen ▾: Liste, Neue Gruppe, Meine Kurse, Frage an die Lehrkraft');
     const konto = s.locator('.kopf [data-menue="konto"] > button');
     await konto.click();
     const k = await text(s, '.kopf [data-menue="konto"] .menue-liste');
-    pruef(['Mein Konto', 'Meine Chats', 'Merkzettel', 'Plan & Codes', 'Einstellungen', 'Hilfe', 'Abmelden'].every((x) => k.includes(x)), 'Konto ▾: ' + k);
+    pruef(['Mein Konto', 'Meine Chats', 'Merkzettel', 'Mitgliedschaft', 'Einstellungen', 'Hilfe', 'Abmelden'].every((x) => k.includes(x)), 'Konto ▾: ' + k);
     const kLinks = await s.locator('.kopf [data-menue="konto"] .menue-liste a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
     pruef(['/konto', '/chats', '/merkzettel', '/konto/plan', '/konto/darstellung', '/hilfe'].every((h) => kLinks.includes(h)), 'Konto ▾ führt in die Konto-Bereiche: ' + kLinks.join(' '));
     await s.keyboard.press('Escape');
@@ -118,7 +119,8 @@ async function keineTotenLinks(p, links, wer) {
     const gk = h.locator('.unten-leiste [data-menue="gruppen"]');
     await gk.click();
     pruef((await gk.getAttribute('aria-expanded')) === 'true' && (await text(h, '#unten-blatt-titel')) === 'Gruppen', 'Gruppen öffnet sein Blatt');
-    pruef((await text(h, '.unten-blatt')).includes('Code einlösen'), 'Blatt: Code einlösen');
+    // Etappe 6.3: „Code einlösen“ steht jetzt auf „Meine Kurse“
+    pruef((await text(h, '.unten-blatt')).includes('Meine Kurse'), 'Blatt: Meine Kurse');
     await h.keyboard.press('Escape');
     pruef((await h.locator('.unten-blatt').count()) === 0 && (await gk.getAttribute('aria-expanded')) === 'false', 'Esc schließt das Blatt');
     await h.locator('.kopf [data-menue="konto"] > button').click();
@@ -132,9 +134,10 @@ async function keineTotenLinks(p, links, wer) {
     await lk.locator('.kopf-nav [data-menue="unterricht"] > button').click();
     const u = await text(lk, '.kopf-nav [data-menue="unterricht"] .menue-liste');
     pruef(['Meine Klassen', 'Meine Kurse', 'Prüfungen & Termine', 'Schüler einladen'].every((x) => u.includes(x)), 'Unterricht ▾: ' + u);
+    pruef(!u.includes('Wünsche & Fragen'), 'Unterricht ▾ ohne „Wünsche & Fragen“ (Etappe 6.3)');
     await lk.locator('.kopf-nav [data-menue="stoff"] > button').click();
     const st = await text(lk, '.kopf-nav [data-menue="stoff"] .menue-liste');
-    pruef(['Hochladen', 'Baukasten', 'Material', 'Zur Freigabe'].every((x) => st.includes(x)), 'Stoff ▾: ' + st);
+    pruef(['Neues Thema', 'Baukasten', 'Material', 'Zur Freigabe'].every((x) => st.includes(x)) && !st.includes('Hochladen'), 'Stoff ▾: ' + st);
     pruef((await lk.locator('.kopf [data-menue="schule"]').count()) === 0, 'kein „Schule ▾“ (Rolle Schul-Admin gibt es noch nicht)');
     await keineTotenLinks(lk, await kopfLinks(lk), 'Lehrkraft');
     fehler.push(...lk.__fehler);
@@ -146,7 +149,7 @@ async function keineTotenLinks(p, links, wer) {
     await keineTotenLinks(a, await kopfLinks(a), 'Admin (Kopfzeile)');
     await a.goto(B + '/admin');
     const bereiche = await a.locator('.admin-leiste-gross a').evaluateAll((as) => as.map((x) => x.firstChild.textContent.trim()));
-    pruef(bereiche.join(',') === 'Übersicht,Schulen,Personen,Pläne,Postfach,KI,Inhalte,Medien,Server,System', 'Seitenleiste: ' + bereiche.join(' · '));
+    pruef(bereiche.join(',') === 'Übersicht,Postfach,Schulen,Personen,Klassen,Pläne,KI,Inhalte,Medien,Server,System', 'Seitenleiste: ' + bereiche.join(' · '));
     // alle Seiten des bisherigen Admin-Menüs (vor Etappe 1) – keine darf verloren gehen
     const ALT = ['/admin', '/admin/faecher', '/admin/hochladen', '/admin/stoff', '/admin/klassen', '/admin/kurse', '/admin/nutzer', '/admin/einladungen', '/admin/pruefungen',
       '/admin/postfach', '/admin/anfragen', '/admin/vorschlaege', '/admin/mitschriften', '/admin/wuensche', '/admin/email', '/admin/ki', '/admin/material', '/admin/system',

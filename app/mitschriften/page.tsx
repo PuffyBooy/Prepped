@@ -10,6 +10,8 @@ import { maxDateiMb } from "@/lib/material-einstellungen";
 import { nutzerPflicht } from "@/lib/session";
 import { wunschZiele } from "@/lib/wuensche";
 import { datumKurz } from "@/lib/zeit";
+import Ikon from "@/components/Ikon";
+import LeerZustand from "@/components/LeerZustand";
 import Hochladen from "./Hochladen";
 import MitschriftKnoepfe from "./MitschriftKnoepfe";
 import { gruppenPfad } from "@/lib/kurz-id";
@@ -38,24 +40,26 @@ export default async function MitschriftenSeite({ searchParams }: Props) {
     .join(",");
 
   return (
-    <main className="seite">
+    <main className="seite mitschriften-seite">
       <header className="stapel" style={{ gap: 6 }}>
-        {gruppe && (
-          <Link href={gruppenPfad(gruppe.g)} className="knopf geist klein" style={{ justifySelf: "start" }}>
-            ← {gruppe.g.name}
-          </Link>
-        )}
-        <h1>Mitschrift hochladen{gruppe ? ` · ${gruppe.g.name}` : ""}</h1>
-        <p className="lead">Gute Mitschrift oder Arbeitsblatt? Lad sie hoch – daraus können Lernseiten werden.</p>
-        <p className="hinweis">
-          {gruppe ? `Die Mitglieder von ${gruppe.g.name} sehen die Datei und können sie laden. Außerdem geht sie ` : "Deine Datei geht "}an die Lehrkraft deines
-          Kurses (oder an den Admin){gruppe ? "" : ", die Klasse sieht sie nicht"}. Die Lehrkraft prüft sie und baut daraus vielleicht Lernstoff. Bitte nichts
-          Privates hochladen (keine Fotos von Personen, keine Namen oder Adressen).
-        </p>
+        <span className="kicker">
+          {gruppe ? (
+            <>
+              <Link href={gruppenPfad(gruppe.g)}>← {gruppe.g.name}</Link> · Teilen
+            </>
+          ) : (
+            "Hochladen"
+          )}
+        </span>
+        <h1>
+          Mitschrift <span className="mark">hochladen</span>
+          {gruppe ? ` · ${gruppe.g.name}` : ""}
+        </h1>
+        <p className="lead">Gute Mitschrift oder Arbeitsblatt? Lad sie hoch, daraus können Lernseiten werden.</p>
       </header>
 
       {(!gruppe || gruppe.rechte.beitragen) && (
-        <section className="panel">
+        <section className="app-kachel" aria-label="Dateien hochladen">
           <Hochladen
             gruppe={gruppe?.g.id}
             ziele={ziele}
@@ -67,38 +71,51 @@ export default async function MitschriftenSeite({ searchParams }: Props) {
         </section>
       )}
 
+      <p className="strich-kachel mitschrift-hinweis">
+        {gruppe ? `Die Mitglieder von ${gruppe.g.name} sehen die Datei und können sie laden. Außerdem geht sie ` : "Deine Datei geht "}an die Lehrkraft deines Kurses
+        (oder an den Admin){gruppe ? "" : ", die Klasse sieht sie nicht"}. Die Lehrkraft prüft sie und baut daraus vielleicht Lernstoff. Bitte nichts Privates
+        hochladen (keine Fotos von Personen, keine Namen oder Adressen).
+      </p>
+
       <section className="stapel">
         <h2>{gruppe ? "Dateien der Gruppe" : "Deine Dateien"}</h2>
         {meine.length === 0 ? (
-          <p className="leise">Noch nichts hochgeladen.</p>
+          <LeerZustand ikon="datei" text="Noch nichts hochgeladen. Deine Dateien stehen dann hier, mit dem Stand der Prüfung." />
         ) : (
-          <ul className="wunsch-liste">
+          <ul className="datei-liste">
             {meine.map((m) => (
-              <li key={m.id} className={`wunsch${m.status === "verarbeitet" ? " erledigt" : ""}`}>
-                <div className="wunsch-kopf">
-                  {m.status === "verarbeitet" ? (
-                    <span className="abzeichen gruen">✓ angenommen</span>
-                  ) : m.status === "abgelehnt" ? (
-                    <span className="abzeichen grau">nicht übernommen</span>
+              <li key={m.id} className={`datei-zeile${m.status === "verarbeitet" ? " erledigt" : ""}`}>
+                <span className="ikon-kachel" aria-hidden>
+                  <Ikon name="datei" />
+                </span>
+                <div className="datei-was">
+                  {gruppe ? (
+                    <a className="datei-name" href={`/api/mitschriften/${m.id}`} download>
+                      {m.dateiname}
+                    </a>
                   ) : (
-                    <span className="abzeichen">wird geprüft</span>
+                    <b className="datei-name">{m.dateiname}</b>
                   )}
-                  <span className="abzeichen grau">{m.wofuer}</span>
-                  <span className="leise klein mono">
-                    {datumKurz(m.erstelltAm)} · {groesseText(m.groesse)}
-                  </span>
+                  <small className="mono">
+                    {m.wofuer} · {datumKurz(m.erstelltAm)} · {groesseText(m.groesse)}
+                    {gruppe && m.autor ? ` · von ${m.autor}` : ""}
+                  </small>
+                  {m.notiz && <p>{m.notiz}</p>}
+                  {m.antwort && <p className="datei-antwort">Lehrkraft: {m.antwort}</p>}
                 </div>
-                {gruppe ? (
-                  <a className="wunsch-text mono" href={`/api/mitschriften/${m.id}`} download>
-                    {m.dateiname}
-                  </a>
-                ) : (
-                  <p className="wunsch-text mono">{m.dateiname}</p>
-                )}
-                {gruppe && m.autor && <p className="leise klein">von {m.autor}</p>}
-                {m.notiz && <p className="wunsch-antwort">{m.notiz}</p>}
-                {m.antwort && <p className="wunsch-antwort">💬 Lehrkraft: {m.antwort}</p>}
-                {m.status === "neu" && m.vonMir && <MitschriftKnoepfe id={m.id} admin={false} verarbeitet={false} loeschbar />}
+                <div className="datei-status">
+                  {m.status === "verarbeitet" ? (
+                    <span className="abz neu">
+                      <span className="haken-box" aria-hidden />
+                      angenommen
+                    </span>
+                  ) : m.status === "abgelehnt" ? (
+                    <span className="abz leise">nicht übernommen</span>
+                  ) : (
+                    <span className="abz">wird geprüft</span>
+                  )}
+                  {m.status === "neu" && m.vonMir && <MitschriftKnoepfe id={m.id} admin={false} verarbeitet={false} loeschbar />}
+                </div>
               </li>
             ))}
           </ul>

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { SeitenInfo } from "@/lib/stile/seite";
+import Ikon from "@/components/Ikon";
+import { ART_IKON } from "./artIkon";
 import TutorKarte from "./TutorKarte";
 
 const UNTER: Record<string, string> = {
@@ -20,15 +22,13 @@ export default function GleichUeben({ info, tutor }: { info: SeitenInfo; tutor: 
           {andere.map((r) => (
             <Link key={r.slug} href={r.href} className="lern-link">
               <span className="sym" aria-hidden>
-                {r.art === "lernkarten" ? "▭" : r.art === "uebungen" ? "✎" : r.art === "probetest" ? "◷" : "≡"}
+                <Ikon name={ART_IKON[r.art]} groesse={18} />
               </span>
               <span>
                 <b>{r.titel}</b>
                 <small>{UNTER[r.art] ?? "öffnen"}</small>
               </span>
-              <span className="pfeil" aria-hidden>
-                →
-              </span>
+              <Ikon name="weiter" groesse={16} className="pfeil" />
             </Link>
           ))}
         </div>

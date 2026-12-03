@@ -26,6 +26,12 @@ export type FeedbackStatus = (typeof FEEDBACK_STATUS)[number];
 export const STATUS_TEXT: Record<FeedbackStatus, string> = { neu: "Neu", arbeit: "In Arbeit", erledigt: "Erledigt" };
 
 export const TEXT_MAX = 2000;
+/** Etappe 6.3: Art im Feedback-Dialog (Idee / Fehler / Lob) – steht als „[Idee] …“ vorne im Text, ohne eigene Spalte */
+export const FEEDBACK_ARTEN: Record<string, string> = { idee: "Idee", fehler: "Fehler", lob: "Lob" };
+export function feedbackMitArt(art: string, text: string) {
+  const name = FEEDBACK_ARTEN[art];
+  return name ? `[${name}] ${text}` : text;
+}
 export const ANTWORT_MAX = 2000;
 export const BILD_MAX_MB = 5;
 export const BILD_TYPEN: Record<string, string> = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };

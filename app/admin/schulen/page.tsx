@@ -28,9 +28,19 @@ export default async function SchulenSeite({ searchParams }: { searchParams: Pro
   const gesamt = alle?.zeilen ?? zeilen;
   const ueberSchwelle = gesamt.filter((z) => z.ueber).length;
   const letzter = ueberblick.importe[0];
+  // Leeres Verzeichnis und noch keine Schule: statt „0 / 0 / 0“ ein Leerzustand mit dem Import als Hauptknopf
+  const leer = ueberblick.imVerzeichnis === 0 && gesamt.length === 0;
 
   return (
     <div className="stapel" style={{ gap: 20 }}>
+      {leer && (
+        <section className="la-leer la-schulen-leer">
+          <b>Schulverzeichnis noch nicht importiert.</b>
+          <span>Danach kann man bei der Registrierung seine Schule auswählen.</span>
+          <VerzeichnisFormular haupt />
+        </section>
+      )}
+      {!leer && (
       <div className="admin-kacheln schulen-zahlen">
         <div className="admin-kachel">
           <span className="admin-kachel-haupt">
@@ -51,6 +61,7 @@ export default async function SchulenSeite({ searchParams }: { searchParams: Pro
           </Link>
         </div>
       </div>
+      )}
       <p className="leise klein" id="verzeichnis-import">
         {letzter ? (
           <>
@@ -150,10 +161,12 @@ export default async function SchulenSeite({ searchParams }: { searchParams: Pro
         <SchwelleFormular wert={schwelle} tage={AKTIV_TAGE} />
       </section>
 
-      <section className="panel">
-        <h2>Schulverzeichnis</h2>
-        <VerzeichnisFormular />
-      </section>
+      {!leer && (
+        <section className="panel">
+          <h2>Schulverzeichnis</h2>
+          <VerzeichnisFormular />
+        </section>
+      )}
     </div>
   );
 }

@@ -2,6 +2,8 @@ import { stufeName } from "@/lib/stufen";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { faecherLesen } from "@/lib/inhalte";
+import LeerZustand from "@/components/LeerZustand";
+import { fachStil } from "@/lib/stile/faecher";
 import { kurseDesSchuelers } from "@/lib/kurse";
 import { nutzerPflicht } from "@/lib/session";
 import { inhaltOptionen, zugangLesen } from "@/lib/zugang";
@@ -18,13 +20,16 @@ export default async function FaecherSeite() {
   return (
     <main className="seite seite-breit">
       <header className="stapel" style={{ gap: 6 }}>
-        <h1>Fächer</h1>
+        <p className="kicker">Lernen</p>
+        <h1>
+          <span className="mark">Fächer</span>
+        </h1>
         <p className="lead">
           {zugang.stufe ? `Dein Stoff der ${stufeName(zugang.stufe)} – und alles davor zum Wiederholen.` : "Aller Stoff, den es gibt."}
         </p>
       </header>
       {mitThemen.length === 0 ? (
-        <p className="panel leise">Hier gibt es noch keinen Stoff.</p>
+        <LeerZustand ikon="faecher" text="Hier gibt es noch keinen Stoff." knopf={{ href: "/kurse", text: "Code einlösen" }} />
       ) : (
         <div className="faecher-raster">
           {mitThemen.map((f) => {
@@ -32,16 +37,16 @@ export default async function FaecherSeite() {
             const imUnterricht = themen.filter((t) => zugang.imUnterricht.has(t.id)).length;
             const kurs = kurse.find((k) => k.fach === f.slug);
             return (
-              <Link key={f.slug} href={`/${f.slug}`} className="fach-karte">
+              <Link key={f.slug} href={`/${f.slug}`} className="fach-karte fach-farbe" style={fachStil(f.slug)}>
                 <span className="fach-karte-name">
-                  {f.symbol ? `${f.symbol} ` : ""}
+                  <span className="fach-punkt" aria-hidden />
                   {f.name}
                 </span>
                 <span className="leise klein">
                   {themen.length} {themen.length === 1 ? "Thema" : "Themen"}
                   {kurs && <> · {kurs.lehrkraefte.map((l) => l.name).join(", ") || kurs.anzeige}</>}
                 </span>
-                {imUnterricht > 0 && <span className="abzeichen lime">{imUnterricht} im Unterricht</span>}
+                {imUnterricht > 0 && <span className="abz neu">{imUnterricht} im Unterricht</span>}
               </Link>
             );
           })}
