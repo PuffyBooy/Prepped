@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { NeuesThema } from "./ThemaFormulare";
+import BaukastenStart from "./BaukastenStart";
 import Ikon from "@/components/Ikon";
 import FreigebenKnopf from "@/components/FreigebenKnopf";
 import { faecherLesen, fachNamen } from "@/lib/inhalte";
@@ -10,7 +11,7 @@ import { lehrkraftPflicht } from "@/lib/session";
 import { fachStil } from "@/lib/stile/faecher";
 import { heuteInWien } from "@/lib/zeit";
 
-export const metadata: Metadata = { title: "Mein Stoff" };
+export const metadata: Metadata = { title: "Baukasten" };
 
 const MONATE = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 
@@ -18,6 +19,8 @@ const MONATE = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "
  * Übersicht für Lehrkräfte (Etappe 6.3, Vorlage stoff.html): die eigenen Themen als Tabelle nach Fach, darunter „Neues Thema“
  * als Sticker (einziger Limetten-Knopf) mit dem KI-Budget daneben. „Stoff hochladen“ hat hier keinen Einstieg mehr
  * (Schüler:innen laden selbst hoch); die Seite /unterricht/stoff/hochladen bleibt erreichbar.
+ * Anfängerfreundlich: heißt überall „Baukasten“ (/baukasten leitet hierher); ohne eigene Themen statt der Tabelle drei
+ * Start-Karten (BaukastenStart.tsx), „Neues Thema“ rückt als „Oder: nur ein Thema anlegen“ darunter.
  */
 export default async function StoffUebersicht() {
   const ich = await lehrkraftPflicht();
@@ -35,6 +38,7 @@ export default async function StoffUebersicht() {
     .filter((f) => f.themen.length > 0);
   const anzahl = meine.reduce((n, f) => n + f.themen.length, 0);
   const heute = heuteInWien();
+  const faecherListe = [...namen].map(([slug, name]) => ({ slug, name })).sort((a, b) => a.name.localeCompare(b.name, "de"));
   const monat = MONATE[Number(heute.slice(5, 7)) - 1];
 
   return (
@@ -45,11 +49,11 @@ export default async function StoffUebersicht() {
       </Link>
       <header className="la-skopf">
         <div>
-          <span className="la-kicker">Baukasten</span>
+          <span className="la-kicker">Unterricht</span>
           <h1>
-            <span className="la-hl">Mein Stoff</span>
+            <span className="la-hl">Baukasten</span>
           </h1>
-          <p className="la-unter">Themen, Material und Lernseiten. Selbst gebaut oder mit KI.</p>
+          <p className="la-unter">Hier baust du Lernseiten für deine Klassen – mit KI, aus Vorlagen oder selbst.</p>
         </div>
       </header>
 
@@ -63,21 +67,16 @@ export default async function StoffUebersicht() {
       </nav>
 
       <section id="themen" className="la-abschnitt einstellung-bereich">
-        <div className="la-a-kopf">
-          <div>
-            <h2>{ich.rolle === "admin" ? "Alle Themen" : "Meine Themen"}</h2>
-            <p>Zuweisen kannst du ein Thema auf der Seite eines Kurses.</p>
-          </div>
-        </div>
-        {meine.length === 0 ? (
-          <div className="la-leer">
+        {meine.length > 0 && (
+          <div className="la-a-kopf">
             <div>
-              <b>Du hast noch keine Themen.</b>Leg unten eins an. Bestehenden Stoff ordnet dir der Admin zu.
+              <h2>{ich.rolle === "admin" ? "Alle Themen" : "Meine Themen"}</h2>
+              <p>Zuweisen kannst du ein Thema auf der Seite eines Kurses.</p>
             </div>
-            <a href="#neu" className="knopf geist klein">
-              Neues Thema
-            </a>
           </div>
+        )}
+        {meine.length === 0 ? (
+          <BaukastenStart faecher={faecherListe} />
         ) : (
           <div className="la-kachel">
             <table className="la-tab la-themen-tab">
@@ -156,14 +155,14 @@ export default async function StoffUebersicht() {
       <section id="neu" className="la-abschnitt einstellung-bereich">
         <div className="la-a-kopf">
           <div>
-            <h2>Neues Thema</h2>
-            <p>Leer anfangen und Seiten selbst bauen, mit oder ohne KI.</p>
+            <h2>{meine.length === 0 ? "Oder: nur ein Thema anlegen" : "Neues Thema"}</h2>
+            <p>{meine.length === 0 ? "Wenn du zuerst die Ordner für das Semester anlegen willst." : "Leer anfangen und Seiten selbst bauen, mit oder ohne KI."}</p>
           </div>
         </div>
         <div className="la-stoff-oben">
           <div className="sticker gerade la-formular">
             <NeuesThema
-              faecher={[...namen].map(([slug, name]) => ({ slug, name })).sort((a, b) => a.name.localeCompare(b.name, "de"))}
+              faecher={faecherListe}
               kurse={kurse.map((k) => ({ id: k.id, name: k.anzeige, fach: k.fach }))}
               heute={heute}
             />

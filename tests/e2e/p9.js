@@ -18,7 +18,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   console.log('1 Leiste oben (breit)');
   const a = await login(b, 'admin', 'testtest1234');
   const nav = await a.locator('.kopf-nav').innerText();
-  for (const n of ['Unterricht', 'Stoff', 'Abgaben', 'Postfach', 'Tutor', 'Admin']) pruef(nav.includes(n), 'Leiste: ' + n);
+  for (const n of ['Unterricht', 'Baukasten', 'Abgaben', 'Postfach', 'Tutor', 'Admin']) pruef(nav.includes(n), 'Leiste: ' + n);
   pruef(!nav.includes('Fächer'), 'Admin: keine Fächer oben (Schüler-Sicht steckt in „Stoff“)');
   await a.locator('.kopf-nav [data-menue="unterricht"] > button').click();
   await a.locator('.kopf-nav [data-menue="unterricht"] a', { hasText: 'Meine Kurse' }).click(); await a.waitForURL(/\/unterricht#kurse$/);

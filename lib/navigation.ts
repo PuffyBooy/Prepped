@@ -8,7 +8,7 @@ import { gruppenPfad } from "@/lib/kurz-id";
  * (components/Kopfzeile.tsx) zeigt sie breit oben, die Leiste unten (components/nav/UntenLeiste.tsx) am Handy.
  *
  * Schüler:      Heute | Lernen ▾ | [+ Hochladen] | Gruppen ▾ | Tutor | Konto ▾      Handy unten: Heute · Lernen · (+) · Gruppen · Tutor
- * Lehrkraft:    Unterricht ▾ | Stoff ▾ | Abgaben | Postfach | Tutor | Konto ▾      Handy unten: Unterricht · Stoff · Abgaben · Tutor
+ * Lehrkraft:    Unterricht ▾ | Baukasten ▾ | Abgaben | Postfach | Tutor | Konto ▾  Handy unten: Unterricht · Baukasten · Abgaben · Tutor
  * Admin:        wie Lehrkraft, dazu „Admin“ (Seitenleiste in lib/admin-menue.ts; am Handy unten ein Blatt mit den Bereichen)
  * Schul-Admin:  wie Lehrkraft, dazu „Schule ▾“ – die Rolle gibt es noch nicht (Etappe 2), das Menü ist vorbereitet.
  *
@@ -138,14 +138,16 @@ function stoff(z: NavZahlen): NavPunkt {
   return {
     art: "menue",
     id: "stoff",
-    text: "Stoff",
+    // „Baukasten“: ein Name für Menü, Seite (/unterricht/stoff) und Editor (/baukasten/<seite>)
+    text: "Baukasten",
     symbol: "stoff",
     zahl: z.zurFreigabe,
+    auch: ["/baukasten"],
     abschnitte: [
       {
         eintraege: [
           { href: "/unterricht/stoff#neu", text: "Neues Thema", symbol: "plus" },
-          { href: "/unterricht/stoff", text: "Baukasten", symbol: "stoff" },
+          { href: "/unterricht/stoff", text: "Meine Themen", symbol: "stoff" },
           { href: "/unterricht/material", text: "Material", symbol: "material" },
           { href: "/unterricht/einreichungen", text: "Zur Freigabe", symbol: "einreichungen", zahl: z.zurFreigabe },
           { href: "/faecher", text: "Fächer (Schüler-Sicht)", kurz: "Schüler-Sicht", symbol: "faecher" },

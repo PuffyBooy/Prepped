@@ -80,6 +80,17 @@ export const SEITEN_TOUREN = {
     },
     { titel: "Material", text: "PDFs, Fotos, Word-Dateien, Links und Videos – daraus baut die KI deine Seiten.", ziele: [{ sel: "#material > header" }, { sel: "#material" }] },
   ],
+  // Baukasten-Editor (/baukasten/<seite>), erstes Öffnen – nur nach der Einführung (app/baukasten/[seite]/page.tsx)
+  baukasten: [
+    { titel: "Links: Bausteine", text: "Antippen oder auf die Seite ziehen. Mit / geht's auch über die Tastatur.", ziele: [{ sel: ".bkx-palette" }], symbol: "stoff" },
+    { titel: "Rechts änderst du, was du angeklickt hast", text: "Klick auf der Seite einen Baustein an – rechts stehen dann seine Felder und die KI-Hilfe.", ziele: [{ sel: ".bkx-eigenschaften" }], symbol: "stift" },
+    {
+      titel: "Fertig? Veröffentlichen.",
+      text: "Bis dahin ist die Seite ein Entwurf. Deine Klasse sieht sie, sobald das Thema ihrem Kurs gegeben ist.",
+      ziele: [{ sel: "[data-veroeffentlichen]" }],
+      symbol: "haken",
+    },
+  ],
   matura: [
     { titel: "Fach wählen", text: "Mathematik (AHS oder BHS), Deutsch, Englisch, weitere Sprachen, Latein oder die mündliche Matura.", ziele: [{ sel: ".matura-faecher" }] },
     {
@@ -127,6 +138,7 @@ export default function SeitenTour({ id, onEnde }: { id: SeitenTourId; onEnde?: 
   return (
     <TourAblauf
       liste={liste}
+      letzterText={id === "baukasten" ? "Los geht's" : undefined}
       onEnde={() => {
         void hinweisGesehen(id).catch(() => {});
         onEnde?.();

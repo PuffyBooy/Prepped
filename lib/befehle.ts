@@ -42,7 +42,7 @@ export async function befehleLesen(
   if (nutzer.rolle !== "mitglied") {
     seiten.push(
       { titel: "Unterricht", unter: "Kurse, Klassen", href: "/unterricht", symbol: "🏫" },
-      { titel: "Mein Stoff", unter: "Baukasten: Themen, Seiten, KI", href: "/unterricht/stoff", symbol: "🧱" },
+      { titel: "Baukasten", unter: "Meine Themen und Lernseiten, mit KI oder selbst", href: "/unterricht/stoff", symbol: "🧱" },
       { titel: "Mediathek", href: "/unterricht/material", symbol: "📎" },
       { titel: "Termine", unter: "Schularbeitsplan einlesen", href: "/unterricht/termine", symbol: "🗓️" },
       { titel: "Einreichungen", unter: "Uploads der Schüler", href: "/unterricht/einreichungen", symbol: "📥" },

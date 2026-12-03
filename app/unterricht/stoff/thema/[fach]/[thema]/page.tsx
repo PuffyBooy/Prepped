@@ -59,7 +59,7 @@ export default async function ThemaVerwalten({ params }: Props) {
     <main className="seite">
       <header className="stapel" style={{ gap: 8 }}>
         <Link href="/unterricht/stoff" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Mein Stoff
+          ← Baukasten
         </Link>
         <span className="reihe" style={{ gap: 12 }}>
           <span className="abz la-fach fach-farbe" style={fachStil(fach.slug)}>
