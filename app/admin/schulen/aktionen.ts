@@ -15,6 +15,7 @@ import { schulKiBudgetSetzen } from "@/lib/plaene-admin";
 import { adminPflicht } from "@/lib/session";
 import { Client } from "pg";
 import { QUELLE_NAME, quelleHolen, standAusEbene, verzeichnisImportieren } from "@/lib/schulverzeichnis";
+import { adressenImportieren, bevZipHolen, zipWeg } from "@/lib/schul-adressen";
 import { offeneRegistrierungSetzen } from "@/lib/schulwahl";
 
 export type SchulErgebnis = { ok: boolean; text: string; link?: string; code?: string };
@@ -37,6 +38,7 @@ const grunddaten = {
   name: z.string().trim().min(2, "Bitte den Namen der Schule angeben.").max(200),
   ort: z.string().trim().max(120),
   plz: z.string().trim().regex(/^(\d{4})?$/, "Die PLZ hat in Österreich 4 Ziffern."),
+  strasse: z.string().trim().max(160),
   bundesland: z.string().trim().max(40),
   schultyp: z.string().trim().max(40),
 };
@@ -61,6 +63,7 @@ export async function schuleBearbeiten(schuleId: number, _v: SchulErgebnis | nul
     name: text(formular, "name"),
     ort: text(formular, "ort"),
     plz: text(formular, "plz"),
+    strasse: text(formular, "strasse"),
     bundesland: text(formular, "bundesland"),
     schultyp: text(formular, "schultyp"),
     status: text(formular, "status"),
@@ -88,6 +91,7 @@ export async function schuleAnlegen(_v: SchulErgebnis | null, formular: FormData
     name: text(formular, "name"),
     ort: text(formular, "ort"),
     plz: text(formular, "plz"),
+    strasse: text(formular, "strasse"),
     bundesland: text(formular, "bundesland"),
     schultyp: text(formular, "schultyp"),
     anfrage: formular.get("anfrage") || 0,
@@ -182,6 +186,44 @@ export async function verzeichnisAktualisieren(_v: SchulErgebnis | null, formula
   } finally {
     await client.end().catch(() => undefined);
   }
+}
+
+/* Adressen aus dem BEV-Adressregister (lib/schul-adressen.ts): Download über 100 MB und ein paar Millionen Zeilen –
+ * läuft im Hintergrund weiter, das Ergebnis steht im Protokoll. Immer nur ein Lauf gleichzeitig (pro Server-Prozess). */
+let adressenLaufen = false;
+
+async function adressenImHintergrund(trocken: boolean, ich: { id: string; name: string }) {
+  let zip: string | null = null;
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  try {
+    const q = await quelleHolen(undefined, true);
+    const z = await bevZipHolen();
+    zip = z.datei;
+    await client.connect();
+    const r = await adressenImportieren(client, { zipDatei: z.datei, stichtag: z.stichtag, csv: q.csv, trocken });
+    await protokollieren(
+      "info",
+      "einstellungen",
+      `Schuladressen ${trocken ? "(Trockenlauf, nichts geschrieben) " : ""}aus dem BEV-Adressregister, Stichtag ${r.stichtag}: ${r.geaendert} geändert. ${r.hinweis}`,
+      ich,
+    );
+  } catch (e) {
+    await protokollieren("fehler", "einstellungen", `Schuladressen aus dem BEV-Adressregister fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`, ich);
+  } finally {
+    adressenLaufen = false;
+    await client.end().catch(() => undefined);
+    if (zip) await zipWeg(zip);
+  }
+}
+
+/** Adressen (Straße, PLZ) aller Schulen aus dem BEV-Adressregister ergänzen – im Hintergrund, Ergebnis im Protokoll */
+export async function adressenErgaenzen(_v: SchulErgebnis | null, formular: FormData): Promise<SchulErgebnis> {
+  pruefeFormular(formular);
+  const ich = await adminPflicht();
+  if (adressenLaufen) return { ok: false, text: "Läuft schon – das Ergebnis kommt ins Protokoll." };
+  adressenLaufen = true;
+  void adressenImHintergrund(formular.get("trocken") === "1", wer(ich));
+  return { ok: true, text: "Läuft im Hintergrund (ein paar Minuten). Das Ergebnis steht dann im Protokoll unter „Einstellungen“." };
 }
 
 /** Registrieren ohne Code erlauben (an) oder wie früher nur mit Code (aus) */

@@ -6,7 +6,7 @@ import { AKTIV_TAGE, SCHUL_STATUS, STATUS_TEXT, type SchulStatus } from "@/lib/s
 import { schulenNachAktiven, verzeichnisUeberblick } from "@/lib/schulen-admin";
 import { adminPflicht } from "@/lib/session";
 import { datumKurz, datumMitZeit } from "@/lib/zeit";
-import { SchwelleFormular, VerzeichnisFormular } from "./Formulare";
+import { AdressenFormular, SchwelleFormular, VerzeichnisFormular } from "./Formulare";
 
 export const metadata = { title: "Schulen" };
 
@@ -165,6 +165,12 @@ export default async function SchulenSeite({ searchParams }: { searchParams: Pro
         <section className="panel">
           <h2>Schulverzeichnis</h2>
           <VerzeichnisFormular />
+        </section>
+      )}
+      {!leer && (
+        <section className="panel">
+          <h2>Adressen der Schulen</h2>
+          <AdressenFormular />
         </section>
       )}
     </div>

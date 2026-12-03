@@ -8,14 +8,14 @@ import StartFrage from "./StartFrage";
 import ErklaerKnopf from "@/components/ErklaerKnopf";
 import { abhakenErlaubt, meineBlaetter } from "@/lib/abgaben";
 import { faecherLesen, fachNamen } from "@/lib/inhalte";
-import { kurseDerLehrkraft, kurseDesSchuelers } from "@/lib/kurse";
+import { hatLehrkraft, kurseDerLehrkraft, kurseDesSchuelers } from "@/lib/kurse";
 import { mitteilungenLesen } from "@/lib/mitteilungen";
 import { postfachLesen } from "@/lib/postfach";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
 import type { AktuellerNutzer } from "@/lib/session";
 import Tour from "@/components/Tour";
 import AppHinweis from "@/components/AppHinweis";
-import { schalterAn } from "@/lib/schalter";
+import { aktiveFunktionen, schalterAn } from "@/lib/schalter";
 import Neuigkeiten from "./Neuigkeiten";
 import { neuigkeitenFuer } from "@/lib/neuigkeiten";
 import { fehlerOffen, gruss, jetztMs, startStand, zuletztGelernt } from "@/lib/start";
@@ -110,9 +110,15 @@ export default async function Heute({ ich, tourZeigen = false }: { ich: Aktuelle
   return (
     <>
       {ich.rolle === "mitglied" ? <FuerSchueler ich={ich} oben={oben} app={app} /> : <FuerLehrkraft ich={ich} oben={oben} app={app} />}
-      {tour && <Tour rolle={ich.rolle} vorname={ich.vorname ?? ""} erzwungen={tourZeigen} />}
+      {tour && <Tour rolle={ich.rolle} vorname={ich.vorname ?? ""} erzwungen={tourZeigen} wissen={await tourWissen(ich)} />}
     </>
   );
+}
+
+/** Für die Tour: welche Funktionen an sind (Schritte zu abgeschalteten fallen weg) und ob es eine Lehrkraft gibt */
+async function tourWissen(ich: AktuellerNutzer) {
+  const [an, mitLehrkraft] = await Promise.all([aktiveFunktionen(ich), ich.rolle === "mitglied" ? hatLehrkraft(ich.id) : true]);
+  return { funktionen: [...an], mitLehrkraft };
 }
 
 async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: React.ReactNode; app: React.ReactNode }) {

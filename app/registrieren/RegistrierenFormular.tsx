@@ -241,7 +241,7 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true }: {
             Deine Schule <span className="leise klein">optional</span>
           </label>
           <SchulWahl id="schulSuche" name="schuleId" ohneSchule />
-          <span className="hilfe">Name, Ort oder PLZ eintippen – oder „Ohne Schule“. Mit Schul-Mail-Adresse ist die Schule gleich bestätigt.</span>
+          <span className="hilfe">Name, Ort, PLZ oder Adresse eintippen – oder „Ohne Schule“. Mit Schul-Mail-Adresse ist die Schule gleich bestätigt.</span>
         </div>
         <div className="feld">
           <label htmlFor="schulCode">

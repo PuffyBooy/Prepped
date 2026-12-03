@@ -3,6 +3,8 @@ import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import Link from "next/link";
 import RechtsRahmen from "@/components/oeffentlich/RechtsRahmen";
 import { betreiberArt, betreiberLesen, PLATZHALTER, STANDARD_BLATTLINIE } from "@/lib/rechtliches";
+import { BEV_LIZENZ_URL, BEV_QUELLE_URL, bevNamensnennung } from "@/lib/bev-adressen";
+import { adressenStichtag } from "@/lib/schulen";
 
 export const metadata: Metadata = oeffentlicheSeite({
   titel: "Impressum · Prepped",
@@ -24,7 +26,7 @@ function Zeile({ name, children }: { name: string; children: React.ReactNode }) 
  * bei Unternehmen auch § 14 UGB. Welche Angaben nötig sind, hängt davon ab, wer Prepped betreibt (Admin → Impressum).
  */
 export default async function ImpressumSeite() {
-  const b = await betreiberLesen();
+  const [b, adressStand] = await Promise.all([betreiberLesen(), adressenStichtag()]);
   const art = betreiberArt(b);
   const fehlt = (w: string | null) => w ?? <span className="leise">{PLATZHALTER}</span>;
   const inhalt = [
@@ -169,7 +171,18 @@ export default async function ImpressumSeite() {
             <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener noreferrer">
               CC BY 4.0
             </a>
-            . Wir haben die Daten zum Teil ergänzt (z. B. Adressen) und aufbereitet.
+            . Für die Suche aufbereitet.
+          </li>
+          <li>
+            <b>Schuladressen:</b>{" "}
+            <a href={BEV_QUELLE_URL} target="_blank" rel="noopener noreferrer">
+              {adressStand ? bevNamensnennung(adressStand) : "© Österreichisches Adressregister (BEV)"}
+            </a>
+            , Lizenz{" "}
+            <a href={BEV_LIZENZ_URL} target="_blank" rel="noopener noreferrer">
+              CC BY 4.0
+            </a>
+            . Den Schulen zugeordnet und für die Suche aufbereitet.
           </li>
           <li>
             <b>Formelsammlung:</b> Formelsammlung Mathematik (SRDP), herausgegeben vom Bundesministerium für Bildung, Wissenschaft und Forschung –{" "}

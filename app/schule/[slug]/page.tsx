@@ -1,3 +1,4 @@
+import { BEV_LIZENZ_URL, bevNamensnennung } from "@/lib/bev-adressen";
 import { LIZENZ_URL, NAMENSNENNUNG } from "@/lib/schulverzeichnis";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -53,7 +54,7 @@ export default async function SchulSeite({ params }: Props) {
   ]);
   const offiziell = s.offiziell;
   const akzent = offiziell ? akzentVariablen(s.akzentfarbe) : null;
-  const ortZeile = [[s.plz, s.ort].filter(Boolean).join(" "), s.bundesland].filter(Boolean).join(", ");
+  const ortZeile = [s.strasse, [s.plz, s.ort].filter(Boolean).join(" "), s.bundesland].filter(Boolean).join(", ");
   const nochNiemand = !genutzt && s.status === "verzeichnis";
   const domains = offiziell ? s.mailDomains.filter(Boolean) : [];
   const mitCode = Boolean(s.code);
@@ -279,6 +280,15 @@ export default async function SchulSeite({ params }: Props) {
                 CC BY 4.0
               </a>
               ; übernommen wurden nur Name, Gemeinde und Schultyp).
+            </p>
+          )}
+          {s.adresseStand && s.strasse && (
+            <p id="adressquelle">
+              Adresse: {bevNamensnennung(s.adresseStand)} (
+              <a href={BEV_LIZENZ_URL} rel="noopener noreferrer license" target="_blank">
+                CC BY 4.0
+              </a>
+              ; die nächste Adresse beim Standort laut Schulverzeichnis).
             </p>
           )}
         </div>

@@ -165,6 +165,7 @@ export default async function SchuleSeite({ params, searchParams }: { params: Pr
           name: s.name,
           ort: s.ort,
           plz: s.plz,
+          strasse: s.strasse,
           bundesland: s.bundesland,
           schultyp: s.schultyp,
           status: s.status,

@@ -10,6 +10,22 @@ async function login(b, n, pw, opt = { viewport: { width: 1200, height: 900 } })
 const neuMachen = (n) => sql(`update "user" set tour_gesehen_am = null where username='${n}'`);
 const gesehen = (n) => sql(`select tour_gesehen_am is not null from "user" where username='${n}'`) === 't';
 const titel = (p) => p.locator('#tour-titel').innerText();
+/** neue Funktionen (Tester-Schalter) für alle an oder aus – die Tour zeigt nur, was an ist */
+const NEU = ['sprachen_trainer','probeschularbeit','notenrechner','tagesziel','mathe_interaktiv','faecher_bausteine','baukasten_modi','app_installieren','einladen_programm','avatar','pruefungskalender','challenges'];
+const neueFunktionen = (stufe) => sql(`delete from funktion_schalter where schluessel in (${NEU.map((k) => `'${k}'`).join(',')}); insert into funktion_schalter (schluessel, stufe) values ${NEU.map((k) => `('${k}','${stufe}')`).join(',')}`);
+/** Die App merkt sich die Schalter 30 Sekunden – Speichern im Admin leert den Speicher (Schalter „challenges“ auf denselben Stand) */
+async function schalterNeuLaden(admin) {
+  const wert = sql(`select stufe from funktion_schalter where schluessel='challenges'`);
+  await admin.goto(B + '/admin/tester');
+  const sel = admin.locator('select[name="stufe-challenges"]');
+  if ((await sel.inputValue()) === wert) {
+    await sel.selectOption(wert === 'alle' ? 'aus' : 'alle');
+    await admin.locator('tr[data-schalter="challenges"] .meldung.ok').waitFor({ timeout: 10000 });
+    await admin.goto(B + '/admin/tester');
+  }
+  await admin.locator('select[name="stufe-challenges"]').selectOption(wert);
+  await admin.locator('tr[data-schalter="challenges"] .meldung.ok').waitFor({ timeout: 10000 });
+}
 /** markiert die Tour gerade (ungefähr) dieses Element? */
 async function markiert(p, sel) {
   const l = await p.locator('.tour-licht').boundingBox().catch(() => null);
@@ -19,9 +35,14 @@ async function markiert(p, sel) {
 
 (async () => {
   sql(`delete from rate_limit; delete from login_fehlversuch`);
+  neueFunktionen('aus');
   const b = await chromium.launch();
   const fehler = [];
   try {
+    // Schalter-Zwischenspeicher der App leeren (sonst gilt bis zu 30 s der alte Stand)
+    const vorher = await login(b, 'admin', 'testtest1234');
+    await schalterNeuLaden(vorher);
+    await vorher.context().close();
     console.log('1 Bestehende Accounts: keine Tour');
     pruef(sql(`select count(*) from "user" where tour_gesehen_am is null and demo_welt is null and username in ('schueler.a','lehrerin','admin')`) === '0', 'bestehende Accounts sind als „gesehen“ markiert');
     pruef(sql(`select column_default is null from information_schema.columns where table_name='user' and column_name='tour_gesehen_am'`) === 't', 'neue Accounts starten ohne „gesehen“');
@@ -49,7 +70,8 @@ async function markiert(p, sel) {
     }
     pruef(JSON.stringify(gesehenTitel) === JSON.stringify(['Heute', 'Frag den Tutor', 'Lernen', 'Hochladen', 'Gruppen', 'Üben', 'Postfach', 'Suchen', 'Dein Konto']), 'Reihenfolge: ' + gesehenTitel.join(' · '));
     pruef(ohneMarke.length === 0, 'am Computer hat jeder Schritt eine Markierung' + (ohneMarke.length ? ': fehlt bei ' + ohneMarke.join(', ') : ''));
-    pruef((await titel(s)) === "Das war's!", 'letzter Schritt');
+    pruef((await titel(s)) === 'Du bist startklar!', 'letzter Schritt');
+    pruef((await s.locator('.tour-karte.ende .tour-link').count()) === 2, 'Abschluss: Knöpfe zum Loslegen (ohne „Freunde einladen“, Schalter aus)');
     await s.getByRole('button', { name: 'Zurück' }).click();
     pruef((await titel(s)) === 'Dein Konto', '„Zurück“ geht');
     await s.keyboard.press('ArrowRight');
@@ -74,7 +96,7 @@ async function markiert(p, sel) {
     console.log('4 Lehrkraft: eigene Schritte, überspringen, Seite bleibt bedienbar');
     neuMachen('lehrerin');
     const l = await login(b, 'lehrerin', 'lehrerin1234');
-    pruef((await l.locator('.tour-karte').innerText()).includes('1 von 11'), 'Lehrkraft-Tour: 11 Schritte');
+    pruef((await l.locator('.tour-karte').innerText()).includes('1 von 10'), 'Lehrkraft-Tour: 10 Schritte');
     await l.getByRole('button', { name: "Zeig mir's" }).click();
     await l.waitForTimeout(400);
     pruef((await titel(l)) === 'Unterricht' && (await markiert(l, '.kopf-nav [data-menue="unterricht"] > button')), 'Schritt „Unterricht“ markiert das Menü');
@@ -98,10 +120,48 @@ async function markiert(p, sel) {
     console.log('5 Admin');
     neuMachen('admin');
     const a = await login(b, 'admin', 'testtest1234');
-    pruef((await a.locator('.tour-karte').innerText()).includes('1 von 12'), 'Admin-Tour mit Schritt „Admin“');
+    const aText = await a.locator('.tour-karte').innerText();
+    pruef(aText.includes('1 von 11'), 'Admin-Tour mit Schritt „Admin“: ' + aText.split('\n')[0]);
     await a.getByRole('button', { name: 'Überspringen' }).click();
     await a.waitForTimeout(600);
     fehler.push(...a.__fehler);
+
+    console.log('5b Neue Funktionen an: eigener Schritt „Neu dabei“');
+    neueFunktionen('alle');
+    await schalterNeuLaden(a);
+    neuMachen('schueler.c');
+    const n = await login(b, 'schueler.c', 'schueler.cpass1');
+    await n.locator('.tour-karte').waitFor();
+    const nTitel = [];
+    for (let i = 0; i < 15; i++) {
+      nTitel.push(await titel(n));
+      if (nTitel[i] === 'Neu dabei') {
+        const t = await n.locator('.tour-karte').innerText();
+        pruef(t.includes('Vokabeltrainer') && t.includes('Probeschularbeit') && t.includes('Notenrechner') && t.includes('Dranbleiben'), '„Neu dabei“ nennt die eingeschalteten neuen Funktionen');
+        pruef(await markiert(n, '.kopf-nav [data-menue="lernen"] > button'), '„Neu dabei“ markiert „Lernen“');
+      }
+      const k = n.locator('.tour-karte button.knopf:not(.geist)');
+      if ((await k.innerText()).includes('Los geht')) break;
+      await k.click();
+      await n.waitForTimeout(300);
+    }
+    pruef(nTitel[4] === 'Neu dabei', '„Neu dabei“ kommt nach „Lernen“: ' + nTitel.join(' · '));
+    pruef(nTitel.includes('Üben') && (await n.locator('.tour-karte').innerText()).includes('Freunde einladen'), 'Abschluss mit „Freunde einladen“ (Schalter an)');
+    await n.keyboard.press('Escape');
+    fehler.push(...n.__fehler);
+    await n.context().close();
+    neuMachen('lehrerin');
+    const ln = await login(b, 'lehrerin', 'lehrerin1234');
+    await ln.locator('.tour-karte').waitFor();
+    pruef((await ln.locator('.tour-karte').innerText()).includes('1 von 11'), 'Lehrkraft mit neuen Funktionen: 11 Schritte');
+    for (let i = 0; i < 3; i++) { await ln.locator('.tour-karte button.knopf:not(.geist)').click(); await ln.waitForTimeout(300); }
+    pruef((await titel(ln)) === 'Neu im Baukasten' && (await ln.locator('.tour-karte').innerText()).includes('Einfach'), 'Lehrkraft: „Neu im Baukasten“ nach „Stoff“');
+    await ln.getByRole('button', { name: 'Überspringen' }).click();
+    await ln.waitForTimeout(500);
+    fehler.push(...ln.__fehler);
+    await ln.context().close();
+    neueFunktionen('aus');
+    await schalterNeuLaden(a);
 
     console.log('6 Handy');
     neuMachen('schueler.c');
@@ -126,6 +186,7 @@ async function markiert(p, sel) {
     fail++;
   } finally {
     sql(`update "user" set tour_gesehen_am = now() where username in ('schueler.a','schueler.c','lehrerin','admin')`);
+    sql(`delete from funktion_schalter where schluessel in (${NEU.map((k) => `'${k}'`).join(',')})`);
   }
   await b.close();
   console.log(`\n${ok} ok, ${fail} fehlgeschlagen`);
