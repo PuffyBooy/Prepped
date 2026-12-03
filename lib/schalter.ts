@@ -345,22 +345,33 @@ type Stand = { stufe: SchalterStufe; schuleId: number | null; geaendertAm: Date 
 // kleine Tabelle, wird bei jeder Seite gebraucht → 30 Sekunden merken (Speichern leert den Speicher)
 // Auf globalThis, nicht im Modul: Next.js lädt dieses Modul für Seiten, API-Routen und Server-Funktionen getrennt.
 // So sehen alle denselben Stand, und Speichern im Admin leert den Speicher überall.
-const speicher = globalThis as unknown as { __schalterZwischen?: { bis: number; werte: Map<string, Stand> } | null };
+// Gemerkt wird das Versprechen (nicht erst das Ergebnis): Ist der Speicher abgelaufen, fragen sonst alle gleichzeitigen
+// Aufrufe einzeln nach – aktiveFunktionen allein ~45-mal pro Seitenaufruf.
+const speicher = globalThis as unknown as { __schalterZwischen?: { bis: number; werte: Promise<Map<string, Stand>> } | null };
 
 export function schalterCacheLeeren() {
   speicher.__schalterZwischen = null;
 }
 
-async function alleZeilen(): Promise<Map<string, Stand>> {
-  const zwischen = speicher.__schalterZwischen;
-  if (zwischen && zwischen.bis > Date.now()) return zwischen.werte;
+async function zeilenLaden(): Promise<Map<string, Stand>> {
   const zeilen = await db.select().from(funktionSchalter);
   const werte = new Map<string, Stand>();
   for (const z of zeilen) {
     werte.set(z.schluessel, { stufe: istStufe(z.stufe) ? z.stufe : "aus", schuleId: z.schuleId, geaendertAm: z.geaendertAm, geaendertVon: z.geaendertVon });
   }
-  speicher.__schalterZwischen = { bis: Date.now() + 30_000, werte };
   return werte;
+}
+
+function alleZeilen(): Promise<Map<string, Stand>> {
+  const zwischen = speicher.__schalterZwischen;
+  if (zwischen && zwischen.bis > Date.now()) return zwischen.werte;
+  const eintrag = { bis: Date.now() + 30_000, werte: zeilenLaden() };
+  speicher.__schalterZwischen = eintrag;
+  // Fehler nicht merken: beim nächsten Aufruf neu versuchen
+  eintrag.werte.catch(() => {
+    if (speicher.__schalterZwischen === eintrag) speicher.__schalterZwischen = null;
+  });
+  return eintrag.werte;
 }
 
 /** Stand aller Schalter (für die Admin-Seite): mit Vorgabe, wenn noch nie gespeichert */
@@ -389,8 +400,10 @@ export const istTester = cache(async (userId: string): Promise<boolean> => {
 });
 
 const schulenVon = cache(async (userId: string): Promise<Set<number>> => {
-  const [u] = await db.select({ h: user.hauptSchuleId }).from(user).where(eq(user.id, userId));
-  const mitglied = await db.select({ s: schulMitglied.schuleId }).from(schulMitglied).where(eq(schulMitglied.userId, userId));
+  const [[u], mitglied] = await Promise.all([
+    db.select({ h: user.hauptSchuleId }).from(user).where(eq(user.id, userId)),
+    db.select({ s: schulMitglied.schuleId }).from(schulMitglied).where(eq(schulMitglied.userId, userId)),
+  ]);
   return new Set([...(u?.h ? [u.h] : []), ...mitglied.map((m) => m.s)]);
 });
 
