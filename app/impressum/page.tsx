@@ -154,7 +154,7 @@ export default async function ImpressumSeite() {
           ) : (
             fehlt(null)
           )}{" "}
-          (auf Deutsch oder Englisch). Rechtswidrige Inhalte kannst du dort oder in Prepped über „Fehler oder Problem melden“ melden – wie wir
+          (auf Deutsch oder Englisch). Rechtswidrige Inhalte kannst du dort oder auf Lernseiten über „Fehler melden“ melden – wie wir
           damit umgehen, steht in den <Link href="/nutzungsbedingungen#melden">Nutzungsbedingungen</Link>.
         </p>
       </section>

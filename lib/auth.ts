@@ -338,7 +338,7 @@ export const auth = betterAuth({
     // Google/Apple: Prepped braucht die Tokens der Anbieter (access_token, refresh_token, id_token) nach dem Login nie –
     // wir rufen keine Google-/Apple-Dienste im Namen der Person auf. Darum werden sie gar nicht erst gespeichert
     // (Datenminimierung; ein Datenbank-Leck verrät dann keine Tokens). Better Auth braucht sie beim Login nur aus der
-    // Antwort des Anbieters, nicht aus der Datenbank. Alte Zeilen leert drizzle/0060_oauth_tokens.sql.
+    // Antwort des Anbieters, nicht aus der Datenbank. Alte Zeilen leert drizzle/0061_oauth_tokens.sql.
     // (account.encryptOAuthTokens wäre die Alternative, verschlüsselt aber nur access/refresh, nicht den id_token.)
     account: {
       create: {

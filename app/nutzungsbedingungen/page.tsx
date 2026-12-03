@@ -61,7 +61,7 @@ export default async function NutzungsbedingungenSeite() {
           <li>Die KI kann sich irren. Prüf wichtige Antworten nach.</li>
           <li>Lade nur hoch, was du teilen darfst – keine Fotos von anderen Personen, nichts Beleidigendes, nichts Verbotenes.</li>
           <li>
-            Siehst du etwas Falsches oder Unpassendes, melde es über „Fehler oder Problem melden“ oder an <span className="mono">{mail}</span>.
+            Siehst du etwas Falsches oder Unpassendes, schreib an <span className="mono">{mail}</span> oder nutze auf Lernseiten „Fehler melden“.
           </li>
           <li>Du kannst dein Konto jederzeit löschen.</li>
         </ul>
@@ -183,10 +183,11 @@ export default async function NutzungsbedingungenSeite() {
       <section className="stapel" id="melden">
         <Titel id="melden" />
         <p>
-          <b>So meldest du etwas:</b> Auf Lernseiten und in Gruppen gibt es „Fehler oder Problem melden“. Du kannst uns auch jederzeit an{" "}
-          <span className="mono">{mail}</span> schreiben – das geht auch ohne Konto. Nenne uns bitte, wo genau der Inhalt steht (Link), warum er
+          <b>So meldest du etwas:</b> Schreib uns jederzeit an{" "}
+          <span className="mono">{mail}</span> – das geht auch ohne Konto. Wo freigeschaltet, gibt es auf Lernseiten außerdem den Knopf „Fehler
+          melden“. Nenne uns bitte, wo genau der Inhalt steht (Link), warum er
           aus deiner Sicht rechtswidrig oder unpassend ist, und – außer bei Hinweisen auf Darstellungen sexuellen Kindesmissbrauchs – deinen Namen
-          und deine E-Mail-Adresse. Du bekommst eine Eingangsbestätigung, wenn wir deine Adresse haben.
+          und deine E-Mail-Adresse.
         </p>
         <p>
           <b>Was wir tun:</b> Wir prüfen jede Meldung zügig, sorgfältig und unvoreingenommen durch einen Menschen. Bei Uploads in Gruppen hilft
@@ -197,7 +198,7 @@ export default async function NutzungsbedingungenSeite() {
           du bist; in leichten Fällen gibt es zuerst einen Hinweis.
         </p>
         <p>
-          <b>Begründung:</b> Wer gemeldet hat, erfährt unsere Entscheidung im Postfach und per E-Mail. Entfernen oder sperren wir etwas von dir,
+          <b>Begründung:</b> Wer gemeldet hat, erfährt unsere Entscheidung – in Prepped im Postfach, mit Begründung auch per E-Mail, sonst per Antwort auf die E-Mail. Entfernen oder sperren wir etwas von dir,
           sagen wir dir, was wir gemacht haben, warum, auf welche Regel wir uns stützen und ob dabei eine automatische Prüfung beteiligt war
           (Art. 17 Digital Services Act).
         </p>

@@ -188,10 +188,10 @@ export default async function DatenschutzSeite() {
               dauer: "bis zum Abmelden; nach 14 Tagen ohne Besuch abgelaufen, spätestens 60 Tage nach dem Anmelden (Admin: 7 Tage)",
             },
             {
-              daten: "Anmelde- und Bestätigungs-Codes per E-Mail (nur als Hash), Gültigkeit",
-              zweck: "Anmelden ohne Passwort, E-Mail bestätigen",
+              daten: "Anmelde-Codes und Links per E-Mail (Code nur als Hash), Gültigkeit",
+              zweck: "Anmelden ohne Passwort, E-Mail bestätigen, Passwort zurücksetzen",
               grundlage: nutzung,
-              dauer: "10 Minuten gültig, danach gelöscht",
+              dauer: "Anmelde-Code 10 Minuten, Passwort-Link 1 Stunde, Bestätigungslink 24 Stunden, Zugangslink 7 Tage – danach gelöscht",
             },
             {
               daten:
@@ -388,7 +388,7 @@ export default async function DatenschutzSeite() {
                 "Lernseiten und hochgeladene Dateien bis die Gruppe sie löscht (gehst du oder löschst du dein Konto, bleiben sie ohne deinen Namen in der Gruppe); Gespräch mit der KI und Vorprüfung 30 Tage nach dem Bau",
             },
             {
-              daten: "Meldungen „Fehler oder Problem melden“: Seite, Grund, deine Beschreibung, Entscheidung und Begründung",
+              daten: "Meldungen über „Fehler melden“ oder per E-Mail: Seite, Grund, deine Beschreibung, Entscheidung und Begründung",
               zweck: "Fehler beheben, rechtswidrige oder unpassende Inhalte entfernen (Melde- und Abhilfeverfahren nach Art. 16 Digital Services Act)",
               grundlage: "Art. 6 Abs. 1 lit. c DSGVO i. V. m. Art. 16 und 17 DSA, sonst lit. f",
               dauer: "12 Monate nach der Entscheidung; löschst du dein Konto, bleibt die Meldung ohne Namen",
@@ -564,8 +564,9 @@ export default async function DatenschutzSeite() {
           Tagen gelöscht; nur bei Verstößen gegen die Nutzungsregeln können sie länger aufbewahrt werden. Antworten der KI können falsch sein.
         </p>
         <p>
-          Die Einwilligung gilt für alle folgenden Funktionen; ohne sie sind sie gesperrt (auch das Hochladen von Stoff in Gruppen, weil die KI
-          die Dateien gleich danach liest). Jede zählt wie eine Tutor-Frage zum Tageslimit:
+          Für Schüler:innen gilt die Einwilligung für alle folgenden Funktionen; ohne sie sind sie gesperrt (auch das Hochladen von Stoff in
+          Gruppen, weil die KI die Dateien gleich danach liest), und jede zählt wie eine Tutor-Frage zum Tageslimit. Ausnahmen für Lehrkräfte
+          stehen beim jeweiligen Punkt:
         </p>
         <ul>
           <li>

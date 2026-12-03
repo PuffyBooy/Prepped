@@ -86,6 +86,8 @@ async function stufe(admin, wert) {
   const HOCH = uid('p97.hoch'), ADMIN = uid('p97.admin'), MIT = uid('p97.mit');
   // Etappe 15 (Schalter baukasten_modi): Tester-Schüler starten sonst in „Einfach“ (ohne Vorlagen/Versionen) – hier Profi
   sql(`update "user" set baukasten_modus = 'profi' where username like 'p97.%'`);
+  // KI-Einwilligung (Fassung 2026-12-03), sonst wäre die KI schon vor dem Entzug der Eltern-Zustimmung aus (Teil 5)
+  sql(`insert into ki_einwilligung (user_id, version) values ('${HOCH}', '2026-12-03') on conflict (user_id) do update set version = excluded.version`);
   const G = Number(sql(`insert into klasse (name, schuljahr, code, art, besitzer_id) values ('p97-Lerngruppe', '2026/27', 'P97T-ESTG', 'gruppe', '${ADMIN}') returning id`).split('\n')[0]);
   sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) values (${G}, '${ADMIN}', 'gruppen_admin'), (${G}, '${HOCH}', 'schueler'), (${G}, '${MIT}', 'schueler')`);
   sql(`insert into stoff_thema (fach, slug, titel, datum, beschreibung, sichtbar, erstellt_von) values ('mathematik', 'p97-gruppe', 'P97 Gruppenstoff', '2026-12-01', '', true, '${HOCH}')`);

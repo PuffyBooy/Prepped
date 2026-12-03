@@ -99,7 +99,7 @@ export const user = pgTable("user", {
   bildFarbe: text("bild_farbe"),
   /**
    * Etappe 5 (Schalter wer_lernt_was): in den eigenen Gruppen zeigen, welches Thema ich gerade lerne, und im Mini-Profil
-   * die Lerntage. Vorgabe AUS (drizzle/0061) – erst, wenn die Person es im Konto einschaltet.
+   * die Lerntage. Vorgabe AUS, auch für bestehende Konten (drizzle/0062) – erst, wenn die Person es im Konto einschaltet.
    */
   lernenZeigen: boolean("lernen_zeigen").notNull().default(false),
   /** Etappe 15 (Schalter baukasten_modi): Baukasten „einfach“ oder „profi“; null = Vorgabe (Lehrkraft/Admin Profi, sonst Einfach) */
