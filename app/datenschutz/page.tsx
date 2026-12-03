@@ -49,13 +49,14 @@ function Gruppe({ id, titel, zeilen }: { id: string; titel: string; zeilen: Zeil
   );
 }
 
-/** Die nummerierten Abschnitte (1. … 13.) – „Kurz gesagt“ steht davor ohne Nummer */
+/** Die nummerierten Abschnitte (1. … 14.) – „Kurz gesagt“ steht davor ohne Nummer */
 const INHALT = [
   ["verantwortlich", "Wer ist verantwortlich?"],
   ["daten", "Welche Daten, wofür und wie lange?"],
   ["sichtbar", "Wer sieht was?"],
   ["ki", "KI-Funktionen"],
   ["teams", "Microsoft Teams"],
+  ["google-apple", "Anmelden mit Google oder Apple"],
   ["cookies", "Cookies und Speicher im Browser"],
   ["empfaenger", "Empfänger und Auftragsverarbeiter"],
   ["pflicht", "Musst du Daten angeben?"],
@@ -448,9 +449,40 @@ export default async function DatenschutzSeite() {
         </p>
       </section>
 
-      <section className="stapel" id="cookies">
+      <section className="stapel" id="google-apple">
         <h2>
           <span className="o-n">06</span>
+          Anmelden mit Google oder Apple</h2>
+        <p>
+          Wo wir es anbieten, kannst du dich statt mit Passwort oder Code auch mit deinem <b>Google-</b> oder <b>Apple-Konto</b> anmelden oder
+          registrieren. Das ist freiwillig; Prepped funktioniert genauso ohne. Tippst du auf „Mit Google weiter“ bzw. „Mit Apple weiter“, meldest du
+          dich auf der Seite von Google bzw. Apple an. Danach schickt uns der Anbieter:
+        </p>
+        <ul>
+          <li>eine Kennnummer deines Kontos bei Google bzw. Apple (damit wir dich beim nächsten Mal wiedererkennen),</li>
+          <li>deine E-Mail-Adresse (bei Apple auf Wunsch eine Weiterleitungs-Adresse von Apple),</li>
+          <li>deinen Vor- und Nachnamen, soweit du ihn freigibst.</li>
+        </ul>
+        <p>
+          Wir speichern diese Angaben bei deinem Prepped-Konto, solange du die Verbindung nutzt. Im Konto unter „Sicherheit“ kannst du sie
+          jederzeit trennen; dann löschen wir die Verbindung (dein Prepped-Konto bleibt). Wir bekommen <b>kein</b> Passwort, keine Kontakte und
+          keine anderen Daten aus deinem Google- oder Apple-Konto und schreiben nichts dorthin. Rechtsgrundlage ist die Erfüllung des
+          Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO) auf deinen Wunsch hin. Weil Google bzw. Apple die Anmeldung selbst absichert (zum Beispiel
+          mit eigener Bestätigung in zwei Schritten), fragt Prepped dabei keinen zusätzlichen Code ab.
+        </p>
+        <p>
+          Google (Google Ireland Ltd., Gordon House, Barrow Street, Dublin 4, Irland) und Apple (Apple Distribution International Ltd., Hollyhill
+          Industrial Estate, Cork, Irland) sind für ihre Anmeldeseite selbst verantwortlich. Sie sehen dabei, dass du dich bei Prepped anmeldest,
+          und können Daten auch in die USA übermitteln; beide sind nach dem EU-US Data Privacy Framework zertifiziert. Es gelten die
+          Datenschutzerklärungen von{" "}
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google</a> bzw.{" "}
+          <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener noreferrer">Apple</a>.
+        </p>
+      </section>
+
+      <section className="stapel" id="cookies">
+        <h2>
+          <span className="o-n">07</span>
           Cookies und Speicher im Browser</h2>
         <p>
           <b>Immer</b> (technisch nötig, ohne Einwilligung nach § 165 Abs. 3 TKG 2021):
@@ -511,7 +543,7 @@ export default async function DatenschutzSeite() {
 
       <section className="stapel" id="empfaenger">
         <h2>
-          <span className="o-n">07</span>
+          <span className="o-n">08</span>
           Empfänger und Auftragsverarbeiter</h2>
         <p>In unserem Auftrag und nach unseren Weisungen (Art. 28 DSGVO, mit Vertrag zur Auftragsverarbeitung):</p>
         <ul>
@@ -544,14 +576,14 @@ export default async function DatenschutzSeite() {
         </ul>
         <p>
           Eigenständig verantwortlich und nur, wenn du sie selbst aufrufst: YouTube bzw. Vimeo (beim Abspielen eines Videos), verlinkte Websites,
-          Microsoft (wenn du Teams nutzt). Andere Empfänger gibt es nicht; wir verkaufen keine Daten. Behörden bekommen Daten nur, wenn ein Gesetz
+          Microsoft (wenn du Teams nutzt), Google bzw. Apple (wenn du dich damit anmeldest). Andere Empfänger gibt es nicht; wir verkaufen keine Daten. Behörden bekommen Daten nur, wenn ein Gesetz
           uns dazu verpflichtet.
         </p>
       </section>
 
       <section className="stapel" id="pflicht">
         <h2>
-          <span className="o-n">08</span>
+          <span className="o-n">09</span>
           Musst du Daten angeben?</h2>
         <p>
           Für ein Konto brauchen wir einen Benutzernamen, eine E-Mail-Adresse und ein Passwort – ohne sie geht kein Login. Alles andere ist
@@ -561,7 +593,7 @@ export default async function DatenschutzSeite() {
 
       <section className="stapel" id="automatisch">
         <h2>
-          <span className="o-n">09</span>
+          <span className="o-n">10</span>
           Automatisierte Entscheidungen</h2>
         <p>
           Es gibt keine automatisierten Entscheidungen und kein Profiling im Sinn von Art. 22 DSGVO. Wenn die KI eine Übung bewertet, ist das nur
@@ -571,7 +603,7 @@ export default async function DatenschutzSeite() {
 
       <section className="stapel" id="sicherheit">
         <h2>
-          <span className="o-n">10</span>
+          <span className="o-n">11</span>
           Sicherheit</h2>
         <p>
           Verbindung nur verschlüsselt (HTTPS), Passwörter nur als Argon2-Hash, Schutz gegen Passwort-Raten, strenge Sicherheits-Header, getrennte
@@ -582,7 +614,7 @@ export default async function DatenschutzSeite() {
 
       <section className="stapel" id="rechte">
         <h2>
-          <span className="o-n">11</span>
+          <span className="o-n">12</span>
           Deine Rechte</h2>
         <ul>
           <li>
@@ -616,7 +648,7 @@ export default async function DatenschutzSeite() {
 
       <section className="stapel" id="kinder">
         <h2>
-          <span className="o-n">12</span>
+          <span className="o-n">13</span>
           Kinder und Jugendliche</h2>
         <p>
           In Österreich darf man ab 14 Jahren selbst in die Datenverarbeitung einwilligen (§ 4 Abs. 4 DSG). Bist du jünger, brauchen wir für die
@@ -627,7 +659,7 @@ export default async function DatenschutzSeite() {
 
       <section className="stapel" id="aenderungen">
         <h2>
-          <span className="o-n">13</span>
+          <span className="o-n">14</span>
           Änderungen</h2>
         <p>
           Wenn sich etwas Wesentliches ändert, zum Beispiel ein Dienst dazukommt, passen wir diese Seite an. Betrifft die Änderung die
