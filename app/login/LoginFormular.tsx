@@ -401,11 +401,28 @@ export default function LoginFormular({
       <form className="auth-formular" onSubmit={startAbsenden}>
         {gemerkt && (
           <div className="auth-wer" data-test="gemerkt">
-            <Avatar bild={gemerkt.bild} groesse={44} className="auth-wer-bild" />
-            <div>
-              <b>@{gemerkt.benutzername}</b>
-              <small>Auf diesem Gerät gemerkt</small>
-            </div>
+            {/* Antippen = als diese Person weiter (Hauptweg: Code per Mail), egal was gerade im Feld steht */}
+            <button
+              type="button"
+              className="auth-wer-weiter"
+              id="als-gemerkt-weiter"
+              disabled={laedt}
+              aria-label={`Als @${gemerkt.benutzername} anmelden`}
+              onClick={() => {
+                const wer = gemerkt.benutzername;
+                const feld = document.getElementById("benutzername") as HTMLInputElement | null;
+                if (feld) feld.value = wer;
+                setName(wer);
+                void codeAnfordern(wer);
+              }}
+            >
+              <Avatar bild={gemerkt.bild} groesse={44} className="auth-wer-bild" />
+              <span className="auth-wer-text">
+                <b>@{gemerkt.benutzername}</b>
+                <small>{laedt ? "Einen Moment …" : "Antippen, um weiterzumachen"}</small>
+              </span>
+              <span className="auth-wer-pfeil" aria-hidden>›</span>
+            </button>
             <button type="button" className="link" id="nicht-du" onClick={nichtDu}>
               Nicht du?
             </button>
