@@ -2668,4 +2668,6 @@ tr.schalter-abgeschaltet td:first-child { box-shadow: inset 4px 0 0 var(--warn);
 /* Login „Willkommen zurück“: der Sticker braucht keine runde Fläche dahinter */
 .auth-wer .auth-wer-bild:not(.avatar-initialen) { background: none; border-radius: 0; }
 .kopf-avatar { margin-left: 2px; }
-.abmelden-vergessen { padding: 6px 12px; font-size: 13.5px; }
+/* eigener Haken (nicht .haken: das Menü hängt auf jeder Seite, Tests und Formulare suchen „label.haken“ im Inhalt) */
+.abmelden-vergessen { display: flex; gap: 8px; align-items: center; cursor: pointer; padding: 6px 12px; font-size: 13.5px; }
+.abmelden-vergessen input { width: 18px; height: 18px; accent-color: var(--accent); }

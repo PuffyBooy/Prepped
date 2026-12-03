@@ -14,7 +14,7 @@ export default function Abmelden({ gemerkt = false }: { gemerkt?: boolean }) {
   return (
     <>
       {gemerkt && (
-        <label className="haken klein abmelden-vergessen">
+        <label className="klein abmelden-vergessen">
           <input type="checkbox" checked={vergessen} onChange={(e) => setVergessen(e.target.checked)} data-test="geraet-vergessen" />
           <span>Auf diesem Gerät vergessen</span>
         </label>
