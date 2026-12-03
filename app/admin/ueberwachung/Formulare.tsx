@@ -132,7 +132,7 @@ export function SammlerRatenFormular({ leistung, replay, replayFehler }: { leist
       </div>
       <div className="reihe" style={{ gap: 8 }}>
         <button className="knopf geist" type="submit" disabled={laeuft}>
-          Anteile speichern
+          Anteile übernehmen
         </button>
         {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</span>}
       </div>

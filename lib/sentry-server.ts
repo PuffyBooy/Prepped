@@ -36,6 +36,8 @@ export function starten(dsn: string) {
     release: process.env.SENTRY_RELEASE || undefined,
     dataCollection: DATEN_SAMMELN,
     includeLocalVariables: false,
+    // SENTRY_DEBUG=1: das SDK erzählt im Server-Log, was es tut (Fehlersuche)
+    debug: process.env.SENTRY_DEBUG === "1",
     tracesSampler: (ctx) => {
       // Name steht beim Entscheiden oft noch nicht fest („GET“) – darum auch die Adresse aus den Attributen
       const a = ctx.attributes ?? {};
