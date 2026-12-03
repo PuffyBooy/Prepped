@@ -8,6 +8,8 @@ import { kurseDerLehrkraft, kurseDesSchuelers } from "@/lib/kurse";
 import { mitteilungenLesen } from "@/lib/mitteilungen";
 import { feedbackAntwortenFuer } from "@/lib/feedback";
 import { meldungAntwortenFuer } from "@/lib/meldungen";
+import { meineAnfragen } from "@/lib/gruppen-anfrage";
+import { schalterAn } from "@/lib/schalter";
 import type { AktuellerNutzer } from "@/lib/session";
 
 /**
@@ -17,7 +19,7 @@ import type { AktuellerNutzer } from "@/lib/session";
  * „Neu“ = jünger als der letzte Besuch des Postfachs. Fristen sind immer oben, zählen aber nicht als neu.
  */
 
-export type PostfachArt = "mitteilung" | "antwort" | "frist" | "stoff" | "frage" | "wunsch" | "einreichung" | "vorschlag";
+export type PostfachArt = "mitteilung" | "antwort" | "frist" | "stoff" | "frage" | "wunsch" | "einreichung" | "vorschlag" | "einladung";
 export type PostfachEintrag = { id: string; art: PostfachArt; titel: string; text: string; href: string; zeit: Date; neu: boolean };
 
 export const POSTFACH_ARTEN: Record<PostfachArt, string> = {
@@ -29,6 +31,7 @@ export const POSTFACH_ARTEN: Record<PostfachArt, string> = {
   wunsch: "Wünsche",
   einreichung: "Einreichungen",
   vorschlag: "Vorschläge",
+  einladung: "Einladungen",
 };
 
 const TAGE = 30;
@@ -45,12 +48,13 @@ export async function postfachGelesen(userId: string) {
 
 export async function postfachLesen(ich: AktuellerNutzer): Promise<PostfachEintrag[]> {
   const bis = await gelesenBis(ich.id);
-  const [rolleListe, feedback, meldungen] = await Promise.all([
+  const [rolleListe, feedback, meldungen, einladungen] = await Promise.all([
     ich.rolle === "mitglied" ? fuerSchueler(ich) : fuerLehrkraft(ich),
     feedbackAntworten(ich),
     meldungAntworten(ich),
+    gruppenEinladungen(ich),
   ]);
-  const liste = [...rolleListe, ...feedback, ...meldungen];
+  const liste = [...rolleListe, ...feedback, ...meldungen, ...einladungen];
   return liste
     .map((e) => ({ ...e, neu: e.art !== "frist" && (!bis || e.zeit > bis) }))
     .sort((a, b) => (a.art === "frist" ? 0 : 1) - (b.art === "frist" ? 0 : 1) || b.zeit.getTime() - a.zeit.getTime());
@@ -60,6 +64,20 @@ export async function postfachLesen(ich: AktuellerNutzer): Promise<PostfachEintr
 export async function postfachNeu(ich: AktuellerNutzer) {
   if (ich.ansichtVon) return 0;
   return (await postfachLesen(ich)).filter((e) => e.neu).length;
+}
+
+/** Etappe 8: offene Einladungen in Gruppen per Benutzername (Schalter „gruppe_einladen_name“) – annehmen auf /gruppen */
+async function gruppenEinladungen(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag, "neu">[]> {
+  if (!(await schalterAn("gruppe_einladen_name", ich))) return [];
+  const offen = await meineAnfragen(ich);
+  return offen.map((a) => ({
+    id: `ga${a.id}`,
+    art: "einladung" as const,
+    titel: `Einladung in die Gruppe ${a.gruppe}`,
+    text: `${a.von ? `@${a.von} hat dich eingeladen.` : "Du bist eingeladen."} Annehmen oder ablehnen unter Gruppen.`,
+    href: "/gruppen#anfragen",
+    zeit: a.erstelltAm,
+  }));
 }
 
 /** Etappe 3c: Antworten des Admins auf eigenes Feedback (alle Rollen) */

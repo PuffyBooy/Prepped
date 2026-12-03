@@ -21,6 +21,7 @@ import {
   nutzungZurueckgeben,
 } from "@/lib/einladungen";
 import { klasseZuCode } from "@/lib/klassen";
+import { benutzernamePruefen, VERGEBEN_TEXT } from "@/lib/benutzername";
 import { ipAusHeadern, bremse, warteSekunden } from "@/lib/versuchsbremse";
 import { willkommensMail } from "@/lib/konto-mails";
 import { botPruefenFormular } from "@/lib/botschutz";
@@ -46,6 +47,8 @@ export type RegistrierenStatus = {
   email?: string;
   vorname?: string;
   nachname?: string;
+  /** Etappe 8: Benutzername vergeben oder gesperrt – bis zu 3 freie Vorschläge (lib/benutzername.ts) */
+  vorschlaege?: string[];
 };
 
 const eingabeSchema = z
@@ -165,6 +168,9 @@ export async function registrieren(
   const elternRoh = mind14 === false ? String(formular.get("elternEmail") ?? "").trim() : "";
   const eltern = elternRoh ? elternEmailPruefen(elternRoh, d.email) : null;
   if (eltern && "fehler" in eltern) return { fehler: `E-Mail deiner Eltern: ${eltern.fehler}`, schritt: 2, ...zurueck };
+  // Etappe 8: Benutzername frei, nicht zu ähnlich (lena.maier = lena_maier), nicht reserviert, kein gesperrtes Wort
+  const namePruefung = await benutzernamePruefen(d.benutzername, { vorname: d.vorname, nachname: d.nachname });
+  if (!namePruefung.ok) return { fehler: namePruefung.fehler, schritt: 1, vorschlaege: namePruefung.vorschlaege, ...zurueck };
   const [schonDa] = await db
     .select({ id: user.id })
     .from(user)
@@ -260,6 +266,10 @@ export async function registrieren(
     }
   } catch (e) {
     if (einl) await nutzungZurueckgeben(einl.id);
+    // gleichzeitig vergeben: eindeutiger Index auf benutzername_schluessel (lib/auth.ts setzt ihn beim Anlegen)
+    if (/benutzername_schluessel|username_unique/.test(String((e as { cause?: unknown })?.cause ?? "") + String(e))) {
+      return { fehler: VERGEBEN_TEXT, schritt: 1, ...zurueck };
+    }
     if (e instanceof APIError) {
       const code = (e.body as { code?: string } | undefined)?.code ?? "";
       if (code.includes("USERNAME") || code.includes("USER_ALREADY_EXISTS")) {
@@ -388,19 +398,20 @@ export async function registrieren(
 }
 
 export type NameStand = "frei" | "vergeben" | "ungueltig" | "unbekannt";
+/** Ergebnis der Prüfung beim Tippen: Stand, bei „vergeben“ der Grund (auch „zu ähnlich“, gesperrt) und Vorschläge */
+export type NamePruefungLive = { stand: NameStand; text?: string; vorschlaege?: string[] };
 
 /**
- * Prüfung beim Tippen (Registrieren, Schritt 1): Gibt es den Benutzernamen schon?
+ * Prüfung beim Tippen (Registrieren, Schritt 1): Gibt es den Benutzernamen schon – auch anders geschrieben
+ * (lena_maier, wenn es lena.maier gibt)? Ist er gesperrt? Dazu bis zu 3 freie Vorschläge aus Vor- und Nachname.
  * Pro IP gebremst (GRENZEN.benutzernameFrei); ist die Grenze erreicht, kommt „unbekannt“ (dann prüft das Absenden).
  */
-export async function benutzernameFrei(name: string): Promise<NameStand> {
+export async function benutzernameFrei(name: string, vorname = "", nachname = ""): Promise<NamePruefungLive> {
   const n = typeof name === "string" ? name.trim().toLowerCase() : "";
-  if (!BENUTZERNAME_MUSTER.test(n)) return "ungueltig";
-  if (bremse("benutzernameFrei", ipAusHeadern(await headers()))) return "unbekannt";
-  const [da] = await db
-    .select({ id: user.id })
-    .from(user)
-    .where(eq(user.username, n))
-    .limit(1);
-  return da ? "vergeben" : "frei";
+  if (!BENUTZERNAME_MUSTER.test(n)) return { stand: "ungueltig" };
+  if (bremse("benutzernameFrei", ipAusHeadern(await headers()))) return { stand: "unbekannt" };
+  const p = await benutzernamePruefen(n, { vorname: String(vorname ?? "").slice(0, 60), nachname: String(nachname ?? "").slice(0, 60) });
+  if (p.ok) return { stand: "frei" };
+  if (p.art === "ungueltig") return { stand: "ungueltig" };
+  return { stand: "vergeben", text: p.fehler, vorschlaege: p.vorschlaege };
 }

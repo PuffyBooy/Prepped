@@ -1,5 +1,7 @@
 import Link from "next/link";
+import Avatar from "@/components/Avatar";
 import SchalterBeta from "@/components/SchalterBeta";
+import type { PersonBild } from "@/lib/avatar";
 import { abstandText } from "@/lib/pruefungen";
 import { TAGE, type LernEintrag } from "@/lib/wer-lernt-was";
 import { heuteInWien } from "@/lib/zeit";
@@ -8,7 +10,19 @@ import { heuteInWien } from "@/lib/zeit";
  * Etappe 5 · „Wer lernt was“ in der Gruppe (Schalter „wer_lernt_was“, Daten: lib/wer-lernt-was.ts). Nur Name, Thema und
  * wann – keine Punkte, keine Ergebnisse. Wer das nicht will, schaltet es im Konto unter „Daten & Privatsphäre“ aus.
  */
-export default function WerLerntWas({ eintraege, ichId }: { eintraege: LernEintrag[]; ichId: string }) {
+export default function WerLerntWas({
+  eintraege,
+  ichId,
+  bilder,
+  profile,
+}: {
+  eintraege: LernEintrag[];
+  ichId: string;
+  /** Etappe 8 (Schalter „avatar“): Profilbild je Person */
+  bilder?: Record<string, PersonBild>;
+  /** Etappe 8 (Schalter „mini_profil“): Benutzername je Person → Link auf /@name */
+  profile?: Record<string, string>;
+}) {
   return (
     <section className="stapel" id="wer-lernt-was" data-test="wer-lernt-was">
       <div className="reihe" style={{ justifyContent: "space-between" }}>
@@ -27,7 +41,14 @@ export default function WerLerntWas({ eintraege, ichId }: { eintraege: LernEintr
           {eintraege.map((e) => (
             <li key={e.userId} className="wunsch" data-person={e.userId}>
               <div className="wunsch-kopf">
-                <b>{e.name}</b>
+                {bilder?.[e.userId] && <Avatar bild={bilder[e.userId]} groesse={24} />}
+                {profile?.[e.userId] ? (
+                  <Link href={`/@${profile[e.userId]}`}>
+                    <b>{e.name}</b>
+                  </Link>
+                ) : (
+                  <b>{e.name}</b>
+                )}
                 {e.userId === ichId && <span className="leise klein">(du)</span>}
               </div>
               <span className="wunsch-text">

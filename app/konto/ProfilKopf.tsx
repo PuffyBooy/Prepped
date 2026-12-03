@@ -1,17 +1,25 @@
 import { GruenderAbzeichen } from "@/components/PlusAbzeichen";
+import { AvatarSvg } from "@/components/Avatar";
+import type { Avatar } from "@/lib/avatar";
 import { BILD_FARBEN, initialen, type BildFarbe } from "@/lib/konto-bereiche";
 import { ROLLE_TEXT } from "./konto-daten";
 import type { AktuellerNutzer } from "@/lib/session";
 
 /** Profilkopf: Bild mit Initialen, Name, @Benutzername, Nummer, Rolle, Gründer-Abzeichen, Schule und Klassen */
-export default function ProfilKopf({ nutzer, farbe, gruender, zeile }: { nutzer: AktuellerNutzer; farbe: BildFarbe; gruender: boolean; zeile: string }) {
+export default function ProfilKopf({ nutzer, farbe, gruender, zeile, avatar = null }: { nutzer: AktuellerNutzer; farbe: BildFarbe; gruender: boolean; zeile: string; avatar?: Avatar | null }) {
   const f = BILD_FARBEN[farbe];
   const name = [nutzer.vorname, nutzer.nachname].filter(Boolean).join(" ");
   return (
     <div className="konto-karte konto-profilkopf">
-      <span className="konto-bild" style={{ background: f.farbe, color: f.text }} aria-hidden>
-        {initialen(nutzer)}
-      </span>
+      {avatar ? (
+        <span className="avatar konto-avatar gross" aria-hidden>
+          <AvatarSvg a={avatar} groesse={84} />
+        </span>
+      ) : (
+        <span className="konto-bild" style={{ background: f.farbe, color: f.text }} aria-hidden>
+          {initialen(nutzer)}
+        </span>
+      )}
       <div>
         <h2>{name || nutzer.benutzername}</h2>
         <p className="konto-profil-unter">

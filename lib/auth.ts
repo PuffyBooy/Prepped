@@ -20,7 +20,7 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { authSchema, loginFehlversuch, user } from "@/lib/db/schema";
 import { anmeldeCodeMail, bestaetigungsMail, passwortGeaendertMail, passwortVergessenMail } from "@/lib/konto-mails";
-import { BENUTZERNAME_MUSTER, CODE_MINUTEN, MIN_PASSWORT_LAENGE, passwortHashen, passwortPruefen } from "@/lib/passwort";
+import { BENUTZERNAME_MUSTER, benutzernameSchluessel, CODE_MINUTEN, MIN_PASSWORT_LAENGE, passwortHashen, passwortPruefen } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
 import { botPruefen } from "@/lib/botschutz";
 import { mindestensWarten } from "@/lib/intern";
@@ -183,6 +183,8 @@ export const auth = betterAuth({
       // vergibt die Datenbank (fortlaufend) – nie von außen setzbar
       nummer: { type: "number", required: false, input: false },
       demoWelt: { type: "number", required: false, input: false },
+      // Etappe 8: Benutzername ohne . _ - (lib/benutzername.ts) – setzt der Haken unten (databaseHooks.user), nie von außen
+      benutzernameSchluessel: { type: "string", required: false, input: false, returned: false },
     },
   },
 
@@ -267,6 +269,25 @@ export const auth = betterAuth({
   },
 
   databaseHooks: {
+    // Etappe 8: Bei jedem neuen Konto (Registrieren, später Google) und jeder Namensänderung über Better Auth den
+    // Schlüssel gegen Verwechsler mitspeichern (lena.maier = lena_maier, lib/benutzername.ts). Die Regeln selbst
+    // (frei? reserviert? Schimpfwort?) prüft die aufrufende Server-Funktion vorher mit benutzernamePruefen – der
+    // Validator des username-Plugins bleibt bewusst nur die Form (er gilt auch beim Anmelden, z. B. für „admin“).
+    // Ist der Schlüssel doch schon vergeben, scheitert das Speichern am eindeutigen Index.
+    user: {
+      create: {
+        before: async (neu) => {
+          const name = (neu as { username?: string | null }).username;
+          return name ? { data: { ...neu, benutzernameSchluessel: benutzernameSchluessel(name) } } : undefined;
+        },
+      },
+      update: {
+        before: async (daten) => {
+          const name = (daten as { username?: string | null }).username;
+          return name ? { data: { ...daten, benutzernameSchluessel: benutzernameSchluessel(name) } } : undefined;
+        },
+      },
+    },
     session: {
       create: {
         // Jede neue Session = ein Login. Wir merken uns den Zeitpunkt für die Nutzerliste.

@@ -7,6 +7,7 @@ import { fachAusPfad, scAdresse, scLoginAdresse } from "@/lib/sacre-coeur";
 import { istOffiziell, schuleZuSlug } from "@/lib/schulen";
 import { nutzerLesen } from "@/lib/session";
 import { sichererPfad } from "@/lib/weiter";
+import { geraetLesen } from "@/lib/geraet-merken";
 
 // nicht in Suchmaschinen, aber Links von hier dürfen verfolgt werden
 export const metadata: Metadata = { title: "Anmelden", robots: { index: false, follow: true } };
@@ -34,6 +35,7 @@ export default async function LoginSeite({ searchParams }: Props) {
         weiter={ziel}
         sacreCoeur={schule ? null : scLoginAdresse()}
         schule={schule ? { name: schule.name, slug: schule.slug } : null}
+        gemerkt={await geraetLesen()}
       />
     </AuthRahmen>
   );

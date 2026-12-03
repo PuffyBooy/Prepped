@@ -1,7 +1,9 @@
 import "./konto.css";
 import KontoMenue from "./KontoMenue";
 import AnkerWeiche from "./AnkerWeiche";
-import { bildFarbeVon, kontoCheck, kontoNutzer } from "./konto-daten";
+import { bildFarbeVon, kontoAvatar, kontoCheck, kontoNutzer } from "./konto-daten";
+import { cookies } from "next/headers";
+import { GERAET_COOKIE } from "@/lib/geraet-merken";
 import { BILD_FARBEN, initialen } from "@/lib/konto-bereiche";
 
 /**
@@ -10,7 +12,7 @@ import { BILD_FARBEN, initialen } from "@/lib/konto-bereiche";
  */
 export default async function KontoLayout({ children }: { children: React.ReactNode }) {
   const nutzer = await kontoNutzer();
-  const [farbe, check] = await Promise.all([bildFarbeVon(nutzer.id), kontoCheck(nutzer)]);
+  const [farbe, check, avatar] = await Promise.all([bildFarbeVon(nutzer.id), kontoCheck(nutzer), kontoAvatar(nutzer)]);
   const offen = [...new Set(check.filter((p) => !p.erledigt).map((p) => p.bereich))];
   const f = BILD_FARBEN[farbe];
   return (
@@ -20,7 +22,9 @@ export default async function KontoLayout({ children }: { children: React.ReactN
         name={[nutzer.vorname, nutzer.nachname].filter(Boolean).join(" ") || nutzer.benutzername}
         unter={`@${nutzer.benutzername} · #${nutzer.nummer}`}
         bild={{ text: initialen(nutzer), farbe: f.farbe, schrift: f.text }}
+        avatar={avatar.avatar}
         offen={offen}
+        gemerkt={(await cookies()).has(GERAET_COOKIE)}
       />
       <div className="konto-inhalt">{children}</div>
     </main>

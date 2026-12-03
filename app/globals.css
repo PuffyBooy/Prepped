@@ -2595,3 +2595,37 @@ tr.schalter-abgeschaltet td:first-child { box-shadow: inset 4px 0 0 var(--warn);
 .auth-ecke .rund { width: 40px; height: 40px; border: 1.5px solid var(--line); background: var(--card); border-radius: 12px; display: grid; place-items: center; color: var(--ink); cursor: pointer; }
 .auth-knopf .nebeninfo { white-space: nowrap; }
 @media (max-width: 820px) { .auth-ecke .rund { width: 36px; height: 36px; border-color: rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: #f2f2ec; } }
+
+/* ---------- Etappe 8: Profilbild (components/Avatar.tsx, lib/avatar.ts) ---------- */
+.avatar { display: inline-grid; place-items: center; flex: none; vertical-align: middle; line-height: 1; }
+.avatar-svg { display: block; overflow: visible; }
+/* Schatten wie beim Logo: hell Tinte, dunkel Papier */
+.avatar .avatar-schatten { fill: var(--logo-schatten, var(--ink)); }
+.avatar-initialen { border-radius: 30%; font-family: var(--f-display); font-weight: 800; letter-spacing: -0.03em; user-select: none; }
+.person-zeile { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.person-zeile a { color: inherit; text-decoration: none; }
+.person-zeile a:hover b { text-decoration: underline; }
+/* Vorschläge für den Benutzernamen (Registrieren, Konto → Profil) */
+.name-vorschlaege { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.name-vorschlag { border: 1.5px solid var(--ink); border-radius: 999px; background: var(--card); color: var(--ink); padding: 4px 12px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.name-vorschlag:first-of-type { background: var(--lime); color: var(--lime-text); }
+.name-vorschlag:hover { box-shadow: 2px 2px 0 var(--schatten); }
+/* Mini-Profil (app/profil/[benutzername]) */
+.profil-seite { max-width: 520px; }
+.profil-karte { justify-items: center; text-align: center; gap: 14px; border: 2px solid var(--ink); box-shadow: var(--schatten-sticker); padding: 20px 20px 24px; }
+.profil-name h1 { font-size: clamp(28px, 6vw, 36px); }
+.profil-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.profil-chips li { border: 1.5px solid var(--ink); border-radius: 999px; padding: 4px 12px; font-size: 13.5px; font-weight: 700; background: var(--card); }
+.profil-chips a { color: inherit; text-decoration: none; }
+.profil-zahlen { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.profil-zahlen div { background: var(--flaeche); border-radius: var(--r-klein); padding: 10px 16px; display: grid; min-width: 110px; }
+.profil-zahlen b { font-family: var(--f-display); font-size: 28px; font-weight: 800; line-height: 1.1; }
+.profil-zahlen span { font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.profil-titel { font-family: var(--f-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+/* Einladen per Benutzername: Vorschau-Karte (app/gruppen/NameEinladen.tsx) */
+.einladen-vorschau { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border: 2px solid var(--ink); border-radius: var(--r-kasten); background: var(--card); padding: 12px 14px; box-shadow: 4px 4px 0 var(--schatten); max-width: 460px; }
+.einladen-vorschau > div { display: grid; gap: 2px; flex: 1; min-width: 0; }
+/* Login „Willkommen zurück“: der Sticker braucht keine runde Fläche dahinter */
+.auth-wer .auth-wer-bild:not(.avatar-initialen) { background: none; border-radius: 0; }
+.kopf-avatar { margin-left: 2px; }
+.abmelden-vergessen { padding: 6px 12px; font-size: 13.5px; }

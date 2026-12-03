@@ -13,7 +13,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { account, user } from "../lib/db/schema";
-import { BENUTZERNAME_MUSTER, MIN_PASSWORT_LAENGE, passwortHashen, platzhalterEmail } from "../lib/passwort";
+import { BENUTZERNAME_MUSTER, benutzernameSchluessel, MIN_PASSWORT_LAENGE, passwortHashen, platzhalterEmail } from "../lib/passwort";
 
 async function main() {
   const benutzername = (process.env.ADMIN_BENUTZERNAME ?? "").trim().toLowerCase();
@@ -64,6 +64,7 @@ async function main() {
       emailVerified: false,
       username: benutzername,
       displayUsername: benutzername,
+      benutzernameSchluessel: benutzernameSchluessel(benutzername),
       role: "admin",
     });
     await tx.insert(account).values({ id: randomUUID(), accountId: id, providerId: "credential", userId: id, password: hash });

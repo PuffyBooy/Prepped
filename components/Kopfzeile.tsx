@@ -15,6 +15,8 @@ import { menueHrefs, navigation, type NavEintrag, type NavGruppe, type NavPunkt 
 import type { AktuellerNutzer } from "@/lib/session";
 import Logo from "@/components/Logo";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
+import Avatar from "@/components/Avatar";
+import type { PersonBild } from "@/lib/avatar";
 
 export type NavPruefung = { id: string; titel: string; artKurz: string; fachName: string; datumKurz: string };
 
@@ -40,6 +42,10 @@ type Props = {
   tester?: boolean;
   /** eingeschaltete Feature-Schalter (lib/schalter.ts aktiveFunktionen): Links zu abgeschalteten Funktionen fehlen */
   funktionen?: string[];
+  /** Etappe 8: Profilbild (Schalter „avatar“ an – sonst null, dann das Personen-Symbol wie bisher) */
+  bild?: PersonBild | null;
+  /** Etappe 8: dieses Gerät merkt sich die Person (lib/geraet-merken.ts) – Haken „Auf diesem Gerät vergessen“ beim Abmelden */
+  geraetGemerkt?: boolean;
 };
 
 /** Admin-Bereiche fürs Blatt „Admin“ am Handy (gleiche Reihenfolge wie die Seitenleiste) */
@@ -154,7 +160,7 @@ function PersonSymbol() {
  * Breit: Logo · Hauptpunkte (Menüs klappen auf) · Suche · Glocke · Hell/Dunkel · Konto ▾.
  * Handy: oben Logo · Suche · Glocke · Konto ▾, unten die Leiste; Menüpunkte öffnen dort ein Blatt von unten.
  */
-export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null, tester = false, funktionen }: Props) {
+export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null, tester = false, funktionen, bild = null, geraetGemerkt = false }: Props) {
   const nav = navigation(nutzer.rolle, {
     zahlen: { offeneAbgaben, postfachNeu, zurFreigabe },
     gruppen,
@@ -218,7 +224,7 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
               <>
                 <span className={nutzer.vorname ? "konto-name" : "mono konto-name"}>{nutzer.vorname || nutzer.benutzername}</span>
                 {tester && <BetaAbzeichen className="konto-beta" />}
-                <PersonSymbol />
+                {bild ? <Avatar bild={bild} groesse={28} className="kopf-avatar" /> : <PersonSymbol />}
               </>
             }
             label={`Konto: ${nutzer.benutzername}`}
@@ -242,7 +248,7 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
               </div>
             </div>
             <div className="menue-trenner" />
-            <Abmelden />
+            <Abmelden gemerkt={geraetGemerkt} />
           </NavMenue>
         </div>
       </header>
