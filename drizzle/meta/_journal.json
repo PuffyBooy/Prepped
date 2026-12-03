@@ -428,6 +428,13 @@
       "when": 1796306261344,
       "tag": "0060_schul_adressen",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796310781213,
+      "tag": "0061_leistung_indizes",
+      "breakpoints": true
     }
   ]
 }

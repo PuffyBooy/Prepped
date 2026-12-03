@@ -115,7 +115,14 @@ export const user = pgTable("user", {
   avatar: jsonb("avatar").$type<Record<string, string>>(),
   /** Etappe 9 (Einladungs-Programm): Farbe des Profilrahmens (Schlüssel aus BILD_FARBEN) – ab Stufe 3 wählbar, null = Limette */
   profilRahmen: text("profil_rahmen"),
-});
+}, (t) => [
+  // Leistung: Anmelden (lib/auth.ts kontoHier) und Admin-Suche vergleichen klein geschrieben; die Namensprüfung
+  // (lib/benutzername.ts) vergleicht bei alten Konten ohne Schlüssel den plattgedrückten Namen – ohne Index las jede
+  // dieser Abfragen die ganze Tabelle. Die Ausdrücke müssen genau so in den Abfragen stehen.
+  index("user_username_lower_idx").on(sql`lower(${t.username})`),
+  index("user_email_lower_idx").on(sql`lower(${t.email})`),
+  index("user_username_platt_idx").on(sql`regexp_replace(lower(${t.username}), '[._-]', '', 'g')`),
+]);
 
 /** Passkeys (Better Auth, @better-auth/passkey): öffentlicher Schlüssel eines Geräts – das Geheimnis bleibt am Gerät */
 export const passkey = pgTable(
@@ -395,7 +402,8 @@ export const wunsch = pgTable(
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     erledigtAm: zeit("erledigt_am"),
   },
-  (t) => [index("wunsch_status_idx").on(t.status), index("wunsch_user_idx").on(t.userId, t.erstelltAm), index("wunsch_klasse_idx").on(t.klasseId)],
+  // kurs: offene Wünsche der eigenen Kurse (Postfach der Lehrkräfte, bei jedem Seitenaufruf)
+  (t) => [index("wunsch_status_idx").on(t.status), index("wunsch_user_idx").on(t.userId, t.erstelltAm), index("wunsch_klasse_idx").on(t.klasseId), index("wunsch_kurs_idx").on(t.kursId, t.status)],
 );
 
 /** „Ich auch“-Stimmen zu einem Wunsch: pro Person und Wunsch höchstens eine. */
@@ -471,7 +479,13 @@ export const lehrerFrage = pgTable(
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     geklaertAm: zeit("geklaert_am"),
   },
-  (t) => [index("lehrer_frage_status_idx").on(t.status), index("lehrer_frage_user_idx").on(t.userId, t.erstelltAm), index("lehrer_frage_klasse_idx").on(t.klasseId)],
+  // kurs: offene Fragen der eigenen Kurse (Postfach der Lehrkräfte, bei jedem Seitenaufruf)
+  (t) => [
+    index("lehrer_frage_status_idx").on(t.status),
+    index("lehrer_frage_user_idx").on(t.userId, t.erstelltAm),
+    index("lehrer_frage_klasse_idx").on(t.klasseId),
+    index("lehrer_frage_kurs_idx").on(t.kursId, t.status),
+  ],
 );
 
 /**
@@ -1019,7 +1033,8 @@ export const stoffVorschlag = pgTable(
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     erledigtAm: zeit("erledigt_am"),
   },
-  (t) => [index("stoff_vorschlag_status_idx").on(t.status)],
+  // von: Antworten auf eigene Vorschläge (Postfach der Lehrkräfte, bei jedem Seitenaufruf)
+  (t) => [index("stoff_vorschlag_status_idx").on(t.status), index("stoff_vorschlag_von_idx").on(t.vonId, t.erledigtAm)],
 );
 
 /** Hochgeladene Ausarbeitung (Foto/PDF) zu einem Aufgabenblatt. Die Datei liegt im Upload-Ordner. */
@@ -1699,7 +1714,8 @@ export const feedback = pgTable(
     beantwortetVon: text("beantwortet_von").references(() => user.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
-  (t) => [index("feedback_status_idx").on(t.status, t.erstelltAm), index("feedback_funktion_idx").on(t.funktion)],
+  // user: Antworten auf eigenes Feedback (Postfach, bei jedem Seitenaufruf)
+  (t) => [index("feedback_status_idx").on(t.status, t.erstelltAm), index("feedback_funktion_idx").on(t.funktion), index("feedback_user_idx").on(t.userId, t.beantwortetAm)],
 );
 
 /**
@@ -1730,7 +1746,8 @@ export const meldung = pgTable(
     bearbeitetVon: text("bearbeitet_von").references(() => user.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
-  (t) => [index("meldung_status_idx").on(t.status, t.erstelltAm), index("meldung_thema_idx").on(t.themaId)],
+  // user: Antworten auf eigene Meldungen (Postfach, bei jedem Seitenaufruf)
+  (t) => [index("meldung_status_idx").on(t.status, t.erstelltAm), index("meldung_thema_idx").on(t.themaId), index("meldung_user_idx").on(t.userId, t.bearbeitetAm)],
 );
 
 /**
