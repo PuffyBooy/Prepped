@@ -1,8 +1,10 @@
 import "server-only";
+import { createRequire } from "node:module";
+import path from "node:path";
 import * as Sentry from "@sentry/nextjs";
 import { dsnZerlegen, raten, umgebung, zielJetzt } from "@/lib/fehler-sammler";
 import { DATEN_SAMMELN, IGNORIEREN, istLaerm } from "@/lib/sentry-filter";
-import { ereignisSaeubern } from "@/lib/sentry-saeubern";
+import { ereignisSaeubern, objektSaeubern } from "@/lib/sentry-saeubern";
 
 /**
  * Fehler-Sammler am Server mit dem offiziellen Sentry-SDK (@sentry/nextjs): Fehler mit Stacktrace (Source Maps),
@@ -34,10 +36,20 @@ export function starten(dsn: string) {
     release: process.env.SENTRY_RELEASE || undefined,
     dataCollection: DATEN_SAMMELN,
     includeLocalVariables: false,
-    tracesSampler: (ctx) => (OHNE_MESSUNG.test(ctx.name ?? "") ? 0 : ctx.inheritOrSampleWith(raten().leistung / 100)),
+    tracesSampler: (ctx) => {
+      // Name steht beim Entscheiden oft noch nicht fest („GET“) – darum auch die Adresse aus den Attributen
+      const a = ctx.attributes ?? {};
+      const wo = [ctx.name, a["http.target"], a["url.path"], a["http.route"], a["next.route"], a["url.full"], a["http.url"]].filter(Boolean).join(" ");
+      if (OHNE_MESSUNG.test(wo)) return 0;
+      // Aufrufe des Servers an sich selbst (Takt) ohne Seitenaufruf dahinter: nicht messen
+      if (/(127\.0\.0\.1|localhost)(:\d+)?\//.test(String(a["url.full"] ?? a["http.url"] ?? "")) || /^(GET|POST) (127\.0\.0\.1|localhost)/.test(ctx.name ?? "")) return 0;
+      return ctx.inheritOrSampleWith(raten().leistung / 100);
+    },
     ignoreErrors: IGNORIEREN,
     initialScope: { tags: { quelle: "server", rolle_prozess: (process.env.PREPPED_ROLLE ?? "").trim() || "alles" } },
     beforeSend: (e) => (istLaerm(e) ? null : (ereignisSaeubern(e as unknown as Record<string, unknown>) as unknown as typeof e)),
+    // Leistungsdaten gehen in v11 als einzelne Spans (nicht als Transaktion): auch hier Adressen und E-Mails säubern
+    beforeSendSpan: (span) => objektSaeubern(span),
     beforeSendTransaction: (e) => ereignisSaeubern(e as unknown as Record<string, unknown>) as unknown as typeof e,
     beforeBreadcrumb: (b) => (b.category === "console" && b.level !== "error" && b.level !== "warning" ? null : b),
     transport: (optionen: Parameters<typeof Sentry.makeNodeTransport>[0]) =>
@@ -65,6 +77,13 @@ export function starten(dsn: string) {
         }
       }),
   });
+  // Datenbank-Abfragen messen: Next.js lädt pg später per import() (ESM), daran kommt der Haken des SDK nicht vorbei.
+  // Jetzt einmal per require laden – das SDK bereitet es dabei vor, und import() bekommt genau dieses Modul.
+  try {
+    createRequire(path.join(process.cwd(), "package.json"))("pg");
+  } catch {
+    /* ohne pg (z. B. Tests): egal */
+  }
   g.__preppedSentryServer = {
     melden: (e, tags) => Sentry.withScope((s) => (s.setTags(tags), Sentry.captureException(e))),
     nutzer: (kennung, rolle) => {

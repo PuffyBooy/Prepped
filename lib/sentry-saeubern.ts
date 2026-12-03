@@ -27,23 +27,8 @@ function musterLaden(): Muster[] {
     const routen = new Set(Object.values(JSON.parse(fs.readFileSync(datei, "utf8")) as Record<string, string>));
     // /@lena.maier ist ein Rewrite auf /profil/[benutzername] (next.config.ts)
     routen.add("/@[benutzername]");
-    for (const r of routen) {
-      if (!r.includes("[")) continue;
-      const teile = r.split("/").filter(Boolean);
-      let fest = 0;
-      const re = teile
-        .map((t) => {
-          if (/^\[\[\.\.\..+\]\]$/.test(t)) return "(?:/.*)?";
-          if (/^\[\.\.\..+\]$/.test(t)) return "/.+";
-          if (/^@\[.+\]$/.test(t)) return "/@[^/]+";
-          if (/^\[.+\]$/.test(t)) return "/[^/]+";
-          fest++;
-          return "/" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        })
-        .join("");
-      muster.push({ re: new RegExp(`^${re}/?$`), name: r, fest });
-    }
-    // feste Teile zuerst: /gruppen/weitergabe/[token] vor /gruppen/[id]/…, /admin/… vor /[fach]/…
+    for (const r of routen) musterDazu(r);
+    // feste Routen und feste Teile zuerst: /login vor /[fach], /gruppen/weitergabe/[token] vor /gruppen/[id]/…
     muster.sort((a, b) => b.fest - a.fest);
   } catch {
     /* ohne Build (Entwicklung): nur die allgemeinen Regeln unten */
@@ -51,15 +36,26 @@ function musterLaden(): Muster[] {
   return muster;
 }
 
+function musterDazu(r: string) {
+  const teile = r.split("/").filter(Boolean);
+  let fest = r.includes("[") ? 0 : 1000;
+  const re = teile
+    .map((t) => {
+      if (/^\[\[\.\.\..+\]\]$/.test(t)) return "(?:/.*)?";
+      if (/^\[\.\.\..+\]$/.test(t)) return "/.+";
+      if (/^@\[.+\]$/.test(t)) return (fest += 0.5), "/@[^/]+";
+      if (/^\[.+\]$/.test(t)) return "/[^/]+";
+      fest++;
+      return "/" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    })
+    .join("");
+  muster!.push({ re: new RegExp(`^${re}/?$`), name: r || "/", fest });
+}
+
 /** Für Tests: Routen von außen setzen */
 export function _routenSetzen(routen: string[]) {
   muster = [];
-  for (const r of routen) {
-    const teile = r.split("/").filter(Boolean);
-    let fest = 0;
-    const re = teile.map((t) => (/^\[.+\]$/.test(t) ? "/[^/]+" : (fest++, "/" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))).join("");
-    muster.push({ re: new RegExp(`^${re}/?$`), name: r, fest });
-  }
+  for (const r of routen) musterDazu(r);
   muster.sort((a, b) => b.fest - a.fest);
 }
 
@@ -230,10 +226,11 @@ function aufnahmeSaeubern(inhalt: Buffer): Buffer {
   if (nl === -1) return inhalt;
   const kopf = inhalt.subarray(0, nl + 1);
   let rest = inhalt.subarray(nl + 1);
-  const gepackt = rest[0] === 0x1f && rest[1] === 0x8b;
-  if (gepackt) rest = zlib.gunzipSync(rest, { maxOutputLength: 50 * 1024 * 1024 });
+  // gepackt: das SDK nimmt zlib/deflate (fflate), manchmal gzip; sonst JSON
+  const art = rest[0] === 0x1f && rest[1] === 0x8b ? "gzip" : rest[0] === 0x78 ? "deflate" : "";
+  if (art) rest = zlib.unzipSync(rest, { maxOutputLength: 50 * 1024 * 1024 });
   const json = Buffer.from(JSON.stringify(objektSaeubern(JSON.parse(rest.toString("utf8")))));
-  return Buffer.concat([kopf, gepackt ? zlib.gzipSync(json) : json]);
+  return Buffer.concat([kopf, art === "gzip" ? zlib.gzipSync(json) : art === "deflate" ? zlib.deflateSync(json) : json]);
 }
 
 /**
