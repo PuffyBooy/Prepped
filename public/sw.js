@@ -16,16 +16,26 @@
  * geleert, der gerade nicht dazugehört – auch alte Fassungen (neue Version = neuer Name unten) und der von
  * Sacré Coeur, das bis zum Umschalten (Etappe 0c) unter prepped.at mit demselben /sw.js und „prepped-v1“ lief.
  *
+ * Programmteile unter /_next/static/ haben den Inhalt im Namen und ändern sich nie: aus dem Speicher. Alles andere
+ * (Schriften, Formel-Dateien, Symbole, prepped-inhalt.css) behält beim Neu-Ausliefern denselben Namen – das kommt sofort
+ * aus dem Speicher und wird im Hintergrund frisch geholt, sonst sähe man nach einem Update ewig die alte Fassung.
+ * Seitenaufrufe starten mit „Navigation Preload“ gleich, ohne auf den Start des Service Workers zu warten.
+ *
  * Set-Cookie: Browser zeigen dem Service Worker diesen Kopf nie, und der Cache-Speicher gibt keine Cookies weiter.
  * Zur Sicherheit wird eine Antwort mit Set-Cookie trotzdem nie gespeichert.
  */
-const SPEICHER = "prepped-v3";
+// v4: v3 hielt prepped-inhalt.css und die Symbole von vor dem neuen Design fest (nie neu geholt)
+const SPEICHER = "prepped-v4";
 const SEITEN = "prepped-seiten-v1";
 const OFFLINE = "/offline.html";
 /** so viele Lernseiten (und Dateien im Rahmen) bleiben höchstens gespeichert – die ältesten fliegen raus */
 const MAX_SEITEN = 30;
 const MAX_INHALT = 300;
-const DAUERHAFT = [/^\/_next\/static\//, /^\/fonts\//, /^\/katex\//, /^\/icon-\d+\.png$/, /^\/apple-touch-icon\.png$/, /^\/prepped-inhalt\.css$/];
+/** so viele Dateien bleiben in „Schneller laden“ – nach jedem Update kommen neue Programmteile dazu, die alten fliegen raus */
+const MAX_DATEIEN = 500;
+/** Name enthält den Inhalt (ändert sich nie) */
+const UNVERAENDERLICH = /^\/_next\/static\//;
+const DAUERHAFT = [UNVERAENDERLICH, /^\/fonts\//, /^\/katex\//, /^\/icon-\d+\.png$/, /^\/apple-touch-icon\.png$/, /^\/prepped-inhalt\.css$/];
 /** Seiten, die nie offline gespeichert werden (zusätzlich zu allem unter /api/) */
 const NIE = /^\/(admin|konto|login|registrieren|passwort-|email-bestaetigen|einladung|eltern|demo|baukasten|e|postfach|chats|tutor|profil|@)(\/|$)/;
 
@@ -49,6 +59,8 @@ self.addEventListener("activate", (e) => {
     caches
       .keys()
       .then((k) => Promise.all(k.filter((n) => !behalten.includes(n)).map((n) => caches.delete(n))))
+      // Seitenaufrufe nicht auf den Start des Service Workers warten lassen (am Handy oft spürbar)
+      .then(() => self.registration.navigationPreload?.enable().catch(() => {}))
       .then(() => self.clients.claim()),
   );
 });
@@ -63,24 +75,43 @@ self.addEventListener("message", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const r = e.request;
-  if (r.method !== "GET") return;
   const url = new URL(r.url);
-  if (url.origin !== location.origin) return;
-  if (APP && url.pathname.startsWith("/api/inhalt/")) return e.respondWith(inhaltHolen(r));
-  if (APP && r.mode === "navigate" && !url.pathname.startsWith("/api/")) return e.respondWith(seiteHolen(r));
-  if (!DAUERHAFT.some((m) => m.test(url.pathname))) return;
+  if (r.method !== "GET" || url.origin !== location.origin || r.headers.has("range")) return vorlassen(e);
+  if (APP && url.pathname.startsWith("/api/inhalt/")) return e.respondWith(inhaltHolen(e));
+  if (APP && r.mode === "navigate" && !url.pathname.startsWith("/api/")) return e.respondWith(seiteHolen(e));
+  if (!DAUERHAFT.some((m) => m.test(url.pathname))) return vorlassen(e);
   // Programmteile und Schriften: mit Einwilligung im eigenen Speicher, sonst (nur App) bei den Seiten – ohne sie geht offline nichts
   const name = DATEIEN ? SPEICHER : APP ? SEITEN : null;
-  if (name) e.respondWith(dauerhaft(name, r));
+  if (name) e.respondWith(dauerhaft(e, name, UNVERAENDERLICH.test(url.pathname)));
 });
 
-async function dauerhaft(name, r) {
+/** Nicht selbst beantwortet: der Browser lädt normal (bei Seitenaufrufen die schon gestartete Preload-Antwort) */
+function vorlassen(e) {
+  if (e.request.mode === "navigate" && e.preloadResponse) e.waitUntil(e.preloadResponse.catch(() => {}));
+}
+
+/** Gespeicherte Datei – unveränderliche gleich, andere sofort aus dem Speicher und im Hintergrund frisch holen */
+async function dauerhaft(e, name, fest) {
+  const r = e.request;
   const c = await caches.open(name);
   const da = await c.match(r);
-  if (da) return da;
-  const antwort = await fetch(r);
-  if (antwort.ok && !antwort.headers.has("set-cookie")) c.put(r, antwort.clone());
-  return antwort;
+  const holen = fetch(r).then((antwort) => {
+    if (antwort.status === 200 && antwort.type === "basic" && !antwort.headers.has("set-cookie")) {
+      const kopie = antwort.clone();
+      e.waitUntil(
+        c
+          .put(r, kopie)
+          .then(() => (name === SPEICHER && Math.random() < 0.05 ? kuerzen(c, () => true, MAX_DATEIEN) : undefined))
+          .catch(() => {}),
+      );
+    }
+    return antwort;
+  });
+  if (da) {
+    if (!fest) e.waitUntil(holen.catch(() => {}));
+    return da;
+  }
+  return holen;
 }
 
 /** Adresse ohne #… als Schlüssel */
@@ -114,9 +145,11 @@ async function kopienLoeschen() {
 }
 
 /** Seiten: immer frisch vom Server; ohne Netz die gespeicherte Lernseite oder „Du bist offline“ */
-async function seiteHolen(r) {
+async function seiteHolen(e) {
+  const r = e.request;
   try {
-    const antwort = await fetch(r);
+    // ältere Browser kennen kein Navigation Preload (preloadResponse fehlt)
+    const antwort = (await Promise.resolve(e.preloadResponse).catch(() => undefined)) || (await fetch(r));
     const ziel = new URL(antwort.url || r.url);
     if (antwort.redirected && ziel.pathname === "/login") await kopienLoeschen();
     else if (merkbar(antwort) && pfadErlaubt(ziel.pathname)) {
@@ -137,19 +170,31 @@ async function seiteHolen(r) {
 }
 
 /** Inhalt der Lernseiten im Rahmen (/api/inhalt/…): frisch vom Server, ohne Netz aus dem Speicher */
-async function inhaltHolen(r) {
-  const c = await caches.open(SEITEN);
+async function inhaltHolen(e) {
+  const r = e.request;
+  let antwort;
   try {
-    const antwort = await fetch(r);
-    if (antwort.ok && antwort.type === "basic" && !antwort.redirected && !antwort.headers.has("set-cookie")) {
-      await c.delete(r.url);
-      await c.put(r.url, antwort.clone());
-      await kuerzen(c, (p) => p.startsWith("/api/inhalt/"), MAX_INHALT);
-    }
-    return antwort;
+    antwort = await fetch(r);
   } catch {
+    const c = await caches.open(SEITEN);
     return (await c.match(r.url)) || new Response("Du bist offline.", { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } });
   }
+  // nur vollständige Antworten (206 = Teil eines Videos/Tons lässt sich nicht speichern); Speichern im Hintergrund,
+  // damit die Lernseite nicht wartet, bis alles im Speicher liegt
+  if (antwort.status === 200 && antwort.type === "basic" && !antwort.redirected && !antwort.headers.has("set-cookie")) {
+    const kopie = antwort.clone();
+    e.waitUntil(
+      caches
+        .open(SEITEN)
+        .then(async (c) => {
+          await c.delete(r.url);
+          await c.put(r.url, kopie);
+          await kuerzen(c, (p) => p.startsWith("/api/inhalt/"), MAX_INHALT);
+        })
+        .catch(() => {}),
+    );
+  }
+  return antwort;
 }
 
 /** Eine Lernseite fürs Lesen ohne Netz speichern (samt CSS und Programmteilen, die sie braucht) */

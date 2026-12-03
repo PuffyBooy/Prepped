@@ -4,7 +4,8 @@
 // 2 Tester (iPhone-Größe, ohne „Schneller laden“): Service Worker mit Offline-Teil registriert, „Du bist offline“ gespeichert
 // 3 Hinweis „Prepped als App“ auf der Startseite (iPhone-Anleitung), wegklicken → bleibt weg (auch nach dem Neuladen);
 //   Konto → Darstellung: Abschnitt „Prepped als App“
-// 4 Lernseiten öffnen (Seite aus dem Baukasten, Seite aus Datei im Rahmen) → gespeichert
+// 4 Lernseiten öffnen (Seite aus dem Baukasten, Seite aus Datei im Rahmen) → gespeichert; alte Fassung von
+//   prepped-inhalt.css wird ersetzt, Teil-Anfragen (Range, Video/Ton) gehen durch
 // 5 offline (context.setOffline): andere Seite → „Du bist offline“ mit Liste; Lernseiten lesbar (auch der Rahmen)
 // 6 Abmelden → gespeicherte Seiten weg
 // 7 ohne Schalter (kein Tester): kein Hinweis, kein Abschnitt, kein Service Worker
@@ -105,7 +106,7 @@ function aufraeumen() {
     r = await fetch(B + '/offline.html', { redirect: 'manual' });
     pruef(r.status === 200 && (await r.text()).includes('Du bist'), '/offline.html ohne Login abrufbar');
     const sw = await (await fetch(B + '/sw.js')).text();
-    pruef(sw.includes('"prepped-v3"') && sw.includes('prepped-seiten-'), 'sw.js mit beiden Speichern');
+    pruef(sw.includes('"prepped-v4"') && sw.includes('prepped-seiten-'), 'sw.js mit beiden Speichern');
 
     console.log('2 Tester: Service Worker mit Offline-Teil');
     const a = await login(b, 'p111.app', PW, IPHONE);
@@ -114,7 +115,7 @@ function aufraeumen() {
     pruef(await warte(async () => (await swAdresse(a)).includes('seiten=1')), `Service Worker registriert (${await swAdresse(a)})`);
     await a.evaluate(() => navigator.serviceWorker.ready);
     pruef(await warte(async () => gespeichert(a, '/offline.html')), '„Du bist offline“ ist gespeichert');
-    pruef(!(await speicher(a)).includes('prepped-v3'), 'ohne „Schneller laden“ kein Speicher prepped-v3');
+    pruef(!(await speicher(a)).includes('prepped-v4'), 'ohne „Schneller laden“ kein Speicher prepped-v4');
 
     console.log('3 Hinweis „Prepped als App“');
     await a.reload();
@@ -141,6 +142,23 @@ function aufraeumen() {
     pruef(await warte(async () => gespeichert(a, DATEI_SEITE)), 'Lernseite (Datei) gespeichert');
     pruef(await warte(async () => gespeichert(a, `/api/inhalt${DATEI_SEITE}/index.html`)), 'Inhalt im Rahmen gespeichert');
     pruef(!(await gespeichert(a, '/konto/darstellung')) && !(await gespeichert(a, '/')), 'Konto und Startseite nicht gespeichert');
+
+    console.log('4b Neue Fassungen und Teil-Anfragen');
+    // Dateien ohne Inhalt im Namen (prepped-inhalt.css, Symbole, Schriften): eine alte Fassung im Speicher wird ersetzt
+    const ersetzt = await a.evaluate(async () => {
+      const c = await caches.open((await caches.keys()).find((k) => k.startsWith('prepped-seiten-')));
+      await c.put('/prepped-inhalt.css', new Response('/* alt */', { headers: { 'content-type': 'text/css' } }));
+      await fetch('/prepped-inhalt.css');
+      for (let i = 0; i < 40; i++) {
+        const t = await (await c.match('/prepped-inhalt.css'))?.text();
+        if (t && t !== '/* alt */') return true;
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      return false;
+    });
+    pruef(ersetzt, 'alte Fassung von prepped-inhalt.css wird im Hintergrund ersetzt');
+    const teil = await a.evaluate(async (u) => (await fetch(u, { headers: { range: 'bytes=0-9' } })).status, `/api/inhalt${DATEI_SEITE}/index.html`);
+    pruef(teil === 206 || teil === 200, `Teil-Anfrage (Video/Ton) geht am Speicher vorbei durch (${teil})`);
 
     console.log('5 Offline');
     const rahmenText = (await rahmen.locator('body').innerText()).trim().slice(0, 40);

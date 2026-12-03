@@ -10,6 +10,7 @@ import FastFertig from "@/app/fast-fertig/FastFertig";
 import Fusszeile from "@/components/Fusszeile";
 import Kopfzeile from "@/components/Kopfzeile";
 import FeedbackKnopf from "@/components/FeedbackKnopf";
+import Unterwegs from "@/components/nav/Unterwegs";
 import { aktiveFunktionen, istTester, schalterAn } from "@/lib/schalter";
 import { postfachNeu } from "@/lib/postfach";
 import { planVon, startphaseStand } from "@/lib/plaene";
@@ -137,6 +138,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <body>
         <FehlerMelder an={fehlerSammler} />
+        {/* Rückmeldung nach dem Tippen auf einen Link, bis die nächste Seite da ist */}
+        <Unterwegs />
         <Hinweisleisten
           banner={banner ? { text: banner.text, art: banner.art } : null}
           demo={demoInfo}
