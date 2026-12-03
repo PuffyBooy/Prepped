@@ -1,8 +1,34 @@
 import "server-only";
 import { prozessRolle } from "@/lib/job-einstellungen";
+import { promises as fs } from "node:fs";
 import { lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { besuch, demoWelt, einladung, kalenderToken, kiAuftrag, kiNutzung, loginFehlversuch, mailAusgang, schreibversuch, schulAnfrage, seitenaufruf, session, tutorChat, tutorFrage } from "@/lib/db/schema";
+import {
+  benutzernameVerlauf,
+  besuch,
+  demoWelt,
+  einladung,
+  feedback,
+  gruppenAnfrage,
+  kalenderToken,
+  kiAuftrag,
+  kiNutzung,
+  lernTag,
+  loginFehlversuch,
+  mailAusgang,
+  meldung,
+  schreibversuch,
+  schulAnfrage,
+  seitenaufruf,
+  session,
+  stoffBau,
+  tutorChat,
+  tutorFrage,
+  user,
+  verification,
+  weitergabe,
+} from "@/lib/db/schema";
+import { feedbackBildPfad } from "@/lib/feedback";
 import { istVerschluesselt, verschluesseln } from "@/lib/geheim";
 import { ANFRAGE_AUFBEWAHRUNG_MONATE } from "@/lib/anfragen";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
@@ -30,9 +56,20 @@ import { startphaseMailsWennFaellig } from "@/lib/plaene-mail";
  * - Einladungen (mit der E-Mail-Adresse der eingeladenen Person) 30 Tage nach Ablauf
  * - verschickte Mails nach 30 Tagen, Protokoll nach 1 Jahr
  * - KI-Aufträge (Seitenbau) nach 30 Tagen, KI-Kosten pro Person nach 13 Monaten, Texte aus Schreibaufgaben nach 12 Monaten
+ * - Feedback und Kontaktformular (samt Bild) 12 Monate nach dem Eingang, Fehler-Meldungen 12 Monate nach der Bearbeitung
+ *   (nie bearbeitet: nach dem Eingang)
+ * - frühere Benutzernamen, sobald die Reservierung (90 Tage) vorbei ist; abgelaufene Einmalcodes (Better Auth);
+ *   abgelaufene Eltern-Links (Hash und Ablauf – die Eltern-Adresse bleibt als Nachweis)
+ * - beantwortete Gruppen-Einladungen und eingelöste/abgelaufene Weitergabe-Links 30 Tage danach
+ * - „Stoff hochladen“: Gespräch, Vorschlag und Vorprüfung 30 Tage nach dem Ende des Stapels leeren (der Stapel selbst bleibt)
+ * - Lerntage (Dranbleiben) nach 14 Monaten
  * Läuft höchstens einmal pro Stunde, ausgelöst von normalen Seitenaufrufen.
  */
 export const STATISTIK_TAGE = 30;
+/** Feedback/Kontaktformular und Fehler-Meldungen */
+export const FEEDBACK_AUFBEWAHRUNG_MONATE = 12;
+/** Lerntage: die Serie schaut bis zu 400 Tage zurück (lib/dranbleiben.ts) – 14 Monate reichen sicher */
+export const LERNTAG_AUFBEWAHRUNG_MONATE = 14;
 const ABSTAND_MS = 60 * 60 * 1000;
 let zuletzt = 0;
 
@@ -96,10 +133,54 @@ async function datenAufraeumenIntern() {
   await db.delete(kiNutzung).where(lt(kiNutzung.erstelltAm, sql`now() - interval '13 months'`));
   await db.delete(besuch).where(lt(besuch.erstelltAm, sql`now() - interval '14 months'`));
   await db.delete(schreibversuch).where(lt(schreibversuch.erstelltAm, sql`now() - interval '12 months'`));
+  await loeschfristenAnwenden();
   await protokollAufraeumen();
   await erinnerungenAufraeumen();
   await backupDownloadAufraeumen();
   await demoAufraeumen();
+}
+
+/** Löschfristen für Feedback, Meldungen, Benutzernamen-Verlauf, Einladungen, Weitergaben, Einmalcodes, KI-Stapel und Lerntage */
+async function loeschfristenAnwenden() {
+  // Feedback und Kontaktformular: erst die Zeilen, dann die Bilder (wie feedbackLoeschen in lib/feedback.ts)
+  const altesFeedback = await db
+    .delete(feedback)
+    .where(lt(feedback.erstelltAm, sql`now() - make_interval(months => ${FEEDBACK_AUFBEWAHRUNG_MONATE})`))
+    .returning({ bild: feedback.bild });
+  for (const f of altesFeedback) {
+    const b = f.bild ? feedbackBildPfad(f.bild) : null;
+    if (b) await fs.rm(b.pfad, { force: true });
+  }
+  await db.delete(meldung).where(sql`coalesce(${meldung.bearbeitetAm}, ${meldung.erstelltAm}) < now() - make_interval(months => ${FEEDBACK_AUFBEWAHRUNG_MONATE})`);
+  // alter Name nicht mehr reserviert → /@alt leitet ohnehin nicht mehr weiter (lib/benutzername.ts prüft reserviert_bis)
+  await db.delete(benutzernameVerlauf).where(lt(benutzernameVerlauf.reserviertBis, new Date()));
+  // Gruppen-Einladungen: offene haben keinen Ablauf und bleiben; beantwortete/zurückgezogene 30 Tage danach weg
+  await db.delete(gruppenAnfrage).where(sql`${gruppenAnfrage.status} <> 'offen' and coalesce(${gruppenAnfrage.beantwortetAm}, ${gruppenAnfrage.erstelltAm}) < now() - interval '30 days'`);
+  // Weitergabe-Links: eingelöst oder abgelaufen, jeweils 30 Tage danach
+  await db.delete(weitergabe).where(sql`coalesce(${weitergabe.eingeloestAm}, ${weitergabe.gueltigBis}) < now() - interval '30 days'`);
+  // Better Auth: Einmalcodes (Mail bestätigen, Passwort zurücksetzen …) nach Ablauf
+  await db.delete(verification).where(lt(verification.expiresAt, new Date()));
+  // Eltern-Link abgelaufen: Hash und Ablauf weg (Adresse, Anfrage- und Zustimmungsdatum bleiben als Nachweis)
+  await db
+    .update(user)
+    .set({ elternTokenHash: null, elternTokenBis: null })
+    .where(sql`${user.elternTokenBis} is not null and ${user.elternTokenBis} < now()`);
+  // „Stoff hochladen“: Gespräch, Vorschlag und Vorprüfung sind KI-Arbeitsdaten. Der Stapel selbst bleibt (Plan mit den
+  // gebauten Seiten, Kosten fürs Monatslimit, Bezug aus meldung.stoff_bau_id). Die Vorprüfung bleibt, solange eine
+  // Meldung auf den Stapel zeigt (Admin → Meldungen zeigt ihren Grund) – die Meldung selbst geht nach 12 Monaten.
+  await db
+    .update(stoffBau)
+    .set({ chat: [], vorschlag: null })
+    .where(
+      sql`${stoffBau.status} in ('fertig', 'erledigt', 'uebernommen', 'verworfen', 'fehler') and coalesce(${stoffBau.fertigAm}, ${stoffBau.erstelltAm}) < now() - interval '30 days' and (${stoffBau.chat} <> '[]'::jsonb or ${stoffBau.vorschlag} is not null)`,
+    );
+  await db
+    .update(stoffBau)
+    .set({ vorpruefung: null })
+    .where(
+      sql`${stoffBau.status} in ('fertig', 'erledigt', 'uebernommen', 'verworfen', 'fehler') and coalesce(${stoffBau.fertigAm}, ${stoffBau.erstelltAm}) < now() - interval '30 days' and ${stoffBau.vorpruefung} is not null and not exists (select 1 from ${meldung} m where m.stoff_bau_id = ${stoffBau.id})`,
+    );
+  await db.delete(lernTag).where(sql`${lernTag.tag} < current_date - make_interval(months => ${LERNTAG_AUFBEWAHRUNG_MONATE})`);
 }
 
 let mailZuletzt = 0;

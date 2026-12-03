@@ -117,6 +117,13 @@ function zweiFaktorAuchNachCode<T extends ReturnType<typeof twoFactor>>(plugin: 
   return plugin;
 }
 
+/** Die Token-Felder, die in den Daten vorkommen, auf null (siehe databaseHooks.account) */
+function ohneTokens(daten: Record<string, unknown>) {
+  const leer: { accessToken?: null; refreshToken?: null; idToken?: null } = {};
+  for (const k of ["accessToken", "refreshToken", "idToken"] as const) if (daten[k] != null) leer[k] = null;
+  return leer;
+}
+
 export const auth = betterAuth({
   appName: "Prepped",
   baseURL: basisUrl,
@@ -325,6 +332,22 @@ export const auth = betterAuth({
         before: async (daten) => {
           const name = (daten as { username?: string | null }).username;
           return name ? { data: { ...daten, benutzernameSchluessel: benutzernameSchluessel(name) } } : undefined;
+        },
+      },
+    },
+    // Google/Apple: Prepped braucht die Tokens der Anbieter (access_token, refresh_token, id_token) nach dem Login nie –
+    // wir rufen keine Google-/Apple-Dienste im Namen der Person auf. Darum werden sie gar nicht erst gespeichert
+    // (Datenminimierung; ein Datenbank-Leck verrät dann keine Tokens). Better Auth braucht sie beim Login nur aus der
+    // Antwort des Anbieters, nicht aus der Datenbank. Alte Zeilen leert drizzle/0060_oauth_tokens.sql.
+    // (account.encryptOAuthTokens wäre die Alternative, verschlüsselt aber nur access/refresh, nicht den id_token.)
+    account: {
+      create: {
+        before: async (neu) => ({ data: { ...neu, ...ohneTokens(neu) } }),
+      },
+      update: {
+        before: async (daten) => {
+          const leer = ohneTokens(daten);
+          return Object.keys(leer).length ? { data: { ...daten, ...leer } } : undefined;
         },
       },
     },

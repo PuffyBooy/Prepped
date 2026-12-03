@@ -421,6 +421,20 @@
       "when": 1796259600000,
       "tag": "0059_probeschularbeit",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796307084011,
+      "tag": "0060_oauth_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796307137747,
+      "tag": "0061_lernen_zeigen_aus",
+      "breakpoints": true
     }
   ]
 }

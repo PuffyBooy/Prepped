@@ -33,6 +33,8 @@ export default async function ImpressumSeite() {
     ["haftung", "Haftung für Inhalte"],
     ["links", "Links zu anderen Seiten"],
     ["urheberrecht", "Urheberrecht"],
+    ["dsa", "Kontaktstelle und Meldungen"],
+    ["quellen", "Quellen und Lizenzen"],
     ...(b.hosting ? [["hosting", "Hosting"] as const] : []),
   ] as const;
   const rolle = art === "schule" ? "Schule" : art === "verein" ? "Verein" : art === "unternehmen" ? "Unternehmen" : "Betreiber";
@@ -132,10 +134,59 @@ export default async function ImpressumSeite() {
       <section className="stapel" id="urheberrecht">
         <h2>Urheberrecht</h2>
         <p>
-          Lernseiten, Übungen und Materialien sind urheberrechtlich geschützt und für den Unterricht an der jeweiligen Schule gedacht. Weitergeben,
-          veröffentlichen oder verkaufen ist nur mit Zustimmung der Lehrkraft bzw. des Medieninhabers erlaubt. Wer meint, dass hier Material ohne
-          Erlaubnis verwendet wird, schreibt uns bitte – wir prüfen das umgehend.
+          Lernseiten, Übungen und Materialien sind urheberrechtlich geschützt und zum Lernen in Prepped gedacht. Weitergeben, veröffentlichen
+          oder verkaufen ist nur mit Zustimmung der Lehrkraft, der Person, die sie erstellt hat, bzw. des Medieninhabers erlaubt (Details in den{" "}
+          <Link href="/nutzungsbedingungen#inhalte">Nutzungsbedingungen</Link>). Wer meint, dass hier Material ohne Erlaubnis verwendet wird,
+          schreibt uns bitte – wir prüfen das umgehend.
         </p>
+      </section>
+
+      <section className="stapel" id="dsa">
+        <h2>Kontaktstelle und Meldungen</h2>
+        <p>
+          Zentrale Kontaktstelle nach Art. 11 und 12 der Verordnung über digitale Dienste (Digital Services Act) für Behörden und für Nutzer:innen:{" "}
+          {b.email ? (
+            <a href={`mailto:${b.email}`} className="mono">
+              {b.email}
+            </a>
+          ) : (
+            fehlt(null)
+          )}{" "}
+          (auf Deutsch oder Englisch). Rechtswidrige Inhalte kannst du dort oder in Prepped über „Fehler oder Problem melden“ melden – wie wir
+          damit umgehen, steht in den <Link href="/nutzungsbedingungen#melden">Nutzungsbedingungen</Link>.
+        </p>
+      </section>
+
+      <section className="stapel" id="quellen">
+        <h2>Quellen und Lizenzen</h2>
+        <ul>
+          <li>
+            <b>Schulverzeichnis:</b> Namen und Orte der Schulen stammen aus „Schulen in Österreich“. Datenquelle: Statistik Austria –{" "}
+            <a href="https://data.statistik.gv.at" target="_blank" rel="noopener noreferrer">
+              data.statistik.gv.at
+            </a>
+            , Lizenz{" "}
+            <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener noreferrer">
+              CC BY 4.0
+            </a>
+            . Wir haben die Daten zum Teil ergänzt (z. B. Adressen) und aufbereitet.
+          </li>
+          <li>
+            <b>Formelsammlung:</b> Formelsammlung Mathematik (SRDP), herausgegeben vom Bundesministerium für Bildung, Wissenschaft und Forschung –{" "}
+            <a href="https://www.matura.gv.at/" target="_blank" rel="noopener noreferrer">
+              matura.gv.at
+            </a>
+            .
+          </li>
+          <li>
+            <b>Schriften:</b> Inter, Inter Tight, JetBrains Mono und Literata unter der SIL Open Font License 1.1 (Lizenztexte unter{" "}
+            <span className="mono">/fonts/</span>).
+          </li>
+          <li>
+            <b>Formeln:</b> KaTeX, MIT-Lizenz. <b>Suche nach Bedeutung:</b> Modell „multilingual-e5-small“ (intfloat), MIT-Lizenz – läuft auf
+            unserem eigenen Server.
+          </li>
+        </ul>
       </section>
 
       {b.hosting && (
@@ -146,7 +197,7 @@ export default async function ImpressumSeite() {
       )}
 
       <p className="leise klein">
-        Siehe auch: <Link href="/datenschutz">Datenschutzerklärung</Link>
+        Siehe auch: <Link href="/datenschutz">Datenschutzerklärung</Link> · <Link href="/nutzungsbedingungen">Nutzungsbedingungen</Link>
       </p>
     </RechtsRahmen>
   );

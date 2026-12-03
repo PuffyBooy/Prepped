@@ -14,7 +14,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
 
 (async () => {
   sql(`delete from rate_limit; delete from login_fehlversuch`);
-  sql(`insert into ki_einwilligung (user_id, version) select id, '2026-11-29' from "user" where username='schueler.a' on conflict (user_id) do update set version=excluded.version`);
+  sql(`insert into ki_einwilligung (user_id, version) select id, '2026-12-03' from "user" where username='schueler.a' on conflict (user_id) do update set version=excluded.version`);
   const sicherung = sql(`select coalesce(json_agg(json_build_object('s', schluessel, 'w', wert)), '[]') from einstellung where schluessel like 'betreiber_%'`);
   const b = await chromium.launch();
   const fehler = [];
@@ -141,8 +141,20 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     pruef(ds.includes('Art. 22') && ds.includes('Art. 15') && ds.includes('Barichgasse 40–42'), 'Rechte, keine automatisierten Entscheidungen, Datenschutzbehörde');
     pruef(/Stand: 3\./.test(ds) || ds.includes('Stand: 03.12.2026'), 'neuer Stand');
     pruef(ds.includes('Mit Google weiter') && ds.includes('Data Privacy Framework'), 'Anmelden mit Google/Apple beschrieben');
+    pruef(ds.includes('Eltern') && ds.includes('prepped_geraet') && ds.includes('Vorprüfung') && ds.includes('Notenrechner'), 'neue Funktionen beschrieben (Eltern, Gerät merken, Vorprüfung, Notenrechner)');
+
+    console.log('6 Nutzungsbedingungen');
+    await d.goto(B + '/nutzungsbedingungen');
+    const nb = await d.locator('main').innerText();
+    pruef(nb.includes('Kontaktstelle') && nb.includes('Inhalte melden') && nb.includes('Art. 17 Digital Services Act'), 'Nutzungsbedingungen mit Meldeverfahren und Kontaktstelle');
+    pruef((await d.locator('nav.o-reiter a[aria-current=page]').innerText()).includes('Nutzungsbedingungen'), 'Reiter Nutzungsbedingungen aktiv');
+    await d.goto(B + '/impressum');
+    const imp2 = await d.locator('main').innerText();
+    pruef(imp2.includes('Quellen und Lizenzen') && imp2.includes('Statistik Austria') && imp2.includes('Art. 11 und 12'), 'Impressum: Quellen und DSA-Kontaktstelle');
+    await d.goto(B + '/registrieren');
+    pruef((await d.locator('a[href="/nutzungsbedingungen"]').count()) >= 1, 'Registrieren verlinkt die Nutzungsbedingungen');
     const h = await neu(b, { viewport: { width: 390, height: 844 } });
-    for (const u of ['/datenschutz', '/impressum']) {
+    for (const u of ['/datenschutz', '/impressum', '/nutzungsbedingungen']) {
       await h.goto(B + u);
       pruef(await h.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `Handy ${u}: nichts ragt raus`);
     }

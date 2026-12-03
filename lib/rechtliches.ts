@@ -101,6 +101,9 @@ export async function kiAnbieterLesen() {
     : { name: "Anthropic PBC, San Francisco, USA (KI-Modell „Claude“)", usa: true };
 }
 
+/** Stand der Nutzungsbedingungen (wird oben auf der Seite angezeigt) */
+export const NUTZUNGSBEDINGUNGEN_STAND = "2026-12-03";
+
 /** Stand der Datenschutzerklärung (wird oben auf der Seite angezeigt) */
 export const DATENSCHUTZ_STAND = "2026-12-03";
 
@@ -109,4 +112,4 @@ export const DATENSCHUTZ_STAND = "2026-12-03";
  * Daten, die an die KI gehen) – dann wird vor der nächsten KI-Frage erneut gefragt. Reine Textänderungen der
  * Datenschutzerklärung brauchen keine neue Einwilligung.
  */
-export const EINWILLIGUNG_FASSUNG = "2026-11-29";
+export const EINWILLIGUNG_FASSUNG = "2026-12-03";

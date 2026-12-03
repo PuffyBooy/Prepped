@@ -10,7 +10,7 @@ async function login(b, n, pw, opt = { viewport: { width: 1200, height: 900 } })
 
 (async () => {
   sql(`delete from rate_limit`);
-  sql(`insert into ki_einwilligung (user_id, version) select id, '2026-11-29' from "user" where username='schueler.a' on conflict (user_id) do update set version=excluded.version`);
+  sql(`insert into ki_einwilligung (user_id, version) select id, '2026-12-03' from "user" where username='schueler.a' on conflict (user_id) do update set version=excluded.version`);
   const b = await chromium.launch();
   const fehler = [];
   try {

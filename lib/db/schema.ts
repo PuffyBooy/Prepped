@@ -97,8 +97,11 @@ export const user = pgTable("user", {
   elternOkAm: zeit("eltern_ok_am"),
   /** Konto neu: Farbe des Profilbilds (Initialen, kein Foto) – Schlüssel aus lib/konto-bereiche.ts BILD_FARBEN, null = Standard */
   bildFarbe: text("bild_farbe"),
-  /** Etappe 5 (Schalter wer_lernt_was): in den eigenen Gruppen zeigen, welches Thema ich gerade lerne (im Konto abschaltbar) */
-  lernenZeigen: boolean("lernen_zeigen").notNull().default(true),
+  /**
+   * Etappe 5 (Schalter wer_lernt_was): in den eigenen Gruppen zeigen, welches Thema ich gerade lerne, und im Mini-Profil
+   * die Lerntage. Vorgabe AUS (drizzle/0061) – erst, wenn die Person es im Konto einschaltet.
+   */
+  lernenZeigen: boolean("lernen_zeigen").notNull().default(false),
   /** Etappe 15 (Schalter baukasten_modi): Baukasten „einfach“ oder „profi“; null = Vorgabe (Lehrkraft/Admin Profi, sonst Einfach) */
   baukastenModus: text("baukasten_modus"),
   /** Etappe 5 (Schalter einladungslinks): persönlicher Einladungscode für /e/<code> (wird beim ersten Anzeigen erzeugt) */

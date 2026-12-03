@@ -8,7 +8,7 @@
 // 3 Avatar-Baukasten: speichern, Kopfzeile und Konto zeigen ihn; ohne Schalter (schueler.a) kein Baukasten
 // 4 Mini-Profil: gemeinsame Gruppe ja, Fremde 404, alter Name und andere Schreibweise leiten weiter, Link in der Mitgliederliste
 // 5 Einladen per genauem Namen: Vorschau, Anfrage, Postfach, annehmen = Mitglied; unbekannter Name; Bremse
-// 6 Login auf demselben Gerät: „Willkommen zurück“ mit Avatar, Name vorausgefüllt, „Nicht du?“, Abmelden mit „vergessen“
+// 6 Login auf demselben Gerät: ohne Häkchen kein Cookie; mit „Auf diesem Gerät merken“: „Willkommen zurück“ mit Avatar, Name vorausgefüllt, „Nicht du?“, Abmelden mit „vergessen“
 // 7 Schalter aus (kein Tester): kein Profil, keine Einladungen
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const { chromium } = require('playwright');
@@ -29,11 +29,14 @@ async function neu(b, opt = {}) {
   p.on('dialog', (d) => d.accept());
   return p;
 }
-async function anmelden(p, n, pw) {
-  await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]');
+// merken: Häkchen „Auf diesem Gerät merken“ setzen (Opt-in, Vorgabe aus – lib/geraet-merken.ts)
+async function anmelden(p, n, pw, merken = false) {
+  await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw);
+  if (merken) await p.check('#geraet-merken');
+  await p.click('button[type=submit]');
   await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }); await p.waitForTimeout(300);
 }
-async function login(b, n, pw) { const p = await neu(b); await anmelden(p, n, pw); return p; }
+async function login(b, n, pw, merken = false) { const p = await neu(b); await anmelden(p, n, pw, merken); return p; }
 async function abmelden(p, vergessen = false) {
   await p.locator('.kopf [data-menue="konto"] > button').click();
   if (vergessen) await p.locator('.kopf [data-test="geraet-vergessen"]').check();
@@ -206,7 +209,11 @@ function aufraeumen() {
     pruef(gebremst, 'Bremse: „Zu viele Namen ausprobiert“');
 
     console.log('6 Login auf diesem Gerät: „Willkommen zurück“');
-    const g = await login(b, 'p103.lena2', PW); seiten.push(g);
+    // ohne Häkchen merkt sich das Gerät nichts
+    const ohne = await login(b, 'p103.lena2', PW); seiten.push(ohne);
+    pruef(!(await ohne.context().cookies()).some((c) => c.name === 'prepped_geraet'), 'ohne Häkchen „Auf diesem Gerät merken“: kein Cookie');
+    await ohne.close();
+    const g = await login(b, 'p103.lena2', PW, true); seiten.push(g);
     const keks = (await g.context().cookies()).find((c) => c.name === 'prepped_geraet');
     pruef(Boolean(keks) && keks.expires * 1000 > Date.now() + 170 * 86_400_000, 'Cookie prepped_geraet gesetzt (180 Tage)');
     await abmelden(g);
@@ -228,7 +235,7 @@ function aufraeumen() {
     await g.waitForTimeout(800);
     pruef((await g.inputValue('#benutzername')) === '' && (await g.locator('[data-test="gemerkt"]').count()) === 0, '„Nicht du?“: Feld leer, kein Avatar');
     pruef(!(await g.context().cookies()).some((c) => c.name === 'prepped_geraet'), '… und das Cookie ist weg');
-    await anmelden(g, 'p103.lena2', PW);
+    await anmelden(g, 'p103.lena2', PW, true);
     await abmelden(g, true);
     pruef((await text(g, 'h1')) === 'Anmelden' && !(await g.context().cookies()).some((c) => c.name === 'prepped_geraet'), 'Abmelden mit „Auf diesem Gerät vergessen“');
     // anderer Name eingetippt: kein Avatar vom Server

@@ -87,7 +87,7 @@ const zaehlerIn = async (p, sel) => { const z = p.locator(`${sel} [data-ki-zaehl
   sql(`insert into "user" (id, name, email, email_verified, username, display_username, role, vorname, nachname, haupt_schule_id, tester, mind14, tour_gesehen_am, hinweise_gesehen)
     select '${SID}', '${N}', '${N}@example.org', true, '${N}', '${N}', 'mitglied', 'P110', 'Schueler', haupt_schule_id, true, true, now(), '["*"]'::jsonb from "user" where username = 'schueler.a'`);
   sql(`insert into account (id, account_id, provider_id, user_id, password) select 'p110_schueler-acc', '${SID}', 'credential', '${SID}', password from account where provider_id = 'credential' and user_id = (select id from "user" where username = 'schueler.a')`);
-  sql(`insert into ki_einwilligung (user_id, version) values ('${SID}', '2026-11-29') on conflict (user_id) do update set version = excluded.version`);
+  sql(`insert into ki_einwilligung (user_id, version) values ('${SID}', '2026-12-03') on conflict (user_id) do update set version = excluded.version`);
   const G = Number(sql(`insert into klasse (name, schuljahr, code, art, besitzer_id) values ('p110-Lerngruppe', '2026/27', 'P11T-ESTG', 'gruppe', '${SID}') returning id`).split('\n')[0]);
   sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) values (${G}, '${SID}', 'gruppen_admin')`);
   sql(`insert into stoff_thema (fach, slug, titel, datum, beschreibung, sichtbar, erstellt_von) values ('mathematik', 'p110-gruppe', 'P110 Gruppenstoff', '2026-12-01', '', true, '${SID}'), ('mathematik', 'p110-lehrerin', 'P110 Lehrerin', '2026-12-01', '', false, '${LEHRERIN}')`);

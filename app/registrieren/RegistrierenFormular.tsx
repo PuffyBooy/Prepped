@@ -296,6 +296,10 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true }: {
         )}
         <p className="leise klein reg-zustimmung">
           Mit dem Anlegen akzeptierst du die{" "}
+          <a href="/nutzungsbedingungen" target="_blank" rel="noopener">
+            Nutzungsbedingungen
+          </a>
+          . Wie wir mit deinen Daten umgehen, steht in der{" "}
           <a href="/datenschutz" target="_blank" rel="noopener">
             Datenschutzerklärung
           </a>

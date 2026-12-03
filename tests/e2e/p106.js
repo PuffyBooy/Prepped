@@ -98,6 +98,8 @@ const frage = (p) => p.locator('.sp-frage').innerText();
     sql(`insert into account (id, account_id, provider_id, user_id, password) select '${id}-acc', '${id}-id', 'credential', '${id}-id', password from account where provider_id = 'credential' and user_id = (select id from "user" where username = 'schueler.a')`);
   }
   const T = uid('p106.t'), N = uid('p106.n');
+  // KI-Konjugation: Schüler:innen brauchen die KI-Einwilligung (lib/einwilligung.ts)
+  sql(`insert into ki_einwilligung (user_id, version) values ('${T}', '2026-12-03') on conflict (user_id) do update set version = excluded.version`);
   const G = Number(sql(`insert into klasse (name, schuljahr, code, art, besitzer_id) values ('p106-Lerngruppe', '2026/27', 'P106-SPRA', 'gruppe', '${T}') returning id`).split('\n')[0]);
   sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) values (${G}, '${T}', 'gruppen_admin'), (${G}, '${N}', 'schueler')`);
   sql(`insert into fach_info (slug, name) values ('${FACH}', 'P106 Spanisch')`);
