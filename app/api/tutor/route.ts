@@ -263,7 +263,8 @@ export async function POST(anfrage: Request) {
       : { role: n.rolle, content: n.text },
   );
   // Key aus dem Admin-Panel (verschlüsselt in der Datenbank)
-  const client = new Anthropic({ apiKey: await kiApiKey() });
+  // höchstens 2 Minuten und ein zweiter Versuch – hängt die KI, bleibt die Anfrage nicht 10 Minuten offen
+  const client = new Anthropic({ apiKey: await kiApiKey(), maxRetries: 1, timeout: 2 * 60_000 });
   const encoder = new TextEncoder();
   const frageId = ergebnis.id;
 

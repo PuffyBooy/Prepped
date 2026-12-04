@@ -9,6 +9,7 @@
 #   1. git pull                      → neuesten Code und neue Inhalte holen
 #   2. Sicherung der Datenbank       → backups/ (wie das nächtliche Backup)
 #   3. App bauen                     → die bisherige Version bleibt als „vorher“ für den Rückweg
+#      (mit APP_BILD_QUELLE in der .env stattdessen das fertige Image von GitHub holen – siehe unten)
 #   4. Datenbank starten, Migrationen (nur Ergänzungen – die alte Version kommt damit noch zurecht)
 #   5. Austausch ohne Lücke: die neue Version startet zuerst nebenher, die Weiche zeigt auf sie,
 #      dann wird „app“ erneuert und die Weiche zeigt wieder auf „app“. Danach wird der Worker erneuert.
@@ -17,6 +18,11 @@
 # Mit SKIP_PULL=1 wird nichts aus Git geholt (praktisch zum lokalen Testen).
 # Mit DEPLOY_COMMIT=<commit> genau dieser (schon geholte) Stand statt des neuesten – so spielt auto-update.sh nur ein,
 # wofür die Tests auf GitHub grün waren, auch wenn inzwischen schon ein neuerer Push da ist.
+#
+# Fertiges Image von GitHub (docs/server-image-von-github.md): Steht APP_BILD_QUELLE=ghcr.io/<besitzer>/prepped in der
+# .env, wird am Server nicht gebaut. Zuerst wird <quelle>:<commit> geholt – fertig gebaut von .github/workflows/image.yml;
+# ist es noch nicht da, wird gewartet (APP_BILD_WARTEN Sekunden, Standard 1200). Kommt es nicht, bleibt alles, wie es
+# ist (auch der Code), und die bisherige Version läuft weiter. Ohne APP_BILD_QUELLE: am Server bauen wie bisher.
 # =====================================================================
 set -euo pipefail
 
@@ -73,6 +79,24 @@ if [[ $VORHER_MODUS == 1 ]]; then
   docker tag "$BILD:vorher" "$BILD:latest"
   docker tag "$BILD:danach" "$BILD:vorher" 2>/dev/null || true
 else
+  ZIEL=""
+  if [[ -n $BILD_QUELLE ]]; then
+    # Erst das Image, dann der Code dazu: schlägt das Holen fehl, ändert sich nichts. Gewartet wird ohne die Bau-Sperre –
+    # Herunterladen braucht kaum CPU, die andere Installation muss darauf nicht warten.
+    if [[ -n "${DEPLOY_COMMIT:-}" ]]; then
+      ZIEL="$(git rev-parse --verify --quiet "$DEPLOY_COMMIT^{commit}")" || fehler "Commit $DEPLOY_COMMIT gibt es hier nicht."
+    elif [[ -z "${SKIP_PULL:-}" ]]; then
+      git fetch --quiet
+      ZIEL="$(git rev-parse --verify --quiet '@{u}')" || fehler "Der Ordner folgt keinem Zweig auf GitHub (git branch -u origin/<zweig>)."
+    else
+      ZIEL="$(git rev-parse HEAD)"
+    fi
+    schritt "Fertiges Image für ${ZIEL:0:7} von GitHub holen ($BILD_QUELLE)"
+    WARTEN="${APP_BILD_WARTEN:-$(_inst_wert APP_BILD_WARTEN)}"
+    [[ $WARTEN =~ ^[0-9]+$ ]] || WARTEN=1200
+    bild_da "$ZIEL" || echo "Noch nicht fertig – warte, bis GitHub es gebaut hat (höchstens $((WARTEN / 60)) Minuten) …"
+    bild_holen "$ZIEL" geholt "$WARTEN" || fehler "$BILD_FEHLER Die bisherige Version läuft weiter."
+  fi
   # Nie zwei Builds gleichzeitig (1 CPU, wenig Speicher): alle Installationen im selben Ordner teilen sich eine Sperre.
   # Sie gilt, bis dieses Skript fertig ist.
   exec 7>"$BAU_SPERRE"
@@ -81,7 +105,11 @@ else
     flock -w 2400 7 || fehler "Die andere Installation baut seit über 40 Minuten – Update abgebrochen, die bisherige Version läuft weiter."
   fi
   # Mit SKIP_PULL=1 wird nichts aus Git geholt (praktisch zum lokalen Testen).
-  if [[ -n "${DEPLOY_COMMIT:-}" ]]; then
+  if [[ -n $ZIEL ]]; then
+    # (schon geholt; bei SKIP_PULL ist es der jetzige Stand)
+    schritt "1/5 Stand ${ZIEL:0:7} einspielen"
+    git merge --ff-only --quiet "$ZIEL"
+  elif [[ -n "${DEPLOY_COMMIT:-}" ]]; then
     schritt "1/5 Stand ${DEPLOY_COMMIT:0:7} einspielen"
     git merge --ff-only --quiet "$DEPLOY_COMMIT"
   elif [[ -z "${SKIP_PULL:-}" ]]; then
@@ -94,13 +122,25 @@ else
   schritt "2/5 Datenbank sichern"
   if laeuft db; then bash scripts/backup.sh >>backups/backup.log 2>&1 || echo "(Sicherung fehlgeschlagen – siehe backups/backup.log; Update läuft trotzdem)"; fi
 
-  schritt "3/5 App bauen (kann ein paar Minuten dauern)"
+  if [[ -n $BILD_QUELLE ]]; then
+    schritt "3/5 Fertiges Image übernehmen (gebaut auf GitHub, am Server wird nicht gebaut)"
+  else
+    schritt "3/5 App bauen (kann ein paar Minuten dauern)"
+  fi
   # die bisherige Version für den Rückweg aufheben
   if docker image inspect "$BILD:latest" >/dev/null 2>&1; then
     docker tag "$BILD:latest" "$BILD:vorher"
     if [[ -s backups/.update-version ]]; then cp backups/.update-version backups/.update-vorher; else printf '%s\n' "$ALT_VERSION" >backups/.update-vorher; fi
   fi
-  docker compose build app
+  if [[ -n $BILD_QUELLE ]]; then
+    docker tag "$BILD:geholt" "$BILD:latest"
+    docker rmi "$BILD:geholt" >/dev/null 2>&1 || true
+  else
+    # GIT_COMMIT wie auf GitHub (Sentry-Release); ohne SENTRY_AUTH_TOKEN (.env) baut es ohne Source-Map-Upload.
+    # Das Token geht als Build-Secret hinein (docker-compose.yml), nicht ins Image.
+    SENTRY_AUTH_TOKEN="${SENTRY_AUTH_TOKEN:-$(sed -n 's/^SENTRY_AUTH_TOKEN=//p' .env 2>/dev/null | tail -n 1 | tr -d "\"'")}" \
+      docker compose build --build-arg GIT_COMMIT="$(git rev-parse HEAD)" app
+  fi
   printf '%s %s\n' "$(git rev-parse --short HEAD)" "$(git log -1 --format=%s | tr -d '\n' | cut -c1-120)" >backups/.update-version
 
   schritt "4/5 Datenbank starten und Migrationen ausführen"

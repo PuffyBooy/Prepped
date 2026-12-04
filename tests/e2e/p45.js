@@ -176,7 +176,8 @@ const BLOECKE = [
     pruef((await l.locator('input[aria-label="Term 1"]').inputValue()) === 'k*x+d' && (await l.locator('input[aria-label="Kriterium 1"]').inputValue()) === 'Aufgabenerfüllung', 'Editor: Funktion und Schreibaufgabe');
     pruef(ed.includes('Schreibaufgabe (KI-Korrektur)') && ed.includes('Funktion mit Schiebereglern'), 'neue Bausteine wählbar');
     await l.locator('input[aria-label="Term 1"]').fill('k*x+');
-    pruef((await l.locator('main').innerText()).includes('Term „k*x+“'), 'kaputter Term: Fehlermeldung');
+    const termFehler = await l.locator('main').getByText('Term „k*x+“', { exact: false }).first().waitFor({ timeout: 10000 }).then(() => true, () => false);
+    pruef(termFehler, 'kaputter Term: Fehlermeldung');
     await l.goto(`${B}/unterricht`);
     await l.getByRole('link', { name: 'Texte' }).click();
     await l.waitForURL(B + '/unterricht/texte');

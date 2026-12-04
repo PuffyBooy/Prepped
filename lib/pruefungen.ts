@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
@@ -107,6 +108,9 @@ async function dateiLesen(fach: string): Promise<z.infer<typeof pruefungSchema>[
 /** Alle Prüfungen aller Fächer (Datei + Admin), nach Datum sortiert (nächste zuerst). */
 export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung[]> {
   // Alle Fächer mit allen Themen (für Admin) bzw. nur den sichtbaren (für Mitglieder)
+  // Prüfungen aus der Datenbank schon nebenher holen
+  const ausDb = pruefungZeilen(Boolean(optionen.kursIds), optionen.nutzerId ?? null);
+  ausDb.catch(() => {}); // Fehler kommt beim await unten an – hier nur nicht als „unbehandelt“ melden
   const faecher = await faecherLesen(optionen);
   const fachMap = new Map(faecher.map((f) => [f.slug, f]));
 
@@ -140,19 +144,7 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
     );
   }
 
-  // Prüfungen aus Demo-Kursen nur für die Demo selbst (dort sind kursIds gesetzt).
-  // Eigene Prüfungen (nur_fuer) nur für diese eine Person – auch auchUnsichtbare (Admin) ändert daran nichts.
-  const zeilen = await db
-    .select()
-    .from(pruefung)
-    .where(
-      and(
-        optionen.nutzerId ? or(isNull(pruefung.nurFuer), eq(pruefung.nurFuer, optionen.nutzerId)) : isNull(pruefung.nurFuer),
-        optionen.kursIds ? undefined : sql`not exists (select 1 from kurs k where k.id = ${pruefung.kursId} and k.demo_welt is not null)`,
-      ),
-    )
-    .orderBy(asc(pruefung.datum));
-  const klassenVon = await klassenDerPruefungen(zeilen.map((z) => z.id));
+  const { zeilen, klassenVon } = await ausDb;
   // Fachname auch für Fächer, die die Person sonst nicht sieht (Prüfung ausdrücklich für ihre Klasse)
   const namen = zeilen.some((z) => !fachMap.has(z.fach)) ? await fachNamen() : new Map<string, string>();
   for (const z of zeilen) {
@@ -189,6 +181,27 @@ export async function pruefungenLesen(optionen: Optionen = {}): Promise<Pruefung
 
   return liste.sort((a, b) => (a.datum !== b.datum ? (a.datum < b.datum ? -1 : 1) : a.titel.localeCompare(b.titel, "de")));
 }
+
+/**
+ * Prüfungen aus der Datenbank samt Klassen – pro Anfrage einmal (Kopfzeile und Seite brauchen sie beide).
+ * Prüfungen aus Demo-Kursen nur für die Demo selbst (dort sind kursIds gesetzt → mitDemo).
+ */
+const pruefungZeilen = cache(async (mitDemo: boolean, nutzerId: string | null) => {
+  // Prüfungen aus Demo-Kursen nur für die Demo selbst (dort sind kursIds gesetzt).
+  // Eigene Prüfungen (nur_fuer) nur für diese eine Person – auch auchUnsichtbare (Admin) ändert daran nichts.
+  const zeilen = await db
+    .select()
+    .from(pruefung)
+    .where(
+      and(
+        nutzerId ? or(isNull(pruefung.nurFuer), eq(pruefung.nurFuer, nutzerId)) : isNull(pruefung.nurFuer),
+        mitDemo ? undefined : sql`not exists (select 1 from kurs k where k.id = ${pruefung.kursId} and k.demo_welt is not null)`,
+      ),
+    )
+    .orderBy(asc(pruefung.datum));
+  const klassenVon = await klassenDerPruefungen(zeilen.map((z) => z.id));
+  return { zeilen, klassenVon };
+});
 
 /** Klassen je Prüfung (nur Prüfungen mit Klassen-Auswahl kommen vor) */
 export async function klassenDerPruefungen(ids: number[]): Promise<Map<number, { id: number; name: string; art: string }[]>> {

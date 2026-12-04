@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { lehrerFrage, mitschrift, stoffVorschlag, user, wunsch } from "@/lib/db/schema";
@@ -46,9 +47,10 @@ export async function postfachGelesen(userId: string) {
   await db.update(user).set({ postfachGelesenAm: new Date() }).where(eq(user.id, userId));
 }
 
-export async function postfachLesen(ich: AktuellerNutzer): Promise<PostfachEintrag[]> {
-  const bis = await gelesenBis(ich.id);
-  const [rolleListe, feedback, meldungen, einladungen] = await Promise.all([
+/** pro Anfrage einmal (Glocke in der Kopfzeile und „Heute“ brauchen dasselbe; ich kommt aus dem gemerkten nutzerLesen) */
+export const postfachLesen = cache(async (ich: AktuellerNutzer): Promise<PostfachEintrag[]> => {
+  const [bis, rolleListe, feedback, meldungen, einladungen] = await Promise.all([
+    gelesenBis(ich.id),
     ich.rolle === "mitglied" ? fuerSchueler(ich) : fuerLehrkraft(ich),
     feedbackAntworten(ich),
     meldungAntworten(ich),
@@ -58,7 +60,7 @@ export async function postfachLesen(ich: AktuellerNutzer): Promise<PostfachEintr
   return liste
     .map((e) => ({ ...e, neu: e.art !== "frist" && (!bis || e.zeit > bis) }))
     .sort((a, b) => (a.art === "frist" ? 0 : 1) - (b.art === "frist" ? 0 : 1) || b.zeit.getTime() - a.zeit.getTime());
-}
+});
 
 /** Zahl an der Glocke */
 export async function postfachNeu(ich: AktuellerNutzer) {
@@ -107,12 +109,14 @@ async function meldungAntworten(ich: AktuellerNutzer): Promise<Omit<PostfachEint
 }
 
 async function fuerSchueler(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag, "neu">[]> {
-  const kurse = await kurseDesSchuelers(ich.id);
-  const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
+  // die Abfragen, die die Kurse nicht brauchen, laufen gleich mit
+  const kurseP = kurseDesSchuelers(ich.id);
   const [mitteilungen, fragen, wuensche, blaetter, angenommen] = await Promise.all([
-    mitteilungenLesen(
-      kurse.map((k) => k.id),
-      TAGE,
+    kurseP.then((kurse) =>
+      mitteilungenLesen(
+        kurse.map((k) => k.id),
+        TAGE,
+      ),
     ),
     db
       .select()
@@ -128,6 +132,7 @@ async function fuerSchueler(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag,
       .from(mitschrift)
       .where(and(eq(mitschrift.userId, ich.id), inArray(mitschrift.status, ["verarbeitet", "abgelehnt"]), gte(mitschrift.geprueftAm, seit()))),
   ]);
+  const kursName = new Map((await kurseP).map((k) => [k.id, k.anzeige]));
   const jetzt = Date.now();
   const fristen = blaetter.filter(
     (b) => b.blatt.frist && !b.stand.erfuellt && abhakenErlaubt(b.blatt) && b.blatt.frist.getTime() - jetzt < 3 * 86_400_000,
@@ -177,34 +182,39 @@ async function fuerSchueler(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag,
 }
 
 async function fuerLehrkraft(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag, "neu">[]> {
-  const kurse = await kurseDerLehrkraft(ich);
-  const ids = kurse.map((k) => k.id);
-  const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
+  const kurseP = kurseDerLehrkraft(ich);
   const echt = (spalte: typeof lehrerFrage.userId | typeof wunsch.userId) =>
     ich.demo ? sql`exists (select 1 from "user" u where u.id = ${spalte} and u.demo_welt = ${ich.demo})` : sql`not exists (select 1 from "user" u where u.id = ${spalte} and u.demo_welt is not null)`;
-  const [fragen, wuensche, einreichungen, vorschlaege] = await Promise.all([
-    ids.length
-      ? db
-          .select()
-          .from(lehrerFrage)
-          .where(and(inArray(lehrerFrage.kursId, ids), eq(lehrerFrage.status, "offen"), echt(lehrerFrage.userId)))
-          .orderBy(desc(lehrerFrage.erstelltAm))
-          .limit(50)
-      : [],
-    ids.length
-      ? db
-          .select()
-          .from(wunsch)
-          .where(and(inArray(wunsch.kursId, ids), eq(wunsch.status, "offen"), echt(wunsch.userId)))
-          .orderBy(desc(wunsch.erstelltAm))
-          .limit(50)
-      : [],
+  // Fragen und Wünsche brauchen die Kurse; Einreichungen und Vorschläge laufen gleich mit
+  const [[fragen, wuensche], einreichungen, vorschlaege] = await Promise.all([
+    kurseP.then((kurse) => {
+      const ids = kurse.map((k) => k.id);
+      return Promise.all([
+        ids.length
+          ? db
+              .select()
+              .from(lehrerFrage)
+              .where(and(inArray(lehrerFrage.kursId, ids), eq(lehrerFrage.status, "offen"), echt(lehrerFrage.userId)))
+              .orderBy(desc(lehrerFrage.erstelltAm))
+              .limit(50)
+          : [],
+        ids.length
+          ? db
+              .select()
+              .from(wunsch)
+              .where(and(inArray(wunsch.kursId, ids), eq(wunsch.status, "offen"), echt(wunsch.userId)))
+              .orderBy(desc(wunsch.erstelltAm))
+              .limit(50)
+          : [],
+      ]);
+    }),
     offeneEinreichungen(ich),
     db
       .select()
       .from(stoffVorschlag)
       .where(and(eq(stoffVorschlag.vonId, ich.id), isNotNull(stoffVorschlag.erledigtAm), gte(stoffVorschlag.erledigtAm, seit()))),
   ]);
+  const kursName = new Map((await kurseP).map((k) => [k.id, k.anzeige]));
   return [
     ...fragen.map((f) => ({
       id: `f${f.id}`,

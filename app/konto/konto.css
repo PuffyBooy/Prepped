@@ -29,7 +29,10 @@
 .konto-punkt { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); flex: none; }
 .konto-menue-trenner { border-top: 1px solid var(--line); margin: 10px 12px; }
 .konto-abmelden { color: var(--muted); }
+.konto-abmelden { flex-wrap: wrap; row-gap: 2px; }
 .konto-abmelden button { all: unset; cursor: pointer; flex: 1; }
+/* „Auf diesem Gerät vergessen“ als eigene Zeile unter „Abmelden“ (sonst drei Wörter pro Zeile neben dem Knopf) */
+.konto-abmelden .abmelden-vergessen { order: 1; flex-basis: 100%; padding: 2px 0 0 31px; }
 .konto-abmelden:focus-within { outline: 3px solid var(--accent-soft); }
 
 /* ---------- Kopf einer Seite ---------- */

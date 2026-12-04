@@ -65,9 +65,8 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
     .where(eq(tutorFrage.tag, heute))
     .groupBy(tutorFrage.userId)
     .as("h");
-  const standardLimit = await standardGrenze("tutor_fragen_tag");
-
-  const nutzer = await db
+  // Leistung: alle Abfragen dieser Seite gleichzeitig (sie hängen nicht voneinander ab)
+  const nutzerAbfrage = db
     .select({
       id: user.id,
       name: user.displayUsername,
@@ -103,13 +102,20 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
     .leftJoin(tutorFreischaltung, eq(tutorFreischaltung.userId, user.id))
     .where(and(suchFilter, isNull(user.demoWelt), personInSchule(user.id, schulWahl), rolle ? eq(user.role, rolle) : undefined))
     .orderBy(...reihenfolge(sortierung.nach, sortierung.richtung === "auf", { aufrufe: aufrufe.anzahl, fragen: fragen.anzahl }), asc(user.username));
-  const schulen = await schulenMitPersonen();
-  // Zahlen für die Rollen-Pillen (mit derselben Suche und Schule)
-  const proRolle = await db
-    .select({ rolle: user.role, n: sql<number>`count(*)::int` })
-    .from(user)
-    .where(and(suchFilter, isNull(user.demoWelt), personInSchule(user.id, schulWahl)))
-    .groupBy(user.role);
+  const [standardLimit, nutzer, schulen, proRolle, alleKurse, mitglied] = await Promise.all([
+    standardGrenze("tutor_fragen_tag"),
+    nutzerAbfrage,
+    schulenMitPersonen(),
+    // Zahlen für die Rollen-Pillen (mit derselben Suche und Schule)
+    db
+      .select({ rolle: user.role, n: sql<number>`count(*)::int` })
+      .from(user)
+      .where(and(suchFilter, isNull(user.demoWelt), personInSchule(user.id, schulWahl)))
+      .groupBy(user.role),
+    // Wer unterrichtet was (Lehrkräfte: Kurse = Fach + Klasse, beliebig viele) und wer ist in welcher Klasse
+    faecherLesen({ auchUnsichtbare: true }).then((faecher) => kurseDerLehrkraft(ich, new Map(faecher.map((f) => [f.slug, f.name])))),
+    db.select({ userId: klassenMitglied.userId, name: klasse.name }).from(klassenMitglied).innerJoin(klasse, eq(klasse.id, klassenMitglied.klasseId)),
+  ]);
   const zahlRolle = (r: string) => proRolle.filter((x) => !r || x.rolle === r).reduce((a, x) => a + x.n, 0);
   const link = (r: string) => {
     const p = new URLSearchParams();
@@ -121,12 +127,6 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
     return `/admin/nutzer${p.size ? `?${p}` : ""}`;
   };
 
-  // Wer unterrichtet was (Lehrkräfte: Kurse = Fach + Klasse, beliebig viele) und wer ist in welcher Klasse
-  const faecher = await faecherLesen({ auchUnsichtbare: true });
-  const [alleKurse, mitglied] = await Promise.all([
-    kurseDerLehrkraft(ich, new Map(faecher.map((f) => [f.slug, f.name]))),
-    db.select({ userId: klassenMitglied.userId, name: klasse.name }).from(klassenMitglied).innerJoin(klasse, eq(klasse.id, klassenMitglied.klasseId)),
-  ]);
   const kurseVon = new Map<string, string[]>();
   for (const k of alleKurse) for (const l of k.lehrkraefte) kurseVon.set(l.id, [...(kurseVon.get(l.id) ?? []), k.anzeige]);
   const klassenVon = new Map<string, string[]>();
@@ -209,7 +209,7 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                       <b>{[n.vorname, n.nachname].filter(Boolean).join(" ") || <span className="leise">(kein Name)</span>}</b>
                     </Link>
                     <span className="mono">
-                      #{n.nummer} · {kurzIdAnzeigen("P", n.kurzId)} · {name}
+                      <span>#{n.nummer}</span> <span>·&nbsp;{kurzIdAnzeigen("P", n.kurzId)}</span> <span>·&nbsp;{name}</span>
                     </span>
                     {(n.gesperrt || n.tester) && (
                       <span className="reihe" style={{ gap: 6, marginTop: 6 }}>
@@ -259,7 +259,15 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                   </td>
                   <td className="la-login" data-titel="Letzter Login">
                     <span>
-                      {datumMitZeit(n.letzterLogin)}
+                      {/* Datum und Uhrzeit bleiben je für sich ganz; umbrochen wird nur dazwischen */}
+                      {datumMitZeit(n.letzterLogin)
+                        .split(", ")
+                        .map((teil, i, alle) => (
+                          <span key={i}>
+                            {teil}
+                            {i < alle.length - 1 ? ", " : ""}
+                          </span>
+                        ))}
                       <small>seit {datumKurz(n.registriert)}</small>
                     </span>
                   </td>

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { einstellung, tutorFreischaltung, user } from "@/lib/db/schema";
@@ -20,10 +21,11 @@ export const STANDARD_CHAT_AUFBEWAHRUNG = 90;
 export const CHAT_AUFBEWAHRUNG_MIN = 1;
 export const CHAT_AUFBEWAHRUNG_MAX = 365;
 
-export async function lesen(schluessel: string): Promise<string | null> {
+/** pro Anfrage (Seitenaufbau) je Schlüssel nur einmal nachschauen – Server-Funktionen und Routen lesen immer frisch */
+export const lesen = cache(async (schluessel: string): Promise<string | null> => {
   const zeile = await db.query.einstellung.findFirst({ where: eq(einstellung.schluessel, schluessel) });
   return zeile?.wert ?? null;
-}
+});
 
 export async function schreiben(schluessel: string, wert: string) {
   await db

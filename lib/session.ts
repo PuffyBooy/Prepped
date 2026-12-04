@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { session as sitzungTabelle } from "@/lib/db/schema";
 import { istPlatzhalterEmail } from "@/lib/passwort";
+import { nutzerKennung, serverSdk } from "@/lib/fehler-sammler";
 import { sichererPfad } from "@/lib/weiter";
 
 /**
@@ -63,6 +64,8 @@ export const nutzerLesen = cache(async (): Promise<AktuellerNutzer | null> => {
   const ansichtVon = (sitzung.session as { impersonatedBy?: string | null }).impersonatedBy ?? null;
   // Server-Funktionen (Formulare, Knöpfe) ändern etwas – beim Ansehen als andere Person gesperrt
   if (ansichtVon && (await headers()).has("next-action")) throw new NurAnsehenFehler();
+  // Fehler-Sammler (Sentry): Fehler und Leistungsdaten dieser Anfrage gehören zu dieser Person – nur als undurchsichtige Kennung
+  serverSdk()?.nutzer(nutzerKennung(ansichtVon ?? u.id), ansichtVon ? "admin" : u.role === "admin" || u.role === "lehrkraft" ? u.role : "mitglied");
   return {
     id: u.id,
     benutzername: u.displayUsername || u.username || u.name,

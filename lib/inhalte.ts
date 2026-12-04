@@ -1,6 +1,7 @@
 import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { cache } from "react";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { themaSichtbarkeit } from "@/lib/db/schema";
@@ -191,10 +192,11 @@ async function fachAusOrdner(slug: string): Promise<Fach> {
   };
 }
 
-async function adminSchalter(): Promise<Map<string, boolean>> {
+/** Sichtbarkeits-Schalter des Admins – pro Anfrage einmal lesen (sonst einmal je Fach und je Aufruf von faecherLesen) */
+const adminSchalter = cache(async (): Promise<Map<string, boolean>> => {
   const zeilen = await db.select().from(themaSichtbarkeit);
   return new Map(zeilen.map((z) => [z.themaId, z.sichtbar]));
-}
+});
 
 function sichtbarkeit(id: string, ausDatei: boolean, schalter: Map<string, boolean>): Sichtbarkeit {
   const sichtbarAdmin = schalter.has(id) ? schalter.get(id)! : null;

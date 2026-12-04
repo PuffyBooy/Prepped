@@ -1,5 +1,6 @@
 import "server-only";
 import path from "node:path";
+import { cache } from "react";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { kursLehrkraft, mitschrift, user } from "@/lib/db/schema";
@@ -65,17 +66,22 @@ export async function einreichungenFuerLehrkraft(ich: AktuellerNutzer, fachNamen
 }
 
 export async function offeneEinreichungen(ich: AktuellerNutzer) {
-  if (ich.rolle === "admin") {
+  return offeneZaehlen(ich.rolle, ich.id);
+}
+
+/** pro Anfrage einmal (Kopfzeile, Admin-Menü und Seite zählen dasselbe) */
+const offeneZaehlen = cache(async (rolle: AktuellerNutzer["rolle"], userId: string): Promise<number> => {
+  if (rolle === "admin") {
     const [z] = await db.select({ n: sql<number>`count(*)::int` }).from(mitschrift).where(eq(mitschrift.status, "neu"));
     return z?.n ?? 0;
   }
   const [z] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(mitschrift)
-    .innerJoin(kursLehrkraft, and(eq(kursLehrkraft.kursId, mitschrift.kursId), eq(kursLehrkraft.userId, ich.id)))
+    .innerJoin(kursLehrkraft, and(eq(kursLehrkraft.kursId, mitschrift.kursId), eq(kursLehrkraft.userId, userId)))
     .where(eq(mitschrift.status, "neu"));
   return z?.n ?? 0;
-}
+});
 
 /** Mail an alle Lehrkräfte eines Kurses (mit echter E-Mail-Adresse). absaetze[0] steht nach „Hallo …,“ (klein anfangen). */
 export async function anKursLehrkraefte(

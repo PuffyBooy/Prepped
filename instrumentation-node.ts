@@ -1,3 +1,4 @@
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import http from "node:http";
 import { sammlungAbholen, serverSuchen } from "./messen-node";
@@ -93,4 +94,25 @@ export function langeUploadsErlauben() {
   };
   // der Server lauscht erst kurz nach dem Start – mehrmals versuchen
   for (const ms of [500, 3000, 15_000, 60_000]) setTimeout(setzen, ms).unref?.();
+}
+
+/**
+ * DSN beim Start: SENTRY_DSN aus der Umgebung (SENTRY_DSN=aus = abgeschaltet), sonst der im Admin eingetragene.
+ * Den aus der Datenbank liest ein kurzer eigener Prozess: lüde dieser Prozess das Datenbank-Modul (pg) schon vor dem
+ * SDK, könnte Sentry die Abfragen nicht mehr messen. Klappt es nicht (Datenbank noch nicht da), startet das SDK nicht –
+ * Fehler meldet dann lib/fehler-sammler.ts selbst, Leistungsdaten gibt es ab dem nächsten Start.
+ */
+export async function dsnBeimStart(): Promise<string> {
+  const env = process.env.SENTRY_DSN?.trim();
+  if (env) return /^(aus|off|false|0)$/i.test(env) ? "" : env;
+  if (!process.env.DATABASE_URL) return "";
+  const code =
+    'const{Client}=require("pg");const c=new Client({connectionString:process.env.DATABASE_URL});' +
+    "c.connect().then(()=>c.query(\"select wert from einstellung where schluessel='fehler_sammler_dsn'\"))" +
+    '.then((r)=>{process.stdout.write(String(r.rows[0]?.wert??""));return c.end()}).catch(()=>process.exit(0))';
+  return new Promise((fertig) => {
+    execFile(process.execPath, ["-e", code], { timeout: 10_000, cwd: process.cwd(), env: { PATH: process.env.PATH, DATABASE_URL: process.env.DATABASE_URL } as unknown as NodeJS.ProcessEnv }, (fehler: Error | null, aus: string) =>
+      fertig(fehler ? "" : String(aus).trim()),
+    );
+  });
 }
