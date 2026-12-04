@@ -6,6 +6,8 @@ import Auswahl from "@/components/Auswahl";
 import { ZIEL_ARTEN, type ZielArt } from "@/lib/dranbleiben-rechnen";
 import type { Lernplan } from "@/lib/dranbleiben";
 import { datumKurz } from "@/lib/zeit";
+import { HakenFeld } from "@/components/wow/Haken";
+import { abhakMoment, feiernWennFertig } from "@/components/wow/feier";
 import { lernplanAbhakenAktion, lernplanAktion, lernplanLoeschenAktion, tageszielAktion } from "./aktionen";
 
 /** Tagesziel einstellen: Minuten oder Aufgaben, und wie viele */
@@ -122,13 +124,18 @@ export function LernplanAnsicht({ plan, heute }: { plan: Lernplan; heute: string
           const an = erledigt.has(t.datum);
           return (
             <li key={t.datum} className={`lp-tag${t.datum === heute ? " heute" : ""}${an ? " erledigt" : ""}`} data-datum={t.datum}>
-              <input
-                type="checkbox"
+              <HakenFeld
                 checked={an}
                 disabled={laeuft}
                 aria-label={`${datumKurz(t.datum)} abhaken`}
                 onChange={(e) => {
                   const neu = e.target.checked;
+                  // Idee 2: kleiner Moment bei jedem Lerntag; Feier, wenn damit der ganze Plan abgehakt ist
+                  if (neu) {
+                    const zeile = e.currentTarget.closest("li");
+                    abhakMoment(zeile);
+                    feiernWennFertig(zeile, fertig + 1, plan.tage.length);
+                  }
                   setErledigt((x) => {
                     const s = new Set(x);
                     if (neu) s.add(t.datum);

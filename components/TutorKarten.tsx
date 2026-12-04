@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { abhakenBestaetigen } from "@/app/chats/aktionen";
 import { setStatus, setVorschau } from "@/app/uebungen/aktionen";
 import Md from "@/components/bloecke/Md";
 import TutorZeichnung from "@/components/TutorZeichnung";
+import { abhakMoment, feiernWennFertig } from "@/components/wow/feier";
 import type { AbgabeKarte, AbhakenKarte, FehlerKarte, Karte, SetKarte, Teil } from "@/lib/tutor-teile";
 
 /**
@@ -109,19 +110,27 @@ function FehlerAnsicht({ k }: { k: FehlerKarte }) {
 function AbhakenAnsicht({ k, chatId, aktiv, geaendert }: { k: AbhakenKarte; chatId: number | null; aktiv: boolean; geaendert?: (k: AbhakenKarte) => void }) {
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
+  const karte = useRef<HTMLDivElement>(null);
   async function antworten(ja: boolean) {
     if (!chatId) return;
     setLaeuft(true);
     setFehler(null);
     const e = await abhakenBestaetigen(chatId, k.id, ja).catch(() => ({ ok: false, karte: undefined, text: "Keine Verbindung zum Server." }));
     setLaeuft(false);
-    if (e.karte) geaendert?.(e.karte);
-    else setFehler(e.text ?? "Hat nicht geklappt.");
+    if (e.karte) {
+      geaendert?.(e.karte);
+      // Idee 2: abgehakt → kleiner Moment an der Karte; Feier, wenn damit alle Beispiele des Blatts erledigt sind
+      const st = e.karte.stand;
+      if (ja && e.karte.status === "erledigt") {
+        abhakMoment(karte.current);
+        if (st) feiernWennFertig(karte.current, st.erledigt, st.gesamt);
+      }
+    } else setFehler(e.text ?? "Hat nicht geklappt.");
   }
   const s = k.stand;
   const fehlen = s ? Math.max(0, s.noetig - s.erledigt) : 0;
   return (
-    <div className={`tutor-karte${k.status === "erledigt" ? " fertig" : ""}`} role="group" aria-label={`${k.beispiel} abhaken`}>
+    <div ref={karte} className={`tutor-karte${k.status === "erledigt" ? " fertig" : ""}`} role="group" aria-label={`${k.beispiel} abhaken`}>
       <div className="tk-kopf">
         <div>
           <b>{k.status === "erledigt" ? `✓ ${k.beispiel} ist abgehakt` : `${k.beispiel} als erledigt abhaken?`}</b>

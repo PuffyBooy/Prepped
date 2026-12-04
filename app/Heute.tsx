@@ -168,7 +168,8 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
     <main className="seite seite-breit heute heute-schueler">
       <Kopf ich={ich} unter={unter} rechts={naechste ? <Countdown p={naechste} /> : null} />
       {app}
-      {schritte && schritteOffen > 0 && <ErsteSchritte erledigt={schritte} />}
+      {/* auch bei 0 offenen Schritten: die Karte zeigt sich dann nur einmal, wenn der letzte Schritt gerade erst erledigt wurde (Idee 2) */}
+      {schritte && !schritte.ausgeblendet && <ErsteSchritte erledigt={schritte} nutzer={ich.id} />}
       {!ich.ansichtVon && (
         <section className="heute-tutor" aria-label="Frag den Tutor">
           <div className="heute-karte-kopf">

@@ -33,6 +33,7 @@ async function login(b, n, pw) {
   return p;
 }
 const text = async (p, s = 'main') => { const l = p.locator(s); return (await l.count()) ? (await l.first().innerText()).replace(/\s+/g, ' ').trim() : ''; };
+const warte = async (f, ms = 15000) => { const ende = Date.now() + ms; while (Date.now() < ende) { if (await f()) return true; await new Promise((r) => setTimeout(r, 200)); } return false; };
 const schritt = async (p, k) => p.locator(`[data-test="es-${k}"]`).getAttribute('data-erledigt');
 
 const PW = 'schueler.apass1';
@@ -152,6 +153,10 @@ function aufraeumen() {
       sql(`insert into uebungsset (user_id, titel, fach, status) values ('${A}', 'P126 Set', 'mathematik', 'fertig')`);
       sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) select klasse_id, '${A}', rolle from klassen_mitglied where user_id = (select id from "user" where username = 'schueler.a')`);
       await a.goto(B + '/');
+      // Wow-Momente (Idee 2): gerade eben fertig geworden → die Karte steht EINMAL als „alles erledigt“ da, danach ist sie weg
+      pruef(await warte(async () => (await text(a, '[data-test="erste-schritte"] h2')) === 'Erste Schritte: alles erledigt', 5000), 'alle 4 gerade erledigt → einmal „alles erledigt“');
+      await a.goto(B + '/');
+      await a.waitForTimeout(800);
       pruef((await a.locator('[data-test="erste-schritte"]').count()) === 0, 'alle 4 erledigt → Karte weg');
       pruef(!(await text(a, '.heute-kopf .lead')).includes('Schritt'), 'Untertitel ohne Schritte');
       await a.goto(B + '/pruefungen');
