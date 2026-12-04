@@ -62,8 +62,12 @@ export function feiernWennFertig(el: Element | null, erledigtNachher: number, ge
  */
 export function abhakMoment(zeile: Element | null) {
   if (!zeile || !bewegungAn()) return;
-  zeile.classList.remove("wow-frisch");
-  void (zeile as HTMLElement).offsetWidth;
-  zeile.classList.add("wow-frisch");
-  setTimeout(() => zeile.classList.remove("wow-frisch"), 750);
+  // erst nach dem nächsten Bild: React rendert die Zeile nach dem Klick neu (className „erledigt“ o. Ä.) und würde
+  // eine sofort gesetzte Klasse wieder überschreiben
+  requestAnimationFrame(() => {
+    zeile.classList.remove("wow-frisch");
+    void (zeile as HTMLElement).offsetWidth;
+    zeile.classList.add("wow-frisch");
+    setTimeout(() => zeile.classList.remove("wow-frisch"), 750);
+  });
 }
