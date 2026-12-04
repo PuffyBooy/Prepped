@@ -205,6 +205,12 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  wow_momente: {
+    name: "Wow-Momente: Abhaken, Kästchen, Textmarker",
+    beschreibung: "Abhak-Moment (Haken federt, Zeile wird angestrichen, Feier beim letzten Haken), das Logo-Kästchen als Figur (Tutor, Laden, richtig/falsch), Warten mit Zwischenschritten statt Ladebalken, Textmarker und „Probier's gleich“-Aufgabe auf der Startseite. Aus = ruhige Darstellung wie vorher. Jede Person kann Bewegung im Konto reduzieren.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {
