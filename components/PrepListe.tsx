@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { checklisteSchluessel, lernplanRechnen, type PrepPunkt } from "@/lib/lernplan";
+import { HakenFeld } from "@/components/wow/Haken";
+import { abhakMoment, feiernWennFertig } from "@/components/wow/feier";
 
 export type { PrepPunkt };
 
@@ -117,7 +119,18 @@ export default function PrepListe({ pruefungId, titel, datumText, punkte, tage, 
             const ist = erledigt.has(p.id);
             return (
               <li key={p.id} className={ist ? "erledigt" : undefined}>
-                <input type="checkbox" id={`prep-${p.id}`} checked={ist} onChange={() => umschalten(p.id)} />
+                <HakenFeld
+                  id={`prep-${p.id}`}
+                  checked={ist}
+                  onChange={(e) => {
+                    umschalten(p.id);
+                    // Idee 2: kleiner Moment bei jedem Haken, Feier nur wenn damit alles abgehakt ist (nicht beim Zurückhaken)
+                    if (!e.currentTarget.checked) return;
+                    const zeile = e.currentTarget.closest("li");
+                    abhakMoment(zeile);
+                    feiernWennFertig(zeile, punkte.filter((q) => q.id === p.id || erledigt.has(q.id)).length, punkte.length);
+                  }}
+                />
                 <label htmlFor={`prep-${p.id}`}>
                   <span className="prep-punkt">{p.titel}</span>
                   <span className="leise klein">{p.unter}</span>

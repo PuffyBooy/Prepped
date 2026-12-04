@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import M from "@/components/oeffentlich/Markiert";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil, PlusAbz } from "@/components/oeffentlich/Symbole";
 import { oeffentlicheLage, UNTER14_TEXT } from "@/lib/oeffentlich";
+import { schalterAn } from "@/lib/schalter";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 
 export const metadata: Metadata = oeffentlicheSeite({
@@ -13,9 +15,10 @@ export const metadata: Metadata = oeffentlicheSeite({
   pfad: "/funktionen",
 });
 
-/** Funktionen (Etappe 6): alles, was Prepped kann, in fünf Bereichen. */
+/** Funktionen (Etappe 6): alles, was Prepped kann, in fünf Bereichen. Textmarker (Idee 7) nur mit Schalter „wow_momente“. */
 export default async function FunktionenSeite() {
   const { sp, unter14 } = await oeffentlicheLage();
+  const wow = await schalterAn("wow_momente", null);
   return (
     <OeffentlicherRahmen seite="funktionen" familie="f1" aktiv="funktionen">
     <section className="o-held-f" aria-labelledby="titel">
@@ -122,7 +125,10 @@ export default async function FunktionenSeite() {
               <span className="o-hl">Endlich lernbar.</span>
             </h2>
           </div>
-          <p className="o-lead">Aus Heft, Arbeitsblatt und Mitschrift wird etwas, mit dem du wirklich lernen kannst.</p>
+          <p className="o-lead">
+            {"Aus Heft, Arbeitsblatt und Mitschrift wird etwas, mit dem du "}
+            <M an={wow}>wirklich lernen kannst</M>.
+          </p>
         </div>
         <div className="o-fx-raster">
           <article className="o-fx o-lime o-farbig">
@@ -240,7 +246,10 @@ export default async function FunktionenSeite() {
               <span className="o-hl">Nicht drüber.</span>
             </h2>
           </div>
-          <p className="o-lead">Der Tutor kennt deinen Stoff. Er gibt dir Tipps, bis du selbst draufkommst.</p>
+          <p className="o-lead">
+            {"Der Tutor kennt deinen Stoff. Er gibt dir Tipps, bis du "}
+            <M an={wow}>selbst draufkommst</M>.
+          </p>
         </div>
         <div className="o-tutor-f">
           <div>

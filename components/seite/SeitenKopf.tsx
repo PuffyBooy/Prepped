@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
+import { HakenFeld } from "@/components/wow/Haken";
+import { abhakMoment, feiernWennFertig } from "@/components/wow/feier";
 
 type Props = {
   fach: string;
@@ -124,7 +126,19 @@ export default function SeitenKopf({ fach, kicker, titel, vorspann, frist, schlu
               const zu = i < handyStart || i > handyStart + 2;
               return (
                 <li key={p.nr} className={`${ist ? "fertig" : ""}${i === naechster ? " hier" : ""}${zu ? " zu" : ""}`}>
-                  <input type="checkbox" id={`prep-abschnitt-${p.nr}`} checked={ist} onChange={() => umschalten(p.nr)} />
+                  <HakenFeld
+                    id={`prep-abschnitt-${p.nr}`}
+                    checked={ist}
+                    onChange={(e) => {
+                      umschalten(p.nr);
+                      // Idee 2: Zeile und Kästchen an der Abschnitts-Überschrift bekommen den Moment; Feier nur beim letzten Haken
+                      if (!e.currentTarget.checked) return;
+                      const zeile = e.currentTarget.closest("li");
+                      abhakMoment(zeile);
+                      abhakMoment(abschnitte()[p.nr] ?? null);
+                      feiernWennFertig(zeile, fertig + 1, punkte.length);
+                    }}
+                  />
                   <label htmlFor={`prep-abschnitt-${p.nr}`}>{p.text}</label>
                 </li>
               );
