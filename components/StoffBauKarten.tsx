@@ -3,6 +3,8 @@ import type { StoffBauEintrag, VorschlagAnzeige } from "@/lib/stoff-bau";
 import { stufeName } from "@/lib/stufen";
 import { datumKurz, datumMitZeit } from "@/lib/zeit";
 import { dollarText } from "@/lib/dollar-text";
+import Kaestchen from "@/components/wow/Kaestchen";
+import "@/components/wow/tutor.css";
 import { BauChat, BauEntscheiden, NeuLaden, ThemaKnoepfe, type ChatAktion, type EntscheidenAktion, type KursWahl, type ThemaAktion } from "./StoffHochladen";
 
 const STAPEL_STATUS: Record<string, string> = {
@@ -108,7 +110,11 @@ export default function StoffBauKarten({
                 {b.stufe ? ` · ${stufeName(b.stufe)}` : ""}
                 {b.wofuer ? ` · für ${b.wofuer}` : ""}
               </b>
-              <span className={`abzeichen${b.status === "fertig" ? " lime" : b.status === "fehler" ? " warn" : " grau"}`}>{STAPEL_STATUS[b.status] ?? b.status}</span>
+              <span className="reihe" style={{ gap: 6 }}>
+                {/* Idee 3/9: solange die KI liest, plant oder baut, denkt das Kästchen neben dem Stand (nur mit Wow-Momenten) */}
+                {(b.status === "plant" || b.status === "baut" || b.status === "denkt") && <Kaestchen zustand="denkt" groesse={26} className="nur-wow" />}
+                <span className={`abzeichen${b.status === "fertig" ? " lime" : b.status === "fehler" ? " warn" : " grau"}`}>{STAPEL_STATUS[b.status] ?? b.status}</span>
+              </span>
             </div>
             <p className="leise klein">
               {datumMitZeit(b.erstelltAm)} · {b.dateien} {b.dateien === 1 ? "Datei" : "Dateien"}
