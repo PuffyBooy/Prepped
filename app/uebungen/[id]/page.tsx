@@ -46,7 +46,7 @@ async function wartenSchritte(set: SetZeile): Promise<{ titel: string; schritte:
     schritte: [
       ausFehlern ? "Schau in dein Fehlerheft" : stoff,
       arten.length ? `Wähle Aufgaben für ${aufzaehlen(arten.slice(0, 4))}${arten.length > 4 ? " und mehr" : ""}` : `Wähle ${set.anzahl} passende Aufgaben`,
-      "Prüfe die Lösungen",
+      "Schreibe Lösungen und Tipps dazu",
       set.schwierigkeit === "gemischt" ? "Mische von leicht nach schwer" : "Ordne die Aufgaben",
     ],
   };

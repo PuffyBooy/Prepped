@@ -193,9 +193,9 @@ const BAUT_TEXT: Record<SetKarte["sorte"], string> = {
 };
 /** Idee 9: was beim Bauen wirklich passiert – als Tätigkeiten, ohne erfundene Zwischenergebnisse */
 const BAU_SCHRITTE: Record<SetKarte["sorte"], string[]> = {
-  uebungen: ["Lese deinen Stoff", "Wähle passende Aufgaben", "Prüfe die Lösungen", "Mische von leicht nach schwer"],
-  gezielt: ["Schau in dein Fehlerheft", "Wähle Aufgaben zu deinen Fehlern", "Prüfe die Lösungen"],
-  probe: ["Schau in dein Fehlerheft", "Stelle die Aufgaben zusammen", "Prüfe die Lösungen"],
+  uebungen: ["Lese deinen Stoff", "Wähle passende Aufgaben", "Schreibe Lösungen und Tipps dazu", "Mische von leicht nach schwer"],
+  gezielt: ["Schau in dein Fehlerheft", "Wähle Aufgaben zu deinen Fehlern", "Schreibe Lösungen und Tipps dazu"],
+  probe: ["Schau in dein Fehlerheft", "Stelle die Aufgaben zusammen", "Schreibe Lösungen und Tipps dazu"],
   lernkarten: ["Lese deinen Stoff", "Such die wichtigsten Begriffe", "Schreibe deine Lernkarten"],
   zusammenfassung: ["Lese deinen Stoff", "Such das Wichtigste heraus", "Schreibe deine Zusammenfassung"],
 };

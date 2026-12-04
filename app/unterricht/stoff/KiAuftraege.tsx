@@ -16,7 +16,7 @@ const SCHREIBT: Record<string, string> = {
   probetest: "Stelle den Probetest zusammen",
 };
 function bauSchritte(thema: string, vorlage?: string) {
-  return [`Lese das Material zu „${thema}“`, "Plane den Aufbau der Seite", SCHREIBT[vorlage ?? ""] ?? "Schreibe die Seite", "Prüfe die Bausteine"];
+  return [`Lese das Material zu „${thema}“`, "Plane den Aufbau der Seite", SCHREIBT[vorlage ?? ""] ?? "Schreibe die Seite", "Setze die Bausteine zusammen"];
 }
 
 /** Stand der KI-Aufträge eines Themas. Solange etwas läuft, lädt die Seite alle 4 Sekunden neu. */

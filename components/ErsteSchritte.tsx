@@ -27,6 +27,8 @@ export const SCHRITTE: { k: SchrittName; titel: string; text: string; knopf: str
 ];
 
 const standSchluessel = (nutzer: string) => `prepped:erste-schritte:${nutzer}`;
+/** Konten, bei denen „alles erledigt“ in diesem Seitenleben schon gezeigt wurde (siehe useEffect) */
+const FERTIG_GEZEIGT = new Set<string>();
 
 export default function ErsteSchritte({ erledigt, nutzer }: { erledigt: Record<SchrittName, boolean>; nutzer: string }) {
   const router = useRouter();
@@ -41,6 +43,13 @@ export default function ErsteSchritte({ erledigt, nutzer }: { erledigt: Record<S
     .join(",");
 
   useEffect(() => {
+    // Wird die Karte kurz nach dem „alles erledigt“ neu eingehängt (z. B. weil React die Seite aktualisiert), soll sie
+    // stehen bleiben statt zu verschwinden – ohne zweite Feier. Merker nur im Speicher: nach dem Neuladen ist sie weg.
+    if (stand.split(",").length === SCHRITTE.length && FERTIG_GEZEIGT.has(nutzer) && wowAn()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setGeradeFertig(true);
+      return;
+    }
     let vorher: string[] | null = null;
     try {
       const roh = localStorage.getItem(standSchluessel(nutzer));
@@ -54,8 +63,10 @@ export default function ErsteSchritte({ erledigt, nutzer }: { erledigt: Record<S
     if (neu.length === 0) return;
     const alles = stand.split(",").length === SCHRITTE.length;
     // Karte erst nach dem Laden zeigen (der Server kennt den gemerkten Stand nicht)
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (alles) setGeradeFertig(true);
+    if (alles) {
+      setGeradeFertig(true);
+      FERTIG_GEZEIGT.add(nutzer);
+    }
     const t = setTimeout(() => {
       for (const k of neu) abhakMoment(karte.current?.querySelector(`[data-test="es-${k}"]`) ?? null);
       if (alles) feiern(karte.current?.querySelector(".es-kopf") ?? null, "Startklar.");
