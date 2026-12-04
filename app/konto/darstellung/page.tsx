@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
+import BewegungWahl from "@/components/wow/BewegungWahl";
 import { AppAbschnitt } from "@/components/AppHinweis";
 import { schalterAn } from "@/lib/schalter";
 import BereichKopf from "../BereichKopf";
@@ -22,6 +23,13 @@ export default async function DarstellungSeite() {
           <p className="leise klein">Automatisch richtet sich nach deinem Gerät (hell am Tag, dunkel wenn dein Handy auf dunkel steht).</p>
         </div>
         <FarbmodusWahl mitText />
+      </section>
+      <section className="konto-karte" id="bewegung">
+        <div>
+          <h2>Bewegung</h2>
+          <p className="leise klein">Kleine Animationen, etwa beim Abhaken oder wenn der Tutor nachdenkt. „Ruhig“ schaltet sie ab, „Wie Gerät“ folgt der Einstellung „Bewegung reduzieren“ deines Geräts.</p>
+        </div>
+        <BewegungWahl />
       </section>
       {app && (
         <section className="konto-karte sprung-ziel" id="app">

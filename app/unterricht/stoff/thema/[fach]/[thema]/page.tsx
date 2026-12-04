@@ -106,6 +106,7 @@ export default async function ThemaVerwalten({ params }: Props) {
           <h2>Seiten</h2>
         </header>
         <KiAuftraege
+          thema={(await schalterAn("wow_momente", ich)) ? thema.titel : null}
           liste={auftraege
             .filter((a) => a.art === "neu")
             .map((a) => ({
@@ -116,6 +117,7 @@ export default async function ThemaVerwalten({ params }: Props) {
               titel: (a.ergebnis as KiErgebnis | null)?.titel ?? VORLAGEN[a.vorlage as keyof typeof VORLAGEN]?.name ?? "Seite",
               hinweis: (a.ergebnis as KiErgebnis | null)?.hinweis ?? "",
               zeit: datumMitZeit(a.erstelltAm),
+              vorlage: a.vorlage,
             }))}
         />
         <SeitenListe

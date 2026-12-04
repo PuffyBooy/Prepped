@@ -1,6 +1,7 @@
 "use client";
 import Info from "@/components/Info";
 import Auswahl from "@/components/Auswahl";
+import { abhakMoment } from "@/components/wow/feier";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { setNeuAktion } from "../aktionen";
@@ -113,7 +114,11 @@ export default function NeuFormular({
         {fachThemen.length === 0 && <p className="leise klein">In diesem Fach gibt es noch keine Themen.</p>}
         {fachThemen.map((t) => (
           <label key={t.id} className="haken">
-            <input type="checkbox" name="themen" value={t.id} checked={themen.includes(t.id)} onChange={(e) => setThemen((x) => (e.target.checked ? [...x, t.id] : x.filter((y) => y !== t.id)))} />
+            <input type="checkbox" name="themen" value={t.id} checked={themen.includes(t.id)} onChange={(e) => {
+                if (e.target.checked) abhakMoment(e.currentTarget.closest("label"));
+                setThemen((x) => (e.target.checked ? [...x, t.id] : x.filter((y) => y !== t.id)));
+              }}
+            />
             <span>{t.titel}</span>
           </label>
         ))}
@@ -123,7 +128,11 @@ export default function NeuFormular({
         <legend>Übungsarten</legend>
         {arten.map((a) => (
           <label key={a.typ} className="haken">
-            <input type="checkbox" name="arten" value={a.typ} checked={gewaehlt.includes(a.typ)} onChange={(e) => setGewaehlt((x) => (e.target.checked ? [...x, a.typ] : x.filter((y) => y !== a.typ)))} />
+            <input type="checkbox" name="arten" value={a.typ} checked={gewaehlt.includes(a.typ)} onChange={(e) => {
+                if (e.target.checked) abhakMoment(e.currentTarget.closest("label"));
+                setGewaehlt((x) => (e.target.checked ? [...x, a.typ] : x.filter((y) => y !== a.typ)));
+              }}
+            />
             <span>{a.name}</span>
           </label>
         ))}

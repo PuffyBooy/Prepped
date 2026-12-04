@@ -1,0 +1,43 @@
+/* Wow-Momente auf der öffentlichen Startseite (app/Landing.tsx): Idee 8 „Probier's gleich“ (components/oeffentlich/
+   ProbierGleich.tsx) mit dem Kästchen (Idee 3), Idee 7 Randnotiz bei Schritt 3. Nur da, wenn der Schalter „wow_momente“
+   an ist. Bewegung nur, wenn weder Konto („Ruhig“) noch Gerät dagegen sind – sonst bleibt alles still, der Text trägt. */
+
+/* ---------- Idee 8: Probier's gleich ---------- */
+.oe .o-probier{position:relative;margin-top:26px;max-width:520px;background:var(--karte);color:var(--tinte);border:2px solid var(--rand);border-radius:18px;
+  box-shadow:5px 5px 0 var(--schatten);padding:12px 16px 12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;align-items:center;transform:rotate(-.6deg)}
+.oe .o-probier-figur{grid-row:1 / span 3;align-self:start;margin-top:6px}
+.oe .o-probier-kopf{font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.oe .o-probier-frage{font:800 24px/1.1 var(--display);letter-spacing:-.03em;margin:4px 0 6px}
+.oe .o-probier-wahl{display:flex;flex-wrap:wrap;gap:8px}
+.oe .o-probier-wahl button{font:700 16px/1 var(--display);letter-spacing:-.01em;color:var(--tinte);background:var(--flaeche);border:1.5px solid var(--rand);border-radius:10px;padding:10px 12px;cursor:pointer;
+  transition:transform .18s ease,background-color .18s ease,box-shadow .18s ease,opacity .18s ease}
+.oe .o-probier-wahl button:not([disabled]):hover{transform:translate(-1px,-2px);box-shadow:2px 3px 0 var(--schatten)}
+.oe .o-probier-wahl button:not([disabled]):active{transform:translate(1px,1px);box-shadow:none}
+.oe .o-probier-wahl button:focus-visible,.oe .o-probier-weiter:focus-visible{outline:3px solid var(--lime-tief);outline-offset:2px}
+.oe .o-probier-wahl button.o-ok{background:var(--lime);color:#111;border-color:#111;box-shadow:2px 2px 0 #111;opacity:1}
+.oe .o-probier-wahl button.o-nein{opacity:.55;text-decoration:line-through;text-decoration-thickness:1.5px}
+.oe .o-probier-wahl button[disabled]{cursor:default}
+.oe .o-probier-wahl button[disabled]:not(.o-ok){opacity:.45}
+:root:not([data-wow="aus"]):not([data-bewegung="ruhig"]) .oe .o-probier-wahl button.o-nein{animation:o-probier-wackeln .4s ease}
+@keyframes o-probier-wackeln{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-2px)}}
+.oe .o-probier-text{grid-column:2;font-size:14.5px;line-height:1.4;color:var(--muted);min-height:1.4em;margin-top:6px}
+.oe .o-probier-text b{color:var(--tinte);font-weight:650}
+.oe .o-probier-weiter{font:700 14px/1 var(--display);background:none;border:0;padding:2px 0;color:var(--tinte);text-decoration:underline;text-decoration-color:var(--lime-tief);
+  text-decoration-thickness:3px;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
+.oe .o-probier-weiter:hover{text-decoration-color:var(--tinte)}
+@media (max-width:560px){
+  .oe .o-probier{margin-top:22px;padding:12px;gap:2px 12px;transform:none}
+  .oe .o-probier-figur{width:44px;height:44px}
+  .oe .o-probier-frage{font-size:22px}
+  .oe .o-probier-wahl{gap:6px}
+  .oe .o-probier-wahl button{font-size:15px;padding:9px 10px}
+  /* schmal: Antworten und Text unter die Figur, damit sie die ganze Breite haben */
+  .oe .o-probier-wahl,.oe .o-probier-text{grid-column:1 / -1}
+  .oe .o-probier-figur{grid-row:1 / span 2}
+}
+
+/* ---------- Idee 7: eine Randnotiz bei Schritt 3 ---------- */
+.oe .o-randnotiz-ort{position:absolute;right:6px;top:-58px;z-index:3;pointer-events:none}
+.oe .o-randnotiz-ort .wow-randnotiz svg{margin-top:26px}
+/* untereinander gestapelte Schritte: über der Karte ist kein Platz, dort würde sie den Schritt davor überdecken */
+@media (max-width:860px){.oe .o-randnotiz-ort{display:none}}

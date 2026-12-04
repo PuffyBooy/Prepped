@@ -1,18 +1,27 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import Fragen from "@/components/oeffentlich/Fragen";
+import M from "@/components/oeffentlich/Markiert";
+import ProbierGleich from "@/components/oeffentlich/ProbierGleich";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
+import { Randnotiz } from "@/components/wow/Textmarker";
 import type { Frage } from "@/lib/faq";
 import { KEIN_ABO, UNTER14_TEXT, type OeffentlicheLage } from "@/lib/oeffentlich";
+import { schalterAn } from "@/lib/schalter";
+import "@/components/oeffentlich/css/wow-start.css";
 
 /**
  * Öffentliche Startseite (ohne Login), Etappe 6: für Schüler:innen und Eltern. Entwurf „A+C“ (Texte von Alex abgestimmt).
  * Server-Komponente; Bewegung nur per CSS (components/oeffentlich/css), mit prefers-reduced-motion abgeschaltet.
  * „Finde deine Schule“ führt auf /schulen?q=… . Startphase-Hinweise nur, solange sie läuft (Datum aus dem Admin).
+ * Wow-Momente (Schalter „wow_momente“): „Probier's gleich“-Aufgabe im Startbild (Idee 8 mit dem Kästchen, Idee 3),
+ * Textmarker in „So funktioniert's“, „Funktionen“ und beim Tutor, eine Randnotiz bei Schritt 3 (Idee 7).
+ * Ist der Schalter aus, sieht die Seite aus wie vorher (kein Kärtchen, keine Markierungen).
  */
-export default function Landing({ lage, fragen }: { lage: OeffentlicheLage; fragen: Frage[] }) {
+export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage; fragen: Frage[] }) {
   const { sp } = lage;
+  const wow = await schalterAn("wow_momente", null);
   return (
     <OeffentlicherRahmen seite="start">
     <section className="o-held" aria-labelledby="titel">
@@ -54,6 +63,7 @@ export default function Landing({ lage, fragen }: { lage: OeffentlicheLage; frag
               <button type="submit">Finde deine Schule</button>
             </form>
           </div>
+          {wow && <ProbierGleich />}
         </div>
         <div className="o-buehne" role="img" aria-label="Animation: Ein Foto von Heftnotizen wird zu einer Lernseite mit Formel, Checkliste, Lernkarte und Probetest-Note.">
           <div className="o-sticker o-foto" aria-hidden="true">
@@ -401,7 +411,10 @@ export default function Landing({ lage, fragen }: { lage: OeffentlicheLage; frag
               <span className="o-hl">Null Chaos.</span>
             </h2>
           </div>
-          <p className="o-lead">Kein Abschreiben, kein Zusammensuchen. Du bringst den Stoff, Prepped macht ihn lernbar.</p>
+          <p className="o-lead">
+            {"Kein Abschreiben, kein Zusammensuchen. Du bringst den Stoff, Prepped "}
+            <M an={wow}>macht ihn lernbar</M>.
+          </p>
         </div>
         <ol className="o-schritte">
           <li className="o-schritt o-auf">
@@ -445,6 +458,11 @@ export default function Landing({ lage, fragen }: { lage: OeffentlicheLage; frag
             <h3>Prüfung schaffen</h3>
             {" "}
             <p>Checkliste abhaken, Probetest schreiben, Note sehen. Dann ruhig schlafen.</p>
+            {wow && (
+              <span className="o-randnotiz-ort" aria-hidden="true">
+                <Randnotiz pfeil="links">der beste Teil</Randnotiz>
+              </span>
+            )}
             {" "}
             <div className="o-tag-reihe">
               <span className="o-tag">Checkliste</span>
@@ -470,7 +488,10 @@ export default function Landing({ lage, fragen }: { lage: OeffentlicheLage; frag
             </h2>
           </div>
           <p className="o-lead">
-            Aus deinem eigenen Stoff, nicht aus irgendeinem Lehrbuch. Darum passt es genau zu deiner Schularbeit.
+            {"Aus "}
+            <M an={wow}>deinem eigenen Stoff</M>
+            {", nicht aus irgendeinem Lehrbuch. Darum passt es "}
+            <M an={wow} verzoegerung={550}>genau zu deiner Schularbeit</M>.
           </p>
         </div>
         <div className="o-raster">
@@ -573,7 +594,9 @@ export default function Landing({ lage, fragen }: { lage: OeffentlicheLage; frag
               <span className="o-hl">Sagt&apos;s dir nicht vor.</span>
             </h2>
             <p className="o-lead">
-              Der Tutor kennt deinen Stoff. Statt fertiger Lösungen bekommst du den Tipp, der dir fehlt. Genau das bleibt bei der Schularbeit hängen.
+              {"Der Tutor kennt deinen Stoff. Statt fertiger Lösungen bekommst du "}
+              <M an={wow}>den Tipp, der dir fehlt</M>
+              . Genau das bleibt bei der Schularbeit hängen.
             </p>
             <ul className="o-tutor-liste">
               <li>

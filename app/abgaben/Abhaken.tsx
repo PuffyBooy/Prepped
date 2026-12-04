@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
 import { belohnungKurz, beispielText, bonusVerdient, noetigeAnzahl, type Beispiel, type BonusGruppe } from "@/lib/aufgaben-parser";
+import { HakenZeichen } from "@/components/wow/Haken";
+import { abhakMoment, feiernWennFertig } from "@/components/wow/feier";
 import { abhakenAktion, frageAktion, kommentarAktion } from "./aktionen";
 
 type Props = {
@@ -64,9 +66,15 @@ export default function Abhaken(p: Props) {
   const bonus = p.bonus ?? [];
   const verdient = bonusVerdient(bonus, (id) => Boolean(erledigt[id]));
 
-  function umschalten(id: string) {
+  function umschalten(id: string, knopf?: HTMLElement) {
     if (gesperrt) return;
     const neu = !erledigt[id];
+    // Idee 2: kleiner Moment bei jedem Haken; Feier, wenn damit alle Beispiele des Blatts erledigt sind (Bonus zählt nicht)
+    if (neu && knopf) {
+      const zeile = knopf.closest("li");
+      abhakMoment(zeile);
+      if (ids.has(id)) feiernWennFertig(zeile, anzahl + 1, p.beispiele.length);
+    }
     const vorher = erledigt;
     // gleich anzeigen, Server im Hintergrund
     setErledigt((e) => {
@@ -110,8 +118,10 @@ export default function Abhaken(p: Props) {
     const f = fragen[b.id];
     return (
       <li key={b.id} className={`beispiel-kachel${istBonus ? " bonus" : ""}${e ? " erledigt" : ""}${f ? " mit-frage" : ""}`}>
-        <button type="button" className="beispiel-haken" aria-pressed={Boolean(e)} disabled={gesperrt} onClick={() => umschalten(b.id)}>
-          <span className={`haken-box${e ? " an" : " leer"}`} aria-hidden />
+        <button type="button" className="beispiel-haken" aria-pressed={Boolean(e)} disabled={gesperrt} onClick={(ev) => umschalten(b.id, ev.currentTarget)}>
+          <span className={`haken-box wow-haken-kasten${e ? " an" : " leer"}`} aria-hidden>
+            <HakenZeichen />
+          </span>
           <span className="mono">{beispielText(b)}</span>
           {e?.verspaetet && <small className="leise">verspätet</small>}
         </button>

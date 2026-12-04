@@ -2,7 +2,7 @@ import { demoWeltLesen, restMinuten } from "@/lib/demo";
 import CookieBanner from "@/components/CookieBanner";
 import { COOKIE_WAHL } from "@/lib/cookie-wahl";
 import type { Metadata, Viewport } from "next";
-import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
+import { Caveat, Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import EmailFormular from "@/app/konto/EmailFormular";
 import NameFormular from "@/app/konto/NameFormular";
@@ -28,6 +28,7 @@ import { befehleLesen } from "@/lib/befehle";
 import { nutzerLesen } from "@/lib/session";
 import { bildVon } from "@/lib/profil";
 import { GERAET_COOKIE } from "@/lib/geraet-merken";
+import { BEWEGUNG_COOKIE } from "@/components/wow/bewegung";
 import { datumKurz } from "@/lib/zeit";
 import { BESCHREIBUNG, basisUrl, OG_STANDARD } from "@/lib/suchmaschinen";
 import "@/lib/stile/checkliste.css";
@@ -35,6 +36,7 @@ import "@/lib/stile/schule.css";
 import "./globals.css";
 import "./lehrkraft-admin.css";
 import "./app-schueler.css";
+import "@/components/wow/wow.css";
 import { inhaltOptionen } from "@/lib/zugang";
 import { hatLehrkraft } from "@/lib/kurse";
 import { STANDARD_STIL } from "@/lib/stile";
@@ -46,6 +48,8 @@ import { bildFarbeVon } from "@/app/konto/konto-daten";
 // sie selbst aus (der Browser muss dafür nicht zu Google).
 const interTight = Inter_Tight({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-intertight" });
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
+// Handschrift nur für Randnotizen (components/wow/Textmarker.tsx), daher nicht vorladen
+const hand = Caveat({ subsets: ["latin"], weight: ["600"], variable: "--font-caveat", preload: false });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-jetbrains" });
 
 /** Zur Laufzeit (nicht beim Bauen), damit BETTER_AUTH_URL und GOOGLE_SITE_VERIFICATION aus der .env gelten */
@@ -92,6 +96,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const thema = glas.get("farbmodus")?.value;
   const cookieWahl = glas.get(COOKIE_WAHL)?.value ?? null;
   const dataTheme = thema === "light" || thema === "dark" ? thema : undefined;
+  // Wow-Momente (Schalter „wow_momente“) und „Bewegung reduzieren“ (Konto → Darstellung, Cookie „bewegung“):
+  // als Attribute an <html>, damit CSS und components/wow/bewegung.ts sie ohne Umweg lesen können
+  const bewegung = glas.get(BEWEGUNG_COOKIE)?.value;
+  const dataBewegung = bewegung === "ruhig" || bewegung === "voll" ? bewegung : undefined;
 
   const nutzer = await nutzerLesen();
   // Vorladen: das Startphase-Banner (components/StartphaseHinweis.tsx) braucht den Plan der Person erst beim Zeichnen –
@@ -130,6 +138,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       ])
     : [0, [], 0, 0, [], null];
   const schulFarbe = akzentVariablen(marke?.akzentfarbe);
+  const wowAn = await schalterAn("wow_momente", nutzer);
   // „Auf diesem Gerät vergessen“ beim Abmelden
   const geraetGemerkt = glas.has(GERAET_COOKIE);
   // Etappe 17 (Schalter „app_installieren“): Offline-Speicher von „Prepped als App“ – nie in der Demo und nie beim
@@ -141,9 +150,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       lang="de"
       data-stil={STANDARD_STIL}
       data-theme={dataTheme}
+      data-bewegung={dataBewegung}
+      data-wow={wowAn ? undefined : "aus"}
       data-schule={schulFarbe ? "" : undefined}
       style={schulFarbe ?? undefined}
-      className={`${interTight.variable} ${inter.variable} ${jetbrains.variable}`}
+      className={`${interTight.variable} ${inter.variable} ${jetbrains.variable} ${hand.variable}`}
     >
       <body>
         {fehlerSammler && (
