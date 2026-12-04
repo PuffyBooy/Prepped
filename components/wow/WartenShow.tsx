@@ -45,7 +45,10 @@ export default function WartenShow({
       <div className="wow-warten kompakt" role="status" aria-live="polite">
         <div className="wow-warten-kopf">
           <Kaestchen zustand="denkt" groesse={28} />
-          <span className="leise">{schritte[nr]} …</span>
+          {/* key: bei jeder neuen Tätigkeit neu einblenden (CSS in den Seiten, die das wollen) */}
+          <span key={nr} className="leise">
+            {schritte[nr]} …
+          </span>
         </div>
       </div>
     );

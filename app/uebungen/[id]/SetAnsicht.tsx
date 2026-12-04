@@ -8,16 +8,23 @@ import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
 import ErgebnisSammler from "@/components/bloecke/ErgebnisSammler";
 import type { UebungsErgebnis } from "@/components/bloecke/uebung-kontext";
 import type { Block } from "@/lib/bloecke";
+import WartenShow from "@/components/wow/WartenShow";
+import { feiern } from "@/components/wow/feier";
 import { setLoeschen, setMehrAktion, setStatus, versuchSpeichern } from "../aktionen";
 
 type Props = {
   set: { id: number; status: string; fehler: string | null; bloecke: Block[]; anzahl: number; fokus?: string | null };
   versuche: { id: number; richtig: number; gesamt: number; note: number | null; wann: string }[];
+  /** Idee 9 (Schalter wow_momente): was die KI beim Bauen tut; null = bisherige Anzeige mit Ladebalken */
+  warten?: { titel: string; schritte: string[] } | null;
 };
+
+/** Merker: Person war auf der Seite, während das Set gebaut wurde – nur dann einmal feiern, wenn es fertig ist */
+const merker = (id: number) => `wow-set-baut:${id}`;
 
 const NOTE_TEXT = ["", "Sehr gut", "Gut", "Befriedigend", "Genügend", "Nicht genügend"];
 
-export default function SetAnsicht({ set, versuche }: Props) {
+export default function SetAnsicht({ set, versuche, warten = null }: Props) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -41,6 +48,22 @@ export default function SetAnsicht({ set, versuche }: Props) {
     }, 3000);
     return () => clearInterval(t);
   }, [baut, set.id, router]);
+
+  // Idee 9: beim Bauen merken; ist das Set danach fertig (Seite lädt neu), einmal feiern – nicht bei jedem späteren Öffnen
+  const leisteRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    try {
+      if (baut) {
+        if (warten) sessionStorage.setItem(merker(set.id), "1");
+        return;
+      }
+      if (sessionStorage.getItem(merker(set.id)) !== "1") return;
+      sessionStorage.removeItem(merker(set.id));
+    } catch {
+      return;
+    }
+    if (set.status === "fertig" && set.bloecke.length) feiern(leisteRef.current, "Fertig.");
+  }, [baut, warten, set.id, set.status, set.bloecke.length]);
 
 
   const abgeben = useCallback(() => {
@@ -89,6 +112,15 @@ export default function SetAnsicht({ set, versuche }: Props) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  if (baut && warten) {
+    return (
+      <WartenShow
+        titel={warten.titel}
+        schritte={warten.schritte}
+        hinweis="Das dauert meist 20–60 Sekunden. Du kannst die Seite offen lassen oder später unter „Üben“ wiederkommen."
+      />
+    );
+  }
   if (baut) {
     return (
       <section className="panel stapel" role="status">
@@ -142,7 +174,7 @@ export default function SetAnsicht({ set, versuche }: Props) {
           <span className="leise klein">Neue Aufgaben zu genau den Stellen, an denen du bisher Fehler gemacht hast. Am besten wie echt: Zeit wählen und „Prüfungsmodus starten“.</span>
         </section>
       )}
-      <section className="panel uebung-leiste">
+      <section ref={leisteRef} className="panel uebung-leiste">
         {pruefung && !abgegeben ? (
           <>
             <b className={`uebung-uhr${rest < 60 ? " knapp" : ""}`} aria-live="off">

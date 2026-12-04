@@ -325,7 +325,8 @@ function stapelRoute(req, res, j) {
 }
 http.createServer((req, res) => {
   // Etappe 2: mit der Datei mock-langsam brauchen Übungssets 8 Sekunden (für Bilder „wird gebaut“)
-  let body = ''; req.on('data', c => body += c); req.on('end', () => (fs.existsSync(__dirname + '/mock-langsam') && body.includes('Du erstellst Übungen f') ? setTimeout(los, 8000) : los()));
+  // p131: steht P131LANGSAM in der Anfrage, antwortet die KI erst nach 6 Sekunden (Warten-Anzeige im Tutor sichtbar)
+  let body = ''; req.on('data', c => body += c); req.on('end', () => (fs.existsSync(__dirname + '/mock-langsam') && body.includes('Du erstellst Übungen f') ? setTimeout(los, 8000) : body.includes('P131LANGSAM') ? setTimeout(los, 6000) : los()));
   const los = () => {
     n++;
     // Fehler-Sammler (lib/fehler-sammler.ts, Sentry-Envelope): nur mitschreiben

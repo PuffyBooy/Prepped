@@ -32,6 +32,10 @@ import PlusAbzeichen from "@/components/PlusAbzeichen";
 import { PlusKarte } from "@/components/PlusSperre";
 import type { Funktion, PlusAnzeige } from "@/lib/plaene-katalog";
 import ElternBereich from "@/components/ElternBereich";
+import Kaestchen from "@/components/wow/Kaestchen";
+import WartenShow from "@/components/wow/WartenShow";
+import { useWow } from "@/components/wow/useWow";
+import "@/components/wow/tutor.css";
 import type { ElternAnzeige } from "@/lib/eltern";
 
 /** teile: Antwort mit Werkzeugen (Text, ✓-Zeilen, Karten), sonst nur text */
@@ -183,6 +187,25 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   }, []);
   // Größe des Fensters: normal (rechts unten), breit, Vollbild – wird im Browser gemerkt
   const [groesse, setGroesse] = useState<"normal" | "breit" | "voll">("normal");
+  // Idee 3: die Figur in der Begrüßung denkt, solange getippt wird, und wird nach kurzer Pause wieder ruhig;
+  // der Tutor-Knopf auf der Lernseite denkt bei Hover/Fokus
+  const [tipptGerade, setTipptGerade] = useState(false);
+  const tippZeit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(tippZeit.current), []);
+  const getippt = () => {
+    setTipptGerade(true);
+    clearTimeout(tippZeit.current);
+    tippZeit.current = setTimeout(() => setTipptGerade(false), 1200);
+  };
+  const [knopfDenkt, setKnopfDenkt] = useState(false);
+  // Idee 9: was der Tutor gerade tut, solange noch kein Text da ist (nur Tätigkeiten, die wirklich passieren)
+  const wow = useWow();
+  const fotoDabei = verlauf.at(-2)?.mitFoto ?? false;
+  const wartenSchritte = [
+    fotoDabei ? "Schau mir dein Foto an" : "Lese deine Frage",
+    allgemein ? `Schau in ${titel} nach` : `Schau in „${titel}“ nach`,
+    "Formuliere die Antwort",
+  ];
   useEffect(() => {
     try {
       const g = localStorage.getItem("tutor-groesse");
@@ -502,8 +525,18 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
             Ich kenne diese Seite und geb dir Tipps oder stell dir Fragen dazu.
           </div>
         )}
-        <button type="button" className="knopf tutor-knopf" onClick={oeffnen} aria-haspopup="dialog">
-          <Ikon name="tutor" groesse={18} /> <span className="ausblenden-mobil">Frag den </span>Tutor
+        <button
+          type="button"
+          className="knopf tutor-knopf"
+          onClick={oeffnen}
+          aria-haspopup="dialog"
+          onPointerEnter={() => setKnopfDenkt(true)}
+          onPointerLeave={() => setKnopfDenkt(false)}
+          onFocus={() => setKnopfDenkt(true)}
+          onBlur={() => setKnopfDenkt(false)}
+        >
+          <Ikon name="tutor" groesse={18} className="ohne-wow" />
+          <Kaestchen zustand={knopfDenkt ? "denkt" : "ruhig"} groesse={26} className="nur-wow" /> <span className="ausblenden-mobil">Frag den </span>Tutor
         </button>
       </>
     );
@@ -721,6 +754,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
             </div>
             {verlauf.length === 0 && (
               <div className="tutor-gruss">
+                <Kaestchen zustand={tipptGerade ? "denkt" : "ruhig"} groesse={80} className="nur-wow" />
                 <h3>Hallo! Womit fangen wir an?</h3>
                 <p className="leise">
                   {allgemein ? (
@@ -744,12 +778,15 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                   suchen={(begriff) => fragen(WEBSUCHE_FRAGE + begriff)}
                   chatId={chatId}
                   aktiv={!(laeuft && i === verlauf.length - 1)}
+                  wow={wow}
                   karteGeaendert={(k) =>
                     setVerlauf((alt) =>
                       alt.map((m, j) => (j === i && m.teile ? { ...m, teile: m.teile.map((t) => (t.typ === "karte" && t.karte.art === "abhaken" && t.karte.id === k.id ? { ...t, karte: k } : t)) } : m)),
                     )
                   }
                 />
+              ) : wow && n.rolle === "assistant" && !n.text && laeuft && i === verlauf.length - 1 ? (
+                <WartenShow key={i} titel="Der Tutor arbeitet" schritte={wartenSchritte} kompakt />
               ) : (
               <div key={i} className={`blase ${n.rolle}`}>
                 {n.vorschau && (
@@ -891,7 +928,10 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               ref={eingabeRef}
               className="eingabe"
               value={eingabe}
-              onChange={(e) => setEingabe(e.target.value.slice(0, MAX_LAENGE))}
+              onChange={(e) => {
+                setEingabe(e.target.value.slice(0, MAX_LAENGE));
+                getippt();
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
@@ -1000,6 +1040,7 @@ export function AntwortMitTeilen({
   suchen,
   chatId = null,
   aktiv = false,
+  wow = false,
   karteGeaendert,
 }: {
   text: string;
@@ -1009,6 +1050,8 @@ export function AntwortMitTeilen({
   suchen?: (begriff: string) => void;
   chatId?: number | null;
   aktiv?: boolean;
+  /** Wow-Momente an (Schalter): Warten als Kästchen mit Tätigkeit, laufende Werkzeuge mit denkendem Kästchen */
+  wow?: boolean;
   karteGeaendert?: (k: AbhakenKarte) => void;
 }) {
   let letzterText = -1;
@@ -1018,8 +1061,8 @@ export function AntwortMitTeilen({
   return (
     <div className="tutor-antwort">
       {teile.map((t, i) => {
-        if (t.typ === "werkzeug") return <WerkzeugZeile key={i} teil={t} />;
-        if (t.typ === "karte") return <KarteAnsicht key={i} karte={t.karte} chatId={chatId} aktiv={aktiv} geaendert={karteGeaendert} />;
+        if (t.typ === "werkzeug") return <WerkzeugZeile key={i} teil={t} wow={wow} />;
+        if (t.typ === "karte") return <KarteAnsicht key={i} karte={t.karte} chatId={chatId} aktiv={aktiv} geaendert={karteGeaendert} wow={wow} />;
         if (!t.text.trim()) return null;
         return (
           <div key={i} className="blase assistant">
@@ -1027,7 +1070,15 @@ export function AntwortMitTeilen({
           </div>
         );
       })}
-      {laeuft && letzte && (teile.at(-1)?.typ === "karte" || (teile.at(-1)?.typ === "werkzeug" && (teile.at(-1) as { fertig: boolean }).fertig)) && <div className="blase assistant leise">denkt nach …</div>}
+      {laeuft &&
+        letzte &&
+        (teile.at(-1)?.typ === "karte" || (teile.at(-1)?.typ === "werkzeug" && (teile.at(-1) as { fertig: boolean }).fertig)) &&
+        (wow ? (
+          // nach einem Werkzeug bzw. einer Karte: der Tutor liest das Ergebnis und schreibt weiter
+          <WartenShow titel="Der Tutor arbeitet" schritte={teile.at(-1)?.typ === "werkzeug" ? ["Schau mir an, was ich gefunden hab", "Formuliere die Antwort"] : ["Formuliere die Antwort"]} kompakt />
+        ) : (
+          <div className="blase assistant leise">denkt nach …</div>
+        ))}
       {/* Quellen ohne eigenen Text (sehr selten): aus dem gespeicherten Text */}
       {letzterText < 0 && text.includes("[[QUELLEN:") && (
         <div className="blase assistant">

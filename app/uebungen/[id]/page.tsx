@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { idAusText } from "@/lib/eingaben";
 import { nutzerPflicht } from "@/lib/session";
-import { setLesen, versucheLesen } from "@/lib/uebungen";
+import { SET_ARTEN, setLesen, versucheLesen, ZUSAMMENFASSUNG, type SetZeile } from "@/lib/uebungen";
+import { fachNamen, themaLesen } from "@/lib/inhalte";
+import { schalterAn } from "@/lib/schalter";
 import { datumMitZeit } from "@/lib/zeit";
 import SetAnsicht from "./SetAnsicht";
 import FormelsammlungKnopf from "@/components/FormelsammlungKnopf";
@@ -14,6 +16,41 @@ import { PROBE_FOKUS, probeZuSet } from "@/lib/probeschularbeit";
 export const metadata: Metadata = { title: "Übungsset" };
 
 type Props = { params: Promise<{ id: string }> };
+
+/** „Quiz, Rechnen und Fehler finden“ */
+function aufzaehlen(namen: string[]) {
+  return namen.length > 1 ? `${namen.slice(0, -1).join(", ")} und ${namen.at(-1)}` : (namen[0] ?? "");
+}
+
+/**
+ * Idee 9 „Warten wird zur Show“: was die KI beim Bauen dieses Sets tut – aus den echten Set-Daten (Fach, Themen,
+ * Übungsarten, Anzahl). Nur Tätigkeiten, keine Zwischenergebnisse, die es noch nicht gibt.
+ */
+async function wartenSchritte(set: SetZeile): Promise<{ titel: string; schritte: string[] }> {
+  const fach = (await fachNamen()).get(set.fach) ?? null;
+  const themen = (
+    await Promise.all(
+      set.themen.slice(0, 3).map(async (id) => {
+        const [f, t] = id.split("/");
+        return f && t ? ((await themaLesen(f, t).catch(() => null))?.titel ?? null) : null;
+      }),
+    )
+  ).filter((t): t is string => Boolean(t));
+  const mehr = set.themen.length > 3 ? ` und ${set.themen.length - 3} weitere` : "";
+  const stoff = themen.length ? `Lese deinen Stoff: ${themen.join(", ")}${mehr}` : fach ? `Lese deinen Stoff in ${fach}` : "Lese deinen Stoff";
+  if (set.fokus === ZUSAMMENFASSUNG) return { titel: "Die KI schreibt deine Zusammenfassung", schritte: [stoff, "Such das Wichtigste heraus", "Schreibe deine Zusammenfassung"] };
+  const ausFehlern = set.fokus === "fehler" || Boolean(set.fokus?.startsWith("fehlerart:"));
+  const arten = set.arten.map((a) => SET_ARTEN.find((x) => x.typ === a)?.name.replace(/\s*\(.*\)$/, "")).filter((n): n is string => Boolean(n));
+  return {
+    titel: "Die KI baut dein Übungsset",
+    schritte: [
+      ausFehlern ? "Schau in dein Fehlerheft" : stoff,
+      arten.length ? `Wähle Aufgaben für ${aufzaehlen(arten.slice(0, 4))}${arten.length > 4 ? " und mehr" : ""}` : `Wähle ${set.anzahl} passende Aufgaben`,
+      "Prüfe die Lösungen",
+      set.schwierigkeit === "gemischt" ? "Mische von leicht nach schwer" : "Ordne die Aufgaben",
+    ],
+  };
+}
 
 export default async function SetSeite({ params }: Props) {
   const ich = await nutzerPflicht();
@@ -27,6 +64,8 @@ export default async function SetSeite({ params }: Props) {
     if (probe) redirect(`/uebungen/probeschularbeit/${probe}`);
   }
   const versuche = await versucheLesen(ich.id, id);
+  const baut = set.status === "wartet" || set.status === "laeuft";
+  const warten = baut && (await schalterAn("wow_momente", ich)) ? await wartenSchritte(set) : null;
   const matura = maturaAusFokus(set.fokus);
   const mathe = istMathe(set.fach) || istMathe(matura ? maturaFach(matura.fach)?.fach : null);
   return (
@@ -45,6 +84,7 @@ export default async function SetSeite({ params }: Props) {
       </header>
       <SetAnsicht
         set={{ id: set.id, status: set.status, fehler: set.fehler, bloecke: set.bloecke, anzahl: set.anzahl, fokus: set.fokus }}
+        warten={warten}
         versuche={versuche.map((v) => ({ id: v.id, richtig: v.richtig, gesamt: v.gesamt, note: v.note, wann: datumMitZeit(v.erstelltAm) }))}
       />
     </main>

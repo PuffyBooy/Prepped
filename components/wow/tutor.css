@@ -1,0 +1,42 @@
+/* Wow-Momente rund um den Tutor (Idee 3 „Das Kästchen lebt“, Idee 9 „Warten wird zur Show“).
+   Was schon beim Laden sichtbar ist, gibt es doppelt: .nur-wow (Kästchen) und .ohne-wow (bisheriges Symbol).
+   So rendern Server und Browser dasselbe, und <html data-wow="aus"> entscheidet ohne Flackern. */
+:root[data-wow="aus"] .nur-wow { display: none !important; }
+:root:not([data-wow="aus"]) .ohne-wow { display: none !important; }
+
+/* Dunkel: der Schatten des Kästchens wie beim Logo hell, sonst verschwindet er im Hintergrund */
+:root[data-theme="dark"] .wow-kaestchen .s { fill: var(--logo-schatten, var(--ink)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wow-kaestchen .s { fill: var(--logo-schatten, var(--ink)); } }
+
+/* Tutor-Begrüßung: Figur über „Hallo! Womit fangen wir an?“ */
+.tutor-gruss .wow-kaestchen { display: block; margin: 0 0 4px -6px; }
+@media (max-width: 560px) { .tutor-gruss .wow-kaestchen { width: 64px; height: 64px; } }
+
+/* Antwort läuft: Kästchen denkt, daneben die Tätigkeit */
+.tutor-verlauf .wow-warten.kompakt, .tutor-antwort .wow-warten.kompakt { padding: 2px 2px; }
+.wow-warten.kompakt .wow-warten-kopf { gap: 10px; }
+.wow-warten.kompakt .leise { font-size: 14.5px; }
+:root:not([data-wow="aus"]):not([data-bewegung="ruhig"]) .wow-warten.kompakt .leise { animation: wt-taet 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes wt-taet { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* laufendes Werkzeug („Schaut deine Abgaben nach …“): kleines denkendes Kästchen statt „…“ */
+.tutor-tat .wow-kaestchen { margin: -4px 0; }
+
+/* Ergebnis-Zeile mit Figur (z. B. „ist abgehakt“) */
+.wt-ergebnis { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Startseite „Frag den Tutor“: Figur statt Sprechblase */
+.start-frage-feld .wt-figur { width: 40px; height: 40px; display: grid; place-items: center; flex: none; }
+@media (max-width: 640px) { .start-frage-feld .wt-figur .wow-kaestchen { width: 32px; height: 32px; } }
+
+/* Lernseite: Tutor-Knopf und Kasten „Hängst du wo?“ */
+.tutor-knopf .wow-kaestchen { margin: -6px 0 -6px -4px; }
+.rand-tutor { position: relative; }
+.rand-tutor > .wow-kaestchen { position: absolute; right: 16px; bottom: 12px; }
+
+/* Wartezustand bei Stoff-Bau (Lehrkraft) */
+.ki-status .wow-warten.kompakt { padding: 0; }
+.bau-kopf .wow-kaestchen { margin: -4px 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-bewegung="voll"]) .wow-warten.kompakt .leise { animation: none !important; }
+}

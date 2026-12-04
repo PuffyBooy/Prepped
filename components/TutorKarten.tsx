@@ -5,6 +5,8 @@ import { abhakenBestaetigen } from "@/app/chats/aktionen";
 import { setStatus, setVorschau } from "@/app/uebungen/aktionen";
 import Md from "@/components/bloecke/Md";
 import TutorZeichnung from "@/components/TutorZeichnung";
+import Kaestchen from "@/components/wow/Kaestchen";
+import WartenShow from "@/components/wow/WartenShow";
 import type { AbgabeKarte, AbhakenKarte, FehlerKarte, Karte, SetKarte, Teil } from "@/lib/tutor-teile";
 
 /**
@@ -180,12 +182,20 @@ const BAUT_TEXT: Record<SetKarte["sorte"], string> = {
   lernkarten: "Schreibt deine Lernkarten …",
   zusammenfassung: "Schreibt deine Zusammenfassung …",
 };
+/** Idee 9: was beim Bauen wirklich passiert – als Tätigkeiten, ohne erfundene Zwischenergebnisse */
+const BAU_SCHRITTE: Record<SetKarte["sorte"], string[]> = {
+  uebungen: ["Lese deinen Stoff", "Wähle passende Aufgaben", "Prüfe die Lösungen", "Mische von leicht nach schwer"],
+  gezielt: ["Schau in dein Fehlerheft", "Wähle Aufgaben zu deinen Fehlern", "Prüfe die Lösungen"],
+  probe: ["Schau in dein Fehlerheft", "Stelle die Aufgaben zusammen", "Prüfe die Lösungen"],
+  lernkarten: ["Lese deinen Stoff", "Such die wichtigsten Begriffe", "Schreibe deine Lernkarten"],
+  zusammenfassung: ["Lese deinen Stoff", "Such das Wichtigste heraus", "Schreibe deine Zusammenfassung"],
+};
 
 /**
  * Set, das der Tutor bauen lässt: solange die KI baut, Fortschrittsbalken (geschätzt) und alle 3 Sekunden setStatus;
  * danach Vorschau (2 Lernkarten bzw. 3 Stichpunkte) und „Öffnen“. Beim Nachlesen eines Gesprächs: gleich der aktuelle Stand.
  */
-function SetAnsicht({ k }: { k: SetKarte }) {
+function SetAnsicht({ k, wow }: { k: SetKarte; wow: boolean }) {
   const [status, setStatusText] = useState<string | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [vorschau, setVorschauDaten] = useState<Vorschau | null>(null);
@@ -237,20 +247,26 @@ function SetAnsicht({ k }: { k: SetKarte }) {
     // geschätzter Fortschritt: schnell bis ~60 %, dann langsamer, nie ganz voll
     const anteil = Math.min(92, Math.round(100 * (1 - Math.exp(-sekunden / 25))));
     return (
-      <div className="tutor-karte" role="status" aria-live="polite">
-        <div className="tutor-tat tk-baut">
-          <i aria-hidden="true">⚙</i>
-          {BAUT_TEXT[k.sorte]}
-        </div>
+      <div className="tutor-karte" role={wow ? undefined : "status"} aria-live={wow ? undefined : "polite"}>
+        {wow ? (
+          <WartenShow titel={BAUT_TEXT[k.sorte]} schritte={BAU_SCHRITTE[k.sorte]} kompakt />
+        ) : (
+          <div className="tutor-tat tk-baut">
+            <i aria-hidden="true">⚙</i>
+            {BAUT_TEXT[k.sorte]}
+          </div>
+        )}
         <div className="tk-kopf">
           <div>
             <b>{k.titel}</b>
             <small>{k.info}</small>
           </div>
         </div>
-        <div className="tk-balken tk-bau" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={anteil} aria-label="Wird gebaut">
-          <i style={{ width: `${anteil}%` }} />
-        </div>
+        {!wow && (
+          <div className="tk-balken tk-bau" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={anteil} aria-label="Wird gebaut">
+            <i style={{ width: `${anteil}%` }} />
+          </div>
+        )}
         <small className="leise">Fertig in etwa einer Minute. Du kannst weiterschreiben.</small>
       </div>
     );
@@ -304,19 +320,20 @@ function SetAnsicht({ k }: { k: SetKarte }) {
   );
 }
 
-export function KarteAnsicht({ karte, chatId, aktiv, geaendert }: { karte: Karte; chatId: number | null; aktiv: boolean; geaendert?: (k: AbhakenKarte) => void }) {
+export function KarteAnsicht({ karte, chatId, aktiv, geaendert, wow = false }: { karte: Karte; chatId: number | null; aktiv: boolean; geaendert?: (k: AbhakenKarte) => void; wow?: boolean }) {
   if (karte.art === "abgabe") return <AbgabeAnsicht k={karte} />;
   if (karte.art === "fehler") return <FehlerAnsicht k={karte} />;
-  if (karte.art === "set") return <SetAnsicht k={karte} />;
+  if (karte.art === "set") return <SetAnsicht k={karte} wow={wow} />;
   if (karte.art === "zeichnung") return <TutorZeichnung z={karte.zeichnung} />;
   return <AbhakenAnsicht k={karte} chatId={chatId} aktiv={aktiv} geaendert={geaendert} />;
 }
 
 /** „Schaut deine Abgaben nach …“ bzw. „✓ Hat deine Abgaben nachgeschaut“ */
-export function WerkzeugZeile({ teil }: { teil: Extract<Teil, { typ: "werkzeug" }> }) {
+export function WerkzeugZeile({ teil, wow = false }: { teil: Extract<Teil, { typ: "werkzeug" }>; wow?: boolean }) {
   return (
     <div className={`tutor-tat${teil.fertig ? " fertig" : ""}`}>
-      <i aria-hidden="true">{teil.fertig ? "✓" : "…"}</i>
+      {/* Idee 3/9: solange das Werkzeug läuft, denkt das Kästchen statt „…“ */}
+      {wow && !teil.fertig ? <Kaestchen zustand="denkt" groesse={24} /> : <i aria-hidden="true">{teil.fertig ? "✓" : "…"}</i>}
       {teil.text}
     </div>
   );
