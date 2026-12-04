@@ -92,6 +92,8 @@ async function lernseite(p) {
     const kurz = await warte(() => s.locator('.seiten-prep li').first().evaluate((e) => e.classList.contains('wow-frisch')), 500);
     pruef(kurz, 'erster Haken: Zeile hat .wow-frisch');
     pruef(await s.locator('.seiten-prep li').first().locator('svg.wow-haken-zeichen').isVisible(), 'Haken ist sichtbar');
+    const masse = await s.locator('.seiten-prep li').first().evaluate((li) => ({ svg: li.querySelector('svg.wow-haken-zeichen').getBoundingClientRect().width, box: li.querySelector('input').getBoundingClientRect().width, hoehe: li.getBoundingClientRect().height }));
+    pruef(masse.svg > 0 && masse.svg <= masse.box && masse.hoehe < 60, `Haken sitzt im Kästchen (Haken ${Math.round(masse.svg)} px, Kästchen ${Math.round(masse.box)} px, Zeile ${Math.round(masse.hoehe)} px)`);
     await s.waitForTimeout(900);
     let w = await stand(s);
     pruef(w.frisch.includes('LI') && w.frisch.includes('H2.h2'), `Moment an Zeile und Abschnitts-Überschrift (${w.frisch.join(',')})`);

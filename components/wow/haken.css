@@ -10,7 +10,6 @@
 
 /* --- echte Checkbox mit SVG-Haken darüber --- */
 .wow-haken-feld { display: inline-grid; flex: none; position: relative; vertical-align: middle; }
-.wow-haken-feld > * { grid-area: 1 / 1; }
 :root:not([data-wow="aus"]) .wow-haken-feld > input[type="checkbox"] {
   appearance: none; -webkit-appearance: none; margin: 0; box-sizing: border-box; cursor: pointer;
   border: 2px solid var(--ink); border-radius: 6px; background: var(--card); background-image: none; animation: none;
@@ -18,7 +17,8 @@
 :root:not([data-wow="aus"]) .wow-haken-feld > input[type="checkbox"]:checked { background: var(--lime); background-image: none; border-color: #111111; }
 :root:not([data-wow="aus"]) .wow-haken-feld > input[type="checkbox"]:focus-visible { outline: 3px solid var(--lime-tief, var(--accent-soft)); outline-offset: 2px; }
 :root:not([data-wow="aus"]) .wow-haken-feld > input[type="checkbox"]:disabled { cursor: default; opacity: 0.6; }
-.wow-haken-feld > .wow-haken-zeichen { width: 72%; height: 72%; place-self: center; pointer-events: none; visibility: hidden; }
+/* absolut über dem Kästchen: die Größe kommt nur vom input (Prozent im Grid würde die Spur aufblähen) */
+.wow-haken-feld > .wow-haken-zeichen { position: absolute; left: 14%; top: 14%; width: 72%; height: 72%; pointer-events: none; visibility: hidden; }
 .wow-haken-feld > input:checked + .wow-haken-zeichen { visibility: visible; }
 
 /* Dunkel: leeres Kästchen etwas leiser */
