@@ -221,6 +221,10 @@ Pull Request zusammenführst), läuft automatisch `deploy.sh`: Code holen, Daten
 migrieren, austauschen. Mit dem Bauen ist es meist nach 3 bis 6 Minuten online. Der Server holt sich den Code selbst
 (mit dem Deploy-Key), GitHub braucht also **keinen** Zugang zu deinem Server.
 
+**Nicht mehr am Server bauen:** Mit einer Zeile in der `.env` (`APP_BILD_QUELLE`) baut GitHub die App und der Server
+lädt nur noch das fertige Image herunter – die Seiten ruckeln beim Update nicht mehr. Einmalige Einrichtung:
+[server-image-von-github.md](server-image-von-github.md).
+
 **Ohne Ausfall:** Vor der App sitzt die „Weiche“ (kleiner Caddy-Container, `weiche/`), die Port `APP_PORT` annimmt.
 Beim Update startet die neue Version zuerst nebenher; erst wenn sie antwortet (`/api/gesund`), zeigt die Weiche auf
 sie, `app` wird erneuert und die Weiche zeigt wieder auf `app`. Startet die neue Version nicht, läuft die alte weiter.

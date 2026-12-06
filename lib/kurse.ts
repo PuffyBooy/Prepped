@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { klasse, klassenMitglied, kurs, kursKlasse, kursLehrkraft, kursThema, themaInfo, user } from "@/lib/db/schema";
@@ -28,9 +29,13 @@ export function kursAnzeige(k: { name: string; fach: string }, klassen: { name: 
   return `${fach} ${klassen.map((x) => x.name).join("/")}`.trim();
 }
 
-async function details(ids: number[], fachNamen?: Map<string, string>): Promise<KursKurz[]> {
-  if (!ids.length) return [];
-  const [kurse, kl, lk, th] = await Promise.all([
+/**
+ * Rohdaten der Kurse – pro Anfrage je Kurs-Liste nur einmal lesen (Kopfzeile, Postfach und Seite fragen oft dieselben
+ * Kurse ab). Schlüssel: die ids als Text, weil cache() Arrays nur nach Identität vergleicht.
+ */
+const detailsRoh = cache(async (schluessel: string) => {
+  const ids = schluessel.split(",").map(Number);
+  return Promise.all([
     db.select().from(kurs).where(inArray(kurs.id, ids)),
     db
       .select({ kursId: kursKlasse.kursId, id: klasse.id, name: klasse.name })
@@ -45,6 +50,11 @@ async function details(ids: number[], fachNamen?: Map<string, string>): Promise<
       .where(inArray(kursLehrkraft.kursId, ids)),
     db.select().from(kursThema).where(inArray(kursThema.kursId, ids)),
   ]);
+});
+
+async function details(ids: number[], fachNamen?: Map<string, string>): Promise<KursKurz[]> {
+  if (!ids.length) return [];
+  const [kurse, kl, lk, th] = await detailsRoh(ids.join(","));
   return kurse
     .map((k) => {
       const klassen = kl.filter((x) => x.kursId === k.id).map(({ id, name }) => ({ id, name }));
@@ -72,30 +82,33 @@ export async function darfKurs(nutzer: AktuellerNutzer, kursId: number) {
   return Boolean(z);
 }
 
+/** ids der Kurse, die diese Person unterrichtet (Admin: alle) – pro Anfrage einmal */
+const kursIdsDerLehrkraft = cache(async (rolle: string, userId: string): Promise<number[]> =>
+  rolle === "admin"
+    ? (await db.select({ id: kurs.id }).from(kurs).where(isNull(kurs.demoWelt))).map((z) => z.id)
+    : (await db.select({ id: kursLehrkraft.kursId }).from(kursLehrkraft).where(eq(kursLehrkraft.userId, userId))).map((z) => z.id),
+);
+
 /** Kurse, die diese Person unterrichtet (Admin: alle). */
 export async function kurseDerLehrkraft(nutzer: AktuellerNutzer, fachNamen?: Map<string, string>) {
-  const ids =
-    nutzer.rolle === "admin"
-      ? (await db.select({ id: kurs.id }).from(kurs).where(isNull(kurs.demoWelt))).map((z) => z.id)
-      : (await db.select({ id: kursLehrkraft.kursId }).from(kursLehrkraft).where(eq(kursLehrkraft.userId, nutzer.id))).map((z) => z.id);
-  return details(ids, fachNamen);
+  return details(await kursIdsDerLehrkraft(nutzer.rolle, nutzer.id), fachNamen);
 }
 
-/** ids der Kurse, in denen diese Person Schüler ist (über ihre Klassen) */
-export async function kursIdsDesSchuelers(userId: string): Promise<number[]> {
+/** ids der Kurse, in denen diese Person Schüler ist (über ihre Klassen) – pro Anfrage einmal */
+export const kursIdsDesSchuelers = cache(async (userId: string): Promise<number[]> => {
   const z = await db
     .selectDistinct({ id: kursKlasse.kursId })
     .from(kursKlasse)
     .innerJoin(klassenMitglied, and(eq(klassenMitglied.klasseId, kursKlasse.klasseId), eq(klassenMitglied.rolle, "schueler")))
     .where(eq(klassenMitglied.userId, userId));
   return z.map((x) => x.id);
-}
+});
 
 /**
  * Hat die Schüler:in eine Lehrkraft? (ein Kurs ihrer Klassen mit Lehrkraft, oder eine Lehrkraft als Mitglied in einer
  * ihrer Klassen). Nur dann zeigt die Oberfläche „Frage an die Lehrkraft“.
  */
-export async function hatLehrkraft(userId: string): Promise<boolean> {
+export const hatLehrkraft = cache(async (userId: string): Promise<boolean> => {
   // eine einzige exists-Abfrage (läuft im Layout bei jedem Seitenaufruf von Schüler:innen)
   const r = await db.execute<{ ja: boolean }>(sql`select (
     exists (
@@ -110,7 +123,7 @@ export async function hatLehrkraft(userId: string): Promise<boolean> {
     )
   ) as ja`);
   return Boolean(r.rows[0]?.ja);
-}
+});
 
 export async function kurseDesSchuelers(userId: string, fachNamen?: Map<string, string>) {
   return details(await kursIdsDesSchuelers(userId), fachNamen);

@@ -257,6 +257,7 @@ Alle Einzelheiten (Rate-Limits, Header-Tabelle, Umgang mit Prompt-Injection, Sch
 | [docs/funktionen.md](docs/funktionen.md) | alle Funktionen im Detail, Admin-Panel, Baukasten, Üben, Termine |
 | [docs/betrieb.md](docs/betrieb.md) | Server einrichten, Auto-Update, Testsystem, Alltag, Backup und Wiederherstellen |
 | [docs/server-zwei-installationen.md](docs/server-zwei-installationen.md) | zwei Installationen auf einem Server, gemeinsamer Eingang |
+| [docs/server-image-von-github.md](docs/server-image-von-github.md) | fertiges Image von GitHub holen statt am Server bauen (einmalige Einrichtung) |
 | [docs/sicherheit.md](docs/sicherheit.md) | Datenschutz, Sicherheits-Header, Rate-Limits, Härtung |
 | [docs/entwicklung.md](docs/entwicklung.md) | Projektaufbau, Datenbank-Tabellen, lokal entwickeln, Tests, Klick-Demo, Technik-Entscheidungen |
 | [docs/email.md](docs/email.md) | E-Mail-Versand einrichten |

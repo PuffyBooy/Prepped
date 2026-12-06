@@ -16,6 +16,11 @@ on:
   push:
     branches: [main, sacre-coeur, test, test-sc]
   workflow_dispatch:
+    inputs:
+      bilder_neu:
+        description: "Referenzbilder der Layout-Prüfung (p114) neu machen – Ergebnis als Artefakt „p114-bilder“"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -131,10 +136,21 @@ jobs:
         env:
           TEIL: ${{ matrix.teil }}/${{ needs.auswahl.outputs.anzahl }}
           NUMMERN: ${{ needs.auswahl.outputs.nummern }}
+          # p114 schreibt dann seine Referenzbilder neu statt zu vergleichen (tests/e2e/p114.js)
+          BILDER_NEU: ${{ inputs.bilder_neu && '1' || '' }}
         run: |
           # $NUMMERN ohne Anführungszeichen: eine Nummer pro Argument
           # shellcheck disable=SC2086
           tests/e2e/lauf.sh --frisch --teil "$TEIL" $NUMMERN
+      - name: Neue Referenzbilder (p114)
+        # nur im Teil, in dem p114 lief (p114 legt dann die Marke in shots/ an)
+        # auch wenn andere Tests rot sind – die Bilder sind trotzdem geschrieben
+        if: always() && inputs.bilder_neu && hashFiles('tests/e2e/shots/p114-bilder-neu.txt') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: p114-bilder
+          path: tests/e2e/bilder/p114/
+          retention-days: 7
       - name: Logs bei Fehlern
         if: failure()
         uses: actions/upload-artifact@v4
@@ -173,3 +189,29 @@ jobs:
           elif [ "$BROWSER" != success ]; then
             echo "::error::Browser-Tests: $BROWSER"; exit 1
           fi
+
+  bilder-uebernehmen:
+    # Nur bei „Run workflow“ mit „Referenzbilder neu“: die in der CI erzeugten Referenzbilder von p114 in den Zweig
+    # committen (in der CI gerendert, damit der Vergleich dort nicht an anderen Schriften scheitert).
+    # Eigener Job: führt keinen Code aus dem Zweig aus, nur git – darum darf er schreiben.
+    name: Referenzbilder übernehmen
+    needs: browser
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.bilder_neu
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: p114-bilder
+          path: tests/e2e/bilder/p114/
+      - name: Committen und pushen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/e2e/bilder/p114/
+          if git diff --cached --quiet; then echo "Referenzbilder unverändert."; exit 0; fi
+          git commit -m "p114: Referenzbilder aus der CI übernommen"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

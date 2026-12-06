@@ -114,6 +114,8 @@ const FESTE_TESTS = [
   [/^(lib\/passkeys\.ts|app\/konto\/Passkeys\.tsx)$/, [88], "Passkeys (Konto, Anmelden, Admin entfernt)"],
   [/^(app\/konto\/|lib\/konto-bereiche\.ts|lib\/geraete\.ts)/, [92], "Konto neu (Übersicht, Bereiche, Code, Geräte)"],
   [/^(lib\/meldungen\.ts|app\/admin\/meldungen\/|components\/(FehlerMelden\.tsx|fehler-melden\.css)|app\/\[fach\]\/\[thema\]\/\[bereich\]\/melden-aktion\.ts)/, [90], "Fehler melden (Lernseite, Admin → Meldungen, Postfach)"],
+  [/^tests\/e2e\/bilder\/p114\//, [114], "Referenzbilder der Layout-Prüfung"],
+  [/\.css$/, [114], "Aussehen (Layout-Regeln und Bildvergleich)"],
 ];
 
 const CODE = /\.(tsx?|jsx?|mjs|cjs|mts|css)$/;
@@ -261,6 +263,7 @@ function auswaehlen(geaendert) {
 
     // sonstige Dateien in tests/e2e (Testdateien, Hilfsskripte): Tests, die sie beim Namen nennen
     if (datei.startsWith("tests/e2e/") && !CODE.test(datei)) {
+      if (fest.length) { zeilen.push({ datei, ergebnis: [...new Set(fest.map(([n]) => "p" + n))].join(" ") }); continue; }
       const name = path.posix.basename(datei);
       const treffer = testsMit(new RegExp(regEsc(name)));
       if (treffer.length) { treffer.forEach((n) => waehle(n, name)); zeilen.push({ datei, ergebnis: treffer.map((n) => "p" + n).join(" ") }); }

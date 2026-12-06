@@ -10,13 +10,15 @@ import FastFertig from "@/app/fast-fertig/FastFertig";
 import Fusszeile from "@/components/Fusszeile";
 import Kopfzeile from "@/components/Kopfzeile";
 import FeedbackKnopf from "@/components/FeedbackKnopf";
+import Unterwegs from "@/components/nav/Unterwegs";
 import { aktiveFunktionen, istTester, schalterAn } from "@/lib/schalter";
 import { postfachNeu } from "@/lib/postfach";
+import { planVon, startphaseStand } from "@/lib/plaene";
 import { faecherLesen } from "@/lib/inhalte";
 import { ART_KURZ, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import Hinweisleisten from "@/components/Hinweisleisten";
 import FehlerMelder from "@/components/FehlerMelder";
-import { sammlerAn } from "@/lib/fehler-sammler";
+import { browserKonfig, nutzerKennung } from "@/lib/fehler-sammler";
 import { StartphaseBanner } from "@/components/StartphaseHinweis";
 import { offeneBlaetterAnzahl } from "@/lib/abgaben";
 import { offeneEinreichungen } from "@/lib/einreichungen";
@@ -100,20 +102,29 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const dataBewegung = bewegung === "ruhig" || bewegung === "voll" ? bewegung : undefined;
 
   const nutzer = await nutzerLesen();
-  const optionen = await inhaltOptionen(nutzer);
-  const [faecher, pruefungen] = nutzer ? await Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]) : [[], []];
+  // Vorladen: das Startphase-Banner (components/StartphaseHinweis.tsx) braucht den Plan der Person erst beim Zeichnen –
+  // so läuft die Abfrage schon jetzt nebenher (planVon merkt sich das Ergebnis pro Anfrage). Gleiche Bedingungen wie dort.
+  if (nutzer && nutzer.rolle !== "admin" && !nutzer.demo) void startphaseStand().then((sp) => (sp.vorankuendigung ? planVon(nutzer) : null)).catch(() => {});
+  // Leistung: alles, was nur die Person braucht, gleichzeitig holen statt nacheinander (jede Runde zur Datenbank kostet)
+  const [[faecher, pruefungen], banner, fehlerSammler, demoBis, funktionen, mitLehrkraft, [marke, bildFarbe], [tester, feedbackKnopf]] = await Promise.all([
+    nutzer ? inhaltOptionen(nutzer).then((optionen) => Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)])) : Promise.resolve([[], []] as [Awaited<ReturnType<typeof faecherLesen>>, Awaited<ReturnType<typeof pruefungenLesen>>]),
+    bannerLesen(),
+    // Fehler-Sammler (Admin → Überwachung): Sentry im Browser nachladen, falls eingetragen (instrumentation-client.ts)
+    browserKonfig(),
+    nutzer?.demo ? demoWeltLesen(nutzer.demo).then((w) => w?.bis) : Promise.resolve(null),
+    // Feature-Schalter (lib/schalter.ts): Links zu abgeschalteten Funktionen fehlen in Menüs und Schnellsuche
+    nutzer ? aktiveFunktionen(nutzer) : Promise.resolve(null),
+    // „Frage an die Lehrkraft“ nur für Schüler:innen, die wirklich eine Lehrkraft haben
+    nutzer?.rolle === "mitglied" ? hatLehrkraft(nutzer.id) : Promise.resolve(true),
+    // Etappe 2: Logo, Name und Akzentfarbe der Hauptschule (nur offizielle Schulen; lib/stile/schule.css)
+    nutzer ? Promise.all([schulMarke(nutzer.id), bildFarbeVon(nutzer.id)]) : Promise.resolve([null, undefined] as const),
+    // Etappe 3c: Tester-Abzeichen und Feedback-Knopf (Feature-Schalter, lib/schalter.ts); nicht in der Demo und nicht beim „Ansehen als“
+    nutzer && !nutzer.demo && !nutzer.ansichtVon ? Promise.all([istTester(nutzer.id), schalterAn("feedback_knopf", nutzer)]) : Promise.resolve([false, false] as const),
+  ]);
   const alleKommend = aufteilen(pruefungen).kommend;
   const kommend = alleKommend.slice(0, 6);
-  const banner = await bannerLesen();
-  // Fehler-Sammler (Admin → Überwachung): Browser-Fehler melden, falls eingetragen
-  const fehlerSammler = await sammlerAn();
-  const demoBis = nutzer?.demo ? (await demoWeltLesen(nutzer.demo))?.bis : null;
   const demoInfo = nutzer?.demo && demoBis ? { lehrkraft: nutzer.rolle !== "mitglied", minuten: restMinuten(demoBis) } : null;
-  // Feature-Schalter (lib/schalter.ts): Links zu abgeschalteten Funktionen fehlen in Menüs und Schnellsuche
-  const funktionen = nutzer ? await aktiveFunktionen(nutzer) : null;
-  // „Frage an die Lehrkraft“ nur für Schüler:innen, die wirklich eine Lehrkraft haben
-  const mitLehrkraft = nutzer?.rolle === "mitglied" ? await hatLehrkraft(nutzer.id) : true;
-  const [offeneAbgaben, befehle, postfachZahl, zurFreigabe, gruppen] = nutzer && funktionen
+  const [offeneAbgaben, befehle, postfachZahl, zurFreigabe, gruppen, kopfBild] = nutzer && funktionen
     ? await Promise.all([
         nutzer.rolle === "mitglied" && funktionen.has("abgaben") ? offeneBlaetterAnzahl(nutzer.id) : Promise.resolve(0),
         befehleLesen(nutzer, faecher, alleKommend.slice(0, 20), new Map(faecher.map((f) => [f.slug, f.name])), mitLehrkraft),
@@ -122,16 +133,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         nutzer.rolle === "mitglied" || !funktionen.has("stoff") ? Promise.resolve(0) : offeneEinreichungen(nutzer),
         // Schüler: Klassen und Gruppen fürs Menü „Gruppen“
         nutzer.rolle === "mitglied" && funktionen.has("gruppen") ? meineGruppenFuerNav(nutzer.id) : Promise.resolve([]),
+        // Etappe 8: Profilbild in der Kopfzeile (Schalter „avatar“)
+        funktionen.has("avatar") ? bildVon(nutzer.id, true) : Promise.resolve(null),
       ])
-    : [0, [], 0, 0, []];
-  // Etappe 2: Logo, Name und Akzentfarbe der Hauptschule (nur offizielle Schulen; lib/stile/schule.css)
-  const [marke, bildFarbe] = nutzer ? await Promise.all([schulMarke(nutzer.id), bildFarbeVon(nutzer.id)]) : [null, undefined];
-  // Etappe 3c: Tester-Abzeichen und Feedback-Knopf (Feature-Schalter, lib/schalter.ts); nicht in der Demo und nicht beim „Ansehen als“
-  const [tester, feedbackKnopf] = nutzer && !nutzer.demo && !nutzer.ansichtVon ? await Promise.all([istTester(nutzer.id), schalterAn("feedback_knopf", nutzer)]) : [false, false];
+    : [0, [], 0, 0, [], null];
   const schulFarbe = akzentVariablen(marke?.akzentfarbe);
   const wowAn = await schalterAn("wow_momente", nutzer);
-  // Etappe 8: Profilbild in der Kopfzeile (Schalter „avatar“) und „Auf diesem Gerät vergessen“ beim Abmelden
-  const kopfBild = nutzer && funktionen?.has("avatar") ? await bildVon(nutzer.id, true) : null;
+  // „Auf diesem Gerät vergessen“ beim Abmelden
   const geraetGemerkt = glas.has(GERAET_COOKIE);
   // Etappe 17 (Schalter „app_installieren“): Offline-Speicher von „Prepped als App“ – nie in der Demo und nie beim
   // „Als Nutzer ansehen“ (sonst lägen Seiten einer anderen Person auf dem Gerät)
@@ -149,7 +157,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${interTight.variable} ${inter.variable} ${jetbrains.variable} ${hand.variable}`}
     >
       <body>
-        <FehlerMelder an={fehlerSammler} />
+        {fehlerSammler && (
+          <>
+            {/* React hängt das <meta> in den <head>; instrumentation-client.ts liest es vor dem Start der App */}
+            <meta name="prepped-fehler" content={JSON.stringify(fehlerSammler)} />
+            <FehlerMelder kennung={nutzer ? nutzerKennung(nutzer.ansichtVon ?? nutzer.id) : null} rolle={nutzer ? (nutzer.ansichtVon ? "admin" : nutzer.rolle) : undefined} />
+          </>
+        )}
+        {/* Rückmeldung nach dem Tippen auf einen Link, bis die nächste Seite da ist */}
+        <Unterwegs />
         <Hinweisleisten
           banner={banner ? { text: banner.text, art: banner.art } : null}
           demo={demoInfo}

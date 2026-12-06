@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import Md from "@/components/bloecke/Md";
+import Md, { mdVorladen } from "@/components/bloecke/Md";
 import { quellenHost, quellenLesen, websucheAngebot, WEBSUCHE_FRAGE } from "@/lib/websuche";
 import {
   ERKLAER_ENDE,
@@ -269,6 +269,8 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   const oeffnen = useCallback(async () => {
     setOffen(true);
     blaseWeg();
+    // Antworten kommen als Markdown mit Formeln: das Programm dafür jetzt schon holen
+    mdVorladen();
     if (geladenRef.current) return;
     geladenRef.current = true;
     let id = startChat;

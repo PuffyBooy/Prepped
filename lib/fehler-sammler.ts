@@ -1,25 +1,77 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { lesen, schreiben } from "@/lib/einstellungen";
 
 /**
- * Fehler-Sammler (Admin → Server → Überwachung): unerwartete Fehler aus Server UND Browser gehen zusätzlich an einen
- * Sentry-kompatiblen Dienst (Sentry mit EU-Standort oder ein eigenes GlitchTip). Dort sieht man sie gruppiert, mit
- * Stelle im Code, Seite und Browser – und wird per Mail benachrichtigt.
+ * Fehler-Sammler (Admin → Server → Überwachung): unerwartete Fehler aus Server UND Browser, dazu Leistungsdaten
+ * (Ladezeiten, Web Vitals, langsame Server-Anfragen und Datenbank-Abfragen) und – nur mit Einwilligung „Statistik“ –
+ * maskierte Session-Replays gehen an einen Sentry-kompatiblen Dienst (Sentry mit EU-Standort oder GlitchTip).
  *
- * Ohne SDK und ohne fremdes Skript im Browser: der Browser meldet an /api/fehler (eigene Adresse), der Server schickt
- * weiter. Datenschutz (viele Nutzer sind minderjährig): KEINE Person, kein Name, keine IP, keine Abfrage-Teile der
- * Adresse, keine Formular-Inhalte – nur Fehlerart, Meldung, Stacktrace, Pfad, Browser/Gerät und die Fehler-Nr.
- * Ohne eingetragenen DSN passiert nichts.
+ *  - Server: offizielles SDK (lib/sentry-server.ts, gestartet in instrumentation.ts)
+ *  - Browser: SDK wird nur nachgeladen, wenn ein DSN eingetragen ist (instrumentation-client.ts → lib/sentry-browser.ts);
+ *    gesendet wird über die eigene Adresse /api/fehler (Tunnel: kein fremder Server im Browser, Adblocker blockieren nicht,
+ *    Sentry sieht keine IP der Nutzer). Der Tunnel säubert alles (lib/sentry-saeubern.ts).
+ *  - Fällt das SDK am Server aus (DSN erst nach dem Start eingetragen), schickt fehlerMelden unten selbst.
+ *
+ * Datenschutz (viele Nutzer sind minderjährig): KEIN Name, keine E-Mail, keine IP, keine Abfrage-Teile der Adresse,
+ * keine Eingaben. Personen nur als undurchsichtige Kennung (nutzerKennung). Ohne DSN passiert nichts.
+ *
+ * DSN: Umgebungsvariable SENTRY_DSN hat Vorrang (SENTRY_DSN=aus schaltet alles ab), sonst Admin → Überwachung.
  */
 
 const SCHLUESSEL = "fehler_sammler_dsn";
+const SCHLUESSEL_RATEN = "fehler_sammler_raten";
 
-type Ziel = { url: string; auth: string; dsn: string };
+type Ziel = { url: string; auth: string; dsn: string; schluessel: string };
 let cache: { am: number; ziel: Ziel | null } | null = null;
+
+/** DSN aus der Umgebung: undefined = nicht gesetzt (dann gilt der Admin), "" = ausdrücklich aus */
+export function dsnAusUmgebung(): string | undefined {
+  const w = process.env.SENTRY_DSN?.trim();
+  if (!w) return undefined;
+  return /^(aus|off|false|0)$/i.test(w) ? "" : w;
+}
 
 export async function dsnLesen(): Promise<string> {
   return (await lesen(SCHLUESSEL)) ?? "";
+}
+
+/** Anteile in Prozent: Leistungsdaten (Seiten/Anfragen), Replay normaler Sitzungen, Replay bei Fehlern */
+export type Raten = { leistung: number; replay: number; replayFehler: number };
+export const RATEN_STANDARD: Raten = { leistung: 10, replay: 0, replayFehler: 20 };
+let ratenCache: Raten = { ...RATEN_STANDARD };
+
+/** zuletzt gelesene Anteile (synchron, für den Sampler am Server; frisch nach jedem zielJetzt) */
+export function raten(): Raten {
+  return ratenCache;
+}
+
+function ratenPruefen(roh: unknown): Raten {
+  const o = (roh && typeof roh === "object" ? roh : {}) as Record<string, unknown>;
+  const zahl = (w: unknown, s: number) => (typeof w === "number" && Number.isFinite(w) ? Math.min(100, Math.max(0, w)) : s);
+  return { leistung: zahl(o.leistung, RATEN_STANDARD.leistung), replay: zahl(o.replay, RATEN_STANDARD.replay), replayFehler: zahl(o.replayFehler, RATEN_STANDARD.replayFehler) };
+}
+
+export async function ratenLesen(): Promise<Raten> {
+  const roh = await lesen(SCHLUESSEL_RATEN).catch(() => null);
+  let r = RATEN_STANDARD;
+  try {
+    r = ratenPruefen(roh ? JSON.parse(roh) : null);
+  } catch {
+    /* Standard */
+  }
+  ratenCache = r;
+  return r;
+}
+
+export async function ratenSpeichern(r: Raten) {
+  await schreiben(SCHLUESSEL_RATEN, JSON.stringify(ratenPruefen(r)));
+  cache = null;
+}
+
+/** Undurchsichtige Kennung einer Person für Sentry: gleich bei jedem Besuch, verrät aber weder Name noch Konto-ID */
+export function nutzerKennung(id: string): string {
+  return createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "prepped").update(`fehler-sammler:${id}`).digest("hex").slice(0, 20);
 }
 
 /** DSN wie https://<schluessel>@o123.ingest.de.sentry.io/456 → Adresse für Meldungen; null = ungültig */
@@ -41,6 +93,7 @@ export function dsnZerlegen(dsn: string): Ziel | null {
     url: `${u.protocol}//${u.host}${pfad}/api/${projekt}/envelope/`,
     auth: `Sentry sentry_version=7, sentry_client=prepped/1.0, sentry_key=${schluessel}`,
     dsn: dsn.trim(),
+    schluessel,
   };
 }
 
@@ -53,12 +106,20 @@ export async function dsnSpeichern(roh: string): Promise<string | null> {
   return null;
 }
 
-async function ziel(): Promise<Ziel | null> {
+/** Wohin gerade gemeldet wird (Umgebung vor Admin; 60 s zwischengespeichert), null = aus */
+export async function zielJetzt(): Promise<Ziel | null> {
   if (cache && Date.now() - cache.am < 60_000) return cache.ziel;
-  const dsn = await dsnLesen().catch(() => "");
+  const aus = dsnAusUmgebung();
+  const [dsn] = await Promise.all([aus !== undefined ? aus : dsnLesen().catch(() => ""), ratenLesen()]);
   const z = dsn ? dsnZerlegen(dsn) : null;
   cache = { am: Date.now(), ziel: z };
   return z;
+}
+const ziel = zielJetzt;
+
+/** Läuft das Sentry-SDK am Server? (lib/sentry-server.ts) */
+export function serverSdk() {
+  return (globalThis as { __preppedSentryServer?: import("@/lib/sentry-server").SentryServer }).__preppedSentryServer ?? null;
 }
 
 export type FehlerMeldung = {
@@ -100,11 +161,20 @@ export function pfadOhneKennung(pfad: string): string {
   return pfad;
 }
 
-/** Fehler melden (stört nie; ohne DSN nichts). Gibt zurück, ob der Dienst angenommen hat. */
-export async function fehlerMelden(m: FehlerMeldung): Promise<boolean> {
+/**
+ * Fehler melden (stört nie; ohne DSN nichts). Läuft das SDK am Server, geht es darüber (mit Stacktrace, Release,
+ * Leistungsdaten-Verknüpfung); sonst selbst gebaut. `direkt`: immer selbst schicken und auf Antwort warten (Testfehler
+ * im Admin). Gibt zurück, ob der Dienst angenommen hat (über das SDK: ob es übergeben wurde).
+ */
+export async function fehlerMelden(m: FehlerMeldung, fehler?: unknown, direkt = false): Promise<boolean> {
   try {
     const z = await ziel();
     if (!z) return false;
+    const sdk = direkt ? null : serverSdk();
+    if (sdk && m.quelle === "server") {
+      sdk.melden(fehler ?? Object.assign(new Error(m.text), { name: m.art }), { ...(m.nummer ? { fehler_nr: m.nummer } : {}), ...(m.ort ? { ort: m.ort.slice(0, 200) } : {}) });
+      return true;
+    }
     const jetzt = Date.now();
     if (jetzt - fenster.start > 60_000) fenster = { start: jetzt, anzahl: 0 };
     if (++fenster.anzahl > 30) return false;
@@ -122,7 +192,7 @@ export async function fehlerMelden(m: FehlerMeldung): Promise<boolean> {
       level: "error",
       logger: m.quelle,
       environment: umgebung(),
-      server_name: undefined,
+      ...(process.env.SENTRY_RELEASE ? { release: process.env.SENTRY_RELEASE } : {}),
       transaction: m.ort?.slice(0, 200) || pfad || undefined,
       tags: { quelle: m.quelle, ...(m.nummer ? { fehler_nr: m.nummer } : {}), ...(pfad ? { seite: pfad } : {}) },
       exception: { values: [{ type: m.art.slice(0, 100) || "Error", value: m.text.slice(0, 1000), stacktrace: rahmen(m.stack) }] },
@@ -149,7 +219,8 @@ export function meldungAusFehler(e: unknown, extra: Omit<FehlerMeldung, "quelle"
   return { quelle: "server", art: "Error", text: ohneWerte(String(e)), ...extra };
 }
 
-function umgebung() {
+/** environment in Sentry: die Adresse der Installation (prepped.at, sacrecoeur.prepped.at, localhost) */
+export function umgebung() {
   try {
     return new URL(process.env.BETTER_AUTH_URL ?? "").hostname || "prepped";
   } catch {
@@ -170,7 +241,17 @@ function rahmen(stack?: string) {
   return frames.length ? { frames: frames.reverse() } : undefined;
 }
 
-/** Ist ein Fehler-Sammler eingetragen? (zwischengespeichert, für das Layout) */
+/** Ist ein Fehler-Sammler eingetragen? (zwischengespeichert) */
 export async function sammlerAn(): Promise<boolean> {
   return !!(await ziel());
+}
+
+/** Was der Browser braucht (instrumentation-client.ts liest es aus <meta name="prepped-fehler">), null = aus */
+export type BrowserKonfig = { dsn: string; umgebung: string; release?: string; leistung: number; replay: number; replayFehler: number };
+
+export async function browserKonfig(): Promise<BrowserKonfig | null> {
+  const z = await ziel();
+  if (!z) return null;
+  const r = raten();
+  return { dsn: z.dsn, umgebung: umgebung(), ...(process.env.SENTRY_RELEASE ? { release: process.env.SENTRY_RELEASE } : {}), ...r };
 }

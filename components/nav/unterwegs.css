@@ -1,0 +1,26 @@
+/* components/nav/Unterwegs.tsx: Balken oben, während die nächste Seite lädt. Nur transform/opacity (läuft im
+   Compositor, kein Ruckeln) und erst nach 150 ms sichtbar. */
+.unterwegs {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 400;
+  pointer-events: none;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  opacity: 0;
+  animation: unterwegs-an 0.2s 0.15s forwards, unterwegs-lauf 8s 0.15s cubic-bezier(0.1, 0.6, 0.3, 1) forwards;
+}
+@keyframes unterwegs-an {
+  to { opacity: 1; }
+}
+@keyframes unterwegs-lauf {
+  from { transform: scaleX(0.08); }
+  to { transform: scaleX(0.92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .unterwegs { animation: unterwegs-an 0.2s 0.15s forwards; transform: scaleX(1); opacity: 0; }
+}

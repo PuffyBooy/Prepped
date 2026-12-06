@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
 import ErgebnisSammler from "@/components/bloecke/ErgebnisSammler";
 import { KorrekturAnzeige } from "@/components/bloecke/Lernhilfen";
@@ -32,6 +32,8 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
   const [abgegeben, setAbgegeben] = useState(false);
   const [wertet, setWertet] = useState(false);
   const ergebnisse = useRef(new Map<string, UebungsErgebnis>());
+  // Die Uhr rendert jede Sekunde neu – die Aufgaben (Markdown, Formeln) nicht jedes Mal mitrechnen (ruckelte am Handy)
+  const aufgabenAnzeige = useMemo(() => <BloeckeAnzeige bloecke={set.bloecke} materialien={{}} />, [set.bloecke]);
   const ende = gestartet ? gestartet + probe.minuten * 60_000 : null;
   const rest = ende ? Math.max(0, Math.round((ende - jetzt) / 1000)) : probe.minuten * 60;
   // automatisch abgeben nur, wenn die Uhr in dieser Sitzung abläuft (nach dem Neuladen mit abgelaufener Zeit: selbst abgeben)
@@ -228,7 +230,7 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
         </p>
       )}
       <ErgebnisSammler quelle={null} kiQuelle={`set:${set.id}`} pruefung abgegeben={abgegeben} weiter={(e) => ergebnisse.current.set(`${e.blockId}:${e.nr}`, e)}>
-        <BloeckeAnzeige bloecke={set.bloecke} materialien={{}} />
+        {aufgabenAnzeige}
       </ErgebnisSammler>
       {!abgegeben && (
         <div className="reihe" style={{ justifyContent: "center" }}>

@@ -3,7 +3,7 @@ import Info from "@/components/Info";
 import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
 import ErgebnisSammler from "@/components/bloecke/ErgebnisSammler";
 import type { UebungsErgebnis } from "@/components/bloecke/uebung-kontext";
@@ -37,6 +37,9 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
   const [ergebnis, setErgebnis] = useState<{ richtig: number; gesamt: number; note: number | null } | null>(null);
   const start = useRef(0);
   const ergebnisse = useRef(new Map<string, UebungsErgebnis>());
+  // Die Uhr im Prüfungsmodus rendert jede Sekunde neu – die Aufgaben (Markdown, Formeln) sollen dabei nicht jedes Mal
+  // mitgerechnet werden (das ruckelte am Handy beim Tippen). Gleiches Element = React überspringt es.
+  const aufgaben = useMemo(() => <BloeckeAnzeige bloecke={set.bloecke} materialien={{}} />, [set.bloecke]);
 
   // Solange die KI baut: alle 3 Sekunden nachfragen
   const baut = set.status === "wartet" || set.status === "laeuft";
@@ -265,7 +268,7 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
         abgegeben={abgegeben}
         weiter={(e) => ergebnisse.current.set(`${e.blockId}:${e.nr}`, e)}
       >
-        <BloeckeAnzeige bloecke={set.bloecke} materialien={{}} />
+        {aufgaben}
       </ErgebnisSammler>
 
       {pruefung && !abgegeben && (

@@ -9,16 +9,25 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 # Bedeutungssuche (lib/bedeutung.ts) rechnet auf der CPU – keine Grafikkarten-Treiber (CUDA) herunterladen
 ENV npm_config_onnxruntime_node_install_cuda=skip
-RUN npm ci
+# „nice“: Das Bauen läuft auf demselben Server wie die laufenden Seiten (prepped.at und sacrecoeur). Mit niedriger
+# Priorität bekommt es nur die Rechenzeit, die die Seiten gerade nicht brauchen – die Seiten ruckeln beim Update nicht.
+RUN nice -n 19 npm ci
 
 # 2) Webseite bauen
 FROM abhaengigkeiten AS bauen
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY . .
+# Fehler-Sammler (Sentry): Release = Git-Commit (.git fehlt im Build, darum gibt scripts/deploy.sh ihn mit).
+# Source Maps lädt next.config.ts nur hoch, wenn SENTRY_ORG, SENTRY_PROJECT und das Build-Secret sentry_auth_token
+# (docker-compose.yml) gesetzt sind – danach werden sie gelöscht und nie ausgeliefert. Ohne: normaler Build.
+ARG GIT_COMMIT= SENTRY_ORG= SENTRY_PROJECT= SENTRY_URL= SENTRY_REPO=
 # Beim Bauen gibt es noch keine .env. Der Platzhalter gilt nur für diesen Befehl
 # und landet nicht im fertigen Container (der echte Wert kommt aus der .env).
-RUN BETTER_AUTH_SECRET=nur-zum-bauen-kein-echtes-geheimnis-0000000000 npm run build \
+RUN --mount=type=secret,id=sentry_auth_token \
+    SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" \
+    SENTRY_RELEASE="$GIT_COMMIT" \
+    BETTER_AUTH_SECRET=nur-zum-bauen-kein-echtes-geheimnis-0000000000 nice -n 19 npm run build \
  && npm prune --omit=dev \
  && chmod -R a+rX inhalte   # Inhalte müssen für den Benutzer "node" lesbar sein
 
@@ -46,6 +55,10 @@ COPY --from=bauen /app/inhalte ./inhalte
 COPY --from=bauen /app/drizzle ./drizzle
 COPY --from=bauen /app/scripts ./scripts
 COPY --from=bauen /app/lib ./lib
+
+# Release für den Fehler-Sammler (Sentry) zur Laufzeit
+ARG GIT_COMMIT=
+ENV SENTRY_RELEASE=$GIT_COMMIT
 
 # Ordner für hochgeladene Mitschriften (wird als Volume eingehängt und gehört "node")
 RUN mkdir -p /app/uploads && chown node:node /app/uploads

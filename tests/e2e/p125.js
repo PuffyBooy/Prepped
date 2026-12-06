@@ -126,7 +126,7 @@ function aufraeumen() {
     console.log('3 Vorlage einsetzen');
     await panel.locator('[data-vorlage="lernseite"]').click();
     pruef(await warte(async () => (await l.locator('[data-start-panel]').count()) === 0, 5000), 'Start-Panel weg');
-    pruef((await l.locator('.bkx-blatt').innerText()).includes('Worum geht es?'), 'Vorlage „Lernseite klassisch“ auf der Seite');
+    pruef(await warte(async () => (await l.locator('.bkx-blatt').innerText()).includes('Worum geht es?'), 5000), 'Vorlage „Lernseite klassisch“ auf der Seite');
     await l.waitForTimeout(1600);
     await gespeichert(l);
     pruef(await warte(() => sql(`select bloecke::text from stoff_seite where id = ${SEITE}`).includes('abschnitt')), 'Bausteine gespeichert');

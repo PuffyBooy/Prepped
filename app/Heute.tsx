@@ -28,6 +28,7 @@ import TageszielRing from "@/components/TageszielRing";
 import ErsteSchritte from "@/components/ErsteSchritte";
 import { ersteSchritteStand } from "@/lib/erste-schritte";
 import { dranbleibenStand } from "@/lib/dranbleiben";
+import { planVon, startphaseStand } from "@/lib/plaene";
 
 const TAG = new Intl.DateTimeFormat("de-AT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Vienna" });
 const KURZ = new Intl.DateTimeFormat("de-AT", { weekday: "short", day: "numeric", month: "numeric", timeZone: "Europe/Vienna" });
@@ -103,14 +104,19 @@ function PruefungZeile({ p, bald = true }: { p: Pruefung; bald?: boolean }) {
 
 /** Startseite nach dem Login: was heute wichtig ist, je nach Rolle. */
 export default async function Heute({ ich, tourZeigen = false }: { ich: AktuellerNutzer; tourZeigen?: boolean }) {
+  // Vorladen für den Startphase-Hinweis im Kopf (gleiche Bedingungen wie components/StartphaseHinweis.tsx)
+  if (ich.rolle !== "admin" && !ich.demo) void startphaseStand().then((sp) => (sp.aktiv ? planVon(ich) : null)).catch(() => {});
   // Einführung: automatisch nur für neue Accounts, sonst über „Mein Konto → Tour ansehen“ (/?tour=1)
-  const stand = await startStand(ich.id);
+  const [stand, appAn] = await Promise.all([
+    startStand(ich.id),
+    // Etappe 17 (Schalter „app_installieren“): Hinweis „Prepped als App“ – nicht in der Demo und nicht beim „Ansehen als“
+    !ich.demo && !ich.ansichtVon ? schalterAn("app_installieren", ich) : false,
+  ]);
   const tour = !ich.ansichtVon && (tourZeigen || stand.tourOffen);
   // „Was ist neu?“ nicht gleichzeitig mit der Einführung
   const neu = ich.ansichtVon || tour ? [] : neuigkeitenFuer(ich.rolle, stand.erstelltAm, stand.neuigkeitenGelesen);
   const oben = neu.length ? <Neuigkeiten liste={neu} /> : null;
-  // Etappe 17 (Schalter „app_installieren“): Hinweis „Prepped als App“ – nicht in der Demo und nicht beim „Ansehen als“
-  const app = !ich.demo && !ich.ansichtVon && (await schalterAn("app_installieren", ich)) ? <AppHinweis /> : null;
+  const app = appAn ? <AppHinweis /> : null;
   return (
     <>
       {ich.rolle === "mitglied" ? <FuerSchueler ich={ich} oben={oben} app={app} /> : <FuerLehrkraft ich={ich} oben={oben} app={app} />}
@@ -126,18 +132,20 @@ async function tourWissen(ich: AktuellerNutzer) {
 }
 
 async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: React.ReactNode; app: React.ReactNode }) {
-  const optionen = await inhaltOptionen(ich);
-  const [faecher, pruefungen, blaetter, kurse, fehler, sets] = await Promise.all([
-    faecherLesen(optionen),
-    pruefungenLesen(optionen),
+  // alles gleichzeitig; was voneinander abhängt, hängt mit .then direkt dran
+  const faecherUndPruefungen = inhaltOptionen(ich).then((optionen) => Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]));
+  const kurseListe = kurseDesSchuelers(ich.id);
+  const [[, pruefungen], blaetter, kurse, fehler, sets, zuletzt, mitteilungen, ziel] = await Promise.all([
+    faecherUndPruefungen,
     meineBlaetter(ich.id),
-    kurseDesSchuelers(ich.id),
+    kurseListe,
     fehlerOffen(ich.id),
     setsLesen(ich.id),
+    faecherUndPruefungen.then(([f]) => zuletztGelernt(ich.id, f)),
+    kurseListe.then((k) => mitteilungenLesen(k.map((x) => x.id), 14)),
+    // Etappe 14: Tagesziel (Schalter „tagesziel“) als Zeile in der Kachel „Üben“
+    ich.ansichtVon ? null : schalterAn("tagesziel", ich).then((an) => (an ? dranbleibenStand(ich.id) : null)),
   ]);
-  const [zuletzt, mitteilungen] = await Promise.all([zuletztGelernt(ich.id, faecher), mitteilungenLesen(kurse.map((k) => k.id), 14)]);
-  // Etappe 14: Tagesziel (Schalter „tagesziel“) als Zeile in der Kachel „Üben“
-  const ziel = !ich.ansichtVon && (await schalterAn("tagesziel", ich)) ? await dranbleibenStand(ich.id) : null;
   const jetzt = jetztMs();
   const kommend = aufteilen(pruefungen).kommend.slice(0, 4);
   const offen = blaetter
@@ -327,9 +335,11 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
 }
 
 async function FuerLehrkraft({ ich, oben, app }: { ich: AktuellerNutzer; oben: React.ReactNode; app: React.ReactNode }) {
-  const optionen = await inhaltOptionen(ich);
-  const namen = await fachNamen();
-  const [kurseAlle, pruefungen, postfach] = await Promise.all([kurseDerLehrkraft(ich, namen), pruefungenLesen(optionen), ich.ansichtVon ? Promise.resolve([]) : postfachLesen(ich)]);
+  const [kurseAlle, pruefungen, postfach] = await Promise.all([
+    fachNamen().then((namen) => kurseDerLehrkraft(ich, namen)),
+    inhaltOptionen(ich).then(pruefungenLesen),
+    ich.ansichtVon ? Promise.resolve([]) : postfachLesen(ich),
+  ]);
   // Admin sieht hier nur Kurse, in denen er selbst unterrichtet – alle Kurse stehen im Admin-Bereich
   const kurse = ich.rolle === "admin" ? kurseAlle.filter((k) => k.lehrkraefte.some((l) => l.id === ich.id)) : kurseAlle;
   const neu = postfach.filter((e) => e.neu);

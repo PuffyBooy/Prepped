@@ -475,10 +475,24 @@ export default async function DatenschutzSeite() {
             },
             {
               daten:
-                "Fehlerberichte: Art und Text des Fehlers, Programmstelle, Seite (ohne Namen oder Codes in der Adresse), Browser-Kennung – keine IP-Adresse, kein Name",
+                "Fehlerberichte: Art und Text des Fehlers, Programmstelle, Seite als allgemeines Muster (z. B. „/profil/[name]“, ohne Namen, Codes oder Teile nach „?“), Browser und Gerätetyp, Programmversion, deine Rolle und eine verschlüsselte Kennung deines Kontos, aus der sich weder Name noch E-Mail-Adresse ablesen lassen – keine IP-Adresse, keine Eingaben",
               zweck: "Fehler schnell finden und beheben",
               grundlage: interesse,
               dauer: "beim Fehler-Dienst höchstens 90 Tage (siehe Empfänger)",
+            },
+            {
+              daten:
+                "Leistungsdaten beim Fehler-Dienst, nur für einen zufälligen Teil der Seitenaufrufe: Ladezeiten der Seite und ihrer Teile, Reaktionszeit auf Klicks, Verschieben des Layouts, Dauer der Server-Antwort – mit denselben Angaben wie bei den Fehlerberichten, ohne IP-Adresse und ohne Eingaben",
+              zweck: "langsame Seiten und Server-Anfragen finden",
+              grundlage: interesse,
+              dauer: "beim Fehler-Dienst höchstens 90 Tage",
+            },
+            {
+              daten:
+                "Sitzungsaufzeichnung, nur für einen kleinen, zufälligen Teil der Besuche (meist nur die Zeit kurz vor einem Fehler): wie die Seite aufgebaut war, wohin geklickt und gescrollt wurde. Alle Texte und Eingaben sind dabei unkenntlich gemacht, Bilder, Videos und eingebettete Inhalte fehlen ganz, Inhalte von Anfragen werden nicht aufgezeichnet",
+              zweck: "sehen, wo Fehler entstehen und wo Neue hängen bleiben",
+              grundlage: einwilligung + " – nur wenn du im Cookie-Banner „Statistik“ erlaubst",
+              dauer: "beim Fehler-Dienst höchstens 90 Tage",
             },
             {
               daten: "Messwerte zur Geschwindigkeit (Seitengruppe, Ladezeit) – ohne Personenbezug",
@@ -725,8 +739,9 @@ export default async function DatenschutzSeite() {
         </p>
         <ul>
           <li>
-            <b>Statistik:</b> <span className="mono">prepped_besucher</span> (eine Zufallszahl, 12 Monate) – siehe „Website und Betrieb“ oben. Alles
-            bleibt auf unserem Server.
+            <b>Statistik:</b> <span className="mono">prepped_besucher</span> (eine Zufallszahl, 12 Monate) – siehe „Website und Betrieb“ oben. Die
+            Besucherstatistik bleibt auf unserem Server. Zusätzlich darf dann bei einem kleinen Teil der Besuche eine Sitzungsaufzeichnung mit
+            unkenntlich gemachten Texten und Eingaben an den Fehler-Dienst gehen (siehe „Website und Betrieb“).
           </li>
           <li>
             <b>Schneller laden:</b> Ein Service Worker speichert Schriften, Formel-Dateien und Programmteile auf deinem Gerät. Es werden keine Daten
@@ -792,8 +807,10 @@ export default async function DatenschutzSeite() {
             </li>
           )}
           <li>
-            <b>Fehlerberichte</b> (falls eingerichtet): ein Dienst zur Fehlersuche mit Speicherort in der EU bzw. auf unserem eigenen Server – bekommt
-            nur die technischen Angaben aus „Website und Betrieb“, keinen Namen und keine IP-Adresse von dir.
+            <b>Fehlerberichte, Leistungsdaten und Sitzungsaufzeichnung</b> (falls eingerichtet): Sentry (Functional Software, Inc., USA) mit
+            Speicherort in der EU, als Auftragsverarbeiter. Die Daten gehen zuerst an unseren eigenen Server und erst von dort weiter, Sentry erfährt
+            deine IP-Adresse also nicht. Sentry bekommt nur die Angaben aus „Website und Betrieb“, keinen Namen, keine E-Mail-Adresse und keine
+            Eingaben. Für einen Zugriff aus den USA gelten die EU-Standardvertragsklauseln bzw. das EU-US Data Privacy Framework.
           </li>
           <li>
             <b>Verfügbarkeits-Überwachung</b> (falls eingerichtet): unser Server meldet einem Überwachungsdienst alle paar Minuten „läuft“ – ohne

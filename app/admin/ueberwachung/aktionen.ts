@@ -8,7 +8,7 @@ import { abfragenZuruecksetzen } from "@/lib/messung";
 import { protokollieren } from "@/lib/protokoll";
 import { adminPflicht } from "@/lib/session";
 import { herzschlagSenden, herzschlagUrlSpeichern } from "@/lib/herzschlag";
-import { dsnSpeichern, fehlerMelden } from "@/lib/fehler-sammler";
+import { dsnSpeichern, fehlerMelden, ratenSpeichern } from "@/lib/fehler-sammler";
 
 type Ergebnis = { ok: boolean; text: string };
 
@@ -77,8 +77,22 @@ export async function sammlerSpeichernAktion(_v: Ergebnis | null, f: FormData): 
   await protokollieren("info", "einstellungen", "Fehler-Sammler gespeichert", { id: ich.id, name: ich.benutzername });
   revalidatePath("/admin/ueberwachung");
   if (!dsn.trim()) return { ok: true, text: "Gespeichert. Fehler-Sammler ist aus." };
-  const ok = await fehlerMelden({ quelle: "server", art: "Testfehler", text: `Testfehler aus Prepped (Admin → Überwachung, ${new Date().toISOString()})`, ort: "Admin → Überwachung" });
+  // immer direkt (nicht über das SDK), damit wir die Antwort des Dienstes sehen
+  const ok = await fehlerMelden({ quelle: "server", art: "Testfehler", text: `Testfehler aus Prepped (Admin → Überwachung, ${new Date().toISOString()})`, ort: "Admin → Überwachung" }, undefined, true);
   return ok
     ? { ok: true, text: "Gespeichert. Ein Testfehler ist beim Dienst angekommen – schau dort nach." }
     : { ok: false, text: "Gespeichert, aber der Dienst hat den Testfehler nicht angenommen. Bitte den DSN prüfen." };
+}
+
+/** Fehler-Sammler: Anteile für Leistungsdaten und Session-Replay (Prozent) */
+export async function sammlerRatenAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
+  pruefeFormular(f);
+  const ich = await adminPflicht();
+  const zahl = (n: string) => Number(String(f.get(n) ?? "").replace(",", "."));
+  const r = { leistung: zahl("sammler-leistung"), replay: zahl("sammler-replay"), replayFehler: zahl("sammler-replay-fehler") };
+  if (!Object.values(r).every((w) => Number.isFinite(w) && w >= 0 && w <= 100)) return { ok: false, text: "Bitte jeweils eine Zahl zwischen 0 und 100." };
+  await ratenSpeichern(r);
+  await protokollieren("info", "einstellungen", `Fehler-Sammler: Leistungsdaten ${r.leistung} %, Replay ${r.replay} % / bei Fehlern ${r.replayFehler} %`, { id: ich.id, name: ich.benutzername });
+  revalidatePath("/admin/ueberwachung");
+  return { ok: true, text: "Gespeichert. Gilt im Browser ab dem nächsten Seitenaufruf, am Server innerhalb einer Minute." };
 }
