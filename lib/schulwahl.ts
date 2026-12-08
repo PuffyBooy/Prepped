@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { klasse } from "@/lib/db/schema";
 import { lesen, schreiben } from "@/lib/einstellungen";
 import { schuleZuId, type Schule } from "@/lib/schulen";
+import { istSchulInstallation } from "@/lib/schul-installation";
 
 /**
  * Schulwahl beim Registrieren und im Konto (Etappe 2): kleine Hilfen rund um lib/schulen.ts.
@@ -13,9 +14,13 @@ import { schuleZuId, type Schule } from "@/lib/schulen";
 
 const OFFEN_SCHLUESSEL = "registrierung_offen";
 
-/** Darf man sich ohne Code registrieren? (Admin-Schalter „Offene Registrierung (ohne Code)“, Vorgabe: ja) */
+/**
+ * Darf man sich ohne Code registrieren? (Admin-Schalter „Offene Registrierung (ohne Code)“, Vorgabe: ja).
+ * In einer Schul-Installation (lib/schul-installation.ts) ist die Vorgabe nein – wie bisher bei Sacré Coeur nur mit
+ * Code von der Lehrkraft. Der Admin kann es dort trotzdem einschalten.
+ */
 export async function offeneRegistrierungLesen(): Promise<boolean> {
-  return ((await lesen(OFFEN_SCHLUESSEL)) ?? "ja") !== "nein";
+  return ((await lesen(OFFEN_SCHLUESSEL)) ?? (istSchulInstallation() ? "nein" : "ja")) !== "nein";
 }
 
 export async function offeneRegistrierungSetzen(an: boolean) {

@@ -64,7 +64,7 @@ async function registrieren(b, d) {
 }
 
 (async () => {
-  sql(`delete from "user" where username in ('p132.ohne','p132.code')`);
+  sql(`delete from "user" where username in ('p132.ohne','p132.code','p132.zu')`);
   sql(`delete from schule where slug='${SLUG}'`);
   sql(`delete from einstellung where schluessel='registrierung_offen'`);
   sql(`insert into schule (slug, name, ort, plz, schultyp, status, offiziell) values ('${SLUG}', '${SCHULNAME}', 'Testberg', '1234', 'AHS', 'pilot', true)`);
@@ -100,6 +100,10 @@ async function registrieren(b, d) {
     pruef(!(await p.locator('main').innerText()).includes('Sacré Coeur?'), 'kein Link zu Sacré Coeur');
 
     console.log('3 Registrieren: keine Schulwahl, gleich an der Schule');
+    // Vorgabe in einer Schul-Installation: nur mit Code (wie bisher bei Sacré Coeur)
+    const z = await registrieren(b, { vorname: 'Zora', benutzername: 'p132.zu' });
+    pruef(!z.da && sql(`select count(*) from "user" where username='p132.zu'`) === '0', 'ohne Code standardmäßig kein Konto');
+    sql(`insert into einstellung (schluessel, wert) values ('registrierung_offen', 'ja')`);
     const o = await registrieren(b, { vorname: 'Olga', benutzername: 'p132.ohne' });
     pruef(o.ohneWahl && o.feste.includes(SCHULNAME), `keine Schulwahl, „Deine Schule: ${SCHULNAME}“`);
     pruef(o.da, 'registriert (ohne Code)');
@@ -156,7 +160,7 @@ async function registrieren(b, d) {
   }
   await b.close();
   try { process.kill(-server.pid, 'SIGTERM'); } catch {}
-  sql(`delete from "user" where username in ('p132.ohne','p132.code')`);
+  sql(`delete from "user" where username in ('p132.ohne','p132.code','p132.zu')`);
   sql(`delete from schule where slug='${SLUG}'`);
   console.log(`\n${ok} ok, ${fail} fehlgeschlagen`);
   process.exit(fail ? 1 : 0);
