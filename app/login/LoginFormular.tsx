@@ -57,6 +57,9 @@ function Kopf({ titel, children }: { titel: string; children?: React.ReactNode }
  * mit Avatar, Name vorausgefüllt, „Nicht du?“ vergisst es. Gemerkt wird nur mit dem Häkchen „Auf diesem Gerät merken“
  * (Vorgabe aus; schon angehakt nur, wenn das Gerät die Person bereits kennt). Ohne Häkchen wird nichts gespeichert.
  * Der Avatar kommt NUR aus diesem Cookie, nie vom Server zu einem eingetippten Namen.
+ * `name` (/login?name=…, z. B. von prepped.at für ein Konto, das es nur in dieser Schul-Installation gibt): Name
+ * vorausgefüllt, es geht gleich mit dem Passwort weiter („ändern“ führt zurück zum ersten Schritt).
+ * `andereAnmeldung`: Link „Nicht an dieser Schule?“ (Vorgabe /login; null = ohne Link, z. B. in einer Schul-Installation ohne Basis-Domain).
  */
 export default function LoginFormular({
   meldung,
@@ -66,6 +69,8 @@ export default function LoginFormular({
   schule,
   gemerkt: gemerktStart = null,
   oben,
+  name: vorName = "",
+  andereAnmeldung = "/login",
 }: {
   meldung?: string;
   weiter?: string | null;
@@ -75,11 +80,13 @@ export default function LoginFormular({
   gemerkt?: { benutzername: string; vorname: string; bild: PersonBild } | null;
   /** Etappe 9: „Mit Google/Apple weiter“ (components/SozialKnoepfe.tsx) und deren Fehler – oben im ersten Schritt */
   oben?: React.ReactNode;
+  name?: string;
+  andereAnmeldung?: string | null;
 }) {
   const router = useRouter();
-  const [schritt, setSchritt] = useState<Schritt>("start");
+  const [schritt, setSchritt] = useState<Schritt>(vorName ? "passwort" : "start");
   const [gemerkt, setGemerkt] = useState(gemerktStart);
-  const [name, setName] = useState(gemerktStart?.benutzername ?? "");
+  const [name, setName] = useState(vorName || (gemerktStart?.benutzername ?? ""));
   const [fehler, setFehler] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(meldung ?? null);
   const [codeFalsch, setCodeFalsch] = useState(false);
@@ -508,9 +515,11 @@ export default function LoginFormular({
             <span>
               Neu hier? <Link href="/registrieren">Registrieren</Link>
             </span>
-            <span>
-              Nicht an dieser Schule? <Link href="/login">Zur normalen Anmeldung</Link>
-            </span>
+            {andereAnmeldung && (
+              <span>
+                Nicht an dieser Schule? <Link href={andereAnmeldung}>Zur normalen Anmeldung</Link>
+              </span>
+            )}
           </>
         ) : (
           <>

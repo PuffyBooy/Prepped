@@ -96,6 +96,12 @@ services:
       SC_DOMAIN: ${SC_DOMAIN:-}
       SC_INTERN_URL: ${SC_INTERN_URL:-}
       INTERN_GEHEIMNIS: ${INTERN_GEHEIMNIS:-}
+      # Schul-Installation (lib/schul-installation.ts): Slug der einen Schule, z. B. sacre-coeur. Leer = normales Prepped.
+      SCHUL_INSTALLATION: ${SCHUL_INSTALLATION:-}
+      # Login-Cookie (lib/login-cookie.ts): COOKIE_DOMAIN=prepped.at → Cookie für die ganze Domain mit Präfix „sc“
+      # (wie bisher bei Sacré Coeur, so bleibt dort jeder angemeldet). Leer = nur der eigene Host, Präfix „prepped“.
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      COOKIE_PRAEFIX: ${COOKIE_PRAEFIX:-}
       UPLOAD_ORDNER: /app/uploads
       # E-Mail (optional, siehe docs/email.md)
       SMTP_HOST: ${SMTP_HOST:-}

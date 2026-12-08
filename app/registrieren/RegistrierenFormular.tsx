@@ -14,8 +14,10 @@ const SCHRITT1 = ["vorname", "nachname", "benutzername", "email", "passwort"];
  * der andere ist nur ausgeblendet – abgeschickt wird alles zusammen an EINE Server-Funktion (registrieren).
  * Mit `einladung` (Token aus dem Einladungslink) entfällt das Feld für den Klassen-Code.
  * `codeNoetig`: offene Registrierung aus (Admin-Schalter) – dann muss ein Code angegeben werden.
+ * `festeSchule`: Schul-Installation (lib/schul-installation.ts) – keine Schulwahl, man kommt gleich zu dieser Schule
+ * (Name der Schule; leer, wenn sie noch nicht angelegt ist).
  */
-export default function RegistrierenFormular({ einladung, codeNoetig = true }: { einladung?: string; codeNoetig?: boolean } = {}) {
+export default function RegistrierenFormular({ einladung, codeNoetig = true, festeSchule }: { einladung?: string; codeNoetig?: boolean; festeSchule?: string } = {}) {
   const botLoesung = useBotSchutz();
   const formRef = useRef<HTMLFormElement>(null);
   const [schritt, setSchritt] = useState<1 | 2>(1);
@@ -236,20 +238,30 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true }: {
             <span className="hilfe">{codeNoetig ? "Bringt dich gleich in die richtige Klasse." : "Optional – bringt dich gleich in die richtige Klasse."}</span>
           </div>
         )}
-        <div className="feld">
-          <label htmlFor="schulSuche">
-            Deine Schule <span className="leise klein">optional</span>
-          </label>
-          <SchulWahl id="schulSuche" name="schuleId" ohneSchule />
-          <span className="hilfe">Name, Ort, PLZ oder Adresse eintippen – oder „Ohne Schule“. Mit Schul-Mail-Adresse ist die Schule gleich bestätigt.</span>
-        </div>
-        <div className="feld">
-          <label htmlFor="schulCode">
-            Schul-Code <span className="leise klein">falls du einen hast</span>
-          </label>
-          <input className="eingabe mono" id="schulCode" name="schulCode" autoComplete="off" autoCapitalize="none" maxLength={40} />
-          <span className="hilfe">Bestätigt, dass du an der gewählten Schule bist. Bekommst du von deiner Schule.</span>
-        </div>
+        {festeSchule !== undefined ? (
+          festeSchule && (
+            <p className="leise" data-test="feste-schule">
+              Deine Schule: <b>{festeSchule}</b>
+            </p>
+          )
+        ) : (
+          <>
+            <div className="feld">
+              <label htmlFor="schulSuche">
+                Deine Schule <span className="leise klein">optional</span>
+              </label>
+              <SchulWahl id="schulSuche" name="schuleId" ohneSchule />
+              <span className="hilfe">Name, Ort, PLZ oder Adresse eintippen – oder „Ohne Schule“. Mit Schul-Mail-Adresse ist die Schule gleich bestätigt.</span>
+            </div>
+            <div className="feld">
+              <label htmlFor="schulCode">
+                Schul-Code <span className="leise klein">falls du einen hast</span>
+              </label>
+              <input className="eingabe mono" id="schulCode" name="schulCode" autoComplete="off" autoCapitalize="none" maxLength={40} />
+              <span className="hilfe">Bestätigt, dass du an der gewählten Schule bist. Bekommst du von deiner Schule.</span>
+            </div>
+          </>
+        )}
         <fieldset className="feld reg-alter" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
           <legend style={{ padding: 0, fontWeight: 700, marginBottom: 6 }}>
             Bist du mindestens 14 Jahre alt? <span className="leise klein">für Schüler:innen</span>
