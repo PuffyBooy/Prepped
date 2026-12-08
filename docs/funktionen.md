@@ -21,6 +21,7 @@ Entwicklung und Aufbau des Codes: [entwicklung.md](entwicklung.md).
 11. [System (Kommandozentrale)](#system-kommandozentrale)
 12. [Termine und Erinnerungen](#termine-und-erinnerungen)
 13. [Einladungslinks](#einladungslinks)
+14. [Aktives Feedback (kurze Fragen)](#aktives-feedback-kurze-fragen)
 
 ---
 
@@ -94,7 +95,7 @@ Nach der Installation brauchst du den Server nicht mehr. Der Admin-Bereich hat l
 | **Kurse** | alle Kurse nach Fach; die Kursseite ist dieselbe wie bei der Lehrkraft, nur im Admin |
 | **Personen** | alle Accounts · Einladungen & Codes (auch der allgemeine Klassen-Code) |
 | **Prüfungen** | alle Prüfungen der Schule |
-| **Postfach** | Anfragen von Schulen · Vorschläge freigeben · Mitschriften · Wünsche |
+| **Postfach** | Anfragen von Schulen · Vorschläge freigeben · Mitschriften · Wünsche · Feedback · Umfragen · Meldungen |
 | **Einstellungen** (unten) | E-Mail · KI · Zustand & Backup · Impressum & Datenschutz · Nutzung · Protokoll |
 
 Oben rechts ist immer **„+ Neu“**: Fach, Thema, Klasse und Kurs legst du in einem kleinen Fenster an und landest gleich
@@ -441,3 +442,19 @@ dort „Nochmal“ starten, wartende abbrechen. Abgearbeitet wird im App-Prozess
 *Admin → Einladungen*: Link erstellen (als Lehrkraft oder Schüler:in, optional gleich in eine Klasse, gültig 1–90 Tage,
 für 1 Person oder mehrere). Wer den Link öffnet, registriert sich **ohne Klassen-Code** und bekommt die Rolle sofort.
 Mit E-Mail-Adresse geht der Link gleich per Mail raus. Links lassen sich widerrufen; abgelaufene werden nach 30 Tagen gelöscht.
+
+## Aktives Feedback (kurze Fragen)
+
+Schalter „umfragen“ (*Admin → Personen → Tester & Schalter*). Kleine Karte „Wie war das?“ (🙁 😐 🙂, danach Chips und ein
+freiwilliger Satz) nach Übung, Abgabe, Lernkarten-Runde, Probeschularbeit, KI-Freigabe (Lehrkraft) und Tour; 👍/👎 unter
+jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen?“ (0–10). Stellen und Fragen:
+`lib/umfragen-stellen.ts`, Regeln: `lib/umfragen.ts`.
+
+- **Nicht nerven:** höchstens 1 Frage am Tag, 3 pro Woche, dieselbe Stelle erst nach ihrer Pause; weggeklickt → 30 Tage
+  Ruhe, zweimal weggeklickt → dort aus. Unter 14 kein Textfeld. Nie in der Demo oder beim „Ansehen als“.
+- **Mein Konto → Benachrichtigungen → Kurze Fragen:** „Keine kurzen Fragen mehr zeigen“ (die Tutor-Daumen bleiben).
+- **Admin → Postfach → Umfragen** (`/admin/umfragen`): je Stelle Anzahl, Anteile 🙂/😐/🙁 bzw. 👍, NPS beim
+  Weiterempfehlen, häufigste Gründe und ein Verlauf; Filter Zeitraum (7/30/90 Tage), Schule, Rolle, Fach. Dazu die
+  schlechtesten Übungen, die letzten 👎 beim Tutor (ohne Gesprächsinhalt) und die neuesten Antworten mit Text
+  (Text landet zusätzlich im Feedback-Postfach). Jede Stelle lässt sich dort einzeln abschalten.
+- Im „Meine Daten“-Export enthalten; beim Löschen des Kontos bleibt nur die Antwort ohne Person und ohne Text.

@@ -77,6 +77,7 @@ Prepped/
 | `material` | Material der Lehrkräfte: Dateien, Videos, YouTube/Vimeo-Links, ausgelesener Text für die KI (Dateien unter `uploads/material`) |
 | `erinnerung_versand` | Welche Erinnerungs-Mail an wen ging (damit keine doppelt kommt), 60 Tage |
 | `mail_abmeldung` | Erinnerungen, die jemand unter „Mein Konto“ abbestellt hat |
+| `umfrage_antwort`, `umfrage_gezeigt` | Aktives Feedback (`lib/umfragen.ts`): Antworten auf die kurzen Fragen (Stelle, Wert, Chips, freiwilliger Text, Fach, Rolle, Schule; 24 Monate, Text 12) und wann jemand wo zuletzt gefragt/weggeklickt hat (13 Monate). Auswertung unter *Admin → Postfach → Umfragen* |
 | `ki_auftrag`, `ki_nutzung` | KI-Seitenbau: Aufträge (30 Tage) und Kosten pro Anfrage (für das Monatsbudget, 13 Monate) |
 | `uebungsset`, `uebungs_versuch` | Eigene Übungssets der Schüler:innen (Themen, Übungsarten, Aufgaben als Bausteine) und Ergebnisse im Prüfungsmodus. Nur die Person selbst (Row Level Security). |
 | `fehlerheft` | Falsch beantwortete Aufgaben (aus Sets und Lernseiten) mit der eigenen Antwort, zum gezielten Wiederholen. Nur die Person selbst. |

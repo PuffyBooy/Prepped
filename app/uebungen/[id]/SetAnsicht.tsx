@@ -10,10 +10,11 @@ import type { UebungsErgebnis } from "@/components/bloecke/uebung-kontext";
 import type { Block } from "@/lib/bloecke";
 import WartenShow from "@/components/wow/WartenShow";
 import { feiern } from "@/components/wow/feier";
+import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { setLoeschen, setMehrAktion, setStatus, versuchSpeichern } from "../aktionen";
 
 type Props = {
-  set: { id: number; status: string; fehler: string | null; bloecke: Block[]; anzahl: number; fokus?: string | null };
+  set: { id: number; status: string; fehler: string | null; bloecke: Block[]; anzahl: number; fokus?: string | null; fach?: string | null };
   versuche: { id: number; richtig: number; gesamt: number; note: number | null; wann: string }[];
   /** Idee 9 (Schalter wow_momente): was die KI beim Bauen tut; null = bisherige Anzeige mit Ladebalken */
   warten?: { titel: string; schritte: string[] } | null;
@@ -83,9 +84,11 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
       }
       versuchSpeichern(set.id, richtig, gesamt, dauer)
         .then((r) => setErgebnis({ richtig, gesamt, note: r.note }))
-        .catch(() => setErgebnis({ richtig, gesamt, note: null }));
+        .catch(() => setErgebnis({ richtig, gesamt, note: null }))
+        // Aktives Feedback (lib/umfragen.ts): nach dem Ergebnis vielleicht kurz fragen – erst das Ergebnis sehen lassen
+        .finally(() => umfrageAnfragen("uebung", { bezug: String(set.id), fach: set.fach ?? undefined, verzoegerung: 1500 }));
     }, 600);
-  }, [set.id]);
+  }, [set.id, set.fach]);
 
   // Prüfungsmodus: Uhr – ist die Zeit um, wird automatisch abgegeben
   useEffect(() => {

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import Md, { mdVorladen } from "@/components/bloecke/Md";
 import { quellenHost, quellenLesen, websucheAngebot, WEBSUCHE_FRAGE } from "@/lib/websuche";
 import {
@@ -37,6 +37,8 @@ import WartenShow from "@/components/wow/WartenShow";
 import { useWow } from "@/components/wow/useWow";
 import "@/components/wow/tutor.css";
 import type { ElternAnzeige } from "@/lib/eltern";
+import TutorDaumen from "@/components/umfrage/TutorDaumen";
+import { umfragePost } from "@/components/umfrage/umfrage-client";
 
 /** teile: Antwort mit Werkzeugen (Text, ✓-Zeilen, Karten), sonst nur text */
 type Nachricht = { rolle: "user" | "assistant"; text: string; mitFoto?: boolean; vorschau?: string; teile?: Teil[] | null };
@@ -236,6 +238,17 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   useEffect(() => {
     zustandRef.current = { verlauf, chatId, laeuft, uebrig, zugestimmt };
   });
+  // Aktives Feedback (lib/umfragen.ts): 👍/👎 unter fertigen Antworten – nur, wenn die Stelle „tutor“ für die Person an ist.
+  // Einmal nachfragen, sobald es die erste fertige Antwort gibt (nicht schon beim Laden jeder Lernseite).
+  const [daumen, setDaumen] = useState<{ an: boolean; freitext: boolean } | null>(null);
+  const daumenGefragtRef = useRef(false);
+  const fertigeAntwortDa = !laeuft && verlauf.some((n) => n.rolle === "assistant" && n.text);
+  useEffect(() => {
+    if (!fertigeAntwortDa || daumenGefragtRef.current) return;
+    daumenGefragtRef.current = true;
+    void umfragePost({ aktion: "info", stelle: "tutor" }).then((d) => setDaumen({ an: d?.an === true, freitext: d?.freitext === true }));
+  }, [fertigeAntwortDa]);
+  const daumenFach = bereichId.startsWith("allgemein/") ? (bereichId.split("/")[1] === "alle" ? undefined : bereichId.split("/")[1]) : bereichId.split("/")[0];
   // 🎙 im Eingabefeld: abgeschriebener Text kommt ins Feld (zum Nachbessern), abgeschickt wird wie getippt
   const sprache = useAufnahme((t) => {
     setEingabe((alt) => (alt.trim() ? `${alt.trimEnd()} ${t}` : t).slice(0, MAX_LAENGE));
@@ -768,8 +781,9 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               </div>
             )}
             {verlauf.length === 0 && kannFragen && (muendlichWahl ? muendlichFrage : kacheln)}
-            {verlauf.map((n, i) =>
-              // Stimm-Karte zeigt die Frage: steht in der Antwort sonst nichts, keine leere Sprechblase
+            {verlauf.map((n, i) => (
+              <Fragment key={i}>
+              {// Stimm-Karte zeigt die Frage: steht in der Antwort sonst nichts, keine leere Sprechblase
               stimmFrage && i === verlauf.length - 1 && !stimmFrage.vorher.trim() && !n.teile?.some((t) => t.typ !== "text") ? null : n.rolle === "assistant" && n.teile?.some((t) => t.typ !== "text") ? (
                 <AntwortMitTeilen
                   key={i}
@@ -814,8 +828,13 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                   n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")
                 )}
               </div>
-              ),
-            )}
+              )}
+              {/* Aktives Feedback: Daumen nur unter fertigen Antworten (nicht während sie läuft, nicht unter Fragen) */}
+              {daumen?.an && chatId && n.rolle === "assistant" && n.text && n.text !== "(Keine Antwort erhalten.)" && !(laeuft && i === verlauf.length - 1) && (
+                <TutorDaumen key={`${chatId}:${i}`} bezug={`${chatId}:${i}`} fach={daumenFach} freitext={daumen.freitext} />
+              )}
+              </Fragment>
+            ))}
             {stimmFrage && stimmStand && kannFragen && (
               <StimmKarte
                 frage={stimmFrage.frage}

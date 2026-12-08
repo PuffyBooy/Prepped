@@ -8,7 +8,7 @@ import FeedbackVerwalten from "./FeedbackVerwalten";
 
 export const metadata = { title: "Feedback" };
 
-type Filter = { status?: string; funktion?: string; seite?: string; schule?: string; sort?: string };
+type Filter = { status?: string; funktion?: string; seite?: string; schule?: string; sort?: string; id?: string };
 
 const personPfad = (kurzId: string) => `/admin/nutzer/${kurzId.toLowerCase()}`;
 
@@ -24,9 +24,11 @@ export default async function FeedbackSeite({ searchParams }: { searchParams: Pr
   const seite = Math.max(0, Number.parseInt(p.seite ?? "0", 10) || 0);
   // Etappe 8: nach Schule filtern und sortieren
   const schule = schulFilterLesen(p.schule);
+  // aus Admin → Postfach → Umfragen: nur dieses eine Feedback
+  const nurId = p.id && /^[1-9]\d{0,8}$/.test(p.id) ? Number(p.id) : undefined;
   const sortierung: FeedbackSortierung = p.sort && p.sort in FEEDBACK_SORTIERUNG ? (p.sort as FeedbackSortierung) : "neu";
   const [{ eintraege, mehr, zahlen, funktionen }, schulen] = await Promise.all([
-    feedbackLesen({ status: status === "alle" ? undefined : status, funktion: funktion || undefined, seite, schule, sortierung }),
+    feedbackLesen({ status: status === "alle" ? undefined : status, funktion: funktion || undefined, seite, schule, sortierung, id: nurId }),
     schulenMitPersonen(),
   ]);
 
@@ -50,6 +52,11 @@ export default async function FeedbackSeite({ searchParams }: { searchParams: Pr
         gehen automatisch mit. Deine Antwort bekommt die Person per Mail (wenn sie eine echte Adresse hat) und in ihrem Postfach; das Feedback ist dann erledigt.
       </p>
 
+      {nurId && (
+        <p className="meldung klein">
+          Nur Feedback #{nurId}. <Link href={link({})}>Alle zeigen</Link>
+        </p>
+      )}
       <nav className="feedback-filter" aria-label="Status">
         {[...FEEDBACK_STATUS, "alle" as const].map((s) => (
           <Link key={s} href={link({ status: s, seite: undefined })} className="knopf geist klein" aria-current={s === status ? "page" : undefined} data-status={s}>

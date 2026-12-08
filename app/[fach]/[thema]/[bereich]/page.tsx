@@ -290,7 +290,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         </FaecherBausteineAn>
         </MatheInteraktiv>
       ) : (
-        <ThemenRahmen src={`/api/inhalt/${fach.slug}/${thema.slug}/${bereich.slug}/index.html`} titel={bereich.titel} />
+        <ThemenRahmen src={`/api/inhalt/${fach.slug}/${thema.slug}/${bereich.slug}/index.html`} titel={bereich.titel} umfrage={{ bezug: bereich.id, fach: fach.slug }} />
       )}
       {/* Tutor-Chats sind privat – beim „Als Nutzer ansehen“ gibt es keinen Tutor */}
       {tutorDaten && (

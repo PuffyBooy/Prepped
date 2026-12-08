@@ -24,11 +24,14 @@ import {
   stoffBau,
   tutorChat,
   tutorFrage,
+  umfrageAntwort,
+  umfrageGezeigt,
   user,
   verification,
   weitergabe,
 } from "@/lib/db/schema";
 import { feedbackBildPfad } from "@/lib/feedback";
+import { NICHT_NERVEN } from "@/lib/umfragen";
 import { istVerschluesselt, verschluesseln } from "@/lib/geheim";
 import { ANFRAGE_AUFBEWAHRUNG_MONATE } from "@/lib/anfragen";
 import { chatAufbewahrungLesen } from "@/lib/einstellungen";
@@ -63,11 +66,17 @@ import { startphaseMailsWennFaellig } from "@/lib/plaene-mail";
  * - beantwortete Gruppen-Einladungen und eingelöste/abgelaufene Weitergabe-Links 30 Tage danach
  * - „Stoff hochladen“: Gespräch, Vorschlag und Vorprüfung 30 Tage nach dem Ende des Stapels leeren (der Stapel selbst bleibt)
  * - Lerntage (Dranbleiben) nach 14 Monaten
+ * - Antworten auf die kurzen Fragen (Aktives Feedback) nach 24 Monaten, ihr freiwilliger Text schon nach 12 Monaten
+ *   (wie das Feedback, in das er auch geht); „wann zuletzt gefragt“ (umfrage_gezeigt) 13 Monate nach dem letzten Fragen
+ *   (außer „zweimal weggeklickt = dort aus“, das bleibt, bis das Konto gelöscht wird)
  * Läuft höchstens einmal pro Stunde, ausgelöst von normalen Seitenaufrufen.
  */
 export const STATISTIK_TAGE = 30;
 /** Feedback/Kontaktformular und Fehler-Meldungen */
 export const FEEDBACK_AUFBEWAHRUNG_MONATE = 12;
+/** Aktives Feedback: Antworten auf die kurzen Fragen (lib/umfragen.ts) und „wann zuletzt gefragt“ */
+export const UMFRAGE_AUFBEWAHRUNG_MONATE = 24;
+export const UMFRAGE_GEZEIGT_MONATE = 13;
 /** Lerntage: die Serie schaut bis zu 400 Tage zurück (lib/dranbleiben.ts) – 14 Monate reichen sicher */
 export const LERNTAG_AUFBEWAHRUNG_MONATE = 14;
 const ABSTAND_MS = 60 * 60 * 1000;
@@ -140,7 +149,7 @@ async function datenAufraeumenIntern() {
   await demoAufraeumen();
 }
 
-/** Löschfristen für Feedback, Meldungen, Benutzernamen-Verlauf, Einladungen, Weitergaben, Einmalcodes, KI-Stapel und Lerntage */
+/** Löschfristen für Feedback, Umfrage-Antworten, Meldungen, Benutzernamen-Verlauf, Einladungen, Weitergaben, Einmalcodes, KI-Stapel und Lerntage */
 async function loeschfristenAnwenden() {
   // Feedback und Kontaktformular: erst die Zeilen, dann die Bilder (wie feedbackLoeschen in lib/feedback.ts)
   const altesFeedback = await db
@@ -151,6 +160,16 @@ async function loeschfristenAnwenden() {
     const b = f.bild ? feedbackBildPfad(f.bild) : null;
     if (b) await fs.rm(b.pfad, { force: true });
   }
+  // Aktives Feedback: Antworten nach 24 Monaten, der freiwillige Text schon nach 12 (wie das Feedback); Fragen-Stand nach 13
+  await db.delete(umfrageAntwort).where(lt(umfrageAntwort.erstelltAm, sql`now() - make_interval(months => ${UMFRAGE_AUFBEWAHRUNG_MONATE})`));
+  await db
+    .update(umfrageAntwort)
+    .set({ text: "" })
+    .where(sql`${umfrageAntwort.text} <> '' and ${umfrageAntwort.erstelltAm} < now() - make_interval(months => ${FEEDBACK_AUFBEWAHRUNG_MONATE})`);
+  // „zweimal weggeklickt = dort für immer aus“ bleibt stehen (sonst käme die Frage nach 13 Monaten wieder)
+  await db
+    .delete(umfrageGezeigt)
+    .where(sql`${umfrageGezeigt.zuletztAm} < now() - make_interval(months => ${UMFRAGE_GEZEIGT_MONATE}) and ${umfrageGezeigt.wegAnzahl} < ${NICHT_NERVEN.wegHoechstens}`);
   await db.delete(meldung).where(sql`coalesce(${meldung.bearbeitetAm}, ${meldung.erstelltAm}) < now() - make_interval(months => ${FEEDBACK_AUFBEWAHRUNG_MONATE})`);
   // alter Name nicht mehr reserviert → /@alt leitet ohnehin nicht mehr weiter (lib/benutzername.ts prüft reserviert_bis)
   await db.delete(benutzernameVerlauf).where(lt(benutzernameVerlauf.reserviertBis, new Date()));
