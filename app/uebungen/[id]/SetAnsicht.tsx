@@ -180,7 +180,8 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
           <span className="leise klein">Neue Aufgaben zu genau den Stellen, an denen du bisher Fehler gemacht hast. Am besten wie echt: Zeit wählen und „Prüfungsmodus starten“.</span>
         </section>
       )}
-      <section ref={leisteRef} className="panel uebung-leiste">
+      {/* data-tutor-pause: im laufenden Prüfungsmodus kein Seitenchat (globals.css blendet ihn aus) */}
+      <section ref={leisteRef} className="panel uebung-leiste" data-tutor-pause={pruefung && !abgegeben ? "" : undefined}>
         {pruefung && !abgegeben ? (
           <>
             <b className={`uebung-uhr${rest < 60 ? " knapp" : ""}`} aria-live="off">

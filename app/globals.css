@@ -3123,3 +3123,25 @@ body:has(.tutor-knopf) .umfrage-karte { bottom: calc(max(16px, env(safe-area-ins
 .tutor-daumen-knopf:hover { opacity: 1; background: var(--flaeche); }
 .tutor-daumen-knopf.an { opacity: 1; border-color: var(--ink); background: var(--flaeche); transform: scale(1.08); }
 .tutor-daumen-danke { font: 600 12px var(--f-mono); color: var(--muted); margin-left: 6px; }
+
+/*
+ * Seitenchat (components/TutorSeitenchat.tsx): der allgemeine Tutor schwebend auf Fach-Übersicht und Übungen.
+ * Am Tablet/Handy sitzt der Knopf rechts über der Leiste unten (nicht oben in der Kopfzeile wie auf den Lernseiten, dort
+ * wäre er über dem Seiteninhalt); der Feedback-Knopf und die Umfrage-Karte rücken schon über body:has(.tutor-knopf) nach oben.
+ * Unten etwas mehr Platz, damit der Knopf am Seitenende keine Knöpfe (z. B. „Abgeben“) verdeckt.
+ * data-tutor-pause (z. B. Prüfungsmodus eines Übungssets): Seitenchat ausblenden.
+ */
+body:has(.tutor-knopf.seitenchat, .tutor-fenster.seitenchat) main { padding-bottom: 96px; }
+body:has([data-tutor-pause]) :is(.tutor-knopf, .tutor-fenster).seitenchat { display: none !important; }
+.tutor-gross { white-space: nowrap; }
+.tutor-gross[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.tutor-gross-hinweis {
+  display: grid; gap: 8px; padding: 10px 12px; border-radius: 14px;
+  background: var(--accent-soft); border: 1px solid var(--line);
+}
+@media (max-width: 980px) {
+  button.tutor-knopf.seitenchat { top: auto; bottom: calc(var(--unten-hoehe) + 14px); right: max(14px, env(safe-area-inset-right, 0px)); }
+}
+@media (max-width: 560px) {
+  button.tutor-knopf.seitenchat { padding: 10px 14px; font-size: 14px; box-shadow: var(--shadow); }
+}
