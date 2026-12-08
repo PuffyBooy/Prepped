@@ -8,6 +8,8 @@ backups
 *.log
 demo-dist
 uploads
+# Lerninhalte der Schul-Installation: kommen als Ordner dazu (docker-compose.yml), nicht ins Image
+schul-inhalte
 # Testsystem: Code der neuen Version (scripts/testsystem.sh) und Testläufe
 .testsystem-code
 tests

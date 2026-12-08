@@ -95,13 +95,20 @@ services:
       # Gemeinsamer Login und Altlasten vom Umzug von Sacré Coeur (Etappe 0c, lib/sacre-coeur.ts). Leer = aus.
       SC_DOMAIN: ${SC_DOMAIN:-}
       SC_INTERN_URL: ${SC_INTERN_URL:-}
-      INTERN_GEHEIMNIS: ${INTERN_GEHEIMNIS:-}
-      # Schul-Installation (lib/schul-installation.ts): Slug der einen Schule, z. B. sacre-coeur. Leer = normales Prepped.
+      # Schul-Installation: eine Installation nur für eine Schule (lib/schul-installation.ts, docs/sacre-coeur-umzug.md).
+      # SCHUL_INSTALLATION = Slug der Schule (z. B. sacre-coeur). Leer = normales Prepped für alle Schulen.
+      # SCHUL_NAME / SCHUL_SUBDOMAIN nur fürs erste Anlegen der Schule (scripts/schul-einrichtung.ts).
       SCHUL_INSTALLATION: ${SCHUL_INSTALLATION:-}
-      # Login-Cookie (lib/login-cookie.ts): COOKIE_DOMAIN=prepped.at → Cookie für die ganze Domain mit Präfix „sc“
-      # (wie bisher bei Sacré Coeur, so bleibt dort jeder angemeldet). Leer = nur der eigene Host, Präfix „prepped“.
+      SCHUL_NAME: ${SCHUL_NAME:-}
+      SCHUL_SUBDOMAIN: ${SCHUL_SUBDOMAIN:-}
+      # Login-Cookie für die ganze Basis-Domain (Sacré Coeur: COOKIE_DOMAIN=prepped.at, Präfix dann „sc“ wie bisher –
+      # so bleibt beim Wechsel auf main niemand abgemeldet; lib/login-cookie.ts). Leer = nur der eigene Host.
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
       COOKIE_PRAEFIX: ${COOKIE_PRAEFIX:-}
+      # Eigene Lerninhalte (SCHUL_INHALTE=./schul-inhalte, scripts/schul-inhalte.sh): dann liest die App sie aus dem
+      # eingehängten Ordner. Ohne SCHUL_INHALTE bleibt INHALTE_ORDNER leer = inhalte/ im Image (lib/inhalte.ts).
+      INHALTE_ORDNER: ${SCHUL_INHALTE:+/app/schul-inhalte}
+      INTERN_GEHEIMNIS: ${INTERN_GEHEIMNIS:-}
       UPLOAD_ORDNER: /app/uploads
       # E-Mail (optional, siehe docs/email.md)
       SMTP_HOST: ${SMTP_HOST:-}
@@ -127,6 +134,8 @@ services:
     volumes: &dateien
       # hochgeladene Mitschriften (bleiben bei Updates erhalten, backup.sh sichert sie mit)
       - mitschriften:/app/uploads
+      # Lerninhalte der Schul-Installation, nur lesbar (ohne SCHUL_INHALTE: der fast leere Ordner inhalte/, unbenutzt)
+      - ${SCHUL_INHALTE:-./inhalte}:/app/schul-inhalte:ro,z
     healthcheck: &gesund
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/gesund').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 10s
