@@ -6,6 +6,8 @@ import { suchen } from "@/lib/suche";
 import { bedeutungSuchen } from "@/lib/bedeutung";
 import { faecherLesen } from "@/lib/inhalte";
 import { inhaltOptionen } from "@/lib/zugang";
+import { schalterAn } from "@/lib/schalter";
+import SofortSucheFeld from "@/components/mitdenken/SofortSuche";
 
 export const metadata: Metadata = { title: "Suche" };
 
@@ -30,12 +32,17 @@ export default async function SuchSeite({ searchParams }: Props) {
         <h1>
           <span className="mark">Suche</span>
         </h1>
-        <form action="/suche" className="suchform" role="search">
-          <input className="eingabe" type="search" name="q" defaultValue={q} placeholder="z. B. Hückel, Addition, Schularbeit …" autoFocus aria-label="Suchbegriff" />
-          <button className="knopf" type="submit">
-            Suchen
-          </button>
-        </form>
+        {/* Schalter „mitdenken“: Treffer schon beim Tippen (Enter ohne Auswahl sucht wie bisher) */}
+        {(await schalterAn("mitdenken", nutzer)) ? (
+          <SofortSucheFeld key={q} q={q} />
+        ) : (
+          <form action="/suche" className="suchform" role="search">
+            <input className="eingabe" type="search" name="q" defaultValue={q} placeholder="z. B. Hückel, Addition, Schularbeit …" autoFocus aria-label="Suchbegriff" />
+            <button className="knopf" type="submit">
+              Suchen
+            </button>
+          </form>
+        )}
         {q && begriffe.length === 0 && <p className="leise">Bitte mindestens 2 Buchstaben eingeben.</p>}
       </header>
 

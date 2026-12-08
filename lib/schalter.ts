@@ -211,6 +211,12 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  mitdenken: {
+    name: "Prepped denkt mit: Tipps, „Warum falsch?“, Formel-Vorschau, Gespeichert, Sofort-Suche",
+    beschreibung: "Die App reagiert sofort: Wer bei einer Übung festhängt, bekommt einen Tipp angeboten; neben falschen Antworten erklärt „Warum falsch?“ typische Fehler; Formeln werden beim Tippen schön angezeigt; Speichern bestätigt sich mit „Gespeichert ✓“; die Suche zeigt Treffer schon beim Tippen. Aus = wie vorher.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {

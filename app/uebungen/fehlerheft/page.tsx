@@ -11,6 +11,7 @@ import { FEHLERARTEN, istFehlerart } from "@/lib/fehlerarten";
 import { fachNamen } from "@/lib/inhalte";
 import { datumMitZeit } from "@/lib/zeit";
 import { FehlerLoeschen, FehlerSetKnopf, FehlerUeben } from "./FehlerTeile";
+import WarumFalsch from "@/components/mitdenken/WarumFalsch";
 import { PlusHinweis } from "@/components/PlusSperre";
 import PlusSperre from "@/components/PlusSperre";
 import { plusAnzeige } from "@/lib/plaene";
@@ -136,6 +137,7 @@ export default async function FehlerheftSeite({ searchParams }: Props) {
                         Richtig: <b className="fehler-richtig">{f.loesung || "–"}</b>
                       </span>
                     </div>
+                    {f.deine && f.loesung && !["aufgaben", "erklaeren"].includes(f.block?.typ ?? "") && <WarumFalsch frage={f.frage} deine={f.deine} richtig={f.loesung} />}
                     <FehlerLoeschen id={f.id} />
                   </li>
                 ))}

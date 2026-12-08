@@ -36,6 +36,7 @@ import Kaestchen from "@/components/wow/Kaestchen";
 import WartenShow from "@/components/wow/WartenShow";
 import { useWow } from "@/components/wow/useWow";
 import "@/components/wow/tutor.css";
+import FormelVorschau from "@/components/mitdenken/FormelVorschau";
 import type { ElternAnzeige } from "@/lib/eltern";
 
 /** teile: Antwort mit Werkzeugen (Text, ✓-Zeilen, Karten), sonst nur text */
@@ -945,6 +946,8 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               aria-label="Deine Frage an den Tutor"
               disabled={laeuft}
             />
+            {/* Schalter „mitdenken“: so sieht die getippte Mathe aus */}
+            {sprache.zustand === "aus" && !(stimmFrage && stimmStand && kannFragen) && <FormelVorschau text={eingabe} />}
             <div className="tutor-fuss">
               {kiZaehler ? (
                 <span className="ki-zaehler" data-ki-zaehler={uebrig} title="KI-Fragen heute (Tutor und KI im Baukasten zusammen)">

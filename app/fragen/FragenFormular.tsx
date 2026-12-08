@@ -2,6 +2,7 @@
 import Auswahl from "@/components/Auswahl";
 import { useActionState, useEffect, useRef } from "react";
 import { lehrerFrageAbschicken, type FragenErgebnis } from "./aktionen";
+import FormelVorschau from "@/components/mitdenken/FormelVorschau";
 
 type Ziel = { wert: string; name: string; themen: { wert: string; name: string }[] };
 
@@ -10,7 +11,11 @@ export default function FragenFormular({ ziele, start = "", gruppe }: { ziele: Z
   const [ergebnis, aktion, laeuft] = useActionState<FragenErgebnis | null, FormData>(lehrerFrageAbschicken, null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    if (ergebnis?.ok && textRef.current) textRef.current.value = "";
+    if (ergebnis?.ok && textRef.current) {
+      textRef.current.value = "";
+      // Formel-Vorschau (liest das Feld bei jeder Eingabe mit) wieder leeren
+      textRef.current.dispatchEvent(new Event("input", { bubbles: true }));
+    }
   }, [ergebnis]);
 
   return (
@@ -45,6 +50,7 @@ export default function FragenFormular({ ziele, start = "", gruppe }: { ziele: Z
           required
           placeholder="z. B. Warum ist Benzen so stabil, obwohl es Doppelbindungen hat?"
         />
+        <FormelVorschau fuer="frage-text" />
         <span className="hilfe">Die Klasse sieht nicht, von wem die Frage ist. Du kannst sie später als „geklärt“ abhaken.</span>
       </div>
       {ergebnis && (

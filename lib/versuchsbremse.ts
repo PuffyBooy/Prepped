@@ -45,6 +45,8 @@ export const GRENZEN = {
   passwortNeu: { max: 10, minuten: 15 },
   // Registrieren: „Benutzername frei?“ beim Tippen, pro IP
   benutzernameFrei: { max: 60, minuten: 5 },
+  // Sofort-Suche beim Tippen (app/api/sofort-suche), pro Person – entprellt kommt höchstens etwa eine Anfrage je 200 ms
+  sofortSuche: { max: 120, minuten: 1 },
   // „Neuen Code schicken“ beim Bestätigen der E-Mail, pro Person
   bestaetigungsCode: { max: 5, minuten: 60 },
   // Anmelden mit Code per Mail (app/login/aktionen.ts): Codes anfordern pro IP (Schul-WLAN!) und pro Konto, Codes prüfen pro IP
@@ -61,6 +63,8 @@ export const GRENZEN = {
   stoffBauChat: { max: 60, minuten: 60 },
   kiTest: { max: 10, minuten: 60 },
   uebungBewerten: { max: 10, minuten: 1 },
+  // „Warum falsch?“ mit KI (app/uebungen/warum-falsch.ts) – nur wenn keine Regel passt
+  warumFalsch: { max: 10, minuten: 1 },
   rechnungFoto: { max: 6, minuten: 10 },
   textKorrektur: { max: 5, minuten: 10 },
   fehlerSet: { max: 4, minuten: 60 },

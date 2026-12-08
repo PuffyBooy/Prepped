@@ -1,0 +1,62 @@
+/* „Prepped denkt mit“ (Schalter „mitdenken“): Formel-Vorschau (FormelVorschau.tsx) und „Gespeichert ✓“ (Gespeichert.tsx).
+   Farben nur über die Variablen aus app/globals.css – so passt es hell und dunkel. Bewegung nur wie bei den
+   Wow-Momenten (components/wow/bewegung.ts): nicht bei data-wow="aus", nicht bei „Ruhig“, sonst wie das Gerät. */
+
+/* ---- Formel-Vorschau unter einem Eingabefeld ---- */
+.formel-vorschau {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--card, transparent);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.formel-vorschau .fv-titel { color: var(--muted); font-size: 12px; letter-spacing: 0.02em; }
+.formel-vorschau .fv-formel { min-width: 0; }
+.formel-vorschau .fv-trenner { color: var(--muted); }
+.formel-vorschau .katex { font-size: 1.08em; }
+.formel-vorschau.fv-bewegt { animation: fv-rein 0.18s ease-out; }
+@keyframes fv-rein { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+/* im Tutor: zwischen Feld und Fußzeile */
+.tutor-eingabe .formel-vorschau { margin: 6px 0 0; }
+
+/* ---- „Gespeichert ✓“ ---- */
+.gespeichert {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 1em;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.gespeichert:empty { display: inline; }
+.gespeichert.gs-ok { color: var(--good); font-weight: 600; }
+.gespeichert.gs-fehler, .gespeichert.gs-offline { color: var(--warn); white-space: normal; }
+.gespeichert .gs-nochmal {
+  all: unset;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: inherit;
+  font-weight: 600;
+}
+.gespeichert .gs-nochmal:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 3px; }
+/* leise erscheinen; „Gespeichert ✓“ blendet kurz vor dem Verschwinden (nach 2 s) aus */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-wow="aus"]):not([data-bewegung="ruhig"]) .gespeichert.gs-ok { animation: gs-ok 2s ease-out both; }
+  :root:not([data-wow="aus"]):not([data-bewegung="ruhig"]) .gespeichert.gs-speichert { animation: gs-rein 0.2s ease-out; }
+}
+:root[data-bewegung="voll"]:not([data-wow="aus"]) .gespeichert.gs-ok { animation: gs-ok 2s ease-out both; }
+:root[data-bewegung="voll"]:not([data-wow="aus"]) .gespeichert.gs-speichert { animation: gs-rein 0.2s ease-out; }
+@keyframes gs-rein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gs-ok { 0% { opacity: 0; } 10% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }

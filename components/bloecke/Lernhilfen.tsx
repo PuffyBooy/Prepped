@@ -16,24 +16,38 @@ import { rechnungPruefen, textKorrigieren, type FotoErgebnis, type Korrektur } f
 import { FEHLERARTEN, istFehlerart } from "@/lib/fehlerarten";
 import Md from "./Md";
 import { useUebung } from "./uebung-kontext";
+import TippAngebot, { angebotZurueckziehen, type AngebotInfo } from "@/components/mitdenken/TippAngebot";
+import WarumFalsch from "@/components/mitdenken/WarumFalsch";
 
 type B<T extends Block["typ"]> = Extract<Block, { typ: T }>;
 
 /* ------------------------------ Tipps ------------------------------ */
 
-/** Gestufte Tipps: „💡 Tipp 1“ → „Tipp 2“ … Meldet, wie viele aufgedeckt sind. */
-export function Tipps({ tipps, anzahl, setAnzahl, ersetzen }: { tipps: string[]; anzahl: number; setAnzahl: (n: number) => void; ersetzen?: (t: string) => string }) {
+/**
+ * Gestufte Tipps: „💡 Tipp 1“ → „Tipp 2“ … Meldet, wie viele aufgedeckt sind.
+ * angebot: „Tipp im richtigen Moment“ (Schalter „mitdenken“, components/mitdenken/TippAngebot.tsx) – ohne bleibt alles wie vorher.
+ */
+export function Tipps({ tipps, anzahl, setAnzahl, ersetzen, angebot }: { tipps: string[]; anzahl: number; setAnzahl: (n: number) => void; ersetzen?: (t: string) => string; angebot?: AngebotInfo }) {
+  const anker = useRef<HTMLDivElement>(null);
   const liste = tipps.filter((t) => t.trim());
   if (!liste.length) return null;
   return (
-    <div className="bk-tipps">
+    <div className="bk-tipps" ref={anker}>
       {liste.slice(0, anzahl).map((t, i) => (
         <div key={i} className="bk-tipp" role="note">
           <b>💡 Tipp {i + 1}</b> <Md text={ersetzen ? ersetzen(t) : t} inline />
         </div>
       ))}
+      {angebot && <TippAngebot angebot={angebot} anzahl={anzahl} gesamt={liste.length} zeigen={() => setAnzahl(anzahl + 1)} anker={anker} />}
       {anzahl < liste.length && (
-        <button type="button" className="knopf geist klein" onClick={() => setAnzahl(anzahl + 1)}>
+        <button
+          type="button"
+          className="knopf geist klein"
+          onClick={() => {
+            if (angebot) angebotZurueckziehen(angebot.id);
+            setAnzahl(anzahl + 1);
+          }}
+        >
           💡 {anzahl === 0 ? "Tipp" : "Noch ein Tipp"} ({anzahl + 1}/{liste.length})
         </button>
       )}
@@ -132,7 +146,7 @@ export function Aufgaben({ b }: { b: B<"aufgaben"> }) {
         {b.aufgaben.map((a, i) => (
           <li key={i}>
             <Md text={a.frage} />
-            {loesungZeigen && <Tipps tipps={a.tipps ?? []} anzahl={tipps[i] ?? 0} setAnzahl={(n) => setTipps((x) => ({ ...x, [i]: n }))} />}
+            {loesungZeigen && <Tipps tipps={a.tipps ?? []} anzahl={tipps[i] ?? 0} setAnzahl={(n) => setTipps((x) => ({ ...x, [i]: n }))} angebot={{ id: `${b.id}:${i}`, geloest: Boolean(offen[i]) || selbst[i] !== undefined }} />}
             {loesungZeigen && a.loesung.trim() && (
               <details onToggle={(e) => setOffen((x) => ({ ...x, [i]: (e.target as HTMLDetailsElement).open }))}>
                 <summary>Lösung anzeigen</summary>
@@ -248,7 +262,7 @@ export function RechnenAnpassen({ b, beenden }: { b: B<"rechnen">; beenden: () =
         </span>
       </div>
       <Md text={einsetzen(a.frage, werte, a.stellen)} />
-      <Tipps tipps={a.tipps ?? []} anzahl={tipps} setAnzahl={setTipps} ersetzen={(t) => einsetzen(t, werte, a.stellen)} />
+      <Tipps tipps={a.tipps ?? []} anzahl={tipps} setAnzahl={setTipps} ersetzen={(t) => einsetzen(t, werte, a.stellen)} angebot={{ id: `${b.id}:anpassen:${nr}`, eingabe, geloest: Boolean(ergebnis) }} />
       <form
         className="reihe"
         style={{ gap: 8, alignItems: "center" }}
@@ -276,6 +290,7 @@ export function RechnenAnpassen({ b, beenden }: { b: B<"rechnen">; beenden: () =
       {ergebnis && (
         <div className="bk-erklaerung" role="status">
           <b>{ergebnis.text}</b>
+          {!ergebnis.ok && richtig !== null && <WarumFalsch frage={einsetzen(a.frage, werte, a.stellen)} deine={eingabe} richtig={zahlText(richtig, a.stellen)} formel={a.ergebnis} werte={werte} stellen={a.stellen} />}
           {!ergebnis.ok && a.loesung.trim() && <Md text={einsetzen(a.loesung, werte, a.stellen)} />}
         </div>
       )}

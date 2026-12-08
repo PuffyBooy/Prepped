@@ -12,6 +12,8 @@ import { antwortBewerten } from "@/app/uebungen/bewerten";
 import Md from "./Md";
 import { FotoPruefen, RechnenAnpassen, Tipps } from "./Lernhilfen";
 import { useBeiAbgabe, useUebung } from "./uebung-kontext";
+import WarumFalsch from "@/components/mitdenken/WarumFalsch";
+import FormelVorschau from "@/components/mitdenken/FormelVorschau";
 
 type B<T extends Block["typ"]> = Extract<Block, { typ: T }>;
 
@@ -116,6 +118,7 @@ export function Lueckentext({ b }: { b: B<"lueckentext"> }) {
                 onChange={(e) => setEingaben((x) => ({ ...x, [t.nr]: e.target.value }))}
               />
               {zeigen && !ok && <span className="bk-luecke-loesung">{t.antworten[0]}</span>}
+              {zeigen && !ok && !pruefung && <WarumFalsch frage={lueckenSatz(teile, t.nr)} deine={wert} richtig={t.antworten} />}
             </span>
           );
         })}
@@ -179,6 +182,7 @@ export function Zuordnen({ b }: { b: B<"zuordnen"> }) {
                 ))}
               </select>
               {zeigen && !ok && <span className="bk-luecke-loesung">{p.rechts}</span>}
+              {zeigen && !ok && !pruefung && wahl[i] && <WarumFalsch frage={`${p.links} ↔ ?`} deine={wahl[i]} richtig={p.rechts} />}
             </li>
           );
         })}
@@ -329,6 +333,8 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
   const [eingaben, setEingaben] = useState<Record<number, string>>({});
   const [geprueft, setGeprueft] = useState(false);
   const [tipps, setTipps] = useState<Record<number, number>>({});
+  // „Tipp im richtigen Moment“: wie oft jede Aufgabe schon falsch geprüft wurde (bleibt bei „Nochmal“)
+  const [falschZahl, setFalschZahl] = useState<Record<number, number>>({});
   // „Anpassen“: eine Aufgabe nach der anderen, die Zahlen werden schwerer oder leichter
   const [anpassen, setAnpassen] = useState(false);
   const zeigen = geprueft && (!pruefung || abgegeben);
@@ -348,6 +354,7 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
   };
   const pruefen = () => {
     setGeprueft(true);
+    setFalschZahl((x) => Object.fromEntries(aufgaben.map((_, i) => [i, (x[i] ?? 0) + (ok(i) ? 0 : 1)])));
     aufgaben.forEach(({ a, werte, ergebnis }, i) =>
       melden?.({
         blockId: b.id,
@@ -403,13 +410,22 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
               {a.einheit && <span>{a.einheit}</span>}
               {a.stellen > 0 && <span className="leise klein">auf {a.stellen} Nachkommastelle{a.stellen === 1 ? "" : "n"}</span>}
             </div>
-            {!pruefung && !geprueft && <Tipps tipps={a.tipps ?? []} anzahl={tipps[i] ?? 0} setAnzahl={(n) => setTipps((x) => ({ ...x, [i]: n }))} ersetzen={(t) => einsetzen(t, werte, a.stellen)} />}
+            {!pruefung && !geprueft && (
+              <Tipps
+                tipps={a.tipps ?? []}
+                anzahl={tipps[i] ?? 0}
+                setAnzahl={(n) => setTipps((x) => ({ ...x, [i]: n }))}
+                ersetzen={(t) => einsetzen(t, werte, a.stellen)}
+                angebot={{ id: `${b.id}:${i}`, eingabe: eingaben[i] ?? "", falsch: falschZahl[i] ?? 0 }}
+              />
+            )}
             {!pruefung && <FotoPruefen blockId={b.id} nr={i} werte={werte} />}
             {zeigen && (
               <div className="bk-erklaerung">
                 {!ok(i) && ergebnis !== null && (
                   <p style={{ margin: "0 0 6px" }}>
                     Richtig: <b>{zahlText(ergebnis, a.stellen)}</b> {a.einheit}
+                    {!pruefung && <WarumFalsch frage={einsetzen(a.frage, werte, a.stellen)} deine={eingaben[i] ?? ""} richtig={zahlText(ergebnis, a.stellen)} formel={a.ergebnis} werte={werte} stellen={a.stellen} />}
                   </p>
                 )}
                 {a.loesung.trim() && <Md text={einsetzen(a.loesung, werte, a.stellen)} />}
@@ -528,6 +544,7 @@ export function Erklaeren({ b }: { b: B<"erklaeren"> }) {
               aria-label={`Deine Antwort zu Frage ${i + 1}`}
               placeholder="Deine Antwort …"
             />
+            <FormelVorschau text={texte[i] ?? ""} />
             {!pruefung && (
               <div className="reihe" style={{ gap: 8 }}>
                 <button
@@ -677,6 +694,7 @@ export function Vokabeln({ b }: { b: B<"vokabeln"> }) {
             <p className="bk-erklaerung" style={{ margin: 0 }}>
               Richtig: <b>{antwort.richtig}</b>
               {antwortNormal(eingabe) ? "" : " (nichts eingegeben)"}
+              {!pruefung && antwortNormal(eingabe) && <WarumFalsch frage={frageText} deine={eingabe} richtig={antwort.richtig} />}
             </p>
           )}
           {antwort?.ok && <p className="bk-erklaerung" style={{ margin: 0 }}>Richtig! {antwort.richtig !== eingabe.trim() && <span className="leise">({antwort.richtig})</span>}</p>}

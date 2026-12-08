@@ -5,6 +5,7 @@ import Ikon, { type IkonName } from "@/components/Ikon";
 import Kaestchen from "@/components/wow/Kaestchen";
 import "@/components/wow/tutor.css";
 import { ERKLAER_PLAN, MUENDLICH_ALLGEMEIN, START_FRAGE, UEBUNGSFRAGEN_ALLGEMEIN } from "@/lib/tutor-start";
+import FormelVorschau from "@/components/mitdenken/FormelVorschau";
 
 /** Wechselnde Beispiele im leeren Feld – zeigen, was der Tutor kann */
 const BEISPIELE = ["z. B. „Stell mir 5 Fragen zu …“", "„Was kommt bei der nächsten Schularbeit?“", "„Prüf meine Rechnung“ (mit Foto)", "„Frag mich mündlich ab“"];
@@ -96,6 +97,8 @@ export default function StartFrage({ vorschlaege }: { vorschlaege: string[] }) {
           Fragen
         </button>
       </div>
+      {/* Schalter „mitdenken“: so sieht die getippte Mathe aus */}
+      <FormelVorschau text={text} />
       <div className="start-frage-vorschlaege">
         {SCHNELL.map((s) => (
           <button key={s.text} type="button" className="start-chip" onClick={() => los(s.frage)}>

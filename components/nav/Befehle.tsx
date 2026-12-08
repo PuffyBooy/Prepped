@@ -1,6 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useMitdenken } from "@/components/mitdenken/an";
+import { begriffeAus, Markiert, sofortZeilen, tutorZeile, useSofortSuche, zeileOeffnen } from "@/components/mitdenken/SofortSuche";
 
 export type Befehl = { titel: string; unter?: string; href: string; symbol?: string };
 
@@ -28,6 +30,9 @@ const LIVE_SYMBOL: Record<string, string> = { personen: "👤", schulen: "🏫",
  * Admin (adminSuche): zusätzlich Personen, Schulen, Klassen und Kurse live über /api/admin/suche (Etappe 3c) und
  * „In allem suchen (Admin)“ → /admin/suche?q=….
  * stoffSuche=false (Feature-Schalter „Suche im Stoff“ aus): ohne „Im ganzen Stoff suchen“.
+ * Schalter „mitdenken“ (Sofort-Suche, components/mitdenken/SofortSuche.tsx): beim Tippen dazu gruppierte Treffer aus
+ * /api/sofort-suche (Lernseiten, Formeln, Übungssets, Mitschriften, Tutor-Chats, Prüfungen), Suchwörter markiert; ohne
+ * Treffer „Frag den Tutor: „…““. Die erste Zeile (Enter) bleibt wie bisher.
  */
 export default function Befehle({ eintraege, adminSuche = false, stoffSuche = true }: { eintraege: Befehl[]; adminSuche?: boolean; stoffSuche?: boolean }) {
   const router = useRouter();
@@ -36,6 +41,8 @@ export default function Befehle({ eintraege, adminSuche = false, stoffSuche = tr
   const [auswahl, setAuswahl] = useState(0);
   const eingabe = useRef<HTMLInputElement>(null);
   const [live, setLive] = useState<{ q: string; liste: Befehl[] }>({ q: "", liste: [] });
+  const mitdenken = useMitdenken();
+  const sofort = useSofortSuche(text, mitdenken && offen);
 
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
@@ -96,14 +103,21 @@ export default function Befehle({ eintraege, adminSuche = false, stoffSuche = tr
 
   const q = text.trim();
   const liveTreffer = adminSuche && live.q === q ? live.liste.filter((l) => !treffer.some((t) => t.href === l.href)) : [];
-  const alle: Befehl[] = q
+  // Sofort-Suche: Treffer, die oben noch nicht stehen; „Frag den Tutor“ nur, wenn gar nichts passt
+  const sofortTreffer = sofortZeilen(sofort, new Set([...treffer, ...liveTreffer].map((t) => t.href)));
+  const keinTreffer = sofort !== null && treffer.length + liveTreffer.length + sofortTreffer.length === 0;
+  const alle: (Befehl & { gruppe?: string })[] = q
     ? [
         ...treffer,
         ...liveTreffer,
-        ...(stoffSuche ? [{ titel: `Im ganzen Stoff suchen: „${q}“`, href: `/suche?q=${encodeURIComponent(q)}`, symbol: "🔎" }] : []),
+        ...sofortTreffer,
+        ...(stoffSuche ? [{ titel: `Im ganzen Stoff suchen: „${q}“`, href: `/suche?q=${encodeURIComponent(q)}`, symbol: "🔎", gruppe: sofortTreffer.length ? "Mehr" : undefined }] : []),
+        ...(keinTreffer && sofort?.tutor ? [tutorZeile(q)] : []),
         ...(adminSuche ? [{ titel: `In allem suchen (Admin): „${q}“`, unter: "Personen, Schulen, Klassen, Kurse, Themen, Seiten", href: `/admin/suche?q=${encodeURIComponent(q)}`, symbol: "🗂️" }] : []),
       ]
     : treffer;
+
+  const begriffe = mitdenken ? (sofort?.begriffe ?? begriffeAus(q)) : [];
 
   if (!offen) return null;
   const schliessen = () => {
@@ -114,7 +128,8 @@ export default function Befehle({ eintraege, adminSuche = false, stoffSuche = tr
   const gehe = (b: Befehl | undefined) => {
     if (!b) return;
     schliessen();
-    router.push(b.href);
+    if (mitdenken) zeileOeffnen(router, b.href);
+    else router.push(b.href);
   };
 
   return (
@@ -148,21 +163,20 @@ export default function Befehle({ eintraege, adminSuche = false, stoffSuche = tr
         <ul id="befehle-liste" className="befehle-liste" role="listbox">
           {alle.length === 0 && <li className="leise klein befehle-leer">Nichts gefunden.</li>}
           {alle.map((b, i) => (
-            <li
-              key={b.href + b.titel}
-              id={`befehl-${i}`}
-              role="option"
-              aria-selected={i === auswahl}
-              className={i === auswahl ? "aktiv" : undefined}
-              onMouseEnter={() => setAuswahl(i)}
-              onClick={() => gehe(b)}
-            >
-              <span aria-hidden>{b.symbol ?? "→"}</span>
-              <span>
-                {b.titel}
-                {b.unter && <small>{b.unter}</small>}
-              </span>
-            </li>
+            <Fragment key={b.href + b.titel}>
+              {mitdenken && b.gruppe && b.gruppe !== alle[i - 1]?.gruppe && (
+                <li className="befehle-gruppe" role="presentation">
+                  {b.gruppe}
+                </li>
+              )}
+              <li id={`befehl-${i}`} role="option" aria-selected={i === auswahl} className={i === auswahl ? "aktiv" : undefined} onMouseEnter={() => setAuswahl(i)} onClick={() => gehe(b)}>
+                <span aria-hidden>{b.symbol ?? "→"}</span>
+                <span>
+                  {mitdenken && q ? <Markiert text={b.titel} begriffe={begriffe} /> : b.titel}
+                  {b.unter && <small>{b.unter}</small>}
+                </span>
+              </li>
+            </Fragment>
           ))}
         </ul>
         <p className="befehle-fuss">
