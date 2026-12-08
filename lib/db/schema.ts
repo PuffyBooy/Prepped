@@ -82,6 +82,8 @@ export const user = pgTable("user", {
   hauptSchuleId: integer("haupt_schule_id").references((): AnyPgColumn => schule.id, { onDelete: "set null" }),
   /** Tester-Gruppe (Etappe 3c): sieht Funktionen auf „nur Tester“, ein Beta-Abzeichen und den Feedback-Knopf */
   tester: boolean("tester").notNull().default(false),
+  /** Aktives Feedback (lib/umfragen.ts): „Keine Fragen mehr zeigen“ unter Mein Konto – die kleinen Umfrage-Karten kommen nicht mehr */
+  umfragenAus: boolean("umfragen_aus").notNull().default(false),
   /**
    * Etappe 4 (lib/eltern.ts): „Bist du mindestens 14?“ – null = noch nicht gefragt, true = ja, false = nein.
    * Unter 14 braucht die KI-Verarbeitung die Zustimmung der Eltern (Mail mit Bestätigungslink). Kein Geburtsdatum.
@@ -2104,3 +2106,55 @@ export const dranbleiben = pgTable("dranbleiben", {
   lernplaene: jsonb("lernplaene").notNull().default([]),
   aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
 });
+
+/**
+ * Aktives Feedback (In-App-Mikro-Umfragen, lib/umfragen.ts): eine Zeile pro Antwort.
+ *   stelle: übung | tutor | abgabe | lernkarten | probe | ki_freigabe | tour | empfehlung (UMFRAGE_STELLEN)
+ *   wert:   Gesichter 1 (schlecht) · 2 · 3 (gut); Tutor-Daumen 1 (👎) · 3 (👍); Empfehlung 0–10
+ *   gruende: angetippte Chips (Schlüssel, mit Komma), text: freiwilliger Satz (unter 14 nie)
+ *   bezug:  worauf sich die Antwort bezieht (z. B. Übungs-Set-ID, Tutor-Nachricht-ID), leer = allgemein
+ * Pro Person, Stelle und Bezug höchstens eine Antwort (eine neue ersetzt die alte, z. B. Daumen umentschieden).
+ */
+export const umfrageAntwort = pgTable(
+  "umfrage_antwort",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    stelle: text("stelle").notNull(),
+    wert: integer("wert").notNull(),
+    gruende: text("gruende").notNull().default(""),
+    text: text("text").notNull().default(""),
+    bezug: text("bezug").notNull().default(""),
+    fach: text("fach").notNull().default(""),
+    seite: text("seite").notNull().default(""),
+    rolle: text("rolle").notNull().default(""),
+    schuleId: integer("schule_id").references(() => schule.id, { onDelete: "set null" }),
+    /** Text zusätzlich ins Feedback-Postfach gelegt (zum Antworten) */
+    feedbackId: integer("feedback_id").references(() => feedback.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [
+    index("umfrage_antwort_stelle_idx").on(t.stelle, t.erstelltAm),
+    uniqueIndex("umfrage_antwort_einmal_idx").on(t.userId, t.stelle, t.bezug),
+  ],
+);
+
+/**
+ * Aktives Feedback: wann wurde eine Person an einer Stelle zuletzt gefragt (für „nicht nerven“, lib/umfragen.ts).
+ * weg = Karte weggeklickt (30 Tage Ruhe an der Stelle, beim zweiten Mal dort ganz aus).
+ */
+export const umfrageGezeigt = pgTable(
+  "umfrage_gezeigt",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    stelle: text("stelle").notNull(),
+    zuletztAm: zeit("zuletzt_am").notNull().defaultNow(),
+    anzahl: integer("anzahl").notNull().default(0),
+    wegAm: zeit("weg_am"),
+    wegAnzahl: integer("weg_anzahl").notNull().default(0),
+    beantwortetAm: zeit("beantwortet_am"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.stelle] }), index("umfrage_gezeigt_zeit_idx").on(t.userId, t.zuletztAm)],
+);

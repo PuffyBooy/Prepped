@@ -3080,3 +3080,46 @@ tr.schalter-abgeschaltet td:first-child { box-shadow: inset 4px 0 0 var(--warn);
   .farbwahl.mit-text { width: 100%; }
   .farbwahl.mit-text button { flex: 1 1 0; min-width: 0; padding: 8px 6px; justify-content: center; }
 }
+
+/* ---------- Aktives Feedback (components/umfrage, lib/umfragen.ts) ---------- */
+.umfrage-karte {
+  position: fixed; z-index: 84;
+  right: max(24px, env(safe-area-inset-right, 0px));
+  bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 64px + var(--unten-hoehe, 0px));
+  width: min(360px, calc(100vw - 32px)); max-height: calc(100dvh - var(--kopf-hoehe) - 100px); overflow-y: auto;
+  background: var(--card); color: var(--ink); border: 2px solid var(--rand); border-radius: var(--r-gross);
+  box-shadow: 4px 4px 0 var(--schatten), 0 24px 50px -24px rgba(0, 0, 0, 0.35); padding: 16px 16px 14px; display: grid; gap: 12px;
+  animation: umfrage-rein 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+body:has(.tutor-knopf) .umfrage-karte { bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 126px + var(--unten-hoehe, 0px)); }
+@keyframes umfrage-rein { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .umfrage-karte { animation: none; } }
+:root[data-bewegung="ruhig"] .umfrage-karte { animation: none; }
+.umfrage-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.umfrage-frage { margin: 0; font: 800 17px/1.3 var(--f-display); letter-spacing: -0.02em; }
+.umfrage-zu { width: 30px; height: 30px; flex: none; border: 0; border-radius: 9px; background: var(--flaeche); color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer; }
+.umfrage-zu:focus-visible, .umfrage-gesicht:focus-visible, .umfrage-zahl:focus-visible, .umfrage-chip:focus-visible, .tutor-daumen-knopf:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.umfrage-gesichter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.umfrage-gesicht { font-size: 30px; line-height: 1; padding: 10px 0; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); cursor: pointer; transition: transform 0.12s, border-color 0.12s; }
+.umfrage-gesicht:hover { transform: translateY(-2px); border-color: var(--linie2); }
+.umfrage-skala-rahmen { display: grid; gap: 4px; }
+.umfrage-skala { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; }
+.umfrage-zahl { padding: 8px 0; border-radius: 8px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: 700 13px var(--f-mono); cursor: pointer; }
+.umfrage-zahl:hover { border-color: var(--linie2); background: var(--flaeche); }
+.umfrage-skala-ende { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+.umfrage-nachfrage { display: grid; gap: 10px; }
+.umfrage-nachfrage.kompakt { gap: 8px; margin-top: 6px; }
+.umfrage-nachfrage-frage { margin: 0; font: 700 14px var(--f-display); }
+.umfrage-freiwillig { font: 600 11px var(--f-mono); color: var(--leise); margin-left: 4px; }
+.umfrage-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.umfrage-chip { font: 600 13px var(--f-body); padding: 5px 11px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.umfrage-chip.an { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.umfrage-text { font: 500 14.5px/1.4 var(--f-body); color: var(--ink); background: var(--card); border: 1.5px solid var(--rand); border-radius: 12px; padding: 9px 11px; width: 100%; resize: vertical; }
+.umfrage-unten { display: flex; justify-content: flex-end; gap: 8px; }
+.tutor-daumen { margin-top: 6px; }
+.tutor-daumen-reihe { display: flex; align-items: center; gap: 4px; }
+.tutor-daumen-frage { font: 600 12px var(--f-mono); color: var(--leise); margin-right: 4px; }
+.tutor-daumen-knopf { font-size: 15px; line-height: 1; padding: 4px 7px; border-radius: 8px; border: 1.5px solid transparent; background: transparent; cursor: pointer; opacity: 0.7; transition: opacity 0.12s, transform 0.12s; }
+.tutor-daumen-knopf:hover { opacity: 1; background: var(--flaeche); }
+.tutor-daumen-knopf.an { opacity: 1; border-color: var(--ink); background: var(--flaeche); transform: scale(1.08); }
+.tutor-daumen-danke { font: 600 12px var(--f-mono); color: var(--muted); margin-left: 6px; }

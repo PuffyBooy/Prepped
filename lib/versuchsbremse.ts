@@ -76,6 +76,8 @@ export const GRENZEN = {
   kontakt: { max: 3, minuten: 60 },
   // Feedback-Knopf (Etappe 3c): pro Person
   feedback: { max: 10, minuten: 10 },
+  /** Aktives Feedback (lib/umfragen.ts): Antworten und Abfragen zusammen */
+  umfrage: { max: 60, minuten: 10 },
   mitteilungMail: { max: 10, minuten: 60 },
   schuelerAnlegen: { max: 10, minuten: 60 },
   einladungMail: { max: 30, minuten: 60 },
