@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { zeitText } from "@/lib/zeitmarken";
 import { istLayout, KASTEN_NAME, videoLinkLesen, webLinkLesen, type Block, type LayoutBlock, type SeitenBlock } from "@/lib/bloecke";
 import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "./Layouts";
@@ -10,6 +10,7 @@ import { Aufgaben, Funktion, Schreiben } from "./Lernhilfen";
 import MatheBaustein from "./Mathe";
 import { useBeiAbgabe, useUebung } from "./uebung-kontext";
 import FaecherBaustein from "./FaecherBausteine";
+import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 
 /** url: nur bei Links (YouTube/Vimeo für Video-Stellen) */
 export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number; url?: string };
@@ -80,7 +81,7 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
         </aside>
       );
     case "lernkarten":
-      return <Lernkarten titel={b.titel} karten={b.karten.filter((k) => k.vorne.trim() || k.hinten.trim())} />;
+      return <Lernkarten blockId={b.id} titel={b.titel} karten={b.karten.filter((k) => k.vorne.trim() || k.hinten.trim())} />;
     case "quiz":
       return <Quiz blockId={b.id} titel={b.titel} fragen={b.fragen.filter((f) => f.frage.trim() && f.antworten.length >= 2)} />;
     case "lueckentext":
@@ -207,12 +208,19 @@ export function groesseText(bytes: number) {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-function Lernkarten({ titel, karten }: { titel: string; karten: { vorne: string; hinten: string }[] }) {
+function Lernkarten({ blockId, titel, karten }: { blockId: string; titel: string; karten: { vorne: string; hinten: string }[] }) {
   const [i, setI] = useState(0);
   const [umgedreht, setUmgedreht] = useState(false);
+  const rundeGemeldet = useRef(false);
+  const { pruefung, abgegeben } = useUebung();
   if (karten.length === 0) return null;
   const k = karten[Math.min(i, karten.length - 1)];
   const gehe = (n: number) => {
+    // Aktives Feedback (lib/umfragen.ts): mit „Weiter“ über die letzte Karte hinaus = Runde fertig, einmal vielleicht fragen (nie mitten in einer Prüfung)
+    if (n === karten.length && karten.length >= 3 && !rundeGemeldet.current && !(pruefung && !abgegeben)) {
+      rundeGemeldet.current = true;
+      umfrageAnfragen("lernkarten", { bezug: `block:${blockId}`, verzoegerung: 600 });
+    }
     setI((n + karten.length) % karten.length);
     setUmgedreht(false);
   };

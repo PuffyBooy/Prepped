@@ -17,6 +17,14 @@ export async function chatsZumThema(thema: string) {
   thema = pruefeText(thema, "thema");
   const ich = await nutzerPflicht();
   if (!THEMA.test(thema)) return [];
+  // Seitenchat mit allgemeinem Tutor („allgemein/<fach>“ bzw. „allgemein/alle“): Gespräche heißen genau so, ohne „/bereich“ dahinter
+  if (thema.startsWith("allgemein/")) {
+    const allgemeine = await chatsLesen(ich.id, { thema: "allgemein", max: 60 });
+    return allgemeine
+      .filter((c) => thema === "allgemein/alle" || c.bereich === thema)
+      .slice(0, 20)
+      .map((c) => ({ ...c, aktualisiertAm: c.aktualisiertAm.toISOString() }));
+  }
   return (await chatsLesen(ich.id, { thema, max: 20 })).map((c) => ({ ...c, aktualisiertAm: c.aktualisiertAm.toISOString() }));
 }
 

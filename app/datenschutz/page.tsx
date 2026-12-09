@@ -400,6 +400,14 @@ export default async function DatenschutzSeite() {
               dauer: "12 Monate, oder bis du dein Konto löschst",
             },
             {
+              daten:
+                "Kurze, freiwillige Fragen (z. B. „Wie war diese Übung?“, 👍/👎 unter Tutor-Antworten, einmal „Würdest du Prepped weiterempfehlen?“): deine Antwort, angetippte Gründe, auf Wunsch ein kurzer Text (erst ab 14 Jahren – jüngere sehen kein Textfeld), wo gefragt wurde (Stelle, Seite, z. B. welche Übung), Fach, Rolle, Schule und Zeitpunkt; dazu, wann wir dich wo zuletzt gefragt haben, damit wir nicht zu oft fragen. Vom Tutor-Gespräch selbst sieht dabei niemand etwas. Einen Text bekommt zusätzlich das Feedback-Postfach, damit wir dir antworten können. Abschalten unter Mein Konto → Benachrichtigungen, keine Weitergabe an Dritte",
+              zweck: "Prepped verbessern (welche Übungen, Erklärungen und Abläufe nicht gut funktionieren)",
+              grundlage: interesse,
+              dauer:
+                "Antworten 24 Monate, der Text 12 Monate; „wann zuletzt gefragt“ 13 Monate. Löschst du dein Konto, wird der Text gelöscht und die Antwort bleibt nur ohne Bezug zu dir für die Statistik",
+            },
+            {
               daten: "Kontaktformular: Name, E-Mail-Adresse, Nachricht",
               zweck: "deine Nachricht beantworten",
               grundlage: "Art. 6 Abs. 1 lit. b bzw. f DSGVO",

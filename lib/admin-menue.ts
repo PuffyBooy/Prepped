@@ -10,6 +10,7 @@
  *   Personen + „Tester & Schalter“, Postfach + „Feedback“, neuer Bereich „Medien“ (Medienablage + Einstellungen,
  *   ersetzt „System → Material & Videos“), Protokoll filterbar nach Schule/Person.
  * Etappe 4: Postfach + „Meldungen“ (Fehler melden auf Lernseiten, Vorprüfung des Schüler-Uploads).
+ * Aktives Feedback: Postfach + „Umfragen“ (Auswertung der kurzen Fragen, Stellen an/aus).
  * Etappe 6: jeder Bereich hat ein Strich-Icon (components/Ikon.tsx) – Seitenleiste und Admin-Blatt am Handy.
  */
 import type { IkonName } from "@/components/Ikon";
@@ -58,6 +59,7 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
       { href: "/admin/mitschriften", name: "Mitschriften", zaehler: "mitschriften" },
       { href: "/admin/wuensche", name: "Wünsche", zaehler: "wuensche" },
       { href: "/admin/feedback", name: "Feedback", zaehler: "feedback" },
+      { href: "/admin/umfragen", name: "Umfragen" },
       { href: "/admin/meldungen", name: "Meldungen", zaehler: "meldungen" },
     ],
   },

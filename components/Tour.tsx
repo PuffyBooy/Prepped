@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { tourErledigt } from "@/app/tour/aktionen";
+import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import Ikon, { type IkonName } from "@/components/Ikon";
 
 /**
@@ -277,9 +278,11 @@ export default function Tour({ rolle, vorname, erzwungen, wissen }: { rolle: Rol
       liste={liste}
       ersterText="Zeig mir's"
       letzterText="Los geht's"
-      onEnde={() => {
+      onEnde={(regulaer) => {
         void tourErledigt().catch(() => {});
         if (erzwungen) router.replace("/", { scroll: false });
+        // Aktives Feedback (lib/umfragen.ts): nur nach einer bis zum Ende durchgeklickten Tour (nicht beim Überspringen)
+        if (regulaer) umfrageAnfragen("tour", { verzoegerung: 1500 });
       }}
     />
   );
@@ -287,9 +290,10 @@ export default function Tour({ rolle, vorname, erzwungen, wissen }: { rolle: Rol
 
 /**
  * Der Ablauf einer Tour: markiert Schritt für Schritt eine Stelle und erklärt sie. Für die Einführung und für die
- * Kurz-Touren einzelner Seiten (components/SeitenTour.tsx).
+ * Kurz-Touren einzelner Seiten (components/SeitenTour.tsx). onEnde(regulaer): true = bis zum letzten Schritt durchgeklickt,
+ * false = übersprungen bzw. mit Escape abgebrochen.
  */
-export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Verstanden" }: { liste: Schritt[]; onEnde: () => void; ersterText?: string; letzterText?: string }) {
+export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Verstanden" }: { liste: Schritt[]; onEnde: (regulaer: boolean) => void; ersterText?: string; letzterText?: string }) {
   const ende = useRef(onEnde);
   useEffect(() => {
     ende.current = onEnde;
@@ -348,9 +352,9 @@ export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Ver
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei Schrittwechsel
   }, [nr, offen, messen, imBrowser]);
 
-  const beenden = useCallback(() => {
+  const beenden = useCallback((regulaer = false) => {
     setOffen(false);
-    ende.current();
+    ende.current(regulaer);
   }, []);
 
   useEffect(() => {
@@ -425,7 +429,7 @@ export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Ver
         {letzter && schritt.links && schritt.links.length > 0 && (
           <div className="tour-links">
             {schritt.links.map((l) => (
-              <Link key={l.href} href={l.href} className="tour-link" onClick={beenden}>
+              <Link key={l.href} href={l.href} className="tour-link" onClick={() => beenden(true)}>
                 {l.symbol && <Ikon name={l.symbol} groesse={18} />}
                 {l.text}
               </Link>
@@ -439,7 +443,7 @@ export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Ver
         )}
         <div className="tour-knoepfe">
           {!letzter && (
-            <button type="button" className="knopf geist klein" onClick={beenden}>
+            <button type="button" className="knopf geist klein" onClick={() => beenden()}>
               Überspringen
             </button>
           )}
@@ -450,7 +454,7 @@ export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Ver
             </button>
           )}
           <button ref={weiterKnopf} type="button" className="knopf klein" onClick={() => {
-              if (letzter) return beenden();
+              if (letzter) return beenden(true);
               if (nr === 0) setStand((n) => n + 1);
               setNr(nr + 1);
             }}>

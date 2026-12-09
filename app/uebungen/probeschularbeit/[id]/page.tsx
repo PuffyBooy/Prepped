@@ -11,6 +11,7 @@ import { schluesselOderStandard } from "@/lib/notenschluessel";
 import { probeLesen, vorigeProbe } from "@/lib/probeschularbeit";
 import { nutzerPflicht } from "@/lib/session";
 import ProbeAnsicht from "./ProbeAnsicht";
+import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
 
 export const metadata: Metadata = { title: "Probeschularbeit" };
 
@@ -59,6 +60,10 @@ export default async function ProbeSeite({ params }: Props) {
         vorige={vorige && vorige.punkte !== null ? { punkte: vorige.punkte, maxPunkte: vorige.maxPunkte, note: vorige.note } : null}
         rechnerAn={rechnerAn}
       />
+      {/* Tutor erst beim Ergebnis – nie, solange die Probeschularbeit läuft oder gebaut wird */}
+      {p.probe.status === "abgegeben" && (
+        <TutorSeitenchat nutzer={ich} {...seitenchatKontext(namen.get(p.probe.fach) ? { slug: p.probe.fach, name: namen.get(p.probe.fach)! } : null)} />
+      )}
     </main>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import Md, { mdVorladen } from "@/components/bloecke/Md";
 import { quellenHost, quellenLesen, websucheAngebot, WEBSUCHE_FRAGE } from "@/lib/websuche";
 import {
@@ -16,6 +16,8 @@ import {
   MUENDLICH_STIMME,
   MUENDLICH_STIMME_ALLGEMEIN,
   muendlichStimmeStand,
+  SEITENCHAT_FRAGE,
+  type SeitenchatFrage,
   START_FRAGE,
   UEBUNGSFRAGEN,
   UEBUNGSFRAGEN_ALLGEMEIN,
@@ -37,6 +39,8 @@ import WartenShow from "@/components/wow/WartenShow";
 import { useWow } from "@/components/wow/useWow";
 import "@/components/wow/tutor.css";
 import type { ElternAnzeige } from "@/lib/eltern";
+import TutorDaumen from "@/components/umfrage/TutorDaumen";
+import { umfragePost } from "@/components/umfrage/umfrage-client";
 
 /** teile: Antwort mit Werkzeugen (Text, ✓-Zeilen, Karten), sonst nur text */
 type Nachricht = { rolle: "user" | "assistant"; text: string; mitFoto?: boolean; vorschau?: string; teile?: Teil[] | null };
@@ -116,6 +120,8 @@ function Kachel({ sym, titel, text, haupt = false, onClick, disabled, plus }: { 
 }
 
 const MAX_LAENGE = 2000;
+/** Seitenchat: ab so vielen Nachrichten (Fragen + Antworten) „Auf der Tutor-Seite weitermachen?“ vorschlagen */
+const GROSS_AB = 6;
 const FOTO_MAX_PIXEL = 1568; // längere Seite; größer bringt der KI nichts, kostet nur mehr
 const NUR_FOTO = "Schau dir bitte mein Foto an und hilf mir dabei.";
 
@@ -153,6 +159,9 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   const [sperre, setSperre] = useState<Funktion | null>(null);
   const router = useRouter();
   const allgemein = bereichId.startsWith("allgemein/");
+  // Seitenchat außerhalb der Lernseiten (Fach-Übersicht, Übungen): allgemeiner Tutor, schwebend – mit „Groß öffnen“ zur Tutor-Seite
+  const seitenchat = allgemein && !seite;
+  const fachSlug = allgemein ? bereichId.split("/")[1] : bereichId.split("/")[0];
   const themaId = bereichId.split("/").slice(0, 2).join("/");
   const sitzungsSchluessel = `tutor-chat:${bereichId}`;
   const [offen, setOffen] = useState(seite);
@@ -165,6 +174,8 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   const [fehler, setFehler] = useState<string | null>(null);
   const [liste, setListe] = useState<ChatEintrag[] | null>(null);
   const [zugestimmt, setZugestimmt] = useState(einwilligung);
+  // Seitenchat: Hinweis „Das wird größer …“ weggeklickt (gilt für dieses Gespräch)
+  const [grossWeg, setGrossWeg] = useState<number | null>(null);
   // Etappe 4: Alter/Eltern-Zustimmung fehlt (kommt von der Seite oder als Antwort der API, z. B. auf Lernseiten)
   const [elternSperre, setElternSperre] = useState<ElternAnzeige | null>(kiSperre);
   const [alterBestaetigt, setAlterBestaetigt] = useState(false);
@@ -236,6 +247,17 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   useEffect(() => {
     zustandRef.current = { verlauf, chatId, laeuft, uebrig, zugestimmt };
   });
+  // Aktives Feedback (lib/umfragen.ts): 👍/👎 unter fertigen Antworten – nur, wenn die Stelle „tutor“ für die Person an ist.
+  // Einmal nachfragen, sobald es die erste fertige Antwort gibt (nicht schon beim Laden jeder Lernseite).
+  const [daumen, setDaumen] = useState<{ an: boolean; freitext: boolean } | null>(null);
+  const daumenGefragtRef = useRef(false);
+  const fertigeAntwortDa = !laeuft && verlauf.some((n) => n.rolle === "assistant" && n.text);
+  useEffect(() => {
+    if (!fertigeAntwortDa || daumenGefragtRef.current) return;
+    daumenGefragtRef.current = true;
+    void umfragePost({ aktion: "info", stelle: "tutor" }).then((d) => setDaumen({ an: d?.an === true, freitext: d?.freitext === true }));
+  }, [fertigeAntwortDa]);
+  const daumenFach = bereichId.startsWith("allgemein/") ? (bereichId.split("/")[1] === "alle" ? undefined : bereichId.split("/")[1]) : bereichId.split("/")[0];
   // 🎙 im Eingabefeld: abgeschriebener Text kommt ins Feld (zum Nachbessern), abgeschickt wird wie getippt
   const sprache = useAufnahme((t) => {
     setEingabe((alt) => (alt.trim() ? `${alt.trimEnd()} ${t}` : t).slice(0, MAX_LAENGE));
@@ -473,13 +495,43 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
     }
     // dieselbe Karte auf Seiten aus dem Baukasten (ohne iframe)
     const direkt = () => void oeffnen();
+    // Seitenchat: Frage von einem Knopf der Seite (z. B. „Erklär's mir“ auf /uebungen) – lib/tutor-start.ts anSeitenchat.
+    // Nur übernehmen, wenn das Fach passt (allgemein/alle passt immer) und gerade keine Antwort läuft; sonst bleibt der Knopf
+    // beim bisherigen Weg (große Tutor-Seite).
+    const seitenFrage = (e: Event) => {
+      const d = (e as CustomEvent<SeitenchatFrage>).detail;
+      if (seite || !d || d.angenommen || typeof d.text !== "string" || !d.text.trim()) return;
+      if (d.fach && fachSlug !== "alle" && d.fach !== fachSlug) return;
+      if (zustandRef.current.laeuft || document.querySelector("[data-tutor-pause]")) return;
+      d.angenommen = true;
+      const text = d.text.slice(0, MAX_LAENGE);
+      void oeffnen().then(() => {
+        if (d.neu) {
+          // als neues Gespräch (wie /tutor?neu=1): das offene Gespräch bleibt gespeichert, nur nicht mehr angezeigt
+          setVerlauf([]);
+          setChatId(null);
+          setFehler(null);
+          setListe(null);
+          setUeberblick(false);
+          setTippen(false);
+          setMuendlichWahl(false);
+          try {
+            sessionStorage.removeItem(sitzungsSchluessel);
+          } catch {}
+          zustandRef.current = { ...zustandRef.current, verlauf: [], chatId: null };
+        }
+        return fragenRef.current?.(text);
+      });
+    };
     window.addEventListener("message", empfangen);
     window.addEventListener("prepped-tutor-oeffnen", direkt);
+    window.addEventListener(SEITENCHAT_FRAGE, seitenFrage);
     return () => {
       window.removeEventListener("message", empfangen);
       window.removeEventListener("prepped-tutor-oeffnen", direkt);
+      window.removeEventListener(SEITENCHAT_FRAGE, seitenFrage);
     };
-  }, [oeffnen, fragen]);
+  }, [oeffnen, fragen, seite, fachSlug, sitzungsSchluessel]);
 
   function neuesGespraech() {
     abbruchRef.current?.abort();
@@ -529,7 +581,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
         )}
         <button
           type="button"
-          className="knopf tutor-knopf"
+          className={`knopf tutor-knopf${seitenchat ? " seitenchat" : ""}`}
           onClick={oeffnen}
           aria-haspopup="dialog"
           onPointerEnter={() => setKnopfDenkt(true)}
@@ -657,6 +709,23 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   const letzteAntwort = verlauf.at(-1);
   const stimmFrage = stimmStand && letzteAntwort?.rolle === "assistant" ? frageAmEnde(letzteAntwort.text) : null;
 
+  // Seitenchat: „Groß öffnen“ führt das Gespräch auf der Tutor-Seite weiter (oder beginnt dort ein neues zum Fach)
+  const grossHref = chatId ? `/tutor?chat=${chatId}` : `/tutor?neu=1${fachSlug !== "alle" ? `&fach=${fachSlug}` : ""}`;
+  // … und wenn es größer wird, schlägt der Seitenchat das selbst vor (nie automatisch): langes Gespräch, große Karten
+  // (Übungsset, Zeichnung, typische Fehler), „Mündlich prüfen“ oder Foto – das geht auf der Tutor-Seite bequemer
+  const grossGrund: string | null =
+    !seitenchat || laeuft || !chatId || grossWeg === chatId || liste
+      ? null
+      : verlauf.some((n) => n.teile?.some((t) => t.typ === "karte" && (t.karte.art === "set" || t.karte.art === "zeichnung" || t.karte.art === "fehler")))
+        ? "Für Übungen und Karten ist dort mehr Platz."
+        : userTexte.some((t) => t === MUENDLICH || t === MUENDLICH_ALLGEMEIN || t === MUENDLICH_STIMME || t === MUENDLICH_STIMME_ALLGEMEIN)
+          ? "Mündlich prüfen geht dort bequemer."
+          : verlauf.some((n) => n.mitFoto)
+            ? "Fotos und Rechnungen siehst du dort größer."
+            : verlauf.length >= GROSS_AB
+              ? "Dort hast du mehr Platz und alle Gespräche im Blick."
+              : null;
+
   async function zustimmen() {
     setStimmeZu(true);
     try {
@@ -674,7 +743,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   }
 
   return (
-    <section className={`tutor-fenster ${seite ? "seite" : groesse}`} role={seite ? "region" : "dialog"} aria-label="KI-Tutor">
+    <section className={`tutor-fenster ${seite ? "seite" : seitenchat ? "normal seitenchat" : groesse}`} role={seite ? "region" : "dialog"} aria-label="KI-Tutor">
       <div className="tutor-kopf">
         <div style={{ flex: 1, minWidth: 0, display: "grid" }}>
           <b>KI-Tutor</b>
@@ -705,7 +774,22 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
             Neu
           </button>
         )}
-        {!seite && (
+        {seitenchat && (
+          <Link
+            href={grossHref}
+            className="knopf geist klein tutor-gross"
+            data-test="tutor-gross"
+            aria-disabled={laeuft || undefined}
+            onClick={(e) => {
+              // nicht mitten in einer Antwort wegspringen (das würde sie abbrechen)
+              if (zustandRef.current.laeuft) e.preventDefault();
+            }}
+            title="Auf der Tutor-Seite weitermachen – mehr Platz, alle Gespräche"
+          >
+            <span aria-hidden="true">⤢</span> Groß öffnen
+          </Link>
+        )}
+        {!seite && !seitenchat && (
         <button
           type="button"
           className="rund ausblenden-mobil"
@@ -768,8 +852,9 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               </div>
             )}
             {verlauf.length === 0 && kannFragen && (muendlichWahl ? muendlichFrage : kacheln)}
-            {verlauf.map((n, i) =>
-              // Stimm-Karte zeigt die Frage: steht in der Antwort sonst nichts, keine leere Sprechblase
+            {verlauf.map((n, i) => (
+              <Fragment key={i}>
+              {// Stimm-Karte zeigt die Frage: steht in der Antwort sonst nichts, keine leere Sprechblase
               stimmFrage && i === verlauf.length - 1 && !stimmFrage.vorher.trim() && !n.teile?.some((t) => t.typ !== "text") ? null : n.rolle === "assistant" && n.teile?.some((t) => t.typ !== "text") ? (
                 <AntwortMitTeilen
                   key={i}
@@ -814,8 +899,13 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                   n.text || (laeuft && i === verlauf.length - 1 ? "denkt nach …" : "")
                 )}
               </div>
-              ),
-            )}
+              )}
+              {/* Aktives Feedback: Daumen nur unter fertigen Antworten (nicht während sie läuft, nicht unter Fragen) */}
+              {daumen?.an && chatId && n.rolle === "assistant" && n.text && n.text !== "(Keine Antwort erhalten.)" && !(laeuft && i === verlauf.length - 1) && (
+                <TutorDaumen key={`${chatId}:${i}`} bezug={`${chatId}:${i}`} fach={daumenFach} freitext={daumen.freitext} />
+              )}
+              </Fragment>
+            ))}
             {stimmFrage && stimmStand && kannFragen && (
               <StimmKarte
                 frage={stimmFrage.frage}
@@ -845,6 +935,21 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               <p className="meldung fehler blase system" role="alert">
                 {fehler}
               </p>
+            )}
+            {grossGrund && (
+              <div className="tutor-gross-hinweis" role="note" data-test="tutor-gross-hinweis">
+                <span className="klein">
+                  <b>Das wird größer – auf der Tutor-Seite weitermachen?</b> {grossGrund}
+                </span>
+                <span className="reihe" style={{ gap: 6 }}>
+                  <Link href={grossHref} className="knopf klein">
+                    Auf der Tutor-Seite weiter
+                  </Link>
+                  <button type="button" className="knopf geist klein" onClick={() => setGrossWeg(chatId)}>
+                    Hier bleiben
+                  </button>
+                </span>
+              </div>
             )}
             {/* „Erklär's mir“ läuft: jederzeit beenden und Rückmeldung holen */}
             {!laeuft && kannFragen && verlauf.length > 2 && erklaerLaeuft(verlauf.filter((n) => n.rolle === "user").map((n) => n.text)) && (
