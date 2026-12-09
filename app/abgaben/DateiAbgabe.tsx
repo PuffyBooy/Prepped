@@ -2,6 +2,7 @@
 import { useRef, useState, useTransition } from "react";
 import { verkleinern } from "@/lib/browser/bild";
 import { hochladen as senden } from "@/lib/browser/hochladen";
+import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { abgabeDateiEntfernen } from "./aktionen";
 
 type Datei = { id: number; dateiname: string; groesse: number };
@@ -21,6 +22,7 @@ export default function DateiAbgabe({ blattId, start, gesperrt, maxMb }: { blatt
     if (!liste?.length) return;
     setLaeuft(0);
     setMeldung(null);
+    let geklappt = false;
     for (const roh of Array.from(liste)) {
       const datei = await verkleinern(roh);
       if (datei.size > maxMb * 1024 * 1024) {
@@ -32,11 +34,16 @@ export default function DateiAbgabe({ blattId, start, gesperrt, maxMb }: { blatt
       const r = await senden(datei, { einzeln: `/api/hochladen/abgabe/${blattId}?${p}`, teile: `/api/hochladen/teile?zweck=abgabe&blatt=${blattId}&${p}`, maxMb }, setLaeuft);
       setMeldung({ ok: r.ok, text: r.text });
       const id = r.id;
-      if (r.ok && id) setDateien((d) => [...d, { id, dateiname: datei.name, groesse: datei.size }]);
+      if (r.ok && id) {
+        setDateien((d) => [...d, { id, dateiname: datei.name, groesse: datei.size }]);
+        geklappt = true;
+      }
       if (!r.ok) break;
     }
     setLaeuft(null);
     if (eingabe.current) eingabe.current.value = "";
+    // Aktives Feedback (lib/umfragen.ts): nach erfolgreichem Hochladen vielleicht fragen, wie einfach das Abgeben war
+    if (geklappt) umfrageAnfragen("abgabe", { bezug: String(blattId), verzoegerung: 1200 });
   }
 
   return (

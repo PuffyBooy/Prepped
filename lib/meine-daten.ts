@@ -68,6 +68,8 @@ import {
   kursMitteilung,
   material,
   einladung,
+  umfrageAntwort,
+  umfrageGezeigt,
 } from "@/lib/db/schema";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
 import { feedbackBildPfad } from "@/lib/feedback";
@@ -176,6 +178,26 @@ export async function meineDatenSammeln(userId: string) {
       antwort: f.antwort,
       beantwortetAm: f.beantwortetAm,
       wann: f.erstelltAm,
+    })),
+    // Aktives Feedback (lib/umfragen.ts): eigene Antworten auf die kurzen Fragen und wann zuletzt gefragt wurde
+    umfrageAntworten: (await db.select().from(umfrageAntwort).where(eq(umfrageAntwort.userId, userId))).map((a) => ({
+      stelle: a.stelle,
+      wert: a.wert,
+      gruende: a.gruende ? a.gruende.split(",") : [],
+      text: a.text,
+      bezug: a.bezug,
+      fach: a.fach,
+      seite: a.seite,
+      rolle: a.rolle,
+      wann: a.erstelltAm,
+    })),
+    umfrageGefragt: (await db.select().from(umfrageGezeigt).where(eq(umfrageGezeigt.userId, userId))).map((g) => ({
+      stelle: g.stelle,
+      zuletzt: g.zuletztAm,
+      wieOft: g.anzahl,
+      weggeklickt: g.wegAnzahl,
+      weggeklicktAm: g.wegAm,
+      beantwortetAm: g.beantwortetAm,
     })),
     // Etappe 4: „Fehler melden“
     meldungen: (await db.select().from(meldung).where(eq(meldung.userId, userId))).map((m) => ({ grund: m.grund, text: m.text, seite: m.pfad, status: m.status, antwort: m.antwort, wann: m.erstelltAm, bearbeitetAm: m.bearbeitetAm })),
@@ -334,7 +356,8 @@ export async function meineDatenSammeln(userId: string) {
  * Plan-Zuweisungen (ziel_id ohne Fremdschlüssel) und Gruppen-Einladungen, die die Person geschickt oder bekommen hat,
  * werden ausdrücklich gelöscht. Hochgeladene Abgabe-Dateien: die Zeilen gehen per „cascade“, die Dateien selbst
  * räumt verwaisteAbgabeDateienLoeschen() (lib/abgaben.ts) beim nächsten stündlichen Aufräumen weg.
- * Seitenaufrufe und gezählte Tutor-Fragen bleiben nur ohne Personenbezug für die Statistik.
+ * Seitenaufrufe und gezählte Tutor-Fragen bleiben nur ohne Personenbezug für die Statistik, ebenso Antworten auf die
+ * kurzen Fragen (lib/umfragen.ts) – ohne Person und ohne freiwilligen Text (umfrage_gezeigt geht per „cascade“).
  */
 export async function kontoLoeschen(userId: string) {
   const dateien = await db.select({ datei: mitschrift.datei }).from(mitschrift).where(eq(mitschrift.userId, userId));
@@ -348,6 +371,7 @@ export async function kontoLoeschen(userId: string) {
     await tx.delete(gruppenAnfrage).where(or(eq(gruppenAnfrage.userId, userId), eq(gruppenAnfrage.vonId, userId)));
     await tx.update(seitenaufruf).set({ userId: null }).where(eq(seitenaufruf.userId, userId));
     await tx.update(tutorFrage).set({ userId: null }).where(eq(tutorFrage.userId, userId));
+    await tx.update(umfrageAntwort).set({ userId: null, text: "", feedbackId: null }).where(eq(umfrageAntwort.userId, userId));
     await tx.delete(user).where(eq(user.id, userId));
   });
   for (const d of dateien) await fs.rm(path.join(UPLOAD_ORDNER, path.basename(d.datei)), { force: true });

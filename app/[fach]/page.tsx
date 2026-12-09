@@ -13,6 +13,7 @@ import { abhakenErlaubt, meineBlaetter } from "@/lib/abgaben";
 import { kurseDesSchuelers } from "@/lib/kurse";
 import { mitteilungenLesen } from "@/lib/mitteilungen";
 import { fachStil } from "@/lib/stile/faecher";
+import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
 
 type Props = { params: Promise<{ fach: string }> };
 
@@ -104,6 +105,7 @@ export default async function FachSeite({ params }: Props) {
               </p>
             )}
           </div>
+          {/* Große Tutor-Seite für längere Gespräche; schnelle Fragen gehen im Seitenchat unten rechts */}
           <Link href={`/tutor?neu=1&fach=${fach.slug}`} className="knopf hell klein">
             <Ikon name="tutor" />
             Tutor für {fach.name}
@@ -192,6 +194,7 @@ export default async function FachSeite({ params }: Props) {
           )}
         </aside>
       </div>
+      <TutorSeitenchat nutzer={nutzer} {...seitenchatKontext(fach)} />
     </main>
   );
 }

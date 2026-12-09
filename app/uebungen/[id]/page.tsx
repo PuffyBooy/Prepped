@@ -12,6 +12,7 @@ import FormelsammlungKnopf from "@/components/FormelsammlungKnopf";
 import { istMathe } from "@/lib/formelsammlung";
 import { maturaAusFokus, maturaFach } from "@/lib/matura";
 import { PROBE_FOKUS, probeZuSet } from "@/lib/probeschularbeit";
+import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
 
 export const metadata: Metadata = { title: "Übungsset" };
 
@@ -68,6 +69,8 @@ export default async function SetSeite({ params }: Props) {
   const warten = baut && (await schalterAn("wow_momente", ich)) ? await wartenSchritte(set) : null;
   const matura = maturaAusFokus(set.fokus);
   const mathe = istMathe(set.fach) || istMathe(matura ? maturaFach(matura.fach)?.fach : null);
+  // Seitenchat zum Fach des Sets (ohne Fach: ganzer Stoff); im Prüfungsmodus blendet SetAnsicht ihn aus (data-tutor-pause)
+  const fachName = set.fach ? (await fachNamen()).get(set.fach) : undefined;
   return (
     <main className="seite" style={{ maxWidth: 820 }}>
       <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
@@ -83,10 +86,11 @@ export default async function SetSeite({ params }: Props) {
         </p>
       </header>
       <SetAnsicht
-        set={{ id: set.id, status: set.status, fehler: set.fehler, bloecke: set.bloecke, anzahl: set.anzahl, fokus: set.fokus }}
+        set={{ id: set.id, status: set.status, fehler: set.fehler, bloecke: set.bloecke, anzahl: set.anzahl, fokus: set.fokus, fach: set.fach ?? null }}
         warten={warten}
         versuche={versuche.map((v) => ({ id: v.id, richtig: v.richtig, gesamt: v.gesamt, note: v.note, wann: datumMitZeit(v.erstelltAm) }))}
       />
+      <TutorSeitenchat nutzer={ich} {...seitenchatKontext(set.fach && fachName ? { slug: set.fach, name: fachName } : null)} />
     </main>
   );
 }

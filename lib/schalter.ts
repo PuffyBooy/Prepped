@@ -217,6 +217,12 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  umfragen: {
+    name: "Aktives Feedback (kurze Fragen)",
+    beschreibung: "Kleine Karte „Wie war das?“ nach Übung, Abgabe, Lernkarten, Probeschularbeit, KI-Freigabe und Tour, 👍/👎 unter Tutor-Antworten, einmal die Frage nach dem Weiterempfehlen. Höchstens 1 Frage am Tag, 3 in der Woche. Auswertung: Admin → Postfach → Umfragen (dort jede Stelle einzeln an/aus).",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {

@@ -16,6 +16,7 @@ import { dranbleibenStand } from "@/lib/dranbleiben";
 import TageszielRing from "@/components/TageszielRing";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
 import SeitenHinweis from "@/components/SeitenHinweis";
+import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
 
 export const metadata: Metadata = { title: "Üben" };
 
@@ -160,6 +161,8 @@ export default async function UebungenSeite() {
           </ul>
         )}
       </section>
+      {/* Seitenchat zum ganzen Stoff – „Erklär's mir“ oben startet dann hier statt auf /tutor */}
+      <TutorSeitenchat nutzer={ich} plus={plus} {...seitenchatKontext(null)} />
     </main>
   );
 }

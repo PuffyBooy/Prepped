@@ -1,16 +1,19 @@
-// Prepped denkt mit · Idee 11 „Sofort-Suche“ (Schalter „mitdenken“; lib/sofort-suche.ts, app/api/sofort-suche/route.ts,
-// components/mitdenken/SofortSuche.tsx, components/nav/Befehle.tsx, components/mitdenken/FrageEinsetzen.tsx):
-// 1 Schnellsuche (Strg+K): Tippen zeigt gruppierte Treffer ohne Enter (eigenes Übungsset, Mitschrift, Tutor-Chat), Wort markiert;
-//   Pfeil + Enter öffnet den Treffer; Enter ohne Pfeil bleibt wie bisher
-// 2 /suche: Treffer beim Tippen unter dem Feld (Themen), Pfeil + Enter öffnet; Enter ohne Auswahl → /suche?q=… wie bisher
-// 3 Unbekanntes Wort: „Frag den Tutor: „…““ → /tutor mit der Frage (nicht abgeschickt)
-// 4 Fremde Inhalte: p134.b findet die Sachen von p134.a nicht (Oberfläche und API)
-// 5 Handy: Such-Knopf, Treffer beim Tippen
-// 6 Schalter aus: kein Sofort-Treffer, API 403, Enter → /suche?q=… wie bisher
-// Am Ende: Testpersonen und ihre Sachen weg, Schalter zurück.
+// „Prepped denkt mit“ (Schalter „mitdenken“) · Tipp im richtigen Moment + „Warum falsch?“
+//   components/mitdenken/TippAngebot.tsx, components/mitdenken/WarumFalsch.tsx, lib/fehler-diagnose.ts,
+//   app/uebungen/warum-falsch.ts (KI nur, wenn keine Regel passt – Mock: tests/e2e/mock.js, „P134 KI“)
+// 1 Rechnen (Lernseite lineare-funktionen, schueler.a): fünf falsche Ergebnisse → „Warum falsch?“ erkennt Vorzeichen,
+//   Faktor 10, Zwischenergebnis, vertauschte Ziffern ohne KI; das fünfte fragt die KI (Prompt nach mock-warum.json)
+// 2 Tipp-Angebot nach zweimal falsch: nur eines auf der Seite, „Tipp zeigen“ deckt Tipp 1 auf, danach kommt das nächste,
+//   „Lass mich“ blendet es aus und es kommt keines mehr
+// 3 Lückentext: Umlaut, vertauschte Buchstaben, vergessenes Mischglied (binomische Formel)
+// 4 Tipp-Angebot nach 60 Sekunden ohne Eingabe (Uhr von Playwright vorgespult), Handy-Breite, dunkel
+// 5 Fehlerheft: „Warum falsch?“ neben den Einträgen (Regel und KI)
+// 6 Schalter aus: kein Knopf, kein Angebot – wie vorher
+// Am Ende: Bausteine und Fehlerheft-Einträge weg, Schalter wie vorher.
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
+const fs = require('fs');
 const B = process.env.E2E_BASIS || 'http://localhost:3000';
 let ok = 0, fail = 0;
 const fehler = [];
@@ -22,6 +25,7 @@ async function neu(b, opt = {}) {
   const p = await ctx.newPage();
   p.__fehler = [];
   p.on('pageerror', (e) => p.__fehler.push(String(e) + ' @ ' + p.url()));
+  p.on('dialog', (d) => d.accept());
   return p;
 }
 async function login(b, n, pw, opt) {
@@ -30,190 +34,219 @@ async function login(b, n, pw, opt) {
   await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }); await p.waitForTimeout(300);
   return p;
 }
-const warte = async (f, ms = 8000) => { const ende = Date.now() + ms; while (Date.now() < ende) { if (await f()) return true; await new Promise((r) => setTimeout(r, 150)); } return false; };
+const warte = async (f, ms = 15000) => { const ende = Date.now() + ms; while (Date.now() < ende) { if (await f()) return true; await new Promise((r) => setTimeout(r, 150)); } return false; };
 
-const PW = 'schueler.apass1'; // Passwort-Hash von schueler.a wird kopiert (Grunddaten nur gelesen)
-const A = 'p134_a-id', BB = 'p134_b-id';
-const WORT = 'Zebrafisch';
-const UNBEKANNT = 'Qwxyzpflanze';
+const K = 'mitdenken';
+const STUFE_VORHER = sql(`select coalesce((select stufe from funktion_schalter where schluessel = '${K}'), '')`);
+const SEITE = '/mathematik/integralrechnung/lineare-funktionen';
+const SEITE_SQL = `slug = 'lineare-funktionen' and thema_id = 'mathematik/integralrechnung'`;
+const A = sql(`select id from "user" where username = 'schueler.a'`);
+const MOCK_WARUM = __dirname + '/mock-warum.json';
 
-/** Zwischenspeicher der Schalter am Server leeren (30 s): feedback_knopf im Admin einmal umstellen und zurück (wie p129) */
-const FB_VORHER = sql(`select coalesce((select stufe from funktion_schalter where schluessel = 'feedback_knopf'), '')`);
-async function cacheLeeren(admin) {
-  const wert = FB_VORHER || 'tester';
+// Rechnen mit festen Zahlen (a = 12, b = 5 → 63); Tipps nur bei Aufgabe 1 und 2
+const aufgabe = (n, tipps) => ({ frage: `P134 Aufgabe ${n}: Berechne {a} · {b} + 3.`, variablen: [{ name: 'a', min: 12, max: 12, schritt: 1 }, { name: 'b', min: 5, max: 5, schritt: 1 }], ergebnis: 'a*b+3', einheit: '', stellen: 0, loesung: '', tipps });
+const P134_BLOECKE = JSON.stringify([
+  { id: 'p134r', typ: 'rechnen', titel: 'P134 Rechnen', aufgaben: [aufgabe(1, ['P134 Tipp eins: Punkt vor Strich.', 'P134 Tipp zwei']), aufgabe(2, ['P134 Tipp B']), aufgabe(3, []), aufgabe(4, []), aufgabe(5, [])] },
+  { id: 'p134l', typ: 'lueckentext', titel: 'P134 Lücken', text: 'P134 Ein [[Würfel]] hat sechs Flächen. P134 Die Hauptstadt ist [[Wien]]. P134 Binom: (a+b)² = [[a^2+2ab+b^2]].' },
+]).replace(/'/g, "''");
+const bloeckeWeg = () => sql(`update stoff_seite set bloecke = coalesce((select jsonb_agg(x) from jsonb_array_elements(bloecke) x where x->>'id' not like 'p134%'), '[]'::jsonb) where ${SEITE_SQL}`);
+const fehlerheftWeg = () => sql(`delete from fehlerheft where user_id = '${A}' and (frage like '%P134%' or schluessel like '%p134%' or block->>'id' like '%p134%')`);
+
+/** Stufe des Schalters über die Admin-Seite setzen (leert auch den Zwischenspeicher am Server) */
+async function stufe(admin, wert) {
   await admin.goto(B + '/admin/tester');
-  const sel = () => admin.locator('select[name="stufe-feedback_knopf"]');
-  const gespeichert = () => admin.locator('tr[data-schalter="feedback_knopf"] .meldung.ok').waitFor({ timeout: 10000 });
-  await sel().selectOption(wert === 'alle' ? 'aus' : 'alle'); await gespeichert();
-  await admin.goto(B + '/admin/tester');
-  await sel().selectOption(wert); await gespeichert();
-  if (!FB_VORHER) sql(`delete from funktion_schalter where schluessel = 'feedback_knopf'`);
+  const sel = admin.locator(`select[name="stufe-${K}"]`);
+  if ((await sel.inputValue()) === wert) {
+    await sel.selectOption(wert === 'alle' ? 'aus' : 'alle');
+    await admin.locator(`tr[data-schalter="${K}"] .meldung.ok`).waitFor({ timeout: 10000 });
+    await admin.goto(B + '/admin/tester');
+  }
+  await admin.locator(`select[name="stufe-${K}"]`).selectOption(wert);
+  await admin.locator(`tr[data-schalter="${K}"] .meldung.ok`).waitFor({ timeout: 10000 });
   await admin.waitForTimeout(300);
 }
-const MD_VORHER = sql(`select coalesce((select stufe from funktion_schalter where schluessel = 'mitdenken'), '')`);
-const mitdenken = (stufe) => sql(`insert into funktion_schalter (schluessel, stufe) values ('mitdenken', '${stufe}') on conflict (schluessel) do update set stufe = '${stufe}', schule_id = null`);
 
-function aufraeumen() {
-  sql(`delete from tutor_chat where user_id in ('${A}', '${BB}');
-    delete from uebungsset where user_id in ('${A}', '${BB}');
-    delete from mitschrift where datei like 'p134-%';
-    delete from "user" where username like 'p134.%';
-    delete from rate_limit; delete from login_fehlversuch`);
+const rechnen = (p) => p.locator('section.bk-rechnen', { hasText: 'P134 Rechnen' });
+const luecken = (p) => p.locator('section.bk-lueckentext', { hasText: 'P134 Lücken' });
+async function seite(p) {
+  await p.goto(B + SEITE);
+  await rechnen(p).waitFor({ timeout: 15000 });
+  await p.waitForTimeout(300);
 }
-
-// Schnellsuche öffnen (Strg+K) und tippen
-async function schnellsuche(p, text) {
-  await p.keyboard.press('Control+k');
-  const feld = p.locator('.befehle-eingabe');
-  await feld.waitFor({ timeout: 5000 });
-  await feld.pressSequentially(text, { delay: 30 });
-  return feld;
+/** „Warum falsch?“ in einem Element klicken und die Antwort lesen */
+async function warum(el) {
+  await el.locator('.warum-knopf').click();
+  const t = el.locator('.warum-text');
+  await warte(async () => (await t.innerText()).trim().length > 5, 15000);
+  return (await t.innerText()).trim();
 }
-const zeilen = (p) => p.locator('#befehle-liste li[role=option]');
-const zeileMit = (p, t) => p.locator('#befehle-liste li[role=option]', { hasText: t });
 
 (async () => {
-  aufraeumen();
-  for (const n of ['p134.a', 'p134.b']) {
-    const id = n.replace('.', '_') + '-id';
-    sql(`insert into "user" (id, name, email, email_verified, username, display_username, role, vorname, nachname, haupt_schule_id, mind14, tour_gesehen_am, hinweise_gesehen)
-      select '${id}', '${n}', '${n}@example.org', true, '${n}', '${n}', 'mitglied', 'P134', '${n.split('.')[1]}', haupt_schule_id, true, now(), '[]'::jsonb from "user" where username = 'schueler.a'`);
-    sql(`insert into account (id, account_id, provider_id, user_id, password) select '${id}-acc', '${id}', 'credential', '${id}', password from account where provider_id = 'credential' and user_id = (select id from "user" where username = 'schueler.a')`);
-  }
-  // p134.b: dieselben Klassen wie schueler.a (sieht denselben Stoff)
-  sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) select m.klasse_id, '${BB}', m.rolle from klassen_mitglied m join klasse k on k.id = m.klasse_id where k.art = 'klasse' and m.user_id = (select id from "user" where username = 'schueler.a')`);
-  sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) select m.klasse_id, '${A}', m.rolle from klassen_mitglied m join klasse k on k.id = m.klasse_id where k.art = 'klasse' and m.user_id = (select id from "user" where username = 'schueler.a')`);
-  // Sachen von p134.a: Übungsset, Mitschrift, Tutor-Chat – alle mit dem Wort
-  const setId = sql(`insert into uebungsset (user_id, titel, fach, status) values ('${A}', 'P134 ${WORT} Übungsset', 'biologie', 'fertig') returning id`).split('\n')[0];
-  sql(`insert into mitschrift (user_id, fach, notiz, dateiname, datei, groesse, typ) values ('${A}', 'biologie', 'Notiz zum ${WORT}', 'p134-${WORT.toLowerCase()}.pdf', 'p134-${Date.now()}.pdf', 1, 'application/pdf')`);
-  const chatId = sql(`insert into tutor_chat (user_id, bereich, titel) values ('${A}', 'allgemein/alle', 'P134 ${WORT} Chat') returning id`).split('\n')[0];
-
+  sql(`delete from rate_limit; delete from login_fehlversuch`);
+  bloeckeWeg();
+  fehlerheftWeg();
+  try { fs.unlinkSync(MOCK_WARUM); } catch {}
+  sql(`update stoff_seite set bloecke = bloecke || '${P134_BLOECKE}'::jsonb where ${SEITE_SQL}`);
   const b = await chromium.launch();
   const seiten = [];
-  const admin = await login(b, 'admin', 'testtest1234');
-  seiten.push(admin);
   try {
-    mitdenken('alle');
-    await cacheLeeren(admin);
+    const admin = await login(b, 'admin', 'testtest1234');
+    seiten.push(admin);
+    await stufe(admin, 'alle');
 
-    console.log('1 Schnellsuche: Treffer beim Tippen');
-    const a = await login(b, 'p134.a', PW);
-    seiten.push(a);
-    pruef((await a.locator('html').getAttribute('data-mitdenken')) !== null, 'Schalter an: <html data-mitdenken>');
-    await schnellsuche(a, WORT.slice(0, 7));
-    pruef(await warte(() => zeileMit(a, `P134 ${WORT} Chat`).count().then((n) => n === 1)), 'Tutor-Chat erscheint ohne Enter');
-    pruef((await zeileMit(a, `P134 ${WORT} Übungsset`).count()) === 1, 'eigenes Übungsset erscheint');
-    pruef((await zeileMit(a, `p134-${WORT.toLowerCase()}.pdf`).count()) === 1, 'eigene Mitschrift erscheint');
-    const gruppen = await a.locator('#befehle-liste li.befehle-gruppe').allInnerTexts();
-    pruef(['Übungssets', 'Mitschriften', 'Tutor-Chats'].every((g) => gruppen.some((x) => x.toLowerCase() === g.toLowerCase())), `gruppiert (${gruppen.join(', ')})`);
-    pruef(((await zeileMit(a, `P134 ${WORT} Chat`).locator('mark').first().textContent()) || '').toLowerCase() === WORT.slice(0, 7).toLowerCase(), 'Treffer-Wort markiert');
-    pruef((await zeileMit(a, 'Im ganzen Stoff suchen').count()) === 1, '„Im ganzen Stoff suchen“ bleibt');
-    // Pfeile bis zum Chat, Enter öffnet ihn
-    let gefunden = false;
-    for (let i = 0; i < 12 && !gefunden; i++) {
-      await a.keyboard.press('ArrowDown');
-      gefunden = ((await a.locator('#befehle-liste li.aktiv').innerText()) || '').includes(`${WORT} Chat`);
+    console.log('1 Rechnen: „Warum falsch?“ ohne und mit KI');
+    const s = await login(b, 'schueler.a', 'schueler.apass1');
+    seiten.push(s);
+    await seite(s);
+    pruef((await s.locator('html').getAttribute('data-mitdenken')) !== null, '<html data-mitdenken> ist gesetzt');
+    const r = rechnen(s);
+    const li = r.locator('ol > li');
+    pruef((await li.count()) === 5, 'fünf Rechenaufgaben');
+    pruef((await r.locator('.tipp-angebot').count()) === 0, 'am Anfang kein Tipp-Angebot');
+    const falsch = ['-63', '630', '60', '36', '17'];
+    for (let i = 0; i < 5; i++) await li.nth(i).locator('input.bk-zahl').fill(falsch[i]);
+    await r.getByRole('button', { name: 'Prüfen', exact: true }).click();
+    await r.locator('.warum-knopf').first().waitFor({ timeout: 5000 });
+    pruef((await r.locator('.warum-knopf').count()) === 5, 'jede falsche Aufgabe hat „Warum falsch?“');
+    pruef((await r.locator('.warum-text[role="status"][aria-live="polite"]').count()) === 5, 'Antwort-Bereich mit role=status, aria-live=polite');
+    const erwartet = [/Vorzeichen/, /10-mal zu groß/, /Zwischenergebnis/, /Ziffern sind vertauscht/];
+    for (let i = 0; i < 4; i++) {
+      const t = await warum(li.nth(i));
+      pruef(erwartet[i].test(t) && !t.includes('63'), `Aufgabe ${i + 1} (${falsch[i]}): „${t}“`);
+      pruef((await li.nth(i).locator('.warum-knopf').count()) === 0, `Aufgabe ${i + 1}: Knopf verschwindet nach dem Klick`);
     }
-    pruef(gefunden, 'Pfeil ↓ wählt den Chat');
-    await a.keyboard.press('Enter');
-    pruef(await warte(() => new URL(a.url()).pathname === `/chats/${chatId}`), `Enter öffnet /chats/${chatId}`);
-    // Esc schließt
-    await schnellsuche(a, WORT.slice(0, 5));
-    await a.keyboard.press('Escape');
-    pruef((await a.locator('.befehle').count()) === 0, 'Esc schließt die Schnellsuche');
-    // Enter ohne Pfeil bei einem Wort ohne feste Seite: wie bisher die erste Zeile
-    await a.goto(B + '/');
-    await schnellsuche(a, UNBEKANNT);
-    await warte(() => zeileMit(a, 'Frag den Tutor').count().then((n) => n === 1));
-    pruef(((await zeilen(a).first().innerText()) || '').includes('Im ganzen Stoff suchen'), 'erste Zeile bleibt „Im ganzen Stoff suchen“');
-    await a.keyboard.press('Enter');
-    pruef(await warte(() => a.url().includes('/suche?q=' + UNBEKANNT)), 'Enter → /suche?q=… wie bisher');
+    pruef(!fs.existsSync(MOCK_WARUM), 'die Regeln brauchen keine KI');
+    const tKi = await warum(li.nth(4));
+    pruef(tKi.includes('P134 KI') && tKi.includes('Tutor-Frage'), `ohne passende Regel erklärt die KI: „${tKi.slice(0, 90)}“`);
+    let mw = null;
+    try { mw = JSON.parse(fs.readFileSync(MOCK_WARUM, 'utf8')); } catch {}
+    pruef(mw && mw.texte.includes('P134 Aufgabe 5') && mw.texte.includes('<antwort>\n17\n</antwort>') && mw.texte.includes('Verrate die richtige Lösung NICHT') && mw.hatFormat, 'KI-Anfrage: Frage, Antwort, Lösung, Regel „nicht verraten“, strukturiert');
 
-    console.log('2 /suche: Treffer beim Tippen');
-    await a.goto(B + '/suche');
-    const feld = a.locator('form[role=search] input[name=q]');
-    await feld.pressSequentially('Integral', { delay: 30 });
-    const liste = a.locator('[data-test=sofort-liste]');
-    pruef(await warte(() => liste.locator('a[href^="/mathematik/integralrechnung"]').count().then((n) => n > 0)), 'Thema/Lernseite „Integral…“ erscheint ohne Enter');
-    pruef((await liste.locator('.sofort-gruppe', { hasText: 'Themen' }).count()) === 1, 'Gruppe „Themen & Lernseiten“');
-    pruef((await liste.locator('mark').count()) > 0, 'Wort markiert');
-    await a.keyboard.press('ArrowDown');
-    const ziel = await liste.locator('li.aktiv a').getAttribute('href');
-    await a.keyboard.press('Enter');
-    pruef(await warte(() => a.url() === B + ziel), `Pfeil + Enter öffnet ${ziel}`);
-    await a.goto(B + '/suche');
-    await a.locator('form[role=search] input[name=q]').pressSequentially('Integral', { delay: 30 });
-    await warte(() => a.locator('[data-test=sofort-liste] li[role=option]').count().then((n) => n > 0));
-    await a.keyboard.press('Enter');
-    pruef(await warte(() => a.url().includes('/suche?q=Integral')), 'Enter ohne Auswahl → /suche?q=Integral wie bisher');
-    pruef((await a.locator('.such-liste').count()) > 0, 'Ergebnisseite wie bisher');
-    await a.locator('form[role=search] input[name=q]').focus();
-    await a.keyboard.press('End');
-    await a.keyboard.type('x');
-    await a.waitForTimeout(500);
-    await a.keyboard.press('Escape');
-    pruef((await a.locator('[data-test=sofort-liste]').count()) === 0, 'Esc schließt die Liste');
-
-    console.log('3 Kein Treffer: Frag den Tutor');
-    const bb = await login(b, 'p134.b', PW);
-    seiten.push(bb);
-    await schnellsuche(bb, UNBEKANNT);
-    pruef(await warte(() => zeileMit(bb, `Frag den Tutor: „${UNBEKANNT}“`).count().then((n) => n === 1)), '„Frag den Tutor: „…““ erscheint');
-    await zeileMit(bb, 'Frag den Tutor').click();
-    pruef(await warte(() => new URL(bb.url()).pathname === '/tutor'), 'öffnet /tutor');
-    await bb.waitForTimeout(1500);
-    const tf = bb.locator('.tutor-seite-chat-bereich textarea:not([hidden])');
-    if (await tf.count()) {
-      pruef((await tf.inputValue()) === UNBEKANNT, 'Frage steht im Eingabefeld');
-      pruef(!bb.url().includes('frage='), '?frage= ist aus der Adresse weg');
-    } else {
-      pruef(bb.url().includes('frage=' + UNBEKANNT), 'Tutor noch ohne Eingabefeld (z. B. Zustimmung offen): Frage wartet in der Adresse');
+    console.log('2 Tipp-Angebot nach zweimal falsch');
+    pruef((await r.locator('.tipp-angebot').count()) === 0, 'nach einmal falsch: kein Angebot');
+    await r.getByRole('button', { name: 'Nochmal', exact: true }).click();
+    await s.waitForTimeout(300);
+    pruef((await r.locator('.tipp-angebot').count()) === 0, 'nach „Nochmal“ mit einmal falsch: noch kein Angebot');
+    await r.getByRole('button', { name: 'Prüfen', exact: true }).click(); // leer = wieder falsch
+    await r.getByRole('button', { name: 'Nochmal', exact: true }).click();
+    const angebot = r.locator('.tipp-angebot');
+    pruef(await warte(async () => (await angebot.count()) === 1, 5000), 'nach zweimal falsch: genau ein Angebot auf der Seite');
+    pruef((await li.nth(0).locator('.tipp-angebot').count()) === 1, 'das Angebot steht bei Aufgabe 1');
+    pruef((await angebot.getAttribute('role')) === 'status' && (await angebot.getAttribute('aria-live')) === 'polite', 'Angebot: role=status, aria-live=polite');
+    pruef((await angebot.innerText()).includes('Hängst du? Ersten Tipp zeigen?'), `Text: „${(await angebot.innerText()).replace(/\s+/g, ' ').trim()}“`);
+    pruef((await li.nth(2).locator('.tipp-angebot, .bk-tipps').count()) === 0, 'Aufgabe ohne Tipps: kein Angebot');
+    await angebot.getByRole('button', { name: 'Tipp zeigen' }).click();
+    pruef(await warte(async () => (await li.nth(0).locator('.bk-tipp').count()) === 1, 3000), '„Tipp zeigen“ deckt Tipp 1 auf');
+    pruef((await li.nth(0).locator('.bk-tipp').innerText()).includes('P134 Tipp eins'), 'es ist der erste Tipp');
+    pruef((await li.nth(0).locator('.tipp-angebot').count()) === 0, 'Angebot bei Aufgabe 1 ist weg');
+    pruef(await warte(async () => (await li.nth(1).locator('.tipp-angebot').count()) === 1, 3000), 'jetzt kommt das Angebot bei Aufgabe 2');
+    await li.nth(1).locator('.tipp-angebot').getByRole('button', { name: 'Lass mich' }).click();
+    await s.waitForTimeout(1200);
+    pruef((await r.locator('.tipp-angebot').count()) === 0, '„Lass mich“: ausgeblendet, kein weiteres Angebot');
+    pruef((await li.nth(1).locator('.bk-tipp').count()) === 0, '„Lass mich“ deckt keinen Tipp auf');
+    // nochmal zweimal falsch: höchstens ein Angebot je Aufgabe
+    for (let k = 0; k < 2; k++) {
+      await r.getByRole('button', { name: 'Prüfen', exact: true }).click();
+      await r.getByRole('button', { name: 'Nochmal', exact: true }).click();
     }
-    pruef(sql(`select count(*) from tutor_chat where user_id = '${BB}'`) === '0', 'nichts automatisch abgeschickt');
+    await s.waitForTimeout(800);
+    pruef((await r.locator('.tipp-angebot').count()) === 0, 'jede Aufgabe bekommt höchstens ein Angebot');
 
-    console.log('4 Fremde Inhalte');
-    await bb.goto(B + '/');
-    await schnellsuche(bb, WORT);
-    await warte(() => zeileMit(bb, 'Frag den Tutor').count().then((n) => n === 1));
-    pruef((await zeileMit(bb, 'P134').count()) === 0, 'p134.b sieht Set, Mitschrift und Chat von p134.a nicht');
-    const j = await (await bb.request.get(B + '/api/sofort-suche?q=' + WORT)).json();
-    pruef(Array.isArray(j.gruppen) && !JSON.stringify(j).includes('P134') && !JSON.stringify(j).includes('p134-'), 'API für p134.b: nichts von p134.a');
-    const ja = await (await a.request.get(B + '/api/sofort-suche?q=' + WORT)).json();
-    pruef(['uebungen', 'mitschriften', 'chats'].every((g) => ja.gruppen.some((x) => x.id === g)), 'API für p134.a: eigene Sachen da');
-    pruef(ja.gruppen.find((x) => x.id === 'uebungen')?.eintraege[0]?.href === `/uebungen/${setId}`, 'Übungsset verlinkt auf /uebungen/<id>');
-    const kurz = await bb.request.get(B + '/api/sofort-suche?q=' + 'x'.repeat(150));
-    pruef(kurz.status() === 400, 'zu langer Suchbegriff → 400');
+    console.log('3 Lückentext');
+    const l = luecken(s);
+    const eingaben = l.locator('input.bk-luecke');
+    await eingaben.nth(0).fill('Wuerfel');
+    await eingaben.nth(1).fill('Wein');
+    await eingaben.nth(2).fill('a^2+b^2');
+    await l.getByRole('button', { name: 'Prüfen', exact: true }).click();
+    const wraps = l.locator('.bk-luecke-wrap');
+    await l.locator('.warum-knopf').first().waitFor({ timeout: 5000 });
+    pruef((await l.locator('.warum-knopf').count()) === 3, 'drei falsche Lücken, drei Knöpfe');
+    const lt = [];
+    for (let i = 0; i < 3; i++) lt.push(await warum(wraps.nth(i)));
+    pruef(/Umlaute/.test(lt[0]), `Umlaut: „${lt[0]}“`);
+    pruef(/Buchstaben sind vertauscht/.test(lt[1]), `vertauscht: „${lt[1]}“`);
+    pruef(/Mischglied/.test(lt[2]) && !lt[2].includes('2ab'), `Mischglied: „${lt[2]}“`);
+    pruef(!lt.some((t) => t.includes('Würfel') || t.includes('Wien')), 'kein Satz verrät die Lösung');
+    // hell: Text gut lesbar (Farbe ≠ Hintergrund)
+    const farben = async (p) => p.locator('.warum-text').first().evaluate((e) => { const c = getComputedStyle(e); return [c.color, c.backgroundColor]; });
+    let f = await farben(s);
+    pruef(f[0] !== f[1], `hell: Textfarbe ${f[0]} auf ${f[1]}`);
 
-    console.log('5 Handy');
-    const h = await login(b, 'p134.a', PW, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    console.log('4 Tipp-Angebot nach 60 Sekunden ohne Eingabe (Handy, dunkel)');
+    const h = await login(b, 'schueler.a', 'schueler.apass1', { viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
     seiten.push(h);
-    await h.locator('button.rund[aria-label="Suchen"]').first().click();
-    await h.locator('.befehle-eingabe').pressSequentially(WORT.slice(0, 6), { delay: 30 });
-    pruef(await warte(() => zeileMit(h, `P134 ${WORT} Chat`).isVisible()), 'Handy: Treffer beim Tippen sichtbar');
-    const breite = await h.locator('.befehle').evaluate((e) => e.getBoundingClientRect().width);
-    pruef(breite <= 390, `Handy: Schnellsuche passt in die Breite (${Math.round(breite)} px)`);
-    await zeileMit(h, `P134 ${WORT} Chat`).tap();
-    pruef(await warte(() => new URL(h.url()).pathname === `/chats/${chatId}`), 'Handy: Tippen auf den Treffer öffnet ihn');
+    await h.clock.install();
+    await seite(h);
+    await h.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    const hr = rechnen(h);
+    const hli = hr.locator('ol > li');
+    await hli.nth(0).locator('.bk-tipps').scrollIntoViewIfNeeded();
+    await h.waitForTimeout(300);
+    await h.clock.fastForward(30_000);
+    await h.waitForTimeout(300);
+    pruef((await hr.locator('.tipp-angebot').count()) === 0, 'nach 30 Sekunden: noch nichts');
+    // beide Aufgaben mit Tipps sind im Bild: in beide etwas tippen, das startet die 60 Sekunden neu
+    await hli.nth(0).locator('input.bk-zahl').fill('1');
+    await hli.nth(1).locator('input.bk-zahl').fill('2');
+    await h.waitForTimeout(200);
+    await h.clock.fastForward(45_000);
+    await h.waitForTimeout(300);
+    pruef((await hr.locator('.tipp-angebot').count()) === 0, 'Eingabe startet die 60 Sekunden neu (45 s danach: nichts)');
+    await h.clock.fastForward(20_000);
+    const ha = hr.locator('.tipp-angebot');
+    pruef(await warte(async () => (await ha.count()) === 1, 3000), 'nach 60 Sekunden ohne Eingabe: genau ein Angebot');
+    pruef((await hli.nth(0).locator('.tipp-angebot').count()) === 1, 'das Angebot steht bei der ersten Aufgabe');
+    const box = await ha.boundingBox();
+    pruef(box && box.x >= 0 && box.x + box.width <= 391, `Handy: Angebot passt in die Breite (${box ? Math.round(box.x) + '–' + Math.round(box.x + box.width) : '?'} px)`);
+    pruef((await h.evaluate(() => document.documentElement.scrollWidth)) <= 391, 'Handy: kein waagrechtes Scrollen');
+    const kn = await ha.locator('button').evaluateAll((bs) => bs.map((x) => x.getBoundingClientRect().height));
+    pruef(kn.length === 2 && kn.every((x) => x >= 28), `Handy: Knöpfe groß genug (${kn.map(Math.round).join(', ')} px)`);
+    if ((await h.locator('html').getAttribute('data-wow')) !== 'aus') pruef((await ha.locator('svg.wow-kaestchen').count()) === 1, 'Kästchen als kleine Figur');
+    const df = await ha.evaluate((e) => { const c = getComputedStyle(e); return [c.color, c.backgroundColor]; });
+    pruef(df[0] !== df[1], `dunkel: Textfarbe ${df[0]} auf ${df[1]}`);
+    await ha.getByRole('button', { name: 'Tipp zeigen' }).click();
+    pruef(await warte(async () => (await hli.nth(0).locator('.bk-tipp').count()) === 1, 3000), 'Handy: Tipp aufgedeckt');
+
+    console.log('5 Fehlerheft');
+    const block = (id, text) => JSON.stringify({ id, typ: 'lueckentext', titel: '', text }).replace(/'/g, "''");
+    fehlerheftWeg(); // der Lückentext oben hat schon Einträge angelegt
+    sql(`insert into fehlerheft (user_id, schluessel, quelle, fach, titel, frage, deine, loesung, block) values
+      ('${A}', 'p134-fh1', 'p134', 'mathematik', 'P134 Fehlerheft', 'P134 Ein ___ hat sechs Flächen.', 'Wurfel', 'Würfel', '${block('p134-fh1', 'P134 Ein [[Würfel]] hat sechs Flächen.')}'::jsonb),
+      ('${A}', 'p134-fh2', 'p134', 'mathematik', 'P134 Fehlerheft', 'P134 Die Hauptstadt von Österreich ist ___.', 'Salzburg', 'Wien', '${block('p134-fh2', 'P134 Die Hauptstadt von Österreich ist [[Wien]].')}'::jsonb)`);
+    try { fs.unlinkSync(MOCK_WARUM); } catch {}
+    await s.goto(B + '/uebungen/fehlerheft');
+    const e1 = s.locator('li.fehler-eintrag', { hasText: 'P134 Ein ___' });
+    const e2 = s.locator('li.fehler-eintrag', { hasText: 'P134 Die Hauptstadt' });
+    await e1.waitFor({ timeout: 10000 });
+    pruef((await e1.locator('.warum-knopf').count()) === 1 && (await e2.locator('.warum-knopf').count()) === 1, 'Fehlerheft: „Warum falsch?“ bei jedem Eintrag');
+    const f1 = await warum(e1);
+    pruef(/Umlaute/.test(f1), `Fehlerheft, Regel: „${f1}“`);
+    const f2 = await warum(e2);
+    pruef(f2.includes('P134 KI'), `Fehlerheft, KI: „${f2.slice(0, 80)}“`);
+    try { mw = JSON.parse(fs.readFileSync(MOCK_WARUM, 'utf8')); } catch { mw = null; }
+    pruef(mw && mw.texte.includes('Salzburg') && mw.texte.includes('Wien'), 'Fehlerheft: KI bekommt Antwort und Lösung');
 
     console.log('6 Schalter aus: wie vorher');
-    mitdenken('aus');
-    await cacheLeeren(admin);
-    await a.goto(B + '/');
-    pruef((await a.locator('html').getAttribute('data-mitdenken')) === null, 'kein data-mitdenken');
-    await schnellsuche(a, WORT.slice(0, 7));
-    await a.waitForTimeout(900);
-    pruef((await zeileMit(a, 'P134').count()) === 0 && (await a.locator('#befehle-liste li.befehle-gruppe').count()) === 0, 'keine Sofort-Treffer, keine Gruppen');
-    pruef((await zeileMit(a, 'Frag den Tutor').count()) === 0, 'kein „Frag den Tutor“');
-    pruef((await a.locator('#befehle-liste mark').count()) === 0, 'nichts markiert');
-    await a.keyboard.press('Enter');
-    pruef(await warte(() => a.url().includes('/suche?q=' + WORT.slice(0, 7))), 'Enter → /suche?q=… wie bisher');
-    pruef((await a.locator('[data-test=sofort-liste]').count()) === 0 && (await a.locator('form[role=search] input[name=q][role=combobox]').count()) === 0, '/suche: altes Suchfeld');
-    const aus = await a.request.get(B + '/api/sofort-suche?q=' + WORT);
-    pruef(aus.status() === 403, 'API bei Schalter aus: 403');
-    await a.goto(B + '/tutor?neu=1&frage=' + UNBEKANNT);
-    await a.waitForTimeout(1200);
-    const tf2 = a.locator('.tutor-seite-chat-bereich textarea:not([hidden])');
-    pruef(!(await tf2.count()) || (await tf2.inputValue()) === '', 'aus: /tutor?frage= setzt nichts ein');
+    await stufe(admin, 'aus');
+    await seite(s);
+    pruef((await s.locator('html').getAttribute('data-mitdenken')) === null, 'kein data-mitdenken');
+    const r2 = rechnen(s);
+    const li2 = r2.locator('ol > li');
+    await li2.nth(0).locator('input.bk-zahl').fill('-63');
+    await r2.getByRole('button', { name: 'Prüfen', exact: true }).click();
+    await s.waitForTimeout(500);
+    pruef((await r2.locator('.bk-zahl.falsch').count()) === 5, 'Prüfen funktioniert wie vorher');
+    pruef((await s.locator('.warum-knopf, .warum-falsch').count()) === 0, 'aus: kein „Warum falsch?“');
+    await r2.getByRole('button', { name: 'Nochmal', exact: true }).click();
+    await r2.getByRole('button', { name: 'Prüfen', exact: true }).click();
+    await r2.getByRole('button', { name: 'Nochmal', exact: true }).click();
+    await s.waitForTimeout(800);
+    pruef((await s.locator('.tipp-angebot').count()) === 0, 'aus: kein Tipp-Angebot nach zweimal falsch');
+    pruef((await li2.nth(0).getByRole('button', { name: /Tipp/ }).count()) === 1, 'aus: der normale Tipp-Knopf ist da');
+    await s.goto(B + '/uebungen/fehlerheft');
+    await s.locator('li.fehler-eintrag', { hasText: 'P134 Ein ___' }).waitFor({ timeout: 10000 });
+    pruef((await s.locator('.warum-knopf').count()) === 0, 'aus: Fehlerheft ohne „Warum falsch?“');
 
     for (const p of seiten) fehler.push(...p.__fehler);
     pruef(fehler.length === 0, 'keine Fehler im Browser' + (fehler.length ? ': ' + fehler.join(' | ').slice(0, 300) : ''));
@@ -221,15 +254,13 @@ const zeileMit = (p, t) => p.locator('#befehle-liste li[role=option]', { hasText
     console.log('ABBRUCH', e);
     fail++;
   } finally {
-    try {
-      if (MD_VORHER) sql(`update funktion_schalter set stufe = '${MD_VORHER}' where schluessel = 'mitdenken'`);
-      else sql(`delete from funktion_schalter where schluessel = 'mitdenken'`);
-      await cacheLeeren(admin);
-    } catch (e) {
-      console.log('  (Schalter nicht zurückgesetzt:', String(e).slice(0, 120), ')');
-    }
+    bloeckeWeg();
+    fehlerheftWeg();
+    try { fs.unlinkSync(MOCK_WARUM); } catch {}
+    if (STUFE_VORHER) sql(`update funktion_schalter set stufe = '${STUFE_VORHER}' where schluessel = '${K}'`);
+    else sql(`delete from funktion_schalter where schluessel = '${K}'`);
+    sql(`delete from rate_limit`);
     await b.close();
-    aufraeumen();
   }
   console.log(`\n${ok} ok, ${fail} fehlgeschlagen`);
   process.exit(fail ? 1 : 0);

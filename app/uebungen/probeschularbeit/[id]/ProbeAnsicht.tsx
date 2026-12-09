@@ -7,6 +7,7 @@ import ErgebnisSammler from "@/components/bloecke/ErgebnisSammler";
 import { KorrekturAnzeige } from "@/components/bloecke/Lernhilfen";
 import type { UebungsErgebnis } from "@/components/bloecke/uebung-kontext";
 import type { Block } from "@/lib/bloecke";
+import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { ab, NOTE_NAME, NOTE_TEXT, schluesselTabelle } from "@/lib/notenschluessel";
 import type { ProbeAufgabe, ProbeErgebnis } from "@/lib/probeschularbeit";
 import { probeAbgebenAktion, probeLoeschenAktion, probeNochmalAktion, probeStartenAktion, probeStatusAktion } from "../aktionen";
@@ -68,8 +69,11 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
       const dauer = gestartet ? Math.round((Date.now() - gestartet) / 1000) : 0;
       probeAbgebenAktion(probe.id, liste, dauer)
         .then((r) => {
-          if (r.ok) router.refresh();
-          else {
+          if (r.ok) {
+            router.refresh();
+            // Aktives Feedback (lib/umfragen.ts): erst wenn abgegeben und ausgewertet – nach kurzer Pause, damit die Note zuerst da ist
+            umfrageAnfragen("probe", { bezug: String(probe.id), fach: probe.fach, verzoegerung: 2000 });
+          } else {
             setMeldung(r.text);
             setWertet(false);
           }
@@ -79,7 +83,7 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
           setWertet(false);
         });
     }, 700);
-  }, [abgegeben, gestartet, probe.id, router]);
+  }, [abgegeben, gestartet, probe.id, probe.fach, router]);
 
   // Uhr – läuft sie in dieser Sitzung ab, wird automatisch abgegeben
   useEffect(() => {
