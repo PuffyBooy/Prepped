@@ -63,9 +63,13 @@ function aufraeumen() {
 
 // Schnellsuche öffnen (Strg+K) und tippen
 async function schnellsuche(p, text) {
-  await p.keyboard.press('Control+k');
+  // direkt nach goto kann die Seite noch nicht hydriert sein – dann geht Strg+K ins Leere: nochmal drücken
   const feld = p.locator('.befehle-eingabe');
-  await feld.waitFor({ timeout: 5000 });
+  for (let i = 0; i < 20 && !(await feld.isVisible()); i++) {
+    await p.keyboard.press('Control+k');
+    await feld.waitFor({ timeout: 750 }).catch(() => {});
+  }
+  await feld.waitFor({ timeout: 2000 });
   await feld.pressSequentially(text, { delay: 30 });
   return feld;
 }
