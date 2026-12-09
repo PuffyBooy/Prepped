@@ -6,6 +6,7 @@ import { schule, schulMitglied, user } from "@/lib/db/schema";
 import { lesen, schreiben } from "@/lib/einstellungen";
 import type { AktuellerNutzer } from "@/lib/session";
 import { slugAus } from "@/lib/schul-text";
+import { schulInstallation } from "@/lib/schul-installation";
 import { schulenFinden, suchIndex, wienBezirk, type SuchSchule } from "@/lib/schulsuche";
 
 /**
@@ -255,6 +256,15 @@ export async function schuleZuSubdomain(sub: string): Promise<Schule | null> {
   return s ?? null;
 }
 
+/**
+ * Die Schule einer Schul-Installation (SCHUL_INSTALLATION, lib/schul-installation.ts), oder null: normales Prepped –
+ * oder die Schule ist in dieser Datenbank (noch) nicht angelegt.
+ */
+export async function installationsSchule(): Promise<Schule | null> {
+  const slug = schulInstallation();
+  return slug ? schuleZuSlug(slug) : null;
+}
+
 /* ---------- Mitgliedschaften ---------- */
 
 export type MeineSchule = {
@@ -428,6 +438,14 @@ export async function schulMarke(userId: string): Promise<SchulMarke | null> {
     .from(user)
     .innerJoin(schule, eq(schule.id, user.hauptSchuleId))
     .where(eq(user.id, userId));
-  if (!z?.offiziell) return null;
+  // Schul-Installation: ohne (offizielle) Hauptschule gilt die Schule der Installation
+  if (!z?.offiziell) return installationsMarke();
   return { name: z.name, slug: z.slug, logo: z.logo, akzentfarbe: farbeOderNull(z.farbe) };
+}
+
+/** Name, Logo und Akzentfarbe der Schule dieser Schul-Installation (nur offiziell), sonst null */
+export async function installationsMarke(): Promise<SchulMarke | null> {
+  const s = await installationsSchule();
+  if (!s || !istOffiziell(s)) return null;
+  return { name: s.name, slug: s.slug, logo: s.logo, akzentfarbe: farbeOderNull(s.akzentfarbe) };
 }

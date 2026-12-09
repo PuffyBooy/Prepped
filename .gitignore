@@ -53,6 +53,9 @@ next-env.d.ts
 # Hochgeladene Dateien (Mitschriften, Material, Abgaben) – nur am Server, nie im Git
 /uploads/
 
+# Lerninhalte einer Schul-Installation (scripts/schul-inhalte.sh) – nur am Server, im Git auf dem Zweig sacre-coeur
+/schul-inhalte/
+
 # Schlüssel, Zertifikate und Zugangsdaten – nie ins Git
 *.key
 *.p12

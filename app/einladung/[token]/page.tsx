@@ -6,6 +6,8 @@ import RegistrierenFormular from "@/app/registrieren/RegistrierenFormular";
 import { EINLADUNG_ROLLEN, type EinladungRolle, einladungZuToken, STATUS_TEXT } from "@/lib/einladungen";
 import { zuSacreCoeurWennAn } from "@/lib/sacre-coeur-abfrage";
 import { nutzerLesen } from "@/lib/session";
+import { istSchulInstallation } from "@/lib/schul-installation";
+import { installationsSchule } from "@/lib/schulen";
 import { datumKurz } from "@/lib/zeit";
 import EinladungAnnehmen from "../EinladungAnnehmen";
 
@@ -63,7 +65,7 @@ export default async function EinladungSeite({ params }: Props) {
               </section>
             ) : (
               <>
-                <RegistrierenFormular einladung={token} />
+                <RegistrierenFormular einladung={token} festeSchule={istSchulInstallation() ? ((await installationsSchule())?.name ?? "") : undefined} />
                 <p className="leise klein">
                   Schon einen Account? <Link href="/login">Erst anmelden</Link> und dann diesen Link nochmal öffnen.
                 </p>

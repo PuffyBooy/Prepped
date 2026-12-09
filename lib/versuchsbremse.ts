@@ -92,6 +92,9 @@ export const GRENZEN = {
   // Anmelden mit einem Namen, den es nur bei Sacré Coeur gibt (lib/sacre-coeur-abfrage.ts): Frage dorthin pro IP und gesamt
   scAbfrageIp: { max: 10, minuten: 15 },
   scAbfrageGesamt: { max: 200, minuten: 15 },
+  // Schul-Installation: Konto-Abfrage von prepped.at (app/api/intern/konto-da) pro IP der Person und für alle zusammen
+  kontoDaIp: { max: 20, minuten: 15 },
+  kontoDaGesamt: { max: 300, minuten: 15 },
 } as const;
 
 export type Grenze = keyof typeof GRENZEN;

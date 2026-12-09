@@ -3,6 +3,7 @@
  *
  * Gesperrt (nichts darf in Google & Co. auftauchen) ist eine Installation, wenn
  *   - in der .env SUCHMASCHINEN=aus steht, oder
+ *   - es eine Schul-Installation ist (SCHUL_INSTALLATION, lib/schul-installation.ts), oder
  *   - die Adresse mit sacrecoeur., test. oder test-sc. beginnt (Schul-Installation, Testsysteme).
  * Geprüft wird die aufgerufene Adresse (X-Forwarded-Host, sonst Host) und die aus BETTER_AUTH_URL.
  * Dann setzt proxy.ts auf jede Antwort „X-Robots-Tag: noindex, nofollow“ und robots.txt sperrt alles.
@@ -10,6 +11,7 @@
  * Ohne Node-Module, weil proxy.ts das auch verwendet.
  */
 import type { Metadata } from "next";
+import { istSchulInstallation } from "@/lib/schul-installation";
 
 /** Adresse der Installation, z. B. https://prepped.at (aus BETTER_AUTH_URL, lokal http://localhost:3000) */
 export function basisUrl(): URL {
@@ -35,7 +37,7 @@ const GESPERRT_VORNE = ["sacrecoeur.", "test.", "test-sc."];
 
 /** Darf diese Adresse nicht in Suchmaschinen? (localhost nicht – die Tests sollen das normale Verhalten sehen) */
 export function gesperrt(host: string) {
-  if (process.env.SUCHMASCHINEN?.trim().toLowerCase() === "aus") return true;
+  if (process.env.SUCHMASCHINEN?.trim().toLowerCase() === "aus" || istSchulInstallation()) return true;
   return [host, basisUrl().hostname].some((h) => GESPERRT_VORNE.some((v) => h.toLowerCase().startsWith(v)));
 }
 

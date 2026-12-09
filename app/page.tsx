@@ -8,10 +8,11 @@ import { nutzerLesen } from "@/lib/session";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import { startFragen } from "@/lib/faq";
 import { oeffentlicheLage, startphaseOeffentlich } from "@/lib/oeffentlich";
+import { istSchulInstallation } from "@/lib/schul-installation";
 
 /** Ohne Login ist „/“ die öffentliche Startseite – die darf in Suchmaschinen auftauchen. */
 export async function generateMetadata(): Promise<Metadata> {
-  if (await nutzerLesen()) return { title: "Heute" };
+  if (istSchulInstallation() || (await nutzerLesen())) return { title: "Heute" };
   return oeffentlicheSeite({
     titel: "Prepped – Lernplattform für Schulen in Österreich: Schularbeit & Matura",
     // Vorlage ohne „Challenges mit Freund:innen“ – Suchmaschinen zeigen höchstens ~160 Zeichen
@@ -26,6 +27,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function Startseite({ searchParams }: Props) {
   const nutzer = await nutzerLesen();
   if (!nutzer) {
+    // Schul-Installation: keine öffentliche Startseite (proxy.ts schickt schon vorher zum Login)
+    if (istSchulInstallation()) redirect("/login");
     const lage = await oeffentlicheLage();
     const fragen = startFragen(lage);
     return (

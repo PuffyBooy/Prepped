@@ -271,10 +271,10 @@ function seiteJson(j, kopf) {
       { titel: 'Das Wichtigste', zeilen: [{ sprecher: 'A', text: 'Integrieren heißt Stammfunktion finden. Die Konstante C gehört dazu.' }] },
     ] };
   }
-  // P134: „Warum falsch?“ (app/uebungen/warum-falsch.ts), nur wenn keine Regel passt – Prompt nach mock-warum.json
+  // P137: „Warum falsch?“ (app/uebungen/warum-falsch.ts), nur wenn keine Regel passt – Prompt nach mock-warum.json
   if (texte.includes('Du erklärst kurz, warum eine Antwort falsch ist')) {
     fs.writeFileSync(__dirname + '/mock-warum.json', JSON.stringify({ texte: texte.slice(0, 20000), model: j.model, hatFormat: !!j.output_config?.format }));
-    return { erklaerung: 'P134 KI: Du hast dich wohl bei einem Rechenschritt vertan. Schau nochmal, was zuerst gerechnet wird.' };
+    return { erklaerung: 'P137 KI: Du hast dich wohl bei einem Rechenschritt vertan. Schau nochmal, was zuerst gerechnet wird.' };
   }
   if (texte.includes('bewertest die Antwort')) return { punkte: 2, rueckmeldung: 'Gut, die Membran stimmt. Es fehlt noch, wohin das Wasser wandert.' };
   const h = /Heute ist (\d{4}-\d{2}-\d{2})/.exec(texte);

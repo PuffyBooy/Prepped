@@ -26,7 +26,7 @@ import { BENUTZERNAME_MUSTER, benutzernameSchluessel, CODE_MINUTEN, MIN_PASSWORT
 import { protokollieren } from "@/lib/protokoll";
 import { botPruefen } from "@/lib/botschutz";
 import { mindestensWarten } from "@/lib/intern";
-import { COOKIE_PRAEFIX } from "@/lib/login-cookie";
+import { COOKIE_PRAEFIX, cookieDomain } from "@/lib/login-cookie";
 import { kontoBeiSacreCoeur, scAbfrageAn } from "@/lib/sacre-coeur-abfrage";
 import { ipAusHeadern } from "@/lib/versuchsbremse";
 import { anbieterKonfiguriert, istSozialAnbieter, sozialProviders } from "@/lib/sozial-anbieter";
@@ -123,6 +123,9 @@ function ohneTokens(daten: Record<string, unknown>) {
   for (const k of ["accessToken", "refreshToken", "idToken"] as const) if (daten[k] != null) leer[k] = null;
   return leer;
 }
+
+/** Schul-Installation Sacré Coeur: Basis-Domain für das Login-Cookie (lib/login-cookie.ts), sonst null */
+const cookieBasis = cookieDomain();
 
 export const auth = betterAuth({
   appName: "Prepped",
@@ -252,6 +255,9 @@ export const auth = betterAuth({
     defaultCookieAttributes: { httpOnly: true, sameSite: "lax", path: "/" },
     // „prepped.session_token“ statt „better-auth.…“ – nie verwechselbar mit dem Cookie von Sacré Coeur (lib/login-cookie.ts)
     cookiePrefix: COOKIE_PRAEFIX,
+    // Schul-Installation Sacré Coeur: Cookie für die ganze Basis-Domain wie bisher dort (COOKIE_DOMAIN, lib/login-cookie.ts).
+    // prepped.at setzt das nie – dort gilt das Cookie nur für den eigenen Host.
+    ...(cookieBasis ? { crossSubDomainCookies: { enabled: true, domain: cookieBasis } } : {}),
     ipAddress: {
       // Caddy trägt die echte IP des Besuchers hier ein.
       ipAddressHeaders: ["x-forwarded-for"],
