@@ -1,5 +1,6 @@
 /* components/nav/Unterwegs.tsx: Balken oben, während die nächste Seite lädt. Nur transform/opacity (läuft im
-   Compositor, kein Ruckeln) und erst nach 150 ms sichtbar. */
+   Compositor, kein Ruckeln). Sofort sichtbar und in der ersten Sekunde schnell bei gut der Hälfte – vorher kam er erst
+   nach 150 ms und kroch 8 s lang, das wirkte langsamer, als die Seite war. */
 .unterwegs {
   position: fixed;
   top: 0;
@@ -12,15 +13,25 @@
   transform-origin: 0 50%;
   transform: scaleX(0);
   opacity: 0;
-  animation: unterwegs-an 0.2s 0.15s forwards, unterwegs-lauf 8s 0.15s cubic-bezier(0.1, 0.6, 0.3, 1) forwards;
+  animation: unterwegs-an 0.12s forwards, unterwegs-lauf 6s cubic-bezier(0.05, 0.9, 0.2, 1) forwards;
 }
 @keyframes unterwegs-an {
   to { opacity: 1; }
 }
 @keyframes unterwegs-lauf {
-  from { transform: scaleX(0.08); }
-  to { transform: scaleX(0.92); }
+  from { transform: scaleX(0.15); }
+  to { transform: scaleX(0.94); }
+}
+/* alte Seite wird leicht blass, bis die neue da ist (erst nach 120 ms: schnelle Wechsel flackern nicht) */
+html[data-unterwegs] main {
+  opacity: 0.55;
+  transition: opacity 0.15s 0.12s ease;
+}
+/* der angetippte Link: kurz gedrückt, damit klar ist, dass der Klick angekommen ist */
+[data-unterwegs-ziel] {
+  opacity: 0.7;
 }
 @media (prefers-reduced-motion: reduce) {
-  .unterwegs { animation: unterwegs-an 0.2s 0.15s forwards; transform: scaleX(1); opacity: 0; }
+  .unterwegs { animation: unterwegs-an 0.12s forwards; transform: scaleX(1); opacity: 0; }
+  html[data-unterwegs] main { transition: none; }
 }
