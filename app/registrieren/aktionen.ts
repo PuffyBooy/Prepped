@@ -31,7 +31,8 @@ import { alsNutzer } from "@/lib/db/rls";
 import { elternEmailMerken, elternEmailPruefen, elternMailAnfordern } from "@/lib/eltern";
 import { schalterAn } from "@/lib/schalter";
 import { einladungZuordnen } from "@/lib/einladungslinks";
-import { schuleBeitreten, type SchulRolle } from "@/lib/schulen";
+import { hauptSchuleSetzen, installationsSchule, schuleBeitreten, type SchulRolle } from "@/lib/schulen";
+import { istSchulInstallation } from "@/lib/schul-installation";
 import {
   offeneRegistrierungLesen,
   schulCodeAusFormular,
@@ -188,8 +189,10 @@ export async function registrieren(
     };
 
   // Schule (optional): vorher prüfen, damit ein falscher Schul-Code keinen Account anlegt
-  const schuleId = schulIdAusFormular(formular.get("schuleId"));
-  const schulCode = schulCodeAusFormular(formular.get("schulCode"));
+  // Schul-Installation (lib/schul-installation.ts): keine Schulwahl – die Schule der Installation kommt unten dazu
+  const eigene = istSchulInstallation();
+  const schuleId = eigene ? null : schulIdAusFormular(formular.get("schuleId"));
+  const schulCode = eigene ? "" : schulCodeAusFormular(formular.get("schulCode"));
   if (schulCode && !schuleId)
     return {
       fehler:
@@ -323,6 +326,17 @@ export async function registrieren(
             email: d.email,
             bestaetigt: "lehrkraft",
           });
+        // Schul-Installation: immer zur Schule der Installation, und sie ist die Hauptschule. Wer mit
+        // Code oder Einladung kommt, ist bestätigt (zählt für die Pläne der Schule); ohne Code nur per Schul-Mail.
+        // Gibt es die Schule in dieser Datenbank noch nicht, passiert nichts.
+        const inst = eigene ? await installationsSchule() : null;
+        if (inst)
+          await schuleBeitreten(neueId, inst.id, {
+            rolle: schulRolle,
+            email: d.email,
+            bestaetigt: ohneCode ? null : "code",
+          });
+        if (inst) await hauptSchuleSetzen(neueId, inst.id);
       },
     );
   } catch (e) {

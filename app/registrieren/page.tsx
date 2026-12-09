@@ -7,6 +7,8 @@ import { nutzerLesen } from "@/lib/session";
 import { offeneRegistrierungLesen } from "@/lib/schulwahl";
 import SozialKnoepfe from "@/components/SozialKnoepfe";
 import { sozialSichtbar } from "@/lib/sozial-login";
+import { istSchulInstallation } from "@/lib/schul-installation";
+import { installationsSchule } from "@/lib/schulen";
 
 // nicht in Suchmaschinen, aber Links von hier dürfen verfolgt werden
 export const metadata: Metadata = { title: "Registrieren", robots: { index: false, follow: true } };
@@ -31,7 +33,7 @@ export default async function RegistrierenSeite() {
         </>
       }
     >
-      <RegistrierenFormular codeNoetig={!offen} />
+      <RegistrierenFormular codeNoetig={!offen} festeSchule={istSchulInstallation() ? ((await installationsSchule())?.name ?? "") : undefined} />
       {anbieter.length > 0 && (
         <div className="stapel" style={{ gap: 10, marginTop: 16 }}>
           <div className="auth-oder">oder schneller</div>

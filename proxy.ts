@@ -11,7 +11,8 @@ import { bremse, ipAusHeadern, zuVieleAnfragen } from "@/lib/versuchsbremse";
 import { sichererPfad } from "@/lib/weiter";
 import { cspFuer, neuerNonce } from "@/lib/csp";
 import { gesperrt, hostAus } from "@/lib/suchmaschinen";
-import { COOKIE_PRAEFIX } from "@/lib/login-cookie";
+import { basisDomain, COOKIE_PRAEFIX } from "@/lib/login-cookie";
+import { istSchulInstallation } from "@/lib/schul-installation";
 import { SC_ALTES_COOKIE, SC_COOKIES, scAdresse } from "@/lib/sacre-coeur";
 
 /** gesetzt, solange der Admin die Seite als andere Person ansieht (app/admin/aktionen.ts) */
@@ -20,6 +21,12 @@ const ANSICHT_COOKIE = "prepped_ansicht";
 const OEFFENTLICH = ["/", "/demo", "/eingeladen", "/demo/rundgang", "/api/besuch", "/api/botschutz", "/api/schulen/suche", "/login", "/registrieren", "/datenschutz", "/impressum", "/nutzungsbedingungen", "/hilfe", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen", "/eltern/bestaetigen",
   // Etappe 6: öffentliche Seiten (components/oeffentlich)
   "/preise", "/funktionen", "/so-funktionierts", "/fuer-schulen", "/anfrage", "/faq", "/kontakt", "/presse", "/schulen"];
+
+/**
+ * Öffentliche Seiten von Prepped (Startseite für Besucher, Demo, Preise, Schulseiten …). In einer Schul-Installation
+ * (lib/schul-installation.ts) gibt es sie nicht – siehe zuPrepped().
+ */
+const NUR_PREPPED = ["/demo", "/eingeladen", "/preise", "/funktionen", "/so-funktionierts", "/fuer-schulen", "/anfrage", "/faq", "/kontakt", "/presse", "/schulen"];
 
 /**
  * Seiten bekommen eine CSP mit Nonce (lib/csp.ts). Der Nonce steht auch im Anfrage-Header, damit Next.js ihn an
@@ -68,6 +75,7 @@ function eigenerHost() {
  */
 function zuSacreCoeur(anfrage: NextRequest, oeffentlich: boolean): NextResponse | null {
   const { pathname, search } = anfrage.nextUrl;
+  if (istSchulInstallation()) return null;
   if (anfrage.method !== "GET" && anfrage.method !== "HEAD") return null;
   if (pathname.startsWith("/api/") || (oeffentlich && pathname !== "/")) return null;
   if (getSessionCookie(anfrage, { cookiePrefix: COOKIE_PRAEFIX })) return null;
@@ -85,9 +93,28 @@ function zuSacreCoeur(anfrage: NextRequest, oeffentlich: boolean): NextResponse 
   return antwort;
 }
 
+/**
+ * Schul-Installation (z. B. sacrecoeur.prepped.at): nur Login und App. Die öffentlichen Seiten von Prepped (NUR_PREPPED,
+ * /presse/…, /demo/…, öffentliche Schulseiten) leben auf der Basis-Domain – wer sie hier aufruft, landet dort, mit
+ * gleichem Pfad. Ohne richtige Basis-Domain (lokal, Tests) geht es zum Login. Das Verwalten der Schule bleibt hier.
+ */
+function zuPrepped(anfrage: NextRequest): NextResponse | null {
+  if (!istSchulInstallation()) return null;
+  const { pathname, search } = anfrage.nextUrl;
+  const marketing =
+    NUR_PREPPED.includes(pathname) || pathname.startsWith("/demo/") || pathname.startsWith("/presse/") || (pathname.startsWith("/schule/") && !pathname.endsWith("/verwalten"));
+  if (!marketing) return null;
+  const basis = basisDomain();
+  // (nie zu sich selbst – sonst ginge es im Kreis)
+  if (basis && basis !== eigenerHost().replace(/:\d+$/, "")) return NextResponse.redirect(new URL(pathname + search, `https://${basis}`), 308);
+  return NextResponse.redirect(new URL("/login", anfrage.url));
+}
+
 function pruefen(anfrage: NextRequest) {
   const https = nurHttps(anfrage);
   if (https) return https;
+  const prepped = zuPrepped(anfrage);
+  if (prepped) return prepped;
   const { pathname } = anfrage.nextUrl;
   // Alle API-Routen zusammen pro IP begrenzen (Login/Registrieren begrenzt Better Auth selbst, strenger;
   // teure Routen wie Tutor und KI haben zusätzlich eigene Grenzen pro Person – siehe lib/versuchsbremse.ts)
@@ -96,7 +123,8 @@ function pruefen(anfrage: NextRequest) {
     if (warten) return zuVieleAnfragen(warten, false);
   }
   // Kalender-Abo (/api/kalender/<geheimes Token>.ics) holen Kalender-Apps ohne Login ab
-  const oeffentlich = OEFFENTLICH.includes(pathname) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/e/") || pathname.startsWith("/api/kalender/") || pathname.startsWith("/presse/") ||
+  // Schul-Installation: „/“ ohne Login führt zum Login (keine öffentliche Startseite)
+  const oeffentlich = (OEFFENTLICH.includes(pathname) && !(pathname === "/" && istSchulInstallation())) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/e/") || pathname.startsWith("/api/kalender/") || pathname.startsWith("/presse/") ||
     // Etappe 2: öffentliche Schulseite (Verwalten prüft die Seite selbst) und Schul-Logos
     (pathname.startsWith("/schule/") && !pathname.endsWith("/verwalten")) || /^\/api\/schulen\/\d+\/logo$/.test(pathname);
   const sc = zuSacreCoeur(anfrage, oeffentlich);
@@ -139,5 +167,6 @@ export const config = {
   // Upload im Speicher puffern. Was er sonst für /api/ tut (Bremse pro IP, Login, „Als Nutzer ansehen“ = nur lesen),
   // machen diese Routen selbst über vorpruefen() in lib/hochladen.ts. /api/zeitplan ist der interne Takt (geheimer Schlüssel statt Login).
   // /api/intern/tls-erlaubt fragt der Eingang (Caddy) vor jedem neuen Zertifikat – ohne Login, antwortet nur dem Server selbst.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|favicon-96.png|robots.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|offline.html|mail/|api/material/hochladen|api/material/teile|api/hochladen|api/zeitplan|api/gesund|api/fehler|api/intern/tls-erlaubt).*)"],
+  // /api/intern/konto-da fragt prepped.at eine Schul-Installation über das Docker-Netz – ohne Login, mit gemeinsamem Geheimnis, eigener Bremse.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|favicon-96.png|robots.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|offline.html|mail/|api/material/hochladen|api/material/teile|api/hochladen|api/zeitplan|api/gesund|api/fehler|api/intern/tls-erlaubt|api/intern/konto-da).*)"],
 };

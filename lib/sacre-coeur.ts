@@ -12,10 +12,14 @@
  *
  * Alles hängt an SC_DOMAIN (z. B. sacrecoeur.prepped.at): leer = alles aus. Ohne „://“ ist https gemeint; mit Schema
  * (z. B. http://localhost:4012) nur für Tests. Ohne "server-only", weil proxy.ts es auch braucht.
+ * In einer Schul-Installation (lib/schul-installation.ts) ist alles aus.
  */
+import { istSchulInstallation } from "@/lib/schul-installation";
 
 /** Basis-Adresse von Sacré Coeur (ohne / am Ende), oder null = aus */
 export function scBasis(): string | null {
+  // eine Schul-Installation (Sacré Coeur selbst) schickt nie zu Sacré Coeur weiter
+  if (istSchulInstallation()) return null;
   const roh = (process.env.SC_DOMAIN ?? "").trim().replace(/\/+$/, "");
   if (!roh) return null;
   try {

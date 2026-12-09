@@ -4,6 +4,8 @@ import FarbmodusKnopf from "@/components/FarbmodusKnopf";
 import Logo from "@/components/Logo";
 import { demoAn } from "@/lib/oeffentlich";
 import { akzentVariablen } from "@/lib/schul-verwaltung";
+import { istSchulInstallation } from "@/lib/schul-installation";
+import { installationsMarke } from "@/lib/schulen";
 
 /** Ein Punkt der Liste links: erledigt (ja), gerade dran (jetzt) oder offen */
 export type AuthPunkt = { text: string; stand?: "ja" | "jetzt" };
@@ -41,6 +43,9 @@ export default async function AuthRahmen({
   /** über dem Titel, z. B. die Schritte beim Registrieren */
   vorTitel?: React.ReactNode;
 }) {
+  // Schul-Installation (lib/schul-installation.ts): ohne Angabe immer die Schule der Installation
+  const eigene = istSchulInstallation();
+  if (schule === undefined && eigene) schule = await installationsMarke();
   const farbe = schule ? akzentVariablen(schule.akzentfarbe) : null;
   const wert = (await cookies()).get("farbmodus")?.value;
   const modus = wert === "light" || wert === "dark" ? wert : "auto";
@@ -49,7 +54,7 @@ export default async function AuthRahmen({
     <main className={`auth${schule ? " mit-schule" : ""}`} style={farbe ?? undefined} {...(farbe ? { "data-schule": "" } : {})}>
       <aside className="auth-marke">
         {schule ? (
-          <Link href={`/schule/${schule.slug}`} className="auth-schule">
+          <Link href={eigene ? "/" : `/schule/${schule.slug}`} className="auth-schule">
             <span className="auth-wappen">
               {schule.logo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- kleines, geprüftes Logo aus /api/schulen/<id>/logo
