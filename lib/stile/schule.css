@@ -29,7 +29,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-width: 0;
+  /* nicht zusammenquetschen: kurze Namen wie „Sacré Coeur“ ganz zeigen; lange kürzt max-width mit „…“ */
+  flex-shrink: 0;
   max-width: 14em;
   margin-right: 6px;
   padding-left: 8px;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { istSchulInstallation } from "@/lib/schul-installation";
 import Abmelden from "@/components/Abmelden";
 import FarbmodusKnopf from "@/components/FarbmodusKnopf";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
@@ -196,8 +197,13 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
             <Logo hoehe={25} schlicht />
           </Link>
           {schule && (
-            // Feature-Schalter „Schulseiten“ aus: Logo und Name bleiben, nur ohne Link
-            <Link href={an("schulseiten") ? `/schule/${schule.slug}` : "/"} className="kopf-schule" title={schule.name}>
+            // Feature-Schalter „Schulseiten“ aus: Logo und Name bleiben, nur ohne Link. In einer Schul-Installation
+            // (lib/schul-installation.ts) gibt es keine öffentliche Schulseite – dort führt der Name zu „Heute“.
+            <Link
+              href={an("schulseiten") && !istSchulInstallation() ? `/schule/${schule.slug}` : "/"}
+              className="kopf-schule"
+              title={schule.name}
+            >
               {schule.logo && (
                 // eslint-disable-next-line @next/next/no-img-element -- kleines, geprüftes Schullogo (/api/schulen/<id>/logo)
                 <img src={schule.logo} alt={`Logo ${schule.name}`} height={28} />
