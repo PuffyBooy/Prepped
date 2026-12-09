@@ -211,6 +211,12 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  mitdenken: {
+    name: "Prepped denkt mit: Tipps, „Warum falsch?“, Formel-Vorschau, Gespeichert, Sofort-Suche",
+    beschreibung: "Die App reagiert sofort: Wer bei einer Übung festhängt, bekommt einen Tipp angeboten; neben falschen Antworten erklärt „Warum falsch?“ typische Fehler; Formeln werden beim Tippen schön angezeigt; Speichern bestätigt sich mit „Gespeichert ✓“; die Suche zeigt Treffer schon beim Tippen. Aus = wie vorher.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   umfragen: {
     name: "Aktives Feedback (kurze Fragen)",
     beschreibung: "Kleine Karte „Wie war das?“ nach Übung, Abgabe, Lernkarten, Probeschularbeit, KI-Freigabe und Tour, 👍/👎 unter Tutor-Antworten, einmal die Frage nach dem Weiterempfehlen. Höchstens 1 Frage am Tag, 3 in der Woche. Auswertung: Admin → Postfach → Umfragen (dort jede Stelle einzeln an/aus).",

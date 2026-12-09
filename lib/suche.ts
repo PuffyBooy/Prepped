@@ -89,7 +89,8 @@ function vorkommen(text: string, begriffe: string[]): number {
   return begriffe.reduce((summe, b) => summe + (n.split(b).length - 1), 0);
 }
 
-export async function suchen(q: string, optionen: { auchUnsichtbare?: boolean; zugang?: (id: string) => boolean; kursIds?: Set<number> | null } = {}) {
+/** mitText=false: nur Namen und Beschreibungen, ohne den Text der Lernseiten zu lesen (schnell, für die Sofort-Suche lib/sofort-suche.ts) */
+export async function suchen(q: string, optionen: { auchUnsichtbare?: boolean; zugang?: (id: string) => boolean; kursIds?: Set<number> | null } = {}, { mitText = true } = {}) {
   const begriffe = suchbegriffe(q);
   const treffer: Treffer[] = [];
   const textTreffer: TextTreffer[] = [];
@@ -107,6 +108,7 @@ export async function suchen(q: string, optionen: { auchUnsichtbare?: boolean; z
         if (passt(`${b.titel} ${b.beschreibung} ${t.titel}`, begriffe)) {
           treffer.push({ art: "Bereich", titel: b.titel, unter: `${f.name} · ${t.titel}`, href });
         }
+        if (!mitText) continue;
         const text = await bereichTextLesen(b).catch(() => "");
         if (text && passt(text, begriffe)) {
           textTreffer.push({ titel: b.titel, unter: `${f.name} · ${t.titel}`, href, ausschnitt: ausschnittBauen(text, begriffe), anzahl: vorkommen(text, begriffe) });

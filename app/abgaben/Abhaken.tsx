@@ -4,6 +4,8 @@ import { belohnungKurz, beispielText, bonusVerdient, noetigeAnzahl, type Beispie
 import { HakenZeichen } from "@/components/wow/Haken";
 import { abhakMoment, feiernWennFertig } from "@/components/wow/feier";
 import { abhakenAktion, frageAktion, kommentarAktion } from "./aktionen";
+import FormelVorschau from "@/components/mitdenken/FormelVorschau";
+import Gespeichert, { useGespeichert } from "@/components/mitdenken/Gespeichert";
 
 type Props = {
   blattId: number;
@@ -45,6 +47,8 @@ export default function Abhaken(p: Props) {
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const [jetzt, setJetzt] = useState<number | null>(null);
   const [, starten] = useTransition();
+  // Schalter „mitdenken“: „Gespeichert ✓“ beim Abhaken (Fehler meldet die Seite schon selbst)
+  const gespeichert = useGespeichert({ fehlerStill: true });
 
   // Restzeit jede Minute neu (erst im Browser, damit Server und Browser gleich rendern)
   useEffect(() => {
@@ -84,7 +88,7 @@ export default function Abhaken(p: Props) {
       return kopie;
     });
     starten(async () => {
-      const r = await abhakenAktion(p.blattId, id, neu);
+      const r = await gespeichert.merken(() => abhakenAktion(p.blattId, id, neu));
       if (!r.ok) {
         setErledigt(vorher);
         setMeldung({ ok: false, text: r.text || "Konnte nicht gespeichert werden." });
@@ -151,6 +155,7 @@ export default function Abhaken(p: Props) {
               placeholder={`Was ist bei ${b.id} unklar? (optional)`}
               autoFocus
             />
+            <FormelVorschau text={frageText} />
             <div className="reihe" style={{ gap: 6 }}>
               <button type="submit" className="knopf klein">
                 {f ? "Frage ändern" : "Frage stellen"}
@@ -176,6 +181,7 @@ export default function Abhaken(p: Props) {
             {anzahl}/{p.beispiele.length}
           </b>
           <span className="reihe" style={{ gap: 6 }}>
+            <Gespeichert g={gespeichert} />
             {verdient.map((v) => (
               <span key={v} className="abzeichen gold" title={`Bonus: ${v}`}>
                 ★ {belohnungKurz(v)}

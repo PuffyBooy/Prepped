@@ -9,6 +9,7 @@ import { datumKurz } from "@/lib/zeit";
 import { HakenFeld } from "@/components/wow/Haken";
 import { abhakMoment, feiernWennFertig } from "@/components/wow/feier";
 import { lernplanAbhakenAktion, lernplanAktion, lernplanLoeschenAktion, tageszielAktion } from "./aktionen";
+import Gespeichert, { useGespeichert } from "@/components/mitdenken/Gespeichert";
 
 /** Tagesziel einstellen: Minuten oder Aufgaben, und wie viele */
 export function ZielWahl({ art, menge }: { art: ZielArt; menge: number }) {
@@ -111,12 +112,14 @@ export function LernplanAnsicht({ plan, heute }: { plan: Lernplan; heute: string
   const [laeuft, starten] = useTransition();
   const [erledigt, setErledigt] = useState(() => new Set(plan.tage.filter((t) => t.erledigt).map((t) => t.datum)));
   const fertig = erledigt.size;
+  // Schalter „mitdenken“: „Gespeichert ✓“ nach dem Abhaken eines Lerntags
+  const gespeichert = useGespeichert();
   return (
     <section className="app-kachel" data-test="lernplan-rueckwaerts" data-pruefung={plan.pruefungRef}>
       <div className="app-kachel-kopf">
         <h2 style={{ fontSize: 19 }}>{plan.titel}</h2>
         <span className="leise klein">
-          {plan.fachName} · {datumKurz(plan.datum)} · {fertig}/{plan.tage.length} abgehakt
+          {plan.fachName} · {datumKurz(plan.datum)} · {fertig}/{plan.tage.length} abgehakt <Gespeichert g={gespeichert} />
         </span>
       </div>
       <ol className="lp-liste">
@@ -143,7 +146,7 @@ export function LernplanAnsicht({ plan, heute }: { plan: Lernplan; heute: string
                     return s;
                   });
                   starten(async () => {
-                    await lernplanAbhakenAktion(plan.pruefungRef, t.datum, neu);
+                    await gespeichert.merken(() => lernplanAbhakenAktion(plan.pruefungRef, t.datum, neu));
                   });
                 }}
               />

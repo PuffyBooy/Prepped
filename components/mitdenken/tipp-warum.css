@@ -1,0 +1,70 @@
+/* „Prepped denkt mit“ (Schalter „mitdenken“): Tipp-Angebot (TippAngebot.tsx) und „Warum falsch?“ (WarumFalsch.tsx).
+   Farben nur über die Variablen aus app/globals.css – passt hell und dunkel. Bewegung nur mit [data-bewegt]
+   (gesetzt, wenn bewegungAn() aus components/wow/bewegung.ts ja sagt). */
+
+/* ---- Tipp-Angebot: leise Zeile über dem Tipp-Knopf ---- */
+.tipp-angebot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--gold);
+  background: var(--gold-soft);
+  color: var(--ink);
+  font-size: 15px;
+  max-width: 100%;
+}
+.tipp-angebot .wow-kaestchen { margin: -4px 0; }
+.tipp-angebot-text { flex: 1 1 12em; font-weight: 600; }
+.tipp-angebot-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.tipp-angebot[data-bewegt] { animation: tipp-angebot-rein 0.35s ease-out; }
+@keyframes tipp-angebot-rein {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 520px) {
+  .tipp-angebot-knoepfe { width: 100%; }
+  .tipp-angebot-knoepfe .knopf { flex: 1 1 0; justify-content: center; }
+}
+
+/* ---- „Warum falsch?“ ---- */
+.warum-falsch { display: inline; }
+.warum-knopf {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 2px 10px;
+  min-height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.warum-knopf:hover { border-color: var(--warn); }
+.warum-knopf:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.warum-knopf[disabled] { opacity: 0.7; cursor: progress; }
+.warum-text:empty { padding: 0; margin: 0; border: 0; }
+.warum-text {
+  display: block;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border-left: 3px solid var(--warn);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+}
+.warum-falsch[data-bewegt] .warum-text:not(:empty) { animation: tipp-angebot-rein 0.3s ease-out; }
+/* im Lückentext steht die Erklärung unter der Lücke, ohne den Satz zu zerreißen */
+.bk-luecke-wrap .warum-text { max-width: min(28em, 80vw); }

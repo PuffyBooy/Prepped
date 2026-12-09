@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import Ikon from "@/components/Ikon";
 import LeerZustand from "@/components/LeerZustand";
 import { merkzettelSchreiben, useMerkzettelRoh, type MerkEintrag } from "@/components/MerkStern";
+import Gespeichert, { useGespeichert } from "@/components/mitdenken/Gespeichert";
 
 const gueltig = (e: unknown): e is MerkEintrag => {
   const x = e as Partial<MerkEintrag> | null;
@@ -13,6 +14,8 @@ const gueltig = (e: unknown): e is MerkEintrag => {
 /** Die Merkliste aus dem Browser-Speicher, mit Notiz pro Eintrag. */
 export default function Merkliste() {
   const roh = useMerkzettelRoh();
+  // Schalter „mitdenken“: „Gespeichert ✓“ unter der Notiz, die gerade gespeichert wurde
+  const gespeichert = useGespeichert();
   const liste = useMemo<MerkEintrag[]>(() => {
     try {
       const v: unknown = JSON.parse(roh);
@@ -51,7 +54,7 @@ export default function Merkliste() {
             aria-label={`Notiz zu ${e.titel}`}
             onBlur={(ev) => {
               const notiz = ev.target.value.trim();
-              if (notiz !== (e.notiz ?? "")) aendern(e.id, (x) => ({ ...x, notiz }));
+              if (notiz !== (e.notiz ?? "")) void gespeichert.merken(() => aendern(e.id, (x) => ({ ...x, notiz })), e.id);
             }}
           />
           <div className="reihe" style={{ gap: 6 }}>
@@ -61,6 +64,7 @@ export default function Merkliste() {
             <button type="button" className="knopf warn klein" onClick={() => aendern(e.id, () => null)}>
               Entfernen
             </button>
+            <Gespeichert g={gespeichert} fuer={e.id} />
           </div>
         </li>
       ))}
