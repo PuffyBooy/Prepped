@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { verkleinern } from "@/lib/browser/bild";
 import { hochladen } from "@/app/unterricht/stoff/MaterialHochladen";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
+import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 
 /**
  * Gemeinsame Bausteine für „Stoff hochladen → die KI macht Themen daraus“: Admin (/admin/hochladen), Lehrkraft
@@ -385,6 +386,8 @@ export function ThemaKnoepfe({
         setHinweis("");
       }
       router.refresh();
+      // Aktives Feedback (lib/umfragen.ts): nach dem Freigeben vielleicht fragen, ob der KI-Stoff passt (nur Lehrkraft/Admin, entscheidet der Server)
+      if (r.ok && was === "freigeben") umfrageAnfragen("ki_freigabe", { bezug: themaId, fach: themaId.split("/")[0] || undefined, verzoegerung: 1200 });
     });
 
   return (
@@ -460,6 +463,8 @@ export function BauEntscheiden({ id, fertig, aktion, freigebenText = "Alle freig
       const r = await aktion(id, uebernehmen);
       setE(r);
       router.refresh();
+      // Aktives Feedback (lib/umfragen.ts): nach „Alle freigeben“ vielleicht fragen, ob der KI-Stoff passt
+      if (r.ok && uebernehmen) umfrageAnfragen("ki_freigabe", { bezug: `bau:${id}`, verzoegerung: 1200 });
     });
   return (
     <div className="stapel" style={{ gap: 6 }}>

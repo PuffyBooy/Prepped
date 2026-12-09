@@ -456,6 +456,13 @@
       "when": 1796326887179,
       "tag": "0064_leistung_indizes",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796765792362,
+      "tag": "0065_umfragen",
+      "breakpoints": true
     }
   ]
 }

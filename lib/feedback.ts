@@ -161,6 +161,7 @@ export async function feedbackLesen({
   seite = 0,
   schule = null,
   sortierung = "neu",
+  id,
 }: {
   status?: string;
   funktion?: string;
@@ -168,12 +169,14 @@ export async function feedbackLesen({
   /** Etappe 8: nur Feedback von Personen dieser Schule (lib/schul-filter.ts); Kontaktformular ohne Konto zählt als „ohne Schule“ */
   schule?: SchulWahlWert;
   sortierung?: FeedbackSortierung;
+  /** nur dieses eine Feedback (Link aus Admin → Postfach → Umfragen) */
+  id?: number;
 }) {
   const st = (FEEDBACK_STATUS as readonly string[]).includes(status ?? "") ? (status as FeedbackStatus) : null;
   const schulBed: SQL | undefined =
     schule === null ? undefined : schule === "ohne" ? sql`(${feedback.userId} is null or ${personInSchule(feedback.userId, "ohne")})` : personInSchule(feedback.userId, schule);
   const statusBed: SQL | undefined = and(st ? eq(feedback.status, st) : undefined, schulBed);
-  const bed = and(statusBed, funktion ? eq(feedback.funktion, funktion) : undefined);
+  const bed = and(statusBed, funktion ? eq(feedback.funktion, funktion) : undefined, id ? eq(feedback.id, id) : undefined);
   const schulName = schulNameSql(feedback.userId);
   const reihenfolge: SQL[] =
     sortierung === "alt"

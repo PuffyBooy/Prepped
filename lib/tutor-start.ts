@@ -74,3 +74,18 @@ export function frageAmEnde(text: string): { vorher: string; frage: string } | n
   }
   return null;
 }
+
+/**
+ * Seitenchat (schwebender Tutor auf Fach-Übersicht, Übungen, Lernseite): Frage von einem Knopf der Seite (z. B. „Erklär's mir“)
+ * direkt dort stellen statt auf die große Tutor-Seite zu wechseln. Der Tutor (components/Tutor.tsx) hört auf das Ereignis und
+ * setzt `angenommen`, wenn er die Frage übernimmt (passendes Fach, gerade frei). Ohne Seitenchat bleibt `angenommen` false.
+ */
+export const SEITENCHAT_FRAGE = "prepped-tutor-frage";
+export type SeitenchatFrage = { text: string; fach: string | null; neu: boolean; angenommen: boolean };
+
+/** Frage an den Seitenchat schicken (neu = als neues Gespräch). true: ein Seitenchat hat sie übernommen. */
+export function anSeitenchat(text: string, { fach = null, neu = true }: { fach?: string | null; neu?: boolean } = {}): boolean {
+  const detail: SeitenchatFrage = { text, fach, neu, angenommen: false };
+  window.dispatchEvent(new CustomEvent<SeitenchatFrage>(SEITENCHAT_FRAGE, { detail }));
+  return detail.angenommen;
+}

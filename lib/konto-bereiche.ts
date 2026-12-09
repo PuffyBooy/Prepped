@@ -40,6 +40,7 @@ export const KONTO_ANKER: Record<string, string> = {
   geraete: "/konto/sicherheit#geraete",
   erinnerungen: "/konto/benachrichtigungen#erinnerungen",
   kalender: "/konto/benachrichtigungen#kalender",
+  "kurze-fragen": "/konto/benachrichtigungen#kurze-fragen",
   eltern: "/konto/daten#eltern",
   ki: "/konto/daten#ki",
   "meine-daten": "/konto/daten#meine-daten",

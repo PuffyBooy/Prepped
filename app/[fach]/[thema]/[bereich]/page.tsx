@@ -12,11 +12,7 @@ import { podcastLesen } from "@/lib/podcast";
 import { podcastsBereit } from "@/lib/stimme";
 import { bereichTextLesen } from "@/lib/inhalt-text";
 import ThemenRahmen from "@/components/ThemenRahmen";
-import Tutor from "@/components/Tutor";
-import { hinweisOffen } from "@/lib/start";
-import { chatAufbewahrungLesen, tageslimitFuer } from "@/lib/einstellungen";
-import { kiEinwilligungLesen } from "@/lib/einwilligung";
-import { kiAnbieterLesen } from "@/lib/rechtliches";
+import TutorSeitenchat from "@/components/TutorSeitenchat";
 import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
 import ErgebnisSammler from "@/components/bloecke/ErgebnisSammler";
 import { bloeckeFlach, verwendeteMaterialien, type SeitenBlock } from "@/lib/bloecke";
@@ -26,8 +22,6 @@ import { bereichLesen, fachLesen } from "@/lib/inhalte";
 import { materialInfos } from "@/lib/material";
 import { seiteRohLesen } from "@/lib/stoff";
 import { nutzerPflicht } from "@/lib/session";
-import { fragenHeute, tutorEinstellungenLesen } from "@/lib/tutor";
-import { tutorSpracheBereit } from "@/lib/tutor-sprache";
 import { inhaltOptionen } from "@/lib/zugang";
 import { plusAnzeige } from "@/lib/plaene";
 import PlusSperre from "@/components/PlusSperre";
@@ -88,7 +82,6 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   // Hörfassung der Seite (ElevenLabs): alle hören sie, erstellen/neu erzeugen nur Lehrkräfte und Admin
   const lehrkraft = nutzer.rolle !== "mitglied" && !nutzer.demo && !nutzer.ansichtVon;
   const [
-    [limit, gestellt, einwilligung, chatTage],
     sp,
     seite,
     challenge,
@@ -107,7 +100,6 @@ export default async function BereichSeite({ params, searchParams }: Props) {
     mathe,
     faecherAn,
   ] = await Promise.all([
-    Promise.all([tageslimitFuer(nutzer.id), fragenHeute(nutzer.id), kiEinwilligungLesen(nutzer.id), chatAufbewahrungLesen()]),
     suche,
     seiteP,
     challengeP,
@@ -170,17 +162,6 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       ? `${info.pruefung.art === "Sonstiges" ? info.pruefung.titel : info.pruefung.art} ${info.pruefung.tage === 0 ? "heute" : info.pruefung.tage === 1 ? "morgen" : `in ${info.pruefung.tage} Tagen`}`
       : null;
   const artName = info.reiter.find((r) => r.aktiv)?.titel ?? bereich.titel;
-  // Für den Tutor (unten): ebenfalls gleichzeitig statt einzeln beim Aufbau
-  const tutorDaten =
-    !nutzer.ansichtVon && tutorAn
-      ? await Promise.all([
-          tutorEinstellungenLesen(),
-          kiAnbieterLesen(),
-          hinweisOffen(nutzer, "tutor-knopf"),
-          !nutzer.demo && tutorSpracheBereit(),
-          schalterAn("baukasten_modi", nutzer),
-        ])
-      : null;
 
   return (
     <main
@@ -290,25 +271,12 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         </FaecherBausteineAn>
         </MatheInteraktiv>
       ) : (
-        <ThemenRahmen src={`/api/inhalt/${fach.slug}/${thema.slug}/${bereich.slug}/index.html`} titel={bereich.titel} />
+        <ThemenRahmen src={`/api/inhalt/${fach.slug}/${thema.slug}/${bereich.slug}/index.html`} titel={bereich.titel} umfrage={{ bezug: bereich.id, fach: fach.slug }} />
       )}
       {/* Tutor-Chats sind privat – beim „Als Nutzer ansehen“ gibt es keinen Tutor */}
-      {tutorDaten && (
-        <Tutor
-          bereichId={bereich.id}
-          titel={thema.titel}
-          uebrigStart={Math.max(0, limit - gestellt)}
-          limit={limit}
-          eingerichtet={tutorDaten[0].apiKeyVorhanden}
-          startChat={startChat}
-          einwilligung={einwilligung.erteilt}
-          kiAnbieter={tutorDaten[1].name}
-          chatTage={chatTage}
-          knopfHinweis={tutorDaten[2]}
-          stimme={tutorDaten[3]}
-          plus={plus}
-          kiZaehler={tutorDaten[4]}
-        />
+      {/* Seitenchat zur Lernseite (components/TutorSeitenchat.tsx lädt Limit, Einwilligung, Stimme …) */}
+      {!nutzer.ansichtVon && tutorAn && (
+        <TutorSeitenchat nutzer={nutzer} an bereichId={bereich.id} titel={thema.titel} startChat={startChat} knopfHinweis plus={plus} />
       )}
     </main>
   );

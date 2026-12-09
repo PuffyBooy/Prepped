@@ -10,6 +10,7 @@ import FastFertig from "@/app/fast-fertig/FastFertig";
 import Fusszeile from "@/components/Fusszeile";
 import Kopfzeile from "@/components/Kopfzeile";
 import FeedbackKnopf from "@/components/FeedbackKnopf";
+import UmfrageHost from "@/components/umfrage/UmfrageHost";
 import Unterwegs from "@/components/nav/Unterwegs";
 import { aktiveFunktionen, istTester, schalterAn } from "@/lib/schalter";
 import { postfachNeu } from "@/lib/postfach";
@@ -121,6 +122,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // Etappe 3c: Tester-Abzeichen und Feedback-Knopf (Feature-Schalter, lib/schalter.ts); nicht in der Demo und nicht beim „Ansehen als“
     nutzer && !nutzer.demo && !nutzer.ansichtVon ? Promise.all([istTester(nutzer.id), schalterAn("feedback_knopf", nutzer)]) : Promise.resolve([false, false] as const),
   ]);
+  // Aktives Feedback (lib/umfragen.ts): die Karte „Wie war das?“ – nur, wenn der Schalter „umfragen“ an ist
+  const umfragenAn = Boolean(nutzer && !nutzer.demo && !nutzer.ansichtVon && !nutzer.ohneBenutzername && (await schalterAn("umfragen", nutzer)));
   const alleKommend = aufteilen(pruefungen).kommend;
   const kommend = alleKommend.slice(0, 6);
   const demoInfo = nutzer?.demo && demoBis ? { lehrkraft: nutzer.rolle !== "mitglied", minuten: restMinuten(demoBis) } : null;
@@ -218,6 +221,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           children
         )}
         {feedbackKnopf && <FeedbackKnopf />}
+        {umfragenAn && <UmfrageHost />}
         <Fusszeile feedback={Boolean(feedbackKnopf)} />
         <CookieBanner start={cookieWahl} app={appOffline} />
       </body>
