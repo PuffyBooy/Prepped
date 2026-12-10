@@ -180,7 +180,7 @@ const START = [
     await l.waitForTimeout(300);
     pruef((await l.locator('.bkx-eig-kopf b').innerText()) === 'Text', 'Text-Block gewählt');
     try { fs.unlinkSync(path.join(__dirname, 'mock-letzt.json')); } catch {}
-    await l.getByRole('button', { name: 'Verbessern' }).click();
+    await l.getByRole('button', { name: 'Verbessern', exact: true }).click();
     await l.waitForFunction(() => document.querySelector('.bkx-blatt')?.innerText.includes('P72 von der KI'), null, { timeout: 30000 }).catch(() => {});
     pruef((await l.locator('.bkx-blatt').innerText()).includes('P72 von der KI verbessert'), 'KI „Verbessern“ ersetzt den Block');
     pruef(!(await l.locator('.bkx-blatt').innerText()).includes('P72 Erster Absatz'), 'alter Text ist weg');
