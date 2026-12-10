@@ -416,10 +416,15 @@ Prüfdienst einrichten (z. B. UptimeRobot oder Better Stack):
 ## Fehler-Sammler (Sentry oder GlitchTip)
 
 Unerwartete Fehler aus Server und Browser gehen zusätzlich an einen Sentry-kompatiblen Dienst, wenn unter
-**Admin → Server → Überwachung → Fehler-Sammler** ein DSN eingetragen ist (`lib/fehler-sammler.ts`). Ohne fremdes SDK
-und ohne fremdes Skript im Browser: der Browser meldet an `/api/fehler`, der Server schickt weiter. Geschickt werden
-nur Fehlerart, Meldung, Stacktrace, Pfad (ohne Abfrage-Teil), Browser und Fehler-Nr. – keine Personen, IPs oder
-Eingaben. Höchstens 30 Meldungen pro Minute, dieselbe Meldung einmal pro Minute.
+**Admin → Server → Überwachung → Fehler-Sammler** ein DSN eingetragen ist (oder `SENTRY_DSN` in der `.env`, hat Vorrang;
+`SENTRY_DSN=aus` schaltet alles ab). Verwendet wird das offizielle SDK `@sentry/nextjs` (`lib/fehler-sammler.ts`,
+`lib/sentry-server.ts`, `lib/sentry-browser.ts`, gestartet in `instrumentation.ts` bzw. `instrumentation-client.ts`).
+Im Browser wird es nur nachgeladen, wenn ein DSN da ist, und meldet über den eigenen Tunnel `/api/fehler`; der Server
+säubert und schickt weiter (`lib/sentry-saeubern.ts`). Geschickt werden Fehler mit Stacktrace, Pfad als Route (ohne
+Abfrage-Teil), Browser und Fehler-Nr., dazu Leistungsdaten für einen Teil der Aufrufe und, nur mit Einwilligung
+„Statistik“, maskierte Session-Replays. Keine Namen, E-Mail-Adressen, IPs oder Eingaben; Personen nur als
+undurchsichtige Kennung. Source Maps und Release lädt der Build nur hoch, wenn `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` und
+`SENTRY_PROJECT` gesetzt sind (`.env.example`, `next.config.ts`).
 
 Einrichten: bei Sentry ein Projekt (Plattform „Node.js“, Datenstandort EU) bzw. bei GlitchTip anlegen, den DSN aus den
 Projekt-Einstellungen kopieren und im Admin eintragen. „Übernehmen und Testfehler schicken“ prüft die Verbindung.

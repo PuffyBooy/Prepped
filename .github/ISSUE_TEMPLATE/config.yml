@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Sicherheitslücke melden / Report a vulnerability
+    url: https://github.com/PuffyBooy/Prepped/blob/main/SECURITY.md
+    about: Bitte nicht öffentlich melden. Please don't report security problems in public issues.
+  - name: Prepped für eine Schule / Prepped for a school
+    url: https://prepped.at/fuer-schulen
+    about: Anfrage für eine eigene Schul-Installation.

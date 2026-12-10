@@ -35,7 +35,7 @@ Auf GitHub unter *Actions* → *Image*: Der letzte Lauf auf `main` muss grün se
 
 ## Schritt 3: Schlüssel zum Lesen anlegen (auf GitHub)
 
-Das Paket ist privat (wie das Repository). Der Server braucht darum einen Schlüssel, der **nur lesen** darf:
+Das Paket ist privat (das stellt man beim Paket selbst ein, unabhängig vom öffentlichen Repository). Der Server braucht darum einen Schlüssel, der **nur lesen** darf:
 
 1. github.com → rechts oben dein Bild → *Settings* → ganz unten links *Developer settings* →
    *Personal access tokens* → *Tokens (classic)* → *Generate new token* → *Generate new token (classic)*.

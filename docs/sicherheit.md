@@ -14,12 +14,19 @@ ersten KI-Frage (Übermittlung an Anthropic, USA; neu gefragt nur, wenn sich bei
 
 Wie der Server gehärtet wird (`scripts/haerten.sh`) und wie Backups funktionieren, steht in [betrieb.md](betrieb.md).
 
+Verbindlich ist die Datenschutzerklärung in der App (`/datenschutz`, Code: `app/datenschutz/page.tsx`). Diese Seite
+erklärt die Technik dahinter; bei Abweichungen gilt die Datenschutzerklärung.
+
 ---
 
 ## Im Detail
 
-- **Gespeichert wird:** Benutzername, Passwort-Hash, Zeitpunkt der Registrierung und des letzten
-  Logins, welche Themen wann geöffnet wurden, wie viele Tutor-Fragen pro Tag.
+- **Gespeichert wird** (Tabellen in `lib/db/schema.ts`, vollständig im Export „Meine Daten“, `lib/meine-daten.ts`):
+  Benutzername, Name, E-Mail-Adresse, Passwort-Hash, Zeitpunkt der Registrierung und des letzten Logins, Schule und
+  Klassen, angemeldete Geräte (Sitzungen mit IP-Adresse und Browser), Passkeys, Zwei-Faktor, Plan und eingelöste Codes,
+  bei unter 14 die E-Mail-Adresse der Eltern (kein Geburtsdatum), welche Themen wann geöffnet wurden, wie viele
+  Tutor-Fragen pro Tag, Antworten auf die kurzen Fragen. Dazu, was man selbst anlegt: Übungssets und Versuche,
+  Fehlerheft, Schreibaufgaben, Vokabel-Stand, Probeschularbeiten, Notenrechner, Challenge-Ergebnisse.
   Darauf weist die Registrierung hin.
 - **Tutor-Gespräche** werden gespeichert, damit man sie später nachlesen kann (Konto-Menü →
   „Meine Tutor-Chats“). Sie sind nur für die Person selbst sichtbar, auch im Admin-Bereich
@@ -32,9 +39,16 @@ Wie der Server gehärtet wird (`scripts/haerten.sh`) und wie Backups funktionier
   seine Fragen und Dateien ohne Namen zurück.
 - **Merkzettel und Lernkarten-Fortschritt** liegen nur im Browser (localStorage), nicht am Server. Dazu die Texte aus der **Wunsch-Box**: Der Admin sieht, von
   wem ein Wunsch ist, die anderen nur den Text. Wird ein Account gelöscht, bleibt sein Wunsch ohne
-  Namen stehen. Ergebnisse von **Probetests** bleiben nur im Browser und kommen nie zum Server.
+  Namen stehen. Ergebnisse von **Probetests** (Bereich `probetest`) werden im Browser ausgewertet; zum Server kommt
+  nur das Ergebnis einer Challenge (`challenge_ergebnis`).
 - **Tutor-Fragen** gehen an Anthropic (USA). Im Chat steht deshalb der Hinweis, keine persönlichen
   Daten einzugeben. Laut Anthropic werden API-Daten nicht zum Training verwendet.
+- **Andere Dienste** bekommen Daten nur, wenn sie genutzt bzw. eingerichtet sind (Einzelheiten in `/datenschutz`):
+  - Anthropic (USA): alles mit KI, erst nach der Einwilligung; auch die Websuche im Tutor läuft über Anthropic.
+  - ElevenLabs (USA, optional): Skripte für Podcasts und Hörfassungen, Tonspuren zum Transkribieren.
+  - Sentry (nur mit DSN): Fehlerberichte und Leistungsdaten, über den eigenen Tunnel `/api/fehler`, also ohne
+    IP-Adresse; Sitzungsaufzeichnung (Replay) nur mit Einwilligung „Statistik“.
+  - Google bzw. Apple: nur bei „Mit Google/Apple weiter“, wenn das eingerichtet ist.
 - **Geheimnisse** stehen nur in `.env` auf dem Server (Rechte 600), nie im Git.
 - **Verschlüsselt bzw. nur als Hash in der Datenbank** (Schlüssel aus `BETTER_AUTH_SECRET`, `lib/geheim.ts`):
   - Passwörter: argon2id-Hash.

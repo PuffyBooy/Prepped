@@ -10,31 +10,68 @@
   <a href="https://github.com/PuffyBooy/Prepped/actions/workflows/tests.yml"><img src="https://github.com/PuffyBooy/Prepped/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
 </p>
 
-**Prepped** ist eine Lernplattform, die eine Schule auf ihrem eigenen Server betreibt. Lernstoff, Lernkarten, Probetests und Prüfungsplanung liegen an einem Ort, und ein **KI-Tutor** beantwortet Fragen genau zu der Lerneinheit, die man gerade offen hat. Läuft auf **[prepped.at](https://prepped.at)**.
+<p align="center"><b>Schularbeit am Freitag? Passt.</b><br>
+Aus deinem eigenen Stoff werden Lernseite, Lernkarten und Übungen. Du hakst ab, bis du bereit bist,<br>
+und ein KI-Tutor hilft dir, der deinen Stoff kennt und Tipps gibt statt Lösungen.</p>
+
+<p align="center">
+  <img src="docs/screenshots/landing-hell.png" alt="Startseite von Prepped: „Schularbeit am Freitag? Passt.“ mit Lernseite, Lernkarte und Schnell-Quiz" width="100%">
+</p>
+
+**Prepped** ist eine Lernplattform für Schüler:innen und Lehrkräfte in Österreich, gebaut für den Schulalltag hier:
+Schularbeit, Test, Matura. Sie läuft für alle auf **[prepped.at](https://prepped.at)** und als eigene Installation für
+einzelne Schulen, zum Beispiel **sacrecoeur.prepped.at** für Sacré Coeur Wien, wo alles angefangen hat.
+
+> **Zum Namen:** Das Repository hieß früher `SacreLernen` und heißt auf GitHub jetzt `PuffyBooy/Prepped`. Ordner am
+> Server (`~/SacreLernen`), Datenbank und Container heißen bei der ersten Installation technisch weiterhin
+> `SacreLernen` bzw. `sacrelernen`. Sichtbar ist überall nur der Name „Prepped“.
+
+## 💡 Was Prepped besonders macht
+
+| | |
+|---|---|
+| 📸 **Dein Stoff, kein Lehrbuch** | Hochgeladen wird, was wirklich im Unterricht dran war: Fotos vom Heft, PDFs, Word, PowerPoint, GoodNotes, Videos oder einfach Text. Prepped macht daraus Lernseite, Lernkarten, Übungen und einen Probetest. |
+| 🧑‍🏫 **Ein Tutor, der nicht vorsagt** | Der KI-Tutor kennt das Thema und den Abschnitt, der gerade offen ist. Er gibt zuerst Tipps statt Lösungen, prüft ein Foto deiner Rechnung, fragt dich mündlich ab, lässt dich selbst erklären („Erklär's Mia“), prüft Latein-Übersetzungen und verlinkt Videos der Lehrkraft an der richtigen Stelle. |
+| 🛠️ **Ein Tutor mit Werkzeugen** | Er sieht nach, wie viele Beispiele noch offen sind, liest dein Fehlerheft, baut Übungssets, Lernkarten und Zusammenfassungen, kennt deine nächste Prüfung, zeichnet Graphen mit Reglern und sucht im Web (mit Tageslimit). Abgehakt wird nur, wenn du es bestätigst. |
+| ✅ **„Bin ich bereit?“ als Hauptfrage** | Jede Prüfung hat eine Checkliste und einen Lernplan bis zum Tag. „Heute“ zeigt, was als Nächstes kommt, wie viele Tage bleiben und was du üben solltest. Abhaken ist ein kleiner, schöner Moment, mit Absicht. |
+| 🇦🇹 **Für Österreichs Schulen gemacht** | Schularbeit, Notenschlüssel nach LBVO und Notenrechner, SRDP-Schreibweise in Mathe, Matura-Wege (Mathe AHS und BHS, Deutsch, Englisch, Latein, mündliche Matura) und eine Schulsuche mit amtlichen Daten von Statistik Austria und dem BEV-Adressregister. |
+| 🔒 **Datenschutz von Anfang an** | Keine fremden Schriften, Skripte oder CDNs. KI erst nach Einwilligung, unter 14 mit Zustimmung der Eltern, soziale Funktionen am Anfang aus, Tutor-Chats sieht nur die Person selbst. Anmelden mit Einmalcode per Mail oder Passkey. |
+
+## 📷 Einblicke
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/dashboard.jpg" alt="Startseite für Schüler:innen mit den nächsten Prüfungen und Fächern"></td>
-<td width="50%"><img src="docs/screenshots/lesson.jpg" alt="Interaktive Lernseite mit Übung und Knopf für den KI-Tutor"></td>
+<td width="50%"><img src="docs/screenshots/heute-hell.png" alt="Startseite „Heute“ mit Countdown zur nächsten Prüfung, Tutor-Feld und nächsten Schritten"></td>
+<td width="50%"><img src="docs/screenshots/tutor.png" alt="KI-Tutor erklärt die Fläche unter x² Schritt für Schritt mit Formeln"></td>
 </tr>
 <tr>
-<td align="center"><sub>Startseite: nächste Prüfungen und Fächer auf einen Blick</sub></td>
-<td align="center"><sub>Lernseite mit Zufallsübungen und KI-Tutor</sub></td>
+<td align="center"><sub><b>Heute:</b> nächste Prüfung, Tutor fragen, als Nächstes, weiterlernen, üben</sub></td>
+<td align="center"><sub><b>KI-Tutor:</b> Schritt für Schritt, mit echten Formeln</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/lernseite.png" alt="Lernseite Integralrechnung mit Formeln und Checkliste"></td>
+<td width="50%"><img src="docs/screenshots/uebung-oder-pruefung.png" alt="Übungsseite mit gelöster Aufgabe und Spickzettel"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Lernseite</b> mit der Checkliste zum Thema</sub></td>
+<td align="center"><sub><b>Üben</b> mit neuen Zahlen bei jedem Versuch und sofortiger Rückmeldung</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/lehrkraft-baukasten.png" alt="Baukasten für Lehrkräfte mit Bausteinen, Seite und KI-Aktionen"></td>
+<td width="50%"><img src="docs/screenshots/heute-dunkel.png" alt="Startseite im dunklen Modus"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Baukasten</b> für Lehrkräfte, mit KI-Vorschlägen</sub></td>
+<td align="center"><sub><b>Dunkler Modus</b></sub></td>
 </tr>
 </table>
 
-> **Zum Namen:** Das Repository hieß früher `SacreLernen` und heißt auf GitHub jetzt `PuffyBooy/Prepped`. Ordner am
-> Server (`~/SacreLernen`), Datenbank und Container heißen technisch weiterhin `SacreLernen` bzw. `sacrelernen`.
-> Sichtbar ist überall nur der Name „Prepped“.
-
-## Was ist Prepped?
-
-Prepped ist eine Lernseite, die eine Schule auf ihrem eigenen Server betreibt. Der Stoff ist nach
-**Fach → Thema → Bereiche** gegliedert; jeder Bereich ist eine interaktive Seite, etwa der komplette Stoff,
-Lernkarten, Übungen oder ein Probetest. Schüler:innen sehen, welche Prüfungen anstehen und was dafür zu lernen ist,
-und können einem KI-Tutor Fragen zum Stoff stellen. Lehrkräfte verwalten Klassen und Kurse, geben Aufgabenblätter aus
-und bauen Lernseiten im Browser, auf Wunsch mit KI. Entstanden ist Prepped für eine einzelne Schule (Sacré Coeur);
-jetzt wird daraus eine Plattform für viele Schulen auf `prepped.at`, mit Sacré Coeur unter `sacrecoeur.prepped.at`.
+<p align="center">
+  <img src="docs/screenshots/handy-heute.png" alt="Startseite am Handy" width="260">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/handy-tutor.png" alt="KI-Tutor am Handy" width="260">
+  <br><sub>Am Handy, als App installierbar</sub>
+</p>
 
 ## Funktionen
 
@@ -42,28 +79,38 @@ Eine kurze Übersicht. Alle Details stehen in **[docs/funktionen.md](docs/funkti
 
 **Für Schüler:innen**
 
-- Prüfungsübersicht mit Checkliste und Lernplan bis zum Prüfungstag
-- Lernseiten, Lernkarten mit Karteikasten, Übungen mit Zufallsaufgaben, Probetests mit Zeitlimit und ungefährer Note
-- Eigene Übungssets, Prüfungsmodus, Fehlerheft mit typischen Fehlern, Matura-Training
-- KI-Tutor zum eigenen Stoff (mit Foto vom Heft, mündlichem Üben und „Erklär's mir“); gespeicherte Chats sieht nur die Person selbst
+- „Heute“ mit nächster Prüfung, offenen Aufgaben und Vorschlägen
+- Prüfungen mit Checkliste, Lernplan und Kalender-Abo, dazu eigene Prüfungen nur für dich
+- Lernseiten, Lernkarten mit Karteikasten, Übungen mit Zufallszahlen, Probetests mit Zeitlimit und ungefährer Note
+- Eigene Übungssets, Prüfungsmodus, Fehlerheft, Matura-Training
+- KI-Tutor (siehe oben); gespeicherte Chats sieht nur die Person selbst
 - Latein: Übersetzungs-Trainer mit antippbaren Wörtern, Satzgliedern und Musterübersetzung
 - Mathematik mit Formeln in KaTeX und der SRDP-Formelsammlung
-- Abgaben abhaken, Fragen an die Lehrkraft, Mitschriften hochladen, Podcasts und Hörfassungen, Kalender-Abo
-- Schnellsuche (`Strg+K`), Hilfe-Seite, Einführungs-Tour, installierbar als App am Handy
+- Abgaben abhaken, Fragen an die Lehrkraft, Mitschriften hochladen, Podcasts und Hörfassungen
+- Schnellsuche (`Strg+K`), Hilfe-Seite, Einführungs-Tour, hell und dunkel, als App am Handy installierbar
 
 **Für Lehrkräfte**
 
-- Klassen und Kurse mit eigenem Klassen-Code, Einladungslinks und Schüler-Accounts
-- Aufgabenblätter mit Frist, Schwelle in % und freiwilligen Bonus-Beispielen, Export als CSV
-- Baukasten: Themen anlegen, Material hochladen (PDF, Fotos, Word, PowerPoint, GoodNotes, Videos), Seiten aus Bausteinen
-- KI-Seitenbau aus dem eigenen Material, mit Monatsbudget pro Lehrkraft
-- Schularbeitsplan einlesen, Erinnerungen per Mail, Mitteilungen an den Kurs, Beispielkurs zum Ausprobieren
+- Klassen und Kurse mit Klassen-Code, Einladungslinks und Schüler-Vorschau
+- Aufgabenblätter mit Frist, Schwelle in %, freiwilligen Bonus-Beispielen und Export als CSV
+- Einreichungen, Rückmeldungen und Schreibaufgaben mit KI-Korrektur
+- Baukasten: Material hochladen oder Text einfügen, die KI schlägt Seiten vor, „Ganze Seite mit KI verbessern“,
+  Lernkarten, Übungen und Hörfassung gleich dazu
+- Medienablage mit Video-Transkripten und Zeitstempeln
+- Schularbeitsplan einlesen, Mitteilungen an den Kurs, Erinnerungen per Mail, Beispielkurs zum Ausprobieren
+- KI-Monatsbudget pro Lehrkraft
 
-**Für Admins**
+**Für Schulen und Admins**
 
-- Admin-Panel für Fächer, Klassen, Kurse, Personen, Prüfungen, Postfach und Einstellungen (E-Mail, KI, Impressum)
-- Zustand & Backup, Funktionstest, Überwachung mit Alarmen, Protokoll, Monatsbericht per Mail
-- Updates ohne Ausfall, Rückweg zur vorigen Version und ein Testsystem mit entschärften Daten
+- Eigene Installation pro Schule mit eigener Datenbank, eigenem Auftritt und eigenen Regeln fürs Registrieren
+- Admin-Zentrale: Fächer, Klassen, Kurse, Personen, Prüfungen, Postfach, Pläne und Codes, KI, Rechtstexte
+- Schalter mit Tester-Gruppe: Neues zuerst ausprobieren, dann für alle freigeben
+- Überwachung mit Alarmen, Sentry, Protokoll, Sicherheits-Ampel, Monatsbericht per Mail
+- Updates ohne Ausfall mit Rückweg, nächtliche Backups auf die Minute genau, Testsystem mit entschärften Daten
+
+**Gerade im Test** (zuerst für die Tester-Gruppe an): Lerngruppen, in denen Schüler:innen Stoff hochladen und die KI
+ein ganzes Lernpaket baut, Challenges und Bestenlisten für alle, die mitmachen, Teilen mit Parallelklassen,
+gemeinsamer Prüfungskalender, Vokabel- und Verbtrainer, Probeschularbeit, Notenrechner, Tagesziel und Einladungslinks.
 
 ## Technik
 
@@ -71,14 +118,16 @@ Eine kurze Übersicht. Alle Details stehen in **[docs/funktionen.md](docs/funkti
 |---|---|
 | Web-App | [Next.js](https://nextjs.org) 16.4 (App Router), React 19.3, TypeScript 5 |
 | Laufzeit | Node.js 22 oder neuer |
-| Datenbank | PostgreSQL 17 mit [Drizzle ORM](https://orm.drizzle.team) 0.45, Migrationen als SQL in `drizzle/` |
-| Login | [Better Auth](https://www.better-auth.com) 1.7, Passwörter mit argon2id, freiwillige Zwei-Faktor-Anmeldung |
-| KI | Anthropic SDK (`@anthropic-ai/sdk` 1.10); optional ElevenLabs für Podcasts, Transkripte und die Spracheingabe im Tutor |
+| Datenbank | PostgreSQL 17 mit [Drizzle ORM](https://orm.drizzle.team), über 60 Migrationen als SQL in `drizzle/` |
+| Login | [Better Auth](https://www.better-auth.com): Einmalcode per Mail, Passwort (argon2id), Passkeys, freiwillige Zwei-Faktor-Anmeldung |
+| KI | Anthropic SDK (Claude) mit Werkzeugen, Websuche und Batch-API für günstigere Hintergrund-Jobs; optional ElevenLabs für Hörfassungen, Transkripte und Spracheingabe |
+| Editor | [Puck](https://puckeditor.com) (Baukasten) und Tiptap, rund 38 Bausteine |
 | Suche nach Bedeutung | `@huggingface/transformers` mit einem kleinen Modell am eigenen Server (standardmäßig aus) |
-| Formeln | KaTeX 0.19, selbst ausgeliefert (kein CDN) |
-| Webserver | Caddy 2 (HTTPS über Let's Encrypt) oder ein vorhandener nginx |
-| Betrieb | Docker Compose: App, PostgreSQL, Weiche (für Updates ohne Ausfall), Caddy |
-| Tests | Playwright-Browser-Tests, GitHub Actions |
+| Formeln | KaTeX, selbst ausgeliefert (kein CDN) |
+| Überwachung | Sentry (nur wenn eingerichtet, läuft über die eigene Seite) |
+| Webserver | Caddy 2 (HTTPS über Let's Encrypt), gemeinsamer Eingang mit on-demand TLS, oder ein vorhandener nginx |
+| Betrieb | Docker Compose: App, Worker, PostgreSQL, Weiche (Updates ohne Ausfall), Caddy; Image am Server gebaut oder fertig von GitHub (ghcr) |
+| Tests | über 120 Playwright-Browser-Tests samt Layout-Prüfung, GitHub Actions, Dependabot |
 
 Warum es so gebaut ist, steht in [docs/entwicklung.md](docs/entwicklung.md#warum-es-so-gebaut-ist).
 
@@ -129,12 +178,14 @@ erzeugt `scripts/install.sh`, die Vorlage mit Erklärungen ist [.env.example](.e
 ```bash
 git clone -b main https://github.com/PuffyBooy/Prepped.git ~/SacreLernen && cd ~/SacreLernen
 sudo bash scripts/install.sh       # Docker, Firewall, .env
-bash scripts/deploy.sh             # bauen und starten
+bash scripts/deploy.sh             # bauen (oder Image von GitHub holen) und starten
 bash scripts/create-admin.sh       # Admin-Account anlegen
 ```
 
-- **Updates:** `scripts/auto-update-einrichten.sh` holt neue Stände von `main` alle 2 Minuten. Die Weiche (`weiche/`)
-  schaltet erst auf die neue Version um, wenn sie antwortet; die vorige bleibt für den Rückweg.
+- **Updates:** `scripts/auto-update-einrichten.sh` holt neue Stände des Zweigs alle 2 Minuten, sobald die Tests auf
+  GitHub grün sind (und, wenn eingerichtet, das Image dort fertig ist). Die Weiche (`weiche/`) schaltet erst auf die
+  neue Version um, wenn sie antwortet; die vorige bleibt für den Rückweg. Image von GitHub:
+  [docs/server-image-von-github.md](docs/server-image-von-github.md).
 - **Testsystem:** `scripts/testsystem.sh` startet eine abgeschottete Kopie mit entschärften Daten unter `test.<domain>`.
 - **Backups:** nächtlich, lückenlos auf die Minute (WAL-Archiv), optional verschlüsselt mit restic auf einen zweiten
   Server; abholen mit `scripts/backup-abholen.sh`, zurückspielen mit `scripts/restore.sh` oder `scripts/sicherung.sh`.
@@ -166,7 +217,8 @@ Prüfen): **[docs/server-zwei-installationen.md](docs/server-zwei-installationen
 ## Suchmaschinen (SEO)
 
 Prepped erzeugt `robots.txt` und `sitemap.xml` selbst (`app/robots.ts`, `app/sitemap.ts`). Indexierbar sind nur die
-öffentlichen Seiten: Startseite, Demo, Hilfe, Datenschutz und Impressum. Alles hinter dem Login bleibt privat.
+öffentlichen Seiten: Startseite, Funktionen, So funktioniert's, Für Schulen, Preise, FAQ, Schulsuche, Presse,
+Kontakt, Demo, Hilfe und die Rechtstexte. Alles hinter dem Login bleibt privat.
 
 - Die Basis-Adresse für Metadaten und absolute Links kommt aus `BETTER_AUTH_URL`.
 - Für die Vorschau beim Teilen gibt es ein Open-Graph-Bild (`app/opengraph-image.tsx`), die Startseite enthält
@@ -187,7 +239,7 @@ Prepped erzeugt `robots.txt` und `sitemap.xml` selbst (`app/robots.ts`, `app/sit
 
 ## Tests
 
-In `tests/e2e/` liegen mehr als 50 Browser-Tests mit Playwright. Statt echter Dienste antworten Test-Server für KI
+In `tests/e2e/` liegen mehr als 120 Browser-Tests mit Playwright. Statt echter Dienste antworten Test-Server für KI
 (`mock.js`), ElevenLabs (`eleven.js`) und Mail (`smtp.js`); es braucht keine Schlüssel.
 
 ```bash
@@ -236,19 +288,21 @@ Eine ausführlichere Übersicht mit allen Datenbank-Tabellen: [docs/entwicklung.
 
 ## Datenschutz & Sicherheit
 
-Prepped ist darauf ausgelegt, mit möglichst wenig Daten auszukommen und sie am eigenen Server zu halten:
+Prepped kommt mit möglichst wenig Daten aus und hält sie am eigenen Server in der EU:
 
 - Keine externen Schriften, Skripte oder CDNs; strenge Sicherheits-Header mit Content-Security-Policy (Nonce).
-- Datenschutzerklärung und Impressum werden im Admin-Panel gepflegt; „Meine Daten herunterladen“ und „Konto löschen“
-  unter *Mein Konto → Daten & Privatsphäre*.
-- KI-Fragen gehen erst nach Einwilligung an Anthropic (USA); Tutor-Chats sieht nur die Person selbst, mit einstellbarer
-  Löschfrist.
+- KI-Fragen erst nach Einwilligung; unter 14 mit Zustimmung der Eltern; Tutor-Chats sieht nur die Person selbst, mit
+  einstellbarer Löschfrist.
+- „Wer lernt was“ und Bestenlisten sind aus, bis man sie selbst einschaltet; Namensprüfung gegen unpassende Namen.
 - Geheimnisse nur in `.env` am Server; Passwörter als argon2id-Hash, Keys und Mail-Inhalte verschlüsselt in der Datenbank.
 - Row-Level-Security auf persönlichen Tabellen, Prüfung aller Eingaben und Uploads am Server, Rate-Limits, Bot-Schutz
   ohne fremde Dienste, nur HTTPS.
+- „Meine Daten herunterladen“ und „Konto löschen“ unter *Mein Konto*.
 
-Alle Einzelheiten (Rate-Limits, Header-Tabelle, Umgang mit Prompt-Injection, Schlüsselwechsel, fail2ban):
-**[docs/sicherheit.md](docs/sicherheit.md)**.
+Welche Dienste welche Daten bekommen (Anthropic für die KI, optional ElevenLabs, Sentry, Login mit Google/Apple),
+steht in der Datenschutzerklärung. Datenschutzerklärung, Impressum und Nutzungsbedingungen werden im Admin-Panel
+gepflegt. Alle technischen Einzelheiten (Rate-Limits, Header-Tabelle, Umgang mit Prompt-Injection, Schlüsselwechsel,
+fail2ban): **[docs/sicherheit.md](docs/sicherheit.md)**. Sicherheitslücke gefunden? Siehe [SECURITY.md](SECURITY.md).
 
 ## Weitere Dokumentation
 
@@ -263,11 +317,23 @@ Alle Einzelheiten (Rate-Limits, Header-Tabelle, Umgang mit Prompt-Injection, Sch
 | [docs/email.md](docs/email.md) | E-Mail-Versand einrichten |
 | [NEUES-THEMA.md](NEUES-THEMA.md) | neues Thema als HTML-Seiten anlegen |
 
+## ⚖️ Rechtliches
+
+- **Betreiber:** prepped.at betreibt eine Privatperson in Wien. Impressum, Datenschutzerklärung und
+  Nutzungsbedingungen stehen auf der Seite: [Impressum](https://prepped.at/impressum) ·
+  [Datenschutz](https://prepped.at/datenschutz) · [Nutzungsbedingungen](https://prepped.at/nutzungsbedingungen).
+  Dieses Repository enthält den Code, nicht die verbindlichen Rechtstexte.
+- **Nicht amtlich:** Prepped ist ein unabhängiges Projekt und steht in keiner Verbindung zum Bildungsministerium, zur
+  SRDP/Matura-Stelle oder zu einer Schule, außer eine Schule betreibt ihre eigene Installation.
+- **Fremde Daten:** Schulnamen und Orte stammen von Statistik Austria („Schulen in Österreich“), Adressen aus dem
+  Österreichischen Adressregister (BEV), beide unter CC BY 4.0. Die SRDP-Formelsammlung gehört ihren Rechteinhabern.
+- **Mitmachen:** siehe [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## 📄 Lizenz
 
-Alle Rechte vorbehalten. Der Quellcode ist zum Anschauen öffentlich, darf aber ohne meine schriftliche Erlaubnis nicht verwendet, kopiert, verändert oder weitergegeben werden. Fremde Bibliotheken, Schriften und Lernmaterialien behalten ihre eigenen Lizenzen. Details: [LICENSE](LICENSE).
+Alle Rechte vorbehalten. Der Quellcode ist zum Anschauen öffentlich, darf aber ohne meine schriftliche Erlaubnis nicht verwendet, kopiert, verändert oder weitergegeben werden. Fremde Bibliotheken, Schriften, Daten und Lernmaterialien behalten ihre eigenen Lizenzen. Details: [LICENSE](LICENSE).
 
 
 ---
 
-<p align="center"><sub>Gebaut von <a href="https://github.com/PuffyBooy">Alexander Höbe</a> in Wien</sub></p>
+<p align="center"><sub>Gebaut von <a href="https://github.com/PuffyBooy">Alexander Höbe</a> in Wien · Be prepped.</sub></p>

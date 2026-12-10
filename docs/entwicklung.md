@@ -146,7 +146,7 @@ Damit kannst du die Seite auf deinem eigenen Computer ausprobieren und ändern.
 
 ### Browser-Tests
 
-Unter `tests/e2e/` liegen rund 50 Browser-Tests (Playwright), dazu drei Test-Server, die statt der echten Dienste
+Unter `tests/e2e/` liegen rund 120 Browser-Tests (Playwright, `pNN.js`), dazu drei Test-Server, die statt der echten Dienste
 antworten: `mock.js` (KI), `eleven.js` (ElevenLabs) und `smtp.js` (Mail). Es geht nichts an echte Dienste und
 es braucht keine Schlüssel.
 
@@ -168,6 +168,8 @@ So wählt die CI aus (`tests/e2e/auswahl.mjs`, die Begründung steht in der Zusa
   Verteilt wird nach Laufzeit (`tests/e2e/dauer.json`, Sekunden pro Test; ein neuer Test zählt mit 30 s – nach ein
   paar Läufen dort eintragen). Zusammengefasst berichtet der Job **Tests fertig**: grün, wenn alles grün ist oder keine
   Browser-Tests nötig waren. Diesen Namen verlangt der Branch-Schutz.
+- `p114` prüft das Layout wichtiger Seiten in mehreren Breiten (kein waagrechtes Scrollen, nichts ragt heraus, keine
+  überlappenden Klick-Ziele) und vergleicht einige Seiten mit Referenzbildern in `tests/e2e/bilder/p114/`.
 - Jeder Teil fängt mit frischen Grunddaten an. Ein Test darf sich also **nicht auf Daten aus einem früheren Test**
   verlassen – nur auf die Grunddaten in `tests/e2e/basis/`.
 
@@ -254,11 +256,17 @@ Am einfachsten sagst du Claude dann: „Zieh die Änderung auch in die Demo nach
   in TypeScript (`lib/db/schema.ts`), und die Migrationen in `drizzle/` sind lesbares SQL.
 - **Better Auth (Login):** eine etablierte, gepflegte Bibliothek statt selbst geschriebenem Login.
   Passwörter werden mit **argon2id** gehasht. Sessions liegen in der Datenbank, der Browser
-  bekommt nur ein `httpOnly`-`Secure`-Cookie, an das JavaScript nicht herankommt.
+  bekommt nur ein `httpOnly`-`Secure`-Cookie, an das JavaScript nicht herankommt. Plugins (`lib/auth.ts`): Code per
+  Mail (`emailOTP`), Passkeys (`@better-auth/passkey`), Zwei-Faktor (`twoFactor`), Benutzername und Admin.
 - **Login-Limit doppelt:** pro IP-Adresse (großzügig, weil im Schul-WLAN alle dieselbe IP haben)
   und pro Benutzername (nach 5 falschen Passwörtern 15 Minuten Pause).
-- **Login mit Benutzername:** Angemeldet wird mit dem Benutzernamen. Jeder Account hat zusätzlich eine
-  E-Mail-Adresse, über die Bestätigung, „Passwort vergessen?“ und Erinnerungen laufen.
+- **Login mit Benutzername oder E-Mail:** Hauptweg ist ein 6-stelliger Code per Mail, daneben Passwort und Passkey
+  (`app/login/LoginFormular.tsx`). Jeder Account hat eine E-Mail-Adresse, über die Bestätigung, „Passwort vergessen?“
+  und Erinnerungen laufen.
+- **Baukasten mit Puck und Tiptap:** Der Seiten-Editor (`app/baukasten/`) baut auf Puck (`@puckeditor/core`) auf,
+  Textfelder darin auf Tiptap (`components/baukasten/TextEditor.tsx`); gespeichert wird weiter Markdown.
+- **Fehler-Sammler mit dem Sentry-SDK** (`@sentry/nextjs`, nur mit DSN): Details in
+  [betrieb.md](betrieb.md#fehler-sammler-sentry-oder-glitchtip).
 - **Bereich-Seiten im iframe:** Jede Seite bringt eigene Styles und Skripte mit. Im iframe
   können die die restliche Seite nicht stören, und die Seite funktioniert genau wie als einzelne
   Datei. Die HTML-Dateien werden nur an eingeloggte Nutzer ausgeliefert
