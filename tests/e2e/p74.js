@@ -93,6 +93,7 @@ async function hochladenUndBauen(p, uid, dateien, wer) {
   await a.goto(B + '/admin/hochladen');
   pruef(await a.locator('#h-fach').inputValue() === '', 'Fach steht auf „KI erkennt das Fach“');
   pruef((await a.locator('#h-fach option').first().innerText()).includes('KI erkennt'), 'erste Fach-Option: „KI erkennt das Fach“');
+  pruef((await a.locator('#h-text').count()) === 1 && (await a.locator('label[for=h-text]').innerText()).includes('Stoff als Text einfügen'), 'Textfeld „Oder Stoff als Text einfügen“ ist da');
   const bauA = await hochladenUndBauen(a, ADMIN, [HEFT, BLATT], 'Admin');
   const prompt = promptLetzt();
   const mids = materialVon(bauA);

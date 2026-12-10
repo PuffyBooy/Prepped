@@ -12,7 +12,7 @@ import { bloeckeSchema, neueId, videoLinkLesen, webLinkLesen } from "@/lib/bloec
 import { fachLesen, RESERVIERT, SLUG, themaLesen } from "@/lib/inhalte";
 import { auftragAnlegen, auftragLesen, auftragStarten, auftragStatus, budgetStand, VORLAGEN, type KiErgebnis, type Vorlage } from "@/lib/ki-bau";
 import { darfKurs, kurseDerLehrkraft } from "@/lib/kurse";
-import { darfMaterialVerwalten, doppelteZusammenlegen, linkAnlegen, materialAendern, materialLesen, materialLoeschen, materialUebernehmen } from "@/lib/material";
+import { darfMaterialVerwalten, doppelteZusammenlegen, EINGEFUEGT_MAX, EINGEFUEGT_MIN, linkAnlegen, materialAendern, materialAusText, materialLesen, materialLoeschen, materialUebernehmen } from "@/lib/material";
 import { material as materialTabelle, pruefung as pruefungTabelle } from "@/lib/db/schema";
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
@@ -461,7 +461,9 @@ const lehrerStoffBauSchema = z.object({
   wofuer: z.string().trim().max(120, "„Wofür“: höchstens 120 Zeichen."),
   pruefungId: z.number().int().positive().nullable(),
   hinweis: z.string().trim().max(1000, "Hinweis: höchstens 1000 Zeichen."),
-  materialIds: z.array(z.number().int().positive()).min(1, "Bitte zuerst Dateien hochladen.").max(500),
+  materialIds: z.array(z.number().int().positive()).max(500),
+  /** eingefügter Stoff als Text (wird zu einer .txt-Datei, zählt wie eine Datei) */
+  text: z.string().max(EINGEFUEGT_MAX, `Text: höchstens ${EINGEFUEGT_MAX.toLocaleString("de-AT")} Zeichen.`).default(""),
   kursId: z.number().int().positive().nullable().optional(),
   /** true = ohne Rückfragen gleich bauen; false = zuerst mit der KI klären */
   gleich: z.boolean().default(false),
@@ -481,8 +483,11 @@ export async function lehrerStoffBauStartenAktion(daten: unknown): Promise<Ergeb
   if (warten) return { ok: false, text: warteText(warten) };
   const g = lehrerStoffBauSchema.safeParse(daten);
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  const eingefuegt = g.data.text.trim();
+  if (eingefuegt && eingefuegt.length < EINGEFUEGT_MIN) return { ok: false, text: `Der eingefügte Text ist zu kurz (mindestens ${EINGEFUEGT_MIN} Zeichen).` };
+  if (!g.data.materialIds.length && !eingefuegt) return { ok: false, text: "Bitte zuerst Dateien hochladen oder Text einfügen." };
   const grenzen = await stapelGrenzen(ich);
-  if (g.data.materialIds.length > grenzen.maxDateien) return { ok: false, text: `Höchstens ${grenzen.maxDateien} Dateien auf einmal.` };
+  if (g.data.materialIds.length + (eingefuegt ? 1 : 0) > grenzen.maxDateien) return { ok: false, text: `Höchstens ${grenzen.maxDateien} Dateien auf einmal.` };
   // Etappe 3: Stapel pro Monat laut Plan
   const zuViele = await stapelStartGrund(ich, grenzen);
   if (zuViele) return { ok: false, text: zuViele };
@@ -510,8 +515,10 @@ export async function lehrerStoffBauStartenAktion(daten: unknown): Promise<Ergeb
     if (fach && p.fach !== fach) return { ok: false, text: "Diese Prüfung passt nicht zum Fach." };
     if (!wofuer) wofuer = p.titel;
   }
-  const id = await stoffBauStarten(ich, { fach, stufe: null, wofuer, pruefungId: g.data.pruefungId, hinweis: g.data.hinweis, materialIds: g.data.materialIds, kursId, gleich: g.data.gleich });
-  await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (Lehrkraft, ${fach ?? "Fach erkennt die KI"}, ${g.data.materialIds.length} Dateien)`, wer(ich));
+  // eingefügter Text → eigene .txt-Datei im Stapel (erst jetzt, wenn alle Prüfungen durch sind)
+  const materialIds = eingefuegt ? [...g.data.materialIds, await materialAusText(ich, { text: eingefuegt, themaId: null })] : g.data.materialIds;
+  const id = await stoffBauStarten(ich, { fach, stufe: null, wofuer, pruefungId: g.data.pruefungId, hinweis: g.data.hinweis, materialIds, kursId, gleich: g.data.gleich });
+  await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (Lehrkraft, ${fach ?? "Fach erkennt die KI"}, ${materialIds.length} Dateien${eingefuegt ? ", davon 1 eingefügter Text" : ""})`, wer(ich));
   stoffBauNeuLaden();
   return {
     ok: true,

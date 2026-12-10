@@ -8,6 +8,7 @@ import { inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { EINGEFUEGT_MAX, EINGEFUEGT_MIN, materialAusText } from "@/lib/material";
 import { material } from "@/lib/db/schema";
 import { pruefeAuswahl, pruefeText, pruefeTextOderNull, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
@@ -38,7 +39,9 @@ type Ergebnis = { ok: boolean; text: string; id?: number };
 const startSchema = z.object({
   wofuer: z.string().trim().max(120, "„Wofür“: höchstens 120 Zeichen."),
   hinweis: z.string().trim().max(1000, "Hinweis: höchstens 1000 Zeichen."),
-  materialIds: z.array(z.number().int().positive()).min(1, "Bitte zuerst Dateien hochladen.").max(500),
+  materialIds: z.array(z.number().int().positive()).max(500),
+  /** eingefügter Stoff als Text (wird zu einer .txt-Datei, zählt wie eine Datei und geht durch dieselbe Vorprüfung) */
+  text: z.string().max(EINGEFUEGT_MAX, `Text: höchstens ${EINGEFUEGT_MAX.toLocaleString("de-AT")} Zeichen.`).default(""),
   /** true = ohne Rückfragen gleich bauen; false = zuerst mit der KI klären */
   gleich: z.boolean().default(false),
 });
@@ -68,16 +71,21 @@ export async function gruppeStapelStartenAktion(klasseId: number, daten: unknown
     if (warten) return { ok: false, text: warteText(warten) };
     const g = startSchema.safeParse(daten);
     if (!g.success) return { ok: false, text: g.error.issues[0].message };
+    const eingefuegt = g.data.text.trim();
+    if (eingefuegt && eingefuegt.length < EINGEFUEGT_MIN) return { ok: false, text: `Der eingefügte Text ist zu kurz (mindestens ${EINGEFUEGT_MIN} Zeichen).` };
+    if (!g.data.materialIds.length && !eingefuegt) return { ok: false, text: "Bitte zuerst Dateien hochladen oder Text einfügen." };
     if (!(await tutorEinstellungenLesen()).apiKeyVorhanden) return { ok: false, text: "Die KI ist gerade nicht eingerichtet. Bitte später nochmal versuchen." };
     const ids = [...new Set(g.data.materialIds)];
     const grenzen = await stapelGrenzen(ich);
-    if (ids.length > grenzen.maxDateien) return { ok: false, text: `Höchstens ${grenzen.maxDateien} Dateien auf einmal.` };
+    if (ids.length + (eingefuegt ? 1 : 0) > grenzen.maxDateien) return { ok: false, text: `Höchstens ${grenzen.maxDateien} Dateien auf einmal.` };
     // Etappe 3: Stapel pro Monat laut Plan der Person, die hochlädt
     const zuViele = await stapelStartGrund(ich, grenzen);
     if (zuViele) return { ok: false, text: zuViele };
     // nur eigene Dateien (gerade hier hochgeladen)
-    const eigene = await db.select({ id: material.id, besitzerId: material.besitzerId }).from(material).where(inArray(material.id, ids));
+    const eigene = ids.length ? await db.select({ id: material.id, besitzerId: material.besitzerId }).from(material).where(inArray(material.id, ids)) : [];
     if (eigene.length !== ids.length || eigene.some((m) => m.besitzerId !== ich.id)) return { ok: false, text: "Diese Dateien gehören nicht dir." };
+    // eingefügter Text → eigene .txt-Datei (ohne Thema), danach wie eine hochgeladene Datei samt Vorprüfung
+    if (eingefuegt) ids.push(await materialAusText(ich, { text: eingefuegt, themaId: null }));
     const id = await stoffBauStarten(ich, {
       fach: null,
       stufe: null,
