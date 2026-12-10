@@ -21,6 +21,7 @@ const P53 = __dirname + '/mock-p53.json';
   const bauen = async (l, wort) => {
     try { fs.unlinkSync(P53); } catch {}
     await l.goto(`${B}/unterricht/stoff/thema/${THEMA}`);
+    await l.locator('details.ns-genau').evaluate((d) => { d.open = true; }); // „Nur eine bestimmte Art bauen …“ aufklappen
     await l.locator('#ki-vorlage').selectOption('stoff');
     for (const box of await l.locator('.material-wahl').first().locator('input[name=material]').all()) if (await box.isChecked()) await box.uncheck();
     for (const box of await l.locator('input[name=dazu]').all()) if (await box.isChecked()) await box.uncheck();

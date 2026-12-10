@@ -52,6 +52,8 @@ function planAntwort(texte) {
  *    Vorschlag „P75 Kurvendiskussion“ (stoff); hat die Person „P75 ja, mit Probetest“ geschrieben → stoff + probetest, bereit
  *  - Seiten-Chat (System „Du klärst kurz mit der Lehrkraft, was auf die Seite soll.“): Frage nach der Klasse; steht
  *    „P75 für die 8. Klasse“ im Prompt → bereit mit Auftrag „P75 Auftrag: Seite für die 8. Klasse“
+ *  - Vorschlag („KI schlägt vor“, System „Du schlägst der Lehrkraft vor, welche Seiten …“): Zusammenfassung + Übungen und
+ *    Frage nach der Klasse; steht „P75 für die 8. Klasse“ im Prompt → bereit, dazu Lernkarten, Auftrag wie oben
  */
 function klaerenText(j) {
   const sys = Array.isArray(j.system) ? j.system.map((b) => b.text || '').join('\n') : String(j.system || '');
@@ -62,14 +64,20 @@ function klaerenAntwort(j) {
   const { sys, texte } = klaerenText(j);
   const stapelChat = texte.includes('Du klärst mit der Person, was sie bauen will.');
   const seitenChat = texte.includes('Du klärst kurz mit der Lehrkraft, was auf die Seite soll.');
-  if (!stapelChat && !seitenChat) return null;
+  const vorschlag = texte.includes('Du schlägst der Lehrkraft vor, welche Seiten');
+  if (!stapelChat && !seitenChat && !vorschlag) return null;
   const datei = __dirname + '/mock-klaeren.json';
   let alle = [];
   try { alle = JSON.parse(fs.readFileSync(datei, 'utf8')); if (!Array.isArray(alle)) alle = []; } catch { alle = []; }
-  alle.push({ art: stapelChat ? 'stapel' : 'seite', texte: texte.slice(0, 20000), system: sys.slice(0, 3000), rollen: (j.messages || []).map((m) => m.role),
+  alle.push({ art: stapelChat ? 'stapel' : vorschlag ? 'vorschlag' : 'seite', texte: texte.slice(0, 20000), system: sys.slice(0, 3000), rollen: (j.messages || []).map((m) => m.role),
     cache: (j.messages || []).map((m) => (Array.isArray(m.content) ? m.content.map((x, i) => (x.cache_control ? i : -1)).filter((i) => i >= 0) : [])),
     effort: j.output_config?.effort || null, model: j.model, hatFormat: !!j.output_config?.format });
   fs.writeFileSync(datei, JSON.stringify(alle));
+  if (vorschlag) {
+    const seiten = [{ art: 'stoff', schwerpunkt: 'P75 Steigung und Abschnitt' }, { art: 'uebungen', schwerpunkt: 'P75 Steigung berechnen' }];
+    if (texte.includes('P75 für die 8. Klasse')) return { nachricht: 'P75 Alles klar, für die 8. Klasse – mit Lernkarten.', fragen: [], bereit: true, auftrag: 'P75 Auftrag: Seite für die 8. Klasse', seiten: [...seiten, { art: 'lernkarten', schwerpunkt: 'P75 Begriffe' }] };
+    return { nachricht: 'P75 Ich schlage eine Zusammenfassung und Übungen vor.', fragen: ['P75 Für welche Klasse ist die Seite?'], bereit: false, auftrag: 'Seiten aus dem gewählten Material.', seiten };
+  }
   if (seitenChat) {
     if (texte.includes('P75 für die 8. Klasse')) return { nachricht: 'P75 Alles klar, für die 8. Klasse.', fragen: [], bereit: true, auftrag: 'P75 Auftrag: Seite für die 8. Klasse' };
     return { nachricht: 'P75 Für welche Klasse ist die Seite?', fragen: ['P75 Welche Klasse?'], bereit: false, auftrag: 'Eine Seite aus dem gewählten Material.' };

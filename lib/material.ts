@@ -366,6 +366,8 @@ export async function materialAusDatei(ich: AktuellerNutzer, quelle: string, d: 
 /** Eingefügter Stoff als Text („Stoff hochladen“): höchstens so viele Zeichen, kürzer als EINGEFUEGT_MIN zählt nicht */
 export const EINGEFUEGT_MAX = 100_000;
 export const EINGEFUEGT_MIN = 20;
+/** Gleiche Grenze unter dem Namen, den „Neue Seite mit KI“ nutzt */
+export const MATERIAL_TEXT_MAX = EINGEFUEGT_MAX;
 
 /**
  * Eingefügten Text als Material (.txt) der Person speichern – danach wie eine hochgeladene Textdatei (die KI liest

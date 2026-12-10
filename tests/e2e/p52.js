@@ -25,6 +25,7 @@ require('./bilder-erzeugen')(ORDNER);
   const fehler = [];
   const bauen = async (l) => {
     await l.goto(`${B}/unterricht/stoff/thema/${THEMA}`);
+    await l.locator('details.ns-genau').evaluate((d) => { d.open = true; }); // „Nur eine bestimmte Art bauen …“ aufklappen
     await l.locator('#ki-vorlage').selectOption('stoff');
     const wahl = l.locator('.material-wahl').first();
     for (const box of await wahl.locator('input[name=material]').all()) if (await box.isChecked()) await box.uncheck();

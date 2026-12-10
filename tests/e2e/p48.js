@@ -90,11 +90,11 @@ const gesehen = (n, id) => sql(`select hinweise_gesehen ? '${id}' from "user" wh
     const l = await login(b, 'lehrerin', 'lehrerin1234');
     await l.goto(B + '/unterricht/stoff/thema/mathematik/lineare-funktionen');
     await l.locator('.tour-karte').waitFor();
-    const mitDazu = (await l.locator('.dazu-wahl').count()) > 0;
-    pruef(mitDazu, '„Gleich dazu erstellen“ ist auf der Seite');
+    const mitVorschlag = (await l.locator('#ki-vorschlagen').count()) > 0;
+    pruef(mitVorschlag, 'Knopf „KI schlägt vor“ ist auf der Seite');
     pruef((await l.locator('.tour-karte').innerText()).includes('1 von 3'), 'drei Schritte');
-    const t = await durch(l, ['#ki-vorlage', '.dazu-wahl', '#material > header']);
-    pruef(JSON.stringify(t.map((x) => x[0])) === JSON.stringify(['Neue Seite mit KI', 'Gleich dazu erstellen', 'Material']), 'Reihenfolge: ' + t.map((x) => x[0]).join(' · '));
+    const t = await durch(l, ['#ki-text', '#ki-vorschlagen', '#material > header']);
+    pruef(JSON.stringify(t.map((x) => x[0])) === JSON.stringify(['Neue Seite mit KI', 'KI schlägt vor', 'Material']), 'Reihenfolge: ' + t.map((x) => x[0]).join(' · '));
     pruef(t.every((x) => x[1]), 'jeder Schritt markiert seine Stelle');
     pruef(gesehen('lehrerin', 'stoffthema'), 'gespeichert');
 

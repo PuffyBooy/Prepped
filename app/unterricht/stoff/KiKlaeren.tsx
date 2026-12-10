@@ -1,32 +1,39 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { KlaerAntwort, KlaerNachricht } from "@/lib/ki-klaeren";
+import type { KlaerAntwort, KlaerNachricht, VorschlagSeite } from "@/lib/ki-klaeren";
 
 /** Gleiche Werte wie lib/ki-klaeren.ts (das ist „server-only“) */
 const RUNDEN = 6;
 const MAX_TEXT = 2000;
 
-type Antwort = { ok: true; antwort: KlaerAntwort } | { ok: false; text: string };
+type Antwort = { ok: true; antwort: KlaerAntwort & { seiten?: VorschlagSeite[] } } | { ok: false; text: string };
+type Zeile = VorschlagSeite & { an: boolean };
 
 /**
  * Kleiner Chat „Mit der KI besprechen“: Die KI sagt, was sie sieht und bauen würde, und fragt nach; die Lehrkraft
  * antwortet frei, der präzisierte Auftrag ändert sich mit. „Jetzt bauen“ übergibt ihn an den normalen Bau.
  * Startet beim Einblenden mit der ersten Runde (ohne Nachricht der Lehrkraft).
+ * Liefert die KI zusätzlich `seiten` („KI schlägt vor“), erscheint der Vorschlag als Liste zum An-/Abhaken (Schwerpunkt
+ * änderbar); „Jetzt bauen“ übergibt dann auch die angehakten Seiten.
  */
 export default function KiKlaeren({
   fragen,
   onBauen,
   onAbbrechen,
   bauenText = "Jetzt bauen",
+  platzhalter = "z. B. 7. Klasse, eher kurz, mit Übungen zum Rechnen",
 }: {
   fragen: (verlauf: KlaerNachricht[]) => Promise<Antwort>;
-  onBauen: (auftrag: string) => void;
+  onBauen: (auftrag: string, seiten?: VorschlagSeite[]) => void;
   onAbbrechen: () => void;
   bauenText?: string;
+  platzhalter?: string;
 }) {
   const [verlauf, setVerlauf] = useState<KlaerNachricht[]>([]);
   const [auftrag, setAuftrag] = useState("");
   const [bereit, setBereit] = useState(false);
+  // Vorschlag (nur bei „KI schlägt vor“): null = kein Vorschlag-Modus
+  const [seiten, setSeiten] = useState<Zeile[] | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState("");
   const [text, setText] = useState("");
@@ -46,6 +53,11 @@ export default function KiKlaeren({
     }
     setVerlauf([...neu, { von: "ki", text: r.antwort.nachricht, fragen: r.antwort.fragen }]);
     if (r.antwort.auftrag) setAuftrag(r.antwort.auftrag);
+    if (r.antwort.seiten) {
+      // neuer Vorschlag: was die Lehrkraft schon abgehakt hatte (gleiche Art und Schwerpunkt), bleibt abgehakt
+      const aus = new Set((seiten ?? []).filter((z) => !z.an).map((z) => `${z.vorlage}|${z.schwerpunkt}`));
+      setSeiten(r.antwort.seiten.map((z) => ({ ...z, an: !aus.has(`${z.vorlage}|${z.schwerpunkt}`) })));
+    }
     setBereit(r.antwort.bereit);
     return true;
   };
@@ -94,9 +106,40 @@ export default function KiKlaeren({
         <div ref={ende} />
       </div>
       {fehler && <p className="meldung fehler klein">{fehler}</p>}
+      {seiten && seiten.length > 0 && (
+        <fieldset className="ki-vorschlag">
+          <legend>{bereit ? "Bereit – diese Seiten baut die KI:" : "Vorschlag – diese Seiten würde die KI bauen:"}</legend>
+          {seiten.map((z, i) => (
+            <div key={i} className="ki-vorschlag-seite" data-vorlage={z.vorlage}>
+              <label className="haken klein">
+                <input
+                  type="checkbox"
+                  name="vorschlag"
+                  value={z.vorlage}
+                  checked={z.an}
+                  onChange={(e) => setSeiten(seiten.map((y, j) => (j === i ? { ...y, an: e.target.checked } : y)))}
+                />
+                <b>{z.name}</b>
+              </label>
+              <input
+                className="eingabe klein"
+                aria-label={`Schwerpunkt: ${z.name}`}
+                maxLength={600}
+                value={z.schwerpunkt}
+                disabled={!z.an}
+                placeholder="Schwerpunkt (optional)"
+                // im Formular „Neue Seite“ soll Enter nichts absenden
+                onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                onChange={(e) => setSeiten(seiten.map((y, j) => (j === i ? { ...y, schwerpunkt: e.target.value } : y)))}
+              />
+            </div>
+          ))}
+          <span className="hilfe">Hak ab, was du nicht brauchst, oder schreib der KI, was anders sein soll. Alles bleibt Entwurf – danach verbesserst du es im Editor.</span>
+        </fieldset>
+      )}
       {auftrag && (
-        <details className="ki-klaeren-auftrag" open={bereit}>
-          <summary>{bereit ? "Bereit – so baut die KI:" : "So würde die KI bauen:"}</summary>
+        <details className="ki-klaeren-auftrag" open={bereit && !seiten}>
+          <summary>{seiten ? "Gilt für alle Seiten:" : bereit ? "Bereit – so baut die KI:" : "So würde die KI bauen:"}</summary>
           <p>{auftrag}</p>
         </details>
       )}
@@ -115,7 +158,7 @@ export default function KiKlaeren({
             maxLength={MAX_TEXT}
             value={text}
             disabled={laeuft && !verlauf.length}
-            placeholder="z. B. 7. Klasse, eher kurz, mit Übungen zum Rechnen"
+            placeholder={platzhalter}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -137,7 +180,12 @@ export default function KiKlaeren({
             Nochmal versuchen
           </button>
         )}
-        <button type="button" className="knopf klein" disabled={laeuft || !auftrag} onClick={() => onBauen(auftrag)}>
+        <button
+          type="button"
+          className="knopf klein"
+          disabled={laeuft || (seiten ? !seiten.some((z) => z.an) : !auftrag)}
+          onClick={() => onBauen(auftrag, seiten?.filter((z) => z.an).map(({ vorlage, name, schwerpunkt }) => ({ vorlage, name, schwerpunkt: schwerpunkt.trim() })))}
+        >
           ✨ {bauenText}
         </button>
         <button type="button" className="knopf geist klein" disabled={laeuft} onClick={onAbbrechen}>

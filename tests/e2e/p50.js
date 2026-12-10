@@ -137,6 +137,7 @@ const STT = __dirname + '/mock-stt.json';
 
     console.log('8 Seitenbau mit Video und Mitschrift');
     await l.reload();
+    await l.locator('details.ns-genau').evaluate((d) => { d.open = true; }); // „Nur eine bestimmte Art bauen …“ aufklappen
     await l.locator('#ki-vorlage').selectOption('stoff');
     const wahl = l.locator('.material-wahl').first();
     for (const box of await wahl.locator('input[name=material]').all()) if (await box.isChecked()) await box.uncheck();
