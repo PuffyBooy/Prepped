@@ -7,8 +7,9 @@
 # Läuft gleichzeitig mit den Tests (tests.yml). Eingespielt wird trotzdem erst, wenn „Tests fertig“ grün ist –
 # darauf wartet scripts/auto-update.sh wie bisher, danach zusätzlich auf dieses Image.
 #
-# Ergebnis: ghcr.io/<besitzer>/prepped:<voller Commit-SHA> und :<zweig> (z. B. :main). Das Repository ist privat,
-# darum ist auch das Paket privat; der Server meldet sich mit einem Schlüssel an, der nur lesen darf.
+# Ergebnis: ghcr.io/<besitzer>/prepped:<voller Commit-SHA> und :<zweig> (z. B. :main). Das Paket ist privat (seine
+# Sichtbarkeit stellt man auf GitHub beim Paket ein, unabhängig vom inzwischen öffentlichen Repository); der Server
+# meldet sich darum mit einem Schlüssel an, der nur lesen darf.
 #
 # Prozessor: Das Image muss zum Prozessor des Servers passen (am Server: uname -m). Standard ist linux/arm64 für einen
 # Oracle-Ampere-Server („aarch64“), gebaut direkt auf einem ARM-Rechner von GitHub (schnell, ohne Nachahmung).

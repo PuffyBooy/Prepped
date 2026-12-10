@@ -9,7 +9,7 @@ Entwicklung und Aufbau des Codes: [entwicklung.md](entwicklung.md).
 ## Inhalt
 
 1. [Grundaufbau](#grundaufbau)
-2. [Öffentliche Startseite](#öffentliche-startseite)
+2. [Öffentliche Seiten](#öffentliche-seiten)
 3. [Klassen und Abgaben](#klassen-und-abgaben)
 4. [Aussehen](#aussehen)
 5. [Alles im Admin-Panel](#alles-im-admin-panel)
@@ -22,12 +22,14 @@ Entwicklung und Aufbau des Codes: [entwicklung.md](entwicklung.md).
 12. [Termine und Erinnerungen](#termine-und-erinnerungen)
 13. [Einladungslinks](#einladungslinks)
 14. [Aktives Feedback (kurze Fragen)](#aktives-feedback-kurze-fragen)
+15. [Weitere Funktionen](#weitere-funktionen)
 
 ---
 
 ## Grundaufbau
 
-Eine selbst gehostete Lernseite für unsere Klasse. Aufbau: **Fach → Thema → Bereiche** wie
+Eine Lernplattform für Schüler:innen und Lehrkräfte: auf prepped.at für alle Schulen oder als eigene Installation für eine
+Schule (siehe [Schul-Installation](#weitere-funktionen)). Aufbau: **Fach → Thema → Bereiche** wie
 „Kompletter Stoff“, „Lernkarten“ oder „Übungen“. Jeder Bereich ist eine fertige, interaktive
 HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
 
@@ -39,7 +41,8 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
   Optional **nur für bestimmte Klassen**: Dann sehen sie nur Schüler dieser Klassen (auch ohne das Fach), und nur die
   bekommen die Erinnerungs-Mails. Nichts angehakt = für alle mit dem Fach.
 - **Probetest:** ein Bereich `probetest` im Thema, wie eine
-  kleine Schularbeit mit Zeitlimit, Punkten, ungefährer Note und Lösungen. Läuft nur im Browser.
+  kleine Schularbeit mit Zeitlimit, Punkten, ungefährer Note und Lösungen. Ausgewertet wird im Browser; nur bei
+  einer [Challenge](#weitere-funktionen) speichert der Server das Ergebnis.
 - **Klasse ▾** (oben in der Leiste):
   - **Wünsche:** Die Klasse schreibt rein, welcher Stoff noch fehlt, und drückt „Ich auch“.
   - **Fragen für den Lehrer:** sammeln, was man nicht versteht (auch direkt aus dem Tutor-Chat),
@@ -56,15 +59,27 @@ HTML-Seite. Dazu gibt es einen KI-Tutor, der bei Fragen zum Thema hilft.
 - **Formelsammlung** pro Fach (oben im Fach als Knopf 📐), **Lernkarten mit Karteikasten**
   (falsche Karten kommen öfter dran) und ein **Merkzettel ⭐** für Themen und Bereiche.
 
-- Ohne Login sieht man nur **Login** und **Registrierung**.
-- Registrieren geht nur mit dem **Klassen-Code**, den der Admin festlegt, oder mit dem Code einer Klasse
-  (dann ist man gleich in dieser Klasse).
+- Ohne Login sieht man nur die [öffentlichen Seiten](#öffentliche-seiten), **Login** und **Registrierung**.
+- **Anmelden:** Hauptweg ist ein 6-stelliger **Code per Mail**; daneben gehen Passwort und **Passkey**, auf Wunsch mit
+  **Zwei-Faktor** (Code aus einer App oder Ersatzcode). „Mit Google/Apple weiter“ erscheint nur, wenn es eingerichtet ist.
+- **Registrieren:** Auf prepped.at geht es ohne Code (Schalter „Offene Registrierung“, Vorgabe an). Mit dem
+  **Klassen-Code**, den der Admin festlegt, oder dem Code einer Klasse ist man gleich in dieser Klasse. In einer
+  Schul-Installation geht Registrieren (Vorgabe) nur mit Code (`lib/schulwahl.ts`).
 - **Neue Themen** = Ordner in `inhalte/` anlegen, committen, `deploy.sh` → [NEUES-THEMA.md](../NEUES-THEMA.md)
 
-## Öffentliche Startseite
+## Öffentliche Seiten
 
-Ohne Login zeigt `/` eine Startseite (was Prepped ist, Funktionen, Datenschutz, Fragen) mit
-dem Formular „Als Schule anfragen“; Anfragen landen unter *Admin → Postfach → Anfragen* und werden nach 12 Monaten gelöscht.
+Ohne Login gibt es (Liste: `app/sitemap.ts`): die Startseite `/`, `/funktionen`, `/so-funktionierts`, `/preise`,
+`/faq`, `/hilfe`, `/presse`, `/kontakt`, `/demo` (wenn die Demo an ist), `/datenschutz`, `/impressum` und
+`/nutzungsbedingungen`. Dazu:
+
+- **Für Schulen** (`/fuer-schulen`) mit dem Formular „Als Schule anfragen“; Anfragen landen unter
+  *Admin → Postfach → Anfragen* und werden nach 12 Monaten gelöscht.
+- **Schulsuche** (`/schulen`): österreichische Schulen suchen, mit Daten von Statistik Austria und Adressen vom BEV
+  (beides CC BY 4.0, die Quelle steht auf der Seite).
+
+In einer Schul-Installation führt `/` ohne Login gleich zum Login; die öffentlichen Seiten von Prepped (Preise, Demo,
+Schulseiten …) liegen dann auf der Basis-Domain (`proxy.ts`).
 
 ## Klassen und Abgaben
 
@@ -458,3 +473,26 @@ jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen
   schlechtesten Übungen, die letzten 👎 beim Tutor (ohne Gesprächsinhalt) und die neuesten Antworten mit Text
   (Text landet zusätzlich im Feedback-Postfach). Jede Stelle lässt sich dort einzeln abschalten.
 - Im „Meine Daten“-Export enthalten; beim Löschen des Kontos bleibt nur die Antwort ohne Person und ohne Text.
+
+## Weitere Funktionen
+
+- **Schalter für neue Funktionen** (`lib/schalter.ts`, *Admin → Personen → Tester & Schalter*): Viele Funktionen
+  lassen sich stufenweise freischalten: aus, nur Tester, eine Schule, alle (mit „Beta“-Abzeichen) oder dauerhaft
+  für alle. Einige der folgenden Funktionen sind darum vielleicht nicht für alle sichtbar.
+- **Pläne Gratis und Plus** (`lib/plaene.ts`, *Admin → Pläne*): Plus gibt es über Einlösecodes (*Mein Konto → Plan & Codes*)
+  oder eine Zuweisung durch den Admin, einen Zahlungsanbieter gibt es noch nicht (`lib/zahlung.ts`). In der
+  **Startphase** ist alles aus Plus frei, die KI-Limits gelten trotzdem.
+- **Challenges** (Schalter „challenges“, `lib/challenges.ts`): Eine Gruppe macht einen Probetest bis zu einem Datum
+  gemeinsam, mit Rangliste (nur wer mitmacht, keine Preise).
+- **Probeschularbeit** (Schalter „probeschularbeit“, `/uebungen/probeschularbeit`): Die KI stellt aus Fach und Themen
+  (oder einer Prüfung) eine Schularbeit mit Uhr zusammen; Punkte und Note nach dem Notenschlüssel, Falsches kommt ins Fehlerheft.
+- **Notenrechner** (Schalter „notenrechner“, `/uebungen/notenrechner`): Noten pro Fach eintragen, Ziel wählen, Prepped
+  rechnet mit. Gespeichert wird nur für die Person selbst.
+- **Avatar und Mini-Profil** (Schalter „avatar“ und „mini_profil“): Statt eines Fotos ein Sticker aus Bausteinen;
+  `/profil/<benutzername>` zeigt nur Leuten aus einer gemeinsamen Gruppe oder Klasse Avatar, Namen, Klasse, Schule
+  und Lerntage (keine Noten, keine Ergebnisse).
+- **Wow-Momente** (Schalter „wow_momente“, `components/wow`): kleine Animationen, etwa beim Abhaken. Wer das nicht mag,
+  wählt unter *Mein Konto → Darstellung & Hilfe* bei „Bewegung“ „Ruhig“; ohne Wahl gilt die Einstellung des Geräts.
+- **Schul-Installation** (`SCHUL_INSTALLATION` in der `.env`, `lib/schul-installation.ts`): eine eigene Installation
+  mit eigener Datenbank nur für eine Schule. Login, Registrieren und Layout zeigen Logo, Name und Farbe der Schule,
+  wer sich registriert, kommt gleich zu dieser Schule, und nichts davon landet in Suchmaschinen.
