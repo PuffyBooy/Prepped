@@ -66,6 +66,26 @@ const laden = (Module as unknown as { _load: (r: string, ...a: unknown[]) => unk
   const text = zlib.inflateSync(inhalt.subarray(inhalt.indexOf(0x0a) + 1)).toString();
   assert.ok(text.includes("/profil/[benutzername]") && !text.includes("GEHEIM"), text);
 
+  // Leistungsdaten aus SDK v11 (Span-Streaming): Sammel-Teil „span“ v2 – item_count muss bleiben, sonst verwirft Sentry ihn
+  const spans = {
+    version: 2,
+    ingest_settings: { infer_ip: "never", infer_user_agent: "never" },
+    items: [
+      { trace_id: "t", span_id: "1", name: "/profil/[benutzername]", is_segment: true, attributes: { "sentry.op": { type: "string", value: "pageload" }, "url.full": { type: "string", value: "https://prepped.at/profil/lena?token=GEHEIM" } } },
+      { trace_id: "t", span_id: "2", parent_span_id: "1", name: "GET /api/x?mail=lena@example.com", is_segment: false, attributes: {} },
+    ],
+  };
+  const spanEnv = s.envelopeSaeubern(
+    Buffer.from(
+      JSON.stringify({ trace: { trace_id: "t", public_key: "alt" } }) + "\n" + JSON.stringify({ type: "span", item_count: 2, content_type: "application/vnd.sentry.items.span.v2+json" }) + "\n" + JSON.stringify(spans) + "\n",
+    ),
+    "https://neu@o1.ingest.de.sentry.io/2",
+  );
+  const spanTeil = s.envelopeZerlegen(spanEnv!)!.teile[0];
+  assert.deepEqual(spanTeil.kopf, { type: "span", content_type: "application/vnd.sentry.items.span.v2+json", item_count: 2, length: spanTeil.inhalt.length });
+  const spanText = spanTeil.inhalt.toString();
+  assert.ok(!/GEHEIM|lena@example\.com|\/profil\/lena/.test(spanText) && spanText.includes('"infer_ip":"never"'), spanText);
+
   // Lärm
   assert.ok(istLaerm({ exception: { values: [{ type: "AbortError", value: "x" }] } }));
   assert.ok(istLaerm({ exception: { values: [{ type: "TypeError", value: "Failed to fetch" }] } }, true));

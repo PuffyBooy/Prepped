@@ -27,10 +27,28 @@ function erfassen(art: Eintrag["art"], name: string, ms: number, fehler: boolean
   if (e.werte.length < 500) e.werte.push(Math.round(ms));
 }
 
+/**
+ * Für den Alarm „Seite langsam“: wie viele Anfragen langsamer als 0,5/1/2/3/5/10/20/30 s waren (art „langsam“,
+ * name „>3000“ …, dazu „alle“). So kann der Alarm den echten Anteil langsamer Anfragen über 15 Minuten ausrechnen,
+ * statt dass eine einzelne langsame Anfrage reicht. Hochladen zählt nicht mit: das dauert so lange wie die Leitung
+ * des Nutzers, nicht wie Prepped.
+ */
+export const LANGSAM_STUFEN = [500, 1000, 2000, 3000, 5000, 10_000, 20_000, 30_000] as const;
+const OHNE_LANGSAM = /^\/api\/(hochladen|fehler|abgaben\/…|mitschriften\/…|material\/…|tutor\/…)/;
+const langsam = new Map<string, number>();
+
+function langsamZaehlen(g: string, ms: number) {
+  if (OHNE_LANGSAM.test(g)) return;
+  langsam.set("alle", (langsam.get("alle") ?? 0) + 1);
+  for (const st of LANGSAM_STUFEN) if (ms > st) langsam.set(`>${st}`, (langsam.get(`>${st}`) ?? 0) + 1);
+}
+
 /** Alles Gesammelte abholen (und leeren) */
-export function sammlungAbholen(): Eintrag[] {
-  const alles = [...puffer.values()].map((e) => ({ ...e, summeMs: Math.round(e.summeMs), maxMs: Math.round(e.maxMs) }));
+export function sammlungAbholen(): (Omit<Eintrag, "art"> & { art: Eintrag["art"] | "langsam" })[] {
+  const alles: (Omit<Eintrag, "art"> & { art: Eintrag["art"] | "langsam" })[] = [...puffer.values()].map((e) => ({ ...e, summeMs: Math.round(e.summeMs), maxMs: Math.round(e.maxMs) }));
+  for (const [name, anzahl] of langsam) alles.push({ art: "langsam", name, anzahl, fehler: 0, summeMs: 0, maxMs: 0, werte: [] });
   puffer.clear();
+  langsam.clear();
   return alles;
 }
 
@@ -69,8 +87,22 @@ export function serverSuchen() {
       const g = gruppe(req.url ?? "/");
       if (!g) return;
       const start = performance.now();
+      // Schnittstellen (/api/…) zählen bis zur ersten Antwort (Kopfzeilen), nicht bis zum Ende: Tutor-Antworten,
+      // Podcasts und Dateien laufen als Strom oft viele Sekunden weiter – das ist kein „langsam“, das ist Inhalt.
+      let kopfMs: number | null = null;
+      if (g.startsWith("/api/")) {
+        const kopf = res.writeHead;
+        res.writeHead = function (this: http.ServerResponse, ...a: Parameters<typeof kopf>) {
+          if (kopfMs === null) kopfMs = performance.now() - start;
+          return kopf.apply(this, a);
+        } as typeof kopf;
+      }
       // nicht gefunden: alles unter einem Namen (sonst füllt jemand, der nach Lücken sucht, die Liste mit seinen Pfaden)
-      res.once("finish", () => erfassen("anfrage", res.statusCode === 404 ? "(nicht gefunden)" : g, performance.now() - start, res.statusCode >= 500));
+      res.once("finish", () => {
+        const ms = kopfMs ?? performance.now() - start;
+        erfassen("anfrage", res.statusCode === 404 ? "(nicht gefunden)" : g, ms, res.statusCode >= 500);
+        langsamZaehlen(g, ms);
+      });
     });
   }
 }

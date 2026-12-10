@@ -15,7 +15,7 @@ import { prozessRolle } from "@/lib/job-einstellungen";
  * wie „/admin/…“ und Zeiten.
  */
 
-export type Sammlung = { art: "anfrage" | "extern"; name: string; anzahl: number; fehler: number; summeMs: number; maxMs: number; werte: number[] }[];
+export type Sammlung = { art: "anfrage" | "extern" | "langsam"; name: string; anzahl: number; fehler: number; summeMs: number; maxMs: number; werte: number[] }[];
 
 const minute = (d = new Date()) => new Date(Math.floor(d.getTime() / 60_000) * 60_000);
 
@@ -29,7 +29,7 @@ function p95(werte: number[]) {
 export async function sammlungSpeichern(daten: Sammlung) {
   const zeit = minute();
   for (const d of daten.slice(0, 200)) {
-    if (!d || (d.art !== "anfrage" && d.art !== "extern") || typeof d.name !== "string" || !d.name) continue;
+    if (!d || (d.art !== "anfrage" && d.art !== "extern" && d.art !== "langsam") || typeof d.name !== "string" || !d.name) continue;
     const anzahl = Math.max(0, Math.round(Number(d.anzahl) || 0));
     if (!anzahl) continue;
     const zeile = {
@@ -176,8 +176,15 @@ export async function abfragenZuruecksetzen() {
   await db.execute(sql`select pg_stat_statements_reset()`);
 }
 
-/** Zusammenfassung der letzten Minuten (für Alarme) */
-export async function letzteMinuten(minuten: number) {
+/** Stufe für den Alarm: die größte gezählte Grenze, die nicht über der eingestellten Schwelle liegt */
+export function langsamStufe(schwelleMs: number) {
+  const stufen = [500, 1000, 2000, 3000, 5000, 10_000, 20_000, 30_000]; // wie LANGSAM_STUFEN in messen-node.ts
+  return stufen.filter((s) => s <= schwelleMs).pop() ?? stufen[0];
+}
+
+/** Zusammenfassung der letzten Minuten (für Alarme); langsamMs: ab wann eine Anfrage als langsam zählt */
+export async function letzteMinuten(minuten: number, langsamMs = 3000) {
+  const stufe = `>${langsamStufe(langsamMs)}`;
   const ab = new Date(Date.now() - minuten * 60_000);
   const [r] = await db
     .select({
@@ -186,6 +193,9 @@ export async function letzteMinuten(minuten: number) {
       p95: sql<number>`coalesce(max(${messwert.p95Ms}) filter (where ${messwert.art} = 'anfrage'), 0)::int`,
       platte: sql<number | null>`min(${messwert.wert}) filter (where ${messwert.art} = 'system' and ${messwert.name} = 'platte_frei')`,
       ram: sql<number | null>`min(${messwert.wert}) filter (where ${messwert.art} = 'system' and ${messwert.name} = 'ram_frei')`,
+      // gezählte Anfragen und davon langsamer als die Stufe (ohne Hochladen; Schnittstellen bis zur ersten Antwort)
+      gezaehlt: sql<number>`coalesce(sum(${messwert.anzahl}) filter (where ${messwert.art} = 'langsam' and ${messwert.name} = 'alle'), 0)::int`,
+      langsam: sql<number>`coalesce(sum(${messwert.anzahl}) filter (where ${messwert.art} = 'langsam' and ${messwert.name} = ${stufe}), 0)::int`,
     })
     .from(messwert)
     .where(gte(messwert.zeit, ab));

@@ -36,7 +36,7 @@ export default async function UeberwachungSeite({ searchParams }: Props) {
   ]);
   const dsnUmgebung = dsnAusUmgebung();
   const reihe = (f: (q: (typeof punkte)[number]) => number | null) => punkte.map((q) => ({ t: q.t, v: f(q) }));
-  const aktiv = (Object.keys(zustand) as AlarmRegel[]).filter((r) => zustand[r]);
+  const aktiv = (Object.keys(zustand) as AlarmRegel[]).filter((r) => zustand[r] && !zustand[r]!.weg);
 
   return (
     <>
@@ -198,7 +198,7 @@ export default async function UeberwachungSeite({ searchParams }: Props) {
             schwelleName: ALARM_REGELN[r].schwelle?.name,
             min: ALARM_REGELN[r].schwelle?.min,
             max: ALARM_REGELN[r].schwelle?.max,
-            aktiv: zustand[r]?.text ?? null,
+            aktiv: zustand[r] && !zustand[r]!.weg ? zustand[r]!.text : null,
           }))}
         />
         <AlarmeJetzt />

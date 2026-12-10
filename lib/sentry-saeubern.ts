@@ -249,7 +249,15 @@ export function envelopeSaeubern(roh: Buffer, dsn: string, filter?: (e: Record<s
       if (art === "replay_recording") neu = aufnahmeSaeubern(t.inhalt);
       else if (art === "event" || art === "transaction") neu = jsonTeil(t.inhalt, (o) => (filter && art === "event" && !filter(o) ? null : ereignisSaeubern(o)));
       else if (art === "replay_event" || art === "span") neu = jsonTeil(t.inhalt, (o) => objektSaeubern(o));
-      if (neu) teile.push({ kopf: { type: art, ...(t.kopf.content_type ? { content_type: t.kopf.content_type } : {}) }, inhalt: neu });
+      if (!neu) continue;
+      const kopf: Record<string, unknown> = { type: art, ...(t.kopf.content_type ? { content_type: t.kopf.content_type } : {}) };
+      // Sammel-Teile (SDK v11 schickt Leistungsdaten als „span“ mit vielen Spans in items[]): Sentry verwirft den ganzen
+      // Teil, wenn item_count fehlt oder nicht zur Zahl der items passt – also mitnehmen bzw. neu zählen
+      if (typeof t.kopf.item_count === "number") {
+        const items = art === "span" ? (JSON.parse(neu.toString("utf8")) as { items?: unknown }).items : undefined;
+        kopf.item_count = Array.isArray(items) ? items.length : t.kopf.item_count;
+      }
+      teile.push({ kopf, inhalt: neu });
     } catch {
       /* kaputter Teil: weglassen */
     }
