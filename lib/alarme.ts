@@ -32,6 +32,8 @@ export type AlarmKonfig = Record<AlarmRegel, { an: boolean; schwelle: number }>;
 /** weg: seit wann die Regel wieder passt – die Entwarnung kommt erst nach RUHE_MIN Minuten (kein Hin und Her an Mails) */
 type Zustand = Partial<Record<AlarmRegel, { seit: string; gemeldet: string; text: string; weg?: string }>>;
 const RUHE_MIN = 30;
+/** nur Messwerte, die von Minute zu Minute schwanken, bekommen die Ruhezeit (Platte, Backup … melden sofort Entwarnung) */
+const SCHWANKEND = new Set<AlarmRegel>(["langsam", "fehlerquote", "ram"]);
 
 const KONFIG = "alarm_konfig";
 const ZUSTAND = "alarm_zustand";
@@ -116,7 +118,7 @@ export async function alarmeAuswerten() {
     } else if (vorher) {
       // erst Entwarnung, wenn es RUHE_MIN Minuten lang passt; kommt es vorher zurück, gilt es als derselbe Alarm (keine neue Mail)
       const weg = vorher.weg ?? new Date().toISOString();
-      if (stundenHer(weg) * 60 >= RUHE_MIN) entwarnung.push(ALARM_REGELN[r].name);
+      if (!SCHWANKEND.has(r) || stundenHer(weg) * 60 >= RUHE_MIN) entwarnung.push(ALARM_REGELN[r].name);
       else neu[r] = { ...vorher, weg };
     }
   }
