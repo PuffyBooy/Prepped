@@ -1364,12 +1364,10 @@ button.kopf-suche { font: inherit; cursor: pointer; }
   /* Seiten blenden sanft ein */
   /* „backwards“: nach dem Ende ist die Animation weg – sonst wäre jeder Abschnitt eine eigene Ebene und
      Aufklapp-Listen (z. B. die Nutzersuche) würden vom nächsten Abschnitt verdeckt */
-  main.seite { animation: einblenden 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-  main.seite > * { animation: hochgleiten 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-  main.seite > :nth-child(2) { animation-delay: 0.04s; }
-  main.seite > :nth-child(3) { animation-delay: 0.08s; }
-  main.seite > :nth-child(4) { animation-delay: 0.12s; }
-  main.seite > :nth-child(n + 5) { animation-delay: 0.16s; }
+  /* Kurz halten: vorher 0,4–0,66 s (mit Staffelung) – nach jedem Seitenwechsel war der Inhalt so lange blass,
+     das fühlte sich träge an. Jetzt ist er nach höchstens 0,2 s ganz da. */
+  main.seite { animation: einblenden 0.12s ease-out backwards; }
+  main.seite > * { animation: rein-kurz 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 
   /* Leiste: Markierung gleitet */
   .kopf-link, .nav-menue-knopf { transition: background-color 0.2s, color 0.2s, transform 0.15s; }
@@ -1395,6 +1393,7 @@ button.kopf-suche { font: inherit; cursor: pointer; }
   details > summary + * { animation: hochgleiten 0.25s ease backwards; }
 }
 @keyframes einblenden { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rein-kurz { from { opacity: 0.4; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes hochgleiten { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes aufklappen { from { opacity: 0; transform: scale(0.96) translateY(-4px); } to { opacity: 1; transform: none; } }
 @keyframes haken-pop { 0% { transform: scale(0.8); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }

@@ -25,6 +25,8 @@ const worker = (process.env.PREPPED_ROLLE ?? "").trim().toLowerCase() === "worke
 
 /**
  * Schutz, damit ein langsamer Bereich nicht die ganze App mitreißt:
+ * - max: 20 Verbindungen für die Webseite (Worker 10). Schon ein voller Seitenaufruf stellt ~15 Abfragen gleichzeitig
+ *   (app/layout.tsx); mit 10 mussten bei mehreren Personen gleichzeitig Abfragen anstehen. Postgres erlaubt 100.
  * - connectionTimeoutMillis: Sind alle Verbindungen belegt, wartet eine Anfrage höchstens 10 s auf eine freie und
  *   bekommt dann einen Fehler – statt ewig zu hängen, während sich dahinter alle anderen Seiten stauen.
  * - statement_timeout: Eine einzelne Abfrage darf auf der Seite höchstens 30 s laufen (im Worker 10 min, dort laufen
@@ -37,7 +39,7 @@ const pool =
   globalFuerDb.pgPool ??
   new Pool({
     connectionString: process.env.DATABASE_URL,
-    max: zahlAusUmgebung("DB_VERBINDUNGEN", 10),
+    max: zahlAusUmgebung("DB_VERBINDUNGEN", worker ? 10 : 20),
     connectionTimeoutMillis: zahlAusUmgebung("DB_WARTEN_MS", 10_000),
     statement_timeout: zahlAusUmgebung("DB_ABFRAGE_LIMIT_MS", worker ? 10 * 60_000 : 30_000),
     idle_in_transaction_session_timeout: 60_000,

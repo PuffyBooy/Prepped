@@ -17,9 +17,11 @@ function seitenwechsel(e: MouseEvent): boolean {
 }
 
 /**
- * Schmaler Balken oben, solange nach einem Klick die nächste Seite lädt. Seiten werden am Server erzeugt; ohne
- * Rückmeldung passiert nach dem Tippen am Handy oft eine Sekunde lang nichts – und man tippt nochmal.
- * Erscheint erst nach kurzer Verzögerung (CSS), schnelle Wechsel sieht man nicht.
+ * Rückmeldung, solange nach einem Klick die nächste Seite lädt. Seiten werden am Server erzeugt; ohne Rückmeldung
+ * passiert nach dem Tippen am Handy oft eine Sekunde lang nichts – und man tippt nochmal.
+ * - Balken oben: sofort sichtbar, läuft in der ersten Sekunde schnell an (unterwegs.css).
+ * - <html data-unterwegs>: die alte Seite wird leicht blass (nach 120 ms, schnelle Wechsel flackern nicht) und der
+ *   angetippte Link bekommt data-unterwegs-ziel – man sieht sofort, dass der Klick angekommen ist.
  */
 export default function Unterwegs() {
   const pfad = usePathname();
@@ -29,6 +31,7 @@ export default function Unterwegs() {
   useEffect(() => {
     const klick = (e: MouseEvent) => {
       if (!seitenwechsel(e)) return;
+      (e.target as Element).closest("a[href]")?.setAttribute("data-unterwegs-ziel", "");
       setLaedt(location.pathname);
       if (uhr.current) clearTimeout(uhr.current);
       uhr.current = setTimeout(() => setLaedt(null), HOECHSTENS_MS);
@@ -48,6 +51,18 @@ export default function Unterwegs() {
 
   // neue Seite ist da: zurücksetzen (beim Rendern, wie von React für abgeleiteten Zustand empfohlen)
   if (laedt !== null && laedt !== pfad) setLaedt(null);
-  if (laedt === null || laedt !== pfad) return null;
+  const aktiv = laedt !== null && laedt === pfad;
+
+  // <html data-unterwegs> für das CSS (alte Seite blass, angetippter Link markiert)
+  useEffect(() => {
+    if (!aktiv) return;
+    document.documentElement.setAttribute("data-unterwegs", "");
+    return () => {
+      document.documentElement.removeAttribute("data-unterwegs");
+      document.querySelectorAll("[data-unterwegs-ziel]").forEach((el) => el.removeAttribute("data-unterwegs-ziel"));
+    };
+  }, [aktiv]);
+
+  if (!aktiv) return null;
   return <div className="unterwegs" role="progressbar" aria-label="Seite wird geladen" />;
 }
