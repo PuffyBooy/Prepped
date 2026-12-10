@@ -5,7 +5,8 @@
 //   ändert den Vorschlag (mit Probetest), „Jetzt bauen“ baut den Vorschlag ohne neuen Plan-Aufruf, Wunsch steht im Seitenauftrag
 // 2 Handy (390 px): Stapel-Karte mit Chat ohne waagrechtes Scrollen; „Abbrechen“ → verworfen, nichts angelegt
 // 3 Lehrkraft unter /unterricht/stoff/hochladen: Chat einmal hin und her, „Jetzt bauen“, fertig, Thema gehört ihr
-// 4 Neue Seite mit KI: „Mit der KI besprechen“ → Rückfrage → Antwort → „Jetzt bauen“ mit präzisiertem Auftrag
+// 4 Neue Seite mit KI: Text einfügen, „KI schlägt vor“ → Vorschlag als Liste + Rückfrage → Antwort ändert den Vorschlag →
+//   abhaken → „Jetzt bauen“ baut nur die angehakte Seite (mit Schwerpunkt, Wunsch, Text als .txt-Material)
 // 5 Baukasten: „Eigener Wunsch …“ fragt erst nach (Klär-Chat)
 // Testdaten sind erfunden (alles mit „P75“ / „p75-“).
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
@@ -206,35 +207,47 @@ async function antworten(p, id, antwort, wer) {
   await karte(l).getByRole('button', { name: 'Alle übrigen verwerfen' }).click().catch(() => {});
   await warte(() => bauStatus(bauL) === 'erledigt', 15000);
 
-  console.log('4 Neue Seite mit KI: erst besprechen');
-  const nutzungVorher = Number(sql(`select count(*) from ki_nutzung where zweck='seite_klaeren'`));
+  console.log('4 Neue Seite mit KI: „KI schlägt vor“ → Rückfrage → Antwort → Seiten an-/abhaken → „Jetzt bauen“');
+  const nutzungVorher = Number(sql(`select count(*) from ki_nutzung where zweck='seite_vorschlag'`));
+  sql(`delete from material where thema_id='${SEITEN_THEMA}' and titel like 'Eingefügter Text: P75%'`);
   await l.goto(B + '/unterricht/stoff/thema/' + SEITEN_THEMA);
   await l.keyboard.press('Escape').catch(() => {}); // falls die Tour aufgeht
-  const form = l.locator('form', { has: l.locator('#ki-vorlage') });
-  await l.selectOption('#ki-vorlage', 'stoff');
-  for (const d of await form.locator('.dazu-wahl input[type=checkbox]').all()) await d.uncheck().catch(() => {}); // ohne Zusatz-Aufträge
+  const form = l.locator('form', { has: l.locator('#ki-text') });
+  pruef(!(await l.locator('#ki-vorlage').isVisible()), '„Was soll entstehen?“ nicht mehr Pflicht (eingeklappt unter „Nur eine bestimmte Art bauen …“)');
+  pruef(await form.locator('details.ns-genau summary', { hasText: 'Nur eine bestimmte Art bauen' }).count() === 1, '„Nur eine bestimmte Art bauen …“ vorhanden');
+  for (const box of await form.locator('.material-wahl input[name=material]').all()) if (await box.isChecked()) await box.uncheck(); // nur der eingefügte Text
+  await l.fill('#ki-text', 'P75 Eingefügter Stoff: Die Steigung k gibt an, um wie viel f(x) wächst, wenn x um 1 größer wird.');
   await l.fill('#ki-auftrag', 'P75 eine Seite zur Steigung');
-  pruef(await l.getByRole('button', { name: /Mit der KI besprechen/ }).count() > 0 && await form.getByRole('button', { name: /gleich bauen/i }).count() > 0, 'Knöpfe „Mit der KI besprechen“ und „(gleich bauen)“');
-  await l.getByRole('button', { name: /Mit der KI besprechen/ }).first().click();
+  pruef(await form.getByRole('button', { name: /KI schlägt vor/ }).count() === 1 && await form.locator('#ki-gleich').count() === 1, 'Knopf „KI schlägt vor“ und Haken „Ohne Vorschlag gleich bauen“');
+  await form.getByRole('button', { name: /KI schlägt vor/ }).click();
   const kl = l.locator('.ki-klaeren').first();
-  pruef(await warte(async () => (await kl.locator('.ki-klaeren-nachricht.ki').count()) > 0, 30000), 'Klär-Chat mit KI-Nachricht (.ki-klaeren-nachricht.ki)');
+  pruef(await warte(async () => (await kl.locator('.ki-klaeren-nachricht.ki').count()) > 0, 30000), 'Vorschlag-Chat mit KI-Nachricht (.ki-klaeren-nachricht.ki)');
   pruef((await text(l, '.ki-klaeren')).includes('P75 Für welche Klasse ist die Seite?'), 'KI fragt nach der Klasse');
-  const s1 = klaerenPrompts('seite').at(-1) ?? { texte: '' };
-  pruef(s1.texte.includes('P75 eine Seite zur Steigung'), 'Klär-Prompt enthält den Auftrag');
-  pruef(/Lineare Funktionen/i.test(s1.texte), 'Klär-Prompt enthält den Thema-Titel');
-  pruef(s1.effort === 'low', `Aufwand niedrig (effort ${s1.effort})`);
+  pruef(await kl.locator('.ki-vorschlag-seite').count() === 2, 'Vorschlag als Liste: zwei Seiten');
+  const s1 = klaerenPrompts('vorschlag').at(-1) ?? { texte: '' };
+  pruef(s1.texte.includes('P75 eine Seite zur Steigung'), 'Vorschlag-Prompt enthält den Wunsch');
+  pruef(s1.texte.includes('P75 Eingefügter Stoff'), 'Vorschlag-Prompt enthält den eingefügten Text');
+  pruef(/Lineare Funktionen/i.test(s1.texte), 'Vorschlag-Prompt enthält den Thema-Titel');
+  pruef(s1.effort === 'low' && s1.hatFormat, `Aufwand niedrig, strukturierte Antwort (effort ${s1.effort})`);
   await kl.locator('textarea[name=klaeren]').fill('P75 für die 8. Klasse');
   await kl.getByRole('button', { name: 'Senden' }).click();
   pruef(await warte(async () => (await kl.locator('.ki-klaeren-nachricht.ich').count()) > 0 && (await kl.locator('.ki-klaeren-nachricht.ki').count()) > 1, 30000), 'eigene Nachricht und neue KI-Antwort');
   pruef((await text(l, '.ki-klaeren')).includes('P75 für die 8. Klasse'), 'eigene Antwort sichtbar');
-  pruef(klaerenPrompts('seite').length === 2 && klaerenPrompts('seite').at(-1).texte.includes('P75 Für welche Klasse ist die Seite?'), '2. Runde: Verlauf im Prompt');
-  await l.screenshot({ path: S + 'p75-seite-klaeren.png', fullPage: true });
+  pruef(klaerenPrompts('vorschlag').length >= 2 && klaerenPrompts('vorschlag').at(-1).texte.includes('P75 Für welche Klasse ist die Seite?'), '2. Runde: Verlauf im Prompt');
+  pruef(await warte(async () => (await kl.locator('.ki-vorschlag-seite').count()) === 3, 5000), 'Antwort ändert den Vorschlag (jetzt mit Lernkarten)');
+  // nur die Zusammenfassung bauen
+  for (const v of ['uebungen', 'lernkarten']) await kl.locator(`.ki-vorschlag-seite[data-vorlage=${v}] input[type=checkbox]`).uncheck();
+  await l.screenshot({ path: S + 'p75-seite-vorschlag.png', fullPage: true });
   const auftragVorher = Number(sql(`select coalesce(max(id),0) from ki_auftrag`));
-  const jetzt = (await kl.getByRole('button', { name: 'Jetzt bauen' }).count()) ? kl.getByRole('button', { name: 'Jetzt bauen' }) : form.getByRole('button', { name: 'Jetzt bauen' });
-  await jetzt.first().click();
-  pruef(await warte(() => sql(`select count(*) from ki_auftrag where id > ${auftragVorher} and thema_id='${SEITEN_THEMA}' and auftrag like '%P75 Auftrag: Seite für die 8. Klasse%'`) !== '0', 15000), 'Auftrag mit dem präzisierten Text angelegt');
+  await kl.getByRole('button', { name: 'Jetzt bauen' }).click();
+  pruef(await warte(() => sql(`select count(*) from ki_auftrag where id > ${auftragVorher} and thema_id='${SEITEN_THEMA}' and vorlage='stoff' and auftrag like '%P75 Auftrag: Seite für die 8. Klasse%' and auftrag like '%Schwerpunkt dieser Seite: P75 Steigung und Abschnitt%'`) !== '0', 15000), 'Auftrag mit Schwerpunkt und präzisiertem Wunsch angelegt');
+  pruef(sql(`select count(*) from ki_auftrag where id > ${auftragVorher} and thema_id='${SEITEN_THEMA}'`) === '1', 'nur die angehakte Seite gebaut (abgehakte nicht)');
+  const textMat = sql(`select id from material where thema_id='${SEITEN_THEMA}' and titel like 'Eingefügter Text: P75%' order by id desc limit 1`);
+  pruef(Boolean(textMat) && sql(`select dateiname like '%.txt' and text like 'P75 Eingefügter Stoff%' from material where id=${textMat}`) === 't', 'eingefügter Text als .txt-Material im Thema');
+  pruef(sql(`select material_ids @> '[${Number(textMat) || 0}]'::jsonb from ki_auftrag where id > ${auftragVorher} and thema_id='${SEITEN_THEMA}' limit 1`) === 't', 'Auftrag liest das Text-Material');
   pruef(await warte(() => sql(`select count(*) from stoff_seite where thema_id='${SEITEN_THEMA}' and titel='P75 Seite geklärt'`) !== '0', 90000), 'Seite „P75 Seite geklärt“ gebaut');
-  pruef(Number(sql(`select count(*) from ki_nutzung where zweck='seite_klaeren'`)) >= nutzungVorher + 2, 'Kosten der Klär-Runden in ki_nutzung (zweck seite_klaeren)');
+  pruef(Number(sql(`select count(*) from ki_nutzung where zweck='seite_vorschlag'`)) >= nutzungVorher + 2, 'Kosten der Vorschlag-Runden in ki_nutzung (zweck seite_vorschlag)');
+  sql(`delete from material where thema_id='${SEITEN_THEMA}' and titel like 'Eingefügter Text: P75%'`);
 
   console.log('5 Baukasten: Eigener Wunsch …');
   sql(`delete from stoff_seite where slug like 'p75-%'`);
@@ -247,6 +260,7 @@ async function antworten(p, id, antwort, wer) {
   await l.waitForTimeout(300);
   const wunsch = l.getByRole('button', { name: /Eigener Wunsch/ });
   pruef(await wunsch.count() > 0, 'Knopf „Eigener Wunsch …“ beim gewählten Block');
+  pruef((await l.locator('[data-ki-seite]').count()) === 1, 'Knopf „Ganze Seite mit KI verbessern“ in der Leiste');
   await wunsch.first().click();
   // freier Text: in das Klär-Feld (oder das Textfeld, das der Knopf öffnet), dann besprechen/senden
   const feld = (await l.locator('textarea[name=klaeren]').count()) ? l.locator('textarea[name=klaeren]').first() : l.locator('.ki-klaeren textarea, textarea[name=wunsch]').first();

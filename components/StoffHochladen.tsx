@@ -22,6 +22,8 @@ export type StartDaten = {
   wofuer: string;
   hinweis: string;
   materialIds: number[];
+  /** eingefügter Stoff als Text (der Server macht daraus eine .txt-Datei im Stapel); "" = keiner */
+  text?: string;
   /** true = ohne Rückfragen gleich bauen; false = zuerst mit der KI klären */
   gleich: boolean;
 };
@@ -52,6 +54,9 @@ export type StapelAnzeige = {
 const UNBEGRENZT = 100_000;
 type Pruefung = { id: number; fach: string; text: string };
 export type KursWahl = { id: number; name: string; fach: string };
+/** eingefügter Text: so viele Zeichen höchstens bzw. mindestens (wie lib/material.ts EINGEFUEGT_MAX/_MIN) */
+const TEXT_MAX = 100_000;
+const TEXT_MIN = 20;
 type Datei = { name: string; prozent: number; groesse: number; typ: string; id?: number; fehler?: string };
 
 
@@ -98,6 +103,7 @@ export function HochladenFormular({
   const [pruefung, setPruefung] = useState("");
   const [wofuer, setWofuer] = useState("");
   const [hinweis, setHinweis] = useState("");
+  const [text, setText] = useState("");
   const [erlaubt, setErlaubt] = useState(false);
   const [gleich, setGleich] = useState(false);
   const [dateien, setDateien] = useState<Datei[]>([]);
@@ -110,9 +116,17 @@ export function HochladenFormular({
 
   const fertige = dateien.filter((d) => d.id);
   const ids = fertige.map((d) => d.id!);
+  const textLaenge = text.trim().length;
+  const mitText = textLaenge >= TEXT_MIN;
+  // der eingefügte Text zählt wie eine Datei (Grenzen, Kostenschätzung)
+  const anzahl = ids.length + (mitText ? 1 : 0);
   const monatVoll = Boolean(grenzen && grenzen.proMonat < UNBEGRENZT && grenzen.diesenMonat >= grenzen.proMonat);
-  const zuVieleDateien = Boolean(grenzen && ids.length > grenzen.maxDateien);
-  const nutzlast = JSON.stringify(fertige.map((d) => ({ groesse: d.groesse, typ: d.typ })));
+  const zuVieleDateien = Boolean(grenzen && anzahl > grenzen.maxDateien);
+  const textBytes = mitText ? new TextEncoder().encode(text.trim()).length : 0;
+  const nutzlast = JSON.stringify([
+    ...fertige.map((d) => ({ groesse: d.groesse, typ: d.typ })),
+    ...(mitText ? [{ groesse: Math.ceil(textBytes / 2000) * 2000, typ: "text/plain" }] : []),
+  ]);
 
   // Grobe Kostenschätzung, sobald sich die fertigen Dateien ändern
   useEffect(() => {
@@ -162,11 +176,13 @@ export function HochladenFormular({
             wofuer,
             hinweis,
             materialIds: ids,
+            text: mitText ? text : "",
             gleich,
           });
           setErgebnis(r);
           if (r.ok) {
             setDateien([]);
+            setText("");
             setHinweis("");
             setSchaetzung(null);
             router.refresh();
@@ -264,6 +280,29 @@ export function HochladenFormular({
         </ul>
       )}
       <div className="feld">
+        <label htmlFor="h-text">
+          Oder Stoff als Text einfügen <span className="leise">optional, auch zusätzlich zu Dateien</span>
+        </label>
+        <textarea
+          id="h-text"
+          className="eingabe"
+          rows={8}
+          maxLength={TEXT_MAX}
+          value={text}
+          disabled={aus}
+          placeholder="z. B. Mitschrift, Stichworte oder ein Kapitel aus dem Buch hier hineinkopieren …"
+          onChange={(e) => setText(e.target.value)}
+        />
+        {textLaenge > 0 && (
+          <p className="hilfe">
+            {textLaenge < TEXT_MIN
+              ? `Noch zu kurz – mindestens ${TEXT_MIN} Zeichen.`
+              : `${textLaenge.toLocaleString("de-AT")} Zeichen – die KI liest den Text wie eine Datei.`}
+            {mitText && !erlaubt && " Bitte oben bestätigen, dass du das Material verwenden darfst."}
+          </p>
+        )}
+      </div>
+      <div className="feld">
         <label htmlFor="h-hinweis">
           Hinweis für die KI <span className="leise">optional</span>
         </label>
@@ -275,7 +314,7 @@ export function HochladenFormular({
           Ohne Rückfragen gleich bauen <span className="leise">(sonst sagt dir die KI zuerst, was sie sieht und bauen würde, und fragt nach)</span>
         </span>
       </label>
-      {ids.length > 0 && schaetzung && (
+      {anzahl > 0 && schaetzung && (
         <p className="bau-schaetzung leise klein">
           Grobe Schätzung der KI-Kosten: ca.{" "}
           {schaetzung.vonMikro === schaetzung.bisMikro ? dollarText(schaetzung.vonMikro) : `${dollarText(schaetzung.vonMikro).replace(" $", "")} bis ${dollarText(schaetzung.bisMikro)}`}. Die echten
@@ -284,7 +323,7 @@ export function HochladenFormular({
       )}
       {zuVieleDateien && grenzen && (
         <p className="meldung fehler klein">
-          Höchstens {grenzen.maxDateien} Dateien pro Stapel – bitte {ids.length - grenzen.maxDateien} entfernen oder auf mehrere Stapel aufteilen.
+          Höchstens {grenzen.maxDateien} Dateien pro Stapel{mitText ? " (der eingefügte Text zählt als eine)" : ""} – bitte {anzahl - grenzen.maxDateien} entfernen oder auf mehrere Stapel aufteilen.
         </p>
       )}
       {monatVoll && grenzen && (
@@ -294,12 +333,14 @@ export function HochladenFormular({
       )}
       {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{ergebnis.text}</p>}
       <div className="reihe">
-        <button className="knopf" type="submit" disabled={aus || laedt || startet || ids.length === 0 || monatVoll || zuVieleDateien}>
+        <button className="knopf" type="submit" disabled={aus || laedt || startet || anzahl === 0 || (mitText && !erlaubt) || monatVoll || zuVieleDateien}>
           {startet ? "Startet …" : "Mach daraus Stoff"}
         </button>
-        {ids.length > 0 && (
+        {anzahl > 0 && (
           <span className="leise klein">
-            {ids.length} {ids.length === 1 ? "Datei" : "Dateien"} bereit
+            {ids.length > 0 && `${ids.length} ${ids.length === 1 ? "Datei" : "Dateien"}`}
+            {ids.length > 0 && mitText && " + "}
+            {mitText && "Text"} bereit
           </span>
         )}
       </div>

@@ -17,8 +17,8 @@ const MONATE = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "
 
 /**
  * Übersicht für Lehrkräfte (Etappe 6.3, Vorlage stoff.html): die eigenen Themen als Tabelle nach Fach, darunter „Neues Thema“
- * als Sticker (einziger Limetten-Knopf) mit dem KI-Budget daneben. „Stoff hochladen“ hat hier keinen Einstieg mehr
- * (Schüler:innen laden selbst hoch); die Seite /unterricht/stoff/hochladen bleibt erreichbar.
+ * mit dem KI-Budget daneben. Ganz oben der automatische Themen-Bauer „Stoff hochladen – die KI macht die Themen“
+ * (Admin: /admin/hochladen, Lehrkraft: /unterricht/stoff/hochladen), damit niemand Themen von Hand anlegen muss.
  * Anfängerfreundlich: heißt überall „Baukasten“ (/baukasten leitet hierher); ohne eigene Themen statt der Tabelle drei
  * Start-Karten (BaukastenStart.tsx), „Neues Thema“ rückt als „Oder: nur ein Thema anlegen“ darunter.
  */
@@ -40,6 +40,8 @@ export default async function StoffUebersicht() {
   const heute = heuteInWien();
   const faecherListe = [...namen].map(([slug, name]) => ({ slug, name })).sort((a, b) => a.name.localeCompare(b.name, "de"));
   const monat = MONATE[Number(heute.slice(5, 7)) - 1];
+  // Admin baut allgemeinen Stoff der Stufe, Lehrkräfte ihre eigenen Themen
+  const hochladenHref = ich.rolle === "admin" ? "/admin/hochladen" : "/unterricht/stoff/hochladen";
 
   return (
     <main className="seite la-seite">
@@ -61,10 +63,27 @@ export default async function StoffUebersicht() {
         <a href="#themen" className="an">
           {ich.rolle === "admin" ? "Alle Themen" : "Meine Themen"} <small>{anzahl}</small>
         </a>
+        <Link href={hochladenHref}>Stoff hochladen (KI)</Link>
         <a href="#neu">Neues Thema</a>
         <Link href="/unterricht/material">Mediathek</Link>
         <Link href="/unterricht/einreichungen">Einreichungen von Schülern</Link>
       </nav>
+
+      {meine.length > 0 && (
+        <section className="la-abschnitt la-autobau sticker gerade" data-auto-bau aria-label="Stoff hochladen">
+          <span className="ikon-kachel lime">
+            <Ikon name="kamera" />
+          </span>
+          <div>
+            <h2>Stoff hochladen – die KI macht die Themen</h2>
+            <p>Fotos vom Heft, PDFs, Folien oder Mitschriften hochladen. Die KI erkennt Fach und Themen selbst, baut die Seiten als Entwurf, und du gibst jedes Thema einzeln frei.</p>
+          </div>
+          <Link href={hochladenHref} className="knopf lime">
+            <Ikon name="pfeil" groesse={18} />
+            Stoff hochladen
+          </Link>
+        </section>
+      )}
 
       <section id="themen" className="la-abschnitt einstellung-bereich">
         {meine.length > 0 && (
@@ -76,7 +95,7 @@ export default async function StoffUebersicht() {
           </div>
         )}
         {meine.length === 0 ? (
-          <BaukastenStart faecher={faecherListe} />
+          <BaukastenStart faecher={faecherListe} hochladenHref={hochladenHref} />
         ) : (
           <div className="la-kachel">
             <table className="la-tab la-themen-tab">
@@ -156,7 +175,7 @@ export default async function StoffUebersicht() {
         <div className="la-a-kopf">
           <div>
             <h2>{meine.length === 0 ? "Oder: nur ein Thema anlegen" : "Neues Thema"}</h2>
-            <p>{meine.length === 0 ? "Wenn du zuerst die Ordner für das Semester anlegen willst." : "Leer anfangen und Seiten selbst bauen, mit oder ohne KI."}</p>
+            <p>{meine.length === 0 ? "Wenn du zuerst die Ordner für das Semester anlegen willst." : "Nur nötig, wenn du ohne hochgeladenen Stoff leer anfangen willst."}</p>
           </div>
         </div>
         <div className="la-stoff-oben">

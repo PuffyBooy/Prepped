@@ -12,8 +12,9 @@ import { bloeckeSchema, neueId, videoLinkLesen, webLinkLesen } from "@/lib/bloec
 import { fachLesen, RESERVIERT, SLUG, themaLesen } from "@/lib/inhalte";
 import { auftragAnlegen, auftragLesen, auftragStarten, auftragStatus, budgetStand, VORLAGEN, type KiErgebnis, type Vorlage } from "@/lib/ki-bau";
 import { darfKurs, kurseDerLehrkraft } from "@/lib/kurse";
-import { darfMaterialVerwalten, doppelteZusammenlegen, linkAnlegen, materialAendern, materialLesen, materialLoeschen, materialUebernehmen } from "@/lib/material";
+import { darfMaterialVerwalten, doppelteZusammenlegen, EINGEFUEGT_MAX, EINGEFUEGT_MIN, linkAnlegen, MATERIAL_TEXT_MAX, materialAendern, materialAusText, materialLesen, materialLoeschen, materialUebernehmen } from "@/lib/material";
 import { material as materialTabelle, pruefung as pruefungTabelle } from "@/lib/db/schema";
+import { VORSCHLAG_MAX_SEITEN, VORSCHLAG_ZUSAETZE } from "@/lib/ki-klaeren";
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { TRANSKRIPT_MAX_ZEICHEN, transkriptAusfuehren, transkriptBereit, transkriptSaeubern, transkriptVormerken } from "@/lib/transkript";
@@ -362,6 +363,15 @@ async function materialIdsPruefen(ich: AktuellerNutzer, ids: number[]) {
   }
 }
 
+const eingefuegtSchema = z.string().trim().max(MATERIAL_TEXT_MAX, `Der eingefügte Text ist zu lang (höchstens ${MATERIAL_TEXT_MAX.toLocaleString("de-AT")} Zeichen).`);
+
+/** „Stoff als Text einfügen“: als .txt-Material im Thema speichern, damit die KI ihn wie anderes Material liest */
+async function eingefuegtAlsMaterial(ich: AktuellerNutzer, themaId: string, text: string): Promise<number | null> {
+  if (!text) return null;
+  if (text.length < 20) throw new NutzerFehler("Der eingefügte Text ist zu kurz (mindestens 20 Zeichen).");
+  return materialAusText(ich, { text, titel: `Eingefügter Text: ${text.split("\n")[0].slice(0, 60).trim()}`, themaId });
+}
+
 export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
   await funktionPflicht("stoff");
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
@@ -375,11 +385,15 @@ export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promis
   const g = kiSchema.safeParse({ vorlage: f.get("vorlage"), auftrag: f.get("auftrag") ?? "", materialIds: f.getAll("material"), ordner: f.get("ordner") ?? "" });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   if (g.data.vorlage === "eigen" && g.data.auftrag.length < 5) return { ok: false, text: "Bitte beschreibe, was die Seite enthalten soll." };
-  if (!g.data.materialIds.length && g.data.auftrag.length < 5) return { ok: false, text: "Bitte Material auswählen oder einen Auftrag schreiben." };
+  const t = eingefuegtSchema.safeParse(f.get("text") ?? "");
+  if (!t.success) return { ok: false, text: t.error.issues[0].message };
+  if (!g.data.materialIds.length && !t.data && g.data.auftrag.length < 5) return { ok: false, text: "Bitte Material auswählen, Stoff als Text einfügen oder einen Auftrag schreiben." };
   const budget = await budgetStand(ich);
   if (!budget.aktiv) return { ok: false, text: budget.grund };
   try {
     await materialIdsPruefen(ich, g.data.materialIds);
+    const textId = await eingefuegtAlsMaterial(ich, themaId, t.data);
+    if (textId && !g.data.materialIds.includes(textId)) g.data.materialIds.push(textId);
   } catch (e) {
     return { ok: false, text: fehlerText(e, "stoff") };
   }
@@ -402,6 +416,99 @@ export async function kiSeiteNeuAktion(_v: Ergebnis | null, f: FormData): Promis
   return {
     ok: true,
     text: `Die KI baut die Seite${mehr.length ? ` und danach ${mehr.join(", ")}` : ""}. Das dauert ${mehr.length ? "ein paar" : "meist 1–3"} Minuten – du kannst inzwischen weiterarbeiten.`,
+    id,
+  };
+}
+
+/* ------------------------------ „KI schlägt vor“ → mehrere Seiten auf einmal bauen ------------------------------ */
+
+const ZUSATZ_IDS = Object.keys(VORSCHLAG_ZUSAETZE) as (keyof typeof VORSCHLAG_ZUSAETZE)[];
+
+const seitenBauSchema = z.object({
+  themaId: z.string().max(200),
+  materialIds: z.array(z.coerce.number().int().positive()).max(100, "Höchstens 100 Materialien auf einmal."),
+  text: eingefuegtSchema.default(""),
+  /** Wunsch der Lehrkraft bzw. der Auftrag aus dem Gespräch – gilt für alle Seiten */
+  auftrag: z.string().trim().max(4000, "Auftrag: höchstens 4000 Zeichen.").default(""),
+  ordner: ordnerSchema.default(""),
+  seiten: z
+    .array(
+      z.object({
+        vorlage: z.enum([...(Object.keys(VORLAGEN) as Vorlage[]), ...ZUSATZ_IDS] as [string, ...string[]]),
+        schwerpunkt: z.string().trim().max(600, "Schwerpunkt: höchstens 600 Zeichen.").default(""),
+      }),
+    )
+    .max(VORSCHLAG_MAX_SEITEN + ZUSATZ_IDS.length, "Zu viele Seiten auf einmal.")
+    .default([]),
+});
+
+/** „Ohne Vorschlag gleich bauen“: diese Seiten, wenn nichts gewählt ist */
+const STANDARD_SEITEN: { vorlage: Vorlage; schwerpunkt: string }[] = [
+  { vorlage: "stoff", schwerpunkt: "" },
+  { vorlage: "lernkarten", schwerpunkt: "" },
+  { vorlage: "uebungen", schwerpunkt: "" },
+];
+
+/**
+ * Baut die angehakten Seiten aus dem Vorschlag der KI (oder die Standard-Auswahl) – je Seite ein KI-Auftrag wie bei
+ * kiSeiteNeuAktion, alles Entwürfe. Die erste Seite läuft zuerst, die weiteren danach aus demselben (zwischengespeicherten)
+ * Material; Hörfassung (der ersten Seite) und Podcast zuletzt – als ein Job „gleich_dazu“.
+ */
+export async function kiSeitenBauenAktion(daten: unknown): Promise<Ergebnis> {
+  await funktionPflicht("stoff");
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  const g = seitenBauSchema.safeParse(daten);
+  if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  const { themaId, auftrag, ordner } = g.data;
+  const materialIds = [...new Set(g.data.materialIds)];
+  let ich: AktuellerNutzer;
+  try {
+    ich = await themaPruefen(themaId);
+  } catch (e) {
+    // direkt aufgerufen (nicht als Formular-Aktion): Meldung zurückgeben statt werfen; Weiterleitungen (Login) durchlassen
+    if (e instanceof NutzerFehler) return { ok: false, text: e.message };
+    throw e;
+  }
+  const warten = bremse("kiSeiten", ich.id);
+  if (warten) return { ok: false, text: warteText(warten) };
+  const gewaehlt = g.data.seiten.length ? g.data.seiten : STANDARD_SEITEN;
+  const seiten = gewaehlt.filter((x): x is { vorlage: Vorlage; schwerpunkt: string } => x.vorlage in VORLAGEN).slice(0, VORSCHLAG_MAX_SEITEN);
+  const zusatz = new Set(gewaehlt.map((x) => x.vorlage).filter((v) => !(v in VORLAGEN)));
+  if (!seiten.length) return { ok: false, text: "Bitte mindestens eine Seite anhaken." };
+  if (seiten.some((x) => x.vorlage === "eigen" && x.schwerpunkt.length < 5 && auftrag.length < 5)) return { ok: false, text: "Bitte beschreibe bei „Eigener Auftrag“, was die Seite enthalten soll." };
+  if (!materialIds.length && !g.data.text && auftrag.length < 5) return { ok: false, text: "Bitte Material auswählen, Stoff als Text einfügen oder einen Wunsch schreiben." };
+  const budget = await budgetStand(ich);
+  if (!budget.aktiv) return { ok: false, text: budget.grund };
+  try {
+    await materialIdsPruefen(ich, materialIds);
+    const textId = await eingefuegtAlsMaterial(ich, themaId, g.data.text);
+    if (textId && !materialIds.includes(textId)) materialIds.push(textId);
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "stoff") };
+  }
+  const stimme = zusatz.size ? await podcastsBereit() : false;
+  const andere = (i: number) =>
+    seiten.length > 1
+      ? `Teil eines Pakets aus ${seiten.length} neuen Seiten in diesem Thema (${seiten.map((x, j) => (j === i ? `diese: ${VORLAGEN[x.vorlage].name}` : VORLAGEN[x.vorlage].name)).join(", ")}) – bleib bei deinem Schwerpunkt und wiederhole nicht, was auf die anderen Seiten gehört.`
+      : "";
+  const ids: number[] = [];
+  for (const [i, x] of seiten.entries()) {
+    const text = [x.schwerpunkt ? `Schwerpunkt dieser Seite: ${x.schwerpunkt}` : "", auftrag ? `Wünsche der Lehrkraft (gelten für alle Seiten): ${auftrag}` : "", andere(i)]
+      .filter(Boolean)
+      .join("\n\n");
+    ids.push(await auftragAnlegen(ich, { art: "neu", themaId, vorlage: x.vorlage, auftrag: text.slice(0, 6000), materialIds, ordner }));
+  }
+  const [id, ...weitere] = ids;
+  const hoer = stimme && zusatz.has("hoerfassung");
+  const podcast = stimme && zusatz.has("podcast");
+  if (weitere.length || hoer || podcast) await jobEinreihen("gleich_dazu", { id, weitere, themaId, hoer, podcast, ich }, { schluessel: `ki_seite:${id}`, userId: ich.id });
+  else await jobEinreihen("ki_seite", { auftragId: id, ich }, { schluessel: `ki_seite:${id}`, userId: ich.id });
+  revalidatePath(`/unterricht/stoff/thema/${themaId}`);
+  const namen = [...seiten.map((x) => VORLAGEN[x.vorlage].name), ...(hoer ? ["Hörfassung"] : []), ...(podcast ? ["Podcast"] : [])];
+  return {
+    ok: true,
+    text: `Die KI baut ${namen.length === 1 ? `die Seite „${namen[0]}“` : `${namen.length} Teile: ${namen.join(", ")}`}. Das dauert ${namen.length > 1 ? "ein paar" : "meist 1–3"} Minuten – du kannst inzwischen weiterarbeiten. Alles bleibt Entwurf, bis du es freigibst.`,
     id,
   };
 }
@@ -461,7 +568,9 @@ const lehrerStoffBauSchema = z.object({
   wofuer: z.string().trim().max(120, "„Wofür“: höchstens 120 Zeichen."),
   pruefungId: z.number().int().positive().nullable(),
   hinweis: z.string().trim().max(1000, "Hinweis: höchstens 1000 Zeichen."),
-  materialIds: z.array(z.number().int().positive()).min(1, "Bitte zuerst Dateien hochladen.").max(500),
+  materialIds: z.array(z.number().int().positive()).max(500),
+  /** eingefügter Stoff als Text (wird zu einer .txt-Datei, zählt wie eine Datei) */
+  text: z.string().max(EINGEFUEGT_MAX, `Text: höchstens ${EINGEFUEGT_MAX.toLocaleString("de-AT")} Zeichen.`).default(""),
   kursId: z.number().int().positive().nullable().optional(),
   /** true = ohne Rückfragen gleich bauen; false = zuerst mit der KI klären */
   gleich: z.boolean().default(false),
@@ -481,8 +590,11 @@ export async function lehrerStoffBauStartenAktion(daten: unknown): Promise<Ergeb
   if (warten) return { ok: false, text: warteText(warten) };
   const g = lehrerStoffBauSchema.safeParse(daten);
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  const eingefuegt = g.data.text.trim();
+  if (eingefuegt && eingefuegt.length < EINGEFUEGT_MIN) return { ok: false, text: `Der eingefügte Text ist zu kurz (mindestens ${EINGEFUEGT_MIN} Zeichen).` };
+  if (!g.data.materialIds.length && !eingefuegt) return { ok: false, text: "Bitte zuerst Dateien hochladen oder Text einfügen." };
   const grenzen = await stapelGrenzen(ich);
-  if (g.data.materialIds.length > grenzen.maxDateien) return { ok: false, text: `Höchstens ${grenzen.maxDateien} Dateien auf einmal.` };
+  if (g.data.materialIds.length + (eingefuegt ? 1 : 0) > grenzen.maxDateien) return { ok: false, text: `Höchstens ${grenzen.maxDateien} Dateien auf einmal.` };
   // Etappe 3: Stapel pro Monat laut Plan
   const zuViele = await stapelStartGrund(ich, grenzen);
   if (zuViele) return { ok: false, text: zuViele };
@@ -510,8 +622,10 @@ export async function lehrerStoffBauStartenAktion(daten: unknown): Promise<Ergeb
     if (fach && p.fach !== fach) return { ok: false, text: "Diese Prüfung passt nicht zum Fach." };
     if (!wofuer) wofuer = p.titel;
   }
-  const id = await stoffBauStarten(ich, { fach, stufe: null, wofuer, pruefungId: g.data.pruefungId, hinweis: g.data.hinweis, materialIds: g.data.materialIds, kursId, gleich: g.data.gleich });
-  await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (Lehrkraft, ${fach ?? "Fach erkennt die KI"}, ${g.data.materialIds.length} Dateien)`, wer(ich));
+  // eingefügter Text → eigene .txt-Datei im Stapel (erst jetzt, wenn alle Prüfungen durch sind)
+  const materialIds = eingefuegt ? [...g.data.materialIds, await materialAusText(ich, { text: eingefuegt, themaId: null })] : g.data.materialIds;
+  const id = await stoffBauStarten(ich, { fach, stufe: null, wofuer, pruefungId: g.data.pruefungId, hinweis: g.data.hinweis, materialIds, kursId, gleich: g.data.gleich });
+  await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (Lehrkraft, ${fach ?? "Fach erkennt die KI"}, ${materialIds.length} Dateien${eingefuegt ? ", davon 1 eingefügter Text" : ""})`, wer(ich));
   stoffBauNeuLaden();
   return {
     ok: true,

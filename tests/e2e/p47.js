@@ -73,6 +73,7 @@ const MM = __dirname + '/mock-matura.json';
     console.log('4 Lehrkraft: Vorlage „Offizielle Matura-Aufgaben übernehmen“');
     const l = await login(b, 'lehrerin', 'lehrerin1234');
     await l.goto(B + '/unterricht/stoff/thema/mathematik/lineare-funktionen');
+    await l.locator('details.ns-genau').evaluate((d) => { d.open = true; }); // „Nur eine bestimmte Art bauen …“ aufklappen
     const opts = await l.locator('#ki-vorlage option').allInnerTexts();
     pruef(opts.includes('Offizielle Matura-Aufgaben übernehmen') && opts.includes('Matura-Training (neue Aufgaben)'), 'beide Matura-Vorlagen wählbar');
     await l.selectOption('#ki-vorlage', 'matura_original');

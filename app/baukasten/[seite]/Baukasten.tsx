@@ -18,6 +18,7 @@ import { VORLAGEN } from "@/lib/baukasten/vorlagen";
 import { BLOCK_TYPEN, bloeckeFlach, LAYOUT_TYPEN, neueId, type SeitenBlock } from "@/lib/bloecke";
 import { EINFACH_TYPEN, EinfachKi, KiZaehlerAnzeige, ModusSchalter, type Modi } from "./Einfach";
 import { PlusMarke } from "@/components/PlusAbzeichen";
+import KiSeite from "./KiSeite";
 import { baukastenKiZaehlerAktion } from "./modus-aktionen";
 import { baukastenKiAktion, baukastenKlaerenAktion, baukastenSpeichernAktion, baukastenVersionenAktion, baukastenVersionHolenAktion, type Versionen } from "./aktionen";
 
@@ -413,6 +414,8 @@ function Oberflaeche({
           </div>
           )}
           <span className="bkx-luecke" />
+          {/* „Ganze Seite mit KI verbessern“ – in Einfach und Profi, ohne gewählten Baustein */}
+          <KiSeite seiteId={seite.id} ki={ki} modi={modi} zaehler={zaehler} setZaehler={setZaehler} setMeldung={setMeldung} />
           {modi && <ModusSchalter modus={modus} setModus={setModus} />}
           {!einfach && (
           <div className="bkx-versionen-wrap">

@@ -37,7 +37,8 @@ export const MATERIAL_TYPEN: Record<string, { typ: string; art: "datei" | "video
   png: { typ: "image/png", art: "datei", bild: true, ki: "bild" },
   webp: { typ: "image/webp", art: "datei", bild: true, ki: "bild" },
   gif: { typ: "image/gif", art: "datei", bild: true, ki: "bild" },
-  heic: { typ: "image/heic", art: "datei" },
+  heic: { typ: "image/heic", art: "datei", ki: "bild" }, // iPhone-Fotos: für die KI zu JPEG (lib/heic.ts)
+  heif: { typ: "image/heif", art: "datei", ki: "bild" },
   docx: { typ: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", art: "datei", ki: "text" },
   doc: { typ: "application/msword", art: "datei" },
   odt: { typ: "application/vnd.oasis.opendocument.text", art: "datei", ki: "text" },
@@ -360,6 +361,55 @@ export async function materialAusDatei(ich: AktuellerNutzer, quelle: string, d: 
     })
     .returning({ id: material.id });
   return neu.id;
+}
+
+/** Eingefügter Stoff als Text („Stoff hochladen“): höchstens so viele Zeichen, kürzer als EINGEFUEGT_MIN zählt nicht */
+export const EINGEFUEGT_MAX = 100_000;
+export const EINGEFUEGT_MIN = 20;
+/** Gleiche Grenze unter dem Namen, den „Neue Seite mit KI“ nutzt */
+export const MATERIAL_TEXT_MAX = EINGEFUEGT_MAX;
+
+/**
+ * Eingefügten Text als Material (.txt) der Person speichern – danach wie eine hochgeladene Textdatei (die KI liest
+ * material.text). Titel ohne Angabe: die ersten Wörter des Texts. Gleicher Text schon da → Eintrag auf dieselbe Datei.
+ * Die aufrufende Aktion prüft Rechte, Länge (EINGEFUEGT_MAX) und die Bestätigung, dass das Material verwendet werden darf.
+ */
+export async function materialAusText(ich: AktuellerNutzer, d: { text: string; titel?: string; themaId: string | null }) {
+  const inhalt = d.text.replace(/\r\n?/g, "\n").trim().slice(0, EINGEFUEGT_MAX);
+  if (!inhalt) throw new UploadFehler(400, "Der Text ist leer.");
+  const anfang = inhalt.replace(/\s+/g, " ").split(" ").slice(0, 8).join(" ").slice(0, 80);
+  const titel = (d.titel?.trim() || (anfang ? `${anfang}${inhalt.length > anfang.length ? " …" : ""}` : "Eingefügter Text")).slice(0, 200);
+  const dateiname = `eingefuegter-text-${new Date().toISOString().slice(0, 10)}.txt`;
+  const puffer = Buffer.from(inhalt, "utf8");
+  const sha256 = createHash("sha256").update(puffer).digest("hex");
+  const gleich = await gleicheDatei(sha256);
+  if (gleich) return eintragAufDatei(gleich, { besitzerId: ich.id, themaId: d.themaId, titel, dateiname });
+  const intern = `${randomUUID()}.txt`;
+  await fs.mkdir(MATERIAL_ORDNER, { recursive: true });
+  const ziel = path.join(/*turbopackIgnore: true*/ MATERIAL_ORDNER, intern);
+  await fs.writeFile(ziel, puffer, { mode: 0o600 });
+  try {
+    const [neu] = await db
+      .insert(material)
+      .values({
+        besitzerId: ich.id,
+        themaId: d.themaId,
+        art: "datei",
+        titel,
+        dateiname,
+        datei: intern,
+        typ: MATERIAL_TYPEN.txt.typ,
+        groesse: puffer.length,
+        text: (await textAuslesen(ziel, "txt").catch(() => null)) ?? inhalt,
+        sha256,
+        urheberrechtBestaetigt: true,
+      })
+      .returning({ id: material.id });
+    return neu.id;
+  } catch (e) {
+    await fs.rm(ziel, { force: true });
+    throw e;
+  }
 }
 
 export async function linkAnlegen(ich: AktuellerNutzer, d: { url: string; titel: string; themaId: string | null }) {

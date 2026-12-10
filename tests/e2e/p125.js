@@ -3,11 +3,13 @@
 // (app/baukasten/[seite]/Baukasten.tsx StartPanel), neue Lehrkräfte starten in „Einfach“ (lib/baukasten-modus.ts
 // modusBeimOeffnen), Mini-Tour „baukasten“ (components/SeitenTour.tsx), „Neue Seite“ öffnet den Baukasten.
 // Eigene Lehrkraft p125.lehrer (Tester, Einführung gesehen, keine Kurz-Touren gesehen, keine Themen).
-// 1 /baukasten leitet um, Kopf „Baukasten“, Leerzustand mit 3 Karten und 3 Schritten, „Oder: nur ein Thema anlegen“
+// 1 /baukasten leitet um, Kopf „Baukasten“, Leerzustand mit 3 Karten und 3 Schritten, „Oder: nur ein Thema anlegen“,
+//   Karte „Stoff hochladen“ verlinkt /unterricht/stoff/hochladen
 // 2 Karte „Leere Seite“: Fach + Thema → Thema und Seite angelegt, Baukasten /baukasten/<id> mit Start-Panel, Einfach-Modus
 //   (gemerkt), Mini-Tour 1 von 3
 // 3 Vorlage im Start-Panel → Bausteine eingesetzt und gespeichert, Panel weg
 // 4 Profi: Verlauf, Aufbau, kein „Alter Editor“, lime „Veröffentlichen“, „Entwurf · gespeichert“
+// 4b /unterricht/stoff mit Thema: Abschnitt „Stoff hochladen“ ([data-auto-bau]) und Reiter zum KI-Themen-Bauer
 // 5 Thema-Seite: „Neue Seite“ → „Selbst bauen“ → landet im Baukasten (nicht im alten Editor)
 // Optional (P125_BILDER=1): Bilder nach /mnt/project-files/anfaengerfreundlich/gebaut/baukasten-*.png
 // Am Ende: Person, Themen, Seiten weg.
@@ -80,6 +82,8 @@ function aufraeumen() {
     pruef((await text(start)).includes('Noch nichts gebaut – bau deine erste Lernseite'), 'Leerzustand-Titel');
     pruef((await start.locator('.bks-weg').count()) === 3 && (await start.locator('.bks-weg .knopf.lime').count()) === 1, '3 Start-Karten, ein Lime-Knopf (Material)');
     pruef((await start.locator('.bks-schritte li').count()) === 3, '3-Schritte-Streifen');
+    const matHref = await start.locator('[data-weg="material"] a').getAttribute('href').catch(() => null);
+    pruef(!!matHref && matHref.endsWith('/unterricht/stoff/hochladen'), 'Karte „Stoff hochladen“ führt zum KI-Themen-Bauer: ' + matHref);
     pruef((await text(l.locator('#neu h2'))) === 'Oder: nur ein Thema anlegen' && (await l.locator('#nt-titel').count()) === 1, '„Oder: nur ein Thema anlegen“ mit Formular');
     pruef((await text(l.locator('.kopf-nav [data-menue="stoff"] > button'))).startsWith('Baukasten'), 'Menü heißt „Baukasten“');
     if (BILDER) {
@@ -143,6 +147,12 @@ function aufraeumen() {
     pruef((await l.locator('input[placeholder="Baustein suchen"]').count()) === 1, 'Suche „Baustein suchen“');
     await l.waitForTimeout(500);
     pruef(sql(`select baukasten_modus from "user" where id = '${ID}'`) === 'profi', 'Profi gemerkt');
+
+    console.log('4b Mit Themen: „Stoff hochladen“ oben und als Reiter');
+    await l.goto(B + '/unterricht/stoff');
+    const autoHref = await l.locator('[data-auto-bau] a.knopf').first().getAttribute('href').catch(() => null);
+    pruef(!!autoHref && autoHref.endsWith('/unterricht/stoff/hochladen'), '[data-auto-bau] mit Knopf zum KI-Themen-Bauer: ' + autoHref);
+    pruef((await l.locator('.la-reiter a[href$="/unterricht/stoff/hochladen"]').count()) === 1, 'Reiter „Stoff hochladen (KI)“');
 
     console.log('5 Neue Seite → Selbst bauen → Baukasten');
     const themaId = sql(`select thema_id from stoff_seite where id = ${SEITE}`);

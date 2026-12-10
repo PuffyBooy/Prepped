@@ -58,6 +58,7 @@ const THEMA = 'mathematik/lineare-funktionen';
     const l = await login(b, 'lehrerin', 'lehrerin1234');
     await l.goto(B + '/unterricht/stoff/thema/' + THEMA);
     const form = l.locator('form', { has: l.locator('#ki-vorlage') });
+    await l.locator('details.ns-genau').evaluate((d) => { d.open = true; }); // „Nur eine bestimmte Art bauen …“ aufklappen
     const dazu = form.locator('.dazu-wahl');
     pruef(await dazu.isVisible(), 'Abschnitt „Gleich dazu erstellen“');
     const namen = await dazu.locator('label').allInnerTexts();

@@ -93,6 +93,7 @@ async function hochladenUndBauen(p, uid, dateien, wer) {
   await a.goto(B + '/admin/hochladen');
   pruef(await a.locator('#h-fach').inputValue() === '', 'Fach steht auf „KI erkennt das Fach“');
   pruef((await a.locator('#h-fach option').first().innerText()).includes('KI erkennt'), 'erste Fach-Option: „KI erkennt das Fach“');
+  pruef((await a.locator('#h-text').count()) === 1 && (await a.locator('label[for=h-text]').innerText()).includes('Stoff als Text einfügen'), 'Textfeld „Oder Stoff als Text einfügen“ ist da');
   const bauA = await hochladenUndBauen(a, ADMIN, [HEFT, BLATT], 'Admin');
   const prompt = promptLetzt();
   const mids = materialVon(bauA);
@@ -174,8 +175,8 @@ async function hochladenUndBauen(p, uid, dateien, wer) {
   console.log('4 Lehrkraft: eigener Stoff, Freigeben mit Kurs');
   const l = await login(b, 'lehrerin', 'lehrerin1234');
   await l.goto(B + '/unterricht/stoff');
-  // Etappe 6.3: kein Einstieg mehr in der Oberfläche (Schüler:innen laden selbst hoch) – die Seite selbst bleibt erreichbar
-  pruef(await l.locator('main a[href="/unterricht/stoff/hochladen"]').count() === 0, 'kein Link „Stoff hochladen“ mehr auf /unterricht/stoff');
+  // Einstieg in den automatischen Themen-Bauer direkt im Baukasten (Reiter „Stoff hochladen (KI)“)
+  pruef(await l.locator('.la-reiter a[href="/unterricht/stoff/hochladen"]').count() === 1, 'Reiter „Stoff hochladen (KI)“ auf /unterricht/stoff');
   await l.goto(B + '/unterricht/stoff/hochladen');
   pruef(await l.locator('#h-stufe').count() === 0 && await l.locator('#h-kurs').count() === 1, 'Lehrkraft: ohne „Für welche Klasse“, mit Kurs-Auswahl');
   pruef(await l.locator('#h-fach').inputValue() === '', 'Fach steht auf „KI erkennt das Fach“');

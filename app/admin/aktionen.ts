@@ -17,6 +17,7 @@ import { datenAufraeumen } from "@/lib/aufraeumen";
 import { betreiberSpeichern, type Betreiber } from "@/lib/rechtliches";
 import { DATEI_MB, MAX_SEITEN, materialEinstellungenSpeichern, STT_MODELLE, STT_SPRACHEN, VERKLEINERN_VIDEO, VIDEO_MB } from "@/lib/material-einstellungen";
 import { allesVerkleinern } from "@/lib/verkleinern";
+import { EINGEFUEGT_MAX, EINGEFUEGT_MIN, materialAusText } from "@/lib/material";
 import {
   bonusHeuteGeben,
   CHAT_AUFBEWAHRUNG_MAX,
@@ -844,7 +845,9 @@ const stoffBauSchema = z.object({
   wofuer: z.string().trim().max(120, "„Wofür“: höchstens 120 Zeichen."),
   pruefungId: z.number().int().positive().nullable(),
   hinweis: z.string().trim().max(1000, "Hinweis: höchstens 1000 Zeichen."),
-  materialIds: z.array(z.number().int().positive()).min(1, "Bitte zuerst Dateien hochladen.").max(100, "Höchstens 100 Dateien auf einmal."),
+  materialIds: z.array(z.number().int().positive()).max(100, "Höchstens 100 Dateien auf einmal."),
+  /** eingefügter Stoff als Text (wird zu einer .txt-Datei, zählt wie eine Datei) */
+  text: z.string().max(EINGEFUEGT_MAX, `Text: höchstens ${EINGEFUEGT_MAX.toLocaleString("de-AT")} Zeichen.`).default(""),
   /** true = ohne Rückfragen gleich bauen; false = zuerst mit der KI klären */
   gleich: z.boolean().default(false),
 });
@@ -855,9 +858,12 @@ export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
   if (warten) return { ok: false, text: warteText(warten) };
   const g = stoffBauSchema.safeParse(daten);
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
+  const eingefuegt = g.data.text.trim();
+  if (eingefuegt && eingefuegt.length < EINGEFUEGT_MIN) return { ok: false, text: `Der eingefügte Text ist zu kurz (mindestens ${EINGEFUEGT_MIN} Zeichen).` };
+  if (!g.data.materialIds.length && !eingefuegt) return { ok: false, text: "Bitte zuerst Dateien hochladen oder Text einfügen." };
   if (!(await tutorEinstellungenLesen()).apiKeyVorhanden) return { ok: false, text: "Die KI ist noch nicht eingerichtet (System → KI)." };
   const grenzen = await stapelGrenzen(ich);
-  if (g.data.materialIds.length > grenzen.maxDateien) return { ok: false, text: `Höchstens ${grenzen.maxDateien} Dateien auf einmal.` };
+  if (g.data.materialIds.length + (eingefuegt ? 1 : 0) > grenzen.maxDateien) return { ok: false, text: `Höchstens ${grenzen.maxDateien} Dateien auf einmal.` };
   // Etappe 3: Stapel pro Monat laut Plan
   const zuViele = await stapelStartGrund(ich, grenzen);
   if (zuViele) return { ok: false, text: zuViele };
@@ -866,7 +872,7 @@ export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
     const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
     if (!faecher.some((f) => f.slug === fach)) return { ok: false, text: "Dieses Fach gibt es nicht." };
   }
-  const meine = await db.select({ id: material.id }).from(material).where(and(inArray(material.id, g.data.materialIds), eq(material.besitzerId, ich.id)));
+  const meine = g.data.materialIds.length ? await db.select({ id: material.id }).from(material).where(and(inArray(material.id, g.data.materialIds), eq(material.besitzerId, ich.id))) : [];
   if (meine.length !== new Set(g.data.materialIds).size) return { ok: false, text: "Einige Dateien gibt es nicht mehr. Bitte neu hochladen." };
   let wofuer = g.data.wofuer;
   if (g.data.pruefungId) {
@@ -874,8 +880,11 @@ export async function stoffBauStartenAktion(daten: unknown): Promise<Ergebnis> {
     if (!p || (fach && p.fach !== fach)) return { ok: false, text: "Diese Prüfung passt nicht zum Fach." };
     if (!wofuer) wofuer = p.titel;
   }
-  const id = await stoffBauStarten(ich, { ...g.data, fach, wofuer });
-  await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (${fach ?? "Fach erkennt die KI"}, ${g.data.materialIds.length} Dateien)`, wer(ich));
+  // eingefügter Text → eigene .txt-Datei im Stapel (erst jetzt, wenn alle Prüfungen durch sind)
+  const materialIds = eingefuegt ? [...g.data.materialIds, await materialAusText(ich, { text: eingefuegt, themaId: null })] : g.data.materialIds;
+  const { stufe, pruefungId, hinweis, gleich } = g.data;
+  const id = await stoffBauStarten(ich, { fach, stufe, wofuer, pruefungId, hinweis, materialIds, gleich });
+  await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (${fach ?? "Fach erkennt die KI"}, ${materialIds.length} Dateien${eingefuegt ? ", davon 1 eingefügter Text" : ""})`, wer(ich));
   revalidatePath("/admin/hochladen");
   return {
     ok: true,
