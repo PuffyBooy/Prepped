@@ -184,6 +184,7 @@ const C = 'tznc4rBnB2lFDtDJ7BWzrkMVWIeK80oO';
   }
   await l.goto(B + '/unterricht/stoff/thema/mathematik/lineare-funktionen');
   pruef((await l.locator('.material-liste li', { hasText: 'heft.goodnotes' }).innerText()).includes('KI liest eingebettete PDFs und Bilder'), 'Material-Liste erklärt, was die KI liest');
+  await l.locator('details.ns-genau').evaluate((d) => { d.open = true; }); // „Nur eine bestimmte Art bauen …“ aufklappen
   await l.selectOption('#ki-vorlage', 'stoff');
   for (const n of ['heft', 'nurhand']) await l.locator('.material-wahl label', { hasText: n }).locator('input').check();
   await l.fill('#ki-auftrag', 'Aus dem GoodNotes-Heft bitte.');

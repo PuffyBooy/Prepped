@@ -69,13 +69,13 @@ export const SEITEN_TOUREN = {
   stoffthema: [
     {
       titel: "Neue Seite mit KI",
-      text: "Wähl, was entstehen soll: Stoff-Zusammenfassung, Lernkarten, Übungen, Probetest oder Matura-Aufgaben. Echte Matura-Klausuren lädst du als Material hoch und wählst „Offizielle Matura-Aufgaben übernehmen“.",
-      ziele: [{ sel: "#ki-vorlage" }, { sel: "#neu" }],
+      text: "Wähl Material aus oder füg den Stoff als Text ein, dazu auf Wunsch ein paar Worte an die KI. Genau eine Art (z. B. offizielle Matura-Aufgaben) baust du unter „Nur eine bestimmte Art bauen …“.",
+      ziele: [{ sel: "#ki-text" }, { sel: "#neu" }],
     },
     {
-      titel: "Gleich dazu erstellen",
-      text: "Lernkarten, Übungen und die Hörfassung entstehen auf Wunsch gleich mit, aus demselben Material. Alles bleibt Entwurf, bis du es freigibst.",
-      ziele: [{ sel: ".dazu-wahl" }],
+      titel: "KI schlägt vor",
+      text: "Die KI schlägt vor, welche Seiten sie baut – Zusammenfassung, Übungen, Lernkarten … Du hakst an, was du willst, antwortest ihr bei Bedarf und baust. Alles bleibt Entwurf, bis du es freigibst.",
+      ziele: [{ sel: "#ki-vorschlagen" }],
       optional: true,
     },
     { titel: "Material", text: "PDFs, Fotos, Word-Dateien, Links und Videos – daraus baut die KI deine Seiten.", ziele: [{ sel: "#material > header" }, { sel: "#material" }] },

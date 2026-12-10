@@ -93,6 +93,7 @@ const jobVon = (mid) => sql(`select id || '|' || status || '|' || versuche from 
 
     console.log('7 KI-Seitenbau läuft über die Warteschlange');
     await l.goto(`${B}/unterricht/stoff/thema/${THEMA}`);
+    await l.locator('details.ns-genau').evaluate((d) => { d.open = true; }); // „Nur eine bestimmte Art bauen …“ aufklappen
     await l.locator('#ki-vorlage').selectOption('stoff');
     for (const box of await l.locator('.material-wahl').first().locator('input[name=material]').all()) if (await box.isChecked()) await box.uncheck();
     for (const box of await l.locator('input[name=dazu]').all()) if (await box.isChecked()) await box.uncheck();

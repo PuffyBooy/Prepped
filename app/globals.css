@@ -2458,6 +2458,13 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .ki-klaeren-auftrag { border-left: 3px solid var(--lime); padding: 4px 10px; font-size: 14px; overflow-wrap: anywhere; }
 .ki-klaeren-auftrag summary { cursor: pointer; font-weight: 600; }
 .ki-klaeren-auftrag p { margin: 4px 0 0; white-space: pre-wrap; }
+/* „KI schlägt vor“: vorgeschlagene Seiten zum An-/Abhaken */
+.ki-vorschlag { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 0; min-width: 0; display: grid; gap: 6px; background: var(--paper); }
+.ki-vorschlag legend { font-weight: 600; font-size: 0.9rem; padding: 0 4px; }
+.ki-vorschlag-seite { display: grid; grid-template-columns: minmax(150px, auto) 1fr; gap: 8px; align-items: center; }
+@media (max-width: 560px) { .ki-vorschlag-seite { grid-template-columns: 1fr; } }
+.ns-genau > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.ns-genau[open] > summary { margin-bottom: 8px; }
 .ki-klaeren textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
 .ki-klaeren-knoepfe { flex-wrap: wrap; gap: 8px; }
 

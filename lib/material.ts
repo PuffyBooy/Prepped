@@ -19,6 +19,7 @@ import { maxDateiMb, maxVideoMb } from "@/lib/material-einstellungen";
 import { transkriptStand } from "@/lib/zeitmarken";
 import { auszugStand, brauchtAuszug } from "@/lib/pdf-grenzen";
 import { videoLinkLesen } from "@/lib/bloecke";
+import { z } from "zod";
 
 /**
  * Material der Lehrkräfte: Dateien (PDF, Fotos, Word, PowerPoint, GoodNotes, Text), Videos und Video-Links.
@@ -361,6 +362,59 @@ export async function materialAusDatei(ich: AktuellerNutzer, quelle: string, d: 
     })
     .returning({ id: material.id });
   return neu.id;
+}
+
+/** Höchstlänge für eingefügten Text („Stoff als Text einfügen“) */
+export const MATERIAL_TEXT_MAX = 100_000;
+
+const materialTextSchema = z.object({
+  text: z.string().trim().min(20, "Der Text ist zu kurz (mindestens 20 Zeichen).").max(MATERIAL_TEXT_MAX, `Der Text ist zu lang (höchstens ${MATERIAL_TEXT_MAX.toLocaleString("de-AT")} Zeichen).`),
+  titel: z.string().trim().max(200),
+  themaId: z.string().max(200).nullable(),
+});
+
+/**
+ * Eingefügten Text (z. B. Stoff aus einem Skript kopiert) als .txt-Material speichern – die KI liest ihn dann wie
+ * jedes andere Material (MATERIAL_TYPEN txt, ki: "text"). Derselbe Text im selben Thema wird nicht doppelt angelegt.
+ */
+export async function materialAusText(ich: AktuellerNutzer, d: { text: string; titel: string; themaId: string | null }) {
+  const g = materialTextSchema.parse(d);
+  const text = g.text.replace(/\r/g, "");
+  const sha256 = createHash("sha256").update(text, "utf8").digest("hex");
+  const schon = await db
+    .select({ id: material.id })
+    .from(material)
+    .where(and(eq(material.sha256, sha256), eq(material.besitzerId, ich.id), g.themaId ? eq(material.themaId, g.themaId) : isNull(material.themaId)))
+    .limit(1);
+  if (schon[0]) return schon[0].id;
+  const titel = g.titel || `Eingefügter Text: ${text.split("\n")[0].slice(0, 60).trim()}`;
+  const dateiname = `${sichererName(titel).slice(0, 80).replace(/[.\s…]+$/, "") || "text"}.txt`;
+  const intern = `${randomUUID()}.txt`;
+  await fs.mkdir(MATERIAL_ORDNER, { recursive: true });
+  const ziel = path.join(/*turbopackIgnore: true*/ MATERIAL_ORDNER, intern);
+  await fs.writeFile(ziel, text, { encoding: "utf8", mode: 0o600 });
+  try {
+    const [neu] = await db
+      .insert(material)
+      .values({
+        besitzerId: ich.id,
+        themaId: g.themaId,
+        art: "datei",
+        titel: titel.slice(0, 200),
+        dateiname,
+        datei: intern,
+        typ: MATERIAL_TYPEN.txt.typ,
+        groesse: Buffer.byteLength(text, "utf8"),
+        text: text.replace(/\n{3,}/g, "\n\n").slice(0, MAX_TEXT),
+        sha256,
+        urheberrechtBestaetigt: true,
+      })
+      .returning({ id: material.id });
+    return neu.id;
+  } catch (e) {
+    await fs.rm(ziel, { force: true });
+    throw e;
+  }
 }
 
 export async function linkAnlegen(ich: AktuellerNutzer, d: { url: string; titel: string; themaId: string | null }) {
