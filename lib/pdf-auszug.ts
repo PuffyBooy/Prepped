@@ -17,6 +17,7 @@ import { pdfSeiten, pdfSeitenSchreiben } from "@/lib/qpdf";
 import { protokollieren } from "@/lib/protokoll";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { brauchtAuszug } from "@/lib/pdf-grenzen";
+import { kiBildLesen } from "@/lib/heic";
 export { auszugStand, brauchtAuszug, PDF_DIREKT_MB, PDF_DIREKT_SEITEN, type AuszugStatus } from "@/lib/pdf-grenzen";
 export { pdfSeiten } from "@/lib/qpdf";
 
@@ -142,7 +143,7 @@ async function budgetGrund(userId: string | null) {
   return null;
 }
 
-const BILD_TYPEN = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
+const BILD_TYPEN = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"] as const;
 
 /** Kann dieses Material abgeschrieben werden? (PDF oder Bild) */
 export function abschreibbar(m: { typ: string; datei: string }) {
@@ -256,7 +257,10 @@ export async function auszugErstellen(id: number, k?: JobKontext) {
 async function bildAbschreiben(m: typeof material.$inferSelect, modell: string) {
   const grund = await budgetGrund(m.besitzerId);
   if (grund) throw new NutzerFehler(grund);
-  const daten = await fs.readFile(materialPfad(m));
+  // HEIC (iPhone) wird dabei zu JPEG (lib/heic.ts)
+  const bild = await kiBildLesen(materialPfad(m), m.typ);
+  if (!bild) throw new NutzerFehler("Dieses Foto (HEIC) konnte die KI nicht öffnen. Tipp: als JPG hochladen.");
+  const daten = bild.daten;
   if (daten.length > 4.8 * 1024 * 1024) throw new NutzerFehler("Das Bild ist zu groß für die KI (über 5 MB).");
   const client = new Anthropic({ apiKey: await kiApiKey(), maxRetries: 2, timeout: 10 * 60_000 });
   const antwort = await client.messages
@@ -268,7 +272,7 @@ async function bildAbschreiben(m: typeof material.$inferSelect, modell: string) 
         {
           role: "user",
           content: [
-            { type: "image", source: { type: "base64", media_type: m.typ as "image/jpeg" | "image/png" | "image/webp" | "image/gif", data: daten.toString("base64") } },
+            { type: "image", source: { type: "base64", media_type: bild.typ, data: daten.toString("base64") } },
             { type: "text", text: `Das ist ein Bild („${m.titel.replace(/["<>]/g, "")}“), z. B. ein Foto einer Buch- oder Heftseite. Schreib es ab; statt „### Seite N“ beginnst du mit „### Bild“.` },
           ],
         },

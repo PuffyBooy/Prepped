@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   // Native Bibliothek für Passwort-Hashing nicht in den Bundle packen
   // native Module nicht bündeln (argon2: Passwörter; transformers/onnxruntime: Bedeutungssuche, lib/bedeutung.ts)
-  serverExternalPackages: ["@node-rs/argon2", "@huggingface/transformers", "onnxruntime-node", "sharp"],
+  serverExternalPackages: ["@node-rs/argon2", "@huggingface/transformers", "onnxruntime-node", "sharp", "heic-decode", "libheif-js"],
   poweredByHeader: false,
   experimental: {
     // proxy.ts liest bei jeder Anfrage mit und würde größere Formulare sonst stillschweigend abschneiden (Standard: 10 MB).

@@ -37,7 +37,8 @@ export const MATERIAL_TYPEN: Record<string, { typ: string; art: "datei" | "video
   png: { typ: "image/png", art: "datei", bild: true, ki: "bild" },
   webp: { typ: "image/webp", art: "datei", bild: true, ki: "bild" },
   gif: { typ: "image/gif", art: "datei", bild: true, ki: "bild" },
-  heic: { typ: "image/heic", art: "datei" },
+  heic: { typ: "image/heic", art: "datei", ki: "bild" }, // iPhone-Fotos: für die KI zu JPEG (lib/heic.ts)
+  heif: { typ: "image/heif", art: "datei", ki: "bild" },
   docx: { typ: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", art: "datei", ki: "text" },
   doc: { typ: "application/msword", art: "datei" },
   odt: { typ: "application/vnd.oasis.opendocument.text", art: "datei", ki: "text" },

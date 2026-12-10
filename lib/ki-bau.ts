@@ -23,6 +23,7 @@ import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { FORMELSAMMLUNG_REGEL, istMathe } from "@/lib/formelsammlung";
 import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
+import { kiBildLesen } from "@/lib/heic";
 
 /**
  * KI-Seitenbau: Die KI baut aus dem Material einer Lehrkraft eine Lernseite aus Bausteinen (lib/bloecke.ts)
@@ -495,7 +496,8 @@ export async function materialTeile(
         teile.push({ type: "text", text: kopfTeil(m, kopf) + ":" });
         teile.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: daten }, title: m.titel });
       } else if (info?.ki === "bild" && m.datei) {
-        if (m.groesse > MAX_BILD_BYTES) {
+        const heic = info.typ === "image/heic" || info.typ === "image/heif";
+        if (m.groesse > MAX_BILD_BYTES && !heic) {
           hinweise.push(`${kopf} ist zu groß (über 4,5 MB) und wurde ausgelassen.`);
           continue;
         }
@@ -506,11 +508,16 @@ export async function materialTeile(
           else hinweise.push(`${kopf} passte nicht mehr in die Anfrage und wurde ausgelassen.`);
           continue;
         }
-        pdfSumme += m.groesse;
+        // HEIC (iPhone) wird hier zu JPEG, die KI nimmt nur JPEG/PNG/WebP/GIF
+        const bild = await kiBildLesen(materialPfad(m), info.typ);
+        if (!bild || bild.daten.length > MAX_BILD_BYTES) {
+          hinweise.push(`${kopf} konnte die KI nicht öffnen. Tipp: als JPG oder PDF hochladen.`);
+          continue;
+        }
+        pdfSumme += bild.daten.length;
         bilder++;
-        const daten = (await fs.readFile(materialPfad(m))).toString("base64");
         teile.push({ type: "text", text: kopfTeil(m, kopf) + ":" });
-        teile.push({ type: "image", source: { type: "base64", media_type: info.typ as "image/jpeg" | "image/png" | "image/webp" | "image/gif", data: daten } });
+        teile.push({ type: "image", source: { type: "base64", media_type: bild.typ, data: bild.daten.toString("base64") } });
       } else if (info?.ki === "goodnotes" && m.datei) {
         const anhaenge = await goodnotesAnhaenge(materialPfad(m));
         let genommen = 0;
