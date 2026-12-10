@@ -9,11 +9,12 @@
 import { revalidatePath } from "next/cache";
 import { bloeckeFlach, bloeckeZuText, seitenBloeckeSchema, webLinkLesen, type SeitenBlock } from "@/lib/bloecke";
 import { baukastenKiGrund, baukastenZugang, darfMaterialImBaukasten } from "@/lib/baukasten-schueler";
-import { KI_AKTIONEN, kiBaustein, type KiAktion, type KiBausteinErgebnis } from "@/lib/baukasten/ki";
+import { KI_AKTIONEN, KI_SEITE_ZU_GROSS, kiBaustein, kiGanzeSeite, kiSeiteZuGross, type KiAktion, type KiBausteinErgebnis, type KiSeitenErgebnis } from "@/lib/baukasten/ki";
 import { pruefeAuswahl, pruefeText, pruefeWahr, pruefeZahl, pruefeZahlen } from "@/lib/eingaben";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { fachLesen } from "@/lib/inhalte";
 import { baukastenKlaerKontext, kiKlaeren, klaerVerlaufSchema, type KlaerAntwort } from "@/lib/ki-klaeren";
+import { datenAttribut, datenText } from "@/lib/ki-sicher";
 import { materialLesen } from "@/lib/material";
 import { demoGesperrt, nutzerPflicht } from "@/lib/session";
 import { seiteBaukastenSpeichern, seiteRohLesen, versionenLesen, versionRohLesen } from "@/lib/stoff";
@@ -166,6 +167,89 @@ export async function baukastenKlaerenAktion(seiteId: number, auswahl: unknown, 
       wunsch,
     });
     const antwort = await kiKlaeren(ich, { kontext, verlauf: v.data, zweck: "baukasten_klaeren" });
+    return { ok: true, antwort };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "baukasten-ki") };
+  }
+}
+
+/* ------------------------------ Ganze Seite mit KI verbessern ------------------------------ */
+
+/** Die Bausteine aus dem Editor (auch ungespeicherte) prüfen; zu große Seiten gleich abweisen */
+function seitenBloeckePruefen(daten: unknown): { ok: true; bloecke: SeitenBlock[] } | { ok: false; text: string } {
+  // grobe Obergrenze vor dem Schema (das Feinere prüft kiSeiteZuGross)
+  if (JSON.stringify(daten ?? null).length > 400_000) return { ok: false, text: KI_SEITE_ZU_GROSS };
+  const g = bloeckePruefen(daten);
+  if (!g.ok) return { ok: false, text: "Die Seite hat ungültige Bausteine – bitte zuerst speichern und neu laden." };
+  if (!g.bloecke.length) return { ok: false, text: "Die Seite ist noch leer – zuerst etwas daraufschreiben." };
+  const zuGross = kiSeiteZuGross(g.bloecke);
+  if (zuGross) return { ok: false, text: zuGross };
+  return g;
+}
+
+/**
+ * „Ganze Seite mit KI verbessern“: alle Bausteine der Seite (so wie im Editor) und ein Wunsch → neue Bausteine für die
+ * ganze Seite oder fürs Ende. Dieselben Grenzen wie „KI für diesen Baustein“ (Bremse kiSeiten, baukastenKiGrund,
+ * KI-Tageskontingent mit Storno bei Fehlern); Kosten in ki_nutzung (zweck „baukasten_seite“).
+ */
+export async function baukastenSeiteKiAktion(seiteId: number, bloecke: unknown, wunsch: string): Promise<{ ok: true; ergebnis: KiSeitenErgebnis } | { ok: false; text: string }> {
+  await funktionPflicht("stoff");
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts; die Blöcke prüft das zod-Schema
+  seiteId = pruefeZahl(seiteId, "seiteId");
+  wunsch = pruefeText(wunsch, "wunsch", 4000).trim();
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  try {
+    const { ich, s, zugang } = await seitePruefen(seiteId);
+    const g = seitenBloeckePruefen(bloecke);
+    if (!g.ok) return g;
+    if (wunsch.length < 3) return { ok: false, text: "Bitte beschreibe kurz, was die KI mit der Seite tun soll." };
+    const warten = bremse("kiSeiten", ich.id);
+    if (warten) return { ok: false, text: warteText(warten) };
+    const kiGrund = await baukastenKiGrund(ich, zugang);
+    if (kiGrund) return { ok: false, text: kiGrund };
+    const fach = await fachLesen(s.themaId.split("/")[0]);
+    // Etappe 15: Schüler:innen buchen ins KI-Tageskontingent, ein Fehlversuch wird storniert
+    const buchung = await kiBuchen(ich, zugang);
+    if (buchung && !buchung.ok) return { ok: false, text: buchung.text };
+    const ergebnis = await kiGanzeSeite(ich, { bloecke: g.bloecke, seitenTitel: s.titel, fach: fach?.name ?? s.themaId.split("/")[0], wunsch }).catch(async (e) => {
+      if (buchung?.ok) await buchung.stornieren();
+      throw e;
+    });
+    return { ok: true, ergebnis };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "baukasten-ki") };
+  }
+}
+
+/** „Ganze Seite“: vorher mit der KI klären (wie „Eigener Wunsch …“, aber für die ganze Seite) */
+export async function baukastenSeiteKlaerenAktion(seiteId: number, bloecke: unknown, wunsch: string, verlauf: unknown): Promise<{ ok: true; antwort: KlaerAntwort } | { ok: false; text: string }> {
+  await funktionPflicht("stoff");
+  // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts; der Verlauf per zod
+  seiteId = pruefeZahl(seiteId, "seiteId");
+  wunsch = pruefeText(wunsch, "wunsch", 4000).trim();
+  const v = klaerVerlaufSchema.safeParse(verlauf);
+  if (!v.success) return { ok: false, text: v.error.issues[0].message };
+  const demo = await demoGesperrt();
+  if (demo) return { ok: false, text: demo };
+  try {
+    const { ich, s, zugang } = await seitePruefen(seiteId);
+    const g = seitenBloeckePruefen(bloecke);
+    if (!g.ok) return g;
+    if (wunsch.length < 3) return { ok: false, text: "Bitte beschreibe kurz, was die KI mit der Seite tun soll." };
+    // eigener Zähler (gesprächsartig, nicht die Bau-Grenze „kiSeiten“ verbrauchen)
+    const warten = bremse("tutor", `klaeren:${ich.id}`);
+    if (warten) return { ok: false, text: warteText(warten) };
+    const kiGrund = await baukastenKiGrund(ich, zugang);
+    if (kiGrund) return { ok: false, text: kiGrund };
+    const fach = await fachLesen(s.themaId.split("/")[0]);
+    const kontext = [
+      "Ort: KI im Baukasten – die Lehrkraft will die GANZE Lernseite überarbeiten (umschreiben, kürzen, vereinfachen oder am Ende etwas dazu). Der Auftrag gilt für die ganze Seite.",
+      `Fach: ${fach?.name ?? s.themaId.split("/")[0]}\nSeite: ${datenAttribut(s.titel)}`,
+      `<seite>\n${datenText(bloeckeZuText(bloeckeFlach(g.bloecke)).slice(0, 6000))}\n</seite>`,
+      `Wunsch der Lehrkraft:\n<auftrag>\n${datenText(wunsch)}\n</auftrag>`,
+    ].join("\n\n");
+    const antwort = await kiKlaeren(ich, { kontext, verlauf: v.data, zweck: "baukasten_seite_klaeren" });
     return { ok: true, antwort };
   } catch (e) {
     return { ok: false, text: fehlerText(e, "baukasten-ki") };

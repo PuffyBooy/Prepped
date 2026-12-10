@@ -118,6 +118,7 @@ const zaehlerIn = async (p, sel) => { const z = p.locator(`${sel} [data-ki-zaehl
     pruef(JSON.stringify(pe) === JSON.stringify(EINFACH), `reduzierte Palette: ${pe.join(', ')}`);
     pruef((await s.getByRole('tab', { name: 'Vorlagen' }).count()) === 0 && (await s.getByRole('button', { name: 'Verlauf' }).count()) === 0 && (await s.locator('.bkx-geraete').count()) === 0, 'keine Vorlagen, Versionen, Geräte-Vorschau');
     pruef((await s.locator('[data-ki-lernseite]').innerText()).includes('Mach daraus eine Lernseite'), 'großer KI-Knopf „Mach daraus eine Lernseite“');
+    pruef((await s.locator('[data-ki-seite]').count()) === 1, 'Knopf „Ganze Seite mit KI verbessern“ in der Leiste (Einfach)');
     const marke = s.locator('[data-plus-marke="baukasten_lernseite"]');
     const markeText = (await marke.count()) ? await marke.innerText() : '';
     if (startphase.includes('"an":false')) console.log('  (Startphase im Admin aus – „gerade gratis“ übersprungen)');

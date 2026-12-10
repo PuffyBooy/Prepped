@@ -247,6 +247,7 @@ async function antworten(p, id, antwort, wer) {
   await l.waitForTimeout(300);
   const wunsch = l.getByRole('button', { name: /Eigener Wunsch/ });
   pruef(await wunsch.count() > 0, 'Knopf „Eigener Wunsch …“ beim gewählten Block');
+  pruef((await l.locator('[data-ki-seite]').count()) === 1, 'Knopf „Ganze Seite mit KI verbessern“ in der Leiste');
   await wunsch.first().click();
   // freier Text: in das Klär-Feld (oder das Textfeld, das der Knopf öffnet), dann besprechen/senden
   const feld = (await l.locator('textarea[name=klaeren]').count()) ? l.locator('textarea[name=klaeren]').first() : l.locator('.ki-klaeren textarea, textarea[name=wunsch]').first();
