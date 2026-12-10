@@ -1,5 +1,6 @@
 "use client";
 import "./baukasten-start.css";
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import Auswahl from "@/components/Auswahl";
 import Ikon, { type IkonName } from "@/components/Ikon";
@@ -10,11 +11,11 @@ type Weg = "material" | "vorlage" | "leer";
 const WEGE: { id: Weg; titel: string; text: string; knopf: string; ikon: IkonName; los: string }[] = [
   {
     id: "material",
-    titel: "Aus Foto oder Material",
-    text: "Foto vom Heft, PDF oder Folien hochladen – die KI baut daraus einen Entwurf.",
-    knopf: "Material hochladen",
+    titel: "Stoff hochladen, KI baut die Themen",
+    text: "Fotos vom Heft, PDFs, Folien oder Mitschriften hochladen. Die KI erkennt Fach und Themen selbst und baut Entwürfe – kein Thema vorher anlegen.",
+    knopf: "Stoff hochladen",
     ikon: "kamera",
-    los: "Thema anlegen und Material hochladen",
+    los: "",
   },
   {
     id: "vorlage",
@@ -34,10 +35,11 @@ const SCHRITTE = [
 ];
 
 /**
- * Leerer Baukasten (noch keine eigenen Themen): drei Wege zur ersten Lernseite. Jeder fragt kurz nach Fach und Thema
- * und legt dann Thema (und Seite) in einem Schritt an (aktionen.ts themaUndSeiteNeuAktion).
+ * Leerer Baukasten (noch keine eigenen Themen): drei Wege zur ersten Lernseite. „Stoff hochladen“ führt zum automatischen
+ * Themen-Bauer (Admin: /admin/hochladen, Lehrkraft: /unterricht/stoff/hochladen) – die KI legt die Themen selbst an.
+ * Vorlage und Leer fragen kurz nach Fach und Thema und legen Thema und Seite in einem Schritt an (aktionen.ts themaUndSeiteNeuAktion).
  */
-export default function BaukastenStart({ faecher }: { faecher: { slug: string; name: string }[] }) {
+export default function BaukastenStart({ faecher, hochladenHref }: { faecher: { slug: string; name: string }[]; hochladenHref: string }) {
   const [weg, setWeg] = useState<Weg | null>(null);
   const [fach, setFach] = useState(faecher[0]?.slug ?? "__neu");
   const [erg, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(themaUndSeiteNeuAktion, null);
@@ -63,16 +65,23 @@ export default function BaukastenStart({ faecher }: { faecher: { slug: string; n
             </span>
             <b>{w.titel}</b>
             <p>{w.text}</p>
-            <button
-              type="button"
-              className={`knopf klein${i === 0 ? " lime" : " geist"}`}
-              aria-expanded={weg === w.id}
-              aria-controls="bks-formular"
-              onClick={() => setWeg(w.id)}
-            >
-              {i === 0 && <Ikon name="kamera" groesse={16} />}
-              {w.knopf}
-            </button>
+            {w.id === "material" ? (
+              // Automatischer Themen-Bauer: kein Thema vorher anlegen, die KI erkennt Fach und Themen selbst
+              <Link href={hochladenHref} className="knopf klein lime">
+                <Ikon name="kamera" groesse={16} />
+                {w.knopf}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="knopf klein geist"
+                aria-expanded={weg === w.id}
+                aria-controls="bks-formular"
+                onClick={() => setWeg(w.id)}
+              >
+                {w.knopf}
+              </button>
+            )}
           </div>
         ))}
       </div>

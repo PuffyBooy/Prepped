@@ -204,6 +204,14 @@ table.la-tab { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .la-stapel-bild i:nth-child(2) { background: var(--peach); transform: translate(10px, -2px) rotate(7deg); border-color: #111111; }
 .la-stapel-bild i:nth-child(3) { background: var(--card); box-shadow: 3px 3px 0 var(--schatten); display: grid; place-items: center; }
 .la-stapel-bild i:nth-child(3) .ikon { width: 22px; height: 22px; }
+/* Automatischer Themen-Bauer oben im Baukasten (KI macht die Themen aus hochgeladenem Stoff) */
+.la-autobau { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 22px 24px; }
+.la-autobau h2 { font-size: 22px; font-weight: 850; letter-spacing: -0.035em; line-height: 1.1; margin: 0 0 6px; }
+.la-autobau p { color: var(--muted); font-size: 15px; max-width: 62ch; margin: 0; }
+@media (max-width: 700px) {
+  .la-autobau { grid-template-columns: auto minmax(0, 1fr); padding: 18px; }
+  .la-autobau > .knopf { grid-column: 1 / -1; justify-self: start; }
+}
 .la-budget { display: grid; gap: 12px; align-content: start; }
 .la-budget .la-gross { font-family: var(--f-display); font-size: 44px; font-weight: 850; letter-spacing: -0.05em; line-height: 1; }
 .la-budget .la-gross small { font-family: var(--f-body); font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--muted); margin-left: 4px; }
