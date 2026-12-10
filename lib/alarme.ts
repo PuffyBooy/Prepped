@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { job } from "@/lib/db/schema";
 import { lesen, schreiben } from "@/lib/einstellungen";
 import { adminBenachrichtigen } from "@/lib/mail";
-import { letzteMinuten } from "@/lib/messung";
+import { langsamStufe, letzteMinuten } from "@/lib/messung";
 import { serverStatusLesen } from "@/lib/system";
 import { workerZustand } from "@/lib/job-einstellungen";
 
@@ -20,7 +20,7 @@ export const ALARM_REGELN: Record<AlarmRegel, { name: string; hilfe: string; sch
   platte: { name: "Festplatte fast voll", hilfe: "Freier Platz unter der Schwelle", schwelle: { name: "frei unter", standard: 10, min: 2, max: 50, einheit: "%" } },
   ram: { name: "Arbeitsspeicher knapp", hilfe: "Freier Arbeitsspeicher 15 Minuten lang unter der Schwelle", schwelle: { name: "frei unter", standard: 5, min: 1, max: 50, einheit: "%" } },
   fehlerquote: { name: "Viele Fehler", hilfe: "Anteil der Anfragen mit Server-Fehler (5xx) in 15 Minuten, ab 20 Anfragen", schwelle: { name: "über", standard: 5, min: 1, max: 50, einheit: "%" } },
-  langsam: { name: "Seite langsam", hilfe: "95 % der Anfragen in 15 Minuten langsamer als die Schwelle, ab 20 Anfragen", schwelle: { name: "über", standard: 3000, min: 500, max: 30000, einheit: "ms" } },
+  langsam: { name: "Seite langsam", hilfe: "Mehr als 5 % der Anfragen in 15 Minuten langsamer als die Schwelle (mindestens 3 Stück, ab 20 Anfragen; Hochladen zählt nicht)", schwelle: { name: "über", standard: 3000, min: 500, max: 30000, einheit: "ms" } },
   backup: { name: "Backup zu alt", hilfe: "Letztes Backup älter als die Schwelle", schwelle: { name: "älter als", standard: 36, min: 12, max: 168, einheit: "Std." } },
   wiederherstellung: { name: "Wiederherstellungstest gescheitert", hilfe: "Der nächtliche Test der lückenlosen Sicherung hat nicht geklappt" },
   server: { name: "Server-Pflege meldet sich nicht", hilfe: "Kein Lebenszeichen vom automatischen Update (Backups, Zustand) seit 30 Minuten" },
@@ -29,7 +29,9 @@ export const ALARM_REGELN: Record<AlarmRegel, { name: string; hilfe: string; sch
 };
 
 export type AlarmKonfig = Record<AlarmRegel, { an: boolean; schwelle: number }>;
-type Zustand = Partial<Record<AlarmRegel, { seit: string; gemeldet: string; text: string }>>;
+/** weg: seit wann die Regel wieder passt – die Entwarnung kommt erst nach RUHE_MIN Minuten (kein Hin und Her an Mails) */
+type Zustand = Partial<Record<AlarmRegel, { seit: string; gemeldet: string; text: string; weg?: string }>>;
+const RUHE_MIN = 30;
 
 const KONFIG = "alarm_konfig";
 const ZUSTAND = "alarm_zustand";
@@ -66,7 +68,7 @@ const stundenHer = (iso?: string | null) => (iso ? (Date.now() - new Date(iso).g
 export async function alarmePruefen(k: AlarmKonfig): Promise<Partial<Record<AlarmRegel, string>>> {
   const aus: Partial<Record<AlarmRegel, string>> = {};
   const [m15, s, jobsFehler] = await Promise.all([
-    letzteMinuten(15),
+    letzteMinuten(15, k.langsam.schwelle),
     serverStatusLesen(),
     db
       .select({ n: sql<number>`count(*)::int` })
@@ -78,7 +80,11 @@ export async function alarmePruefen(k: AlarmKonfig): Promise<Partial<Record<Alar
   if (m15.anzahl >= 20) {
     const quote = (m15.fehler / m15.anzahl) * 100;
     if (k.fehlerquote.an && quote > k.fehlerquote.schwelle) aus.fehlerquote = `${Math.round(quote)} % der Anfragen mit Fehler (${m15.fehler} von ${m15.anzahl}).`;
-    if (k.langsam.an && m15.p95 > k.langsam.schwelle) aus.langsam = `95 % der Anfragen brauchen bis zu ${(m15.p95 / 1000).toFixed(1).replace(".", ",")} s.`;
+  }
+  // echter Anteil langsamer Anfragen über 15 Minuten – eine einzelne lange Anfrage (oder eine kaum besuchte Seite) löst nichts aus
+  if (k.langsam.an && m15.gezaehlt >= 20 && m15.langsam >= 3 && (m15.langsam / m15.gezaehlt) * 100 > 5) {
+    const s = (langsamStufe(k.langsam.schwelle) / 1000).toString().replace(".", ",");
+    aus.langsam = `${m15.langsam} von ${m15.gezaehlt} Anfragen (${Math.round((m15.langsam / m15.gezaehlt) * 100)} %) brauchten länger als ${s} s. Welche Seiten: Überwachung → „Langsamste Seiten“.`;
   }
   if (s) {
     if (k.backup.an && stundenHer(s.backupLetztes) > k.backup.schwelle) aus.backup = s.backupLetztes ? `Letztes Backup vor ${Math.round(stundenHer(s.backupLetztes))} Stunden.` : "Noch kein Backup.";
@@ -108,7 +114,10 @@ export async function alarmeAuswerten() {
       neu[r] = { seit: vorher?.seit ?? new Date().toISOString(), gemeldet: erneut ? new Date().toISOString() : vorher!.gemeldet, text };
       if (erneut) melden.push(`${ALARM_REGELN[r].name}: ${text}`);
     } else if (vorher) {
-      entwarnung.push(ALARM_REGELN[r].name);
+      // erst Entwarnung, wenn es RUHE_MIN Minuten lang passt; kommt es vorher zurück, gilt es als derselbe Alarm (keine neue Mail)
+      const weg = vorher.weg ?? new Date().toISOString();
+      if (stundenHer(weg) * 60 >= RUHE_MIN) entwarnung.push(ALARM_REGELN[r].name);
+      else neu[r] = { ...vorher, weg };
     }
   }
   await schreiben(ZUSTAND, JSON.stringify(neu));
