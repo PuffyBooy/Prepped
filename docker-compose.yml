@@ -128,6 +128,11 @@ services:
       APPLE_APP_BUNDLE_IDENTIFIER: ${APPLE_APP_BUNDLE_IDENTIFIER:-}
       # Fehler-Sammler (Sentry, optional): DSN hier statt im Admin; SENTRY_DSN=aus schaltet ihn ganz ab
       SENTRY_DSN: ${SENTRY_DSN:-}
+      # Nutzungsmessung (PostHog EU, optional, nur mit Einwilligung „Statistik“; lib/nutzung.ts)
+      POSTHOG_KEY: ${POSTHOG_KEY:-}
+      POSTHOG_HOST: ${POSTHOG_HOST:-}
+      POSTHOG_PERSONAL_KEY: ${POSTHOG_PERSONAL_KEY:-}
+      POSTHOG_PROJEKT: ${POSTHOG_PROJEKT:-}
       # Suchmaschinen (optional, siehe README → Suchmaschinen)
       SUCHMASCHINEN: ${SUCHMASCHINEN:-}
       GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}

@@ -1,0 +1,155 @@
+"use client";
+import { useEffect, useRef } from "react";
+import { COOKIE_GEAENDERT, COOKIE_WAHL, type CookieWahl, wahlLesen } from "@/lib/cookie-wahl";
+import { phLoeschen } from "@/lib/browser/nutzung";
+import type { NutzungKonfig } from "@/lib/nutzung";
+
+type PostHog = typeof import("posthog-js/dist/module.full.no-external").default;
+type Fenster = Window & {
+  __preppedNutzung?: { ereignis: (name: string, eigenschaften?: Record<string, string | number | boolean>) => void; stoppen: () => void };
+};
+
+/** Seiten, deren Adresse Geheimnisse tragen kann (Links aus Mails) – dort nur der Pfad, nie der Rest */
+const NUR_PFAD = /^\/(eingeladen|einladung|eltern|passwort-neu|email-bestaetigen|e|g)(\/|$)/;
+
+function statistikErlaubt(): boolean {
+  const roh = document.cookie.split("; ").find((c) => c.startsWith(COOKIE_WAHL + "="));
+  return Boolean(wahlLesen(roh?.slice(COOKIE_WAHL.length + 1))?.statistik);
+}
+
+function sessionAus(): boolean {
+  try {
+    return sessionStorage.getItem("prepped_nutzung_aus") === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Adresse ohne Abfrage-Teil und Anker – außer utm_* (Herkunft von Werbung/Links) */
+function adresseSaeubern(roh: unknown): unknown {
+  if (typeof roh !== "string") return roh;
+  try {
+    const u = new URL(roh, location.origin);
+    if (u.origin !== location.origin) return u.origin;
+    const utm = NUR_PFAD.test(u.pathname) ? [] : [...u.searchParams].filter(([k]) => k.startsWith("utm_"));
+    const q = new URLSearchParams(utm).toString();
+    return u.origin + u.pathname + (q ? "?" + q : "");
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Nutzungsmessung mit PostHog (lib/nutzung.ts): lädt das SDK NUR, wenn im Cookie-Banner „Statistik“ erlaubt ist und
+ * die Person gemessen werden darf (nicht unter 14, keine Demo, kein „Als Nutzer ansehen“). Alles geht über
+ * /api/nutzung (eigener Server, ohne IP und Cookies weiter). Keine PostHog-Cookies: Kennung im localStorage („ph_…“),
+ * beim Widerruf gelöscht. Sitzungsaufzeichnung mit allen Texten und Eingaben maskiert, Bilder/Videos ausgeblendet.
+ */
+export default function NutzungMessen({ konfig }: { konfig: NutzungKonfig }) {
+  const ph = useRef<PostHog | null>(null);
+  const laedt = useRef(false);
+
+  useEffect(() => {
+    const w = window as Fenster;
+
+    function stoppen() {
+      const p = ph.current;
+      if (p) {
+        try {
+          p.stopSessionRecording();
+          p.opt_out_capturing();
+          p.reset(true);
+        } catch {
+          /* egal */
+        }
+      }
+      phLoeschen();
+    }
+
+    async function starten() {
+      if (ph.current) {
+        // schon geladen (z. B. nach Widerruf und erneuter Erlaubnis)
+        ph.current.opt_in_capturing();
+        ph.current.startSessionRecording();
+        return;
+      }
+      if (laedt.current) return;
+      laedt.current = true;
+      // komplettes SDK inkl. Aufzeichnung gebündelt: lädt keine Skripte von fremden Servern nach
+      const { default: posthog } = await import("posthog-js/dist/module.full.no-external");
+      posthog.init(konfig.schluessel, {
+        api_host: "/api/nutzung",
+        ui_host: "https://eu.posthog.com",
+        defaults: "2025-11-30",
+        persistence: "localStorage",
+        person_profiles: "identified_only",
+        capture_pageview: "history_change",
+        capture_pageleave: true,
+        autocapture: true,
+        // Texte in Feldern nie, Attribute (z. B. value, href mit Tokens) nie
+        mask_all_text: false,
+        mask_all_element_attributes: true,
+        mask_personal_data_properties: true,
+        disable_external_dependency_loading: true,
+        disable_surveys: true,
+        disable_product_tours: true,
+        disable_conversations: true,
+        advanced_disable_flags: true,
+        capture_exceptions: false,
+        session_recording: {
+          maskAllInputs: true,
+          maskTextSelector: "*",
+          blockSelector: "img, video, canvas, iframe, svg image, [data-privat]",
+          recordHeaders: false,
+          recordBody: false,
+          recordCrossOriginIframes: false,
+        },
+        before_send: (e) => {
+          if (!e) return null;
+          if (sessionAus() || !statistikErlaubt()) return null;
+          const p = e.properties ?? {};
+          for (const k of ["$current_url", "$referrer", "$initial_referrer", "$prev_pageview_pathname", "$session_entry_url"]) {
+            if (k in p) p[k] = adresseSaeubern(p[k]);
+          }
+          if (typeof p.$pathname === "string" && NUR_PFAD.test(p.$pathname)) p.$pathname = p.$pathname.split("/").slice(0, 2).join("/");
+          // keine IP auswerten (der Proxy gibt sie ohnehin nicht weiter)
+          p.$ip = null;
+          e.properties = p;
+          return e;
+        },
+        loaded: (p) => {
+          p.register({ umgebung: konfig.umgebung });
+          if (konfig.kennung) p.identify(konfig.kennung, { rolle: konfig.rolle ?? "unbekannt" });
+        },
+      });
+      ph.current = posthog;
+    }
+
+    function pruefen(wahl?: CookieWahl | null) {
+      const erlaubt = konfig.erlaubt && !sessionAus() && (wahl ? wahl.statistik : statistikErlaubt());
+      if (erlaubt) void starten().catch(() => {});
+      else stoppen();
+    }
+
+    w.__preppedNutzung = {
+      ereignis: (name, eigenschaften) => {
+        if (ph.current && konfig.erlaubt && statistikErlaubt() && !sessionAus()) ph.current.capture(name, eigenschaften);
+      },
+      stoppen,
+    };
+    pruefen();
+    const geaendert = (e: Event) => pruefen((e as CustomEvent<CookieWahl>).detail);
+    window.addEventListener(COOKIE_GEAENDERT, geaendert);
+    return () => window.removeEventListener(COOKIE_GEAENDERT, geaendert);
+  }, [konfig]);
+
+  // Kennung wechselt (anmelden/abmelden): verknüpfen bzw. trennen
+  useEffect(() => {
+    const p = ph.current;
+    if (!p) return;
+    if (konfig.kennung) p.identify(konfig.kennung, { rolle: konfig.rolle ?? "unbekannt" });
+    else if (p.get_property("$user_state") === "identified") p.reset();
+  }, [konfig.kennung, konfig.rolle]);
+
+  return null;
+}

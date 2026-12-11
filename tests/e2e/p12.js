@@ -33,7 +33,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   pruef(Math.abs(w1.width - w2.width) < 2 && Math.abs(w1.height - w2.height) < 2, '„Alle erlauben“ und „Nur nötige“ gleich groß');
   await k.getByRole('button', { name: 'Nur nötige' }).click();
   await g.waitForTimeout(800);
-  pruef((await g.context().cookies()).find(c => c.name === 'prepped_cookies')?.value === '1.s0.c0', 'Auswahl „nur nötige“ gespeichert');
+  pruef((await g.context().cookies()).find(c => c.name === 'prepped_cookies')?.value === '2.s0.c0', 'Auswahl „nur nötige“ gespeichert');
   await g.goto(B + '/demo'); await g.waitForTimeout(1200);
   pruef(sql('select count(*) from besuch') === '0', 'ohne Einwilligung keine Statistik');
   pruef(!(await g.context().cookies()).some(c => c.name === 'prepped_besucher'), 'kein Besucher-Cookie');
@@ -44,7 +44,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
   await g.locator('.cookie-banner label', { hasText: 'Statistik' }).locator('input').check();
   await g.getByRole('button', { name: 'Auswahl speichern' }).click();
   await g.waitForTimeout(1200);
-  pruef((await g.context().cookies()).find(c => c.name === 'prepped_cookies')?.value === '1.s1.c0', 'nur Statistik erlaubt');
+  pruef((await g.context().cookies()).find(c => c.name === 'prepped_cookies')?.value === '2.s1.c0', 'nur Statistik erlaubt');
   await g.goto(B + '/demo'); await g.waitForTimeout(1500);
   pruef(sql("select count(*) from besuch where pfad='/demo' and not angemeldet") !== '0', 'Besuch gezählt (ohne Login)');
   pruef((await g.context().cookies()).some(c => c.name === 'prepped_besucher' && c.httpOnly), 'Besucher-Cookie gesetzt (httpOnly)');
