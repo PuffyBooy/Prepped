@@ -29,7 +29,7 @@ const STARTPHASE = (wert) => sql(`insert into einstellung (schluessel, wert) val
     for (const pfad of SEITEN) {
       const antwort = await p.goto(B + pfad);
       const h1 = await p.locator('h1').count();
-      const fuss = (await p.locator('.o-fuss a[href="/impressum"]').count()) === 1 && (await p.locator('.o-fuss a[href="/datenschutz"]').count()) === 1;
+      const fuss = (await p.locator('.o-fuss-spalten a[href="/impressum"]').count()) === 1 && (await p.locator('.o-fuss-spalten a[href="/datenschutz"]').count()) === 1;
       const inSitemap = sm.includes(`<loc>${B}${pfad === '/' ? '' : pfad}</loc>`);
       pruef(antwort.status() === 200 && h1 === 1 && fuss && inSitemap && p.url() === B + pfad, `${pfad}: ${antwort.status()}, ${h1} × h1, Fußzeile ${fuss ? 'ja' : 'nein'}, Sitemap ${inSitemap ? 'ja' : 'nein'}`);
     }

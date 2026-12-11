@@ -14,7 +14,7 @@ import { gesperrt, hostAus } from "@/lib/suchmaschinen";
 import { basisDomain, COOKIE_PRAEFIX } from "@/lib/login-cookie";
 import { istSchulInstallation } from "@/lib/schul-installation";
 import { SC_ALTES_COOKIE, SC_COOKIES, scAdresse } from "@/lib/sacre-coeur";
-import { ausAdresse, istSprache, pfadFuer, SPRACH_COOKIE, SPRACH_HEADER, type Sprache } from "@/lib/sprache";
+import { ausAdresse, fassungen, istSprache, SPRACH_COOKIE, SPRACH_HEADER, type Sprache } from "@/lib/sprache";
 
 /** Adresse mit Sprach-Vorsilbe (lib/sprache.ts): Sprache und deutscher Pfad der Seite, auf die intern umgeschrieben wird */
 type SprachZiel = { sprache: Sprache; dePfad: string };
@@ -198,7 +198,8 @@ function sprachWeiche(anfrage: NextRequest): { umleiten: NextResponse } | { ziel
     gewaehlt !== jetzt &&
     !getSessionCookie(anfrage, { cookiePrefix: COOKIE_PRAEFIX })
   ) {
-    const dort = pfadFuer(gewaehlt, dePfad);
+    // nur feste Seiten (SEITEN); Ratgeber-Artikel sind pro Sprache eigene Texte und leiten selbst weiter
+    const dort = fassungen(dePfad)[gewaehlt];
     if (dort && dort !== pathname) return { umleiten: NextResponse.redirect(new URL(dort + search, anfrage.url), 307) };
   }
   return adresse?.dePfad ? { ziel: { sprache: adresse.sprache, dePfad: adresse.dePfad } } : {};

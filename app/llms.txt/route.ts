@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
-import { ARTIKEL } from "@/lib/ratgeber";
+import { ARTIKEL, ARTIKEL_EN } from "@/lib/ratgeber";
+import { link } from "@/lib/sprache";
 import { BESCHREIBUNG, basis, gesperrt, hostAus } from "@/lib/suchmaschinen";
 import { KONTAKT_MAIL } from "@/lib/kontakt";
 
@@ -43,6 +44,11 @@ export async function GET() {
     "## Ratgeber: nach Fach",
     "",
     ...ARTIKEL.filter((a) => a.art === "fach").map((a) => zeile(`/ratgeber/${a.slug}`, a.titel, a.beschreibung)),
+    "",
+    // englische Ratgeber-Artikel (lib/ratgeber/en): eigene Texte, keine Übersetzungen
+    "## Guides (English)",
+    "",
+    ...ARTIKEL_EN.map((a) => zeile(link("en", `/ratgeber/${a.slug}`), a.titel, a.beschreibung)),
     "",
     "## Optional",
     "",

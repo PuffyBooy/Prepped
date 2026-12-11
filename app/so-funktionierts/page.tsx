@@ -4,18 +4,24 @@ import Logo from "@/components/Logo";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil, PlusAbz } from "@/components/oeffentlich/Symbole";
 import { oeffentlicheLage } from "@/lib/oeffentlich";
+import { link } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = oeffentlicheSeite({
-  titel: "So funktioniert's: vom Heftfoto zur Schularbeit · Prepped",
-  beschreibung:
-    "In fünf Schritten zur Schularbeit: Stoff hochladen, die KI baut Lernseite, Lernkarten und Übungen, du hakst die Checkliste ab, machst einen Probetest und gehst vorbereitet in die Schularbeit. Allein oder mit deiner Klasse.",
-  pfad: "/so-funktionierts",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  return oeffentlicheSeite({ titel: t.meta.titel, beschreibung: t.meta.beschreibung, pfad: "/so-funktionierts", sprache });
+}
 
 /** So funktioniert's (Etappe 6): fünf Schritte vom Heftfoto zur Schularbeit. Demo-Links nur, wenn die Demo an ist. */
 export default async function SoFunktioniertsSeite() {
   const { sp, demo } = await oeffentlicheLage();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const { held, wege, faq, schluss } = t;
+  const { s1, s2, s3, s4, s5 } = t.schritte;
   return (
     <OeffentlicherRahmen seite="so-funktionierts" familie="f1" aktiv="so-funktionierts">
     <section className="o-held-seite" aria-labelledby="titel">
@@ -23,58 +29,58 @@ export default async function SoFunktioniertsSeite() {
         <div>
           <a className="o-etikett" href="#schritte">
             <span className="o-punkt" />
-            5 Schritte, einmal eingerichtet
+            {held.etikett}
           </a>
           <h1 id="titel">
-            <span className="o-zeile">Vom Heftfoto</span>
+            <span className="o-zeile">{held.zeile1}</span>
             <span className="o-zeile">
-              {"zur "}
+              {held.zeile2}
               <span className="o-mark">
-                Schularbeit.
+                {held.mark}
                 <MarkHaken />
               </span>
             </span>
           </h1>
           <p className="o-unter">
-            {"Du lädst deinen Stoff hoch. Prepped macht daraus alles, was du zum Lernen brauchst. Du "}
-            <b>hakst ab</b>
-            , testest dich und gehst entspannt in die Schularbeit.
+            {held.unter.vor}
+            <b>{held.unter.b}</b>
+            {held.unter.nach}
           </p>
           <div className="o-aktionen">
             <Link className="o-knopf" href="/registrieren">
-              {"Kostenlos starten "}
+              {held.starten}
               <Pfeil />
             </Link>
             {demo && (
               <Link className="o-knopf o-hell" href="/demo">
-                Demo ohne Anmeldung
+                {held.demo}
               </Link>
             )}
           </div>
         </div>
         <div className="o-video">
-          <div className="o-video-rahmen" role="img" aria-label="Platzhalter für ein kurzes Erklärvideo: aus einem Heftfoto wird eine Lernseite.">
+          <div className="o-video-rahmen" role="img" aria-label={held.video.label}>
             <div className="o-video-leiste">
               <i />
               <i />
               <i />
-              <span>so-gehts.mp4</span>
+              <span>{held.video.datei}</span>
             </div>
             <div className="o-video-szene" aria-hidden="true">
               <div className="o-v-foto">
-                <u>Quadr. Gleichungen</u>
+                <u>{held.video.foto[0]}</u>
                 <br />
-                x² + px + q = 0
+                {held.video.foto[1]}
                 <br />
-                Diskriminante D
+                {held.video.foto[2]}
                 <br />
-                {"D > 0: zwei Lösungen"}
+                {held.video.foto[3]}
               </div>
               <svg className="o-v-pfeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
               <div className="o-v-seite">
-                <b>Quadratische Gleichungen</b>
+                <b>{held.video.seite}</b>
                 <i />
                 <i className="o-l" />
                 <i />
@@ -94,44 +100,44 @@ export default async function SoFunktioniertsSeite() {
               <span>1:30</span>
             </div>
           </div>
-          <span className="o-video-chip" aria-hidden="true">Video kommt bald</span>
+          <span className="o-video-chip" aria-hidden="true">{held.video.chip}</span>
           {demo && (
           <p className="o-video-unter">
-            {"Bis dahin: der "}
-            <Link href="/demo/rundgang">interaktive Rundgang</Link>
-            , ohne Anmeldung.
+            {held.video.unter.vor}
+            <Link href="/demo/rundgang">{held.video.unter.link}</Link>
+            {held.video.unter.nach}
           </p>
           )}
         </div>
       </div>
       <div className="o-innen" style={{ display: "block" }}>
-        <ol className="o-fahrplan" aria-label="Die fünf Schritte">
+        <ol className="o-fahrplan" aria-label={held.fahrplan.label}>
           <li>
             <a href="#s1">
               <span className="o-kreis">1</span>
-              <b>Hochladen</b>
-              <small>Foto, PDF, Word</small>
+              <b>{held.fahrplan.schritte[0].titel}</b>
+              <small>{held.fahrplan.schritte[0].text}</small>
             </a>
           </li>
           <li>
             <a href="#s2">
               <span className="o-kreis">2</span>
-              <b>KI baut</b>
-              <small>Seite, Karten, Übungen</small>
+              <b>{held.fahrplan.schritte[1].titel}</b>
+              <small>{held.fahrplan.schritte[1].text}</small>
             </a>
           </li>
           <li>
             <a href="#s3">
               <span className="o-kreis">3</span>
-              <b>Abhaken</b>
-              <small>Checkliste</small>
+              <b>{held.fahrplan.schritte[2].titel}</b>
+              <small>{held.fahrplan.schritte[2].text}</small>
             </a>
           </li>
           <li>
             <a href="#s4">
               <span className="o-kreis">4</span>
-              <b>Probetest</b>
-              <small>mit Note</small>
+              <b>{held.fahrplan.schritte[3].titel}</b>
+              <small>{held.fahrplan.schritte[3].text}</small>
             </a>
           </li>
           <li>
@@ -141,47 +147,39 @@ export default async function SoFunktioniertsSeite() {
                   <path d="M4.5 12.5l4.8 4.8L19.5 6.8" />
                 </svg>
               </span>
-              <b>Schularbeit</b>
-              <small>bereit</small>
+              <b>{held.fahrplan.schritte[4].titel}</b>
+              <small>{held.fahrplan.schritte[4].text}</small>
             </a>
           </li>
         </ol>
       </div>
     </section>
-    <section className="o-abschnitt" id="schritte" aria-label="Die Schritte im Detail">
+    <section className="o-abschnitt" id="schritte" aria-label={t.schritte.label}>
       <div className="o-innen o-stufen">
         <article className="o-stufe" id="s1">
           <div className="o-stufe-text">
             <span className="o-nr" aria-hidden="true">01</span>
             <span className="o-kicker">
               <Ok />
-              Schritt 1 · Hochladen
+              {s1.kicker}
             </span>
             <h2>
-              {"Foto vom Stoff. "}
-              <span className="o-hl">Fertig.</span>
+              {s1.titel.vor}
+              <span className="o-hl">{s1.titel.hl}</span>
             </h2>
-            <p className="o-lead">
-              Fotografier dein Heft, das Arbeitsblatt oder die Tafel. Oder lad PDF, Word oder GoodNotes hoch. Mehrere Dateien zu einem Thema werden ein Lernstapel.
-            </p>
+            <p className="o-lead">{s1.lead}</p>
             <ul className="o-punkte">
-              <li>
-                <Ok />
-                Handschrift geht auch, solange man sie lesen kann
-              </li>
-              <li>
-                <Ok />
-                Direkt vom Handy, ohne App-Store
-              </li>
-              <li>
-                <Ok />
-                Gratis: 3 Lernstapel pro Monat, mit Plus mehr
-              </li>
+              {s1.punkte.map((p) => (
+                <li key={p}>
+                  <Ok />
+                  {p}
+                </li>
+              ))}
             </ul>
           </div>
-          <div className="o-rahmen o-m-hoch" role="img" aria-label="Beispiel: neuer Lernstapel Mathe mit vier hochgeladenen Dateien.">
+          <div className="o-rahmen o-m-hoch" role="img" aria-label={s1.mock.label}>
             <div className="o-rahmen-kopf">
-              Neuer Lernstapel · Mathe
+              {s1.mock.kopf}
               <span className="o-rechts o-chip-o">6B</span>
             </div>
             <div className="o-drop">
@@ -192,8 +190,8 @@ export default async function SoFunktioniertsSeite() {
                 </svg>
               </span>
               <div>
-                <b>Foto machen oder Datei ziehen</b>
-                <small>Foto, PDF, Word, GoodNotes</small>
+                <b>{s1.mock.drop}</b>
+                <small>{s1.mock.formate}</small>
               </div>
             </div>
             <ul className="o-dateien">
@@ -201,22 +199,22 @@ export default async function SoFunktioniertsSeite() {
                 <span className="o-typ" style={{ background: "var(--lime)" }}>JPG</span>
                 <div>
                   <b>IMG_2041.jpg</b>
-                  <small>Heft, Seite 34</small>
+                  <small>{s1.mock.heft}</small>
                 </div>
                 <Ok />
               </li>
               <li>
                 <span className="o-typ" style={{ background: "var(--sky)" }}>PDF</span>
                 <div>
-                  <b>Kapitel-5.pdf</b>
-                  <small>Arbeitsblatt, 3 Seiten</small>
+                  <b>{s1.mock.dateien[0]}</b>
+                  <small>{s1.mock.blatt}</small>
                 </div>
                 <Ok />
               </li>
               <li>
                 <span className="o-typ" style={{ background: "var(--lila)" }}>GN</span>
                 <div>
-                  <b>Mitschrift.goodnotes</b>
+                  <b>{s1.mock.dateien[1]}</b>
                   <div className="o-lade">
                     <i />
                   </div>
@@ -226,15 +224,15 @@ export default async function SoFunktioniertsSeite() {
               <li>
                 <span className="o-typ" style={{ background: "var(--peach)" }}>DOC</span>
                 <div>
-                  <b>Formelsammlung.docx</b>
-                  <small>wartet</small>
+                  <b>{s1.mock.dateien[2]}</b>
+                  <small>{s1.mock.wartet}</small>
                 </div>
                 <Ok leer />
               </li>
             </ul>
             <div className="o-hoch-fuss">
-              <span>Stapel 1 von 3 diesen Monat</span>
-              <span className="o-chip-l">Gratis</span>
+              <span>{s1.mock.stapel}</span>
+              <span className="o-chip-l">{s1.mock.gratis}</span>
             </div>
           </div>
         </article>
@@ -243,42 +241,34 @@ export default async function SoFunktioniertsSeite() {
             <span className="o-nr" aria-hidden="true">02</span>
             <span className="o-kicker">
               <Ok />
-              Schritt 2 · Die KI baut
+              {s2.kicker}
             </span>
             <h2>
-              {"Lernseite, Karten, "}
-              <span className="o-hl">Übungen.</span>
+              {s2.titel.vor}
+              <span className="o-hl">{s2.titel.hl}</span>
             </h2>
-            <p className="o-lead">
-              Aus deinem Stoff entstehen eine kurze Lernseite mit sauberen Formeln und Lernkarten zum Wischen. Mit Plus baut die KI beim Hochladen auch gleich Übungen und Probetests.
-            </p>
+            <p className="o-lead">{s2.lead}</p>
             <ul className="o-punkte">
-              <li>
-                <Ok />
-                Nur dein Stoff, nicht irgendwas aus dem Internet
-              </li>
-              <li>
-                <Ok />
-                Übungen mit jedes Mal neuen Zahlen und Lösungsweg
-              </li>
-              <li>
-                <Ok />
-                Passt was nicht? Mit Plus baust du ein Thema mit eigenem Hinweis neu
-              </li>
+              {s2.punkte.map((p) => (
+                <li key={p}>
+                  <Ok />
+                  {p}
+                </li>
+              ))}
             </ul>
             <div className="o-zettel">
-              <b>TIPP</b>
-              <span>Vergleich die Lernseite kurz mit deinem Heft. Du kennst deine Lehrkraft am besten.</span>
+              <b>{s2.tipp}</b>
+              <span>{s2.tippText}</span>
             </div>
           </div>
-          <div className="o-m-baut" role="img" aria-label="Beispiel: aus dem Stoff entstehen eine Lernseite, 18 Lernkarten und Übungen.">
+          <div className="o-m-baut" role="img" aria-label={s2.mock.label}>
             <div className="o-sticker o-bau-seite">
               <div className="o-ls-kopf">
-                Lernseite · Mathe
-                <span className="o-chip">aus deinem Foto</span>
+                {s2.mock.kopf}
+                <span className="o-chip">{s2.mock.chip}</span>
               </div>
-              <h3>Quadratische Gleichungen</h3>
-              <p>Die Diskriminante sagt dir vorher, wie viele Lösungen rauskommen.</p>
+              <h3>{s2.mock.titel}</h3>
+              <p>{s2.mock.text}</p>
               <div className="o-formel">
                 <span>x =</span>
                 <span className="o-bruch">
@@ -291,29 +281,29 @@ export default async function SoFunktioniertsSeite() {
               </div>
             </div>
             <div className="o-sticker o-bau-karten">
-              <span className="o-klabel">Lernkarten</span>
+              <span className="o-klabel">{s2.mock.karten}</span>
               <b>18</b>
-              <span>Karten zum Wischen</span>
+              <span>{s2.mock.kartenText}</span>
             </div>
             <div className="o-sticker o-bau-ueb">
               <div className="o-rk">
-                <span className="o-klabel">Übung 3 von 12</span>
+                <span className="o-klabel">{s2.mock.uebung}</span>
                 <PlusAbz />
               </div>
               <div className="o-ueb">
-                <div className="o-frage">Löse: x² + 6x + 9 = 0</div>
+                <div className="o-frage">{s2.mock.frage}</div>
                 <div className="o-zahlen">
                   <span>a = 1</span>
                   <span>b = 6</span>
                   <span>c = 9</span>
-                  <span className="o-neu">neue Zahlen</span>
+                  <span className="o-neu">{s2.mock.neu}</span>
                 </div>
-                <div className="o-weg">Lösungsweg anzeigen ↓</div>
+                <div className="o-weg">{s2.mock.weg}</div>
               </div>
             </div>
             <div className="o-bau-status">
               <Ok />
-              Fertig. 3 Themen erkannt.
+              {s2.mock.status}
             </div>
           </div>
         </article>
@@ -322,78 +312,51 @@ export default async function SoFunktioniertsSeite() {
             <span className="o-nr" aria-hidden="true">03</span>
             <span className="o-kicker">
               <Ok />
-              Schritt 3 · Abhaken
+              {s3.kicker}
             </span>
             <h2>
-              {"Deine Checkliste vor der "}
-              <span className="o-hl">Schularbeit.</span>
+              {s3.titel.vor}
+              <span className="o-hl">{s3.titel.hl}</span>
             </h2>
-            <p className="o-lead">
-              Trag den Termin ein. Prepped zeigt dir, was drankommt. Du arbeitest Punkt für Punkt ab und siehst am Balken, wie weit du bist.
-            </p>
+            <p className="o-lead">{s3.lead}</p>
             <ul className="o-punkte">
-              <li>
-                <Ok />
-                Erledigtes hakst du ab, der Rest bleibt sichtbar
-              </li>
-              <li>
-                <Ok />
-                In Gruppen gibt es dazu einen gemeinsamen Prüfungskalender
-              </li>
+              {s3.punkte.map((p) => (
+                <li key={p}>
+                  <Ok />
+                  {p}
+                </li>
+              ))}
             </ul>
           </div>
-          <div className="o-rahmen o-m-check" role="img" aria-label="Beispiel: Checkliste für die Mathe-Schularbeit am Freitag, 4 von 6 Punkten erledigt.">
+          <div className="o-rahmen o-m-check" role="img" aria-label={s3.mock.label}>
             <div className="o-sa-kopf">
               <div className="o-kal-blatt">
-                <small>FR</small>
+                <small>{s3.mock.tag}</small>
                 <b>14</b>
-                <em>März</em>
+                <em>{s3.mock.monat}</em>
               </div>
               <div>
-                <h3>Schularbeit Mathe</h3>
-                <p>Kapitel 4 und 5 · noch 3 Tage</p>
+                <h3>{s3.mock.titel}</h3>
+                <p>{s3.mock.info}</p>
               </div>
               <span className="o-chip-l">4 / 6</span>
             </div>
             <div className="o-cl">
               <div className="o-cl-kopf">
-                {"Fortschritt "}
+                {s3.mock.fortschritt}
                 <span>67 %</span>
               </div>
               <div className="o-balken">
                 <i style={{ width: "67%" }} />
               </div>
               <ul>
-                <li className="o-erledigt">
-                  <Ok />
-                  <span>Lösungsformel anwenden</span>
-                  <em>Lernseite</em>
-                </li>
-                <li className="o-erledigt">
-                  <Ok />
-                  <span>Diskriminante deuten</span>
-                  <em>12 Übungen</em>
-                </li>
-                <li className="o-erledigt">
-                  <Ok />
-                  <span>Satz von Vieta</span>
-                  <em>Karten</em>
-                </li>
-                <li className="o-erledigt">
-                  <Ok />
-                  <span>Gleichungen faktorisieren</span>
-                  <em>Übungen</em>
-                </li>
-                <li>
-                  <Ok leer />
-                  <span>Textaufgaben (Kap. 5)</span>
-                  <em>Lernseite</em>
-                </li>
-                <li>
-                  <Ok leer />
-                  <span>Probetest machen</span>
-                  <em>Plus</em>
-                </li>
+                {s3.mock.punkte.map((p, i) => (
+                  <li key={p.was} className={i < 4 ? "o-erledigt" : undefined}>
+                    <Ok leer={i >= 4} />
+                    <span>{p.was}</span>
+                    <em>{p.womit}</em>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>
@@ -403,35 +366,31 @@ export default async function SoFunktioniertsSeite() {
             <span className="o-nr" aria-hidden="true">04</span>
             <span className="o-kicker">
               <Ok />
-              Schritt 4 · Probetest
+              {s4.kicker}
             </span>
             <h2>
-              {"Probetest. Wie die "}
-              <span className="o-hl">echte.</span>
+              {s4.titel.vor}
+              <span className="o-hl">{s4.titel.hl}</span>
             </h2>
-            <p className="o-lead">
-              Ein Test im Stil deiner Schularbeit, mit Punkten und Note von 1 bis 5. Danach siehst du, wo es noch hakt, und übst genau das nach.
-            </p>
+            <p className="o-lead">{s4.lead}</p>
             <ul className="o-punkte">
-              <li>
-                <Ok />
-                Mit Lösungen zu jeder Aufgabe
-              </li>
-              <li>
-                <Ok />
-                Für die Matura gibt es eigenes Matura-Training
-              </li>
+              {s4.punkte.map((p) => (
+                <li key={p}>
+                  <Ok />
+                  {p}
+                </li>
+              ))}
               {sp && (
               <li>
                 <PlusAbz />
-                <span>In der Startphase für alle gratis</span>
+                <span>{s4.startphase}</span>
               </li>
               )}
             </ul>
           </div>
-          <div className="o-rahmen o-m-probe" role="img" aria-label="Beispiel: Probetest Mathe mit 38 von 48 Punkten, Note 2.">
+          <div className="o-rahmen o-m-probe" role="img" aria-label={s4.mock.label}>
             <div className="o-rahmen-kopf">
-              Probetest · Mathe 6B
+              {s4.mock.kopf}
               <span className="o-rechts">
                 <PlusAbz />
               </span>
@@ -440,42 +399,42 @@ export default async function SoFunktioniertsSeite() {
               <ol className="o-aufgaben">
                 <li>
                   <span className="o-n">1</span>
-                  <span>Lösungsformel</span>
+                  <span>{s4.mock.aufgaben[0]}</span>
                   <em className="o-ok">12 / 12</em>
                 </li>
                 <li>
                   <span className="o-n">2</span>
-                  <span>Diskriminante</span>
+                  <span>{s4.mock.aufgaben[1]}</span>
                   <em className="o-ok">10 / 10</em>
                 </li>
                 <li>
                   <span className="o-n">3</span>
-                  <span>Vieta</span>
+                  <span>{s4.mock.aufgaben[2]}</span>
                   <em className="o-halb">8 / 12</em>
                 </li>
                 <li>
                   <span className="o-n">4</span>
-                  <span>Textaufgabe</span>
+                  <span>{s4.mock.aufgaben[3]}</span>
                   <em className="o-halb">8 / 14</em>
                 </li>
               </ol>
               <div className="o-note-gross">
                 <div className="o-note-ring">
                   <div>
-                    <small>NOTE</small>
+                    <small>{s4.mock.note}</small>
                     <b>2</b>
-                    <small>Gut</small>
+                    <small>{s4.mock.noteText}</small>
                   </div>
                 </div>
-                <p>38 / 48 Punkte</p>
+                <p>{s4.mock.punkte}</p>
               </div>
             </div>
             <div className="o-probe-fuss">
               <Ok />
               <span>
-                {"Zu jeder Aufgabe gibt es die "}
-                <b>Lösung mit Weg</b>
-                .
+                {s4.mock.fuss.vor}
+                <b>{s4.mock.fuss.b}</b>
+                {s4.mock.fuss.nach}
               </span>
             </div>
           </div>
@@ -485,53 +444,33 @@ export default async function SoFunktioniertsSeite() {
             <span className="o-nr" aria-hidden="true">05</span>
             <span className="o-kicker">
               <Ok />
-              Schritt 5 · Schularbeit
+              {s5.kicker}
             </span>
             <h2>
-              {"Alles abgehakt. "}
-              <span className="o-hl">Los geht&apos;s.</span>
+              {s5.titel.vor}
+              <span className="o-hl">{s5.titel.hl}</span>
             </h2>
-            <p className="o-lead">
-              Am Tag der Schularbeit weißt du, was du kannst. Kein Panik-Lernen um Mitternacht. Danach legst du den nächsten Termin an und das Spiel geht von vorn los.
-            </p>
+            <p className="o-lead">{s5.lead}</p>
           </div>
-          <div className="o-rahmen o-m-sa" role="img" aria-label="Beispiel: Checkliste zu 100 Prozent erledigt, bereit für die Schularbeit.">
-            <span className="o-klabel">Freitag, 14. März · 8:00</span>
+          <div className="o-rahmen o-m-sa" role="img" aria-label={s5.mock.label}>
+            <span className="o-klabel">{s5.mock.wann}</span>
             <h3>
-              {"Du bist "}
-              <em>bereit.</em>
+              {s5.mock.titel.vor}
+              <em>{s5.mock.titel.em}</em>
             </h3>
             <div className="o-sa-voll">
               <span className="o-spur" />
               <span>6 / 6</span>
             </div>
             <ul className="o-sa-liste">
-              <li>
-                <Ok />
-                Lösungsformel
-              </li>
-              <li>
-                <Ok />
-                Diskriminante
-              </li>
-              <li>
-                <Ok />
-                Satz von Vieta
-              </li>
-              <li>
-                <Ok />
-                Faktorisieren
-              </li>
-              <li>
-                <Ok />
-                Textaufgaben
-              </li>
-              <li>
-                <Ok />
-                Probetest: 2
-              </li>
+              {s5.mock.liste.map((p) => (
+                <li key={p}>
+                  <Ok />
+                  {p}
+                </li>
+              ))}
             </ul>
-            <span className="o-glueck" aria-hidden="true">Viel Glück!</span>
+            <span className="o-glueck" aria-hidden="true">{s5.mock.glueck}</span>
           </div>
         </article>
       </div>
@@ -542,16 +481,14 @@ export default async function SoFunktioniertsSeite() {
           <div>
             <span className="o-kicker">
               <Ok />
-              Zwei Wege
+              {wege.kicker}
             </span>
             <h2 id="t-wege">
-              {"Allein oder mit deiner "}
-              <span className="o-hl">Klasse.</span>
+              {wege.titel.vor}
+              <span className="o-hl">{wege.titel.hl}</span>
             </h2>
           </div>
-          <p className="o-lead">
-            Prepped funktioniert für dich allein. Mit Freund:innen, Klasse und Lehrkraft wird&apos;s noch besser.
-          </p>
+          <p className="o-lead">{wege.lead}</p>
         </div>
         <div className="o-pfade">
           <article className="o-pfad">
@@ -563,42 +500,26 @@ export default async function SoFunktioniertsSeite() {
                 </svg>
               </span>
               <div>
-                <small>Für Schüler:innen</small>
-                <h3>Du lernst allein</h3>
+                <small>{wege.allein.fuer}</small>
+                <h3>{wege.allein.titel}</h3>
               </div>
             </div>
             <ol>
-              <li>
-                <span>
-                  <b>Stoff hochladen</b>
-                  , egal ob Foto oder Datei.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <b>Checkliste</b>
-                  {" für den nächsten Test anlegen."}
-                </span>
-              </li>
-              <li>
-                <span>
-                  <b>Tutor fragen</b>
-                  , wenn du hängst. Er gibt Tipps statt Lösungen.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <b>Probetest</b>
-                  {" machen und schauen, wo du stehst."}
-                </span>
-              </li>
+              {wege.allein.schritte.map((s) => (
+                <li key={s.b}>
+                  <span>
+                    <b>{s.b}</b>
+                    {s.nach}
+                  </span>
+                </li>
+              ))}
             </ol>
             <div className="o-mini" aria-hidden="true">
-              <div className="o-blase o-ich">Kannst du&apos;s mir wie einer 10-Jährigen erklären?</div>
+              <div className="o-blase o-ich">{wege.allein.frage}</div>
               <div className="o-blase o-ki">
-                <span className="o-tipp">TIPP</span>
+                <span className="o-tipp">{wege.allein.tipp}</span>
                 <br />
-                Klar. Stell dir die Diskriminante wie einen Wegweiser vor …
+                {wege.allein.antwort}
               </div>
             </div>
           </article>
@@ -612,50 +533,34 @@ export default async function SoFunktioniertsSeite() {
                 </svg>
               </span>
               <div>
-                <small>Mit Klasse und Lehrkraft</small>
-                <h3>Ihr lernt gemeinsam</h3>
+                <small>{wege.gemeinsam.fuer}</small>
+                <h3>{wege.gemeinsam.titel}</h3>
               </div>
             </div>
             <ol>
-              <li>
-                <span>
-                  <b>Gruppe gründen</b>
-                  {" und per Einladungslink teilen."}
-                </span>
-              </li>
-              <li>
-                <span>
-                  <b>Stoff teilen</b>
-                  : einer lädt hoch, alle lernen damit.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <b>Lehrkraft gibt Stoff frei</b>
-                  , wenn eure Schule auf Prepped ist.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <b>Challenge starten</b>
-                  . Die Rangliste sehen nur die, die mitmachen.
-                </span>
-              </li>
+              {wege.gemeinsam.schritte.map((s) => (
+                <li key={s.b}>
+                  <span>
+                    <b>{s.b}</b>
+                    {s.nach}
+                  </span>
+                </li>
+              ))}
             </ol>
             <div className="o-mini" aria-hidden="true">
               <div className="o-freigabe">
                 <span className="o-av" style={{ background: "#e3dcff" }}>MH</span>
                 <div>
-                  <b>Mag. Huber hat Stoff freigegeben</b>
-                  <small>Mathe 6B · Kapitel 5</small>
+                  <b>{wege.gemeinsam.freigabe}</b>
+                  <small>{wege.gemeinsam.freigabeInfo}</small>
                 </div>
-                <span className="o-chip-l">neu</span>
+                <span className="o-chip-l">{wege.gemeinsam.neu}</span>
               </div>
               <div className="o-kal">
                 <div>
-                  <span className="o-dat">FR 14</span>
-                  <span>Schularbeit Mathe</span>
-                  <span className="o-t">in 3 Tagen</span>
+                  <span className="o-dat">{wege.gemeinsam.datum}</span>
+                  <span>{wege.gemeinsam.termin}</span>
+                  <span className="o-t">{wege.gemeinsam.wann}</span>
                 </div>
               </div>
             </div>
@@ -670,18 +575,16 @@ export default async function SoFunktioniertsSeite() {
           <div>
             <span className="o-kicker">
               <Ok />
-              Demo
+              {t.demo.kicker}
             </span>
-            <h2 id="t-demo">Erst schauen? Klick dich durch.</h2>
-            <p>
-              Probier Prepped mit Beispielstoff aus. Ganz ohne Anmeldung. Oder lass dich im geführten Rundgang durchführen.
-            </p>
+            <h2 id="t-demo">{t.demo.titel}</h2>
+            <p>{t.demo.text}</p>
             <div className="o-aktionen">
               <Link className="o-knopf o-tinte" href="/demo">
-                {"Demo öffnen "}
+                {t.demo.oeffnen}
                 <Pfeil />
               </Link>
-              <Link className="o-knopf o-hell" href="/demo/rundgang">Geführter Rundgang</Link>
+              <Link className="o-knopf o-hell" href="/demo/rundgang">{t.demo.rundgang}</Link>
             </div>
           </div>
           <div className="o-demo-fenster" aria-hidden="true">
@@ -690,15 +593,15 @@ export default async function SoFunktioniertsSeite() {
             </div>
             <div className="o-demo-inhalt">
               <div className="o-reihe">
-                <span className="o-an">Mathe</span>
-                <span>Englisch</span>
-                <span>Bio</span>
+                <span className="o-an">{t.demo.faecher[0]}</span>
+                <span>{t.demo.faecher[1]}</span>
+                <span>{t.demo.faecher[2]}</span>
               </div>
-              <b style={{ font: "800 22px/1.1 var(--display)", letterSpacing: "-.03em" }}>Beispiel: Quadratische Gleichungen</b>
+              <b style={{ font: "800 22px/1.1 var(--display)", letterSpacing: "-.03em" }}>{t.demo.beispiel}</b>
               <i />
               <i className="o-k" />
               <i />
-              <span className="o-weiter">Weiter →</span>
+              <span className="o-weiter">{t.demo.weiter}</span>
             </div>
           </div>
         </div>
@@ -710,39 +613,21 @@ export default async function SoFunktioniertsSeite() {
         <div>
           <span className="o-kicker">
             <Ok />
-            Fragen zum Ablauf
+            {faq.kicker}
           </span>
           <h2 id="t-faq">
-            {"Noch was "}
-            <span className="o-hl">unklar?</span>
+            {faq.titel.vor}
+            <span className="o-hl">{faq.titel.hl}</span>
           </h2>
-          <p className="o-lead">Mehr Antworten findest du in den FAQ.</p>
+          <p className="o-lead">{faq.lead}</p>
         </div>
         <div>
-          <details open>
-            <summary>Welche Dateien kann ich hochladen?</summary>
-            <p>
-              Fotos vom Heft, vom Arbeitsblatt oder von der Tafel. Außerdem PDF, Word und GoodNotes. Mehrere Dateien zu einem Thema werden ein Lernstapel.
-            </p>
-          </details>
-          <details>
-            <summary>Brauche ich eine App?</summary>
-            <p>
-              Nein. Prepped läuft im Browser auf Handy, Tablet und Laptop. Wenn du willst, installierst du es wie eine App auf deinem Startbildschirm.
-            </p>
-          </details>
-          <details>
-            <summary>Muss meine Schule bei Prepped sein?</summary>
-            <p>
-              Nein. Du kannst sofort allein loslegen. Ist deine Schule dabei, können Lehrkräfte zusätzlich Stoff freigeben.
-            </p>
-          </details>
-          <details>
-            <summary>Macht die KI meine Hausübung?</summary>
-            <p>
-              Nein. Der Tutor hilft dir mit Tipps, damit du selbst draufkommst. Das bringt dir bei der Schularbeit viel mehr.
-            </p>
-          </details>
+          {faq.fragen.map((f, i) => (
+            <details key={f.frage} open={i === 0}>
+              <summary>{f.frage}</summary>
+              <p>{f.antwort}</p>
+            </details>
+          ))}
         </div>
       </div>
     </section>
@@ -755,13 +640,13 @@ export default async function SoFunktioniertsSeite() {
             <Logo hoehe={120} schlicht />
           </span>
         </h2>
-        <p className="o-lead">Erstes Foto hochladen dauert eine Minute. Die nächste Schularbeit kommt bestimmt.</p>
+        <p className="o-lead">{schluss.lead}</p>
         <div className="o-aktionen">
           <Link className="o-knopf" href="/registrieren">
-            {"Kostenlos starten "}
+            {schluss.starten}
             <Pfeil />
           </Link>
-          <Link className="o-knopf o-geist" href="/funktionen">Alle Funktionen</Link>
+          <Link className="o-knopf o-geist" href={link(sprache, "/funktionen")}>{schluss.funktionen}</Link>
         </div>
       </div>
     </section>

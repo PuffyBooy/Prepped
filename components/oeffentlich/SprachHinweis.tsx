@@ -17,6 +17,7 @@ export default function SprachHinweis({ sprache, fassungen }: { sprache: Sprache
     if (gemerkteSprache()) return;
     const b = bevorzugteSprache(navigator.languages?.length ? navigator.languages : [navigator.language]);
     // nach dem Laden einblenden (der Server kennt die Browser-Sprache nicht sicher – Google bekommt nie eine Leiste)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Browser-Sprache und Cookie sind erst im Browser bekannt
     if (b && b !== sprache && fassungen[b]) setVorschlag(b);
   }, [sprache, fassungen]);
 

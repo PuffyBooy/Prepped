@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Kaestchen, { type KaestchenZustand } from "@/components/wow/Kaestchen";
+import { link, type Sprache } from "@/lib/sprache";
+import { PROBIER_TEXTE } from "./probier-texte";
 
 /**
  * Idee 8 „Probier's gleich“: kleine Aufgabe im Startbild der öffentlichen Startseite (app/Landing.tsx).
@@ -9,46 +11,12 @@ import Kaestchen, { type KaestchenZustand } from "@/components/wow/Kaestchen";
  * nicht die Lösung. Richtig: es hüpft, ein kurzer Satz und „Nächste“. Nach der letzten: Satz und „Kostenlos starten“.
  * Rückmeldung steht immer als Text da (aria-live); die Bewegung macht wow.css, ohne Bewegung bleibt das Kästchen still.
  * Wird nur gezeigt, wenn der Schalter „wow_momente“ an ist (entscheidet Landing am Server).
+ * Texte und Aufgaben in der Sprache der Seite (probier-texte.ts).
  */
-type Antwort = { text: string; tipp?: string };
-type Aufgabe = { frage: string; vorgelesen: string; antworten: Antwort[]; richtig: string };
-
-const AUFGABEN: Aufgabe[] = [
-  {
-    frage: "(x + 3)² = ?",
-    vorgelesen: "x plus 3, zum Quadrat",
-    antworten: [
-      { text: "x² + 9", tipp: "Noch nicht. Was passiert mit dem 2ab in der Mitte?" },
-      { text: "x² + 6x + 9" },
-      { text: "x² + 3x + 9", tipp: "Fast. Das Mischglied heißt 2ab, nicht ab." },
-    ],
-    richtig: "Richtig. Die 6x sind das Mischglied 2 · x · 3.",
-  },
-  {
-    frage: "(a − 5)² = ?",
-    vorgelesen: "a minus 5, zum Quadrat",
-    antworten: [
-      { text: "a² − 25", tipp: "Noch nicht. Was passiert mit dem 2ab in der Mitte?" },
-      { text: "a² + 10a + 25", tipp: "Fast. Welches Vorzeichen hat das Mischglied bei einer Differenz?" },
-      { text: "a² − 10a + 25" },
-    ],
-    richtig: "Genau. Minus in der Klammer, minus beim Mischglied.",
-  },
-  {
-    frage: "(2x + 1)² = ?",
-    vorgelesen: "2x plus 1, zum Quadrat",
-    antworten: [
-      { text: "4x² + 4x + 1" },
-      { text: "2x² + 4x + 1", tipp: "Fast. Wird die 2 vor dem x mitquadriert?" },
-      { text: "4x² + 2x + 1", tipp: "Fast. Rechne das Mischglied nach: 2 · 2x · 1." },
-    ],
-    richtig: "Sitzt. (2x)² ist 4x², das Mischglied 4x.",
-  },
-];
-
-const START_TEXT = "Daneben? Dann gibt's einen Tipp, keine Lösung.";
-
-export default function ProbierGleich() {
+export default function ProbierGleich({ sprache = "de" }: { sprache?: Sprache }) {
+  const t = PROBIER_TEXTE[sprache];
+  const AUFGABEN = t.aufgaben;
+  const START_TEXT = t.start;
   const [nr, setNr] = useState(0);
   const [falsch, setFalsch] = useState<number[]>([]);
   const [geloest, setGeloest] = useState(false);
@@ -110,14 +78,14 @@ export default function ProbierGleich() {
     <div className="o-probier" data-test="probier-gleich" data-aufgabe={nr + 1}>
       <Kaestchen key={figur.n} zustand={figur.z} groesse={54} className="o-probier-figur" />
       <div className="o-probier-kopf">
-        <span id="probier-titel">Probier&apos;s gleich</span>
+        <span id="probier-titel">{t.titel}</span>
         <span>
           {nr + 1} / {AUFGABEN.length}
         </span>
       </div>
       <p className="o-probier-frage">
         <span aria-hidden="true">{aufgabe.frage}</span>
-        <span className="o-nur-sr">{`Aufgabe ${nr + 1} von ${AUFGABEN.length}: ${aufgabe.vorgelesen}. Welche Antwort stimmt?`}</span>
+        <span className="o-nur-sr">{t.vorlesen(nr + 1, AUFGABEN.length, aufgabe.vorgelesen)}</span>
       </p>
       <div className="o-probier-wahl" role="group" aria-labelledby="probier-titel" ref={wahlRef}>
         {aufgabe.antworten.map((a, i) => {
@@ -133,8 +101,8 @@ export default function ProbierGleich() {
               onClick={() => waehle(i)}
             >
               {a.text}
-              {ok && <span className="o-nur-sr"> (richtig)</span>}
-              {nein && <span className="o-nur-sr"> (falsch)</span>}
+              {ok && <span className="o-nur-sr">{t.richtigSr}</span>}
+              {nein && <span className="o-nur-sr">{t.falschSr}</span>}
             </button>
           );
         })}
@@ -145,15 +113,15 @@ export default function ProbierGleich() {
           <>
             {" "}
             <button type="button" className="o-probier-weiter" ref={weiterRef} onClick={naechste}>
-              Nächste
+              {t.naechste}
             </button>
           </>
         )}
         {geloest && letzte && (
           <>
-            {" Alle drei selbst gelöst. So übst du mit Prepped, nur eben mit deinem eigenen Stoff. "}
-            <Link className="o-probier-weiter" href="/registrieren" ref={startRef}>
-              Kostenlos starten
+            {t.fertig}
+            <Link className="o-probier-weiter" href={link(sprache, "/registrieren")} ref={startRef}>
+              {t.starten}
             </Link>
           </>
         )}

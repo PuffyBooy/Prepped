@@ -17,7 +17,7 @@
  *   2. In SEITEN pro Seite die Adresse in der neuen Sprache eintragen (fehlt sie, gibt es die Seite dort noch nicht).
  *   3. Die Texte übersetzen: in jeder Sprachdatei (texte.ts neben der Seite, lib/texte/*.ts) ein Objekt für die neue
  *      Sprache. TypeScript meldet jede fehlende Übersetzung, weil alle Sprachen dieselbe Form wie Deutsch haben müssen.
- *      Die KI-Übersetzung macht scripts/uebersetzen.ts (Claude übersetzt die deutsche Fassung).
+ *      Übersetzen kann Claude: die deutsche Fassung jeder Sprachdatei vorgeben, das neue Objekt zurückbekommen, durchlesen.
  *   Ratgeber-Artikel und Rechtstexte gibt es pro Sprache eigens (lib/ratgeber/<sprache>/, app/datenschutz/…).
  *
  * Ohne Node-Module, weil proxy.ts und der Browser das auch verwenden.

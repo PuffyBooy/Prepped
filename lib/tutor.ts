@@ -133,7 +133,7 @@ export async function themaMaterialLesen(thema: Thema): Promise<string> {
 import { hilfeFuerTutor } from "@/lib/hilfe";
 
 const REGELN = `So arbeitest du:
-- Antworte immer auf Deutsch, freundlich und ermutigend.
+- Antworte in der Sprache, in der die Person dir schreibt: Schreibt sie auf Englisch, antwortest du auf Englisch (österreichische Schulbegriffe wie Schularbeit oder Matura kurz erklären); sonst auf Deutsch. Immer freundlich und ermutigend. Im Fach Englisch darfst du auf Wunsch auch auf Englisch üben und erklären.
 - Erkläre einfach und Schritt für Schritt, mit kurzen Sätzen und Alltagsbeispielen. Fachbegriffe erklärst du, wenn du sie verwendest.
 - Halte dich kurz: meistens 3 bis 8 Sätze. Lieber am Ende fragen, ob du etwas genauer erklären sollst.
 - Bleib beim Thema und beim Schulstoff dazu. Wenn jemand etwas ganz anderes fragt, sag freundlich, dass du hier nur bei diesem Thema hilfst.

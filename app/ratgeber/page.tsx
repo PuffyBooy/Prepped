@@ -2,47 +2,57 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Pfeil } from "@/components/oeffentlich/Symbole";
-import { ARTIKEL } from "@/lib/ratgeber";
+import { artikelListe } from "@/lib/ratgeber";
 import type { RatgeberArtikel } from "@/lib/ratgeber/typ";
+import { link } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import RatgeberDaten from "./RatgeberDaten";
 import { etikett, Fett } from "./text";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = oeffentlicheSeite({
-  titel: "Ratgeber: Schularbeit, Matura und Lernen · Prepped",
-  beschreibung: "Anleitungen für Schularbeit, Test und Matura in Österreich: Lernplan, Lernkarten, Vokabeln, Prüfungsangst und Tipps für Mathe, Englisch, Deutsch & Co.",
-  pfad: "/ratgeber",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  return oeffentlicheSeite({ titel: t.meta.titel, beschreibung: t.meta.beschreibung, pfad: "/ratgeber", sprache });
+}
 
-/** Ratgeber-Übersicht (öffentlich): alle Artikel aus lib/ratgeber, getrennt nach Lern-Tipps und Fächern. */
-export default function RatgeberUebersicht() {
+/**
+ * Ratgeber-Übersicht (öffentlich): alle Artikel der Sprache aus lib/ratgeber, getrennt nach Lern-Tipps und Fächern.
+ * Gruppen ohne Artikel (Englisch: noch keine Fach-Seiten) fallen weg.
+ */
+export default async function RatgeberUebersicht() {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const ARTIKEL = artikelListe(sprache);
   const gruppen: { id: string; titel: string; text: string; artikel: RatgeberArtikel[] }[] = [
-    { id: "lern-tipps", titel: "Lern-Tipps", text: "Wie du dich auf Schularbeit, Test und Matura vorbereitest.", artikel: ARTIKEL.filter((a) => a.art === "ratgeber") },
-    { id: "nach-fach", titel: "Nach Fach", text: "Was in den einzelnen Fächern zählt und wie du es übst.", artikel: ARTIKEL.filter((a) => a.art === "fach") },
-  ];
+    { id: "lern-tipps", ...t.gruppen.tipps, artikel: ARTIKEL.filter((a) => a.art === "ratgeber") },
+    { id: "nach-fach", ...t.gruppen.fach, artikel: ARTIKEL.filter((a) => a.art === "fach") },
+  ].filter((g) => g.artikel.length > 0);
   return (
     <OeffentlicherRahmen seite="ratgeber" familie="f2">
-      <RatgeberDaten />
+      <RatgeberDaten sprache={sprache} />
       <section className="o-seitenheld o-mitte o-rg-held" aria-labelledby="titel">
         <div className="o-innen">
-          <nav className="o-pfad" aria-label="Pfad">
-            <Link href="/">Prepped</Link>
+          <nav className="o-pfad" aria-label={t.pfadLabel}>
+            <Link href={link(sprache, "/")}>Prepped</Link>
             <span aria-hidden="true">›</span>
-            <span aria-current="page">Ratgeber</span>
+            <span aria-current="page">{t.ratgeber}</span>
           </nav>
           <span className="o-etikett">
             <span className="o-punkt" />
-            {ARTIKEL.length} Artikel
+            {ARTIKEL.length}
+            {t.artikelZahl}
           </span>
           <h1 id="titel">
-            {"Lernen, aber "}
+            {t.held.vorne}
             <span className="o-mark">
-              richtig.
+              {t.held.mark}
               <MarkHaken />
             </span>
           </h1>
-          <p className="o-unter">Ratgeber für Schularbeit, Test und Matura in Österreich: konkrete Schritte statt allgemeiner Tipps.</p>
-          <nav className="o-chips o-rg-sprung" aria-label="Gruppen">
+          <p className="o-unter">{t.held.unter}</p>
+          <nav className="o-chips o-rg-sprung" aria-label={t.gruppenLabel}>
             {gruppen.map((g) => (
               <a key={g.id} className="o-chip-f" href={`#${g.id}`}>
                 {g.titel} <small>{g.artikel.length}</small>
@@ -62,14 +72,14 @@ export default function RatgeberUebersicht() {
             <ul className="o-rg-karten">
               {g.artikel.map((a) => (
                 <li key={a.slug}>
-                  <Link className="o-rg-karte" href={`/ratgeber/${a.slug}`}>
-                    <span className="o-rg-etikett">{etikett(a)}</span>
+                  <Link className="o-rg-karte" href={link(sprache, `/ratgeber/${a.slug}`)}>
+                    <span className="o-rg-etikett">{etikett(a, sprache)}</span>
                     <b>{a.h1}</b>
                     <span className="o-rg-auszug">
                       <Fett text={a.kurz} />
                     </span>
                     <span className="o-rg-mehr">
-                      Lesen
+                      {t.lesen}
                       <Pfeil />
                     </span>
                   </Link>
@@ -84,11 +94,11 @@ export default function RatgeberUebersicht() {
         <div className="o-innen">
           <div className="o-rg-prepped o-rg-prepped-breit">
             <div>
-              <h2 id="t-schluss">Aus deinem Stoff lernen</h2>
-              <p>Foto vom Heft hochladen, Prepped macht daraus Lernseite, Lernkarten und Übungen. Dazu Checkliste und Probetest mit Note.</p>
+              <h2 id="t-schluss">{t.schluss.titel}</h2>
+              <p>{t.schluss.text}</p>
             </div>
             <Link className="o-knopf o-klein" href="/registrieren">
-              Kostenlos starten
+              {t.starten}
               <Pfeil />
             </Link>
           </div>
