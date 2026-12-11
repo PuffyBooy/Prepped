@@ -1,0 +1,148 @@
+/* Ratgeber (app/ratgeber): Übersicht und Artikel. Klassen mit „o-rg-“, alles unter .oe; Farben aus basis.css/familien.css.
+   Artikel lesen sich wie ein ruhiger Blog: Textspalte höchstens ~68 Zeichen, 18 px, viel Zeilenabstand. */
+
+.oe-ratgeber{--rg-spalte:700px;--rg-seite:250px;--rg-akzent:color-mix(in srgb,var(--lime) 24%,var(--karte))}
+:root[data-theme="dark"] .oe-ratgeber{--rg-akzent:color-mix(in srgb,var(--lime) 9%,var(--karte))}
+@media (prefers-color-scheme: dark){
+:root:not([data-theme="light"]) .oe-ratgeber{--rg-akzent:color-mix(in srgb,var(--lime) 9%,var(--karte))}}
+
+/* Etikett (Lern-Tipp / Fach) */
+.oe .o-rg-etikett{display:inline-flex;align-self:flex-start;justify-self:start;align-items:center;font:700 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;background:var(--lime);color:#111;border:1.5px solid #111;border-radius:99px;padding:6px 10px}
+
+/* ---------- Artikel ---------- */
+.oe .o-rg-spalte,.oe .o-rg-raster{display:grid;grid-template-columns:minmax(0,var(--rg-spalte)) var(--rg-seite);column-gap:72px;justify-content:center}
+.oe .o-rg-spalte>*{grid-column:1}
+.oe .o-rg-kopf{padding:48px 0 0}
+.oe .o-rg-kopf .o-pfad{margin-bottom:26px;flex-wrap:wrap;line-height:1.4}
+.oe .o-rg-kopf .o-pfad span[aria-current]{color:var(--tinte)}
+.oe .o-rg-kopf h1{font-size:clamp(36px,4.2vw,54px);font-weight:850;letter-spacing:-.04em;line-height:1.04;margin:18px 0 18px;text-wrap:balance}
+.oe .o-rg-meta{display:flex;flex-wrap:wrap;gap:6px 10px;font:500 14px/1.4 var(--mono);color:var(--muted);letter-spacing:-.01em}
+.oe .o-rg-kurz{margin-top:32px;background:var(--karte);border:2px solid var(--rand);border-radius:var(--r);box-shadow:5px 6px 0 var(--schatten);padding:24px 28px 26px}
+.oe .o-rg-kurz .o-kicker{font-size:12px;color:var(--tinte)}
+.oe .o-rg-kurz p{margin-top:14px;font-size:19px;line-height:1.6;font-weight:500;color:var(--tinte)}
+
+.oe .o-rg-raster{padding-top:56px;align-items:start}
+.oe .o-rg-text{grid-column:1;grid-row:1;min-width:0;font-size:18px;line-height:1.72;color:color-mix(in srgb,var(--tinte) 88%,var(--seite))}
+.oe .o-rg-text>section{scroll-margin-top:96px}
+.oe .o-rg-text>section+section{margin-top:52px}
+.oe .o-rg-text h2{font-size:clamp(25px,2.3vw,30px);font-weight:800;letter-spacing:-.03em;line-height:1.18;margin:0 0 16px;max-width:none;color:var(--tinte);text-wrap:balance}
+.oe .o-rg-text p+p{margin-top:18px}
+.oe .o-rg-text strong{color:var(--tinte);font-weight:650}
+.oe .o-rg-text ul,.oe .o-rg-text ol{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px}
+.oe .o-rg-text ul li{position:relative;padding-left:30px}
+.oe .o-rg-text ul li::before{content:"";position:absolute;left:4px;top:.62em;width:10px;height:10px;border-radius:3px;background:var(--lime);border:1.5px solid #111}
+.oe .o-rg-text ol{counter-reset:rg}
+.oe .o-rg-text ol li{position:relative;padding-left:42px;counter-increment:rg}
+.oe .o-rg-text ol li::before{content:counter(rg);position:absolute;left:0;top:.18em;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font:800 14px/1 var(--display);background:var(--lime);color:#111;border:1.5px solid #111}
+
+/* Inhaltsverzeichnis: rechts mitlaufend, schmal darunter als Kasten */
+.oe .o-rg-inhalt{grid-column:2;grid-row:1;position:sticky;top:96px;align-self:start;padding-left:20px;border-left:2px solid var(--linie)}
+.oe .o-rg-inhalt ol{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:4px;counter-reset:inh}
+.oe .o-rg-inhalt li{counter-increment:inh}
+.oe .o-rg-inhalt a{display:grid;grid-template-columns:26px 1fr;gap:4px;text-decoration:none;font-size:14.5px;line-height:1.4;color:var(--muted);padding:6px 0;border-radius:8px}
+.oe .o-rg-inhalt a::before{content:counter(inh,decimal-leading-zero);font:600 11.5px/1.7 var(--mono);color:var(--leise)}
+.oe .o-rg-inhalt a:hover{color:var(--tinte)}
+.oe .o-rg-inhalt a:hover::before{color:var(--tinte)}
+
+/* So hilft dir Prepped */
+.oe .o-rg-prepped{margin-top:60px;background:var(--rg-akzent);border:2px solid var(--rand);border-radius:var(--r);padding:26px 28px 28px;display:grid;gap:14px;justify-items:start}
+.oe .o-rg-prepped h2{font-size:24px;margin:0;line-height:1.15}
+.oe .o-rg-prepped p{font-size:17px;line-height:1.6;color:var(--tinte)}
+.oe .o-rg-prepped .o-knopf{margin-top:4px}
+.oe .o-rg-prepped .o-knopf svg{width:16px;height:16px}
+
+/* So geht's in Prepped (inPrepped): Bildschirmfoto aus der App neben 1–2 Sätzen und einem Knopf; schmal untereinander */
+.oe .o-rg-text>.o-rg-zeigen{margin-top:40px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"bild text" "bild knopf";grid-template-rows:auto 1fr;column-gap:26px;row-gap:16px;align-items:start;background:var(--rg-akzent);border:2px solid var(--rand);border-radius:var(--r);padding:20px}
+.oe .o-rg-text>.o-rg-zeigen+section{margin-top:52px}
+.oe .o-rg-zeigen-bild{grid-area:bild;margin:0;align-self:center;border:1.5px solid var(--rand);border-radius:14px;overflow:hidden;background:#f1f0eb;box-shadow:4px 5px 0 var(--schatten)}
+.oe .o-rg-zeigen-bild img{display:block;width:100%;height:auto}
+.oe .o-rg-zeigen-text{grid-area:text;display:grid;gap:10px;padding-top:4px}
+.oe .o-rg-zeigen .o-kicker{font-size:11.5px;color:var(--tinte)}
+.oe .o-rg-text .o-rg-zeigen h3{font:800 21px/1.2 var(--display);letter-spacing:-.025em;color:var(--tinte);margin:2px 0 0;text-wrap:balance}
+.oe .o-rg-text .o-rg-zeigen p{margin:0;font-size:16px;line-height:1.6;color:var(--tinte)}
+.oe .o-rg-zeigen-knopf{grid-area:knopf;justify-self:start;align-self:start}
+.oe .o-rg-zeigen-knopf svg{width:16px;height:16px}
+
+/* Fragen und Quellen */
+.oe .o-rg-fragen{margin-top:64px}
+.oe .o-rg-fragen h2{margin-bottom:20px}
+.oe .o-rg-fragen .o-faq summary{font-size:18.5px;padding:18px 0}
+.oe .o-rg-fragen .o-faq details p{font-size:17px;line-height:1.65;padding-bottom:20px}
+.oe .o-rg-quellen{margin-top:52px;padding-top:24px;border-top:1px solid var(--linie)}
+.oe .o-rg-text .o-rg-quellen h2{font:600 12.5px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px}
+.oe .o-rg-text .o-rg-quellen ul{gap:8px;margin:0}
+.oe .o-rg-text .o-rg-quellen li{font-size:14px;line-height:1.5;padding-left:18px}
+.oe .o-rg-text .o-rg-quellen li::before{width:6px;height:6px;top:.6em;left:2px;border-radius:50%;border:0;background:var(--leise)}
+.oe .o-rg-quellen a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--linie);text-underline-offset:3px}
+.oe .o-rg-quellen a:hover{color:var(--tinte);text-decoration-color:var(--lime-tief)}
+
+/* ---------- Karten (Übersicht und Weiterlesen) ---------- */
+.oe .o-rg-karten{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:20px}
+.oe .o-rg-karten>li{display:flex;min-width:0}
+.oe .o-rg-karte{flex:1;display:flex;flex-direction:column;gap:12px;text-decoration:none;background:var(--karte);border:1.5px solid var(--linie);border-radius:var(--r);padding:24px 24px 22px;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.oe .o-rg-karte:hover{border-color:var(--rand);transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--schatten)}
+.oe .o-rg-karte b{font:800 21px/1.22 var(--display);letter-spacing:-.025em;text-wrap:balance}
+.oe .o-rg-auszug{font-size:15px;line-height:1.55;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.oe .o-rg-auszug strong{font-weight:inherit}
+.oe .o-rg-mehr{margin-top:auto;padding-top:6px;display:inline-flex;align-items:center;gap:6px;font:700 15px/1 var(--display)}
+.oe .o-rg-mehr svg{width:16px;height:16px;transition:transform .15s ease}
+.oe .o-rg-karte:hover .o-rg-mehr svg{transform:translateX(3px)}
+
+.oe .o-rg-weiter{padding:96px 0 0}
+/* gleiche Breite wie Text und Inhaltsverzeichnis darüber */
+.oe .o-rg-weiter .o-innen{max-width:calc(var(--rg-spalte) + var(--rg-seite) + 72px + 48px)}
+.oe .o-rg-weiter .o-rg-karten{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
+.oe .o-rg-weiter .o-rg-karte b{font-size:19px}
+.oe .o-rg-weiter h2,.oe .o-rg-gruppe-kopf h2{font-size:clamp(30px,3.4vw,44px);margin:0 0 24px;max-width:none}
+
+/* ---------- Übersicht ---------- */
+.oe-f2 .o-rg-held h1{font-size:clamp(48px,6vw,88px)}
+.oe .o-rg-sprung{justify-content:center;margin-top:28px}
+.oe .o-rg-gruppe{padding-top:88px}
+.oe .o-rg-gruppe-kopf{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px;margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid var(--tinte)}
+.oe .o-rg-gruppe-kopf h2{margin:0}
+.oe .o-rg-gruppe-kopf p{color:var(--muted);font-size:16px}
+:root[data-theme="dark"] .oe .o-rg-gruppe-kopf{border-color:var(--linie)}
+@media (prefers-color-scheme: dark){
+:root:not([data-theme="light"]) .oe .o-rg-gruppe-kopf{border-color:var(--linie)}}
+.oe .o-rg-schluss{padding:96px 0 24px}
+.oe .o-rg-prepped-breit{margin:0;grid-template-columns:1fr auto;align-items:center;gap:20px 40px;padding:32px 36px}
+.oe .o-rg-prepped-breit h2{font-size:clamp(26px,2.6vw,34px);margin-bottom:8px}
+.oe .o-rg-prepped-breit p{max-width:60ch;color:var(--muted)}
+.oe-ratgeber .o-fuss{margin-top:96px}
+.oe-ratgeber .o-rg-schluss+.o-fuss,.oe-ratgeber main:has(.o-rg-schluss)+.o-fuss{margin-top:40px}
+
+@media (max-width:1100px){
+  .oe .o-rg-weiter .o-innen{max-width:calc(var(--rg-spalte) + 48px)}
+  .oe .o-rg-spalte,.oe .o-rg-raster{grid-template-columns:minmax(0,var(--rg-spalte))}
+  .oe .o-rg-raster{padding-top:36px}
+  .oe .o-rg-inhalt{grid-column:1;grid-row:auto;position:static;border:1.5px solid var(--linie);border-radius:18px;padding:18px 20px;background:var(--karte);margin-bottom:44px}
+  .oe .o-rg-text{grid-row:auto}
+}
+@media (max-width:560px){
+  .oe .o-rg-kopf{padding-top:26px}
+  .oe .o-rg-kopf .o-pfad{margin-bottom:18px}
+  .oe .o-rg-kopf h1{font-size:clamp(30px,8.4vw,38px);margin:14px 0 14px}
+  .oe .o-rg-meta{font-size:12.5px;flex-direction:column;gap:4px}
+  .oe .o-rg-meta .o-rg-trenn{display:none}
+  .oe .o-rg-kurz{margin-top:24px;padding:18px 18px 20px;box-shadow:4px 5px 0 var(--schatten)}
+  .oe .o-rg-kurz p{font-size:17px;line-height:1.58}
+  .oe .o-rg-text{font-size:17px;line-height:1.68}
+  .oe .o-rg-text>section+section{margin-top:40px}
+  .oe .o-rg-text h2{font-size:23px}
+  .oe .o-rg-prepped{padding:20px 20px 22px;margin-top:48px}
+  .oe .o-rg-text>.o-rg-zeigen{grid-template-columns:minmax(0,1fr);grid-template-areas:"text" "bild" "knopf";grid-template-rows:none;row-gap:18px;padding:18px 16px 20px;margin-top:32px}
+  .oe .o-rg-text>.o-rg-zeigen+section{margin-top:40px}
+  .oe .o-rg-zeigen-bild{box-shadow:3px 4px 0 var(--schatten)}
+  .oe .o-rg-zeigen-knopf{width:100%}
+  .oe .o-rg-prepped .o-knopf{width:100%}
+  .oe .o-rg-fragen{margin-top:52px}
+  .oe .o-rg-fragen .o-faq summary{font-size:17px}
+  .oe .o-rg-karte{padding:20px}
+  .oe .o-rg-karte b{font-size:19px}
+  .oe .o-rg-weiter{padding-top:72px}
+  .oe .o-rg-gruppe{padding-top:64px}
+  .oe .o-rg-prepped-breit{grid-template-columns:minmax(0,1fr);padding:22px}
+  .oe .o-rg-schluss{padding-top:72px}
+  .oe-ratgeber .o-fuss{margin-top:64px}
+}

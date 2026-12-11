@@ -5,7 +5,7 @@ import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
 import { demoAn } from "@/lib/oeffentlich";
 
 export const metadata: Metadata = {
-  title: "Seite nicht gefunden · Prepped",
+  title: { absolute: "Seite nicht gefunden · Prepped" },
   robots: { index: false },
 };
 
