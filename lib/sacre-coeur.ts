@@ -14,6 +14,7 @@
  * (z. B. http://localhost:4012) nur für Tests. Ohne "server-only", weil proxy.ts es auch braucht.
  * In einer Schul-Installation (lib/schul-installation.ts) ist alles aus.
  */
+import { SPRACH_CODES } from "@/lib/sprache";
 import { istSchulInstallation } from "@/lib/schul-installation";
 
 /** Basis-Adresse von Sacré Coeur (ohne / am Ende), oder null = aus */
@@ -65,6 +66,8 @@ export const EIGENE_ADRESSEN = new Set([
   "abgaben", "admin", "anfrage", "api", "baukasten", "chats", "datenschutz", "demo", "e", "eingeladen", "einladung", "eltern", "email-bestaetigen", "faecher", "faq", "fast-fertig", "formelsammlung", "fragen", "freunde", "fuer-schulen", "funktionen", "g", "gruppen",
   "hilfe", "kontakt", "presse", "preise", "schulen", "so-funktionierts", "sprachen", "impressum", "konto", "llms.txt", "indexnow.txt", "kurse", "login", "merkzettel", "mitschriften", "nutzungsbedingungen", "passwort-neu", "passwort-vergessen", "podcast", "postfach",
   "profil", "pruefungen", "ratgeber", "registrieren", "schule", "suche", "tour", "tutor", "uebungen", "unterricht", "video", "wuensche",
+  // Sprach-Vorsilben der öffentlichen Seiten (lib/sprache.ts: /en/pricing …)
+  ...SPRACH_CODES,
 ]);
 
 /** Erstes Stück eines Pfads, wenn er zu einem Fach gehören würde (/<fach>/<thema>…), sonst null */
