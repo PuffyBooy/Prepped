@@ -3,11 +3,14 @@ import Logo from "@/components/Logo";
 import Fragen from "@/components/oeffentlich/Fragen";
 import M from "@/components/oeffentlich/Markiert";
 import ProbierGleich from "@/components/oeffentlich/ProbierGleich";
+import StartLeiste from "@/components/oeffentlich/StartLeiste";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
 import { Randnotiz } from "@/components/wow/Textmarker";
 import type { Frage } from "@/lib/faq";
-import { KEIN_ABO, UNTER14_TEXT, type OeffentlicheLage } from "@/lib/oeffentlich";
+import { demoAn, KEIN_ABO, UNTER14_TEXT, type OeffentlicheLage } from "@/lib/oeffentlich";
+import { ARTIKEL } from "@/lib/ratgeber";
+import { etikett, Fett } from "./ratgeber/text";
 import { schalterAn } from "@/lib/schalter";
 import "@/components/oeffentlich/css/wow-start.css";
 
@@ -19,9 +22,21 @@ import "@/components/oeffentlich/css/wow-start.css";
  * Textmarker in „So funktioniert's“, „Funktionen“ und beim Tutor, eine Randnotiz bei Schritt 3 (Idee 7).
  * Ist der Schalter aus, sieht die Seite aus wie vorher (kein Kärtchen, keine Markierungen).
  */
+/** Drei Ratgeber-Artikel auf der Startseite (lib/ratgeber) – die meistgesuchten Themen */
+const RATGEBER_START = ["schularbeit-vorbereiten", "zentralmatura-mathematik", "vokabeln-lernen"];
+
 export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage; fragen: Frage[] }) {
   const { sp } = lage;
-  const wow = await schalterAn("wow_momente", null);
+  const [wow, demo, selbstHochladen] = await Promise.all([
+    schalterAn("wow_momente", null),
+    // Demo aus (Schalter „demo“): kein Demo-Link, nur „Kostenlos starten“
+    demoAn(),
+    // Ehrlich bleiben: „Foto vom Stoff → Prepped baut“ nur, solange Schüler:innen wirklich selbst hochladen können
+    // (Schalter „schueler_upload“ für alle). Sonst kommt der Stoff von der Lehrkraft.
+    schalterAn("schueler_upload", null),
+  ]);
+  const ratgeber = RATGEBER_START.map((slug) => ARTIKEL.find((a) => a.slug === slug)).filter((a) => a !== undefined);
+  const faecher = ARTIKEL.filter((a) => a.art === "fach");
   return (
     <OeffentlicherRahmen seite="start">
     <section className="o-held" aria-labelledby="titel">
@@ -43,11 +58,19 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
               </span>
             </span>
           </h1>
-          <p className="o-unter">
-            {"Mach ein "}
-            <b>Foto vom Stoff</b>
-            . Prepped baut daraus Lernseite, Lernkarten und Übungen. Du hakst ab, bis du bereit bist.
-          </p>
+          {selbstHochladen ? (
+            <p className="o-unter">
+              {"Mach ein "}
+              <b>Foto vom Stoff</b>
+              . Prepped baut daraus Lernseite, Lernkarten und Übungen. Du hakst ab, bis du bereit bist.
+            </p>
+          ) : (
+            <p className="o-unter">
+              {"Aus dem "}
+              <b>Stoff deiner Lehrkraft</b>
+              {" macht Prepped Lernseite, Lernkarten und Übungen. Du hakst ab, bis du bereit bist."}
+            </p>
+          )}
           <div className="o-aktionen">
             <Link className="o-knopf" href="/registrieren">
               {"Kostenlos starten "}
@@ -63,6 +86,12 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
               <button type="submit">Finde deine Schule</button>
             </form>
           </div>
+          {demo && (
+            <Link className="o-demo-link" href="/demo">
+              {"Erst mal ohne Anmeldung ausprobieren "}
+              <Pfeil />
+            </Link>
+          )}
           {wow && <ProbierGleich />}
         </div>
         <div className="o-buehne" role="img" aria-label="Animation: Ein Foto von Heftnotizen wird zu einer Lernseite mit Formel, Checkliste, Lernkarte und Probetest-Note.">
@@ -931,6 +960,52 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
         </div>
       </div>
     </section>
+    <section className="o-abschnitt o-start-rg" id="ratgeber" aria-labelledby="t-ratgeber">
+      <div className="o-innen">
+        <div className="o-kopfzeile">
+          <div>
+            <span className="o-kicker">
+              <Ok />
+              Ratgeber
+            </span>
+            <h2 id="t-ratgeber">
+              {"Lernen, aber "}
+              <span className="o-mark">richtig.</span>
+            </h2>
+          </div>
+          <p className="o-lead">Konkrete Schritte für Schularbeit, Test und Matura. Auch ohne Konto lesbar.</p>
+        </div>
+        <ul className="o-rg-karten">
+          {ratgeber.map((a) => (
+            <li key={a.slug}>
+              <Link className="o-rg-karte" href={`/ratgeber/${a.slug}`}>
+                <span className="o-rg-etikett">{etikett(a)}</span>
+                <b>{a.h1}</b>
+                <span className="o-rg-auszug">
+                  <Fett text={a.kurz} />
+                </span>
+                <span className="o-rg-mehr">
+                  Lesen
+                  <Pfeil />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <nav className="o-start-rg-fuss" aria-label="Ratgeber nach Fach">
+          <span>Nach Fach:</span>
+          {faecher.map((a) => (
+            <Link key={a.slug} className="o-start-rg-fach" href={`/ratgeber/${a.slug}`}>
+              {etikett(a)}
+            </Link>
+          ))}
+          <Link className="o-start-rg-alle" href="/ratgeber">
+            {`Alle ${ARTIKEL.length} Artikel `}
+            <Pfeil />
+          </Link>
+        </nav>
+      </div>
+    </section>
     <section className="o-abschnitt o-faq" id="faq" aria-labelledby="t-faq">
       <div className="o-innen o-faq-raster">
         <div>
@@ -964,12 +1039,19 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
             {"Kostenlos starten "}
             <Pfeil />
           </Link>
-          <Link className="o-knopf o-geist" href="/schulen">
-            Finde deine Schule
-          </Link>
+          {demo ? (
+            <Link className="o-knopf o-geist" href="/demo">
+              Ohne Anmeldung ausprobieren
+            </Link>
+          ) : (
+            <Link className="o-knopf o-geist" href="/schulen">
+              Finde deine Schule
+            </Link>
+          )}
         </div>
       </div>
     </section>
+    <StartLeiste />
     </OeffentlicherRahmen>
   );
 }
