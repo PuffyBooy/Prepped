@@ -106,6 +106,8 @@ export const user = pgTable("user", {
   lernenZeigen: boolean("lernen_zeigen").notNull().default(false),
   /** Etappe 15 (Schalter baukasten_modi): Baukasten „einfach“ oder „profi“; null = Vorgabe (Lehrkraft/Admin Profi, sonst Einfach) */
   baukastenModus: text("baukasten_modus"),
+  /** Mehrsprachigkeit Etappe 2 (lib/sprache.ts): Sprache der App und der Mails, "de" oder "en" */
+  sprache: text("sprache").notNull().default("de"),
   /** Etappe 5 (Schalter einladungslinks): persönlicher Einladungscode für /e/<code> (wird beim ersten Anzeigen erzeugt) */
   einladeCode: text("einlade_code").unique(),
   /** Etappe 5: über wessen persönlichen Einladungslink sich die Person registriert hat */

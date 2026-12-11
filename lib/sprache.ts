@@ -169,3 +169,17 @@ export function acceptLanguageListe(kopf: string | null | undefined): string[] {
     .sort((a, b) => b.q - a.q)
     .map((x) => x.tag);
 }
+
+/**
+ * Etappe 2 – Sprache der App: Seiten ohne Sprach-Vorsilbe (App, Login, Hilfe …) folgen der gewählten Sprache (Cookie
+ * SPRACH_COOKIE, gesetzt im Konto, im Sprach-Hinweis oder im Umschalter unten). Ausgenommen sind öffentliche Seiten,
+ * die eine eigene Adresse pro Sprache haben (SEITEN, BEREICHE) oder nur Deutsch sind (Schulseiten, Presse) – die
+ * bestimmt allein die Adresse.
+ */
+const NUR_ADRESSE = ["/schulen", "/schule/", "/presse", "/ratgeber"];
+
+export function folgtGewaehlterSprache(dePfad: string): boolean {
+  if (dePfad in SEITEN) return false;
+  if (Object.keys(BEREICHE).some((b) => dePfad.startsWith(b))) return false;
+  return !NUR_ADRESSE.some((p) => dePfad === p || dePfad.startsWith(p.endsWith("/") ? p : p + "/"));
+}

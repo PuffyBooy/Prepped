@@ -14,7 +14,7 @@ import { gesperrt, hostAus } from "@/lib/suchmaschinen";
 import { basisDomain, COOKIE_PRAEFIX } from "@/lib/login-cookie";
 import { istSchulInstallation } from "@/lib/schul-installation";
 import { SC_ALTES_COOKIE, SC_COOKIES, scAdresse } from "@/lib/sacre-coeur";
-import { ausAdresse, fassungen, istSprache, SPRACH_COOKIE, SPRACH_HEADER, type Sprache } from "@/lib/sprache";
+import { ausAdresse, fassungen, folgtGewaehlterSprache, istSprache, SPRACH_COOKIE, SPRACH_HEADER, type Sprache } from "@/lib/sprache";
 
 /** Adresse mit Sprach-Vorsilbe (lib/sprache.ts): Sprache und deutscher Pfad der Seite, auf die intern umgeschrieben wird */
 type SprachZiel = { sprache: Sprache; dePfad: string };
@@ -47,6 +47,11 @@ function weiter(anfrage: NextRequest, ziel?: SprachZiel) {
   kopf.set("x-prepped-pfad", anfrage.nextUrl.pathname + anfrage.nextUrl.search);
   // Sprache (lib/sprache.ts): nur proxy.ts setzt sie, nie der Browser
   kopf.delete(SPRACH_HEADER);
+  // Etappe 2: App-Seiten (ohne eigene Adresse pro Sprache) in der gewählten Sprache (Cookie, lib/sprache.ts)
+  const gewaehlt = anfrage.cookies.get(SPRACH_COOKIE)?.value;
+  // „/“ ist angemeldet die App-Startseite „Heute“ – auch die in der gewählten Sprache
+  const appStart = anfrage.nextUrl.pathname === "/" && Boolean(getSessionCookie(anfrage, { cookiePrefix: COOKIE_PRAEFIX }));
+  if (!ziel && istSprache(gewaehlt) && (appStart || folgtGewaehlterSprache(anfrage.nextUrl.pathname))) kopf.set(SPRACH_HEADER, gewaehlt);
   if (ziel) {
     // /en/pricing → intern dieselbe Seite wie /preise, mit Sprache im Header
     kopf.set(SPRACH_HEADER, ziel.sprache);

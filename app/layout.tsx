@@ -47,6 +47,7 @@ import { schulMarke } from "@/lib/schulen";
 import { akzentVariablen } from "@/lib/schul-verwaltung";
 import { bildFarbeVon } from "@/app/konto/konto-daten";
 import { spracheAktuell } from "@/lib/sprache-server";
+import { SprachRahmen } from "@/components/SprachKontext";
 
 // Die Schriften von „Prepped“. Next.js lädt sie beim Bauen herunter und liefert
 // sie selbst aus (der Browser muss dafür nicht zu Google).
@@ -172,6 +173,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${interTight.variable} ${inter.variable} ${jetbrains.variable} ${hand.variable}`}
     >
       <body>
+        <SprachRahmen sprache={sprache}>
         {fehlerSammler && (
           <>
             {/* React hängt das <meta> in den <head>; instrumentation-client.ts liest es vor dem Start der App */}
@@ -237,6 +239,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Fusszeile feedback={Boolean(feedbackKnopf)} sprache={sprache} />
         <CookieBanner start={cookieWahl} app={appOffline} sprache={sprache} />
         {nutzung && <NutzungMessen konfig={nutzung} />}
+        </SprachRahmen>
       </body>
     </html>
   );

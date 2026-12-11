@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AppSprachWahl from "./AppSprachWahl";
 import CookieLink from "./CookieLink";
 import { FeedbackLink } from "./FeedbackKnopf";
 import Logo from "./Logo";
@@ -23,6 +24,7 @@ export default function Fusszeile({ feedback = false, sprache = "de" }: { feedba
         <Link href={link(sprache, "/nutzungsbedingungen")}>{t.fuss.nutzungsbedingungen}</Link>
         <Link href={link(sprache, "/impressum")}>{t.fuss.impressum}</Link>
         <CookieLink text={t.cookies.titel} />
+        <AppSprachWahl />
       </nav>
     </footer>
   );
