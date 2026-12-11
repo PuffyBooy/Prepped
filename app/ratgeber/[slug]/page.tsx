@@ -40,7 +40,7 @@ export default async function RatgeberArtikelSeite({ params }: Props) {
   const demo = a.inPrepped?.some((k) => k.knopf.href === "/demo") ? await demoAn() : false;
 
   return (
-    <OeffentlicherRahmen seite="ratgeber" familie="f2">
+    <OeffentlicherRahmen seite="ratgeber" familie="f2" aktiv="ratgeber">
       <RatgeberDaten artikel={a} />
       <article className="o-rg-artikel" aria-labelledby="titel">
         <header className="o-rg-kopf">

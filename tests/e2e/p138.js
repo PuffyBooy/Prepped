@@ -21,6 +21,7 @@ let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
 const meta = (p, sel) => p.locator(sel).first().getAttribute('content').catch(() => null);
 const SLUGS = ['schularbeit-vorbereiten', 'zentralmatura-mathematik', 'matura-lernplan', 'lernkarten-lernen', 'vokabeln-lernen', 'pruefungsangst', 'aus-mitschrift-lernen', 'ki-zum-lernen',
+  'matura-2027-aenderungen', 'kompensationspruefung', 'muendliche-matura', 'deutsch-matura-textsorten', 'matura-englisch-writing', 'notenschluessel-schularbeit', 'nachpruefung-lernen', 'nachhilfe-kosten',
   'mathematik', 'englisch', 'deutsch', 'latein', 'franzoesisch', 'biologie'];
 const ldLesen = async (p) => {
   const bloecke = await p.locator('script[type="application/ld+json"]').allTextContents();

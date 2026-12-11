@@ -38,6 +38,7 @@ export async function GET() {
     "",
     "## Ratgeber: Lern-Tipps",
     "",
+    zeile("/ratgeber/matura-countdown", "Matura 2027: Termine und Countdown", "alle amtlichen Termine der Matura 2027 in Österreich (Haupttermin, Kompensation, Herbst- und Wintertermin) mit Tagen bis zur nächsten Klausur"),
     ...ARTIKEL.filter((a) => a.art === "ratgeber").map((a) => zeile(`/ratgeber/${a.slug}`, a.titel, a.beschreibung)),
     "",
     "## Ratgeber: nach Fach",

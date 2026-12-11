@@ -78,7 +78,7 @@ export default {
       a: "An der AHS 270 Minuten, an der BHS 300 Minuten.",
     },
   ],
-  verwandt: ["vokabeln-lernen", "matura-lernplan", "franzoesisch", "schularbeit-vorbereiten"],
+  verwandt: ["matura-englisch-writing", "vokabeln-lernen", "matura-lernplan", "franzoesisch"],
   prepped:
     "Prepped macht aus deinem Englisch-Stoff Lernkarten und Übungen. Mit dem KI-Tutor kannst du dich mündlich abfragen lassen, ideal für Vokabeln.",
   inPrepped: [

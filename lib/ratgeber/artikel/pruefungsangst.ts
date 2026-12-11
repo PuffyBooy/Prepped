@@ -96,7 +96,7 @@ export default {
       a: "Etwas Nervosität ist völlig normal. Wenn die Angst aber dauernd da ist, dich nicht schlafen lässt oder du deshalb die Schule meiden willst, solltest du mit jemandem darüber reden.",
     },
   ],
-  verwandt: ["schularbeit-vorbereiten", "matura-lernplan", "zentralmatura-mathematik"],
+  verwandt: ["schularbeit-vorbereiten", "matura-lernplan", "muendliche-matura", "zentralmatura-mathematik"],
   prepped:
     "Mit dem Probetest in Prepped schreibst du vorab eine Schularbeit mit Punkten und Note von 1 bis 5. So weißt du, wo du stehst, bevor es ernst wird.",
   inPrepped: [

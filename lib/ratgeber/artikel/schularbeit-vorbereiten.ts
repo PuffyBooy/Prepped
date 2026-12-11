@@ -92,7 +92,7 @@ export default {
       a: "Indem du dich selbst testest, statt nur zu lesen: Aufgaben ohne Heft lösen, Lernkarten abfragen und zum Schluss eine Probe-Schularbeit mit Zeitlimit schreiben.",
     },
   ],
-  verwandt: ["pruefungsangst", "aus-mitschrift-lernen", "lernkarten-lernen", "mathematik"],
+  verwandt: ["pruefungsangst", "aus-mitschrift-lernen", "lernkarten-lernen", "notenschluessel-schularbeit"],
   prepped:
     "Prepped macht aus deinen Heftfotos eine Lernseite, Lernkarten und Übungen. Mit der Checkliste siehst du, was noch fehlt, und der Probetest gibt dir vorab eine Note von 1 bis 5.",
   inPrepped: [

@@ -90,7 +90,7 @@ export default {
       a: "Ein negativ beurteiltes Prüfungsgebiet kann nach dem ersten Antritt dreimal wiederholt werden. Bei einer negativen Klausur gibt es außerdem schon im selben Termin die Kompensationsprüfung.",
     },
   ],
-  verwandt: ["zentralmatura-mathematik", "deutsch", "englisch", "pruefungsangst"],
+  verwandt: ["muendliche-matura", "matura-2027-aenderungen", "zentralmatura-mathematik", "pruefungsangst"],
   prepped:
     "In Prepped lädst du deinen Maturastoff genauso hoch wie den Stoff für eine Schularbeit und lernst mit Lernseiten und Lernkarten. Das Matura-Training hat Aufgaben im Format der Matura, und mit dem KI-Tutor kannst du dich mündlich abfragen lassen.",
   inPrepped: [

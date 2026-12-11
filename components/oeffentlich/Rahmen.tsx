@@ -19,13 +19,14 @@ import "./css/ratgeber.css";
  *
  * familie: Stil-Familie der Unterseite (f1 Preise/Funktionen/So funktioniert's, f2 FAQ/Für Schulen/Demo/…, f3 Schulen/404/Rechtliches)
  */
-export type NavPunkt = "funktionen" | "so-funktionierts" | "preise" | "fuer-schulen" | "faq";
+export type NavPunkt = "funktionen" | "so-funktionierts" | "preise" | "fuer-schulen" | "ratgeber" | "faq";
 
 const NAV: { id: NavPunkt; href: string; text: string }[] = [
   { id: "funktionen", href: "/funktionen", text: "Funktionen" },
   { id: "so-funktionierts", href: "/so-funktionierts", text: "So funktioniert's" },
   { id: "preise", href: "/preise", text: "Preise" },
   { id: "fuer-schulen", href: "/fuer-schulen", text: "Für Schulen" },
+  { id: "ratgeber", href: "/ratgeber", text: "Ratgeber" },
   { id: "faq", href: "/faq", text: "FAQ" },
 ];
 
