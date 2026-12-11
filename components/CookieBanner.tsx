@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { COOKIE_WAHL, type CookieWahl, wahlLesen, wahlText } from "@/lib/cookie-wahl";
+import { COOKIE_GEAENDERT, COOKIE_WAHL, type CookieWahl, wahlLesen, wahlText } from "@/lib/cookie-wahl";
 import { dienstAnwenden } from "@/lib/app-dienst";
 
 /** Öffnet das Banner wieder (Link „Cookies“ in der Fußzeile) */
@@ -49,6 +49,7 @@ export default function CookieBanner({ start, app = false }: { start: string | n
   function fertig(w: CookieWahl) {
     if (wahl?.statistik && !w.statistik) void fetch("/api/besuch", { method: "DELETE" }).catch(() => {});
     speichern(w);
+    window.dispatchEvent(new CustomEvent(COOKIE_GEAENDERT, { detail: w }));
     setWahl(w);
     setEntwurf(w);
     setOffen(false);
@@ -61,8 +62,10 @@ export default function CookieBanner({ start, app = false }: { start: string | n
       <div className="stapel" style={{ gap: 6 }}>
         <b>Cookies</b>
         <p className="klein">
-          Fürs Anmelden sind ein paar Cookies nötig. Mit deiner Erlaubnis zählen wir außerdem Besuche (ohne IP, nur auf unserem Server) und
-          speichern Schriften und Programmteile auf deinem Gerät, damit Prepped schneller lädt. <Link href="/datenschutz#cookies">Mehr dazu</Link>
+          Fürs Anmelden sind ein paar Cookies nötig. Mit deiner Erlaubnis messen wir außerdem, wie Prepped genutzt wird: Seiten, Klicks und
+          Sitzungsaufzeichnungen mit verdeckten Texten (PostHog, Server in der EU, über unseren Server ohne deine IP). Und wir speichern Schriften
+          und Programmteile auf deinem Gerät, damit Prepped schneller lädt. <b>Unter 14?</b> Dann bitte nur „Nur nötige“ – oder frag deine Eltern.{" "}
+          <Link href="/datenschutz#cookies">Mehr dazu</Link>
         </p>
       </div>
       {einzeln && (
@@ -72,7 +75,7 @@ export default function CookieBanner({ start, app = false }: { start: string | n
           </label>
           <label className="haken klein">
             <input type="checkbox" checked={entwurf.statistik} onChange={(e) => setEntwurf({ ...entwurf, statistik: e.target.checked })} />
-            <span>Statistik – welche Seiten wie oft besucht werden</span>
+            <span>Statistik – Nutzung messen: Seiten, Klicks, Aufzeichnungen mit verdeckten Texten (PostHog, EU)</span>
           </label>
           <label className="haken klein">
             <input type="checkbox" checked={entwurf.cache} onChange={(e) => setEntwurf({ ...entwurf, cache: e.target.checked })} />

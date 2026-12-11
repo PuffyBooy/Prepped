@@ -4,6 +4,7 @@ import path from "node:path";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/lib/db";
+import { nutzungDatenLoeschen } from "@/lib/nutzung-loeschen";
 import {
   abgabe,
   abgabeDatei,
@@ -379,4 +380,6 @@ export async function kontoLoeschen(userId: string) {
     const b = f.bild ? feedbackBildPfad(f.bild) : null;
     if (b) await fs.rm(b.pfad, { force: true });
   }
+  // Nutzungsanalyse (PostHog): Person samt Ereignissen dort löschen – wirft nie
+  await nutzungDatenLoeschen(userId);
 }

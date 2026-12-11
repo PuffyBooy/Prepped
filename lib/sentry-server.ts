@@ -4,7 +4,7 @@ import path from "node:path";
 import * as Sentry from "@sentry/nextjs";
 import { dsnZerlegen, raten, umgebung, zielJetzt } from "@/lib/fehler-sammler";
 import { DATEN_SAMMELN, IGNORIEREN, istLaerm } from "@/lib/sentry-filter";
-import { ereignisSaeubern, objektSaeubern } from "@/lib/sentry-saeubern";
+import { ereignisSaeubern, objektSaeubern, textSaeubern } from "@/lib/sentry-saeubern";
 
 /**
  * Fehler-Sammler am Server mit dem offiziellen Sentry-SDK (@sentry/nextjs): Fehler mit Stacktrace (Source Maps),
@@ -53,6 +53,12 @@ export function starten(dsn: string) {
     // Leistungsdaten gehen in v11 als einzelne Spans (nicht als Transaktion): auch hier Adressen und E-Mails säubern
     beforeSendSpan: (span) => objektSaeubern(span),
     beforeSendTransaction: (e) => ereignisSaeubern(e as unknown as Record<string, unknown>) as unknown as typeof e,
+    // Logs (Sentry → Explore → Logs): Warnungen und Fehler aus dem Server-Log (console.warn/console.error), mit dem
+    // Trace der Anfrage verknüpft – so sieht man neben einem Fehler, was der Server dazu geschrieben hat. Kein info/log
+    // (zu viel, Gratis-Kontingent). Gesäubert wie alles andere: keine E-Mails, keine Abfrage-Teile, nur die undurchsichtige
+    // Kennung als Person, höchstens 2000 Zeichen.
+    integrations: [Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] })],
+    beforeSendLog: (log) => logSaeubern(log),
     beforeBreadcrumb: (b) => (b.category === "console" && b.level !== "error" && b.level !== "warning" ? null : b),
     transport: (optionen: Parameters<typeof Sentry.makeNodeTransport>[0]) =>
       Sentry.createTransport(optionen, async (anfrage) => {
@@ -95,6 +101,22 @@ export function starten(dsn: string) {
     },
   };
   console.log(`[fehler-sammler] Sentry am Server aktiv (${umgebung()}, Release ${process.env.SENTRY_RELEASE?.slice(0, 7) || "unbekannt"}, Leistungsdaten ${raten().leistung} %)`);
+}
+
+/** Log-Eintrag säubern (siehe beforeSendLog oben); Einträge des Sammlers selbst und von Sentry fallen weg */
+export function logSaeubern<T extends { message: unknown; attributes?: Record<string, unknown> }>(log: T): T | null {
+  const text = typeof log.message === "string" ? log.message : String(log.message ?? "");
+  if (/^\[?sentry\b|\[fehler-sammler\]/i.test(text)) return null;
+  log.message = textSaeubern(text).slice(0, 2000);
+  if (log.attributes) {
+    for (const k of Object.keys(log.attributes)) {
+      // nur die undurchsichtige Kennung, nie Name oder E-Mail
+      if (k === "user.email" || k === "user.name") delete log.attributes[k];
+      else if (k.startsWith("sentry.message.parameter.")) log.attributes[k] = objektSaeubern(log.attributes[k]);
+      else if (typeof log.attributes[k] === "string") log.attributes[k] = textSaeubern(log.attributes[k] as string);
+    }
+  }
+  return log;
 }
 
 /** Envelope-Kopf auf einen anderen DSN umschreiben (Admin hat ihn nach dem Start geändert) */
