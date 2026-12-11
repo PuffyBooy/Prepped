@@ -1,5 +1,7 @@
 import { demoWeltLesen, restMinuten } from "@/lib/demo";
 import CookieBanner from "@/components/CookieBanner";
+import NutzungMessen from "@/components/NutzungMessen";
+import { nutzungErlaubt, nutzungKonfig } from "@/lib/nutzung";
 import { COOKIE_WAHL } from "@/lib/cookie-wahl";
 import type { Metadata, Viewport } from "next";
 import { Caveat, Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
@@ -107,11 +109,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // so läuft die Abfrage schon jetzt nebenher (planVon merkt sich das Ergebnis pro Anfrage). Gleiche Bedingungen wie dort.
   if (nutzer && nutzer.rolle !== "admin" && !nutzer.demo) void startphaseStand().then((sp) => (sp.vorankuendigung ? planVon(nutzer) : null)).catch(() => {});
   // Leistung: alles, was nur die Person braucht, gleichzeitig holen statt nacheinander (jede Runde zur Datenbank kostet)
-  const [[faecher, pruefungen], banner, fehlerSammler, demoBis, funktionen, mitLehrkraft, [marke, bildFarbe], [tester, feedbackKnopf]] = await Promise.all([
+  const [[faecher, pruefungen], banner, fehlerSammlerRoh, demoBis, funktionen, mitLehrkraft, [marke, bildFarbe], [tester, feedbackKnopf]] = await Promise.all([
     nutzer ? inhaltOptionen(nutzer).then((optionen) => Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)])) : Promise.resolve([[], []] as [Awaited<ReturnType<typeof faecherLesen>>, Awaited<ReturnType<typeof pruefungenLesen>>]),
     bannerLesen(),
     // Fehler-Sammler (Admin → Überwachung): Sentry im Browser nachladen, falls eingetragen (instrumentation-client.ts)
-    browserKonfig(),
+    // dazu Nutzungsmessung (PostHog, lib/nutzung.ts) – sagt auch, ob die Person unter 14 ist (dann kein Replay)
+    Promise.all([browserKonfig(), nutzungErlaubt(nutzer).catch(() => false)]),
     nutzer?.demo ? demoWeltLesen(nutzer.demo).then((w) => w?.bis) : Promise.resolve(null),
     // Feature-Schalter (lib/schalter.ts): Links zu abgeschalteten Funktionen fehlen in Menüs und Schnellsuche
     nutzer ? aktiveFunktionen(nutzer) : Promise.resolve(null),
@@ -122,6 +125,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // Etappe 3c: Tester-Abzeichen und Feedback-Knopf (Feature-Schalter, lib/schalter.ts); nicht in der Demo und nicht beim „Ansehen als“
     nutzer && !nutzer.demo && !nutzer.ansichtVon ? Promise.all([istTester(nutzer.id), schalterAn("feedback_knopf", nutzer)]) : Promise.resolve([false, false] as const),
   ]);
+  const [fehlerKonfig, replayErlaubt] = fehlerSammlerRoh;
+  const nutzung = nutzungKonfig(nutzer, replayErlaubt);
+  // Sentry-Session-Replay nie für unter 14 (und „noch nicht beantwortet“), Demo und „Als Nutzer ansehen“
+  const fehlerSammler = fehlerKonfig && !replayErlaubt ? { ...fehlerKonfig, replay: 0, replayFehler: 0 } : fehlerKonfig;
   // Aktives Feedback (lib/umfragen.ts): die Karte „Wie war das?“ – nur, wenn der Schalter „umfragen“ an ist
   const umfragenAn = Boolean(nutzer && !nutzer.demo && !nutzer.ansichtVon && !nutzer.ohneBenutzername && (await schalterAn("umfragen", nutzer)));
   const alleKommend = aufteilen(pruefungen).kommend;
@@ -226,6 +233,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {umfragenAn && <UmfrageHost />}
         <Fusszeile feedback={Boolean(feedbackKnopf)} />
         <CookieBanner start={cookieWahl} app={appOffline} />
+        {nutzung && <NutzungMessen konfig={nutzung} />}
       </body>
     </html>
   );

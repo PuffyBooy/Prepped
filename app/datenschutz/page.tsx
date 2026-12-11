@@ -114,7 +114,12 @@ export default async function DatenschutzSeite() {
       <section className="o-kurz-box" id="kurz">
         <h2>Kurz gesagt</h2>
         <ul>
-          <li>Wir speichern nur, was Prepped zum Lernen braucht. Keine Werbung, keine fremden Analyse-Dienste, kein Verkauf von Daten.</li>
+          <li>Wir speichern nur, was Prepped zum Lernen braucht. Keine Werbung, kein Verkauf von Daten.</li>
+          <li>
+            Nur wenn du im Cookie-Banner <b>„Statistik“</b> erlaubst, messen wir, wie Prepped genutzt wird (mit PostHog, Server in der EU, ohne
+            deine IP-Adresse, ohne Namen). Bist du unter 14, ist das in deinem Konto immer aus. Widerrufen kannst du jederzeit über „Cookies“
+            unten auf jeder Seite.
+          </li>
           <li>
             Deine Übungen, Ergebnisse, dein Fehlerheft, deine Noten im Notenrechner und deine Tutor-Gespräche siehst <b>nur du</b> – auch
             Lehrkräfte nicht. In Gruppen sehen die anderen Mitglieder, was du dort teilst, und – nur wenn du es einschaltest – woran du gerade lernst.
@@ -482,8 +487,26 @@ export default async function DatenschutzSeite() {
               dauer: "14 Monate",
             },
             {
+              daten: (
+                <>
+                  <b>Nutzungsanalyse (PostHog)</b>, falls eingerichtet: welche Seiten du aufrufst, worauf du klickst (welcher Knopf oder Link – nie,
+                  was du eintippst), von welcher Website du kommst, Gerätetyp, Browser und Bildschirmgröße, bei der Registrierung, ob du den zweiten
+                  Schritt erreicht und abgeschickt hast, und eine Zufallskennung deines Browsers. Dazu Sitzungsaufzeichnungen: wie die Seite aufgebaut
+                  war und wohin geklickt und gescrollt wurde – alle Texte und Eingaben unkenntlich, Bilder ausgeblendet, keine Inhalte von Anfragen.
+                  Bist du angemeldet, kommt eine verschlüsselte Kennung deines Kontos dazu, aus der sich weder Name, E-Mail-Adresse noch Konto-Nummer
+                  ablesen lassen, und deine Rolle (Schüler:in, Lehrkraft, Admin). Alles läuft über unseren eigenen Server, der deine IP-Adresse und
+                  Cookies entfernt – PostHog erfährt also weder deine IP-Adresse noch deinen Standort. Nie bei Schüler:innen, die nicht bestätigt haben,
+                  dass sie mindestens 14 sind, nie in Demo-Konten (siehe „Kinder und Jugendliche“)
+                </>
+              ),
+              zweck: "verstehen, wie Prepped genutzt wird, wo es hakt und wo Neue hängen bleiben – um es zu verbessern; keine Werbung, kein Verkauf",
+              grundlage: einwilligung + " und § 165 Abs. 3 TKG 2021 – nur wenn du im Cookie-Banner „Statistik“ erlaubst; widerrufbar jederzeit über „Cookies“ unten auf jeder Seite",
+              dauer:
+                "bei PostHog 12 Monate, dann gelöscht; löschst du dein Konto, löschen wir dort auch deine Daten samt Ereignissen und Aufzeichnungen. Die Kennung in deinem Browser, bis du die Einwilligung widerrufst",
+            },
+            {
               daten:
-                "Fehlerberichte: Art und Text des Fehlers, Programmstelle, Seite als allgemeines Muster (z. B. „/profil/[name]“, ohne Namen, Codes oder Teile nach „?“), Browser und Gerätetyp, Programmversion, deine Rolle und eine verschlüsselte Kennung deines Kontos, aus der sich weder Name noch E-Mail-Adresse ablesen lassen – keine IP-Adresse, keine Eingaben",
+                "Fehlerberichte: Art und Text des Fehlers, Programmstelle, Seite als allgemeines Muster (z. B. „/profil/[name]“, ohne Namen, Codes oder Teile nach „?“), Browser und Gerätetyp, Programmversion, deine Rolle und eine verschlüsselte Kennung deines Kontos, aus der sich weder Name noch E-Mail-Adresse ablesen lassen – keine IP-Adresse, keine Eingaben. Dazu Warnungen und Fehlermeldungen aus dem Protokoll unseres Servers, mit derselben Säuberung (ohne E-Mail-Adressen und Teile nach „?“)",
               zweck: "Fehler schnell finden und beheben",
               grundlage: interesse,
               dauer: "beim Fehler-Dienst höchstens 90 Tage (siehe Empfänger)",
@@ -497,7 +520,7 @@ export default async function DatenschutzSeite() {
             },
             {
               daten:
-                "Sitzungsaufzeichnung, nur für einen kleinen, zufälligen Teil der Besuche (meist nur die Zeit kurz vor einem Fehler): wie die Seite aufgebaut war, wohin geklickt und gescrollt wurde. Alle Texte und Eingaben sind dabei unkenntlich gemacht, Bilder, Videos und eingebettete Inhalte fehlen ganz, Inhalte von Anfragen werden nicht aufgezeichnet",
+                "Sitzungsaufzeichnung, nur für einen kleinen, zufälligen Teil der Besuche (meist nur die Zeit kurz vor einem Fehler): wie die Seite aufgebaut war, wohin geklickt und gescrollt wurde. Alle Texte und Eingaben sind dabei unkenntlich gemacht, Bilder, Videos und eingebettete Inhalte fehlen ganz, Inhalte von Anfragen werden nicht aufgezeichnet. Nie bei Schüler:innen, die nicht bestätigt haben, dass sie mindestens 14 sind",
               zweck: "sehen, wo Fehler entstehen und wo Neue hängen bleiben",
               grundlage: einwilligung + " – nur wenn du im Cookie-Banner „Statistik“ erlaubst",
               dauer: "beim Fehler-Dienst höchstens 90 Tage",
@@ -749,7 +772,10 @@ export default async function DatenschutzSeite() {
           <li>
             <b>Statistik:</b> <span className="mono">prepped_besucher</span> (eine Zufallszahl, 12 Monate) – siehe „Website und Betrieb“ oben. Die
             Besucherstatistik bleibt auf unserem Server. Zusätzlich darf dann bei einem kleinen Teil der Besuche eine Sitzungsaufzeichnung mit
-            unkenntlich gemachten Texten und Eingaben an den Fehler-Dienst gehen (siehe „Website und Betrieb“).
+            unkenntlich gemachten Texten und Eingaben an den Fehler-Dienst gehen (siehe „Website und Betrieb“). Für die Nutzungsanalyse (PostHog)
+            speichert dein Browser Einträge im localStorage, die mit <span className="mono">ph_</span> beginnen (eine Zufallskennung deines
+            Browsers und die laufende Sitzung) – PostHog setzt keine Cookies. Ziehst du die Einwilligung zurück oder gibst du bei der Registrierung
+            an, unter 14 zu sein, werden diese Einträge gelöscht.
           </li>
           <li>
             <b>Schneller laden:</b> Ein Service Worker speichert Schriften, Formel-Dateien und Programmteile auf deinem Gerät. Es werden keine Daten
@@ -819,6 +845,13 @@ export default async function DatenschutzSeite() {
             Speicherort in der EU, als Auftragsverarbeiter. Die Daten gehen zuerst an unseren eigenen Server und erst von dort weiter, Sentry erfährt
             deine IP-Adresse also nicht. Sentry bekommt nur die Angaben aus „Website und Betrieb“, keinen Namen, keine E-Mail-Adresse und keine
             Eingaben. Für einen Zugriff aus den USA gelten die EU-Standardvertragsklauseln bzw. das EU-US Data Privacy Framework.
+          </li>
+          <li>
+            <b>Nutzungsanalyse</b> (falls eingerichtet, nur mit deiner Einwilligung „Statistik“): PostHog Inc., USA, als Auftragsverarbeiter. Die
+            Daten werden in der EU gespeichert (Frankfurt). Sie gehen zuerst an unseren eigenen Server und erst von dort ohne IP-Adresse und ohne
+            Cookies weiter. PostHog bekommt nur die Angaben aus „Website und Betrieb“, keinen Namen, keine E-Mail-Adresse und keine Eingaben. Ein
+            Zugriff aus den USA (etwa durch den Support von PostHog) ist möglich; dafür gelten das EU-US Data Privacy Framework bzw. die
+            EU-Standardvertragsklauseln (Art. 45 bzw. Art. 46 Abs. 2 lit. c DSGVO).
           </li>
           <li>
             <b>Verfügbarkeits-Überwachung</b> (falls eingerichtet): unser Server meldet einem Überwachungsdienst alle paar Minuten „läuft“ – ohne
@@ -922,10 +955,17 @@ export default async function DatenschutzSeite() {
         </p>
         <p>
           Bist du jünger, schicken wir auf deinen Wunsch eine E-Mail an einen Elternteil. Erst wenn dort auf „Zustimmen“ getippt wird, kannst du die
-          KI-Funktionen nutzen; die Statistik-Cookies bitte ebenfalls erst dann erlauben. Lernseiten, Lernkarten, Gruppen und alles ohne KI gehen
+          KI-Funktionen nutzen. Lernseiten, Lernkarten, Gruppen und alles ohne KI gehen
           sofort. Wir speichern dafür die <b>E-Mail-Adresse der Eltern</b>, wann angefragt und wann zugestimmt wurde (als Nachweis, bis dein Konto
           gelöscht wird) und einen Bestätigungslink (nur als Hash, 14 Tage gültig). Rechtsgrundlage: Art. 6 Abs. 1 lit. c i. V. m. Art. 8 DSGVO und
           § 4 Abs. 4 DSG. Eltern können die Zustimmung jederzeit widerrufen und ihre Rechte für ihr Kind über die Adresse oben geltend machen.
+        </p>
+        <p>
+          <b>Statistik:</b> Die Nutzungsanalyse (PostHog) und die Sitzungsaufzeichnung beim Fehler-Dienst sind für unter 14-Jährige ausgeschaltet –
+          auch wenn im Cookie-Banner „Statistik“ erlaubt ist und auch mit Zustimmung der Eltern. Das gilt in deinem Konto, solange du nicht mit
+          „Ja, mindestens 14“ geantwortet hast (also auch, wenn du die Frage noch nicht beantwortet hast). Wählst du bei der Registrierung „unter
+          14“, wird die Messung sofort beendet und die Kennung in deinem Browser gelöscht. Ohne Konto wissen wir dein Alter nicht: Bist du unter 14,
+          wähle im Cookie-Banner bitte „Nur nötige“ – oder frag zuerst deine Eltern.
         </p>
         <p>
           Zum Schutz von Kindern zeigen wir bei unter 14-Jährigen auf der öffentlichen Einladungsseite keinen Namen und zeigen niemandem außer dem
@@ -937,7 +977,8 @@ export default async function DatenschutzSeite() {
         <Titel id="aenderungen" />
         <p>
           Wenn sich etwas Wesentliches ändert, zum Beispiel ein Dienst dazukommt, passen wir diese Seite an. Betrifft die Änderung die
-          KI-Funktionen, fragen wir dich vor der nächsten KI-Nutzung erneut um deine Einwilligung.
+          KI-Funktionen, fragen wir dich vor der nächsten KI-Nutzung erneut um deine Einwilligung. Ändert sich, was unter „Statistik“ im
+          Cookie-Banner passiert, fragen wir dich dort neu.
         </p>
         <p className="leise klein">
           Siehe auch: <Link href="/nutzungsbedingungen">Nutzungsbedingungen</Link> · <Link href="/impressum">Impressum</Link>

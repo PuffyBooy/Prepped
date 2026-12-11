@@ -4,6 +4,7 @@ import { startTransition, useActionState, useRef, useState } from "react";
 import { benutzernameFrei, type NamePruefungLive, type NameStand, registrieren, type RegistrierenStatus } from "./aktionen";
 import { useBotSchutz } from "@/lib/browser/botschutz";
 import SchulWahl from "@/components/SchulWahl";
+import { nutzungEreignis, nutzungStoppen } from "@/lib/browser/nutzung";
 
 /** Felder von Schritt 1 (in dieser Reihenfolge geprüft) */
 const SCHRITT1 = ["vorname", "nachname", "benutzername", "email", "passwort"];
@@ -36,6 +37,7 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true, fes
       daten.set("bot_aufgabe", b.aufgabe);
       daten.set("bot_loesung", b.loesung);
     }
+    if (daten.get("mind14") !== "nein") nutzungEreignis("registrierung_abgeschickt", { einladung: Boolean(einladung) });
     const neu = await registrieren(vorher, daten);
     // Fehler bei Name, E-Mail oder Passwort: zurück zu Schritt 1 (die Eingaben bleiben stehen)
     if (neu.schritt) setSchritt(neu.schritt);
@@ -85,6 +87,8 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true, fes
   async function weiter() {
     if (await schritt1Pruefen()) {
       setSchritt(2);
+      // Nutzungsmessung (nur mit Einwilligung): Trichter Startseite → Registrieren → Schritt 2 → abgeschickt
+      nutzungEreignis("registrierung_schritt_2", { einladung: Boolean(einladung) });
       setTimeout(() => (feld("klassenCode") ?? document.getElementById("schulSuche"))?.focus(), 0);
     }
   }
@@ -271,7 +275,7 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true, fes
               <input type="radio" name="mind14" value="ja" checked={mind14 === "ja"} onChange={() => setMind14("ja")} /> Ja
             </label>
             <label className="reihe" style={{ gap: 6, fontWeight: 500, justifyContent: "flex-start" }}>
-              <input type="radio" name="mind14" value="nein" checked={mind14 === "nein"} onChange={() => setMind14("nein")} /> Nein
+              <input type="radio" name="mind14" value="nein" checked={mind14 === "nein"} onChange={() => (setMind14("nein"), nutzungStoppen())} /> Nein
             </label>
           </div>
           <span className="hilfe">Unter 14 brauchen die KI-Funktionen (z. B. der Tutor) die Zustimmung deiner Eltern. Alles andere geht sofort. Wir speichern kein Geburtsdatum.</span>

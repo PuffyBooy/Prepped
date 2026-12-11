@@ -66,6 +66,7 @@ import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeTextOderNull, pruefeTe
 import { fehlerText as sichererFehlerText, NutzerFehler } from "@/lib/fehler";
 import { AUSDRUCK, dialogSprechen, istDialogModell, sprechen, STIMM_MODELLE, stimmEinstellungenLesen, stimmEinstellungenSpeichern, stimmenLaden, type Ausdruck, type Stimme } from "@/lib/stimme";
 import { mp3Saeubern } from "@/lib/mp3";
+import { nutzungDatenLoeschen } from "@/lib/nutzung-loeschen";
 
 export type Ergebnis = { ok: boolean; text: string; passwort?: string; link?: string };
 
@@ -126,6 +127,8 @@ export async function nutzerLoeschen(userId: string): Promise<Ergebnis> {
     await protokollieren("warnung", "konten", `${await nameVon(userId)} gelöscht`, wer(ich), { zielId: userId });
     // Seitenaufrufe und Tutor-Fragen bleiben (ohne Namen) für die Gesamtstatistik erhalten.
     await auth.api.removeUser({ body: { userId }, headers: await headers() });
+    // Nutzungsanalyse (PostHog): Person samt Ereignissen dort löschen – wirft nie
+    await nutzungDatenLoeschen(userId);
     revalidatePath("/admin/nutzer");
     return { ok: true, text: "Gelöscht." };
   } catch (e) {
