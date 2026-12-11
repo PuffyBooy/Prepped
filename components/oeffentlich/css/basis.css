@@ -542,7 +542,7 @@
 }
 
 /* Startseite: Link zur Demo unter den Knöpfen im Startbild */
-.oe .o-demo-link{display:inline-flex;align-items:center;gap:6px;margin-top:12px;line-height:1.3;font-weight:600;color:var(--tinte);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+.oe .o-demo-link{display:inline-flex;align-items:center;gap:6px;margin-top:10px;line-height:1.3;font-weight:600;color:var(--tinte);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
 .oe .o-demo-link svg{width:16px;height:16px}
 .oe .o-demo-link:hover{text-decoration-thickness:2.5px}
 /* Startseite: Ratgeber-Block (Karten aus ratgeber.css) */
@@ -557,4 +557,5 @@
 .oe .o-start-rg-fach{display:inline-flex;align-items:center;font-weight:600;font-size:15px;border:1.5px solid var(--tinte);background:var(--karte);color:var(--tinte);border-radius:99px;padding:8px 14px;text-decoration:none;min-height:40px}
 .oe .o-start-rg-fach:hover{background:var(--tinte);color:var(--seite)}
 /* mit Demo-Link darunter rückt „Probier's gleich“ etwas näher (Startbild bleibt so hoch wie die Bühne) */
-.oe .o-demo-link + .o-probier{margin-top:16px}
+.oe .o-demo-link + .o-probier{margin-top:6px}
+.oe .o-held .o-aktionen:has(+ .o-demo-link){margin-top:20px}
