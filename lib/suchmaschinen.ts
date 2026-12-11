@@ -53,7 +53,7 @@ export const BESCHREIBUNG =
  * strukturierten Daten (app/StrukturDaten.tsx): So erkennt Google, dass sie zur selben Marke gehören (Knowledge Panel).
  * Nur Profile eintragen, die es wirklich gibt und die öffentlich erreichbar sind.
  */
-export const PROFILE: string[] = [];
+export const PROFILE: string[] = ["https://www.linkedin.com/company/prepped-at/"];
 
 /** Gemeinsame Open-Graph-Angaben (Seiten, die openGraph setzen, ersetzen die aus dem Layout ganz – darum hier) */
 export const OG_STANDARD = { siteName: "Prepped", locale: "de_AT", type: "website" } as const;

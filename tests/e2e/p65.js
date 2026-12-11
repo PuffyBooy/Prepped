@@ -70,6 +70,7 @@ const meta = (p, sel) => p.locator(sel).first().getAttribute('content').catch(()
     const app = daten?.['@graph']?.find((x) => x['@type'] === 'WebApplication');
     pruef(app?.applicationCategory === 'EducationalApplication' && !app.offers, 'Lernplattform ohne erfundenen Preis');
     pruef(daten?.['@graph']?.find((x) => x['@type'] === 'Organization')?.logo?.url === B + '/icon-512.png', 'Logo absolut');
+    pruef(daten?.['@graph']?.find((x) => x['@type'] === 'Organization')?.sameAs?.includes('https://www.linkedin.com/company/prepped-at/'), 'Organisation mit LinkedIn (sameAs)');
     // Nonce: im rohen HTML gleich wie in der CSP der Antwort
     const roh = await r.get('/');
     const html = await roh.text();
