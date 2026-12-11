@@ -4,38 +4,43 @@ import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { Ok } from "@/components/oeffentlich/Symbole";
 import { faqGruppen } from "@/lib/faq";
 import { oeffentlicheLage } from "@/lib/oeffentlich";
+import { link } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import StrukturDaten from "../StrukturDaten";
 import FaqListe from "./FaqListe";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = oeffentlicheSeite({
-  titel: "Häufige Fragen · Prepped",
-  beschreibung: "Antworten zu Prepped: gratis in der Startphase, Plus, KI-Tutor, Datenschutz, Fragen von Eltern und Schulen.",
-  pfad: "/faq",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].meta;
+  return oeffentlicheSeite({ titel: t.titel, beschreibung: t.beschreibung, pfad: "/faq", sprache });
+}
 
 /** FAQ (Etappe 6): Fragen aus lib/faq.ts, dazu die FAQPage-Daten für Suchmaschinen. */
 export default async function FaqSeite() {
-  const gruppen = faqGruppen(await oeffentlicheLage());
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].band;
+  const gruppen = faqGruppen(await oeffentlicheLage(), sprache);
   return (
     <OeffentlicherRahmen seite="faq" familie="f2" aktiv="faq">
-      <StrukturDaten fragen={gruppen.flatMap((g) => g.fragen)} pfad="/faq" />
-      <FaqListe gruppen={gruppen} />
+      <StrukturDaten fragen={gruppen.flatMap((g) => g.fragen)} pfad={link(sprache, "/faq")} sprache={sprache} />
+      <FaqListe gruppen={gruppen} sprache={sprache} />
     <section className="o-nacht o-nacht-band" id="frage" aria-labelledby="t-frage">
       <div className="o-innen o-kontaktband">
         <div>
           <span className="o-kicker">
             <Ok />
-            Noch offen?
+            {t.kicker}
           </span>
           <h2 id="t-frage">
-            {"Frage nicht dabei? "}
-            <span className="o-hl">Schreib uns.</span>
+            {t.titel}
+            <span className="o-hl">{t.titelHl}</span>
           </h2>
-          <p className="o-lead">Wir antworten persönlich. Gute Fragen landen danach hier im FAQ.</p>
+          <p className="o-lead">{t.lead}</p>
         </div>
         <div className="o-fq-wege">
-          <Link className="o-fq-weg o-hellinsel" href="/kontakt">
+          <Link className="o-fq-weg o-hellinsel" href={link(sprache, "/kontakt")}>
             <span className="o-fq-weg-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="3" y="5" width="18" height="14" rx="3" />
@@ -44,8 +49,8 @@ export default async function FaqSeite() {
             </span>
             {" "}
             <span>
-              <b>Nachricht schreiben</b>
-              <small>Antwort von einem Menschen</small>
+              <b>{t.nachricht}</b>
+              <small>{t.nachrichtKlein}</small>
             </span>
             {" "}
             <svg className="o-fq-pfeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -56,22 +61,22 @@ export default async function FaqSeite() {
             <span className="o-fq-weg-icon">?</span>
             {" "}
             <span>
-              <b>Hilfe-Center</b>
-              <small>Anleitungen zu allem in Prepped</small>
+              <b>{t.hilfe}</b>
+              <small>{t.hilfeKlein}</small>
             </span>
             {" "}
             <svg className="o-fq-pfeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
           </Link>
-          <Link className="o-fq-weg" href="/fuer-schulen#anfrage">
+          <Link className="o-fq-weg" href={link(sprache, "/fuer-schulen#anfrage")}>
             <span className="o-fq-weg-icon">
               <Ok />
             </span>
             {" "}
             <span>
-              <b>Anfrage für Schulen</b>
-              <small>Für Lehrkräfte, Direktion und Träger</small>
+              <b>{t.schulen}</b>
+              <small>{t.schulenKlein}</small>
             </span>
             {" "}
             <svg className="o-fq-pfeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

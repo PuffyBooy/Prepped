@@ -2,57 +2,62 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken } from "@/components/oeffentlich/Symbole";
+import { link } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import { KONTAKT_MAIL } from "@/lib/kontakt";
 import KontaktFormular from "./KontaktFormular";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = oeffentlicheSeite({
-  titel: "Kontakt · Prepped",
-  beschreibung: "Schreib uns: Fragen, Ideen oder Probleme mit Prepped. Wir antworten per E-Mail.",
-  pfad: "/kontakt",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  return oeffentlicheSeite({ titel: t.meta.titel, beschreibung: t.meta.beschreibung, pfad: "/kontakt", sprache });
+}
 
-/** Kontakt (Etappe 6): Nachricht landet im Admin unter Postfach → Feedback. */
-export default function KontaktSeite() {
+/** Kontakt (Etappe 6): Nachricht landet im Admin unter Postfach → Feedback. Zweisprachig: Texte aus ./texte.ts. */
+export default async function KontaktSeite() {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   return (
     <OeffentlicherRahmen seite="kontakt" familie="f2">
       <section className="o-seitenheld o-mitte" aria-labelledby="titel">
         <div className="o-innen">
-          <nav className="o-pfad" aria-label="Pfad">
-            <Link href="/">prepped</Link>
+          <nav className="o-pfad" aria-label={t.pfad.label}>
+            <Link href={link(sprache, "/")}>prepped</Link>
             <span>/</span>
-            <span>Kontakt</span>
+            <span>{t.pfad.seite}</span>
           </nav>
           <h1 id="titel">
-            {"Schreib "}
+            {t.titel}
             <span className="o-mark">
-              uns.
+              {t.titelMark}
               <MarkHaken />
             </span>
           </h1>
-          <p className="o-unter">Wir antworten per E-Mail.</p>
+          <p className="o-unter">{t.unter}</p>
         </div>
       </section>
-      <section className="o-abschnitt o-kt-abschnitt" aria-label="Kontaktformular">
+      <section className="o-abschnitt o-kt-abschnitt" aria-label={t.formularLabel}>
         <div className="o-innen o-kt-raster">
-          <KontaktFormular />
+          <KontaktFormular t={t.formular} sprache={sprache} />
           <aside className="o-kt-seite">
             <div className="o-kt-hinweis">
-              <b>Schulen</b>
+              <b>{t.schulen}</b>
               <p>
-                {"Anfragen für den Schul-Plan bitte über "}
-                <Link href="/fuer-schulen#anfrage">Für Schulen</Link>.
+                {t.schulenVor}
+                <Link href={link(sprache, "/fuer-schulen#anfrage")}>{t.schulenLink}</Link>.
               </p>
             </div>
             <p className="o-kt-weiter" id="kontakt-mail">
-              {"Oder schreib direkt an "}
+              {t.mailVor}
               <a href={`mailto:${KONTAKT_MAIL}`}>{KONTAKT_MAIL}</a>
             </p>
             <p className="o-kt-weiter">
-              {"Vielleicht schon beantwortet: "}
-              <Link href="/faq">FAQ</Link>
+              {t.beantwortet}
+              <Link href={link(sprache, "/faq")}>{t.faq}</Link>
               {" · "}
-              <Link href="/hilfe">Hilfe</Link>
+              <Link href="/hilfe">{t.hilfe}</Link>
             </p>
           </aside>
         </div>

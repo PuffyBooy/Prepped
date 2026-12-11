@@ -11,7 +11,7 @@ import "./css/start-handy.css";
  * zu sehen ist (dort steht der Knopf ohnehin). Solange das Cookie-Fenster offen ist, blendet die CSS die Leiste aus.
  * Die Datei bringt auch die übrigen Handy-Regeln der Startseite mit (kürzere Seite).
  */
-export default function StartLeiste() {
+export default function StartLeiste({ text = "Kostenlos starten " }: { text?: string }) {
   const [zeigen, setZeigen] = useState(false);
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export default function StartLeiste() {
   return (
     <div className="o-startleiste" data-an={zeigen ? "" : undefined} aria-hidden={!zeigen} inert={!zeigen}>
       <Link className="o-knopf" href="/registrieren" tabIndex={zeigen ? undefined : -1}>
-        {"Kostenlos starten "}
+        {text}
         <Pfeil />
       </Link>
     </div>

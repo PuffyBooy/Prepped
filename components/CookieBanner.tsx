@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { COOKIE_GEAENDERT, COOKIE_WAHL, type CookieWahl, wahlLesen, wahlText } from "@/lib/cookie-wahl";
 import { dienstAnwenden } from "@/lib/app-dienst";
+import { link, type Sprache } from "@/lib/sprache";
+import { RAHMEN } from "@/lib/texte/rahmen";
 
 /** Öffnet das Banner wieder (Link „Cookies“ in der Fußzeile) */
 export const COOKIE_EREIGNIS = "prepped-cookies-oeffnen";
@@ -19,7 +21,8 @@ function speichern(w: CookieWahl) {
  * `app` (Etappe 17, Schalter „app_installieren“): Offline-Speicher von „Prepped als App“ – meldet den Service Worker
  * auch ohne „Schneller laden“ an (lib/app-dienst.ts).
  */
-export default function CookieBanner({ start, app = false }: { start: string | null; app?: boolean }) {
+export default function CookieBanner({ start, app = false, sprache = "de" }: { start: string | null; app?: boolean; sprache?: Sprache }) {
+  const t = RAHMEN[sprache].cookies;
   const [wahl, setWahl] = useState<CookieWahl | null>(wahlLesen(start));
   const [offen, setOffen] = useState(!wahlLesen(start));
   const [einzeln, setEinzeln] = useState(false);
@@ -58,44 +61,42 @@ export default function CookieBanner({ start, app = false }: { start: string | n
 
   if (!offen) return null;
   return (
-    <div className="cookie-banner" role="dialog" aria-label="Cookies" aria-live="polite">
+    <div className="cookie-banner" role="dialog" aria-label={t.titel} aria-live="polite">
       <div className="stapel" style={{ gap: 6 }}>
-        <b>Cookies</b>
+        <b>{t.titel}</b>
         <p className="klein">
-          Ein paar Cookies braucht Prepped, damit du angemeldet bleibst. Wenn du magst, hilfst du uns, Prepped besser zu machen: Wir sehen dann,
-          welche Seiten und Knöpfe genutzt werden – ohne deinen Namen und ohne das, was du eintippst. Außerdem lädt Prepped schneller.{" "}
-          <b>Unter 14?</b> Dann wähl bitte „Nur nötige“. <Link href="/datenschutz#cookies">Mehr dazu</Link>
+          {t.text} <b>{t.unter14}</b> {t.unter14Text} <Link href={link(sprache, "/datenschutz") + "#cookies"}>{t.mehr}</Link>
         </p>
       </div>
       {einzeln && (
         <div className="stapel" style={{ gap: 6 }}>
           <label className="haken klein">
-            <input type="checkbox" checked disabled /> <span>Nötig – Anmeldung und Hell/Dunkel</span>
+            <input type="checkbox" checked disabled /> <span>{t.noetig}</span>
           </label>
           <label className="haken klein">
             <input type="checkbox" checked={entwurf.statistik} onChange={(e) => setEntwurf({ ...entwurf, statistik: e.target.checked })} />
-            <span>Statistik – welche Seiten und Knöpfe genutzt werden, auch Aufzeichnungen mit verdeckten Texten (PostHog, Server in der EU)</span>
+            <span>{t.statistik}</span>
           </label>
           <label className="haken klein">
             <input type="checkbox" checked={entwurf.cache} onChange={(e) => setEntwurf({ ...entwurf, cache: e.target.checked })} />
-            <span>Schneller laden – Teile von Prepped bleiben auf deinem Gerät</span>
+            <span>{t.cache}</span>
           </label>
         </div>
       )}
       <div className="cookie-knoepfe">
         <button type="button" className="knopf" onClick={() => fertig({ statistik: true, cache: true })}>
-          Alle erlauben
+          {t.alle}
         </button>
         <button type="button" className="knopf" onClick={() => fertig({ statistik: false, cache: false })}>
-          Nur nötige
+          {t.noetige}
         </button>
         {einzeln ? (
           <button type="button" className="knopf geist" onClick={() => fertig(entwurf)}>
-            Auswahl speichern
+            {t.speichern}
           </button>
         ) : (
           <button type="button" className="knopf geist" onClick={() => setEinzeln(true)}>
-            Auswählen
+            {t.auswaehlen}
           </button>
         )}
       </div>

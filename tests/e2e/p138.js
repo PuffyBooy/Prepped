@@ -61,7 +61,7 @@ const ldLesen = async (p) => {
     let typen = graph.map((x) => x['@type']);
     pruef(['CollectionPage', 'BreadcrumbList'].every((t) => typen.includes(t)) && !typen.includes('KAPUTT'), `JSON-LD lesbar: ${typen.join(', ')}`);
     pruef(graph.find((x) => x['@type'] === 'CollectionPage')?.mainEntity?.itemListElement?.length === SLUGS.length, 'CollectionPage listet alle Artikel');
-    pruef((await p.locator('footer a[href="/ratgeber"]').count()) === 1, 'Fußzeile verlinkt den Ratgeber');
+    pruef((await p.locator('footer .o-fuss-spalten a[href="/ratgeber"]').count()) === 1, 'Fußzeile verlinkt den Ratgeber');
     await p.screenshot({ path: S + 'p138-uebersicht.png', fullPage: true });
 
     console.log('2 Artikel /ratgeber/schularbeit-vorbereiten ohne Login');

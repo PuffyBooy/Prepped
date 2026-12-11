@@ -14,6 +14,10 @@ import { gesperrt, hostAus } from "@/lib/suchmaschinen";
 import { basisDomain, COOKIE_PRAEFIX } from "@/lib/login-cookie";
 import { istSchulInstallation } from "@/lib/schul-installation";
 import { SC_ALTES_COOKIE, SC_COOKIES, scAdresse } from "@/lib/sacre-coeur";
+import { ausAdresse, fassungen, istSprache, SPRACH_COOKIE, SPRACH_HEADER, type Sprache } from "@/lib/sprache";
+
+/** Adresse mit Sprach-Vorsilbe (lib/sprache.ts): Sprache und deutscher Pfad der Seite, auf die intern umgeschrieben wird */
+type SprachZiel = { sprache: Sprache; dePfad: string };
 
 /** gesetzt, solange der Admin die Seite als andere Person ansieht (app/admin/aktionen.ts) */
 const ANSICHT_COOKIE = "prepped_ansicht";
@@ -34,13 +38,24 @@ const NUR_PREPPED = ["/demo", "/eingeladen", "/preise", "/funktionen", "/so-funk
  * Seiten bekommen eine CSP mit Nonce (lib/csp.ts). Der Nonce steht auch im Anfrage-Header, damit Next.js ihn an
  * seine eingebetteten Skripte hängt. API-Routen setzen ihre Header selbst (Dateien, Lernseiten, JSON).
  */
-function weiter(anfrage: NextRequest) {
+function weiter(anfrage: NextRequest, ziel?: SprachZiel) {
   if (anfrage.nextUrl.pathname.startsWith("/api/")) return NextResponse.next();
   const csp = cspFuer(neuerNonce());
   const kopf = new Headers(anfrage.headers);
   kopf.set("content-security-policy", csp);
   // für „nach dem Login zurück hierher“ (lib/session.ts nutzerPflicht) – immer selbst gesetzt, nie vom Browser übernommen
   kopf.set("x-prepped-pfad", anfrage.nextUrl.pathname + anfrage.nextUrl.search);
+  // Sprache (lib/sprache.ts): nur proxy.ts setzt sie, nie der Browser
+  kopf.delete(SPRACH_HEADER);
+  if (ziel) {
+    // /en/pricing → intern dieselbe Seite wie /preise, mit Sprache im Header
+    kopf.set(SPRACH_HEADER, ziel.sprache);
+    const url = anfrage.nextUrl.clone();
+    url.pathname = ziel.dePfad;
+    const antwort = NextResponse.rewrite(url, { request: { headers: kopf } });
+    antwort.headers.set("Content-Security-Policy", csp);
+    return antwort;
+  }
   const antwort = NextResponse.next({ request: { headers: kopf } });
   antwort.headers.set("Content-Security-Policy", csp);
   return antwort;
@@ -100,24 +115,28 @@ function zuSacreCoeur(anfrage: NextRequest, oeffentlich: boolean): NextResponse 
  * /presse/…, /demo/…, öffentliche Schulseiten) leben auf der Basis-Domain – wer sie hier aufruft, landet dort, mit
  * gleichem Pfad. Ohne richtige Basis-Domain (lokal, Tests) geht es zum Login. Das Verwalten der Schule bleibt hier.
  */
-function zuPrepped(anfrage: NextRequest): NextResponse | null {
+function zuPrepped(anfrage: NextRequest, ziel?: SprachZiel): NextResponse | null {
   if (!istSchulInstallation()) return null;
-  const { pathname, search } = anfrage.nextUrl;
+  const { search } = anfrage.nextUrl;
+  // Adressen mit Sprach-Vorsilbe (/en/pricing) gelten wie ihre deutsche Seite; umgeleitet wird mit der Original-Adresse
+  const pathname = ziel?.dePfad ?? anfrage.nextUrl.pathname;
+  const original = anfrage.nextUrl.pathname;
   const marketing =
     NUR_PREPPED.includes(pathname) || pathname.startsWith("/demo/") || pathname.startsWith("/presse/") || pathname.startsWith("/ratgeber/") || (pathname.startsWith("/schule/") && !pathname.endsWith("/verwalten"));
   if (!marketing) return null;
   const basis = basisDomain();
   // (nie zu sich selbst – sonst ginge es im Kreis)
-  if (basis && basis !== eigenerHost().replace(/:\d+$/, "")) return NextResponse.redirect(new URL(pathname + search, `https://${basis}`), 308);
+  if (basis && basis !== eigenerHost().replace(/:\d+$/, "")) return NextResponse.redirect(new URL(original + search, `https://${basis}`), 308);
   return NextResponse.redirect(new URL("/login", anfrage.url));
 }
 
-function pruefen(anfrage: NextRequest) {
+function pruefen(anfrage: NextRequest, ziel?: SprachZiel) {
   const https = nurHttps(anfrage);
   if (https) return https;
-  const prepped = zuPrepped(anfrage);
+  const prepped = zuPrepped(anfrage, ziel);
   if (prepped) return prepped;
-  const { pathname } = anfrage.nextUrl;
+  // Seiten mit Sprach-Vorsilbe (/en/…) gelten wie ihre deutsche Seite (öffentlich, Login nötig …)
+  const pathname = ziel?.dePfad ?? anfrage.nextUrl.pathname;
   // Alle API-Routen zusammen pro IP begrenzen (Login/Registrieren begrenzt Better Auth selbst, strenger;
   // teure Routen wie Tutor und KI haben zusätzlich eigene Grenzen pro Person – siehe lib/versuchsbremse.ts)
   if (pathname.startsWith("/api/") && !pathname.startsWith("/api/auth/")) {
@@ -131,7 +150,7 @@ function pruefen(anfrage: NextRequest) {
     (pathname.startsWith("/schule/") && !pathname.endsWith("/verwalten")) || /^\/api\/schulen\/\d+\/logo$/.test(pathname);
   const sc = zuSacreCoeur(anfrage, oeffentlich);
   if (sc) return sc;
-  if (oeffentlich) return weiter(anfrage);
+  if (oeffentlich) return weiter(anfrage, ziel);
 
   // „Als Nutzer ansehen“ (Admin): nur lesen. Alles, was etwas ändert, wird abgelehnt – außer Ansicht beenden und Abmelden.
   // (Server-Funktionen sperrt zusätzlich lib/session.ts.)
@@ -152,11 +171,43 @@ function pruefen(anfrage: NextRequest) {
     if (zurueck && zurueck !== "/") ziel.searchParams.set("weiter", zurueck);
     return NextResponse.redirect(ziel);
   }
-  return weiter(anfrage);
+  return weiter(anfrage, ziel);
+}
+
+/**
+ * Sprache (lib/sprache.ts):
+ * - /en/… ohne englische Fassung (z. B. /en/login) → zur deutschen Seite.
+ * - Gemerkte Sprachwahl (Cookie): Wer nicht angemeldet ist und eine öffentliche Seite in einer anderen Sprache aufruft,
+ *   als er gewählt hat, kommt zur Fassung in seiner Sprache (nur wenn es die gibt). Google hat kein Cookie und sieht
+ *   immer beide Fassungen.
+ */
+function sprachWeiche(anfrage: NextRequest): { umleiten: NextResponse } | { ziel?: SprachZiel } {
+  const { pathname, search } = anfrage.nextUrl;
+  if (pathname.startsWith("/api/") || pathname.startsWith("/_next/")) return {};
+  const adresse = ausAdresse(pathname);
+  if (adresse && !adresse.dePfad) {
+    const ohne = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "") || "/";
+    return { umleiten: NextResponse.redirect(new URL(ohne + search, anfrage.url), 307) };
+  }
+  const jetzt: Sprache = adresse?.sprache ?? "de";
+  const dePfad = adresse?.dePfad ?? pathname;
+  const gewaehlt = anfrage.cookies.get(SPRACH_COOKIE)?.value;
+  if (
+    (anfrage.method === "GET" || anfrage.method === "HEAD") &&
+    istSprache(gewaehlt) &&
+    gewaehlt !== jetzt &&
+    !getSessionCookie(anfrage, { cookiePrefix: COOKIE_PRAEFIX })
+  ) {
+    // nur feste Seiten (SEITEN); Ratgeber-Artikel sind pro Sprache eigene Texte und leiten selbst weiter
+    const dort = fassungen(dePfad)[gewaehlt];
+    if (dort && dort !== pathname) return { umleiten: NextResponse.redirect(new URL(dort + search, anfrage.url), 307) };
+  }
+  return adresse?.dePfad ? { ziel: { sprache: adresse.sprache, dePfad: adresse.dePfad } } : {};
 }
 
 export function proxy(anfrage: NextRequest) {
-  const antwort = pruefen(anfrage);
+  const weiche = sprachWeiche(anfrage);
+  const antwort = "umleiten" in weiche ? weiche.umleiten : pruefen(anfrage, weiche.ziel);
   // Schul-Installation, Testsysteme, SUCHMASCHINEN=aus: nichts davon in Suchmaschinen (lib/suchmaschinen.ts)
   if (gesperrt(hostAus(anfrage.headers))) antwort.headers.set("X-Robots-Tag", "noindex, nofollow");
   return antwort;

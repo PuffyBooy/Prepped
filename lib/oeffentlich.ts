@@ -4,6 +4,8 @@ import { kiAnbieterLesen } from "@/lib/rechtliches";
 import { pfadAn } from "@/lib/funktion-pfade";
 import { aktiveFunktionen, schalterStufe } from "@/lib/schalter";
 import { nutzerLesen } from "@/lib/session";
+import type { Sprachdatei, Sprache } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
 
 /**
  * Bausteine für die öffentlichen Seiten (Etappe 6: Startseite, Preise, FAQ …).
@@ -11,11 +13,12 @@ import { nutzerLesen } from "@/lib/session";
  */
 
 const MONATE = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-/** „2027-08-31“ → „31. August 2027“ */
-export function datumLang(iso: string) {
+/** „2027-08-31“ → „31. August 2027“ (Englisch: „31 August 2027“) */
+export function datumLang(iso: string, sprache: Sprache = "de") {
   const [j, m, t] = iso.slice(0, 10).split("-").map(Number);
-  return `${t}. ${MONATE[m - 1]} ${j}`;
+  return sprache === "en" ? `${t} ${MONTHS[m - 1]} ${j}` : `${t}. ${MONATE[m - 1]} ${j}`;
 }
 
 export type OeffentlicheStartphase = {
@@ -32,11 +35,16 @@ export type OeffentlicheStartphase = {
   gruenderMonate: number;
 };
 
-/** Läuft die Startphase gerade? Dann Datum (lang) und Gründer-Monate, sonst null (alle Startphase-Hinweise ausblenden). */
+/**
+ * Läuft die Startphase gerade? Dann Datum (lang) und Gründer-Monate, sonst null (alle Startphase-Hinweise ausblenden).
+ * Daten in der Sprache der Seite (lib/sprache.ts): Englisch „31 August 2027“, „31/8/2027“, „31 Aug“.
+ */
 export async function startphaseOeffentlich(): Promise<OeffentlicheStartphase | null> {
-  const s = await startphaseStand();
+  const [s, sprache] = await Promise.all([startphaseStand(), spracheAktuell()]);
   if (!s.aktiv) return null;
   const [j, m, t] = s.bis.split("-").map(Number);
+  if (sprache === "en")
+    return { bis: datumLang(s.bis, "en"), kurz: `${t}/${m}/${j}`, tagMonat: `${t} ${MONTHS[m - 1].slice(0, 3)}`, jahr: String(j), tagMonatLang: `${t} ${MONTHS[m - 1]}`, gruenderMonate: s.gruenderMonate };
   return { bis: datumLang(s.bis), kurz: `${t}.${m}.${j}`, tagMonat: `${t}.${m}.`, jahr: String(j), tagMonatLang: `${t}. ${MONATE[m - 1]}`, gruenderMonate: s.gruenderMonate };
 }
 
@@ -67,3 +75,12 @@ export async function oeffentlicheLage(): Promise<OeffentlicheLage> {
 export const UNTER14_TEXT = "Unter 14? Die KI-Funktionen schalten wir frei, sobald deine Eltern per Mail zugestimmt haben. Alles andere geht sofort.";
 /** Hinweis zum Gratis-Zeitraum (R5) */
 export const KEIN_ABO = "Es startet kein Abo.";
+
+/** Dieselben Hinweise in jeder Sprache (lib/sprache.ts) */
+export const HINWEISE: Sprachdatei<{ unter14: string; keinAbo: string }> = {
+  de: { unter14: UNTER14_TEXT, keinAbo: KEIN_ABO },
+  en: {
+    unter14: "Under 14? We unlock the AI features as soon as your parents have agreed by email. Everything else works right away.",
+    keinAbo: "No subscription starts.",
+  },
+};

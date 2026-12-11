@@ -8,84 +8,31 @@ import { transkriptBereit } from "@/lib/transkript";
 import { betreiberArt, betreiberLesen, DATENSCHUTZ_STAND, kiAnbieterLesen, PLATZHALTER } from "@/lib/rechtliches";
 import { podcastsBereit } from "@/lib/stimme";
 import { datumLang } from "@/lib/oeffentlich";
-import RechtsRahmen from "@/components/oeffentlich/RechtsRahmen";
+import RechtsRahmen, { inhaltAus, titelFuer } from "@/components/oeffentlich/RechtsRahmen";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { IDS, TEXTE } from "./texte";
+import { gruppeFuer } from "./gruppe";
+import Englisch from "./englisch";
 
-export const metadata: Metadata = oeffentlicheSeite({
-  titel: "Datenschutz · Prepped",
-  beschreibung: "Welche Daten Prepped verarbeitet, wofür und wie lange – mit Rechtsgrundlagen, Auftragsverarbeitern und euren Rechten nach der DSGVO.",
-  pfad: "/datenschutz",
-});
-
-type Zeile = { daten: React.ReactNode; zweck: React.ReactNode; grundlage: React.ReactNode; dauer: React.ReactNode };
-
-/** Eine Gruppe der Übersicht „Welche Daten, wofür, wie lange“ */
-function Gruppe({ id, titel, zeilen }: { id: string; titel: string; zeilen: Zeile[] }) {
-  return (
-    <div className="stapel" style={{ gap: 8 }}>
-      <h3 id={id}>{titel}</h3>
-      <div className="o-tabelle">
-        <table>
-          <thead>
-            <tr>
-              <th>Daten</th>
-              <th>Wofür</th>
-              <th>Rechtsgrundlage</th>
-              <th>Wie lange</th>
-            </tr>
-          </thead>
-          <tbody>
-            {zeilen.map((z, i) => (
-              <tr key={i}>
-                <td>{z.daten}</td>
-                <td>{z.zweck}</td>
-                <td>{z.grundlage}</td>
-                <td>{z.dauer}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
+export async function generateMetadata(): Promise<Metadata> {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  return oeffentlicheSeite({ titel: t.meta.titel, beschreibung: t.meta.beschreibung, pfad: "/datenschutz", sprache });
 }
 
-/** Die nummerierten Abschnitte – „Kurz gesagt“ steht davor ohne Nummer. Die Nummer ergibt sich aus der Reihenfolge hier. */
-const INHALT = [
-  ["verantwortlich", "Wer ist verantwortlich?"],
-  ["daten", "Welche Daten, wofür und wie lange?"],
-  ["sichtbar", "Wer sieht was?"],
-  ["ki", "KI-Funktionen"],
-  ["teams", "Microsoft Teams"],
-  ["google-apple", "Anmelden mit Google oder Apple"],
-  ["cookies", "Cookies und Speicher im Browser"],
-  ["empfaenger", "Empfänger und Auftragsverarbeiter"],
-  ["pflicht", "Musst du Daten angeben?"],
-  ["automatisch", "Automatisierte Entscheidungen"],
-  ["sicherheit", "Sicherheit"],
-  ["rechte", "Deine Rechte"],
-  ["kinder", "Kinder und Jugendliche"],
-  ["aenderungen", "Änderungen"],
-] as const;
-
-/** Überschrift eines Abschnitts mit laufender Nummer („01“ …) aus INHALT */
-function Titel({ id, children }: { id: (typeof INHALT)[number][0]; children?: React.ReactNode }) {
-  const i = INHALT.findIndex(([k]) => k === id);
-  return (
-    <h2>
-      <span className="o-n">{String(i + 1).padStart(2, "0")}</span>
-      {children ?? INHALT[i][1]}
-    </h2>
-  );
-}
+const Gruppe = gruppeFuer(TEXTE.de.spalten);
+/** Überschrift eines Abschnitts mit laufender Nummer („01“ …) aus IDS (texte.ts) */
+const Titel = titelFuer(IDS, TEXTE.de.inhalt);
 
 /**
  * Datenschutzerklärung (Art. 13 DSGVO, DSG, § 165 TKG 2021). Öffentlich, also auch ohne Login lesbar.
  * Werte wie Löschfristen, KI-Anbieter und Dienste kommen direkt aus der Konfiguration, damit Text und Wirklichkeit gleich bleiben.
  * Neue Funktionen hinter Schaltern (lib/schalter.ts) stehen hier schon drin, auch wenn sie erst für Tester:innen an sind.
  * Löschfristen ohne Konfiguration stehen in lib/aufraeumen.ts – bei Änderungen dort auch hier anpassen.
+ * Englisch (/en/privacy): Übersetzung in englisch.tsx, nur zur Information – bei jeder Änderung hier dort mitziehen.
  */
 export default async function DatenschutzSeite() {
-  const [b, ki, mailAn, mk, chatTage, podcastsAn, transkriptAn, spracheAn] = await Promise.all([
+  const [b, ki, mailAn, mk, chatTage, podcastsAn, transkriptAn, spracheAn, sprache] = await Promise.all([
     betreiberLesen(),
     kiAnbieterLesen(),
     mailBereit(),
@@ -94,7 +41,9 @@ export default async function DatenschutzSeite() {
     podcastsBereit(),
     transkriptBereit(),
     tutorSpracheBereit(),
+    spracheAktuell(),
   ]);
+  const t = TEXTE[sprache];
   const schule = betreiberArt(b) === "schule";
   // An Schulen: öffentliches Interesse / Schulrecht; sonst Nutzungsvertrag
   const nutzung = schule ? "Art. 6 Abs. 1 lit. e DSGVO i. V. m. dem Schulrecht" : "Art. 6 Abs. 1 lit. b DSGVO (Nutzung von Prepped)";
@@ -104,886 +53,906 @@ export default async function DatenschutzSeite() {
 
   return (
     <RechtsRahmen
+      sprache={sprache}
       aktiv="datenschutz"
-      titel="Datenschutzerklärung"
-      lead="Was Prepped speichert, wofür, wie lange – und was du tun kannst."
-      stand={datumLang(DATENSCHUTZ_STAND)}
+      titel={t.titel}
+      lead={t.lead}
+      stand={datumLang(DATENSCHUTZ_STAND, sprache)}
       kurz="kurz"
-      inhalt={INHALT}
+      inhalt={inhaltAus(IDS, t.inhalt)}
     >
-      <section className="o-kurz-box" id="kurz">
-        <h2>Kurz gesagt</h2>
-        <ul>
-          <li>Wir speichern nur, was Prepped zum Lernen braucht. Keine Werbung, kein Verkauf von Daten.</li>
-          <li>
-            Nur wenn du im Cookie-Banner <b>„Statistik“</b> erlaubst, messen wir, wie Prepped genutzt wird (mit PostHog, Server in der EU, ohne
-            deine IP-Adresse, ohne Namen). Bist du unter 14, ist das in deinem Konto immer aus. Widerrufen kannst du jederzeit über „Cookies“
-            unten auf jeder Seite.
-          </li>
-          <li>
-            Deine Übungen, Ergebnisse, dein Fehlerheft, deine Noten im Notenrechner und deine Tutor-Gespräche siehst <b>nur du</b> – auch
-            Lehrkräfte nicht. In Gruppen sehen die anderen Mitglieder, was du dort teilst, und – nur wenn du es einschaltest – woran du gerade lernst.
-          </li>
-          <li>
-            Fragst du den <b>KI-Tutor</b> oder nutzt du eine andere KI-Funktion, gehen deine Eingaben an {ki.name}
-            {ki.usa ? " – dafür fragen wir dich vorher um deine Einwilligung" : ""}. Dein Name wird nie mitgeschickt; schreib bitte auch selbst keine
-            persönlichen Daten hinein.
-          </li>
-          <li>Bist du unter 14, brauchen die KI-Funktionen die Zustimmung deiner Eltern. Alles andere kannst du sofort nutzen.</li>
-          <li>Tutor-Gespräche werden nach {chatTage} Tagen ohne neue Nachricht automatisch gelöscht. Du kannst sie jederzeit selbst löschen.</li>
-          <li>
-            Unter <Link href="/konto/daten">Mein Konto → Daten &amp; Privatsphäre</Link> kannst du alle deine Daten herunterladen und dein Konto löschen.
-          </li>
-        </ul>
-      </section>
+      {sprache === "en" ? (
+        <Englisch
+          b={b}
+          kiUsa={ki.usa}
+          mailHost={mailAn ? mk.host : null}
+          chatTage={chatTage}
+          podcastsAn={podcastsAn}
+          transkriptAn={transkriptAn}
+          spracheAn={spracheAn}
+          schule={schule}
+        />
+      ) : (
+        <>
+          <section className="o-kurz-box" id="kurz">
+            <h2>Kurz gesagt</h2>
+            <ul>
+              <li>Wir speichern nur, was Prepped zum Lernen braucht. Keine Werbung, kein Verkauf von Daten.</li>
+              <li>
+                Nur wenn du im Cookie-Banner <b>„Statistik“</b> erlaubst, messen wir, wie Prepped genutzt wird (mit PostHog, Server in der EU, ohne
+                deine IP-Adresse, ohne Namen). Bist du unter 14, ist das in deinem Konto immer aus. Widerrufen kannst du jederzeit über „Cookies“
+                unten auf jeder Seite.
+              </li>
+              <li>
+                Deine Übungen, Ergebnisse, dein Fehlerheft, deine Noten im Notenrechner und deine Tutor-Gespräche siehst <b>nur du</b> – auch
+                Lehrkräfte nicht. In Gruppen sehen die anderen Mitglieder, was du dort teilst, und – nur wenn du es einschaltest – woran du gerade lernst.
+              </li>
+              <li>
+                Fragst du den <b>KI-Tutor</b> oder nutzt du eine andere KI-Funktion, gehen deine Eingaben an {ki.name}
+                {ki.usa ? " – dafür fragen wir dich vorher um deine Einwilligung" : ""}. Dein Name wird nie mitgeschickt; schreib bitte auch selbst keine
+                persönlichen Daten hinein.
+              </li>
+              <li>Bist du unter 14, brauchen die KI-Funktionen die Zustimmung deiner Eltern. Alles andere kannst du sofort nutzen.</li>
+              <li>Tutor-Gespräche werden nach {chatTage} Tagen ohne neue Nachricht automatisch gelöscht. Du kannst sie jederzeit selbst löschen.</li>
+              <li>
+                Unter <Link href="/konto/daten">Mein Konto → Daten &amp; Privatsphäre</Link> kannst du alle deine Daten herunterladen und dein Konto löschen.
+              </li>
+            </ul>
+          </section>
 
-      <section className="stapel" id="verantwortlich">
-        <Titel id="verantwortlich" />
-        <p>
-          <b>{b.name ?? PLATZHALTER}</b>
-          {b.beschreibung ? ` (${b.beschreibung})` : ""}
-          <br />
-          {b.adresse ?? PLATZHALTER}
-          <br />
-          E-Mail: <span className="mono">{b.email ?? PLATZHALTER}</span>
-          {b.telefon && (
-            <>
+          <section className="stapel" id="verantwortlich">
+            <Titel id="verantwortlich" />
+            <p>
+              <b>{b.name ?? PLATZHALTER}</b>
+              {b.beschreibung ? ` (${b.beschreibung})` : ""}
               <br />
-              Telefon: {b.telefon}
-            </>
-          )}
-        </p>
-        {b.dsb ? (
-          <p>
-            <b>Datenschutzbeauftragte:r:</b> {b.dsb}
-          </p>
-        ) : (
-          <p className="leise klein">Ein:e Datenschutzbeauftragte:r ist nicht bestellt. Für alle Fragen zum Datenschutz schreib an die Adresse oben.</p>
-        )}
-      </section>
-
-      <section className="stapel" id="daten">
-        <Titel id="daten" />
-        <p>
-          Je nachdem, was du in Prepped machst, verarbeiten wir folgende Daten. Manche Funktionen schalten wir schrittweise frei; die Angaben
-          gelten, sobald eine Funktion für dich sichtbar ist.
-        </p>
-
-        <Gruppe
-          id="daten-konto"
-          titel="Konto und Anmeldung"
-          zeilen={[
-            {
-              daten:
-                "Benutzername, Vor- und Nachname (falls angegeben), E-Mail-Adresse und ob sie bestätigt ist, Passwort (nur als Argon2-Hash), Rolle, feste Nutzer-Nummer und kurze Kennung (z. B. P-4K7Q2M), Zeitpunkt der Registrierung und des letzten Logins; welche Einführungen, Seiten-Hinweise und Neuigkeiten du schon gesehen hast; deine Einstellungen (z. B. Farbe des Profilbilds, Baukasten einfach/Profi)",
-              zweck: "Anmelden, Prepped nutzen, Lehrkräfte und Gruppen finden dich",
-              grundlage: nutzung,
-              dauer: "bis du das Konto löschst oder es gelöscht wird",
-            },
-            {
-              daten: "Frühere Benutzernamen, wenn du deinen änderst",
-              zweck: "alte Links zu dir weiterleiten, damit niemand sofort deinen alten Namen übernimmt",
-              grundlage: interesse,
-              dauer: "90 Tage nach der Änderung",
-            },
-            {
-              daten: "Login-Sitzung: Sitzungs-Cookie, IP-Adresse und Browser-Kennung der Sitzung (auch für die Liste „Deine Geräte“)",
-              zweck: "eingeloggt bleiben, Missbrauch erkennen, andere Geräte abmelden können",
-              grundlage: interesse,
-              dauer: "bis zum Abmelden; nach 14 Tagen ohne Besuch abgelaufen, spätestens 60 Tage nach dem Anmelden (Admin: 7 Tage)",
-            },
-            {
-              daten: "Anmelde-Codes und Links per E-Mail (Code nur als Hash), Gültigkeit",
-              zweck: "Anmelden ohne Passwort, E-Mail bestätigen, Passwort zurücksetzen",
-              grundlage: nutzung,
-              dauer: "Anmelde-Code 10 Minuten, Passwort-Link 1 Stunde, Bestätigungslink 24 Stunden, Zugangslink 7 Tage – danach gelöscht",
-            },
-            {
-              daten:
-                "Wenn du sie einschaltest: Zwei-Faktor-Schlüssel und Ersatzcodes (verschlüsselt), Passkeys (öffentlicher Schlüssel, Name, Gerätetyp, Hersteller-Kennung des Authentifikators – dein Fingerabdruck oder Gesicht verlässt dein Gerät nie)",
-              zweck: "sicherer anmelden",
-              grundlage: nutzung,
-              dauer: "bis du sie ausschaltest bzw. entfernst oder dein Konto löschst",
-            },
-            {
-              daten: "Fehlgeschlagene Anmeldeversuche (Benutzername, Zeitpunkt) und ein Zähler je IP-Adresse",
-              zweck: "Schutz gegen Passwort-Raten",
-              grundlage: interesse,
-              dauer: "bis zur nächsten erfolgreichen Anmeldung, höchstens 24 Stunden",
-            },
-            {
-              daten:
-                "Protokoll wichtiger Vorgänge (z. B. Anmeldung, Passwort- oder Rollenänderung, Einladungen, Änderungen durch Schul-Admins) mit Zeitpunkt, Benutzername und gekürzter IP-Adresse",
-              zweck: "Sicherheit, Fehlersuche, nachvollziehen, wer was geändert hat",
-              grundlage: interesse,
-              dauer: "1 Jahr",
-            },
-            {
-              daten:
-                "E-Mails, die Prepped an dich schickt (Empfänger, Betreff, Inhalt, Zeitpunkt, ob zugestellt) und welche Erinnerungen und Hinweise du abbestellt hast",
-              zweck: "Bestätigung, Anmelde-Codes, Einladungen, Erinnerungen an Prüfungen und Abgaben, Hinweise zu deinem Plan (abbestellbar unter „Mein Konto“)",
-              grundlage: nutzung,
-              dauer: "Mails 30 Tage, Erinnerungs-Versand 60 Tage, Abbestellung bis du sie änderst",
-            },
-            {
-              daten: "Einladungen: E-Mail-Adresse der eingeladenen Person (falls per Mail verschickt), Rolle, Klasse, Gültigkeit",
-              zweck: "Einladungslink zuschicken, sehen, ob er genutzt wurde",
-              grundlage: nutzung,
-              dauer: "bis 30 Tage nach Ablauf der Einladung",
-            },
-          ]}
-        />
-
-        <Gruppe
-          id="daten-schulen"
-          titel="Schulen, Klassen und Gruppen"
-          zeilen={[
-            {
-              daten:
-                "Deine Schule (falls du eine wählst), Rolle dort (Schüler:in, Lehrkraft, Schul-Admin), wie die Zugehörigkeit bestätigt wurde (E-Mail-Adresse der Schule, Code, Lehrkraft oder Admin) und seit wann",
-              zweck: "die richtige Schule zeigen, Schul-Admins können ihre Mitglieder verwalten",
-              grundlage: unterricht,
-              dauer: "bis du die Schule verlässt, sie gelöscht wird oder du dein Konto löschst",
-            },
-            {
-              daten:
-                "Klassen, Kurse und Lerngruppen: wo du Mitglied bist, wer die Gruppe verwaltet, Anfragen „Willst du in meine Gruppe?“ (per Benutzername)",
-              zweck: "den richtigen Stoff, Aufgaben, Prüfungen und Gruppen-Inhalte zeigen",
-              grundlage: unterricht,
-              dauer: "bis du aus der Gruppe gehst, sie gelöscht wird oder du dein Konto löschst; beantwortete Anfragen 30 Tage",
-            },
-            {
-              daten: "Weitergabe einer Gruppe an den nächsten Jahrgang: Link (nur als Hash), wer ihn erstellt und wer ihn eingelöst hat",
-              zweck: "Themen einer Gruppe kopieren (ohne Mitglieder und Dateien)",
-              grundlage: nutzung,
-              dauer: "60 Tage gültig, danach noch 30 Tage, dann gelöscht",
-            },
-          ]}
-        />
-
-        <Gruppe
-          id="daten-lernen"
-          titel="Lernen und Üben"
-          zeilen={[
-            {
-              daten: "Seitenaufrufe (welche Lernseite wann geöffnet wurde)",
-              zweck: "„Weiterlernen“ auf der Startseite; sehen, welche Inhalte genutzt werden",
-              grundlage: interesse,
-              dauer: "mit Personenbezug 30 Tage, danach nur noch ohne",
-            },
-            {
-              daten:
-                "Eigene Übungssets, Ergebnisse im Prüfungsmodus und in Probeschularbeiten (Aufgaben, deine Antworten, Punkte, Note, Dauer), Fehlerheft (falsch beantwortete Aufgaben mit deiner Antwort, Art des Fehlers, wie viele Tipps du gebraucht hast)",
-              zweck: "Üben, Fehler gezielt wiederholen, „Deine typischen Fehler“",
-              grundlage: nutzung,
-              dauer: "bis du sie oder dein Konto löschst",
-            },
-            {
-              daten: "Vokabel- und Verblisten, dein Lernstand je Wort (wie oft richtig/falsch, wann wieder fällig)",
-              zweck: "Vokabeltrainer mit Wiederholung im richtigen Abstand",
-              grundlage: nutzung,
-              dauer: "bis du die Liste oder dein Konto löschst",
-            },
-            {
-              daten: "Notenrechner: deine Noten je Fach, Gewichtung, Wunschnote, Notenschlüssel",
-              zweck: "ausrechnen, wo du stehst und was du noch brauchst",
-              grundlage: nutzung,
-              dauer: "bis du die Einträge oder dein Konto löschst",
-            },
-            {
-              daten: "Lerntage: pro Tag gelöste Aufgaben, Lernzeit und ob das Tagesziel erreicht wurde; dein Tagesziel und Lernpläne",
-              zweck: "Tagesziel, Serie, Lernplan bis zur Prüfung",
-              grundlage: nutzung,
-              dauer: "Lerntage 14 Monate, Ziel und Pläne bis du sie oder dein Konto löschst",
-            },
-            {
-              daten: "Texte aus Schreibaufgaben mit der Korrektur der KI (Punkte, Fehler, verbesserte Fassung)",
-              zweck: "Rückmeldung zu deinem Text; deine Lehrkraft sieht Texte zu ihren Lernseiten",
-              grundlage: nutzung,
-              dauer: "12 Monate, oder bis du dein Konto löschst",
-            },
-            {
-              daten: "Welche Ansicht einer Lernseite du gewählt hast (z. B. Spickzettel oder Kapitel)",
-              zweck: "die Seite beim nächsten Mal gleich zeigen",
-              grundlage: nutzung,
-              dauer: "bis du dein Konto löschst",
-            },
-            {
-              daten: "Kalender-Abo: geheimer Link (falls du einen erstellst), letzter Abruf",
-              zweck: "Prüfungen und Fristen in deinem Kalender",
-              grundlage: nutzung,
-              dauer: "bis du das Abo ausschaltest oder dein Konto löschst",
-            },
-          ]}
-        />
-
-        <Gruppe
-          id="daten-gemeinsam"
-          titel="Gemeinsam lernen und Einladungen"
-          zeilen={[
-            {
-              daten: "Profilbild aus fertigen Bausteinen (kein Foto) und Mini-Profil: Name, Klassen, Schule, gemeinsame Gruppen; Lerntage der letzten 30 Tage und Serie nur, wenn du „In meinen Gruppen zeigen, was ich lerne“ einschaltest",
-              zweck: "dass ihr euch in Gruppen erkennt",
-              grundlage: nutzung,
-              dauer: "bis du es änderst oder dein Konto löschst",
-            },
-            {
-              daten: "„Wer lernt was“: an welchem Thema du in den letzten 7 Tagen gelernt hast (höchstens 3 Themen) – nur wenn du es einschaltest",
-              zweck: "in der Gruppe zeigen, woran du gerade bist",
-              grundlage: nutzung + " – ein- und ausschaltbar unter Mein Konto → Daten & Privatsphäre, anfangs aus",
-              dauer: "wird nur aus Seitenaufrufen und Übungen der letzten 7 Tage berechnet, nicht extra gespeichert",
-            },
-            {
-              daten: "Challenges: deine Punkte, Versuche und wann du fertig warst",
-              zweck: "Rangliste in der Gruppe",
-              grundlage: nutzung,
-              dauer: "bis die Challenge, die Gruppe oder dein Konto gelöscht wird",
-            },
-            {
-              daten:
-                "Freunde einladen: dein persönlicher Einladungslink, wer dich eingeladen hat, ob eine Einladung zählt, Prüfung auf Missbrauch (gleiches Gerät, Wegwerf-Adresse, dieselbe Adresse in anderer Schreibweise), deine Belohnungen",
-              zweck: "Einladungen zählen und belohnen, Missbrauch verhindern",
-              grundlage: nutzung + "; Missbrauchsprüfung lit. f",
-              dauer: "bis du dein Konto löschst",
-            },
-          ]}
-        />
-
-        <Gruppe
-          id="daten-unterricht"
-          titel="Unterricht"
-          zeilen={[
-            {
-              daten: "Abgaben: abgehakte Beispiele (mit Zeitpunkt, „verspätet“), Fragen und Kommentare dazu, hochgeladene Fotos/PDFs deiner Ausarbeitung",
-              zweck: "Überblick für dich und deine Lehrkraft, wer welche Beispiele hat und wo es Fragen gibt",
-              grundlage: unterricht,
-              dauer: "bis das Blatt oder die Klasse gelöscht wird, du aus der Klasse genommen wirst oder dein Konto löschst",
-            },
-            {
-              daten: "Was du selbst einträgst: Stoff-Wünsche, Fragen an die Lehrkraft, hochgeladene Mitschriften (mit Kurs, Status und Rückmeldung)",
-              zweck: "Stoff wünschen, Fragen stellen, Mitschriften an die Lehrkraft schicken",
-              grundlage: unterricht,
-              dauer: "bis sie erledigt und gelöscht werden oder du dein Konto löschst",
-            },
-            {
-              daten: "Mitteilungen der Lehrkräfte an ihre Kurse",
-              zweck: "Hinweise an den Kurs (auf Wunsch auch per Mail)",
-              grundlage: unterricht,
-              dauer: "bis die Lehrkraft sie löscht oder der Kurs gelöscht wird",
-            },
-            {
-              daten: "Lehrkräfte: Material (Dateien, Videos, Links), Lernseiten, KI-Aufträge zum Seitenbau und deren Kosten",
-              zweck: "Lernstoff erstellen, Monatsbudget für die KI einhalten",
-              grundlage: unterricht,
-              dauer: "Material und Seiten bis zum Löschen; KI-Aufträge 30 Tage, Kosten 13 Monate",
-            },
-          ]}
-        />
-
-        <Gruppe
-          id="daten-hochladen"
-          titel="Hochladen, Melden und Rückmeldungen"
-          zeilen={[
-            {
-              daten:
-                "Stoff, den du in eine Gruppe hochlädst (Fotos, PDFs, Word-, PowerPoint- und GoodNotes-Dateien), das Gespräch mit der KI dazu, das Ergebnis der Vorprüfung und die daraus gebauten Lernseiten",
-              zweck: "aus deinem Stoff Lernseiten für deine Gruppe bauen",
-              grundlage: nutzung + "; KI nur mit Einwilligung (lit. a)",
-              dauer:
-                "Lernseiten und hochgeladene Dateien bis die Gruppe sie löscht (gehst du oder löschst du dein Konto, bleiben sie ohne deinen Namen in der Gruppe); Gespräch mit der KI und Vorprüfung 30 Tage nach dem Bau",
-            },
-            {
-              daten: "Meldungen über „Fehler melden“ oder per E-Mail: Seite, Grund, deine Beschreibung, Entscheidung und Begründung",
-              zweck: "Fehler beheben, rechtswidrige oder unpassende Inhalte entfernen (Melde- und Abhilfeverfahren nach Art. 16 Digital Services Act)",
-              grundlage: "Art. 6 Abs. 1 lit. c DSGVO i. V. m. Art. 16 und 17 DSA, sonst lit. f",
-              dauer: "12 Monate nach der Entscheidung; löschst du dein Konto, bleibt die Meldung ohne Namen",
-            },
-            {
-              daten: "Feedback über den Feedback-Knopf: Text, Seite, Gerät und Browser, Bildschirmbreite, auf Wunsch ein Bildschirmfoto",
-              zweck: "Fehler finden, Prepped verbessern, dir antworten",
-              grundlage: interesse,
-              dauer: "12 Monate, oder bis du dein Konto löschst",
-            },
-            {
-              daten:
-                "Kurze, freiwillige Fragen (z. B. „Wie war diese Übung?“, 👍/👎 unter Tutor-Antworten, einmal „Würdest du Prepped weiterempfehlen?“): deine Antwort, angetippte Gründe, auf Wunsch ein kurzer Text (erst ab 14 Jahren – jüngere sehen kein Textfeld), wo gefragt wurde (Stelle, Seite, z. B. welche Übung), Fach, Rolle, Schule und Zeitpunkt; dazu, wann wir dich wo zuletzt gefragt haben, damit wir nicht zu oft fragen. Vom Tutor-Gespräch selbst sieht dabei niemand etwas. Einen Text bekommt zusätzlich das Feedback-Postfach, damit wir dir antworten können. Abschalten unter Mein Konto → Benachrichtigungen, keine Weitergabe an Dritte",
-              zweck: "Prepped verbessern (welche Übungen, Erklärungen und Abläufe nicht gut funktionieren)",
-              grundlage: interesse,
-              dauer:
-                "Antworten 24 Monate, der Text 12 Monate; „wann zuletzt gefragt“ 13 Monate. Löschst du dein Konto, wird der Text gelöscht und die Antwort bleibt nur ohne Bezug zu dir für die Statistik",
-            },
-            {
-              daten: "Kontaktformular: Name, E-Mail-Adresse, Nachricht",
-              zweck: "deine Nachricht beantworten",
-              grundlage: "Art. 6 Abs. 1 lit. b bzw. f DSGVO",
-              dauer: "12 Monate",
-            },
-            {
-              daten: "Anfragen über das Formular „Für Schulen“: Schule, Ort, Name, Rolle, E-Mail, Nachricht",
-              zweck: "Anfrage beantworten",
-              grundlage: "Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Anfrage) bzw. lit. f",
-              dauer: "bis die Anfrage erledigt ist, höchstens 12 Monate",
-            },
-          ]}
-        />
-
-        <Gruppe
-          id="daten-ki"
-          titel="KI-Funktionen"
-          zeilen={[
-            {
-              daten:
-                "Nachrichten an den KI-Tutor und die Antworten (auch „Mündlich prüfen“ und „Erklär's mir“), Titel des Gesprächs, Vermerk „mit Foto“ – Fotos selbst werden nicht gespeichert",
-              zweck: "Gespräche später weiterlesen und fortsetzen",
-              grundlage: einwilligung,
-              dauer: `${chatTage} Tage nach der letzten Nachricht, oder bis du sie löschst`,
-            },
-            {
-              daten: "Einwilligung in die KI-Funktionen (Zeitpunkt, Fassung)",
-              zweck: "nachweisen, dass du eingewilligt hast",
-              grundlage: "Art. 6 Abs. 1 lit. c i. V. m. Art. 7 Abs. 1 DSGVO",
-              dauer: "bis zum Widerruf bzw. zur Kontolöschung",
-            },
-            {
-              daten: "Anzahl der KI-Fragen pro Tag mit Tokenverbrauch und Kosten (ohne Inhalt)",
-              zweck: "Tageslimit und Monatsbudget, Kosten im Blick behalten",
-              grundlage: interesse,
-              dauer: "mit Personenbezug 30 Tage (Kosten 13 Monate), danach nur noch ohne",
-            },
-            ...(podcastsAn
-              ? [
-                  {
-                    daten: "Podcasts zu Themen: Skript, Audiodatei, wer ihn erstellt hat",
-                    zweck: "Lernstoff zum Anhören – für alle mit Zugang zum Thema",
-                    grundlage: nutzung,
-                    dauer: "bis eine Lehrkraft den Podcast löscht oder neu erzeugt",
-                  },
-                ]
-              : []),
-          ]}
-        />
-
-        <Gruppe
-          id="daten-plan"
-          titel="Plan und Plus"
-          zeilen={[
-            {
-              daten: "Dein Plan (z. B. Gratis oder Plus), seit wann und bis wann, woher (Code, Schule, Einladung), eingelöste Codes, Plus-Guthaben",
-              zweck: "die Funktionen deines Plans freischalten",
-              grundlage: nutzung,
-              dauer: "bis du dein Konto löschst",
-            },
-          ]}
-        />
-
-        <Gruppe
-          id="daten-betrieb"
-          titel="Website und Betrieb"
-          zeilen={[
-            {
-              daten: "Besucherstatistik: Seite, Tag, Gerätetyp, vorherige Website, Zufallskennung – keine IP-Adresse, kein Name",
-              zweck: "sehen, welche Seiten genutzt werden",
-              grundlage: einwilligung + " – nur wenn du im Cookie-Banner zustimmst",
-              dauer: "14 Monate",
-            },
-            {
-              daten: (
+              {b.adresse ?? PLATZHALTER}
+              <br />
+              E-Mail: <span className="mono">{b.email ?? PLATZHALTER}</span>
+              {b.telefon && (
                 <>
-                  <b>Nutzungsanalyse (PostHog)</b>, falls eingerichtet: welche Seiten du aufrufst, worauf du klickst (welcher Knopf oder Link – nie,
-                  was du eintippst), von welcher Website du kommst, Gerätetyp, Browser und Bildschirmgröße, bei der Registrierung, ob du den zweiten
-                  Schritt erreicht und abgeschickt hast, und eine Zufallskennung deines Browsers. Dazu Sitzungsaufzeichnungen: wie die Seite aufgebaut
-                  war und wohin geklickt und gescrollt wurde – alle Texte und Eingaben unkenntlich, Bilder ausgeblendet, keine Inhalte von Anfragen.
-                  Bist du angemeldet, kommt eine verschlüsselte Kennung deines Kontos dazu, aus der sich weder Name, E-Mail-Adresse noch Konto-Nummer
-                  ablesen lassen, und deine Rolle (Schüler:in, Lehrkraft, Admin). Alles läuft über unseren eigenen Server, der deine IP-Adresse und
-                  Cookies entfernt – PostHog erfährt also weder deine IP-Adresse noch deinen Standort. Nie bei Schüler:innen, die nicht bestätigt haben,
-                  dass sie mindestens 14 sind, nie in Demo-Konten (siehe „Kinder und Jugendliche“)
+                  <br />
+                  Telefon: {b.telefon}
                 </>
-              ),
-              zweck: "verstehen, wie Prepped genutzt wird, wo es hakt und wo Neue hängen bleiben – um es zu verbessern; keine Werbung, kein Verkauf",
-              grundlage: einwilligung + " und § 165 Abs. 3 TKG 2021 – nur wenn du im Cookie-Banner „Statistik“ erlaubst; widerrufbar jederzeit über „Cookies“ unten auf jeder Seite",
-              dauer:
-                "bei PostHog 12 Monate, dann gelöscht; löschst du dein Konto, löschen wir dort auch deine Daten samt Ereignissen und Aufzeichnungen. Die Kennung in deinem Browser, bis du die Einwilligung widerrufst",
-            },
-            {
-              daten:
-                "Fehlerberichte: Art und Text des Fehlers, Programmstelle, Seite als allgemeines Muster (z. B. „/profil/[name]“, ohne Namen, Codes oder Teile nach „?“), Browser und Gerätetyp, Programmversion, deine Rolle und eine verschlüsselte Kennung deines Kontos, aus der sich weder Name noch E-Mail-Adresse ablesen lassen – keine IP-Adresse, keine Eingaben. Dazu Warnungen und Fehlermeldungen aus dem Protokoll unseres Servers, mit derselben Säuberung (ohne E-Mail-Adressen und Teile nach „?“)",
-              zweck: "Fehler schnell finden und beheben",
-              grundlage: interesse,
-              dauer: "beim Fehler-Dienst höchstens 90 Tage (siehe Empfänger)",
-            },
-            {
-              daten:
-                "Leistungsdaten beim Fehler-Dienst, nur für einen zufälligen Teil der Seitenaufrufe: Ladezeiten der Seite und ihrer Teile, Reaktionszeit auf Klicks, Verschieben des Layouts, Dauer der Server-Antwort – mit denselben Angaben wie bei den Fehlerberichten, ohne IP-Adresse und ohne Eingaben",
-              zweck: "langsame Seiten und Server-Anfragen finden",
-              grundlage: interesse,
-              dauer: "beim Fehler-Dienst höchstens 90 Tage",
-            },
-            {
-              daten:
-                "Sitzungsaufzeichnung, nur für einen kleinen, zufälligen Teil der Besuche (meist nur die Zeit kurz vor einem Fehler): wie die Seite aufgebaut war, wohin geklickt und gescrollt wurde. Alle Texte und Eingaben sind dabei unkenntlich gemacht, Bilder, Videos und eingebettete Inhalte fehlen ganz, Inhalte von Anfragen werden nicht aufgezeichnet. Nie bei Schüler:innen, die nicht bestätigt haben, dass sie mindestens 14 sind",
-              zweck: "sehen, wo Fehler entstehen und wo Neue hängen bleiben",
-              grundlage: einwilligung + " – nur wenn du im Cookie-Banner „Statistik“ erlaubst",
-              dauer: "beim Fehler-Dienst höchstens 90 Tage",
-            },
-            {
-              daten: "Messwerte zur Geschwindigkeit (Seitengruppe, Ladezeit) – ohne Personenbezug",
-              zweck: "Prepped schnell halten",
-              grundlage: interesse,
-              dauer: "Minutenwerte 2 Tage, Stundenwerte 60 Tage",
-            },
-            {
-              daten: "Sicherungskopien (Backups) aller oben genannten Daten",
-              zweck: "Wiederherstellung nach einem Fehler",
-              grundlage: interesse,
-              dauer: "14 Tage – gelöschte Daten verschwinden spätestens dann auch aus den Backups",
-            },
-          ]}
-        />
-      </section>
+              )}
+            </p>
+            {b.dsb ? (
+              <p>
+                <b>Datenschutzbeauftragte:r:</b> {b.dsb}
+              </p>
+            ) : (
+              <p className="leise klein">Ein:e Datenschutzbeauftragte:r ist nicht bestellt. Für alle Fragen zum Datenschutz schreib an die Adresse oben.</p>
+            )}
+          </section>
 
-      <section className="stapel" id="sichtbar">
-        <Titel id="sichtbar" />
-        <ul>
-          <li>
-            <b>Nur du:</b> deine Tutor-Gespräche, Übungssets, Ergebnisse, Probeschularbeiten, dein Fehlerheft, Vokabel-Lernstand, Notenrechner,
-            Tagesziel und Lernpläne – auch der Admin nicht.
-          </li>
-          <li>
-            <b>Deine Gruppen</b> sehen deinen Namen, dein Profilbild, was du dort hochlädst oder teilst, deine Ergebnisse in Challenges und – nur
-            wenn du es einschaltest – „Wer lernt was“. Mitglieder einer gemeinsamen Gruppe oder Klasse können dein Mini-Profil öffnen. Wer dich per
-            Benutzername in eine Gruppe einlädt, sieht vorher nur Profilbild, Vorname und den ersten Buchstaben deines Nachnamens.
-          </li>
-          <li>
-            <b>Wer dich eingeladen hat</b>, sieht deinen Vornamen, ob deine Anmeldung fertig ist und an wie vielen Tagen du gelernt hast. Auf der
-            Einladungsseite sehen Eingeladene Profilbild und Vorname der einladenden Person – bei Kindern unter 14 nicht einmal den Namen.
-          </li>
-          <li>
-            <b>Deine Lehrkraft</b> sieht in ihren Klassen und Kursen deinen Namen, den letzten Login, deine Abgaben, Fragen und Kommentare zu ihren
-            Aufgabenblättern sowie Mitschriften, die du an ihren Kurs schickst.
-          </li>
-          <li>
-            <b>Schul-Admins</b> deiner Schule sehen Name, Benutzername, Nutzer-Nummer, E-Mail-Adresse, Rolle und wie deine Zugehörigkeit bestätigt
-            wurde.
-          </li>
-          <li>
-            <b>Der Admin</b> sieht Benutzernamen, Login-Zeitpunkte, die Zahl der Seitenaufrufe und KI-Fragen, Wünsche, Fragen an die Lehrkraft,
-            Mitschriften, Meldungen, Feedback, Plan und Einladungen sowie ob die Eltern-Zustimmung vorliegt. Zur Hilfe bei Problemen kann er Prepped
-            kurz „so sehen wie du“ (nur ansehen, höchstens 30 Minuten, wird protokolliert) – private Daten wie Tutor-Gespräche und Übungen sieht er
-            auch dann nicht.
-          </li>
-          <li>
-            <b>Öffentlich ohne Login</b> sind nur Schulseiten (ohne Personen) und die Einladungsseite wie oben beschrieben.
-          </li>
-        </ul>
-      </section>
+          <section className="stapel" id="daten">
+            <Titel id="daten" />
+            <p>
+              Je nachdem, was du in Prepped machst, verarbeiten wir folgende Daten. Manche Funktionen schalten wir schrittweise frei; die Angaben
+              gelten, sobald eine Funktion für dich sichtbar ist.
+            </p>
 
-      <section className="stapel" id="ki">
-        <Titel id="ki">KI-Funktionen{ki.usa ? " und Übermittlung in die USA" : ""}</Titel>
-        <p>
-          Der Tutor und alle anderen KI-Funktionen sind eine künstliche Intelligenz, kein Mensch. Wenn du dem Tutor schreibst, gehen deine
-          Nachricht, der bisherige Verlauf des Gesprächs, ein mitgeschicktes Foto und der passende Lernstoff an <b>{ki.name}</b>. Dein Benutzername
-          und dein Name werden nicht mitgeschickt.
-        </p>
-        <p>
-          Der Tutor kann außerdem <b>selbst nachschauen</b>, wenn deine Frage es braucht (z. B. „Wie viele Beispiele muss ich noch machen?“ oder
-          „Was mach ich immer falsch?“). Dann gehen auch diese Daten an die KI – ohne Namen: dein <b>Stand bei den Abgaben</b> (Titel der
-          Aufgabenblätter, Kurs, Frist, welche Beispiele du abgehakt hast, Bonus), Einträge aus deinem <b>Fehlerheft</b> (die häufigsten Fehlerarten
-          und die neuesten offenen Aufgaben mit deiner Antwort und der richtigen Lösung) und auf Lernseiten deine <b>nächsten Prüfungstermine</b>. Was
-          er nachgeschaut hat, siehst du im Chat als Zeile „✓ Hat … nachgeschaut“ mit einer Karte; die Karten werden mit dem Gespräch gespeichert.
-          Abhaken kann der Tutor nicht selbst: Er kann es nur vorschlagen, abgehakt wird erst, wenn du auf „Ja, abhaken“ tippst. Titel der
-          Aufgabenblätter und Kursnamen gehen so mit, wie die Lehrkraft sie geschrieben hat – steht darin ein Name (z. B. „HÜ Mag. Huber“), geht
-          auch dieser mit.
-        </p>
-        {ki.usa ? (
-          <p>
-            Anthropic sitzt in den <b>USA</b>. Die Übermittlung ist durch EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO) im
-            Auftragsverarbeitungsvertrag von Anthropic abgesichert. Trotzdem können US-Behörden unter Umständen auf Daten zugreifen, und du hast dort
-            nicht dieselben Rechtsschutzmöglichkeiten wie in der EU. Deshalb nutzen wir die KI-Funktionen nur mit deiner <b>Einwilligung</b>, die du
-            vor der ersten Nutzung gibst und jederzeit unter „Mein Konto“ widerrufen kannst. Ohne Einwilligung funktioniert alles andere ganz normal.
-          </p>
-        ) : (
-          <p>Die Verarbeitung findet in Rechenzentren in der EU statt.</p>
-        )}
-        <p>
-          Laut Anthropic werden Anfragen über die Programmierschnittstelle <b>nicht zum Trainieren</b> der KI verwendet und nach spätestens 30
-          Tagen gelöscht; nur bei Verstößen gegen die Nutzungsregeln können sie länger aufbewahrt werden. Antworten der KI können falsch sein.
-        </p>
-        <p>
-          Für Schüler:innen gilt die Einwilligung für alle folgenden Funktionen; ohne sie sind sie gesperrt (auch das Hochladen von Stoff in
-          Gruppen, weil die KI die Dateien gleich danach liest), und jede zählt wie eine Tutor-Frage zum Tageslimit. Ausnahmen für Lehrkräfte
-          stehen beim jeweiligen Punkt:
-        </p>
-        <ul>
-          <li>
-            <b>Websuche im Tutor:</b> bei aktuellen Themen, bei Fakten, die die KI nicht sicher weiß, oder wenn du Quellen brauchst, sucht der Tutor{" "}
-            <b>selbst im Internet</b>. Dann sucht die KI (Anthropic, mit einem Suchanbieter) mit einem kurzen Suchbegriff, den sie aus deiner Frage
-            bildet – ohne deinen Namen. Die Quellen stehen unter der Antwort. Pro Person und Tag gibt es ein Limit an Suchen. Der Admin kann die
-            Websuche ausschalten oder auf bestimmte Seiten beschränken.
-          </li>
-          <li>
-            <b>„Erklär&apos;s mir“ und „Mündlich prüfen“</b> sind Gespräche mit dem Tutor wie alle anderen – was du erklärst, geht an die KI.
-          </li>
-          {spracheAn && (
-            <li id="spracheingabe">
-              <b>Spracheingabe im Tutor (🎙, „Mündlich prüfen“ mit Stimme):</b> Nur wenn du auf das Mikrofon tippst, nimmt dein Browser auf (höchstens
-              90 Sekunden). Die Aufnahme – also deine <b>Stimme</b> – geht zum Abschreiben an <b>ElevenLabs</b> (ElevenLabs Inc., USA, Speech-to-Text),
-              ohne Namen oder Benutzernamen. Zurück kommt nur der Text. <b>Prepped speichert die Aufnahme nicht</b> (sie liegt nur während des Abschreibens im
-              Arbeitsspeicher); gespeichert wird nur der abgeschriebene Text, wenn du ihn abschickst – wie eine getippte Frage im Gespräch. ElevenLabs
-              verarbeitet die Aufnahme laut eigenen Angaben nur, um den Text zu liefern. Die Fragen liest dir die Sprachausgabe deines Geräts vor (dafür geht
-              nichts an einen fremden Dienst). Die Übermittlung in die USA erfolgt auf Grundlage der EU-Standardvertragsklauseln bzw. des EU-US Data
-              Privacy Framework. Du kannst jederzeit stattdessen tippen.
-            </li>
-          )}
-          <li>
-            <b>Übungen „In eigenen Worten“ und offene Aufgaben in Probeschularbeiten:</b> deine Antwort geht mit Frage und Musterlösung an die KI,
-            damit sie sie bewertet.
-          </li>
-          <li>
-            <b>Eigene Übungssets, Probeschularbeiten und Vokabeln:</b> an die KI geht der Lernstoff des Themas und – falls du einen eingibst – dein
-            Wunsch dazu (z. B. „mehr Textaufgaben“), sonst keine Daten von dir. Bei „Gezielt üben“ und der „Probe-Schularbeit aus deinen Fehlern“
-            gehen zusätzlich die betroffenen Aufgaben aus deinem Fehlerheft mit (Aufgabe, deine Antwort, richtige Lösung) – ohne Namen.
-          </li>
-          <li>
-            <b>Foto der Rechnung:</b> das Foto geht mit der Aufgabe an die KI, damit sie den Fehler findet. Es wird <b>nicht gespeichert</b> – weder bei
-            Prepped noch dauerhaft bei der KI. Fotografier nur dein Heft, keine Personen.
-          </li>
-          <li>
-            <b>Schreibaufgaben:</b> dein Text geht mit Arbeitsauftrag und Kriterien an die KI. Text und Korrektur werden gespeichert, damit deine Lehrkraft sie
-            sieht (12 Monate).
-          </li>
-          <li>
-            <b>Stoff hochladen und Lernseiten bauen</b> (in Gruppen und im Baukasten, „Mach daraus eine Lernseite“): deine Dateien, ihr Titel und
-            Dateiname und das Gespräch mit der KI gehen an die KI, damit sie daraus Lernseiten baut – ohne Benutzernamen. Bevor sie baut, schaut bei
-            Uploads in Gruppen ein kleineres KI-Modell darüber (<b>Vorprüfung</b>, siehe „Automatisierte Entscheidungen“). Bitte lade keine Fotos von
-            Personen und keine fremden Namen hoch.
-          </li>
-          <li>
-            <b>Seitenbau für Lehrkräfte:</b> Lehrkräfte schicken ihr Material an die KI, damit sie daraus Lernseiten baut – ohne Benutzernamen.
-            Markiert eine Lehrkraft eine Datei als „Mitschrift aus dem Unterricht“, schreibt die KI sie einmal ab (auch Handschrift), damit der Tutor
-            sie kennt. Für Lehrkräfte ist das Teil des Unterrichts ({unterricht}).
-          </li>
-          {transkriptAn && (
-            <li id="elevenlabs">
-              <b>Videos transkribieren:</b> Lädt eine Lehrkraft ein Video hoch, wird die Tonspur (komprimiert, ohne Bild) an <b>ElevenLabs</b>{" "}
-              (ElevenLabs Inc., USA, Speech-to-Text) geschickt und dort in Text mit Zeitmarken umgewandelt. Dabei wird die <b>Stimme</b> der Personen im
-              Video übermittelt – meist der Lehrkraft. Name, Titel und andere Daten gehen nicht mit. Das Transkript wird in Prepped beim Video gespeichert
-              (bis das Video gelöscht wird), die Lehrkraft kann es ansehen, korrigieren und löschen. Die KI verwendet es beim Seitenbau, und der Tutor kennt
-              die Videos, die auf deinen Lernseiten vorkommen. Rechtsgrundlage: {unterricht}. Die Übermittlung in die USA erfolgt auf Grundlage der
-              EU-Standardvertragsklauseln bzw. des EU-US Data Privacy Framework.
-            </li>
-          )}
-          {podcastsAn && (
-            <li>
-              <b>Podcasts und Hörfassungen:</b> Die KI schreibt aus dem Lernstoff ein Gespräch bzw. aus einer Lernseite einen Vorlese-Text,
-              gesprochen wird er mit künstlichen Stimmen von <b>ElevenLabs</b> (ElevenLabs Inc., USA). An ElevenLabs geht <b>nur dieser Skript-Text</b>{" "}
-              – kein Name, kein Benutzername, keine Antworten von dir.
-            </li>
-          )}
-        </ul>
-      </section>
+            <Gruppe
+              id="daten-konto"
+              titel="Konto und Anmeldung"
+              zeilen={[
+                {
+                  daten:
+                    "Benutzername, Vor- und Nachname (falls angegeben), E-Mail-Adresse und ob sie bestätigt ist, Passwort (nur als Argon2-Hash), Rolle, feste Nutzer-Nummer und kurze Kennung (z. B. P-4K7Q2M), Zeitpunkt der Registrierung und des letzten Logins; welche Einführungen, Seiten-Hinweise und Neuigkeiten du schon gesehen hast; deine Einstellungen (z. B. Farbe des Profilbilds, Baukasten einfach/Profi)",
+                  zweck: "Anmelden, Prepped nutzen, Lehrkräfte und Gruppen finden dich",
+                  grundlage: nutzung,
+                  dauer: "bis du das Konto löschst oder es gelöscht wird",
+                },
+                {
+                  daten: "Frühere Benutzernamen, wenn du deinen änderst",
+                  zweck: "alte Links zu dir weiterleiten, damit niemand sofort deinen alten Namen übernimmt",
+                  grundlage: interesse,
+                  dauer: "90 Tage nach der Änderung",
+                },
+                {
+                  daten: "Login-Sitzung: Sitzungs-Cookie, IP-Adresse und Browser-Kennung der Sitzung (auch für die Liste „Deine Geräte“)",
+                  zweck: "eingeloggt bleiben, Missbrauch erkennen, andere Geräte abmelden können",
+                  grundlage: interesse,
+                  dauer: "bis zum Abmelden; nach 14 Tagen ohne Besuch abgelaufen, spätestens 60 Tage nach dem Anmelden (Admin: 7 Tage)",
+                },
+                {
+                  daten: "Anmelde-Codes und Links per E-Mail (Code nur als Hash), Gültigkeit",
+                  zweck: "Anmelden ohne Passwort, E-Mail bestätigen, Passwort zurücksetzen",
+                  grundlage: nutzung,
+                  dauer: "Anmelde-Code 10 Minuten, Passwort-Link 1 Stunde, Bestätigungslink 24 Stunden, Zugangslink 7 Tage – danach gelöscht",
+                },
+                {
+                  daten:
+                    "Wenn du sie einschaltest: Zwei-Faktor-Schlüssel und Ersatzcodes (verschlüsselt), Passkeys (öffentlicher Schlüssel, Name, Gerätetyp, Hersteller-Kennung des Authentifikators – dein Fingerabdruck oder Gesicht verlässt dein Gerät nie)",
+                  zweck: "sicherer anmelden",
+                  grundlage: nutzung,
+                  dauer: "bis du sie ausschaltest bzw. entfernst oder dein Konto löschst",
+                },
+                {
+                  daten: "Fehlgeschlagene Anmeldeversuche (Benutzername, Zeitpunkt) und ein Zähler je IP-Adresse",
+                  zweck: "Schutz gegen Passwort-Raten",
+                  grundlage: interesse,
+                  dauer: "bis zur nächsten erfolgreichen Anmeldung, höchstens 24 Stunden",
+                },
+                {
+                  daten:
+                    "Protokoll wichtiger Vorgänge (z. B. Anmeldung, Passwort- oder Rollenänderung, Einladungen, Änderungen durch Schul-Admins) mit Zeitpunkt, Benutzername und gekürzter IP-Adresse",
+                  zweck: "Sicherheit, Fehlersuche, nachvollziehen, wer was geändert hat",
+                  grundlage: interesse,
+                  dauer: "1 Jahr",
+                },
+                {
+                  daten:
+                    "E-Mails, die Prepped an dich schickt (Empfänger, Betreff, Inhalt, Zeitpunkt, ob zugestellt) und welche Erinnerungen und Hinweise du abbestellt hast",
+                  zweck: "Bestätigung, Anmelde-Codes, Einladungen, Erinnerungen an Prüfungen und Abgaben, Hinweise zu deinem Plan (abbestellbar unter „Mein Konto“)",
+                  grundlage: nutzung,
+                  dauer: "Mails 30 Tage, Erinnerungs-Versand 60 Tage, Abbestellung bis du sie änderst",
+                },
+                {
+                  daten: "Einladungen: E-Mail-Adresse der eingeladenen Person (falls per Mail verschickt), Rolle, Klasse, Gültigkeit",
+                  zweck: "Einladungslink zuschicken, sehen, ob er genutzt wurde",
+                  grundlage: nutzung,
+                  dauer: "bis 30 Tage nach Ablauf der Einladung",
+                },
+              ]}
+            />
 
-      <section className="stapel" id="teams">
-        <Titel id="teams" />
-        <p>
-          Lehrkräfte können ein Aufgabenblatt aus Prepped als Link in eine <b>Teams-Aufgabe</b> einbinden. Dabei gibt Prepped keine Daten an
-          Microsoft weiter: In Teams steht nur der Link mit der Nummer des Blatts, Titel und Anleitung, die die Lehrkraft selbst abschickt. Wer den
-          Link öffnet, kommt zu Prepped und meldet sich hier an – abgehakt und hochgeladen wird in Prepped, nicht in Teams. Für die Nutzung von
-          Teams selbst gilt die Datenschutzerklärung der Schule bzw. von Microsoft.
-        </p>
-      </section>
+            <Gruppe
+              id="daten-schulen"
+              titel="Schulen, Klassen und Gruppen"
+              zeilen={[
+                {
+                  daten:
+                    "Deine Schule (falls du eine wählst), Rolle dort (Schüler:in, Lehrkraft, Schul-Admin), wie die Zugehörigkeit bestätigt wurde (E-Mail-Adresse der Schule, Code, Lehrkraft oder Admin) und seit wann",
+                  zweck: "die richtige Schule zeigen, Schul-Admins können ihre Mitglieder verwalten",
+                  grundlage: unterricht,
+                  dauer: "bis du die Schule verlässt, sie gelöscht wird oder du dein Konto löschst",
+                },
+                {
+                  daten:
+                    "Klassen, Kurse und Lerngruppen: wo du Mitglied bist, wer die Gruppe verwaltet, Anfragen „Willst du in meine Gruppe?“ (per Benutzername)",
+                  zweck: "den richtigen Stoff, Aufgaben, Prüfungen und Gruppen-Inhalte zeigen",
+                  grundlage: unterricht,
+                  dauer: "bis du aus der Gruppe gehst, sie gelöscht wird oder du dein Konto löschst; beantwortete Anfragen 30 Tage",
+                },
+                {
+                  daten: "Weitergabe einer Gruppe an den nächsten Jahrgang: Link (nur als Hash), wer ihn erstellt und wer ihn eingelöst hat",
+                  zweck: "Themen einer Gruppe kopieren (ohne Mitglieder und Dateien)",
+                  grundlage: nutzung,
+                  dauer: "60 Tage gültig, danach noch 30 Tage, dann gelöscht",
+                },
+              ]}
+            />
 
-      <section className="stapel" id="google-apple">
-        <Titel id="google-apple" />
-        <p>
-          Wo wir es anbieten, kannst du dich statt mit Passwort oder Code auch mit deinem <b>Google-</b> oder <b>Apple-Konto</b> anmelden oder
-          registrieren. Das ist freiwillig; Prepped funktioniert genauso ohne. Tippst du auf „Mit Google weiter“ bzw. „Mit Apple weiter“, meldest du
-          dich auf der Seite von Google bzw. Apple an. Danach schickt uns der Anbieter:
-        </p>
-        <ul>
-          <li>eine Kennnummer deines Kontos bei Google bzw. Apple (damit wir dich beim nächsten Mal wiedererkennen),</li>
-          <li>deine E-Mail-Adresse (bei Apple auf Wunsch eine Weiterleitungs-Adresse von Apple),</li>
-          <li>deinen Vor- und Nachnamen, soweit du ihn freigibst.</li>
-        </ul>
-        <p>
-          Wir speichern diese Angaben bei deinem Prepped-Konto, solange du die Verbindung nutzt. Im Konto unter „Sicherheit“ kannst du sie
-          jederzeit trennen; dann löschen wir die Verbindung (dein Prepped-Konto bleibt). Zugangsschlüssel (Tokens) für dein Google- oder
-          Apple-Konto speichern wir nicht. Wir bekommen <b>kein</b> Passwort, keine Kontakte und
-          keine anderen Daten aus deinem Google- oder Apple-Konto und schreiben nichts dorthin. Rechtsgrundlage ist die Erfüllung des
-          Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO) auf deinen Wunsch hin. Weil Google bzw. Apple die Anmeldung selbst absichert (zum Beispiel
-          mit eigener Bestätigung in zwei Schritten), fragt Prepped dabei keinen zusätzlichen Code ab.
-        </p>
-        <p>
-          Google (Google Ireland Ltd., Gordon House, Barrow Street, Dublin 4, Irland) und Apple (Apple Distribution International Ltd., Hollyhill
-          Industrial Estate, Cork, Irland) sind für ihre Anmeldeseite selbst verantwortlich. Sie sehen dabei, dass du dich bei Prepped anmeldest,
-          und können Daten auch in die USA übermitteln; beide sind nach dem EU-US Data Privacy Framework zertifiziert. Es gelten die
-          Datenschutzerklärungen von{" "}
-          <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
-            Google
-          </a>{" "}
-          bzw.{" "}
-          <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener noreferrer">
-            Apple
-          </a>
-          .
-        </p>
-      </section>
+            <Gruppe
+              id="daten-lernen"
+              titel="Lernen und Üben"
+              zeilen={[
+                {
+                  daten: "Seitenaufrufe (welche Lernseite wann geöffnet wurde)",
+                  zweck: "„Weiterlernen“ auf der Startseite; sehen, welche Inhalte genutzt werden",
+                  grundlage: interesse,
+                  dauer: "mit Personenbezug 30 Tage, danach nur noch ohne",
+                },
+                {
+                  daten:
+                    "Eigene Übungssets, Ergebnisse im Prüfungsmodus und in Probeschularbeiten (Aufgaben, deine Antworten, Punkte, Note, Dauer), Fehlerheft (falsch beantwortete Aufgaben mit deiner Antwort, Art des Fehlers, wie viele Tipps du gebraucht hast)",
+                  zweck: "Üben, Fehler gezielt wiederholen, „Deine typischen Fehler“",
+                  grundlage: nutzung,
+                  dauer: "bis du sie oder dein Konto löschst",
+                },
+                {
+                  daten: "Vokabel- und Verblisten, dein Lernstand je Wort (wie oft richtig/falsch, wann wieder fällig)",
+                  zweck: "Vokabeltrainer mit Wiederholung im richtigen Abstand",
+                  grundlage: nutzung,
+                  dauer: "bis du die Liste oder dein Konto löschst",
+                },
+                {
+                  daten: "Notenrechner: deine Noten je Fach, Gewichtung, Wunschnote, Notenschlüssel",
+                  zweck: "ausrechnen, wo du stehst und was du noch brauchst",
+                  grundlage: nutzung,
+                  dauer: "bis du die Einträge oder dein Konto löschst",
+                },
+                {
+                  daten: "Lerntage: pro Tag gelöste Aufgaben, Lernzeit und ob das Tagesziel erreicht wurde; dein Tagesziel und Lernpläne",
+                  zweck: "Tagesziel, Serie, Lernplan bis zur Prüfung",
+                  grundlage: nutzung,
+                  dauer: "Lerntage 14 Monate, Ziel und Pläne bis du sie oder dein Konto löschst",
+                },
+                {
+                  daten: "Texte aus Schreibaufgaben mit der Korrektur der KI (Punkte, Fehler, verbesserte Fassung)",
+                  zweck: "Rückmeldung zu deinem Text; deine Lehrkraft sieht Texte zu ihren Lernseiten",
+                  grundlage: nutzung,
+                  dauer: "12 Monate, oder bis du dein Konto löschst",
+                },
+                {
+                  daten: "Welche Ansicht einer Lernseite du gewählt hast (z. B. Spickzettel oder Kapitel)",
+                  zweck: "die Seite beim nächsten Mal gleich zeigen",
+                  grundlage: nutzung,
+                  dauer: "bis du dein Konto löschst",
+                },
+                {
+                  daten: "Kalender-Abo: geheimer Link (falls du einen erstellst), letzter Abruf",
+                  zweck: "Prüfungen und Fristen in deinem Kalender",
+                  grundlage: nutzung,
+                  dauer: "bis du das Abo ausschaltest oder dein Konto löschst",
+                },
+              ]}
+            />
 
-      <section className="stapel" id="cookies">
-        <Titel id="cookies" />
-        <p>
-          <b>Immer</b> (technisch nötig, ohne Einwilligung nach § 165 Abs. 3 TKG 2021):
-        </p>
-        <ul>
-          <li>
-            <span className="mono">prepped.session_token</span> – hält dich eingeloggt (für JavaScript nicht lesbar, nur über HTTPS); läuft nach
-            14 Tagen ohne Besuch ab, spätestens 60 Tage nach dem Anmelden.
-          </li>
-          <li>
-            Während der Anmeldung kurzlebige Cookies für den zweiten Schritt (Zwei-Faktor), Passkeys und die Anmeldung mit Google oder Apple
-            (Schutz gegen gefälschte Anmeldungen) – sie verfallen nach wenigen Minuten. Setzt du bei der Zwei-Faktor-Abfrage den Haken „Diesem Gerät
-            vertrauen“, merkt sich ein Cookie das 30 Tage lang.
-          </li>
-          <li>
-            <span className="mono">prepped_einlader</span> – öffnest du einen Einladungslink, ohne angemeldet zu sein, merkt es sich den Code der
-            einladenden Person, bis du dich registrierst (höchstens 30 Tage).
-          </li>
-          <li>
-            <span className="mono">farbmodus</span> – hell oder dunkel, falls du es umstellst.
-          </li>
-          <li>
-            <span className="mono">prepped_cookies</span> – deine Auswahl im Cookie-Banner, 12 Monate.
-          </li>
-          <li>
-            Nur beim Admin während „Als Nutzer ansehen“ (höchstens 30 Minuten): <span className="mono">prepped.admin_session</span> und{" "}
-            <span className="mono">prepped_ansicht</span>.
-          </li>
-        </ul>
-        <p>
-          <b>Nur wenn du es beim Anmelden ankreuzt</b> („Auf diesem Gerät merken“):{" "}
-          <span className="mono">prepped_geraet</span> – „Willkommen zurück“: merkt sich auf diesem Gerät deinen Benutzernamen, Vornamen und dein
-          Profilbild, damit die Anmeldeseite dich erkennt (180 Tage). Es meldet niemanden an. Löschen kannst du es mit „Nicht du?“ auf der
-          Anmeldeseite, mit „Auf diesem Gerät vergessen“ beim Abmelden oder unter Mein Konto → Sicherheit → Geräte. Ist es gesetzt, nutzen wir es
-          auch, um Missbrauch beim Freunde-Einladen zu erkennen (dasselbe Gerät).
-        </p>
-        <p>
-          <b>Nur mit deiner Einwilligung</b> (Cookie-Banner; ändern jederzeit über „Cookies“ unten auf jeder Seite):
-        </p>
-        <ul>
-          <li>
-            <b>Statistik:</b> <span className="mono">prepped_besucher</span> (eine Zufallszahl, 12 Monate) – siehe „Website und Betrieb“ oben. Die
-            Besucherstatistik bleibt auf unserem Server. Zusätzlich darf dann bei einem kleinen Teil der Besuche eine Sitzungsaufzeichnung mit
-            unkenntlich gemachten Texten und Eingaben an den Fehler-Dienst gehen (siehe „Website und Betrieb“). Für die Nutzungsanalyse (PostHog)
-            speichert dein Browser Einträge im localStorage, die mit <span className="mono">ph_</span> beginnen (eine Zufallskennung deines
-            Browsers und die laufende Sitzung) – PostHog setzt keine Cookies. Ziehst du die Einwilligung zurück oder gibst du bei der Registrierung
-            an, unter 14 zu sein, werden diese Einträge gelöscht.
-          </li>
-          <li>
-            <b>Schneller laden:</b> Ein Service Worker speichert Schriften, Formel-Dateien und Programmteile auf deinem Gerät. Es werden keine Daten
-            an uns geschickt. Ziehst du die Einwilligung zurück, wird der Speicher gelöscht.
-          </li>
-        </ul>
-        <p>
-          Außerdem im Speicher deines Browsers (localStorage/sessionStorage), nur bei dir und ohne dass es an uns geht: Fortschritt der Checklisten
-          zu Prüfungen und Lernseiten, Merkzettel, Größe des Tutor-Fensters, das gerade offene Tutor-Gespräch, eine Frage von der Startseite, bis der
-          Tutor sie abschickt, und ob du den Hinweis „Prepped als App“ weggeklickt hast.
-        </p>
-        <p>
-          <b>Prepped als App:</b> Wo es für dich freigeschaltet ist, speichert ein Service Worker die Seite „Du bist offline“ und die Lernseiten,
-          die du zuletzt geöffnet hast (höchstens 30), samt ihren Inhalten und den nötigen Programmteilen auf deinem Gerät – so, wie du sie gesehen
-          hast, also auch mit deinem Namen in der Kopfzeile. Damit kannst du sie ohne Netz lesen. Es wird nichts an uns geschickt. Beim Abmelden
-          wird dieser Speicher gelöscht; nutzt du ein fremdes Gerät, melde dich deshalb immer ab.
-        </p>
-        <p>
-          <b>Schutz vor Bots:</b> Beim Anmelden, Registrieren und in offenen Formularen löst dein Browser kurz eine Rechenaufgabe, die unser eigener
-          Server stellt und prüft – ohne Cookie, ohne Dritte.
-        </p>
-        <p>
-          <b>Videos von YouTube oder Vimeo</b> werden erst geladen, wenn du auf „Abspielen“ klickst. Erst dann gehen deine IP-Adresse und
-          Browserdaten an diesen Anbieter (USA). <b>Links zu anderen Seiten</b> öffnen sich in einem neuen Fenster; dort gilt deren
-          Datenschutzerklärung. Teilst du deinen Einladungslink über WhatsApp, öffnet sich WhatsApp mit dem Link – geschickt wird nur, was du dort
-          selbst abschickst. <b>Vorlesen</b> nutzt die Sprachausgabe deines Geräts (manche Browser verwenden dafür Online-Stimmen ihres Herstellers).
-          Schriften und Formel-Darstellung kommen von unserem eigenen Server, nicht von fremden Diensten.
-        </p>
-        <p>
-          <b>Demo:</b> Wer unter „Demo“ startet, bekommt ein Beispielkonto mit erfundenen Namen. Nach 2 Stunden – oder beim Klick auf „Demo
-          beenden“ – wird alles gelöscht.
-        </p>
-      </section>
+            <Gruppe
+              id="daten-gemeinsam"
+              titel="Gemeinsam lernen und Einladungen"
+              zeilen={[
+                {
+                  daten: "Profilbild aus fertigen Bausteinen (kein Foto) und Mini-Profil: Name, Klassen, Schule, gemeinsame Gruppen; Lerntage der letzten 30 Tage und Serie nur, wenn du „In meinen Gruppen zeigen, was ich lerne“ einschaltest",
+                  zweck: "dass ihr euch in Gruppen erkennt",
+                  grundlage: nutzung,
+                  dauer: "bis du es änderst oder dein Konto löschst",
+                },
+                {
+                  daten: "„Wer lernt was“: an welchem Thema du in den letzten 7 Tagen gelernt hast (höchstens 3 Themen) – nur wenn du es einschaltest",
+                  zweck: "in der Gruppe zeigen, woran du gerade bist",
+                  grundlage: nutzung + " – ein- und ausschaltbar unter Mein Konto → Daten & Privatsphäre, anfangs aus",
+                  dauer: "wird nur aus Seitenaufrufen und Übungen der letzten 7 Tage berechnet, nicht extra gespeichert",
+                },
+                {
+                  daten: "Challenges: deine Punkte, Versuche und wann du fertig warst",
+                  zweck: "Rangliste in der Gruppe",
+                  grundlage: nutzung,
+                  dauer: "bis die Challenge, die Gruppe oder dein Konto gelöscht wird",
+                },
+                {
+                  daten:
+                    "Freunde einladen: dein persönlicher Einladungslink, wer dich eingeladen hat, ob eine Einladung zählt, Prüfung auf Missbrauch (gleiches Gerät, Wegwerf-Adresse, dieselbe Adresse in anderer Schreibweise), deine Belohnungen",
+                  zweck: "Einladungen zählen und belohnen, Missbrauch verhindern",
+                  grundlage: nutzung + "; Missbrauchsprüfung lit. f",
+                  dauer: "bis du dein Konto löschst",
+                },
+              ]}
+            />
 
-      <section className="stapel" id="empfaenger">
-        <Titel id="empfaenger" />
-        <p>In unserem Auftrag und nach unseren Weisungen (Art. 28 DSGVO, mit Vertrag zur Auftragsverarbeitung):</p>
-        <ul>
-          <li>
-            <b>Server (Hosting):</b> {b.hosting ?? PLATZHALTER}
-          </li>
-          <li>
-            <b>KI-Funktionen:</b> {ki.name}
-          </li>
-          {podcastsAn && (
-            <li>
-              <b>Stimmen für Podcasts und Hörfassungen:</b> ElevenLabs Inc., USA – bekommt nur den Skript-Text aus dem Lernstoff
-            </li>
-          )}
-          {spracheAn && (
-            <li>
-              <b>Spracheingabe im Tutor:</b> ElevenLabs Inc., USA – bekommt nur die Aufnahme, wenn du aufs Mikrofon tippst; Prepped speichert sie nicht
-            </li>
-          )}
-          {transkriptAn && (
-            <li>
-              <b>Transkription von Videos:</b> ElevenLabs Inc., USA – bekommt die Tonspur hochgeladener Unterrichtsvideos (Stimme), sonst nichts
-            </li>
-          )}
-          {mailAn && (
-            <li>
-              <b>E-Mail-Versand:</b> über den Mailserver <span className="mono">{mk.host}</span> unseres E-Mail-Anbieters
-            </li>
-          )}
-          <li>
-            <b>Fehlerberichte, Leistungsdaten und Sitzungsaufzeichnung</b> (falls eingerichtet): Sentry (Functional Software, Inc., USA) mit
-            Speicherort in der EU, als Auftragsverarbeiter. Die Daten gehen zuerst an unseren eigenen Server und erst von dort weiter, Sentry erfährt
-            deine IP-Adresse also nicht. Sentry bekommt nur die Angaben aus „Website und Betrieb“, keinen Namen, keine E-Mail-Adresse und keine
-            Eingaben. Für einen Zugriff aus den USA gelten die EU-Standardvertragsklauseln bzw. das EU-US Data Privacy Framework.
-          </li>
-          <li>
-            <b>Nutzungsanalyse</b> (falls eingerichtet, nur mit deiner Einwilligung „Statistik“): PostHog Inc., USA, als Auftragsverarbeiter. Die
-            Daten werden in der EU gespeichert (Frankfurt). Sie gehen zuerst an unseren eigenen Server und erst von dort ohne IP-Adresse und ohne
-            Cookies weiter. PostHog bekommt nur die Angaben aus „Website und Betrieb“, keinen Namen, keine E-Mail-Adresse und keine Eingaben. Ein
-            Zugriff aus den USA (etwa durch den Support von PostHog) ist möglich; dafür gelten das EU-US Data Privacy Framework bzw. die
-            EU-Standardvertragsklauseln (Art. 45 bzw. Art. 46 Abs. 2 lit. c DSGVO).
-          </li>
-          <li>
-            <b>Verfügbarkeits-Überwachung</b> (falls eingerichtet): unser Server meldet einem Überwachungsdienst alle paar Minuten „läuft“ – ohne
-            Daten von dir.
-          </li>
-        </ul>
-        <p>
-          <b>Sacré Coeur:</b> Wir betreiben auch die Lernplattform der Schule Sacré Coeur (sacrecoeur.prepped.at) mit eigener Datenbank. Damit
-          Nutzer:innen von dort sich auch auf prepped.at anmelden können, fragt unser Server beim Anmelden dort nach, ob es ein Konto mit dem
-          eingegebenen Benutzernamen bzw. der E-Mail-Adresse gibt (mitgeschickt werden nur dieser Name und deine IP-Adresse für den Schutz gegen
-          Passwort-Raten, nie dein Passwort), und leitet dich gegebenenfalls dorthin weiter. Rechtsgrundlage: {interesse}.
-        </p>
-        <p>
-          Eigenständig verantwortlich und nur, wenn du sie selbst aufrufst: YouTube bzw. Vimeo (beim Abspielen eines Videos), verlinkte Websites,
-          Microsoft (wenn du Teams nutzt), Google bzw. Apple (wenn du dich damit anmeldest), WhatsApp (wenn du darüber teilst). Andere Empfänger
-          gibt es nicht; wir verkaufen keine Daten. Behörden bekommen Daten nur, wenn ein Gesetz uns dazu verpflichtet – etwa bei Hinweisen auf
-          eine Straftat, die Leben oder Sicherheit von Personen bedroht (Art. 18 Digital Services Act).
-        </p>
-      </section>
+            <Gruppe
+              id="daten-unterricht"
+              titel="Unterricht"
+              zeilen={[
+                {
+                  daten: "Abgaben: abgehakte Beispiele (mit Zeitpunkt, „verspätet“), Fragen und Kommentare dazu, hochgeladene Fotos/PDFs deiner Ausarbeitung",
+                  zweck: "Überblick für dich und deine Lehrkraft, wer welche Beispiele hat und wo es Fragen gibt",
+                  grundlage: unterricht,
+                  dauer: "bis das Blatt oder die Klasse gelöscht wird, du aus der Klasse genommen wirst oder dein Konto löschst",
+                },
+                {
+                  daten: "Was du selbst einträgst: Stoff-Wünsche, Fragen an die Lehrkraft, hochgeladene Mitschriften (mit Kurs, Status und Rückmeldung)",
+                  zweck: "Stoff wünschen, Fragen stellen, Mitschriften an die Lehrkraft schicken",
+                  grundlage: unterricht,
+                  dauer: "bis sie erledigt und gelöscht werden oder du dein Konto löschst",
+                },
+                {
+                  daten: "Mitteilungen der Lehrkräfte an ihre Kurse",
+                  zweck: "Hinweise an den Kurs (auf Wunsch auch per Mail)",
+                  grundlage: unterricht,
+                  dauer: "bis die Lehrkraft sie löscht oder der Kurs gelöscht wird",
+                },
+                {
+                  daten: "Lehrkräfte: Material (Dateien, Videos, Links), Lernseiten, KI-Aufträge zum Seitenbau und deren Kosten",
+                  zweck: "Lernstoff erstellen, Monatsbudget für die KI einhalten",
+                  grundlage: unterricht,
+                  dauer: "Material und Seiten bis zum Löschen; KI-Aufträge 30 Tage, Kosten 13 Monate",
+                },
+              ]}
+            />
 
-      <section className="stapel" id="pflicht">
-        <Titel id="pflicht" />
-        <p>
-          Für ein Konto brauchen wir einen Benutzernamen und eine E-Mail-Adresse – ohne sie geht kein Login. Alles andere ist freiwillig: Name,
-          Schule, Profilbild, KI-Funktionen, Fotos, Uploads, Mitschriften, Statistik-Cookies, Anmeldung mit Google oder Apple. Wer sie nicht nutzt,
-          kann Prepped trotzdem verwenden. Bist du unter 14 und möchtest die KI-Funktionen nutzen, brauchen wir die E-Mail-Adresse eines
-          Elternteils.
-        </p>
-      </section>
+            <Gruppe
+              id="daten-hochladen"
+              titel="Hochladen, Melden und Rückmeldungen"
+              zeilen={[
+                {
+                  daten:
+                    "Stoff, den du in eine Gruppe hochlädst (Fotos, PDFs, Word-, PowerPoint- und GoodNotes-Dateien), das Gespräch mit der KI dazu, das Ergebnis der Vorprüfung und die daraus gebauten Lernseiten",
+                  zweck: "aus deinem Stoff Lernseiten für deine Gruppe bauen",
+                  grundlage: nutzung + "; KI nur mit Einwilligung (lit. a)",
+                  dauer:
+                    "Lernseiten und hochgeladene Dateien bis die Gruppe sie löscht (gehst du oder löschst du dein Konto, bleiben sie ohne deinen Namen in der Gruppe); Gespräch mit der KI und Vorprüfung 30 Tage nach dem Bau",
+                },
+                {
+                  daten: "Meldungen über „Fehler melden“ oder per E-Mail: Seite, Grund, deine Beschreibung, Entscheidung und Begründung",
+                  zweck: "Fehler beheben, rechtswidrige oder unpassende Inhalte entfernen (Melde- und Abhilfeverfahren nach Art. 16 Digital Services Act)",
+                  grundlage: "Art. 6 Abs. 1 lit. c DSGVO i. V. m. Art. 16 und 17 DSA, sonst lit. f",
+                  dauer: "12 Monate nach der Entscheidung; löschst du dein Konto, bleibt die Meldung ohne Namen",
+                },
+                {
+                  daten: "Feedback über den Feedback-Knopf: Text, Seite, Gerät und Browser, Bildschirmbreite, auf Wunsch ein Bildschirmfoto",
+                  zweck: "Fehler finden, Prepped verbessern, dir antworten",
+                  grundlage: interesse,
+                  dauer: "12 Monate, oder bis du dein Konto löschst",
+                },
+                {
+                  daten:
+                    "Kurze, freiwillige Fragen (z. B. „Wie war diese Übung?“, 👍/👎 unter Tutor-Antworten, einmal „Würdest du Prepped weiterempfehlen?“): deine Antwort, angetippte Gründe, auf Wunsch ein kurzer Text (erst ab 14 Jahren – jüngere sehen kein Textfeld), wo gefragt wurde (Stelle, Seite, z. B. welche Übung), Fach, Rolle, Schule und Zeitpunkt; dazu, wann wir dich wo zuletzt gefragt haben, damit wir nicht zu oft fragen. Vom Tutor-Gespräch selbst sieht dabei niemand etwas. Einen Text bekommt zusätzlich das Feedback-Postfach, damit wir dir antworten können. Abschalten unter Mein Konto → Benachrichtigungen, keine Weitergabe an Dritte",
+                  zweck: "Prepped verbessern (welche Übungen, Erklärungen und Abläufe nicht gut funktionieren)",
+                  grundlage: interesse,
+                  dauer:
+                    "Antworten 24 Monate, der Text 12 Monate; „wann zuletzt gefragt“ 13 Monate. Löschst du dein Konto, wird der Text gelöscht und die Antwort bleibt nur ohne Bezug zu dir für die Statistik",
+                },
+                {
+                  daten: "Kontaktformular: Name, E-Mail-Adresse, Nachricht",
+                  zweck: "deine Nachricht beantworten",
+                  grundlage: "Art. 6 Abs. 1 lit. b bzw. f DSGVO",
+                  dauer: "12 Monate",
+                },
+                {
+                  daten: "Anfragen über das Formular „Für Schulen“: Schule, Ort, Name, Rolle, E-Mail, Nachricht",
+                  zweck: "Anfrage beantworten",
+                  grundlage: "Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Anfrage) bzw. lit. f",
+                  dauer: "bis die Anfrage erledigt ist, höchstens 12 Monate",
+                },
+              ]}
+            />
 
-      <section className="stapel" id="automatisch">
-        <Titel id="automatisch" />
-        <p>
-          Es gibt keine Entscheidungen, die dich rechtlich oder ähnlich erheblich betreffen und allein von einem Computer getroffen werden (Art. 22
-          DSGVO), und kein Profiling zu Werbezwecken. Wenn die KI eine Übung oder Probeschularbeit bewertet, ist das nur eine Übungshilfe für dich –
-          Noten und alles, was im Unterricht zählt, entscheiden Lehrkräfte.
-        </p>
-        <p>Zwei automatische Prüfungen gibt es, jeweils mit Menschen dahinter:</p>
-        <ul>
-          <li>
-            <b>Vorprüfung von Uploads in Gruppen:</b> Ein KI-Modell schaut, ob die Dateien Schulstoff sind, ob Personen darauf zu erkennen sind und
-            ob etwas beleidigend oder unpassend ist. Ist etwas klar unpassend, baut Prepped daraus keine Lernseite und sagt dir, warum; ist die KI
-            unsicher, geht es weiter und ein Mensch (der Admin) schaut es sich an. Du kannst jederzeit per E-Mail verlangen, dass ein Mensch die
-            Entscheidung überprüft.
-          </li>
-          <li>
-            <b>Missbrauchsprüfung beim Freunde-Einladen:</b> Kommt eine Einladung vom selben Gerät oder von einer Wegwerf-Adresse, zählt sie erst,
-            wenn der Admin sie geprüft hat. Am Konto selbst ändert das nichts.
-          </li>
-        </ul>
-      </section>
+            <Gruppe
+              id="daten-ki"
+              titel="KI-Funktionen"
+              zeilen={[
+                {
+                  daten:
+                    "Nachrichten an den KI-Tutor und die Antworten (auch „Mündlich prüfen“ und „Erklär's mir“), Titel des Gesprächs, Vermerk „mit Foto“ – Fotos selbst werden nicht gespeichert",
+                  zweck: "Gespräche später weiterlesen und fortsetzen",
+                  grundlage: einwilligung,
+                  dauer: `${chatTage} Tage nach der letzten Nachricht, oder bis du sie löschst`,
+                },
+                {
+                  daten: "Einwilligung in die KI-Funktionen (Zeitpunkt, Fassung)",
+                  zweck: "nachweisen, dass du eingewilligt hast",
+                  grundlage: "Art. 6 Abs. 1 lit. c i. V. m. Art. 7 Abs. 1 DSGVO",
+                  dauer: "bis zum Widerruf bzw. zur Kontolöschung",
+                },
+                {
+                  daten: "Anzahl der KI-Fragen pro Tag mit Tokenverbrauch und Kosten (ohne Inhalt)",
+                  zweck: "Tageslimit und Monatsbudget, Kosten im Blick behalten",
+                  grundlage: interesse,
+                  dauer: "mit Personenbezug 30 Tage (Kosten 13 Monate), danach nur noch ohne",
+                },
+                ...(podcastsAn
+                  ? [
+                      {
+                        daten: "Podcasts zu Themen: Skript, Audiodatei, wer ihn erstellt hat",
+                        zweck: "Lernstoff zum Anhören – für alle mit Zugang zum Thema",
+                        grundlage: nutzung,
+                        dauer: "bis eine Lehrkraft den Podcast löscht oder neu erzeugt",
+                      },
+                    ]
+                  : []),
+              ]}
+            />
 
-      <section className="stapel" id="sicherheit">
-        <Titel id="sicherheit" />
-        <p>
-          Verbindung nur verschlüsselt (HTTPS), Passwörter nur als Argon2-Hash, auf Wunsch Zwei-Faktor-Anmeldung und Passkeys, Schutz gegen
-          Passwort-Raten, strenge Sicherheits-Header, getrennte Zugriffsrechte in der Datenbank für private Daten (jede Person sieht nur ihre
-          eigenen), Datenbank nicht aus dem Internet erreichbar, verschlüsselt gespeicherte Zugangsschlüssel und Mail-Inhalte, regelmäßige Backups
-          und Updates.
-        </p>
-      </section>
+            <Gruppe
+              id="daten-plan"
+              titel="Plan und Plus"
+              zeilen={[
+                {
+                  daten: "Dein Plan (z. B. Gratis oder Plus), seit wann und bis wann, woher (Code, Schule, Einladung), eingelöste Codes, Plus-Guthaben",
+                  zweck: "die Funktionen deines Plans freischalten",
+                  grundlage: nutzung,
+                  dauer: "bis du dein Konto löschst",
+                },
+              ]}
+            />
 
-      <section className="stapel" id="rechte">
-        <Titel id="rechte" />
-        <ul>
-          <li>
-            <b>Auskunft</b> und Kopie deiner Daten (Art. 15 DSGVO) – am schnellsten unter <Link href="/konto/daten">Mein Konto</Link> → „Meine Daten
-            herunterladen“.
-          </li>
-          <li>
-            <b>Berichtigung</b> (Art. 16) – vieles kannst du unter „Mein Konto“ selbst ändern.
-          </li>
-          <li>
-            <b>Löschung</b> (Art. 17) – <Link href="/konto/daten">Mein Konto</Link> → „Konto löschen“; Tutor-Gespräche, Übungen, Vokabellisten und
-            Noten auch einzeln.
-          </li>
-          <li>
-            <b>Einschränkung</b> der Verarbeitung (Art. 18) und <b>Datenübertragbarkeit</b> (Art. 20) – der Download ist eine maschinenlesbare
-            JSON-Datei.
-          </li>
-          <li>
-            <b>Widerspruch</b> (Art. 21) gegen Verarbeitungen aus berechtigtem Interesse.
-          </li>
-          <li>
-            <b>Widerruf</b> deiner Einwilligung (Art. 7 Abs. 3) – KI unter <Link href="/konto/daten">Mein Konto</Link>, Cookies über „Cookies“ unten auf
-            jeder Seite. Was bis dahin passiert ist, bleibt rechtmäßig.
-          </li>
-        </ul>
-        <p>
-          Für alles andere schreib an <span className="mono">{b.email ?? PLATZHALTER}</span>. Wir antworten innerhalb eines Monats (Art. 12 Abs. 3
-          DSGVO). Wenn du meinst, dass wir deine Daten nicht richtig verarbeiten, kannst du dich bei der <b>Österreichischen Datenschutzbehörde</b>{" "}
-          beschweren: Barichgasse 40–42, 1030 Wien, <span className="mono">dsb@dsb.gv.at</span>, www.dsb.gv.at.
-        </p>
-      </section>
+            <Gruppe
+              id="daten-betrieb"
+              titel="Website und Betrieb"
+              zeilen={[
+                {
+                  daten: "Besucherstatistik: Seite, Tag, Gerätetyp, vorherige Website, Zufallskennung – keine IP-Adresse, kein Name",
+                  zweck: "sehen, welche Seiten genutzt werden",
+                  grundlage: einwilligung + " – nur wenn du im Cookie-Banner zustimmst",
+                  dauer: "14 Monate",
+                },
+                {
+                  daten: (
+                    <>
+                      <b>Nutzungsanalyse (PostHog)</b>, falls eingerichtet: welche Seiten du aufrufst, worauf du klickst (welcher Knopf oder Link – nie,
+                      was du eintippst), von welcher Website du kommst, Gerätetyp, Browser und Bildschirmgröße, bei der Registrierung, ob du den zweiten
+                      Schritt erreicht und abgeschickt hast, und eine Zufallskennung deines Browsers. Dazu Sitzungsaufzeichnungen: wie die Seite aufgebaut
+                      war und wohin geklickt und gescrollt wurde – alle Texte und Eingaben unkenntlich, Bilder ausgeblendet, keine Inhalte von Anfragen.
+                      Bist du angemeldet, kommt eine verschlüsselte Kennung deines Kontos dazu, aus der sich weder Name, E-Mail-Adresse noch Konto-Nummer
+                      ablesen lassen, und deine Rolle (Schüler:in, Lehrkraft, Admin). Alles läuft über unseren eigenen Server, der deine IP-Adresse und
+                      Cookies entfernt – PostHog erfährt also weder deine IP-Adresse noch deinen Standort. Nie bei Schüler:innen, die nicht bestätigt haben,
+                      dass sie mindestens 14 sind, nie in Demo-Konten (siehe „Kinder und Jugendliche“)
+                    </>
+                  ),
+                  zweck: "verstehen, wie Prepped genutzt wird, wo es hakt und wo Neue hängen bleiben – um es zu verbessern; keine Werbung, kein Verkauf",
+                  grundlage: einwilligung + " und § 165 Abs. 3 TKG 2021 – nur wenn du im Cookie-Banner „Statistik“ erlaubst; widerrufbar jederzeit über „Cookies“ unten auf jeder Seite",
+                  dauer:
+                    "bei PostHog 12 Monate, dann gelöscht; löschst du dein Konto, löschen wir dort auch deine Daten samt Ereignissen und Aufzeichnungen. Die Kennung in deinem Browser, bis du die Einwilligung widerrufst",
+                },
+                {
+                  daten:
+                    "Fehlerberichte: Art und Text des Fehlers, Programmstelle, Seite als allgemeines Muster (z. B. „/profil/[name]“, ohne Namen, Codes oder Teile nach „?“), Browser und Gerätetyp, Programmversion, deine Rolle und eine verschlüsselte Kennung deines Kontos, aus der sich weder Name noch E-Mail-Adresse ablesen lassen – keine IP-Adresse, keine Eingaben. Dazu Warnungen und Fehlermeldungen aus dem Protokoll unseres Servers, mit derselben Säuberung (ohne E-Mail-Adressen und Teile nach „?“)",
+                  zweck: "Fehler schnell finden und beheben",
+                  grundlage: interesse,
+                  dauer: "beim Fehler-Dienst höchstens 90 Tage (siehe Empfänger)",
+                },
+                {
+                  daten:
+                    "Leistungsdaten beim Fehler-Dienst, nur für einen zufälligen Teil der Seitenaufrufe: Ladezeiten der Seite und ihrer Teile, Reaktionszeit auf Klicks, Verschieben des Layouts, Dauer der Server-Antwort – mit denselben Angaben wie bei den Fehlerberichten, ohne IP-Adresse und ohne Eingaben",
+                  zweck: "langsame Seiten und Server-Anfragen finden",
+                  grundlage: interesse,
+                  dauer: "beim Fehler-Dienst höchstens 90 Tage",
+                },
+                {
+                  daten:
+                    "Sitzungsaufzeichnung, nur für einen kleinen, zufälligen Teil der Besuche (meist nur die Zeit kurz vor einem Fehler): wie die Seite aufgebaut war, wohin geklickt und gescrollt wurde. Alle Texte und Eingaben sind dabei unkenntlich gemacht, Bilder, Videos und eingebettete Inhalte fehlen ganz, Inhalte von Anfragen werden nicht aufgezeichnet. Nie bei Schüler:innen, die nicht bestätigt haben, dass sie mindestens 14 sind",
+                  zweck: "sehen, wo Fehler entstehen und wo Neue hängen bleiben",
+                  grundlage: einwilligung + " – nur wenn du im Cookie-Banner „Statistik“ erlaubst",
+                  dauer: "beim Fehler-Dienst höchstens 90 Tage",
+                },
+                {
+                  daten: "Messwerte zur Geschwindigkeit (Seitengruppe, Ladezeit) – ohne Personenbezug",
+                  zweck: "Prepped schnell halten",
+                  grundlage: interesse,
+                  dauer: "Minutenwerte 2 Tage, Stundenwerte 60 Tage",
+                },
+                {
+                  daten: "Sicherungskopien (Backups) aller oben genannten Daten",
+                  zweck: "Wiederherstellung nach einem Fehler",
+                  grundlage: interesse,
+                  dauer: "14 Tage – gelöschte Daten verschwinden spätestens dann auch aus den Backups",
+                },
+              ]}
+            />
+          </section>
 
-      <section className="stapel" id="kinder">
-        <Titel id="kinder" />
-        <p>
-          In Österreich darf man ab 14 Jahren selbst in die Datenverarbeitung einwilligen (§ 4 Abs. 4 DSG). Deshalb fragen wir bei der Registrierung
-          (oder spätestens vor der ersten KI-Nutzung), ob du mindestens 14 bist – ein Geburtsdatum speichern wir nicht, nur Ja oder Nein.
-        </p>
-        <p>
-          Bist du jünger, schicken wir auf deinen Wunsch eine E-Mail an einen Elternteil. Erst wenn dort auf „Zustimmen“ getippt wird, kannst du die
-          KI-Funktionen nutzen. Lernseiten, Lernkarten, Gruppen und alles ohne KI gehen
-          sofort. Wir speichern dafür die <b>E-Mail-Adresse der Eltern</b>, wann angefragt und wann zugestimmt wurde (als Nachweis, bis dein Konto
-          gelöscht wird) und einen Bestätigungslink (nur als Hash, 14 Tage gültig). Rechtsgrundlage: Art. 6 Abs. 1 lit. c i. V. m. Art. 8 DSGVO und
-          § 4 Abs. 4 DSG. Eltern können die Zustimmung jederzeit widerrufen und ihre Rechte für ihr Kind über die Adresse oben geltend machen.
-        </p>
-        <p>
-          <b>Statistik:</b> Die Nutzungsanalyse (PostHog) und die Sitzungsaufzeichnung beim Fehler-Dienst sind für unter 14-Jährige ausgeschaltet –
-          auch wenn im Cookie-Banner „Statistik“ erlaubt ist und auch mit Zustimmung der Eltern. Das gilt in deinem Konto, solange du nicht mit
-          „Ja, mindestens 14“ geantwortet hast (also auch, wenn du die Frage noch nicht beantwortet hast). Wählst du bei der Registrierung „unter
-          14“, wird die Messung sofort beendet und die Kennung in deinem Browser gelöscht. Ohne Konto wissen wir dein Alter nicht: Bist du unter 14,
-          wähle im Cookie-Banner bitte „Nur nötige“ – oder frag zuerst deine Eltern.
-        </p>
-        <p>
-          Zum Schutz von Kindern zeigen wir bei unter 14-Jährigen auf der öffentlichen Einladungsseite keinen Namen und zeigen niemandem außer dem
-          Admin, ob jemand unter 14 ist.
-        </p>
-      </section>
+          <section className="stapel" id="sichtbar">
+            <Titel id="sichtbar" />
+            <ul>
+              <li>
+                <b>Nur du:</b> deine Tutor-Gespräche, Übungssets, Ergebnisse, Probeschularbeiten, dein Fehlerheft, Vokabel-Lernstand, Notenrechner,
+                Tagesziel und Lernpläne – auch der Admin nicht.
+              </li>
+              <li>
+                <b>Deine Gruppen</b> sehen deinen Namen, dein Profilbild, was du dort hochlädst oder teilst, deine Ergebnisse in Challenges und – nur
+                wenn du es einschaltest – „Wer lernt was“. Mitglieder einer gemeinsamen Gruppe oder Klasse können dein Mini-Profil öffnen. Wer dich per
+                Benutzername in eine Gruppe einlädt, sieht vorher nur Profilbild, Vorname und den ersten Buchstaben deines Nachnamens.
+              </li>
+              <li>
+                <b>Wer dich eingeladen hat</b>, sieht deinen Vornamen, ob deine Anmeldung fertig ist und an wie vielen Tagen du gelernt hast. Auf der
+                Einladungsseite sehen Eingeladene Profilbild und Vorname der einladenden Person – bei Kindern unter 14 nicht einmal den Namen.
+              </li>
+              <li>
+                <b>Deine Lehrkraft</b> sieht in ihren Klassen und Kursen deinen Namen, den letzten Login, deine Abgaben, Fragen und Kommentare zu ihren
+                Aufgabenblättern sowie Mitschriften, die du an ihren Kurs schickst.
+              </li>
+              <li>
+                <b>Schul-Admins</b> deiner Schule sehen Name, Benutzername, Nutzer-Nummer, E-Mail-Adresse, Rolle und wie deine Zugehörigkeit bestätigt
+                wurde.
+              </li>
+              <li>
+                <b>Der Admin</b> sieht Benutzernamen, Login-Zeitpunkte, die Zahl der Seitenaufrufe und KI-Fragen, Wünsche, Fragen an die Lehrkraft,
+                Mitschriften, Meldungen, Feedback, Plan und Einladungen sowie ob die Eltern-Zustimmung vorliegt. Zur Hilfe bei Problemen kann er Prepped
+                kurz „so sehen wie du“ (nur ansehen, höchstens 30 Minuten, wird protokolliert) – private Daten wie Tutor-Gespräche und Übungen sieht er
+                auch dann nicht.
+              </li>
+              <li>
+                <b>Öffentlich ohne Login</b> sind nur Schulseiten (ohne Personen) und die Einladungsseite wie oben beschrieben.
+              </li>
+            </ul>
+          </section>
 
-      <section className="stapel" id="aenderungen">
-        <Titel id="aenderungen" />
-        <p>
-          Wenn sich etwas Wesentliches ändert, zum Beispiel ein Dienst dazukommt, passen wir diese Seite an. Betrifft die Änderung die
-          KI-Funktionen, fragen wir dich vor der nächsten KI-Nutzung erneut um deine Einwilligung. Ändert sich, was unter „Statistik“ im
-          Cookie-Banner passiert, fragen wir dich dort neu.
-        </p>
-        <p className="leise klein">
-          Siehe auch: <Link href="/nutzungsbedingungen">Nutzungsbedingungen</Link> · <Link href="/impressum">Impressum</Link>
-        </p>
-      </section>
+          <section className="stapel" id="ki">
+            <Titel id="ki">KI-Funktionen{ki.usa ? " und Übermittlung in die USA" : ""}</Titel>
+            <p>
+              Der Tutor und alle anderen KI-Funktionen sind eine künstliche Intelligenz, kein Mensch. Wenn du dem Tutor schreibst, gehen deine
+              Nachricht, der bisherige Verlauf des Gesprächs, ein mitgeschicktes Foto und der passende Lernstoff an <b>{ki.name}</b>. Dein Benutzername
+              und dein Name werden nicht mitgeschickt.
+            </p>
+            <p>
+              Der Tutor kann außerdem <b>selbst nachschauen</b>, wenn deine Frage es braucht (z. B. „Wie viele Beispiele muss ich noch machen?“ oder
+              „Was mach ich immer falsch?“). Dann gehen auch diese Daten an die KI – ohne Namen: dein <b>Stand bei den Abgaben</b> (Titel der
+              Aufgabenblätter, Kurs, Frist, welche Beispiele du abgehakt hast, Bonus), Einträge aus deinem <b>Fehlerheft</b> (die häufigsten Fehlerarten
+              und die neuesten offenen Aufgaben mit deiner Antwort und der richtigen Lösung) und auf Lernseiten deine <b>nächsten Prüfungstermine</b>. Was
+              er nachgeschaut hat, siehst du im Chat als Zeile „✓ Hat … nachgeschaut“ mit einer Karte; die Karten werden mit dem Gespräch gespeichert.
+              Abhaken kann der Tutor nicht selbst: Er kann es nur vorschlagen, abgehakt wird erst, wenn du auf „Ja, abhaken“ tippst. Titel der
+              Aufgabenblätter und Kursnamen gehen so mit, wie die Lehrkraft sie geschrieben hat – steht darin ein Name (z. B. „HÜ Mag. Huber“), geht
+              auch dieser mit.
+            </p>
+            {ki.usa ? (
+              <p>
+                Anthropic sitzt in den <b>USA</b>. Die Übermittlung ist durch EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO) im
+                Auftragsverarbeitungsvertrag von Anthropic abgesichert. Trotzdem können US-Behörden unter Umständen auf Daten zugreifen, und du hast dort
+                nicht dieselben Rechtsschutzmöglichkeiten wie in der EU. Deshalb nutzen wir die KI-Funktionen nur mit deiner <b>Einwilligung</b>, die du
+                vor der ersten Nutzung gibst und jederzeit unter „Mein Konto“ widerrufen kannst. Ohne Einwilligung funktioniert alles andere ganz normal.
+              </p>
+            ) : (
+              <p>Die Verarbeitung findet in Rechenzentren in der EU statt.</p>
+            )}
+            <p>
+              Laut Anthropic werden Anfragen über die Programmierschnittstelle <b>nicht zum Trainieren</b> der KI verwendet und nach spätestens 30
+              Tagen gelöscht; nur bei Verstößen gegen die Nutzungsregeln können sie länger aufbewahrt werden. Antworten der KI können falsch sein.
+            </p>
+            <p>
+              Für Schüler:innen gilt die Einwilligung für alle folgenden Funktionen; ohne sie sind sie gesperrt (auch das Hochladen von Stoff in
+              Gruppen, weil die KI die Dateien gleich danach liest), und jede zählt wie eine Tutor-Frage zum Tageslimit. Ausnahmen für Lehrkräfte
+              stehen beim jeweiligen Punkt:
+            </p>
+            <ul>
+              <li>
+                <b>Websuche im Tutor:</b> bei aktuellen Themen, bei Fakten, die die KI nicht sicher weiß, oder wenn du Quellen brauchst, sucht der Tutor{" "}
+                <b>selbst im Internet</b>. Dann sucht die KI (Anthropic, mit einem Suchanbieter) mit einem kurzen Suchbegriff, den sie aus deiner Frage
+                bildet – ohne deinen Namen. Die Quellen stehen unter der Antwort. Pro Person und Tag gibt es ein Limit an Suchen. Der Admin kann die
+                Websuche ausschalten oder auf bestimmte Seiten beschränken.
+              </li>
+              <li>
+                <b>„Erklär&apos;s mir“ und „Mündlich prüfen“</b> sind Gespräche mit dem Tutor wie alle anderen – was du erklärst, geht an die KI.
+              </li>
+              {spracheAn && (
+                <li id="spracheingabe">
+                  <b>Spracheingabe im Tutor (🎙, „Mündlich prüfen“ mit Stimme):</b> Nur wenn du auf das Mikrofon tippst, nimmt dein Browser auf (höchstens
+                  90 Sekunden). Die Aufnahme – also deine <b>Stimme</b> – geht zum Abschreiben an <b>ElevenLabs</b> (ElevenLabs Inc., USA, Speech-to-Text),
+                  ohne Namen oder Benutzernamen. Zurück kommt nur der Text. <b>Prepped speichert die Aufnahme nicht</b> (sie liegt nur während des Abschreibens im
+                  Arbeitsspeicher); gespeichert wird nur der abgeschriebene Text, wenn du ihn abschickst – wie eine getippte Frage im Gespräch. ElevenLabs
+                  verarbeitet die Aufnahme laut eigenen Angaben nur, um den Text zu liefern. Die Fragen liest dir die Sprachausgabe deines Geräts vor (dafür geht
+                  nichts an einen fremden Dienst). Die Übermittlung in die USA erfolgt auf Grundlage der EU-Standardvertragsklauseln bzw. des EU-US Data
+                  Privacy Framework. Du kannst jederzeit stattdessen tippen.
+                </li>
+              )}
+              <li>
+                <b>Übungen „In eigenen Worten“ und offene Aufgaben in Probeschularbeiten:</b> deine Antwort geht mit Frage und Musterlösung an die KI,
+                damit sie sie bewertet.
+              </li>
+              <li>
+                <b>Eigene Übungssets, Probeschularbeiten und Vokabeln:</b> an die KI geht der Lernstoff des Themas und – falls du einen eingibst – dein
+                Wunsch dazu (z. B. „mehr Textaufgaben“), sonst keine Daten von dir. Bei „Gezielt üben“ und der „Probe-Schularbeit aus deinen Fehlern“
+                gehen zusätzlich die betroffenen Aufgaben aus deinem Fehlerheft mit (Aufgabe, deine Antwort, richtige Lösung) – ohne Namen.
+              </li>
+              <li>
+                <b>Foto der Rechnung:</b> das Foto geht mit der Aufgabe an die KI, damit sie den Fehler findet. Es wird <b>nicht gespeichert</b> – weder bei
+                Prepped noch dauerhaft bei der KI. Fotografier nur dein Heft, keine Personen.
+              </li>
+              <li>
+                <b>Schreibaufgaben:</b> dein Text geht mit Arbeitsauftrag und Kriterien an die KI. Text und Korrektur werden gespeichert, damit deine Lehrkraft sie
+                sieht (12 Monate).
+              </li>
+              <li>
+                <b>Stoff hochladen und Lernseiten bauen</b> (in Gruppen und im Baukasten, „Mach daraus eine Lernseite“): deine Dateien, ihr Titel und
+                Dateiname und das Gespräch mit der KI gehen an die KI, damit sie daraus Lernseiten baut – ohne Benutzernamen. Bevor sie baut, schaut bei
+                Uploads in Gruppen ein kleineres KI-Modell darüber (<b>Vorprüfung</b>, siehe „Automatisierte Entscheidungen“). Bitte lade keine Fotos von
+                Personen und keine fremden Namen hoch.
+              </li>
+              <li>
+                <b>Seitenbau für Lehrkräfte:</b> Lehrkräfte schicken ihr Material an die KI, damit sie daraus Lernseiten baut – ohne Benutzernamen.
+                Markiert eine Lehrkraft eine Datei als „Mitschrift aus dem Unterricht“, schreibt die KI sie einmal ab (auch Handschrift), damit der Tutor
+                sie kennt. Für Lehrkräfte ist das Teil des Unterrichts ({unterricht}).
+              </li>
+              {transkriptAn && (
+                <li id="elevenlabs">
+                  <b>Videos transkribieren:</b> Lädt eine Lehrkraft ein Video hoch, wird die Tonspur (komprimiert, ohne Bild) an <b>ElevenLabs</b>{" "}
+                  (ElevenLabs Inc., USA, Speech-to-Text) geschickt und dort in Text mit Zeitmarken umgewandelt. Dabei wird die <b>Stimme</b> der Personen im
+                  Video übermittelt – meist der Lehrkraft. Name, Titel und andere Daten gehen nicht mit. Das Transkript wird in Prepped beim Video gespeichert
+                  (bis das Video gelöscht wird), die Lehrkraft kann es ansehen, korrigieren und löschen. Die KI verwendet es beim Seitenbau, und der Tutor kennt
+                  die Videos, die auf deinen Lernseiten vorkommen. Rechtsgrundlage: {unterricht}. Die Übermittlung in die USA erfolgt auf Grundlage der
+                  EU-Standardvertragsklauseln bzw. des EU-US Data Privacy Framework.
+                </li>
+              )}
+              {podcastsAn && (
+                <li>
+                  <b>Podcasts und Hörfassungen:</b> Die KI schreibt aus dem Lernstoff ein Gespräch bzw. aus einer Lernseite einen Vorlese-Text,
+                  gesprochen wird er mit künstlichen Stimmen von <b>ElevenLabs</b> (ElevenLabs Inc., USA). An ElevenLabs geht <b>nur dieser Skript-Text</b>{" "}
+                  – kein Name, kein Benutzername, keine Antworten von dir.
+                </li>
+              )}
+            </ul>
+          </section>
+
+          <section className="stapel" id="teams">
+            <Titel id="teams" />
+            <p>
+              Lehrkräfte können ein Aufgabenblatt aus Prepped als Link in eine <b>Teams-Aufgabe</b> einbinden. Dabei gibt Prepped keine Daten an
+              Microsoft weiter: In Teams steht nur der Link mit der Nummer des Blatts, Titel und Anleitung, die die Lehrkraft selbst abschickt. Wer den
+              Link öffnet, kommt zu Prepped und meldet sich hier an – abgehakt und hochgeladen wird in Prepped, nicht in Teams. Für die Nutzung von
+              Teams selbst gilt die Datenschutzerklärung der Schule bzw. von Microsoft.
+            </p>
+          </section>
+
+          <section className="stapel" id="google-apple">
+            <Titel id="google-apple" />
+            <p>
+              Wo wir es anbieten, kannst du dich statt mit Passwort oder Code auch mit deinem <b>Google-</b> oder <b>Apple-Konto</b> anmelden oder
+              registrieren. Das ist freiwillig; Prepped funktioniert genauso ohne. Tippst du auf „Mit Google weiter“ bzw. „Mit Apple weiter“, meldest du
+              dich auf der Seite von Google bzw. Apple an. Danach schickt uns der Anbieter:
+            </p>
+            <ul>
+              <li>eine Kennnummer deines Kontos bei Google bzw. Apple (damit wir dich beim nächsten Mal wiedererkennen),</li>
+              <li>deine E-Mail-Adresse (bei Apple auf Wunsch eine Weiterleitungs-Adresse von Apple),</li>
+              <li>deinen Vor- und Nachnamen, soweit du ihn freigibst.</li>
+            </ul>
+            <p>
+              Wir speichern diese Angaben bei deinem Prepped-Konto, solange du die Verbindung nutzt. Im Konto unter „Sicherheit“ kannst du sie
+              jederzeit trennen; dann löschen wir die Verbindung (dein Prepped-Konto bleibt). Zugangsschlüssel (Tokens) für dein Google- oder
+              Apple-Konto speichern wir nicht. Wir bekommen <b>kein</b> Passwort, keine Kontakte und
+              keine anderen Daten aus deinem Google- oder Apple-Konto und schreiben nichts dorthin. Rechtsgrundlage ist die Erfüllung des
+              Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO) auf deinen Wunsch hin. Weil Google bzw. Apple die Anmeldung selbst absichert (zum Beispiel
+              mit eigener Bestätigung in zwei Schritten), fragt Prepped dabei keinen zusätzlichen Code ab.
+            </p>
+            <p>
+              Google (Google Ireland Ltd., Gordon House, Barrow Street, Dublin 4, Irland) und Apple (Apple Distribution International Ltd., Hollyhill
+              Industrial Estate, Cork, Irland) sind für ihre Anmeldeseite selbst verantwortlich. Sie sehen dabei, dass du dich bei Prepped anmeldest,
+              und können Daten auch in die USA übermitteln; beide sind nach dem EU-US Data Privacy Framework zertifiziert. Es gelten die
+              Datenschutzerklärungen von{" "}
+              <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+                Google
+              </a>{" "}
+              bzw.{" "}
+              <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener noreferrer">
+                Apple
+              </a>
+              .
+            </p>
+          </section>
+
+          <section className="stapel" id="cookies">
+            <Titel id="cookies" />
+            <p>
+              <b>Immer</b> (technisch nötig, ohne Einwilligung nach § 165 Abs. 3 TKG 2021):
+            </p>
+            <ul>
+              <li>
+                <span className="mono">prepped.session_token</span> – hält dich eingeloggt (für JavaScript nicht lesbar, nur über HTTPS); läuft nach
+                14 Tagen ohne Besuch ab, spätestens 60 Tage nach dem Anmelden.
+              </li>
+              <li>
+                Während der Anmeldung kurzlebige Cookies für den zweiten Schritt (Zwei-Faktor), Passkeys und die Anmeldung mit Google oder Apple
+                (Schutz gegen gefälschte Anmeldungen) – sie verfallen nach wenigen Minuten. Setzt du bei der Zwei-Faktor-Abfrage den Haken „Diesem Gerät
+                vertrauen“, merkt sich ein Cookie das 30 Tage lang.
+              </li>
+              <li>
+                <span className="mono">prepped_einlader</span> – öffnest du einen Einladungslink, ohne angemeldet zu sein, merkt es sich den Code der
+                einladenden Person, bis du dich registrierst (höchstens 30 Tage).
+              </li>
+              <li>
+                <span className="mono">farbmodus</span> – hell oder dunkel, falls du es umstellst.
+              </li>
+              <li>
+                <span className="mono">prepped_cookies</span> – deine Auswahl im Cookie-Banner, 12 Monate.
+              </li>
+              <li>
+                <span className="mono">prepped_sprache</span> – deine Sprache (Deutsch oder Englisch), nur wenn du sie im Sprach-Hinweis oder unten
+                auf der Seite auswählst; damit öffnen sich die öffentlichen Seiten in dieser Sprache. 1 Jahr, kein Tracking.
+              </li>
+              <li>
+                Nur beim Admin während „Als Nutzer ansehen“ (höchstens 30 Minuten): <span className="mono">prepped.admin_session</span> und{" "}
+                <span className="mono">prepped_ansicht</span>.
+              </li>
+            </ul>
+            <p>
+              <b>Nur wenn du es beim Anmelden ankreuzt</b> („Auf diesem Gerät merken“):{" "}
+              <span className="mono">prepped_geraet</span> – „Willkommen zurück“: merkt sich auf diesem Gerät deinen Benutzernamen, Vornamen und dein
+              Profilbild, damit die Anmeldeseite dich erkennt (180 Tage). Es meldet niemanden an. Löschen kannst du es mit „Nicht du?“ auf der
+              Anmeldeseite, mit „Auf diesem Gerät vergessen“ beim Abmelden oder unter Mein Konto → Sicherheit → Geräte. Ist es gesetzt, nutzen wir es
+              auch, um Missbrauch beim Freunde-Einladen zu erkennen (dasselbe Gerät).
+            </p>
+            <p>
+              <b>Nur mit deiner Einwilligung</b> (Cookie-Banner; ändern jederzeit über „Cookies“ unten auf jeder Seite):
+            </p>
+            <ul>
+              <li>
+                <b>Statistik:</b> <span className="mono">prepped_besucher</span> (eine Zufallszahl, 12 Monate) – siehe „Website und Betrieb“ oben. Die
+                Besucherstatistik bleibt auf unserem Server. Zusätzlich darf dann bei einem kleinen Teil der Besuche eine Sitzungsaufzeichnung mit
+                unkenntlich gemachten Texten und Eingaben an den Fehler-Dienst gehen (siehe „Website und Betrieb“). Für die Nutzungsanalyse (PostHog)
+                speichert dein Browser Einträge im localStorage, die mit <span className="mono">ph_</span> beginnen (eine Zufallskennung deines
+                Browsers und die laufende Sitzung) – PostHog setzt keine Cookies. Ziehst du die Einwilligung zurück oder gibst du bei der Registrierung
+                an, unter 14 zu sein, werden diese Einträge gelöscht.
+              </li>
+              <li>
+                <b>Schneller laden:</b> Ein Service Worker speichert Schriften, Formel-Dateien und Programmteile auf deinem Gerät. Es werden keine Daten
+                an uns geschickt. Ziehst du die Einwilligung zurück, wird der Speicher gelöscht.
+              </li>
+            </ul>
+            <p>
+              Außerdem im Speicher deines Browsers (localStorage/sessionStorage), nur bei dir und ohne dass es an uns geht: Fortschritt der Checklisten
+              zu Prüfungen und Lernseiten, Merkzettel, Größe des Tutor-Fensters, das gerade offene Tutor-Gespräch, eine Frage von der Startseite, bis der
+              Tutor sie abschickt, und ob du den Hinweis „Prepped als App“ weggeklickt hast.
+            </p>
+            <p>
+              <b>Prepped als App:</b> Wo es für dich freigeschaltet ist, speichert ein Service Worker die Seite „Du bist offline“ und die Lernseiten,
+              die du zuletzt geöffnet hast (höchstens 30), samt ihren Inhalten und den nötigen Programmteilen auf deinem Gerät – so, wie du sie gesehen
+              hast, also auch mit deinem Namen in der Kopfzeile. Damit kannst du sie ohne Netz lesen. Es wird nichts an uns geschickt. Beim Abmelden
+              wird dieser Speicher gelöscht; nutzt du ein fremdes Gerät, melde dich deshalb immer ab.
+            </p>
+            <p>
+              <b>Schutz vor Bots:</b> Beim Anmelden, Registrieren und in offenen Formularen löst dein Browser kurz eine Rechenaufgabe, die unser eigener
+              Server stellt und prüft – ohne Cookie, ohne Dritte.
+            </p>
+            <p>
+              <b>Videos von YouTube oder Vimeo</b> werden erst geladen, wenn du auf „Abspielen“ klickst. Erst dann gehen deine IP-Adresse und
+              Browserdaten an diesen Anbieter (USA). <b>Links zu anderen Seiten</b> öffnen sich in einem neuen Fenster; dort gilt deren
+              Datenschutzerklärung. Teilst du deinen Einladungslink über WhatsApp, öffnet sich WhatsApp mit dem Link – geschickt wird nur, was du dort
+              selbst abschickst. <b>Vorlesen</b> nutzt die Sprachausgabe deines Geräts (manche Browser verwenden dafür Online-Stimmen ihres Herstellers).
+              Schriften und Formel-Darstellung kommen von unserem eigenen Server, nicht von fremden Diensten.
+            </p>
+            <p>
+              <b>Demo:</b> Wer unter „Demo“ startet, bekommt ein Beispielkonto mit erfundenen Namen. Nach 2 Stunden – oder beim Klick auf „Demo
+              beenden“ – wird alles gelöscht.
+            </p>
+          </section>
+
+          <section className="stapel" id="empfaenger">
+            <Titel id="empfaenger" />
+            <p>In unserem Auftrag und nach unseren Weisungen (Art. 28 DSGVO, mit Vertrag zur Auftragsverarbeitung):</p>
+            <ul>
+              <li>
+                <b>Server (Hosting):</b> {b.hosting ?? PLATZHALTER}
+              </li>
+              <li>
+                <b>KI-Funktionen:</b> {ki.name}
+              </li>
+              {podcastsAn && (
+                <li>
+                  <b>Stimmen für Podcasts und Hörfassungen:</b> ElevenLabs Inc., USA – bekommt nur den Skript-Text aus dem Lernstoff
+                </li>
+              )}
+              {spracheAn && (
+                <li>
+                  <b>Spracheingabe im Tutor:</b> ElevenLabs Inc., USA – bekommt nur die Aufnahme, wenn du aufs Mikrofon tippst; Prepped speichert sie nicht
+                </li>
+              )}
+              {transkriptAn && (
+                <li>
+                  <b>Transkription von Videos:</b> ElevenLabs Inc., USA – bekommt die Tonspur hochgeladener Unterrichtsvideos (Stimme), sonst nichts
+                </li>
+              )}
+              {mailAn && (
+                <li>
+                  <b>E-Mail-Versand:</b> über den Mailserver <span className="mono">{mk.host}</span> unseres E-Mail-Anbieters
+                </li>
+              )}
+              <li>
+                <b>Fehlerberichte, Leistungsdaten und Sitzungsaufzeichnung</b> (falls eingerichtet): Sentry (Functional Software, Inc., USA) mit
+                Speicherort in der EU, als Auftragsverarbeiter. Die Daten gehen zuerst an unseren eigenen Server und erst von dort weiter, Sentry erfährt
+                deine IP-Adresse also nicht. Sentry bekommt nur die Angaben aus „Website und Betrieb“, keinen Namen, keine E-Mail-Adresse und keine
+                Eingaben. Für einen Zugriff aus den USA gelten die EU-Standardvertragsklauseln bzw. das EU-US Data Privacy Framework.
+              </li>
+              <li>
+                <b>Nutzungsanalyse</b> (falls eingerichtet, nur mit deiner Einwilligung „Statistik“): PostHog Inc., USA, als Auftragsverarbeiter. Die
+                Daten werden in der EU gespeichert (Frankfurt). Sie gehen zuerst an unseren eigenen Server und erst von dort ohne IP-Adresse und ohne
+                Cookies weiter. PostHog bekommt nur die Angaben aus „Website und Betrieb“, keinen Namen, keine E-Mail-Adresse und keine Eingaben. Ein
+                Zugriff aus den USA (etwa durch den Support von PostHog) ist möglich; dafür gelten das EU-US Data Privacy Framework bzw. die
+                EU-Standardvertragsklauseln (Art. 45 bzw. Art. 46 Abs. 2 lit. c DSGVO).
+              </li>
+              <li>
+                <b>Verfügbarkeits-Überwachung</b> (falls eingerichtet): unser Server meldet einem Überwachungsdienst alle paar Minuten „läuft“ – ohne
+                Daten von dir.
+              </li>
+            </ul>
+            <p>
+              <b>Sacré Coeur:</b> Wir betreiben auch die Lernplattform der Schule Sacré Coeur (sacrecoeur.prepped.at) mit eigener Datenbank. Damit
+              Nutzer:innen von dort sich auch auf prepped.at anmelden können, fragt unser Server beim Anmelden dort nach, ob es ein Konto mit dem
+              eingegebenen Benutzernamen bzw. der E-Mail-Adresse gibt (mitgeschickt werden nur dieser Name und deine IP-Adresse für den Schutz gegen
+              Passwort-Raten, nie dein Passwort), und leitet dich gegebenenfalls dorthin weiter. Rechtsgrundlage: {interesse}.
+            </p>
+            <p>
+              Eigenständig verantwortlich und nur, wenn du sie selbst aufrufst: YouTube bzw. Vimeo (beim Abspielen eines Videos), verlinkte Websites,
+              Microsoft (wenn du Teams nutzt), Google bzw. Apple (wenn du dich damit anmeldest), WhatsApp (wenn du darüber teilst). Andere Empfänger
+              gibt es nicht; wir verkaufen keine Daten. Behörden bekommen Daten nur, wenn ein Gesetz uns dazu verpflichtet – etwa bei Hinweisen auf
+              eine Straftat, die Leben oder Sicherheit von Personen bedroht (Art. 18 Digital Services Act).
+            </p>
+          </section>
+
+          <section className="stapel" id="pflicht">
+            <Titel id="pflicht" />
+            <p>
+              Für ein Konto brauchen wir einen Benutzernamen und eine E-Mail-Adresse – ohne sie geht kein Login. Alles andere ist freiwillig: Name,
+              Schule, Profilbild, KI-Funktionen, Fotos, Uploads, Mitschriften, Statistik-Cookies, Anmeldung mit Google oder Apple. Wer sie nicht nutzt,
+              kann Prepped trotzdem verwenden. Bist du unter 14 und möchtest die KI-Funktionen nutzen, brauchen wir die E-Mail-Adresse eines
+              Elternteils.
+            </p>
+          </section>
+
+          <section className="stapel" id="automatisch">
+            <Titel id="automatisch" />
+            <p>
+              Es gibt keine Entscheidungen, die dich rechtlich oder ähnlich erheblich betreffen und allein von einem Computer getroffen werden (Art. 22
+              DSGVO), und kein Profiling zu Werbezwecken. Wenn die KI eine Übung oder Probeschularbeit bewertet, ist das nur eine Übungshilfe für dich –
+              Noten und alles, was im Unterricht zählt, entscheiden Lehrkräfte.
+            </p>
+            <p>Zwei automatische Prüfungen gibt es, jeweils mit Menschen dahinter:</p>
+            <ul>
+              <li>
+                <b>Vorprüfung von Uploads in Gruppen:</b> Ein KI-Modell schaut, ob die Dateien Schulstoff sind, ob Personen darauf zu erkennen sind und
+                ob etwas beleidigend oder unpassend ist. Ist etwas klar unpassend, baut Prepped daraus keine Lernseite und sagt dir, warum; ist die KI
+                unsicher, geht es weiter und ein Mensch (der Admin) schaut es sich an. Du kannst jederzeit per E-Mail verlangen, dass ein Mensch die
+                Entscheidung überprüft.
+              </li>
+              <li>
+                <b>Missbrauchsprüfung beim Freunde-Einladen:</b> Kommt eine Einladung vom selben Gerät oder von einer Wegwerf-Adresse, zählt sie erst,
+                wenn der Admin sie geprüft hat. Am Konto selbst ändert das nichts.
+              </li>
+            </ul>
+          </section>
+
+          <section className="stapel" id="sicherheit">
+            <Titel id="sicherheit" />
+            <p>
+              Verbindung nur verschlüsselt (HTTPS), Passwörter nur als Argon2-Hash, auf Wunsch Zwei-Faktor-Anmeldung und Passkeys, Schutz gegen
+              Passwort-Raten, strenge Sicherheits-Header, getrennte Zugriffsrechte in der Datenbank für private Daten (jede Person sieht nur ihre
+              eigenen), Datenbank nicht aus dem Internet erreichbar, verschlüsselt gespeicherte Zugangsschlüssel und Mail-Inhalte, regelmäßige Backups
+              und Updates.
+            </p>
+          </section>
+
+          <section className="stapel" id="rechte">
+            <Titel id="rechte" />
+            <ul>
+              <li>
+                <b>Auskunft</b> und Kopie deiner Daten (Art. 15 DSGVO) – am schnellsten unter <Link href="/konto/daten">Mein Konto</Link> → „Meine Daten
+                herunterladen“.
+              </li>
+              <li>
+                <b>Berichtigung</b> (Art. 16) – vieles kannst du unter „Mein Konto“ selbst ändern.
+              </li>
+              <li>
+                <b>Löschung</b> (Art. 17) – <Link href="/konto/daten">Mein Konto</Link> → „Konto löschen“; Tutor-Gespräche, Übungen, Vokabellisten und
+                Noten auch einzeln.
+              </li>
+              <li>
+                <b>Einschränkung</b> der Verarbeitung (Art. 18) und <b>Datenübertragbarkeit</b> (Art. 20) – der Download ist eine maschinenlesbare
+                JSON-Datei.
+              </li>
+              <li>
+                <b>Widerspruch</b> (Art. 21) gegen Verarbeitungen aus berechtigtem Interesse.
+              </li>
+              <li>
+                <b>Widerruf</b> deiner Einwilligung (Art. 7 Abs. 3) – KI unter <Link href="/konto/daten">Mein Konto</Link>, Cookies über „Cookies“ unten auf
+                jeder Seite. Was bis dahin passiert ist, bleibt rechtmäßig.
+              </li>
+            </ul>
+            <p>
+              Für alles andere schreib an <span className="mono">{b.email ?? PLATZHALTER}</span>. Wir antworten innerhalb eines Monats (Art. 12 Abs. 3
+              DSGVO). Wenn du meinst, dass wir deine Daten nicht richtig verarbeiten, kannst du dich bei der <b>Österreichischen Datenschutzbehörde</b>{" "}
+              beschweren: Barichgasse 40–42, 1030 Wien, <span className="mono">dsb@dsb.gv.at</span>, www.dsb.gv.at.
+            </p>
+          </section>
+
+          <section className="stapel" id="kinder">
+            <Titel id="kinder" />
+            <p>
+              In Österreich darf man ab 14 Jahren selbst in die Datenverarbeitung einwilligen (§ 4 Abs. 4 DSG). Deshalb fragen wir bei der Registrierung
+              (oder spätestens vor der ersten KI-Nutzung), ob du mindestens 14 bist – ein Geburtsdatum speichern wir nicht, nur Ja oder Nein.
+            </p>
+            <p>
+              Bist du jünger, schicken wir auf deinen Wunsch eine E-Mail an einen Elternteil. Erst wenn dort auf „Zustimmen“ getippt wird, kannst du die
+              KI-Funktionen nutzen. Lernseiten, Lernkarten, Gruppen und alles ohne KI gehen
+              sofort. Wir speichern dafür die <b>E-Mail-Adresse der Eltern</b>, wann angefragt und wann zugestimmt wurde (als Nachweis, bis dein Konto
+              gelöscht wird) und einen Bestätigungslink (nur als Hash, 14 Tage gültig). Rechtsgrundlage: Art. 6 Abs. 1 lit. c i. V. m. Art. 8 DSGVO und
+              § 4 Abs. 4 DSG. Eltern können die Zustimmung jederzeit widerrufen und ihre Rechte für ihr Kind über die Adresse oben geltend machen.
+            </p>
+            <p>
+              <b>Statistik:</b> Die Nutzungsanalyse (PostHog) und die Sitzungsaufzeichnung beim Fehler-Dienst sind für unter 14-Jährige ausgeschaltet –
+              auch wenn im Cookie-Banner „Statistik“ erlaubt ist und auch mit Zustimmung der Eltern. Das gilt in deinem Konto, solange du nicht mit
+              „Ja, mindestens 14“ geantwortet hast (also auch, wenn du die Frage noch nicht beantwortet hast). Wählst du bei der Registrierung „unter
+              14“, wird die Messung sofort beendet und die Kennung in deinem Browser gelöscht. Ohne Konto wissen wir dein Alter nicht: Bist du unter 14,
+              wähle im Cookie-Banner bitte „Nur nötige“ – oder frag zuerst deine Eltern.
+            </p>
+            <p>
+              Zum Schutz von Kindern zeigen wir bei unter 14-Jährigen auf der öffentlichen Einladungsseite keinen Namen und zeigen niemandem außer dem
+              Admin, ob jemand unter 14 ist.
+            </p>
+          </section>
+
+          <section className="stapel" id="aenderungen">
+            <Titel id="aenderungen" />
+            <p>
+              Wenn sich etwas Wesentliches ändert, zum Beispiel ein Dienst dazukommt, passen wir diese Seite an. Betrifft die Änderung die
+              KI-Funktionen, fragen wir dich vor der nächsten KI-Nutzung erneut um deine Einwilligung. Ändert sich, was unter „Statistik“ im
+              Cookie-Banner passiert, fragen wir dich dort neu.
+            </p>
+            <p className="leise klein">
+              Siehe auch: <Link href="/nutzungsbedingungen">Nutzungsbedingungen</Link> · <Link href="/impressum">Impressum</Link>
+            </p>
+          </section>
+        </>
+      )}
     </RechtsRahmen>
   );
 }

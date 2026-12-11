@@ -4,6 +4,11 @@ import CookieLink from "@/components/CookieLink";
 import FarbmodusKnopf from "@/components/FarbmodusKnopf";
 import Logo from "@/components/Logo";
 import { nutzerLesen } from "@/lib/session";
+import { fassungen, link, SPRACH_CODES, SPRACHEN, type Sprache } from "@/lib/sprache";
+import { seitenPfad, spracheAktuell } from "@/lib/sprache-server";
+import { RAHMEN } from "@/lib/texte/rahmen";
+import SprachHinweis from "./SprachHinweis";
+import SprachWahl from "./SprachWahl";
 import { SymbolDefs } from "./Symbole";
 // Reihenfolge wichtig: Basis, dann die Familien der Unterseiten, dann die Seiten, zuletzt Anpassungen an die App
 import "./css/basis.css";
@@ -21,14 +26,18 @@ import "./css/ratgeber.css";
  */
 export type NavPunkt = "funktionen" | "so-funktionierts" | "preise" | "fuer-schulen" | "ratgeber" | "faq";
 
-const NAV: { id: NavPunkt; href: string; text: string }[] = [
-  { id: "funktionen", href: "/funktionen", text: "Funktionen" },
-  { id: "so-funktionierts", href: "/so-funktionierts", text: "So funktioniert's" },
-  { id: "preise", href: "/preise", text: "Preise" },
-  { id: "fuer-schulen", href: "/fuer-schulen", text: "Für Schulen" },
-  { id: "ratgeber", href: "/ratgeber", text: "Ratgeber" },
-  { id: "faq", href: "/faq", text: "FAQ" },
-];
+/** Navigation in der Sprache der Seite (Adressen und Texte aus lib/sprache.ts und lib/texte/rahmen.ts) */
+function nav(sprache: Sprache): { id: NavPunkt; href: string; text: string }[] {
+  const t = RAHMEN[sprache].nav;
+  return [
+    { id: "funktionen", href: link(sprache, "/funktionen"), text: t.funktionen },
+    { id: "so-funktionierts", href: link(sprache, "/so-funktionierts"), text: t.soFunktionierts },
+    { id: "preise", href: link(sprache, "/preise"), text: t.preise },
+    { id: "fuer-schulen", href: link(sprache, "/fuer-schulen"), text: t.fuerSchulen },
+    { id: "ratgeber", href: link(sprache, "/ratgeber"), text: t.ratgeber },
+    { id: "faq", href: link(sprache, "/faq"), text: t.faq },
+  ];
+}
 
 export default async function OeffentlicherRahmen({
   seite,
@@ -36,6 +45,7 @@ export default async function OeffentlicherRahmen({
   aktiv,
   stil,
   schule,
+  fassungen: eigeneFassungen,
   children,
 }: {
   seite: string;
@@ -45,29 +55,36 @@ export default async function OeffentlicherRahmen({
   stil?: React.CSSProperties;
   /** Schulseite einer offiziellen Schule mit eigener Farbe: setzt data-schule (lib/stile/schule.css) */
   schule?: boolean;
+  /** Fassungen dieser Seite in anderen Sprachen, wenn nicht aus lib/sprache.ts SEITEN (z. B. Ratgeber-Artikel) */
+  fassungen?: Partial<Record<Sprache, string>>;
   children: React.ReactNode;
 }) {
-  const ich = await nutzerLesen();
+  const [ich, sprache, pfad] = await Promise.all([nutzerLesen(), spracheAktuell(), seitenPfad()]);
+  // Fassungen dieser Seite in anderen Sprachen (für Sprach-Hinweis und Umschalter)
+  const andere = eigeneFassungen ?? fassungen(pfad);
   return (
     <div className={`oe oe-${seite}${familie ? ` oe-${familie}` : ""}`} style={stil} {...(schule ? { "data-schule": "" } : {})}>
       <SymbolDefs />
-      {!ich && <OeffentlicherKopf aktiv={aktiv} />}
+      {!ich && <SprachHinweis sprache={sprache} fassungen={andere} />}
+      {!ich && <OeffentlicherKopf aktiv={aktiv} sprache={sprache} />}
       <main id="inhalt">{children}</main>
-      <OeffentlicherFuss />
+      <OeffentlicherFuss sprache={sprache} fassungen={andere} />
     </div>
   );
 }
 
-async function OeffentlicherKopf({ aktiv }: { aktiv?: NavPunkt }) {
+async function OeffentlicherKopf({ aktiv, sprache }: { aktiv?: NavPunkt; sprache: Sprache }) {
   const wert = (await cookies()).get("farbmodus")?.value;
   const modus = wert === "light" || wert === "dark" ? wert : "auto";
+  const t = RAHMEN[sprache];
+  const NAV = nav(sprache);
   return (
     <header className="o-kopf">
       <div className="o-innen">
-        <Link className="o-logo" href="/" aria-label="prepped Startseite">
+        <Link className="o-logo" href={link(sprache, "/")} aria-label={t.startseite}>
           <Logo hoehe={34} schlicht />
         </Link>
-        <nav className="o-nav" aria-label="Hauptnavigation">
+        <nav className="o-nav" aria-label={t.hauptnavigation}>
           {NAV.map((n) => (
             <Link key={n.id} href={n.href} aria-current={n.id === aktiv ? "page" : undefined}>
               {n.text}
@@ -77,26 +94,26 @@ async function OeffentlicherKopf({ aktiv }: { aktiv?: NavPunkt }) {
         <div className="o-kopf-rechts">
           {/* Schmale Fenster: Menü statt Leiste (ohne JavaScript, details/summary) */}
           <details className="o-menue" key={aktiv ?? "keine"}>
-            <summary aria-label="Menü">
+            <summary aria-label={t.menue}>
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                 <path d="M4 7h16M4 12h16M4 17h16" />
               </svg>
             </summary>
-            <nav aria-label="Menü">
+            <nav aria-label={t.menue}>
               {NAV.map((n) => (
                 <Link key={n.id} href={n.href} aria-current={n.id === aktiv ? "page" : undefined}>
                   {n.text}
                 </Link>
               ))}
-              <Link href="/login">Anmelden</Link>
+              <Link href="/login">{t.anmelden}</Link>
             </nav>
           </details>
           <FarbmodusKnopf start={modus} className="o-modus" />
           <Link className="o-anmelden" href="/login">
-            Anmelden
+            {t.anmelden}
           </Link>
           <Link className="o-knopf o-klein" href="/registrieren">
-            Kostenlos starten
+            {t.kostenlosStarten}
           </Link>
         </div>
       </div>
@@ -104,36 +121,41 @@ async function OeffentlicherKopf({ aktiv }: { aktiv?: NavPunkt }) {
   );
 }
 
-/** Fußzeile aller öffentlichen Seiten (laut Brief: Produkt · Hilfe · Rechtliches, sonst nichts) */
-function OeffentlicherFuss() {
+/** Fußzeile aller öffentlichen Seiten (laut Brief: Produkt · Hilfe · Rechtliches, sonst nichts) + Sprach-Umschalter */
+function OeffentlicherFuss({ sprache, fassungen }: { sprache: Sprache; fassungen: Partial<Record<Sprache, string>> }) {
+  const t = RAHMEN[sprache];
+  const l = (p: string) => link(sprache, p);
+  const wahl = SPRACH_CODES.map((s) => ({ code: s, name: SPRACHEN[s].name, href: fassungen[s] ?? link(s, "/") }));
   return (
     <footer className="o-fuss">
       <div className="o-innen">
-        <Link className="o-logo" href="/" aria-label="prepped Startseite">
+        <Link className="o-logo" href={l("/")} aria-label={t.startseite}>
           <Logo hoehe={34} schlicht />
         </Link>
-        <nav className="o-fuss-spalten" aria-label="Fußzeile">
+        <nav className="o-fuss-spalten" aria-label={t.fuss.label}>
           <div>
-            <p className="o-fuss-titel">Produkt</p>
-            <Link href="/funktionen">Funktionen</Link>
-            <Link href="/preise">Preise</Link>
-            <Link href="/fuer-schulen">Für Schulen</Link>
+            <p className="o-fuss-titel">{t.fuss.produkt}</p>
+            <Link href={l("/funktionen")}>{t.nav.funktionen}</Link>
+            <Link href={l("/preise")}>{t.nav.preise}</Link>
+            <Link href={l("/fuer-schulen")}>{t.nav.fuerSchulen}</Link>
           </div>
           <div>
-            <p className="o-fuss-titel">Hilfe</p>
-            <Link href="/faq">FAQ</Link>
-            <Link href="/ratgeber">Ratgeber</Link>
-            <Link href="/hilfe">Hilfe</Link>
-            <Link href="/kontakt">Kontakt</Link>
+            <p className="o-fuss-titel">{t.fuss.hilfe}</p>
+            <Link href={l("/faq")}>{t.nav.faq}</Link>
+            <Link href={l("/ratgeber")}>{t.fuss.ratgeber}</Link>
+            <Link href="/hilfe">{t.fuss.hilfe}</Link>
+            <Link href={l("/kontakt")}>{t.fuss.kontakt}</Link>
           </div>
           <div>
-            <p className="o-fuss-titel">Rechtliches</p>
-            <Link href="/impressum">Impressum</Link>
-            <Link href="/datenschutz">Datenschutz</Link>
-            <Link href="/nutzungsbedingungen">Nutzungsbedingungen</Link>
-            <CookieLink />
+            <p className="o-fuss-titel">{t.fuss.rechtliches}</p>
+            <Link href={l("/impressum")}>{t.fuss.impressum}</Link>
+            <Link href={l("/datenschutz")}>{t.fuss.datenschutz}</Link>
+            <Link href={l("/nutzungsbedingungen")}>{t.fuss.nutzungsbedingungen}</Link>
+            <CookieLink text={t.cookies.titel} />
           </div>
         </nav>
+        <SprachWahl jetzt={sprache} wahl={wahl} label={t.fuss.sprache} />
+        {t.fuss.appSprache && <p className="o-fuss-hinweis">{t.fuss.appSprache}</p>}
         <small>© {new Date().getFullYear()} Prepped</small>
       </div>
     </footer>

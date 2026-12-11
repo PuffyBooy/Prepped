@@ -1,4 +1,5 @@
 import "server-only";
+import { spracheAusName } from "@/lib/sprachen";
 /**
  * Podcast zu einem Thema: Die KI schreibt aus dem Lernstoff ein kurzes Gespräch (Lehrerin erklärt, Schüler fragt),
  * ElevenLabs spricht es (lib/stimme.ts). Einmal pro Thema für alle, die das Thema sehen; die Kosten trägt, wer ihn
@@ -95,6 +96,19 @@ ${DATEN_REGEL}`;
 const TAG_REGEL = `
 Audio-Tags: Die Stimmen verstehen kurze Regieanweisungen auf Englisch in eckigen Klammern am Anfang oder in der Mitte einer Zeile, z. B. [curious], [laughs], [thoughtful], [excited], [surprised], [sighs], [whispers], [warmly]. Setz sie sparsam ein – etwa in jeder dritten Zeile eine, nie mitten in einer Formel. Sonst keine eckigen Klammern.`;
 
+/**
+ * Mehrsprachig (lib/sprache.ts): Themen aus dem Fach Englisch bekommen den Podcast bzw. die Hörfassung auf Englisch –
+ * als Hörübung. Die Stimmen (Eleven v4/v3, Multilingual) sprechen Englisch mit denselben Stimmen; nichts einzustellen.
+ */
+const ENGLISCH_REGEL = `
+
+Sprache: Dieses Thema ist aus dem Fach Englisch. Schreib das GANZE Skript auf Englisch (diese Regel ersetzt „Deutsch“ oben): einfaches, klares Englisch passend zur Schulstufe, damit es als Hörübung funktioniert. Nur wenn ein Grammatikbegriff sonst unverständlich wäre, den deutschen Begriff kurz in Klammern nennen. Auch „titel“ und die Kapiteltitel auf Englisch.`;
+
+/** Spricht der Podcast zu diesem Fach Englisch? (Fach Englisch, erkannt am Namen wie beim Vokabeltrainer) */
+export function podcastAufEnglisch(fach: string) {
+  return spracheAusName(fach)?.code === "en";
+}
+
 /** Audio-Tags wie [laughs] – werden gesprochen (bzw. gespielt), aber nicht beim Mitlesen gezeigt */
 const AUDIO_TAG = /\[[a-zA-Z][a-zA-Z ]{1,28}\]/g;
 
@@ -144,7 +158,7 @@ export async function podcastBauen(ich: AktuellerNutzer, themaId: string, seiteI
       .stream({
         model: e.modellSeiten,
         max_tokens: 8000,
-        system: (hoer ? HOER_SYSTEM : SYSTEM) + (istDialogModell(stimmen.modell) ? TAG_REGEL : ""),
+        system: (hoer ? HOER_SYSTEM : SYSTEM) + (istDialogModell(stimmen.modell) ? TAG_REGEL : "") + (podcastAufEnglisch(thema.fach) ? ENGLISCH_REGEL : ""),
         messages: [
           {
             role: "user",
@@ -223,7 +237,7 @@ export async function podcastBauen(ich: AktuellerNutzer, themaId: string, seiteI
       const vorher = zeilen.slice(Math.max(0, i - 2), i).filter((x) => x.sprecher === z.sprecher).map((x) => x.text).join(" ");
       const nachher = zeilen[i + 1]?.sprecher === z.sprecher ? zeilen[i + 1].text : "";
       // nur die Audio-Rahmen behalten, Dauer genau zählen (lib/mp3.ts – sonst stimmen Zeit und Kapitel in Safari/Firefox nicht)
-      const { daten, sekunden } = mp3Saeubern(await sprechen(z.text, stimme, vorher, nachher));
+      const { daten, sekunden } = mp3Saeubern(await sprechen(z.text, stimme, vorher, nachher, { sprache: podcastAufEnglisch(thema.fach) ? "en" : "de" }));
       if (!daten.length) throw new NutzerFehler("ElevenLabs hat für eine Zeile keinen Ton geliefert. Bitte nochmal versuchen.");
       skript.push({ kapitel: z.kapitel, sprecher: z.sprecher, text: z.text, start: Math.round(zeit * 10) / 10 });
       teile.push(daten);

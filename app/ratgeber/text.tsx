@@ -1,7 +1,9 @@
 import type { RatgeberArtikel } from "@/lib/ratgeber/typ";
+import { SPRACHEN, STANDARD_SPRACHE, type Sprache } from "@/lib/sprache";
+import { TEXTE } from "./texte";
 
 /**
- * Kleine Text-Helfer für den Ratgeber (ohne Markdown-Paket): In den Artikeln (lib/ratgeber/artikel) ist nur **fett**
+ * Kleine Text-Helfer für den Ratgeber (ohne Markdown-Paket): In den Artikeln (lib/ratgeber/artikel, lib/ratgeber/en) ist nur **fett**
  * erlaubt, alles andere ist reiner Text.
  */
 const FETT = /\*\*(.+?)\*\*/g;
@@ -32,14 +34,14 @@ export function thema(a: RatgeberArtikel) {
   return (a.art === "fach" && FAECHER[a.slug]) || a.titel.split(/[:?]/)[0].trim();
 }
 
-/** Kurzes Etikett für Karten und Kopf: „Mathematik“ bzw. „Lern-Tipp“ */
-export function etikett(a: RatgeberArtikel) {
-  return a.art === "fach" ? (FAECHER[a.slug] ?? "Fach") : "Lern-Tipp";
+/** Kurzes Etikett für Karten und Kopf: „Mathematik“ bzw. „Lern-Tipp“ (Englisch: „Study tip“) */
+export function etikett(a: RatgeberArtikel, sprache: Sprache = STANDARD_SPRACHE) {
+  return a.art === "fach" ? (FAECHER[a.slug] ?? "Fach") : TEXTE[sprache].lernTipp;
 }
 
-/** „11. Dezember 2026“ aus JJJJ-MM-TT (österreichisch: Jänner) */
-export function datumLang(iso: string) {
-  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("de-AT", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Vienna" });
+/** „11. Dezember 2026“ aus JJJJ-MM-TT (österreichisch: Jänner; Englisch: „11 December 2026“) */
+export function datumLang(iso: string, sprache: Sprache = STANDARD_SPRACHE) {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString(SPRACHEN[sprache].intl, { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Vienna" });
 }
 
 /** ungefähre Lesezeit in Minuten (200 Wörter pro Minute) */

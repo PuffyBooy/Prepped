@@ -128,7 +128,13 @@ export async function stimmenLaden(probeKey?: string): Promise<Stimme[]> {
  * Ein Stück Text sprechen lassen → MP3 (44,1 kHz, 128 kbit/s). Vor dem Aneinanderhängen mit lib/mp3.ts säubern.
  * vorher/nachher helfen ElevenLabs, die Betonung über mehrere Stücke gleich zu halten.
  */
-export async function sprechen(text: string, stimme: string, vorher = "", nachher = "", ueber?: Partial<Pick<StimmEinstellungen, "modell" | "ausdruck">>): Promise<Buffer> {
+export async function sprechen(
+  text: string,
+  stimme: string,
+  vorher = "",
+  nachher = "",
+  ueber?: Partial<Pick<StimmEinstellungen, "modell" | "ausdruck">> & { sprache?: "de" | "en" },
+): Promise<Buffer> {
   const e = { ...(await stimmEinstellungenLesen()), ...ueber };
   if (!/^[A-Za-z0-9]{8,64}$/.test(stimme)) throw new Error("Ungültige Stimme");
   const dialogModell = istDialogModell(e.modell);
@@ -142,8 +148,8 @@ export async function sprechen(text: string, stimme: string, vorher = "", nachhe
     body.previous_text = vorher.slice(-300) || undefined;
     body.next_text = nachher.slice(0, 300) || undefined;
   }
-  // Sprache festlegen geht nur bei den v2.5-Modellen (v3/v4 erkennen Deutsch selbst)
-  if (e.modell.endsWith("_v2_5")) body.language_code = "de";
+  // Sprache festlegen geht nur bei den v2.5-Modellen (v3/v4 erkennen die Sprache selbst); Englisch für Podcasts im Fach Englisch
+  if (e.modell.endsWith("_v2_5")) body.language_code = ueber?.sprache ?? "de";
   const r = await anfrage(`${BASIS}/v1/text-to-speech/${stimme}?output_format=mp3_44100_128`, body, "audio/mpeg");
   return Buffer.from(await r.arrayBuffer());
 }

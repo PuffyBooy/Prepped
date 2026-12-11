@@ -35,7 +35,7 @@ export type InPrepped = {
 };
 
 export type RatgeberArtikel = {
-  /** Adresse: /ratgeber/<slug> – klein, mit Bindestrich, ohne Umlaute (ae, oe, ue, ss) */
+  /** Adresse: /ratgeber/<slug> (Englisch: /en/guides/<slug>) – klein, mit Bindestrich, ohne Umlaute (ae, oe, ue, ss) */
   slug: string;
   /** "ratgeber" = Lern-Tipps-Artikel, "fach" = Seite zu einem Schulfach */
   art: "ratgeber" | "fach";
@@ -56,6 +56,12 @@ export type RatgeberArtikel = {
   prepped: string;
   /** 1–2 Kästen „So geht's in Prepped“ im Text (Fach-Seiten: 1) */
   inPrepped?: InPrepped[];
+  /**
+   * Slug des passenden Artikels in der anderen Sprache (nur wenn es wirklich denselben Artikel gibt): steht beim
+   * englischen Artikel und gilt in beide Richtungen (lib/ratgeber/index.ts artikelFassungen). Artikel sind pro Sprache
+   * eigene Texte, keine Übersetzungen.
+   */
+  gegenstueck?: string;
   /** Datum der letzten inhaltlichen Prüfung, JJJJ-MM-TT */
   aktualisiert: string;
   /** Quellen für Fakten (amtliche Seiten wie matura.gv.at, bmb.gv.at, ris.bka.gv.at) – werden unten verlinkt */

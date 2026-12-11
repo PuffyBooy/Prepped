@@ -3,26 +3,101 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
-import { KEIN_ABO, oeffentlicheLage, startphaseOeffentlich, UNTER14_TEXT } from "@/lib/oeffentlich";
+import { HINWEISE, oeffentlicheLage, startphaseOeffentlich } from "@/lib/oeffentlich";
+import { link } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
+import { TEXTE } from "./texte";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const sp = await startphaseOeffentlich();
+  const [sp, sprache] = await Promise.all([startphaseOeffentlich(), spracheAktuell()]);
+  const t = TEXTE[sprache].meta;
   return oeffentlicheSeite({
-    titel: "Preise: Gratis, Plus und Schul-Plan · Prepped",
-    beschreibung: sp
-      ? `Prepped ist in der Startphase bis ${sp.bis} komplett gratis, auch Plus. Danach bleibt der Gratis-Plan. Dazu Gruppen-Pass, Gründer-Vorteil, Schul-Plan und Angebote für Schulträger.`
-      : "Prepped: Gratis-Plan, Plus, Gruppen-Pass, Schul-Plan und Angebote für Schulträger.",
+    titel: t.titel,
+    beschreibung: sp ? t.beschreibungSp(sp.bis) : t.beschreibung,
     pfad: "/preise",
+    sprache,
   });
 }
+
+type VgTexte = (typeof TEXTE)["de"]["vergleich"];
+/** Zelle der Vergleichstabelle: j = enthalten, n = nicht enthalten, sonst ein Wert (klein = kleinere Schrift) */
+type Zelle = "j" | "n" | { wert: (t: VgTexte) => string; klein?: boolean };
+type VgZeile = { gruppe: keyof VgTexte["gruppen"] } | { zeile: keyof VgTexte["zeilen"]; zellen: [Zelle, Zelle, Zelle, Zelle] };
+
+const fest = (wert: string): Zelle => ({ wert: () => wert });
+const mehr: Zelle = { wert: (t) => t.mehr };
+
+/** Vergleichstabelle: Spalten Gratis, Plus, Schul-Plan, Schulen & Träger (Texte in texte.tsx) */
+const VERGLEICH: VgZeile[] = [
+  { gruppe: "lernen" },
+  { zeile: "hochladen", zellen: ["j", "j", "j", "j"] },
+  { zeile: "stapel", zellen: [fest("3"), mehr, mehr, mehr] },
+  { zeile: "lernseiten", zellen: ["j", "j", "j", "j"] },
+  { zeile: "uebungenBauen", zellen: ["n", "j", "j", "j"] },
+  { zeile: "neuBauen", zellen: ["n", "j", "j", "j"] },
+  { zeile: "podcast", zellen: ["n", "j", "j", "j"] },
+  { gruppe: "tutor" },
+  { zeile: "fragen", zellen: [fest("10"), fest("50"), fest("50"), fest("50")] },
+  { zeile: "tipps", zellen: ["j", "j", "j", "j"] },
+  { zeile: "foto", zellen: ["n", "j", "j", "j"] },
+  { zeile: "muendlich", zellen: ["n", "j", "j", "j"] },
+  { gruppe: "ueben" },
+  { zeile: "checkliste", zellen: ["j", "j", "j", "j"] },
+  { zeile: "uebungen", zellen: ["n", "j", "j", "j"] },
+  { zeile: "probetest", zellen: ["n", "j", "j", "j"] },
+  { zeile: "matura", zellen: ["n", "j", "j", "j"] },
+  { gruppe: "gemeinsam" },
+  { zeile: "gruppen", zellen: ["j", "j", "j", "j"] },
+  { zeile: "gruppenPass", zellen: ["j", "j", "j", "j"] },
+  { gruppe: "schulen" },
+  { zeile: "schulPlus", zellen: ["n", "n", "j", "j"] },
+  { zeile: "kiBudget", zellen: ["n", "n", "j", "j"] },
+  { zeile: "mehrereSchulen", zellen: ["n", "n", "n", "j"] },
+  { zeile: "avv", zellen: ["n", "n", { wert: (t) => t.aufAnfrage, klein: true }, "j"] },
+  { zeile: "ansprechperson", zellen: ["n", "n", "n", "j"] },
+];
+
+function VgZelle({ zelle, t }: { zelle: Zelle; t: VgTexte }) {
+  if (zelle === "j") return <Ok label={t.enthalten} />;
+  if (zelle === "n")
+    return (
+      <span className="o-nein" aria-label={t.nichtEnthalten}>
+        –
+      </span>
+    );
+  return zelle.klein ? (
+    <span className="o-wert" style={{ fontSize: "14px" }}>
+      {zelle.wert(t)}
+    </span>
+  ) : (
+    <span className="o-wert">{zelle.wert(t)}</span>
+  );
+}
+
+const MITGLIEDER = [
+  { farbe: "#c6f432", kuerzel: "LM", name: "Lena" },
+  { farbe: "#cfe6ff", kuerzel: "JK", name: "Jonas" },
+  { farbe: "#ffd9bf", kuerzel: "AS", name: "Aylin" },
+  { farbe: "#e3dcff", kuerzel: "MB", name: "Max" },
+  { farbe: "#fff2a8", kuerzel: "SR", name: "Sara" },
+  { farbe: "#cfe6ff", kuerzel: "TP", name: "Tim" },
+  { farbe: "#ffd9bf", kuerzel: "NH", name: "Nora" },
+  { farbe: "#c6f432", kuerzel: "EK", name: "Emil" },
+];
 
 /**
  * Preise (Etappe 6). Plan-Karten so gebaut, dass später echte Preise (monatlich/jährlich) eingesetzt werden können;
  * bis dahin „Preis folgt“. Alles zur Startphase nur, solange sie läuft (Datum aus dem Admin).
+ * Zweisprachig: /preise und /en/pricing (Texte in texte.tsx, Sprache aus lib/sprache-server.ts).
  */
 export default async function PreiseSeite() {
-  const { sp, demo, unter14 } = await oeffentlicheLage();
+  const [{ sp, demo, unter14 }, sprache] = await Promise.all([oeffentlicheLage(), spracheAktuell()]);
+  const t = TEXTE[sprache];
+  const h = HINWEISE[sprache];
+  const p = t.plaene;
+  const vg = t.vergleich;
+  const anfrage = link(sprache, "/fuer-schulen#anfrage");
   return (
     <OeffentlicherRahmen seite="preise" familie="f1" aktiv="preise">
     <section className="o-held-seite" aria-labelledby="titel">
@@ -31,25 +106,25 @@ export default async function PreiseSeite() {
           {sp && (
             <a className="o-etikett" href="#gruender" data-startphase="">
               <span className="o-punkt" />
-              <span>Startphase läuft bis {sp.bis}</span>
+              <span>{t.held.etikett(sp.bis)}</span>
             </a>
           )}
           {sp ? (
             <h1 id="titel">
-              <span className="o-zeile">Alles gratis.</span>
+              <span className="o-zeile">{t.held.titelSp[0]}</span>
               <span className="o-zeile">
                 <span className="o-mark">
-                  Auch Plus.
+                  {t.held.titelSp[1]}
                   <MarkHaken />
                 </span>
               </span>
             </h1>
           ) : (
             <h1 id="titel">
-              <span className="o-zeile">Gratis lernen.</span>
+              <span className="o-zeile">{t.held.titel[0]}</span>
               <span className="o-zeile">
                 <span className="o-mark">
-                  Plus für mehr.
+                  {t.held.titel[1]}
                   <MarkHaken />
                 </span>
               </span>
@@ -57,56 +132,50 @@ export default async function PreiseSeite() {
           )}
           {sp ? (
             <p className="o-unter" data-startphase="">
-              Bis <b>{sp.bis}</b> ist alles gratis.
+              {t.held.unterSp(sp.bis)}
               {sp.gruenderMonate > 0 && (
                 <>
                   {" "}
-                  Wer sich bis dahin registriert, bekommt danach <b>{sp.gruenderMonate} Monate Plus</b>.
+                  {t.held.unterGruender(sp.gruenderMonate)}
                 </>
               )}{" "}
-              {KEIN_ABO}
+              {h.keinAbo}
             </p>
           ) : (
-            <p className="o-unter">Der Gratis-Plan reicht für den Alltag. Plus ist für die heiße Phase vor Schularbeit und Matura.</p>
+            <p className="o-unter">{t.held.unter}</p>
           )}
           <div className="o-aktionen">
             <Link className="o-knopf" href="/registrieren">
-              {"Kostenlos starten "}
+              {t.held.start}
               <Pfeil />
             </Link>
             <a className="o-knopf o-hell" href="#vergleich">
-              Pläne vergleichen
+              {t.held.vergleichen}
             </a>
           </div>
-          {sp && unter14 && <small className="o-u14">{UNTER14_TEXT}</small>}
+          {sp && unter14 && <small className="o-u14">{h.unter14}</small>}
         </div>
         {sp && (
         <div className="o-ticket-buehne" aria-hidden="true">
           <div className="o-ticket">
             <div className="o-ticket-l">
-              <span className="o-klabel">Startphase-Ticket</span>
+              <span className="o-klabel">{t.ticket.label}</span>
               <b>
-                Alles drin.
+                {t.ticket.zeile1}
                 <br />
-                0 €.
+                {t.ticket.zeile2}
               </b>
               <ul>
-                <li>
-                  <Ok />
-                  KI-Tutor, 50 Fragen am Tag
-                </li>
-                <li>
-                  <Ok />
-                  Probetest, Matura, Podcast
-                </li>
-                <li>
-                  <Ok />
-                  Foto prüfen, mündlich üben
-                </li>
+                {t.ticket.punkte.map((punkt) => (
+                  <li key={punkt}>
+                    <Ok />
+                    {punkt}
+                  </li>
+                ))}
               </ul>
             </div>
             <div className="o-ticket-r" data-startphase="">
-              <small>gültig bis</small>
+              <small>{t.ticket.gueltigBis}</small>
               <strong>{sp.tagMonat}</strong>
               <em>{sp.jahr}</em>
             </div>
@@ -119,10 +188,10 @@ export default async function PreiseSeite() {
                   <use href="#h" />
                 </svg>
               </span>
-              Gründer-Vorteil
+              {t.ticket.gruender}
             </span>
-            <b>+{sp.gruenderMonate} Monate Plus geschenkt</b>
-            <p>Für alle, die sich bis {sp.kurz} registrieren.</p>
+            <b>{t.ticket.geschenkt(sp.gruenderMonate)}</b>
+            <p>{t.ticket.fuerAlle(sp.kurz)}</p>
           </div>
           )}
         </div>
@@ -135,164 +204,114 @@ export default async function PreiseSeite() {
           <div>
             <span className="o-kicker">
               <Ok />
-              Pläne
+              {p.kicker}
             </span>
             <h2 id="t-plaene">
-              {"Für dich. Für deine "}
-              <span className="o-hl">Schule.</span>
+              {p.titel}
+              <span className="o-hl">{p.titelHl}</span>
             </h2>
           </div>
-          <p className="o-lead">
-            Gratis reicht für den Alltag. Plus ist für die heiße Phase vor Schularbeit und Matura. Schulen bekommen Plus für alle.
-          </p>
+          <p className="o-lead">{p.lead}</p>
         </div>
         <div className="o-umschalt-zeile">
-          <div className="o-umschalter" role="group" aria-label="Abrechnung (Preise folgen)">
-            <span className="o-an">Monatlich</span>
-            <span>Jährlich</span>
+          <div className="o-umschalter" role="group" aria-label={p.abrechnung}>
+            <span className="o-an">{p.monatlich}</span>
+            <span>{p.jaehrlich}</span>
           </div>
-          <span className="o-chip-o">{sp ? "Preise für Plus folgen vor Ende der Startphase" : "Preise für Plus folgen"}</span>
+          <span className="o-chip-o">{sp ? p.preiseFolgenSp : p.preiseFolgen}</span>
         </div>
         <div className="o-plaene4">
           <article className="o-plan">
             <div>
-              <span className="o-fuer">Für alle</span>
-              <h3>Gratis</h3>
+              <span className="o-fuer">{p.gratis.fuer}</span>
+              <h3>{p.gratis.name}</h3>
             </div>
             <div>
-              <div className="o-preis-gross">0 €</div>
-              <p className="o-preis-unter">Grundfunktionen</p>
+              <div className="o-preis-gross">{p.gratis.preis}</div>
+              <p className="o-preis-unter">{p.gratis.unter}</p>
             </div>
             <div className="o-trenner" />
             <ul>
-              <li>
-                <Ok />
-                KI-Tutor: 10 Fragen pro Tag
-              </li>
-              <li>
-                <Ok />
-                3 Lernstapel pro Monat
-              </li>
-              <li>
-                <Ok />
-                Lernseiten und Lernkarten aus deinem Stoff
-              </li>
-              <li>
-                <Ok />
-                Checkliste vor jeder Schularbeit
-              </li>
-              <li>
-                <Ok />
-                Gruppen, Challenges, Kalender
-              </li>
+              {p.gratis.punkte.map((punkt) => (
+                <li key={punkt}>
+                  <Ok />
+                  {punkt}
+                </li>
+              ))}
             </ul>
             <Link className="o-knopf o-hell" href="/registrieren">
-              Kostenlos starten
+              {p.gratis.knopf}
             </Link>
           </article>
           <article className="o-plan o-plus o-nacht">
-            {sp && <span className="o-plan-stempel">JETZT GRATIS</span>}
+            {sp && <span className="o-plan-stempel">{p.plus.stempel}</span>}
             <div>
-              <span className="o-fuer">Für die heiße Phase</span>
-              <h3>Plus</h3>
+              <span className="o-fuer">{p.plus.fuer}</span>
+              <h3>{p.plus.name}</h3>
             </div>
             <div>
-              <div className="o-preis-gross o-text">Preis folgt</div>
+              <div className="o-preis-gross o-text">{p.plus.preis}</div>
               {sp && (
                 <p className="o-preis-unter" data-startphase="">
-                  bis {sp.kurz} gratis für alle
+                  {p.plus.unterSp(sp.kurz)}
                 </p>
               )}
             </div>
             <div className="o-trenner" />
             <ul>
-              <li>
-                <Ok />
-                KI-Tutor: 50 Fragen pro Tag
-              </li>
-              <li>
-                <Ok />
-                Foto deiner Rechnung prüfen
-              </li>
-              <li>
-                <Ok />
-                Mündlich abfragen lassen
-              </li>
-              <li>
-                <Ok />
-                Eigene Übungen mit KI
-              </li>
-              <li>
-                <Ok />
-                Probetest mit Note, Matura-Training
-              </li>
-              <li>
-                <Ok />
-                Podcast und mehr Lernstapel
-              </li>
+              {p.plus.punkte.map((punkt) => (
+                <li key={punkt}>
+                  <Ok />
+                  {punkt}
+                </li>
+              ))}
             </ul>
             <Link className="o-knopf" href="/registrieren">
-              {sp ? "Plus gratis nutzen" : "Kostenlos starten"}
+              {sp ? p.plus.knopfSp : p.plus.knopf}
             </Link>
           </article>
           <article className="o-plan o-schule o-farbig">
             <div>
-              <span className="o-fuer">Für eine Schule</span>
-              <h3>Schul-Plan</h3>
+              <span className="o-fuer">{p.schule.fuer}</span>
+              <h3>{p.schule.name}</h3>
             </div>
             <div>
-              <div className="o-preis-gross o-text">Auf Anfrage</div>
-              <p className="o-preis-unter">pro Schule, nicht pro Kind</p>
+              <div className="o-preis-gross o-text">{p.schule.preis}</div>
+              <p className="o-preis-unter">{p.schule.unter}</p>
             </div>
             <div className="o-trenner" />
             <ul>
-              <li>
-                <Ok />
-                Plus für alle bestätigten Schulmitglieder
-              </li>
-              <li>
-                <Ok />
-                Eigenes KI-Budget der Schule
-              </li>
-              <li>
-                <Ok />
-                Lehrkräfte geben Stoff frei
-              </li>
-              <li>
-                <Ok />
-                Eigene Schulseite auf Prepped
-              </li>
+              {p.schule.punkte.map((punkt) => (
+                <li key={punkt}>
+                  <Ok />
+                  {punkt}
+                </li>
+              ))}
             </ul>
-            <Link className="o-knopf o-tinte" href="/fuer-schulen#anfrage">
-              Schule anfragen
+            <Link className="o-knopf o-tinte" href={anfrage}>
+              {p.schule.knopf}
             </Link>
           </article>
           <article className="o-plan o-traeger o-farbig">
             <div>
-              <span className="o-fuer">Für Schulen & Träger</span>
-              <h3>Mehrere Schulen</h3>
+              <span className="o-fuer">{p.traeger.fuer}</span>
+              <h3>{p.traeger.name}</h3>
             </div>
             <div>
-              <div className="o-preis-gross o-text">Auf Anfrage</div>
-              <p className="o-preis-unter">Schulverbund, Bildungsdirektion, Träger</p>
+              <div className="o-preis-gross o-text">{p.traeger.preis}</div>
+              <p className="o-preis-unter">{p.traeger.unter}</p>
             </div>
             <div className="o-trenner" />
             <ul>
-              <li>
-                <Ok />
-                Schul-Plan für alle eure Schulen
-              </li>
-              <li>
-                <Ok />
-                Vertrag zur Auftragsverarbeitung (AVV)
-              </li>
-              <li>
-                <Ok />
-                Eigene Ansprechperson
-              </li>
+              {p.traeger.punkte.map((punkt) => (
+                <li key={punkt}>
+                  <Ok />
+                  {punkt}
+                </li>
+              ))}
             </ul>
-            <Link className="o-knopf o-hell" href="/fuer-schulen#anfrage">
-              Gespräch vereinbaren
+            <Link className="o-knopf o-hell" href={anfrage}>
+              {p.traeger.knopf}
             </Link>
           </article>
         </div>
@@ -303,91 +322,53 @@ export default async function PreiseSeite() {
         <div>
           <span className="o-kicker">
             <Ok />
-            Gruppen-Pass
+            {t.gruppenPass.kicker}
           </span>
           <h2 id="t-gp">
-            {"Zehn Leute. "}
-            <span className="o-hl">Plus für alle.</span>
+            {t.gruppenPass.titel}
+            <span className="o-hl">{t.gruppenPass.titelHl}</span>
           </h2>
-          <p className="o-lead">
-            Hat eure Lerngruppe 10 Mitglieder mit bestätigter E-Mail, bekommen alle in der Gruppe Plus.
-          </p>
+          <p className="o-lead">{t.gruppenPass.lead}</p>
           <ol className="o-gp-schritte">
-            <li>
-              <div>
-                <b>Gruppe anlegen</b>
-                <span>Für deine Klasse, deinen Kurs oder deine Lernrunde.</span>
-              </div>
-            </li>
-            <li>
-              <div>
-                <b>Einladungslink teilen</b>
-                <span>Per WhatsApp, Mail oder im Klassenchat.</span>
-              </div>
-            </li>
-            <li>
-              <div>
-                <b>10 bestätigte Mitglieder</b>
-                <span>Jede:r bestätigt die eigene E-Mail. Dann ist Plus für alle frei.</span>
-              </div>
-            </li>
+            {t.gruppenPass.schritte.map((s) => (
+              <li key={s.titel}>
+                <div>
+                  <b>{s.titel}</b>
+                  <span>{s.text}</span>
+                </div>
+              </li>
+            ))}
           </ol>
         </div>
-        <div className="o-gruppe" role="img" aria-label="Beispiel: Lerngruppe mit 8 von 10 bestätigten Mitgliedern, noch 2 bis zum Gruppen-Pass.">
-          <span className="o-gp-sticker" aria-hidden="true">Noch 2, dann Plus!</span>
+        <div className="o-gruppe" role="img" aria-label={t.gruppenPass.beispielLabel}>
+          <span className="o-gp-sticker" aria-hidden="true">{t.gruppenPass.sticker}</span>
           <div className="o-gruppe-kopf">
             <span className="o-ava" style={{ background: "var(--lime)" }}>6B</span>
             <div>
-              <b>6B · Mathe-Crew</b>
-              <small>Lerngruppe · 8 Mitglieder</small>
+              <b>{t.gruppenPass.gruppe}</b>
+              <small>{t.gruppenPass.gruppeUnter}</small>
             </div>
-            <span className="o-chip-l">Gruppen-Pass</span>
+            <span className="o-chip-l">{t.gruppenPass.chip}</span>
           </div>
           <div className="o-mitglieder">
-            <div className="o-mitglied">
-              <i style={{ background: "#c6f432" }}>LM</i>
-              Lena
-            </div>
-            <div className="o-mitglied">
-              <i style={{ background: "#cfe6ff" }}>JK</i>
-              Jonas
-            </div>
-            <div className="o-mitglied">
-              <i style={{ background: "#ffd9bf" }}>AS</i>
-              Aylin
-            </div>
-            <div className="o-mitglied">
-              <i style={{ background: "#e3dcff" }}>MB</i>
-              Max
-            </div>
-            <div className="o-mitglied">
-              <i style={{ background: "#fff2a8" }}>SR</i>
-              Sara
-            </div>
-            <div className="o-mitglied">
-              <i style={{ background: "#cfe6ff" }}>TP</i>
-              Tim
-            </div>
-            <div className="o-mitglied">
-              <i style={{ background: "#ffd9bf" }}>NH</i>
-              Nora
-            </div>
-            <div className="o-mitglied">
-              <i style={{ background: "#c6f432" }}>EK</i>
-              Emil
+            {MITGLIEDER.map((m) => (
+              <div className="o-mitglied" key={m.kuerzel}>
+                <i style={{ background: m.farbe }}>{m.kuerzel}</i>
+                {m.name}
+              </div>
+            ))}
+            <div className="o-mitglied o-offen">
+              <i>+</i>
+              {t.gruppenPass.frei}
             </div>
             <div className="o-mitglied o-offen">
               <i>+</i>
-              frei
-            </div>
-            <div className="o-mitglied o-offen">
-              <i>+</i>
-              frei
+              {t.gruppenPass.frei}
             </div>
           </div>
           <div className="o-gp-balken">
             <div>
-              <span>Bestätigte Mitglieder</span>
+              <span>{t.gruppenPass.bestaetigt}</span>
               <b>8 / 10</b>
             </div>
             <div className="o-spur">
@@ -396,7 +377,7 @@ export default async function PreiseSeite() {
           </div>
           <div className="o-einladung">
             <span>prepped.at/g/mathe-crew-6b</span>
-            <b>Link kopieren</b>
+            <b>{t.gruppenPass.linkKopieren}</b>
           </div>
         </div>
       </div>
@@ -408,16 +389,14 @@ export default async function PreiseSeite() {
           <div>
             <span className="o-kicker">
               <Ok />
-              Gründer-Vorteil
+              {t.gruender.kicker}
             </span>
             <h2 id="t-gruender">
-              {"Früh dabei? "}
-              <span className="o-hl">Lohnt sich.</span>
+              {t.gruender.titel}
+              <span className="o-hl">{t.gruender.titelHl}</span>
             </h2>
           </div>
-          <p className="o-lead">
-            Wer sich bis {sp.bis} registriert, bekommt nach der Startphase noch {sp.gruenderMonate} Monate Plus geschenkt. Automatisch, ohne Zahlungsdaten. Die {sp.gruenderMonate} Monate enden von selbst, es startet kein Abo.
-          </p>
+          <p className="o-lead">{t.gruender.lead(sp.bis, sp.gruenderMonate)}</p>
         </div>
         <div className="o-zeitleiste">
           <div className="o-zl-spur" aria-hidden="true">
@@ -428,26 +407,26 @@ export default async function PreiseSeite() {
           </div>
           <div className="o-zl-text">
             <div>
-              <small>Heute</small>
-              <b>Registrieren</b>
-              <span>Mit E-Mail, in einer Minute.</span>
+              <small>{t.gruender.heute.klein}</small>
+              <b>{t.gruender.heute.titel}</b>
+              <span>{t.gruender.heute.text}</span>
             </div>
             <div>
-              <small>Bis {sp.kurz}</small>
+              <small>{t.gruender.bis.klein(sp.kurz)}</small>
               <b>
-                <span className="o-hl-b">Startphase: alles gratis</span>
+                <span className="o-hl-b">{t.gruender.bis.titel}</span>
               </b>
-              <span>Gratis und Plus für alle. Probier alles aus, so viel du willst.</span>
+              <span>{t.gruender.bis.text}</span>
             </div>
             <div>
-              <small>Danach</small>
-              <b>{sp.gruenderMonate} Monate Plus</b>
-              <span>Dein Gründer-Vorteil.</span>
+              <small>{t.gruender.danach.klein}</small>
+              <b>{t.gruender.danach.titel(sp.gruenderMonate)}</b>
+              <span>{t.gruender.danach.text}</span>
             </div>
             <div>
-              <small>Dann</small>
-              <b>Du entscheidest</b>
-              <span>Gratis-Plan bleibt, Plus nur, wenn du (bzw. deine Eltern) es aktiv buchst.</span>
+              <small>{t.gruender.dann.klein}</small>
+              <b>{t.gruender.dann.titel}</b>
+              <span>{t.gruender.dann.text}</span>
             </div>
           </div>
         </div>
@@ -460,400 +439,67 @@ export default async function PreiseSeite() {
           <div>
             <span className="o-kicker">
               <Ok />
-              Vergleich
+              {vg.kicker}
             </span>
             <h2 id="t-vergleich" className="o-h2-breit">
-              {"Alles im "}
-              <span className="o-hl">Vergleich.</span>
+              {vg.titel}
+              <span className="o-hl">{vg.titelHl}</span>
             </h2>
           </div>
-          <p className="o-lead">Ehrlich und vollständig.{sp && " In der Startphase ist alles aus der Plus-Spalte für alle frei."}</p>
+          <p className="o-lead">{vg.lead}{sp && vg.leadSp}</p>
         </div>
-        <p className="o-wisch-hinweis">Seitlich wischen für alle Pläne →</p>
+        <p className="o-wisch-hinweis">{vg.wischen}</p>
         <div className="o-vg-huelle">
           <div className="o-vg-scroll">
             <table className="o-vg">
               <thead>
                 <tr>
-                  <th scope="col">Funktion</th>
+                  <th scope="col">{vg.funktion}</th>
                   <th scope="col">
-                    <b>Gratis</b>
-                    <small>0 €</small>
+                    <b>{vg.spalten.gratis.name}</b>
+                    <small>{vg.spalten.gratis.preis}</small>
                   </th>
                   <th scope="col" className="o-sp-plus">
-                    <b>Plus</b>
-                    <small>Preis folgt</small>
+                    <b>{vg.spalten.plus.name}</b>
+                    <small>{vg.spalten.plus.preis}</small>
                   </th>
                   <th scope="col">
-                    <b>Schul-Plan</b>
-                    <small>auf Anfrage</small>
+                    <b>{vg.spalten.schule.name}</b>
+                    <small>{vg.spalten.schule.preis}</small>
                   </th>
                   <th scope="col">
-                    <b>Schulen & Träger</b>
-                    <small>auf Anfrage</small>
+                    <b>{vg.spalten.traeger.name}</b>
+                    <small>{vg.spalten.traeger.preis}</small>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="o-gruppe-z">
-                  <td colSpan={1}>Lernen</td>
-                  <td />
-                  <td className="o-sp-plus" />
-                  <td />
-                  <td />
-                </tr>
-                <tr>
-                  <td>
-                    Stoff hochladen
-                    <small>Foto, PDF, Word, GoodNotes</small>
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>Lernstapel pro Monat</td>
-                  <td>
-                    <span className="o-wert">3</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <span className="o-wert">mehr</span>
-                  </td>
-                  <td>
-                    <span className="o-wert">mehr</span>
-                  </td>
-                  <td>
-                    <span className="o-wert">mehr</span>
-                  </td>
-                </tr>
-                <tr>
-                  <td>Lernseiten und Lernkarten aus deinem Stoff</td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>Beim Hochladen auch Übungen und Probetests bauen</td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>Thema mit eigenem Hinweis neu bauen</td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>Podcast und Hörfassung</td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr className="o-gruppe-z">
-                  <td>KI-Tutor</td>
-                  <td />
-                  <td className="o-sp-plus" />
-                  <td />
-                  <td />
-                </tr>
-                <tr>
-                  <td>Fragen pro Tag</td>
-                  <td>
-                    <span className="o-wert">10</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <span className="o-wert">50</span>
-                  </td>
-                  <td>
-                    <span className="o-wert">50</span>
-                  </td>
-                  <td>
-                    <span className="o-wert">50</span>
-                  </td>
-                </tr>
-                <tr>
-                  <td>Kennt deinen Stoff, gibt Tipps statt Lösungen</td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    Foto deiner Rechnung prüfen
-                    <small>Heft, Arbeitsblatt oder Tafel</small>
-                  </td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>Mündlich abfragen</td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr className="o-gruppe-z">
-                  <td>Üben und Prüfen</td>
-                  <td />
-                  <td className="o-sp-plus" />
-                  <td />
-                  <td />
-                </tr>
-                <tr>
-                  <td>Checkliste vor jeder Schularbeit</td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>Eigene Übungen mit KI</td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>Probetest mit Note 1 bis 5</td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>Matura-Training</td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr className="o-gruppe-z">
-                  <td>Gemeinsam</td>
-                  <td />
-                  <td className="o-sp-plus" />
-                  <td />
-                  <td />
-                </tr>
-                <tr>
-                  <td>Gruppen, Challenges, Prüfungskalender</td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    Gruppen-Pass
-                    <small>Plus für alle ab 10 bestätigten Mitgliedern</small>
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td className="o-sp-plus">
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr className="o-gruppe-z">
-                  <td>Für Schulen</td>
-                  <td />
-                  <td className="o-sp-plus" />
-                  <td />
-                  <td />
-                </tr>
-                <tr>
-                  <td>Plus für alle bestätigten Schulmitglieder</td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>Eigenes KI-Budget der Schule</td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>Mehrere Schulen gemeinsam</td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>Vertrag zur Auftragsverarbeitung (AVV)</td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td>
-                    <span className="o-wert" style={{ fontSize: "14px" }}>auf Anfrage</span>
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
-                <tr>
-                  <td>Eigene Ansprechperson</td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td className="o-sp-plus">
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td>
-                    <span className="o-nein" aria-label="nicht enthalten">–</span>
-                  </td>
-                  <td>
-                    <Ok label="enthalten" />
-                  </td>
-                </tr>
+                {VERGLEICH.map((z, i) => {
+                  if ("gruppe" in z)
+                    return (
+                      <tr className="o-gruppe-z" key={z.gruppe}>
+                        <td colSpan={i === 0 ? 1 : undefined}>{vg.gruppen[z.gruppe]}</td>
+                        <td />
+                        <td className="o-sp-plus" />
+                        <td />
+                        <td />
+                      </tr>
+                    );
+                  const zeile: { name: string; klein?: string } = vg.zeilen[z.zeile];
+                  return (
+                    <tr key={z.zeile}>
+                      <td>
+                        {zeile.name}
+                        {zeile.klein && <small>{zeile.klein}</small>}
+                      </td>
+                      {z.zellen.map((zelle, s) => (
+                        <td key={s} className={s === 1 ? "o-sp-plus" : undefined}>
+                          <VgZelle zelle={zelle} t={vg} />
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -861,9 +507,7 @@ export default async function PreiseSeite() {
           <div className="o-vg-fuss">
             <span>
               <Ok />
-              <span style={{ display: "block" }}>
-                Startphase: bis {sp.kurz} ist alles aus Plus gratis.
-              </span>
+              <span style={{ display: "block" }}>{vg.fussSp(sp.kurz)}</span>
             </span>
           </div>
           )}
@@ -875,49 +519,46 @@ export default async function PreiseSeite() {
         <div>
           <span className="o-kicker">
             <Ok />
-            Fragen zu Preisen
+            {t.faq.kicker}
           </span>
           <h2 id="t-faq">
-            {"Kurz und "}
-            <span className="o-hl">ehrlich.</span>
+            {t.faq.titel}
+            <span className="o-hl">{t.faq.titelHl}</span>
           </h2>
-          <p className="o-lead">Auch für deine Eltern. Noch was offen? Schreib uns über Kontakt.</p>
+          <p className="o-lead">{t.faq.lead}</p>
         </div>
         <div>
           {sp ? (
             <>
               <details open>
-                <summary>Was kostet Prepped jetzt?</summary>
+                <summary>{t.faq.jetztFrage}</summary>
                 <p>
-                  Nichts. In der Startphase bis {sp.bis} ist alles gratis, auch alle Plus-Funktionen. {KEIN_ABO}
-                  {unter14 && ` ${UNTER14_TEXT}`}
+                  {t.faq.jetztAntwort(sp.bis)}
+                  {h.keinAbo}
+                  {unter14 && ` ${h.unter14}`}
                 </p>
               </details>
               <details>
-                <summary>Was passiert nach dem {sp.bis}?</summary>
+                <summary>{t.faq.danachFrage(sp.bis)}</summary>
                 <p>
-                  Den Gratis-Plan gibt es weiter. Für Plus gibt es dann einen Preis, den wir vorher hier bekannt geben.
-                  {sp.gruenderMonate > 0 && ` Wenn du dich bis ${sp.bis} registriert hast, bekommst du zuerst noch ${sp.gruenderMonate} Monate Plus geschenkt. Ohne Zahlungsdaten, es startet kein Abo.`}
+                  {t.faq.danachAntwort}
+                  {sp.gruenderMonate > 0 && t.faq.danachGruender(sp.bis, sp.gruenderMonate)}
                 </p>
               </details>
             </>
           ) : (
             <details open>
-              <summary>Was kostet Prepped?</summary>
-              <p>Der Gratis-Plan kostet nichts. Den Preis für Plus geben wir hier bekannt.</p>
+              <summary>{t.faq.kostenFrage}</summary>
+              <p>{t.faq.kostenAntwort}</p>
             </details>
           )}
           <details>
-            <summary>Wie funktioniert der Gruppen-Pass?</summary>
-            <p>
-              Sobald eine Lerngruppe 10 Mitglieder mit bestätigter E-Mail hat, bekommen alle in der Gruppe Plus.
-            </p>
+            <summary>{t.faq.passFrage}</summary>
+            <p>{t.faq.passAntwort}</p>
           </details>
           <details>
-            <summary>Unsere Schule will Prepped. Wie geht das?</summary>
-            <p>
-              Mit dem Schul-Plan. Alle bestätigten Schulmitglieder bekommen Plus, und die Schule hat ein eigenes KI-Budget. Für mehrere Schulen oder eine Bildungsdirektion gibt es „Für Schulen & Träger“ mit AVV und eigener Ansprechperson.
-            </p>
+            <summary>{t.faq.schuleFrage}</summary>
+            <p>{t.faq.schuleAntwort}</p>
           </details>
         </div>
       </div>
@@ -933,12 +574,12 @@ export default async function PreiseSeite() {
         </h2>
         <div className="o-aktionen">
           <Link className="o-knopf" href="/registrieren">
-            {"Kostenlos starten "}
+            {t.schluss.start}
             <Pfeil />
           </Link>
           {demo && (
             <Link className="o-knopf o-geist" href="/demo">
-              Demo ohne Anmeldung
+              {t.schluss.demo}
             </Link>
           )}
         </div>

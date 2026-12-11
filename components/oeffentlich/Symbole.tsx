@@ -32,9 +32,9 @@ export function MarkHaken() {
 }
 
 /** Plus-Abzeichen */
-export function PlusAbz() {
+export function PlusAbz({ title = "Plus-Funktion" }: { title?: string }) {
   return (
-    <span className="o-plus-abz" title="Plus-Funktion">
+    <span className="o-plus-abz" title={title}>
       PLUS
     </span>
   );

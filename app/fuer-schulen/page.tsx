@@ -3,91 +3,108 @@ import Link from "next/link";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
 import { oeffentlicheLage } from "@/lib/oeffentlich";
+import { link } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import AnfrageFormular from "./AnfrageFormular";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = oeffentlicheSeite({
-  titel: "Für Schulen und Träger · Prepped",
-  beschreibung:
-    "Lehrkräfte laden Stoff hoch, die KI baut Lernseite, Lernkarten und Quiz, du gibst frei. Abgaben mit 80-%-Regel, Schularbeitsplan, Schulseite. AVV für Schule und Träger, keine Werbung.",
-  pfad: "/fuer-schulen",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  return oeffentlicheSeite({ titel: t.meta.titel, beschreibung: t.meta.beschreibung, pfad: "/fuer-schulen", sprache });
+}
 
-/** Für Schulen (Etappe 6): Schul-Plan, Werkzeuge für Lehrkräfte und das Anfrage-Formular (früher auf der Startseite). */
+/** Avatar-Farben der Beispielzeilen in der Abgaben-Tabelle */
+const ZEILEN = [
+  { kuerzel: "AM", name: "Anna M.", farbe: "var(--sky)", erledigt: 7, ja: true },
+  { kuerzel: "JK", name: "Jonas K.", farbe: "var(--peach)", erledigt: 6, ja: true },
+  { kuerzel: "LS", name: "Lea S.", farbe: "var(--lila)", erledigt: 4, ja: false },
+];
+
+/**
+ * Für Schulen (Etappe 6): Schul-Plan, Werkzeuge für Lehrkräfte und das Anfrage-Formular (früher auf der Startseite).
+ * Zweisprachig (lib/sprache.ts): Texte aus ./texte.ts, Englisch unter /en/for-schools.
+ */
 export default async function FuerSchulenSeite() {
-  const { sp, demo, kiUsa } = await oeffentlicheLage();
+  const [{ sp, demo, kiUsa }, sprache] = await Promise.all([oeffentlicheLage(), spracheAktuell()]);
+  const t = TEXTE[sprache];
+  const b = t.buehne;
+  const w = t.werkzeuge;
+  const p = t.plaene;
+  const f = t.fragen;
   return (
     <OeffentlicherRahmen seite="fuer-schulen" familie="f2" aktiv="fuer-schulen">
     <section className="o-seitenheld" aria-labelledby="titel">
       <div className="o-innen">
         <div>
-          <nav className="o-pfad" aria-label="Pfad">
-            <Link href="/">prepped</Link>
+          <nav className="o-pfad" aria-label={t.pfad.label}>
+            <Link href={link(sprache, "/")}>prepped</Link>
             <span>/</span>
-            <span>Für Schulen</span>
+            <span>{t.pfad.seite}</span>
           </nav>
           <span className="o-etikett">
             <span className="o-punkt" />
-            Für Lehrkräfte, Direktion, IT und Träger
+            {t.held.etikett}
           </span>
           <h1 id="titel">
-            <span className="o-zeile">Stoff rein.</span>
-            <span className="o-zeile">Lernseite</span>
+            <span className="o-zeile">{t.held.zeile1}</span>
+            <span className="o-zeile">{t.held.zeile2}</span>
             <span className="o-zeile">
               <span className="o-mark">
-                raus.
+                {t.held.zeile3}
                 <MarkHaken />
               </span>
             </span>
           </h1>
           <p className="o-unter">
-            {"Du lädst dein Tafelbild hoch. Die KI baut "}
-            <b>Lernseite, Lernkarten und Quiz</b>
-            . Du prüfst und gibst frei. Deine Klasse lernt genau das, was ihr im Unterricht macht.
+            {t.held.unterVor}
+            <b>{t.held.unterFett}</b>
+            {t.held.unterNach}
           </p>
           <div className="o-aktionen">
             <a className="o-knopf" href="#anfrage">
-              {"Anfrage stellen "}
+              {t.held.anfrage}
               <Pfeil />
             </a>
             {demo && (
               <Link className="o-knopf o-hell" href="/demo">
-                Demo als Lehrkraft
+                {t.held.demo}
               </Link>
             )}
           </div>
         </div>
         <div className="o-sb-buehne" aria-hidden="true">
           <div className="o-sb-tafel">
-            <span className="o-kamera-tag">tafel_7b.jpg</span>
+            <span className="o-kamera-tag">{b.datei}</span>
             <div className="o-sb-kreide">
-              Lineare Funktion
+              {b.kreideTitel}
               <br />
               <span>f(x) = k·x + d</span>
               <br />
               <small>
-                k … Steigung
+                {b.steigung}
                 <br />
-                d … Abschnitt auf der y-Achse
+                {b.abschnitt}
               </small>
             </div>
           </div>
           <div className="o-sticker o-sb-pruef">
             <div className="o-ls-kopf">
-              {"Baukasten · Mathe 7b "}
-              <span className="o-chip">KI-Entwurf</span>
+              {b.baukasten}
+              <span className="o-chip">{b.entwurf}</span>
             </div>
-            <h3>Lineare Funktionen</h3>
+            <h3>{b.thema}</h3>
             <ul className="o-sb-teile">
               <li>
                 <Ok />
-                {"Lernseite "}
-                <em>4 Abschnitte</em>
+                {b.lernseite}
+                <em>{b.abschnitte}</em>
               </li>
               <li>
                 <Ok />
-                {"Lernkarten "}
-                <em>14 Karten</em>
+                {b.lernkarten}
+                <em>{b.karten}</em>
               </li>
               <li>
                 <span className="o-box o-leer">
@@ -95,29 +112,29 @@ export default async function FuerSchulenSeite() {
                     <use href="#h" />
                   </svg>
                 </span>
-                {"Quiz "}
-                <em>prüfen</em>
+                {b.quiz}
+                <em>{b.pruefen}</em>
               </li>
             </ul>
             <div className="o-sb-frei">
-              <span>Freigeben für</span>
+              <span>{b.freigebenFuer}</span>
               <b className="o-an">7b</b>
               <b className="o-an">7c</b>
               <b>7a</b>
-              <span className="o-knopf o-klein o-sb-frei-knopf">Freigeben</span>
+              <span className="o-knopf o-klein o-sb-frei-knopf">{b.freigeben}</span>
             </div>
           </div>
           <div className="o-sticker o-sb-abgabe">
-            <div className="o-vorn">HÜ 12 · Abgabe Do 8:00</div>
-            <b>6 von 7 Bsp. nötig</b>
+            <div className="o-vorn">{b.abgabe}</div>
+            <b>{b.noetig}</b>
             <div className="o-sb-klasse">
               <i style={{ width: "79%" }} />
             </div>
-            <small>19 von 24 haben&apos;s geschafft</small>
+            <small>{b.geschafft}</small>
           </div>
           <div className="o-sticker o-note o-sb-80">
             <div>
-              <small>REGEL</small>
+              <small>{b.regel}</small>
               <b>80%</b>
             </div>
           </div>
@@ -130,71 +147,31 @@ export default async function FuerSchulenSeite() {
           <div>
             <span className="o-kicker">
               <Ok />
-              Für wen
+              {t.fuerWen.kicker}
             </span>
             <h2 id="t-wen">
-              {"Eine Plattform. "}
-              <span className="o-hl">Vier Blicke.</span>
+              {t.fuerWen.titel}
+              <span className="o-hl">{t.fuerWen.titelHl}</span>
             </h2>
           </div>
-          <p className="o-lead">Läuft im Browser, ohne Installation.</p>
+          <p className="o-lead">{t.fuerWen.lead}</p>
         </div>
         <ul className="o-rollen">
-          <li className="o-rolle-k">
-            <span className="o-r-nr">01</span>
-            {" "}
-            <h3>Lehrkräfte</h3>
-            {" "}
-            <p>
-              Stoff hochladen, KI-Entwurf prüfen, für deine Kurse freigeben. Abgaben und Prüfungen im Blick.
-            </p>
-            {" "}
-            <ul className="o-r-punkte">
-              <li>Baukasten mit KI</li>
-              <li>Abgaben mit 80-%-Regel</li>
-              <li>Mitteilungen an den Kurs</li>
-            </ul>
-          </li>
-          <li className="o-rolle-k o-farbig">
-            <span className="o-r-nr">02</span>
-            {" "}
-            <h3>Direktion</h3>
-            {" "}
-            <p>
-              Eure Schule bekommt eine eigene Seite mit Logo und Farbe. Ein Schul-Plan für alle bestätigten Mitglieder.
-            </p>
-            {" "}
-            <ul className="o-r-punkte">
-              <li>Schulseite</li>
-              <li>Eigenes KI-Budget</li>
-            </ul>
-          </li>
-          <li className="o-rolle-k">
-            <span className="o-r-nr">03</span>
-            {" "}
-            <h3>IT-Kustod:innen</h3>
-            {" "}
-            <p>Keine Installation, kein Gerätezwang. Klassen und Zugangscodes legt ihr selbst an.</p>
-            {" "}
-            <ul className="o-r-punkte">
-              <li>Browser und App am Startbildschirm</li>
-              <li>Zwei-Faktor und Passkeys</li>
-              <li>Neue Funktionen per Schalter</li>
-            </ul>
-          </li>
-          <li className="o-rolle-k">
-            <span className="o-r-nr">04</span>
-            {" "}
-            <h3>Bildungsdirektion & Träger</h3>
-            {" "}
-            <p>Mehrere Schulen, ein Vertrag. Mit AVV und einer festen Ansprechperson.</p>
-            {" "}
-            <ul className="o-r-punkte">
-              <li>Schulverbund</li>
-              <li>Auftragsverarbeitung (AVV)</li>
-              <li>Eigene Ansprechperson</li>
-            </ul>
-          </li>
+          {t.fuerWen.rollen.map((r, i) => (
+            <li key={i} className={i === 1 ? "o-rolle-k o-farbig" : "o-rolle-k"}>
+              <span className="o-r-nr">{`0${i + 1}`}</span>
+              {" "}
+              <h3>{r.titel}</h3>
+              {" "}
+              <p>{r.text}</p>
+              {" "}
+              <ul className="o-r-punkte">
+                {r.punkte.map((punkt) => (
+                  <li key={punkt}>{punkt}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
         </ul>
       </div>
     </section>
@@ -204,67 +181,61 @@ export default async function FuerSchulenSeite() {
           <div>
             <span className="o-kicker">
               <Ok />
-              So läuft&apos;s für Lehrkräfte
+              {t.ablauf.kicker}
             </span>
             <h2 id="t-ablauf">
-              {"Hochladen. Prüfen. "}
-              <span className="o-hl">Freigeben.</span>
+              {t.ablauf.titel}
+              <span className="o-hl">{t.ablauf.titelHl}</span>
             </h2>
           </div>
-          <p className="o-lead">
-            Du bleibst die Instanz. Die KI macht den Entwurf, du entscheidest, was die Klasse sieht.
-          </p>
+          <p className="o-lead">{t.ablauf.lead}</p>
         </div>
         <ol className="o-ab-schritte">
           <li className="o-kachel">
             <span className="o-ab-nr">1</span>
             {" "}
-            <h3>Hochladen</h3>
+            <h3>{t.ablauf.hochladen}</h3>
             {" "}
-            <p>Tafelbild, Heftseite, Arbeitsblatt. Auch Videos werden abgeschrieben.</p>
+            <p>{t.ablauf.hochladenText}</p>
             {" "}
             <div className="o-formate">
-              <span>Foto</span>
-              <span>PDF</span>
-              <span>Word</span>
-              <span>GoodNotes</span>
-              <span>Video</span>
+              {t.ablauf.formate.map((format) => (
+                <span key={format}>{format}</span>
+              ))}
             </div>
           </li>
           <li className="o-kachel">
             <span className="o-ab-nr">2</span>
             {" "}
-            <h3>KI baut, du prüfst</h3>
+            <h3>{t.ablauf.bauen}</h3>
             {" "}
-            <p>
-              Lernseite mit Formeln und Merke-Kästen, Lernkarten, Quiz. Alles im Baukasten änderbar.
-            </p>
+            <p>{t.ablauf.bauenText}</p>
             {" "}
             <div className="o-ab-mini">
               <div>
-                <b>Lernseite</b>
-                <span className="o-ok">fertig</span>
+                <b>{t.ablauf.lernseite}</b>
+                <span className="o-ok">{t.ablauf.fertig}</span>
               </div>
               <div>
-                <b>Lernkarten</b>
-                <span className="o-ok">fertig</span>
+                <b>{t.ablauf.lernkarten}</b>
+                <span className="o-ok">{t.ablauf.fertig}</span>
               </div>
               <div>
-                <b>Quiz</b>
-                <span>wird gebaut …</span>
+                <b>{t.ablauf.quiz}</b>
+                <span>{t.ablauf.wirdGebaut}</span>
               </div>
             </div>
           </li>
           <li className="o-kachel o-ab-lime">
             <span className="o-ab-nr">3</span>
             {" "}
-            <h3>Freigeben</h3>
+            <h3>{t.ablauf.freigeben}</h3>
             {" "}
-            <p>Für einen Kurs oder mehrere. Die Klasse sieht es sofort unter „Im Unterricht“.</p>
+            <p>{t.ablauf.freigebenText}</p>
             {" "}
             <div className="o-ab-frei">
               <Ok />
-              <b>Freigegeben für 7b, 7c</b>
+              <b>{t.ablauf.freigegeben}</b>
             </div>
           </li>
         </ol>
@@ -276,163 +247,95 @@ export default async function FuerSchulenSeite() {
           <div>
             <span className="o-kicker">
               <Ok />
-              Im Unterricht
+              {w.kicker}
             </span>
             <h2 id="t-werkzeuge">
-              {"Weniger nachlaufen. "}
-              <span className="o-hl">Mehr unterrichten.</span>
+              {w.titel}
+              <span className="o-hl">{w.titelHl}</span>
             </h2>
           </div>
         </div>
         <div className="o-wz-raster">
           <article className="o-fk o-wz-abgabe">
-            <span className="o-klabel">Abgaben</span>
-            <h3>Die 80-%-Regel</h3>
-            <p>
-              Beispiele eintippen, Prepped erkennt sie. Die Klasse hakt ab und lädt Fotos hoch. Du siehst, wer die nötigen 80 % hat.
-            </p>
+            <span className="o-klabel">{w.abgabenLabel}</span>
+            <h3>{w.abgabenTitel}</h3>
+            <p>{w.abgabenText}</p>
             <div className="o-wz-stat">
               <div className="o-an">
                 <b>19</b>
-                <span>haben 80 %</span>
+                <span>{w.stat80}</span>
               </div>
               <div>
                 <b>3</b>
-                <span>knapp dran</span>
+                <span>{w.statKnapp}</span>
               </div>
               <div>
                 <b>2</b>
-                <span>noch offen</span>
+                <span>{w.statOffen}</span>
               </div>
               <div>
                 <b>11</b>
-                <span>Fotos hochgeladen</span>
+                <span>{w.statFotos}</span>
               </div>
             </div>
             <div className="o-mock o-wz-tabelle">
               <div className="o-wz-kopf">
-                <b>HÜ 12 · Lineare Funktionen</b>
-                <span>nötig: 6 von 7</span>
+                <b>{w.tabelleTitel}</b>
+                <span>{w.tabelleNoetig}</span>
               </div>
-              <div className="o-wz-zeile">
-                <i className="o-av" style={{ background: "var(--sky)" }}>AM</i>
-                <span>Anna M.</span>
-                <div className="o-wz-punkte">
-                  <i className="o-v" />
-                  <i className="o-v" />
-                  <i className="o-v" />
-                  <i className="o-v" />
-                  <i className="o-v" />
-                  <i className="o-v" />
-                  <i className="o-v" />
+              {ZEILEN.map((z) => (
+                <div key={z.kuerzel} className="o-wz-zeile">
+                  <i className="o-av" style={{ background: z.farbe }}>{z.kuerzel}</i>
+                  <span>{z.name}</span>
+                  <div className="o-wz-punkte">
+                    {Array.from({ length: 7 }, (_, i) => (i < z.erledigt ? <i key={i} className="o-v" /> : <i key={i} />))}
+                  </div>
+                  <em className={z.ja ? "o-ja" : undefined}>{`${z.erledigt}/7`}</em>
                 </div>
-                <em className="o-ja">7/7</em>
-              </div>
-              <div className="o-wz-zeile">
-                <i className="o-av" style={{ background: "var(--peach)" }}>JK</i>
-                <span>Jonas K.</span>
-                <div className="o-wz-punkte">
-                  <i className="o-v" />
-                  <i className="o-v" />
-                  <i className="o-v" />
-                  <i className="o-v" />
-                  <i className="o-v" />
-                  <i className="o-v" />
-                  <i />
-                </div>
-                <em className="o-ja">6/7</em>
-              </div>
-              <div className="o-wz-zeile">
-                <i className="o-av" style={{ background: "var(--lila)" }}>LS</i>
-                <span>Lea S.</span>
-                <div className="o-wz-punkte">
-                  <i className="o-v" />
-                  <i className="o-v" />
-                  <i className="o-v" />
-                  <i className="o-v" />
-                  <i />
-                  <i />
-                  <i />
-                </div>
-                <em>4/7</em>
-              </div>
+              ))}
             </div>
           </article>
           <article className="o-fk o-wz-plan">
-            <span className="o-klabel">Schularbeitsplan</span>
-            <h3>Foto vom Plan. Termine drin.</h3>
-            <p>Die KI liest den Schularbeitsplan aus. Die Klasse bekommt Checkliste und Lernplan.</p>
+            <span className="o-klabel">{w.planLabel}</span>
+            <h3>{w.planTitel}</h3>
+            <p>{w.planText}</p>
             <div className="o-mock o-kal-hell">
-              <div>
-                <span className="o-dat">
-                  14.
-                  <br />
-                  Jän
-                </span>
-                <b>1. SA Mathe</b>
-                <em>7b</em>
-              </div>
-              <div>
-                <span className="o-dat">
-                  21.
-                  <br />
-                  Jän
-                </span>
-                <b>Test Englisch</b>
-                <em>7b</em>
-              </div>
-              <div>
-                <span className="o-dat">
-                  03.
-                  <br />
-                  Feb
-                </span>
-                <b>SA Latein</b>
-                <em>7c</em>
-              </div>
+              {w.termine.map((termin) => (
+                <div key={termin.was}>
+                  <span className="o-dat">
+                    {termin.tag}
+                    <br />
+                    {termin.monat}
+                  </span>
+                  <b>{termin.was}</b>
+                  <em>{termin.klasse}</em>
+                </div>
+              ))}
             </div>
           </article>
           <article className="o-fk o-wz-erinner">
-            <span className="o-klabel">Erinnerungen</span>
-            <h3>7, 3 und 1 Tag vorher.</h3>
-            <p>Per Mail, mit dem, was noch fehlt.</p>
+            <span className="o-klabel">{w.erinnerLabel}</span>
+            <h3>{w.erinnerTitel}</h3>
+            <p>{w.erinnerText}</p>
             <div className="o-mock o-wz-mails">
               <div>
-                <b>1. SA in 7 Tagen</b>
-                <span>3 von 5 erledigt</span>
+                <b>{w.mail1}</b>
+                <span>{w.mail1Stand}</span>
               </div>
               <div>
-                <b>Abgabe morgen, 8:00</b>
-                <span>HÜ 12 · 4 von 6</span>
+                <b>{w.mail2}</b>
+                <span>{w.mail2Stand}</span>
               </div>
             </div>
           </article>
         </div>
         <ul className="o-wz-auch">
-          <li>
-            <Ok />
-            Fragen und Wünsche der Klasse
-          </li>
-          <li>
-            <Ok />
-            Mitteilungen an den Kurs
-          </li>
-          <li>
-            <Ok />
-            Kalender-Abo
-          </li>
-          <li>
-            <Ok />
-            Aufgabenblatt als Teams-Aufgabe
-          </li>
-          <li>
-            <Ok />
-            Matura-Aufgaben einbauen
-          </li>
-          <li>
-            <Ok />
-            Beispielkurs zum Ausprobieren
-          </li>
+          {w.auch.map((punkt) => (
+            <li key={punkt}>
+              <Ok />
+              {punkt}
+            </li>
+          ))}
         </ul>
       </div>
     </section>
@@ -441,22 +344,20 @@ export default async function FuerSchulenSeite() {
         <div>
           <span className="o-kicker">
             <Ok />
-            Schulseite
+            {t.schulseite.kicker}
           </span>
           <h2 id="t-schulseite">
-            {"Eure Schule. "}
-            <span className="o-hl">Eure Farbe.</span>
+            {t.schulseite.titel}
+            <span className="o-hl">{t.schulseite.titelHl}</span>
           </h2>
-          <p className="o-lead">
-            Mit dem Schul-Plan bekommt eure Schule eine eigene Seite. Logo hochladen, Akzentfarbe wählen. Prepped passt den Kontrast für Hell und Dunkel selbst an. Schüler:innen finden euch über „Finde deine Schule“.
-          </p>
+          <p className="o-lead">{t.schulseite.lead}</p>
           <div className="o-ss-farben" aria-hidden="true">
             <i style={{ background: "#1d4ed8" }} className="o-an" />
             <i style={{ background: "#b91c1c" }} />
             <i style={{ background: "#047857" }} />
             <i style={{ background: "#7c3aed" }} />
             <i style={{ background: "#c2410c" }} />
-            <span>Akzentfarbe</span>
+            <span>{t.schulseite.akzentfarbe}</span>
           </div>
         </div>
         <div className="o-ss-browser" aria-hidden="true">
@@ -471,27 +372,19 @@ export default async function FuerSchulenSeite() {
               <span className="o-ss-logo">BG</span>
               <div>
                 <b>BG/BRG Musterstadt</b>
-                <small>Gymnasium · Musterstadt</small>
+                <small>{t.schulseite.schulart}</small>
               </div>
-              <span className="o-ss-knopf">Beitreten</span>
+              <span className="o-ss-knopf">{t.schulseite.beitreten}</span>
             </div>
             <div className="o-ss-band" />
             <div className="o-ss-zeilen">
-              <div>
-                <span className="o-ss-tag">Mathe 7b</span>
-                <b>Lineare Funktionen</b>
-                <em>neu</em>
-              </div>
-              <div>
-                <span className="o-ss-tag">Englisch 6a</span>
-                <b>Past Perfect</b>
-                <em>neu</em>
-              </div>
-              <div>
-                <span className="o-ss-tag">Latein 5c</span>
-                <b>Ablativus absolutus</b>
-                <em />
-              </div>
+              {t.schulseite.zeilen.map((z) => (
+                <div key={z.tag}>
+                  <span className="o-ss-tag">{z.tag}</span>
+                  <b>{z.titel}</b>
+                  {z.neu ? <em>{t.schulseite.neu}</em> : <em />}
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -503,23 +396,21 @@ export default async function FuerSchulenSeite() {
           <div>
             <span className="o-kicker">
               <Ok />
-              Pläne für Schulen
+              {p.kicker}
             </span>
             <h2 id="t-plaene">
-              {"Eine Schule oder "}
-              <span className="o-hl">viele.</span>
+              {p.titel}
+              <span className="o-hl">{p.titelHl}</span>
             </h2>
           </div>
-          <p className="o-lead">
-            Der Preis hängt davon ab, wie viele Klassen mitmachen und wie viel der KI-Tutor genutzt wird. Schreibt uns, wir machen ein Angebot.
-          </p>
+          <p className="o-lead">{p.lead}</p>
         </div>
         {sp && (
           <div className="o-startphase o-farbig" data-startphase="">
-            <span className="o-gross">Startphase</span>
-            <p>Bis {sp.bis} ist Prepped gratis. Ihr könnt also in Ruhe ausprobieren, bevor ihr entscheidet. Es startet kein Abo.</p>
+            <span className="o-gross">{p.startphase}</span>
+            <p>{p.startphaseText(sp.bis)}</p>
             <span className="o-stempel">
-              Gilt bis
+              {p.giltBis}
               <br />
               {sp.kurz}
             </span>
@@ -528,61 +419,41 @@ export default async function FuerSchulenSeite() {
         <div className="o-plaene">
           <article className="o-plan">
             <div className="o-plan-kopf">
-              <h3>Schul-Plan</h3>
+              <h3>{p.schulPlan}</h3>
               <div className="o-preis">
-                auf Anfrage
-                <small>pro Schule</small>
+                {p.aufAnfrage}
+                <small>{p.proSchule}</small>
               </div>
             </div>
-            <p className="o-plan-fuer">Für eine Schule</p>
+            <p className="o-plan-fuer">{p.schulPlanFuer}</p>
             <ul>
-              <li>
-                <Ok />
-                Plus für alle bestätigten Schulmitglieder
-              </li>
-              <li>
-                <Ok />
-                Eigenes KI-Budget der Schule
-              </li>
-              <li>
-                <Ok />
-                Schulseite mit Logo und Farbe
-              </li>
-              <li>
-                <Ok />
-                Lehrkräfte laden Stoff hoch und geben frei
-              </li>
-              <li>
-                <Ok />
-                Abgaben, Prüfungen, Mitteilungen
-              </li>
+              {p.schulPlanPunkte.map((punkt) => (
+                <li key={punkt}>
+                  <Ok />
+                  {punkt}
+                </li>
+              ))}
             </ul>
-            <a className="o-knopf o-hell" href="#anfrage">Schul-Plan anfragen</a>
+            <a className="o-knopf o-hell" href="#anfrage">{p.schulPlanKnopf}</a>
           </article>
           <article className="o-plan o-plus o-nacht">
             <div className="o-plan-kopf">
-              <h3>Für Schulen & Träger</h3>
+              <h3>{p.traeger}</h3>
               <div className="o-preis">
-                auf Anfrage
-                <small>mehrere Schulen</small>
+                {p.aufAnfrage}
+                <small>{p.mehrereSchulen}</small>
               </div>
             </div>
-            <p className="o-plan-fuer">Für Bildungsdirektion, Schulverbund, Träger</p>
+            <p className="o-plan-fuer">{p.traegerFuer}</p>
             <ul>
-              <li>
-                <Ok />
-                Alles aus dem Schul-Plan, für jede Schule
-              </li>
-              <li>
-                <Ok />
-                Ein Vertrag mit AVV für alle
-              </li>
-              <li>
-                <Ok />
-                Eigene Ansprechperson
-              </li>
+              {p.traegerPunkte.map((punkt) => (
+                <li key={punkt}>
+                  <Ok />
+                  {punkt}
+                </li>
+              ))}
             </ul>
-            <a className="o-knopf" href="#anfrage">Gespräch vereinbaren</a>
+            <a className="o-knopf" href="#anfrage">{p.traegerKnopf}</a>
           </article>
         </div>
       </div>
@@ -592,43 +463,42 @@ export default async function FuerSchulenSeite() {
         <div>
           <span className="o-kicker">
             <Ok />
-            Fragen von Schulen
+            {f.kicker}
           </span>
           <h2 id="t-fragen">
-            {"Kurz "}
-            <span className="o-hl">beantwortet.</span>
+            {f.titel}
+            <span className="o-hl">{f.titelHl}</span>
           </h2>
           <p className="o-lead">
-            {"Mehr im "}
-            <Link href="/faq#schulen">FAQ für Schulen</Link>
+            {f.mehrVor}
+            <Link href={link(sprache, "/faq#schulen")}>{f.mehrLink}</Link>
             .
           </p>
         </div>
         <div>
           <details open>
-            <summary>Was kostet Prepped für eine Schule?</summary>
+            <summary>{f.kostenFrage}</summary>
             <p>
-              Das hängt davon ab, wie viele Klassen mitmachen und wie viel der KI-Tutor genutzt wird.
-              {sp && ` In der Startphase bis ${sp.bis} ist alles gratis.`} Schreibt uns, dann machen wir ein Angebot.
+              {f.kosten1}
+              {sp && f.kostenStartphase(sp.bis)}
+              {f.kosten2}
             </p>
           </details>
           <details>
-            <summary>Muss etwas installiert werden?</summary>
-            <p>Nein. Prepped läuft im Browser. Wer will, legt es als App auf den Startbildschirm.</p>
+            <summary>{f.installFrage}</summary>
+            <p>{f.installAntwort}</p>
           </details>
           <details>
-            <summary>Was passiert mit den Daten?</summary>
+            <summary>{f.datenFrage}</summary>
             <p>
-              {kiUsa
-                ? "Daten in der EU, KI-Anfragen ohne Namen über Anthropic (USA, EU-US Data Privacy Framework bzw. Standardvertragsklauseln). "
-                : "Daten in der EU, KI-Anfragen ohne Namen über Anthropic mit Verarbeitung in der EU. "}
-              AVV für Schule und Träger, keine Werbung und keine fremden Tracker. Der KI-Tutor nur mit Einwilligung. Alle können ihre Daten herunterladen und das Konto löschen. Details in der{" "}
-              <Link href="/datenschutz">Datenschutzerklärung</Link>.
+              {kiUsa ? f.datenUsa : f.datenEu}
+              {f.datenRest}{" "}
+              <Link href={link(sprache, "/datenschutz")}>{f.datenLink}</Link>.
             </p>
           </details>
           <details>
-            <summary>Ersetzt Prepped den Unterricht?</summary>
-            <p>Nein. Prepped ist zum Üben und Wiederholen. Noten gibt weiterhin die Lehrkraft.</p>
+            <summary>{f.ersetztFrage}</summary>
+            <p>{f.ersetztAntwort}</p>
           </details>
         </div>
       </div>
@@ -638,33 +508,27 @@ export default async function FuerSchulenSeite() {
         <div>
           <span className="o-kicker">
             <Ok />
-            Anfrage
+            {t.anfrage.kicker}
           </span>
           <h2 id="t-anfrage">
-            {"Holt Prepped an "}
-            <span className="o-hl">eure Schule.</span>
+            {t.anfrage.titel}
+            <span className="o-hl">{t.anfrage.titelHl}</span>
           </h2>
-          <p className="o-lead">Die Anfrage landet direkt in unserem Postfach. Du bekommst sofort eine Bestätigung.</p>
+          <p className="o-lead">{t.anfrage.lead}</p>
           <ul className="o-an-liste">
-            <li>
-              <Ok />
-              Antwort von einem Menschen
-            </li>
-            <li>
-              <Ok />
-              Gemeinsamer Termin, wenn ihr wollt
-            </li>
-            <li>
-              <Ok />
-              Testzugang für eure Lehrkräfte
-            </li>
+            {t.anfrage.liste.map((punkt) => (
+              <li key={punkt}>
+                <Ok />
+                {punkt}
+              </li>
+            ))}
           </ul>
           <p className="o-an-login">
-            {"Schon einen Zugang? "}
-            <Link href="/login">Anmelden</Link>
+            {t.anfrage.zugang}
+            <Link href="/login">{t.anfrage.anmelden}</Link>
           </p>
         </div>
-        <AnfrageFormular />
+        <AnfrageFormular t={t.formular} sprache={sprache} />
       </div>
     </section>
     </OeffentlicherRahmen>

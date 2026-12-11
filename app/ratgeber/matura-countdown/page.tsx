@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -67,6 +69,8 @@ function eintrag(p: Pruefung, t: Termin): KalenderEintrag {
 }
 
 export default async function MaturaCountdownSeite() {
+  // nur auf Deutsch (österreichische Matura-Termine); /en/guides/matura-countdown gibt es nicht
+  if ((await spracheAktuell()) !== "de") notFound();
   const heute = heuteWien();
   const jahrgang = TERMINE.filter((t) => t.schuljahr === "2026/27");
   const reihe: CountdownPunkt[] = jahrgang

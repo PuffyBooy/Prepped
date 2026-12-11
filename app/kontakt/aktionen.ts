@@ -8,29 +8,36 @@ import { nutzerLesen } from "@/lib/session";
 import { bremse, ipAusHeadern } from "@/lib/versuchsbremse";
 import { botPruefenFormular } from "@/lib/botschutz";
 import { pruefeFormular } from "@/lib/eingaben";
+import { istSprache, type Sprache } from "@/lib/sprache";
+import { TEXTE } from "./texte";
 
 export type KontaktErgebnis = { ok: boolean; text: string } | null;
 
-const kontaktSchema = z.object({
-  name: z.string().trim().min(2, "Bitte deinen Namen angeben.").max(120),
-  email: z.string().trim().max(200).email("Bitte eine gültige E-Mail-Adresse angeben."),
-  nachricht: z.string().trim().min(5, "Bitte schreib uns ein paar Worte.").max(TEXT_MAX, `Höchstens ${TEXT_MAX} Zeichen.`),
-});
+/** Prüfung mit Meldungen in der Sprache des Formulars (./texte.ts) */
+function kontaktSchema(m: (typeof TEXTE)[Sprache]["meldungen"]) {
+  return z.object({
+    name: z.string().trim().min(2, m.name).max(120),
+    email: z.string().trim().max(200).email(m.email),
+    nachricht: z.string().trim().min(5, m.nachricht).max(TEXT_MAX, m.zuLang(TEXT_MAX)),
+  });
+}
 
 /**
  * Formular auf /kontakt. Landet im Admin unter Postfach → Feedback (Funktion „Kontaktformular“); die Antwort von dort geht
  * per Mail an die angegebene Adresse. Spam-Schutz wie bei der Schul-Anfrage: Honigtopf, Bot-Aufgabe, Bremse pro IP.
+ * sprache: Sprache der Seite (/kontakt oder /en/contact) für die Meldungen; vom Browser, darum geprüft.
  */
-export async function kontaktSenden(_vorher: KontaktErgebnis, formular: FormData): Promise<KontaktErgebnis> {
+export async function kontaktSenden(_vorher: KontaktErgebnis, formular: FormData, sprache?: unknown): Promise<KontaktErgebnis> {
   pruefeFormular(formular);
-  if (String(formular.get("webseite") ?? "").trim() !== "") return { ok: true, text: "Danke! Wir antworten per E-Mail." };
+  const m = TEXTE[istSprache(sprache) ? sprache : "de"].meldungen;
+  if (String(formular.get("webseite") ?? "").trim() !== "") return { ok: true, text: m.danke };
   const bot = botPruefenFormular(formular);
-  if (bot) return { ok: false, text: bot };
+  if (bot) return { ok: false, text: m.bot[bot] ?? bot };
 
-  const geprueft = kontaktSchema.safeParse({ name: formular.get("name"), email: formular.get("email"), nachricht: formular.get("nachricht") });
-  if (!geprueft.success) return { ok: false, text: geprueft.error.issues[0]?.message ?? "Bitte prüfe deine Angaben." };
+  const geprueft = kontaktSchema(m).safeParse({ name: formular.get("name"), email: formular.get("email"), nachricht: formular.get("nachricht") });
+  if (!geprueft.success) return { ok: false, text: geprueft.error.issues[0]?.message ?? m.pruefen };
 
-  if (bremse("kontakt", ipAusHeadern(await headers()))) return { ok: false, text: "Zu viele Nachrichten in kurzer Zeit. Bitte versuch es später nochmal." };
+  if (bremse("kontakt", ipAusHeadern(await headers()))) return { ok: false, text: m.zuViele };
 
   const k = geprueft.data;
   const nutzer = await nutzerLesen().catch(() => null);
@@ -44,5 +51,5 @@ export async function kontaktSenden(_vorher: KontaktErgebnis, formular: FormData
       k.email,
     ),
   );
-  return { ok: true, text: "Danke! Deine Nachricht ist angekommen. Wir antworten per E-Mail." };
+  return { ok: true, text: m.angekommen };
 }
