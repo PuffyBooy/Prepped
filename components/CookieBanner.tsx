@@ -62,24 +62,23 @@ export default function CookieBanner({ start, app = false }: { start: string | n
       <div className="stapel" style={{ gap: 6 }}>
         <b>Cookies</b>
         <p className="klein">
-          Fürs Anmelden sind ein paar Cookies nötig. Mit deiner Erlaubnis messen wir außerdem, wie Prepped genutzt wird: Seiten, Klicks und
-          Sitzungsaufzeichnungen mit verdeckten Texten (PostHog, Server in der EU, über unseren Server ohne deine IP). Und wir speichern Schriften
-          und Programmteile auf deinem Gerät, damit Prepped schneller lädt. <b>Unter 14?</b> Dann bitte nur „Nur nötige“ – oder frag deine Eltern.{" "}
-          <Link href="/datenschutz#cookies">Mehr dazu</Link>
+          Ein paar Cookies braucht Prepped, damit du angemeldet bleibst. Wenn du magst, hilfst du uns, Prepped besser zu machen: Wir sehen dann,
+          welche Seiten und Knöpfe genutzt werden – ohne deinen Namen und ohne das, was du eintippst. Außerdem lädt Prepped schneller.{" "}
+          <b>Unter 14?</b> Dann wähl bitte „Nur nötige“. <Link href="/datenschutz#cookies">Mehr dazu</Link>
         </p>
       </div>
       {einzeln && (
         <div className="stapel" style={{ gap: 6 }}>
           <label className="haken klein">
-            <input type="checkbox" checked disabled /> <span>Nötig (Anmeldung, Hell/Dunkel)</span>
+            <input type="checkbox" checked disabled /> <span>Nötig – Anmeldung und Hell/Dunkel</span>
           </label>
           <label className="haken klein">
             <input type="checkbox" checked={entwurf.statistik} onChange={(e) => setEntwurf({ ...entwurf, statistik: e.target.checked })} />
-            <span>Statistik – Nutzung messen: Seiten, Klicks, Aufzeichnungen mit verdeckten Texten (PostHog, EU)</span>
+            <span>Statistik – welche Seiten und Knöpfe genutzt werden, auch Aufzeichnungen mit verdeckten Texten (PostHog, Server in der EU)</span>
           </label>
           <label className="haken klein">
             <input type="checkbox" checked={entwurf.cache} onChange={(e) => setEntwurf({ ...entwurf, cache: e.target.checked })} />
-            <span>Schneller laden – Dateien am Gerät zwischenspeichern</span>
+            <span>Schneller laden – Teile von Prepped bleiben auf deinem Gerät</span>
           </label>
         </div>
       )}
