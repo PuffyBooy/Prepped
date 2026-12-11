@@ -7,7 +7,7 @@ import { oeffentlicheLage } from "@/lib/oeffentlich";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 
 export const metadata: Metadata = oeffentlicheSeite({
-  titel: "So funktioniert's: vom Heftfoto zur Schularbeit | Prepped",
+  titel: "So funktioniert's: vom Heftfoto zur Schularbeit · Prepped",
   beschreibung:
     "In fünf Schritten zur Schularbeit: Stoff hochladen, die KI baut Lernseite, Lernkarten und Übungen, du hakst die Checkliste ab, machst einen Probetest und gehst vorbereitet in die Schularbeit. Allein oder mit deiner Klasse.",
   pfad: "/so-funktionierts",

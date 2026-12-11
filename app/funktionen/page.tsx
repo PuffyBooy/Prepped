@@ -9,7 +9,7 @@ import { schalterAn } from "@/lib/schalter";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 
 export const metadata: Metadata = oeffentlicheSeite({
-  titel: "Funktionen: Lernseiten, Lernkarten, KI-Tutor, Probetest | Prepped",
+  titel: "Funktionen: Lernseiten, Lernkarten, KI-Tutor, Probetest · Prepped",
   beschreibung:
     "Alle Funktionen von Prepped: Stoff hochladen, Lernseiten und Lernkarten, KI-Tutor mit Tipps statt Lösungen, Übungen mit neuen Zahlen, Probetest mit Note, Matura-Training, Gruppen, Challenges, Checkliste und Prüfungskalender.",
   pfad: "/funktionen",

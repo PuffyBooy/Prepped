@@ -9,7 +9,7 @@ import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 export async function generateMetadata(): Promise<Metadata> {
   const sp = await startphaseOeffentlich();
   return oeffentlicheSeite({
-    titel: "Preise: Gratis, Plus und Schul-Plan | Prepped",
+    titel: "Preise: Gratis, Plus und Schul-Plan · Prepped",
     beschreibung: sp
       ? `Prepped ist in der Startphase bis ${sp.bis} komplett gratis, auch Plus. Danach bleibt der Gratis-Plan. Dazu Gruppen-Pass, Gründer-Vorteil, Schul-Plan und Angebote für Schulträger.`
       : "Prepped: Gratis-Plan, Plus, Gruppen-Pass, Schul-Plan und Angebote für Schulträger.",

@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { antwortText, type Frage } from "@/lib/faq";
-import { BESCHREIBUNG, basis } from "@/lib/suchmaschinen";
+import { KONTAKT_MAIL } from "@/lib/kontakt";
+import { BESCHREIBUNG, PROFILE, basis } from "@/lib/suchmaschinen";
 
 /**
  * Strukturierte Daten (JSON-LD) für Suchmaschinen. Auf der Startseite (mitMarke): wer Prepped ist, die Website und die
@@ -24,6 +25,9 @@ export default async function StrukturDaten({ fragen, pfad, mitMarke = false }: 
           description: BESCHREIBUNG,
           slogan: "Be prepared.",
           areaServed: { "@type": "Country", name: "Österreich" },
+          email: KONTAKT_MAIL,
+          contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: KONTAKT_MAIL, availableLanguage: ["de"], url: `${url}/kontakt` },
+          ...(PROFILE.length ? { sameAs: PROFILE } : {}),
         },
         {
           "@type": "WebSite",
