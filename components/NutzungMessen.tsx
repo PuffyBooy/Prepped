@@ -118,7 +118,7 @@ export default function NutzungMessen({ konfig }: { konfig: NutzungKonfig }) {
           return e;
         },
         loaded: (p) => {
-          p.register({ umgebung: konfig.umgebung });
+          p.register({ umgebung: konfig.umgebung, installation: konfig.installation });
           if (konfig.kennung) p.identify(konfig.kennung, { rolle: konfig.rolle ?? "unbekannt" });
         },
       });

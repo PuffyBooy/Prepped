@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
-import { istSchulInstallation } from "@/lib/schul-installation";
+import { schulInstallation } from "@/lib/schul-installation";
 import type { AktuellerNutzer } from "@/lib/session";
 
 /**
@@ -12,7 +12,10 @@ import type { AktuellerNutzer } from "@/lib/session";
  * das im Browser) und geht immer über die eigene Adresse /api/nutzung (Proxy: PostHog sieht weder IP noch Cookies).
  *
  * Nie für: Schüler:innen, die nicht bestätigt haben, dass sie mindestens 14 sind (DSGVO Art. 8, Österreich 14 Jahre),
- * Demo-Konten, „Als Nutzer ansehen“. Nie auf Schul-Installationen (sacrecoeur.…) und Test-Servern (test.…).
+ * Demo-Konten, „Als Nutzer ansehen“. Nie auf Test-Servern (test.…, staging.…).
+ * Schul-Installationen (z. B. sacrecoeur.prepped.at) nur, wenn dort ZUSÄTZLICH POSTHOG_SCHULE=ja steht – die Schule ist
+ * dort Verantwortliche und muss zugestimmt haben. Jedes Ereignis trägt das Merkmal „installation“ (prepped oder der Slug
+ * der Schule), damit sich Schule und prepped.at getrennt auswerten lassen (oder eigenes PostHog-Projekt je Installation).
  *
  * Umgebung: POSTHOG_KEY (Projekt-Schlüssel phc_…; leer oder „aus“ = alles aus), POSTHOG_HOST (Standard EU-Cloud
  * https://eu.i.posthog.com). Löschen beim Konto-Löschen: lib/nutzung-loeschen.ts.
@@ -39,9 +42,8 @@ export function nutzungSchluessel(): string | null {
   const k = (process.env.POSTHOG_KEY ?? "").trim();
   if (!k || /^(aus|off|false|0)$/i.test(k)) return null;
   if (!/^ph[a-z]_[A-Za-z0-9_-]{10,}$/.test(k)) return null;
-  if (istSchulInstallation()) return null;
-  const host = eigenerHost();
-  if (/^(test|staging|sacrecoeur)\./.test(host)) return null;
+  if (schulInstallation() && !/^(ja|an|1|true)$/i.test((process.env.POSTHOG_SCHULE ?? "").trim())) return null;
+  if (/^(test|test-sc|staging)\./.test(eigenerHost())) return null;
   return k;
 }
 
@@ -63,6 +65,8 @@ export type NutzungKonfig = {
   kennung: string | null;
   rolle: string | null;
   umgebung: string;
+  /** „prepped“ oder der Slug der Schul-Installation (z. B. „sacre-coeur“) */
+  installation: string;
 };
 
 /** Darf diese (angemeldete) Person gemessen werden? Ohne Login: ja (dann entscheidet nur die Einwilligung). */
@@ -85,5 +89,6 @@ export function nutzungKonfig(ich: Pick<AktuellerNutzer, "id" | "rolle"> | null,
     kennung: ich && erlaubt ? nutzungKennung(ich.id) : null,
     rolle: ich && erlaubt ? ich.rolle : null,
     umgebung: process.env.NODE_ENV === "production" ? "production" : "development",
+    installation: schulInstallation() ?? "prepped",
   };
 }
