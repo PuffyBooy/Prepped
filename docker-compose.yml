@@ -137,6 +137,8 @@ services:
       # Suchmaschinen (optional, siehe README → Suchmaschinen)
       SUCHMASCHINEN: ${SUCHMASCHINEN:-}
       GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
+      INDEXNOW: ${INDEXNOW:-}
+      INDEXNOW_KEY: ${INDEXNOW_KEY:-}
     volumes: &dateien
       # hochgeladene Mitschriften (bleiben bei Updates erhalten, backup.sh sichert sie mit)
       - mitschriften:/app/uploads

@@ -16,6 +16,7 @@ import { herzschlagSenden } from "@/lib/herzschlag";
 import { lebenszeichenSchreiben, prozessRolle } from "@/lib/job-einstellungen";
 import { alsSystem } from "@/lib/db/rls";
 import { taktMerken } from "@/lib/system";
+import { indexnowMeldenWennNeu } from "@/lib/indexnow-melden";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,8 @@ export async function GET(anfrage: Request) {
     await kostenbremsePruefen().catch((e) => console.warn("[kostenbremse] fehlgeschlagen:", e));
     // Überwachung von außen: „ich lebe noch“ an UptimeRobot/Better Stack (lib/herzschlag.ts)
     await herzschlagSenden().catch(() => null);
+    // neue Version: neue/geänderte öffentliche Seiten an Bing & Co. melden (lib/indexnow-melden.ts, einmal pro Version)
+    await indexnowMeldenWennNeu().catch((e) => console.warn("[indexnow] fehlgeschlagen:", e));
   }
   return new Response("ok");
 }
