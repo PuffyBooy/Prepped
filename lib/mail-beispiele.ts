@@ -243,5 +243,7 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
     ],
     ["test", "Test-Mail", mailTest("admin", `${s}/admin/email`)],
   ];
-  return liste.map(([schluessel, name, mail]) => ({ schluessel, name, mail: seiteEinsetzen(mail, s) }));
+  // Mails an Schüler:innen gibt es auch auf Englisch (für alle, die in Prepped Englisch gewählt haben)
+  const englisch: [string, string, MailInhalt][] = liste.flatMap(([schluessel, name, mail]) => (mail.en ? [[`${schluessel}-en`, `${name} – Englisch`, mail.en] as [string, string, MailInhalt]] : []));
+  return [...liste, ...englisch].map(([schluessel, name, mail]) => ({ schluessel, name, mail: seiteEinsetzen(mail, s) }));
 }

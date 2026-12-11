@@ -8,12 +8,17 @@ import { aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
 import { inhaltOptionen } from "@/lib/zugang";
 import { EigenePruefungLoeschen } from "./EigenePruefung";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = { title: "Prüfungen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].titel };
+}
 
 /** Alle Prüfungen aller Fächer: kommende (nächste zuerst) und frühere. Schüler:innen können eigene eintragen. */
 export default async function PruefungenSeite() {
   const nutzer = await nutzerPflicht();
+  const t = TEXTE[await spracheAktuell()];
   const schueler = nutzer.rolle === "mitglied" && !nutzer.demo;
   const [alle, mitKlasse] = await Promise.all([pruefungenLesen(await inhaltOptionen(nutzer)), schueler ? hatLehrkraft(nutzer.id) : true]);
   const { kommend, frueher } = aufteilen(alle);
@@ -24,7 +29,7 @@ export default async function PruefungenSeite() {
       {p.eigen && eintragen && p.dbId && (
         <div className="reihe pruefung-eigen-knoepfe">
           <Link href={`/pruefungen/eintragen?id=${p.dbId}`} className="knopf geist klein" data-test="eigene-pruefung-aendern">
-            Ändern
+            {t.aendern}
           </Link>
           <EigenePruefungLoeschen id={p.dbId} titel={p.titel} />
         </div>
@@ -36,33 +41,33 @@ export default async function PruefungenSeite() {
     <main className="seite">
       <header className="seite-kopf-knopf">
         <div>
-          <p className="kicker">Lernen</p>
+          <p className="kicker">{t.kicker}</p>
           <h1>
-            <span className="mark">Prüfungen</span>
+            <span className="mark">{t.titel}</span>
           </h1>
-          <p className="lead">Was wann drankommt.</p>
+          <p className="lead">{t.lead}</p>
         </div>
         {eintragen && (
           <Link href="/pruefungen/eintragen" className="knopf lime" data-test="pruefung-eintragen">
             <Ikon name="plus" groesse={18} />
-            Prüfung eintragen
+            {t.eintragen}
           </Link>
         )}
       </header>
 
       <section className="stapel">
-        <h2>Kommende</h2>
+        <h2>{t.kommende}</h2>
         {kommend.length === 0 ? (
           eintragen ? (
             <LeerZustand
               ikon="pruefungen"
-              titel="Noch keine Prüfung eingetragen"
-              text={mitKlasse ? "Trag ein, wann deine nächste Schularbeit oder Prüfung ist. Prüfungen deiner Klasse kommen automatisch dazu." : "Trag ein, wann deine nächste Schularbeit oder Prüfung ist. Bist du in einer Klasse, kommen ihre Prüfungen automatisch dazu."}
-              knopf={{ href: "/pruefungen/eintragen", text: "Prüfung eintragen", ikon: "plus" }}
-              neben={mitKlasse ? undefined : { href: "/gruppen/beitreten", text: "Klasse beitreten" }}
+              titel={t.leerTitel}
+              text={mitKlasse ? t.leerMitKlasse : t.leerOhneKlasse}
+              knopf={{ href: "/pruefungen/eintragen", text: t.eintragen, ikon: "plus" }}
+              neben={mitKlasse ? undefined : { href: "/gruppen/beitreten", text: t.klasseBeitreten }}
             />
           ) : (
-            <LeerZustand ikon="pruefungen" titel="Gerade keine Prüfung" text="Sobald eine eingetragen ist, steht sie hier." knopf={{ href: "/faecher", text: "Zu den Fächern" }} />
+            <LeerZustand ikon="pruefungen" titel={t.keineTitel} text={t.keineText} knopf={{ href: "/faecher", text: t.zuFaechern }} />
           )
         ) : (
           kommend.map((p, i) => karte(p, { hervor: i === 0 }))
@@ -71,7 +76,7 @@ export default async function PruefungenSeite() {
 
       {frueher.length > 0 && (
         <section className="stapel">
-          <h2>Frühere</h2>
+          <h2>{t.fruehere}</h2>
           {frueher.map((p) => karte(p, { vorbei: true }))}
         </section>
       )}

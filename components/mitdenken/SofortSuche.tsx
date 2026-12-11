@@ -3,6 +3,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { SofortAntwort } from "@/lib/sofort-suche";
 import "./sofort-suche.css";
+import type { Sprache } from "@/lib/sprache";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * Sofort-Suche (Schalter „mitdenken“, Idee 11): Treffer schon beim Tippen.
@@ -78,8 +81,9 @@ export function sofortZeilen(a: SofortAntwort | null, ohne: Set<string> = new Se
 }
 
 /** Zeile „Frag den Tutor: „…““ – öffnet den Tutor mit der Frage im Feld (nicht abgeschickt, components/mitdenken/FrageEinsetzen.tsx) */
-export function tutorZeile(q: string): SofortZeile {
-  return { titel: `Frag den Tutor: „${q}“`, unter: "Die Frage steht dann schon im Tutor – du schickst sie selbst ab.", href: `/tutor?neu=1&frage=${encodeURIComponent(q)}`, symbol: "💬", gruppe: "Nichts gefunden" };
+export function tutorZeile(q: string, sprache: Sprache = "de"): SofortZeile {
+  const t = TEXTE[sprache].suche;
+  return { titel: t.tutorTitel(q), unter: t.tutorUnter, href: `/tutor?neu=1&frage=${encodeURIComponent(q)}`, symbol: "💬", gruppe: t.nichtsGefunden };
 }
 
 /** Öffnen: Seiten über den Router, Dateien (Formelsammlung-PDF unter /api/) als ganz normale Adresse */
@@ -91,6 +95,8 @@ export function zeileOeffnen(router: ReturnType<typeof useRouter>, href: string)
 /** Suchfeld auf /suche: Treffer beim Tippen darunter. ↑/↓ wählen, Enter öffnet die Auswahl (ohne Auswahl: suchen wie bisher), Esc schließt. */
 export default function SofortSucheFeld({ q: start }: { q: string }) {
   const router = useRouter();
+  const sprache = useSprache();
+  const t = TEXTE[sprache].suche;
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [text, setText] = useState(start);
@@ -99,7 +105,7 @@ export default function SofortSucheFeld({ q: start }: { q: string }) {
   const antwort = useSofortSuche(text, offen);
   const q = text.trim();
   const zeilen = sofortZeilen(antwort);
-  const liste = antwort && zeilen.length === 0 && antwort.tutor ? [tutorZeile(q)] : zeilen;
+  const liste = antwort && zeilen.length === 0 && antwort.tutor ? [tutorZeile(q, sprache)] : zeilen;
   const zeigen = offen && antwort !== null && (liste.length > 0 || q.length >= 2);
   const begriffe = antwort?.begriffe ?? [];
 
@@ -126,9 +132,9 @@ export default function SofortSucheFeld({ q: start }: { q: string }) {
         type="search"
         name="q"
         value={text}
-        placeholder="z. B. Hückel, Addition, Schularbeit …"
+        placeholder={t.platzhalter}
         autoFocus
-        aria-label="Suchbegriff"
+        aria-label={t.label}
         role="combobox"
         autoComplete="off"
         aria-autocomplete="list"
@@ -162,11 +168,11 @@ export default function SofortSucheFeld({ q: start }: { q: string }) {
         }}
       />
       <button className="knopf" type="submit">
-        Suchen
+        {t.suchen}
       </button>
       {zeigen && (
-        <ul id={`${id}-liste`} className="sofort-liste" role="listbox" aria-label="Treffer beim Tippen" data-test="sofort-liste">
-          {liste.length === 0 && <li className="sofort-leer leise klein">Nichts Passendes – Enter sucht auch im Text aller Lernseiten.</li>}
+        <ul id={`${id}-liste`} className="sofort-liste" role="listbox" aria-label={t.treffer} data-test="sofort-liste">
+          {liste.length === 0 && <li className="sofort-leer leise klein">{t.leer}</li>}
           {liste.map((z, i) => (
             <SofortEintrag key={z.href + z.titel} z={z} i={i} id={id} vorher={liste[i - 1]?.gruppe} aktiv={i === auswahl} begriffe={begriffe} onWahl={() => oeffnen(z)} onZeigen={() => setAuswahl(i)} />
           ))}

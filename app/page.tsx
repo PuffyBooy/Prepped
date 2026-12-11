@@ -12,11 +12,12 @@ import { istSchulInstallation } from "@/lib/schul-installation";
 import { link } from "@/lib/sprache";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { LANDING_TEXTE } from "./landing-texte";
+import { HEUTE_TEXTE } from "./heute-texte";
 
 /** Ohne Login ist „/“ die öffentliche Startseite – die darf in Suchmaschinen auftauchen. */
 export async function generateMetadata(): Promise<Metadata> {
-  if (istSchulInstallation() || (await nutzerLesen())) return { title: "Heute" };
   const sprache = await spracheAktuell();
+  if (istSchulInstallation() || (await nutzerLesen())) return { title: HEUTE_TEXTE[sprache].titel };
   const t = LANDING_TEXTE[sprache].meta;
   return oeffentlicheSeite({
     titel: t.titel,

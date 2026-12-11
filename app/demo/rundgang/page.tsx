@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
+import { spracheAktuell } from "@/lib/sprache-server";
 import Rundgang from "../Rundgang";
+import { TEXTE } from "../texte";
 import "../../landing.css";
 import { nutzerLesen } from "@/lib/session";
 
-export const metadata: Metadata = oeffentlicheSeite({
-  titel: "Rundgang durch Prepped · Prepped",
-  beschreibung: "Von der Prüfung bis zur Note: Checkliste, Lernseiten, Lernkarten, Übungen, KI-Tutor und der Baukasten für Lehrkräfte.",
-  pfad: "/demo/rundgang",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].tour.meta;
+  return oeffentlicheSeite({ titel: t.titel, beschreibung: t.beschreibung, pfad: "/demo/rundgang", sprache });
+}
 
 /** Animierter Rundgang („Zeig mir, wie es geht“) – ohne Login. */
 export default async function RundgangSeite() {

@@ -42,6 +42,8 @@ import {
 } from "@/lib/mathe";
 import Md from "./Md";
 import { useMatheInteraktiv } from "./mathe-kontext";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type B<T extends Block["typ"]> = Extract<Block, { typ: T }>;
 export type MatheBlock = B<"rechenweg"> | B<"variante"> | B<"graph"> | B<"waage">;
@@ -77,12 +79,13 @@ function varianteStart(b: B<"variante">, runde: number) {
   return varianteWerte((v) => zufallsGenerator(`${b.id}:${runde}:${v}`), b.variablen, b.ergebnisse, b.ganzzahlig);
 }
 
-function loesungText(b: B<"variante">, loesungen: (number | null)[]) {
-  return b.ergebnisse.map((e, i) => `${e.name || "Ergebnis"} = ${loesungen[i] === null ? "?" : zahlText(loesungen[i]!, b.stellen)}${b.einheit ? ` ${b.einheit}` : ""}`).join(", ");
+function loesungText(b: B<"variante">, loesungen: (number | null)[], ergebnis: string) {
+  return b.ergebnisse.map((e, i) => `${e.name || ergebnis} = ${loesungen[i] === null ? "?" : zahlText(loesungen[i]!, b.stellen)}${b.einheit ? ` ${b.einheit}` : ""}`).join(", ");
 }
 
 /** Aufgabe und Lösung als einfacher Text – so sieht man die Bausteine ohne Schalter */
 export function MatheText({ b }: { b: MatheBlock }) {
+  const t = TEXTE[useSprache()].mathe;
   let aufgabe: string;
   let loesungMd: string;
   switch (b.typ) {
@@ -93,7 +96,7 @@ export function MatheText({ b }: { b: MatheBlock }) {
     case "variante": {
       const { werte, loesungen } = varianteStart(b, 0);
       aufgabe = vorlageEinsetzen(b.aufgabe, werte, b.stellen);
-      loesungMd = [...b.schritte.map((s, i) => `${i + 1}. ${vorlageEinsetzen(s.rechnung, werte, b.stellen).replace(/\n+/g, " ")}`), "", `**${loesungText(b, loesungen)}**`].join("\n");
+      loesungMd = [...b.schritte.map((s, i) => `${i + 1}. ${vorlageEinsetzen(s.rechnung, werte, b.stellen).replace(/\n+/g, " ")}`), "", `**${loesungText(b, loesungen, t.ergebnis)}**`].join("\n");
       break;
     }
     case "graph": {
@@ -105,7 +108,7 @@ export function MatheText({ b }: { b: MatheBlock }) {
     case "waage": {
       const g = gleichungLesen(b.links, b.rechts);
       const x = g ? loesung(g) : null;
-      aufgabe = [b.text, `Löse: ${b.links} = ${b.rechts}`].filter((t) => t.trim()).join("\n\n");
+      aufgabe = [b.text, t.loese(b.links, b.rechts)].filter((x) => x.trim()).join("\n\n");
       loesungMd = x ? `x = ${bruchText(x)}` : "";
       break;
     }
@@ -116,7 +119,7 @@ export function MatheText({ b }: { b: MatheBlock }) {
       <Md text={aufgabe} />
       {loesungMd && (
         <div className="mathe-text-loesung">
-          <b>Lösung</b>
+          <b>{t.loesung}</b>
           <Md text={loesungMd} />
         </div>
       )}
@@ -135,6 +138,7 @@ function Rechenweg({ b }: { b: B<"rechenweg"> }) {
   const [eingabe, setEingabe] = useState("");
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const feld = useId();
+  const t = TEXTE[useSprache()].mathe;
   const von = () => {
     setOffen(0);
     setSelbst({});
@@ -150,16 +154,16 @@ function Rechenweg({ b }: { b: B<"rechenweg"> }) {
   const pruefen = () => {
     if (!naechster || !eingabe.trim()) return;
     if (antwortGleich(eingabe, naechster.ergebnis)) {
-      setMeldung({ ok: true, text: `Richtig: ${naechster.ergebnis}` });
+      setMeldung({ ok: true, text: t.richtigIst(naechster.ergebnis) });
       aufdecken(true);
-    } else setMeldung({ ok: false, text: `Stimmt noch nicht.${naechster.warum ? ` Hinweis: ${naechster.warum}` : ""}` });
+    } else setMeldung({ ok: false, text: t.stimmtNicht(naechster.warum) });
   };
   const probieren = modus === "probieren" && naechster?.ergebnis.trim();
   return (
     <section className="bk-uebung mathe mathe-rechenweg" data-mathe="rechenweg">
-      <Kopf titel={b.titel} art="Rechenweg" />
+      <Kopf titel={b.titel} art={t.rechenweg} />
       {kannProbieren && (
-        <div className="mathe-modus" role="group" aria-label="Modus">
+        <div className="mathe-modus" role="group" aria-label={t.modus}>
           {(["ansehen", "probieren"] as const).map((m) => (
             <button
               key={m}
@@ -171,7 +175,7 @@ function Rechenweg({ b }: { b: B<"rechenweg"> }) {
                 von();
               }}
             >
-              {m === "ansehen" ? "Schritt für Schritt" : "Selbst probieren"}
+              {m === "ansehen" ? t.schrittFuerSchritt : t.selbstProbieren}
             </button>
           ))}
         </div>
@@ -185,14 +189,14 @@ function Rechenweg({ b }: { b: B<"rechenweg"> }) {
             <div className="mathe-rechnung">
               <Md text={s.rechnung} />
               {selbst[i] && (
-                <span className="mathe-haken" aria-label="selbst gerechnet">
+                <span className="mathe-haken" aria-label={t.selbstGerechnet}>
                   ✓
                 </span>
               )}
             </div>
             {s.warum.trim() && (
               <p className="mathe-warum">
-                <b>Warum?</b> {s.warum}
+                <b>{t.warum}</b> {s.warum}
               </p>
             )}
           </li>
@@ -205,7 +209,7 @@ function Rechenweg({ b }: { b: B<"rechenweg"> }) {
         probieren ? (
           <div className="mathe-probieren">
             <label htmlFor={feld}>
-              Schritt {offen + 1}: Was kommt heraus? <span className="leise klein">(Zahl, Term oder Gleichung)</span>
+              {t.schrittFrage(offen + 1)} <span className="leise klein">{t.schrittArt}</span>
             </label>
             <div className="reihe" style={{ gap: 8, flexWrap: "wrap" }}>
               <input
@@ -222,7 +226,7 @@ function Rechenweg({ b }: { b: B<"rechenweg"> }) {
                 }}
               />
               <button type="button" className="knopf klein" onClick={pruefen} disabled={!eingabe.trim()}>
-                Prüfen
+                {t.pruefen}
               </button>
               <button
                 type="button"
@@ -232,7 +236,7 @@ function Rechenweg({ b }: { b: B<"rechenweg"> }) {
                   aufdecken(false);
                 }}
               >
-                Schritt zeigen
+                {t.schrittZeigen}
               </button>
             </div>
           </div>
@@ -245,16 +249,16 @@ function Rechenweg({ b }: { b: B<"rechenweg"> }) {
               aufdecken(false);
             }}
           >
-            Nächster Schritt ({offen + 1} von {schritte.length})
+            {t.naechsterSchritt(offen + 1, schritte.length)}
           </button>
         )
       ) : (
         <div className="reihe" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <span className="mathe-fertig">
-            {modus === "probieren" ? `Fertig – ${Object.keys(selbst).length} von ${schritte.filter((s) => s.ergebnis.trim()).length} Schritten selbst gerechnet.` : "Alle Schritte aufgedeckt."}
+            {modus === "probieren" ? t.fertigSelbst(Object.keys(selbst).length, schritte.filter((s) => s.ergebnis.trim()).length) : t.alleAufgedeckt}
           </span>
           <button type="button" className="knopf geist klein" onClick={von}>
-            Von vorn
+            {t.vonVorn}
           </button>
         </div>
       )}
@@ -272,7 +276,8 @@ function Variante({ b }: { b: B<"variante"> }) {
   const [wegOffen, setWegOffen] = useState(false);
   const [allein, setAllein] = useState(0);
   const basis = useId();
-  const e = (t: string) => vorlageEinsetzen(t, werte, b.stellen);
+  const t = TEXTE[useSprache()].mathe;
+  const e = (x: string) => vorlageEinsetzen(x, werte, b.stellen);
   const pruefen = () => {
     // mehrere Ergebnisse (x₁, x₂) dürfen in beliebiger Reihenfolge stehen
     const frei = loesungen.map((l) => l);
@@ -296,7 +301,7 @@ function Variante({ b }: { b: B<"variante"> }) {
   const alleRichtig = geprueft?.every(Boolean);
   return (
     <section className="bk-uebung mathe mathe-variante" data-mathe="variante" data-runde={runde}>
-      <Kopf titel={b.titel} art={`Variante ${runde + 1}`} />
+      <Kopf titel={b.titel} art={t.variante(runde + 1)} />
       <div className="mathe-aufgabe" aria-live="polite">
         <Md text={e(b.aufgabe)} />
       </div>
@@ -304,7 +309,7 @@ function Variante({ b }: { b: B<"variante"> }) {
         {b.ergebnisse.map((x, i) => (
           <div key={i} className="mathe-ergebnis">
             <label htmlFor={`${basis}-${i}`} className="mono">
-              {x.name || "Ergebnis"} =
+              {x.name || t.ergebnis} =
             </label>
             <input
               id={`${basis}-${i}`}
@@ -328,26 +333,26 @@ function Variante({ b }: { b: B<"variante"> }) {
             {b.einheit && <span>{b.einheit}</span>}
           </div>
         ))}
-        {b.stellen > 0 && <span className="leise klein">auf {b.stellen} Nachkommastelle{b.stellen === 1 ? "" : "n"} genau</span>}
+        {b.stellen > 0 && <span className="leise klein">{t.genau(b.stellen)}</span>}
       </div>
       <div aria-live="polite" className="mathe-live">
-        {geprueft && <p className={`meldung ${alleRichtig ? "ok" : "fehler"} klein`}>{alleRichtig ? "Richtig!" : "Noch nicht ganz – schau dir den Rechenweg an oder probier es nochmal."}</p>}
+        {geprueft && <p className={`meldung ${alleRichtig ? "ok" : "fehler"} klein`}>{alleRichtig ? t.richtig : t.nochNichtGanz}</p>}
       </div>
       <div className="reihe" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <button type="button" className="knopf klein" onClick={pruefen}>
-          Prüfen
+          {t.pruefen}
         </button>
         <button type="button" className="knopf geist klein mathe-neu" onClick={neu}>
-          ↻ Neue Zahlen
+          {t.neueZahlen}
         </button>
         {allein > 0 && (
           <span className="mathe-zaehler klein">
-            {allein}× allein gelöst{allein >= 3 ? " – sitzt!" : ""}
+            {t.allein(allein)}
           </span>
         )}
       </div>
       <details className="mathe-weg" open={wegOffen} onToggle={(ev) => setWegOffen((ev.target as HTMLDetailsElement).open)}>
-        <summary>Rechenweg und Lösung</summary>
+        <summary>{t.wegUndLoesung}</summary>
         <ol className="mathe-schritte">
           {b.schritte.map((s, i) => (
             <li key={i}>
@@ -356,14 +361,14 @@ function Variante({ b }: { b: B<"variante"> }) {
               </div>
               {s.warum.trim() && (
                 <p className="mathe-warum">
-                  <b>Warum?</b> {e(s.warum)}
+                  <b>{t.warum}</b> {e(s.warum)}
                 </p>
               )}
             </li>
           ))}
         </ol>
         <p className="mathe-loesung" data-loesung={loesungen.map((l) => (l === null ? "" : String(Math.round(l * 1e9) / 1e9))).join(";")}>
-          <b>Lösung:</b> {loesungText(b, loesungen)}
+          <b>{t.loesungDoppelpunkt}</b> {loesungText(b, loesungen, t.ergebnis)}
         </p>
       </details>
     </section>
@@ -399,6 +404,7 @@ const REGLER: Record<keyof GraphWerte, { min: number; max: number; schritt: numb
 function Graph({ b }: { b: B<"graph"> }) {
   const start: GraphWerte = useMemo(() => ({ k: b.k, d: b.d, a: b.a, b: b.b, c: b.c }), [b.k, b.d, b.a, b.b, b.c]);
   const [w, setW] = useState<GraphWerte>(start);
+  const t = TEXTE[useSprache()].mathe;
   const namen: (keyof GraphWerte)[] = b.art === "linear" ? ["k", "d"] : ["a", "b", "c"];
   const { xMin, xMax, yMin, yMax } = b.xMin < b.xMax && b.yMin < b.yMax ? b : { xMin: -10, xMax: 10, yMin: -10, yMax: 10 };
   const sx = (x: number) => ((x - xMin) / (xMax - xMin)) * W;
@@ -419,9 +425,9 @@ function Graph({ b }: { b: B<"graph"> }) {
   const y0 = graphWert(b.art, w, 0);
   return (
     <section className="bk-uebung mathe mathe-graph" data-mathe="graph">
-      <Kopf titel={b.titel} art={b.art === "linear" ? "Lineare Funktion" : "Quadratische Funktion"} />
+      <Kopf titel={b.titel} art={b.art === "linear" ? t.linear : t.quadratisch} />
       {b.text.trim() && <Md text={b.text} />}
-      <svg viewBox={`0 0 ${W} ${H}`} className="bk-graph mathe-svg" role="img" aria-label={`Graph von ${term}. ${kennwerte}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="bk-graph mathe-svg" role="img" aria-label={t.graphVon(term, kennwerte)}>
         {linien(xMin, xMax, gx).map((x) => (
           <line key={`x${x}`} x1={sx(x)} x2={sx(x)} y1={0} y2={H} className="bk-gitter" />
         ))}
@@ -471,14 +477,14 @@ function Graph({ b }: { b: B<"graph"> }) {
                 value={w[p]}
                 data-param={p}
                 onChange={(e) => setW((x) => ({ ...x, [p]: Number(e.target.value) }))}
-                aria-label={`Parameter ${r.name}`}
+                aria-label={t.parameter(t.regler[p])}
                 aria-valuetext={`${p} = ${zahlText(w[p], 3)}`}
               />
             </label>
           );
         })}
         <button type="button" className="knopf geist klein" style={{ justifySelf: "start" }} onClick={() => setW(start)}>
-          Zurücksetzen
+          {t.zuruecksetzen}
         </button>
       </div>
     </section>
@@ -501,12 +507,13 @@ function Waage({ b }: { b: B<"waage"> }) {
   const [seite, setSeite] = useState<Seite>("beide");
   const [tipp, setTipp] = useState<string | null>(null);
   const basis = useId();
+  const t = TEXTE[useSprache()].mathe;
   if (!start || !eindeutigLoesbar(start)) {
     return (
       <section className="bk-uebung mathe mathe-waage" data-mathe="waage">
-        <Kopf titel={b.titel} art="Gleichungs-Waage" />
+        <Kopf titel={b.titel} art={t.waage} />
         <p className="meldung fehler klein">
-          Diese Gleichung kann die Waage nicht umformen: Erlaubt ist eine lineare Gleichung in x mit genau einer Lösung, z. B. 3x + 4 = 10.
+          {t.nichtUmformbar}
         </p>
       </section>
     );
@@ -519,7 +526,7 @@ function Waage({ b }: { b: B<"waage"> }) {
   const los = (art: Rechenart) => {
     setTipp(null);
     if (!zahl.trim()) {
-      setFalsch({ grund: "Gib zuerst eine Zahl (oder einen x-Term wie 2x) ein.", text: RECHENART_ZEICHEN[art] });
+      setFalsch({ grund: t.zuerstZahl, text: RECHENART_ZEICHEN[art] });
       return;
     }
     const u = umformen(jetzt, art, zahl, seite);
@@ -530,13 +537,13 @@ function Waage({ b }: { b: B<"waage"> }) {
     } else setFalsch(u);
   };
   const SEITEN: [Seite, string][] = [
-    ["beide", "auf beiden Seiten"],
-    ["links", "nur links"],
-    ["rechts", "nur rechts"],
+    ["beide", t.seiten.beide],
+    ["links", t.seiten.links],
+    ["rechts", t.seiten.rechts],
   ];
   return (
     <section className="bk-uebung mathe mathe-waage" data-mathe="waage">
-      <Kopf titel={b.titel} art="Gleichungs-Waage" />
+      <Kopf titel={b.titel} art={t.waage} />
       {b.text.trim() && <Md text={b.text} />}
       <div className={`mw-waage${kippt ? " kippt" : ""}`} data-kippt={kippt} style={{ ["--kipp" as string]: `${kippt * -7}deg` }} aria-hidden>
         <div className="mw-balken">
@@ -546,7 +553,7 @@ function Waage({ b }: { b: B<"waage"> }) {
         </div>
         <div className="mw-fuss" />
       </div>
-      <ol className="mw-verlauf" aria-label="Umformungen">
+      <ol className="mw-verlauf" aria-label={t.umformungen}>
         <li>
           <span className="mono">{gleichungText(start)}</span>
         </li>
@@ -566,24 +573,25 @@ function Waage({ b }: { b: B<"waage"> }) {
         {tipp && !falsch && <p className="meldung klein mw-tipp">💡 {tipp}</p>}
         {fertig && (
           <p className="meldung ok klein mw-geschafft">
-            Geschafft: <b className="mono">{fertig}</b>. Probe in {gleichungText(start)}: links {bruchText(wert(start.l, x!))}, rechts {bruchText(wert(start.r, x!))} ✓
+            {t.geschafft} <b className="mono">{fertig}</b>
+            {t.probe(gleichungText(start), bruchText(wert(start.l, x!)), bruchText(wert(start.r, x!)))}
           </p>
         )}
       </div>
       {!fertig && (
         <div className="mw-steuerung">
           <div className="reihe" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            <label htmlFor={`${basis}-zahl`}>Zahl oder x-Term</label>
+            <label htmlFor={`${basis}-zahl`}>{t.zahlOderTerm}</label>
             <input
               id={`${basis}-zahl`}
               className="eingabe mono mw-zahl"
               value={zahl}
               autoComplete="off"
-              placeholder="z. B. 4 oder 2x"
+              placeholder={t.zahlPlatzhalter}
               onChange={(e) => setZahl(e.target.value)}
             />
           </div>
-          <div className="mw-knoepfe" role="group" aria-label="Umformung">
+          <div className="mw-knoepfe" role="group" aria-label={t.umformung}>
             {(["-", "+", "*", "/"] as Rechenart[]).map((art) => (
               <button
                 key={art}
@@ -591,17 +599,17 @@ function Waage({ b }: { b: B<"waage"> }) {
                 className="knopf klein mw-op"
                 data-op={art}
                 onClick={() => los(art)}
-                aria-label={`${{ "+": "plus", "-": "minus", "*": "mal", "/": "durch" }[art]} ${zahl || "Zahl"} ${SEITEN.find((s) => s[0] === seite)![1]}`}
+                aria-label={`${t.rechenart[art]} ${zahl || t.zahl} ${SEITEN.find((s) => s[0] === seite)![1]}`}
               >
                 {RECHENART_ZEICHEN[art]} {zahl.trim() || "…"}
               </button>
             ))}
           </div>
           <fieldset className="mw-seite">
-            <legend className="leise klein">Wo rechnen?</legend>
-            {SEITEN.map(([s, t]) => (
+            <legend className="leise klein">{t.woRechnen}</legend>
+            {SEITEN.map(([s, text]) => (
               <label key={s} className="mw-seite-wahl">
-                <input type="radio" name={`${basis}-seite`} value={s} checked={seite === s} onChange={() => setSeite(s)} /> {t}
+                <input type="radio" name={`${basis}-seite`} value={s} checked={seite === s} onChange={() => setSeite(s)} /> {text}
               </label>
             ))}
           </fieldset>
@@ -610,17 +618,17 @@ function Waage({ b }: { b: B<"waage"> }) {
       <div className="reihe" style={{ gap: 8, flexWrap: "wrap" }}>
         {!fertig && (
           <button type="button" className="knopf geist klein" onClick={() => (setFalsch(null), setTipp(waageTipp(jetzt)))}>
-            💡 Tipp
+            {t.tipp}
           </button>
         )}
         {verlauf.length > 0 && (
           <button type="button" className="knopf geist klein" onClick={() => (setVerlauf((v) => v.slice(0, -1)), setFalsch(null))}>
-            ↶ Rückgängig
+            {t.rueckgaengig}
           </button>
         )}
         {(verlauf.length > 0 || falsch) && (
           <button type="button" className="knopf geist klein" onClick={() => (setVerlauf([]), setFalsch(null), setTipp(null))}>
-            Von vorn
+            {t.vonVorn}
           </button>
         )}
       </div>

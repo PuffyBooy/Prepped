@@ -6,12 +6,17 @@ import { eigenePruefungLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
 import { inhaltOptionen } from "@/lib/zugang";
 import { EigenePruefungFormular } from "../EigenePruefung";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "../texte";
 
-export const metadata: Metadata = { title: "Prüfung eintragen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].eintragen };
+}
 
 /** Eigene Prüfung eintragen (oder mit ?id= ändern) – nur Schüler:innen, sichtbar nur für sie selbst */
 export default async function EintragenSeite({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
   const ich = await nutzerPflicht();
+  const t = TEXTE[await spracheAktuell()];
   if (ich.rolle !== "mitglied" || ich.demo) redirect("/pruefungen");
   const idRoh = (await searchParams).id;
   const id = idRoh ? Number.parseInt(idRoh, 10) : null;
@@ -25,12 +30,12 @@ export default async function EintragenSeite({ searchParams }: { searchParams: P
     <main className="seite">
       <header className="stapel" style={{ gap: 8 }}>
         <Link href={start ? `/pruefungen/${start.id}` : "/pruefungen"} className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Zurück
+          {t.zurueck}
         </Link>
         <h1>
-          <span className="mark">{start ? "Prüfung ändern" : "Prüfung eintragen"}</span>
+          <span className="mark">{start ? t.aendernTitel : t.eintragen}</span>
         </h1>
-        <p className="lead">Dann zählt Heute runter und der Tutor weiß, was drankommt.</p>
+        <p className="lead">{t.eintragenLead}</p>
       </header>
       <EigenePruefungFormular
         faecher={faecher}

@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Anbieter = "google" | "apple";
 const NAME: Record<Anbieter, string> = { google: "Google", apple: "Apple" };
@@ -13,6 +15,8 @@ const NAME: Record<Anbieter, string> = { google: "Google", apple: "Apple" };
  */
 export default function SozialVerbinden({ anbieter, kontoId, darfVerbinden }: { anbieter: Anbieter; kontoId: string | null; darfVerbinden: boolean }) {
   const verbunden = Boolean(kontoId);
+  const tt = TEXTE[useSprache()];
+  const t = tt.sozial;
   const router = useRouter();
   const [laedt, setLaedt] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -25,18 +29,18 @@ export default function SozialVerbinden({ anbieter, kontoId, darfVerbinden }: { 
       .catch(() => ({ error: { message: "" } }));
     if (error) {
       setLaedt(false);
-      setFehler("Das geht gerade nicht. Bitte später nochmal.");
+      setFehler(t.gehtNicht);
     }
   }
 
   async function trennen() {
-    if (!confirm(`${NAME[anbieter]} wirklich trennen? Danach meldest du dich mit Code per Mail, Passwort oder Passkey an.`)) return;
+    if (!confirm(t.trennenFrage(NAME[anbieter]))) return;
     setFehler(null);
     setLaedt(true);
     const { error } = await authClient.unlinkAccount({ accountId: kontoId ?? "" }).catch(() => ({ error: { message: "" } }));
     setLaedt(false);
     if (error) {
-      setFehler("Trennen geht nicht – das ist gerade dein einziger Anmeldeweg. Setz zuerst ein Passwort oder einen Passkey.");
+      setFehler(t.trennenFehler);
       return;
     }
     router.refresh();
@@ -46,17 +50,17 @@ export default function SozialVerbinden({ anbieter, kontoId, darfVerbinden }: { 
     <>
       {verbunden ? (
         <>
-          <span className="konto-tag gut">verbunden</span>
+          <span className="konto-tag gut">{t.verbunden}</span>
           <button type="button" className="knopf geist klein" id={`trennen-${anbieter}`} onClick={() => void trennen()} disabled={laedt}>
-            Trennen
+            {t.trennen}
           </button>
         </>
       ) : darfVerbinden ? (
         <button type="button" className="knopf geist klein" id={`verbinden-${anbieter}`} onClick={() => void verbinden()} disabled={laedt}>
-          {laedt ? "Einen Moment …" : "Verbinden"}
+          {laedt ? tt.einenMoment : t.verbinden}
         </button>
       ) : (
-        <span className="konto-tag">nicht verbunden</span>
+        <span className="konto-tag">{t.nichtVerbunden}</span>
       )}
       {fehler && (
         <span className="meldung fehler klein" role="alert" style={{ flexBasis: "100%" }}>

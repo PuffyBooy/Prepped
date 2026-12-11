@@ -4,19 +4,27 @@ import { abmeldungenLesen } from "@/lib/erinnerungen";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { kalenderTokenLesen } from "@/lib/kalender";
 import { KONTO_BEREICHE } from "@/lib/konto-bereiche";
-import { datumDeutsch } from "@/lib/plaene-katalog";
+import { spracheAktuell } from "@/lib/sprache-server";
 import Ikon from "@/components/Ikon";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
 import { NurAnsehenHinweis } from "./BereichKopf";
 import KontoSymbol from "./KontoSymbol";
 import ProfilKopf from "./ProfilKopf";
+import { TEXTE } from "./texte";
+import { TEXTE as PLAN_TEXTE } from "./plan/texte";
 import { bildFarbeVon, erinnerungsArten, kontoAvatar, kontoCheck, kontoKlassen, kontoNutzer, kontoPlan, kontoSchulen } from "./konto-daten";
 
-export const metadata: Metadata = { title: "Mein Konto" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].meta.uebersicht };
+}
 
 /** Konto neu: Übersicht – Profilkopf, Konto-Check und je Bereich ein kurzer Stand */
 export default async function KontoUebersicht() {
   const nutzer = await kontoNutzer();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const pt = PLAN_TEXTE[sprache];
+  const u = t.uebersicht;
   const lehrkraft = nutzer.rolle !== "mitglied";
   const [farbe, check, plan, schulen, klassen, abgemeldet, ki, kalender, avatar] = await Promise.all([
     bildFarbeVon(nutzer.id),
@@ -37,25 +45,26 @@ export default async function KontoUebersicht() {
   const arten = erinnerungsArten(nutzer);
   const mailsAn = nutzer.email ? arten.filter((a) => !abgemeldet.has(a)).length : 0;
   const offenSicher = check.filter((p) => p.bereich === "sicherheit" && !p.erledigt).length;
-  const planName = plan.quelle === "startphase" ? "Plus (Startphase)" : plan.plan.name;
+  const planName = plan.quelle === "startphase" ? u.planStartphase : pt.planName(plan.plan.name);
 
   const stand: Record<string, string> = {
-    profil: `Name, @${nutzer.benutzername}, Nummer #${nutzer.nummer}`,
-    schule: [schulen.length ? schulen.map((s) => s.schule.name).join(", ") : "Noch keine Schule", klassen.length ? `${klassen.length} ${klassen.length === 1 ? "Klasse" : "Klassen"}` : ""].filter(Boolean).join(" · "),
-    plan: plan.quelle === "admin" ? "Als Admin ist alles frei" : `${planName}${plan.bis ? ` bis ${datumDeutsch(plan.bis)}` : ""}`,
-    sicherheit: offenSicher ? `${offenSicher} ${offenSicher === 1 ? "Tipp" : "Tipps"} offen` : nutzer.demo ? "In der Demo ausgeblendet" : "Alles erledigt",
-    benachrichtigungen: [nutzer.email ? `${mailsAn} von ${arten.length} Mails an` : "Keine E-Mail eingetragen", kalender ? "Kalender verbunden" : ""].filter(Boolean).join(" · "),
-    darstellung: "Hell oder dunkel · Tour · Hilfe",
-    daten: `${ki.erteilt ? "KI-Tutor erlaubt" : "KI-Tutor noch nicht erlaubt"} · Daten laden · löschen`,
+    profil: u.profil(nutzer.benutzername, nutzer.nummer),
+    schule: [schulen.length ? schulen.map((s) => s.schule.name).join(", ") : u.keineSchule, klassen.length ? u.klassen(klassen.length) : ""].filter(Boolean).join(" · "),
+    plan: plan.quelle === "admin" ? "Als Admin ist alles frei" : u.planBis(planName, plan.bis ? pt.datum(plan.bis) : null),
+    sicherheit: offenSicher ? u.tippsOffen(offenSicher) : nutzer.demo ? u.demoAus : u.allesErledigt,
+    benachrichtigungen: [nutzer.email ? u.mailsAn(mailsAn, arten.length) : u.keineEmail, kalender ? u.kalender : ""].filter(Boolean).join(" · "),
+    darstellung: u.darstellung,
+    daten: u.daten(ki.erteilt),
   };
 
   return (
     <div className="konto-seite">
       {nutzer.ansichtVon && <NurAnsehenHinweis benutzername={nutzer.benutzername} />}
       <header className="konto-kopf">
-        <span className="konto-eyebrow">Mein Konto</span>
+        <span className="konto-eyebrow">{u.eyebrow}</span>
         <h1>
-          Hallo <span className="mark">{nutzer.vorname || nutzer.benutzername}</span>
+          {u.hallo}
+          <span className="mark">{nutzer.vorname || nutzer.benutzername}</span>
         </h1>
       </header>
       <ProfilKopf nutzer={nutzer} farbe={farbe} gruender={plan.gruender} zeile={zeile} avatar={avatar.avatar} />
@@ -63,17 +72,17 @@ export default async function KontoUebersicht() {
       <section className="sticker konto-check" id="konto-check" aria-labelledby="konto-check-titel">
         <div>
           <span className="konto-eyebrow" id="konto-check-titel">
-            Konto-Check
+            {u.check}
           </span>
           <p className="konto-check-zahl">
             {erledigt}
             <small> / {check.length}</small>
           </p>
-          <div className="fortschritt-balken" role="progressbar" aria-valuemin={0} aria-valuemax={check.length} aria-valuenow={erledigt} aria-label="Konto-Check">
+          <div className="fortschritt-balken" role="progressbar" aria-valuemin={0} aria-valuemax={check.length} aria-valuenow={erledigt} aria-label={u.check}>
             <i style={{ width: `${Math.round((erledigt / Math.max(1, check.length)) * 100)}%` }} />
           </div>
           <p className="leise klein">
-            {erledigt === check.length ? "Alles erledigt. Dein Konto ist gut geschützt." : check.length - erledigt === 1 ? "Ein kleiner Schritt fehlt noch." : `${check.length - erledigt} kleine Schritte fehlen noch.`}
+            {erledigt === check.length ? u.checkFertig : check.length - erledigt === 1 ? u.checkEiner : u.checkMehr(check.length - erledigt)}
           </p>
         </div>
         <ul className="konto-liste">
@@ -81,12 +90,12 @@ export default async function KontoUebersicht() {
             <li key={p.schluessel} className={p.erledigt ? "ja" : ""} data-check={p.schluessel} data-erledigt={p.erledigt ? "ja" : "nein"}>
               <span className={p.erledigt ? "haken-box" : "haken-box leer"} aria-hidden />
               <span className="t">
-                {p.text}
-                <span className="sr-only">{p.erledigt ? " (erledigt)" : " (offen)"}</span>
+                {checkText(p, t)}
+                <span className="sr-only">{p.erledigt ? u.erledigt : u.offen}</span>
               </span>
               {!p.erledigt && !nutzer.ansichtVon && (
                 <Link href={p.href} className={p.schluessel === ersterOffen ? "knopf lime klein" : "knopf geist klein"}>
-                  Los
+                  {u.los}
                 </Link>
               )}
             </li>
@@ -102,7 +111,7 @@ export default async function KontoUebersicht() {
             </span>
             <span>
               <b>
-                {b.titel}
+                {t.bereiche[b.slug]?.titel ?? b.titel}
                 {b.slug === "plan" && plan.plan.schluessel !== "gratis" && plan.quelle !== "admin" ? <PlusAbzeichen still /> : null}
               </b>
               <span>{stand[b.slug]}</span>
@@ -113,4 +122,11 @@ export default async function KontoUebersicht() {
       </div>
     </div>
   );
+}
+
+/** Text eines Konto-Check-Punkts in der Sprache der Seite (Deutsch kommt fertig aus konto-daten.ts) */
+function checkText(p: { schluessel: string; text: string }, t: (typeof TEXTE)["de"]) {
+  if (t === TEXTE.de) return p.text;
+  const schluessel = p.schluessel === "email" && p.text === "E-Mail-Adresse eintragen" ? "emailFehlt" : p.schluessel;
+  return t.checkPunkte[schluessel] ?? p.text;
 }

@@ -11,10 +11,14 @@ import { gruppenPfad } from "@/lib/kurz-id";
 import { materialInfos } from "@/lib/material";
 import { schuelerUploadAn } from "@/lib/schueler-upload";
 import { nutzerPflicht } from "@/lib/session";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { seiteRohLesen } from "@/lib/stoff";
 import { seiteInEigenemStapel } from "@/lib/stoff-bau";
+import { TEXTE } from "../../../../texte";
 
-export const metadata: Metadata = { title: "Vorschau" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].hochladen.metaVorschau };
+}
 
 type Props = { params: Promise<{ id: string; seite: string }> };
 
@@ -32,17 +36,18 @@ export default async function GruppeVorschau({ params }: Props) {
   if (!(await seiteInEigenemStapel(seiteId, ich.id, z.g.id))) notFound();
   const seite = await seiteRohLesen(seiteId);
   if (!seite) notFound();
+  const t = TEXTE[await spracheAktuell()].hochladen;
   const materialien = await materialInfos(verwendeteMaterialien(bloeckeFlach(seite.bloecke)));
 
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
         <Link href={`${gruppenPfad(z.g)}/hochladen`} className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Unterlagen hochladen
+          {t.zurueck}
         </Link>
-        <span className="tag">{seite.sichtbar ? "Vorschau" : "Entwurf – nur du siehst das"}</span>
+        <span className="tag">{seite.sichtbar ? t.vorschau : t.entwurf}</span>
         <h1>{seite.titel}</h1>
-        <p className="leise klein">Von einer KI erstellt – kann Fehler enthalten. Vergleich die Seite mit deinen Unterlagen, bevor du sie freigibst.</p>
+        <p className="leise klein">{t.kiHinweis}</p>
       </header>
       <div className="lern-seite">
         <FaecherBausteineAn an={await schalterAn("faecher_bausteine", ich)}>

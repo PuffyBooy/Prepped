@@ -6,8 +6,12 @@ import { idAusText } from "@/lib/eingaben";
 import { darfMaterialSehen, materialLesen } from "@/lib/material";
 import { nutzerPflicht } from "@/lib/session";
 import { abschnitteLesen } from "@/lib/zeitmarken";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "../texte";
 
-export const metadata: Metadata = { title: "Video" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].titel };
+}
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string }> };
 

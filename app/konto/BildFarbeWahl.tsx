@@ -4,10 +4,15 @@ import { useState, useTransition } from "react";
 import { BILD_FARBEN, BILD_FARBEN_LISTE, type BildFarbe } from "@/lib/konto-bereiche";
 import { bildFarbeSetzen } from "./konto-aktionen";
 import Gespeichert, { useGespeichert } from "@/components/mitdenken/Gespeichert";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /** Farbe des Profilbilds wählen (Initialen auf Farbe, kein Foto) */
 export default function BildFarbeWahl({ start, initialen, nurAnsehen }: { start: BildFarbe; initialen: string; nurAnsehen: boolean }) {
   const router = useRouter();
+  const tt = TEXTE[useSprache()];
+  const t = tt.bild;
+  const m = useMeldung();
   const [farbe, setFarbe] = useState(start);
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const [laeuft, starten] = useTransition();
@@ -16,10 +21,12 @@ export default function BildFarbeWahl({ start, initialen, nurAnsehen }: { start:
   return (
     <section className="konto-karte" id="bild">
       <div>
-        <h2>Profilbild</h2>
-        <p className="leise klein">Deine Initialen auf einer Farbe. Fotos gibt es bewusst nicht, das ist sicherer. <Gespeichert g={gespeichert} /></p>
+        <h2>{t.titel}</h2>
+        <p className="leise klein">
+          {t.text} <Gespeichert g={gespeichert} />
+        </p>
       </div>
-      <div className="konto-farben" role="radiogroup" aria-label="Farbe des Profilbilds">
+      <div className="konto-farben" role="radiogroup" aria-label={t.farbe}>
         {BILD_FARBEN_LISTE.map((k) => {
           const f = BILD_FARBEN[k];
           return (
@@ -28,8 +35,8 @@ export default function BildFarbeWahl({ start, initialen, nurAnsehen }: { start:
               type="button"
               role="radio"
               aria-checked={farbe === k}
-              aria-label={f.name}
-              title={f.name}
+              aria-label={tt.bildFarben[k]}
+              title={tt.bildFarben[k]}
               data-farbe={k}
               className={`konto-bild mittel${farbe === k ? " gewaehlt" : ""}`}
               style={{ background: f.farbe, color: f.text }}
@@ -52,7 +59,7 @@ export default function BildFarbeWahl({ start, initialen, nurAnsehen }: { start:
       </div>
       {meldung && (
         <p className="meldung fehler klein" role="status">
-          {meldung.text}
+          {m(meldung.text)}
         </p>
       )}
     </section>

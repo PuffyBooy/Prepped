@@ -3,6 +3,8 @@ import Auswahl from "@/components/Auswahl";
 import { useActionState, useEffect, useRef } from "react";
 import { lehrerFrageAbschicken, type FragenErgebnis } from "./aktionen";
 import FormelVorschau from "@/components/mitdenken/FormelVorschau";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Ziel = { wert: string; name: string; themen: { wert: string; name: string }[] };
 
@@ -10,6 +12,8 @@ type Ziel = { wert: string; name: string; themen: { wert: string; name: string }
 export default function FragenFormular({ ziele, start = "", gruppe }: { ziele: Ziel[]; start?: string; /** Frage in dieser Gruppe/Klasse */ gruppe?: number }) {
   const [ergebnis, aktion, laeuft] = useActionState<FragenErgebnis | null, FormData>(lehrerFrageAbschicken, null);
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   useEffect(() => {
     if (ergebnis?.ok && textRef.current) {
       textRef.current.value = "";
@@ -22,12 +26,12 @@ export default function FragenFormular({ ziele, start = "", gruppe }: { ziele: Z
     <form action={aktion} className="stapel" style={{ gap: 12 }}>
       {gruppe ? <input type="hidden" name="gruppe" value={gruppe} /> : null}
       <div className="feld">
-        <label htmlFor="frage-fuer">Fach / Thema</label>
+        <label htmlFor="frage-fuer">{t.fachThema}</label>
         <Auswahl className="eingabe" id="frage-fuer" name="fuer" defaultValue={start}>
-          <option value="">Allgemein</option>
+          <option value="">{t.allgemein}</option>
           {ziele.map((f) => (
             <optgroup key={f.wert} label={f.name}>
-              <option value={f.wert}>{f.name} allgemein</option>
+              <option value={f.wert}>{t.fachAllgemein(f.name)}</option>
               {f.themen.map((t) => (
                 <option key={t.wert} value={t.wert}>
                   {t.name}
@@ -38,7 +42,7 @@ export default function FragenFormular({ ziele, start = "", gruppe }: { ziele: Z
         </Auswahl>
       </div>
       <div className="feld">
-        <label htmlFor="frage-text">Was verstehst du nicht?</label>
+        <label htmlFor="frage-text">{t.wasNicht}</label>
         <textarea
           ref={textRef}
           className="eingabe"
@@ -48,18 +52,18 @@ export default function FragenFormular({ ziele, start = "", gruppe }: { ziele: Z
           minLength={5}
           maxLength={1000}
           required
-          placeholder="z. B. Warum ist Benzen so stabil, obwohl es Doppelbindungen hat?"
+          placeholder={t.beispiel}
         />
         <FormelVorschau fuer="frage-text" />
-        <span className="hilfe">Die Klasse sieht nicht, von wem die Frage ist. Du kannst sie später als „geklärt“ abhaken.</span>
+        <span className="hilfe">{t.hilfe}</span>
       </div>
       {ergebnis && (
         <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"}`} role="status">
-          {ergebnis.text}
+          {m(ergebnis.text)}
         </p>
       )}
       <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
-        Auf die Liste setzen
+        {t.aufListe}
       </button>
     </form>
   );

@@ -3,15 +3,18 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import Avatar from "@/components/Avatar";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { personBild } from "@/lib/avatar";
 import type { OffeneAnfrage } from "@/lib/gruppen-anfrage";
 import { anfrageBeantwortenAktion, anfrageZurueckziehenAktion, einladenSendenAktion, einladenVorschauAktion, type AnfrageErgebnis } from "./anfrage-aktionen";
+import { TEXTE } from "./texte";
 
 function Meldung({ e }: { e: AnfrageErgebnis | null }) {
+  const m = useMeldung();
   if (!e?.text) return null;
   return (
     <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`} role="status">
-      {e.text}
+      {m(e.text)}
     </p>
   );
 }
@@ -26,6 +29,7 @@ export function NameEinladen({ klasseId, offen, avatarAn, beta }: { klasseId: nu
   const [ergebnis, setErgebnis] = useState<AnfrageErgebnis | null>(null);
   const [laeuft, starten] = useTransition();
   const vorschau = ergebnis?.vorschau ?? null;
+  const t = TEXTE[useSprache()];
 
   function suchen(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -49,9 +53,9 @@ export function NameEinladen({ klasseId, offen, avatarAn, beta }: { klasseId: nu
   return (
     <section className="panel stapel" id="name-einladen" style={{ gap: 10 }}>
       <h2>
-        Per Benutzername einladen {beta && <BetaAbzeichen titel="Neu: Einladen per Benutzername (noch im Test)" />}
+        {t.name.titel} {beta && <BetaAbzeichen titel={t.name.beta} />}
       </h2>
-      <p className="leise klein">Tipp den genauen Benutzernamen ein. Die Person bekommt eine Einladung und entscheidet selbst, ob sie beitritt.</p>
+      <p className="leise klein">{t.name.text}</p>
       <form className="reihe" onSubmit={suchen}>
         <input
           className="eingabe mono"
@@ -62,8 +66,8 @@ export function NameEinladen({ klasseId, offen, avatarAn, beta }: { klasseId: nu
             setName(e.target.value);
             if (ergebnis) setErgebnis(null);
           }}
-          placeholder="z. B. lena.maier"
-          aria-label="Genauer Benutzername"
+          placeholder={t.name.platzhalter}
+          aria-label={t.name.label}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
@@ -72,7 +76,7 @@ export function NameEinladen({ klasseId, offen, avatarAn, beta }: { klasseId: nu
           style={{ maxWidth: 260 }}
         />
         <button className="knopf geist" type="submit" disabled={laeuft}>
-          {laeuft && !vorschau ? "Einen Moment …" : "Suchen"}
+          {laeuft && !vorschau ? t.einenMoment : t.name.suchen}
         </button>
       </form>
       {vorschau && (
@@ -83,14 +87,14 @@ export function NameEinladen({ klasseId, offen, avatarAn, beta }: { klasseId: nu
             <span className="mono leise klein">@{vorschau.benutzername}</span>
           </div>
           <button type="button" className="knopf" id="einladen-senden" onClick={einladen} disabled={laeuft}>
-            Einladen
+            {t.name.einladen}
           </button>
         </div>
       )}
       <Meldung e={vorschau ? null : ergebnis} />
       {offen.length > 0 && (
         <div className="stapel" style={{ gap: 6 }} data-test="offene-einladungen">
-          <span className="leise klein">Offene Einladungen</span>
+          <span className="leise klein">{t.name.offen}</span>
           <ul className="stapel" style={{ gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
             {offen.map((a) => (
               <OffeneZeile key={a.id} a={a} avatarAn={avatarAn} />
@@ -106,6 +110,7 @@ function OffeneZeile({ a, avatarAn }: { a: OffeneAnfrage; avatarAn: boolean }) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [e, setE] = useState<AnfrageErgebnis | null>(null);
+  const t = TEXTE[useSprache()].name;
   return (
     <li className="reihe" style={{ justifyContent: "space-between" }} data-einladung={a.benutzername}>
       <span className="person-zeile">
@@ -127,7 +132,7 @@ function OffeneZeile({ a, avatarAn }: { a: OffeneAnfrage; avatarAn: boolean }) {
             })
           }
         >
-          Zurückziehen
+          {t.zurueckziehen}
         </button>
         <Meldung e={e?.ok ? null : e} />
       </span>
@@ -140,6 +145,8 @@ export function AnfrageKnoepfe({ id, gruppe }: { id: number; gruppe: string }) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [e, setE] = useState<AnfrageErgebnis | null>(null);
+  const t = TEXTE[useSprache()].name;
+  const m = useMeldung();
   const antworten = (annehmen: boolean) =>
     starten(async () => {
       const r = await anfrageBeantwortenAktion(id, annehmen);
@@ -150,22 +157,22 @@ export function AnfrageKnoepfe({ id, gruppe }: { id: number; gruppe: string }) {
   if (e?.ok)
     return (
       <p className="meldung ok klein" role="status">
-        {e.text}
+        {m(e.text)}
         {e.ziel && (
           <>
             {" "}
-            <a href={e.ziel}>Zur Gruppe →</a>
+            <a href={e.ziel}>{t.zurGruppe}</a>
           </>
         )}
       </p>
     );
   return (
     <span className="reihe" style={{ gap: 6 }}>
-      <button type="button" className="knopf klein" disabled={laeuft} onClick={() => antworten(true)} aria-label={`Einladung in ${gruppe} annehmen`}>
-        Annehmen
+      <button type="button" className="knopf klein" disabled={laeuft} onClick={() => antworten(true)} aria-label={t.annehmenLabel(gruppe)}>
+        {t.annehmen}
       </button>
-      <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => antworten(false)} aria-label={`Einladung in ${gruppe} ablehnen`}>
-        Ablehnen
+      <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => antworten(false)} aria-label={t.ablehnenLabel(gruppe)}>
+        {t.ablehnen}
       </button>
       <Meldung e={e} />
     </span>

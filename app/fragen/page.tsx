@@ -7,12 +7,17 @@ import { idAusText } from "@/lib/eingaben";
 import { gruppeMitRechten } from "@/lib/gruppen";
 import { nutzerPflicht } from "@/lib/session";
 import { wunschZiele } from "@/lib/wuensche";
-import { datumKurz } from "@/lib/zeit";
+import { datumKurz, ZEITZONE } from "@/lib/zeit";
+import { SPRACHEN } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 import FrageKnoepfe from "./FrageKnoepfe";
 import FragenFormular from "./FragenFormular";
 import { gruppenPfad } from "@/lib/kurz-id";
 
-export const metadata: Metadata = { title: "Fragen für den Lehrer" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 type Props = { searchParams: Promise<{ fuer?: string; zeigen?: string; gruppe?: string }> };
 
@@ -23,6 +28,13 @@ type Props = { searchParams: Promise<{ fuer?: string; zeigen?: string; gruppe?: 
  */
 export default async function FragenSeite({ searchParams }: Props) {
   const ich = await nutzerPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  // Datum in der Sprache der Seite (Deutsch genau wie datumKurz)
+  const datum = (d: Date | string | null | undefined) =>
+    sprache === "de" || !d ? datumKurz(d) : new Date(d).toLocaleDateString(SPRACHEN[sprache].intl, { timeZone: ZEITZONE, day: "numeric", month: "short", year: "numeric" });
+  // lib/lehrerfragen.ts: Fragen ohne Fach heißen „Allgemein“
+  const fachName = (n: string) => (n === "Allgemein" ? t.allgemein : n);
   const admin = ich.rolle === "admin";
   const { fuer = "", zeigen, gruppe: gruppeRoh } = await searchParams;
   const gruppe = gruppeRoh ? await gruppeMitRechten(ich, idAusText(gruppeRoh) ?? 0) : null;
@@ -61,29 +73,29 @@ export default async function FragenSeite({ searchParams }: Props) {
       <main className="seite herzeigen">
         <div className="reihe nicht-drucken" style={{ justifyContent: "space-between" }}>
           <Link href={hier()} className="knopf geist klein">
-            ← Zurück
+            {t.zurueck}
           </Link>
-          <nav className="reihe" style={{ gap: 6 }} aria-label="Fach wählen">
+          <nav className="reihe" style={{ gap: 6 }} aria-label={t.fachWaehlen}>
             <Link href={hier("zeigen=alle")} className={`knopf klein ${zeigen === "alle" ? "" : "geist"}`}>
-              Alle
+              {t.alle}
             </Link>
             {faecherMitFragen.map(([k, g]) => (
               <Link key={k || "allgemein"} href={hier(`zeigen=${k || "allgemein"}`)} className={`knopf klein ${zeigen === (k || "allgemein") ? "" : "geist"}`}>
-                {g.name}
+                {fachName(g.name)}
               </Link>
             ))}
           </nav>
         </div>
-        <h1>{gruppe ? `Fragen · ${gruppe.g.name}` : "Unsere Fragen"}{zeigen !== "alle" && auswahl[0] ? ` · ${auswahl[0].fachName}` : ""}</h1>
+        <h1>{gruppe ? t.fragenGruppe(gruppe.g.name) : t.unsere}{zeigen !== "alle" && auswahl[0] ? ` · ${fachName(auswahl[0].fachName)}` : ""}</h1>
         {auswahl.length === 0 ? (
-          <p className="lead">Keine offenen Fragen. 🎉</p>
+          <p className="lead">{t.keineOffenen}</p>
         ) : (
           <ol className="herzeigen-liste">
             {auswahl.map((f) => (
               <li key={f.id}>
                 <p>{f.text}</p>
                 <small>
-                  {zeigen === "alle" ? `${f.fachName}${f.themaTitel ? " · " : ""}` : ""}
+                  {zeigen === "alle" ? `${fachName(f.fachName)}${f.themaTitel ? " · " : ""}` : ""}
                   {f.themaTitel ?? ""}
                 </small>
               </li>
@@ -103,9 +115,9 @@ export default async function FragenSeite({ searchParams }: Props) {
             ← {gruppe.g.name}
           </Link>
         )}
-        <h1>Fragen für den Lehrer{gruppe ? ` · ${gruppe.g.name}` : ""}</h1>
+        <h1>{t.titel}{gruppe ? ` · ${gruppe.g.name}` : ""}</h1>
         <p className="lead">
-          Etwas nicht verstanden? Schreib es auf – deine Lehrkraft sieht die Frage.
+          {t.lead}
         </p>
       </header>
 
@@ -117,22 +129,22 @@ export default async function FragenSeite({ searchParams }: Props) {
 
       <section className="stapel">
         <div className="reihe" style={{ justifyContent: "space-between" }}>
-          <h2>Offene Fragen ({offen.length})</h2>
+          <h2>{t.offen(offen.length)}</h2>
           {offen.length > 0 && (
             <Link href={hier("zeigen=alle")} className="knopf">
-              🖥 Herzeigen
+              {t.herzeigen}
             </Link>
           )}
         </div>
         {offen.length === 0 ? (
-          <p className="leise">Gerade keine. Gut so!</p>
+          <p className="leise">{t.geradeKeine}</p>
         ) : (
           gruppieren(offen).map(([k, g]) => (
             <div key={k || "allgemein"} className="stapel" style={{ gap: 8 }}>
               <div className="reihe" style={{ justifyContent: "space-between" }}>
-                <h3>{g.name}</h3>
+                <h3>{fachName(g.name)}</h3>
                 <Link href={hier(`zeigen=${k || "allgemein"}`)} className="knopf geist klein">
-                  Nur {g.name} herzeigen
+                  {t.nurHerzeigen(fachName(g.name))}
                 </Link>
               </div>
               <ul className="wunsch-liste">
@@ -140,11 +152,11 @@ export default async function FragenSeite({ searchParams }: Props) {
                   <li key={f.id} className="wunsch">
                     <div className="wunsch-kopf">
                       {f.themaTitel && <span className="abzeichen">{f.themaTitel}</span>}
-                      <span className="leise klein mono">{datumKurz(f.erstelltAm)}</span>
-                      {f.vonMir && <span className="abzeichen art-test">von dir</span>}
+                      <span className="leise klein mono">{datum(f.erstelltAm)}</span>
+                      {f.vonMir && <span className="abzeichen art-test">{t.vonDir}</span>}
                       {f.autor && (
                         <span className="leise klein">
-                          von <b className="mono">{f.autor}</b>
+                          {t.von} <b className="mono">{f.autor}</b>
                         </span>
                       )}
                     </div>
@@ -160,17 +172,17 @@ export default async function FragenSeite({ searchParams }: Props) {
 
       {geklaert.length > 0 && (
         <details className="panel">
-          <summary style={{ cursor: "pointer", fontWeight: 700 }}>Schon geklärt ({geklaert.length})</summary>
+          <summary style={{ cursor: "pointer", fontWeight: 700 }}>{t.geklaert(geklaert.length)}</summary>
           <ul className="wunsch-liste" style={{ marginTop: 12 }}>
             {geklaert.map((f) => (
               <li key={f.id} className="wunsch erledigt">
                 <div className="wunsch-kopf">
-                  <span className="abzeichen gruen">✓ geklärt</span>
+                  <span className="abzeichen gruen">{t.geklaertAbzeichen}</span>
                   <span className="abzeichen grau">
-                    {f.fachName}
+                    {fachName(f.fachName)}
                     {f.themaTitel ? ` · ${f.themaTitel}` : ""}
                   </span>
-                  <span className="leise klein mono">{datumKurz(f.geklaertAm)}</span>
+                  <span className="leise klein mono">{datum(f.geklaertAm)}</span>
                 </div>
                 <p className="wunsch-text">{f.text}</p>
                 {darfVerwalten(f) && <FrageKnoepfe id={f.id} geklaert />}

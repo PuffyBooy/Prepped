@@ -5,6 +5,8 @@ import { AvatarSvg } from "@/components/Avatar";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
 import { AVATAR_FARBEN, AVATAR_TEIL_LISTE, AVATAR_TEILE, avatarStart, type Avatar, type AvatarTeil } from "@/lib/avatar";
 import { avatarSetzen } from "./konto-aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * Etappe 8 · Avatar-Baukasten (Konto → Profil, Schalter „avatar“): Form, Farbe, Figur, Extras, Muster – Vorschau live,
@@ -12,6 +14,9 @@ import { avatarSetzen } from "./konto-aktionen";
  */
 export default function AvatarBaukasten({ start, bildFarbe, nurAnsehen, beta }: { start: Avatar | null; bildFarbe: string | null; nurAnsehen: boolean; beta: boolean }) {
   const router = useRouter();
+  const tt = TEXTE[useSprache()];
+  const t = tt.avatar;
+  const m = useMeldung();
   const [a, setA] = useState<Avatar>(start ?? avatarStart(bildFarbe));
   const [reiter, setReiter] = useState<AvatarTeil>("figur");
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
@@ -26,28 +31,28 @@ export default function AvatarBaukasten({ start, bildFarbe, nurAnsehen, beta }: 
     });
   }
 
-  const werte = Object.entries(AVATAR_TEILE[reiter].werte) as [string, string][];
+  const werte = Object.keys(AVATAR_TEILE[reiter].werte).map((k) => [k, t.werte[reiter][k] ?? k]) as [string, string][];
   return (
     <section className="konto-karte" id="avatar">
       <div>
         <h2>
-          Avatar {beta && <BetaAbzeichen titel="Neu: Avatar-Baukasten (noch im Test)" />}
+          {t.titel} {beta && <BetaAbzeichen titel={t.beta} />}
         </h2>
-        <p className="leise klein">Dein Profilbild aus Bausteinen – kein Foto nötig. Sehen können es Leute aus deinen Gruppen und Klassen.</p>
+        <p className="leise klein">{t.text}</p>
       </div>
       <div className="avatar-bau">
         <div className="avatar-bau-vorschau" data-test="avatar-vorschau">
-          <AvatarSvg a={a} groesse={132} />
+          <AvatarSvg a={a} groesse={132} titel={t.vorschau?.(a)} />
         </div>
         <div>
-          <div className="avatar-reiter" role="tablist" aria-label="Bausteine">
-            {AVATAR_TEIL_LISTE.map((t) => (
-              <button key={t} type="button" role="tab" aria-selected={reiter === t} onClick={() => setReiter(t)} data-reiter={t}>
-                {AVATAR_TEILE[t].name}
+          <div className="avatar-reiter" role="tablist" aria-label={t.bausteine}>
+            {AVATAR_TEIL_LISTE.map((x) => (
+              <button key={x} type="button" role="tab" aria-selected={reiter === x} onClick={() => setReiter(x)} data-reiter={x}>
+                {t.teile[x]}
               </button>
             ))}
           </div>
-          <div className="avatar-wahl" role="radiogroup" aria-label={AVATAR_TEILE[reiter].name}>
+          <div className="avatar-wahl" role="radiogroup" aria-label={t.teile[reiter]}>
             {werte.map(([k, name]) => {
               const probe = { ...a, [reiter]: k } as Avatar;
               return (
@@ -79,17 +84,17 @@ export default function AvatarBaukasten({ start, bildFarbe, nurAnsehen, beta }: 
       </div>
       <div className="reihe">
         <button type="button" className="knopf" id="avatar-speichern" disabled={laeuft || nurAnsehen || !geaendert} onClick={() => speichern(a)}>
-          {laeuft ? "Einen Moment …" : "Speichern"}
+          {laeuft ? tt.einenMoment : tt.speichern}
         </button>
         {start && (
           <button type="button" className="knopf geist" disabled={laeuft || nurAnsehen} onClick={() => speichern(null)}>
-            Wieder Initialen
+            {t.wiederInitialen}
           </button>
         )}
       </div>
       {meldung && (
         <p className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`} role="status">
-          {meldung.text}
+          {m(meldung.text)}
         </p>
       )}
     </section>

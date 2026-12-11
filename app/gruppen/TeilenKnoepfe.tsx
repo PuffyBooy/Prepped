@@ -2,7 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import Auswahl from "@/components/Auswahl";
-import { STUFEN, stufeName } from "@/lib/stufen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { STUFEN } from "@/lib/stufen";
 import {
   gruppeStufeAktion,
   themaTeilenAktion,
@@ -11,6 +12,7 @@ import {
   weitergabenLoeschenAktion,
   type TeilenErgebnis,
 } from "./teilen-aktionen";
+import { TEXTE } from "./texte";
 
 /** Etappe 5 (Schalter „teilen“): Knöpfe und Formulare zum Teilen – die Server-Funktionen prüfen die Rechte selbst. */
 
@@ -30,10 +32,11 @@ function useAktion() {
 }
 
 function Meldung({ ergebnis }: { ergebnis: TeilenErgebnis | null }) {
+  const m = useMeldung();
   if (!ergebnis) return null;
   return (
     <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`} role="status">
-      {ergebnis.text}
+      {m(ergebnis.text)}
     </p>
   );
 }
@@ -42,17 +45,19 @@ function Meldung({ ergebnis }: { ergebnis: TeilenErgebnis | null }) {
 export function ThemaTeilenKnopf({ klasseId, themaId, geteilt, grund }: { klasseId: number; themaId: string; geteilt: boolean; grund: string | null }) {
   const { laeuft, ergebnis, ausfuehren } = useAktion();
   const aus = laeuft || (!geteilt && Boolean(grund));
+  const t = TEXTE[useSprache()].teilen;
+  const m = useMeldung();
   return (
     <span className="stapel" style={{ gap: 4 }}>
       <button
         type="button"
         className={`knopf klein ${geteilt ? "geist" : ""}`}
         disabled={aus}
-        title={!geteilt && grund ? grund : undefined}
+        title={!geteilt && grund ? (m(grund) ?? undefined) : undefined}
         data-test="thema-teilen"
         onClick={() => ausfuehren(() => themaTeilenAktion(klasseId, themaId, !geteilt))}
       >
-        {geteilt ? "Freigabe zurücknehmen" : "Für Parallelgruppen freigeben"}
+        {geteilt ? t.zuruecknehmen : t.freigeben}
       </button>
       <Meldung ergebnis={ergebnis} />
     </span>
@@ -62,10 +67,11 @@ export function ThemaTeilenKnopf({ klasseId, themaId, geteilt, grund }: { klasse
 /** Schulstufe der Gruppe (ohne Stufe gibt es keine Parallelgruppen) */
 export function StufeWahl({ klasseId, stufe }: { klasseId: number; stufe: number | null }) {
   const { laeuft, ergebnis, ausfuehren } = useAktion();
+  const t = TEXTE[useSprache()];
   return (
     <div className="stapel" style={{ gap: 4 }}>
       <label className="reihe klein" htmlFor="teilen-stufe" style={{ gap: 8 }}>
-        Schulstufe der Gruppe
+        {t.teilen.stufeLabel}
         <Auswahl
           className="eingabe"
           id="teilen-stufe"
@@ -73,10 +79,10 @@ export function StufeWahl({ klasseId, stufe }: { klasseId: number; stufe: number
           disabled={laeuft}
           onChange={(e) => ausfuehren(() => gruppeStufeAktion(klasseId, e.target.value ? Number(e.target.value) : null))}
         >
-          <option value="">keine</option>
+          <option value="">{t.keine}</option>
           {STUFEN.map((s) => (
             <option key={s} value={String(s)}>
-              {stufeName(s)}
+              {t.stufe(s)}
             </option>
           ))}
         </Auswahl>
@@ -91,26 +97,27 @@ export function WeitergabeLink({ klasseId, offen }: { klasseId: number; offen: n
   const { laeuft, ergebnis, ausfuehren } = useAktion();
   const [kopiert, setKopiert] = useState(false);
   const link = ergebnis?.ok ? ergebnis.link : undefined;
+  const t = TEXTE[useSprache()];
   return (
     <div className="stapel" style={{ gap: 8 }}>
       <div className="reihe">
         <button type="button" className="knopf klein" disabled={laeuft} data-test="weitergabe-erstellen" onClick={() => ausfuehren(() => weitergabeLinkAktion(klasseId))}>
-          Link für den nächsten Jahrgang erstellen
+          {t.teilen.linkErstellen}
         </button>
         {offen > 0 && (
           <button
             type="button"
             className="knopf geist klein"
             disabled={laeuft}
-            onClick={() => ausfuehren(() => weitergabenLoeschenAktion(klasseId), "Alle offenen Links ungültig machen?")}
+            onClick={() => ausfuehren(() => weitergabenLoeschenAktion(klasseId), t.teilen.loeschenFrage)}
           >
-            Offene Links löschen ({offen})
+            {t.teilen.offeneLoeschen(offen)}
           </button>
         )}
       </div>
       {link && (
         <div className="stapel" style={{ gap: 6 }}>
-          <input className="eingabe mono klein" readOnly value={link} aria-label="Weitergabe-Link" data-test="weitergabe-link" onFocus={(e) => e.target.select()} />
+          <input className="eingabe mono klein" readOnly value={link} aria-label={t.teilen.linkLabel} data-test="weitergabe-link" onFocus={(e) => e.target.select()} />
           <div className="reihe">
             <button
               type="button"
@@ -122,10 +129,10 @@ export function WeitergabeLink({ klasseId, offen }: { klasseId: number; offen: n
                 )
               }
             >
-              {kopiert ? "✓ Kopiert" : "Link kopieren"}
+              {kopiert ? t.kopiert : t.linkKopieren}
             </button>
           </div>
-          <span className="leise klein">Den Link siehst du nur jetzt. Gib ihn an eine Person aus dem nächsten Jahrgang weiter.</span>
+          <span className="leise klein">{t.teilen.linkNurJetzt}</span>
         </div>
       )}
       <Meldung ergebnis={ergebnis} />
@@ -137,6 +144,8 @@ export function WeitergabeLink({ klasseId, offen }: { klasseId: number; offen: n
 export function WeitergabeEinloesen({ token, name, stufe }: { token: string; name: string; stufe: number | null }) {
   const [laeuft, starten] = useTransition();
   const [fehler, setFehler] = useState("");
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <form
       className="panel stapel"
@@ -152,26 +161,26 @@ export function WeitergabeEinloesen({ token, name, stufe }: { token: string; nam
       }}
     >
       <label className="stapel" style={{ gap: 4 }} htmlFor="wg-name">
-        <span className="klein">Name der neuen Gruppe</span>
+        <span className="klein">{t.teilen.nameNeu}</span>
         <input className="eingabe" id="wg-name" name="name" defaultValue={name} minLength={2} maxLength={60} required />
       </label>
       <label className="stapel" style={{ gap: 4 }} htmlFor="wg-stufe">
-        <span className="klein">Schulstufe</span>
+        <span className="klein">{t.teilen.schulstufe}</span>
         <Auswahl className="eingabe" id="wg-stufe" name="stufe" defaultValue={stufe === null ? "" : String(stufe)}>
-          <option value="">keine</option>
+          <option value="">{t.keine}</option>
           {STUFEN.map((s) => (
             <option key={s} value={String(s)}>
-              {stufeName(s)}
+              {t.stufe(s)}
             </option>
           ))}
         </Auswahl>
       </label>
       <button type="submit" className="knopf" disabled={laeuft} data-test="weitergabe-einloesen" style={{ justifySelf: "start" }}>
-        {laeuft ? "Wird angelegt …" : "Neue Gruppe anlegen"}
+        {laeuft ? t.teilen.wirdAngelegt : t.teilen.neuAnlegen}
       </button>
       {fehler && (
         <p className="meldung fehler klein" role="status">
-          {fehler}
+          {m(fehler)}
         </p>
       )}
     </form>

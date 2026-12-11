@@ -8,14 +8,19 @@ import { faecherLesen } from "@/lib/inhalte";
 import { inhaltOptionen } from "@/lib/zugang";
 import { schalterAn } from "@/lib/schalter";
 import SofortSucheFeld from "@/components/mitdenken/SofortSuche";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { HEUTE_TEXTE } from "@/app/heute-texte";
 
-export const metadata: Metadata = { title: "Suche" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: HEUTE_TEXTE[await spracheAktuell()].suche.titel };
+}
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
 
 /** Suche über Fächer, Themen, Bereiche, Prüfungen und den Text aller Lernseiten. */
 export default async function SuchSeite({ searchParams }: Props) {
   const nutzer = await nutzerPflicht();
+  const s = HEUTE_TEXTE[await spracheAktuell()].suche;
   const rohQ = (await searchParams).q;
   const q = (Array.isArray(rohQ) ? rohQ[0] : rohQ ?? "").slice(0, 100).trim();
   const optionen = await inhaltOptionen(nutzer);
@@ -30,35 +35,35 @@ export default async function SuchSeite({ searchParams }: Props) {
     <main className="seite" style={{ maxWidth: 820 }}>
       <header className="stapel" style={{ gap: 12 }}>
         <h1>
-          <span className="mark">Suche</span>
+          <span className="mark">{s.titel}</span>
         </h1>
         {/* Schalter „mitdenken“: Treffer schon beim Tippen (Enter ohne Auswahl sucht wie bisher) */}
         {(await schalterAn("mitdenken", nutzer)) ? (
           <SofortSucheFeld key={q} q={q} />
         ) : (
           <form action="/suche" className="suchform" role="search">
-            <input className="eingabe" type="search" name="q" defaultValue={q} placeholder="z. B. Hückel, Addition, Schularbeit …" autoFocus aria-label="Suchbegriff" />
+            <input className="eingabe" type="search" name="q" defaultValue={q} placeholder={s.platzhalter} autoFocus aria-label={s.begriff} />
             <button className="knopf" type="submit">
-              Suchen
+              {s.suchen}
             </button>
           </form>
         )}
-        {q && begriffe.length === 0 && <p className="leise">Bitte mindestens 2 Buchstaben eingeben.</p>}
+        {q && begriffe.length === 0 && <p className="leise">{s.zuKurz}</p>}
       </header>
 
-      {nichts && <LeerZustand ikon="suche" text={<>Nichts gefunden für „{q}“ – probier ein anderes Wort.</>} knopf={{ href: "/faecher", text: "Zu den Fächern" }} />}
+      {nichts && <LeerZustand ikon="suche" text={<>{s.nichts(q)}</>} knopf={{ href: "/faecher", text: s.zuFaechern }} />}
 
       {treffer.length > 0 && (
         <section className="stapel">
-          <h2>Fächer, Themen &amp; Prüfungen</h2>
+          <h2>{s.treffer}</h2>
           <ul className="such-liste">
             {treffer.map((t) => (
               <li key={t.art + t.href}>
                 <Link href={t.href} className="such-zeile">
-                  <span className="such-art mono">{t.art}</span>
+                  <span className="such-art mono">{s.art(t.art)}</span>
                   <span className="such-inhalt">
                     <b>{t.titel}</b>
-                    <span className="leise klein">{t.unter}</span>
+                    <span className="leise klein">{s.unter(t.unter)}</span>
                   </span>
                 </Link>
               </li>
@@ -69,7 +74,7 @@ export default async function SuchSeite({ searchParams }: Props) {
 
       {textTreffer.length > 0 && (
         <section className="stapel">
-          <h2>Im Lernstoff</h2>
+          <h2>{s.imStoff}</h2>
           <ul className="such-liste">
             {textTreffer.map((t) => (
               <li key={t.href}>
@@ -90,8 +95,8 @@ export default async function SuchSeite({ searchParams }: Props) {
       )}
       {sinn.length > 0 && (
         <section className="stapel" id="sinn">
-          <h2>Passt vom Sinn her</h2>
-          <p className="leise klein">Diese Stellen enthalten nicht unbedingt dieselben Wörter, behandeln aber dasselbe.</p>
+          <h2>{s.sinn}</h2>
+          <p className="leise klein">{s.sinnText}</p>
           <ul className="such-liste">
             {sinn.map((t) => (
               <li key={t.href}>

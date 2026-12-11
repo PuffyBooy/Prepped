@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { hochladen } from "@/lib/browser/hochladen";
 import Ikon from "@/components/Ikon";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Ziel = { wert: string; name: string; themen: { wert: string; name: string }[] };
 type Zeile = { name: string; status: "wartet" | "laeuft" | "ok" | "fehler"; text?: string; prozent?: number };
@@ -30,6 +32,8 @@ export default function Hochladen({
   erlaubtText: string;
 }) {
   const router = useRouter();
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const dateiRef = useRef<HTMLInputElement>(null);
   const [fuer, setFuer] = useState("");
   const [kurs, setKurs] = useState(kurse.length === 1 ? String(kurse[0].id) : "");
@@ -52,12 +56,12 @@ export default function Hochladen({
       liste[i] = { ...liste[i], status: "laeuft" };
       setZeilen([...liste]);
       if (d.size > maxMb * 1024 * 1024) {
-        liste[i] = { name: d.name, status: "fehler", text: `zu groß (höchstens ${maxMb} MB)` };
+        liste[i] = { name: d.name, status: "fehler", text: t.zuGross(maxMb) };
         setZeilen([...liste]);
         continue;
       }
       if (d.size === 0) {
-        liste[i] = { name: d.name, status: "fehler", text: "Die Datei ist leer." };
+        liste[i] = { name: d.name, status: "fehler", text: t.leer };
         setZeilen([...liste]);
         continue;
       }
@@ -66,7 +70,7 @@ export default function Hochladen({
         liste[i] = { ...liste[i], prozent };
         setZeilen([...liste]);
       });
-      liste[i] = { name: d.name, status: r.ok ? "ok" : "fehler", text: r.ok ? "angekommen" : r.text };
+      liste[i] = { name: d.name, status: r.ok ? "ok" : "fehler", text: r.ok ? t.angekommen : (m(r.text) ?? r.text) };
       setZeilen([...liste]);
     }
     setLaeuft(false);
@@ -103,41 +107,41 @@ export default function Hochladen({
               <Ikon name="datei" />
             </span>
           </span>
-          <b>{gewaehlt.length ? (gewaehlt.length === 1 ? gewaehlt[0] : `${gewaehlt.length} Dateien gewählt`) : "Dateien hierher ziehen oder auswählen"}</b>
-          <span className="ablage-text">{gewaehlt.length ? "Andere wählen? Einfach nochmal tippen." : "Foto vom Heft, PDF oder Arbeitsblatt. Mehrere auf einmal gehen auch."}</span>
+          <b>{gewaehlt.length ? (gewaehlt.length === 1 ? gewaehlt[0] : t.gewaehlt(gewaehlt.length)) : t.ziehen}</b>
+          <span className="ablage-text">{gewaehlt.length ? t.andere : t.arten}</span>
           <span className="knopf hell klein" aria-hidden>
-            Dateien wählen
+            {t.waehlen}
           </span>
         </label>
         <input ref={dateiRef} className="sr-only" id="ms-datei" type="file" multiple accept={accept} required onChange={merken} />
         <span className="hilfe">
-          {erlaubtText}, höchstens {maxMb} MB pro Datei. Bei GoodNotes am besten „Exportieren → PDF“, die .goodnotes-Datei geht aber auch.
+          {t.hilfe(erlaubtText, maxMb)}
         </span>
       </div>
       <div className="formular-raster">
         {kurse.length > 0 && (
           <div className="feld">
-            <label htmlFor="ms-kurs">An wen?</label>
+            <label htmlFor="ms-kurs">{t.anWen}</label>
             <Auswahl className="eingabe" id="ms-kurs" value={kurs} onChange={(e) => setKurs(e.target.value)}>
               {kurse.map((k) => (
                 <option key={k.id} value={k.id}>
-                  Lehrkraft von {k.name}
+                  {t.lehrkraftVon(k.name)}
                 </option>
               ))}
-              <option value="">Admin (allgemein)</option>
+              <option value="">{t.admin}</option>
             </Auswahl>
           </div>
         )}
         <div className="feld">
-          <label htmlFor="ms-fuer">Fach / Thema</label>
+          <label htmlFor="ms-fuer">{t.fachThema}</label>
           <Auswahl className="eingabe" id="ms-fuer" value={fuer} onChange={(e) => setFuer(e.target.value)}>
-            <option value="">Allgemein / neues Thema</option>
+            <option value="">{t.allgemeinNeu}</option>
             {ziele.map((f) => (
               <optgroup key={f.wert} label={f.name}>
-                <option value={f.wert}>{f.name} allgemein</option>
-                {f.themen.map((t) => (
-                  <option key={t.wert} value={t.wert}>
-                    {t.name}
+                <option value={f.wert}>{t.allgemein(f.name)}</option>
+                {f.themen.map((th) => (
+                  <option key={th.wert} value={th.wert}>
+                    {th.name}
                   </option>
                 ))}
               </optgroup>
@@ -145,8 +149,8 @@ export default function Hochladen({
           </Auswahl>
         </div>
         <div className="feld">
-          <label htmlFor="ms-notiz">Notiz (optional)</label>
-          <input className="eingabe" id="ms-notiz" value={notiz} onChange={(e) => setNotiz(e.target.value.slice(0, 500))} placeholder="z. B. Mitschrift vom 12.11., Seite 2 fehlt" />
+          <label htmlFor="ms-notiz">{t.notiz}</label>
+          <input className="eingabe" id="ms-notiz" value={notiz} onChange={(e) => setNotiz(e.target.value.slice(0, 500))} placeholder={t.notizPlatzhalter} />
         </div>
       </div>
       {zeilen.length > 0 && (
@@ -154,14 +158,14 @@ export default function Hochladen({
           {zeilen.map((z, i) => (
             <li key={i} className={z.status}>
               <span className="mono">{z.name}</span>
-              <span>{z.status === "wartet" ? "wartet …" : z.status === "laeuft" ? `wird hochgeladen … ${z.prozent ?? 0} %` : `${z.status === "ok" ? "✓" : "✗"} ${z.text}`}</span>
+              <span>{z.status === "wartet" ? t.wartet : z.status === "laeuft" ? t.laeuft(z.prozent ?? 0) : `${z.status === "ok" ? "✓" : "✗"} ${z.text}`}</span>
             </li>
           ))}
         </ul>
       )}
       <button className="knopf lime gross" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
         <Ikon name="hochladen" />
-        {laeuft ? "Lädt hoch …" : "Hochladen"}
+        {laeuft ? t.laedt : t.hochladenKnopf}
       </button>
     </form>
   );

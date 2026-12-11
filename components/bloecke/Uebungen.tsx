@@ -14,6 +14,8 @@ import { FotoPruefen, RechnenAnpassen, Tipps } from "./Lernhilfen";
 import { useBeiAbgabe, useUebung } from "./uebung-kontext";
 import WarumFalsch from "@/components/mitdenken/WarumFalsch";
 import FormelVorschau from "@/components/mitdenken/FormelVorschau";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type B<T extends Block["typ"]> = Extract<Block, { typ: T }>;
 
@@ -40,6 +42,7 @@ function Rahmen({
   children: React.ReactNode;
 }) {
   const { pruefung, abgegeben } = useUebung();
+  const t = TEXTE[useSprache()].uebungen;
   const knoepfe = !pruefung || abgegeben;
   return (
     <section className={`bk-uebung ${klasse}`}>
@@ -52,14 +55,14 @@ function Rahmen({
               {ergebnis && <b>{ergebnis}</b>}
               {nochmal && !pruefung && (
                 <button type="button" className="knopf geist klein" onClick={nochmal}>
-                  Nochmal
+                  {t.nochmal}
                 </button>
               )}
             </>
           ) : (
             pruefen && (
               <button type="button" className="knopf klein" onClick={pruefen} disabled={pruefenAus}>
-                Prüfen
+                {t.pruefen}
               </button>
             )
           )}
@@ -73,6 +76,7 @@ function Rahmen({
 
 export function Lueckentext({ b }: { b: B<"lueckentext"> }) {
   const { melden, pruefung, abgegeben } = useUebung();
+  const tx = TEXTE[useSprache()].uebungen;
   const teile = lueckenTeilen(b.text);
   const luecken = teile.filter((t) => t.art === "luecke");
   const [eingaben, setEingaben] = useState<Record<number, string>>({});
@@ -90,9 +94,9 @@ export function Lueckentext({ b }: { b: B<"lueckentext"> }) {
     <Rahmen
       klasse="bk-lueckentext"
       titel={b.titel}
-      standardTitel="Lückentext"
+      standardTitel={tx.lueckentext}
       geprueft={geprueft}
-      ergebnis={`${richtig} von ${luecken.length} richtig`}
+      ergebnis={tx.richtigVon(richtig, luecken.length)}
       pruefen={pruefen}
       nochmal={() => {
         setEingaben({});
@@ -111,7 +115,7 @@ export function Lueckentext({ b }: { b: B<"lueckentext"> }) {
                 value={wert}
                 readOnly={geprueft}
                 size={Math.max(4, Math.min(24, t.antworten[0].length + 2))}
-                aria-label={`Lücke ${t.nr + 1}`}
+                aria-label={tx.luecke(t.nr + 1)}
                 autoCapitalize="none"
                 autoComplete="off"
                 spellCheck={false}
@@ -137,6 +141,7 @@ function lueckenSatz(teile: ReturnType<typeof lueckenTeilen>, nr: number) {
 
 export function Zuordnen({ b }: { b: B<"zuordnen"> }) {
   const { melden, pruefung, abgegeben } = useUebung();
+  const t = TEXTE[useSprache()].uebungen;
   const paare = b.paare.filter((p) => p.links.trim() && p.rechts.trim());
   const [runde, setRunde] = useState(0);
   const [wahl, setWahl] = useState<Record<number, string>>({});
@@ -154,9 +159,9 @@ export function Zuordnen({ b }: { b: B<"zuordnen"> }) {
     <Rahmen
       klasse="bk-zuordnen"
       titel={b.titel}
-      standardTitel="Zuordnen"
+      standardTitel={t.zuordnen}
       geprueft={geprueft}
-      ergebnis={`${richtig} von ${paare.length} richtig`}
+      ergebnis={t.richtigVon(richtig, paare.length)}
       pruefen={pruefen}
       pruefenAus={Object.keys(wahl).length === 0}
       nochmal={() => {
@@ -173,8 +178,8 @@ export function Zuordnen({ b }: { b: B<"zuordnen"> }) {
               <span className="bk-paar-links">
                 <Md text={p.links} inline />
               </span>
-              <select className="eingabe" value={wahl[i] ?? ""} disabled={geprueft} onChange={(e) => setWahl((w) => ({ ...w, [i]: e.target.value }))} aria-label={`Passt zu: ${p.links}`}>
-                <option value="">– wählen –</option>
+              <select className="eingabe" value={wahl[i] ?? ""} disabled={geprueft} onChange={(e) => setWahl((w) => ({ ...w, [i]: e.target.value }))} aria-label={t.passtZu(p.links)}>
+                <option value="">{t.waehlen}</option>
                 {rechts.map((r) => (
                   <option key={r} value={r}>
                     {r}
@@ -195,6 +200,7 @@ export function Zuordnen({ b }: { b: B<"zuordnen"> }) {
 
 export function Reihenfolge({ b }: { b: B<"reihenfolge"> }) {
   const { melden, pruefung, abgegeben } = useUebung();
+  const t = TEXTE[useSprache()].uebungen;
   const schritte = b.schritte.filter((x) => x.trim());
   const startOrdnung = (runde: number) => {
     const ids = schritte.map((_, i) => i);
@@ -233,9 +239,9 @@ export function Reihenfolge({ b }: { b: B<"reihenfolge"> }) {
     <Rahmen
       klasse="bk-reihenfolge"
       titel={b.titel}
-      standardTitel="Reihenfolge"
+      standardTitel={t.reihenfolge}
       geprueft={geprueft}
-      ergebnis={richtig === schritte.length ? "Alles richtig!" : `${richtig} von ${schritte.length} an der richtigen Stelle`}
+      ergebnis={richtig === schritte.length ? t.allesRichtig : t.anStelle(richtig, schritte.length)}
       pruefen={pruefen}
       nochmal={() => {
         setGeprueft(false);
@@ -251,15 +257,15 @@ export function Reihenfolge({ b }: { b: B<"reihenfolge"> }) {
             </span>
             {!geprueft && (
               <span className="bk-ordnen-knoepfe">
-                <button type="button" className="symbol-knopf" onClick={() => verschieben(pos, -1)} disabled={pos === 0} aria-label="nach oben">
+                <button type="button" className="symbol-knopf" onClick={() => verschieben(pos, -1)} disabled={pos === 0} aria-label={t.nachOben}>
                   ↑
                 </button>
-                <button type="button" className="symbol-knopf" onClick={() => verschieben(pos, 1)} disabled={pos === ordnung.length - 1} aria-label="nach unten">
+                <button type="button" className="symbol-knopf" onClick={() => verschieben(pos, 1)} disabled={pos === ordnung.length - 1} aria-label={t.nachUnten}>
                   ↓
                 </button>
               </span>
             )}
-            {zeigen && i !== pos && <span className="bk-luecke-loesung">gehört an Stelle {i + 1}</span>}
+            {zeigen && i !== pos && <span className="bk-luecke-loesung">{t.gehoertAn(i + 1)}</span>}
           </li>
         ))}
       </ol>
@@ -271,6 +277,7 @@ export function Reihenfolge({ b }: { b: B<"reihenfolge"> }) {
 
 export function RichtigFalsch({ b }: { b: B<"richtigfalsch"> }) {
   const { melden, pruefung, abgegeben } = useUebung();
+  const t = TEXTE[useSprache()].uebungen;
   const aussagen = b.aussagen.filter((a) => a.aussage.trim());
   const [wahl, setWahl] = useState<Record<number, boolean>>({});
   const [geprueft, setGeprueft] = useState(false);
@@ -288,9 +295,9 @@ export function RichtigFalsch({ b }: { b: B<"richtigfalsch"> }) {
     <Rahmen
       klasse="bk-richtigfalsch"
       titel={b.titel}
-      standardTitel="Richtig oder falsch?"
+      standardTitel={t.richtigFalsch}
       geprueft={geprueft}
-      ergebnis={`${richtig} von ${aussagen.length} richtig`}
+      ergebnis={t.richtigVon(richtig, aussagen.length)}
       pruefen={pruefen}
       pruefenAus={Object.keys(wahl).length === 0}
       nochmal={() => {
@@ -308,7 +315,7 @@ export function RichtigFalsch({ b }: { b: B<"richtigfalsch"> }) {
                 const zustand = zeigen ? (w === a.richtig ? " richtig" : gewaehlt ? " falsch" : "") : gewaehlt ? " gewaehlt" : "";
                 return (
                   <button type="button" key={String(w)} role="radio" aria-checked={gewaehlt} className={`bk-antwort bk-rf${zustand}`} onClick={() => !geprueft && setWahl((x) => ({ ...x, [i]: w }))}>
-                    {w ? "Richtig" : "Falsch"}
+                    {w ? t.richtig : t.falsch}
                   </button>
                 );
               })}
@@ -329,6 +336,7 @@ export function RichtigFalsch({ b }: { b: B<"richtigfalsch"> }) {
 
 export function Rechnen({ b }: { b: B<"rechnen"> }) {
   const { melden, pruefung, abgegeben } = useUebung();
+  const t = TEXTE[useSprache()].uebungen;
   const [runde, setRunde] = useState(0);
   const [eingaben, setEingaben] = useState<Record<number, string>>({});
   const [geprueft, setGeprueft] = useState(false);
@@ -373,7 +381,7 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
   if (anpassen && !pruefung && b.aufgaben.length) {
     return (
       <section className="bk-uebung bk-rechnen">
-        <h3>{b.titel || "Rechnen"} · Anpassen</h3>
+        <h3>{b.titel || t.rechnen} · {t.anpassen}</h3>
         <RechnenAnpassen b={b} beenden={() => setAnpassen(false)} />
       </section>
     );
@@ -382,9 +390,9 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
     <Rahmen
       klasse="bk-rechnen"
       titel={b.titel}
-      standardTitel="Rechnen"
+      standardTitel={t.rechnen}
       geprueft={geprueft}
-      ergebnis={`${richtig} von ${aufgaben.length} richtig`}
+      ergebnis={t.richtigVon(richtig, aufgaben.length)}
       pruefen={pruefen}
       nochmal={() => {
         setEingaben({});
@@ -404,11 +412,11 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
                 value={eingaben[i] ?? ""}
                 readOnly={geprueft}
                 onChange={(e) => setEingaben((x) => ({ ...x, [i]: e.target.value }))}
-                aria-label={`Ergebnis Aufgabe ${i + 1}`}
-                placeholder="Ergebnis"
+                aria-label={t.ergebnisAufgabe(i + 1)}
+                placeholder={t.ergebnis}
               />
               {a.einheit && <span>{a.einheit}</span>}
-              {a.stellen > 0 && <span className="leise klein">auf {a.stellen} Nachkommastelle{a.stellen === 1 ? "" : "n"}</span>}
+              {a.stellen > 0 && <span className="leise klein">{t.nachkomma(a.stellen)}</span>}
             </div>
             {!pruefung && !geprueft && (
               <Tipps
@@ -424,7 +432,7 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
               <div className="bk-erklaerung">
                 {!ok(i) && ergebnis !== null && (
                   <p style={{ margin: "0 0 6px" }}>
-                    Richtig: <b>{zahlText(ergebnis, a.stellen)}</b> {a.einheit}
+                    {t.richtigLabel} <b>{zahlText(ergebnis, a.stellen)}</b> {a.einheit}
                     {!pruefung && <WarumFalsch frage={einsetzen(a.frage, werte, a.stellen)} deine={eingaben[i] ?? ""} richtig={zahlText(ergebnis, a.stellen)} formel={a.ergebnis} werte={werte} stellen={a.stellen} />}
                   </p>
                 )}
@@ -437,10 +445,10 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
       {!pruefung && !geprueft && (
         <div className="reihe" style={{ gap: 8 }}>
           <button type="button" className="knopf geist klein" onClick={() => setRunde((r) => r + 1)}>
-            Neue Zahlen
+            {t.neueZahlen}
           </button>
-          <button type="button" className="knopf geist klein" onClick={() => setAnpassen(true)} title="Eine Aufgabe nach der anderen – läuft es gut, werden die Zahlen schwerer, hakt es, leichter.">
-            🎯 Anpassen
+          <button type="button" className="knopf geist klein" onClick={() => setAnpassen(true)} title={t.anpassenTitel}>
+            {t.anpassenKnopf}
           </button>
         </div>
       )}
@@ -452,6 +460,7 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
 
 export function Fehlersuche({ b }: { b: B<"fehlersuche"> }) {
   const { melden, pruefung, abgegeben } = useUebung();
+  const t = TEXTE[useSprache()].uebungen;
   const [wahl, setWahl] = useState<Record<number, number>>({});
   const [geprueft, setGeprueft] = useState(false);
   // ohne Prüfungsmodus: sofort nach dem Klick auflösen
@@ -464,9 +473,9 @@ export function Fehlersuche({ b }: { b: B<"fehlersuche"> }) {
   };
   useBeiAbgabe(pruefen, geprueft);
   return (
-    <Rahmen klasse="bk-fehlersuche" titel={b.titel} standardTitel="Wo steckt der Fehler?" geprueft={geprueft}>
+    <Rahmen klasse="bk-fehlersuche" titel={b.titel} standardTitel={t.fehlersuche} geprueft={geprueft}>
       <p className="leise klein" style={{ margin: 0 }}>
-        Tippe auf den Schritt, der falsch ist.
+        {t.fehlersucheHilfe}
       </p>
       <ol>
         {b.aufgaben.map((a, i) => {
@@ -497,7 +506,7 @@ export function Fehlersuche({ b }: { b: B<"fehlersuche"> }) {
               </div>
               {aufgeloest && (
                 <div className="bk-erklaerung">
-                  <b>{gewaehlt === a.fehler ? "Richtig gefunden!" : `Der Fehler steckt in Schritt ${a.fehler + 1}.`}</b>
+                  <b>{gewaehlt === a.fehler ? t.richtigGefunden : t.fehlerIn(a.fehler + 1)}</b>
                   {a.erklaerung.trim() && <Md text={a.erklaerung} />}
                 </div>
               )}
@@ -507,7 +516,7 @@ export function Fehlersuche({ b }: { b: B<"fehlersuche"> }) {
       </ol>
       {sofort && Object.keys(wahl).length > 0 && (
         <button type="button" className="knopf geist klein" style={{ justifySelf: "start" }} onClick={() => setWahl({})}>
-          Nochmal
+          {t.nochmal}
         </button>
       )}
     </Rahmen>
@@ -518,6 +527,8 @@ export function Fehlersuche({ b }: { b: B<"fehlersuche"> }) {
 
 export function Erklaeren({ b }: { b: B<"erklaeren"> }) {
   const { melden, pruefung, abgegeben } = useUebung();
+  const t = TEXTE[useSprache()].uebungen;
+  const m = useMeldung();
   const [texte, setTexte] = useState<Record<number, string>>({});
   const [rueck, setRueck] = useState<Record<number, { punkte?: number; text: string }>>({});
   const [laeuft, starten] = useTransition();
@@ -529,7 +540,7 @@ export function Erklaeren({ b }: { b: B<"erklaeren"> }) {
     b.fragen.forEach((f, i) => melden?.({ blockId: b.id, nr: i, typ: b.typ, frage: f.frage, deine: texte[i] ?? "", loesung: f.muster, richtig: false }));
   }, abgabeGezeigt);
   return (
-    <Rahmen klasse="bk-erklaeren" titel={b.titel} standardTitel="In eigenen Worten" geprueft={false}>
+    <Rahmen klasse="bk-erklaeren" titel={b.titel} standardTitel={t.erklaeren} geprueft={false}>
       <ol>
         {b.fragen.map((f, i) => (
           <li key={i}>
@@ -541,8 +552,8 @@ export function Erklaeren({ b }: { b: B<"erklaeren"> }) {
               value={texte[i] ?? ""}
               readOnly={pruefung && abgegeben}
               onChange={(e) => setTexte((x) => ({ ...x, [i]: e.target.value }))}
-              aria-label={`Deine Antwort zu Frage ${i + 1}`}
-              placeholder="Deine Antwort …"
+              aria-label={t.antwortZu(i + 1)}
+              placeholder={t.deineAntwort}
             />
             <FormelVorschau text={texte[i] ?? ""} />
             {!pruefung && (
@@ -560,20 +571,20 @@ export function Erklaeren({ b }: { b: B<"erklaeren"> }) {
                     });
                   }}
                 >
-                  {laeuft && aktiv === i ? "KI liest …" : "Rückmeldung von der KI"}
+                  {laeuft && aktiv === i ? t.kiLiest : t.kiRueckmeldung}
                 </button>
-                <span className="leise klein">zählt als 1 Tutor-Frage</span>
+                <span className="leise klein">{t.tutorFrage}</span>
               </div>
             )}
             {rueck[i] && (
               <div className="bk-erklaerung" role="status">
-                {rueck[i].punkte !== undefined && <b>{["Noch nicht", "Ansatzweise", "Fast", "Richtig"][rueck[i].punkte!]} ({rueck[i].punkte} von 3)</b>}
-                <Md text={rueck[i].text} kiAntwort />
+                {rueck[i].punkte !== undefined && <b>{t.stufen[rueck[i].punkte!]} ({t.vonDrei(rueck[i].punkte!)})</b>}
+                <Md text={m(rueck[i].text) ?? ""} kiAntwort />
               </div>
             )}
             {(!pruefung || abgegeben) && (
               <details>
-                <summary>Musterlösung</summary>
+                <summary>{t.musterloesung}</summary>
                 <Md text={f.muster} />
               </details>
             )}
@@ -590,6 +601,7 @@ type Richtung = "hin" | "zurueck" | "gemischt";
 
 export function Vokabeln({ b }: { b: B<"vokabeln"> }) {
   const { melden, pruefung, abgegeben } = useUebung();
+  const t = TEXTE[useSprache()].uebungen;
   const paare = b.paare.filter((p) => p.wort.trim() && p.bedeutung.trim());
   const [richtung, setRichtung] = useState<Richtung>("hin");
   const [runde, setRunde] = useState(0);
@@ -638,33 +650,33 @@ export function Vokabeln({ b }: { b: B<"vokabeln"> }) {
   return (
     <section className="bk-uebung bk-vokabeln">
       <header className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
-        <h3>{b.titel || "Vokabeln"}</h3>
+        <h3>{b.titel || t.vokabeln}</h3>
         {!pruefung && (
-          <select className="eingabe schmal" value={richtung} onChange={(e) => (setRichtung(e.target.value as Richtung), neu(e.target.value as Richtung, runde + 1))} aria-label="Richtung">
+          <select className="eingabe schmal" value={richtung} onChange={(e) => (setRichtung(e.target.value as Richtung), neu(e.target.value as Richtung, runde + 1))} aria-label={t.richtung}>
             <option value="hin">
-              {b.links || "Wort"} → {b.rechts || "Bedeutung"}
+              {b.links || t.wort} → {b.rechts || t.bedeutung}
             </option>
             <option value="zurueck">
-              {b.rechts || "Bedeutung"} → {b.links || "Wort"}
+              {b.rechts || t.bedeutung} → {b.links || t.wort}
             </option>
-            <option value="gemischt">gemischt</option>
+            <option value="gemischt">{t.gemischt}</option>
           </select>
         )}
       </header>
       <div className="bk-vokabel-stand leise klein">
-        {gekonnt} von {gesamt} gekonnt{falsch.length > 0 && !fertig ? ` · ${falsch.length} kommen nochmal` : ""}
+        {t.gekonnt(gekonnt, gesamt)}{falsch.length > 0 && !fertig ? t.kommenNochmal(falsch.length) : ""}
       </div>
       {fertig ? (
         <div className="stapel" style={{ gap: 8 }}>
-          <b>{pruefung && abgegeben ? `${gekonnt} von ${gesamt} gewusst.` : falsch.length ? `Geschafft! ${falsch.length} Wörter waren beim ersten Mal falsch.` : "Alles beim ersten Mal gewusst!"}</b>
+          <b>{pruefung && abgegeben ? t.gewusst(gekonnt, gesamt) : falsch.length ? t.geschafftFalsch(falsch.length) : t.allesGewusst}</b>
           {falsch.length > 0 && (
             <p className="klein" style={{ margin: 0 }}>
-              Üben: {falsch.map((i) => paare[i].wort).join(", ")}
+              {t.ueben} {falsch.map((i) => paare[i].wort).join(", ")}
             </p>
           )}
           {!pruefung && (
             <button type="button" className="knopf klein" style={{ justifySelf: "start" }} onClick={() => neu(richtung, runde + 1)}>
-              Nochmal von vorn
+              {t.vonVorn}
             </button>
           )}
         </div>
@@ -684,23 +696,23 @@ export function Vokabeln({ b }: { b: B<"vokabeln"> }) {
             value={eingabe}
             readOnly={!!antwort}
             onChange={(e) => setEingabe(e.target.value)}
-            placeholder={karte.zurueck ? b.links || "Wort" : b.rechts || "Bedeutung"}
-            aria-label="Deine Antwort"
+            placeholder={karte.zurueck ? b.links || t.wort : b.rechts || t.bedeutung}
+            aria-label={t.deineAntwortLabel}
             autoCapitalize="none"
             autoComplete="off"
             spellCheck={false}
           />
           {antwort && !antwort.ok && (
             <p className="bk-erklaerung" style={{ margin: 0 }}>
-              Richtig: <b>{antwort.richtig}</b>
-              {antwortNormal(eingabe) ? "" : " (nichts eingegeben)"}
+              {t.richtigLabel} <b>{antwort.richtig}</b>
+              {antwortNormal(eingabe) ? "" : t.nichtsEingegeben}
               {!pruefung && antwortNormal(eingabe) && <WarumFalsch frage={frageText} deine={eingabe} richtig={antwort.richtig} />}
             </p>
           )}
-          {antwort?.ok && <p className="bk-erklaerung" style={{ margin: 0 }}>Richtig! {antwort.richtig !== eingabe.trim() && <span className="leise">({antwort.richtig})</span>}</p>}
+          {antwort?.ok && <p className="bk-erklaerung" style={{ margin: 0 }}>{t.richtigAusruf} {antwort.richtig !== eingabe.trim() && <span className="leise">({antwort.richtig})</span>}</p>}
           <div className="reihe" style={{ gap: 8 }}>
             <button type="submit" className="knopf klein" disabled={!antwort && !eingabe.trim()}>
-              {antwort ? "Weiter" : "Prüfen"}
+              {antwort ? t.weiter : t.pruefen}
             </button>
             {!antwort && !pruefung && (
               <button
@@ -713,7 +725,7 @@ export function Vokabeln({ b }: { b: B<"vokabeln"> }) {
                   setFalsch((f) => (f.includes(karte.i) ? f : [...f, karte.i]));
                 }}
               >
-                Weiß ich nicht
+                {t.weissNicht}
               </button>
             )}
           </div>

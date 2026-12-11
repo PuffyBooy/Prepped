@@ -9,13 +9,16 @@ import {
 } from "@/app/sprachen/aktionen";
 import { vokabelnAlsText, vokabelnAusText, type SprachInfo } from "@/lib/sprachen";
 import type { ListeDaten } from "./typen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Meldung = { ok: boolean; text: string } | null;
 
 function MeldungZeile({ m }: { m: Meldung }) {
+  const uebersetzen = useMeldung();
   return m ? (
     <p className={`meldung ${m.ok ? "ok" : "fehler"}`} role="status">
-      {m.text}
+      {uebersetzen(m.text)}
     </p>
   ) : null;
 }
@@ -44,39 +47,40 @@ export function NeueListe({ themaId, sprache, fachName, darfTeilen, ki, fertig }
   const [laeuft, starte] = useTransition();
   const vorschau = vokabelnAusText(text);
   const sprachName = sprache?.name ?? fachName;
-  const beispiel = sprache?.code === "es" ? "la mochila – die Schultasche\nel lápiz – der Bleistift\nhablar – sprechen / reden" : sprache?.code === "fr" ? "le cartable – die Schultasche\nl'école – die Schule\nparler – sprechen" : `Wort auf ${sprachName} – Übersetzung`;
+  const t = TEXTE[useSprache()];
+  const beispiel = sprache?.code === "es" ? "la mochila – die Schultasche\nel lápiz – der Bleistift\nhablar – sprechen / reden" : sprache?.code === "fr" ? "le cartable – die Schultasche\nl'école – die Schule\nparler – sprechen" : t.wortAuf(sprachName);
   return (
-    <section className="sp-formular panel stapel" aria-label="Neue Vokabelliste">
-      <h3>Neue Vokabelliste</h3>
-      {ki && <Reiter name="Art" wert={art} setze={setArt} optionen={[["einfuegen", "Eintippen oder einfügen"], ["ki", "Aus den Lernseiten (KI)"]]} />}
+    <section className="sp-formular panel stapel" aria-label={t.neueListe}>
+      <h3>{t.neueListe}</h3>
+      {ki && <Reiter name={t.art} wert={art} setze={setArt} optionen={[["einfuegen", t.eintippen], ["ki", t.ausLernseiten]]} />}
       {art === "einfuegen" ? (
         <>
           <div className="feld">
-            <label htmlFor="sp-titel">Titel</label>
-            <input id="sp-titel" className="eingabe" value={titel} onChange={(e) => setTitel(e.target.value)} placeholder="z. B. Lektion 4: Schule" maxLength={120} />
+            <label htmlFor="sp-titel">{t.titelLabel}</label>
+            <input id="sp-titel" className="eingabe" value={titel} onChange={(e) => setTitel(e.target.value)} placeholder={t.titelPlatzhalter} maxLength={120} />
           </div>
           <div className="feld">
-            <label htmlFor="sp-text">Vokabeln – eine pro Zeile: {sprachName} – Deutsch</label>
+            <label htmlFor="sp-text">{t.vokabelnZeile(sprachName)}</label>
             <textarea id="sp-text" className="eingabe sp-textfeld" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={beispiel} spellCheck={false} />
             <span className="hilfe">
-              Trenner: Gedankenstrich, „=“ oder Tabulator (aus Word/Excel). Mehrere richtige Antworten mit „/“ oder „;“, Optionales in Klammern.
-              {text.trim() ? ` Erkannt: ${vorschau.paare.length} Vokabeln${vorschau.uebersprungen ? `, ${vorschau.uebersprungen} Zeilen ohne Trenner` : ""}.` : ""}
+              {t.trenner}
+              {text.trim() ? t.erkannt(vorschau.paare.length, vorschau.uebersprungen) : ""}
             </span>
           </div>
         </>
       ) : (
         <div className="feld">
-          <label htmlFor="sp-wunsch">Wunsch an die KI (optional)</label>
-          <input id="sp-wunsch" className="eingabe" value={wunsch} onChange={(e) => setWunsch(e.target.value)} placeholder="z. B. nur die Verben, nur Abschnitt 2" maxLength={200} />
-          <span className="hilfe">Die KI sucht bis zu 40 Wörter aus den Lernseiten dieses Themas. Prüf die Liste danach kurz – du kannst sie bearbeiten.</span>
+          <label htmlFor="sp-wunsch">{t.wunsch}</label>
+          <input id="sp-wunsch" className="eingabe" value={wunsch} onChange={(e) => setWunsch(e.target.value)} placeholder={t.wunschPlatzhalter} maxLength={200} />
+          <span className="hilfe">{t.wunschHilfe}</span>
         </div>
       )}
       <label className="reihe sp-haken">
-        <input type="checkbox" checked={artikelOptional} onChange={(e) => setArtikelOptional(e.target.checked)} /> Artikel beim Abfragen nicht verlangen
+        <input type="checkbox" checked={artikelOptional} onChange={(e) => setArtikelOptional(e.target.checked)} /> {t.artikel}
       </label>
       {darfTeilen && (
         <label className="reihe sp-haken">
-          <input type="checkbox" checked={teilen} onChange={(e) => setTeilen(e.target.checked)} /> Für alle, die das Thema sehen
+          <input type="checkbox" checked={teilen} onChange={(e) => setTeilen(e.target.checked)} /> {t.fuerAlle}
         </label>
       )}
       <MeldungZeile m={m} />
@@ -93,10 +97,10 @@ export function NeueListe({ themaId, sprache, fachName, darfTeilen, ki, fertig }
             })
           }
         >
-          {laeuft ? (art === "ki" ? "Die KI sucht …" : "Speichere …") : art === "ki" ? "Vokabeln suchen lassen" : "Liste speichern"}
+          {laeuft ? (art === "ki" ? t.kiSucht : t.speichere) : art === "ki" ? t.suchenLassen : t.listeSpeichern}
         </button>
         <button type="button" className="knopf geist" onClick={() => fertig()} disabled={laeuft}>
-          Abbrechen
+          {t.abbrechen}
         </button>
       </div>
     </section>
@@ -107,22 +111,23 @@ export function NeueListe({ themaId, sprache, fachName, darfTeilen, ki, fertig }
 export function ListeBearbeiten({ themaId, liste, fertig }: { themaId: string; liste: ListeDaten; fertig: () => void }) {
   const [titel, setTitel] = useState(liste.titel);
   const [text, setText] = useState(() => vokabelnAlsText(liste.eintraege));
+  const t = TEXTE[useSprache()];
   const [artikelOptional, setArtikelOptional] = useState(liste.artikelOptional);
   const [m, setM] = useState<Meldung>(null);
   const [laeuft, starte] = useTransition();
   return (
-    <section className="sp-formular panel stapel" aria-label="Liste bearbeiten">
-      <h3>Liste bearbeiten</h3>
+    <section className="sp-formular panel stapel" aria-label={t.listeBearbeiten}>
+      <h3>{t.listeBearbeiten}</h3>
       <div className="feld">
-        <label htmlFor="sp-b-titel">Titel</label>
+        <label htmlFor="sp-b-titel">{t.titelLabel}</label>
         <input id="sp-b-titel" className="eingabe" value={titel} onChange={(e) => setTitel(e.target.value)} maxLength={120} />
       </div>
       <div className="feld">
-        <label htmlFor="sp-b-text">Vokabeln (eine pro Zeile)</label>
+        <label htmlFor="sp-b-text">{t.vokabelnProZeile}</label>
         <textarea id="sp-b-text" className="eingabe sp-textfeld" rows={10} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
       </div>
       <label className="reihe sp-haken">
-        <input type="checkbox" checked={artikelOptional} onChange={(e) => setArtikelOptional(e.target.checked)} /> Artikel beim Abfragen nicht verlangen
+        <input type="checkbox" checked={artikelOptional} onChange={(e) => setArtikelOptional(e.target.checked)} /> {t.artikel}
       </label>
       <MeldungZeile m={m} />
       <div className="reihe" style={{ gap: 8 }}>
@@ -138,10 +143,10 @@ export function ListeBearbeiten({ themaId, liste, fertig }: { themaId: string; l
             })
           }
         >
-          Speichern
+          {t.speichern}
         </button>
         <button type="button" className="knopf geist" onClick={fertig} disabled={laeuft}>
-          Abbrechen
+          {t.abbrechen}
         </button>
       </div>
     </section>
@@ -155,29 +160,30 @@ export function NeuesVerb({ themaId, sprache, darfTeilen, ki, fertig }: { themaI
   const [bedeutung, setBedeutung] = useState("");
   const [zeiten, setZeiten] = useState<string[]>(sprache.zeiten.slice(0, 2));
   const [formen, setFormen] = useState<Record<string, string>>({});
+  const t = TEXTE[useSprache()];
   const [teilen, setTeilen] = useState(darfTeilen);
   const [m, setM] = useState<Meldung>(null);
   const [laeuft, starte] = useTransition();
   const umschalten = (z: string) => setZeiten((a) => (a.includes(z) ? a.filter((x) => x !== z) : [...a, z].sort((x, y) => sprache.zeiten.indexOf(x) - sprache.zeiten.indexOf(y))));
   return (
-    <section className="sp-formular panel stapel" aria-label="Neues Verb">
-      <h3>Neues Verb</h3>
-      {ki && <Reiter name="Art" wert={art} setze={setArt} optionen={[["ki", "KI füllt die Tabelle"], ["eingeben", "Selbst eintragen"]]} />}
+    <section className="sp-formular panel stapel" aria-label={t.neuesVerb}>
+      <h3>{t.neuesVerb}</h3>
+      {ki && <Reiter name={t.art} wert={art} setze={setArt} optionen={[["ki", t.kiFuellt], ["eingeben", t.selbst]]} />}
       <div className="reihe" style={{ gap: 12, alignItems: "flex-start" }}>
         <div className="feld" style={{ flex: "1 1 160px" }}>
-          <label htmlFor="sp-verb">Verb (Infinitiv)</label>
+          <label htmlFor="sp-verb">{t.verbInfinitiv}</label>
           <input id="sp-verb" className="eingabe" value={verb} onChange={(e) => setVerb(e.target.value)} placeholder={sprache.code === "es" ? "tener" : sprache.code === "fr" ? "avoir" : sprache.code === "it" ? "avere" : "esse"} maxLength={60} lang={sprache.stimme ?? undefined} autoCapitalize="none" spellCheck={false} />
         </div>
         {art === "eingeben" && (
           <div className="feld" style={{ flex: "1 1 160px" }}>
-            <label htmlFor="sp-bedeutung">Bedeutung</label>
+            <label htmlFor="sp-bedeutung">{t.bedeutung}</label>
             <input id="sp-bedeutung" className="eingabe" value={bedeutung} onChange={(e) => setBedeutung(e.target.value)} placeholder="haben" maxLength={120} />
           </div>
         )}
       </div>
       <div className="feld">
-        <span className="sp-feld-titel">Zeiten</span>
-        <div className="sp-chips" role="group" aria-label="Zeiten wählen">
+        <span className="sp-feld-titel">{t.zeiten}</span>
+        <div className="sp-chips" role="group" aria-label={t.zeitenWaehlen}>
           {sprache.zeiten.map((z) => (
             <button key={z} type="button" className={`sp-chip${zeiten.includes(z) ? " an" : ""}`} aria-pressed={zeiten.includes(z)} onClick={() => umschalten(z)}>
               {z}
@@ -191,7 +197,7 @@ export function NeuesVerb({ themaId, sprache, darfTeilen, ki, fertig }: { themaI
             <thead>
               <tr>
                 <th scope="col">
-                  <span className="sr-only">Person</span>
+                  <span className="sr-only">{t.person}</span>
                 </th>
                 {zeiten.map((z) => (
                   <th key={z} scope="col">
@@ -206,7 +212,7 @@ export function NeuesVerb({ themaId, sprache, darfTeilen, ki, fertig }: { themaI
                   <th scope="row">{person}</th>
                   {zeiten.map((z) => (
                     <td key={z}>
-                      <input className="sp-luecke" value={formen[`${z}:${p}`] ?? ""} onChange={(e) => setFormen((f) => ({ ...f, [`${z}:${p}`]: e.target.value }))} aria-label={`Form: ${person}, ${z}`} lang={sprache.stimme ?? undefined} autoCapitalize="none" spellCheck={false} />
+                      <input className="sp-luecke" value={formen[`${z}:${p}`] ?? ""} onChange={(e) => setFormen((f) => ({ ...f, [`${z}:${p}`]: e.target.value }))} aria-label={t.form(person, z)} lang={sprache.stimme ?? undefined} autoCapitalize="none" spellCheck={false} />
                     </td>
                   ))}
                 </tr>
@@ -217,7 +223,7 @@ export function NeuesVerb({ themaId, sprache, darfTeilen, ki, fertig }: { themaI
       )}
       {darfTeilen && (
         <label className="reihe sp-haken">
-          <input type="checkbox" checked={teilen} onChange={(e) => setTeilen(e.target.checked)} /> Für alle, die das Thema sehen
+          <input type="checkbox" checked={teilen} onChange={(e) => setTeilen(e.target.checked)} /> {t.fuerAlle}
         </label>
       )}
       <MeldungZeile m={m} />
@@ -243,10 +249,10 @@ export function NeuesVerb({ themaId, sprache, darfTeilen, ki, fertig }: { themaI
             })
           }
         >
-          {laeuft ? (art === "ki" ? "Die KI konjugiert …" : "Speichere …") : art === "ki" ? "Tabelle erzeugen" : "Verb speichern"}
+          {laeuft ? (art === "ki" ? t.kiKonjugiert : t.speichere) : art === "ki" ? t.tabelleErzeugen : t.verbSpeichern}
         </button>
         <button type="button" className="knopf geist" onClick={() => fertig()} disabled={laeuft}>
-          Abbrechen
+          {t.abbrechen}
         </button>
       </div>
     </section>

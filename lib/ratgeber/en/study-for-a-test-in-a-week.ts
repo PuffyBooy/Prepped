@@ -79,12 +79,12 @@ export default {
   ],
   verwandt: ["active-recall", "exam-anxiety", "spaced-repetition", "notes-to-flashcards"],
   prepped:
-    "Prepped is a study app built for schools in Austria, and the app is in German for now. You enter your test and its topics, and Prepped gives you a checklist, practice questions and a timed practice test with a grade.",
+    "Prepped is a study app built for schools in Austria, and the app works in English too. You enter your test and its topics, and Prepped gives you a checklist, practice questions and a timed practice test with a grade.",
   inPrepped: [
     {
       nachAbschnitt: 3,
       titel: "A practice test with a timer",
-      text: "Prepped builds a practice test from your topics, with a time limit like the real thing, and marks it afterwards. The app is in German for now.",
+      text: "Prepped builds a practice test from your topics, with a time limit like the real thing, and marks it afterwards.",
       bild: "/bilder/ratgeber/probetest.webp",
       bildHoehe: 1600,
       alt: "Practice test screen in Prepped (German interface): choose short or normal length, a time limit like in class, and a start button",

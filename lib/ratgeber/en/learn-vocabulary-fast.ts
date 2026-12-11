@@ -78,7 +78,7 @@ export default {
   ],
   verwandt: ["spaced-repetition", "active-recall", "notes-to-flashcards"],
   prepped:
-    "Prepped is a study app built for schools in Austria, and the app is in German for now. It turns your vocabulary lists into flashcards, and the words you do not know yet come back more often.",
+    "Prepped is a study app built for schools in Austria, and the app works in English too. It turns your vocabulary lists into flashcards, and the words you do not know yet come back more often.",
   aktualisiert: "2026-12-11",
   quellen: [
     {

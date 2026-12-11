@@ -2,6 +2,8 @@
 import { useMemo } from "react";
 import { TourAblauf, type Schritt } from "@/components/Tour";
 import { hinweisGesehen } from "@/app/tour/aktionen";
+import { useSprache } from "@/components/SprachKontext";
+import { SEITEN_TOUREN_EN, TOUR_TEXTE } from "@/components/tour-texte";
 
 /**
  * Kurz-Touren: beim ersten Besuch einer Seite ein bis drei Hinweise (nur neue Accounts, je Seite einmal).
@@ -134,11 +136,17 @@ export type SeitenTourId = keyof typeof SEITEN_TOUREN;
 
 /** `onEnde`: zusätzlich nach dem Ende (z. B. die Zeile „Neu hier?“ ausblenden) */
 export default function SeitenTour({ id, onEnde }: { id: SeitenTourId; onEnde?: () => void }) {
-  const liste = useMemo<Schritt[]>(() => SEITEN_TOUREN[id], [id]);
+  const sprache = useSprache();
+  // Englisch: Titel und Text aus components/tour-texte.ts (gleiche Reihenfolge), Seiten ohne Übersetzung bleiben Deutsch
+  const liste = useMemo<Schritt[]>(() => {
+    const en = sprache === "en" ? SEITEN_TOUREN_EN[id] : undefined;
+    const de: Schritt[] = SEITEN_TOUREN[id];
+    return en ? de.map((s, i) => ({ ...s, ...(en[i] ?? {}) })) : de;
+  }, [id, sprache]);
   return (
     <TourAblauf
       liste={liste}
-      letzterText={id === "baukasten" ? "Los geht's" : undefined}
+      letzterText={id === "baukasten" ? TOUR_TEXTE[sprache].knoepfe.losGehts : undefined}
       onEnde={() => {
         void hinweisGesehen(id).catch(() => {});
         onEnde?.();

@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "@/components/anmelden-texte";
 
 /**
  * 6-stelliger Code (per Mail oder aus der Authenticator-App): ein echtes Eingabefeld (id/name „code“), darüber
@@ -10,7 +12,7 @@ import { useState } from "react";
 export default function CodeEingabe({
   id = "code",
   name = "code",
-  label = "Code",
+  label,
   falsch = false,
   ersatz = false,
   autoFocus = true,
@@ -25,7 +27,9 @@ export default function CodeEingabe({
   /** alle 6 Ziffern da (z. B. gleich absenden) */
   onVoll?: (code: string) => void;
 }) {
+  const sprache = useSprache();
   const [wert, setWert] = useState("");
+  label ??= TEXTE[sprache].code.label;
   const lang = ersatz && wert.replace(/\s/g, "").length > 6;
   const ziffern = wert.replace(/\D/g, "").slice(0, 6);
   const fokus = Math.min(ziffern.length, 5);

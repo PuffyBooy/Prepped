@@ -82,12 +82,12 @@ export default {
   ],
   verwandt: ["active-recall", "notes-to-flashcards", "study-for-a-test-in-a-week"],
   prepped:
-    "Prepped is a study app built for schools in Austria, and the app is in German for now. Its AI tutor knows the material you uploaded and gives hints until you get to the answer yourself, instead of handing you finished solutions.",
+    "Prepped is a study app built for schools in Austria, and the app works in English too. Its AI tutor knows the material you uploaded and gives hints until you get to the answer yourself, instead of handing you finished solutions.",
   inPrepped: [
     {
       nachAbschnitt: 1,
       titel: "A tutor that does not just give you the answer",
-      text: "The AI tutor in Prepped gives hints and asks questions instead of writing out solutions. It knows the material you uploaded and can quiz you on it. The app is in German for now.",
+      text: "The AI tutor in Prepped gives hints and asks questions instead of writing out solutions. It knows the material you uploaded and can quiz you on it.",
       bild: "/bilder/ratgeber/tutor-start.webp",
       bildHoehe: 909,
       alt: "The “Ask the tutor” box in Prepped (German interface) with suggestions such as practice questions, oral quiz and explaining integration simply",

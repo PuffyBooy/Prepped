@@ -1,11 +1,17 @@
 import { bewegungAn } from "./bewegung";
+import { istSprache } from "@/lib/sprache";
+import { TEXTE } from "./texte";
 
 /**
  * Idee 2 „Abhak-Moment“: die Feier beim LETZTEN Haken einer Liste (nie bei jedem Haken).
  * Limetten-Kästchen fliegen vom Element weg, dazu ein kurzes, wechselndes Wort. Nur mit Bewegung
  * (components/wow/bewegung.ts); sonst passiert nichts – der Text der Liste sagt dann selbst „Alles abgehakt“.
  */
-const WORTE = ["Passt.", "Sitzt.", "Leiwand.", "Bereit.", "Erledigt.", "Top."];
+// Wörter: ./texte.ts (worte), in der Sprache der Seite (<html lang>, app/layout.tsx)
+function worte(): string[] {
+  const lang = document.documentElement.lang;
+  return TEXTE[istSprache(lang) ? lang : "de"].worte;
+}
 
 export function feiern(el: Element | null, wort?: string) {
   if (!el || !bewegungAn()) return;
@@ -29,6 +35,7 @@ export function feiern(el: Element | null, wort?: string) {
   const lob = document.createElement("div");
   lob.className = "wow-lob";
   lob.setAttribute("aria-hidden", "true");
+  const WORTE = worte();
   let nr = 0;
   try {
     nr = Number(sessionStorage.getItem("wow-lob") ?? "0");

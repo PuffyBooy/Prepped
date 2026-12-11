@@ -5,15 +5,20 @@ import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { elternAnzeige, elternPflichtAn } from "@/lib/eltern";
 import { istBeta, schalterAn } from "@/lib/schalter";
 import { lernenZeigenLesen } from "@/lib/wer-lernt-was";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "../texte";
 import BereichKopf, { NurAnsehenHinweis } from "../BereichKopf";
 import LernenZeigen from "../LernenZeigen";
 import MeineDaten from "../MeineDaten";
 import { kontoNutzer } from "../konto-daten";
 
-export const metadata: Metadata = { title: "Daten und Privatsphäre – Mein Konto" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].meta.daten };
+}
 
 export default async function DatenSeite() {
   const nutzer = await kontoNutzer();
+  const t = TEXTE[await spracheAktuell()].daten;
   const [ki, elternAn] = await Promise.all([kiEinwilligungLesen(nutzer.id), elternPflichtAn(nutzer)]);
   // Etappe 4: Alter und Eltern (nur Schüler:innen, wenn der Schalter „eltern_zustimmung“ für sie an ist)
   const eltern = elternAn ? await elternAnzeige(nutzer.id) : null;
@@ -31,7 +36,7 @@ export default async function DatenSeite() {
         nachKi={
           eltern && (
             <section className="panel sprung-ziel" id="eltern">
-              <h2>Alter und Eltern</h2>
+              <h2>{t.eltern}</h2>
               <ElternBereich start={eltern} />
             </section>
           )
@@ -39,7 +44,8 @@ export default async function DatenSeite() {
       />
       {lernenZeigen !== null && <LernenZeigen an={lernenZeigen} beta={lernenBeta} />}
       <p className="leise klein">
-        Mehr dazu in der <Link href="/datenschutz">Datenschutzerklärung</Link>.
+        {t.mehr}
+        <Link href="/datenschutz">{t.datenschutz}</Link>.
       </p>
     </div>
   );

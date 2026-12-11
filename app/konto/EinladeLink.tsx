@@ -4,9 +4,11 @@ import { qrSvg } from "@/lib/einladungen";
 import { seitenUrl } from "@/lib/mail";
 import { codeAnzeigen } from "@/lib/plaene";
 import { schalterAn } from "@/lib/schalter";
+import { spracheAktuell } from "@/lib/sprache-server";
 import type { AktuellerNutzer } from "@/lib/session";
 import Link from "next/link";
 import Kopieren from "./Kopieren";
+import { TEXTE } from "./texte";
 
 /**
  * Etappe 5 (Schalter „einladungslinks“): „Freund:innen einladen“ – persönlicher Link /e/<code> mit Kopieren-Knopf, QR
@@ -15,6 +17,8 @@ import Kopieren from "./Kopieren";
  */
 export default async function EinladeLink({ nutzer }: { nutzer: AktuellerNutzer }) {
   if (nutzer.demo || !(await schalterAn("einladungslinks", nutzer))) return null;
+  const t = TEXTE[await spracheAktuell()];
+  const e = t.einladen;
   const code = await einladeCodeVon(nutzer.id, !nutzer.ansichtVon);
   const anzahl = await anzahlEingeladen(nutzer.id);
   // Etappe 9: mit dem Einladungs-Programm gibt es Belohnungen – dann hierher verlinken (app/freunde)
@@ -24,14 +28,15 @@ export default async function EinladeLink({ nutzer }: { nutzer: AktuellerNutzer 
   return (
     <section className="konto-karte" id="einladen" data-einladecode={code ?? ""}>
       <h2>
-        Freund:innen einladen <SchalterBeta schalter="einladungslinks" titel="Neue Funktion, noch nicht für alle" />
+        {e.titel} <SchalterBeta schalter="einladungslinks" titel={e.beta} />
       </h2>
       {programm ? (
         <p className="leise klein" id="einladen-programm-link">
-          Dein persönlicher Link. Wunsch-Link, Fortschritt und Belohnungen findest du unter <Link href="/freunde">Freunde einladen</Link>.
+          {e.programm1}
+          <Link href="/freunde">{e.programmLink}</Link>.
         </p>
       ) : (
-        <p className="leise klein">Dein persönlicher Link. Wer sich darüber anmeldet, wird bei dir gezählt. Es gibt dafür keine Belohnung – nur die Freude am gemeinsamen Lernen.</p>
+        <p className="leise klein">{e.text}</p>
       )}
       {code ? (
         <>
@@ -39,18 +44,20 @@ export default async function EinladeLink({ nutzer }: { nutzer: AktuellerNutzer 
             <code className="mono" id="einlade-link" style={{ overflowWrap: "anywhere" }}>
               {link}
             </code>
-            <Kopieren text={link} label="Link kopieren" />
+            <Kopieren text={link} label={t.kopieren.linkKopieren} />
           </div>
           <p className="leise klein">
-            Code: <span className="mono">{codeAnzeigen(code)}</span>
+            {e.code}
+            <span className="mono">{codeAnzeigen(code)}</span>
           </p>
           <div className="einladen-qr" style={{ maxWidth: 180 }} dangerouslySetInnerHTML={{ __html: qr }} />
         </>
       ) : (
-        <p className="leise klein">Noch kein Link angelegt.</p>
+        <p className="leise klein">{e.keinLink}</p>
       )}
       <p id="einlade-anzahl">
-        <b>{anzahl}</b> {anzahl === 1 ? "Person hat sich" : "Personen haben sich"} über deinen Link angemeldet.
+        <b>{anzahl}</b> {e.anzahl(anzahl)}
+        {e.ueber}
       </p>
     </section>
   );

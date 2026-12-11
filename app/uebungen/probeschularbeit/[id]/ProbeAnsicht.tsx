@@ -8,7 +8,10 @@ import { KorrekturAnzeige } from "@/components/bloecke/Lernhilfen";
 import type { UebungsErgebnis } from "@/components/bloecke/uebung-kontext";
 import type { Block } from "@/lib/bloecke";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
-import { ab, NOTE_NAME, NOTE_TEXT, schluesselTabelle } from "@/lib/notenschluessel";
+import { ab, schluesselTabelle } from "@/lib/notenschluessel";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { noteName, noteText } from "../../texte";
+import { TEXTE } from "../texte";
 import type { ProbeAufgabe, ProbeErgebnis } from "@/lib/probeschularbeit";
 import { probeAbgebenAktion, probeLoeschenAktion, probeNochmalAktion, probeStartenAktion, probeStatusAktion } from "../aktionen";
 
@@ -25,6 +28,9 @@ const uhr = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "
 
 /** Probeschularbeit: bauen lassen → Start mit Uhr → Abgabe → Ergebnis mit Punkten je Aufgabe und Note */
 export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, rechnerAn }: Props) {
+  const sprache = useSprache();
+  const t = TEXTE[sprache];
+  const m = useMeldung();
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -79,11 +85,11 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
           }
         })
         .catch(() => {
-          setMeldung("Die Abgabe hat nicht geklappt. Bitte nochmal versuchen.");
+          setMeldung(t.abgabeFehler);
           setWertet(false);
         });
     }, 700);
-  }, [abgegeben, gestartet, probe.id, probe.fach, router]);
+  }, [abgegeben, gestartet, probe.id, probe.fach, router, t.abgabeFehler]);
 
   // Uhr – läuft sie in dieser Sitzung ab, wird automatisch abgegeben
   useEffect(() => {
@@ -106,9 +112,9 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
   if (baut) {
     return (
       <section className="panel stapel" role="status" data-test="probe-baut">
-        <b>Die KI stellt deine Probeschularbeit zusammen …</b>
+        <b>{t.stelltZusammen}</b>
         <p className="leise" style={{ margin: 0 }}>
-          Das dauert meist 20–60 Sekunden. Die Uhr startet erst, wenn du auf „Los“ tippst.
+          {t.dauertHinweis}
         </p>
         <div className="lade-balken" aria-hidden />
       </section>
@@ -119,7 +125,7 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
     return (
       <section className="panel stapel">
         <p className="meldung fehler" style={{ margin: 0 }}>
-          {set.fehler || "Das hat nicht geklappt."}
+          {m(set.fehler) || t.nichtGeklappt}
         </p>
         <div className="reihe">
           <button
@@ -134,10 +140,10 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
               })
             }
           >
-            Nochmal versuchen
+            {t.nochmal}
           </button>
         </div>
-        {meldung && <p className="leise klein">{meldung}</p>}
+        {meldung && <p className="leise klein">{m(meldung)}</p>}
       </section>
     );
   }
@@ -147,31 +153,29 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
     return (
       <section className="sticker gerade stapel" data-test="probe-bereit">
         <div className="reihe" style={{ justifyContent: "space-between", gap: 10 }}>
-          <span className="kicker">Bereit?</span>
-          <span className="leise klein">
-            {aufgaben.length} Aufgaben · {max} Punkte · {probe.minuten} min
-          </span>
+          <span className="kicker">{t.bereit}</span>
+          <span className="leise klein">{t.umfang(aufgaben.length, max, probe.minuten)}</span>
         </div>
         <ol className="klein" style={{ margin: 0, paddingLeft: 20 }}>
           {aufgaben.map((a) => (
             <li key={a.nr}>
-              {a.titel} <span className="leise">· {a.punkte} P.</span>
+              {a.titel} <span className="leise">{t.punkteKurz(a.punkte)}</span>
             </li>
           ))}
         </ol>
-        <table className="ps-schluessel" aria-label={`Notenschlüssel · ${max} Punkte`}>
+        <table className="ps-schluessel" aria-label={t.schluesselLabel(max)}>
           <tbody>
             {schluesselTabelle(max, probe.schluessel).map((z) => (
               <tr key={z.note}>
                 <td>{z.note}</td>
-                <td>{z.text}</td>
-                <td className="leise klein">{z.note < 5 ? `${z.von}–${z.bis} Punkte` : `unter ${z.bis + 1} Punkten`}</td>
+                <td>{noteText(z.note, sprache)}</td>
+                <td className="leise klein">{z.note < 5 ? t.vonBis(z.von, z.bis) : t.unterPunkten(z.bis + 1)}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="ps-hinweis" style={{ margin: 0 }}>
-          Wie echt: Uhr läuft, keine Lösungen bis zur Abgabe. Ist die Zeit um, wird automatisch abgegeben.
+          {t.wieEcht}
         </p>
         <div className="reihe" style={{ gap: 10 }}>
           <button
@@ -189,21 +193,21 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
               })
             }
           >
-            Los – Uhr starten
+            {t.los}
           </button>
           <button
             type="button"
             className="knopf geist klein warn-text"
             disabled={laeuft}
             onClick={() => {
-              if (!window.confirm("Diese Probeschularbeit löschen?")) return;
+              if (!window.confirm(t.loeschenFrage)) return;
               starten(async () => {
                 await probeLoeschenAktion(probe.id);
                 router.push("/uebungen/probeschularbeit");
               });
             }}
           >
-            Löschen
+            {t.loeschen}
           </button>
         </div>
       </section>
@@ -216,21 +220,19 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
         <b className={`ps-uhr${rest < 60 ? " knapp" : ""}`} aria-live="off" data-test="probe-uhr">
           ⏱ {uhr(rest)}
         </b>
-        <span className="leise klein">
-          {aufgaben.length} Aufgaben · {max} Punkte{rest === 0 ? " · Zeit um – bitte abgeben" : ""}
-        </span>
+        <span className="leise klein">{t.laeuft(aufgaben.length, max, rest === 0)}</span>
         <button type="button" className="knopf klein" onClick={abgeben} disabled={abgegeben}>
-          Abgeben
+          {t.abgeben}
         </button>
       </section>
       {wertet && (
         <p className="panel" role="status">
-          Wird ausgewertet … offene Antworten liest die KI.
+          {t.wertet}
         </p>
       )}
       {meldung && (
         <p className="meldung fehler klein" role="alert">
-          {meldung}
+          {m(meldung)}
         </p>
       )}
       <ErgebnisSammler quelle={null} kiQuelle={`set:${set.id}`} pruefung abgegeben={abgegeben} weiter={(e) => ergebnisse.current.set(`${e.blockId}:${e.nr}`, e)}>
@@ -239,7 +241,7 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
       {!abgegeben && (
         <div className="reihe" style={{ justifyContent: "center" }}>
           <button type="button" className="knopf lime" onClick={abgeben}>
-            Abgeben
+            {t.abgeben}
           </button>
         </div>
       )}
@@ -249,6 +251,9 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
 
 /** Ergebnis: Noten-Sticker, Punkte je Aufgabe, „Hier hast du Punkte verloren“, Bewertung offener Antworten */
 function Ergebnis({ probe, set, ergebnis, vorige, rechnerAn }: Pick<Props, "probe" | "set" | "ergebnis" | "vorige" | "rechnerAn"> & { ergebnis: ProbeErgebnis }) {
+  const sprache = useSprache();
+  const t = TEXTE[sprache];
+  const m = useMeldung();
   const punkte = probe.punkte ?? 0;
   const max = probe.maxPunkte;
   const note = probe.note ?? 5;
@@ -258,28 +263,27 @@ function Ergebnis({ probe, set, ergebnis, vorige, rechnerAn }: Pick<Props, "prob
   const schwach = [...ergebnis.aufgaben].filter((a) => a.punkte < a.max).sort((a, b) => a.punkte / a.max - b.punkte / b.max)[0];
   const verloren = ergebnis.aufgaben.filter((a) => a.punkte < a.max).sort((a, b) => b.max - b.punkte - (a.max - a.punkte));
   const offene = ergebnis.aufgaben.filter((a) => a.bewertungen?.length);
-  const vergleich = vorige && vorige.maxPunkte > 0 ? (vorige.maxPunkte === max ? `${punkte - vorige.punkte >= 0 ? "+" : "−"}${Math.abs(punkte - vorige.punkte)} Punkte` : `${ergebnis.prozent - Math.round((vorige.punkte / vorige.maxPunkte) * 100) >= 0 ? "+" : "−"}${Math.abs(ergebnis.prozent - Math.round((vorige.punkte / vorige.maxPunkte) * 100))} Prozentpunkte`) : null;
+  const vergleich = vorige && vorige.maxPunkte > 0 ? (vorige.maxPunkte === max ? t.vergleichPunkte(punkte - vorige.punkte >= 0 ? "+" : "−", Math.abs(punkte - vorige.punkte)) : t.vergleichProzent(ergebnis.prozent - Math.round((vorige.punkte / vorige.maxPunkte) * 100) >= 0 ? "+" : "−", Math.abs(ergebnis.prozent - Math.round((vorige.punkte / vorige.maxPunkte) * 100)))) : null;
   return (
     <>
       <section className="sticker gerade stapel" data-test="probe-ergebnis" role="status">
         <div className="ps-kopf">
-          <div className="ps-note" aria-label={`Note ${note}: ${NOTE_TEXT[note]}`}>
-            <small>Probe-SA</small>
+          <div className="ps-note" aria-label={t.noteLabel(note, noteText(note, sprache))}>
+            <small>{t.probeSa}</small>
             <b data-test="probe-note">{note}</b>
-            <span>{NOTE_TEXT[note]}</span>
+            <span>{noteText(note, sprache)}</span>
           </div>
           <div className="stapel" style={{ gap: 6 }}>
             <div className="ps-punkte" data-test="probe-punkte">
-              {punkte} <small>von {max} Punkten ({ergebnis.prozent} %)</small>
+              {punkte} <small>{t.vonPunkten(max, ergebnis.prozent)}</small>
             </div>
             <span className="klein">
-              {note > 1 ? `Noch ${besser} ${besser === 1 ? "Punkt" : "Punkte"} bis zum ${NOTE_NAME[note - 1]}.` : "Mehr geht nicht – stark!"}
-              {note < 5 ? ` ${polster} ${polster === 1 ? "Punkt" : "Punkte"} Polster zum ${NOTE_NAME[note + 1]}.` : ""}
+              {note > 1 ? t.besser(besser, noteName(note - 1, sprache)) : t.bestNote}
+              {note < 5 ? t.polster(polster, noteName(note + 1, sprache)) : ""}
             </span>
             {vorige && vergleich && (
               <span className="klein leise" data-test="probe-vergleich">
-                Letzte Probeschularbeit: {vorige.note ? `Note ${vorige.note}, ` : ""}
-                {vorige.punkte}/{vorige.maxPunkte} Punkte → <b>{vergleich}</b>
+                {t.letzte(vorige.note, vorige.punkte, vorige.maxPunkte)}<b>{vergleich}</b>
               </span>
             )}
           </div>
@@ -299,62 +303,58 @@ function Ergebnis({ probe, set, ergebnis, vorige, rechnerAn }: Pick<Props, "prob
             </div>
           ))}
         </div>
-        {ergebnis.hinweis && <p className="meldung klein">{ergebnis.hinweis}</p>}
+        {ergebnis.hinweis && <p className="meldung klein">{m(ergebnis.hinweis)}</p>}
         <div className="reihe" style={{ gap: 8 }}>
           {rechnerAn && (
             <Link href={`/uebungen/notenrechner?fach=${probe.fach}&probe=${note}`} className="knopf klein" data-test="zum-rechner">
-              Was brauche ich für den Zweier? →
+              {t.zumRechner}
             </Link>
           )}
           <Link href={`/uebungen/probeschularbeit?fach=${probe.fach}${probe.pruefungRef ? `&pruefung=${encodeURIComponent(probe.pruefungRef)}` : ""}`} className="knopf geist klein">
-            Neue Probeschularbeit
+            {t.neue}
           </Link>
         </div>
       </section>
 
       {verloren.length > 0 && (
         <section className="app-kachel ps-verlust" data-test="probe-verloren">
-          <h2 style={{ fontSize: 20 }}>Hier hast du Punkte verloren</h2>
+          <h2 style={{ fontSize: 20 }}>{t.verloren}</h2>
           {verloren.map((a) => (
             <div key={a.nr} className="ps-verlust-p">
               <span className="ps-minus">−{a.max - a.punkte}</span>
               <div className="stapel" style={{ gap: 4 }}>
-                <b>
-                  Aufgabe {a.nr}: {a.titel}
-                </b>
+                <b>{t.aufgabe(a.nr, a.titel)}</b>
                 {a.fehler.slice(0, 2).map((f, i) => (
                   <span key={i} className="klein">
-                    {f.frage.replace(/\s+/g, " ").slice(0, 160)} – deine Antwort: <b>{f.deine.slice(0, 120) || "–"}</b>, richtig: <b>{f.loesung.replace(/\s+/g, " ").slice(0, 160) || "–"}</b>
+                    {f.frage.replace(/\s+/g, " ").slice(0, 160)}{t.deineAntwort}<b>{f.deine.slice(0, 120) || "–"}</b>{t.richtig}<b>{f.loesung.replace(/\s+/g, " ").slice(0, 160) || "–"}</b>
                   </span>
                 ))}
               </div>
             </div>
           ))}
           <Link href={`/uebungen/fehlerheft?fach=${probe.fach}`} className="klein">
-            Üben: deine Fehler aus dieser Probeschularbeit stehen im Fehlerheft →
+            {t.zumFehlerheft}
           </Link>
         </section>
       )}
 
       {offene.map((a) => (
         <section key={a.nr} className="app-kachel" data-test="probe-offen">
-          <h2 style={{ fontSize: 20 }}>
-            Aufgabe {a.nr}: {a.titel} · {a.punkte}/{a.max} Punkte
-          </h2>
+          <h2 style={{ fontSize: 20 }}>{t.aufgabePunkte(a.nr, a.titel, a.punkte, a.max)}</h2>
           {a.bewertungen!.map((b, i) => (
             <div key={i} className="stapel" style={{ gap: 8 }}>
               <b>{b.frage}</b>
               <p className="klein" style={{ margin: 0, whiteSpace: "pre-wrap" }}>
                 {b.antwort || "–"}
               </p>
-              {b.korrektur ? <KorrekturAnzeige k={b.korrektur} /> : <p className="leise klein">{b.hinweis ?? "Nicht bewertet."}</p>}
+              {b.korrektur ? <KorrekturAnzeige k={b.korrektur} /> : <p className="leise klein">{m(b.hinweis) ?? t.nichtBewertet}</p>}
             </div>
           ))}
         </section>
       ))}
 
       <details className="panel">
-        <summary>Aufgaben mit Lösungen ansehen</summary>
+        <summary>{t.loesungen}</summary>
         <BloeckeAnzeige bloecke={set.bloecke} materialien={{}} />
       </details>
     </>

@@ -16,6 +16,8 @@ import { hinweisGesehen } from "@/app/tour/aktionen";
 import { wowAn } from "@/components/wow/bewegung";
 import { abhakMoment, feiern } from "@/components/wow/feier";
 import { HakenZeichen } from "@/components/wow/Haken";
+import { useSprache } from "@/components/SprachKontext";
+import { HINWEIS_TEXTE } from "@/components/hinweise-texte";
 
 export type SchrittName = "klasse" | "foto" | "uebung" | "pruefung";
 
@@ -32,6 +34,8 @@ const FERTIG_GEZEIGT = new Set<string>();
 
 export default function ErsteSchritte({ erledigt, nutzer }: { erledigt: Record<SchrittName, boolean>; nutzer: string }) {
   const router = useRouter();
+  const t = HINWEIS_TEXTE[useSprache()].ersteSchritte;
+  const feier = t.feier;
   const [weg, setWeg] = useState(false);
   // gerade eben alles erledigt (seit dem letzten Besuch): Karte einmal zeigen, mit Feier
   const [geradeFertig, setGeradeFertig] = useState(false);
@@ -67,30 +71,31 @@ export default function ErsteSchritte({ erledigt, nutzer }: { erledigt: Record<S
       setGeradeFertig(true);
       FERTIG_GEZEIGT.add(nutzer);
     }
-    const t = setTimeout(() => {
+    const uhr = setTimeout(() => {
       for (const k of neu) abhakMoment(karte.current?.querySelector(`[data-test="es-${k}"]`) ?? null);
-      if (alles) feiern(karte.current?.querySelector(".es-kopf") ?? null, "Startklar.");
+      if (alles) feiern(karte.current?.querySelector(".es-kopf") ?? null, feier);
     }, 400);
-    return () => clearTimeout(t);
-  }, [nutzer, stand]);
+    return () => clearTimeout(uhr);
+  }, [nutzer, stand, feier]);
 
   if (weg || (fertig === SCHRITTE.length && !geradeFertig)) return null;
   const jetzt = SCHRITTE.find((s) => !erledigt[s.k]);
   return (
-    <section ref={karte} className={`heute-karte es-karte${geradeFertig ? " es-fertig" : ""}`} aria-label="Erste Schritte" data-test="erste-schritte">
+    <section ref={karte} className={`heute-karte es-karte${geradeFertig ? " es-fertig" : ""}`} aria-label={t.titel} data-test="erste-schritte">
       <div className="es-kopf">
-        <h2>{geradeFertig ? "Erste Schritte: alles erledigt" : "Erste Schritte"}</h2>
+        <h2>{geradeFertig ? t.allesErledigt : t.titel}</h2>
         <span className="es-stand" data-test="es-stand">
-          {fertig} von {SCHRITTE.length} erledigt
+          {t.stand(fertig, SCHRITTE.length)}
         </span>
       </div>
-      <div className="es-fort" role="progressbar" aria-label="Fortschritt" aria-valuemin={0} aria-valuemax={SCHRITTE.length} aria-valuenow={fertig}>
+      <div className="es-fort" role="progressbar" aria-label={t.fortschritt} aria-valuemin={0} aria-valuemax={SCHRITTE.length} aria-valuenow={fertig}>
         <i style={{ width: `${Math.max((fertig / SCHRITTE.length) * 100, 3)}%` }} />
       </div>
       <ol className="es-liste">
         {SCHRITTE.map((s) => {
           const f = erledigt[s.k];
           const j = s === jetzt;
+          const st = t.schritte[s.k];
           return (
             <li key={s.k} className={`es-schritt${f ? " fertig" : ""}${j ? " jetzt" : ""}`} data-test={`es-${s.k}`} data-erledigt={f ? "ja" : "nein"}>
               <span className="es-titel">
@@ -98,14 +103,14 @@ export default function ErsteSchritte({ erledigt, nutzer }: { erledigt: Record<S
                   <HakenZeichen />
                 </span>
                 <span>
-                  {s.titel}
-                  {f && <span className="sr-only"> (erledigt)</span>}
+                  {st.titel}
+                  {f && <span className="sr-only">{t.erledigt}</span>}
                 </span>
               </span>
-              {!f && <p>{s.text}</p>}
+              {!f && <p>{st.text}</p>}
               {!f && (
                 <Link href={s.href} className={`knopf ${j ? "lime" : "geist"} klein`}>
-                  {s.knopf}
+                  {st.knopf}
                 </Link>
               )}
             </li>
@@ -125,7 +130,7 @@ export default function ErsteSchritte({ erledigt, nutzer }: { erledigt: Record<S
             });
           }}
         >
-          {geradeFertig ? "Schließen" : "Ausblenden"}
+          {geradeFertig ? t.schliessen : t.ausblenden}
         </button>
       </div>
     </section>

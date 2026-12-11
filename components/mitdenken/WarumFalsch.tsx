@@ -6,6 +6,8 @@ import { warumFalschKi } from "@/app/uebungen/warum-falsch";
 import Md from "@/components/bloecke/Md";
 import { bewegungAn } from "@/components/wow/bewegung";
 import { useMitdenken } from "./an";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * „Warum falsch?“ (Schalter „mitdenken“) neben einer falschen Antwort – nach dem Prüfen und im Fehlerheft.
@@ -14,6 +16,8 @@ import { useMitdenken } from "./an";
  */
 export default function WarumFalsch({ frage, deine, richtig, formel, werte, stellen }: { frage: string } & DiagnoseEingabe) {
   const an = useMitdenken();
+  const t = TEXTE[useSprache()].warum;
+  const m = useMeldung();
   const [antwort, setAntwort] = useState<{ text: string; ki: boolean; ok: boolean } | null>(null);
   const [laeuft, starten] = useTransition();
   if (!an) return null;
@@ -26,9 +30,9 @@ export default function WarumFalsch({ frage, deine, richtig, formel, werte, stel
     starten(async () => {
       try {
         const r = await warumFalschKi(frage, deine, Array.isArray(richtig) ? richtig[0] : richtig);
-        setAntwort({ text: r.text, ki: r.ok, ok: r.ok });
+        setAntwort({ text: r.ok ? r.text : (m(r.text) ?? r.text), ki: r.ok, ok: r.ok });
       } catch {
-        setAntwort({ text: "Das hat gerade nicht geklappt. Vergleiche deine Antwort Schritt für Schritt mit der Angabe.", ki: false, ok: false });
+        setAntwort({ text: t.fehler, ki: false, ok: false });
       }
     });
   };
@@ -36,14 +40,14 @@ export default function WarumFalsch({ frage, deine, richtig, formel, werte, stel
     <span className="warum-falsch" data-bewegt={antwort && bewegungAn() ? "" : undefined}>
       {!antwort && (
         <button type="button" className="warum-knopf" onClick={fragen} disabled={laeuft} aria-busy={laeuft || undefined}>
-          {laeuft ? "Prepped überlegt …" : "Warum falsch?"}
+          {laeuft ? t.ueberlegt : t.knopf}
         </button>
       )}
       <span className="warum-text" role="status" aria-live="polite">
         {antwort &&
           (antwort.ki ? (
             <>
-              <Md text={antwort.text} inline kiAntwort /> <small className="leise">· KI, zählt als 1 Tutor-Frage</small>
+              <Md text={antwort.text} inline kiAntwort /> <small className="leise">{t.ki}</small>
             </>
           ) : (
             antwort.text

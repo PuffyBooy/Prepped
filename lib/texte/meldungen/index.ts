@@ -13,10 +13,12 @@ import * as lernen from "./lernen";
 import * as ueben from "./ueben";
 import * as konto from "./konto";
 import * as allgemein from "./allgemein";
+import * as sozial from "./sozial";
+import * as abgaben from "./abgaben";
 
 export type Bereich = { EN: Record<string, string>; MUSTER?: [RegExp, string][] };
 
-const BEREICHE: Bereich[] = [allgemein, anmelden, rahmen, tutor, lernen, ueben, konto];
+const BEREICHE: Bereich[] = [allgemein, anmelden, rahmen, tutor, lernen, ueben, konto, sozial, abgaben];
 const EN: Record<string, string> = Object.assign({}, ...BEREICHE.map((b) => b.EN));
 const MUSTER: [RegExp, string][] = BEREICHE.flatMap((b) => b.MUSTER ?? []);
 

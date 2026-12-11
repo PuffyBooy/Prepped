@@ -3,7 +3,9 @@ import { useRef, useState, useTransition } from "react";
 import { verkleinern } from "@/lib/browser/bild";
 import { hochladen as senden } from "@/lib/browser/hochladen";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { abgabeDateiEntfernen } from "./aktionen";
+import { TEXTE } from "./texte";
 
 type Datei = { id: number; dateiname: string; groesse: number };
 
@@ -12,6 +14,8 @@ type Datei = { id: number; dateiname: string; groesse: number };
  * Roh und gestreamt (lib/browser/hochladen.ts), große PDFs in Teilen, mit Fortschritt in Prozent.
  */
 export default function DateiAbgabe({ blattId, start, gesperrt, maxMb }: { blattId: number; start: Datei[]; gesperrt: boolean; maxMb: number }) {
+  const t = TEXTE[useSprache()].datei;
+  const m = useMeldung();
   const [dateien, setDateien] = useState(start);
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const [laeuft, setLaeuft] = useState<number | null>(null);
@@ -26,7 +30,7 @@ export default function DateiAbgabe({ blattId, start, gesperrt, maxMb }: { blatt
     for (const roh of Array.from(liste)) {
       const datei = await verkleinern(roh);
       if (datei.size > maxMb * 1024 * 1024) {
-        setMeldung({ ok: false, text: `„${datei.name}“ ist zu groß (höchstens ${maxMb} MB).` });
+        setMeldung({ ok: false, text: t.zuGross(datei.name, maxMb) });
         break;
       }
       setLaeuft(0);
@@ -48,8 +52,8 @@ export default function DateiAbgabe({ blattId, start, gesperrt, maxMb }: { blatt
 
   return (
     <section className="panel">
-      <h2>Ausarbeitung hochladen</h2>
-      <p className="leise klein">Fotos von deinem Heft oder ein PDF (höchstens {maxMb} MB pro Datei). Nur du und deine Lehrkraft sehen sie.</p>
+      <h2>{t.titel}</h2>
+      <p className="leise klein">{t.text(maxMb)}</p>
       {dateien.length > 0 && (
         <ul className="stapel" style={{ gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
           {dateien.map((d) => (
@@ -70,7 +74,7 @@ export default function DateiAbgabe({ blattId, start, gesperrt, maxMb }: { blatt
                     })
                   }
                 >
-                  Entfernen
+                  {t.entfernen}
                 </button>
               )}
             </li>
@@ -81,11 +85,11 @@ export default function DateiAbgabe({ blattId, start, gesperrt, maxMb }: { blatt
         <div className="reihe">
           <input ref={eingabe} type="file" accept="image/*,.heic,application/pdf" multiple hidden onChange={(e) => hochladen(e.target.files)} />
           <button type="button" className="knopf" disabled={laeuft !== null} onClick={() => eingabe.current?.click()}>
-            {laeuft !== null ? `Lädt hoch … ${laeuft} %` : "📷 Foto oder PDF hochladen"}
+            {laeuft !== null ? t.laedt(laeuft) : t.hochladen}
           </button>
         </div>
       )}
-      {meldung && <p className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`}>{meldung.text}</p>}
+      {meldung && <p className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`}>{m(meldung.text)}</p>}
     </section>
   );
 }

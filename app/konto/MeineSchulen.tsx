@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import SchulWahl from "@/components/SchulWahl";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 import { alsHauptschule, schuleHinzufuegen, schuleVerlassenAktion, schulCodeEinloesen, type SchulErgebnis } from "./schul-aktionen";
 
 export type MeineSchuleZeile = {
@@ -16,17 +18,13 @@ export type MeineSchuleZeile = {
   mailDomains: string[];
 };
 
-const BESTAETIGT: Record<NonNullable<MeineSchuleZeile["bestaetigtDurch"]>, string> = {
-  mail_domain: "per Schul-Mail",
-  code: "per Code",
-  lehrkraft: "durch eine Lehrkraft",
-  admin: "durch den Admin",
-};
-
 /** „Meine Schule(n)“ im Konto: Schulen ansehen, bestätigen, Hauptschule wählen, verlassen, hinzufügen. */
 export default function MeineSchulen({ schulen, nurAnsehen = false }: { schulen: MeineSchuleZeile[]; nurAnsehen?: boolean }) {
   // nach erfolgreichem Hinzufügen die Schulwahl leeren (neuer key)
   const [wahlNr, setWahlNr] = useState(0);
+  const tt = TEXTE[useSprache()];
+  const t = tt.meineSchulen;
+  const m = useMeldung();
   const [hinzu, hinzuAktion, hinzuLaeuft] = useActionState<SchulErgebnis | null, FormData>(async (vorher, daten) => {
     const r = await schuleHinzufuegen(vorher, daten);
     if (r.ok) setWahlNr((n) => n + 1);
@@ -35,9 +33,9 @@ export default function MeineSchulen({ schulen, nurAnsehen = false }: { schulen:
 
   return (
     <section className="panel" id="schulen">
-      <h2>Meine Schule{schulen.length === 1 ? "" : "n"}</h2>
+      <h2>{t.titel(schulen.length)}</h2>
       {schulen.length === 0 ? (
-        <p className="leise klein">Du bist noch keiner Schule zugeordnet. Such unten deine Schule – oder bleib ohne Schule.</p>
+        <p className="leise klein">{t.keine}</p>
       ) : (
         <ul className="meine-schulen">
           {schulen.map((s) => (
@@ -48,25 +46,25 @@ export default function MeineSchulen({ schulen, nurAnsehen = false }: { schulen:
       {!nurAnsehen && (
         <form className="stapel" style={{ gap: 10 }} action={hinzuAktion} aria-labelledby="schule-hinzu-titel">
           <h3 id="schule-hinzu-titel" className="klein-titel">
-            Schule hinzufügen
+            {t.hinzufuegen}
           </h3>
           <div className="feld">
-            <label htmlFor="schule-hinzu-suche">Schule</label>
+            <label htmlFor="schule-hinzu-suche">{t.schule}</label>
             <SchulWahl key={wahlNr} id="schule-hinzu-suche" name="schuleId" ohne={schulen.map((s) => s.id)} />
           </div>
           <div className="feld">
-            <label htmlFor="schule-hinzu-code">Schul-Code (optional)</label>
+            <label htmlFor="schule-hinzu-code">{t.codeOptional}</label>
             <input className="eingabe mono" id="schule-hinzu-code" name="schulCode" autoComplete="off" autoCapitalize="none" maxLength={40} style={{ maxWidth: 260 }} />
-            <span className="hilfe">Damit ist die Schule gleich bestätigt. Mit einer Schul-Mail-Adresse geht es auch ohne Code.</span>
+            <span className="hilfe">{t.codeHilfe}</span>
           </div>
           <div>
             <button className="knopf" type="submit" disabled={hinzuLaeuft}>
-              {hinzuLaeuft ? "Einen Moment …" : "Schule hinzufügen"}
+              {hinzuLaeuft ? tt.einenMoment : t.hinzufuegen}
             </button>
           </div>
           {hinzu && (
             <p className={`meldung ${hinzu.ok ? "ok" : "fehler"} klein`} role="status">
-              {hinzu.text}
+              {m(hinzu.text)}
             </p>
           )}
         </form>
@@ -76,6 +74,9 @@ export default function MeineSchulen({ schulen, nurAnsehen = false }: { schulen:
 }
 
 function SchulZeile({ s, nurAnsehen }: { s: MeineSchuleZeile; nurAnsehen: boolean }) {
+  const tt = TEXTE[useSprache()];
+  const t = tt.meineSchulen;
+  const m = useMeldung();
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<SchulErgebnis | null>(null);
   const [codeOffen, setCodeOffen] = useState(false);
@@ -83,7 +84,7 @@ function SchulZeile({ s, nurAnsehen }: { s: MeineSchuleZeile; nurAnsehen: boolea
   const [verlassenFrage, setVerlassenFrage] = useState(false);
   const ausfuehren = (f: () => Promise<SchulErgebnis>) =>
     starten(async () => {
-      const r = await f().catch(() => ({ ok: false, text: "Das hat nicht geklappt. Versuch es bitte nochmal." }));
+      const r = await f().catch(() => ({ ok: false, text: t.fehler }));
       setMeldung(r);
       if (r.ok) {
         setCodeOffen(false);
@@ -102,35 +103,35 @@ function SchulZeile({ s, nurAnsehen }: { s: MeineSchuleZeile; nurAnsehen: boolea
       </div>
       <div className="reihe">
         <span className="abzeichen">{s.rolleText}</span>
-        {s.haupt && <span className="abzeichen lime">Hauptschule</span>}
+        {s.haupt && <span className="abzeichen lime">{t.hauptschule}</span>}
         {s.bestaetigtDurch ? (
-          <span className="abzeichen gruen">bestätigt ({BESTAETIGT[s.bestaetigtDurch]})</span>
+          <span className="abzeichen gruen">{t.bestaetigt(t.bestaetigtDurch[s.bestaetigtDurch])}</span>
         ) : (
-          <span className="abzeichen grau">noch nicht bestätigt</span>
+          <span className="abzeichen grau">{t.nichtBestaetigt}</span>
         )}
       </div>
       {!s.bestaetigtDurch && (
         <p className="leise klein">
-          Bestätigen kannst du die Schule mit deiner Schul-Mail-Adresse
-          {s.mailDomains.length > 0 ? ` (${s.mailDomains.map((d) => "@" + d).join(", ")} – unter „E-Mail-Adresse“ eintragen und die Schule nochmal hinzufügen)` : ""} oder mit dem
-          Schul-Code, den du von deiner Schule bekommst.
+          {t.bestaetigenText}
+          {s.mailDomains.length > 0 ? t.bestaetigenDomains(s.mailDomains.map((d) => "@" + d).join(", ")) : ""}
+          {t.bestaetigenCode}
         </p>
       )}
       {!nurAnsehen && (
         <div className="reihe">
           {!s.bestaetigtDurch && !codeOffen && (
             <button type="button" className="knopf geist klein" onClick={() => setCodeOffen(true)} disabled={laeuft}>
-              Code eingeben
+              {t.codeEingeben}
             </button>
           )}
           {!s.haupt && (
             <button type="button" className="knopf geist klein" onClick={() => ausfuehren(() => alsHauptschule(s.id))} disabled={laeuft}>
-              Als Hauptschule
+              {t.alsHauptschule}
             </button>
           )}
           {!verlassenFrage && (
             <button type="button" className="knopf warn klein" onClick={() => setVerlassenFrage(true)} disabled={laeuft}>
-              Verlassen
+              {t.verlassen}
             </button>
           )}
         </div>
@@ -144,7 +145,7 @@ function SchulZeile({ s, nurAnsehen }: { s: MeineSchuleZeile; nurAnsehen: boolea
           }}
         >
           <label htmlFor={codeId} className="klein">
-            Schul-Code
+            {t.schulCode}
           </label>
           <input
             id={codeId}
@@ -158,17 +159,18 @@ function SchulZeile({ s, nurAnsehen }: { s: MeineSchuleZeile; nurAnsehen: boolea
             autoFocus
           />
           <button type="submit" className="knopf klein" disabled={laeuft}>
-            Bestätigen
+            {t.bestaetigen}
           </button>
           <button type="button" className="knopf geist klein" onClick={() => setCodeOffen(false)}>
-            Abbrechen
+            {tt.abbrechen}
           </button>
         </form>
       )}
       {!nurAnsehen && verlassenFrage && (
-        <div className="hinweis reihe" role="group" aria-label={`${s.name} verlassen?`}>
+        <div className="hinweis reihe" role="group" aria-label={t.verlassenFrage(s.name)}>
           <span className="klein">
-            <b>{s.name}</b> wirklich verlassen? Eine Bestätigung geht dabei verloren.
+            <b>{s.name}</b>
+            {t.verlassenText}
           </span>
           <button
             type="button"
@@ -179,16 +181,16 @@ function SchulZeile({ s, nurAnsehen }: { s: MeineSchuleZeile; nurAnsehen: boolea
               ausfuehren(() => schuleVerlassenAktion(s.id));
             }}
           >
-            Ja, verlassen
+            {t.jaVerlassen}
           </button>
           <button type="button" className="knopf geist klein" onClick={() => setVerlassenFrage(false)}>
-            Abbrechen
+            {tt.abbrechen}
           </button>
         </div>
       )}
       {meldung && (
         <p className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`} role="status">
-          {meldung.text}
+          {m(meldung.text)}
         </p>
       )}
     </li>

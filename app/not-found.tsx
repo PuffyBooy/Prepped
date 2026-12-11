@@ -3,15 +3,23 @@ import Link from "next/link";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
 import { demoAn } from "@/lib/oeffentlich";
+import { link } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { HEUTE_TEXTE } from "./heute-texte";
 
-export const metadata: Metadata = {
-  title: { absolute: "Seite nicht gefunden · Prepped" },
-  robots: { index: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const sprache = await spracheAktuell();
+  return {
+    title: { absolute: HEUTE_TEXTE[sprache].nichtGefunden.meta },
+    robots: { index: false },
+  };
+}
 
 /** 404 (Etappe 6, Vorlage fehler-404): „Hier gibt's nichts zum Abhaken.“ */
 export default async function NichtGefunden() {
   const demo = await demoAn();
+  const sprache = await spracheAktuell();
+  const t = HEUTE_TEXTE[sprache].nichtGefunden;
   return (
     <OeffentlicherRahmen seite="fehler-404" familie="f3">
       <section className="o-fehler">
@@ -23,87 +31,87 @@ export default async function NichtGefunden() {
                   <use href="#h" />
                 </svg>
               </i>
-              Fehler 404
+              {t.kicker}
             </span>
             <h1>
-              {"Hier gibt's nichts zum "}
+              {t.titel}
               <span className="o-mark">
-                Abhaken.
+                {t.mark}
                 <MarkHaken />
               </span>
             </h1>
-            <p className="o-lead">Diese Seite gibt es nicht oder nicht mehr.</p>
+            <p className="o-lead">{t.lead}</p>
             <div className="o-aktionen">
-              <Link className="o-knopf" href="/">
-                {"Zur Startseite "}
+              <Link className="o-knopf" href={link(sprache, "/")}>
+                {t.startseite}
                 <Pfeil />
               </Link>
               <Link className="o-knopf o-geist" href="/schulen">
-                Finde deine Schule
+                {t.schule}
               </Link>
             </div>
           </div>
           <div className="o-buehne" aria-hidden="true">
             <div className="o-sticker o-check">
-              <span className="o-klabel">Checkliste · Seite öffnen</span>
+              <span className="o-klabel">{t.checkliste}</span>
               <ul>
                 <li className="o-fertig">
                   <Ok />
-                  <span>Link angeklickt</span>
+                  <span>{t.angeklickt}</span>
                 </li>
                 <li className="o-fertig">
                   <Ok />
-                  <span>Prepped geladen</span>
+                  <span>{t.geladen}</span>
                 </li>
                 <li className="o-nein">
                   <i className="o-box o-leer" />
-                  <span>Seite gefunden</span>
-                  <span className="o-x">fehlt</span>
+                  <span>{t.gefunden}</span>
+                  <span className="o-x">{t.fehlt}</span>
                 </li>
               </ul>
             </div>
             <div className="o-stempel404">
               <div>
-                <small>Seite</small>
+                <small>{t.seite}</small>
                 <b>404</b>
-                <small>nicht gefunden</small>
+                <small>{t.nicht}</small>
               </div>
             </div>
           </div>
         </div>
       </section>
       <section className="o-innen o-wege" aria-labelledby="t-wege">
-        <h2 id="t-wege">Vielleicht suchst du das:</h2>
+        <h2 id="t-wege">{t.wege}</h2>
         <div className="o-karten">
           {demo && (
             <Link className="o-weg" href="/demo">
               <b>
-                {"Demo "}
+                {t.demo}
                 <span>→</span>
               </b>
-              <span>Prepped ohne Login ausprobieren.</span>
+              <span>{t.demoText}</span>
             </Link>
           )}
-          <Link className="o-weg" href="/so-funktionierts">
+          <Link className="o-weg" href={link(sprache, "/so-funktionierts")}>
             <b>
-              {"So funktioniert's "}
+              {t.so}
               <span>→</span>
             </b>
-            <span>Vom Foto zur Lernseite in drei Schritten.</span>
+            <span>{t.soText}</span>
           </Link>
           <Link className="o-weg" href="/hilfe">
             <b>
-              {"Hilfe "}
+              {t.hilfe}
               <span>→</span>
             </b>
-            <span>Antworten auf die häufigsten Fragen.</span>
+            <span>{t.hilfeText}</span>
           </Link>
           <Link className="o-weg" href="/login">
             <b>
-              {"Anmelden "}
+              {t.anmelden}
               <span>→</span>
             </b>
-            <span>Zurück zu deinem Stoff.</span>
+            <span>{t.anmeldenText}</span>
           </Link>
         </div>
       </section>

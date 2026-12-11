@@ -2,6 +2,8 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import Ikon, { type IkonName } from "@/components/Ikon";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "@/components/kleine-texte";
 
 const TEXT_MAX = 2000;
 const BILD_MAX_MB = 5;
@@ -9,10 +11,11 @@ const BILD_ARTEN = "image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp";
 const EREIGNIS = "prepped:feedback";
 
 export type FeedbackArt = "idee" | "fehler" | "lob";
-const ARTEN: { art: FeedbackArt; name: string; ikon: IkonName; frage: string; beispiel: string }[] = [
-  { art: "idee", name: "Idee", ikon: "wuensche", frage: "Was würde dir das Lernen leichter machen?", beispiel: "Zum Beispiel: Lernkarten auch andersrum abfragen." },
-  { art: "fehler", name: "Fehler", ikon: "kaefer", frage: "Was hast du gemacht, was ist passiert?", beispiel: "Zum Beispiel: Beim Speichern passiert nichts." },
-  { art: "lob", name: "Lob", ikon: "herz", frage: "Was klappt richtig gut?", beispiel: "Zum Beispiel: Die Probetests sind genau wie die Schularbeit." },
+// Name, Frage und Beispiel stehen in components/kleine-texte.ts (feedback.arten)
+const ARTEN: { art: FeedbackArt; ikon: IkonName }[] = [
+  { art: "idee", ikon: "wuensche" },
+  { art: "fehler", ikon: "kaefer" },
+  { art: "lob", ikon: "herz" },
 ];
 
 /** Öffnet den Feedback-Dialog von woanders (Fußzeile „Feedback & Wünsche“, Kachel „Dein Wunsch“ in der Mitgliedschaft) */
@@ -22,10 +25,11 @@ export function feedbackOeffnen(art: FeedbackArt = "idee") {
 
 /** Link „Feedback & Wünsche“ in der Fußzeile der App */
 export function FeedbackLink() {
+  const t = TEXTE[useSprache()].feedback;
   return (
     <button type="button" className="link-knopf fusszeile-feedback" onClick={() => feedbackOeffnen("idee")}>
       <Ikon name="wuensche" groesse={15} />
-      Feedback & Wünsche
+      {t.link}
     </button>
   );
 }
@@ -37,6 +41,8 @@ export function FeedbackLink() {
  * Gerät/Browser liest der Server grob aus dem User-Agent (POST /api/feedback, lib/feedback.ts) → Admin → Feedback.
  */
 export default function FeedbackKnopf() {
+  const t = TEXTE[useSprache()].feedback;
+  const m = useMeldung();
   const pfad = usePathname();
   const [offen, setOffen] = useState(false);
   const [art, setArt] = useState<FeedbackArt>("idee");
@@ -49,7 +55,7 @@ export default function FeedbackKnopf() {
   const knopf = useRef<HTMLButtonElement>(null);
   const fenster = useRef<HTMLDivElement>(null);
   const titelId = useId();
-  const gewaehlt = ARTEN.find((a) => a.art === art)!;
+  const gewaehlt = t.arten[art];
 
   function schliessen() {
     setOffen(false);
@@ -96,12 +102,12 @@ export default function FeedbackKnopf() {
     setMeldung(null);
     if (!f) return setBild(null);
     if (!/^image\/(png|jpeg|webp)$/.test(f.type) && !/\.(png|jpe?g|webp)$/i.test(f.name)) {
-      setMeldung({ ok: false, text: "Nur Bilder als PNG, JPEG oder WebP." });
+      setMeldung({ ok: false, text: t.nurBilder });
       if (dateiFeld.current) dateiFeld.current.value = "";
       return setBild(null);
     }
     if (f.size > BILD_MAX_MB * 1024 * 1024) {
-      setMeldung({ ok: false, text: `Das Bild ist zu groß (höchstens ${BILD_MAX_MB} MB).` });
+      setMeldung({ ok: false, text: t.zuGross(BILD_MAX_MB) });
       if (dateiFeld.current) dateiFeld.current.value = "";
       return setBild(null);
     }
@@ -126,12 +132,12 @@ export default function FeedbackKnopf() {
         setText("");
         setBild(null);
         if (dateiFeld.current) dateiFeld.current.value = "";
-        setMeldung({ ok: true, text: "Danke! Dein Feedback ist angekommen." });
+        setMeldung({ ok: true, text: t.danke });
       } else {
-        setMeldung({ ok: false, text: j?.text || "Das hat nicht geklappt. Bitte versuch es nochmal." });
+        setMeldung({ ok: false, text: m(j?.text) || t.nichtGeklappt });
       }
     } catch {
-      setMeldung({ ok: false, text: "Keine Verbindung. Bitte versuch es nochmal." });
+      setMeldung({ ok: false, text: t.keineVerbindung });
     }
     setLaeuft(false);
   }
@@ -144,15 +150,15 @@ export default function FeedbackKnopf() {
         className={`feedback-knopf${offen ? " offen" : ""}`}
         aria-expanded={offen}
         aria-haspopup="dialog"
-        aria-label="Feedback"
+        aria-label={t.knopf}
         onClick={() => {
           setOffen((o) => !o);
           if (meldung?.ok) setMeldung(null);
         }}
-        title="Feedback geben: Idee, Fehler oder Lob"
+        title={t.knopfTitel}
       >
         <Ikon name="tutor" groesse={18} />
-        <span className="feedback-knopf-text">Feedback</span>
+        <span className="feedback-knopf-text">{t.knopf}</span>
       </button>
       {offen && (
         <>
@@ -160,10 +166,10 @@ export default function FeedbackKnopf() {
           <div ref={fenster} className="feedback-fenster" role="dialog" aria-modal="true" aria-labelledby={titelId}>
             <div className="feedback-kopf">
               <div>
-                <h2 id={titelId}>Sag&apos;s uns.</h2>
-                <p>Landet direkt bei uns im Postfach. Wir lesen alles.</p>
+                <h2 id={titelId}>{t.titel}</h2>
+                <p>{t.unterTitel}</p>
               </div>
-              <button type="button" className="feedback-zu" aria-label="Schließen" onClick={schliessen}>
+              <button type="button" className="feedback-zu" aria-label={t.schliessen} onClick={schliessen}>
                 <Ikon name="schliessen" groesse={17} />
               </button>
             </div>
@@ -173,12 +179,12 @@ export default function FeedbackKnopf() {
                   {meldung.text}
                 </p>
                 <button type="button" className="knopf geist klein" onClick={() => setMeldung(null)}>
-                  Noch etwas schreiben
+                  {t.nochEtwas}
                 </button>
               </div>
             ) : (
               <form onSubmit={senden} className="feedback-formular">
-                <div className="feedback-arten" role="radiogroup" aria-label="Worum geht's?">
+                <div className="feedback-arten" role="radiogroup" aria-label={t.worum}>
                   {ARTEN.map((a) => (
                     <button
                       key={a.art}
@@ -190,7 +196,7 @@ export default function FeedbackKnopf() {
                       onClick={() => setArt(a.art)}
                     >
                       <Ikon name={a.ikon} groesse={22} />
-                      {a.name}
+                      {t.arten[a.art].name}
                     </button>
                   ))}
                 </div>
@@ -216,8 +222,8 @@ export default function FeedbackKnopf() {
                     <Ikon name="bild" groesse={20} />
                   </span>
                   <span>
-                    <b>{bild ? bild.name : "Bildschirmfoto anhängen"}</b>
-                    <small>{bild ? "Siehst nur du und wir." : `Freiwillig. PNG, JPEG oder WebP, höchstens ${BILD_MAX_MB} MB.`}</small>
+                    <b>{bild ? bild.name : t.anhaengen}</b>
+                    <small>{bild ? t.nurDu : t.freiwillig(BILD_MAX_MB)}</small>
                   </span>
                   {bild ? (
                     <button
@@ -229,10 +235,10 @@ export default function FeedbackKnopf() {
                         if (dateiFeld.current) dateiFeld.current.value = "";
                       }}
                     >
-                      Entfernen
+                      {t.entfernen}
                     </button>
                   ) : (
-                    <span className="feedback-anhang-wahl">Auswählen</span>
+                    <span className="feedback-anhang-wahl">{t.auswaehlen}</span>
                   )}
                   <input ref={dateiFeld} id={`${titelId}-bild`} name="bild" type="file" accept={BILD_ARTEN} className="sr-only" onChange={(e) => bildWaehlen(e.target.files?.[0] ?? null)} />
                 </label>
@@ -242,10 +248,10 @@ export default function FeedbackKnopf() {
                   </p>
                 )}
                 <div className="feedback-unten">
-                  <small>Wir schicken die Seite und dein Gerät mit, sonst nichts.</small>
+                  <small>{t.mitgeschickt}</small>
                   <button type="submit" className="knopf lime" disabled={laeuft || !text.trim()}>
                     <Ikon name="pfeil" groesse={18} />
-                    {laeuft ? "Sendet …" : "Abschicken"}
+                    {laeuft ? t.sendet : t.abschicken}
                   </button>
                 </div>
               </form>

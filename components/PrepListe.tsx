@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { checklisteSchluessel, lernplanRechnen, type PrepPunkt } from "@/lib/lernplan";
 import { HakenFeld } from "@/components/wow/Haken";
 import { abhakMoment, feiernWennFertig } from "@/components/wow/feier";
+import { useSprache } from "@/components/SprachKontext";
+import { HINWEIS_TEXTE } from "@/components/hinweise-texte";
 
 export type { PrepPunkt };
 
@@ -58,6 +60,7 @@ export function useAbgehakt(pruefungId: string) {
  */
 export default function PrepListe({ pruefungId, titel, datumText, punkte, tage, eingebettet = false }: Props & { eingebettet?: boolean }) {
   const Titel = eingebettet ? "h2" : "h1";
+  const t = HINWEIS_TEXTE[useSprache()].prep;
   const { erledigt, umschalten } = useAbgehakt(pruefungId);
 
   // Lernplan: die offenen Punkte gleichmäßig auf die Tage bis zur Prüfung verteilen; der letzte Tag bleibt zum Wiederholen frei
@@ -71,15 +74,15 @@ export default function PrepListe({ pruefungId, titel, datumText, punkte, tage, 
       <Titel className="prep-titel">
         {offen === 0 ? (
           <>
-            Alles abgehakt.
+            {t.allesAbgehakt}
             <br />
-            Du bist prepped.
+            {t.duBistPrepped}
           </>
         ) : (
           <>
-            Noch {offen} {offen === 1 ? "Punkt" : "Punkte"},
+            {t.noch(offen)}
             <br />
-            dann bist du prepped.
+            {t.dannPrepped}
           </>
         )}
       </Titel>
@@ -87,13 +90,12 @@ export default function PrepListe({ pruefungId, titel, datumText, punkte, tage, 
       {tage !== undefined && offen > 0 && (
         <p className="lernplan" role="note">
           {tage <= 0 ? (
-            <>📅 Heute ist die Prüfung – viel Erfolg!</>
+            <>{t.heuteIst}</>
           ) : tage === 1 ? (
-            <>📅 Morgen ist die Prüfung: heute nur noch wiederholen – Lernkarten und Probetest, nichts Neues mehr.</>
+            <>{t.morgen}</>
           ) : (
             <>
-              📅 <b>Lernplan:</b> heute {proTag} {proTag === 1 ? "Punkt" : "Punkte"} (markiert), dann bist du bis zum Vortag fertig und hast einen Tag zum
-              Wiederholen.
+              📅 <b>{t.lernplan}</b>{t.planText(proTag)}
             </>
           )}
         </p>
@@ -106,7 +108,7 @@ export default function PrepListe({ pruefungId, titel, datumText, punkte, tage, 
             <div className="leise klein">{datumText}</div>
           </div>
           <div className="prep-fortschritt">
-            <div className="prep-balken" role="progressbar" aria-valuemin={0} aria-valuemax={punkte.length} aria-valuenow={fertig} aria-label="Abgehakt">
+            <div className="prep-balken" role="progressbar" aria-valuemin={0} aria-valuemax={punkte.length} aria-valuenow={fertig} aria-label={t.abgehakt}>
               <i style={{ width: `${prozent}%` }} />
             </div>
             <b>
@@ -137,15 +139,15 @@ export default function PrepListe({ pruefungId, titel, datumText, punkte, tage, 
                 </label>
                 {p === naechster ? (
                   <Link href={p.href} className="prep-chip">
-                    {heute.has(p.id) && lerntage ? "heute · als Nächstes" : "als Nächstes"}
+                    {heute.has(p.id) && lerntage ? t.heuteNaechstes : t.naechstes}
                   </Link>
                 ) : heute.has(p.id) ? (
                   <Link href={p.href} className="prep-chip heute">
-                    heute
+                    {t.heute}
                   </Link>
                 ) : (
-                  <Link href={p.href} className="prep-oeffnen" aria-label={`${p.titel} öffnen`}>
-                    öffnen
+                  <Link href={p.href} className="prep-oeffnen" aria-label={t.oeffnenLabel(p.titel)}>
+                    {t.oeffnen}
                   </Link>
                 )}
               </li>
@@ -155,15 +157,15 @@ export default function PrepListe({ pruefungId, titel, datumText, punkte, tage, 
         <div className="prep-fuss">
           {naechster && (
             <Link href={naechster.href} className="knopf">
-              Weiter: {naechster.titel}
+              {t.weiter(naechster.titel)}
             </Link>
           )}
           <Link href={`/pruefungen/${pruefungId}`} className="knopf geist">
-            Was kommt dran?
+            {t.wasKommt}
           </Link>
         </div>
       </div>
-      <p className="leise klein">Abhaken wird nur auf diesem Gerät gespeichert.</p>
+      <p className="leise klein">{t.nurGeraet}</p>
     </section>
   );
 }

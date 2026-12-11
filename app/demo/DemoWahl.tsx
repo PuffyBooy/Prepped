@@ -2,11 +2,12 @@
 import { useState, useTransition } from "react";
 import Logo from "@/components/Logo";
 import { Pfeil } from "@/components/oeffentlich/Symbole";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { useBotSchutz } from "@/lib/browser/botschutz";
 import { demoStarten } from "./aktionen";
+import { TEXTE } from "./texte";
 
 type Rolle = "schueler" | "lehrkraft";
-const NAME: Record<Rolle, string> = { schueler: "Schüler:in", lehrkraft: "Lehrkraft" };
 
 /**
  * Rollenwahl und Start der Demo (Vorlage demo: Schritt 1 „Wer bist du?“, Schritt 2 „Los geht's“). Die Karten-Inhalte
@@ -26,6 +27,8 @@ export default function DemoWahl({
   const [wird, setWird] = useState<Rolle | null>(null);
   const [, starten] = useTransition();
   const botLoesung = useBotSchutz();
+  const t = TEXTE[useSprache()].wahl;
+  const m = useMeldung();
 
   return (
     <>
@@ -40,7 +43,7 @@ export default function DemoWahl({
       <div className="o-dm-start">
         <h2 className="o-dm-frage">
           <span className="o-dm-schritt">2</span>
-          Los geht&apos;s
+          {t.losGehts}
         </h2>
         <button
           type="button"
@@ -60,14 +63,14 @@ export default function DemoWahl({
           }}
         >
           <span>
-            {laeuft ? "Weiter zur Demo als " : "Demo starten als "}
-            <span className="o-dm-wer">{NAME[rolle]}</span>
+            {laeuft ? t.weiter : t.starten}
+            <span className="o-dm-wer">{t.rolle[rolle]}</span>
           </span>
           <Pfeil />
         </button>
         {fehler && (
           <p className="o-meldung o-fehler" role="alert">
-            {fehler}
+            {t.meldungen[fehler] ?? m(fehler)}
           </p>
         )}
         {hinweis}
@@ -80,7 +83,7 @@ export default function DemoWahl({
           <div className="dm-intro-balken">
             <i />
           </div>
-          <p className="dm-intro-spruch">{wird === "lehrkraft" ? "Deine Klasse wird vorbereitet …" : "Deine Checkliste wird vorbereitet …"}</p>
+          <p className="dm-intro-spruch">{wird === "lehrkraft" ? t.laedtKlasse : t.laedtCheckliste}</p>
         </div>
       )}
     </>

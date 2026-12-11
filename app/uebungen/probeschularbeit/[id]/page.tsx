@@ -12,13 +12,18 @@ import { probeLesen, vorigeProbe } from "@/lib/probeschularbeit";
 import { nutzerPflicht } from "@/lib/session";
 import ProbeAnsicht from "./ProbeAnsicht";
 import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "../texte";
 
-export const metadata: Metadata = { title: "Probeschularbeit" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].titel };
+}
 
 type Props = { params: Promise<{ id: string }> };
 
 export default async function ProbeSeite({ params }: Props) {
   const ich = await nutzerPflicht();
+  const t = TEXTE[await spracheAktuell()];
   const id = idAusText((await params).id);
   if (!id || ich.ansichtVon) notFound();
   const p = await probeLesen(ich.id, id);
@@ -28,17 +33,17 @@ export default async function ProbeSeite({ params }: Props) {
     <main className="seite" style={{ maxWidth: 820 }}>
       <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
         <Link href="/uebungen/probeschularbeit" className="knopf geist klein">
-          ← Probeschularbeiten
+          {t.zurueck}
         </Link>
         {istMathe(p.probe.fach) && <FormelsammlungKnopf />}
       </div>
       <header className="stapel" style={{ gap: 6 }}>
         <p className="kicker">
-          {namen.get(p.probe.fach) ?? p.probe.fach} · Probeschularbeit · {p.probe.minuten} min
+          {t.kicker(namen.get(p.probe.fach) ?? p.probe.fach, p.probe.minuten)}
         </p>
         <h1 style={{ fontSize: "clamp(28px, 5vw, 40px)" }}>{p.set.titel.replace(/^Probeschularbeit: /, "")}</h1>
         <p className="leise klein" style={{ margin: 0 }}>
-          Von der KI aus deinem Stoff zusammengestellt – kann Fehler enthalten. Wenn dir etwas komisch vorkommt, frag den Tutor oder deine Lehrkraft.
+          {t.kiHinweis}
         </p>
       </header>
       <ProbeAnsicht

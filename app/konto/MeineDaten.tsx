@@ -2,12 +2,18 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { kiWiderrufen, kontoEndgueltigLoeschen } from "./aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { SPRACHEN } from "@/lib/sprache";
+import { TEXTE } from "./texte";
 
 type Props = { kiErteiltAm: string | null; istAdmin: boolean; benutzername: string };
 
 /** Datenschutz im Konto: KI-Einwilligung widerrufen, Daten herunterladen, Konto löschen. */
 export default function MeineDaten({ kiErteiltAm, istAdmin, benutzername, nachKi }: Props & { nachKi?: React.ReactNode }) {
   const router = useRouter();
+  const sprache = useSprache();
+  const t = TEXTE[sprache].daten;
+  const m = useMeldung();
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const [eingabe, setEingabe] = useState("");
@@ -15,12 +21,10 @@ export default function MeineDaten({ kiErteiltAm, istAdmin, benutzername, nachKi
   return (
     <>
       <section className="panel sprung-ziel" id="ki">
-        <h2>KI-Tutor</h2>
+        <h2>{t.ki}</h2>
         {kiErteiltAm ? (
           <>
-            <p>
-              Du hast am {new Date(kiErteiltAm).toLocaleDateString("de-AT")} zugestimmt, dass deine Fragen an den KI-Anbieter geschickt werden.
-            </p>
+            <p>{t.kiZugestimmt(new Date(kiErteiltAm).toLocaleDateString(SPRACHEN[sprache].intl))}</p>
             <button
               type="button"
               className="knopf geist"
@@ -28,32 +32,32 @@ export default function MeineDaten({ kiErteiltAm, istAdmin, benutzername, nachKi
               onClick={() =>
                 starten(async () => {
                   await kiWiderrufen();
-                  setMeldung({ ok: true, text: "Zustimmung widerrufen. Der Tutor fragt dich vor der nächsten Frage wieder." });
+                  setMeldung({ ok: true, text: t.widerrufen });
                   router.refresh();
                 })
               }
               style={{ justifySelf: "start" }}
             >
-              Zustimmung widerrufen
+              {t.widerrufenKnopf}
             </button>
           </>
         ) : (
-          <p className="leise">Du hast dem KI-Tutor noch nicht zugestimmt. Er fragt dich, bevor du ihn das erste Mal benutzt.</p>
+          <p className="leise">{t.kiNicht}</p>
         )}
       </section>
 
       {nachKi}
 
       <section className="panel sprung-ziel" id="meine-daten">
-        <h2>Meine Daten</h2>
-        <p>Lade alles herunter, was am Server über dich gespeichert ist: Konto, Sitzungen, Tutor-Gespräche, Wünsche, Fragen, Mitschriften.</p>
+        <h2>{t.meineDaten}</h2>
+        <p>{t.meineDatenText}</p>
         <a className="knopf geist" href="/api/konto/daten" download style={{ justifySelf: "start" }}>
-          Meine Daten herunterladen
+          {t.herunterladen}
         </a>
       </section>
 
       <section className="panel sprung-ziel konto-gefahr" id="loeschen">
-        <h2>Konto löschen</h2>
+        <h2>{t.loeschen}</h2>
         {istAdmin ? (
           <p className="leise">Das Admin-Konto kann sich nicht selbst löschen.</p>
         ) : (
@@ -69,15 +73,18 @@ export default function MeineDaten({ kiErteiltAm, istAdmin, benutzername, nachKi
             }}
           >
             <p>
-              Löscht dein Konto, deine Tutor-Gespräche, Wünsche, Fragen an die Lehrkraft und hochgeladenen Mitschriften <b>endgültig</b>. Das
-              lässt sich nicht rückgängig machen. Tipp zur Bestätigung deinen Benutzernamen <b className="mono">{benutzername}</b> ein.
+              {t.loeschenText1}
+              <b>{t.endgueltig}</b>
+              {t.loeschenText2}
+              <b className="mono">{benutzername}</b>
+              {t.loeschenText3}
             </p>
             <div className="feld">
-              <label htmlFor="loeschen-bestaetigung">Benutzername</label>
+              <label htmlFor="loeschen-bestaetigung">{t.benutzername}</label>
               <input id="loeschen-bestaetigung" className="eingabe" value={eingabe} onChange={(e) => setEingabe(e.target.value)} autoComplete="off" />
             </div>
             <button type="submit" className="knopf warn" disabled={laeuft || !eingabe.trim()} style={{ justifySelf: "start" }}>
-              Konto endgültig löschen
+              {t.loeschenKnopf}
             </button>
           </form>
         )}
@@ -85,7 +92,7 @@ export default function MeineDaten({ kiErteiltAm, istAdmin, benutzername, nachKi
 
       {meldung && (
         <p className={`meldung ${meldung.ok ? "ok" : "fehler"}`} role="status">
-          {meldung.text}
+          {m(meldung.text)}
         </p>
       )}
     </>

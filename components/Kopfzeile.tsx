@@ -19,6 +19,9 @@ import BetaAbzeichen from "@/components/BetaAbzeichen";
 import Avatar from "@/components/Avatar";
 import type { PersonBild } from "@/lib/avatar";
 import { BILD_FARBEN, initialen, type BildFarbe } from "@/lib/konto-bereiche";
+import type { Sprache } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { artKurzText, befehlUnter, navText, NAV_TEXTE } from "@/components/nav/texte";
 
 export type NavPruefung = { id: string; titel: string; artKurz: string; fachName: string; datumKurz: string };
 
@@ -59,18 +62,30 @@ export function adminLinks() {
   return ADMIN_BEREICHE.map((b) => ({ href: b.href, name: b.name, symbol: b.symbol }));
 }
 
-const ROLLE_TEXT: Record<AktuellerNutzer["rolle"], string> = { admin: "Admin", lehrkraft: "Lehrkraft", mitglied: "Schüler:in" };
+/** Navigation in der Sprache der Seite: Texte aus lib/navigation.ts übersetzen (components/nav/texte.ts) */
+function eintragIn(e: NavEintrag, sprache: Sprache): NavEintrag {
+  return { ...e, text: navText(e.text, sprache), kurz: navText(e.kurz, sprache), unter: navText(e.unter, sprache) };
+}
+function punktIn(p: NavPunkt, sprache: Sprache): NavPunkt {
+  if (p.art !== "menue") return { ...p, ...eintragIn(p, sprache) };
+  return {
+    ...p,
+    text: navText(p.text, sprache),
+    kurz: navText(p.kurz, sprache),
+    abschnitte: p.abschnitte.map((a) => ({ titel: navText(a.titel, sprache), eintraege: a.eintraege.map((e) => eintragIn(e, sprache)) })),
+  };
+}
 
-function Zaehler({ zahl, titel }: { zahl?: number; titel?: string }) {
+function Zaehler({ zahl, titel, sprache }: { zahl?: number; titel?: string; sprache: Sprache }) {
   return zahl ? (
-    <b className="zaehler" title={titel ?? `${zahl} neu`}>
+    <b className="zaehler" title={titel ?? NAV_TEXTE[sprache].neu(zahl)}>
       {zahl}
     </b>
   ) : null;
 }
 
 /** Ein Eintrag im Aufklapp-Menü (markiert sich, wenn man auf der Seite ist) */
-function MenueEintrag({ e }: { e: NavEintrag }) {
+function MenueEintrag({ e, sprache }: { e: NavEintrag; sprache: Sprache }) {
   return (
     <NavLink href={e.href} className="menue-mit-symbol">
       <NavSymbol name={e.symbol} groesse={18} />
@@ -82,24 +97,25 @@ function MenueEintrag({ e }: { e: NavEintrag }) {
       ) : (
         <span className="menue-text">{e.text}</span>
       )}
-      <Zaehler zahl={e.zahl} titel={e.zahl ? `${e.zahl} offen` : undefined} />
+      <Zaehler zahl={e.zahl} titel={e.zahl ? NAV_TEXTE[sprache].offen(e.zahl) : undefined} sprache={sprache} />
     </NavLink>
   );
 }
 
 /** Kommende Prüfungen (im Menü „Lernen“, breit als rechte Spalte) */
-function PruefungenListe({ pruefungen }: { pruefungen: NavPruefung[] }) {
+function PruefungenListe({ pruefungen, sprache }: { pruefungen: NavPruefung[]; sprache: Sprache }) {
   if (pruefungen.length === 0) return null;
+  const t = NAV_TEXTE[sprache];
   return (
-    <div className="menue-rechts" role="group" aria-label="Als Nächstes">
-      <span className="menue-titel">Als Nächstes</span>
+    <div className="menue-rechts" role="group" aria-label={t.alsNaechstes}>
+      <span className="menue-titel">{t.alsNaechstes}</span>
       {pruefungen.slice(0, 3).map((p) => (
         <Link key={p.id} href={`/pruefungen/${p.id}`} className="menue-zweizeilig">
           <span>
             {p.fachName}: {p.titel}
           </span>
           <small>
-            {p.artKurz} · {p.datumKurz}
+            {artKurzText(p.artKurz, sprache)} · {p.datumKurz}
           </small>
         </Link>
       ))}
@@ -108,12 +124,12 @@ function PruefungenListe({ pruefungen }: { pruefungen: NavPruefung[] }) {
 }
 
 /** Ein Punkt der Leiste oben: Link, „+ Hochladen“ oder Aufklapp-Menü */
-function Punkt({ p, pruefungen }: { p: NavPunkt; pruefungen: NavPruefung[] }) {
+function Punkt({ p, pruefungen, sprache }: { p: NavPunkt; pruefungen: NavPruefung[]; sprache: Sprache }) {
   if (p.art === "link")
     return (
       <NavLink href={p.href}>
         {p.text}
-        <Zaehler zahl={p.zahl} />
+        <Zaehler zahl={p.zahl} sprache={sprache} />
       </NavLink>
     );
   if (p.art === "hochladen")
@@ -131,10 +147,10 @@ function Punkt({ p, pruefungen }: { p: NavPunkt; pruefungen: NavPruefung[] }) {
       titel={
         <>
           {p.text}
-          <Zaehler zahl={p.zahl} />
+          <Zaehler zahl={p.zahl} sprache={sprache} />
         </>
       }
-      label={p.zahl ? `${p.text}, ${p.zahl} offen` : undefined}
+      label={p.zahl ? NAV_TEXTE[sprache].mitOffen(p.text, p.zahl) : undefined}
     >
       <div className="menue-links">
         {p.abschnitte.map((a, i) => (
@@ -142,20 +158,21 @@ function Punkt({ p, pruefungen }: { p: NavPunkt; pruefungen: NavPruefung[] }) {
             {i > 0 && <div className="menue-trenner" />}
             {a.titel && <span className="menue-titel">{a.titel}</span>}
             {a.eintraege.map((e) => (
-              <MenueEintrag key={e.href} e={e} />
+              <MenueEintrag key={e.href} e={e} sprache={sprache} />
             ))}
           </div>
         ))}
       </div>
-      {p.id === "lernen" && <PruefungenListe pruefungen={pruefungen} />}
+      {p.id === "lernen" && <PruefungenListe pruefungen={pruefungen} sprache={sprache} />}
     </NavMenue>
   );
 }
 
 /** Glocke: Postfach mit Zahl (Schüler; Lehrkräfte haben das Postfach in der Leiste) */
-function Glocke({ zahl }: { zahl: number }) {
+function Glocke({ zahl, sprache }: { zahl: number; sprache: Sprache }) {
+  const t = NAV_TEXTE[sprache];
   return (
-    <Link href="/postfach" className="glocke" aria-label={zahl ? `Postfach, ${zahl} neu` : "Postfach"}>
+    <Link href="/postfach" className="glocke" aria-label={zahl ? t.postfachNeu(zahl) : t.postfach}>
       <Ikon name="glocke" groesse={20} />
       {zahl > 0 && <b className="zaehler">{zahl}</b>}
     </Link>
@@ -178,8 +195,10 @@ function PersonSymbol({ nutzer, farbe }: { nutzer: AktuellerNutzer; farbe?: Bild
  * Breit: Logo · Hauptpunkte (Menüs klappen auf) · Suche · Glocke · Hell/Dunkel · Konto ▾.
  * Handy: oben Logo · Suche · Glocke · Konto ▾, unten die Leiste; Menüpunkte öffnen dort ein Blatt von unten.
  */
-export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null, tester = false, funktionen, bild = null, geraetGemerkt = false, mitLehrkraft = true, bildFarbe }: Props) {
-  const nav = navigation(nutzer.rolle, {
+export default async function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben, postfachNeu, zurFreigabe, gruppen, faecher, befehle, schule = null, tester = false, funktionen, bild = null, geraetGemerkt = false, mitLehrkraft = true, bildFarbe }: Props) {
+  const sprache = await spracheAktuell();
+  const t = NAV_TEXTE[sprache];
+  const navRoh = navigation(nutzer.rolle, {
     zahlen: { offeneAbgaben, postfachNeu, zurFreigabe },
     gruppen,
     fachPfade: faecher.map((f) => `/${f}`),
@@ -187,13 +206,14 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
     funktionen,
     mitLehrkraft,
   });
+  const nav = { oben: navRoh.oben.map((p) => punktIn(p, sprache)), unten: navRoh.unten.map((p) => punktIn(p, sprache)), konto: navRoh.konto.map((e) => eintragIn(e, sprache)) };
   const an = (k: string) => !funktionen || funktionen.includes(k);
-  const rolle = ROLLE_TEXT[nutzer.rolle];
+  const rolle = t.rolle[nutzer.rolle];
   return (
     <>
       <header className="kopf">
         <div className="kopf-innen">
-          <Link href="/" className="logo" aria-label={nutzer.rolle === "mitglied" ? "Zu Heute" : "Zur Startseite"}>
+          <Link href="/" className="logo" aria-label={nutzer.rolle === "mitglied" ? t.zuHeute : t.zurStartseite}>
             <Logo hoehe={25} schlicht />
           </Link>
           {schule && (
@@ -206,15 +226,15 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
             >
               {schule.logo && (
                 // eslint-disable-next-line @next/next/no-img-element -- kleines, geprüftes Schullogo (/api/schulen/<id>/logo)
-                <img src={schule.logo} alt={`Logo ${schule.name}`} height={28} />
+                <img src={schule.logo} alt={t.logoVon(schule.name)} height={28} />
               )}
               <span className="kopf-schule-name">{schule.name}</span>
             </Link>
           )}
 
-          <nav className="kopf-nav nav-breit" aria-label="Hauptmenü">
+          <nav className="kopf-nav nav-breit" aria-label={t.hauptmenue}>
             {nav.oben.map((p) => (
-              <Punkt key={p.id} p={p} pruefungen={an("pruefungen") ? pruefungen : []} />
+              <Punkt key={p.id} p={p} pruefungen={an("pruefungen") ? pruefungen : []} sprache={sprache} />
             ))}
           </nav>
 
@@ -228,11 +248,11 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
           </span>
 
           {!an("postfach") ? null : nutzer.rolle === "mitglied" ? (
-            <Glocke zahl={postfachNeu} />
+            <Glocke zahl={postfachNeu} sprache={sprache} />
           ) : (
             // Lehrkräfte haben das Postfach oben in der Leiste; am Handy nicht in der Leiste unten, darum dort die Glocke
             <span className="nav-schmal">
-              <Glocke zahl={postfachNeu} />
+              <Glocke zahl={postfachNeu} sprache={sprache} />
             </span>
           )}
 
@@ -251,7 +271,7 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
                 {tester && <BetaAbzeichen className="konto-beta" />}
               </>
             }
-            label={`Konto: ${nutzer.benutzername}`}
+            label={t.konto(nutzer.benutzername)}
           >
             <span className="menue-titel">
               {nutzer.benutzername} · {rolle}
@@ -263,11 +283,11 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
               )}
             </span>
             {nav.konto.map((e) => (
-              <MenueEintrag key={e.href} e={e} />
+              <MenueEintrag key={e.href} e={e} sprache={sprache} />
             ))}
             <div className="nav-schmal-block">
               <div className="menue-zeile">
-                <span>Darstellung</span>
+                <span>{t.darstellung}</span>
                 <FarbmodusWahl />
               </div>
             </div>
@@ -279,7 +299,7 @@ export default function Kopfzeile({ nutzer, pruefungen, farbmodus, offeneAbgaben
       <div className="nav-schmal-block">
         <UntenLeiste punkte={nav.unten} />
       </div>
-      <Befehle eintraege={befehle.filter((b) => pfadAn(b.href, funktionen))} adminSuche={nutzer.rolle === "admin" && !nutzer.ansichtVon} stoffSuche={an("suche")} />
+      <Befehle eintraege={befehle.filter((b) => pfadAn(b.href, funktionen)).map((b) => (sprache === "de" ? b : { ...b, titel: navText(b.titel, sprache), unter: befehlUnter(b.unter, sprache) }))} adminSuche={nutzer.rolle === "admin" && !nutzer.ansichtVon} stoffSuche={an("suche")} />
     </>
   );
 }

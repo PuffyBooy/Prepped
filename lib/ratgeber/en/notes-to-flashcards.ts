@@ -82,12 +82,12 @@ export default {
   ],
   verwandt: ["active-recall", "spaced-repetition", "learn-vocabulary-fast", "study-with-ai-without-cheating"],
   prepped:
-    "Prepped is a study app built for schools in Austria, and the app is in German for now. You take photos of your notes, board or worksheets, or upload PDF, Word or GoodNotes files, and Prepped makes a short study page, flashcards and exercises from them.",
+    "Prepped is a study app built for schools in Austria, and the app works in English too. You take photos of your notes, board or worksheets, or upload PDF, Word or GoodNotes files, and Prepped makes a short study page, flashcards and exercises from them.",
   inPrepped: [
     {
       nachAbschnitt: 0,
       titel: "Upload everything at once",
-      text: "Photos of your notes, the board or worksheets, plus PDF, Word and GoodNotes files: in Prepped you upload everything for one topic, and it makes flashcards from it. The app is in German for now.",
+      text: "Photos of your notes, the board or worksheets, plus PDF, Word and GoodNotes files: in Prepped you upload everything for one topic, and it makes flashcards from it.",
       bild: "/bilder/ratgeber/hochladen.webp",
       bildHoehe: 1258,
       alt: "The upload screen in Prepped (German interface): drag in or choose photos of notes, PDFs or worksheets",

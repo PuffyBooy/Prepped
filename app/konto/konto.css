@@ -164,3 +164,10 @@
 @media (max-width: 640px) {
   .avatar-bau { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Sprache (Konto → Darstellung): components/AppSprachWahl.tsx mit className, aussehen wie die Farbmodus-Wahl */
+.konto-sprach-wahl { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--line); justify-self: start; width: fit-content; }
+.konto-sprach-wahl .link-knopf { padding: 8px 14px; border-radius: 9px; color: var(--muted); font-weight: 600; text-decoration: none; }
+.konto-sprach-wahl .link-knopf:hover { color: var(--ink); text-decoration: none; }
+.konto-sprach-wahl .link-knopf[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.konto-sprach-wahl .link-knopf:disabled { opacity: 0.6; cursor: default; }

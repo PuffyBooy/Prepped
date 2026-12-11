@@ -3,14 +3,19 @@ import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { protokollieren } from "@/lib/protokoll";
 import { fremderBestaetigungsLink, zuSacreCoeurWennAn } from "@/lib/sacre-coeur-abfrage";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = { title: "E-Mail bestätigen", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel, robots: { index: false, follow: false } };
+}
 
 type Props = { searchParams: Promise<{ token?: string }> };
 
 /** Ziel des Links aus der Bestätigungs- bzw. Willkommens-Mail. */
 export default async function EmailBestaetigenSeite({ searchParams }: Props) {
   const { token = "" } = await searchParams;
+  const t = TEXTE[await spracheAktuell()];
   let ok = false;
   if (token) {
     try {
@@ -27,15 +32,15 @@ export default async function EmailBestaetigenSeite({ searchParams }: Props) {
   return (
     <main className="zentriert">
       <div className="karte-schmal stapel">
-        <span className="tag">E-Mail</span>
-        <h1>{ok ? "Bestätigt ✓" : "Link ungültig"}</h1>
+        <span className="tag">{t.tag}</span>
+        <h1>{ok ? t.bestaetigt : t.ungueltig}</h1>
         <p className="leise">
           {ok
-            ? "Danke! Deine E-Mail-Adresse ist bestätigt. Ein vergessenes Passwort kannst du jetzt selbst zurücksetzen."
-            : "Der Link ist abgelaufen oder wurde schon benutzt. Unter „Mein Konto“ kannst du eine neue Bestätigungs-Mail anfordern."}
+            ? t.okText
+            : t.fehlerText}
         </p>
         <Link href="/" className="knopf" style={{ justifySelf: "start" }}>
-          Weiter zu Prepped
+          {t.weiter}
         </Link>
       </div>
     </main>

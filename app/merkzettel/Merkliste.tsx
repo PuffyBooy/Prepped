@@ -5,6 +5,9 @@ import Ikon from "@/components/Ikon";
 import LeerZustand from "@/components/LeerZustand";
 import { merkzettelSchreiben, useMerkzettelRoh, type MerkEintrag } from "@/components/MerkStern";
 import Gespeichert, { useGespeichert } from "@/components/mitdenken/Gespeichert";
+import { useSprache } from "@/components/SprachKontext";
+import { SPRACHEN } from "@/lib/sprache";
+import { TEXTE } from "./texte";
 
 const gueltig = (e: unknown): e is MerkEintrag => {
   const x = e as Partial<MerkEintrag> | null;
@@ -14,6 +17,8 @@ const gueltig = (e: unknown): e is MerkEintrag => {
 /** Die Merkliste aus dem Browser-Speicher, mit Notiz pro Eintrag. */
 export default function Merkliste() {
   const roh = useMerkzettelRoh();
+  const sprache = useSprache();
+  const t = TEXTE[sprache];
   // Schalter „mitdenken“: „Gespeichert ✓“ unter der Notiz, die gerade gespeichert wurde
   const gespeichert = useGespeichert();
   const liste = useMemo<MerkEintrag[]>(() => {
@@ -32,7 +37,7 @@ export default function Merkliste() {
 
   if (liste.length === 0) {
     return (
-      <LeerZustand ikon="stern" text="Noch nichts gemerkt – tipp bei einem Thema auf „Merken“." knopf={{ href: "/faecher", text: "Zu den Fächern" }} />
+      <LeerZustand ikon="stern" text={t.leer} knopf={{ href: "/faecher", text: t.zuFaechern }} />
     );
   }
   return (
@@ -41,7 +46,7 @@ export default function Merkliste() {
         <li key={e.id} className="wunsch">
           <div className="wunsch-kopf">
             <span className="abzeichen grau">{e.unter}</span>
-            <span className="leise klein mono">{new Date(e.zeit).toLocaleDateString("de-AT", { day: "numeric", month: "short" })}</span>
+            <span className="leise klein mono">{new Date(e.zeit).toLocaleDateString(SPRACHEN[sprache].intl, { day: "numeric", month: "short" })}</span>
           </div>
           <Link href={e.href} className="wunsch-text" style={{ fontWeight: 700 }}>
             <Ikon name="stern" groesse={16} /> {e.titel}
@@ -50,8 +55,8 @@ export default function Merkliste() {
             className="eingabe klein-eingabe"
             defaultValue={e.notiz ?? ""}
             maxLength={300}
-            placeholder="Notiz, z. B. „Seite 3 nochmal anschauen“"
-            aria-label={`Notiz zu ${e.titel}`}
+            placeholder={t.notizPlatzhalter}
+            aria-label={t.notizZu(e.titel)}
             onBlur={(ev) => {
               const notiz = ev.target.value.trim();
               if (notiz !== (e.notiz ?? "")) void gespeichert.merken(() => aendern(e.id, (x) => ({ ...x, notiz })), e.id);
@@ -59,10 +64,10 @@ export default function Merkliste() {
           />
           <div className="reihe" style={{ gap: 6 }}>
             <Link href={e.href} className="knopf geist klein">
-              Öffnen
+              {t.oeffnen}
             </Link>
             <button type="button" className="knopf warn klein" onClick={() => aendern(e.id, () => null)}>
-              Entfernen
+              {t.entfernen}
             </button>
             <Gespeichert g={gespeichert} fuer={e.id} />
           </div>

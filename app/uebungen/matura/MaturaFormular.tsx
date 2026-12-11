@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { maturaSetAktion } from "../aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Fach = {
   id: string;
@@ -15,6 +17,8 @@ type Fach = {
 
 /** Fach, Teil und (je nach Fach) Bereich, Niveau oder Thema wählen – dann baut die KI das Set */
 export default function MaturaFormular({ faecher, rand }: { faecher: Fach[]; rand?: ReactNode }) {
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const router = useRouter();
   const [fachId, setFachId] = useState(faecher[0].id);
   const fach = faecher.find((f) => f.id === fachId) ?? faecher[0];
@@ -50,7 +54,7 @@ export default function MaturaFormular({ faecher, rand }: { faecher: Fach[]; ran
     >
       <div className="matura-einstellungen">
         <div className="einstellung">
-          <span id="m-fach-titel">1 · Fach wählen</span>
+          <span id="m-fach-titel">{t.fachWaehlen}</span>
           <div className="matura-faecher" role="radiogroup" aria-labelledby="m-fach-titel">
             {faecher.map((f) => (
               <button key={f.id} type="button" role="radio" aria-checked={f.id === fach.id} className={`matura-fach${f.id === fach.id ? " aktiv" : ""}`} onClick={() => wechseln(f.id)}>
@@ -62,19 +66,19 @@ export default function MaturaFormular({ faecher, rand }: { faecher: Fach[]; ran
           </div>
         </div>
         <div className="formular-raster">
-          <Segment id="m-teil" titel="2 · Teil" name="teil" wert={teil} setzen={setTeil} optionen={fach.teile.map((t) => ({ id: t.id, name: kurzName(t.name), lang: t.name }))} />
+          <Segment id="m-teil" titel={t.teil} name="teil" wert={teil} setzen={setTeil} optionen={fach.teile.map((t) => ({ id: t.id, name: kurzName(t.name), lang: t.name }))} />
           {fach.bereiche.length > 0 && (
             <Segment
               id="m-bereich"
-              titel="3 · Inhaltsbereich"
+              titel={t.bereich}
               name="bereich"
               wert={bereich}
               setzen={setBereich}
-              optionen={fach.bereiche.map((b) => ({ id: b.id, name: b.id === "gemischt" ? "Gemischt" : b.id, lang: b.name }))}
+              optionen={fach.bereiche.map((b) => ({ id: b.id, name: b.id === "gemischt" ? t.gemischt : b.id, lang: b.name }))}
             />
           )}
           {fach.niveaus.length > 0 && (
-            <Segment id="m-niveau" titel="3 · Niveau" name="niveau" wert={niveau} setzen={setNiveau} optionen={fach.niveaus.map((n) => ({ id: n, name: n, lang: n }))} />
+            <Segment id="m-niveau" titel={t.niveau} name="niveau" wert={niveau} setzen={setNiveau} optionen={fach.niveaus.map((n) => ({ id: n, name: n, lang: n }))} />
           )}
         </div>
         {fach.thema && (
@@ -86,30 +90,30 @@ export default function MaturaFormular({ faecher, rand }: { faecher: Fach[]; ran
       </div>
       <aside className="rand">
         <div className="rand-karte matura-set">
-          <h4>Dein Set</h4>
+          <h4>{t.deinSet}</h4>
           <div className="plan-zeile">
-            <span>Fach</span>
+            <span>{t.fach}</span>
             <b>{fach.name}</b>
           </div>
           <div className="plan-zeile">
-            <span>Teil</span>
+            <span>{t.teilKurz}</span>
             <b>{kurzName(teilName)}</b>
           </div>
           {minuten && (
             <div className="plan-zeile">
-              <span>Zeit im Prüfungsmodus</span>
-              <b>{minuten} Min.</b>
+              <span>{t.zeit}</span>
+              <b>{t.min(minuten)}</b>
             </div>
           )}
           <div className="plan-zeile">
-            <span>Format</span>
-            <b>wie Zentralmatura</b>
+            <span>{t.format}</span>
+            <b>{t.wieZentral}</b>
           </div>
-          {meldung && <p className="meldung fehler klein">{meldung}</p>}
+          {meldung && <p className="meldung fehler klein">{m(meldung)}</p>}
           <button className="knopf lime haupt-aktion" type="submit" disabled={laeuft || (Boolean(fach.thema?.pflicht) && !thema.trim())}>
-            {laeuft ? "Wird angelegt …" : "Matura-Set bauen →"}
+            {laeuft ? t.angelegt : t.bauen}
           </button>
-          {minuten && <span className="leise klein">Vorschlag für den Prüfungsmodus: {minuten} Minuten</span>}
+          {minuten && <span className="leise klein">{t.vorschlag(minuten)}</span>}
         </div>
         {rand}
       </aside>

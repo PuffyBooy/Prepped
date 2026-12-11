@@ -3,12 +3,13 @@ import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { after } from "next/server";
 import nodemailer, { type Transporter } from "nodemailer";
 import { db } from "@/lib/db";
-import { mailAusgang } from "@/lib/db/schema";
+import { mailAusgang, user } from "@/lib/db/schema";
 import { lesen, schreiben } from "@/lib/einstellungen";
 import { entschluesseln, lesbar, verschluesseln } from "@/lib/geheim";
 import { type MailInhalt, seiteEinsetzen } from "@/lib/mail-vorlagen";
 import { protokollieren } from "@/lib/protokoll";
 import { NutzerFehler } from "@/lib/fehler";
+import { istSprache, STANDARD_SPRACHE, type Sprache } from "@/lib/sprache";
 
 /**
  * E-Mails verschicken – eingerichtet komplett im Admin-Panel (Admin → System → E-Mail), wie im Campus-Projekt:
@@ -145,14 +146,35 @@ export async function mailSofort(an: string, inhalt: MailInhalt) {
 }
 
 /**
+ * Sprache des Empfängers (user.sprache, Mehrsprachigkeit Etappe 2), gesucht über die E-Mail-Adresse.
+ * Ohne Account (Kontaktformular, Einladung an neue Adressen) oder bei Fehlern: Deutsch.
+ */
+async function empfaengerSprache(adresse: string): Promise<Sprache> {
+  // Adressen stehen klein geschrieben in der Datenbank (wie in lib/konto-mails.ts)
+  try {
+    const [z] = await db
+      .select({ sprache: user.sprache })
+      .from(user)
+      .where(eq(user.email, adresse.trim().toLowerCase()))
+      .limit(1);
+    const s = z?.sprache;
+    return istSprache(s) ? s : STANDARD_SPRACHE;
+  } catch {
+    return STANDARD_SPRACHE;
+  }
+}
+
+/**
  * Mail in die Warteschlange legen und gleich nach der Antwort verschicken.
  * Ohne eingeschalteten Versand passiert nichts (gibt false zurück).
+ * Hat die Mail eine englische Fassung (inhalt.en), bekommt der Empfänger sie, wenn er Englisch gewählt hat.
  */
 export async function mailEinreihen(an: string, inhalt: MailInhalt, art: string, antwortAn?: string): Promise<boolean> {
   try {
     if (!(await mailBereit()) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(an)) return false;
+    const fassung = inhalt.en && (await empfaengerSprache(inhalt.spracheVon ?? an)) === "en" ? inhalt.en : inhalt;
     // Adresse der Seite für Impressum und Datenschutz in der Fußzeile einsetzen
-    const m = seiteEinsetzen(inhalt, await seitenUrl());
+    const m = seiteEinsetzen({ betreff: fassung.betreff, html: fassung.html, text: fassung.text }, await seitenUrl());
     // Demo-Accounts (…@demo.invalid) bekommen nie Mails
     if (an.toLowerCase().endsWith("@demo.invalid")) return false;
     // Inhalt verschlüsselt: Mails enthalten Links zum Passwort-Setzen, Einladungen und persönliche Nachrichten

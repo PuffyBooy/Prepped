@@ -18,13 +18,19 @@ import { kontoNutzer } from "../konto-daten";
 import SozialVerbinden from "../SozialVerbinden";
 import { sozialSichtbar, verbundeneAnbieter } from "@/lib/sozial-login";
 import { ANBIETER_NAME } from "@/lib/sozial-anbieter";
+import { SPRACHEN } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "../texte";
 
-export const metadata: Metadata = { title: "Anmeldung und Sicherheit – Mein Konto" };
-
-const DATUM = new Intl.DateTimeFormat("de-AT", { day: "numeric", month: "numeric", year: "numeric", timeZone: "Europe/Vienna" });
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].meta.sicherheit };
+}
 
 export default async function SicherheitSeite() {
   const nutzer = await kontoNutzer();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].sicherheit;
+  const DATUM = new Intl.DateTimeFormat(SPRACHEN[sprache].intl, { day: "numeric", month: "numeric", year: "numeric", timeZone: "Europe/Vienna" });
   // Passkeys, Zwei-Faktor und Geräte nur für die Person selbst (nicht beim „Ansehen als“, nicht in der Demo)
   const selbst = !nutzer.ansichtVon && !nutzer.demo;
   // Etappe 8: merkt sich dieses Gerät die Person für „Willkommen zurück“? (lib/geraet-merken.ts)
@@ -51,29 +57,29 @@ export default async function SicherheitSeite() {
       </div>
 
       <section className="konto-karte" id="anmeldewege">
-        <h2>So meldest du dich an</h2>
+        <h2>{t.soMeldest}</h2>
         <div className="konto-zeilen">
           <div className="konto-zeile" data-weg="code">
             <span className="konto-sym-box">
               <KontoSymbol name="mail" />
             </span>
             <div className="konto-zeile-text">
-              <b>Code per Mail</b>
-              <span>{codeLogin ? "6-stelliger Code an deine E-Mail, ohne Passwort" : "Geht, sobald deine E-Mail-Adresse bestätigt ist"}</span>
+              <b>{t.codeMail}</b>
+              <span>{codeLogin ? t.codeAn : t.codeAus}</span>
             </div>
-            <div className="konto-zeile-rechts">{codeLogin ? <span className="konto-tag gut">an</span> : <span className="konto-tag hinweis">{nutzer.email ? "E-Mail nicht bestätigt" : "E-Mail fehlt"}</span>}</div>
+            <div className="konto-zeile-rechts">{codeLogin ? <span className="konto-tag gut">{t.an}</span> : <span className="konto-tag hinweis">{nutzer.email ? t.emailNicht : t.emailFehlt}</span>}</div>
           </div>
           <div className="konto-zeile" data-weg="passwort">
             <span className="konto-sym-box">
               <KontoSymbol name="schluessel" />
             </span>
             <div className="konto-zeile-text">
-              <b>Passwort</b>
-              <span>{pw?.am ? `Zuletzt geändert am ${DATUM.format(pw.am)}` : "Kein Passwort gesetzt"}</span>
+              <b>{t.passwort}</b>
+              <span>{pw?.am ? t.zuletztGeaendert(DATUM.format(pw.am)) : t.keinPasswort}</span>
             </div>
             <div className="konto-zeile-rechts">
               <a href="#passwort" className="knopf geist klein">
-                Ändern
+                {TEXTE[sprache].aendern}
               </a>
             </div>
           </div>
@@ -83,13 +89,13 @@ export default async function SicherheitSeite() {
                 <KontoSymbol name="geraet" />
               </span>
               <div className="konto-zeile-text">
-                <b>Passkeys</b>
-                <span>{passkeys.length ? `${passkeys.length} ${passkeys.length === 1 ? "Passkey" : "Passkeys"} – mit Fingerabdruck oder Gesicht anmelden` : "Mit Fingerabdruck oder Gesicht anmelden, ohne Passwort"}</span>
+                <b>{t.passkeys}</b>
+                <span>{passkeys.length ? t.passkeyAnzahl(passkeys.length) : t.passkeyKeine}</span>
               </div>
               <div className="konto-zeile-rechts">
-                {passkeys.length ? <span className="konto-tag gut">an</span> : <span className="konto-tag hinweis">Tipp</span>}
+                {passkeys.length ? <span className="konto-tag gut">{t.an}</span> : <span className="konto-tag hinweis">{t.tipp}</span>}
                 <a href="#passkeys" className="knopf geist klein">
-                  {passkeys.length ? "Ansehen" : "Hinzufügen"}
+                  {passkeys.length ? t.ansehen : t.hinzufuegen}
                 </a>
               </div>
             </div>
@@ -103,7 +109,7 @@ export default async function SicherheitSeite() {
                 </span>
                 <div className="konto-zeile-text">
                   <b>{ANBIETER_NAME[a]}</b>
-                  <span>{v ? `Verbunden seit ${DATUM.format(v.seit)}` : `Mit deinem ${ANBIETER_NAME[a]}-Konto anmelden, ohne Passwort`}</span>
+                  <span>{v ? t.verbundenSeit(DATUM.format(v.seit)) : t.mitAnbieter(ANBIETER_NAME[a])}</span>
                 </div>
                 <div className="konto-zeile-rechts">
                   <SozialVerbinden anbieter={a} kontoId={v?.kontoId ?? null} darfVerbinden={selbst && sichtbar.includes(a)} />
@@ -112,33 +118,33 @@ export default async function SicherheitSeite() {
             );
           })}
         </div>
-        {sozialZeilen.length > 0 && <p className="leise klein">Mindestens ein Anmeldeweg bleibt immer an.</p>}
+        {sozialZeilen.length > 0 && <p className="leise klein">{t.einWeg}</p>}
       </section>
 
       <div className="sprung-ziel" id="passwort">
         <PasswortAendern />
       </div>
-      <p className="leise klein">Passwort vergessen? Über „Passwort vergessen“ beim Login bekommst du einen Link an deine E-Mail-Adresse.</p>
+      <p className="leise klein">{t.vergessen}</p>
       {selbst && (
         <section className="konto-karte sprung-ziel" id="passkeys">
-          <h2>Passkeys</h2>
+          <h2>{t.passkeys}</h2>
           <Passkeys passkeys={passkeys} />
         </section>
       )}
       {selbst && (
         <section className="konto-karte sprung-ziel" id="zwei-faktor">
           <h2>
-            Zwei-Faktor-Anmeldung {zweiFaktor ? <span className="konto-tag gut">an</span> : <span className="konto-tag">aus</span>}
+            {t.zweiFaktor} {zweiFaktor ? <span className="konto-tag gut">{t.an}</span> : <span className="konto-tag">{t.aus}</span>}
           </h2>
-          {!zweiFaktor && <p className="konto-tipp klein">Empfohlen, wenn du dein Passwort auch woanders benutzt. Ersatzcodes bekommst du beim Einschalten.</p>}
+          {!zweiFaktor && <p className="konto-tipp klein">{t.zweiFaktorTipp}</p>}
           <ZweiFaktor aktiv={zweiFaktor} />
         </section>
       )}
       {selbst && (
         <section className="konto-karte sprung-ziel" id="geraete">
-          <h2>Angemeldete Geräte</h2>
-          <p className="leise klein">Hier bist du gerade angemeldet. Kennst du ein Gerät nicht, melde es ab und ändere dein Passwort.</p>
-          <Geraete geraete={geraete.map((g) => ({ id: g.id, geraet: g.geraet, browser: g.browser, aktuell: g.aktuell, zuletztText: `angemeldet ${zuletztText(g.erstellt).replace("jetzt aktiv", "gerade eben")}` }))} />
+          <h2>{t.geraete}</h2>
+          <p className="leise klein">{t.geraeteText}</p>
+          <Geraete geraete={geraete.map((g) => ({ id: g.id, geraet: t.geraetName(g.geraet), browser: g.browser, aktuell: g.aktuell, zuletztText: t.angemeldet(zuletztText(g.erstellt)) }))} />
           {gemerkt && <GeraetVergessen benutzername={gemerkt.benutzername} />}
         </section>
       )}

@@ -11,16 +11,23 @@ import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
 import { umbenennenAb } from "@/lib/benutzername";
 import { istBeta } from "@/lib/schalter";
+import { SPRACHEN } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "../texte";
 import Kopieren from "../Kopieren";
 import KontoSymbol from "../KontoSymbol";
 import NameFormular from "../NameFormular";
 import ProfilKopf from "../ProfilKopf";
 import { bildFarbeVon, kontoAvatar, kontoKlassen, kontoNutzer, kontoPlan, kontoSchulen } from "../konto-daten";
 
-export const metadata: Metadata = { title: "Profil – Mein Konto" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].meta.profil };
+}
 
 export default async function ProfilSeite() {
   const nutzer = await kontoNutzer();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].profil;
   const [farbe, plan, schulen, klassen, avatar, kurzId, [namensStand]] = await Promise.all([
     bildFarbeVon(nutzer.id),
     kontoPlan(nutzer),
@@ -46,7 +53,7 @@ export default async function ProfilSeite() {
         <NameFormular vorname={nutzer.vorname} nachname={nutzer.nachname} nummer={nutzer.nummer} />
       </div>
       <section className="konto-karte">
-        <h2>Benutzername und Nummer</h2>
+        <h2>{t.benutzerUndNummer}</h2>
         <div className="konto-zeilen">
           <div className="konto-zeile">
             <span className="konto-sym-box">
@@ -54,13 +61,13 @@ export default async function ProfilSeite() {
             </span>
             <div className="konto-zeile-text">
               <b className="mono">@{nutzer.benutzername}</b>
-              <span>Zum Anmelden. Punkt, Unterstrich und Bindestrich zählen gleich – niemand kann sich mit einem fast gleichen Namen als du ausgeben.</span>
+              <span>{t.benutzerText}</span>
             </div>
           </div>
           <div className="konto-zeile" id="benutzername">
             <BenutzernameAendern
               aktuell={nutzer.benutzername}
-              gesperrtBis={ab ? ab.toLocaleDateString("de-AT", { timeZone: "Europe/Vienna", day: "numeric", month: "long", year: "numeric" }) : null}
+              gesperrtBis={ab ? ab.toLocaleDateString(SPRACHEN[sprache].intl, { timeZone: "Europe/Vienna", day: "numeric", month: "long", year: "numeric" }) : null}
               nurAnsehen={Boolean(nutzer.ansichtVon || nutzer.demo)}
             />
           </div>
@@ -68,7 +75,7 @@ export default async function ProfilSeite() {
             <span className="konto-sym-box mono">#</span>
             <div className="konto-zeile-text">
               <b className="mono">#{nutzer.nummer}</b>
-              <span>Deine feste Nummer. Lehrkräfte finden dich damit beim Hinzufügen.</span>
+              <span>{t.nummerText}</span>
             </div>
             <div className="konto-zeile-rechts">
               <Kopieren text={`#${nutzer.nummer}`} />
@@ -79,8 +86,11 @@ export default async function ProfilSeite() {
             <div className="konto-zeile" id="kurz-id">
               <span className="konto-sym-box mono">ID</span>
               <div className="konto-zeile-text">
-                <b className="mono">Deine ID: {kurzIdAnzeigen("P", kurzId)}</b>
-                <span>Damit findet dich der Support, ohne dass du Name oder Mail nennen musst.</span>
+                <b className="mono">
+                  {t.deineId}
+                  {kurzIdAnzeigen("P", kurzId)}
+                </b>
+                <span>{t.idText}</span>
               </div>
               <div className="konto-zeile-rechts">
                 <Kopieren text={kurzIdAnzeigen("P", kurzId)} />
@@ -90,27 +100,21 @@ export default async function ProfilSeite() {
         </div>
       </section>
       <section className="konto-karte" id="wer-sieht-was">
-        <h2>Wer sieht was?</h2>
+        <h2>{t.werSiehtWas}</h2>
         <table className="konto-sicht">
           <thead>
             <tr>
-              <th>Angabe</th>
-              <th>Sichtbar für</th>
+              <th>{t.angabe}</th>
+              <th>{t.sichtbarFuer}</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>Benutzername, Nummer, Profilbild</td>
-              <td>Leute in deinen Klassen und Gruppen</td>
-            </tr>
-            <tr>
-              <td>Vor- und Nachname</td>
-              <td>Lehrkräfte und der Admin</td>
-            </tr>
-            <tr>
-              <td>E-Mail-Adresse</td>
-              <td>Nur du und der Admin</td>
-            </tr>
+            {[t.zeile1, t.zeile2, t.zeile3].map(([angabe, fuer]) => (
+              <tr key={angabe}>
+                <td>{angabe}</td>
+                <td>{fuer}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </section>

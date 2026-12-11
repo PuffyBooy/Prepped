@@ -1,11 +1,16 @@
 import "@/app/uebungen/etappe14.css";
-import { ZIEL_ARTEN, type ZielArt } from "@/lib/dranbleiben-rechnen";
+import { type ZielArt } from "@/lib/dranbleiben-rechnen";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { HINWEIS_TEXTE } from "@/components/hinweise-texte";
 
 /**
  * Etappe 14: Fortschrittsring fürs Tagesziel (lib/dranbleiben.ts). Tinte auf Linie; geschafft: Limette (Haken-Farbe).
  * groesse: 112 (Seite „Dranbleiben“) oder klein (z. B. 40 auf „Heute“).
  */
-export default function TageszielRing({ prozent, ist, ziel, art, groesse = 112 }: { prozent: number; ist: number; ziel: number; art: ZielArt; groesse?: number }) {
+export default async function TageszielRing({ prozent, ist, ziel, art, groesse = 112 }: { prozent: number; ist: number; ziel: number; art: ZielArt; groesse?: number }) {
+  // Texte wie lib/dranbleiben-rechnen.ts ZIEL_ARTEN (name, einheit), in der Sprache der Seite
+  const t = HINWEIS_TEXTE[await spracheAktuell()].ring;
+  const minuten = art === "minuten";
   const strich = groesse < 60 ? 5 : 10;
   const r = (groesse - strich) / 2;
   const umfang = 2 * Math.PI * r;
@@ -18,7 +23,7 @@ export default function TageszielRing({ prozent, ist, ziel, art, groesse = 112 }
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={p}
-      aria-label={`Tagesziel: ${ist} von ${ziel} ${ZIEL_ARTEN[art].name}`}
+      aria-label={t.label(ist, ziel, minuten)}
       data-test="tagesziel-ring"
       data-prozent={p}
     >
@@ -39,7 +44,7 @@ export default function TageszielRing({ prozent, ist, ziel, art, groesse = 112 }
       <span className="tz-ring-mitte" aria-hidden>
         <b>{erreicht ? "✓" : `${p} %`}</b>
         <small>
-          {ist}/{ziel} {ZIEL_ARTEN[art].einheit}
+          {ist}/{ziel} {t.einheit(minuten)}
         </small>
       </span>
     </span>

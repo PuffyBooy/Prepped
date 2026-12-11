@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "@/components/kleine-texte";
 
 type Anbieter = "google" | "apple";
 
@@ -18,14 +20,16 @@ const APPLE = (
   </svg>
 );
 
-const TEXT: Record<Anbieter, string> = { google: "Mit Google weiter", apple: "Mit Apple weiter" };
+// Knopf-Texte: components/kleine-texte.ts (sozial.google, sozial.apple)
 
 /**
  * Etappe 9 · Knöpfe „Mit Google weiter“ / „Mit Apple weiter“ (Anmelden, Registrieren, Einladung). Welche es gibt,
  * entscheidet der Server (lib/sozial-login.ts sozialSichtbar) – ohne Anbieter wird nichts gezeigt.
  * Neue Konten landen danach auf „Fast fertig“ (app/fast-fertig), Fehler auf /login?sozial=<code>.
  */
-export default function SozialKnoepfe({ anbieter, weiter, oder = "oder" }: { anbieter: Anbieter[]; weiter?: string | null; oder?: string | null }) {
+export default function SozialKnoepfe({ anbieter, weiter, oder: oderVorgabe }: { anbieter: Anbieter[]; weiter?: string | null; oder?: string | null }) {
+  const t = TEXTE[useSprache()].sozial;
+  const oder = oderVorgabe === undefined ? t.oder : oderVorgabe;
   const [laedt, setLaedt] = useState<Anbieter | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   if (!anbieter.length) return null;
@@ -38,7 +42,7 @@ export default function SozialKnoepfe({ anbieter, weiter, oder = "oder" }: { anb
       .catch(() => ({ error: { message: "" } }));
     if (error) {
       setLaedt(null);
-      setFehler("Das geht gerade nicht. Bitte melde dich anders an.");
+      setFehler(t.fehler);
     }
   }
 
@@ -47,7 +51,7 @@ export default function SozialKnoepfe({ anbieter, weiter, oder = "oder" }: { anb
       <div className="auth-knoepfe">
         {anbieter.map((a) => (
           <button key={a} type="button" className="auth-knopf zweit" id={`mit-${a}`} onClick={() => void los(a)} disabled={laedt !== null}>
-            {a === "google" ? GOOGLE : APPLE} {laedt === a ? "Einen Moment …" : TEXT[a]}
+            {a === "google" ? GOOGLE : APPLE} {laedt === a ? t.moment : t[a]}
           </button>
         ))}
       </div>

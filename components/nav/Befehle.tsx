@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useMitdenken } from "@/components/mitdenken/an";
+import { useSprache } from "@/components/SprachKontext";
+import { NAV_TEXTE } from "./texte";
 import { begriffeAus, Markiert, sofortZeilen, tutorZeile, useSofortSuche, zeileOeffnen } from "@/components/mitdenken/SofortSuche";
 
 export type Befehl = { titel: string; unter?: string; href: string; symbol?: string };
@@ -36,6 +38,7 @@ const LIVE_SYMBOL: Record<string, string> = { personen: "👤", schulen: "🏫",
  */
 export default function Befehle({ eintraege, adminSuche = false, stoffSuche = true }: { eintraege: Befehl[]; adminSuche?: boolean; stoffSuche?: boolean }) {
   const router = useRouter();
+  const t = NAV_TEXTE[useSprache()].befehle;
   const [offen, setOffen] = useState(false);
   const [text, setText] = useState("");
   const [auswahl, setAuswahl] = useState(0);
@@ -111,7 +114,7 @@ export default function Befehle({ eintraege, adminSuche = false, stoffSuche = tr
         ...treffer,
         ...liveTreffer,
         ...sofortTreffer,
-        ...(stoffSuche ? [{ titel: `Im ganzen Stoff suchen: „${q}“`, href: `/suche?q=${encodeURIComponent(q)}`, symbol: "🔎", gruppe: sofortTreffer.length ? "Mehr" : undefined }] : []),
+        ...(stoffSuche ? [{ titel: t.imStoff(q), href: `/suche?q=${encodeURIComponent(q)}`, symbol: "🔎", gruppe: sofortTreffer.length ? t.mehr : undefined }] : []),
         ...(keinTreffer && sofort?.tutor ? [tutorZeile(q)] : []),
         ...(adminSuche ? [{ titel: `In allem suchen (Admin): „${q}“`, unter: "Personen, Schulen, Klassen, Kurse, Themen, Seiten", href: `/admin/suche?q=${encodeURIComponent(q)}`, symbol: "🗂️" }] : []),
       ]
@@ -134,13 +137,13 @@ export default function Befehle({ eintraege, adminSuche = false, stoffSuche = tr
 
   return (
     <div className="befehle-hintergrund" onClick={schliessen}>
-      <div className="befehle" role="dialog" aria-label="Schnellsuche" onClick={(e) => e.stopPropagation()}>
+      <div className="befehle" role="dialog" aria-label={t.dialog} onClick={(e) => e.stopPropagation()}>
         <input
           ref={eingabe}
           className="befehle-eingabe"
           value={text}
-          placeholder="Wohin? Thema, Prüfung, Kurs, Seite …"
-          aria-label="Suchen"
+          placeholder={t.platzhalter}
+          aria-label={t.suchen}
           aria-controls="befehle-liste"
           aria-activedescendant={alle[auswahl] ? `befehl-${auswahl}` : undefined}
           onChange={(e) => {
@@ -161,7 +164,7 @@ export default function Befehle({ eintraege, adminSuche = false, stoffSuche = tr
           }}
         />
         <ul id="befehle-liste" className="befehle-liste" role="listbox">
-          {alle.length === 0 && <li className="leise klein befehle-leer">Nichts gefunden.</li>}
+          {alle.length === 0 && <li className="leise klein befehle-leer">{t.nichts}</li>}
           {alle.map((b, i) => (
             <Fragment key={b.href + b.titel}>
               {mitdenken && b.gruppe && b.gruppe !== alle[i - 1]?.gruppe && (
@@ -180,7 +183,7 @@ export default function Befehle({ eintraege, adminSuche = false, stoffSuche = tr
           ))}
         </ul>
         <p className="befehle-fuss">
-          <kbd>↑</kbd> <kbd>↓</kbd> auswählen · <kbd>Enter</kbd> öffnen · <kbd>Esc</kbd> schließen
+          <kbd>↑</kbd> <kbd>↓</kbd> {t.auswaehlen} · <kbd>Enter</kbd> {t.oeffnen} · <kbd>Esc</kbd> {t.schliessen}
         </p>
       </div>
     </div>

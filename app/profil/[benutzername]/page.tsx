@@ -9,9 +9,13 @@ import { gruppenPfad } from "@/lib/kurz-id";
 import { miniProfil } from "@/lib/profil";
 import { schalterAn } from "@/lib/schalter";
 import { nutzerPflicht } from "@/lib/session";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "../texte";
 
 // nie in Suchmaschinen (Kinderprofile gehören nicht ins offene Netz) – das Layout der App sperrt schon alles, hier ausdrücklich
-export const metadata: Metadata = { title: "Profil", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].titel, robots: { index: false, follow: false } };
+}
 
 type Props = { params: Promise<{ benutzername: string }> };
 
@@ -23,6 +27,7 @@ type Props = { params: Promise<{ benutzername: string }> };
  */
 export default async function ProfilSeite({ params }: Props) {
   const ich = await nutzerPflicht();
+  const t = TEXTE[await spracheAktuell()];
   const roh = decodeURIComponent((await params).benutzername ?? "").slice(0, 60);
   const p = await miniProfil(ich, roh, await schalterAn("avatar", ich));
   if (!p) notFound();
@@ -38,7 +43,7 @@ export default async function ProfilSeite({ params }: Props) {
           <SchalterBeta schalter="mini_profil" titel="Neu: Mini-Profil" />
         </div>
         <EinladeRahmen rahmen={schmuck.rahmen}>
-          <Avatar bild={p.bild} groesse={120} titel={`Profilbild von ${p.name}`} className="profil-bild" />
+          <Avatar bild={p.bild} groesse={120} titel={t.bildVon(p.name)} className="profil-bild" />
         </EinladeRahmen>
         <div className="profil-name">
           <h1>{p.name}</h1>
@@ -46,7 +51,7 @@ export default async function ProfilSeite({ params }: Props) {
         </div>
         <EinladeSticker stufen={schmuck.stufen} />
         {(p.klassen.length > 0 || p.schule) && (
-          <ul className="profil-chips" aria-label="Klasse und Schule">
+          <ul className="profil-chips" aria-label={t.klasseSchule}>
             {p.klassen.map((k) => (
               <li key={k} className="mono">
                 {k}
@@ -60,22 +65,23 @@ export default async function ProfilSeite({ params }: Props) {
             {p.lernen.serie > 1 && (
               <div>
                 <b>{p.lernen.serie}</b>
-                <span>Tage Serie</span>
+                <span>{t.serie}</span>
               </div>
             )}
             <div>
               <b>{p.lernen.tage}</b>
-              <span>{p.lernen.tage === 1 ? "Lerntag" : "Lerntage"} (30 Tage)</span>
+              <span>{t.lerntage(p.lernen.tage)}</span>
             </div>
           </div>
         )}
         {p.ichSelbst ? (
           <p className="leise klein">
-            So sehen dich Leute aus deinen Gruppen. Profilbild und Name änderst du im <Link href="/konto/profil">Konto</Link>.
+            {t.ichSelbst}
+            <Link href="/konto/profil">{t.konto}</Link>.
           </p>
         ) : (
           <div className="stapel" style={{ gap: 8, justifyItems: "center" }}>
-            <h2 className="profil-titel">Gemeinsam</h2>
+            <h2 className="profil-titel">{t.gemeinsam}</h2>
             <ul className="profil-chips" data-test="gemeinsam">
               {p.gemeinsam.map((g) => (
                 <li key={g.id}>
@@ -87,7 +93,7 @@ export default async function ProfilSeite({ params }: Props) {
         )}
       </section>
       <p className="leise klein" style={{ textAlign: "center", margin: "0 auto" }}>
-        Profile sehen nur Leute aus gemeinsamen Gruppen und Klassen. Keine Noten, keine Ergebnisse.
+        {t.fuss}
       </p>
     </main>
   );

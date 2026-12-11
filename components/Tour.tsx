@@ -6,6 +6,11 @@ import Link from "next/link";
 import { tourErledigt } from "@/app/tour/aktionen";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import Ikon, { type IkonName } from "@/components/Ikon";
+import { useSprache } from "@/components/SprachKontext";
+import { NAV_TEXTE } from "@/components/nav/texte";
+import { HEUTE_TEXTE } from "@/app/heute-texte";
+import type { Sprache } from "@/lib/sprache";
+import { TOUR_TEXTE } from "@/components/tour-texte";
 
 /**
  * Kurze Einführung für neue Accounts (nur beim ersten Besuch der Startseite, oder über „Konto → Einstellungen → Tour ansehen“).
@@ -39,15 +44,16 @@ export type TourWissen = { funktionen: string[]; mitLehrkraft: boolean };
 
 const HEUTE: Ziel[] = [{ sel: '.kopf-nav a[href="/"]' }, { sel: '.unten-leiste a[href="/"]' }];
 const TUTOR: Ziel[] = [{ sel: '.kopf-nav a[href="/tutor"]' }, { sel: '.unten-leiste a[href="/tutor"]' }];
-const SUCHE: Ziel[] = [{ sel: ".kopf-suche" }, { sel: '.kopf button[aria-label="Suchen"]' }];
+/** Such-Knopf am Handy: sein aria-label in der Sprache der Seite (components/nav/SuchKnopf.tsx) */
+const suche = (sprache: Sprache): Ziel[] => [{ sel: ".kopf-suche" }, { sel: `.kopf button[aria-label="${NAV_TEXTE[sprache].suche.suchen}"]` }];
 const KONTO: Ziel[] = [{ sel: '.kopf [data-menue="konto"] > button' }];
 /** Menü der Leiste: oben der Knopf, am Handy der Knopf in der Leiste unten */
 const menue = (id: string): Ziel[] => [{ sel: `.kopf-nav [data-menue="${id}"] > button` }, { sel: `.unten-leiste [data-menue="${id}"]` }];
 const link = (href: string): Ziel[] => [{ sel: `.kopf-nav a[href="${href}"]` }, { sel: `.unten-leiste a[href="${href}"]` }];
 
 /** „A, B und C“ */
-function aufzaehlen(teile: string[]) {
-  return teile.length < 2 ? (teile[0] ?? "") : `${teile.slice(0, -1).join(", ")} und ${teile[teile.length - 1]}`;
+function aufzaehlen(teile: string[], und = " und ") {
+  return teile.length < 2 ? (teile[0] ?? "") : `${teile.slice(0, -1).join(", ")}${und}${teile[teile.length - 1]}`;
 }
 
 /** Nur die Einträge, deren Bedingung stimmt */
@@ -55,86 +61,90 @@ function nur<T>(liste: [boolean, T][]): T[] {
   return liste.filter(([ja]) => ja).map(([, x]) => x);
 }
 
-export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkraft }: TourWissen): Schritt[] {
+export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkraft }: TourWissen, sprache: Sprache = "de"): Schritt[] {
   const an = (...k: string[]) => k.every((x) => funktionen.includes(x));
-  const hallo = `Willkommen bei Prepped${vorname ? `, ${vorname}` : ""}!`;
-  const ende = (text: string, links: Schritt["links"]): Schritt => ({ titel: "Du bist startklar!", text, art: "ende", symbol: "haken", links });
+  // Schüler:innen in der Sprache der Seite; die Tour für Lehrkräfte bleibt Deutsch
+  const t = TOUR_TEXTE[rolle === "mitglied" ? sprache : "de"];
+  const hallo = t.hallo(vorname);
+  const ende = (text: string, links: Schritt["links"]): Schritt => ({ titel: t.startklar, text, art: "ende", symbol: "haken", links });
+  const SUCHE = suche(sprache);
 
   if (rolle === "mitglied") {
+    const liste = (teile: string[]) => aufzaehlen(teile, t.und);
     // Lernen ▾: was im Menü steht (abgeschaltete Seiten fehlen dort auch)
     const lernen = nur<string>([
-      [an("pruefungen"), "Prüfungen mit Kalender"],
-      [an("abgaben"), "deine Abgaben mit freiwilligen Bonus-Beispielen"],
-      [an("uebungen", "fehlerheft"), "das Fehlerheft"],
-      [an("uebungen", "matura"), "die Matura"],
-      [an("formelsammlung"), "die Formelsammlung"],
-      [an("merkzettel"), "dein Merkzettel"],
+      [an("pruefungen"), t.lernenListe.pruefungen],
+      [an("abgaben"), t.lernenListe.abgaben],
+      [an("uebungen", "fehlerheft"), t.lernenListe.fehlerheft],
+      [an("uebungen", "matura"), t.lernenListe.matura],
+      [an("formelsammlung"), t.lernenListe.formelsammlung],
+      [an("merkzettel"), t.lernenListe.merkzettel],
     ]);
     // neue Funktionen (Schalter, die meist erst für Tester an sind)
     const neues = nur<string>([
-      [an("sprachen_trainer"), "Vokabeltrainer: in Sprach-Fächern Wörter tippen und Verben konjugieren, bis sie sitzen"],
-      [an("uebungen", "probeschularbeit"), "Probeschularbeit: die KI stellt eine Schularbeit mit Uhr und Note zusammen"],
-      [an("uebungen", "notenrechner"), "Notenrechner: was brauchst du bei der nächsten Schularbeit für den Zweier?"],
-      [an("uebungen", "tagesziel"), "Dranbleiben: Tagesziel, Serie und ein Lernplan bis zur Prüfung"],
-      [an("mathe_interaktiv"), "Mathe zum Mitrechnen: Rechenweg Schritt für Schritt, Graphen mit Reglern"],
+      [an("sprachen_trainer"), t.neues.sprachen],
+      [an("uebungen", "probeschularbeit"), t.neues.probeschularbeit],
+      [an("uebungen", "notenrechner"), t.neues.notenrechner],
+      [an("uebungen", "tagesziel"), t.neues.dranbleiben],
+      [an("mathe_interaktiv"), t.neues.mathe],
     ]);
     const gruppenExtra = nur<string>([
-      [an("pruefungskalender"), "einen gemeinsamen Prüfungskalender"],
-      [an("challenges"), "Challenges mit Rangliste"],
+      [an("pruefungskalender"), t.gruppenExtra.kalender],
+      [an("challenges"), t.gruppenExtra.challenges],
     ]);
     const konto = nur<string>([
-      [true, an("avatar") ? "dein Profil mit eigenem Avatar" : "dein Profil"],
-      [an("ki_tutor"), "deine Tutor-Chats"],
-      [an("einladen_programm"), "Freunde einladen"],
-      [true, "Mitgliedschaft, Einstellungen (hell/dunkel) und Hilfe"],
+      [true, an("avatar") ? t.konto.profilAvatar : t.konto.profil],
+      [an("ki_tutor"), t.konto.chats],
+      [an("einladen_programm"), t.konto.freunde],
+      [true, t.konto.rest],
     ]);
-    const liste: Schritt[] = [
+    const schritteListe: Schritt[] = [
       {
         titel: hallo,
-        text: "Hier lernst du für Schularbeiten, Tests und die Matura – mit deinem Stoff, Übungen und einem KI-Tutor. In einer Minute zeigen wir dir, wo alles ist.",
+        text: t.start.text,
         art: "start",
         symbol: "funken",
       },
       {
-        titel: "Heute",
-        text: "Deine Startseite: der Countdown bis zur nächsten Prüfung, offene Abgaben und wo du zuletzt gelernt hast.",
+        titel: t.heute.titel,
+        text: t.heute.text,
         ziele: HEUTE,
         symbol: "start",
       },
     ];
     if (an("ki_tutor"))
-      liste.push({
-        titel: "Frag den Tutor",
-        text: "Der KI-Tutor kennt den Stoff deiner Fächer und deine Prüfungstermine. Schick ihm ruhig ein Foto aus dem Heft. Für Aktuelles oder Quellen sucht er selbst im Internet.",
+      schritteListe.push({
+        titel: t.tutor.titel,
+        text: t.tutor.text,
         ziele: [{ sel: ".heute-tutor" }, ...TUTOR],
         symbol: "tutor",
       });
-    liste.push({
-      titel: "Lernen",
-      text: `Alle Fächer mit Lernseiten, Lernkarten, Übungen und Probetests${lernen.length ? ` – dazu ${aufzaehlen(lernen)}` : ""}.`,
+    schritteListe.push({
+      titel: t.lernen.titel,
+      text: t.lernen.text(lernen.length ? liste(lernen) : ""),
       ziele: menue("lernen"),
       symbol: "faecher",
     });
     if (neues.length)
-      liste.push({ titel: "Neu dabei", text: "Diese Funktionen sind ganz neu – probier sie aus:", punkte: neues, ziele: menue("lernen"), symbol: "funken", neu: true });
+      schritteListe.push({ titel: t.neuDabei.titel, text: t.neuDabei.text, punkte: neues, ziele: menue("lernen"), symbol: "funken", neu: true });
     if (an("mitschriften"))
-      liste.push({
-        titel: "Hochladen",
+      schritteListe.push({
+        titel: t.hochladen.titel,
         text: mitLehrkraft
-          ? "Mitschrift oder Foto aus dem Unterricht hochladen – deine Lehrkraft macht Lernstoff daraus."
+          ? t.hochladen.mitLehrkraft
           : an("gruppen", "schueler_upload")
-            ? "Mitschrift oder Foto hochladen. In einer Gruppe baut die KI daraus Lernseite, Lernkarten und Übungen für alle."
-            : "Mitschrift oder Foto hochladen – daraus kann Lernstoff für dich und andere werden.",
+            ? t.hochladen.gruppe
+            : t.hochladen.sonst,
         ziele: link("/mitschriften"),
         symbol: "hochladen",
       });
     if (an("gruppen"))
-      liste.push({
-        titel: "Gruppen",
+      schritteListe.push({
+        titel: t.gruppen.titel,
         text: [
-          "Deine Klassen und Lerngruppen. Gründe eine Gruppe mit deinen Freund:innen oder tritt mit einem Code bei.",
-          gruppenExtra.length ? `In jeder Gruppe gibt's ${aufzaehlen(gruppenExtra)}.` : "",
-          mitLehrkraft && an("wuensche_fragen") ? "Über „Frage an die Lehrkraft“ erreichst du deine Lehrkraft direkt." : "",
+          t.gruppen.text,
+          gruppenExtra.length ? t.gruppen.extra(liste(gruppenExtra)) : "",
+          mitLehrkraft && an("wuensche_fragen") ? t.gruppen.lehrkraft : "",
         ]
           .filter(Boolean)
           .join(" "),
@@ -142,46 +152,47 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
         symbol: "klassen",
       });
     if (an("uebungen"))
-      liste.push({
-        titel: "Üben",
-        text: `Übungssets aus deinem Stoff${an("matura") ? ", Matura-Training" : ""}${an("fehlerheft") ? " und dein Fehlerheft, das deine typischen Fehler erkennt" : ""}. Oder erklär ein Thema Mia – sie fragt nach, bis es sitzt.${an("tagesziel") ? " Hier siehst du auch, wie weit du mit deinem Tagesziel bist." : ""}`,
-        ziele: [{ sel: 'section[aria-label="Üben"]' }],
+      schritteListe.push({
+        titel: t.ueben.titel,
+        text: t.ueben.text(an("matura"), an("fehlerheft"), an("tagesziel")),
+        // Karte „Üben“ auf Heute: ihr aria-label in der Sprache der Seite (app/heute-texte.ts)
+        ziele: [{ sel: `section[aria-label="${HEUTE_TEXTE[sprache].ueben}"]` }],
         optional: true,
         symbol: "ziel",
       });
     if (an("postfach"))
-      liste.push({
-        titel: "Postfach",
+      schritteListe.push({
+        titel: t.postfach.titel,
         text: mitLehrkraft
-          ? "Die Glocke: Mitteilungen deiner Lehrkräfte, Antworten auf deine Fragen und bald fällige Abgaben."
-          : "Die Glocke: Einladungen in Gruppen, Antworten und alles, was neu ist.",
+          ? t.postfach.mitLehrkraft
+          : t.postfach.sonst,
         ziele: [{ sel: ".kopf .glocke" }],
         symbol: "glocke",
       });
-    liste.push(
-      { titel: "Suchen", text: "Mit Strg+K (am Mac ⌘K) findest du jede Seite, jedes Thema und jede Prüfung.", ziele: SUCHE, symbol: "suche" },
-      { titel: "Dein Konto", text: `Hier findest du ${aufzaehlen(konto)}. Unter „Einstellungen“ kannst du diese Tour nochmal starten.`, ziele: KONTO, symbol: "konto" },
+    schritteListe.push(
+      { titel: t.suchen.titel, text: t.suchen.text, ziele: SUCHE, symbol: "suche" },
+      { titel: t.deinKonto.titel, text: t.deinKonto.text(liste(konto)), ziele: KONTO, symbol: "konto" },
     );
     if (an("app_installieren"))
-      liste.push({
-        titel: "Prepped als App",
-        text: "Leg Prepped auf deinen Startbildschirm – dann öffnet es sich wie eine App, und gemerkte Seiten gehen auch offline.",
+      schritteListe.push({
+        titel: t.app.titel,
+        text: t.app.text,
         ziele: [{ sel: ".app-hinweis" }],
         optional: true,
         symbol: "start",
         neu: true,
       });
-    liste.push(
+    schritteListe.push(
       ende(
-        "Viel Erfolg beim Lernen! Antworten auf häufige Fragen findest du unter „Hilfe“ im Konto-Menü.",
+        t.ende,
         nur<NonNullable<Schritt["links"]>[number]>([
-          [true, { href: "/faecher", text: "Fächer ansehen", symbol: "faecher" }],
-          [an("ki_tutor"), { href: "/tutor", text: "Tutor fragen", symbol: "tutor" }],
-          [an("einladen_programm"), { href: "/freunde", text: "Freunde einladen", symbol: "einladungen" }],
+          [true, { href: "/faecher", text: t.links.faecher, symbol: "faecher" }],
+          [an("ki_tutor"), { href: "/tutor", text: t.links.tutor, symbol: "tutor" }],
+          [an("einladen_programm"), { href: "/freunde", text: t.links.freunde, symbol: "einladungen" }],
         ]),
       ),
     );
-    return liste;
+    return schritteListe;
   }
 
   // Lehrkraft und Admin
@@ -272,12 +283,14 @@ function finden(ziele: Ziel[] | undefined): Element | null {
 /** Die Einführung für neue Accounts (Startseite) */
 export default function Tour({ rolle, vorname, erzwungen, wissen }: { rolle: Rolle; vorname: string; erzwungen: boolean; wissen: TourWissen }) {
   const router = useRouter();
-  const liste = useMemo(() => schritte(rolle, vorname, wissen), [rolle, vorname, wissen]);
+  const sprache = useSprache();
+  const k = TOUR_TEXTE[sprache].knoepfe;
+  const liste = useMemo(() => schritte(rolle, vorname, wissen, sprache), [rolle, vorname, wissen, sprache]);
   return (
     <TourAblauf
       liste={liste}
-      ersterText="Zeig mir's"
-      letzterText="Los geht's"
+      ersterText={k.zeigMir}
+      letzterText={k.losGehts}
       onEnde={(regulaer) => {
         void tourErledigt().catch(() => {});
         if (erzwungen) router.replace("/", { scroll: false });
@@ -293,7 +306,9 @@ export default function Tour({ rolle, vorname, erzwungen, wissen }: { rolle: Rol
  * Kurz-Touren einzelner Seiten (components/SeitenTour.tsx). onEnde(regulaer): true = bis zum letzten Schritt durchgeklickt,
  * false = übersprungen bzw. mit Escape abgebrochen.
  */
-export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Verstanden" }: { liste: Schritt[]; onEnde: (regulaer: boolean) => void; ersterText?: string; letzterText?: string }) {
+export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText: letzterVorgabe }: { liste: Schritt[]; onEnde: (regulaer: boolean) => void; ersterText?: string; letzterText?: string }) {
+  const k = TOUR_TEXTE[useSprache()].knoepfe;
+  const letzterText = letzterVorgabe ?? k.verstanden;
   const ende = useRef(onEnde);
   useEffect(() => {
     ende.current = onEnde;
@@ -410,10 +425,10 @@ export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Ver
           )}
           {liste.length > 1 && (
             <span className="tour-zaehler">
-              {nr + 1} von {liste.length}
+              {k.von(nr + 1, liste.length)}
             </span>
           )}
-          {schritt.neu && <span className="tour-neu">Neu</span>}
+          {schritt.neu && <span className="tour-neu">{k.neu}</span>}
         </div>
         <b id="tour-titel">{schritt.titel}</b>
         <p>{schritt.text}</p>
@@ -444,13 +459,13 @@ export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Ver
         <div className="tour-knoepfe">
           {!letzter && (
             <button type="button" className="knopf geist klein" onClick={() => beenden()}>
-              Überspringen
+              {k.ueberspringen}
             </button>
           )}
           <span style={{ flex: 1 }} />
           {nr > 0 && (
             <button type="button" className="knopf geist klein" onClick={() => setNr(nr - 1)}>
-              Zurück
+              {k.zurueck}
             </button>
           )}
           <button ref={weiterKnopf} type="button" className="knopf klein" onClick={() => {
@@ -458,7 +473,7 @@ export function TourAblauf({ liste: alle, onEnde, ersterText, letzterText = "Ver
               if (nr === 0) setStand((n) => n + 1);
               setNr(nr + 1);
             }}>
-            {letzter ? letzterText : nr === 0 && ersterText ? ersterText : "Weiter"}
+            {letzter ? letzterText : nr === 0 && ersterText ? ersterText : k.weiter}
           </button>
         </div>
       </div>

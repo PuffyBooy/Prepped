@@ -78,7 +78,7 @@ export default {
   ],
   verwandt: ["active-recall", "notes-to-flashcards", "study-for-a-test-in-a-week", "learn-vocabulary-fast"],
   prepped:
-    "Prepped is a study app built for schools in Austria, and the app is in German for now. It turns your class notes into flashcards and brings the ones you do not know back more often.",
+    "Prepped is a study app built for schools in Austria, and the app works in English too. It turns your class notes into flashcards and brings the ones you do not know back more often.",
   aktualisiert: "2026-12-11",
   quellen: [
     { titel: "Wikipedia: Forgetting curve", url: "https://en.wikipedia.org/wiki/Forgetting_curve" },

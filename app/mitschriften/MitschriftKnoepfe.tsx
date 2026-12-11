@@ -1,10 +1,13 @@
 "use client";
 import { useTransition } from "react";
 import { mitschriftLoeschen, mitschriftStatus } from "./aktionen";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /** Knöpfe pro Datei: Admin kann „verarbeitet“ setzen und löschen, Mitglieder ihre neuen Dateien löschen. */
 export default function MitschriftKnoepfe({ id, admin, verarbeitet, loeschbar }: { id: number; admin: boolean; verarbeitet: boolean; loeschbar: boolean }) {
   const [laeuft, starten] = useTransition();
+  const t = TEXTE[useSprache()];
   return (
     <div className="reihe" style={{ gap: 6 }}>
       {admin && (
@@ -23,10 +26,10 @@ export default function MitschriftKnoepfe({ id, admin, verarbeitet, loeschbar }:
           className="knopf warn klein"
           disabled={laeuft}
           onClick={() => {
-            if (window.confirm("Diese Datei löschen?")) starten(() => mitschriftLoeschen(id));
+            if (window.confirm(t.loeschenFrage)) starten(() => mitschriftLoeschen(id));
           }}
         >
-          Löschen
+          {t.loeschen}
         </button>
       )}
     </div>

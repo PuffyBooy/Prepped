@@ -81,7 +81,7 @@ export const RAHMEN: Sprachdatei<typeof de> = {
       datenschutz: "Privacy",
       nutzungsbedingungen: "Terms of use",
       sprache: "Language",
-      appSprache: "Good to know: the Prepped app itself is in German for now. English is on its way.",
+      appSprache: "Good to know: the app is in English too. Learning content written in German stays in German.",
     },
     cookies: {
       titel: "Cookies",

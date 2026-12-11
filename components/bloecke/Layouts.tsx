@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * Layout-Blöcke (Abschnitt, Spalten, Karten-Raster, Tabs, Aufklappen) – gemeinsam für die Lernseite
@@ -40,15 +42,16 @@ export function LayoutRaster({ karten }: { karten: { titel: string; inhalt: Reac
 export function LayoutTabs({ tabs, alleZeigen = false }: { tabs: { titel: string; inhalt: ReactNode }[]; alleZeigen?: boolean }) {
   const [aktiv, setAktiv] = useState(0);
   const basis = useId();
+  const t = TEXTE[useSprache()].layout;
   if (alleZeigen)
     return (
       <div className="bk-tabs bk-tabs-alle">
-        {tabs.map((t, i) => (
+        {tabs.map((tab, i) => (
           <div key={i} className="bk-tabs-teil">
             <span className="bk-tabs-reiter" aria-hidden>
-              {t.titel || `Tab ${i + 1}`}
+              {tab.titel || t.tab(i + 1)}
             </span>
-            {t.inhalt}
+            {tab.inhalt}
           </div>
         ))}
       </div>
@@ -57,7 +60,7 @@ export function LayoutTabs({ tabs, alleZeigen = false }: { tabs: { titel: string
   return (
     <div className="bk-tabs">
       <div role="tablist" className="bk-tabs-leiste">
-        {tabs.map((t, i) => (
+        {tabs.map((tab, i) => (
           <button
             key={i}
             type="button"
@@ -74,13 +77,13 @@ export function LayoutTabs({ tabs, alleZeigen = false }: { tabs: { titel: string
               document.getElementById(`${basis}-t${n}`)?.focus();
             }}
           >
-            {t.titel || `Tab ${i + 1}`}
+            {tab.titel || t.tab(i + 1)}
           </button>
         ))}
       </div>
-      {tabs.map((t, i) => (
+      {tabs.map((tab, i) => (
         <div key={i} role="tabpanel" id={`${basis}-p${i}`} aria-labelledby={`${basis}-t${i}`} hidden={i !== aktuell} className="bk-tabs-inhalt">
-          {t.inhalt}
+          {tab.inhalt}
         </div>
       ))}
     </div>
@@ -89,9 +92,10 @@ export function LayoutTabs({ tabs, alleZeigen = false }: { tabs: { titel: string
 
 /** Aufklappen; `immerOffen` im Baukasten, damit man den Inhalt bearbeiten kann */
 export function LayoutAufklappen({ titel, offen, immerOffen = false, children }: { titel: string; offen: boolean; immerOffen?: boolean; children: ReactNode }) {
+  const t = TEXTE[useSprache()].layout;
   return (
     <details className="bk-aufklappen" open={immerOffen || offen}>
-      <summary>{titel || "Mehr anzeigen"}</summary>
+      <summary>{titel || t.mehr}</summary>
       <div className="bk-aufklappen-inhalt">{children}</div>
     </details>
   );

@@ -7,24 +7,31 @@ import { tageBis } from "@/lib/erinnerungen";
 import { prepPunkte } from "@/lib/lernplan";
 import { abstandText, pruefungLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
-import { datumKurz, heuteInWien } from "@/lib/zeit";
+import { heuteInWien } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
 import { funktionAn } from "@/lib/funktion-pflicht";
 import { darfPruefungsSchluessel, pruefungsSchluessel } from "@/lib/probeschularbeit";
 import { LernplanKnopf } from "@/app/uebungen/dranbleiben/DranbleibenTeile";
 import LehrkraftSchluessel from "@/app/uebungen/probeschularbeit/LehrkraftSchluessel";
 import { EigenePruefungLoeschen } from "../EigenePruefung";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumKurzIn } from "@/app/uebungen/texte";
+import { abstandIn, artName, TEXTE } from "../texte";
 
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await pruefungLesen((await params).id, { auchUnsichtbare: true });
-  return { title: p ? `${p.titel} · ${p.fachName}` : "Prüfung" };
+  return { title: p ? `${p.titel} · ${p.fachName}` : TEXTE[await spracheAktuell()].pruefung };
 }
 
 /** Eine Prüfung: alle Themen, die drankommen, jeweils mit ihren Bereichen (Stoff, Lernkarten, Übungen …). */
 export default async function PruefungSeite({ params }: Props) {
   const nutzer = await nutzerPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const datumKurz = (d: string) => datumKurzIn(d, sprache);
+  const abstand = (d: string) => abstandIn(d, abstandText(d), sprache);
   const p = await pruefungLesen((await params).id, await inhaltOptionen(nutzer));
   if (!p) notFound();
   // Hat ein Thema einen Bereich „probetest“, gibt es oben einen eigenen Knopf dafür
@@ -42,13 +49,13 @@ export default async function PruefungSeite({ params }: Props) {
     <main className="seite">
       <header className="stapel" style={{ gap: 8 }}>
         <Link href="/pruefungen" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Alle Prüfungen
+          {t.alle}
         </Link>
         <div className="reihe" style={{ gap: 8 }}>
-          <span className="abzeichen">{p.art}</span>
+          <span className="abzeichen">{artName(p.art, sprache)}</span>
           {p.eigen && (
             <span className="abzeichen" data-test="nur-fuer-dich">
-              Nur für dich
+              {t.nurFuerDich}
             </span>
           )}
           <Link href={`/${p.fach}`} className="leise klein">
@@ -57,30 +64,30 @@ export default async function PruefungSeite({ params }: Props) {
         </div>
         <h1>{p.titel}</h1>
         <p className="lead">
-          {datumKurz(p.datum)} · {abstandText(p.datum)}
+          {datumKurz(p.datum)} · {abstand(p.datum)}
         </p>
         {p.notiz && <p className="hinweis">{p.notiz}</p>}
         <div className="reihe" style={{ gap: 8 }}>
           {probetests.map(({ thema, bereich }) => (
             <Link key={bereich.id} href={`/${thema.fach}/${thema.slug}/${bereich.slug}`} className="knopf">
-              📝 Probetest{probetests.length > 1 ? `: ${thema.titel}` : " machen"}
+              {t.probetest(probetests.length > 1 ? thema.titel : null)}
             </Link>
           ))}
           {p.dbId && p.themen.length > 0 && p.datum >= heuteInWien() && (
             <Link href={`/uebungen/neu?pruefung=${p.dbId}`} className="knopf geist">
-              🎯 Übungsset für diese Prüfung
+              {t.uebungsset}
             </Link>
           )}
           {probeAn && kommt && nutzer.rolle === "mitglied" && (
             <Link href={`/uebungen/probeschularbeit?pruefung=${encodeURIComponent(p.id)}`} className="knopf geist" data-test="probe-knopf">
-              ⏱ Probeschularbeit
+              {t.probe}
             </Link>
           )}
           {zielAn && tage >= 1 && kommt && nutzer.rolle === "mitglied" && <LernplanKnopf pruefungId={p.id} />}
           {p.eigen && p.dbId && (
             <>
               <Link href={`/pruefungen/eintragen?id=${p.dbId}`} className="knopf geist" data-test="eigene-pruefung-aendern">
-                Ändern
+                {t.aendern}
               </Link>
               <EigenePruefungLoeschen id={p.dbId} titel={p.titel} nachher="/pruefungen" />
             </>
@@ -90,27 +97,27 @@ export default async function PruefungSeite({ params }: Props) {
       {schluesselRecht && p.dbId && <LehrkraftSchluessel dbId={p.dbId} start={lehrkraftSchluessel} />}
 
       {tage >= 0 && punkte.length > 0 && (
-        <PrepListe eingebettet pruefungId={p.id} titel="Deine Checkliste" datumText={`${p.art} · ${datumKurz(p.datum)} · ${abstandText(p.datum)}`} tage={tage} punkte={punkte} />
+        <PrepListe eingebettet pruefungId={p.id} titel={t.checkliste} datumText={`${artName(p.art, sprache)} · ${datumKurz(p.datum)} · ${abstand(p.datum)}`} tage={tage} punkte={punkte} />
       )}
 
       <section className="stapel">
-        <h2>Das kommt dran</h2>
+        <h2>{t.dasKommtDran}</h2>
         {p.themen.length === 0 &&
           (p.eigen && p.dbId ? (
-            <LeerZustand ikon="faecher" titel="Noch keine Themen" text="Wähl aus, was drankommt – dann gibt's hier eine Checkliste zum Lernen." knopf={{ href: `/pruefungen/eintragen?id=${p.dbId}`, text: "Themen wählen" }} />
+            <LeerZustand ikon="faecher" titel={t.keineThemenTitel} text={t.keineThemenText} knopf={{ href: `/pruefungen/eintragen?id=${p.dbId}`, text: t.themenWaehlen }} />
           ) : (
-            <p className="panel leise">Für diese Prüfung sind noch keine Themen ausgewählt.</p>
+            <p className="panel leise">{t.keineThemen}</p>
           ))}
-        {p.themen.map((t) => (
-          <section key={t.id} className="thema-karte">
-            <Link href={`/${t.fach}/${t.slug}`} className="thema-karte-kopf">
-              <h3>{t.titel}</h3>
-              {t.beschreibung && <p className="leise">{t.beschreibung}</p>}
+        {p.themen.map((th) => (
+          <section key={th.id} className="thema-karte">
+            <Link href={`/${th.fach}/${th.slug}`} className="thema-karte-kopf">
+              <h3>{th.titel}</h3>
+              {th.beschreibung && <p className="leise">{th.beschreibung}</p>}
             </Link>
-            {t.bereiche.length > 0 && (
-              <nav className="bereich-chips" aria-label={`Bereiche von ${t.titel}`}>
-                {t.bereiche.map((b) => (
-                  <Link key={b.id} href={`/${t.fach}/${t.slug}/${b.slug}`} className="bereich-chip">
+            {th.bereiche.length > 0 && (
+              <nav className="bereich-chips" aria-label={t.bereicheVon(th.titel)}>
+                {th.bereiche.map((b) => (
+                  <Link key={b.id} href={`/${th.fach}/${th.slug}/${b.slug}`} className="bereich-chip">
                     {b.symbol && <span aria-hidden>{b.symbol}</span>}
                     {b.titel}
                   </Link>

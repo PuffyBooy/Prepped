@@ -12,6 +12,8 @@ import WartenShow from "@/components/wow/WartenShow";
 import { feiern } from "@/components/wow/feier";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { setLoeschen, setMehrAktion, setStatus, versuchSpeichern } from "../aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { noteText, TEXTE } from "../texte";
 
 type Props = {
   set: { id: number; status: string; fehler: string | null; bloecke: Block[]; anzahl: number; fokus?: string | null; fach?: string | null };
@@ -23,9 +25,10 @@ type Props = {
 /** Merker: Person war auf der Seite, während das Set gebaut wurde – nur dann einmal feiern, wenn es fertig ist */
 const merker = (id: number) => `wow-set-baut:${id}`;
 
-const NOTE_TEXT = ["", "Sehr gut", "Gut", "Befriedigend", "Genügend", "Nicht genügend"];
-
 export default function SetAnsicht({ set, versuche, warten = null }: Props) {
+  const sprache = useSprache();
+  const t = TEXTE[sprache].ansicht;
+  const m = useMeldung();
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -66,8 +69,8 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
     } catch {
       return;
     }
-    if (set.status === "fertig" && set.bloecke.length) feiern(leisteRef.current, "Fertig.");
-  }, [baut, warten, set.id, set.status, set.bloecke.length]);
+    if (set.status === "fertig" && set.bloecke.length) feiern(leisteRef.current, t.fertig);
+  }, [baut, warten, set.id, set.status, set.bloecke.length, t.fertig]);
 
 
   const abgeben = useCallback(() => {
@@ -123,16 +126,16 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
       <WartenShow
         titel={warten.titel}
         schritte={warten.schritte}
-        hinweis="Das dauert meist 20–60 Sekunden. Du kannst die Seite offen lassen oder später unter „Üben“ wiederkommen."
+        hinweis={t.wartenHinweis}
       />
     );
   }
   if (baut) {
     return (
       <section className="panel stapel" role="status">
-        <b>Die KI baut dein Übungsset …</b>
+        <b>{t.baut}</b>
         <p className="leise" style={{ margin: 0 }}>
-          Das dauert meist 20–60 Sekunden. Du kannst die Seite offen lassen oder später unter „Üben“ wiederkommen.
+          {t.wartenHinweis}
         </p>
         <div className="lade-balken" aria-hidden />
       </section>
@@ -152,7 +155,7 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
         })
       }
     >
-      {set.bloecke.length ? "+ Mehr Aufgaben dazu" : "Nochmal versuchen"}
+      {set.bloecke.length ? t.mehr : t.nochmal}
     </button>
   );
 
@@ -160,10 +163,10 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
     return (
       <section className="panel stapel">
         <p className="meldung fehler" style={{ margin: 0 }}>
-          {set.fehler || "Das hat nicht geklappt."}
+          {m(set.fehler) || t.nichtGeklappt}
         </p>
         <div className="reihe">{mehrKnopf}</div>
-        {meldung && <p className="leise klein">{meldung}</p>}
+        {meldung && <p className="leise klein">{m(meldung)}</p>}
       </section>
     );
   }
@@ -176,8 +179,8 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
     <>
       {probe && !pruefung && !abgegeben && (
         <section className="panel stapel" style={{ gap: 6 }}>
-          <b>Deine Probe-Schularbeit aus dem Fehlerheft</b>
-          <span className="leise klein">Neue Aufgaben zu genau den Stellen, an denen du bisher Fehler gemacht hast. Am besten wie echt: Zeit wählen und „Prüfungsmodus starten“.</span>
+          <b>{t.probeTitel}</b>
+          <span className="leise klein">{t.probeText}</span>
         </section>
       )}
       {/* data-tutor-pause: im laufenden Prüfungsmodus kein Seitenchat (globals.css blendet ihn aus) */}
@@ -187,9 +190,9 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
             <b className={`uebung-uhr${rest < 60 ? " knapp" : ""}`} aria-live="off">
               ⏱ {Math.floor(rest / 60)}:{String(rest % 60).padStart(2, "0")}
             </b>
-            <span className="leise klein">Prüfungsmodus: keine Lösungen bis zur Abgabe.</span>
+            <span className="leise klein">{t.pruefungsmodus}</span>
             <button type="button" className="knopf klein" onClick={abgeben}>
-              Abgeben
+              {t.abgeben}
             </button>
           </>
         ) : (
@@ -197,20 +200,20 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
             {!zf && (
               <>
             <button type="button" className={`knopf klein${modus === "ueben" && !abgegeben ? "" : " geist"}`} onClick={() => neuStarten("ueben")}>
-              Üben
+              {t.ueben}
             </button>
             <span className="reihe" style={{ gap: 6 }}>
-              <Auswahl className="eingabe schmal" value={minuten} onChange={(e) => setMinuten(Number(e.target.value))} aria-label="Zeit für den Prüfungsmodus">
-                {[5, 10, 15, 20, 30, 45, 50].map((m) => (
-                  <option key={m} value={m}>
-                    {m} Minuten
+              <Auswahl className="eingabe schmal" value={minuten} onChange={(e) => setMinuten(Number(e.target.value))} aria-label={t.zeitLabel}>
+                {[5, 10, 15, 20, 30, 45, 50].map((n) => (
+                  <option key={n} value={n}>
+                    {t.minuten(n)}
                   </option>
                 ))}
               </Auswahl>
               <button type="button" className="knopf geist klein" onClick={() => neuStarten("pruefung")}>
-                Prüfungsmodus starten
+                {t.starten}
               </button>
-              <Info>Wie bei einer echten Prüfung: mit Uhr, ohne Lösungen zwischendurch. Am Ende siehst du Punkte, Note und was falsch war – das kommt auch ins Fehlerheft.</Info>
+              <Info>{t.info}</Info>
             </span>
             {mehrKnopf}
               </>
@@ -219,47 +222,45 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
               type="button"
               className="knopf geist klein warn-text"
               onClick={() => {
-                if (!window.confirm("Dieses Übungsset löschen?")) return;
+                if (!window.confirm(t.loeschenFrage)) return;
                 starten(async () => {
                   await setLoeschen(set.id);
                   router.push("/uebungen");
                 });
               }}
             >
-              Löschen
+              {t.loeschen}
             </button>
           </>
         )}
       </section>
       {meldung && (
         <p className="meldung ok klein" role="status">
-          {meldung}
+          {m(meldung)}
         </p>
       )}
-      {set.status === "fehler" && set.fehler && <p className="meldung fehler klein">{set.fehler}</p>}
+      {set.status === "fehler" && set.fehler && <p className="meldung fehler klein">{m(set.fehler)}</p>}
 
       {pruefung && abgegeben && (
         <section className="panel uebung-ergebnis" role="status">
           {ergebnis ? (
             ergebnis.gesamt ? (
               <>
-                <b className="uebung-note">{ergebnis.note ? `Note ${ergebnis.note} – ${NOTE_TEXT[ergebnis.note]}` : "Ausgewertet"}</b>
-                <span>
-                  {ergebnis.richtig} von {ergebnis.gesamt} richtig ({Math.round((ergebnis.richtig / ergebnis.gesamt) * 100)} %). Falsches steht jetzt in deinem Fehlerheft.
-                </span>
+                <b className="uebung-note">{ergebnis.note ? t.note(ergebnis.note, noteText(ergebnis.note, sprache)) : t.ausgewertet}</b>
+                <span>{t.richtig(ergebnis.richtig, ergebnis.gesamt, Math.round((ergebnis.richtig / ergebnis.gesamt) * 100))}</span>
               </>
             ) : (
-              <span>Keine bewertbaren Aufgaben bearbeitet.</span>
+              <span>{t.keineBewertbar}</span>
             )
           ) : (
-            <span>Wird ausgewertet …</span>
+            <span>{t.wirdAusgewertet}</span>
           )}
           <div className="reihe" style={{ gap: 8 }}>
             <button type="button" className="knopf klein" onClick={() => neuStarten("pruefung")}>
-              Neuer Versuch
+              {t.neuerVersuch}
             </button>
             <Link href="/uebungen/fehlerheft" className="knopf geist klein">
-              Zum Fehlerheft
+              {t.zumFehlerheft}
             </Link>
           </div>
         </section>
@@ -278,20 +279,17 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
       {pruefung && !abgegeben && (
         <div className="reihe" style={{ justifyContent: "center" }}>
           <button type="button" className="knopf" onClick={abgeben}>
-            Abgeben
+            {t.abgeben}
           </button>
         </div>
       )}
 
       {versuche.length > 0 && (
         <section className="panel stapel" style={{ gap: 6 }}>
-          <h2 style={{ fontSize: 18 }}>Bisherige Prüfungsversuche</h2>
+          <h2 style={{ fontSize: 18 }}>{t.bisher}</h2>
           <ul className="klein" style={{ margin: 0, paddingLeft: 18 }}>
             {versuche.map((v) => (
-              <li key={v.id}>
-                {v.wann}: {v.richtig} von {v.gesamt}
-                {v.note ? ` · Note ${v.note}` : ""}
-              </li>
+              <li key={v.id}>{t.versuch(v.wann, v.richtig, v.gesamt, v.note)}</li>
             ))}
           </ul>
         </section>

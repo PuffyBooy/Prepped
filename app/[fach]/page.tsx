@@ -1,4 +1,3 @@
-import { stufeName } from "@/lib/stufen";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,19 +6,20 @@ import PruefungKarte from "@/components/PruefungKarte";
 import { fachLesen, themenLesen } from "@/lib/inhalte";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
-import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen, zugangLesen } from "@/lib/zugang";
 import { abhakenErlaubt, meineBlaetter } from "@/lib/abgaben";
 import { kurseDesSchuelers } from "@/lib/kurse";
 import { mitteilungenLesen } from "@/lib/mitteilungen";
 import { fachStil } from "@/lib/stile/faecher";
 import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumIn, TEXTE } from "./texte";
 
 type Props = { params: Promise<{ fach: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const fach = await fachLesen((await params).fach);
-  return { title: fach?.name ?? "Fach" };
+  const [fach, sprache] = await Promise.all([fachLesen((await params).fach), spracheAktuell()]);
+  return { title: fach?.name ?? TEXTE[sprache].fach };
 }
 
 type ThemaZeile = Awaited<ReturnType<typeof themenLesen>>[number];
@@ -31,6 +31,8 @@ type ThemaZeile = Awaited<ReturnType<typeof themenLesen>>[number];
  */
 export default async function FachSeite({ params }: Props) {
   const nutzer = await nutzerPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   const { fach: fachSlug } = await params;
   const fach = await fachLesen(fachSlug);
   if (!fach) notFound();
@@ -58,25 +60,25 @@ export default async function FachSeite({ params }: Props) {
   const frueher = schueler && meineStufe ? rest.filter((t) => (zugang.themaStufe(t.id) ?? meineStufe) < meineStufe) : [];
   const fruehereStufen = [...new Set(frueher.map((t) => zugang.themaStufe(t.id)!))].sort((a, b) => b - a);
 
-  const zeile = (t: ThemaZeile, i: number, mitStufe = false) => {
-    const st = zugang.themaStufe(t.id);
+  const zeile = (th: ThemaZeile, i: number, mitStufe = false) => {
+    const st = zugang.themaStufe(th.id);
     return (
-      <li key={t.id}>
-        <Link href={`/${fach.slug}/${t.slug}`} className="themen-zeile">
+      <li key={th.id}>
+        <Link href={`/${fach.slug}/${th.slug}`} className="themen-zeile">
           <span className="nr mono">{String(i + 1).padStart(2, "0")}</span>
           <span className="inhalt">
-            <b>{t.titel}</b>
-            {t.beschreibung && <span className="leise klein">{t.beschreibung}</span>}
+            <b>{th.titel}</b>
+            {th.beschreibung && <span className="leise klein">{th.beschreibung}</span>}
           </span>
           <span className="rechts">
-            {!t.sichtbar && <span className="abz leise">unsichtbar</span>}
-            {mitStufe && st && <span className="abz leise">{stufeName(st)}</span>}
+            {!th.sichtbar && <span className="abz leise">{t.unsichtbar}</span>}
+            {mitStufe && st && <span className="abz leise">{t.stufe(st)}</span>}
             {kommend
-              .filter((p) => p.themen.some((x) => x.id === t.id))
+              .filter((p) => p.themen.some((x) => x.id === th.id))
               .slice(0, 2)
               .map((p) => (
-                <span key={p.id} className={`abz ${p.art === "Schularbeit" ? "sa" : "test"}`} title={`${p.art} am ${datumKurz(p.datum)}`}>
-                  für {p.titel}
+                <span key={p.id} className={`abz ${p.art === "Schularbeit" ? "sa" : "test"}`} title={t.pruefungAm(t.art(p.art), datumIn(sprache, p.datum))}>
+                  {t.fuer(p.titel)}
                 </span>
               ))}
           </span>
@@ -91,7 +93,7 @@ export default async function FachSeite({ params }: Props) {
       <header className="stapel" style={{ gap: 6 }}>
         <p className="kicker brotkrumen">
           <span className="fach-punkt" aria-hidden />
-          <Link href="/faecher">Fächer</Link> <span aria-hidden>/</span> {fach.name}
+          <Link href="/faecher">{t.faecher}</Link> <span aria-hidden>/</span> {fach.name}
         </p>
         <div className="fach-kopf">
           <div className="stapel" style={{ gap: 4 }}>
@@ -100,15 +102,15 @@ export default async function FachSeite({ params }: Props) {
             </h1>
             {schueler && (
               <p className="lead">
-                {meineStufe ? stufeName(meineStufe) : "Alle Klassen"}
-                {kurs && <> · Kurs {kurs.anzeige}{kurs.lehrkraefte.length > 0 && <> mit {kurs.lehrkraefte.map((l) => l.name).join(", ")}</>}</>}
+                {meineStufe ? t.stufe(meineStufe) : t.alleKlassen}
+                {kurs && <> · {t.kurs(kurs.anzeige)}{kurs.lehrkraefte.length > 0 && <>{t.mit(kurs.lehrkraefte.map((l) => l.name).join(", "))}</>}</>}
               </p>
             )}
           </div>
           {/* Große Tutor-Seite für längere Gespräche; schnelle Fragen gehen im Seitenchat unten rechts */}
           <Link href={`/tutor?neu=1&fach=${fach.slug}`} className="knopf hell klein">
             <Ikon name="tutor" />
-            Tutor für {fach.name}
+            {t.tutorFuer(fach.name)}
           </Link>
         </div>
         {nachschlagen.length > 0 && (
@@ -132,17 +134,17 @@ export default async function FachSeite({ params }: Props) {
           {imUnterricht.length > 0 && (
             <section className="stapel im-unterricht" aria-labelledby="h-unterricht">
               <div className="reihe" style={{ gap: 10 }}>
-                <h2 id="h-unterricht">Im Unterricht</h2>
-                <span className="abz leise">{kurs?.lehrkraefte.length ? `von ${kurs.lehrkraefte.map((l) => l.name).join(", ")}` : "aus deinem Kurs"}</span>
+                <h2 id="h-unterricht">{t.imUnterricht}</h2>
+                <span className="abz leise">{kurs?.lehrkraefte.length ? t.von(kurs.lehrkraefte.map((l) => l.name).join(", ")) : t.ausKurs}</span>
               </div>
               <ol className="themen-liste">{imUnterricht.map((t, i) => zeile(t, i))}</ol>
             </section>
           )}
 
           <section className="stapel" aria-labelledby="h-stoff">
-            <h2 id="h-stoff">{schueler && meineStufe ? `Stoff der ${stufeName(meineStufe)}` : "Alle Themen"}</h2>
+            <h2 id="h-stoff">{schueler && meineStufe ? t.stoffDer(meineStufe) : t.alleThemen}</h2>
             {aktuell.length === 0 ? (
-              <p className="leise">Für deine Klasse gibt es hier noch keinen weiteren Stoff.</p>
+              <p className="leise">{t.keinStoff}</p>
             ) : (
               <ol className="themen-liste">{aktuell.map((t, i) => zeile(t, i, !schueler))}</ol>
             )}
@@ -151,7 +153,7 @@ export default async function FachSeite({ params }: Props) {
           {frueher.length > 0 && (
             <details className="app-kachel wiederholen">
               <summary>
-                <b>Wiederholen:</b> {fruehereStufen.map((s) => `${s}.`).join(", ")} Klasse ({frueher.length} {frueher.length === 1 ? "Thema" : "Themen"})
+                <b>{t.wiederholen}</b> {t.wiederholenStufen(fruehereStufen, frueher.length)}
               </summary>
               <ol className="themen-liste">{frueher.map((t, i) => zeile(t, i, true))}</ol>
             </details>
@@ -166,7 +168,7 @@ export default async function FachSeite({ params }: Props) {
           {offeneBlaetter.length > 0 && (
             <section className="app-kachel fach-abgaben" aria-labelledby="h-abgaben">
               <h2 id="h-abgaben" className="kicker">
-                Abgaben in {fach.name}
+                {t.abgabenIn(fach.name)}
               </h2>
               {offeneBlaetter.map((b) => (
                 <Link key={b.blatt.id} href={`/abgaben/${b.blatt.id}`} className="fach-abgabe">
@@ -185,10 +187,10 @@ export default async function FachSeite({ params }: Props) {
           )}
           {mitteilung && (
             <section className="app-kachel" style={{ gap: 6 }}>
-              <h2 className="kicker">Mitteilung</h2>
+              <h2 className="kicker">{t.mitteilung}</h2>
               <p>{mitteilung.text}</p>
               <p className="leise klein">
-                {mitteilung.von} · {datumKurz(mitteilung.erstelltAm)}
+                {mitteilung.von} · {datumIn(sprache, mitteilung.erstelltAm)}
               </p>
             </section>
           )}

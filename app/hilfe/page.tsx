@@ -7,13 +7,16 @@ import { hilfeThemen } from "@/lib/hilfe-themen";
 import { demoAn } from "@/lib/oeffentlich";
 import { nutzerLesen } from "@/lib/session";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { anleitungEn, themenEn } from "./anleitungen-en";
 import HilfeListe, { AnleitungKarte } from "./HilfeListe";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = oeffentlicheSeite({
-  titel: "Hilfe · Prepped",
-  beschreibung: "Kurze Anleitungen zu Prepped: Lernseiten, Lernkarten, Übungen, Probetests, KI-Tutor und – für Lehrkräfte – Material hochladen und freigeben.",
-  pfad: "/hilfe",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].meta;
+  return oeffentlicheSeite({ titel: t.titel, beschreibung: t.beschreibung, pfad: "/hilfe", sprache });
+}
 
 /** „Oft gesucht“ und „Am häufigsten gelesen“ (Vorlage) – Verweise auf Anleitungen in lib/hilfe.ts */
 const OFT = [
@@ -26,17 +29,19 @@ const BELIEBT = ["anmelden", "tutor", "app", "pruefungen", "einladen", "code-per
 
 /** Hilfe (Etappe 6, Vorlage hilfe): Anleitungen aus lib/hilfe.ts mit Suche und Themen. Auch ohne Login lesbar. */
 export default async function HilfeSeite() {
-  const [ich, demo] = await Promise.all([nutzerLesen(), demoAn()]);
+  const [ich, demo, sprache] = await Promise.all([nutzerLesen(), demoAn(), spracheAktuell()]);
+  const t = TEXTE[sprache];
+  const gruppenName = (g: HilfeGruppe) => t.gruppen?.[g] ?? HILFE_GRUPPEN[g];
   const gruppen: HilfeGruppe[] = ich ? hilfeGruppenFuer(ich.rolle) : ["schueler", "lehrkraft"];
-  const themen = hilfeThemen(gruppen);
+  const themen = sprache === "de" ? hilfeThemen(gruppen) : themenEn(hilfeThemen(gruppen));
   const vorhanden = new Set(themen.flatMap((t) => t.liste.map((a) => a.id)));
-  const beliebt = BELIEBT.map((id) => HILFE.find((a) => a.id === id)).filter((a) => a && vorhanden.has(a.id)) as typeof HILFE;
+  const beliebt = BELIEBT.map((id) => HILFE.find((a) => a.id === id)).filter((a) => a && vorhanden.has(a.id)).map((a) => (sprache === "de" ? a! : anleitungEn(a!))) as typeof HILFE;
   const beispiel = beliebt[0];
   const beispielThema = themen.find((t) => t.liste.some((a) => a.id === beispiel?.id));
 
   return (
     <OeffentlicherRahmen seite="hilfe" familie="f2">
-      <HilfeListe themen={themen} gruppen={gruppen.map((g) => ({ id: g, name: HILFE_GRUPPEN[g] }))} demo={demo} oft={OFT.filter((o) => vorhanden.has(o.id))} />
+      <HilfeListe themen={themen} gruppen={gruppen.map((g) => ({ id: g, name: gruppenName(g) }))} demo={demo} oft={OFT.filter((o) => vorhanden.has(o.id)).map((o) => ({ ...o, text: t.oft[o.id] ?? o.text }))} />
 
       {beliebt.length > 0 && (
         <section className="o-abschnitt" id="beliebt" aria-labelledby="t-beliebt">
@@ -44,11 +49,11 @@ export default async function HilfeSeite() {
             <div>
               <span className="o-kicker">
                 <Ok />
-                Beliebt
+                {t.beliebt}
               </span>
               <h2 id="t-beliebt">
-                {"Am häufigsten "}
-                <span className="o-hl">gelesen.</span>
+                {t.amHaeufigsten}
+                <span className="o-hl">{t.gelesen}</span>
               </h2>
               <ol className="o-bl-liste">
                 {beliebt.map((a, i) => (
@@ -66,7 +71,7 @@ export default async function HilfeSeite() {
               </ol>
             </div>
             {beispiel && beispielThema && (
-              <AnleitungKarte a={beispiel} thema={beispielThema.titel.split(" & ")[0]} gruppeName={HILFE_GRUPPEN[beispiel.gruppe]} mitId={false} />
+              <AnleitungKarte a={beispiel} thema={beispielThema.titel.split(" & ")[0]} gruppeName={gruppenName(beispiel.gruppe)} mitId={false} />
             )}
           </div>
         </section>
@@ -78,14 +83,14 @@ export default async function HilfeSeite() {
             <div>
               <span className="o-kicker">
                 <Ok />
-                Kontakt
+                {t.kontakt}
               </span>
               <h2 id="t-kontakt">
-                {"Nichts "}
-                <span className="o-hl">gefunden?</span>
+                {t.nichts}
+                <span className="o-hl">{t.gefunden}</span>
               </h2>
             </div>
-            <p className="o-lead">Drei Wege zu einer Antwort. Der schnellste ist meistens der Tutor.</p>
+            <p className="o-lead">{t.dreiWege}</p>
           </div>
           <div className="o-kw-raster">
             <Link className="o-kw o-kw-lime" href="/tutor">
@@ -95,9 +100,9 @@ export default async function HilfeSeite() {
                   <path d="M9 11h.01M12 11h.01M15 11h.01" />
                 </svg>
               </span>{" "}
-              <h3>Frag den Tutor</h3> <p>Öffnet den Tutor. Er kennt Prepped und zeigt dir die passende Anleitung.</p>{" "}
+              <h3>{t.tutorTitel}</h3> <p>{t.tutorText}</p>{" "}
               <span className="o-kw-los">
-                {"Tutor öffnen "}
+                {t.tutorOeffnen}
                 <Pfeil />
               </span>
             </Link>
@@ -108,9 +113,9 @@ export default async function HilfeSeite() {
                   <path d="M4 7l8 6 8-6" />
                 </svg>
               </span>{" "}
-              <h3>Schreib uns</h3> <p>Für alles, was der Tutor nicht weiß. Ein Mensch antwortet.</p>{" "}
+              <h3>{t.schreibTitel}</h3> <p>{t.schreibText}</p>{" "}
               <span className="o-kw-los">
-                {"Zum Kontakt "}
+                {t.zumKontakt}
                 <Pfeil />
               </span>
             </Link>
@@ -120,11 +125,11 @@ export default async function HilfeSeite() {
                   <path d="M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
                 </svg>
               </span>{" "}
-              <h3>Fehler melden</h3> <p>Etwas stimmt auf einer Lernseite nicht? Über „Fehler melden“ direkt dort, mit Bild.</p>
+              <h3>{t.fehlerTitel}</h3> <p>{t.fehlerText}</p>
             </div>
           </div>
           <p className="o-kw-faq">
-            {"Allgemeine Fragen zu Preisen und Datenschutz stehen im "}
+            {t.faq}
             <Link href="/faq">FAQ</Link>.
           </p>
         </div>

@@ -45,6 +45,9 @@ import { fachTypLesen } from "@/lib/fach-typ-speicher";
 import { fachTypStil } from "@/lib/fach-typ";
 import { MatheInteraktiv } from "@/components/bloecke/mathe-kontext";
 import { FaecherBausteineAn } from "@/components/bloecke/faecher-kontext";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { reiterTitel, TEXTE as SEITE_TEXTE } from "@/components/seite/texte";
+import { TEXTE } from "../../texte";
 
 type Props = {
   params: Promise<{ fach: string; thema: string; bereich: string }>;
@@ -53,8 +56,8 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { fach, thema, bereich } = await params;
-  const g = await bereichLesen(fach, thema, bereich, { auchUnsichtbare: true });
-  return { title: g ? `${g.bereich.titel} · ${g.thema.titel}` : "Bereich" };
+  const [g, sprache] = await Promise.all([bereichLesen(fach, thema, bereich, { auchUnsichtbare: true }), spracheAktuell()]);
+  return { title: g ? `${g.bereich.titel} · ${g.thema.titel}` : TEXTE[sprache].bereich };
 }
 
 /**
@@ -63,6 +66,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function BereichSeite({ params, searchParams }: Props) {
   const nutzer = await nutzerPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   const { fach: fachSlug, thema: themaSlug, bereich: bereichSlug } = await params;
   // Leistung: unabhängige Abfragen gleichzeitig statt nacheinander (die Seite hatte ~20 Runden zur Datenbank hintereinander)
   const [fach, optionen] = await Promise.all([fachLesen(fachSlug), inhaltOptionen(nutzer)]);
@@ -159,9 +164,10 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const hoerSichtbar = Boolean(hoer?.datei) || (stimmeBereit && lehrkraft);
   const frist =
     info.pruefung && info.pruefung.tage >= 0
-      ? `${info.pruefung.art === "Sonstiges" ? info.pruefung.titel : info.pruefung.art} ${info.pruefung.tage === 0 ? "heute" : info.pruefung.tage === 1 ? "morgen" : `in ${info.pruefung.tage} Tagen`}`
+      ? t.frist(info.pruefung.art === "Sonstiges" ? info.pruefung.titel : t.art(info.pruefung.art), info.pruefung.tage)
       : null;
-  const artName = info.reiter.find((r) => r.aktiv)?.titel ?? bereich.titel;
+  const aktiverReiter = info.reiter.find((r) => r.aktiv);
+  const artName = aktiverReiter ? reiterTitel(aktiverReiter, SEITE_TEXTE[sprache]) : bereich.titel;
 
   return (
     <main
@@ -173,9 +179,9 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       <SeitenLeiste info={info} unsichtbar={unsichtbar}>
         {vorschlagen && <VorschlagKnopf themaId={thema.id} seiteId={seite?.id ?? null} />}
         {gruppenBearbeiten && seite && (
-          <Link href={`/baukasten/${seite.id}`} className="knopf geist klein" title="Diese Seite im Baukasten nachbessern (für die ganze Gruppe)">
+          <Link href={`/baukasten/${seite.id}`} className="knopf geist klein" title={t.nachbessernTitel}>
             <Ikon name="stift" groesse={15} />
-            Seite nachbessern <SchalterBeta schalter="baukasten_schueler" titel="Neu: Lernstoff der Gruppe selbst nachbessern" />
+            {t.nachbessern} <SchalterBeta schalter="baukasten_schueler" titel={t.nachbessernNeu} />
           </Link>
         )}
         {melden && <FehlerMelden fach={fach.slug} thema={thema.slug} bereich={bereich.slug} />}
@@ -230,7 +236,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
                     }
                     bereit={stimmeBereit && lehrkraft}
                     verwalten={lehrkraft}
-                    stimmen={{ a: "Lehrerin", b: "Schüler" }}
+                    stimmen={t.stimmen}
                   />
                   </PlusSperre>
                 )}

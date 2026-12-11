@@ -4,9 +4,13 @@ import { rolleIn } from "@/lib/gruppen";
 import { klasseZuCode } from "@/lib/klassen";
 import { gruppenPfad } from "@/lib/kurz-id";
 import { nutzerPflicht } from "@/lib/session";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { CodeEinloesen } from "../Teile";
+import { TEXTE } from "../texte";
 
-export const metadata: Metadata = { title: "Code einlösen", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].code.meta, robots: { index: false, follow: false } };
+}
 
 type Props = { searchParams: Promise<{ code?: string }> };
 
@@ -20,26 +24,28 @@ export default async function BeitretenSeite({ searchParams }: Props) {
   const code = String((await searchParams).code ?? "").slice(0, 30);
   const k = code ? await klasseZuCode(code) : null;
   const schonDrin = k ? Boolean(await rolleIn(k.id, ich.id)) : false;
-  const wohin = k ? `${k.art === "gruppe" ? "der Gruppe" : "der Klasse"} ${k.name}` : "";
+  const tx = TEXTE[await spracheAktuell()];
+  const t = tx.code;
+  const wohin = k ? t.wohin(k.art === "gruppe", k.name) : "";
 
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 8 }}>
         <Link href="/gruppen" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Gruppen
+          {tx.zurueckGruppen}
         </Link>
-        <h1>{k ? `${k.name} beitreten` : "Code einlösen"}</h1>
-        {code && !k && <p className="meldung fehler">Dieser Code passt zu keiner Gruppe. Vielleicht ist es ein Einladungscode – probier ihn unten.</p>}
+        <h1>{k ? t.nameBeitreten(k.name) : t.titel}</h1>
+        {code && !k && <p className="meldung fehler">{t.passtNicht}</p>}
       </header>
       {schonDrin && k ? (
         <section className="panel stapel">
-          <p>Du bist schon in {wohin}.</p>
+          <p>{t.schonDrin(wohin)}</p>
           <Link href={gruppenPfad(k)} className="knopf" style={{ justifySelf: "start" }}>
-            Zur {k.art === "gruppe" ? "Gruppe" : "Klasse"}
+            {t.zur(k.art === "gruppe")}
           </Link>
         </section>
       ) : (
-        <CodeEinloesen code={code} titel={k ? `Du trittst ${wohin} bei` : "Code einlösen"} />
+        <CodeEinloesen code={code} titel={k ? t.duTrittst(wohin) : t.titel} />
       )}
     </main>
   );

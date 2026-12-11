@@ -3,6 +3,8 @@ import { useState } from "react";
 import { antwortPruefen, type SprachInfo, type Urteil } from "@/lib/sprachen";
 import { Anhoeren } from "./VokabelAbfrage";
 import type { VerbDaten } from "./typen";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * Konjugations-Trainer: Tabelle Person × Zeit mit Lücken. „Prüfen“ markiert Feld für Feld (richtig, Akzent fehlt,
@@ -12,6 +14,7 @@ export default function Konjugation({ verb, sprache, fertig }: { verb: VerbDaten
   const [an, setAn] = useState<number[]>(() => verb.zeiten.map((_, i) => i).slice(0, 3));
   const [werte, setWerte] = useState<Record<string, string>>({});
   const [geprueft, setGeprueft] = useState<Record<string, Urteil | undefined> | null>(null);
+  const t = TEXTE[useSprache()];
   const schluessel = (z: number, p: number) => `${z}:${p}`;
   const sichtbar = verb.zeiten.map((z, i) => ({ z, i })).filter(({ i }) => an.includes(i));
   const felder = sichtbar.flatMap(({ z, i }) => verb.personen.map((_, p) => ({ z: i, p, loesung: z.formen[p] ?? "" }))).filter((f) => f.loesung);
@@ -42,7 +45,7 @@ export default function Konjugation({ verb, sprache, fertig }: { verb: VerbDaten
         )}
       </header>
       {verb.zeiten.length > 1 && (
-        <div className="sp-chips" role="group" aria-label="Zeiten">
+        <div className="sp-chips" role="group" aria-label={t.zeiten}>
           {verb.zeiten.map((z, i) => (
             <button
               key={z.name}
@@ -72,7 +75,7 @@ export default function Konjugation({ verb, sprache, fertig }: { verb: VerbDaten
             <thead>
               <tr>
                 <th scope="col">
-                  <span className="sr-only">Person</span>
+                  <span className="sr-only">{t.person}</span>
                 </th>
                 {sichtbar.map(({ z }) => (
                   <th key={z.name} scope="col">
@@ -109,7 +112,7 @@ export default function Konjugation({ verb, sprache, fertig }: { verb: VerbDaten
                         />
                         {u && u !== "richtig" && (
                           <span className="sp-korrektur">
-                            {u === "fast" ? "Akzent: " : ""}
+                            {u === "fast" ? t.akzent : ""}
                             {loesung}
                           </span>
                         )}
@@ -124,7 +127,7 @@ export default function Konjugation({ verb, sprache, fertig }: { verb: VerbDaten
         {geprueft && (
           <div className="stapel" style={{ gap: 8 }} role="status">
             <p className="sp-klein" style={{ margin: 0 }}>
-              {richtig === felder.length ? "Alles richtig!" : `${richtig} von ${felder.length} richtig${fast ? `, ${fast} nur mit falschem Akzent` : ""}.`}
+              {richtig === felder.length ? t.allesRichtig : t.konjErgebnis(richtig, felder.length, fast)}
             </p>
             {mitFehler.map(({ z }) =>
               z.regel ? (
@@ -137,7 +140,7 @@ export default function Konjugation({ verb, sprache, fertig }: { verb: VerbDaten
         )}
         <div className="reihe" style={{ gap: 8 }}>
           <button type="submit" className="knopf">
-            Prüfen
+            {t.pruefen}
           </button>
           <button
             type="button"
@@ -147,10 +150,10 @@ export default function Konjugation({ verb, sprache, fertig }: { verb: VerbDaten
               setGeprueft(null);
             }}
           >
-            Leeren
+            {t.leeren}
           </button>
           <button type="button" className="knopf geist klein" style={{ marginLeft: "auto" }} onClick={fertig}>
-            Zurück
+            {t.zurueck}
           </button>
         </div>
       </form>

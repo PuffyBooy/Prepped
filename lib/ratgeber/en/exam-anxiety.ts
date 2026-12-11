@@ -85,7 +85,7 @@ export default {
   ],
   verwandt: ["study-for-a-test-in-a-week", "active-recall", "spaced-repetition"],
   prepped:
-    "Prepped is a study app built for schools in Austria, and the app is in German for now. Its practice tests with a time limit help you get used to the exam situation before the real thing.",
+    "Prepped is a study app built for schools in Austria, and the app works in English too. Its practice tests with a time limit help you get used to the exam situation before the real thing.",
   aktualisiert: "2026-12-11",
   quellen: [
     {

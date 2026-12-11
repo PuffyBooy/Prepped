@@ -1,0 +1,210 @@
+/**
+ * Sprachdatei (lib/sprache.ts) für die Einführung (components/Tour.tsx, Teil der Schüler:innen und die Knöpfe) und die
+ * Kurz-Touren der Seiten (components/SeitenTour.tsx). Touren für Lehrkräfte bleiben Deutsch.
+ */
+import type { Sprachdatei } from "@/lib/sprache";
+
+type Teil = { titel: string; text: string };
+
+const de = {
+  knoepfe: {
+    zeigMir: "Zeig mir's",
+    losGehts: "Los geht's",
+    verstanden: "Verstanden",
+    weiter: "Weiter",
+    zurueck: "Zurück",
+    ueberspringen: "Überspringen",
+    von: (nr: number, alle: number) => `${nr} von ${alle}`,
+    neu: "Neu",
+  },
+  /** „A, B und C“ */
+  und: " und ",
+  hallo: (vorname: string) => `Willkommen bei Prepped${vorname ? `, ${vorname}` : ""}!`,
+  startklar: "Du bist startklar!",
+  lernenListe: {
+    pruefungen: "Prüfungen mit Kalender",
+    abgaben: "deine Abgaben mit freiwilligen Bonus-Beispielen",
+    fehlerheft: "das Fehlerheft",
+    matura: "die Matura",
+    formelsammlung: "die Formelsammlung",
+    merkzettel: "dein Merkzettel",
+  },
+  neues: {
+    sprachen: "Vokabeltrainer: in Sprach-Fächern Wörter tippen und Verben konjugieren, bis sie sitzen",
+    probeschularbeit: "Probeschularbeit: die KI stellt eine Schularbeit mit Uhr und Note zusammen",
+    notenrechner: "Notenrechner: was brauchst du bei der nächsten Schularbeit für den Zweier?",
+    dranbleiben: "Dranbleiben: Tagesziel, Serie und ein Lernplan bis zur Prüfung",
+    mathe: "Mathe zum Mitrechnen: Rechenweg Schritt für Schritt, Graphen mit Reglern",
+  },
+  gruppenExtra: { kalender: "einen gemeinsamen Prüfungskalender", challenges: "Challenges mit Rangliste" },
+  konto: {
+    profilAvatar: "dein Profil mit eigenem Avatar",
+    profil: "dein Profil",
+    chats: "deine Tutor-Chats",
+    freunde: "Freunde einladen",
+    rest: "Mitgliedschaft, Einstellungen (hell/dunkel) und Hilfe",
+  },
+  start: {
+    titel: "",
+    text: "Hier lernst du für Schularbeiten, Tests und die Matura – mit deinem Stoff, Übungen und einem KI-Tutor. In einer Minute zeigen wir dir, wo alles ist.",
+  } as Teil,
+  heute: { titel: "Heute", text: "Deine Startseite: der Countdown bis zur nächsten Prüfung, offene Abgaben und wo du zuletzt gelernt hast." } as Teil,
+  tutor: {
+    titel: "Frag den Tutor",
+    text: "Der KI-Tutor kennt den Stoff deiner Fächer und deine Prüfungstermine. Schick ihm ruhig ein Foto aus dem Heft. Für Aktuelles oder Quellen sucht er selbst im Internet.",
+  } as Teil,
+  lernen: { titel: "Lernen", text: (liste: string) => `Alle Fächer mit Lernseiten, Lernkarten, Übungen und Probetests${liste ? ` – dazu ${liste}` : ""}.` },
+  neuDabei: { titel: "Neu dabei", text: "Diese Funktionen sind ganz neu – probier sie aus:" } as Teil,
+  hochladen: {
+    titel: "Hochladen",
+    mitLehrkraft: "Mitschrift oder Foto aus dem Unterricht hochladen – deine Lehrkraft macht Lernstoff daraus.",
+    gruppe: "Mitschrift oder Foto hochladen. In einer Gruppe baut die KI daraus Lernseite, Lernkarten und Übungen für alle.",
+    sonst: "Mitschrift oder Foto hochladen – daraus kann Lernstoff für dich und andere werden.",
+  },
+  gruppen: {
+    titel: "Gruppen",
+    text: "Deine Klassen und Lerngruppen. Gründe eine Gruppe mit deinen Freund:innen oder tritt mit einem Code bei.",
+    extra: (liste: string) => `In jeder Gruppe gibt's ${liste}.`,
+    lehrkraft: "Über „Frage an die Lehrkraft“ erreichst du deine Lehrkraft direkt.",
+  },
+  ueben: {
+    titel: "Üben",
+    text: (matura: boolean, fehlerheft: boolean, tagesziel: boolean) =>
+      `Übungssets aus deinem Stoff${matura ? ", Matura-Training" : ""}${fehlerheft ? " und dein Fehlerheft, das deine typischen Fehler erkennt" : ""}. Oder erklär ein Thema Mia – sie fragt nach, bis es sitzt.${tagesziel ? " Hier siehst du auch, wie weit du mit deinem Tagesziel bist." : ""}`,
+  },
+  postfach: {
+    titel: "Postfach",
+    mitLehrkraft: "Die Glocke: Mitteilungen deiner Lehrkräfte, Antworten auf deine Fragen und bald fällige Abgaben.",
+    sonst: "Die Glocke: Einladungen in Gruppen, Antworten und alles, was neu ist.",
+  },
+  suchen: { titel: "Suchen", text: "Mit Strg+K (am Mac ⌘K) findest du jede Seite, jedes Thema und jede Prüfung." } as Teil,
+  deinKonto: { titel: "Dein Konto", text: (liste: string) => `Hier findest du ${liste}. Unter „Einstellungen“ kannst du diese Tour nochmal starten.` },
+  app: { titel: "Prepped als App", text: "Leg Prepped auf deinen Startbildschirm – dann öffnet es sich wie eine App, und gemerkte Seiten gehen auch offline." } as Teil,
+  ende: "Viel Erfolg beim Lernen! Antworten auf häufige Fragen findest du unter „Hilfe“ im Konto-Menü.",
+  links: { faecher: "Fächer ansehen", tutor: "Tutor fragen", freunde: "Freunde einladen" },
+};
+
+export const TOUR_TEXTE: Sprachdatei<typeof de> = {
+  de,
+  en: {
+    knoepfe: {
+      zeigMir: "Show me",
+      losGehts: "Let's go",
+      verstanden: "Got it",
+      weiter: "Next",
+      zurueck: "Back",
+      ueberspringen: "Skip",
+      von: (nr, alle) => `${nr} of ${alle}`,
+      neu: "New",
+    },
+    und: " and ",
+    hallo: (vorname) => `Welcome to Prepped${vorname ? `, ${vorname}` : ""}!`,
+    startklar: "You're all set!",
+    lernenListe: {
+      pruefungen: "exams with a calendar",
+      abgaben: "your assignments with optional bonus exercises",
+      fehlerheft: "the mistake log",
+      matura: "the Matura",
+      formelsammlung: "the formula booklet",
+      merkzettel: "your saved items",
+    },
+    neues: {
+      sprachen: "Vocab trainer: in language subjects, type words and conjugate verbs until they stick",
+      probeschularbeit: "Mock class test: the AI puts together a class test with a timer and a grade",
+      notenrechner: "Grade calculator: what do you need in the next class test for a 2?",
+      dranbleiben: "Stay on track: daily goal, streak and a study plan up to the exam",
+      mathe: "Maths to work along with: step-by-step working, graphs with sliders",
+    },
+    gruppenExtra: { kalender: "a shared exam calendar", challenges: "challenges with a leaderboard" },
+    konto: {
+      profilAvatar: "your profile with your own avatar",
+      profil: "your profile",
+      chats: "your tutor chats",
+      freunde: "invite friends",
+      rest: "membership, settings (light/dark) and help",
+    },
+    start: {
+      titel: "",
+      text: "This is where you study for class tests, tests and the Matura, with your material, practice and an AI tutor. In one minute we'll show you where everything is.",
+    },
+    heute: { titel: "Today", text: "Your home page: the countdown to your next exam, open assignments and where you last studied." },
+    tutor: {
+      titel: "Ask the tutor",
+      text: "The AI tutor knows the material of your subjects and your exam dates. Feel free to send it a photo from your exercise book. For current topics or sources it searches the web by itself.",
+    },
+    lernen: { titel: "Learn", text: (liste) => `All subjects with study pages, flashcards, practice and practice tests${liste ? `, plus ${liste}` : ""}.` },
+    neuDabei: { titel: "New", text: "These features are brand new. Try them out:" },
+    hochladen: {
+      titel: "Upload",
+      mitLehrkraft: "Upload notes or a photo from class. Your teacher turns them into study material.",
+      gruppe: "Upload notes or a photo. In a group, the AI turns them into a study page, flashcards and practice for everyone.",
+      sonst: "Upload notes or a photo. They can become study material for you and others.",
+    },
+    gruppen: {
+      titel: "Groups",
+      text: "Your classes and study groups. Start a group with your friends or join one with a code.",
+      extra: (liste) => `Every group has ${liste}.`,
+      lehrkraft: "With “Ask your teacher” you can reach your teacher directly.",
+    },
+    ueben: {
+      titel: "Practice",
+      text: (matura, fehlerheft, tagesziel) =>
+        `Practice sets from your material${matura ? ", Matura training" : ""}${fehlerheft ? " and your mistake log, which spots your typical mistakes" : ""}. Or explain a topic to Mia: she asks questions until it sticks.${tagesziel ? " Here you can also see how far you are with your daily goal." : ""}`,
+    },
+    postfach: {
+      titel: "Inbox",
+      mitLehrkraft: "The bell: announcements from your teachers, answers to your questions and assignments due soon.",
+      sonst: "The bell: invitations to groups, answers and everything that's new.",
+    },
+    suchen: { titel: "Search", text: "With Ctrl+K (⌘K on a Mac) you can find any page, topic and exam." },
+    deinKonto: { titel: "Your account", text: (liste) => `Here you'll find ${liste}. Under “Settings” you can start this tour again.` },
+    app: { titel: "Prepped as an app", text: "Put Prepped on your home screen. Then it opens like an app, and saved pages also work offline." },
+    ende: "Good luck with your studies! You'll find answers to common questions under “Help” in the account menu.",
+    links: { faecher: "View subjects", tutor: "Ask the tutor", freunde: "Invite friends" },
+  },
+};
+
+/**
+ * Kurz-Touren der Seiten (components/SeitenTour.tsx) auf Englisch: je Seite die Schritte in derselben Reihenfolge,
+ * nur Titel und Text. Nur Seiten, die Schüler:innen sehen; die anderen bleiben Deutsch.
+ */
+export const SEITEN_TOUREN_EN: Partial<Record<string, Teil[]>> = {
+  tutor: [
+    { titel: "Your conversations", text: "On the left are your previous conversations. “+ New conversation” starts fresh." },
+    {
+      titel: "Choose a subject",
+      text: "Choose a subject, then the tutor only searches there and answers more precisely. If you need something current or sources, it searches the web by itself and shows you the sources.",
+    },
+    { titel: "Ask or quick start", text: "Type your question below, with 📷 a photo from your exercise book too. Or tap a tile, e.g. “Oral quiz” or “Practice questions”." },
+  ],
+  thema: [
+    { titel: "The sections", text: "Every topic has sections: full material, flashcards, practice, practice test. Start with the material." },
+    { titel: "Practise on your own", text: "Get practice built for exactly this topic, or explain it to Mia and see what's still missing." },
+  ],
+  abgabe: [
+    { titel: "Tick off", text: "Tap every exercise you've done. It's saved straight away. The “?” sends a question about that exercise to your teacher." },
+    { titel: "Bonus exercises", text: "The gold exercises are optional. Get all of one level and you earn the plus. Your teacher sees it in their table." },
+    { titel: "Your progress", text: "Here you can see how many are done and how many are needed (the line)." },
+  ],
+  fehlerheft: [
+    { titel: "Your mistake log", text: "Whatever you got wrong in practice ends up here automatically. Get it right next time and it's done." },
+    { titel: "Your typical mistakes", text: "Prepped spots which kinds of mistakes you make more often, with a tip and a practice set that targets exactly them." },
+    { titel: "Mock class test", text: "From your mistakes the AI builds a mock class test with new tasks. Best done in exam mode with a timer." },
+  ],
+  matura: [
+    { titel: "Choose a subject", text: "Maths (AHS or BHS), German, English, other languages, Latin or the oral Matura." },
+    { titel: "Part, area, level", text: "Like the real Matura: which exam part, which content area or language level. The AI builds new tasks in the official formats every time." },
+    { titel: "Real tasks", text: "The real exams with solutions are available from the Ministry of Education. Your teacher can also make them interactive in Prepped." },
+  ],
+  gruppen: [
+    { titel: "Your groups", text: "Your groups are listed here. Tap one: the group's exam dates, study material and files are in there." },
+    { titel: "Start a group", text: "Type a name, done. Then invite the others with a code." },
+    { titel: "Join with a code", text: "Type a code from friends or your teacher here, and you're in straight away." },
+    { titel: "Group, class, course", text: "You start groups yourselves. Your teacher creates classes and courses, and you join with a code." },
+  ],
+  uebungen: [
+    { titel: "New practice set", text: "Choose a topic, types of practice and difficulty, and the AI builds tasks for you. As often as you like." },
+    { titel: "Mistake log", text: "Whatever you got wrong ends up here. Get it right next time and it's done." },
+    { titel: "Matura training", text: "Tasks in the formats of the real Matura: maths, languages, German, Latin and oral." },
+  ],
+};

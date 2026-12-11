@@ -12,9 +12,43 @@
  * und Dunkelmodus (prefers-color-scheme, Outlook.com [data-ogsc], .m-dunkel für die Vorschau im Admin). Die Gmail-App
  * invertiert selbst – dafür hat das Logo-PNG einen Papier-Rand und die Icons ein weißes Kästchen.
  * Zu jeder Mail gibt es eine reine Textfassung.
+ *
+ * Mehrsprachigkeit (Etappe 2, lib/sprache.ts): Mails an Schüler:innen haben zusätzlich eine englische Fassung (en,
+ * Texte in lib/mail-vorlagen-en.ts). lib/mail.ts nimmt beim Einreihen die Fassung in der Sprache des Empfängers
+ * (user.sprache, gesucht über die Adresse bzw. spracheVon). Die deutsche Fassung bleibt betreff/html/text.
  */
+import { link, type Sprache } from "./sprache";
+import {
+  abgabeBaldEn,
+  anmeldeCodeEn,
+  einladungEn,
+  einreichungEntschiedenEn,
+  emailBestaetigenEn,
+  emailGeaendertEn,
+  feedbackAntwortEn,
+  kontaktAntwortEn,
+  meldungAntwortEn,
+  passwortGeaendertEn,
+  passwortVergessenEn,
+  pruefungBaldEn,
+  startphaseEndetEn,
+  willkommenEn,
+  zugangAngelegtEn,
+} from "./mail-vorlagen-en";
 
-export type MailInhalt = { betreff: string; html: string; text: string };
+export type MailText = { betreff: string; html: string; text: string };
+export type MailInhalt = MailText & {
+  /** englische Fassung (nur Mails an Schüler:innen) */
+  en?: MailText;
+  /** Sprache des Empfängers über diese Adresse suchen statt über die Empfänger-Adresse (z. B. Mail an die alte Adresse) */
+  spracheVon?: string;
+};
+
+/** Deutsche Mail plus englische Fassung (aus denselben Daten) */
+function mitEn(de: MailInhalt, en: MailTeile, spracheVon?: string): MailInhalt {
+  const e = mailBauen(en);
+  return { ...de, en: { betreff: e.betreff, html: e.html, text: e.text }, ...(spracheVon ? { spracheVon } : {}) };
+}
 
 /**
  * Platzhalter für die Adresse der Seite (Bilder, Impressum, Datenschutz). mailBauen ist synchron, die Adresse steht aber
@@ -24,7 +58,8 @@ export const SEITE_PLATZHALTER = "https://prepped-seite.invalid";
 
 export function seiteEinsetzen(m: MailInhalt, seite: string): MailInhalt {
   const basis = seite.replace(/\/+$/, "");
-  return { betreff: m.betreff, html: m.html.split(SEITE_PLATZHALTER).join(basis), text: m.text.split(SEITE_PLATZHALTER).join(basis) };
+  const ein = (x: MailText): MailText => ({ betreff: x.betreff, html: x.html.split(SEITE_PLATZHALTER).join(basis), text: x.text.split(SEITE_PLATZHALTER).join(basis) });
+  return { ...ein(m), ...(m.en ? { en: ein(m.en) } : {}), ...(m.spracheVon ? { spracheVon: m.spracheVon } : {}) };
 }
 
 const F = {
@@ -139,6 +174,53 @@ export type MailTeile = {
   grund?: string;
   /** Adresse der Seite; ohne Angabe setzt lib/mail.ts sie ein */
   seite?: string;
+  /** Sprache der festen Teile (Fußzeile, „Dein Code“ …), Standard Deutsch */
+  sprache?: Sprache;
+};
+
+/** Feste Teile jeder Mail (Fußzeile, Code, Knopf-Hinweis) in jeder Sprache; Links [Text, Pfad] */
+const RAHMEN: Record<
+  Sprache,
+  {
+    code: string;
+    erledigt: string;
+    offen: string;
+    knopfKaputt: string;
+    abmelden: string;
+    grund: string;
+    hilfe: string;
+    impressum: [string, string];
+    datenschutz: [string, string];
+    von: string;
+    zitat: (s: string) => string;
+  }
+> = {
+  de: {
+    code: "Dein Code",
+    erledigt: "erledigt",
+    offen: "offen",
+    knopfKaputt: "Klappt der Knopf nicht? Diese Adresse in den Browser kopieren:",
+    abmelden: "Erinnerungen abbestellen",
+    grund: "Automatische Nachricht von Prepped. Du kannst einfach auf diese Mail antworten.",
+    hilfe: "Hilfe",
+    impressum: ["Impressum", "/impressum"],
+    datenschutz: ["Datenschutz", "/datenschutz"],
+    von: "von",
+    zitat: (s) => `„${s}“`,
+  },
+  en: {
+    code: "Your code",
+    erledigt: "done",
+    offen: "open",
+    knopfKaputt: "Button not working? Copy this address into your browser:",
+    abmelden: "Unsubscribe from reminders",
+    grund: "Automatic message from Prepped. You can simply reply to this email.",
+    hilfe: "Help",
+    impressum: ["Imprint", link("en", "/impressum")],
+    datenschutz: ["Privacy", link("en", "/datenschutz")],
+    von: "of",
+    zitat: (s) => `“${s}”`,
+  },
 };
 
 /* ---------------------------- Bausteine ---------------------------- */
@@ -176,14 +258,14 @@ function fortschrittHtml(f: { wert: number; von: number; text: string }) {
   );
 }
 
-function listeHtml(l: NonNullable<MailTeile["liste"]>) {
+function listeHtml(l: NonNullable<MailTeile["liste"]>, r = RAHMEN.de) {
   let s = l.titel ? label(l.titel, "0 0 4px") : "";
   s += `<table ${T} width="100%" style="border-collapse:collapse;">`;
   l.eintraege.forEach((e, i) => {
     const rand = i === 0 ? "" : `border-top:1px solid ${F.linie};`;
     s +=
       `<tr><td class="m-ln" valign="top" width="34" style="padding:11px 0;${rand}">` +
-      `<img src="${bild(e.erledigt ? "box-haken" : "box-leer")}" width="22" height="22" alt="${e.erledigt ? "erledigt" : "offen"}" style="display:block;border:0;"></td>` +
+      `<img src="${bild(e.erledigt ? "box-haken" : "box-leer")}" width="22" height="22" alt="${e.erledigt ? r.erledigt : r.offen}" style="display:block;border:0;"></td>` +
       `<td class="m-ln" style="padding:11px 0;${rand}"><span class="m-t" style="${stil(16, F.tinte, "font-weight:600;")}">${h(e.text)}</span>` +
       (e.info ? `<br><span class="m-l" style="${stil(14, F.leise)}">${h(e.info)}</span>` : "") +
       `</td></tr>`;
@@ -244,6 +326,8 @@ function knopfHtml(text: string, url: string) {
 /* ---------------------------- Mail bauen ---------------------------- */
 
 export function mailBauen(t: MailTeile): MailInhalt {
+  const sprache = t.sprache ?? "de";
+  const r = RAHMEN[sprache];
   const seite = (t.seite ?? SEITE_PLATZHALTER).replace(/\/+$/, "");
   const knopf = Array.isArray(t.knopf) ? { text: t.knopf[0], url: t.knopf[1] } : t.knopf;
   const fakten = [...(t.fakten ?? []), ...(t.tabelle ?? [])];
@@ -258,12 +342,12 @@ export function mailBauen(t: MailTeile): MailInhalt {
 
   if (t.code) {
     inhalt += sticker(
-      label("Dein Code", "0 0 6px") +
+      label(r.code, "0 0 6px") +
         `<p class="m-t m-code" style="margin:0;font-family:${FEST};font-size:46px;line-height:56px;font-weight:700;letter-spacing:12px;color:${F.tinte};">${h(t.code.wert)}</p>` +
         (t.code.info ? `<p class="m-l" style="margin:6px 0 0;${stil(14, F.leise)}">${h(t.code.info)}</p>` : ""),
     );
   }
-  if (t.zitat) inhalt += karte(label(t.zitat.label, "0 0 6px") + `<p class="m-t" style="margin:0;${stil(15, F.tinte, "font-style:italic;")}">„${hz(t.zitat.text)}“</p>`);
+  if (t.zitat) inhalt += karte(label(t.zitat.label, "0 0 6px") + `<p class="m-t" style="margin:0;${stil(15, F.tinte, "font-style:italic;")}">${r.zitat(hz(t.zitat.text))}</p>`);
   if (t.nachricht) {
     const n = t.nachricht;
     const text = n.gross
@@ -284,7 +368,7 @@ export function mailBauen(t: MailTeile): MailInhalt {
       `<p class="m-t" style="margin:0;font-family:${SCHRIFT_T};font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.4px;color:${F.tinte};">${h(t.faktenKopf.gross)}</p>` +
       (t.faktenKopf.unter ? `<p class="m-t" style="margin:2px 0 14px;${stil(15)}">${h(t.faktenKopf.unter)}</p>` : `<div style="height:12px;line-height:12px;font-size:0;">&nbsp;</div>`)
     : "";
-  if (liste) inhalt += hoehe === "liste" ? sticker(mitFort(listeHtml(liste))) : karte(mitFort(listeHtml(liste)));
+  if (liste) inhalt += hoehe === "liste" ? sticker(mitFort(listeHtml(liste, r))) : karte(mitFort(listeHtml(liste, r)));
   if (t.plan?.zeilen.length) inhalt += hoehe === "plan" ? sticker(planHtml(t.plan)) : karte(planHtml(t.plan));
   if (fakten.length) inhalt += hoehe === "fakten" ? sticker(mitFort(kopf + faktenHtml(fakten))) : karte(mitFort(kopf + faktenHtml(fakten)));
   if (fortschrittOffen && fort) inhalt += karte(fortschrittHtml(fort));
@@ -294,7 +378,7 @@ export function mailBauen(t: MailTeile): MailInhalt {
   if (knopf?.url) {
     inhalt += knopfHtml(knopf.text, knopf.url);
     const zeigen = t.linkZeigen ?? true;
-    const satz = t.nachsatz ?? (zeigen ? "Klappt der Knopf nicht? Diese Adresse in den Browser kopieren:" : "");
+    const satz = t.nachsatz ?? (zeigen ? r.knopfKaputt : "");
     if (satz || zeigen)
       inhalt +=
         `<p class="m-l" style="margin:0 0 8px;${stil(13, F.leise)}">${hz(satz)}` +
@@ -305,13 +389,13 @@ export function mailBauen(t: MailTeile): MailInhalt {
   }
 
   const fussLink = (url: string, text: string) => `<a class="m-l" href="${h(url)}" style="color:${F.leise};text-decoration:underline;">${h(text)}</a>`;
-  const abmeldenText = t.abmeldenText ?? "Erinnerungen abbestellen";
-  const grund = t.grund ?? "Automatische Nachricht von Prepped. Du kannst einfach auf diese Mail antworten.";
+  const abmeldenText = t.abmeldenText ?? r.abmelden;
+  const grund = t.grund ?? r.grund;
   const fuss =
     `<tr><td class="m-px" style="padding:30px 8px 0;">` +
     `<table ${T} width="100%"><tr><td class="m-strich" style="border-top:2px solid ${F.tinte};font-size:0;line-height:0;height:0;">&nbsp;</td></tr></table>` +
     `<p class="m-l" style="margin:16px 0 8px;${stil(12.5, F.leise, "line-height:19px;")}">${h(grund)}${t.abmelden ? ` ${fussLink(t.abmelden, abmeldenText)}.` : ""}</p>` +
-    `<p class="m-l" style="margin:0 0 18px;${stil(12.5, F.leise, "line-height:19px;")}">${fussLink(`${seite}/hilfe`, "Hilfe")} &nbsp;·&nbsp; ${fussLink(`${seite}/impressum`, "Impressum")} &nbsp;·&nbsp; ${fussLink(`${seite}/datenschutz`, "Datenschutz")}</p>` +
+    `<p class="m-l" style="margin:0 0 18px;${stil(12.5, F.leise, "line-height:19px;")}">${fussLink(`${seite}/hilfe`, r.hilfe)} &nbsp;·&nbsp; ${fussLink(`${seite}${r.impressum[1]}`, r.impressum[0])} &nbsp;·&nbsp; ${fussLink(`${seite}${r.datenschutz[1]}`, r.datenschutz[0])}</p>` +
     `<table ${T}><tr><td valign="middle" width="14" style="padding:0 7px 0 0;"><img src="${bild("mini-haken")}" width="14" height="14" alt="" style="display:block;border:0;"></td>` +
     `<td valign="middle" class="m-t" style="${mono(11.5, F.tinte, "letter-spacing:2px;")}">Be prepped.</td></tr></table></td></tr>`;
 
@@ -320,7 +404,7 @@ export function mailBauen(t: MailTeile): MailInhalt {
     `<!--[if !mso]><!--><div class="m-logo-dunkel" style="display:none;max-height:0;overflow:hidden;"><img src="${bild("logo-dunkel")}" width="140" height="40" alt="prepped" style="display:block;border:0;width:140px;height:40px;margin-left:-3px;"></div><!--<![endif]-->`;
 
   const html =
-    `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
+    `<!DOCTYPE html><html lang="${sprache}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><meta name="x-apple-disable-message-reformatting">` +
     `<title>${h(t.betreff)}</title><style>${MAIL_CSS}</style></head>` +
     `<body class="m-grund" style="margin:0;padding:0;background:${F.papier};-webkit-text-size-adjust:100%;">` +
@@ -349,9 +433,9 @@ export function mailBauen(t: MailTeile): MailInhalt {
   if (t.hinweis && t.hinweisOben) text += `» ${ohneFett(t.hinweis[0])}\n\n`;
   for (const a of t.absaetze ?? []) text += `${ohneFett(a)}\n\n`;
   if (t.code) text += `    ${t.code.wert}\n${t.code.info ? `${t.code.info}\n` : ""}\n`;
-  if (t.zitat) text += `${t.zitat.label}:\n„${t.zitat.text}“\n\n`;
+  if (t.zitat) text += `${t.zitat.label}:\n${r.zitat(t.zitat.text)}\n\n`;
   if (t.nachricht) text += `${t.nachricht.label}:\n${ohneFett(t.nachricht.text)}\n${t.nachricht.unter ? `${ohneFett(t.nachricht.unter)}\n` : ""}\n`;
-  if (fort) text += `${fort.text}: ${fort.wert} von ${fort.von}\n\n`;
+  if (fort) text += `${fort.text}: ${fort.wert} ${r.von} ${fort.von}\n\n`;
   if (liste) {
     if (liste.titel) text += `${liste.titel}:\n`;
     for (const e of liste.eintraege) text += `[${e.erledigt ? "x" : " "}] ${e.text}${e.info ? ` – ${e.info}` : ""}\n`;
@@ -371,7 +455,7 @@ export function mailBauen(t: MailTeile): MailInhalt {
   text += "--\n";
   text += `${grund}\n`;
   if (t.abmelden) text += `${abmeldenText}: ${t.abmelden}\n`;
-  text += `Hilfe: ${seite}/hilfe · Impressum: ${seite}/impressum · Datenschutz: ${seite}/datenschutz\nBe prepped.\n`;
+  text += `${r.hilfe}: ${seite}/hilfe · ${r.impressum[0]}: ${seite}${r.impressum[1]} · ${r.datenschutz[0]}: ${seite}${r.datenschutz[1]}\nBe prepped.\n`;
   return { betreff: t.betreff, html, text };
 }
 
@@ -400,133 +484,158 @@ export function ersteSchrittListe(rolle: string | null | undefined): MailEintrag
  */
 export function mailWillkommen(name: string, url: string, bestaetigenUrl?: string, rolle?: string | null, bestaetigen?: { code: string; minuten: number }): MailInhalt {
   const lehrkraft = rolle === "lehrkraft" || rolle === "admin";
-  return mailBauen({
-    betreff: bestaetigen ? `Willkommen bei Prepped! Dein Code: ${bestaetigen.code}` : "Willkommen bei Prepped!",
-    vorschau: bestaetigen ? `Dein Bestätigungs-Code: ${bestaetigen.code}` : "Dein Account steht. So geht's los.",
-    ueberzeile: "Willkommen",
-    titel: lehrkraft ? `Willkommen, ${name}.` : `Schön, dass du da bist, ${name}.`,
-    absaetze: [
-      lehrkraft
-        ? bestaetigenUrl
-          ? "Dein Account steht. Bestätig noch kurz deine Adresse, dann baust du aus deinem Material Lernseiten für die ganze Klasse."
-          : "Dein Account steht. Ab jetzt baust du aus deinem Material Lernseiten für die ganze Klasse."
-        : bestaetigenUrl
-          ? `Ab jetzt gilt: Foto vom Stoff rein, Lernseite raus. Vorher bestätigst du kurz deine Adresse${bestaetigen ? ", mit diesem Code:" : "."}`
-          : "Ab jetzt gilt: Foto vom Stoff rein, Lernseite raus.",
-    ],
-    code: bestaetigen ? { wert: bestaetigen.code, info: `Gilt ${bestaetigen.minuten} Minuten.${bestaetigenUrl ? " Lieber klicken? Der Knopf unten geht auch." : ""}` } : undefined,
-    liste: { titel: lehrkraft ? "Drei Schritte zur ersten Lernseite" : "So geht's los", eintraege: ersteSchrittListe(rolle) },
-    hoehepunkt: bestaetigen ? undefined : "liste",
-    fakten: [["Benutzername", name, true]],
-    knopf: bestaetigenUrl ? ["E-Mail bestätigen", bestaetigenUrl] : ["Zu Prepped", url],
-    nachsatz: bestaetigenUrl ? "Der Link gilt 24 Stunden. Klappt der Knopf nicht? Diese Adresse in den Browser kopieren:" : undefined,
-    linkZeigen: Boolean(bestaetigenUrl),
-  });
+  return mitEn(
+    mailBauen({
+      betreff: bestaetigen ? `Willkommen bei Prepped! Dein Code: ${bestaetigen.code}` : "Willkommen bei Prepped!",
+      vorschau: bestaetigen ? `Dein Bestätigungs-Code: ${bestaetigen.code}` : "Dein Account steht. So geht's los.",
+      ueberzeile: "Willkommen",
+      titel: lehrkraft ? `Willkommen, ${name}.` : `Schön, dass du da bist, ${name}.`,
+      absaetze: [
+        lehrkraft
+          ? bestaetigenUrl
+            ? "Dein Account steht. Bestätig noch kurz deine Adresse, dann baust du aus deinem Material Lernseiten für die ganze Klasse."
+            : "Dein Account steht. Ab jetzt baust du aus deinem Material Lernseiten für die ganze Klasse."
+          : bestaetigenUrl
+            ? `Ab jetzt gilt: Foto vom Stoff rein, Lernseite raus. Vorher bestätigst du kurz deine Adresse${bestaetigen ? ", mit diesem Code:" : "."}`
+            : "Ab jetzt gilt: Foto vom Stoff rein, Lernseite raus.",
+      ],
+      code: bestaetigen ? { wert: bestaetigen.code, info: `Gilt ${bestaetigen.minuten} Minuten.${bestaetigenUrl ? " Lieber klicken? Der Knopf unten geht auch." : ""}` } : undefined,
+      liste: { titel: lehrkraft ? "Drei Schritte zur ersten Lernseite" : "So geht's los", eintraege: ersteSchrittListe(rolle) },
+      hoehepunkt: bestaetigen ? undefined : "liste",
+      fakten: [["Benutzername", name, true]],
+      knopf: bestaetigenUrl ? ["E-Mail bestätigen", bestaetigenUrl] : ["Zu Prepped", url],
+      nachsatz: bestaetigenUrl ? "Der Link gilt 24 Stunden. Klappt der Knopf nicht? Diese Adresse in den Browser kopieren:" : undefined,
+      linkZeigen: Boolean(bestaetigenUrl),
+    }),
+    willkommenEn(name, url, bestaetigenUrl, rolle, bestaetigen),
+  );
 }
 
 /** 6-stelliger Code per Mail: zum Anmelden (statt Passwort) oder um die E-Mail-Adresse zu bestätigen */
 export function mailAnmeldeCode(name: string, code: string, art: "anmelden" | "bestaetigen", minuten: number): MailInhalt {
   const anmelden = art === "anmelden";
-  return mailBauen({
-    betreff: anmelden ? `${code} – dein Code für Prepped` : `${code} – bestätige deine Adresse`,
-    vorschau: anmelden ? `Gilt ${minuten} Minuten. Eintippen, fertig.` : "Ein Code, dann gehört die Adresse offiziell dir.",
-    ueberzeile: anmelden ? "Anmelden" : "E-Mail bestätigen",
-    titel: anmelden ? "Hier ist dein Code." : "Fast fertig.",
-    absaetze: [anmelden ? `Hallo ${name}, tipp ihn bei Prepped ein und du bist drin.` : `Hallo ${name}, tipp diesen Code bei Prepped ein. Dann wissen wir, dass die Adresse wirklich dir gehört.`],
-    code: { wert: code, info: `Gilt ${minuten} Minuten und nur einmal.` },
-    hinweis: anmelden
-      ? ["Das warst nicht du? Dann ignorier die Mail einfach. Ohne den Code kommt niemand in deinen Account. Gib ihn nie weiter, auch nicht an Lehrkräfte.", "gefahr", "schild"]
-      : ["Du hast dich nicht bei Prepped registriert? Dann kannst du die Mail ignorieren.", "info"],
-  });
+  return mitEn(
+    mailBauen({
+      betreff: anmelden ? `${code} – dein Code für Prepped` : `${code} – bestätige deine Adresse`,
+      vorschau: anmelden ? `Gilt ${minuten} Minuten. Eintippen, fertig.` : "Ein Code, dann gehört die Adresse offiziell dir.",
+      ueberzeile: anmelden ? "Anmelden" : "E-Mail bestätigen",
+      titel: anmelden ? "Hier ist dein Code." : "Fast fertig.",
+      absaetze: [anmelden ? `Hallo ${name}, tipp ihn bei Prepped ein und du bist drin.` : `Hallo ${name}, tipp diesen Code bei Prepped ein. Dann wissen wir, dass die Adresse wirklich dir gehört.`],
+      code: { wert: code, info: `Gilt ${minuten} Minuten und nur einmal.` },
+      hinweis: anmelden
+        ? ["Das warst nicht du? Dann ignorier die Mail einfach. Ohne den Code kommt niemand in deinen Account. Gib ihn nie weiter, auch nicht an Lehrkräfte.", "gefahr", "schild"]
+        : ["Du hast dich nicht bei Prepped registriert? Dann kannst du die Mail ignorieren.", "info"],
+    }),
+    anmeldeCodeEn(name, code, art, minuten),
+  );
 }
 
 export function mailEmailBestaetigen(name: string, url: string): MailInhalt {
-  return mailBauen({
-    betreff: "Ist das deine Adresse? Ein Klick genügt",
-    vorschau: "Bestätigen, dann kannst du dein Passwort jederzeit selbst zurücksetzen.",
-    ueberzeile: "E-Mail bestätigen",
-    titel: "Ist das deine Adresse?",
-    absaetze: [`Hallo ${name}, bestätig kurz, dass diese Adresse zu deinem Prepped-Account gehört. Dann kannst du ein vergessenes Passwort jederzeit selbst zurücksetzen.`],
-    knopf: ["Ja, das bin ich", url],
-    nachsatz: "Der Link gilt 24 Stunden. Das warst nicht du? Dann ignorier die Mail einfach.",
-    linkZeigen: false,
-  });
+  return mitEn(
+    mailBauen({
+      betreff: "Ist das deine Adresse? Ein Klick genügt",
+      vorschau: "Bestätigen, dann kannst du dein Passwort jederzeit selbst zurücksetzen.",
+      ueberzeile: "E-Mail bestätigen",
+      titel: "Ist das deine Adresse?",
+      absaetze: [`Hallo ${name}, bestätig kurz, dass diese Adresse zu deinem Prepped-Account gehört. Dann kannst du ein vergessenes Passwort jederzeit selbst zurücksetzen.`],
+      knopf: ["Ja, das bin ich", url],
+      nachsatz: "Der Link gilt 24 Stunden. Das warst nicht du? Dann ignorier die Mail einfach.",
+      linkZeigen: false,
+    }),
+    emailBestaetigenEn(name, url),
+  );
 }
 
 export function mailPasswortVergessen(name: string, url: string): MailInhalt {
-  return mailBauen({
-    betreff: "Dein Link für ein neues Passwort",
-    vorschau: "Gilt eine Stunde. Wenn du's nicht warst: einfach ignorieren.",
-    ueberzeile: "Passwort",
-    titel: "Passwort weg? Passiert.",
-    absaetze: [`Hallo ${name}, über den Knopf legst du ein neues fest. Der Link gilt eine Stunde und nur einmal.`],
-    hinweis: ["Nicht angefordert? Dann ignorier die Mail. Dein altes Passwort bleibt, wie es ist.", "info", "schloss"],
-    knopf: ["Neues Passwort festlegen", url],
-  });
+  return mitEn(
+    mailBauen({
+      betreff: "Dein Link für ein neues Passwort",
+      vorschau: "Gilt eine Stunde. Wenn du's nicht warst: einfach ignorieren.",
+      ueberzeile: "Passwort",
+      titel: "Passwort weg? Passiert.",
+      absaetze: [`Hallo ${name}, über den Knopf legst du ein neues fest. Der Link gilt eine Stunde und nur einmal.`],
+      hinweis: ["Nicht angefordert? Dann ignorier die Mail. Dein altes Passwort bleibt, wie es ist.", "info", "schloss"],
+      knopf: ["Neues Passwort festlegen", url],
+    }),
+    passwortVergessenEn(name, url),
+  );
 }
 
 export function mailPasswortGeaendert(name: string, url: string): MailInhalt {
-  return mailBauen({
-    betreff: "Dein Passwort wurde geändert",
-    vorschau: "Warst du das? Dann passt alles.",
-    ueberzeile: "Sicherheit",
-    titel: "Neues Passwort ist aktiv.",
-    absaetze: [`Hallo ${name}, das Passwort für deinen Prepped-Account wurde gerade geändert. Warst du das, ist alles erledigt.`],
-    hinweis: ["**Das warst nicht du?** Setz sofort ein neues Passwort und antworte auf diese Mail, damit wir nachsehen können.", "gefahr", "schild"],
-    knopf: ["Passwort zurücksetzen", url],
-    linkZeigen: false,
-  });
+  return mitEn(
+    mailBauen({
+      betreff: "Dein Passwort wurde geändert",
+      vorschau: "Warst du das? Dann passt alles.",
+      ueberzeile: "Sicherheit",
+      titel: "Neues Passwort ist aktiv.",
+      absaetze: [`Hallo ${name}, das Passwort für deinen Prepped-Account wurde gerade geändert. Warst du das, ist alles erledigt.`],
+      hinweis: ["**Das warst nicht du?** Setz sofort ein neues Passwort und antworte auf diese Mail, damit wir nachsehen können.", "gefahr", "schild"],
+      knopf: ["Passwort zurücksetzen", url],
+      linkZeigen: false,
+    }),
+    passwortGeaendertEn(name, url),
+  );
 }
 
 export function mailEmailGeaendert(name: string, alt: string, neu: string): MailInhalt {
-  return mailBauen({
-    betreff: "Deine E-Mail-Adresse wurde geändert",
-    vorschau: `Mails gehen ab jetzt an ${neu}.`,
-    ueberzeile: "Sicherheit",
-    titel: "Neue Adresse, gleicher Account.",
-    absaetze: [`Hallo ${name}, ab jetzt gehen Mails von Prepped an die neue Adresse. An diese hier kommt nichts mehr.`],
-    fakten: [
-      ["Bisher", alt],
-      ["Neu", neu],
-    ],
-    hoehepunkt: "keiner",
-    hinweis: ["**Das warst nicht du?** Antworte gleich auf diese Mail, dann sehen wir uns das an.", "gefahr", "schild"],
-  });
+  return mitEn(
+    mailBauen({
+      betreff: "Deine E-Mail-Adresse wurde geändert",
+      vorschau: `Mails gehen ab jetzt an ${neu}.`,
+      ueberzeile: "Sicherheit",
+      titel: "Neue Adresse, gleicher Account.",
+      absaetze: [`Hallo ${name}, ab jetzt gehen Mails von Prepped an die neue Adresse. An diese hier kommt nichts mehr.`],
+      fakten: [
+        ["Bisher", alt],
+        ["Neu", neu],
+      ],
+      hoehepunkt: "keiner",
+      hinweis: ["**Das warst nicht du?** Antworte gleich auf diese Mail, dann sehen wir uns das an.", "gefahr", "schild"],
+    }),
+    emailGeaendertEn(name, alt, neu),
+    neu,
+  );
 }
 
 export function mailZugangAngelegt(name: string, von: string, klasse: string | null, url: string, rolle?: string | null): MailInhalt {
   void rolle;
-  return mailBauen({
-    betreff: `${von} hat dir einen Prepped-Account angelegt`,
-    vorschau: "Fehlt nur noch dein Passwort.",
-    ueberzeile: klasse ? `Zugang · Klasse ${klasse}` : "Zugang",
-    titel: klasse ? `Dein Platz in der ${klasse} ist reserviert.` : "Dein Zugang zu Prepped ist bereit.",
-    absaetze: [`Hallo! ${von} hat dir einen Account bei Prepped angelegt. Fehlt nur noch dein eigenes Passwort.`],
-    fakten: [["Benutzername", name, true], ...(klasse ? ([["Klasse", klasse]] as [string, string][]) : []), ["Angelegt von", von]],
-    knopf: ["Passwort festlegen", url],
-    nachsatz: "Der Link gilt 7 Tage. Danach holst du dir über „Passwort vergessen“ einen neuen.",
-    linkZeigen: false,
-  });
+  return mitEn(
+    mailBauen({
+      betreff: `${von} hat dir einen Prepped-Account angelegt`,
+      vorschau: "Fehlt nur noch dein Passwort.",
+      ueberzeile: klasse ? `Zugang · Klasse ${klasse}` : "Zugang",
+      titel: klasse ? `Dein Platz in der ${klasse} ist reserviert.` : "Dein Zugang zu Prepped ist bereit.",
+      absaetze: [`Hallo! ${von} hat dir einen Account bei Prepped angelegt. Fehlt nur noch dein eigenes Passwort.`],
+      fakten: [["Benutzername", name, true], ...(klasse ? ([["Klasse", klasse]] as [string, string][]) : []), ["Angelegt von", von]],
+      knopf: ["Passwort festlegen", url],
+      nachsatz: "Der Link gilt 7 Tage. Danach holst du dir über „Passwort vergessen“ einen neuen.",
+      linkZeigen: false,
+    }),
+    zugangAngelegtEn(name, von, klasse, url),
+  );
 }
 
 export function mailEinladung(von: string, rolle: string, klasse: string | null, tage: number, url: string, code?: string): MailInhalt {
   const lehrkraft = rolle === "Lehrkraft";
-  return mailBauen({
-    betreff: klasse ? `${von} lädt dich in die ${klasse} ein` : `${von} lädt dich ${lehrkraft ? "als Lehrkraft " : ""}zu Prepped ein`,
-    vorschau: lehrkraft ? "Aus deinem Material werden Lernseiten für die ganze Klasse." : "Ein Klick, und der Stoff aus dem Unterricht wartet als Lernseite auf dich.",
-    ueberzeile: "Einladung",
-    titel: "Du bist eingeladen.",
-    absaetze: [
-      lehrkraft
-        ? `Hallo! ${von} lädt dich als **Lehrkraft** zu Prepped ein${klasse ? ` (Klasse ${klasse})` : ""}. Du legst Kurse an, machst aus deinem Material Lernseiten und siehst vor der Schularbeit, wo die Klasse hängt.`
-        : `Hallo! ${von} möchte dich ${klasse ? `in der **${klasse}** ` : ""}bei Prepped haben. Dort wartet der Stoff aus dem Unterricht als Lernseite, mit Lernkarten, Übungen und einer Checkliste für jede Prüfung.`,
-    ],
-    faktenKopf: { label: "Einladung", gross: klasse ? `Klasse ${klasse} · als ${rolle}` : `als ${rolle}`, unter: `von ${von}` },
-    fakten: [...(code ? ([["Einladungs-Code", code, true]] as [string, string, boolean][]) : []), ["Gültig", `${tage} ${tage === 1 ? "Tag" : "Tage"}`]],
-    hoehepunkt: "fakten",
-    knopf: ["Einladung annehmen", url],
-    nachsatz: code ? "Lieber in der App registrieren? Dort einfach den Einladungs-Code eintippen. Klappt der Knopf nicht? Diese Adresse in den Browser kopieren:" : undefined,
-  });
+  return mitEn(
+    mailBauen({
+      betreff: klasse ? `${von} lädt dich in die ${klasse} ein` : `${von} lädt dich ${lehrkraft ? "als Lehrkraft " : ""}zu Prepped ein`,
+      vorschau: lehrkraft ? "Aus deinem Material werden Lernseiten für die ganze Klasse." : "Ein Klick, und der Stoff aus dem Unterricht wartet als Lernseite auf dich.",
+      ueberzeile: "Einladung",
+      titel: "Du bist eingeladen.",
+      absaetze: [
+        lehrkraft
+          ? `Hallo! ${von} lädt dich als **Lehrkraft** zu Prepped ein${klasse ? ` (Klasse ${klasse})` : ""}. Du legst Kurse an, machst aus deinem Material Lernseiten und siehst vor der Schularbeit, wo die Klasse hängt.`
+          : `Hallo! ${von} möchte dich ${klasse ? `in der **${klasse}** ` : ""}bei Prepped haben. Dort wartet der Stoff aus dem Unterricht als Lernseite, mit Lernkarten, Übungen und einer Checkliste für jede Prüfung.`,
+      ],
+      faktenKopf: { label: "Einladung", gross: klasse ? `Klasse ${klasse} · als ${rolle}` : `als ${rolle}`, unter: `von ${von}` },
+      fakten: [...(code ? ([["Einladungs-Code", code, true]] as [string, string, boolean][]) : []), ["Gültig", `${tage} ${tage === 1 ? "Tag" : "Tage"}`]],
+      hoehepunkt: "fakten",
+      knopf: ["Einladung annehmen", url],
+      nachsatz: code ? "Lieber in der App registrieren? Dort einfach den Einladungs-Code eintippen. Klappt der Knopf nicht? Diese Adresse in den Browser kopieren:" : undefined,
+    }),
+    einladungEn(von, rolle, klasse, tage, url, code),
+  );
 }
 
 export function mailTest(name: string, url: string): MailInhalt {
@@ -613,26 +722,29 @@ export function mailPruefungBald(d: {
   const n = d.themen.length;
   const morgen = d.tage === 1;
   const stand = d.geoeffnet !== undefined && n ? `${d.geoeffnet} von ${n} ${n === 1 ? "Thema hast" : "Themen hast"} du schon angeschaut.` : "";
-  return mailBauen({
-    betreff: morgen ? `Morgen: ${d.titel} (${d.kurs})` : `Noch ${d.tage} Tage bis ${d.titel} (${d.kurs})`,
-    vorschau: `${d.art} am ${d.datumText}${n ? ` – Stoff: ${d.themen.slice(0, 3).map((t) => t.titel).join(", ")}` : ""}`,
-    ueberzeile: `${d.art} · ${d.kurs}`,
-    titel: morgen ? `Morgen ist ${artForm(d.art)[0]}. Heute nur wiederholen.` : `Noch ${d.tage} Tage. Das geht sich aus.`,
-    unterzeile: `${d.titel} · ${d.datumText}`,
-    absaetze: [
-      morgen
-        ? `Hallo ${d.name}, nichts Neues mehr anfangen. Einmal Lernkarten, einmal den Probetest, dann ab ins Bett.`
-        : `Hallo ${d.name}, noch ${d.tage} Tage bis ${artForm(d.art)[1]}.${stand ? ` ${stand}` : ""} ${d.plan?.length ? "Dein Lernplan sagt dir, was heute dran ist." : "Jetzt ist ein guter Zeitpunkt, anzufangen."}`,
-    ],
-    fortschritt: d.geoeffnet !== undefined && n ? { wert: d.geoeffnet, von: n, text: "Themen angeschaut" } : undefined,
-    liste: n ? { eintraege: d.themen.map((t) => ({ text: t.titel, info: t.info, erledigt: t.erledigt })) } : undefined,
-    plan: d.plan?.length ? { titel: "Dein Lernplan", zeilen: d.plan, fuss: "Abhaken kannst du in der Checkliste auf der Prüfungsseite." } : undefined,
-    hinweis: d.notiz ? [`**Von deiner Lehrkraft:** ${roh(d.notiz)}`, "info", "chat"] : undefined,
-    knopf: [d.plan?.length ? "Zum Lernplan" : "Stoff ansehen", d.url],
-    linkZeigen: false,
-    abmelden: d.abmeldenUrl,
-    grund: `Du bekommst diese Erinnerung, weil du im Kurs ${d.kurs} bist.`,
-  });
+  return mitEn(
+    mailBauen({
+      betreff: morgen ? `Morgen: ${d.titel} (${d.kurs})` : `Noch ${d.tage} Tage bis ${d.titel} (${d.kurs})`,
+      vorschau: `${d.art} am ${d.datumText}${n ? ` – Stoff: ${d.themen.slice(0, 3).map((t) => t.titel).join(", ")}` : ""}`,
+      ueberzeile: `${d.art} · ${d.kurs}`,
+      titel: morgen ? `Morgen ist ${artForm(d.art)[0]}. Heute nur wiederholen.` : `Noch ${d.tage} Tage. Das geht sich aus.`,
+      unterzeile: `${d.titel} · ${d.datumText}`,
+      absaetze: [
+        morgen
+          ? `Hallo ${d.name}, nichts Neues mehr anfangen. Einmal Lernkarten, einmal den Probetest, dann ab ins Bett.`
+          : `Hallo ${d.name}, noch ${d.tage} Tage bis ${artForm(d.art)[1]}.${stand ? ` ${stand}` : ""} ${d.plan?.length ? "Dein Lernplan sagt dir, was heute dran ist." : "Jetzt ist ein guter Zeitpunkt, anzufangen."}`,
+      ],
+      fortschritt: d.geoeffnet !== undefined && n ? { wert: d.geoeffnet, von: n, text: "Themen angeschaut" } : undefined,
+      liste: n ? { eintraege: d.themen.map((t) => ({ text: t.titel, info: t.info, erledigt: t.erledigt })) } : undefined,
+      plan: d.plan?.length ? { titel: "Dein Lernplan", zeilen: d.plan, fuss: "Abhaken kannst du in der Checkliste auf der Prüfungsseite." } : undefined,
+      hinweis: d.notiz ? [`**Von deiner Lehrkraft:** ${roh(d.notiz)}`, "info", "chat"] : undefined,
+      knopf: [d.plan?.length ? "Zum Lernplan" : "Stoff ansehen", d.url],
+      linkZeigen: false,
+      abmelden: d.abmeldenUrl,
+      grund: `Du bekommst diese Erinnerung, weil du im Kurs ${d.kurs} bist.`,
+    }),
+    pruefungBaldEn(d),
+  );
 }
 
 export type OffenesBeispiel = { text: string; info?: string };
@@ -658,20 +770,23 @@ export function mailAbgabeBald(d: {
   const fuss = [offen.length > zeigen.length ? `… und ${offen.length - zeigen.length} weitere.` : "", d.gesamt && d.gesamt !== d.noetig ? `${d.gesamt} Beispiele insgesamt, ${d.noetig} davon nötig.` : ""]
     .filter(Boolean)
     .join(" ");
-  return mailBauen({
-    betreff: fehlt ? `Noch ${bsp(fehlt)} für „${d.titel}“ – endet ${d.fristText}` : `Abgabe „${d.titel}“ endet ${d.fristText}`,
-    vorschau: `Du hast ${d.erledigt} von ${d.noetig} nötigen Beispielen abgehakt.`,
-    ueberzeile: d.kurs ? `Abgabe · ${d.kurs}` : "Abgabe",
-    titel: fehlt ? `Noch ${bsp(fehlt)}, dann passt's.` : `„${d.titel}“ endet bald.`,
-    unterzeile: `${d.titel} · Frist ${d.fristText}`,
-    absaetze: [`Hallo ${d.name}, ${d.erledigt} von ${d.noetig} nötigen Beispielen hast du abgehakt.${zeigen.length ? " Das hier ist noch offen:" : ""}`],
-    fortschritt: { wert: d.erledigt, von: d.noetig, text: "Nötige Beispiele" },
-    liste: zeigen.length ? { eintraege: zeigen, fuss: fuss || undefined } : undefined,
-    knopf: ["Zum Aufgabenblatt", d.url],
-    linkZeigen: false,
-    abmelden: d.abmeldenUrl,
-    grund: d.kurs ? `Du bekommst diese Erinnerung, weil du im Kurs ${d.kurs} bist.` : "Du bekommst diese Erinnerung, weil das Aufgabenblatt für dich gilt.",
-  });
+  return mitEn(
+    mailBauen({
+      betreff: fehlt ? `Noch ${bsp(fehlt)} für „${d.titel}“ – endet ${d.fristText}` : `Abgabe „${d.titel}“ endet ${d.fristText}`,
+      vorschau: `Du hast ${d.erledigt} von ${d.noetig} nötigen Beispielen abgehakt.`,
+      ueberzeile: d.kurs ? `Abgabe · ${d.kurs}` : "Abgabe",
+      titel: fehlt ? `Noch ${bsp(fehlt)}, dann passt's.` : `„${d.titel}“ endet bald.`,
+      unterzeile: `${d.titel} · Frist ${d.fristText}`,
+      absaetze: [`Hallo ${d.name}, ${d.erledigt} von ${d.noetig} nötigen Beispielen hast du abgehakt.${zeigen.length ? " Das hier ist noch offen:" : ""}`],
+      fortschritt: { wert: d.erledigt, von: d.noetig, text: "Nötige Beispiele" },
+      liste: zeigen.length ? { eintraege: zeigen, fuss: fuss || undefined } : undefined,
+      knopf: ["Zum Aufgabenblatt", d.url],
+      linkZeigen: false,
+      abmelden: d.abmeldenUrl,
+      grund: d.kurs ? `Du bekommst diese Erinnerung, weil du im Kurs ${d.kurs} bist.` : "Du bekommst diese Erinnerung, weil das Aufgabenblatt für dich gilt.",
+    }),
+    abgabeBaldEn(d),
+  );
 }
 
 export function mailLehrkraftPruefung(d: {
@@ -727,25 +842,28 @@ export function mailStartphaseEndet(d: {
   abmeldenUrl: string;
 }): MailInhalt {
   const tage = `${d.tage} ${d.tage === 1 ? "Tag" : "Tagen"}`;
-  return mailBauen({
-    betreff: `Noch ${d.tage === 1 ? "1 Tag" : `${d.tage} Tage`} Startphase – das bleibt danach`,
-    vorschau: d.gruenderBisText ? `Als Gründer:in hast du Plus noch bis ${d.gruenderBisText}.` : `Letzter Tag: ${d.bisText}. Lernseiten und Lernkarten bleiben gratis.`,
-    ueberzeile: "Dein Plan",
-    titel: `Die Startphase endet in ${tage}.`,
-    unterzeile: `Letzter Tag: ${d.bisText}`,
-    absaetze: [`Hallo ${d.name}, bis dahin ist bei Prepped alles frei, auch Plus. Danach bleibt das Wichtigste gratis: dein Stoff, die Lernseiten und Lernkarten.`],
-    nachricht: d.gruenderBisText
-      ? { label: "Gründer-Vorteil", text: `Plus bleibt für dich bis ${d.gruenderBisText}.`, gross: true, unter: "Weil du von Anfang an dabei bist. Du musst dafür nichts tun.", farbe: "plus" }
-      : undefined,
-    liste: d.funktionen.length ? { titel: "Das kann Plus", eintraege: d.funktionen.map((text) => ({ text, erledigt: true })) } : undefined,
-    hoehepunkt: "keiner",
-    hinweis: d.gruenderBisText ? undefined : ["Wie du Plus danach weiter nutzt, steht auf deiner Plan-Seite.", "plus"],
-    knopf: ["Meinen Plan ansehen", d.url],
-    linkZeigen: false,
-    abmelden: d.abmeldenUrl,
-    abmeldenText: "Hinweise zum Plan abbestellen",
-    grund: "Du bekommst diese Mail einmal, weil du Prepped in der Startphase nutzt.",
-  });
+  return mitEn(
+    mailBauen({
+      betreff: `Noch ${d.tage === 1 ? "1 Tag" : `${d.tage} Tage`} Startphase – das bleibt danach`,
+      vorschau: d.gruenderBisText ? `Als Gründer:in hast du Plus noch bis ${d.gruenderBisText}.` : `Letzter Tag: ${d.bisText}. Lernseiten und Lernkarten bleiben gratis.`,
+      ueberzeile: "Dein Plan",
+      titel: `Die Startphase endet in ${tage}.`,
+      unterzeile: `Letzter Tag: ${d.bisText}`,
+      absaetze: [`Hallo ${d.name}, bis dahin ist bei Prepped alles frei, auch Plus. Danach bleibt das Wichtigste gratis: dein Stoff, die Lernseiten und Lernkarten.`],
+      nachricht: d.gruenderBisText
+        ? { label: "Gründer-Vorteil", text: `Plus bleibt für dich bis ${d.gruenderBisText}.`, gross: true, unter: "Weil du von Anfang an dabei bist. Du musst dafür nichts tun.", farbe: "plus" }
+        : undefined,
+      liste: d.funktionen.length ? { titel: "Das kann Plus", eintraege: d.funktionen.map((text) => ({ text, erledigt: true })) } : undefined,
+      hoehepunkt: "keiner",
+      hinweis: d.gruenderBisText ? undefined : ["Wie du Plus danach weiter nutzt, steht auf deiner Plan-Seite.", "plus"],
+      knopf: ["Meinen Plan ansehen", d.url],
+      linkZeigen: false,
+      abmelden: d.abmeldenUrl,
+      abmeldenText: "Hinweise zum Plan abbestellen",
+      grund: "Du bekommst diese Mail einmal, weil du Prepped in der Startphase nutzt.",
+    }),
+    startphaseEndetEn(d),
+  );
 }
 
 /* ---------------------------- Antworten & Rückmeldungen ---------------------------- */
@@ -753,33 +871,39 @@ export function mailStartphaseEndet(d: {
 /** Antwort auf Feedback in der App (lib/feedback.ts) */
 export function mailFeedbackAntwort(d: { name: string; text: string; antwort: string; url: string }): MailInhalt {
   const kurz = d.text.length > 300 ? `${d.text.slice(0, 300)} …` : d.text;
-  return mailBauen({
-    betreff: "Wir haben dein Feedback gelesen",
-    vorschau: d.antwort.slice(0, 120),
-    ueberzeile: "Feedback",
-    titel: "Danke fürs Feedback!",
-    absaetze: [`Hallo ${roh(d.name)}, hier ist unsere Antwort.`],
-    zitat: kurz ? { label: "Du hast geschrieben", text: roh(kurz) } : undefined,
-    nachricht: { label: "Unsere Antwort", text: roh(d.antwort) },
-    knopf: ["Zum Postfach", d.url],
-    linkZeigen: false,
-    grund: "Du bekommst diese Mail, weil du in Prepped Feedback geschickt hast.",
-  });
+  return mitEn(
+    mailBauen({
+      betreff: "Wir haben dein Feedback gelesen",
+      vorschau: d.antwort.slice(0, 120),
+      ueberzeile: "Feedback",
+      titel: "Danke fürs Feedback!",
+      absaetze: [`Hallo ${roh(d.name)}, hier ist unsere Antwort.`],
+      zitat: kurz ? { label: "Du hast geschrieben", text: roh(kurz) } : undefined,
+      nachricht: { label: "Unsere Antwort", text: roh(d.antwort) },
+      knopf: ["Zum Postfach", d.url],
+      linkZeigen: false,
+      grund: "Du bekommst diese Mail, weil du in Prepped Feedback geschickt hast.",
+    }),
+    feedbackAntwortEn(d),
+  );
 }
 
 /** Antwort aufs Kontaktformular (ohne Account, lib/feedback.ts) */
 export function mailKontaktAntwort(d: { name: string; text: string; antwort: string }): MailInhalt {
   const kurz = d.text.length > 300 ? `${d.text.slice(0, 300)} …` : d.text;
-  return mailBauen({
-    betreff: "Antwort auf deine Nachricht an Prepped",
-    vorschau: d.antwort.slice(0, 120),
-    ueberzeile: "Kontakt",
-    titel: "Danke für deine Nachricht.",
-    absaetze: [`Hallo ${roh(d.name)}, hier ist unsere Antwort. Wenn noch etwas offen ist: einfach auf diese Mail antworten.`],
-    zitat: kurz ? { label: "Du hast geschrieben", text: roh(kurz) } : undefined,
-    nachricht: { label: "Unsere Antwort", text: roh(d.antwort) },
-    grund: "Du bekommst diese Mail, weil du uns über das Kontaktformular auf der Website von Prepped geschrieben hast.",
-  });
+  return mitEn(
+    mailBauen({
+      betreff: "Antwort auf deine Nachricht an Prepped",
+      vorschau: d.antwort.slice(0, 120),
+      ueberzeile: "Kontakt",
+      titel: "Danke für deine Nachricht.",
+      absaetze: [`Hallo ${roh(d.name)}, hier ist unsere Antwort. Wenn noch etwas offen ist: einfach auf diese Mail antworten.`],
+      zitat: kurz ? { label: "Du hast geschrieben", text: roh(kurz) } : undefined,
+      nachricht: { label: "Unsere Antwort", text: roh(d.antwort) },
+      grund: "Du bekommst diese Mail, weil du uns über das Kontaktformular auf der Website von Prepped geschrieben hast.",
+    }),
+    kontaktAntwortEn(d),
+  );
 }
 
 /** Ergebnis einer Fehlermeldung (lib/meldungen.ts) */
@@ -791,36 +915,42 @@ export function mailMeldungAntwort(d: { name: string; text: string; status: "aus
     ausgeblendet: "wir haben die Seite ausgeblendet, bis sie überarbeitet ist.",
     abgelehnt: "wir haben uns die Stelle angesehen und lassen sie so. Warum, steht unten.",
   }[d.status];
-  return mailBauen({
-    betreff: "Zu deinem gemeldeten Fehler",
-    vorschau: d.antwort.slice(0, 120),
-    ueberzeile: "Fehler gemeldet",
-    titel,
-    absaetze: [`Hallo ${roh(d.name)}, ${satz}`],
-    zitat: kurz ? { label: "Du hast gemeldet", text: roh(kurz) } : undefined,
-    nachricht: { label: "Begründung", text: roh(d.antwort) },
-    knopf: ["Zum Postfach", d.url],
-    linkZeigen: false,
-    grund: "Du bekommst diese Mail, weil du in Prepped einen Fehler gemeldet hast.",
-  });
+  return mitEn(
+    mailBauen({
+      betreff: "Zu deinem gemeldeten Fehler",
+      vorschau: d.antwort.slice(0, 120),
+      ueberzeile: "Fehler gemeldet",
+      titel,
+      absaetze: [`Hallo ${roh(d.name)}, ${satz}`],
+      zitat: kurz ? { label: "Du hast gemeldet", text: roh(kurz) } : undefined,
+      nachricht: { label: "Begründung", text: roh(d.antwort) },
+      knopf: ["Zum Postfach", d.url],
+      linkZeigen: false,
+      grund: "Du bekommst diese Mail, weil du in Prepped einen Fehler gemeldet hast.",
+    }),
+    meldungAntwortEn(d),
+  );
 }
 
 /** Einreichung angenommen / nicht übernommen (lib/einreichungen.ts) */
 export function mailEinreichungEntschieden(d: { name: string; dateiname: string; angenommen: boolean; antwort: string; url: string }): MailInhalt {
-  return mailBauen({
-    betreff: d.angenommen ? `„${d.dateiname}“ ist angenommen – danke!` : `„${d.dateiname}“ wurde diesmal nicht übernommen`,
-    vorschau: d.angenommen ? "Daraus kann jetzt Lernstoff für alle werden." : d.antwort ? "Mit einer kurzen Nachricht von deiner Lehrkraft." : "Deine Lehrkraft hat sich die Datei angesehen.",
-    ueberzeile: "Einreichung",
-    titel: d.angenommen ? "Angenommen. Danke dir!" : "Diesmal nicht übernommen.",
-    absaetze: [
-      d.angenommen
-        ? `Hallo ${roh(d.name)}, deine Lehrkraft hat „${roh(d.dateiname)}“ übernommen. Daraus kann jetzt Lernstoff für die ganze Klasse werden.`
-        : `Hallo ${roh(d.name)}, deine Lehrkraft hat sich „${roh(d.dateiname)}“ angesehen und nicht übernommen.`,
-    ],
-    hinweis: d.antwort ? [`**Nachricht:** ${roh(d.antwort)}`, d.angenommen ? "erfolg" : "info", "chat"] : undefined,
-    knopf: ["Meine Uploads", d.url],
-    linkZeigen: false,
-  });
+  return mitEn(
+    mailBauen({
+      betreff: d.angenommen ? `„${d.dateiname}“ ist angenommen – danke!` : `„${d.dateiname}“ wurde diesmal nicht übernommen`,
+      vorschau: d.angenommen ? "Daraus kann jetzt Lernstoff für alle werden." : d.antwort ? "Mit einer kurzen Nachricht von deiner Lehrkraft." : "Deine Lehrkraft hat sich die Datei angesehen.",
+      ueberzeile: "Einreichung",
+      titel: d.angenommen ? "Angenommen. Danke dir!" : "Diesmal nicht übernommen.",
+      absaetze: [
+        d.angenommen
+          ? `Hallo ${roh(d.name)}, deine Lehrkraft hat „${roh(d.dateiname)}“ übernommen. Daraus kann jetzt Lernstoff für die ganze Klasse werden.`
+          : `Hallo ${roh(d.name)}, deine Lehrkraft hat sich „${roh(d.dateiname)}“ angesehen und nicht übernommen.`,
+      ],
+      hinweis: d.antwort ? [`**Nachricht:** ${roh(d.antwort)}`, d.angenommen ? "erfolg" : "info", "chat"] : undefined,
+      knopf: ["Meine Uploads", d.url],
+      linkZeigen: false,
+    }),
+    einreichungEntschiedenEn(d),
+  );
 }
 
 /** Mail an Lehrkräfte eines Kurses (Einreichung, Stoff-Wunsch – lib/einreichungen.ts anKursLehrkraefte) */

@@ -7,8 +7,11 @@ import { schalterAn } from "@/lib/schalter";
 import { challengesAn, challengesDerGruppe, MAX_LAUFEND, MAX_TAGE, probetestAuswahl, tagePlus, VORGABE_TAGE, type Challenge } from "@/lib/challenges";
 import type { GruppenRechte } from "@/lib/gruppen";
 import type { AktuellerNutzer } from "@/lib/session";
-import { datumKurz, heuteInWien } from "@/lib/zeit";
+import { heuteInWien } from "@/lib/zeit";
 import { ChallengeLoeschen, ChallengeStarten } from "./ChallengeTeile";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumKurzIn } from "@/app/uebungen/texte";
+import { TEXTE } from "./texte";
 
 /**
  * Etappe 5 (Schalter „challenges“): Abschnitt „Challenges“ auf der Gruppenseite – laufende mit Countdown und „Mitmachen“,
@@ -22,6 +25,9 @@ export default async function ChallengeAbschnitt({ ich, klasseId, art, rechte }:
     rechte.beitragen && !ich.demo ? probetestAuswahl(ich, klasseId) : Promise.resolve([]),
   ]);
   const heute = heuteInWien();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const datumKurz = (d: string) => datumKurzIn(d, sprache);
   // Etappe 8 (Schalter „avatar“): Profilbilder in der Rangliste
   const avatarAn = await schalterAn("avatar", ich);
   const bilder = avatarAn ? await bilderVon([...laufend, ...beendet].flatMap((c) => c.rangliste.map((r) => r.userId)), true) : new Map<string, PersonBild>();
@@ -33,37 +39,37 @@ export default async function ChallengeAbschnitt({ ich, klasseId, art, rechte }:
     <section className="stapel" id="challenges" data-test="challenges">
       <div className="reihe" style={{ justifyContent: "space-between" }}>
         <h2>
-          Challenges <SchalterBeta schalter="challenges" titel="Neue Funktion: Challenges (noch im Test)" />
+          Challenges <SchalterBeta schalter="challenges" titel={t.betaTitel} />
         </h2>
       </div>
       <p className="leise klein" style={{ margin: 0 }}>
-        Ein Probetest, den ihr bis zu einem Datum gemeinsam macht. Dein bestes Ergebnis zählt. In der Rangliste steht nur, wer mitgemacht hat.
+        {t.erklaerung}
       </p>
 
       {laufend.length === 0 ? (
-        <p className="panel leise">Gerade läuft keine Challenge.</p>
+        <p className="panel leise">{t.keine}</p>
       ) : (
         <ul className="wunsch-liste">
           {laufend.map((c) => (
             <li key={c.id} className="wunsch" data-challenge={c.id}>
               <div className="wunsch-kopf">
-                <span className="abzeichen">{c.tage === 0 ? "endet heute" : c.tage === 1 ? "noch 1 Tag" : `noch ${c.tage} Tage`}</span>
-                <span className="leise klein">bis {datumKurz(c.bis)}</span>
-                {c.vonName && <span className="leise klein">gestartet von {c.vonName}</span>}
-                <span className="leise klein">{c.rangliste.length === 1 ? "1 macht mit" : `${c.rangliste.length} machen mit`}</span>
+                <span className="abzeichen">{t.ende(c.tage)}</span>
+                <span className="leise klein">{t.bis(datumKurz(c.bis))}</span>
+                {c.vonName && <span className="leise klein">{t.gestartetVon(c.vonName)}</span>}
+                <span className="leise klein">{t.machenMit(c.rangliste.length)}</span>
               </div>
               <div className="reihe" style={{ justifyContent: "space-between" }}>
                 <b className="wunsch-text">{c.titel}</b>
                 <span className="reihe" style={{ gap: 6 }}>
                   {mitmachen && c.href && (
                     <Link href={c.href} className="knopf klein" data-test="mitmachen">
-                      Mitmachen
+                      {t.mitmachen}
                     </Link>
                   )}
                   {darfLoeschen(c) && <ChallengeLoeschen id={c.id} titel={c.titel} />}
                 </span>
               </div>
-              {c.rangliste.length > 0 && <Rangliste c={c} ichId={ich.id} bilder={bilder} />}
+              {c.rangliste.length > 0 && <Rangliste c={c} ichId={ich.id} bilder={bilder} t={t} />}
             </li>
           ))}
         </ul>
@@ -71,7 +77,7 @@ export default async function ChallengeAbschnitt({ ich, klasseId, art, rechte }:
 
       {rechte.beitragen && !ich.demo && !ich.ansichtVon && (
         laufend.length >= MAX_LAUFEND ? (
-          <p className="leise klein">Es laufen schon {MAX_LAUFEND} Challenges – eine neue geht, sobald eine vorbei ist.</p>
+          <p className="leise klein">{t.schonViele(MAX_LAUFEND)}</p>
         ) : (
           <ChallengeStarten klasseId={klasseId} auswahl={auswahl.map((p) => ({ seiteId: p.seiteId, titel: p.titel, fachName: p.fachName }))} vorgabe={tagePlus(heute, VORGABE_TAGE)} min={heute} max={tagePlus(heute, MAX_TAGE)} />
         )
@@ -79,17 +85,17 @@ export default async function ChallengeAbschnitt({ ich, klasseId, art, rechte }:
 
       {beendet.length > 0 && (
         <details className="panel" id="challenges-beendet">
-          <summary style={{ cursor: "pointer", fontWeight: 700 }}>Beendete Challenges ({beendet.length})</summary>
+          <summary style={{ cursor: "pointer", fontWeight: 700 }}>{t.beendet(beendet.length)}</summary>
           <div className="stapel" style={{ marginTop: 12 }}>
             {beendet.map((c) => (
               <div key={c.id} className="stapel" style={{ gap: 6 }} data-challenge={c.id}>
                 <div className="reihe" style={{ justifyContent: "space-between" }}>
                   <span>
-                    <b>{c.titel}</b> <span className="leise klein">· bis {datumKurz(c.bis)}</span>
+                    <b>{c.titel}</b> <span className="leise klein">{t.bisKurz(datumKurz(c.bis))}</span>
                   </span>
                   {darfLoeschen(c) && <ChallengeLoeschen id={c.id} titel={c.titel} />}
                 </div>
-                {c.rangliste.length ? <Rangliste c={c} ichId={ich.id} bilder={bilder} /> : <span className="leise klein">Niemand hat mitgemacht.</span>}
+                {c.rangliste.length ? <Rangliste c={c} ichId={ich.id} bilder={bilder} t={t} /> : <span className="leise klein">{t.niemand}</span>}
               </div>
             ))}
           </div>
@@ -100,7 +106,7 @@ export default async function ChallengeAbschnitt({ ich, klasseId, art, rechte }:
 }
 
 /** Rangliste: Platz, Name, Prozent, Versuche – Platz 1–3 hervorgehoben, die eigene Zeile markiert */
-function Rangliste({ c, ichId, bilder }: { c: Challenge; ichId: string; bilder: Map<string, PersonBild> }) {
+function Rangliste({ c, ichId, bilder, t }: { c: Challenge; ichId: string; bilder: Map<string, PersonBild>; t: (typeof TEXTE)["de"] }) {
   // gleiche Prozent = gleicher Platz (Platz = 1 + wie viele besser sind)
   const zeilen = c.rangliste.map((r) => ({ ...r, platz: 1 + c.rangliste.filter((x) => x.prozent > r.prozent).length }));
   return (
@@ -108,10 +114,10 @@ function Rangliste({ c, ichId, bilder }: { c: Challenge; ichId: string; bilder: 
       <table className="klein" data-test="rangliste">
         <thead>
           <tr>
-            <th className="zahl">Platz</th>
-            <th>Name</th>
-            <th className="zahl">Ergebnis</th>
-            <th className="zahl">Versuche</th>
+            <th className="zahl">{t.platz}</th>
+            <th>{t.name}</th>
+            <th className="zahl">{t.ergebnis}</th>
+            <th className="zahl">{t.versuche}</th>
           </tr>
         </thead>
         <tbody>
@@ -130,7 +136,7 @@ function Rangliste({ c, ichId, bilder }: { c: Challenge; ichId: string; bilder: 
                     {bilder.get(r.userId) && <Avatar bild={bilder.get(r.userId)!} groesse={22} />}
                     <span>
                       {r.name}
-                      {ich && <span className="leise"> (du)</span>}
+                      {ich && <span className="leise">{t.du}</span>}
                     </span>
                   </span>
                 </td>

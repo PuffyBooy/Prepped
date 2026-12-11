@@ -9,18 +9,23 @@ import { schluesselOderStandard } from "@/lib/notenschluessel";
 import { nutzerPflicht } from "@/lib/session";
 import { inhaltOptionen } from "@/lib/zugang";
 import Rechner from "./Rechner";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = { title: "Was brauche ich für den Zweier?" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].titel };
+}
 
 type Props = { searchParams: Promise<{ fach?: string; probe?: string }> };
 
 /** Etappe 14: Notenrechner pro Fach – bisherige Noten, Schnitt, und was es bei der nächsten Schularbeit braucht. */
 export default async function NotenrechnerSeite({ searchParams }: Props) {
   const ich = await nutzerPflicht();
+  const t = TEXTE[await spracheAktuell()];
   if (ich.ansichtVon) {
     return (
       <main className="seite" style={{ maxWidth: 560 }}>
-        <LeerZustand ikon="schloss" text="Der Notenrechner ist privat – auch beim „Als Nutzer ansehen“ nicht sichtbar." />
+        <LeerZustand ikon="schloss" text={t.privat} />
       </main>
     );
   }
@@ -36,18 +41,18 @@ export default async function NotenrechnerSeite({ searchParams }: Props) {
     <main className="seite" style={{ maxWidth: 820 }}>
       <header className="stapel" style={{ gap: 6 }}>
         <p className="kicker brotkrumen">
-          <Link href="/uebungen">Üben</Link> <span aria-hidden>/</span> Notenrechner
+          <Link href="/uebungen">{t.ueben}</Link> <span aria-hidden>/</span> {t.brot}
         </p>
         <h1>
-          Was brauche ich für den <span className="mark">Zweier?</span> <BetaAbzeichen />
+          {t.h1}<span className="mark">{t.h1Mark}</span> <BetaAbzeichen />
         </h1>
-        <p className="lead">Trag deine bisherigen Noten ein – der Rechner sagt dir, was du bei der nächsten Schularbeit brauchst.</p>
+        <p className="lead">{t.lead}</p>
       </header>
       {!fach ? (
-        <LeerZustand ikon="faecher" text="Du hast noch keine Fächer." />
+        <LeerZustand ikon="faecher" text={t.keineFaecher} />
       ) : (
         <>
-          <nav className="reihe" style={{ gap: 8 }} aria-label="Fach">
+          <nav className="reihe" style={{ gap: 8 }} aria-label={t.fach}>
             {liste.map((f) => (
               <Link key={f.slug} href={`/uebungen/notenrechner?fach=${f.slug}`} className={`chip-link${f.slug === fach.slug ? " an" : ""}`} aria-current={f.slug === fach.slug ? "page" : undefined}>
                 {f.name}

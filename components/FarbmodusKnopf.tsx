@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "@/components/kleine-texte";
 
 export type Modus = "light" | "dark" | "auto";
 const REIHENFOLGE: Modus[] = ["auto", "light", "dark"];
@@ -27,7 +29,7 @@ export function FarbSymbol({ modus }: { modus: Modus }) {
     </svg>
   );
 }
-const NAME: Record<Modus, string> = { auto: "wie am Gerät", light: "hell", dark: "dunkel" };
+// Namen der Modi: components/kleine-texte.ts (farbe.namen)
 
 /** Setzt data-theme auf der Seite UND in der geöffneten Themen-Seite (iframe). */
 export function farbmodusAnwenden(dokument: Document, modus: Modus) {
@@ -50,6 +52,7 @@ export function farbmodusSetzen(neu: Modus) {
 /** Knopf oben rechts: wechselt zwischen automatisch, hell und dunkel. */
 export default function FarbmodusKnopf({ start, className = "rund" }: { start: Modus; className?: string }) {
   const [modus, setModus] = useState<Modus>(start);
+  const t = TEXTE[useSprache()].farbe;
 
   function wechseln() {
     const neu = REIHENFOLGE[(REIHENFOLGE.indexOf(modus) + 1) % REIHENFOLGE.length];
@@ -69,8 +72,8 @@ export default function FarbmodusKnopf({ start, className = "rund" }: { start: M
       type="button"
       className={className}
       onClick={wechseln}
-      title={`Farben: ${NAME[modus]} (klicken zum Wechseln)`}
-      aria-label={`Farbmodus: ${NAME[modus]}. Klicken zum Wechseln.`}
+      title={t.titel(t.namen[modus])}
+      aria-label={t.label(t.namen[modus])}
     >
       <FarbSymbol modus={modus} />
     </button>

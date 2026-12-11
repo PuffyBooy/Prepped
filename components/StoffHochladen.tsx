@@ -1,12 +1,15 @@
 "use client";
 import Auswahl from "@/components/Auswahl";
-import { STUFEN, stufeName } from "@/lib/stufen";
+import { STUFEN } from "@/lib/stufen";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { verkleinern } from "@/lib/browser/bild";
 import { hochladen } from "@/app/unterricht/stoff/MaterialHochladen";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { SPRACHEN } from "@/lib/sprache";
+import { STOFF_TEXTE } from "./StoffTexte";
 
 /**
  * Gemeinsame Bausteine für „Stoff hochladen → die KI macht Themen daraus“: Admin (/admin/hochladen), Lehrkraft
@@ -96,6 +99,9 @@ export function HochladenFormular({
 }) {
   const router = useRouter();
   const eingabe = useRef<HTMLInputElement>(null);
+  const sprache = useSprache();
+  const t = STOFF_TEXTE[sprache];
+  const m = useMeldung();
   const lehrkraft = Boolean(kurse);
   const [fach, setFach] = useState(faecher.some((f) => f.slug === startFach) ? startFach! : "");
   const [stufe, setStufe] = useState("");
@@ -152,7 +158,7 @@ export function HochladenFormular({
       setDateien((d) => [...d, { name: datei.name, prozent: 0, groesse: datei.size, typ: datei.type }]);
       const setzen = (x: Partial<Datei>) => setDateien((d) => d.map((y, j) => (j === hier ? { ...y, ...x } : y)));
       if (datei.size > maxMb * 1024 * 1024) {
-        setzen({ fehler: `zu groß (höchstens ${maxMb} MB)` });
+        setzen({ fehler: t.zuGross(maxMb) });
         continue;
       }
       const p = new URLSearchParams({ name: datei.name, urheberrecht: "1", ...(gruppeId ? { gruppe: String(gruppeId) } : {}) });
@@ -194,9 +200,9 @@ export function HochladenFormular({
         {!gruppeId && (
           <>
         <div className="feld">
-          <label htmlFor="h-fach">Fach</label>
+          <label htmlFor="h-fach">{t.fach}</label>
           <Auswahl id="h-fach" className="eingabe" value={fach} onChange={(e) => (setFach(e.target.value), setPruefung(""), setKurs(""))}>
-            <option value="">KI erkennt das Fach</option>
+            <option value="">{t.kiErkenntFach}</option>
             {faecher.map((f) => (
               <option key={f.slug} value={f.slug}>
                 {f.name}
@@ -207,10 +213,10 @@ export function HochladenFormular({
         {kurse ? (
           <div className="feld">
             <label htmlFor="h-kurs">
-              Für welchen Kurs? <span className="leise">optional</span>
+              {t.welcherKurs} <span className="leise">{t.optional}</span>
             </label>
             <Auswahl id="h-kurs" className="eingabe" value={kurs} onChange={(e) => setKurs(e.target.value)}>
-              <option value="">kein Kurs (später zuweisen)</option>
+              <option value="">{t.keinKurs}</option>
               {kurse
                 .filter((k) => !fach || k.fach === fach)
                 .map((k) => (
@@ -222,12 +228,12 @@ export function HochladenFormular({
           </div>
         ) : (
           <div className="feld">
-            <label htmlFor="h-stufe">Für welche Klasse?</label>
+            <label htmlFor="h-stufe">{t.welcheKlasse}</label>
             <Auswahl id="h-stufe" className="eingabe" value={stufe} onChange={(e) => setStufe(e.target.value)}>
-              <option value="">für alle Klassen</option>
+              <option value="">{t.alleKlassen}</option>
               {STUFEN.map((s) => (
                 <option key={s} value={s}>
-                  {stufeName(s)}
+                  {t.stufe(s)}
                 </option>
               ))}
             </Auswahl>
@@ -235,13 +241,13 @@ export function HochladenFormular({
         )}
         <div className="feld">
           <label htmlFor="h-pruefung">
-            Wofür? <span className="leise">optional</span>
+            {t.wofuer} <span className="leise">{t.optional}</span>
           </label>
           <Auswahl id="h-pruefung" className="eingabe" value={pruefung} onChange={(e) => setPruefung(e.target.value)}>
-            <option value="">keine Prüfung</option>
+            <option value="">{t.keinePruefung}</option>
             {passende.map((p) => (
               <option key={p.id} value={p.id}>
-                für {p.text}
+                {t.fuerPruefung(p.text)}
                 {!fach && fachName.get(p.fach) && !p.text.includes(fachName.get(p.fach)!) ? ` (${fachName.get(p.fach)})` : ""}
               </option>
             ))}
@@ -251,9 +257,9 @@ export function HochladenFormular({
         )}
         <div className="feld">
           <label htmlFor="h-wofuer">
-            {gruppeId ? "Wofür?" : "oder als Text"} <span className="leise">optional</span>
+            {gruppeId ? t.wofuer : t.alsText} <span className="leise">{t.optional}</span>
           </label>
-          <input id="h-wofuer" className="eingabe" value={wofuer} maxLength={120} placeholder="z. B. 2. Schularbeit, Jänner" onChange={(e) => setWofuer(e.target.value)} />
+          <input id="h-wofuer" className="eingabe" value={wofuer} maxLength={120} placeholder={t.wofuerPlatzhalter} onChange={(e) => setWofuer(e.target.value)} />
         </div>
       </div>
 
@@ -262,26 +268,26 @@ export function HochladenFormular({
         <input type="checkbox" checked={erlaubt} onChange={(e) => setErlaubt(e.target.checked)} />
         <span>
           {gruppeId
-            ? "Das sind meine eigenen Unterlagen oder Schulstoff aus dem Unterricht – keine Fotos von Personen."
-            : "Ich darf dieses Material verwenden (selbst erstellt, frei lizenziert oder kleine Teile für den Unterricht, § 42g UrhG)."}
+            ? t.eigeneUnterlagen
+            : t.darfVerwenden}
         </span>
       </label>
       <div className="feld">
-        <label htmlFor="h-dateien">{gruppeId ? "Fotos, PDFs, Word, PowerPoint, GoodNotes" : "Fotos, PDFs, Word, PowerPoint, Mitschriften"}</label>
+        <label htmlFor="h-dateien">{gruppeId ? t.dateiartenGruppe : t.dateiarten}</label>
         <input ref={eingabe} id="h-dateien" className="eingabe" type="file" multiple accept={accept} disabled={!erlaubt || laedt || aus} onChange={(e) => dazu(e.target.files)} />
       </div>
       {dateien.length > 0 && (
         <ul className="einfach-liste klein bau-dateien">
           {dateien.map((d, i) => (
             <li key={i}>
-              {d.name}: {d.fehler ? <span className="fehler-text">{d.fehler}</span> : d.id ? "✓" : `${d.prozent} %`}
+              {d.name}: {d.fehler ? <span className="fehler-text">{m(d.fehler)}</span> : d.id ? "✓" : `${d.prozent} %`}
             </li>
           ))}
         </ul>
       )}
       <div className="feld">
         <label htmlFor="h-text">
-          Oder Stoff als Text einfügen <span className="leise">optional, auch zusätzlich zu Dateien</span>
+          {t.textEinfuegen} <span className="leise">{t.textOptional}</span>
         </label>
         <textarea
           id="h-text"
@@ -290,57 +296,58 @@ export function HochladenFormular({
           maxLength={TEXT_MAX}
           value={text}
           disabled={aus}
-          placeholder="z. B. Mitschrift, Stichworte oder ein Kapitel aus dem Buch hier hineinkopieren …"
+          placeholder={t.textPlatzhalter}
           onChange={(e) => setText(e.target.value)}
         />
         {textLaenge > 0 && (
           <p className="hilfe">
             {textLaenge < TEXT_MIN
-              ? `Noch zu kurz – mindestens ${TEXT_MIN} Zeichen.`
-              : `${textLaenge.toLocaleString("de-AT")} Zeichen – die KI liest den Text wie eine Datei.`}
-            {mitText && !erlaubt && " Bitte oben bestätigen, dass du das Material verwenden darfst."}
+              ? t.zuKurz(TEXT_MIN)
+              : t.zeichen(textLaenge.toLocaleString(SPRACHEN[sprache].intl))}
+            {mitText && !erlaubt && t.bestaetigen}
           </p>
         )}
       </div>
       <div className="feld">
         <label htmlFor="h-hinweis">
-          Hinweis für die KI <span className="leise">optional</span>
+          {t.hinweisKi} <span className="leise">{t.optional}</span>
         </label>
-        <textarea id="h-hinweis" className="eingabe" rows={2} maxLength={1000} value={hinweis} placeholder="z. B. „Stunde vom 10.11., Schwerpunkt Flächen unter Kurven“" onChange={(e) => setHinweis(e.target.value)} />
+        <textarea id="h-hinweis" className="eingabe" rows={2} maxLength={1000} value={hinweis} placeholder={t.hinweisPlatzhalter} onChange={(e) => setHinweis(e.target.value)} />
       </div>
       <label className="haken klein">
         <input id="h-gleich" type="checkbox" checked={gleich} onChange={(e) => setGleich(e.target.checked)} />
         <span>
-          Ohne Rückfragen gleich bauen <span className="leise">(sonst sagt dir die KI zuerst, was sie sieht und bauen würde, und fragt nach)</span>
+          {t.gleich} <span className="leise">{t.gleichErklaerung}</span>
         </span>
       </label>
       {anzahl > 0 && schaetzung && (
         <p className="bau-schaetzung leise klein">
-          Grobe Schätzung der KI-Kosten: ca.{" "}
-          {schaetzung.vonMikro === schaetzung.bisMikro ? dollarText(schaetzung.vonMikro) : `${dollarText(schaetzung.vonMikro).replace(" $", "")} bis ${dollarText(schaetzung.bisMikro)}`}. Die echten
-          Kosten siehst du danach beim Stapel.
+          {t.schaetzung}{" "}
+          {schaetzung.vonMikro === schaetzung.bisMikro ? dollarText(schaetzung.vonMikro) : `${dollarText(schaetzung.vonMikro).replace(" $", "")} ${t.bis} ${dollarText(schaetzung.bisMikro)}`}
+          {t.schaetzungRest}
         </p>
       )}
       {zuVieleDateien && grenzen && (
         <p className="meldung fehler klein">
-          Höchstens {grenzen.maxDateien} Dateien pro Stapel{mitText ? " (der eingefügte Text zählt als eine)" : ""} – bitte {anzahl - grenzen.maxDateien} entfernen oder auf mehrere Stapel aufteilen.
+          {t.zuViele(grenzen.maxDateien, mitText, anzahl - grenzen.maxDateien)}
         </p>
       )}
       {monatVoll && grenzen && (
         <p className="meldung fehler klein" data-stapel-voll="">
-          Du hast diesen Monat schon {grenzen.diesenMonat} von {grenzen.proMonat} Stapeln hochgeladen. Nächsten Monat geht es weiter – mit Plus sind es mehr (Konto → Mitgliedschaft).
+          {t.monatVoll(grenzen.diesenMonat, grenzen.proMonat)}
         </p>
       )}
-      {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{ergebnis.text}</p>}
+      {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{m(ergebnis.text)}</p>}
       <div className="reihe">
         <button className="knopf" type="submit" disabled={aus || laedt || startet || anzahl === 0 || (mitText && !erlaubt) || monatVoll || zuVieleDateien}>
-          {startet ? "Startet …" : "Mach daraus Stoff"}
+          {startet ? t.startet : t.machStoff}
         </button>
         {anzahl > 0 && (
           <span className="leise klein">
-            {ids.length > 0 && `${ids.length} ${ids.length === 1 ? "Datei" : "Dateien"}`}
+            {ids.length > 0 && t.dateien(ids.length)}
             {ids.length > 0 && mitText && " + "}
-            {mitText && "Text"} bereit
+            {mitText && t.text}
+            {t.bereit}
           </span>
         )}
       </div>
@@ -350,6 +357,7 @@ export function HochladenFormular({
 
 /** Etappe 3: „2 von 3 Stapeln diesen Monat · bis zu 10 Dateien · Seiten: Zusammenfassung, Lernkarten, Übungen (Plus) …“ */
 function StapelGrenzenZeile({ g }: { g: StapelAnzeige }) {
+  const t = STOFF_TEXTE[useSprache()];
   const seite = (name: string) => (
     <span key={name} className={g.mehrSeiten ? undefined : "leise"}>
       {name}
@@ -366,14 +374,15 @@ function StapelGrenzenZeile({ g }: { g: StapelAnzeige }) {
       {g.proMonat < UNBEGRENZT && (
         <>
           <b data-stapel-monat="">
-            {g.diesenMonat} von {g.proMonat} Stapeln diesen Monat
+            {t.stapelMonat(g.diesenMonat, g.proMonat)}
           </b>
           {" · "}
         </>
       )}
-      {g.maxDateien < 100 && <>bis zu {g.maxDateien} Dateien pro Stapel · </>}
-      Seiten: Zusammenfassung, Lernkarten, {seite("Übungen")}, {seite("Probetest")}
-      {!g.mehrSeiten && <> – Übungen und Probetest kann Plus</>}
+      {g.maxDateien < 100 && t.bisZu(g.maxDateien)}
+      {t.seitenArten}
+      {seite(t.uebungen)}, {seite(t.probetest)}
+      {!g.mehrSeiten && t.nurPlus}
     </p>
   );
 }
@@ -397,7 +406,7 @@ export function ThemaKnoepfe({
   kurse,
   kursVorauswahl,
   nochmalPlus,
-  freigebenText = "Freigeben",
+  freigebenText,
 }: {
   bauId: number;
   themaId: string;
@@ -414,6 +423,8 @@ export function ThemaKnoepfe({
 }) {
   const router = useRouter();
   const [e, setE] = useState<Antwort | null>(null);
+  const t = STOFF_TEXTE[useSprache()];
+  const m = useMeldung();
   const [kurs, setKurs] = useState(kursVorauswahl ? String(kursVorauswahl) : "");
   const [nochmal, setNochmal] = useState(false);
   const [hinweis, setHinweis] = useState("");
@@ -436,10 +447,10 @@ export function ThemaKnoepfe({
       {kurse && (
         <div className="feld">
           <label className="klein" htmlFor={`kurs-${bauId}-${themaId}`}>
-            Kurs beim Freigeben
+            {t.kursFreigeben}
           </label>
           <Auswahl id={`kurs-${bauId}-${themaId}`} name="kurs" className="eingabe" value={kurs} onChange={(x) => setKurs(x.target.value)}>
-            <option value="">keinem Kurs zuweisen</option>
+            <option value="">{t.keinemKurs}</option>
             {kurse.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.name}
@@ -450,27 +461,27 @@ export function ThemaKnoepfe({
       )}
       <div className="reihe">
         <button type="button" className="knopf klein" disabled={laeuft || !bereit} onClick={() => los("freigeben")}>
-          {freigebenText}
+          {freigebenText ?? t.freigeben}
         </button>
         <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => los("verwerfen")}>
-          Verwerfen
+          {t.verwerfen}
         </button>
         <button
           type="button"
           className="knopf geist klein"
           disabled={laeuft || !bereit || nochmalPlus?.frei === false}
           aria-expanded={nochmal}
-          title={nochmalPlus?.frei === false ? "Das kann Plus – mehr unter Konto → Mitgliedschaft" : undefined}
+          title={nochmalPlus?.frei === false ? t.plusTitel : undefined}
           onClick={() => setNochmal((x) => !x)}
         >
-          Nochmal mit Hinweis
+          {t.nochmalHinweis}
           {nochmalPlus?.titel && <PlusAbzeichen titel={nochmalPlus.titel} />}
         </button>
       </div>
       {nochmal && (
         <div className="stapel bau-nochmal">
           <label className="klein" htmlFor={`nochmal-${bauId}-${themaId}`}>
-            Was soll die KI anders machen? Die Seiten dieses Themas werden neu gebaut.
+            {t.wasAnders}
           </label>
           <textarea
             id={`nochmal-${bauId}-${themaId}`}
@@ -479,24 +490,26 @@ export function ThemaKnoepfe({
             rows={2}
             maxLength={1000}
             value={hinweis}
-            placeholder="z. B. „mehr leichte Übungen, ohne Beweise“"
+            placeholder={t.nochmalPlatzhalter}
             onChange={(x) => setHinweis(x.target.value)}
           />
           <div className="reihe">
             <button type="button" className="knopf klein" disabled={laeuft || !hinweis.trim()} onClick={() => los("nochmal")}>
-              Nochmal bauen
+              {t.nochmalBauen}
             </button>
           </div>
         </div>
       )}
-      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}
+      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</p>}
     </div>
   );
 }
 
 /** Unten in der Stapel-Karte: „Alle freigeben“ und „Alle übrigen verwerfen“ */
-export function BauEntscheiden({ id, fertig, aktion, freigebenText = "Alle freigeben" }: { id: number; fertig: boolean; aktion: EntscheidenAktion; freigebenText?: string }) {
+export function BauEntscheiden({ id, fertig, aktion, freigebenText }: { id: number; fertig: boolean; aktion: EntscheidenAktion; freigebenText?: string }) {
   const router = useRouter();
+  const t = STOFF_TEXTE[useSprache()];
+  const m = useMeldung();
   const [e, setE] = useState<Antwort | null>(null);
   const [laeuft, uebergang] = useTransition();
   const los = (uebernehmen: boolean) =>
@@ -512,19 +525,19 @@ export function BauEntscheiden({ id, fertig, aktion, freigebenText = "Alle freig
       <div className="reihe">
         {fertig && (
           <button type="button" className="knopf" disabled={laeuft} onClick={() => los(true)}>
-            {freigebenText}
+            {freigebenText ?? t.alleFreigeben}
           </button>
         )}
         <button
           type="button"
           className="knopf geist"
           disabled={laeuft}
-          onClick={() => window.confirm("Alle Themen, die noch nicht freigegeben sind, verwerfen? Was dafür gebaut wurde, wird gelöscht.") && los(false)}
+          onClick={() => window.confirm(t.alleVerwerfenFrage) && los(false)}
         >
-          Alle übrigen verwerfen
+          {t.alleVerwerfen}
         </button>
       </div>
-      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}
+      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</p>}
     </div>
   );
 }
@@ -558,6 +571,8 @@ export function BauChat({
   const [e, setE] = useState<Antwort | null>(null);
   const [laeuft, uebergang] = useTransition();
   const ende = useRef<HTMLDivElement>(null);
+  const tx = STOFF_TEXTE[useSprache()];
+  const m = useMeldung();
   const eigene = chat.filter((n) => n.von === "ich").length;
   const zeigeWartend = wartend !== null && eigene <= wartend.ab;
   const denkt = status === "denkt" || zeigeWartend;
@@ -597,7 +612,7 @@ export function BauChat({
         <div className="bau-chat-verlauf" aria-live="polite">
           {chat.map((n, i) => (
             <div key={i} className={`bau-nachricht ${n.von}`}>
-              <span className="bau-nachricht-wer leise klein">{n.von === "ki" ? "KI" : "Du"}</span>
+              <span className="bau-nachricht-wer leise klein">{n.von === "ki" ? tx.ki : tx.du}</span>
               <p>{n.text}</p>
               {n.fragen && n.fragen.length > 0 && (
                 <ul className="bau-fragen">
@@ -610,11 +625,11 @@ export function BauChat({
           ))}
           {zeigeWartend && (
             <div className="bau-nachricht ich">
-              <span className="bau-nachricht-wer leise klein">Du</span>
+              <span className="bau-nachricht-wer leise klein">{tx.du}</span>
               <p>{wartend?.text}</p>
             </div>
           )}
-          {denkt && <p className="bau-chat-denkt leise klein">Die KI liest und denkt …</p>}
+          {denkt && <p className="bau-chat-denkt leise klein">{tx.denkt}</p>}
           <div ref={ende} />
         </div>
         {darfAntworten || denkt ? (
@@ -626,7 +641,7 @@ export function BauChat({
             }}
           >
             <label className="klein" htmlFor={`antwort-${id}`}>
-              Deine Antwort <span className="leise">(Strg+Enter sendet)</span>
+              {tx.deineAntwort} <span className="leise">{tx.strgEnter}</span>
             </label>
             <textarea
               id={`antwort-${id}`}
@@ -635,7 +650,7 @@ export function BauChat({
               rows={3}
               maxLength={2000}
               value={text}
-              placeholder="z. B. „Mehr leichte Übungen, den Probetest wie die Schularbeit, Kapitel 3 weglassen.“"
+              placeholder={tx.antwortPlatzhalter}
               onChange={(x) => setText(x.target.value)}
               onKeyDown={(x) => {
                 if (x.key === "Enter" && (x.ctrlKey || x.metaKey)) {
@@ -646,25 +661,25 @@ export function BauChat({
             />
             <div className="reihe">
               <button type="submit" className="knopf klein" disabled={laeuft || denkt || !darfAntworten || !text.trim()}>
-                Senden
+                {tx.senden}
               </button>
             </div>
           </form>
         ) : (
-          <p className="leise klein">Genug besprochen – jetzt bauen oder abbrechen.</p>
+          <p className="leise klein">{tx.genug}</p>
         )}
       </div>
       <div className="bau-vorschlag-spalte stapel">
         {vorschlag}
         <div className="reihe">
           <button type="button" className="knopf" disabled={laeuft || denkt || !hatVorschlag} onClick={() => los("bauen")}>
-            Jetzt bauen
+            {tx.jetztBauen}
           </button>
           <button type="button" className="knopf geist" disabled={laeuft} onClick={() => los("abbrechen")}>
-            Abbrechen
+            {tx.abbrechen}
           </button>
         </div>
-        {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}
+        {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</p>}
       </div>
     </div>
   );

@@ -10,13 +10,16 @@ import { nutzerPflicht } from "@/lib/session";
 import { zeitJetzt } from "@/lib/sprachen";
 import { listenLesen, sprachThema, standLesen, verbenLesen } from "@/lib/sprachen-speicher";
 import { tutorEinstellungenLesen } from "@/lib/tutor";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "@/components/sprachen/texte";
 
 type Props = { params: Promise<{ fach: string; thema: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { fach, thema } = await params;
-  const t = await themaLesen(fach, thema, { auchUnsichtbare: true });
-  return { title: t ? `Vokabeln & Verben · ${t.titel}` : "Vokabeln & Verben" };
+  const [t, sprache] = await Promise.all([themaLesen(fach, thema, { auchUnsichtbare: true }), spracheAktuell()]);
+  const titel = TEXTE[sprache].titel;
+  return { title: t ? `${titel} · ${t.titel}` : titel };
 }
 
 /**
@@ -25,6 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function SprachSeite({ params }: Props) {
   const ich = await nutzerPflicht();
+  const tx = TEXTE[await spracheAktuell()];
   const { fach: fachSlug, thema: themaSlug } = await params;
   const t = await sprachThema(ich, fachSlug, themaSlug);
   if (!t) notFound();
@@ -38,17 +42,17 @@ export default async function SprachSeite({ params }: Props) {
       <header className="stapel" style={{ gap: 8 }}>
         <p className="kicker brotkrumen">
           <span className="fach-punkt" aria-hidden />
-          <Link href="/faecher">Fächer</Link> <span aria-hidden>/</span> <Link href={`/${t.fach.slug}`}>{t.fach.name}</Link> <span aria-hidden>/</span>{" "}
+          <Link href="/faecher">{tx.faecher}</Link> <span aria-hidden>/</span> <Link href={`/${t.fach.slug}`}>{t.fach.name}</Link> <span aria-hidden>/</span>{" "}
           <Link href={`/${t.fach.slug}/${t.thema.slug}`}>{t.thema.titel}</Link>
         </p>
         <div className="reihe" style={{ gap: 10, alignItems: "center" }}>
           <h1>
-            <span className="mark">Vokabeln &amp; Verben</span>
+            <span className="mark">{tx.titel}</span>
           </h1>
-          <SchalterBeta schalter="sprachen_trainer" titel="Neu: Vokabeln tippen und Verben konjugieren" />
+          <SchalterBeta schalter="sprachen_trainer" titel={tx.betaTitel} />
         </div>
         <p className="lead">
-          {t.thema.titel}: Wörter tippen statt ankreuzen. Was du kannst, kommt erst in ein paar Tagen wieder, was danebenging, schon morgen.
+          {tx.lead(t.thema.titel)}
         </p>
       </header>
       <SprachTrainer

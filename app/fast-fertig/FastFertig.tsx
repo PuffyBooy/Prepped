@@ -3,6 +3,8 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { benutzernameFrei, type NamePruefungLive } from "@/app/registrieren/aktionen";
 import { fastFertig, type FastFertigStatus } from "./aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * Etappe 9 · „Fast fertig“ (Entwurf „Anmelden mit Apple und Google“): nach dem ersten Anmelden mit Google/Apple.
@@ -11,6 +13,8 @@ import { fastFertig, type FastFertigStatus } from "./aktionen";
  */
 export default function FastFertig({ vorname, nachname, email }: { vorname: string; nachname: string; email: string | null }) {
   const router = useRouter();
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const [status, absenden, laeuft] = useActionState<FastFertigStatus, FormData>(fastFertig, {});
   const [mind14, setMind14] = useState<"" | "ja" | "nein">("");
   const [name, setName] = useState("");
@@ -29,21 +33,21 @@ export default function FastFertig({ vorname, nachname, email }: { vorname: stri
   return (
     <form className="panel stapel" id="fast-fertig" action={absenden}>
       <div>
-        <h1 style={{ fontSize: 28 }}>Fast fertig</h1>
-        <p className="leise">Noch drei Sachen, dann geht&apos;s los.{email ? <> Angemeldet als <b>{email}</b>.</> : null}</p>
+        <h1 style={{ fontSize: 28 }}>{t.titel}</h1>
+        <p className="leise">{t.unter}{email ? <> {t.angemeldetAls} <b>{email}</b>.</> : null}</p>
       </div>
       <div className="reihe" style={{ gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
         <div className="feld" style={{ flex: "1 1 180px" }}>
-          <label htmlFor="ff-vorname">Vorname</label>
+          <label htmlFor="ff-vorname">{t.vorname}</label>
           <input className="eingabe" id="ff-vorname" name="vorname" defaultValue={vorname} required maxLength={60} autoComplete="given-name" />
         </div>
         <div className="feld" style={{ flex: "1 1 180px" }}>
-          <label htmlFor="ff-nachname">Nachname</label>
+          <label htmlFor="ff-nachname">{t.nachname}</label>
           <input className="eingabe" id="ff-nachname" name="nachname" defaultValue={nachname} required maxLength={60} autoComplete="family-name" />
         </div>
       </div>
       <div className="feld">
-        <label htmlFor="ff-benutzername">Benutzername</label>
+        <label htmlFor="ff-benutzername">{t.benutzername}</label>
         <input
           className="eingabe"
           id="ff-benutzername"
@@ -53,25 +57,25 @@ export default function FastFertig({ vorname, nachname, email }: { vorname: stri
           maxLength={30}
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="z. B. lena.m"
+          placeholder={t.beispielName}
           value={name}
           onChange={(e) => setName(e.target.value.trim().toLowerCase())}
           onBlur={() => name.length >= 3 && void pruefen(name)}
         />
         {pruefung?.name === name && pruefung.stand === "frei" && (
           <span className="hilfe" data-name-stand="frei">
-            Frei.
+            {t.frei}
           </span>
         )}
         {pruefung?.name === name && pruefung.stand === "vergeben" && (
           <span className="hilfe" data-name-stand="vergeben">
-            {pruefung.text}
+            {m(pruefung.text)}
           </span>
         )}
-        {pruefung?.name === name && pruefung.stand === "ungueltig" && <span className="hilfe">3–30 Zeichen, nur a–z, 0–9, Punkt, Unterstrich oder Bindestrich.</span>}
+        {pruefung?.name === name && pruefung.stand === "ungueltig" && <span className="hilfe">{t.ungueltig}</span>}
         {vorschlaege.length > 0 && (
           <div className="reihe" style={{ gap: 6, flexWrap: "wrap", justifyContent: "flex-start" }}>
-            <span className="leise klein">Frei wären:</span>
+            <span className="leise klein">{t.freiWaeren}</span>
             {vorschlaege.map((v) => (
               <button key={v} type="button" className="knopf geist klein mono" onClick={() => setName(v)}>
                 {v}
@@ -79,57 +83,55 @@ export default function FastFertig({ vorname, nachname, email }: { vorname: stri
             ))}
           </div>
         )}
-        <span className="hilfe">So kennen dich andere in Prepped. Damit meldest du dich auch ohne Google an (Code per Mail).</span>
+        <span className="hilfe">{t.nameHilfe}</span>
       </div>
       <fieldset className="feld" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <legend style={{ padding: 0, fontWeight: 700, marginBottom: 6 }}>
-          Bist du mindestens 14 Jahre alt? <span className="leise klein">für Schüler:innen</span>
+          {t.alterFrage} <span className="leise klein">{t.fuerSchueler}</span>
         </legend>
         <div className="reihe" style={{ gap: 16, justifyContent: "flex-start" }}>
           <label className="reihe" style={{ gap: 6, fontWeight: 500 }}>
-            <input type="radio" name="mind14" value="ja" checked={mind14 === "ja"} onChange={() => setMind14("ja")} /> Ja
+            <input type="radio" name="mind14" value="ja" checked={mind14 === "ja"} onChange={() => setMind14("ja")} /> {t.ja}
           </label>
           <label className="reihe" style={{ gap: 6, fontWeight: 500 }}>
-            <input type="radio" name="mind14" value="nein" checked={mind14 === "nein"} onChange={() => setMind14("nein")} /> Nein
+            <input type="radio" name="mind14" value="nein" checked={mind14 === "nein"} onChange={() => setMind14("nein")} /> {t.nein}
           </label>
         </div>
-        <span className="hilfe">Unter 14 brauchen die KI-Funktionen die Zustimmung deiner Eltern. Alles andere geht sofort. Wir speichern kein Geburtsdatum.</span>
+        <span className="hilfe">{t.alterHilfe}</span>
       </fieldset>
       {mind14 === "nein" && (
         <div className="feld">
           <label htmlFor="ff-eltern">
-            E-Mail deiner Eltern <span className="leise klein">optional</span>
+            {t.elternEmail} <span className="leise klein">{t.optional}</span>
           </label>
-          <input className="eingabe" id="ff-eltern" name="elternEmail" type="email" autoComplete="off" maxLength={200} placeholder="eltern@beispiel.at" />
-          <span className="hilfe">Deine Eltern bekommen eine Mail und können mit einem Klick zustimmen. Geht auch später unter „Mein Konto“.</span>
+          <input className="eingabe" id="ff-eltern" name="elternEmail" type="email" autoComplete="off" maxLength={200} placeholder={t.elternBeispiel} />
+          <span className="hilfe">{t.elternHilfe}</span>
         </div>
       )}
       <div className="hinweis stapel" style={{ gap: 8 }}>
-        <b>Hinweis zur Statistik</b>
+        <b>{t.statistikTitel}</b>
         <span>
-          Damit die Seite verbessert werden kann, wird gespeichert, wann du dich einloggst, welche Themen-Seiten du öffnest und wie viele Fragen du dem
-          KI-Tutor stellst (nach 30 Tagen nur noch ohne deinen Namen). Von Google bzw. Apple übernehmen wir nur Name und E-Mail-Adresse. Alles Weitere
-          steht in der{" "}
+          {t.statistikText}{" "}
           <a href="/datenschutz" target="_blank" rel="noopener">
-            Datenschutzerklärung
+            {t.datenschutzerklaerung}
           </a>
-          . Mit dem Weitermachen akzeptierst du die{" "}
+          {t.akzeptierst}{" "}
           <a href="/nutzungsbedingungen" target="_blank" rel="noopener">
-            Nutzungsbedingungen
+            {t.nutzungsbedingungen}
           </a>
           .
         </span>
         <label className="reihe" style={{ gap: 8, fontWeight: 700, justifyContent: "flex-start" }}>
-          <input type="checkbox" name="hinweisGelesen" value="ja" required /> Verstanden
+          <input type="checkbox" name="hinweisGelesen" value="ja" required /> {t.verstanden}
         </label>
       </div>
       {status.fehler && (
         <p className="meldung fehler" role="alert">
-          {status.fehler}
+          {m(status.fehler)}
         </p>
       )}
       <button className="knopf" type="submit" id="ff-los" disabled={laeuft || status.ok}>
-        {laeuft ? "Einen Moment …" : "Los geht's"}
+        {laeuft ? t.moment : t.los}
       </button>
     </form>
   );

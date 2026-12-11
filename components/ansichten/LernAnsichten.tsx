@@ -6,6 +6,9 @@ import Md from "@/components/bloecke/Md";
 import { ansichtMerkenAktion } from "@/app/[fach]/[thema]/[bereich]/ansicht-aktion";
 import { abschnitteAus, ANSICHT_NAME, ANSICHTEN, istKurz, stichpunkte, type Abschnitt, type Ansicht, type Verfuegbar } from "@/lib/ansichten";
 import { bloeckeFlach, KASTEN_NAME, type Block, type SeitenBlock } from "@/lib/bloecke";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE as BLOCK_TEXTE } from "@/components/bloecke/texte";
+import { TEXTE } from "./texte";
 
 type Props = {
   seiteId: number;
@@ -49,6 +52,8 @@ export default function LernAnsichten({ seiteId, bloecke, materialien, start, ve
   const [ansicht, setAnsicht] = useState<Ansicht>(start);
   const [, starten] = useTransition();
   const abschnitte = useMemo(() => abschnitteAus(bloecke), [bloecke]);
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
 
   // Prep-Liste neu einlesen, wenn die Ansicht wechselt (die Überschriften stehen jetzt woanders)
   useEffect(() => {
@@ -63,7 +68,7 @@ export default function LernAnsichten({ seiteId, bloecke, materialien, start, ve
 
   return (
     <div className="ansichten" data-ansicht={ansicht}>
-      <div className="ansicht-umschalter" role="group" aria-label="Ansicht der Lernseite">
+      <div className="ansicht-umschalter" role="group" aria-label={t.umschalter}>
         {ANSICHTEN.map((a) => (
           <button
             key={a}
@@ -72,13 +77,13 @@ export default function LernAnsichten({ seiteId, bloecke, materialien, start, ve
             className={a === ansicht ? "an" : undefined}
             aria-pressed={a === ansicht}
             disabled={!verfuegbar[a].an}
-            title={verfuegbar[a].an ? (a === vorschlag ? `${ANSICHT_NAME[a]} – vorgeschlagen für diese Seite` : ANSICHT_NAME[a]) : verfuegbar[a].grund}
+            title={verfuegbar[a].an ? (a === vorschlag ? t.vorgeschlagen(t.name[a] ?? ANSICHT_NAME[a]) : (t.name[a] ?? ANSICHT_NAME[a])) : (m(verfuegbar[a].grund) ?? undefined)}
             onClick={() => waehlen(a)}
           >
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
               {SYMBOL[a]}
             </svg>
-            {ANSICHT_NAME[a]}
+            {t.name[a] ?? ANSICHT_NAME[a]}
           </button>
         ))}
       </div>
@@ -94,11 +99,12 @@ const ankerId = (i: number) => `kapitel-${i + 1}`;
 /** Kapitel: Inhaltsverzeichnis, dann die ganze Seite im Lesefluss */
 function Kapitel({ abschnitte, materialien }: { abschnitte: Abschnitt[]; materialien: Record<number, MaterialInfo> }) {
   const mitTitel = abschnitte.map((a, i) => ({ a, i })).filter(({ a }) => a.titel);
+  const t = TEXTE[useSprache()];
   return (
     <div className="ansicht-kapitel">
       {mitTitel.length >= 2 && (
-        <nav className="kapitel-inhalt" aria-label="Inhalt">
-          <span className="kapitel-inhalt-kopf">Inhalt</span>
+        <nav className="kapitel-inhalt" aria-label={t.inhalt}>
+          <span className="kapitel-inhalt-kopf">{t.inhalt}</span>
           <ol>
             {mitTitel.map(({ a, i }) => (
               <li key={i}>
@@ -138,13 +144,14 @@ function KapitelTeil({ a, i, materialien }: { a: Abschnitt; i: number; materiali
 
 /** Kurzer Inhalt eines Abschnitts (Text als Stichpunkte, Kästen) – für Spickzettel und Zeitstrahl */
 function KurzInhalt({ bloecke, punkte }: { bloecke: Block[]; punkte: boolean }) {
+  const kasten = BLOCK_TEXTE[useSprache()].kasten;
   return bloecke.map((b) => {
     if (b.typ === "ueberschrift") return b.text ? <h4 key={b.id}>{b.text}</h4> : null;
     if (b.typ === "kasten")
       return (
         <aside key={b.id} className={`bk-kasten bk-${b.art}`}>
           <b className="bk-kasten-titel">
-            {KASTEN_NAME[b.art]}
+            {kasten[b.art] ?? KASTEN_NAME[b.art]}
             {b.titel ? `: ${b.titel}` : ""}
           </b>
           <Md text={b.md} />
@@ -168,10 +175,11 @@ function KurzInhalt({ bloecke, punkte }: { bloecke: Block[]; punkte: boolean }) 
 /** Übungen, Bilder, Videos, Dateien: in Spickzettel und Zeitstrahl gesammelt unter dem Inhalt (wie gespeichert) */
 function UebenUndMaterial({ abschnitte, materialien }: { abschnitte: Abschnitt[]; materialien: Record<number, MaterialInfo> }) {
   const rest = abschnitte.flatMap((a) => bloeckeFlach(a.bloecke).filter((b) => !istKurz(b)));
+  const t = TEXTE[useSprache()];
   if (rest.length === 0) return null;
   return (
-    <section className="ansicht-ueben" aria-label="Üben und Material">
-      <h3>Üben &amp; Material</h3>
+    <section className="ansicht-ueben" aria-label={t.uebenMaterial}>
+      <h3>{t.uebenMaterialTitel}</h3>
       <BloeckeAnzeige bloecke={rest} materialien={materialien} />
     </section>
   );

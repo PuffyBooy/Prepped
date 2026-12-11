@@ -7,6 +7,8 @@ import Konjugation from "./Konjugation";
 import { ListeBearbeiten, NeueListe, NeuesVerb } from "./SprachFormulare";
 import VokabelAbfrage, { type Karte } from "./VokabelAbfrage";
 import { standSchluessel, type ListeDaten, type SeitenDaten, type StandDaten } from "./typen";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Wahl = "zurueck" | "hin" | "beide";
 type Modus =
@@ -61,6 +63,7 @@ export default function SprachTrainer(d: SeitenDaten) {
   const stand = useMemo(() => ({ ...d.stand, ...neu }), [d.stand, neu]);
   const [laeuft, starte] = useTransition();
   const [meldung, setMeldung] = useState("");
+  const t = TEXTE[useSprache()];
   const sprachName = d.sprache?.name ?? d.fachName;
   const konjugation = hatKonjugation(d.sprache);
   const zurueck = () => setModus({ art: "uebersicht" });
@@ -95,7 +98,7 @@ export default function SprachTrainer(d: SeitenDaten) {
   const abfragen = (l: ListeDaten, nurFaellig: boolean) => {
     const karten = kartenFuer(l, wahl, stand, nurFaellig ? zeitJetzt() : jetzt, nurFaellig);
     if (!karten.length) {
-      setMeldung(`„${l.titel}“: heute ist nichts fällig. Mit „Alle üben“ geht es trotzdem.`);
+      setMeldung(t.nichtsFaellig(l.titel));
       return;
     }
     setMeldung("");
@@ -106,14 +109,14 @@ export default function SprachTrainer(d: SeitenDaten) {
     <div className="sp-uebersicht">
       <section className="stapel" style={{ gap: 14 }} aria-labelledby="sp-vokabeln">
         <div className="sp-abschnitt-kopf">
-          <h2 id="sp-vokabeln">Vokabeln</h2>
+          <h2 id="sp-vokabeln">{t.vokabeln}</h2>
           {d.listen.length > 0 && (
             <label className="reihe sp-richtung">
-              <span className="sp-klein">Abfrage</span>
-              <select className="eingabe schmal" value={wahl} onChange={(e) => setWahl(e.target.value as Wahl)} aria-label="Richtung der Abfrage">
-                <option value="zurueck">Deutsch → {sprachName}</option>
-                <option value="hin">{sprachName} → Deutsch</option>
-                <option value="beide">beide Richtungen</option>
+              <span className="sp-klein">{t.abfrage}</span>
+              <select className="eingabe schmal" value={wahl} onChange={(e) => setWahl(e.target.value as Wahl)} aria-label={t.richtungAbfrage}>
+                <option value="zurueck">{t.vonDeutsch(sprachName)}</option>
+                <option value="hin">{t.nachDeutsch(sprachName)}</option>
+                <option value="beide">{t.beideRichtungen}</option>
               </select>
             </label>
           )}
@@ -124,7 +127,7 @@ export default function SprachTrainer(d: SeitenDaten) {
           </p>
         )}
         {d.listen.length === 0 ? (
-          <p className="leise">Noch keine Vokabelliste zu diesem Thema. Leg eine an: eintippen, aus dem Heft einfügen{d.ki ? " oder von der KI aus den Lernseiten suchen lassen" : ""}.</p>
+          <p className="leise">{t.keineListe}{d.ki ? t.keineListeKi : ""}.</p>
         ) : (
           <div className="sp-listen">
             {d.listen.map((l) => {
@@ -134,47 +137,47 @@ export default function SprachTrainer(d: SeitenDaten) {
                   <header>
                     <h3>{l.titel}</h3>
                     <div className="reihe" style={{ gap: 6 }}>
-                      <span className="abz leise">{l.eintraege.length} Wörter</span>
-                      {l.geteilt && <span className="abz">{l.eigen ? "geteilt" : "von der Lehrkraft"}</span>}
-                      {l.quelle === "ki" && <span className="abz leise">KI</span>}
+                      <span className="abz leise">{t.woerter(l.eintraege.length)}</span>
+                      {l.geteilt && <span className="abz">{l.eigen ? t.geteilt : t.vonLehrkraft}</span>}
+                      {l.quelle === "ki" && <span className="abz leise">{t.ki}</span>}
                     </div>
                   </header>
-                  <div className="sp-faecher" aria-label="Lernstand nach Fächern">
-                    <span className="sp-fach neu" title="noch nicht geübt" data-fach="0">
+                  <div className="sp-faecher" aria-label={t.lernstand}>
+                    <span className="sp-fach neu" title={t.nochNichtGeuebt} data-fach="0">
                       <b>{s.neu}</b>
-                      <small>neu</small>
+                      <small>{t.neu}</small>
                     </span>
                     {s.faecher.map((n, i) => (
-                      <span key={i} className="sp-fach" title={`Fach ${i + 1}: wieder nach ${LEITNER_TAGE[i]} ${LEITNER_TAGE[i] === 1 ? "Tag" : "Tagen"}`} data-fach={i + 1}>
+                      <span key={i} className="sp-fach" title={t.fachTitel(i + 1, LEITNER_TAGE[i])} data-fach={i + 1}>
                         <b>{n}</b>
-                        <small>Fach {i + 1}</small>
+                        <small>{t.fach(i + 1)}</small>
                       </span>
                     ))}
                   </div>
                   <p className="sp-klein" style={{ margin: 0 }} data-faellig={s.faellig}>
-                    heute fällig: {s.faellig}
+                    {t.heuteFaellig(s.faellig)}
                   </p>
                   <div className="reihe" style={{ gap: 8 }}>
                     <button type="button" className="knopf klein" onClick={() => abfragen(l, true)}>
-                      <Ikon name="start" groesse={15} /> Abfragen
+                      <Ikon name="start" groesse={15} /> {t.abfragen}
                     </button>
                     <button type="button" className="knopf geist klein" onClick={() => abfragen(l, false)}>
-                      Alle üben
+                      {t.alleUeben}
                     </button>
                     {l.eigen && d.schreiben && (
                       <>
                         <button type="button" className="knopf geist klein" onClick={() => setModus({ art: "bearbeiten", listeId: l.id })}>
-                          <Ikon name="stift" groesse={15} /> Bearbeiten
+                          <Ikon name="stift" groesse={15} /> {t.bearbeiten}
                         </button>
                         <button
                           type="button"
                           className="knopf warn klein"
                           disabled={laeuft}
                           onClick={() => {
-                            if (window.confirm(`Liste „${l.titel}“ mit deinem Lernstand löschen?`)) starte(async () => void (await listeLoeschenAktion(d.themaId, l.id)));
+                            if (window.confirm(t.listeLoeschen(l.titel))) starte(async () => void (await listeLoeschenAktion(d.themaId, l.id)));
                           }}
                         >
-                          Löschen
+                          {t.loeschen}
                         </button>
                       </>
                     )}
@@ -186,7 +189,7 @@ export default function SprachTrainer(d: SeitenDaten) {
         )}
         {d.schreiben && (
           <button type="button" className="knopf hell" style={{ justifySelf: "start" }} onClick={() => setModus({ art: "neueListe" })}>
-            <Ikon name="plus" groesse={16} /> Neue Vokabelliste
+            <Ikon name="plus" groesse={16} /> {t.neueListe}
           </button>
         )}
       </section>
@@ -194,10 +197,10 @@ export default function SprachTrainer(d: SeitenDaten) {
       {konjugation && (
         <section className="stapel" style={{ gap: 14 }} aria-labelledby="sp-verben">
           <div className="sp-abschnitt-kopf">
-            <h2 id="sp-verben">Verben konjugieren</h2>
+            <h2 id="sp-verben">{t.verbenKonjugieren}</h2>
           </div>
           {d.verben.length === 0 ? (
-            <p className="leise">Noch keine Verben. {d.ki ? "Tipp ein Verb ein und die KI füllt die Tabelle – oder trag die Formen selbst ein." : "Trag ein Verb mit seinen Formen ein."}</p>
+            <p className="leise">{t.keineVerben} {d.ki ? t.keineVerbenKi : t.keineVerbenOhne}</p>
           ) : (
             <div className="sp-verben">
               {d.verben.map((v) => (
@@ -213,10 +216,10 @@ export default function SprachTrainer(d: SeitenDaten) {
                     <button
                       type="button"
                       className="rund sp-verb-weg"
-                      aria-label={`${v.verb} löschen`}
+                      aria-label={t.verbLoeschenLabel(v.verb)}
                       disabled={laeuft}
                       onClick={() => {
-                        if (window.confirm(`Verb „${v.verb}“ löschen?`)) starte(async () => void (await verbLoeschenAktion(d.themaId, v.id)));
+                        if (window.confirm(t.verbLoeschen(v.verb))) starte(async () => void (await verbLoeschenAktion(d.themaId, v.id)));
                       }}
                     >
                       <Ikon name="schliessen" groesse={14} />
@@ -228,7 +231,7 @@ export default function SprachTrainer(d: SeitenDaten) {
           )}
           {d.schreiben && (
             <button type="button" className="knopf hell" style={{ justifySelf: "start" }} onClick={() => setModus({ art: "neuesVerb" })}>
-              <Ikon name="plus" groesse={16} /> Neues Verb
+              <Ikon name="plus" groesse={16} /> {t.neuesVerb}
             </button>
           )}
         </section>

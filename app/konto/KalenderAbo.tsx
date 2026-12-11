@@ -1,24 +1,26 @@
 "use client";
 import { useState, useTransition } from "react";
 import { kalenderLinkAus, kalenderLinkNeu } from "./aktionen";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /** Prüfungen und Abgabefristen im eigenen Kalender (iPhone, Android, Outlook …) */
 export default function KalenderAbo({ start }: { start: string | null }) {
+  const tt = TEXTE[useSprache()];
+  const t = tt.kalender;
   const [url, setUrl] = useState(start);
   const [kopiert, setKopiert] = useState(false);
   const [laeuft, starten] = useTransition();
   const webcal = url?.replace(/^https?:/, "webcal:");
   return (
     <section id="kalender" className="panel stapel" style={{ gap: 10 }}>
-      <h2>Kalender-Abo</h2>
-      <p className="leise klein">
-        Deine Prüfungen und Abgabefristen erscheinen automatisch in deinem Kalender am Handy oder Computer und bleiben aktuell. Der Link ist geheim – gib ihn nicht weiter.
-      </p>
+      <h2>{t.titel}</h2>
+      <p className="leise klein">{t.text}</p>
       {url ? (
         <>
           <div className="reihe" style={{ gap: 8 }}>
             <a className="knopf" href={webcal}>
-              📅 Im Kalender abonnieren
+              {t.abonnieren}
             </a>
             <button
               type="button"
@@ -30,28 +32,30 @@ export default function KalenderAbo({ start }: { start: string | null }) {
                 } catch {}
               }}
             >
-              {kopiert ? "Kopiert ✓" : "Link kopieren"}
+              {kopiert ? tt.kopieren.kopiert : tt.kopieren.linkKopieren}
             </button>
           </div>
-          <input className="eingabe mono klein" readOnly value={url} onFocus={(e) => e.target.select()} aria-label="Kalender-Link" />
+          <input className="eingabe mono klein" readOnly value={url} onFocus={(e) => e.target.select()} aria-label={t.link} />
           <details className="klein">
-            <summary>So geht&apos;s</summary>
+            <summary>{t.soGehts}</summary>
             <ul>
               <li>
-                <b>iPhone/iPad, Mac:</b> „Im Kalender abonnieren“ antippen und bestätigen.
+                <b>{t.apple}</b>
+                {t.appleText}
               </li>
               <li>
-                <b>Android (Google Kalender):</b> Link kopieren, am Computer calendar.google.com öffnen → „Weitere Kalender“ (+) → „Per URL“ → Link
-                einfügen. Danach erscheint er auch am Handy.
+<b>{t.android}</b>
+                {t.androidText}
               </li>
               <li>
-                <b>Outlook:</b> „Kalender hinzufügen“ → „Aus dem Internet abonnieren“ → Link einfügen.
+                <b>{t.outlook}</b>
+                {t.outlookText}
               </li>
             </ul>
           </details>
           <div className="reihe" style={{ gap: 8 }}>
-            <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => confirm("Neuen Link erstellen? Der alte funktioniert dann nicht mehr.") && starten(async () => setUrl((await kalenderLinkNeu()).url))}>
-              Neuen Link erstellen
+            <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => confirm(t.neuFrage) && starten(async () => setUrl((await kalenderLinkNeu()).url))}>
+              {t.neu}
             </button>
             <button
               type="button"
@@ -64,13 +68,13 @@ export default function KalenderAbo({ start }: { start: string | null }) {
                 })
               }
             >
-              Abo ausschalten
+              {t.aus}
             </button>
           </div>
         </>
       ) : (
         <button type="button" className="knopf" style={{ justifySelf: "start" }} disabled={laeuft} onClick={() => starten(async () => setUrl((await kalenderLinkNeu()).url))}>
-          Kalender-Link erstellen
+          {t.erstellen}
         </button>
       )}
     </section>

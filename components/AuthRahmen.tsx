@@ -6,14 +6,14 @@ import { demoAn } from "@/lib/oeffentlich";
 import { akzentVariablen } from "@/lib/schul-verwaltung";
 import { istSchulInstallation } from "@/lib/schul-installation";
 import { installationsMarke } from "@/lib/schulen";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "@/components/anmelden-texte";
 
 /** Ein Punkt der Liste links: erledigt (ja), gerade dran (jetzt) oder offen */
 export type AuthPunkt = { text: string; stand?: "ja" | "jetzt" };
 
 /** Schule, über deren Seite man kommt (nur offizielle Schulen: Logo und Farbe) */
 export type AuthSchule = { name: string; slug: string; logo: string | null; akzentfarbe: string | null };
-
-const STANDARD_LISTE: AuthPunkt[] = [{ text: "Vokabeln", stand: "ja" }, { text: "Übersetzen", stand: "ja" }, { text: "Probetest" }];
 
 /**
  * Login, Registrieren, Passwort vergessen: links die Marke (dunkel, „Be prepped.“ mit kleiner Checkliste – beim
@@ -26,10 +26,10 @@ export default async function AuthRahmen({
   titel,
   unter,
   children,
-  liste = STANDARD_LISTE,
+  liste: listeVorgabe,
   schule,
   fuss,
-  handy = "Be prepped.",
+  handy,
   vorTitel,
 }: {
   /** ohne Titel: das Formular bringt ihn selbst mit (z. B. Login, der Titel wechselt je Schritt) */
@@ -43,6 +43,9 @@ export default async function AuthRahmen({
   /** über dem Titel, z. B. die Schritte beim Registrieren */
   vorTitel?: React.ReactNode;
 }) {
+  const t = TEXTE[await spracheAktuell()].rahmen;
+  const standard = listeVorgabe === undefined;
+  const liste: AuthPunkt[] = listeVorgabe ?? [{ text: t.standardListe[0], stand: "ja" }, { text: t.standardListe[1], stand: "ja" }, { text: t.standardListe[2] }];
   // Schul-Installation (lib/schul-installation.ts): ohne Angabe immer die Schule der Installation
   const eigene = istSchulInstallation();
   if (schule === undefined && eigene) schule = await installationsMarke();
@@ -65,20 +68,20 @@ export default async function AuthRahmen({
             </span>
             <span>
               <strong>{schule.name}</strong>
-              <small>Lernen mit prepped</small>
+              <small>{t.lernenMit}</small>
             </span>
           </Link>
         ) : (
-          <Link href="/" className="logo auth-logo" aria-label="Zur Startseite">
+          <Link href="/" className="logo auth-logo" aria-label={t.zurStartseite}>
             <Logo hoehe={32} />
           </Link>
         )}
-        <span className="auth-handy">{handy}</span>
+        <span className="auth-handy">{handy ?? t.handy}</span>
         <div className="auth-spruch">
           <h2>
             Be <span className="auth-mark">prepped.</span>
           </h2>
-          <ul className="auth-liste" aria-hidden={liste === STANDARD_LISTE}>
+          <ul className="auth-liste" aria-hidden={standard}>
             {liste.map((p) => (
               <li key={p.text} className={p.stand ?? ""} aria-current={p.stand === "jetzt" ? "step" : undefined}>
                 {p.text}
@@ -88,7 +91,7 @@ export default async function AuthRahmen({
         </div>
         {schule ? (
           <p className="auth-mit-prepped">
-            Eine Lernplattform von{" "}
+            {t.plattformVon}{" "}
             <Link href="/" className="logo">
               <Logo hoehe={17} schlicht />
             </Link>
@@ -98,11 +101,11 @@ export default async function AuthRahmen({
             {fuss ??
               (demo ? (
                 <>
-                  Noch keine Schule dabei? <Link href="/demo">Demo ausprobieren</Link>
+                  {t.keineSchule} <Link href="/demo">{t.demo}</Link>
                 </>
               ) : (
                 <>
-                  Noch keine Schule dabei? <Link href="/schulen">Finde deine Schule</Link>
+                  {t.keineSchule} <Link href="/schulen">{t.findeSchule}</Link>
                 </>
               ))}
           </p>
@@ -111,7 +114,7 @@ export default async function AuthRahmen({
       <section className="auth-form">
         <div className="auth-ecke">
           <Link href="/" className="auth-zurueck">
-            ← Zur Startseite
+            {t.zurueck}
           </Link>
           <FarbmodusKnopf start={modus} />
         </div>

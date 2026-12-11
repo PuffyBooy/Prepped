@@ -5,6 +5,8 @@ import { abhakMoment } from "@/components/wow/feier";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { setNeuAktion } from "../aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { datumZahlen, TEXTE } from "../texte";
 
 type Fach = { slug: string; name: string; themen: { id: string; titel: string }[] };
 type Pruefung = { id: number | null; titel: string; fach: string; fachName: string; datum: string; themen: string[] };
@@ -35,6 +37,9 @@ export default function NeuFormular({
   anzahlen: number[];
   start: { fach: string | null; thema: string | null; pruefung: number | null };
 }) {
+  const sprache = useSprache();
+  const t = TEXTE[sprache].formular;
+  const m = useMeldung();
   const router = useRouter();
   const startPruefung = pruefungen.find((p) => p.id !== null && p.id === start.pruefung) ?? null;
   const startFach = startPruefung?.fach ?? (faecher.some((f) => f.slug === start.fach) ? start.fach! : faecher[0].slug);
@@ -70,7 +75,7 @@ export default function NeuFormular({
     >
       {pruefungen.length > 0 && (
         <div className="feld">
-          <label htmlFor="u-pruefung">Für eine Prüfung üben (optional)</label>
+          <label htmlFor="u-pruefung">{t.pruefung}</label>
           <Auswahl
             className="eingabe"
             id="u-pruefung"
@@ -86,12 +91,12 @@ export default function NeuFormular({
               }
             }}
           >
-            <option value="">– keine bestimmte –</option>
+            <option value="">{t.keine}</option>
             {pruefungen
               .filter((p) => p.id !== null)
               .map((p) => (
                 <option key={p.id} value={p.id!}>
-                  {p.fachName}: {p.titel} ({p.datum.split("-").reverse().join(".")})
+                  {p.fachName}: {p.titel} ({datumZahlen(p.datum, sprache)})
                 </option>
               ))}
           </Auswahl>
@@ -99,7 +104,7 @@ export default function NeuFormular({
       )}
 
       <div className="feld">
-        <label htmlFor="u-fach">Fach</label>
+        <label htmlFor="u-fach">{t.fach}</label>
         <Auswahl className="eingabe" id="u-fach" value={fach} onChange={(e) => fachWaehlen(e.target.value)}>
           {faecher.map((f) => (
             <option key={f.slug} value={f.slug}>
@@ -110,22 +115,22 @@ export default function NeuFormular({
       </div>
 
       <fieldset className="themen-auswahl">
-        <legend>Themen</legend>
-        {fachThemen.length === 0 && <p className="leise klein">In diesem Fach gibt es noch keine Themen.</p>}
-        {fachThemen.map((t) => (
-          <label key={t.id} className="haken">
-            <input type="checkbox" name="themen" value={t.id} checked={themen.includes(t.id)} onChange={(e) => {
+        <legend>{t.themen}</legend>
+        {fachThemen.length === 0 && <p className="leise klein">{t.keineThemen}</p>}
+        {fachThemen.map((th) => (
+          <label key={th.id} className="haken">
+            <input type="checkbox" name="themen" value={th.id} checked={themen.includes(th.id)} onChange={(e) => {
                 if (e.target.checked) abhakMoment(e.currentTarget.closest("label"));
-                setThemen((x) => (e.target.checked ? [...x, t.id] : x.filter((y) => y !== t.id)));
+                setThemen((x) => (e.target.checked ? [...x, th.id] : x.filter((y) => y !== th.id)));
               }}
             />
-            <span>{t.titel}</span>
+            <span>{th.titel}</span>
           </label>
         ))}
       </fieldset>
 
       <fieldset className="themen-auswahl">
-        <legend>Übungsarten</legend>
+        <legend>{t.arten}</legend>
         {arten.map((a) => (
           <label key={a.typ} className="haken">
             <input type="checkbox" name="arten" value={a.typ} checked={gewaehlt.includes(a.typ)} onChange={(e) => {
@@ -141,8 +146,8 @@ export default function NeuFormular({
       <div className="formular-raster">
         <div className="feld">
           <label htmlFor="u-schwer">
-            Schwierigkeit
-            <Info>„Leicht“: Begriffe und einfache Aufgaben. „Mittel“: typische Übungsaufgaben. „Schwer“: auf dem Niveau der Schularbeit, mit mehreren Schritten. „Gemischt“: von leicht nach schwer – gut zum Wiederholen.</Info>
+            {t.schwierigkeit}
+            <Info>{t.schwierigkeitInfo}</Info>
           </label>
           <Auswahl className="eingabe" id="u-schwer" value={schwierigkeit} onChange={(e) => setSchwierigkeit(e.target.value)}>
             {schwierigkeiten.map((s) => (
@@ -153,11 +158,11 @@ export default function NeuFormular({
           </Auswahl>
         </div>
         <div className="feld">
-          <label htmlFor="u-anzahl">Wie viele Aufgaben?</label>
+          <label htmlFor="u-anzahl">{t.anzahl}</label>
           <Auswahl className="eingabe" id="u-anzahl" value={anzahl} onChange={(e) => setAnzahl(Number(e.target.value))}>
             {anzahlen.map((n) => (
               <option key={n} value={n}>
-                etwa {n}
+                {t.etwa(n)}
               </option>
             ))}
           </Auswahl>
@@ -166,14 +171,14 @@ export default function NeuFormular({
 
       {meldung && (
         <p className="meldung fehler klein" role="status">
-          {meldung}
+          {m(meldung)}
         </p>
       )}
       <button className="knopf lime gross" type="submit" disabled={laeuft || !themen.length || !gewaehlt.length} style={{ justifySelf: "start" }}>
-        {laeuft ? "Wird gestartet …" : "Übungsset bauen"}
+        {laeuft ? t.startet : t.bauen}
       </button>
       <p className="leise klein" style={{ margin: 0 }}>
-        Die KI braucht meist 20–60 Sekunden. KI-Übungen können Fehler enthalten – wenn dir etwas komisch vorkommt, frag den Tutor oder deine Lehrkraft.
+        {t.hinweis}
       </p>
     </form>
   );

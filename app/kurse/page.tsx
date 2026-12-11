@@ -4,17 +4,23 @@ import { meineBlaetter } from "@/lib/abgaben";
 import { faecherLesen } from "@/lib/inhalte";
 import { kurseDerLehrkraft, kurseDesSchuelers } from "@/lib/kurse";
 import { mitteilungenLesen } from "@/lib/mitteilungen";
-import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumZeit } from "@/app/abgaben/texte";
+import { TEXTE } from "./texte";
 import { abstandText, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
 import { inhaltOptionen } from "@/lib/zugang";
 import LeerZustand from "@/components/LeerZustand";
 
-export const metadata: Metadata = { title: "Meine Kurse" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].meta };
+}
 
 /** Meine Kurse: pro Kurs der zugewiesene Stoff, die nächste Prüfung und offene Abgaben. */
 export default async function KurseSeite() {
   const ich = await nutzerPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   const optionen = await inhaltOptionen(ich);
   const faecher = await faecherLesen(optionen);
   const namen = new Map(faecher.map((f) => [f.slug, f.name]));
@@ -30,14 +36,15 @@ export default async function KurseSeite() {
   return (
     <main className="seite">
       <header className="stapel kurse-kopf" style={{ gap: 6 }}>
-        <span className="kicker">Kurse</span>
+        <span className="kicker">{t.kicker}</span>
         <h1>
-          Meine <span className="mark">Kurse</span>
+          {t.meine}
+          <span className="mark">{t.kurse}</span>
         </h1>
-        <p className="lead">Stoff, Prüfungen und Abgaben.</p>
+        <p className="lead">{t.lead}</p>
         {ich.rolle === "mitglied" && kurse.length > 0 && (
           <Link href="/gruppen/beitreten" className="knopf geist klein" style={{ justifySelf: "start" }}>
-            Code einlösen
+            {t.codeEinloesen}
           </Link>
         )}
       </header>
@@ -45,10 +52,10 @@ export default async function KurseSeite() {
         ich.rolle === "mitglied" ? (
           <LeerZustand
             ikon="kurse"
-            titel="Noch in keinem Kurs"
-            text="Mit dem Code deiner Lehrkraft kommst du in ihren Kurs – mit Stoff, Prüfungen und Abgaben."
-            knopf={{ href: "/gruppen/beitreten", text: "Code eingeben" }}
-            neben={{ href: "/faecher", text: "Erst mal allein lernen" }}
+            titel={t.leerTitel}
+            text={t.leerText}
+            knopf={{ href: "/gruppen/beitreten", text: t.codeEingeben }}
+            neben={{ href: "/faecher", text: t.alleinLernen }}
           />
         ) : (
           <LeerZustand
@@ -73,12 +80,12 @@ export default async function KurseSeite() {
               <div className="reihe" style={{ gap: 8 }}>
                 {naechste && (
                   <Link href={`/pruefungen/${naechste.id}`} className="abzeichen" style={{ textDecoration: "none" }}>
-                    {naechste.art}: {naechste.titel} · {abstandText(naechste.datum)}
+                    {t.art[naechste.art] ?? naechste.art}: {naechste.titel} · {t.abstand(abstandText(naechste.datum))}
                   </Link>
                 )}
                 {offen.length > 0 && (
                   <Link href="/abgaben" className="abzeichen grau" style={{ textDecoration: "none" }}>
-                    {offen.length} {offen.length === 1 ? "Abgabe offen" : "Abgaben offen"}
+                    {t.offen(offen.length)}
                   </Link>
                 )}
               </div>
@@ -89,12 +96,12 @@ export default async function KurseSeite() {
                   <p key={m.id} className="mitteilung">
                     {m.text}
                     <small>
-                      {m.von} · {datumMitZeit(m.erstelltAm)}
+                      {m.von} · {datumZeit(m.erstelltAm, sprache)}
                     </small>
                   </p>
                 ))}
               {stoff.length === 0 ? (
-                <p className="leise klein">Noch kein Stoff zugewiesen.</p>
+                <p className="leise klein">{t.keinStoff}</p>
               ) : (
                 <ul className="kurs-stoff">
                   {stoff.map((t) => (

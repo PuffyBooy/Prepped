@@ -12,10 +12,15 @@ import { uploadSperre } from "@/lib/kostenbremse";
 import { MATERIAL_TYPEN, maxDateiMb } from "@/lib/material";
 import { schuelerUploadAn } from "@/lib/schueler-upload";
 import { nutzerPflicht } from "@/lib/session";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { meldung } from "@/lib/texte/meldungen";
 import { stapelAnzeige, stoffBauListe } from "@/lib/stoff-bau";
 import { gruppeStapelChatAktion, gruppeStapelEntscheidenAktion, gruppeStapelStartenAktion, gruppeStapelThemaAktion } from "./aktionen";
+import { TEXTE } from "../../texte";
 
-export const metadata: Metadata = { title: "Unterlagen hochladen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].hochladen.meta };
+}
 
 /** In Gruppen: alles wie beim Material, aber keine Videos */
 const ACCEPT = Object.entries(MATERIAL_TYPEN)
@@ -48,6 +53,8 @@ export default async function GruppeHochladenSeite({ params }: Props) {
   // oder Kostenbremse: gar nicht erst hochladen lassen, den Grund zeigen. Die Upload-Adressen prüfen dasselbe.
   // Stapel pro Monat voll: das Formular zeigt die freundliche Meldung selbst (grenzen).
   const gesperrt = eltern ?? einwilligung ?? sperre;
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].hochladen;
 
   return (
     <main className="seite">
@@ -56,33 +63,29 @@ export default async function GruppeHochladenSeite({ params }: Props) {
           ← {g.name}
         </Link>
         <div className="reihe" style={{ gap: 8 }}>
-          <span className="tag">Gruppe</span>
+          <span className="tag">{t.gruppe}</span>
           <SchalterBeta schalter="schueler_upload" />
         </div>
-        <h1>Unterlagen hochladen</h1>
-        <p className="lead">
-          Lade Fotos vom Heft, Mitschriften, Arbeitsblätter oder PDFs hoch. Die KI macht daraus Lernseite, Lernkarten und – mit Plus – Übungen und Probetest für eure Gruppe.
-          Vorher sagt sie dir, was sie sieht, und fragt nach. Erst wenn du ein Thema freigibst, sehen es die anderen in der Gruppe.
-        </p>
+        <h1>{t.titel}</h1>
+        <p className="lead">{t.lead}</p>
       </header>
 
       <section className="panel stapel klein" id="hinweis-upload" style={{ gap: 6 }}>
-        <b>Bevor du hochlädst</b>
+        <b>{t.bevor}</b>
         <ul className="einfach-liste">
-          <li>Nur eigene Unterlagen oder Schulstoff aus dem Unterricht (Mitschriften, Heft, Arbeitsblätter, Buchseiten).</li>
-          <li>Keine Fotos von Personen – auch nicht von dir selbst oder von Mitschülerinnen und Mitschülern.</li>
-          <li>Eine KI prüft die Dateien zuerst. Passt etwas nicht, wird der Stapel nicht gebaut.</li>
-          <li>Die Lernseiten erstellt eine KI. Sie können Fehler enthalten – vergleich sie mit deinen Unterlagen.</li>
+          {t.regeln.map((regel) => (
+            <li key={regel}>{regel}</li>
+          ))}
         </ul>
       </section>
 
       {gesperrt && (
         <p className="meldung fehler" data-test="upload-gesperrt">
-          {gesperrt}
+          {meldung(gesperrt, sprache)}
           {!eltern && einwilligung && (
             <>
               {" "}
-              <Link href="/tutor">Zum Tutor</Link>
+              <Link href="/tutor">{t.zumTutor}</Link>
             </>
           )}
         </p>
