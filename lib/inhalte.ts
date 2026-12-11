@@ -41,6 +41,8 @@ export const RESERVIERT = new Set([
   "kurse", "unterricht", "abgaben", "einladung", "passwort-vergessen", "passwort-neu", "email-bestaetigen", "eltern", "datenschutz", "impressum", "nutzungsbedingungen", "anfrage", "e",
   // Etappe 6: öffentliche Seiten
   "demo", "hilfe", "preise", "funktionen", "so-funktionierts", "fuer-schulen", "faq", "kontakt", "presse", "schulen", "schule",
+  // Ratgeber für Google (öffentlich)
+  "ratgeber",
   // Etappe 8: Kurzlinks auf Gruppen (/g/<kurzid>) und die Gruppen selbst
   "g", "gruppen",
   // Etappe 11: Vokabeln & Verben (/sprachen/<fach>/<thema>)
