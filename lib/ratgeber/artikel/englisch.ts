@@ -81,6 +81,17 @@ export default {
   verwandt: ["vokabeln-lernen", "matura-lernplan", "franzoesisch", "schularbeit-vorbereiten"],
   prepped:
     "Prepped macht aus deinem Englisch-Stoff Lernkarten und Übungen. Mit dem KI-Tutor kannst du dich mündlich abfragen lassen, ideal für Vokabeln.",
+  inPrepped: [
+    {
+      nachAbschnitt: 5,
+      titel: "Matura-Training für Englisch",
+      text: "Wähl im Matura-Training Englisch, dann Reading, Language in Use oder Writing und dein Niveau. Die Aufgaben sind im Format der Matura und jedes Mal neu. Gehört zu Plus.",
+      bild: "/bilder/ratgeber/matura-englisch.webp",
+      bildHoehe: 1292,
+      alt: "Matura-Training in Prepped: Fach Englisch gewählt, darunter Reading, Language in Use oder Writing und Niveau B1 oder B2",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+  ],
   aktualisiert: "2026-12-11",
   quellen: [
     { titel: "matura.gv.at: Lebende Fremdsprachen", url: "https://www.matura.gv.at/srdp/lebende-fremdsprachen" },

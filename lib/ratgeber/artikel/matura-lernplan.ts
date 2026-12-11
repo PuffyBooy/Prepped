@@ -93,6 +93,17 @@ export default {
   verwandt: ["zentralmatura-mathematik", "deutsch", "englisch", "pruefungsangst"],
   prepped:
     "In Prepped lädst du deinen Maturastoff genauso hoch wie den Stoff für eine Schularbeit und lernst mit Lernseiten und Lernkarten. Das Matura-Training hat Aufgaben im Format der Matura, und mit dem KI-Tutor kannst du dich mündlich abfragen lassen.",
+  inPrepped: [
+    {
+      nachAbschnitt: 2,
+      titel: "Matura-Training in Prepped",
+      text: "Fach wählen, Teil wählen, los: Prepped baut dir Aufgaben im Format der Matura, jedes Mal neu. Mit Uhr im Prüfungsmodus übst du gleich unter echten Bedingungen. Gehört zu Plus.",
+      bild: "/bilder/ratgeber/matura.webp",
+      bildHoehe: 1248,
+      alt: "Matura-Training in Prepped: Fach Mathematik (AHS) gewählt, darunter Teil 1 oder Teil 2 und Inhaltsbereich",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+  ],
   aktualisiert: "2026-12-11",
   quellen: [
     { titel: "matura.gv.at: Prüfungstermine", url: "https://www.matura.gv.at/pruefungstermine" },

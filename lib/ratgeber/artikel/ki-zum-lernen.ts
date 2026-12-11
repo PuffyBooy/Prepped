@@ -95,6 +95,17 @@ export default {
   verwandt: ["aus-mitschrift-lernen", "lernkarten-lernen", "deutsch", "mathematik"],
   prepped:
     "Der KI-Tutor in Prepped kennt den Stoff, den du hochgeladen hast, und gibt dir Tipps, bis du selbst auf die Lösung kommst. Er kann deine Rechnung per Foto prüfen und Latein-Übersetzungen mit Hinweisen kommentieren.",
+  inPrepped: [
+    {
+      nachAbschnitt: 1,
+      titel: "Ein Tutor, der nicht vorsagt",
+      text: "Der KI-Tutor in Prepped gibt dir Tipps und stellt Fragen, statt fertige Lösungen hinzuschreiben. Er kennt den Stoff, den du hochgeladen hast, und fragt dich auf Wunsch ab.",
+      bild: "/bilder/ratgeber/tutor-start.webp",
+      bildHoehe: 909,
+      alt: "Feld „Frag den Tutor“ in Prepped mit Vorschlägen wie „Übungsfragen“, „Mündlich prüfen“ und „Erklär mir Integralrechnung nochmal einfach“",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+  ],
   aktualisiert: "2026-12-11",
   quellen: [
     { titel: "matura.gv.at: Mathematik (SRP AHS), zulässige Hilfsmittel", url: "https://www.matura.gv.at/srdp/mathematik" },

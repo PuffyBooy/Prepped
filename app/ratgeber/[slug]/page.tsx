@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { Ok, Pfeil } from "@/components/oeffentlich/Symbole";
+import { demoAn } from "@/lib/oeffentlich";
 import { ARTIKEL, artikel as artikelLesen } from "@/lib/ratgeber";
+import type { InPrepped } from "@/lib/ratgeber/typ";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import RatgeberDaten from "../RatgeberDaten";
 import { anker, datumLang, etikett, Fett, lesezeit } from "../text";
@@ -12,6 +15,7 @@ import { anker, datumLang, etikett, Fett, lesezeit } from "../text";
  * Ratgeber-Artikel (öffentlich, für Google und KI-Suche): Inhalte aus lib/ratgeber/artikel. Aufbau wie ein Blog-Artikel:
  * Kurzantwort oben (beantwortet die Suchfrage), Abschnitte mit Ankern, Inhaltsverzeichnis ab 4 Abschnitten, Hinweis auf
  * Prepped, Fragen (auch als FAQPage), Weiterlesen und Quellen. JSON-LD in ../RatgeberDaten.tsx.
+ * Kästen „So geht's in Prepped“ (inPrepped) stehen nach dem Abschnitt, dessen Schritt sie in der App zeigen.
  */
 type Props = { params: Promise<{ slug: string }> };
 
@@ -32,6 +36,8 @@ export default async function RatgeberArtikelSeite({ params }: Props) {
   const abschnitte = a.abschnitte.map((s) => ({ ...s, id: anker(s.h2) }));
   const verwandt = a.verwandt.map((s) => artikelLesen(s)).filter((x) => x !== undefined);
   const mitInhalt = abschnitte.length >= 4;
+  // Demo aus (Schalter „demo“): Demo-Knöpfe führen stattdessen zur Registrierung
+  const demo = a.inPrepped?.some((k) => k.knopf.href === "/demo") ? await demoAn() : false;
 
   return (
     <OeffentlicherRahmen seite="ratgeber" familie="f2">
@@ -89,33 +95,38 @@ export default async function RatgeberArtikelSeite({ params }: Props) {
           )}
 
           <div className="o-rg-text">
-            {abschnitte.map((s) => (
-              <section key={s.id} id={s.id} aria-labelledby={`h-${s.id}`}>
-                <h2 id={`h-${s.id}`}>{s.h2}</h2>
-                {s.absaetze.map((t, i) => (
-                  <p key={i}>
-                    <Fett text={t} />
-                  </p>
-                ))}
-                {s.liste &&
-                  (s.nummeriert ? (
-                    <ol>
-                      {s.liste.map((t, i) => (
-                        <li key={i}>
-                          <Fett text={t} />
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <ul>
-                      {s.liste.map((t, i) => (
-                        <li key={i}>
-                          <Fett text={t} />
-                        </li>
-                      ))}
-                    </ul>
+            {abschnitte.map((s, nr) => (
+              <Fragment key={s.id}>
+                <section id={s.id} aria-labelledby={`h-${s.id}`}>
+                  <h2 id={`h-${s.id}`}>{s.h2}</h2>
+                  {s.absaetze.map((t, i) => (
+                    <p key={i}>
+                      <Fett text={t} />
+                    </p>
                   ))}
-              </section>
+                  {s.liste &&
+                    (s.nummeriert ? (
+                      <ol>
+                        {s.liste.map((t, i) => (
+                          <li key={i}>
+                            <Fett text={t} />
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <ul>
+                        {s.liste.map((t, i) => (
+                          <li key={i}>
+                            <Fett text={t} />
+                          </li>
+                        ))}
+                      </ul>
+                    ))}
+                </section>
+                {a.inPrepped
+                  ?.filter((k) => k.nachAbschnitt === nr)
+                  .map((k, i) => <SoInPrepped key={i} k={k} id={`z-${s.id}-${i}`} demo={demo} />)}
+              </Fragment>
             ))}
 
             <aside className="o-rg-prepped" aria-labelledby="t-prepped">
@@ -183,5 +194,32 @@ export default async function RatgeberArtikelSeite({ params }: Props) {
         </section>
       )}
     </OeffentlicherRahmen>
+  );
+}
+
+/** Kasten „So geht's in Prepped“: Bildschirmfoto aus der App, 1–2 Sätze und ein Knopf */
+function SoInPrepped({ k, id, demo }: { k: InPrepped; id: string; demo: boolean }) {
+  const knopf = k.knopf.href === "/demo" && !demo ? { text: "Kostenlos ausprobieren", href: "/registrieren" } : k.knopf;
+  return (
+    <aside className="o-rg-zeigen" aria-labelledby={id}>
+      <figure className="o-rg-zeigen-bild">
+        {/* eslint-disable-next-line @next/next/no-img-element -- fertige WebP-Bilder, kein Umrechnen nötig */}
+        <img src={k.bild} width={1200} height={k.bildHoehe} alt={k.alt} loading="lazy" decoding="async" />
+      </figure>
+      <div className="o-rg-zeigen-text">
+        <span className="o-kicker">
+          <Ok />
+          So geht&apos;s in Prepped
+        </span>
+        <h3 id={id}>{k.titel}</h3>
+        <p>
+          <Fett text={k.text} />
+        </p>
+      </div>
+      <Link className="o-knopf o-klein o-rg-zeigen-knopf" href={knopf.href}>
+        {knopf.text}
+        <Pfeil />
+      </Link>
+    </aside>
   );
 }

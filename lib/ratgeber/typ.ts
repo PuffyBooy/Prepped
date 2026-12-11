@@ -14,6 +14,26 @@ export type Abschnitt = {
   nummeriert?: boolean;
 };
 
+/**
+ * Kasten „So geht's in Prepped“ mitten im Text: zeigt mit einem echten Bildschirmfoto aus der App, wie man genau den
+ * Schritt, den der Abschnitt davor beschreibt, in Prepped macht. Die Tipps im Text bleiben ohne Prepped hilfreich.
+ */
+export type InPrepped = {
+  /** Index in abschnitte: der Kasten steht nach diesem Abschnitt */
+  nachAbschnitt: number;
+  /** kurze Überschrift, z. B. „Lernkarten aus deinem Heftfoto“ */
+  titel: string;
+  /** 1–3 kurze Sätze, per du, nur Funktionen, die es wirklich gibt (lib/faq.ts, /funktionen, /so-funktionierts) */
+  text: string;
+  /** Bild unter public/bilder/ratgeber/, z. B. "/bilder/ratgeber/lernkarten.webp" (Breite 1200, WebP) */
+  bild: string;
+  /** Höhe des Bildes in Pixel bei Breite 1200 (für width/height, gegen Springen beim Laden) */
+  bildHoehe: number;
+  alt: string;
+  /** "/registrieren" oder "/demo" (ist die Demo aus, zeigt die Seite stattdessen „Kostenlos ausprobieren“ → /registrieren) */
+  knopf: { text: string; href: "/registrieren" | "/demo" };
+};
+
 export type RatgeberArtikel = {
   /** Adresse: /ratgeber/<slug> – klein, mit Bindestrich, ohne Umlaute (ae, oe, ue, ss) */
   slug: string;
@@ -34,6 +54,8 @@ export type RatgeberArtikel = {
   verwandt: string[];
   /** Kurzer Hinweis, wie Prepped bei genau diesem Thema hilft (1–2 Sätze, sachlich, kein Werbeton) */
   prepped: string;
+  /** 1–2 Kästen „So geht's in Prepped“ im Text (Fach-Seiten: 1) */
+  inPrepped?: InPrepped[];
   /** Datum der letzten inhaltlichen Prüfung, JJJJ-MM-TT */
   aktualisiert: string;
   /** Quellen für Fakten (amtliche Seiten wie matura.gv.at, bmb.gv.at, ris.bka.gv.at) – werden unten verlinkt */

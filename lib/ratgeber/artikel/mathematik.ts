@@ -84,6 +84,17 @@ export default {
   verwandt: ["zentralmatura-mathematik", "schularbeit-vorbereiten", "pruefungsangst"],
   prepped:
     "Prepped macht aus deinem Mathe-Stoff Übungen, bei jeder Übung mit neuen Zahlen. Der KI-Tutor gibt Tipps statt Lösungen, und per Foto zeigt er dir, wo in deiner Rechnung der Fehler steckt.",
+  inPrepped: [
+    {
+      nachAbschnitt: 1,
+      titel: "Dieselbe Aufgabe, jedes Mal neue Zahlen",
+      text: "In Prepped rechnest du jeden Aufgabentyp so oft du willst, immer mit anderen Zahlen. Ergebnis eintippen, prüfen, und wenn es nicht passt, den Lösungsweg anschauen.",
+      bild: "/bilder/ratgeber/uebungen.webp",
+      bildHoehe: 1444,
+      alt: "Übung in Prepped: Stammfunktion berechnen, Ergebnis eingetippt, „Richtig!“, Knöpfe „Neue Aufgabe“ und „Lösung“",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+  ],
   aktualisiert: "2026-12-11",
   quellen: [
     {

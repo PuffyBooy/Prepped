@@ -108,5 +108,16 @@ export default {
   verwandt: ["lernkarten-lernen", "englisch", "franzoesisch", "latein"],
   prepped:
     "Prepped macht aus deinen Vokabellisten Lernkarten, und Wörter, die du noch nicht kannst, kommen öfter dran. Mit dem KI-Tutor kannst du dich auch mündlich abfragen lassen.",
+  inPrepped: [
+    {
+      nachAbschnitt: 2,
+      titel: "Abfragen mit Lernkarten",
+      text: "Lad deine Vokabelliste als Foto hoch, Prepped macht Lernkarten daraus. Du drehst um und sagst ehrlich, ob du es wusstest, schwierige Wörter kommen öfter. Mit Plus fragt dich der Tutor auch mündlich ab.",
+      bild: "/bilder/ratgeber/lernkarten.webp",
+      bildHoehe: 1229,
+      alt: "Umgedrehte Lernkarte in Prepped, darunter die Knöpfe „Wusste ich nicht“, „Wackelig“ und „Wusste ich“",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+  ],
   aktualisiert: "2026-12-11",
 } satisfies RatgeberArtikel;

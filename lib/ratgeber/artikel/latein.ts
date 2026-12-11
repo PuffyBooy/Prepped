@@ -83,6 +83,17 @@ export default {
   verwandt: ["vokabeln-lernen", "lernkarten-lernen", "matura-lernplan"],
   prepped:
     "In Prepped lernst du Latein-Vokabeln mit Lernkarten. Du kannst dem KI-Tutor deine Übersetzung schicken, und er gibt dir Hinweise, statt sie für dich zu machen.",
+  inPrepped: [
+    {
+      nachAbschnitt: 1,
+      titel: "Vokabeln als Lernkarten",
+      text: "Fotografier deine Vokabelliste mit Genitiv und Stammformen, Prepped macht daraus Lernkarten. Was du noch nicht kannst, kommt öfter dran.",
+      bild: "/bilder/ratgeber/lernkarten.webp",
+      bildHoehe: 1229,
+      alt: "Umgedrehte Lernkarte in Prepped, darunter die Knöpfe „Wusste ich nicht“, „Wackelig“ und „Wusste ich“",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+  ],
   aktualisiert: "2026-12-11",
   quellen: [
     { titel: "matura.gv.at: Klassische Sprachen", url: "https://www.matura.gv.at/srdp/klassische-sprachen" },

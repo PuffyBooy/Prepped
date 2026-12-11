@@ -102,5 +102,16 @@ export default {
   verwandt: ["vokabeln-lernen", "aus-mitschrift-lernen", "schularbeit-vorbereiten", "biologie"],
   prepped:
     "Prepped macht aus deinen Heftfotos, PDFs oder Word-Dateien Lernkarten. Du wischst durch, und was du noch nicht kannst, kommt öfter.",
+  inPrepped: [
+    {
+      nachAbschnitt: 2,
+      titel: "Lernkarten aus deinem Heftfoto",
+      text: "Fotografier dein Heft, Prepped macht daraus Lernkarten. Antwort überlegen, umdrehen, ehrlich bewerten: Was du nicht wusstest, kommt heute nochmal, sichere Karten erst später.",
+      bild: "/bilder/ratgeber/lernkarten.webp",
+      bildHoehe: 1229,
+      alt: "Umgedrehte Lernkarte in Prepped, darunter die Knöpfe „Wusste ich nicht“, „Wackelig“ und „Wusste ich“",
+      knopf: { text: "In der Demo ausprobieren", href: "/demo" },
+    },
+  ],
   aktualisiert: "2026-12-11",
 } satisfies RatgeberArtikel;

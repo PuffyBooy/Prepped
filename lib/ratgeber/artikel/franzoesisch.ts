@@ -83,6 +83,17 @@ export default {
   verwandt: ["vokabeln-lernen", "englisch", "lernkarten-lernen"],
   prepped:
     "Prepped macht aus deinem Französisch-Stoff Lernkarten und Übungen. Mit dem KI-Tutor kannst du dich mündlich abfragen lassen, zum Beispiel bei Vokabeln.",
+  inPrepped: [
+    {
+      nachAbschnitt: 5,
+      titel: "Matura-Training für Französisch",
+      text: "Wähl im Matura-Training Französisch und den Teil, den du üben willst, etwa Leseverstehen oder Schreiben. Die Aufgaben sind im Format der Matura und jedes Mal neu. Gehört zu Plus.",
+      bild: "/bilder/ratgeber/matura-franzoesisch.webp",
+      bildHoehe: 1402,
+      alt: "Matura-Training in Prepped: Fach Französisch gewählt, darunter Leseverstehen, Sprachverwendung oder Schreiben und Niveau",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+  ],
   aktualisiert: "2026-12-11",
   quellen: [
     { titel: "matura.gv.at: Lebende Fremdsprachen", url: "https://www.matura.gv.at/srdp/lebende-fremdsprachen" },

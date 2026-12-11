@@ -86,6 +86,17 @@ export default {
   verwandt: ["lernkarten-lernen", "aus-mitschrift-lernen", "matura-lernplan"],
   prepped:
     "Prepped macht aus deinen Bio-Unterlagen eine Lernseite und Lernkarten. Mit dem KI-Tutor kannst du dich mündlich abfragen lassen, und die Checkliste zeigt dir, welche Themen für den Test noch offen sind.",
+  inPrepped: [
+    {
+      nachAbschnitt: 2,
+      titel: "Vom Heftfoto zur Lernseite",
+      text: "Fotografier dein Bio-Heft oder das Arbeitsblatt. Prepped macht daraus eine kurze Lernseite und Lernkarten für die Fachbegriffe. Vergleich sie kurz mit deinem Heft.",
+      bild: "/bilder/ratgeber/lernseite.webp",
+      bildHoehe: 1494,
+      alt: "Lernseite „Lineare Funktionen“ in Prepped mit Prep-Liste zum Abhaken, kurzer Erklärung und Merke-Kasten",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+  ],
   aktualisiert: "2026-12-11",
   quellen: [
     {

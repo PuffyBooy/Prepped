@@ -7,8 +7,13 @@
 // 3 Fach-Seite /ratgeber/mathematik: 200, Etikett „Mathematik“, Handy-Breite ohne waagrechtes Scrollen, dunkel
 // 4 Sitemap enthält Übersicht und alle Artikel (mit lastmod); unbekannter Artikel → 404 („Seite nicht gefunden“)
 // 5 /llms.txt (für KI-Suchen) ohne Login, mit allen Artikeln, ohne private Seiten; auf gesperrten Adressen 404
+// 6 Kästen „So geht's in Prepped“: an der richtigen Stelle im Text, Bild lädt ohne Login (200, image/webp, Größe stimmt),
+//   lazy, Knöpfe → /registrieren bzw. /demo; Demo aus → Demo-Knopf wird „Kostenlos ausprobieren“ → /registrieren; Handy ohne waagrechtes Scrollen
 // Keine Fehler in der Browser-Konsole.
 const { chromium, request } = require('playwright');
+const { execSync } = require('child_process');
+const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
+const sql = (q) => execSync(`psql "${DB}" -Atqc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const path = require('path');
 const B = 'http://localhost:3000';
 const S = path.join(__dirname, 'shots') + '/';
@@ -132,6 +137,62 @@ const ldLesen = async (p) => {
     pruef(!/\/login|\/admin|\/konto/.test(llmsText), 'llms.txt: keine privaten Seiten');
     const llmsSc = await r.get('/llms.txt', { headers: { 'X-Forwarded-Host': 'sacrecoeur.localhost:3000', 'X-Forwarded-Proto': 'https' } });
     pruef(llmsSc.status() === 404, `llms.txt auf sacrecoeur.: 404 (${llmsSc.status()})`);
+
+    console.log('6 Kästen „So geht\'s in Prepped“');
+    await p.goto(B + '/ratgeber/schularbeit-vorbereiten');
+    const kaesten = p.locator('.o-rg-zeigen');
+    pruef((await kaesten.count()) === 2, `zwei Kästen (${await kaesten.count()})`);
+    const k1 = kaesten.first();
+    pruef((await k1.locator('.o-kicker').innerText()).toLowerCase().includes("so geht's in prepped") && (await k1.locator('h3').innerText()) === 'Termin eintragen, Checkliste kriegen', 'Etikett und Titel');
+    // steht direkt nach dem Abschnitt „Tag 10 bis 8“
+    pruef(await k1.evaluate((el) => el.previousElementSibling?.querySelector('h2')?.textContent === 'Tag 10 bis 8: Was kommt eigentlich?'), 'Kasten nach „Tag 10 bis 8“');
+    pruef((await kaesten.nth(1).evaluate((el) => el.previousElementSibling?.querySelector('h2')?.textContent)) === 'Tag 3 bis 2: Probe-Schularbeit schreiben', 'Probetest-Kasten nach „Tag 3 bis 2“');
+    pruef((await p.locator('.o-rg-kurz').innerText()).includes('Fang 7 bis 10 Tage vorher an.') && !(await p.locator('.o-rg-kurz').innerText()).includes('Prepped'), 'Kurzantwort unverändert, ohne Werbung');
+    const img = k1.locator('img');
+    pruef((await img.getAttribute('loading')) === 'lazy' && (await img.getAttribute('width')) === '1200' && Number(await img.getAttribute('height')) > 0 && (await img.getAttribute('alt')).length > 20, 'Bild: lazy, width/height, Alt-Text');
+    pruef((await k1.locator('a.o-knopf').getAttribute('href')) === '/registrieren' && (await k1.locator('a.o-knopf').innerText()).includes('Kostenlos ausprobieren'), 'Knopf → /registrieren');
+    // alle Bilder aller Artikel ohne Login: 200, WebP, Höhe wie angegeben
+    const bilder = new Map();
+    for (const s of SLUGS) {
+      const html = await (await r.get('/ratgeber/' + s)).text();
+      for (const m of html.matchAll(/<img src="(\/bilder\/ratgeber\/[a-z-]+\.webp)" width="1200" height="(\d+)"/g)) bilder.set(m[1], Number(m[2]));
+    }
+    pruef(bilder.size >= 8, `Bilder in den Kästen (${bilder.size})`);
+    let bildOk = true;
+    for (const [src, hoehe] of bilder) {
+      const a = await r.get(src);
+      const buf = await a.body();
+      // WebP-Kopf: RIFF....WEBP, VP8X/VP8 – Höhe über den Browser prüfen ist umständlich, daher die Bildgröße aus dem Browser unten
+      if (a.status() !== 200 || a.headers()['content-type'] !== 'image/webp' || buf.slice(8, 12).toString() !== 'WEBP') { bildOk = false; console.log('   ', src, a.status(), a.headers()['content-type'], a.headers()['location'] || ''); }
+    }
+    pruef(bildOk, 'alle Bilder ohne Login: 200, image/webp');
+    await img.scrollIntoViewIfNeeded();
+    await p.waitForFunction(() => [...document.querySelectorAll('.o-rg-zeigen img')].slice(0, 1).every((i) => i.complete && i.naturalWidth > 0));
+    const gr = await img.evaluate((i) => [i.naturalWidth, i.naturalHeight, Number(i.getAttribute('height'))]);
+    pruef(gr[0] === 1200 && gr[1] === gr[2], `Bild lädt im Browser, Größe stimmt (${gr.join(' / ')})`);
+    // Demo-Knopf: Demo an → /demo, Demo aus → /registrieren
+    await p.goto(B + '/ratgeber/lernkarten-lernen');
+    const dk = p.locator('.o-rg-zeigen a.o-knopf').first();
+    pruef((await dk.getAttribute('href')) === '/demo' && (await dk.innerText()).includes('Demo'), `Demo an: Knopf → /demo (${await dk.getAttribute('href')})`);
+    // Schalter „demo“ aus (Tabelle funktion_schalter; der Server merkt sich die Schalter 30 Sekunden, lib/schalter.ts)
+    const demoKnopf = async () => { await p.goto(B + '/ratgeber/lernkarten-lernen'); return [await dk.getAttribute('href'), await dk.innerText()]; };
+    const warteBis = async (f, ms = 40000) => { const ende = Date.now() + ms; while (Date.now() < ende) { if (await f()) return true; await p.waitForTimeout(1000); } return false; };
+    const demoVorher = sql("select coalesce((select stufe from funktion_schalter where schluessel = 'demo'), '')");
+    try {
+      sql("insert into funktion_schalter (schluessel, stufe) values ('demo', 'aus') on conflict (schluessel) do update set stufe = 'aus'");
+      const aus = await warteBis(async () => (await demoKnopf())[0] === '/registrieren');
+      const [href, text] = await demoKnopf();
+      pruef(aus && text.includes('Kostenlos ausprobieren'), `Demo aus: Knopf → /registrieren, „Kostenlos ausprobieren“ (${href}, ${text.trim()})`);
+    } finally {
+      if (demoVorher) sql(`update funktion_schalter set stufe = '${demoVorher}' where schluessel = 'demo'`);
+      else sql("delete from funktion_schalter where schluessel = 'demo'");
+    }
+    // warten, bis der Server die Demo wieder an hat (für die Tests danach)
+    pruef(await warteBis(async () => (await demoKnopf())[0] === '/demo'), 'Demo wieder an: Knopf → /demo');
+    const hk = await seite(390, 844, 'dark');
+    await hk.goto(B + '/ratgeber/aus-mitschrift-lernen');
+    pruef((await hk.locator('.o-rg-zeigen').count()) === 2 && (await hk.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)), 'Handy dunkel: zwei Kästen, kein waagrechtes Scrollen');
+    await hk.locator('.o-rg-zeigen').first().screenshot({ path: S + 'p138-kasten-handy.png' });
   } catch (e) {
     console.log('ABBRUCH', e);
     fail++;

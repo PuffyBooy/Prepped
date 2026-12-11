@@ -95,6 +95,26 @@ export default {
   verwandt: ["pruefungsangst", "aus-mitschrift-lernen", "lernkarten-lernen", "mathematik"],
   prepped:
     "Prepped macht aus deinen Heftfotos eine Lernseite, Lernkarten und Übungen. Mit der Checkliste siehst du, was noch fehlt, und der Probetest gibt dir vorab eine Note von 1 bis 5.",
+  inPrepped: [
+    {
+      nachAbschnitt: 1,
+      titel: "Termin eintragen, Checkliste kriegen",
+      text: "Trag die Schularbeit mit Datum ein und hak an, was drankommt. Daraus wird deine Checkliste: Du arbeitest Punkt für Punkt ab und siehst am Balken, wie weit du bist.",
+      bild: "/bilder/ratgeber/pruefung.webp",
+      bildHoehe: 1305,
+      alt: "Formular „Prüfung eintragen“ in Prepped: Mathematik, Schularbeit am 20. Jänner, darunter Themen zum Ankreuzen für die Checkliste",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+    {
+      nachAbschnitt: 3,
+      titel: "Probe-Schularbeit mit Uhr und Note",
+      text: "Der Probetest in Prepped läuft wie die echte Schularbeit: Zeitlimit an, lösen, abgeben. Danach siehst du deine Punkte, die ungefähre Note und jeden Lösungsweg. Gehört zu Plus.",
+      bild: "/bilder/ratgeber/probetest.webp",
+      bildHoehe: 1600,
+      alt: "Probetest in Prepped: Länge Kurz oder Normal wählen, Zeitlimit wie bei der Schularbeit, Knopf „Probetest starten“",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+  ],
   aktualisiert: "2026-12-11",
   quellen: [
     {

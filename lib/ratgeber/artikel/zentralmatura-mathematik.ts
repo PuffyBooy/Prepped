@@ -94,6 +94,17 @@ export default {
   verwandt: ["matura-lernplan", "mathematik", "pruefungsangst"],
   prepped:
     "Im Matura-Training von Prepped übst du Mathe-Aufgaben im Format der Matura, getrennt nach Teil 1 und Teil 2. Der KI-Tutor gibt dir Tipps statt fertiger Lösungen und zeigt dir anhand eines Fotos deiner Rechnung, wo der Fehler steckt.",
+  inPrepped: [
+    {
+      nachAbschnitt: 3,
+      titel: "Teil 1 und Teil 2 üben, immer neu",
+      text: "Im Matura-Training wählst du Mathematik (AHS) oder Angewandte Mathematik (BHS) und den Teil. Die Aufgaben sind im Format der Matura und jedes Mal neu. Die echten alten Aufgaben von matura.gv.at ersetzen sie nicht. Gehört zu Plus.",
+      bild: "/bilder/ratgeber/matura.webp",
+      bildHoehe: 1248,
+      alt: "Matura-Training in Prepped: Fach Mathematik (AHS) gewählt, darunter Teil 1 oder Teil 2 und Inhaltsbereich",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+  ],
   aktualisiert: "2026-12-11",
   quellen: [
     { titel: "matura.gv.at: Mathematik (SRP AHS)", url: "https://www.matura.gv.at/srdp/mathematik" },

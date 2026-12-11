@@ -86,6 +86,17 @@ export default {
   verwandt: ["matura-lernplan", "englisch", "ki-zum-lernen", "schularbeit-vorbereiten"],
   prepped:
     "In Prepped kannst du Unterlagen zu Textsorten hochladen und daraus Lernseiten und Lernkarten machen. Der KI-Tutor gibt dir Tipps zu deinem Text, statt ihn für dich zu schreiben.",
+  inPrepped: [
+    {
+      nachAbschnitt: 5,
+      titel: "Matura-Training für Deutsch",
+      text: "Im Matura-Training wählst du Deutsch und übst mit Aufgaben im Format der Matura, jedes Mal neu. Am besten im Prüfungsmodus mit Uhr. Gehört zu Plus.",
+      bild: "/bilder/ratgeber/matura-deutsch.webp",
+      bildHoehe: 1248,
+      alt: "Matura-Training in Prepped: Fach Deutsch gewählt, darunter Schreibaufgabe oder Textsorten-Wissen",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+  ],
   aktualisiert: "2026-12-11",
   quellen: [
     { titel: "matura.gv.at: Unterrichtssprache", url: "https://www.matura.gv.at/srdp/unterrichtssprache" },

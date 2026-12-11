@@ -107,5 +107,25 @@ export default {
   verwandt: ["lernkarten-lernen", "schularbeit-vorbereiten", "ki-zum-lernen", "biologie"],
   prepped:
     "Du fotografierst Heft, Tafel oder Arbeitsblatt oder lädst PDF, Word und GoodNotes hoch. Prepped macht daraus eine Lernseite in kurzen Worten, Lernkarten und Übungen.",
+  inPrepped: [
+    {
+      nachAbschnitt: 0,
+      titel: "Alles auf einmal hochladen",
+      text: "Fotos vom Heft, von der Tafel oder vom Arbeitsblatt, dazu PDF, Word und GoodNotes: In Prepped lädst du alles zu einem Thema hoch. Mehrere Dateien werden ein Lernstapel.",
+      bild: "/bilder/ratgeber/hochladen.webp",
+      bildHoehe: 1258,
+      alt: "„Mitschrift hochladen“ in Prepped: Fotos vom Heft, PDF oder Arbeitsblatt hineinziehen oder auswählen",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+    {
+      nachAbschnitt: 7,
+      titel: "So sieht das in Prepped aus",
+      text: "Aus deinen Fotos wird eine kurze Lernseite mit sauberen Formeln und einer Prep-Liste zum Abhaken. Dazu kommen Lernkarten zum Abfragen.",
+      bild: "/bilder/ratgeber/lernseite.webp",
+      bildHoehe: 1494,
+      alt: "Lernseite „Lineare Funktionen“ in Prepped mit Prep-Liste zum Abhaken, kurzer Erklärung und Merke-Kasten",
+      knopf: { text: "In der Demo ausprobieren", href: "/demo" },
+    },
+  ],
   aktualisiert: "2026-12-11",
 } satisfies RatgeberArtikel;

@@ -99,6 +99,17 @@ export default {
   verwandt: ["schularbeit-vorbereiten", "matura-lernplan", "zentralmatura-mathematik"],
   prepped:
     "Mit dem Probetest in Prepped schreibst du vorab eine Schularbeit mit Punkten und Note von 1 bis 5. So weißt du, wo du stehst, bevor es ernst wird.",
+  inPrepped: [
+    {
+      nachAbschnitt: 1,
+      titel: "Generalprobe ohne Risiko",
+      text: "Schreib in Prepped einen Probetest mit Zeitlimit, so wie bei der Schularbeit. Danach weißt du, wo du stehst, und die Situation ist nicht mehr neu. Gehört zu Plus.",
+      bild: "/bilder/ratgeber/probetest.webp",
+      bildHoehe: 1600,
+      alt: "Probetest in Prepped: Länge Kurz oder Normal wählen, Zeitlimit wie bei der Schularbeit, Knopf „Probetest starten“",
+      knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
+    },
+  ],
   aktualisiert: "2026-12-11",
   quellen: [
     { titel: "Schulpsychologie (BMB): Hotline", url: "https://www.schulpsychologie.at/hotline" },
