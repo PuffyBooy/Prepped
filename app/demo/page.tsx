@@ -11,7 +11,7 @@ import RundgangVorschau from "./RundgangVorschau";
 import "../landing.css";
 
 export const metadata: Metadata = oeffentlicheSeite({
-  titel: "Prepped ausprobieren",
+  titel: "Demo: Prepped ohne Anmeldung ausprobieren · Prepped",
   beschreibung: "Prepped mit einem Klick ausprobieren: als Schüler:in oder Lehrkraft, mit fertiger Beispielklasse. Ohne Login, ohne E-Mail.",
   pfad: "/demo",
 });

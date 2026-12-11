@@ -10,6 +10,7 @@ import "./css/basis.css";
 import "./css/familien.css";
 import "./css/seiten.css";
 import "./css/app.css";
+import "./css/ratgeber.css";
 
 /**
  * Rahmen der öffentlichen Seiten (Etappe 6): gemeinsamer Kopf und Fuß, Farben und Bausteine aus den abgestimmten
@@ -120,6 +121,7 @@ function OeffentlicherFuss() {
           <div>
             <p className="o-fuss-titel">Hilfe</p>
             <Link href="/faq">FAQ</Link>
+            <Link href="/ratgeber">Ratgeber</Link>
             <Link href="/hilfe">Hilfe</Link>
             <Link href="/kontakt">Kontakt</Link>
           </div>

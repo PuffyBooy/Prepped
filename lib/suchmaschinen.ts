@@ -48,6 +48,13 @@ export function gesperrt(host: string) {
 export const BESCHREIBUNG =
   "Lernplattform für Schulen in Österreich: Lernseiten, Lernkarten, Übungen, Probetest mit Note und KI-Tutor. Für Schularbeit, Test und Matura.";
 
+/**
+ * Offizielle Profile von Prepped außerhalb der Website (LinkedIn, Instagram …). Stehen als „sameAs“ in den
+ * strukturierten Daten (app/StrukturDaten.tsx): So erkennt Google, dass sie zur selben Marke gehören (Knowledge Panel).
+ * Nur Profile eintragen, die es wirklich gibt und die öffentlich erreichbar sind.
+ */
+export const PROFILE: string[] = ["https://www.linkedin.com/company/prepped-at/"];
+
 /** Gemeinsame Open-Graph-Angaben (Seiten, die openGraph setzen, ersetzen die aus dem Layout ganz – darum hier) */
 export const OG_STANDARD = { siteName: "Prepped", locale: "de_AT", type: "website" } as const;
 

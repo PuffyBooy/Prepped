@@ -20,13 +20,15 @@ const ANSICHT_COOKIE = "prepped_ansicht";
 
 const OEFFENTLICH = ["/", "/demo", "/eingeladen", "/demo/rundgang", "/api/besuch", "/api/botschutz", "/api/schulen/suche", "/login", "/registrieren", "/datenschutz", "/impressum", "/nutzungsbedingungen", "/hilfe", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen", "/eltern/bestaetigen",
   // Etappe 6: öffentliche Seiten (components/oeffentlich)
-  "/preise", "/funktionen", "/so-funktionierts", "/fuer-schulen", "/anfrage", "/faq", "/kontakt", "/presse", "/schulen"];
+  "/preise", "/funktionen", "/so-funktionierts", "/fuer-schulen", "/anfrage", "/faq", "/kontakt", "/presse", "/schulen",
+  // Ratgeber (lib/ratgeber): Übersicht; Artikel /ratgeber/<slug> unten über startsWith
+  "/ratgeber"];
 
 /**
  * Öffentliche Seiten von Prepped (Startseite für Besucher, Demo, Preise, Schulseiten …). In einer Schul-Installation
  * (lib/schul-installation.ts) gibt es sie nicht – siehe zuPrepped().
  */
-const NUR_PREPPED = ["/demo", "/eingeladen", "/preise", "/funktionen", "/so-funktionierts", "/fuer-schulen", "/anfrage", "/faq", "/kontakt", "/presse", "/schulen"];
+const NUR_PREPPED = ["/demo", "/eingeladen", "/preise", "/funktionen", "/so-funktionierts", "/fuer-schulen", "/anfrage", "/faq", "/kontakt", "/presse", "/schulen", "/ratgeber"];
 
 /**
  * Seiten bekommen eine CSP mit Nonce (lib/csp.ts). Der Nonce steht auch im Anfrage-Header, damit Next.js ihn an
@@ -102,7 +104,7 @@ function zuPrepped(anfrage: NextRequest): NextResponse | null {
   if (!istSchulInstallation()) return null;
   const { pathname, search } = anfrage.nextUrl;
   const marketing =
-    NUR_PREPPED.includes(pathname) || pathname.startsWith("/demo/") || pathname.startsWith("/presse/") || (pathname.startsWith("/schule/") && !pathname.endsWith("/verwalten"));
+    NUR_PREPPED.includes(pathname) || pathname.startsWith("/demo/") || pathname.startsWith("/presse/") || pathname.startsWith("/ratgeber/") || (pathname.startsWith("/schule/") && !pathname.endsWith("/verwalten"));
   if (!marketing) return null;
   const basis = basisDomain();
   // (nie zu sich selbst – sonst ginge es im Kreis)
@@ -124,7 +126,7 @@ function pruefen(anfrage: NextRequest) {
   }
   // Kalender-Abo (/api/kalender/<geheimes Token>.ics) holen Kalender-Apps ohne Login ab
   // Schul-Installation: „/“ ohne Login führt zum Login (keine öffentliche Startseite)
-  const oeffentlich = (OEFFENTLICH.includes(pathname) && !(pathname === "/" && istSchulInstallation())) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/e/") || pathname.startsWith("/api/kalender/") || pathname.startsWith("/presse/") ||
+  const oeffentlich = (OEFFENTLICH.includes(pathname) && !(pathname === "/" && istSchulInstallation())) || pathname.startsWith("/api/auth/") || pathname.startsWith("/einladung/") || pathname.startsWith("/e/") || pathname.startsWith("/api/kalender/") || pathname.startsWith("/presse/") || pathname.startsWith("/ratgeber/") ||
     // Etappe 2: öffentliche Schulseite (Verwalten prüft die Seite selbst) und Schul-Logos
     (pathname.startsWith("/schule/") && !pathname.endsWith("/verwalten")) || /^\/api\/schulen\/\d+\/logo$/.test(pathname);
   const sc = zuSacreCoeur(anfrage, oeffentlich);
@@ -162,11 +164,12 @@ export function proxy(anfrage: NextRequest) {
 
 export const config = {
   // Nicht für Next.js-eigene Dateien (JavaScript, Bilder, Schriften) und das Favicon.
-  // Auch nicht für robots.txt, sitemap.xml und die Vorschaubilder für Links (app/opengraph-image.tsx) – die brauchen kein Login.
+  // Auch nicht für robots.txt, llms.txt, sitemap.xml und die Vorschaubilder für Links (app/opengraph-image.tsx) – die brauchen kein Login.
+  // Ebenso public/bilder/ (öffentliche Bilder, z. B. die Bildschirmfotos im Ratgeber) – sonst schickt der Proxy Google zum Login.
   // Auch nicht für die Uploads (Material, /api/hochladen: Mitschriften, Abgaben, Teile): der Proxy würde den ganzen
   // Upload im Speicher puffern. Was er sonst für /api/ tut (Bremse pro IP, Login, „Als Nutzer ansehen“ = nur lesen),
   // machen diese Routen selbst über vorpruefen() in lib/hochladen.ts. /api/zeitplan ist der interne Takt (geheimer Schlüssel statt Login).
   // /api/intern/tls-erlaubt fragt der Eingang (Caddy) vor jedem neuen Zertifikat – ohne Login, antwortet nur dem Server selbst.
   // /api/intern/konto-da fragt prepped.at eine Schul-Installation über das Docker-Netz – ohne Login, mit gemeinsamem Geheimnis, eigener Bremse.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|favicon-96.png|robots.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|offline.html|mail/|api/material/hochladen|api/material/teile|api/hochladen|api/zeitplan|api/gesund|api/fehler|api/nutzung|api/intern/tls-erlaubt|api/intern/konto-da).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|favicon-96.png|robots.txt|llms.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|offline.html|mail/|bilder/|api/material/hochladen|api/material/teile|api/hochladen|api/zeitplan|api/gesund|api/fehler|api/nutzung|api/intern/tls-erlaubt|api/intern/konto-da).*)"],
 };

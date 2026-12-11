@@ -5,7 +5,7 @@ import "../../landing.css";
 import { nutzerLesen } from "@/lib/session";
 
 export const metadata: Metadata = oeffentlicheSeite({
-  titel: "So funktioniert Prepped",
+  titel: "Rundgang durch Prepped · Prepped",
   beschreibung: "Von der Prüfung bis zur Note: Checkliste, Lernseiten, Lernkarten, Übungen, KI-Tutor und der Baukasten für Lehrkräfte.",
   pfad: "/demo/rundgang",
 });

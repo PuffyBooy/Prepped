@@ -29,7 +29,7 @@ const meta = (p, sel) => p.locator(sel).first().getAttribute('content').catch(()
     const sm = await r.get('/sitemap.xml');
     const smText = await sm.text();
     pruef(sm.status() === 200 && /xml/.test(sm.headers()['content-type']), `sitemap.xml: 200, XML (${sm.status()})`);
-    for (const pfad of ['/demo', '/demo/rundgang', '/hilfe', '/datenschutz', '/impressum', '/preise', '/funktionen', '/so-funktionierts', '/fuer-schulen', '/faq', '/schulen', '/kontakt', '/presse']) pruef(smText.includes(`<loc>${B}${pfad}</loc>`), `Sitemap enthält ${pfad}`);
+    for (const pfad of ['/demo', '/demo/rundgang', '/hilfe', '/datenschutz', '/impressum', '/preise', '/funktionen', '/so-funktionierts', '/fuer-schulen', '/faq', '/schulen', '/kontakt', '/presse', '/ratgeber']) pruef(smText.includes(`<loc>${B}${pfad}</loc>`), `Sitemap enthält ${pfad}`);
     pruef(smText.includes(`<loc>${B}</loc>`) && !/\/login|\/admin|\/konto/.test(smText), 'Startseite drin, private Seiten nicht');
 
     console.log('2 Startseite ohne Login: Titel, canonical, Open Graph, JSON-LD');
@@ -70,6 +70,7 @@ const meta = (p, sel) => p.locator(sel).first().getAttribute('content').catch(()
     const app = daten?.['@graph']?.find((x) => x['@type'] === 'WebApplication');
     pruef(app?.applicationCategory === 'EducationalApplication' && !app.offers, 'Lernplattform ohne erfundenen Preis');
     pruef(daten?.['@graph']?.find((x) => x['@type'] === 'Organization')?.logo?.url === B + '/icon-512.png', 'Logo absolut');
+    pruef(daten?.['@graph']?.find((x) => x['@type'] === 'Organization')?.sameAs?.includes('https://www.linkedin.com/company/prepped-at/'), 'Organisation mit LinkedIn (sameAs)');
     // Nonce: im rohen HTML gleich wie in der CSP der Antwort
     const roh = await r.get('/');
     const html = await roh.text();
@@ -88,7 +89,7 @@ const meta = (p, sel) => p.locator(sel).first().getAttribute('content').catch(()
     pruef(fehler.length === 0, `keine Fehler im Browser (${fehler.join(' | ')})`);
 
     console.log('3 Öffentliche Seiten: index, eigener Titel, canonical');
-    for (const [pfad, titel] of [['/hilfe', 'Hilfe · Prepped'], ['/datenschutz', 'Datenschutz · Prepped'], ['/impressum', 'Impressum · Prepped'], ['/demo', 'Prepped ausprobieren'], ['/demo/rundgang', 'So funktioniert Prepped']]) {
+    for (const [pfad, titel] of [['/hilfe', 'Hilfe · Prepped'], ['/datenschutz', 'Datenschutz · Prepped'], ['/impressum', 'Impressum · Prepped'], ['/demo', 'Demo: Prepped ohne Anmeldung ausprobieren · Prepped'], ['/demo/rundgang', 'Rundgang durch Prepped · Prepped']]) {
       await p.goto(B + pfad);
       const rob2 = await meta(p, 'meta[name=robots]');
       const besch = await meta(p, 'meta[name=description]');
