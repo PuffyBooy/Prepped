@@ -91,7 +91,7 @@ export default {
       a: "Auf matura.gv.at im Downloadbereich unter „Frühere Prüfungsaufgaben“, mit Lösungserwartungen. Zusätzliche Übungsaufgaben gibt es auf aufgabenpool.at.",
     },
   ],
-  verwandt: ["matura-lernplan", "mathematik", "pruefungsangst"],
+  verwandt: ["matura-lernplan", "mathematik", "kompensationspruefung", "pruefungsangst"],
   prepped:
     "Im Matura-Training von Prepped übst du Mathe-Aufgaben im Format der Matura, getrennt nach Teil 1 und Teil 2. Der KI-Tutor gibt dir Tipps statt fertiger Lösungen und zeigt dir anhand eines Fotos deiner Rechnung, wo der Fehler steckt.",
   inPrepped: [

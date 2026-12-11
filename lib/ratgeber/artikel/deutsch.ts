@@ -83,7 +83,7 @@ export default {
       a: "Ja, (elektronische) Wörterbücher sind erlaubt, Lexika nicht.",
     },
   ],
-  verwandt: ["matura-lernplan", "englisch", "ki-zum-lernen", "schularbeit-vorbereiten"],
+  verwandt: ["deutsch-matura-textsorten", "matura-lernplan", "englisch", "schularbeit-vorbereiten"],
   prepped:
     "In Prepped kannst du Unterlagen zu Textsorten hochladen und daraus Lernseiten und Lernkarten machen. Der KI-Tutor gibt dir Tipps zu deinem Text, statt ihn für dich zu schreiben.",
   inPrepped: [

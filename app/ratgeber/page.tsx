@@ -3,6 +3,7 @@ import Link from "next/link";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Pfeil } from "@/components/oeffentlich/Symbole";
 import { ARTIKEL } from "@/lib/ratgeber";
+import { datumKurz, heuteWien, naechstesZiel } from "@/lib/ratgeber/matura-termine";
 import type { RatgeberArtikel } from "@/lib/ratgeber/typ";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import RatgeberDaten from "./RatgeberDaten";
@@ -16,12 +17,14 @@ export const metadata: Metadata = oeffentlicheSeite({
 
 /** Ratgeber-Übersicht (öffentlich): alle Artikel aus lib/ratgeber, getrennt nach Lern-Tipps und Fächern. */
 export default function RatgeberUebersicht() {
+  // hervorgehobene Karte oben: Matura-Countdown (app/ratgeber/matura-countdown) mit Tagen bis zur nächsten Prüfung
+  const ziel = naechstesZiel(heuteWien());
   const gruppen: { id: string; titel: string; text: string; artikel: RatgeberArtikel[] }[] = [
     { id: "lern-tipps", titel: "Lern-Tipps", text: "Wie du dich auf Schularbeit, Test und Matura vorbereitest.", artikel: ARTIKEL.filter((a) => a.art === "ratgeber") },
     { id: "nach-fach", titel: "Nach Fach", text: "Was in den einzelnen Fächern zählt und wie du es übst.", artikel: ARTIKEL.filter((a) => a.art === "fach") },
   ];
   return (
-    <OeffentlicherRahmen seite="ratgeber" familie="f2">
+    <OeffentlicherRahmen seite="ratgeber" familie="f2" aktiv="ratgeber">
       <RatgeberDaten />
       <section className="o-seitenheld o-mitte o-rg-held" aria-labelledby="titel">
         <div className="o-innen">
@@ -49,6 +52,36 @@ export default function RatgeberUebersicht() {
               </a>
             ))}
           </nav>
+        </div>
+      </section>
+
+      <section className="o-rg-hervor-bereich" aria-label="Matura 2027">
+        <div className="o-innen">
+          <Link className="o-rg-hervor" href="/ratgeber/matura-countdown">
+            <span className="o-rg-hervor-zahl" aria-hidden={!ziel}>
+              {ziel ? (
+                <>
+                  <b>{ziel.tage}</b>
+                  <small>{ziel.tage === 1 ? "Tag" : "Tage"}</small>
+                </>
+              ) : (
+                <b>✓</b>
+              )}
+            </span>
+            <span className="o-rg-hervor-text">
+              <span className="o-rg-etikett">Matura 2027</span>
+              <b>Matura 2027: alle Termine und Countdown</b>
+              <span className="o-rg-auszug">
+                {ziel
+                  ? `${ziel.erste ? "Bis zur ersten Klausur" : "Bis zur nächsten Prüfung"}: ${ziel.pruefung.fach} am ${datumKurz(ziel.pruefung.datum)}. Dazu alle amtlichen Termine und Kalender-Download.`
+                  : "Matura 2027 vorbei. Alle Termine zum Nachlesen."}
+              </span>
+            </span>
+            <span className="o-rg-mehr">
+              Zum Countdown
+              <Pfeil />
+            </span>
+          </Link>
         </div>
       </section>
 

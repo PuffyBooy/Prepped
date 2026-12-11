@@ -65,7 +65,7 @@
 .oe .o-wm-o{fill:none;stroke:currentColor;stroke-width:9.29}
 .oe .o-wm-h{fill:none;stroke:var(--logo-haken);stroke-width:9.29;stroke-linecap:round;stroke-linejoin:round}
 .oe .o-nav{display:flex;gap:26px;flex:1;font-weight:500;font-size:15.5px}
-.oe .o-nav a{text-decoration:none;position:relative;padding:4px 0}
+.oe .o-nav a{text-decoration:none;position:relative;padding:4px 0;white-space:nowrap}
 .oe .o-nav a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px;background:var(--lime);transform:scaleX(0);transform-origin:left;transition:transform .2s}
 .oe .o-nav a:hover::after{transform:scaleX(1)}
 .oe .o-kopf-rechts{display:flex;align-items:center;gap:16px}
@@ -434,6 +434,11 @@
 @media (prefers-reduced-motion:reduce){
   .oe *,.oe *::before,.oe *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   .oe .o-scan{display:none}
+}
+/* sechs Punkte in der Leiste (mit Ratgeber): knapp über der Menü-Grenze etwas enger, damit nichts umbricht */
+@media (max-width:1240px){
+  .oe .o-nav{gap:18px}
+  .oe .o-kopf .o-innen{gap:20px}
 }
 @media (max-width:1100px){
   .oe .o-nav{display:none}
