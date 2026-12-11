@@ -530,7 +530,7 @@ export default function LoginFormular({
             </span>
             {sacreCoeur && (
               <span>
-                {t.sacreCoeur} <a href={sacreCoeur}>{t.hierAnmelden}</a>
+                {`${t.sacreCoeur} `}<a href={sacreCoeur}>{t.hierAnmelden}</a>
               </span>
             )}
           </>
