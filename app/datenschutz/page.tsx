@@ -88,6 +88,10 @@ export default async function DatenschutzSeite() {
                 Lehrkräfte nicht. In Gruppen sehen die anderen Mitglieder, was du dort teilst, und – nur wenn du es einschaltest – woran du gerade lernst.
               </li>
               <li>
+                Lernseiten, die du über „+ Hochladen“ nur für dich baust, sehen du, die Lehrkräfte deiner Kurse in diesem Fach und der Admin. Niemand
+                prüft sie vorher – Nutzung auf eigene Verantwortung.
+              </li>
+              <li>
                 Fragst du den <b>KI-Tutor</b> oder nutzt du eine andere KI-Funktion, gehen deine Eingaben an {ki.name}
                 {ki.usa ? " – dafür fragen wir dich vorher um deine Einwilligung" : ""}. Dein Name wird nie mitgeschickt; schreib bitte auch selbst keine
                 persönlichen Daten hinein.
@@ -354,6 +358,14 @@ export default async function DatenschutzSeite() {
                   grundlage: nutzung + "; KI nur mit Einwilligung (lit. a)",
                   dauer:
                     "Lernseiten und hochgeladene Dateien bis die Gruppe sie löscht (gehst du oder löschst du dein Konto, bleiben sie ohne deinen Namen in der Gruppe); Gespräch mit der KI und Vorprüfung 30 Tage nach dem Bau",
+                },
+                {
+                  daten:
+                    "Stoff, den du über „+ Hochladen“ nur für dich hochlädst (gewähltes Fach, freiwillig „Wofür?“ und eine eigene Prüfung mit Datum), das Gespräch mit der KI dazu und die daraus gebauten Lernseiten. Wer sie sieht: du, die Lehrkräfte deiner Kurse in diesem Fach (sie bekommen einen Hinweis im Postfach, mit deinem Namen) und der Admin. Die Seiten werden von niemandem vorher geprüft",
+                  zweck: "aus deinem Stoff sofort Lernseiten für dich bauen; der Admin kann sie für deine Klasse oder für alle freigeben (dann gilt auch deine eingetragene Prüfung für die Klasse) oder löschen",
+                  grundlage: nutzung + "; KI nur mit Einwilligung (lit. a)",
+                  dauer:
+                    "bis du oder der Admin sie löschst, spätestens mit deinem Konto; für die Klasse oder alle freigegebene Seiten bleiben (ohne deinen Namen, wenn du dein Konto löschst); Gespräch mit der KI 30 Tage nach dem Bau",
                 },
                 {
                   daten: "Meldungen über „Fehler melden“ oder per E-Mail: Seite, Grund, deine Beschreibung, Entscheidung und Begründung",

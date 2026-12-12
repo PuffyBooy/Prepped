@@ -102,10 +102,10 @@ export async function kiAnbieterLesen() {
 }
 
 /** Stand der Nutzungsbedingungen (wird oben auf der Seite angezeigt) */
-export const NUTZUNGSBEDINGUNGEN_STAND = "2026-12-03";
+export const NUTZUNGSBEDINGUNGEN_STAND = "2026-12-12";
 
 /** Stand der Datenschutzerklärung (wird oben auf der Seite angezeigt) */
-export const DATENSCHUTZ_STAND = "2026-12-11";
+export const DATENSCHUTZ_STAND = "2026-12-12";
 
 /**
  * Fassung der KI-Einwilligung. Nur ändern, wenn sich bei der KI etwas Wesentliches ändert (neuer Anbieter, neue

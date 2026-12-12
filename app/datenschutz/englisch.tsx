@@ -64,6 +64,10 @@ export default function Englisch({
             you are currently learning.
           </li>
           <li>
+            Learning pages you build just for yourself via “+ Upload” (“+ Hochladen”) are seen by you, the teachers of your courses in that subject
+            and the admin. Nobody checks them beforehand – use them at your own risk.
+          </li>
+          <li>
             If you ask the <b>AI tutor</b> or use another AI feature, what you enter goes to {kiName}
             {kiUsa ? ", and we ask for your consent before this happens" : ""}. Your name is never sent along; please do not write any personal data
             into it yourself either.
@@ -333,6 +337,14 @@ export default function Englisch({
               grundlage: nutzung + "; AI only with consent (point (a))",
               dauer:
                 "learning pages and uploaded files until the group deletes them (if you leave or delete your account, they stay in the group without your name); conversation with the AI and pre-check 30 days after building",
+            },
+            {
+              daten:
+                "Material you upload just for yourself via “+ Upload” (chosen subject, optionally “What for?” and your own test or exam with a date), the conversation with the AI about it and the learning pages built from it. Who sees them: you, the teachers of your courses in that subject (they get a note in their inbox, with your name) and the admin. Nobody checks the pages beforehand",
+              zweck: "building learning pages for you straight away from your material; the admin can release them for your class or for everyone (then the test you entered also applies to the class) or delete them",
+              grundlage: nutzung + "; AI only with consent (point (a))",
+              dauer:
+                "until you or the admin delete them, at the latest with your account; pages released for your class or for everyone stay (without your name if you delete your account); conversation with the AI 30 days after building",
             },
             {
               daten: "Reports via “Report an error” (“Fehler melden”) or by email: page, reason, your description, decision and reasons",

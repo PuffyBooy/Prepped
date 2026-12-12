@@ -74,6 +74,7 @@ import {
 } from "@/lib/db/schema";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
 import { feedbackBildPfad } from "@/lib/feedback";
+import { eigeneSchuelerThemenLoeschen } from "@/lib/schueler-stoff-admin";
 
 /** Alles, was am Server über eine Person gespeichert ist (Art. 15 und 20 DSGVO). Passwort-Hashes sind nicht dabei. */
 export async function meineDatenSammeln(userId: string) {
@@ -357,10 +358,13 @@ export async function meineDatenSammeln(userId: string) {
  * Plan-Zuweisungen (ziel_id ohne Fremdschlüssel) und Gruppen-Einladungen, die die Person geschickt oder bekommen hat,
  * werden ausdrücklich gelöscht. Hochgeladene Abgabe-Dateien: die Zeilen gehen per „cascade“, die Dateien selbst
  * räumt verwaisteAbgabeDateienLoeschen() (lib/abgaben.ts) beim nächsten stündlichen Aufräumen weg.
+ * Selbst bauen: eigene, noch private Lernseiten (thema_info.privat) werden gelöscht; freigegebene bleiben (Nutzungsbedingungen).
  * Seitenaufrufe und gezählte Tutor-Fragen bleiben nur ohne Personenbezug für die Statistik, ebenso Antworten auf die
  * kurzen Fragen (lib/umfragen.ts) – ohne Person und ohne freiwilligen Text (umfrage_gezeigt geht per „cascade“).
  */
 export async function kontoLoeschen(userId: string) {
+  // Selbst bauen: Lernseiten, die nur für diese Person gebaut und noch nicht freigegeben sind, gehen mit (sonst sähe sie niemand mehr)
+  await eigeneSchuelerThemenLoeschen(userId);
   const dateien = await db.select({ datei: mitschrift.datei }).from(mitschrift).where(eq(mitschrift.userId, userId));
   const feedbackBilder = await db.select({ bild: feedback.bild }).from(feedback).where(eq(feedback.userId, userId));
   await db.transaction(async (tx) => {
