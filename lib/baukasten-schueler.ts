@@ -21,13 +21,16 @@ import { darfThemaBearbeiten } from "@/lib/stoff";
  *       · die Person, die hochgeladen hat (thema_info.besitzerId), solange sie in der Gruppe ist
  *       · die Gruppen-Admins dieser Gruppe – aber nur freigegebene (sichtbare) Seiten, keine Entwürfe anderer
  *     Andere Mitglieder dürfen nicht bearbeiten (sie haben „Fehler melden“). Nicht in der Demo, nicht beim „Ansehen als“.
+ *   - Selbst bauen (Schalter „selbst_bauen“ oder „baukasten_schueler“): eigener privater Stoff (thema_info.privat) – nur die
+ *     Person, der er gehört (klasseId ist dann null). Dieselben Grenzen wie beim Gruppen-Stoff.
  * Was Schüler im Baukasten NICHT dürfen: veröffentlichen/verstecken, alter Editor (beides Lehrkraft-Aktionen) und
  * die KI nur mit Plus („Eigene Übungen mit KI“), Eltern-OK und solange Kostenbremse/Budget es erlauben (kiGrund).
  */
 
 export type BaukastenZugang =
   | { art: "lehrkraft" }
-  | { art: "gruppe"; klasseId: number; rolle: "hochgeladen" | "gruppen_admin" };
+  /** Schüler-Weg: Gruppen-Stoff (klasseId) oder – Selbst bauen – eigener privater Stoff (klasseId null) */
+  | { art: "gruppe"; klasseId: number | null; rolle: "hochgeladen" | "gruppen_admin" };
 
 /** Darf diese Person (Schüler:in) die Seite als Gruppen-Lernstoff bearbeiten? null = nein */
 export async function darfGruppenSeiteBearbeiten(
@@ -36,9 +39,15 @@ export async function darfGruppenSeiteBearbeiten(
 ): Promise<Extract<BaukastenZugang, { art: "gruppe" }> | null> {
   if (ich.demo || ich.ansichtVon) return null;
   const [info] = await db
-    .select({ klasseId: themaInfo.klasseId, besitzerId: themaInfo.besitzerId })
+    .select({ klasseId: themaInfo.klasseId, besitzerId: themaInfo.besitzerId, privat: themaInfo.privat })
     .from(themaInfo)
     .where(eq(themaInfo.themaId, s.themaId));
+  // Selbst bauen: eigener privater Stoff
+  if (info?.privat) {
+    if (info.besitzerId !== ich.id || ich.rolle !== "mitglied") return null;
+    if (!(await schalterAn("selbst_bauen", ich)) && !(await schalterAn("baukasten_schueler", ich))) return null;
+    return { art: "gruppe", klasseId: null, rolle: "hochgeladen" };
+  }
   if (!info?.klasseId) return null;
   if (!(await schalterAn("baukasten_schueler", ich))) return null;
   // Rechte in der Gruppe nur über lib/gruppen.ts (Demo-Welt, Mitgliedschaft)

@@ -16,6 +16,7 @@ const PFADE: [pfad: string, schalter: string][] = [
   ["/formelsammlung", "formelsammlung"],
   ["/merkzettel", "merkzettel"],
   ["/mitschriften", "mitschriften"],
+  ["/hochladen", "selbst_bauen"],
   ["/abgaben", "abgaben"],
   ["/suche", "suche"],
   ["/tutor", "ki_tutor"],

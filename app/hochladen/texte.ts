@@ -1,0 +1,73 @@
+/** Sprachdatei (lib/sprache.ts) für „Lernseiten bauen“ (/hochladen, Schalter „selbst_bauen“) und „Mein Stoff“ */
+import type { Sprachdatei } from "@/lib/sprache";
+
+const de = {
+  meta: "Lernseiten bauen",
+  kicker: "Hochladen",
+  titel: "Lernseiten bauen",
+  lead: "Lade Fotos vom Heft, Mitschriften, Arbeitsblätter oder PDFs hoch und wähl ein Fach oder eine deiner Lerngruppen. Die KI baut daraus gleich Lernseite, Lernkarten und – mit Plus – Übungen und Probetest. Ohne Freigabe: im Fach siehst nur du sie (und deine Lehrkräfte im Fach), in einer Lerngruppe alle Mitglieder.",
+  bevor: "Bevor du hochlädst",
+  regeln: [
+    "Nur eigene Unterlagen oder Schulstoff aus dem Unterricht (Mitschriften, Heft, Arbeitsblätter, Buchseiten).",
+    "Keine Fotos von Personen – auch nicht von dir selbst oder von Mitschülerinnen und Mitschülern.",
+    "Eine KI prüft die Dateien zuerst. Passt etwas nicht, wird nichts gebaut.",
+    "Die Lernseiten erstellt eine KI und niemand prüft sie vorher. Sie können Fehler enthalten – vergleich sie mit deinen Unterlagen. Nutzung auf eigene Verantwortung; Fehler kannst du auf der Seite melden.",
+  ],
+  zumTutor: "Zum Tutor",
+  meinStoff: "Mein Stoff",
+  mitschriftTeilen: "Nur eine Datei teilen, ohne Lernseiten?",
+  mitschriftLink: "Mitschrift hochladen",
+  // Vorschau
+  metaVorschau: "Vorschau",
+  zurueck: "← Lernseiten bauen",
+  vorschau: "Vorschau",
+  entwurf: "Entwurf – nur du siehst das",
+  kiHinweis: "Von einer KI erstellt – kann Fehler enthalten. Vergleich die Seite mit deinen Unterlagen.",
+  // Mein Stoff
+  metaMeins: "Mein Stoff",
+  meinsLead: "Lernseiten, die du selbst gebaut hast. „Nur für dich“ sehen außer dir nur deine Lehrkräfte im Fach und der Admin – bis der Admin sie für alle oder deine Klasse freigibt.",
+  neuBauen: "+ Neue Lernseiten bauen",
+  leer: "Noch nichts gebaut. Lad deine Unterlagen hoch – die KI macht Lernseiten daraus.",
+  nurFuerDich: "Nur für dich",
+  inGruppe: (name: string) => `Lerngruppe ${name}`,
+  seiten: (n: number) => (n === 1 ? "1 Seite" : `${n} Seiten`),
+  entwurfKurz: "wird noch gebaut",
+  pruefung: (titel: string, datum: string) => `Prüfung: ${titel} am ${datum}`,
+  fuer: (was: string) => `für ${was}`,
+};
+
+export const TEXTE: Sprachdatei<typeof de> = {
+  de,
+  en: {
+    meta: "Build study pages",
+    kicker: "Upload",
+    titel: "Build study pages",
+    lead: "Upload photos of your notebook, notes, worksheets or PDFs and pick a subject or one of your study groups. The AI turns them straight into a study page, flashcards and, with Plus, exercises and a practice test. No approval needed: in a subject only you can see them (and your teachers in that subject), in a study group all members can.",
+    bevor: "Before you upload",
+    regeln: [
+      "Only your own materials or school content from lessons (notes, notebook, worksheets, textbook pages).",
+      "No photos of people, not even of yourself or your classmates.",
+      "An AI checks the files first. If something isn't right, nothing gets built.",
+      "The study pages are made by an AI and nobody checks them first. They can contain mistakes, so compare them with your materials. Use at your own risk; you can report mistakes on the page.",
+    ],
+    zumTutor: "Go to Tutor",
+    meinStoff: "My material",
+    mitschriftTeilen: "Just share a file, without study pages?",
+    mitschriftLink: "Upload notes",
+    metaVorschau: "Preview",
+    zurueck: "← Build study pages",
+    vorschau: "Preview",
+    entwurf: "Draft, only you can see this",
+    kiHinweis: "Made by an AI, may contain mistakes. Compare the page with your materials.",
+    metaMeins: "My material",
+    meinsLead: "Study pages you built yourself. Pages marked \"Just for you\" can only be seen by you, your teachers in that subject and the admin, until the admin shares them with everyone or your class.",
+    neuBauen: "+ Build new study pages",
+    leer: "Nothing built yet. Upload your materials and the AI turns them into study pages.",
+    nurFuerDich: "Just for you",
+    inGruppe: (name) => `Study group ${name}`,
+    seiten: (n) => (n === 1 ? "1 page" : `${n} pages`),
+    entwurfKurz: "still being built",
+    pruefung: (titel, datum) => `Exam: ${titel} on ${datum}`,
+    fuer: (was) => `for ${was}`,
+  },
+};

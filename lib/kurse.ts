@@ -202,12 +202,12 @@ export async function themaInfosLesen(): Promise<Map<string, ThemaInfo>> {
 /** klasseId = Stoff einer Gruppe (Etappe 4), ki = von der KI erstellt */
 export async function themaInfoSetzen(
   themaId: string,
-  d: { besitzerId?: string | null; fuerAlle?: boolean; stufe?: number | null; wofuer?: string; klasseId?: number | null; ki?: boolean },
+  d: { besitzerId?: string | null; fuerAlle?: boolean; stufe?: number | null; wofuer?: string; klasseId?: number | null; ki?: boolean; privat?: boolean },
 ) {
   const set = Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined));
   await db
     .insert(themaInfo)
-    .values({ themaId, besitzerId: d.besitzerId ?? null, fuerAlle: d.fuerAlle ?? false, stufe: d.stufe ?? null, wofuer: d.wofuer ?? "", klasseId: d.klasseId ?? null, ki: d.ki ?? false })
+    .values({ themaId, besitzerId: d.besitzerId ?? null, fuerAlle: d.fuerAlle ?? false, stufe: d.stufe ?? null, wofuer: d.wofuer ?? "", klasseId: d.klasseId ?? null, ki: d.ki ?? false, privat: d.privat ?? false })
     .onConflictDoUpdate({ target: themaInfo.themaId, set: { ...set, aktualisiertAm: new Date() } });
 }
 

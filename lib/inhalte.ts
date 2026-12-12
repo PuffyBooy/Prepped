@@ -47,6 +47,8 @@ export const RESERVIERT = new Set([
   "g", "gruppen",
   // Etappe 11: Vokabeln & Verben (/sprachen/<fach>/<thema>)
   "sprachen",
+  // Selbst bauen: „+ Hochladen“ → Lernseiten bauen (/hochladen, /hochladen/meins)
+  "hochladen",
 ]);
 
 const fachSchema = z.object({

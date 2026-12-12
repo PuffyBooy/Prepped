@@ -29,6 +29,10 @@ export type StartDaten = {
   text?: string;
   /** true = ohne Rückfragen gleich bauen; false = zuerst mit der KI klären */
   gleich: boolean;
+  /** Selbst bauen: Ziel Lerngruppe (sonst „fach“ = nur für mich) */
+  gruppeId?: number | null;
+  /** Selbst bauen: gleich eine eigene Prüfung anlegen (nur mit Fach) */
+  pruefungNeu?: { art: string; datum: string; zeit: string } | null;
 };
 export type StartAktion = (daten: StartDaten) => Promise<Antwort>;
 export type EntscheidenAktion = (id: number, uebernehmen: boolean) => Promise<Antwort>;
@@ -67,6 +71,8 @@ type Datei = { name: string; prozent: number; groesse: number; typ: string; id?:
  * Formular: Fach (oder „KI erkennt das Fach“), Stufe (Admin) bzw. Kurs (Lehrkraft), wofür, Dateien, Hinweis → „Mach daraus Stoff“.
  * Gruppe (gruppeId): ohne Fach, Stufe, Kurs und Prüfung – nur Dateien, „wofür“ und Hinweis; Fotos werden immer im Browser
  * neu gespeichert (ohne Standort- und Kamera-Daten).
+ * Selbst bauen (selbst, /hochladen): statt Fach/Stufe/Prüfung nur „Wofür baust du?“ – ein Fach (nur für mich) oder eine
+ * eigene Lerngruppe –, „Wofür?“ als Text und freiwillig eine eigene Prüfung (Art, Datum, Uhrzeit). Hochladen mit ?selbst=1.
  */
 export function HochladenFormular({
   faecher,
@@ -80,6 +86,7 @@ export function HochladenFormular({
   schaetzen,
   grenzen,
   gruppeId,
+  selbst,
 }: {
   faecher: Fach[];
   pruefungen: Pruefung[];
@@ -96,6 +103,8 @@ export function HochladenFormular({
   grenzen?: StapelAnzeige;
   /** Etappe 4: Schüler-Upload in dieser Gruppe */
   gruppeId?: number;
+  /** Selbst bauen: eigene Lerngruppen und Prüfungs-Arten (Fächer kommen über „faecher“) */
+  selbst?: { gruppen: { id: number; name: string }[]; arten: readonly string[] };
 }) {
   const router = useRouter();
   const eingabe = useRef<HTMLInputElement>(null);
@@ -113,6 +122,15 @@ export function HochladenFormular({
   const [erlaubt, setErlaubt] = useState(false);
   const [gleich, setGleich] = useState(false);
   const [dateien, setDateien] = useState<Datei[]>([]);
+  // Selbst bauen: Ziel „f:<fach>“ oder „g:<gruppe>“, optional eigene Prüfung
+  const [ziel, setZiel] = useState(selbst && faecher.some((f) => f.slug === startFach) ? `f:${startFach}` : "");
+  const [mitPruefung, setMitPruefung] = useState(false);
+  const [art, setArt] = useState(selbst?.arten[0] ?? "");
+  const [datum, setDatum] = useState("");
+  const [zeit, setZeit] = useState("");
+  const zielFach = ziel.startsWith("f:") ? ziel.slice(2) : "";
+  const zielGruppe = ziel.startsWith("g:") ? Number(ziel.slice(2)) : null;
+  const schueler = Boolean(gruppeId || selbst);
   const [laedt, setLaedt] = useState(false);
   const [ergebnis, setErgebnis] = useState<Antwort | null>(null);
   const [schaetzung, setSchaetzung] = useState<{ vonMikro: number; bisMikro: number } | null>(null);
@@ -152,7 +170,7 @@ export function HochladenFormular({
     setLaedt(true);
     let index = dateien.length - 1;
     for (const roh of [...liste]) {
-      const datei = await verkleinern(roh, { immer: Boolean(gruppeId) });
+      const datei = await verkleinern(roh, { immer: schueler });
       index++;
       const hier = index;
       setDateien((d) => [...d, { name: datei.name, prozent: 0, groesse: datei.size, typ: datei.type }]);
@@ -161,7 +179,7 @@ export function HochladenFormular({
         setzen({ fehler: t.zuGross(maxMb) });
         continue;
       }
-      const p = new URLSearchParams({ name: datei.name, urheberrecht: "1", ...(gruppeId ? { gruppe: String(gruppeId) } : {}) });
+      const p = new URLSearchParams({ name: datei.name, urheberrecht: "1", ...(gruppeId ? { gruppe: String(gruppeId) } : selbst ? { selbst: "1" } : {}) });
       const r = await hochladen(datei, `/api/material/hochladen?${p}`, (prozent) => setzen({ prozent }));
       setzen({ prozent: 100, id: r.ok ? r.id : undefined, fehler: r.ok ? undefined : r.text });
     }
@@ -175,29 +193,66 @@ export function HochladenFormular({
       onSubmit={(e) => {
         e.preventDefault();
         uebergang(async () => {
-          const r = await startAktion({
-            fach,
-            ...(lehrkraft ? { kursId: kurs ? Number(kurs) : null } : { stufe: stufe ? Number(stufe) : null }),
-            pruefungId: pruefung ? Number(pruefung) : null,
-            wofuer,
-            hinweis,
-            materialIds: ids,
-            text: mitText ? text : "",
-            gleich,
-          });
+          const r = selbst
+            ? await startAktion({
+                fach: zielFach,
+                gruppeId: zielGruppe,
+                pruefungId: null,
+                pruefungNeu: zielFach && mitPruefung ? { art, datum, zeit } : null,
+                wofuer,
+                hinweis,
+                materialIds: ids,
+                text: mitText ? text : "",
+                gleich,
+              })
+            : await startAktion({
+                fach,
+                ...(lehrkraft ? { kursId: kurs ? Number(kurs) : null } : { stufe: stufe ? Number(stufe) : null }),
+                pruefungId: pruefung ? Number(pruefung) : null,
+                wofuer,
+                hinweis,
+                materialIds: ids,
+                text: mitText ? text : "",
+                gleich,
+              });
           setErgebnis(r);
           if (r.ok) {
             setDateien([]);
             setText("");
             setHinweis("");
             setSchaetzung(null);
+            setMitPruefung(false);
             router.refresh();
           }
         });
       }}
     >
       <div className="formular-raster">
-        {!gruppeId && (
+        {selbst && (
+          <div className="feld">
+            <label htmlFor="h-ziel">{t.wohin}</label>
+            <Auswahl id="h-ziel" className="eingabe" value={ziel} onChange={(e) => setZiel(e.target.value)}>
+              <option value="">{t.wohinWaehlen}</option>
+              <optgroup label={t.nurFuerMich}>
+                {faecher.map((f) => (
+                  <option key={f.slug} value={`f:${f.slug}`}>
+                    {f.name}
+                  </option>
+                ))}
+              </optgroup>
+              {selbst.gruppen.length > 0 && (
+                <optgroup label={t.lerngruppen}>
+                  {selbst.gruppen.map((g) => (
+                    <option key={g.id} value={`g:${g.id}`}>
+                      {g.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </Auswahl>
+          </div>
+        )}
+        {!gruppeId && !selbst && (
           <>
         <div className="feld">
           <label htmlFor="h-fach">{t.fach}</label>
@@ -257,23 +312,57 @@ export function HochladenFormular({
         )}
         <div className="feld">
           <label htmlFor="h-wofuer">
-            {gruppeId ? t.wofuer : t.alsText} <span className="leise">{t.optional}</span>
+            {selbst ? t.wofuerText : gruppeId ? t.wofuer : t.alsText} <span className="leise">{t.optional}</span>
           </label>
           <input id="h-wofuer" className="eingabe" value={wofuer} maxLength={120} placeholder={t.wofuerPlatzhalter} onChange={(e) => setWofuer(e.target.value)} />
         </div>
       </div>
+      {selbst && (
+        <div className="stapel" style={{ gap: 8 }}>
+          <label className="haken klein">
+            <input id="h-mit-pruefung" type="checkbox" checked={mitPruefung} disabled={!zielFach} onChange={(e) => setMitPruefung(e.target.checked)} />
+            <span>
+              {t.pruefungDazu} <span className="leise">{zielFach ? t.optional : t.pruefungNurFach}</span>
+            </span>
+          </label>
+          {mitPruefung && zielFach && (
+            <div className="formular-raster">
+              <div className="feld">
+                <label htmlFor="h-p-art">{t.pruefungArt}</label>
+                <Auswahl id="h-p-art" className="eingabe" value={art} onChange={(e) => setArt(e.target.value)}>
+                  {selbst.arten.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </Auswahl>
+              </div>
+              <div className="feld">
+                <label htmlFor="h-p-datum">{t.pruefungDatum}</label>
+                <input id="h-p-datum" className="eingabe" type="date" value={datum} onChange={(e) => setDatum(e.target.value)} required />
+              </div>
+              <div className="feld">
+                <label htmlFor="h-p-zeit">
+                  {t.pruefungZeit} <span className="leise">{t.optional}</span>
+                </label>
+                <input id="h-p-zeit" className="eingabe" type="time" value={zeit} onChange={(e) => setZeit(e.target.value)} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {grenzen && <StapelGrenzenZeile g={grenzen} />}
       <label className="haken klein">
         <input type="checkbox" checked={erlaubt} onChange={(e) => setErlaubt(e.target.checked)} />
         <span>
-          {gruppeId
+          {schueler
             ? t.eigeneUnterlagen
             : t.darfVerwenden}
         </span>
       </label>
       <div className="feld">
-        <label htmlFor="h-dateien">{gruppeId ? t.dateiartenGruppe : t.dateiarten}</label>
+        <label htmlFor="h-dateien">{schueler ? t.dateiartenGruppe : t.dateiarten}</label>
         <input ref={eingabe} id="h-dateien" className="eingabe" type="file" multiple accept={accept} disabled={!erlaubt || laedt || aus} onChange={(e) => dazu(e.target.files)} />
       </div>
       {dateien.length > 0 && (
@@ -337,10 +426,15 @@ export function HochladenFormular({
           {t.monatVoll(grenzen.diesenMonat, grenzen.proMonat)}
         </p>
       )}
+      {selbst && !ziel && anzahl > 0 && <p className="leise klein">{t.wohinFehlt}</p>}
       {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{m(ergebnis.text)}</p>}
       <div className="reihe">
-        <button className="knopf" type="submit" disabled={aus || laedt || startet || anzahl === 0 || (mitText && !erlaubt) || monatVoll || zuVieleDateien}>
-          {startet ? t.startet : t.machStoff}
+        <button
+          className="knopf"
+          type="submit"
+          disabled={aus || laedt || startet || anzahl === 0 || (mitText && !erlaubt) || monatVoll || zuVieleDateien || (selbst && !ziel) || (selbst && mitPruefung && Boolean(zielFach) && !datum)}
+        >
+          {startet ? t.startet : selbst ? t.machLernseiten : t.machStoff}
         </button>
         {anzahl > 0 && (
           <span className="leise klein">
