@@ -67,6 +67,12 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  selbst_bauen: {
+    name: "Selbst bauen (+ Hochladen)",
+    beschreibung: "Der Knopf „+ Hochladen“ führt Schüler:innen zu „Lernseiten bauen“: Fach oder eigene Lerngruppe wählen, die KI baut gleich Lernseiten – ohne Freigabe (nur für die Person, ihre Lehrkräfte im Fach und den Admin bzw. für die Gruppe). Optional mit eigener Prüfung.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   fehler_melden: {
     name: "Fehler melden",
     beschreibung: "Knopf „Fehler melden“ und Hinweis „Von KI erstellt“ auf Lernseiten; Meldungen landen im Admin unter Postfach → Meldungen.",

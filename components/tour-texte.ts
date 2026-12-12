@@ -60,6 +60,7 @@ const de = {
     mitLehrkraft: "Mitschrift oder Foto aus dem Unterricht hochladen – deine Lehrkraft macht Lernstoff daraus.",
     gruppe: "Mitschrift oder Foto hochladen. In einer Gruppe baut die KI daraus Lernseite, Lernkarten und Übungen für alle.",
     sonst: "Mitschrift oder Foto hochladen – daraus kann Lernstoff für dich und andere werden.",
+    selbst: "Mitschrift oder Foto hochladen, Fach oder Lerngruppe wählen – die KI baut dir gleich Lernseiten, Lernkarten und Übungen daraus.",
   },
   gruppen: {
     titel: "Gruppen",
@@ -139,6 +140,7 @@ export const TOUR_TEXTE: Sprachdatei<typeof de> = {
       mitLehrkraft: "Upload notes or a photo from class. Your teacher turns them into study material.",
       gruppe: "Upload notes or a photo. In a group, the AI turns them into a study page, flashcards and practice for everyone.",
       sonst: "Upload notes or a photo. They can become study material for you and others.",
+      selbst: "Upload notes or a photo, pick a subject or study group, and the AI builds study pages, flashcards and practice from it right away.",
     },
     gruppen: {
       titel: "Groups",

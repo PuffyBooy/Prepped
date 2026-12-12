@@ -54,7 +54,7 @@ export default async function BaukastenSeite({ params }: Props) {
   // Etappe 13: Fach-Bausteine nur mit Schalter in der Auswahl
   const faecher = await schalterAn("faecher_bausteine", ich);
   const beta = zugang.art === "gruppe" ? await istBeta("baukasten_schueler") : false;
-  const gruppenLink = zugang.art === "gruppe" ? await gruppenPfadVon(zugang.klasseId) : null;
+  const gruppenLink = zugang.art === "gruppe" && zugang.klasseId ? await gruppenPfadVon(zugang.klasseId) : null;
   // Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler (zählt nur auf dem Gruppen-Weg), Plus-Abzeichen
   const modi = (await schalterAn("baukasten_modi", ich))
     ? { modus: await modusBeimOeffnen(ich, s.id), zaehler: zugang.art === "gruppe" ? await kiZaehler(ich.id) : null, phase: await plusPhase() }
@@ -70,7 +70,7 @@ export default async function BaukastenSeite({ params }: Props) {
   return (
     <>
     <Baukasten
-      seite={{ id: s.id, titel: s.titel, themaId: s.themaId, slug: s.slug, sichtbar: s.sichtbar, fach: fach?.name ?? fachSlug, thema: thema?.titel ?? themaSlug, gruppeId: zugang.art === "gruppe" ? zugang.klasseId : null, gruppenLink, beta }}
+      seite={{ id: s.id, titel: s.titel, themaId: s.themaId, slug: s.slug, sichtbar: s.sichtbar, fach: fach?.name ?? fachSlug, thema: thema?.titel ?? themaSlug, gruppeId: zugang.art === "gruppe" ? zugang.klasseId : null, schueler: zugang.art === "gruppe", gruppenLink, beta }}
       start={s.bloecke}
       materialien={materialien}
       eigenesMaterial={material.map((m) => ({ id: m.id, titel: m.titel || m.dateiname }))}

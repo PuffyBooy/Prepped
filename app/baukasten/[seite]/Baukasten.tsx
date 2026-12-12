@@ -26,11 +26,12 @@ import { baukastenKiAktion, baukastenKlaerenAktion, baukastenSpeichernAktion, ba
  * Der Baukasten (Puck): Palette | Leinwand | Eigenschaften, oben Geräte-Vorschau, Rückgängig/Wiederholen,
  * Versionen, Vorschau und Veröffentlichen. Speichert von selbst (kurz nach jeder Änderung) die Blöcke mit
  * Layout-Blöcken; Strg+S speichert sofort und sichert die alte Fassung als Version.
+ * Selbst bauen: seite.schueler ohne gruppeId = Schüler:in bearbeitet eigenen privaten Stoff (gleiche Grenzen).
  * Etappe 5: seite.gruppeId gesetzt = Schüler:in bearbeitet Gruppen-Lernstoff (lib/baukasten-schueler.ts) – dann ohne
  * Veröffentlichen/Verstecken und alten Editor (Lehrkraft-Funktionen), „Zurück“ führt zur Lernseite.
  */
 
-type Seite = { id: number; titel: string; themaId: string; slug: string; sichtbar: boolean; fach: string; thema: string; gruppeId: number | null; /** Etappe 8: Pfad der Gruppe (lib/gruppen-link.ts) */ gruppenLink?: string | null; beta?: boolean };
+type Seite = { id: number; titel: string; themaId: string; slug: string; sichtbar: boolean; fach: string; thema: string; gruppeId: number | null; /** Schüler-Weg (Gruppen-Stoff oder selbst gebauter Stoff) */ schueler?: boolean; /** Etappe 8: Pfad der Gruppe (lib/gruppen-link.ts) */ gruppenLink?: string | null; beta?: boolean };
 type Props = {
   seite: Seite;
   start: SeitenBlock[];
@@ -364,7 +365,7 @@ function Oberflaeche({
   const startPanel = anzahl === 0 && !startZu;
   // „Mit KI aus Material“: Lehrkräfte → KI aus Material auf der Seite des Themas; Schüler:innen → KI-Knopf (Einfach)
   const kiWeg: StartKi =
-    seite.gruppeId === null
+    !seite.schueler
       ? { href: `/unterricht/stoff/thema/${seite.themaId}#neu` }
       : modi && ki.aktiv
         ? {
@@ -381,16 +382,16 @@ function Oberflaeche({
       <div className="bkx-voll" data-geraet={einfach ? "computer" : geraet} data-modus={modi ? modus : undefined}>
         <header className="bkx-leiste">
           <Link
-            href={seite.gruppeId ? `/${seite.themaId}/${seite.slug}` : `/unterricht/stoff/thema/${seite.themaId}`}
+            href={seite.schueler ? `/${seite.themaId}/${seite.slug}` : `/unterricht/stoff/thema/${seite.themaId}`}
             className="knopf geist klein"
-            aria-label={seite.gruppeId ? "Zurück zur Lernseite" : "Zurück zum Thema"}
+            aria-label={seite.schueler ? "Zurück zur Lernseite" : "Zurück zum Thema"}
           >
             ←
           </Link>
           <div className="bkx-leiste-titel">
             <b>
               {seite.titel}
-              {seite.gruppeId !== null && seite.beta !== false && <BetaAbzeichen titel="Neu: Lernstoff der Gruppe selbst nachbessern" />}
+              {seite.gruppeId !== null && seite.schueler && seite.beta !== false && <BetaAbzeichen titel="Neu: Lernstoff der Gruppe selbst nachbessern" />}
             </b>
             <span className={`bkx-status bkx-status-${status.art}`} role="status" aria-live="polite" data-speichern={status.art}>
               {statusText}
@@ -456,7 +457,7 @@ function Oberflaeche({
           </Link>
           {/* Veröffentlichen/Verstecken nur für Lehrkräfte (die Aktionen prüfen das auch am Server). Der alte Editor hat
               keinen Knopf mehr, seine Adresse /unterricht/stoff/seite/<id> bleibt (Vorschläge, Links von früher). */}
-          {seite.gruppeId === null && (
+          {!seite.schueler && (
             <>
               <button
                 type="button"
@@ -556,7 +557,7 @@ function Oberflaeche({
               </span>
               <h1>{seite.titel}</h1>
             </div>
-            {startPanel && <StartPanel ki={kiWeg} leer={() => setStartZu(true)} lehrkraft={seite.gruppeId === null} />}
+            {startPanel && <StartPanel ki={kiWeg} leer={() => setStartZu(true)} lehrkraft={!seite.schueler} />}
             {/* Puck braucht die Ablage auch, solange das Start-Panel davor steht – nur ausgeblendet */}
             <div className="bkx-start-huelle" hidden={startPanel}>
               <Puck.Preview />
@@ -932,7 +933,7 @@ function KiBereich({
           {eigenesMaterial.length === 0 ? (
             <p className="leise klein">
               Noch kein Material in diesem Thema.{" "}
-              {seite.gruppeId ? <Link href={`${seite.gruppenLink ?? "/gruppen"}/hochladen`}>Unterlagen hochladen</Link> : <Link href={`/unterricht/stoff/thema/${seite.themaId}`}>Material hochladen</Link>}
+              {seite.gruppeId ? <Link href={`${seite.gruppenLink ?? "/gruppen"}/hochladen`}>Unterlagen hochladen</Link> : seite.schueler ? <Link href="/hochladen">Unterlagen hochladen</Link> : <Link href={`/unterricht/stoff/thema/${seite.themaId}`}>Material hochladen</Link>}
             </p>
           ) : (
             <>

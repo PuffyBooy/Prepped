@@ -61,6 +61,8 @@ function Vorschlag({ v, sprache }: { v: VorschlagAnzeige | null; sprache: Sprach
  * und den Knöpfen Freigeben/Verwerfen/Nochmal. Gleich für Admin und Lehrkraft; die Aktionen kommen als Props.
  * Etappe 4 (gruppe): Schüler-Upload in einer Gruppe – „Für die Gruppe freigeben“, Seiten öffnen die Vorschau der Gruppe
  * (seitenLink), keine Kosten.
+ * Selbst bauen (selbst, /hochladen): Stapel „nur für mich“ und in Lerngruppen gemischt – freigegeben wird von selbst, die
+ * Knöpfe bleiben nur für Themen, bei denen das nicht ging (z. B. keine Seite gebaut). Keine Kosten.
  */
 export default async function StoffBauKarten({
   liste,
@@ -70,6 +72,7 @@ export default async function StoffBauKarten({
   kurse,
   nochmalPlus,
   gruppe = false,
+  selbst = false,
   seitenLink = "/unterricht/stoff/seite/",
 }: {
   liste: StoffBauEintrag[];
@@ -83,6 +86,8 @@ export default async function StoffBauKarten({
   nochmalPlus?: { frei: boolean; titel: string | null };
   /** Etappe 4: Stapel eines Schüler-Uploads in einer Gruppe */
   gruppe?: boolean;
+  /** Selbst bauen: Stapel von /hochladen */
+  selbst?: boolean;
   /** wohin eine gebaute Seite führt (davor kommt die Seiten-id) */
   seitenLink?: string;
 }) {
@@ -98,6 +103,8 @@ export default async function StoffBauKarten({
         const themen = b.plan?.themen ?? [];
         const offen = themen.filter((t) => (t.status ?? "entwurf") === "entwurf");
         const faecherImStapel = [...new Set(themen.map((t) => t.fachName || t.fach).filter(Boolean))];
+        const zielText = selbst ? (b.klasseId ? tx.fuerGruppe : tx.fuerMich) : gruppe ? tx.fuerGruppe : undefined;
+        const alleText = selbst ? (b.klasseId ? tx.alleFuerGruppe : tx.alleFuerMich) : gruppe ? tx.alleFuerGruppe : undefined;
         const kopf = b.fach ? (themen.find((t) => t.fach === b.fach)?.fachName ?? b.fach) : faecherImStapel.length ? faecherImStapel.join(", ") : tx.fachErkennt;
         return (
           <article key={b.id} className={`panel stapel bau-karte${b.status === "fertig" ? " fertig" : ""}`} style={{ gap: 10 }}>
@@ -108,6 +115,7 @@ export default async function StoffBauKarten({
                 {b.wofuer ? tx.fuer(b.wofuer) : ""}
               </b>
               <span className="reihe" style={{ gap: 6 }}>
+                {selbst && <span className="abzeichen grau" data-ziel={b.klasseId ? "gruppe" : "ich"}>{b.klasseId ? tx.zielGruppe : tx.zielIch}</span>}
                 {/* Idee 3/9: solange die KI liest, plant oder baut, denkt das Kästchen neben dem Stand (nur mit Wow-Momenten) */}
                 {(b.status === "plant" || b.status === "baut" || b.status === "denkt") && <Kaestchen zustand="denkt" groesse={26} className="nur-wow" />}
                 <span className={`abzeichen${b.status === "fertig" ? " lime" : b.status === "fehler" ? " warn" : " grau"}`}>{tx.status[b.status] ?? b.status}</span>
@@ -177,16 +185,16 @@ export default async function StoffBauKarten({
                       kurse={kurse}
                       kursVorauswahl={vorauswahl}
                       nochmalPlus={nochmalPlus}
-                      freigebenText={gruppe ? tx.fuerGruppe : undefined}
+                      freigebenText={zielText}
                     />
                   )}
                 </div>
               );
             })}
             {(offen.length > 0 || b.status === "fehler") && b.status !== "plant" && (
-              <BauEntscheiden id={b.id} fertig={b.status === "fertig" && offen.length > 0} aktion={entscheiden} freigebenText={gruppe ? tx.alleFuerGruppe : undefined} />
+              <BauEntscheiden id={b.id} fertig={b.status === "fertig" && offen.length > 0} aktion={entscheiden} freigebenText={alleText} />
             )}
-            {!gruppe && <p className="bau-kosten leise klein">{tx.kosten(dollarText(b.kostenMikro ?? 0))}</p>}
+            {!gruppe && !selbst && <p className="bau-kosten leise klein">{tx.kosten(dollarText(b.kostenMikro ?? 0))}</p>}
           </article>
         );
       })}

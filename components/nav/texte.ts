@@ -102,6 +102,7 @@ const NAV_EN: Record<string, string> = {
   Dranbleiben: "Stay on track",
   Formelsammlung: "Formula booklet",
   Merkzettel: "Saved",
+  "Mein Stoff": "My material",
   "Meine Klasse": "My class",
   "Deine Schulklasse und ihre Termine": "Your class and its dates",
   "Meine Klassen": "My classes",

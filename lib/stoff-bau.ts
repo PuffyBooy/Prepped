@@ -1,7 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { and, desc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { fachInfo, kiAuftrag, kiNutzung, kurs, material, pruefung, stoffBau, stoffThema, themaInfo } from "@/lib/db/schema";
@@ -32,6 +32,9 @@ type Inhalt = Anthropic.Beta.BetaContentBlockParam;
  * 3. Jedes Thema wird einzeln freigegeben, verworfen oder mit einem Hinweis nochmal gebaut.
  * Etappe 4: auch Schüler laden in einer Gruppe hoch (stoff_bau.klasse_id, /gruppen/[id]/hochladen). Dann läuft vorher die
  * Vorprüfung (lib/vorpruefung.ts), die Themen gehören der Gruppe (thema_info.klasse_id) und nur deren Mitglieder sehen sie.
+ * Selbst bauen (Schalter „selbst_bauen“, /hochladen, lib/selbst-bauen.ts): Schüler:innen bauen „nur für mich“ in einem Fach
+ * (stoff_bau.privat → thema_info.privat) oder für eine eigene Lerngruppe. Dann gibt es keinen Freigabe-Klick: nach dem
+ * Bauen gibt seitenBauen jedes fertige Thema gleich frei (autoFreigabe; Gruppe: plan.sofort).
  */
 
 const SEITEN_ARTEN = ["stoff", "uebungen", "lernkarten", "probetest"] as const satisfies readonly Vorlage[];
@@ -54,8 +57,11 @@ export type PlanThema = {
   kursId?: number | null;
   seiten: PlanSeite[];
 };
-/** runden = wie viele Planungs-Runden schon fertig sind (nach einem Neustart geht es dort weiter) */
-export type Plan = { hinweis: string; themen: PlanThema[]; runden?: number };
+/**
+ * runden = wie viele Planungs-Runden schon fertig sind (nach einem Neustart geht es dort weiter).
+ * sofort = Selbst bauen in einer Lerngruppe: fertige Themen gleich für die Gruppe freigeben (ohne Klick).
+ */
+export type Plan = { hinweis: string; themen: PlanThema[]; runden?: number; sofort?: boolean };
 
 /** Eine Nachricht im Gespräch vor dem Bauen */
 export type ChatNachricht = { von: "ki" | "ich"; text: string; fragen?: string[]; zeit: string };
@@ -71,6 +77,9 @@ export type VorschlagAnzeige = {
 export type StoffBauEintrag = {
   id: number;
   status: string;
+  /** Etappe 4: Stapel in dieser Gruppe; Selbst bauen: privat = „nur für mich“ */
+  klasseId: number | null;
+  privat: boolean;
   fach: string | null;
   stufe: number | null;
   wofuer: string;
@@ -338,6 +347,16 @@ ${DATEN_REGEL}`;
 
 const zahlen = (x: unknown) => (Array.isArray(x) ? x : []).filter((v): v is number => typeof v === "number" && Number.isInteger(v));
 
+/** Stapel einer Schülerin/eines Schülers: in einer Gruppe (Etappe 4) oder „nur für mich“ (Selbst bauen) */
+function schuelerStapel(b: { klasseId: number | null; privat: boolean }) {
+  return Boolean(b.klasseId) || b.privat;
+}
+
+/** Fertige Themen gleich freigeben (ohne Klick)? Selbst bauen: „nur für mich“ immer, in der Gruppe mit plan.sofort */
+function autoFreigabe(b: { klasseId: number | null; privat: boolean }, plan: Plan) {
+  return b.privat || (Boolean(b.klasseId) && plan.sofort === true);
+}
+
 /** Nur plausible Daten: JJJJ-MM-TT, höchstens 1 Jahr in der Zukunft, höchstens 2 Jahre alt – sonst heute */
 export function datumPruefen(d: string, heute: string) {
   const m = /^\d{4}-\d{2}-\d{2}$/.exec(d.trim());
@@ -358,6 +377,7 @@ function planNormal(roh: unknown, b: { fach: string | null; pruefungId: number |
   return {
     hinweis: typeof p.hinweis === "string" ? p.hinweis : "",
     runden: typeof p.runden === "number" ? p.runden : undefined,
+    ...(p.sofort === true ? { sofort: true } : {}),
     themen: (Array.isArray(p.themen) ? p.themen : []).map((t) => ({
       themaId: String(t.themaId ?? ""),
       titel: String(t.titel ?? ""),
@@ -449,8 +469,13 @@ export async function stoffBauStarten(
     gleich?: boolean;
     /** Etappe 4: Schüler-Upload in dieser Gruppe (die aufrufende Aktion prüft Recht und Schalter) */
     klasseId?: number | null;
+    /** Selbst bauen „nur für mich“ (Fach fest, ohne Gruppe): Themen werden privat und gleich freigegeben */
+    privat?: boolean;
+    /** Selbst bauen in einer Gruppe: fertige Themen gleich für die Gruppe freigeben (plan.sofort) */
+    sofort?: boolean;
   },
 ): Promise<number> {
+  if (d.privat && (d.klasseId || !d.fach)) throw new NutzerFehler("Bitte ein Fach wählen.");
   // Kostenbremse: bei 100 % und „Uploads pausieren“ keine neuen Stapel (lib/kostenbremse.ts)
   const sperre = await (await import("@/lib/kostenbremse")).uploadSperre(ich);
   if (sperre) throw new NutzerFehler(sperre);
@@ -470,6 +495,9 @@ export async function stoffBauStarten(
       materialIds: d.materialIds,
       kursId: d.kursId ?? null,
       klasseId: d.klasseId ?? null,
+      privat: Boolean(d.privat),
+      // leerer Plan, der sich nur merkt: nach dem Bauen gleich für die Gruppe freigeben (planNormal behält „sofort“)
+      plan: d.sofort && d.klasseId ? { hinweis: "", themen: [], sofort: true } : null,
       status: gleich ? "plant" : "denkt",
     })
     .returning({ id: stoffBau.id });
@@ -491,7 +519,7 @@ async function klaerenEinreihen(id: number, ich: AktuellerNutzer, runde: number)
  * die Einwilligung inzwischen widerrufen wurde. Lehrkräfte/Admins: keine Prüfung (Rechtsgrundlage Unterricht).
  */
 async function einwilligungImJob(b: typeof stoffBau.$inferSelect, ich: AktuellerNutzer) {
-  if (!b.klasseId) return;
+  if (!schuelerStapel(b)) return;
   const grund = await schuelerKiEinwilligungGrund(ich);
   if (grund) throw new NutzerFehler(grund);
 }
@@ -695,17 +723,24 @@ type RundeKontext = {
 };
 
 async function rundeKontext(b: typeof stoffBau.$inferSelect, plan: Plan, ich: AktuellerNutzer): Promise<RundeKontext> {
-  // Etappe 4: Schüler-Upload in einer Gruppe – auch für den Admin wie eine Person in der Gruppe
+  // Etappe 4: Schüler-Upload in einer Gruppe – auch für den Admin wie eine Person in der Gruppe (ebenso Selbst bauen)
   const gruppe = b.klasseId ?? null;
-  const admin = ich.rolle === "admin" && !gruppe;
+  const schueler = schuelerStapel(b);
+  const admin = ich.rolle === "admin" && !schueler;
   const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
   const fachName = new Map(faecher.map((f) => [f.slug, f.name]));
   const fest = b.fach && fachName.has(b.fach) ? b.fach : null;
   if (b.fach && !fest) throw new NutzerFehler("Dieses Fach gibt es nicht mehr.");
 
-  // bestehende Themen: Admin alle (des Fachs), Lehrkraft nur ihre eigenen, Gruppe nur die eigenen dieser Gruppe;
-  // dazu die Themen aus früheren Runden
-  const eigene = admin ? null : gruppe ? await eigeneGruppenThemaIds(ich, gruppe) : await eigeneThemaIds(ich);
+  // bestehende Themen: Admin alle (des Fachs), Lehrkraft nur ihre eigenen, Gruppe nur die eigenen dieser Gruppe,
+  // Selbst bauen nur die eigenen privaten; dazu die Themen aus früheren Runden
+  const eigene = admin
+    ? null
+    : gruppe
+      ? await eigeneGruppenThemaIds(ich, gruppe)
+      : b.privat
+        ? await eigenePrivatThemaIds(ich)
+        : await eigeneThemaIds(ich);
   const bekannt = new Map<string, BekanntesThema>();
   for (const f of faecher) {
     if (fest && f.slug !== fest) continue;
@@ -716,8 +751,15 @@ async function rundeKontext(b: typeof stoffBau.$inferSelect, plan: Plan, ich: Ak
     const [fach, slug] = t.themaId.split("/");
     bekannt.set(t.themaId, { id: t.themaId, fach, slug, titel: t.titel });
   }
-  const pruefungen = gruppe ? [] : await kommendePruefungen(ich);
-  const [formPruefung] = b.pruefungId && !gruppe ? await db.select().from(pruefung).where(and(eq(pruefung.id, b.pruefungId), isNull(pruefung.nurFuer))) : [];
+  const pruefungen = schueler ? [] : await kommendePruefungen(ich);
+  // Selbst bauen: die eigene Prüfung (nur_fuer = die Person), die /hochladen gleich mit angelegt hat
+  const [formPruefung] = !b.pruefungId
+    ? []
+    : b.privat
+      ? await db.select().from(pruefung).where(and(eq(pruefung.id, b.pruefungId), eq(pruefung.nurFuer, ich.id)))
+      : !gruppe
+        ? await db.select().from(pruefung).where(and(eq(pruefung.id, b.pruefungId), isNull(pruefung.nurFuer)))
+        : [];
   return {
     admin,
     wer: werText(ich, b),
@@ -733,8 +775,8 @@ async function rundeKontext(b: typeof stoffBau.$inferSelect, plan: Plan, ich: Ak
 }
 
 /** „des Admins“, „der Lehrkraft“ oder (Schüler-Upload in einer Gruppe) „der Person“ – für Prompts und Aufträge */
-function werText(ich: AktuellerNutzer, b: { klasseId: number | null }) {
-  if (b.klasseId) return "der Person";
+function werText(ich: AktuellerNutzer, b: { klasseId: number | null; privat: boolean }) {
+  if (schuelerStapel(b)) return "der Person";
   return ich.rolle === "admin" ? "des Admins" : "der Lehrkraft";
 }
 
@@ -744,6 +786,15 @@ async function eigeneGruppenThemaIds(ich: AktuellerNutzer, klasseId: number): Pr
     .select({ id: themaInfo.themaId })
     .from(themaInfo)
     .where(and(eq(themaInfo.besitzerId, ich.id), eq(themaInfo.klasseId, klasseId)));
+  return new Set(z.map((x) => x.id));
+}
+
+/** Eigene private Themen dieser Person (Selbst bauen): nur dazu darf neues Material „dazukommen“ */
+async function eigenePrivatThemaIds(ich: AktuellerNutzer): Promise<Set<string>> {
+  const z = await db
+    .select({ id: themaInfo.themaId })
+    .from(themaInfo)
+    .where(and(eq(themaInfo.besitzerId, ich.id), eq(themaInfo.privat, true)));
   return new Set(z.map((x) => x.id));
 }
 
@@ -760,6 +811,7 @@ function kopfText(b: typeof stoffBau.$inferSelect, k: RundeKontext, dateienText:
         : `Fächer (Ordnername: Name):\n${faecher.map((f) => `- ${f.slug}: ${f.name}`).join("\n")}\nPasst keins, lass „fach“ leer und schlag in „fachNeu“ ein neues Fach vor.`,
     b.stufe ? `Für die ${b.stufe}. Klasse Gymnasium (AHS)` : "",
     b.klasseId ? "Das Material hat eine Schülerin oder ein Schüler hochgeladen. Die Seiten sind zum Lernen für ihre Lerngruppe." : "",
+    b.privat ? "Das Material hat eine Schülerin oder ein Schüler hochgeladen. Die Seiten sind zum Lernen für sie oder ihn selbst." : "",
     b.wofuer ? `Wofür: ${b.wofuer}` : "",
     fest
       ? themenListe.length
@@ -903,7 +955,7 @@ async function themenUmsetzen(b: typeof stoffBau.$inferSelect, plan: Plan, ich: 
     const vorhanden = nachName.get(name.toLowerCase()) ?? neueFaecher.get(name.toLowerCase());
     if (vorhanden) return { fach: vorhanden, neu: neueFaecher.has(name.toLowerCase()) };
     // Schüler-Upload: kein neues Fach für die ganze Plattform anlegen
-    if (b.klasseId) return null;
+    if (schuelerStapel(b)) return null;
     const neuSlug = freierSlug(slugAus(name) === "seite" ? "fach" : slugAus(name), fachSlugs, RESERVIERT);
     await fachAnlegen(ich, neuSlug, name);
     fachSlugs.add(neuSlug);
@@ -964,6 +1016,8 @@ async function themenUmsetzen(b: typeof stoffBau.$inferSelect, plan: Plan, ich: 
         themaId = `${f.fach}/${slug}`;
         // Etappe 4: Schüler-Upload – das Thema gehört gleich der Gruppe (auch als Entwurf; wird mit der Gruppe gelöscht)
         if (b.klasseId) await themaInfoSetzen(themaId, { klasseId: b.klasseId });
+        // Selbst bauen: privat schon als Entwurf (gehört der Person, sonst sieht es niemand außer dem Admin)
+        if (b.privat) await themaInfoSetzen(themaId, { besitzerId: ich.id, privat: true });
         bekannt.set(themaId, { id: themaId, fach: f.fach, slug, titel: titel || "Neues Thema" });
       }
       // Prüfung: die im Formular gewählte gilt für alle Themen ihres Fachs; sonst die der KI (wenn sie passt)
@@ -1065,17 +1119,28 @@ async function seitenBauen(id: number, ich: AktuellerNutzer) {
   await db.update(stoffBau).set({ status, fertigAm: new Date() }).where(eq(stoffBau.id, id));
   const fach = [...new Set(plan.themen.map((t) => t.fach))].join(", ");
   await protokollieren("info", "ki", `Stoff-Bau #${id} (${fach}): ${plan.themen.length} Themen, ${plan.themen.reduce((n, t) => n + t.seiten.length, 0)} Seiten`, { id: ich.id, name: ich.benutzername });
+  // Selbst bauen: ohne Freigabe-Klick – jedes fertige Thema gleich freigeben (ohne gebaute Seite bleibt es Entwurf)
+  const [b] = await db.select({ klasseId: stoffBau.klasseId, privat: stoffBau.privat }).from(stoffBau).where(eq(stoffBau.id, id));
+  if (b && autoFreigabe(b, plan)) {
+    for (const t of plan.themen) if (t.status === "entwurf") await stoffBauThemaFreigeben(ich, id, t.themaId);
+  }
 }
 
 /* ------------------------------ Liste ------------------------------ */
 
 /** Die letzten Stapel mit dem Stand jeder Seite, Fach-Namen, Prüfung, Dateinamen und Kosten */
-export async function stoffBauListe(userId: string, opt: { klasseId?: number } = {}): Promise<StoffBauEintrag[]> {
-  // Etappe 4: mit klasseId nur die Stapel dieser Gruppe, sonst nur die ohne Gruppe (Admin/Lehrkraft)
+export async function stoffBauListe(userId: string, opt: { klasseId?: number; selbst?: boolean } = {}): Promise<StoffBauEintrag[]> {
+  // Etappe 4: mit klasseId nur die Stapel dieser Gruppe, sonst nur die ohne Gruppe (Admin/Lehrkraft).
+  // Selbst bauen (/hochladen): die eigenen „nur für mich“ und die in Gruppen
+  const filter = opt.selbst
+    ? or(eq(stoffBau.privat, true), isNotNull(stoffBau.klasseId))
+    : opt.klasseId
+      ? eq(stoffBau.klasseId, opt.klasseId)
+      : and(isNull(stoffBau.klasseId), eq(stoffBau.privat, false));
   const liste = await db
     .select()
     .from(stoffBau)
-    .where(and(eq(stoffBau.userId, userId), opt.klasseId ? eq(stoffBau.klasseId, opt.klasseId) : isNull(stoffBau.klasseId)))
+    .where(and(eq(stoffBau.userId, userId), filter))
     .orderBy(desc(stoffBau.erstelltAm))
     .limit(10);
   const plaene = new Map(liste.map((b) => [b.id, planNormal(b.plan, b)]));
@@ -1090,7 +1155,13 @@ export async function stoffBauListe(userId: string, opt: { klasseId?: number } =
       ? db.select({ id: kiAuftrag.id, status: kiAuftrag.status, seiteId: kiAuftrag.seiteId, ergebnis: kiAuftrag.ergebnis, fehler: kiAuftrag.fehler }).from(kiAuftrag).where(inArray(kiAuftrag.id, auftragIds))
       : [],
     materialIds.length ? db.select({ id: material.id, titel: material.titel, dateiname: material.dateiname }).from(material).where(inArray(material.id, materialIds)) : [],
-    pruefungIds.length ? db.select({ id: pruefung.id, titel: pruefung.titel, datum: pruefung.datum }).from(pruefung).where(and(inArray(pruefung.id, pruefungIds), isNull(pruefung.nurFuer))) : [],
+    // dazu die eigenen Prüfungen der Person (Selbst bauen) – fremde eigene Prüfungen nie
+    pruefungIds.length
+      ? db
+          .select({ id: pruefung.id, titel: pruefung.titel, datum: pruefung.datum })
+          .from(pruefung)
+          .where(and(inArray(pruefung.id, pruefungIds), or(isNull(pruefung.nurFuer), eq(pruefung.nurFuer, userId))))
+      : [],
     db.select({ slug: fachInfo.slug, name: fachInfo.name }).from(fachInfo),
   ]);
   const nachId = new Map(auftraege.map((a) => [a.id, a]));
@@ -1131,6 +1202,8 @@ export async function stoffBauListe(userId: string, opt: { klasseId?: number } =
     return {
       id: b.id,
       status: b.status,
+      klasseId: b.klasseId,
+      privat: b.privat,
       fach: b.fach,
       stufe: b.stufe,
       wofuer: b.wofuer,
@@ -1210,6 +1283,7 @@ export async function stoffBauThemaFreigeben(ich: AktuellerNutzer, bauId: number
   const { b, t, laufend } = r;
   if (laufend) return { ok: false, text: "Die Seiten dieses Themas werden noch gebaut – bitte warten." };
   if (b.klasseId) return gruppenThemaFreigeben(ich, b, t);
+  if (b.privat) return privatThemaFreigeben(ich, b, t);
   const admin = ich.rolle === "admin";
   const [fach, slug] = t.themaId.split("/");
 
@@ -1276,6 +1350,33 @@ async function gruppenThemaFreigeben(ich: AktuellerNutzer, b: typeof stoffBau.$i
     name: ich.benutzername,
   });
   return { ok: true, text: `Für die Gruppe freigegeben – ${seitenIds.length} ${seitenIds.length === 1 ? "Seite ist" : "Seiten sind"} jetzt da.` };
+}
+
+/**
+ * Selbst bauen „nur für mich“: Thema freigeben – Seiten + Thema sichtbar, das Thema bleibt privat (thema_info.privat) und
+ * gehört der Person; sehen dürfen es nur sie, der Admin und ihre Lehrkräfte im Fach (lib/zugang.ts). Die eigene Prüfung
+ * aus dem Formular (nur_fuer = die Person, gleiches Fach) bekommt das Thema dazu. Kein Kurs, keine Stufe.
+ */
+async function privatThemaFreigeben(ich: AktuellerNutzer, b: typeof stoffBau.$inferSelect, t: PlanThema): Promise<Ergebnis> {
+  const [fach, slug] = t.themaId.split("/");
+  const seitenIds = t.seiten.map((s) => s.seiteId).filter((x): x is number => Boolean(x));
+  if (!seitenIds.length) return { ok: false, text: "Für dieses Thema wurde keine Seite gebaut – verwerfen oder nochmal bauen." };
+  for (const sid of seitenIds) await seiteEinstellungen(sid, { sichtbar: true });
+  const th = await dbThemaLesen(fach, slug);
+  if (th && !th.sichtbar) await db.update(stoffThema).set({ sichtbar: true }).where(eq(stoffThema.id, th.id));
+  await themaInfoSetzen(t.themaId, { besitzerId: ich.id, privat: true, klasseId: null, ki: true, fuerAlle: false, stufe: null, ...(b.wofuer ? { wofuer: b.wofuer } : {}) });
+  if (b.pruefungId) {
+    const [p] = await db.select().from(pruefung).where(and(eq(pruefung.id, b.pruefungId), eq(pruefung.nurFuer, ich.id)));
+    if (p && p.fach === fach && !p.themen.includes(slug)) await db.update(pruefung).set({ themen: [...p.themen, slug] }).where(eq(pruefung.id, p.id));
+  }
+  const auftragIds = t.seiten.map((s) => s.auftragId).filter((x): x is number => Boolean(x));
+  if (auftragIds.length) await db.update(kiAuftrag).set({ status: "uebernommen" }).where(inArray(kiAuftrag.id, auftragIds));
+  await themaStatusSetzen(b.id, t.themaId, "freigegeben");
+  await protokollieren("info", "stoff", `Stoff-Bau #${b.id}: ${t.themaId} selbst gebaut, nur für die Person freigegeben (${seitenIds.length} Seiten)`, {
+    id: ich.id,
+    name: ich.benutzername,
+  });
+  return { ok: true, text: `Fertig – ${seitenIds.length} ${seitenIds.length === 1 ? "Seite ist" : "Seiten sind"} jetzt für dich da.` };
 }
 
 /** Ein Thema verwerfen: gebaute Seiten löschen, neues Thema löschen, Material zurücksetzen, leeres neues Fach löschen */
@@ -1400,6 +1501,33 @@ export async function seiteInEigenemStapel(seiteId: number, userId: string, klas
     .from(kiAuftrag)
     .innerJoin(themaInfo, eq(themaInfo.themaId, kiAuftrag.themaId))
     .where(and(eq(kiAuftrag.seiteId, seiteId), eq(kiAuftrag.userId, userId), eq(themaInfo.klasseId, klasseId)))
+    .limit(1);
+  return Boolean(a);
+}
+
+/* ------------------------------ Selbst bauen ------------------------------ */
+
+/** Selbst bauen (/hochladen): Stapel dieser Person – „nur für mich“ (privat) oder in einer Gruppe (klasseId zurück) */
+export async function selbstStapelLesen(id: number, userId: string) {
+  const [b] = await db
+    .select({ id: stoffBau.id, klasseId: stoffBau.klasseId, privat: stoffBau.privat })
+    .from(stoffBau)
+    .where(and(eq(stoffBau.id, id), eq(stoffBau.userId, userId)));
+  return b && (b.privat || b.klasseId) ? b : null;
+}
+
+/**
+ * Vorschau unter /hochladen: nur Seiten, die die KI für diese Person gebaut hat, in einem Thema, das ihr gehört und privat
+ * oder Stoff einer Gruppe ist (auch Entwürfe).
+ */
+export async function seiteInSelbstStapel(seiteId: number, userId: string) {
+  const [a] = await db
+    .select({ id: kiAuftrag.id })
+    .from(kiAuftrag)
+    .innerJoin(themaInfo, eq(themaInfo.themaId, kiAuftrag.themaId))
+    .where(
+      and(eq(kiAuftrag.seiteId, seiteId), eq(kiAuftrag.userId, userId), or(eq(themaInfo.privat, true), isNotNull(themaInfo.klasseId))),
+    )
     .limit(1);
   return Boolean(a);
 }
