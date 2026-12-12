@@ -14,9 +14,14 @@ import { geraetLesen } from "@/lib/geraet-merken";
 import SozialKnoepfe from "@/components/SozialKnoepfe";
 import { sozialFehlerText } from "@/lib/sozial-fehler";
 import { sozialSichtbar } from "@/lib/sozial-login";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { meldung } from "@/lib/texte/meldungen";
+import { TEXTE } from "./texte";
 
 // nicht in Suchmaschinen, aber Links von hier dürfen verfolgt werden
-export const metadata: Metadata = { title: "Anmelden", robots: { index: false, follow: true } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel, robots: { index: false, follow: true } };
+}
 
 type Props = { searchParams: Promise<{ passwort?: string; weiter?: string; schule?: string; error?: string; name?: string | string[] }> };
 
@@ -53,20 +58,22 @@ export default async function LoginSeite({ searchParams }: Props) {
   const schule = s && istOffiziell(s) ? { name: s.name, slug: s.slug, logo: s.logo, akzentfarbe: s.akzentfarbe } : null;
   // Etappe 9: „Mit Google weiter“ nur mit Zugangsdaten und Schalter (lib/sozial-login.ts); Fehler nach der Rückkehr
   const anbieter = await sozialSichtbar();
-  const sozialFehler = sozialFehlerText(typeof error === "string" ? error.slice(0, 80) : null);
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const sozialFehler = meldung(sozialFehlerText(typeof error === "string" ? error.slice(0, 80) : null), sprache);
   return (
     <AuthRahmen
       schule={schule}
-      liste={schule ? [{ text: "Hausübung", stand: "ja" }, { text: "Vokabeln", stand: "ja" }, { text: "Schularbeit" }] : undefined}
+      liste={schule ? [{ text: t.schulListe[0], stand: "ja" }, { text: t.schulListe[1], stand: "ja" }, { text: t.schulListe[2] }] : undefined}
     >
       <LoginFormular
         meldung={
           passwort === "neu"
-            ? "Dein neues Passwort ist gespeichert. Melde dich jetzt damit an."
+            ? t.passwortNeu
             : vorName
-              ? `Dein Konto ist hier${inst ? ` bei ${inst.name}` : ""}. Melde dich mit deinem Passwort an.`
+              ? t.kontoHier(inst ? inst.name : null)
               : ziel
-                ? "Melde dich an – danach geht es direkt weiter."
+                ? t.danachWeiter
                 : undefined
         }
         weiter={ziel}

@@ -16,8 +16,12 @@ import { schalterAn } from "@/lib/schalter";
 import { offeneRegistrierungLesen } from "@/lib/schulwahl";
 import { nutzerLesen } from "@/lib/session";
 import { sozialSichtbar } from "@/lib/sozial-login";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = { title: "Du bist eingeladen", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel, robots: { index: false, follow: false } };
+}
 
 /**
  * Etappe 9 · „Lena lädt dich ein“ (Entwurf „Freunde einladen“, Handy 3): Startseite nach einem persönlichen
@@ -38,35 +42,37 @@ export default async function EingeladenSeite() {
   const vorname = u?.mind14 === false ? "" : (u?.vorname.trim().split(/\s+/)[0] ?? "");
   const bild = await bildVon(e.id, await schalterAn("avatar", e));
   const anbieter = offen ? await sozialSichtbar() : [];
-  const wer = vorname || "Jemand aus deiner Klasse";
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const wer = vorname || t.jemand;
   return (
-    <AuthRahmen handy="Einladung" fuss={<>Schon registriert? <Link href="/login">Anmelden</Link></>}>
+    <AuthRahmen handy={t.handy} fuss={<>{t.schonRegistriert} <Link href="/login">{t.anmelden}</Link></>}>
       <div className="stapel" id="eingeladen" data-einlader={vorname} style={{ gap: 16 }}>
         <div className="reihe" style={{ gap: 14, justifyContent: "flex-start" }}>
           {vorname ? <Avatar bild={bild} groesse={64} /> : null}
-          <h1 style={{ fontSize: 30, margin: 0 }}>{wer} lädt dich ein.</h1>
+          <h1 style={{ fontSize: 30, margin: 0 }}>{t.laedtEin(wer)}</h1>
         </div>
         <p>
-          Lern mit {vorname || "uns"} auf Prepped. Für dich gibt es <b>+{BONUS_TAGE} Tage Plus</b> extra, zusätzlich zu allem anderen.
+          {t.lernMit(vorname)} <b>{t.plusTage(BONUS_TAGE)}</b> {t.extra}
         </p>
         <p className="leise klein">
-          Gerade ist sowieso alles gratis. Deine {BONUS_TAGE} Tage kommen auf dein Guthaben und laufen ab {datumLang(ab)}.
+          {t.gratis(BONUS_TAGE, datumLang(ab, sprache))}
         </p>
         <div className="stapel" style={{ gap: 10 }}>
           <Link href={offen ? "/registrieren" : "/e/hinweis"} className="auth-knopf" id="eingeladen-registrieren">
-            Konto anlegen
+            {t.kontoAnlegen}
           </Link>
           <Link href="/login" className="auth-knopf zweit" id="eingeladen-anmelden">
-            Hab schon eins, anmelden
+            {t.habSchon}
           </Link>
         </div>
         {anbieter.length > 0 && (
           <>
-            <div className="auth-oder">oder</div>
+            <div className="auth-oder">{t.oder}</div>
             <SozialKnoepfe anbieter={anbieter} oder={null} />
           </>
         )}
-        <p className="leise klein">{vorname || "Die Person, die dich eingeladen hat,"} sieht nur deinen Vornamen, ob deine Anmeldung fertig ist und an wie vielen Tagen du gelernt hast. Sonst nichts.</p>
+        <p className="leise klein">{t.siehtNur(vorname)}</p>
       </div>
     </AuthRahmen>
   );

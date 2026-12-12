@@ -13,28 +13,24 @@ import { datumLang } from "@/lib/oeffentlich";
 import { bildVon } from "@/lib/profil";
 import { schalterAn } from "@/lib/schalter";
 import { nutzerPflicht } from "@/lib/session";
+import { meldung } from "@/lib/texte/meldungen";
+import { spracheAktuell } from "@/lib/sprache-server";
 import RahmenWahl from "./RahmenWahl";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = { title: "Freunde einladen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].meta };
+}
 
-const ZUSTAND: Record<MeineEinladung["zustand"], string> = {
-  echt: "zählt",
-  monat: "zählt im nächsten Monat",
-  laeuft: "läuft",
-  abgelaufen: "zählt nicht (Frist vorbei)",
-  pruefung: "wird geprüft",
-  gesperrt: "zählt nicht",
-};
-
-function wasFehlt(e: MeineEinladung): string {
-  if (e.zustand === "echt") return `Anmeldung fertig und an ${LERNTAGE} Tagen gelernt.`;
-  if (e.zustand === "monat") return `Echt dabei – diesen Monat sind schon ${MONATS_GRENZE} gezählt.`;
-  if (e.zustand === "pruefung") return "Wir schauen uns diese Einladung kurz an.";
-  if (e.zustand === "gesperrt" || e.zustand === "abgelaufen") return e.zustand === "abgelaufen" ? `Nicht an ${LERNTAGE} Tagen in ${FRIST_TAGE} Tagen gelernt.` : "Diese Einladung zählt nicht.";
+function wasFehlt(e: MeineEinladung, t: (typeof TEXTE)["de"]): string {
+  if (e.zustand === "echt") return t.fehlt.echt(LERNTAGE);
+  if (e.zustand === "monat") return t.fehlt.monat(MONATS_GRENZE);
+  if (e.zustand === "pruefung") return t.fehlt.pruefung;
+  if (e.zustand === "gesperrt" || e.zustand === "abgelaufen") return e.zustand === "abgelaufen" ? t.fehlt.abgelaufen(LERNTAGE, FRIST_TAGE) : t.fehlt.gesperrt;
   // neutral: ob die Mail oder (unter 14) die Eltern-Zustimmung fehlt, verraten wir nicht (kein Hinweis aufs Alter)
-  if (!e.startklar) return "Angemeldet, aber noch nicht ganz startklar.";
+  if (!e.startklar) return t.fehlt.nichtStartklar;
   const fehlt = LERNTAGE - e.lerntage;
-  return `Noch ${fehlt} ${fehlt === 1 ? "Lerntag" : "Lerntage"}, ${e.tageRest} ${e.tageRest === 1 ? "Tag" : "Tage"} Zeit.`;
+  return t.fehlt.laeuft(fehlt, e.tageRest);
 }
 
 /**
@@ -44,14 +40,16 @@ function wasFehlt(e: MeineEinladung): string {
  */
 export default async function FreundeSeite() {
   const ich = await nutzerPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   // der Link selbst hängt am Schalter „einladungslinks“ (Etappe 5)
   if (!(await schalterAn("einladungslinks", ich))) return <Abgeschaltet />;
   if (ich.demo) {
     return (
       <main className="seite" style={{ maxWidth: 640 }}>
         <section className="panel">
-          <h1>Freunde einladen</h1>
-          <p>In der Demo gibt es keinen Einladungslink – an eurer Schule schon.</p>
+          <h1>{t.titel}</h1>
+          <p>{t.demo}</p>
         </section>
       </main>
     );
@@ -68,66 +66,74 @@ export default async function FreundeSeite() {
   const naechste = stand.naechste;
   const vorher = [...STUFEN].reverse().find((s) => s.leute <= stand.echt)?.leute ?? 0;
   const anteil = naechste ? Math.round(((stand.echt - vorher) / (naechste.leute - vorher)) * 100) : 100;
-  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`Lern mit mir auf Prepped – über meinen Link bekommst du +7 Tage Plus: ${link}`)}`;
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(t.whatsapp(link))}`;
 
   return (
     <main className="seite stapel" style={{ maxWidth: 860, gap: 20 }} id="freunde">
       <div>
         <h1>
-          Freunde einladen <SchalterBeta schalter="einladen_programm" titel="Neue Funktion, noch nicht für alle" />
+          {t.titel} <SchalterBeta schalter="einladen_programm" titel={t.beta} />
         </h1>
-        <p className="leise">Bring Leute mit, mit denen du lernst. Beide Seiten bekommen etwas.</p>
+        <p className="leise">{t.lead}</p>
       </div>
 
       <section className="sticker lime stapel" id="freunde-link">
-        <h2 style={{ margin: 0 }}>Dein Link, dein Name</h2>
+        <h2 style={{ margin: 0 }}>{t.linkTitel}</h2>
         {link ? (
           <>
             <div className="reihe" style={{ gap: 8, flexWrap: "wrap", justifyContent: "flex-start" }}>
               <code className="mono" id="wunsch-link" style={{ overflowWrap: "anywhere", fontSize: 18 }}>
                 {link}
               </code>
-              <Kopieren text={link} label="Kopieren" />
+              <Kopieren text={link} label={t.kopieren} />
               <a className="knopf geist klein" href={whatsapp} target="_blank" rel="noopener noreferrer">
                 WhatsApp
               </a>
             </div>
             {wunsch && kurz && (
               <p className="klein">
-                Kurz-Link: <span className="mono" id="kurz-link">{kurz}</span> – führt zum selben Ziel.
+                {t.kurzLink}
+                <span className="mono" id="kurz-link">
+                  {kurz}
+                </span>
+                {t.selbesZiel}
               </p>
             )}
             <div className="einladen-qr" style={{ maxWidth: 160, background: "#fff", borderRadius: 12 }} dangerouslySetInnerHTML={{ __html: qr }} />
           </>
         ) : (
-          <p>Noch kein Link angelegt.</p>
+          <p>{t.keinLink}</p>
         )}
       </section>
 
       <div className="zahlen">
         <div className="zahl-kachel" id="freunde-anzahl">
           <b>{stand.einladungen.length}</b>
-          <span>{stand.einladungen.length === 1 ? "Einladung" : "Einladungen"}</span>
+          <span>{t.einladungen(stand.einladungen.length)}</span>
         </div>
         <div className="zahl-kachel" id="freunde-echt" data-echt={stand.echt}>
           <b>{stand.echt}</b>
-          <span>echt dabei</span>
+          <span>{t.echtDabei}</span>
         </div>
         <div className="zahl-kachel" id="freunde-guthaben" data-tage={stand.guthabenTage}>
-          <b>{stand.guthabenTage} Tage</b>
-          <span>Plus-Guthaben, läuft ab {datumLang(stand.guthabenAb)}</span>
+          <b>{t.tage(stand.guthabenTage)}</b>
+          <span>{t.guthabenAb(datumLang(stand.guthabenAb, sprache))}</span>
         </div>
       </div>
 
       <section className="panel stapel" id="freunde-leiter">
-        <h2>Deine Leiter</h2>
+        <h2>{t.leiter}</h2>
         <p id="freunde-naechste">
           {naechste ? (
             <>
-              Noch <b>{naechste.leute - stand.echt}</b> {naechste.leute - stand.echt === 1 ? "Person" : "Leute"} bis „{naechste.titel}“.
+              {t.nochBis(naechste.leute - stand.echt)[0]}
+              <b>{naechste.leute - stand.echt}</b>
+              {t.nochBis(naechste.leute - stand.echt)[1]}
+              {t.stufen?.[naechste.leute]?.titel ?? naechste.titel}
+              {t.nochBis(naechste.leute - stand.echt)[2]}
             </>
           ) : (
-            <>Ganz oben angekommen. Danke!</>
+            <>{t.ganzOben}</>
           )}
         </p>
         <div className="balken" aria-hidden>
@@ -136,18 +142,19 @@ export default async function FreundeSeite() {
         <ol className="stapel" style={{ listStyle: "none", padding: 0, margin: 0, gap: 8 }}>
           {STUFEN.map((s) => {
             const da = stand.erreicht.includes(s.leute);
+            const st = t.stufen?.[s.leute] ?? s;
             return (
               <li key={s.leute} className="reihe" data-stufe={s.leute} data-erreicht={da ? "ja" : "nein"} style={{ gap: 12, justifyContent: "flex-start", alignItems: "flex-start" }}>
                 <span className={`konto-tag ${da ? "lime" : ""}`} style={{ minWidth: 92, justifyContent: "center" }}>
-                  {da ? "geschafft" : `noch ${Math.max(0, s.leute - stand.echt)}`}
+                  {da ? t.geschafft : t.noch(Math.max(0, s.leute - stand.echt))}
                 </span>
                 <div>
                   <b>
-                    {s.leute} {s.leute === 1 ? "Freund:in" : "Leute"} · {s.titel}
+                    {t.leute(s.leute)} · {st.titel}
                   </b>
                   <div className="leise klein">
-                    {s.belohnung}
-                    {s.plusText ? ` · ${s.plusText} aufs Guthaben` : ""}
+                    {st.belohnung}
+                    {st.plusText ? t.aufsGuthaben(st.plusText) : ""}
                   </div>
                 </div>
               </li>
@@ -158,17 +165,17 @@ export default async function FreundeSeite() {
 
       {stand.erreicht.length > 0 && (
         <section className="panel stapel" id="freunde-belohnungen">
-          <h2>Schon freigeschaltet</h2>
+          <h2>{t.freigeschaltet}</h2>
           <div className="reihe" style={{ gap: 16, justifyContent: "flex-start", flexWrap: "wrap" }}>
             <EinladeRahmen rahmen={stand.erreicht.includes(3) ? (stand.rahmen ?? "limette") : "limette"}>
               <Avatar bild={bild} groesse={64} />
             </EinladeRahmen>
             <EinladeSticker stufen={stand.erreicht} />
           </div>
-          <p className="leise klein">Sticker und Rahmen sehen Leute aus deinen Gruppen in deinem Profil.</p>
+          <p className="leise klein">{t.stickerHinweis}</p>
           {stand.erreicht.includes(3) && !ich.ansichtVon && (
             <>
-              <b>Farbe deines Rahmens</b>
+              <b>{t.rahmenFarbe}</b>
               <RahmenWahl start={stand.rahmen} />
             </>
           )}
@@ -176,18 +183,18 @@ export default async function FreundeSeite() {
       )}
 
       <section className="panel stapel" id="freunde-liste">
-        <h2>Deine Einladungen</h2>
+        <h2>{t.deineEinladungen}</h2>
         {stand.einladungen.length === 0 ? (
-          <p className="leise">Noch niemand. Schick deinen Link in die Klassengruppe.</p>
+          <p className="leise">{t.niemand}</p>
         ) : (
           <ul className="stapel" style={{ listStyle: "none", padding: 0, margin: 0, gap: 10 }}>
             {stand.einladungen.map((e) => (
               <li key={e.id} className="reihe" data-zustand={e.zustand} style={{ gap: 12, justifyContent: "space-between", flexWrap: "wrap" }}>
                 <div>
                   <b>{e.vorname}</b>
-                  <div className="leise klein">{wasFehlt(e)}</div>
+                  <div className="leise klein">{wasFehlt(e, t)}</div>
                 </div>
-                <span className={`konto-tag ${e.zustand === "echt" ? "gut" : e.zustand === "laeuft" || e.zustand === "monat" ? "hinweis" : ""}`}>{ZUSTAND[e.zustand]}</span>
+                <span className={`konto-tag ${e.zustand === "echt" ? "gut" : e.zustand === "laeuft" || e.zustand === "monat" ? "hinweis" : ""}`}>{t.zustand[e.zustand]}</span>
               </li>
             ))}
           </ul>
@@ -196,33 +203,29 @@ export default async function FreundeSeite() {
 
       {stand.guthaben.length > 0 && (
         <section className="panel stapel" id="freunde-guthaben-liste">
-          <h2>Dein Plus-Guthaben</h2>
+          <h2>{t.guthabenTitel}</h2>
           <ul className="stapel" style={{ paddingLeft: 18, margin: 0, gap: 4 }}>
             {stand.guthaben.map((g, i) => (
-              <li key={i}>
-                +{g.tage} Tage · {g.grund}
-              </li>
+              <li key={i}>{t.guthabenZeile(g.tage, meldung(g.grund, sprache))}</li>
             ))}
           </ul>
           <p className="leise klein">
-            Plus ist bis zum Ende der Startphase für alle gratis. Dein Guthaben startet am {datumLang(stand.guthabenAb)} und hängt sich ohne Lücke an. Es startet kein
-            Abo.
+            {t.guthabenText(datumLang(stand.guthabenAb, sprache))}
           </p>
         </section>
       )}
 
       <section className="panel stapel" id="freunde-regeln">
-        <h2>Wann zählt eine Einladung?</h2>
+        <h2>{t.regelnTitel}</h2>
         <p>
-          Erst, wenn die Person echt dabei ist: Anmeldung fertig (Mail bestätigt) und an {LERNTAGE} verschiedenen Tagen gelernt, innerhalb von {FRIST_TAGE} Tagen nach der Anmeldung.
-          Ein Lerntag ist ein Tag mit einer geöffneten Lernseite oder einer Übung.
+          {t.regeln(LERNTAGE, FRIST_TAGE)}
         </p>
         <p className="leise klein">
-          Pro Monat zählen höchstens {MONATS_GRENZE} Einladungen, der Rest im nächsten Monat. Eingeladene sehen von dir nur Vorname und Profilbild. Du siehst von
-          ihnen nur den Vornamen, ob die Anmeldung fertig ist und an wie vielen Tagen sie gelernt haben. Eigene Zweit-Konten zählen nicht.
+          {t.regelnKlein(MONATS_GRENZE)}
         </p>
         <p className="leise klein">
-          Deinen alten Link findest du weiter unter <Link href="/konto/schule#einladen">Konto → Schule &amp; Klassen</Link>.
+          {t.alterLink}
+          <Link href="/konto/schule#einladen">{t.alterLinkZiel}</Link>.
         </p>
       </section>
     </main>

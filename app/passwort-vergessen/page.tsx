@@ -2,21 +2,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Formular from "./Formular";
 import AuthRahmen from "@/components/AuthRahmen";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 
 // nicht in Suchmaschinen, aber Links von hier dürfen verfolgt werden
-export const metadata: Metadata = { title: "Passwort vergessen", robots: { index: false, follow: true } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel, robots: { index: false, follow: true } };
+}
 
-export default function PasswortVergessenSeite() {
+export default async function PasswortVergessenSeite() {
+  const t = TEXTE[await spracheAktuell()];
   return (
-    <AuthRahmen titel="Passwort vergessen?" unter="Wir schicken dir einen Link an die E-Mail-Adresse deines Accounts. Damit legst du ein neues Passwort fest.">
+    <AuthRahmen titel={t.titel} unter={t.unter}>
       <Formular />
       <p className="auth-links">
         <span>
-          Tipp: Du brauchst gar kein Passwort. Mit <Link href="/login">Code per Mail</Link> kommst du sofort rein.
+          {t.tippVor} <Link href="/login">{t.tippLink}</Link> {t.tippNach}
         </span>
-        <span>Keine E-Mail-Adresse hinterlegt? Dann kann der Admin oder deine Lehrkraft dir ein neues Passwort geben.</span>
+        <span>{t.keineEmail}</span>
         <span>
-          <Link href="/login">Zurück zum Login</Link>
+          <Link href="/login">{t.zurueck}</Link>
         </span>
       </p>
     </AuthRahmen>

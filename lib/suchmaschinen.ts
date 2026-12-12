@@ -12,6 +12,7 @@
  */
 import type { Metadata } from "next";
 import { istSchulInstallation } from "@/lib/schul-installation";
+import { fassungen as alleFassungen, pfadFuer, SPRACHEN, STANDARD_SPRACHE, type Sprache } from "@/lib/sprache";
 
 /** Adresse der Installation, z. B. https://prepped.at (aus BETTER_AUTH_URL, lokal http://localhost:3000) */
 export function basisUrl(): URL {
@@ -64,14 +65,42 @@ export const OG_STANDARD = { siteName: "Prepped", locale: "de_AT", type: "websit
  */
 const BILD = { width: 1200, height: 630, alt: "Prepped – Lernplattform für Schulen. Be prepared." };
 
-/** Metadaten einer öffentlichen Seite: indexierbar, mit fester Adresse (canonical) und Vorschau für Links */
-export function oeffentlicheSeite({ titel, beschreibung, pfad }: { titel: string; beschreibung: string; pfad: string }): Metadata {
+/**
+ * Metadaten einer öffentlichen Seite: indexierbar, mit fester Adresse (canonical) und Vorschau für Links.
+ * Mehrsprachig (lib/sprache.ts): `pfad` ist immer der deutsche Pfad der Seite, `sprache` die Sprache dieser Fassung.
+ * Dazu kommen die hreflang-Angaben für alle Fassungen (Google zeigt so jedem die passende Sprache) – Standard aus
+ * lib/sprache.ts SEITEN; Seiten wie Ratgeber-Artikel, die nicht in jeder Sprache dasselbe sind, geben `fassungen` selbst an.
+ */
+export function oeffentlicheSeite({
+  titel,
+  beschreibung,
+  pfad,
+  sprache = STANDARD_SPRACHE,
+  fassungen,
+}: {
+  titel: string;
+  beschreibung: string;
+  pfad: string;
+  sprache?: Sprache;
+  fassungen?: Partial<Record<Sprache, string>>;
+}): Metadata {
+  const adresse = pfadFuer(sprache, pfad) ?? pfad;
   return {
     title: { absolute: titel },
     description: beschreibung,
     robots: { index: true, follow: true },
-    alternates: { canonical: pfad },
-    openGraph: { ...OG_STANDARD, title: titel, description: beschreibung, url: pfad, images: [{ url: "/opengraph-image", ...BILD }] },
+    alternates: { canonical: adresse, languages: hreflang(fassungen ?? alleFassungen(pfad)) },
+    openGraph: { ...OG_STANDARD, locale: SPRACHEN[sprache].og, title: titel, description: beschreibung, url: adresse, images: [{ url: "/opengraph-image", ...BILD }] },
     twitter: { card: "summary_large_image", title: titel, description: beschreibung, images: [{ url: "/twitter-image", ...BILD }] },
   };
+}
+
+/** hreflang-Liste (de-AT, en, x-default = Deutsch) – nur wenn es mehr als eine Fassung gibt */
+export function hreflang(f: Partial<Record<Sprache, string>>): Record<string, string> | undefined {
+  const eintraege = Object.entries(f) as [Sprache, string][];
+  if (eintraege.length < 2) return undefined;
+  const aus: Record<string, string> = {};
+  for (const [s, p] of eintraege) aus[SPRACHEN[s].hreflang] = p;
+  if (f.de) aus["x-default"] = f.de;
+  return aus;
 }

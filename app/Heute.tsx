@@ -29,26 +29,47 @@ import ErsteSchritte from "@/components/ErsteSchritte";
 import { ersteSchritteStand } from "@/lib/erste-schritte";
 import { dranbleibenStand } from "@/lib/dranbleiben";
 import { planVon, startphaseStand } from "@/lib/plaene";
+import { SPRACHEN, type Sprache } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { heuteInWien } from "@/lib/zeit";
+import { datumKurzIn, HEUTE_TEXTE } from "./heute-texte";
 
-const TAG = new Intl.DateTimeFormat("de-AT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Vienna" });
-const KURZ = new Intl.DateTimeFormat("de-AT", { weekday: "short", day: "numeric", month: "numeric", timeZone: "Europe/Vienna" });
+const TAG = (sprache: Sprache) => new Intl.DateTimeFormat(SPRACHEN[sprache].intl, { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Vienna" });
+const KURZ = (sprache: Sprache) => new Intl.DateTimeFormat(SPRACHEN[sprache].intl, { weekday: "short", day: "numeric", month: "numeric", timeZone: "Europe/Vienna" });
+
+/** Wie lib/start.ts gruss, in der Sprache der Seite */
+function grussIn(jetzt: Date, sprache: Sprache) {
+  return sprache === "de" ? gruss(jetzt) : HEUTE_TEXTE[sprache].gruss(Number(new Intl.DateTimeFormat("de-AT", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Vienna" }).format(jetzt)));
+}
+
+/** Wie lib/pruefungen.ts abstandText, in der Sprache der Seite */
+function abstandIn(datum: string, sprache: Sprache) {
+  if (sprache === "de") return abstandText(datum);
+  const heute = new Date(heuteInWien() + "T00:00:00Z").getTime();
+  return HEUTE_TEXTE[sprache].abstand(Math.round((new Date(datum + "T00:00:00Z").getTime() - heute) / 86_400_000));
+}
+
+/** Wie lib/pruefungen.ts ART_KURZ bzw. lib/zeit.ts datumKurz, in der Sprache der Seite */
+const artIn = (art: Pruefung["art"], sprache: Sprache) => (sprache === "de" ? ART_KURZ[art] : (HEUTE_TEXTE[sprache].art[art] ?? art));
+const datumIn = (d: Date | string, sprache: Sprache) => (sprache === "de" ? datumKurz(d) : datumKurzIn(d, SPRACHEN[sprache].intl));
 
 /** „In 3 Tagen“ → „in 3 Tagen“ (nur der erste Buchstabe) */
 const klein = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
 /** Abgabe-Frist als kurzer Text („Heute“, „Morgen“, „Fr. 21.11.“) */
-function fristText(d: Date, jetzt: number) {
+function fristText(d: Date, jetzt: number, sprache: Sprache) {
   const tage = Math.floor((d.getTime() - jetzt) / 86_400_000);
-  return d.getTime() < jetzt ? "vorbei" : tage < 1 ? "Heute" : tage < 2 ? "Morgen" : KURZ.format(d);
+  const f = HEUTE_TEXTE[sprache].frist;
+  return d.getTime() < jetzt ? f.vorbei : tage < 1 ? f.heute : tage < 2 ? f.morgen : KURZ(sprache).format(d);
 }
 
-function Kopf({ ich, unter, rechts }: { ich: AktuellerNutzer; unter: string; rechts?: React.ReactNode }) {
+function Kopf({ ich, unter, rechts, sprache }: { ich: AktuellerNutzer; unter: string; rechts?: React.ReactNode; sprache: Sprache }) {
   const jetzt = new Date();
   const text = (
     <>
-      <span className="leise">{TAG.format(jetzt)}</span>
+      <span className="leise">{TAG(sprache).format(jetzt)}</span>
       <h1>
-        {gruss(jetzt)}
+        {grussIn(jetzt, sprache)}
         {ich.vorname ? (
           <>
             , <span className="mark">{ich.vorname}.</span>
@@ -88,14 +109,14 @@ function Karte({ titel, mehr, children, className = "" }: { titel: string; mehr?
   );
 }
 
-function PruefungZeile({ p, bald = true }: { p: Pruefung; bald?: boolean }) {
+function PruefungZeile({ p, bald = true, sprache }: { p: Pruefung; bald?: boolean; sprache: Sprache }) {
   return (
     <Link href={`/pruefungen/${p.id}`} className="heute-zeile">
-      <span className={bald ? "heute-wann lime" : "heute-wann"}>{abstandText(p.datum)}</span>
+      <span className={bald ? "heute-wann lime" : "heute-wann"}>{abstandIn(p.datum, sprache)}</span>
       <span className="heute-was">
-        <b>{p.titel || ART_KURZ[p.art]}</b>
+        <b>{p.titel || artIn(p.art, sprache)}</b>
         <small>
-          {p.fachName} · {datumKurz(p.datum)}
+          {p.fachName} · {datumIn(p.datum, sprache)}
         </small>
       </span>
     </Link>
@@ -117,9 +138,10 @@ export default async function Heute({ ich, tourZeigen = false }: { ich: Aktuelle
   const neu = ich.ansichtVon || tour ? [] : neuigkeitenFuer(ich.rolle, stand.erstelltAm, stand.neuigkeitenGelesen);
   const oben = neu.length ? <Neuigkeiten liste={neu} /> : null;
   const app = appAn ? <AppHinweis /> : null;
+  const sprache = await spracheAktuell();
   return (
     <>
-      {ich.rolle === "mitglied" ? <FuerSchueler ich={ich} oben={oben} app={app} /> : <FuerLehrkraft ich={ich} oben={oben} app={app} />}
+      {ich.rolle === "mitglied" ? <FuerSchueler ich={ich} oben={oben} app={app} sprache={sprache} /> : <FuerLehrkraft ich={ich} oben={oben} app={app} sprache={sprache} />}
       {tour && <Tour rolle={ich.rolle} vorname={ich.vorname ?? ""} erzwungen={tourZeigen} wissen={await tourWissen(ich)} />}
     </>
   );
@@ -131,7 +153,8 @@ async function tourWissen(ich: AktuellerNutzer) {
   return { funktionen: [...an], mitLehrkraft };
 }
 
-async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: React.ReactNode; app: React.ReactNode }) {
+async function FuerSchueler({ ich, oben, app, sprache }: { ich: AktuellerNutzer; oben: React.ReactNode; app: React.ReactNode; sprache: Sprache }) {
+  const t = HEUTE_TEXTE[sprache];
   // alles gleichzeitig; was voneinander abhängt, hängt mit .then direkt dran
   const faecherUndPruefungen = inhaltOptionen(ich).then((optionen) => Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]));
   const kurseListe = kurseDesSchuelers(ich.id);
@@ -154,36 +177,36 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
     .slice(0, 4);
   const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
   const naechste = kommend[0];
-  const abstand = naechste ? abstandText(naechste.datum) : "";
+  const abstand = naechste ? abstandIn(naechste.datum, sprache) : "";
   // „Erste Schritte“ (lib/erste-schritte.ts): nur für das eigene Konto, bis alles erledigt oder ausgeblendet ist
   const schritte = ich.ansichtVon || ich.demo ? null : await ersteSchritteStand(ich.id, { sets: sets.length, kommendePruefungen: kommend.length });
   const schritteOffen = schritte && !schritte.ausgeblendet ? [schritte.klasse, schritte.foto, schritte.uebung, schritte.pruefung].filter((x) => !x).length : 0;
   const unter = naechste
-    ? `Nächste Prüfung: ${naechste.titel || ART_KURZ[naechste.art]} in ${naechste.fachName}. ${abstand.charAt(0).toUpperCase() + abstand.slice(1)}.`
+    ? t.unter.naechste(naechste.titel || artIn(naechste.art, sprache), naechste.fachName, abstand)
     : offen.length
-      ? `${offen.length === 1 ? "Ein Aufgabenblatt ist" : `${offen.length} Aufgabenblätter sind`} noch offen.`
+      ? t.unter.blaetter(offen.length)
       : schritteOffen === 4
-        ? "Schön, dass du da bist. Vier kurze Schritte, dann ist Prepped startklar."
+        ? t.unter.willkommen
         : schritteOffen > 0
-          ? `Noch ${schritteOffen === 1 ? "ein Schritt" : `${schritteOffen} Schritte`}, dann ist alles startklar.`
-          : "Keine Prüfung in Sicht. Gute Zeit zum Wiederholen.";
+          ? t.unter.nochSchritte(schritteOffen)
+          : t.unter.nichts;
   const vorschlaege = [
-    naechste ? `Was kommt bei ${naechste.titel || ART_KURZ[naechste.art]} ${naechste.fachName} dran?` : null,
-    zuletzt[0] ? `Erklär mir ${zuletzt[0].thema.titel} nochmal einfach.` : null,
+    naechste ? t.vorschlag.pruefung(naechste.titel || artIn(naechste.art, sprache), naechste.fachName) : null,
+    zuletzt[0] ? t.vorschlag.erklaer(zuletzt[0].thema.titel) : null,
   ].filter((x): x is string => Boolean(x));
 
   return (
     <main className="seite seite-breit heute heute-schueler">
-      <Kopf ich={ich} unter={unter} rechts={naechste ? <Countdown p={naechste} /> : null} />
+      <Kopf ich={ich} unter={unter} rechts={naechste ? <Countdown p={naechste} sprache={sprache} /> : null} sprache={sprache} />
       {app}
       {/* auch bei 0 offenen Schritten: die Karte zeigt sich dann nur einmal, wenn der letzte Schritt gerade erst erledigt wurde (Idee 2) */}
       {schritte && !schritte.ausgeblendet && <ErsteSchritte erledigt={schritte} nutzer={ich.id} />}
       {!ich.ansichtVon && (
-        <section className="heute-tutor" aria-label="Frag den Tutor">
+        <section className="heute-tutor" aria-label={t.fragTutor}>
           <div className="heute-karte-kopf">
-            <h2>Frag den Tutor</h2>
+            <h2>{t.fragTutor}</h2>
             <Link href="/chats" className="mehr-link">
-              Meine Chats
+              {t.meineChats}
               <Ikon name="pfeil" groesse={16} />
             </Link>
           </div>
@@ -192,39 +215,39 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
       )}
 
       <div className="heute-raster drei">
-        <Karte titel="Als Nächstes" mehr={{ href: "/pruefungen", text: "Alle Prüfungen" }}>
+        <Karte titel={t.alsNaechstes} mehr={{ href: "/pruefungen", text: t.allePruefungen }}>
           {kommend.length === 0 && offen.length === 0 ? (
             <LeerZustand
               ikon="kalender"
-              titel="Noch nichts geplant"
-              text={schritte?.klasse ? "Trag deine nächste Schularbeit ein. Prüfungen und Aufgaben deiner Klasse tauchen auch hier auf." : "Trag deine nächste Schularbeit ein. Aufgaben deiner Klasse tauchen dann auch hier auf."}
-              knopf={ich.ansichtVon || ich.demo ? { href: "/pruefungen", text: "Alle Prüfungen" } : { href: "/pruefungen/eintragen", text: "Prüfung eintragen", ikon: "plus" }}
-              neben={schritte && !schritte.klasse ? { href: "/gruppen/beitreten", text: "Klasse beitreten" } : undefined}
+              titel={t.nochNichtsGeplant}
+              text={schritte?.klasse ? t.leerMitKlasse : t.leerOhneKlasse}
+              knopf={ich.ansichtVon || ich.demo ? { href: "/pruefungen", text: t.allePruefungen } : { href: "/pruefungen/eintragen", text: t.pruefungEintragen, ikon: "plus" }}
+              neben={schritte && !schritte.klasse ? { href: "/gruppen/beitreten", text: t.klasseBeitreten } : undefined}
             />
           ) : (
             <div className="heute-liste">
               {offen.map((b) => (
                 <Link key={`b${b.blatt.id}`} href={`/abgaben/${b.blatt.id}`} className="heute-zeile">
-                  <span className="heute-wann">{b.blatt.frist ? fristText(b.blatt.frist, jetzt) : "offen"}</span>
+                  <span className="heute-wann">{b.blatt.frist ? fristText(b.blatt.frist, jetzt, sprache) : t.offen}</span>
                   <span className="heute-was">
                     <b>{b.blatt.titel}</b>
                     <small>
-                      Abgabe · {b.stand.erledigt} von {b.stand.noetig} Beispielen
+                      {t.abgabeZeile(b.stand.erledigt, b.stand.noetig)}
                       {b.klasseName ? ` · ${b.klasseName}` : ""}
                     </small>
                   </span>
                 </Link>
               ))}
               {kommend.map((p, i) => (
-                <PruefungZeile key={p.id} p={p} bald={i === 0} />
+                <PruefungZeile key={p.id} p={p} bald={i === 0} sprache={sprache} />
               ))}
             </div>
           )}
         </Karte>
 
-        <Karte titel="Weiterlernen" mehr={{ href: "/faecher", text: "Alle Fächer" }}>
+        <Karte titel={t.weiterlernen} mehr={{ href: "/faecher", text: t.alleFaecher }}>
           {zuletzt.length === 0 ? (
-            <LeerZustand ikon="faecher" titel="Noch nichts angefangen" text="Öffne ein Thema – hier machst du dann weiter, wo du aufgehört hast." knopf={{ href: "/faecher", text: "Fach aussuchen" }} />
+            <LeerZustand ikon="faecher" titel={t.nochNichtsAngefangen} text={t.nochNichtsAngefangenText} knopf={{ href: "/faecher", text: t.fachAussuchen }} />
           ) : (
             <div className="heute-liste">
               {zuletzt.map(({ thema, fach, bereich }) => (
@@ -236,7 +259,7 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
                     <b>{thema.titel}</b>
                     <small>
                       {fach.name}
-                      {bereich ? ` · weiter bei „${bereich.titel}“` : ""}
+                      {bereich ? t.weiterBei(bereich.titel) : ""}
                     </small>
                   </span>
                   <Ikon name="weiter" className="heute-pfeil" />
@@ -246,7 +269,7 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
           )}
         </Karte>
 
-        <Karte titel="Üben" mehr={{ href: "/uebungen", text: "Alle Übungen" }}>
+        <Karte titel={t.ueben} mehr={{ href: "/uebungen", text: t.alleUebungen }}>
           <div className="heute-knoepfe">
             <Link href={naechste?.quelle === "admin" ? `/uebungen/neu?pruefung=${naechste.id}` : "/uebungen/neu"} className="heute-gross">
               <span className="ikon-kachel lime" aria-hidden>
@@ -254,9 +277,9 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
               </span>
               <span>
                 <b>
-                  Neues Übungsset <PlusAbzeichen />
+                  {t.neuesSet} <PlusAbzeichen />
                 </b>
-                <small>{naechste ? `für ${naechste.titel || ART_KURZ[naechste.art]} ${naechste.fachName}` : "aus deinem Stoff"}</small>
+                <small>{naechste ? t.fuer(naechste.titel || artIn(naechste.art, sprache), naechste.fachName) : t.ausStoff}</small>
               </span>
               <Ikon name="weiter" className="heute-pfeil" />
             </Link>
@@ -266,8 +289,8 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
                   <Ikon name="mikrofon" />
                 </span>
                 <span>
-                  <b>Erklär&apos;s mir</b>
-                  <small>{zuletzt[0].thema.titel} erklären</small>
+                  <b>{t.erklaerMir}</b>
+                  <small>{t.erklaeren(zuletzt[0].thema.titel)}</small>
                 </span>
                 <Ikon name="weiter" className="heute-pfeil" />
               </ErklaerKnopf>
@@ -278,9 +301,9 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
                   <TageszielRing prozent={ziel.prozent} ist={ziel.ziel.art === "minuten" ? ziel.heute.minuten : ziel.heute.aufgaben} ziel={ziel.ziel.menge} art={ziel.ziel.art} groesse={36} />
                 </span>
                 <span>
-                  <b>Tagesziel</b>
+                  <b>{t.tagesziel}</b>
                   <small>
-                    {ziel.heute.erreicht ? "geschafft" : `${ziel.prozent} %`} · Serie {ziel.serie} {ziel.serie === 1 ? "Tag" : "Tage"}
+                    {ziel.heute.erreicht ? t.geschafft : `${ziel.prozent} %`} · {t.serie(ziel.serie)}
                   </small>
                 </span>
                 <Ikon name="weiter" className="heute-pfeil" />
@@ -291,8 +314,8 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
                 <Ikon name="stift" />
               </span>
               <span>
-                <b>Fehlerheft</b>
-                <small>{fehler === 0 ? "nichts offen" : fehler === 1 ? "1 Aufgabe offen" : `${fehler} Aufgaben offen`}</small>
+                <b>{t.fehlerheft}</b>
+                <small>{t.fehlerOffen(fehler)}</small>
               </span>
               <Ikon name="weiter" className="heute-pfeil" />
             </Link>
@@ -306,7 +329,7 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
                   </span>
                   <span className="heute-was">
                     <b>{s.titel}</b>
-                    <small>{s.status === "fertig" ? `${s.anzahl} Aufgaben` : s.status === "fehler" ? "Fehler beim Bauen" : "wird gebaut …"}</small>
+                    <small>{t.setStatus(s.status, s.anzahl)}</small>
                   </span>
                 </Link>
               ))}
@@ -315,12 +338,12 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
         </Karte>
 
         {mitteilungen.length > 0 && (
-          <Karte titel="Mitteilungen" mehr={{ href: "/postfach?art=mitteilung", text: "Postfach" }}>
+          <Karte titel={t.mitteilungen} mehr={{ href: "/postfach?art=mitteilung", text: t.postfach }}>
             <div className="heute-liste">
               {mitteilungen.slice(0, 3).map((m) => (
                 <div key={m.id} className="heute-mitteilung">
                   <small>
-                    {kursName.get(m.kursId) ?? "Kurs"} · {m.von} · {datumKurz(m.erstelltAm)}
+                    {kursName.get(m.kursId) ?? t.kurs} · {m.von} · {datumIn(m.erstelltAm, sprache)}
                   </small>
                   <p>{m.text}</p>
                 </div>
@@ -334,7 +357,7 @@ async function FuerSchueler({ ich, oben, app }: { ich: AktuellerNutzer; oben: Re
   );
 }
 
-async function FuerLehrkraft({ ich, oben, app }: { ich: AktuellerNutzer; oben: React.ReactNode; app: React.ReactNode }) {
+async function FuerLehrkraft({ ich, oben, app, sprache }: { ich: AktuellerNutzer; oben: React.ReactNode; app: React.ReactNode; sprache: Sprache }) {
   const [kurseAlle, pruefungen, postfach] = await Promise.all([
     fachNamen().then((namen) => kurseDerLehrkraft(ich, namen)),
     inhaltOptionen(ich).then(pruefungenLesen),
@@ -358,7 +381,7 @@ async function FuerLehrkraft({ ich, oben, app }: { ich: AktuellerNutzer; oben: R
 
   return (
     <main className="seite seite-breit heute">
-      <Kopf ich={ich} unter={unter} />
+      <Kopf ich={ich} unter={unter} sprache={sprache} />
       {app}
       {oben}
       {/* Etappe 6.3: der Tutor ist für Lehrkräfte nachrangig – nur im Menü, keine Frage-Eingabe auf der Übersicht */}
@@ -420,7 +443,7 @@ async function FuerLehrkraft({ ich, oben, app }: { ich: AktuellerNutzer; oben: R
           ) : (
             <div className="heute-liste">
               {kommend.map((p) => (
-                <PruefungZeile key={p.id} p={p} />
+                <PruefungZeile key={p.id} p={p} sprache={sprache} />
               ))}
             </div>
           )}

@@ -4,16 +4,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { chatLesen } from "@/lib/chats";
 import { nutzerPflicht } from "@/lib/session";
-import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumZeit, TEXTE } from "../texte";
 import ChatLoeschen from "../ChatLoeschen";
 
-export const metadata: Metadata = { title: "Tutor-Chat" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaChat };
+}
 
 type Props = { params: Promise<{ id: string }> };
 
 /** Ein gespeichertes Gespräch zum Nachlesen (nur das eigene). */
 export default async function ChatSeite({ params }: Props) {
   const ich = await nutzerPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   if (ich.ansichtVon) notFound(); // Tutor-Chats bleiben privat, auch beim „Als Nutzer ansehen“
   const id = Number.parseInt((await params).id, 10);
   const c = Number.isInteger(id) && id > 0 ? await chatLesen(ich.id, id) : null;
@@ -23,13 +28,13 @@ export default async function ChatSeite({ params }: Props) {
     <main className="seite">
       <header className="stapel" style={{ gap: 8 }}>
         <Link href="/chats" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Meine Tutor-Chats
+          {t.zurueck}
         </Link>
         <h1 style={{ fontSize: "clamp(26px, 5vw, 38px)" }}>{c.titel}</h1>
-        <p className="leise klein mono">{datumMitZeit(c.aktualisiertAm)}</p>
+        <p className="leise klein mono">{datumZeit(c.aktualisiertAm, sprache)}</p>
         <div className="reihe" style={{ gap: 8 }}>
           <Link href={c.bereich.startsWith("allgemein/") ? `/tutor?chat=${c.id}` : `/${c.bereich}?chat=${c.id}`} className="knopf">
-            Weiterchatten
+            {t.weiterchatten}
           </Link>
           <ChatLoeschen id={c.id} danach="/chats" />
         </div>
@@ -41,7 +46,7 @@ export default async function ChatSeite({ params }: Props) {
             <AntwortMitTeilen key={i} text={n.text} teile={n.teile} letzte={false} laeuft={false} />
           ) : (
           <div key={i} className={`blase ${n.rolle}`}>
-            {n.mitFoto && <span className="leise klein">📷 mit Foto (nicht gespeichert) · </span>}
+            {n.mitFoto && <span className="leise klein">{t.mitFoto}</span>}
             {n.rolle === "assistant" ? <AntwortMitQuellen text={n.text} letzte={false} laeuft={false} /> : n.text}
           </div>
           ),

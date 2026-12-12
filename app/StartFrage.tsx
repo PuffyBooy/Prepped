@@ -6,16 +6,17 @@ import Kaestchen from "@/components/wow/Kaestchen";
 import "@/components/wow/tutor.css";
 import { ERKLAER_PLAN, MUENDLICH_ALLGEMEIN, START_FRAGE, UEBUNGSFRAGEN_ALLGEMEIN } from "@/lib/tutor-start";
 import FormelVorschau from "@/components/mitdenken/FormelVorschau";
+import { useSprache } from "@/components/SprachKontext";
+import { HEUTE_TEXTE } from "./heute-texte";
 
-/** Wechselnde Beispiele im leeren Feld – zeigen, was der Tutor kann */
-const BEISPIELE = ["z. B. „Stell mir 5 Fragen zu …“", "„Was kommt bei der nächsten Schularbeit?“", "„Prüf meine Rechnung“ (mit Foto)", "„Frag mich mündlich ab“"];
+/** Wechselnde Beispiele im leeren Feld – zeigen, was der Tutor kann (heute-texte.ts startFrage.beispiele) */
 const WECHSEL_MS = 3500;
 
-/** Dieselben Schnellstarts wie in der Tutor-Begrüßung (components/Tutor.tsx) */
-const SCHNELL: { text: string; ikon: IkonName; frage: string }[] = [
-  { text: "Übungsfragen", ikon: "ziel", frage: UEBUNGSFRAGEN_ALLGEMEIN },
-  { text: "Mündlich prüfen", ikon: "mikrofon", frage: MUENDLICH_ALLGEMEIN },
-  { text: "Was kommt als Nächstes?", ikon: "kalender", frage: ERKLAER_PLAN },
+/** Dieselben Schnellstarts wie in der Tutor-Begrüßung (components/Tutor.tsx); die Bitte an den Tutor bleibt gleich */
+const SCHNELL: { text: "uebungsfragen" | "muendlich" | "alsNaechstes"; ikon: IkonName; frage: string }[] = [
+  { text: "uebungsfragen", ikon: "ziel", frage: UEBUNGSFRAGEN_ALLGEMEIN },
+  { text: "muendlich", ikon: "mikrofon", frage: MUENDLICH_ALLGEMEIN },
+  { text: "alsNaechstes", ikon: "kalender", frage: ERKLAER_PLAN },
 ];
 
 const BEWEGUNG = "(prefers-reduced-motion: reduce)";
@@ -34,6 +35,8 @@ function useWenigBewegung() {
 /** Eingabefeld auf der Startseite: Frage tippen → Tutor-Seite öffnet sich und schickt sie ab. */
 export default function StartFrage({ vorschlaege }: { vorschlaege: string[] }) {
   const router = useRouter();
+  const t = HEUTE_TEXTE[useSprache()].startFrage;
+  const BEISPIELE = t.beispiele;
   const [text, setText] = useState("");
   const [fokus, setFokus] = useState(false);
   const [nr, setNr] = useState(0);
@@ -45,7 +48,7 @@ export default function StartFrage({ vorschlaege }: { vorschlaege: string[] }) {
   const wechseln = !ruhig && !fokus && !text;
   useEffect(() => {
     if (!wechseln) return;
-    const t = setInterval(() => setNr((n) => (n + 1) % BEISPIELE.length), WECHSEL_MS);
+    const t = setInterval(() => setNr((n) => (n + 1) % HEUTE_TEXTE.de.startFrage.beispiele.length), WECHSEL_MS);
     return () => clearInterval(t);
   }, [wechseln]);
   const los = (frage: string) => {
@@ -65,7 +68,7 @@ export default function StartFrage({ vorschlaege }: { vorschlaege: string[] }) {
       }}
     >
       <label htmlFor="start-frage" className="sr-only">
-        Frag den Tutor – zu deinem ganzen Stoff
+        {t.label}
       </label>
       <div className="start-frage-feld">
         <span className="ikon-kachel tinte ohne-wow" aria-hidden>
@@ -94,7 +97,7 @@ export default function StartFrage({ vorschlaege }: { vorschlaege: string[] }) {
           autoComplete="off"
         />
         <button type="submit" className="knopf">
-          Fragen
+          {t.fragen}
         </button>
       </div>
       {/* Schalter „mitdenken“: so sieht die getippte Mathe aus */}
@@ -103,7 +106,7 @@ export default function StartFrage({ vorschlaege }: { vorschlaege: string[] }) {
         {SCHNELL.map((s) => (
           <button key={s.text} type="button" className="start-chip" onClick={() => los(s.frage)}>
             <Ikon name={s.ikon} groesse={16} />
-            {s.text}
+            {t[s.text]}
           </button>
         ))}
         {vorschlaege.map((v) => (

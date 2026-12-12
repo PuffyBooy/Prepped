@@ -5,13 +5,16 @@ import { antwortAktion } from "@/app/sprachen/aktionen";
 import { vorlesenMoeglich, wortVorlesen } from "@/lib/browser/vorlesen";
 import { antwortPruefen, LEITNER_NAMEN, type Pruefung, type Richtung, type SprachInfo } from "@/lib/sprachen";
 import { standSchluessel, type ListeDaten, type StandDaten } from "./typen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 export type Karte = { eintragId: string; richtung: Richtung };
 
 /** Leitner-Leiter: 5 Fächer, das aktuelle hervorgehoben */
 export function Leiter({ fach }: { fach: number }) {
+  const t = TEXTE[useSprache()];
   return (
-    <div className="sp-leiter" aria-label={`Fach ${fach} von 5`} data-fach={fach}>
+    <div className="sp-leiter" aria-label={t.fachVon(fach)} data-fach={fach}>
       {LEITNER_NAMEN.map((n, i) => (
         <span key={n} className={i + 1 === fach ? "an" : i + 1 < fach ? "vorbei" : undefined}>
           {n}
@@ -24,23 +27,25 @@ export function Leiter({ fach }: { fach: number }) {
 /** Knopf „anhören“: liest das Wort mit der Stimme des Geräts in der Fremdsprache vor (nichts geht an einen Dienst) */
 export function Anhoeren({ text, stimme, klein = true }: { text: string; stimme: string | null; klein?: boolean }) {
   const [da, setDa] = useState(false);
+  const tx = TEXTE[useSprache()];
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- erst im Browser bekannt
     setDa(Boolean(stimme) && vorlesenMoeglich());
   }, [stimme]);
   if (!da || !stimme || !text.trim()) return null;
   return (
-    <button type="button" className={`knopf geist${klein ? " klein" : ""} sp-anhoeren`} onClick={() => wortVorlesen(text, stimme)} title="Mit der Stimme deines Geräts vorlesen">
-      <Ikon name="lautsprecher" groesse={15} /> anhören
+    <button type="button" className={`knopf geist${klein ? " klein" : ""} sp-anhoeren`} onClick={() => wortVorlesen(text, stimme)} title={tx.anhoerenTitel}>
+      <Ikon name="lautsprecher" groesse={15} /> {tx.anhoeren}
     </button>
   );
 }
 
 /** Sonderzeichen-Leiste: setzt das Zeichen an der Schreibmarke ein */
 export function Tasten({ tasten, feld, setze }: { tasten: string[]; feld: React.RefObject<HTMLInputElement | null>; setze: (wert: string) => void }) {
+  const tx = TEXTE[useSprache()];
   if (!tasten.length) return null;
   return (
-    <div className="sp-tasten" aria-label="Sonderzeichen">
+    <div className="sp-tasten" aria-label={tx.sonderzeichen}>
       {tasten.map((t) => (
         <button
           key={t}
@@ -101,6 +106,8 @@ export default function VokabelAbfrage({
   const feld = useRef<HTMLInputElement>(null);
   const weiterKnopf = useRef<HTMLButtonElement>(null);
   const sprachName = sprache?.name ?? fachName;
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
 
   const karte = karten[pos];
   const e = karte ? nachId.get(karte.eintragId) : undefined;
@@ -113,14 +120,14 @@ export default function VokabelAbfrage({
     const gesamt = zaehler.richtig + zaehler.fast + zaehler.falsch;
     return (
       <section className="sp-abfrage sp-karte-rahmen" data-fertig>
-        <h3>Runde geschafft</h3>
+        <h3>{t.rundeGeschafft}</h3>
         <p>
-          {gesamt === 0 ? "Keine Karten." : `${zaehler.richtig} richtig, ${zaehler.fast} fast richtig, ${zaehler.falsch} falsch.`}{" "}
-          {zaehler.falsch > 0 ? "Die falschen kommen morgen wieder dran." : gesamt > 0 ? "Stark!" : ""}
+          {gesamt === 0 ? t.keineKarten : t.zaehler(zaehler.richtig, zaehler.fast, zaehler.falsch)}{" "}
+          {zaehler.falsch > 0 ? t.falscheMorgen : gesamt > 0 ? t.stark : ""}
         </p>
         <div className="reihe" style={{ gap: 8 }}>
           <button type="button" className="knopf" onClick={fertig}>
-            Zurück zur Übersicht
+            {t.zurUebersicht}
           </button>
         </div>
       </section>
@@ -165,7 +172,7 @@ export default function VokabelAbfrage({
   return (
     <section className="sp-abfrage" data-urteil={ergebnis?.urteil ?? ""}>
       <div className="sp-zwischen">
-        <span className="sp-klein">{karte.nochmal ? "Nochmal" : "Runde"}</span>
+        <span className="sp-klein">{karte.nochmal ? t.nochmal : t.runde}</span>
         <span className="sp-klein mono">
           {pos + 1} / {karten.length}
         </span>
@@ -174,7 +181,7 @@ export default function VokabelAbfrage({
         <i style={{ width: `${anteil}%` }} />
       </div>
       <div className="sp-vkarte">
-        <span className="sp-klein">{hin ? `${sprachName} → Deutsch` : `Deutsch → ${sprachName}`}</span>
+        <span className="sp-klein">{hin ? t.nachDeutsch(sprachName) : t.vonDeutsch(sprachName)}</span>
         <strong className="sp-frage" lang={hin ? sprache?.stimme ?? undefined : "de"}>
           {frage}
         </strong>
@@ -195,8 +202,8 @@ export default function VokabelAbfrage({
           value={ergebnis ? ergebnis.eingabe : eingabe}
           readOnly={Boolean(ergebnis) || laeuft}
           onChange={(ev) => setEingabe(ev.target.value)}
-          placeholder={hin ? "auf Deutsch" : `auf ${sprachName}`}
-          aria-label="Deine Antwort"
+          placeholder={hin ? t.aufDeutsch : t.auf(sprachName)}
+          aria-label={t.deineAntwort}
           lang={hin ? "de" : (sprache?.stimme ?? undefined)}
           autoCapitalize="none"
           autoComplete="off"
@@ -207,21 +214,21 @@ export default function VokabelAbfrage({
         {ergebnis && (
           <div className={`sp-ergebnis ${ergebnis.urteil}`} role="status">
             {ergebnis.urteil === "richtig" ? (
-              <b>Richtig!{normalGleich(ergebnis.eingabe, ergebnis.loesung) ? "" : ` (${ergebnis.loesung})`}</b>
+              <b>{t.richtig}{normalGleich(ergebnis.eingabe, ergebnis.loesung) ? "" : ` (${ergebnis.loesung})`}</b>
             ) : ergebnis.urteil === "fast" ? (
               <>
-                <b>Fast richtig – Akzent</b>
+                <b>{t.fastAkzent}</b>
                 <span>
                   <s>{ergebnis.eingabe}</s> → {ergebnis.loesung}
-                  {ergebnis.fach ? " · zählt halb, das Wort bleibt in seinem Fach" : ""}
+                  {ergebnis.fach ? t.zaehltHalb : ""}
                 </span>
               </>
             ) : (
               <>
-                <b>{ergebnis.hinweis ?? "Leider falsch"}</b>
+                <b>{m(ergebnis.hinweis) ?? t.leiderFalsch}</b>
                 <span>
-                  Richtig: <b>{ergebnis.loesung}</b>
-                  {ergebnis.fach ? " · kommt morgen wieder" : ""}
+                  {t.richtigLabel} <b>{ergebnis.loesung}</b>
+                  {ergebnis.fach ? t.morgenWieder : ""}
                 </span>
               </>
             )}
@@ -230,30 +237,30 @@ export default function VokabelAbfrage({
         )}
         {ergebnis?.fach ? (
           <div className="stapel" style={{ gap: 4 }}>
-            <span className="sp-klein">Nächste Wiederholung: in {ergebnis.tage === 1 ? "1 Tag" : `${ergebnis.tage} Tagen`}</span>
+            <span className="sp-klein">{t.naechste(ergebnis.tage)}</span>
             <Leiter fach={ergebnis.fach} />
           </div>
         ) : (
-          !ergebnis && fachJetzt > 0 && <span className="sp-klein">Fach {fachJetzt} von 5</span>
+          !ergebnis && fachJetzt > 0 && <span className="sp-klein">{t.fachVon(fachJetzt)}</span>
         )}
-        {fehler && <p className="meldung fehler">{fehler}</p>}
+        {fehler && <p className="meldung fehler">{m(fehler)}</p>}
         <div className="reihe" style={{ gap: 8 }}>
           {ergebnis ? (
             <button ref={weiterKnopf} type="submit" className="knopf">
-              Weiter <Ikon name="weiter" groesse={16} />
+              {t.weiter} <Ikon name="weiter" groesse={16} />
             </button>
           ) : (
             <>
               <button type="submit" className="knopf" disabled={!eingabe.trim() || laeuft}>
-                {laeuft ? "Prüfe …" : "Prüfen"}
+                {laeuft ? t.pruefe : t.pruefen}
               </button>
               <button type="button" className="knopf geist" disabled={laeuft} onClick={() => void pruefen("")}>
-                Weiß ich nicht
+                {t.weissNicht}
               </button>
             </>
           )}
           <button type="button" className="knopf geist klein" style={{ marginLeft: "auto" }} onClick={fertig}>
-            Beenden
+            {t.beenden}
           </button>
         </div>
       </form>

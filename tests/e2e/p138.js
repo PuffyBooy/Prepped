@@ -21,6 +21,7 @@ let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
 const meta = (p, sel) => p.locator(sel).first().getAttribute('content').catch(() => null);
 const SLUGS = ['schularbeit-vorbereiten', 'zentralmatura-mathematik', 'matura-lernplan', 'lernkarten-lernen', 'vokabeln-lernen', 'pruefungsangst', 'aus-mitschrift-lernen', 'ki-zum-lernen',
+  'matura-2027-aenderungen', 'kompensationspruefung', 'muendliche-matura', 'deutsch-matura-textsorten', 'matura-englisch-writing', 'notenschluessel-schularbeit', 'nachpruefung-lernen', 'nachhilfe-kosten',
   'mathematik', 'englisch', 'deutsch', 'latein', 'franzoesisch', 'biologie'];
 const ldLesen = async (p) => {
   const bloecke = await p.locator('script[type="application/ld+json"]').allTextContents();
@@ -60,7 +61,7 @@ const ldLesen = async (p) => {
     let typen = graph.map((x) => x['@type']);
     pruef(['CollectionPage', 'BreadcrumbList'].every((t) => typen.includes(t)) && !typen.includes('KAPUTT'), `JSON-LD lesbar: ${typen.join(', ')}`);
     pruef(graph.find((x) => x['@type'] === 'CollectionPage')?.mainEntity?.itemListElement?.length === SLUGS.length, 'CollectionPage listet alle Artikel');
-    pruef((await p.locator('footer a[href="/ratgeber"]').count()) === 1, 'Fußzeile verlinkt den Ratgeber');
+    pruef((await p.locator('footer .o-fuss-spalten a[href="/ratgeber"]').count()) === 1, 'Fußzeile verlinkt den Ratgeber');
     await p.screenshot({ path: S + 'p138-uebersicht.png', fullPage: true });
 
     console.log('2 Artikel /ratgeber/schularbeit-vorbereiten ohne Login');

@@ -6,6 +6,8 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { formelTeile } from "@/lib/formel-vorschau";
 import { bewegungAn } from "@/components/wow/bewegung";
 import { useMitdenken } from "./an";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Katex = typeof import("katex").default;
 let katexLaden: Promise<Katex> | null = null;
@@ -43,6 +45,7 @@ function useFeldText(id: string | undefined): string {
  */
 export default function FormelVorschau({ text, fuer, className }: { text?: string; fuer?: string; className?: string }) {
   const an = useMitdenken();
+  const t = TEXTE[useSprache()];
   const feldText = useFeldText(an ? fuer : undefined);
   const wert = text ?? feldText;
   const teile = useMemo(() => (an ? formelTeile(wert) : []), [an, wert]);
@@ -80,7 +83,7 @@ export default function FormelVorschau({ text, fuer, className }: { text?: strin
   if (!an || !schluessel || !html) return null;
   return (
     <div className={`formel-vorschau${html.bewegt ? " fv-bewegt" : ""}${className ? ` ${className}` : ""}`} aria-hidden="true" data-formel-vorschau="">
-      <span className="fv-titel">Vorschau</span>
+      <span className="fv-titel">{t.vorschau}</span>
       <span className="fv-formel" dangerouslySetInnerHTML={{ __html: html.html }} />
     </div>
   );

@@ -1,60 +1,55 @@
 import Link from "next/link";
 import type { StoffBauEintrag, VorschlagAnzeige } from "@/lib/stoff-bau";
-import { stufeName } from "@/lib/stufen";
-import { datumKurz, datumMitZeit } from "@/lib/zeit";
+import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import type { Sprache } from "@/lib/sprache";
+import { datumIn } from "@/app/[fach]/texte";
+import { STOFF_TEXTE } from "./StoffTexte";
+import { meldung } from "@/lib/texte/meldungen";
 import { dollarText } from "@/lib/dollar-text";
 import Kaestchen from "@/components/wow/Kaestchen";
 import "@/components/wow/tutor.css";
 import { BauChat, BauEntscheiden, NeuLaden, ThemaKnoepfe, type ChatAktion, type EntscheidenAktion, type KursWahl, type ThemaAktion } from "./StoffHochladen";
 
-const STAPEL_STATUS: Record<string, string> = {
-  denkt: "Die KI liest und denkt …",
-  klaert: "Wartet auf deine Antwort",
-  plant: "Die KI liest das Material …",
-  baut: "Seiten werden gebaut …",
-  fertig: "Fertig, bitte ansehen",
-  erledigt: "Erledigt",
-  uebernommen: "Übernommen",
-  verworfen: "Verworfen",
-  fehler: "Fehler",
-};
+type T = (typeof STOFF_TEXTE)["de"];
 
-function seitenStand(s: { status?: string; seiteId: number | null; hinweis?: string }) {
-  if (s.status === "fehler") return `Fehler${s.hinweis ? `: ${s.hinweis}` : ""}`;
-  if (s.status === "laeuft") return "wird gebaut …";
-  if (s.status === "wartet") return "wartet";
-  if (s.status === "verworfen") return "verworfen";
-  if (s.status === "uebernommen" || s.seiteId) return "✓ fertig";
+function seitenStand(s: { status?: string; seiteId: number | null; hinweis?: string }, t: T) {
+  if (s.status === "fehler") return t.seiteFehler(s.hinweis);
+  if (s.status === "laeuft") return t.seiteLaeuft;
+  if (s.status === "wartet") return t.seiteWartet;
+  if (s.status === "verworfen") return t.seiteVerworfen;
+  if (s.status === "uebernommen" || s.seiteId) return t.seiteFertig;
   return s.status;
 }
 
 /** Der aktuelle Vorschlag der KI im Gespräch: je Thema Titel, Fach (bzw. „neues Fach: X“), Datum, Seiten-Arten */
-function Vorschlag({ v }: { v: VorschlagAnzeige | null }) {
+function Vorschlag({ v, sprache }: { v: VorschlagAnzeige | null; sprache: Sprache }) {
+  const tx = STOFF_TEXTE[sprache];
   return (
     <div className="bau-vorschlag stapel">
-      <h3>Vorschlag</h3>
+      <h3>{tx.vorschlag}</h3>
       {!v || v.themen.length === 0 ? (
-        <p className="leise klein">Noch kein Vorschlag – die KI liest gerade das Material.</p>
+        <p className="leise klein">{tx.nochKeinVorschlag}</p>
       ) : (
         <>
           {v.themen.map((t, i) => (
             <div key={i} className="bau-vorschlag-thema">
               <p className="bau-thema-kopf">
-                <b>{t.titel}</b> <span className="abzeichen grau">{t.neu ? "neues Thema" : "kommt dazu"}</span>
-                {t.fachNeu && <span className="abzeichen lime">neues Fach</span>}
+                <b>{t.titel}</b> <span className="abzeichen grau">{t.neu ? tx.neuesThema : tx.kommtDazu}</span>
+                {t.fachNeu && <span className="abzeichen lime">{tx.neuesFach}</span>}
               </p>
               <p className="leise klein">
                 {t.fachName}
-                {t.datum ? ` · ${datumKurz(t.datum)}` : ""}
+                {t.datum ? ` · ${datumIn(sprache, t.datum)}` : ""}
               </p>
               {t.beschreibung && <p className="klein">{t.beschreibung}</p>}
-              {t.seitenArten.length > 0 && <p className="klein">Seiten: {t.seitenArten.join(", ")}</p>}
-              {t.dateiNamen.length > 0 && <p className="leise klein bau-dateien">Dateien: {t.dateiNamen.join(", ")}</p>}
+              {t.seitenArten.length > 0 && <p className="klein">{tx.seiten(t.seitenArten.join(", "))}</p>}
+              {t.dateiNamen.length > 0 && <p className="leise klein bau-dateien">{tx.dateienListe(t.dateiNamen.join(", "))}</p>}
             </div>
           ))}
-          {v.wuensche && <p className="klein">Deine Wünsche: {v.wuensche}</p>}
+          {v.wuensche && <p className="klein">{tx.wuensche(v.wuensche)}</p>}
           {v.hinweis && <p className="klein">💬 {v.hinweis}</p>}
-          {v.bereit && <p className="leise klein">Die KI hat keine Fragen mehr – du kannst bauen.</p>}
+          {v.bereit && <p className="leise klein">{tx.keineFragen}</p>}
         </>
       )}
     </div>
@@ -67,7 +62,7 @@ function Vorschlag({ v }: { v: VorschlagAnzeige | null }) {
  * Etappe 4 (gruppe): Schüler-Upload in einer Gruppe – „Für die Gruppe freigeben“, Seiten öffnen die Vorschau der Gruppe
  * (seitenLink), keine Kosten.
  */
-export default function StoffBauKarten({
+export default async function StoffBauKarten({
   liste,
   themaAktion,
   entscheiden,
@@ -92,35 +87,37 @@ export default function StoffBauKarten({
   seitenLink?: string;
 }) {
   if (liste.length === 0) return null;
+  const sprache = await spracheAktuell();
+  const tx = STOFF_TEXTE[sprache];
   const laeuft = liste.some((b) => b.status === "plant" || b.status === "baut" || b.status === "denkt");
   return (
     <section className="stapel" style={{ gap: 12 }}>
       {laeuft && <NeuLaden />}
-      <h2>Zuletzt</h2>
+      <h2>{tx.zuletzt}</h2>
       {liste.map((b) => {
         const themen = b.plan?.themen ?? [];
         const offen = themen.filter((t) => (t.status ?? "entwurf") === "entwurf");
         const faecherImStapel = [...new Set(themen.map((t) => t.fachName || t.fach).filter(Boolean))];
-        const kopf = b.fach ? (themen.find((t) => t.fach === b.fach)?.fachName ?? b.fach) : faecherImStapel.length ? faecherImStapel.join(", ") : "Fach erkennt die KI";
+        const kopf = b.fach ? (themen.find((t) => t.fach === b.fach)?.fachName ?? b.fach) : faecherImStapel.length ? faecherImStapel.join(", ") : tx.fachErkennt;
         return (
           <article key={b.id} className={`panel stapel bau-karte${b.status === "fertig" ? " fertig" : ""}`} style={{ gap: 10 }}>
             <div className="reihe bau-kopf">
               <b>
                 {kopf}
-                {b.stufe ? ` · ${stufeName(b.stufe)}` : ""}
-                {b.wofuer ? ` · für ${b.wofuer}` : ""}
+                {b.stufe ? ` · ${tx.stufe(b.stufe)}` : ""}
+                {b.wofuer ? tx.fuer(b.wofuer) : ""}
               </b>
               <span className="reihe" style={{ gap: 6 }}>
                 {/* Idee 3/9: solange die KI liest, plant oder baut, denkt das Kästchen neben dem Stand (nur mit Wow-Momenten) */}
                 {(b.status === "plant" || b.status === "baut" || b.status === "denkt") && <Kaestchen zustand="denkt" groesse={26} className="nur-wow" />}
-                <span className={`abzeichen${b.status === "fertig" ? " lime" : b.status === "fehler" ? " warn" : " grau"}`}>{STAPEL_STATUS[b.status] ?? b.status}</span>
+                <span className={`abzeichen${b.status === "fertig" ? " lime" : b.status === "fehler" ? " warn" : " grau"}`}>{tx.status[b.status] ?? b.status}</span>
               </span>
             </div>
             <p className="leise klein">
-              {datumMitZeit(b.erstelltAm)} · {b.dateien} {b.dateien === 1 ? "Datei" : "Dateien"}
-              {themen.length > 0 && ` · ${themen.length} ${themen.length === 1 ? "Thema" : "Themen"}`}
+              {datumMitZeit(b.erstelltAm)} · {tx.dateien(b.dateien)}
+              {themen.length > 0 && tx.themen(themen.length)}
             </p>
-            {b.fehler && <p className="meldung fehler klein">{b.fehler}</p>}
+            {b.fehler && <p className="meldung fehler klein">{meldung(b.fehler, sprache)}</p>}
             {(b.status === "denkt" || b.status === "klaert") && (
               <BauChat
                 id={b.id}
@@ -128,16 +125,16 @@ export default function StoffBauKarten({
                 chat={b.chat}
                 darfAntworten={b.darfAntworten}
                 hatVorschlag={Boolean(b.vorschlag?.themen.length)}
-                vorschlag={<Vorschlag v={b.vorschlag} />}
+                vorschlag={<Vorschlag v={b.vorschlag} sprache={sprache} />}
                 aktion={chatAktion}
               />
             )}
             {b.chat.length > 0 && b.status !== "denkt" && b.status !== "klaert" && (
               <details className="bau-chat-rueckblick klein">
-                <summary>Gespräch mit der KI vor dem Bauen</summary>
+                <summary>{tx.gespraech}</summary>
                 {b.chat.map((n, i) => (
                   <p key={i}>
-                    <b>{n.von === "ki" ? "KI" : "Du"}:</b> {n.text}
+                    <b>{n.von === "ki" ? tx.ki : tx.du}:</b> {n.text}
                     {n.fragen?.length ? ` (${n.fragen.join(" ")})` : ""}
                   </p>
                 ))}
@@ -152,22 +149,22 @@ export default function StoffBauKarten({
               return (
                 <div key={t.themaId} className="bau-thema" data-thema={t.themaId} data-status={status}>
                   <p className="bau-thema-kopf">
-                    <b>{t.titel}</b> <span className="abzeichen grau">{t.neu ? "neues Thema" : "kommt dazu"}</span>
-                    {t.fachNeu && <span className="abzeichen lime">neues Fach</span>}
-                    {status === "freigegeben" && <span className="abzeichen gruen">freigegeben</span>}
-                    {status === "verworfen" && <span className="abzeichen warn">verworfen</span>}
+                    <b>{t.titel}</b> <span className="abzeichen grau">{t.neu ? tx.neuesThema : tx.kommtDazu}</span>
+                    {t.fachNeu && <span className="abzeichen lime">{tx.neuesFach}</span>}
+                    {status === "freigegeben" && <span className="abzeichen gruen">{tx.freigegeben}</span>}
+                    {status === "verworfen" && <span className="abzeichen warn">{tx.verworfen}</span>}
                   </p>
                   <p className="leise klein">
                     {t.fachName || t.fach}
-                    {t.datum ? ` · ${datumKurz(t.datum)}` : ""}
-                    {t.pruefungText ? ` · für ${t.pruefungText}` : ""}
+                    {t.datum ? ` · ${datumIn(sprache, t.datum)}` : ""}
+                    {t.pruefungText ? tx.fuer(t.pruefungText) : ""}
                   </p>
-                  {t.dateiNamen?.length > 0 && <p className="leise klein bau-dateien">Dateien: {t.dateiNamen.join(", ")}</p>}
+                  {t.dateiNamen?.length > 0 && <p className="leise klein bau-dateien">{tx.dateienListe(t.dateiNamen.join(", "))}</p>}
                   <ul className="einfach-liste klein">
                     {t.seiten.map((s, i) => (
                       <li key={i}>
                         {s.seiteId && status !== "verworfen" ? <Link href={`${seitenLink}${s.seiteId}`}>{s.titel}</Link> : <span>{s.titel}</span>}{" "}
-                        <span className="leise">· {seitenStand(s)}</span>
+                        <span className="leise">· {seitenStand(s, tx)}</span>
                       </li>
                     ))}
                   </ul>
@@ -180,16 +177,16 @@ export default function StoffBauKarten({
                       kurse={kurse}
                       kursVorauswahl={vorauswahl}
                       nochmalPlus={nochmalPlus}
-                      freigebenText={gruppe ? "Für die Gruppe freigeben" : undefined}
+                      freigebenText={gruppe ? tx.fuerGruppe : undefined}
                     />
                   )}
                 </div>
               );
             })}
             {(offen.length > 0 || b.status === "fehler") && b.status !== "plant" && (
-              <BauEntscheiden id={b.id} fertig={b.status === "fertig" && offen.length > 0} aktion={entscheiden} freigebenText={gruppe ? "Alle für die Gruppe freigeben" : undefined} />
+              <BauEntscheiden id={b.id} fertig={b.status === "fertig" && offen.length > 0} aktion={entscheiden} freigebenText={gruppe ? tx.alleFuerGruppe : undefined} />
             )}
-            {!gruppe && <p className="bau-kosten leise klein">KI-Kosten für diesen Stapel: {dollarText(b.kostenMikro ?? 0)}</p>}
+            {!gruppe && <p className="bau-kosten leise klein">{tx.kosten(dollarText(b.kostenMikro ?? 0))}</p>}
           </article>
         );
       })}

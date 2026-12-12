@@ -146,3 +146,76 @@
   .oe .o-rg-schluss{padding-top:72px}
   .oe-ratgeber .o-fuss{margin-top:64px}
 }
+
+/* ---------- Matura-Countdown (app/ratgeber/matura-countdown) ---------- */
+.oe .o-mc-countdown{margin-top:30px;display:grid;gap:10px;background:var(--lime);color:#111;border:2px solid #111;border-radius:var(--r);box-shadow:5px 6px 0 var(--schatten);padding:24px 28px 26px}
+.oe .o-mc-gross{font:850 clamp(44px,6vw,72px)/1 var(--display);letter-spacing:-.045em}
+.oe .o-mc-zahl{font-variant-numeric:tabular-nums}
+.oe .o-mc-countdown p{font-size:18px;line-height:1.5;font-weight:500}
+.oe .o-mc-countdown p strong{font-weight:750}
+.oe .o-mc-countdown .o-mc-leise{color:#111;opacity:.7}
+.oe .o-mc-vorbei .o-mc-gross{font-size:clamp(34px,4.6vw,54px)}
+.oe .o-mc .o-rg-kurz{margin-top:24px}
+.oe .o-mc-leise{color:var(--muted)}
+.oe .o-rg-text>.o-mc-hinweis{font-size:15.5px;line-height:1.6;color:var(--muted);padding:14px 18px;border:1.5px dashed var(--linie);border-radius:14px;margin-bottom:44px}
+.oe .o-mc-hinweis abbr{text-decoration:none;font-weight:650;color:var(--tinte)}
+.oe .o-mc-tabelle{margin:22px 0 18px;border:1.5px solid var(--linie);border-radius:16px;background:var(--karte);overflow-x:auto}
+.oe .o-mc-tabelle table{width:100%;border-collapse:collapse;font-size:15.5px;line-height:1.4}
+.oe .o-mc-tabelle thead th{font:600 11.5px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:left;padding:14px 10px 12px;border-bottom:1.5px solid var(--linie)}
+.oe .o-mc-tabelle td,.oe .o-mc-tabelle tbody th{padding:11px 10px;border-top:1px solid var(--linie);text-align:left;vertical-align:middle;font-weight:400}
+.oe .o-mc-tabelle tbody tr:first-child>*{border-top:0}
+.oe .o-mc-tabelle tr>:first-child{padding-left:16px}
+.oe .o-mc-tabelle tr>:last-child{padding-right:12px}
+.oe .o-mc-tabelle tbody th{display:grid;gap:2px;white-space:normal}
+.oe .o-mc-fach{font-weight:700;color:var(--tinte)}
+.oe .o-mc-schule{font:500 12px/1.3 var(--mono);color:var(--muted);letter-spacing:-.01em}
+.oe .o-mc-datum{white-space:nowrap;color:var(--tinte);font-weight:600}
+.oe .o-mc-tag{color:var(--muted)}
+.oe .o-mc-noch{white-space:nowrap;font:600 13px/1.2 var(--mono);color:var(--tinte)}
+.oe .o-mc-kal{width:50px;text-align:right}
+.oe .o-mc-komp{background:color-mix(in srgb,var(--lime) 10%,transparent)}
+.oe .o-mc-ics-klein{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:11px;border:1.5px solid var(--linie);background:var(--karte);color:var(--tinte);cursor:pointer}
+.oe .o-mc-ics-klein:hover{border-color:var(--tinte);background:color-mix(in srgb,var(--lime) 40%,var(--karte))}
+.oe .o-mc-ics{white-space:normal;text-align:left}
+
+/* hervorgehobene Karte auf der Übersicht */
+.oe .o-rg-hervor-bereich{padding-top:56px}
+.oe .o-rg-hervor{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:20px 32px;text-decoration:none;background:var(--rg-akzent);border:2px solid var(--rand);border-radius:var(--r);box-shadow:5px 6px 0 var(--schatten);padding:26px 30px;transition:transform .15s ease,box-shadow .15s ease}
+.oe .o-rg-hervor:hover{transform:translate(-2px,-2px);box-shadow:7px 8px 0 var(--schatten)}
+.oe .o-rg-hervor-zahl{display:grid;justify-items:center;min-width:120px;padding:16px 14px;background:var(--lime);color:#111;border:2px solid #111;border-radius:18px}
+.oe .o-rg-hervor-zahl b{font:850 54px/1 var(--display);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.oe .o-rg-hervor-zahl small{font:700 12px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+.oe .o-rg-hervor-text{display:grid;gap:10px;min-width:0}
+.oe .o-rg-hervor-text b{font:800 clamp(22px,2.4vw,28px)/1.15 var(--display);letter-spacing:-.03em;text-wrap:balance}
+.oe .o-rg-hervor-text .o-rg-auszug{-webkit-line-clamp:unset;color:var(--tinte);opacity:.8}
+.oe .o-rg-hervor .o-rg-mehr{margin:0;padding:0;white-space:nowrap}
+.oe .o-rg-hervor:hover .o-rg-mehr svg{transform:translateX(3px)}
+
+@media (max-width:760px){
+  .oe .o-rg-hervor{grid-template-columns:auto minmax(0,1fr);padding:22px}
+  .oe .o-rg-hervor .o-rg-mehr{grid-column:1/-1}
+}
+@media (max-width:680px){
+  /* Tabelle als Liste: Fach oben, darunter Datum · Wochentag · noch X Tage, Kalender rechts */
+  .oe .o-mc-tabelle thead{display:none}
+  .oe .o-mc-tabelle table,.oe .o-mc-tabelle tbody{display:block}
+  .oe .o-mc-tabelle tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"fach fach fach kal" "datum tag noch kal";column-gap:8px;row-gap:4px;padding:12px 12px 12px 14px;border-top:1px solid var(--linie);align-items:center}
+  .oe .o-mc-tabelle tbody tr:first-child{border-top:0}
+  .oe .o-mc-tabelle td,.oe .o-mc-tabelle tbody th,.oe .o-mc-tabelle tr>:first-child,.oe .o-mc-tabelle tr>:last-child{padding:0;border:0}
+  .oe .o-mc-tabelle tbody th{grid-area:fach}
+  .oe .o-mc-datum{grid-area:datum;font-size:14.5px}
+  .oe .o-mc-tag{grid-area:tag;font-size:14.5px}
+  .oe .o-mc-tag::before{content:"· "}
+  .oe .o-mc-noch{grid-area:noch;font-size:12.5px;justify-self:end;text-align:right}
+  .oe .o-mc-kal{grid-area:kal;width:auto}
+}
+@media (max-width:560px){
+  .oe .o-mc-countdown{padding:18px 18px 20px;box-shadow:4px 5px 0 var(--schatten);margin-top:24px}
+  .oe .o-mc-countdown p{font-size:16px}
+  .oe .o-rg-text>.o-mc-hinweis{margin-bottom:36px}
+  .oe .o-mc-ics{width:100%;justify-content:center}
+  .oe .o-rg-hervor-bereich{padding-top:40px}
+  .oe .o-rg-hervor{grid-template-columns:minmax(0,1fr);gap:16px;padding:20px}
+  .oe .o-rg-hervor-zahl{justify-self:start;grid-auto-flow:column;align-items:baseline;gap:8px;min-width:0;padding:10px 16px}
+  .oe .o-rg-hervor-zahl b{font-size:40px}
+}

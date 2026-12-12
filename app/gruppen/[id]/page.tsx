@@ -9,19 +9,19 @@ import PruefungKarte from "@/components/PruefungKarte";
 import WerLerntWas from "@/components/WerLerntWas";
 import ChallengeAbschnitt from "@/components/challenge/ChallengeAbschnitt";
 import { qrSvg } from "@/lib/einladungen";
-import { offizielleKlassenDerPerson, ROLLEN_TEXT, schuljahrVon } from "@/lib/gruppen";
+import { offizielleKlassenDerPerson, schuljahrVon } from "@/lib/gruppen";
 import { faecherLesen, fachNamen } from "@/lib/inhalte";
 import { hatLehrkraft, kurseDerKlasse, themaInfosLesen } from "@/lib/kurse";
 import { lehrerFragenLesen } from "@/lib/lehrerfragen";
 import { seitenUrl } from "@/lib/mail";
 import { groesseText, mitschriftenLesen } from "@/lib/mitschriften";
-import { abstandText, ART_KURZ, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
+import { aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
 import { kalenderPruefungen, themenZurWahl } from "@/lib/pruefungskalender";
 import { istBeta, schalterAn } from "@/lib/schalter";
 import { schuelerUploadAn } from "@/lib/schueler-upload";
 import { nutzerPflicht } from "@/lib/session";
 import { gruppenThemen, lernenZeigenLesen, werLerntWas } from "@/lib/wer-lernt-was";
-import { datumKurz } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { inhaltOptionen } from "@/lib/zugang";
 import { gruppeAusLink, sucheText } from "@/lib/gruppen-link";
 import { gruppenPfad } from "@/lib/kurz-id";
@@ -31,8 +31,11 @@ import GruppenPassHinweis from "../GruppenPassHinweis";
 import { Einladen, GruppeBearbeiten, MitgliedKnoepfe, PruefungEintragen, PruefungLoeschen, Verlassen } from "../Teile";
 import { NameEinladen } from "../NameEinladen";
 import GruppeTeilen from "./Teilen";
+import { TEXTE } from "../texte";
 
-export const metadata: Metadata = { title: "Gruppe" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].gruppe.meta };
+}
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string; fach?: string }> };
 
@@ -55,7 +58,10 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
   // Suche und Filter (Fach) – gelten für Prüfungen, Wünsche, Fragen, Dateien und den Lernstoff der Gruppe
   const passtFach = (fach: string | null) => !fachFilter || fach === fachFilter;
   const passtText = (...texte: (string | null | undefined)[]) => !q || texte.some((t) => t?.toLowerCase().includes(q.toLowerCase()));
-  const wort = istGruppe ? "Gruppe" : "Klasse";
+  const sprache = await spracheAktuell();
+  const tx = TEXTE[sprache];
+  const t = tx.gruppe;
+  const wort = t.wort(istGruppe);
 
   const optionen = await inhaltOptionen(ich);
   // Prüfungen: die der Gruppe/Klasse, der verknüpften Klasse und (bei Klassen) der Kurse dieser Klassen
@@ -124,20 +130,16 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
     istGruppe && rolle === "gruppen_admin"
       ? [
           {
-            titel: "Leute einladen",
-            text: (
-              <>
-                Code <b className="mono">{g.code}</b> weitergeben
-              </>
-            ),
+            titel: t.leuteEinladen,
+            text: t.codeWeitergeben(g.code),
             href: "#einladen",
             ikon: "personen",
             fertig: g.mitglieder.length > 1,
           },
-          { titel: "Prüfung eintragen", text: "Dann seht ihr alle den Countdown", href: "#pruefung-eintragen", ikon: "kalender", fertig: pruefungen.length > 0 },
+          { titel: t.pruefungEintragen, text: t.countdownText, href: "#pruefung-eintragen", ikon: "kalender", fertig: pruefungen.length > 0 },
           uploadAn
-            ? { titel: "Stoff hochladen", text: "Foto vom Heft – die KI macht Lernseiten", href: `${pfad}/hochladen`, ikon: "hochladen", fertig: stoffAnzahl > 0 || dateien.length > 0 }
-            : { titel: "Mitschrift teilen", text: "Alle in der Gruppe können sie öffnen", href: `/mitschriften?gruppe=${g.id}`, ikon: "hochladen", fertig: stoffAnzahl > 0 || dateien.length > 0 },
+            ? { titel: t.stoffHochladen, text: t.stoffHochladenText, href: `${pfad}/hochladen`, ikon: "hochladen", fertig: stoffAnzahl > 0 || dateien.length > 0 }
+            : { titel: t.mitschriftTeilen, text: t.mitschriftTeilenText, href: `/mitschriften?gruppe=${g.id}`, ikon: "hochladen", fertig: stoffAnzahl > 0 || dateien.length > 0 },
         ]
       : [];
   const erledigt = schritte.filter((x) => x.fertig).length;
@@ -147,17 +149,17 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
     <main className="seite">
       <header className="stapel" style={{ gap: 8 }}>
         <Link href="/gruppen" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Gruppen
+          {tx.zurueckGruppen}
         </Link>
         <div className="reihe" style={{ gap: 8 }}>
           <span className="abzeichen">{wort}</span>
           {g.schuljahr && <span className="abzeichen grau">{g.schuljahr}</span>}
-          {rolle && <span className="abzeichen grau">{ROLLEN_TEXT[rolle] ?? rolle}</span>}
+          {rolle && <span className="abzeichen grau">{tx.rolle(rolle)}</span>}
         </div>
         <h1>{g.name}</h1>
         {verknuepft && (
           <p className="leise" data-test="verknuepft">
-            verknüpft mit der Klasse <b>{verknuepft.name}</b>
+            {t.verknuepftMit} <b>{verknuepft.name}</b>
           </p>
         )}
         {istGruppe && <GruppenPassHinweis ich={ich} klasseId={g.id} />}
@@ -171,9 +173,9 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
       {schritte.length > 0 && erledigt < schritte.length && (
         <section className="stapel" id="erste-schritte" data-test="erste-schritte" style={{ gap: 12 }}>
           <div className="erste-schritte-kopf">
-            <h2>Erste Schritte in deiner Gruppe</h2>
+            <h2>{t.ersteSchritte}</h2>
             <span className="mono">
-              {erledigt} von {schritte.length} erledigt
+              {t.erledigtVon(erledigt, schritte.length)}
             </span>
           </div>
           <ol className="erste-schritte">
@@ -185,7 +187,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
                   </span>
                   <span>
                     <b>{x.titel}</b>
-                    <span className="leise klein">{x.fertig ? "Erledigt" : x.text}</span>
+                    <span className="leise klein">{x.fertig ? t.erledigt : x.text}</span>
                   </span>
                 </Link>
               </li>
@@ -201,12 +203,12 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
           type="search"
           name="q"
           defaultValue={q}
-          placeholder={`In der ${wort} suchen …`}
-          aria-label={`In der ${wort} suchen`}
+          placeholder={`${t.suchenIn(istGruppe)} …`}
+          aria-label={t.suchenIn(istGruppe)}
           style={{ maxWidth: 280 }}
         />
-        <Auswahl className="eingabe" name="fach" defaultValue={fachFilter} aria-label="Fach">
-          <option value="">Alle Fächer</option>
+        <Auswahl className="eingabe" name="fach" defaultValue={fachFilter} aria-label={t.fach}>
+          <option value="">{t.alleFaecher}</option>
           {fachListe.map((f) => (
             <option key={f.slug} value={f.slug}>
               {f.name}
@@ -214,11 +216,11 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
           ))}
         </Auswahl>
         <button className="knopf geist klein" type="submit">
-          Suchen
+          {t.suchen}
         </button>
         {filterAktiv && (
           <Link href={pfad} className="klein">
-            Filter löschen
+            {t.filterLoeschen}
           </Link>
         )}
       </form>
@@ -228,23 +230,23 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
         <GruppenKalender pruefungen={kalenderPruefungen(kommend)} mitLernplan={rolle !== null && rolle !== "lehrkraft"} filterAktiv={filterAktiv} />
       ) : (
         <section className="stapel" id="naechste">
-          <h2>Nächste Prüfung</h2>
+          <h2>{t.naechste}</h2>
           {naechste ? (
             <PruefungKarte p={naechste} mitFach />
           ) : (
-            <p className="panel leise">{filterAktiv ? "Nichts gefunden." : "Gerade steht keine Prüfung an."}</p>
+            <p className="panel leise">{filterAktiv ? tx.nichtsGefunden : t.keinePruefung}</p>
           )}
         </section>
       )}
 
       <section className="stapel" id="faecher">
-        <h2>Fächer</h2>
+        <h2>{t.faecher}</h2>
         {fachListe.length === 0 ? (
           <LeerZustand
             ikon="faecher"
-            titel="Noch keine Fächer"
-            text="Ein Fach taucht hier auf, sobald ihr die erste Prüfung darin eintragt."
-            knopf={rechte.pruefungen ? { href: "#pruefung-eintragen", text: "+ Prüfung eintragen" } : undefined}
+            titel={t.keineFaecher}
+            text={t.keineFaecherText}
+            knopf={rechte.pruefungen ? { href: "#pruefung-eintragen", text: t.plusPruefung } : undefined}
           />
         ) : (
           <ul className="klassen-liste">
@@ -256,17 +258,17 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
                   <li key={f.slug} className="panel stapel" style={{ gap: 6 }}>
                     <b>{f.name}</b>
                     {kommendImFach.length === 0 ? (
-                      <span className="leise klein">keine Prüfung offen</span>
+                      <span className="leise klein">{t.keinePruefungOffen}</span>
                     ) : (
                       kommendImFach.slice(0, 3).map((p) => (
                         <Link key={p.id} href={`/pruefungen/${p.id}`} className="klein">
-                          {ART_KURZ[p.art]} · {p.titel} · {abstandText(p.datum)}
+                          {tx.artKurz(p.art)} · {p.titel} · {tx.abstand(p.datum)}
                         </Link>
                       ))
                     )}
                     {sichtbar.has(f.slug) && (
                       <Link href={`/${f.slug}`} className="klein">
-                        Stoff →
+                        {t.stoff}
                       </Link>
                     )}
                   </li>
@@ -279,35 +281,35 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
       {(gruppenStoff.length > 0 || uploadAn) && (
         <section className="stapel" id="lernstoff">
           <div className="reihe" style={{ justifyContent: "space-between" }}>
-            <h2>Lernstoff der Gruppe</h2>
+            <h2>{t.lernstoff}</h2>
             {uploadAn && (gruppenStoff.length > 0 || filterAktiv) && (
               <Link href={`${pfad}/hochladen`} className="knopf klein" data-test="unterlagen-hochladen">
-                + Unterlagen hochladen
+                {t.hochladen}
               </Link>
             )}
           </div>
           {gruppenStoff.length === 0 && filterAktiv ? (
-            <p className="panel leise">Nichts gefunden.</p>
+            <p className="panel leise">{tx.nichtsGefunden}</p>
           ) : gruppenStoff.length === 0 ? (
-            <LeerZustand ikon="stoff" titel="Noch kein Lernstoff" text="Lad Fotos vom Heft oder Mitschriften hoch – die KI macht Lernseiten für alle daraus.">
+            <LeerZustand ikon="stoff" titel={t.keinLernstoff} text={t.keinLernstoffText}>
               {uploadAn && (
                 <div className="leer-knoepfe">
                   <Link href={`${pfad}/hochladen`} className="knopf lime klein" data-test="unterlagen-hochladen">
-                    + Unterlagen hochladen
+                    {t.hochladen}
                   </Link>
                 </div>
               )}
             </LeerZustand>
           ) : (
             <ul className="wunsch-liste">
-              {gruppenStoff.map((t) => (
-                <li key={t.id} className="wunsch" data-thema={t.id}>
+              {gruppenStoff.map((th) => (
+                <li key={th.id} className="wunsch" data-thema={th.id}>
                   <div className="wunsch-kopf">
-                    <span className="abzeichen grau">{t.fachName}</span>
-                    <span className="leise klein">von KI erstellt</span>
+                    <span className="abzeichen grau">{th.fachName}</span>
+                    <span className="leise klein">{t.vonKi}</span>
                   </div>
-                  <Link href={t.href} className="wunsch-text" style={{ fontWeight: 700 }}>
-                    {t.titel}
+                  <Link href={th.href} className="wunsch-text" style={{ fontWeight: 700 }}>
+                    {th.titel}
                   </Link>
                 </li>
               ))}
@@ -324,30 +326,30 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
 
       <section className="stapel" id="kalender">
         <div className="reihe" style={{ justifyContent: "space-between" }}>
-          <h2>Kalender</h2>
+          <h2>{t.kalender}</h2>
           <Link href="/konto/benachrichtigungen#kalender" className="klein">
-            Im eigenen Kalender abonnieren →
+            {t.abonnieren}
           </Link>
         </div>
         {kommend.length === 0 && filterAktiv ? (
-          <p className="panel leise">Nichts gefunden.</p>
+          <p className="panel leise">{tx.nichtsGefunden}</p>
         ) : kommend.length === 0 ? (
           <LeerZustand
             ikon="kalender"
-            titel="Noch keine Termine"
-            text="Tragt Schularbeiten und Tests ein, dann sieht jede:r den Countdown."
-            knopf={rechte.pruefungen ? { href: "#pruefung-eintragen", text: "+ Prüfung eintragen" } : undefined}
+            titel={t.keineTermine}
+            text={t.keineTermineText}
+            knopf={rechte.pruefungen ? { href: "#pruefung-eintragen", text: t.plusPruefung } : undefined}
           />
         ) : (
           <ul className="wunsch-liste">
             {kommend.map((p) => (
               <li key={p.id} className="wunsch">
                 <div className="wunsch-kopf">
-                  <span className="mono klein">{datumKurz(p.datum)}</span>
-                  <span className={`abzeichen art-${p.art === "Schularbeit" ? "sa" : "test"}`}>{p.art}</span>
+                  <span className="mono klein">{tx.datum(p.datum)}</span>
+                  <span className={`abzeichen art-${p.art === "Schularbeit" ? "sa" : "test"}`}>{tx.art(p.art)}</span>
                   <span className="abzeichen grau">{p.fachName}</span>
                   {verknuepft && p.klassen.some((k) => k.id === verknuepft.id) && !p.klassen.some((k) => k.id === g.id) && (
-                    <span className="leise klein">aus {verknuepft.name}</span>
+                    <span className="leise klein">{t.aus(verknuepft.name)}</span>
                   )}
                 </div>
                 <div className="reihe" style={{ justifyContent: "space-between" }}>
@@ -373,27 +375,27 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
       {lernenAn && !leer && <WerLerntWas eintraege={lernen} ichId={ich.id} ichZeige={ichZeige} bilder={avatarAn ? bilder : undefined} profile={profilAn ? Object.fromEntries(g.mitglieder.map((m) => [m.userId, m.benutzername])) : undefined} />}
 
       <section className="stapel" id="wuensche-fragen">
-        <h2>{mitLehrkraft ? "Fragen & Merkzettel" : "Merkzettel"}</h2>
+        <h2>{t.fragenMerkzettel(mitLehrkraft)}</h2>
         <div className="formular-raster">
           {mitLehrkraft && (
             <div className="panel stapel" style={{ gap: 6 }}>
-              <b>Fragen für den Lehrer</b>
-              <span className="leise klein">{offeneFragen.length} offen</span>
+              <b>{t.fragenLehrer}</b>
+              <span className="leise klein">{t.offen(offeneFragen.length)}</span>
               {offeneFragen.slice(0, 3).map((f) => (
                 <span key={f.id} className="klein">
                   „{f.text}“
                 </span>
               ))}
               <Link href={`/fragen?gruppe=${g.id}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
-                Fragen der {wort}
+                {t.fragenDer(istGruppe)}
               </Link>
             </div>
           )}
           <div className="panel stapel" style={{ gap: 6 }}>
-            <b>Merkzettel</b>
-            <span className="leise klein">Was du mit ☆ markiert hast (liegt nur in deinem Browser).</span>
+            <b>{t.merkzettel}</b>
+            <span className="leise klein">{t.merkzettelText}</span>
             <Link href="/merkzettel" className="knopf geist klein" style={{ justifySelf: "start" }}>
-              Merkzettel
+              {t.merkzettel}
             </Link>
           </div>
         </div>
@@ -401,32 +403,32 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
 
       <section className="stapel" id="dateien">
         <div className="reihe" style={{ justifyContent: "space-between" }}>
-          <h2>Dateien</h2>
+          <h2>{t.dateien}</h2>
           {rechte.beitragen && dateien.length > 0 && (
             <Link href={`/mitschriften?gruppe=${g.id}`} className="knopf klein">
-              + Mitschrift teilen
+              {t.plusMitschrift}
             </Link>
           )}
         </div>
         {dateienGefiltert.length === 0 && (filterAktiv || dateien.length > 0) ? (
-          <p className="panel leise">Nichts gefunden.</p>
+          <p className="panel leise">{tx.nichtsGefunden}</p>
         ) : dateienGefiltert.length === 0 ? (
           <LeerZustand
             ikon="datei"
-            titel="Noch keine Dateien"
-            text={`Teil deine Mitschrift – alle in der ${wort} können sie dann öffnen.`}
-            knopf={rechte.beitragen ? { href: `/mitschriften?gruppe=${g.id}`, text: "+ Mitschrift teilen" } : undefined}
+            titel={t.keineDateien}
+            text={t.keineDateienText(istGruppe)}
+            knopf={rechte.beitragen ? { href: `/mitschriften?gruppe=${g.id}`, text: t.plusMitschrift } : undefined}
           />
         ) : (
           <ul className="wunsch-liste">
             {dateienGefiltert.slice(0, 10).map((d) => (
               <li key={d.id} className="wunsch">
                 <div className="wunsch-kopf">
-                  <span className="abzeichen grau">{d.wofuer}</span>
+                  <span className="abzeichen grau">{t.wofuer(d.wofuer)}</span>
                   <span className="leise klein mono">
-                    {datumKurz(d.erstelltAm)} · {groesseText(d.groesse)}
+                    {tx.datum(d.erstelltAm)} · {groesseText(d.groesse)}
                   </span>
-                  {d.autor && <span className="leise klein">von {d.autor}</span>}
+                  {d.autor && <span className="leise klein">{t.von(d.autor)}</span>}
                 </div>
                 <a className="wunsch-text mono" href={`/api/mitschriften/${d.id}`} download>
                   {d.dateiname}
@@ -437,18 +439,18 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
         )}
         {dateien.length > 10 && (
           <Link href={`/mitschriften?gruppe=${g.id}`} className="klein">
-            Alle {dateien.length} Dateien →
+            {t.alleDateien(dateien.length)}
           </Link>
         )}
       </section>
 
       {archiv.size > 0 && (
         <details className="panel" id="archiv">
-          <summary style={{ cursor: "pointer", fontWeight: 700 }}>Archiv ({frueher.length} vergangene Prüfungen)</summary>
+          <summary style={{ cursor: "pointer", fontWeight: 700 }}>{t.archiv(frueher.length)}</summary>
           <div className="stapel" style={{ marginTop: 12 }}>
             {[...archiv.entries()].map(([sj, liste]) => (
               <div key={sj} className="stapel" style={{ gap: 8 }}>
-                <h3>Schuljahr {sj}</h3>
+                <h3>{t.schuljahr(sj)}</h3>
                 {liste.map((p) => (
                   <PruefungKarte key={p.id} p={p} mitFach vorbei />
                 ))}
@@ -459,7 +461,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
       )}
 
       <section className="panel" id="mitglieder">
-        <h2>Mitglieder ({g.mitglieder.length})</h2>
+        <h2>{t.mitglieder(g.mitglieder.length)}</h2>
         <ul className="stapel" style={{ gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
           {g.mitglieder.map((m) => (
             <li key={m.userId} className="reihe" style={{ justifyContent: "space-between" }}>
@@ -476,10 +478,10 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
                 <span className="mono leise klein">#{m.nummer}</span>
                 {m.rolle !== "schueler" && (
                   <span className="abzeichen grau" style={{ marginLeft: 6 }}>
-                    {ROLLEN_TEXT[m.rolle] ?? m.rolle}
+                    {tx.rolle(m.rolle)}
                   </span>
                 )}
-                {m.userId === ich.id && <span className="leise klein"> (du)</span>}
+                {m.userId === ich.id && <span className="leise klein">{t.du}</span>}
                 </span>
               </span>
               {istGruppe && rechte.mitgliederVerwalten && m.userId !== ich.id && (

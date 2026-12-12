@@ -46,6 +46,8 @@ import { STANDARD_STIL } from "@/lib/stile";
 import { schulMarke } from "@/lib/schulen";
 import { akzentVariablen } from "@/lib/schul-verwaltung";
 import { bildFarbeVon } from "@/app/konto/konto-daten";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { SprachRahmen } from "@/components/SprachKontext";
 
 // Die Schriften von „Prepped“. Next.js lädt sie beim Bauen herunter und liefert
 // sie selbst aus (der Browser muss dafür nicht zu Google).
@@ -96,6 +98,8 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Hell/Dunkel-Wahl aus dem Cookie, damit die Seite gleich richtig aussieht (kein Aufblitzen).
   const glas = await cookies();
+  // Sprache der Seite (lib/sprache.ts): /en/… ist Englisch, sonst Deutsch
+  const sprache = await spracheAktuell();
   const thema = glas.get("farbmodus")?.value;
   const cookieWahl = glas.get(COOKIE_WAHL)?.value ?? null;
   const dataTheme = thema === "light" || thema === "dark" ? thema : undefined;
@@ -158,7 +162,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html
-      lang="de"
+      lang={sprache}
       data-stil={STANDARD_STIL}
       data-theme={dataTheme}
       data-bewegung={dataBewegung}
@@ -169,6 +173,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${interTight.variable} ${inter.variable} ${jetbrains.variable} ${hand.variable}`}
     >
       <body>
+        <SprachRahmen sprache={sprache}>
         {fehlerSammler && (
           <>
             {/* React hängt das <meta> in den <head>; instrumentation-client.ts liest es vor dem Start der App */}
@@ -231,9 +236,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         {feedbackKnopf && <FeedbackKnopf />}
         {umfragenAn && <UmfrageHost />}
-        <Fusszeile feedback={Boolean(feedbackKnopf)} />
-        <CookieBanner start={cookieWahl} app={appOffline} />
+        <Fusszeile feedback={Boolean(feedbackKnopf)} sprache={sprache} />
+        <CookieBanner start={cookieWahl} app={appOffline} sprache={sprache} />
         {nutzung && <NutzungMessen konfig={nutzung} />}
+        </SprachRahmen>
       </body>
     </html>
   );

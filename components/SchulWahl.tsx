@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "@/components/anmelden-texte";
 
 export type SchulVorschlag = { id: number; slug: string; name: string; ort: string; plz: string; strasse?: string; schultyp: string; offiziell: boolean };
 
@@ -27,6 +29,7 @@ const ort = (s: SchulVorschlag) => [s.strasse, [s.plz, s.ort].filter(Boolean).jo
  * Klick oder ↑ ↓ Enter. Die Wahl steht im versteckten Feld `name` (Schul-Id, leer = ohne Schule).
  */
 export default function SchulWahl({ name = "schuleId", id, ohneSchule = false, ohne = [], onWahl, gesperrt }: Props) {
+  const t = TEXTE[useSprache()].schulWahl;
   const eigeneId = useId();
   const feldId = id ?? `${eigeneId}-feld`;
   const liste = `${eigeneId}-liste`;
@@ -93,8 +96,8 @@ export default function SchulWahl({ name = "schuleId", id, ohneSchule = false, o
         <div className="schulwahl-gewaehlt" role="status">
           {wahl === OHNE ? (
             <span>
-              <b>Ohne Schule</b>
-              <small>Du kannst deine Schule später unter „Mein Konto“ hinzufügen.</small>
+              <b>{t.ohneSchule}</b>
+              <small>{t.spaeterKonto}</small>
             </span>
           ) : (
             <span>
@@ -103,7 +106,7 @@ export default function SchulWahl({ name = "schuleId", id, ohneSchule = false, o
             </span>
           )}
           <button type="button" className="knopf geist klein" onClick={aendern} disabled={gesperrt}>
-            Ändern
+            {t.aendern}
           </button>
         </div>
       ) : (
@@ -119,7 +122,7 @@ export default function SchulWahl({ name = "schuleId", id, ohneSchule = false, o
               aria-expanded={listeOffen}
               aria-controls={liste}
               aria-activedescendant={listeOffen && optionen[markiert] ? `${liste}-${markiert}` : undefined}
-              placeholder="Name, Ort, PLZ oder Adresse deiner Schule"
+              placeholder={t.platzhalter}
               autoComplete="off"
               enterKeyHint="search"
               maxLength={100}
@@ -149,20 +152,20 @@ export default function SchulWahl({ name = "schuleId", id, ohneSchule = false, o
               }}
             />
             {listeOffen && (
-              <ul className="nutzer-treffer" id={liste} role="listbox" aria-label="Gefundene Schulen">
+              <ul className="nutzer-treffer" id={liste} role="listbox" aria-label={t.gefunden}>
                 {sucht && (
                   <li className="leise klein" role="presentation">
-                    Sucht …
+                    {t.sucht}
                   </li>
                 )}
                 {!sucht && fehler && (
                   <li className="leise klein" role="presentation">
-                    Die Suche geht gerade nicht. Versuch es gleich nochmal.
+                    {t.sucheFehler}
                   </li>
                 )}
                 {!sucht && !fehler && treffer.length === 0 && (
                   <li className="leise klein" role="presentation">
-                    Keine Schule gefunden.
+                    {t.keine}
                   </li>
                 )}
                 {optionen.map((s, i) => (
@@ -180,8 +183,8 @@ export default function SchulWahl({ name = "schuleId", id, ohneSchule = false, o
                   >
                     {s === OHNE ? (
                       <span>
-                        <b>Ohne Schule</b>
-                        <small>Später im Konto hinzufügen</small>
+                        <b>{t.ohneSchule}</b>
+                        <small>{t.spaeter}</small>
                       </span>
                     ) : (
                       <span>
@@ -196,7 +199,7 @@ export default function SchulWahl({ name = "schuleId", id, ohneSchule = false, o
           </div>
           {ohneSchule && (
             <button type="button" className="knopf geist klein schulwahl-ohne" onClick={() => waehle(OHNE)} disabled={gesperrt}>
-              Ohne Schule weiter
+              {t.ohneWeiter}
             </button>
           )}
         </>

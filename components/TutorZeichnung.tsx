@@ -7,6 +7,8 @@
 import { Funktion } from "@/components/bloecke/Lernhilfen";
 import { funktionAlsBlock, zeichnungKurz, type DiagrammZeichnung, type GeometrieZeichnung, type Zeichnung } from "@/lib/zeichnung";
 import { zahlText } from "@/lib/rechnen";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "@/components/tutor-texte";
 
 const FARBEN = ["var(--accent)", "var(--pi)", "var(--good)", "var(--gold)", "color-mix(in srgb, var(--accent) 45%, var(--card))", "color-mix(in srgb, var(--pi) 45%, var(--card))", "color-mix(in srgb, var(--good) 45%, var(--card))", "color-mix(in srgb, var(--gold) 45%, var(--card))"];
 
@@ -230,6 +232,7 @@ function Diagramm({ d }: { d: DiagrammZeichnung }) {
 }
 
 export default function TutorZeichnung({ z }: { z: Zeichnung }) {
+  const t = TEXTE[useSprache()].klein;
   if (z.typ === "funktion")
     return (
       <div className="tutor-karte tk-zeichnung">
@@ -241,7 +244,7 @@ export default function TutorZeichnung({ z }: { z: Zeichnung }) {
       {z.titel && <b className="tz-titel">{z.titel}</b>}
       {z.typ === "geometrie" && z.notiz && <div className="tz-notiz">{z.notiz}</div>}
       {z.typ === "geometrie" ? <Geometrie g={z} /> : <Diagramm d={z} />}
-      {z.typ === "geometrie" && !z.massstabsgetreu && <figcaption className="leise klein">Skizze · nicht maßstabsgetreu</figcaption>}
+      {z.typ === "geometrie" && !z.massstabsgetreu && <figcaption className="leise klein">{t.skizze}</figcaption>}
     </figure>
   );
 }

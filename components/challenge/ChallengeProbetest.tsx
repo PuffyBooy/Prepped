@@ -5,6 +5,8 @@ import BetaAbzeichen from "@/components/BetaAbzeichen";
 import ErgebnisSammler from "@/components/bloecke/ErgebnisSammler";
 import type { UebungsErgebnis } from "@/components/bloecke/uebung-kontext";
 import { challengeAbgebenAktion, type AbgabeErgebnis } from "@/app/gruppen/challenge-aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * Etappe 5: Probetest-Seite mit ?challenge=ID. Wie die normale Seite (ErgebnisSammler → Fehlerheft), dazu oben die
@@ -25,6 +27,8 @@ export default function ChallengeProbetest({
   beta?: boolean;
   children: React.ReactNode;
 }) {
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const ergebnisse = useRef(new Map<string, UebungsErgebnis>());
   const [runde, setRunde] = useState(0);
   const [laeuft, starten] = useTransition();
@@ -34,7 +38,7 @@ export default function ChallengeProbetest({
   const abgeben = () => {
     // Varianten (Anpassen-Modus beim Rechnen) zählen nicht – nur die Aufgaben der Seite selbst
     const liste = [...ergebnisse.current.values()].filter((e) => !e.variante).map((e) => ({ blockId: e.blockId, nr: e.nr, deine: e.deine.slice(0, 2000), richtig: e.richtig }));
-    if (!liste.length && !window.confirm("Du hast noch keine Aufgabe geprüft. Trotzdem abgeben (0 Punkte)?")) return;
+    if (!liste.length && !window.confirm(t.nochKeine)) return;
     starten(async () => {
       const r = await challengeAbgebenAktion(challenge.id, liste);
       setErgebnis(r);
@@ -49,24 +53,24 @@ export default function ChallengeProbetest({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const ende = challenge.tage === 0 ? "endet heute" : challenge.tage === 1 ? "noch 1 Tag" : `noch ${challenge.tage} Tage`;
+  const ende = t.ende(challenge.tage);
   return (
     <>
       <section className="panel stapel" style={{ gap: 6, marginBottom: 16 }} data-test="challenge-leiste">
         <div className="reihe" style={{ gap: 8 }}>
           <b>{challenge.titel}</b>
-          {beta && <BetaAbzeichen titel="Neue Funktion: Challenges (noch im Test)" />}
-          <span className="abzeichen">{challenge.laeuft ? ende : "vorbei"}</span>
+          {beta && <BetaAbzeichen titel={t.betaTitel} />}
+          <span className="abzeichen">{challenge.laeuft ? ende : t.vorbei}</span>
         </div>
         <span className="leise klein">
-          Challenge der Gruppe <Link href={`${challenge.gruppenLink}#challenges`}>{challenge.gruppe}</Link>.{" "}
+          {t.derGruppe}<Link href={`${challenge.gruppenLink}#challenges`}>{challenge.gruppe}</Link>.{" "}
           {challenge.laeuft
-            ? "Bearbeite die Aufgaben und drück bei jeder Übung „Prüfen“ (bei Aufgaben: Lösung aufklappen und selbst einschätzen). Dann unten „Ergebnis abgeben“. Dein bestes Ergebnis zählt."
-            : "Diese Challenge ist vorbei – du kannst den Probetest weiter üben, Ergebnisse zählen nicht mehr."}
+            ? t.laeuftText
+            : t.vorbeiText}
         </span>
         {bestes && (
           <span className="klein" data-test="mein-bestes">
-            Dein bestes Ergebnis: <b>{bestes.prozent} %</b> · {bestes.versuche === 1 ? "1 Versuch" : `${bestes.versuche} Versuche`}
+            {t.deinBestes}<b>{bestes.prozent} %</b> · {t.versucheAnzahl(bestes.versuche)}
           </span>
         )}
       </section>
@@ -80,28 +84,28 @@ export default function ChallengeProbetest({
           {ergebnis?.ok ? (
             <>
               <b role="status" data-test="challenge-ergebnis">
-                {ergebnis.punkte} von {ergebnis.max} Punkten ({ergebnis.prozent} %)
+                {t.punkte(ergebnis.punkte ?? 0, ergebnis.max ?? 0, ergebnis.prozent ?? 0)}
               </b>
               <span className="leise klein">
-                {ergebnis.prozent === ergebnis.bestes ? "Das ist dein bestes Ergebnis in dieser Challenge." : `Dein bestes Ergebnis bleibt ${ergebnis.bestes} %.`} Falsches steht in deinem Fehlerheft.
+                {ergebnis.prozent === ergebnis.bestes ? t.bestesNeu : t.bestesBleibt(ergebnis.bestes ?? 0)}{t.imFehlerheft}
               </span>
               <div className="reihe" style={{ gap: 8 }}>
                 <button type="button" className="knopf klein" onClick={nochmal}>
-                  Neuer Versuch
+                  {t.neuerVersuch}
                 </button>
                 <Link href={`${challenge.gruppenLink}#challenges`} className="knopf geist klein">
-                  Zur Rangliste
+                  {t.zurRangliste}
                 </Link>
               </div>
             </>
           ) : (
             <>
               <button type="button" className="knopf" onClick={abgeben} disabled={laeuft} style={{ justifySelf: "start" }} data-test="challenge-abgeben">
-                {laeuft ? "Wird ausgewertet …" : "Ergebnis abgeben"}
+                {laeuft ? t.wertet : t.abgeben}
               </button>
               {ergebnis && !ergebnis.ok && (
                 <p className="meldung fehler klein" role="status">
-                  {ergebnis.text}
+                  {m(ergebnis.text)}
                 </p>
               )}
             </>

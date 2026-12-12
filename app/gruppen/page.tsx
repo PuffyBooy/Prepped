@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { meineGruppen, ROLLEN_TEXT } from "@/lib/gruppen";
+import { meineGruppen } from "@/lib/gruppen";
 import { gruppenPfad } from "@/lib/kurz-id";
 import { meineAnfragen } from "@/lib/gruppen-anfrage";
 import { schalterAn } from "@/lib/schalter";
-import { datumKurz } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { AnfrageKnoepfe } from "./NameEinladen";
 import { istLehrkraft, nutzerPflicht } from "@/lib/session";
 import Ikon, { type IkonName } from "@/components/Ikon";
 import Info from "@/components/Info";
 import SeitenHinweis from "@/components/SeitenHinweis";
 import { CodeEinloesen, NeueGruppe } from "./Teile";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = { title: "Gruppen" };
-
-/** „Was ist was?“ unter den beiden Karten (nur ohne Gruppe) */
-const BEGRIFFE: { ikon: IkonName; titel: string; text: string }[] = [
-  { ikon: "personen", titel: "Gruppe", text: "Ihr lernt zusammen – Freund:innen, Lerngruppe, Projekt. Gründen kann jede:r." },
-  { ikon: "schule", titel: "Klasse", text: "Deine echte Schulklasse. Die Lehrkraft legt sie an, du kommst per Code rein." },
-  { ikon: "kurse", titel: "Kurs", text: "Ein Fach deiner Klasse, z. B. Mathe 5B – mit Stoff und Abgaben von der Lehrkraft." },
-];
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].liste.meta };
+}
 
 /**
  * Meine Gruppen und Klassen, dazu „Neue Gruppe“ und „Code einlösen“.
@@ -28,6 +24,10 @@ const BEGRIFFE: { ikon: IkonName; titel: string; text: string }[] = [
  */
 export default async function GruppenSeite() {
   const ich = await nutzerPflicht();
+  const t = TEXTE[await spracheAktuell()];
+  const l = t.liste;
+  /** „Was ist was?“ unter den beiden Karten (nur ohne Gruppe) */
+  const BEGRIFFE: { ikon: IkonName; titel: string; text: string }[] = l.begriffe;
   const alle = await meineGruppen(ich.id);
   const gruppen = alle.filter((g) => g.art === "gruppe");
   const klassen = alle.filter((g) => g.art === "klasse");
@@ -38,15 +38,15 @@ export default async function GruppenSeite() {
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
-        <h1>Gruppen</h1>
-        <p className="lead">Gemeinsam lernen: Prüfungstermine, Stoff und Dateien an einem Ort.</p>
+        <h1>{l.titel}</h1>
+        <p className="lead">{l.lead}</p>
       </header>
 
-      <SeitenHinweis id="gruppen">In einer Gruppe seht ihr gemeinsam eure Prüfungstermine, teilt Mitschriften und macht Lernstoff daraus.</SeitenHinweis>
+      <SeitenHinweis id="gruppen">{l.hinweis}</SeitenHinweis>
 
       {anfragen.length > 0 && (
         <section className="stapel" id="anfragen" data-test="anfragen">
-          <h2>Einladungen</h2>
+          <h2>{l.einladungen}</h2>
           <ul className="stapel" style={{ gap: 8, listStyle: "none", margin: 0, padding: 0 }}>
             {anfragen.map((a) => (
               <li key={a.id} className="panel reihe" style={{ justifyContent: "space-between" }} data-anfrage={a.id}>
@@ -54,7 +54,7 @@ export default async function GruppenSeite() {
                   <b>{a.gruppe}</b>
                   <span className="leise klein">
                     {" "}
-                    · {a.von ? `@${a.von} hat dich eingeladen` : "Einladung"} · {datumKurz(a.erstelltAm)}
+                    · {a.von ? l.eingeladenVon(a.von) : l.einladung} · {t.datum(a.erstelltAm)}
                   </span>
                 </span>
                 <AnfrageKnoepfe id={a.id} gruppe={a.gruppe} />
@@ -72,13 +72,13 @@ export default async function GruppenSeite() {
       ) : (
         <section className="stapel">
           <div className="reihe" style={{ justifyContent: "space-between" }}>
-            <h2>Meine Gruppen</h2>
+            <h2>{l.meineGruppen}</h2>
             <div className="reihe" style={{ gap: 6 }}>
               <Link href="/gruppen/neu" className="knopf klein">
-                + Gruppe gründen
+                {l.gruenden}
               </Link>
               <Link href="/gruppen/beitreten" className="knopf geist klein">
-                Mit Code beitreten
+                {l.mitCode}
               </Link>
             </div>
           </div>
@@ -88,10 +88,10 @@ export default async function GruppenSeite() {
                 <Link href={gruppenPfad(g)} className="panel klassen-karte">
                   <b>{g.name}</b>
                   <span className="leise klein">
-                    {g.mitglieder} {g.mitglieder === 1 ? "Mitglied" : "Mitglieder"} · {ROLLEN_TEXT[g.rolle] ?? g.rolle}
+                    {l.mitglieder(g.mitglieder)} · {t.rolle(g.rolle)}
                     {g.schuljahr ? ` · ${g.schuljahr}` : ""}
                   </span>
-                  {g.verknuepftMit && <span className="leise klein">verknüpft mit {g.verknuepftMit}</span>}
+                  {g.verknuepftMit && <span className="leise klein">{l.verknuepftMit(g.verknuepftMit)}</span>}
                 </Link>
               </li>
             ))}
@@ -102,8 +102,8 @@ export default async function GruppenSeite() {
       {klassen.length > 0 && (
         <section className="stapel" id="klassen">
           <h2>
-            Meine Klassen
-            <Info titel="Was ist eine Klasse?">Deine echte Schulklasse. Die legt deine Lehrkraft an – Kurse wie „Mathe 9a“ hängen daran.</Info>
+            {l.meineKlassen}
+            <Info titel={l.klasseInfoTitel}>{l.klasseInfo}</Info>
           </h2>
           <ul className="klassen-liste" data-test="klassen-liste">
             {klassen.map((k) => (
@@ -111,8 +111,9 @@ export default async function GruppenSeite() {
                 <Link href={gruppenPfad(k)} className="panel klassen-karte">
                   <b>{k.name}</b>
                   <span className="leise klein">
-                    Klasse{k.schuljahr ? ` · ${k.schuljahr}` : ""}
-                    {k.rolle === "lehrkraft" ? " · du unterrichtest" : ""}
+                    {l.klasse}
+                    {k.schuljahr ? ` · ${k.schuljahr}` : ""}
+                    {k.rolle === "lehrkraft" ? l.duUnterrichtest : ""}
                   </span>
                 </Link>
               </li>
@@ -128,7 +129,7 @@ export default async function GruppenSeite() {
 
       {leer ? (
         <section className="stapel" id="was-ist-was" aria-labelledby="was-ist-was-titel">
-          <h2 id="was-ist-was-titel">Gruppe, Klasse, Kurs – was ist was?</h2>
+          <h2 id="was-ist-was-titel">{l.wasIstWas}</h2>
           <ul className="begriff-raster">
             {BEGRIFFE.map((b) => (
               <li key={b.titel} className="panel begriff">

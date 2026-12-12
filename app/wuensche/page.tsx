@@ -7,11 +7,16 @@ import { idAusText } from "@/lib/eingaben";
 import { nutzerPflicht } from "@/lib/session";
 import { sichtbareKursIds } from "@/lib/kurse";
 import { wuenscheLesen, wunschZiele } from "@/lib/wuensche";
-import { datumKurz } from "@/lib/zeit";
+import { datumKurz, ZEITZONE } from "@/lib/zeit";
+import { SPRACHEN } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 import WunschKnoepfe from "./WunschKnoepfe";
 import { gruppenPfad } from "@/lib/kurz-id";
 
-export const metadata: Metadata = { title: "Stoff wünschen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 type Props = { searchParams: Promise<{ fuer?: string; gruppe?: string }> };
 
@@ -22,6 +27,12 @@ type Props = { searchParams: Promise<{ fuer?: string; gruppe?: string }> };
 export default async function WuenscheSeite({ searchParams }: Props) {
   const ich = await nutzerPflicht();
   const sp = await searchParams;
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  // Datum in der Sprache der Seite (Deutsch genau wie datumKurz)
+  const datum = (d: Date | string | null | undefined) =>
+    sprache === "de" || !d ? datumKurz(d) : new Date(d).toLocaleDateString(SPRACHEN[sprache].intl, { timeZone: ZEITZONE, day: "numeric", month: "short", year: "numeric" });
+  const wofuer = (w: string) => (w === "Allgemein" ? t.allgemein : w);
   const gruppe = sp.gruppe ? await gruppeMitRechten(ich, idAusText(sp.gruppe) ?? 0) : null;
   if (sp.gruppe && !gruppe) notFound();
   // Schüler sehen Wünsche ihrer Kurse und allgemeine, Lehrkräfte die ihrer Kurse, der Admin alle
@@ -45,9 +56,9 @@ export default async function WuenscheSeite({ searchParams }: Props) {
             ← {gruppe.g.name}
           </Link>
         )}
-        <h1>Stoff wünschen{gruppe ? ` · ${gruppe.g.name}` : ""}</h1>
+        <h1>{t.titel}{gruppe ? ` · ${gruppe.g.name}` : ""}</h1>
         <p className="lead">
-          {gruppe ? `Fehlt euch etwas? Nur die ${gruppe.g.art === "gruppe" ? "Gruppe" : "Klasse"} sieht diese Wünsche.` : "Fehlt dir etwas? Schreib es rein."}
+          {gruppe ? t.leadGruppe(gruppe.g.art === "gruppe") : t.lead}
         </p>
       </header>
 
@@ -58,9 +69,9 @@ export default async function WuenscheSeite({ searchParams }: Props) {
       )}
 
       <section className="stapel">
-        <h2>Offene Wünsche</h2>
+        <h2>{t.offen}</h2>
         {offen.length === 0 ? (
-          <p className="leise">Noch keine. Sei die oder der Erste!</p>
+          <p className="leise">{t.keine}</p>
         ) : (
           <ul className="wunsch-liste">
             {offen.map((w) => (
@@ -68,13 +79,13 @@ export default async function WuenscheSeite({ searchParams }: Props) {
                 <div className="wunsch-kopf">
                   {w.link ? (
                     <Link href={w.link} className="abzeichen" style={{ textDecoration: "none" }}>
-                      {w.wofuer}
+                      {wofuer(w.wofuer)}
                     </Link>
                   ) : (
-                    <span className="abzeichen grau">{w.wofuer}</span>
+                    <span className="abzeichen grau">{wofuer(w.wofuer)}</span>
                   )}
-                  <span className="leise klein mono">{datumKurz(w.erstelltAm)}</span>
-                  {w.vonMir && <span className="abzeichen art-test">von dir</span>}
+                  <span className="leise klein mono">{datum(w.erstelltAm)}</span>
+                  {w.vonMir && <span className="abzeichen art-test">{t.vonDir}</span>}
                 </div>
                 <p className="wunsch-text">{w.text}</p>
                 <WunschKnoepfe id={w.id} stimmen={w.stimmen} ichAuch={w.ichAuch} vonMir={w.vonMir} />
@@ -86,20 +97,20 @@ export default async function WuenscheSeite({ searchParams }: Props) {
 
       {erledigt.length > 0 && (
         <section className="stapel">
-          <h2>Erledigt</h2>
+          <h2>{t.erledigt}</h2>
           <ul className="wunsch-liste">
             {erledigt.map((w) => (
               <li key={w.id} className="wunsch erledigt">
                 <div className="wunsch-kopf">
-                  <span className="abzeichen gruen">✓ erledigt</span>
+                  <span className="abzeichen gruen">{t.erledigtAbzeichen}</span>
                   {w.link ? (
                     <Link href={w.link} className="abzeichen" style={{ textDecoration: "none" }}>
-                      {w.wofuer}
+                      {wofuer(w.wofuer)}
                     </Link>
                   ) : (
-                    <span className="abzeichen grau">{w.wofuer}</span>
+                    <span className="abzeichen grau">{wofuer(w.wofuer)}</span>
                   )}
-                  <span className="leise klein mono">{datumKurz(w.erledigtAm)}</span>
+                  <span className="leise klein mono">{datum(w.erledigtAm)}</span>
                 </div>
                 <p className="wunsch-text">{w.text}</p>
                 {w.antwort && <p className="wunsch-antwort">💬 {w.antwort}</p>}

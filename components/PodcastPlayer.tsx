@@ -3,6 +3,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { podcastEntfernen, podcastErstellen, podcastStatus } from "@/app/podcast/aktionen";
 import Ikon from "@/components/Ikon";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "@/components/tutor-texte";
 
 type Zeile = { kapitel: string; sprecher: "A" | "B"; text: string; start: number };
 /** version: ändert sich mit jeder neuen Datei – damit der Browser nach „Neu erzeugen“ nicht die alte aus dem Zwischenspeicher spielt */
@@ -31,6 +33,8 @@ function zeit(s: number) {
 /** Podcast zum Thema: abspielen (Tempo, Kapitel, Mitlesen, Sperrbildschirm) oder erstellen lassen. */
 export default function PodcastPlayer({ themaId, themaTitel, podcast, bereit, verwalten, stimmen, seiteId = 0 }: Props) {
   const hoer = seiteId > 0;
+  const t = TEXTE[useSprache()].podcast;
+  const m = useMeldung();
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -61,17 +65,15 @@ export default function PodcastPlayer({ themaId, themaTitel, podcast, bereit, ve
           <Ikon name="kopfhoerer" />
         </span>
         <div className="stapel" style={{ gap: 4 }}>
-          <b>{hoer ? "Hörfassung dieser Seite" : "Podcast zu diesem Thema"}</b>
+          <b>{hoer ? t.hoerTitel : t.titel}</b>
           <span className="leise klein">
-            {hoer
-              ? "Die Seite zum Anhören, mit natürlicher Stimme erklärt. Wird einmal erstellt und gilt dann für alle."
-              : "Ein kurzes Gespräch über den Stoff zum Anhören – im Bus, beim Spazieren. Wird einmal erstellt und gilt dann für alle."}
+            {hoer ? t.hoerText : t.text}
           </span>
-          {podcast?.status === "fehler" && podcast.fehler && <span className="meldung fehler klein">{podcast.fehler}</span>}
-          {meldung && <span className="klein">{meldung}</span>}
+          {podcast?.status === "fehler" && podcast.fehler && <span className="meldung fehler klein">{m(podcast.fehler)}</span>}
+          {meldung && <span className="klein">{m(meldung)}</span>}
         </div>
         <button type="button" className="knopf klein" disabled={laeuft} onClick={erstellen}>
-          {laeuft ? "Wird gestartet …" : hoer ? "Hörfassung erstellen" : "Podcast erstellen"}
+          {laeuft ? t.wirdGestartet : hoer ? t.hoerErstellen : t.erstellen}
         </button>
       </section>
     );
@@ -83,8 +85,11 @@ export default function PodcastPlayer({ themaId, themaTitel, podcast, bereit, ve
           <Ikon name="kopfhoerer" />
         </span>
         <div className="stapel" style={{ gap: 6, flex: 1 }}>
-          <b>{hoer ? "Die Hörfassung wird erstellt …" : "Der Podcast wird erstellt …"}</b>
-          <span className="leise klein">{hoer ? "Die KI bereitet die Seite zum Anhören auf, dann wird sie gesprochen." : "Die KI schreibt das Gespräch, dann wird es gesprochen."} Das dauert 1–3 Minuten.</span>
+          <b>{hoer ? t.hoerWird : t.wird}</b>
+          <span className="leise klein">
+            {hoer ? t.hoerBaut : t.baut}
+            {t.dauer}
+          </span>
           <div className="lade-balken" aria-hidden />
         </div>
       </section>
@@ -94,6 +99,7 @@ export default function PodcastPlayer({ themaId, themaTitel, podcast, bereit, ve
 }
 
 function Player({ p, themaId, themaTitel, verwalten, baut, stimmen, seiteId }: { p: Podcast; themaId: string; themaTitel: string; verwalten: boolean; baut: boolean; stimmen: { a: string; b: string }; seiteId: number }) {
+  const t = TEXTE[useSprache()].podcast;
   const router = useRouter();
   const audio = useRef<HTMLAudioElement>(null);
   const [spielt, setSpielt] = useState(false);
@@ -154,7 +160,7 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen, seiteId }: {
   }, [p.id]);
 
   return (
-    <section className="podcast" aria-label="Podcast">
+    <section className="podcast" aria-label={t.label}>
       <audio
         ref={audio}
         src={`/api/podcast/${p.id}?v=${p.version}`}
@@ -178,7 +184,7 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen, seiteId }: {
         }}
       />
       <div className="podcast-kopf">
-        <button type="button" className="podcast-play" onClick={() => (spielt ? audio.current?.pause() : audio.current?.play())} aria-label={spielt ? "Pause" : "Abspielen"}>
+        <button type="button" className="podcast-play" onClick={() => (spielt ? audio.current?.pause() : audio.current?.play())} aria-label={spielt ? t.pause : t.abspielen}>
           {spielt ? "❚❚" : "▶"}
         </button>
         <div className="stapel" style={{ gap: 2, minWidth: 0, flex: 1 }}>
@@ -196,13 +202,13 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen, seiteId }: {
         step={1}
         value={Math.round(jetzt)}
         onChange={(e) => springe(Number(e.target.value))}
-        aria-label="Position im Podcast"
+        aria-label={t.position}
       />
       <div className="podcast-knoepfe">
-        <button type="button" className="knopf geist klein" onClick={() => springe(jetzt - 15)} aria-label="15 Sekunden zurück">
+        <button type="button" className="knopf geist klein" onClick={() => springe(jetzt - 15)} aria-label={t.zurueck}>
           ↺ 15
         </button>
-        <button type="button" className="knopf geist klein" onClick={() => springe(jetzt + 15)} aria-label="15 Sekunden vor">
+        <button type="button" className="knopf geist klein" onClick={() => springe(jetzt + 15)} aria-label={t.vor}>
           15 ↻
         </button>
         <button
@@ -216,12 +222,12 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen, seiteId }: {
               audio.current.playbackRate = neu;
             }
           }}
-          aria-label="Tempo"
+          aria-label={t.tempo}
         >
-          {String(tempo).replace(".", ",")}×
+          {t.tempoText(tempo)}
         </button>
         <button type="button" className={`knopf klein${mitlesen ? "" : " geist"}`} onClick={() => setMitlesen((m) => !m)} aria-pressed={mitlesen}>
-          Mitlesen
+          {t.mitlesen}
         </button>
       </div>
       {kapitel.length > 1 && (
@@ -246,7 +252,7 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen, seiteId }: {
         </div>
       )}
       <p className="leise klein" style={{ margin: 0 }}>
-        Von der KI aus dem Lernstoff erstellt und mit künstlichen Stimmen gesprochen – kann Fehler enthalten.
+        {t.kiHinweis}
       </p>
       {verwalten && (
         <div className="reihe" style={{ gap: 8 }}>

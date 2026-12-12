@@ -7,11 +7,12 @@
 import { useRouter } from "next/navigation";
 import Ikon from "@/components/Ikon";
 import { START_FRAGE } from "@/lib/tutor-start";
-
-const BEISPIELE = ["Erklär mir Genetik einfach", "Stell mir 5 Fragen zu Brüchen", "Wie lerne ich für die Schularbeit?"];
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 export default function BeispielFragen() {
   const router = useRouter();
+  const t = TEXTE[useSprache()];
   const einsetzen = (frage: string) => {
     const feld = document.querySelector<HTMLTextAreaElement>(".tutor-seite-chat-bereich textarea:not([hidden])");
     if (feld) {
@@ -31,10 +32,10 @@ export default function BeispielFragen() {
       <span className="ikon-kachel" aria-hidden>
         <Ikon name="tutor" />
       </span>
-      <b>Noch keine Gespräche</b>
-      <p>Frag einfach los, zum Beispiel:</p>
+      <b>{t.nochKeine}</b>
+      <p>{t.fragLos}</p>
       <div className="tutor-leer-chips">
-        {BEISPIELE.map((b) => (
+        {t.beispiele.map((b) => (
           <button key={b} type="button" className="start-chip" onClick={() => einsetzen(b)}>
             {b}
           </button>

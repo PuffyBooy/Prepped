@@ -3,12 +3,17 @@ import Logo from "@/components/Logo";
 import Fragen from "@/components/oeffentlich/Fragen";
 import M from "@/components/oeffentlich/Markiert";
 import ProbierGleich from "@/components/oeffentlich/ProbierGleich";
+import StartLeiste from "@/components/oeffentlich/StartLeiste";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
 import { Randnotiz } from "@/components/wow/Textmarker";
 import type { Frage } from "@/lib/faq";
-import { KEIN_ABO, UNTER14_TEXT, type OeffentlicheLage } from "@/lib/oeffentlich";
+import { demoAn, HINWEISE, type OeffentlicheLage } from "@/lib/oeffentlich";
+import { artikelIn, artikelListe } from "@/lib/ratgeber";
+import { etikett, Fett } from "./ratgeber/text";
 import { schalterAn } from "@/lib/schalter";
+import { link, type Sprache } from "@/lib/sprache";
+import { LANDING_TEXTE } from "./landing-texte";
 import "@/components/oeffentlich/css/wow-start.css";
 
 /**
@@ -18,10 +23,32 @@ import "@/components/oeffentlich/css/wow-start.css";
  * Wow-Momente (Schalter „wow_momente“): „Probier's gleich“-Aufgabe im Startbild (Idee 8 mit dem Kästchen, Idee 3),
  * Textmarker in „So funktioniert's“, „Funktionen“ und beim Tutor, eine Randnotiz bei Schritt 3 (Idee 7).
  * Ist der Schalter aus, sieht die Seite aus wie vorher (kein Kärtchen, keine Markierungen).
+ * Mehrsprachig (lib/sprache.ts): Texte aus app/landing-texte.ts, Englisch unter /en.
  */
-export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage; fragen: Frage[] }) {
+/**
+ * Drei Ratgeber-Artikel auf der Startseite (lib/ratgeber) – die meistgesuchten Themen, pro Sprache.
+ * Englisch: eigene Artikel (lib/ratgeber/en).
+ */
+const RATGEBER_START: Record<Sprache, string[]> = {
+  de: ["schularbeit-vorbereiten", "zentralmatura-mathematik", "vokabeln-lernen"],
+  en: ["study-for-a-test-in-a-week", "active-recall", "learn-vocabulary-fast"],
+};
+
+export default async function Landing({ lage, fragen, sprache = "de" }: { lage: OeffentlicheLage; fragen: Frage[]; sprache?: Sprache }) {
   const { sp } = lage;
-  const wow = await schalterAn("wow_momente", null);
+  const t = LANDING_TEXTE[sprache];
+  const h = t.held;
+  const [wow, demo, selbstHochladen] = await Promise.all([
+    schalterAn("wow_momente", null),
+    // Demo aus (Schalter „demo“): kein Demo-Link, nur „Kostenlos starten“
+    demoAn(),
+    // Ehrlich bleiben: „Foto vom Stoff → Prepped baut“ nur, solange Schüler:innen wirklich selbst hochladen können
+    // (Schalter „schueler_upload“ für alle). Sonst kommt der Stoff von der Lehrkraft.
+    schalterAn("schueler_upload", null),
+  ]);
+  const alleArtikel = artikelListe(sprache);
+  const ratgeber = RATGEBER_START[sprache].map((slug) => artikelIn(sprache, slug)).filter((a) => a !== undefined);
+  const faecher = alleArtikel.filter((a) => a.art === "fach");
   return (
     <OeffentlicherRahmen seite="start">
     <section className="o-held" aria-labelledby="titel">
@@ -30,27 +57,35 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
           {sp && (
             <a className="o-etikett" href="#preise" data-startphase="">
               <span className="o-punkt" />
-              <span>Startphase: bis {sp.bis} alles gratis</span>
+              <span>{h.startphase(sp.bis)}</span>
             </a>
           )}
           <h1 id="titel">
-            <span className="o-zeile">Schularbeit</span>
-            <span className="o-zeile">am Freitag?</span>
+            <span className="o-zeile">{h.zeilen[0]}</span>
+            <span className="o-zeile">{h.zeilen[1]}</span>
             <span className="o-zeile">
               <span className="o-mark">
-                Passt.
+                {h.passt}
                 <MarkHaken />
               </span>
             </span>
           </h1>
-          <p className="o-unter">
-            {"Mach ein "}
-            <b>Foto vom Stoff</b>
-            . Prepped baut daraus Lernseite, Lernkarten und Übungen. Du hakst ab, bis du bereit bist.
-          </p>
+          {selbstHochladen ? (
+            <p className="o-unter">
+              {h.unterVor}
+              <b>{h.unterFett}</b>
+              {h.unterNach}
+            </p>
+          ) : (
+            <p className="o-unter">
+              {h.lehrkraftVor}
+              <b>{h.lehrkraftFett}</b>
+              {h.lehrkraftNach}
+            </p>
+          )}
           <div className="o-aktionen">
             <Link className="o-knopf" href="/registrieren">
-              {"Kostenlos starten "}
+              {h.kostenlosStarten}
               <Pfeil />
             </Link>
             <form className="o-schulsuche" role="search" action="/schulen">
@@ -58,39 +93,45 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-3.5-3.5" />
               </svg>
-              <label className="o-nur-sr" htmlFor="schule">Schule suchen</label>
-              <input id="schule" name="q" type="search" placeholder="Schule oder Ort" maxLength={80} autoComplete="off" />
-              <button type="submit">Finde deine Schule</button>
+              <label className="o-nur-sr" htmlFor="schule">{h.schuleSuchen}</label>
+              <input id="schule" name="q" type="search" placeholder={h.schuleOderOrt} maxLength={80} autoComplete="off" />
+              <button type="submit">{h.findeSchule}</button>
             </form>
           </div>
-          {wow && <ProbierGleich />}
+          {demo && (
+            <Link className="o-demo-link" href="/demo">
+              {h.demoLink}
+              <Pfeil />
+            </Link>
+          )}
+          {wow && <ProbierGleich sprache={sprache} />}
         </div>
-        <div className="o-buehne" role="img" aria-label="Animation: Ein Foto von Heftnotizen wird zu einer Lernseite mit Formel, Checkliste, Lernkarte und Probetest-Note.">
+        <div className="o-buehne" role="img" aria-label={h.buehne}>
           <div className="o-sticker o-foto" aria-hidden="true">
             <span className="o-klammer" />
             <div className="o-hand">
-              <u>Quadrat. Gleichungen</u>
+              <u>{h.hand.titel}</u>
               <span className="o-gl">x² + px + q = 0</span>
-              {" Lösungsformel merken!!"}
+              {h.hand.merken}
               <br />
-              {" → Diskriminante D"}
+              {h.hand.diskriminante}
               <br />
-              {" D > 0: zwei Lösungen"}
+              {h.hand.zwei}
               <br />
-              {" D = 0: eine"}
+              {h.hand.eine}
               <br />
-              <small>SA am Fr, Kap. 4 + 5</small>
+              <small>{h.hand.sa}</small>
             </div>
             <span className="o-scan" />
             <span className="o-kamera-tag">IMG_2041.jpg</span>
           </div>
           <div className="o-sticker o-lernseite" aria-hidden="true">
             <div className="o-ls-kopf">
-              <span>Lernseite · Mathe</span>
-              <span className="o-chip">aus deinem Foto</span>
+              <span>{h.lernseite}</span>
+              <span className="o-chip">{h.ausFoto}</span>
             </div>
-            <h3>Quadratische Gleichungen</h3>
-            <p>Die Diskriminante sagt dir vorher, wie viele Lösungen rauskommen.</p>
+            <h3>{h.lsTitel}</h3>
+            <p>{h.lsText}</p>
             <div className="o-formel">
               {"x = "}
               <span className="o-bruch">
@@ -104,122 +145,48 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
             <ul className="o-ls-liste">
               <li>
                 <Ok />
-                Lösungsformel anwenden
+                {h.lsListe[0]}
               </li>
               <li>
                 <Ok />
-                Diskriminante deuten
+                {h.lsListe[1]}
               </li>
               <li>
                 <Ok leer />
-                Textaufgaben (Kap. 5)
+                {h.lsListe[2]}
               </li>
             </ul>
           </div>
           <div className="o-sticker o-quiz-chip o-farbig" aria-hidden="true">
             <Ok />
-            12 Übungen fertig
+            {h.uebungenFertig}
           </div>
           <div className="o-sticker o-karte-mini o-farbig" aria-hidden="true">
-            <span className="o-vorn">Lernkarte 3 / 18</span>
-            <b>{"Was sagt D < 0?"}</b>
+            <span className="o-vorn">{h.lernkarte}</span>
+            <b>{h.karteFrage}</b>
             <div className="o-wisch">
-              <span>Nochmal</span>
-              <span>Kann ich</span>
+              <span>{h.nochmal}</span>
+              <span>{h.kannIch}</span>
             </div>
           </div>
           <div className="o-sticker o-note" aria-hidden="true">
             <div>
-              <small>PROBETEST</small>
+              <small>{h.probetest}</small>
               <b>1</b>
-              <small>Sehr gut</small>
+              <small>{h.sehrGut}</small>
             </div>
           </div>
-          <span className="o-buehne-label" aria-hidden="true">Foto rein. Lernseite raus.</span>
+          <span className="o-buehne-label" aria-hidden="true">{h.buehneLabel}</span>
         </div>
       </div>
       <div className="o-band" aria-hidden="true">
         <div className="o-band-spur">
-          <span>
-            <Ok />
-            Mathe
-          </span>
-          <span>
-            <Ok />
-            Englisch
-          </span>
-          <span>
-            <Ok />
-            Latein
-          </span>
-          <span>
-            <Ok />
-            Bio
-          </span>
-          <span>
-            <Ok />
-            Geschichte
-          </span>
-          <span>
-            <Ok />
-            Physik
-          </span>
-          <span>
-            <Ok />
-            Deutsch
-          </span>
-          <span>
-            <Ok />
-            Französisch
-          </span>
-          <span>
-            <Ok />
-            Chemie
-          </span>
-          <span>
-            <Ok />
-            Matura
-          </span>
-          <span>
-            <Ok />
-            Mathe
-          </span>
-          <span>
-            <Ok />
-            Englisch
-          </span>
-          <span>
-            <Ok />
-            Latein
-          </span>
-          <span>
-            <Ok />
-            Bio
-          </span>
-          <span>
-            <Ok />
-            Geschichte
-          </span>
-          <span>
-            <Ok />
-            Physik
-          </span>
-          <span>
-            <Ok />
-            Deutsch
-          </span>
-          <span>
-            <Ok />
-            Französisch
-          </span>
-          <span>
-            <Ok />
-            Chemie
-          </span>
-          <span>
-            <Ok />
-            Matura
-          </span>
+          {[...h.faecher, ...h.faecher].map((f, i) => (
+            <span key={i}>
+              <Ok />
+              {f}
+            </span>
+          ))}
         </div>
       </div>
     </section>
@@ -229,21 +196,21 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
           <div>
             <span className="o-kicker">
               <Ok />
-              Dein Lern-Cockpit
+              {t.cockpit.kicker}
             </span>
             <h2 id="t-cockpit">
-              {"Sieh, wie "}
-              <span className="o-hl">bereit</span>
-              {" du bist."}
+              {t.cockpit.titelVor}
+              <span className="o-hl">{t.cockpit.titelHl}</span>
+              {t.cockpit.titelNach}
             </h2>
           </div>
           <p className="o-lead">
-            Checkliste, Countdown und Fortschritt auf einen Blick. Kein Rätselraten mehr, ob du genug gelernt hast.
+            {t.cockpit.lead}
           </p>
         </div>
-        <div className="o-bento" aria-label="So sieht Prepped aus">
+        <div className="o-bento" aria-label={t.cockpit.bento}>
           <div className="o-kachel o-k-ring o-auf">
-            <div className="o-klabel">Checkliste · Mathe-Schularbeit</div>
+            <div className="o-klabel">{t.cockpit.checkliste}</div>
             <div className="o-ringbox">
               <div className="o-ring">
                 <svg viewBox="0 0 112 112" aria-hidden="true">
@@ -253,33 +220,33 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
                 <div className="o-wert">
                   <div>
                     72%
-                    <small>bereit</small>
+                    <small>{t.cockpit.bereit}</small>
                   </div>
                 </div>
               </div>
               <ul className="o-mini-liste">
                 <li className="o-fertig">
                   <Ok />
-                  <span>Lösungsformel</span>
+                  <span>{t.cockpit.themen[0]}</span>
                 </li>
                 <li className="o-fertig">
                   <Ok />
-                  <span>Diskriminante</span>
+                  <span>{t.cockpit.themen[1]}</span>
                 </li>
                 <li>
                   <Ok leer />
-                  <span>Textaufgaben</span>
+                  <span>{t.cockpit.themen[2]}</span>
                 </li>
               </ul>
             </div>
           </div>
           <div className="o-kachel o-k-count o-farbig o-auf" style={{ "--rot": "-1.5deg" } as React.CSSProperties}>
-            <div className="o-klabel">Countdown</div>
+            <div className="o-klabel">{t.cockpit.countdown}</div>
             <div className="o-count-zahl">
               4
-              <span>Tage</span>
+              <span>{t.cockpit.tage}</span>
             </div>
-            <p>bis zur Mathe-Schularbeit</p>
+            <p>{t.cockpit.bisSa}</p>
             <div className="o-count-teile">
               <i className="o-v" />
               <i className="o-v" />
@@ -291,49 +258,49 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
             </div>
           </div>
           <div className="o-kachel o-k-fort o-auf">
-            <div className="o-klabel">Lernfortschritt</div>
+            <div className="o-klabel">{t.cockpit.fortschritt}</div>
             <div className="o-gross">
               5
-              <small>von 7 Tagen gelernt</small>
+              <small>{t.cockpit.vonTagen}</small>
             </div>
             <div className="o-wochen">
               <div>
                 <i className="o-an" />
-                M
+                {t.cockpit.wochentage[0]}
               </div>
               <div>
                 <i className="o-an" />
-                D
+                {t.cockpit.wochentage[1]}
               </div>
               <div>
                 <i className="o-an" />
-                M
+                {t.cockpit.wochentage[2]}
               </div>
               <div>
                 <i />
-                D
+                {t.cockpit.wochentage[3]}
               </div>
               <div>
                 <i className="o-an" />
-                F
+                {t.cockpit.wochentage[4]}
               </div>
               <div>
                 <i className="o-an" />
-                S
+                {t.cockpit.wochentage[5]}
               </div>
               <div>
                 <i />
-                S
+                {t.cockpit.wochentage[6]}
               </div>
             </div>
           </div>
           <div className="o-kachel o-k-rang o-auf">
             <div className="o-rang-kopf">
               <div>
-                <h3>Challenge: Vokabel-Woche</h3>
-                <small>4b Englisch · nur für alle, die mitmachen</small>
+                <h3>{t.cockpit.challenge}</h3>
+                <small>{t.cockpit.challengeKlein}</small>
               </div>
-              <span className="o-live">LÄUFT</span>
+              <span className="o-live">{t.cockpit.laeuft}</span>
             </div>
             <div className="o-rang">
               <div className="o-rang-zeile">
@@ -345,18 +312,18 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
                     <i style={{ width: "92%" }} />
                   </div>
                 </div>
-                <span className="o-pk">1 240</span>
+                <span className="o-pk">{t.cockpit.punkte[0]}</span>
               </div>
               <div className="o-rang-zeile o-du">
                 <span className="o-pl">2</span>
-                <span className="o-av" style={{ background: "#c6f432" }}>DU</span>
+                <span className="o-av" style={{ background: "#c6f432" }}>{t.cockpit.duKurz}</span>
                 <div>
-                  <b>Du</b>
+                  <b>{t.cockpit.du}</b>
                   <div className="o-balken-l">
                     <i style={{ width: "84%" }} />
                   </div>
                 </div>
-                <span className="o-pk">1 130</span>
+                <span className="o-pk">{t.cockpit.punkte[1]}</span>
               </div>
               <div className="o-rang-zeile">
                 <span className="o-pl">3</span>
@@ -367,32 +334,32 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
                     <i style={{ width: "61%" }} />
                   </div>
                 </div>
-                <span className="o-pk">820</span>
+                <span className="o-pk">{t.cockpit.punkte[2]}</span>
               </div>
             </div>
           </div>
           <div className="o-kachel o-k-heute o-auf">
-            <div className="o-klabel">Heute dran</div>
+            <div className="o-klabel">{t.cockpit.heute}</div>
             <ul className="o-heute">
               <li className="o-fertig">
                 <Ok />
-                <span>Lernseite: Diskriminante</span>
-                <em>4 min</em>
+                <span>{t.cockpit.heuteListe[0][0]}</span>
+                <em>{t.cockpit.heuteListe[0][1]}</em>
               </li>
               <li>
                 <Ok leer />
-                <span>12 Lernkarten wiederholen</span>
-                <em>6 min</em>
+                <span>{t.cockpit.heuteListe[1][0]}</span>
+                <em>{t.cockpit.heuteListe[1][1]}</em>
               </li>
               <li>
                 <Ok leer />
-                <span>Probetest: Kapitel 4</span>
-                <em>20 min</em>
+                <span>{t.cockpit.heuteListe[2][0]}</span>
+                <em>{t.cockpit.heuteListe[2][1]}</em>
               </li>
             </ul>
             <div className="o-heute-fuss">
-              <span>Noch 2 offen</span>
-              <b>ca. 26 min</b>
+              <span>{t.cockpit.offen}</span>
+              <b>{t.cockpit.dauer}</b>
             </div>
           </div>
         </div>
@@ -404,31 +371,33 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
           <div>
             <span className="o-kicker">
               <Ok />
-              So funktioniert&apos;s
+              {t.schritte.kicker}
             </span>
             <h2 id="t-schritte">
-              {"Drei Schritte. "}
-              <span className="o-hl">Null Chaos.</span>
+              {t.schritte.titel}
+              <span className="o-hl">{t.schritte.titelHl}</span>
             </h2>
           </div>
           <p className="o-lead">
-            {"Kein Abschreiben, kein Zusammensuchen. Du bringst den Stoff, Prepped "}
-            <M an={wow}>macht ihn lernbar</M>.
+            {t.schritte.leadVor}
+            <M an={wow}>{t.schritte.leadMark}</M>
+            {t.schritte.leadNach}
           </p>
         </div>
         <ol className="o-schritte">
           <li className="o-schritt o-auf">
             <span className="o-nr">01</span>
             {" "}
-            <h3>Hochladen</h3>
+            <h3>{t.schritte.hochladen}</h3>
             {" "}
-            <p>Foto vom Heft, Tafelbild, Arbeitsblatt. Oder PDF, Word und GoodNotes.</p>
+            <p>{t.schritte.hochladenText}</p>
             {" "}
             <div className="o-tag-reihe">
-              <span className="o-tag">Foto</span>
-              <span className="o-tag">PDF</span>
-              <span className="o-tag">Word</span>
-              <span className="o-tag">GoodNotes</span>
+              {t.schritte.hochladenTags.map((x) => (
+                <span key={x} className="o-tag">
+                  {x}
+                </span>
+              ))}
             </div>
             {" "}
             <svg className="o-pfeil" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -438,14 +407,16 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
           <li className="o-schritt o-farbig o-auf">
             <span className="o-nr">02</span>
             {" "}
-            <h3>Lernen</h3>
+            <h3>{t.schritte.lernen}</h3>
             {" "}
-            <p>Lernseite lesen, Lernkarten wischen, Übungen rechnen. Bei jeder Übung neue Zahlen.</p>
+            <p>{t.schritte.lernenText}</p>
             {" "}
             <div className="o-tag-reihe">
-              <span className="o-tag">Lernseite</span>
-              <span className="o-tag">Karten</span>
-              <span className="o-tag">Quiz</span>
+              {t.schritte.lernenTags.map((x) => (
+                <span key={x} className="o-tag">
+                  {x}
+                </span>
+              ))}
             </div>
             {" "}
             <svg className="o-pfeil" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -455,19 +426,21 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
           <li className="o-schritt o-auf">
             <span className="o-nr">03</span>
             {" "}
-            <h3>Prüfung schaffen</h3>
+            <h3>{t.schritte.pruefung}</h3>
             {" "}
-            <p>Checkliste abhaken, Probetest schreiben, Note sehen. Dann ruhig schlafen.</p>
+            <p>{t.schritte.pruefungText}</p>
             {wow && (
               <span className="o-randnotiz-ort" aria-hidden="true">
-                <Randnotiz pfeil="links">der beste Teil</Randnotiz>
+                <Randnotiz pfeil="links">{t.schritte.randnotiz}</Randnotiz>
               </span>
             )}
             {" "}
             <div className="o-tag-reihe">
-              <span className="o-tag">Checkliste</span>
-              <span className="o-tag">Probetest</span>
-              <span className="o-tag">Note 1–5</span>
+              {t.schritte.pruefungTags.map((x) => (
+                <span key={x} className="o-tag">
+                  {x}
+                </span>
+              ))}
             </div>
           </li>
         </ol>
@@ -479,29 +452,32 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
           <div>
             <span className="o-kicker">
               <Ok />
-              Funktionen
+              {t.funktionen.kicker}
             </span>
             <h2 id="t-funktionen">
-              {"Alles, was du vor dem "}
-              <span className="o-hl">Test</span>
-              {" brauchst."}
+              {t.funktionen.titelVor}
+              <span className="o-hl">{t.funktionen.titelHl}</span>
+              {t.funktionen.titelNach}
             </h2>
           </div>
           <p className="o-lead">
-            {"Aus "}
-            <M an={wow}>deinem eigenen Stoff</M>
-            {", nicht aus irgendeinem Lehrbuch. Darum passt es "}
-            <M an={wow} verzoegerung={550}>genau zu deiner Schularbeit</M>.
+            {t.funktionen.leadVor}
+            <M an={wow}>{t.funktionen.leadMark1}</M>
+            {t.funktionen.leadMitte}
+            <M an={wow} verzoegerung={550}>
+              {t.funktionen.leadMark2}
+            </M>
+            {t.funktionen.leadNach}
           </p>
         </div>
         <div className="o-raster">
           <article className="o-fk o-fk-a o-auf">
-            <h3>Checkliste für jede Schularbeit</h3>
-            <p>Was kommt dran? Steht alles da. Abhaken, Balken wächst, Kopf wird frei.</p>
+            <h3>{t.funktionen.checkliste}</h3>
+            <p>{t.funktionen.checklisteText}</p>
             <div className="o-mock o-cl" aria-hidden="true">
               <div className="o-cl-kopf">
-                {"Mathe-SA · Freitag "}
-                <span>5 von 7</span>
+                {t.funktionen.clKopf}
+                <span>{t.funktionen.clStand}</span>
               </div>
               <div className="o-balken">
                 <i />
@@ -509,46 +485,44 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
               <ul>
                 <li className="o-erledigt">
                   <Ok />
-                  <span>Lösungsformel</span>
+                  <span>{t.funktionen.clListe[0]}</span>
                 </li>
                 <li className="o-erledigt">
                   <Ok />
-                  <span>Diskriminante</span>
+                  <span>{t.funktionen.clListe[1]}</span>
                 </li>
                 <li>
                   <Ok leer />
-                  <span>Textaufgaben</span>
+                  <span>{t.funktionen.clListe[2]}</span>
                 </li>
               </ul>
             </div>
           </article>
           <article className="o-fk o-fk-b o-farbig o-auf">
-            <h3>Übungen mit neuen Zahlen</h3>
-            <p>
-              Jedes Mal andere Angaben, damit du&apos;s wirklich kannst. Mit Lösungsweg Schritt für Schritt.
-            </p>
+            <h3>{t.funktionen.uebungen}</h3>
+            <p>{t.funktionen.uebungenText}</p>
             <div className="o-mock o-ueb" aria-hidden="true">
-              <div className="o-frage">Löse: 2x² − 8x + 6 = 0</div>
+              <div className="o-frage">{t.funktionen.loese}</div>
               <div className="o-zahlen">
-                <span>Runde 1: 2, −8, 6</span>
-                <span className="o-neu">Runde 2: 3, −12, 9</span>
-                <span>Runde 3: …</span>
+                <span>{t.funktionen.runden[0]}</span>
+                <span className="o-neu">{t.funktionen.runden[1]}</span>
+                <span>{t.funktionen.runden[2]}</span>
               </div>
-              <div className="o-weg">Lösungsweg: Durch 2 teilen, dann p = −4, q = 3 …</div>
+              <div className="o-weg">{t.funktionen.weg}</div>
             </div>
           </article>
           <article className="o-fk o-fk-c o-farbig o-auf">
-            <h3>Lernkarten</h3>
-            <p>Wischen, wiederholen, merken. Was du nicht kannst, kommt öfter.</p>
+            <h3>{t.funktionen.lernkarten}</h3>
+            <p>{t.funktionen.lernkartenText}</p>
             <div className="o-mock o-stapel" aria-hidden="true">
-              <div>Ablativus absolutus?</div>
-              <div>Mitose: 4 Phasen?</div>
-              <div>past perfect: wann?</div>
+              <div>{t.funktionen.stapel[0]}</div>
+              <div>{t.funktionen.stapel[1]}</div>
+              <div>{t.funktionen.stapel[2]}</div>
             </div>
           </article>
           <article className="o-fk o-fk-d o-auf">
-            <h3>Probetest mit Note</h3>
-            <p>Wie die echte Schularbeit. Am Ende eine Note von 1 bis 5.</p>
+            <h3>{t.funktionen.probetest}</h3>
+            <p>{t.funktionen.probetestText}</p>
             <div className="o-mock o-probe" aria-hidden="true">
               <div className="o-ring">
                 <svg viewBox="0 0 36 36">
@@ -558,22 +532,22 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
                 <b>2</b>
               </div>
               <div>
-                <strong>Gut!</strong>
-                <small>42 von 48 Punkten. Textaufgaben nochmal üben.</small>
+                <strong>{t.funktionen.gut}</strong>
+                <small>{t.funktionen.punkte}</small>
               </div>
             </div>
           </article>
           <article className="o-fk o-fk-e o-farbig o-auf">
-            <h3>Lernseiten & Matura</h3>
-            <p>Kurz erklärt, Formeln sauber gesetzt. Und eigenes Training für die Matura.</p>
+            <h3>{t.funktionen.lernseiten}</h3>
+            <p>{t.funktionen.lernseitenText}</p>
             <div className="o-mock o-matura" aria-hidden="true">
               <div>
-                {"Lernseite: Integralrechnung "}
-                <em>4 min</em>
+                {t.funktionen.integral}
+                <em>{t.funktionen.integralDauer}</em>
               </div>
               <div>
-                {"Matura-Training: Teil 1 "}
-                <em>24 Aufg.</em>
+                {t.funktionen.matura}
+                <em>{t.funktionen.maturaAufgaben}</em>
               </div>
             </div>
           </article>
@@ -586,51 +560,32 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
           <div>
             <span className="o-kicker">
               <Ok />
-              KI-Tutor
+              {t.tutor.kicker}
             </span>
             <h2 id="t-tutor" className="o-h2-breit">
-              Hilft dir drauf.
+              {t.tutor.titel}
               <br />
-              <span className="o-hl">Sagt&apos;s dir nicht vor.</span>
+              <span className="o-hl">{t.tutor.titelHl}</span>
             </h2>
             <p className="o-lead">
-              {"Der Tutor kennt deinen Stoff. Statt fertiger Lösungen bekommst du "}
-              <M an={wow}>den Tipp, der dir fehlt</M>
-              . Genau das bleibt bei der Schularbeit hängen.
+              {t.tutor.leadVor}
+              <M an={wow}>{t.tutor.leadMark}</M>
+              {t.tutor.leadNach}
             </p>
             <ul className="o-tutor-liste">
-              <li>
-                <Ok />
-                <span>
-                  <b>Rechnung prüfen</b>
-                  Foto vom Heft hochladen, Fehler finden lassen.
-                </span>
-              </li>
-              <li>
-                <Ok />
-                <span>
-                  <b>Mündlich abfragen</b>
-                  Wie bei der Wiederholung, nur ohne Stress.
-                </span>
-              </li>
-              <li>
-                <Ok />
-                <span>
-                  <b>Wie einer 10-Jährigen</b>
-                  „Erklär&apos;s mir einfach“ funktioniert wirklich.
-                </span>
-              </li>
-              <li>
-                <Ok />
-                <span>
-                  <b>Latein prüfen</b>
-                  Deine Übersetzung Satz für Satz durchgehen.
-                </span>
-              </li>
+              {t.tutor.liste.map(([titel, text]) => (
+                <li key={titel}>
+                  <Ok />
+                  <span>
+                    <b>{titel}</b>
+                    {text}
+                  </span>
+                </li>
+              ))}
             </ul>
           </div>
           <div className="o-chat-wrap">
-            <div className="o-chat" role="img" aria-label="Beispielgespräch: Der KI-Tutor gibt einen Tipp statt der Lösung.">
+            <div className="o-chat" role="img" aria-label={t.tutor.chat}>
               <div className="o-chat-kopf">
                 <span className="o-ava">
                   <svg viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -638,34 +593,34 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
                   </svg>
                 </span>
                 <div>
-                  <b>Tutor · Mathe</b>
-                  <small>kennt: Kapitel 4 und 5</small>
+                  <b>{t.tutor.chatTitel}</b>
+                  <small>{t.tutor.kennt}</small>
                 </div>
-                <span className="o-chip2">Tipp-Modus</span>
+                <span className="o-chip2">{t.tutor.modus}</span>
               </div>
-              <div className="o-blase o-ich">Ich check die 3b nicht. Kannst du mir einfach die Lösung sagen? 😅</div>
+              <div className="o-blase o-ich">{t.tutor.ich1}</div>
               <div className="o-blase o-ki">
-                <span className="o-tipp">TIPP</span>
+                <span className="o-tipp">{t.tutor.tipp}</span>
                 <br />
-                {"Fast! Schau zuerst auf die Diskriminante. Was kommt bei "}
+                {t.tutor.ki1Vor}
                 <span style={{ whiteSpace: "nowrap" }}>b² − 4ac</span>
-                {" raus, wenn a = 1, b = 6 und c = 9?"}
+                {t.tutor.ki1Nach}
               </div>
-              <div className="o-blase o-ich">36 − 36 … also 0?</div>
+              <div className="o-blase o-ich">{t.tutor.ich2}</div>
               <div className="o-blase o-ki">
-                Genau. Und was heißt D = 0 für die Anzahl der Lösungen? Probier&apos;s, ich schau drüber.
+                {t.tutor.ki2}
               </div>
               <div className="o-blase o-foto-blase">
                 <i />
-                Foto meiner Rechnung
+                {t.tutor.foto}
               </div>
               <div className="o-chat-chips" aria-hidden="true">
-                <span>Frag mich ab</span>
-                <span>Erklär&apos;s einfacher</span>
-                <span>Noch ein Tipp</span>
+                <span>{t.tutor.chips[0]}</span>
+                <span>{t.tutor.chips[1]}</span>
+                <span>{t.tutor.chips[2]}</span>
               </div>
             </div>
-            <span className="o-sprech" aria-hidden="true">Kein Schummeln. Nur Kapieren.</span>
+            <span className="o-sprech" aria-hidden="true">{t.tutor.sprech}</span>
           </div>
         </div>
         <div className="o-trenn" role="presentation" />
@@ -674,26 +629,26 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
             <div>
               <span className="o-kicker">
                 <Ok />
-                Gemeinsam lernen
+                {t.gemeinsam.kicker}
               </span>
               <h2 id="t-gemeinsam" className="o-h2-breit">
-                Mit deinen Leuten.
+                {t.gemeinsam.titel}
                 <br />
-                <span className="o-hl">Wer packt&apos;s?</span>
+                <span className="o-hl">{t.gemeinsam.titelHl}</span>
               </h2>
             </div>
             <p className="o-lead">
-              Gruppe mit Freund:innen oder der ganzen Klasse gründen, Stoff teilen, Challenges starten. Die Rangliste sehen nur die, die mitmachen.
+              {t.gemeinsam.lead}
             </p>
           </div>
           <div className="o-g-raster">
             <div className="o-challenge">
               <div className="o-challenge-kopf">
                 <div>
-                  <h3>Challenge: Bio-Quiz Zelle</h3>
-                  <p>Gruppe „4b Crew“ · 6 dabei</p>
+                  <h3>{t.gemeinsam.challenge}</h3>
+                  <p>{t.gemeinsam.gruppe}</p>
                 </div>
-                <span className="o-badge-zeit">noch 2 Tage</span>
+                <span className="o-badge-zeit">{t.gemeinsam.zeit}</span>
               </div>
               <div className="o-podium" aria-hidden="true">
                 <div className="o-p2">
@@ -705,11 +660,13 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
                   </div>
                 </div>
                 <div className="o-p1">
-                  <span className="o-av" style={{ background: "#c6f432", boxShadow: "0 0 0 3px var(--karte),0 0 0 5px #c6f432" }}>DU</span>
-                  <span className="o-name">Du</span>
+                  <span className="o-av" style={{ background: "#c6f432", boxShadow: "0 0 0 3px var(--karte),0 0 0 5px #c6f432" }}>
+                    {t.gemeinsam.duKurz}
+                  </span>
+                  <span className="o-name">{t.gemeinsam.du}</span>
                   <div className="o-stufe">
                     1
-                    <small>1 310</small>
+                    <small>{t.gemeinsam.punkte1}</small>
                   </div>
                 </div>
                 <div className="o-p3">
@@ -747,43 +704,27 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
               </div>
             </div>
             <div className="o-mini-karte">
-              <h3>Prüfungskalender</h3>
+              <h3>{t.gemeinsam.kalender}</h3>
               <div className="o-kal">
-                <div>
-                  <span className="o-dat">
-                    MO
-                    <br />
-                    12.1.
-                  </span>
-                  <span>Englisch-Test</span>
-                  <span className="o-t">Jänner</span>
-                </div>
-                <div>
-                  <span className="o-dat">
-                    FR
-                    <br />
-                    16.1.
-                  </span>
-                  <span>Mathe-Schularbeit</span>
-                  <span className="o-t">Jänner</span>
-                </div>
-                <div>
-                  <span className="o-dat">
-                    MI
-                    <br />
-                    21.1.
-                  </span>
-                  <span>Bio-Test</span>
-                  <span className="o-t">Jänner</span>
-                </div>
+                {t.gemeinsam.termine.map((k) => (
+                  <div key={k.datum}>
+                    <span className="o-dat">
+                      {k.tag}
+                      <br />
+                      {k.datum}
+                    </span>
+                    <span>{k.was}</span>
+                    <span className="o-t">{k.monat}</span>
+                  </div>
+                ))}
               </div>
             </div>
             <div className="o-mini-karte">
-              <h3>Freund:innen einladen</h3>
-              <p style={{ color: "var(--muted)", fontSize: "14.5px" }}>Link schicken, fertig. Die Gruppe sieht gleich den geteilten Stoff.</p>
+              <h3>{t.gemeinsam.einladen}</h3>
+              <p style={{ color: "var(--muted)", fontSize: "14.5px" }}>{t.gemeinsam.einladenText}</p>
               <div className="o-einladung">
                 <span>prepped.at/g/4b-crew</span>
-                <b>Link kopieren</b>
+                <b>{t.gemeinsam.linkKopieren}</b>
               </div>
             </div>
           </div>
@@ -796,25 +737,25 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
           <div>
             <span className="o-kicker">
               <Ok />
-              Für Schulen & Lehrkräfte
+              {t.schulen.kicker}
             </span>
-            <h2 id="t-schulen">Lehrer:in? Gib deinen Stoff einfach frei.</h2>
+            <h2 id="t-schulen">{t.schulen.titel}</h2>
             <p className="o-lead">
-              Mit dem Schul-Plan bekommt eure Schule eine eigene Seite. Lehrkräfte laden Stoff hoch und geben ihn für ihre Klassen frei.
+              {t.schulen.lead}
             </p>
-            <Link className="o-knopf o-tinte" href="/fuer-schulen">
-              {"Für Schulen "}
+            <Link className="o-knopf o-tinte" href={link(sprache, "/fuer-schulen")}>
+              {t.schulen.knopf}
               <Pfeil />
             </Link>
           </div>
           <ul>
             <li>
               <Ok />
-              Eigene Schulseite, leicht zu finden
+              {t.schulen.liste[0]}
             </li>
             <li>
               <Ok />
-              Stoff hochladen und freigeben
+              {t.schulen.liste[1]}
             </li>
           </ul>
         </div>
@@ -826,109 +767,134 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
           <div>
             <span className="o-kicker">
               <Ok />
-              Preise
+              {t.preise.kicker}
             </span>
             <h2 id="t-preise">
               {sp ? (
                 <>
-                  {"Gratis in der "}
-                  <span className="o-hl">Startphase</span>.
+                  {t.preise.spVor}
+                  <span className="o-hl">{t.preise.spHl}</span>.
                 </>
               ) : (
                 <>
-                  {"Gratis oder "}
-                  <span className="o-hl">Plus</span>.
+                  {t.preise.sonstVor}
+                  <span className="o-hl">{t.preise.sonstHl}</span>.
                 </>
               )}
             </h2>
           </div>
           {sp && (
             <p className="o-lead" data-startphase="">
-              Bis {sp.bis} kannst du alles nutzen, auch Plus. {KEIN_ABO}
-              {lage.unter14 && <small className="o-u14">{UNTER14_TEXT}</small>}
+              {t.preise.lead(sp.bis)}
+              {HINWEISE[sprache].keinAbo}
+              {lage.unter14 && <small className="o-u14">{HINWEISE[sprache].unter14}</small>}
             </p>
           )}
         </div>
         {sp && sp.gruenderMonate > 0 && (
           <div className="o-startphase o-farbig" data-startphase="">
-            <span className="o-gross">Gründer-Vorteil</span>
+            <span className="o-gross">{t.preise.gruender}</span>
             <p>
-              Registrier dich bis {sp.bis} und du bekommst danach noch <b>{sp.gruenderMonate} Monate Plus geschenkt</b>. Ohne Zahlungsdaten, es startet kein Abo.
+              {t.preise.gruenderVor(sp.bis)}
+              <b>{t.preise.gruenderFett(sp.gruenderMonate)}</b>
+              {t.preise.gruenderNach}
             </p>
           </div>
         )}
         <div className="o-plaene">
           <article className="o-plan">
             <div className="o-plan-kopf">
-              <h3>Gratis</h3>
+              <h3>{t.preise.gratis}</h3>
               <div className="o-preis">
-                0 €
-                <small>Grundfunktionen</small>
+                {t.preise.gratisPreis}
+                <small>{t.preise.grundfunktionen}</small>
               </div>
             </div>
             <ul>
-              <li>
-                <Ok />
-                KI-Tutor: 10 Fragen pro Tag
-              </li>
-              <li>
-                <Ok />
-                3 Lernstapel pro Monat
-              </li>
-              <li>
-                <Ok />
-                Lernseiten, Lernkarten, Übungen
-              </li>
-              <li>
-                <Ok />
-                Checklisten und Gruppen
-              </li>
+              {t.preise.gratisListe.map((x) => (
+                <li key={x}>
+                  <Ok />
+                  {x}
+                </li>
+              ))}
             </ul>
             <Link className="o-knopf o-hell" href="/registrieren">
-              Kostenlos starten
+              {t.preise.kostenlosStarten}
             </Link>
           </article>
           <article className="o-plan o-plus o-nacht">
             <div className="o-plan-kopf">
-              <h3>Plus</h3>
+              <h3>{t.preise.plus}</h3>
               <div className="o-preis">
-                Preis folgt
-                {sp && <small data-startphase="">jetzt gratis in der Startphase</small>}
+                {t.preise.preisFolgt}
+                {sp && <small data-startphase="">{t.preise.jetztGratis}</small>}
               </div>
             </div>
             <ul>
-              <li>
-                <Ok />
-                KI-Tutor: 50 Fragen pro Tag
-              </li>
-              <li>
-                <Ok />
-                Foto deiner Rechnung prüfen, mündlich abfragen
-              </li>
-              <li>
-                <Ok />
-                KI-Übungen und Probetest mit Note
-              </li>
-              <li>
-                <Ok />
-                Matura-Training und Podcast
-              </li>
-              <li>
-                <Ok />
-                Mehr Lernstapel
-              </li>
+              {t.preise.plusListe.map((x) => (
+                <li key={x}>
+                  <Ok />
+                  {x}
+                </li>
+              ))}
             </ul>
             {sp ? (
               <Link className="o-knopf" href="/registrieren">
-                Plus gratis nutzen
+                {t.preise.plusGratis}
               </Link>
             ) : (
-              <Link className="o-knopf" href="/preise">
-                Mehr zu Plus
+              <Link className="o-knopf" href={link(sprache, "/preise")}>
+                {t.preise.mehrPlus}
               </Link>
             )}
           </article>
         </div>
+      </div>
+    </section>
+    <section className="o-abschnitt o-start-rg" id="ratgeber" aria-labelledby="t-ratgeber">
+      <div className="o-innen">
+        <div className="o-kopfzeile">
+          <div>
+            <span className="o-kicker">
+              <Ok />
+              {t.ratgeber.kicker}
+            </span>
+            <h2 id="t-ratgeber">
+              {t.ratgeber.titelVor}
+              <span className="o-mark">{t.ratgeber.titelMark}</span>
+            </h2>
+          </div>
+          <p className="o-lead">{t.ratgeber.lead}</p>
+        </div>
+        <ul className="o-rg-karten">
+          {ratgeber.map((a) => (
+            <li key={a.slug}>
+              <Link className="o-rg-karte" href={link(sprache, `/ratgeber/${a.slug}`)}>
+                <span className="o-rg-etikett">{etikett(a, sprache)}</span>
+                <b>{a.h1}</b>
+                <span className="o-rg-auszug">
+                  <Fett text={a.kurz} />
+                </span>
+                <span className="o-rg-mehr">
+                  {t.ratgeber.lesen}
+                  <Pfeil />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <nav className="o-start-rg-fuss" aria-label={t.ratgeber.nachFachLabel}>
+          {faecher.length > 0 && <span>{t.ratgeber.nachFach}</span>}
+          {faecher.map((a) => (
+            <Link key={a.slug} className="o-start-rg-fach" href={link(sprache, `/ratgeber/${a.slug}`)}>
+              {etikett(a, sprache)}
+            </Link>
+          ))}
+          <Link className="o-start-rg-alle" href={link(sprache, "/ratgeber")}>
+            {t.ratgeber.alle(alleArtikel.length)}
+            <Pfeil />
+          </Link>
+        </nav>
       </div>
     </section>
     <section className="o-abschnitt o-faq" id="faq" aria-labelledby="t-faq">
@@ -936,13 +902,13 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
         <div>
           <span className="o-kicker">
             <Ok />
-            FAQ
+            {t.faq.kicker}
           </span>
           <h2 id="t-faq">
-            {"Fragen? "}
-            <span className="o-hl">Abgehakt.</span>
+            {t.faq.titel}
+            <span className="o-hl">{t.faq.titelHl}</span>
           </h2>
-          <p className="o-lead">Für dich und auch für deine Eltern.</p>
+          <p className="o-lead">{t.faq.lead}</p>
         </div>
         <div>
           <Fragen fragen={fragen} erstesOffen />
@@ -952,24 +918,31 @@ export default async function Landing({ lage, fragen }: { lage: OeffentlicheLage
     <section className="o-nacht o-nacht-band o-schluss" aria-labelledby="t-schluss">
       <div className="o-innen">
         <h2 id="t-schluss">
-          <span className="o-nur-sr">Be prepped.</span>
+          <span className="o-nur-sr">{t.schluss.srTitel}</span>
           <span className="o-be" aria-hidden="true">
             Be
             <Logo hoehe={120} schlicht />
           </span>
         </h2>
-        <p className="o-lead">Nächste Schularbeit kommt bestimmt. Diesmal bist du bereit.</p>
+        <p className="o-lead">{t.schluss.lead}</p>
         <div className="o-aktionen">
           <Link className="o-knopf" href="/registrieren">
-            {"Kostenlos starten "}
+            {t.schluss.kostenlosStarten}
             <Pfeil />
           </Link>
-          <Link className="o-knopf o-geist" href="/schulen">
-            Finde deine Schule
-          </Link>
+          {demo ? (
+            <Link className="o-knopf o-geist" href="/demo">
+              {t.schluss.ohneAnmeldung}
+            </Link>
+          ) : (
+            <Link className="o-knopf o-geist" href="/schulen">
+              {t.schluss.findeSchule}
+            </Link>
+          )}
         </div>
       </div>
     </section>
+    <StartLeiste text={t.schluss.kostenlosStarten} />
     </OeffentlicherRahmen>
   );
 }

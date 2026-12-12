@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Ikon, { type IkonName } from "@/components/Ikon";
-import { datumDeutsch } from "@/lib/plaene-katalog";
 import { schalterAn } from "@/lib/schalter";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 import { NurAnsehenHinweis } from "../BereichKopf";
 import { kontoNutzer } from "../konto-daten";
 import { mitgliedschaftLaden, type Etikett, type PlusKachel, type Vorschau } from "./daten";
 import { FunktionsFilter, WunschKnopf } from "./Teile";
 import "./mitgliedschaft.css";
 
-export const metadata: Metadata = { title: "Mitgliedschaft – Mein Konto" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].meta };
+}
+
+type T = (typeof TEXTE)["de"];
 
 /**
  * Etappe 6.3: Konto → Mitgliedschaft (früher „Plan & Codes“, Adresse bleibt /konto/plan, alte Anker #plan führen her).
@@ -19,8 +24,10 @@ export const metadata: Metadata = { title: "Mitgliedschaft – Mein Konto" };
  */
 export default async function MitgliedschaftSeite() {
   const nutzer = await kontoNutzer();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   const [m, wunsch] = await Promise.all([
-    mitgliedschaftLaden(nutzer),
+    mitgliedschaftLaden(nutzer, sprache),
     nutzer.demo || nutzer.ansichtVon ? Promise.resolve(false) : schalterAn("feedback_knopf", nutzer),
   ]);
   const frei = m.kacheln.filter((k) => k.frei).length;
@@ -31,9 +38,9 @@ export default async function MitgliedschaftSeite() {
       {nutzer.ansichtVon && <NurAnsehenHinweis benutzername={nutzer.benutzername} />}
       <header className="konto-kopf">
         <Link href="/konto" className="konto-zurueck">
-          ‹ Konto
+          {t.zurueck}
         </Link>
-        <span className="konto-eyebrow">Mein Konto · Mitgliedschaft</span>
+        <span className="konto-eyebrow">{t.eyebrow}</span>
         <h1>
           {m.kopf.vor}
           <mark>{m.kopf.mark}</mark>
@@ -43,34 +50,34 @@ export default async function MitgliedschaftSeite() {
       </header>
 
       {/* ---------- Pakete ---------- */}
-      <div className="ms-pakete" role="list" aria-label="Pakete">
+      <div className="ms-pakete" role="list" aria-label={t.pakete}>
         <article className={`ms-paket${m.mein === "gratis" ? " mein" : ""}`} role="listitem" data-paket="gratis">
-          {m.mein === "gratis" && <MeinPlanMarke />}
+          {m.mein === "gratis" && <MeinPlanMarke t={t} />}
           <div>
             <span className="ms-zeichen">
               <Ikon name="start" groesse={18} />
             </span>
-            <span className="ms-fuer">Für alle</span>
-            <h2 data-plan-name={m.mein === "gratis" ? "" : undefined}>{m.mein === "gratis" ? m.planName : "Gratis"}</h2>
+            <span className="ms-fuer">{t.fuerAlle}</span>
+            <h2 data-plan-name={m.mein === "gratis" ? "" : undefined}>{m.mein === "gratis" ? m.planName : t.gratis}</h2>
           </div>
           <div>
-            <div className="ms-preis">kostenlos</div>
+            <div className="ms-preis">{t.kostenlos}</div>
             <div className="ms-unter" data-plan-quelle={m.mein === "gratis" ? "" : undefined}>
-              {m.mein === "gratis" ? m.planQuelle : "ohne Ablauf"}
+              {m.mein === "gratis" ? m.planQuelle : t.ohneAblauf}
             </div>
           </div>
           <div className="ms-status">
-            <EtikettZeichen e={{ art: "inklusive", text: "inklusive" }} />
+            <EtikettZeichen e={{ art: "inklusive", text: t.inklusive }} />
           </div>
           <Liste punkte={m.gratisListe} />
-          <span className="knopf geist klein ms-knopf-info">{m.mein === "gratis" ? "Ist schon dabei" : "In deinem Plan enthalten"}</span>
+          <span className="knopf geist klein ms-knopf-info">{m.mein === "gratis" ? t.istDabei : t.inDeinemPlan}</span>
         </article>
 
         <article className={`ms-paket ms-plus${m.mein === "plus" ? " mein" : ""}`} role="listitem" data-paket="plus">
-          {m.mein === "plus" && <MeinPlanMarke />}
-          {m.plus.stempel && <span className="ms-stempel">Jetzt gratis</span>}
+          {m.mein === "plus" && <MeinPlanMarke t={t} />}
+          {m.plus.stempel && <span className="ms-stempel">{t.jetztGratis}</span>}
           <div>
-            <span className="ms-fuer">Für die heiße Phase</span>
+            <span className="ms-fuer">{t.heissePhase}</span>
             <h2 data-plan-name={m.mein === "plus" ? "" : undefined}>
               <span className="ms-plus-z">
                 <Ikon name="plus" groesse={18} strich={3} />
@@ -79,7 +86,7 @@ export default async function MitgliedschaftSeite() {
             </h2>
           </div>
           <div>
-            <div className="ms-preis">Preis folgt</div>
+            <div className="ms-preis">{t.preisFolgt}</div>
             <div className="ms-unter" data-plan-quelle={m.mein === "plus" ? "" : undefined}>
               {m.mein === "plus" ? m.planQuelle : m.plus.unter}
             </div>
@@ -88,7 +95,7 @@ export default async function MitgliedschaftSeite() {
             <EtikettZeichen e={m.plus.etikett} />
           </div>
           <Liste punkte={m.plusListe} />
-          {m.plus.knopf ? <span className="knopf geist klein ms-knopf-info">{m.plus.knopf}</span> : <BaldKnopf />}
+          {m.plus.knopf ? <span className="knopf geist klein ms-knopf-info">{m.plus.knopf}</span> : <BaldKnopf t={t} />}
         </article>
 
         <article className="ms-paket" role="listitem" data-paket="duo">
@@ -96,18 +103,18 @@ export default async function MitgliedschaftSeite() {
             <span className="ms-zeichen peach">
               <Ikon name="personen" groesse={18} />
             </span>
-            <span className="ms-fuer">Für dich und eine Freundin</span>
+            <span className="ms-fuer">{t.duoFuer}</span>
             <h2>Duo</h2>
           </div>
           <div>
-            <div className="ms-preis">Preis folgt</div>
-            <div className="ms-unter">für 2 Konten</div>
+            <div className="ms-preis">{t.preisFolgt}</div>
+            <div className="ms-unter">{t.duoUnter}</div>
           </div>
           <div className="ms-status">
-            <EtikettZeichen e={{ art: "zu", text: "nicht dabei" }} />
+            <EtikettZeichen e={{ art: "zu", text: t.nichtDabei }} />
           </div>
-          <Liste punkte={["Plus für euch beide", "Eigene Stapel, eigener Verlauf", "Eine Rechnung"]} />
-          <BaldKnopf />
+          <Liste punkte={t.duoListe} />
+          <BaldKnopf t={t} />
         </article>
 
         <article className="ms-paket" role="listitem" data-paket="pass">
@@ -115,18 +122,18 @@ export default async function MitgliedschaftSeite() {
             <span className="ms-zeichen sky">
               <Ikon name="pruefungen" groesse={18} />
             </span>
-            <span className="ms-fuer">Ohne Abo</span>
-            <h2>Schularbeits-Pass</h2>
+            <span className="ms-fuer">{t.passFuer}</span>
+            <h2>{t.passName}</h2>
           </div>
           <div>
-            <div className="ms-preis">Preis folgt</div>
-            <div className="ms-unter">einmal, 7 Tage Plus</div>
+            <div className="ms-preis">{t.preisFolgt}</div>
+            <div className="ms-unter">{t.passUnter}</div>
           </div>
           <div className="ms-status">
-            <EtikettZeichen e={{ art: "zu", text: "nicht dabei" }} />
+            <EtikettZeichen e={{ art: "zu", text: t.nichtDabei }} />
           </div>
-          <Liste punkte={["Eine Woche alles von Plus", "Endet von selbst", "Nichts zu kündigen"]} />
-          <BaldKnopf />
+          <Liste punkte={t.passListe} />
+          <BaldKnopf t={t} />
         </article>
       </div>
 
@@ -137,22 +144,22 @@ export default async function MitgliedschaftSeite() {
             <b data-plan-name="">{m.planName}</b> · <span data-plan-quelle="">{m.planQuelle}</span>
           </span>
           <span className="ms-marke-klein">
-            <Ikon name="haken" groesse={13} strich={3} /> Dein Plan
+            <Ikon name="haken" groesse={13} strich={3} /> {t.deinPlan}
           </span>
         </div>
       ) : (
         <div className="ms-schulzeile">
           <Ikon name="schule" groesse={18} />
-          <span>Deine Schule kann Plus für alle holen.</span>
+          <span>{t.schuleKann}</span>
           <Link href="/fuer-schulen">
-            {lehrkraft ? "So geht der Schul-Plan" : "Lehrkraft davon erzählen"} <Ikon name="pfeil" groesse={16} />
+            {lehrkraft ? "So geht der Schul-Plan" : t.lehrkraftErzaehlen} <Ikon name="pfeil" groesse={16} />
           </Link>
         </div>
       )}
 
       {/* ---------- Zeitleiste ---------- */}
       {m.zeit && (
-        <section className="ms-zeit" aria-label="Zeitleiste" data-zeitleiste="">
+        <section className="ms-zeit" aria-label={t.zeitleiste} data-zeitleiste="">
           <div className="ms-tage">
             {m.zeit.tage}
             <small>{m.zeit.tageText}</small>
@@ -174,30 +181,30 @@ export default async function MitgliedschaftSeite() {
       {/* ---------- Plus-Funktionen ---------- */}
       {m.kacheln.length > 0 && (
         <FunktionsFilter
-          titel={m.admin ? "Was Plus kann" : "Alle Plus-Funktionen"}
+          titel={m.admin ? "Was Plus kann" : t.allePlus}
           satz={
             m.admin
               ? "Als Admin ist alles für dich frei."
               : frei === 0
-                ? `0 von ${m.kacheln.length} freigeschaltet.`
-                : `${frei} von ${m.kacheln.length} aktiv${m.aktivBis ? `, bis ${datumDeutsch(m.aktivBis)}` : ""}.`
+                ? t.nullVon(m.kacheln.length)
+                : t.aktivVon(frei, m.kacheln.length, m.aktivBis ? t.datum(m.aktivBis) : null)
           }
           zahlen={{ alle: m.kacheln.length, aktiv: frei, zu: m.kacheln.length - frei }}
         >
           {m.kacheln.map((k) => (
-            <Kachel key={k.schluessel} k={k} />
+            <Kachel key={k.schluessel} k={k} t={t} />
           ))}
           {wunsch && (
             <article className="ms-kachel ms-wunsch" data-wunsch="">
               <div className="ms-vorschau">
                 <span className="ms-wunsch-satz">
-                  Was fehlt dir?
+                  {t.wunschSatz[0]}
                   <br />
-                  Wünsch dir was.
+                  {t.wunschSatz[1]}
                 </span>
               </div>
-              <h3>Dein Wunsch</h3>
-              <p>Eine Funktion, die hier noch fehlt.</p>
+              <h3>{t.wunschTitel}</h3>
+              <p>{t.wunschText}</p>
               <div className="ms-fuss">
                 <WunschKnopf />
               </div>
@@ -207,7 +214,7 @@ export default async function MitgliedschaftSeite() {
       )}
 
       {/* ---------- Grundpaket ---------- */}
-      <h2 className="ms-zwischen">Im Grundpaket · immer dabei</h2>
+      <h2 className="ms-zwischen">{t.grundpaket}</h2>
       <div className="ms-grund">
         {m.grund.map((g) => (
           <div key={g.name}>
@@ -222,7 +229,7 @@ export default async function MitgliedschaftSeite() {
                 </small>
               )}
             </span>
-            <EtikettZeichen e={{ art: "inklusive", text: "inklusive" }} />
+            <EtikettZeichen e={{ art: "inklusive", text: t.inklusive }} />
           </div>
         ))}
       </div>
@@ -233,8 +240,8 @@ export default async function MitgliedschaftSeite() {
             <Ikon name="uhr" groesse={18} />
           </span>
           <div>
-            <b>Die Pakete kommen bald.</b>
-            <p>Preis folgt. Sobald er feststeht, schaltest du sie genau hier frei.</p>
+            <b>{t.baldTitel}</b>
+            <p>{t.baldText}</p>
           </div>
         </div>
       )}
@@ -242,20 +249,20 @@ export default async function MitgliedschaftSeite() {
   );
 }
 
-function MeinPlanMarke() {
+function MeinPlanMarke({ t }: { t: T }) {
   return (
     <span className="ms-marke" data-mein-plan="">
       <Ikon name="haken" groesse={13} strich={3} />
-      Dein Plan
+      {t.deinPlan}
     </span>
   );
 }
 
-function BaldKnopf() {
+function BaldKnopf({ t }: { t: T }) {
   return (
     <button type="button" className="knopf ms-bald" disabled aria-disabled="true">
       <Ikon name="sanduhr" groesse={16} />
-      Bald verfügbar
+      {t.baldKnopf}
     </button>
   );
 }
@@ -286,13 +293,13 @@ function EtikettZeichen({ e }: { e: Etikett }) {
 
 const FARBE: Record<PlusKachel["gruppe"], string> = { Tutor: "sky", Üben: "peach", "Hören & Hochladen": "lila" };
 
-function Kachel({ k }: { k: PlusKachel }) {
+function Kachel({ k, t }: { k: PlusKachel; t: T }) {
   return (
     <article className={`ms-kachel ${FARBE[k.gruppe]}`} data-funktion={k.schluessel} data-frei={k.frei ? "ja" : "nein"}>
       <div className="ms-vorschau">
-        <span className="ms-grp">{k.gruppe}</span>
+        <span className="ms-grp">{t.gruppen[k.gruppe] ?? k.gruppe}</span>
         <div className="ms-bild" aria-hidden="true">
-          <VorschauBild v={k.vorschau} zahl={k.zahl} />
+          <VorschauBild v={k.vorschau} zahl={k.zahl} t={t} />
         </div>
         {!k.frei && (
           <div className="ms-sperre" aria-hidden="true">
@@ -319,14 +326,15 @@ function Kachel({ k }: { k: PlusKachel }) {
 const WELLE = [18, 30, 44, 26, 52, 36, 22, 40, 56, 30, 18, 34, 46, 24, 14];
 
 /** Kleine gezeichnete Vorschau je Funktion (nur Deko) */
-function VorschauBild({ v, zahl }: { v: Vorschau; zahl?: number }) {
+function VorschauBild({ v, zahl, t }: { v: Vorschau; zahl?: number; t: T }) {
+  const w = t.vorschau;
   switch (v) {
     case "fragen":
       return (
         <div className="vs-chat">
           <span className="vs-zahl">
             {zahl}
-            <small>/Tag</small>
+            <small>{t.proTag}</small>
           </span>
           <i className="ich" />
           <i style={{ width: "80%" }} />
@@ -347,7 +355,7 @@ function VorschauBild({ v, zahl }: { v: Vorschau; zahl?: number }) {
         <div className="vs-karten">
           <div />
           <div />
-          <div>Was ist eine Funktion?</div>
+          <div>{w.funktion}</div>
         </div>
       );
     case "probetest":
@@ -363,8 +371,8 @@ function VorschauBild({ v, zahl }: { v: Vorschau; zahl?: number }) {
     case "matura":
       return (
         <div className="vs-matura">
-          <span className="an">Teil 1</span>
-          <span>Teil 2</span>
+          <span className="an">{w.teil1}</span>
+          <span>{w.teil2}</span>
         </div>
       );
     case "podcast":
@@ -375,7 +383,7 @@ function VorschauBild({ v, zahl }: { v: Vorschau; zahl?: number }) {
               <Ikon name="play" groesse={16} />
             </span>
             <span>
-              <b>Quadratische Gleichungen</b>
+              <b>{w.podcast}</b>
               <small>04:12 / 11:30</small>
             </span>
           </div>
@@ -389,27 +397,27 @@ function VorschauBild({ v, zahl }: { v: Vorschau; zahl?: number }) {
         <div className="vs-stapel">
           <div className="s wenig">
             <Turm n={3} />
-            Gratis
+            {t.gratis}
           </div>
           <div className="s">
             <Turm n={14} />
-            Plus
+            {w.plus}
           </div>
         </div>
       );
     case "mehr_seiten":
       return (
         <div className="vs-seiten">
-          <span>Lernseite</span>
-          <span className="an">Übung</span>
-          <span className="an">Probetest</span>
+          <span>{w.lernseite}</span>
+          <span className="an">{w.uebung}</span>
+          <span className="an">{w.probetest}</span>
         </div>
       );
     case "nochmal":
       return (
         <div className="vs-nochmal">
-          <span>Bitte mehr Beispiele mit Brüchen</span>
-          <b>Nochmal bauen</b>
+          <span>{w.nochmal}</span>
+          <b>{w.nochmalKnopf}</b>
         </div>
       );
   }

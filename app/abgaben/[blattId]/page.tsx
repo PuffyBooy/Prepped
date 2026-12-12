@@ -8,9 +8,12 @@ import { abhakenErlaubt, meinBlatt, meineAbgabeDateien } from "@/lib/abgaben";
 import DateiAbgabe from "../DateiAbgabe";
 import { maxDateiMb } from "@/lib/material-einstellungen";
 import { nutzerPflicht } from "@/lib/session";
-import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumZeit, TEXTE } from "../texte";
 
-export const metadata: Metadata = { title: "Aufgabenblatt" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].blatt.meta };
+}
 
 type Props = { params: Promise<{ blattId: string }> };
 
@@ -20,16 +23,18 @@ export default async function MeinBlattSeite({ params }: Props) {
   const d = Number.isInteger(id) && id > 0 ? await meinBlatt(ich.id, id) : null;
   if (!d) notFound();
   const { blatt } = d;
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].blatt;
 
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 8 }}>
         <Link href="/abgaben" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Abgaben
+          {t.zurueck}
         </Link>
         <h1>{blatt.titel}</h1>
         <p className="leise">
-          {d.klasseName} · {blatt.frist ? `Frist ${datumMitZeit(blatt.frist)}` : "ohne Frist"}
+          {d.klasseName} · {blatt.frist ? t.frist(datumZeit(blatt.frist, sprache)) : t.ohneFrist}
         </p>
       </header>
       <Abhaken

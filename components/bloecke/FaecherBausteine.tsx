@@ -17,6 +17,8 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { antwortNormal, faecherBausteinText, gemischt, KETTEN_NAME, type Block } from "@/lib/bloecke";
 import Md from "./Md";
 import { useFaecherAn } from "./faecher-kontext";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type B<T extends Block["typ"]> = Extract<Block, { typ: T }>;
 export type FaecherBlock = B<"kette" | "person" | "vergleich" | "zeitquiz" | "memo" | "quelle" | "beschriftung" | "kreislauf">;
@@ -66,6 +68,8 @@ function Kette({ b }: { b: B<"kette"> }) {
   const glieder = b.glieder.filter((g) => g.titel.trim());
   const [offen, setOffen] = useState<Set<number>>(new Set());
   const basis = useId();
+  const texte = TEXTE[useSprache()];
+  const t = texte.faecher;
   if (glieder.length === 0) return null;
   const mitErklaerung = glieder.map((g, i) => (g.erklaerung.trim() ? i : -1)).filter((i) => i >= 0);
   const alleOffen = mitErklaerung.length > 0 && mitErklaerung.every((i) => offen.has(i));
@@ -79,10 +83,10 @@ function Kette({ b }: { b: B<"kette"> }) {
   return (
     <section className="fb fb-kette">
       <div className="fb-kopf">
-        <h3>{b.titel || "Ursache und Folge"}</h3>
+        <h3>{b.titel || t.ursacheFolge}</h3>
         {mitErklaerung.length > 1 && (
           <button type="button" className="knopf geist klein" onClick={() => setOffen(alleOffen ? new Set() : new Set(mitErklaerung))}>
-            {alleOffen ? "Alle zuklappen" : "Alle aufklappen"}
+            {alleOffen ? t.alleZu : t.alleAuf}
           </button>
         )}
       </div>
@@ -93,13 +97,13 @@ function Kette({ b }: { b: B<"kette"> }) {
           const auf = offen.has(i);
           return (
             <li key={i} className={`fb-glied${neueArt ? " neue-art" : ""}`} data-art={g.art}>
-              {neueArt && <span className="fb-art">{KETTEN_NAME[g.art]}</span>}
+              {neueArt && <span className="fb-art">{texte.kette[g.art] ?? KETTEN_NAME[g.art]}</span>}
               {g.erklaerung.trim() ? (
                 <>
                   <button type="button" className="fb-glied-knopf" aria-expanded={auf} aria-controls={id} onClick={() => umschalten(i)}>
                     <span className="fb-glied-titel">{g.titel}</span>
                     <span className="fb-glied-warum" aria-hidden>
-                      {auf ? "▴" : "Warum? ▾"}
+                      {auf ? "▴" : t.warum}
                     </span>
                   </button>
                   {auf && (
@@ -127,6 +131,7 @@ function monogramm(name: string) {
 }
 
 function Person({ b }: { b: B<"person"> }) {
+  const t = TEXTE[useSprache()].faecher;
   if (!b.name.trim()) return null;
   const fakten = b.fakten.filter((f) => f.trim());
   return (
@@ -143,7 +148,7 @@ function Person({ b }: { b: B<"person"> }) {
       <dl className="fb-person-daten">
         {b.bekannt.trim() && (
           <>
-            <dt>Bekannt für</dt>
+            <dt>{t.bekannt}</dt>
             <dd>
               <Md text={b.bekannt} />
             </dd>
@@ -151,7 +156,7 @@ function Person({ b }: { b: B<"person"> }) {
         )}
         {fakten.length > 0 && (
           <>
-            <dt>Merken</dt>
+            <dt>{t.merken}</dt>
             <dd>
               <ul>
                 {fakten.map((f, i) => (
@@ -172,7 +177,7 @@ function Person({ b }: { b: B<"person"> }) {
       )}
       {b.achtung.trim() && (
         <p className="fb-person-achtung">
-          <b>Achtung:</b> {b.achtung}
+          <b>{t.achtung}</b> {b.achtung}
         </p>
       )}
     </article>
@@ -182,6 +187,7 @@ function Person({ b }: { b: B<"person"> }) {
 /* ------------------------------ Pro/Contra, Perspektiven ------------------------------ */
 
 function Vergleich({ b }: { b: B<"vergleich"> }) {
+  const t = TEXTE[useSprache()].faecher;
   const spalten = b.spalten.filter((s) => s.titel.trim() || s.punkte.some((p) => p.trim()));
   if (spalten.length === 0) return null;
   return (
@@ -190,7 +196,7 @@ function Vergleich({ b }: { b: B<"vergleich"> }) {
       <div className="fb-spalten" data-anzahl={spalten.length}>
         {spalten.map((s, i) => (
           <div key={i} className="fb-spalte">
-            <h4>{s.titel || `Sicht ${i + 1}`}</h4>
+            <h4>{s.titel || t.sicht(i + 1)}</h4>
             <ul>
               {s.punkte
                 .filter((p) => p.trim())
@@ -205,7 +211,7 @@ function Vergleich({ b }: { b: B<"vergleich"> }) {
       </div>
       {b.fazit.trim() && (
         <div className="fb-fazit">
-          <b>Fazit</b>
+          <b>{t.fazit}</b>
           <Md text={b.fazit} />
         </div>
       )}
@@ -233,6 +239,7 @@ function ZeitQuiz({ b }: { b: B<"zeitquiz"> }) {
   const [gezogen, setGezogen] = useState<number | null>(null);
   const zeilen = useRef(new Map<number, HTMLLIElement>());
   const [fokus, setFokus] = useState<{ e: number; wo: "zeile" | "hoch" | "runter" } | null>(null);
+  const t = TEXTE[useSprache()].faecher;
 
   useEffect(() => {
     if (!fokus) return;
@@ -250,7 +257,7 @@ function ZeitQuiz({ b }: { b: B<"zeitquiz"> }) {
     const [e] = neu.splice(von, 1);
     neu.splice(nach, 0, e);
     setOrdnung(neu);
-    setAnsage(`„${ereignisse[e].text}“ steht jetzt an Stelle ${nach + 1} von ${n}.`);
+    setAnsage(t.steht(ereignisse[e].text, nach + 1, n));
     setFokus({ e, wo });
   };
   const taste = (ev: KeyboardEvent<HTMLLIElement>, pos: number) => {
@@ -266,9 +273,9 @@ function ZeitQuiz({ b }: { b: B<"zeitquiz"> }) {
   const richtig = ordnung.filter((x, i) => x === i).length;
   return (
     <section className="fb fb-zeitquiz bk-uebung">
-      <h3>{b.titel || "Zeitstrahl-Quiz"}</h3>
-      <p className="fb-hilfe">Bring die Ereignisse in die richtige Reihenfolge (das früheste oben): ziehen, mit ↑/↓ oder Alt + Pfeiltaste.</p>
-      <ol className="fb-zeit-liste" aria-label="Ereignisse, früheste oben">
+      <h3>{b.titel || t.zeitquiz}</h3>
+      <p className="fb-hilfe">{t.zeitHilfe}</p>
+      <ol className="fb-zeit-liste" aria-label={t.zeitListe}>
         {ordnung.map((e, pos) => {
           const zustand = geprueft ? (e === pos ? " richtig" : " falsch") : "";
           return (
@@ -280,7 +287,7 @@ function ZeitQuiz({ b }: { b: B<"zeitquiz"> }) {
               }}
               className={`fb-zeit-ereignis${zustand}${gezogen === pos ? " gezogen" : ""}`}
               tabIndex={geprueft ? undefined : 0}
-              aria-label={geprueft ? undefined : `${ereignisse[e].text}, Stelle ${pos + 1} von ${n}. Mit Alt und Pfeiltaste verschieben.`}
+              aria-label={geprueft ? undefined : t.zeitZeile(ereignisse[e].text, pos + 1, n)}
               draggable={!geprueft}
               onKeyDown={(ev) => taste(ev, pos)}
               onDragStart={(ev) => {
@@ -302,14 +309,14 @@ function ZeitQuiz({ b }: { b: B<"zeitquiz"> }) {
               <span className="fb-zeit-text">
                 {geprueft && <span className="fb-zeit-datum">{ereignisse[e].datum}</span>}
                 <span>{ereignisse[e].text}</span>
-                {geprueft && e !== pos && <span className="bk-luecke-loesung"> – gehört an Stelle {e + 1}</span>}
+                {geprueft && e !== pos && <span className="bk-luecke-loesung">{t.gehoertAn(e + 1)}</span>}
               </span>
               {!geprueft && (
                 <span className="bk-ordnen-knoepfe">
-                  <button type="button" className="symbol-knopf" data-richtung="hoch" onClick={() => verschieben(pos, pos - 1, "hoch")} disabled={pos === 0} aria-label={`„${ereignisse[e].text}“ nach oben`}>
+                  <button type="button" className="symbol-knopf" data-richtung="hoch" onClick={() => verschieben(pos, pos - 1, "hoch")} disabled={pos === 0} aria-label={t.nachOben(ereignisse[e].text)}>
                     ↑
                   </button>
-                  <button type="button" className="symbol-knopf" data-richtung="runter" onClick={() => verschieben(pos, pos + 1, "runter")} disabled={pos === n - 1} aria-label={`„${ereignisse[e].text}“ nach unten`}>
+                  <button type="button" className="symbol-knopf" data-richtung="runter" onClick={() => verschieben(pos, pos + 1, "runter")} disabled={pos === n - 1} aria-label={t.nachUnten(ereignisse[e].text)}>
                     ↓
                   </button>
                 </span>
@@ -325,7 +332,7 @@ function ZeitQuiz({ b }: { b: B<"zeitquiz"> }) {
         {geprueft ? (
           <>
             <b className="fb-ergebnis" role="status">
-              {richtig === n ? "Alles richtig!" : `${richtig} von ${n} an der richtigen Stelle`}
+              {richtig === n ? t.allesRichtig : t.anStelle(richtig, n)}
             </b>
             <button
               type="button"
@@ -337,12 +344,12 @@ function ZeitQuiz({ b }: { b: B<"zeitquiz"> }) {
                 setAnsage("");
               }}
             >
-              Nochmal
+              {t.nochmal}
             </button>
           </>
         ) : (
           <button type="button" className="knopf klein" onClick={() => setGeprueft(true)}>
-            Prüfen
+            {t.pruefen}
           </button>
         )}
       </div>
@@ -362,6 +369,7 @@ function Memo({ b }: { b: B<"memo"> }) {
   const [falsch, setFalsch] = useState<MemoKarte[]>([]);
   const [fehlversuche, setFehlversuche] = useState(0);
   const [meldung, setMeldung] = useState("");
+  const t = TEXTE[useSprache()].faecher;
   if (paare.length < 2) return null;
   const karten = gemischt<MemoKarte>(
     paare.flatMap((_, i) => [
@@ -384,19 +392,19 @@ function Memo({ b }: { b: B<"memo"> }) {
     if (gewaehlt.paar === k.paar) {
       const neu = new Set(gefunden).add(k.paar);
       setGefunden(neu);
-      setMeldung(neu.size === paare.length ? `Richtig: „${begriff}“. Alle Paare gefunden!` : `Richtig: „${begriff}“ passt.`);
+      setMeldung(neu.size === paare.length ? t.memoRichtigAlle(begriff) : t.memoRichtig(begriff));
     } else {
       setFehlversuche((f) => f + 1);
       setFalsch([gewaehlt, k]);
-      setMeldung(`Passt nicht: Diese Erklärung gehört nicht zu „${begriff}“.`);
+      setMeldung(t.memoFalsch(begriff));
     }
     setGewaehlt(null);
   };
   const fertig = gefunden.size === paare.length;
   return (
     <section className="fb fb-memo bk-uebung">
-      <h3>{b.titel || "Begriffe-Memo"}</h3>
-      <p className="fb-hilfe">Tipp einen Begriff und dann die passende Erklärung an (oder umgekehrt).</p>
+      <h3>{b.titel || t.memo}</h3>
+      <p className="fb-hilfe">{t.memoHilfe}</p>
       <div className="fb-memo-raster">
         {karten.map((k) => {
           const zustand = gefunden.has(k.paar) ? " gefunden" : falsch.some((f) => gleich(f, k)) ? " falsch" : gleich(gewaehlt, k) ? " gewaehlt" : "";
@@ -410,7 +418,7 @@ function Memo({ b }: { b: B<"memo"> }) {
               disabled={gefunden.has(k.paar)}
               onClick={() => waehlen(k)}
             >
-              <span className="fb-memo-art">{k.art === "begriff" ? "Begriff" : "Erklärung"}</span>
+              <span className="fb-memo-art">{k.art === "begriff" ? t.begriff : t.erklaerung}</span>
               <span className="fb-memo-text">{text(k)}</span>
             </button>
           );
@@ -421,8 +429,8 @@ function Memo({ b }: { b: B<"memo"> }) {
       </p>
       <div className="reihe" style={{ gap: 10 }}>
         <b className="fb-ergebnis">
-          {fertig ? `Alle ${paare.length} Paare gefunden` : `${gefunden.size} von ${paare.length} Paaren`}
-          {fehlversuche ? ` · ${fehlversuche} ${fehlversuche === 1 ? "Fehlversuch" : "Fehlversuche"}` : ""}
+          {fertig ? t.alleGefunden(paare.length) : t.paareVon(gefunden.size, paare.length)}
+          {fehlversuche ? t.fehlversuche(fehlversuche) : ""}
         </b>
         {(fertig || gefunden.size > 0 || fehlversuche > 0) && (
           <button
@@ -437,7 +445,7 @@ function Memo({ b }: { b: B<"memo"> }) {
               setMeldung("");
             }}
           >
-            Nochmal
+            {t.nochmal}
           </button>
         )}
       </div>
@@ -450,11 +458,12 @@ function Memo({ b }: { b: B<"memo"> }) {
 function Quelle({ b }: { b: B<"quelle"> }) {
   const [offen, setOffen] = useState<Set<number>>(new Set());
   const basis = useId();
+  const t = TEXTE[useSprache()].faecher;
   if (!b.text.trim()) return null;
   const fragen = b.fragen.filter((f) => f.frage.trim());
   return (
     <section className="fb fb-quelle">
-      <h3>{b.titel || "Quelle"}</h3>
+      <h3>{b.titel || t.quelle}</h3>
       <figure className="fb-quelle-text">
         <blockquote>
           <Md text={b.text} />
@@ -469,7 +478,7 @@ function Quelle({ b }: { b: B<"quelle"> }) {
             return (
               <li key={i}>
                 <Md text={f.frage} />
-                <textarea className="eingabe" rows={2} aria-label={`Deine Antwort zu Frage ${i + 1} (nur für dich, wird nicht gespeichert)`} placeholder="Deine Antwort (nur für dich)" />
+                <textarea className="eingabe" rows={2} aria-label={t.antwortZu(i + 1)} placeholder={t.antwortPlatzhalter} />
                 {f.muster.trim() && (
                   <button
                     type="button"
@@ -485,12 +494,12 @@ function Quelle({ b }: { b: B<"quelle"> }) {
                       })
                     }
                   >
-                    {auf ? "Musterantwort zudecken" : "Musterantwort aufdecken"}
+                    {auf ? t.musterZu : t.musterAuf}
                   </button>
                 )}
                 {auf && (
                   <div id={id} className="fb-muster">
-                    <b>Musterantwort</b>
+                    <b>{t.muster}</b>
                     <Md text={f.muster} />
                   </div>
                 )}
@@ -510,13 +519,14 @@ function Beschriftung({ b }: { b: B<"beschriftung"> }) {
   const [runde, setRunde] = useState(0);
   const [wahl, setWahl] = useState<Record<number, string>>({});
   const [geprueft, setGeprueft] = useState(false);
+  const tx = TEXTE[useSprache()].faecher;
   if (teile.length < 2) return null;
   const bank = gemischt([...new Set(teile.map((t) => t.begriff.trim()))], `${b.id}:${runde}`);
   const stimmt = (i: number) => antwortNormal(wahl[i] ?? "") === antwortNormal(teile[i].begriff);
   const richtig = teile.filter((_, i) => stimmt(i)).length;
   return (
     <section className="fb fb-beschriftung bk-uebung">
-      <h3>{b.titel || "Beschriftung"}</h3>
+      <h3>{b.titel || tx.beschriftung}</h3>
       {b.form !== "liste" && <SchemaBild form={b.form} anzahl={teile.length} mitte={b.mitte} ergebnis={geprueft ? teile.map((_, i) => stimmt(i)) : null} />}
       <ol className="fb-schema-liste">
         {teile.map((t, i) => (
@@ -524,16 +534,16 @@ function Beschriftung({ b }: { b: B<"beschriftung"> }) {
             <span className="fb-nr" aria-hidden>
               {i + 1}
             </span>
-            <span className="fb-schema-hinweis">{t.hinweis || `Stelle ${i + 1}`}</span>
-            <select className="eingabe" value={wahl[i] ?? ""} disabled={geprueft} onChange={(e) => setWahl((w) => ({ ...w, [i]: e.target.value }))} aria-label={`Begriff für Nummer ${i + 1}`}>
-              <option value="">– wählen –</option>
+            <span className="fb-schema-hinweis">{t.hinweis || tx.stelle(i + 1)}</span>
+            <select className="eingabe" value={wahl[i] ?? ""} disabled={geprueft} onChange={(e) => setWahl((w) => ({ ...w, [i]: e.target.value }))} aria-label={tx.begriffFuer(i + 1)}>
+              <option value="">{tx.waehlen}</option>
               {bank.map((x) => (
                 <option key={x} value={x}>
                   {x}
                 </option>
               ))}
             </select>
-            {geprueft && !stimmt(i) && <span className="bk-luecke-loesung">richtig: {t.begriff}</span>}
+            {geprueft && !stimmt(i) && <span className="bk-luecke-loesung">{tx.richtigIst(t.begriff)}</span>}
           </li>
         ))}
       </ol>
@@ -541,7 +551,7 @@ function Beschriftung({ b }: { b: B<"beschriftung"> }) {
         {geprueft ? (
           <>
             <b className="fb-ergebnis" role="status">
-              {richtig === teile.length ? "Alles richtig!" : `${richtig} von ${teile.length} richtig`}
+              {richtig === teile.length ? tx.allesRichtig : tx.richtigVon(richtig, teile.length)}
             </b>
             <button
               type="button"
@@ -552,12 +562,12 @@ function Beschriftung({ b }: { b: B<"beschriftung"> }) {
                 setRunde((r) => r + 1);
               }}
             >
-              Nochmal
+              {tx.nochmal}
             </button>
           </>
         ) : (
           <button type="button" className="knopf klein" onClick={() => setGeprueft(true)} disabled={Object.keys(wahl).length === 0}>
-            Prüfen
+            {tx.pruefen}
           </button>
         )}
       </div>
@@ -571,6 +581,7 @@ function SchemaBild({ form, anzahl, mitte, ergebnis }: { form: "schichten" | "pu
   const H = 230;
   const cx = B / 2;
   const cy = H / 2;
+  const t = TEXTE[useSprache()].faecher;
   const marke = (i: number, x: number, y: number) => (
     <g key={i} className={`fb-marke${ergebnis ? (ergebnis[i] ? " richtig" : " falsch") : ""}`}>
       <circle cx={x} cy={y} r={11} />
@@ -623,7 +634,7 @@ function SchemaBild({ form, anzahl, mitte, ergebnis }: { form: "schichten" | "pu
           );
         })();
   return (
-    <svg className="fb-schema" viewBox={`0 0 ${B} ${H}`} role="img" aria-label={`Schema${mitte ? ` „${mitte}“` : ""} mit ${anzahl} nummerierten Stellen – die Beschreibung steht in der Liste darunter`}>
+    <svg className="fb-schema" viewBox={`0 0 ${B} ${H}`} role="img" aria-label={t.schema(mitte, anzahl)}>
       {inhalt}
       {mitte && (
         <text className="fb-schema-mitte" x={cx} y={cy} dy="0.35em" textAnchor="middle">
@@ -640,6 +651,7 @@ function Kreislauf({ b }: { b: B<"kreislauf"> }) {
   const schritte = b.schritte.filter((s) => s.titel.trim());
   const [offen, setOffen] = useState<Set<number>>(new Set());
   const basis = useId();
+  const t = TEXTE[useSprache()].faecher;
   if (schritte.length < 2) return null;
   const alle = offen.size === schritte.length;
   const naechster = schritte.findIndex((_, i) => !offen.has(i));
@@ -653,15 +665,15 @@ function Kreislauf({ b }: { b: B<"kreislauf"> }) {
   return (
     <section className={`fb fb-kreislauf${b.kreis ? " kreis" : ""}`}>
       <div className="fb-kopf">
-        <h3>{b.titel || (b.kreis ? "Kreislauf" : "Ablauf")}</h3>
+        <h3>{b.titel || (b.kreis ? t.kreislauf : t.ablauf)}</h3>
         <span className="reihe" style={{ gap: 6 }}>
           {!alle && (
             <button type="button" className="knopf geist klein" onClick={() => umschalten(naechster)}>
-              Nächster Schritt
+              {t.naechsterSchritt}
             </button>
           )}
           <button type="button" className="knopf geist klein" onClick={() => setOffen(alle ? new Set() : new Set(schritte.map((_, i) => i)))}>
-            {alle ? "Alle zudecken" : "Alle aufdecken"}
+            {alle ? t.alleZudecken : t.alleAufdecken}
           </button>
         </span>
       </div>
@@ -676,7 +688,7 @@ function Kreislauf({ b }: { b: B<"kreislauf"> }) {
                 <span className="fb-nr" aria-hidden>
                   {i + 1}
                 </span>
-                <span className="fb-schritt-titel">{auf ? s.titel : `Schritt ${i + 1} – aufdecken`}</span>
+                <span className="fb-schritt-titel">{auf ? s.titel : t.schrittAufdecken(i + 1)}</span>
               </button>
               {auf && s.text.trim() && (
                 <div id={id} className="fb-schritt-text">
@@ -687,7 +699,7 @@ function Kreislauf({ b }: { b: B<"kreislauf"> }) {
           );
         })}
       </ol>
-      {b.kreis && <p className="fb-hilfe">Nach Schritt {schritte.length} beginnt der Kreislauf wieder bei 1.</p>}
+      {b.kreis && <p className="fb-hilfe">{t.kreisWieder(schritte.length)}</p>}
     </section>
   );
 }
@@ -695,6 +707,7 @@ function Kreislauf({ b }: { b: B<"kreislauf"> }) {
 /** Kreis mit nummerierten Knoten und Pfeilen im Uhrzeigersinn; aufgedeckte Knoten in der Akzentfarbe */
 function KreisBild({ anzahl, offen, titel }: { anzahl: number; offen: Set<number>; titel: string[] }) {
   const pfeil = useSvgId();
+  const t = TEXTE[useSprache()].faecher;
   const G = 220;
   const c = G / 2;
   const r = 82;
@@ -712,7 +725,7 @@ function KreisBild({ anzahl, offen, titel }: { anzahl: number; offen: Set<number
   });
   const aufgedeckt = titel.filter((_, i) => offen.has(i));
   return (
-    <svg className="fb-kreis" viewBox={`0 0 ${G} ${G}`} role="img" aria-label={`Kreislauf mit ${anzahl} Schritten${aufgedeckt.length ? `, aufgedeckt: ${aufgedeckt.join(", ")}` : ""}`}>
+    <svg className="fb-kreis" viewBox={`0 0 ${G} ${G}`} role="img" aria-label={t.kreisLabel(anzahl, aufgedeckt.join(", "))}>
       <defs>
         <marker id={pfeil} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 L10 5 L0 10 z" className="fb-pfeilspitze" />

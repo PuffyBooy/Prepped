@@ -9,15 +9,22 @@ import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import { startFragen } from "@/lib/faq";
 import { oeffentlicheLage, startphaseOeffentlich } from "@/lib/oeffentlich";
 import { istSchulInstallation } from "@/lib/schul-installation";
+import { link } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { LANDING_TEXTE } from "./landing-texte";
+import { HEUTE_TEXTE } from "./heute-texte";
 
 /** Ohne Login ist „/“ die öffentliche Startseite – die darf in Suchmaschinen auftauchen. */
 export async function generateMetadata(): Promise<Metadata> {
-  if (istSchulInstallation() || (await nutzerLesen())) return { title: "Heute" };
+  const sprache = await spracheAktuell();
+  if (istSchulInstallation() || (await nutzerLesen())) return { title: HEUTE_TEXTE[sprache].titel };
+  const t = LANDING_TEXTE[sprache].meta;
   return oeffentlicheSeite({
-    titel: "Prepped – Lernplattform für Schulen in Österreich: Schularbeit & Matura",
-    // Vorlage ohne „Challenges mit Freund:innen“ – Suchmaschinen zeigen höchstens ~160 Zeichen
-    beschreibung: `Stoff fotografieren, Prepped macht Lernseite, Lernkarten und Übungen daraus. Mit Probetest und KI-Tutor, für Schularbeit und Matura.${(await startphaseOeffentlich()) ? " In der Startphase gratis." : ""}`,
+    titel: t.titel,
+    // Vorlage ohne „Challenges mit Freund:innen“ – Suchmaschinen zeigen höchstens ~160 Zeichen (app/landing-texte.ts)
+    beschreibung: `${t.beschreibung}${(await startphaseOeffentlich()) ? t.startphase : ""}`,
     pfad: "/",
+    sprache,
   });
 }
 
@@ -29,12 +36,13 @@ export default async function Startseite({ searchParams }: Props) {
   if (!nutzer) {
     // Schul-Installation: keine öffentliche Startseite (proxy.ts schickt schon vorher zum Login)
     if (istSchulInstallation()) redirect("/login");
+    const sprache = await spracheAktuell();
     const lage = await oeffentlicheLage();
-    const fragen = startFragen(lage);
+    const fragen = startFragen(lage, sprache);
     return (
       <>
-        <StrukturDaten fragen={fragen} pfad="/" mitMarke />
-        <Landing lage={lage} fragen={fragen} />
+        <StrukturDaten fragen={fragen} pfad={link(sprache, "/")} sprache={sprache} mitMarke />
+        <Landing lage={lage} fragen={fragen} sprache={sprache} />
       </>
     );
   }

@@ -1,14 +1,17 @@
 "use client";
 import { useTransition } from "react";
 import { wunschStimmen, wunschZurueckziehen } from "./aktionen";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /** „Ich auch“-Knopf bzw. „Zurückziehen“ beim eigenen Wunsch. */
 export default function WunschKnoepfe({ id, stimmen, ichAuch, vonMir }: { id: number; stimmen: number; ichAuch: boolean; vonMir: boolean }) {
   const [laeuft, starten] = useTransition();
+  const t = TEXTE[useSprache()];
   if (vonMir) {
     return (
       <div className="reihe" style={{ gap: 6 }}>
-        <span className="abzeichen grau" title="So viele wünschen sich das">
+        <span className="abzeichen grau" title={t.stimmenTitel}>
           👍 {stimmen}
         </span>
         <button
@@ -16,10 +19,10 @@ export default function WunschKnoepfe({ id, stimmen, ichAuch, vonMir }: { id: nu
           className="knopf geist klein"
           disabled={laeuft}
           onClick={() => {
-            if (window.confirm("Deinen Wunsch wirklich zurückziehen?")) starten(() => wunschZurueckziehen(id));
+            if (window.confirm(t.zurueckziehenFrage)) starten(() => wunschZurueckziehen(id));
           }}
         >
-          Zurückziehen
+          {t.zurueckziehen}
         </button>
       </div>
     );
@@ -31,9 +34,9 @@ export default function WunschKnoepfe({ id, stimmen, ichAuch, vonMir }: { id: nu
       aria-pressed={ichAuch}
       disabled={laeuft}
       onClick={() => starten(() => wunschStimmen(id, !ichAuch))}
-      title={ichAuch ? "Stimme zurücknehmen" : "Das wünsche ich mir auch"}
+      title={ichAuch ? t.stimmeZurueck : t.ichAuchTitel}
     >
-      👍 Ich auch · {stimmen}
+      👍 {t.ichAuch} · {stimmen}
     </button>
   );
 }

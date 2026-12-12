@@ -3,10 +3,11 @@ import SchalterBeta from "@/components/SchalterBeta";
 import type { GruppenRechte } from "@/lib/gruppen";
 import type { faecherLesen } from "@/lib/inhalte";
 import type { AktuellerNutzer } from "@/lib/session";
-import { stufeName } from "@/lib/stufen";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { meldung } from "@/lib/texte/meldungen";
 import { offeneWeitergaben, parallelGrund, parallelGruppen, teilenAn, themenDerGruppe, vonParallelGeteilt } from "@/lib/teilen";
-import { datumKurz } from "@/lib/zeit";
 import { StufeWahl, ThemaTeilenKnopf, WeitergabeLink } from "../TeilenKnoepfe";
+import { TEXTE } from "../texte";
 
 type Props = {
   ich: AktuellerNutzer;
@@ -42,24 +43,27 @@ export default async function GruppeTeilen({ ich, g, rechte, faecher, leer = fal
   const meine = sortiert(eigene.flatMap((e) => (nachId.has(e.themaId) ? [{ ...nachId.get(e.themaId)!, geteilt: e.teilen === "parallel" }] : [])));
   const grund = parallelGrund(g);
   if (!admin && vonParallel.length === 0) return null;
+  const sprache = await spracheAktuell();
+  const tx = TEXTE[sprache];
+  const t = tx.teilen;
 
   return (
     <section className="stapel" id="teilen">
       {vonParallel.length > 0 && (
         <div className="stapel" id="von-parallelgruppen">
           <h2>
-            Von Parallelgruppen geteilt <SchalterBeta schalter="teilen" titel="Neue Funktion – noch im Test" />
+            {t.vonParallel} <SchalterBeta schalter="teilen" titel={tx.neueFunktionTest} />
           </h2>
-          <p className="leise klein">Diese Themen haben andere Gruppen eurer Schulstufe freigegeben. Du kannst damit lernen, aber nichts ändern.</p>
+          <p className="leise klein">{t.vonParallelText}</p>
           <ul className="wunsch-liste">
-            {vonParallel.map((t) => (
-              <li key={t.id} className="wunsch" data-thema={t.id}>
+            {vonParallel.map((th) => (
+              <li key={th.id} className="wunsch" data-thema={th.id}>
                 <div className="wunsch-kopf">
-                  <span className="abzeichen grau">{t.fachName}</span>
-                  <span className="leise klein">aus {t.herkunft}</span>
+                  <span className="abzeichen grau">{th.fachName}</span>
+                  <span className="leise klein">{tx.teilen.aus(th.herkunft)}</span>
                 </div>
-                <Link href={t.href} className="wunsch-text" style={{ fontWeight: 700 }}>
-                  {t.titel}
+                <Link href={th.href} className="wunsch-text" style={{ fontWeight: 700 }}>
+                  {th.titel}
                 </Link>
               </li>
             ))}
@@ -70,39 +74,36 @@ export default async function GruppeTeilen({ ich, g, rechte, faecher, leer = fal
       {admin && (
         <div className="panel stapel" id="teilen-verwalten" style={{ gap: 12 }}>
           <h2>
-            Teilen <SchalterBeta schalter="teilen" titel="Neue Funktion – noch im Test" />
+            {t.titel} <SchalterBeta schalter="teilen" titel={tx.neueFunktionTest} />
           </h2>
           <div className="stapel" style={{ gap: 6 }}>
-            <b>Mit Parallelgruppen teilen</b>
-            <p className="leise klein">
-              Parallelgruppen sind Gruppen und Klassen derselben Schule und Schulstufe
-              {g.stufe !== null ? ` (${stufeName(g.stufe)})` : ""}. Sie können freigegebene Themen lesen und damit lernen, aber nichts ändern.
-            </p>
+            <b>{t.mitParallel}</b>
+            <p className="leise klein">{t.parallelText(g.stufe !== null ? tx.stufe(g.stufe) : null)}</p>
             {grund ? (
               <p className="meldung klein" data-test="teilen-grund">
-                {grund}
+                {meldung(grund, sprache)}
               </p>
             ) : (
               <p className="leise klein" data-test="teilen-parallel">
-                {parallel.length === 0 ? "Gerade gibt es noch keine Parallelgruppe." : parallel.length === 1 ? "1 Parallelgruppe" : `${parallel.length} Parallelgruppen`}
+                {t.parallelAnzahl(parallel.length)}
               </p>
             )}
             {g.schuleId !== null && g.demoWelt === null && <StufeWahl klasseId={g.id} stufe={g.stufe} />}
             {meine.length === 0 ? (
-              <p className="leise klein">Noch kein Lernstoff in der Gruppe.</p>
+              <p className="leise klein">{t.keinStoff}</p>
             ) : (
               <ul className="wunsch-liste">
-                {meine.map((t) => (
-                  <li key={t.id} className="wunsch" data-teilen-thema={t.id}>
+                {meine.map((th) => (
+                  <li key={th.id} className="wunsch" data-teilen-thema={th.id}>
                     <div className="wunsch-kopf">
-                      <span className="abzeichen grau">{t.fachName}</span>
-                      {t.geteilt && <span className="abzeichen">für Parallelgruppen freigegeben</span>}
+                      <span className="abzeichen grau">{th.fachName}</span>
+                      {th.geteilt && <span className="abzeichen">{t.freigegeben}</span>}
                     </div>
                     <div className="reihe" style={{ justifyContent: "space-between" }}>
-                      <Link href={t.href} className="wunsch-text" style={{ fontWeight: 700 }}>
-                        {t.titel}
+                      <Link href={th.href} className="wunsch-text" style={{ fontWeight: 700 }}>
+                        {th.titel}
                       </Link>
-                      <ThemaTeilenKnopf klasseId={g.id} themaId={t.id} geteilt={t.geteilt} grund={grund} />
+                      <ThemaTeilenKnopf klasseId={g.id} themaId={th.id} geteilt={th.geteilt} grund={grund} />
                     </div>
                   </li>
                 ))}
@@ -110,14 +111,11 @@ export default async function GruppeTeilen({ ich, g, rechte, faecher, leer = fal
             )}
           </div>
           <div className="stapel" style={{ gap: 6 }}>
-            <b>An den nächsten Jahrgang weitergeben</b>
-            <p className="leise klein">
-              Wer den Link öffnet, legt eine neue Gruppe an und bekommt eine Kopie eurer Themen – ohne Mitglieder, Fortschritt, Prüfungen und Dateien. Der Link
-              gilt 60 Tage und nur einmal.
-            </p>
+            <b>{t.weitergeben}</b>
+            <p className="leise klein">{t.weitergebenText}</p>
             {offen.length > 0 && (
               <p className="leise klein">
-                {offen.length === 1 ? "1 offener Link" : `${offen.length} offene Links`}, gültig bis {datumKurz(offen[offen.length - 1].gueltigBis)}
+                {t.offeneLinks(offen.length, tx.datum(offen[offen.length - 1].gueltigBis))}
               </p>
             )}
             <WeitergabeLink klasseId={g.id} offen={offen.length} />

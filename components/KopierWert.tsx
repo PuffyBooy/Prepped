@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "@/components/kleine-texte";
 
 /**
  * Etappe 8: eine Kennung (P-ID, #Nummer, Benutzername, Mail …) in Schreibmaschinenschrift mit kleinem Kopier-Knopf.
@@ -7,6 +9,7 @@ import { useState } from "react";
  */
 export default function KopierWert({ wert, anzeige, name }: { wert: string; anzeige?: string; name: string }) {
   const [kopiert, setKopiert] = useState(false);
+  const t = TEXTE[useSprache()];
   return (
     <span className="kopier-wert">
       <code className="mono" data-kennung={name}>
@@ -15,7 +18,7 @@ export default function KopierWert({ wert, anzeige, name }: { wert: string; anze
       <button
         type="button"
         className="knopf geist klein"
-        aria-label={`${name} kopieren`}
+        aria-label={t.kopieren(name)}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(wert);
@@ -26,7 +29,7 @@ export default function KopierWert({ wert, anzeige, name }: { wert: string; anze
           }
         }}
       >
-        {kopiert ? "✓" : "Kopieren"}
+        {kopiert ? "✓" : t.kopierenKnopf}
       </button>
     </span>
   );

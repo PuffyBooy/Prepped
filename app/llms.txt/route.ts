@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
-import { ARTIKEL } from "@/lib/ratgeber";
+import { ARTIKEL, ARTIKEL_EN } from "@/lib/ratgeber";
+import { link } from "@/lib/sprache";
 import { BESCHREIBUNG, basis, gesperrt, hostAus } from "@/lib/suchmaschinen";
 import { KONTAKT_MAIL } from "@/lib/kontakt";
 
@@ -38,11 +39,17 @@ export async function GET() {
     "",
     "## Ratgeber: Lern-Tipps",
     "",
+    zeile("/ratgeber/matura-countdown", "Matura 2027: Termine und Countdown", "alle amtlichen Termine der Matura 2027 in Österreich (Haupttermin, Kompensation, Herbst- und Wintertermin) mit Tagen bis zur nächsten Klausur"),
     ...ARTIKEL.filter((a) => a.art === "ratgeber").map((a) => zeile(`/ratgeber/${a.slug}`, a.titel, a.beschreibung)),
     "",
     "## Ratgeber: nach Fach",
     "",
     ...ARTIKEL.filter((a) => a.art === "fach").map((a) => zeile(`/ratgeber/${a.slug}`, a.titel, a.beschreibung)),
+    "",
+    // englische Ratgeber-Artikel (lib/ratgeber/en): eigene Texte, keine Übersetzungen
+    "## Guides (English)",
+    "",
+    ...ARTIKEL_EN.map((a) => zeile(link("en", `/ratgeber/${a.slug}`), a.titel, a.beschreibung)),
     "",
     "## Optional",
     "",

@@ -5,8 +5,12 @@ import AuthRahmen from "@/components/AuthRahmen";
 import { CODE_MINUTEN } from "@/lib/passwort";
 import { nutzerPflicht } from "@/lib/session";
 import { sichererPfad } from "@/lib/weiter";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "../texte";
 
-export const metadata: Metadata = { title: "E-Mail bestätigen", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].bestaetigenMeta, robots: { index: false, follow: false } };
+}
 
 type Props = { searchParams: Promise<{ weiter?: string }> };
 
@@ -16,16 +20,17 @@ export default async function BestaetigenSeite({ searchParams }: Props) {
   const weiter = sichererPfad((await searchParams).weiter) ?? "/";
   // schon bestätigt oder nur eine Platzhalter-Adresse (email = null): nichts zu tun
   if (!ich.email || ich.emailBestaetigt) redirect(weiter);
+  const t = TEXTE[await spracheAktuell()];
   return (
     <AuthRahmen
-      titel="Bestätige deine E-Mail"
-      unter="Wir haben dir einen 6-stelligen Code geschickt."
-      liste={[{ text: "Dein Konto", stand: "ja" }, { text: "Schule und Klasse", stand: "ja" }, { text: "E-Mail bestätigen", stand: "jetzt" }]}
-      handy="Schritt 3 von 3"
-      fuss="Fast geschafft."
+      titel={t.bestaetigenTitel}
+      unter={t.codeGeschickt}
+      liste={[{ text: t.liste[0], stand: "ja" }, { text: t.liste[1], stand: "ja" }, { text: t.liste[2], stand: "jetzt" }]}
+      handy={t.schritt3Handy}
+      fuss={t.fastGeschafft}
       vorTitel={
-        <div className="auth-schritte" aria-label="Schritt 3 von 3">
-          <span>Schritt 3 / 3</span>
+        <div className="auth-schritte" aria-label={t.schrittVon(3)}>
+          <span>{t.schritt(3)}</span>
           <i className="an" />
           <i className="an" />
           <i className="an" />

@@ -6,6 +6,8 @@ import { AvatarSvg } from "@/components/Avatar";
 import type { Avatar } from "@/lib/avatar";
 import { KONTO_BEREICHE } from "@/lib/konto-bereiche";
 import KontoSymbol from "./KontoSymbol";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Props = {
   name: string;
@@ -21,9 +23,10 @@ type Props = {
 /** Menü der Konto-Bereiche: am Computer links (klebt beim Scrollen), am Handy als Liste auf der Übersicht */
 export default function KontoMenue({ name, unter, bild, avatar = null, offen, gemerkt = false }: Props) {
   const pfad = usePathname();
+  const t = TEXTE[useSprache()];
   const start = pfad === "/konto";
   return (
-    <nav className={`konto-menue${start ? " auf-start" : ""}`} aria-label="Konto-Bereiche">
+    <nav className={`konto-menue${start ? " auf-start" : ""}`} aria-label={t.menue.label}>
       <div className="konto-menue-wer">
         {avatar ? (
           <span className="avatar konto-avatar" aria-hidden>
@@ -41,15 +44,15 @@ export default function KontoMenue({ name, unter, bild, avatar = null, offen, ge
       </div>
       <Link href="/konto" className={`konto-menue-punkt nur-breit${start ? " an" : ""}`} aria-current={start ? "page" : undefined}>
         <KontoSymbol name="start" />
-        Übersicht
+        {t.menue.uebersicht}
       </Link>
       {KONTO_BEREICHE.map((b) => {
         const an = pfad === `/konto/${b.slug}`;
         return (
           <Link key={b.slug} href={`/konto/${b.slug}`} className={`konto-menue-punkt${an ? " an" : ""}`} aria-current={an ? "page" : undefined} data-bereich={b.slug}>
             <KontoSymbol name={b.symbol} />
-            {b.titel}
-            {offen.includes(b.slug) && <span className="konto-punkt" title="Hier ist noch ein Tipp offen" />}
+            {t.bereiche[b.slug]?.titel ?? b.titel}
+            {offen.includes(b.slug) && <span className="konto-punkt" title={t.menue.tippOffen} />}
           </Link>
         );
       })}

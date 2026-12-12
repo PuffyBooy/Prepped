@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { benutzernameAendernAktion } from "./konto-aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * Etappe 8 · Benutzernamen ändern (Konto → Profil): höchstens einmal in 30 Tagen, der alte Name bleibt 90 Tage für
@@ -9,6 +11,9 @@ import { benutzernameAendernAktion } from "./konto-aktionen";
  */
 export default function BenutzernameAendern({ aktuell, gesperrtBis, nurAnsehen }: { aktuell: string; gesperrtBis: string | null; nurAnsehen: boolean }) {
   const router = useRouter();
+  const tt = TEXTE[useSprache()];
+  const t = tt.benutzername;
+  const m = useMeldung();
   const [offen, setOffen] = useState(false);
   const [name, setName] = useState("");
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string; vorschlaege?: string[] } | null>(null);
@@ -27,19 +32,19 @@ export default function BenutzernameAendern({ aktuell, gesperrtBis, nurAnsehen }
   }
 
   if (gesperrtBis) {
-    return <p className="leise klein">Ändern geht einmal in 30 Tagen – wieder ab {gesperrtBis}.</p>;
+    return <p className="leise klein">{t.gesperrt(gesperrtBis)}</p>;
   }
   if (!offen) {
     return (
       <div className="stapel" style={{ gap: 6 }}>
         {meldung?.ok && (
           <p className="meldung ok klein" role="status">
-            {meldung.text}
+            {m(meldung.text)}
           </p>
         )}
         <div>
           <button type="button" className="knopf geist klein" id="benutzername-aendern" disabled={nurAnsehen} onClick={() => setOffen(true)}>
-            Benutzernamen ändern
+            {t.aendern}
           </button>
         </div>
       </div>
@@ -55,7 +60,7 @@ export default function BenutzernameAendern({ aktuell, gesperrtBis, nurAnsehen }
       }}
     >
       <label className="leise klein" htmlFor="neuer-benutzername">
-        Neuer Benutzername (statt @{aktuell})
+        {t.neu(aktuell)}
       </label>
       <div className="reihe">
         <input
@@ -73,20 +78,20 @@ export default function BenutzernameAendern({ aktuell, gesperrtBis, nurAnsehen }
           style={{ maxWidth: 260 }}
         />
         <button className="knopf klein" type="submit" disabled={laeuft || nurAnsehen}>
-          {laeuft ? "Einen Moment …" : "Ändern"}
+          {laeuft ? tt.einenMoment : tt.aendern}
         </button>
         <button type="button" className="knopf geist klein" onClick={() => setOffen(false)}>
-          Abbrechen
+          {tt.abbrechen}
         </button>
       </div>
       {meldung && !meldung.ok && (
         <p className="meldung fehler klein" role="alert">
-          {meldung.text}
+          {m(meldung.text)}
         </p>
       )}
       {meldung?.vorschlaege && meldung.vorschlaege.length > 0 && (
         <div className="name-vorschlaege" data-test="name-vorschlaege">
-          <span className="leise klein">Noch frei:</span>
+          <span className="leise klein">{t.nochFrei}</span>
           {meldung.vorschlaege.map((v) => (
             <button key={v} type="button" className="name-vorschlag mono" onClick={() => setName(v)}>
               {v}
@@ -94,7 +99,7 @@ export default function BenutzernameAendern({ aktuell, gesperrtBis, nurAnsehen }
           ))}
         </div>
       )}
-      <p className="leise klein">Ändern geht einmal in 30 Tagen. Dein alter Name bleibt 90 Tage für dich reserviert und führt so lange zu deinem Profil. Zum Anmelden gilt ab sofort der neue Name.</p>
+      <p className="leise klein">{t.hinweis}</p>
     </form>
   );
 }

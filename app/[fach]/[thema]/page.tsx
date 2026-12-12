@@ -23,28 +23,32 @@ import type { Bereich } from "@/lib/inhalte";
 import { nutzerPflicht } from "@/lib/session";
 import { aktiveFunktionen } from "@/lib/schalter";
 import { darfThemaBearbeiten } from "@/lib/stoff";
-import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
 import { fachTypLesen } from "@/lib/fach-typ-speicher";
 import SprachEinstieg from "@/components/sprachen/SprachEinstieg";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { meldung } from "@/lib/texte/meldungen";
+import { datumIn, TEXTE } from "../texte";
 
 type Props = { params: Promise<{ fach: string; thema: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { fach, thema } = await params;
-  const t = await themaLesen(fach, thema, { auchUnsichtbare: true });
-  return { title: t?.titel ?? "Thema" };
+  const [t, sprache] = await Promise.all([themaLesen(fach, thema, { auchUnsichtbare: true }), spracheAktuell()]);
+  return { title: t?.titel ?? TEXTE[sprache].thema };
 }
 
 /** Ein Thema mit seinen Bereichen als Kacheln und den Prüfungen, in denen es drankommt. */
 export default async function ThemaSeite({ params }: Props) {
   const nutzer = await nutzerPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   const { fach: fachSlug, thema: themaSlug } = await params;
   const fach = await fachLesen(fachSlug);
   const thema = fach ? await themaLesen(fach.slug, themaSlug, await inhaltOptionen(nutzer)) : null;
   if (!fach || !thema) notFound();
   const { kommend } = aufteilen(
-    (await pruefungenLesen(await inhaltOptionen(nutzer))).filter((p) => p.themen.some((t) => t.id === thema.id)),
+    (await pruefungenLesen(await inhaltOptionen(nutzer))).filter((p) => p.themen.some((x) => x.id === thema.id)),
   );
 
   const bearbeiten = await darfThemaBearbeiten(nutzer, thema.id);
@@ -75,13 +79,13 @@ export default async function ThemaSeite({ params }: Props) {
         <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
           <p className="kicker brotkrumen">
             <span className="fach-punkt" aria-hidden />
-            <Link href="/faecher">Fächer</Link> <span aria-hidden>/</span> <Link href={`/${fach.slug}`}>{fach.name}</Link>
+            <Link href="/faecher">{t.faecher}</Link> <span aria-hidden>/</span> <Link href={`/${fach.slug}`}>{fach.name}</Link>
           </p>
           <div className="reihe" style={{ gap: 8 }}>
             {istMathe(fach.slug) && an.has("formelsammlung") && <FormelsammlungKnopf />}
             {bearbeiten && (
               <Link href={`/unterricht/stoff/thema/${fach.slug}/${thema.slug}`} className="knopf geist klein">
-                <Ikon name="stift" groesse={16} /> Thema bearbeiten
+                <Ikon name="stift" groesse={16} /> {t.themaBearbeiten}
               </Link>
             )}
           </div>
@@ -89,11 +93,11 @@ export default async function ThemaSeite({ params }: Props) {
         <div className="reihe" style={{ gap: 8 }}>
           {an.has("pruefungen") && kommend.map((p) => (
             <Link key={p.id} href={`/pruefungen/${p.id}`} className={`abz ${p.art === "Schularbeit" ? "sa" : "test"}`} style={{ textDecoration: "none" }}>
-              {p.titel}: {datumKurz(p.datum)} ({abstandText(p.datum)})
+              {p.titel}: {datumIn(sprache, p.datum)} ({meldung(abstandText(p.datum), sprache)})
             </Link>
           ))}
-          {!thema.sichtbar && <span className="abzeichen grau">unsichtbar (nur Admin)</span>}
-          <span className="leise klein mono">{datumKurz(thema.datum)}</span>
+          {!thema.sichtbar && <span className="abzeichen grau">{t.unsichtbarAdmin}</span>}
+          <span className="leise klein mono">{datumIn(sprache, thema.datum)}</span>
         </div>
         <div className="reihe" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
           <h1>
@@ -105,7 +109,7 @@ export default async function ThemaSeite({ params }: Props) {
         <div className="reihe" style={{ gap: 8 }}>
           {an.has("uebungen") && (
             <Link href={`/uebungen/neu?fach=${fach.slug}&thema=${thema.slug}`} className="knopf geist klein">
-              <Ikon name="ziel" groesse={16} /> Eigene Übungen bauen{plus.plus.ki_uebungen && <PlusAbzeichen titel={plus.titel} />}
+              <Ikon name="ziel" groesse={16} /> {t.eigeneUebungen}{plus.plus.ki_uebungen && <PlusAbzeichen titel={plus.titel} />}
             </Link>
           )}
           {!nutzer.ansichtVon && an.has("ki_tutor") && <ErklaerKnopf fach={fach.slug} thema={thema.titel} />}
@@ -120,7 +124,7 @@ export default async function ThemaSeite({ params }: Props) {
           podcast={podcast ? { id: podcast.id, status: podcast.status, titel: podcast.titel, dauerSek: podcast.dauerSek, skript: podcast.skript, fehler: podcast.fehler, datei: Boolean(podcast.datei), version: podcast.aktualisiertAm.getTime() } : null}
           bereit={bereit && !nutzer.demo && !nutzer.ansichtVon}
           verwalten={verwalten}
-          stimmen={{ a: "Lehrerin", b: "Schüler" }}
+          stimmen={t.stimmen}
         />
         </PlusSperre>
       )}
@@ -128,7 +132,7 @@ export default async function ThemaSeite({ params }: Props) {
       {sprachen && <SprachEinstieg href={`/sprachen/${fach.slug}/${thema.slug}`} />}
 
       {thema.bereiche.length === 0 ? (
-        <p className="panel leise">In diesem Thema gibt es noch keine Bereiche.</p>
+        <p className="panel leise">{t.keineBereiche}</p>
       ) : (
         gruppen.map((g) => (
           <section key={g.ordner || "-"} className="stapel" style={{ gap: 10 }}>
@@ -141,7 +145,7 @@ export default async function ThemaSeite({ params }: Props) {
                   </span>
                   <h2>{b.titel}</h2>
                   {b.beschreibung && <span className="leise klein">{b.beschreibung}</span>}
-                  {!b.sichtbar && <span className="abzeichen grau">unsichtbar (nur Admin)</span>}
+                  {!b.sichtbar && <span className="abzeichen grau">{t.unsichtbarAdmin}</span>}
                 </Link>
               ))}
             </div>

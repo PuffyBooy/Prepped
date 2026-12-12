@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { istSchlecht, stelleInfo, UMFRAGE_TEXT_MAX, type UmfrageStelle } from "@/lib/umfragen-stellen";
+import { istSchlecht, UMFRAGE_TEXT_MAX, type UmfrageStelle } from "@/lib/umfragen-stellen";
+import { useSprache } from "@/components/SprachKontext";
+import { stelleText, TEXTE } from "@/components/umfrage/texte";
 
 /**
  * Zweiter Schritt nach einer Antwort (Karte und Tutor-Daumen): Chips antippen + freiwilliger Satz, „Schicken“ oder
@@ -19,12 +21,14 @@ export default function UmfrageNachfrage({
   onFertig: (zusatz: { gruende: string[]; text: string } | null) => void;
   kompakt?: boolean;
 }) {
-  const info = stelleInfo(stelle);
+  const sprache = useSprache();
+  const t = TEXTE[sprache];
+  const info = stelleText(stelle, sprache);
   const schlecht = istSchlecht(info.art, wert);
   const chips = schlecht ? info.gruende : (info.gutGruende ?? []);
   const [gewaehlt, setGewaehlt] = useState<string[]>([]);
   const [text, setText] = useState("");
-  const frage = schlecht ? info.nachfrage : info.art === "skala" ? "Was gefällt dir am meisten?" : "Was war gut?";
+  const frage = schlecht ? info.nachfrage : info.art === "skala" ? t.amMeisten : t.wasGut;
   const nichts = !chips.length && !freitext;
   // nichts nachzufragen (z. B. unter 14 bei der Zahl 0–10): gleich weiter zu „Danke“
   useEffect(() => {
@@ -36,7 +40,7 @@ export default function UmfrageNachfrage({
   return (
     <div className={`umfrage-nachfrage${kompakt ? " kompakt" : ""}`}>
       <p className="umfrage-nachfrage-frage">
-        {frage} <span className="umfrage-freiwillig">freiwillig</span>
+        {frage} <span className="umfrage-freiwillig">{t.freiwillig}</span>
       </p>
       {chips.length > 0 && (
         <div className="umfrage-chips" role="group" aria-label={frage}>
@@ -52,18 +56,18 @@ export default function UmfrageNachfrage({
           className="umfrage-text"
           rows={kompakt ? 2 : 3}
           maxLength={UMFRAGE_TEXT_MAX}
-          placeholder="Magst du kurz sagen, warum?"
-          aria-label="Magst du kurz sagen, warum?"
+          placeholder={t.warum}
+          aria-label={t.warum}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
       )}
       <div className="umfrage-unten">
         <button type="button" className="knopf geist klein" onClick={() => onFertig(null)}>
-          Überspringen
+          {t.ueberspringen}
         </button>
         <button type="button" className="knopf lime klein" disabled={leer} onClick={() => onFertig({ gruende: gewaehlt, text: text.trim() })}>
-          Schicken
+          {t.schicken}
         </button>
       </div>
     </div>

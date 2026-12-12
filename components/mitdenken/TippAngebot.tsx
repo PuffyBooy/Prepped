@@ -5,6 +5,8 @@ import Kaestchen from "@/components/wow/Kaestchen";
 import { bewegungAn } from "@/components/wow/bewegung";
 import { useUebung } from "@/components/bloecke/uebung-kontext";
 import { useMitdenken } from "./an";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * „Tipp im richtigen Moment“ (Schalter „mitdenken“): Wer bei einer Aufgabe mit Tipps etwa 60 Sekunden nichts eingibt
@@ -48,6 +50,7 @@ export type AngebotInfo = {
 
 export default function TippAngebot({ angebot, anzahl, gesamt, zeigen, anker }: { angebot: AngebotInfo; anzahl: number; gesamt: number; zeigen: () => void; anker: RefObject<HTMLElement | null> }) {
   const an = useMitdenken();
+  const t = TEXTE[useSprache()].tipp;
   const { pruefung } = useUebung();
   const { id, eingabe = "", falsch = 0, geloest = false } = angebot;
   const [fertig, setFertig] = useState(false);
@@ -104,7 +107,7 @@ export default function TippAngebot({ angebot, anzahl, gesamt, zeigen, anker }: 
   return (
     <div className="tipp-angebot" role="status" aria-live="polite" data-bewegt={bewegungAn() ? "" : undefined}>
       <Kaestchen zustand="ruhig" groesse={30} className="nur-wow" />
-      <span className="tipp-angebot-text">Hängst du? {anzahl === 0 ? "Ersten" : "Nächsten"} Tipp zeigen?</span>
+      <span className="tipp-angebot-text">{t.text(anzahl === 0)}</span>
       <span className="tipp-angebot-knoepfe">
         <button
           type="button"
@@ -114,10 +117,10 @@ export default function TippAngebot({ angebot, anzahl, gesamt, zeigen, anker }: 
             zeigen();
           }}
         >
-          Tipp zeigen
+          {t.zeigen}
         </button>
         <button type="button" className="knopf geist klein" onClick={() => schliessen(true)}>
-          Lass mich
+          {t.lassMich}
         </button>
       </span>
     </div>

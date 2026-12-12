@@ -4,12 +4,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import CodeEingabe from "@/components/CodeEingabe";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
 import type { PersonBild } from "@/lib/avatar";
 import { authClient } from "@/lib/auth-client";
 import { useBotSchutz } from "@/lib/browser/botschutz";
 import { sichererPfad } from "@/lib/weiter";
 import { codeAnmelden, codeSchicken } from "./aktionen";
 import { geraetMerkenAktion, geraetVergessenAktion } from "./geraet-aktionen";
+import { TEXTE } from "./texte";
 
 type Schritt = "start" | "passwort" | "code" | "zweiFaktor";
 
@@ -84,6 +86,8 @@ export default function LoginFormular({
   andereAnmeldung?: string | null;
 }) {
   const router = useRouter();
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const [schritt, setSchritt] = useState<Schritt>(vorName ? "passwort" : "start");
   const [gemerkt, setGemerkt] = useState(gemerktStart);
   const [name, setName] = useState(vorName || (gemerktStart?.benutzername ?? ""));
@@ -165,9 +169,9 @@ export default function LoginFormular({
     const b = await botLoesung().catch(() => null);
     const r = await codeSchicken({ name: wer, botAufgabe: b?.aufgabe, botLoesung: b?.loesung }).catch(() => null);
     setLaedt(false);
-    if (!r) return setFehler("Das hat nicht geklappt. Bitte versuch es nochmal.");
-    if ("sacreCoeur" in r) return sacreCoeur ? zuSacreCoeur(wer) : setFehler("Das hat nicht geklappt. Bitte versuch es nochmal.");
-    if (!r.ok) return setFehler(r.fehler);
+    if (!r) return setFehler(t.nichtGeklappt);
+    if ("sacreCoeur" in r) return sacreCoeur ? zuSacreCoeur(wer) : setFehler(t.nichtGeklappt);
+    if (!r.ok) return setFehler(m(r.fehler) ?? null);
     setCodeFalsch(false);
     setWarten(r.warten);
     setSchritt("code");
@@ -196,10 +200,10 @@ export default function LoginFormular({
     setLaedt(false);
     if (error) {
       if (error.code === "SACRE_COEUR" && sacreCoeur) return zuSacreCoeur(name);
-      if (error.code === "BOT_SCHUTZ") setFehler(error.message ?? "Die Sicherheitsprüfung hat nicht geklappt. Bitte nochmal.");
-      else if (error.status === 429) setFehler(error.message || "Zu viele Versuche. Bitte warte ein paar Minuten.");
-      else if (error.status === 403) setFehler(error.message || "Dein Account ist gesperrt.");
-      else setFehler("Benutzername/E-Mail oder Passwort stimmt nicht.");
+      if (error.code === "BOT_SCHUTZ") setFehler(m(error.message) ?? t.botSchutz);
+      else if (error.status === 429) setFehler(m(error.message) || t.zuViele);
+      else if (error.status === 403) setFehler(m(error.message) || t.gesperrt);
+      else setFehler(t.falschesPasswort);
       return;
     }
     if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) return wechseln("zweiFaktor");
@@ -211,11 +215,11 @@ export default function LoginFormular({
     setLaedt(true);
     const r = await codeAnmelden({ name, code }).catch(() => null);
     setLaedt(false);
-    if (!r) return setFehler("Das hat nicht geklappt. Bitte versuch es nochmal.");
+    if (!r) return setFehler(t.nichtGeklappt);
     if (!r.ok) {
       setCodeFalsch(true);
       if (r.neuerCode) setWarten(0);
-      return setFehler(r.fehler);
+      return setFehler(m(r.fehler) ?? null);
     }
     if (r.zweiFaktor) return wechseln("zweiFaktor");
     await weiterleiten();
@@ -235,8 +239,8 @@ export default function LoginFormular({
     setLaedt(false);
     if (error) {
       setCodeFalsch(true);
-      if (error.status === 429 || /lock|gesperrt/i.test(error.message ?? "")) setFehler("Zu viele falsche Codes. Bitte warte 15 Minuten.");
-      else setFehler("Der Code stimmt nicht (oder ist abgelaufen). Bitte den aktuellen Code aus der App eingeben.");
+      if (error.status === 429 || /lock|gesperrt/i.test(error.message ?? "")) setFehler(t.zuVieleCodes);
+      else setFehler(t.appCodeFalsch);
       return;
     }
     await weiterleiten();
@@ -248,10 +252,10 @@ export default function LoginFormular({
     const r = await authClient.signIn.passkey().catch(() => null);
     setLaedt(false);
     if (!r || r.error) {
-      const m = r?.error?.message ?? "";
+      const nachricht = r?.error?.message ?? "";
       // abgebrochen: kein Fehler anzeigen
-      if (/abort|cancel|not allowed|NotAllowed/i.test(m) || !r) return setInfo("Kein Passkey ausgewählt. Du kannst dich auch mit Code oder Passwort anmelden.");
-      return setFehler(r.error?.status === 403 ? m || "Dein Account ist gesperrt." : "Mit diesem Passkey hat es nicht geklappt. Hast du ihn schon im Konto angelegt?");
+      if (/abort|cancel|not allowed|NotAllowed/i.test(nachricht) || !r) return setInfo(t.keinPasskey);
+      return setFehler(r.error?.status === 403 ? m(nachricht) || t.gesperrt : t.passkeyFalsch);
     }
     await weiterleiten();
   }
@@ -261,7 +265,7 @@ export default function LoginFormular({
     <label className="haken klein" data-test="geraet-merken">
       <input type="checkbox" id="geraet-merken" checked={merken} onChange={(e) => setMerken(e.target.checked)} />
       <span>
-        Auf diesem Gerät merken <span className="leise">– beim nächsten Mal steht hier „Willkommen zurück“ mit deinem Namen. Nicht auf geteilten Geräten.</span>
+        {t.merken} <span className="leise">{t.merkenInfo}</span>
       </span>
     </label>
   );
@@ -277,7 +281,7 @@ export default function LoginFormular({
     </>
   );
 
-  const wer = (abbrechen = "ändern") => (
+  const wer = (abbrechen = t.aendern) => (
     <div className="auth-wer">
       {gemerkt && gemerkt.benutzername === name ? (
         <Avatar bild={gemerkt.bild} groesse={40} className="auth-wer-bild" />
@@ -288,7 +292,7 @@ export default function LoginFormular({
       )}
       <div>
         <b>{name}</b>
-        <small>{name.includes("@") ? "E-Mail-Adresse" : "Benutzername"}</small>
+        <small>{name.includes("@") ? t.emailAdresse : t.benutzername}</small>
       </div>
       <button type="button" className="link" onClick={() => wechseln("start")}>
         {abbrechen}
@@ -299,22 +303,20 @@ export default function LoginFormular({
   if (schritt === "zweiFaktor") {
     return (
       <form className="auth-formular" onSubmit={zweiFaktorPruefen}>
-        <Kopf titel="Noch ein Schritt">
-          Dein Account ist mit Zwei-Faktor-Anmeldung geschützt. Gib den Code aus deiner Authenticator-App ein – oder einen deiner Ersatzcodes.
-        </Kopf>
-        {wer("abbrechen")}
-        <CodeEingabe label="Code aus der App" ersatz falsch={codeFalsch} />
+        <Kopf titel={t.nochEinSchritt}>{t.zweiFaktorText}</Kopf>
+        {wer(t.abbrechen)}
+        <CodeEingabe label={t.codeAusApp} ersatz falsch={codeFalsch} />
         <label className="haken">
           <input type="checkbox" name="geraet" value="ja" defaultChecked />
-          <span>Diesem Gerät 30 Tage vertrauen</span>
+          <span>{t.vertrauen}</span>
         </label>
         {meldungen}
         <button className="auth-knopf" type="submit" disabled={laedt}>
-          {laedt ? "Einen Moment …" : "Bestätigen"} <span className="pfeil">→</span>
+          {laedt ? t.moment : t.bestaetigen} <span className="pfeil">→</span>
         </button>
         <p className="auth-links">
-          <span>Ersatzcode? Einfach statt des App-Codes eintippen.</span>
-          <span>Handy verloren und keine Ersatzcodes? Der Admin kann die Zwei-Faktor-Anmeldung für dich zurücksetzen.</span>
+          <span>{t.ersatzcode}</span>
+          <span>{t.handyVerloren}</span>
         </p>
       </form>
     );
@@ -329,53 +331,53 @@ export default function LoginFormular({
           void mailCodePruefen(String(new FormData(e.currentTarget).get("code") ?? ""));
         }}
       >
-        <Kopf titel="Schau in dein Postfach">Wir haben dir einen 6-stelligen Code geschickt.</Kopf>
+        <Kopf titel={t.postfach}>{t.codeGeschickt}</Kopf>
         <div className="auth-post">
           <div className="brief">{BRIEF}</div>
           <p>
             {name.includes("@") ? (
               <>
-                Gesendet an <b>{name}</b>
+                {t.gesendetAn} <b>{name}</b>
               </>
             ) : (
               <>
-                Gesendet an die E-Mail-Adresse von <b>{name}</b>
+                {t.gesendetAnName} <b>{name}</b>
               </>
             )}
             <br />
-            <span className="leise">Kommt meist in wenigen Sekunden.</span>
+            <span className="leise">{t.sekunden}</span>
           </p>
         </div>
         {/* vor dem Code: ein voller Code meldet sofort an */}
         {merkenHaken}
-        <CodeEingabe label="Code aus der Mail" falsch={codeFalsch} onVoll={(c) => void mailCodePruefen(c)} />
+        <CodeEingabe label={t.codeAusMail} falsch={codeFalsch} onVoll={(c) => void mailCodePruefen(c)} />
         <div className="auth-zeile">
           <span>
-            Gültig für <b>10 Minuten</b>
+            {t.gueltigFuer} <b>{t.zehnMinuten}</b>
           </span>
           {warten > 0 ? (
             <span>
-              Neu senden in <b>{`0:${String(warten).padStart(2, "0")}`}</b>
+              {t.neuSendenIn} <b>{`0:${String(warten).padStart(2, "0")}`}</b>
             </span>
           ) : (
             <button type="button" className="link" onClick={() => void codeAnfordern(name)} disabled={laedt}>
-              Neuen Code schicken
+              {t.neuerCode}
             </button>
           )}
         </div>
         {meldungen}
         <button className="auth-knopf" type="submit" disabled={laedt}>
-          {laedt ? "Einen Moment …" : "Anmelden"} <span className="pfeil">→</span>
+          {laedt ? t.moment : t.anmelden} <span className="pfeil">→</span>
         </button>
         <p className="auth-links">
-          <span>Keine Mail? Schau im Spam-Ordner nach. Hat dein Account keine E-Mail-Adresse, melde dich mit Passwort an.</span>
+          <span>{t.keineMail}</span>
           <span>
             <button type="button" className="link" onClick={() => wechseln("passwort")}>
-              Lieber mit Passwort anmelden
+              {t.lieberPasswort}
             </button>{" "}
             ·{" "}
             <button type="button" className="link" onClick={() => wechseln("start")}>
-              Anderer Name
+              {t.andererName}
             </button>
           </span>
         </p>
@@ -386,29 +388,29 @@ export default function LoginFormular({
   if (schritt === "passwort") {
     return (
       <form className="auth-formular" onSubmit={passwortAbsenden}>
-        <Kopf titel="Passwort">Gib dein Passwort ein.</Kopf>
+        <Kopf titel={t.passwort}>{t.passwortEingeben}</Kopf>
         {wer()}
         {/* für Passwort-Manager: der Name gehört zum Passwort */}
         <input type="text" name="benutzername" autoComplete="username" value={name} readOnly hidden />
         <div className="feld">
           <label htmlFor="passwort">
-            Passwort <Link href="/passwort-vergessen">Vergessen?</Link>
+            {t.passwort} <Link href="/passwort-vergessen">{t.vergessen}</Link>
           </label>
           <div className="auth-anzeigen">
             <input className="eingabe" id="passwort" name="passwort" type={zeigen ? "text" : "password"} autoComplete="current-password" autoFocus required />
             <button type="button" className="link" onClick={() => setZeigen((z) => !z)} aria-pressed={zeigen}>
-              {zeigen ? "verbergen" : "anzeigen"}
+              {zeigen ? t.verbergen : t.anzeigen}
             </button>
           </div>
         </div>
         {merkenHaken}
         {meldungen}
         <button className="auth-knopf" type="submit" disabled={laedt}>
-          {laedt ? "Einen Moment …" : "Anmelden"} <span className="pfeil">→</span>
+          {laedt ? t.moment : t.anmelden} <span className="pfeil">→</span>
         </button>
-        <div className="auth-oder">oder</div>
+        <div className="auth-oder">{t.oder}</div>
         <button type="button" className="auth-knopf zweit" onClick={() => void codeAnfordern(name)} disabled={laedt}>
-          {BRIEF} Lieber Code per Mail schicken
+          {BRIEF} {t.lieberCode}
         </button>
       </form>
     );
@@ -417,9 +419,9 @@ export default function LoginFormular({
   return (
     <>
       {gemerkt ? (
-        <Kopf titel={gemerkt.vorname ? `Willkommen zurück, ${gemerkt.vorname}` : "Willkommen zurück"} />
+        <Kopf titel={t.willkommenZurueck(gemerkt.vorname)} />
       ) : (
-        <Kopf titel="Anmelden">{schule ? `Für Schülerinnen, Schüler und Lehrkräfte: ${schule.name}.` : "Schön, dass du da bist."}</Kopf>
+        <Kopf titel={t.anmelden}>{schule ? t.fuerSchule(schule.name) : t.schoen}</Kopf>
       )}
       {oben}
       <form className="auth-formular" onSubmit={startAbsenden}>
@@ -431,7 +433,7 @@ export default function LoginFormular({
               className="auth-wer-weiter"
               id="als-gemerkt-weiter"
               disabled={laedt}
-              aria-label={`Als @${gemerkt.benutzername} anmelden`}
+              aria-label={t.alsAnmelden(gemerkt.benutzername)}
               onClick={() => {
                 const wer = gemerkt.benutzername;
                 const feld = document.getElementById("benutzername") as HTMLInputElement | null;
@@ -443,18 +445,18 @@ export default function LoginFormular({
               <Avatar bild={gemerkt.bild} groesse={44} className="auth-wer-bild" />
               <span className="auth-wer-text">
                 <b>@{gemerkt.benutzername}</b>
-                <small>{laedt ? "Einen Moment …" : "Antippen, um weiterzumachen"}</small>
+                <small>{laedt ? t.moment : t.antippen}</small>
               </span>
               <span className="auth-wer-pfeil" aria-hidden>›</span>
             </button>
             <button type="button" className="link" id="nicht-du" onClick={nichtDu}>
-              Nicht du?
+              {t.nichtDu}
             </button>
           </div>
         )}
         {meldungen}
         <div className="feld">
-          <label htmlFor="benutzername">Benutzername oder E-Mail</label>
+          <label htmlFor="benutzername">{t.nameOderEmail}</label>
           <input
             className="eingabe"
             id="benutzername"
@@ -462,7 +464,7 @@ export default function LoginFormular({
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder={schule ? "z. B. lena.m" : undefined}
+            placeholder={schule ? t.beispielName : undefined}
             defaultValue={name}
             onChange={(e) => setName(e.target.value.trim().toLowerCase())}
             required
@@ -472,7 +474,7 @@ export default function LoginFormular({
         </div>
         {merkenHaken}
         <button className="auth-knopf" type="submit" id="code-schicken" disabled={laedt}>
-          {BRIEF} {laedt ? "Einen Moment …" : "Code per Mail schicken"}
+          {BRIEF} {laedt ? t.moment : t.codePerMail}
         </button>
         <button
           type="button"
@@ -483,12 +485,12 @@ export default function LoginFormular({
             if (nameLesen()) wechseln("passwort");
           }}
         >
-          {SCHLOSS} Mit Passwort anmelden
+          {SCHLOSS} {t.mitPasswort}
         </button>
       </form>
       {(passkeyGeht || microsoft) && (
         <>
-          <div className="auth-oder">oder ohne Tippen</div>
+          <div className="auth-oder">{t.ohneTippen}</div>
           <div className="auth-knoepfe">
             {microsoft && (
               <a className="auth-knopf zweit" href={microsoft.href}>
@@ -503,7 +505,7 @@ export default function LoginFormular({
             )}
             {passkeyGeht && (
               <button type="button" className="auth-knopf zweit" id="mit-passkey" onClick={() => void mitPasskey()} disabled={laedt}>
-                {FINGER} Mit Passkey anmelden <span className="nebeninfo">Face ID, Fingerabdruck</span>
+                {FINGER} {t.mitPasskey} <span className="nebeninfo">{t.passkeyInfo}</span>
               </button>
             )}
           </div>
@@ -513,22 +515,22 @@ export default function LoginFormular({
         {schule ? (
           <>
             <span>
-              Neu hier? <Link href="/registrieren">Registrieren</Link>
+              {t.neuHier} <Link href="/registrieren">{t.registrieren}</Link>
             </span>
             {andereAnmeldung && (
               <span>
-                Nicht an dieser Schule? <Link href={andereAnmeldung}>Zur normalen Anmeldung</Link>
+                {t.andereSchule} <Link href={andereAnmeldung}>{t.normaleAnmeldung}</Link>
               </span>
             )}
           </>
         ) : (
           <>
             <span>
-              Noch kein Account? <Link href="/registrieren">Registrieren</Link>
+              {t.keinAccount} <Link href="/registrieren">{t.registrieren}</Link>
             </span>
             {sacreCoeur && (
               <span>
-                Sacré Coeur? <a href={sacreCoeur}>Hier anmelden</a>
+                {`${t.sacreCoeur} `}<a href={sacreCoeur}>{t.hierAnmelden}</a>
               </span>
             )}
           </>

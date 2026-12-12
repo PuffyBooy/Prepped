@@ -1,11 +1,15 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "@/components/kleine-texte";
 
 /**
  * Kleines ⓘ neben einer schwierigen Einstellung: ein Klick zeigt eine Erklärung in zwei, drei Sätzen.
  * Schließt mit Esc, Klick daneben oder nochmal auf ⓘ. Darf in einem <label> stehen (Knopf = eigenes Element).
  */
-export default function Info({ children, titel = "Was heißt das?" }: { children: React.ReactNode; titel?: string }) {
+export default function Info({ children, titel: titelVorgabe }: { children: React.ReactNode; titel?: string }) {
+  const t = TEXTE[useSprache()];
+  const titel = titelVorgabe ?? t.info;
   const [offen, setOffen] = useState(false);
   const id = useId();
   const ref = useRef<HTMLSpanElement>(null);

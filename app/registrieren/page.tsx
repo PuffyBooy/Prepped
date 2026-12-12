@@ -9,9 +9,13 @@ import SozialKnoepfe from "@/components/SozialKnoepfe";
 import { sozialSichtbar } from "@/lib/sozial-login";
 import { istSchulInstallation } from "@/lib/schul-installation";
 import { installationsSchule } from "@/lib/schulen";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 
 // nicht in Suchmaschinen, aber Links von hier dürfen verfolgt werden
-export const metadata: Metadata = { title: "Registrieren", robots: { index: false, follow: true } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel, robots: { index: false, follow: true } };
+}
 
 /**
  * Registrieren in 3 Schritten: 1 Konto, 2 Schule und Klasse (beide im Formular, Überschrift und Schritt-Leiste bringt
@@ -23,20 +27,21 @@ export default async function RegistrierenSeite() {
   const offen = await offeneRegistrierungLesen();
   // Etappe 9: neues Konto mit Google/Apple nur, wenn Registrieren ohne Code offen ist (lib/auth.ts prüft es nochmal)
   const anbieter = offen ? await sozialSichtbar() : [];
+  const t = TEXTE[await spracheAktuell()];
   return (
     <AuthRahmen
-      liste={[{ text: "Dein Konto", stand: "jetzt" }, { text: "Schule und Klasse" }, { text: "E-Mail bestätigen" }]}
-      handy="Registrieren"
+      liste={[{ text: t.liste[0], stand: "jetzt" }, { text: t.liste[1] }, { text: t.liste[2] }]}
+      handy={t.handy}
       fuss={
         <>
-          Schon registriert? <Link href="/login">Anmelden</Link>
+          {t.schonRegistriert} <Link href="/login">{t.anmelden}</Link>
         </>
       }
     >
       <RegistrierenFormular codeNoetig={!offen} festeSchule={istSchulInstallation() ? ((await installationsSchule())?.name ?? "") : undefined} />
       {anbieter.length > 0 && (
         <div className="stapel" style={{ gap: 10, marginTop: 16 }}>
-          <div className="auth-oder">oder schneller</div>
+          <div className="auth-oder">{t.oderSchneller}</div>
           <SozialKnoepfe anbieter={anbieter} oder={null} />
         </div>
       )}

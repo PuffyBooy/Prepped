@@ -9,14 +9,18 @@ import { ERLAUBT, ERLAUBT_TEXT, groesseText, mitschriftenLesen } from "@/lib/mit
 import { maxDateiMb } from "@/lib/material-einstellungen";
 import { nutzerPflicht } from "@/lib/session";
 import { wunschZiele } from "@/lib/wuensche";
-import { datumKurz } from "@/lib/zeit";
 import Ikon from "@/components/Ikon";
 import LeerZustand from "@/components/LeerZustand";
 import Hochladen from "./Hochladen";
 import MitschriftKnoepfe from "./MitschriftKnoepfe";
 import { gruppenPfad } from "@/lib/kurz-id";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumIn } from "@/app/[fach]/texte";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = { title: "Mitschrift hochladen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].titel };
+}
 
 type Props = { searchParams: Promise<{ gruppe?: string }> };
 
@@ -26,6 +30,8 @@ type Props = { searchParams: Promise<{ gruppe?: string }> };
  */
 export default async function MitschriftenSeite({ searchParams }: Props) {
   const ich = await nutzerPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   const gruppeRoh = (await searchParams).gruppe;
   const gruppe = gruppeRoh ? await gruppeMitRechten(ich, idAusText(gruppeRoh) ?? 0) : null;
   if (gruppeRoh && !gruppe) notFound();
@@ -45,55 +51,56 @@ export default async function MitschriftenSeite({ searchParams }: Props) {
         <span className="kicker">
           {gruppe ? (
             <>
-              <Link href={gruppenPfad(gruppe.g)}>← {gruppe.g.name}</Link> · Teilen
+              <Link href={gruppenPfad(gruppe.g)}>← {gruppe.g.name}</Link> · {t.teilen}
             </>
           ) : (
-            "Hochladen"
+            t.hochladenKicker
           )}
         </span>
         <h1>
-          Mitschrift <span className="mark">hochladen</span>
+          {t.mitschrift} <span className="mark">{t.hochladen}</span>
           {gruppe ? ` · ${gruppe.g.name}` : ""}
         </h1>
-        <p className="lead">Gute Mitschrift oder Arbeitsblatt? Lad sie hoch, daraus können Lernseiten werden.</p>
+        <p className="lead">{t.lead}</p>
       </header>
 
       {(!gruppe || gruppe.rechte.beitragen) && (
-        <section className="app-kachel" aria-label="Dateien hochladen">
+        <section className="app-kachel" aria-label={t.dateienHochladen}>
           <Hochladen
             gruppe={gruppe?.g.id}
             ziele={ziele}
             kurse={kurse.map((k) => ({ id: k.id, name: k.anzeige }))}
             accept={accept}
             maxMb={await maxDateiMb(ich.rolle)}
-            erlaubtText={ERLAUBT_TEXT}
+            erlaubtText={t.erlaubt ?? ERLAUBT_TEXT}
           />
         </section>
       )}
 
       <p className="strich-kachel mitschrift-hinweis">
-        {gruppe ? `Die Mitglieder von ${gruppe.g.name} sehen die Datei und können sie laden. Außerdem geht sie ` : "Deine Datei geht "}an die Lehrkraft deines Kurses
-        (oder an den Admin){gruppe ? "" : ", die Klasse sieht sie nicht"}. Die Lehrkraft prüft sie und baut daraus vielleicht Lernstoff. Bitte nichts Privates
-        hochladen (keine Fotos von Personen, keine Namen oder Adressen).
+        {gruppe ? t.hinweisGruppe(gruppe.g.name) : t.hinweisDeine}
+        {t.hinweisLehrkraft}
+        {gruppe ? "" : t.hinweisKlasse}
+        {t.hinweisRest}
       </p>
 
       <section className="stapel">
-        <h2>{gruppe ? "Dateien der Gruppe" : "Deine Dateien"}</h2>
+        <h2>{gruppe ? t.dateienGruppe : t.deineDateien}</h2>
         {meine.length === 0 ? (
           <LeerZustand
             ikon="hochladen"
-            titel="Noch keine Dateien"
+            titel={t.keineDateien}
             text={
               gruppe
-                ? "Was ihr hier teilt, steht dann in dieser Liste. Sobald eine Lehrkraft daraus Lernstoff macht, bekommt die Datei einen Haken."
-                : "Was du oben hochlädst, steht dann hier. Sobald deine Lehrkraft daraus Lernstoff macht, bekommt die Datei einen Haken."
+                ? t.leerGruppe
+                : t.leerDu
             }
           >
             {(!gruppe || gruppe.rechte.beitragen) && (
               <div className="leer-knoepfe">
                 <label htmlFor="ms-datei" className="knopf lime klein" style={{ cursor: "pointer" }}>
                   <Ikon name="hochladen" groesse={16} />
-                  Erste Datei wählen
+                  {t.ersteDatei}
                 </label>
               </div>
             )}
@@ -114,22 +121,22 @@ export default async function MitschriftenSeite({ searchParams }: Props) {
                     <b className="datei-name">{m.dateiname}</b>
                   )}
                   <small className="mono">
-                    {m.wofuer} · {datumKurz(m.erstelltAm)} · {groesseText(m.groesse)}
-                    {gruppe && m.autor ? ` · von ${m.autor}` : ""}
+                    {m.wofuer} · {datumIn(sprache, m.erstelltAm)} · {groesseText(m.groesse)}
+                    {gruppe && m.autor ? t.vonAutor(m.autor) : ""}
                   </small>
                   {m.notiz && <p>{m.notiz}</p>}
-                  {m.antwort && <p className="datei-antwort">Lehrkraft: {m.antwort}</p>}
+                  {m.antwort && <p className="datei-antwort">{t.lehrkraft} {m.antwort}</p>}
                 </div>
                 <div className="datei-status">
                   {m.status === "verarbeitet" ? (
                     <span className="abz neu">
                       <span className="haken-box" aria-hidden />
-                      angenommen
+                      {t.angenommen}
                     </span>
                   ) : m.status === "abgelehnt" ? (
-                    <span className="abz leise">nicht übernommen</span>
+                    <span className="abz leise">{t.nichtUebernommen}</span>
                   ) : (
-                    <span className="abz">wird geprüft</span>
+                    <span className="abz">{t.wirdGeprueft}</span>
                   )}
                   {m.status === "neu" && m.vonMir && <MitschriftKnoepfe id={m.id} admin={false} verarbeitet={false} loeschbar />}
                 </div>

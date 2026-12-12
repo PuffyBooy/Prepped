@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import type { PasskeyZeile } from "@/lib/passkeys";
 import { passkeyProtokoll } from "./aktionen";
+import { useSprache } from "@/components/SprachKontext";
+import { SPRACHEN, type Sprache } from "@/lib/sprache";
+import { TEXTE } from "./texte";
 
 /** Vorschlag für den Namen eines neuen Passkeys: aus dem Gerät raten (der Browser verrät es im User-Agent) */
 function geraetName() {
@@ -20,19 +23,19 @@ function geraetName() {
 }
 
 /** Fehler von Better Auth / dem Browser in einfache Sätze übersetzen */
-function fehlerText(error: { code?: string; message?: string; status?: number }) {
+function fehlerText(error: { code?: string; message?: string; status?: number }, t: (typeof TEXTE)["de"]["passkey"]) {
   const code = error.code ?? "";
   const text = error.message ?? "";
   if (code === "ERROR_CEREMONY_ABORTED" || code === "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY" || /cancel/i.test(text))
-    return "Abgebrochen. Du kannst es jederzeit nochmal versuchen.";
-  if (code === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED" || /previously registered/i.test(text)) return "Dieses Gerät ist schon als Passkey eingetragen.";
-  if (code === "SESSION_NOT_FRESH" || error.status === 403) return "Aus Sicherheitsgründen geht das nur kurz nach dem Anmelden. Bitte melde dich einmal ab und wieder an.";
+    return t.abgebrochen;
+  if (code === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED" || /previously registered/i.test(text)) return t.schonDa;
+  if (code === "SESSION_NOT_FRESH" || error.status === 403) return t.frisch;
   if (code.startsWith("ERROR_AUTHENTICATOR") || code === "ERROR_INVALID_DOMAIN" || code === "ERROR_INVALID_RP_ID")
-    return "Dieses Gerät kann hier leider keinen Passkey anlegen.";
-  return "Das hat nicht geklappt. Bitte nochmal versuchen.";
+    return t.kannNicht;
+  return t.fehler;
 }
 
-const datum = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("de-AT", { day: "numeric", month: "long", year: "numeric" }) : "");
+const datum = (iso: string | null, sprache: Sprache) => (iso ? new Date(iso).toLocaleDateString(SPRACHEN[sprache].intl, { day: "numeric", month: "long", year: "numeric" }) : "");
 
 /**
  * Passkeys: Anmelden ohne Passwort mit Face ID, Fingerabdruck oder der PIN des Geräts (Windows Hello).
@@ -40,6 +43,9 @@ const datum = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("d
  */
 export default function Passkeys({ passkeys }: { passkeys: PasskeyZeile[] }) {
   const router = useRouter();
+  const sprache = useSprache();
+  const tt = TEXTE[sprache];
+  const t = tt.passkey;
   // erst nach dem Laden im Browser wissen wir, ob er Passkeys kann (am Server gibt es kein window)
   const [kann, setKann] = useState<boolean | null>(null);
   const [laedt, setLaedt] = useState(false);
@@ -58,9 +64,9 @@ export default function Passkeys({ passkeys }: { passkeys: PasskeyZeile[] }) {
     const name = geraetName();
     const { error } = await authClient.passkey.addPasskey({ name });
     setLaedt(false);
-    if (error) return setMeldung({ ok: false, text: fehlerText(error) });
+    if (error) return setMeldung({ ok: false, text: fehlerText(error, t) });
     await passkeyProtokoll("angelegt");
-    setMeldung({ ok: true, text: `Passkey „${name}“ angelegt. Ab jetzt kannst du dich beim Login mit „Mit Passkey anmelden“ anmelden.` });
+    setMeldung({ ok: true, text: t.angelegt(name) });
     router.refresh();
   }
 
@@ -72,9 +78,9 @@ export default function Passkeys({ passkeys }: { passkeys: PasskeyZeile[] }) {
     setLaedt(true);
     const { error } = await authClient.passkey.updatePasskey({ id, name });
     setLaedt(false);
-    if (error) return setMeldung({ ok: false, text: "Umbenennen hat nicht geklappt. Bitte nochmal." });
+    if (error) return setMeldung({ ok: false, text: t.umbenennenFehler });
     setUmbenennen(null);
-    setMeldung({ ok: true, text: "Umbenannt." });
+    setMeldung({ ok: true, text: t.umbenannt });
     router.refresh();
   }
 
@@ -84,17 +90,15 @@ export default function Passkeys({ passkeys }: { passkeys: PasskeyZeile[] }) {
     const { error } = await authClient.passkey.deletePasskey({ id });
     setLaedt(false);
     setEntfernen(null);
-    if (error) return setMeldung({ ok: false, text: "Entfernen hat nicht geklappt. Bitte nochmal." });
+    if (error) return setMeldung({ ok: false, text: t.entfernenFehler });
     await passkeyProtokoll("entfernt");
-    setMeldung({ ok: true, text: "Passkey entfernt. Mit diesem Gerät meldest du dich jetzt wieder mit dem Passwort an." });
+    setMeldung({ ok: true, text: t.entfernt });
     router.refresh();
   }
 
   return (
     <div className="stapel">
-      <p className="leise klein">
-        Mit einem Passkey meldest du dich ohne Passwort an – mit Face ID, Fingerabdruck oder der PIN deines Geräts. Das Geheimnis bleibt auf deinem Gerät.
-      </p>
+      <p className="leise klein">{t.text}</p>
       {passkeys.length > 0 && (
         <ul className="stapel passkey-liste" style={{ gap: 8, listStyle: "none", padding: 0, margin: 0 }}>
           {passkeys.map((p) => (
@@ -102,39 +106,39 @@ export default function Passkeys({ passkeys }: { passkeys: PasskeyZeile[] }) {
               {umbenennen === p.id ? (
                 <form onSubmit={(e) => umbenennenSpeichern(e, p.id)} className="reihe" style={{ alignItems: "end", gap: 8 }}>
                   <div className="feld" style={{ margin: 0 }}>
-                    <label htmlFor={`pk-name-${p.id}`}>Name</label>
+                    <label htmlFor={`pk-name-${p.id}`}>{t.name}</label>
                     <input className="eingabe" id={`pk-name-${p.id}`} name="name" defaultValue={p.name} maxLength={60} required autoFocus />
                   </div>
                   <button className="knopf klein" type="submit" disabled={laedt}>
-                    Speichern
+                    {tt.speichern}
                   </button>
                   <button className="knopf geist klein" type="button" onClick={() => setUmbenennen(null)}>
-                    Abbrechen
+                    {tt.abbrechen}
                   </button>
                 </form>
               ) : (
                 <div className="reihe" style={{ gap: 8, justifyContent: "space-between" }}>
                   <span>
                     🔑 <b className="passkey-name">{p.name}</b>
-                    {p.angelegt && <span className="leise klein"> · angelegt am {datum(p.angelegt)}</span>}
+                    {p.angelegt && <span className="leise klein">{t.angelegtAm(datum(p.angelegt, sprache))}</span>}
                   </span>
                   {entfernen === p.id ? (
                     <span className="reihe" style={{ gap: 6 }}>
-                      <span className="klein">Wirklich entfernen?</span>
+                      <span className="klein">{t.wirklich}</span>
                       <button className="knopf warn klein" type="button" disabled={laedt} onClick={() => entfernenBestaetigt(p.id)}>
-                        Ja, entfernen
+                        {t.jaEntfernen}
                       </button>
                       <button className="knopf geist klein" type="button" onClick={() => setEntfernen(null)}>
-                        Abbrechen
+                        {tt.abbrechen}
                       </button>
                     </span>
                   ) : (
                     <span className="reihe" style={{ gap: 6 }}>
                       <button className="knopf geist klein" type="button" disabled={laedt} onClick={() => (setEntfernen(null), setUmbenennen(p.id))}>
-                        Umbenennen
+                        {t.umbenennen}
                       </button>
                       <button className="knopf geist klein" type="button" disabled={laedt} onClick={() => (setUmbenennen(null), setEntfernen(p.id))}>
-                        Entfernen
+                        {t.entfernen}
                       </button>
                     </span>
                   )}
@@ -145,10 +149,10 @@ export default function Passkeys({ passkeys }: { passkeys: PasskeyZeile[] }) {
         </ul>
       )}
       {kann === false ? (
-        <p className="klein">Dein Browser kann leider keine Passkeys. Mit einem aktuellen Browser (Safari, Chrome, Edge, Firefox) geht es.</p>
+        <p className="klein">{t.keinBrowser}</p>
       ) : (
         <button className="knopf" type="button" id="passkey-hinzufuegen" style={{ justifySelf: "start" }} disabled={laedt || kann === null} onClick={hinzufuegen}>
-          Passkey hinzufügen
+          {t.hinzufuegen}
         </button>
       )}
       {meldung && (

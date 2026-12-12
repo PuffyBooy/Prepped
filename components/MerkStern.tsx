@@ -1,5 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "@/app/merkzettel/texte";
 
 /**
  * Merkzettel: ⭐ bei Themen und Bereichen. Gespeichert wird nur in diesem Browser (localStorage),
@@ -50,6 +52,7 @@ export function useMerkzettelRoh() {
 
 export default function MerkStern({ eintrag, klein = false }: { eintrag: Omit<MerkEintrag, "zeit">; klein?: boolean }) {
   const r = useMerkzettelRoh();
+  const t = TEXTE[useSprache()];
   const gemerkt = r.includes(`"id":${JSON.stringify(eintrag.id)}`);
   function umschalten() {
     const liste = merkzettelLesen();
@@ -61,10 +64,10 @@ export default function MerkStern({ eintrag, klein = false }: { eintrag: Omit<Me
       className={`merk-stern${klein ? " klein" : ""}${gemerkt ? " an" : ""}`}
       onClick={umschalten}
       aria-pressed={gemerkt}
-      title={gemerkt ? "Vom Merkzettel nehmen" : "Auf den Merkzettel"}
+      title={gemerkt ? t.wegnehmen : t.drauf}
     >
       {gemerkt ? "★" : "☆"}
-      <span className="ausblenden-mobil">{gemerkt ? " Gemerkt" : " Merken"}</span>
+      <span className="ausblenden-mobil">{gemerkt ? t.gemerkt : t.merken}</span>
     </button>
   );
 }

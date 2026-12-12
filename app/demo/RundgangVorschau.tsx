@@ -1,14 +1,17 @@
 "use client";
 import { useState } from "react";
 import { Pfeil } from "@/components/oeffentlich/Symbole";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /** Kleiner Rundgang auf /demo (Vorlage demo): Schritte-Leiste, ein Bild je Schritt, Zurück/Weiter. Inhalte vom Server. */
 export default function RundgangVorschau({ schritte }: { schritte: { tag: string; inhalt: React.ReactNode }[] }) {
   const [an, setAn] = useState(0);
+  const t = TEXTE[useSprache()].schritte;
   const n = schritte.length;
   return (
     <>
-      <ol className="o-rs-leiste" aria-label="Schritte des Rundgangs">
+      <ol className="o-rs-leiste" aria-label={t.label}>
         {schritte.map((s, i) => (
           <li key={i}>
             <button
@@ -35,10 +38,10 @@ export default function RundgangVorschau({ schritte }: { schritte: { tag: string
             {` / ${n}`}
           </span>
           <button className="o-knopf o-geist o-klein o-rs-zurueck" type="button" disabled={an === 0} onClick={() => setAn(an - 1)}>
-            Zurück
+            {t.zurueck}
           </button>
           <button className="o-knopf o-klein o-rs-weiter" type="button" disabled={an === n - 1} onClick={() => setAn(an + 1)}>
-            {"Weiter "}
+            {t.weiter}
             <Pfeil />
           </button>
         </div>

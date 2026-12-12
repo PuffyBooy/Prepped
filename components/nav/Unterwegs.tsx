@@ -2,6 +2,8 @@
 import "./unterwegs.css";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useSprache } from "@/components/SprachKontext";
+import { NAV_TEXTE } from "./texte";
 
 /** so lange höchstens zeigen (falls die Navigation abbricht und sich die Adresse nie ändert) */
 const HOECHSTENS_MS = 10_000;
@@ -25,6 +27,7 @@ function seitenwechsel(e: MouseEvent): boolean {
  */
 export default function Unterwegs() {
   const pfad = usePathname();
+  const sprache = useSprache();
   const [laedt, setLaedt] = useState<string | null>(null);
   const uhr = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -64,5 +67,5 @@ export default function Unterwegs() {
   }, [aktiv]);
 
   if (!aktiv) return null;
-  return <div className="unterwegs" role="progressbar" aria-label="Seite wird geladen" />;
+  return <div className="unterwegs" role="progressbar" aria-label={NAV_TEXTE[sprache].laedt} />;
 }

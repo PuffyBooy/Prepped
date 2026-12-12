@@ -8,6 +8,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Md from "@/components/bloecke/Md";
 import { vorlesen, vorlesenMoeglich, vorlesenStoppen } from "@/lib/browser/vorlesen";
 import Ikon from "@/components/Ikon";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import type { Sprache } from "@/lib/sprache";
+import { TEXTE } from "@/components/tutor-texte";
 
 export const MAX_SEK = 90;
 const BALKEN = 9;
@@ -30,27 +33,29 @@ function aufnahmeFormat(): string | null {
 }
 
 /** Warum hier nicht aufgenommen werden kann – oder null, wenn es geht */
-export function mikroGrund(): string | null {
+export function mikroGrund(sprache: Sprache = "de"): string | null {
+  const t = TEXTE[sprache].stimme;
   if (typeof window === "undefined") return "…";
-  if (!window.isSecureContext) return "Sprechen geht nur über eine sichere Verbindung (https).";
+  if (!window.isSecureContext) return t.sicher;
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined")
     return istIos()
-      ? "Dieser Browser kann keine Aufnahmen machen. Öffne Prepped in Safari (ab iOS 14.3) – in Apps wie Instagram geht es oft nicht."
-      : "Dein Browser kann keine Aufnahmen machen. Nimm eine aktuelle Version von Chrome, Edge, Firefox oder Safari – oder tippe.";
-  if (!aufnahmeFormat()) return "Dein Browser kann keinen Ton in einem passenden Format aufnehmen. Probier Chrome, Edge oder Safari – oder tippe.";
+      ? t.iosBrowser
+      : t.browser;
+  if (!aufnahmeFormat()) return t.format;
   return null;
 }
 
 /** Verständlicher Text, wenn das Mikrofon nicht geht */
-function mikroFehler(e: unknown): string {
+function mikroFehler(e: unknown, sprache: Sprache): string {
+  const t = TEXTE[sprache].stimme;
   const name = (e as { name?: string })?.name;
   if (name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError")
     return istIos()
-      ? "Das Mikrofon ist nicht erlaubt. Am iPhone/iPad: Einstellungen → Apps → Safari → Mikrofon → „Fragen“ oder „Erlauben“, dann die Seite neu laden. Oder tippe deine Antwort."
-      : "Das Mikrofon ist nicht erlaubt. Tipp links in der Adressleiste auf das Schloss- bzw. Regler-Symbol, erlaube das Mikrofon und versuch es nochmal. Oder tippe deine Antwort.";
-  if (name === "NotFoundError" || name === "OverconstrainedError" || name === "DevicesNotFoundError") return "Kein Mikrofon gefunden. Schließ eins an – oder tippe deine Antwort.";
-  if (name === "NotReadableError" || name === "TrackStartError" || name === "AbortError") return "Das Mikrofon wird gerade von einer anderen App benutzt (z. B. Teams oder Zoom). Schließ sie und versuch es nochmal.";
-  return "Die Aufnahme hat nicht geklappt. Bitte nochmal versuchen oder tippen.";
+      ? t.nichtErlaubtIos
+      : t.nichtErlaubt;
+  if (name === "NotFoundError" || name === "OverconstrainedError" || name === "DevicesNotFoundError") return t.keinMikro;
+  if (name === "NotReadableError" || name === "TrackStartError" || name === "AbortError") return t.belegt;
+  return t.aufnahmeFehler;
 }
 
 /* ------------------------------ Aufnahme ------------------------------ */
@@ -72,6 +77,8 @@ export type Aufnahme = {
  * Aufnahme von selbst und wird abgeschrieben.
  */
 export function useAufnahme(text: (t: string) => void): Aufnahme {
+  const sprache = useSprache();
+  const st = TEXTE[sprache].stimme;
   const [zustand, setZustand] = useState<Aufnahme["zustand"]>("aus");
   const [sek, setSek] = useState(0);
   const [pegel, setPegel] = useState<number[]>(() => Array(BALKEN).fill(0.15));
@@ -124,15 +131,15 @@ export function useAufnahme(text: (t: string) => void): Aufnahme {
       form.set("ton", ton, "aufnahme");
       const a = await fetch("/api/tutor/sprache", { method: "POST", body: form, signal: abbruch.signal });
       const d = (await a.json().catch(() => ({}))) as { text?: string; fehler?: string };
-      if (!a.ok || !d.text) setFehler(d.fehler ?? "Das Abschreiben hat nicht geklappt. Bitte nochmal versuchen oder tippen.");
+      if (!a.ok || !d.text) setFehler(d.fehler ?? st.abschreibenFehler);
       else textRef.current(d.text);
     } catch (e) {
-      if ((e as Error).name !== "AbortError") setFehler("Keine Verbindung zum Server. Bitte nochmal versuchen.");
+      if ((e as Error).name !== "AbortError") setFehler(st.keineVerbindung);
     } finally {
       r.current.abschreiben = null;
       setZustand("aus");
     }
-  }, []);
+  }, [st]);
 
   const fertig = useCallback(() => {
     const rec = r.current.rec;
@@ -141,7 +148,7 @@ export function useAufnahme(text: (t: string) => void): Aufnahme {
 
   const starten = useCallback(async () => {
     setFehler(null);
-    const grund = mikroGrund();
+    const grund = mikroGrund(sprache);
     if (grund) return setFehler(grund);
     vorlesenStoppen();
     setZustand("startet");
@@ -152,7 +159,7 @@ export function useAufnahme(text: (t: string) => void): Aufnahme {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
     } catch (e) {
       setZustand("aus");
-      return setFehler(mikroFehler(e));
+      return setFehler(mikroFehler(e, sprache));
     }
     x.stream = stream;
     const format = aufnahmeFormat()!;
@@ -165,7 +172,7 @@ export function useAufnahme(text: (t: string) => void): Aufnahme {
       } catch {
         aufraeumen();
         setZustand("aus");
-        return setFehler("Dein Browser kann hier keinen Ton aufnehmen. Probier Chrome, Edge oder Safari – oder tippe.");
+        return setFehler(st.keinTon);
       }
     }
     x.rec = rec;
@@ -185,7 +192,7 @@ export function useAufnahme(text: (t: string) => void): Aufnahme {
       x.teile = [];
       if (dauer < 0.8 || ton.size < 1000) {
         setZustand("aus");
-        setFehler("Das war zu kurz. Tipp aufs Mikrofon, sprich und tipp dann auf „Fertig“.");
+        setFehler(st.zuKurz);
         return;
       }
       void hochladen(ton);
@@ -238,7 +245,7 @@ export function useAufnahme(text: (t: string) => void): Aufnahme {
       setSek(s);
       if (s >= MAX_SEK && x.rec?.state === "recording") x.rec.stop();
     }, 250);
-  }, [aufraeumen, hochladen]);
+  }, [aufraeumen, hochladen, sprache, st]);
 
   const abbrechen = useCallback(() => {
     const x = r.current;
@@ -269,11 +276,12 @@ export function Welle({ pegel, an }: { pegel: number[]; an: boolean }) {
 
 /** Leiste im Eingabefeld, solange aufgenommen oder abgeschrieben wird (statt des Textfelds) */
 export function AufnahmeLeiste({ a }: { a: Aufnahme }) {
+  const t = TEXTE[useSprache()].stimme;
   if (a.zustand === "aus") return null;
   return (
     <div className="ts-leiste" role="status">
       {a.zustand === "schreibt" ? (
-        <span className="ts-leiste-text">Schreibe ab …</span>
+        <span className="ts-leiste-text">{t.schreibeAb}</span>
       ) : (
         <>
           <span className="ts-punkt" aria-hidden="true" />
@@ -285,11 +293,11 @@ export function AufnahmeLeiste({ a }: { a: Aufnahme }) {
       )}
       <span className="reihe" style={{ gap: 6, marginLeft: "auto", flexWrap: "nowrap" }}>
         <button type="button" className="knopf geist klein" onClick={a.abbrechen}>
-          Abbrechen
+          {t.abbrechen}
         </button>
         {a.zustand !== "schreibt" && (
           <button type="button" className="knopf klein" onClick={a.fertig} disabled={a.zustand !== "nimmt"}>
-            Fertig
+            {t.fertig}
           </button>
         )}
       </span>
@@ -301,6 +309,7 @@ export function AufnahmeLeiste({ a }: { a: Aufnahme }) {
 
 /** „🔊 anhören“ unter einer Antwort (Sprachausgabe des Geräts) */
 export function Anhoeren({ text, klein = true }: { text: string; klein?: boolean }) {
+  const t = TEXTE[useSprache()].stimme;
   const [an, setAn] = useState(false);
   const [da, setDa] = useState(false);
   useEffect(() => {
@@ -318,7 +327,7 @@ export function Anhoeren({ text, klein = true }: { text: string; klein?: boolean
         if (vorlesen(text, () => setAn(false))) setAn(true);
       }}
     >
-      <Ikon name="lautsprecher" groesse={15} /> {an ? "stopp" : "anhören"}
+      <Ikon name="lautsprecher" groesse={15} /> {an ? t.stopp : t.anhoeren}
     </button>
   );
 }
@@ -330,6 +339,9 @@ export function Anhoeren({ text, klein = true }: { text: string; klein?: boolean
  * „Fertig“ schickt den abgeschriebenen Text gleich als Antwort ab, „Lieber tippen“ geht zurück zum Textfeld.
  */
 export function StimmKarte({ frage, nummer, von, antworten, tippen, gesperrt }: { frage: string; nummer: number; von: number; antworten: (text: string) => void; tippen: () => void; gesperrt: boolean }) {
+  const sprache = useSprache();
+  const t = TEXTE[sprache].stimme;
+  const m = useMeldung();
   const [gesagt, setGesagt] = useState<string | null>(null);
   const a = useAufnahme((t) => {
     setGesagt(t);
@@ -347,27 +359,27 @@ export function StimmKarte({ frage, nummer, von, antworten, tippen, gesperrt }: 
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- erst im Browser bekannt; neue Frage: einmal von selbst vorlesen */
     setKannLesen(vorlesenMoeglich());
-    setGrund(mikroGrund());
+    setGrund(mikroGrund(sprache));
     setGesagt(null);
     /* eslint-enable react-hooks/set-state-in-effect */
     if (gelesen.current === frage) return;
     gelesen.current = frage;
     const t = setTimeout(vorlesenStarten, 250);
     return () => clearTimeout(t);
-  }, [frage, vorlesenStarten]);
+  }, [frage, vorlesenStarten, sprache]);
 
   useEffect(() => () => vorlesenStoppen(), []);
 
   const nimmt = a.zustand === "nimmt" || a.zustand === "startet";
   return (
-    <section className={`ts-karte${nimmt ? " nimmt" : ""}`} aria-label={`Mündlich prüfen, Frage ${nummer} von ${von}`}>
+    <section className={`ts-karte${nimmt ? " nimmt" : ""}`} aria-label={t.karteLabel(nummer, von)}>
       <div className="ts-kopf">
         <span className="leise klein">
-          Frage {nummer} von {von}
+          {t.frageVon(nummer, von)}
         </span>
         {kannLesen && (
           <button type="button" className="ts-anhoeren gross" onClick={() => (liest ? vorlesenStoppen() : vorlesenStarten())} aria-pressed={liest}>
-            <Ikon name="lautsprecher" groesse={16} /> {liest ? "Tutor liest vor … stopp" : "Nochmal vorlesen"}
+            <Ikon name="lautsprecher" groesse={16} /> {liest ? t.liestVor : t.nochmalVorlesen}
           </button>
         )}
       </div>
@@ -375,9 +387,9 @@ export function StimmKarte({ frage, nummer, von, antworten, tippen, gesperrt }: 
         <Md text={frage} kiAntwort />
       </div>
       {a.zustand === "schreibt" ? (
-        <p className="ts-mitschrift">Schreibe deine Antwort ab …</p>
+        <p className="ts-mitschrift">{t.schreibeAntwortAb}</p>
       ) : gesagt ? (
-        <p className="ts-mitschrift">„{gesagt}“</p>
+        <p className="ts-mitschrift">{t.gesagt(gesagt)}</p>
       ) : (
         <>
           <Welle pegel={a.pegel} an={a.zustand === "nimmt"} />
@@ -386,36 +398,37 @@ export function StimmKarte({ frage, nummer, von, antworten, tippen, gesperrt }: 
             className={`ts-mic${nimmt ? " an" : ""}`}
             onClick={() => (nimmt ? a.fertig() : void a.starten())}
             disabled={gesperrt || Boolean(grund) || a.zustand === "startet"}
-            aria-label={nimmt ? "Aufnahme beenden und abschicken" : "Antwort aufnehmen"}
+            aria-label={nimmt ? t.beendenAbschicken : t.aufnehmen}
           >
             🎙
           </button>
           <p className="ts-mitschrift">
             {a.zustand === "nimmt" ? (
               <>
-                Ich höre zu … <span className="mono">{uhr(a.sek)}</span> <span className="leise">/ {uhr(MAX_SEK)}</span>
+                {t.hoereZu}
+                <span className="mono">{uhr(a.sek)}</span> <span className="leise">/ {uhr(MAX_SEK)}</span>
               </>
             ) : a.zustand === "startet" ? (
-              "Mikrofon startet …"
+              t.startet
             ) : (
-              "Tipp aufs Mikrofon und sag deine Antwort."
+              t.tippAufs
             )}
           </p>
         </>
       )}
       {(a.fehler || grund) && (
         <p className="meldung fehler klein" role="alert">
-          {a.fehler ?? grund}
+          {m(a.fehler) ?? grund}
         </p>
       )}
       <div className="reihe" style={{ gap: 8, justifyContent: "center" }}>
         {a.zustand === "nimmt" && (
           <>
             <button type="button" className="knopf" onClick={a.fertig}>
-              Fertig
+              {t.fertig}
             </button>
             <button type="button" className="knopf geist" onClick={a.abbrechen}>
-              Nochmal
+              {t.nochmal}
             </button>
           </>
         )}
@@ -428,7 +441,7 @@ export function StimmKarte({ frage, nummer, von, antworten, tippen, gesperrt }: 
             tippen();
           }}
         >
-          Lieber tippen
+          {t.lieberTippen}
         </button>
       </div>
     </section>

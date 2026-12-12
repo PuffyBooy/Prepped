@@ -3,6 +3,8 @@
 import "./mitdenken.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { mitdenkenAn, useMitdenken } from "./an";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * „Gespeichert ✓“ (Schalter „mitdenken“): ein einheitlicher kleiner Hinweis neben Feldern und Knöpfen, die bisher
@@ -93,26 +95,20 @@ export function useGespeichert({ fehlerStill = false }: { fehlerStill?: boolean 
   return { zustand: stand.zustand, bei: stand.bei, merken, nochmal };
 }
 
-const TEXT: Record<SpeicherZustand, string> = {
-  speichert: "Speichert …",
-  ok: "Gespeichert ✓",
-  fehler: "Nicht gespeichert",
-  offline: "Kein Netz – nicht gespeichert",
-};
-
 /** Der Hinweis selbst. Die Live-Region ist immer da (sonst lesen Screenreader die erste Meldung nicht vor). */
 export default function Gespeichert({ g, fuer, className }: { g: GespeichertStand; fuer?: string; className?: string }) {
   const an = useMitdenken();
+  const t = TEXTE[useSprache()].gespeichert;
   if (!an) return null;
   const zustand = fuer === undefined || g.bei === fuer ? g.zustand : null;
   return (
     <span className={`gespeichert${zustand ? ` gs-${zustand}` : ""}${className ? ` ${className}` : ""}`} role="status" aria-live="polite" data-gespeichert={zustand ?? ""}>
-      {zustand && TEXT[zustand]}
+      {zustand && t[zustand]}
       {(zustand === "fehler" || zustand === "offline") && (
         <>
           {" – "}
           <button type="button" className="gs-nochmal" onClick={g.nochmal}>
-            nochmal versuchen
+            {t.nochmal}
           </button>
         </>
       )}

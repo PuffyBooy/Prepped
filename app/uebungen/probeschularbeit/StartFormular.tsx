@@ -2,8 +2,11 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import Auswahl from "@/components/Auswahl";
-import { NOTE_TEXT, schluesselPruefen, schluesselTabelle } from "@/lib/notenschluessel";
+import { schluesselPruefen, schluesselTabelle } from "@/lib/notenschluessel";
 import { probeNeuAktion } from "./aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { noteText } from "../texte";
+import { TEXTE } from "./texte";
 
 type Fach = { slug: string; name: string; themen: { id: string; titel: string }[] };
 type Pruefung = { id: string; text: string; fach: string; themen: string[]; schluessel: number[] | null };
@@ -24,6 +27,9 @@ export default function StartFormular({
   dauern: { minuten: number; name: string; aufgaben: number }[];
   start: { fach: string | null; pruefung: string | null };
 }) {
+  const sprache = useSprache();
+  const t = TEXTE[sprache];
+  const m = useMeldung();
   const router = useRouter();
   const startPruefung = pruefungen.find((p) => p.id === start.pruefung) ?? null;
   const startFach = startPruefung?.fach ?? (faecher.some((f) => f.slug === start.fach) ? start.fach! : faecher[0].slug);
@@ -37,7 +43,8 @@ export default function StartFormular({
   const [laeuft, starten] = useTransition();
   const fachThemen = faecher.find((f) => f.slug === fach)?.themen ?? [];
   const schluessel = schluesselPruefen(grenzen.map(Number));
-  const herkunft = pruefung?.schluessel ? "von deiner Lehrkraft" : eigeneSchluessel[fach] ? "dein eigener" : "Beispiel";
+  const herkunftArt = pruefung?.schluessel ? "lehrkraft" : eigeneSchluessel[fach] ? "eigen" : "beispiel";
+  const herkunft = t.herkunft[herkunftArt];
   const dauer = dauern.find((d) => d.minuten === minuten) ?? dauern[0];
   // grobe Vorschau in Punkten (die echte Summe steht nach dem Bauen fest)
   const vorschauMax = dauer.aufgaben * 4;
@@ -50,7 +57,7 @@ export default function StartFormular({
         e.preventDefault();
         setMeldung(null);
         if (!schluessel) {
-          setMeldung("Der Notenschlüssel passt nicht: vier Grenzen in Prozent, von oben nach unten kleiner.");
+          setMeldung(t.falscherSchluessel);
           return;
         }
         starten(async () => {
@@ -62,7 +69,7 @@ export default function StartFormular({
     >
       {pruefungen.length > 0 && (
         <div className="feld">
-          <label htmlFor="ps-pruefung">Für eine Prüfung aus deinem Kalender (optional)</label>
+          <label htmlFor="ps-pruefung">{t.pruefung}</label>
           <Auswahl
             className="eingabe"
             id="ps-pruefung"
@@ -78,7 +85,7 @@ export default function StartFormular({
               setGrenzen(schluesselFuer(p?.fach ?? fach, p).map(String));
             }}
           >
-            <option value="">– keine bestimmte –</option>
+            <option value="">{t.keine}</option>
             {pruefungen.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.text}
@@ -89,7 +96,7 @@ export default function StartFormular({
       )}
 
       <div className="feld">
-        <label htmlFor="ps-fach">Fach</label>
+        <label htmlFor="ps-fach">{t.fach}</label>
         <Auswahl
           className="eingabe"
           id="ps-fach"
@@ -110,52 +117,50 @@ export default function StartFormular({
       </div>
 
       <fieldset className="themen-auswahl">
-        <legend>Themen</legend>
-        {fachThemen.length === 0 && <p className="leise klein">In diesem Fach gibt es noch keine Themen.</p>}
+        <legend>{t.themen}</legend>
+        {fachThemen.length === 0 && <p className="leise klein">{t.keineThemen}</p>}
         {fachThemen
-          .filter((t) => !pruefung || pruefung.themen.includes(t.id))
-          .map((t) => (
-            <label key={t.id} className="haken">
-              <input type="checkbox" name="themen" value={t.id} checked={themen.includes(t.id)} onChange={(e) => setThemen((x) => (e.target.checked ? [...x, t.id] : x.filter((y) => y !== t.id)))} />
-              <span>{t.titel}</span>
+          .filter((th) => !pruefung || pruefung.themen.includes(th.id))
+          .map((th) => (
+            <label key={th.id} className="haken">
+              <input type="checkbox" name="themen" value={th.id} checked={themen.includes(th.id)} onChange={(e) => setThemen((x) => (e.target.checked ? [...x, th.id] : x.filter((y) => y !== th.id)))} />
+              <span>{th.titel}</span>
             </label>
           ))}
       </fieldset>
 
       <fieldset className="stapel" style={{ border: 0, padding: 0, margin: 0, gap: 8 }}>
         <legend className="klein" style={{ fontWeight: 700, marginBottom: 6 }}>
-          Dauer
+          {t.dauer}
         </legend>
         <div className="ps-wahl">
           {dauern.map((d) => (
             <button key={d.minuten} type="button" className="ps-option" aria-pressed={d.minuten === minuten} onClick={() => setMinuten(d.minuten)} data-minuten={d.minuten}>
               <b>{d.name}</b>
-              <small>
-                {d.minuten} min · etwa {d.aufgaben} Aufgaben
-              </small>
+              <small>{t.dauerText(d.minuten, d.aufgaben)}</small>
             </button>
           ))}
         </div>
       </fieldset>
 
-      <details className="stapel" open={herkunft !== "Beispiel"}>
+      <details className="stapel" open={herkunftArt !== "beispiel"}>
         <summary>
-          <b>Notenschlüssel</b> <span className="leise klein">({herkunft}: ab {grenzen.join(" / ")} %)</span>
+          <b>{t.schluessel}</b> <span className="leise klein">{t.schluesselAb(herkunft, grenzen.join(" / "))}</span>
         </summary>
         <table className="ps-schluessel" data-test="schluessel">
           <thead>
             <tr>
-              <th>Note</th>
+              <th>{t.note}</th>
               <th></th>
-              <th>ab … % der Punkte</th>
-              <th>z. B. bei {vorschauMax} Punkten</th>
+              <th>{t.abProzent}</th>
+              <th>{t.zB(vorschauMax)}</th>
             </tr>
           </thead>
           <tbody>
-            {(schluessel ? schluesselTabelle(vorschauMax, schluessel) : [1, 2, 3, 4, 5].map((note) => ({ note, text: NOTE_TEXT[note], von: 0, bis: 0, prozent: 0 }))).map((z) => (
+            {(schluessel ? schluesselTabelle(vorschauMax, schluessel) : [1, 2, 3, 4, 5].map((note) => ({ note, text: noteText(note, sprache), von: 0, bis: 0, prozent: 0 }))).map((z) => (
               <tr key={z.note} className={z.note === 2 ? "ziel" : undefined}>
                 <td>{z.note}</td>
-                <td>{z.text}</td>
+                <td>{noteText(z.note, sprache)}</td>
                 <td>
                   {z.note < 5 ? (
                     <input
@@ -164,38 +169,38 @@ export default function StartFormular({
                       min={1}
                       max={100}
                       value={grenzen[z.note - 1]}
-                      aria-label={`Note ${z.note} ab Prozent`}
+                      aria-label={t.noteAb(z.note)}
                       name={`grenze-${z.note}`}
                       onChange={(e) => setGrenzen((g) => g.map((x, i) => (i === z.note - 1 ? e.target.value : x)))}
                     />
                   ) : (
-                    <span className="leise">darunter</span>
+                    <span className="leise">{t.darunter}</span>
                   )}
                 </td>
-                <td className="leise klein">{schluessel ? (z.note < 5 ? `${z.von}–${z.bis}` : `unter ${z.bis + 1}`) : "–"}</td>
+                <td className="leise klein">{schluessel ? (z.note < 5 ? `${z.von}–${z.bis}` : t.unter(z.bis + 1)) : "–"}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="ps-hinweis" style={{ margin: 0 }}>
-          Standard ist der Beispiel-Schlüssel (ab {standard[3]} % positiv). Kennst du den echten Schlüssel deiner Lehrkraft, trag ihn ein – Prepped merkt ihn sich für dieses Fach.
-          {pruefung?.schluessel ? " Diesen Schlüssel hat deine Lehrkraft bei der Prüfung eingetragen." : ""}
+          {t.schluesselHinweis(standard[3])}
+          {pruefung?.schluessel ? t.vonLehrkraft : ""}
         </p>
         <button type="button" className="knopf geist klein" style={{ justifySelf: "start" }} onClick={() => setGrenzen(standard.map(String))}>
-          Beispiel-Schlüssel
+          {t.beispielSchluessel}
         </button>
       </details>
 
       {meldung && (
         <p className="meldung fehler klein" role="status">
-          {meldung}
+          {m(meldung)}
         </p>
       )}
       <button className="knopf lime gross" type="submit" disabled={laeuft || !themen.length} style={{ justifySelf: "start" }}>
-        {laeuft ? "Wird gestartet …" : "Probeschularbeit erstellen"}
+        {laeuft ? t.startet : t.erstellen}
       </button>
       <p className="leise klein" style={{ margin: 0 }}>
-        Die KI braucht meist 20–60 Sekunden. Die Uhr läuft erst, wenn du auf „Los“ tippst.
+        {t.startHinweis}
       </p>
     </form>
   );

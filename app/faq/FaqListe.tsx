@@ -4,11 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Antwort } from "@/components/oeffentlich/Fragen";
 import { MarkHaken } from "@/components/oeffentlich/Symbole";
 import { antwortText, type FragenGruppe } from "@/lib/faq";
+import { link, type Sprache } from "@/lib/sprache";
+import { TEXTE } from "./texte";
 
 const norm = (s: string) => s.toLocaleLowerCase("de").normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 /** FAQ mit Suchfeld („/“ springt hinein), Themen-Chips und Themenliste links. Ohne JavaScript stehen alle Fragen da. */
-export default function FaqListe({ gruppen }: { gruppen: FragenGruppe[] }) {
+export default function FaqListe({ gruppen, sprache = "de" }: { gruppen: FragenGruppe[]; sprache?: Sprache }) {
+  const t = TEXTE[sprache];
   const [q, setQ] = useState("");
   const [kat, setKat] = useState("alle");
   const [sichtbar, setSichtbar] = useState(gruppen[0]?.kat ?? "");
@@ -47,36 +50,36 @@ export default function FaqListe({ gruppen }: { gruppen: FragenGruppe[] }) {
     <>
       <section className="o-seitenheld o-mitte" aria-labelledby="titel">
         <div className="o-innen">
-          <nav className="o-pfad" aria-label="Pfad">
-            <Link href="/">prepped</Link>
+          <nav className="o-pfad" aria-label={t.kopf.pfad}>
+            <Link href={link(sprache, "/")}>prepped</Link>
             <span>/</span>
-            <span>FAQ</span>
+            <span>{t.kopf.faq}</span>
           </nav>
           <span className="o-etikett">
             <span className="o-punkt" />
-            {alle} Antworten
+            {t.kopf.antworten(alle)}
           </span>
           <h1 id="titel">
-            {"Fragen? "}
+            {t.kopf.titel}
             <span className="o-mark">
-              Abgehakt.
+              {t.kopf.abgehakt}
               <MarkHaken />
             </span>
           </h1>
-          <p className="o-unter">Für dich, für deine Eltern und für deine Schule. Tipp ein Stichwort oder wähl ein Thema.</p>
+          <p className="o-unter">{t.kopf.unter}</p>
           <form className="o-suche-gross o-fq-suche" role="search" onSubmit={(e) => e.preventDefault()}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-3.5-3.5" />
             </svg>
             <label className="o-nur-sr" htmlFor="fq-q">
-              Fragen durchsuchen
+              {t.kopf.sucheLabel}
             </label>
-            <input ref={feld} id="fq-q" type="search" placeholder="z. B. gratis, Daten, Matura" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input ref={feld} id="fq-q" type="search" placeholder={t.kopf.sucheBeispiel} autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
             <kbd>/</kbd>
           </form>
-          <div className="o-chips o-fq-chips" role="group" aria-label="Kategorien">
-            {[{ kat: "alle", titel: "Alle", n: alle }, ...gruppen.map((g) => ({ kat: g.kat, titel: g.titel, n: g.fragen.length }))].map((c) => (
+          <div className="o-chips o-fq-chips" role="group" aria-label={t.kopf.kategorien}>
+            {[{ kat: "alle", titel: t.kopf.alle, n: alle }, ...gruppen.map((g) => ({ kat: g.kat, titel: g.titel, n: g.fragen.length }))].map((c) => (
               <button key={c.kat} className="o-chip-f" type="button" aria-pressed={kat === c.kat} onClick={() => setKat(c.kat)}>
                 {c.titel} <small>{c.n}</small>
               </button>
@@ -84,11 +87,11 @@ export default function FaqListe({ gruppen }: { gruppen: FragenGruppe[] }) {
           </div>
         </div>
       </section>
-      <section className="o-abschnitt o-eng" aria-label="Fragen und Antworten">
+      <section className="o-abschnitt o-eng" aria-label={t.liste.label}>
         <div className="o-innen o-fq-raster">
           <aside className="o-fq-seite">
-            <span className="o-klabel">Themen</span>
-            <nav className="o-fq-nav" aria-label="Themen">
+            <span className="o-klabel">{t.liste.themen}</span>
+            <nav className="o-fq-nav" aria-label={t.liste.themen}>
               {gruppen.map((g) => (
                 <a key={g.id} href={`#${g.id}`} className={sichtbar === g.kat ? "o-an" : undefined}>
                   <span>{g.titel}</span>
@@ -97,10 +100,10 @@ export default function FaqListe({ gruppen }: { gruppen: FragenGruppe[] }) {
               ))}
             </nav>
             <div className="o-fq-hilfe">
-              <b>Wie geht das genau?</b>
-              <p>Schritt-für-Schritt-Anleitungen findest du im Hilfe-Center.</p>
+              <b>{t.liste.hilfeTitel}</b>
+              <p>{t.liste.hilfeText}</p>
               <Link className="o-knopf o-klein o-hell" href="/hilfe">
-                Zur Hilfe
+                {t.liste.hilfeKnopf}
               </Link>
             </div>
           </aside>
@@ -127,7 +130,9 @@ export default function FaqListe({ gruppen }: { gruppen: FragenGruppe[] }) {
             )}
             {anzahl === 0 && (
               <p className="o-fq-leer">
-                Dazu haben wir noch keine Antwort. <a href="#frage">Schreib uns</a>, wir ergänzen sie.
+                {t.liste.leer}
+                <a href="#frage">{t.liste.leerLink}</a>
+                {t.liste.leerEnde}
               </p>
             )}
           </div>

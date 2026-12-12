@@ -1,8 +1,11 @@
 "use client";
 import { useState } from "react";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /** Kleiner Knopf „Kopieren“ (z. B. für die Nummer #1047) */
-export default function Kopieren({ text, label = "Kopieren" }: { text: string; label?: string }) {
+export default function Kopieren({ text, label }: { text: string; label?: string }) {
+  const t = TEXTE[useSprache()].kopieren;
   const [ok, setOk] = useState(false);
   return (
     <button
@@ -18,7 +21,7 @@ export default function Kopieren({ text, label = "Kopieren" }: { text: string; l
         }
       }}
     >
-      {ok ? "Kopiert ✓" : label}
+      {ok ? t.kopiert : (label ?? t.kopieren)}
     </button>
   );
 }

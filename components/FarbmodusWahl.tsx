@@ -1,12 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { aktuellerFarbmodus, FarbSymbol, farbmodusSetzen, type Modus } from "@/components/FarbmodusKnopf";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "@/components/kleine-texte";
 
-const OPTIONEN: { wert: Modus; text: string }[] = [
-  { wert: "auto", text: "Automatisch" },
-  { wert: "light", text: "Hell" },
-  { wert: "dark", text: "Dunkel" },
-];
+// Wörter dazu: components/kleine-texte.ts (farbe.optionen)
+const OPTIONEN: Modus[] = ["auto", "light", "dark"];
 
 /**
  * Hell / Dunkel / Automatisch (wie am Gerät) als drei Knöpfe nebeneinander.
@@ -14,6 +13,7 @@ const OPTIONEN: { wert: Modus; text: string }[] = [
  */
 export default function FarbmodusWahl({ mitText = false }: { mitText?: boolean }) {
   const [modus, setModus] = useState<Modus>("auto");
+  const t = TEXTE[useSprache()].farbe;
 
   // erst im Browser nachsehen, was eingestellt ist (der Server kennt nur das Cookie)
   useEffect(() => {
@@ -27,8 +27,8 @@ export default function FarbmodusWahl({ mitText = false }: { mitText?: boolean }
   }, []);
 
   return (
-    <div className={`farbwahl${mitText ? " mit-text" : ""}`} role="radiogroup" aria-label="Darstellung">
-      {OPTIONEN.map((o) => (
+    <div className={`farbwahl${mitText ? " mit-text" : ""}`} role="radiogroup" aria-label={t.darstellung}>
+      {OPTIONEN.map((wert) => ({ wert, text: t.optionen[wert] })).map((o) => (
         <button
           key={o.wert}
           type="button"

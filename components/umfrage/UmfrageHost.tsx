@@ -2,7 +2,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import UmfrageNachfrage from "@/components/umfrage/UmfrageNachfrage";
 import { umfrageAntwortSenden, umfragePost, type UmfrageAnfrage } from "@/components/umfrage/umfrage-client";
-import { GESICHTER, stelleInfo, UMFRAGE_EREIGNIS, type UmfrageStelle } from "@/lib/umfragen-stellen";
+import { UMFRAGE_EREIGNIS, type UmfrageStelle } from "@/lib/umfragen-stellen";
+import { useSprache } from "@/components/SprachKontext";
+import { gesichter, stelleText, TEXTE } from "@/components/umfrage/texte";
 
 const EMPFEHLUNG_GEPRUEFT = "prepped-umfrage-empfehlung";
 const EMPFEHLUNG_NACH_MS = 25_000;
@@ -17,6 +19,8 @@ type Offen = { stelle: UmfrageStelle; bezug: string; fach: string; freitext: boo
  * Dazu einmal pro Browser-Sitzung nach 25 Sekunden die Frage nach dem Weiterempfehlen (Server prüft „ab 14 Tagen“).
  */
 export default function UmfrageHost() {
+  const sprache = useSprache();
+  const t = TEXTE[sprache];
   const [offen, setOffen] = useState<Offen | null>(null);
   const [schritt, setSchritt] = useState<"frage" | "nachfrage" | "danke">("frage");
   const [wert, setWert] = useState<number | null>(null);
@@ -74,7 +78,7 @@ export default function UmfrageHost() {
   });
 
   if (!offen) return null;
-  const info = stelleInfo(offen.stelle);
+  const info = stelleText(offen.stelle, sprache);
 
   function waehlen(w: number) {
     if (!offen) return;
@@ -92,17 +96,17 @@ export default function UmfrageHost() {
     <div className="umfrage-karte" role="dialog" aria-labelledby={titelId} data-stelle={offen.stelle}>
       <div className="umfrage-kopf">
         <p id={titelId} className="umfrage-frage">
-          {schritt === "danke" ? "Danke! Das hilft uns sehr." : info.frage}
+          {schritt === "danke" ? t.dankeSehr : info.frage}
         </p>
         {schritt !== "danke" && (
-          <button type="button" className="umfrage-zu" aria-label="Schließen" onClick={() => zu(true)}>
+          <button type="button" className="umfrage-zu" aria-label={t.schliessen} onClick={() => zu(true)}>
             ×
           </button>
         )}
       </div>
       {schritt === "frage" && info.art === "gesichter" && (
         <div className="umfrage-gesichter" role="group" aria-label={info.frage}>
-          {GESICHTER.map((g) => (
+          {gesichter(sprache).map((g) => (
             <button key={g.wert} type="button" className="umfrage-gesicht" aria-label={g.text} title={g.text} onClick={() => waehlen(g.wert)}>
               <span aria-hidden="true">{g.zeichen}</span>
             </button>
@@ -119,8 +123,8 @@ export default function UmfrageHost() {
             ))}
           </div>
           <div className="umfrage-skala-ende" aria-hidden="true">
-            <span>gar nicht</span>
-            <span>sehr gern</span>
+            <span>{t.garNicht}</span>
+            <span>{t.sehrGern}</span>
           </div>
         </div>
       )}

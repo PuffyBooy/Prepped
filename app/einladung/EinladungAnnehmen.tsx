@@ -1,8 +1,12 @@
 "use client";
 import { useState, useTransition } from "react";
 import { einladungAnnehmen } from "./aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 export default function EinladungAnnehmen({ token }: { token: string }) {
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const [laeuft, starten] = useTransition();
   const [fehler, setFehler] = useState<string | null>(null);
   return (
@@ -18,11 +22,11 @@ export default function EinladungAnnehmen({ token }: { token: string }) {
           })
         }
       >
-        {laeuft ? "Einen Moment …" : "Einladung annehmen"}
+        {laeuft ? t.moment : t.annehmen}
       </button>
       {fehler && (
         <p className="meldung fehler" role="alert">
-          {fehler}
+          {m(fehler)}
         </p>
       )}
     </div>

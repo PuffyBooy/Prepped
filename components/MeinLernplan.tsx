@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useAbgehakt } from "@/components/PrepListe";
 import { lernplanRechnen, type PrepPunkt } from "@/lib/lernplan";
+import { useSprache } from "@/components/SprachKontext";
+import { HINWEIS_TEXTE } from "@/components/hinweise-texte";
 
 /**
  * Prüfungskalender der Gruppe: „Mein Lernplan“ zu einer Prüfung – was heute dran ist und wie weit die EIGENE Checkliste
@@ -10,6 +12,7 @@ import { lernplanRechnen, type PrepPunkt } from "@/lib/lernplan";
  * Plan (lib/lernplan.ts). Abgehakt wird auf der Prüfungsseite.
  */
 export default function MeinLernplan({ pruefungId, punkte, tage }: { pruefungId: string; punkte: PrepPunkt[]; tage: number }) {
+  const t = HINWEIS_TEXTE[useSprache()].lernplan;
   const { erledigt } = useAbgehakt(pruefungId);
   const plan = lernplanRechnen(punkte, erledigt, tage);
   const zur = `/pruefungen/${pruefungId}`;
@@ -17,16 +20,16 @@ export default function MeinLernplan({ pruefungId, punkte, tage }: { pruefungId:
   if (punkte.length === 0) {
     return (
       <p className="leise klein" data-test="lernplan">
-        <b>Mein Lernplan:</b> noch keine Themen eingetragen.{" "}
-        <Link href={zur}>Was kommt dran?</Link>
+        <b>{t.titelDoppelpunkt}</b>{t.keineThemen}{" "}
+        <Link href={zur}>{t.wasKommt}</Link>
       </p>
     );
   }
 
   let heuteText: ReactNode;
-  if (plan.offen === 0) heuteText = "alles abgehakt – du bist prepped.";
-  else if (tage <= 0) heuteText = "Heute ist die Prüfung – viel Erfolg!";
-  else if (tage === 1) heuteText = "nur noch wiederholen – Lernkarten und Probetest.";
+  if (plan.offen === 0) heuteText = t.allesAbgehakt;
+  else if (tage <= 0) heuteText = t.heuteIst;
+  else if (tage === 1) heuteText = t.wiederholen;
   else
     heuteText = (
       <>
@@ -43,21 +46,21 @@ export default function MeinLernplan({ pruefungId, punkte, tage }: { pruefungId:
   return (
     <div className="mein-lernplan" data-test="lernplan">
       <div className="mein-lernplan-kopf">
-        <b>Mein Lernplan</b>
+        <b>{t.titel}</b>
         <span className="prep-fortschritt">
-          <span className="prep-balken" role="progressbar" aria-valuemin={0} aria-valuemax={punkte.length} aria-valuenow={plan.fertig} aria-label="Abgehakt">
+          <span className="prep-balken" role="progressbar" aria-valuemin={0} aria-valuemax={punkte.length} aria-valuenow={plan.fertig} aria-label={t.abgehakt}>
             <i style={{ width: `${plan.prozent}%` }} />
           </span>
           <span className="klein" data-test="lernplan-stand">
-            {plan.fertig}/{punkte.length} abgehakt
+            {t.stand(plan.fertig, punkte.length)}
           </span>
         </span>
       </div>
       <p className="klein" data-test="lernplan-heute">
-        <b>Heute dran:</b> {heuteText}
+        <b>{t.heuteDran}</b> {heuteText}
       </p>
       <Link href={zur} className="klein">
-        Zur Checkliste →
+        {t.zurCheckliste}
       </Link>
     </div>
   );

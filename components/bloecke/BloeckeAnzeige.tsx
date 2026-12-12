@@ -11,6 +11,8 @@ import MatheBaustein from "./Mathe";
 import { useBeiAbgabe, useUebung } from "./uebung-kontext";
 import FaecherBaustein from "./FaecherBausteine";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /** url: nur bei Links (YouTube/Vimeo für Video-Stellen) */
 export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number; url?: string };
@@ -19,7 +21,8 @@ type Props = { bloecke: SeitenBlock[]; materialien: Record<number, MaterialInfo>
 
 /** Zeigt eine Seite aus Bausteinen an (für Schüler und als Vorschau im Editor), auch mit Layout-Blöcken. */
 export default function BloeckeAnzeige({ bloecke, materialien }: Props) {
-  if (bloecke.length === 0) return <p className="leise">Diese Seite ist noch leer.</p>;
+  const t = TEXTE[useSprache()].anzeige;
+  if (bloecke.length === 0) return <p className="leise">{t.leer}</p>;
   return (
     <div className="bk-seite">
       <Liste bloecke={bloecke} materialien={materialien} />
@@ -65,6 +68,7 @@ function LayoutAnzeige({ b, materialien }: { b: LayoutBlock; materialien: Record
 
 /** Ein einzelner Inhalts-Block (auch für den Baukasten, lib/baukasten/puck-config.tsx) */
 export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record<number, MaterialInfo> }) {
+  const texte = TEXTE[useSprache()];
   switch (b.typ) {
     case "ueberschrift":
       return b.text ? <h2 className="bk-ueberschrift">{b.text}</h2> : null;
@@ -74,7 +78,7 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
       return (
         <aside className={`bk-kasten bk-${b.art}`}>
           <b className="bk-kasten-titel">
-            {KASTEN_NAME[b.art]}
+            {texte.kasten[b.art] ?? KASTEN_NAME[b.art]}
             {b.titel ? `: ${b.titel}` : ""}
           </b>
           <Md text={b.md} />
@@ -164,7 +168,7 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
             <small>
               {b.text ? `${b.text} · ` : ""}
               {l.dienst ? `${l.dienst} · ` : ""}
-              {l.host} – öffnet sich in einem neuen Fenster
+              {l.host} – {texte.anzeige.neuesFenster}
             </small>
           </span>
         </a>
@@ -179,6 +183,7 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
  * (öffnet den eigenen Betrachter des Handys). Herunterladen geht immer.
  */
 function PdfAnzeige({ m, titel }: { m: MaterialInfo; titel: string }) {
+  const t = TEXTE[useSprache()].anzeige;
   const src = `/api/material/${m.id}`;
   return (
     <figure className="bk-pdf">
@@ -191,10 +196,10 @@ function PdfAnzeige({ m, titel }: { m: MaterialInfo; titel: string }) {
         </span>
         <span className="bk-pdf-knoepfe">
           <a className="knopf geist klein" href={src} target="_blank" rel="noopener">
-            ↗ PDF öffnen
+            {t.pdfOeffnen}
           </a>
           <a className="knopf geist klein" href={`${src}?download=1`}>
-            ⤓ Herunterladen
+            {t.herunterladen}
           </a>
         </span>
       </figcaption>
@@ -213,6 +218,7 @@ function Lernkarten({ blockId, titel, karten }: { blockId: string; titel: string
   const [umgedreht, setUmgedreht] = useState(false);
   const rundeGemeldet = useRef(false);
   const { pruefung, abgegeben } = useUebung();
+  const t = TEXTE[useSprache()].anzeige;
   if (karten.length === 0) return null;
   const k = karten[Math.min(i, karten.length - 1)];
   const gehe = (n: number) => {
@@ -227,21 +233,21 @@ function Lernkarten({ blockId, titel, karten }: { blockId: string; titel: string
   return (
     <section className="bk-lernkarten">
       <header>
-        <h3>{titel || "Lernkarten"}</h3>
+        <h3>{titel || t.lernkarten}</h3>
         <span className="leise klein">
-          Karte {i + 1} von {karten.length}
+          {t.karteVon(i + 1, karten.length)}
         </span>
       </header>
       <button type="button" className={`bk-karte${umgedreht ? " hinten" : ""}`} onClick={() => setUmgedreht((u) => !u)} aria-live="polite">
-        <span className="bk-karte-seite">{umgedreht ? "Rückseite" : "Vorderseite"} · zum Umdrehen tippen</span>
+        <span className="bk-karte-seite">{umgedreht ? t.rueckseite : t.vorderseite} · {t.umdrehen}</span>
         <Md text={umgedreht ? k.hinten : k.vorne} />
       </button>
       <div className="reihe" style={{ gap: 8, justifyContent: "center" }}>
         <button type="button" className="knopf geist klein" onClick={() => gehe(i - 1)}>
-          ← Zurück
+          {t.zurueck}
         </button>
         <button type="button" className="knopf klein" onClick={() => gehe(i + 1)}>
-          Weiter →
+          {t.weiter}
         </button>
       </div>
     </section>
@@ -252,6 +258,7 @@ type QuizFrage = { frage: string; antworten: string[]; richtig: number; erklaeru
 
 function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; fragen: QuizFrage[] }) {
   const { melden, pruefung, abgegeben } = useUebung();
+  const t = TEXTE[useSprache()].anzeige;
   const [wahl, setWahl] = useState<Record<number, number>>({});
   const [geprueft, setGeprueft] = useState(false);
   const auswerten = () => {
@@ -265,7 +272,7 @@ function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; frag
   const richtig = fragen.filter((f, i) => wahl[i] === f.richtig).length;
   return (
     <section className="bk-quiz">
-      <h3>{titel || "Quiz"}</h3>
+      <h3>{titel || t.quiz}</h3>
       <ol>
         {fragen.map((f, i) => (
           <li key={i}>
@@ -302,7 +309,7 @@ function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; frag
         {geprueft ? (
           <>
             <b>
-              {richtig} von {fragen.length} richtig
+              {t.richtigVon(richtig, fragen.length)}
             </b>
             {!pruefung && (
               <button
@@ -313,14 +320,14 @@ function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; frag
                   setGeprueft(false);
                 }}
               >
-                Nochmal
+                {t.nochmal}
               </button>
             )}
           </>
         ) : (
           !pruefung && (
             <button type="button" className="knopf klein" onClick={auswerten} disabled={Object.keys(wahl).length === 0}>
-              Auswerten
+              {t.auswerten}
             </button>
           )
         )}
@@ -331,6 +338,7 @@ function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; frag
 
 function Video({ b, m }: { b: Extract<Block, { typ: "video" }>; m?: MaterialInfo }) {
   const [laden, setLaden] = useState(false);
+  const t = TEXTE[useSprache()].anzeige;
   if (m) {
     return (
       <figure className="bk-video">
@@ -347,7 +355,7 @@ function Video({ b, m }: { b: Extract<Block, { typ: "video" }>; m?: MaterialInfo
       {laden ? (
         <iframe
           src={link.einbettung + "&autoplay=1"}
-          title={b.titel || `Video (${name})`}
+          title={b.titel || t.video(name)}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
@@ -357,8 +365,8 @@ function Video({ b, m }: { b: Extract<Block, { typ: "video" }>; m?: MaterialInfo
           <span className="bk-play" aria-hidden>
             ▶
           </span>
-          <b>{b.titel || "Video abspielen"}</b>
-          <small>Wird von {name} geladen. Erst mit dem Klick werden Daten an {name} übertragen.</small>
+          <b>{b.titel || t.videoAbspielen}</b>
+          <small>{t.videoGeladen(name)}</small>
         </button>
       )}
       {laden && b.titel && <figcaption>{b.titel}</figcaption>}
@@ -378,6 +386,7 @@ export function videoStelleQuelle(m: MaterialInfo, start: number): { art: "datei
 /** Verweis auf eine Stelle im Video: ein Klick spielt es eingebettet genau ab dort */
 function VideoStelle({ b, m }: { b: Extract<Block, { typ: "video-stelle" }>; m?: MaterialInfo }) {
   const [offen, setOffen] = useState(false);
+  const t = TEXTE[useSprache()].anzeige;
   if (!m) return null;
   const quelle = videoStelleQuelle(m, b.start);
   if (!quelle) return null;
@@ -387,10 +396,10 @@ function VideoStelle({ b, m }: { b: Extract<Block, { typ: "video-stelle" }>; m?:
         <span aria-hidden>📺</span>
         <span>
           <b>
-            Im Video „{m.titel}“ ab {zeitText(b.start)}
+            {t.imVideo(m.titel, zeitText(b.start))}
           </b>
           {b.titel && <small>{b.titel}</small>}
-          {quelle.anbieter && !offen && <small className="leise">Wird von {quelle.anbieter} geladen – erst mit dem Klick.</small>}
+          {quelle.anbieter && !offen && <small className="leise">{t.videoGeladenKurz(quelle.anbieter)}</small>}
         </span>
         <span className="bk-video-stelle-pfeil" aria-hidden>
           {offen ? "▴" : "▶"}
@@ -410,7 +419,7 @@ function VideoStelle({ b, m }: { b: Extract<Block, { typ: "video-stelle" }>; m?:
             }}
           />
         ) : (
-          <iframe src={quelle.src} title={`${m.titel} ab ${zeitText(b.start)}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+          <iframe src={quelle.src} title={t.videoAb(m.titel, zeitText(b.start))} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
         ))}
     </div>
   );

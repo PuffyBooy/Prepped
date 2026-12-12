@@ -3,55 +3,66 @@ import Link from "next/link";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
 import { DEMO_STUNDEN } from "@/lib/demo";
-import { KEIN_ABO, oeffentlicheLage } from "@/lib/oeffentlich";
+import { HINWEISE, oeffentlicheLage } from "@/lib/oeffentlich";
 import { nutzerLesen } from "@/lib/session";
+import { link } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import DemoWahl from "./DemoWahl";
 import RundgangVorschau from "./RundgangVorschau";
+import { TEXTE } from "./texte";
 import "../landing.css";
 
-export const metadata: Metadata = oeffentlicheSeite({
-  titel: "Demo: Prepped ohne Anmeldung ausprobieren · Prepped",
-  beschreibung: "Prepped mit einem Klick ausprobieren: als Schüler:in oder Lehrkraft, mit fertiger Beispielklasse. Ohne Login, ohne E-Mail.",
-  pfad: "/demo",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].meta;
+  // keine eigene /en-Adresse: die Demo folgt der gewählten Sprache (lib/sprache.ts folgtGewaehlterSprache)
+  return oeffentlicheSeite({ titel: t.titel, beschreibung: t.beschreibung, pfad: "/demo", sprache });
+}
 
 /** Demo (Etappe 6, Vorlage demo): Rolle wählen, eigene Beispielklasse starten (DemoWahl → demoStarten), Rundgang-Vorschau. */
 export default async function DemoSeite() {
   // Schalter „demo“ aus: app/demo/layout.tsx zeigt stattdessen „Gerade abgeschaltet“
-  const [{ sp }, ich] = await Promise.all([oeffentlicheLage(), nutzerLesen()]);
+  const [{ sp }, ich, sprache] = await Promise.all([oeffentlicheLage(), nutzerLesen(), spracheAktuell()]);
+  const t = TEXTE[sprache];
+  const v = t.vorschau;
   return (
     <OeffentlicherRahmen seite="demo" familie="f2">
       <section className="o-seitenheld o-mitte" aria-labelledby="titel">
         <div className="o-innen">
-          <nav className="o-pfad" aria-label="Pfad">
-            <Link href="/">prepped</Link>
+          <nav className="o-pfad" aria-label={t.pfad}>
+            <Link href={link(sprache, "/")}>prepped</Link>
             <span>/</span>
-            <span>Demo</span>
+            <span>{t.demo}</span>
           </nav>
           <span className="o-etikett">
             <span className="o-punkt" />
-            Ohne Login. Ohne E-Mail.
+            {t.etikett}
           </span>
           <h1 id="titel">
-            {"Probier es "}
+            {t.titel[0]}
             <span className="o-mark">
-              aus.
+              {t.titel[1]}
               <MarkHaken />
             </span>
           </h1>
-          <p className="o-unter">Eine fertige Beispielklasse, nur für dich. {`Klick dich durch. Nach ${DEMO_STUNDEN} Stunden ist alles wieder weg.`}</p>
+          <p className="o-unter">
+            {t.unter}
+            {t.unterStunden(DEMO_STUNDEN)}
+          </p>
         </div>
       </section>
       <section className="o-abschnitt o-dm-wahl-ab" aria-labelledby="t-rolle">
         <div className="o-innen">
           <h2 id="t-rolle" className="o-dm-frage">
             <span className="o-dm-schritt">1</span>
-            Wer bist du?
+            {t.werBistDu}
           </h2>
           {ich && !ich.demo && (
             <p className="o-meldung o-fehler">
-              Du bist als <b>{ich.benutzername}</b> angemeldet. Die Demo startet in einem eigenen Konto, du wirst dafür abgemeldet.
+              {t.angemeldet[0]}
+              <b>{ich.benutzername}</b>
+              {t.angemeldet[1]}
             </p>
           )}
           <DemoWahl
@@ -80,32 +91,26 @@ export default async function DemoSeite() {
                         <path d="M14 26h20M20 26v5h8v-5" />
                       </svg>
                     </span>{" "}
-                    <span className="o-dm-titel">Als Schüler:in</span>{" "}
+                    <span className="o-dm-titel">{t.schueler.titel}</span>{" "}
                     <ul>
-                      <li>
-                        <Ok />
-                        Checkliste zur nächsten Schularbeit
-                      </li>
-                      <li>
-                        <Ok />
-                        Lernseiten, Lernkarten, Übungen
-                      </li>
-                      <li>
-                        <Ok />
-                        Hausübung abhaken
-                      </li>
+                      {t.schueler.punkte.map((p) => (
+                        <li key={p}>
+                          <Ok />
+                          {p}
+                        </li>
+                      ))}
                     </ul>{" "}
                     <span className="o-dm-mock o-dm-mock-s" aria-hidden="true">
                       <span className="o-dm-mk-kopf">
-                        <b>1. SA Mathe</b>
-                        <em>in 6 Tagen</em>
+                        <b>{t.schueler.mockKopf}</b>
+                        <em>{t.schueler.mockWann}</em>
                       </span>{" "}
                       <span className="o-balken">
                         <i style={{ width: "60%" }} />
                       </span>{" "}
                       <span className="o-dm-mk-zeile">
                         <Ok />
-                        Lineare Funktionen
+                        {t.schueler.mockZeilen[0]}
                       </span>{" "}
                       <span className="o-dm-mk-zeile">
                         <span className="o-box o-leer">
@@ -113,7 +118,7 @@ export default async function DemoSeite() {
                             <use href="#h" />
                           </svg>
                         </span>
-                        Probetest
+                        {t.schueler.mockZeilen[1]}
                       </span>
                     </span>
                   </>
@@ -141,25 +146,19 @@ export default async function DemoSeite() {
                         <path d="M14 17h12M14 23h8M24 33v6M16 41h16" />
                       </svg>
                     </span>{" "}
-                    <span className="o-dm-titel">Als Lehrkraft</span>{" "}
+                    <span className="o-dm-titel">{t.lehrkraft.titel}</span>{" "}
                     <ul>
-                      <li>
-                        <Ok />
-                        Klasse 7b mit sieben Schüler:innen
-                      </li>
-                      <li>
-                        <Ok />
-                        Prüfungen und Stoff verwalten
-                      </li>
-                      <li>
-                        <Ok />
-                        Wer hat die Hausübung?
-                      </li>
+                      {t.lehrkraft.punkte.map((p) => (
+                        <li key={p}>
+                          <Ok />
+                          {p}
+                        </li>
+                      ))}
                     </ul>{" "}
                     <span className="o-dm-mock o-dm-mock-l" aria-hidden="true">
                       <span className="o-dm-mk-kopf">
-                        <b>Klasse 7b</b>
-                        <em>7 Schüler:innen</em>
+                        <b>{t.lehrkraft.mockKopf}</b>
+                        <em>{t.lehrkraft.mockAnzahl}</em>
                       </span>{" "}
                       <span className="o-dm-avs">
                         <i style={{ background: "var(--sky)" }}>AM</i>
@@ -172,7 +171,7 @@ export default async function DemoSeite() {
                       </span>{" "}
                       <span className="o-dm-mk-zeile">
                         <Ok />
-                        HÜ 12: 5 von 7 fertig
+                        {t.lehrkraft.mockZeile}
                       </span>
                     </span>
                   </>
@@ -180,27 +179,28 @@ export default async function DemoSeite() {
               },
             ]}
             hinweis={
-              <p className="o-dm-hinweis">
-                In der Demo gehen keine Mails raus, der KI-Tutor antwortet nicht und Hochladen ist aus. Alles andere funktioniert wie echt.
-              </p>
+              <p className="o-dm-hinweis">{t.hinweis}</p>
             }
           />
           <ul className="o-dm-fakten">
             <li>
-              <b>Beispielklasse</b>
-              <span>Fertig befüllt mit Stoff, Prüfungen und Abgaben.</span>
+              <b>{t.fakten.klasse[0]}</b>
+              <span>{t.fakten.klasse[1]}</span>
             </li>
             <li>
-              <b>Nur für dich</b>
-              <span>Niemand sonst sieht, was du klickst.</span>
+              <b>{t.fakten.nurDu[0]}</b>
+              <span>{t.fakten.nurDu[1]}</span>
             </li>
             <li>
-              <b>{DEMO_STUNDEN} Stunden</b>
-              <span>Danach wird alles gelöscht. Automatisch.</span>
+              <b>
+                {DEMO_STUNDEN}
+                {t.fakten.stunden[0]}
+              </b>
+              <span>{t.fakten.stunden[1]}</span>
             </li>
             <li>
-              <b>Kein Konto</b>
-              <span>Kein Login, keine E-Mail, keine Installation.</span>
+              <b>{t.fakten.konto[0]}</b>
+              <span>{t.fakten.konto[1]}</span>
             </li>
           </ul>
         </div>
@@ -211,74 +211,58 @@ export default async function DemoSeite() {
             <div>
               <span className="o-kicker">
                 <Ok />
-                Geführter Rundgang
+                {t.rundgang.kicker}
               </span>
               <h2 id="t-rundgang">
-                {"Lieber erst "}
-                <span className="o-hl">zuschauen?</span>
+                {t.rundgang.titel[0]}
+                <span className="o-hl">{t.rundgang.titel[1]}</span>
               </h2>
             </div>
-            <p className="o-lead">In acht Schritten durch Prepped. Von der Prüfung im Kalender bis zur abgehakten Hausübung.</p>
+            <p className="o-lead">{t.rundgang.lead}</p>
           </div>
           <RundgangVorschau
             schritte={[
               {
-                tag: "Lehrkraft",
+                tag: v.termin.tag,
                 inhalt: (
                   <>
                     <div className="o-rs-text">
-                      <span className="o-rs-tagchip">Lehrkraft</span>
-                      <h3>Prüfung eintragen.</h3>
-                      <p>Einen Termin oder gleich den ganzen Schularbeitsplan als Foto. Die KI liest ihn aus.</p>
+                      <span className="o-rs-tagchip">{v.termin.tag}</span>
+                      <h3>{v.termin.titel}</h3>
+                      <p>{v.termin.text}</p>
                     </div>
                     <div className="o-rs-bild">
                       <div className="o-rm-kal">
-                        <div>
-                          <span>
-                            14.
-                            <br />
-                            Jän
-                          </span>
-                          <b>1. Schularbeit Mathe</b>
-                          <em>7b</em>
-                        </div>
-                        <div className="o-neu">
-                          <span>
-                            21.
-                            <br />
-                            Jän
-                          </span>
-                          <b>Test Englisch</b>
-                          <em>aus Foto</em>
-                        </div>
-                        <div className="o-neu">
-                          <span>
-                            03.
-                            <br />
-                            Feb
-                          </span>
-                          <b>Schularbeit Latein</b>
-                          <em>aus Foto</em>
-                        </div>
+                        {v.termin.termine.map(([tag, monat, titel, info], i) => (
+                          <div key={i} className={i > 0 ? "o-neu" : undefined}>
+                            <span>
+                              {tag}
+                              <br />
+                              {monat}
+                            </span>
+                            <b>{titel}</b>
+                            <em>{info}</em>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </>
                 ),
               },
               {
-                tag: "Klasse",
+                tag: v.liste.tag,
                 inhalt: (
                   <>
                     <div className="o-rs-text">
-                      <span className="o-rs-tagchip">Klasse</span>
-                      <h3>Die Checkliste steht.</h3>
-                      <p>Alle sehen, was drankommt. Und was noch fehlt.</p>
+                      <span className="o-rs-tagchip">{v.liste.tag}</span>
+                      <h3>{v.liste.titel}</h3>
+                      <p>{v.liste.text}</p>
                     </div>
                     <div className="o-rs-bild">
                       <div className="o-rm-cl">
                         <div className="o-rm-cl-kopf">
-                          <b>1. Schularbeit Mathe</b>
-                          <span>in 6 Tagen</span>
+                          <b>{v.liste.kopf}</b>
+                          <span>{v.liste.wann}</span>
                         </div>
                         <div className="o-balken">
                           <i style={{ width: "60%" }} />
@@ -286,11 +270,11 @@ export default async function DemoSeite() {
                         <ul>
                           <li className="o-erledigt">
                             <Ok />
-                            <span>Lineare Funktionen</span>
+                            <span>{v.liste.punkte[0]}</span>
                           </li>
                           <li className="o-erledigt">
                             <Ok />
-                            <span>Steigung ablesen</span>
+                            <span>{v.liste.punkte[1]}</span>
                           </li>
                           <li>
                             <span className="o-box o-leer">
@@ -298,7 +282,7 @@ export default async function DemoSeite() {
                                 <use href="#h" />
                               </svg>
                             </span>
-                            <span>Textaufgaben</span>
+                            <span>{v.liste.punkte[2]}</span>
                           </li>
                           <li>
                             <span className="o-box o-leer">
@@ -306,7 +290,7 @@ export default async function DemoSeite() {
                                 <use href="#h" />
                               </svg>
                             </span>
-                            <span>Probetest</span>
+                            <span>{v.liste.punkte[3]}</span>
                           </li>
                         </ul>
                       </div>
@@ -315,22 +299,22 @@ export default async function DemoSeite() {
                 ),
               },
               {
-                tag: "Lernen",
+                tag: v.seite.tag,
                 inhalt: (
                   <>
                     <div className="o-rs-text">
-                      <span className="o-rs-tagchip">Lernen</span>
-                      <h3>Der Stoff, kurz erklärt.</h3>
-                      <p>Lernseiten mit Formeln, Beispielen und Merke-Kästen.</p>
+                      <span className="o-rs-tagchip">{v.seite.tag}</span>
+                      <h3>{v.seite.titel}</h3>
+                      <p>{v.seite.text}</p>
                     </div>
                     <div className="o-rs-bild">
                       <div className="o-rm-seite">
-                        <span className="o-klabel">Lernseite · Mathe</span>
-                        <b>Lineare Funktionen</b>
+                        <span className="o-klabel">{v.seite.label}</span>
+                        <b>{v.seite.thema}</b>
                         <div className="o-formel">f(x) = k·x + d</div>
                         <div className="o-rm-merke">
-                          <b>Merke</b>
-                          {" k ist die Steigung, d der Abschnitt auf der y-Achse."}
+                          <b>{v.seite.merke}</b>
+                          {v.seite.merkeText}
                         </div>
                       </div>
                     </div>
@@ -338,21 +322,21 @@ export default async function DemoSeite() {
                 ),
               },
               {
-                tag: "Wiederholen",
+                tag: v.karten.tag,
                 inhalt: (
                   <>
                     <div className="o-rs-text">
-                      <span className="o-rs-tagchip">Wiederholen</span>
-                      <h3>Was sitzt, kommt seltener.</h3>
-                      <p>Lernkarten wie im Karteikasten. Auch für Vokabeln.</p>
+                      <span className="o-rs-tagchip">{v.karten.tag}</span>
+                      <h3>{v.karten.titel}</h3>
+                      <p>{v.karten.text}</p>
                     </div>
                     <div className="o-rs-bild">
                       <div className="o-rm-karte">
-                        <span className="o-klabel">Lernkarte 3 / 14</span>
-                        <b>{"Was bedeutet k < 0?"}</b>
+                        <span className="o-klabel">{v.karten.label}</span>
+                        <b>{v.karten.frage}</b>
                         <div className="o-wisch">
-                          <span>Nochmal</span>
-                          <span>Kann ich</span>
+                          <span>{v.karten.nochmal}</span>
+                          <span>{v.karten.kannIch}</span>
                         </div>
                       </div>
                     </div>
@@ -360,20 +344,20 @@ export default async function DemoSeite() {
                 ),
               },
               {
-                tag: "Üben",
+                tag: v.ueben.tag,
                 inhalt: (
                   <>
                     <div className="o-rs-text">
-                      <span className="o-rs-tagchip">Üben</span>
-                      <h3>Jedes Mal neue Zahlen.</h3>
-                      <p>Mit Tipp und Lösungsweg. Der Probetest zeigt die Note.</p>
+                      <span className="o-rs-tagchip">{v.ueben.tag}</span>
+                      <h3>{v.ueben.titel}</h3>
+                      <p>{v.ueben.text}</p>
                     </div>
                     <div className="o-rs-bild">
                       <div className="o-ueb">
-                        <div className="o-frage">Gerade durch (1|3) und (3|7). Wie groß ist k?</div>
+                        <div className="o-frage">{v.ueben.frage}</div>
                         <div className="o-zahlen">
-                          <span>Tipp</span>
-                          <span className="o-neu">neue Zahlen</span>
+                          <span>{v.ueben.tipp}</span>
+                          <span className="o-neu">{v.ueben.neu}</span>
                         </div>
                         <div className="o-weg">k = (7 − 3) : (3 − 1) = 2</div>
                       </div>
@@ -382,20 +366,20 @@ export default async function DemoSeite() {
                 ),
               },
               {
-                tag: "Fragen",
+                tag: v.tutor.tag,
                 inhalt: (
                   <>
                     <div className="o-rs-text">
-                      <span className="o-rs-tagchip">Fragen</span>
-                      <h3>Tipps statt Lösungen.</h3>
-                      <p>Der KI-Tutor kennt euren Stoff und erklärt, bis es klick macht.</p>
+                      <span className="o-rs-tagchip">{v.tutor.tag}</span>
+                      <h3>{v.tutor.titel}</h3>
+                      <p>{v.tutor.text}</p>
                     </div>
                     <div className="o-rs-bild">
                       <div className="o-rm-chat">
-                        <div className="o-ich">Wie rechne ich k aus?</div>
+                        <div className="o-ich">{v.tutor.ich}</div>
                         <div className="o-ki">
-                          <i>TIPP</i>
-                          Nimm zwei Punkte. Wie weit geht es nach oben, wenn du einen Schritt nach rechts gehst?
+                          <i>{v.tutor.tipp}</i>
+                          {v.tutor.ki}
                         </div>
                       </div>
                     </div>
@@ -403,46 +387,40 @@ export default async function DemoSeite() {
                 ),
               },
               {
-                tag: "Lehrkraft",
+                tag: v.bau.tag,
                 inhalt: (
                   <>
                     <div className="o-rs-text">
-                      <span className="o-rs-tagchip">Lehrkraft</span>
-                      <h3>Stoff rein. Seite raus.</h3>
-                      <p>Tafelbild fotografieren, hochladen. Die KI baut die Lernseite. Du prüfst und gibst frei.</p>
+                      <span className="o-rs-tagchip">{v.bau.tag}</span>
+                      <h3>{v.bau.titel}</h3>
+                      <p>{v.bau.text}</p>
                     </div>
                     <div className="o-rs-bild">
                       <div className="o-rm-bau">
-                        <div>
-                          <b>Lernseite</b>
-                          <em>fertig</em>
-                        </div>
-                        <div>
-                          <b>Lernkarten</b>
-                          <em>fertig</em>
-                        </div>
-                        <div>
-                          <b>Quiz</b>
-                          <em>fertig</em>
-                        </div>
-                        <span className="o-knopf o-klein">Freigeben für 7b</span>
+                        {v.bau.teile.map((teil) => (
+                          <div key={teil}>
+                            <b>{teil}</b>
+                            <em>{v.bau.fertig}</em>
+                          </div>
+                        ))}
+                        <span className="o-knopf o-klein">{v.bau.freigeben}</span>
                       </div>
                     </div>
                   </>
                 ),
               },
               {
-                tag: "Abgaben",
+                tag: v.abgaben.tag,
                 inhalt: (
                   <>
                     <div className="o-rs-text">
-                      <span className="o-rs-tagchip">Abgaben</span>
-                      <h3>80 % im Blick.</h3>
-                      <p>Beispiele abhaken, Fotos hochladen. Die Lehrkraft sieht den Stand der Klasse.</p>
+                      <span className="o-rs-tagchip">{v.abgaben.tag}</span>
+                      <h3>{v.abgaben.titel}</h3>
+                      <p>{v.abgaben.text}</p>
                     </div>
                     <div className="o-rs-bild">
                       <div className="o-rm-abg">
-                        <b>HÜ 12 · 6 von 7 nötig</b>
+                        <b>{v.abgaben.kopf}</b>
                         <div className="o-rm-bsp">
                           <i className="o-v">1</i>
                           <i className="o-v">2</i>
@@ -452,7 +430,7 @@ export default async function DemoSeite() {
                           <i>6</i>
                           <i>7</i>
                         </div>
-                        <small>Noch 1 Beispiel bis 80 %</small>
+                        <small>{v.abgaben.fuss}</small>
                       </div>
                     </div>
                   </>
@@ -465,9 +443,9 @@ export default async function DemoSeite() {
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M7 4.5v15l13-7.5z" />
               </svg>
-              Rundgang starten
+              {t.rundgang.starten}
             </Link>
-            <span>8 Schritte. Du bestimmst das Tempo.</span>
+            <span>{t.rundgang.tempo}</span>
           </div>
         </div>
       </section>
@@ -476,32 +454,32 @@ export default async function DemoSeite() {
           <div>
             <span className="o-kicker">
               <Ok />
-              Gefällt&apos;s dir?
+              {t.schluss.kicker}
             </span>
             <h2 id="t-weiter">
-              {"Dann mit "}
-              <span className="o-hl">deinem Stoff.</span>
+              {t.schluss.titel[0]}
+              <span className="o-hl">{t.schluss.titel[1]}</span>
             </h2>
             <p className="o-lead">
               {sp ? (
                 <>
-                  {"Registrier dich und lad dein erstes Foto hoch. In der Startphase bis "}
+                  {t.schluss.leadSp[0]}
                   <span data-startphase="">{sp.bis}</span>
-                  {" ist alles gratis. "}
-                  {KEIN_ABO}
+                  {t.schluss.leadSp[1]}
+                  {HINWEISE[sprache].keinAbo}
                 </>
               ) : (
-                "Registrier dich und lad dein erstes Foto hoch."
+                t.schluss.lead
               )}
             </p>
           </div>
           <div className="o-aktionen">
             <Link className="o-knopf" href="/registrieren">
-              {"Kostenlos starten "}
+              {t.schluss.kostenlos}
               <Pfeil />
             </Link>
-            <Link className="o-knopf o-hell" href="/fuer-schulen">
-              Für Schulen
+            <Link className="o-knopf o-hell" href={link(sprache, "/fuer-schulen")}>
+              {t.schluss.fuerSchulen}
             </Link>
           </div>
         </div>

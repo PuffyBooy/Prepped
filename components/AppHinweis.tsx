@@ -2,6 +2,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useSprache } from "@/components/SprachKontext";
+import { HINWEIS_TEXTE } from "@/components/hinweise-texte";
 
 /**
  * Etappe 17 · „Prepped als App“ (Schalter „app_installieren“): Prepped auf den Startbildschirm legen.
@@ -59,21 +61,23 @@ function useInstallieren() {
 }
 
 function IphoneSchritte() {
+  const t = HINWEIS_TEXTE[useSprache()].app;
   return (
     <ol className="app-schritte">
       <li>
-        In Safari unten auf <b>Teilen</b> <TeilenSymbol /> tippen
+        {t.schritt1[0]}<b>{t.schritt1[1]}</b>{t.schritt1[2]}<TeilenSymbol />{t.schritt1[3]}
       </li>
       <li>
-        <b>„Zum Home-Bildschirm“</b> wählen und <b>Hinzufügen</b>
+        <b>{t.schritt2[0]}</b>{t.schritt2[1]}<b>{t.schritt2[2]}</b>
       </li>
     </ol>
   );
 }
 
 function TeilenSymbol() {
+  const t = HINWEIS_TEXTE[useSprache()].app;
   return (
-    <svg className="app-teilen" viewBox="0 0 24 24" width="16" height="16" aria-label="(Kästchen mit Pfeil nach oben)" role="img">
+    <svg className="app-teilen" viewBox="0 0 24 24" width="16" height="16" aria-label={t.teilenSymbol} role="img">
       <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -82,6 +86,7 @@ function TeilenSymbol() {
 /** Dezenter Hinweis auf der Startseite (nur Android mit Knopf oder iPhone; einmal wegklickbar) */
 export default function AppHinweis() {
   const { lage, installieren } = useInstallieren();
+  const t = HINWEIS_TEXTE[useSprache()].app;
   const [weg, setWeg] = useState(true);
   useEffect(() => {
     let gemerkt = false;
@@ -100,25 +105,25 @@ export default function AppHinweis() {
     setWeg(true);
   }
   return (
-    <aside className="app-hinweis" aria-label="Prepped als App" data-app-hinweis={lage}>
+    <aside className="app-hinweis" aria-label={t.titel} data-app-hinweis={lage}>
       <Image src="/icon-192.png" alt="" width={44} height={44} className="app-hinweis-symbol" unoptimized />
       <div className="app-hinweis-text">
-        <b>Prepped als App</b>
+        <b>{t.titel}</b>
         {lage === "android" ? (
-          <span className="klein leise">Leg Prepped auf deinen Startbildschirm – startet wie eine App, zuletzt geöffnete Lernseiten gehen auch offline.</span>
+          <span className="klein leise">{t.android}</span>
         ) : (
           <>
-            <span className="klein leise">Leg Prepped auf deinen Home-Bildschirm – startet wie eine App:</span>
+            <span className="klein leise">{t.iphone}</span>
             <IphoneSchritte />
           </>
         )}
       </div>
       {lage === "android" && (
         <button type="button" className="knopf klein" onClick={() => void installieren()}>
-          Installieren
+          {t.installieren}
         </button>
       )}
-      <button type="button" className="app-hinweis-weg" onClick={wegklicken} aria-label="Hinweis ausblenden" title="Nicht mehr zeigen" data-test="app-hinweis-weg">
+      <button type="button" className="app-hinweis-weg" onClick={wegklicken} aria-label={t.ausblenden} title={t.nichtMehr} data-test="app-hinweis-weg">
         ×
       </button>
     </aside>
@@ -128,14 +133,15 @@ export default function AppHinweis() {
 /** Konto → Darstellung und Hilfe: Abschnitt „Prepped als App“ (zeigt immer, wie es auf diesem Gerät geht) */
 export function AppAbschnitt() {
   const { lage, installieren } = useInstallieren();
+  const t = HINWEIS_TEXTE[useSprache()].app;
   return (
     <div className="stapel app-abschnitt" style={{ gap: 10 }} data-app-abschnitt={lage}>
       {lage === "app" ? (
-        <p className="meldung ok">Du verwendest Prepped gerade als App.</p>
+        <p className="meldung ok">{t.istApp}</p>
       ) : lage === "android" ? (
         <div className="reihe">
           <button type="button" className="knopf" onClick={() => void installieren()}>
-            Prepped installieren
+            {t.installierenGross}
           </button>
         </div>
       ) : lage === "iphone" ? (
@@ -143,19 +149,18 @@ export function AppAbschnitt() {
       ) : (
         <ul className="app-schritte">
           <li>
-            <b>iPhone/iPad:</b> in Safari Teilen <TeilenSymbol /> → „Zum Home-Bildschirm“.
+            <b>{t.iphoneKurz[0]}</b>{t.iphoneKurz[1]}<TeilenSymbol />{t.iphoneKurz[2]}
           </li>
           <li>
-            <b>Android:</b> im Chrome-Menü (⋮) „App installieren“ oder „Zum Startbildschirm hinzufügen“.
+            <b>{t.androidKurz[0]}</b>{t.androidKurz[1]}
           </li>
           <li>
-            <b>Computer:</b> in Chrome oder Edge rechts in der Adressleiste auf „Installieren“.
+            <b>{t.computer[0]}</b>{t.computer[1]}
           </li>
         </ul>
       )}
       <p className="leise klein">
-        Ohne Netz kannst du die Lernseiten lesen, die du zuletzt geöffnet hast. Sie liegen nur auf diesem Gerät und werden beim Abmelden
-        gelöscht. <Link href="/hilfe#app">Mehr in der Hilfe</Link>
+        {t.offline}<Link href="/hilfe#app">{t.mehrHilfe}</Link>
       </p>
     </div>
   );

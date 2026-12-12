@@ -6,6 +6,10 @@ import { abhakMoment, feiernWennFertig } from "@/components/wow/feier";
 import { abhakenAktion, frageAktion, kommentarAktion } from "./aktionen";
 import FormelVorschau from "@/components/mitdenken/FormelVorschau";
 import Gespeichert, { useGespeichert } from "@/components/mitdenken/Gespeichert";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
+
+type AbhakTexte = (typeof TEXTE)["de"]["abhaken"];
 
 type Props = {
   blattId: number;
@@ -22,16 +26,16 @@ type Props = {
 };
 
 /** "noch 2 Tage 3 Std." / "noch 45 Min." / null wenn vorbei */
-function restzeit(frist: string | null, jetzt: number) {
+function restzeit(frist: string | null, jetzt: number, t: AbhakTexte) {
   if (!frist) return null;
   const ms = Date.parse(frist) - jetzt;
   if (ms <= 0) return null;
   const min = Math.floor(ms / 60000);
   const tage = Math.floor(min / 1440);
   const std = Math.floor((min % 1440) / 60);
-  if (tage > 0) return `noch ${tage} ${tage === 1 ? "Tag" : "Tage"}${std ? ` ${std} Std.` : ""}`;
-  if (std > 0) return `noch ${std} Std. ${min % 60} Min.`;
-  return `noch ${Math.max(1, min)} Min.`;
+  if (tage > 0) return t.restTage(tage, std);
+  if (std > 0) return t.restStd(std, min % 60);
+  return t.restMin(Math.max(1, min));
 }
 
 /**
@@ -39,6 +43,8 @@ function restzeit(frist: string | null, jetzt: number) {
  * die die Lehrkraft gesammelt sieht. Unten ein Kommentar zum ganzen Blatt.
  */
 export default function Abhaken(p: Props) {
+  const t = TEXTE[useSprache()].abhaken;
+  const m = useMeldung();
   const [erledigt, setErledigt] = useState(p.startErledigt);
   const [fragen, setFragen] = useState(p.startFragen);
   const [frageOffen, setFrageOffen] = useState<string | null>(null);
@@ -66,7 +72,7 @@ export default function Abhaken(p: Props) {
   const anzahl = Object.keys(erledigt).filter((id) => ids.has(id)).length;
   const noetig = noetigeAnzahl(p.beispiele.length, p.schwelle);
   const prozent = p.beispiele.length ? Math.round((anzahl / p.beispiele.length) * 100) : 0;
-  const rest = restzeit(p.frist, jetzt ?? 0);
+  const rest = restzeit(p.frist, jetzt ?? 0, t);
   const bonus = p.bonus ?? [];
   const verdient = bonusVerdient(bonus, (id) => Boolean(erledigt[id]));
 
@@ -91,7 +97,7 @@ export default function Abhaken(p: Props) {
       const r = await gespeichert.merken(() => abhakenAktion(p.blattId, id, neu));
       if (!r.ok) {
         setErledigt(vorher);
-        setMeldung({ ok: false, text: r.text || "Konnte nicht gespeichert werden." });
+        setMeldung({ ok: false, text: r.text || t.nichtGespeichert });
       } else setMeldung(null);
     });
   }
@@ -127,14 +133,14 @@ export default function Abhaken(p: Props) {
             <HakenZeichen />
           </span>
           <span className="mono">{beispielText(b)}</span>
-          {e?.verspaetet && <small className="leise">verspätet</small>}
+          {e?.verspaetet && <small className="leise">{t.verspaetet}</small>}
         </button>
         <button
           type="button"
           className={`beispiel-frage${f ? " aktiv" : ""}`}
-          aria-label={`Frage zu ${b.id}`}
+          aria-label={t.frageZu(b.id)}
           aria-expanded={frageOffen === b.id}
-          title={f ? `Deine Frage: ${f.text}` : "Frage stellen"}
+          title={f ? t.deineFrage(f.text) : t.frageStellen}
           onClick={() => frageOeffnen(b.id)}
         >
           ?
@@ -152,21 +158,21 @@ export default function Abhaken(p: Props) {
               rows={2}
               value={frageText}
               onChange={(ev) => setFrageText(ev.target.value.slice(0, 500))}
-              placeholder={`Was ist bei ${b.id} unklar? (optional)`}
+              placeholder={t.unklar(b.id)}
               autoFocus
             />
             <FormelVorschau text={frageText} />
             <div className="reihe" style={{ gap: 6 }}>
               <button type="submit" className="knopf klein">
-                {f ? "Frage ändern" : "Frage stellen"}
+                {f ? t.frageAendern : t.frageStellen}
               </button>
               {f && (
                 <button type="button" className="knopf geist klein" onClick={() => frageSpeichern(b.id, null)}>
-                  Zurückziehen
+                  {t.zurueckziehen}
                 </button>
               )}
             </div>
-            {f?.beantwortet && <small className="leise">Die Lehrkraft hat die Frage als beantwortet markiert.</small>}
+            {f?.beantwortet && <small className="leise">{t.beantwortet}</small>}
           </form>
         )}
       </li>
@@ -183,16 +189,16 @@ export default function Abhaken(p: Props) {
           <span className="reihe" style={{ gap: 6 }}>
             <Gespeichert g={gespeichert} />
             {verdient.map((v) => (
-              <span key={v} className="abzeichen gold" title={`Bonus: ${v}`}>
+              <span key={v} className="abzeichen gold" title={t.bonus(v)}>
                 ★ {belohnungKurz(v)}
               </span>
             ))}
             <span className={`abzeichen ${anzahl >= noetig ? "gruen" : "grau"}`}>
-              {anzahl >= noetig ? "✓ genug gerechnet" : `noch ${noetig - anzahl} bis ${p.schwelle} %`}
+              {anzahl >= noetig ? t.genug : t.nochBis(noetig - anzahl, p.schwelle)}
             </span>
           </span>
         </div>
-        <div className="fortschritt" role="progressbar" aria-valuenow={anzahl} aria-valuemin={0} aria-valuemax={p.beispiele.length} aria-label="Erledigte Beispiele">
+        <div className="fortschritt" role="progressbar" aria-valuenow={anzahl} aria-valuemin={0} aria-valuemax={p.beispiele.length} aria-label={t.erledigteBeispiele}>
           <div style={{ width: `${prozent}%` }} />
           <span className="fortschritt-marke" style={{ left: `${p.schwelle}%` }} title={`${p.schwelle} %`} />
         </div>
@@ -203,20 +209,20 @@ export default function Abhaken(p: Props) {
               : rest
                 ? rest
                 : gesperrt
-                  ? "Frist vorbei, das Blatt ist gesperrt."
-                  : "Frist vorbei: was du jetzt abhakst, wird als „verspätet“ markiert."
-            : "Ohne Frist."}
+                  ? t.gesperrt
+                  : t.verspaetetHinweis
+            : t.ohneFrist}
         </span>
       </section>
 
       {meldung && !meldung.ok && (
         <p className="meldung fehler" role="alert">
-          {meldung.text}
+          {m(meldung.text)}
         </p>
       )}
 
       <section className="stapel" style={{ gap: 8 }}>
-        <p className="leise klein">Tippe auf ein Beispiel, wenn du es gerechnet hast. „?“ = Frage an die Lehrkraft.</p>
+        <p className="leise klein">{t.tippen}</p>
         <ul className="beispiel-raster">
           {p.beispiele.map((b) => kachel(b))}
         </ul>
@@ -227,10 +233,10 @@ export default function Abhaken(p: Props) {
         return (
           <section key={g.belohnung + g.eingabe} className="bonus-stufe">
             <h3>
-              Freiwillig · {g.belohnung}
-              <span className="abzeichen gold">{geschafft ? `★ ${belohnungKurz(g.belohnung)} geschafft` : `${g.beispiele.filter((b) => erledigt[b.id]).length}/${g.beispiele.length}`}</span>
+              {t.freiwillig(g.belohnung)}
+              <span className="abzeichen gold">{geschafft ? t.geschafft(belohnungKurz(g.belohnung)) : `${g.beispiele.filter((b) => erledigt[b.id]).length}/${g.beispiele.length}`}</span>
             </h3>
-            <p className="leise klein">Zählt nicht zu den nötigen Beispielen. Hak alle ab, dann sieht deine Lehrkraft: {g.belohnung} verdient.</p>
+            <p className="leise klein">{t.bonusText(g.belohnung)}</p>
             <ul className="beispiel-raster">{g.beispiele.map((b) => kachel(b, true))}</ul>
           </section>
         );
@@ -244,21 +250,21 @@ export default function Abhaken(p: Props) {
         }}
       >
         <div className="feld">
-          <label htmlFor="kommentar">Kommentar an die Lehrkraft (optional)</label>
+          <label htmlFor="kommentar">{t.kommentar}</label>
           <textarea
             className="eingabe"
             id="kommentar"
             rows={2}
             value={kommentar}
             onChange={(ev) => setKommentar(ev.target.value.slice(0, 1000))}
-            placeholder="z. B. War am Mittwoch krank."
+            placeholder={t.kommentarBeispiel}
           />
         </div>
         <div className="reihe">
           <button type="submit" className="knopf klein">
-            Kommentar speichern
+            {t.kommentarSpeichern}
           </button>
-          {meldung?.ok && <span className="meldung ok klein">{meldung.text}</span>}
+          {meldung?.ok && <span className="meldung ok klein">{m(meldung.text)}</span>}
         </div>
       </form>
     </div>

@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { demoBeendenAktion, demoWechseln } from "@/app/demo/aktionen";
+import { useSprache } from "@/components/SprachKontext";
+import { HINWEIS_TEXTE } from "@/components/hinweise-texte";
 
 /** Oben auf jeder Seite: Hinweis-Banner vom Admin und – beim „Als Nutzer ansehen“ – die Leiste zum Zurückkehren. */
 export default function Hinweisleisten({
@@ -15,23 +17,25 @@ export default function Hinweisleisten({
   demo?: { lehrkraft: boolean; minuten: number } | null;
 }) {
   const router = useRouter();
+  // Demo-Leiste in der Sprache der Seite; die Leiste „Als Nutzer ansehen“ sieht nur der Admin (bleibt Deutsch)
+  const t = HINWEIS_TEXTE[useSprache()].demo;
   const [laeuft, setLaeuft] = useState(false);
   return (
     <>
       {demo && (
         <div className="demo-leiste" role="status">
           <span>
-            🧪 <b>Demo</b> als {demo.lehrkraft ? "Lehrkraft" : "Schüler:in"} · wird in {demo.minuten >= 60 ? `${Math.floor(demo.minuten / 60)} Std. ${demo.minuten % 60} Min.` : `${demo.minuten} Min.`} gelöscht
+            🧪 <b>Demo</b>{t.als}{t.rolle(demo.lehrkraft)}{t.geloescht(demo.minuten)}
           </span>
           <span className="reihe" style={{ gap: 8 }}>
             <form action={demoWechseln}>
               <button className="knopf klein" type="submit">
-                {demo.lehrkraft ? "Als Schüler:in ansehen" : "Als Lehrkraft ansehen"}
+                {t.wechseln(demo.lehrkraft)}
               </button>
             </form>
             <form action={demoBeendenAktion}>
               <button className="knopf geist klein" type="submit">
-                Demo beenden
+                {t.beenden}
               </button>
             </form>
           </span>

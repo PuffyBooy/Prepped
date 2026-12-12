@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { andereAbmeldenAktion, geraetAbmeldenAktion } from "./geraete-aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 export type GeraetAnsicht = {
   id: string;
@@ -15,6 +17,8 @@ export type GeraetAnsicht = {
 /** Konto → Sicherheit: angemeldete Geräte, einzeln oder alle anderen abmelden */
 export default function Geraete({ geraete }: { geraete: GeraetAnsicht[] }) {
   const router = useRouter();
+  const t = TEXTE[useSprache()].geraete;
+  const m = useMeldung();
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const [laeuft, starten] = useTransition();
   const andere = geraete.filter((g) => !g.aktuell).length;
@@ -36,10 +40,10 @@ export default function Geraete({ geraete }: { geraete: GeraetAnsicht[] }) {
             type="button"
             disabled={laeuft}
             onClick={() => {
-              if (window.confirm("Auf allen anderen Geräten abmelden? Nur dieses Gerät bleibt angemeldet.")) ausfuehren(andereAbmeldenAktion);
+              if (window.confirm(t.frage)) ausfuehren(andereAbmeldenAktion);
             }}
           >
-            Überall sonst abmelden
+            {t.ueberall}
           </button>
         </div>
       )}
@@ -53,10 +57,10 @@ export default function Geraete({ geraete }: { geraete: GeraetAnsicht[] }) {
           </div>
           <div className="konto-zeile-rechts">
             {g.aktuell ? (
-              <span className="konto-tag lime">dieses Gerät</span>
+              <span className="konto-tag lime">{t.diesesGeraet}</span>
             ) : (
               <button className="knopf geist klein" type="button" disabled={laeuft} onClick={() => ausfuehren(() => geraetAbmeldenAktion(g.id))}>
-                Abmelden
+                {t.abmelden}
               </button>
             )}
           </div>
@@ -64,7 +68,7 @@ export default function Geraete({ geraete }: { geraete: GeraetAnsicht[] }) {
       ))}
       {meldung && (
         <p className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`} role="status">
-          {meldung.text}
+          {m(meldung.text)}
         </p>
       )}
     </div>

@@ -1,0 +1,91 @@
+/*
+ * Startseite am Handy (≤ 640px): kürzer (vorher ≈ 12 900 px hoch am iPhone 13) und mit fester Leiste „Kostenlos starten“
+ * (components/oeffentlich/StartLeiste.tsx). Über dem Handy-Maß gilt nur „Leiste aus“ – Desktop bleibt wie es war.
+ * „.oe.oe-start“ ist absichtlich spezifischer als die Regeln in basis.css (.oe .x), damit die Reihenfolge der Dateien egal ist.
+ */
+.oe .o-startleiste{display:none}
+
+@media (max-width:640px){
+  /* ---------- Startbild: Produktbild gleich unter die Knöpfe, „Probier's gleich“ danach ---------- */
+  .oe.oe-start .o-held .o-innen{gap:0}
+  .oe.oe-start .o-held .o-innen>div:first-child{display:contents}
+  .oe.oe-start .o-held .o-demo-link{justify-self:start}
+  .oe.oe-start .o-held .o-buehne{order:1;height:530px;margin-top:22px}
+  .oe.oe-start .o-held .o-probier{order:2;margin-top:28px}
+  .oe.oe-start .o-lernseite{top:146px}
+  .oe.oe-start .o-karte-mini{bottom:6px}
+  .oe.oe-start .o-note{bottom:-4px}
+  .oe.oe-start .o-buehne-label{display:none}
+  .oe.oe-start .o-band{margin-top:30px}
+
+  /* ---------- Abstände ---------- */
+  .oe.oe-start .o-abschnitt,.oe.oe-start .o-nacht-band + .o-abschnitt{padding-top:60px}
+  .oe.oe-start .o-nacht-band{padding:64px 0 40px}
+  .oe.oe-start .o-schluss,.oe.oe-start #tutor{margin-top:60px}
+  .oe.oe-start .o-kopfzeile{margin-bottom:24px}
+  .oe.oe-start .o-trenn{margin:48px 0}
+
+  /* ---------- Cockpit: Ring + Countdown bleiben; Challenge steht bei „Gemeinsam lernen“, Lernfortschritt und „Heute dran“ fallen weg ---------- */
+  .oe.oe-start .o-k-rang,.oe.oe-start .o-k-fort,.oe.oe-start .o-k-heute{display:none}
+  .oe.oe-start .o-k-count{grid-column:span 2;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:16px}
+  .oe.oe-start .o-k-count .o-klabel{grid-column:1 / -1}
+  .oe.oe-start .o-k-count .o-count-zahl{margin-top:6px;font-size:56px}
+  .oe.oe-start .o-k-count .o-count-teile{grid-column:1 / -1}
+
+  /* ---------- So funktioniert's: Nummer neben die Überschrift ---------- */
+  .oe.oe-start .o-schritte{gap:14px}
+  .oe.oe-start .o-schritt{padding:18px 20px}
+  .oe.oe-start .o-schritt .o-nr{font-size:40px;margin-bottom:6px}
+  .oe.oe-start .o-schritt h3{font-size:23px}
+
+  /* ---------- Funktionen: große Vorschauen nur bei Checkliste und Übungen ---------- */
+  .oe.oe-start .o-raster{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .oe.oe-start .o-fk-a,.oe.oe-start .o-fk-b,.oe.oe-start .o-fk-e{grid-column:span 2}
+  .oe.oe-start .o-fk-c,.oe.oe-start .o-fk-d{grid-column:span 1;padding:16px}
+  .oe.oe-start .o-fk-c h3,.oe.oe-start .o-fk-d h3{font-size:19px}
+  .oe.oe-start .o-fk-c p,.oe.oe-start .o-fk-d p{font-size:14px}
+  .oe.oe-start .o-fk-c .o-mock,.oe.oe-start .o-fk-d .o-mock,.oe.oe-start .o-fk-e .o-mock{display:none}
+  .oe.oe-start .o-fk{padding:18px}
+
+  /* ---------- Tutor + Gemeinsam lernen ---------- */
+  .oe.oe-start .o-chat-chips,.oe.oe-start .o-blase.o-foto-blase{display:none}
+  /* Tutor-Fähigkeiten: nur die Titel, zwei Spalten (die Sätze darunter stehen als Textknoten im span) */
+  .oe.oe-start .o-tutor-liste{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:22px}
+  .oe.oe-start .o-tutor-liste li{padding:12px;gap:8px;font-size:0;align-items:center}
+  .oe.oe-start .o-tutor-liste li b{font-size:14.5px;margin:0}
+  .oe.oe-start .o-g-raster .o-mini-karte:has(.o-kal){display:none}
+  .oe.oe-start .o-challenge .o-rang{display:none}
+
+  /* Chat: Frage + Tipp reichen, die zweite Runde fällt weg */
+  .oe.oe-start .o-chat .o-blase.o-ich ~ .o-blase.o-ich,.oe.oe-start .o-chat .o-blase.o-ich ~ .o-blase.o-ich ~ .o-blase.o-ki{display:none}
+  .oe.oe-start .o-g-raster .o-mini-karte:has(.o-einladung){display:none}
+
+  /* ---------- So funktioniert's / Funktionen: Schlagwort-Reihen und zweite Vorschau weg ---------- */
+  .oe.oe-start .o-schritt .o-tag-reihe{display:none}
+  .oe.oe-start .o-fk-a .o-mock,.oe.oe-start .o-fk-b .o-mock{display:none}
+
+  /* ---------- Ratgeber: Karten ohne Auszug (Titel + „Lesen“ reichen am Handy) ---------- */
+  .oe.oe-start .o-start-rg .o-rg-auszug{display:none}
+  .oe.oe-start .o-start-rg .o-rg-karten{gap:12px;margin-top:20px}
+  .oe.oe-start .o-start-rg .o-rg-karte{padding:16px 18px;gap:8px}
+
+  /* ---------- Für Schulen ---------- */
+  .oe.oe-start .o-schulen{padding:22px 18px;gap:18px}
+  .oe.oe-start .o-schulen ul{display:none}
+
+  /* ---------- feste Leiste ---------- */
+  .oe .o-startleiste{display:block;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--seite) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--linie);
+    transform:translateY(110%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s}
+  .oe .o-startleiste[data-an]{transform:none;visibility:visible;transition:transform .22s ease}
+  .oe .o-startleiste .o-knopf{width:100%;min-height:48px;justify-content:center}
+  /* Cookie-Fenster offen: Leiste weg, damit nichts verdeckt wird */
+  body:has(.cookie-banner) .oe .o-startleiste{display:none}
+}
+@media (max-width:640px) and (prefers-reduced-motion:reduce){
+  .oe .o-startleiste,.oe .o-startleiste[data-an]{transition:none}
+}
+/* Leiste sichtbar: kleiner „Kostenlos starten“ im Kopf weg (body[data-startleiste], StartLeiste.tsx) */
+@media (max-width:640px){
+  body[data-startleiste] .oe .o-kopf .o-knopf.o-klein{visibility:hidden}
+}

@@ -1,8 +1,12 @@
 "use client";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 export default function PasswortAendern() {
+  const tt = TEXTE[useSprache()];
+  const t = tt.passwort;
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const [laedt, setLaedt] = useState(false);
 
@@ -12,11 +16,11 @@ export default function PasswortAendern() {
     const d = new FormData(formular);
     const neu = String(d.get("neu") ?? "");
     if (neu !== String(d.get("neu2") ?? "")) {
-      setMeldung({ ok: false, text: "Die beiden neuen Passwörter sind nicht gleich." });
+      setMeldung({ ok: false, text: t.ungleich });
       return;
     }
     if (neu.length < 8) {
-      setMeldung({ ok: false, text: "Das neue Passwort braucht mindestens 8 Zeichen." });
+      setMeldung({ ok: false, text: t.kurz });
       return;
     }
     setLaedt(true);
@@ -29,27 +33,27 @@ export default function PasswortAendern() {
     if (error) {
       setMeldung({
         ok: false,
-        text: error.status === 429 ? "Zu viele Versuche, bitte kurz warten." : "Das aktuelle Passwort stimmt nicht.",
+        text: error.status === 429 ? t.zuViele : t.falsch,
       });
       return;
     }
     formular.reset();
-    setMeldung({ ok: true, text: "Passwort geändert. Auf anderen Geräten wurdest du abgemeldet." });
+    setMeldung({ ok: true, text: t.geaendert });
   }
 
   return (
     <form className="panel" onSubmit={absenden}>
-      <h2>Passwort ändern</h2>
+      <h2>{t.titel}</h2>
       <div className="feld">
-        <label htmlFor="alt">Aktuelles Passwort</label>
+        <label htmlFor="alt">{t.aktuell}</label>
         <input className="eingabe" id="alt" name="alt" type="password" autoComplete="current-password" required />
       </div>
       <div className="feld">
-        <label htmlFor="neu">Neues Passwort</label>
+        <label htmlFor="neu">{t.neu}</label>
         <input className="eingabe" id="neu" name="neu" type="password" autoComplete="new-password" minLength={8} required />
       </div>
       <div className="feld">
-        <label htmlFor="neu2">Neues Passwort wiederholen</label>
+        <label htmlFor="neu2">{t.neu2}</label>
         <input className="eingabe" id="neu2" name="neu2" type="password" autoComplete="new-password" minLength={8} required />
       </div>
       {meldung && (
@@ -58,7 +62,7 @@ export default function PasswortAendern() {
         </p>
       )}
       <button className="knopf" type="submit" disabled={laedt} style={{ justifySelf: "start" }}>
-        {laedt ? "Einen Moment …" : "Passwort ändern"}
+        {laedt ? tt.einenMoment : t.titel}
       </button>
     </form>
   );

@@ -7,9 +7,12 @@ import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
 import { UebungsKontext, type UebungsErgebnis } from "@/components/bloecke/uebung-kontext";
 import type { Block } from "@/lib/bloecke";
 import { fehlerGeuebtAktion, fehlerLoeschenAktion, fehlerSetAktion } from "../aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "../texte";
 
 /** Die offenen Fehler nochmal üben. Jede Aufgabe meldet sich; alles darin richtig → erledigt. */
 export function FehlerUeben({ eintraege, fach = null }: { eintraege: { id: number; block: Block; titel: string }[]; /** Etappe 14: gefiltert auf ein Fach */ fach?: string | null }) {
+  const t = TEXTE[useSprache()].fehlerTeile;
   const router = useRouter();
   const [aktiv, setAktiv] = useState(false);
   const [erledigt, setErledigt] = useState<number[]>([]);
@@ -36,11 +39,9 @@ export function FehlerUeben({ eintraege, fach = null }: { eintraege: { id: numbe
   if (!aktiv) {
     return (
       <section className="panel uebung-leiste">
-        <b>
-          {eintraege.length === 1 ? "1 Aufgabe" : `${eintraege.length} Aufgaben`} zum Wiederholen{fach ? ` in ${fach}` : ""}
-        </b>
+        <b>{t.zumWiederholen(eintraege.length, fach)}</b>
         <button type="button" className="knopf klein" onClick={() => setAktiv(true)}>
-          {fach ? `Nur meine Fehler in ${fach} üben` : "Meine Fehler üben"}
+          {t.ueben(fach)}
         </button>
       </section>
     );
@@ -48,9 +49,7 @@ export function FehlerUeben({ eintraege, fach = null }: { eintraege: { id: numbe
   return (
     <section className="stapel">
       <div className="panel uebung-leiste">
-        <b>
-          {erledigt.length} von {eintraege.length} erledigt
-        </b>
+        <b>{t.erledigt(erledigt.length, eintraege.length)}</b>
         <button
           type="button"
           className="knopf geist klein"
@@ -59,7 +58,7 @@ export function FehlerUeben({ eintraege, fach = null }: { eintraege: { id: numbe
             router.refresh();
           }}
         >
-          Fertig
+          {t.fertig}
         </button>
       </div>
       <UebungsKontext.Provider value={kontext}>
@@ -70,16 +69,19 @@ export function FehlerUeben({ eintraege, fach = null }: { eintraege: { id: numbe
 }
 
 export function FehlerLoeschen({ id }: { id: number }) {
+  const t = TEXTE[useSprache()].fehlerTeile;
   const [laeuft, starten] = useTransition();
   return (
     <button type="button" className="knopf geist klein" style={{ justifySelf: "start" }} disabled={laeuft} onClick={() => starten(() => fehlerLoeschenAktion(id))}>
-      Entfernen
+      {t.entfernen}
     </button>
   );
 }
 
 /** Knopf: Set aus den eigenen Fehlern bauen lassen (gezielt eine Fehlerart, oder Probe-Schularbeit für ein Fach) */
 export function FehlerSetKnopf({ art, faecher, text, plus }: { art: string | null; faecher?: { slug: string; name: string }[]; text: string; /** Tooltip fürs Plus-Abzeichen (null = keins) */ plus?: string | null }) {
+  const t = TEXTE[useSprache()].fehlerTeile;
+  const m = useMeldung();
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [fach, setFach] = useState(faecher?.[0]?.slug ?? "");
@@ -87,7 +89,7 @@ export function FehlerSetKnopf({ art, faecher, text, plus }: { art: string | nul
   return (
     <div className="reihe" style={{ gap: 8 }}>
       {faecher && faecher.length > 1 && (
-        <Auswahl className="eingabe schmal" value={fach} onChange={(e) => setFach(e.target.value)} aria-label="Fach">
+        <Auswahl className="eingabe schmal" value={fach} onChange={(e) => setFach(e.target.value)} aria-label={t.fach}>
           {faecher.map((f) => (
             <option key={f.slug} value={f.slug}>
               {f.name}
@@ -107,10 +109,10 @@ export function FehlerSetKnopf({ art, faecher, text, plus }: { art: string | nul
           })
         }
       >
-        {laeuft ? "Wird angelegt …" : text}
+        {laeuft ? t.angelegt : text}
         {plus && !laeuft && <PlusAbzeichen titel={plus} />}
       </button>
-      {meldung && <span className="meldung fehler klein">{meldung}</span>}
+      {meldung && <span className="meldung fehler klein">{m(meldung)}</span>}
     </div>
   );
 }

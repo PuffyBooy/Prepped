@@ -3,9 +3,13 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { codeBestaetigen, neuenCodeSchicken, type BestaetigenStatus, type NeuerCodeStatus } from "./aktionen";
 import CodeEingabe from "@/components/CodeEingabe";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "../texte";
 
 /** Code aus der Mail eingeben, „Neuen Code schicken“ (mit Wartezeit) und „Später bestätigen“. */
 export default function BestaetigenFormular({ email, weiter, minuten }: { email: string; weiter: string; minuten: number }) {
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const formRef = useRef<HTMLFormElement>(null);
   const [status, aktion, laeuft] = useActionState<BestaetigenStatus & { nr?: number }, FormData>(
     // nr zählt die Versuche: nach jedem Fehler ein frisches (leeres) Code-Feld
@@ -42,49 +46,49 @@ export default function BestaetigenFormular({ email, weiter, minuten }: { email:
           </svg>
         </div>
         <p>
-          Gesendet an <b style={{ overflowWrap: "anywhere" }}>{email}</b>
+          {t.gesendetAn} <b style={{ overflowWrap: "anywhere" }}>{email}</b>
           <br />
-          <span className="leise">Kommt meist in wenigen Sekunden. Keine Mail? Schau im Spam-Ordner nach.</span>
+          <span className="leise">{t.keineMail}</span>
         </p>
       </div>
       {/* nach einem falschen Code ein neues Feld (leer, Kästchen rot) */}
       <CodeEingabe key={status.nr ?? 0} falsch={Boolean(status.falsch)} onVoll={() => formRef.current?.requestSubmit()} />
       <div className="auth-zeile">
         <span>
-          Gültig für <b>{minuten} Minuten</b>
+          {t.gueltigFuer} <b>{t.minuten(minuten)}</b>
         </span>
         {rest > 0 ? (
           <span>
-            Neu senden in <b>0:{String(rest).padStart(2, "0")}</b>
+            {t.neuSendenIn} <b>0:{String(rest).padStart(2, "0")}</b>
           </span>
         ) : (
           <button type="button" className="link" id="neuer-code" onClick={schicken} disabled={schickt}>
-            {schickt ? "Wird geschickt …" : "Neuen Code schicken"}
+            {schickt ? t.wirdGeschickt : t.neuerCode}
           </button>
         )}
       </div>
       {status.fehler && (
         <p className="meldung fehler" role="alert">
-          {status.fehler}
+          {m(status.fehler)}
         </p>
       )}
       {(neu.ok || neu.fehler) && (
         <p className={`meldung ${neu.ok ? "ok" : "fehler"}`} role="status">
-          {neu.ok ?? neu.fehler}
+          {m(neu.ok ?? neu.fehler)}
         </p>
       )}
       <button className="auth-knopf" type="submit" disabled={laeuft}>
         {laeuft ? (
-          "Einen Moment …"
+          t.moment
         ) : (
           <>
-            Bestätigen <span className="pfeil">→</span>
+            {t.bestaetigen} <span className="pfeil">→</span>
           </>
         )}
       </button>
       <div className="auth-links">
         <Link href={weiter} id="spaeter">
-          Später bestätigen
+          {t.spaeter}
         </Link>
       </div>
     </form>

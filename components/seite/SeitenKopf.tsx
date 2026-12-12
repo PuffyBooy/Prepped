@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
 import { HakenFeld } from "@/components/wow/Haken";
 import { abhakMoment, feiernWennFertig } from "@/components/wow/feier";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Props = {
   fach: string;
@@ -36,6 +38,7 @@ export default function SeitenKopf({ fach, kicker, titel, vorspann, frist, schlu
   const [erledigt, setErledigt] = useState<Set<number>>(new Set());
   const [minuten, setMinuten] = useState<number | null>(null);
   const [stand, setStand] = useState(0);
+  const t = TEXTE[useSprache()];
 
   useEffect(() => {
     const neu = () => setStand((n) => n + 1);
@@ -99,20 +102,20 @@ export default function SeitenKopf({ fach, kicker, titel, vorspann, frist, schlu
         </h1>
         {vorspann && <p className="vorspann">{vorspann}</p>}
         <div className="meta">
-          {minuten && <span className="chip"><Ikon name="uhr" groesse={15} /> ca. {minuten} Min.</span>}
-          {punkte.length > 0 && <span className="chip"><Ikon name="haken" groesse={15} /> {punkte.length} {punkte.length === 1 ? "Abschnitt" : "Abschnitte"}</span>}
+          {minuten && <span className="chip"><Ikon name="uhr" groesse={15} /> {t.minuten(minuten)}</span>}
+          {punkte.length > 0 && <span className="chip"><Ikon name="haken" groesse={15} /> {t.abschnitte(punkte.length)}</span>}
           {frist && <span className="chip frist"><Ikon name="kalender" groesse={15} /> {frist}</span>}
         </div>
       </div>
       {punkte.length > 0 && (
-        <section className="seiten-prep" aria-label="Deine Prep-Liste">
+        <section className="seiten-prep" aria-label={t.prepListe}>
           <div className="seiten-prep-kopf">
-            <span>Deine Prep-Liste</span>
+            <span>{t.prepListe}</span>
             <b>
               {fertig} / {punkte.length}
             </b>
           </div>
-          <div className="balken" role="progressbar" aria-valuemin={0} aria-valuemax={punkte.length} aria-valuenow={fertig} aria-label="Abgehakt">
+          <div className="balken" role="progressbar" aria-valuemin={0} aria-valuemax={punkte.length} aria-valuenow={fertig} aria-label={t.abgehakt}>
             <i
               style={{
                 width: `${punkte.length ? (fertig / punkte.length) * 100 : 0}%`,

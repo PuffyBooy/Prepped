@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import NavSymbol from "@/components/nav/Symbol";
 import { passt } from "@/components/nav/NavMenue";
+import { useSprache } from "@/components/SprachKontext";
+import { NAV_TEXTE } from "./texte";
 import { menueHrefs, type NavEintrag, type NavPunkt } from "@/lib/navigation";
 
 /** Der längste passende Eintrag gewinnt – so ist bei /unterricht/stoff nur „Stoff“ markiert, nicht auch „Unterricht“. */
@@ -30,6 +32,7 @@ function Kachel({ e, zu }: { e: NavEintrag; zu: () => void }) {
  */
 export default function UntenLeiste({ punkte }: { punkte: NavPunkt[] }) {
   const pfad = usePathname();
+  const t = NAV_TEXTE[useSprache()];
   const [offen, setOffen] = useState<string | null>(null);
   const [zug, setZug] = useState(0);
   const start = useRef<number | null>(null);
@@ -90,7 +93,7 @@ export default function UntenLeiste({ punkte }: { punkte: NavPunkt[] }) {
             >
               <span className="blatt-griff" aria-hidden />
               <h2 id="unten-blatt-titel">{blatt.text}</h2>
-              <button type="button" ref={schliessenKnopf} className="blatt-zu" aria-label="Schließen" onClick={zu}>
+              <button type="button" ref={schliessenKnopf} className="blatt-zu" aria-label={t.schliessen} onClick={zu}>
                 <NavSymbol name="schliessen" groesse={20} />
               </button>
             </div>
@@ -107,7 +110,7 @@ export default function UntenLeiste({ punkte }: { punkte: NavPunkt[] }) {
           </div>
         </div>
       )}
-      <nav className="unten-leiste" aria-label="Hauptmenü">
+      <nav className="unten-leiste" aria-label={t.hauptmenue}>
         <div className="unten-leiste-innen" style={{ gridTemplateColumns: `repeat(${punkte.length}, minmax(0, 1fr))` }}>
           {punkte.map((p) => {
             const inhalt = (
@@ -131,7 +134,7 @@ export default function UntenLeiste({ punkte }: { punkte: NavPunkt[] }) {
                   onClick={() => (offen === p.id ? zu() : setOffen(p.id))}
                   aria-expanded={offen === p.id}
                   aria-haspopup="dialog"
-                  aria-label={p.zahl ? `${p.text}, ${p.zahl} offen` : undefined}
+                  aria-label={p.zahl ? t.mitOffen(p.text, p.zahl) : undefined}
                   className={!offen && aktiv(p) ? "hier" : undefined}
                 >
                   {inhalt}
@@ -143,7 +146,7 @@ export default function UntenLeiste({ punkte }: { punkte: NavPunkt[] }) {
                 href={p.href}
                 className={p.art === "hochladen" ? "unten-hochladen" : undefined}
                 aria-current={!offen && aktiv(p) ? "page" : undefined}
-                aria-label={p.zahl ? `${p.text}, ${p.zahl} neu` : p.text}
+                aria-label={p.zahl ? t.mitNeu(p.text, p.zahl) : p.text}
               >
                 {inhalt}
               </Link>

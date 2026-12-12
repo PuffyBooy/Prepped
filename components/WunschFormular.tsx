@@ -2,6 +2,8 @@
 import Auswahl from "@/components/Auswahl";
 import { useActionState, useEffect, useRef } from "react";
 import { wunschAbschicken, type WunschErgebnis } from "@/app/wuensche/aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "@/components/kleine-texte";
 
 type Ziel = { wert: string; name: string; themen: { wert: string; name: string }[] };
 
@@ -25,6 +27,8 @@ export default function WunschFormular({
 }) {
   const [ergebnis, aktion, laeuft] = useActionState<WunschErgebnis | null, FormData>(wunschAbschicken, null);
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const t = TEXTE[useSprache()].wunsch;
+  const m = useMeldung();
 
   // Nach dem Abschicken das Feld leeren
   useEffect(() => {
@@ -38,12 +42,12 @@ export default function WunschFormular({
         <input type="hidden" name="fuer" value={fest.wert} />
       ) : (
         <div className="feld">
-          <label htmlFor="wunsch-fuer">Wofür?</label>
+          <label htmlFor="wunsch-fuer">{t.wofuer}</label>
           <Auswahl className="eingabe" id="wunsch-fuer" name="fuer" defaultValue={start}>
-            <option value="">Allgemein / ganz neues Thema</option>
+            <option value="">{t.allgemeinNeu}</option>
             {(ziele ?? []).map((f) => (
               <optgroup key={f.wert} label={f.name}>
-                <option value={f.wert}>{f.name} allgemein</option>
+                <option value={f.wert}>{t.fachAllgemein(f.name)}</option>
                 {f.themen.map((t) => (
                   <option key={t.wert} value={t.wert}>
                     {t.name}
@@ -55,7 +59,7 @@ export default function WunschFormular({
         </div>
       )}
       <div className="feld">
-        <label htmlFor={fest ? `wunsch-text-${fest.wert}` : "wunsch-text"}>Was soll es noch geben?</label>
+        <label htmlFor={fest ? `wunsch-text-${fest.wert}` : "wunsch-text"}>{t.was}</label>
         <textarea
           ref={textRef}
           className="eingabe"
@@ -65,17 +69,17 @@ export default function WunschFormular({
           minLength={5}
           maxLength={500}
           required
-          placeholder="z. B. mehr Übungen zum Benennen, Lernkarten zu Alkinen, ein Video zur Addition …"
+          placeholder={t.beispiel}
         />
-        <span className="hilfe">Bitte keine persönlichen Daten. Der Admin sieht, von wem der Wunsch ist, die anderen nicht.</span>
+        <span className="hilfe">{t.hilfe}</span>
       </div>
       {ergebnis && (
         <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"}`} role="status">
-          {ergebnis.text}
+          {m(ergebnis.text)}
         </p>
       )}
       <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
-        {laeuft ? "Wird geschickt …" : "Wunsch abschicken"}
+        {laeuft ? t.wirdGeschickt : t.abschicken}
       </button>
     </form>
   );
