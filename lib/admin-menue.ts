@@ -11,11 +11,13 @@
  *   ersetzt „System → Material & Videos“), Protokoll filterbar nach Schule/Person.
  * Etappe 4: Postfach + „Meldungen“ (Fehler melden auf Lernseiten, Vorprüfung des Schüler-Uploads).
  * Aktives Feedback: Postfach + „Umfragen“ (Auswertung der kurzen Fragen, Stellen an/aus).
+ * Selbst bauen: Inhalte + „Von Schüler:innen“ (/admin/schueler-stoff: selbst gebaute Lernseiten für alle oder die Klasse
+ *   freigeben oder löschen, lib/schueler-stoff-admin.ts).
  * Etappe 6: jeder Bereich hat ein Strich-Icon (components/Ikon.tsx) – Seitenleiste und Admin-Blatt am Handy.
  */
 import type { IkonName } from "@/components/Ikon";
 
-export type AdminZaehler = "postfach" | "anfragen" | "mitschriften" | "wuensche" | "vorschlaege" | "feedback" | "meldungen";
+export type AdminZaehler = "postfach" | "anfragen" | "mitschriften" | "wuensche" | "vorschlaege" | "feedback" | "meldungen" | "schuelerStoff";
 export type AdminSeite = { href: string; name: string; zaehler?: AdminZaehler };
 export type AdminBereich = { name: string; href: string; symbol: IkonName; seiten: AdminSeite[]; zaehler?: AdminZaehler; unten?: boolean };
 
@@ -72,6 +74,7 @@ export const ADMIN_BEREICHE: AdminBereich[] = [
       { href: "/admin/faecher", name: "Alle Fächer" },
       { href: "/admin/stoff", name: "Alle Themen" },
       { href: "/admin/hochladen", name: "Stoff hochladen" },
+      { href: "/admin/schueler-stoff", name: "Von Schüler:innen", zaehler: "schuelerStoff" },
     ],
   },
   {

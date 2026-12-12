@@ -46,6 +46,10 @@ export default async function NutzungsbedingungenSeite() {
             <ul>
               <li>Prepped ist eine Lernhilfe. Sie ersetzt nicht den Unterricht, und für deine Noten bist du selbst verantwortlich.</li>
               <li>Die KI kann sich irren. Prüf wichtige Antworten nach.</li>
+              <li>
+                Lernseiten, die du oder andere Schüler:innen hochladen und die die KI daraus baut, prüft niemand vorher. Du nutzt sie auf eigene
+                Verantwortung.
+              </li>
               <li>Lade nur hoch, was du teilen darfst – keine Fotos von anderen Personen, nichts Beleidigendes, nichts Verbotenes.</li>
               <li>
                 Siehst du etwas Falsches oder Unpassendes, schreib an <span className="mono">{mail}</span> oder nutze auf Lernseiten „Fehler melden“.
@@ -115,6 +119,11 @@ export default async function NutzungsbedingungenSeite() {
                 Für die KI-Funktionen gibt es Tages- und Monatsgrenzen. Wir dürfen sie anpassen oder eine KI-Funktion vorübergehend abschalten, etwa wenn
                 die Kosten zu hoch werden oder ein Missbrauch droht.
               </li>
+              <li>
+                <b>Selbst gebaute Lernseiten:</b> Lädst du deinen Stoff über „+ Hochladen“ hoch, baut die KI daraus sofort Lernseiten – ohne dass eine
+                Lehrkraft oder wir sie vorher prüfen. Das gilt auch für Lernseiten, die andere Schüler:innen so gebaut haben. Sie können Fehler enthalten;
+                du nutzt sie <b>auf eigene Verantwortung</b>. Findest du einen Fehler, nutze „Fehler melden“.
+              </li>
               <li>Versuche nicht, die KI dazu zu bringen, verbotene, gefährliche oder unpassende Inhalte zu erzeugen.</li>
             </ul>
           </section>
@@ -135,6 +144,12 @@ export default async function NutzungsbedingungenSeite() {
                 Teilst du etwas in einer <b>Gruppe</b> oder Klasse, dürfen die Mitglieder es dort nutzen, und es bleibt dort auch, wenn du später
                 austrittst oder dein Konto löschst (dann ohne deinen Namen). Gruppen-Admins können es bearbeiten oder löschen. Wird eine Gruppe an den
                 nächsten Jahrgang weitergegeben, gehen die Lernseiten mit.
+              </li>
+              <li>
+                Baust du über „+ Hochladen“ Lernseiten <b>nur für dich</b> (ein Fach gewählt, keine Gruppe), sehen sie zuerst nur du, die Lehrkräfte
+                deiner Kurse in diesem Fach und wir. Wir dürfen sie für deine Klasse oder für alle freigeben (dann bleiben sie auch, wenn du später
+                dein Konto löschst – ohne deinen Namen) oder löschen. Trägst du dabei eine Prüfung ein und wir geben die Seiten für deine Klasse frei,
+                gilt auch der Prüfungstermin für die ganze Klasse. Was noch nicht freigegeben ist, wird mit deinem Konto gelöscht.
               </li>
               <li>
                 Lade nur hoch, was du <b>teilen darfst</b>: eigene Mitschriften, eigene Fotos von Tafel und Heft, Arbeitsblätter deiner Lehrkraft für
