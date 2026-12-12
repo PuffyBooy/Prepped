@@ -126,7 +126,15 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
     });
     if (neues.length)
       schritteListe.push({ titel: t.neuDabei.titel, text: t.neuDabei.text, punkte: neues, ziele: menue("lernen"), symbol: "funken", neu: true });
-    if (an("mitschriften"))
+    // Selbst bauen: „+ Hochladen“ führt zu /hochladen (Lernseiten bauen) statt zu den Mitschriften
+    if (an("selbst_bauen"))
+      schritteListe.push({
+        titel: t.hochladen.titel,
+        text: t.hochladen.selbst,
+        ziele: link("/hochladen"),
+        symbol: "hochladen",
+      });
+    else if (an("mitschriften"))
       schritteListe.push({
         titel: t.hochladen.titel,
         text: mitLehrkraft

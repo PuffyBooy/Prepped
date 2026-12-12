@@ -1018,6 +1018,12 @@ export const themaInfo = pgTable("thema_info", {
    * Etappe 5 (Schalter teilen): wer Gruppen-Stoff sieht – "gruppe" (nur die Gruppe) | "parallel" (dazu alle Gruppen und
    * Klassen derselben Schule und Schulstufe, nur lesen). Nur der Gruppen-Admin gibt frei.
    */
+  /**
+   * Selbst bauen (Schalter „selbst_bauen“): Stoff, den eine Schülerin/ein Schüler über „+ Hochladen“ nur für sich gebaut
+   * hat. Sieht nur besitzerId, der Admin und die Lehrkräfte ihrer Kurse im selben Fach – bis der Admin ihn für alle oder
+   * eine Klasse freigibt (dann privat = false). Gilt vor den Stufen-/Kurs-Regeln (lib/zugang.ts).
+   */
+  privat: boolean("privat").notNull().default(false),
   teilen: text("teilen").notNull().default("gruppe"),
   geteiltVon: text("geteilt_von").references(() => user.id, { onDelete: "set null" }),
   geteiltAm: zeit("geteilt_am"),
@@ -1292,6 +1298,8 @@ export const stoffBau = pgTable(
     kursId: integer("kurs_id").references(() => kurs.id, { onDelete: "set null" }),
     /** Etappe 4: Schüler-Upload in dieser Gruppe – freigegebene Themen gehören der Gruppe (thema_info.klasse_id) */
     klasseId: integer("klasse_id").references((): AnyPgColumn => klasse.id, { onDelete: "cascade" }),
+    /** Selbst bauen (Schalter „selbst_bauen“): Schüler-Stapel „nur für mich“ über „+ Hochladen“ – Themen werden privat (thema_info.privat) und gleich freigegeben */
+    privat: boolean("privat").notNull().default(false),
     /** Etappe 4: Ergebnis der Vorprüfung (lib/vorpruefung.ts): { ok, unsicher, grund, dateien: [{ id, ok, grund }] } */
     vorpruefung: jsonb("vorpruefung"),
     /** Kosten des Stapels in Millionstel Dollar (Plan-Aufrufe + Seiten) */

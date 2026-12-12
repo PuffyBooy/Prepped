@@ -49,7 +49,7 @@ export const GRUPPEN = { liste: "/gruppen", neu: "/gruppen/neu", beitreten: "/gr
 /** Die Ziele eines Menüs, z. B. um festzustellen, ob man gerade „darin“ ist */
 export const menueHrefs = (p: NavPunkt) => (p.art === "menue" ? [...p.abschnitte.flatMap((a) => a.eintraege.map((e) => e.href)), ...(p.auch ?? [])] : [p.href]);
 
-function lernen(z: NavZahlen, fachPfade: string[]): NavPunkt {
+function lernen(z: NavZahlen, fachPfade: string[], selbst: boolean): NavPunkt {
   return {
     art: "menue",
     id: "lernen",
@@ -72,6 +72,8 @@ function lernen(z: NavZahlen, fachPfade: string[]): NavPunkt {
           { href: "/uebungen/dranbleiben", text: "Dranbleiben", symbol: "flagge" },
           { href: "/formelsammlung", text: "Formelsammlung", symbol: "formel" },
           { href: "/merkzettel", text: "Merkzettel", symbol: "stern" },
+          // Selbst bauen (Schalter selbst_bauen – lib/funktion-pfade.ts blendet es sonst aus): selbst gebaute Lernseiten
+          ...(selbst ? [{ href: "/hochladen/meins", text: "Mein Stoff", symbol: "hochladen" as const }] : []),
         ],
       },
     ],
@@ -229,12 +231,14 @@ export function navigation(rolle: Rolle | string, daten: Daten): Navigation {
   return { oben: nurAktive(nav.oben, f), unten: nurAktive(nav.unten, f), konto: nav.konto.filter((e) => pfadAn(e.href, f)) };
 }
 
-function navigationRoh(rolle: Rolle | string, { zahlen: z, gruppen: meineGruppen, fachPfade, adminBereiche, mitLehrkraft = true }: Daten): Navigation {
+function navigationRoh(rolle: Rolle | string, { zahlen: z, gruppen: meineGruppen, fachPfade, adminBereiche, mitLehrkraft = true, funktionen }: Daten): Navigation {
   const tutor: NavPunkt = { art: "link", id: "tutor", href: "/tutor", text: "Tutor", symbol: "tutor" };
   if (rolle === "mitglied") {
     const heute: NavPunkt = { art: "link", id: "heute", href: "/", text: "Heute", symbol: "start" };
-    const hoch: NavPunkt = { art: "hochladen", id: "hochladen", href: "/mitschriften", text: "Hochladen", symbol: "hochladen" };
-    const l = lernen(z, fachPfade);
+    // Selbst bauen (Schalter selbst_bauen): „+ Hochladen“ baut gleich Lernseiten (/hochladen), sonst wie bisher Mitschriften
+    const selbst = Boolean(funktionen?.includes("selbst_bauen"));
+    const hoch: NavPunkt = { art: "hochladen", id: "hochladen", href: selbst ? "/hochladen" : "/mitschriften", text: "Hochladen", symbol: "hochladen" };
+    const l = lernen(z, fachPfade, selbst);
     const g = gruppen(meineGruppen, mitLehrkraft);
     return { oben: [heute, l, hoch, g, tutor], unten: [heute, l, hoch, g, tutor], konto: konto("mitglied") };
   }

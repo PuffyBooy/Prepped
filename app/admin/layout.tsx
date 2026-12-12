@@ -13,6 +13,7 @@ import { adminPflicht } from "@/lib/session";
 import { workerZustand } from "@/lib/job-einstellungen";
 import { feedbackNeuAnzahl } from "@/lib/feedback";
 import { meldungenOffenAnzahl } from "@/lib/meldungen";
+import { schuelerStoffOffenAnzahl } from "@/lib/schueler-stoff-admin";
 import Link from "next/link";
 import { tutorEinstellungenLesen } from "@/lib/tutor";
 import { mailBereit } from "@/lib/mail";
@@ -37,6 +38,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const feedbackZahl = feedbackNeuAnzahl().catch(() => 0);
   // Etappe 4: offene Meldungen („Fehler melden“)
   const meldungenZahl = meldungenOffenAnzahl().catch(() => 0);
+  // Selbst bauen: Lernseiten von Schüler:innen, die noch nur für sie selbst sichtbar sind (Inhalte → Von Schüler:innen)
+  const schuelerStoffZahl = schuelerStoffOffenAnzahl().catch(() => 0);
   // Status-Abzeichen neben der Überschrift auf „KI“ und „E-Mail“
   const statusZahl = Promise.all([tutorEinstellungenLesen().then((e) => e.apiKeyVorhanden).catch(() => false), mailBereit().catch(() => false)]);
   const [anfragen, mitschriften, wuensche, vorschlaege, faecher, klassen, personen, lehrkraefte, worker] = await Promise.all([
@@ -56,8 +59,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // Seite mit eigenem Worker: meldet er sich nicht, deutlich oben auf jeder Admin-Seite
     workerZustand().catch(() => null),
   ]);
-  const [feedback, meldungen, [kiAn, mailAn]] = await Promise.all([feedbackZahl, meldungenZahl, statusZahl]);
-  const zaehler = { anfragen, mitschriften, wuensche, vorschlaege, feedback, meldungen, postfach: anfragen + mitschriften + wuensche + vorschlaege + feedback + meldungen };
+  const [feedback, meldungen, schuelerStoff, [kiAn, mailAn]] = await Promise.all([feedbackZahl, meldungenZahl, schuelerStoffZahl, statusZahl]);
+  const zaehler = { anfragen, mitschriften, wuensche, vorschlaege, feedback, meldungen, schuelerStoff, postfach: anfragen + mitschriften + wuensche + vorschlaege + feedback + meldungen };
   const neu = (
     <Suspense>
       <NeuMenue

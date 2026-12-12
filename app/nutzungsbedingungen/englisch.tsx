@@ -18,6 +18,10 @@ export default function Englisch({ name, adresse, mail }: { name: string; adress
         <ul>
           <li>Prepped is a learning aid. It does not replace lessons, and you are responsible for your own grades.</li>
           <li>The AI can make mistakes. Double-check important answers.</li>
+          <li>
+            Learning pages that you or other students upload and that the AI builds from them are not checked by anyone beforehand. You use them at
+            your own risk.
+          </li>
           <li>Only upload what you are allowed to share: no photos of other people, nothing offensive, nothing illegal.</li>
           <li>
             If you see something wrong or inappropriate, write to <span className="mono">{mail}</span> or use “Report an error” (“Fehler melden”)
@@ -88,6 +92,11 @@ export default function Englisch({ name, adresse, mail }: { name: string; adress
             There are daily and monthly limits for the AI features. We may adjust them or switch off an AI feature temporarily, for example if
             costs become too high or there is a risk of misuse.
           </li>
+          <li>
+            <b>Learning pages you build yourself:</b> If you upload your material via “+ Upload” (“+ Hochladen”), the AI builds learning pages from it
+            straight away – without a teacher or us checking them first. The same applies to learning pages other students have built this way. They
+            may contain mistakes; you use them <b>at your own risk</b>. If you find a mistake, use “Report an error” (“Fehler melden”).
+          </li>
           <li>Do not try to get the AI to produce illegal, dangerous or inappropriate content.</li>
         </ul>
       </section>
@@ -108,6 +117,12 @@ export default function Englisch({ name, adresse, mail }: { name: string; adress
             If you share something in a <b>group</b> or class, its members may use it there, and it stays there even if you later leave or delete
             your account (then without your name). Group admins can edit or delete it. If a group is passed on to the next year group, the learning
             pages go with it.
+          </li>
+          <li>
+            If you build learning pages via “+ Upload” <b>just for yourself</b> (you pick a subject, not a group), at first only you, the teachers of
+            your courses in that subject and we can see them. We may release them for your class or for everyone (then they stay even if you later
+            delete your account – without your name) or delete them. If you enter a test or exam and we release the pages for your class, the exam
+            date also applies to the whole class. Anything not yet released is deleted together with your account.
           </li>
           <li>
             Only upload what you are <b>allowed to share</b>: your own notes, your own photos of the board and your exercise book, your teacher’s

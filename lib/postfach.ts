@@ -11,12 +11,14 @@ import { feedbackAntwortenFuer } from "@/lib/feedback";
 import { meldungAntwortenFuer } from "@/lib/meldungen";
 import { meineAnfragen } from "@/lib/gruppen-anfrage";
 import { schalterAn } from "@/lib/schalter";
+import { neueSchuelerThemenFuerKurse, schuelerStoffOffenAnzahl } from "@/lib/schueler-stoff-admin";
 import type { AktuellerNutzer } from "@/lib/session";
 
 /**
  * Postfach (Glocke oben): alles, was eine Person betrifft, an einem Ort.
  * Schüler: Mitteilungen ihrer Kurse, geklärte Fragen, erledigte Wünsche, angenommene Einreichungen, nahe Fristen.
- * Lehrkräfte: offene Fragen und Wünsche ihrer Kurse, Einreichungen, Antworten auf ihre Vorschläge.
+ * Lehrkräfte: offene Fragen und Wünsche ihrer Kurse, Einreichungen, Antworten auf ihre Vorschläge, neue Lernseiten, die
+ * Schüler:innen ihrer Kurse selbst gebaut haben (Selbst bauen, lib/schueler-stoff-admin.ts).
  * „Neu“ = jünger als der letzte Besuch des Postfachs. Fristen sind immer oben, zählen aber nicht als neu.
  */
 
@@ -185,8 +187,8 @@ async function fuerLehrkraft(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag
   const kurseP = kurseDerLehrkraft(ich);
   const echt = (spalte: typeof lehrerFrage.userId | typeof wunsch.userId) =>
     ich.demo ? sql`exists (select 1 from "user" u where u.id = ${spalte} and u.demo_welt = ${ich.demo})` : sql`not exists (select 1 from "user" u where u.id = ${spalte} and u.demo_welt is not null)`;
-  // Fragen und Wünsche brauchen die Kurse; Einreichungen und Vorschläge laufen gleich mit
-  const [[fragen, wuensche], einreichungen, vorschlaege] = await Promise.all([
+  // Fragen, Wünsche und Schüler-Lernseiten brauchen die Kurse; Einreichungen und Vorschläge laufen gleich mit
+  const [[fragen, wuensche], schuelerThemen, einreichungen, vorschlaege, schuelerStoffOffen] = await Promise.all([
     kurseP.then((kurse) => {
       const ids = kurse.map((k) => k.id);
       return Promise.all([
@@ -208,11 +210,23 @@ async function fuerLehrkraft(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag
           : [],
       ]);
     }),
+    // Selbst bauen: Lernseiten, die Schüler:innen dieser Kurse im Fach des Kurses nur für sich gebaut haben (Admin: siehe unten)
+    ich.rolle === "lehrkraft"
+      ? kurseP.then((kurse) =>
+          neueSchuelerThemenFuerKurse(
+            kurse.map((k) => k.id),
+            seit(),
+            ich.demo ?? null,
+          ),
+        )
+      : [],
     offeneEinreichungen(ich),
     db
       .select()
       .from(stoffVorschlag)
       .where(and(eq(stoffVorschlag.vonId, ich.id), isNotNull(stoffVorschlag.erledigtAm), gte(stoffVorschlag.erledigtAm, seit()))),
+    // Admin: eine Sammel-Zeile statt aller Themen (die Liste mit den Knöpfen ist unter Admin → Inhalte)
+    ich.rolle === "admin" && !ich.demo ? schuelerStoffOffenAnzahl() : 0,
   ]);
   const kursName = new Map((await kurseP).map((k) => [k.id, k.anzeige]));
   return [
@@ -232,6 +246,26 @@ async function fuerLehrkraft(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag
       href: "/unterricht/rueckmeldungen",
       zeit: w.erstelltAm,
     })),
+    ...schuelerThemen.map((t) => ({
+      id: `ss${t.themaId}`,
+      art: "stoff" as const,
+      titel: `Neue Lernseite von ${t.person} · ${kursName.get(t.kursId) ?? "Kurs"}`,
+      text: t.wofuer ? `${t.titel} – ${t.wofuer}` : t.titel,
+      href: `/${t.themaId}`,
+      zeit: t.zeit,
+    })),
+    ...(schuelerStoffOffen > 0
+      ? [
+          {
+            id: "schueler-stoff",
+            art: "stoff" as const,
+            titel: schuelerStoffOffen === 1 ? "1 Lernseite von Schüler:innen" : `${schuelerStoffOffen} Lernseiten von Schüler:innen`,
+            text: "Selbst gebaut, bisher nur für die Person sichtbar – für alle oder die Klasse freigeben oder löschen.",
+            href: "/admin/schueler-stoff",
+            zeit: new Date(),
+          },
+        ]
+      : []),
     ...(einreichungen > 0
       ? [
           {

@@ -139,7 +139,8 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     pruef(ds.includes('lit. e DSGVO i. V. m. dem Schulrecht'), 'Schule: Rechtsgrundlage öffentliches Interesse');
     pruef(ds.includes('Teams-Aufgabe') && ds.includes("Erklär's mir"), 'Teams und „Erklär\'s mir“ beschrieben');
     pruef(ds.includes('Art. 22') && ds.includes('Art. 15') && ds.includes('Barichgasse 40–42'), 'Rechte, keine automatisierten Entscheidungen, Datenschutzbehörde');
-    pruef(/Stand: 11\. Dezember 2026/.test(ds), 'neuer Stand');
+    pruef(/Stand: 12\. Dezember 2026/.test(ds), 'neuer Stand');
+    pruef(ds.includes('über „+ Hochladen“ nur für dich') && ds.includes('von niemandem vorher geprüft'), 'Selbst bauen (+ Hochladen) beschrieben');
     pruef(ds.includes('Mit Google weiter') && ds.includes('Data Privacy Framework'), 'Anmelden mit Google/Apple beschrieben');
     pruef(ds.includes('Eltern') && ds.includes('prepped_geraet') && ds.includes('Vorprüfung') && ds.includes('Notenrechner'), 'neue Funktionen beschrieben (Eltern, Gerät merken, Vorprüfung, Notenrechner)');
 

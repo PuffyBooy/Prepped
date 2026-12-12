@@ -103,9 +103,12 @@ type StoffBauZeile = typeof stoffBau.$inferSelect;
 
 const zahlen = (x: unknown) => (Array.isArray(x) ? x : []).filter((v): v is number => typeof v === "number" && Number.isInteger(v));
 
-/** Braucht dieser Stapel (noch) eine Vorprüfung? Nur Schüler-Uploads in Gruppen, und nur einmal. */
-export function vorpruefungNoetig(b: Pick<StoffBauZeile, "klasseId" | "vorpruefung">) {
-  return Boolean(b.klasseId) && (b.vorpruefung === null || b.vorpruefung === undefined);
+/**
+ * Braucht dieser Stapel (noch) eine Vorprüfung? Nur Schüler-Uploads – in Gruppen und (Schalter „selbst_bauen“) „nur für
+ * mich“ über „+ Hochladen“ (stoff_bau.privat) – und nur einmal.
+ */
+export function vorpruefungNoetig(b: Pick<StoffBauZeile, "klasseId" | "privat" | "vorpruefung">) {
+  return (Boolean(b.klasseId) || Boolean(b.privat)) && (b.vorpruefung === null || b.vorpruefung === undefined);
 }
 
 /**
@@ -174,7 +177,7 @@ export async function vorpruefungAusfuehren(b: StoffBauZeile, ich: AktuellerNutz
       .update(stoffBau)
       .set({ status: "fehler", fehler: text, fertigAm: new Date() })
       .where(and(eq(stoffBau.id, b.id), inArray(stoffBau.status, ["denkt", "plant"])));
-    await protokollieren("warnung", "ki", `Stoff-Bau #${b.id} (Gruppe ${b.klasseId}): Vorprüfung hat abgelehnt – ${text}`.slice(0, 900), wer);
+    await protokollieren("warnung", "ki", `Stoff-Bau #${b.id} (${b.klasseId ? `Gruppe ${b.klasseId}` : "selbst"}): Vorprüfung hat abgelehnt – ${text}`.slice(0, 900), wer);
     return text;
   }
   if (ergebnis.unsicher) {
@@ -196,7 +199,7 @@ export async function vorpruefungAusfuehren(b: StoffBauZeile, ich: AktuellerNutz
         .join(" ")
         .slice(0, 2000),
     });
-    await protokollieren("info", "ki", `Stoff-Bau #${b.id} (Gruppe ${b.klasseId}): Vorprüfung unsicher – Meldung angelegt`, wer);
+    await protokollieren("info", "ki", `Stoff-Bau #${b.id} (${b.klasseId ? `Gruppe ${b.klasseId}` : "selbst"}): Vorprüfung unsicher – Meldung angelegt`, wer);
   }
   return null;
 }

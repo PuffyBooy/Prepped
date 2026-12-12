@@ -1,8 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "@/lib/db";
-import { eq } from "drizzle-orm";
-import { kursLehrkraft, kursThema, stoffThema, themaInfo } from "@/lib/db/schema";
+import { eq, inArray, sql } from "drizzle-orm";
+import { klasse, kursLehrkraft, kursThema, stoffThema, themaInfo } from "@/lib/db/schema";
 import { kursIdsDesSchuelers } from "@/lib/kurse";
 import { gruppenIdsDerPerson } from "@/lib/gruppen";
 import { klassenDesSchuelers } from "@/lib/klassen";
@@ -16,6 +16,11 @@ import type { AktuellerNutzer } from "@/lib/session";
  *   auch keine anderen Lehrkräfte. Das gilt vor allen anderen Regeln.
  *   Etappe 5 (Schalter teilen, lib/teilen.ts): hat der Gruppen-Admin das Thema für die Parallelgruppen freigegeben
  *   (thema_info.teilen = "parallel"), lesen es auch die Mitglieder der Gruppen und Klassen derselben Schule und Stufe.
+ * - Selbst gebauter Stoff (Schalter „selbst_bauen“, thema_info.privat): nur die Person, der er gehört (besitzerId), der
+ *   Admin und die Lehrkräfte, die einen Kurs in diesem Fach mit einer Klasse dieser Person haben. Gilt vor allen anderen
+ *   Regeln – bis der Admin ihn für alle oder eine Klasse freigibt (dann privat = false).
+ * - Stoff einer offiziellen Klasse (thema_info.klasse_id zeigt auf klasse.art = "klasse", vom Admin „für die Klasse
+ *   freigegeben“): die Mitglieder dieser Klasse, alle Lehrkräfte und der Admin.
  * - Schüler:
  *   - allgemeiner Stoff (gehört niemandem): der ihrer Schulstufe und aller Stufen davor; Stoff ohne Stufe sieht jeder.
  *     Wer in keiner Klasse mit Stufe ist, sieht allen allgemeinen Stoff.
@@ -44,15 +49,27 @@ export const zugangLesen = cache(async (nutzer: AktuellerNutzer | null): Promise
   const themaStufe = (id: string) => stufeVon.get(id) ?? null;
   const gruppenIds = new Set(nutzer ? await gruppenIdsDerPerson(nutzer.id) : []);
   // Stoff einer Gruppe: themaId → Gruppe (der Admin sieht ihn wie alles andere)
-  const gruppeVon = new Map(infos.filter((i) => i.klasseId !== null).map((i) => [i.themaId, i.klasseId as number]));
+  const gruppeVon = new Map(infos.filter((i) => i.klasseId !== null && !i.privat).map((i) => [i.themaId, i.klasseId as number]));
+  // Selbst bauen: Stoff für eine offizielle Klasse freigegeben – welche der Klassen sind offiziell, in welchen ist die Person?
+  const klassenStoff = await klassenStoffLesen(nutzer, [...new Set(gruppeVon.values())]);
   // Etappe 5: von einer Parallelgruppe freigegeben (nur lesen – Bearbeiten hängt weiter an der Mitgliedschaft)
   const parallel = nutzer && nutzer.rolle !== "admin" ? await parallelGeteilteThemen(nutzer, infos) : new Set<string>();
   const gruppeErlaubt = (id: string) => {
     const g = gruppeVon.get(id);
-    return g === undefined ? null : gruppenIds.has(g) || parallel.has(id);
+    if (g === undefined) return null;
+    if (klassenStoff.offiziell.has(g)) return klassenStoff.meine.has(g) || nutzer?.rolle === "lehrkraft";
+    return gruppenIds.has(g) || parallel.has(id);
   };
+  // Selbst bauen: privater Stoff – themaId → Besitzer:in; Lehrkräfte sehen ihn nur über einen passenden Kurs
+  const privatVon = new Map(infos.filter((i) => i.privat).map((i) => [i.themaId, i.besitzerId]));
+  const privatLehrkraft = nutzer?.rolle === "lehrkraft" && privatVon.size ? await privatFuerLehrkraft(nutzer.id) : new Set<string>();
+  const privatErlaubt = (id: string) => {
+    if (!privatVon.has(id)) return null;
+    return Boolean(nutzer) && (privatVon.get(id) === nutzer?.id || privatLehrkraft.has(id));
+  };
+  const erlaubtVorab = (id: string) => privatErlaubt(id) ?? gruppeErlaubt(id);
   if (nutzer?.rolle === "admin") return { themaErlaubt: () => true, kursIds: null, klassenIds: null, gruppenIds, stufe: null, imUnterricht: new Set(), themaStufe };
-  if (!nutzer || nutzer.rolle !== "mitglied") return { themaErlaubt: (id) => gruppeErlaubt(id) ?? true, kursIds: null, klassenIds: null, gruppenIds, stufe: null, imUnterricht: new Set(), themaStufe };
+  if (!nutzer || nutzer.rolle !== "mitglied") return { themaErlaubt: (id) => erlaubtVorab(id) ?? true, kursIds: null, klassenIds: null, gruppenIds, stufe: null, imUnterricht: new Set(), themaStufe };
   const [kursIds, zuweisungen, klassen] = await Promise.all([
     kursIdsDesSchuelers(nutzer.id),
     db.select({ themaId: kursThema.themaId, kursId: kursThema.kursId }).from(kursThema),
@@ -66,7 +83,7 @@ export const zugangLesen = cache(async (nutzer: AktuellerNutzer | null): Promise
   const erlaubt = new Set(zuweisungen.filter((z) => meine.has(z.kursId)).map((z) => z.themaId));
   return {
     themaErlaubt: (id) => {
-      const g = gruppeErlaubt(id);
+      const g = erlaubtVorab(id);
       if (g !== null) return g;
       if (fuerAlle.has(id) || erlaubt.has(id)) return true;
       if (mitBesitzer.has(id)) return false;
@@ -81,6 +98,36 @@ export const zugangLesen = cache(async (nutzer: AktuellerNutzer | null): Promise
     themaStufe,
   };
 });
+
+/**
+ * Selbst bauen: Klassen, auf die Stoff zeigt (thema_info.klasse_id) – welche davon offizielle Klassen sind (art „klasse“,
+ * vom Admin „für die Klasse freigegeben“) und in welchen davon die Person Mitglied ist.
+ */
+async function klassenStoffLesen(nutzer: AktuellerNutzer | null, ids: number[]) {
+  if (!ids.length) return { offiziell: new Set<number>(), meine: new Set<number>() };
+  const zeilen = await db.select({ id: klasse.id, art: klasse.art }).from(klasse).where(inArray(klasse.id, ids));
+  const off = new Set(zeilen.filter((k) => k.art !== "gruppe").map((k) => k.id));
+  if (!off.size || !nutzer) return { offiziell: off, meine: new Set<number>() };
+  const meine = await db.execute<{ id: number }>(
+    sql`select klasse_id as id from klassen_mitglied where user_id = ${nutzer.id} and klasse_id in (${sql.join([...off].map((x) => sql`${x}`), sql`, `)})`,
+  );
+  return { offiziell: off, meine: new Set(meine.rows.map((r) => Number(r.id))) };
+}
+
+/**
+ * Selbst bauen: private Themen, die diese Lehrkraft sehen darf – die Person, der das Thema gehört, ist Schüler:in in einer
+ * Klasse eines Kurses dieser Lehrkraft, und der Kurs hat das Fach des Themas.
+ */
+async function privatFuerLehrkraft(lehrkraftId: string): Promise<Set<string>> {
+  const z = await db.execute<{ thema_id: string }>(sql`
+    select distinct ti.thema_id from thema_info ti
+    join klassen_mitglied m on m.user_id = ti.besitzer_id and m.rolle = 'schueler'
+    join kurs_klasse kk on kk.klasse_id = m.klasse_id
+    join kurs k on k.id = kk.kurs_id and k.fach = split_part(ti.thema_id, '/', 1)
+    join kurs_lehrkraft kl on kl.kurs_id = k.id and kl.user_id = ${lehrkraftId}
+    where ti.privat`);
+  return new Set(z.rows.map((r) => r.thema_id));
+}
 
 /** Optionen für die Inhalts-Funktionen (faecherLesen, themaLesen, bereichLesen, pruefungenLesen) */
 export async function inhaltOptionen(nutzer: AktuellerNutzer | null) {

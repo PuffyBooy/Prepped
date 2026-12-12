@@ -6,10 +6,12 @@
  * Wie /api/material/hochladen in proxy.ts ausgenommen (sonst puffert der Proxy die Teile im Speicher).
  * Mitschriften und Abgaben in Teilen: /api/hochladen/teile.
  * Etappe 4: POST mit &gruppe=123 auch für Schüler (lib/schueler-upload.ts); GET/PATCH gehen nur an eigene Uploads.
+ * Selbst bauen: POST mit &selbst=1 auch für Schüler:innen (/hochladen, lib/selbst-bauen.ts).
  */
 import { fehlerAntwort, UploadFehler, vorpruefen } from "@/lib/hochladen";
 import { nachDemHochladen } from "@/lib/material-nachher";
 import { gruppeAusParam, gruppenDateiErlaubt, gruppenUploadGrund } from "@/lib/schueler-upload";
+import { selbstDateiErlaubt, selbstUploadGrund } from "@/lib/selbst-bauen";
 import { darfThemaBearbeiten } from "@/lib/stoff";
 import { teilAnhaengen, teilUploadAnlegen, teilUploadStand } from "@/lib/teil-upload";
 import { funktionApiSperre } from "@/lib/funktion-pflicht";
@@ -30,10 +32,17 @@ async function wer(anfrage: Request, alle = false) {
 export async function POST(anfrage: Request) {
   const p = new URL(anfrage.url).searchParams;
   const gruppe = gruppeAusParam(p.get("gruppe"));
-  const { ich, fehler } = await wer(anfrage, gruppe !== null);
+  const selbst = gruppe === null && p.get("selbst") === "1";
+  const { ich, fehler } = await wer(anfrage, gruppe !== null || selbst);
   if (!ich) return fehler;
-  const sperre = await funktionApiSperre(gruppe === null ? "stoff" : "gruppen");
+  const sperre = selbst ? null : await funktionApiSperre(gruppe === null ? "stoff" : "gruppen");
   if (sperre) return sperre;
+  if (selbst) {
+    const grund = await selbstUploadGrund(ich, { ki: true });
+    if (grund) return json(403, { ok: false, text: grund });
+    if (p.get("thema")) return json(400, { ok: false, text: "Hier ohne Thema hochladen." });
+    if (!selbstDateiErlaubt(p.get("name") ?? "")) return json(415, { ok: false, text: "Dieser Dateityp geht hier nicht – keine Videos." });
+  }
   if (gruppe !== null) {
     // ki: true – die Dateien gehen an die KI (Vorprüfung, große PDFs gleich nach dem Upload): Eltern-OK und KI-Einwilligung
     const grund = await gruppenUploadGrund(ich, gruppe, { ki: true });

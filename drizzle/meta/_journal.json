@@ -470,6 +470,13 @@
       "when": 1797028258365,
       "tag": "0066_sprache",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797090785572,
+      "tag": "0067_selbst_bauen",
+      "breakpoints": true
     }
   ]
 }
