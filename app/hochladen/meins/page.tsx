@@ -6,6 +6,7 @@ import { meinStoff, selbstBauenAn } from "@/lib/selbst-bauen";
 import { nutzerPflicht } from "@/lib/session";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { TEXTE } from "../texte";
+import LoeschenKnopf from "./LoeschenKnopf";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].metaMeins, robots: { index: false } };
@@ -52,7 +53,10 @@ export default async function MeinStoffSeite() {
                     {t.inGruppe(m.gruppe.name)}
                   </Link>
                 ) : (
-                  <span className="abzeichen lime">{t.nurFuerDich}</span>
+                  <span className="reihe" style={{ gap: 6 }}>
+                    <span className="abzeichen lime">{t.nurFuerDich}</span>
+                    <LoeschenKnopf themaId={m.themaId} text={t.loeschen} frage={t.loeschenFrage} />
+                  </span>
                 )}
               </div>
               <p className="leise klein">

@@ -5,11 +5,12 @@
  * Stapel der Person gehört – bei einem Stapel in einer Lerngruppe auch das Recht „beitragen“ dort.
  * Freigeben müssen weder Admin noch Lehrkraft: fertige Themen gibt lib/stoff-bau.ts gleich frei (autoFreigabe).
  */
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { material } from "@/lib/db/schema";
+import { material, themaInfo } from "@/lib/db/schema";
+import { schuelerStoffLoeschen } from "@/lib/schueler-stoff-admin";
 import { pruefeAuswahl, pruefeText, pruefeTextOderNull, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
 import { EINGEFUEGT_MAX, EINGEFUEGT_MIN, materialAusText } from "@/lib/material";
@@ -179,4 +180,29 @@ export async function selbstThemaAktion(id: number, themaId: string, was: "freig
     if (r.ok && was === "freigeben") revalidatePath("/", "layout");
     return r;
   });
+}
+
+/**
+ * „Mein Stoff“ → Löschen: eigenes Thema „nur für dich“ (thema_info.privat, besitzerId = ich) mit allen Seiten löschen.
+ * Was der Admin schon für die Klasse oder alle freigegeben hat (privat = false), bleibt – so steht es in den Rechtstexten.
+ */
+export async function meinThemaLoeschenAktion(themaId: string): Promise<Ergebnis> {
+  themaId = pruefeText(themaId, "themaId", 200);
+  const ich = await nutzerPflicht();
+  const demo = demoSperre(ich);
+  if (demo) return { ok: false, text: demo };
+  if (ich.ansichtVon) return { ok: false, text: "Nur ansehen: Ändern geht hier nicht." };
+  try {
+    const [info] = await db
+      .select({ besitzerId: themaInfo.besitzerId, privat: themaInfo.privat })
+      .from(themaInfo)
+      .where(eq(themaInfo.themaId, themaId));
+    if (!info || !info.privat || info.besitzerId !== ich.id) return { ok: false, text: "Dieses Thema kannst du nicht löschen." };
+    await schuelerStoffLoeschen([themaId]);
+    await protokollieren("info", "stoff", `Selbst bauen: ${themaId} von der Besitzerin/dem Besitzer gelöscht`, { id: ich.id, name: ich.benutzername });
+    revalidatePath("/", "layout");
+    return { ok: true, text: "Gelöscht." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "mein-stoff-loeschen") };
+  }
 }
