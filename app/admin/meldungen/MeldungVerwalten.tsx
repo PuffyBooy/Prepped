@@ -1,13 +1,17 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { meldungEntscheidenAktion, meldungWiederOeffnenAktion, type Ergebnis } from "./aktionen";
+import { TEXTE } from "./texte";
 
 /**
  * Pro Meldung: „Ausblenden“ (ein Klick: Seite bzw. Thema unsichtbar), „Erledigt“, „Ablehnen“ – optional mit Begründung,
  * die an die meldende Person geht. Bearbeitete Meldungen lassen sich wieder öffnen.
  */
 export default function MeldungVerwalten({ id, status, person, hatEmail, ziel }: { id: number; status: string; person: boolean; hatEmail: boolean; ziel: "seite" | "thema" }) {
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [antwort, setAntwort] = useState("");
@@ -31,9 +35,9 @@ export default function MeldungVerwalten({ id, status, person, hatEmail, ziel }:
     return (
       <div className="reihe" style={{ gap: 8 }}>
         <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => los(() => meldungWiederOeffnenAktion(id))}>
-          Wieder öffnen
+          {t.wiederOeffnen}
         </button>
-        {ergebnis && <span className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{ergebnis.text}</span>}
+        {ergebnis && <span className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{m(ergebnis.text)}</span>}
       </div>
     );
 
@@ -45,20 +49,20 @@ export default function MeldungVerwalten({ id, status, person, hatEmail, ziel }:
           className="knopf warn klein"
           disabled={laeuft}
           data-aktion="ausblenden"
-          title={ziel === "seite" ? "Seite sofort unsichtbar machen" : "Keine einzelne Seite: das ganze Thema unsichtbar machen"}
+          title={ziel === "seite" ? t.seiteTitel : t.themaTitel}
           onClick={() => entscheiden("ausgeblendet")}
         >
-          {ziel === "seite" ? "Seite ausblenden" : "Thema ausblenden"}
+          {ziel === "seite" ? t.seiteAusblenden : t.themaAusblenden}
         </button>
         <button type="button" className="knopf klein" disabled={laeuft} data-aktion="erledigt" onClick={() => entscheiden("erledigt")}>
-          Erledigt
+          {t.erledigt}
         </button>
         <button type="button" className="knopf geist klein" disabled={laeuft} data-aktion="ablehnen" onClick={() => entscheiden("abgelehnt")}>
-          Ablehnen
+          {t.ablehnen}
         </button>
         {person && (
           <button type="button" className="knopf geist klein" aria-expanded={offen} aria-controls={feldId} disabled={laeuft} onClick={() => setOffen((o) => !o)}>
-            {offen ? "Ohne Begründung" : "+ Begründung"}
+            {offen ? t.ohneBegruendung : t.plusBegruendung}
           </button>
         )}
       </div>
@@ -72,13 +76,13 @@ export default function MeldungVerwalten({ id, status, person, hatEmail, ziel }:
             maxLength={2000}
             value={antwort}
             onChange={(e) => setAntwort(e.target.value)}
-            placeholder="Begründung an die Person – dann einen Knopf oben wählen"
-            aria-label="Begründung an die Person"
+            placeholder={t.begruendungPlatzhalter}
+            aria-label={t.begruendungLabel}
           />
-          <span className="leise klein">{hatEmail ? "Geht per Mail und ins Postfach der Person." : "Keine E-Mail-Adresse: nur ins Postfach der Person."}</span>
+          <span className="leise klein">{hatEmail ? t.perMail : t.keineMail}</span>
         </div>
       )}
-      {ergebnis && <span className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{ergebnis.text}</span>}
+      {ergebnis && <span className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{m(ergebnis.text)}</span>}
     </div>
   );
 }

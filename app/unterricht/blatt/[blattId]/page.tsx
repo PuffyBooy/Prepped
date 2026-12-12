@@ -8,15 +8,23 @@ import { abgabeDateienDesBlatts, blattLesen, blattOrt, blattUebersicht, darfBlat
 import TeamsAufgabe from "../TeamsAufgabe";
 import { seitenUrl } from "@/lib/mail";
 import { lehrkraftPflicht } from "@/lib/session";
-import { dateZuWienEingabe, datumMitZeit } from "@/lib/zeit";
+import { dateZuWienEingabe } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "../texte";
+import { zeitText } from "../../sprachtexte";
 
-export const metadata: Metadata = { title: "Aufgabenblatt" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].blatt.meta };
+}
 
 type Props = { params: Promise<{ blattId: string }> };
 
 /** Ein Aufgabenblatt aus Sicht der Lehrkraft: wer hat was, Fragen, Kommentare, CSV. */
 export default async function BlattSeite({ params }: Props) {
   const ich = await lehrkraftPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].blatt;
+  const datumMitZeit = (wert: Date | null) => zeitText(wert, sprache);
   const blattId = Number.parseInt((await params).blattId, 10);
   const blatt = Number.isInteger(blattId) && blattId > 0 ? await blattLesen(blattId) : null;
   if (!blatt || !(await darfBlatt(ich, blatt))) notFound();
@@ -27,11 +35,11 @@ export default async function BlattSeite({ params }: Props) {
     seitenUrl(`/abgaben/${blatt.id}`),
   ]);
   const anleitung = [
-    `Öffne das Aufgabenblatt „${blatt.titel}“ in Prepped und hake jedes Beispiel ab, das du gerechnet hast.`,
-    blatt.dateiAbgabe ? "Lade deine Ausarbeitung als Foto oder PDF hoch." : "",
-    `Nötig: ${blatt.schwelle} % der Beispiele.`,
-    blatt.frist ? `Frist in Prepped: ${datumMitZeit(blatt.frist)}.` : "",
-    "Fragen zu einzelnen Beispielen kannst du direkt dort stellen.",
+    t.anleitungOeffnen(blatt.titel),
+    blatt.dateiAbgabe ? t.anleitungDatei : "",
+    t.anleitungNoetig(blatt.schwelle),
+    blatt.frist ? t.anleitungFrist(datumMitZeit(blatt.frist)) : "",
+    t.anleitungFragen,
   ]
     .filter(Boolean)
     .join(" ");
@@ -51,15 +59,15 @@ export default async function BlattSeite({ params }: Props) {
         </Link>
         <h1>{blatt.titel}</h1>
         <p className="leise">
-          {blatt.beispiele.length} Beispiele · nötig {blatt.schwelle} % ·{" "}
-          {blatt.frist ? `Frist ${datumMitZeit(blatt.frist)}${fristVorbei(blatt) ? " (vorbei)" : ""}` : "ohne Frist"}
-          {blatt.frist && ` · danach ${blatt.nachFrist === "sperren" ? "gesperrt" : "verspätet möglich"}`}
+          {t.kopf(blatt.beispiele.length, blatt.schwelle)}{" "}
+          {blatt.frist ? t.frist(datumMitZeit(blatt.frist), fristVorbei(blatt)) : t.ohneFrist}
+          {blatt.frist && t.danach(blatt.nachFrist === "sperren")}
         </p>
         {blatt.bonus.length > 0 && (
           <div className="beispiel-chips">
             {blatt.bonus.map((g) => (
               <span key={g.belohnung + g.eingabe} className="abzeichen gold">
-                Freiwillig für {g.belohnung}: {g.beispiele.map((b) => beispielText(b)).join(", ")}
+                {t.freiwilligFuer(g.belohnung, g.beispiele.map((b) => beispielText(b)).join(", "))}
               </span>
             ))}
           </div>
@@ -73,53 +81,53 @@ export default async function BlattSeite({ params }: Props) {
           <b>
             {erfuellt}/{zeilen.length}
           </b>
-          <span>haben genug</span>
+          <span>{t.habenGenug}</span>
         </div>
         <div className="zahl-kachel">
           <b>{zeilen.filter((z) => z.stand.erledigt === 0).length}</b>
-          <span>noch nichts abgehakt</span>
+          <span>{t.nochNichts}</span>
         </div>
         <div className="zahl-kachel">
           <b>{offeneFragen}</b>
-          <span>offene Fragen</span>
+          <span>{t.offeneFragen}</span>
         </div>
         {blatt.bonus.map((g) => (
           <div key={g.belohnung + g.eingabe} className="zahl-kachel">
             <b style={{ color: "var(--gold)" }}>{zeilen.filter((z) => z.bonus.includes(g.belohnung)).length}</b>
-            <span>haben das {g.belohnung}</span>
+            <span>{t.habenDas(g.belohnung)}</span>
           </div>
         ))}
       </div>
 
       <section className="panel">
         <div className="reihe" style={{ justifyContent: "space-between" }}>
-          <h2>Wer hat was?</h2>
+          <h2>{t.werHatWas}</h2>
           <a href={`/api/unterricht/blatt/${blatt.id}/csv`} className="knopf geist klein" download>
-            Als CSV (Excel)
+            {t.csv}
           </a>
         </div>
         {zeilen.length === 0 ? (
-          <p className="leise">Die Klasse hat noch keine Schüler.</p>
+          <p className="leise">{t.keineSchueler}</p>
         ) : (
           <div className="tabelle-wrap">
             <table className="abgabe-tabelle">
               <thead>
                 <tr>
-                  <th>Schüler</th>
+                  <th>{t.schueler}</th>
                   {blatt.beispiele.map((b) => (
                     <th key={b.id} className="mitte mono" title={beispielText(b)}>
                       {b.id}
                     </th>
                   ))}
                   {bonusBsp.map((b) => (
-                    <th key={b.id} className="mitte mono bonus-kopf" title={`Freiwillig für ${b.belohnung}: ${beispielText(b)}`}>
+                    <th key={b.id} className="mitte mono bonus-kopf" title={t.freiwilligFuer(b.belohnung, beispielText(b))}>
                       {b.id}
                       <small>{belohnungKurz(b.belohnung)}</small>
                     </th>
                   ))}
-                  <th className="zahl">Stand</th>
-                  {bonusBsp.length > 0 && <th className="mitte bonus-kopf">Bonus</th>}
-                  {blatt.dateiAbgabe && <th>Dateien</th>}
+                  <th className="zahl">{t.stand}</th>
+                  {bonusBsp.length > 0 && <th className="mitte bonus-kopf">{t.bonus}</th>}
+                  {blatt.dateiAbgabe && <th>{t.dateien}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -130,7 +138,7 @@ export default async function BlattSeite({ params }: Props) {
                       const e = z.erledigt.get(b.id);
                       const f = z.fragen.get(b.id);
                       return (
-                        <td key={b.id} className={`mitte ${e ? (e.verspaetet ? "zelle-teil" : "zelle-gut") : ""}`} title={f ? `Frage: ${f.text}` : undefined}>
+                        <td key={b.id} className={`mitte ${e ? (e.verspaetet ? "zelle-teil" : "zelle-gut") : ""}`} title={f ? t.frage(f.text) : undefined}>
                           {e ? (e.verspaetet ? "✓ⱽ" : "✓") : ""}
                           {f && <span className="frage-punkt">?</span>}
                         </td>
@@ -140,17 +148,17 @@ export default async function BlattSeite({ params }: Props) {
                       const e = z.bonusErledigt.get(b.id);
                       const f = z.fragen.get(b.id);
                       return (
-                        <td key={b.id} className={`mitte ${e ? "zelle-bonus" : ""}`} title={f ? `Frage: ${f.text}` : undefined}>
+                        <td key={b.id} className={`mitte ${e ? "zelle-bonus" : ""}`} title={f ? t.frage(f.text) : undefined}>
                           {e ? (e.verspaetet ? "✓ⱽ" : "✓") : ""}
                           {f && <span className="frage-punkt">?</span>}
                         </td>
                       );
                     })}
                     <td className={`zahl ${z.stand.erfuellt ? "zelle-gut" : z.stand.erledigt === 0 ? "zelle-leer" : ""}`}>
-                      {z.stand.erledigt === 0 ? "nichts" : z.stand.erfuellt ? `✓ ${z.stand.erledigt}` : `fehlt ${z.stand.noetig - z.stand.erledigt}`}
+                      {z.stand.erledigt === 0 ? t.nichts : z.stand.erfuellt ? `✓ ${z.stand.erledigt}` : t.fehlt(z.stand.noetig - z.stand.erledigt)}
                     </td>
                     {bonusBsp.length > 0 && (
-                      <td className={`mitte ${z.bonus.length ? "zelle-bonus" : ""}`} title={z.bonus.length ? `Verdient: ${z.bonus.join(", ")}` : "kein Bonus"}>
+                      <td className={`mitte ${z.bonus.length ? "zelle-bonus" : ""}`} title={z.bonus.length ? t.verdient(z.bonus.join(", ")) : t.keinBonus}>
                         <span className="reihe" style={{ gap: 4, justifyContent: "center", flexWrap: "nowrap" }}>
                           {z.bonus.map((x) => (
                             <span key={x} className="abzeichen gold">
@@ -172,7 +180,7 @@ export default async function BlattSeite({ params }: Props) {
                   </tr>
                 ))}
                 <tr>
-                  <td className="leise klein">so viele haben es</td>
+                  <td className="leise klein">{t.soViele}</td>
                   {alleBsp.map((b) => (
                     <td key={b.id} className="mitte leise klein">
                       {proBeispiel.get(b.id)}
@@ -187,15 +195,15 @@ export default async function BlattSeite({ params }: Props) {
           </div>
         )}
         <p className="leise klein">
-          ✓ abgehakt · ✓ⱽ nach der Frist abgehakt · ? Frage zu diesem Beispiel
-          {bonusBsp.length > 0 && " · Gold = freiwillig (Bonus), zählt nicht zum Stand; „Bonus“ zeigt, wer die Belohnung verdient hat"}
+          {t.legende}
+          {bonusBsp.length > 0 && t.legendeBonus}
         </p>
       </section>
 
       <section className="panel">
-        <h2>Fragen</h2>
+        <h2>{t.fragen}</h2>
         {fragenNachBeispiel.length === 0 ? (
-          <p className="leise">Keine Fragen zu diesem Blatt.</p>
+          <p className="leise">{t.keineFragen}</p>
         ) : (
           fragenNachBeispiel.map((g) => {
             const b = alleBsp.find((x) => x.id === g.beispiel);
@@ -208,7 +216,7 @@ export default async function BlattSeite({ params }: Props) {
                   {g.liste.map((f) => (
                     <li key={f.userId} className="reihe frage-zeile" style={{ opacity: f.beantwortet ? 0.55 : 1 }}>
                       <span className="mono klein">{f.name}</span>
-                      <span style={{ flex: 1, minWidth: 160 }}>{f.text || <i className="leise">(ohne Text)</i>}</span>
+                      <span style={{ flex: 1, minWidth: 160 }}>{f.text || <i className="leise">{t.ohneText}</i>}</span>
                       <FrageBeantwortet blattId={blatt.id} userId={f.userId} beispiel={g.beispiel} beantwortet={f.beantwortet} />
                     </li>
                   ))}
@@ -221,7 +229,7 @@ export default async function BlattSeite({ params }: Props) {
 
       {kommentare.length > 0 && (
         <section className="panel">
-          <h2>Kommentare</h2>
+          <h2>{t.kommentare}</h2>
           <ul className="stapel" style={{ gap: 8 }}>
             {kommentare.map((z) => (
               <li key={z.userId}>
@@ -233,7 +241,7 @@ export default async function BlattSeite({ params }: Props) {
       )}
 
       <details className="aufklapp">
-        <summary className="knopf geist">Blatt bearbeiten</summary>
+        <summary className="knopf geist">{t.bearbeiten}</summary>
         <BlattFormular
           ziel={blatt.kursId ? { kursId: blatt.kursId } : { klasseId: blatt.klasseId! }}
           zurueck={zurueck}

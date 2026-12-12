@@ -7,6 +7,9 @@ import type { VorschlagSeite } from "@/lib/ki-klaeren";
 import { kiSeiteNeuAktion, kiSeitenBauenAktion, seiteNeuAktion, type Ergebnis } from "./aktionen";
 import KiKlaeren from "./KiKlaeren";
 import { seiteVorschlagAktion } from "./klaeren-aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { SPRACHEN } from "@/lib/sprache";
+import { TEXTE } from "./texte";
 
 type Props = {
   themaId: string;
@@ -20,10 +23,10 @@ type Props = {
 
 /** „Gleich dazu erstellen“ (bei „Nur eine bestimmte Art bauen …“) – läuft nach der Seite automatisch, aus demselben Material */
 const DAZU = [
-  { id: "lernkarten", name: "Lernkarten", info: "zum Wiederholen", stimme: false },
-  { id: "uebungen", name: "Übungen", info: "mit Lösungen, interaktiv", stimme: false },
-  { id: "hoerfassung", name: "Hörfassung", info: "die Seite zum Anhören (ElevenLabs)", stimme: true },
-  { id: "podcast", name: "Podcast fürs Thema", info: "Gespräch Lehrerin/Schüler", stimme: true },
+  { id: "lernkarten", stimme: false },
+  { id: "uebungen", stimme: false },
+  { id: "hoerfassung", stimme: true },
+  { id: "podcast", stimme: true },
 ] as const;
 
 /** Höchstlänge für „Stoff als Text einfügen“ (wie MATERIAL_TEXT_MAX in lib/material.ts, das ist „server-only“) */
@@ -37,9 +40,13 @@ const TEXT_MAX = 100_000;
  * Wer genau eine Art will (z. B. offizielle Matura-Aufgaben), nimmt „Nur eine bestimmte Art bauen …“.
  */
 export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, stimme = false }: Props) {
+  const sprache = useSprache();
+  const tx = TEXTE[sprache];
+  const t = tx.neueSeite;
+  const m = useMeldung();
   const [art, setArt] = useState<"ki" | "leer">("ki");
   const [vorlage, setVorlage] = useState("stoff");
-  const dazu = DAZU.filter((d) => (!d.stimme || stimme) && d.id !== vorlage);
+  const dazu = DAZU.filter((d) => (!d.stimme || stimme) && d.id !== vorlage).map((d) => ({ ...d, ...t.dazu[d.id] }));
   const [leer, leerAktion, leerLaeuft] = useActionState<Ergebnis | null, FormData>(seiteNeuAktion, null);
   const [kiErg, kiAktion, kiLaeuft] = useActionState<Ergebnis | null, FormData>(kiSeiteNeuAktion, null);
   const [auftrag, setAuftrag] = useState("");
@@ -100,11 +107,11 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
 
   return (
     <div className="stapel">
-      <div className="ns-wahl" role="radiogroup" aria-label="Wie entsteht die Seite?">
+      <div className="ns-wahl" role="radiogroup" aria-label={t.wie}>
         {(
           [
-            ["ki", "kamera", "Mit KI aus Material", "Foto, PDF, Folien oder Text – die KI schlägt Seiten vor und baut Entwürfe."],
-            ["leer", "stift", "Selbst bauen", "Öffnet den Baukasten. Dort wählst du eine Vorlage oder startest leer."],
+            ["ki", "kamera", t.kiTitel, t.kiText],
+            ["leer", "stift", t.leerTitel, t.leerText],
           ] as const
         ).map(([id, ikon, titel, text]) => (
           <button
@@ -139,43 +146,43 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
           <input type="hidden" name="themaId" value={themaId} />
           <div className="formular-raster">
             <div className="feld">
-              <label htmlFor="ns-titel">Wie heißt die Seite?</label>
-              <input className="eingabe" id="ns-titel" name="titel" required maxLength={120} placeholder="z. B. Lichtreaktion" />
+              <label htmlFor="ns-titel">{t.seitenName}</label>
+              <input className="eingabe" id="ns-titel" name="titel" required maxLength={120} placeholder={t.seitenPlatzhalter} />
             </div>
             <div className="feld">
               <label htmlFor="ns-ordner">
-                Unterpunkt <span className="leise">(optional)</span>
+                {t.unterpunkt} <span className="leise">{t.optional}</span>
               </label>
-              <input className="eingabe" id="ns-ordner" name="ordner" list="ordner-liste" maxLength={40} placeholder="z. B. Übungen" />
-              <span className="hilfe">Fasst mehrere Seiten im Thema zusammen.</span>
+              <input className="eingabe" id="ns-ordner" name="ordner" list="ordner-liste" maxLength={40} placeholder={t.unterpunktPlatzhalter} />
+              <span className="hilfe">{t.unterpunktHilfe}</span>
             </div>
           </div>
-          {leer && !leer.ok && <p className="meldung fehler klein">{leer.text}</p>}
+          {leer && !leer.ok && <p className="meldung fehler klein">{m(leer.text)}</p>}
           <button className="knopf lime" type="submit" disabled={leerLaeuft} style={{ justifySelf: "start" }}>
             <Ikon name="pfeil" groesse={18} />
-            Seite anlegen und im Baukasten öffnen
+            {t.leerAnlegen}
           </button>
-          <p className="leise klein">Bleibt ein Entwurf, bis du sie veröffentlichst.</p>
+          <p className="leise klein">{t.bleibtEntwurf}</p>
         </form>
       ) : !ki.aktiv ? (
-        <p className="meldung fehler klein">{ki.grund}</p>
+        <p className="meldung fehler klein">{m(ki.grund)}</p>
       ) : (
         <form ref={formRef} action={kiAktion} className="stapel" style={{ gap: 10 }}>
           <input type="hidden" name="themaId" value={themaId} />
           <div className="feld">
-            <label>Material, aus dem die KI baut</label>
+            <label>{t.materialLabel}</label>
             {lesbar.length === 0 ? (
-              <span className="hilfe">Noch kein Material in diesem Thema – lade unten welches hoch, füg den Stoff als Text ein oder beschreib, was du willst.</span>
+              <span className="hilfe">{t.keinMaterial}</span>
             ) : (
               <div className="material-wahl">
-                {lesbar.map((m) => (
-                  <label key={m.id} className="haken klein">
-                    <input type="checkbox" name="material" value={m.id} defaultChecked={m.kiLesbar && lesbar.length <= 5} disabled={!m.kiLesbar} />
+                {lesbar.map((mat) => (
+                  <label key={mat.id} className="haken klein">
+                    <input type="checkbox" name="material" value={mat.id} defaultChecked={mat.kiLesbar && lesbar.length <= 5} disabled={!mat.kiLesbar} />
                     <span>
-                      {m.video ? "🎬 " : m.mitschrift ? "✍️ " : ""}
-                      {m.titel}
-                      {m.mitschrift && <span className="leise"> (Mitschrift – hat Vorrang)</span>}
-                      {!m.kiLesbar && <span className="leise">{m.video ? " (noch kein Transkript)" : " (kann die KI nicht lesen)"}</span>}
+                      {mat.video ? "🎬 " : mat.mitschrift ? "✍️ " : ""}
+                      {mat.titel}
+                      {mat.mitschrift && <span className="leise">{t.mitschriftVorrang}</span>}
+                      {!mat.kiLesbar && <span className="leise">{mat.video ? t.keinTranskript : t.nichtLesbar}</span>}
                     </span>
                   </label>
                 ))}
@@ -184,7 +191,7 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
           </div>
           <div className="feld">
             <label htmlFor="ki-text">
-              Stoff als Text einfügen <span className="leise">(optional)</span>
+              {t.textLabel} <span className="leise">{t.optional}</span>
             </label>
             <textarea
               className="eingabe"
@@ -194,14 +201,14 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
               maxLength={TEXT_MAX}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="z. B. Stoff aus dem Skript, einer Mail oder einer Website hier hineinkopieren"
+              placeholder={t.textPlatzhalter}
             />
-            <span className="hilfe">Wird beim Bauen als Text-Material in diesem Thema gespeichert{text.length > 0 ? ` (${text.length.toLocaleString("de-AT")} Zeichen)` : ""}.</span>
+            <span className="hilfe">{t.textHilfe(text.length > 0 ? text.length.toLocaleString(SPRACHEN[sprache].intl) : null)}</span>
           </div>
           <div className="formular-raster">
             <div className="feld">
               <label htmlFor="ki-auftrag">
-                Wunsch an die KI <span className="leise">(optional)</span>
+                {t.wunsch} <span className="leise">{t.optional}</span>
               </label>
               <textarea
                 className="eingabe"
@@ -211,12 +218,12 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
                 maxLength={4000}
                 value={auftrag}
                 onChange={(e) => setAuftrag(e.target.value)}
-                placeholder="z. B. Nur Kapitel 2 und 3. Viele Beispiele mit Rechenweg. Niveau: 6. Klasse."
+                placeholder={t.wunschPlatzhalter}
               />
             </div>
             <div className="feld">
               <label htmlFor="ki-ordner">
-                Unterpunkt <span className="leise">(optional)</span>
+                {t.unterpunkt} <span className="leise">{t.optional}</span>
               </label>
               <input
                 className="eingabe"
@@ -224,11 +231,11 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
                 name="ordner"
                 list="ordner-liste"
                 maxLength={40}
-                placeholder="z. B. Übungen"
+                placeholder={t.unterpunktPlatzhalter}
                 // Enter soll nicht „Nur eine bestimmte Art bauen“ absenden
                 onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
               />
-              <span className="hilfe">Fasst mehrere Seiten im Thema zusammen.</span>
+              <span className="hilfe">{t.unterpunktHilfe}</span>
             </div>
           </div>
           {vorschlag && (
@@ -236,47 +243,47 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
               fragen={(verlauf) => seiteVorschlagAktion({ themaId, ...vorschlag, verlauf })}
               onBauen={(gesamt, seiten) => losBauen({ materialIds: vorschlag.materialIds, text: vorschlag.text, auftrag: gesamt || vorschlag.wunsch, seiten: seiten ?? [] })}
               onAbbrechen={() => setVorschlag(null)}
-              platzhalter="z. B. Für die 6. Klasse, kein Probetest, dafür mehr Übungen"
+              platzhalter={t.klaerenPlatzhalter}
             />
           )}
-          {bauErg && <p className={`meldung ${bauErg.ok ? "ok" : "fehler"} klein`}>{bauErg.text}</p>}
+          {bauErg && <p className={`meldung ${bauErg.ok ? "ok" : "fehler"} klein`}>{m(bauErg.text)}</p>}
           {!vorschlag && (
             <>
               <div className="reihe">
                 <button className="knopf" type="button" id="ki-vorschlagen" disabled={laeuft} onClick={vorschlagen}>
-                  ✨ {gleich ? "Gleich bauen" : "KI schlägt vor"}
+                  ✨ {gleich ? t.gleichBauen : t.kiSchlaegtVor}
                 </button>
                 <label className="haken klein">
                   <input type="checkbox" id="ki-gleich" checked={gleich} onChange={(e) => setGleich(e.target.checked)} />
-                  <span>Ohne Vorschlag gleich bauen</span>
+                  <span>{t.ohneVorschlag}</span>
                 </label>
                 <span className="leise klein">{ki.stand}</span>
               </div>
               <p className="leise klein">
                 {gleich
-                  ? "Baut gleich eine Zusammenfassung, Lernkarten und Übungen aus dem Material."
-                  : "Die KI schaut sich das Material an und schlägt vor, welche Seiten sie baut – du hakst an, was du willst, und kannst ihr antworten. Gebaut wird erst mit „Jetzt bauen“."}
+                  ? t.gleichText
+                  : t.vorschlagText}
               </p>
             </>
           )}
 
           <details className="ns-genau">
-            <summary>Nur eine bestimmte Art bauen …</summary>
+            <summary>{t.genau}</summary>
             <div className="stapel" style={{ gap: 10 }}>
               <div className="feld">
-                <label htmlFor="ki-vorlage">Was soll entstehen?</label>
+                <label htmlFor="ki-vorlage">{t.wasEntsteht}</label>
                 <Auswahl className="eingabe" id="ki-vorlage" name="vorlage" value={vorlage} onChange={(e) => setVorlage(e.target.value)}>
                   {vorlagen.map((v) => (
                     <option key={v.id} value={v.id}>
-                      {v.name}
+                      {tx.vorlagen[v.id] ?? v.name}
                     </option>
                   ))}
                 </Auswahl>
-                <span className="hilfe">Genau eine Seite dieser Art, ohne Vorschlag – z. B. für offizielle Matura-Aufgaben. Material, Text und Wunsch von oben gelten auch hier.</span>
+                <span className="hilfe">{t.genauHilfe}</span>
               </div>
               {(vorlage === "stoff" || vorlage === "eigen") && dazu.length > 0 && (
                 <fieldset className="feld dazu-wahl">
-                  <legend>Gleich dazu erstellen</legend>
+                  <legend>{t.dazuTitel}</legend>
                   <div className="material-wahl">
                     {dazu.map((d) => (
                       <label key={d.id} className="haken klein">
@@ -287,16 +294,16 @@ export default function NeueSeite({ themaId, vorlagen, material, ordner, ki, sti
                       </label>
                     ))}
                   </div>
-                  <span className="hilfe">Läuft nach der Seite automatisch weiter und zählt zum KI-Budget. Alles bleibt Entwurf, bis du es freigibst.</span>
+                  <span className="hilfe">{t.dazuHilfe}</span>
                 </fieldset>
               )}
-              {kiErg && <p className={`meldung ${kiErg.ok ? "ok" : "fehler"} klein`}>{kiErg.text}</p>}
+              {kiErg && <p className={`meldung ${kiErg.ok ? "ok" : "fehler"} klein`}>{m(kiErg.text)}</p>}
               <button className="knopf geist" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
-                ✨ Seite bauen lassen
+                {t.bauenLassen}
               </button>
             </div>
           </details>
-          <p className="leise klein">Neue Seiten sind zuerst Entwürfe: Schüler sehen sie erst, wenn du sie im Editor freigibst.</p>
+          <p className="leise klein">{t.entwuerfe}</p>
         </form>
       )}
     </div>

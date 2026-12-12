@@ -27,6 +27,10 @@ const de = {
   wirdGeprueft: "wird geprüft",
   // Knöpfe
   loeschenFrage: "Diese Datei löschen?",
+  /** Knöpfe für den Admin */
+  herunterladen: "⬇ Herunterladen",
+  wiederNeu: "Wieder auf neu",
+  verarbeitet: "✓ Verarbeitet",
   loeschen: "Löschen",
   // Hochladen
   /** erlaubte Dateiarten; null = ERLAUBT_TEXT aus lib/mitschriften.ts */
@@ -81,6 +85,9 @@ export const TEXTE: Sprachdatei<typeof de> = {
     nichtUebernommen: "not used",
     wirdGeprueft: "being checked",
     loeschenFrage: "Delete this file?",
+    herunterladen: "⬇ Download",
+    wiederNeu: "Mark as new again",
+    verarbeitet: "✓ Processed",
     loeschen: "Delete",
     erlaubt: "Photos (JPG, PNG, HEIC), PDF, Word (DOC, DOCX), GoodNotes, PowerPoint, text",
     zuGross: (mb) => `too big (max. ${mb} MB)`,

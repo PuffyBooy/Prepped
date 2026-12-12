@@ -1,11 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { GRUND_TEXT, MELDUNG_STATUS, meldungenLesen, STATUS_TEXT, type MeldungStatus } from "@/lib/meldungen";
+import { MELDUNG_STATUS, meldungenLesen, type MeldungStatus } from "@/lib/meldungen";
 import { adminPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
 import MeldungVerwalten from "./MeldungVerwalten";
+import { TEXTE } from "./texte";
 import "@/components/fehler-melden.css";
 
-export const metadata = { title: "Meldungen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 type Filter = { status?: string; seite?: string };
 
@@ -18,6 +23,7 @@ const personPfad = (nummer: number) => `/admin/nutzer?q=${encodeURIComponent(`#$
  */
 export default async function MeldungenSeite({ searchParams }: { searchParams: Promise<Filter> }) {
   await adminPflicht();
+  const t = TEXTE[await spracheAktuell()];
   const p = await searchParams;
   const status: MeldungStatus | "alle" = p.status === "alle" || (MELDUNG_STATUS as readonly string[]).includes(p.status ?? "") ? (p.status as MeldungStatus | "alle") : "neu";
   const seite = Math.max(0, Number.parseInt(p.seite ?? "0", 10) || 0);
@@ -28,29 +34,29 @@ export default async function MeldungenSeite({ searchParams }: { searchParams: P
     const q = new URLSearchParams();
     if (f.status && f.status !== "neu") q.set("status", f.status);
     if (f.seite && f.seite !== "0") q.set("seite", f.seite);
-    const t = q.toString();
-    return `/admin/meldungen${t ? `?${t}` : ""}`;
+    const qs = q.toString();
+    return `/admin/meldungen${qs ? `?${qs}` : ""}`;
   };
 
   return (
     <section className="panel stapel" style={{ gap: 14 }}>
-      <h2>Meldungen</h2>
+      <h2>{t.titel}</h2>
       <p className="leise klein">
-        Kommen über „Fehler melden“ auf Lernseiten (wer den Knopf sieht, stellst du unter <Link href="/admin/tester">Tester &amp; Schalter</Link> ein) und von
-        der Vorprüfung beim Schüler-Upload. „Ausblenden“ macht die Seite sofort unsichtbar. Deine Entscheidung – mit Begründung, wenn du willst – sieht die
-        meldende Person in ihrem Postfach, mit Begründung auch per Mail.
+        {t.hinweisVor} <Link href="/admin/tester">{t.testerLink}</Link>
+        {t.zwischen}
+        {t.hinweisNach}
       </p>
 
-      <nav className="feedback-filter" aria-label="Status">
+      <nav className="feedback-filter" aria-label={t.statusLabel}>
         {[...MELDUNG_STATUS, "alle" as const].map((s) => (
           <Link key={s} href={link({ status: s, seite: undefined })} className="knopf geist klein" aria-current={s === status ? "page" : undefined} data-status={s}>
-            {s === "alle" ? "Alle" : STATUS_TEXT[s]} <b data-zahl>{zahlen[s]}</b>
+            {s === "alle" ? t.alle : t.status[s]} <b data-zahl>{zahlen[s]}</b>
           </Link>
         ))}
       </nav>
 
       {eintraege.length === 0 ? (
-        <p className="leise">{status === "neu" ? "Keine offenen Meldungen." : "Nichts gefunden."}</p>
+        <p className="leise">{status === "neu" ? t.keineOffenen : t.nichtsGefunden}</p>
       ) : (
         <ul className="feedback-liste">
           {eintraege.map((e) => {
@@ -60,17 +66,17 @@ export default async function MeldungenSeite({ searchParams }: { searchParams: P
               <li key={e.id} className={`feedback-eintrag${e.status === "neu" ? " neu" : ""}`} data-meldung={e.id}>
                 <div className="feedback-meta">
                   <span className="abzeichen grau" data-feld="status">
-                    {STATUS_TEXT[e.status as MeldungStatus] ?? e.status}
+                    {t.status[e.status as MeldungStatus] ?? e.status}
                   </span>
-                  <b data-feld="grund">{GRUND_TEXT[e.grund] ?? e.grund}</b>
+                  <b data-feld="grund">{t.gruende[e.grund] ?? e.grund}</b>
                   {e.quelle === "vorpruefung" ? (
-                    <span data-feld="quelle">Vorprüfung (automatisch)</span>
+                    <span data-feld="quelle">{t.vorpruefungAuto}</span>
                   ) : e.userId && e.nummer ? (
                     <Link href={personPfad(e.nummer)} data-feld="person">
                       {e.name} <span className="mono">#{e.nummer}</span>
                     </Link>
                   ) : (
-                    <span>(gelöschte Person)</span>
+                    <span>{t.geloeschtePerson}</span>
                   )}
                   <span data-feld="zeit">{datumMitZeit(e.erstelltAm)}</span>
                 </div>
@@ -83,32 +89,32 @@ export default async function MeldungenSeite({ searchParams }: { searchParams: P
                     <span data-feld="seite">{e.seiteTitel ?? e.themaId}</span>
                   )}
                   <span className="mono leise">{e.themaId}</span>
-                  {e.seiteId && e.seiteSichtbar === false && <span className="abzeichen warn">unsichtbar</span>}
+                  {e.seiteId && e.seiteSichtbar === false && <span className="abzeichen warn">{t.unsichtbar}</span>}
                   {e.klasseId && (
                     <Link href={`/admin/klassen/${e.klasseId}`} data-feld="gruppe">
-                      Gruppe: {e.gruppe ?? `#${e.klasseId}`}
+                      {t.gruppe(e.gruppe ?? `#${e.klasseId}`)}
                     </Link>
                   )}
                   <Link href={bearbeiten} data-feld="bearbeiten">
-                    {e.seiteId ? "Im Baukasten bearbeiten" : "Thema bearbeiten"}
+                    {e.seiteId ? t.imBaukasten : t.themaBearbeiten}
                   </Link>
                 </div>
                 {e.text && <p className="feedback-text">{e.text}</p>}
                 {e.stoffBauId && (
                   <p className="meldung-stapel" data-feld="stapel">
-                    <b>Stapel #{e.stoffBauId}</b>
-                    {e.stapel ? ` · ${e.stapel.status} · hochgeladen ${datumMitZeit(e.stapel.erstelltAm)}` : " (gelöscht)"}
+                    <b>{t.stapel(e.stoffBauId)}</b>
+                    {e.stapel ? t.hochgeladen(e.stapel.status, datumMitZeit(e.stapel.erstelltAm)) : t.stapelGeloescht}
                     {e.stapel?.grund && (
                       <>
                         <br />
-                        Vorprüfung: {e.stapel.grund}
+                        {t.vorpruefung(e.stapel.grund)}
                       </>
                     )}
                   </p>
                 )}
                 {e.antwort && (
                   <p className="feedback-antwort" data-feld="antwort">
-                    <b>Deine Begründung{e.bearbeitetAm ? ` (${datumMitZeit(e.bearbeitetAm)})` : ""}:</b> {e.antwort}
+                    <b>{t.deineBegruendung(e.bearbeitetAm ? datumMitZeit(e.bearbeitetAm) : null)}</b> {e.antwort}
                   </p>
                 )}
                 <MeldungVerwalten id={e.id} status={e.status} person={e.quelle === "person" && Boolean(e.userId)} hatEmail={Boolean(e.email)} ziel={e.seiteId ? "seite" : "thema"} />
@@ -122,15 +128,15 @@ export default async function MeldungenSeite({ searchParams }: { searchParams: P
         <div className="reihe" style={{ justifyContent: "space-between" }}>
           {seite > 0 ? (
             <Link href={link({ seite: String(seite - 1) })} className="knopf geist klein">
-              ← Neuere
+              {t.neuere}
             </Link>
           ) : (
             <span />
           )}
-          <span className="leise klein">Seite {seite + 1}</span>
+          <span className="leise klein">{t.seiteNr(seite + 1)}</span>
           {mehr ? (
             <Link href={link({ seite: String(seite + 1) })} className="knopf geist klein">
-              Ältere →
+              {t.aeltere}
             </Link>
           ) : (
             <span />

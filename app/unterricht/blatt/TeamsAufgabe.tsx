@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * Aufgabenblatt in Microsoft Teams als Aufgabe einbinden: über den Teilen-Dialog von Teams („Share to Teams“) – dort
@@ -8,20 +10,20 @@ import { useState } from "react";
  */
 export default function TeamsAufgabe({ link, titel, anleitung, frist }: { link: string; titel: string; anleitung: string; frist: string | null }) {
   const [kopiert, setKopiert] = useState(false);
+  const t = TEXTE[useSprache()].teams;
   const teilen =
     "https://teams.microsoft.com/share?" +
     new URLSearchParams({ href: link, msgText: titel, assignTitle: titel, assignInstr: anleitung, preview: "true" }).toString();
   return (
-    <section className="panel stapel teams-aufgabe" aria-label="In Teams-Aufgaben einbinden">
+    <section className="panel stapel teams-aufgabe" aria-label={t.titel}>
       <div className="reihe" style={{ gap: 10 }}>
         <span className="teams-symbol" aria-hidden>
           T
         </span>
-        <h2 style={{ margin: 0 }}>In Teams-Aufgaben einbinden</h2>
+        <h2 style={{ margin: 0 }}>{t.titel}</h2>
       </div>
       <p className="leise" style={{ margin: 0 }}>
-        Die Schüler:innen öffnen das Blatt aus der Teams-Aufgabe, haken ab und laden Fotos hoch – alles landet hier. Wer noch nicht angemeldet ist,
-        meldet sich einmal an und kommt direkt zum Blatt.
+        {t.text}
       </p>
       <div className="reihe" style={{ gap: 8 }}>
         <a
@@ -35,7 +37,7 @@ export default function TeamsAufgabe({ link, titel, anleitung, frist }: { link: 
             if (w) e.preventDefault();
           }}
         >
-          Als Teams-Aufgabe anlegen
+          {t.anlegen}
         </a>
         <button
           type="button"
@@ -48,24 +50,16 @@ export default function TeamsAufgabe({ link, titel, anleitung, frist }: { link: 
             } catch {}
           }}
         >
-          {kopiert ? "Kopiert ✓" : "Link kopieren"}
+          {kopiert ? t.kopiert : t.linkKopieren}
         </button>
       </div>
-      <input className="eingabe mono klein" readOnly value={link} aria-label="Link zum Aufgabenblatt" onFocus={(e) => e.currentTarget.select()} />
+      <input className="eingabe mono klein" readOnly value={link} aria-label={t.linkLabel} onFocus={(e) => e.currentTarget.select()} />
       <details className="aufklapp">
-        <summary>So geht&apos;s in Teams</summary>
+        <summary>{t.soGehts}</summary>
         <ol className="klein">
-          <li>
-            <b>Als Teams-Aufgabe anlegen</b> klicken, mit dem Schulkonto anmelden, das Team wählen und <b>„Aufgabe erstellen“</b> auswählen. Titel,
-            Anleitung und Link sind schon eingetragen – Frist und Punkte stellst du in Teams ein.
-          </li>
-          <li>
-            Oder in Teams selbst: <b>Aufgaben → Erstellen → Aufgabe → Anfügen → Link</b>, den Link oben einfügen.
-          </li>
-          <li>
-            {frist ? `Die Frist in Prepped (${frist}) gilt fürs Abhaken` : "In Prepped hat das Blatt keine Frist"} – stell in Teams am besten dieselbe ein.
-            Bewerten und zurückgeben machst du wie gewohnt in Teams.
-          </li>
+          <li>{t.schritt1}</li>
+          <li>{t.schritt2}</li>
+          <li>{t.schritt3(frist)}</li>
         </ol>
       </details>
     </section>

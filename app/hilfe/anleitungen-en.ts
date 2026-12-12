@@ -1,10 +1,11 @@
 /**
- * Anleitungen der Hilfe (lib/hilfe.ts) auf Englisch – nur die für Schüler:innen (die für Lehrkräfte und den Admin
- * bleiben Deutsch). Schlüssel = id der Anleitung; fehlt eine, zeigt die Seite die deutsche Fassung.
+ * Anleitungen der Hilfe (lib/hilfe.ts) auf Englisch – hier die für Schüler:innen, die für Lehrkräfte und den Admin in
+ * ./anleitungen-lehrkraft-en.ts. Schlüssel = id der Anleitung; fehlt eine, zeigt die Seite die deutsche Fassung.
  * Dazu die Themen-Karten (lib/hilfe-themen.ts) für Schüler:innen.
  */
 import type { HilfeArtikel } from "@/lib/hilfe";
 import type { HilfeThema } from "@/lib/hilfe-themen";
+import { ANLEITUNGEN_LEHRKRAFT_EN, THEMEN_LEHRKRAFT_EN } from "./anleitungen-lehrkraft-en";
 
 type Uebersetzung = Pick<HilfeArtikel, "titel" | "kurz" | "schritte" | "stichworte"> & { linkText?: string };
 
@@ -343,13 +344,13 @@ export const THEMEN_EN: Record<string, { titel: string; unter: string }> = {
 
 /** Anleitung auf Englisch (ohne Übersetzung: unverändert) */
 export function anleitungEn(a: HilfeArtikel): HilfeArtikel {
-  const u = ANLEITUNGEN_EN[a.id];
-  if (!u || a.gruppe !== "schueler") return a;
+  const u = a.gruppe === "schueler" ? ANLEITUNGEN_EN[a.id] : ANLEITUNGEN_LEHRKRAFT_EN[a.id];
+  if (!u) return a;
   const { linkText, ...rest } = u;
   return { ...a, ...rest, link: a.link && { href: a.link.href, text: linkText ?? a.link.text } };
 }
 
-/** Themen samt Anleitungen auf Englisch (Themen und Anleitungen der Lehrkräfte und des Admins bleiben Deutsch) */
+/** Themen samt Anleitungen auf Englisch */
 export function themenEn<T extends HilfeThema & { liste: HilfeArtikel[] }>(themen: T[]): T[] {
-  return themen.map((t) => ({ ...t, ...(t.gruppe === "schueler" ? THEMEN_EN[t.id] : undefined), liste: t.liste.map(anleitungEn) }));
+  return themen.map((t) => ({ ...t, ...(t.gruppe === "schueler" ? THEMEN_EN[t.id] : THEMEN_LEHRKRAFT_EN[t.id]), liste: t.liste.map(anleitungEn) }));
 }

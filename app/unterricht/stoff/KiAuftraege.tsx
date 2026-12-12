@@ -5,22 +5,20 @@ import { useRouter } from "next/navigation";
 import { auftragErledigt } from "./aktionen";
 import WartenShow from "@/components/wow/WartenShow";
 import "@/components/wow/tutor.css";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 export type AuftragKurz = { id: number; status: string; fehler: string | null; seiteId: number | null; titel: string; zeit: string; hinweis?: string; vorlage?: string };
 
 /** Idee 9: was die KI beim Bauen einer Seite tut (je nach Seitenart), nur Tätigkeiten */
-const SCHREIBT: Record<string, string> = {
-  stoff: "Schreibe Erklärungen und Beispiele",
-  uebungen: "Schreibe die Übungen mit Lösungen",
-  lernkarten: "Schreibe die Lernkarten",
-  probetest: "Stelle den Probetest zusammen",
-};
-function bauSchritte(thema: string, vorlage?: string) {
-  return [`Lese das Material zu „${thema}“`, "Plane den Aufbau der Seite", SCHREIBT[vorlage ?? ""] ?? "Schreibe die Seite", "Setze die Bausteine zusammen"];
+function bauSchritte(t: (typeof TEXTE)["de"]["auftraege"], thema: string, vorlage?: string) {
+  return [t.liest(thema), t.plant, t.schreibt[vorlage ?? ""] ?? t.schreibtSeite, t.setzt];
 }
 
 /** Stand der KI-Aufträge eines Themas. Solange etwas läuft, lädt die Seite alle 4 Sekunden neu. */
 export default function KiAuftraege({ liste, thema = null }: { liste: AuftragKurz[]; /** Wow-Momente an (Schalter): Titel des Themas für die Warten-Anzeige, sonst null */ thema?: string | null }) {
+  const t = TEXTE[useSprache()].auftraege;
+  const m = useMeldung();
   const router = useRouter();
   const [, starten] = useTransition();
   const laeuft = liste.some((a) => a.status === "wartet" || a.status === "laeuft");
@@ -35,32 +33,28 @@ export default function KiAuftraege({ liste, thema = null }: { liste: AuftragKur
       {liste.map((a) =>
         (a.status === "wartet" || a.status === "laeuft") && thema !== null ? (
           <div key={a.id} className="ki-status" style={{ flexWrap: "wrap", gap: 4 }}>
-            <WartenShow titel={`Die KI baut „${a.titel}“`} schritte={bauSchritte(thema, a.vorlage)} kompakt />
+            <WartenShow titel={t.baut(a.titel)} schritte={bauSchritte(t, thema, a.vorlage)} kompakt />
             <span className="leise klein" style={{ flexBasis: "100%" }}>
-              „{a.titel}“ · gestartet {a.zeit}, dauert meist 1–3 Minuten
+              {t.gestartet(a.titel, a.zeit)}
             </span>
           </div>
         ) : a.status === "wartet" || a.status === "laeuft" ? (
           <div key={a.id} className="ki-status" role="status">
             <span className="dreher" aria-hidden />
-            <span>
-              Die KI baut „{a.titel}“ … (gestartet {a.zeit}, dauert meist 1–3 Minuten)
-            </span>
+            <span>{t.bautLang(a.titel, a.zeit)}</span>
           </div>
         ) : a.status === "fehler" ? (
           <div key={a.id} className="ki-status fehler" role="alert">
-            <span>
-              „{a.titel}“: {a.fehler ?? "Fehler"}
-            </span>
+            <span>{t.fehler(a.titel, m(a.fehler) ?? t.fehlerStandard)}</span>
             <button type="button" className="knopf geist klein" onClick={() => starten(() => auftragErledigt(a.id, false))}>
-              Ausblenden
+              {t.ausblenden}
             </button>
           </div>
         ) : a.status === "uebernommen" && a.seiteId ? (
           <div key={a.id} className="ki-status" role="status" style={{ flexWrap: "wrap" }}>
-            <span>✨ Neue Seite fertig (Entwurf).</span>
+            <span>{t.fertig}</span>
             <Link className="knopf klein" href={`/unterricht/stoff/seite/${a.seiteId}`}>
-              Ansehen und bearbeiten
+              {t.ansehen}
             </Link>
             {a.hinweis && <span className="klein" style={{ flexBasis: "100%" }}>💬 {a.hinweis}</span>}
           </div>

@@ -1,6 +1,6 @@
 /**
  * Sprachdatei (lib/sprache.ts) für Mein Konto (/konto und die Bereiche) und das Konto-Menü. Läuft am Server und im
- * Browser. Was nur Lehrkräfte oder der Admin sehen, bleibt Deutsch (steht direkt in den Komponenten).
+ * Browser. Was nur Lehrkräfte oder der Admin sehen, steht unter lehrkraft.
  */
 import type { Sprachdatei } from "@/lib/sprache";
 import { AVATAR_FARBEN, AVATAR_TEILE, AVATAR_TEIL_LISTE, type Avatar, type AvatarTeil } from "@/lib/avatar";
@@ -370,6 +370,14 @@ const de = {
     beta: "Neu: Wer lernt was",
     an: "In meinen Gruppen zeigen, was ich lerne",
     text: "– die anderen Mitglieder sehen, welches Thema du in den letzten 7 Tagen geöffnet oder geübt hast, und auf deinem Profil, an wie vielen Tagen du gelernt hast. Nie Punkte oder Ergebnisse. Aus, bis du es hier einschaltest.",
+  },
+  /** Was nur Lehrkräfte und der Admin sehen */
+  lehrkraft: {
+    unterrichtet: "unterrichtet ",
+    klassenTitel: "Meine Klassen und Gruppen",
+    keineKlasse: "Du unterrichtest noch keine Klasse.",
+    hier: "du unterrichtest hier",
+    adminLoeschen: "Das Admin-Konto kann sich nicht selbst löschen.",
   },
 };
 
@@ -758,6 +766,13 @@ export const TEXTE: Sprachdatei<typeof de> = {
       beta: "New: who's learning what",
       an: "Show my groups what I'm learning",
       text: ": the other members see which topic you opened or practised in the last 7 days, and on your profile, on how many days you studied. Never points or results. Off until you turn it on here.",
+    },
+    lehrkraft: {
+      unterrichtet: "teaches ",
+      klassenTitel: "My classes and groups",
+      keineKlasse: "You don't teach any classes yet.",
+      hier: "you teach here",
+      adminLoeschen: "The admin account can't delete itself.",
     },
   },
 };

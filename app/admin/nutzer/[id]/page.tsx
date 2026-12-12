@@ -6,15 +6,16 @@ import KopierWert from "@/components/KopierWert";
 import { kurzIdAnzeigen, kurzIdLesen } from "@/lib/kurz-id";
 import { personenkarte, personZuKennung } from "@/lib/personenkarte";
 import { SCHUL_ROLLEN, type SchulRolle } from "@/lib/schulen";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { adminPflicht } from "@/lib/session";
-import { datumKurz, datumMitZeit } from "@/lib/zeit";
+import { datumKurzIn, datumMitZeitIn } from "../../texte";
+import { TEXTE } from "../texte";
 import NutzerAktionen from "../NutzerAktionen";
 import KontenZusammenfuehren from "./KontenZusammenfuehren";
 
-export const metadata: Metadata = { title: "Person" };
-
-const ROLLE: Record<string, string> = { mitglied: "Schüler:in", lehrkraft: "Lehrkraft", admin: "Admin" };
-const GRUPPEN_ROLLE: Record<string, string> = { gruppen_admin: "Gruppen-Admin", schueler: "Mitglied", lehrkraft: "Lehrkraft" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 /**
  * Etappe 8: Personenkarte im Admin (/admin/nutzer/<kurz-id>): alle Kennungen mit Kopier-Knopf (P-ID, #Nummer,
@@ -24,6 +25,11 @@ const GRUPPEN_ROLLE: Record<string, string> = { gruppen_admin: "Gruppen-Admin", 
  */
 export default async function PersonSeite({ params }: { params: Promise<{ id: string }> }) {
   const ich = await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const datumKurz = (d: Date | string | null | undefined) => datumKurzIn(d, sprache);
+  const ROLLE = t.rolle;
+  const GRUPPEN_ROLLE = t.gruppenRolle;
   let roh = (await params).id;
   try {
     roh = decodeURIComponent(roh);
@@ -41,73 +47,73 @@ export default async function PersonSeite({ params }: { params: Promise<{ id: st
     <div className="stapel" style={{ gap: 18 }} data-person={p.id}>
       <div className="stapel" style={{ gap: 4 }}>
         <p className="klein">
-          <Link href="/admin/nutzer">← Alle Personen</Link>
+          <Link href="/admin/nutzer">{t.allePersonen}</Link>
         </p>
         <h2 style={{ margin: 0 }}>
-          {p.name || p.benutzername} {p.tester && <BetaAbzeichen titel="Tester: sieht neue Funktionen zuerst" />}
+          {p.name || p.benutzername} {p.tester && <BetaAbzeichen titel={t.tester} />}
         </h2>
         <p className="reihe klein" style={{ gap: 8 }}>
           <span className="abzeichen">{ROLLE[p.rolle] ?? p.rolle}</span>
-          {p.gesperrt && <span className="abzeichen grau">gesperrt</span>}
+          {p.gesperrt && <span className="abzeichen grau">{t.gesperrt}</span>}
           <span className="leise">
-            registriert {datumKurz(p.registriert)} · letzter Login {datumMitZeit(p.letzterLogin)}
+            {t.registriert(datumKurz(p.registriert), datumMitZeitIn(p.letzterLogin, sprache))}
           </span>
-          <Link href={`/admin/protokoll?person=${encodeURIComponent(p.id)}`}>Protokoll zu dieser Person →</Link>
+          <Link href={`/admin/protokoll?person=${encodeURIComponent(p.id)}`}>{t.protokollLink}</Link>
         </p>
       </div>
 
       <div className="admin-spalten">
         <section className="panel stapel" style={{ gap: 8 }} id="kennungen">
-          <h2>Kennungen</h2>
+          <h2>{t.kennungen}</h2>
           <div className="tabelle-wrap">
             <table>
               <tbody>
                 <tr>
-                  <th>ID</th>
+                  <th>{t.id}</th>
                   <td>
                     <KopierWert wert={pId} name="P-ID" />
                   </td>
                 </tr>
                 <tr>
-                  <th>Nummer</th>
+                  <th>{t.nummer}</th>
                   <td>
-                    <KopierWert wert={`#${p.nummer}`} name="Nummer" />
+                    <KopierWert wert={`#${p.nummer}`} name={t.nummer} />
                   </td>
                 </tr>
                 <tr>
-                  <th>Benutzername</th>
-                  <td>{p.benutzername ? <KopierWert wert={p.benutzername} anzeige={`@${p.benutzername}`} name="Benutzername" /> : <span className="leise">–</span>}</td>
+                  <th>{t.benutzername}</th>
+                  <td>{p.benutzername ? <KopierWert wert={p.benutzername} anzeige={`@${p.benutzername}`} name={t.benutzername} /> : <span className="leise">–</span>}</td>
                 </tr>
                 <tr>
-                  <th>Mail</th>
+                  <th>{t.mail}</th>
                   <td>
                     {p.email ? (
                       <>
-                        <KopierWert wert={p.email} name="Mail" /> {p.emailBestaetigt ? <span className="klein">✓ bestätigt</span> : <span className="leise klein">unbestätigt</span>}
+                        <KopierWert wert={p.email} name={t.mail} /> {p.emailBestaetigt ? <span className="klein">{t.bestaetigtHaken}</span> : <span className="leise klein">{t.unbestaetigt}</span>}
                       </>
                     ) : (
-                      <span className="leise">– noch keine –</span>
+                      <span className="leise">{t.nochKeine}</span>
                     )}
                   </td>
                 </tr>
                 <tr>
-                  <th>Anmeldewege</th>
+                  <th>{t.anmeldewege}</th>
                   <td data-feld="anmeldewege">
-                    {p.anmeldewege.length ? p.anmeldewege.map((w) => w.text).join(", ") : <span className="leise">keine</span>}
+                    {p.anmeldewege.length ? p.anmeldewege.map((w) => t.anmeldeweg[w.text] ?? w.text).join(", ") : <span className="leise">{t.keine}</span>}
                     {" · "}
-                    {p.passkeys === 1 ? "1 Passkey" : `${p.passkeys} Passkeys`}
-                    {p.zweiFaktor && " · Zwei-Faktor an"}
+                    {t.passkeyAnzahl(p.passkeys)}
+                    {p.zweiFaktor && t.zweiFaktorAn}
                   </td>
                 </tr>
                 <tr>
-                  <th>Intern</th>
+                  <th>{t.intern}</th>
                   <td>
-                    <KopierWert wert={p.id} name="interne ID" />
+                    <KopierWert wert={p.id} name={t.internId} />
                   </td>
                 </tr>
                 {p.einlader && (
                   <tr>
-                    <th>Eingeladen von</th>
+                    <th>{t.eingeladenVon}</th>
                     <td>
                       <Link href={`/admin/nutzer/${p.einlader.kurzId.toLowerCase()}`}>
                         @{p.einlader.benutzername} · #{p.einlader.nummer}
@@ -121,25 +127,25 @@ export default async function PersonSeite({ params }: { params: Promise<{ id: st
         </section>
 
         <section className="panel stapel" style={{ gap: 8 }} id="schulen">
-          <h2>Schule</h2>
+          <h2>{t.schule}</h2>
           {p.schulen.length === 0 ? (
-            <p className="leise klein">Ohne Schule.</p>
+            <p className="leise klein">{t.ohneSchule}</p>
           ) : (
             <ul className="stapel klein" style={{ gap: 4, margin: 0, paddingLeft: 16 }}>
               {p.schulen.map((s) => (
                 <li key={s.id}>
                   <Link href={`/admin/schulen/${s.id}`}>{s.name}</Link>
                   {s.ort && <span className="leise">, {s.ort}</span>} <span className="mono leise">{kurzIdAnzeigen("S", s.kurzId)}</span>
-                  {s.rolle && <span className="leise"> · {SCHUL_ROLLEN[s.rolle as SchulRolle] ?? s.rolle}</span>}
-                  {s.rolle && !s.bestaetigt && <span className="leise"> · unbestätigt</span>}
-                  {s.haupt && <span className="abzeichen grau"> Hauptschule</span>}
+                  {s.rolle && <span className="leise"> · {sprache === "de" ? (SCHUL_ROLLEN[s.rolle as SchulRolle] ?? s.rolle) : (t.schulRolle[s.rolle] ?? s.rolle)}</span>}
+                  {s.rolle && !s.bestaetigt && <span className="leise"> · {t.unbestaetigt}</span>}
+                  {s.haupt && <span className="abzeichen grau">{t.hauptschule}</span>}
                 </li>
               ))}
             </ul>
           )}
-          <h2>Klassen &amp; Gruppen</h2>
+          <h2>{t.klassenGruppen}</h2>
           {p.gruppen.length === 0 ? (
-            <p className="leise klein">In keiner Klasse oder Gruppe.</p>
+            <p className="leise klein">{t.keineGruppe}</p>
           ) : (
             <ul className="stapel klein" style={{ gap: 4, margin: 0, paddingLeft: 16 }} data-feld="gruppen">
               {p.gruppen.map((g) => (
@@ -147,7 +153,7 @@ export default async function PersonSeite({ params }: { params: Promise<{ id: st
                   <Link href={`/admin/klassen/${g.id}`}>{g.name}</Link> <span className="mono leise">{kurzIdAnzeigen("G", g.kurzId)}</span>
                   <span className="leise">
                     {" "}
-                    · {g.art === "gruppe" ? "Gruppe" : "Klasse"}
+                    · {g.art === "gruppe" ? t.gruppe : t.klasse}
                     {g.schuljahr ? ` ${g.schuljahr}` : ""} · {GRUPPEN_ROLLE[g.rolle] ?? g.rolle}
                   </span>
                 </li>
@@ -158,17 +164,17 @@ export default async function PersonSeite({ params }: { params: Promise<{ id: st
       </div>
 
       <section className="panel stapel" style={{ gap: 8 }} id="verlauf">
-        <h2>Frühere Benutzernamen</h2>
+        <h2>{t.frueher}</h2>
         {p.verlauf.length === 0 ? (
-          <p className="leise klein">Noch nie umbenannt.</p>
+          <p className="leise klein">{t.nieUmbenannt}</p>
         ) : (
           <div className="tabelle-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Abgelegt am</th>
-                  <th>Reserviert bis</th>
+                  <th>{t.name}</th>
+                  <th>{t.abgelegt}</th>
+                  <th>{t.reserviert}</th>
                 </tr>
               </thead>
               <tbody>
@@ -176,7 +182,7 @@ export default async function PersonSeite({ params }: { params: Promise<{ id: st
                   <tr key={i}>
                     <td className="mono">@{v.name}</td>
                     <td className="klein">{datumKurz(v.am)}</td>
-                    <td className="klein">{v.bis > new Date() ? datumKurz(v.bis) : <span className="leise">frei seit {datumKurz(v.bis)}</span>}</td>
+                    <td className="klein">{v.bis > new Date() ? datumKurz(v.bis) : <span className="leise">{t.freiSeit(datumKurz(v.bis))}</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -186,7 +192,7 @@ export default async function PersonSeite({ params }: { params: Promise<{ id: st
       </section>
 
       <section className="panel stapel" style={{ gap: 8 }}>
-        <h2>Aktionen</h2>
+        <h2>{t.aktionen}</h2>
         <NutzerAktionen
           userId={p.id}
           name={p.benutzername}
@@ -203,11 +209,8 @@ export default async function PersonSeite({ params }: { params: Promise<{ id: st
       </section>
 
       <section className="panel stapel" style={{ gap: 8 }} id="zusammenfuehren">
-        <h2>Doppel-Konto zusammenführen</h2>
-        <p className="leise klein">
-          Hat diese Person aus Versehen ein zweites Konto? Such es hier über eine Kennung. Danach siehst du beide nebeneinander und entscheidest, welches
-          bleibt.
-        </p>
+        <h2>{t.zusammenTitel}</h2>
+        <p className="leise klein">{t.zusammenText}</p>
         <KontenZusammenfuehren hierId={p.id} />
       </section>
     </div>

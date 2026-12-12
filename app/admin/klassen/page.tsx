@@ -6,9 +6,13 @@ import { fachNamen } from "@/lib/inhalte";
 import { kurseDerLehrkraft } from "@/lib/kurse";
 import { kurzIdAnzeigen } from "@/lib/kurz-id";
 import { adminPflicht } from "@/lib/session";
+import { spracheAktuell } from "@/lib/sprache-server";
 import StufeWahl from "../StufeWahl";
+import { TEXTE } from "./texte";
 
-export const metadata = { title: "Klassen & Kurse" };
+export async function generateMetadata() {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 const nameSql = sql<string>`coalesce(nullif(trim(coalesce(${user.vorname}, '') || ' ' || coalesce(${user.nachname}, '')), ''), ${user.username})`;
 
@@ -18,6 +22,7 @@ const nameSql = sql<string>`coalesce(nullif(trim(coalesce(${user.vorname}, '') |
  */
 export default async function KlassenSeite() {
   const ich = await adminPflicht();
+  const t = TEXTE[await spracheAktuell()];
   const [klassen, namen] = await Promise.all([
     db
       .select({
@@ -50,33 +55,34 @@ export default async function KlassenSeite() {
   return (
     <div className="stapel" style={{ gap: 20 }}>
       <p className="leise">
-        Die <b>Stufe</b> wird aus dem Namen erkannt (3b → 3. Klasse). Alle Schüler einer Klasse sehen den allgemeinen Stoff ihrer Stufe und der Stufen davor –
-        auch ohne Kurs. Kurse braucht es nur, wenn eine Lehrkraft Abgaben, Prüfungen oder eigenen Stoff will.
+        {t.erklaerung1}
+        <b>{t.stufe}</b>
+        {t.erklaerung2}
       </p>
       {ohneStufe > 0 && (
         <p className="meldung fehler klein">
-          {ohneStufe === 1 ? "Eine Klasse hat" : `${ohneStufe} Klassen haben`} keine Stufe – deren Schüler sehen nur Stoff ohne Stufe. Bitte unten einstellen.
+          {t.ohneStufe(ohneStufe)}
         </p>
       )}
 
       <div className="reihe">
         <Link href="/admin/klassen?neu=klasse" className="knopf">
-          + Klasse
+          {t.neueKlasse}
         </Link>
       </div>
       <section className="panel stapel">
         {klassen.length === 0 ? (
-          <p className="leise">Noch keine Klassen.</p>
+          <p className="leise">{t.keine}</p>
         ) : (
           <div className="tabelle-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Klasse</th>
-                  <th>Stufe</th>
-                  <th className="zahl">Schüler</th>
-                  <th>Lehrkräfte</th>
-                  <th>Kurse</th>
+                  <th>{t.spalte.klasse}</th>
+                  <th>{t.spalte.stufe}</th>
+                  <th className="zahl">{t.spalte.schueler}</th>
+                  <th>{t.spalte.lehrkraefte}</th>
+                  <th>{t.spalte.kurse}</th>
                   <th />
                 </tr>
               </thead>
@@ -92,7 +98,7 @@ export default async function KlassenSeite() {
                         <div className="mono leise klein">{kurzIdAnzeigen("G", k.kurzId)}</div>
                       </td>
                       <td>
-                        <StufeWahl klasseId={k.id} wert={k.stufe} label={`Stufe der Klasse ${k.name}`} leer="keine" />
+                        <StufeWahl klasseId={k.id} wert={k.stufe} label={t.stufeLabel(k.name)} leer={t.keineStufeKurz} />
                       </td>
                       <td className="zahl">{k.schueler}</td>
                       <td className="klein">{lk.length ? lk.join(", ") : <span className="leise">–</span>}</td>
@@ -105,12 +111,12 @@ export default async function KlassenSeite() {
                             </span>
                           ))
                         ) : (
-                          <span className="leise">nur allgemeiner Stoff</span>
+                          <span className="leise">{t.nurAllgemein}</span>
                         )}
                       </td>
                       <td>
                         <Link href={`/admin/klassen/${k.id}`} className="knopf geist klein">
-                          Öffnen
+                          {t.oeffnen}
                         </Link>
                       </td>
                     </tr>

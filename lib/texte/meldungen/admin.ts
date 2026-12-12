@@ -1,0 +1,123 @@
+/** Meldungen auf Englisch, Bereich „admin“ (siehe ./index.ts): genau gleicher deutscher Text → Englisch */
+export const EN: Record<string, string> = {
+  // häufig (app/admin/aktionen.ts)
+  "Gespeichert.": "Saved.",
+  "Gelöscht.": "Deleted.",
+  "Diese Person gibt es nicht.": "This person doesn't exist.",
+  "Diese Klasse gibt es nicht.": "This class doesn't exist.",
+  "Diese Klasse gibt es nicht mehr.": "This class doesn't exist any more.",
+  "Das ist keine Lehrkraft.": "This person isn't a teacher.",
+  "Bitte ein Fach wählen.": "Please choose a subject.",
+  "Bitte eine Klasse wählen.": "Please choose a class.",
+  "Bitte 1. bis 8. Klasse wählen.": "Please choose Year 1 to 8.",
+  "Die E-Mail-Adresse stimmt nicht.": "The email address isn't valid.",
+  // Personen (Zeilenmenü, Tutor-Limit, Rolle)
+  "Das geht nicht mit deinem eigenen Account.": "You can't do that with your own account.",
+  "Gesperrt.": "Blocked.",
+  "Entsperrt.": "Unblocked.",
+  "Rolle geändert.": "Role changed.",
+  "Neues Passwort (nur jetzt sichtbar!):": "New password (only visible now!):",
+  "Diese Person hat noch keine E-Mail-Adresse.": "This person doesn't have an email address yet.",
+  "Der E-Mail-Versand ist noch nicht eingerichtet (Admin → System → E-Mail).": "Sending email isn't set up yet (Admin → System → Email).",
+  "Bitte eine ganze Zahl von 0 bis 1000 eingeben.": "Please enter a whole number from 0 to 1000.",
+  "Gilt wieder der Klassen-Standard.": "The class default applies again.",
+  "Ungültige Anzahl.": "Invalid number.",
+  "Extra-Fragen für heute zurückgenommen.": "Today's extra questions taken back.",
+  "Admins kann man nicht ansehen.": "You can't view admins.",
+  "Diese Person hat keine E-Mail-Adresse.": "This person has no email address.",
+  "E-Mail ist nicht eingerichtet (Admin → System → E-Mail).": "Email isn't set up (Admin → System → Email).",
+  "Als bestätigt markiert.": "Marked as confirmed.",
+  "Zurückgesetzt. Die Person meldet sich jetzt nur mit dem Passwort an und kann es neu einrichten.":
+    "Reset. The person now logs in with just the password and can set it up again.",
+  "Die Person hatte keine Passkeys.": "The person had no passkeys.",
+  "Demo-Accounts können keine Tester sein.": "Demo accounts can't be testers.",
+  // Doppel-Konto zusammenführen (app/admin/nutzer/[id]/aktionen.ts)
+  "Kein Konto passt genau zu dieser Kennung (P-ID, #Nummer, Benutzername oder Mail).": "No account exactly matches this identifier (P-ID, #number, username or email).",
+  "Das ist dasselbe Konto.": "That's the same account.",
+  "Eines der Konten gibt es nicht (mehr).": "One of the accounts doesn't exist (any more).",
+  "Zwei verschiedene Konten nötig.": "Two different accounts are needed.",
+  "Dein eigenes Konto kann nicht aufgelöst werden – tausch die Seiten.": "Your own account can't be removed. Swap the sides.",
+  // Namen prüfen
+  "Als passend markiert.": "Marked as fine.",
+  // „+ Neu“
+  "Bitte einen Namen eingeben (2 bis 40 Zeichen).": "Please enter a name (2 to 40 characters).",
+  "Bitte einen Titel eingeben.": "Please enter a title.",
+  "Bitte einen Namen eingeben, z. B. 3a.": "Please enter a name, e.g. 3a.",
+  "Kurs ist angelegt.": "Course created.",
+  // Einladungen
+  "Widerrufen. Der Link geht nicht mehr.": "Revoked. The link no longer works.",
+  "Notiz: höchstens 120 Zeichen.": "Note: max. 120 characters.",
+  "Nutzungen: 0 bis 500.": "Uses: 0 to 500.",
+  "Gültigkeit: 1 bis 90 Tage.": "Validity: 1 to 90 days.",
+  "Code: höchstens 24 Zeichen.": "Code: max. 24 characters.",
+  "Erstellt. Weitergeben als Link oder als Code:": "Created. Pass it on as a link or a code:",
+  "Erstellt, aber der E-Mail-Versand ist nicht eingerichtet. Gib Link oder Code selbst weiter:": "Created, but sending email isn't set up. Pass on the link or code yourself:",
+  "Kein freier Code gefunden. Bitte nochmal versuchen.": "No free code found. Please try again.",
+  // Schulen
+  "Bitte eine Zahl ab 1 eingeben.": "Please enter a number from 1.",
+  "Bitte den Namen der Schule angeben.": "Please enter the school's name.",
+  "Die PLZ hat in Österreich 4 Ziffern.": "Austrian postcodes have 4 digits.",
+  "Diese Schule gibt es nicht.": "This school doesn't exist.",
+  "Bitte Benutzername, Nummer oder E-Mail angeben.": "Please enter a username, number or email.",
+  "Läuft schon – das Ergebnis kommt ins Protokoll.": "Already running: the result goes into the log.",
+  "Läuft im Hintergrund (ein paar Minuten). Das Ergebnis steht dann im Protokoll unter „Einstellungen“.":
+    "Running in the background (a few minutes). The result then appears in the log under “Settings”.",
+  "Gespeichert: Registrieren geht auch ohne Code.": "Saved: signing up also works without a code.",
+  "Gespeichert: Registrieren nur mit Code.": "Saved: signing up only with a code.",
+  "Bitte einen Betrag in Dollar eingeben (oder leer lassen).": "Please enter an amount in dollars (or leave it empty).",
+  "Gespeichert: kein eigenes KI-Budget.": "Saved: no AI budget of its own.",
+  "Die Subdomain bitte nur in Kleinbuchstaben.": "Please use lowercase letters only for the subdomain.",
+  "Die Subdomain darf nur a–z, 0–9 und Bindestriche enthalten (nicht am Anfang oder Ende).": "The subdomain may only contain a–z, 0–9 and hyphens (not at the start or end).",
+  // Hinweis „Hintergrund-Arbeit steht“ (lib/job-einstellungen.ts)
+  "Der Worker hat sich noch nie gemeldet.": "The worker has never checked in.",
+};
+
+/** Meldungen mit wechselnden Teilen: Muster → Ersetzung ($1 …) */
+export const MUSTER: [RegExp, string][] = [
+  [/^Seit (\d+) min kein Lebenszeichen vom Worker\.$/, "No sign of life from the worker for $1 min."],
+  [/^Link an (.+) geschickt\.$/, "Link sent to $1."],
+  [/^Mail an (.+) ist unterwegs\.$/, "Email to $1 is on its way."],
+  [/^Eigenes Limit: (\d+) Fragen pro Tag\.$/, "Custom limit: $1 questions per day."],
+  [/^Heute (\d+) Extra-Fragen\.$/, "$1 extra questions today."],
+  [/^Geht nicht: (.+)$/, "Not possible: $1"],
+  [/^1 Passkey entfernt\. Die Person meldet sich jetzt mit dem Passwort an\.$/, "1 passkey removed. The person now logs in with the password."],
+  [/^(\d+) Passkeys entfernt\. Die Person meldet sich jetzt mit dem Passwort an\.$/, "$1 passkeys removed. The person now logs in with the password."],
+  [/^(.+) ist jetzt Tester\.$/, "$1 is now a tester."],
+  [/^(.+) ist kein Tester mehr\.$/, "$1 is no longer a tester."],
+  [/^Zum Bestätigen bitte genau die Nummer #(\d+) eintippen\.$/, "To confirm, please type exactly the number #$1."],
+  [
+    /^Zusammengeführt: (\d+) Einträge umgehängt, (\d+) doppelte gelöscht\. #(\d+) gibt es nicht mehr\.$/,
+    "Merged: $1 entries moved, $2 duplicates deleted. #$3 no longer exists.",
+  ],
+  [/^Heißt jetzt @(\S+)\. Die Person bekommt eine Mail\.$/, "Now called @$1. The person gets an email."],
+  [/^Heißt jetzt @(\S+)\.$/, "Now called @$1."],
+  [/^Vor- und Nachname geleert – wird beim nächsten Besuch neu abgefragt\.( Die Person bekommt eine Mail\.)?$/, "First and last name cleared: asked for again on the next visit.$1"],
+  [/^Vorname geleert – wird beim nächsten Besuch neu abgefragt\.( Die Person bekommt eine Mail\.)?$/, "First name cleared: asked for again on the next visit.$1"],
+  [/^Nachname geleert – wird beim nächsten Besuch neu abgefragt\.( Die Person bekommt eine Mail\.)?$/, "Last name cleared: asked for again on the next visit.$1"],
+  // „+ Neu“
+  [/^Das Fach „(.+)“ gibt es schon\.$/, "The subject “$1” already exists."],
+  [/^„(.+)“ ist angelegt\.$/, "“$1” has been created."],
+  [/^Die Klasse (.+) gibt es schon\.$/, "Class $1 already exists."],
+  [/^Klasse (.+) ist angelegt\.$/, "Class $1 has been created."],
+  // Einladungen
+  [/^Einladung an (.+) wird verschickt\. Link und Code zum Kopieren:$/, "Invite to $1 is being sent. Link and code to copy:"],
+  [/^Der Code braucht mindestens (\d+) Buchstaben oder Ziffern\.$/, "The code needs at least $1 letters or digits."],
+  [/^Den Code (.+) gibt es schon\. Nimm einen anderen\.$/, "The code $1 already exists. Pick another one."],
+  // Schulen
+  [/^Gespeichert: Hinweis ab (\d+) aktiven Schülern\.$/, "Saved: notify from $1 active students."],
+  [/^Gespeichert: ([\d.]+) \$ pro Monat\.$/, "Saved: $$$1 per month."],
+  [/^(.+) ist jetzt Schul-Admin von (.+)\.$/, "$1 is now school admin of $2."],
+  [/^Niemand mit „(.+)“ gefunden\. Für neue Personen bitte die E-Mail-Adresse angeben\.$/, "Nobody found for “$1”. For new people, please enter their email address."],
+  [
+    /^(.*) Noch kein Account mit dieser Adresse – nach der Registrierung hier nochmal eintragen, dann wird die Person Schul-Admin\.$/,
+    "$1 No account with this address yet: after they sign up, enter them here again and they become school admin.",
+  ],
+  [/^Statistik Austria war nicht erreichbar: (.+)$/, "Statistik Austria couldn't be reached: $1"],
+  [/^Die Subdomain „(.+)“ ist für Prepped reserviert\.$/, "The subdomain “$1” is reserved for Prepped."],
+  [/^Die Subdomain „(.+)“ hat schon (.+)\.$/, "The subdomain “$1” is already used by $2."],
+  [
+    /^Trockenlauf \(nichts geschrieben\): (\d+) neu · (\d+) geändert · (\d+) aufgelassen · (\d+) unverändert \((.+)\)\.$/,
+    "Dry run (nothing written): $1 new · $2 changed · $3 closed · $4 unchanged ($5).",
+  ],
+  [/^(\d+) neu · (\d+) geändert · (\d+) aufgelassen · (\d+) unverändert \((.+)\)\.$/, "$1 new · $2 changed · $3 closed · $4 unchanged ($5)."],
+];

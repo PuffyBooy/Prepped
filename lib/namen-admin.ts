@@ -7,7 +7,7 @@ import { benutzernameFrei, vorschlaegeMachen } from "@/lib/benutzername";
 import { lesen, schreiben } from "@/lib/einstellungen";
 import { NutzerFehler } from "@/lib/fehler";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
-import { mailBauen } from "@/lib/mail-vorlagen";
+import { mailBauen, mitEn } from "@/lib/mail-vorlagen";
 import { benutzernameUnpassend, klarnameUnpassend, type NamensGrund } from "@/lib/namenspruefung";
 import { BENUTZERNAME_MUSTER, benutzernameSchluessel, istPlatzhalterEmail } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
@@ -175,18 +175,30 @@ function anrede(z: { vorname: string }, ersatz = "du") {
 }
 
 /** Mail an die Person (nur echte Adresse, keine Demo-Konten). Gibt zurück, ob eine Mail rausging. */
-async function personBenachrichtigen(email: string | null, demo: number | null, betreff: string, titel: string, absaetze: string[], knopf: string): Promise<boolean> {
+async function personBenachrichtigen(
+  email: string | null,
+  demo: number | null,
+  betreff: string,
+  titel: string,
+  absaetze: string[],
+  knopf: string,
+  en: { betreff: string; titel: string; absaetze: string[]; knopf: string },
+): Promise<boolean> {
   if (!email || demo || istPlatzhalterEmail(email)) return false;
+  const url = await seitenUrl("/konto/profil");
   return mailEinreihen(
     email,
-    mailBauen({
-      betreff,
-      vorschau: absaetze[0],
-      ueberzeile: "Konto",
-      titel,
-      absaetze,
-      knopf: [knopf, await seitenUrl("/konto/profil")],
-    }),
+    mitEn(
+      mailBauen({
+        betreff,
+        vorschau: absaetze[0],
+        ueberzeile: "Konto",
+        titel,
+        absaetze,
+        knopf: [knopf, url],
+      }),
+      { sprache: "en", betreff: en.betreff, vorschau: en.absaetze[0], ueberzeile: "Account", titel: en.titel, absaetze: en.absaetze, knopf: [en.knopf, url] },
+    ),
     "namen",
   );
 }
@@ -231,6 +243,15 @@ export async function benutzernameZuruecksetzen(userId: string, admin: { id: str
       "Du kannst dir im Konto gleich einen neuen aussuchen – die übliche Wartezeit von 30 Tagen gilt diesmal nicht.",
     ],
     "Neuen Namen aussuchen",
+    {
+      betreff: "Your username has been changed",
+      titel: `You're now called @${neu}.`,
+      absaetze: [
+        `Hi ${anrede(z, neu)}, your username didn't fit our rules and is now **${neu}**.`,
+        "You can choose a new one in your account straight away. The usual 30-day wait doesn't apply this time.",
+      ],
+      knopf: "Choose a new name",
+    },
   );
   await protokollieren("warnung", "konten", `Unpassender Benutzername ${alt} zurückgesetzt, heißt jetzt ${neu}${mail ? " (Mail verschickt)" : ""}`, admin, { zielId: z.id });
   return { alt, neu, mail };
@@ -246,6 +267,7 @@ export async function klarnameZuruecksetzen(userId: string, admin: { id: string;
     .set({ ...(felder.includes("vorname") ? { vorname: "" } : {}), ...(felder.includes("nachname") ? { nachname: "" } : {}), updatedAt: new Date() })
     .where(eq(user.id, z.id));
   const was = felder.length === 2 ? "Vor- und Nachname" : felder[0] === "vorname" ? "Vorname" : "Nachname";
+  const wasEn = felder.length === 2 ? "first and last name" : felder[0] === "vorname" ? "first name" : "last name";
   const mail = await personBenachrichtigen(
     z.email,
     z.demo,
@@ -256,6 +278,15 @@ export async function klarnameZuruecksetzen(userId: string, admin: { id: string;
       "Beim nächsten Besuch fragen wir dich danach – trag bitte deinen echten Namen ein.",
     ],
     "Zu Prepped",
+    {
+      betreff: `Please enter your ${wasEn} again`,
+      titel: `Your ${wasEn} is now missing.`,
+      absaetze: [
+        `Hi ${felder.includes("vorname") ? (z.displayUsername || z.username || "there") : anrede(z, "there")}, your ${wasEn} didn't fit our rules and has been deleted.`,
+        "We'll ask you for it next time you visit. Please enter your real name.",
+      ],
+      knopf: "Go to Prepped",
+    },
   );
   const benutzer = z.displayUsername || z.username || z.id;
   await protokollieren("warnung", "konten", `Unpassender ${was} von ${benutzer} geleert${mail ? " (Mail verschickt)" : ""}`, admin, { zielId: z.id });

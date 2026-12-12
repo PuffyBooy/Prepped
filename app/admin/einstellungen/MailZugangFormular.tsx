@@ -2,6 +2,8 @@
 import Auswahl from "@/components/Auswahl";
 import { useState, useTransition } from "react";
 import { mailZugangSpeichern, type Ergebnis } from "../aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 export type ZugangWerte = {
   aktiv: boolean;
@@ -21,6 +23,8 @@ export default function MailZugangFormular({ werte }: { werte: ZugangWerte }) {
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
   const [laeuft, starten] = useTransition();
   const [verschl, setVerschl] = useState(werte.verschluesselung);
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <form
       className="stapel"
@@ -30,22 +34,19 @@ export default function MailZugangFormular({ werte }: { werte: ZugangWerte }) {
         starten(async () => setErgebnis(await mailZugangSpeichern(null, daten)));
       }}
     >
-      <h3>Zugang zum Postfach</h3>
-      <p className="leise klein">
-        Prepped verschickt über ein ganz normales Postfach, z. B. deine eigene Adresse bei World4You. Die Angaben stehen in den
-        E-Mail-Einstellungen deines Anbieters (Postausgangsserver / SMTP). Das Passwort wird verschlüsselt gespeichert.
-      </p>
+      <h3>{t.zugangTitel}</h3>
+      <p className="leise klein">{t.zugangHilfe}</p>
       <label className="haken">
         <input type="checkbox" name="aktiv" value="ja" defaultChecked={werte.aktiv} />
-        <b>E-Mail-Versand eingeschaltet</b>
+        <b>{t.versandAn}</b>
       </label>
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor="m-host">Postausgangsserver (SMTP)</label>
+          <label htmlFor="m-host">{t.host}</label>
           <input className="eingabe mono" id="m-host" name="host" defaultValue={werte.host} placeholder="smtp.world4you.com" maxLength={200} />
         </div>
         <div className="feld">
-          <label htmlFor="m-verschl">Verschlüsselung</label>
+          <label htmlFor="m-verschl">{t.verschl}</label>
           <Auswahl
             className="eingabe"
             id="m-verschl"
@@ -53,64 +54,64 @@ export default function MailZugangFormular({ werte }: { werte: ZugangWerte }) {
             value={verschl}
             onChange={(e) => setVerschl(e.target.value as ZugangWerte["verschluesselung"])}
           >
-            <option value="starttls">STARTTLS (Port 587, üblich)</option>
-            <option value="ssl">SSL/TLS (Port 465)</option>
-            <option value="keine">keine (nur zum Testen)</option>
+            <option value="starttls">{t.verschlStarttls}</option>
+            <option value="ssl">{t.verschlSsl}</option>
+            <option value="keine">{t.verschlKeine}</option>
           </Auswahl>
         </div>
         <div className="feld">
-          <label htmlFor="m-port">Port</label>
+          <label htmlFor="m-port">{t.port}</label>
           <input className="eingabe mono" id="m-port" name="port" type="number" min={1} max={65535} defaultValue={werte.port} key={verschl} />
         </div>
       </div>
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor="m-benutzer">Benutzername</label>
-          <input className="eingabe" id="m-benutzer" name="benutzer" defaultValue={werte.benutzer} placeholder="meist die volle E-Mail-Adresse" autoComplete="off" maxLength={200} />
+          <label htmlFor="m-benutzer">{t.benutzer}</label>
+          <input className="eingabe" id="m-benutzer" name="benutzer" defaultValue={werte.benutzer} placeholder={t.benutzerPlatz} autoComplete="off" maxLength={200} />
         </div>
         <div className="feld">
-          <label htmlFor="m-pw">Passwort</label>
+          <label htmlFor="m-pw">{t.passwort}</label>
           <input
             className="eingabe"
             id="m-pw"
             name="passwort"
             type="password"
             autoComplete="new-password"
-            placeholder={werte.passwortGesetzt ? "•••••••• (gespeichert, leer lassen = bleibt)" : "Passwort des Postfachs"}
+            placeholder={werte.passwortGesetzt ? t.pwGespeichert : t.pwPlatz}
           />
           {werte.passwortGesetzt && (
             <label className="haken klein leise">
-              <input type="checkbox" name="passwortLoeschen" value="ja" /> gespeichertes Passwort löschen
+              <input type="checkbox" name="passwortLoeschen" value="ja" /> {t.pwLoeschen}
             </label>
           )}
         </div>
       </div>
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor="m-absender">Absender-Adresse</label>
+          <label htmlFor="m-absender">{t.absender}</label>
           <input className="eingabe" id="m-absender" name="absender" type="email" defaultValue={werte.absender} placeholder="du@prepped.at" maxLength={200} />
         </div>
         <div className="feld">
-          <label htmlFor="m-name">Absender-Name</label>
+          <label htmlFor="m-name">{t.absenderName}</label>
           <input className="eingabe" id="m-name" name="absenderName" defaultValue={werte.absenderName} placeholder="Prepped" maxLength={80} />
         </div>
         <div className="feld">
-          <label htmlFor="m-antwort">Antworten gehen an (optional)</label>
-          <input className="eingabe" id="m-antwort" name="antwortAn" type="email" defaultValue={werte.antwortAn} placeholder="leer = an die Absender-Adresse" maxLength={200} />
+          <label htmlFor="m-antwort">{t.antwortAn}</label>
+          <input className="eingabe" id="m-antwort" name="antwortAn" type="email" defaultValue={werte.antwortAn} placeholder={t.antwortAnPlatz} maxLength={200} />
         </div>
       </div>
       <div className="feld">
-        <label htmlFor="m-adresse">Adresse der Seite (für Links in Mails)</label>
+        <label htmlFor="m-adresse">{t.adresse}</label>
         <input className="eingabe mono" style={{ maxWidth: 360 }} id="m-adresse" name="adresse" defaultValue={werte.adresse} placeholder="https://prepped.at" maxLength={200} />
       </div>
       {ergebnis && (
         <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`} role="status">
-          {ergebnis.text}
+          {m(ergebnis.text)}
         </p>
       )}
       <div className="reihe">
         <button className="knopf" type="submit" disabled={laeuft}>
-          {laeuft ? "Speichere …" : "Zugang speichern"}
+          {laeuft ? t.speichere : t.zugangSpeichern}
         </button>
       </div>
     </form>

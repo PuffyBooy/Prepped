@@ -2,6 +2,8 @@
 import { useActionState } from "react";
 import Auswahl from "@/components/Auswahl";
 import { jobEinstellungenAktion } from "./aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Art = { id: string; name: string; minuten: number; standard: number };
 
@@ -20,29 +22,28 @@ export default function JobEinstellungenFormular({
   arten: Art[];
 }) {
   const [e, aktion, laeuft] = useActionState(jobEinstellungenAktion, null);
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <form action={aktion} className="stapel" style={{ gap: 10 }}>
       <div className="feld">
-        <label htmlFor="j-gesamt">Gleichzeitig höchstens</label>
+        <label htmlFor="j-gesamt">{t.gleichzeitigHoechstens}</label>
         <Auswahl className="eingabe" id="j-gesamt" name="gesamt" defaultValue={gespeichert ? String(gesamt) : ""} style={{ maxWidth: 260 }}>
-          <option value="">Vorgabe ({vorgabe})</option>
+          <option value="">{t.vorgabe(vorgabe)}</option>
           {Array.from({ length: grenzen.max - grenzen.min + 1 }, (_, i) => grenzen.min + i).map((n) => (
             <option key={n} value={n}>
-              {n} {n === 1 ? "Job" : "Jobs"}
+              {t.jobs(n)}
             </option>
           ))}
         </Auswahl>
-        <span className="hilfe">
-          Der Server hat nur eine CPU: 1 heißt eins nach dem anderen (empfohlen). Mehr hilft nur, wenn vor allem KI-Arbeit wartet, die kaum
-          Rechenzeit braucht. Zusätzlich gilt je Art die Zahl in der Tabelle oben.
-        </span>
+        <span className="hilfe">{t.gleichzeitigHilfe}</span>
       </div>
       <div className="tabelle-wrap">
         <table>
           <thead>
             <tr>
-              <th>Art</th>
-              <th>Zeitlimit (Minuten)</th>
+              <th>{t.art}</th>
+              <th>{t.zeitlimit}</th>
             </tr>
           </thead>
           <tbody>
@@ -64,7 +65,7 @@ export default function JobEinstellungenFormular({
                     required
                     style={{ width: 90 }}
                   />{" "}
-                  <span className="leise klein">Standard {a.standard}</span>
+                  <span className="leise klein">{t.standard(a.standard)}</span>
                 </td>
               </tr>
             ))}
@@ -72,13 +73,12 @@ export default function JobEinstellungenFormular({
         </table>
       </div>
       <p className="leise klein" style={{ margin: 0 }}>
-        Braucht ein Job länger, wird er abgebrochen (laufende Programme wie ffmpeg werden beendet) und als Fehler „Zeitlimit überschritten“ markiert – ohne
-        weiteren Versuch. Mit „Nochmal“ lässt er sich neu starten.
+        {t.zeitlimitHilfe}
       </p>
       <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
-        Speichern
+        {t.speichern}
       </button>
-      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}
+      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</p>}
     </form>
   );
 }

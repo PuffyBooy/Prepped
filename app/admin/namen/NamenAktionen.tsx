@@ -1,11 +1,15 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 import { benutzernameZuruecksetzenAktion, klarnameZuruecksetzenAktion, nameOkAktion, type Ergebnis } from "./aktionen";
 
 /** Pro Fund: Benutzernamen zurücksetzen, Vor-/Nachnamen leeren (nur wenn dort ein Treffer ist) oder „passt“ markieren */
 export default function NamenAktionen({ userId, benutzername, klarname }: { userId: string; benutzername: boolean; klarname: boolean }) {
   const router = useRouter();
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const [laeuft, starten] = useTransition();
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
 
@@ -24,10 +28,10 @@ export default function NamenAktionen({ userId, benutzername, klarname }: { user
           className={`knopf ${benutzername ? "warn" : "geist"} klein`}
           disabled={laeuft}
           data-aktion="benutzername"
-          title="Neutralen Namen vergeben – die Person kann sich sofort selbst einen neuen aussuchen"
+          title={t.zuruecksetzenTitel}
           onClick={() => los(() => benutzernameZuruecksetzenAktion(userId))}
         >
-          Benutzernamen zurücksetzen
+          {t.zuruecksetzen}
         </button>
         {klarname && (
           <button
@@ -35,19 +39,19 @@ export default function NamenAktionen({ userId, benutzername, klarname }: { user
             className="knopf warn klein"
             disabled={laeuft}
             data-aktion="klarname"
-            title="Unpassenden Vor-/Nachnamen löschen – wird beim nächsten Besuch neu abgefragt"
+            title={t.leerenTitel}
             onClick={() => los(() => klarnameZuruecksetzenAktion(userId))}
           >
-            Namen leeren
+            {t.leeren}
           </button>
         )}
         <button type="button" className="knopf geist klein" disabled={laeuft} data-aktion="ok" onClick={() => los(() => nameOkAktion(userId))}>
-          Passt (ist ok)
+          {t.passt}
         </button>
       </div>
       {ergebnis && (
         <span className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`} role="status">
-          {ergebnis.text}
+          {m(ergebnis.text)}
         </span>
       )}
     </div>

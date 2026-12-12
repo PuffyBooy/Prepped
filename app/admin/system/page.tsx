@@ -19,22 +19,30 @@ import {
   prozessInfo,
   statusLesen,
 } from "@/lib/system";
-import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import type { Sprache } from "@/lib/sprache";
+import { datumMitZeitIn } from "./datum";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = { title: "System" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].titel };
+}
 
 const FARBEN = ["#1e7a3c", "#c6f432", "#d9431f", "#55554f", "#6fd08c"];
 
-function dauer(sek: number) {
+function dauer(sek: number, sprache: Sprache) {
   const t = Math.floor(sek / 86400);
   const h = Math.floor((sek % 86400) / 3600);
   const m = Math.floor((sek % 3600) / 60);
-  return t ? `${t} T. ${h} Std.` : h ? `${h} Std. ${m} Min.` : `${m} Min.`;
+  return TEXTE[sprache].dauer(t, h, m);
 }
 
 /** Kommandozentrale: Zustand auf einen Blick, Funktionstest, Leistung, KI-Kosten, Backups, Banner. */
 export default async function SystemSeite() {
   await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const datumMitZeit = (d: Parameters<typeof datumMitZeitIn>[0]) => datumMitZeitIn(d, sprache);
   const [{ kacheln, server }, kosten, banner, angefordert, download, ziel, zielTest, zurueck, resticAuftrag, aufheben] = await Promise.all([
     statusLesen(),
     kiKosten(),
@@ -56,7 +64,7 @@ export default async function SystemSeite() {
   return (
     <div className="stapel" style={{ gap: 20 }}>
       <section className="panel stapel">
-        <h2>Zustand</h2>
+        <h2>{t.zustand}</h2>
         <div className="ampel-raster">
           {kacheln.map((k) => (
             <div key={k.name} className={`ampel ${k.ampel}`}>
@@ -67,49 +75,47 @@ export default async function SystemSeite() {
           ))}
         </div>
         <p className="leise klein">
-          App läuft seit {dauer(p.laufzeit)} · Arbeitsspeicher der App {groesse(p.ram)} · Server-Last {p.last} ({p.kerne} Kerne) · Node {p.node}
+          {t.appLaeuft(dauer(p.laufzeit, sprache), groesse(p.ram), String(p.last), p.kerne, p.node)}
           {server && (
             <>
               {" "}
-              · Server: {groesse(server.ramGesamt - server.ramFrei)} von {groesse(server.ramGesamt)} RAM belegt{server.swapGesamt ? `, Swap ${groesse(server.swapGesamt)}` : ", kein Swap"}, {server.betriebszeit}
+              {t.serverRam(groesse(server.ramGesamt - server.ramFrei), groesse(server.ramGesamt), server.swapGesamt ? groesse(server.swapGesamt) : null, server.betriebszeit)}
             </>
           )}
         </p>
         {server && (
           <p className="klein">
-            Version <span className="mono">{server.commit}</span> vom {datumMitZeit(server.commitZeit)}: „{server.commitText}“
-            {server.updateFehler && <span className="meldung fehler klein"> Das letzte Update ist fehlgeschlagen – die vorige Version läuft weiter.</span>}
+            {t.version} <span className="mono">{server.commit}</span>
+            {t.vom(datumMitZeit(server.commitZeit), server.commitText)}
+            {server.updateFehler && <span className="meldung fehler klein">{t.updateFehler}</span>}
           </p>
         )}
       </section>
 
       <section className="panel stapel">
-        <h2>Funktionstest</h2>
-        <p className="leise klein">Prüft Datenbank, Migrationen, Upload-Ordner, Lerninhalte, Mailserver, KI-Schlüssel, Takt und Backups. Es wird nichts verschickt und nichts kostet etwas.</p>
+        <h2>{t.funktionstest}</h2>
+        <p className="leise klein">{t.funktionstestHilfe}</p>
         <Funktionstest />
       </section>
 
       <section className="panel stapel">
-        <h2>Backups</h2>
+        <h2>{t.backups}</h2>
         {server ? (
           <>
             <p className="klein">
-              Letztes Backup: <b>{server.backupLetztes ? datumMitZeit(server.backupLetztes) : "noch keines"}</b>
-              {server.backupLetztes && ` · Datenbank ${groesse(server.backupDbGroesse)}`} · {server.backupAnzahl} Datenbank-Backups ({aufheben.dbTage} Tage)
-              {server.backupDateienAnzahl !== undefined &&
-                ` · ${server.backupDateienAnzahl === 0 ? "keine Kopie der Dateien hier" : `${server.backupDateienAnzahl} ${server.backupDateienAnzahl === 1 ? "Kopie" : "Kopien"} der Dateien (${groesse(server.backupUploadsGroesse)})`}`}
+              {t.letztesBackup} <b>{server.backupLetztes ? datumMitZeit(server.backupLetztes) : t.nochKeines}</b>
+              {server.backupLetztes && t.datenbankGroesse(groesse(server.backupDbGroesse))}
+              {t.dbBackups(server.backupAnzahl, aufheben.dbTage)}
+              {server.backupDateienAnzahl !== undefined && t.dateienKopien(server.backupDateienAnzahl, groesse(server.backupUploadsGroesse))}
             </p>
             {server.backupOrdnerGroesse !== undefined && (
               <p className="klein">
-                Platz für Backups am Server: <b>{groesse(server.backupOrdnerGroesse)}</b> · frei auf der Platte: <b>{groesse(server.platteFrei)}</b> von{" "}
+                {t.platzBackups} <b>{groesse(server.backupOrdnerGroesse)}</b> {t.freiPlatte} <b>{groesse(server.platteFrei)}</b> {t.von}{" "}
                 {groesse(server.platteGesamt)}
               </p>
             )}
             {server.backupFehler && <p className="meldung fehler klein">{server.backupFehler}</p>}
-            <p className="leise klein">
-              Der Server macht jede Nacht zwischen 2 und 5 Uhr ein Backup: die Datenbank und – je nach Einstellung unten – eine Kopie aller hochgeladenen
-              Dateien. Ist zu wenig Platz frei, wird zuerst die alte Kopie gelöscht. Tipp: ab und zu eines auf einen anderen Computer kopieren (README → Backup).
-            </p>
+            <p className="leise klein">{t.backupHilfe}</p>
           </>
         ) : (
           <div className="la-warn-kachel" role="alert">
@@ -117,23 +123,20 @@ export default async function SystemSeite() {
               <Ikon name="warnung" groesse={20} />
             </span>
             <div>
-              <b>Der Server meldet sich nicht.</b>
-              <p>Backups und dieser Zustand laufen über das automatische Update. Einmal am Server ausführen (siehe README):</p>
+              <b>{t.serverStill}</b>
+              <p>{t.serverStillHilfe}</p>
               <div className="la-befehl">
                 <code>sudo bash scripts/auto-update-einrichten.sh</code>
-                <KopierKnopf text="sudo bash scripts/auto-update-einrichten.sh" beschriftung="Befehl kopieren" />
+                <KopierKnopf text="sudo bash scripts/auto-update-einrichten.sh" beschriftung={t.befehlKopieren} />
               </div>
             </div>
           </div>
         )}
         <BackupKnopf angefordert={Boolean(angefordert)} />
-        <h3>Aufheben</h3>
+        <h3>{t.aufheben}</h3>
         <BackupAufhebenFormular werte={aufheben} zweiterServer={ziel.aktiv && ziel.verschluesselt} />
-        <h3>Herunterladen</h3>
-        <p className="leise klein">
-          Holt eine frische Sicherung der Datenbank (alle Accounts, Kurse, Seiten, Statistik – ohne hochgeladene Dateien) auf deinen Computer. Die Datei ist nicht
-          verschlüsselt: gut aufheben, nicht weitergeben. Einspielen: README → Backup zurückspielen.
-        </p>
+        <h3>{t.herunterladen}</h3>
+        <p className="leise klein">{t.herunterladenHilfe}</p>
         <BackupDownload
           angefordert={Boolean(download.angefordert)}
           datei={download.datei && { name: download.datei.name, groesse: groesse(download.datei.groesse), zeit: datumMitZeit(download.datei.zeit) }}
@@ -141,51 +144,50 @@ export default async function SystemSeite() {
       </section>
 
       <section className="panel stapel" id="lueckenlos">
-        <h2>Lückenlose Sicherung</h2>
-        <p className="leise klein">
-          Zusätzlich zum nächtlichen Backup legt die Datenbank alle paar Minuten ihre Änderungen ab. Damit lässt sich jeder Zeitpunkt der letzten 8 Tage
-          wiederherstellen – z. B. 14:31, kurz bevor jemand versehentlich etwas gelöscht hat. Jede Nacht spielt der Server die Sicherung testweise in
-          einen Wegwerf-Container ein und prüft, ob sie sich wirklich wiederherstellen lässt.
-        </p>
+        <h2>{t.lueckenlos}</h2>
+        <p className="leise klein">{t.lueckenlosHilfe}</p>
         {!server ? (
-          <p className="leise klein">Der Server meldet sich nicht (siehe oben).</p>
+          <p className="leise klein">{t.serverStillOben}</p>
         ) : !ll ? (
-          <p className="meldung klein">Kommt mit dem nächsten Update des Servers.</p>
+          <p className="meldung klein">{t.naechstesUpdate}</p>
         ) : !ll.archiv ? (
           <p className="meldung fehler klein">
-            Das Archiv ist noch aus – die Datenbank läuft mit alten Einstellungen. Einmal am Server <span className="mono">bash scripts/deploy.sh</span>{" "}
-            ausführen (startet die Datenbank mit den neuen Einstellungen neu).
+            {t.archivAus1} <span className="mono">bash scripts/deploy.sh</span> {t.archivAus2}
           </p>
         ) : (
           <div className="stapel" style={{ gap: 6 }}>
             <p className="klein">
-              Wiederherstellbar ab: <b>{ll.aelteste ? datumMitZeit(new Date(ll.aelteste * 1000)) : "nach der ersten Grundsicherung (heute Nacht)"}</b>
-              {ll.walZeit && <span className="leise"> · letzte Änderung gesichert {datumMitZeit(new Date(ll.walZeit * 1000))}</span>}
+              {t.wiederherstellbarAb} <b>{ll.aelteste ? datumMitZeit(new Date(ll.aelteste * 1000)) : t.nachGrundsicherung}</b>
+              {ll.walZeit && <span className="leise">{t.letzteAenderung(datumMitZeit(new Date(ll.walZeit * 1000)))}</span>}
               <span className="leise">
                 {" "}
-                · {ll.grundAnzahl} Grundsicherungen, Archiv {ll.walMb} MB
+                {t.grundsicherungen(ll.grundAnzahl, ll.walMb)}
               </span>
             </p>
             {sich?.test && (
               <p className={`meldung ${sich.test.ok ? "ok" : "fehler"} klein`} id="wiederherstellungstest">
-                Wiederherstellungstest {datumMitZeit(sich.test.zeit)}: {sich.test.ok ? "✓ " : ""}
+                {t.wiederherstellungstest(datumMitZeit(sich.test.zeit))}
+                {sich.test.ok ? "✓ " : ""}
                 {sich.test.text}
               </p>
             )}
-            {sich?.grund && !sich.grund.ok && <p className="meldung fehler klein">Grundsicherung {datumMitZeit(sich.grund.zeit)}: {sich.grund.text}</p>}
+            {sich?.grund && !sich.grund.ok && <p className="meldung fehler klein">
+                {t.grundsicherung(datumMitZeit(sich.grund.zeit))}
+                {sich.grund.text}
+              </p>}
             {sich?.zurueck && (
               <p className={`meldung ${sich.zurueck.ok ? "ok" : "fehler"} klein`}>
-                Zurückgesetzt {datumMitZeit(sich.zurueck.zeit)}: {sich.zurueck.text}
+                {t.zurueckgesetzt(datumMitZeit(sich.zurueck.zeit))}
+                {sich.zurueck.text}
               </p>
             )}
           </div>
         )}
         {ll?.archiv && (
           <>
-            <h3>Auf einen Zeitpunkt zurücksetzen</h3>
+            <h3>{t.zeitpunktTitel}</h3>
             <p className="leise klein">
-              <b>Achtung:</b> Alles, was nach diesem Zeitpunkt passiert ist (neue Accounts, Abgaben, Seiten …), ist danach weg. Der jetzige Stand wird vorher
-              gesichert (30 Tage aufgehoben). Die Seite ist dabei 1–2 Minuten nicht erreichbar. Hochgeladene Dateien bleiben, wie sie sind.
+              <b>{t.achtung}</b> {t.zeitpunktHilfe}
             </p>
             <ZurueckFormular frueheste={ll.aelteste ? datumMitZeit(new Date(ll.aelteste * 1000)) : null} angefordert={zurueck} />
           </>
@@ -193,27 +195,24 @@ export default async function SystemSeite() {
       </section>
 
       <section className="panel stapel" id="backup-ziel">
-        <h2>Backup auf einen zweiten Server</h2>
-        <p className="leise klein">
-          Geht der Server kaputt, sind auch seine Backups weg. Darum kann Prepped jedes neue Backup (Datenbank und Dateien) per SSH auf einen anderen
-          Linux-Server kopieren – z. B. einen zweiten Ubuntu-Server, einen Raspberry Pi zu Hause oder ein NAS mit SSH. Am Zielserver muss nichts installiert werden.
-        </p>
+        <h2>{t.zielTitel}</h2>
+        <p className="leise klein">{t.zielHilfe}</p>
         {server && ziel.aktiv && (
           <div className="stapel" style={{ gap: 6 }}>
             <p className="klein">
-              Letzte Übertragung:{" "}
-              <b>{server.zielLetztes ? datumMitZeit(server.zielLetztes) : "noch keine"}</b>
+              {t.letzteUebertragung} <b>{server.zielLetztes ? datumMitZeit(server.zielLetztes) : t.nochKeine}</b>
               {server.zielLetztesName && <span className="leise mono"> · {server.zielLetztesName}</span>}
-              {server.zielAnzahl && <span className="leise"> · {server.zielAnzahl} Backups am Zielserver</span>}
-              {server.zielLaeuft && <span className="abzeichen">überträgt gerade …</span>}
+              {server.zielAnzahl && <span className="leise">{t.backupsAmZiel(server.zielAnzahl)}</span>}
+              {server.zielLaeuft && <span className="abzeichen">{t.uebertraegt}</span>}
             </p>
             {server.zielFehler && <p className="meldung fehler klein">{server.zielFehler}</p>}
             {server.zielTest && (
               <p className={`meldung ${server.zielTestOk === "1" ? "ok" : "fehler"} klein`}>
-                Test {server.zielTestZeit ? datumMitZeit(server.zielTestZeit) : ""}: {server.zielTest}
+                {t.test(server.zielTestZeit ? datumMitZeit(server.zielTestZeit) : "")}
+                {server.zielTest}
               </p>
             )}
-            {server.zielFingerabdruck && <p className="leise klein">Fingerabdruck des Zielservers: <span className="mono">{server.zielFingerabdruck}</span></p>}
+            {server.zielFingerabdruck && <p className="leise klein">{t.fingerabdruck} <span className="mono">{server.zielFingerabdruck}</span></p>}
           </div>
         )}
         <BackupZielFormular
@@ -223,17 +222,16 @@ export default async function SystemSeite() {
         />
         {server && ziel.aktiv && (
           <div className="stapel" id="verschluesselt" style={{ gap: 8 }}>
-            <h3>Verschlüsselt, nur Änderungen</h3>
+            <h3>{t.verschluesseltTitel}</h3>
             <p className="leise klein">
-              Zusätzlich sichert der Server stündlich alle hochgeladenen Dateien, das Änderungs-Archiv der Datenbank und die neueste Grundsicherung
-              verschlüsselt auf den Zielserver (mit restic, Ordner <span className="mono">{ziel.ordner}/verschluesselt</span>). Übertragen wird nur, was
-              neu ist. Am Zielserver ist ohne das Passwort nichts lesbar.
+              {t.verschluesseltHilfe1} <span className="mono">{ziel.ordner}/verschluesselt</span>
+              {t.verschluesseltHilfe2}
             </p>
             <p className="klein">
-              Letzte verschlüsselte Sicherung: <b>{server.resticZeit ? datumMitZeit(server.resticZeit) : "noch keine"}</b>
+              {t.letzteVerschluesselt} <b>{server.resticZeit ? datumMitZeit(server.resticZeit) : t.nochKeine}</b>
               {server.resticText && <span className="leise"> · {server.resticText}</span>}
-              {server.resticPruefung && <span className="leise"> · geprüft {datumMitZeit(server.resticPruefung)}</span>}
-              {server.resticLaeuft && <span className="abzeichen">läuft gerade …</span>}
+              {server.resticPruefung && <span className="leise">{t.geprueft(datumMitZeit(server.resticPruefung))}</span>}
+              {server.resticLaeuft && <span className="abzeichen">{t.laeuftGerade}</span>}
             </p>
             {server.resticFehler && <p className="meldung fehler klein">{server.resticFehler}</p>}
             <ResticKnoepfe angefordert={Boolean(resticAuftrag)} />
@@ -242,12 +240,10 @@ export default async function SystemSeite() {
       </section>
 
       <section className="panel stapel" id="ki-kosten">
-        <h2>KI-Kosten</h2>
-        <p className="leise klein">
-          Seitenbau und Termine genau pro Anfrage; der Tutor geschätzt aus den Tokens mit dem Preis von {kosten.tutorModell}. Genaue Abrechnung: console.anthropic.com.
-        </p>
+        <h2>{t.kiKosten}</h2>
+        <p className="leise klein">{t.kiKostenHilfe(kosten.tutorModell)}</p>
         {kosten.monate.length === 0 ? (
-          <p className="leise">Noch keine KI-Nutzung.</p>
+          <p className="leise">{t.keineKi}</p>
         ) : (
           <div className="stapel" style={{ gap: 6 }}>
             {kosten.monate.map((m) => (
@@ -271,14 +267,14 @@ export default async function SystemSeite() {
         )}
         {kosten.proPerson.length > 0 && (
           <>
-            <h3>Diesen Monat pro Person (ohne Tutor)</h3>
+            <h3>{t.proPerson}</h3>
             <div className="tabelle-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Wer</th>
-                    <th className="zahl">Anfragen</th>
-                    <th className="zahl">Kosten</th>
+                    <th>{t.wer}</th>
+                    <th className="zahl">{t.anfragen}</th>
+                    <th className="zahl">{t.kosten}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -295,27 +291,26 @@ export default async function SystemSeite() {
           </>
         )}
         <Link href="/admin/ki" className="klein">
-          Modelle und Budget einstellen →
+          {t.modelleEinstellen}
         </Link>
       </section>
 
       <section className="panel stapel">
-        <h2>Leistung</h2>
-        <p className="leise klein">Misst, wie lange typische Abfragen gerade dauern, und zeigt die größten Tabellen der Datenbank.</p>
+        <h2>{t.leistung}</h2>
+        <p className="leise klein">{t.leistungHilfe}</p>
         <LeistungMessen />
       </section>
 
       <section className="panel stapel">
-        <h2>Hinweis-Banner</h2>
-        <p className="leise klein">Steht oben auf jeder Seite, für alle – z. B. vor einer Wartung oder in den Ferien.</p>
+        <h2>{t.banner}</h2>
+        <p className="leise klein">{t.bannerHilfe}</p>
         <BannerFormular werte={banner} />
       </section>
 
       <section className="panel stapel">
-        <h2>Als Nutzer ansehen</h2>
+        <h2>{t.alsNutzer}</h2>
         <p className="leise klein">
-          Unter <Link href="/admin/nutzer">Nutzer</Link> bei einer Person auf „👁 Ansehen“: Du siehst Prepped genau so wie sie (Kurse, Stoff, Abgaben), kannst
-          aber nichts ändern. Endet nach 30 Minuten oder mit „Zurück zum Admin“. Wird im Protokoll vermerkt.
+          {t.alsNutzer1} <Link href="/admin/nutzer">{t.alsNutzerLink}</Link> {t.alsNutzer2}
         </p>
       </section>
     </div>

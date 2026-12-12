@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import type { NutzerTreffer } from "@/lib/nutzer-suche";
+import { LEHRKRAFT_TEXTE } from "@/components/lehrkraft-texte";
+import { useSprache } from "@/components/SprachKontext";
 
 type Props = {
   /** Server-Funktion für die Suche */
@@ -16,6 +18,7 @@ type Props = {
 
 /** Suchfeld mit Vorschlägen: Name, Benutzername, E-Mail oder #Nummer eintippen, dann anklicken (oder ↑ ↓ Enter). */
 export default function NutzerSuche({ suchen, art, ohne = [], platzhalter, knopf, onWaehle, gesperrt }: Props) {
+  const t = LEHRKRAFT_TEXTE[useSprache()].nutzerSuche;
   const [q, setQ] = useState("");
   const [treffer, setTreffer] = useState<NutzerTreffer[]>([]);
   const [offen, setOffen] = useState(false);
@@ -57,8 +60,8 @@ export default function NutzerSuche({ suchen, art, ohne = [], platzhalter, knopf
         role="combobox"
         aria-expanded={offen && !zuKurz}
         aria-controls={liste}
-        aria-label={platzhalter ?? "Nutzer suchen"}
-        placeholder={platzhalter ?? "Name, Benutzername, E-Mail oder #Nummer"}
+        aria-label={platzhalter ?? t.label}
+        placeholder={platzhalter ?? t.platzhalter}
         value={q}
         disabled={gesperrt}
         onChange={(e) => {
@@ -85,8 +88,8 @@ export default function NutzerSuche({ suchen, art, ohne = [], platzhalter, knopf
       />
       {offen && !zuKurz && (
         <ul className="nutzer-treffer" id={liste} role="listbox">
-          {sucht && <li className="leise klein">Sucht …</li>}
-          {!sucht && treffer.length === 0 && <li className="leise klein">Niemand gefunden.</li>}
+          {sucht && <li className="leise klein">{t.sucht}</li>}
+          {!sucht && treffer.length === 0 && <li className="leise klein">{t.niemand}</li>}
           {treffer.map((t, i) => (
             <li
               key={t.id}

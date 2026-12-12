@@ -2,12 +2,15 @@
 import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { useSprache } from "@/components/SprachKontext";
 import { stoffBesitzerSetzen, stoffFuerAlleSetzen } from "../aktionen";
+import { TEXTE } from "./texte";
 
 type Lk = { id: string; name: string };
 
 /** Besitzer-Auswahl für ein Thema oder (mit mehreren ids) für ein ganzes Fach */
 export function BesitzerWahl({ themaIds, wert, lehrkraefte, label }: { themaIds: string[]; wert: string; lehrkraefte: Lk[]; label: string }) {
+  const t = TEXTE[useSprache()];
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   return (
@@ -19,14 +22,14 @@ export function BesitzerWahl({ themaIds, wert, lehrkraefte, label }: { themaIds:
       aria-label={label}
       onChange={(e) => {
         const neu = e.target.value || null;
-        if (themaIds.length > 1 && !window.confirm(`Alle ${themaIds.length} Themen dieses Fachs ${neu ? "dieser Lehrkraft geben" : "freigeben (niemandem zuordnen)"}?`)) return;
+        if (themaIds.length > 1 && !window.confirm(t.fachFrage(themaIds.length, Boolean(neu)))) return;
         starten(async () => {
           await stoffBesitzerSetzen(themaIds, neu);
           router.refresh();
         });
       }}
     >
-      <option value="">{themaIds.length > 1 ? "– ganzes Fach zuordnen –" : "niemand (allgemein)"}</option>
+      <option value="">{themaIds.length > 1 ? t.fachZuordnenLeer : t.niemand}</option>
       {lehrkraefte.map((l) => (
         <option key={l.id} value={l.id}>
           {l.name}
@@ -37,6 +40,7 @@ export function BesitzerWahl({ themaIds, wert, lehrkraefte, label }: { themaIds:
 }
 
 export function FuerAlle({ themaId, wert }: { themaId: string; wert: boolean }) {
+  const t = TEXTE[useSprache()];
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   return (
@@ -53,7 +57,7 @@ export function FuerAlle({ themaId, wert }: { themaId: string; wert: boolean }) 
           });
         }}
       />
-      für alle
+      {t.fuerAlle}
     </label>
   );
 }

@@ -152,7 +152,7 @@ export default async function MitgliedschaftSeite() {
           <Ikon name="schule" groesse={18} />
           <span>{t.schuleKann}</span>
           <Link href="/fuer-schulen">
-            {lehrkraft ? "So geht der Schul-Plan" : t.lehrkraftErzaehlen} <Ikon name="pfeil" groesse={16} />
+            {lehrkraft ? t.schulPlan : t.lehrkraftErzaehlen} <Ikon name="pfeil" groesse={16} />
           </Link>
         </div>
       )}
@@ -181,10 +181,10 @@ export default async function MitgliedschaftSeite() {
       {/* ---------- Plus-Funktionen ---------- */}
       {m.kacheln.length > 0 && (
         <FunktionsFilter
-          titel={m.admin ? "Was Plus kann" : t.allePlus}
+          titel={m.admin ? t.admin.wasPlus : t.allePlus}
           satz={
             m.admin
-              ? "Als Admin ist alles für dich frei."
+              ? t.admin.satz
               : frei === 0
                 ? t.nullVon(m.kacheln.length)
                 : t.aktivVon(frei, m.kacheln.length, m.aktivBis ? t.datum(m.aktivBis) : null)

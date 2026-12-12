@@ -18,16 +18,14 @@ import { istPlatzhalterEmail } from "@/lib/passwort";
 import { personInSchule, schulenMitPersonen, schulFilterLesen, schulNameSql } from "@/lib/schul-filter";
 import { sortierungLesen } from "@/lib/sortierung";
 import { adminPflicht } from "@/lib/session";
-import { datumKurz, datumMitZeit, heuteInWien } from "@/lib/zeit";
+import { heuteInWien } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumKurzIn, datumMitZeitIn } from "../texte";
+import { TEXTE } from "./texte";
 
 const SPALTEN = ["name", "schule", "rolle", "registriert", "login", "aufrufe", "fragen"] as const;
 
-const ROLLEN_FILTER = [
-  { wert: "", text: "Alle" },
-  { wert: "mitglied", text: "Schüler" },
-  { wert: "lehrkraft", text: "Lehrkräfte" },
-  { wert: "admin", text: "Admin" },
-];
+const ROLLEN_FILTER = ["", "mitglied", "lehrkraft", "admin"].map((wert) => ({ wert }));
 
 type Sp = { q?: string; rolle?: string; schule?: string; sort?: string; richtung?: string };
 
@@ -37,6 +35,10 @@ type Sp = { q?: string; rolle?: string; schule?: string; sort?: string; richtung
  */
 export default async function NutzerSeite({ searchParams }: { searchParams: Promise<Sp> }) {
   const ich = await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const datumKurz = (d: Date | string | null | undefined) => datumKurzIn(d, sprache);
+  const datumMitZeit = (d: Date | string | null | undefined) => datumMitZeitIn(d, sprache);
   const sp = await searchParams;
   const q = String(sp.q ?? "").trim().slice(0, 60);
   const rolle = ROLLEN_FILTER.some((r) => r.wert === sp.rolle) ? String(sp.rolle) : "";
@@ -137,64 +139,59 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
       <div className="la-p-filter">
         <form className="la-suchfeld" role="search">
           <Ikon name="suche" />
-          <input type="search" name="q" defaultValue={q} placeholder="Name, @Benutzername, Mail, #Nummer oder P-ID" aria-label="Nutzer suchen" />
+          <input type="search" name="q" defaultValue={q} placeholder={t.suchPlatzhalter} aria-label={t.suchLabel} />
           {rolle && <input type="hidden" name="rolle" value={rolle} />}
           {sp.schule && <input type="hidden" name="schule" value={sp.schule} />}
           {sp.sort && <input type="hidden" name="sort" value={sp.sort} />}
           {sp.richtung && <input type="hidden" name="richtung" value={sp.richtung} />}
         </form>
-        <nav className="la-pillen" aria-label="Nach Rolle filtern">
+        <nav className="la-pillen" aria-label={t.rolleFiltern}>
           {ROLLEN_FILTER.map((r) => (
             <Link key={r.wert || "alle"} href={link(r.wert)} aria-current={rolle === r.wert ? "true" : undefined}>
-              {r.text} <small>{zahlRolle(r.wert)}</small>
+              {t.rolleFilter[r.wert]} <small>{zahlRolle(r.wert)}</small>
             </Link>
           ))}
         </nav>
         <SchulFilter schulen={schulen} wert={schulWahl === null ? "" : String(schulWahl)} />
         {(q || sp.schule) && (
           <Link href={rolle ? `/admin/nutzer?rolle=${rolle}` : "/admin/nutzer"} className="klein la-tlink">
-            alle zeigen
+            {t.alleZeigen}
           </Link>
         )}
       </div>
       <details className="la-aufklapp">
         <summary>
           <Ikon name="frage" />
-          Was bedeuten Sperren, Löschen und „Tutor heute“?
+          {t.erklaerungTitel}
         </summary>
-        <p>
-          Sperren meldet sofort ab und verhindert neue Logins. Löschen entfernt den Account; die Statistik pro Thema bleibt erhalten. Als „Lehrkraft“ kann
-          jemand Klassen anlegen und Aufgabenblätter verwalten. „Passwort erzeugen“ macht ein neues Passwort, das du der Person persönlich gibst. Unter
-          „Tutor heute“ schaltest du mehr KI-Fragen frei: „+10“ gilt nur bis Mitternacht, ein eigenes Limit (im Menü „⋯“) dauerhaft statt des Standards aus
-          dem Plan (Admin → Pläne). Bei aufgebrauchtem KI-Budget drosselt die Kostenbremse.
-        </p>
+        <p>{t.erklaerung}</p>
       </details>
       <div className="la-kachel la-p-tabelle">
         <table className="la-tab la-p-tab">
           <thead>
             <tr>
               <SortierKopf nach="name" aktuell={sortierung} pfad="/admin/nutzer" params={params}>
-                Person
+                {t.spalte.person}
               </SortierKopf>
-              <th>E-Mail</th>
+              <th>{t.spalte.email}</th>
               <SortierKopf nach="schule" aktuell={sortierung} pfad="/admin/nutzer" params={params}>
-                Schule
+                {t.spalte.schule}
               </SortierKopf>
               <SortierKopf nach="rolle" aktuell={sortierung} pfad="/admin/nutzer" params={params}>
-                Rolle
+                {t.spalte.rolle}
               </SortierKopf>
               <SortierKopf nach="login" aktuell={sortierung} pfad="/admin/nutzer" params={params} erst="ab">
-                Letzter Login
+                {t.spalte.login}
               </SortierKopf>
               <SortierKopf nach="aufrufe" aktuell={sortierung} pfad="/admin/nutzer" params={params} erst="ab" className="r">
-                Aufrufe
+                {t.spalte.aufrufe}
               </SortierKopf>
               <SortierKopf nach="fragen" aktuell={sortierung} pfad="/admin/nutzer" params={params} erst="ab" className="r">
-                KI
+                {t.spalte.ki}
               </SortierKopf>
-              <th>Tutor heute</th>
+              <th>{t.spalte.tutor}</th>
               <th>
-                <span className="sr-only">Aktionen</span>
+                <span className="sr-only">{t.spalte.aktionen}</span>
               </th>
             </tr>
           </thead>
@@ -206,58 +203,58 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                 <tr key={n.id} style={n.gesperrt ? { opacity: 0.6 } : undefined}>
                   <td className="la-name">
                     <Link href={`/admin/nutzer/${n.kurzId.toLowerCase()}`} data-person-link={n.nummer}>
-                      <b>{[n.vorname, n.nachname].filter(Boolean).join(" ") || <span className="leise">(kein Name)</span>}</b>
+                      <b>{[n.vorname, n.nachname].filter(Boolean).join(" ") || <span className="leise">{t.keinName}</span>}</b>
                     </Link>
                     <span className="mono">
                       <span>#{n.nummer}</span> <span>·&nbsp;{kurzIdAnzeigen("P", n.kurzId)}</span> <span>·&nbsp;{name}</span>
                     </span>
                     {(n.gesperrt || n.tester) && (
                       <span className="reihe" style={{ gap: 6, marginTop: 6 }}>
-                        {n.gesperrt && <span className="abz warn">gesperrt</span>}
-                        {n.tester && <BetaAbzeichen titel="Tester: sieht neue Funktionen zuerst" />}
+                        {n.gesperrt && <span className="abz warn">{t.gesperrt}</span>}
+                        {n.tester && <BetaAbzeichen titel={t.tester} />}
                       </span>
                     )}
                     {/* Etappe 4 (lib/eltern.ts): unter 14 – Stand der Eltern-Zustimmung */}
                     {n.rolle === "mitglied" && n.mind14 === false && (
                       <span className="la-unter-text" data-eltern-admin={n.id}>
-                        unter 14 · Eltern:{" "}
+                        {t.eltern}{" "}
                         {n.elternOkAm
-                          ? `zugestimmt am ${datumKurz(n.elternOkAm)}`
+                          ? t.elternOk(datumKurz(n.elternOkAm))
                           : n.elternAngefragtAm
-                            ? `ausstehend (Mail am ${datumKurz(n.elternAngefragtAm)})`
-                            : "ausstehend (noch keine Mail)"}
+                            ? t.elternMail(datumKurz(n.elternAngefragtAm))
+                            : t.elternOffen}
                       </span>
                     )}
                   </td>
-                  <td className="la-mail" data-titel="E-Mail">
+                  <td className="la-mail" data-titel={t.spalte.email}>
                     {istPlatzhalterEmail(n.email) ? (
-                      <span className="leise">– noch keine –</span>
+                      <span className="leise">{t.nochKeine}</span>
                     ) : (
                       <span>
                         {n.email}
                         <br />
-                        {n.emailBestaetigt ? <span className="abz live">bestätigt</span> : <span className="abz la-gold">unbestätigt</span>}
+                        {n.emailBestaetigt ? <span className="abz live">{t.bestaetigt}</span> : <span className="abz la-gold">{t.unbestaetigt}</span>}
                       </span>
                     )}
                   </td>
-                  <td className="la-schule" data-titel="Schule">
+                  <td className="la-schule" data-titel={t.spalte.schule}>
                     {n.schule ?? <span className="leise">–</span>}
                   </td>
-                  <td className="la-rolle" data-titel="Rolle">
+                  <td className="la-rolle" data-titel={t.spalte.rolle}>
                     <span>
                       <RolleWaehlen userId={n.id} rolle={n.rolle} istIch={n.id === ich.id} />
                       {kurseVon.get(n.id)?.length ? (
-                        <span className="la-unter-text" title="Kurse dieser Lehrkraft">
+                        <span className="la-unter-text" title={t.kurseTitel}>
                           {kurseVon.get(n.id)!.join(", ")}
                         </span>
                       ) : klassenVon.get(n.id)?.length ? (
-                        <span className="la-unter-text" title="Klassen">
-                          Klasse {klassenVon.get(n.id)!.sort().join(", ")}
+                        <span className="la-unter-text" title={t.klassenTitel}>
+                          {t.klasse} {klassenVon.get(n.id)!.sort().join(", ")}
                         </span>
                       ) : null}
                     </span>
                   </td>
-                  <td className="la-login" data-titel="Letzter Login">
+                  <td className="la-login" data-titel={t.spalte.login}>
                     <span>
                       {/* Datum und Uhrzeit bleiben je für sich ganz; umbrochen wird nur dazwischen */}
                       {datumMitZeit(n.letzterLogin)
@@ -268,16 +265,16 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                             {i < alle.length - 1 ? ", " : ""}
                           </span>
                         ))}
-                      <small>seit {datumKurz(n.registriert)}</small>
+                      <small>{t.seit(datumKurz(n.registriert))}</small>
                     </span>
                   </td>
-                  <td className="r m" data-titel="Aufrufe">
+                  <td className="r m" data-titel={t.spalte.aufrufe}>
                     {n.aufrufe}
                   </td>
-                  <td className="r m" data-titel="KI-Fragen">
+                  <td className="r m" data-titel={t.spalte.kiFragen}>
                     {n.fragen}
                   </td>
-                  <td data-titel="Tutor heute">
+                  <td data-titel={t.spalte.tutor}>
                     <TutorFreischalten userId={n.id} heute={n.heute} standardLimit={standardLimit} eigenesLimit={n.eigenesLimit ?? null} bonusHeute={bonusHeute} />
                   </td>
                   <td className="la-menue-zelle">
@@ -303,10 +300,10 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
           </tbody>
         </table>
         {nutzer.length === 0 ? (
-          <p className="la-p-fuss">Niemand gefunden.</p>
+          <p className="la-p-fuss">{t.niemand}</p>
         ) : (
           <p className="la-p-fuss">
-            {nutzer.length} von {zahlRolle("")} {zahlRolle("") === 1 ? "Person" : "Personen"}
+            {t.anzahl(nutzer.length, zahlRolle(""))}
           </p>
         )}
       </div>

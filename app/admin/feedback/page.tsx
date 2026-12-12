@@ -1,12 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import SchulFilter from "@/components/SchulFilter";
-import { FEEDBACK_SORTIERUNG, FEEDBACK_STATUS, feedbackLesen, funktionName, STATUS_TEXT, type FeedbackSortierung, type FeedbackStatus } from "@/lib/feedback";
+import { FEEDBACK_SORTIERUNG, FEEDBACK_STATUS, feedbackLesen, funktionName, type FeedbackSortierung, type FeedbackStatus } from "@/lib/feedback";
 import { schulenMitPersonen, schulFilterLesen } from "@/lib/schul-filter";
 import { adminPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
 import FeedbackVerwalten from "./FeedbackVerwalten";
+import { TEXTE } from "./texte";
 
-export const metadata = { title: "Feedback" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 type Filter = { status?: string; funktion?: string; seite?: string; schule?: string; sort?: string; id?: string };
 
@@ -18,6 +23,7 @@ const personPfad = (kurzId: string) => `/admin/nutzer/${kurzId.toLowerCase()}`;
  */
 export default async function FeedbackSeite({ searchParams }: { searchParams: Promise<Filter> }) {
   await adminPflicht();
+  const t = TEXTE[await spracheAktuell()];
   const p = await searchParams;
   const status: FeedbackStatus | "alle" = p.status === "alle" || (FEEDBACK_STATUS as readonly string[]).includes(p.status ?? "") ? (p.status as FeedbackStatus | "alle") : "neu";
   const funktion = typeof p.funktion === "string" && /^[\wäöüß-]{1,40}$/.test(p.funktion) ? p.funktion : "";
@@ -40,39 +46,40 @@ export default async function FeedbackSeite({ searchParams }: { searchParams: Pr
     if (f.schule) q.set("schule", f.schule);
     if (f.sort && f.sort !== "neu") q.set("sort", f.sort);
     if (f.seite && f.seite !== "0") q.set("seite", f.seite);
-    const t = q.toString();
-    return `/admin/feedback${t ? `?${t}` : ""}`;
+    const qs = q.toString();
+    return `/admin/feedback${qs ? `?${qs}` : ""}`;
   };
 
   return (
     <section className="panel stapel" style={{ gap: 14 }}>
-      <h2>Feedback</h2>
+      <h2>{t.titel}</h2>
       <p className="leise klein">
-        Kommt über den Knopf „Feedback“ (wer ihn sieht, stellst du unter <Link href="/admin/tester">Tester &amp; Schalter</Link> ein). Seite und Gerät
-        gehen automatisch mit. Deine Antwort bekommt die Person per Mail (wenn sie eine echte Adresse hat) und in ihrem Postfach; das Feedback ist dann erledigt.
+        {t.hinweisVor} <Link href="/admin/tester">{t.testerLink}</Link>
+        {t.zwischen}
+        {t.hinweisNach}
       </p>
 
       {nurId && (
         <p className="meldung klein">
-          Nur Feedback #{nurId}. <Link href={link({})}>Alle zeigen</Link>
+          {t.nurId(nurId)} <Link href={link({})}>{t.alleZeigen}</Link>
         </p>
       )}
-      <nav className="feedback-filter" aria-label="Status">
+      <nav className="feedback-filter" aria-label={t.statusLabel}>
         {[...FEEDBACK_STATUS, "alle" as const].map((s) => (
           <Link key={s} href={link({ status: s, seite: undefined })} className="knopf geist klein" aria-current={s === status ? "page" : undefined} data-status={s}>
-            {s === "alle" ? "Alle" : STATUS_TEXT[s]} <b data-zahl>{zahlen[s]}</b>
+            {s === "alle" ? t.alle : t.status[s]} <b data-zahl>{zahlen[s]}</b>
           </Link>
         ))}
       </nav>
       {funktionen.length > 0 && (
-        <nav className="feedback-filter" aria-label="Funktion">
-          <span className="leise klein">Funktion:</span>
+        <nav className="feedback-filter" aria-label={t.funktionLabel}>
+          <span className="leise klein">{t.funktionLabel}:</span>
           <Link href={link({ funktion: "", seite: undefined })} className="knopf geist klein" aria-current={!funktion ? "page" : undefined}>
-            alle
+            {t.alleKlein}
           </Link>
           {funktionen.map((f) => (
             <Link key={f.funktion} href={link({ funktion: f.funktion, seite: undefined })} className="knopf geist klein" aria-current={f.funktion === funktion ? "page" : undefined} data-funktion={f.funktion}>
-              {funktionName(f.funktion)} <b>{f.n}</b>
+              {t.funktion(f.funktion, funktionName(f.funktion))} <b>{f.n}</b>
             </Link>
           ))}
         </nav>
@@ -80,25 +87,25 @@ export default async function FeedbackSeite({ searchParams }: { searchParams: Pr
 
       <div className="reihe" style={{ gap: 8, alignItems: "flex-start" }}>
         <SchulFilter schulen={schulen} wert={schule === null ? "" : String(schule)} />
-        <nav className="feedback-filter" aria-label="Sortieren">
-          <span className="leise klein">Sortieren:</span>
+        <nav className="feedback-filter" aria-label={t.sortieren}>
+          <span className="leise klein">{t.sortieren}:</span>
           {(Object.keys(FEEDBACK_SORTIERUNG) as FeedbackSortierung[]).map((s) => (
             <Link key={s} href={link({ sort: s, seite: undefined })} className="knopf geist klein" aria-current={s === sortierung ? "page" : undefined} data-sort={s}>
-              {FEEDBACK_SORTIERUNG[s]}
+              {t.sortierungen[s]}
             </Link>
           ))}
         </nav>
       </div>
 
       {eintraege.length === 0 ? (
-        <p className="leise">{status === "neu" ? "Kein neues Feedback." : "Nichts gefunden."}</p>
+        <p className="leise">{status === "neu" ? t.keinNeues : t.nichtsGefunden}</p>
       ) : (
         <ul className="feedback-liste">
           {eintraege.map((e) => (
             <li key={e.id} className={`feedback-eintrag${e.status === "neu" ? " neu" : ""}`} data-feedback={e.id}>
               <div className="feedback-meta">
                 <span className="abzeichen grau" data-feld="status">
-                  {STATUS_TEXT[e.status as FeedbackStatus] ?? e.status}
+                  {t.status[e.status as FeedbackStatus] ?? e.status}
                 </span>
                 {e.userId && e.nummer && e.kurzId ? (
                   <Link href={personPfad(e.kurzId)} data-feld="person">
@@ -106,14 +113,14 @@ export default async function FeedbackSeite({ searchParams }: { searchParams: Pr
                   </Link>
                 ) : e.kontaktEmail ? (
                   <span data-feld="person">
-                    <b>{e.kontaktName || "(ohne Namen)"}</b> <span className="mono">{e.kontaktEmail}</span>
+                    <b>{e.kontaktName || t.ohneNamen}</b> <span className="mono">{e.kontaktEmail}</span>
                   </span>
                 ) : (
-                  <span>(gelöschte Person)</span>
+                  <span>{t.geloeschtePerson}</span>
                 )}
                 {e.schule && <span data-feld="schule">{e.schule}</span>}
-                <span data-feld="funktion">{funktionName(e.funktion)}</span>
-                <span className="mono" data-feld="seite" title="Seite">
+                <span data-feld="funktion">{t.funktion(e.funktion, funktionName(e.funktion))}</span>
+                <span className="mono" data-feld="seite" title={t.seite}>
                   {e.seite}
                 </span>
                 <span data-feld="geraet">{e.geraet}</span>
@@ -123,12 +130,12 @@ export default async function FeedbackSeite({ searchParams }: { searchParams: Pr
               {e.bild && (
                 <a className="feedback-bild" href={`/api/admin/feedback/${e.id}/bild`} target="_blank" rel="noopener noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element -- geprüftes Bild, nur für den Admin ausgeliefert */}
-                  <img src={`/api/admin/feedback/${e.id}/bild`} alt="Bildschirmfoto zum Feedback" loading="lazy" />
+                  <img src={`/api/admin/feedback/${e.id}/bild`} alt={t.bildAlt} loading="lazy" />
                 </a>
               )}
               {e.antwort && (
                 <p className="feedback-antwort" data-feld="antwort">
-                  <b>Deine Antwort{e.beantwortetAm ? ` (${datumMitZeit(e.beantwortetAm)})` : ""}:</b> {e.antwort}
+                  <b>{t.deineAntwort(e.beantwortetAm ? datumMitZeit(e.beantwortetAm) : null)}</b> {e.antwort}
                 </p>
               )}
               <FeedbackVerwalten id={e.id} status={e.status as FeedbackStatus} hatEmail={Boolean(e.email)} beantwortet={Boolean(e.antwort)} />
@@ -141,15 +148,15 @@ export default async function FeedbackSeite({ searchParams }: { searchParams: Pr
         <div className="reihe" style={{ justifyContent: "space-between" }}>
           {seite > 0 ? (
             <Link href={link({ seite: String(seite - 1) })} className="knopf geist klein">
-              ← Neuere
+              {t.neuere}
             </Link>
           ) : (
             <span />
           )}
-          <span className="leise klein">Seite {seite + 1}</span>
+          <span className="leise klein">{t.seiteNr(seite + 1)}</span>
           {mehr ? (
             <Link href={link({ seite: String(seite + 1) })} className="knopf geist klein">
-              Ältere →
+              {t.aeltere}
             </Link>
           ) : (
             <span />

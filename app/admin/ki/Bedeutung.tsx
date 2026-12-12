@@ -1,9 +1,13 @@
 "use client";
 import { useState, useTransition } from "react";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { bedeutungAktion } from "./aktionen";
+import { TEXTE } from "./texte";
 
 /** Schalter „Suche nach Bedeutung“ (Admin → KI) */
 export default function Bedeutung({ an }: { an: boolean }) {
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const [e, setE] = useState<{ ok: boolean; text: string } | null>(null);
   const [laeuft, starten] = useTransition();
   const los = (was: "an" | "aus" | "neu") => starten(async () => setE(await bedeutungAktion(was)));
@@ -13,21 +17,21 @@ export default function Bedeutung({ an }: { an: boolean }) {
         {an ? (
           <>
             <button type="button" className="knopf geist" disabled={laeuft} onClick={() => los("neu")}>
-              Jetzt aktualisieren
+              {t.jetztAktualisieren}
             </button>
             <button type="button" className="knopf geist" disabled={laeuft} onClick={() => los("aus")}>
-              Ausschalten
+              {t.ausschalten}
             </button>
           </>
         ) : (
           <button type="button" className="knopf" disabled={laeuft} onClick={() => los("an")}>
-            Einschalten
+            {t.einschalten}
           </button>
         )}
       </div>
       {e && (
         <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`} role="status">
-          {e.text}
+          {m(e.text)}
         </p>
       )}
     </div>

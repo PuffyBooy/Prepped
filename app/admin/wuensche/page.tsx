@@ -2,11 +2,15 @@ import Link from "next/link";
 import { adminPflicht } from "@/lib/session";
 import { wuenscheLesen, type Wunsch } from "@/lib/wuensche";
 import { datumKurz } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
 import WunschVerwalten from "./WunschVerwalten";
+import { TEXTE } from "./texte";
 
 /** Admin: alle Stoff-Wünsche mit Namen, sortiert nach Stimmen. */
 export default async function AdminWuenscheSeite() {
   const ich = await adminPflicht();
+  const t = TEXTE[await spracheAktuell()];
+  const wofuer = (w: string) => (w === "Allgemein" ? t.allgemein : w);
   const alle = await wuenscheLesen(ich.id, { mitAutor: true });
   const offen = alle.filter((w) => w.status === "offen");
   const erledigt = alle.filter((w) => w.status === "erledigt");
@@ -15,18 +19,18 @@ export default async function AdminWuenscheSeite() {
     return (
       <li className={`wunsch${w.status === "erledigt" ? " erledigt" : ""}`}>
         <div className="wunsch-kopf">
-          <span className="abzeichen" title="Stimmen (inkl. der Person, die es gewünscht hat)">
+          <span className="abzeichen" title={t.stimmenTitel}>
             👍 {w.stimmen}
           </span>
           {w.link ? (
             <Link href={w.link} className="abzeichen grau" style={{ textDecoration: "none" }}>
-              {w.wofuer}
+              {wofuer(w.wofuer)}
             </Link>
           ) : (
-            <span className="abzeichen grau">{w.wofuer}</span>
+            <span className="abzeichen grau">{wofuer(w.wofuer)}</span>
           )}
           <span className="leise klein">
-            von <b className="mono">{w.autor}</b> · {datumKurz(w.erstelltAm)}
+            {t.von} <b className="mono">{w.autor}</b> · {datumKurz(w.erstelltAm)}
           </span>
         </div>
         <p className="wunsch-text">{w.text}</p>
@@ -39,13 +43,10 @@ export default async function AdminWuenscheSeite() {
   return (
     <div className="stapel" style={{ gap: 20 }}>
       <section className="panel">
-        <h2>Offene Wünsche ({offen.length})</h2>
-        <p className="leise klein">
-          Die meistgewünschten stehen oben. „Erledigt“ zeigt den Wunsch (mit deiner Antwort) bei allen unter „Erledigt“ an.
-          Die Klasse sieht nicht, wer etwas gewünscht hat, nur du.
-        </p>
+        <h2>{t.offen(offen.length)}</h2>
+        <p className="leise klein">{t.hinweis}</p>
         {offen.length === 0 ? (
-          <p className="leise">Keine offenen Wünsche.</p>
+          <p className="leise">{t.keineOffenen}</p>
         ) : (
           <ul className="wunsch-liste">
             {offen.map((w) => (
@@ -56,7 +57,7 @@ export default async function AdminWuenscheSeite() {
       </section>
       {erledigt.length > 0 && (
         <section className="panel">
-          <h2>Erledigt ({erledigt.length})</h2>
+          <h2>{t.erledigtTitel(erledigt.length)}</h2>
           <ul className="wunsch-liste">
             {erledigt.map((w) => (
               <Eintrag key={w.id} w={w} />

@@ -1,0 +1,81 @@
+import type { Sprachdatei } from "@/lib/sprache";
+
+/** Texte von Admin › Klassen (Liste und eine Klasse) */
+const de = {
+  // Liste (page.tsx)
+  metaTitel: "Klassen & Kurse",
+  erklaerung1: "Die ",
+  stufe: "Stufe",
+  erklaerung2:
+    " wird aus dem Namen erkannt (3b → 3. Klasse). Alle Schüler einer Klasse sehen den allgemeinen Stoff ihrer Stufe und der Stufen davor – auch ohne Kurs. Kurse braucht es nur, wenn eine Lehrkraft Abgaben, Prüfungen oder eigenen Stoff will.",
+  ohneStufe: (n: number) => `${n === 1 ? "Eine Klasse hat" : `${n} Klassen haben`} keine Stufe – deren Schüler sehen nur Stoff ohne Stufe. Bitte unten einstellen.`,
+  neueKlasse: "+ Klasse",
+  keine: "Noch keine Klassen.",
+  spalte: { klasse: "Klasse", stufe: "Stufe", schueler: "Schüler", lehrkraefte: "Lehrkräfte", kurse: "Kurse" },
+  stufeLabel: (name: string) => `Stufe der Klasse ${name}`,
+  keineStufeKurz: "keine",
+  nurAllgemein: "nur allgemeiner Stoff",
+  oeffnen: "Öffnen",
+
+  // eine Klasse ([klasseId]/page.tsx)
+  klasseMetaTitel: "Klasse",
+  seiteDer: (gruppe: boolean) => `Seite der ${gruppe ? "Gruppe" : "Klasse"} →`,
+  keineStufe: "keine Stufe",
+  einladen: "Schüler einladen",
+  reiterLabel: (name: string) => `Klasse ${name}`,
+  reiterSchueler: (n: number) => `Schüler (${n})`,
+  reiterKurse: (n: number) => `Kurse (${n})`,
+  reiterEinladen: "Einladen",
+  reiterMehr: "Mehr",
+  niemand: "Noch niemand. Unter „Einladen“ einen Link erzeugen oder hier Accounts anlegen.",
+  name: "Name",
+  letzterLogin: "Letzter Login",
+  aktionen: "Aktionen",
+  kurse: "Kurse",
+  neuerKurs: "+ Kurs",
+  keineKurse: (stufe: number | null) => `Noch keine Kurse. Den Stoff der ${stufe ? `${stufe}. Klasse` : "Stufe"} sehen die Schüler trotzdem.`,
+  ohneLehrkraft: "ohne Lehrkraft",
+  lehrkraefte: (n: number) => `Lehrkräfte (${n})`,
+  einladenText: (name: string) => `Link, Code oder QR-Code – wer sich damit registriert, ist sofort in der Klasse ${name}.`,
+  mehr: "Klassen-Code, neues Schuljahr, umbenennen.",
+};
+
+export const TEXTE: Sprachdatei<typeof de> = {
+  de,
+  en: {
+    metaTitel: "Classes & courses",
+    erklaerung1: "The ",
+    stufe: "year",
+    erklaerung2:
+      " is read from the name (3b → Year 3). All students in a class see the shared material for their year and the years before, even without a course. Courses are only needed if a teacher wants assignments, exams or their own material.",
+    ohneStufe: (n) => `${n === 1 ? "One class has" : `${n} classes have`} no year: their students only see material without a year. Please set it below.`,
+    neueKlasse: "+ Class",
+    keine: "No classes yet.",
+    spalte: { klasse: "Class", stufe: "Year", schueler: "Students", lehrkraefte: "Teachers", kurse: "Courses" },
+    stufeLabel: (name) => `Year of class ${name}`,
+    keineStufeKurz: "none",
+    nurAllgemein: "shared material only",
+    oeffnen: "Open",
+
+    klasseMetaTitel: "Class",
+    seiteDer: (gruppe) => `${gruppe ? "Group" : "Class"} page →`,
+    keineStufe: "no year",
+    einladen: "Invite students",
+    reiterLabel: (name) => `Class ${name}`,
+    reiterSchueler: (n) => `Students (${n})`,
+    reiterKurse: (n) => `Courses (${n})`,
+    reiterEinladen: "Invite",
+    reiterMehr: "More",
+    niemand: "Nobody yet. Create a link under “Invite” or create accounts here.",
+    name: "Name",
+    letzterLogin: "Last login",
+    aktionen: "Actions",
+    kurse: "Courses",
+    neuerKurs: "+ Course",
+    keineKurse: (stufe) => `No courses yet. The students still see the material for ${stufe ? `Year ${stufe}` : "their year"}.`,
+    ohneLehrkraft: "no teacher",
+    lehrkraefte: (n) => `Teachers (${n})`,
+    einladenText: (name) => `Link, code or QR code: anyone who signs up with it is in class ${name} straight away.`,
+    mehr: "Class code, new school year, rename.",
+  },
+};

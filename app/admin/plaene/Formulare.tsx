@@ -4,15 +4,18 @@ import NutzerSuche from "@/components/NutzerSuche";
 import type { NutzerTreffer } from "@/lib/nutzer-suche";
 import { useActionState, useState, useTransition } from "react";
 import KopierKnopf from "../einladungen/KopierKnopf";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 import { codeAktivAktion, codesAktion, personSuchenAktion, planAktion, startphaseAktion, zuweisenAktion, zuweisungBeendenAktion, type PlanErgebnis } from "./aktionen";
 
 type Aktion = (v: PlanErgebnis | null, f: FormData) => Promise<PlanErgebnis>;
 
 function Meldung({ e }: { e: PlanErgebnis | null }) {
+  const m = useMeldung();
   if (!e) return null;
   return (
     <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`} role="status">
-      {e.text}
+      {m(e.text)}
     </p>
   );
 }
@@ -23,31 +26,32 @@ type Startphase = { an: boolean; bis: string; vorlaufTage: number; gruenderMonat
 
 export function StartphaseFormular({ w }: { w: Startphase }) {
   const [e, aktion, laeuft] = useActionState<PlanErgebnis | null, FormData>(startphaseAktion, null);
+  const t = TEXTE[useSprache()];
   return (
     <form action={aktion} className="stapel" style={{ gap: 10 }} id="startphase-formular">
       <label className="haken">
-        <input type="checkbox" name="an" id="sp-an" defaultChecked={w.an} /> Startphase: alles gratis
+        <input type="checkbox" name="an" id="sp-an" defaultChecked={w.an} /> {t.spAn}
       </label>
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor="sp-bis">Letzter Tag der Startphase</label>
+          <label htmlFor="sp-bis">{t.spBis}</label>
           <input className="eingabe" id="sp-bis" name="bis" type="date" required defaultValue={w.bis} />
         </div>
         <div className="feld">
-          <label htmlFor="sp-vorlauf">Vorlauf in Tagen</label>
+          <label htmlFor="sp-vorlauf">{t.spVorlauf}</label>
           <input className="eingabe" id="sp-vorlauf" name="vorlaufTage" type="number" min={0} max={365} defaultValue={w.vorlaufTage} />
-          <span className="hilfe">So viele Tage vor dem Ende kommen Banner und Mail.</span>
+          <span className="hilfe">{t.spVorlaufHilfe}</span>
         </div>
         <div className="feld">
-          <label htmlFor="sp-gruender">Gründer-Vorteil in Monaten</label>
+          <label htmlFor="sp-gruender">{t.spGruender}</label>
           <input className="eingabe" id="sp-gruender" name="gruenderMonate" type="number" min={0} max={36} defaultValue={w.gruenderMonate} />
-          <span className="hilfe">Wer bis zum Ende dabei ist, hat danach so lange Plus. 0 = aus.</span>
+          <span className="hilfe">{t.spGruenderHilfe}</span>
         </div>
       </div>
       <Meldung e={e} />
       <div className="reihe">
         <button className="knopf" type="submit" disabled={laeuft}>
-          Speichern
+          {t.speichern}
         </button>
       </div>
     </form>
@@ -76,24 +80,25 @@ type Katalog = {
 export function PlanFormular({ p, k }: { p: Plan; k: Katalog }) {
   const [e, aktion, laeuft] = useActionState<PlanErgebnis | null, FormData>(planAktion.bind(null, p.id) as Aktion, null);
   const id = (x: string) => `pl-${p.schluessel}-${x}`;
+  const t = TEXTE[useSprache()];
   return (
     <form action={aktion} className="stapel" style={{ gap: 12 }} data-plan={p.schluessel}>
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor={id("name")}>Name</label>
+          <label htmlFor={id("name")}>{t.name}</label>
           <input className="eingabe" id={id("name")} name="name" defaultValue={p.name} required minLength={2} maxLength={60} />
         </div>
         <div className="feld" style={{ gridColumn: "span 2" }}>
-          <label htmlFor={id("beschreibung")}>Beschreibung</label>
+          <label htmlFor={id("beschreibung")}>{t.beschreibung}</label>
           <input className="eingabe" id={id("beschreibung")} name="beschreibung" defaultValue={p.beschreibung} maxLength={500} />
         </div>
       </div>
       <label className="haken">
-        <input type="checkbox" name="aktiv" defaultChecked={p.aktiv} /> Aktiv (aus: zählt bei niemandem, Codes dafür gehen nicht)
+        <input type="checkbox" name="aktiv" defaultChecked={p.aktiv} /> {t.aktiv}
       </label>
       <fieldset className="stapel" style={{ gap: 2, border: 0, padding: 0, margin: 0 }}>
         <legend className="klein" style={{ fontWeight: 600, marginBottom: 4 }}>
-          Funktionen
+          {t.funktionenTitel}
         </legend>
         {k.funktionen.map((f) => (
           <label key={f.id} className="haken" title={f.text}>
@@ -114,9 +119,9 @@ export function PlanFormular({ p, k }: { p: Plan; k: Katalog }) {
           const wert = p.modelle[a.id] ?? "";
           return (
             <div className="feld" key={a.id}>
-              <label htmlFor={id("modell-" + a.id)}>Modell: {a.name}</label>
+              <label htmlFor={id("modell-" + a.id)}>{t.modell(a.name)}</label>
               <Auswahl className="eingabe" id={id("modell-" + a.id)} name={`modell_${a.id}`} defaultValue={wert}>
-                <option value="">Vorgabe aus Admin → KI</option>
+                <option value="">{t.vorgabeKi}</option>
                 {k.modelle.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
@@ -131,7 +136,7 @@ export function PlanFormular({ p, k }: { p: Plan; k: Katalog }) {
       <Meldung e={e} />
       <div className="reihe">
         <button className="knopf" type="submit" disabled={laeuft}>
-          {p.name} speichern
+          {t.planSpeichern(p.name)}
         </button>
       </div>
     </form>
@@ -146,12 +151,13 @@ export function ZuweisenFormular({ plaene, klassen, schulen, vorwahl }: { plaene
   const [e, aktion, laeuft] = useActionState<PlanErgebnis | null, FormData>(zuweisenAktion, null);
   const [art, setArt] = useState(vorwahl?.art ?? "person");
   const [person, setPerson] = useState<NutzerTreffer | null>(null);
+  const t = TEXTE[useSprache()];
   const plusId = plaene.find((p) => p.name === "Plus")?.id ?? plaene[0]?.id ?? "";
   return (
     <form action={aktion} className="stapel" style={{ gap: 10 }} id="zuweisen-formular">
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor="zw-plan">Plan</label>
+          <label htmlFor="zw-plan">{t.plan}</label>
           <Auswahl className="eingabe" id="zw-plan" name="planId" defaultValue={vorwahl?.art === "schule" ? (plaene.find((p) => p.name === "Schul-Plan")?.id ?? plusId) : plusId}>
             {plaene.map((p) => (
               <option key={p.id} value={p.id}>
@@ -161,37 +167,37 @@ export function ZuweisenFormular({ plaene, klassen, schulen, vorwahl }: { plaene
           </Auswahl>
         </div>
         <div className="feld">
-          <label htmlFor="zw-art">An</label>
+          <label htmlFor="zw-art">{t.an}</label>
           <Auswahl className="eingabe" id="zw-art" name="zielArt" value={art} onChange={(ev) => setArt(ev.target.value)}>
-            <option value="person">Person</option>
-            <option value="klasse">Klasse</option>
-            <option value="schule">Schule</option>
+            <option value="person">{t.person}</option>
+            <option value="klasse">{t.klasse}</option>
+            <option value="schule">{t.schule}</option>
           </Auswahl>
         </div>
       </div>
       {art === "person" && (
         <div className="feld">
-          <label>Person</label>
+          <label>{t.person}</label>
           {person ? (
             <div className="reihe" style={{ gap: 8 }} id="zw-person-gewaehlt">
               <span>
                 <b>{person.name}</b> <span className="mono leise">#{person.nummer}</span>
               </span>
               <button type="button" className="knopf geist klein" onClick={() => setPerson(null)}>
-                Ändern
+                {t.aendern}
               </button>
             </div>
           ) : (
-            <NutzerSuche suchen={personSuchenAktion} art="schueler" knopf="Wählen" platzhalter="Name, Benutzername, E-Mail oder #Nummer" onWaehle={setPerson} />
+            <NutzerSuche suchen={personSuchenAktion} art="schueler" knopf={t.waehlen} platzhalter={t.suchePlatz} onWaehle={setPerson} />
           )}
           <input type="hidden" name="ziel_person" value={person?.id ?? ""} />
         </div>
       )}
       {art === "klasse" && (
         <div className="feld">
-          <label htmlFor="zw-klasse">Klasse</label>
+          <label htmlFor="zw-klasse">{t.klasse}</label>
           <Auswahl className="eingabe" id="zw-klasse" name="ziel_klasse" defaultValue={vorwahl?.art === "klasse" ? vorwahl.id : ""}>
-            <option value="">Klasse wählen</option>
+            <option value="">{t.klasseWaehlen}</option>
             {klassen.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
@@ -202,9 +208,9 @@ export function ZuweisenFormular({ plaene, klassen, schulen, vorwahl }: { plaene
       )}
       {art === "schule" && (
         <div className="feld">
-          <label htmlFor="zw-schule">Schule</label>
+          <label htmlFor="zw-schule">{t.schule}</label>
           <Auswahl className="eingabe" id="zw-schule" name="ziel_schule" defaultValue={vorwahl?.art === "schule" ? vorwahl.id : ""}>
-            <option value="">Schule wählen</option>
+            <option value="">{t.schuleWaehlen}</option>
             {schulen.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
@@ -215,19 +221,19 @@ export function ZuweisenFormular({ plaene, klassen, schulen, vorwahl }: { plaene
       )}
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor="zw-bis">Gilt bis (einschließlich)</label>
+          <label htmlFor="zw-bis">{t.giltBis}</label>
           <input className="eingabe" id="zw-bis" name="bis" type="date" />
-          <span className="hilfe">Leer = ohne Ende.</span>
+          <span className="hilfe">{t.leerOhneEnde}</span>
         </div>
         <div className="feld">
-          <label htmlFor="zw-notiz">Notiz</label>
-          <input className="eingabe" id="zw-notiz" name="notiz" maxLength={300} placeholder="z. B. Gewinnspiel, Pilotschule" />
+          <label htmlFor="zw-notiz">{t.notiz}</label>
+          <input className="eingabe" id="zw-notiz" name="notiz" maxLength={300} placeholder={t.notizPlatz} />
         </div>
       </div>
       <Meldung e={e} />
       <div className="reihe">
         <button className="knopf" type="submit" disabled={laeuft}>
-          Plan geben
+          {t.planGeben}
         </button>
       </div>
     </form>
@@ -238,6 +244,7 @@ export function ZuweisenFormular({ plaene, klassen, schulen, vorwahl }: { plaene
 function ZeilenKnopf({ text, frage, aktion }: { text: string; frage: string; aktion: () => Promise<PlanErgebnis> }) {
   const [laeuft, starten] = useTransition();
   const [fehler, setFehler] = useState("");
+  const m = useMeldung();
   return (
     <>
       <button
@@ -254,25 +261,27 @@ function ZeilenKnopf({ text, frage, aktion }: { text: string; frage: string; akt
       >
         {laeuft ? "…" : text}
       </button>
-      {fehler && <span className="meldung fehler klein">{fehler}</span>}
+      {fehler && <span className="meldung fehler klein">{m(fehler)}</span>}
     </>
   );
 }
 
 export function BeendenKnopf({ id, name }: { id: number; name: string }) {
-  return <ZeilenKnopf text="Beenden" frage={`Plan für ${name} jetzt beenden?`} aktion={() => zuweisungBeendenAktion(id)} />;
+  const t = TEXTE[useSprache()];
+  return <ZeilenKnopf text={t.beenden} frage={t.beendenFrage(name)} aktion={() => zuweisungBeendenAktion(id)} />;
 }
 
 /* ---------- Einlösecodes ---------- */
 
 export function CodesFormular({ plaene }: { plaene: Wahl[] }) {
   const [e, aktion, laeuft] = useActionState<PlanErgebnis | null, FormData>(codesAktion, null);
+  const t = TEXTE[useSprache()];
   const plusId = plaene.find((p) => p.name === "Plus")?.id ?? plaene[0]?.id ?? "";
   return (
     <form action={aktion} className="stapel" style={{ gap: 10 }} id="codes-formular">
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor="cd-plan">Plan</label>
+          <label htmlFor="cd-plan">{t.plan}</label>
           <Auswahl className="eingabe" id="cd-plan" name="planId" defaultValue={plusId}>
             {plaene.map((p) => (
               <option key={p.id} value={p.id}>
@@ -282,44 +291,44 @@ export function CodesFormular({ plaene }: { plaene: Wahl[] }) {
           </Auswahl>
         </div>
         <div className="feld">
-          <label htmlFor="cd-laufzeit">Laufzeit in Tagen</label>
+          <label htmlFor="cd-laufzeit">{t.laufzeit}</label>
           <input className="eingabe" id="cd-laufzeit" name="laufzeitTage" type="number" min={1} max={3650} required defaultValue={30} />
-          <span className="hilfe">So lange gilt der Plan nach dem Einlösen.</span>
+          <span className="hilfe">{t.laufzeitHilfe}</span>
         </div>
         <div className="feld">
-          <label htmlFor="cd-max">Einlösungen pro Code</label>
+          <label htmlFor="cd-max">{t.maxEinloesungen}</label>
           <input className="eingabe" id="cd-max" name="maxEinloesungen" type="number" min={1} max={100000} required defaultValue={1} />
         </div>
         <div className="feld">
-          <label htmlFor="cd-bis">Einlösbar bis</label>
+          <label htmlFor="cd-bis">{t.einloesbarBis}</label>
           <input className="eingabe" id="cd-bis" name="gueltigBis" type="date" />
-          <span className="hilfe">Leer = ohne Ende.</span>
+          <span className="hilfe">{t.leerOhneEnde}</span>
         </div>
         <div className="feld">
-          <label htmlFor="cd-anzahl">Wie viele Codes</label>
+          <label htmlFor="cd-anzahl">{t.anzahl}</label>
           <input className="eingabe" id="cd-anzahl" name="anzahl" type="number" min={1} max={500} required defaultValue={1} />
         </div>
         <div className="feld">
-          <label htmlFor="cd-vorsilbe">Vorsilbe (optional)</label>
-          <input className="eingabe mono" id="cd-vorsilbe" name="vorsilbe" maxLength={8} pattern="[A-Za-z0-9\-]{0,8}" placeholder="z. B. PLUS" autoComplete="off" />
+          <label htmlFor="cd-vorsilbe">{t.vorsilbe}</label>
+          <input className="eingabe mono" id="cd-vorsilbe" name="vorsilbe" maxLength={8} pattern="[A-Za-z0-9\-]{0,8}" placeholder={t.vorsilbePlatz} autoComplete="off" />
         </div>
         <div className="feld">
-          <label htmlFor="cd-notiz">Notiz</label>
-          <input className="eingabe" id="cd-notiz" name="notiz" maxLength={300} placeholder="z. B. Messe Graz" />
+          <label htmlFor="cd-notiz">{t.notiz}</label>
+          <input className="eingabe" id="cd-notiz" name="notiz" maxLength={300} placeholder={t.codeNotizPlatz} />
         </div>
       </div>
       <Meldung e={e} />
       {e?.ok && e.codes && e.codes.length > 0 && (
         <div className="stapel" style={{ gap: 8 }} id="neue-codes">
-          <textarea className="eingabe mono" readOnly rows={Math.min(12, e.codes.length + 1)} value={e.codes.join("\n")} aria-label="Neue Codes" onFocus={(ev) => ev.currentTarget.select()} />
+          <textarea className="eingabe mono" readOnly rows={Math.min(12, e.codes.length + 1)} value={e.codes.join("\n")} aria-label={t.neueCodes} onFocus={(ev) => ev.currentTarget.select()} />
           <div className="reihe" style={{ gap: 8 }}>
-            <KopierKnopf text={e.codes.join("\n")} klein={false} beschriftung={e.codes.length === 1 ? "Code kopieren" : "Alle kopieren"} />
+            <KopierKnopf text={e.codes.join("\n")} klein={false} beschriftung={e.codes.length === 1 ? t.codeKopieren : t.alleKopieren} />
           </div>
         </div>
       )}
       <div className="reihe">
         <button className="knopf" type="submit" disabled={laeuft}>
-          {laeuft ? "Wird erzeugt …" : "Codes erzeugen"}
+          {laeuft ? t.wirdErzeugt : t.codesErzeugen}
         </button>
       </div>
     </form>
@@ -327,9 +336,10 @@ export function CodesFormular({ plaene }: { plaene: Wahl[] }) {
 }
 
 export function CodeAktivKnopf({ id, code, aktiv }: { id: number; code: string; aktiv: boolean }) {
+  const t = TEXTE[useSprache()];
   return aktiv ? (
-    <ZeilenKnopf text="Deaktivieren" frage={`Code ${code} deaktivieren? Er lässt sich dann nicht mehr einlösen.`} aktion={() => codeAktivAktion(id, false)} />
+    <ZeilenKnopf text={t.deaktivieren} frage={t.deaktivierenFrage(code)} aktion={() => codeAktivAktion(id, false)} />
   ) : (
-    <ZeilenKnopf text="Aktivieren" frage={`Code ${code} wieder aktivieren?`} aktion={() => codeAktivAktion(id, true)} />
+    <ZeilenKnopf text={t.aktivieren} frage={t.aktivierenFrage(code)} aktion={() => codeAktivAktion(id, true)} />
   );
 }

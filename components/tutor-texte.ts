@@ -235,6 +235,12 @@ const de = {
     lieberTippen: "Lieber tippen",
   },
   podcast: {
+    /** Knöpfe für Lehrkräfte und Admin (verwalten) */
+    neuErstellt: "Wird neu erstellt …",
+    neuErzeugen: "Neu erzeugen",
+    loeschenFrage: (seite: boolean): string => (seite ? "Hörfassung löschen?" : "Podcast löschen?"),
+    loeschen: "Löschen",
+    letzterVersuch: "Letzter Versuch:",
     hoerTitel: "Hörfassung dieser Seite",
     titel: "Podcast zu diesem Thema",
     hoerText: "Die Seite zum Anhören, mit natürlicher Stimme erklärt. Wird einmal erstellt und gilt dann für alle.",
@@ -504,6 +510,11 @@ export const TEXTE: Sprachdatei<typeof de> = {
       lieberTippen: "I'd rather type",
     },
     podcast: {
+      neuErstellt: "Being recreated …",
+      neuErzeugen: "Recreate",
+      loeschenFrage: (seite) => (seite ? "Delete the audio version?" : "Delete the podcast?"),
+      loeschen: "Delete",
+      letzterVersuch: "Last attempt:",
       hoerTitel: "Audio version of this page",
       titel: "Podcast on this topic",
       hoerText: "The page to listen to, explained in a natural voice. It's created once and then works for everyone.",

@@ -7,9 +7,13 @@ import { schulenMitPersonen, schulFilterLesen } from "@/lib/schul-filter";
 import { sortierungLesen } from "@/lib/sortierung";
 import { EINLADER_SORTIERUNG, einladungsSummen, topEinlader } from "@/lib/einladungslinks";
 import { adminPflicht } from "@/lib/session";
-import { datumKurz } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumKurzIn } from "../texte";
+import { TEXTE } from "./texte";
 
-export const metadata = { title: "Einladungslinks" };
+export async function generateMetadata() {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 /**
  * Admin → Personen → Einladungslinks (Etappe 5, Schalter „einladungslinks“, lib/einladungslinks.ts): wer wie viele
@@ -17,6 +21,8 @@ export const metadata = { title: "Einladungslinks" };
  */
 export default async function EinladungslinksSeite({ searchParams }: { searchParams: Promise<{ schule?: string; sort?: string; richtung?: string }> }) {
   await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   const sp = await searchParams;
   // Etappe 8: nach Schule der einladenden Person filtern, Spalten sortierbar
   const schule = schulFilterLesen(sp.schule);
@@ -31,23 +37,27 @@ export default async function EinladungslinksSeite({ searchParams }: { searchPar
     <div className="stapel" style={{ gap: 20 }}>
       <section className="panel stapel" id="einladungslinks">
         <h2>
-          Persönliche Einladungslinks <SchalterBeta schalter="einladungslinks" titel="Hinter dem Schalter „Einladungslinks und Gruppen-Pass“" />
+          {t.titel} <SchalterBeta schalter="einladungslinks" titel={t.schalterTitel} />
         </h2>
         <p className="leise klein">
-          Jede Person hat im Konto (Schule &amp; Klassen) einen eigenen Link. Wer sich darüber registriert, wird ihr zugeordnet. Sichtbar je nach{" "}
-          <Link href="/admin/tester">Schalter „Einladungslinks und Gruppen-Pass“</Link>. Wer echt dabei ist, Stufen und verdächtige Fälle:{" "}
+          {t.text1}{" "}
+          <Link href="/admin/tester">{t.schalterLink}</Link>
+          {t.text2}{" "}
           <Link href="/admin/einladungslinks/programm" id="zum-programm">
-            Einladungs-Programm
+            {t.programm}
           </Link>
           .
         </p>
         <p id="einladungen-summe">
-          <b>{summen.eingeladen}</b> {summen.eingeladen === 1 ? "Person hat" : "Personen haben"} sich über einen Einladungslink registriert, eingeladen von{" "}
-          <b>{summen.einlader}</b> {summen.einlader === 1 ? "Person" : "Personen"}. <span className="leise klein">({summen.mitCode} haben ihren Link schon angesehen.)</span>
+          <b>{summen.eingeladen}</b>
+          {t.summe1(summen.eingeladen)}{" "}
+          <b>{summen.einlader}</b>
+          {t.summe2(summen.einlader)}
+          <span className="leise klein">{t.angesehen(summen.mitCode)}</span>
         </p>
         <SchulFilter schulen={schulen} wert={schule === null ? "" : String(schule)} />
         {liste.length === 0 ? (
-          <p className="leise">{schule === null ? "Noch niemand wurde über einen Link eingeladen." : "Niemand aus dieser Auswahl hat schon eingeladen."}</p>
+          <p className="leise">{schule === null ? t.niemand : t.niemandAuswahl}</p>
         ) : (
           <div className="tabelle-wrap">
             <table id="einlader-liste">
@@ -55,16 +65,16 @@ export default async function EinladungslinksSeite({ searchParams }: { searchPar
                 <tr>
                   <th>#</th>
                   <SortierKopf nach="person" aktuell={sortierung} pfad="/admin/einladungslinks" params={params}>
-                    Person
+                    {t.person}
                   </SortierKopf>
                   <SortierKopf nach="schule" aktuell={sortierung} pfad="/admin/einladungslinks" params={params}>
-                    Schule
+                    {t.schule}
                   </SortierKopf>
                   <SortierKopf nach="anzahl" aktuell={sortierung} pfad="/admin/einladungslinks" params={params} erst="ab">
-                    Eingeladen
+                    {t.eingeladen}
                   </SortierKopf>
                   <SortierKopf nach="letzte" aktuell={sortierung} pfad="/admin/einladungslinks" params={params} erst="ab">
-                    Zuletzt
+                    {t.zuletzt}
                   </SortierKopf>
                 </tr>
               </thead>
@@ -84,7 +94,7 @@ export default async function EinladungslinksSeite({ searchParams }: { searchPar
                     <td data-anzahl={z.anzahl}>
                       <b>{z.anzahl}</b>
                     </td>
-                    <td className="klein">{z.letzte ? datumKurz(z.letzte) : "–"}</td>
+                    <td className="klein">{z.letzte ? datumKurzIn(z.letzte, sprache) : "–"}</td>
                   </tr>
                 ))}
               </tbody>

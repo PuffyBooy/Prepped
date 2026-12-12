@@ -17,6 +17,8 @@ import "katex/dist/katex.min.css";
 import { useEffect, useRef, useState } from "react";
 import Md from "@/components/bloecke/Md";
 import { ausMarkdown, zuMarkdown } from "@/lib/baukasten/markdown";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * Text-Editor für Markdown-Felder im Baukasten (Text, Kasten): Tiptap mit fett, kursiv, Code, Listen, Links und
@@ -36,6 +38,7 @@ function formelHtml(latex: string, block: boolean) {
 
 /** Formel (im Text oder abgesetzt) als Knoten mit eigener Ansicht */
 function FormelAnsicht({ node, updateAttributes, deleteNode, selected, editor }: ReactNodeViewProps) {
+  const t = TEXTE[useSprache()];
   const block = node.type.name === "formelBlock";
   const latex = String(node.attrs.latex ?? "");
   const [offen, setOffen] = useState(latex === "");
@@ -53,8 +56,8 @@ function FormelAnsicht({ node, updateAttributes, deleteNode, selected, editor }:
           <input
             autoFocus
             value={wert}
-            aria-label="Formel (LaTeX)"
-            placeholder="z. B. \frac{a}{b}"
+            aria-label={t.formel}
+            placeholder={t.formelPlatzhalter}
             onChange={(e) => setWert(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -76,7 +79,7 @@ function FormelAnsicht({ node, updateAttributes, deleteNode, selected, editor }:
         <span
           role="button"
           tabIndex={0}
-          title="Formel bearbeiten"
+          title={t.formelBearbeiten}
           contentEditable={false}
           onClick={() => {
             setWert(latex);
@@ -91,6 +94,7 @@ function FormelAnsicht({ node, updateAttributes, deleteNode, selected, editor }:
 
 /** Markdown-Stück (z. B. Tabelle): angezeigt wie auf der Seite, per Klick als Text bearbeitbar */
 function RohAnsicht({ node, updateAttributes, deleteNode, selected }: ReactNodeViewProps) {
+  const t = TEXTE[useSprache()];
   const md = String(node.attrs.md ?? "");
   const [offen, setOffen] = useState(false);
   const [wert, setWert] = useState(md);
@@ -108,11 +112,11 @@ function RohAnsicht({ node, updateAttributes, deleteNode, selected }: ReactNodeV
               else updateAttributes({ md: wert });
             }}
           >
-            Fertig
+            {t.fertig}
           </button>
         </div>
       ) : (
-        <div role="button" tabIndex={0} title="Als Markdown bearbeiten" onClick={() => (setWert(md), setOffen(true))}>
+        <div role="button" tabIndex={0} title={t.alsMarkdown} onClick={() => (setWert(md), setOffen(true))}>
           <Md text={md} />
         </div>
       )}
@@ -189,6 +193,7 @@ const ERWEITERUNGEN = [
 const leer: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
 
 export default function TextEditor({ value, onChange, label, readOnly = false, name }: { value: string; onChange: (md: string) => void; label: string; readOnly?: boolean; name?: string }) {
+  const t = TEXTE[useSprache()];
   const [markdown, setMarkdown] = useState(false);
   const letzt = useRef(value);
   const editor = useEditor({
@@ -225,22 +230,22 @@ export default function TextEditor({ value, onChange, label, readOnly = false, n
 
   return (
     <div className="bk-te">
-      <div className="bk-te-leiste" role="toolbar" aria-label={`${label}: Format`}>
-        {knopf("Fett (Strg+B)", <b>F</b>, stand?.fett, () => editor?.chain().focus().toggleBold().run())}
-        {knopf("Kursiv (Strg+I)", <i>K</i>, stand?.kursiv, () => editor?.chain().focus().toggleItalic().run())}
-        {knopf("Code", <code>{"<>"}</code>, stand?.code, () => editor?.chain().focus().toggleCode().run())}
-        {knopf("Liste", "•", stand?.liste, () => editor?.chain().focus().toggleBulletList().run())}
-        {knopf("Nummerierte Liste", "1.", stand?.nummern, () => editor?.chain().focus().toggleOrderedList().run())}
-        {knopf("Link", "↗", stand?.link, () => {
+      <div className="bk-te-leiste" role="toolbar" aria-label={t.format(label)}>
+        {knopf(t.fett, <b>{t.fettZeichen}</b>, stand?.fett, () => editor?.chain().focus().toggleBold().run())}
+        {knopf(t.kursiv, <i>{t.kursivZeichen}</i>, stand?.kursiv, () => editor?.chain().focus().toggleItalic().run())}
+        {knopf(t.code, <code>{"<>"}</code>, stand?.code, () => editor?.chain().focus().toggleCode().run())}
+        {knopf(t.liste, "•", stand?.liste, () => editor?.chain().focus().toggleBulletList().run())}
+        {knopf(t.nummern, "1.", stand?.nummern, () => editor?.chain().focus().toggleOrderedList().run())}
+        {knopf(t.link, "↗", stand?.link, () => {
           if (!editor) return;
           if (editor.isActive("link")) return void editor.chain().focus().unsetLink().run();
-          const url = window.prompt("Adresse (https://…)");
+          const url = window.prompt(t.adresse);
           if (url && /^(https?:\/\/|mailto:)/i.test(url.trim())) editor.chain().focus().extendMarkRange("link").setLink({ href: url.trim() }).run();
         })}
-        {knopf("Formel im Text ($…$)", "∑", false, () => editor?.chain().focus().insertContent({ type: "formel", attrs: { latex: "" } }).run())}
-        {knopf("Formel abgesetzt ($$…$$)", "∫", false, () => editor?.chain().focus().insertContent({ type: "formelBlock", attrs: { latex: "" } }).run())}
+        {knopf(t.formelImText, "∑", false, () => editor?.chain().focus().insertContent({ type: "formel", attrs: { latex: "" } }).run())}
+        {knopf(t.formelAbgesetzt, "∫", false, () => editor?.chain().focus().insertContent({ type: "formelBlock", attrs: { latex: "" } }).run())}
         <span className="bk-te-luecke" />
-        <button type="button" className={`bk-te-knopf${markdown ? " aktiv" : ""}`} aria-pressed={markdown} title="Als Markdown bearbeiten" onClick={() => setMarkdown((m) => !m)}>
+        <button type="button" className={`bk-te-knopf${markdown ? " aktiv" : ""}`} aria-pressed={markdown} title={t.alsMarkdown} onClick={() => setMarkdown((m) => !m)}>
           Markdown
         </button>
       </div>

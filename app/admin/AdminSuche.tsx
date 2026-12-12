@@ -3,6 +3,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { SuchGruppe } from "@/lib/admin-suche";
+import { useSprache } from "@/components/SprachKontext";
+import { suchGruppe, suchText, suchTitel, TEXTE } from "./texte";
 
 /**
  * Etappe 3c: Suchfeld oben auf jeder Admin-Seite. „/“ springt hinein. Ab 2 Zeichen (entprellt) Live-Treffer über
@@ -12,6 +14,8 @@ import type { SuchGruppe } from "@/lib/admin-suche";
 export default function AdminSuche() {
   const router = useRouter();
   const pfad = usePathname();
+  const sprache = useSprache();
+  const tx = TEXTE[sprache].suche;
   const [text, setText] = useState("");
   const [ergebnis, setErgebnis] = useState<{ q: string; gruppen: SuchGruppe[] } | null>(null);
   const [offen, setOffen] = useState(false);
@@ -108,8 +112,8 @@ export default function AdminSuche() {
         name="q"
         autoComplete="off"
         value={text}
-        placeholder="Suchen: Person, Schule, Klasse, Kurs, Thema …"
-        aria-label="Im Admin suchen"
+        placeholder={tx.platzhalter}
+        aria-label={tx.label}
         aria-keyshortcuts="/"
         role="combobox"
         aria-expanded={zeigen}
@@ -139,15 +143,15 @@ export default function AdminSuche() {
         /
       </kbd>
       {zeigen && (
-        <div className="admin-suche-liste" id="admin-suche-liste" role="listbox" aria-label="Treffer">
+        <div className="admin-suche-liste" id="admin-suche-liste" role="listbox" aria-label={tx.trefferLabel}>
           {gruppen === null ? (
-            <p className="leise klein admin-suche-leer">Suche …</p>
+            <p className="leise klein admin-suche-leer">{tx.laedt}</p>
           ) : flach.length === 0 ? (
-            <p className="leise klein admin-suche-leer">Nichts gefunden.</p>
+            <p className="leise klein admin-suche-leer">{tx.nichts}</p>
           ) : (
             gruppen.map((g) => (
               <div key={g.id} className="admin-suche-gruppe" data-gruppe={g.id}>
-                <p className="admin-suche-titel">{g.name}</p>
+                <p className="admin-suche-titel">{suchGruppe(g, sprache)}</p>
                 {g.eintraege.map((t) => {
                   i++;
                   const nr = i;
@@ -161,12 +165,12 @@ export default function AdminSuche() {
                       onMouseMove={() => nr !== auswahl && setAuswahl(nr)}
                     >
                       <Link href={t.href} className="admin-suche-link" onClick={() => setOffen(false)}>
-                        <b>{t.titel}</b>
-                        {t.unter && <small>{t.unter}</small>}
+                        <b>{suchTitel(t.titel, sprache, g.id)}</b>
+                        {t.unter && <small>{suchText(t.unter, sprache)}</small>}
                       </Link>
                       {t.aktionen?.map((a) => (
                         <Link key={a.href} href={a.href} className="admin-suche-aktion klein" onClick={() => setOffen(false)} tabIndex={-1}>
-                          {a.text}
+                          {suchText(a.text, sprache)}
                         </Link>
                       ))}
                     </div>
@@ -176,7 +180,7 @@ export default function AdminSuche() {
             ))
           )}
           <Link href={alleHref} className="admin-suche-alle klein" onClick={() => setOffen(false)}>
-            Alle Treffer zu „{q}“ zeigen (Enter) →
+            {tx.alle(q)}
           </Link>
         </div>
       )}

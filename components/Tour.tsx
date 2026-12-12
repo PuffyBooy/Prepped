@@ -63,8 +63,7 @@ function nur<T>(liste: [boolean, T][]): T[] {
 
 export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkraft }: TourWissen, sprache: Sprache = "de"): Schritt[] {
   const an = (...k: string[]) => k.every((x) => funktionen.includes(x));
-  // Schüler:innen in der Sprache der Seite; die Tour für Lehrkräfte bleibt Deutsch
-  const t = TOUR_TEXTE[rolle === "mitglied" ? sprache : "de"];
+  const t = TOUR_TEXTE[sprache];
   const hallo = t.hallo(vorname);
   const ende = (text: string, links: Schritt["links"]): Schritt => ({ titel: t.startklar, text, art: "ende", symbol: "haken", links });
   const SUCHE = suche(sprache);
@@ -204,72 +203,65 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
   }
 
   // Lehrkraft und Admin
-  const stoffText = [
-    "Lernseiten im Baukasten selbst bauen – oder die KI baut sie aus deinem Material (PDF, Fotos, Word).",
-    `Lernkarten, Übungen${an("podcast") ? " und eine Hörfassung" : ""} entstehen auf Wunsch gleich mit.`,
-    "Unter „Zur Freigabe“ warten Einreichungen deiner Schüler:innen.",
-  ].join(" ");
+  const l = t.lehrkraft;
+  const stoffText = l.stoff(an("podcast"));
   const bauNeu = nur<string>([
-    [an("baukasten_modi"), "Baukasten in zwei Stufen: Einfach (wenige Bausteine, große Knöpfe) oder Profi (alles)"],
-    [an("mathe_interaktiv"), "Mathe-Bausteine: Rechenweg Schritt für Schritt, Varianten mit neuen Zahlen, Graph mit Reglern"],
-    [an("faecher_bausteine"), "Bausteine für Geschichte, Bio, Chemie & Co.: Zeitstrahl-Quiz, Ursache → Folge, Beschriftung, Kreislauf"],
-    [an("sprachen_trainer"), "Vokabeltrainer: zu jedem Sprach-Thema Vokabeln und Verben zum Üben"],
+    [an("baukasten_modi"), l.bauNeu.modi],
+    [an("mathe_interaktiv"), l.bauNeu.mathe],
+    [an("faecher_bausteine"), l.bauNeu.faecher],
+    [an("sprachen_trainer"), l.bauNeu.sprachen],
   ]);
   const liste: Schritt[] = [
     {
       titel: hallo,
-      text: "Mit Prepped machst du aus deinem Unterrichtsmaterial Lernstoff für deine Klassen – und siehst, wo sie stehen. In einer Minute zeigen wir dir, wo du was findest.",
+      text: l.start,
       art: "start",
       symbol: "funken",
     },
   ];
   if (an("unterricht"))
     liste.push({
-      titel: "Unterricht",
-      text: "Deine Klassen und Kurse: Schüler:innen einladen, Aufgabenblätter (auch mit Bonus-Beispielen), Prüfungen, Termine und Mitteilungen. Zum Ausprobieren kannst du einen Beispielkurs anlegen.",
+      ...l.unterricht,
       ziele: menue("unterricht"),
       symbol: "kurse",
     });
   if (an("stoff")) {
-    liste.push({ titel: "Baukasten", text: stoffText, ziele: menue("stoff"), symbol: "stoff" });
-    if (bauNeu.length) liste.push({ titel: "Neu im Baukasten", text: "Diese Funktionen sind ganz neu – probier sie aus:", punkte: bauNeu, ziele: menue("stoff"), symbol: "funken", neu: true });
+    liste.push({ titel: l.baukasten, text: stoffText, ziele: menue("stoff"), symbol: "stoff" });
+    if (bauNeu.length) liste.push({ ...l.neuImBaukasten, punkte: bauNeu, ziele: menue("stoff"), symbol: "funken", neu: true });
   }
-  liste.push({ titel: "Abgaben", text: "Was deine Schüler:innen bei Schreibaufgaben geschrieben haben – mit der Korrektur der KI.", ziele: link("/unterricht/texte"), symbol: "abgaben" });
+  liste.push({ ...l.abgaben, ziele: link("/unterricht/texte"), symbol: "abgaben" });
   if (an("postfach"))
     liste.push({
-      titel: "Postfach",
-      text: "Fragen deiner Schüler:innen und eingereichte Mitschriften. Die Zahl zeigt, was neu ist.",
+      ...l.postfach,
       ziele: [{ sel: '.kopf-nav a[href="/postfach"]' }, { sel: ".kopf .glocke" }],
       symbol: "postfach",
     });
   liste.push({
-    titel: "Schnell erledigt",
-    text: "Die häufigsten Aufgaben mit einem Klick – auch Schularbeitstermine aus einem Foto des Plans einlesen.",
-    ziele: [{ sel: 'section[aria-label="Schnell erledigt"]' }],
+    ...l.schnell,
+    ziele: [{ sel: `section[aria-label="${HEUTE_TEXTE[sprache].lehrkraft.schnell}"]` }],
     optional: true,
     symbol: "funken",
   });
-  if (an("ki_tutor")) liste.push({ titel: "Tutor", text: "Derselbe KI-Tutor wie bei den Schüler:innen – gut, um auszuprobieren, was sie sehen.", ziele: TUTOR, symbol: "tutor" });
+  if (an("ki_tutor")) liste.push({ ...l.tutor, ziele: TUTOR, symbol: "tutor" });
   if (rolle === "admin")
     liste.push({
-      titel: "Admin",
-      text: "Schulen und Klassen, Personen, Inhalte, KI, Postfach und die Feature-Schalter – unten Server und System (E-Mail, Sicherheit, Impressum).",
+      ...l.admin,
       ziele: [{ sel: '.kopf-nav a[href="/admin"]' }, { sel: '.unten-leiste [data-menue="admin"]' }],
       symbol: "einstellungen",
     });
   liste.push(
-    { titel: "Suchen", text: "Mit Strg+K (am Mac ⌘K) findest du jede Seite, jeden Kurs und jedes Thema.", ziele: SUCHE, symbol: "suche" },
+    { ...l.suchen, ziele: SUCHE, symbol: "suche" },
     {
-      titel: "Dein Konto",
-      text: `Profil, Merkzettel${rolle === "admin" ? "" : ", Mitgliedschaft"}, Einstellungen (hell/dunkel) und Hilfe. Unter „Einstellungen“ kannst du diese Tour nochmal starten.`,
+      titel: l.konto.titel,
+      text: l.konto.text(rolle === "admin"),
       ziele: KONTO,
       symbol: "konto",
     },
     ende(
-      "Viel Freude mit Prepped! Tipp: Aufgabenblätter kannst du auch direkt als Teams-Aufgabe anlegen – der Knopf ist auf der Seite jedes Blatts.",
+      l.ende,
       nur<NonNullable<Schritt["links"]>[number]>([
-        [an("stoff"), { href: "/unterricht/stoff#neu", text: "Erstes Thema anlegen", symbol: "plus" }],
-        [an("unterricht"), { href: "/unterricht/einladungen", text: "Schüler:innen einladen", symbol: "einladungen" }],
+        [an("stoff"), { href: "/unterricht/stoff#neu", text: l.links.thema, symbol: "plus" }],
+        [an("unterricht"), { href: "/unterricht/einladungen", text: l.links.einladen, symbol: "einladungen" }],
       ]),
     ),
   );

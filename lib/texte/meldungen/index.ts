@@ -15,10 +15,17 @@ import * as konto from "./konto";
 import * as allgemein from "./allgemein";
 import * as sozial from "./sozial";
 import * as abgaben from "./abgaben";
+import * as unterricht from "./unterricht";
+import * as stoff from "./stoff";
+import * as baukasten from "./baukasten";
+import * as lehrkraft from "./lehrkraft";
+import * as admin from "./admin";
+import * as adminSystem from "./admin-system";
+import * as adminInhalte from "./admin-inhalte";
 
 export type Bereich = { EN: Record<string, string>; MUSTER?: [RegExp, string][] };
 
-const BEREICHE: Bereich[] = [allgemein, anmelden, rahmen, tutor, lernen, ueben, konto, sozial, abgaben];
+const BEREICHE: Bereich[] = [allgemein, anmelden, rahmen, tutor, lernen, ueben, konto, sozial, abgaben, unterricht, stoff, baukasten, lehrkraft, admin, adminSystem, adminInhalte];
 const EN: Record<string, string> = Object.assign({}, ...BEREICHE.map((b) => b.EN));
 const MUSTER: [RegExp, string][] = BEREICHE.flatMap((b) => b.MUSTER ?? []);
 

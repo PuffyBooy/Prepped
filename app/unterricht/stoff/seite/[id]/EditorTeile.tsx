@@ -1,4 +1,6 @@
 "use client";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 /** Kleine Eingabe-Bausteine des Seiten-Editors (Editor.tsx, UebungFelder.tsx) */
 
 export function Textfeld({ wert, setze, kurz, label, platzhalter }: { wert: string; setze: (s: string) => void; kurz?: boolean; label: string; platzhalter?: string }) {
@@ -20,15 +22,16 @@ export function Zeile({ wert, setze, label, platzhalter }: { wert: string; setze
 }
 
 export function ListenKnoepfe({ i, n, setze }: { i: number; n: number; setze: (aktion: "hoch" | "runter" | "weg") => void }) {
+  const t = TEXTE[useSprache()];
   return (
     <div className="reihe" style={{ gap: 4, justifyContent: "flex-end" }}>
-      <button type="button" className="symbol-knopf" disabled={i === 0} onClick={() => setze("hoch")} title="nach oben">
+      <button type="button" className="symbol-knopf" disabled={i === 0} onClick={() => setze("hoch")} title={t.nachOben}>
         ↑
       </button>
-      <button type="button" className="symbol-knopf" disabled={i === n - 1} onClick={() => setze("runter")} title="nach unten">
+      <button type="button" className="symbol-knopf" disabled={i === n - 1} onClick={() => setze("runter")} title={t.nachUnten}>
         ↓
       </button>
-      <button type="button" className="symbol-knopf" onClick={() => setze("weg")} title="entfernen">
+      <button type="button" className="symbol-knopf" onClick={() => setze("weg")} title={t.entfernen}>
         ✕
       </button>
     </div>

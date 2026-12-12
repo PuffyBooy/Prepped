@@ -1,6 +1,8 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { LEHRKRAFT_TEXTE } from "@/components/lehrkraft-texte";
+import { useSprache } from "@/components/SprachKontext";
 
 export type SchulFilterOption = { id: number; name: string; ort: string; kurzId: string; anzahl: number };
 
@@ -12,6 +14,7 @@ type Wahl = { wert: string; titel: string; unter: string };
  * Die Wahl landet in der Adresse (?schule=<id> bzw. ?schule=ohne, lib/schul-filter.ts); die Seitenzahl fällt weg.
  */
 export default function SchulFilter({ schulen, wert, param = "schule", ohne = true }: { schulen: SchulFilterOption[]; wert: string; param?: string; ohne?: boolean }) {
+  const tx = LEHRKRAFT_TEXTE[useSprache()].schulFilter;
   const router = useRouter();
   const pfad = usePathname();
   const sp = useSearchParams();
@@ -24,8 +27,8 @@ export default function SchulFilter({ schulen, wert, param = "schule", ohne = tr
   const rahmen = useRef<HTMLDivElement>(null);
 
   const alle: Wahl[] = [
-    { wert: "", titel: "Alle Schulen", unter: "" },
-    ...(ohne ? [{ wert: "ohne", titel: "Ohne Schule", unter: "" }] : []),
+    { wert: "", titel: tx.alle, unter: "" },
+    ...(ohne ? [{ wert: "ohne", titel: tx.ohne, unter: "" }] : []),
     ...schulen.map((s) => ({ wert: String(s.id), titel: s.name, unter: [s.ort, `S-${s.kurzId}`, `${s.anzahl}`].filter(Boolean).join(" · ") })),
   ];
   const t = q.trim().toLowerCase();
@@ -56,7 +59,7 @@ export default function SchulFilter({ schulen, wert, param = "schule", ohne = tr
   return (
     <div className="nutzer-suche" ref={rahmen} style={{ maxWidth: 360 }} data-schul-filter={wert || "alle"}>
       <button type="button" className={`knopf klein${wert ? "" : " geist"}`} aria-haspopup="listbox" aria-expanded={offen} onClick={() => setOffen((o) => !o)}>
-        Schule: {aktuell.titel} ▾
+        {tx.knopf(aktuell.titel)}
       </button>
       {offen && (
         <div className="nutzer-treffer stapel" style={{ gap: 6 }}>
@@ -65,11 +68,11 @@ export default function SchulFilter({ schulen, wert, param = "schule", ohne = tr
             className="eingabe"
             type="search"
             role="combobox"
-            aria-label="Schule suchen"
+            aria-label={tx.suchen}
             aria-expanded
             aria-controls={liste}
             aria-activedescendant={treffer[markiert] ? `${liste}-${markiert}` : undefined}
-            placeholder="Name, Ort oder S-ID"
+            placeholder={tx.platzhalter}
             autoComplete="off"
             value={q}
             onChange={(e) => {
@@ -89,10 +92,10 @@ export default function SchulFilter({ schulen, wert, param = "schule", ohne = tr
               } else if (e.key === "Escape") setOffen(false);
             }}
           />
-          <ul id={liste} role="listbox" aria-label="Schulen" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 2 }}>
+          <ul id={liste} role="listbox" aria-label={tx.schulen} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 2 }}>
             {treffer.length === 0 && (
               <li className="leise klein" role="presentation">
-                Keine Schule gefunden.
+                {tx.keine}
               </li>
             )}
             {treffer.map((w, i) => (

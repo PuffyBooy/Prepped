@@ -2,13 +2,17 @@ import Link from "next/link";
 import AutoFilter from "@/components/AutoFilter";
 import Auswahl from "@/components/Auswahl";
 import { kurzIdAnzeigen } from "@/lib/kurz-id";
-import { AKTIV_TAGE, SCHUL_STATUS, STATUS_TEXT, type SchulStatus } from "@/lib/schulen";
+import { AKTIV_TAGE, SCHUL_STATUS } from "@/lib/schulen";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { schulenNachAktiven, verzeichnisUeberblick } from "@/lib/schulen-admin";
 import { adminPflicht } from "@/lib/session";
-import { datumKurz, datumMitZeit } from "@/lib/zeit";
+import { datumKurzIn, datumMitZeitIn } from "../texte";
+import { TEXTE } from "./texte";
 import { AdressenFormular, SchwelleFormular, VerzeichnisFormular } from "./Formulare";
 
-export const metadata = { title: "Schulen" };
+export async function generateMetadata() {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 /**
  * Admin → Schulen → Alle Schulen: alle Schulen, an denen Prepped benutzt wird, nach aktiven Schülern (30 Tage).
@@ -16,6 +20,9 @@ export const metadata = { title: "Schulen" };
  */
 export default async function SchulenSeite({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; ueber?: string }> }) {
   await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const datumKurz = (d: Date | string | null | undefined) => datumKurzIn(d, sprache);
   const sp = await searchParams;
   const q = String(sp.q ?? "").trim().slice(0, 100);
   const status = (SCHUL_STATUS as readonly string[]).includes(String(sp.status)) ? String(sp.status) : "";
@@ -35,8 +42,8 @@ export default async function SchulenSeite({ searchParams }: { searchParams: Pro
     <div className="stapel" style={{ gap: 20 }}>
       {leer && (
         <section className="la-leer la-schulen-leer">
-          <b>Schulverzeichnis noch nicht importiert.</b>
-          <span>Danach kann man bei der Registrierung seine Schule auswählen.</span>
+          <b>{t.leerTitel}</b>
+          <span>{t.leerText}</span>
           <VerzeichnisFormular haupt />
         </section>
       )}
@@ -45,19 +52,19 @@ export default async function SchulenSeite({ searchParams }: { searchParams: Pro
         <div className="admin-kachel">
           <span className="admin-kachel-haupt">
             <b>{ueberblick.imVerzeichnis}</b>
-            <span>Schulen im Verzeichnis</span>
+            <span>{t.imVerzeichnis}</span>
           </span>
         </div>
         <div className="admin-kachel">
           <Link href="/admin/schulen" className="admin-kachel-haupt">
             <b>{gesamt.length}</b>
-            <span>mit Prepped</span>
+            <span>{t.mitPrepped}</span>
           </Link>
         </div>
         <div className="admin-kachel">
           <Link href="/admin/schulen?ueber=1" className="admin-kachel-haupt">
             <b>{ueberSchwelle}</b>
-            <span>über der Schwelle</span>
+            <span>{t.ueberSchwelle}</span>
           </Link>
         </div>
       </div>
@@ -65,62 +72,63 @@ export default async function SchulenSeite({ searchParams }: { searchParams: Pro
       <p className="leise klein" id="verzeichnis-import">
         {letzter ? (
           <>
-            Letzter Import des Schulverzeichnisses: <b title={datumMitZeit(letzter.am)}>{datumKurz(letzter.am)}</b>
-            {letzter.stand && <> (Stand {datumKurz(letzter.stand)})</>} · {letzter.neu} neu · {letzter.geaendert} geändert · {letzter.aufgelassen} aufgelassen
+            {t.letzterImport}
+            <b title={datumMitZeitIn(letzter.am, sprache)}>{datumKurz(letzter.am)}</b>
+            {letzter.stand && t.stand(datumKurz(letzter.stand))}
+            {t.importZahlen(letzter.neu, letzter.geaendert, letzter.aufgelassen)}
             {letzter.hinweis && <> · {letzter.hinweis}</>}
           </>
         ) : (
-          "Das Schulverzeichnis wurde noch nicht importiert."
+          t.nieImportiert
         )}
       </p>
 
       {ueberSchwelle > 0 && (
         <p className="meldung ok klein">
-          {ueberSchwelle === 1 ? "Eine Schule ist" : `${ueberSchwelle} Schulen sind`} über der Schwelle ({schwelle} aktive Schüler in {AKTIV_TAGE} Tagen). Vielleicht ist es
-          Zeit, Kontakt aufzunehmen („Schule kontaktieren“ auf der Seite der Schule).
+          {t.schwelleHinweis(ueberSchwelle, schwelle, AKTIV_TAGE)}
         </p>
       )}
 
       <section className="panel stapel">
         <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
-          <h2>Schulen nach aktiven Schülern</h2>
+          <h2>{t.nachAktiven}</h2>
           <span className="reihe" style={{ gap: 8 }}>
             <Link href="/admin/schulen/neu" className="knopf geist klein">
-              + Neue Schule
+              {t.neueSchule}
             </Link>
             <a href="/admin/schulen/export" className="knopf geist klein" download>
-              Export CSV
+              {t.export}
             </a>
           </span>
         </div>
         <AutoFilter action="/admin/schulen" className="reihe filter-leiste">
-          <input className="eingabe" type="search" name="q" defaultValue={q} placeholder="Name, Ort oder S-ID" aria-label="Schule suchen" style={{ flex: "1 1 200px" }} />
-          <Auswahl className="eingabe" name="status" defaultValue={status} aria-label="Status" style={{ flex: "0 0 auto", width: "auto" }}>
-            <option value="">alle Stati</option>
+          <input className="eingabe" type="search" name="q" defaultValue={q} placeholder={t.suchPlatzhalter} aria-label={t.suchLabel} style={{ flex: "1 1 200px" }} />
+          <Auswahl className="eingabe" name="status" defaultValue={status} aria-label={t.statusLabel} style={{ flex: "0 0 auto", width: "auto" }}>
+            <option value="">{t.alleStati}</option>
             {SCHUL_STATUS.map((s) => (
               <option key={s} value={s}>
-                {STATUS_TEXT[s]}
+                {t.status[s]}
               </option>
             ))}
           </Auswahl>
           <label className="reihe klein" style={{ gap: 6 }}>
-            <input type="checkbox" name="ueber" value="1" defaultChecked={ueber} /> nur über der Schwelle
+            <input type="checkbox" name="ueber" value="1" defaultChecked={ueber} /> {t.nurUeber}
           </label>
         </AutoFilter>
         {zeilen.length === 0 ? (
-          <p className="leise">{q || status || ueber ? "Keine Schule passt zum Filter." : "Noch an keiner Schule benutzt."}</p>
+          <p className="leise">{q || status || ueber ? t.keinTreffer : t.nochKeine}</p>
         ) : (
           <div className="tabelle-wrap">
             <table className="schulen-tabelle">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Ort</th>
-                  <th>Schultyp</th>
-                  <th>Status</th>
-                  <th>offiziell</th>
-                  <th className="zahl">Mitglieder</th>
-                  <th className="zahl">aktive Schüler ({AKTIV_TAGE} Tage)</th>
+                  <th>{t.spalte.name}</th>
+                  <th>{t.spalte.ort}</th>
+                  <th>{t.spalte.schultyp}</th>
+                  <th>{t.spalte.status}</th>
+                  <th>{t.spalte.offiziell}</th>
+                  <th className="zahl">{t.spalte.mitglieder}</th>
+                  <th className="zahl">{t.spalte.aktive(AKTIV_TAGE)}</th>
                 </tr>
               </thead>
               <tbody>
@@ -134,7 +142,7 @@ export default async function SchulenSeite({ searchParams }: { searchParams: Pro
                       {z.ueber && (
                         <>
                           {" "}
-                          <span className="abzeichen schwelle-hinweis">über der Schwelle</span>
+                          <span className="abzeichen schwelle-hinweis">{t.ueberSchwelle}</span>
                         </>
                       )}
                     </td>
@@ -142,8 +150,8 @@ export default async function SchulenSeite({ searchParams }: { searchParams: Pro
                       {z.plz} {z.ort}
                     </td>
                     <td className="klein">{z.schultyp || <span className="leise">–</span>}</td>
-                    <td className="klein">{STATUS_TEXT[z.status as SchulStatus] ?? z.status}</td>
-                    <td>{z.offiziell ? <span className="abzeichen gruen">ja</span> : <span className="leise">nein</span>}</td>
+                    <td className="klein">{t.status[z.status] ?? z.status}</td>
+                    <td>{z.offiziell ? <span className="abzeichen gruen">{t.ja}</span> : <span className="leise">{t.nein}</span>}</td>
                     <td className="zahl">{z.mitglieder}</td>
                     <td className="zahl">
                       <b>{z.aktive}</b>
@@ -157,19 +165,19 @@ export default async function SchulenSeite({ searchParams }: { searchParams: Pro
       </section>
 
       <section className="panel">
-        <h2>Schwelle</h2>
+        <h2>{t.schwelle}</h2>
         <SchwelleFormular wert={schwelle} tage={AKTIV_TAGE} />
       </section>
 
       {!leer && (
         <section className="panel">
-          <h2>Schulverzeichnis</h2>
+          <h2>{t.verzeichnis}</h2>
           <VerzeichnisFormular />
         </section>
       )}
       {!leer && (
         <section className="panel">
-          <h2>Adressen der Schulen</h2>
+          <h2>{t.adressen}</h2>
           <AdressenFormular />
         </section>
       )}

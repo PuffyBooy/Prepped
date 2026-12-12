@@ -3,6 +3,8 @@ import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { rechtlichesSpeichern } from "../aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Werte = Record<
   | "art"
@@ -28,19 +30,6 @@ type Werte = Record<
   string | null
 >;
 type Art = "privat" | "verein" | "unternehmen" | "schule";
-
-const NAME_LABEL: Record<Art, string> = {
-  privat: "Vor- und Nachname",
-  verein: "Name des Vereins",
-  unternehmen: "Firma (mit Rechtsform, z. B. „Muster GmbH“)",
-  schule: "Name der Schule",
-};
-const VERTRETUNG: Record<Art, string | null> = {
-  privat: null,
-  verein: "Vertretungsbefugt (z. B. Obfrau/Obmann)",
-  unternehmen: "Geschäftsführung (optional)",
-  schule: "Schulleitung",
-};
 
 /** Felder, die nur bei bestimmten Betreibern im Formular stehen */
 const NUR_BEI = {
@@ -73,6 +62,10 @@ export default function RechtlichesFormular({ werte, hostingVorschlag, blattlini
   const [laeuft, starten] = useTransition();
   const [art, setArt] = useState<Art>((["privat", "verein", "unternehmen", "schule"] as const).find((a) => a === werte.art) ?? "privat");
   const w = (k: keyof Werte) => werte[k] ?? "";
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
+  const NAME_LABEL: Record<Art, string> = t.nameLabel;
+  const VERTRETUNG: Record<Art, string | null> = t.vertretung;
 
   return (
     <form
@@ -83,64 +76,64 @@ export default function RechtlichesFormular({ werte, hostingVorschlag, blattlini
         starten(async () => setErgebnis(await rechtlichesSpeichern(null, daten)));
       }}
     >
-      <h2>Impressum &amp; Datenschutz</h2>
+      <h2>{t.rTitel}</h2>
       <p className="leise" style={{ margin: 0 }}>
-        Diese Angaben stehen öffentlich im <Link href="/impressum">Impressum</Link> und in der <Link href="/datenschutz">Datenschutzerklärung</Link>.
-        Verantwortlich ist, wer die Seite betreibt: du selbst, ein Verein, eine Firma – oder die Schule, wenn Prepped offiziell über die Schule läuft.
+        {t.rHilfe1} <Link href="/impressum">{t.rImpressum}</Link> {t.rHilfe2} <Link href="/datenschutz">{t.rDatenschutz}</Link>
+        {t.rHilfe3}
       </p>
 
       <div className="feld">
-        <label htmlFor="r-art">Wer betreibt Prepped?</label>
+        <label htmlFor="r-art">{t.rWer}</label>
         <Auswahl className="eingabe" id="r-art" name="art" value={art} onChange={(e) => setArt(e.target.value as Art)}>
-          <option value="privat">Ich als Privatperson</option>
-          <option value="verein">Ein Verein</option>
-          <option value="unternehmen">Ein Unternehmen</option>
-          <option value="schule">Die Schule</option>
+          <option value="privat">{t.rPrivat}</option>
+          <option value="verein">{t.rVerein}</option>
+          <option value="unternehmen">{t.rUnternehmen}</option>
+          <option value="schule">{t.rSchule}</option>
         </Auswahl>
       </div>
 
       <div className="formular-raster">
         <Feld id="name" label={NAME_LABEL[art]} defaultValue={w("name")} maxLength={160} />
-        <Feld id="email" label="E-Mail für Anfragen" type="email" defaultValue={w("email")} maxLength={200} />
+        <Feld id="email" label={t.rEmail} type="email" defaultValue={w("email")} maxLength={200} />
       </div>
       <Feld
         id="adresse"
-        label={art === "privat" ? "Anschrift" : "Sitz (Anschrift)"}
+        label={art === "privat" ? t.rAnschrift : t.rSitz}
         defaultValue={w("adresse")}
         maxLength={300}
-        placeholder="Straße Nr., PLZ Ort, Österreich"
-        hilfe="Pflicht im Impressum: eine Anschrift, an der man dich erreicht – kein Postfach."
+        placeholder={t.rAdressePlatz}
+        hilfe={t.rAdresseHilfe}
       />
       <div className="formular-raster">
-        <Feld id="telefon" label="Telefon (optional)" type="tel" defaultValue={w("telefon")} maxLength={40} placeholder="+43 …" />
-        <Feld id="beschreibung" label="Zusatz (optional)" defaultValue={w("beschreibung")} maxLength={300} placeholder="z. B. Schulprojekt der 8A" />
+        <Feld id="telefon" label={t.rTelefon} type="tel" defaultValue={w("telefon")} maxLength={40} placeholder="+43 …" />
+        <Feld id="beschreibung" label={t.rZusatz} defaultValue={w("beschreibung")} maxLength={300} placeholder={t.rZusatzPlatz} />
       </div>
 
       {VERTRETUNG[art] && <Feld id="vertretung" label={VERTRETUNG[art]!} defaultValue={w("vertretung")} maxLength={200} />}
 
       {art === "verein" && (
-        <Feld id="zvr" label="ZVR-Zahl" defaultValue={w("zvr")} inputMode="numeric" maxLength={10} hilfe="Aus dem Vereinsregister (9 oder 10 Ziffern)." />
+        <Feld id="zvr" label={t.rZvr} defaultValue={w("zvr")} inputMode="numeric" maxLength={10} hilfe={t.rZvrHilfe} />
       )}
 
       {art === "unternehmen" && (
         <>
-          <Feld id="gegenstand" label="Unternehmensgegenstand" defaultValue={w("gegenstand")} maxLength={300} placeholder="z. B. Entwicklung und Betrieb von Lernsoftware" />
+          <Feld id="gegenstand" label={t.rGegenstand} defaultValue={w("gegenstand")} maxLength={300} placeholder={t.rGegenstandPlatz} />
           <div className="formular-raster">
-            <Feld id="firmenbuch" label="Firmenbuchnummer (falls eingetragen)" defaultValue={w("firmenbuch")} maxLength={20} placeholder="FN 123456a" />
-            <Feld id="firmenbuchgericht" label="Firmenbuchgericht" defaultValue={w("firmenbuchgericht")} maxLength={120} placeholder="z. B. Handelsgericht Wien" />
-            <Feld id="uid" label="UID-Nummer (falls vorhanden)" defaultValue={w("uid")} maxLength={11} placeholder="ATU12345678" />
+            <Feld id="firmenbuch" label={t.rFirmenbuch} defaultValue={w("firmenbuch")} maxLength={20} placeholder="FN 123456a" />
+            <Feld id="firmenbuchgericht" label={t.rFirmenbuchgericht} defaultValue={w("firmenbuchgericht")} maxLength={120} placeholder={t.rFirmenbuchgerichtPlatz} />
+            <Feld id="uid" label={t.rUid} defaultValue={w("uid")} maxLength={11} placeholder="ATU12345678" />
           </div>
           <div className="formular-raster">
-            <Feld id="aufsicht" label="Aufsichtsbehörde (falls Gewerbe)" defaultValue={w("aufsicht")} maxLength={200} placeholder="z. B. Magistratisches Bezirksamt" />
-            <Feld id="kammer" label="Kammer (falls Mitglied)" defaultValue={w("kammer")} maxLength={200} placeholder="z. B. Wirtschaftskammer Wien" />
+            <Feld id="aufsicht" label={t.rAufsicht} defaultValue={w("aufsicht")} maxLength={200} placeholder={t.rAufsichtPlatz} />
+            <Feld id="kammer" label={t.rKammer} defaultValue={w("kammer")} maxLength={200} placeholder={t.rKammerPlatz} />
           </div>
         </>
       )}
 
       {art === "schule" && (
         <div className="formular-raster">
-          <Feld id="schulkennzahl" label="Schulkennzahl (optional)" defaultValue={w("schulkennzahl")} inputMode="numeric" maxLength={6} />
-          <Feld id="schulerhalter" label="Schulerhalter" defaultValue={w("schulerhalter")} maxLength={200} placeholder="z. B. Republik Österreich (Bund)" />
+          <Feld id="schulkennzahl" label={t.rSchulkennzahl} defaultValue={w("schulkennzahl")} inputMode="numeric" maxLength={6} />
+          <Feld id="schulerhalter" label={t.rSchulerhalter} defaultValue={w("schulerhalter")} maxLength={200} placeholder={t.rSchulerhalterPlatz} />
         </div>
       )}
 
@@ -152,37 +145,36 @@ export default function RechtlichesFormular({ werte, hostingVorschlag, blattlini
         ))}
 
       <div className="feld">
-        <label htmlFor="r-blattlinie">Grundlegende Richtung (Blattlinie)</label>
+        <label htmlFor="r-blattlinie">{t.rBlattlinie}</label>
         <textarea className="eingabe" id="r-blattlinie" name="blattlinie" rows={2} defaultValue={w("blattlinie")} maxLength={600} placeholder={blattlinieVorschlag} />
-        <span className="hilfe">Was die Seite will (§ 25 Mediengesetz). Leer lassen = der Text im Feld.</span>
+        <span className="hilfe">{t.rBlattlinieHilfe}</span>
       </div>
 
       <Feld
         id="dsb"
-        label="Datenschutzbeauftragte:r (falls bestellt)"
+        label={t.rDsb}
         defaultValue={w("dsb")}
         maxLength={300}
-        placeholder={art === "schule" ? "z. B. Datenschutzbeauftragte:r der Bildungsdirektion, E-Mail" : "Name und E-Mail"}
-        hilfe={art === "schule" ? "Schulen haben eine:n – meist bei der Bildungsdirektion." : "Für Privatpersonen und kleine Vereine meist nicht nötig."}
+        placeholder={art === "schule" ? t.rDsbPlatzSchule : t.rDsbPlatz}
+        hilfe={art === "schule" ? t.rDsbHilfeSchule : t.rDsbHilfe}
       />
 
-      <Feld id="hosting" label="Server (Hosting)" defaultValue={w("hosting") || hostingVorschlag} maxLength={300} hilfe="Wo die Seite läuft. Vorschlag: Oracle Cloud, Frankfurt." />
+      <Feld id="hosting" label={t.rHosting} defaultValue={w("hosting") || hostingVorschlag} maxLength={300} hilfe={t.rHostingHilfe} />
       <div className="feld">
-        <label htmlFor="r-ki">KI-Tutor läuft über</label>
+        <label htmlFor="r-ki">{t.rKi}</label>
         <Auswahl className="eingabe" id="r-ki" name="kiRegion" defaultValue={werte.kiRegion === "eu" ? "eu" : ""}>
-          <option value="">Anthropic direkt (USA) – Tutor fragt vorher um Einwilligung</option>
-          <option value="eu">Claude über einen EU-Anbieter (z. B. AWS Bedrock Frankfurt)</option>
+          <option value="">{t.rKiDirekt}</option>
+          <option value="eu">{t.rKiEu}</option>
         </Auswahl>
-        <span className="hilfe">Nur auf „EU“ stellen, wenn der Tutor technisch wirklich über einen EU-Anbieter läuft.</span>
+        <span className="hilfe">{t.rKiHilfe}</span>
       </div>
 
       <p className="leise klein" style={{ margin: 0 }}>
-        Die Texte sind nach österreichischem Recht (E-Commerce-Gesetz, Mediengesetz, DSGVO, DSG, TKG 2021) aufgebaut, ersetzen aber keine
-        Rechtsberatung. Läuft Prepped über die Schule, stimm die Angaben mit der Schulleitung bzw. der Bildungsdirektion ab.
+        {t.rRecht}
       </p>
-      {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"}`}>{ergebnis.text}</p>}
+      {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"}`}>{m(ergebnis.text)}</p>}
       <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
-        Speichern
+        {t.speichern}
       </button>
     </form>
   );

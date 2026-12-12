@@ -3,17 +3,21 @@ import Link from "next/link";
 import StoffBauKarten from "@/components/StoffBauKarten";
 import { HochladenFormular } from "@/components/StoffHochladen";
 import { fachNamen } from "@/lib/inhalte";
-import { budgetStand, dollar } from "@/lib/ki-bau";
+import { budgetStand } from "@/lib/ki-bau";
 import { kurseDerLehrkraft } from "@/lib/kurse";
 import { MATERIAL_ACCEPT, maxDateiMb } from "@/lib/material";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { lehrkraftPflicht } from "@/lib/session";
 import { stapelAnzeige, stoffBauListe } from "@/lib/stoff-bau";
-import { datumKurz } from "@/lib/zeit";
 import { lehrerStoffBauChatAktion, lehrerStoffBauEntscheiden, lehrerStoffBauStartenAktion, lehrerStoffBauThemaAktion } from "../aktionen";
 import { kostenSchaetzungAktion } from "./schaetzung";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { meldung } from "@/lib/texte/meldungen";
+import { datumKurzIn, geldIn, TEXTE } from "../texte";
 
-export const metadata: Metadata = { title: "Stoff hochladen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].hochladen.meta };
+}
 
 /**
  * Lehrkraft → Mein Stoff → Stoff hochladen: Material hochladen, die KI erkennt Fach und Themen und baut Seiten als Entwurf.
@@ -22,6 +26,10 @@ export const metadata: Metadata = { title: "Stoff hochladen" };
 export default async function LehrerHochladenSeite({ searchParams }: { searchParams: Promise<{ fach?: string }> }) {
   const { fach: startFach } = await searchParams;
   const ich = await lehrkraftPflicht();
+  const sprache = await spracheAktuell();
+  const tx = TEXTE[sprache];
+  const t = tx.hochladen;
+  const dollar = (mikro: number) => geldIn(mikro, sprache);
   const namen = await fachNamen();
   const [kurse, liste, budget, maxMb] = await Promise.all([kurseDerLehrkraft(ich, namen), stoffBauListe(ich.id), budgetStand(ich), maxDateiMb(ich.rolle)]);
   // Etappe 3: Grenzen laut Plan (Stapel pro Monat, Dateien, Übungen/Probetest, Nochmal)
@@ -36,23 +44,18 @@ export default async function LehrerHochladenSeite({ searchParams }: { searchPar
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
         <Link href="/unterricht/stoff" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Baukasten
+          {tx.zurueckBaukasten}
         </Link>
-        <span className="tag">Baukasten</span>
-        <h1>Stoff hochladen</h1>
-        <p className="lead">
-          Lade einfach alles hoch, was du hast: Mitschriften, PDFs, Fotos vom Heft oder der Tafel, Word, PowerPoint. Die KI erkennt selbst Fach und Themen und baut
-          passende Seiten. Vorher sagt dir die KI, was sie sieht und bauen würde, und fragt nach – gebaut wird erst mit „Jetzt bauen“. Zuerst ist alles ein Entwurf. Du gibst jedes Thema einzeln frei und kannst es dabei gleich einem Kurs zuweisen.
-        </p>
+        <span className="tag">{tx.baukasten}</span>
+        <h1>{t.titel}</h1>
+        <p className="lead">{t.lead}</p>
       </header>
 
       {!budget.aktiv ? (
-        <p className="meldung fehler">{budget.grund}</p>
+        <p className="meldung fehler">{meldung(budget.grund, sprache)}</p>
       ) : (
         budget.budget !== null && (
-          <p className="leise klein">
-            KI-Budget: {dollar(budget.verbraucht)} von {dollar(budget.budget)} diesen Monat verbraucht.
-          </p>
+          <p className="leise klein">{t.budget(dollar(budget.verbraucht), dollar(budget.budget))}</p>
         )
       )}
 
@@ -60,7 +63,7 @@ export default async function LehrerHochladenSeite({ searchParams }: { searchPar
         faecher={faecher}
         startFach={startFach}
         kurse={kursWahl}
-        pruefungen={pruefungen.map((p) => ({ id: p.dbId!, fach: p.fach, text: `${p.titel} · ${(p.kursId && kursName.get(p.kursId)) || p.fachName} · ${datumKurz(p.datum)}` }))}
+        pruefungen={pruefungen.map((p) => ({ id: p.dbId!, fach: p.fach, text: `${p.titel} · ${(p.kursId && kursName.get(p.kursId)) || p.fachName} · ${datumKurzIn(p.datum, sprache)}` }))}
         accept={MATERIAL_ACCEPT}
         maxMb={maxMb}
         aus={!budget.aktiv}

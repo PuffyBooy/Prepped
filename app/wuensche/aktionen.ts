@@ -73,6 +73,13 @@ export async function wunschAbschicken(_vorher: WunschErgebnis | null, formular:
           knopf: "Wünsche ansehen",
           pfad: "/unterricht/rueckmeldungen",
           art: "wunsch",
+          en: {
+            betreff: (kurs) => `New material request in ${kurs}`,
+            ueberzeile: (kurs) => `Request · ${kurs}`,
+            titel: "Someone would like some material.",
+            absaetze: (kurs) => [`${ich.benutzername} from ${kurs} would like something (${[ziel.fach, ziel.thema].filter(Boolean).join(" / ") || "general"}):`],
+            knopf: "View requests",
+          },
         })
       : adminBenachrichtigen("wunsch", `Neuer Wunsch von ${ich.benutzername}`, `${ich.benutzername} wünscht sich (${wo}):\n\n${geprueft.data.text}`, {
           text: "Wünsche ansehen",

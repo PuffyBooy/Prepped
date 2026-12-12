@@ -6,6 +6,9 @@ import { ARTEN, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefung
 import { datumKurz } from "@/lib/zeit";
 import { adminPflicht } from "@/lib/session";
 import { alleKlassen } from "@/lib/kurse";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { artName } from "@/app/pruefungen/texte";
+import { TEXTE } from "./texte";
 
 type Props = { searchParams: Promise<{ bearbeiten?: string }> };
 
@@ -13,6 +16,8 @@ type Props = { searchParams: Promise<{ bearbeiten?: string }> };
 export default async function AdminPruefungenSeite({ searchParams }: Props) {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   const ich = await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   const [faecher, alle, klassen] = await Promise.all([faecherLesen({ auchUnsichtbare: true }), pruefungenLesen({ auchUnsichtbare: true }), alleKlassen(ich)]);
   const { kommend, frueher } = aufteilen(alle);
   const bearbeitenId = (await searchParams).bearbeiten;
@@ -31,22 +36,22 @@ export default async function AdminPruefungenSeite({ searchParams }: Props) {
         <td>
           <b>{p.titel}</b>
           <div className="leise klein">
-            {p.fachName} · {p.art}
-            {p.klassen.length > 0 && <> · nur {p.klassen.map((k) => k.name).join(", ")}</>}
+            {p.fachName} · {artName(p.art, sprache)}
+            {p.klassen.length > 0 && t.nur(p.klassen.map((k) => k.name).join(", "))}
           </div>
         </td>
-        <td className="klein">{p.themen.length ? p.themen.map((t) => t.titel).join(", ") : <span className="leise">keine</span>}</td>
+        <td className="klein">{p.themen.length ? p.themen.map((th) => th.titel).join(", ") : <span className="leise">{t.keine}</span>}</td>
         <td>
           {p.quelle === "admin" ? (
             <div className="reihe" style={{ gap: 6, flexWrap: "nowrap" }}>
               <Link href={`/admin/pruefungen?bearbeiten=${p.id}`} className="knopf geist klein">
-                Bearbeiten
+                {t.bearbeiten}
               </Link>
               <PruefungLoeschen id={p.dbId!} titel={p.titel} />
             </div>
           ) : (
-            <span className="abzeichen grau" title={`Steht in inhalte/${p.fach}/pruefungen.json`}>
-              aus Datei
+            <span className="abzeichen grau" title={t.ausDateiTitel(p.fach)}>
+              {t.ausDatei}
             </span>
           )}
         </td>
@@ -78,17 +83,17 @@ export default async function AdminPruefungenSeite({ searchParams }: Props) {
       />
 
       <section className="panel">
-        <h2>Kommende Prüfungen</h2>
+        <h2>{t.kommende}</h2>
         {kommend.length === 0 ? (
-          <p className="leise">Keine.</p>
+          <p className="leise">{t.keineKommenden}</p>
         ) : (
           <div className="tabelle-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Datum</th>
-                  <th>Prüfung</th>
-                  <th>Themen</th>
+                  <th>{t.spalteDatum}</th>
+                  <th>{t.spaltePruefung}</th>
+                  <th>{t.spalteThemen}</th>
                   <th />
                 </tr>
               </thead>
@@ -104,7 +109,7 @@ export default async function AdminPruefungenSeite({ searchParams }: Props) {
 
       {frueher.length > 0 && (
         <section className="panel">
-          <h2>Frühere Prüfungen</h2>
+          <h2>{t.fruehere}</h2>
           <div className="tabelle-wrap">
             <table>
               <tbody>
@@ -118,8 +123,7 @@ export default async function AdminPruefungenSeite({ searchParams }: Props) {
       )}
 
       <p className="leise klein">
-        Prüfungen kannst du auch in einer Datei festlegen: <span className="mono">inhalte/&lt;fach&gt;/pruefungen.json</span> (siehe
-        NEUES-THEMA.md im Repository). Die erscheinen hier als „aus Datei“ und werden dort geändert.
+        {t.dateiHinweisVor} <span className="mono">inhalte/&lt;fach&gt;/pruefungen.json</span> {t.dateiHinweisNach}
       </p>
     </div>
   );

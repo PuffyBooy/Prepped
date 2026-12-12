@@ -19,15 +19,23 @@ import { endung } from "@/lib/mitschriften";
 import { lehrkraftPflicht } from "@/lib/session";
 import { darfThemaBearbeiten, seiteLesen, seiteRohLesen, seitenDesThemas, versionenLesen } from "@/lib/stoff";
 import { themaInfosLesen } from "@/lib/kurse";
-import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { meldung } from "@/lib/texte/meldungen";
+import { datumZeitIn } from "../../texte";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = { title: "Seite bearbeiten" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].seite.meta };
+}
 
 type Props = { params: Promise<{ id: string }> };
 
 /** Baukasten-Editor für eine Seite */
 export default async function SeiteBearbeiten({ params }: Props) {
   const ich = await lehrkraftPflicht();
+  const sprache = await spracheAktuell();
+  const tx = TEXTE[sprache];
+  const t = tx.seite;
   // Etappe 3: Hörfassung ist Plus (lib/plaene.ts)
   const plus = await plusAnzeige(ich);
   const id = Number.parseInt((await params).id, 10);
@@ -62,17 +70,16 @@ export default async function SeiteBearbeiten({ params }: Props) {
         <Link href={vorschlag ? `/${s.themaId}/${s.slug}` : `/unterricht/stoff/thema/${s.themaId}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
           ← {thema?.titel ?? s.themaId}
         </Link>
-        <span className="tag">{fach?.name ?? fachSlug} · {vorschlag ? "Vorschlag" : "Baukasten"}</span>
+        <span className="tag">{fach?.name ?? fachSlug} · {vorschlag ? t.vorschlag : t.baukasten}</span>
         <h1>{s.titel}</h1>
         {!vorschlag && (
           <Link href={`/baukasten/${s.id}`} className="knopf klein" style={{ justifySelf: "start" }}>
-            Im Baukasten öffnen
+            {t.oeffnen}
           </Link>
         )}
         {hatLayout && (
           <p className="meldung fehler" role="note">
-            Diese Seite hat Layout-Blöcke (Abschnitte, Spalten, Tabs …) aus dem neuen Baukasten. Hier stehen ihre Inhalte untereinander; wer hier speichert,
-            löst die Layouts auf (die alte Fassung bleibt in den Versionen). Besser im Baukasten bearbeiten.
+            {t.layout}
           </p>
         )}
       </header>
@@ -86,7 +93,7 @@ export default async function SeiteBearbeiten({ params }: Props) {
           podcast={hoer ? { id: hoer.id, status: hoer.status, titel: hoer.titel, dauerSek: hoer.dauerSek, skript: hoer.skript, fehler: hoer.fehler, datei: Boolean(hoer.datei), version: hoer.aktualisiertAm.getTime() } : null}
           bereit={stimme && !ich.demo}
           verwalten={!ich.demo}
-          stimmen={{ a: "Lehrerin", b: "Schüler" }}
+          stimmen={t.stimmen}
         />
         </PlusSperre>
       )}
@@ -110,9 +117,9 @@ export default async function SeiteBearbeiten({ params }: Props) {
           })),
           ...extra.map((m) => ({ ...m, url: "", kiLesbar: false })),
         ]}
-        versionen={versionen.map((v) => ({ id: v.id, text: `${datumMitZeit(v.erstelltAm)} – „${v.titel}“${v.grund ? ` (vor der ${v.grund})` : ""}` }))}
+        versionen={versionen.map((v) => ({ id: v.id, text: t.version(datumZeitIn(v.erstelltAm, sprache), v.titel, v.grund ? (tx.gruende[v.grund] ?? v.grund) : "") }))}
         ordnerVorschlaege={[...new Set(seiten.map((x) => x.ordner).filter(Boolean))]}
-        ki={{ aktiv: budget.aktiv, grund: budget.grund }}
+        ki={{ aktiv: budget.aktiv, grund: meldung(budget.grund, sprache) }}
         laufenderAuftrag={laufend?.id ?? null}
         vorschlag={vorschlag}
       />

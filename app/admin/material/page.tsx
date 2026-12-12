@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import MaterialKonfigFormular from "./MaterialKonfigFormular";
@@ -9,8 +10,12 @@ import { stimmEinstellungenLesen } from "@/lib/stimme";
 import { transkriptKostenMonat } from "@/lib/transkript";
 import { adminPflicht } from "@/lib/session";
 import { dollar } from "@/lib/ki-bau";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 
-export const metadata = { title: "Material & Videos" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 /**
  * Wie die Anfrage hier angekommen ist: Unsere nginx-Skripte setzen „X-Prepped-Upload-Max“ (die Grenze von nginx in MB).
@@ -28,6 +33,7 @@ async function nginxStand(noetig: number) {
 /** Admin → Medien → Einstellungen (früher System → Material & Videos); die Dateien selbst: /admin/medien */
 export default async function MaterialSeite() {
   await adminPflicht();
+  const t = TEXTE[await spracheAktuell()];
   const [e, stimme, kosten, ersparnis] = await Promise.all([materialEinstellungenLesen(), stimmEinstellungenLesen(), transkriptKostenMonat(), verkleinernErsparnis()]);
   const noetig = nginxGrenzeMb(e.videoMaxMb, e.mbLehrkraft);
   const nginx = await nginxStand(noetig);
@@ -38,35 +44,34 @@ export default async function MaterialSeite() {
         <MaterialKonfigFormular
           werte={e}
           grenzen={{ min: VIDEO_MB.min, max: VIDEO_MB.max, dateiMin: DATEI_MB.min, dateiMax: DATEI_MB.max, schueler: DATEI_MB.schueler, lehrkraft: DATEI_MB.lehrkraft, seitenMin: MAX_SEITEN.min, seitenMax: MAX_SEITEN.max }}
-          sprachen={STT_SPRACHEN.map((s) => ({ ...s }))}
-          modelle={STT_MODELLE.map((m) => ({ ...m }))}
+          sprachen={STT_SPRACHEN.map((s) => ({ ...s, name: t.sprachNamen[s.id] ?? s.name }))}
+          modelle={STT_MODELLE.map((m) => ({ ...m, name: t.modellNamen[m.id] ?? m.name }))}
           elevenKey={stimme.keyVorhanden}
         />
       </section>
 
-      <section className="panel stapel" id="mediathek" aria-label="Mediathek">
-        <h2>Mediathek</h2>
+      <section className="panel stapel" id="mediathek" aria-label={t.mediathekLabel}>
+        <h2>{t.mediathek}</h2>
         <p style={{ margin: 0 }}>
-          Verkleinern hat bisher <b>{groesse(ersparnis.gespart)}</b> gespart ({ersparnis.dateien} {ersparnis.dateien === 1 ? "Datei" : "Dateien"}).{" "}
-          <Link href="/admin/medien">Zur Medienablage →</Link>
+          {t.gespartVor} <b>{groesse(ersparnis.gespart)}</b>
+          {t.gespartNach(ersparnis.dateien)} <Link href="/admin/medien">{t.zurMedienablage}</Link>
         </p>
         <p className="leise klein" style={{ margin: 0 }}>
-          Neue Uploads werden von selbst verkleinert. Ältere Dateien (von vor dem Update, oder nach einem Fehler) kannst du hier nachträglich verkleinern
-          lassen – eine nach der anderen, mit wenig Rechenzeit.
+          {t.mediathekHinweis}
         </p>
         <AllesVerkleinern />
       </section>
 
-      <section className="panel stapel" id="nginx" aria-label="Webserver">
-        <h2>Webserver davor</h2>
+      <section className="panel stapel" id="nginx" aria-label={t.webserverLabel}>
+        <h2>{t.webserverTitel}</h2>
         {nginx.art === "kein-nginx" && (
           <p className="status-punkt ok">
-            <span aria-hidden>✓</span> Kein nginx davor (Caddy oder direkt) – dort gibt es keine zusätzliche Grenze für Uploads.
+            <span aria-hidden>✓</span> {t.keinNginx}
           </p>
         )}
         {nginx.art === "ok" && (
           <p className="status-punkt ok">
-            <span aria-hidden>✓</span> nginx erlaubt Uploads bis {nginx.grenze} MB – passt zu Videos bis {e.videoMaxMb} MB und Dateien bis {e.mbLehrkraft} MB.
+            <span aria-hidden>✓</span> {t.nginxOk(nginx.grenze, e.videoMaxMb, e.mbLehrkraft)}
           </p>
         )}
         {(nginx.art === "zu-klein" || nginx.art === "unbekannt") && (
@@ -74,28 +79,28 @@ export default async function MaterialSeite() {
             <p className="status-punkt fehlt">
               <span aria-hidden>!</span>{" "}
               {nginx.art === "zu-klein"
-                ? `nginx davor erlaubt nur ${nginx.grenze} MB – für Uploads bis ${Math.max(e.videoMaxMb, e.mbLehrkraft)} MB muss nginx neu eingestellt werden.`
-                : "nginx ist davor, aber seine Upload-Grenze ist unbekannt (ältere Einrichtung). Bitte einmal neu einstellen."}
+                ? t.nginxZuKlein(nginx.grenze, Math.max(e.videoMaxMb, e.mbLehrkraft))
+                : t.nginxUnbekannt}
             </p>
             <p className="leise klein" style={{ margin: 0 }}>
-              Am Server im Terminal im Ordner der Installation ausführen (danach diese Seite neu laden):
+              {t.befehlHinweis}
             </p>
             <pre className="befehl mono">{befehl}</pre>
           </div>
         )}
         <p className="leise klein" style={{ margin: 0 }}>
-          Uploads werden direkt auf die Platte geschrieben (nicht im Speicher gehalten), auch bei sehr großen Videos. Lange Uploads bei langsamer
-          Verbindung dürfen bis zu 3 Stunden dauern.
+          {t.uploadsHinweis}
         </p>
       </section>
 
-      <section className="panel stapel" aria-label="Kosten der Transkription">
-        <h2>Kosten diesen Monat</h2>
+      <section className="panel stapel" aria-label={t.kostenLabel}>
+        <h2>{t.kostenTitel}</h2>
         <p style={{ margin: 0 }}>
-          Transkription: <b>{dollar(kosten.kosten)}</b> für {kosten.videos} {kosten.videos === 1 ? "Video" : "Videos"} ({kosten.minuten} Minuten Ton).
+          {t.transkription} <b>{dollar(kosten.kosten)}</b>
+          {t.kostenStand(kosten.videos, kosten.minuten)}
         </p>
         <p className="leise klein" style={{ margin: 0 }}>
-          Zählt zum KI-Budget der Lehrkraft, die das Video hochgeladen hat. <Link href="/admin/system#ki-kosten">Alle KI-Kosten →</Link>
+          {t.kostenHinweis} <Link href="/admin/system#ki-kosten">{t.alleKosten}</Link>
         </p>
       </section>
     </div>

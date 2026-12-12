@@ -41,7 +41,7 @@ export default async function PostfachSeite({ searchParams }: Props) {
         <h1>
           <span className="mark">{t.titel}</span>
         </h1>
-        <p className="lead">{ich.rolle === "mitglied" ? t.lead : "Fragen, Wünsche und Einreichungen aus deinen Kursen."}</p>
+        <p className="lead">{ich.rolle === "mitglied" ? t.lead : t.leadLehrkraft}</p>
       </header>
       <div className="postfach-raster">
         <nav className="postfach-filter" aria-label={t.filter}>

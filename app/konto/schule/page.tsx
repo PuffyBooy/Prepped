@@ -17,6 +17,7 @@ export default async function SchulSeite() {
   const nutzer = await kontoNutzer();
   const sprache = await spracheAktuell();
   const t = TEXTE[sprache].schule;
+  const l = TEXTE[sprache].lehrkraft;
   const [schulen, klassen] = await Promise.all([kontoSchulen(nutzer.id), kontoKlassen(nutzer)]);
   const lehrkraft = nutzer.rolle !== "mitglied";
   return (
@@ -37,9 +38,9 @@ export default async function SchulSeite() {
         }))}
       />
       <section className="konto-karte" id="klassen">
-        <h2>{lehrkraft ? "Meine Klassen und Gruppen" : t.klassenTitel}</h2>
+        <h2>{lehrkraft ? l.klassenTitel : t.klassenTitel}</h2>
         {klassen.length === 0 ? (
-          <p className="leise klein">{lehrkraft ? "Du unterrichtest noch keine Klasse." : t.keineKlasse}</p>
+          <p className="leise klein">{lehrkraft ? l.keineKlasse : t.keineKlasse}</p>
         ) : (
           <div className="konto-zeilen">
             {klassen.map((k) => (
@@ -49,7 +50,7 @@ export default async function SchulSeite() {
                 </span>
                 <div className="konto-zeile-text">
                   <b>{k.name}</b>
-                  <span>{lehrkraft ? "du unterrichtest hier" : t.dabei}</span>
+                  <span>{lehrkraft ? l.hier : t.dabei}</span>
                 </div>
               </div>
             ))}

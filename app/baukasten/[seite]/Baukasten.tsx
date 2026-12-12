@@ -20,6 +20,8 @@ import { EINFACH_TYPEN, EinfachKi, KiZaehlerAnzeige, ModusSchalter, type Modi } 
 import { PlusMarke } from "@/components/PlusAbzeichen";
 import KiSeite from "./KiSeite";
 import { baukastenKiZaehlerAktion } from "./modus-aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 import { baukastenKiAktion, baukastenKlaerenAktion, baukastenSpeichernAktion, baukastenVersionenAktion, baukastenVersionHolenAktion, type Versionen } from "./aktionen";
 
 /**
@@ -50,10 +52,10 @@ type Props = {
 
 type Status = { art: "gespeichert" | "ungespeichert" | "speichert" | "fehler"; text?: string; am?: number };
 type Geraet = "computer" | "tablet" | "handy";
-const GERAETE: { id: Geraet; name: string; breite: number | null }[] = [
-  { id: "computer", name: "Computer", breite: null },
-  { id: "tablet", name: "Tablet", breite: 820 },
-  { id: "handy", name: "Handy", breite: 390 },
+const GERAETE: { id: Geraet; breite: number | null }[] = [
+  { id: "computer", breite: null },
+  { id: "tablet", breite: 820 },
+  { id: "handy", breite: 390 },
 ];
 
 const usePuck = createUsePuck();
@@ -63,36 +65,16 @@ const istLayoutTyp = (t: string) => (LAYOUT_KOMPONENTEN as readonly string[]).in
 const HILFE: Record<string, string> = {
   ...Object.fromEntries(BLOCK_TYPEN.map((t) => [t.typ, t.hilfe])),
   ...Object.fromEntries(LAYOUT_TYPEN.map((t) => [t.typ, t.hilfe])),
-  spalten2: "zwei Spalten nebeneinander, am Handy untereinander",
-  spalten3: "drei Spalten nebeneinander, am Handy untereinander",
 };
 
-/** Puck auf Deutsch */
-const WOERTER = {
-  "header-publish": "Veröffentlichen",
-  "header-undo": "Rückgängig",
-  "header-redo": "Wiederholen",
-  "action-selectparent": "Übergeordneten Baustein wählen",
-  "action-drag": "Ziehen zum Verschieben",
-  "action-duplicate": "Verdoppeln",
-  "action-delete": "Löschen",
-  "label-page": "Seite",
-  "label-component": "Baustein",
-  "outline-empty": "Noch keine Bausteine",
-  "outline-item-collapse": "Zuklappen",
-  "outline-item-expand": "Aufklappen",
-  "outline-header-title": "Aufbau",
-  "outline-header-collapseall": "Alle zuklappen",
-  "outline-item-duplicate": "Verdoppeln",
-  "outline-item-delete": "Löschen",
-  "drawer-category-collapse": "{title} zuklappen",
-  "drawer-category-expand": "{title} aufklappen",
-  "drawer-category-other": "Weitere",
-  "field-readonly": "Nur lesen",
-  "field-arrayitem-summary": "Eintrag {index}",
-  "field-arrayitem-duplicate": "Verdoppeln",
-  "field-arrayitem-delete": "Löschen",
-};
+/** Hilfetext eines Bausteins; Spalten aus der Sprachdatei */
+function hilfeVon(typ: string, t: (typeof TEXTE)["de"]) {
+  if (typ === "spalten2") return t.hilfeSpalten2;
+  if (typ === "spalten3") return t.hilfeSpalten3;
+  return HILFE[typ];
+}
+
+/** Puck auf Deutsch (bzw. in der Sprache der Seite): TEXTE[sprache].woerter */
 
 /* ------------------------------ Daten-Helfer ------------------------------ */
 
@@ -153,6 +135,7 @@ const Kontext = createContext<{
 const useBk = () => useContext(Kontext)!;
 
 export default function Baukasten({ seite, start, materialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, modi = null }: Props) {
+  const t = TEXTE[useSprache()];
   const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher }), [materialien, mathe, faecher]);
   const [startDaten] = useState<PuckDaten>(() => zuPuck(start));
   const [status, setStatus] = useState<Status>({ art: "gespeichert", am: new Date(gespeichertAm).getTime() });
@@ -173,18 +156,18 @@ export default function Baukasten({ seite, start, materialien, eigenesMaterial, 
       if (json === gespeichert.current && !version) return;
       setStatus({ art: "speichert" });
       const p = (async () => {
-        const r = await baukastenSpeichernAktion(seite.id, bloecke ?? JSON.parse(gespeichert.current), version).catch(() => ({ ok: false, text: "Keine Verbindung zum Server." }) as const);
+        const r = await baukastenSpeichernAktion(seite.id, bloecke ?? JSON.parse(gespeichert.current), version).catch(() => ({ ok: false, text: t.keineVerbindung }) as const);
         if (r.ok) {
           gespeichert.current = json;
           if ("versionen" in r && r.versionen) setVersionen(r.versionen);
-          setStatus(JSON.stringify(aktuell.current ?? []) === json || !aktuell.current ? { art: "gespeichert", am: Date.now(), text: "version" in r && r.version ? "Version gesichert" : undefined } : { art: "ungespeichert" });
+          setStatus(JSON.stringify(aktuell.current ?? []) === json || !aktuell.current ? { art: "gespeichert", am: Date.now(), text: "version" in r && r.version ? t.versionGesichert : undefined } : { art: "ungespeichert" });
         } else setStatus({ art: "fehler", text: r.text });
       })();
       laeuft.current = p;
       await p;
       laeuft.current = null;
     },
-    [seite.id],
+    [seite.id, t],
   );
 
   const geaendert = useCallback(
@@ -217,7 +200,7 @@ export default function Baukasten({ seite, start, materialien, eigenesMaterial, 
   return (
     <MatheInteraktiv an={mathe}>
     <FaecherBausteineAn an={faecher}>
-    <Puck config={config} data={startDaten} onChange={geaendert} iframe={{ enabled: false }} dictionary={WOERTER} overrides={{ drawerItem: PalettenEintrag }}>
+    <Puck config={config} data={startDaten} onChange={geaendert} iframe={{ enabled: false }} dictionary={t.woerter} overrides={{ drawerItem: PalettenEintrag }}>
       <Oberflaeche
         seite={seite}
         config={config}
@@ -258,6 +241,8 @@ function Oberflaeche({
   ki: Props["ki"];
   modi: Modi | null;
 }) {
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const dispatch = usePuck((s) => s.dispatch);
   const history = usePuck((s) => s.history);
   const selected = usePuck((s) => s.selectedItem);
@@ -340,13 +325,13 @@ function Oberflaeche({
   }, [speichern]);
 
   const versionHolen = async (id: number, text: string) => {
-    if (!window.confirm(`Diese Fassung zurückholen?\n${text}\n\nDie jetzige Fassung bleibt als Version erhalten.`)) return;
+    if (!window.confirm(t.versionHolenFrage(text))) return;
     const v = await baukastenVersionHolenAktion(seite.id, id);
-    if (!v) return setMeldung("Diese Version lässt sich nicht lesen.");
+    if (!v) return setMeldung(t.versionUnlesbar);
     await speichern(false);
     dispatch({ type: "setData", data: zuPuck(v.bloecke), recordHistory: true });
     setVersionenOffen(false);
-    setMeldung(`Version vom ${text.split(" – ")[0]} zurückgeholt – Rückgängig (Strg+Z) geht.`);
+    setMeldung(t.versionZurueck(text.split(" – ")[0]));
     // nach dem Einsetzen sofort speichern, die bisherige Fassung kommt in die Versionen
     setTimeout(() => void speichern(true), 50);
   };
@@ -355,12 +340,12 @@ function Oberflaeche({
   const breite = GERAETE.find((g) => g.id === geraet)!;
   const statusText =
     status.art === "speichert"
-      ? "Speichert …"
+      ? t.speichert
       : status.art === "ungespeichert"
-        ? "Ungespeicherte Änderungen"
+        ? t.ungespeichert
         : status.art === "fehler"
-          ? `Nicht gespeichert: ${status.text}`
-          : `${status.text ?? `${sichtbar ? "Veröffentlicht" : "Entwurf"} · gespeichert`}${jetzt === null ? "" : ` · ${vorZeit(jetzt - (status.am ?? jetzt))}`}`;
+          ? t.nichtGespeichert(m(status.text) ?? "")
+          : `${status.text ?? `${sichtbar ? t.veroeffentlicht : t.entwurf} · ${t.gespeichert}`}${jetzt === null ? "" : ` · ${vorZeit(jetzt - (status.am ?? jetzt), t)}`}`;
   const hilfeTyp = selected?.type ?? "";
   const startPanel = anzahl === 0 && !startZu;
   // „Mit KI aus Material“: Lehrkräfte → KI aus Material auf der Seite des Themas; Schüler:innen → KI-Knopf (Einfach)
@@ -384,32 +369,32 @@ function Oberflaeche({
           <Link
             href={seite.schueler ? `/${seite.themaId}/${seite.slug}` : `/unterricht/stoff/thema/${seite.themaId}`}
             className="knopf geist klein"
-            aria-label={seite.schueler ? "Zurück zur Lernseite" : "Zurück zum Thema"}
+            aria-label={seite.schueler ? t.zurueckLernseite : t.zurueckThema}
           >
             ←
           </Link>
           <div className="bkx-leiste-titel">
             <b>
               {seite.titel}
-              {seite.gruppeId !== null && seite.schueler && seite.beta !== false && <BetaAbzeichen titel="Neu: Lernstoff der Gruppe selbst nachbessern" />}
+              {seite.gruppeId !== null && seite.schueler && seite.beta !== false && <BetaAbzeichen titel={t.betaTitel} />}
             </b>
             <span className={`bkx-status bkx-status-${status.art}`} role="status" aria-live="polite" data-speichern={status.art}>
               {statusText}
             </span>
           </div>
-          <div className="bkx-gruppe" role="group" aria-label="Rückgängig und Wiederholen">
-            <button type="button" className="knopf geist klein" title="Rückgängig (Strg+Z)" aria-label="Rückgängig" disabled={!history.hasPast} onClick={() => history.back()}>
+          <div className="bkx-gruppe" role="group" aria-label={t.rueckWieder}>
+            <button type="button" className="knopf geist klein" title={t.rueckgaengigTitel} aria-label={t.rueckgaengig} disabled={!history.hasPast} onClick={() => history.back()}>
               ↶
             </button>
-            <button type="button" className="knopf geist klein" title="Wiederholen (Strg+Y)" aria-label="Wiederholen" disabled={!history.hasFuture} onClick={() => history.forward()}>
+            <button type="button" className="knopf geist klein" title={t.wiederholenTitel} aria-label={t.wiederholen} disabled={!history.hasFuture} onClick={() => history.forward()}>
               ↷
             </button>
           </div>
           {!einfach && (
-          <div className="bkx-geraete" role="radiogroup" aria-label="Vorschau-Breite">
+          <div className="bkx-geraete" role="radiogroup" aria-label={t.vorschauBreite}>
             {GERAETE.map((g) => (
               <button key={g.id} type="button" role="radio" aria-checked={geraet === g.id} className={geraet === g.id ? "aktiv" : ""} onClick={() => setGeraet(g.id)}>
-                {g.name}
+                {t.geraete[g.id]}
               </button>
             ))}
           </div>
@@ -429,20 +414,20 @@ function Oberflaeche({
                 if (!versionenOffen) setVersionen(await baukastenVersionenAktion(seite.id));
               }}
             >
-              Verlauf
+              {t.verlauf}
             </button>
             {versionenOffen && (
-              <div className="bkx-versionen panel" role="dialog" aria-label="Verlauf">
-                <p className="leise">Frühere Fassungen dieser Seite (die letzten 30). Strg+S sichert die jetzige Fassung.</p>
+              <div className="bkx-versionen panel" role="dialog" aria-label={t.verlauf}>
+                <p className="leise">{t.verlaufText}</p>
                 {versionen.length === 0 ? (
-                  <p className="leise">Noch nichts im Verlauf.</p>
+                  <p className="leise">{t.verlaufLeer}</p>
                 ) : (
                   <ul>
                     {versionen.map((v) => (
                       <li key={v.id}>
                         <span>{v.text}</span>
                         <button type="button" className="knopf geist klein" onClick={() => void versionHolen(v.id, v.text)}>
-                          Zurückholen
+                          {t.zurueckholen}
                         </button>
                       </li>
                     ))}
@@ -453,7 +438,7 @@ function Oberflaeche({
           </div>
           )}
           <Link href={`/${seite.themaId}/${seite.slug}`} target="_blank" className="knopf geist klein">
-            Vorschau
+            {t.vorschau}
           </Link>
           {/* Veröffentlichen/Verstecken nur für Lehrkräfte (die Aktionen prüfen das auch am Server). Der alte Editor hat
               keinen Knopf mehr, seine Adresse /unterricht/stoff/seite/<id> bleibt (Vorschläge, Links von früher). */}
@@ -467,29 +452,29 @@ function Oberflaeche({
                   await speichern(false);
                   const r = await seiteSichtbarAktion(seite.id, !sichtbar);
                   if (r.ok) setSichtbar(!sichtbar);
-                  setMeldung(r.text);
+                  setMeldung(m(r.text) ?? r.text);
                 }}
               >
-                {sichtbar ? "Verstecken" : "Veröffentlichen"}
+                {sichtbar ? t.verstecken : t.veroeffentlichen}
               </button>
             </>
           )}
         </header>
 
-        <aside className="bkx-palette" aria-label="Bausteine">
+        <aside className="bkx-palette" aria-label={t.bausteine}>
           {!einfach && (
           <>
           <label className="bkx-suche">
-            <span className="sr-only">Baustein suchen</span>
-            <input type="search" placeholder="Baustein suchen" value={suche} onChange={(e) => setSuche(e.target.value)} />
-            <kbd title="Taste / öffnet das Baustein-Menü">/</kbd>
+            <span className="sr-only">{t.bausteinSuchen}</span>
+            <input type="search" placeholder={t.bausteinSuchen} value={suche} onChange={(e) => setSuche(e.target.value)} />
+            <kbd title={t.menueTaste}>/</kbd>
           </label>
           <div className="bkx-reiter" role="tablist">
             {(
               [
-                ["bloecke", "Bausteine"],
-                ["vorlagen", "Vorlagen"],
-                ["gliederung", "Aufbau"],
+                ["bloecke", t.bausteine],
+                ["vorlagen", t.vorlagen],
+                ["gliederung", t.aufbau],
               ] as const
             ).map(([id, name]) => (
               <button key={id} type="button" role="tab" aria-selected={links === id} onClick={() => setLinks(id)}>
@@ -502,12 +487,12 @@ function Oberflaeche({
           <div className="bkx-palette-inhalt">
             {einfach ? (
               <>
-                <p className="leise klein">Tippe einen Baustein an – er kommt nach dem gewählten.</p>
+                <p className="leise klein">{t.einfachTipp}</p>
                 <Puck.Components />
               </>
             ) : links === "bloecke" && (
               <>
-                <p className="leise klein">Antippen oder auf die Seite ziehen.</p>
+                <p className="leise klein">{t.profiTipp}</p>
                 <Puck.Components />
               </>
             )}
@@ -515,10 +500,10 @@ function Oberflaeche({
               <ul className="bkx-vorlagen">
                 {VORLAGEN.map((v) => (
                   <li key={v.id}>
-                    <b>{v.name}</b>
-                    <span className="leise">{v.hilfe}</span>
+                    <b>{t.vorlagenTexte[v.id]?.name ?? v.name}</b>
+                    <span className="leise">{t.vorlagenTexte[v.id]?.hilfe ?? v.hilfe}</span>
                     <button type="button" className="knopf geist klein" onClick={() => einfuegen(zuPuck(v.bloecke()).content)}>
-                      Einsetzen
+                      {t.einsetzen}
                     </button>
                   </li>
                 ))}
@@ -530,8 +515,8 @@ function Oberflaeche({
 
         <main className="bkx-leinwand" ref={leinwand}>
           <p className="bkx-leinwand-info leise">
-            {breite.name}
-            {breite.breite ? ` · ${breite.breite} px` : ""} · {anzahl} {anzahl === 1 ? "Baustein" : "Bausteine"}
+            {t.geraete[breite.id]}
+            {breite.breite ? ` · ${breite.breite} px` : ""} · {t.anzahl(anzahl)}
           </p>
           {modi && (einfach || kiOffen) && !startPanel && (
             <EinfachKi
@@ -562,39 +547,39 @@ function Oberflaeche({
             <div className="bkx-start-huelle" hidden={startPanel}>
               <Puck.Preview />
               <button type="button" className="bkx-neu" data-ki={ki.aktiv && !einfach ? "ja" : "nein"} onClick={() => setMenue(true)}>
-                Tippe <kbd>/</kbd> für einen neuen Baustein
-                {ki.aktiv && !einfach ? " – KI-Hilfe gibt's rechts, sobald du etwas anklickst" : ""}.
+                {t.neuVor}<kbd>/</kbd>{t.neuNach}
+                {ki.aktiv && !einfach ? t.neuKi : ""}.
               </button>
             </div>
           </div>
           {meldung && (
             <p className="bkx-meldung" role="status">
               {meldung}{" "}
-              <button type="button" className="knopf geist klein" onClick={() => setMeldung("")} aria-label="Meldung schließen">
+              <button type="button" className="knopf geist klein" onClick={() => setMeldung("")} aria-label={t.meldungSchliessen}>
                 ✕
               </button>
             </p>
           )}
         </main>
 
-        <aside className="bkx-eigenschaften" aria-label="Eigenschaften">
+        <aside className="bkx-eigenschaften" aria-label={t.eigenschaften}>
           {selected ? (
             <>
               <header className="bkx-eig-kopf">
                 <b>{String(config.components[selected.type]?.label ?? selected.type)}</b>
-                <span className="leise">{HILFE[selected.type === "spalten2" || selected.type === "spalten3" ? selected.type : hilfeTyp] ?? ""}</span>
+                <span className="leise">{hilfeVon(selected.type === "spalten2" || selected.type === "spalten3" ? selected.type : hilfeTyp, t) ?? ""}</span>
               </header>
               <Puck.Fields />
               {!einfach && <KiBereich seite={seite} ki={ki} eigenesMaterial={eigenesMaterial} setMeldung={setMeldung} modi={modi} zaehler={zaehler} setZaehler={setZaehler} />}
             </>
           ) : (
             <div className="bkx-eig-leer">
-              <b>Nichts ausgewählt</b>
-              <p className="leise">Klick auf der Seite etwas an – hier kannst du es dann ändern.</p>
+              <b>{t.nichtsGewaehlt}</b>
+              <p className="leise">{t.nichtsGewaehltText}</p>
               {!einfach && (
                 <details className="bkx-kuerzel">
-                  <summary>? Tastenkürzel</summary>
-                  <p className="leise">/ neuer Baustein · Strg+Z rückgängig · Strg+Y wiederholen · Strg+S speichern und in den Verlauf · Entf löscht den gewählten Baustein.</p>
+                  <summary>{t.kuerzel}</summary>
+                  <p className="leise">{t.kuerzelText}</p>
                 </details>
               )}
             </div>
@@ -606,13 +591,13 @@ function Oberflaeche({
   );
 }
 
-function vorZeit(ms: number) {
+function vorZeit(ms: number, t: (typeof TEXTE)["de"]) {
   const s = Math.max(0, Math.round(ms / 1000));
-  if (s < 10) return "gerade eben";
-  if (s < 60) return `vor ${s} s`;
+  if (s < 10) return t.vorZeit.geradeEben;
+  if (s < 60) return t.vorZeit.s(s);
   const m = Math.round(s / 60);
-  if (m < 60) return `vor ${m} min`;
-  return `vor ${Math.round(m / 60)} h`;
+  if (m < 60) return t.vorZeit.min(m);
+  return t.vorZeit.h(Math.round(m / 60));
 }
 
 /* ------------------------------ Start-Panel ------------------------------ */
@@ -623,22 +608,23 @@ type StartKi = { href: string } | { onClick: () => void } | null;
 /** Erstes Öffnen einer leeren Seite: „Womit willst du anfangen?“ – KI, leer, Vorlagen (nur Lehrkräfte) und drei Tipps */
 function StartPanel({ ki, leer, lehrkraft }: { ki: StartKi; leer: () => void; lehrkraft: boolean }) {
   const { einfuegen } = useBk();
+  const t = TEXTE[useSprache()];
   const kiInhalt = (
     <>
       <span className="ikon-kachel lime">
         <Ikon name="kamera" />
       </span>
       <span>
-        <b>Mit KI aus Material</b>
-        <span className="leise">Foto, PDF oder Folien – die KI baut einen Entwurf.</span>
+        <b>{t.kiAusMaterial}</b>
+        <span className="leise">{t.kiAusMaterialText}</span>
       </span>
     </>
   );
   return (
     <section className="bkx-start" aria-labelledby="bkx-start-titel" data-start-panel>
-      <h2 id="bkx-start-titel">Womit willst du anfangen?</h2>
+      <h2 id="bkx-start-titel">{t.startTitel}</h2>
       <p className="leise">
-        {lehrkraft ? "Alles lässt sich danach ändern. Deine Klasse sieht nichts, bis du veröffentlichst." : "Alles lässt sich danach ändern."}
+        {lehrkraft ? t.startLehrkraft : t.startSchueler}
       </p>
       <div className="bkx-start-wege">
         {ki &&
@@ -656,14 +642,14 @@ function StartPanel({ ki, leer, lehrkraft }: { ki: StartKi; leer: () => void; le
             <Ikon name="stift" />
           </span>
           <span>
-            <b>Leer starten</b>
-            <span className="leise">Baustein für Baustein selbst bauen.</span>
+            <b>{t.leerStarten}</b>
+            <span className="leise">{t.leerStartenText}</span>
           </span>
         </button>
       </div>
       {lehrkraft && (
         <>
-          <p className="bkx-start-trenner">Oder mit einer Vorlage</p>
+          <p className="bkx-start-trenner">{t.oderVorlage}</p>
           <ul className="bkx-start-vorlagen">
             {VORLAGEN.map((v) => (
               <li key={v.id}>
@@ -677,8 +663,8 @@ function StartPanel({ ki, leer, lehrkraft }: { ki: StartKi; leer: () => void; le
                       </span>
                     ))}
                   </span>
-                  <b>{v.name}</b>
-                  <span className="leise">{v.kurz}</span>
+                  <b>{t.vorlagenTexte[v.id]?.name ?? v.name}</b>
+                  <span className="leise">{t.vorlagenTexte[v.id]?.kurz ?? v.kurz}</span>
                 </button>
               </li>
             ))}
@@ -687,14 +673,14 @@ function StartPanel({ ki, leer, lehrkraft }: { ki: StartKi; leer: () => void; le
       )}
       <ul className="bkx-start-tipps">
         <li>
-          <kbd>/</kbd> Tippe /, um einen Baustein einzufügen
+          <kbd>/</kbd>{t.tippSlash}
         </li>
         <li>
-          <Ikon name="stift" groesse={16} /> Klick auf etwas, um es zu ändern
+          <Ikon name="stift" groesse={16} />{t.tippKlick}
         </li>
         {lehrkraft && (
           <li>
-            <Ikon name="haken" groesse={16} /> Veröffentlichen, wenn du fertig bist
+            <Ikon name="haken" groesse={16} />{t.tippVeroeffentlichen}
           </li>
         )}
       </ul>
@@ -707,6 +693,7 @@ function StartPanel({ ki, leer, lehrkraft }: { ki: StartKi; leer: () => void; le
 /** Ein Eintrag der Palette: ziehen (Puck) oder anklicken (einfügen); die Suche blendet aus */
 function PalettenEintrag({ name }: { children: ReactNode; name: string }) {
   const { config, suche, einfuegen, einfach } = useBk();
+  const t = TEXTE[useSprache()];
   const label = String(config.components[name]?.label ?? name);
   // Etappe 15: im Einfach-Modus nur die wenigen Bausteine (ausgeblendet wie bei der Suche)
   if (einfach && !EINFACH_TYPEN.includes(name)) return <div className="bkx-pal" hidden />;
@@ -719,7 +706,7 @@ function PalettenEintrag({ name }: { children: ReactNode; name: string }) {
       data-typ={name}
       role="button"
       tabIndex={0}
-      title={HILFE[name] ?? ""}
+      title={hilfeVon(name, t) ?? ""}
       onClick={() => einfuegen([neuerEintrag(config, name)])}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -737,6 +724,7 @@ function PalettenEintrag({ name }: { children: ReactNode; name: string }) {
 
 function BlockMenue({ schliessen }: { schliessen: () => void }) {
   const { config, einfuegen, einfach } = useBk();
+  const t = TEXTE[useSprache()];
   const [s, setS] = useState("");
   const [markiert, setMarkiert] = useState(0);
   const alle = useMemo(
@@ -754,12 +742,12 @@ function BlockMenue({ schliessen }: { schliessen: () => void }) {
   };
   return (
     <div className="bkx-menue-huelle" onMouseDown={(e) => e.target === e.currentTarget && schliessen()}>
-      <div className="bkx-menue panel" role="dialog" aria-label="Baustein einfügen">
+      <div className="bkx-menue panel" role="dialog" aria-label={t.bausteinEinfuegen}>
         <input
           autoFocus
           type="search"
-          placeholder="Baustein einfügen – tippen zum Suchen"
-          aria-label="Baustein suchen"
+          placeholder={t.menuePlatzhalter}
+          aria-label={t.bausteinSuchen}
           value={s}
           onChange={(e) => {
             setS(e.target.value);
@@ -779,7 +767,7 @@ function BlockMenue({ schliessen }: { schliessen: () => void }) {
             }
           }}
         />
-        <ul role="listbox" aria-label="Bausteine">
+        <ul role="listbox" aria-label={t.bausteine}>
           {treffer.map((x, i) => (
             <li key={x.typ} role="option" aria-selected={i === markiert}>
               <button type="button" data-typ={x.typ} onMouseEnter={() => setMarkiert(i)} onClick={() => nehmen(x.typ)}>
@@ -788,7 +776,7 @@ function BlockMenue({ schliessen }: { schliessen: () => void }) {
               </button>
             </li>
           ))}
-          {!treffer.length && <li className="leise">Kein Baustein gefunden.</li>}
+          {!treffer.length && <li className="leise">{t.keinBaustein}</li>}
         </ul>
       </div>
     </div>
@@ -815,6 +803,8 @@ function KiBereich({
   zaehler?: { uebrig: number; limit: number } | null;
   setZaehler?: (z: { uebrig: number; limit: number }) => void;
 }) {
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const selected = usePuck((s) => s.selectedItem);
   const dispatch = usePuck((s) => s.dispatch);
   const getPuck = useGetPuck();
@@ -846,11 +836,11 @@ function KiBereich({
     if (!block) return;
     setLaeuft(aktion);
     setMeldung("");
-    const r = await baukastenKiAktion(seite.id, aktion, block, aktion === "upload" ? material : [], aktion === "wunsch" ? auftrag : "").catch(() => ({ ok: false as const, text: "Keine Verbindung zum Server." }));
+    const r = await baukastenKiAktion(seite.id, aktion, block, aktion === "upload" ? material : [], aktion === "wunsch" ? auftrag : "").catch(() => ({ ok: false as const, text: t.keineVerbindung }));
     setLaeuft(null);
     // Etappe 15: KI-Zähler nachziehen (ein Fehlversuch zählt nicht)
     if (zaehler && setZaehler) void baukastenKiZaehlerAktion().then(setZaehler, () => {});
-    if (!r.ok) return setMeldung(r.text);
+    if (!r.ok) return setMeldung(m(r.text) ?? r.text);
     const neu = zuPuck(r.ergebnis.bloecke).content.map((e) => ({ ...e, props: { ...e.props, id: `${e.type}-${neueId()}` } }));
     const daten = structuredClone(getPuck().appState.data) as PuckDaten;
     const f = finden(daten.content, selected.props.id);
@@ -862,34 +852,34 @@ function KiBereich({
       if (slot) slot.splice(0, slot.length, ...neu);
     } else f.liste.splice(f.index + 1, 0, ...neu);
     dispatch({ type: "setData", data: daten, recordHistory: true });
-    setMeldung(`KI: ${r.ergebnis.bloecke.length} ${r.ergebnis.bloecke.length === 1 ? "Baustein" : "Bausteine"} ${r.ergebnis.ersetzen ? "ersetzt" : "eingefügt"} – Strg+Z macht es rückgängig.${r.ergebnis.hinweis ? ` Hinweis: ${r.ergebnis.hinweis}` : ""}`);
+    setMeldung(t.kiBausteinFertig(r.ergebnis.bloecke.length, r.ergebnis.ersetzen, r.ergebnis.hinweis));
   };
 
   const knopf = (aktion: "verbessern" | "einfacher" | "uebung", name: string, aus = false) => (
     <button type="button" className="knopf geist klein" disabled={!ki.aktiv || Boolean(laeuft) || nurMedien || aus} onClick={() => void los(aktion)}>
-      {laeuft === aktion ? "KI arbeitet …" : name}
+      {laeuft === aktion ? t.kiArbeitet : name}
     </button>
   );
 
   return (
-    <section className="bkx-ki" aria-label="KI für diesen Baustein">
-      <span className="tag">KI für diesen Baustein</span>
+    <section className="bkx-ki" aria-label={t.kiBaustein}>
+      <span className="tag">{t.kiBaustein}</span>
       {modi && (
         <span className="bkx-ki-plus">
           <PlusMarke funktion="baukasten_ki" phase={modi.phase} />
           <KiZaehlerAnzeige zaehler={zaehler} />
         </span>
       )}
-      {!ki.aktiv && <p className="leise klein">{ki.grund}</p>}
-      {nurMedien && ki.aktiv && <p className="leise klein">Bilder, Videos, Dateien und Links bearbeitet die KI nicht.</p>}
-      {knopf("verbessern", "Verbessern")}
-      {knopf("einfacher", "Einfacher erklären")}
-      {knopf("uebung", "Übung daraus erzeugen")}
+      {!ki.aktiv && <p className="leise klein">{m(ki.grund)}</p>}
+      {nurMedien && ki.aktiv && <p className="leise klein">{t.nurMedien}</p>}
+      {knopf("verbessern", t.verbessern)}
+      {knopf("einfacher", t.einfacher)}
+      {knopf("uebung", t.uebung)}
       <button type="button" className="knopf geist klein" aria-expanded={uploadOffen} disabled={!ki.aktiv || Boolean(laeuft)} onClick={() => setUploadOffen((o) => !o)}>
-        {laeuft === "upload" ? "KI arbeitet …" : "Aus Upload ergänzen"}
+        {laeuft === "upload" ? t.kiArbeitet : t.ausUpload}
       </button>
       <button type="button" className="knopf geist klein" aria-expanded={wunschOffen} disabled={!ki.aktiv || Boolean(laeuft) || nurMedien} onClick={() => setWunschOffen((o) => !o)}>
-        {laeuft === "wunsch" ? "KI arbeitet …" : "Eigener Wunsch …"}
+        {laeuft === "wunsch" ? t.kiArbeitet : t.eigenerWunsch}
       </button>
       {wunschOffen && !nurMedien && (
         <div className="bkx-ki-wunsch">
@@ -906,7 +896,7 @@ function KiBereich({
           ) : (
             <>
               <label htmlFor="bkx-wunsch" className="klein">
-                Was soll die KI mit diesem Baustein tun?
+                {t.wunschFrage}
               </label>
               <textarea
                 className="eingabe"
@@ -916,13 +906,13 @@ function KiBereich({
                 maxLength={2000}
                 value={wunsch}
                 onChange={(e) => setWunsch(e.target.value)}
-                placeholder="z. B. Mach daraus eine Tabelle mit Beispielen und füge 3 Übungen an."
+                placeholder={t.wunschPlatzhalter}
               />
               <button type="button" className="knopf klein" disabled={wunsch.trim().length < 3 || Boolean(laeuft) || !block} onClick={() => block && setKlaeren({ wunsch: wunsch.trim(), block })}>
-                💬 Mit der KI besprechen
+                {t.besprechen}
               </button>
               <button type="button" className="knopf geist klein" disabled={wunsch.trim().length < 3 || Boolean(laeuft)} onClick={() => void los("wunsch", wunsch.trim())}>
-                Gleich bauen
+                {t.gleichBauen}
               </button>
             </>
           )}
@@ -932,8 +922,8 @@ function KiBereich({
         <div className="bkx-ki-upload">
           {eigenesMaterial.length === 0 ? (
             <p className="leise klein">
-              Noch kein Material in diesem Thema.{" "}
-              {seite.gruppeId ? <Link href={`${seite.gruppenLink ?? "/gruppen"}/hochladen`}>Unterlagen hochladen</Link> : seite.schueler ? <Link href="/hochladen">Unterlagen hochladen</Link> : <Link href={`/unterricht/stoff/thema/${seite.themaId}`}>Material hochladen</Link>}
+              {t.keinMaterial}{" "}
+              {seite.gruppeId ? <Link href={`${seite.gruppenLink ?? "/gruppen"}/hochladen`}>{t.unterlagenHochladen}</Link> : seite.schueler ? <Link href="/hochladen">{t.unterlagenHochladen}</Link> : <Link href={`/unterricht/stoff/thema/${seite.themaId}`}>{t.materialHochladen}</Link>}
             </p>
           ) : (
             <>
@@ -944,7 +934,7 @@ function KiBereich({
                 </label>
               ))}
               <button type="button" className="knopf klein" disabled={!material.length || Boolean(laeuft)} onClick={() => void los("upload")}>
-                Ergänzen
+                {t.ergaenzen}
               </button>
             </>
           )}

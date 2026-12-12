@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Auswahl from "@/components/Auswahl";
 import AutoFilter from "@/components/AutoFilter";
@@ -6,24 +7,29 @@ import { doppelteDateien } from "@/lib/material";
 import { ARTEN, medienKopf, medienListe, medienOrdner, ordnerLesen, ordnerWert, PRO_SEITE, SORTIERUNGEN, type Art, type OrdnerEintrag, type Sortierung } from "@/lib/medienablage";
 import { materialFundorte } from "@/lib/mediathek";
 import { adminPflicht } from "@/lib/session";
+import { SPRACHEN, type Sprache } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
 import { datumMitZeit } from "@/lib/zeit";
 import { transkriptStand } from "@/lib/zeitmarken";
 import { videoLinkLesen } from "@/lib/bloecke";
 import { OrdnerKasten, ZeileAktionen, ZusammenlegenKnopf } from "./Medien";
 import css from "./medien.module.css";
+import { TEXTE } from "./texte";
 
-export const metadata = { title: "Medienablage" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 type Props = { searchParams: Promise<{ o?: string; q?: string; art?: string; sort?: string; seite?: string }> };
 
 /** Größe lesbar: unter 1 MB in KB, ab 1 GB in GB */
-function groesse(b: number) {
+function groesse(b: number, sprache: Sprache = "de") {
+  const komma = sprache === "de" ? "," : ".";
   if (b <= 0) return "0 KB";
   if (b < 1024 * 1024) return `${Math.max(1, Math.round(b / 1024))} KB`;
-  if (b < 1024 ** 3) return `${(b / 1024 ** 2).toFixed(b < 10 * 1024 ** 2 ? 1 : 0).replace(".", ",")} MB`;
-  return `${(b / 1024 ** 3).toFixed(1).replace(".", ",")} GB`;
+  if (b < 1024 ** 3) return `${(b / 1024 ** 2).toFixed(b < 10 * 1024 ** 2 ? 1 : 0).replace(".", komma)} MB`;
+  return `${(b / 1024 ** 3).toFixed(1).replace(".", komma)} GB`;
 }
-const zahl = (n: number) => n.toLocaleString("de-AT");
 
 function symbol(m: { art: string; typ: string }) {
   if (m.art === "link") return "🔗";
@@ -34,8 +40,6 @@ function symbol(m: { art: string; typ: string }) {
   return "📎";
 }
 
-const TRANSKRIPT = { "": "kein Transkript", wartet: "Transkript wartet", laeuft: "Transkript läuft", fertig: "Transkript fertig", fehler: "Transkript-Fehler" } as const;
-
 /**
  * Admin → Medien → Medienablage: alle Dateien, Videos und Links aller Lehrkräfte an einem Ort. Suchen, filtern, nach „Ordnern“
  * (Fach, Schule, Person, ohne Thema, doppelt, groß, unbenutzt) eingrenzen – alles in der Adresse, damit Links teilbar sind.
@@ -44,6 +48,10 @@ const TRANSKRIPT = { "": "kein Transkript", wartet: "Transkript wartet", laeuft:
 export default async function MedienSeite({ searchParams }: Props) {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   const ich = await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const zahl = (n: number) => n.toLocaleString(SPRACHEN[sprache].intl);
+  const gr = (b: number) => groesse(b, sprache);
   const p = await searchParams;
   const ordner = ordnerLesen(p.o);
   const o = ordnerWert(ordner);
@@ -71,9 +79,8 @@ export default async function MedienSeite({ searchParams }: Props) {
     const t = q.toString();
     return `/admin/medien${t ? `?${t}` : ""}`;
   };
-  const ordnerName =
-    [...ordnerListe.besondere, ...ordnerListe.faecher, ...ordnerListe.schulen, ...ordnerListe.personen].find((x) => x.wert === o)?.name ??
-    (ordner.art === "fach" ? (fachNamen.get(ordner.fach) ?? ordner.fach) : "Alle");
+  const ordnerTreffer = [...ordnerListe.besondere, ...ordnerListe.faecher, ...ordnerListe.schulen, ...ordnerListe.personen].find((x) => x.wert === o);
+  const ordnerName = (ordnerTreffer && t.ordnerName(ordnerTreffer)) ?? (ordner.art === "fach" ? (fachNamen.get(ordner.fach) ?? ordner.fach) : t.alle);
   const ordnerLink = (x: OrdnerEintrag) => (
     <Link
       key={x.wert || "alle"}
@@ -84,9 +91,9 @@ export default async function MedienSeite({ searchParams }: Props) {
       data-anzahl={x.n}
       data-bytes={x.bytes}
     >
-      <span>{x.name}</span>
+      <span>{t.ordnerName(x)}</span>
       <span>
-        {zahl(x.n)} · {groesse(x.bytes)}
+        {zahl(x.n)} · {gr(x.bytes)}
       </span>
     </Link>
   );
@@ -94,33 +101,32 @@ export default async function MedienSeite({ searchParams }: Props) {
 
   return (
     <div className="stapel">
-      <section className="panel stapel" aria-label="Überblick" data-medien-kopf>
+      <section className="panel stapel" aria-label={t.ueberblick} data-medien-kopf>
         <p className="leise" style={{ margin: 0 }}>
-          Alle Dateien, Videos und Links an einem Ort – von allen Lehrkräften und Schulen. Grenzen, Transkription und Verkleinern stellst du unter{" "}
-          <Link href="/admin/material">Einstellungen</Link> ein.
+          {t.kopfHinweis}{" "}
+          <Link href="/admin/material">{t.kopfLink}</Link>
+          {t.kopfNach}
         </p>
         <div className="zahlen">
           <div className="zahl-kachel" data-kopf="speicher" data-bytes={kopf.bytes}>
-            <b>{groesse(kopf.bytes)}</b>
-            <span>Speicher · {zahl(kopf.dateienImSpeicher)} Dateien (jede einmal gezählt)</span>
+            <b>{gr(kopf.bytes)}</b>
+            <span>{t.speicher(zahl(kopf.dateienImSpeicher))}</span>
           </div>
           <div className="zahl-kachel" data-kopf="eintraege" data-anzahl={kopf.eintraege}>
             <b>{zahl(kopf.eintraege)}</b>
-            <span>
-              Einträge · {zahl(kopf.dateien)} Dateien, {zahl(kopf.videos)} Videos, {zahl(kopf.links)} Links
-            </span>
+            <span>{t.eintraege(zahl(kopf.eintraege), zahl(kopf.dateien), zahl(kopf.videos), zahl(kopf.links))}</span>
           </div>
           <div className="zahl-kachel" data-kopf="gespart" data-bytes={kopf.gespart}>
-            <b>{groesse(kopf.gespart)}</b>
-            <span>durch Verkleinern gespart ({zahl(kopf.verkleinert)} Dateien)</span>
+            <b>{gr(kopf.gespart)}</b>
+            <span>{t.gespart(zahl(kopf.verkleinert))}</span>
           </div>
           <div className="zahl-kachel" data-kopf="doppelt" data-bytes={kopf.doppeltSparen}>
-            <b>{groesse(kopf.doppeltSparen)}</b>
+            <b>{gr(kopf.doppeltSparen)}</b>
             <span>
               {kopf.doppeltGruppen > 0 ? (
-                <Link href={link({ o: "doppelt", q: undefined, art: undefined, seite: undefined }) + "#zusammenlegen"}>Doppelte zusammenlegen →</Link>
+                <Link href={link({ o: "doppelt", q: undefined, art: undefined, seite: undefined }) + "#zusammenlegen"}>{t.doppelteZusammenlegen}</Link>
               ) : (
-                "keine doppelten Dateien"
+                t.keineDoppelten
               )}
             </span>
           </div>
@@ -128,34 +134,34 @@ export default async function MedienSeite({ searchParams }: Props) {
       </section>
 
       <div className={css.raster}>
-        <OrdnerKasten titel="Ordner">
-          <nav aria-label="Ordner" className="stapel" style={{ gap: 0 }}>
+        <OrdnerKasten titel={t.ordner}>
+          <nav aria-label={t.ordner} className="stapel" style={{ gap: 0 }}>
             <div className={css.gruppe}>{ordnerListe.besondere.map(ordnerLink)}</div>
             {ordnerListe.faecher.length > 0 && (
               <div className={css.gruppe}>
-                <h3>Nach Fach</h3>
+                <h3>{t.nachFach}</h3>
                 {ordnerListe.faecher.map(ordnerLink)}
               </div>
             )}
             {ordnerListe.schulen.length > 0 && (
               <div className={css.gruppe}>
-                <h3>Nach Schule</h3>
+                <h3>{t.nachSchule}</h3>
                 {ordnerListe.schulen.map(ordnerLink)}
               </div>
             )}
             {ordnerListe.personen.length > 0 && (
               <div className={css.gruppe}>
-                <h3>Nach Person</h3>
+                <h3>{t.nachPerson}</h3>
                 {ordnerListe.personen.map(ordnerLink)}
                 <p className="leise klein" style={{ margin: "4px 8px 0" }}>
-                  Die 30 mit dem meisten Platz. Andere: über die Suche oder <Link href="/admin/nutzer">Personen</Link>.
+                  {t.personenHinweis} <Link href="/admin/nutzer">{t.personen}</Link>.
                 </p>
               </div>
             )}
           </nav>
         </OrdnerKasten>
 
-        <section className="panel stapel" aria-label="Medien" data-medien-liste style={{ minWidth: 0 }}>
+        <section className="panel stapel" aria-label={t.medien} data-medien-liste style={{ minWidth: 0 }}>
           <h2>{ordnerName}</h2>
           <AutoFilter className="reihe" action="/admin/medien">
             {o && <input type="hidden" name="o" value={o} />}
@@ -164,21 +170,21 @@ export default async function MedienSeite({ searchParams }: Props) {
               name="q"
               type="search"
               defaultValue={suche}
-              placeholder="Titel, Dateiname, Person, Thema …"
+              placeholder={t.suchePlatzhalter}
               style={{ flex: "1 1 220px", width: "auto" }}
-              aria-label="Suchen"
+              aria-label={t.suchen}
               data-medien-suche
             />
-            <Auswahl className="eingabe" name="art" defaultValue={art ?? ""} style={{ width: "auto" }} aria-label="Art">
-              <option value="">Alle Arten</option>
-              {Object.entries(ARTEN).map(([k, v]) => (
+            <Auswahl className="eingabe" name="art" defaultValue={art ?? ""} style={{ width: "auto" }} aria-label={t.art}>
+              <option value="">{t.alleArten}</option>
+              {Object.entries(t.arten).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
             </Auswahl>
-            <Auswahl className="eingabe" name="sort" defaultValue={sort} style={{ width: "auto" }} aria-label="Sortieren">
-              {Object.entries(SORTIERUNGEN).map(([k, v]) => (
+            <Auswahl className="eingabe" name="sort" defaultValue={sort} style={{ width: "auto" }} aria-label={t.sortieren}>
+              {Object.entries(t.sortierungen).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
@@ -186,27 +192,26 @@ export default async function MedienSeite({ searchParams }: Props) {
             </Auswahl>
             {filterAn && (
               <Link href="/admin/medien" className="knopf geist klein">
-                Zurücksetzen
+                {t.zuruecksetzen}
               </Link>
             )}
           </AutoFilter>
           <p className="leise klein" style={{ margin: 0 }} data-treffer={liste.anzahl} data-bytes={liste.bytes}>
-            {zahl(liste.anzahl)} {liste.anzahl === 1 ? "Eintrag" : "Einträge"} · {groesse(liste.bytes)}
-            {liste.seiten > 1 && ` · Seite ${zahl(liste.seite)} von ${zahl(liste.seiten)}`}
+            {t.anzahl(liste.anzahl, zahl(liste.anzahl))} · {gr(liste.bytes)}
+            {liste.seiten > 1 && t.seiteVon(zahl(liste.seite), zahl(liste.seiten))}
           </p>
 
           {ordner.art === "doppelt" && doppelt.length > 0 && (
             <div className="stapel" id="zusammenlegen" style={{ gap: 8 }}>
-              <h3>Zusammenlegen</h3>
+              <h3>{t.zusammenlegen}</h3>
               <p className="leise klein" style={{ margin: 0 }}>
-                Gleiche Dateien (gleicher Fingerabdruck), die getrennt gespeichert sind. Nach dem Zusammenlegen nutzen alle Einträge eine Datei – Titel, Themen und
-                Seiten bleiben, wie sie sind.
+                {t.zusammenlegenHinweis}
               </p>
               <ul className="einfach-liste stapel" style={{ gap: 6 }}>
                 {doppelt.slice(0, 30).map((g) => (
                   <li key={g.sha256} className="reihe" style={{ justifyContent: "space-between" }}>
                     <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-                      {[...new Set(g.eintraege.map((e) => e.titel))].slice(0, 3).join(", ")} · {g.dateien} Kopien · <b>{groesse(g.sparen)}</b> frei
+                      {[...new Set(g.eintraege.map((e) => e.titel))].slice(0, 3).join(", ")} · {t.kopien(g.dateien)} · <b>{gr(g.sparen)}</b> {t.frei}
                     </span>
                     <ZusammenlegenKnopf sha256={g.sha256} />
                   </li>
@@ -216,13 +221,13 @@ export default async function MedienSeite({ searchParams }: Props) {
           )}
 
           {liste.zeilen.length === 0 ? (
-            <p className="leise">{filterAn ? "Nichts gefunden." : "Noch kein Material."}</p>
+            <p className="leise">{filterAn ? t.nichtsGefunden : t.nochKeinMaterial}</p>
           ) : (
             <ul className={css.liste}>
               {liste.zeilen.map((m) => {
                 const orte = fundorte.get(m.id) ?? [];
                 const istVideo = m.art === "video" || (m.art === "link" && Boolean(videoLinkLesen(m.url)));
-                const t = istVideo ? transkriptStand(m) : null;
+                const tr = istVideo ? transkriptStand(m) : null;
                 const oeffnen = m.art === "link" ? m.url || null : m.hatDatei ? `/api/material/${m.id}` : null;
                 const [fach] = (m.themaId ?? "").split("/");
                 return (
@@ -239,9 +244,9 @@ export default async function MedienSeite({ searchParams }: Props) {
                       <b data-medien-titel-text>{m.titel}</b>
                       <span className={css.leiseZeile}>
                         {m.art === "link" ? m.url : m.dateiname}
-                        {m.art !== "link" && ` · ${groesse(m.groesse)}`}
-                        {m.teilen > 1 && ` · Datei geteilt mit ${m.teilen - 1} ${m.teilen === 2 ? "Eintrag" : "Einträgen"}`}
-                        {m.verkleinernStatus === "fertig" && m.verkleinernVorher ? ` · verkleinert von ${groesse(m.verkleinernVorher)}` : ""}
+                        {m.art !== "link" && ` · ${gr(m.groesse)}`}
+                        {m.teilen > 1 && t.geteilt(m.teilen - 1)}
+                        {m.verkleinernStatus === "fertig" && m.verkleinernVorher ? t.verkleinertVon(gr(m.verkleinernVorher)) : ""}
                       </span>
                       <span className={css.leiseZeile}>
                         {m.besitzerId && m.besitzer ? (
@@ -249,7 +254,7 @@ export default async function MedienSeite({ searchParams }: Props) {
                             {m.besitzer}
                           </Link>
                         ) : (
-                          "(gelöscht)"
+                          t.geloescht
                         )}
                         {" · "}
                         {m.themaId ? (
@@ -261,25 +266,25 @@ export default async function MedienSeite({ searchParams }: Props) {
                             </Link>
                           </>
                         ) : (
-                          "ohne Thema"
+                          t.ohneThema
                         )}
                         {" · "}
                         {datumMitZeit(m.erstelltAm)}
                       </span>
                       <span className="reihe" style={{ gap: 6 }}>
-                        {t && (
-                          <span className={`abzeichen${t.status === "fertig" ? " gruen" : t.status === "fehler" ? "" : " grau"}`} title={t.fehler ?? undefined} data-medien-transkript={t.status || "keins"}>
-                            {TRANSKRIPT[t.status] ?? t.status}
+                        {tr && (
+                          <span className={`abzeichen${tr.status === "fertig" ? " gruen" : tr.status === "fehler" ? "" : " grau"}`} title={tr.fehler ?? undefined} data-medien-transkript={tr.status || "keins"}>
+                            {t.transkript[tr.status] ?? tr.status}
                           </span>
                         )}
                         {orte.length === 0 ? (
                           <span className="abzeichen grau" data-medien-verwendet="0">
-                            nirgends verwendet
+                            {t.nirgendsVerwendet}
                           </span>
                         ) : (
                           <details data-medien-verwendet={orte.length}>
                             <summary className="klein" style={{ cursor: "pointer" }}>
-                              auf {orte.length} {orte.length === 1 ? "Seite" : "Seiten"} verwendet
+                              {t.verwendetAuf(orte.length)}
                             </summary>
                             <ul className="klein" style={{ margin: "4px 0 0", paddingLeft: 18 }}>
                               {orte.map((s) => (
@@ -287,7 +292,7 @@ export default async function MedienSeite({ searchParams }: Props) {
                                   <Link href={`/unterricht/stoff/thema/${s.themaId}`}>{themaNamen.get(s.themaId) ?? s.themaId}</Link>
                                   {" → "}
                                   <Link href={`/unterricht/stoff/seite/${s.seiteId}`}>{s.titel}</Link>
-                                  {!s.sichtbar && <span className="leise"> (unsichtbar)</span>}
+                                  {!s.sichtbar && <span className="leise">{t.unsichtbar}</span>}
                                 </li>
                               ))}
                             </ul>
@@ -303,20 +308,20 @@ export default async function MedienSeite({ searchParams }: Props) {
           )}
 
           {liste.seiten > 1 && (
-            <nav className={css.blaettern} aria-label="Seiten">
+            <nav className={css.blaettern} aria-label={t.seiten}>
               {liste.seite > 1 ? (
                 <Link className="knopf geist klein" href={link({ seite: liste.seite - 1 })}>
-                  ← Zurück
+                  {t.zurueck}
                 </Link>
               ) : (
                 <span />
               )}
               <span className="leise klein">
-                {zahl((liste.seite - 1) * PRO_SEITE + 1)}–{zahl(Math.min(liste.seite * PRO_SEITE, liste.anzahl))} von {zahl(liste.anzahl)}
+                {t.bereich(zahl((liste.seite - 1) * PRO_SEITE + 1), zahl(Math.min(liste.seite * PRO_SEITE, liste.anzahl)), zahl(liste.anzahl))}
               </span>
               {liste.seite < liste.seiten ? (
                 <Link className="knopf geist klein" href={link({ seite: liste.seite + 1 })} data-medien-weiter>
-                  Weiter →
+                  {t.weiter}
                 </Link>
               ) : (
                 <span />

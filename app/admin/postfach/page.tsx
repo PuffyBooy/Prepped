@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
@@ -6,8 +7,12 @@ import { offeneVorschlaege } from "@/lib/vorschlaege";
 import { feedbackNeuAnzahl } from "@/lib/feedback";
 import { meldungenOffenAnzahl } from "@/lib/meldungen";
 import { adminPflicht } from "@/lib/session";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 
-export const metadata = { title: "Postfach" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 const n = sql<number>`count(*)::int`;
 
@@ -15,6 +20,7 @@ const n = sql<number>`count(*)::int`;
 export default async function PostfachAdmin() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
+  const t = TEXTE[await spracheAktuell()];
   const [[anfragen], vorschlaege, [mitschriften], [wuensche], feedback, meldungen] = await Promise.all([
     db.select({ n }).from(schulAnfrage).where(eq(schulAnfrage.status, "neu")),
     offeneVorschlaege(),
@@ -27,12 +33,12 @@ export default async function PostfachAdmin() {
     meldungenOffenAnzahl(),
   ]);
   const karten = [
-    { href: "/admin/anfragen", titel: "Anfragen von Schulen", zahl: anfragen.n, text: "über das Formular auf der Startseite" },
-    { href: "/admin/vorschlaege", titel: "Vorschläge", zahl: vorschlaege, text: "Lehrkräfte wollen allgemeinen Stoff ändern" },
-    { href: "/admin/mitschriften", titel: "Mitschriften", zahl: mitschriften.n, text: "von Schülern hochgeladen" },
-    { href: "/admin/wuensche", titel: "Wünsche", zahl: wuensche.n, text: "Stoff, der fehlt" },
-    { href: "/admin/feedback", titel: "Feedback", zahl: feedback, text: "über den Feedback-Knopf" },
-    { href: "/admin/meldungen", titel: "Meldungen", zahl: meldungen, text: "„Fehler melden“ auf Lernseiten" },
+    { href: "/admin/anfragen", ...t.anfragen, zahl: anfragen.n },
+    { href: "/admin/vorschlaege", ...t.vorschlaege, zahl: vorschlaege },
+    { href: "/admin/mitschriften", ...t.mitschriften, zahl: mitschriften.n },
+    { href: "/admin/wuensche", ...t.wuensche, zahl: wuensche.n },
+    { href: "/admin/feedback", ...t.feedback, zahl: feedback },
+    { href: "/admin/meldungen", ...t.meldungen, zahl: meldungen },
   ];
   return (
     <div className="admin-kacheln">

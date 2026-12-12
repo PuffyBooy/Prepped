@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { KlaerAntwort, KlaerNachricht, VorschlagSeite } from "@/lib/ki-klaeren";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /** Gleiche Werte wie lib/ki-klaeren.ts (das ist „server-only“) */
 const RUNDEN = 6;
@@ -20,8 +22,8 @@ export default function KiKlaeren({
   fragen,
   onBauen,
   onAbbrechen,
-  bauenText = "Jetzt bauen",
-  platzhalter = "z. B. 7. Klasse, eher kurz, mit Übungen zum Rechnen",
+  bauenText,
+  platzhalter,
 }: {
   fragen: (verlauf: KlaerNachricht[]) => Promise<Antwort>;
   onBauen: (auftrag: string, seiten?: VorschlagSeite[]) => void;
@@ -29,6 +31,9 @@ export default function KiKlaeren({
   bauenText?: string;
   platzhalter?: string;
 }) {
+  const tx = TEXTE[useSprache()];
+  const t = tx.klaeren;
+  const m = useMeldung();
   const [verlauf, setVerlauf] = useState<KlaerNachricht[]>([]);
   const [auftrag, setAuftrag] = useState("");
   const [bereit, setBereit] = useState(false);
@@ -87,11 +92,11 @@ export default function KiKlaeren({
   };
 
   return (
-    <div className="ki-klaeren" aria-label="Mit der KI besprechen">
+    <div className="ki-klaeren" aria-label={t.label}>
       <div className="ki-klaeren-verlauf" aria-live="polite">
         {verlauf.map((n, i) => (
           <div key={i} className={`ki-klaeren-nachricht ${n.von}`}>
-            <span className="ki-klaeren-wer">{n.von === "ki" ? "KI" : "Du"}</span>
+            <span className="ki-klaeren-wer">{n.von === "ki" ? t.ki : t.du}</span>
             <p>{n.text}</p>
             {n.fragen && n.fragen.length > 0 && (
               <ul className="ki-klaeren-fragen">
@@ -102,13 +107,13 @@ export default function KiKlaeren({
             )}
           </div>
         ))}
-        {laeuft && <p className="ki-klaeren-denkt leise klein">Die KI liest und denkt …</p>}
+        {laeuft && <p className="ki-klaeren-denkt leise klein">{t.denkt}</p>}
         <div ref={ende} />
       </div>
-      {fehler && <p className="meldung fehler klein">{fehler}</p>}
+      {fehler && <p className="meldung fehler klein">{m(fehler)}</p>}
       {seiten && seiten.length > 0 && (
         <fieldset className="ki-vorschlag">
-          <legend>{bereit ? "Bereit – diese Seiten baut die KI:" : "Vorschlag – diese Seiten würde die KI bauen:"}</legend>
+          <legend>{bereit ? t.bereit : t.vorschlag}</legend>
           {seiten.map((z, i) => (
             <div key={i} className="ki-vorschlag-seite" data-vorlage={z.vorlage}>
               <label className="haken klein">
@@ -119,36 +124,36 @@ export default function KiKlaeren({
                   checked={z.an}
                   onChange={(e) => setSeiten(seiten.map((y, j) => (j === i ? { ...y, an: e.target.checked } : y)))}
                 />
-                <b>{z.name}</b>
+                <b>{tx.vorlagen[z.vorlage] ?? z.name}</b>
               </label>
               <input
                 className="eingabe klein"
-                aria-label={`Schwerpunkt: ${z.name}`}
+                aria-label={t.schwerpunktLabel(tx.vorlagen[z.vorlage] ?? z.name)}
                 maxLength={600}
                 value={z.schwerpunkt}
                 disabled={!z.an}
-                placeholder="Schwerpunkt (optional)"
+                placeholder={t.schwerpunkt}
                 // im Formular „Neue Seite“ soll Enter nichts absenden
                 onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
                 onChange={(e) => setSeiten(seiten.map((y, j) => (j === i ? { ...y, schwerpunkt: e.target.value } : y)))}
               />
             </div>
           ))}
-          <span className="hilfe">Hak ab, was du nicht brauchst, oder schreib der KI, was anders sein soll. Alles bleibt Entwurf – danach verbesserst du es im Editor.</span>
+          <span className="hilfe">{t.hilfe}</span>
         </fieldset>
       )}
       {auftrag && (
         <details className="ki-klaeren-auftrag" open={bereit && !seiten}>
-          <summary>{seiten ? "Gilt für alle Seiten:" : bereit ? "Bereit – so baut die KI:" : "So würde die KI bauen:"}</summary>
+          <summary>{seiten ? t.alleSeiten : bereit ? t.bereitAuftrag : t.wuerde}</summary>
           <p>{auftrag}</p>
         </details>
       )}
       {fertig ? (
-        <p className="leise klein">Genug besprochen – jetzt bauen.</p>
+        <p className="leise klein">{t.genug}</p>
       ) : (
         <div className="feld">
           <label htmlFor="ki-klaeren-text" className="klein">
-            Deine Antwort
+            {t.antwort}
           </label>
           <textarea
             className="eingabe"
@@ -158,7 +163,7 @@ export default function KiKlaeren({
             maxLength={MAX_TEXT}
             value={text}
             disabled={laeuft && !verlauf.length}
-            placeholder={platzhalter}
+            placeholder={platzhalter ?? t.platzhalter}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -172,12 +177,12 @@ export default function KiKlaeren({
       <div className="reihe ki-klaeren-knoepfe">
         {!fertig && (
           <button type="button" className="knopf geist klein" disabled={laeuft || !text.trim()} onClick={() => void senden()}>
-            Senden
+            {t.senden}
           </button>
         )}
         {fehler && !verlauf.length && !laeuft && (
           <button type="button" className="knopf geist klein" onClick={() => void runde([])}>
-            Nochmal versuchen
+            {tx.nochmal}
           </button>
         )}
         <button
@@ -186,13 +191,13 @@ export default function KiKlaeren({
           disabled={laeuft || (seiten ? !seiten.some((z) => z.an) : !auftrag)}
           onClick={() => onBauen(auftrag, seiten?.filter((z) => z.an).map(({ vorlage, name, schwerpunkt }) => ({ vorlage, name, schwerpunkt: schwerpunkt.trim() })))}
         >
-          ✨ {bauenText}
+          ✨ {bauenText ?? t.bauen}
         </button>
         <button type="button" className="knopf geist klein" disabled={laeuft} onClick={onAbbrechen}>
-          Abbrechen
+          {tx.abbrechen}
         </button>
         <span className="leise klein">
-          Runde {Math.min(runden + (laeuft ? 1 : 0), RUNDEN)} von {RUNDEN}
+          {t.runde(Math.min(runden + (laeuft ? 1 : 0), RUNDEN), RUNDEN)}
         </span>
       </div>
     </div>

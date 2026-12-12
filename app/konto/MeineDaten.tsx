@@ -59,7 +59,7 @@ export default function MeineDaten({ kiErteiltAm, istAdmin, benutzername, nachKi
       <section className="panel sprung-ziel konto-gefahr" id="loeschen">
         <h2>{t.loeschen}</h2>
         {istAdmin ? (
-          <p className="leise">Das Admin-Konto kann sich nicht selbst löschen.</p>
+          <p className="leise">{TEXTE[sprache].lehrkraft.adminLoeschen}</p>
         ) : (
           <form
             className="stapel"

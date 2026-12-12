@@ -1,19 +1,24 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { kurs } from "@/lib/db/schema";
 import { faecherLesen } from "@/lib/inhalte";
 import { themaInfosLesen } from "@/lib/kurse";
-import { stufeName } from "@/lib/stufen";
 import { adminPflicht } from "@/lib/session";
 import { fachStil } from "@/lib/stile/faecher";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 
-export const metadata = { title: "Fächer" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 /** Admin → Fächer: alle Fächer als Karten. Ein Klick öffnet Stoff, Kurse und Prüfungen des Fachs. */
 export default async function FaecherSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
+  const tx = TEXTE[await spracheAktuell()];
   const [faecher, infos, kurse] = await Promise.all([
     faecherLesen({ auchUnsichtbare: true, auchLeere: true }),
     themaInfosLesen(),
@@ -23,14 +28,14 @@ export default async function FaecherSeite() {
     <div className="stapel" style={{ gap: 16 }}>
       <div className="reihe">
         <Link href="/admin/faecher?neu=fach" className="knopf">
-          + Fach
+          {tx.plusFach}
         </Link>
         <Link href="/admin/hochladen" className="knopf geist">
-          Stoff hochladen
+          {tx.stoffHochladen}
         </Link>
       </div>
       {faecher.length === 0 ? (
-        <p className="panel leise">Noch kein Fach. Leg eines an oder lade gleich Stoff hoch.</p>
+        <p className="panel leise">{tx.keinFach}</p>
       ) : (
         <div className="faecher-raster">
           {faecher.map((f) => {
@@ -45,11 +50,11 @@ export default async function FaecherSeite() {
                   {f.name}
                 </span>
                 <span className="leise klein">
-                  {themen.length} {themen.length === 1 ? "Thema" : "Themen"}
-                  {vonLehrkraeften > 0 && ` (${vonLehrkraeften} von Lehrkräften)`} · {anzahlKurse} {anzahlKurse === 1 ? "Kurs" : "Kurse"}
+                  {tx.themen(themen.length)}
+                  {vonLehrkraeften > 0 && tx.vonLehrkraeftenZahl(vonLehrkraeften)} · {tx.kurse(anzahlKurse)}
                 </span>
-                {stufen.length > 0 && <span className="leise klein">{stufen.length === 1 ? stufeName(stufen[0]) : `${stufen[0]}. bis ${stufeName(stufen[stufen.length - 1])}`}</span>}
-                {themen.length === 0 && <span className="abz leise">noch leer</span>}
+                {stufen.length > 0 && <span className="leise klein">{stufen.length === 1 ? tx.stufe(stufen[0]) : tx.stufenBereich(stufen[0], stufen[stufen.length - 1])}</span>}
+                {themen.length === 0 && <span className="abz leise">{tx.nochLeer}</span>}
               </Link>
             );
           })}

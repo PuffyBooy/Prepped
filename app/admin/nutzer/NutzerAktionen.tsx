@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Ikon from "@/components/Ikon";
 import { alsNutzerAnsehen, bestaetigungSchicken, emailAlsBestaetigt, nutzerEntsperren, nutzerLoeschen, nutzerSperren, passkeysEntfernenAktion, passwortZuruecksetzen, resetLinkSchicken, zweiFaktorZuruecksetzenAktion, type Ergebnis } from "../aktionen";
 import { testerSchalten } from "../tester/aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Props = {
   userId: string;
@@ -30,6 +32,8 @@ type Props = {
  */
 export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmail, istAdmin, bestaetigt = true, zweiFaktor = false, passkeys = 0, tester = false, protokoll, children }: Props) {
   const router = useRouter();
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const [laeuft, starten] = useTransition();
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
   const ref = useRef<HTMLDetailsElement>(null);
@@ -62,7 +66,7 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
 
   return (
     <details className="la-menue" ref={ref}>
-      <summary aria-label={`Aktionen für ${name}`} title="Aktionen">
+      <summary aria-label={t.aktionenFuer(name)} title={t.aktionen}>
         <svg className="ikon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden>
           <circle cx="5.5" cy="12" r="1.9" />
           <circle cx="12" cy="12" r="1.9" />
@@ -72,73 +76,73 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
       <div className="la-menue-liste">
         <Link href={protokoll} data-protokoll-person={userId}>
           <Ikon name="uebersicht" />
-          Protokoll zu dieser Person
+          {t.protokoll}
         </Link>
         {!istAdmin && !gesperrt && (
           <button
             type="button"
             disabled={laeuft}
-            title="Prepped so sehen wie diese Person – nur lesen, 30 Minuten, wird protokolliert"
-            onClick={() => ausfuehren(() => alsNutzerAnsehen(userId), `Prepped als ${name} ansehen? Du kannst dabei nichts ändern. Zurück geht es über die Leiste oben.`)}
+            title={t.ansehenTitel}
+            onClick={() => ausfuehren(() => alsNutzerAnsehen(userId), t.ansehenFrage(name))}
           >
             <Ikon name="konto" />
-            Ansehen
+            {t.ansehen}
           </button>
         )}
         {hatEmail && !bestaetigt && (
           <>
-            <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => bestaetigungSchicken(userId))} title="Mail mit Bestätigungs-Link nochmal schicken">
+            <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => bestaetigungSchicken(userId))} title={t.bestaetigungTitel}>
               <Ikon name="postfach" />
-              Bestätigung schicken
+              {t.bestaetigungSchicken}
             </button>
-            <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => emailAlsBestaetigt(userId), `E-Mail-Adresse von ${name} als bestätigt markieren? Nur, wenn du sicher weißt, dass sie stimmt.`)}>
+            <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => emailAlsBestaetigt(userId), t.alsBestaetigtFrage(name))}>
               <Ikon name="haken" />
-              E-Mail als bestätigt markieren
+              {t.alsBestaetigt}
             </button>
           </>
         )}
         <hr />
         {hatEmail && (
-          <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => resetLinkSchicken(userId), `${name} einen Link zum Passwort-Festlegen schicken?`)}>
+          <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => resetLinkSchicken(userId), t.resetFrage(name))}>
             <Ikon name="postfach" />
-            Passwort-Link mailen
+            {t.resetLink}
           </button>
         )}
-        <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => passwortZuruecksetzen(userId), `Neues Passwort für ${name} erzeugen? Das alte gilt dann nicht mehr.`)}>
+        <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => passwortZuruecksetzen(userId), t.passwortFrage(name))}>
           <Ikon name="stift" />
-          Passwort erzeugen
+          {t.passwort}
         </button>
         {zweiFaktor && !istIch && (
           <button
             type="button"
             disabled={laeuft}
-            title="Handy verloren und keine Ersatzcodes? Danach meldet sich die Person nur mit dem Passwort an und kann es neu einrichten."
-            onClick={() => ausfuehren(() => zweiFaktorZuruecksetzenAktion(userId), `Zwei-Faktor-Anmeldung von ${name} ausschalten? Nur tun, wenn du sicher bist, dass es wirklich die Person ist (z. B. persönlich nachgefragt).`)}
+            title={t.zweiFaktorTitel}
+            onClick={() => ausfuehren(() => zweiFaktorZuruecksetzenAktion(userId), t.zweiFaktorFrage(name))}
           >
             <Ikon name="einstellungen" />
-            Zwei-Faktor zurücksetzen
+            {t.zweiFaktor}
           </button>
         )}
         {passkeys > 0 && !istIch && (
           <button
             type="button"
             disabled={laeuft}
-            title="Gerät verloren oder gestohlen? Entfernt alle Passkeys der Person. Danach meldet sie sich mit dem Passwort an und kann neue anlegen."
-            onClick={() => ausfuehren(() => passkeysEntfernenAktion(userId), `Alle Passkeys von ${name} entfernen (${passkeys})? Nur tun, wenn du sicher bist, dass es wirklich die Person ist (z. B. persönlich nachgefragt).`)}
+            title={t.passkeysTitel}
+            onClick={() => ausfuehren(() => passkeysEntfernenAktion(userId), t.passkeysFrage(name, passkeys))}
           >
             <Ikon name="einstellungen" />
-            Passkeys entfernen
+            {t.passkeys}
           </button>
         )}
         <button
           type="button"
           disabled={laeuft}
           aria-pressed={tester}
-          title={tester ? "Ist Tester: sieht neue Funktionen zuerst. Klicken = aus der Tester-Gruppe nehmen" : "In die Tester-Gruppe aufnehmen (sieht Funktionen auf „Nur Tester“)"}
+          title={tester ? t.testerAn : t.testerAus}
           onClick={() => ausfuehren(() => testerSchalten(userId, !tester))}
         >
           <Ikon name="funken" />
-          Tester
+          {t.testerKnopf}
         </button>
         {children && (
           <>
@@ -152,23 +156,23 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
             {gesperrt ? (
               <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => nutzerEntsperren(userId))}>
                 <Ikon name="haken" />
-                Entsperren
+                {t.entsperren}
               </button>
             ) : (
-              <button type="button" className="warn" disabled={laeuft} onClick={() => ausfuehren(() => nutzerSperren(userId), `${name} sperren?`)}>
+              <button type="button" className="warn" disabled={laeuft} onClick={() => ausfuehren(() => nutzerSperren(userId), t.sperrenFrage(name))}>
                 <Ikon name="warnung" />
-                Sperren
+                {t.sperren}
               </button>
             )}
-            <button type="button" className="warn" disabled={laeuft} onClick={() => ausfuehren(() => nutzerLoeschen(userId), `${name} wirklich LÖSCHEN? Das lässt sich nicht rückgängig machen.`)}>
+            <button type="button" className="warn" disabled={laeuft} onClick={() => ausfuehren(() => nutzerLoeschen(userId), t.loeschenFrage(name))}>
               <Ikon name="warnung" />
-              Löschen …
+              {t.loeschen}
             </button>
           </>
         )}
         {ergebnis && (
           <span className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>
-            {ergebnis.text} {ergebnis.passwort && <b className="mono" style={{ userSelect: "all" }}>{ergebnis.passwort}</b>}
+            {m(ergebnis.text)} {ergebnis.passwort && <b className="mono" style={{ userSelect: "all" }}>{ergebnis.passwort}</b>}
           </span>
         )}
       </div>

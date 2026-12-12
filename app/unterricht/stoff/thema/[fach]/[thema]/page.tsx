@@ -8,14 +8,13 @@ import NeueSeite from "../../../NeueSeite";
 import SeitenListe from "../../../SeitenListe";
 import { ThemaBearbeiten } from "../../../ThemaFormulare";
 import { fachLesen, themaLesen } from "@/lib/inhalte";
-import { budgetStand, dollar, offeneAuftraege, VORLAGEN, type KiErgebnis } from "@/lib/ki-bau";
+import { budgetStand, offeneAuftraege, VORLAGEN, type KiErgebnis } from "@/lib/ki-bau";
 import { kurseDerLehrkraft, themenZuweisungen } from "@/lib/kurse";
 import { MATERIAL_ACCEPT, MATERIAL_TYPEN_TEXT, maxDateiMb, materialEintrag, maxVideoMb, meinMaterial } from "@/lib/material";
 import { lehrkraftPflicht } from "@/lib/session";
 import { transkriptBereit } from "@/lib/transkript";
 import { podcastsBereit } from "@/lib/stimme";
 import { darfThemaBearbeiten, dbThemaLesen, seitenDesThemas } from "@/lib/stoff";
-import { datumKurz, datumMitZeit } from "@/lib/zeit";
 import SeitenTour from "@/components/SeitenTour";
 import SprungReiter from "@/components/SprungReiter";
 import FreigebenKnopf from "@/components/FreigebenKnopf";
@@ -25,14 +24,25 @@ import { kurzIdAnzeigen } from "@/lib/kurz-id";
 import FachTypWahl from "@/components/FachTypWahl";
 import { darfFachTypAendern, fachTypLesen } from "@/lib/fach-typ-speicher";
 import { schalterAn } from "@/lib/schalter";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { meldung } from "@/lib/texte/meldungen";
+import { datumKurzIn, datumZeitIn, geldIn, TEXTE } from "../../../texte";
 
-export const metadata: Metadata = { title: "Thema bearbeiten" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].thema.meta };
+}
 
 type Props = { params: Promise<{ fach: string; thema: string }> };
 
 /** Ein Thema verwalten: Seiten (Baukasten), neue Seite mit KI, Material, Einstellungen. */
 export default async function ThemaVerwalten({ params }: Props) {
   const ich = await lehrkraftPflicht();
+  const sprache = await spracheAktuell();
+  const tx = TEXTE[sprache];
+  const t = tx.thema;
+  const dollar = (mikro: number) => geldIn(mikro, sprache);
+  const datumKurz = (d: Date | string | null | undefined) => datumKurzIn(d, sprache);
+  const datumMitZeit = (d: Date | string | null | undefined) => datumZeitIn(d, sprache);
   const { fach: fachSlug, thema: themaSlug } = await params;
   const themaId = `${fachSlug}/${themaSlug}`;
   const fach = await fachLesen(fachSlug);
@@ -59,7 +69,7 @@ export default async function ThemaVerwalten({ params }: Props) {
     <main className="seite">
       <header className="stapel" style={{ gap: 8 }}>
         <Link href="/unterricht/stoff" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Baukasten
+          {tx.zurueckBaukasten}
         </Link>
         <span className="reihe" style={{ gap: 12 }}>
           <span className="abz la-fach fach-farbe" style={fachStil(fach.slug)}>
@@ -70,21 +80,21 @@ export default async function ThemaVerwalten({ params }: Props) {
         <div className="reihe" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
           <h1>{thema.titel}</h1>
           <Link href={`/${themaId}`} className="knopf geist klein">
-            So sehen es Schüler →
+            {t.schuelerSicht}
           </Link>
         </div>
         <p className="reihe" style={{ gap: 6 }}>
           <span className="leise klein mono">{datumKurz(thema.datum)}</span>
           {dbThema && <span className="leise klein mono">{kurzIdAnzeigen("T", dbThema.kurzId)}</span>}
-          {!thema.sichtbar && <span className="abz leise">Entwurf</span>}
+          {!thema.sichtbar && <span className="abz leise">{tx.entwurf}</span>}
           {kursIds.map((k) => (
             <span key={k} className="abz leise">
-              {meineKurse.get(k) ?? `Kurs ${k}`}
+              {meineKurse.get(k) ?? tx.kurs(k)}
             </span>
           ))}
           {kursIds.length === 0 && (
             <>
-              <span className="frei-zeile">Deine Schüler:innen sehen das noch nicht.</span>
+              <span className="frei-zeile">{tx.nochNichtSichtbar}</span>
               <FreigebenKnopf themaId={themaId} kurse={kurse.map((k) => ({ id: k.id, anzeige: k.anzeige }))} />
             </>
           )}
@@ -92,18 +102,18 @@ export default async function ThemaVerwalten({ params }: Props) {
       </header>
 
       <SprungReiter
-        label="Bereiche"
+        label={tx.bereiche}
         reiter={[
-          { id: "seiten", text: "Seiten", zahl: seiten.length },
-          { id: "neu", text: "Neue Seite" },
-          { id: "material", text: "Material", zahl: material.length },
-          ...(dbThema ? [{ id: "einstellungen", text: "Einstellungen" }] : []),
+          { id: "seiten", text: t.seiten, zahl: seiten.length },
+          { id: "neu", text: t.neueSeite },
+          { id: "material", text: t.material, zahl: material.length },
+          ...(dbThema ? [{ id: "einstellungen", text: t.einstellungen }] : []),
         ]}
       />
 
       <section id="seiten" className="panel einstellung-bereich">
         <header>
-          <h2>Seiten</h2>
+          <h2>{t.seiten}</h2>
         </header>
         <KiAuftraege
           thema={(await schalterAn("wow_momente", ich)) ? thema.titel : null}
@@ -114,7 +124,7 @@ export default async function ThemaVerwalten({ params }: Props) {
               status: a.status,
               fehler: a.fehler,
               seiteId: a.seiteId,
-              titel: (a.ergebnis as KiErgebnis | null)?.titel ?? VORLAGEN[a.vorlage as keyof typeof VORLAGEN]?.name ?? "Seite",
+              titel: (a.ergebnis as KiErgebnis | null)?.titel ?? (VORLAGEN[a.vorlage as keyof typeof VORLAGEN] ? tx.vorlagen[a.vorlage] ?? VORLAGEN[a.vorlage as keyof typeof VORLAGEN].name : t.seite),
               hinweis: (a.ergebnis as KiErgebnis | null)?.hinweis ?? "",
               zeit: datumMitZeit(a.erstelltAm),
               vorlage: a.vorlage,
@@ -126,7 +136,7 @@ export default async function ThemaVerwalten({ params }: Props) {
         />
         {dateiSeiten.length > 0 && (
           <details>
-            <summary className="leise klein">{dateiSeiten.length} Seiten aus Dateien (nur im Code änderbar)</summary>
+            <summary className="leise klein">{t.dateiSeiten(dateiSeiten.length)}</summary>
             <ul className="klein">
               {dateiSeiten.map((b) => (
                 <li key={b.id}>
@@ -140,7 +150,7 @@ export default async function ThemaVerwalten({ params }: Props) {
 
       <section id="neu" className="panel einstellung-bereich">
         <header>
-          <h2>Neue Seite</h2>
+          <h2>{t.neueSeite}</h2>
         </header>
         <NeueSeite
           themaId={themaId}
@@ -150,20 +160,19 @@ export default async function ThemaVerwalten({ params }: Props) {
           stimme={await podcastsBereit()}
           ki={{
             aktiv: budget.aktiv,
-            grund: budget.grund,
-            stand: budget.budget === null ? `Diesen Monat: ${dollar(budget.verbraucht)}` : `Budget: ${dollar(budget.verbraucht)} von ${dollar(budget.budget)}`,
+            grund: meldung(budget.grund, sprache),
+            stand: budget.budget === null ? t.diesenMonat(dollar(budget.verbraucht)) : t.budget(dollar(budget.verbraucht), dollar(budget.budget)),
           }}
         />
       </section>
 
       <section id="material" className="panel einstellung-bereich">
         <header>
-          <h2>Material</h2>
+          <h2>{t.material}</h2>
         </header>
         <p className="leise klein">
-          Deine Unterlagen zu diesem Thema: daraus baut die KI Seiten, und du kannst sie als Bild, Video oder Download auf Seiten einbauen. Schüler sehen
-          eine Datei nur, wenn sie auf einer freigegebenen Seite vorkommt. Alles Material:{" "}
-          <Link href="/unterricht/material">Mediathek</Link>.
+          {t.materialText}{" "}
+          <Link href="/unterricht/material">{t.mediathek}</Link>.
         </p>
         <MaterialHochladen themaId={themaId} accept={MATERIAL_ACCEPT} typenText={MATERIAL_TYPEN_TEXT} maxDateiMb={await maxDateiMb(ich.rolle)} maxVideoMb={await maxVideoMb()} transkriptAn={await transkriptBereit()} />
         <MaterialListe
@@ -174,7 +183,7 @@ export default async function ThemaVerwalten({ params }: Props) {
       {dbThema && (
         <section id="einstellungen" className="panel einstellung-bereich">
           <header>
-            <h2>Einstellungen</h2>
+            <h2>{t.einstellungen}</h2>
           </header>
           <ThemaBearbeiten
             werte={{ themaId, titel: dbThema.titel, datum: dbThema.datum, beschreibung: dbThema.beschreibung, sichtbar: dbThema.sichtbar, nachschlagen: dbThema.nachschlagen }}

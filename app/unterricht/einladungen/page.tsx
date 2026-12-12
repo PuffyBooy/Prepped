@@ -13,13 +13,19 @@ import { klassenDerLehrkraft } from "@/lib/klassen";
 import { kurseDerLehrkraft } from "@/lib/kurse";
 import { mailBereit, seitenUrl } from "@/lib/mail";
 import { lehrkraftPflicht } from "@/lib/session";
-import { datumKurz } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
+import { tagText } from "../sprachtexte";
 
-export const metadata: Metadata = { title: "Einladungen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].meta };
+}
 
 /** Lehrkräfte laden Schüler in ihre Klassen und andere Lehrkräfte ein. */
 export default async function LehrkraftEinladungen() {
   const ich = await lehrkraftPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   const [klassen, kurse, mailAn, basis, meine] = await Promise.all([
     klassenDerLehrkraft(ich),
     kurseDerLehrkraft(ich),
@@ -42,36 +48,36 @@ export default async function LehrkraftEinladungen() {
     <main className="seite">
       <header className="stapel" style={{ gap: 8 }}>
         <Link href="/unterricht" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Unterricht
+          {t.zurueck}
         </Link>
-        <h1>Einladungen</h1>
+        <h1>{t.titel}</h1>
         <p className="lead">
-          Schüler in deine Klassen, Lehrkräfte zu Prepped. Wer den Link öffnet, legt einen Account an und ist gleich dabei.
+          {t.lead}
         </p>
       </header>
       <div id="einladen">
         <EinladungFormular klassen={[...auswahl.entries()].map(([id, name]) => ({ id, name }))} mailAn={mailAn} aktion={einladungLehrkraft} />
       </div>
       <section className="panel">
-        <h2>Deine Einladungen ({meine.length})</h2>
+        <h2>{t.deine(meine.length)}</h2>
         {meine.length === 0 ? (
           <LeerZustand
             ikon="einladungen"
-            titel="Noch keine Einladung"
-            text={auswahl.size ? "Erstell oben einen Link oder Code – wer ihn öffnet, ist gleich in der Klasse." : "Schüler:innen lädst du in einen Kurs ein. Leg dafür zuerst einen Kurs an."}
-            knopf={auswahl.size ? { href: "#einladen", text: "Einladung erstellen" } : { href: "/unterricht/kurs-neu", text: "Kurs anlegen" }}
+            titel={t.leerTitel}
+            text={auswahl.size ? t.leerMitKlasse : t.leerOhneKlasse}
+            knopf={auswahl.size ? { href: "#einladen", text: t.erstellen } : { href: "/unterricht/kurs-neu", text: t.kursAnlegen }}
           />
         ) : (
           <div className="tabelle-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Für</th>
-                  <th>Code</th>
-                  <th>Notiz</th>
-                  <th>Status</th>
-                  <th className="zahl">Genutzt</th>
-                  <th>Gültig bis</th>
+                  <th>{t.fuer}</th>
+                  <th>{t.code}</th>
+                  <th>{t.notiz}</th>
+                  <th>{t.status}</th>
+                  <th className="zahl">{t.genutzt}</th>
+                  <th>{t.gueltigBis}</th>
                   <th />
                 </tr>
               </thead>
@@ -81,13 +87,13 @@ export default async function LehrkraftEinladungen() {
                   return (
                     <tr key={e.id} style={st === "gueltig" ? undefined : { opacity: 0.6 }}>
                       <td>
-                        <b>{EINLADUNG_ROLLEN[e.rolle as EinladungRolle] ?? e.rolle}</b>
+                        <b>{t.rollen?.[e.rolle] ?? EINLADUNG_ROLLEN[e.rolle as EinladungRolle] ?? e.rolle}</b>
                         {klasseName && <span className="leise klein"> · {klasseName}</span>}
                       </td>
                       <td className="mono" style={{ whiteSpace: "nowrap" }}>
                         {e.code ? (
                           <>
-                            <b>{zugangscodeAnzeige(e.code)}</b> {st === "gueltig" && <KopierKnopf text={zugangscodeAnzeige(e.code)} beschriftung="kopieren" />}
+                            <b>{zugangscodeAnzeige(e.code)}</b> {st === "gueltig" && <KopierKnopf text={zugangscodeAnzeige(e.code)} beschriftung={t.kopieren} />}
                           </>
                         ) : (
                           <span className="leise">–</span>
@@ -95,16 +101,16 @@ export default async function LehrkraftEinladungen() {
                       </td>
                       <td className="klein">{e.notiz || "–"}</td>
                       <td>
-                        <span className={`abz ${st === "gueltig" ? "live" : st === "abgelaufen" ? "la-gold" : "leise"}`}>{STATUS_TEXT[st]}</span>
+                        <span className={`abz ${st === "gueltig" ? "live" : st === "abgelaufen" ? "la-gold" : "leise"}`}>{t.statusText?.[st] ?? STATUS_TEXT[st]}</span>
                       </td>
                       <td className="zahl">
                         {e.nutzungen}/{e.maxNutzungen === 0 ? "∞" : e.maxNutzungen}
                       </td>
-                      <td className="klein">{datumKurz(e.gueltigBis)}</td>
+                      <td className="klein">{tagText(e.gueltigBis, sprache)}</td>
                       <td>
                         {st === "gueltig" && (
                           <span className="reihe" style={{ gap: 6, flexWrap: "nowrap" }}>
-                            <KopierKnopf text={basis + einladungPfad(e.token)} beschriftung="Link kopieren" />
+                            <KopierKnopf text={basis + einladungPfad(e.token)} beschriftung={t.linkKopieren} />
                             <Widerrufen id={e.id} />
                           </span>
                         )}

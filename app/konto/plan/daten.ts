@@ -219,9 +219,9 @@ export async function mitgliedschaftLaden(ich: AktuellerNutzer, sprache: Sprache
   if (admin) {
     zustand = "admin";
     mein = "zeile";
-    planName = "Admin";
-    planQuelle = "Als Admin ist alles frei";
-    kopf = { vor: "Als Admin ist ", mark: "alles", nach: " frei.", text: "Du siehst hier, was Schüler:innen und Lehrkräfte in ihrem Plan haben." };
+    planName = t.admin.planName;
+    planQuelle = t.admin.quelle;
+    kopf = { ...t.admin.kopf };
   } else if (stand.quelle === "startphase") {
     zustand = "startphase";
     mein = "gratis";
@@ -259,7 +259,7 @@ export async function mitgliedschaftLaden(ich: AktuellerNutzer, sprache: Sprache
         ? { unter: zustand === "gruender" ? t.gruenderGeschenkt : quelleText || t.zugewiesen, etikett: aktiv, stempel: false, knopf: t.aktivKnopf(stand.bis ? datumDeutsch(stand.bis) : null) }
         : zustand === "gratis"
           ? { unter: t.alsAbo, etikett: ZU, stempel: false, knopf: null }
-          : { unter: admin ? "in deinem Konto enthalten" : t.enthalten(planName), etikett: { art: "inklusive", text: t.inklusive }, stempel: false, knopf: t.istDabei };
+          : { unter: admin ? t.admin.enthalten : t.enthalten(planName), etikett: { art: "inklusive", text: t.inklusive }, stempel: false, knopf: t.istDabei };
 
   /* ---------- Zeitleiste: nur in der Startphase oder solange Gründer-Plus läuft ---------- */
   let zeit: Mitgliedschaft["zeit"] = null;

@@ -2,11 +2,17 @@ import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import AutoFilter from "@/components/AutoFilter";
 import BezugWahl from "./BezugWahl";
-import ProtokollListe, { personPfad, STUFE_TEXT } from "./Liste";
+import ProtokollListe, { personPfad } from "./Liste";
 import { idAusText } from "@/lib/eingaben";
 import { BEREICHE, bezugNamen, PROTOKOLL_ARTEN, protokollLesen, STUFEN } from "@/lib/protokoll";
 import { schuleZuId } from "@/lib/schulen";
 import { adminPflicht } from "@/lib/session";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
+
+export async function generateMetadata() {
+  return { title: TEXTE[await spracheAktuell()].titel };
+}
 
 type Filter = { stufe?: string; bereich?: string; q?: string; seite?: string; schule?: string; person?: string; art?: string };
 type Props = { searchParams: Promise<Filter> };
@@ -26,6 +32,7 @@ function filterQuery(f: Filter) {
 export default async function ProtokollSeite({ searchParams }: Props) {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
+  const tx = TEXTE[await spracheAktuell()];
   const p = await searchParams;
   const seite = Math.max(0, Number.parseInt(p.seite ?? "0", 10) || 0);
   const schuleId = idAusText(p.schule ?? "");
@@ -56,43 +63,40 @@ export default async function ProtokollSeite({ searchParams }: Props) {
 
   return (
     <section className="panel">
-      <h2>Protokoll</h2>
+      <h2>{tx.titel}</h2>
+      <p className="leise klein">{tx.hilfe}</p>
       <p className="leise klein">
-        Wer hat wann was geändert oder freigegeben: Anmeldungen, neue Accounts, Einladungen, Rollen, Passwörter, Schulen, Pläne, Stoff,
-        Einstellungen, E-Mails und Fehler. Einträge werden nach einem Jahr gelöscht, IP-Adressen nur gekürzt gespeichert.
-      </p>
-      <p className="leise klein">
-        Jemand hat eine <b>Fehler-Nr.</b> bekommen? Gib sie ins Suchfeld ein – der Eintrag zeigt, was schiefgegangen ist.
+        {tx.fehlerNr1} <b>{tx.fehlerNr}</b> {tx.fehlerNr2}
       </p>
 
       {(schuleId || personId) && (
         <div className="hinweis protokoll-filter-hinweis" role="status">
-          <b>Nur Einträge zu </b>
+          <b>{tx.nurZu}</b>
           {schuleId && (
             <span data-hinweis="schule">
-              Schule <Link href={`/admin/schulen/${schuleId}`}>{schuleObj?.name ?? `#${schuleId}`}</Link>{" "}
+              {tx.schule} <Link href={`/admin/schulen/${schuleId}`}>{schuleObj?.name ?? `#${schuleId}`}</Link>{" "}
               <Link href={link({ schule: undefined, seite: undefined })} className="knopf geist klein">
-                × Schule entfernen
+                {tx.schuleEntfernen}
               </Link>
             </span>
           )}
-          {schuleId && personId && <b> und </b>}
+          {schuleId && personId && <b>{tx.und}</b>}
           {personId && (
             <span data-hinweis="person">
-              Person{" "}
+              {tx.person}{" "}
               {person ? (
                 <Link href={personPfad(person.nummer)}>
                   {person.name} (#{person.nummer})
                 </Link>
               ) : (
-                <span className="leise">gelöschte Person</span>
+                <span className="leise">{tx.geloeschtePerson}</span>
               )}{" "}
               <Link href={link({ person: undefined, seite: undefined })} className="knopf geist klein">
-                × Person entfernen
+                {tx.personEntfernen}
               </Link>
             </span>
           )}
-          {personId && <div className="leise klein">Gezeigt wird, was die Person getan hat und was sie betrifft.</div>}
+          {personId && <div className="leise klein">{tx.personHinweis}</div>}
         </div>
       )}
 
@@ -100,58 +104,58 @@ export default async function ProtokollSeite({ searchParams }: Props) {
         {/* Schule/Person bleiben beim Filtern erhalten */}
         {filter.schule && <input type="hidden" name="schule" value={filter.schule} />}
         {filter.person && <input type="hidden" name="person" value={filter.person} />}
-        <Auswahl className="eingabe" name="stufe" defaultValue={p.stufe ?? ""} style={{ width: "auto" }} aria-label="Stufe">
-          <option value="">alle Stufen</option>
+        <Auswahl className="eingabe" name="stufe" defaultValue={p.stufe ?? ""} style={{ width: "auto" }} aria-label={tx.stufeAria}>
+          <option value="">{tx.alleStufen}</option>
           {STUFEN.map((s) => (
             <option key={s} value={s}>
-              {STUFE_TEXT[s]}
+              {tx.stufe[s]}
             </option>
           ))}
         </Auswahl>
-        <Auswahl className="eingabe" name="bereich" defaultValue={p.bereich ?? ""} style={{ width: "auto" }} aria-label="Bereich">
-          <option value="">alle Bereiche</option>
+        <Auswahl className="eingabe" name="bereich" defaultValue={p.bereich ?? ""} style={{ width: "auto" }} aria-label={tx.bereichAria}>
+          <option value="">{tx.alleBereiche}</option>
           {Object.entries(BEREICHE).map(([k, v]) => (
             <option key={k} value={k}>
-              {v}
+              {tx.bereiche?.[k as keyof typeof BEREICHE] ?? v}
             </option>
           ))}
         </Auswahl>
-        <Auswahl className="eingabe" name="art" defaultValue={art ?? ""} style={{ width: "auto" }} aria-label="Wer hat gehandelt">
-          <option value="">alle (Personen und System)</option>
+        <Auswahl className="eingabe" name="art" defaultValue={art ?? ""} style={{ width: "auto" }} aria-label={tx.werAria}>
+          <option value="">{tx.alleArten}</option>
           {Object.entries(PROTOKOLL_ARTEN).map(([k, v]) => (
             <option key={k} value={k}>
-              {v}
+              {tx.arten?.[k] ?? v}
             </option>
           ))}
         </Auswahl>
-        <input className="eingabe" name="q" type="search" defaultValue={p.q ?? ""} placeholder="Suchen (Name, Text, Fehler-Nr.) …" style={{ maxWidth: 240 }} aria-label="Suchen" />
+        <input className="eingabe" name="q" type="search" defaultValue={p.q ?? ""} placeholder={tx.suchePlatz} style={{ maxWidth: 240 }} aria-label={tx.sucheAria} />
         {(p.stufe || p.bereich || p.q || art || schuleId || personId) && (
           <Link href="/admin/protokoll" className="knopf geist klein">
-            Zurücksetzen
+            {tx.zuruecksetzen}
           </Link>
         )}
       </AutoFilter>
       <BezugWahl basis={basis} schuleGesetzt={Boolean(schuleId)} personGesetzt={Boolean(personId)} />
 
       {eintraege.length === 0 ? (
-        <p className="leise">Keine Einträge.</p>
+        <p className="leise">{tx.keine}</p>
       ) : (
         <ProtokollListe eintraege={eintraege} namen={namen} personFilter={(id) => link({ person: id, seite: undefined })} />
       )}
       <div className="reihe">
         {seite > 0 && (
           <Link href={link({ seite: seite > 1 ? String(seite - 1) : undefined })} className="knopf geist klein">
-            ← Neuere
+            {tx.neuere}
           </Link>
         )}
         {mehr && (
           <Link href={link({ seite: String(seite + 1) })} className="knopf geist klein">
-            Ältere →
+            {tx.aeltere}
           </Link>
         )}
         {eintraege.length > 0 && (
           <a href={exportLink} className="knopf geist klein" download>
-            Als CSV herunterladen (bis 10 000 Einträge)
+            {tx.csv}
           </a>
         )}
       </div>

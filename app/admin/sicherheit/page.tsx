@@ -3,15 +3,21 @@ import Link from "next/link";
 import { adminPflicht } from "@/lib/session";
 import { schluesselwechselAngefordert, sicherheitPruefen } from "@/lib/sicherheit";
 import { serverStatusLesen } from "@/lib/system";
-import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumMitZeitIn } from "../system/datum";
 import SchluesselKnopf from "./SchluesselKnopf";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = { title: "Sicherheit" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].titel };
+}
 
 /** Admin → System → Sicherheit: Ampel mit dem Weg zur Lösung, neuer Hauptschlüssel */
 export default async function SicherheitSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   const [pruefungen, server, angefordert] = await Promise.all([sicherheitPruefen(), serverStatusLesen(), schluesselwechselAngefordert()]);
   const offen = pruefungen.filter((p) => p.ampel === "fehler" || p.ampel === "warnung").length;
   const s = server?.schluessel;
@@ -19,9 +25,9 @@ export default async function SicherheitSeite() {
   return (
     <>
       <section className="panel stapel">
-        <h2>Sicherheit</h2>
+        <h2>{t.titel}</h2>
         <p className="leise klein">
-          {offen === 0 ? "Alles im grünen Bereich." : `${offen === 1 ? "Ein Punkt" : `${offen} Punkte`} zum Anschauen – jeweils mit dem Weg zur Lösung.`}
+          {offen === 0 ? t.allesGruen : t.offen(offen)}
         </p>
         <div className="ampel-raster" id="ampel">
           {pruefungen.map((p) => (
@@ -40,20 +46,17 @@ export default async function SicherheitSeite() {
       </section>
 
       <section className="panel stapel" id="schluessel">
-        <h2>Neuer Hauptschlüssel</h2>
-        <p className="klein">
-          Der Hauptschlüssel steht nur am Server. Damit sind die Einstellungen verschlüsselt (KI-Key, Mail-Passwort, Kalender-Links) und die Anmeldungen
-          unterschrieben. Ein neuer Schlüssel lohnt sich, wenn jemand die Server-Dateien gesehen haben könnte – oder einfach einmal im Jahr.
-        </p>
+        <h2>{t.neuerSchluessel}</h2>
+        <p className="klein">{t.hilfe}</p>
         <ul className="klein stapel" style={{ gap: 2, paddingLeft: 18, margin: 0 }}>
-          <li>Vorher wird die Datenbank gesichert, dann alles umgeschlüsselt. Klappt etwas nicht, bleibt alles, wie es war.</li>
-          <li>Die Seite ist dabei etwa eine halbe Minute weg.</li>
-          <li>Danach sind alle abgemeldet und melden sich neu an – Passwörter und Zwei-Faktor bleiben gleich.</li>
-          <li>Der alte Schlüssel bleibt am Server in backups/ – den braucht nur, wer ein Backup von vor dem Wechsel einspielt.</li>
+          {t.punkte.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
         </ul>
         {s?.zeit && (
           <p className={`meldung ${s.ok === "1" ? "ok" : "fehler"} klein`} id="schluessel-stand">
-            Letzter Wechsel {datumMitZeit(s.zeit)}: {s.text}
+            {t.letzterWechsel(datumMitZeitIn(s.zeit, sprache))}
+            {s.text}
           </p>
         )}
         <SchluesselKnopf angefordert={Boolean(angefordert)} />

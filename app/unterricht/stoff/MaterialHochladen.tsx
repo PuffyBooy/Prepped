@@ -4,7 +4,9 @@ import { useActionState, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { verkleinern } from "@/lib/browser/bild";
 import { hochladen as hochladenAllgemein, type Antwort } from "@/lib/browser/hochladen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { linkAnlegenAktion, type Ergebnis } from "./aktionen";
+import { TEXTE } from "./texte";
 
 type Props = { themaId: string | null; accept: string; typenText: string; maxDateiMb: number; maxVideoMb: number; transkriptAn?: boolean };
 
@@ -20,6 +22,9 @@ export function hochladen(datei: File, url: string, fortschritt: (p: number) => 
 
 /** Material hochladen (mehrere Dateien auf einmal) und Video-Links hinzufügen */
 export default function MaterialHochladen({ themaId, accept, typenText, maxDateiMb, maxVideoMb, transkriptAn = false }: Props) {
+  const tx = TEXTE[useSprache()];
+  const t = tx.hochladenKomp;
+  const m = useMeldung();
   const router = useRouter();
   const eingabe = useRef<HTMLInputElement>(null);
   const [erlaubt, setErlaubt] = useState(false);
@@ -39,7 +44,7 @@ export default function MaterialHochladen({ themaId, accept, typenText, maxDatei
       if (datei.size > max) {
         setStaende((s) =>
           s.map((x, j) =>
-            j === i ? { ...x, fehler: istVideo ? `Das Video ist zu groß (höchstens ${maxVideoMb} MB). Die Grenze stellt der Admin ein (Admin → System → Material & Videos).` : `zu groß (höchstens ${maxDateiMb} MB)` } : x,
+            j === i ? { ...x, fehler: istVideo ? t.videoZuGross(maxVideoMb) : t.zuGross(maxDateiMb) } : x,
           ),
         );
         continue;
@@ -58,10 +63,7 @@ export default function MaterialHochladen({ themaId, accept, typenText, maxDatei
     <div className="stapel" style={{ gap: 12 }}>
       <label className="haken klein">
         <input type="checkbox" checked={erlaubt} onChange={(e) => setErlaubt(e.target.checked)} />
-        <span>
-          Ich darf dieses Material verwenden: selbst erstellt, frei lizenziert oder nur kleine Teile aus Büchern für meinen Unterricht (§ 42g
-          UrhG). Keine ganzen Bücher oder Arbeitsblätter von Verlagen.
-        </span>
+        <span>{t.erlaubt}</span>
       </label>
       <div className="reihe">
         <input
@@ -72,18 +74,16 @@ export default function MaterialHochladen({ themaId, accept, typenText, maxDatei
           accept={accept}
           disabled={!erlaubt || laeuft}
           onChange={(e) => los(e.target.files)}
-          aria-label="Dateien auswählen"
+          aria-label={t.dateienWaehlen}
         />
       </div>
       <p className="leise klein">
-        {typenText}. Dateien bis {maxDateiMb} MB, Videos bis {maxVideoMb} MB. Fotos werden automatisch verkleinert. GoodNotes: entweder die
-        .goodnotes-Datei hochladen (die KI liest eingebettete PDFs und Bilder daraus), als PDF exportieren (am besten lesbar) oder in GoodNotes „Teilen →
-        Link“ und den Link unten einfügen.
+        {t.hinweis(t.typen(typenText), maxDateiMb, maxVideoMb)}
       </p>
       {transkriptAn && (
         <p className="leise klein transkript-hinweis" style={{ margin: 0 }}>
-          🎙️ Videos werden automatisch transkribiert: Die Tonspur (also auch deine Stimme) geht dafür an ElevenLabs. Mit dem Transkript kann die KI
-          Seiten aus dem Video bauen und auf Stellen verweisen. Mehr in der <Link href="/datenschutz#elevenlabs">Datenschutzerklärung</Link>.
+          {t.transkript}
+          <Link href="/datenschutz#elevenlabs">{t.datenschutz}</Link>.
         </p>
       )}
       {staende.length > 0 && (
@@ -92,9 +92,9 @@ export default function MaterialHochladen({ themaId, accept, typenText, maxDatei
             <li key={i} className="reihe" style={{ gap: 8 }}>
               <span className="mono klein">{s.name}</span>
               {s.fehler ? (
-                <span className="meldung fehler klein">{s.fehler}</span>
+                <span className="meldung fehler klein">{m(s.fehler)}</span>
               ) : s.fertig ? (
-                <span className="abzeichen gruen">fertig</span>
+                <span className="abzeichen gruen">{t.fertig}</span>
               ) : (
                 <progress max={100} value={s.prozent} style={{ width: 140 }} />
               )}
@@ -104,13 +104,13 @@ export default function MaterialHochladen({ themaId, accept, typenText, maxDatei
       )}
       <form action={linkAktion} className="reihe" style={{ gap: 8 }}>
         {themaId && <input type="hidden" name="themaId" value={themaId} />}
-        <input className="eingabe klein-eingabe" name="url" type="url" placeholder="Link: YouTube, GoodNotes, GeoGebra, Webseite …" required />
-        <input className="eingabe klein-eingabe" name="titel" placeholder="Titel (optional)" maxLength={200} />
+        <input className="eingabe klein-eingabe" name="url" type="url" placeholder={t.linkPlatzhalter} required />
+        <input className="eingabe klein-eingabe" name="titel" placeholder={t.titelOptional} maxLength={200} />
         <button className="knopf geist klein" type="submit" disabled={linkLaeuft}>
-          + Link
+          {t.link}
         </button>
       </form>
-      {link && <p className={`meldung ${link.ok ? "ok" : "fehler"} klein`}>{link.text}</p>}
+      {link && <p className={`meldung ${link.ok ? "ok" : "fehler"} klein`}>{m(link.text)}</p>}
     </div>
   );
 }

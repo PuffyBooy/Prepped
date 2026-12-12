@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import Auswahl from "@/components/Auswahl";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { materialKonfigSpeichern, type Ergebnis } from "../aktionen";
+import { TEXTE } from "./texte";
 
 type Werte = {
   videoMaxMb: number;
@@ -33,86 +35,74 @@ export default function MaterialKonfigFormular({
   modelle: Wahl[];
   elevenKey: boolean;
 }) {
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const [ergebnis, aktion, speichert] = useActionState<Ergebnis | null, FormData>(materialKonfigSpeichern, null);
   return (
     <form className="stapel" action={aktion}>
-      <h2>Größte Dateien</h2>
+      <h2>{t.groessteDateien}</h2>
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor="m-video-mb">Größtes Video (MB)</label>
+          <label htmlFor="m-video-mb">{t.groesstesVideo}</label>
           <input className="eingabe" id="m-video-mb" name="videoMaxMb" type="number" min={grenzen.min} max={grenzen.max} step={10} defaultValue={werte.videoMaxMb} required />
-          <span className="hilfe">
-            Erlaubt {grenzen.min}–{grenzen.max} MB, Standard 500 MB.
-          </span>
+          <span className="hilfe">{t.videoHilfe(grenzen.min, grenzen.max)}</span>
         </div>
         <div className="feld">
-          <label htmlFor="m-mb-schueler">Größte andere Datei – Schüler (MB)</label>
+          <label htmlFor="m-mb-schueler">{t.dateiSchueler}</label>
           <input className="eingabe" id="m-mb-schueler" name="mbSchueler" type="number" min={grenzen.dateiMin} max={grenzen.dateiMax} step={5} defaultValue={werte.mbSchueler} required />
-          <span className="hilfe">
-            Mitschriften und Abgaben (PDF, Fotos, Word …). Erlaubt {grenzen.dateiMin}–{grenzen.dateiMax} MB, Standard {grenzen.schueler} MB.
-          </span>
+          <span className="hilfe">{t.dateiSchuelerHilfe(grenzen.dateiMin, grenzen.dateiMax, grenzen.schueler)}</span>
         </div>
         <div className="feld">
-          <label htmlFor="m-mb-lehrkraft">Größte andere Datei – Lehrkräfte (MB)</label>
+          <label htmlFor="m-mb-lehrkraft">{t.dateiLehrkraft}</label>
           <input className="eingabe" id="m-mb-lehrkraft" name="mbLehrkraft" type="number" min={grenzen.dateiMin} max={grenzen.dateiMax} step={5} defaultValue={werte.mbLehrkraft} required />
-          <span className="hilfe">
-            Material, Mitschriften. Erlaubt {grenzen.dateiMin}–{grenzen.dateiMax} MB, Standard {grenzen.lehrkraft} MB. Du als Admin darfst immer bis{" "}
-            {grenzen.dateiMax} MB. Große Dateien kommen in Teilen (geht nach einem Abbruch weiter) und landen nie ganz im Arbeitsspeicher. PDFs
-            über 20 MB oder 100 Seiten bereitet die KI einmal in Teilen auf, damit beim Seitenbau nichts wegfällt.
-          </span>
+          <span className="hilfe">{t.dateiLehrkraftHilfe(grenzen.dateiMin, grenzen.dateiMax, grenzen.lehrkraft)}</span>
         </div>
         <div className="feld">
-          <label htmlFor="m-max-seiten">Größtes PDF für die KI (Seiten)</label>
+          <label htmlFor="m-max-seiten">{t.maxSeiten}</label>
           <input className="eingabe" id="m-max-seiten" name="maxSeiten" type="number" min={grenzen.seitenMin} max={grenzen.seitenMax} step={10} defaultValue={werte.maxSeiten} required />
-          <span className="hilfe">
-            Längere PDFs werden gespeichert, aber nicht an die KI geschickt (Kosten, Dauer). Erlaubt {grenzen.seitenMin}–{grenzen.seitenMax}, Standard 600.
-          </span>
+          <span className="hilfe">{t.maxSeitenHilfe(grenzen.seitenMin, grenzen.seitenMax)}</span>
         </div>
       </div>
 
-      <h2 style={{ marginTop: 8 }} id="verkleinern">Verkleinern</h2>
+      <h2 style={{ marginTop: 8 }} id="verkleinern">
+        {t.verkleinern}
+      </h2>
       <p className="leise klein" style={{ margin: 0 }}>
-        Spart Platz auf dem Server: Videos werden nach dem Hochladen im Hintergrund als MP4 neu gespeichert (spielt überall, startet sofort), Fotos
-        verkleinert und richtig gedreht – dabei fallen Standort- und Kamera-Daten weg. PDFs werden neu gespeichert, ohne am Inhalt etwas zu ändern. Ersetzt wird nur, wenn es mindestens 10 % kleiner ist. Für
-        Tafelbilder, Mitschriften und Erklärvideos reicht das locker.
+        {t.verkleinernHinweis}
       </p>
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor="m-vk-video">Videos</label>
+          <label htmlFor="m-vk-video">{t.videos}</label>
           <Auswahl className="eingabe" id="m-vk-video" name="verkleinernVideo" defaultValue={werte.verkleinernVideo}>
-            <option value="720">auf 720p verkleinern (empfohlen)</option>
-            <option value="1080">auf 1080p verkleinern</option>
-            <option value="aus">nicht verkleinern</option>
+            <option value="720">{t.auf720}</option>
+            <option value="1080">{t.auf1080}</option>
+            <option value="aus">{t.nicht}</option>
           </Auswahl>
-          <span className="hilfe">720p braucht meist nur ein Fünftel bis ein Drittel des Platzes eines Handy-Videos.</span>
+          <span className="hilfe">{t.videosHilfe}</span>
         </div>
       </div>
       <label className="haken">
-        <input type="checkbox" name="verkleinernBilder" value="ja" defaultChecked={werte.verkleinernBilder} /> Fotos verkleinern (längste Seite höchstens 2400
-        Pixel – Handschrift bleibt gut lesbar)
+        <input type="checkbox" name="verkleinernBilder" value="ja" defaultChecked={werte.verkleinernBilder} /> {t.fotos}
       </label>
       <label className="haken">
-        <input type="checkbox" name="verkleinernPdf" value="ja" defaultChecked={werte.verkleinernPdf} /> PDFs verkleinern (Seiten, Text und Schrift bleiben
-        unverändert; nur sehr hoch aufgelöste Scans darin kommen auf 200 dpi – eingescannte Mitschriften werden oft viel kleiner)
+        <input type="checkbox" name="verkleinernPdf" value="ja" defaultChecked={werte.verkleinernPdf} /> {t.pdfs}
       </label>
 
-      <h2 style={{ marginTop: 8 }}>Transkription</h2>
+      <h2 style={{ marginTop: 8 }}>{t.transkriptionTitel}</h2>
       <p className="leise klein" style={{ margin: 0 }}>
-        Beim Hochladen eines Videos schreibt ElevenLabs (Speech-to-Text) den Ton mit Zeitmarken ab. Mit dem Transkript kann die KI Lernseiten aus dem
-        Video bauen und auf Stellen verweisen („ab 12:34“), und der Tutor kennt den Inhalt. Dafür geht nur die Tonspur (komprimiert) an ElevenLabs – also
-        auch die Stimme der Lehrkraft. Das steht in der Datenschutzerklärung.
+        {t.transkriptionHinweis}
       </p>
       {!elevenKey && (
         <p className="meldung fehler klein">
-          Noch kein ElevenLabs-Key eingetragen – den gibt es unter <Link href="/admin/ki#podcasts">Admin → KI → Podcasts</Link>.
+          {t.keinKey} <Link href="/admin/ki#podcasts">{t.keinKeyLink}</Link>.
         </p>
       )}
       <label className="haken">
-        <input type="checkbox" name="transkript" value="ja" defaultChecked={werte.transkript} /> Videos automatisch transkribieren
+        <input type="checkbox" name="transkript" value="ja" defaultChecked={werte.transkript} /> {t.automatisch}
       </label>
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor="m-sprache">Sprache</label>
+          <label htmlFor="m-sprache">{t.sprache}</label>
           <Auswahl className="eingabe" id="m-sprache" name="sprache" defaultValue={werte.sprache}>
             {sprachen.map((s) => (
               <option key={s.id} value={s.id}>
@@ -122,24 +112,24 @@ export default function MaterialKonfigFormular({
           </Auswahl>
         </div>
         <div className="feld">
-          <label htmlFor="m-modell">Modell</label>
+          <label htmlFor="m-modell">{t.modell}</label>
           <Auswahl className="eingabe" id="m-modell" name="modell" defaultValue={werte.modell}>
-            {modelle.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
+            {modelle.map((mo) => (
+              <option key={mo.id} value={mo.id}>
+                {mo.name}
               </option>
             ))}
           </Auswahl>
         </div>
         <div className="feld">
-          <label htmlFor="m-preis">Preis pro Stunde Ton (US-$)</label>
-          <input className="eingabe" id="m-preis" name="preisProStunde" inputMode="decimal" defaultValue={String(werte.preisProStunde).replace(".", ",")} />
-          <span className="hilfe">Laut ElevenLabs-Tarif (derzeit etwa 0,20 $). Zählt zum KI-Budget.</span>
+          <label htmlFor="m-preis">{t.preis}</label>
+          <input className="eingabe" id="m-preis" name="preisProStunde" inputMode="decimal" defaultValue={t.preisWert(werte.preisProStunde)} />
+          <span className="hilfe">{t.preisHilfe}</span>
         </div>
       </div>
-      {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{ergebnis.text}</p>}
+      {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{m(ergebnis.text)}</p>}
       <button className="knopf" type="submit" disabled={speichert} style={{ justifySelf: "start" }}>
-        Speichern
+        {t.speichern}
       </button>
     </form>
   );

@@ -49,6 +49,13 @@ const de = {
     wechseln: (lehrkraft: boolean): string => (lehrkraft ? "Als Schüler:in ansehen" : "Als Lehrkraft ansehen"),
     beenden: "Demo beenden",
   },
+  /** Leiste „Als Nutzer ansehen“ (nur der Admin sieht sie); rolle kommt Deutsch aus app/layout.tsx */
+  ansicht: {
+    vor: "Du siehst Prepped als ",
+    rolle: (rolle: string): string => rolle,
+    nach: ") – nur ansehen, ändern geht nicht.",
+    zurueck: "Zurück zum Admin",
+  },
   startphase: {
     endet: (bis: string) => `Die Startphase endet am ${bis} – danach brauchst du für Plus-Funktionen einen Code.`,
     gruender: (bis: string) => `Gründer-Vorteil: Weil du von Anfang an dabei bist, hast du Plus noch bis ${bis}. `,
@@ -150,6 +157,12 @@ export const HINWEIS_TEXTE: Sprachdatei<typeof de> = {
       geloescht: (minuten) => ` · will be deleted in ${minuten >= 60 ? `${Math.floor(minuten / 60)} h ${minuten % 60} min` : `${minuten} min`}`,
       wechseln: (lehrkraft) => (lehrkraft ? "View as student" : "View as teacher"),
       beenden: "End demo",
+    },
+    ansicht: {
+      vor: "You're viewing Prepped as ",
+      rolle: (rolle) => ({ Admin: "admin", Lehrkraft: "teacher", "Schüler:in": "student" })[rolle] ?? rolle,
+      nach: "). View only, you can't change anything.",
+      zurueck: "Back to admin",
     },
     startphase: {
       endet: (bis) => `The launch phase ends on ${bis}. After that you'll need a code for Plus features.`,

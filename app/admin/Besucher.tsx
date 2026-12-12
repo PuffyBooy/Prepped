@@ -2,9 +2,11 @@ import { desc, gte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { besuch } from "@/lib/db/schema";
 import { heuteInWien } from "@/lib/zeit";
+import { SPRACHEN } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 
 const TAGE = 30;
-const zahl = (n: number) => n.toLocaleString("de-AT");
 
 /** Die letzten 30 Tage (Wiener Datum), ältester zuerst */
 function zeitraum() {
@@ -14,6 +16,9 @@ function zeitraum() {
 
 /** Besucher der letzten 30 Tage – nur von Leuten, die „Statistik“ im Cookie-Banner erlaubt haben. */
 export default async function Besucher() {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].besucher;
+  const zahl = (n: number) => n.toLocaleString(SPRACHEN[sprache].intl);
   const tage = zeitraum();
   const seit = tage[0];
   const filter = gte(besuch.tag, seit);
@@ -49,31 +54,31 @@ export default async function Besucher() {
 
   return (
     <section className="panel">
-      <h2>Besucher (30 Tage)</h2>
-      <p className="leise klein">Nur wer im Cookie-Banner „Statistik“ erlaubt hat. Ohne IP-Adressen, nach 14 Monaten gelöscht.</p>
+      <h2>{t.titel}</h2>
+      <p className="leise klein">{t.hinweis}</p>
       <div className="zahlen">
         <div className="zahl-kachel">
           <b>{zahl(s.besucher)}</b>
-          <span>Besucher</span>
+          <span>{t.besucher}</span>
         </div>
         <div className="zahl-kachel">
           <b>{zahl(s.neu)}</b>
-          <span>davon neu</span>
+          <span>{t.neu}</span>
         </div>
         <div className="zahl-kachel">
           <b>{zahl(s.ohneLogin)}</b>
-          <span>ohne Login (Startseite, Demo)</span>
+          <span>{t.ohneLogin}</span>
         </div>
         <div className="zahl-kachel">
           <b>{zahl(s.aufrufe)}</b>
-          <span>Seitenaufrufe</span>
+          <span>{t.aufrufe}</span>
         </div>
       </div>
-      <div className="besucher-kurve" aria-label="Besucher pro Tag">
-        {tage.map((t) => {
-          const z = nachTag.get(t);
+      <div className="besucher-kurve" aria-label={t.proTag}>
+        {tage.map((tag) => {
+          const z = nachTag.get(tag);
           return (
-            <span key={t} title={`${Number(t.slice(8))}.${Number(t.slice(5, 7))}.: ${z?.besucher ?? 0} Besucher, ${z?.aufrufe ?? 0} Aufrufe`}>
+            <span key={tag} title={t.tag(Number(tag.slice(8)), Number(tag.slice(5, 7)), z?.besucher ?? 0, z?.aufrufe ?? 0)}>
               <i style={{ height: `${((z?.besucher ?? 0) / max) * 100}%` }} />
             </span>
           );
@@ -83,8 +88,8 @@ export default async function Besucher() {
         <table>
           <thead>
             <tr>
-              <th>Seite</th>
-              <th className="zahl">Aufrufe</th>
+              <th>{t.seite}</th>
+              <th className="zahl">{t.aufrufeKurz}</th>
             </tr>
           </thead>
           <tbody>
@@ -97,7 +102,7 @@ export default async function Besucher() {
             {seiten.length === 0 && (
               <tr>
                 <td colSpan={2} className="leise">
-                  Noch keine Daten.
+                  {t.leer}
                 </td>
               </tr>
             )}
@@ -106,8 +111,8 @@ export default async function Besucher() {
         <table>
           <thead>
             <tr>
-              <th>Gekommen von</th>
-              <th className="zahl">Besucher</th>
+              <th>{t.quelle}</th>
+              <th className="zahl">{t.besucher}</th>
             </tr>
           </thead>
           <tbody>

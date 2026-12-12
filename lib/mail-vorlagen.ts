@@ -34,18 +34,22 @@ import {
   startphaseEndetEn,
   willkommenEn,
   zugangAngelegtEn,
+  lehrkraftPruefungEn,
+  anLehrkraftEn,
+  testEn,
+  type AnLehrkraftEn,
 } from "./mail-vorlagen-en";
 
 export type MailText = { betreff: string; html: string; text: string };
 export type MailInhalt = MailText & {
-  /** englische Fassung (nur Mails an Schüler:innen) */
+  /** englische Fassung (Mails an Schüler:innen, Lehrkräfte und den Admin) */
   en?: MailText;
   /** Sprache des Empfängers über diese Adresse suchen statt über die Empfänger-Adresse (z. B. Mail an die alte Adresse) */
   spracheVon?: string;
 };
 
 /** Deutsche Mail plus englische Fassung (aus denselben Daten) */
-function mitEn(de: MailInhalt, en: MailTeile, spracheVon?: string): MailInhalt {
+export function mitEn(de: MailInhalt, en: MailTeile, spracheVon?: string): MailInhalt {
   const e = mailBauen(en);
   return { ...de, en: { betreff: e.betreff, html: e.html, text: e.text }, ...(spracheVon ? { spracheVon } : {}) };
 }
@@ -639,7 +643,8 @@ export function mailEinladung(von: string, rolle: string, klasse: string | null,
 }
 
 export function mailTest(name: string, url: string): MailInhalt {
-  return mailBauen({
+  return mitEn(
+    mailBauen({
     betreff: "Test: Mails von Prepped kommen an",
     vorschau: "Der Mail-Versand ist richtig eingerichtet.",
     ueberzeile: "Test",
@@ -647,7 +652,9 @@ export function mailTest(name: string, url: string): MailInhalt {
     absaetze: [`Hallo ${name}, wenn du das liest, ist der Mail-Versand richtig eingerichtet. Mehr muss diese Mail nicht können.`],
     knopf: ["Zu den Einstellungen", url],
     linkZeigen: false,
-  });
+    }),
+    testEn(name, url),
+  );
 }
 
 /**
@@ -805,7 +812,8 @@ export function mailLehrkraftPruefung(d: {
   const k = ohneSeiten.length;
   const problem = kein ? "Dieser Prüfung ist noch kein Stoff zugeordnet." : k ? `Zu ${ohneSeiten.map((t) => `„${t.titel}“`).join(", ")} gibt es noch keine freigegebenen Seiten.` : "";
   const bereit = d.themen.length - k;
-  return mailBauen({
+  return mitEn(
+    mailBauen({
     betreff: `${d.titel} in ${d.tage} Tagen: ${kein ? "noch kein Stoff zugeordnet" : k ? `bei ${k} ${k === 1 ? "Thema fehlen" : "Themen fehlen"} Seiten` : "Stoff ist bereit"} (${d.kurs})`,
     vorschau: problem || "Der Stoff ist bereit.",
     ueberzeile: `${d.art} · ${d.kurs}`,
@@ -825,7 +833,9 @@ export function mailLehrkraftPruefung(d: {
     linkZeigen: false,
     abmelden: d.abmeldenUrl,
     grund: `Du bekommst diese Erinnerung, weil du ${d.kurs} unterrichtest.`,
-  });
+    }),
+    lehrkraftPruefungEn(d),
+  );
 }
 
 /** Etappe 3: Vorankündigung „Die Startphase endet“ (einmal pro Person, lib/plaene-mail.ts). Datum immer aus den Daten. */
@@ -963,8 +973,10 @@ export function mailAnLehrkraft(d: {
   fakten?: [string, string][];
   zitat?: string;
   knopf: [string, string];
+  /** englische Fassung (Empfänger mit Englisch); ohne: nur Deutsch */
+  en?: AnLehrkraftEn;
 }): MailInhalt {
-  return mailBauen({
+  const de = mailBauen({
     betreff: d.betreff,
     vorschau: d.absaetze[0],
     ueberzeile: d.ueberzeile,
@@ -975,4 +987,5 @@ export function mailAnLehrkraft(d: {
     knopf: d.knopf,
     linkZeigen: false,
   });
+  return d.en ? mitEn(de, anLehrkraftEn({ name: d.name, zitat: d.zitat, url: d.knopf[1], en: d.en })) : de;
 }

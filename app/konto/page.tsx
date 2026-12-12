@@ -38,7 +38,7 @@ export default async function KontoUebersicht() {
     kontoAvatar(nutzer),
   ]);
   const haupt = schulen.find((s) => s.haupt) ?? schulen[0];
-  const zeile = [haupt?.schule.name, klassen.length ? `${lehrkraft ? "unterrichtet " : ""}${klassen.map((k) => k.name).join(", ")}` : ""].filter(Boolean).join(" · ");
+  const zeile = [haupt?.schule.name, klassen.length ? `${lehrkraft ? TEXTE[sprache].lehrkraft.unterrichtet : ""}${klassen.map((k) => k.name).join(", ")}` : ""].filter(Boolean).join(" · ");
   const erledigt = check.filter((p) => p.erledigt).length;
   // Eine Limette pro Bildschirm: nur der erste offene Schritt bekommt den Limetten-Knopf
   const ersterOffen = check.find((p) => !p.erledigt)?.schluessel;
@@ -50,7 +50,7 @@ export default async function KontoUebersicht() {
   const stand: Record<string, string> = {
     profil: u.profil(nutzer.benutzername, nutzer.nummer),
     schule: [schulen.length ? schulen.map((s) => s.schule.name).join(", ") : u.keineSchule, klassen.length ? u.klassen(klassen.length) : ""].filter(Boolean).join(" · "),
-    plan: plan.quelle === "admin" ? "Als Admin ist alles frei" : u.planBis(planName, plan.bis ? pt.datum(plan.bis) : null),
+    plan: plan.quelle === "admin" ? pt.admin.quelle : u.planBis(planName, plan.bis ? pt.datum(plan.bis) : null),
     sicherheit: offenSicher ? u.tippsOffen(offenSicher) : nutzer.demo ? u.demoAus : u.allesErledigt,
     benachrichtigungen: [nutzer.email ? u.mailsAn(mailsAn, arten.length) : u.keineEmail, kalender ? u.kalender : ""].filter(Boolean).join(" · "),
     darstellung: u.darstellung,

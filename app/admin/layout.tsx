@@ -17,6 +17,9 @@ import { schuelerStoffOffenAnzahl } from "@/lib/schueler-stoff-admin";
 import Link from "next/link";
 import { tutorEinstellungenLesen } from "@/lib/tutor";
 import { mailBereit } from "@/lib/mail";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { meldung } from "@/lib/texte/meldungen";
+import { TEXTE } from "./texte";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -29,6 +32,8 @@ const anzahl = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   // Etappe 3c: neues Feedback (läuft neben den anderen Abfragen)
   const feedbackZahl = feedbackNeuAnzahl().catch(() => 0);
   // Etappe 4: offene Meldungen („Fehler melden“)
@@ -75,8 +80,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <AdminKopf zaehler={zaehler} neu={neu} status={{ ki: Boolean(kiAn), mail: Boolean(mailAn) }} />
         {worker?.still && (
           <p className="meldung fehler" role="alert" id="worker-still">
-            Hintergrund-Arbeit steht: {worker.text} Transkripte, PDFs, KI-Seitenbau und der Zeitplan bleiben liegen.{" "}
-            <Link href="/admin/jobs">Zum Hintergrund</Link>
+            {t.workerStill(meldung(worker.text, sprache))}{" "}
+            <Link href="/admin/jobs">{t.zumHintergrund}</Link>
           </p>
         )}
         {children}

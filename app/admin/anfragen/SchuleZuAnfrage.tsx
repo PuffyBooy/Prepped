@@ -1,29 +1,31 @@
 import Link from "next/link";
-import { STATUS_TEXT, type SchulStatus } from "@/lib/schulen";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 import { schulenZuAnfrage } from "@/lib/schulen-admin";
 import { anfrageSchuleUebernehmen } from "../schulen/aktionen";
 
 /** Schulanfrage → „Schule anlegen/übernehmen“: passende Schulen zum Übernehmen oder eine neue, vorausgefüllt. */
 export default async function SchuleZuAnfrage({ id, schule, ort }: { id: number; schule: string; ort: string }) {
   const treffer = await schulenZuAnfrage(schule, ort);
+  const t = TEXTE[await spracheAktuell()];
   const neu = `/admin/schulen/neu?${new URLSearchParams({ name: schule, ort, anfrage: String(id) })}`;
   return (
     <details className="schule-zu-anfrage">
-      <summary className="klein">Schule anlegen/übernehmen</summary>
+      <summary className="klein">{t.anlegen}</summary>
       <div className="stapel" style={{ gap: 6, marginTop: 6 }}>
         {treffer.length === 0 ? (
-          <p className="leise klein">Keine passende Schule gefunden.</p>
+          <p className="leise klein">{t.keineSchule}</p>
         ) : (
           <ul className="stapel" style={{ gap: 4, listStyle: "none", padding: 0, margin: 0 }}>
-            {treffer.map((t) => (
-              <li key={t.id} className="reihe klein" style={{ gap: 8 }}>
-                <form action={anfrageSchuleUebernehmen.bind(null, id, t.id)}>
+            {treffer.map((tr) => (
+              <li key={tr.id} className="reihe klein" style={{ gap: 8 }}>
+                <form action={anfrageSchuleUebernehmen.bind(null, id, tr.id)}>
                   <button type="submit" className="knopf geist klein">
-                    übernehmen
+                    {t.uebernehmen}
                   </button>
                 </form>
                 <span>
-                  <b>{t.name}</b> <span className="leise">{[t.plz, t.ort].filter(Boolean).join(" ")} · {STATUS_TEXT[t.status as SchulStatus] ?? t.status}</span>
+                  <b>{tr.name}</b> <span className="leise">{[tr.plz, tr.ort].filter(Boolean).join(" ")} · {t.schulStatus[tr.status] ?? tr.status}</span>
                 </span>
               </li>
             ))}
@@ -31,7 +33,7 @@ export default async function SchuleZuAnfrage({ id, schule, ort }: { id: number;
         )}
         <p className="klein">
           <Link href={neu} className="knopf geist klein">
-            Neu anlegen
+            {t.neu}
           </Link>
         </p>
       </div>
