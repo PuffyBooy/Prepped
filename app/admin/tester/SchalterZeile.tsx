@@ -4,14 +4,10 @@ import { useState, useTransition } from "react";
 import Auswahl from "@/components/Auswahl";
 import SchulWahl, { type SchulVorschlag } from "@/components/SchulWahl";
 import { schalterSetzen, type Ergebnis } from "./aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
-const STUFEN = [
-  ["aus", "Aus"],
-  ["tester", "Nur Tester"],
-  ["schule", "Eine Schule"],
-  ["alle", "Alle"],
-] as const;
-type Stufe = (typeof STUFEN)[number][0];
+type Stufe = "aus" | "tester" | "schule" | "alle";
 
 /** Stufe eines Feature-Schalters wählen; bei „Eine Schule“ zuerst die Schule suchen, dann speichern. */
 export default function SchalterZeile({ schluessel, name, stufe, schuleId, schulName }: { schluessel: string; name: string; stufe: Stufe; schuleId: number | null; schulName: string | null }) {
@@ -20,6 +16,8 @@ export default function SchalterZeile({ schluessel, name, stufe, schuleId, schul
   const [wahl, setWahl] = useState<Stufe>(stufe);
   const [schule, setSchule] = useState<SchulVorschlag | null>(null);
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
+  const tx = TEXTE[useSprache()];
+  const m = useMeldung();
 
   function speichern(neu: Stufe, schulId: number | null) {
     starten(async () => {
@@ -33,7 +31,7 @@ export default function SchalterZeile({ schluessel, name, stufe, schuleId, schul
     <div className="stapel" style={{ gap: 6, minWidth: 240 }}>
       <Auswahl
         className="eingabe"
-        aria-label={`Wer sieht ${name}?`}
+        aria-label={tx.werSiehtName(name)}
         name={`stufe-${schluessel}`}
         value={wahl}
         disabled={laeuft}
@@ -45,7 +43,7 @@ export default function SchalterZeile({ schluessel, name, stufe, schuleId, schul
           if (neu !== "schule") speichern(neu, null);
         }}
       >
-        {STUFEN.map(([w, t]) => (
+        {tx.stufen.map(([w, t]) => (
           <option key={w} value={w}>
             {t}
           </option>
@@ -53,14 +51,16 @@ export default function SchalterZeile({ schluessel, name, stufe, schuleId, schul
       </Auswahl>
       {wahl === "schule" && (
         <div className="stapel" style={{ gap: 6 }}>
-          {stufe === "schule" && schulName && !schule && <span className="klein">Jetzt: <b>{schulName}</b></span>}
+          {stufe === "schule" && schulName && !schule && <span className="klein">
+              {tx.jetzt} <b>{schulName}</b>
+            </span>}
           <SchulWahl id={`schule-${schluessel}`} name={`schule-${schluessel}`} onWahl={setSchule} gesperrt={laeuft} />
           <button type="button" className="knopf klein" disabled={laeuft || !(schule ?? schuleId)} onClick={() => speichern("schule", schule?.id ?? schuleId)}>
-            Für diese Schule speichern
+            {tx.fuerSchule}
           </button>
         </div>
       )}
-      {ergebnis && <span className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{ergebnis.text}</span>}
+      {ergebnis && <span className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{m(ergebnis.text)}</span>}
     </div>
   );
 }

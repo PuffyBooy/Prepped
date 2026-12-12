@@ -9,9 +9,11 @@ import { adminPflicht } from "@/lib/session";
 import { dollar } from "@/lib/ki-bau";
 import { aufschluesselung, bremseStand, type BudgetZeile, type Posten } from "@/lib/kostenbremse";
 import BremseFormular from "./BremseFormular";
+import { spracheAktuell } from "@/lib/sprache-server";
+import type { Sprache } from "@/lib/sprache";
+import { TEXTE } from "./texte";
 
 const TAGE = 14;
-const zahl = (n: number) => n.toLocaleString("de-AT");
 
 function letzteTage(anzahl: number): string[] {
   const tage: string[] = [];
@@ -22,19 +24,20 @@ function letzteTage(anzahl: number): string[] {
 }
 
 /** Eine Aufschlüsselung der KI-Kosten des Monats (nach Tag, Schule, Plan, Aufgabe oder Modell) */
-function PostenTabelle({ spalte, posten, id }: { spalte: string; posten: Posten[]; id: string }) {
+function PostenTabelle({ spalte, posten, id, sprache }: { spalte: string; posten: Posten[]; id: string; sprache: Sprache }) {
+  const t = TEXTE[sprache];
   const max = Math.max(1, ...posten.map((p) => p.kosten));
   return (
     <div className="stapel" style={{ gap: 6 }} id={id}>
       {posten.length === 0 ? (
-        <p className="leise klein">Noch nichts.</p>
+        <p className="leise klein">{t.nochNichts}</p>
       ) : (
         <div className="tabelle-wrap">
           <table>
             <thead>
               <tr>
                 <th>{spalte}</th>
-                <th className="zahl">Kosten</th>
+                <th className="zahl">{t.kosten}</th>
                 <th style={{ width: "30%" }} />
               </tr>
             </thead>
@@ -58,12 +61,13 @@ function PostenTabelle({ spalte, posten, id }: { spalte: string; posten: Posten[
   );
 }
 
-function BudgetZeileAnzeige({ z }: { z: BudgetZeile }) {
+function BudgetZeileAnzeige({ z, sprache }: { z: BudgetZeile; sprache: Sprache }) {
+  const t = TEXTE[sprache];
   return (
     <tr data-budget={z.art === "gesamt" ? "gesamt" : `schule-${z.id}`}>
       <td>{z.name}</td>
       <td className="zahl mono">
-        {dollar(z.verbraucht)} / {z.budget > 0 ? dollar(z.budget) : "kein Budget"}
+        {dollar(z.verbraucht)} / {z.budget > 0 ? dollar(z.budget) : t.keinBudget}
       </td>
       <td className="zahl mono">{z.budget > 0 ? `${z.prozent} %` : "–"}</td>
       <td>
@@ -73,17 +77,22 @@ function BudgetZeileAnzeige({ z }: { z: BudgetZeile }) {
           </div>
         )}
       </td>
-      <td>{z.gedrosselt ? <span className="abzeichen warn">gedrosselt</span> : <span className="leise">nein</span>}</td>
+      <td>{z.gedrosselt ? <span className="abzeichen warn">{t.gedrosselt}</span> : <span className="leise">{t.nein}</span>}</td>
     </tr>
   );
 }
 
 /** Statistik: KI-Kostenbremse und -Kosten des Monats, Seitenaufrufe pro Thema und Nutzer, KI-Fragen pro Nutzer und Tag, Token-Verbrauch. */
-export const metadata = { title: "Nutzung" };
+export async function generateMetadata() {
+  return { title: TEXTE[await spracheAktuell()].titel };
+}
 
 export default async function StatistikSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
+  const sprache = await spracheAktuell();
+  const tx = TEXTE[sprache];
+  const zahl = (n: number) => n.toLocaleString(tx.intl);
   const tage = letzteTage(TAGE);
   const nutzerName = sql<string | null>`coalesce(${user.displayUsername}, ${user.username})`;
 
@@ -143,40 +152,37 @@ export default async function StatistikSeite() {
   // Tabelle Nutzer × Tag aufbauen
   const matrix = new Map<string, Map<string, number>>();
   for (const z of fragenTage) {
-    const name = z.name ?? "(gelöscht)";
+    const name = z.name ?? tx.geloescht;
     if (!matrix.has(name)) matrix.set(name, new Map());
     matrix.get(name)!.set(z.tag, z.fragen);
   }
   const matrixZeilen = [...matrix.entries()].sort((a, b) => a[0].localeCompare(b[0], "de"));
   const tagKurz = (t: string) => `${Number(t.slice(8, 10))}.${Number(t.slice(5, 7))}.`;
 
-  const monatName = new Date(`${stand.monat}-15T12:00:00Z`).toLocaleDateString("de-AT", { month: "long", year: "numeric" });
+  const monatName = new Date(`${stand.monat}-15T12:00:00Z`).toLocaleDateString(tx.intl, { month: "long", year: "numeric" });
 
   return (
     <div className="stapel" style={{ gap: 20 }}>
       <section className="panel stapel" id="kostenbremse">
-        <h2>KI-Kostenbremse · {monatName}</h2>
+        <h2>{tx.bremseTitel(monatName)}</h2>
         <p className="leise klein">
-          Kosten aus allen KI-Aufrufen plus Tutor-Fragen (geschätzt mit dem Preis von {kosten.tutorModell}). Ist das Gesamtbudget oder das
-          Budget einer Schule verbraucht, drosselt Prepped bis zum Monatsende: höchstens {stand.einstellung.drosselFragen} Tutor-Fragen pro
-          Tag, kein KI-Bau{stand.einstellung.uploadsPausieren ? ", keine neuen Hochlade-Stapel" : ""}. Der Admin ist ausgenommen. Das Budget
-          einer Schule stellst du bei der Schule ein. {stand.einstellung.an ? "" : "Die Bremse ist gerade AUS – es wird nie gedrosselt."}
+          {tx.bremseHilfe(kosten.tutorModell, stand.einstellung.drosselFragen, stand.einstellung.uploadsPausieren, stand.einstellung.an)}
         </p>
         <div className="tabelle-wrap">
           <table>
             <thead>
               <tr>
-                <th>Budget</th>
-                <th className="zahl">verbraucht / Budget</th>
-                <th className="zahl">Anteil</th>
+                <th>{tx.budget}</th>
+                <th className="zahl">{tx.verbrauchtBudget}</th>
+                <th className="zahl">{tx.anteil}</th>
                 <th style={{ width: "25%" }} />
-                <th>gedrosselt</th>
+                <th>{tx.gedrosselt}</th>
               </tr>
             </thead>
             <tbody>
-              <BudgetZeileAnzeige z={stand.gesamt} />
+              <BudgetZeileAnzeige z={stand.gesamt} sprache={sprache} />
               {stand.schulen.map((z) => (
-                <BudgetZeileAnzeige key={z.id} z={z} />
+                <BudgetZeileAnzeige key={z.id} z={z} sprache={sprache} />
               ))}
             </tbody>
           </table>
@@ -185,27 +191,24 @@ export default async function StatistikSeite() {
       </section>
 
       <section className="panel stapel" id="ki-kosten-monat">
-        <h2>KI-Kosten diesen Monat</h2>
-        <p className="leise klein">
-          Plan grob: bester gültiger Plan aus den Zuweisungen (Person, Klasse, bestätigte Schule), sonst Gratis – ohne Gründer-Vorteil. Schule:
-          bestätigte Hauptschule, sonst die erste bestätigte Schule.
-        </p>
+        <h2>{tx.kostenMonat}</h2>
+        <p className="leise klein">{tx.kostenMonatHilfe}</p>
         <ReiterGruppe
-          label="KI-Kosten aufschlüsseln"
+          label={tx.aufschluesseln}
           reiter={[
-            { id: "aufgabe", text: "Nach Aufgabe" },
-            { id: "modell", text: "Nach Modell" },
-            { id: "schule", text: "Nach Schule" },
-            { id: "plan", text: "Nach Plan" },
-            { id: "tag", text: "Nach Tag" },
+            { id: "aufgabe", text: tx.nachAufgabe },
+            { id: "modell", text: tx.nachModell },
+            { id: "schule", text: tx.nachSchule },
+            { id: "plan", text: tx.nachPlan },
+            { id: "tag", text: tx.nachTag },
           ]}
         >
           {[
-            <PostenTabelle key="aufgabe" id="kosten-aufgabe" spalte="Aufgabe" posten={kosten.aufgaben} />,
-            <PostenTabelle key="modell" id="kosten-modell" spalte="Modell" posten={kosten.modelle} />,
-            <PostenTabelle key="schule" id="kosten-schule" spalte="Schule" posten={kosten.schulen} />,
-            <PostenTabelle key="plan" id="kosten-plan" spalte="Plan" posten={kosten.plaene} />,
-            <PostenTabelle key="tag" id="kosten-tag" spalte="Tag" posten={kosten.tage} />,
+            <PostenTabelle key="aufgabe" id="kosten-aufgabe" spalte={tx.aufgabe} posten={kosten.aufgaben} sprache={sprache} />,
+            <PostenTabelle key="modell" id="kosten-modell" spalte={tx.modell} posten={kosten.modelle} sprache={sprache} />,
+            <PostenTabelle key="schule" id="kosten-schule" spalte={tx.schule} posten={kosten.schulen} sprache={sprache} />,
+            <PostenTabelle key="plan" id="kosten-plan" spalte={tx.plan} posten={kosten.plaene} sprache={sprache} />,
+            <PostenTabelle key="tag" id="kosten-tag" spalte={tx.tag} posten={kosten.tage} sprache={sprache} />,
           ]}
         </ReiterGruppe>
       </section>
@@ -213,23 +216,23 @@ export default async function StatistikSeite() {
       <div className="zahlen">
         <div className="zahl-kachel">
           <b>{zahl(s.nutzer)}</b>
-          <span>Nutzer</span>
+          <span>{tx.nutzer}</span>
         </div>
         <div className="zahl-kachel">
           <b>{zahl(s.aufrufe)}</b>
-          <span>Seitenaufrufe</span>
+          <span>{tx.seitenaufrufe}</span>
         </div>
         <div className="zahl-kachel">
           <b>{zahl(s.fragen)}</b>
-          <span>KI-Fragen gesamt</span>
+          <span>{tx.kiFragenGesamt}</span>
         </div>
         <div className="zahl-kachel">
           <b>{zahl(Number(s.input) + Number(s.output))}</b>
           <span>
-            Tokens gesamt
+            {tx.tokensGesamt}
             <br />
             <span className="mono klein">
-              {zahl(Number(s.input))} rein · {zahl(Number(s.output))} raus
+              {tx.reinRaus(zahl(Number(s.input)), zahl(Number(s.output)))}
             </span>
           </span>
         </div>
@@ -238,17 +241,17 @@ export default async function StatistikSeite() {
       <Besucher />
 
       <section className="panel">
-        <h2>Seitenaufrufe pro Bereich</h2>
+        <h2>{tx.proBereich}</h2>
         {proThema.length === 0 ? (
-          <p className="leise">Noch keine Aufrufe.</p>
+          <p className="leise">{tx.keineAufrufe}</p>
         ) : (
           <div className="tabelle-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Bereich</th>
-                  <th className="zahl">Aufrufe</th>
-                  <th className="zahl">Personen</th>
+                  <th>{tx.bereich}</th>
+                  <th className="zahl">{tx.aufrufe}</th>
+                  <th className="zahl">{tx.personen}</th>
                   <th style={{ width: "30%" }} />
                 </tr>
               </thead>
@@ -257,7 +260,7 @@ export default async function StatistikSeite() {
                   <tr key={t.themaId}>
                     <td>
                       {titel.get(t.themaId) ?? <span className="mono">{t.themaId}</span>}
-                      {!titel.has(t.themaId) && <span className="leise klein"> (Ordner gibt es nicht mehr)</span>}
+                      {!titel.has(t.themaId) && <span className="leise klein">{tx.ordnerWeg}</span>}
                     </td>
                     <td className="zahl">{zahl(t.aufrufe)}</td>
                     <td className="zahl">{zahl(t.personen)}</td>
@@ -275,23 +278,23 @@ export default async function StatistikSeite() {
       </section>
 
       <section className="panel">
-        <h2>Seitenaufrufe pro Nutzer</h2>
+        <h2>{tx.proNutzer}</h2>
         {proNutzer.length === 0 ? (
-          <p className="leise">Noch keine Aufrufe.</p>
+          <p className="leise">{tx.keineAufrufe}</p>
         ) : (
           <div className="tabelle-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Nutzer</th>
-                  <th className="zahl">Aufrufe</th>
-                  <th className="zahl">verschiedene Themen</th>
+                  <th>{tx.nutzer}</th>
+                  <th className="zahl">{tx.aufrufe}</th>
+                  <th className="zahl">{tx.verschiedeneThemen}</th>
                 </tr>
               </thead>
               <tbody>
                 {proNutzer.map((n) => (
                   <tr key={n.name ?? "-"}>
-                    <td className="mono">{n.name ?? "(gelöschte Nutzer)"}</td>
+                    <td className="mono">{n.name ?? tx.geloeschteNutzer}</td>
                     <td className="zahl">{zahl(n.aufrufe)}</td>
                     <td className="zahl">{zahl(n.themen)}</td>
                   </tr>
@@ -303,19 +306,19 @@ export default async function StatistikSeite() {
       </section>
 
       <section className="panel">
-        <h2>KI-Fragen pro Nutzer und Tag</h2>
-        <p className="leise klein">Die letzten {TAGE} Tage, heute ganz links.</p>
+        <h2>{tx.fragenProTag}</h2>
+        <p className="leise klein">{tx.letzteTage(TAGE)}</p>
         {matrixZeilen.length === 0 ? (
-          <p className="leise">In den letzten {TAGE} Tagen keine Fragen.</p>
+          <p className="leise">{tx.keineFragenTage(TAGE)}</p>
         ) : (
           <div className="tabelle-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Nutzer</th>
+                  <th>{tx.nutzer}</th>
                   {tage.map((t, i) => (
                     <th key={t} className="zahl">
-                      {i === 0 ? "heute" : tagKurz(t)}
+                      {i === 0 ? tx.heute : tagKurz(t)}
                     </th>
                   ))}
                 </tr>
@@ -338,23 +341,23 @@ export default async function StatistikSeite() {
       </section>
 
       <section className="panel">
-        <h2>Token-Verbrauch pro Nutzer (gesamt)</h2>
+        <h2>{tx.tokenProNutzer}</h2>
         {tokenProNutzer.length === 0 ? (
-          <p className="leise">Noch keine Fragen.</p>
+          <p className="leise">{tx.keineFragen}</p>
         ) : (
           <div className="tabelle-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Nutzer</th>
-                  <th className="zahl">Fragen</th>
-                  <th className="zahl">Tokens</th>
+                  <th>{tx.nutzer}</th>
+                  <th className="zahl">{tx.fragen}</th>
+                  <th className="zahl">{tx.tokens}</th>
                 </tr>
               </thead>
               <tbody>
                 {tokenProNutzer.map((n) => (
                   <tr key={n.name ?? "-"}>
-                    <td className="mono">{n.name ?? "(gelöschte Nutzer)"}</td>
+                    <td className="mono">{n.name ?? tx.geloeschteNutzer}</td>
                     <td className="zahl">{zahl(n.fragen)}</td>
                     <td className="zahl">{zahl(Number(n.tokens))}</td>
                   </tr>
@@ -363,10 +366,7 @@ export default async function StatistikSeite() {
             </table>
           </div>
         )}
-        <p className="leise klein">
-          Was das kostet, siehst du genau in der Anthropic-Konsole (console.anthropic.com → Usage). Grob gilt bei Claude
-          Haiku 5.5: 1 Million Tokens rein ≈ 0,10 $, raus ≈ 0,50 $.
-        </p>
+        <p className="leise klein">{tx.konsole}</p>
       </section>
     </div>
   );

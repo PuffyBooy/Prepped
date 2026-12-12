@@ -165,7 +165,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
         {istGruppe && <GruppenPassHinweis ich={ich} klasseId={g.id} />}
         {!istGruppe && rolle === "lehrkraft" && (
           <Link href={`/unterricht/${g.id}`} className="klein">
-            Klasse verwalten (Unterricht) →
+            {t.klasseVerwalten}
           </Link>
         )}
       </header>

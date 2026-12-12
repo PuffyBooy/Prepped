@@ -3,19 +3,19 @@ import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { rolleSetzen } from "../aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
-const ROLLEN = [
-  { wert: "mitglied", text: "Schüler" },
-  { wert: "lehrkraft", text: "Lehrkraft" },
-  { wert: "admin", text: "Admin" },
-];
+const ROLLEN = ["mitglied", "lehrkraft", "admin"].map((wert) => ({ wert }));
 
 /** Auswahl der Rolle in der Nutzerliste (die eigene Rolle lässt sich nicht ändern). */
 export default function RolleWaehlen({ userId, rolle, istIch }: { userId: string; rolle: string; istIch: boolean }) {
   const router = useRouter();
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const [laeuft, starten] = useTransition();
   const [fehler, setFehler] = useState<string | null>(null);
-  if (istIch) return <span>{ROLLEN.find((r) => r.wert === rolle)?.text ?? rolle}</span>;
+  if (istIch) return <span>{t.rolleWahl[rolle] ?? rolle}</span>;
   return (
     <span className="stapel" style={{ gap: 4 }}>
       <Auswahl
@@ -23,10 +23,10 @@ export default function RolleWaehlen({ userId, rolle, istIch }: { userId: string
         style={{ padding: "5px 8px", width: "auto" }}
         value={rolle}
         disabled={laeuft}
-        aria-label="Rolle"
+        aria-label={t.rolleLabel}
         onChange={(e) => {
           const neu = e.target.value;
-          if (neu === "admin" && !window.confirm("Wirklich zum Admin machen? Admins dürfen alles.")) return;
+          if (neu === "admin" && !window.confirm(t.zumAdmin)) return;
           starten(async () => {
             const r = await rolleSetzen(userId, neu);
             setFehler(r.ok ? null : r.text);
@@ -36,11 +36,11 @@ export default function RolleWaehlen({ userId, rolle, istIch }: { userId: string
       >
         {ROLLEN.map((r) => (
           <option key={r.wert} value={r.wert}>
-            {r.text}
+            {t.rolleWahl[r.wert]}
           </option>
         ))}
       </Auswahl>
-      {fehler && <small className="meldung fehler">{fehler}</small>}
+      {fehler && <small className="meldung fehler">{m(fehler)}</small>}
     </span>
   );
 }

@@ -60,10 +60,10 @@ export default async function KurseSeite() {
         ) : (
           <LeerZustand
             ikon="kurse"
-            titel="Noch kein Kurs"
-            text="Ein Kurs ist ein Fach in einer Klasse – hier findest du dann Stoff, Prüfungen und Abgaben."
-            knopf={{ href: "/unterricht/kurs-neu", text: "Kurs anlegen" }}
-            neben={{ href: "/unterricht#kurse", text: "Beispielkurs ausprobieren" }}
+            titel={t.lehrkraft.leerTitel}
+            text={t.lehrkraft.leerText}
+            knopf={{ href: "/unterricht/kurs-neu", text: t.lehrkraft.anlegen }}
+            neben={{ href: "/unterricht#kurse", text: t.lehrkraft.beispiel }}
           />
         )
       ) : (

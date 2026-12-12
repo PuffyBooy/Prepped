@@ -1,11 +1,13 @@
 "use client";
 import { useOptimistic, useState, useTransition } from "react";
+import { useMeldung } from "@/components/SprachKontext";
 import { umfrageStelleAktion, type Ergebnis } from "./aktionen";
 
 type Stelle = { stelle: string; name: string; frage: string; an: boolean };
 
 /** Admin → Postfach → Umfragen: jede Stelle einzeln an/aus */
 export default function StellenSchalter({ stellen }: { stellen: Stelle[] }) {
+  const m = useMeldung();
   const [, starten] = useTransition();
   const [liste, setzen] = useOptimistic(stellen, (alt, neu: { stelle: string; an: boolean }) => alt.map((s) => (s.stelle === neu.stelle ? { ...s, an: neu.an } : s)));
   const [meldung, setMeldung] = useState<Ergebnis | null>(null);
@@ -32,7 +34,7 @@ export default function StellenSchalter({ stellen }: { stellen: Stelle[] }) {
       ))}
       {meldung && (
         <p className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`} role="status">
-          {meldung.text}
+          {m(meldung.text)}
         </p>
       )}
     </div>

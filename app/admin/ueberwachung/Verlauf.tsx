@@ -1,5 +1,7 @@
 "use client";
 import { useId, useRef, useState } from "react";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * Ein Verlauf (eine Größe, eine Achse): Fläche mit 2-px-Linie, dezentes Raster, gestrichelte Alarm-Schwelle,
@@ -11,8 +13,8 @@ const B = 600;
 const H = 150;
 const RAND = { l: 44, r: 10, o: 12, u: 22 };
 
-const uhr = (t: number, lang: boolean) =>
-  new Date(t).toLocaleString("de-AT", lang ? { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
+const uhrIn = (intl: string) => (t: number, lang: boolean) =>
+  new Date(t).toLocaleString(intl, lang ? { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
 
 export default function Verlauf({
   titel,
@@ -34,14 +36,16 @@ export default function Verlauf({
   const id = useId();
   const ref = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
+  const tx = TEXTE[useSprache()];
+  const uhr = uhrIn(tx.intl);
   const da = punkte.filter((p) => p.v !== null) as { t: number; v: number }[];
-  const zahl = (v: number) => `${v.toFixed(stellen).replace(".", ",")} ${einheit}`.trim();
+  const zahl = (v: number) => `${v.toFixed(stellen).replace(".", tx.komma)} ${einheit}`.trim();
 
   if (da.length < 2) {
     return (
       <figure className="verlauf">
         <figcaption>{titel}</figcaption>
-        <p className="leise klein">Noch zu wenige Messwerte.</p>
+        <p className="leise klein">{tx.zuWenige}</p>
       </figure>
     );
   }
@@ -86,14 +90,14 @@ export default function Verlauf({
     <figure className="verlauf" aria-labelledby={`${id}-t`}>
       <figcaption id={`${id}-t`}>
         {titel}
-        <span className="leise"> · jetzt {zahl(da[da.length - 1].v)}</span>
+        <span className="leise">{tx.jetztWert(zahl(da[da.length - 1].v))}</span>
       </figcaption>
       <div className="verlauf-flaeche">
         <svg
           ref={ref}
           viewBox={`0 0 ${B} ${H}`}
           role="img"
-          aria-label={`${titel}: zuletzt ${zahl(da[da.length - 1].v)}`}
+          aria-label={tx.zuletzt(titel, zahl(da[da.length - 1].v))}
           onPointerMove={zeigen}
           onPointerLeave={() => setHover(null)}
         >
@@ -120,7 +124,7 @@ export default function Verlauf({
             <g>
               <line x1={RAND.l} x2={B - RAND.r} y1={y(schwelle)} y2={y(schwelle)} className="schwelle" />
               <text x={B - RAND.r} y={y(schwelle) - 4} textAnchor="end" className="achse">
-                {schwelleText ?? `Alarm ab ${zahl(schwelle)}`}
+                {schwelleText ?? tx.alarmAb(zahl(schwelle))}
               </text>
             </g>
           )}
@@ -139,12 +143,12 @@ export default function Verlauf({
         )}
       </div>
       <details className="klein">
-        <summary className="leise">Als Tabelle</summary>
+        <summary className="leise">{tx.alsTabelle}</summary>
         <div className="tabelle-wrap" style={{ maxHeight: 220, overflow: "auto" }}>
           <table>
             <thead>
               <tr>
-                <th>Zeit</th>
+                <th>{tx.zeit}</th>
                 <th>{titel}</th>
               </tr>
             </thead>

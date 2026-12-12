@@ -13,20 +13,23 @@ import {
   leistungAktion,
   type Ergebnis,
 } from "../aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Pruefpunkt = { name: string; ok: boolean | null; text: string; ms: number };
 type Leistung = { zeiten: { name: string; ms: number }[]; tabellen: { name: string; groesse: number; zeilen: number }[] };
 
-const mb = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const mb = (b: number, komma = ",") => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1).replace(".", komma)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
 /** Funktionstest auf Knopfdruck */
 export function Funktionstest() {
   const [ergebnis, setErgebnis] = useState<Pruefpunkt[] | null>(null);
   const [laeuft, starten] = useTransition();
+  const t = TEXTE[useSprache()];
   return (
     <div className="stapel" style={{ gap: 10 }}>
       <button type="button" className="knopf" style={{ justifySelf: "start" }} disabled={laeuft} onClick={() => starten(async () => setErgebnis(await funktionstestAktion()))}>
-        {laeuft ? "Prüft …" : "Funktionstest starten"}
+        {laeuft ? t.prueft : t.funktionstestStarten}
       </button>
       {ergebnis && (
         <ul className="pruef-liste">
@@ -48,10 +51,11 @@ export function Funktionstest() {
 export function LeistungMessen() {
   const [l, setL] = useState<Leistung | null>(null);
   const [laeuft, starten] = useTransition();
+  const tx = TEXTE[useSprache()];
   return (
     <div className="stapel" style={{ gap: 10 }}>
       <button type="button" className="knopf geist" style={{ justifySelf: "start" }} disabled={laeuft} onClick={() => starten(async () => setL(await leistungAktion()))}>
-        {laeuft ? "Misst …" : "Leistung messen"}
+        {laeuft ? tx.misst : tx.leistungMessen}
       </button>
       {l && (
         <div className="formular-raster" style={{ alignItems: "start" }}>
@@ -68,17 +72,17 @@ export function LeistungMessen() {
           <table>
             <thead>
               <tr>
-                <th>Tabelle</th>
-                <th className="zahl">Zeilen</th>
-                <th className="zahl">Größe</th>
+                <th>{tx.tabelle}</th>
+                <th className="zahl">{tx.zeilen}</th>
+                <th className="zahl">{tx.groesse}</th>
               </tr>
             </thead>
             <tbody>
               {l.tabellen.map((t) => (
                 <tr key={t.name}>
                   <td className="mono klein">{t.name}</td>
-                  <td className="zahl">{t.zeilen.toLocaleString("de-AT")}</td>
-                  <td className="zahl">{mb(t.groesse)}</td>
+                  <td className="zahl">{tx.zahl(t.zeilen)}</td>
+                  <td className="zahl">{mb(t.groesse, tx.komma)}</td>
                 </tr>
               ))}
             </tbody>
@@ -92,12 +96,14 @@ export function LeistungMessen() {
 export function BackupKnopf({ angefordert }: { angefordert: boolean }) {
   const [e, setE] = useState<Ergebnis | null>(null);
   const [laeuft, starten] = useTransition();
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <div className="stapel" style={{ gap: 8 }}>
       <button type="button" className="knopf geist" style={{ justifySelf: "start" }} disabled={laeuft || angefordert} onClick={() => starten(async () => setE(await backupAnfordernAktion()))}>
-        {angefordert ? "Backup ist angefordert …" : "Backup jetzt machen"}
+        {angefordert ? t.backupAngefordert : t.backupJetzt}
       </button>
-      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}
+      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</p>}
     </div>
   );
 }
@@ -106,22 +112,24 @@ export function BackupKnopf({ angefordert }: { angefordert: boolean }) {
 export function BackupDownload({ angefordert, datei }: { angefordert: boolean; datei: { name: string; groesse: string; zeit: string } | null }) {
   const [e, setE] = useState<Ergebnis | null>(null);
   const [laeuft, starten] = useTransition();
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <div className="stapel" style={{ gap: 8 }}>
       {datei && (
         <p className="reihe klein" style={{ gap: 10 }}>
           <a className="knopf klein" href={`/api/admin/backup?name=${encodeURIComponent(datei.name)}`} download>
-            ⬇ Datenbank herunterladen
+            {t.dbHerunterladen}
           </a>
           <span className="leise">
-            {datei.name} · {datei.groesse} · bereit seit {datei.zeit} (wird nach 24 Std. gelöscht)
+            {t.bereitSeit(datei.name, datei.groesse, datei.zeit)}
           </span>
         </p>
       )}
       <button type="button" className="knopf geist" style={{ justifySelf: "start" }} disabled={laeuft || angefordert} onClick={() => starten(async () => setE(await backupDownloadAktion()))}>
-        {angefordert ? "Wird vorbereitet …" : datei ? "Neue Sicherung zum Herunterladen" : "Sicherung zum Herunterladen vorbereiten"}
+        {angefordert ? t.wirdVorbereitet : datei ? t.neueSicherung : t.sicherungVorbereiten}
       </button>
-      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}
+      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</p>}
     </div>
   );
 }
@@ -135,30 +143,26 @@ export function BackupZielFormular({ werte, schluessel, testLaeuft }: { werte: Z
   const [laeuft, speichern] = useTransition();
   const [t, setT] = useState<Ergebnis | null>(null);
   const [testet, starten] = useTransition();
+  const tx = TEXTE[useSprache()];
+  const m = useMeldung();
   const befehl = schluessel
     ? `mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo 'restrict ${schluessel}' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys`
     : "";
   return (
     <div className="stapel" style={{ gap: 14 }}>
       <div className="stapel" style={{ gap: 6 }}>
-        <b className="klein">1. Schlüssel beim Zielserver eintragen</b>
+        <b className="klein">{tx.schritt1}</b>
         {schluessel ? (
           <>
-            <p className="leise klein">
-              Melde dich einmal am Zielserver an (als der Benutzer, der die Backups bekommen soll) und führe diese Zeile aus. Der Schlüssel darf dann nur Dateien
-              kopieren – keine Weiterleitungen, kein Terminal.
-            </p>
+            <p className="leise klein">{tx.schritt1Hilfe}</p>
             <pre className="mono klein befehl-kasten">{befehl}</pre>
             <div className="reihe" style={{ gap: 8 }}>
-              <KopierKnopf text={befehl} beschriftung="Befehl kopieren" />
-              <KopierKnopf text={schluessel} beschriftung="Nur Schlüssel kopieren" />
+              <KopierKnopf text={befehl} beschriftung={tx.befehlKopieren} />
+              <KopierKnopf text={schluessel} beschriftung={tx.nurSchluessel} />
             </div>
           </>
         ) : (
-          <p className="meldung fehler klein">
-            Der Server hat noch keinen Schlüssel gemeldet. Er entsteht beim nächsten automatischen Update (alle 2 Minuten) – dafür muss das automatische Update
-            eingerichtet sein und auf dem Server ssh-keygen vorhanden sein.
-          </p>
+          <p className="meldung fehler klein">{tx.keinSchluessel}</p>
         )}
       </div>
       <form
@@ -170,67 +174,66 @@ export function BackupZielFormular({ werte, schluessel, testLaeuft }: { werte: Z
           speichern(async () => setE(await backupZielSpeichernAktion(null, daten)));
         }}
       >
-        <b className="klein">2. Zielserver eintragen</b>
+        <b className="klein">{tx.schritt2}</b>
         <div className="formular-raster" style={{ alignItems: "start" }}>
           <div className="feld">
-            <label htmlFor="z-host">Adresse (Name oder IP)</label>
+            <label htmlFor="z-host">{tx.zHost}</label>
             <input className="eingabe" id="z-host" name="host" defaultValue={werte.host} placeholder="backup.example.at" required autoComplete="off" />
           </div>
           <div className="feld">
-            <label htmlFor="z-nutzer">Benutzer am Zielserver</label>
+            <label htmlFor="z-nutzer">{tx.zNutzer}</label>
             <input className="eingabe" id="z-nutzer" name="nutzer" defaultValue={werte.nutzer} placeholder="ubuntu" required autoComplete="off" />
           </div>
           <div className="feld">
-            <label htmlFor="z-port">SSH-Port</label>
+            <label htmlFor="z-port">{tx.zPort}</label>
             <input className="eingabe" id="z-port" name="port" type="number" min={1} max={65535} defaultValue={werte.port} required />
           </div>
           <div className="feld">
-            <label htmlFor="z-ordner">Ordner am Zielserver</label>
+            <label htmlFor="z-ordner">{tx.zOrdner}</label>
             <input className="eingabe" id="z-ordner" name="ordner" defaultValue={werte.ordner} required autoComplete="off" />
-            <span className="leise klein">ohne / am Anfang = im Home-Ordner des Benutzers</span>
+            <span className="leise klein">{tx.zOrdnerHilfe}</span>
           </div>
           <div className="feld">
-            <label htmlFor="z-behalten">So viele Backups dort behalten</label>
+            <label htmlFor="z-behalten">{tx.zBehalten}</label>
             <input className="eingabe" id="z-behalten" name="behalten" type="number" min={1} max={365} defaultValue={werte.behalten} required />
           </div>
         </div>
         <label className="haken">
           <input type="checkbox" name="aktiv" value="ja" defaultChecked={werte.aktiv} />
           <span>
-            <b>Eingeschaltet</b> <span className="leise klein">– jedes neue Backup wird automatisch dorthin kopiert</span>
+            <b>{tx.eingeschaltet}</b> <span className="leise klein">{tx.eingeschaltetHilfe}</span>
           </span>
         </label>
         <label className="haken">
           <input type="checkbox" name="verschluesselt" value="ja" defaultChecked={werte.verschluesselt} />
           <span>
-            <b>Zusätzlich verschlüsselt, nur Änderungen</b>{" "}
-            <span className="leise klein">– stündlich Dateien und Datenbank-Änderungen mit restic (empfohlen; braucht am Zielserver nichts extra)</span>
+            <b>{tx.zusaetzlich}</b> <span className="leise klein">{tx.zusaetzlichHilfe}</span>
           </span>
         </label>
-        {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}
+        {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</p>}
         <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
-          Speichern
+          {tx.speichern}
         </button>
       </form>
       {werte.aktiv && (
         <div className="reihe" style={{ gap: 8 }}>
           <button type="button" className="knopf geist" disabled={testet || testLaeuft} onClick={() => starten(async () => setT(await backupZielTestAktion(false)))}>
-            {testLaeuft ? "Test läuft …" : "Verbindung testen"}
+            {testLaeuft ? tx.testLaeuft : tx.verbindungTesten}
           </button>
           <button
             type="button"
             className="knopf geist klein"
             disabled={testet || testLaeuft}
-            title="Nur nötig, wenn der Zielserver neu installiert wurde und sich deshalb anders ausweist."
+            title={tx.neuKennenlernenTitel}
             onClick={() => {
-              if (confirm("Zielserver neu kennenlernen? Nur machen, wenn du den Zielserver neu installiert hast – sonst könnte ein fremder Server dazwischen sein.")) starten(async () => setT(await backupZielTestAktion(true)));
+              if (confirm(tx.neuKennenlernenFrage)) starten(async () => setT(await backupZielTestAktion(true)));
             }}
           >
-            Zielserver neu kennenlernen
+            {tx.neuKennenlernen}
           </button>
         </div>
       )}
-      {t && <p className={`meldung ${t.ok ? "ok" : "fehler"} klein`}>{t.text}</p>}
+      {t && <p className={`meldung ${t.ok ? "ok" : "fehler"} klein`}>{m(t.text)}</p>}
     </div>
   );
 }
@@ -239,39 +242,41 @@ export function BackupZielFormular({ werte, schluessel, testLaeuft }: { werte: Z
 export function BackupAufhebenFormular({ werte, zweiterServer }: { werte: { dbTage: number; dateien: string }; zweiterServer: boolean }) {
   const [e, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(backupAufhebenAktion, null);
   const [dateien, setDateien] = useState(werte.dateien);
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <form action={aktion} className="stapel" style={{ gap: 10 }} id="aufheben">
       <div className="formular-raster" style={{ alignItems: "start" }}>
         <div className="feld">
-          <label htmlFor="a-dateien">Kopien der hochgeladenen Dateien hier am Server</label>
+          <label htmlFor="a-dateien">{t.aDateien}</label>
           <Auswahl className="eingabe" id="a-dateien" name="dateien" value={dateien} onChange={(ev) => setDateien(ev.target.value)}>
-            <option value="auto">Automatisch (empfohlen)</option>
-            <option value="1">Immer eine Kopie</option>
-            <option value="3">Drei Kopien</option>
-            <option value="0">Keine Kopie hier</option>
+            <option value="auto">{t.aAuto}</option>
+            <option value="1">{t.aEine}</option>
+            <option value="3">{t.aDrei}</option>
+            <option value="0">{t.aKeine}</option>
           </Auswahl>
           <span className="leise klein">
             {dateien === "auto"
-              ? "Eine Kopie – keine, solange die verschlüsselte Sicherung auf dem zweiten Server klappt (die hat schon alle Dateien)."
+              ? t.aAutoHilfe
               : dateien === "3"
-                ? "Braucht dreimal so viel Platz wie alle Dateien zusammen."
+                ? t.aDreiHilfe
                 : dateien === "0"
-                  ? "Die Dateien sind dann nur noch auf dem zweiten Server gesichert."
-                  : "Die neueste Kopie bleibt, ältere werden gelöscht."}
+                  ? t.aKeineHilfe
+                  : t.aEineHilfe}
           </span>
         </div>
         <div className="feld">
-          <label htmlFor="a-tage">Datenbank-Backups aufheben (Tage)</label>
+          <label htmlFor="a-tage">{t.aTage}</label>
           <input className="eingabe" id="a-tage" name="dbTage" type="number" min={1} max={365} defaultValue={werte.dbTage} required />
-          <span className="leise klein">Klein (meist ein paar MB) – ältere werden gelöscht.</span>
+          <span className="leise klein">{t.aTageHilfe}</span>
         </div>
       </div>
       {dateien === "0" && !zweiterServer && (
-        <p className="meldung fehler klein">Achtung: Es ist kein zweiter Server eingerichtet. Ohne Kopie hier sind die hochgeladenen Dateien dann gar nicht gesichert.</p>
+        <p className="meldung fehler klein">{t.aWarnung}</p>
       )}
-      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}
+      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</p>}
       <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
-        Speichern
+        {t.speichern}
       </button>
     </form>
   );
@@ -279,28 +284,30 @@ export function BackupAufhebenFormular({ werte, zweiterServer }: { werte: { dbTa
 
 export function BannerFormular({ werte }: { werte: { text: string; art: string; bis: string | null } }) {
   const [e, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(bannerSpeichernAktion, null);
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <form action={aktion} className="stapel" style={{ gap: 10 }}>
       <div className="feld">
-        <label htmlFor="b-text">Hinweis für alle (leer = kein Banner)</label>
-        <input className="eingabe" id="b-text" name="text" defaultValue={werte.text} maxLength={300} placeholder="z. B. Am Samstag 18–19 Uhr Wartung – die Seite ist kurz nicht erreichbar." />
+        <label htmlFor="b-text">{t.bText}</label>
+        <input className="eingabe" id="b-text" name="text" defaultValue={werte.text} maxLength={300} placeholder={t.bPlatz} />
       </div>
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor="b-art">Art</label>
+          <label htmlFor="b-art">{t.bArt}</label>
           <Auswahl className="eingabe" id="b-art" name="art" defaultValue={werte.art}>
-            <option value="info">Info</option>
-            <option value="warnung">Warnung (rot)</option>
+            <option value="info">{t.bInfo}</option>
+            <option value="warnung">{t.bWarnung}</option>
           </Auswahl>
         </div>
         <div className="feld">
-          <label htmlFor="b-bis">Anzeigen bis (optional)</label>
+          <label htmlFor="b-bis">{t.bBis}</label>
           <input className="eingabe" id="b-bis" name="bis" type="date" defaultValue={werte.bis ?? ""} />
         </div>
       </div>
-      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}
+      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</p>}
       <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
-        Speichern
+        {t.speichern}
       </button>
     </form>
   );

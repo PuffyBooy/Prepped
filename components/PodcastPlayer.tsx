@@ -100,6 +100,7 @@ export default function PodcastPlayer({ themaId, themaTitel, podcast, bereit, ve
 
 function Player({ p, themaId, themaTitel, verwalten, baut, stimmen, seiteId }: { p: Podcast; themaId: string; themaTitel: string; verwalten: boolean; baut: boolean; stimmen: { a: string; b: string }; seiteId: number }) {
   const t = TEXTE[useSprache()].podcast;
+  const m = useMeldung();
   const router = useRouter();
   const audio = useRef<HTMLAudioElement>(null);
   const [spielt, setSpielt] = useState(false);
@@ -268,14 +269,14 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen, seiteId }: {
               })
             }
           >
-            {baut ? "Wird neu erstellt …" : "Neu erzeugen"}
+            {baut ? t.neuErstellt : t.neuErzeugen}
           </button>
           <button
             type="button"
             className="knopf geist klein warn-text"
             disabled={laeuft}
             onClick={() => {
-              if (!window.confirm(seiteId ? "Hörfassung löschen?" : "Podcast löschen?")) return;
+              if (!window.confirm(t.loeschenFrage(Boolean(seiteId)))) return;
               starten(async () => {
                 const r = await podcastEntfernen(themaId, seiteId);
                 setMeldung(r.text);
@@ -283,10 +284,14 @@ function Player({ p, themaId, themaTitel, verwalten, baut, stimmen, seiteId }: {
               });
             }}
           >
-            Löschen
+            {t.loeschen}
           </button>
-          {meldung && <span className="klein">{meldung}</span>}
-          {p.fehler && <span className="meldung fehler klein">Letzter Versuch: {p.fehler}</span>}
+          {meldung && <span className="klein">{m(meldung)}</span>}
+          {p.fehler && (
+            <span className="meldung fehler klein">
+              {t.letzterVersuch} {p.fehler}
+            </span>
+          )}
         </div>
       )}
     </section>

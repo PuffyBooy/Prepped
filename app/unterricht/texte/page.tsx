@@ -4,30 +4,36 @@ import { KorrekturAnzeige } from "@/components/bloecke/Lernhilfen";
 import LeerZustand from "@/components/LeerZustand";
 import { lehrkraftPflicht } from "@/lib/session";
 import { texteFuerLehrkraft } from "@/lib/schreiben";
-import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
+import { zeitText } from "../sprachtexte";
 
-export const metadata: Metadata = { title: "Texte" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].meta };
+}
 
 /** Texte aus Schreibaufgaben auf den eigenen Lernseiten – mit der Korrektur der KI */
 export default async function TexteSeite() {
   const ich = await lehrkraftPflicht();
+  const sprache = await spracheAktuell();
+  const tx = TEXTE[sprache];
   const gruppen = await texteFuerLehrkraft(ich);
   const anzahl = gruppen.reduce((s, g) => s + g.aufgaben.reduce((t, a) => t + a.texte.length, 0), 0);
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
         <Link href="/unterricht" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Unterricht
+          {tx.zurueck}
         </Link>
-        <h1>Texte</h1>
-        <p className="lead">Was deine Schüler:innen bei Schreibaufgaben geschrieben haben – mit der Korrektur der KI. Die Punkte sind ein Vorschlag, keine Note.</p>
+        <h1>{tx.titel}</h1>
+        <p className="lead">{tx.lead}</p>
       </header>
       {anzahl === 0 ? (
         <LeerZustand
           ikon="stift"
-          titel="Noch keine Texte"
-          text="Hier landen Schreibaufgaben deiner Schüler:innen samt KI-Korrektur. Dafür braucht eine Lernseite den Baustein „Schreibaufgabe“."
-          knopf={{ href: "/unterricht/stoff", text: "Schreibaufgabe einbauen" }}
+          titel={tx.leerTitel}
+          text={tx.leerText}
+          knopf={{ href: "/unterricht/stoff", text: tx.leerKnopf }}
         />
       ) : (
         gruppen.map((g) => (
@@ -35,7 +41,7 @@ export default async function TexteSeite() {
             <div className="reihe" style={{ justifyContent: "space-between" }}>
               <h2 style={{ fontSize: 20 }}>{g.seiteTitel}</h2>
               <Link href={`/unterricht/stoff/seite/${g.seiteId}`} className="knopf geist klein">
-                Seite bearbeiten
+                {tx.seiteBearbeiten}
               </Link>
             </div>
             {g.aufgaben.map((a) => (
@@ -46,9 +52,9 @@ export default async function TexteSeite() {
                     <li key={t.id} className="wunsch">
                       <details>
                         <summary>
-                          <b>{t.name}</b> · {datumMitZeit(t.am)} ·{" "}
+                          <b>{t.name}</b> · {zeitText(t.am, sprache)} ·{" "}
                           <span className="abzeichen grau">
-                            {t.punkte}/{t.maxPunkte} Punkte
+                            {tx.punkte(t.punkte, t.maxPunkte)}
                           </span>
                         </summary>
                         <div className="stapel" style={{ gap: 10, marginTop: 10 }}>

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import StoffBauKarten from "@/components/StoffBauKarten";
 import { HochladenFormular } from "@/components/StoffHochladen";
@@ -11,8 +12,12 @@ import { tutorEinstellungenLesen } from "@/lib/tutor";
 import { datumKurz } from "@/lib/zeit";
 import { kostenSchaetzungAktion } from "@/app/unterricht/stoff/hochladen/schaetzung";
 import { stoffBauChatAktion, stoffBauEntscheiden, stoffBauStartenAktion, stoffBauThemaAktion } from "../aktionen";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 
-export const metadata = { title: "Stoff hochladen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 /**
  * Admin → Stoff → Hochladen: einfach alles hochladen (Mitschriften, PDFs, Fotos, Word …). Die KI erkennt Fach und Themen,
@@ -21,6 +26,7 @@ export const metadata = { title: "Stoff hochladen" };
 export default async function HochladenSeite({ searchParams }: { searchParams: Promise<{ fach?: string }> }) {
   const { fach: startFach } = await searchParams;
   const ich = await adminPflicht();
+  const t = TEXTE[await spracheAktuell()];
   const [faecher, pruefungen, liste, ki, kurse] = await Promise.all([
     faecherLesen({ auchUnsichtbare: true, auchLeere: true }),
     pruefungenLesen({ auchUnsichtbare: true }),
@@ -35,13 +41,10 @@ export default async function HochladenSeite({ searchParams }: { searchParams: P
 
   return (
     <div className="stapel" style={{ gap: 20 }}>
-      <p className="leise">
-        Lade einfach alles hoch, was du hast: Mitschriften, PDFs, Fotos vom Heft oder der Tafel, Word, PowerPoint. Die KI erkennt selbst Fach und Themen und
-        baut passende Seiten (Zusammenfassung, Übungen, Lernkarten, Probetest). Vorher sagt dir die KI, was sie sieht und bauen würde, und fragt nach – gebaut wird erst mit „Jetzt bauen“. Zuerst ist alles ein Entwurf. Du gibst jedes Thema einzeln frei oder verwirfst es.
-      </p>
+      <p className="leise">{t.hinweis}</p>
       {!ki.apiKeyVorhanden && (
         <p className="meldung fehler">
-          Die KI ist noch nicht eingerichtet. <Link href="/admin/ki">System → KI</Link>
+          {t.keineKi} <Link href="/admin/ki">{t.kiLink}</Link>
         </p>
       )}
       <HochladenFormular

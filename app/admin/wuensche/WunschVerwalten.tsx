@@ -1,10 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useSprache } from "@/components/SprachKontext";
 import { wunschErledigen, wunschLoeschen, wunschWiederOeffnen } from "../aktionen";
+import { TEXTE } from "./texte";
 
 /** Knöpfe pro Wunsch im Admin-Bereich: erledigen (mit kurzer Antwort), wieder öffnen, löschen. */
 export default function WunschVerwalten({ id, erledigt }: { id: number; erledigt: boolean }) {
+  const t = TEXTE[useSprache()];
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [antwort, setAntwort] = useState("");
@@ -18,7 +21,7 @@ export default function WunschVerwalten({ id, erledigt }: { id: number; erledigt
     <div className="reihe" style={{ gap: 6 }}>
       {erledigt ? (
         <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => los(() => wunschWiederOeffnen(id))}>
-          Wieder öffnen
+          {t.wiederOeffnen}
         </button>
       ) : (
         <>
@@ -27,11 +30,11 @@ export default function WunschVerwalten({ id, erledigt }: { id: number; erledigt
             value={antwort}
             onChange={(e) => setAntwort(e.target.value)}
             maxLength={300}
-            placeholder="Antwort (optional), z. B. „Ist jetzt bei Übungen drin“"
-            aria-label="Antwort an die Klasse"
+            placeholder={t.antwortPlatzhalter}
+            aria-label={t.antwortLabel}
           />
           <button type="button" className="knopf klein" disabled={laeuft} onClick={() => los(() => wunschErledigen(id, antwort))}>
-            Erledigt
+            {t.erledigt}
           </button>
         </>
       )}
@@ -40,10 +43,10 @@ export default function WunschVerwalten({ id, erledigt }: { id: number; erledigt
         className="knopf warn klein"
         disabled={laeuft}
         onClick={() => {
-          if (window.confirm("Diesen Wunsch löschen?")) los(() => wunschLoeschen(id));
+          if (window.confirm(t.loeschenFrage)) los(() => wunschLoeschen(id));
         }}
       >
-        Löschen
+        {t.loeschen}
       </button>
     </div>
   );

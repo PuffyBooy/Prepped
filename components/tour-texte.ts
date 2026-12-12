@@ -1,6 +1,6 @@
 /**
  * Sprachdatei (lib/sprache.ts) für die Einführung (components/Tour.tsx, Teil der Schüler:innen und die Knöpfe) und die
- * Kurz-Touren der Seiten (components/SeitenTour.tsx). Touren für Lehrkräfte bleiben Deutsch.
+ * Kurz-Touren der Seiten (components/SeitenTour.tsx), auch die Touren für Lehrkräfte.
  */
 import type { Sprachdatei } from "@/lib/sprache";
 
@@ -82,6 +82,40 @@ const de = {
   app: { titel: "Prepped als App", text: "Leg Prepped auf deinen Startbildschirm – dann öffnet es sich wie eine App, und gemerkte Seiten gehen auch offline." } as Teil,
   ende: "Viel Erfolg beim Lernen! Antworten auf häufige Fragen findest du unter „Hilfe“ im Konto-Menü.",
   links: { faecher: "Fächer ansehen", tutor: "Tutor fragen", freunde: "Freunde einladen" },
+  /** Tour für Lehrkräfte und Admin */
+  lehrkraft: {
+    start: "Mit Prepped machst du aus deinem Unterrichtsmaterial Lernstoff für deine Klassen – und siehst, wo sie stehen. In einer Minute zeigen wir dir, wo du was findest.",
+    stoff: (podcast: boolean) =>
+      [
+        "Lernseiten im Baukasten selbst bauen – oder die KI baut sie aus deinem Material (PDF, Fotos, Word).",
+        `Lernkarten, Übungen${podcast ? " und eine Hörfassung" : ""} entstehen auf Wunsch gleich mit.`,
+        "Unter „Zur Freigabe“ warten Einreichungen deiner Schüler:innen.",
+      ].join(" "),
+    bauNeu: {
+      modi: "Baukasten in zwei Stufen: Einfach (wenige Bausteine, große Knöpfe) oder Profi (alles)",
+      mathe: "Mathe-Bausteine: Rechenweg Schritt für Schritt, Varianten mit neuen Zahlen, Graph mit Reglern",
+      faecher: "Bausteine für Geschichte, Bio, Chemie & Co.: Zeitstrahl-Quiz, Ursache → Folge, Beschriftung, Kreislauf",
+      sprachen: "Vokabeltrainer: zu jedem Sprach-Thema Vokabeln und Verben zum Üben",
+    },
+    unterricht: {
+      titel: "Unterricht",
+      text: "Deine Klassen und Kurse: Schüler:innen einladen, Aufgabenblätter (auch mit Bonus-Beispielen), Prüfungen, Termine und Mitteilungen. Zum Ausprobieren kannst du einen Beispielkurs anlegen.",
+    } as Teil,
+    baukasten: "Baukasten",
+    neuImBaukasten: { titel: "Neu im Baukasten", text: "Diese Funktionen sind ganz neu – probier sie aus:" } as Teil,
+    abgaben: { titel: "Abgaben", text: "Was deine Schüler:innen bei Schreibaufgaben geschrieben haben – mit der Korrektur der KI." } as Teil,
+    postfach: { titel: "Postfach", text: "Fragen deiner Schüler:innen und eingereichte Mitschriften. Die Zahl zeigt, was neu ist." } as Teil,
+    schnell: { titel: "Schnell erledigt", text: "Die häufigsten Aufgaben mit einem Klick – auch Schularbeitstermine aus einem Foto des Plans einlesen." } as Teil,
+    tutor: { titel: "Tutor", text: "Derselbe KI-Tutor wie bei den Schüler:innen – gut, um auszuprobieren, was sie sehen." } as Teil,
+    admin: { titel: "Admin", text: "Schulen und Klassen, Personen, Inhalte, KI, Postfach und die Feature-Schalter – unten Server und System (E-Mail, Sicherheit, Impressum)." } as Teil,
+    suchen: { titel: "Suchen", text: "Mit Strg+K (am Mac ⌘K) findest du jede Seite, jeden Kurs und jedes Thema." } as Teil,
+    konto: {
+      titel: "Dein Konto",
+      text: (admin: boolean) => `Profil, Merkzettel${admin ? "" : ", Mitgliedschaft"}, Einstellungen (hell/dunkel) und Hilfe. Unter „Einstellungen“ kannst du diese Tour nochmal starten.`,
+    },
+    ende: "Viel Freude mit Prepped! Tipp: Aufgabenblätter kannst du auch direkt als Teams-Aufgabe anlegen – der Knopf ist auf der Seite jedes Blatts.",
+    links: { thema: "Erstes Thema anlegen", einladen: "Schüler:innen einladen" },
+  },
 };
 
 export const TOUR_TEXTE: Sprachdatei<typeof de> = {
@@ -161,12 +195,45 @@ export const TOUR_TEXTE: Sprachdatei<typeof de> = {
     app: { titel: "Prepped as an app", text: "Put Prepped on your home screen. Then it opens like an app, and saved pages also work offline." },
     ende: "Good luck with your studies! You'll find answers to common questions under “Help” in the account menu.",
     links: { faecher: "View subjects", tutor: "Ask the tutor", freunde: "Invite friends" },
+    lehrkraft: {
+      start: "With Prepped you turn your teaching material into study material for your classes, and you can see where they stand. In one minute we'll show you where everything is.",
+      stoff: (podcast) =>
+        [
+          "Build study pages yourself in the builder, or let the AI build them from your material (PDF, photos, Word).",
+          `Flashcards, exercises${podcast ? " and an audio version" : ""} can be created along with them if you like.`,
+          "Under “To approve” you'll find submissions from your students.",
+        ].join(" "),
+      bauNeu: {
+        modi: "Builder in two levels: Simple (few blocks, big buttons) or Pro (everything)",
+        mathe: "Maths blocks: step-by-step working, variants with new numbers, graph with sliders",
+        faecher: "Blocks for history, biology, chemistry & co.: timeline quiz, cause → effect, labelling, cycle",
+        sprachen: "Vocabulary trainer: words and verbs to practise for every language topic",
+      },
+      unterricht: {
+        titel: "Teaching",
+        text: "Your classes and courses: invite students, exercise sheets (also with bonus exercises), exams, dates and announcements. To try it out, you can create a sample course.",
+      },
+      baukasten: "Builder",
+      neuImBaukasten: { titel: "New in the builder", text: "These features are brand new. Try them out:" },
+      abgaben: { titel: "Assignments", text: "What your students wrote for writing tasks, with the AI's corrections." },
+      postfach: { titel: "Inbox", text: "Questions from your students and submitted notes. The number shows what's new." },
+      schnell: { titel: "Quick actions", text: "The most common tasks in one click, including importing class test dates from a photo of the schedule." },
+      tutor: { titel: "Tutor", text: "The same AI tutor your students use. Good for trying out what they see." },
+      admin: { titel: "Admin", text: "Schools and classes, people, content, AI, inbox and the feature switches. Further down: server and system (email, security, imprint)." },
+      suchen: { titel: "Search", text: "With Ctrl+K (⌘K on a Mac) you can find every page, every course and every topic." },
+      konto: {
+        titel: "Your account",
+        text: (admin) => `Profile, saved items${admin ? "" : ", membership"}, settings (light/dark) and help. Under “Settings” you can start this tour again.`,
+      },
+      ende: "Enjoy Prepped! Tip: you can also create exercise sheets directly as a Teams assignment. The button is on the page of each sheet.",
+      links: { thema: "Create your first topic", einladen: "Invite students" },
+    },
   },
 };
 
 /**
  * Kurz-Touren der Seiten (components/SeitenTour.tsx) auf Englisch: je Seite die Schritte in derselben Reihenfolge,
- * nur Titel und Text. Nur Seiten, die Schüler:innen sehen; die anderen bleiben Deutsch.
+ * nur Titel und Text.
  */
 export const SEITEN_TOUREN_EN: Partial<Record<string, Teil[]>> = {
   tutor: [
@@ -190,6 +257,36 @@ export const SEITEN_TOUREN_EN: Partial<Record<string, Teil[]>> = {
     { titel: "Your mistake log", text: "Whatever you got wrong in practice ends up here automatically. Get it right next time and it's done." },
     { titel: "Your typical mistakes", text: "Prepped spots which kinds of mistakes you make more often, with a tip and a practice set that targets exactly them." },
     { titel: "Mock class test", text: "From your mistakes the AI builds a mock class test with new tasks. Best done in exam mode with a timer." },
+  ],
+  kurs: [
+    { titel: "Everything about the course", text: "Use this bar to jump to announcements, material, assignments, exams and students." },
+    { titel: "What you're doing right now", text: "Tick the topics you're covering right now. Exactly these are what students see at the top under “In class”." },
+    { titel: "Bring in students", text: "Show a code, send a link or create accounts yourself." },
+  ],
+  editor: [
+    {
+      titel: "Blocks",
+      text: "Here you add blocks: text, key-point box, quiz, gap fill, calculations with random numbers, functions with sliders, writing tasks with AI correction and more. For tasks you can add hints in stages.",
+    },
+    { titel: "Save and publish", text: "Don't forget to save. Students only see the page once “published” is ticked." },
+    { titel: "Preview", text: "On the right you see the page the way students see it." },
+    { titel: "Audio version", text: "The page to listen to, as a conversation between two voices. You can listen to it before publishing and have it recreated." },
+  ],
+  stoffthema: [
+    {
+      titel: "New page with AI",
+      text: "Choose material or paste the content as text, plus a few words for the AI if you like. To build just one kind (e.g. official Matura tasks), use the option for one specific kind.",
+    },
+    {
+      titel: "The AI suggests",
+      text: "The AI suggests which pages it will build: summary, exercises, flashcards … You tick what you want, reply to it if needed and build. Everything stays a draft until you publish it.",
+    },
+    { titel: "Material", text: "PDFs, photos, Word files, links and videos: the AI builds your pages from these." },
+  ],
+  baukasten: [
+    { titel: "Left: blocks", text: "Tap them or drag them onto the page. You can also use / on the keyboard." },
+    { titel: "On the right you edit what you clicked", text: "Click a block on the page, and its fields and the AI help appear on the right." },
+    { titel: "Done? Publish.", text: "Until then the page is a draft. Your class sees it as soon as the topic is assigned to their course." },
   ],
   matura: [
     { titel: "Choose a subject", text: "Maths (AHS or BHS), German, English, other languages, Latin or the oral Matura." },

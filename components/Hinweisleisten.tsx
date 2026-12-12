@@ -17,8 +17,10 @@ export default function Hinweisleisten({
   demo?: { lehrkraft: boolean; minuten: number } | null;
 }) {
   const router = useRouter();
-  // Demo-Leiste in der Sprache der Seite; die Leiste „Als Nutzer ansehen“ sieht nur der Admin (bleibt Deutsch)
-  const t = HINWEIS_TEXTE[useSprache()].demo;
+  // Demo-Leiste und Leiste „Als Nutzer ansehen“ in der Sprache der Seite
+  const texte = HINWEIS_TEXTE[useSprache()];
+  const t = texte.demo;
+  const a = texte.ansicht;
   const [laeuft, setLaeuft] = useState(false);
   return (
     <>
@@ -44,7 +46,7 @@ export default function Hinweisleisten({
       {ansicht && (
         <div className="ansicht-leiste" role="status">
           <span>
-            👁 Du siehst Prepped als <b>{ansicht.name}</b> ({ansicht.rolle}) – nur ansehen, ändern geht nicht.
+            👁 {a.vor}<b>{ansicht.name}</b> ({a.rolle(ansicht.rolle)}{a.nach}
           </span>
           <button
             type="button"
@@ -57,7 +59,7 @@ export default function Hinweisleisten({
               router.refresh();
             }}
           >
-            Zurück zum Admin
+            {a.zurueck}
           </button>
         </div>
       )}

@@ -3,19 +3,16 @@ import { JOB_ARTEN, istJobArt, jobUebersicht } from "@/lib/jobs";
 import { GESAMT, jobEinstellungenLesen, MINUTEN, STANDARD_MINUTEN, standardGesamt, workerZustand } from "@/lib/job-einstellungen";
 import { lesen } from "@/lib/einstellungen";
 import { adminPflicht } from "@/lib/session";
-import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { meldung } from "@/lib/texte/meldungen";
+import { datumMitZeitIn } from "../system/datum";
+import { TEXTE } from "./texte";
 import JobKnoepfe, { Aktualisieren } from "./JobKnoepfe";
 import JobEinstellungenFormular from "./JobEinstellungenFormular";
 
-export const metadata: Metadata = { title: "Hintergrund" };
-
-const STATUS_TEXT: Record<string, string> = {
-  wartet: "wartet",
-  laeuft: "läuft",
-  fertig: "fertig",
-  fehler: "Fehler",
-  abgebrochen: "abgebrochen",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].titel };
+}
 
 function dauer(von: Date | null, bis: number) {
   if (!von) return "";
@@ -29,6 +26,11 @@ function dauer(von: Date | null, bis: number) {
 export default async function JobsSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const STATUS_TEXT = t.status;
+  const datumMitZeit = (d: Date) => datumMitZeitIn(d, sprache);
+  const artName = (art: string, name: string) => t.arten?.[art as keyof typeof JOB_ARTEN] ?? name;
   const [{ zaehler, liste, jetzt }, worker, einst, roh] = await Promise.all([jobUebersicht(), workerZustand(), jobEinstellungenLesen(), lesen("job_konfig")]);
   const gesamtGespeichert = (() => {
     try {
@@ -42,18 +44,15 @@ export default async function JobsSeite() {
 
   return (
     <section className="panel">
-      <h2>Hintergrund</h2>
-      <p className="leise klein">
-        Transkripte, PDF-Aufbereitung, KI-Seitenbau, Podcasts und Ähnliches laufen hier nacheinander im Hintergrund. Die
-        Warteschlange steht in der Datenbank: Startet der Server neu, geht nichts verloren – laufende Arbeit startet danach
-        wieder. Ist die KI oder ElevenLabs kurz überlastet, versucht Prepped es nach 1, 5 und 15 Minuten nochmal.
-      </p>
+      <h2>{t.titel}</h2>
+      <p className="leise klein">{t.hilfe}</p>
       <p className={`meldung ${worker.still ? "fehler" : worker.rolle === "web" && worker.zuletzt ? "ok" : ""} klein`} id="worker-zustand">
-        <b>Worker:</b> {worker.text}
+        <b>{t.worker}</b> {meldung(worker.text, sprache)}
         {worker.still && (
           <>
             {" "}
-            Solange er nicht läuft, bleibt die Arbeit hier liegen. Auf dem Server: <code>docker compose logs --tail 50 worker</code>, neu starten mit{" "}
+            {t.still1} <code>docker compose logs --tail 50 worker</code>
+            {t.still2}{" "}
             <code>docker compose up -d worker</code>.
           </>
         )}
@@ -64,18 +63,18 @@ export default async function JobsSeite() {
         <table>
           <thead>
             <tr>
-              <th>Art</th>
-              <th>gleichzeitig</th>
-              <th>wartet</th>
-              <th>läuft</th>
-              <th>fertig</th>
-              <th>Fehler</th>
+              <th>{t.art}</th>
+              <th>{t.gleichzeitig}</th>
+              <th>{t.status.wartet}</th>
+              <th>{t.status.laeuft}</th>
+              <th>{t.status.fertig}</th>
+              <th>{t.fehlerSpalte}</th>
             </tr>
           </thead>
           <tbody>
             {Object.entries(JOB_ARTEN).map(([art, a]) => (
               <tr key={art}>
-                <td>{a.name}</td>
+                <td>{artName(art, a.name)}</td>
                 <td className="mono">{a.gleichzeitig}</td>
                 <td className="mono">{anzahl(art, "wartet") || ""}</td>
                 <td className="mono">{anzahl(art, "laeuft") || ""}</td>
@@ -86,32 +85,32 @@ export default async function JobsSeite() {
           </tbody>
         </table>
       </div>
-      <p className="leise klein">Zahlen der letzten 30 Tage. Erledigtes wird nach 30 Tagen gelöscht, Gescheitertes nach 90.</p>
+      <p className="leise klein">{t.letzte30}</p>
 
-      <h3>Wie viel gleichzeitig, wie lange</h3>
+      <h3>{t.wieViel}</h3>
       <JobEinstellungenFormular
         gesamt={einst.gesamt}
         gespeichert={gesamtGespeichert}
         vorgabe={standardGesamt()}
         grenzen={{ min: GESAMT.min, max: GESAMT.max, minutenMin: MINUTEN.min, minutenMax: MINUTEN.max }}
-        arten={Object.entries(JOB_ARTEN).map(([id, a]) => ({ id, name: a.name, minuten: einst.minuten[id as keyof typeof STANDARD_MINUTEN], standard: STANDARD_MINUTEN[id as keyof typeof STANDARD_MINUTEN] }))}
+        arten={Object.entries(JOB_ARTEN).map(([id, a]) => ({ id, name: artName(id, a.name), minuten: einst.minuten[id as keyof typeof STANDARD_MINUTEN], standard: STANDARD_MINUTEN[id as keyof typeof STANDARD_MINUTEN] }))}
       />
 
-      <h3>Die letzten 100</h3>
+      <h3>{t.letzten100}</h3>
       {liste.length === 0 ? (
-        <p className="leise">Noch nichts im Hintergrund gelaufen.</p>
+        <p className="leise">{t.nochNichts}</p>
       ) : (
         <div className="tabelle-wrap">
           <table className="protokoll">
             <thead>
               <tr>
                 <th>#</th>
-                <th>Art</th>
-                <th>Status</th>
-                <th>Versuche</th>
-                <th>Eingereiht</th>
-                <th>Dauer</th>
-                <th>Meldung</th>
+                <th>{t.art}</th>
+                <th>{t.statusSpalte}</th>
+                <th>{t.versuche}</th>
+                <th>{t.eingereiht}</th>
+                <th>{t.dauer}</th>
+                <th>{t.meldung}</th>
                 <th></th>
               </tr>
             </thead>
@@ -119,10 +118,10 @@ export default async function JobsSeite() {
               {liste.map((j) => (
                 <tr key={j.id} className={j.status === "fehler" ? "stufe-fehler" : undefined}>
                   <td className="klein mono">{j.id}</td>
-                  <td>{istJobArt(j.art) ? JOB_ARTEN[j.art].name : j.art}</td>
+                  <td>{istJobArt(j.art) ? artName(j.art, JOB_ARTEN[j.art].name) : j.art}</td>
                   <td>
                     <span className={`abzeichen ${j.status === "fertig" || j.status === "abgebrochen" ? "grau" : ""}`}>{STATUS_TEXT[j.status] ?? j.status}</span>
-                    {j.status === "wartet" && j.faelligAm.getTime() > jetzt + 5000 && <div className="leise klein">ab {datumMitZeit(j.faelligAm)}</div>}
+                    {j.status === "wartet" && j.faelligAm.getTime() > jetzt + 5000 && <div className="leise klein">{t.ab(datumMitZeit(j.faelligAm))}</div>}
                   </td>
                   <td className="klein mono">
                     {j.versuche}/{j.maxVersuche}

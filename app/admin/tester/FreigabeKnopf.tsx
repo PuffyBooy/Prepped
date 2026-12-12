@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { schalterSetzen, type Ergebnis } from "./aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * Knopf mit Rückfrage direkt am Knopf (kein Browser-Fenster): 1. Klick fragt „Wirklich …?“, 2. Klick speichert.
@@ -27,6 +29,8 @@ export default function FreigabeKnopf({
   const [laeuft, starten] = useTransition();
   const [fragen, setFragen] = useState(false);
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const klasse = `knopf klein${art === "haupt" ? "" : ` ${art}`}`;
 
   function speichern() {
@@ -43,10 +47,10 @@ export default function FreigabeKnopf({
       {fragen ? (
         <>
           <button type="button" className={`knopf klein${art === "geist" ? "" : " warn"}`} data-bestaetigen="" disabled={laeuft} onClick={speichern}>
-            {laeuft ? "Speichert …" : frage}
+            {laeuft ? t.speichert : frage}
           </button>
           <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => setFragen(false)}>
-            Abbrechen
+            {t.abbrechen}
           </button>
         </>
       ) : (
@@ -62,7 +66,7 @@ export default function FreigabeKnopf({
           {text}
         </button>
       )}
-      {ergebnis && !ergebnis.ok && <span className="meldung fehler klein">{ergebnis.text}</span>}
+      {ergebnis && !ergebnis.ok && <span className="meldung fehler klein">{m(ergebnis.text)}</span>}
     </span>
   );
 }

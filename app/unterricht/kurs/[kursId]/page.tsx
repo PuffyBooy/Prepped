@@ -3,8 +3,12 @@ import { hinweisOffen } from "@/lib/start";
 import type { Metadata } from "next";
 import KursInhalt from "../KursInhalt";
 import { lehrkraftPflicht } from "@/lib/session";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "../texte";
 
-export const metadata: Metadata = { title: "Kurs" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].kurs.meta };
+}
 
 type Props = { params: Promise<{ kursId: string }> };
 

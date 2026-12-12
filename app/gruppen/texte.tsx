@@ -1,6 +1,6 @@
 /**
  * Sprachdatei (lib/sprache.ts) für die Gruppen (app/gruppen, components/GruppenKalender.tsx). Läuft am Server und im Browser.
- * Was nur Lehrkräfte sehen (z. B. „Klasse verwalten (Unterricht)“), bleibt Deutsch und steht direkt in der Seite.
+ * Auch was nur Lehrkräfte sehen (z. B. „Klasse verwalten (Unterricht)“).
  */
 import type { ReactNode } from "react";
 import type { IkonName } from "@/components/Ikon";
@@ -57,6 +57,7 @@ const de = {
 
   // /gruppen
   liste: {
+    verwalten: ["Klassen verwaltest du wie gewohnt unter ", "Unterricht", "."] as [string, string, string],
     meta: "Gruppen",
     titel: "Gruppen",
     lead: "Gemeinsam lernen: Prüfungstermine, Stoff und Dateien an einem Ort.",
@@ -249,6 +250,7 @@ const de = {
 
   // [id]/page.tsx
   gruppe: {
+    klasseVerwalten: "Klasse verwalten (Unterricht) →",
     meta: "Gruppe",
     wort: (gruppe: boolean): string => (gruppe ? "Gruppe" : "Klasse"),
     verknuepftMit: "verknüpft mit der Klasse",
@@ -374,6 +376,7 @@ const en: typeof de = {
   neueFunktionTest: "New feature, still being tested",
 
   liste: {
+    verwalten: ["You manage classes as usual under ", "Teaching", "."],
     meta: "Groups",
     titel: "Groups",
     lead: "Study together: exam dates, topics and files in one place.",
@@ -559,6 +562,7 @@ const en: typeof de = {
   },
 
   gruppe: {
+    klasseVerwalten: "Manage class (Teaching) →",
     meta: "Group",
     wort: (gruppe) => (gruppe ? "Group" : "Class"),
     verknuepftMit: "linked with the class",

@@ -5,7 +5,7 @@ import { kursMitteilung, user } from "@/lib/db/schema";
 import { abgemeldet, empfaenger } from "@/lib/erinnerungen";
 import { kursLesen, kursSchueler } from "@/lib/kurse";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
-import { mailBauen, roh } from "@/lib/mail-vorlagen";
+import { mailBauen, mitEn, roh } from "@/lib/mail-vorlagen";
 
 /**
  * Mitteilungen pro Kurs: Die Lehrkraft schreibt eine kurze Nachricht an alle Schüler eines Kurses
@@ -41,7 +41,8 @@ export async function mitteilungAnlegen(kursId: number, von: { id: string; benut
     for (const u of await empfaenger(ids.filter((id) => !aus.has(id)))) {
       const ok = await mailEinreihen(
         u.email,
-        mailBauen({
+        mitEn(
+          mailBauen({
           betreff: `${k?.anzeige ?? "Dein Kurs"}: ${text.length > 60 ? text.slice(0, 57) + "…" : text}`,
           vorschau: text.slice(0, 120),
           ueberzeile: k?.anzeige ? `Mitteilung · ${k.anzeige}` : "Mitteilung",
@@ -52,7 +53,21 @@ export async function mitteilungAnlegen(kursId: number, von: { id: string; benut
           abmelden,
           abmeldenText: "Mitteilungen per Mail abbestellen",
           grund: `Du bekommst diese Mail, weil du ${k?.anzeige ? `im Kurs ${k.anzeige}` : "in diesem Kurs"} bist.`,
-        }),
+          }),
+          {
+            sprache: "en",
+            betreff: `${k?.anzeige ?? "Your course"}: ${text.length > 60 ? text.slice(0, 57) + "…" : text}`,
+            vorschau: text.slice(0, 120),
+            ueberzeile: k?.anzeige ? `Announcement · ${k.anzeige}` : "Announcement",
+            titel: `News from ${k?.anzeige ?? "your course"}.`,
+            nachricht: { label: `${von.benutzername} writes`, text: roh(text), gross: text.length <= 140 },
+            knopf: ["Open in Prepped", url],
+            linkZeigen: false,
+            abmelden,
+            abmeldenText: "Unsubscribe from announcements by email",
+            grund: `You're getting this email because you're in ${k?.anzeige ? `the course ${k.anzeige}` : "this course"}.`,
+          },
+        ),
         "mitteilung",
       );
       if (ok) mails++;

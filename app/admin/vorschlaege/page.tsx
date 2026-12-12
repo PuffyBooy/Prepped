@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
 import { FaecherBausteineAn } from "@/components/bloecke/faecher-kontext";
@@ -9,8 +10,12 @@ import { vorschlaegeLesen } from "@/lib/vorschlaege";
 import { datumMitZeit } from "@/lib/zeit";
 import VorschlagEntscheiden from "./VorschlagEntscheiden";
 import { adminPflicht } from "@/lib/session";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
 
-export const metadata = { title: "Vorschläge freigeben" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 /**
  * Admin → Stoff → Vorschläge: Lehrkräfte ändern den allgemeinen Stoff nicht direkt. Ihre Änderungen kommen hierher;
@@ -19,6 +24,7 @@ export const metadata = { title: "Vorschläge freigeben" };
 export default async function VorschlaegeSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   const admin = await adminPflicht();
+  const t = TEXTE[await spracheAktuell()];
   // Etappe 13: Fach-Bausteine wie auf der Lernseite (Admin: an, außer bei Stufe „aus“)
   const faecherAn = await schalterAn("faecher_bausteine", admin);
   const [offen, erledigt] = await Promise.all([vorschlaegeLesen("offen"), vorschlaegeLesen("erledigt")]);
@@ -29,8 +35,8 @@ export default async function VorschlaegeSeite() {
   return (
     <FaecherBausteineAn an={faecherAn}>
     <div className="stapel" style={{ gap: 20 }}>
-      <p className="leise">Lehrkräfte schlagen Änderungen am allgemeinen Stoff vor. Erst wenn du freigibst, gilt es für alle.</p>
-      {mitSeite.length === 0 && <p className="panel leise">Keine offenen Vorschläge.</p>}
+      <p className="leise">{t.hinweis}</p>
+      {mitSeite.length === 0 && <p className="panel leise">{t.keine}</p>}
       {mitSeite.map(({ v, seite }) => (
         <article key={v.id} className="panel stapel">
           <p className="leise klein">
@@ -38,7 +44,7 @@ export default async function VorschlaegeSeite() {
             {seite && (
               <>
                 {" "}
-                · Seite <Link href={`/unterricht/stoff/seite/${seite.id}`}>{seite.titel}</Link>
+                · {t.seite} <Link href={`/unterricht/stoff/seite/${seite.id}`}>{seite.titel}</Link>
               </>
             )}
           </p>
@@ -46,11 +52,11 @@ export default async function VorschlaegeSeite() {
           {seite && v.bloecke && (
             <div className="vorschlag-vergleich">
               <div>
-                <p className="admin-gruppe-name">Jetzt</p>
+                <p className="admin-gruppe-name">{t.jetzt}</p>
                 <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
               </div>
               <div>
-                <p className="admin-gruppe-name">Vorschlag</p>
+                <p className="admin-gruppe-name">{t.vorschlag}</p>
                 <BloeckeAnzeige bloecke={v.bloecke} materialien={materialien} />
               </div>
             </div>
@@ -60,7 +66,7 @@ export default async function VorschlaegeSeite() {
       ))}
       {erledigt.length > 0 && (
         <section className="panel">
-          <h2>Zuletzt erledigt</h2>
+          <h2>{t.zuletzt}</h2>
           <ul className="einfach-liste klein">
             {erledigt.map((v) => (
               <li key={v.id}>

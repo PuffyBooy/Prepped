@@ -7,6 +7,8 @@ import type { BaukastenModus, KiZaehler } from "@/lib/baukasten-modus";
 import type { Block } from "@/lib/bloecke";
 import type { PlusPhase } from "@/lib/plus-funktionen";
 import { baukastenKiZaehlerAktion, baukastenLernseiteAktion, baukastenModusAktion } from "./modus-aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * Etappe 15 (Schalter „baukasten_modi“): Teile des Baukastens für Einfach/Profi – Umschalter oben, der KI-Knopf
@@ -26,17 +28,18 @@ export type Modi = {
 export const EINFACH_TYPEN = ["ueberschrift", "text", "kasten", "bild", "quiz", "lernkarten"];
 
 export function ModusSchalter({ modus, setModus }: { modus: BaukastenModus; setModus: (m: BaukastenModus) => void }) {
+  const t = TEXTE[useSprache()];
   const waehlen = (m: BaukastenModus) => {
     if (m === modus) return;
     setModus(m);
     void baukastenModusAktion(m).catch(() => {});
   };
   return (
-    <div className="bkx-modus" role="radiogroup" aria-label="Baukasten-Modus" data-modus-schalter={modus}>
+    <div className="bkx-modus" role="radiogroup" aria-label={t.modus} data-modus-schalter={modus}>
       {(
         [
-          ["einfach", "Einfach"],
-          ["profi", "Profi"],
+          ["einfach", t.einfachName],
+          ["profi", t.profiName],
         ] as const
       ).map(([id, name]) => (
         <button
@@ -57,10 +60,11 @@ export function ModusSchalter({ modus, setModus }: { modus: BaukastenModus; setM
 
 /** „heute noch X von Y“ (dezent, an den KI-Knöpfen) */
 export function KiZaehlerAnzeige({ zaehler }: { zaehler: KiZaehler | null }) {
+  const t = TEXTE[useSprache()];
   if (!zaehler) return null;
   return (
-    <span className="ki-zaehler" data-ki-zaehler={zaehler.uebrig} title="KI-Fragen heute (Tutor und KI im Baukasten zusammen)">
-      heute noch {zaehler.uebrig} von {zaehler.limit}
+    <span className="ki-zaehler" data-ki-zaehler={zaehler.uebrig} title={t.zaehlerTitel}>
+      {t.zaehler(zaehler.uebrig, zaehler.limit)}
     </span>
   );
 }
@@ -89,43 +93,43 @@ export function EinfachKi({
   einsetzen: (bloecke: Block[]) => void;
   setMeldung: (t: string) => void;
 }) {
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const [thema, setThema] = useState("");
   const [laeuft, setLaeuft] = useState(false);
   const aus = zaehler !== null && zaehler.uebrig <= 0;
   const los = async () => {
-    if (!leer && !window.confirm("Die KI baut aus dieser Seite eine Lernseite und ersetzt dabei die Bausteine. Rückgängig (Strg+Z) geht danach. Weiter?")) return;
+    if (!leer && !window.confirm(t.lernseiteFrage)) return;
     setLaeuft(true);
     setMeldung("");
     await vorher();
-    const r = await baukastenLernseiteAktion(seiteId, thema.trim()).catch(() => ({ ok: false as const, text: "Keine Verbindung zum Server." }));
+    const r = await baukastenLernseiteAktion(seiteId, thema.trim()).catch(() => ({ ok: false as const, text: t.keineVerbindung }));
     setLaeuft(false);
     if (!r.ok) {
-      setMeldung(r.text);
+      setMeldung(m(r.text) ?? r.text);
       if (zaehler) setZaehler(await baukastenKiZaehlerAktion().catch(() => zaehler));
       return;
     }
     if (zaehler) setZaehler(r.zaehler);
     einsetzen(r.ergebnis.bloecke);
-    setMeldung(
-      `KI: Lernseite mit ${r.ergebnis.bloecke.length} Bausteinen gebaut – Strg+Z macht es rückgängig.${r.ergebnis.hinweis ? ` Hinweis: ${r.ergebnis.hinweis}` : ""}`,
-    );
+    setMeldung(t.lernseiteFertig(r.ergebnis.bloecke.length, r.ergebnis.hinweis));
   };
   return (
-    <section className="bkx-einfach-ki" aria-label="KI baut die Lernseite">
+    <section className="bkx-einfach-ki" aria-label={t.kiBautLernseite}>
       <div className="bkx-einfach-ki-kopf">
         <PlusMarke funktion="baukasten_lernseite" phase={phase} />
         <KiZaehlerAnzeige zaehler={zaehler} />
       </div>
       {leer && (
         <label className="bkx-einfach-thema">
-          <span>Worum geht es?</span>
+          <span>{t.worum}</span>
           <input
             className="eingabe"
             name="thema"
             maxLength={300}
             value={thema}
             onChange={(e) => setThema(e.target.value)}
-            placeholder="z. B. Photosynthese, 2. Klasse"
+            placeholder={t.worumPlatzhalter}
           />
         </label>
       )}
@@ -136,10 +140,10 @@ export function EinfachKi({
         disabled={!ki.aktiv || laeuft || aus || (leer && thema.trim().length < 2)}
         onClick={() => void los()}
       >
-        {laeuft ? "KI baut …" : "✨ Mach daraus eine Lernseite"}
+        {laeuft ? t.kiBaut : t.machLernseite}
       </button>
-      {!ki.aktiv && <p className="leise klein">{ki.grund}</p>}
-      {ki.aktiv && aus && <p className="leise klein">Für heute sind alle KI-Fragen verbraucht. Morgen geht es weiter!</p>}
+      {!ki.aktiv && <p className="leise klein">{m(ki.grund)}</p>}
+      {ki.aktiv && aus && <p className="leise klein">{t.verbraucht}</p>}
     </section>
   );
 }

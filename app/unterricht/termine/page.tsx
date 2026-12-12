@@ -13,13 +13,19 @@ import { budgetStand } from "@/lib/ki-bau";
 import { kurseDerLehrkraft } from "@/lib/kurse";
 import { ARTEN, abstandText } from "@/lib/pruefungen";
 import { lehrkraftPflicht } from "@/lib/session";
-import { datumKurz } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
+import { abstandEn, artName, tagText } from "../sprachtexte";
 
-export const metadata: Metadata = { title: "Termine" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].meta };
+}
 
 /** Alle kommenden Prüfungen der eigenen Kurse mit Stand des Stoffs, dazu der Import des Schularbeitsplans. */
 export default async function TerminePage() {
   const ich = await lehrkraftPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   // Demo: nur der allgemeine Stoff (nichts, was Lehrkräfte selbst angelegt haben)
   const faecher = await faecherLesen(ich.demo ? await inhaltOptionen(ich) : { auchUnsichtbare: true });
   const namen = new Map(faecher.map((f) => [f.slug, f.name]));
@@ -48,72 +54,72 @@ export default async function TerminePage() {
     <main className="seite la-seite">
       <Link href="/unterricht" className="la-zurueck">
         <Ikon name="zurueck" />
-        Unterricht
+        {t.zurueck}
       </Link>
       <header className="la-skopf">
         <div>
-          <span className="la-kicker">Prüfungen</span>
-          <h1>Termine</h1>
-          <p className="la-unter">Schularbeiten und Tests deiner Kurse. Erinnerungen gehen automatisch raus.</p>
+          <span className="la-kicker">{t.kicker}</span>
+          <h1>{t.titel}</h1>
+          <p className="la-unter">{t.unter}</p>
         </div>
       </header>
 
       <section className="la-kachel la-abschnitt">
         <div className="la-a-kopf">
           <div>
-            <h2>Kommende Prüfungen</h2>
-            <p>Stoff ordnest du einer Prüfung auf der Kursseite zu.</p>
+            <h2>{t.kommende}</h2>
+            <p>{t.kommendeText}</p>
           </div>
         </div>
         {liste.length === 0 ? (
           <LeerZustand
             ikon="termine"
-            titel="Noch keine Termine"
-            text={kurse.length ? "Lies den Schularbeitsplan ein – die Termine landen dann in deinen Kursen. Einzelne trägst du auf der Kursseite ein." : "Lies den Schularbeitsplan ein – die Termine landen dann in deinen Kursen."}
-            knopf={{ href: "#plan", text: "Schularbeitsplan einlesen" }}
-            neben={kurse.length ? undefined : { href: "/unterricht/kurs-neu", text: "Erst Kurs anlegen" }}
+            titel={t.leerTitel}
+            text={kurse.length ? t.leerMitKurs : t.leerOhneKurs}
+            knopf={{ href: "#plan", text: t.einlesen }}
+            neben={kurse.length ? undefined : { href: "/unterricht/kurs-neu", text: t.erstKurs }}
           />
         ) : (
           <div className="tabelle-wrap">
             <table className="la-tab la-termine-tab">
               <thead>
                 <tr>
-                  <th>Datum</th>
-                  <th>Kurs</th>
-                  <th>Prüfung</th>
-                  <th>Stoff</th>
-                  <th className="r">Erinnert</th>
+                  <th>{t.datum}</th>
+                  <th>{t.kurs}</th>
+                  <th>{t.pruefung}</th>
+                  <th>{t.stoff}</th>
+                  <th className="r">{t.erinnert}</th>
                 </tr>
               </thead>
               <tbody>
                 {liste.map((p) => {
                   // Prüfungen speichern die Themen als Ordnernamen im Fach
-                  const t = p.themen.map((slug) => themen.get(slug.includes("/") ? slug : `${p.fach}/${slug}`)).filter((x) => x !== undefined);
-                  const ohne = t.filter((x) => !x.sichtbar || x.bereiche.filter((b) => b.sichtbar).length === 0);
+                  const th = p.themen.map((slug) => themen.get(slug.includes("/") ? slug : `${p.fach}/${slug}`)).filter((x) => x !== undefined);
+                  const ohne = th.filter((x) => !x.sichtbar || x.bereiche.filter((b) => b.sichtbar).length === 0);
                   return (
                     <tr key={p.id}>
-                      <td data-titel="Datum">
-                        <b>{datumKurz(p.datum)}</b>
-                        <small className="la-unter-text">{abstandText(p.datum)}</small>
+                      <td data-titel={t.datum}>
+                        <b>{tagText(p.datum, sprache)}</b>
+                        <small className="la-unter-text">{sprache === "de" ? abstandText(p.datum) : abstandEn(p.datum)}</small>
                       </td>
-                      <td data-titel="Kurs">
-                        <Link href={`/unterricht/kurs/${p.kursId}#pruefungen`}>{kursName.get(p.kursId!) ?? "Kurs"}</Link>
+                      <td data-titel={t.kurs}>
+                        <Link href={`/unterricht/kurs/${p.kursId}#pruefungen`}>{kursName.get(p.kursId!) ?? t.kurs}</Link>
                       </td>
-                      <td data-titel="Prüfung">
-                        <b>{p.titel}</b> <span className="leise klein">{p.art}</span>
+                      <td data-titel={t.pruefung}>
+                        <b>{p.titel}</b> <span className="leise klein">{artName(p.art, sprache)}</span>
                         {p.notiz && <small className="la-unter-text">{p.notiz}</small>}
                       </td>
-                      <td data-titel="Stoff">
-                        {t.length === 0 ? (
-                          <span className="abz warn la-punkt">kein Stoff zugeordnet</span>
+                      <td data-titel={t.stoff}>
+                        {th.length === 0 ? (
+                          <span className="abz warn la-punkt">{t.keinStoff}</span>
                         ) : ohne.length ? (
-                          <span className="abz warn la-punkt">ohne Seiten: {ohne.map((x) => x.titel).join(", ")}</span>
+                          <span className="abz warn la-punkt">{t.ohneSeiten(ohne.map((x) => x.titel).join(", "))}</span>
                         ) : (
-                          <span className="abz la-gut">{t.map((x) => x.titel).join(", ")}</span>
+                          <span className="abz la-gut">{th.map((x) => x.titel).join(", ")}</span>
                         )}
                       </td>
-                      <td data-titel="Erinnert" className="r m">
-                        {versand.get(p.id) ? `${versand.get(p.id)} Mails` : "–"}
+                      <td data-titel={t.erinnert} className="r m">
+                        {versand.get(p.id) ? t.mails(versand.get(p.id)!) : "–"}
                       </td>
                     </tr>
                   );
@@ -123,16 +129,13 @@ export default async function TerminePage() {
           </div>
         )}
         <p className="leise klein">
-          Erinnerungen abbestellen: <Link href="/konto/benachrichtigungen#erinnerungen">Mein Konto</Link>.
+          {t.abbestellen} <Link href="/konto/benachrichtigungen#erinnerungen">{t.meinKonto}</Link>.
         </p>
       </section>
 
       <section className="la-kachel la-abschnitt stapel" id="plan">
-        <h2>Schularbeitsplan einlesen</h2>
-        <p className="leise klein">
-          Die KI liest die Termine aus und schlägt passende Kurse vor (Klasse + Fach). Du prüfst alles, bevor es übernommen wird. Übernehmen kannst du nur
-          Termine für Kurse, die du unterrichtest.
-        </p>
+        <h2>{t.einlesen}</h2>
+        <p className="leise klein">{t.planText}</p>
         <TermineImport kurse={kurse.map((k) => ({ id: k.id, name: k.anzeige }))} arten={ARTEN} ki={{ aktiv: budget.aktiv, grund: budget.grund }} />
       </section>
     </main>

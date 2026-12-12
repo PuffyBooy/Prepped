@@ -1,21 +1,25 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
 import { abfragenZuruecksetzenAktion, alarmeJetztAktion, alarmeSpeichernAktion, herzschlagSpeichernAktion, sammlerRatenAktion, sammlerSpeichernAktion } from "./aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Regel = { id: string; name: string; hilfe: string; an: boolean; schwelle: number; einheit?: string; schwelleName?: string; min?: number; max?: number; aktiv: string | null };
 
 export function AlarmFormular({ regeln }: { regeln: Regel[] }) {
   const [e, aktion, laeuft] = useActionState(alarmeSpeichernAktion, null);
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <form action={aktion} className="stapel" style={{ gap: 10 }}>
       <div className="tabelle-wrap">
         <table>
           <thead>
             <tr>
-              <th>An</th>
-              <th>Regel</th>
-              <th>Schwelle</th>
-              <th>Jetzt</th>
+              <th>{t.an}</th>
+              <th>{t.regel}</th>
+              <th>{t.schwelle}</th>
+              <th>{t.jetzt}</th>
             </tr>
           </thead>
           <tbody>
@@ -38,16 +42,16 @@ export function AlarmFormular({ regeln }: { regeln: Regel[] }) {
                     <span className="leise klein">–</span>
                   )}
                 </td>
-                <td className="klein">{r.aktiv ? <span className="abzeichen">⚠ {r.aktiv}</span> : <span className="leise">✓ in Ordnung</span>}</td>
+                <td className="klein">{r.aktiv ? <span className="abzeichen">⚠ {r.aktiv}</span> : <span className="leise">{t.inOrdnung}</span>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <button className="knopf" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
-        Speichern
+        {t.speichern}
       </button>
-      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</p>}
+      {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</p>}
     </form>
   );
 }
@@ -55,12 +59,14 @@ export function AlarmFormular({ regeln }: { regeln: Regel[] }) {
 export function AlarmeJetzt() {
   const [e, setE] = useState<{ ok: boolean; text: string } | null>(null);
   const [laeuft, starten] = useTransition();
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <div className="reihe">
       <button type="button" className="knopf geist" disabled={laeuft} onClick={() => starten(async () => setE(await alarmeJetztAktion()))}>
-        Jetzt prüfen
+        {t.jetztPruefen}
       </button>
-      {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</span>}
+      {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</span>}
     </div>
   );
 }
@@ -68,34 +74,40 @@ export function AlarmeJetzt() {
 export function AbfragenZuruecksetzen() {
   const [e, setE] = useState<{ ok: boolean; text: string } | null>(null);
   const [laeuft, starten] = useTransition();
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <div className="reihe">
       <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => starten(async () => setE(await abfragenZuruecksetzenAktion()))}>
-        Zähler zurücksetzen
+        {t.zaehlerZurueck}
       </button>
-      {e && <span className={`klein ${e.ok ? "" : "fehler"}`}>{e.text}</span>}
+      {e && <span className={`klein ${e.ok ? "" : "fehler"}`}>{m(e.text)}</span>}
     </div>
   );
 }
 
 export function HerzschlagFormular({ url }: { url: string }) {
   const [e, aktion, laeuft] = useActionState(herzschlagSpeichernAktion, null);
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <form action={aktion} className="reihe" style={{ gap: 8, flexWrap: "wrap" }}>
       <label className="klein" htmlFor="herzschlag-url">
-        Heartbeat-Adresse
+        {t.heartbeat}
       </label>
       <input className="eingabe" id="herzschlag-url" name="url" type="url" placeholder="https://…" defaultValue={url} style={{ minWidth: 280, flex: 1 }} />
       <button className="knopf" type="submit" disabled={laeuft}>
-        Übernehmen und testen
+        {t.uebernehmenTesten}
       </button>
-      {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</span>}
+      {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</span>}
     </form>
   );
 }
 
 export function SammlerFormular({ dsn }: { dsn: string }) {
   const [e, aktion, laeuft] = useActionState(sammlerSpeichernAktion, null);
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <form action={aktion} className="reihe" style={{ gap: 8, flexWrap: "wrap" }}>
       <label className="klein" htmlFor="sammler-dsn">
@@ -103,9 +115,9 @@ export function SammlerFormular({ dsn }: { dsn: string }) {
       </label>
       <input className="eingabe" id="sammler-dsn" name="dsn" type="text" placeholder="https://…@….ingest.de.sentry.io/…" defaultValue={dsn} style={{ minWidth: 280, flex: 1 }} autoComplete="off" />
       <button className="knopf" type="submit" disabled={laeuft}>
-        Übernehmen und Testfehler schicken
+        {t.uebernehmenTestfehler}
       </button>
-      {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</span>}
+      {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</span>}
     </form>
   );
 }
@@ -113,6 +125,8 @@ export function SammlerFormular({ dsn }: { dsn: string }) {
 /** Fehler-Sammler: wie viel Leistungsdaten und Session-Replays (Prozent) */
 export function SammlerRatenFormular({ leistung, replay, replayFehler }: { leistung: number; replay: number; replayFehler: number }) {
   const [e, aktion, laeuft] = useActionState(sammlerRatenAktion, null);
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const feld = (id: string, name: string, wert: number, hilfe: string) => (
     <label className="stapel klein" style={{ gap: 4, minWidth: 180, flex: 1 }} htmlFor={id}>
       <span>
@@ -126,15 +140,15 @@ export function SammlerRatenFormular({ leistung, replay, replayFehler }: { leist
   return (
     <form action={aktion} className="stapel" style={{ gap: 10 }}>
       <div className="reihe" style={{ gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
-        {feld("sammler-leistung", "Leistungsdaten", leistung, "Anteil der Seitenaufrufe mit Ladezeiten, Web Vitals, Server- und Datenbank-Zeiten")}
-        {feld("sammler-replay", "Replay: Sitzungen", replay, "Anteil aller Sitzungen, die ganz aufgenommen werden")}
-        {feld("sammler-replay-fehler", "Replay: bei Fehlern", replayFehler, "Anteil der Sitzungen, von denen bei einem Fehler die letzte Minute davor bleibt")}
+        {feld("sammler-leistung", t.rLeistung, leistung, t.rLeistungHilfe)}
+        {feld("sammler-replay", t.rReplay, replay, t.rReplayHilfe)}
+        {feld("sammler-replay-fehler", t.rReplayFehler, replayFehler, t.rReplayFehlerHilfe)}
       </div>
       <div className="reihe" style={{ gap: 8 }}>
         <button className="knopf geist" type="submit" disabled={laeuft}>
-          Anteile übernehmen
+          {t.anteile}
         </button>
-        {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{e.text}</span>}
+        {e && <span className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</span>}
       </div>
     </form>
   );

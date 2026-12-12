@@ -121,7 +121,9 @@ export default async function GruppenSeite() {
           </ul>
           {istLehrkraft(ich) && (
             <p className="leise klein">
-              Klassen verwaltest du wie gewohnt unter <Link href="/unterricht">Unterricht</Link>.
+              {l.verwalten[0]}
+              <Link href="/unterricht">{l.verwalten[1]}</Link>
+              {l.verwalten[2]}
             </p>
           )}
         </section>

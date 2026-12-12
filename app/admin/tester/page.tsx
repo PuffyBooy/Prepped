@@ -5,41 +5,36 @@ import { db } from "@/lib/db";
 import { schule, user } from "@/lib/db/schema";
 import { GRUPPEN, schalterStand, STUFEN, testerListe, type SchalterGruppe, type SchalterStufe } from "@/lib/schalter";
 import { adminPflicht } from "@/lib/session";
-import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import type { Sprache } from "@/lib/sprache";
+import { datumMitZeitIn } from "../system/datum";
+import { TEXTE } from "./texte";
 import FreigabeKnopf from "./FreigabeKnopf";
 import SchalterZeile from "./SchalterZeile";
 import TesterGruppe from "./TesterGruppe";
 import { schalterVerlauf, zuletztNotfall, type VerlaufEintrag } from "./verlauf";
 
-export const metadata = { title: "Tester & Schalter" };
-
-const ROLLE: Record<string, string> = { admin: "Admin", lehrkraft: "Lehrkraft", mitglied: "Schüler:in" };
-
-/** Überblick oben: so viele Schalter stehen auf welcher Stufe */
-const UEBERBLICK: [SchalterStufe, string][] = [
-  ["tester", "Im Test (nur Tester)"],
-  ["schule", "Eine Schule"],
-  ["alle", "Alle (noch Beta)"],
-  ["fertig", "Dauerhaft für alle"],
-  ["aus", "Aus"],
-];
+export async function generateMetadata() {
+  return { title: TEXTE[await spracheAktuell()].titel };
+}
 
 /** Aufklappbarer Verlauf eines Schalters (letzte Einträge aus dem Protokoll) */
-function Verlauf({ eintraege }: { eintraege: VerlaufEintrag[] | undefined }) {
+function Verlauf({ eintraege, sprache }: { eintraege: VerlaufEintrag[] | undefined; sprache: Sprache }) {
+  const t = TEXTE[sprache];
   return (
     <details className="schalter-verlauf">
-      <summary className="klein">Verlauf ({eintraege?.length ?? 0})</summary>
+      <summary className="klein">{t.verlauf(eintraege?.length ?? 0)}</summary>
       {eintraege?.length ? (
         <ol className="klein">
           {eintraege.map((e) => (
             <li key={e.id}>
-              <span className="mono leise">{datumMitZeit(e.zeit)}</span> {e.text.replace(/^Feature-Schalter „[^“]*“: /, "")}
+              <span className="mono leise">{datumMitZeitIn(e.zeit, sprache)}</span> {e.text.replace(/^Feature-Schalter „[^“]*“: /, "")}
               {e.wer && <span className="leise"> – {e.wer}</span>}
             </li>
           ))}
         </ol>
       ) : (
-        <p className="leise klein">Noch keine Änderungen.</p>
+        <p className="leise klein">{t.keineAenderungen}</p>
       )}
     </details>
   );
@@ -52,6 +47,11 @@ function Verlauf({ eintraege }: { eintraege: VerlaufEintrag[] | undefined }) {
  */
 export default async function TesterSeite() {
   await adminPflicht();
+  const sprache = await spracheAktuell();
+  const tx = TEXTE[sprache];
+  const ROLLE = tx.rolle;
+  const UEBERBLICK = tx.ueberblick;
+  const datumMitZeit = (d: Date | null) => datumMitZeitIn(d, sprache);
   const [stand, tester, verlauf] = await Promise.all([schalterStand(), testerListe(), schalterVerlauf()]);
   const schulIds = [...new Set(stand.map((s) => s.schuleId).filter((x): x is number => Boolean(x)))];
   const vonIds = [...new Set(stand.map((s) => s.geaendertVon).filter((x): x is string => Boolean(x)))];
@@ -74,7 +74,7 @@ export default async function TesterSeite() {
   const zahl = Object.fromEntries(STUFEN.map((st) => [st, stand.filter((s) => s.stufe === st).length])) as Record<SchalterStufe, number>;
 
   const geaendert = (s: (typeof stand)[number]) => {
-    if (!s.gespeichert) return <span className="leise">noch nie (Vorgabe)</span>;
+    if (!s.gespeichert) return <span className="leise">{tx.nochNie}</span>;
     return (
       <>
         {datumMitZeit(s.geaendertAm)}
@@ -86,34 +86,30 @@ export default async function TesterSeite() {
   return (
     <div className="stapel" style={{ gap: 20 }}>
       <section className="panel" id="schalter">
-        <h2>Feature-Schalter</h2>
-        <p className="leise klein">
-          Neue Funktionen zuerst nur für Tester, dann für eine Schule, dann für alle. Passt alles, gibst du sie „dauerhaft für alle“
-          frei – dann verschwindet das „Beta“-Abzeichen. „Aus“ versteckt die Funktion für alle. Du als Admin siehst alles, was nicht
-          „Aus“ ist. Änderungen gelten nach höchstens 30 Sekunden überall.
-        </p>
-        <div className="zahlen schalter-zahlen" aria-label="Überblick">
+        <h2>{tx.schalter}</h2>
+        <p className="leise klein">{tx.schalterHilfe}</p>
+        <div className="zahlen schalter-zahlen" aria-label={tx.ueberblickAria}>
           {UEBERBLICK.map(([st, text]) => (
             <div key={st} className={`zahl-kachel${st === "aus" && abgeschaltet > 0 ? " schalter-alarm" : ""}`} data-zahl={st}>
               <b>{zahl[st]}</b>
               <span>{text}</span>
-              {st === "aus" && abgeschaltet > 0 && <span className="schalter-alarm-text">davon {abgeschaltet} fertige im Notfall abgeschaltet</span>}
+              {st === "aus" && abgeschaltet > 0 && <span className="schalter-alarm-text">{tx.notfallZahl(abgeschaltet)}</span>}
             </div>
           ))}
         </div>
 
-        <h3 id="schalter-test-titel">Im Test ({imTest.length})</h3>
-        <p className="leise klein">Hier wählst du, wer die Funktion sieht. „Dauerhaft freigeben“, wenn sie fertig ist.</p>
+        <h3 id="schalter-test-titel">{tx.imTest(imTest.length)}</h3>
+        <p className="leise klein">{tx.imTestHilfe}</p>
         {imTest.length === 0 ? (
-          <p className="leise">Gerade ist nichts im Test.</p>
+          <p className="leise">{tx.nichtsImTest}</p>
         ) : (
           <div className="tabelle-wrap" id="schalter-test">
             <table className="schalter-tabelle" aria-labelledby="schalter-test-titel">
               <thead>
                 <tr>
-                  <th>Funktion</th>
-                  <th>Wer sieht sie?</th>
-                  <th>Zuletzt geändert</th>
+                  <th>{tx.funktion}</th>
+                  <th>{tx.werSieht}</th>
+                  <th>{tx.zuletztGeaendert}</th>
                 </tr>
               </thead>
               <tbody>
@@ -123,12 +119,12 @@ export default async function TesterSeite() {
                       <b>{s.name}</b>
                       <div className="leise klein">{s.beschreibung}</div>
                       <div className="mono leise klein">{s.schluessel}</div>
-                      <Verlauf eintraege={verlauf.get(s.schluessel)} />
+                      <Verlauf eintraege={verlauf.get(s.schluessel)} sprache={sprache} />
                     </td>
                     <td>
                       <div className="stapel" style={{ gap: 8 }}>
                         <SchalterZeile schluessel={s.schluessel} name={s.name} stufe={s.stufe === "fertig" ? "alle" : s.stufe} schuleId={s.schuleId} schulName={s.schuleId ? (schulName.get(s.schuleId) ?? null) : null} />
-                        <FreigabeKnopf schluessel={s.schluessel} stufe="fertig" text="Dauerhaft freigeben" frage="Wirklich dauerhaft freigeben?" aktion="freigeben" />
+                        <FreigabeKnopf schluessel={s.schluessel} stufe="fertig" text={tx.freigeben} frage={tx.freigebenFrage} aktion="freigeben" />
                       </div>
                     </td>
                     <td className="klein">
@@ -141,16 +137,13 @@ export default async function TesterSeite() {
           </div>
         )}
 
-        <h3 id="schalter-fertig-titel">Dauerhaft freigegeben ({fertig.length})</h3>
-        <p className="leise klein">
-          Fertige Funktionen für alle, ohne „Beta“. Macht eine Probleme: „Notfall: abschalten“ (sofort für alle aus) oder „Zurück in den Test“
-          (nur noch Tester sehen sie).
-        </p>
+        <h3 id="schalter-fertig-titel">{tx.fertig(fertig.length)}</h3>
+        <p className="leise klein">{tx.fertigHilfe}</p>
         <div id="schalter-fertig" className="stapel" style={{ gap: 14 }}>
-          {fertig.length === 0 && <p className="leise">Noch nichts dauerhaft freigegeben.</p>}
+          {fertig.length === 0 && <p className="leise">{tx.nichtsFertig}</p>}
           {gruppen.map(([g, liste]) => (
             <div key={g} className="stapel" style={{ gap: 6 }} data-gruppe={g}>
-              <h4>{GRUPPEN[g]}</h4>
+              <h4>{tx.gruppen?.[g] ?? GRUPPEN[g]}</h4>
               <div className="tabelle-wrap">
                 <table className="schalter-tabelle">
                   <tbody>
@@ -162,16 +155,16 @@ export default async function TesterSeite() {
                             <b>{s.name}</b>
                             <div className="leise klein">{s.beschreibung}</div>
                             <div className="mono leise klein">{s.schluessel}</div>
-                            <Verlauf eintraege={verlauf.get(s.schluessel)} />
+                            <Verlauf eintraege={verlauf.get(s.schluessel)} sprache={sprache} />
                           </td>
                           <td>
                             {aus ? (
                               <span className="abzeichen warn" data-status="abgeschaltet">
-                                Abgeschaltet
+                                {tx.abgeschaltet}
                               </span>
                             ) : (
                               <span className="abzeichen gruen" data-status="fertig">
-                                Dauerhaft für alle
+                                {tx.dauerhaft}
                               </span>
                             )}
                             <div className="klein" style={{ marginTop: 6 }}>
@@ -181,11 +174,11 @@ export default async function TesterSeite() {
                           <td>
                             <div className="reihe" style={{ gap: 6, flexWrap: "wrap" }}>
                               {aus ? (
-                                <FreigabeKnopf schluessel={s.schluessel} stufe="fertig" text="Wieder einschalten" frage="Wirklich wieder für alle einschalten?" art="haupt" aktion="wieder" />
+                                <FreigabeKnopf schluessel={s.schluessel} stufe="fertig" text={tx.wiederEin} frage={tx.wiederEinFrage} art="haupt" aktion="wieder" />
                               ) : (
                                 <>
-                                  <FreigabeKnopf schluessel={s.schluessel} stufe="tester" text="Zurück in den Test" frage="Wirklich zurück in den Test (nur Tester)?" aktion="test" />
-                                  <FreigabeKnopf schluessel={s.schluessel} stufe="aus" text="Notfall: abschalten" frage="Wirklich für alle abschalten?" art="warn" aktion="notfall" />
+                                  <FreigabeKnopf schluessel={s.schluessel} stufe="tester" text={tx.zurueckTest} frage={tx.zurueckTestFrage} aktion="test" />
+                                  <FreigabeKnopf schluessel={s.schluessel} stufe="aus" text={tx.notfall} frage={tx.notfallFrage} art="warn" aktion="notfall" />
                                 </>
                               )}
                             </div>
@@ -203,11 +196,10 @@ export default async function TesterSeite() {
 
       <section className="panel" id="tester">
         <h2>
-          Tester-Gruppe ({tester.length}) <BetaAbzeichen titel="Tester sehen neue Funktionen zuerst" />
+          {tx.testerGruppe(tester.length)} <BetaAbzeichen titel={tx.testerBeta} />
         </h2>
         <p className="leise klein">
-          Tester sehen alles, was auf „Nur Tester“ steht, und bekommen oben neben ihrem Namen das Abzeichen „Beta“. Hinzufügen
-          per Suche (Name, Benutzername, E-Mail oder #Nummer) – oder unter <Link href="/admin/nutzer">Alle Personen</Link> mit „Tester“.
+          {tx.testerHilfe1} <Link href="/admin/nutzer">{tx.allePersonen}</Link> {tx.testerHilfe2}
         </p>
         <TesterGruppe
           tester={tester.map((t) => ({

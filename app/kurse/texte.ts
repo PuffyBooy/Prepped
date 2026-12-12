@@ -1,4 +1,4 @@
-/** Sprachdatei (lib/sprache.ts) für „Meine Kurse“ (Sicht der Schüler:innen; die Lehrkraft-Teile bleiben Deutsch) */
+/** Sprachdatei (lib/sprache.ts) für „Meine Kurse“ (Sicht der Schüler:innen; lehrkraft: Sicht der Lehrkräfte) */
 import type { Sprachdatei } from "@/lib/sprache";
 
 const de = {
@@ -18,6 +18,12 @@ const de = {
   art: {} as Record<string, string>,
   /** Abstand zum Termin aus abstandText (lib/pruefungen.ts) */
   abstand: (text: string) => text,
+  lehrkraft: {
+    leerTitel: "Noch kein Kurs",
+    leerText: "Ein Kurs ist ein Fach in einer Klasse – hier findest du dann Stoff, Prüfungen und Abgaben.",
+    anlegen: "Kurs anlegen",
+    beispiel: "Beispielkurs ausprobieren",
+  },
 };
 
 export const TEXTE: Sprachdatei<typeof de> = {
@@ -43,6 +49,12 @@ export const TEXTE: Sprachdatei<typeof de> = {
       const vor = /^vor (\d+) Tagen$/.exec(text);
       if (vor) return `${vor[1]} days ago`;
       return text.replace(/^in (\d+) Tagen$/, "in $1 days");
+    },
+    lehrkraft: {
+      leerTitel: "No course yet",
+      leerText: "A course is a subject in a class. Here you'll then find its material, exams and assignments.",
+      anlegen: "Create a course",
+      beispiel: "Try a sample course",
     },
   },
 };

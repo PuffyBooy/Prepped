@@ -1,7 +1,8 @@
 import Link from "next/link";
 import BlattFormular from "./BlattFormular";
 import type { Blatt, Stand } from "@/lib/abgaben";
-import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE, zeitText } from "./sprachtexte";
 import { belohnungKurz } from "@/lib/aufgaben-parser";
 
 type Props = {
@@ -16,13 +17,18 @@ type Props = {
 };
 
 /** Liste der Aufgabenblätter, Formular für ein neues und die Übersicht Schüler × Blätter. */
-export default function BlaetterBereich({ blaetter, schueler, stand, bonus, neu, titel = "Aufgabenblätter" }: Props) {
+export default async function BlaetterBereich({ blaetter, schueler, stand, bonus, neu, titel }: Props) {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].blaetter;
   return (
     <>
       <section className="stapel">
-        <h2>{titel}</h2>
+        <h2>{titel ?? t.titel}</h2>
         {blaetter.length === 0 ? (
-          <p className="panel leise">Noch keine Blätter.{neu ? " Leg unten das erste an." : ""}</p>
+          <p className="panel leise">
+            {t.keine}
+            {neu ? t.ersteUnten : ""}
+          </p>
         ) : (
           <ul className="blatt-liste">
             {blaetter.map((b) => {
@@ -32,12 +38,12 @@ export default function BlaetterBereich({ blaetter, schueler, stand, bonus, neu,
                   <Link href={`/unterricht/blatt/${b.id}`} className="panel blatt-karte">
                     <b>{b.titel}</b>
                     <span className="leise klein">
-                      {b.beispiele.length} Beispiele · {b.frist ? `bis ${datumMitZeit(b.frist)}` : "ohne Frist"}
-                      {b.dateiAbgabe ? " · mit Datei-Abgabe" : ""}
-                      {b.bonus.length ? ` · Bonus: ${b.bonus.map((g) => g.belohnung).join(", ")}` : ""}
+                      {t.beispiele(b.beispiele.length)} · {b.frist ? t.bis(zeitText(b.frist, sprache)) : t.ohneFrist}
+                      {b.dateiAbgabe ? t.mitDatei : ""}
+                      {b.bonus.length ? t.bonus(b.bonus.map((g) => g.belohnung).join(", ")) : ""}
                     </span>
                     <span className={`abzeichen ${erfuellt === schueler.length && schueler.length > 0 ? "gruen" : "grau"}`}>
-                      {erfuellt}/{schueler.length} erfüllt
+                      {t.erfuellt(erfuellt, schueler.length)}
                     </span>
                   </Link>
                 </li>
@@ -47,7 +53,7 @@ export default function BlaetterBereich({ blaetter, schueler, stand, bonus, neu,
         )}
         {neu && (
           <details className="aufklapp">
-            <summary className="knopf">+ Neues Aufgabenblatt</summary>
+            <summary className="knopf">{t.neu}</summary>
             <BlattFormular ziel={neu} />
           </details>
         )}
@@ -55,13 +61,13 @@ export default function BlaetterBereich({ blaetter, schueler, stand, bonus, neu,
 
       {blaetter.length > 0 && schueler.length > 0 && (
         <section className="panel">
-          <h2>Übersicht</h2>
-          <p className="leise klein">✓ = genug Beispiele (Schwelle erreicht), sonst erledigt/nötig. Gold = Bonus verdient (z. B. + oder ++).</p>
+          <h2>{t.uebersicht}</h2>
+          <p className="leise klein">{t.legende}</p>
           <div className="tabelle-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Schüler</th>
+                  <th>{t.schueler}</th>
                   {blaetter.map((b) => (
                     <th key={b.id} className="zahl" title={b.titel}>
                       <Link href={`/unterricht/blatt/${b.id}`}>{b.titel.length > 14 ? `${b.titel.slice(0, 13)}…` : b.titel}</Link>
@@ -80,7 +86,7 @@ export default function BlaetterBereich({ blaetter, schueler, stand, bonus, neu,
                         <td key={b.id} className={`zahl ${st.erfuellt ? "zelle-gut" : st.erledigt === 0 ? "zelle-leer" : "zelle-teil"}`}>
                           {st.erfuellt ? "✓" : `${st.erledigt}/${st.noetig}`}
                           {extra.map((x) => (
-                            <span key={x} className="abzeichen gold" title={`Bonus: ${x}`} style={{ marginLeft: 4 }}>
+                            <span key={x} className="abzeichen gold" title={t.bonusTitel(x)} style={{ marginLeft: 4 }}>
                               {belohnungKurz(x)}
                             </span>
                           ))}

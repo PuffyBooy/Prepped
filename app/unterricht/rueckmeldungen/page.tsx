@@ -7,13 +7,20 @@ import { kurseDerLehrkraft, sichtbareKursIds } from "@/lib/kurse";
 import { lehrerFragenLesen } from "@/lib/lehrerfragen";
 import { lehrkraftPflicht } from "@/lib/session";
 import { wuenscheLesen } from "@/lib/wuensche";
-import { datumKurz } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
+import { tagText } from "../sprachtexte";
 
-export const metadata: Metadata = { title: "Wünsche & Fragen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].meta };
+}
 
 /** Was die Schüler der eigenen Kurse sich wünschen und fragen – beantworten, erledigen, als geklärt markieren. */
 export default async function RueckmeldungenSeite() {
   const ich = await lehrkraftPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const datumKurz = (wert: Date) => tagText(wert, sprache);
   const kursIds = await sichtbareKursIds(ich);
   const kurse = await kurseDerLehrkraft(ich, await fachNamen());
   const kursName = new Map(kurse.map((k) => [k.id, k.anzeige]));
@@ -24,40 +31,40 @@ export default async function RueckmeldungenSeite() {
   ]);
   const offeneWuensche = wuensche.filter((w) => w.status === "offen");
   const offeneFragen = fragen.filter((f) => f.status === "offen");
-  const kursText = (id: number | null) => (id ? (kursName.get(id) ?? `Kurs ${id}`) : "ohne Kurs");
+  const kursText = (id: number | null) => (id ? (kursName.get(id) ?? t.kurs(id)) : t.ohneKurs);
 
   return (
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
         <Link href="/unterricht" className="knopf geist klein" style={{ justifySelf: "start" }}>
-          ← Unterricht
+          {t.zurueck}
         </Link>
-        <h1>Wünsche &amp; Fragen</h1>
-        <p className="lead">Was deine Schüler sich wünschen und fragen wollen.</p>
+        <h1>{t.titel}</h1>
+        <p className="lead">{t.lead}</p>
       </header>
 
-      <nav className="sprung-nav" aria-label="Bereiche">
-        <a href="#wuensche">Wünsche ({offeneWuensche.length})</a>
-        <a href="#fragen">Fragen ({offeneFragen.length})</a>
-        <Link href="/fragen?zeigen=alle">Fragen groß herzeigen</Link>
+      <nav className="sprung-nav" aria-label={t.bereiche}>
+        <a href="#wuensche">{t.wuensche(offeneWuensche.length)}</a>
+        <a href="#fragen">{t.fragen(offeneFragen.length)}</a>
+        <Link href="/fragen?zeigen=alle">{t.herzeigen}</Link>
       </nav>
 
       <section id="wuensche" className="panel stapel einstellung-bereich">
-        <h2>Stoff-Wünsche</h2>
+        <h2>{t.stoffWuensche}</h2>
         {wuensche.length === 0 ? (
-          <p className="leise">Noch keine Wünsche aus deinen Kursen.</p>
+          <p className="leise">{t.keineWuensche}</p>
         ) : (
           <ul className="wunsch-liste">
             {wuensche.map((w) => (
               <li key={w.id} className={`wunsch${w.status === "erledigt" ? " erledigt" : ""}`}>
                 <div className="wunsch-kopf">
-                  <span className="abzeichen" title="Stimmen">
+                  <span className="abzeichen" title={t.stimmen}>
                     👍 {w.stimmen}
                   </span>
                   <span className="abzeichen grau">{kursText(w.kursId)}</span>
-                  <span className="abzeichen grau">{w.wofuer}</span>
+                  <span className="abzeichen grau">{w.wofuer === "Allgemein" ? t.allgemein : w.wofuer}</span>
                   <span className="leise klein">
-                    von <b className="mono">{w.autor}</b> · {datumKurz(w.erstelltAm)}
+                    {t.von} <b className="mono">{w.autor}</b> · {datumKurz(w.erstelltAm)}
                   </span>
                 </div>
                 <p className="wunsch-text">{w.text}</p>
@@ -68,14 +75,14 @@ export default async function RueckmeldungenSeite() {
           </ul>
         )}
         <p className="leise klein">
-          Tipp: Material zum Wunsch hochladen und die KI eine Seite bauen lassen – unter <Link href="/unterricht/stoff">Baukasten</Link>.
+          {t.tipp} <Link href="/unterricht/stoff">{t.baukasten}</Link>.
         </p>
       </section>
 
       <section id="fragen" className="panel stapel einstellung-bereich">
-        <h2>Fragen für die Stunde</h2>
+        <h2>{t.fragenStunde}</h2>
         {fragen.length === 0 ? (
-          <p className="leise">Noch keine Fragen aus deinen Kursen.</p>
+          <p className="leise">{t.keineFragen}</p>
         ) : (
           <ul className="wunsch-liste">
             {[...offeneFragen, ...fragen.filter((f) => f.status === "geklaert").slice(0, 30)].map((f) => (
@@ -87,7 +94,7 @@ export default async function RueckmeldungenSeite() {
                     {f.themaTitel ? ` · ${f.themaTitel}` : ""}
                   </span>
                   <span className="leise klein">
-                    von <b className="mono">{f.autor}</b> · {datumKurz(f.erstelltAm)}
+                    {t.von} <b className="mono">{f.autor}</b> · {datumKurz(f.erstelltAm)}
                   </span>
                 </div>
                 <p className="wunsch-text">{f.text}</p>

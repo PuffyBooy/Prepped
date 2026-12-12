@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import Auswahl from "@/components/Auswahl";
-import { STUFEN, stufeName, stufeAusNameText } from "@/lib/stufen";
+import { STUFEN, stufeAusNameText } from "@/lib/stufen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 import { fachNeuAktion, klasseNeuAktion, kursNeuAktion, themaNeuAktion, type Ergebnis } from "./aktionen";
 
 type Daten = {
@@ -13,8 +15,6 @@ type Daten = {
 };
 type Art = "fach" | "thema" | "klasse" | "kurs";
 
-const TITEL: Record<Art, string> = { fach: "Neues Fach", thema: "Neues Thema", klasse: "Neue Klasse", kurs: "Neuer Kurs" };
-
 /**
  * „+ Neu“ im Admin: alles anlegen, ohne den Admin zu verlassen.
  * Fach, Thema, Klasse und Kurs als kleines Fenster; Stoff hochladen, Person, Einladung und Prüfung führen auf ihre Seite.
@@ -22,6 +22,7 @@ const TITEL: Record<Art, string> = { fach: "Neues Fach", thema: "Neues Thema", k
  */
 export default function NeuMenue({ daten }: { daten: Daten }) {
   const sp = useSearchParams();
+  const t = TEXTE[useSprache()].neuMenue;
   const [offen, setOffen] = useState(false);
   const [art, setArt] = useState<Art | null>(null);
   const [vorgabe, setVorgabe] = useState<Record<string, string>>({});
@@ -61,30 +62,30 @@ export default function NeuMenue({ daten }: { daten: Daten }) {
   return (
     <div className="neu-menue" ref={menue}>
       <button type="button" className="knopf neu-knopf" aria-haspopup="menu" aria-expanded={offen} onClick={() => setOffen((o) => !o)}>
-        + Neu
+        {t.knopf}
       </button>
       {offen && (
         <div className="neu-liste" role="menu">
           <button type="button" role="menuitem" onClick={() => fenster("fach")}>
-            <b>Fach</b> <span>z. B. Geschichte</span>
+            <b>{t.fach}</b> <span>{t.fachBsp}</span>
           </button>
           <Link role="menuitem" href="/admin/hochladen" className="lime" onClick={() => setOffen(false)}>
-            <b>Stoff hochladen</b> <span>KI macht Themen daraus</span>
+            <b>{t.hochladen}</b> <span>{t.hochladenUnter}</span>
           </Link>
           <button type="button" role="menuitem" onClick={() => fenster("thema")}>
-            <b>Thema</b> <span>von Hand</span>
+            <b>{t.thema}</b> <span>{t.themaUnter}</span>
           </button>
           <button type="button" role="menuitem" onClick={() => fenster("klasse")}>
-            <b>Klasse</b> <span>z. B. 3a</span>
+            <b>{t.klasse}</b> <span>{t.klasseBsp}</span>
           </button>
           <button type="button" role="menuitem" onClick={() => fenster("kurs")}>
-            <b>Kurs</b> <span>Fach + Klasse + Lehrkraft</span>
+            <b>{t.kurs}</b> <span>{t.kursUnter}</span>
           </button>
           <Link role="menuitem" href="/admin/einladungen" onClick={() => setOffen(false)}>
-            <b>Person / Einladung</b> <span>Link oder Code</span>
+            <b>{t.person}</b> <span>{t.personUnter}</span>
           </Link>
           <Link role="menuitem" href="/admin/pruefungen#neu" onClick={() => setOffen(false)}>
-            <b>Prüfung</b>
+            <b>{t.pruefung}</b>
           </Link>
         </div>
       )}
@@ -97,6 +98,10 @@ const AKTION = { fach: fachNeuAktion, thema: themaNeuAktion, klasse: klasseNeuAk
 
 function Fenster({ art, daten, vorgabe, zu }: { art: Art; daten: Daten; vorgabe: Record<string, string>; zu: () => void }) {
   const router = useRouter();
+  const sprache = useSprache();
+  const t = TEXTE[sprache].neuMenue;
+  const stufeName = TEXTE[sprache].stufeName;
+  const m = useMeldung();
   const dialog = useRef<HTMLDialogElement>(null);
   const [e, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(AKTION[art], null);
   const [klassenName, setKlassenName] = useState("");
@@ -114,21 +119,21 @@ function Fenster({ art, daten, vorgabe, zu }: { art: Art; daten: Daten; vorgabe:
     }
   }, [e, router]);
 
-  const erkannt = stufeAusNameText(klassenName);
+  const erkannt = stufeAusNameText(klassenName)?.replace(/^(\d+)\. Klasse$/, (_, n: string) => stufeName(Number(n)));
   return (
     <dialog ref={dialog} className="admin-dialog" aria-labelledby="neu-titel" onClose={zu} onCancel={zu}>
       <form action={aktion} className="stapel" style={{ gap: 16 }}>
         <div className="reihe" style={{ justifyContent: "space-between" }}>
-          <h2 id="neu-titel">{TITEL[art]}</h2>
-          <button type="button" className="rund" aria-label="Schließen" onClick={() => dialog.current?.close()}>
+          <h2 id="neu-titel">{t.titel[art]}</h2>
+          <button type="button" className="rund" aria-label={t.schliessen} onClick={() => dialog.current?.close()}>
             ×
           </button>
         </div>
 
         {art === "fach" && (
           <div className="feld">
-            <label htmlFor="neu-name">Name</label>
-            <input id="neu-name" name="name" className="eingabe" placeholder="z. B. Geschichte" maxLength={40} required autoFocus />
+            <label htmlFor="neu-name">{t.name}</label>
+            <input id="neu-name" name="name" className="eingabe" placeholder={t.fachBsp} maxLength={40} required autoFocus />
           </div>
         )}
 
@@ -136,7 +141,7 @@ function Fenster({ art, daten, vorgabe, zu }: { art: Art; daten: Daten; vorgabe:
           <>
             <div className="formular-raster">
               <div className="feld">
-                <label htmlFor="neu-fach">Fach</label>
+                <label htmlFor="neu-fach">{t.fach}</label>
                 <Auswahl id="neu-fach" name="fach" className="eingabe" defaultValue={vorgabe.fach || daten.faecher[0]?.slug}>
                   {daten.faecher.map((f) => (
                     <option key={f.slug} value={f.slug}>
@@ -146,9 +151,9 @@ function Fenster({ art, daten, vorgabe, zu }: { art: Art; daten: Daten; vorgabe:
                 </Auswahl>
               </div>
               <div className="feld">
-                <label htmlFor="neu-stufe">Für welche Klasse?</label>
+                <label htmlFor="neu-stufe">{t.fuerKlasse}</label>
                 <Auswahl id="neu-stufe" name="stufe" className="eingabe" defaultValue="">
-                  <option value="">alle Klassen</option>
+                  <option value="">{t.alleKlassen}</option>
                   {STUFEN.map((s) => (
                     <option key={s} value={s}>
                       {stufeName(s)}
@@ -158,24 +163,24 @@ function Fenster({ art, daten, vorgabe, zu }: { art: Art; daten: Daten; vorgabe:
               </div>
             </div>
             <div className="feld">
-              <label htmlFor="neu-titel-feld">Titel</label>
-              <input id="neu-titel-feld" name="titel" className="eingabe" placeholder="z. B. Lineare Funktionen" maxLength={120} required autoFocus />
+              <label htmlFor="neu-titel-feld">{t.titelFeld}</label>
+              <input id="neu-titel-feld" name="titel" className="eingabe" placeholder={t.titelBsp} maxLength={120} required autoFocus />
             </div>
-            <p className="leise klein">Danach geht es gleich in den Baukasten. Oder lade Material hoch und lass die KI das Thema bauen.</p>
+            <p className="leise klein">{t.themaHinweis}</p>
           </>
         )}
 
         {art === "klasse" && (
           <div className="formular-raster">
             <div className="feld">
-              <label htmlFor="neu-klasse">Name</label>
-              <input id="neu-klasse" name="name" className="eingabe" placeholder="z. B. 3a" maxLength={40} required autoFocus value={klassenName} onChange={(x) => setKlassenName(x.target.value)} />
-              <span className="hilfe">{erkannt ? `${erkannt} – stimmt das nicht, unten ändern.` : "Die Klasse (1–8) wird aus dem Namen erkannt."}</span>
+              <label htmlFor="neu-klasse">{t.name}</label>
+              <input id="neu-klasse" name="name" className="eingabe" placeholder={t.klasseBsp} maxLength={40} required autoFocus value={klassenName} onChange={(x) => setKlassenName(x.target.value)} />
+              <span className="hilfe">{erkannt ? t.erkannt(erkannt) : t.erkennen}</span>
             </div>
             <div className="feld">
-              <label htmlFor="neu-kstufe">Stufe</label>
+              <label htmlFor="neu-kstufe">{t.stufe}</label>
               <Auswahl id="neu-kstufe" name="stufe" className="eingabe" defaultValue="">
-                <option value="">aus dem Namen</option>
+                <option value="">{t.ausNamen}</option>
                 {STUFEN.map((s) => (
                   <option key={s} value={s}>
                     {stufeName(s)}
@@ -184,8 +189,8 @@ function Fenster({ art, daten, vorgabe, zu }: { art: Art; daten: Daten; vorgabe:
               </Auswahl>
             </div>
             <div className="feld">
-              <label htmlFor="neu-schuljahr">Schuljahr (optional)</label>
-              <input id="neu-schuljahr" name="schuljahr" className="eingabe" placeholder="z. B. 2026/27" maxLength={20} />
+              <label htmlFor="neu-schuljahr">{t.schuljahr}</label>
+              <input id="neu-schuljahr" name="schuljahr" className="eingabe" placeholder={t.schuljahrBsp} maxLength={20} />
             </div>
           </div>
         )}
@@ -194,7 +199,7 @@ function Fenster({ art, daten, vorgabe, zu }: { art: Art; daten: Daten; vorgabe:
           <>
             <div className="formular-raster">
               <div className="feld">
-                <label htmlFor="neu-kfach">Fach</label>
+                <label htmlFor="neu-kfach">{t.fach}</label>
                 <Auswahl id="neu-kfach" name="fach" className="eingabe" defaultValue={vorgabe.fach || daten.faecher[0]?.slug}>
                   {daten.faecher.map((f) => (
                     <option key={f.slug} value={f.slug}>
@@ -204,7 +209,7 @@ function Fenster({ art, daten, vorgabe, zu }: { art: Art; daten: Daten; vorgabe:
                 </Auswahl>
               </div>
               <div className="feld">
-                <label htmlFor="neu-kklasse">Klasse</label>
+                <label htmlFor="neu-kklasse">{t.klasse}</label>
                 <Auswahl id="neu-kklasse" name="klasse" className="eingabe" defaultValue={vorgabe.klasse || String(daten.klassen[0]?.id ?? "")}>
                   {daten.klassen.map((k) => (
                     <option key={k.id} value={k.id}>
@@ -215,9 +220,9 @@ function Fenster({ art, daten, vorgabe, zu }: { art: Art; daten: Daten; vorgabe:
               </div>
             </div>
             <div className="feld">
-              <label htmlFor="neu-klehrkraft">Lehrkraft</label>
+              <label htmlFor="neu-klehrkraft">{t.lehrkraft}</label>
               <Auswahl id="neu-klehrkraft" name="lehrkraft" className="eingabe" defaultValue="">
-                <option value="">noch keine (kann später dazu)</option>
+                <option value="">{t.keineLehrkraft}</option>
                 {daten.lehrkraefte.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.name}
@@ -225,21 +230,21 @@ function Fenster({ art, daten, vorgabe, zu }: { art: Art; daten: Daten; vorgabe:
                 ))}
               </Auswahl>
             </div>
-            {daten.klassen.length === 0 && <p className="meldung fehler klein">Es gibt noch keine Klasse – zuerst eine Klasse anlegen.</p>}
+            {daten.klassen.length === 0 && <p className="meldung fehler klein">{t.keineKlasse}</p>}
           </>
         )}
 
         {e && !e.ok && (
           <p className="meldung fehler klein" role="alert">
-            {e.text}
+            {m(e.text)}
           </p>
         )}
         <div className="reihe" style={{ justifyContent: "flex-end" }}>
           <button type="button" className="knopf geist" onClick={() => dialog.current?.close()}>
-            Abbrechen
+            {t.abbrechen}
           </button>
           <button type="submit" className="knopf" disabled={laeuft}>
-            {laeuft ? "Legt an …" : "Anlegen"}
+            {laeuft ? t.legtAn : t.anlegen}
           </button>
         </div>
       </form>

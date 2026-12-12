@@ -3,6 +3,8 @@ import { useMemo, useState, useTransition } from "react";
 import Auswahl from "@/components/Auswahl";
 import MaterialListe, { groesse, type MaterialEintrag } from "../stoff/MaterialListe";
 import { doppelteZusammenlegenAktion } from "../stoff/aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Art = "alle" | "video" | "bild" | "pdf" | "andere" | "link";
 type Sortierung = "neu" | "gross" | "name";
@@ -23,6 +25,7 @@ export function MediathekListe({ liste, themen, faecher }: { liste: MaterialEint
   const [sortierung, setSortierung] = useState<Sortierung>("neu");
   const [ohneThema, setOhneThema] = useState(false);
   const [unbenutzt, setUnbenutzt] = useState(false);
+  const t = TEXTE[useSprache()];
   const gefiltert = useMemo(() => {
     const q = suche.trim().toLowerCase();
     const l = liste.filter(
@@ -42,24 +45,24 @@ export function MediathekListe({ liste, themen, faecher }: { liste: MaterialEint
     <div className="stapel" style={{ gap: 12 }}>
       <div className="formular-raster mediathek-filter" style={{ alignItems: "end" }}>
         <div className="feld">
-          <label htmlFor="mt-suche">Suchen</label>
-          <input id="mt-suche" className="eingabe" type="search" value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Titel oder Dateiname" />
+          <label htmlFor="mt-suche">{t.suchen}</label>
+          <input id="mt-suche" className="eingabe" type="search" value={suche} onChange={(e) => setSuche(e.target.value)} placeholder={t.suchePlatzhalter} />
         </div>
         <div className="feld">
-          <label htmlFor="mt-art">Art</label>
+          <label htmlFor="mt-art">{t.art}</label>
           <Auswahl id="mt-art" className="eingabe" value={art} onChange={(e) => setArt(e.target.value as Art)}>
-            <option value="alle">Alles</option>
-            <option value="video">Videos</option>
-            <option value="bild">Fotos</option>
-            <option value="pdf">PDFs</option>
-            <option value="andere">Andere Dateien</option>
-            <option value="link">Links</option>
+            <option value="alle">{t.alle}</option>
+            <option value="video">{t.videos}</option>
+            <option value="bild">{t.fotos}</option>
+            <option value="pdf">{t.pdfs}</option>
+            <option value="andere">{t.andere}</option>
+            <option value="link">{t.links}</option>
           </Auswahl>
         </div>
         <div className="feld">
-          <label htmlFor="mt-fach">Fach</label>
+          <label htmlFor="mt-fach">{t.fach}</label>
           <Auswahl id="mt-fach" className="eingabe" value={fach} onChange={(e) => setFach(e.target.value)}>
-            <option value="">Alle Fächer</option>
+            <option value="">{t.alleFaecher}</option>
             {faecher.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
@@ -68,26 +71,26 @@ export function MediathekListe({ liste, themen, faecher }: { liste: MaterialEint
           </Auswahl>
         </div>
         <div className="feld">
-          <label htmlFor="mt-sort">Sortieren</label>
+          <label htmlFor="mt-sort">{t.sortieren}</label>
           <Auswahl id="mt-sort" className="eingabe" value={sortierung} onChange={(e) => setSortierung(e.target.value as Sortierung)}>
-            <option value="neu">Neueste zuerst</option>
-            <option value="gross">Größte zuerst</option>
-            <option value="name">Nach Name</option>
+            <option value="neu">{t.neueste}</option>
+            <option value="gross">{t.groesste}</option>
+            <option value="name">{t.nachName}</option>
           </Auswahl>
         </div>
       </div>
       <div className="reihe" style={{ gap: 16 }}>
         <label className="haken klein">
-          <input type="checkbox" checked={ohneThema} onChange={(e) => setOhneThema(e.target.checked)} /> <span>nur ohne Thema</span>
+          <input type="checkbox" checked={ohneThema} onChange={(e) => setOhneThema(e.target.checked)} /> <span>{t.nurOhneThema}</span>
         </label>
         <label className="haken klein">
-          <input type="checkbox" checked={unbenutzt} onChange={(e) => setUnbenutzt(e.target.checked)} /> <span>nur auf keiner Seite verwendet</span>
+          <input type="checkbox" checked={unbenutzt} onChange={(e) => setUnbenutzt(e.target.checked)} /> <span>{t.nurUnbenutzt}</span>
         </label>
         <span className="leise klein" id="mt-anzahl" aria-live="polite">
-          {filterAn ? `${gefiltert.length} von ${liste.length}` : `${liste.length} Einträge`}
+          {filterAn ? t.vonGesamt(gefiltert.length, liste.length) : t.eintraege(liste.length)}
         </span>
       </div>
-      {gefiltert.length === 0 && liste.length > 0 ? <p className="leise">Nichts gefunden.</p> : <MaterialListe liste={gefiltert} themen={themen} />}
+      {gefiltert.length === 0 && liste.length > 0 ? <p className="leise">{t.nichtsGefunden}</p> : <MaterialListe liste={gefiltert} themen={themen} />}
     </div>
   );
 }
@@ -120,6 +123,8 @@ export function PlatzBalken({ zeilen, gesamt }: { zeilen: { name: string; bytes:
 export function Doppelte({ gruppen }: { gruppen: { sha256: string; sparen: number; titel: string[] }[] }) {
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <div className="stapel" style={{ gap: 8 }}>
       <ul className="material-liste doppelt-liste">
@@ -131,16 +136,16 @@ export function Doppelte({ gruppen }: { gruppen: { sha256: string; sparen: numbe
             <div className="material-text">
               <span>{g.titel.slice(0, 4).join(" · ")}{g.titel.length > 4 ? ` · +${g.titel.length - 4}` : ""}</span>
               <span className="leise klein">
-                {g.titel.length} Einträge mit derselben Datei – Zusammenlegen spart {groesse(g.sparen)}. Titel, Themen und Seiten bleiben, wie sie sind.
+                {t.doppelt(g.titel.length, groesse(g.sparen))}
               </span>
             </div>
             <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => starten(async () => setMeldung(await doppelteZusammenlegenAktion(g.sha256)))}>
-              Zusammenlegen
+              {t.zusammenlegen}
             </button>
           </li>
         ))}
       </ul>
-      {meldung && <p className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`}>{meldung.text}</p>}
+      {meldung && <p className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`}>{m(meldung.text)}</p>}
     </div>
   );
 }

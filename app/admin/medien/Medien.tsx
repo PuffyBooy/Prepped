@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { medienLoeschen, medienUmbenennen, medienZusammenlegen } from "./aktionen";
 import css from "./medien.module.css";
+import { TEXTE } from "./texte";
 
 /** Ordner-Kasten: am Computer immer offen, am Handy oben und zugeklappt (aufklappbar) */
 export function OrdnerKasten({ titel, children }: { titel: string; children: ReactNode }) {
@@ -20,6 +22,8 @@ export function OrdnerKasten({ titel, children }: { titel: string; children: Rea
 
 /** Aktionen einer Zeile: öffnen, herunterladen, umbenennen, löschen (mit Rückfrage) */
 export function ZeileAktionen({ id, titel, oeffnen, verwendet, teilen }: { id: number; titel: string; oeffnen: string | null; verwendet: number; teilen: number }) {
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [bearbeiten, setBearbeiten] = useState(false);
@@ -35,17 +39,17 @@ export function ZeileAktionen({ id, titel, oeffnen, verwendet, teilen }: { id: n
         {oeffnen && (
           <>
             <a className="knopf geist klein" href={oeffnen} target="_blank" rel="noopener noreferrer" data-medien-oeffnen>
-              Öffnen
+              {t.oeffnen}
             </a>
             {!oeffnen.startsWith("http") && (
               <a className="knopf geist klein" href={`${oeffnen}?download=1`} data-medien-herunterladen>
-                Herunterladen
+                {t.herunterladen}
               </a>
             )}
           </>
         )}
         <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => setBearbeiten((b) => !b)} data-medien-umbenennen>
-          Umbenennen
+          {t.umbenennen}
         </button>
         <button
           type="button"
@@ -54,15 +58,15 @@ export function ZeileAktionen({ id, titel, oeffnen, verwendet, teilen }: { id: n
           data-medien-loeschen
           onClick={() => {
             const hinweis = [
-              verwendet > 0 ? `Es wird auf ${verwendet} ${verwendet === 1 ? "Seite" : "Seiten"} verwendet – dort fehlt es dann.` : "",
-              teilen > 1 ? "Die Datei selbst bleibt, weil sie noch woanders gebraucht wird." : "",
+              verwendet > 0 ? t.loeschenVerwendet(verwendet) : "",
+              teilen > 1 ? t.loeschenGeteilt : "",
             ]
               .filter(Boolean)
               .join(" ");
-            if (confirm(`„${titel}“ wirklich löschen? ${hinweis}`.trim())) starten(async () => fertig(await medienLoeschen(id)));
+            if (confirm(t.loeschenFrage(titel, hinweis))) starten(async () => fertig(await medienLoeschen(id)));
           }}
         >
-          Löschen
+          {t.loeschen}
         </button>
       </div>
       {bearbeiten && (
@@ -77,15 +81,15 @@ export function ZeileAktionen({ id, titel, oeffnen, verwendet, teilen }: { id: n
             });
           }}
         >
-          <input className="eingabe" value={neu} maxLength={200} onChange={(e) => setNeu(e.target.value)} aria-label="Neuer Titel" autoFocus data-medien-titel />
+          <input className="eingabe" value={neu} maxLength={200} onChange={(e) => setNeu(e.target.value)} aria-label={t.neuerTitel} autoFocus data-medien-titel />
           <button type="submit" className="knopf klein" disabled={laeuft || !neu.trim()}>
-            Speichern
+            {t.speichern}
           </button>
         </form>
       )}
       {meldung && (
         <p className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`} role="status" style={{ flex: "1 1 100%" }}>
-          {meldung.text}
+          {m(meldung.text)}
         </p>
       )}
     </>
@@ -94,6 +98,8 @@ export function ZeileAktionen({ id, titel, oeffnen, verwendet, teilen }: { id: n
 
 /** Doppelte Dateien einer Gruppe zusammenlegen */
 export function ZusammenlegenKnopf({ sha256 }: { sha256: string }) {
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
@@ -111,9 +117,9 @@ export function ZusammenlegenKnopf({ sha256 }: { sha256: string }) {
           })
         }
       >
-        {laeuft ? "Läuft …" : "Zusammenlegen"}
+        {laeuft ? t.laeuft : t.zusammenlegen}
       </button>
-      {meldung && <span className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`}>{meldung.text}</span>}
+      {meldung && <span className={`meldung ${meldung.ok ? "ok" : "fehler"} klein`}>{m(meldung.text)}</span>}
     </span>
   );
 }

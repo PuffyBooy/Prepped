@@ -47,6 +47,13 @@ const de = {
   nachbessernTitel: "Diese Seite im Baukasten nachbessern (für die ganze Gruppe)",
   nachbessern: "Seite nachbessern",
   nachbessernNeu: "Neu: Lernstoff der Gruppe selbst nachbessern",
+  // Lehrkräfte auf allgemeinem Stoff (VorschlagKnopf.tsx)
+  vorschlag: {
+    titel: "Änderungen gehen als Vorschlag an den Admin",
+    knopf: "✎ Änderung vorschlagen",
+    hinweis: "Hinweis an den Admin",
+    frage: "Was soll an diesem Stoff geändert werden?",
+  },
 };
 
 export const TEXTE: Sprachdatei<typeof de> = {
@@ -84,5 +91,11 @@ export const TEXTE: Sprachdatei<typeof de> = {
     nachbessernTitel: "Improve this page in the page builder (for the whole group)",
     nachbessern: "Improve page",
     nachbessernNeu: "New: improve your group's study material yourself",
+    vorschlag: {
+      titel: "Changes go to the admin as a suggestion",
+      knopf: "✎ Suggest a change",
+      hinweis: "Note to the admin",
+      frage: "What should be changed about this material?",
+    },
   },
 };

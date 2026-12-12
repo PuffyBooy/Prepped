@@ -116,7 +116,7 @@ export default function Befehle({ eintraege, adminSuche = false, stoffSuche = tr
         ...sofortTreffer,
         ...(stoffSuche ? [{ titel: t.imStoff(q), href: `/suche?q=${encodeURIComponent(q)}`, symbol: "🔎", gruppe: sofortTreffer.length ? t.mehr : undefined }] : []),
         ...(keinTreffer && sofort?.tutor ? [tutorZeile(q)] : []),
-        ...(adminSuche ? [{ titel: `In allem suchen (Admin): „${q}“`, unter: "Personen, Schulen, Klassen, Kurse, Themen, Seiten", href: `/admin/suche?q=${encodeURIComponent(q)}`, symbol: "🗂️" }] : []),
+        ...(adminSuche ? [{ titel: t.adminSuche(q), unter: t.adminSucheUnter, href: `/admin/suche?q=${encodeURIComponent(q)}`, symbol: "🗂️" }] : []),
       ]
     : treffer;
 

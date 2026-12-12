@@ -1,0 +1,56 @@
+/** Sprachdatei (lib/sprache.ts) für „Einladungen“ der Lehrkraft */
+import type { Sprachdatei } from "@/lib/sprache";
+
+const de = {
+  meta: "Einladungen",
+  zurueck: "← Unterricht",
+  titel: "Einladungen",
+  lead: "Schüler in deine Klassen, Lehrkräfte zu Prepped. Wer den Link öffnet, legt einen Account an und ist gleich dabei.",
+  deine: (n: number) => `Deine Einladungen (${n})`,
+  leerTitel: "Noch keine Einladung",
+  leerMitKlasse: "Erstell oben einen Link oder Code – wer ihn öffnet, ist gleich in der Klasse.",
+  leerOhneKlasse: "Schüler:innen lädst du in einen Kurs ein. Leg dafür zuerst einen Kurs an.",
+  erstellen: "Einladung erstellen",
+  kursAnlegen: "Kurs anlegen",
+  fuer: "Für",
+  code: "Code",
+  notiz: "Notiz",
+  status: "Status",
+  genutzt: "Genutzt",
+  gueltigBis: "Gültig bis",
+  kopieren: "kopieren",
+  linkKopieren: "Link kopieren",
+  /** null = deutscher Text aus lib/einladungen.ts */
+  rollen: null as Record<string, string> | null,
+  statusText: null as Record<string, string> | null,
+  widerrufenFrage: "Einladung widerrufen? Der Link geht dann nicht mehr.",
+  widerrufen: "Widerrufen",
+};
+
+export const TEXTE: Sprachdatei<typeof de> = {
+  de,
+  en: {
+    meta: "Invitations",
+    zurueck: "← Teaching",
+    titel: "Invitations",
+    lead: "Students into your classes, teachers to Prepped. Anyone who opens the link creates an account and is in straight away.",
+    deine: (n) => `Your invitations (${n})`,
+    leerTitel: "No invitations yet",
+    leerMitKlasse: "Create a link or code above. Anyone who opens it is straight in the class.",
+    leerOhneKlasse: "You invite students into a course. Create a course first.",
+    erstellen: "Create invitation",
+    kursAnlegen: "Create course",
+    fuer: "For",
+    code: "Code",
+    notiz: "Note",
+    status: "Status",
+    genutzt: "Used",
+    gueltigBis: "Valid until",
+    kopieren: "copy",
+    linkKopieren: "Copy link",
+    rollen: { lehrkraft: "Teacher", mitglied: "Student" },
+    statusText: { gueltig: "valid", abgelaufen: "expired", aufgebraucht: "used up", widerrufen: "revoked" },
+    widerrufenFrage: "Revoke this invitation? The link will stop working.",
+    widerrufen: "Revoke",
+  },
+};

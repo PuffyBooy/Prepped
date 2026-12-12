@@ -2,6 +2,8 @@
 import { useActionState, useState, useTransition } from "react";
 import { AUTO_SPEICHERN } from "@/lib/browser/auto-speichern";
 import { erinnerungenJetztAktion, erinnerungenSpeichernAktion, type Ergebnis } from "../aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 type Art = { art: string; name: string; hilfe: string; an: boolean };
 
@@ -10,13 +12,12 @@ export default function ErinnerungenFormular({ arten, eingerichtet }: { arten: A
   const [erg, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(erinnerungenSpeichernAktion, null);
   const [jetzt, setJetzt] = useState<Ergebnis | null>(null);
   const [laeuftJetzt, starten] = useTransition();
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   return (
     <form className="stapel" action={aktion} {...AUTO_SPEICHERN}>
-      <h3>Erinnerungen</h3>
-      <p className="leise klein">
-        Prepped erinnert automatisch per Mail (zwischen 7 und 20 Uhr). Jede Person kann die Erinnerungen unter „Mein Konto“ abbestellen. Fehlt vor
-        einer Prüfung noch Stoff, bekommst du eine Mail, wenn oben „Stoff fehlt vor einer Prüfung“ angehakt ist.
-      </p>
+      <h3>{t.erinnerungenTitel}</h3>
+      <p className="leise klein">{t.erinnerungenHilfe}</p>
       <fieldset className="haken-liste">
         {arten.map((a) => (
           <label key={a.art} className="haken">
@@ -27,14 +28,14 @@ export default function ErinnerungenFormular({ arten, eingerichtet }: { arten: A
           </label>
         ))}
       </fieldset>
-      {erg && <p className={`meldung ${erg.ok ? "ok" : "fehler"} klein`}>{erg.text}</p>}
+      {erg && <p className={`meldung ${erg.ok ? "ok" : "fehler"} klein`}>{m(erg.text)}</p>}
       <div className="reihe">
-        {laeuft && <span className="leise klein">Speichert …</span>}
+        {laeuft && <span className="leise klein">{t.speichert}</span>}
         <button type="button" className="knopf geist" disabled={laeuftJetzt || !eingerichtet} onClick={() => starten(async () => setJetzt(await erinnerungenJetztAktion()))}>
-          Fällige jetzt verschicken
+          {t.faelligeJetzt}
         </button>
       </div>
-      {jetzt && <p className={`meldung ${jetzt.ok ? "ok" : "fehler"} klein`}>{jetzt.text}</p>}
+      {jetzt && <p className={`meldung ${jetzt.ok ? "ok" : "fehler"} klein`}>{m(jetzt.text)}</p>}
     </form>
   );
 }

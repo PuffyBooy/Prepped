@@ -1,6 +1,8 @@
 "use client";
 import Auswahl from "@/components/Auswahl";
-import { STUFEN, stufeName } from "@/lib/stufen";
+import { STUFEN } from "@/lib/stufen";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { klasseStufeAendern, stoffStufeSetzen } from "./aktionen";
@@ -21,6 +23,8 @@ export default function StufeWahl({
   leer?: string;
 }) {
   const router = useRouter();
+  const t = TEXTE[useSprache()];
+  const stufeName = t.stufeName;
   const [laeuft, starten] = useTransition();
   return (
     <Auswahl
@@ -30,7 +34,7 @@ export default function StufeWahl({
       aria-label={label}
       onChange={(e) => {
         const neu = e.target.value ? Number(e.target.value) : null;
-        if (themaIds && themaIds.length > 1 && !window.confirm(`Alle ${themaIds.length} Themen auf ${neu ? stufeName(neu) : "keine Stufe"} setzen?`)) return;
+        if (themaIds && themaIds.length > 1 && !window.confirm(t.stufeWahl.alleSetzen(themaIds.length, neu ? stufeName(neu) : t.stufeWahl.keine))) return;
         starten(async () => {
           if (klasseId) await klasseStufeAendern(klasseId, neu);
           else if (themaIds) await stoffStufeSetzen(themaIds, neu);

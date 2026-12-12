@@ -1,7 +1,11 @@
 "use client";
 import { useState } from "react";
+import { useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
-export default function KopierKnopf({ text, klein = true, beschriftung = "Link kopieren" }: { text: string; klein?: boolean; beschriftung?: string }) {
+export default function KopierKnopf({ text, klein = true, beschriftung: eigene }: { text: string; klein?: boolean; beschriftung?: string }) {
+  const t = TEXTE[useSprache()];
+  const beschriftung = eigene ?? t.linkKopieren;
   const [kopiert, setKopiert] = useState(false);
   return (
     <button
@@ -17,7 +21,7 @@ export default function KopierKnopf({ text, klein = true, beschriftung = "Link k
         }
       }}
     >
-      {kopiert ? "✓ kopiert" : beschriftung}
+      {kopiert ? t.kopiert : beschriftung}
     </button>
   );
 }

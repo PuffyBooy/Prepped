@@ -7,12 +7,15 @@ import { kurzIdAnzeigen } from "@/lib/kurz-id";
 import { schulenMitPersonen, schulFilterLesen } from "@/lib/schul-filter";
 import { adminPflicht } from "@/lib/session";
 import { sortierungLesen } from "@/lib/sortierung";
-import { datumKurz } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumKurzIn } from "../../texte";
+import { TEXTE } from "../texte";
 import WertungKnoepfe from "./WertungKnoepfe";
 
-export const metadata = { title: "Einladungs-Programm" };
+export async function generateMetadata() {
+  return { title: TEXTE[await spracheAktuell()].programmMetaTitel };
+}
 
-const STATUS: Record<string, string> = { ok: "ok", verdacht: "verdächtig", frei: "freigegeben", gesperrt: "gesperrt" };
 const PFAD = "/admin/einladungslinks/programm";
 
 /**
@@ -22,6 +25,8 @@ const PFAD = "/admin/einladungslinks/programm";
  */
 export default async function ProgrammSeite({ searchParams }: { searchParams: Promise<{ schule?: string; sort?: string; richtung?: string; verdacht?: string }> }) {
   await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   const sp = await searchParams;
   const schule = schulFilterLesen(sp.schule);
   const nurVerdacht = sp.verdacht === "1";
@@ -45,52 +50,50 @@ export default async function ProgrammSeite({ searchParams }: { searchParams: Pr
     <div className="stapel" style={{ gap: 20 }}>
       <section className="panel stapel" id="einladen-programm">
         <h2>
-          Einladungs-Programm <SchalterBeta schalter="einladen_programm" titel="Hinter dem Schalter „Freunde einladen (Programm)“" />
+          {t.programm} <SchalterBeta schalter="einladen_programm" titel={t.programmSchalter} />
         </h2>
         <p className="leise klein">
-          Eine Einladung zählt, wenn die Person ihre Mail bestätigt und an {LERNTAGE} Tagen innerhalb von {FRIST_TAGE} Tagen gelernt hat (unter 14 erst nach der
-          Eltern-Zustimmung), höchstens {MONATS_GRENZE} pro Monat. Verdächtige Fälle (gleiches Gerät, Wegwerf-Mail, gleiche Mail) zählen erst nach Freigabe.
-          Stufen: {STUFEN.map((s) => `${s.leute} → ${s.titel}${s.plusText ? ` + ${s.plusText}` : ""}`).join(" · ")}. Plus wird nur als Guthaben gesammelt.{" "}
-          <Link href="/admin/einladungslinks">Zur Liste der Einladenden</Link>
+          {t.regeln(LERNTAGE, FRIST_TAGE, MONATS_GRENZE, STUFEN.map((s) => `${s.leute} → ${s.titel}${s.plusText ? ` + ${s.plusText}` : ""}`).join(" · "))}{" "}
+          <Link href="/admin/einladungslinks">{t.zurListe}</Link>
         </p>
         <div className="zahlen" id="programm-summen">
           <div className="zahl-kachel">
             <b>{summen.letzte30}</b>
-            <span>Einladungen, letzte 30 Tage ({summen.gesamt} gesamt)</span>
+            <span>{t.letzte30(summen.gesamt)}</span>
           </div>
           <div className="zahl-kachel" data-echt={summen.echt}>
             <b>{summen.echt}</b>
-            <span>echt dabei</span>
+            <span>{t.echt}</span>
           </div>
           <div className="zahl-kachel">
             <b>{summen.stufen}</b>
-            <span>Stufen erreicht</span>
+            <span>{t.stufen}</span>
           </div>
           <div className="zahl-kachel" data-verdacht={summen.verdacht}>
             <b>{summen.verdacht}</b>
-            <span>verdächtig ({summen.gesperrt} gesperrt)</span>
+            <span>{t.verdaechtig(summen.gesperrt)}</span>
           </div>
         </div>
         <div className="reihe" style={{ gap: 10, justifyContent: "flex-start", flexWrap: "wrap" }}>
           <SchulFilter schulen={schulen} wert={schule === null ? "" : String(schule)} />
           <Link href={filterLink(!nurVerdacht)} className={`knopf klein ${nurVerdacht ? "" : "geist"}`} id="nur-verdacht">
-            {nurVerdacht ? "Alle zeigen" : "Nur verdächtige"}
+            {nurVerdacht ? t.alleZeigen : t.nurVerdacht}
           </Link>
         </div>
         {liste.length === 0 ? (
-          <p className="leise">Keine Einladungen in dieser Auswahl.</p>
+          <p className="leise">{t.keine}</p>
         ) : (
           <div className="tabelle-wrap">
             <table id="programm-liste">
               <thead>
                 <tr>
-                  {kopf("eingeladen", "Eingeladen")}
-                  {kopf("einlader", "Von")}
-                  {kopf("schule", "Schule")}
-                  {kopf("datum", "Seit", "ab")}
-                  <th>Mail</th>
-                  {kopf("lerntage", "Lerntage", "ab")}
-                  {kopf("status", "Status")}
+                  {kopf("eingeladen", t.eingeladen)}
+                  {kopf("einlader", t.von)}
+                  {kopf("schule", t.schule)}
+                  {kopf("datum", t.seit, "ab")}
+                  <th>{t.mail}</th>
+                  {kopf("lerntage", t.lerntage, "ab")}
+                  {kopf("status", t.status)}
                   <th />
                 </tr>
               </thead>
@@ -109,13 +112,13 @@ export default async function ProgrammSeite({ searchParams }: { searchParams: Pr
                       </Link>
                     </td>
                     <td className="klein">{z.schule ?? <span className="leise">–</span>}</td>
-                    <td className="klein">{datumKurz(z.datum)}</td>
-                    <td className="klein">{z.mailOk ? "bestätigt" : "offen"}</td>
+                    <td className="klein">{datumKurzIn(z.datum, sprache)}</td>
+                    <td className="klein">{z.mailOk ? t.bestaetigt : t.offen}</td>
                     <td>
                       {Math.min(z.lerntage, 99)} / {LERNTAGE}
                     </td>
                     <td className="klein">
-                      <span className={`konto-tag ${z.echt ? "gut" : z.status === "verdacht" ? "hinweis" : ""}`}>{z.echt ? "zählt" : (STATUS[z.status] ?? z.status)}</span>
+                      <span className={`konto-tag ${z.echt ? "gut" : z.status === "verdacht" ? "hinweis" : ""}`}>{z.echt ? t.zaehlt : (t.statusText[z.status] ?? z.status)}</span>
                       {z.verdacht && <div className="leise klein">{z.verdacht}</div>}
                     </td>
                     <td>

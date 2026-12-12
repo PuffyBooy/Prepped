@@ -96,10 +96,20 @@ export async function anKursLehrkraefte(
     knopf: string;
     pfad: string;
     art: string;
+    /** englische Fassung (für Lehrkräfte, die Englisch gewählt haben) */
+    en?: {
+      betreff: (kurs: string) => string;
+      ueberzeile: (kurs: string) => string;
+      titel: string;
+      absaetze: (kurs: string) => string[];
+      fakten?: [string, string][];
+      knopf: string;
+    };
   },
 ) {
   const k = await kursLesen(kursId);
   const kursName = k?.anzeige ?? "deinem Kurs";
+  const kursEn = k?.anzeige ?? "your course";
   const lk = await db
     .select({ email: user.email, name: nameSql })
     .from(kursLehrkraft)
@@ -119,6 +129,14 @@ export async function anKursLehrkraefte(
         fakten: m.fakten,
         zitat: m.zitat,
         knopf: [m.knopf, link],
+        en: m.en && {
+          betreff: m.en.betreff(kursEn),
+          ueberzeile: m.en.ueberzeile(kursEn),
+          titel: m.en.titel,
+          absaetze: m.en.absaetze(kursEn),
+          fakten: m.en.fakten,
+          knopf: m.en.knopf,
+        },
       }),
       m.art,
     );
@@ -136,6 +154,14 @@ export async function lehrkraefteBenachrichtigen(kursId: number, von: string, da
     knopf: "Einreichung ansehen",
     pfad: "/unterricht/einreichungen",
     art: "einreichung",
+    en: {
+      betreff: (kurs) => `${von} uploaded something for ${kurs}`,
+      ueberzeile: (kurs) => `Submission · ${kurs}`,
+      titel: "New submission.",
+      absaetze: (kurs) => [`${von} uploaded a file in ${kurs}. You can accept it (then it goes into your media library) or decline it.`],
+      fakten: [["File", dateiname], ...(notiz ? ([["Note", notiz]] as [string, string][]) : [])],
+      knopf: "View submission",
+    },
   });
 }
 

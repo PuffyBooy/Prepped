@@ -1,4 +1,4 @@
-/** Sprachdatei (lib/sprache.ts) für das Postfach (Sicht der Schüler:innen; was nur Lehrkräfte sehen, bleibt Deutsch) */
+/** Sprachdatei (lib/sprache.ts) für das Postfach (Schüler:innen und Lehrkräfte; Einträge aus lib/postfach.ts über lib/texte/meldungen) */
 import type { PostfachArt } from "@/lib/postfach";
 import type { Sprachdatei } from "@/lib/sprache";
 
@@ -6,6 +6,7 @@ const de = {
   meta: "Postfach",
   titel: "Postfach",
   lead: "Mitteilungen, Antworten und Fristen an einem Ort.",
+  leadLehrkraft: "Fragen, Wünsche und Einreichungen aus deinen Kursen.",
   filter: "Filter",
   alles: "Alles",
   baldFaellig: "Bald fällig",
@@ -26,6 +27,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     meta: "Inbox",
     titel: "Inbox",
     lead: "Announcements, replies and deadlines in one place.",
+    leadLehrkraft: "Questions, requests and submissions from your courses.",
     filter: "Filter",
     alles: "All",
     baldFaellig: "Due soon",

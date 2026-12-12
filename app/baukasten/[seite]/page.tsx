@@ -13,9 +13,13 @@ import { seiteRohLesen, versionenLesen } from "@/lib/stoff";
 import { datumMitZeit } from "@/lib/zeit";
 import SeitenTour from "@/components/SeitenTour";
 import { hinweisOffen, startStand } from "@/lib/start";
+import { spracheAktuell } from "@/lib/sprache-server";
 import Baukasten from "./Baukasten";
+import { TEXTE } from "./texte";
 
-export const metadata: Metadata = { title: "Baukasten" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].metaTitel };
+}
 
 type Props = { params: Promise<{ seite: string }> };
 

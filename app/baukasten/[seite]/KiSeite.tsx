@@ -10,6 +10,8 @@ import type { KiZaehler } from "@/lib/baukasten-modus";
 import { KiZaehlerAnzeige, type Modi } from "./Einfach";
 import { baukastenSeiteKiAktion, baukastenSeiteKlaerenAktion } from "./aktionen";
 import { baukastenKiZaehlerAktion } from "./modus-aktionen";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./texte";
 
 /**
  * „Ganze Seite mit KI verbessern“ (oben in der Leiste, in Einfach und Profi, ohne dass ein Baustein gewählt sein muss):
@@ -20,14 +22,7 @@ import { baukastenKiZaehlerAktion } from "./modus-aktionen";
 
 const usePuck = createUsePuck();
 
-/** Schnell-Vorschläge: füllen das Wunsch-Feld (zum Anpassen), gebaut wird erst auf Knopfdruck */
-const VORSCHLAEGE: [string, string][] = [
-  ["Verbessern", "Verbessere die ganze Seite: klarer, fachlich richtig, gut gegliedert. Inhalt und Umfang bleiben gleich."],
-  ["Einfacher", "Erkläre alles einfacher: kürzere Sätze, Alltagsbeispiele, Fachbegriffe kurz erklärt."],
-  ["Mehr Beispiele", "Füge an den wichtigen Stellen passende Beispiele dazu (z. B. als Beispiel-Kasten)."],
-  ["Übungen dazu", "Häng am Ende passende Übungen zum Inhalt der Seite an (Quiz, Lückentext oder Aufgaben). Der Rest bleibt, wie er ist."],
-  ["Kürzer", "Mach die Seite kürzer: nur das Wichtigste, nichts doppelt."],
-];
+/** Schnell-Vorschläge (TEXTE.vorschlaege): füllen das Wunsch-Feld (zum Anpassen), gebaut wird erst auf Knopfdruck */
 
 export default function KiSeite({
   seiteId,
@@ -44,6 +39,8 @@ export default function KiSeite({
   setZaehler: (z: KiZaehler) => void;
   setMeldung: (t: string) => void;
 }) {
+  const t = TEXTE[useSprache()];
+  const m = useMeldung();
   const dispatch = usePuck((s) => s.dispatch);
   const leer = usePuck((s) => s.appState.data.content.length === 0);
   const getPuck = useGetPuck();
@@ -60,7 +57,7 @@ export default function KiSeite({
     try {
       return ausPuck(getPuck().appState.data as PuckDaten);
     } catch {
-      setMeldung("Die Seite lässt sich gerade nicht lesen – bitte speichern und neu laden.");
+      setMeldung(t.seiteUnlesbar);
       return null;
     }
   };
@@ -70,11 +67,11 @@ export default function KiSeite({
     if (!bloecke) return;
     setLaeuft(true);
     setMeldung("");
-    const r = await baukastenSeiteKiAktion(seiteId, bloecke, auftrag).catch(() => ({ ok: false as const, text: "Keine Verbindung zum Server." }));
+    const r = await baukastenSeiteKiAktion(seiteId, bloecke, auftrag).catch(() => ({ ok: false as const, text: t.keineVerbindung }));
     setLaeuft(false);
     // KI-Zähler nachziehen (ein Fehlversuch zählt nicht)
     if (zaehler) void baukastenKiZaehlerAktion().then(setZaehler, () => {});
-    if (!r.ok) return setMeldung(r.text);
+    if (!r.ok) return setMeldung(m(r.text) ?? r.text);
     const { ergebnis } = r;
     const neu = zuPuck(ergebnis.bloecke).content.map((e) => ({ ...e, props: { ...e.props, id: `${e.type}-${neueId()}` } }));
     const daten = structuredClone(getPuck().appState.data) as PuckDaten;
@@ -83,10 +80,7 @@ export default function KiSeite({
     dispatch({ type: "setData", data: daten, recordHistory: true });
     setWunsch("");
     setOffen(false);
-    const n = (z: number) => `${z} ${z === 1 ? "Baustein" : "Bausteine"}`;
-    setMeldung(
-      `KI: ${ergebnis.ersetzen ? `Seite überarbeitet – ${n(ergebnis.neu)} neu, ${ergebnis.behalten} unverändert` : `${n(ergebnis.neu)} am Ende eingefügt`} – Strg+Z macht es rückgängig.${ergebnis.hinweis ? ` Hinweis: ${ergebnis.hinweis}` : ""}`,
-    );
+    setMeldung(t.kiSeiteFertig(ergebnis.ersetzen, ergebnis.neu, ergebnis.behalten, ergebnis.hinweis));
   };
 
   return (
@@ -95,28 +89,28 @@ export default function KiSeite({
         type="button"
         className="knopf klein lime"
         aria-expanded={offen}
-        title={leer ? "Die Seite ist noch leer" : "Die KI überarbeitet die ganze Seite nach deinem Wunsch"}
+        title={leer ? t.seiteLeerTitel : t.seiteKiTitel}
         onClick={() => setOffen((o) => !o)}
       >
-        {laeuft ? "KI arbeitet …" : "✨ Ganze Seite mit KI verbessern"}
+        {laeuft ? t.kiArbeitet : t.ganzeSeite}
       </button>
       {offen && (
-        <section className="bkx-ki-seite panel" role="dialog" aria-label="Ganze Seite mit KI verbessern">
+        <section className="bkx-ki-seite panel" role="dialog" aria-label={t.ganzeSeiteDialog}>
           <div className="bkx-ki-seite-kopf">
-            <span className="tag">KI für die ganze Seite</span>
+            <span className="tag">{t.kiGanzeSeite}</span>
             {modi && (
               <span className="bkx-ki-plus">
                 <PlusMarke funktion="baukasten_ki" phase={modi.phase} />
                 <KiZaehlerAnzeige zaehler={zaehler} />
               </span>
             )}
-            <button type="button" className="knopf geist klein" aria-label="Schließen" onClick={() => setOffen(false)}>
+            <button type="button" className="knopf geist klein" aria-label={t.schliessen} onClick={() => setOffen(false)}>
               ✕
             </button>
           </div>
-          {!ki.aktiv && <p className="leise klein">{ki.grund}</p>}
-          {ki.aktiv && aus && <p className="leise klein">Für heute sind alle KI-Fragen verbraucht. Morgen geht es weiter!</p>}
-          {ki.aktiv && leer && <p className="leise klein">Die Seite ist noch leer – schreib zuerst etwas darauf oder bau sie mit KI aus Material.</p>}
+          {!ki.aktiv && <p className="leise klein">{m(ki.grund)}</p>}
+          {ki.aktiv && aus && <p className="leise klein">{t.verbraucht}</p>}
+          {ki.aktiv && leer && <p className="leise klein">{t.seiteLeer}</p>}
           {klaeren ? (
             <KiKlaeren
               fragen={(verlauf) => baukastenSeiteKlaerenAktion(seiteId, klaeren.bloecke, klaeren.wunsch, verlauf)}
@@ -128,15 +122,15 @@ export default function KiSeite({
             />
           ) : (
             <>
-              <div className="bkx-ki-seite-chips" role="group" aria-label="Vorschläge">
-                {VORSCHLAEGE.map(([name, text]) => (
+              <div className="bkx-ki-seite-chips" role="group" aria-label={t.vorschlaegeLabel}>
+                {t.vorschlaege.map(([name, text]) => (
                   <button key={name} type="button" className="bkx-chip" aria-pressed={wunsch === text} disabled={gesperrt} onClick={() => setWunsch(text)}>
                     {name}
                   </button>
                 ))}
               </div>
               <label htmlFor="bkx-ki-seite-wunsch" className="klein">
-                Was soll die KI mit der ganzen Seite tun?
+                {t.seitenWunschFrage}
               </label>
               <textarea
                 className="eingabe"
@@ -146,7 +140,7 @@ export default function KiSeite({
                 maxLength={2000}
                 value={wunsch}
                 onChange={(e) => setWunsch(e.target.value)}
-                placeholder="z. B. einfacher für die 2. Klasse, mehr Beispiele, am Ende 5 Übungen dazu"
+                placeholder={t.seitenWunschPlatzhalter}
               />
               <div className="bkx-ki-seite-knoepfe">
                 <button
@@ -158,13 +152,13 @@ export default function KiSeite({
                     if (bloecke) setKlaeren({ wunsch: wunsch.trim(), bloecke });
                   }}
                 >
-                  💬 Mit der KI besprechen
+                  {t.besprechen}
                 </button>
                 <button type="button" className="knopf klein" disabled={gesperrt || wunsch.trim().length < 3} onClick={() => void los(wunsch.trim())}>
-                  {laeuft ? "KI arbeitet …" : "Jetzt bauen"}
+                  {laeuft ? t.kiArbeitet : t.jetztBauen}
                 </button>
               </div>
-              <p className="leise klein">Bilder, Videos und Layouts bleiben erhalten. Bei sehr langen Seiten wähle einen Abschnitt und nutze die KI für diesen Baustein.</p>
+              <p className="leise klein">{t.seiteHinweis}</p>
             </>
           )}
         </section>

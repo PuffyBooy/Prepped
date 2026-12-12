@@ -19,7 +19,9 @@ import { alleKlassen, darfKurs, darfThemaZuweisen, kurseDerLehrkraft, kursLesen,
 import { heuteInWien } from "@/lib/zeit";
 import { ARTEN, klassenDerPruefungen } from "@/lib/pruefungen";
 import type { AktuellerNutzer } from "@/lib/session";
-import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "./texte";
+import { zeitText } from "../sprachtexte";
 
 /**
  * Ein Kurs (Fach × Klasse): Stoff zuweisen, Aufgabenblätter, Prüfungen, Schüler, Einstellungen.
@@ -27,6 +29,8 @@ import { datumMitZeit } from "@/lib/zeit";
  */
 export default async function KursInhalt({ ich, kursId, admin = false }: { ich: AktuellerNutzer; kursId: number; admin?: boolean }) {
   if (!Number.isInteger(kursId) || kursId <= 0 || !(await darfKurs(ich, kursId))) notFound();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].kurs;
   // Demo: nur der allgemeine Stoff (nichts, was Lehrkräfte selbst angelegt haben)
   const alleFaecher = await faecherLesen(ich.demo ? await inhaltOptionen(ich) : { auchUnsichtbare: true });
   // Etappe 4: Stoff einer Gruppe (Schüler-Upload) gehört nicht in Kurse – hier gar nicht zeigen
@@ -90,36 +94,36 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
       <header className="stapel" style={{ gap: 8 }}>
         {!admin && (
           <Link href="/unterricht" className="knopf geist klein" style={{ justifySelf: "start" }}>
-            ← Meine Kurse
+            {t.meineKurse}
           </Link>
         )}
-        <span className="la-kicker">Kurs</span>
+        <span className="la-kicker">{t.kicker}</span>
         <h1>{k.anzeige}</h1>
         <p className="reihe" style={{ gap: 8 }}>
           {k.klassen.map((x) => (
             <Link key={x.id} href={admin ? `/admin/klassen/${x.id}` : `/unterricht/${x.id}`} className="abzeichen" style={{ textDecoration: "none" }}>
-              Klasse {x.name}
+              {t.klasse(x.name)}
             </Link>
           ))}
           <span className="leise klein">
-            {schueler.length} Schüler · Lehrkraft: {k.lehrkraefte.map((l) => l.name).join(", ") || "noch keine"}
+            {t.zeile(schueler.length, k.lehrkraefte.map((l) => l.name).join(", ") || t.nochKeine)}
           </span>
         </p>
         <Link href={`/unterricht/kurs/${k.id}/vorschau`} className="knopf geist klein" style={{ justifySelf: "start" }}>
           <Ikon name="ueben" groesse={15} />
-          So sieht&apos;s die Klasse
+          {t.soSiehts}
         </Link>
       </header>
       {beispiel && (
         <div className="meldung ok beispiel-hinweis" role="note">
           <span>
-            <b>Beispielkurs</b> – die Schüler:innen sind erfunden und können sich nicht anmelden. Probier alles aus: Stoff zuweisen, Aufgabenblätter,
-            Mitteilungen. Echte Schüler:innen sehen nichts davon.
+            <b>{t.beispielTitel}</b>
+            {t.beispielText}
           </span>
           {!admin && (
             <form action={beispielkursLoeschenAktion}>
               <button type="submit" className="knopf geist klein">
-                Beispielkurs löschen
+                {t.beispielLoeschen}
               </button>
             </form>
           )}
@@ -127,39 +131,38 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
       )}
 
       <SprungReiter
-        label="Bereiche des Kurses"
+        label={t.bereiche}
         reiter={[
-          { id: "mitteilungen", text: "Mitteilungen" },
-          { id: "stoff", text: "Stoff" },
-          { id: "abgaben", text: "Abgaben" },
-          { id: "pruefungen", text: "Prüfungen", zahl: pruefungen.length },
-          { id: "schueler", text: "Schüler & einladen", zahl: schueler.length },
-          { id: "einstellungen", text: "Einstellungen" },
+          { id: "mitteilungen", text: t.mitteilungen },
+          { id: "stoff", text: t.stoff },
+          { id: "abgaben", text: t.abgaben },
+          { id: "pruefungen", text: t.pruefungen, zahl: pruefungen.length },
+          { id: "schueler", text: t.schuelerEinladen, zahl: schueler.length },
+          { id: "einstellungen", text: t.einstellungen },
         ]}
       />
 
       <section id="mitteilungen" className="panel einstellung-bereich">
         <header>
-          <h2>Mitteilungen</h2>
+          <h2>{t.mitteilungen}</h2>
         </header>
-        <p className="leise klein">Eine kurze Nachricht an alle Schüler des Kurses. Sie steht 3 Wochen im Postfach der Schüler, auf der Fach-Seite und bei „Meine Kurse“ (die neueste eine Woche lang auch auf der Startseite).</p>
+        <p className="leise klein">{t.mitteilungenText}</p>
         <KursMitteilungen
           kursId={k.id}
-          liste={mitteilungen.map((m) => ({ id: m.id, text: m.text, von: m.von, perMail: m.perMail, zeit: datumMitZeit(m.erstelltAm) }))}
+          liste={mitteilungen.map((m) => ({ id: m.id, text: m.text, von: m.von, perMail: m.perMail, zeit: zeitText(m.erstelltAm, sprache) }))}
         />
       </section>
 
       <section id="stoff" className="panel einstellung-bereich">
         <header>
-          <h2>Stoff</h2>
+          <h2>{t.stoff}</h2>
         </header>
         <p className="leise klein">
-          <b>Was ist gerade dran?</b> Angehakt steht es bei den Schülern oben unter „Im Unterricht“, auf Wunsch mit Prüfung. Den allgemeinen Stoff ihrer
-          Stufe sehen sie sowieso; dein eigener Stoff ist nur angehakt sichtbar. Eigenen Stoff anlegen:{" "}
-          <Link href="/unterricht/stoff#neu">Stoff &amp; Material → Neues Thema</Link>. Fehler im allgemeinen Stoff? Auf der Seite „Änderung vorschlagen“.
+          <b>{t.stoffFrage}</b> {t.stoffText} <Link href="/unterricht/stoff#neu">{t.stoffLink}</Link>
+          {t.stoffFehler}
         </p>
         {dran.length === 0 ? (
-          <p className="leise">Im Fach gibt es noch keinen Stoff.</p>
+          <p className="leise">{t.keinStoff}</p>
         ) : (
           <StoffDran
             kursId={k.id}
@@ -170,23 +173,22 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
         )}
         {stoff.length > 0 && (
           <details>
-            <summary className="klein">Stoff aus anderen Fächern zuweisen</summary>
+            <summary className="klein">{t.andereFaecher}</summary>
             <StoffZuweisen kursId={k.id} eintraege={stoff} />
           </details>
         )}
       </section>
 
       <div id="abgaben" className="stapel einstellung-bereich">
-        <BlaetterBereich blaetter={uebersicht.blaetter} schueler={uebersicht.schueler} stand={uebersicht.stand} bonus={uebersicht.bonus} neu={{ kursId: k.id }} titel="Abgaben (Aufgabenblätter)" />
+        <BlaetterBereich blaetter={uebersicht.blaetter} schueler={uebersicht.schueler} stand={uebersicht.stand} bonus={uebersicht.bonus} neu={{ kursId: k.id }} titel={t.abgabenTitel} />
       </div>
 
       <section id="pruefungen" className="panel einstellung-bereich">
         <header>
-          <h2>Prüfungen</h2>
+          <h2>{t.pruefungen}</h2>
         </header>
         <p className="leise klein">
-          Schularbeiten, Tests, Wiederholungen dieses Kurses. Die Schüler sehen sie auf ihrer Startseite mit dem Stoff als Checkliste und werden 7, 3 und 1
-          Tag vorher per Mail erinnert. Ganzen Schularbeitsplan einlesen: <Link href="/unterricht/termine">Termine</Link>.
+          {t.pruefungenText} <Link href="/unterricht/termine">{t.termine}</Link>.
         </p>
         <KursPruefungen
           kursId={k.id}
@@ -199,11 +201,11 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
 
       <section id="schueler" className="panel einstellung-bereich">
         <header>
-          <h2>Schüler ({schueler.length})</h2>
+          <h2>{t.schueler(schueler.length)}</h2>
         </header>
         <div className="stapel" style={{ gap: 6 }}>
-          <b>Schüler einladen</b>
-          <p className="leise klein">Link, Code oder QR-Code – wer sich damit registriert, ist sofort in der Klasse und damit im Kurs.</p>
+          <b>{t.einladen}</b>
+          <p className="leise klein">{t.einladenText}</p>
           <SchuelerEinladen klassen={k.klassen} aktiv={await aktiveLinks(k.klassen)} />
         </div>
         {schueler.length > 0 && (
@@ -211,9 +213,9 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
             <table>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Klasse</th>
-                  <th>Letzter Login</th>
+                  <th>{t.name}</th>
+                  <th>{t.klasseSpalte}</th>
+                  <th>{t.letzterLogin}</th>
                 </tr>
               </thead>
               <tbody>
@@ -221,7 +223,7 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
                   <tr key={s.userId}>
                     <td>{s.name}</td>
                     <td>{s.klasse}</td>
-                    <td className="klein">{datumMitZeit(s.letzterLogin)}</td>
+                    <td className="klein">{zeitText(s.letzterLogin, sprache)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -232,7 +234,7 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
 
       <section id="einstellungen" className="panel einstellung-bereich">
         <header>
-          <h2>Einstellungen</h2>
+          <h2>{t.einstellungen}</h2>
         </header>
         <KursEinstellungen
           kursId={k.id}

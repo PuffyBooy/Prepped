@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { BEREICHE, bezugNamen, type Eintrag } from "@/lib/protokoll";
-import { datumMitZeit } from "@/lib/zeit";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumMitZeitIn } from "../system/datum";
+import { TEXTE } from "./texte";
 
 export const STUFE_TEXT = { info: "Info", warnung: "Warnung", fehler: "Fehler" } as const;
 
@@ -14,7 +16,7 @@ type Namen = Awaited<ReturnType<typeof bezugNamen>>;
  * „Betrifft“ verlinkt Schule und Person, „Wer“ filtert das Protokoll auf diese Person.
  * `personFilter(id)`: Link zum Protokoll nur dieser Person (behält auf der Protokoll-Seite die anderen Filter).
  */
-export default function ProtokollListe({
+export default async function ProtokollListe({
   eintraege,
   namen,
   personFilter = (id) => `/admin/protokoll?person=${encodeURIComponent(id)}`,
@@ -25,17 +27,19 @@ export default function ProtokollListe({
   personFilter?: (id: string) => string;
   kurz?: boolean;
 }) {
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   return (
     <div className="tabelle-wrap">
       <table className="protokoll">
         <thead>
           <tr>
-            <th>Wann</th>
-            <th>Stufe</th>
-            <th>Bereich</th>
-            <th>Was</th>
-            <th>Betrifft</th>
-            <th>Wer</th>
+            <th>{t.wann}</th>
+            <th>{t.stufeSpalte}</th>
+            <th>{t.bereich}</th>
+            <th>{t.was}</th>
+            <th>{t.betrifft}</th>
+            <th>{t.wer}</th>
           </tr>
         </thead>
         <tbody>
@@ -45,18 +49,18 @@ export default function ProtokollListe({
             return (
               <tr key={e.id} className={`stufe-${e.stufe}`} data-eintrag={e.id}>
                 <td className="klein mono" style={{ whiteSpace: "nowrap" }}>
-                  {datumMitZeit(e.zeit)}
+                  {datumMitZeitIn(e.zeit, sprache)}
                 </td>
                 <td>
-                  <span className={`abzeichen ${e.stufe === "info" ? "grau" : ""}`}>{STUFE_TEXT[e.stufe as keyof typeof STUFE_TEXT] ?? e.stufe}</span>
+                  <span className={`abzeichen ${e.stufe === "info" ? "grau" : ""}`}>{t.stufe[e.stufe] ?? e.stufe}</span>
                 </td>
-                <td className="klein">{BEREICHE[e.bereich as keyof typeof BEREICHE] ?? e.bereich}</td>
+                <td className="klein">{t.bereiche?.[e.bereich as keyof typeof BEREICHE] ?? BEREICHE[e.bereich as keyof typeof BEREICHE] ?? e.bereich}</td>
                 <td>{e.text}</td>
                 <td className="klein betrifft">
                   {e.schuleId ? (
                     <div>
                       <Link href={`/admin/schulen/${e.schuleId}`} data-betrifft="schule">
-                        {schulName ?? `Schule #${e.schuleId}`}
+                        {schulName ?? t.schuleNr(e.schuleId)}
                       </Link>
                     </div>
                   ) : null}
@@ -67,13 +71,13 @@ export default function ProtokollListe({
                           {ziel.name}
                         </Link>
                       ) : (
-                        <span className="leise">gelöschte Person</span>
+                        <span className="leise">{t.geloeschtePerson}</span>
                       )}
                       {!kurz && (
                         <>
                           {" "}
-                          <Link href={personFilter(e.zielId)} className="leise" title="Protokoll nur zu dieser Person">
-                            (Protokoll)
+                          <Link href={personFilter(e.zielId)} className="leise" title={t.nurPersonTitel}>
+                            {t.protokollLink}
                           </Link>
                         </>
                       )}
@@ -83,11 +87,11 @@ export default function ProtokollListe({
                 </td>
                 <td className="klein mono">
                   {e.werId ? (
-                    <Link href={personFilter(e.werId)} title="Protokoll nur zu dieser Person" data-wer={e.werId}>
+                    <Link href={personFilter(e.werId)} title={t.nurPersonTitel} data-wer={e.werId}>
                       {e.wer || namen.personen.get(e.werId)?.name || "?"}
                     </Link>
                   ) : (
-                    e.wer || <span className="leise">System</span>
+                    e.wer || <span className="leise">{t.system}</span>
                   )}
                   {e.ip && !kurz && <div className="leise">{e.ip}</div>}
                 </td>

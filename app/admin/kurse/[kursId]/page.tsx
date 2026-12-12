@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import KursInhalt from "@/app/unterricht/kurs/KursInhalt";
 import { adminPflicht } from "@/lib/session";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { TEXTE } from "../texte";
 
-export const metadata: Metadata = { title: "Kurs" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: TEXTE[await spracheAktuell()].kursMetaTitel };
+}
 
 type Props = { params: Promise<{ kursId: string }> };
 

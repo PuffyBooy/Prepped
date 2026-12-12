@@ -8,23 +8,28 @@ import { fachLesen, themenLesen } from "@/lib/inhalte";
 import { kurseDerLehrkraft, lehrkraefteLesen, themaInfosLesen, themenZuweisungen } from "@/lib/kurse";
 import { abstandText, aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { adminPflicht } from "@/lib/session";
-import { STUFEN, stufeName } from "@/lib/stufen";
+import { STUFEN } from "@/lib/stufen";
 import { datumKurz } from "@/lib/zeit";
 import { kurzIdAnzeigen } from "@/lib/kurz-id";
 import { dbStoffLaden } from "@/lib/stoff";
 import FachTypWahl from "@/components/FachTypWahl";
 import { fachTypLesen } from "@/lib/fach-typ-speicher";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { abstandIn, artName } from "@/app/pruefungen/texte";
+import { TEXTE } from "../texte";
 
 type Props = { params: Promise<{ fach: string }>; searchParams: Promise<{ tab?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const f = await fachLesen((await params).fach);
-  return { title: f?.name ?? "Fach" };
+  return { title: f?.name ?? TEXTE[await spracheAktuell()].fachMeta };
 }
 
 /** Admin → ein Fach: Stoff nach Klasse (Klasse direkt umstellen, sichtbar/versteckt), Kurse, Prüfungen. */
 export default async function FachAdminSeite({ params, searchParams }: Props) {
   const ich = await adminPflicht();
+  const sprache = await spracheAktuell();
+  const tx = TEXTE[sprache];
   const { fach: slug } = await params;
   const fach = await fachLesen(slug);
   if (!fach) notFound();
@@ -48,8 +53,8 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
   const allgemein = themen.filter((t) => !infos.get(t.id)?.besitzerId);
   const vonLehrkraeften = themen.filter((t) => infos.get(t.id)?.besitzerId);
   const gruppen = [
-    ...[...STUFEN].reverse().map((s) => ({ titel: stufeName(s), themen: allgemein.filter((t) => infos.get(t.id)?.stufe === s) })),
-    { titel: "Für alle Klassen (ohne Stufe)", themen: allgemein.filter((t) => !infos.get(t.id)?.stufe) },
+    ...[...STUFEN].reverse().map((s) => ({ titel: tx.stufe(s), themen: allgemein.filter((t) => infos.get(t.id)?.stufe === s) })),
+    { titel: tx.fuerAlleKlassen, themen: allgemein.filter((t) => !infos.get(t.id)?.stufe) },
   ].filter((g) => g.themen.length > 0);
 
   // Etappe 8: T-ID der Themen aus der Datenbank (Themen aus Dateien haben keine)
@@ -62,20 +67,20 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
         <span className="fach-zeile-titel">
           <b>{t.titel}</b>
           <span className="leise klein">
-            {t.bereiche.length} {t.bereiche.length === 1 ? "Seite" : "Seiten"}
+            {tx.seiten(t.bereiche.length)}
             {themaKurz.get(t.id) && <span className="mono"> · {kurzIdAnzeigen("T", themaKurz.get(t.id)!)}</span>}
             {lehrkraft && ` · ${lehrkraft}`}
-            {ks.length > 0 && ` · im Unterricht bei ${ks.join(", ")}`}
+            {ks.length > 0 && tx.imUnterricht(ks.join(", "))}
           </span>
         </span>
         {lehrkraft ? (
           <FuerAlle themaId={t.id} wert={info?.fuerAlle ?? false} />
         ) : (
-          <StufeWahl themaIds={[t.id]} wert={info?.stufe ?? null} label={`Klasse für ${t.titel}`} leer="alle Klassen" />
+          <StufeWahl themaIds={[t.id]} wert={info?.stufe ?? null} label={tx.klasseFuer(t.titel)} leer={tx.alleKlassen} />
         )}
         <ThemaSchalter themaId={t.id} sichtbar={t.sichtbar} ueberschrieben={t.sichtbarAdmin !== null} />
         <Link href={t.quelle === "db" ? `/unterricht/stoff/thema/${slug}/${t.slug}` : `/${slug}/${t.slug}`} className="knopf geist klein">
-          Öffnen
+          {tx.oeffnen}
         </Link>
       </div>
     );
@@ -90,13 +95,13 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
         </h1>
         <div className="reihe">
           <Link href={`/admin/hochladen?fach=${slug}`} className="knopf lime-knopf">
-            + Stoff hochladen
+            {tx.plusStoffHochladen}
           </Link>
           <Link href={`/admin/faecher/${slug}?neu=thema&fach=${slug}`} className="knopf geist">
-            + Thema
+            {tx.plusThema}
           </Link>
           <Link href={`/admin/faecher/${slug}?neu=kurs&fach=${slug}`} className="knopf geist">
-            + Kurs
+            {tx.plusKurs}
           </Link>
         </div>
       </div>
@@ -104,15 +109,15 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
       {/* Etappe 10: Typ des Fachs (Akzentfarbe und Standard-Ansicht der Lernseiten, lib/fach-typ.ts) */}
       <FachTypWahl slug={slug} wert={typ.gesetzt ? typ.typ : null} abgeleitet={typ.abgeleitet} />
 
-      <nav className="admin-tabs" aria-label="Bereiche des Fachs">
+      <nav className="admin-tabs" aria-label={tx.bereicheLabel}>
         <Link href={`/admin/faecher/${slug}`} className={tab === "stoff" ? "aktiv" : undefined} aria-current={tab === "stoff" ? "page" : undefined}>
-          Stoff <span className="leise">{themen.length}</span>
+          {tx.tabStoff} <span className="leise">{themen.length}</span>
         </Link>
         <Link href={`/admin/faecher/${slug}?tab=kurse`} className={tab === "kurse" ? "aktiv" : undefined} aria-current={tab === "kurse" ? "page" : undefined}>
-          Kurse <span className="leise">{kurse.length}</span>
+          {tx.tabKurse} <span className="leise">{kurse.length}</span>
         </Link>
         <Link href={`/admin/faecher/${slug}?tab=pruefungen`} className={tab === "pruefungen" ? "aktiv" : undefined} aria-current={tab === "pruefungen" ? "page" : undefined}>
-          Prüfungen <span className="leise">{kommend.length}</span>
+          {tx.tabPruefungen} <span className="leise">{kommend.length}</span>
         </Link>
       </nav>
 
@@ -120,7 +125,7 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
         <>
           {themen.length === 0 && (
             <p className="panel leise">
-              Noch kein Stoff. <Link href={`/admin/hochladen?fach=${slug}`}>Stoff hochladen</Link> – die KI macht Themen daraus – oder ein Thema von Hand anlegen.
+              {tx.keinStoffVor} <Link href={`/admin/hochladen?fach=${slug}`}>{tx.stoffHochladen}</Link> {tx.keinStoffNach}
             </p>
           )}
           {gruppen.map((g) => (
@@ -134,15 +139,13 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
           {vonLehrkraeften.length > 0 && (
             <section className="panel stapel" style={{ gap: 0 }}>
               <p className="admin-gruppe-name" style={{ padding: 0, marginBottom: 6 }}>
-                Von Lehrkräften (nur ihre Kurse – oder „für alle“)
+                {tx.vonLehrkraeften}
               </p>
-              {vonLehrkraeften.map((t) => zeile(t, lkName.get(infos.get(t.id)!.besitzerId!) ?? "Lehrkraft"))}
+              {vonLehrkraeften.map((t) => zeile(t, lkName.get(infos.get(t.id)!.besitzerId!) ?? tx.lehrkraft))}
             </section>
           )}
           {nachschlagen.length > 0 && (
-            <p className="leise klein">
-              Zum Nachschlagen: {nachschlagen.map((t) => t.titel).join(", ")}
-            </p>
+            <p className="leise klein">{tx.nachschlagen(nachschlagen.map((t) => t.titel).join(", "))}</p>
           )}
         </>
       )}
@@ -150,15 +153,15 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
       {tab === "kurse" && (
         <section className="panel stapel">
           {kurse.length === 0 ? (
-            <p className="leise">Noch kein Kurs in {fach.name}. Ohne Kurs sehen die Klassen trotzdem den Stoff ihrer Stufe.</p>
+            <p className="leise">{tx.keinKurs(fach.name)}</p>
           ) : (
             <div className="tabelle-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Kurs</th>
-                    <th>Lehrkräfte</th>
-                    <th className="zahl">Themen dran</th>
+                    <th>{tx.spalteKurs}</th>
+                    <th>{tx.spalteLehrkraefte}</th>
+                    <th className="zahl">{tx.spalteThemen}</th>
                     <th />
                   </tr>
                 </thead>
@@ -168,11 +171,11 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
                       <td>
                         <b>{k.anzeige}</b>
                       </td>
-                      <td className="klein">{k.lehrkraefte.map((l) => l.name).join(", ") || <span className="leise">keine</span>}</td>
+                      <td className="klein">{k.lehrkraefte.map((l) => l.name).join(", ") || <span className="leise">{tx.keine}</span>}</td>
                       <td className="zahl">{k.themen.length}</td>
                       <td>
                         <Link href={`/admin/kurse/${k.id}`} className="knopf geist klein">
-                          Öffnen
+                          {tx.oeffnen}
                         </Link>
                       </td>
                     </tr>
@@ -186,17 +189,17 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
 
       {tab === "pruefungen" && (
         <section className="panel stapel">
-          {kommend.length === 0 && <p className="leise">Keine kommenden Prüfungen in {fach.name}.</p>}
+          {kommend.length === 0 && <p className="leise">{tx.keinePruefungen(fach.name)}</p>}
           {[...kommend, ...frueher.slice(0, 5)].map((p) => (
             <div key={p.id} className="fach-zeile">
               <span className="fach-zeile-titel">
                 <b>{p.titel}</b>
                 <span className="leise klein">
-                  {p.art} · {datumKurz(p.datum)} ({abstandText(p.datum)}) · {p.kursId ? (kursName.get(p.kursId) ?? "Kurs") : "für alle"} · {p.themen.length} Themen
+                  {artName(p.art, sprache)} · {datumKurz(p.datum)} ({abstandIn(p.datum, abstandText(p.datum), sprache)}) · {p.kursId ? (kursName.get(p.kursId) ?? tx.kurs) : tx.fuerAlle} · {tx.themenZahl(p.themen.length)}
                 </span>
               </span>
               <Link href={p.kursId ? `/admin/kurse/${p.kursId}#pruefungen` : "/admin/pruefungen"} className="knopf geist klein">
-                Bearbeiten
+                {tx.bearbeiten}
               </Link>
             </div>
           ))}

@@ -15,6 +15,10 @@ import {
 } from "./aktionen";
 import NutzerSuche from "@/components/NutzerSuche";
 import KopierKnopf from "@/app/admin/einladungen/KopierKnopf";
+import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { TEXTE } from "./sprachtexte";
+
+const useTexte = () => TEXTE[useSprache()].verwaltung;
 
 /** Kleiner Helfer: Server-Funktion ausführen, Ergebnis merken, Seite neu laden. */
 function useAktion() {
@@ -33,10 +37,15 @@ function useAktion() {
 }
 
 export function Meldung({ ergebnis }: { ergebnis: Ergebnis | null }) {
+  const m = useMeldung();
   if (!ergebnis) return null;
   return (
     <div className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`} role="status" style={{ whiteSpace: "pre-line" }}>
-      {ergebnis.text}
+      {/* mehrzeilig (Schüler anlegen): jede Zeile für sich übersetzen */}
+      {ergebnis.text
+        .split("\n")
+        .map((z) => m(z))
+        .join("\n")}
       {ergebnis.passwoerter && ergebnis.passwoerter.length > 0 && (
         <table className="passwort-liste">
           <tbody>
@@ -60,24 +69,25 @@ export function Meldung({ ergebnis }: { ergebnis: Ergebnis | null }) {
 /** Klassen-Code groß zum Abschreiben, mit „Neuer Code“. */
 export function CodeKarte({ klasseId, code }: { klasseId: number; code: string }) {
   const { laeuft, ergebnis, ausfuehren } = useAktion();
+  const t = useTexte();
   return (
     <section className="sticker gerade code-karte la-code">
-      <span className="la-kicker">Klassen-Code</span>
+      <span className="la-kicker">{t.codeKicker}</span>
       <b className="mono code-gross la-code-wert" style={{ userSelect: "all" }}>
         {code}
       </b>
       <p className="klein leise">
-        Mit diesem Code registrieren sich Schüler selbst oder treten unter „Abgaben“ mit ihrem bestehenden Account bei.
+        {t.codeText}
       </p>
       <div className="reihe">
-        <KopierKnopf text={code} klein beschriftung="Code kopieren" />
+        <KopierKnopf text={code} klein beschriftung={t.codeKopieren} />
         <button
           type="button"
           className="knopf geist klein"
           disabled={laeuft}
-          onClick={() => ausfuehren(() => codeErneuernAktion(klasseId), "Neuen Code erzeugen? Der alte gilt dann nicht mehr (wer schon drin ist, bleibt drin).")}
+          onClick={() => ausfuehren(() => codeErneuernAktion(klasseId), t.neuerCodeFrage)}
         >
-          Neuer Code
+          {t.neuerCode}
         </button>
       </div>
       <Meldung ergebnis={ergebnis} />
@@ -90,17 +100,18 @@ export function SchuelerAnlegen({ klasseId, ohne }: { klasseId: number; ohne: st
   const { laeuft, ergebnis, ausfuehren } = useAktion();
   const [neu, setNeu] = useState({ vorname: "", nachname: "", email: "" });
   const [viele, setViele] = useState("");
+  const t = useTexte();
   return (
     <div className="stapel" style={{ gap: 14 }}>
       <div className="feld">
-        <label>Schüler aufnehmen</label>
+        <label>{t.aufnehmenLabel}</label>
         <NutzerSuche
           suchen={nutzerSuchenAktion}
           art="schueler"
           ohne={ohne}
-          knopf="Aufnehmen"
+          knopf={t.aufnehmen}
           gesperrt={laeuft}
-          platzhalter="Schüler suchen: Name, E-Mail oder #Nummer"
+          platzhalter={t.sucheSchueler}
           onWaehle={(t) => ausfuehren(() => schuelerAnlegenAktion(klasseId, t.benutzername))}
         />
       </div>
@@ -117,19 +128,19 @@ export function SchuelerAnlegen({ klasseId, ohne }: { klasseId: number; ohne: st
         }}
       >
         <label className="klein" style={{ fontWeight: 700 }}>
-          Noch kein Account? Neu anlegen
+          {t.keinAccount}
         </label>
         <div className="reihe" style={{ gap: 8 }}>
-          <input className="eingabe" style={{ maxWidth: 160 }} placeholder="Vorname" aria-label="Vorname" value={neu.vorname} onChange={(e) => setNeu({ ...neu, vorname: e.target.value })} required maxLength={60} />
-          <input className="eingabe" style={{ maxWidth: 180 }} placeholder="Nachname" aria-label="Nachname" value={neu.nachname} onChange={(e) => setNeu({ ...neu, nachname: e.target.value })} required maxLength={60} />
-          <input className="eingabe" style={{ maxWidth: 240 }} type="email" placeholder="E-Mail" aria-label="E-Mail" value={neu.email} onChange={(e) => setNeu({ ...neu, email: e.target.value })} required maxLength={200} />
+          <input className="eingabe" style={{ maxWidth: 160 }} placeholder={t.vorname} aria-label={t.vorname} value={neu.vorname} onChange={(e) => setNeu({ ...neu, vorname: e.target.value })} required maxLength={60} />
+          <input className="eingabe" style={{ maxWidth: 180 }} placeholder={t.nachname} aria-label={t.nachname} value={neu.nachname} onChange={(e) => setNeu({ ...neu, nachname: e.target.value })} required maxLength={60} />
+          <input className="eingabe" style={{ maxWidth: 240 }} type="email" placeholder={t.email} aria-label={t.email} value={neu.email} onChange={(e) => setNeu({ ...neu, email: e.target.value })} required maxLength={200} />
           <button className="knopf klein" type="submit" disabled={laeuft}>
-            Anlegen
+            {t.anlegen}
           </button>
         </div>
       </form>
       <details>
-        <summary className="klein">Mehrere auf einmal anlegen</summary>
+        <summary className="klein">{t.mehrere}</summary>
         <form
           className="stapel"
           style={{ gap: 8, marginTop: 8 }}
@@ -145,14 +156,14 @@ export function SchuelerAnlegen({ klasseId, ohne }: { klasseId: number; ohne: st
           <textarea
             className="eingabe mono"
             rows={4}
-            aria-label="Mehrere Schüler"
+            aria-label={t.mehrereLabel}
             value={viele}
             onChange={(e) => setViele(e.target.value)}
-            placeholder={"Anna Huber anna.huber@schule.at\nBen Kurz ben@mail.at"}
+            placeholder={t.mehrerePlatzhalter}
           />
-          <span className="hilfe">Eine Person pro Zeile: Vorname Nachname E-Mail. Wer schon einen Account hat, wird nur aufgenommen.</span>
+          <span className="hilfe">{t.mehrereHilfe}</span>
           <button className="knopf klein" type="submit" disabled={laeuft || !viele.trim()} style={{ justifySelf: "start" }}>
-            Alle anlegen
+            {t.alleAnlegen}
           </button>
         </form>
       </details>
@@ -164,6 +175,7 @@ export function SchuelerAnlegen({ klasseId, ohne }: { klasseId: number; ohne: st
 /** Knöpfe in der Schülerliste */
 export function MitgliedAktionen({ klasseId, userId, name, passwortErlaubt }: { klasseId: number; userId: string; name: string; passwortErlaubt: boolean }) {
   const { laeuft, ergebnis, ausfuehren } = useAktion();
+  const t = useTexte();
   return (
     <div className="stapel" style={{ gap: 6 }}>
       <div className="reihe" style={{ gap: 6 }}>
@@ -172,9 +184,9 @@ export function MitgliedAktionen({ klasseId, userId, name, passwortErlaubt }: { 
             type="button"
             className="knopf geist klein"
             disabled={laeuft}
-            onClick={() => ausfuehren(() => passwortNeuAktion(klasseId, userId), `Neues Passwort für ${name}? Das alte gilt dann nicht mehr.`)}
+            onClick={() => ausfuehren(() => passwortNeuAktion(klasseId, userId), t.passwortFrage(name))}
           >
-            Neues Passwort
+            {t.neuesPasswort}
           </button>
         )}
         <button
@@ -184,11 +196,11 @@ export function MitgliedAktionen({ klasseId, userId, name, passwortErlaubt }: { 
           onClick={() =>
             ausfuehren(
               () => mitgliedEntfernenAktion(klasseId, userId),
-              `${name} aus der Klasse nehmen? Die Häkchen bei den Blättern dieser Klasse werden gelöscht, der Account bleibt.`,
+              t.entfernenFrage(name),
             )
           }
         >
-          Entfernen
+          {t.entfernen}
         </button>
       </div>
       <Meldung ergebnis={ergebnis} />
@@ -198,15 +210,16 @@ export function MitgliedAktionen({ klasseId, userId, name, passwortErlaubt }: { 
 
 export function LehrkraftDazu({ klasseId, ohne }: { klasseId: number; ohne: string[] }) {
   const { laeuft, ergebnis, ausfuehren } = useAktion();
+  const t = useTexte();
   return (
     <div className="stapel" style={{ gap: 8 }}>
       <NutzerSuche
         suchen={nutzerSuchenAktion}
         art="lehrkraft"
         ohne={ohne}
-        knopf="Dazunehmen"
+        knopf={t.dazunehmen}
         gesperrt={laeuft}
-        platzhalter="Lehrkraft suchen: Name, E-Mail oder #Nummer"
+        platzhalter={t.sucheLehrkraft}
         onWaehle={(t) => ausfuehren(() => lehrkraftHinzufuegenAktion(klasseId, t.benutzername))}
       />
       <Meldung ergebnis={ergebnis} />
@@ -219,6 +232,7 @@ export function KlassenEinstellungen({ klasseId, name, schuljahr }: { klasseId: 
   const { laeuft, ergebnis, ausfuehren } = useAktion();
   const [n, setN] = useState(name);
   const [s, setS] = useState(schuljahr);
+  const t = useTexte();
   return (
     <form
       className="stapel"
@@ -229,17 +243,17 @@ export function KlassenEinstellungen({ klasseId, name, schuljahr }: { klasseId: 
     >
       <div className="formular-raster">
         <div className="feld">
-          <label htmlFor="k-name">Name</label>
+          <label htmlFor="k-name">{t.name}</label>
           <input className="eingabe" id="k-name" value={n} onChange={(e) => setN(e.target.value)} maxLength={40} required />
         </div>
         <div className="feld">
-          <label htmlFor="k-jahr">Schuljahr</label>
+          <label htmlFor="k-jahr">{t.schuljahr}</label>
           <input className="eingabe" id="k-jahr" value={s} onChange={(e) => setS(e.target.value)} maxLength={20} />
         </div>
       </div>
       <div className="reihe">
         <button className="knopf klein" type="submit" disabled={laeuft}>
-          Speichern
+          {t.speichern}
         </button>
         <button
           type="button"
@@ -248,11 +262,11 @@ export function KlassenEinstellungen({ klasseId, name, schuljahr }: { klasseId: 
           onClick={() =>
             ausfuehren(
               () => klasseLoeschenAktion(klasseId),
-              `Klasse „${name}“ wirklich LÖSCHEN? Alle Aufgabenblätter und Häkchen dieser Klasse sind dann weg. Die Accounts der Schüler bleiben.`,
+              t.klasseLoeschenFrage(name),
             )
           }
         >
-          Klasse löschen
+          {t.klasseLoeschen}
         </button>
       </div>
       <Meldung ergebnis={ergebnis} />

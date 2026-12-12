@@ -8,15 +8,21 @@ import { mailBeispiele } from "@/lib/mail-beispiele";
 import { monatName, monatsberichtAn, monatsberichtLetzter } from "@/lib/monatsbericht";
 import { EREIGNISSE, type Ereignis, letzteMails, mailBereit, mailEinstellungenLesen, mailKonfigLesen, seitenUrl } from "@/lib/mail";
 import { ERINNERUNG_ARTEN, erinnerungEinstellungenLesen, type ErinnerungArt } from "@/lib/erinnerungen";
-import { datumMitZeit } from "@/lib/zeit";
 import { adminPflicht } from "@/lib/session";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumMitZeitIn } from "../system/datum";
+import { TEXTE } from "./texte";
 
-export const metadata = { title: "E-Mail" };
+export async function generateMetadata() {
+  return { title: TEXTE[await spracheAktuell()].titel };
+}
 
 /** Admin → System → E-Mail: Zugang, Benachrichtigungen, Erinnerungen, Vorschau aller Mails, zuletzt verschickt */
 export default async function EmailSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
   const [mail, zugang, mailAn, mails, erinnerungen, berichtAn, berichtLetzter, seite] = await Promise.all([
     mailEinstellungenLesen(),
     mailKonfigLesen(),
@@ -29,7 +35,7 @@ export default async function EmailSeite() {
   ]);
   return (
     <div className="stapel">
-      <p className="leise">{mailAn ? `Absender: ${zugang.absender}` : "E-Mail ist noch nicht eingerichtet: Zugang unten eintragen."}</p>
+      <p className="leise">{mailAn ? t.absender(zugang.absender) : t.nichtEingerichtet}</p>
       <section className="panel stapel">
         <MailZugangFormular
           werte={{
@@ -50,21 +56,21 @@ export default async function EmailSeite() {
         <MailFormular
           eingerichtet={mailAn}
           empfaenger={mail.empfaenger}
-          ereignisse={(Object.keys(EREIGNISSE) as Ereignis[]).map((n) => ({ name: n, text: EREIGNISSE[n].name, hilfe: EREIGNISSE[n].hilfe, an: mail.ereignisse[n] }))}
+          ereignisse={(Object.keys(EREIGNISSE) as Ereignis[]).map((n) => ({ name: n, text: (t.ereignisse ?? EREIGNISSE)[n].name, hilfe: (t.ereignisse ?? EREIGNISSE)[n].hilfe, an: mail.ereignisse[n] }))}
         />
       </section>
       <section className="panel stapel">
         <ErinnerungenFormular
           eingerichtet={mailAn}
-          arten={(Object.keys(ERINNERUNG_ARTEN) as ErinnerungArt[]).map((a) => ({ art: a, ...ERINNERUNG_ARTEN[a], an: erinnerungen[a] }))}
+          arten={(Object.keys(ERINNERUNG_ARTEN) as ErinnerungArt[]).map((a) => ({ art: a, ...(t.erinnerungen ?? ERINNERUNG_ARTEN)[a], an: erinnerungen[a] }))}
         />
       </section>
       <section className="panel stapel" id="monatsbericht">
         <MonatsberichtFormular an={berichtAn} eingerichtet={mailAn} empfaenger={mail.empfaenger} letzter={berichtLetzter ? monatName(berichtLetzter) : null} />
       </section>
       <section className="panel stapel" id="vorschau">
-        <h2>Vorschau aller Mails</h2>
-        <p className="leise klein">So sehen die automatischen Mails aus – mit Beispieldaten. Es wird nichts verschickt.</p>
+        <h2>{t.vorschauTitel}</h2>
+        <p className="leise klein">{t.vorschauHilfe}</p>
         {/* Bilder der Mails (public/mail) in der Vorschau von hier laden – die eingetragene Adresse kann eine andere sein */}
         <MailVorschau
           mails={mailBeispiele(seite).map((b) => ({
@@ -77,15 +83,15 @@ export default async function EmailSeite() {
         />
       </section>
       <section className="panel stapel">
-        <h2>Zuletzt verschickt</h2>
+        <h2>{t.zuletzt}</h2>
         <MailListe
           mails={mails.map((m) => ({
             id: m.id,
             an: m.an,
             betreff: m.betreff,
             art: m.art,
-            erstellt: datumMitZeit(m.erstelltAm),
-            gesendet: m.gesendetAm ? datumMitZeit(m.gesendetAm) : null,
+            erstellt: datumMitZeitIn(m.erstelltAm, sprache),
+            gesendet: m.gesendetAm ? datumMitZeitIn(m.gesendetAm, sprache) : null,
             versuche: m.versuche,
             fehler: m.fehler,
           }))}

@@ -1,6 +1,6 @@
 /**
  * Sprachdatei (lib/sprache.ts) für Konto → Mitgliedschaft (/konto/plan): Seite, Filter und die Texte aus ./daten.ts.
- * Was nur der Admin sieht, bleibt Deutsch (steht direkt in daten.ts und page.tsx).
+ * Auch was nur Lehrkräfte und der Admin sehen (lehrkraft, admin).
  */
 import type { Sprachdatei } from "@/lib/sprache";
 import { datumDeutsch, FUNKTIONEN, type Funktion } from "@/lib/plaene-katalog";
@@ -131,6 +131,17 @@ const de = {
   vorbei: "vorbei",
   /** Plan-Namen aus der Datenbank (unbekannte bleiben, wie sie sind) */
   planName: (name: string) => name,
+  /** Lehrkräfte: Link zum Schul-Plan */
+  schulPlan: "So geht der Schul-Plan",
+  /** Was nur der Admin sieht */
+  admin: {
+    planName: "Admin",
+    quelle: "Als Admin ist alles frei",
+    kopf: { vor: "Als Admin ist ", mark: "alles", nach: " frei.", text: "Du siehst hier, was Schüler:innen und Lehrkräfte in ihrem Plan haben." },
+    enthalten: "in deinem Konto enthalten",
+    wasPlus: "Was Plus kann",
+    satz: "Als Admin ist alles für dich frei.",
+  },
 };
 
 const PLAN_EN: Record<string, string> = { Gratis: "Free", "Schul-Plan": "School plan", "Gruppen-Pass": "Group Pass" };
@@ -267,5 +278,14 @@ export const TEXTE: Sprachdatei<typeof de> = {
     tagePlus: (n) => (n === 1 ? "day of Plus left" : "days of Plus left"),
     vorbei: "over",
     planName: (name) => PLAN_EN[name] ?? name,
+    schulPlan: "How the school plan works",
+    admin: {
+      planName: "Admin",
+      quelle: "As admin, everything is unlocked",
+      kopf: { vor: "As admin, ", mark: "everything", nach: " is unlocked.", text: "Here you can see what students and teachers get in their plan." },
+      enthalten: "included in your account",
+      wasPlus: "What Plus can do",
+      satz: "As admin, everything is unlocked for you.",
+    },
   },
 };

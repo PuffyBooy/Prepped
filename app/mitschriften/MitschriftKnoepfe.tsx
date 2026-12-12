@@ -13,10 +13,10 @@ export default function MitschriftKnoepfe({ id, admin, verarbeitet, loeschbar }:
       {admin && (
         <>
           <a href={`/api/mitschriften/${id}`} className="knopf klein">
-            ⬇ Herunterladen
+            {t.herunterladen}
           </a>
           <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => starten(() => mitschriftStatus(id, !verarbeitet))}>
-            {verarbeitet ? "Wieder auf neu" : "✓ Verarbeitet"}
+            {verarbeitet ? t.wiederNeu : t.verarbeitet}
           </button>
         </>
       )}

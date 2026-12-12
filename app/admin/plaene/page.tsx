@@ -6,22 +6,29 @@ import { codeAnzeigen, plaeneLesen, startphaseLesen, startphaseStand } from "@/l
 import { codesListe, gueltigeZuweisungen, klassenZurAuswahl, schulenDerZuweisungen, schulenZurAuswahl, ZIEL_TEXT } from "@/lib/plaene-admin";
 import { schulenMitPersonen, schulFilterLesen } from "@/lib/schul-filter";
 import { sortierungLesen, vergleichen } from "@/lib/sortierung";
-import { AUFGABEN, datumDeutsch, FUNKTIONEN, FUNKTIONS_LISTE, GRENZEN, GRENZEN_LISTE } from "@/lib/plaene-katalog";
+import { AUFGABEN, datumDeutsch, FUNKTIONS_LISTE, GRENZEN_LISTE } from "@/lib/plaene-katalog";
 import { adminPflicht } from "@/lib/session";
 import { KI_MODELLE } from "@/lib/tutor";
-import { datumKurz, heuteInWien } from "@/lib/zeit";
+import { heuteInWien } from "@/lib/zeit";
 import { BeendenKnopf, CodeAktivKnopf, CodesFormular, PlanFormular, StartphaseFormular, ZuweisenFormular } from "./Formulare";
 import GruppenPassBereich from "./GruppenPassBereich";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { datumKurzIn } from "../system/datum";
+import { TEXTE } from "./texte";
 
-export const metadata = { title: "Pläne" };
-
-const GRUND_TEXT: Record<string, string> = { manuell: "von Hand", code: "Code", gruender: "Gründer", kauf: "Kauf" };
+export async function generateMetadata() {
+  return { title: TEXTE[await spracheAktuell()].titel };
+}
 
 /** Admin → Pläne (Etappe 3): Startphase, Pläne bearbeiten, Pläne zuweisen, Einlösecodes */
 const SPALTEN = ["plan", "an", "schule", "bis", "woher"] as const;
 
 export default async function PlaeneSeite({ searchParams }: { searchParams: Promise<{ schule?: string; klasse?: string; zschule?: string; sort?: string; richtung?: string }> }) {
   await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache];
+  const GRUND_TEXT = t.grund;
+  const datumKurz = (d: Parameters<typeof datumKurzIn>[0]) => datumKurzIn(d, sprache);
   const q = await searchParams;
   const vorSchule = idAusText(q.schule ?? "");
   const vorKlasse = idAusText(q.klasse ?? "");
@@ -54,52 +61,54 @@ export default async function PlaeneSeite({ searchParams }: { searchParams: Prom
       return vergleichen(a.planName, b.planName, r) || vergleichen(a.zielName, b.zielName, "auf");
     });
   const katalog = {
-    funktionen: FUNKTIONS_LISTE.map((id) => ({ id, name: FUNKTIONEN[id].name, text: FUNKTIONEN[id].text })),
-    grenzen: GRENZEN_LISTE.map((id) => ({ id, name: GRENZEN[id].name, einheit: GRENZEN[id].einheit })),
-    aufgaben: Object.entries(AUFGABEN).map(([id, name]) => ({ id, name })),
+    funktionen: FUNKTIONS_LISTE.map((id) => ({ id, name: t.funktionen[id].name, text: t.funktionen[id].text })),
+    grenzen: GRENZEN_LISTE.map((id) => ({ id, name: t.grenzen[id].name, einheit: t.grenzen[id].einheit })),
+    aufgaben: (Object.keys(AUFGABEN) as (keyof typeof AUFGABEN)[]).map((id) => ({ id, name: t.aufgaben[id] })),
     modelle: KI_MODELLE.map((m) => ({ id: m.id, name: m.name })),
   };
-  const planWahl = plaene.map((p) => ({ id: String(p.id), name: p.name + (p.aktiv ? "" : " (aus)") }));
+  const planWahl = plaene.map((p) => ({ id: String(p.id), name: p.name + (p.aktiv ? "" : t.aus) }));
   const vorwahl = vorSchule ? { art: "schule", id: String(vorSchule) } : vorKlasse ? { art: "klasse", id: String(vorKlasse) } : null;
 
   let standText: string;
-  if (!startphase.an) standText = "Ausgeschaltet.";
-  else if (stand.aktiv) standText = `Läuft noch ${stand.tageRest} ${stand.tageRest === 1 ? "Tag" : "Tage"} (bis ${datumDeutsch(stand.bis)}).`;
-  else standText = `Vorbei (seit ${datumDeutsch(stand.bis)}).`;
+  if (!startphase.an) standText = t.ausgeschaltet;
+  else if (stand.aktiv) standText = t.laeuftNoch(stand.tageRest, datumDeutsch(stand.bis));
+  else standText = t.vorbei(datumDeutsch(stand.bis));
 
   return (
     <div className="stapel" style={{ gap: 20 }}>
       <section className="sticker gerade la-startphase stapel" id="startphase">
         <div className="la-sp-kopf">
           <div>
-            <span className="la-kicker">Startphase</span>
+            <span className="la-kicker">{t.startphase}</span>
             <p className="klein" id="startphase-stand" data-aktiv={stand.aktiv ? "ja" : "nein"}>
               <b>{standText}</b>
-              {stand.vorankuendigung && " Banner und Mail zum Ende laufen schon."}
+              {stand.vorankuendigung && t.bannerLaeuft}
             </p>
           </div>
           {startphase.an && stand.aktiv && (
             <div className="la-sp-zahl" aria-hidden>
               <b>{stand.tageRest}</b>
-              <span>{stand.tageRest === 1 ? "Tag" : "Tage"}</span>
+              <span>{t.tage(stand.tageRest)}</span>
             </div>
           )}
         </div>
         <p className="leise klein">
-          In der Startphase hat jede:r alles aus Plus. Die KI-Grenzen pro Tag und die Kostenbremse gelten trotzdem.
-          {startphase.gruenderMonate > 0 && ` Gründer-Vorteil: Wer bis zum Ende registriert ist, hat danach noch ${startphase.gruenderMonate} ${startphase.gruenderMonate === 1 ? "Monat" : "Monate"} Plus.`}
+          {t.startphaseHilfe}
+          {startphase.gruenderMonate > 0 && t.gruender(startphase.gruenderMonate)}
         </p>
         <StartphaseFormular w={startphase} />
       </section>
 
       <section className="panel stapel" id="plaene">
-        <h2>Pläne</h2>
-        <p className="leise klein">Was jeder Plan kann. Wer mehrere Pläne hat, bekommt den besten. Modell leer = Vorgabe aus <Link href="/admin/ki">Admin → KI</Link>.</p>
+        <h2>{t.plaene}</h2>
+        <p className="leise klein">
+          {t.plaeneHilfe} <Link href="/admin/ki">{t.adminKi}</Link>.
+        </p>
         {plaene.map((p) => (
           <details key={p.id} className="stapel" open={p.schluessel === "plus"} id={`plan-${p.schluessel}`}>
             <summary>
               <b>{p.name}</b> <span className="leise klein">({p.schluessel})</span>
-              {!p.aktiv && <span className="abzeichen grau"> aus</span>}
+              {!p.aktiv && <span className="abzeichen grau">{t.abzeichenAus}</span>}
             </summary>
             <PlanFormular
               p={{
@@ -121,8 +130,8 @@ export default async function PlaeneSeite({ searchParams }: { searchParams: Prom
       <GruppenPassBereich />
 
       <section className="panel stapel" id="zuweisungen">
-        <h2>Zuweisungen</h2>
-        <p className="leise klein">Gib einer Person, Klasse oder Schule einen Plan. Bei Schulen zählen nur bestätigte Mitglieder.</p>
+        <h2>{t.zuweisungen}</h2>
+        <p className="leise klein">{t.zuweisungenHilfe}</p>
         <ZuweisenFormular
           plaene={planWahl}
           klassen={klassen.map((k) => ({ id: String(k.id), name: k.schuljahr ? `${k.name} (${k.schuljahr})` : k.name }))}
@@ -131,28 +140,28 @@ export default async function PlaeneSeite({ searchParams }: { searchParams: Prom
         />
         <SchulFilter schulen={filterSchulen} wert={zSchule === null ? "" : String(zSchule)} param="zschule" />
         {zuweisungenListe.length === 0 ? (
-          <p className="leise klein">{zuweisungen.length ? "Keine Zuweisung passt zur Schule." : "Noch keine gültigen Zuweisungen."}</p>
+          <p className="leise klein">{zuweisungen.length ? t.keinePasst : t.keineZuweisungen}</p>
         ) : (
           <div className="tabelle-wrap">
             <table id="zuweisungen-liste">
               <thead>
                 <tr>
                   <SortierKopf nach="plan" aktuell={sortierung} pfad="/admin/plaene" params={params}>
-                    Plan
+                    {t.plan}
                   </SortierKopf>
                   <SortierKopf nach="an" aktuell={sortierung} pfad="/admin/plaene" params={params}>
-                    An
+                    {t.an}
                   </SortierKopf>
                   <SortierKopf nach="schule" aktuell={sortierung} pfad="/admin/plaene" params={params}>
-                    Schule
+                    {t.schule}
                   </SortierKopf>
                   <SortierKopf nach="bis" aktuell={sortierung} pfad="/admin/plaene" params={params}>
-                    Bis
+                    {t.bis}
                   </SortierKopf>
                   <SortierKopf nach="woher" aktuell={sortierung} pfad="/admin/plaene" params={params}>
-                    Woher
+                    {t.woher}
                   </SortierKopf>
-                  <th>Notiz</th>
+                  <th>{t.notiz}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -161,11 +170,11 @@ export default async function PlaeneSeite({ searchParams }: { searchParams: Prom
                   <tr key={z.id} data-zuweisung={z.id}>
                     <td>{z.planName}</td>
                     <td>
-                      <span className="leise klein">{ZIEL_TEXT[z.zielArt] ?? z.zielArt}:</span>{" "}
+                      <span className="leise klein">{t.ziel[z.zielArt] ?? ZIEL_TEXT[z.zielArt] ?? z.zielArt}:</span>{" "}
                       {z.zielArt === "schule" ? <Link href={`/admin/schulen/${z.zielId}`}>{z.zielName}</Link> : z.zielName}
                     </td>
                     <td className="klein">{zSchulen.get(z.id)?.name ?? <span className="leise">–</span>}</td>
-                    <td className="klein">{z.bis ? datumKurz(z.bis) : "ohne Ende"}</td>
+                    <td className="klein">{z.bis ? datumKurz(z.bis) : t.ohneEnde}</td>
                     <td className="klein">{GRUND_TEXT[z.grund] ?? z.grund}</td>
                     <td className="klein">{z.notiz}</td>
                     <td>
@@ -180,21 +189,21 @@ export default async function PlaeneSeite({ searchParams }: { searchParams: Prom
       </section>
 
       <section className="panel stapel" id="codes">
-        <h2>Einlösecodes</h2>
-        <p className="leise klein">Codes zum Verschenken, z. B. für Gewinnspiele oder Pilotschulen. Einlösen kann man sie im eigenen Konto.</p>
+        <h2>{t.codesTitel}</h2>
+        <p className="leise klein">{t.codesHilfe}</p>
         <CodesFormular plaene={planWahl} />
         {codes.length === 0 ? (
-          <p className="leise klein">Noch keine Codes.</p>
+          <p className="leise klein">{t.keineCodes}</p>
         ) : (
           <div className="tabelle-wrap">
             <table id="codes-liste">
               <thead>
                 <tr>
-                  <th>Code</th>
-                  <th>Plan</th>
-                  <th>Eingelöst</th>
-                  <th>Einlösbar bis</th>
-                  <th>Notiz</th>
+                  <th>{t.code}</th>
+                  <th>{t.plan}</th>
+                  <th>{t.eingeloest}</th>
+                  <th>{t.einloesbarBis}</th>
+                  <th>{t.notiz}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -206,11 +215,11 @@ export default async function PlaeneSeite({ searchParams }: { searchParams: Prom
                     <tr key={c.id} data-code={c.code} className={c.aktiv && !abgelaufen ? undefined : "leise"}>
                       <td className="mono">
                         {anzeige}
-                        {!c.aktiv && <span className="abzeichen grau"> aus</span>}
-                        {c.aktiv && abgelaufen && <span className="abzeichen grau"> abgelaufen</span>}
+                        {!c.aktiv && <span className="abzeichen grau">{t.abzeichenAus}</span>}
+                        {c.aktiv && abgelaufen && <span className="abzeichen grau">{t.abgelaufen}</span>}
                       </td>
                       <td>
-                        {c.planName} <span className="leise klein">· {c.laufzeitTage} Tage</span>
+                        {c.planName} <span className="leise klein">{t.tageAnzahl(c.laufzeitTage)}</span>
                       </td>
                       <td>
                         {c.wer.length > 0 ? (
@@ -230,7 +239,7 @@ export default async function PlaeneSeite({ searchParams }: { searchParams: Prom
                           `${c.eingeloest}/${c.maxEinloesungen}`
                         )}
                       </td>
-                      <td className="klein">{c.gueltigBis ? datumDeutsch(c.gueltigBis) : "ohne Ende"}</td>
+                      <td className="klein">{c.gueltigBis ? datumDeutsch(c.gueltigBis) : t.ohneEnde}</td>
                       <td className="klein">{c.notiz}</td>
                       <td>
                         <CodeAktivKnopf id={c.id} code={anzeige} aktiv={c.aktiv} />

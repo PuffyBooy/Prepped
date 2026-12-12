@@ -542,3 +542,87 @@ export function einreichungEntschiedenEn(d: { name: string; dateiname: string; a
     linkZeigen: false,
   };
 }
+
+/* ---------------------------- Mails an Lehrkräfte und den Admin (Etappe 3) ---------------------------- */
+
+/** Erinnerung an die Lehrkraft vor einer Prüfung (lib/mail-vorlagen.ts mailLehrkraftPruefung) */
+export function lehrkraftPruefungEn(d: {
+  name: string;
+  art: string;
+  titel: string;
+  kurs: string;
+  datumText: string;
+  tage: number;
+  themen: { titel: string; seiten: number }[];
+  url: string;
+  abmeldenUrl: string;
+}): MailTeile {
+  const ohneSeiten = d.themen.filter((t) => t.seiten === 0);
+  const kein = d.themen.length === 0;
+  const k = ohneSeiten.length;
+  const problem = kein ? "No material has been assigned to this exam yet." : k ? `There are no published pages yet for ${ohneSeiten.map((t) => `“${t.titel}”`).join(", ")}.` : "";
+  const bereit = d.themen.length - k;
+  const a = art(d.art);
+  const tage = `${d.tage} ${d.tage === 1 ? "day" : "days"}`;
+  return {
+    sprache: "en",
+    betreff: `${d.titel} in ${tage}: ${kein ? "no material assigned yet" : k ? `${k} ${k === 1 ? "topic is" : "topics are"} missing pages` : "material is ready"} (${d.kurs})`,
+    vorschau: problem || "The material is ready.",
+    ueberzeile: `${gross(a)} · ${d.kurs}`,
+    titel: `The ${a} is in ${tage}. ${problem ? (kein ? "Material still missing." : "Almost everything is ready.") : "Everything is ready."}`,
+    unterzeile: `${d.titel} · ${datumEn(d.datumText)}`,
+    absaetze: [
+      `Hi ${d.name}, your students get a reminder with the material 7 days, 3 days and 1 day before.${kein ? " But nothing has been assigned yet." : k ? ` ${k === 1 ? "One topic is" : `${k} topics are`} still missing pages.` : ""}`,
+    ],
+    fortschritt: d.themen.length ? { wert: bereit, von: d.themen.length, text: "Topics with pages" } : undefined,
+    liste: d.themen.length
+      ? { eintraege: d.themen.map((t) => ({ text: t.titel, info: t.seiten === 0 ? "no published pages yet" : t.seiten === 1 ? "1 page" : `${t.seiten} pages`, erledigt: t.seiten > 0 })) }
+      : undefined,
+    hinweis: problem
+      ? [`${problem} Upload material and the AI builds study pages from it. Then you publish them.`, "gefahr", "upload"]
+      : ["The material is assigned and has pages. You don't need to do anything.", "erfolg"],
+    knopf: [problem ? "Add material" : "View course", d.url],
+    linkZeigen: false,
+    abmelden: d.abmeldenUrl,
+    grund: `You're getting this reminder because you teach ${d.kurs}.`,
+  };
+}
+
+/** Englische Teile einer Mail an die Lehrkräfte eines Kurses (lib/einreichungen.ts anKursLehrkraefte) */
+export type AnLehrkraftEn = {
+  betreff: string;
+  ueberzeile: string;
+  titel: string;
+  absaetze: string[];
+  fakten?: [string, string][];
+  knopf: string;
+};
+
+export function anLehrkraftEn(d: { name: string; zitat?: string; url: string; en: AnLehrkraftEn }): MailTeile {
+  return {
+    sprache: "en",
+    betreff: d.en.betreff,
+    vorschau: d.en.absaetze[0],
+    ueberzeile: d.en.ueberzeile,
+    titel: d.en.titel,
+    absaetze: [`Hi ${roh(d.name)}, ${d.en.absaetze[0]}`, ...d.en.absaetze.slice(1)],
+    fakten: d.en.fakten,
+    nachricht: d.zitat ? { label: "Request", text: `“${roh(d.zitat)}”`, gross: true } : undefined,
+    knopf: [d.en.knopf, d.url],
+    linkZeigen: false,
+  };
+}
+
+/** Test-Mail aus Admin → E-Mail (lib/mail-vorlagen.ts mailTest) */
+export function testEn(name: string, url: string): MailTeile {
+  return {
+    sprache: "en",
+    betreff: "Test: emails from Prepped are arriving",
+    vorschau: "Email sending is set up correctly.",
+    ueberzeile: "Test",
+    titel: "It works.",
+    absaetze: [`Hi ${name}, if you're reading this, email sending is set up correctly. That's all this email needs to do.`],
+    knopf: ["Go to settings", url],
+    linkZeigen: false,
+  };
+}

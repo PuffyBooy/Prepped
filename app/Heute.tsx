@@ -31,6 +31,7 @@ import { dranbleibenStand } from "@/lib/dranbleiben";
 import { planVon, startphaseStand } from "@/lib/plaene";
 import { SPRACHEN, type Sprache } from "@/lib/sprache";
 import { spracheAktuell } from "@/lib/sprache-server";
+import { meldung } from "@/lib/texte/meldungen";
 import { heuteInWien } from "@/lib/zeit";
 import { datumKurzIn, HEUTE_TEXTE } from "./heute-texte";
 
@@ -366,6 +367,7 @@ async function FuerLehrkraft({ ich, oben, app, sprache }: { ich: AktuellerNutzer
   // Admin sieht hier nur Kurse, in denen er selbst unterrichtet – alle Kurse stehen im Admin-Bereich
   const kurse = ich.rolle === "admin" ? kurseAlle.filter((k) => k.lehrkraefte.some((l) => l.id === ich.id)) : kurseAlle;
   const neu = postfach.filter((e) => e.neu);
+  const l = HEUTE_TEXTE[sprache].lehrkraft;
   // Unter /pruefungen sehen Lehrkräfte alle Prüfungen der Schule – hier nur die der eigenen Kurse und die ohne Kurs (für alle/Klassen)
   const meineKursIds = new Set(kurse.map((k) => k.id));
   const kommend = aufteilen(pruefungen.filter((p) => !p.kursId || meineKursIds.has(p.kursId))).kommend.slice(0, 4);
@@ -374,10 +376,10 @@ async function FuerLehrkraft({ ich, oben, app, sprache }: { ich: AktuellerNutzer
   const unter = los
     ? losLegenUnter(los)
     : neu.length
-      ? `${neu.length === 1 ? "Ein neuer Eintrag" : `${neu.length} neue Einträge`} im Postfach.`
+      ? l.postfachNeu(neu.length)
       : kommend[0]
-        ? `Nächste Prüfung: ${kommend[0].titel || ART_KURZ[kommend[0].art]} ${kommend[0].fachName} – ${klein(abstandText(kommend[0].datum))}.`
-        : "Alles erledigt. Schönen Tag!";
+        ? l.naechste(kommend[0].titel || artIn(kommend[0].art, sprache), kommend[0].fachName, klein(abstandIn(kommend[0].datum, sprache)))
+        : l.allesErledigt;
 
   return (
     <main className="seite seite-breit heute">
@@ -388,9 +390,9 @@ async function FuerLehrkraft({ ich, oben, app, sprache }: { ich: AktuellerNutzer
       {los && <LosLegen stand={los} />}
 
       <div className="heute-raster">
-        <Karte titel="Postfach" mehr={{ href: "/postfach", text: "Alles ansehen" }}>
+        <Karte titel={l.postfach} mehr={{ href: "/postfach", text: l.allesAnsehen }}>
           {neu.length === 0 ? (
-            <p className="leise">Nichts Neues.</p>
+            <p className="leise">{l.nichtsNeues}</p>
           ) : (
             <div className="heute-liste">
               {neu.slice(0, 5).map((e) => (
@@ -399,8 +401,8 @@ async function FuerLehrkraft({ ich, oben, app, sprache }: { ich: AktuellerNutzer
                     <Ikon name={e.art === "frage" ? "frage" : e.art === "wunsch" ? "wuensche" : e.art === "einreichung" ? "einreichungen" : e.art === "vorschlag" ? "stoff" : "postfach"} />
                   </span>
                   <span className="heute-was">
-                    <b>{e.titel}</b>
-                    <small>{e.text}</small>
+                    <b>{meldung(e.titel, sprache)}</b>
+                    <small>{meldung(e.text, sprache)}</small>
                   </span>
                 </Link>
               ))}
@@ -410,11 +412,12 @@ async function FuerLehrkraft({ ich, oben, app, sprache }: { ich: AktuellerNutzer
 
         {/* ohne Kurs steht „Kurs anlegen“ schon in „So legst du los“ */}
         {(kurse.length > 0 || !los) && (
-          <Karte titel="Meine Kurse" mehr={{ href: "/unterricht", text: "Unterricht" }}>
+          <Karte titel={l.meineKurse} mehr={{ href: "/unterricht", text: l.unterricht }}>
             {kurse.length === 0 ? (
               <p className="leise">
-                Noch keine Kurse. <Link href="/unterricht/kurs-neu">Kurs anlegen</Link> – oder erst mal mit einem{" "}
-                <Link href="/unterricht#kurse">Beispielkurs</Link> ausprobieren.
+                {l.keineKurse} <Link href="/unterricht/kurs-neu">{l.kursAnlegen}</Link> {l.oderBeispiel}{" "}
+                <Link href="/unterricht#kurse">{l.beispielkurs}</Link>
+                {l.ausprobieren}
               </p>
             ) : (
               <div className="heute-liste">
@@ -426,7 +429,7 @@ async function FuerLehrkraft({ ich, oben, app, sprache }: { ich: AktuellerNutzer
                     <span className="heute-was">
                       <b>{k.anzeige}</b>
                       <small>
-                        {k.themen.length === 1 ? "1 Thema" : `${k.themen.length} Themen`}
+                        {l.themen(k.themen.length)}
                         {k.klassen.length ? ` · ${k.klassen.map((x) => x.name).join(", ")}` : ""}
                       </small>
                     </span>
@@ -437,9 +440,9 @@ async function FuerLehrkraft({ ich, oben, app, sprache }: { ich: AktuellerNutzer
           </Karte>
         )}
 
-        <Karte titel="Nächste Prüfungen" mehr={{ href: "/pruefungen", text: "Alle" }}>
+        <Karte titel={l.naechstePruefungen} mehr={{ href: "/pruefungen", text: l.alle }}>
           {kommend.length === 0 ? (
-            <p className="leise">Keine Prüfungen eingetragen.</p>
+            <p className="leise">{l.keinePruefungen}</p>
           ) : (
             <div className="heute-liste">
               {kommend.map((p) => (
@@ -449,43 +452,43 @@ async function FuerLehrkraft({ ich, oben, app, sprache }: { ich: AktuellerNutzer
           )}
         </Karte>
 
-        <Karte titel="Schnell erledigt">
+        <Karte titel={l.schnell}>
           <div className="heute-knoepfe">
             <Link href="/unterricht/stoff" className="heute-gross">
               <Ikon name="stoff" />
               <span>
-                <b>Lernseite bauen</b>
-                <small>aus deinem Material, mit KI</small>
+                <b>{l.lernseite}</b>
+                <small>{l.lernseiteUnter}</small>
               </span>
             </Link>
             <Link href="/unterricht" className="heute-gross">
               <Ikon name="stift" />
               <span>
-                <b>Aufgabenblatt</b>
-                <small>oder Mitteilung an einen Kurs</small>
+                <b>{l.blatt}</b>
+                <small>{l.blattUnter}</small>
               </span>
             </Link>
             <Link href="/unterricht/termine" className="heute-gross">
               <Ikon name="termine" />
               <span>
-                <b>Termine einlesen</b>
-                <small>Schularbeitsplan als Foto/PDF</small>
+                <b>{l.termine}</b>
+                <small>{l.termineUnter}</small>
               </span>
             </Link>
             {ich.rolle === "admin" ? (
               <Link href="/admin" className="heute-gross">
                 <Ikon name="einstellungen" />
                 <span>
-                  <b>Admin</b>
-                  <small>Übersicht, Personen, System</small>
+                  <b>{l.admin}</b>
+                  <small>{l.adminUnter}</small>
                 </span>
               </Link>
             ) : (
               <Link href="/unterricht/einladungen" className="heute-gross">
                 <Ikon name="einladungen" />
                 <span>
-                  <b>Einladen</b>
-                  <small>Schüler:innen per Link oder Code</small>
+                  <b>{l.einladen}</b>
+                  <small>{l.einladenUnter}</small>
                 </span>
               </Link>
             )}

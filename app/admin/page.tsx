@@ -13,8 +13,10 @@ import { fehlendeAngaben } from "@/lib/rechtliches";
 import { schulenUeberSchwelle } from "@/lib/schulen-admin";
 import { adminPflicht } from "@/lib/session";
 import { statusLesen } from "@/lib/system";
+import { SPRACHEN } from "@/lib/sprache";
+import { spracheAktuell } from "@/lib/sprache-server";
+import { begriff, TEXTE } from "./texte";
 
-const zahl = (n: number) => n.toLocaleString("de-AT");
 const anzahl = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
 
 type Punkt = { id: string; zahl: number; text: string; unter: string; href: string; knopf: string };
@@ -28,6 +30,9 @@ type Hinweis = { text: string; unter?: string; href: string; knopf: string };
 export default async function AdminStart() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
+  const sprache = await spracheAktuell();
+  const t = TEXTE[sprache].ue;
+  const zahl = (n: number) => n.toLocaleString(SPRACHEN[sprache].intl);
   const n = sql<number>`count(*)::int`;
   const [u, faecher, [klassen], [kurse], [personen], [ohneStufe], startphase] = await Promise.all([
     adminUebersichtLesen(),
@@ -53,76 +58,66 @@ export default async function AdminStart() {
     statusLesen(),
     schulenUeberSchwelle().catch(() => 0),
   ]);
-  const systemFehler = system.kacheln.filter((k) => k.ampel === "fehler").map((k) => k.name);
+  const systemFehler = system.kacheln.filter((k) => k.ampel === "fehler").map((k) => begriff(k.name, sprache));
 
   // Zu tun: was eine Zahl hat. Mit 0 wandert es in „Alles ruhig“.
   const punkte: Punkt[] = [
-    { id: "anfragen", zahl: u.anfragen, text: u.anfragen === 1 ? "Neue Schul-Anfrage" : "Neue Schul-Anfragen", unter: "Über „Als Schule anfragen“", href: "/admin/anfragen", knopf: "Ansehen" },
-    { id: "vorschlaege", zahl: u.vorschlaege, text: u.vorschlaege === 1 ? "Offener Vorschlag" : "Offene Vorschläge", unter: "Änderung an allgemeinem Stoff", href: "/admin/vorschlaege", knopf: "Prüfen" },
-    { id: "mitschriften", zahl: u.mitschriften, text: u.mitschriften === 1 ? "Neue Mitschrift" : "Neue Mitschriften", unter: "Von Schüler:innen hochgeladen", href: "/admin/mitschriften", knopf: "Ansehen" },
-    { id: "meldungen", zahl: u.meldungen, text: u.meldungen === 1 ? "Offene Meldung" : "Offene Meldungen", unter: "Fehler auf Lernseiten", href: "/admin/meldungen", knopf: "Ansehen" },
-    { id: "feedback", zahl: u.feedback, text: "Neues Feedback", unter: "Aus dem Feedback-Knopf", href: "/admin/feedback", knopf: "Lesen" },
-    { id: "wuensche", zahl: u.wuensche, text: u.wuensche === 1 ? "Offener Wunsch" : "Offene Wünsche", unter: "Stoff, den sich jemand wünscht", href: "/admin/wuensche", knopf: "Ansehen" },
-    { id: "fragen", zahl: fragen, text: fragen === 1 ? "Offene Frage für Lehrer" : "Offene Fragen für Lehrer", unter: "Noch nicht beantwortet", href: "/fragen", knopf: "Ansehen" },
-    { id: "probleme", zahl: u.probleme, text: u.probleme === 1 ? "Problem im Protokoll" : "Probleme im Protokoll", unter: "Warnungen oder Fehler, letzte 7 Tage", href: "/admin/protokoll?stufe=fehler", knopf: "Ansehen" },
+    { id: "anfragen", zahl: u.anfragen, text: t.punkte.anfragen(u.anfragen), unter: t.unter.anfragen, href: "/admin/anfragen", knopf: t.ansehen },
+    { id: "vorschlaege", zahl: u.vorschlaege, text: t.punkte.vorschlaege(u.vorschlaege), unter: t.unter.vorschlaege, href: "/admin/vorschlaege", knopf: t.pruefen },
+    { id: "mitschriften", zahl: u.mitschriften, text: t.punkte.mitschriften(u.mitschriften), unter: t.unter.mitschriften, href: "/admin/mitschriften", knopf: t.ansehen },
+    { id: "meldungen", zahl: u.meldungen, text: t.punkte.meldungen(u.meldungen), unter: t.unter.meldungen, href: "/admin/meldungen", knopf: t.ansehen },
+    { id: "feedback", zahl: u.feedback, text: t.punkte.feedback(u.feedback), unter: t.unter.feedback, href: "/admin/feedback", knopf: t.lesen },
+    { id: "wuensche", zahl: u.wuensche, text: t.punkte.wuensche(u.wuensche), unter: t.unter.wuensche, href: "/admin/wuensche", knopf: t.ansehen },
+    { id: "fragen", zahl: fragen, text: t.punkte.fragen(fragen), unter: t.unter.fragen, href: "/fragen", knopf: t.ansehen },
+    { id: "probleme", zahl: u.probleme, text: t.punkte.probleme(u.probleme), unter: t.unter.probleme, href: "/admin/protokoll?stufe=fehler", knopf: t.ansehen },
   ];
-  const ruhigText: Record<string, [string, string]> = {
-    anfragen: ["Schul-Anfragen", "Schul-Anfrage"],
-    vorschlaege: ["Vorschläge", "Vorschlag"],
-    mitschriften: ["neue Mitschriften", "neue Mitschrift"],
-    meldungen: ["Meldungen", "Meldung"],
-    feedback: ["Feedback", "Feedback"],
-    wuensche: ["offene Wünsche", "offener Wunsch"],
-    fragen: ["Fragen für Lehrer", "Frage für Lehrer"],
-    probleme: ["Probleme im Protokoll", "Problem im Protokoll"],
-  };
   const hinweise = [
     ohneStufe.n > 0 && {
-      text: ohneStufe.n === 1 ? "Eine Klasse ohne Stufe" : `${ohneStufe.n} Klassen ohne Stufe`,
-      unter: "Die Schüler sehen dann keinen Stoff ihrer Klasse",
+      text: t.ohneStufe(ohneStufe.n),
+      unter: t.ohneStufeUnter,
       href: "/admin/klassen",
-      knopf: "Ergänzen",
+      knopf: t.ergaenzen,
     },
-    schulen > 0 && { text: `${schulen === 1 ? "Eine Schule" : `${schulen} Schulen`} über der Schwelle`, unter: "Aktive Schüler, noch nicht offiziell", href: "/admin/schulen?ueber=1", knopf: "Ansehen" },
-    systemFehler.length > 0 && { text: "Problem am Server", unter: systemFehler.join(", "), href: "/admin/system", knopf: "Ansehen" },
-    fehlt.length > 0 && { text: "Impressum unvollständig", unter: `${fehlt.join(", ")} fehlen`, href: "/admin/rechtliches", knopf: "Ergänzen" },
-    !mailAn && { text: "E-Mail ist nicht eingerichtet", unter: "Willkommens-Mails, „Passwort vergessen“ und Einladungen gehen nicht raus", href: "/admin/email", knopf: "Einrichten" },
-    mailAn && !mail.empfaenger && { text: "Kein Empfänger für Benachrichtigungen", href: "/admin/email", knopf: "Eintragen" },
+    schulen > 0 && { text: t.schwelle(schulen), unter: t.schwelleUnter, href: "/admin/schulen?ueber=1", knopf: t.ansehen },
+    systemFehler.length > 0 && { text: t.server, unter: systemFehler.join(", "), href: "/admin/system", knopf: t.ansehen },
+    fehlt.length > 0 && { text: t.impressum, unter: t.impressumFehlt(fehlt.map((f) => begriff(f, sprache)).join(", ")), href: "/admin/rechtliches", knopf: t.ergaenzen },
+    !mailAn && { text: t.mailAus, unter: t.mailAusUnter, href: "/admin/email", knopf: t.einrichten },
+    mailAn && !mail.empfaenger && { text: t.keinEmpfaenger, href: "/admin/email", knopf: t.eintragen },
     (u.gedrosselt || u.schulenGedrosselt > 0) && {
-      text: u.gedrosselt ? "KI gedrosselt" : `${u.schulenGedrosselt} ${u.schulenGedrosselt === 1 ? "Schule" : "Schulen"} gedrosselt`,
-      unter: "Das KI-Budget ist aufgebraucht",
+      text: u.gedrosselt ? t.gedrosselt : t.schulenGedrosselt(u.schulenGedrosselt),
+      unter: t.budgetAus,
       href: "/admin/nutzung#kostenbremse",
-      knopf: "Ansehen",
+      knopf: t.ansehen,
     },
   ].filter(Boolean) as Hinweis[];
   const offen = punkte.filter((p) => p.zahl > 0);
   const ruhig = punkte.filter((p) => p.zahl === 0);
 
   const bremse = !u.bremseAn
-    ? "Bremse aus"
+    ? t.bremseAus
     : u.kiBudget > 0
-      ? `${u.kiProzent} % von ${dollar(u.kiBudget)}${u.gedrosselt ? " – gedrosselt!" : ""}`
-      : "kein Gesamtbudget";
+      ? t.bremse(u.kiProzent, dollar(u.kiBudget), u.gedrosselt)
+      : t.keinBudget;
   const bestand = [
-    { zahl: faecher.length, text: "Fächer", href: "/admin/faecher", neu: "/admin/faecher?neu=fach" },
-    { zahl: klassen.n, text: "Klassen", href: "/admin/klassen", neu: "/admin/klassen?neu=klasse" },
-    { zahl: kurse.n, text: "Kurse", href: "/admin/kurse", neu: "/admin/kurse?neu=kurs" },
-    { zahl: personen.n, text: "Personen", href: "/admin/nutzer", neu: "/admin/einladungen" },
+    { zahl: faecher.length, text: t.bestand.faecher, href: "/admin/faecher", neu: "/admin/faecher?neu=fach" },
+    { zahl: klassen.n, text: t.bestand.klassen, href: "/admin/klassen", neu: "/admin/klassen?neu=klasse" },
+    { zahl: kurse.n, text: t.bestand.kurse, href: "/admin/kurse", neu: "/admin/kurse?neu=kurs" },
+    { zahl: personen.n, text: t.bestand.personen, href: "/admin/nutzer", neu: "/admin/einladungen" },
   ];
-  const heute = new Intl.DateTimeFormat("de-AT", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Vienna" }).format(new Date());
+  const heute = new Intl.DateTimeFormat(SPRACHEN[sprache].intl, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Vienna" }).format(new Date());
   const anzahlOffen = offen.length + hinweise.length;
 
   return (
     <div className="stapel" style={{ gap: 32 }}>
       <p className="la-unter leise" style={{ marginTop: -8, fontSize: 17 }}>
         {heute}
-        {startphase.aktiv && ` · Startphase läuft noch ${zahl(startphase.tageRest)} ${startphase.tageRest === 1 ? "Tag" : "Tage"}`}
+        {startphase.aktiv && t.startphase(zahl(startphase.tageRest), startphase.tageRest)}
       </p>
       <div className="la-ue-raster">
         <section className="sticker gerade la-zutun zu-tun" aria-labelledby="la-zutun-titel">
           <div className="la-zutun-kopf">
-            <h2 id="la-zutun-titel">Zu tun</h2>
-            {anzahlOffen > 0 ? <span className="abz neu">{anzahlOffen} offen</span> : <span className="abz live">alles erledigt</span>}
+            <h2 id="la-zutun-titel">{t.zuTun}</h2>
+            {anzahlOffen > 0 ? <span className="abz neu">{t.offen(anzahlOffen)}</span> : <span className="abz live">{t.erledigt}</span>}
           </div>
           {anzahlOffen > 0 && (
             <ul className="la-zutun-liste">
@@ -158,10 +153,10 @@ export default async function AdminStart() {
           )}
           {ruhig.length > 0 && (
             <p className="la-ruhig">
-              <span className="haken-box an" aria-hidden /> Alles ruhig:
+              <span className="haken-box an" aria-hidden /> {t.allesRuhig}
               {ruhig.map((p) => (
                 <Link key={p.id} href={p.href} data-kachel={p.id}>
-                  <b>0</b> {ruhigText[p.id][0]}
+                  <b>0</b> {t.ruhig[p.id]}
                 </Link>
               ))}
             </p>
@@ -170,19 +165,19 @@ export default async function AdminStart() {
 
         <section className="la-heute" aria-labelledby="la-heute-titel" id="uebersicht-heute">
           <span className="la-kicker" id="la-heute-titel">
-            Heute
+            {t.heute}
           </span>
           <div className="la-heute-raster">
             <Link href="/admin/nutzer" className="la-heute-kachel" data-kachel="aktiv">
               <b>{zahl(u.aktivHeute)}</b>
-              <span>Schüler heute aktiv</span>
-              <small>{zahl(u.aktiv7Tage)} in 7 Tagen</small>
+              <span>{t.aktivHeute}</span>
+              <small>{t.in7Tagen(zahl(u.aktiv7Tage))}</small>
             </Link>
             <Link href="/admin/nutzung#kostenbremse" className={`la-heute-kachel${u.gedrosselt || u.schulenGedrosselt > 0 ? " wichtig" : ""}`} data-kachel="ki">
               <b>{dollar(u.kiHeute)}</b>
-              <span>KI-Kosten heute</span>
+              <span>{t.kiHeute}</span>
               <small>
-                Monat {dollar(u.kiMonat)} · {bremse}
+                {t.monat(dollar(u.kiMonat))} · {bremse}
               </small>
               {u.bremseAn && u.kiBudget > 0 && (
                 <span className="la-meter">
@@ -192,13 +187,13 @@ export default async function AdminStart() {
             </Link>
             <Link href="/admin/schulen" className="la-heute-kachel" data-kachel="schulen">
               <b>{zahl(u.neueSchulen)}</b>
-              <span>{u.neueSchulen === 1 ? "Neue Schule" : "Neue Schulen"}</span>
-              <small>in 7 Tagen</small>
+              <span>{t.neueSchulen(u.neueSchulen)}</span>
+              <small>{t.in7}</small>
             </Link>
             <Link href="/admin/einladungen" className="la-heute-kachel" data-kachel="einladungen">
               <b>{zahl(einladungen)}</b>
-              <span>{einladungen === 1 ? "Gültige Einladung" : "Gültige Einladungen"}</span>
-              <small>{zahl(neueNutzer)} neue Nutzer in 7 Tagen</small>
+              <span>{t.einladungen(einladungen)}</span>
+              <small>{t.neueNutzer(zahl(neueNutzer))}</small>
             </Link>
           </div>
         </section>
@@ -206,7 +201,7 @@ export default async function AdminStart() {
 
       <section className="stapel" style={{ gap: 14 }} aria-labelledby="bestand-titel">
         <h2 id="bestand-titel" style={{ fontSize: 26, fontWeight: 850, letterSpacing: "-0.045em" }}>
-          Bestand
+          {t.bestandTitel}
         </h2>
         <div className="la-bestand" id="uebersicht-bestand">
           {bestand.map((k) => (
@@ -215,9 +210,9 @@ export default async function AdminStart() {
                 <b>{zahl(k.zahl)}</b>
                 <span>{k.text}</span>
               </Link>
-              <Link href={k.neu} className="knopf geist klein la-bestand-neu" aria-label={`${k.text}: neu anlegen`}>
+              <Link href={k.neu} className="knopf geist klein la-bestand-neu" aria-label={t.neuAnlegen(k.text)}>
                 <Ikon name="plus" groesse={15} />
-                neu
+                {t.neu}
               </Link>
             </div>
           ))}
