@@ -1,10 +1,13 @@
 import "server-only";
+import { alias } from "drizzle-orm/pg-core";
 import { and, count, desc, eq, gte, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { klasse, meldung, stoffBau, stoffSeite, themaInfo, themaSichtbarkeit, user } from "@/lib/db/schema";
+import { alsSystem } from "@/lib/db/rls";
+import { gruppenAnfrage, klasse, klassenMitglied, lehrerFrage, meldung, mitschrift, stoffBau, stoffSeite, themaInfo, themaSichtbarkeit, user } from "@/lib/db/schema";
+import { gemeinsamDabei, hatBlockiert } from "@/lib/blockieren";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
 import { mitKennzeichen } from "@/lib/kennzeichen";
-import { mailMeldungAntwort } from "@/lib/mail-vorlagen";
+import { mailMeldungAntwort, mailMeldungEntscheidung } from "@/lib/mail-vorlagen";
 import { anzeigeNameSql } from "@/lib/nutzer-suche";
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import { seiteEinstellungen } from "@/lib/stoff";
@@ -20,6 +23,14 @@ import { seiteEinstellungen } from "@/lib/stoff";
  * Die Entscheidung steht im Postfach der Person; mit Begründung geht sie auch per Mail (wenn echte Adresse).
  *
  * Grenze gegen Spam: höchstens PRO_STUNDE Meldungen pro Person und Stunde, PRO_TAG pro Tag.
+ *
+ * Kinderschutz (DSA Art. 16/17, Schalter „melden“): Melden auch von Personen, Gruppen und Gruppeninhalten (Dateien,
+ * Fragen, Einladungen) – art, ziel_user_id (betroffene Person), objekt_id, objekt_text (was zu sehen war). Der Server
+ * prüft, dass die meldende Person das Gemeldete wirklich sehen kann (meldeZielLesen). Entscheidung im selben Postfach:
+ * „Entfernen“ nimmt Dateien aus der Gruppe, löscht Fragen und zieht Einladungen zurück; bei Personen und Gruppen handelt
+ * der Admin auf deren Seite (sperren, löschen) und hält die Entscheidung hier fest. Die meldende Person erfährt die
+ * Entscheidung (Postfach, mit Begründung auch per Mail); bei Entfernung auch die betroffene Person – ohne zu erfahren,
+ * wer gemeldet hat.
  */
 
 /** Gründe, die eine Person wählen kann (die Vorprüfung setzt „vorpruefung“ selbst) */
@@ -31,7 +42,25 @@ export const GRUND_TEXT: Record<string, string> = {
   urheberrecht: "Urheberrecht verletzt",
   anderes: "Etwas anderes",
   vorpruefung: "Vorprüfung",
+  belaestigung: "Belästigung oder Mobbing",
+  unangemessen: "Unangemessene Inhalte",
+  spam: "Spam",
 };
+
+/** Kinderschutz: was man außer Lernseiten melden kann */
+export const MELDE_ARTEN = ["person", "gruppe", "datei", "frage", "einladung"] as const;
+export type MeldeArt = (typeof MELDE_ARTEN)[number];
+export const ART_TEXT: Record<string, string> = { seite: "Lernseite", person: "Person", gruppe: "Gruppe", datei: "Datei in einer Gruppe", frage: "Frage in einer Gruppe", einladung: "Einladung" };
+/** Gründe beim Melden von Personen und Gruppeninhalten */
+export const KONTAKT_GRUENDE = ["belaestigung", "unangemessen", "spam", "urheberrecht", "anderes"] as const;
+export type KontaktGrund = (typeof KONTAKT_GRUENDE)[number];
+
+export function istMeldeArt(a: string): a is MeldeArt {
+  return (MELDE_ARTEN as readonly string[]).includes(a);
+}
+export function istKontaktGrund(g: string): g is KontaktGrund {
+  return (KONTAKT_GRUENDE as readonly string[]).includes(g);
+}
 
 export const MELDUNG_STATUS = ["neu", "ausgeblendet", "erledigt", "abgelehnt"] as const;
 export type MeldungStatus = (typeof MELDUNG_STATUS)[number];
@@ -42,6 +71,12 @@ const ENTSCHEIDUNG_TEXT: Record<Exclude<MeldungStatus, "neu">, string> = {
   ausgeblendet: "Wir haben die Seite ausgeblendet.",
   erledigt: "Wir haben es uns angesehen und korrigiert.",
   abgelehnt: "Wir haben es uns angesehen und lassen die Seite so.",
+};
+/** … bei Meldungen zu Personen, Gruppen und Gruppeninhalten */
+const ENTSCHEIDUNG_KONTAKT: Record<Exclude<MeldungStatus, "neu">, string> = {
+  ausgeblendet: "Wir haben es geprüft und entfernt.",
+  erledigt: "Wir haben es geprüft und uns darum gekümmert.",
+  abgelehnt: "Wir haben es geprüft und nichts entfernt.",
 };
 
 export const TEXT_MAX = 1000;
@@ -77,14 +112,18 @@ export async function meldungAnlegen(d: {
   userId: string | null;
   themaId: string;
   seiteId: number | null;
-  grund: MeldeGrund | "vorpruefung";
+  grund: MeldeGrund | KontaktGrund | "vorpruefung";
   text: string;
   pfad: string;
   klasseId?: number | null;
   stoffBauId?: number | null;
   quelle?: "person" | "vorpruefung";
+  art?: "seite" | MeldeArt;
+  zielUserId?: string | null;
+  objektId?: number | null;
+  objektText?: string;
 }) {
-  const klasseId = d.klasseId !== undefined ? d.klasseId : (await themaKiInfo(d.themaId)).klasseId;
+  const klasseId = d.klasseId !== undefined ? d.klasseId : d.themaId ? (await themaKiInfo(d.themaId)).klasseId : null;
   const [z] = await db
     .insert(meldung)
     .values({
@@ -97,6 +136,10 @@ export async function meldungAnlegen(d: {
       quelle: d.quelle ?? "person",
       text: d.text.trim().slice(0, TEXT_MAX),
       pfad: d.pfad.slice(0, 300),
+      art: d.art ?? "seite",
+      zielUserId: d.zielUserId ?? null,
+      objektId: d.objektId ?? null,
+      objektText: (d.objektText ?? "").slice(0, 2000),
     })
     .returning({ id: meldung.id });
   return z;
@@ -112,6 +155,9 @@ export async function meldungenOffenAnzahl() {
 }
 
 export const PRO_SEITE = 50;
+
+/** die betroffene Person einer Meldung (zweiter Bezug auf „user“) */
+const betroffen = alias(user, "betroffen");
 
 /** Liste für den Admin, neueste zuerst; dazu Zähler je Status */
 export async function meldungenLesen({ status, seite = 0 }: { status?: string; seite?: number }) {
@@ -142,9 +188,17 @@ export async function meldungenLesen({ status, seite = 0 }: { status?: string; s
         seiteTitel: stoffSeite.titel,
         seiteSichtbar: stoffSeite.sichtbar,
         gruppe: klasse.name,
+        art: meldung.art,
+        objektId: meldung.objektId,
+        objektText: meldung.objektText,
+        zielUserId: meldung.zielUserId,
+        zielName: sql<string | null>`coalesce(nullif(trim(${betroffen.vorname} || ' ' || ${betroffen.nachname}), ''), ${betroffen.displayUsername}, ${betroffen.username})`,
+        zielNummer: betroffen.nummer,
+        zielUnter14: sql<boolean>`coalesce(${betroffen.mind14} = false, false)`,
       })
       .from(meldung)
       .leftJoin(user, eq(user.id, meldung.userId))
+      .leftJoin(betroffen, eq(betroffen.id, meldung.zielUserId))
       .leftJoin(stoffSeite, eq(stoffSeite.id, meldung.seiteId))
       .leftJoin(klasse, eq(klasse.id, meldung.klasseId))
       .where(bed)
@@ -206,41 +260,55 @@ export async function meldungInhaltAusblenden(m: { themaId: string; seiteId: num
   return "thema";
 }
 
+/** Mail an eine Person (nur echte Adresse, nicht Demo). Gibt zurück, ob sie eingereiht wurde. */
+async function mailAn(userId: string, bauen: (name: string, url: string) => Parameters<typeof mailEinreihen>[1], kampagne: string): Promise<boolean> {
+  const [u] = await db
+    .select({ email: user.email, demo: user.demoWelt, vorname: user.vorname, benutzername: user.displayUsername, username: user.username })
+    .from(user)
+    .where(eq(user.id, userId));
+  if (!u || u.demo || !u.email || istPlatzhalterEmail(u.email)) return false;
+  const url = mitKennzeichen(await seitenUrl("/postfach"), { quelle: "email", medium: "benachrichtigung", kampagne });
+  return mailEinreihen(u.email, bauen(u.vorname || u.benutzername || u.username || "", url), "meldung");
+}
+
+/** Kurz, worum es bei einer Meldung ging (für Mail und Postfach), ohne die meldende Person zu nennen */
+export function meldungWas(m: { art: string; objektText: string }): string {
+  const t = m.objektText.length > 80 ? `${m.objektText.slice(0, 80)} …` : m.objektText;
+  if (m.art === "datei") return `die Datei „${t}“`;
+  if (m.art === "frage") return `die Frage „${t}“`;
+  if (m.art === "einladung") return `die Einladung ${t}`;
+  if (m.art === "gruppe") return `die Gruppe „${t}“`;
+  if (m.art === "person") return `das Profil ${t}`;
+  return t || "die Lernseite";
+}
+
 /**
- * Entscheidung speichern: Status, Begründung (optional), wer und wann. Mit Begründung bekommt die Person eine Mail
- * (wenn echte Adresse); im Postfach steht die Entscheidung immer. Gibt zurück, ob eine Mail rausging.
+ * Entscheidung speichern: Status, Begründung (optional), wer und wann. Mit Begründung bekommt die meldende Person eine
+ * Mail (wenn echte Adresse); im Postfach steht die Entscheidung immer. Bei Personen, Gruppen und Gruppeninhalten mit
+ * „entfernt“ (Status ausgeblendet) bekommt auch die betroffene Person Bescheid (Postfach und Mail, DSA Art. 17).
  */
 export async function meldungEntscheiden(
   id: number,
   status: Exclude<MeldungStatus, "neu">,
   antwort: string,
   vonId: string,
-): Promise<{ mail: boolean; userId: string | null; themaId: string; seiteId: number | null; klasseId: number | null } | null> {
+): Promise<{ mail: boolean; mailBetroffen: boolean; userId: string | null; themaId: string; seiteId: number | null; klasseId: number | null } | null> {
   const m = await meldungZuId(id);
   if (!m) return null;
   const text = antwort.trim().slice(0, ANTWORT_MAX);
   await db.update(meldung).set({ status, antwort: text, bearbeitetAm: new Date(), bearbeitetVon: vonId }).where(eq(meldung.id, id));
   let mail = false;
-  if (m.userId && text) {
-    const [u] = await db
-      .select({ email: user.email, demo: user.demoWelt, vorname: user.vorname, benutzername: user.displayUsername, username: user.username })
-      .from(user)
-      .where(eq(user.id, m.userId));
-    if (u && !u.demo && u.email && !istPlatzhalterEmail(u.email)) {
-      mail = await mailEinreihen(
-        u.email,
-        mailMeldungAntwort({
-          name: u.vorname || u.benutzername || u.username || "",
-          text: m.text,
-          status,
-          antwort: text,
-          url: mitKennzeichen(await seitenUrl("/postfach"), { quelle: "email", medium: "benachrichtigung", kampagne: "meldung_antwort" }),
-        }),
-        "meldung",
-      );
-    }
+  let mailBetroffen = false;
+  if (m.art === "seite") {
+    if (m.userId && text)
+      mail = await mailAn(m.userId, (name, url) => mailMeldungAntwort({ name, text: m.text, status, antwort: text, url }), "meldung_antwort");
+  } else {
+    const was = meldungWas(m);
+    if (m.userId && text) mail = await mailAn(m.userId, (name, url) => mailMeldungEntscheidung({ name, rolle: "meldend", was, status, antwort: text, url }), "meldung_antwort");
+    if (status === "ausgeblendet" && m.zielUserId && m.zielUserId !== m.userId)
+      mailBetroffen = await mailAn(m.zielUserId, (name, url) => mailMeldungEntscheidung({ name, rolle: "betroffen", was, status, antwort: text, url }), "meldung_entfernt");
   }
-  return { mail, userId: m.userId, themaId: m.themaId, seiteId: m.seiteId, klasseId: m.klasseId };
+  return { mail, mailBetroffen, userId: m.userId, themaId: m.themaId, seiteId: m.seiteId, klasseId: m.klasseId };
 }
 
 /** Wieder auf „neu“ (z. B. aus Versehen erledigt) – die Begründung bleibt stehen */
@@ -251,13 +319,111 @@ export async function meldungWiederOeffnen(id: number) {
 /** Für das Postfach der Person: Entscheidungen zu eigenen Meldungen der letzten Tage */
 export async function meldungAntwortenFuer(userId: string, seit: Date) {
   const zeilen = await db
-    .select({ id: meldung.id, text: meldung.text, grund: meldung.grund, status: meldung.status, antwort: meldung.antwort, am: meldung.bearbeitetAm, pfad: meldung.pfad })
+    .select({ id: meldung.id, text: meldung.text, grund: meldung.grund, status: meldung.status, antwort: meldung.antwort, am: meldung.bearbeitetAm, pfad: meldung.pfad, art: meldung.art, objektText: meldung.objektText })
     .from(meldung)
     .where(and(eq(meldung.userId, userId), eq(meldung.quelle, "person"), ne(meldung.status, "neu"), gte(meldung.bearbeitetAm, seit)))
     .orderBy(desc(meldung.bearbeitetAm))
     .limit(20);
   return zeilen.map((z) => ({
     ...z,
-    entscheidung: ENTSCHEIDUNG_TEXT[z.status as Exclude<MeldungStatus, "neu">] ?? "",
+    was: z.art === "seite" ? null : meldungWas(z),
+    entscheidung: (z.art === "seite" ? ENTSCHEIDUNG_TEXT : ENTSCHEIDUNG_KONTAKT)[z.status as Exclude<MeldungStatus, "neu">] ?? "",
   }));
+}
+
+/** Für das Postfach der betroffenen Person: was nach einer Meldung entfernt wurde (ohne die meldende Person) */
+export async function meldungenUeberMich(userId: string, seit: Date) {
+  return db
+    .select({ id: meldung.id, art: meldung.art, objektText: meldung.objektText, antwort: meldung.antwort, am: meldung.bearbeitetAm })
+    .from(meldung)
+    .where(and(eq(meldung.zielUserId, userId), ne(meldung.art, "seite"), eq(meldung.status, "ausgeblendet"), gte(meldung.bearbeitetAm, seit)))
+    .orderBy(desc(meldung.bearbeitetAm))
+    .limit(20);
+}
+
+export type MeldeZiel = { zielUserId: string | null; klasseId: number | null; objektId: number | null; objektText: string; pfad: string };
+
+/** Mitglied in der Klasse/Gruppe? */
+async function mitgliedIn(klasseId: number, userId: string) {
+  const [z] = await db.select({ r: klassenMitglied.rolle }).from(klassenMitglied).where(and(eq(klassenMitglied.klasseId, klasseId), eq(klassenMitglied.userId, userId)));
+  return Boolean(z);
+}
+
+const benutzernameSql = sql<string>`coalesce(${user.displayUsername}, ${user.username}, '')`;
+
+/**
+ * Was gemeldet werden soll – nur, wenn die meldende Person es sehen kann (sonst null = „gibt es nicht“):
+ *   person    ziel = user.id: gemeinsame Klasse/Gruppe, eine Einladung von ihr an mich oder von mir blockiert
+ *   gruppe    ziel = klasse.id: Mitglied oder eingeladen
+ *   datei     ziel = mitschrift.id in einer Gruppe, in der ich bin
+ *   frage     ziel = lehrer_frage.id in einer Gruppe, in der ich bin
+ *   einladung ziel = gruppen_anfrage.id an mich
+ */
+export async function meldeZielLesen(ich: { id: string; demo: number | null }, art: MeldeArt, ziel: string): Promise<MeldeZiel | null> {
+  const nr = /^\d{1,9}$/.test(ziel) ? Number(ziel) : null;
+  if (art === "person") {
+    if (ziel === ich.id) return null;
+    const [u] = await db
+      .select({ id: user.id, benutzername: benutzernameSql, vorname: user.vorname, nachname: user.nachname, demo: user.demoWelt })
+      .from(user)
+      .where(eq(user.id, ziel.slice(0, 100)));
+    if (!u || (u.demo ?? null) !== (ich.demo ?? null)) return null;
+    const [einladung] = await db
+      .select({ id: gruppenAnfrage.id })
+      .from(gruppenAnfrage)
+      .where(and(eq(gruppenAnfrage.userId, ich.id), eq(gruppenAnfrage.vonId, u.id)))
+      .limit(1);
+    if (!einladung && !(await gemeinsamDabei(ich.id, u.id)) && !(await hatBlockiert(ich.id, u.id))) return null;
+    const name = [u.vorname, u.nachname].filter(Boolean).join(" ");
+    return { zielUserId: u.id, klasseId: null, objektId: null, objektText: `@${u.benutzername}${name ? ` (${name})` : ""}`, pfad: `/@${u.benutzername}` };
+  }
+  if (nr === null) return null;
+  if (art === "gruppe") {
+    const [g] = await db.select({ id: klasse.id, name: klasse.name, demo: klasse.demoWelt, besitzer: klasse.besitzerId }).from(klasse).where(eq(klasse.id, nr));
+    if (!g || (g.demo ?? null) !== (ich.demo ?? null)) return null;
+    const [eingeladen] = await db.select({ id: gruppenAnfrage.id }).from(gruppenAnfrage).where(and(eq(gruppenAnfrage.klasseId, g.id), eq(gruppenAnfrage.userId, ich.id))).limit(1);
+    if (!eingeladen && !(await mitgliedIn(g.id, ich.id))) return null;
+    return { zielUserId: g.besitzer ?? null, klasseId: g.id, objektId: g.id, objektText: g.name, pfad: `/gruppen/${g.id}` };
+  }
+  if (art === "datei") {
+    const [d] = await alsSystem(() => db.select({ id: mitschrift.id, userId: mitschrift.userId, klasseId: mitschrift.klasseId, dateiname: mitschrift.dateiname }).from(mitschrift).where(eq(mitschrift.id, nr)));
+    if (!d?.klasseId || !(await mitgliedIn(d.klasseId, ich.id)) || d.userId === ich.id) return null;
+    return { zielUserId: d.userId, klasseId: d.klasseId, objektId: d.id, objektText: d.dateiname, pfad: `/gruppen/${d.klasseId}#dateien` };
+  }
+  if (art === "frage") {
+    const [f] = await db.select({ id: lehrerFrage.id, userId: lehrerFrage.userId, klasseId: lehrerFrage.klasseId, text: lehrerFrage.text }).from(lehrerFrage).where(eq(lehrerFrage.id, nr));
+    if (!f?.klasseId || !(await mitgliedIn(f.klasseId, ich.id)) || f.userId === ich.id) return null;
+    return { zielUserId: f.userId, klasseId: f.klasseId, objektId: f.id, objektText: f.text, pfad: `/fragen?gruppe=${f.klasseId}` };
+  }
+  const [a] = await db
+    .select({ id: gruppenAnfrage.id, userId: gruppenAnfrage.userId, vonId: gruppenAnfrage.vonId, klasseId: gruppenAnfrage.klasseId, gruppe: klasse.name })
+    .from(gruppenAnfrage)
+    .innerJoin(klasse, eq(klasse.id, gruppenAnfrage.klasseId))
+    .where(eq(gruppenAnfrage.id, nr));
+  if (!a || a.userId !== ich.id) return null;
+  const [von] = a.vonId ? await db.select({ n: benutzernameSql }).from(user).where(eq(user.id, a.vonId)) : [];
+  return { zielUserId: a.vonId, klasseId: a.klasseId, objektId: a.id, objektText: `in die Gruppe „${a.gruppe}“${von ? ` von @${von.n}` : ""}`, pfad: "/gruppen#anfragen" };
+}
+
+/**
+ * „Entfernen“ für Gruppeninhalte: Datei aus der Gruppe nehmen (bleibt bei der Person selbst), Frage löschen, Einladung
+ * zurückziehen. Personen und Gruppen: nichts automatisch (der Admin sperrt bzw. löscht auf deren Seite). Gibt einen
+ * kurzen Text fürs Protokoll zurück.
+ */
+export async function meldungInhaltEntfernen(m: { art: string; objektId: number | null }): Promise<string> {
+  if (!m.objektId) return "";
+  const id = m.objektId;
+  if (m.art === "datei") {
+    await alsSystem(() => db.update(mitschrift).set({ klasseId: null }).where(eq(mitschrift.id, id)));
+    return `Datei #${id} aus der Gruppe genommen`;
+  }
+  if (m.art === "frage") {
+    await db.delete(lehrerFrage).where(eq(lehrerFrage.id, id));
+    return `Frage #${id} gelöscht`;
+  }
+  if (m.art === "einladung") {
+    await db.update(gruppenAnfrage).set({ status: "zurueckgezogen", beantwortetAm: new Date() }).where(and(eq(gruppenAnfrage.id, id), eq(gruppenAnfrage.status, "offen")));
+    return `Einladung #${id} zurückgezogen`;
+  }
+  return "";
 }

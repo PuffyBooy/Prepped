@@ -942,6 +942,61 @@ export function mailMeldungAntwort(d: { name: string; text: string; status: "aus
   );
 }
 
+/**
+ * Kinderschutz (DSA Art. 17, lib/meldungen.ts): Entscheidung zu einer Meldung über eine Person, eine Gruppe oder einen
+ * Gruppeninhalt. rolle „meldend“: an die Person, die gemeldet hat; „betroffen“: an die Person, deren Inhalt entfernt wurde
+ * (ohne zu sagen, wer gemeldet hat). was = kurz, worum es ging (z. B. „die Datei „Mitschrift.pdf““).
+ */
+export function mailMeldungEntscheidung(d: {
+  name: string;
+  rolle: "meldend" | "betroffen";
+  was: string;
+  status: "ausgeblendet" | "erledigt" | "abgelehnt";
+  antwort: string;
+  url: string;
+}): MailInhalt {
+  const betroffen = d.rolle === "betroffen";
+  const satz = betroffen
+    ? `wir haben ${roh(d.was)} nach einer Meldung geprüft und entfernt. Warum, steht unten. Wenn du findest, dass das falsch ist, antworte einfach auf diese Mail.`
+    : {
+        ausgeblendet: `danke für deine Meldung zu ${roh(d.was)}. Wir haben es geprüft und entfernt.`,
+        erledigt: `danke für deine Meldung zu ${roh(d.was)}. Wir haben es geprüft und uns darum gekümmert.`,
+        abgelehnt: `danke für deine Meldung zu ${roh(d.was)}. Wir haben es geprüft und nichts entfernt. Warum, steht unten.`,
+      }[d.status];
+  const satzEn = betroffen
+    ? `after a report we checked ${roh(d.was)} and removed it. The reason is below. If you think this is wrong, just reply to this email.`
+    : {
+        ausgeblendet: `thanks for your report about ${roh(d.was)}. We checked it and removed it.`,
+        erledigt: `thanks for your report about ${roh(d.was)}. We checked it and took care of it.`,
+        abgelehnt: `thanks for your report about ${roh(d.was)}. We checked it and didn't remove anything. The reason is below.`,
+      }[d.status];
+  return mitEn(
+    mailBauen({
+      betreff: betroffen ? "Wir haben etwas von dir entfernt" : "Zu deiner Meldung",
+      vorschau: d.antwort.slice(0, 120),
+      ueberzeile: betroffen ? "Entscheidung" : "Meldung",
+      titel: betroffen ? "Etwas von dir wurde entfernt." : "Danke fürs Melden.",
+      absaetze: [`Hallo ${roh(d.name)}, ${satz}`],
+      nachricht: d.antwort ? { label: "Begründung", text: roh(d.antwort) } : undefined,
+      knopf: ["Zum Postfach", d.url],
+      linkZeigen: false,
+      grund: betroffen ? "Du bekommst diese Mail, weil wir nach einer Meldung etwas von dir entfernt haben." : "Du bekommst diese Mail, weil du in Prepped etwas gemeldet hast.",
+    }),
+    {
+      sprache: "en",
+      betreff: betroffen ? "We removed something of yours" : "About your report",
+      vorschau: d.antwort.slice(0, 120),
+      ueberzeile: betroffen ? "Decision" : "Report",
+      titel: betroffen ? "Something of yours was removed." : "Thanks for reporting.",
+      absaetze: [`Hi ${roh(d.name)}, ${satzEn}`],
+      nachricht: d.antwort ? { label: "Reason", text: roh(d.antwort) } : undefined,
+      knopf: ["Go to inbox", d.url],
+      linkZeigen: false,
+      grund: betroffen ? "You're getting this email because we removed something of yours after a report." : "You're getting this email because you reported something in Prepped.",
+    },
+  );
+}
+
 /** Einreichung angenommen / nicht übernommen (lib/einreichungen.ts) */
 export function mailEinreichungEntschieden(d: { name: string; dateiname: string; angenommen: boolean; antwort: string; url: string }): MailInhalt {
   return mitEn(

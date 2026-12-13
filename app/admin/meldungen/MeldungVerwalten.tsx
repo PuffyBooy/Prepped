@@ -7,9 +7,23 @@ import { TEXTE } from "./texte";
 
 /**
  * Pro Meldung: „Ausblenden“ (ein Klick: Seite bzw. Thema unsichtbar), „Erledigt“, „Ablehnen“ – optional mit Begründung,
- * die an die meldende Person geht. Bearbeitete Meldungen lassen sich wieder öffnen.
+ * die an die meldende Person geht. Kinderschutz-Meldungen: „Entfernen“ statt „Ausblenden“ (Begründung auch an die betroffene Person). Bearbeitete Meldungen lassen sich wieder öffnen.
  */
-export default function MeldungVerwalten({ id, status, person, hatEmail, ziel }: { id: number; status: string; person: boolean; hatEmail: boolean; ziel: "seite" | "thema" }) {
+export default function MeldungVerwalten({
+  id,
+  status,
+  person,
+  hatEmail,
+  ziel,
+}: {
+  id: number;
+  status: string;
+  person: boolean;
+  hatEmail: boolean;
+  /** seite/thema: Lernseite; sonst Kinderschutz-Meldung (Person, Gruppe, Datei, Frage, Einladung) */
+  ziel: "seite" | "thema" | "person" | "gruppe" | "datei" | "frage" | "einladung";
+}) {
+  const kontakt = ziel !== "seite" && ziel !== "thema";
   const t = TEXTE[useSprache()];
   const m = useMeldung();
   const router = useRouter();
@@ -49,10 +63,10 @@ export default function MeldungVerwalten({ id, status, person, hatEmail, ziel }:
           className="knopf warn klein"
           disabled={laeuft}
           data-aktion="ausblenden"
-          title={ziel === "seite" ? t.seiteTitel : t.themaTitel}
+          title={kontakt ? t.entfernenTitel[ziel] : ziel === "seite" ? t.seiteTitel : t.themaTitel}
           onClick={() => entscheiden("ausgeblendet")}
         >
-          {ziel === "seite" ? t.seiteAusblenden : t.themaAusblenden}
+          {kontakt ? t.entfernen[ziel] : ziel === "seite" ? t.seiteAusblenden : t.themaAusblenden}
         </button>
         <button type="button" className="knopf klein" disabled={laeuft} data-aktion="erledigt" onClick={() => entscheiden("erledigt")}>
           {t.erledigt}
@@ -79,7 +93,7 @@ export default function MeldungVerwalten({ id, status, person, hatEmail, ziel }:
             placeholder={t.begruendungPlatzhalter}
             aria-label={t.begruendungLabel}
           />
-          <span className="leise klein">{hatEmail ? t.perMail : t.keineMail}</span>
+          <span className="leise klein">{kontakt ? t.begruendungBeide : hatEmail ? t.perMail : t.keineMail}</span>
         </div>
       )}
       {ergebnis && <span className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{m(ergebnis.text)}</span>}

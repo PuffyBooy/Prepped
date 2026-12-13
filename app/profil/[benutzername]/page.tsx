@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import Avatar from "@/components/Avatar";
 import SchalterBeta from "@/components/SchalterBeta";
 import { EinladeRahmen, EinladeSticker } from "@/components/EinladeSchmuck";
+import { Blockieren, Melden } from "@/components/MeldenBlockieren";
 import { profilSchmuck } from "@/lib/einladen-programm";
 import { gruppenPfad } from "@/lib/kurz-id";
 import { miniProfil } from "@/lib/profil";
@@ -36,6 +37,8 @@ export default async function ProfilSeite({ params }: Props) {
   if (roh !== p.benutzername && roh.replace(/^@/, "") !== p.benutzername) redirect(`/@${p.benutzername}`);
   // Etappe 9: Sticker und Rahmen aus dem Einladungs-Programm (nur, wenn der Schalter für die Person, die schaut, an ist)
   const schmuck = (await schalterAn("einladen_programm", ich)) ? await profilSchmuck(p.id) : { stufen: [], rahmen: null };
+  // Kinderschutz (Schalter „melden“): Person melden oder blockieren (nicht in der Demo, nicht beim „Ansehen als“)
+  const meldenAn = !p.ichSelbst && !ich.demo && !ich.ansichtVon && (await schalterAn("melden", ich));
   return (
     <main className="seite profil-seite" data-profil={p.benutzername}>
       <section className="panel profil-karte">
@@ -89,6 +92,12 @@ export default async function ProfilSeite({ params }: Props) {
                 </li>
               ))}
             </ul>
+            {meldenAn && (
+              <div className="reihe" style={{ gap: 6, justifyContent: "center" }} data-test="profil-melden">
+                <Melden art="person" ziel={p.id} />
+                <Blockieren userId={p.id} name={p.name} blockiert={p.vonMirBlockiert} />
+              </div>
+            )}
           </div>
         )}
       </section>

@@ -9,6 +9,8 @@ import { FunktionGenutzt } from "@/components/NutzungPunkt";
 import PruefungKarte from "@/components/PruefungKarte";
 import WerLerntWas from "@/components/WerLerntWas";
 import ChallengeAbschnitt from "@/components/challenge/ChallengeAbschnitt";
+import { Blockieren, Melden } from "@/components/MeldenBlockieren";
+import { blockierteIds } from "@/lib/blockieren";
 import { qrSvg } from "@/lib/einladungen";
 import { offizielleKlassenDerPerson, schuljahrVon } from "@/lib/gruppen";
 import { faecherLesen, fachNamen } from "@/lib/inhalte";
@@ -106,6 +108,9 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
   ]);
   const bilder = Object.fromEntries(g.mitglieder.map((m) => [m.userId, personBild(m, avatarAn)]));
   const offeneAnfragen = nameEinladenAn ? await offeneAnfragenDerGruppe(g.id) : [];
+  // Kinderschutz (Schalter „melden“): Gruppe, Mitglieder, Dateien und Fragen melden; Mitglieder blockieren
+  const meldenAn = Boolean(rolle) && !ich.demo && !ich.ansichtVon && (await schalterAn("melden", ich));
+  const blockiert = meldenAn ? await blockierteIds(ich.id) : new Set<string>();
 
   // Fächer der Gruppe: aus Prüfungen und Kursen
   const fachSlugs = [...new Set([...pruefungen.map((p) => p.fach), ...kurse.map((k) => k.fach), ...kurseVerknuepft.map((k) => k.fach)])];
@@ -165,6 +170,11 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
           </p>
         )}
         {istGruppe && <GruppenPassHinweis ich={ich} klasseId={g.id} />}
+        {istGruppe && meldenAn && (
+          <span style={{ justifySelf: "start" }}>
+            <Melden art="gruppe" ziel={g.id} />
+          </span>
+        )}
         {!istGruppe && rolle === "lehrkraft" && (
           <Link href={`/unterricht/${g.id}`} className="klein">
             {t.klasseVerwalten}
@@ -384,8 +394,9 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
               <b>{t.fragenLehrer}</b>
               <span className="leise klein">{t.offen(offeneFragen.length)}</span>
               {offeneFragen.slice(0, 3).map((f) => (
-                <span key={f.id} className="klein">
-                  „{f.text}“
+                <span key={f.id} className="klein reihe" style={{ gap: 6, justifyContent: "space-between" }}>
+                  <span>„{f.text}“</span>
+                  {meldenAn && !f.vonMir && <Melden art="frage" ziel={f.id} />}
                 </span>
               ))}
               <Link href={`/fragen?gruppe=${g.id}`} className="knopf geist klein" style={{ justifySelf: "start" }}>
@@ -431,6 +442,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
                     {tx.datum(d.erstelltAm)} · {groesseText(d.groesse)}
                   </span>
                   {d.autor && <span className="leise klein">{t.von(d.autor)}</span>}
+                  {meldenAn && !d.vonMir && <Melden art="datei" ziel={d.id} />}
                 </div>
                 <a className="wunsch-text mono" href={`/api/mitschriften/${d.id}`} download>
                   {d.dateiname}
@@ -486,9 +498,17 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
                 {m.userId === ich.id && <span className="leise klein">{t.du}</span>}
                 </span>
               </span>
-              {istGruppe && rechte.mitgliederVerwalten && m.userId !== ich.id && (
-                <MitgliedKnoepfe klasseId={g.id} userId={m.userId} name={m.name} istAdmin={m.rolle === "gruppen_admin"} />
-              )}
+              <span className="reihe" style={{ gap: 6 }}>
+                {istGruppe && rechte.mitgliederVerwalten && m.userId !== ich.id && (
+                  <MitgliedKnoepfe klasseId={g.id} userId={m.userId} name={m.name} istAdmin={m.rolle === "gruppen_admin"} />
+                )}
+                {meldenAn && m.userId !== ich.id && m.rolle !== "lehrkraft" && (
+                  <span className="reihe" style={{ gap: 6 }} data-mitglied-melden={m.benutzername}>
+                    <Melden art="person" ziel={m.userId} />
+                    <Blockieren userId={m.userId} name={m.name} blockiert={blockiert.has(m.userId)} />
+                  </span>
+                )}
+              </span>
             </li>
           ))}
         </ul>

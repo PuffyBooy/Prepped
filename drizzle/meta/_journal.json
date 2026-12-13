@@ -484,6 +484,13 @@
       "when": 1797090786572,
       "tag": "0068_schalter_fertig",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797300000000,
+      "tag": "0071_melden_blockieren",
+      "breakpoints": true
     }
   ]
 }

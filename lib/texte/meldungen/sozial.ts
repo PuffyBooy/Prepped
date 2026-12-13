@@ -81,6 +81,19 @@ export const EN: Record<string, string> = {
     "Running. The AI is looking at your materials and building. This takes a few minutes.",
   "Die KI schaut sich deine Unterlagen an und meldet sich unten mit einem Vorschlag und Rückfragen.":
     "The AI is looking at your materials and will get back to you below with a suggestion and questions.",
+  // Kinderschutz: app/melden-aktion.ts, lib/blockieren.ts
+  "Danke, wir schauen es uns an. Du bekommst Bescheid in deinem Postfach.": "Thanks, we'll look into it. You'll hear back in your inbox.",
+  "Das kann man nicht melden.": "This can't be reported.",
+  "Das gibt es nicht (mehr).": "This doesn't exist (any more).",
+  "Melden ist gerade nicht eingeschaltet. Schreib uns über Kontakt.": "Reporting is switched off right now. Write to us via Contact.",
+  "Blockiert. Die Person kann dich nicht mehr einladen und sieht dein Profil nicht.": "Blocked. This person can no longer invite you and can't see your profile.",
+  "Blockierung aufgehoben.": "Unblocked.",
+  "Dich selbst kannst du nicht blockieren.": "You can't block yourself.",
+  "Diese Person gibt es nicht.": "This person doesn't exist.",
+  "Das Prepped-Team kannst du nicht blockieren. Schreib uns, wenn etwas nicht passt.": "You can't block the Prepped team. Write to us if something's wrong.",
+  "Du hast schon sehr viele Personen blockiert. Heb zuerst ein paar Blockierungen auf.": "You've already blocked a lot of people. Unblock a few first.",
+  "Unter 14 kannst du per Name nur Leute einladen, mit denen du schon in einer Klasse oder Gruppe bist. Gib sonst den Code der Gruppe weiter.":
+    "Under 14 you can only invite people by name who are already in a class or group with you. Otherwise, share the group's code.",
 };
 
 /** Meldungen mit wechselnden Teilen: Muster → Ersetzung ($1 …) */

@@ -79,6 +79,12 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  melden: {
+    name: "Melden und Blockieren",
+    beschreibung: "Personen, Gruppen, Dateien, Fragen und Einladungen melden (landet unter Postfach → Meldungen) und Personen blockieren (keine Einladungen, kein Profil). Für alle, auch unter 14 – nur im Notfall abschalten.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
   eltern_zustimmung: {
     name: "Eltern-Zustimmung unter 14",
     beschreibung: "Frage „Bist du mindestens 14?“; unter 14 gehen KI-Funktionen (Tutor, Upload) erst nach der Zustimmung der Eltern per Mail-Link.",
