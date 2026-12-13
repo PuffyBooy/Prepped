@@ -37,7 +37,7 @@ export default async function BestaetigenSeite({ searchParams }: Props) {
         </div>
       }
     >
-      <BestaetigenFormular email={ich.email} weiter={weiter} minuten={CODE_MINUTEN} />
+      <BestaetigenFormular email={ich.email} weiter={weiter} minuten={CODE_MINUTEN} rolle={ich.rolle} />
     </AuthRahmen>
   );
 }

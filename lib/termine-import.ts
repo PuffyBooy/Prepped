@@ -13,6 +13,7 @@ import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import { NutzerFehler } from "@/lib/fehler";
+import { kiKostenMelden } from "@/lib/nutzung-server";
 
 /**
  * Schularbeitsplan importieren: Foto, PDF, Excel oder Text → KI liest die Termine aus → Vorschau mit Kurs-Vorschlag
@@ -190,6 +191,7 @@ ${DATEN_REGEL}`;
     ausgabeTokens: antwort.usage.output_tokens,
     kostenMikro: kostenMikro(antwort.model, antwort.usage),
   });
+  void kiKostenMelden(ich, "termine_import", kostenMikro(antwort.model, antwort.usage));
   if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat den Plan nicht gelesen. Bitte als Text oder Tabelle versuchen.");
   const text = antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("");
   const g = kiSchema.safeParse(JSON.parse(text));

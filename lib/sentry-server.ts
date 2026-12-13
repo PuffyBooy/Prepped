@@ -22,6 +22,8 @@ import { ereignisSaeubern, objektSaeubern, textSaeubern } from "@/lib/sentry-sae
 export type SentryServer = {
   melden: (e: unknown, tags: Record<string, string>) => string;
   nutzer: (kennung: string | null, rolle?: string) => void;
+  /** Merkmal für alle Meldungen dieser Anfrage (z. B. nutzung_kennung, lib/nutzung-server.ts) */
+  merkmal: (name: string, wert: string) => void;
 };
 
 /** Interne Aufrufe und Dateien: keine Leistungsdaten (der Takt ruft /api/zeitplan alle 15 s auf) */
@@ -99,6 +101,7 @@ export function starten(dsn: string) {
       s.setUser(kennung ? { id: kennung } : null);
       if (rolle) s.setTag("rolle", rolle);
     },
+    merkmal: (name, wert) => Sentry.getIsolationScope().setTag(name, wert),
   };
   console.log(`[fehler-sammler] Sentry am Server aktiv (${umgebung()}, Release ${process.env.SENTRY_RELEASE?.slice(0, 7) || "unbekannt"}, Leistungsdaten ${raten().leistung} %)`);
 }

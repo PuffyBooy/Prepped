@@ -5,6 +5,7 @@ import type { SofortAntwort } from "@/lib/sofort-suche";
 import "./sofort-suche.css";
 import type { Sprache } from "@/lib/sprache";
 import { useSprache } from "@/components/SprachKontext";
+import { sucheGemeldet } from "@/lib/browser/nutzung";
 import { TEXTE } from "./texte";
 
 /**
@@ -108,6 +109,13 @@ export default function SofortSucheFeld({ q: start }: { q: string }) {
   const liste = antwort && zeilen.length === 0 && antwort.tutor ? [tutorZeile(q, sprache)] : zeilen;
   const zeigen = offen && antwort !== null && (liste.length > 0 || q.length >= 2);
   const begriffe = antwort?.begriffe ?? [];
+  const anzahl = zeilen.length;
+
+  // Nutzungsmessung: nur die letzte Suche nach einer Pause zählt (ohne Suchtext); null = noch keine Antwort
+  useEffect(() => {
+    if (!offen || text === start) return;
+    sucheGemeldet("sofort", antwort?.begriffe.length ?? 0, antwort ? anzahl : null);
+  }, [offen, antwort, anzahl, text, start]);
 
   const oeffnen = (z: SofortZeile | undefined) => {
     if (!z) return;
@@ -121,6 +129,8 @@ export default function SofortSucheFeld({ q: start }: { q: string }) {
       action="/suche"
       className="suchform sofort-feld"
       role="search"
+      // abgeschickt: zählt als Suche auf /suche, nicht doppelt als Sofort-Suche
+      onSubmit={() => sucheGemeldet("sofort", 0, null)}
       onBlur={() =>
         setTimeout(() => {
           if (!formRef.current?.contains(document.activeElement)) setOffen(false);

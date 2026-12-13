@@ -83,3 +83,55 @@ Einrichten:
    ```
 
 3. `docker compose up -d app` in diesem Ordner.
+
+## Ereignisse vom Server
+
+Manches weiß nur der Server. `lib/nutzung-server.ts` schickt es direkt an PostHog (`/i/v0/e/`) – mit denselben Regeln wie
+im Browser: nur mit Einwilligung „Statistik“ (Cookie der laufenden Anfrage), nur wenn `nutzungErlaubt`, nie auf
+Test-Servern, ohne IP (`$ip: null`, `$geoip_disable`), ohne Kopfzeilen des Browsers, ohne Namen/E-Mails/Eingaben.
+Die Person ist dieselbe Kennung wie im Browser (`nutzungKennung`). Hintergrund-Jobs (Worker) haben keine Einwilligung vor
+sich und schicken nichts.
+
+| Ereignis | Merkmale | Wo |
+| --- | --- | --- |
+| `ki_kosten` | `art` (Zweck wie in `ki_nutzung.zweck`: `tutor`, `websuche`, `tutor_sprache`, `uebungsset`, `uebungsset_mehr`, `probeschularbeit`, `probeschularbeit_bewerten`, `termine_import`, Baukasten-/Klär-/Sprachen-Zwecke), `dollar` (4 Nachkommastellen) | Tutor, Spracheingabe, Übungen, Probeschularbeit, Termine einlesen, Baukasten-KI, KI klären, Vokabeln/Verben mit KI |
+
+Alle Server-Ereignisse tragen `quelle_messung = server`, `installation`, `umgebung`.
+„KI-Kosten je Person“: Insight → Trends → `ki_kosten`, Summe von `dollar`, aufgeteilt nach Person (oder `art`).
+Nicht enthalten (laufen im Worker): KI-Seitenbau, Stoff hochladen/Vorprüfung, Mitschrift abschreiben, Video-Transkript,
+PDF aufbereiten, Podcast, „gleich dazu“ – die stehen weiter nur unter Admin → Nutzung.
+
+Sentry: Mit Einwilligung „Statistik“ tragen Server-Fehler zusätzlich das Merkmal `nutzung_kennung` (= PostHog-Person).
+In Sentry danach suchen: `nutzung_kennung:<distinct_id>`.
+
+## Links kennzeichnen (UTM)
+
+Damit PostHog weiß, woher Besucher und Registrierungen kommen, bekommen Links, die WIR nach außen geben, drei Merkmale.
+Der Browser behält von der Adresse nur den Pfad und `utm_*` (nie bei Einmal-Links mit Token). Im Code: `mitKennzeichen(url,
+{ quelle, medium, kampagne })` aus `lib/kennzeichen.ts`.
+
+| Merkmal | Bedeutung | Werte |
+| --- | --- | --- |
+| `utm_source` (quelle) | woher | `email`, `instagram`, `tiktok`, `linkedin`, `youtube`, `whatsapp`, `facebook`, … |
+| `utm_medium` (medium) | welche Art | Mails: `willkommen`, `erinnerung`, `benachrichtigung`, `signatur`; sonst `social`, `ratgeber`, `outreach` |
+| `utm_campaign` (kampagne) | frei, kurz | z. B. `matura26`, `pruefung_bald`, `schulstart` |
+
+Regeln: nur klein, `a–z 0–9 _ -`, keine Namen, E-Mails oder Kennungen von Personen. Nie an Links mit Token
+(Passwort setzen, E-Mail bestätigen, Einladung, Eltern-Zustimmung).
+
+Beispiele:
+
+- Instagram-Bio/Post: `https://prepped.at/?utm_source=instagram&utm_medium=social&utm_campaign=matura26`
+- TikTok-Video: `https://prepped.at/?utm_source=tiktok&utm_medium=social&utm_campaign=lernplan_trick`
+- LinkedIn-Post: `https://prepped.at/?utm_source=linkedin&utm_medium=social&utm_campaign=schulen_launch`
+- Ratgeber-Artikel geteilt (z. B. in einer Story oder auf Pinterest): `https://prepped.at/ratgeber/<slug>?utm_source=pinterest&utm_medium=ratgeber&utm_campaign=mathe_matura_tipps`
+  (Links INNERHALB von prepped.at, z. B. vom Ratgeber zur Registrierung, nie kennzeichnen – sonst überschreibt das die
+  echte Herkunft des Besuchs.)
+- Mail an Schulen (Outreach): `https://prepped.at/?utm_source=email&utm_medium=outreach&utm_campaign=direktionen_2027`
+- E-Mail-Signatur (Bilder unter `/bilder/signatur/`; die Signatur selbst liegt im Mailprogramm): Links auf
+  `https://prepped.at/?utm_source=email&utm_medium=signatur` setzen.
+
+Schon eingebaut (automatische Mails): Willkommen („Zu Prepped“), Erinnerungen (Prüfung bald, Lehrkraft-Prüfung, Abgabe
+bald, Startphase endet: `medium=erinnerung`), Antworten auf Feedback/Meldungen und Einreichungen
+(`medium=benachrichtigung`). Bewusst ohne: Einladungs-, Passwort-, Bestätigungs- und Eltern-Links (Token) sowie
+Abmelde-Links. Auswerten: PostHog → Web analytics → Channels/UTM, oder im Trichter nach `utm_source` aufteilen.

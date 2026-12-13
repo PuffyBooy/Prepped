@@ -445,7 +445,9 @@ export default function Englisch({
                 <>
                   <b>Usage analytics (PostHog)</b>, if set up: which pages you open, what you click on (which button or link, never what you type),
                   which website you come from, device type, browser and screen size, when signing up whether you reached and submitted the second
-                  step, and a random ID of your browser. In addition, session recordings: how the page was laid out and where was clicked and
+                  step, which features you use (e.g. tutor, exercises, flashcards), whether you finish a learning page or exercise or leave it halfway,
+                  whether a search had results (only the number of words, never the search term), whether you share your invite link, roughly what your
+                  AI requests cost, whether a link came from one of our emails or posts (“utm_…” tags in the address), and a random ID of your browser. In addition, session recordings: how the page was laid out and where was clicked and
                   scrolled; all texts and inputs made unreadable, images hidden, no content of requests. If you are logged in, an encrypted ID of
                   your account is added, from which neither your name, email address nor account number can be read, and your role (student,
                   teacher, admin). Everything runs through our own server, which removes your IP address and cookies, so PostHog does not learn your

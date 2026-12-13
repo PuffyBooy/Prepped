@@ -4,10 +4,11 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { codeBestaetigen, neuenCodeSchicken, type BestaetigenStatus, type NeuerCodeStatus } from "./aktionen";
 import CodeEingabe from "@/components/CodeEingabe";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { nutzungEreignis, REGISTRIERUNG_NEU } from "@/lib/browser/nutzung";
 import { TEXTE } from "../texte";
 
 /** Code aus der Mail eingeben, „Neuen Code schicken“ (mit Wartezeit) und „Später bestätigen“. */
-export default function BestaetigenFormular({ email, weiter, minuten }: { email: string; weiter: string; minuten: number }) {
+export default function BestaetigenFormular({ email, weiter, minuten, rolle }: { email: string; weiter: string; minuten: number; rolle: string }) {
   const t = TEXTE[useSprache()];
   const m = useMeldung();
   const formRef = useRef<HTMLFormElement>(null);
@@ -20,6 +21,18 @@ export default function BestaetigenFormular({ email, weiter, minuten }: { email:
   const [schickt, starte] = useTransition();
   // Sekunden bis „Neuen Code schicken“ wieder geht
   const [rest, setRest] = useState(0);
+
+  // Nutzungsmessung: gerade registriert (RegistrierenFormular merkt es sich) → einmal „registrierung_fertig“
+  useEffect(() => {
+    let neu: { einladung?: boolean } | null = null;
+    try {
+      neu = JSON.parse(sessionStorage.getItem(REGISTRIERUNG_NEU) ?? "null") as { einladung?: boolean } | null;
+      sessionStorage.removeItem(REGISTRIERUNG_NEU);
+    } catch {
+      return;
+    }
+    if (neu) nutzungEreignis("registrierung_fertig", { einladung: Boolean(neu.einladung), rolle, weg: "email" });
+  }, [rolle]);
 
   useEffect(() => {
     if (rest <= 0) return;

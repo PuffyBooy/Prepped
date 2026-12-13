@@ -21,6 +21,7 @@ import { aufraeumenWennFaellig } from "@/lib/aufraeumen";
 import { bereichLesen, faecherLesen } from "@/lib/inhalte";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerLesen } from "@/lib/session";
+import { kiKostenMelden, statistikEingewilligt } from "@/lib/nutzung-server";
 import { bedeutungSuchen } from "@/lib/bedeutung";
 import {
   allgemeinesMaterial,
@@ -137,6 +138,8 @@ export async function POST(anfrage: Request) {
   if (warten) return new Response(JSON.stringify({ fehler: warteText(warten) }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(warten) } });
   aufraeumenWennFaellig();
 
+  // Einwilligung „Statistik“ jetzt lesen: die Kosten stehen erst am Ende des Streams fest (lib/nutzung-server.ts)
+  const statistik = await statistikEingewilligt();
   const tutorEinstellungen = await tutorEinstellungenLesen();
   if (!tutorEinstellungen.apiKeyVorhanden) {
     return fehler(503, "Der Tutor ist noch nicht eingerichtet (der Admin muss den API-Key eintragen).");
@@ -426,6 +429,9 @@ export async function POST(anfrage: Request) {
             .values({ userId: nutzer.id, zweck: "websuche", modell, eingabeTokens: 0, ausgabeTokens: 0, kostenMikro: suchen * SUCHE_MIKRO })
             .catch((e) => console.error("[tutor] Websuche-Kosten nicht gespeichert:", e));
         }
+        // Nutzungsmessung: KI-Kosten je Person (nur mit Einwilligung, nie unter 14/Demo/Ansicht)
+        if (runden) void kiKostenMelden(nutzer, "tutor", kostenMikro(modell, nutzung), { einwilligung: statistik });
+        if (suchen) void kiKostenMelden(nutzer, "websuche", suchen * SUCHE_MIKRO, { einwilligung: statistik });
         // Frage und (auch eine abgebrochene) Antwort ins gespeicherte Gespräch schreiben.
         // text: alle Textteile (für den Verlauf und ältere Ansichten), teile: mit ✓-Zeilen und Karten.
         // Ist die Anfrage gescheitert und kam nur eine ✓-Zeile (kein Text, keine Karte), wird nichts gespeichert.

@@ -13,6 +13,7 @@ import { podcastsBereit } from "@/lib/stimme";
 import { bereichTextLesen } from "@/lib/inhalt-text";
 import ThemenRahmen from "@/components/ThemenRahmen";
 import TutorSeitenchat from "@/components/TutorSeitenchat";
+import { FunktionGenutzt } from "@/components/NutzungPunkt";
 import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
 import ErgebnisSammler from "@/components/bloecke/ErgebnisSammler";
 import { bloeckeFlach, verwendeteMaterialien, type SeitenBlock } from "@/lib/bloecke";
@@ -176,6 +177,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       data-art={info.bereich.art}
       data-fach-typ={ansichten?.typ}
     >
+      <FunktionGenutzt funktion="lernseite" />
       <SeitenLeiste info={info} unsichtbar={unsichtbar}>
         {vorschlagen && <VorschlagKnopf themaId={thema.id} seiteId={seite?.id ?? null} />}
         {gruppenBearbeiten && seite && (
@@ -210,6 +212,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
               vorspann={bereich.beschreibung || undefined}
               frist={frist}
               schluessel={`prepped-seite-${bereich.id}`}
+              fachSlug={fach.slug}
             />
             <div className="raster">
               <div className="bk-rahmen">

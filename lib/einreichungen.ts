@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { kursLehrkraft, mitschrift, user } from "@/lib/db/schema";
 import { darfKurs, kurseDerLehrkraft, kursLesen } from "@/lib/kurse";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
+import { mitKennzeichen } from "@/lib/kennzeichen";
 import { mailAnLehrkraft, mailEinreichungEntschieden } from "@/lib/mail-vorlagen";
 import { materialAusDatei, materialLesen } from "@/lib/material";
 import { verkleinernEinreihen } from "@/lib/verkleinern";
@@ -115,7 +116,7 @@ export async function anKursLehrkraefte(
     .from(kursLehrkraft)
     .innerJoin(user, eq(user.id, kursLehrkraft.userId))
     .where(eq(kursLehrkraft.kursId, kursId));
-  const link = await seitenUrl(m.pfad);
+  const link = mitKennzeichen(await seitenUrl(m.pfad), { quelle: "email", medium: "benachrichtigung", kampagne: "einreichung_lehrkraft" });
   for (const l of lk) {
     if (!l.email || istPlatzhalterEmail(l.email)) continue;
     await mailEinreihen(
@@ -196,7 +197,7 @@ async function entscheidungMailen(userId: string | null, dateiname: string, ange
   if (!u?.email || istPlatzhalterEmail(u.email)) return;
   await mailEinreihen(
     u.email,
-    mailEinreichungEntschieden({ name: u.name, dateiname, angenommen, antwort, url: await seitenUrl("/mitschriften") }),
+    mailEinreichungEntschieden({ name: u.name, dateiname, angenommen, antwort, url: mitKennzeichen(await seitenUrl("/mitschriften"), { quelle: "email", medium: "benachrichtigung", kampagne: "einreichung" }) }),
     "einreichung-entschieden",
   );
 }

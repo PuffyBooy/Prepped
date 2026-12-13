@@ -20,6 +20,7 @@ import { kiApiKey, themaMaterialLesen, tutorEinstellungenLesen } from "@/lib/tut
 import { inhaltOptionen } from "@/lib/zugang";
 import { FEHLERARTEN, fehlerartErkennen, istFehlerart, type Fehlerart } from "@/lib/fehlerarten";
 import { maturaAusFokus, maturaFach, maturaFokus, maturaTitel, type MaturaWahl } from "@/lib/matura";
+import { kiKostenMelden } from "@/lib/nutzung-server";
 
 /** Was man sich bauen lassen kann (Reihenfolge = Anzeige im Formular) */
 export const SET_ARTEN: { typ: BlockTyp; name: string }[] = [
@@ -251,6 +252,7 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
         ausgabeTokens: antwort.usage.output_tokens,
         kostenMikro: kostenMikro(antwort.model, antwort.usage),
       });
+      void kiKostenMelden(ich, mehr ? "uebungsset_mehr" : "uebungsset", kostenMikro(antwort.model, antwort.usage));
       if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat das Set abgelehnt. Bitte andere Themen wählen.");
       const g = kiSeiteLesen(kiJsonLesen(antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("")));
       if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");

@@ -5,6 +5,7 @@ import Avatar from "@/components/Avatar";
 import Ikon, { type IkonName } from "@/components/Ikon";
 import LeerZustand from "@/components/LeerZustand";
 import GruppenKalender from "@/components/GruppenKalender";
+import { FunktionGenutzt } from "@/components/NutzungPunkt";
 import PruefungKarte from "@/components/PruefungKarte";
 import WerLerntWas from "@/components/WerLerntWas";
 import ChallengeAbschnitt from "@/components/challenge/ChallengeAbschnitt";
@@ -147,6 +148,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
 
   return (
     <main className="seite">
+      <FunktionGenutzt funktion="gruppen" />
       <header className="stapel" style={{ gap: 8 }}>
         <Link href="/gruppen" className="knopf geist klein" style={{ justifySelf: "start" }}>
           {tx.zurueckGruppen}

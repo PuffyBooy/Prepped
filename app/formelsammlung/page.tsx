@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { FORMELSAMMLUNG, FORMELSAMMLUNG_KAPITEL, formelsammlungPdf } from "@/lib/formelsammlung";
 import { nutzerPflicht } from "@/lib/session";
 import { spracheAktuell } from "@/lib/sprache-server";
+import { FunktionGenutzt } from "@/components/NutzungPunkt";
 import { TEXTE } from "./texte";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,6 +15,7 @@ export default async function FormelsammlungSeite() {
   const t = TEXTE[await spracheAktuell()];
   return (
     <main className="seite" style={{ maxWidth: 820 }}>
+      <FunktionGenutzt funktion="formelsammlung" />
       <header className="stapel" style={{ gap: 6 }}>
         <span className="tag">{t.mathematik}</span>
         <h1>{t.titel}</h1>

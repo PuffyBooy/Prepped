@@ -11,6 +11,7 @@ import { DATEN_REGEL, datenText } from "@/lib/ki-sicher";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
+import { kiKostenMelden } from "@/lib/nutzung-server";
 
 /**
  * KI im Baukasten: arbeitet an einem gewählten Block (oder einem Layout-Block mit seinem Inhalt) und gibt Blöcke
@@ -178,6 +179,7 @@ async function kiAnfrage<S extends z.ZodType>(
     ausgabeTokens: antwort.usage.output_tokens,
     kostenMikro: kostenMikro(antwort.model, antwort.usage),
   });
+  void kiKostenMelden(ich, a.zweck, kostenMikro(antwort.model, antwort.usage));
   if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat diesen Auftrag abgelehnt.");
   let roh: unknown;
   try {

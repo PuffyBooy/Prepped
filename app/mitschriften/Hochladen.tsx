@@ -3,6 +3,7 @@ import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { hochladen } from "@/lib/browser/hochladen";
+import { funktionGenutzt } from "@/lib/browser/nutzung";
 import Ikon from "@/components/Ikon";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
@@ -72,6 +73,7 @@ export default function Hochladen({
       });
       liste[i] = { name: d.name, status: r.ok ? "ok" : "fehler", text: r.ok ? t.angekommen : (m(r.text) ?? r.text) };
       setZeilen([...liste]);
+      if (r.ok) funktionGenutzt("mitschriften");
     }
     setLaeuft(false);
     if (dateiRef.current) dateiRef.current.value = "";

@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useMitdenken } from "@/components/mitdenken/an";
 import { useSprache } from "@/components/SprachKontext";
 import { NAV_TEXTE } from "./texte";
+import { sucheGemeldet } from "@/lib/browser/nutzung";
 import { begriffeAus, Markiert, sofortZeilen, tutorZeile, useSofortSuche, zeileOeffnen } from "@/components/mitdenken/SofortSuche";
 
 export type Befehl = { titel: string; unter?: string; href: string; symbol?: string };
@@ -121,6 +122,14 @@ export default function Befehle({ eintraege, adminSuche = false, stoffSuche = tr
     : treffer;
 
   const begriffe = mitdenken ? (sofort?.begriffe ?? begriffeAus(q)) : [];
+  const sofortAnzahl = treffer.length + liveTreffer.length + sofortTreffer.length;
+
+  // Nutzungsmessung (nur mit Sofort-Suche): letzte Suche nach einer Pause, ohne Suchtext. Zumachen bricht sie nicht
+  // ab (aufgeben ohne Treffer soll zählen), nur eine geänderte Suche.
+  useEffect(() => {
+    if (!offen) return;
+    sucheGemeldet("schnellsuche", sofort?.begriffe.length ?? 0, sofort ? sofortAnzahl : null);
+  }, [offen, sofort, sofortAnzahl]);
 
   if (!offen) return null;
   const schliessen = () => {

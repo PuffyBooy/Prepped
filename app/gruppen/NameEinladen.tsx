@@ -7,6 +7,7 @@ import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { personBild } from "@/lib/avatar";
 import type { OffeneAnfrage } from "@/lib/gruppen-anfrage";
 import { anfrageBeantwortenAktion, anfrageZurueckziehenAktion, einladenSendenAktion, einladenVorschauAktion, type AnfrageErgebnis } from "./anfrage-aktionen";
+import { nutzungEreignis } from "@/lib/browser/nutzung";
 import { TEXTE } from "./texte";
 
 function Meldung({ e }: { e: AnfrageErgebnis | null }) {
@@ -44,6 +45,7 @@ export function NameEinladen({ klasseId, offen, avatarAn, beta }: { klasseId: nu
       const r = await einladenSendenAktion(klasseId, vorschau.benutzername);
       setErgebnis(r);
       if (r.ok) {
+        nutzungEreignis("einladung_geteilt", { weg: "benutzername", ort: "gruppe" });
         setName("");
         router.refresh();
       }
