@@ -234,7 +234,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ) : (
           children
         )}
-        {feedbackKnopf && <FeedbackKnopf />}
+        {feedbackKnopf && <FeedbackKnopf bild={nutzer?.rolle !== "mitglied" || replayErlaubt} />}
         {umfragenAn && <UmfrageHost />}
         <Fusszeile feedback={Boolean(feedbackKnopf)} sprache={sprache} />
         <CookieBanner start={cookieWahl} app={appOffline} sprache={sprache} />

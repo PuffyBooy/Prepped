@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * Etappe 9 · „Lena lädt dich ein“ (Entwurf „Freunde einladen“, Handy 3): Startseite nach einem persönlichen
  * Einladungslink /e/<benutzername> bzw. /e/<code> (app/e/[code]/route.ts hat den Code ins Cookie gelegt).
- * Zeigt nur Avatar und Vorname der einladenden Person – unter 14 nicht einmal den Namen. Der Bonus (+7 Tage Plus)
+ * Zeigt nur Avatar und Vorname der einladenden Person – bei Schüler:innen ohne „mindestens 14“ nicht einmal den Namen. Der Bonus (+7 Tage Plus)
  * kommt aufs Guthaben und läuft erst nach der Startphase (lib/einladen-programm.ts).
  */
 export default async function EingeladenSeite() {
@@ -35,11 +35,13 @@ export default async function EingeladenSeite() {
   const e = code ? await einladerGueltig(code) : null;
   if (!e || !(await programmAn(e))) redirect("/registrieren");
   const [[u], offen, ab] = await Promise.all([
-    db.select({ vorname: user.vorname, mind14: user.mind14 }).from(user).where(eq(user.id, e.id)),
+    db.select({ vorname: user.vorname, mind14: user.mind14, rolle: user.role }).from(user).where(eq(user.id, e.id)),
     offeneRegistrierungLesen(),
     guthabenAb(),
   ]);
-  const vorname = u?.mind14 === false ? "" : (u?.vorname.trim().split(/\s+/)[0] ?? "");
+  // Kinderschutz: Vorname und Avatar nur, wenn die einladende Person kein Kind ist (Schüler:innen nur mit „mindestens 14“) –
+  // die Seite ist ohne Anmeldung erreichbar
+  const vorname = u?.rolle === "mitglied" && u.mind14 !== true ? "" : (u?.vorname.trim().split(/\s+/)[0] ?? "");
   const bild = await bildVon(e.id, await schalterAn("avatar", e));
   const anbieter = offen ? await sozialSichtbar() : [];
   const sprache = await spracheAktuell();

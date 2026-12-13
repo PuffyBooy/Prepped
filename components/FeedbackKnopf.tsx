@@ -40,7 +40,8 @@ export function FeedbackLink() {
  * Leiste). Idee / Fehler / Lob, Text (Pflicht) und optional ein Bild. Seite und Bildschirmbreite gehen automatisch mit,
  * Gerät/Browser liest der Server grob aus dem User-Agent (POST /api/feedback, lib/feedback.ts) → Admin → Feedback.
  */
-export default function FeedbackKnopf() {
+/** bild: Bild anhängen erlaubt (nicht für Schüler:innen ohne „mindestens 14“, app/layout.tsx) */
+export default function FeedbackKnopf({ bild: bildErlaubt = true }: { bild?: boolean }) {
   const t = TEXTE[useSprache()].feedback;
   const m = useMeldung();
   const pfad = usePathname();
@@ -217,6 +218,7 @@ export default function FeedbackKnopf() {
                     {text.length} / {TEXT_MAX}
                   </span>
                 </div>
+                {bildErlaubt && (
                 <label className="feedback-anhang" htmlFor={`${titelId}-bild`}>
                   <span className="feedback-anhang-bild" aria-hidden="true">
                     <Ikon name="bild" groesse={20} />
@@ -242,6 +244,7 @@ export default function FeedbackKnopf() {
                   )}
                   <input ref={dateiFeld} id={`${titelId}-bild`} name="bild" type="file" accept={BILD_ARTEN} className="sr-only" onChange={(e) => bildWaehlen(e.target.files?.[0] ?? null)} />
                 </label>
+                )}
                 {meldung && !meldung.ok && (
                   <p className="meldung fehler klein" role="alert">
                     {meldung.text}

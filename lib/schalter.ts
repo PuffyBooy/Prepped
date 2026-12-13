@@ -431,8 +431,27 @@ const schulenVon = cache(async (userId: string): Promise<Set<number>> => {
   return new Set([...(u?.h ? [u.h] : []), ...mitglied.map((m) => m.s)]);
 });
 
+/**
+ * Kinderschutz (13.12.2026): Diese Funktionen bleiben für Schüler:innen aus, solange sie nicht ausdrücklich
+ * „mindestens 14“ angegeben haben („noch nicht beantwortet“ zählt wie unter 14) – egal, wie der Schalter steht.
+ * einladen_programm: kein Werben um Freunde gegen Belohnung durch Kinder (und kein Wunsch-Link /e/<benutzername>).
+ */
+const UNTER14_AUS: ReadonlySet<SchalterSchluessel> = new Set<SchalterSchluessel>(["einladen_programm"]);
+
+/** Hat die Person ausdrücklich „mindestens 14“ angegeben? (pro Anfrage einmal nachschauen) */
+export const istMind14 = cache(async (userId: string): Promise<boolean> => {
+  const [z] = await db.select({ m: user.mind14 }).from(user).where(eq(user.id, userId));
+  return z?.m === true;
+});
+
 /** Darf diese Person die Funktion sehen? (ohne Person: nur bei „alle“) */
 export async function schalterAn(schluessel: SchalterSchluessel, ich: { id: string; rolle: string } | null): Promise<boolean> {
+  if (!(await schalterStufeAn(schluessel, ich))) return false;
+  if (ich && ich.rolle === "mitglied" && UNTER14_AUS.has(schluessel)) return istMind14(ich.id);
+  return true;
+}
+
+async function schalterStufeAn(schluessel: SchalterSchluessel, ich: { id: string; rolle: string } | null): Promise<boolean> {
   const w = (await alleZeilen()).get(schluessel);
   const stufe = w?.stufe ?? SCHALTER[schluessel].vorgabe;
   if (stufe === "alle" || stufe === "fertig") return true;
