@@ -6,7 +6,7 @@ Plus kann man über die Stripe-Kasse als Monatsabo kaufen – alles hinter dem F
 - Code: `lib/zahlung-dienst.ts` (Funktionen für die Oberfläche, Vertrag in `lib/zahlung-vertrag.ts`),
   `lib/zahlung-stripe.ts` (Stripe über `fetch`, Webhook-Verarbeitung), `lib/zahlung-stripe-rein.ts` (Signatur,
   Abbildung der Ereignisse; Test: `npx tsx tests/einheit/zahlung.ts`), Webhook `app/api/zahlung/stripe/route.ts`.
-- Tabellen (Migration `0068_bezahlen`): `zahlung_abo`, `zahlung_eltern_anfrage`, `zahlung_ereignis`.
+- Tabellen (Migration `0069_bezahlen`): `zahlung_abo`, `zahlung_eltern_anfrage`, `zahlung_ereignis`.
   Plus selbst steht wie immer in `plan_zuweisung` (grund „kauf“, extern_id = Stripe-Abo `sub_…`).
 - Wer zahlt: Lehrkräfte selbst; Schüler:innen selbst nur mit „ich bin volljährig“, sonst die Eltern (Mail mit Link
   `/eltern/plus?t=…`, 14 Tage gültig). Nach dem Kauf geht eine Bestätigung (dauerhafter Datenträger, mit der
