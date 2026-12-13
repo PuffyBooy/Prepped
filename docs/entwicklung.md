@@ -75,6 +75,7 @@ Prepped/
 | `fach_info`, `stoff_thema` | Im Browser angelegte Fächer und Themen (Baukasten) |
 | `stoff_seite`, `stoff_seite_version` | Lernseiten aus Bausteinen (JSON) und ihre früheren Fassungen (die letzten 30) |
 | `material` | Material der Lehrkräfte: Dateien, Videos, YouTube/Vimeo-Links, ausgelesener Text für die KI (Dateien unter `uploads/material`) |
+| `webbild` | Freie Bilder aus dem Internet (Schalter `freie_bilder`, `lib/freie-bilder.ts`): Lizenz-Schnappschuss zu einem Material (Quelle, Dateiseite, Titel, Urheber, Lizenz, Abrufzeit, Original-Adresse, Fingerabdruck, Suchbegriff, KI-Prüfung, vom Admin gesperrt) |
 | `erinnerung_versand` | Welche Erinnerungs-Mail an wen ging (damit keine doppelt kommt), 60 Tage |
 | `mail_abmeldung` | Erinnerungen, die jemand unter „Mein Konto“ abbestellt hat |
 | `umfrage_antwort`, `umfrage_gezeigt` | Aktives Feedback (`lib/umfragen.ts`): Antworten auf die kurzen Fragen (Stelle, Wert, Chips, freiwilliger Text, Fach, Rolle, Schule; 24 Monate, Text 12) und wann jemand wo zuletzt gefragt/weggeklickt hat (13 Monate). Auswertung unter *Admin → Postfach → Umfragen* |

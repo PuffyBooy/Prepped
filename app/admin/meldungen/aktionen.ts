@@ -9,6 +9,7 @@ import { fehlerText } from "@/lib/fehler";
 import { ANTWORT_MAX, meldungEntscheiden, meldungInhaltAusblenden, meldungWiederOeffnen, meldungZuId } from "@/lib/meldungen";
 import { klassenBezug, protokollieren } from "@/lib/protokoll";
 import { adminPflicht } from "@/lib/session";
+import { webbildErsetzen, webbildSperren } from "@/lib/freie-bilder";
 
 export type Ergebnis = { ok: boolean; text: string };
 
@@ -73,6 +74,36 @@ export async function meldungWiederOeffnenAktion(id: number): Promise<Ergebnis> 
     await protokollieren("info", "meldungen", `Meldung #${id} wieder geöffnet`, wer(ich), await klassenBezug(m.klasseId, m.userId));
     neuLaden();
     return { ok: true, text: "Wieder offen." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "admin") };
+  }
+}
+
+/** Schalter freie_bilder: gemeldetes Bild aus dem Internet entfernen (überall weg, Datei gelöscht) */
+export async function webbildEntfernenAktion(materialId: number): Promise<Ergebnis> {
+  materialId = pruefeZahl(materialId, "materialId");
+  try {
+    const ich = await adminPflicht();
+    if (!(await webbildSperren(materialId, "vom Admin entfernt"))) return { ok: false, text: "Das ist kein Bild aus dem Internet." };
+    await protokollieren("warnung", "meldungen", `Webbild #${materialId} entfernt`, wer(ich));
+    neuLaden(true);
+    return { ok: true, text: "Bild entfernt." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "admin") };
+  }
+}
+
+/** Schalter freie_bilder: anderes freies Bild zum selben Suchbegriff suchen und an Ort und Stelle tauschen */
+export async function webbildErsetzenAktion(materialId: number): Promise<Ergebnis> {
+  materialId = pruefeZahl(materialId, "materialId");
+  try {
+    const ich = await adminPflicht();
+    const r = await webbildErsetzen(ich, materialId);
+    if (r.ok) {
+      await protokollieren("info", "meldungen", `Webbild #${materialId} ersetzt: ${r.text}`.slice(0, 900), wer(ich));
+      neuLaden(true);
+    }
+    return r;
   } catch (e) {
     return { ok: false, text: fehlerText(e, "admin") };
   }

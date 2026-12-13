@@ -1179,6 +1179,13 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 .bk-bild, .bk-video { margin: 0; display: grid; gap: 6px; }
 .bk-bild img { max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--card); justify-self: center; }
 .bk-bild figcaption, .bk-video figcaption { font-size: 14px; color: var(--muted); text-align: center; }
+/* Bilder aus freien Quellen (Schalter freie_bilder): Bildnachweis + „Bild melden“ */
+.bk-bild-lizenz { display: grid; gap: 6px; text-align: center; }
+.bk-bild-lizenz p { margin: 0; overflow-wrap: anywhere; font-size: 12px; }
+.bk-bild-lizenz a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.bk-bild-lizenz .link-knopf { text-decoration: underline; text-underline-offset: 2px; font-size: 12px; }
+.bk-bild-lizenz .link-knopf:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; border-radius: 4px; }
+.bk-bild-melden { text-align: left; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .bk-video video, .bk-video iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; background: #000; }
 .bk-video-start { all: unset; box-sizing: border-box; cursor: pointer; aspect-ratio: 16 / 9; width: 100%; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 16px; text-align: center; border-radius: 12px; background: #111; color: #f2f2ec; }
 .bk-video-start small { max-width: 420px; opacity: 0.75; }

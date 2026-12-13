@@ -83,6 +83,8 @@ export async function meldungAnlegen(d: {
   klasseId?: number | null;
   stoffBauId?: number | null;
   quelle?: "person" | "vorpruefung";
+  /** „Bild melden“: das gemeldete Webbild */
+  materialId?: number | null;
 }) {
   const klasseId = d.klasseId !== undefined ? d.klasseId : (await themaKiInfo(d.themaId)).klasseId;
   const [z] = await db
@@ -93,6 +95,7 @@ export async function meldungAnlegen(d: {
       seiteId: d.seiteId,
       klasseId,
       stoffBauId: d.stoffBauId ?? null,
+      materialId: d.materialId ?? null,
       grund: d.grund,
       quelle: d.quelle ?? "person",
       text: d.text.trim().slice(0, TEXT_MAX),
@@ -127,6 +130,7 @@ export async function meldungenLesen({ status, seite = 0 }: { status?: string; s
         seiteId: meldung.seiteId,
         klasseId: meldung.klasseId,
         stoffBauId: meldung.stoffBauId,
+        materialId: meldung.materialId,
         grund: meldung.grund,
         quelle: meldung.quelle,
         text: meldung.text,

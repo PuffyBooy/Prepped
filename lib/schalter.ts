@@ -175,6 +175,12 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  freie_bilder: {
+    name: "Freie Bilder aus dem Internet",
+    beschreibung: "Baukasten und KI-Seitenbau holen passende Bilder aus freien Quellen (Wikimedia Commons, NASA, Openverse): nur PD/CC0/CC BY/CC BY-SA, Lizenz aus den Metadaten, Prüfung durch die KI, Kopie auf dem eigenen Server. Unter dem Bild steht die Lizenzzeile, dazu „Bild melden“.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   faecher_bausteine: {
     name: "Fach-Bausteine (Geschichte, Bio …)",
     beschreibung: "Neue Lernseiten-Bausteine: Ursache → Folge, Personen-Karte, Pro/Contra, Zeitstrahl-Quiz, Begriffe-Memo, Quellen-Arbeit, Beschriftung, Ablauf/Kreislauf und Diagramm (Balken, Kreis, Zeitstrahl, Zahlenstrahl, mit Ablese-Frage). Ohne Schalter erscheinen sie als einfacher Text.",

@@ -52,6 +52,14 @@ const de = {
   begruendungLabel: "Begründung an die Person",
   perMail: "Geht per Mail und ins Postfach der Person.",
   keineMail: "Keine E-Mail-Adresse: nur ins Postfach der Person.",
+  // WebbildVerwalten.tsx (Schalter freie_bilder)
+  webbild: (id: number) => `Bild aus dem Internet (Material #${id})`,
+  webbildAnsehen: "Bild ansehen",
+  webbildEntfernen: "Bild entfernen",
+  webbildEntfernenTitel: "Das Bild verschwindet von allen Seiten, die Datei wird gelöscht",
+  webbildErsetzen: "Anderes Bild suchen",
+  webbildErsetzenTitel: "Sucht mit demselben Begriff ein anderes freies Bild (mit KI-Prüfung) und tauscht es überall aus",
+  arbeitet: "Arbeitet …",
 };
 
 export const TEXTE: Sprachdatei<typeof de> = {
@@ -97,5 +105,12 @@ export const TEXTE: Sprachdatei<typeof de> = {
     begruendungLabel: "Reason for the person",
     perMail: "Goes by email and to the person's inbox.",
     keineMail: "No email address: only to the person's inbox.",
+    webbild: (id) => `Image from the web (material #${id})`,
+    webbildAnsehen: "View image",
+    webbildEntfernen: "Remove image",
+    webbildEntfernenTitel: "The image disappears from all pages and the file is deleted",
+    webbildErsetzen: "Find another image",
+    webbildErsetzenTitel: "Searches for another free image with the same term (with AI check) and swaps it everywhere",
+    arbeitet: "Working …",
   },
 };

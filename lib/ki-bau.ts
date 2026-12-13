@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
-import { bloeckeFlach, kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block, type KiVideos, type SeitenBlock } from "@/lib/bloecke";
+import { bloeckeFlach, kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block, type KiSeite, type KiVideos, type SeitenBlock } from "@/lib/bloecke";
 import { kiSeitenBloeckeUebernehmen, vorhersageHerausziehen } from "@/lib/vorhersage";
 import { letzteSekunde, zeitText } from "@/lib/zeitmarken";
 import { brauchtAuszug } from "@/lib/pdf-grenzen";
@@ -397,6 +397,15 @@ Format: {"typ":"vorhersage","frage":"…","antworten":[…],"richtig":0,"erklaer
 - erklaerung: das „Warum?“ in 2–4 Sätzen (Markdown/LaTeX), auch, warum die typische falsche Vermutung nicht stimmt.
 - aufdecken: wie viele der DIREKT FOLGENDEN Bausteine (1–3) erst nach dem Raten aufgehen – z. B. der Versuch/das Ergebnis als text oder kasten, eine Funktion oder ein Graph. Danach geht die Seite normal weiter. Die Vorhersage steht in „bloecke“ an der Stelle vor diesen Bausteinen.`;
 
+/**
+ * Schalter freie_bilder: Die KI darf Bild-Wünsche setzen ({"typ":"bild","suche":…,"beschriftung":…}). Der Server sucht
+ * danach in freien Quellen, prüft Lizenz (Code) und Bild (KI) und setzt das Bild ein – oder lässt den Baustein weg.
+ */
+export const BILD_REGEL = `Bilder (Baustein bild): Setze höchstens 2–3 Bild-Wünsche pro Seite, und nur dort, wo ein echtes Foto oder Schema beim Verstehen wirklich hilft (z. B. Biologie: Zelle, Organ, Tier/Pflanze; Geografie: Landschaft, Karte, Gestein; Geschichte: Bauwerk, Gemälde, historisches Dokument; Physik: Versuchsaufbau, Apparatur; Chemie: Laborgerät). bild: suche = kurzer Suchbegriff für eine freie Bilddatenbank (2–5 Wörter, gern englisch und deutsch gemischt, z. B. „plant cell diagram Pflanzenzelle“), beschriftung = kurze Bildunterschrift auf Deutsch. Nie Personenfotos von Privatleuten oder Kindern, keine Logos, nichts Gewalttätiges. Lizenz und Urheber setzt der Server selbst. Direkt nach dem passenden Abschnitt einsetzen.`;
+
+/** Hinweis an die KI, wenn der Schalter freie_bilder aus ist */
+export const BILD_AUS = "Verwende den Baustein bild NICHT (Bilder setzt die Lehrkraft selbst ein).";
+
 /** Regel, wenn Videos mit Transkript im Material sind */
 export const VIDEO_REGEL = `Videos der Lehrkraft: Zu jedem <video> gibt es das Transkript mit Zeitmarken „[12:34] …“. Nutze den Inhalt wie anderes Material. Setze an passenden Stellen der Seite (meist direkt nach dem Abschnitt, um den es geht) einen Baustein video-stelle: materialId = die material-id des Videos, start = eine Zeitmarke aus dem Transkript, an der genau dieses Thema beginnt (z. B. "12:34"), titel = worum es ab dort geht (z. B. „Hauptsatz der Differential- und Integralrechnung“). Nur Zeitmarken, die im Transkript stehen; höchstens eine Video-Stelle pro Abschnitt.`;
 
@@ -649,6 +658,9 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     if (vorhersageAn) inhalt.push({ type: "text", text: VORHERSAGE_TEXT });
     // Etappe 13: Fach-Bausteine nur mit Schalter faecher_bausteine
     if (!(await schalterAn("faecher_bausteine", ich))) inhalt.push({ type: "text", text: FAECHER_AUS });
+    // Schalter freie_bilder: Bild-Wünsche erlaubt (der Server löst sie nach dem Bau auf)
+    const freieBilder = await schalterAn("freie_bilder", ich);
+    inhalt.push({ type: "text", text: freieBilder ? BILD_REGEL : BILD_AUS });
     if (opt.zwischenspeichern && teile.length) {
       const letzter = inhalt[inhalt.length - 1] as Inhalt & { cache_control?: { type: "ephemeral"; ttl?: "1h" | "5m" } };
       letzter.cache_control = { type: "ephemeral", ttl: "1h" };
@@ -726,6 +738,8 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     const vh = vorhersageHerausziehen(roh);
     const g = kiSeiteLesen(vorhersageAn ? vh.roh : roh);
     if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
+    // Bild-Wünsche (freie_bilder): suchen, prüfen, kopieren → materialId am KI-Baustein; ohne Schalter fallen sie weg
+    if (freieBilder) await bildWuenscheAufloesen(ich, a.themaId, g.data.bloecke, hinweise);
     const seitenBloecke: SeitenBlock[] = vorhersageAn
       ? kiSeitenBloeckeUebernehmen(g.data.bloecke, vh.marken, alt?.bloecke ?? [], matKontext.videos)
       : kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? [], matKontext.videos);
@@ -772,6 +786,31 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     const text = err instanceof Anthropic.APIError ? fehlerText(err, "ki-bau", `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.`) : fehlerText(err, "ki-bau");
     await db.update(kiAuftrag).set({ status: "fehler", fehler: text, fertigAm: new Date() }).where(eq(kiAuftrag.id, id));
     await protokollieren("warnung", "ki", `KI-Seitenbau fehlgeschlagen (${a.themaId}): ${err instanceof Error ? err.message : String(err)}`.slice(0, 900), { id: ich.id, name: ich.benutzername });
+  }
+}
+
+/**
+ * Bild-Wünsche der KI auflösen (lib/freie-bilder.ts): suchen → Lizenz prüfen → KI-Prüfung → kopieren → materialId.
+ * Was nicht klappt, fällt still weg – die Seite wird trotzdem fertig.
+ */
+async function bildWuenscheAufloesen(ich: AktuellerNutzer, themaId: string, ki: KiSeite["bloecke"], hinweise: string[]) {
+  const wuensche = ki.filter((k): k is Extract<KiSeite["bloecke"][number], { typ: "bild" }> => k.typ === "bild").slice(0, 3);
+  if (!wuensche.length) return;
+  try {
+    const { bildWunschAufloesen } = await import("@/lib/freie-bilder");
+    const schonDa = new Set<string>();
+    let n = 0;
+    for (const w of wuensche) {
+      const suche = w.suche.replace(/\s+/g, " ").trim().slice(0, 120);
+      const materialId = suche ? await bildWunschAufloesen(ich, suche, themaId, schonDa).catch(() => null) : null;
+      if (materialId) {
+        (w as { materialId?: number }).materialId = materialId;
+        n++;
+      }
+    }
+    if (n) hinweise.push(`${n === 1 ? "Ein Bild" : `${n} Bilder`} aus freien Quellen eingesetzt (Lizenz steht unter dem Bild).`);
+  } catch {
+    // ohne Bilder weiter
   }
 }
 

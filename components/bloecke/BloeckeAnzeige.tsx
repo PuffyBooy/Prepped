@@ -16,9 +16,10 @@ import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 import { MitErklaerAnders, Vorhersage } from "./LernenInteraktiv";
+import WebbildZeile, { type WebbildInfo } from "./WebbildZeile";
 
-/** url: nur bei Links (YouTube/Vimeo für Video-Stellen) */
-export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number; url?: string };
+/** url: nur bei Links (YouTube/Vimeo für Video-Stellen); webbild: Lizenz-Schnappschuss bei Bildern aus freien Quellen */
+export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number; url?: string; webbild?: WebbildInfo };
 
 type Props = { bloecke: SeitenBlock[]; materialien: Record<number, MaterialInfo> };
 
@@ -157,6 +158,7 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
           {/* eslint-disable-next-line @next/next/no-img-element -- Datei kommt geschützt über die eigene API */}
           <img src={`/api/material/${m.id}`} alt={b.beschriftung || m.titel} loading="lazy" />
           {b.beschriftung && <figcaption>{b.beschriftung}</figcaption>}
+          {m.webbild && <WebbildZeile materialId={m.id} w={m.webbild} />}
         </figure>
       );
     }

@@ -1755,6 +1755,8 @@ export const meldung = pgTable(
     /** Gruppe, wenn der Stoff einer Gruppe gehört */
     klasseId: integer("klasse_id").references((): AnyPgColumn => klasse.id, { onDelete: "set null" }),
     stoffBauId: integer("stoff_bau_id").references(() => stoffBau.id, { onDelete: "set null" }),
+    /** „Bild melden“ (Schalter freie_bilder): das gemeldete Webbild (Material mit Zeile in webbild) */
+    materialId: integer("material_id").references((): AnyPgColumn => material.id, { onDelete: "set null" }),
     grund: text("grund").notNull().default("falsch"),
     quelle: text("quelle").notNull().default("person"),
     text: text("text").notNull().default(""),
@@ -2242,4 +2244,47 @@ export const zahlungEreignis = pgTable(
     text: text("text").notNull().default(""),
   },
   (t) => [index("zahlung_ereignis_am_idx").on(t.am)],
+);
+
+/**
+ * Freie Bilder aus dem Internet (Schalter freie_bilder, lib/freie-bilder.ts): Lizenz-Schnappschuss zu einem Material, das
+ * der Server aus einer freien Quelle (Wikimedia Commons, NASA, Openverse) auf den eigenen Server kopiert hat. Lizenz und
+ * Urheber stammen aus den Metadaten der Quelle (nie von der KI). gesperrt = vom Admin entfernt (wird nicht mehr gezeigt).
+ */
+export const webbild = pgTable(
+  "webbild",
+  {
+    id: serial("id").primaryKey(),
+    materialId: integer("material_id")
+      .notNull()
+      .references(() => material.id, { onDelete: "cascade" }),
+    /** commons | nasa | openverse */
+    quelle: text("quelle").notNull(),
+    /** Anzeigename der Quelle, z. B. „Wikimedia Commons“, „NASA“, „Smithsonian (über Openverse)“ */
+    quelleName: text("quelle_name").notNull().default(""),
+    /** Schlüssel bei der Quelle (z. B. „commons:File:Zelle.jpg“) – zum erneuten Nachsehen */
+    schluessel: text("schluessel").notNull(),
+    /** Seite der Datei bei der Quelle (Link in der Bildzeile) */
+    dateiSeite: text("datei_seite").notNull().default(""),
+    titel: text("titel").notNull().default(""),
+    urheber: text("urheber").notNull().default(""),
+    /** Kurzname der Lizenz, z. B. „CC BY-SA 4.0“, „Public Domain“ */
+    lizenz: text("lizenz").notNull(),
+    lizenzUrl: text("lizenz_url").notNull().default(""),
+    /** pd | cc0 | by | by-sa */
+    lizenzArt: text("lizenz_art").notNull(),
+    /** Adresse, von der die Datei geholt wurde */
+    originalUrl: text("original_url").notNull().default(""),
+    /** SHA-256 der geholten Datei (vor dem Verkleinern) */
+    sha256: text("sha256").notNull().default(""),
+    /** Suchbegriff, mit dem das Bild gefunden wurde (für „Anderes Bild suchen“) */
+    suche: text("suche").notNull().default(""),
+    /** Ergebnis der Bild-Prüfung durch die KI: { ok, grund, modell } */
+    pruefung: jsonb("pruefung"),
+    gesperrt: boolean("gesperrt").notNull().default(false),
+    gesperrtGrund: text("gesperrt_grund").notNull().default(""),
+    abgerufenAm: zeit("abgerufen_am").notNull().defaultNow(),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("webbild_material_idx").on(t.materialId), index("webbild_schluessel_idx").on(t.schluessel)],
 );

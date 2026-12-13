@@ -897,6 +897,8 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
   z.object({ typ: z.literal("video-stelle"), materialId: z.number().int(), start: z.string(), titel: z.string() }),
   // einen vorhandenen Block unverändert lassen (Bilder, Videos, Dateien, Links, oder Text, der passt)
   z.object({ typ: z.literal("behalten"), id: z.string() }),
+  // Schalter freie_bilder: Bild-Wunsch (Suchbegriff); der Server sucht ein freies Bild und setzt materialId (lib/freie-bilder.ts)
+  z.object({ typ: z.literal("bild"), suche: z.string(), beschriftung: z.string() }),
   // Etappe 13: Fach-Bausteine (Geschichte und andere Merk-Fächer, Bio/Chemie)
   z.object({ typ: z.literal("kette"), titel: z.string(), glieder: z.array(z.object({ art: z.enum(KETTEN_ARTEN), titel: z.string(), erklaerung: z.string() })) }),
   z.object({ typ: z.literal("person"), name: z.string(), zeit: z.string(), rolle: z.string(), bekannt: z.string(), fakten: z.array(z.string()), zitat: z.string(), zitatQuelle: z.string(), achtung: z.string() }),
@@ -1013,6 +1015,13 @@ export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[], video
   const aus: Block[] = [];
   const schonDa = new Set<string>();
   for (const k of ki) {
+    // Bild-Wünsche (freie_bilder): der Server hat sie vorher aufgelöst (lib/ki-bau.ts bildWuenscheAufloesen) und
+    // materialId gesetzt – ohne materialId fallen sie still weg
+    if (k.typ === "bild") {
+      const materialId = (k as { materialId?: unknown }).materialId;
+      if (typeof materialId === "number" && materialId > 0) aus.push({ id: neueId(), typ: "bild", materialId, beschriftung: k.beschriftung.trim().slice(0, 200) });
+      continue;
+    }
     if (k.typ === "behalten") {
       const b = altNachId.get(k.id);
       if (b && !schonDa.has(b.id)) {

@@ -5,6 +5,7 @@ import { adminPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
 import { spracheAktuell } from "@/lib/sprache-server";
 import MeldungVerwalten from "./MeldungVerwalten";
+import WebbildVerwalten from "./WebbildVerwalten";
 import { TEXTE } from "./texte";
 import "@/components/fehler-melden.css";
 
@@ -100,6 +101,7 @@ export default async function MeldungenSeite({ searchParams }: { searchParams: P
                   </Link>
                 </div>
                 {e.text && <p className="feedback-text">{e.text}</p>}
+                {e.materialId && <WebbildVerwalten materialId={e.materialId} />}
                 {e.stoffBauId && (
                   <p className="meldung-stapel" data-feld="stapel">
                     <b>{t.stapel(e.stoffBauId)}</b>

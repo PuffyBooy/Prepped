@@ -3,6 +3,7 @@
 import type { ReactElement, ReactNode } from "react";
 import type { ComponentConfig, Config, CustomField, Field, Fields, SlotComponent } from "@puckeditor/core";
 import TextEditor from "@/components/baukasten/TextEditor";
+import BildSuche from "@/components/baukasten/BildSuche";
 import { BlockAnzeige, type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "@/components/bloecke/Layouts";
 import { BLOCK_TYPEN, FAECHER_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp } from "@/lib/bloecke";
@@ -381,7 +382,38 @@ function alsBlock(typ: BlockTyp, props: Props): Block {
   return { ...rest, id: typeof _blockId === "string" && _blockId ? _blockId : id, typ } as Block;
 }
 
-function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialInfo>): ComponentConfig {
+/** Schalter freie_bilder: „Bild aus dem Internet suchen“ im Bild-Baustein; hinzu = neues Material in die Liste des Baukastens */
+export type BildSucheOption = { seiteId: number; hinzu: (m: MaterialInfo) => void };
+
+/** Material-Feld des Bild-Bausteins mit Bildsuche: Auswahl wie sonst, darunter die Suche (wählt das neue Bild gleich aus) */
+function bildFeld(alle: MaterialInfo[], suche: BildSucheOption): CustomField<number | undefined> {
+  return {
+    type: "custom",
+    label: "Material",
+    render: ({ value, onChange, readOnly, name }): ReactElement => (
+      <div className="bk-feld-liste">
+        <span className="bk-feld-titel">Material</span>
+        <select className="eingabe" data-feld="bild-material" name={name} value={value ?? 0} disabled={readOnly} onChange={(e) => onChange(Number(e.target.value))}>
+          <option value={0}>– bitte wählen –</option>
+          {alle.map((m) => (
+            <option key={m.id} value={m.id}>{`${m.titel || m.dateiname} (#${m.id})`}</option>
+          ))}
+        </select>
+        {!readOnly && (
+          <BildSuche
+            seiteId={suche.seiteId}
+            onGewaehlt={(m) => {
+              suche.hinzu(m);
+              onChange(m.id);
+            }}
+          />
+        )}
+      </div>
+    ),
+  };
+}
+
+function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialInfo>, bildSuche?: BildSucheOption): ComponentConfig {
   const name = BLOCK_TYPEN.find((t) => t.typ === typ)!.name;
   const { id: _id, typ: _typ, ...defaultProps } = leererBlock(typ) as Props;
   void _id;
@@ -395,6 +427,7 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
       label: typ === "video" ? "Material (leer bei Link)" : "Material",
       options: [{ label: "– bitte wählen –", value: 0 }, ...alle.map((m) => ({ label: `${m.titel || m.dateiname} (#${m.id})`, value: m.id }))],
     };
+  if (typ === "bild" && bildSuche) fields.materialId = bildFeld(alle, bildSuche) as Field;
   return {
     label: name,
     fields,
@@ -509,10 +542,10 @@ const MEDIEN: BlockTyp[] = ["bild", "video", "video-stelle", "datei", "link"];
  */
 export function baukastenConfig(
   materialien: Record<number, MaterialInfo> = {},
-  { mathe = false, faecher = false, lernen = false }: { mathe?: boolean; faecher?: boolean; /** Schalter lernen_interaktiv: „Erst raten“ in der Palette */ lernen?: boolean } = {},
+  { mathe = false, faecher = false, lernen = false, bildSuche }: { mathe?: boolean; faecher?: boolean; /** Schalter lernen_interaktiv: „Erst raten“ in der Palette */ lernen?: boolean; bildSuche?: BildSucheOption } = {},
 ): Config {
   const components = {} as Record<PuckTyp, ComponentConfig>;
-  for (const { typ } of BLOCK_TYPEN) components[typ] = inhaltsKomponente(typ, materialien);
+  for (const { typ } of BLOCK_TYPEN) components[typ] = inhaltsKomponente(typ, materialien, bildSuche);
   Object.assign(components, LAYOUTS);
   return {
     components,
