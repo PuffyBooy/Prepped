@@ -54,6 +54,10 @@ export BETTER_AUTH_URL=http://localhost:3000
 export BASIS_DOMAIN=prepped.at
 export ANTHROPIC_BASE_URL=http://127.0.0.1:4010
 export ELEVENLABS_BASE_URL=http://127.0.0.1:4011
+# Freie Bilder (Schalter freie_bilder, lib/freie-bilder.ts): Commons, NASA und Openverse antwortet mock.js (p150)
+export FREIE_BILDER_COMMONS_API=http://127.0.0.1:4010/commons/w/api.php
+export FREIE_BILDER_NASA_API=http://127.0.0.1:4010/nasa
+export FREIE_BILDER_OPENVERSE_API=http://127.0.0.1:4010/openverse
 export UPLOAD_ORDNER=$REPO/uploads
 # eigene kleine Test-Inhalte statt des Ordners inhalte/ (tests/e2e/basis/inhalte/README.md)
 export INHALTE_ORDNER=$HIER/basis/inhalte

@@ -748,6 +748,8 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
   z.object({ typ: z.literal("video-stelle"), materialId: z.number().int(), start: z.string(), titel: z.string() }),
   // einen vorhandenen Block unverändert lassen (Bilder, Videos, Dateien, Links, oder Text, der passt)
   z.object({ typ: z.literal("behalten"), id: z.string() }),
+  // Schalter freie_bilder: Bild-Wunsch (Suchbegriff); der Server sucht ein freies Bild und setzt materialId (lib/freie-bilder.ts)
+  z.object({ typ: z.literal("bild"), suche: z.string(), beschriftung: z.string() }),
   // Etappe 13: Fach-Bausteine (Geschichte und andere Merk-Fächer, Bio/Chemie)
   z.object({ typ: z.literal("kette"), titel: z.string(), glieder: z.array(z.object({ art: z.enum(KETTEN_ARTEN), titel: z.string(), erklaerung: z.string() })) }),
   z.object({ typ: z.literal("person"), name: z.string(), zeit: z.string(), rolle: z.string(), bekannt: z.string(), fakten: z.array(z.string()), zitat: z.string(), zitatQuelle: z.string(), achtung: z.string() }),
@@ -785,6 +787,18 @@ export function kiSeiteLesen(roh: unknown) {
   return kiSeiteSchema.safeParse(roh);
 }
 
+/** Bild-Wunsch der KI: an Position pos (Index in der fertigen Liste) soll ein Bild zu „suche“ stehen */
+export type BildWunsch = { pos: number; suche: string; beschriftung: string };
+
+/** Aufgelöste Bild-Wünsche einsetzen (von hinten, damit die Positionen stimmen); nicht aufgelöste fallen still weg */
+export function bildWuenscheEinsetzen(bloecke: Block[], wuensche: (BildWunsch & { materialId: number | null })[]): Block[] {
+  const aus = [...bloecke];
+  for (const w of [...wuensche].sort((a, b) => b.pos - a.pos)) {
+    if (w.materialId) aus.splice(Math.min(w.pos, aus.length), 0, { id: neueId(), typ: "bild", materialId: w.materialId, beschriftung: w.beschriftung });
+  }
+  return aus;
+}
+
 /** Videos, auf die die KI verweisen darf: Material-id → letzte gültige Sekunde (null = Länge unbekannt) */
 export type KiVideos = Map<number, number | null>;
 
@@ -792,11 +806,17 @@ export type KiVideos = Map<number, number | null>;
  * Macht aus der KI-Antwort echte Blöcke: neue ids, „behalten“ holt den alten Block, ungültige fallen weg.
  * Video-Stellen nur zu Videos aus `videos` (die im Auftrag mit Transkript dabei waren) und innerhalb der Länge.
  */
-export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[], videos: KiVideos = new Map()): Block[] {
+export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[], videos: KiVideos = new Map(), bildWuensche?: BildWunsch[]): Block[] {
   const altNachId = new Map(alt.map((b) => [b.id, b]));
   const aus: Block[] = [];
   const schonDa = new Set<string>();
   for (const k of ki) {
+    // Bild-Wünsche (freie_bilder): nur merken, wo sie stehen – höchstens 3, ohne Liste fallen sie weg
+    if (k.typ === "bild") {
+      const suche = k.suche.replace(/\s+/g, " ").trim().slice(0, 120);
+      if (bildWuensche && suche && bildWuensche.length < 3) bildWuensche.push({ pos: aus.length, suche, beschriftung: k.beschriftung.trim().slice(0, 200) });
+      continue;
+    }
     if (k.typ === "behalten") {
       const b = altNachId.get(k.id);
       if (b && !schonDa.has(b.id)) {

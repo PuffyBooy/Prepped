@@ -46,6 +46,8 @@ type Props = {
   mathe?: boolean;
   /** Etappe 13: Schalter faecher_bausteine */
   faecher?: boolean;
+  /** Schalter freie_bilder: „Bild aus dem Internet suchen“ im Bild-Baustein */
+  freieBilder?: boolean;
   /** Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler, Plus-Abzeichen; null/fehlt = wie bisher (Profi) */
   modi?: Modi | null;
 };
@@ -134,9 +136,12 @@ const Kontext = createContext<{
 } | null>(null);
 const useBk = () => useContext(Kontext)!;
 
-export default function Baukasten({ seite, start, materialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, modi = null }: Props) {
+export default function Baukasten({ seite, start, materialien: startMaterialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, freieBilder = false, modi = null }: Props) {
   const t = TEXTE[useSprache()];
-  const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher }), [materialien, mathe, faecher]);
+  // neue Bilder aus dem Internet kommen während des Bearbeitens dazu (BildSuche)
+  const [materialien, setMaterialien] = useState(startMaterialien);
+  const bildSuche = useMemo(() => (freieBilder ? { seiteId: seite.id, hinzu: (m: MaterialInfo) => setMaterialien((alt) => ({ ...alt, [m.id]: m })) } : undefined), [freieBilder, seite.id]);
+  const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher, bildSuche }), [materialien, mathe, faecher, bildSuche]);
   const [startDaten] = useState<PuckDaten>(() => zuPuck(start));
   const [status, setStatus] = useState<Status>({ art: "gespeichert", am: new Date(gespeichertAm).getTime() });
   const [versionen, setVersionen] = useState(startVersionen);

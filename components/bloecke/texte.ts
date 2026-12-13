@@ -33,6 +33,18 @@ const de = {
     videoGeladenKurz: (name: string) => `Wird von ${name} geladen – erst mit dem Klick.`,
     videoAb: (titel: string, ab: string) => `${titel} ab ${ab}`,
   },
+  /** Bilder aus freien Quellen (Schalter freie_bilder): Lizenzzeile und „Bild melden“ */
+  webbild: {
+    von: "von",
+    lizenzLabel: "Bildnachweis",
+    melden: "Bild melden",
+    meldenTitel: "Was stimmt mit dem Bild nicht?",
+    gruende: { unpassend: "Unpassend oder verletzend", urheberrecht: "Urheberrecht / Lizenz falsch", falsch: "Passt nicht zum Inhalt", anderes: "Etwas anderes" } as Record<string, string>,
+    textPlatzhalter: "Kurz beschreiben (freiwillig)",
+    senden: "Melden",
+    abbrechen: "Abbrechen",
+    sendet: "Wird gesendet …",
+  },
   layout: {
     tab: (n: number) => `Tab ${n}`,
     mehr: "Mehr anzeigen",
@@ -285,6 +297,17 @@ export const TEXTE: Sprachdatei<typeof de> = {
       imVideo: (titel, ab) => `In the video "${titel}" from ${ab}`,
       videoGeladenKurz: (name) => `Loaded from ${name}, only when you click.`,
       videoAb: (titel, ab) => `${titel} from ${ab}`,
+    },
+    webbild: {
+      von: "by",
+      lizenzLabel: "Image credit",
+      melden: "Report image",
+      meldenTitel: "What is wrong with this image?",
+      gruende: { unpassend: "Inappropriate or offensive", urheberrecht: "Copyright / wrong licence", falsch: "Does not fit the content", anderes: "Something else" },
+      textPlatzhalter: "Describe briefly (optional)",
+      senden: "Report",
+      abbrechen: "Cancel",
+      sendet: "Sending …",
     },
     layout: {
       tab: (n) => `Tab ${n}`,

@@ -57,6 +57,9 @@ export const GRENZEN = {
   tutor: { max: 10, minuten: 1 },
   tutorSprache: { max: 12, minuten: 1 },
   kiSeiten: { max: 20, minuten: 60 },
+  // Schalter freie_bilder: Bildsuche im Baukasten (fremde APIs) und Übernehmen (KI-Prüfung kostet), pro Person
+  bildSuche: { max: 30, minuten: 10 },
+  bildUebernehmen: { max: 15, minuten: 10 },
   termineAuslesen: { max: 10, minuten: 60 },
   stoffBau: { max: 20, minuten: 60 },
   // Gespräch vor dem Bauen: höchstens 12 Antworten je Stapel, also großzügiger
