@@ -12,6 +12,7 @@ import { KI_MODELLE } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
 import { BeendenKnopf, CodeAktivKnopf, CodesFormular, PlanFormular, StartphaseFormular, ZuweisenFormular } from "./Formulare";
 import GruppenPassBereich from "./GruppenPassBereich";
+import BezahlenBereich from "./BezahlenBereich";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { datumKurzIn } from "../system/datum";
 import { TEXTE } from "./texte";
@@ -128,6 +129,8 @@ export default async function PlaeneSeite({ searchParams }: { searchParams: Prom
       </section>
 
       <GruppenPassBereich />
+
+      <BezahlenBereich />
 
       <section className="panel stapel" id="zuweisungen">
         <h2>{t.zuweisungen}</h2>

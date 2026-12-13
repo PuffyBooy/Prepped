@@ -23,6 +23,8 @@ type SprachZiel = { sprache: Sprache; dePfad: string };
 const ANSICHT_COOKIE = "prepped_ansicht";
 
 const OEFFENTLICH = ["/", "/demo", "/eingeladen", "/demo/rundgang", "/api/besuch", "/api/botschutz", "/api/schulen/suche", "/login", "/registrieren", "/datenschutz", "/impressum", "/nutzungsbedingungen", "/hilfe", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen", "/eltern/bestaetigen",
+  // Bezahlen für Plus: Eltern zahlen für ihr Kind (Link aus der Mail, app/eltern/plus)
+  "/eltern/plus", "/eltern/plus/danke", "/eltern/plus/verwalten",
   // Etappe 6: öffentliche Seiten (components/oeffentlich)
   "/preise", "/funktionen", "/so-funktionierts", "/fuer-schulen", "/anfrage", "/faq", "/kontakt", "/presse", "/schulen",
   // Ratgeber (lib/ratgeber): Übersicht; Artikel /ratgeber/<slug> unten über startsWith
