@@ -1,0 +1,12 @@
+/* Bezahlen für Plus: Seiten für Eltern (/eltern/plus, /danke, /verwalten). Tokens: app/globals.css */
+.ep-karte { max-width: 560px; }
+.ep-karte h1 { margin: 0; overflow-wrap: anywhere; }
+.ep-plus { gap: 10px; }
+.ep-plus h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.ep-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ep-liste li { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; line-height: 1.35; }
+.ep-liste li .ikon { width: 16px; height: 16px; color: var(--good); margin-top: 2px; flex: none; }
+.ep-preis { font: 850 24px/1.1 var(--f-display); letter-spacing: -0.035em; padding-top: 10px; border-top: 1px solid var(--line); }
+.ep-haken { align-items: flex-start; font-size: 15px; line-height: 1.4; }
+.ep-haken input { margin-top: 1px; flex: none; }
+.ep-haken input:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }

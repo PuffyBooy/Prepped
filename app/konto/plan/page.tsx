@@ -8,6 +8,9 @@ import { NurAnsehenHinweis } from "../BereichKopf";
 import { kontoNutzer } from "../konto-daten";
 import { mitgliedschaftLaden, type Etikett, type PlusKachel, type Vorschau } from "./daten";
 import { FunktionsFilter, WunschKnopf } from "./Teile";
+import { aboLaeuft, bezahlStandSicher } from "./bezahl-daten";
+import { AboVerwaltenKnopf, PlusHolenKnopf } from "./PlusHolen";
+import type { BezahlStand } from "@/lib/zahlung-vertrag";
 import "./mitgliedschaft.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,14 +25,21 @@ type T = (typeof TEXTE)["de"];
  * Zeitleiste (nur Startphase/Gründer-Plus), alle Plus-Funktionen als Kacheln mit Status und das Grundpaket.
  * Codes einlösen: Konto → Schule & Klassen (ein Feld für alle Codes).
  */
-export default async function MitgliedschaftSeite() {
+export default async function MitgliedschaftSeite({ searchParams }: { searchParams: Promise<{ bezahlt?: string; abbruch?: string }> }) {
   const nutzer = await kontoNutzer();
   const sprache = await spracheAktuell();
   const t = TEXTE[sprache];
-  const [m, wunsch] = await Promise.all([
+  const q = await searchParams;
+  const [m, wunsch, bezahl] = await Promise.all([
     mitgliedschaftLaden(nutzer, sprache),
     nutzer.demo || nutzer.ansichtVon ? Promise.resolve(false) : schalterAn("feedback_knopf", nutzer),
+    // Bezahlen für Plus (Schalter „bezahlen“): null = aus, dann bleibt alles wie bisher („Preis folgt“, „Bald verfügbar“)
+    bezahlStandSicher(nutzer),
   ]);
+  const tb = t.bezahlen;
+  const abo = aboLaeuft(bezahl) ? bezahl!.abo : null;
+  // Rückkehr von der Stripe-Kasse: ?bezahlt=1 (der Webhook kann ein paar Sekunden hinterher sein) oder ?abbruch=1
+  const rueckkehr = !bezahl ? null : q.bezahlt === "1" ? "bezahlt" : q.abbruch === "1" ? "abbruch" : null;
   const frei = m.kacheln.filter((k) => k.frei).length;
   const lehrkraft = nutzer.rolle !== "mitglied";
 
@@ -48,6 +58,18 @@ export default async function MitgliedschaftSeite() {
         </h1>
         <p className="leise ms-lead">{m.kopf.text}</p>
       </header>
+
+      {rueckkehr && (
+        <div className="ms-hinweis ms-rueckkehr" role="status" data-bezahl-rueckkehr={rueckkehr}>
+          <span className={`ms-kz${rueckkehr === "bezahlt" ? " gut" : ""}`}>
+            <Ikon name={rueckkehr === "bezahlt" ? "haken" : "zurueck"} groesse={18} />
+          </span>
+          <div>
+            <b>{rueckkehr === "bezahlt" ? tb.bezahltTitel : tb.abbruchTitel}</b>
+            <p>{rueckkehr === "bezahlt" ? tb.bezahltText : tb.abbruchText}</p>
+          </div>
+        </div>
+      )}
 
       {/* ---------- Pakete ---------- */}
       <div className="ms-pakete" role="list" aria-label={t.pakete}>
@@ -86,16 +108,35 @@ export default async function MitgliedschaftSeite() {
             </h2>
           </div>
           <div>
-            <div className="ms-preis">{t.preisFolgt}</div>
+            {bezahl?.preis ? (
+              <div className="ms-preis" data-plus-preis="">
+                {bezahl.preis.betrag} <small>{tb.intervall(bezahl.preis.intervall)}</small>
+              </div>
+            ) : (
+              <div className="ms-preis">{t.preisFolgt}</div>
+            )}
             <div className="ms-unter" data-plan-quelle={m.mein === "plus" ? "" : undefined}>
-              {m.mein === "plus" ? m.planQuelle : m.plus.unter}
+              {m.mein === "plus" ? m.planQuelle : bezahl && m.zustand === "gratis" ? tb.monatlichKuendbar : m.plus.unter}
             </div>
           </div>
           <div className="ms-status">
             <EtikettZeichen e={m.plus.etikett} />
+            {bezahl?.testmodus && (
+              <span className="ms-et test" title={tb.testmodusTitel} data-testmodus="">
+                {tb.testmodus}
+              </span>
+            )}
           </div>
           <Liste punkte={m.plusListe} />
-          {m.plus.knopf ? <span className="knopf geist klein ms-knopf-info">{m.plus.knopf}</span> : <BaldKnopf t={t} />}
+          {abo ? (
+            <AboStand abo={abo} t={t} />
+          ) : m.plus.knopf ? (
+            <span className="knopf geist klein ms-knopf-info">{m.plus.knopf}</span>
+          ) : bezahl ? (
+            <PlusHolenKnopf stand={bezahl} />
+          ) : (
+            <BaldKnopf t={t} />
+          )}
         </article>
 
         <article className="ms-paket" role="listitem" data-paket="duo">
@@ -240,8 +281,8 @@ export default async function MitgliedschaftSeite() {
             <Ikon name="uhr" groesse={18} />
           </span>
           <div>
-            <b>{t.baldTitel}</b>
-            <p>{t.baldText}</p>
+            <b>{bezahl ? tb.jetztTitel : t.baldTitel}</b>
+            <p>{bezahl ? tb.jetztText : t.baldText}</p>
           </div>
         </div>
       )}
@@ -255,6 +296,30 @@ function MeinPlanMarke({ t }: { t: T }) {
       <Ikon name="haken" groesse={13} strich={3} />
       {t.deinPlan}
     </span>
+  );
+}
+
+/** Bezahlen für Plus: Stand des eigenen Abos (statt „Plus holen“) */
+function AboStand({ abo, t }: { abo: NonNullable<BezahlStand["abo"]>; t: T }) {
+  const tb = t.bezahlen;
+  const bis = abo.bis ? t.datum(abo.bis) : null;
+  const eltern = abo.zahler === "eltern";
+  const text =
+    abo.status === "zahlung_offen"
+      ? eltern
+        ? tb.aboZahlungOffenEltern
+        : tb.aboZahlungOffen
+      : abo.status === "gekuendigt" || abo.endetAmLaufzeitende
+        ? tb.aboGekuendigt(bis)
+        : tb.aboAktiv(bis);
+  return (
+    <div className="ms-abo stapel" data-abo={abo.status} data-zahler={abo.zahler}>
+      <span className={`ms-et ${abo.status === "zahlung_offen" ? "zu" : "aktiv"}`}>
+        <Ikon name={abo.status === "zahlung_offen" ? "warnung" : "uhr"} groesse={13} strich={2.4} />
+        {text}
+      </span>
+      {eltern ? <p className="ms-abo-eltern">{tb.elternVerwalten}</p> : <AboVerwaltenKnopf />}
+    </div>
   );
 }
 

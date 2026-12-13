@@ -11,6 +11,8 @@ import {
   mailEmailBestaetigen,
   mailEmailGeaendert,
   mailElternZustimmung,
+  mailElternPlusAnfrage,
+  mailPlusBestaetigung,
   mailLehrkraftPruefung,
   mailPasswortGeaendert,
   mailPasswortVergessen,
@@ -44,6 +46,21 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
       "eltern",
       "Eltern-Zustimmung (unter 14)",
       mailElternZustimmung({ kind: "Lena", benutzername: "lena.huber", anbieter: "Anthropic PBC, San Francisco, USA (KI-Modell „Claude“)", url: `${s}/eltern/bestaetigen?token=beispiel`, tage: 14 }),
+    ],
+    [
+      "eltern-plus",
+      "Plus: Bitte an die Eltern",
+      mailElternPlusAnfrage({ kind: "Lena", preis: "6,99 €", intervall: "pro Monat", funktionen: ["Fotos im Tutor", "Eigene Übungen mit KI", "Probetests"], url: `${s}/eltern/plus?t=beispiel`, tage: 14, testmodus: true }),
+    ],
+    [
+      "plus-bestaetigung",
+      "Plus: Kaufbestätigung (selbst)",
+      mailPlusBestaetigung({ name: "Lena", eltern: false, preis: "6,99 €", intervall: "pro Monat", beginnText: "13.12.2026", bisText: "13.1.2027", zustimmungText: "13. Dez. 2026, 14:05", url: `${s}/konto/plan`, testmodus: true, managedPayments: false }),
+    ],
+    [
+      "plus-bestaetigung-eltern",
+      "Plus: Kaufbestätigung (Eltern)",
+      mailPlusBestaetigung({ name: "", eltern: true, kind: "Lena", preis: "6,99 €", intervall: "pro Monat", beginnText: "13.12.2026", bisText: "13.1.2027", zustimmungText: "13. Dez. 2026, 14:05", url: `${s}/eltern/plus/verwalten?t=beispiel`, testmodus: true, managedPayments: false }),
     ],
     ["klasse", "In Klasse aufgenommen", mailBauen({
       betreff: "Du bist jetzt in der 6B",

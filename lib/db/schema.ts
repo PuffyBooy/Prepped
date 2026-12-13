@@ -2168,3 +2168,78 @@ export const umfrageGezeigt = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.stelle] }), index("umfrage_gezeigt_zeit_idx").on(t.userId, t.zuletztAm)],
 );
+
+/* ------------------------------------------------------------------ */
+/* Bezahlen für Plus (Schalter bezahlen, lib/zahlung-dienst.ts, lib/zahlung-stripe.ts, docs/bezahlen.md) */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Bitte an die Eltern, Plus für ihr Kind zu bezahlen (Mail mit Link /eltern/plus?t=<token>). Gespeichert wird nur
+ * der sha256-Hash des Tokens (wie bei der Eltern-Zustimmung). stand: offen | bezahlt (abgelaufen = token_bis vorbei).
+ */
+export const zahlungElternAnfrage = pgTable(
+  "zahlung_eltern_anfrage",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    plan: text("plan").notNull().default("plus"),
+    tokenHash: text("token_hash").notNull().unique(),
+    tokenBis: zeit("token_bis").notNull(),
+    stand: text("stand").notNull().default("offen"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    bezahltAm: zeit("bezahlt_am"),
+  },
+  (t) => [index("zahlung_eltern_anfrage_user_idx").on(t.userId, t.erstelltAm)],
+);
+
+/**
+ * Ein Abo bei Stripe (eine Zeile pro Kasse). status: kasse (Kasse begonnen, noch nicht bezahlt) | aktiv | gekuendigt
+ * (läuft zum Laufzeitende aus) | zahlung_offen | beendet. bis = Ende der bezahlten Laufzeit. Plus selbst steht in
+ * plan_zuweisung (grund „kauf“, extern_id = stripe_abo); zuweisung_id zeigt darauf.
+ * Zustimmungen vor der Kasse (FAGG § 18 Abs 1 Z 11): sofort_zustimmung_am, widerruf_verzicht_am.
+ * verwalten_token_hash: Hash des Links /eltern/plus/verwalten?t=… aus der Bestätigungsmail an die Eltern.
+ */
+export const zahlungAbo = pgTable(
+  "zahlung_abo",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    plan: text("plan").notNull().default("plus"),
+    status: text("status").notNull().default("kasse"),
+    stripeKunde: text("stripe_kunde"),
+    stripeAbo: text("stripe_abo").unique(),
+    stripeKasse: text("stripe_kasse").unique(),
+    bis: zeit("bis"),
+    endetAmLaufzeitende: boolean("endet_am_laufzeitende").notNull().default(false),
+    zahler: text("zahler").notNull().default("selbst"),
+    zahlerEmail: text("zahler_email"),
+    anfrageId: integer("anfrage_id").references(() => zahlungElternAnfrage.id, { onDelete: "set null" }),
+    verwaltenTokenHash: text("verwalten_token_hash").unique(),
+    zuweisungId: integer("zuweisung_id").references(() => planZuweisung.id, { onDelete: "set null" }),
+    testmodus: boolean("testmodus").notNull().default(true),
+    sofortZustimmungAm: zeit("sofort_zustimmung_am"),
+    widerrufVerzichtAm: zeit("widerruf_verzicht_am"),
+    bestaetigtAm: zeit("bestaetigt_am"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    geaendertAm: zeit("geaendert_am").notNull().defaultNow(),
+  },
+  (t) => [index("zahlung_abo_user_idx").on(t.userId, t.erstelltAm)],
+);
+
+/** Meldungen von Stripe (Webhook), einmal je Ereignis-ID – gegen doppelte Verarbeitung; ok = fertig verarbeitet */
+export const zahlungEreignis = pgTable(
+  "zahlung_ereignis",
+  {
+    id: text("id").primaryKey(),
+    art: text("art").notNull(),
+    am: zeit("am").notNull().defaultNow(),
+    ok: boolean("ok").notNull().default(false),
+    text: text("text").notNull().default(""),
+  },
+  (t) => [index("zahlung_ereignis_am_idx").on(t.am)],
+);

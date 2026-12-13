@@ -25,7 +25,8 @@ export function cspFuer(nonce: string, produktion = process.env.NODE_ENV === "pr
     "frame-ancestors 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    // Bezahlen (lib/zahlung-stripe.ts): Formular auf /eltern/plus leitet ohne JavaScript per 303 zur Stripe-Kasse bzw. zum Kundenportal
+    "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
     ...(produktion ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }
