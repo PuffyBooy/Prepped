@@ -14,3 +14,5 @@ schul-inhalte
 .testsystem-code
 tests
 weiche/test
+# Länder-Datenbank holt der Build selbst (scripts/geoip-laden.mjs)
+geoip
