@@ -1089,7 +1089,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 .bk-anders { display: grid; gap: 2px; min-width: 0; }
 .bk-anders-rahmen { position: relative; justify-self: end; }
 .bk-anders-knopf { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 10px; border-radius: 999px; font-size: 13px; color: var(--muted); }
-.bk-anders-knopf:hover, .bk-anders-knopf:focus-visible, .bk-anders-knopf[aria-expanded="true"] { color: var(--ink); background: var(--paper); }
+.bk-anders-knopf:hover, .bk-anders-knopf:focus-visible, .bk-anders-knopf[aria-expanded="true"] { color: var(--ink); background: rgb(127 127 127 / 0.14); }
 .bk-anders-knopf:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (hover: hover) and (pointer: fine) {
   .bk-anders-knopf { opacity: 0.55; }

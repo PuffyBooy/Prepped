@@ -35,7 +35,7 @@ async function login(b, n, opt) {
   await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }); await p.waitForTimeout(300);
   return p;
 }
-const bild = async (p, name, el) => { if (process.env.SHOTS) await (el || p).screenshot({ path: BILDER + name + '.png', ...(el ? {} : { fullPage: false }) }); };
+const bild = async (p, name, el) => { if (process.env.SHOTS) await p.waitForTimeout(600); if (process.env.SHOTS) await (el || p).screenshot({ path: BILDER + name + '.png', ...(el ? {} : { fullPage: false }) }); };
 
 const PERSONEN = [['p149.t', true, true], ['p149.k', true, false], ['p149.n', false, true]];
 const THEMA = 'biologie/p149-gruppe';
