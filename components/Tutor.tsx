@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import Md, { mdVorladen } from "@/components/bloecke/Md";
+import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { quellenHost, quellenLesen, websucheAngebot, WEBSUCHE_FRAGE } from "@/lib/websuche";
 import {
   ERKLAER_ENDE,
@@ -354,7 +355,30 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
     if (offen) eingabeRef.current?.focus();
   }, [offen]);
 
-  useEffect(() => () => abbruchRef.current?.abort(), []);
+  // Nutzungsmessung: Antwort lief noch, als das Gespräch verlassen wurde (je Anfrage höchstens einmal)
+  const abbruchGemeldet = useRef<AbortController | null>(null);
+  const abbruchMelden = useCallback(
+    (wie: "verlassen" | "neues_gespraech") => {
+      const a = abbruchRef.current;
+      if (!a || abbruchGemeldet.current === a) return;
+      abbruchGemeldet.current = a;
+      nutzungEreignis("tutor_abgebrochen", { wie, seite });
+    },
+    [seite],
+  );
+  useEffect(() => {
+    const weg = () => abbruchMelden("verlassen");
+    window.addEventListener("pagehide", weg);
+    return () => window.removeEventListener("pagehide", weg);
+  }, [abbruchMelden]);
+
+  useEffect(
+    () => () => {
+      abbruchMelden("verlassen");
+      abbruchRef.current?.abort();
+    },
+    [abbruchMelden],
+  );
 
   // Frage von der Startseite: einmal abschicken (ohne Zustimmung wartet sie, bis zugestimmt ist)
   useEffect(() => {
@@ -393,6 +417,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
       setLaeuft(true);
       setListe(null);
       setUeberblick(false);
+      funktionGenutzt("tutor");
 
       const abbruch = new AbortController();
       abbruchRef.current = abbruch;
@@ -536,6 +561,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   }, [oeffnen, fragen, seite, fachSlug, sitzungsSchluessel]);
 
   function neuesGespraech() {
+    abbruchMelden("neues_gespraech");
     abbruchRef.current?.abort();
     if (seite) window.history.replaceState(null, "", `/${bereichId === "allgemein/alle" ? "" : `?fach=${bereichId.split("/")[1]}`}`);
     setVerlauf([]);

@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { aktuellerFarbmodus, farbmodusAnwenden } from "@/components/FarbmodusKnopf";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
+import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 
 /**
  * Zeigt die HTML-Datei des Themas in einem <iframe> an.
@@ -42,9 +43,14 @@ export default function ThemenRahmen({ src, titel, umfrage }: { src: string; tit
       const doc = rahmen?.contentDocument;
       const ende = doc?.getElementById("ende");
       if (!doc || !ende || !doc.getElementById("karte") || !doc.getElementById("faecher")) return;
+      // Nutzungsmessung: Lernkarten-Seite geöffnet; „#ende“ sichtbar = Runde geschafft (Lern-Erfolg)
+      funktionGenutzt("karteikarten");
       let warVersteckt = ende.hidden;
       beobachter = new MutationObserver(() => {
-        if (warVersteckt && !ende.hidden) umfrageAnfragen("lernkarten", { bezug: umfrageBezug, fach: umfrageFach, verzoegerung: 1200 });
+        if (warVersteckt && !ende.hidden) {
+          umfrageAnfragen("lernkarten", { bezug: umfrageBezug, fach: umfrageFach, verzoegerung: 1200 });
+          nutzungEreignis("lern_erfolg", { art: "karteikarten", fach: umfrageFach });
+        }
         warVersteckt = ende.hidden;
       });
       beobachter.observe(ende, { attributes: true, attributeFilter: ["hidden"] });

@@ -7,6 +7,7 @@ import { lesen, schreiben } from "@/lib/einstellungen";
 import { fachNamen, themaLesen } from "@/lib/inhalte";
 import { kursLesen, kursSchueler } from "@/lib/kurse";
 import { adminBenachrichtigen, mailBereit, mailEinreihen, seitenUrl } from "@/lib/mail";
+import { mitKennzeichen } from "@/lib/kennzeichen";
 import { mailAbgabeBald, mailLehrkraftPruefung, mailPruefungBald, type OffenesBeispiel } from "@/lib/mail-vorlagen";
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
@@ -209,7 +210,7 @@ async function erinnerungenVerschickenIntern({ immer = false } = {}): Promise<Er
         const ids = [...new Set((await kursSchueler(kurs.id)).filter((x) => !nurKlassen.size || nurKlassen.has(x.klasseId)).map((x) => x.userId))];
         const aus = await abgemeldet("pruefung", ids);
         const stand = await stoffStand(p.fach, p.themen);
-        const url = await seitenUrl(`/pruefungen/${p.id}`);
+        const url = mitKennzeichen(await seitenUrl(`/pruefungen/${p.id}`), { quelle: "email", medium: "erinnerung", kampagne: "pruefung_bald" });
         const abmelden = await seitenUrl("/konto/benachrichtigungen#erinnerungen");
         const liste = await empfaenger(ids.filter((id) => !aus.has(id)));
         // Punkte der Checkliste auf der Prüfungsseite: alle Bereiche ohne Nachschlage-Themen
@@ -254,7 +255,7 @@ async function erinnerungenVerschickenIntern({ immer = false } = {}): Promise<Er
       if (l !== null) {
         const stand = await stoffStand(p.fach, p.themen);
         const fehlt = stand.length === 0 || stand.some((t) => t.seiten === 0);
-        const url = await seitenUrl(`/unterricht/kurs/${kurs.id}#pruefungen`);
+        const url = mitKennzeichen(await seitenUrl(`/unterricht/kurs/${kurs.id}#pruefungen`), { quelle: "email", medium: "erinnerung", kampagne: "lehrkraft_pruefung" });
         if (e.lehrkraft) {
           const ids = (await db.select({ id: kursLehrkraft.userId }).from(kursLehrkraft).where(eq(kursLehrkraft.kursId, kurs.id))).map((x) => x.id);
           const aus = await abgemeldet("lehrkraft", ids);
@@ -299,7 +300,7 @@ async function erinnerungenVerschickenIntern({ immer = false } = {}): Promise<Er
       const tag = blatt.frist.toLocaleDateString("de-AT", { timeZone: ZEITZONE, weekday: "long" });
       const uhr = blatt.frist.toLocaleTimeString("de-AT", { timeZone: ZEITZONE, hour: "2-digit", minute: "2-digit" });
       const fristText = `${blatt.frist.toLocaleDateString("sv-SE", { timeZone: ZEITZONE }) === heute ? "heute" : `am ${tag}`} um ${uhr} Uhr`;
-      const url = await seitenUrl(`/abgaben/${blatt.id}`);
+      const url = mitKennzeichen(await seitenUrl(`/abgaben/${blatt.id}`), { quelle: "email", medium: "erinnerung", kampagne: "abgabe_bald" });
       const mails = await empfaenger(offen.filter((z) => !aus.has(z.userId)).map((z) => z.userId));
       for (const u of mails) {
         const z = offen.find((x) => x.userId === u.id)!;

@@ -466,11 +466,16 @@ export default async function DatenschutzSeite() {
                     <>
                       <b>Nutzungsanalyse (PostHog)</b>, falls eingerichtet: welche Seiten du aufrufst, worauf du klickst (welcher Knopf oder Link – nie,
                       was du eintippst), von welcher Website du kommst, Gerätetyp, Browser und Bildschirmgröße, bei der Registrierung, ob du den zweiten
-                      Schritt erreicht und abgeschickt hast, und eine Zufallskennung deines Browsers. Dazu Sitzungsaufzeichnungen: wie die Seite aufgebaut
+                      Schritt erreicht und abgeschickt hast, welche Funktionen du nutzt (z. B. Tutor, Übungen, Karteikarten), ob du eine Lernseite oder Übung
+                      abschließt oder mittendrin verlässt, ob eine Suche Treffer hatte (nur die Anzahl der Wörter, nie der Suchbegriff), ob du deinen
+                      Einladungslink teilst, was deine KI-Anfragen ungefähr gekostet haben, ob ein Link aus einer unserer Mails oder Posts kam
+                      (Kennzeichen „utm_…“ in der Adresse), und eine Zufallskennung deines Browsers. Dazu Sitzungsaufzeichnungen: wie die Seite aufgebaut
                       war und wohin geklickt und gescrollt wurde – alle Texte und Eingaben unkenntlich, Bilder ausgeblendet, keine Inhalte von Anfragen.
                       Bist du angemeldet, kommt eine verschlüsselte Kennung deines Kontos dazu, aus der sich weder Name, E-Mail-Adresse noch Konto-Nummer
                       ablesen lassen, und deine Rolle (Schüler:in, Lehrkraft, Admin). Alles läuft über unseren eigenen Server, der deine IP-Adresse und
-                      Cookies entfernt – PostHog erfährt also weder deine IP-Adresse noch deinen Standort. Nie bei Schüler:innen, die nicht bestätigt haben,
+                      Cookies entfernt – PostHog erfährt deine IP-Adresse nicht. Nur das <b>Land</b>, aus dem du kommst, ermittelt unser Server selbst aus der
+                      IP-Adresse (mit einer Länder-Liste auf unserem Server, ohne Anfrage an andere Dienste) und gibt es weiter – keine Stadt, keine Region;
+                      die IP-Adresse wird dafür weder gespeichert noch weitergegeben. Nie bei Schüler:innen, die nicht bestätigt haben,
                       dass sie mindestens 14 sind, nie in Demo-Konten (siehe „Kinder und Jugendliche“)
                     </>
                   ),
@@ -828,7 +833,7 @@ export default async function DatenschutzSeite() {
               <li>
                 <b>Nutzungsanalyse</b> (falls eingerichtet, nur mit deiner Einwilligung „Statistik“): PostHog Inc., USA, als Auftragsverarbeiter. Die
                 Daten werden in der EU gespeichert (Frankfurt). Sie gehen zuerst an unseren eigenen Server und erst von dort ohne IP-Adresse und ohne
-                Cookies weiter. PostHog bekommt nur die Angaben aus „Website und Betrieb“, keinen Namen, keine E-Mail-Adresse und keine Eingaben. Ein
+                Cookies weiter (nur das Land, siehe „Website und Betrieb“; Länder-Daten: <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, CC BY 4.0). PostHog bekommt nur die Angaben aus „Website und Betrieb“, keinen Namen, keine E-Mail-Adresse und keine Eingaben. Ein
                 Zugriff aus den USA (etwa durch den Support von PostHog) ist möglich; dafür gelten das EU-US Data Privacy Framework bzw. die
                 EU-Standardvertragsklauseln (Art. 45 bzw. Art. 46 Abs. 2 lit. c DSGVO).
               </li>

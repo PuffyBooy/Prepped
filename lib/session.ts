@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { session as sitzungTabelle } from "@/lib/db/schema";
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import { nutzerKennung, serverSdk } from "@/lib/fehler-sammler";
+import { sentryNutzungMarkieren } from "@/lib/nutzung-server";
 import { sichererPfad } from "@/lib/weiter";
 
 /**
@@ -66,6 +67,15 @@ export const nutzerLesen = cache(async (): Promise<AktuellerNutzer | null> => {
   if (ansichtVon && (await headers()).has("next-action")) throw new NurAnsehenFehler();
   // Fehler-Sammler (Sentry): Fehler und Leistungsdaten dieser Anfrage gehören zu dieser Person – nur als undurchsichtige Kennung
   serverSdk()?.nutzer(nutzerKennung(ansichtVon ?? u.id), ansichtVon ? "admin" : u.role === "admin" || u.role === "lehrkraft" ? u.role : "mitglied");
+  // … und mit Einwilligung „Statistik“ zusätzlich die PostHog-Kennung (Fehler je Person in PostHog finden)
+  // nicht abwarten: die Prüfung (Einwilligung, „mind. 14“) darf die Seite nie verlangsamen
+  if (serverSdk() && !ansichtVon)
+    void sentryNutzungMarkieren({
+      id: u.id,
+      rolle: u.role === "admin" || u.role === "lehrkraft" ? u.role : "mitglied",
+      demo: (u as { demoWelt?: number | null }).demoWelt ?? null,
+      ansichtVon,
+    });
   return {
     id: u.id,
     benutzername: u.displayUsername || u.username || u.name,

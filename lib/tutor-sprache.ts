@@ -5,6 +5,8 @@ import { kiNutzung } from "@/lib/db/schema";
 import { NutzerFehler } from "@/lib/fehler";
 import { materialEinstellungenLesen } from "@/lib/material-einstellungen";
 import { elevenZugang } from "@/lib/stimme";
+import { kiKostenMelden } from "@/lib/nutzung-server";
+import type { AktuellerNutzer } from "@/lib/session";
 import { tutorEinstellungenLesen } from "@/lib/tutor";
 
 /**
@@ -43,7 +45,8 @@ export async function aufnahmenHeute(userId: string) {
 }
 
 /** Ton → Text (Deutsch). Kosten nach Länge des Tons (Sekunden in eingabe_tokens, wie beim Video-Transkript). */
-export async function spracheAbschreiben(userId: string, daten: Uint8Array): Promise<string> {
+export async function spracheAbschreiben(ich: Pick<AktuellerNutzer, "id" | "rolle" | "demo" | "ansichtVon">, daten: Uint8Array): Promise<string> {
+  const userId = ich.id;
   const format = tonFormat(daten);
   if (!format) throw new NutzerFehler("Diese Aufnahme kann ich nicht lesen. Bitte nochmal versuchen.");
   const [e, zugang] = await Promise.all([materialEinstellungenLesen(), elevenZugang()]);
@@ -69,10 +72,12 @@ export async function spracheAbschreiben(userId: string, daten: Uint8Array): Pro
   }
   const j = (await r.json().catch(() => ({}))) as { text?: string; audio_duration_secs?: number };
   const sek = Math.max(1, Math.round(typeof j.audio_duration_secs === "number" ? j.audio_duration_secs : 0));
+  const mikro = Math.round((sek / 3600) * e.preisProStunde * 1_000_000);
   await db
     .insert(kiNutzung)
-    .values({ userId, zweck: "tutor_sprache", modell: e.modell, eingabeTokens: sek, ausgabeTokens: 0, kostenMikro: Math.round((sek / 3600) * e.preisProStunde * 1_000_000) })
+    .values({ userId, zweck: "tutor_sprache", modell: e.modell, eingabeTokens: sek, ausgabeTokens: 0, kostenMikro: mikro })
     .catch((err) => console.error("[tutor-sprache] Kosten nicht gespeichert:", err));
+  void kiKostenMelden(ich, "tutor_sprache", mikro);
   // Geräusch-Markierungen wie „(Lachen)“ oder „[Musik]“ weglassen
   return String(j.text ?? "")
     .replace(/\[[^\]]{0,40}\]|\([A-Za-zÄÖÜäöüß]+\)/g, " ")

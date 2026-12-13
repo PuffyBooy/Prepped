@@ -4,6 +4,7 @@ import Ikon from "@/components/Ikon";
 import { HakenFeld } from "@/components/wow/Haken";
 import { abhakMoment, feiernWennFertig } from "@/components/wow/feier";
 import { useSprache } from "@/components/SprachKontext";
+import { nutzungEinmal, nutzungEreignis } from "@/lib/browser/nutzung";
 import { TEXTE } from "./texte";
 
 type Props = {
@@ -15,6 +16,8 @@ type Props = {
   frist?: string | null;
   /** localStorage-Schlüssel der Prep-Liste dieser Seite */
   schluessel: string;
+  /** Slug des Fachs (nur für die Nutzungsmessung) */
+  fachSlug?: string;
 };
 
 type Punkt = { nr: number; text: string };
@@ -33,7 +36,7 @@ function abschnitte(): HTMLElement[] {
  * Prep-Liste dieser Seite zum Abhaken. Abgehakt wird nur auf diesem Gerät (localStorage), wie bei der Prep-Liste
  * der Prüfungen (components/PrepListe.tsx) – am Server wird kein Lernfortschritt gespeichert.
  */
-export default function SeitenKopf({ fach, kicker, titel, vorspann, frist, schluessel }: Props) {
+export default function SeitenKopf({ fach, kicker, titel, vorspann, frist, schluessel, fachSlug }: Props) {
   const [punkte, setPunkte] = useState<Punkt[]>([]);
   const [erledigt, setErledigt] = useState<Set<number>>(new Set());
   const [minuten, setMinuten] = useState<number | null>(null);
@@ -140,6 +143,8 @@ export default function SeitenKopf({ fach, kicker, titel, vorspann, frist, schlu
                       abhakMoment(zeile);
                       abhakMoment(abschnitte()[p.nr] ?? null);
                       feiernWennFertig(zeile, fertig + 1, punkte.length);
+                      // Nutzungsmessung: ganze Seite abgehakt = Lern-Erfolg (je Seite einmal, bis neu geladen wird)
+                      if (fertig + 1 === punkte.length && nutzungEinmal(`lern_erfolg:${schluessel}`)) nutzungEreignis("lern_erfolg", { art: "lernseite", fach: fachSlug });
                     }}
                   />
                   <label htmlFor={`prep-abschnitt-${p.nr}`}>{p.text}</label>

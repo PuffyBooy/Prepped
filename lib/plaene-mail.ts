@@ -5,6 +5,7 @@ import { alsSystem } from "@/lib/db/rls";
 import { erinnerungVersand, user } from "@/lib/db/schema";
 import { abgemeldet, erinnerungEinstellungenLesen } from "@/lib/erinnerungen";
 import { mailBereit, mailEinreihen, seitenUrl } from "@/lib/mail";
+import { mitKennzeichen } from "@/lib/kennzeichen";
 import { mailStartphaseEndet } from "@/lib/mail-vorlagen";
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import { gruenderBis, planNach, planVon, startphaseStand, zuweisungenVon } from "@/lib/plaene";
@@ -56,7 +57,7 @@ async function startphaseMailsIntern(): Promise<number> {
   ).filter((u) => !schon.has(u.id) && u.email && !istPlatzhalterEmail(u.email) && !u.gesperrt);
   const aus = await abgemeldet("plan", kandidaten.map((u) => u.id));
 
-  const url = await seitenUrl("/konto/plan");
+  const url = mitKennzeichen(await seitenUrl("/konto/plan"), { quelle: "email", medium: "erinnerung", kampagne: "startphase" });
   const abmeldenUrl = await seitenUrl("/konto/benachrichtigungen#erinnerungen");
   let n = 0;
   for (const u of kandidaten) {

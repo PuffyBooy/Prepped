@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { benutzernameFrei, type NamePruefungLive } from "@/app/registrieren/aktionen";
 import { fastFertig, type FastFertigStatus } from "./aktionen";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { nutzungEinmal, nutzungEreignis } from "@/lib/browser/nutzung";
 import { TEXTE } from "./texte";
 
 /**
@@ -21,8 +22,11 @@ export default function FastFertig({ vorname, nachname, email }: { vorname: stri
   const [pruefung, setPruefung] = useState<({ name: string } & NamePruefungLive) | null>(null);
 
   useEffect(() => {
-    if (status.ok) router.refresh();
-  }, [status.ok, router]);
+    if (!status.ok) return;
+    // Nutzungsmessung (nur mit Einwilligung, nicht unter 14): Konto über Google/Apple fertig – einmal je Konto
+    if (mind14 !== "nein" && nutzungEinmal("registrierung_fertig")) nutzungEreignis("registrierung_fertig", { einladung: Boolean(status.eingeladen), rolle: "mitglied", weg: "sozial" });
+    router.refresh();
+  }, [status.ok, status.eingeladen, mind14, router]);
 
   async function pruefen(n: string) {
     const r = await benutzernameFrei(n, vorname, nachname).catch((): NamePruefungLive => ({ stand: "unbekannt" }));

@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { feedback, user } from "@/lib/db/schema";
 import { inhaltPasst } from "@/lib/dateipruefung";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
+import { mitKennzeichen } from "@/lib/kennzeichen";
 import { mailFeedbackAntwort, mailKontaktAntwort } from "@/lib/mail-vorlagen";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
 import { anzeigeNameSql } from "@/lib/nutzer-suche";
@@ -261,7 +262,7 @@ export async function feedbackAntworten(id: number, antwort: string, vonId: stri
     if (u && !u.demo && u.email && !istPlatzhalterEmail(u.email)) {
       mail = await mailEinreihen(
         u.email,
-        mailFeedbackAntwort({ name: u.vorname || u.benutzername || u.username || "", text: f.text, antwort: text, url: await seitenUrl("/postfach") }),
+        mailFeedbackAntwort({ name: u.vorname || u.benutzername || u.username || "", text: f.text, antwort: text, url: mitKennzeichen(await seitenUrl("/postfach"), { quelle: "email", medium: "benachrichtigung", kampagne: "feedback_antwort" }) }),
         "feedback",
       );
     }

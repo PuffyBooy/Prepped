@@ -18,6 +18,9 @@ FROM abhaengigkeiten AS bauen
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY . .
+# Länder-Datenbank fürs Herkunftsland in der Nutzungsmessung (lib/herkunft.ts, DB-IP Lite, CC BY 4.0) –
+# bei jedem Bauen frisch; scheitert der Download, läuft alles ohne Land weiter
+RUN node scripts/geoip-laden.mjs geoip
 # Fehler-Sammler (Sentry): Release = Git-Commit (.git fehlt im Build, darum gibt scripts/deploy.sh ihn mit).
 # Source Maps lädt next.config.ts nur hoch, wenn SENTRY_ORG, SENTRY_PROJECT und das Build-Secret sentry_auth_token
 # (docker-compose.yml) gesetzt sind – danach werden sie gelöscht und nie ausgeliefert. Ohne: normaler Build.
@@ -55,6 +58,7 @@ COPY --from=bauen /app/inhalte ./inhalte
 COPY --from=bauen /app/drizzle ./drizzle
 COPY --from=bauen /app/scripts ./scripts
 COPY --from=bauen /app/lib ./lib
+COPY --from=bauen /app/geoip ./geoip
 
 # Release für den Fehler-Sammler (Sentry) zur Laufzeit
 ARG GIT_COMMIT=

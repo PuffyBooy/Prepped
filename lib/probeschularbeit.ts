@@ -34,6 +34,7 @@ import type { AktuellerNutzer } from "@/lib/session";
 import { kiApiKey, themaMaterialLesen, tutorEinstellungenLesen } from "@/lib/tutor";
 import { ergebnisseSpeichern, fehlerEintragen, themenPruefen, type Meldung } from "@/lib/uebungen";
 import type { Korrektur } from "@/app/uebungen/lernhilfen";
+import { kiKostenMelden } from "@/lib/nutzung-server";
 
 export const PROBE_FOKUS = "probeschularbeit";
 /** Dauer zur Auswahl (Minuten) und wie viele Aufgaben die KI dafür zusammenstellt */
@@ -257,6 +258,7 @@ export async function probeBauen(ich: AktuellerNutzer, probeId: number) {
         ausgabeTokens: antwort.usage.output_tokens,
         kostenMikro: kostenMikro(antwort.model, antwort.usage),
       });
+      void kiKostenMelden(ich, "probeschularbeit", kostenMikro(antwort.model, antwort.usage));
       if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat die Probeschularbeit abgelehnt. Bitte andere Themen wählen.");
       const g = kiSeiteLesen(kiJsonLesen(antwort.content.map((b) => (b.type === "text" ? b.text : "")).join("")));
       if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
@@ -488,6 +490,7 @@ async function offeneBewerten(ich: AktuellerNutzer, liste: { schluessel: number;
     ausgabeTokens: r.usage.output_tokens,
     kostenMikro: kostenMikro(r.model, r.usage),
   });
+  void kiKostenMelden(ich, "probeschularbeit_bewerten", kostenMikro(r.model, r.usage));
   if (r.stop_reason === "refusal") throw new Error("abgelehnt");
   const g = bewertungSchema.safeParse(JSON.parse(r.content.map((x) => (x.type === "text" ? x.text : "")).join("")));
   if (!g.success) throw new Error("Antwort der KI unvollständig");

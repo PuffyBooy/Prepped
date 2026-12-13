@@ -2,6 +2,7 @@ import Link from "next/link";
 import { TEXTE, monatText } from "@/app/gruppen/texte";
 import SchalterBeta from "@/components/SchalterBeta";
 import MeinLernplan from "@/components/MeinLernplan";
+import { FunktionGenutzt } from "@/components/NutzungPunkt";
 import { kalenderMonate, type KalenderPruefung } from "@/lib/pruefungskalender";
 import { spracheAktuell } from "@/lib/sprache-server";
 import "./gruppen-kalender.css";
@@ -27,6 +28,7 @@ export default async function GruppenKalender({ pruefungen, mitLernplan, filterA
 
   return (
     <section className="stapel" id="naechste" data-test="pruefungskalender">
+      <FunktionGenutzt funktion="kalender" />
       <div className="reihe" style={{ gap: 8 }}>
         <h2>{t.titel}</h2>
         <SchalterBeta schalter="pruefungskalender" titel={t.beta} />

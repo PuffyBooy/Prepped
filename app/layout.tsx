@@ -5,7 +5,8 @@ import { nutzungErlaubt, nutzungKonfig } from "@/lib/nutzung";
 import { COOKIE_WAHL } from "@/lib/cookie-wahl";
 import type { Metadata, Viewport } from "next";
 import { Caveat, Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { ipAusHeadern } from "@/lib/versuchsbremse";
 import EmailFormular from "@/app/konto/EmailFormular";
 import NameFormular from "@/app/konto/NameFormular";
 import FastFertig from "@/app/fast-fertig/FastFertig";
@@ -130,7 +131,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     nutzer && !nutzer.demo && !nutzer.ansichtVon ? Promise.all([istTester(nutzer.id), schalterAn("feedback_knopf", nutzer)]) : Promise.resolve([false, false] as const),
   ]);
   const [fehlerKonfig, replayErlaubt] = fehlerSammlerRoh;
-  const nutzung = nutzungKonfig(nutzer, replayErlaubt);
+  // Land für die Messung (lib/herkunft.ts): nur das Land geht an den Browser, nie die IP
+  const nutzung = nutzungKonfig(nutzer, replayErlaubt, ipAusHeadern(await headers()));
   // Sentry-Session-Replay nie für unter 14 (und „noch nicht beantwortet“), Demo und „Als Nutzer ansehen“
   const fehlerSammler = fehlerKonfig && !replayErlaubt ? { ...fehlerKonfig, replay: 0, replayFehler: 0 } : fehlerKonfig;
   // Aktives Feedback (lib/umfragen.ts): die Karte „Wie war das?“ – nur, wenn der Schalter „umfragen“ an ist

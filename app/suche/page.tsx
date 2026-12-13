@@ -8,6 +8,7 @@ import { faecherLesen } from "@/lib/inhalte";
 import { inhaltOptionen } from "@/lib/zugang";
 import { schalterAn } from "@/lib/schalter";
 import SofortSucheFeld from "@/components/mitdenken/SofortSuche";
+import { SucheGemeldet } from "@/components/NutzungPunkt";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { HEUTE_TEXTE } from "@/app/heute-texte";
 
@@ -51,6 +52,8 @@ export default async function SuchSeite({ searchParams }: Props) {
         {q && begriffe.length === 0 && <p className="leise">{s.zuKurz}</p>}
       </header>
 
+      {/* Nutzungsmessung: nur Zahl der Wörter und ob etwas gefunden wurde – nie der Suchtext */}
+      {begriffe.length > 0 && <SucheGemeldet key={q} bereich="suche" woerter={begriffe.length} treffer={nichts ? 0 : treffer.length + textTreffer.length + sinn.length} />}
       {nichts && <LeerZustand ikon="suche" text={<>{s.nichts(q)}</>} knopf={{ href: "/faecher", text: s.zuFaechern }} />}
 
       {treffer.length > 0 && (

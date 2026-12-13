@@ -56,7 +56,7 @@ export async function POST(anfrage: Request) {
   if (ton.size < 1000) return fehler(400, "Die Aufnahme war zu kurz. Halt das Mikrofon etwas länger offen.");
 
   try {
-    const text = await spracheAbschreiben(nutzer.id, new Uint8Array(await ton.arrayBuffer()));
+    const text = await spracheAbschreiben(nutzer, new Uint8Array(await ton.arrayBuffer()));
     if (!text) return fehler(422, "Ich habe nichts verstanden. Sprich etwas lauter oder näher am Mikrofon – oder tippe.");
     return Response.json({ text });
   } catch (e) {

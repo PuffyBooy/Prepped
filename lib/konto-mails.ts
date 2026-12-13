@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { user, verification } from "@/lib/db/schema";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
+import { mitKennzeichen } from "@/lib/kennzeichen";
 import { mailAnmeldeCode, mailEmailBestaetigen, mailPasswortGeaendert, mailPasswortVergessen, mailWillkommen, mailZugangAngelegt } from "@/lib/mail-vorlagen";
 import { CODE_MINUTEN, istPlatzhalterEmail } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
@@ -61,7 +62,7 @@ export async function bestaetigungsMail(u: Nutzer, token: string) {
 export async function willkommensMail(u: Nutzer, token: string, code: string) {
   if (istPlatzhalterEmail(u.email)) return;
   const link = await seitenUrl(`/email-bestaetigen?token=${encodeURIComponent(token)}`);
-  await mailEinreihen(u.email, mailWillkommen(name(u), await seitenUrl(), link, await rolleVon(u.id), { code, minuten: CODE_MINUTEN }), "willkommen");
+  await mailEinreihen(u.email, mailWillkommen(name(u), mitKennzeichen(await seitenUrl(), { quelle: "email", medium: "willkommen" }), link, await rolleVon(u.id), { code, minuten: CODE_MINUTEN }), "willkommen");
 }
 
 /**
