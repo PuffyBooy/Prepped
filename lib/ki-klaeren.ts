@@ -11,6 +11,7 @@ import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
+import { kiKostenMelden } from "@/lib/nutzung-server";
 
 /**
  * Kurz mit der KI klären, bevor sie baut („Eigener Wunsch …“ im Baukasten; „KI schlägt vor“ bei neuen Seiten: kiVorschlagen): Die KI sagt, was sie
@@ -123,6 +124,7 @@ async function klaerAufruf<T extends z.ZodType>(ich: AktuellerNutzer, d: { syste
     ausgabeTokens: antwort.usage.output_tokens,
     kostenMikro: kostenMikro(antwort.model, antwort.usage),
   });
+  void kiKostenMelden(ich, d.zweck, kostenMikro(antwort.model, antwort.usage));
   if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat diesen Auftrag abgelehnt.");
   let roh: unknown;
   try {

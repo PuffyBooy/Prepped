@@ -11,6 +11,7 @@ import MatheBaustein from "./Mathe";
 import { useBeiAbgabe, useUebung } from "./uebung-kontext";
 import FaecherBaustein from "./FaecherBausteine";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
+import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -217,11 +218,18 @@ function Lernkarten({ blockId, titel, karten }: { blockId: string; titel: string
   const [i, setI] = useState(0);
   const [umgedreht, setUmgedreht] = useState(false);
   const rundeGemeldet = useRef(false);
+  const erfolgGemeldet = useRef(false);
   const { pruefung, abgegeben } = useUebung();
   const t = TEXTE[useSprache()].anzeige;
   if (karten.length === 0) return null;
   const k = karten[Math.min(i, karten.length - 1)];
   const gehe = (n: number) => {
+    // Nutzungsmessung: mit der ersten Karte angefangen; über die letzte hinaus = Runde geschafft (je Block einmal)
+    funktionGenutzt("karteikarten");
+    if (n === karten.length && !erfolgGemeldet.current) {
+      erfolgGemeldet.current = true;
+      nutzungEreignis("lern_erfolg", { art: "karteikarten" });
+    }
     // Aktives Feedback (lib/umfragen.ts): mit „Weiter“ über die letzte Karte hinaus = Runde fertig, einmal vielleicht fragen (nie mitten in einer Prüfung)
     if (n === karten.length && karten.length >= 3 && !rundeGemeldet.current && !(pruefung && !abgegeben)) {
       rundeGemeldet.current = true;
@@ -238,7 +246,15 @@ function Lernkarten({ blockId, titel, karten }: { blockId: string; titel: string
           {t.karteVon(i + 1, karten.length)}
         </span>
       </header>
-      <button type="button" className={`bk-karte${umgedreht ? " hinten" : ""}`} onClick={() => setUmgedreht((u) => !u)} aria-live="polite">
+      <button
+        type="button"
+        className={`bk-karte${umgedreht ? " hinten" : ""}`}
+        onClick={() => {
+          funktionGenutzt("karteikarten");
+          setUmgedreht((u) => !u);
+        }}
+        aria-live="polite"
+      >
         <span className="bk-karte-seite">{umgedreht ? t.rueckseite : t.vorderseite} · {t.umdrehen}</span>
         <Md text={umgedreht ? k.hinten : k.vorne} />
       </button>

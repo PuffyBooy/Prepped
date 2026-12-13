@@ -4,7 +4,7 @@ import { startTransition, useActionState, useRef, useState } from "react";
 import { benutzernameFrei, type NamePruefungLive, type NameStand, registrieren, type RegistrierenStatus } from "./aktionen";
 import { useBotSchutz } from "@/lib/browser/botschutz";
 import SchulWahl from "@/components/SchulWahl";
-import { nutzungEreignis, nutzungStoppen } from "@/lib/browser/nutzung";
+import { nutzungEreignis, nutzungStoppen, REGISTRIERUNG_NEU } from "@/lib/browser/nutzung";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -41,8 +41,24 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true, fes
       daten.set("bot_aufgabe", b.aufgabe);
       daten.set("bot_loesung", b.loesung);
     }
-    if (daten.get("mind14") !== "nein") nutzungEreignis("registrierung_abgeschickt", { einladung: Boolean(einladung) });
+    if (daten.get("mind14") !== "nein") {
+      nutzungEreignis("registrierung_abgeschickt", { einladung: Boolean(einladung) });
+      // Klappt es, geht es weiter zu /registrieren/bestaetigen – dort meldet BestaetigenFormular „registrierung_fertig“
+      try {
+        sessionStorage.setItem(REGISTRIERUNG_NEU, JSON.stringify({ einladung: Boolean(einladung) }));
+      } catch {
+        /* privat */
+      }
+    }
     const neu = await registrieren(vorher, daten);
+    // Fehler: nicht angelegt, also auch nicht „fertig“
+    if (neu.fehler) {
+      try {
+        sessionStorage.removeItem(REGISTRIERUNG_NEU);
+      } catch {
+        /* privat */
+      }
+    }
     // Fehler bei Name, E-Mail oder Passwort: zurück zu Schritt 1 (die Eingaben bleiben stehen)
     if (neu.schritt) setSchritt(neu.schritt);
     return neu;

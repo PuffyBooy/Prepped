@@ -19,6 +19,7 @@ import { darfThemaBearbeiten } from "@/lib/stoff";
 import { kiApiKey, themaMaterialLesen, tutorEinstellungenLesen } from "@/lib/tutor";
 import { fehlerEintragen } from "@/lib/uebungen";
 import { inhaltOptionen } from "@/lib/zugang";
+import { kiKostenMelden } from "@/lib/nutzung-server";
 
 /**
  * Etappe 11: Vokabellisten, Lernstand (Leitner) und Verb-Tabellen speichern, dazu die KI für beides.
@@ -239,6 +240,7 @@ async function kiFragen<T extends z.ZodType>(ich: AktuellerNutzer, zweck: string
     ausgabeTokens: antwort.usage.output_tokens,
     kostenMikro: kostenMikro(antwort.model, antwort.usage),
   });
+  void kiKostenMelden(ich, zweck, kostenMikro(antwort.model, antwort.usage));
   if (antwort.stop_reason === "refusal") throw new NutzerFehler("Die KI hat das abgelehnt.");
   let roh: unknown = null;
   try {

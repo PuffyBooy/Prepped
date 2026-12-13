@@ -13,6 +13,7 @@ import { feiern } from "@/components/wow/feier";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { setLoeschen, setMehrAktion, setStatus, versuchSpeichern } from "../aktionen";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { noteText, TEXTE } from "../texte";
 
 type Props = {
@@ -41,6 +42,8 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
   const [ergebnis, setErgebnis] = useState<{ richtig: number; gesamt: number; note: number | null } | null>(null);
   const start = useRef(0);
   const ergebnisse = useRef(new Map<string, UebungsErgebnis>());
+  // Nutzungsmessung: Runde angefangen (erste Antwort oder Start-Knopf) / fertig (abgegeben bzw. alle Aufgaben beantwortet)
+  const messung = useRef({ gestartet: false, fertig: false, modus: "ueben" as "ueben" | "pruefung" });
   // Die Uhr im Prüfungsmodus rendert jede Sekunde neu – die Aufgaben (Markdown, Formeln) sollen dabei nicht jedes Mal
   // mitgerechnet werden (das ruckelte am Handy beim Tippen). Gleiches Element = React überspringt es.
   const aufgaben = useMemo(() => <BloeckeAnzeige bloecke={set.bloecke} materialien={{}} />, [set.bloecke]);
@@ -73,6 +76,48 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
   }, [baut, warten, set.id, set.status, set.bloecke.length, t.fertig]);
 
 
+  const erfolgMelden = useCallback(() => {
+    const m = messung.current;
+    if (m.fertig) return;
+    m.fertig = true;
+    if (m.gestartet) nutzungEreignis("lern_erfolg", { art: "uebung", fach: set.fach ?? undefined });
+  }, [set.fach]);
+
+  const beantwortet = useCallback(
+    (e: UebungsErgebnis) => {
+      ergebnisse.current.set(`${e.blockId}:${e.nr}`, e);
+      const m = messung.current;
+      if (!m.gestartet) {
+        m.gestartet = true;
+        funktionGenutzt("uebung");
+      }
+      // Übungsmodus: alle Aufgaben beantwortet = fertig (im Prüfungsmodus erst beim Abgeben)
+      if (m.modus === "ueben" && set.anzahl > 0 && ergebnisse.current.size >= set.anzahl) erfolgMelden();
+    },
+    [set.anzahl, erfolgMelden],
+  );
+
+  // angefangen, aber vor dem Ende weg (andere Seite, Tab zu): „uebung_abgebrochen“ – je Runde höchstens einmal
+  // (Anzahl und Fach über eine Ref: router.refresh nach „Mehr Aufgaben“ ist kein Verlassen)
+  const setInfo = useRef({ anzahl: set.anzahl, fach: set.fach });
+  useEffect(() => {
+    setInfo.current = { anzahl: set.anzahl, fach: set.fach };
+  }, [set.anzahl, set.fach]);
+  useEffect(() => {
+    const weg = () => {
+      const m = messung.current;
+      if (!m.gestartet || m.fertig) return;
+      m.fertig = true;
+      const { anzahl, fach } = setInfo.current;
+      nutzungEreignis("uebung_abgebrochen", { erledigt: ergebnisse.current.size, gesamt: anzahl, modus: m.modus, fach: fach ?? undefined });
+    };
+    window.addEventListener("pagehide", weg);
+    return () => {
+      window.removeEventListener("pagehide", weg);
+      weg();
+    };
+  }, [set.id]);
+
   const abgeben = useCallback(() => {
     setAbgegeben(true);
     // alle Übungen werten sich jetzt selbst aus und melden; kurz warten, dann zusammenzählen
@@ -81,6 +126,7 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
       const richtig = liste.filter((e) => e.richtig).length;
       const gesamt = liste.length;
       const dauer = Math.round((Date.now() - start.current) / 1000);
+      erfolgMelden();
       if (!gesamt) {
         setErgebnis({ richtig: 0, gesamt: 0, note: null });
         return;
@@ -91,7 +137,7 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
         // Aktives Feedback (lib/umfragen.ts): nach dem Ergebnis vielleicht kurz fragen – erst das Ergebnis sehen lassen
         .finally(() => umfrageAnfragen("uebung", { bezug: String(set.id), fach: set.fach ?? undefined, verzoegerung: 1500 }));
     }, 600);
-  }, [set.id, set.fach]);
+  }, [set.id, set.fach, erfolgMelden]);
 
   // Prüfungsmodus: Uhr – ist die Zeit um, wird automatisch abgegeben
   useEffect(() => {
@@ -111,6 +157,8 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
 
   const neuStarten = (m: "ueben" | "pruefung") => {
     ergebnisse.current = new Map();
+    messung.current = { gestartet: true, fertig: false, modus: m };
+    funktionGenutzt("uebung");
     setErgebnis(null);
     setAbgegeben(false);
     setModus(m);
@@ -271,7 +319,7 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
         quelle={`set:${set.id}`}
         pruefung={pruefung}
         abgegeben={abgegeben}
-        weiter={(e) => ergebnisse.current.set(`${e.blockId}:${e.nr}`, e)}
+        weiter={beantwortet}
       >
         {aufgaben}
       </ErgebnisSammler>

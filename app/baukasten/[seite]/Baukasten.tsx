@@ -22,6 +22,7 @@ import KiSeite from "./KiSeite";
 import { baukastenKiZaehlerAktion } from "./modus-aktionen";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
+import { funktionGenutzt } from "@/lib/browser/nutzung";
 import { baukastenKiAktion, baukastenKlaerenAktion, baukastenSpeichernAktion, baukastenVersionenAktion, baukastenVersionHolenAktion, type Versionen } from "./aktionen";
 
 /**
@@ -158,6 +159,7 @@ export default function Baukasten({ seite, start, materialien, eigenesMaterial, 
       const p = (async () => {
         const r = await baukastenSpeichernAktion(seite.id, bloecke ?? JSON.parse(gespeichert.current), version).catch(() => ({ ok: false, text: t.keineVerbindung }) as const);
         if (r.ok) {
+          funktionGenutzt("baukasten");
           gespeichert.current = json;
           if ("versionen" in r && r.versionen) setVersionen(r.versionen);
           setStatus(JSON.stringify(aktuell.current ?? []) === json || !aktuell.current ? { art: "gespeichert", am: Date.now(), text: "version" in r && r.version ? t.versionGesichert : undefined } : { art: "ungespeichert" });

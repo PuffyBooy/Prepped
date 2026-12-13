@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "@/components/anmelden-texte";
+import { sucheGemeldet, woerterZaehlen } from "@/lib/browser/nutzung";
 
 export type SchulVorschlag = { id: number; slug: string; name: string; ort: string; plz: string; strasse?: string; schultyp: string; offiziell: boolean };
 
@@ -45,6 +46,8 @@ export default function SchulWahl({ name = "schuleId", id, ohneSchule = false, o
 
   useEffect(() => {
     const t = q.trim();
+    // Nutzungsmessung: geänderte Suche – die vorige zählt nicht mehr
+    sucheGemeldet("schulsuche", 0, null);
     if (t.length < 2) return;
     const abbruch = new AbortController();
     const zeit = setTimeout(async () => {
@@ -55,6 +58,8 @@ export default function SchulWahl({ name = "schuleId", id, ohneSchule = false, o
         const weg = new Set(ohneText ? ohneText.split(",").map(Number) : []);
         setTreffer(d.schulen.filter((s) => !weg.has(s.id)));
         setFehler(false);
+        // nur die Zahl der Wörter, nie der Suchtext; gezählt wird erst nach einer Pause
+        sucheGemeldet("schulsuche", woerterZaehlen(t), d.schulen.length);
       } catch (e) {
         if ((e as Error).name === "AbortError") return;
         setTreffer([]);

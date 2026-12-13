@@ -466,7 +466,10 @@ export default async function DatenschutzSeite() {
                     <>
                       <b>Nutzungsanalyse (PostHog)</b>, falls eingerichtet: welche Seiten du aufrufst, worauf du klickst (welcher Knopf oder Link – nie,
                       was du eintippst), von welcher Website du kommst, Gerätetyp, Browser und Bildschirmgröße, bei der Registrierung, ob du den zweiten
-                      Schritt erreicht und abgeschickt hast, und eine Zufallskennung deines Browsers. Dazu Sitzungsaufzeichnungen: wie die Seite aufgebaut
+                      Schritt erreicht und abgeschickt hast, welche Funktionen du nutzt (z. B. Tutor, Übungen, Karteikarten), ob du eine Lernseite oder Übung
+                      abschließt oder mittendrin verlässt, ob eine Suche Treffer hatte (nur die Anzahl der Wörter, nie der Suchbegriff), ob du deinen
+                      Einladungslink teilst, was deine KI-Anfragen ungefähr gekostet haben, ob ein Link aus einer unserer Mails oder Posts kam
+                      (Kennzeichen „utm_…“ in der Adresse), und eine Zufallskennung deines Browsers. Dazu Sitzungsaufzeichnungen: wie die Seite aufgebaut
                       war und wohin geklickt und gescrollt wurde – alle Texte und Eingaben unkenntlich, Bilder ausgeblendet, keine Inhalte von Anfragen.
                       Bist du angemeldet, kommt eine verschlüsselte Kennung deines Kontos dazu, aus der sich weder Name, E-Mail-Adresse noch Konto-Nummer
                       ablesen lassen, und deine Rolle (Schüler:in, Lehrkraft, Admin). Alles läuft über unseren eigenen Server, der deine IP-Adresse und

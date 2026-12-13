@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { COOKIE_GEAENDERT, COOKIE_WAHL, type CookieWahl, wahlLesen } from "@/lib/cookie-wahl";
-import { phLoeschen } from "@/lib/browser/nutzung";
+import { nutzungVorgemerkte, nutzungVormerken, phLoeschen } from "@/lib/browser/nutzung";
 import type { NutzungKonfig } from "@/lib/nutzung";
 
 type PostHog = typeof import("posthog-js/dist/module.full.no-external").default;
@@ -64,7 +64,11 @@ export default function NutzungMessen({ konfig }: { konfig: NutzungKonfig }) {
         }
       }
       phLoeschen();
+      // vorgemerkte Ereignisse (lib/browser/nutzung.ts) verwerfen
+      nutzungVorgemerkte();
     }
+
+    const darf = () => konfig.erlaubt && statistikErlaubt() && !sessionAus();
 
     async function starten() {
       if (ph.current) {
@@ -123,6 +127,8 @@ export default function NutzungMessen({ konfig }: { konfig: NutzungKonfig }) {
         },
       });
       ph.current = posthog;
+      // was vor dem Laden gemeldet wurde (z. B. beim ersten Anzeigen einer Seite), jetzt nachschicken
+      for (const [name, eigenschaften] of nutzungVorgemerkte()) if (darf()) posthog.capture(name, eigenschaften);
     }
 
     function pruefen(wahl?: CookieWahl | null) {
@@ -133,7 +139,10 @@ export default function NutzungMessen({ konfig }: { konfig: NutzungKonfig }) {
 
     w.__preppedNutzung = {
       ereignis: (name, eigenschaften) => {
-        if (ph.current && konfig.erlaubt && statistikErlaubt() && !sessionAus()) ph.current.capture(name, eigenschaften);
+        if (!darf()) return;
+        if (ph.current) ph.current.capture(name, eigenschaften);
+        // PostHog lädt gerade: aufheben und nach dem Laden schicken
+        else if (laedt.current) nutzungVormerken(name, eigenschaften);
       },
       stoppen,
     };

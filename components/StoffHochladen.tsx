@@ -7,6 +7,7 @@ import { verkleinern } from "@/lib/browser/bild";
 import { hochladen } from "@/app/unterricht/stoff/MaterialHochladen";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
+import { funktionGenutzt } from "@/lib/browser/nutzung";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { SPRACHEN } from "@/lib/sprache";
 import { STOFF_TEXTE } from "./StoffTexte";
@@ -217,6 +218,7 @@ export function HochladenFormular({
               });
           setErgebnis(r);
           if (r.ok) {
+            funktionGenutzt("hochladen");
             setDateien([]);
             setText("");
             setHinweis("");

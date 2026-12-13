@@ -12,7 +12,7 @@ import { protokollieren } from "@/lib/protokoll";
 import { schalterAn } from "@/lib/schalter";
 import { nutzerLesen } from "@/lib/session";
 
-export type FastFertigStatus = { fehler?: string; vorschlaege?: string[]; ok?: boolean };
+export type FastFertigStatus = { fehler?: string; vorschlaege?: string[]; ok?: boolean; /** über einen Einladungslink gekommen (nur für die Nutzungsmessung) */ eingeladen?: boolean };
 
 const NAME = /^[\p{L}][\p{L}\p{M} .'-]*$/u;
 const schema = z.object({
@@ -81,7 +81,7 @@ export async function fastFertig(_vorher: FastFertigStatus, formular: FormData):
     }
   }
   // über einen persönlichen Einladungslink gekommen? (Cookie aus /e/<…>)
-  await einladungZuordnen(ich.id);
+  const einlader = await einladungZuordnen(ich.id);
   await protokollieren("info", "konten", `${d.benutzername} hat sich mit Google/Apple registriert`, { id: ich.id, name: d.benutzername });
-  return { ok: true };
+  return { ok: true, eingeladen: Boolean(einlader) };
 }

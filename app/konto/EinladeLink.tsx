@@ -44,7 +44,7 @@ export default async function EinladeLink({ nutzer }: { nutzer: AktuellerNutzer 
             <code className="mono" id="einlade-link" style={{ overflowWrap: "anywhere" }}>
               {link}
             </code>
-            <Kopieren text={link} label={t.kopieren.linkKopieren} />
+            <Kopieren text={link} label={t.kopieren.linkKopieren} einladung="konto" />
           </div>
           <p className="leise klein">
             {e.code}

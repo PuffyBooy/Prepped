@@ -5,6 +5,7 @@ import Auswahl from "@/components/Auswahl";
 import Ikon from "@/components/Ikon";
 import PruefungThemenWahl, { type ThemaZurWahl } from "@/components/PruefungThemenWahl";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
+import { nutzungEreignis } from "@/lib/browser/nutzung";
 import { TEXTE } from "./texte";
 import {
   gruppeAnlegenAktion,
@@ -172,7 +173,10 @@ export function Einladen({ klasseId, code, link, qr, neuErlaubt }: { klasseId: n
               className="knopf geist klein"
               onClick={() => {
                 navigator.clipboard?.writeText(link).then(
-                  () => setKopiert(true),
+                  () => {
+                    setKopiert(true);
+                    nutzungEreignis("einladung_geteilt", { weg: "link_kopiert", ort: "gruppe" });
+                  },
                   () => setKopiert(false),
                 );
               }}

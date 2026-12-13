@@ -3,6 +3,7 @@ import { and, count, desc, eq, gte, inArray, ne, sql, type SQL } from "drizzle-o
 import { db } from "@/lib/db";
 import { klasse, meldung, stoffBau, stoffSeite, themaInfo, themaSichtbarkeit, user } from "@/lib/db/schema";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
+import { mitKennzeichen } from "@/lib/kennzeichen";
 import { mailMeldungAntwort } from "@/lib/mail-vorlagen";
 import { anzeigeNameSql } from "@/lib/nutzer-suche";
 import { istPlatzhalterEmail } from "@/lib/passwort";
@@ -233,7 +234,7 @@ export async function meldungEntscheiden(
           text: m.text,
           status,
           antwort: text,
-          url: await seitenUrl("/postfach"),
+          url: mitKennzeichen(await seitenUrl("/postfach"), { quelle: "email", medium: "benachrichtigung", kampagne: "meldung_antwort" }),
         }),
         "meldung",
       );

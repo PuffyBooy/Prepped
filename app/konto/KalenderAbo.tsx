@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { kalenderLinkAus, kalenderLinkNeu } from "./aktionen";
 import { useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
+import { funktionGenutzt } from "@/lib/browser/nutzung";
 
 /** Prüfungen und Abgabefristen im eigenen Kalender (iPhone, Android, Outlook …) */
 export default function KalenderAbo({ start }: { start: string | null }) {
@@ -19,7 +20,7 @@ export default function KalenderAbo({ start }: { start: string | null }) {
       {url ? (
         <>
           <div className="reihe" style={{ gap: 8 }}>
-            <a className="knopf" href={webcal}>
+            <a className="knopf" href={webcal} onClick={() => funktionGenutzt("kalender")}>
               {t.abonnieren}
             </a>
             <button
@@ -29,6 +30,7 @@ export default function KalenderAbo({ start }: { start: string | null }) {
                 try {
                   await navigator.clipboard.writeText(url);
                   setKopiert(true);
+                  funktionGenutzt("kalender");
                 } catch {}
               }}
             >

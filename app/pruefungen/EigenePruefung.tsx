@@ -1,7 +1,8 @@
 "use client";
 /** Eigene Prüfung eintragen/ändern (Formular) und löschen – Server-Funktionen in ./aktionen.ts */
 import { useRouter } from "next/navigation";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { funktionGenutzt } from "@/lib/browser/nutzung";
 import Auswahl from "@/components/Auswahl";
 import Ikon from "@/components/Ikon";
 import { eigenePruefungLoeschen, eigenePruefungSpeichern, type Ergebnis } from "./aktionen";
@@ -18,7 +19,20 @@ export function EigenePruefungFormular({ faecher, start }: { faecher: FachZurWah
   const sprache = useSprache();
   const t = TEXTE[sprache];
   const m = useMeldung();
-  const [ergebnis, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(eigenePruefungSpeichern, null);
+  // Nutzungsmessung: abgeschickt und ohne Fehler zurück = angelegt (der Server leitet dann zur neuen Prüfung weiter)
+  const abgeschickt = useRef(false);
+  const [ergebnis, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(async (vorher, daten) => {
+    abgeschickt.current = !start;
+    const r = await eigenePruefungSpeichern(vorher, daten);
+    if (r && !r.ok) abgeschickt.current = false;
+    return r;
+  }, null);
+  useEffect(
+    () => () => {
+      if (abgeschickt.current) funktionGenutzt("pruefungen");
+    },
+    [],
+  );
   const [fach, setFach] = useState(start?.fach ?? (faecher.length === 1 ? faecher[0].slug : ""));
   const themen = faecher.find((f) => f.slug === fach)?.themen ?? [];
   const gewaehlt = new Set(start?.themen ?? []);

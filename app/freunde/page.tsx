@@ -5,6 +5,7 @@ import Avatar from "@/components/Avatar";
 import { EinladeRahmen, EinladeSticker } from "@/components/EinladeSchmuck";
 import SchalterBeta from "@/components/SchalterBeta";
 import Kopieren from "@/app/konto/Kopieren";
+import { TeilenLink } from "@/components/NutzungPunkt";
 import { FRIST_TAGE, LERNTAGE, MONATS_GRENZE, programmstand, STUFEN, type MeineEinladung } from "@/lib/einladen-programm";
 import { einladeCodeVon } from "@/lib/einladungslinks";
 import { qrSvg } from "@/lib/einladungen";
@@ -85,10 +86,10 @@ export default async function FreundeSeite() {
               <code className="mono" id="wunsch-link" style={{ overflowWrap: "anywhere", fontSize: 18 }}>
                 {link}
               </code>
-              <Kopieren text={link} label={t.kopieren} />
-              <a className="knopf geist klein" href={whatsapp} target="_blank" rel="noopener noreferrer">
+              <Kopieren text={link} label={t.kopieren} einladung="freunde" />
+              <TeilenLink weg="whatsapp" ort="freunde" className="knopf geist klein" href={whatsapp} target="_blank" rel="noopener noreferrer">
                 WhatsApp
-              </a>
+              </TeilenLink>
             </div>
             {wunsch && kurz && (
               <p className="klein">
