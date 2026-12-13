@@ -39,6 +39,15 @@ function adresseSaeubern(roh: unknown): unknown {
   }
 }
 
+/** Merkmale der Person in PostHog: Rolle und (falls bekannt) Land – wie PostHogs eigene GeoIP-Merkmale benannt */
+function personMerkmale(konfig: Pick<NutzungKonfig, "rolle" | "herkunft">): Record<string, string> {
+  const m: Record<string, string> = { rolle: konfig.rolle ?? "unbekannt" };
+  const h = konfig.herkunft;
+  if (h.$geoip_country_code) m.$geoip_country_code = h.$geoip_country_code;
+  if (h.$geoip_country_name) m.$geoip_country_name = h.$geoip_country_name;
+  return m;
+}
+
 /**
  * Nutzungsmessung mit PostHog (lib/nutzung.ts): lädt das SDK NUR, wenn im Cookie-Banner „Statistik“ erlaubt ist und
  * die Person gemessen werden darf (nicht unter 14, keine Demo, kein „Als Nutzer ansehen“). Alles geht über
@@ -48,6 +57,11 @@ function adresseSaeubern(roh: unknown): unknown {
 export default function NutzungMessen({ konfig }: { konfig: NutzungKonfig }) {
   const ph = useRef<PostHog | null>(null);
   const laedt = useRef(false);
+  // Herkunftsland vom Server (lib/herkunft.ts) – immer das aktuelle, auch wenn das SDK schon läuft
+  const herkunft = useRef(konfig.herkunft);
+  useEffect(() => {
+    herkunft.current = konfig.herkunft;
+  }, [konfig.herkunft]);
 
   useEffect(() => {
     const w = window as Fenster;
@@ -112,14 +126,17 @@ export default function NutzungMessen({ konfig }: { konfig: NutzungKonfig }) {
             if (k in p) p[k] = adresseSaeubern(p[k]);
           }
           if (typeof p.$pathname === "string" && NUR_PFAD.test(p.$pathname)) p.$pathname = p.$pathname.split("/").slice(0, 2).join("/");
-          // keine IP auswerten (der Proxy gibt sie ohnehin nicht weiter)
+          // keine IP auswerten (der Proxy gibt sie ohnehin nicht weiter) – das Land kommt von unserem Server,
+          // $geoip_disable verhindert, dass PostHog den Standort unseres Servers (Deutschland) einträgt
           p.$ip = null;
+          for (const k of ["$geoip_country_code", "$geoip_country_name", "$geoip_continent_code", "$geoip_continent_name"]) delete p[k];
+          Object.assign(p, herkunft.current);
           e.properties = p;
           return e;
         },
         loaded: (p) => {
           p.register({ umgebung: konfig.umgebung, installation: konfig.installation });
-          if (konfig.kennung) p.identify(konfig.kennung, { rolle: konfig.rolle ?? "unbekannt" });
+          if (konfig.kennung) p.identify(konfig.kennung, personMerkmale(konfig));
         },
       });
       ph.current = posthog;
@@ -144,12 +161,15 @@ export default function NutzungMessen({ konfig }: { konfig: NutzungKonfig }) {
   }, [konfig]);
 
   // Kennung wechselt (anmelden/abmelden): verknüpfen bzw. trennen
+  const { kennung, rolle } = konfig;
+  const landCode = konfig.herkunft.$geoip_country_code;
+  const landName = konfig.herkunft.$geoip_country_name;
   useEffect(() => {
     const p = ph.current;
     if (!p) return;
-    if (konfig.kennung) p.identify(konfig.kennung, { rolle: konfig.rolle ?? "unbekannt" });
+    if (kennung) p.identify(kennung, personMerkmale({ rolle, herkunft: { $geoip_disable: true, $geoip_country_code: landCode, $geoip_country_name: landName } }));
     else if (p.get_property("$user_state") === "identified") p.reset();
-  }, [konfig.kennung, konfig.rolle]);
+  }, [kennung, rolle, landCode, landName]);
 
   return null;
 }

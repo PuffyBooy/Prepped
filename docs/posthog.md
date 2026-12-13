@@ -8,6 +8,19 @@ nie in Demo-Konten oder beim „Als Nutzer ansehen“. Nie auf `test.`/`test-sc.
 Schul-Installationen (`SCHUL_INSTALLATION`, z. B. sacrecoeur.prepped.at) nur mit zusätzlich `POSTHOG_SCHULE=ja` (siehe unten).
 Jedes Ereignis hat das Merkmal `installation` (`prepped` bzw. Slug der Schule, z. B. `sacre-coeur`). Code: `lib/nutzung.ts`, `components/NutzungMessen.tsx`, Proxy `app/api/nutzung/`.
 
+## Herkunftsland
+
+PostHog bekommt die IP-Adresse nie (Proxy) und würde sonst den Standort unseres Servers eintragen („Germany“). Darum bestimmt
+der Server das **Land** selbst (`lib/herkunft.ts`) aus einer lokalen Datei – DB-IP „IP to Country Lite“
+([db-ip.com](https://db-ip.com), CC BY 4.0, Namensnennung steht in der Datenschutzerklärung). Der Image-Build holt sie bei
+jedem Bauen frisch (`scripts/geoip-laden.mjs` → `geoip/land.mmdb`); scheitert der Download, bleibt das Land leer, sonst läuft
+alles weiter. Andere Datei: `GEOIP_DATEI=/pfad/land.mmdb`.
+
+Ins Ereignis kommen nur `$geoip_country_code`, `$geoip_country_name`, `$geoip_continent_code`, `$geoip_continent_name` –
+keine Stadt, keine Region, nie die IP – und immer `$geoip_disable: true`, damit PostHog nichts selbst nachschlägt. Damit
+zeigen „Web analytics“ und Auswertungen nach „Country“ das richtige Land. Gilt genauso für Schul-Installationen (gleicher Code).
+Ereignisse vor dieser Änderung bleiben bei „Germany“.
+
 ## Einrichten (einmal)
 
 1. Konto anlegen auf **https://eu.posthog.com/signup** (wichtig: **eu**, nicht us). Organisation „Prepped“, Projekt „prepped.at“.

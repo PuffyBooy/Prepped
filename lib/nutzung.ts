@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
+import { herkunftAusIp, herkunftMerkmale, type HerkunftMerkmale } from "@/lib/herkunft";
 import { schulInstallation } from "@/lib/schul-installation";
 import type { AktuellerNutzer } from "@/lib/session";
 
@@ -67,6 +68,11 @@ export type NutzungKonfig = {
   umgebung: string;
   /** „prepped“ oder der Slug der Schul-Installation (z. B. „sacre-coeur“) */
   installation: string;
+  /**
+   * Herkunftsland, am Server aus der IP bestimmt (lib/herkunft.ts) – die IP selbst geht nie an den Browser oder PostHog.
+   * Enthält immer $geoip_disable, damit PostHog nicht den Standort unseres Servers einträgt.
+   */
+  herkunft: HerkunftMerkmale;
 };
 
 /** Darf diese (angemeldete) Person gemessen werden? Ohne Login: ja (dann entscheidet nur die Einwilligung). */
@@ -79,8 +85,11 @@ export async function nutzungErlaubt(ich: Pick<AktuellerNutzer, "id" | "rolle" |
   return u?.mind14 === true;
 }
 
-/** `erlaubt` aus nutzungErlaubt (app/layout.tsx holt es einmal, auch für das Sentry-Replay) */
-export function nutzungKonfig(ich: Pick<AktuellerNutzer, "id" | "rolle"> | null, erlaubt: boolean): NutzungKonfig | null {
+/**
+ * `erlaubt` aus nutzungErlaubt (app/layout.tsx holt es einmal, auch für das Sentry-Replay).
+ * `ip` nur zum Nachschlagen des Landes (lib/herkunft.ts) – wird weder gespeichert noch weitergegeben.
+ */
+export function nutzungKonfig(ich: Pick<AktuellerNutzer, "id" | "rolle"> | null, erlaubt: boolean, ip?: string | null): NutzungKonfig | null {
   const schluessel = nutzungSchluessel();
   if (!schluessel) return null;
   return {
@@ -90,5 +99,6 @@ export function nutzungKonfig(ich: Pick<AktuellerNutzer, "id" | "rolle"> | null,
     rolle: ich && erlaubt ? ich.rolle : null,
     umgebung: process.env.NODE_ENV === "production" ? "production" : "development",
     installation: schulInstallation() ?? "prepped",
+    herkunft: herkunftMerkmale(erlaubt ? herkunftAusIp(ip) : null),
   };
 }
